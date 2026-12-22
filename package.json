@@ -1,0 +1,13 @@
+{
+  "name": "ubc-web-components",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Web components that make a class app look finished and work for everyone.",
+  "type": "module",
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@custom-elements-manifest/analyzer": "0.11.0",
+    "@playwright/test": "1.66.0",
+    "typescript": "7.0.2"
+  }
+}

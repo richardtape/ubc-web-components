@@ -1,0 +1,44 @@
+/* C, Common room: pale blue, white sheets, round and compact, thick soft bars. */
+:root{--font:ui-rounded,"SF Pro Rounded",system-ui,"Segoe UI",Roboto,sans-serif;--page:#e7f0fa;--text:#002145;--muted:#44566d;--action:#0055b7;--sheet:#fff}
+h1{font-weight:700;letter-spacing:-.012em}
+h2{font-weight:700;font-size:18px}
+.projector{padding:3vh 2.4vw 0}
+.projector main{background:var(--sheet);border-radius:3.4vh;padding:4.4vh 3.4vw;display:flex;flex-direction:column;gap:3.4vh}
+.projector .ask{display:flex;justify-content:space-between;align-items:end;gap:4vw}
+.projector h1{font-size:min(3.9vw,7vh);max-width:25ch}
+.projector .count{font-size:min(1.7vw,3vh);color:var(--muted);white-space:nowrap}
+.bars li{display:grid;grid-template-columns:minmax(0,11ch) 1fr 1.6em;align-items:center;gap:20px}
+.bars .n{text-align:right;font-weight:700}
+.track{background:var(--page);border-radius:99px;overflow:hidden;height:22px}
+.fill{height:100%;width:calc(var(--v)*200%);background:var(--action);border-radius:99px}
+.projector .bars{flex:1;display:grid;grid-auto-rows:1fr;gap:1.6vh}
+.projector .bars li{font-size:min(2.4vw,4.3vh);font-weight:600;grid-template-columns:9em 1fr 1.4em}
+.projector .track{height:76%}
+.projector footer{justify-content:center;align-items:center;gap:3vw;font-size:min(2vw,3.6vh);padding:2vh 0}
+.projector .code{background:var(--text);color:#fff;border-radius:99px;padding:.12em .7em;letter-spacing:.08em;margin-left:.3em}
+button{background:var(--action);color:#fff;border:2px solid var(--action);border-radius:99px;padding:0 22px;font-weight:700}
+.quiet{background:#fff;color:var(--action);border-color:#6d8299}
+.presenter header{padding:0 28px;min-height:64px;gap:28px}
+.presenter nav{gap:20px}.app{font-weight:800;font-size:20px}.who a{margin-left:12px}
+.presenter main{grid-template-columns:1fr 300px;gap:28px;max-width:1280px;margin:0 auto;padding:12px 28px 28px}
+.now{background:var(--sheet);border-radius:28px;padding:36px}
+.presenter h1{font-size:34px;max-width:26ch}
+.presenter .count{color:var(--muted);margin:10px 0 20px;font-size:17px}
+.actions{gap:10px;margin-bottom:32px}
+.presenter .bars{display:grid;gap:12px}.presenter .bars li{font-size:17px;font-weight:600;grid-template-columns:8.5em 1fr 1.4em}
+.presenter .track{height:30px}
+aside{display:grid;gap:28px;align-content:start;padding-top:20px}
+aside h2{margin-bottom:6px}
+aside .code{display:inline-block;background:var(--text);color:#fff;border-radius:99px;font-size:30px;font-weight:700;letter-spacing:.08em;padding:2px 22px;margin:8px 0 12px}
+.order{display:grid;gap:4px;margin:0 -14px}
+.order li{padding:9px 14px;color:var(--muted);font-size:15.5px}
+.order [aria-current]{background:var(--sheet);color:var(--text);font-weight:700;border-radius:16px}
+.phone header{padding:0 20px;min-height:52px}
+.phone main{background:var(--sheet);border-radius:28px;margin:0 10px;padding:24px 18px}
+.phone h1{font-size:26px;margin-bottom:18px}
+.phone fieldset{gap:8px}
+.phone label{border:2px solid #7c90a8;border-radius:26px;padding:0 16px;gap:12px;font-size:18px;font-weight:600}
+.phone label:has(:checked){border-color:var(--action);background:var(--page);box-shadow:inset 0 0 0 1px var(--action)}
+.phone input{width:22px;height:22px;accent-color:var(--action);margin:0}
+.note{color:var(--muted);margin:14px 4px;font-size:16px}
+.phone form>button{min-height:54px;font-size:18px}
