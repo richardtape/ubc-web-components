@@ -7,9 +7,15 @@ const isCount = (value: unknown): value is number => typeof value === 'number' &
 const isRows = (value: unknown): value is ChartRow[] =>
   Array.isArray(value) && value.every((row) => typeof row?.label === 'string' && isCount(row.count))
 
+/** The chart keeps its own rows, so a change that the app makes to a list does not go round the check. */
+const copyOf = (rows: ChartRow[]): ChartRow[] => rows.map(({ label, count }) => ({ label, count }))
+
 /** The rows of a table with a label and a number in each row, or undefined when a row has something else. */
 function rowsIn(table: HTMLTableElement): ChartRow[] | undefined {
-  const rows = dataRows(table).map(({ cells }) => ({ label: cells[0] && wordsIn(cells[0]), count: cells[1] && numberIn(wordsIn(cells[1])) }))
+  const rows = dataRows(table).map(({ cells }) => {
+    const [label, count] = [...cells].filter((cell) => !cell.hidden)
+    return { label: label && wordsIn(label), count: count && numberIn(wordsIn(count)) }
+  })
   return isRows(rows) ? rows : undefined
 }
 
@@ -127,13 +133,13 @@ export class UbcChart extends UbcElement {
   }
 
   /** The bars, from top to bottom: a list of `{ label: string, count: number }`. Give all of them each time. A bar moves when its count is new. */
-  get rows(): ChartRow[] { return this.#rows ?? [] }
+  get rows(): ChartRow[] { return copyOf(this.#rows ?? []) }
   set rows(value: ChartRow[]) {
     if (!isRows(value)) {
       this.warn('rows must be a list of { label: string, count: number }. Each count is zero or more.')
       return
     }
-    this.#rows = value.map(({ label, count }) => ({ label, count }))
+    this.#rows = copyOf(value)
     this.#isSet = true
     this.changed()
   }
