@@ -52,6 +52,10 @@ Layer 3: one element
   --ubc-choice-chosen-text | var(--ubc-color-on-action) | The words of the chosen choice.
   --ubc-choice-chosen-edge | var(--ubc-color-action) | The edge of the chosen choice.
   --ubc-choice-chosen-edge-width | var(--ubc-choice-edge-width, var(--ubc-control-edge-width, 2px)) | The thickness of that edge.
+  --ubc-choice-padding | 1rem | The space between the edge of a choice and its words, at both ends of the line.
+  --ubc-choice-gap | 0.625rem | The space between two choices.
+  --ubc-choice-weight | 600 | The weight of the words of a choice.
+  --ubc-choice-chosen-weight | var(--ubc-choice-weight, 600) | The weight of the words of the chosen choice.
 
 An element sets this value for the elements inside it. Read it, and do not set it.
   --ubc-stage-size | var(--ubc-text-m) | The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies.
@@ -333,4 +337,160 @@ An element sets this value for the elements inside it. Read it, and do not set i
   @media (width < 48rem) or (height < 30rem) { ubc-stage:not(:defined) { font-size: 20px } }
   ubc-stage:not(:defined) > :is(h1, h2, h3)[slot="title"] { font-size: var(--ubc-text-xl) }
   ubc-stage:not(:defined) > :not([slot]) { margin-block: var(--ubc-space-4) }
+
+  /* ubc-choice and ubc-writing. Their inputs belong to the page, so all of their look is here, and it is the same when
+     the script did not load. An edge is drawn over its part, so a thicker one moves nothing. */
+  ubc-choice, ubc-writing { display: block; max-inline-size: 40rem; margin-block-end: var(--ubc-space-4) }
+  :is(ubc-choice, ubc-writing) + :is(ubc-choice, ubc-writing) { margin-block-start: var(--ubc-space-5) }
+  ubc-choice legend:not(ubc-choice fieldset fieldset legend), ubc-writing > label {
+    max-inline-size: 100%;
+    margin-block-end: 0.75rem;
+    font-size: var(--ubc-text-l);
+    font-weight: var(--ubc-subheading-weight, var(--ubc-heading-weight, 800));
+    letter-spacing: var(--ubc-subheading-letter-spacing, -0.01em);
+    line-height: 1.25;
+  }
+  ubc-choice legend:not(ubc-choice fieldset fieldset legend):has(> :is(h1, h2, h3)) { margin-block-end: 1.25rem }
+  ubc-choice legend > :is(h1, h2, h3) { margin-block: 0 }
+  ubc-writing :is(h1, h2, h3) > label { font-weight: inherit }
+  ubc-choice small, ubc-writing > label > small {
+    display: block;
+    margin-block-start: var(--ubc-space-1);
+    color: var(--ubc-color-muted);
+    font-size: var(--ubc-text-m);
+    font-weight: 400;
+    letter-spacing: normal;
+    line-height: 1.5;
+  }
+  ubc-choice fieldset { margin: 0 }
+  /* A group of choices inside the question, such as the times of one day. */
+  ubc-choice fieldset fieldset { margin-block-start: var(--ubc-space-4) }
+  ubc-choice fieldset legend + fieldset { margin-block-start: 0 }
+  ubc-choice fieldset fieldset legend { margin-block-end: var(--ubc-space-2); font-weight: 700 }
+  .ubc-error { margin-block: 0 0.75rem; color: var(--ubc-color-bad); font-weight: 700 }
+  ubc-writing > .ubc-error { margin-block-end: var(--ubc-space-1) }
+
+  ubc-choice label:has(> input:is([type="radio"], [type="checkbox"])) {
+    display: block; /* not flex: that would split "CO₂" where its tag begins */
+    position: relative;
+    min-block-size: var(--ubc-control-height, 3rem);
+    font-size: calc(var(--ubc-text-m) * 1.125);
+    font-weight: var(--ubc-choice-weight, 600);
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+  ubc-choice label:has(> input:checked) { color: var(--ubc-choice-chosen-text, var(--ubc-color-on-action)); font-weight: var(--ubc-choice-chosen-weight, var(--ubc-choice-weight, 600)) }
+  ubc-choice:not([kind="rating"]) label:has(> input:checked) > small { color: inherit }
+  /* A choice that is not available keeps its words easy to read, because they can say why. Its shape is different. */
+  ubc-choice label:has(> input:disabled) { cursor: not-allowed }
+  ubc-choice label > input:disabled { opacity: 1 }
+  ubc-choice label:has(> input:focus-visible) { z-index: 1 }
+  ubc-choice label > input:is([type="radio"], [type="checkbox"]) { position: absolute }
+  ubc-choice label > input:checked { border: 2px solid; background: transparent; color: inherit }
+
+  ubc-choice:not([kind="rating"]) label:has(> input:is([type="radio"], [type="checkbox"])) {
+    margin-block-end: var(--ubc-choice-gap, 0.625rem);
+    padding-block: 1rem;
+    padding-inline: calc(var(--ubc-choice-padding, 1rem) + 2.375rem) var(--ubc-choice-padding, 1rem);
+    border-radius: var(--ubc-control-radius, var(--ubc-radius));
+    background: var(--ubc-choice-background, var(--ubc-color-surface));
+  }
+  ubc-choice:not([kind="rating"]) label:has(> input:is([type="radio"], [type="checkbox"]))::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: solid var(--ubc-choice-edge, var(--ubc-control-edge, var(--ubc-color-control)));
+    border-width: var(--ubc-choice-edge-width, var(--ubc-control-edge-width, 2px));
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  ubc-choice:not([kind="rating"]) label:has(> input:checked) { background: var(--ubc-choice-chosen-background, var(--ubc-color-action)) }
+  ubc-choice:not([kind="rating"]) label:has(> input:checked)::after {
+    border-color: var(--ubc-choice-chosen-edge, var(--ubc-color-action));
+    border-width: var(--ubc-choice-chosen-edge-width, var(--ubc-choice-edge-width, var(--ubc-control-edge-width, 2px)));
+  }
+  ubc-choice:not([kind="rating"]) label:has(> input[disabled]:not(:checked)) { background: transparent }
+  ubc-choice:not([kind="rating"]) label:has(> input[disabled]:not(:checked))::after { border-style: dashed }
+  ubc-choice:not([kind="rating"]) label > input[disabled]:not(:checked)::before { content: ""; inline-size: 100%; block-size: 2px; background: var(--ubc-control-edge, var(--ubc-color-control)); rotate: -45deg } /* a line through it */
+  ubc-choice:not([kind="rating"]):has(.ubc-error) label:has(> input:enabled)::after { border-color: var(--ubc-color-bad) }
+  /* The ring is around the choice. Around the input it would be blue on blue. */
+  ubc-choice:not([kind="rating"]) label:has(> input:focus-visible) { outline: 3px solid var(--ubc-color-focus); outline-offset: 3px }
+  ubc-choice:not([kind="rating"]) label > input:is([type="radio"], [type="checkbox"]) { inset-block: 0; inset-inline-start: var(--ubc-choice-padding, 1rem); margin-block: auto }
+  ubc-choice:not([kind="rating"]) label > input:focus-visible { outline: none }
+  ubc-choice:not([kind="rating"]) label:has(> input:is([type="radio"], [type="checkbox"])):last-child { margin-block-end: 0 }
+  ubc-choice:not([kind="rating"]) label > input:checked::before { content: ""; background: currentColor }
+  ubc-choice:not([kind="rating"]) label > input[type="radio"]:checked::before { inline-size: 0.75rem; block-size: 0.75rem; border-radius: 50% }
+
+  /* A rating: each input is the box behind its number. A label starts with no width and shares the line, so no number
+     can go to a second line. */
+  ubc-choice[kind="rating"] > fieldset, ubc-choice[kind="rating"]:not(:has(> fieldset)) { display: flex; flex-wrap: wrap; column-gap: min(var(--ubc-space-2), 1vw) }
+  ubc-choice[kind="rating"] > :not(label, fieldset), ubc-choice[kind="rating"] > fieldset > :not(label, legend) { flex: 0 0 100% }
+  ubc-choice[kind="rating"] label:has(> input) {
+    display: flow-root;
+    flex: 1 1 0;
+    min-inline-size: 0;
+    isolation: isolate;
+    padding-block-start: calc((var(--ubc-control-height, 3rem) - 1.4em) / 2);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+  ubc-choice[kind="rating"] label > input {
+    appearance: none;
+    place-items: end center;
+    z-index: -1;
+    inset: 0 0 auto;
+    inline-size: 100%;
+    block-size: var(--ubc-control-height, 3rem);
+    padding: 0;
+    border: solid var(--ubc-choice-edge, var(--ubc-control-edge, var(--ubc-color-control)));
+    border-width: var(--ubc-choice-edge-width, var(--ubc-control-edge-width, 2px));
+    border-radius: var(--ubc-control-radius, var(--ubc-radius));
+    background: var(--ubc-choice-background, var(--ubc-color-surface));
+  }
+  ubc-choice[kind="rating"]:has(.ubc-error) label > input { border-color: var(--ubc-color-bad) }
+  ubc-choice[kind="rating"] label > input:checked {
+    border-color: var(--ubc-choice-chosen-edge, var(--ubc-color-action));
+    border-width: var(--ubc-choice-chosen-edge-width, var(--ubc-choice-edge-width, var(--ubc-control-edge-width, 2px)));
+    background: var(--ubc-choice-chosen-background, var(--ubc-color-action));
+  }
+  ubc-choice[kind="rating"] label > input:checked::before {
+    content: "";
+    inline-size: 0.625rem;
+    block-size: 0.625rem;
+    margin-block-end: 0.125rem;
+    background: var(--ubc-choice-chosen-text, var(--ubc-color-on-action));
+    clip-path: polygon(12% 46%, 0 60%, 38% 94%, 100% 20%, 86% 8%, 37% 68%); /* a tick */
+  }
+  ubc-choice[kind="rating"] label > input[disabled]:not(:checked) { border-style: dashed; background: transparent }
+  ubc-choice[kind="rating"] label > input:focus-visible { outline-offset: 1px }
+  /* The words of an end can be as wide as half of the line. */
+  ubc-choice[kind="rating"] label > small { inline-size: 100%; margin-block-start: calc((var(--ubc-control-height, 3rem) - 1.4em) / 2 + var(--ubc-space-1)); line-height: 1.3; text-align: start }
+  ubc-choice[kind="rating"] label:nth-last-of-type(n + 3):first-of-type > small, ubc-choice[kind="rating"] label:nth-of-type(n + 3):last-of-type > small { inline-size: 150% }
+  ubc-choice[kind="rating"] label:nth-last-of-type(n + 5):first-of-type > small, ubc-choice[kind="rating"] label:nth-of-type(n + 5):last-of-type > small { inline-size: 250% }
+  ubc-choice[kind="rating"] label:nth-last-of-type(n + 7):first-of-type > small, ubc-choice[kind="rating"] label:nth-of-type(n + 7):last-of-type > small { inline-size: 350% }
+  ubc-choice[kind="rating"] label:nth-last-of-type(n + 9):first-of-type > small, ubc-choice[kind="rating"] label:nth-of-type(n + 9):last-of-type > small { inline-size: 450% }
+  ubc-choice[kind="rating"] label:last-of-type > small { float: inline-end; text-align: end }
+
+  ubc-writing textarea {
+    field-sizing: content;
+    max-inline-size: none;
+    margin-block: 0.75rem var(--ubc-space-2);
+    font-size: calc(var(--ubc-text-m) * 1.125);
+    letter-spacing: normal;
+    line-height: 1.5;
+  }
+  ubc-writing:defined textarea { resize: none } /* it grows by itself */
+
+  @media (hover: hover) { /* a phone keeps the hover look after a tap */
+    ubc-choice:not([kind="rating"]) label:has(> input:enabled):hover::after, ubc-choice[kind="rating"] label:hover > input:enabled { border-color: var(--ubc-color-text) }
+  }
+  @media (width < 30rem) { form:has(ubc-choice, ubc-writing) > button { inline-size: 100%; min-block-size: 3.5rem } }
+
+  @media (forced-colors: active) {
+    ubc-choice:not([kind="rating"]) label:has(> input:checked)::after { border: 4px solid Highlight }
+    ubc-choice[kind="rating"] label:has(> input:checked) { forced-color-adjust: none; color: HighlightText }
+    ubc-choice[kind="rating"] label:has(> input:checked) > small { color: CanvasText }
+    ubc-choice[kind="rating"] label > input:checked { border-color: Highlight; background: Highlight }
+    ubc-choice[kind="rating"] label > input:checked::before { content: "" !important; background: HighlightText }
+  }
 }

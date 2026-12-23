@@ -51,6 +51,7 @@ const pairs: Pair[] = [
   { what: 'the words of a choice', front: text, back: choiceBackground, least: words },
   { what: 'the edge of a choice on the page', front: choiceEdge, back: page, least: shapes },
   { what: 'the edge of a choice around its background', front: choiceEdge, back: choiceBackground, least: shapes },
+  { what: 'the edge of a radio button on a choice', front: controlEdge, back: choiceBackground, least: shapes },
   { what: 'the words of the chosen choice', front: 'var(--ubc-choice-chosen-text, var(--ubc-color-on-action))', back: 'var(--ubc-choice-chosen-background, var(--ubc-color-action))', least: words },
   { what: 'the edge of the chosen choice on the page', front: 'var(--ubc-choice-chosen-edge, var(--ubc-color-action))', back: page, least: shapes },
   { what: 'a bar on its track', front: bar, back: track, least: shapes },
