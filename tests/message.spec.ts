@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { adjust, axe, checkExamples, listen, pass, settle, sideways, stopClock, visit, words } from './pages.ts'
+import { adjust, axe, background, checkExamples, listen, pass, settle, sideways, stopClock, visit, words } from './pages.ts'
 
 const [saved, failed, empty, info] = ['saved', 'failed', 'empty', 'info'].map((name) => `examples/message/${name}.html`) as [string, string, string, string]
 checkExamples([saved, failed, empty, info])
@@ -170,6 +170,42 @@ test.describe('saved clears itself', () => {
     if (browserName === 'webkit') await page.mouse.move(box.x + 21, box.y + 20) // WebKit finds what is under a pointer only when it moves
     await pass(page, 60_000)
     await expect(message(page)).toBeVisible()
+  })
+
+  test('also when the pointer or the focus comes after the time is over, but before a late timer', async ({ page }) => {
+    for (const come of [() => message(page).hover(), () => message(page).evaluate((el: HTMLElement) => { el.tabIndex = -1; el.focus() })]) {
+      await start(page, saved, 1000)
+      await page.clock.setSystemTime(await page.evaluate(() => Date.now()) + 20_000) // the timer does not run
+      await come()
+      await pass(page, 20_000)
+      await expect(message(page), 'it is in use').toBeVisible()
+      await page.mouse.move(0, 0)
+      await page.getByRole('button', { name: 'Save' }).focus()
+      await pass(page, 7000)
+      await expect(message(page)).toBeHidden()
+    }
+  })
+
+  test('only after it was seen: the clock does not run in a background tab', async ({ page }) => {
+    await start(page, saved, 3000)
+    await background(page, true)
+    await pass(page, 60_000)
+    await background(page, false)
+    await pass(page, 2000)
+    await expect(message(page), 'it goes on from where it stopped').toBeVisible()
+    await pass(page, 2000)
+    await expect(message(page)).toBeHidden()
+
+    await background(page, true)
+    await say(page, 'We saved it again.')
+    await pass(page, 60_000)
+    await expect(polite(page)).toHaveText('')
+    await background(page, false)
+    await pass(page, 5000)
+    await expect(message(page), 'a message that came in the background has all of its time').toBeVisible()
+    await expect(polite(page)).toHaveText('We saved it again.')
+    await pass(page, 1500)
+    await expect(message(page)).toBeHidden()
   })
 
   test('never when it holds a link, a button or another control', async ({ page }) => {

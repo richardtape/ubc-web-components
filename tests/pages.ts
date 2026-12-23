@@ -45,6 +45,13 @@ export async function visit(page: Page, path: string, width = 1440, height = 900
   await settle(page)
 }
 
+/** Puts the tab in the background, or brings it back. */
+export const background = (page: Page, isHidden: boolean) =>
+  page.evaluate((isHidden) => {
+    Object.defineProperty(document, 'hidden', { value: isHidden, configurable: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+  }, isHidden)
+
 /** Adds a sheet, as an app does. */
 export const adjust = (page: Page, css: string) =>
   page.evaluate((text) => {

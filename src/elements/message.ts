@@ -69,13 +69,17 @@ export class UbcMessage extends UbcElement {
   /** The page changed the words or the kind, or showed the message. So it is a new message. */
   #isNew = true
   #isInOpeningPage = false
-  /** The ms that a saved message still has, and when its clock last started. */
-  #left = 0
+  /** The ms that a saved message still has, and when its clock last started. A message with no clock has undefined. It can be below zero when a timer is late. */
+  #left: number | undefined
   #started = 0
   #timer: ReturnType<typeof setTimeout> | undefined
   /** This finds a message that shows or hides with the part of the page around it. */
   #sizes = new ResizeObserver(() => this.changed())
   #hold = () => this.#runClock()
+  #turn = () => {
+    this.#runClock()
+    this.changed()
+  }
 
   constructor() {
     super()
@@ -99,22 +103,25 @@ export class UbcMessage extends UbcElement {
     this.#isNew = true
     this.#isInOpeningPage = document.readyState !== 'complete'
     this.#sizes.observe(this)
+    document.addEventListener('visibilitychange', this.#turn)
   }
 
   disconnectedCallback(): void {
     this.#sizes.disconnect()
+    document.removeEventListener('visibilitychange', this.#turn)
   }
 
   protected render(): void {
     const kind = this.#kind()
-    const isInOpeningPage = this.#isInOpeningPage
-    this.#isInOpeningPage = false
     this.#box.className = `box ${kind}`
     this.#shape.setAttribute('d', shapes[kind])
     this.#name(kind === 'failed' ? 'Problem' : '')
 
     const hasWords = this.textContent!.trim() !== ''
     if (this.#isNew || !hasWords) this.#state[hasWords ? 'delete' : 'add']('gone')
+    if (document.hidden && this.#isNew) return // it is news when a person comes back to the tab
+    const isInOpeningPage = this.#isInOpeningPage
+    this.#isInOpeningPage = false
     if (this.getClientRects().length === 0) {
       // It is hidden now. When it shows again, it is a new message, unless its time was over.
       this.#isNew = !this.#state.has('gone')
@@ -151,25 +158,29 @@ export class UbcMessage extends UbcElement {
     else this.#polite.say(() => words)
   }
 
-  /** Runs the clock of a saved message, or stops it while the pointer or the focus is on the message. */
+  /** Runs the clock of a saved message, or stops it while the pointer or the focus is on the message, or the tab is in the background. */
   #runClock(): void {
+    if (this.#left === undefined) return
     if (this.#timer !== undefined) this.#left -= Date.now() - this.#started
     clearTimeout(this.#timer)
     this.#timer = undefined
-    if (this.#left <= 0 || this.matches(onIt)) return
+    if (document.hidden || this.matches(onIt)) return
     this.#started = Date.now()
     this.#timer = setTimeout(() => {
       this.#timer = undefined
       // A message can come to a pointer that does not move, and then there was no event.
       if (this.matches(onIt)) this.#left = time
-      else this.#state.add('gone')
-    }, this.#left)
+      else {
+        this.#left = undefined
+        this.#state.add('gone')
+      }
+    }, Math.max(0, this.#left))
   }
 
   #stop(): void {
     clearTimeout(this.#timer)
     this.#timer = undefined
-    this.#left = 0
+    this.#left = undefined
     this.#polite.stop()
     this.#urgent.stop()
   }

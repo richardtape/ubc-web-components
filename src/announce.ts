@@ -27,18 +27,22 @@ export function makeVoice(role: 'alert' | 'status', gap = 0): Voice {
   let emptying: ReturnType<typeof setTimeout> | undefined
   let next = 0
   let latest = () => ''
+  const speak = () => {
+    if (waiting === undefined) return // it was stopped
+    // A screen reader does not read a tab in the background. So the words wait until a person sees it.
+    if (document.hidden) return document.addEventListener('visibilitychange', speak, { once: true })
+    waiting = undefined
+    next = Date.now() + gap
+    region.textContent = latest()
+    clearTimeout(emptying)
+    emptying = setTimeout(() => { region.textContent = '' }, 7000)
+  }
   return {
     region,
     say(words) {
       latest = words
       // The region must be in the page for a moment before its words, or a screen reader misses them.
-      waiting ??= setTimeout(() => {
-        waiting = undefined
-        next = Date.now() + gap
-        region.textContent = latest()
-        clearTimeout(emptying)
-        emptying = setTimeout(() => { region.textContent = '' }, 7000)
-      }, Math.max(100, next - Date.now()))
+      waiting ??= setTimeout(speak, Math.max(100, next - Date.now()))
     },
     stop() {
       clearTimeout(waiting)
