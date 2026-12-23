@@ -1,4 +1,4 @@
-import { UbcElement, define, drawEach, setText } from '../../src/base.ts'
+import { UbcElement, define, drawEach, setText, type Setting } from '../../src/base.ts'
 
 export type Row = { id: string; label: string }
 
@@ -8,9 +8,14 @@ const isRows = (value: unknown): value is Row[] =>
 /** Draws a list. Each row has an input, so a test can put the focus in it. */
 export class TestTally extends UbcElement {
   static tag = 'test-tally'
-  static observedAttributes = ['total', 'unit', 'sign-in']
+  static observedAttributes = ['total', 'unit', 'sign-in', 'wide']
+  static switches = ['wide']
   static styles = ':host { display: flex; color: rgb(1, 2, 3) } ul { block-size: 100px; overflow: auto } li { block-size: 40px }'
 
+  declare total: Setting<number>
+  declare unit: Setting
+  declare signIn: Setting
+  declare wide: boolean | null | undefined
   renders = 0
   breaks = false
   #rows: Row[] = []
@@ -38,6 +43,7 @@ export class TestTally extends UbcElement {
     this.renders++
     if (this.breaks) throw new Error('broken on purpose')
     setText(this.#total, `${this.getAttribute('total')} ${this.getAttribute('unit')}`)
+    this.#list.classList.toggle('wide', this.isOn('wide'))
     drawEach(this.#list, this.#rows, (row) => row.id, (key) => {
       const item = document.createElement('li')
       item.dataset.key = key

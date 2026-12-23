@@ -18,6 +18,7 @@
 <li><a href="app.html">A whole app</a></li>
 <li><a href="look.html">The look</a></li>
 <li><a href="themes.html">Your own colours</a></li>
+<li><a href="accessibility.html">Accessibility</a></li>
 </ul>
 </div>
 <div slot="nav">
@@ -110,10 +111,11 @@ app.use('/ui', express.static(assetsDir))</code></pre>
 <p>One value gives an app the colours of your department. <a href="themes.html">Your own colours</a> tells how, and shows four themes to copy.</p>
 
 <h2 id="data">Give data to an element</h2>
-<p>A setting is an attribute. Data is a property, and a script sets it. The names are not the same for each element:</p>
+<p>A setting, such as <code>unit</code>, is an attribute in the HTML. In a script, it is also a property: <code>chart.unit = 'votes'</code>. The setting <code>sign-in</code> is the property <code>signIn</code>.</p>
+<p>Data is a property only, and a script sets it. The names are not the same for each element:</p>
 <ul>
 <li><code>ubc-chart</code> has <code>rows</code>: a list of <code>{ label, count }</code>.</li>
-<li><code>ubc-cards</code> has <code>items</code>: a list of <code>{ id, text, by, hidden }</code>.</li>
+<li><code>ubc-cards</code> has <code>items</code>: a list of <code>{ id, text, by, lang, hidden }</code>.</li>
 <li><code>ubc-table</code> has <code>columns</code> and <code>rows</code>.</li>
 </ul>
 <figure class="code">
@@ -135,14 +137,14 @@ document.querySelector('ubc-cards').items = [
 <ul>
 <li>There is no framework, and nothing to build.</li>
 <li>Each page works on a phone, on a laptop and on a projector, in light and in dark.</li>
-<li>Each page works with a keyboard and with a screen reader.</li>
+<li>Each page works with a keyboard. We made each part for a screen reader too, but no person has tried it with a real one yet. <a href="accessibility.html">Accessibility</a> says what we tested, and what your app must do.</li>
 <li>The words and the forms work when the script does not load.</li>
 <li>Nothing comes from another site. The strict policy <code>default-src 'self'</code> allows all of it.</li>
 </ul>
 
 <h2 id="limits">Limits of this version</h2>
 <ul>
-<li>The words that an element adds are in English, such as “Sign out” and “No answers yet”. Your own words can be in any language.</li>
+<li>The words that an element adds are in English, such as “Sign out” and “No answers yet”. They say so with <code>lang="en"</code>. Your own words can be in any language.</li>
 <li>The elements need a current Chrome, Edge, Firefox or Safari. Safari also works in the two versions before it.</li>
 </ul>
 </article>

@@ -1,4 +1,4 @@
-import { UbcElement, mainUnlessThePageHasOne, setText } from '../base.ts'
+import { UbcElement, mainUnlessThePageHasOne, setText, type Setting } from '../base.ts'
 
 const withoutLastSlash = (path: string) => path.replace(/\/$/, '')
 
@@ -49,6 +49,13 @@ function landmark(part: Element, kind: string, name: string | null, slotted: Ele
 export class UbcApp extends UbcElement {
   static tag = 'ubc-app'
   static observedAttributes = ['name', 'person', 'sign-in', 'sign-out', 'layout', 'aside-name']
+  // The settings, as properties. `define` makes them from the attributes.
+  declare name: Setting
+  declare person: Setting
+  declare signIn: Setting
+  declare signOut: Setting
+  declare layout: 'top' | 'side' | null | undefined
+  declare asideName: Setting
   // The links in `nav` belong to the page, so theme.css styles them.
   static styles = `
     :host { display: block }
@@ -175,6 +182,9 @@ export class UbcApp extends UbcElement {
       :host(:state(menu)) .who { margin-inline-end: auto }
     }
 
+    /* Paper leaves out the background, and light words would be a pale grey. */
+    @media print { header { border-block-end: 1px solid var(--ubc-color-line); background: none; color: var(--ubc-color-text) } }
+
     /* Its width is the least room for a column and its content. Its scrollbar shows how much room a scrollbar takes. */
     .probe { position: absolute; inline-size: 0; block-size: 0; overflow: clip; visibility: hidden }
     .room { inline-size: calc(var(--ubc-side-width, 16rem) + 40rem); block-size: 0; overflow-y: scroll }
@@ -209,7 +219,7 @@ export class UbcApp extends UbcElement {
 
   constructor() {
     super()
-    const skip = Object.assign(document.createElement('a'), { className: 'skip', href: '#content', textContent: 'Skip to the content' })
+    const skip = Object.assign(document.createElement('a'), { className: 'skip', lang: 'en', href: '#content', textContent: 'Skip to the content' })
     skip.addEventListener('click', (event) => {
       event.preventDefault() // an address cannot reach inside an element
       this.#content.focus()
@@ -217,6 +227,7 @@ export class UbcApp extends UbcElement {
     const slot = document.createElement('slot')
     const lines = Object.assign(document.createElement('span'), { className: 'lines', ariaHidden: 'true' })
     this.#button.type = 'button'
+    this.#button.lang = this.#sign.lang = 'en'
     this.#button.ariaExpanded = 'false'
     this.#button.append(lines, 'Menu')
     this.#button.setAttribute('aria-controls', 'links')

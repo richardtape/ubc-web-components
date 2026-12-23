@@ -18,6 +18,7 @@
 <li><a href="app.html">A whole app</a></li>
 <li><a href="look.html">The look</a></li>
 <li><a href="themes.html">Your own colours</a></li>
+<li><a href="accessibility.html">Accessibility</a></li>
 </ul>
 </div>
 <div slot="nav">
@@ -471,17 +472,17 @@
 <p>The frame of an app: a header, a link that skips it, links to the main pages, and the content of the page. When the links do not fit, they go behind a button with the word &quot;Menu&quot;.</p>
 
 <h2 id="reference">Reference</h2>
-<h3 id="attributes">Attributes</h3>
-<p>Write these in the HTML. A script changes them with <code>setAttribute</code>, <code>toggleAttribute</code> and <code>removeAttribute</code>. An attribute is not a property. For a <code>boolean</code>, write the name alone. With <code>="false"</code> it is still on.</p>
+<h3 id="attributes">Settings</h3>
+<p>Write these in the HTML, as attributes. In a script, each one is also a property: <code>element.name = '…'</code>. The value <code>null</code> removes it.</p>
 <ubc-table><table aria-labelledby="attributes">
 <thead><tr><th scope="col">Name</th><th scope="col">Value</th><th scope="col">What it does</th></tr></thead>
 <tbody>
 <tr><th scope="row"><code>name</code></th><td><code>string</code></td><td>The name of the app.</td></tr>
 <tr><th scope="row"><code>person</code></th><td><code>string</code></td><td>The name of the person who is signed in. Leave it out, or empty, when nobody is.</td></tr>
-<tr><th scope="row"><code>sign-in</code></th><td><code>string</code></td><td>The address of the page to sign in. The link shows when there is no <code>person</code>.</td></tr>
-<tr><th scope="row"><code>sign-out</code></th><td><code>string</code></td><td>The address to sign out. The link shows when there is a <code>person</code>.</td></tr>
+<tr><th scope="row"><code>sign-in</code>, in a script <code>signIn</code></th><td><code>string</code></td><td>The address of the page to sign in. The link shows when there is no <code>person</code>.</td></tr>
+<tr><th scope="row"><code>sign-out</code>, in a script <code>signOut</code></th><td><code>string</code></td><td>The address to sign out. The link shows when there is a <code>person</code>.</td></tr>
 <tr><th scope="row"><code>layout</code></th><td><code>&quot;top&quot; | &quot;side&quot;</code></td><td>Where the links are. &quot;side&quot; puts them in a column on the left. The default is &quot;top&quot;.</td></tr>
-<tr><th scope="row"><code>aside-name</code></th><td><code>string</code></td><td>The name of the aside, for a person who uses a screen reader. The default is &quot;Details&quot;.</td></tr>
+<tr><th scope="row"><code>aside-name</code>, in a script <code>asideName</code></th><td><code>string</code></td><td>The name of the aside, for a person who uses a screen reader. The default is &quot;Details&quot;.</td></tr>
 </tbody>
 </table></ubc-table>
 

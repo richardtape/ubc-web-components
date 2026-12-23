@@ -18,45 +18,106 @@
               "type": {
                 "text": "string"
               },
-              "description": "The name of the app."
+              "description": "The name of the app.",
+              "fieldName": "name"
             },
             {
               "name": "person",
               "type": {
                 "text": "string"
               },
-              "description": "The name of the person who is signed in. Leave it out, or empty, when nobody is."
+              "description": "The name of the person who is signed in. Leave it out, or empty, when nobody is.",
+              "fieldName": "person"
             },
             {
               "name": "sign-in",
               "type": {
                 "text": "string"
               },
-              "description": "The address of the page to sign in. The link shows when there is no `person`."
+              "description": "The address of the page to sign in. The link shows when there is no `person`.",
+              "fieldName": "signIn"
             },
             {
               "name": "sign-out",
               "type": {
                 "text": "string"
               },
-              "description": "The address to sign out. The link shows when there is a `person`."
+              "description": "The address to sign out. The link shows when there is a `person`.",
+              "fieldName": "signOut"
             },
             {
               "name": "layout",
               "type": {
                 "text": "\"top\" | \"side\""
               },
-              "description": "Where the links are. \"side\" puts them in a column on the left. The default is \"top\"."
+              "description": "Where the links are. \"side\" puts them in a column on the left. The default is \"top\".",
+              "fieldName": "layout"
             },
             {
               "name": "aside-name",
               "type": {
                 "text": "string"
               },
+              "description": "The name of the aside, for a person who uses a screen reader. The default is \"Details\".",
+              "fieldName": "asideName"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "name",
+              "attribute": "name",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The name of the app."
+            },
+            {
+              "kind": "field",
+              "name": "person",
+              "attribute": "person",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The name of the person who is signed in. Leave it out, or empty, when nobody is."
+            },
+            {
+              "kind": "field",
+              "name": "signIn",
+              "attribute": "sign-in",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The address of the page to sign in. The link shows when there is no `person`."
+            },
+            {
+              "kind": "field",
+              "name": "signOut",
+              "attribute": "sign-out",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The address to sign out. The link shows when there is a `person`."
+            },
+            {
+              "kind": "field",
+              "name": "layout",
+              "attribute": "layout",
+              "type": {
+                "text": "\"top\" | \"side\" | null"
+              },
+              "description": "Where the links are. \"side\" puts them in a column on the left. The default is \"top\"."
+            },
+            {
+              "kind": "field",
+              "name": "asideName",
+              "attribute": "aside-name",
+              "type": {
+                "text": "string | null"
+              },
               "description": "The name of the aside, for a person who uses a screen reader. The default is \"Details\"."
             }
           ],
-          "members": [],
           "events": [],
           "slots": [
             {
@@ -251,29 +312,49 @@
               "type": {
                 "text": "boolean"
               },
-              "description": "Adds a button to hide or show each card, and shows the hidden ones. Use it only on a page that the class does not see."
+              "description": "Adds a button to hide or show each card, and shows the hidden ones. Use it only on a page that the class does not see.",
+              "fieldName": "moderate"
             },
             {
               "name": "unit",
               "type": {
                 "text": "string"
               },
-              "description": "What people wrote, in the plural. The default is \"answers\". It changes \"New answers\" and \"No answers yet.\", and it is the name of the list."
+              "description": "What people wrote, in the plural. The default is \"answers\". It changes \"New answers\" and \"No answers yet.\", and it is the name of the list.",
+              "fieldName": "unit"
             }
           ],
           "members": [
             {
               "kind": "field",
+              "name": "moderate",
+              "attribute": "moderate",
+              "type": {
+                "text": "boolean | null"
+              },
+              "description": "Adds a button to hide or show each card, and shows the hidden ones. Use it only on a page that the class does not see."
+            },
+            {
+              "kind": "field",
+              "name": "unit",
+              "attribute": "unit",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "What people wrote, in the plural. The default is \"answers\". It changes \"New answers\" and \"No answers yet.\", and it is the name of the list."
+            },
+            {
+              "kind": "field",
               "name": "items",
               "type": {
-                "text": "{ id: string | number; text: string; by?: string | null; hidden?: boolean | 0 | 1 | null }[]"
+                "text": "{ id: string | number; text: string; by?: string | null; hidden?: boolean | 0 | 1 | null; lang?: string | null }[]"
               },
-              "description": "The cards, in the order to show them. Send a page that the class sees only the cards that the class may see.\n`id` is a string or a number, and each card has its own. 1 and \"1\" are the same id.\nA card with `hidden` shows only with the attribute `moderate`. `false`, 0, `null` and no value mean that it is not hidden. Any other value hides it.\nWhen items have the same id and one of them is hidden, all of them are hidden, also when that one is not right.\nAn item that is not right is left out, and the others are drawn. A value that is not a list draws no cards.\nThe first list that has something in it is not announced. The cards that come after it are."
+              "description": "The cards, in the order to show them. Send a page that the class sees only the cards that the class may see.\n`id` is a string or a number, and each card has its own. 1 and \"1\" are the same id.\nA card with `hidden` shows only with the attribute `moderate`. `false`, 0, `null` and no value mean that it is not hidden. Any other value hides it.\n`lang` is the language of the words in `text`, such as \"ar\". A screen reader then reads them with the right voice.\nWhen items have the same id and one of them is hidden, all of them are hidden, also when that one is not right.\nAn item that is not right is left out, and the others are drawn. A value that is not a list draws no cards.\nThe first list that has something in it is not announced. The cards that come after it are."
             }
           ],
           "events": [
             {
-              "name": "ubc-hide",
+              "name": "ubc-moderate",
               "type": {
                 "text": "CustomEvent<{ id: string | number, hidden: boolean }>"
               },
@@ -417,24 +498,44 @@
               "type": {
                 "text": "number"
               },
-              "description": "The count that makes a full bar, such as the number of people. The default is the sum of the counts."
+              "description": "The count that makes a full bar, such as the number of people. The default is the sum of the counts. With a total, a screen reader says each count as \"5 of 24\".",
+              "fieldName": "total"
             },
             {
               "name": "unit",
               "type": {
                 "text": "string"
               },
-              "description": "What is counted, in the plural. The default is \"answers\"."
+              "description": "What is counted, in the plural. The default is \"answers\".",
+              "fieldName": "unit"
             }
           ],
           "members": [
             {
               "kind": "field",
+              "name": "total",
+              "attribute": "total",
+              "type": {
+                "text": "number | null"
+              },
+              "description": "The count that makes a full bar, such as the number of people. The default is the sum of the counts. With a total, a screen reader says each count as \"5 of 24\"."
+            },
+            {
+              "kind": "field",
+              "name": "unit",
+              "attribute": "unit",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "What is counted, in the plural. The default is \"answers\"."
+            },
+            {
+              "kind": "field",
               "name": "rows",
               "type": {
-                "text": "{ label: string; count: number }[]"
+                "text": "{ label: string; count: number; lang?: string }[]"
               },
-              "description": "The bars, from top to bottom: a list of `{ label: string, count: number }`. Give all of them each time. A bar moves when its count is new.\nA count is a number of zero or more, or text with only digits, such as \"3\". The chart gives it back as a number.\nWith any other count, such as \"1,250\", \"3.5\" or `null`, the chart does not change, and the console says so."
+              "description": "The bars, from top to bottom: a list of `{ label: string, count: number }`. Give all of them each time. A bar moves when its count is new.\nA row can also have `lang`, the language of its label, such as \"ar\". A screen reader then reads the label with the right voice.\nA count is a number of zero or more, or text with only digits, such as \"3\". The chart gives it back as a number.\nA label is text. It can also be a number, or `null`, which shows as \"(no label)\".\nWith any other value, such as the count \"1,250\", \"3.5\" or `null`, the chart does not change. The console names the first wrong row."
             }
           ],
           "events": [
@@ -612,24 +713,55 @@
               "type": {
                 "text": "string"
               },
-              "description": "The name that the form posts. Give each input the same name. If one is different, the element changes it and warns."
+              "description": "The name that the form posts. Give each input the same name. If one is different, the element changes it and warns.",
+              "fieldName": "name"
             },
             {
               "name": "kind",
               "type": {
                 "text": "\"one\" | \"many\" | \"rating\""
               },
-              "description": "`one` and `rating` need radio buttons, and `many` needs checkboxes. A rating has at most ten numbers, on one line. The default is `one`."
+              "description": "`one` and `rating` need radio buttons, and `many` needs checkboxes. A rating has at most ten numbers, on one line. The default is `one`.",
+              "fieldName": "kind"
             },
             {
               "name": "required",
               "type": {
                 "text": "boolean"
               },
+              "description": "The form needs an answer. For `many`, that is at least one.",
+              "fieldName": "required"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "name",
+              "attribute": "name",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The name that the form posts. Give each input the same name. If one is different, the element changes it and warns."
+            },
+            {
+              "kind": "field",
+              "name": "kind",
+              "attribute": "kind",
+              "type": {
+                "text": "\"one\" | \"many\" | \"rating\" | null"
+              },
+              "description": "`one` and `rating` need radio buttons, and `many` needs checkboxes. A rating has at most ten numbers, on one line. The default is `one`."
+            },
+            {
+              "kind": "field",
+              "name": "required",
+              "attribute": "required",
+              "type": {
+                "text": "boolean | null"
+              },
               "description": "The form needs an answer. For `many`, that is at least one."
             }
           ],
-          "members": [],
           "events": [],
           "slots": [
             {
@@ -843,17 +975,27 @@
               "type": {
                 "text": "\"empty\"|\"saved\"|\"failed\"|\"info\""
               },
-              "description": "The default is \"info\". \"saved\" goes after 6 s, unless it holds a link, a button or another control. The time stops while the pointer or the focus is on it. It then sets its own `hidden`. New words, or `hidden = false`, show it again. \"failed\" stays until the page changes it, and a screen reader says it at once. \"empty\" is for a place with nothing in it. Put a heading first, then one sentence, then the button that starts."
+              "description": "The default is \"info\". \"saved\" stays for 6 s, and then until the person next presses a key or the pointer, anywhere in the page. So a person has the time to read it. The time stops while the pointer or the focus is on it. It does not go when it holds a link, a button or another control. It then sets its own `hidden`. New words, or `hidden = false`, show it again. \"failed\" stays until the page changes it, and a screen reader says it at once. \"empty\" is for a place with nothing in it. Put a heading first, then one sentence, then the button that starts.",
+              "fieldName": "kind"
             }
           ],
           "members": [
+            {
+              "kind": "field",
+              "name": "kind",
+              "attribute": "kind",
+              "type": {
+                "text": "\"empty\"|\"saved\"|\"failed\"|\"info\" | null"
+              },
+              "description": "The default is \"info\". \"saved\" stays for 6 s, and then until the person next presses a key or the pointer, anywhere in the page. So a person has the time to read it. The time stops while the pointer or the focus is on it. It does not go when it holds a link, a button or another control. It then sets its own `hidden`. New words, or `hidden = false`, show it again. \"failed\" stays until the page changes it, and a screen reader says it at once. \"empty\" is for a place with nothing in it. Put a heading first, then one sentence, then the button that starts."
+            },
             {
               "kind": "field",
               "name": "hidden",
               "type": {
                 "text": "boolean | 'until-found'"
               },
-              "description": "Whether the message is hidden. A \"saved\" message sets this when its 6 s are over.\nSet it to `false` each time something is saved. A message that went shows again, and a screen reader says it.\nA \"saved\" message that still shows has all of its 6 s again, and is not said again.\nDo not set it in a function that draws the page again and again."
+              "description": "Whether the message is hidden. A \"saved\" message sets this when it goes, at the first press after 6 s.\nSet it to `false` each time something is saved. A message that went shows again, and a screen reader says it.\nA \"saved\" message that still shows has all of its 6 s again, and is not said again.\nAfter `true`, `false` always shows a new message, also when both are in one task. Do this before each try that can fail.\nDo not set it in a function that draws the page again and again."
             }
           ],
           "events": [],
@@ -959,10 +1101,21 @@
               "type": {
                 "text": "\"light\"|\"dark\""
               },
+              "description": "The colours. The default is \"light\", also when the computer uses dark colours.",
+              "fieldName": "scheme"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "scheme",
+              "attribute": "scheme",
+              "type": {
+                "text": "\"light\"|\"dark\" | null"
+              },
               "description": "The colours. The default is \"light\", also when the computer uses dark colours."
             }
           ],
-          "members": [],
           "events": [],
           "slots": [
             {
@@ -1090,38 +1243,78 @@
           "customElement": true,
           "name": "UbcTable",
           "tagName": "ubc-table",
-          "description": "A table that people can sort, filter and read on a phone. It improves the table inside it, or draws one from `columns` and `rows`.\n\nUse the table inside it when the server writes the rows, or when a cell has a link or a button. That table shows without the script too.\nUse `columns` and `rows` when a script has the data. Put `<table><caption>Bookings</caption></table>` inside to give that table a name.\n\nA value in `rows` is text, a number, `true`, `false`, a `Date` or nothing. `true` shows as \"Yes\" and `false` as \"No\".\n1 and 0 show as 1 and 0. SQLite gives them for true and false, so give `true` and `false` to show \"Yes\" and \"No\".\nA `Date` shows as in JSON: \"2026-01-09T18:15:00.000Z\". Write a date for people as text, and give the `Date` to `sort`.\n`null` and a value that is not there are an empty cell. Another value, such as a list, an object or `NaN`, is an empty cell too.\nThe console then names the column and the row, and that column has no sort button. The other rows and columns are as usual.\n\nWhen the table has little space, each row shows as a block, and each cell shows the name of its column.\n\nA column sorts when its order is certain: every cell is words, or a number in the same way, such as \"9.5\", \"95%\" or \"8/10\".\nAnother column has no sort button, and the console names it, with the first cell that is the reason. An empty cell is always last.\nDates such as \"2026-01-09\", \"2026-01-09 18:15:00\" and \"2026-01-09T18:15:00Z\" sort when a column has one way to write them.\nAll have a space or all have a T, and all have the same time zone or all have none.\nTo give a column an order, do one of these:\n- Say that it is numbers, with `number: true` or with `data-number` on its heading. A word such as \"excused\" is then after the numbers.\n- Give each cell its place, with `sort: \"otherKey\"` or with `data-sort`: `<td data-sort=\"2026-01-09\">January 9</td>`,\n  `<td data-sort=\"3.7\">A-</td>`. Do this for dates in words, days of the week and letter grades.\n\nA cell with an input, or with a picture and no words, has no order of its own. A picture beside words does not change their order. Give each cell in that column a `data-sort`: `<td data-sort=\"88\"><input value=\"88\"></td>`.\nWhen a person changes the control, set it again: `input.onchange = () => { input.closest('td').dataset.sort = input.value }`.\nWrite a decimal with a point, \"9.5\", in every language. \"1.200\" is read as 1.2, so do not write a point between thousands. Numbers from `rows` are always right.\n\nEach group of rows sorts by itself. A group is a `<tbody>`, or the rows below a row with words in its first cell only.\nWrite `<th scope=\"row\">` for a person, so a person with no grades is not a group. Put totals in a `<tfoot>`: another row sorts with the others.\nDo not use `rowspan` in the rows: such a table does not sort, filter or show blocks. It scrolls sideways.\n`number` and `data-number` also put the numbers at the end of their cells.\nWith `scroll`, a heading that is merged over the names and other columns lets the names scroll away.\n\nOn a `<ubc-stage>` it shows the table alone, because nobody can press a control on a projector.",
+          "description": "A table that people can sort, filter and read on a phone. It improves the table inside it, or draws one from `columns` and `rows`.\n\nUse the table inside it when the server writes the rows, or when a cell has a link or a button. That table shows without the script too.\nUse `columns` and `rows` when a script has the data. Put `<table><caption>Bookings</caption></table>` inside to give that table a name.\n\nA value in `rows` is text, a number, `true`, `false`, a `Date` or nothing. `true` shows as \"Yes\" and `false` as \"No\".\n1 and 0 show as 1 and 0. SQLite gives them for true and false, so give `true` and `false` to show \"Yes\" and \"No\".\nA `Date` shows as in JSON: \"2026-01-09T18:15:00.000Z\". Write a date for people as text, and give the `Date` to `sort`.\n`null` and a value that is not there are an empty cell. Another value, such as a list, an object or `NaN`, is an empty cell too.\nThe console then names the column and the row, and that column has no sort button. The other rows and columns are as usual.\n\nWhen the table has little space, each row shows as a block, and each cell shows the name of its column.\n\nA column sorts when its order is certain: every cell is words, or a number in the same way, such as \"9.5\", \"95%\" or \"8/10\".\nAnother column has no sort button, and the console names it, with the first cell that is the reason. An empty cell is always last.\nDates such as \"2026-01-09\", \"2026-01-09 18:15:00\" and \"2026-01-09T18:15:00Z\" sort when a column has one way to write them.\nAll have a space or all have a T, and all have the same time zone or all have none.\nFor words in another language, put the table in the HTML and write `lang` on the table, the row or the cell. `rows` cannot say it.\n\nTo give a column an order, do one of these:\n- Say that it is numbers, with `number: true` or with `data-number` on its heading. A word such as \"excused\" is then after the numbers.\n- Give each heading its own words. In the HTML, two columns with the same words do not sort. From `columns`, they do.\n- Give each cell its place, with `sort: \"otherKey\"` or with `data-sort`: `<td data-sort=\"2026-01-09\">January 9</td>`,\n  `<td data-sort=\"3.7\">A-</td>`. Do this for dates in words, days of the week and letter grades.\n\nA cell with an input, or with a picture and no words, has no order of its own. A picture beside words does not change their order. Give each cell in that column a `data-sort`: `<td data-sort=\"88\"><input value=\"88\"></td>`.\nWhen a person changes the control, set it again: `input.onchange = () => { input.closest('td').dataset.sort = input.value }`.\nWrite a decimal with a point, \"9.5\", in every language. \"1.200\" is read as 1.2, so do not write a point between thousands. Numbers from `rows` are always right.\n\nEach group of rows sorts by itself. A group is a `<tbody>`, or the rows below a row with words in its first cell only.\nWrite `<th scope=\"row\">` for a person, so a person with no grades is not a group. Put totals in a `<tfoot>`: another row sorts with the others.\nDo not use `rowspan` in the rows: such a table does not sort, filter or show blocks. It scrolls sideways.\n`number` and `data-number` also put the numbers at the end of their cells.\nWith `wide`, a heading that is merged over the names and other columns lets the names scroll away.\n\nOn a `<ubc-stage>` it shows the table alone, because nobody can press a control on a projector.",
           "attributes": [
             {
               "name": "sortable",
               "type": {
                 "text": "boolean"
               },
-              "description": "Each heading sorts its column. A third press gives the first order again."
+              "description": "Each heading sorts its column. A third press gives the first order again.",
+              "fieldName": "sortable"
             },
             {
               "name": "filter",
               "type": {
                 "text": "boolean"
               },
-              "description": "A search box finds the rows that have the words in one of their cells."
+              "description": "A search box finds the rows that have the words in one of their cells.",
+              "fieldName": "filter"
             },
             {
               "name": "download",
               "type": {
                 "text": "string"
               },
-              "description": "The address of a file with the table, such as \"/results.csv\". The server makes the file."
+              "description": "The address of a file with the table, such as \"/results.csv\". The server makes the file.",
+              "fieldName": "download"
             },
             {
-              "name": "scroll",
+              "name": "wide",
               "type": {
                 "text": "boolean"
               },
-              "description": "The table keeps its columns in a small space, and scrolls sideways. The cells with `scope=\"row\"` stay in place. Use it for a table that people compare across many columns."
+              "description": "The table keeps its columns in a small space, and scrolls sideways. The cells with `scope=\"row\"` stay in place. Use it for a table that people compare across many columns.",
+              "fieldName": "wide"
             }
           ],
           "members": [
+            {
+              "kind": "field",
+              "name": "sortable",
+              "attribute": "sortable",
+              "type": {
+                "text": "boolean | null"
+              },
+              "description": "Each heading sorts its column. A third press gives the first order again."
+            },
+            {
+              "kind": "field",
+              "name": "filter",
+              "attribute": "filter",
+              "type": {
+                "text": "boolean | null"
+              },
+              "description": "A search box finds the rows that have the words in one of their cells."
+            },
+            {
+              "kind": "field",
+              "name": "download",
+              "attribute": "download",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The address of a file with the table, such as \"/results.csv\". The server makes the file."
+            },
+            {
+              "kind": "field",
+              "name": "wide",
+              "attribute": "wide",
+              "type": {
+                "text": "boolean | null"
+              },
+              "description": "The table keeps its columns in a small space, and scrolls sideways. The cells with `scope=\"row\"` stay in place. Use it for a table that people compare across many columns."
+            },
             {
               "kind": "field",
               "name": "columns",
@@ -1343,7 +1536,7 @@
             },
             {
               "name": "--ubc-table-name-size",
-              "description": "Read only. The greatest width of the names of the rows in ubc-table with scroll.",
+              "description": "Read only. The greatest width of the names of the rows in ubc-table with the attribute wide.",
               "default": "none"
             },
             {
@@ -1358,31 +1551,61 @@
           "customElement": true,
           "name": "UbcWriting",
           "tagName": "ubc-writing",
-          "description": "An answer in a person's own words. It adds a count and a draft to the textarea inside it. That stays an ordinary\ntextarea: the form posts it, with the script and without it.\n\n**The count.** A character is what `maxlength` and `text.length` count, so an emoji is two or more. A form posts a\nnew line as two characters, so a server changes `\\r\\n` to `\\n` before it counts. The element removes `maxlength`: it\ncuts a long paste, and the person does not see that. All the words stay, and the form waits until they fit.\n\n**The draft.** `keep` keeps two things, for this address with its query, this `keep` and this `name`:\n- the *draft*, in this browser: words that were not sent;\n- one *copy*, in this tab, for one hour: the words that were sent, or an earlier draft. A newer copy replaces it.\n  While the box has other words, two buttons offer to put the copy back or to remove it. The offer does not show the words.\n\n| When | The box | The draft | The copy |\n|---|---|---|---|\n| a person writes | | is saved | stays, or is the earlier draft that was on offer |\n| a person puts words back | gets them | is these words | is the words that were in the box |\n| the form is sent, and the page closes | | is removed, if only white space changed after that | is the sent words |\n| the box was empty or not changed when the form was sent | | an earlier draft on offer is removed | stays, or is that draft |\n| a script or the browser stops the form | | stays | stays |\n| the page opens again | gets the draft | stays | is offered |\n| the server sends other words | stays | stays, and is offered | stays |\n| a person writes before the script loads | stays | is these words | is the old draft |\n| `clear()` | stays | is removed | is removed |\n| the form is reset | gets the server's words | is removed | is removed |\n| `keep`, `name` or the address changes | gets the other draft, if it is empty | stays with its own key | stays with its own key |\n| the back button shows the page after sign-out | opens again, with nothing of the first person | | |\n\n- A browser does not tell if sent words arrived. So the copy is offered after a good send too, if the box is empty.\n  Show the words that the server has, and there is no offer.\n- The sent words are worth more than an earlier draft, because the person chose to send them.\n- A script that sends the words itself calls `clear()` after its server has them. `form.submit()` sends no event, so\n  use `requestSubmit()`.\n\n**Sign-out on a computer that people share.** Write `autocomplete=\"off\"` on the textarea, or the browser puts the\nwords back by itself when a person goes back. Load ubc.js on the page that the person sees after sign-out, and add\nthe script below. It removes every draft and copy of this site, and the page needs no box.\n\n`customElements.whenDefined('ubc-writing').then((writing) => writing.clearAll())`\n\nAs a second protection, put the person in `keep`, such as `keep=\"week-3-4711\"`. Then the next person has other drafts.\n\nA script that changes the words must send an `input` event from the textarea, or the count and the draft are old.",
+          "description": "An answer in a person's own words. It adds a count and a draft to the textarea inside it. That stays an ordinary\ntextarea: the form posts it, with the script and without it.\n\n**The count.** A character is what `maxlength` and `text.length` count, so an emoji is two or more. A form posts a\nnew line as two characters, so a server changes `\\r\\n` to `\\n` before it counts. The element removes `maxlength`: it\ncuts a long paste, and the person does not see that. All the words stay, and the form waits until they fit.\n\n**The draft.** `keep` keeps two things, for this address with its query, this `keep` and this `name`:\n- the *draft*, in this browser: words that were not sent;\n- one *copy*, in this tab, for one hour: the words that were sent, or an earlier draft. A newer copy replaces it.\n  While the box has other words, two buttons offer to put the copy back or to remove it. The offer does not show the words.\n\n| When | The box | The draft | The copy |\n|---|---|---|---|\n| a person writes | | is saved | stays, or is the earlier draft that was on offer |\n| a person puts words back | gets them | is these words | is the words that were in the box |\n| the form is sent, and the page closes | | is removed, if only white space changed after that | is the sent words |\n| the box was empty or not changed when the form was sent | | an earlier draft on offer is removed | stays, or is that draft |\n| a script or the browser stops the form | | stays | stays |\n| the page opens again | gets the draft | stays | is offered |\n| the server sends other words | stays | stays, and is offered | stays |\n| a person writes before the script loads | stays | is these words | is the old draft |\n| `clear()` | stays | is removed | is removed |\n| the form is reset | gets the server's words | is removed | is removed |\n| `keep`, `name` or the address changes | gets the other draft, if it is empty | stays with its own key | stays with its own key |\n| the back button shows the page after sign-out | opens again, with nothing of the first person | | |\n\n- The copy and its offer end after one hour, because other people can use the same computer. The words on offer are private.\n  When the offer ends while one of its buttons has the focus, the focus goes to the box.\n- A browser does not tell if sent words arrived. So the copy is offered after a good send too, if the box is empty.\n  Show the words that the server has, and there is no offer.\n- The sent words are worth more than an earlier draft, because the person chose to send them.\n- A script that sends the words itself calls `clear()` after its server has them. `form.submit()` sends no event, so\n  use `requestSubmit()`.\n\n**Sign-out on a computer that people share.** Write `autocomplete=\"off\"` on the textarea, or the browser puts the\nwords back by itself when a person goes back. Load ubc.js on the page that the person sees after sign-out, and add\nthe script below. It removes every draft and copy of this site, and the page needs no box.\n\n`customElements.whenDefined('ubc-writing').then((writing) => writing.clearAll())`\n\nAs a second protection, put the person in `keep`, such as `keep=\"week-3-4711\"`. Then the next person has other drafts.\n\nA script that changes the words must send an `input` event from the textarea, or the count and the draft are old.",
           "attributes": [
             {
               "name": "name",
               "type": {
                 "text": "string"
               },
-              "description": "The name that the form posts. Give the textarea the same name. If it is different, the element changes it and warns."
+              "description": "The name that the form posts. Give the textarea the same name. If it is different, the element changes it and warns.",
+              "fieldName": "name"
             },
             {
               "name": "max",
               "type": {
                 "text": "number"
               },
-              "description": "The most characters. The person sees how many are left."
+              "description": "The most characters. The person sees how many are left.",
+              "fieldName": "max"
             },
             {
               "name": "keep",
               "type": {
                 "text": "string"
               },
-              "description": "Keeps a draft in this browser until the form is sent. Give each question its own `keep`."
+              "description": "Keeps a draft in this browser until the form is sent. Give each question its own `keep`.",
+              "fieldName": "keep"
             }
           ],
           "members": [
+            {
+              "kind": "field",
+              "name": "name",
+              "attribute": "name",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The name that the form posts. Give the textarea the same name. If it is different, the element changes it and warns."
+            },
+            {
+              "kind": "field",
+              "name": "max",
+              "attribute": "max",
+              "type": {
+                "text": "number | null"
+              },
+              "description": "The most characters. The person sees how many are left."
+            },
+            {
+              "kind": "field",
+              "name": "keep",
+              "attribute": "keep",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "Keeps a draft in this browser until the form is sent. Give each question its own `keep`."
+            },
             {
               "kind": "method",
               "name": "clear",
@@ -1433,6 +1656,11 @@
               "name": "--ubc-space-2",
               "description": "Between two buttons.",
               "default": "0.5rem"
+            },
+            {
+              "name": "--ubc-space-3",
+              "description": "Between two paragraphs.",
+              "default": "1rem"
             },
             {
               "name": "--ubc-space-4",

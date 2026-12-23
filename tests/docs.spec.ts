@@ -43,8 +43,10 @@ test.describe('the files', () => {
       expect(attributes.map(({ name }) => name), `${tagName}: @attr and observedAttributes`).toEqual(observed)
       // tsc made this file, so it is a second opinion on what is public.
       const declared = [...read(`dist/${file}.d.ts`).split('export declare class')[1]!.matchAll(/^ {4}(?:static )?(?:get |set )?(\w+)(?:\(|:)/gm)].map((match) => match[1]!)
-      const forTheBrowser = ['tag', 'styles', 'observedAttributes', 'constructor', 'connectedCallback', 'disconnectedCallback']
+      const forTheBrowser = ['tag', 'styles', 'observedAttributes', 'switches', 'constructor', 'connectedCallback', 'disconnectedCallback']
       expect(members.map(({ name }) => name).sort(), `${tagName}: members`).toEqual([...new Set(declared)].filter((name) => !forTheBrowser.includes(name)).sort())
+      // Each attribute and its property point to each other.
+      expect(members.filter((member) => member.attribute).map(({ name, attribute }) => [attribute, name]), `${tagName}: settings`).toEqual(attributes.map(({ name, fieldName }) => [name, fieldName]))
       expect(events.map(({ name }) => name).sort(), `${tagName}: events`).toEqual([...new Set([...source.matchAll(/\.send(?:<.*?>)?\('(ubc-\w+)'/g)].map((match) => match[1]!))].sort())
     }
   })
@@ -111,6 +113,16 @@ test.describe('the files', () => {
       expect(files.some((file) => file.includes(tidy(part))), `${path}:\n${part}`).toBe(true)
   })
 
+  test('the page about accessibility claims no conformance, says what was not tested, and has a link from the start page and the README', () => {
+    const page = plain(read('docs/accessibility.html').split('<article>')[1]!.replace(/<[^>]+>/g, ''))
+    expect(page).toContain('We do not claim that the elements conform to WCAG.')
+    for (const what of ['real screen reader', 'real phone', 'real Safari', 'Windows contrast theme']) expect(page.split('What we did not test')[1]!.split('What we know')[0]).toContain(what)
+    for (const what of ['language of the page', '<title>', 'required', 'Pause', 'before they send']) expect(page.split('What your app must do')[1]).toContain(what)
+    for (const path of ['docs/index.html', 'README.md']) expect(read(path)).toMatch(/accessibility\.html/)
+    // Nothing that we write says that it conforms, or that a person tested it with a screen reader.
+    for (const path of [...pages, ...words]) expect(plain(read(path)), path).not.toMatch(/(?<!not claim that the elements )\bconforms?\b|WCAG[- ]compliant|works with[^.]*screen reader/i)
+  })
+
   test('no link is broken', () => {
     expect(pages.length).toBeGreaterThan(10)
     for (const path of pages) {
@@ -157,6 +169,8 @@ test.describe('the files', () => {
     const head = (html: string) => html.split('</script>\n')[0]!.replace(/<title>.*/, '')
     const phone = read('examples/whole/phone.html')
     expect(text).toContain(phone)
+    expect(phone.indexOf('Answer both questions.'), 'it says what is required, first').toBeGreaterThan(0)
+    expect(phone.indexOf('Answer both questions.')).toBeLessThan(phone.indexOf('<ubc-choice'))
     for (const name of ['laptop', 'projector']) {
       const html = read(`examples/whole/${name}.html`)
       expect(head(html)).toBe(head(phone))

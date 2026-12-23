@@ -98,12 +98,14 @@ function reference(element: ElementDoc): string {
   const part = (id: string, title: string, words: string, head: string[], entries: Entry[], row: (entry: Entry) => string[]) =>
     entries.length ? `<h3 id="${id}">${title}</h3>\n${words && `<p>${words}</p>\n`}${table(id, head, entries.map(row))}` : ''
   const type = (entry: Entry) => code(entry.type?.text.replace(/\s*\|\s*/g, ' | ') ?? '')
-  const properties = element.members.filter(({ kind }) => kind === 'field')
+  const properties = element.members.filter(({ kind, attribute }) => kind === 'field' && attribute === undefined)
   const methods = element.members.filter(({ kind }) => kind === 'method')
+  const hasSwitch = element.attributes.some((entry) => entry.type?.text === 'boolean')
+  const example = hasSwitch ? `${element.attributes.find((entry) => entry.type?.text === 'boolean')!.fieldName} = true` : `${element.attributes[0]!.fieldName} = ${element.attributes[0]!.type!.text === 'number' ? '24' : "'…'"}`
   return `<h2 id="reference">Reference</h2>
-${part('attributes', 'Attributes', 'Write these in the HTML. A script changes them with <code>setAttribute</code>, <code>toggleAttribute</code> and <code>removeAttribute</code>. An attribute is not a property. For a <code>boolean</code>, write the name alone. With <code>="false"</code> it is still on.',
-    ['Name', 'Value', 'What it does'], element.attributes, (entry) => [code(entry.name), type(entry), inline(entry.description!)])}
-${part('properties', 'Properties', 'Set these in a script. An attribute with the same name does nothing.',
+${part('attributes', 'Settings', `Write these in the HTML, as attributes. In a script, each one is also a property: <code>element.${example}</code>. The value <code>null</code> removes it.${hasSwitch ? ' For a <code>boolean</code>, write the name alone in the HTML. To turn it off, remove it. The texts <code>"false"</code> and <code>"0"</code> are off too, and the console says so.' : ''}`,
+    ['Name', 'Value', 'What it does'], element.attributes, (entry) => [`${code(entry.name)}${entry.fieldName === entry.name ? '' : `, in a script ${code(entry.fieldName!)}`}`, type(entry), inline(entry.description!)])}
+${part('properties', 'Data', 'Set these in a script. They are not attributes.',
     ['Name', 'Type', 'What it does'], properties, (entry) => [code(entry.name), type(entry), block(entry.description!)])}
 ${part('methods', 'Methods', '', ['Name', 'What it does'], methods,
     (entry) => [code(`${'static' in entry ? `customElements.get('${element.tagName}').` : ''}${entry.name}()`), block(entry.description!)])}
@@ -157,6 +159,7 @@ ${link('index.html', 'Start')}
 ${link('app.html', 'A whole app')}
 ${link('look.html', 'The look')}
 ${link('themes.html', 'Your own colours')}
+${link('accessibility.html', 'Accessibility')}
 </ul>
 </div>
 <div slot="nav">

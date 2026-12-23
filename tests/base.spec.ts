@@ -1,6 +1,6 @@
-import { execFile, execFileSync } from 'node:child_process'
+import { execFile, execFileSync, spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { readFile, writeFile } from 'node:fs/promises'
+import { cp, mkdir, readFile, symlink, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { isAbsolute, join } from 'node:path'
@@ -170,8 +170,29 @@ test.describe('attributes', () => {
     })
     await frame(page)
     expect(said).toHaveLength(2)
-    expect(said.find((text) => text.includes('<test-tally>'))).toContain('has no attribute "colour". It has: total, unit, sign-in.')
+    expect(said.find((text) => text.includes('<test-tally>'))).toContain('has no attribute "colour". It has: total, unit, sign-in, wide.')
     expect(said.find((text) => text.includes('<test-plain>'))).toContain('has no attribute "colour". It has none of its own.')
+  })
+
+  test('data that is written as an attribute says that it is a property', async ({ page }) => {
+    await page.locator('test-tally').evaluate((el) => { el.setAttribute('rows', '[{"id":"a"}]') })
+    await load(page)
+    await frame(page)
+    expect(said).toHaveLength(1)
+    expect(said[0]).toContain('<test-tally> rows is a property: set it in a script.')
+  })
+
+  test('the attributes of other libraries do not warn', async ({ page }) => {
+    await page.locator('test-tally').evaluate((el) => {
+      const names = ['hx-get', 'x-data', 'x-on:click', 'v-cloak', 'ng-version', '_nghost-abc-c1', '_ngcontent-ng-c2', ':total', '@click']
+      const html = document.createElement('template')
+      html.innerHTML = `<i ${names.map((name) => `${name}="1"`).join(' ')}></i>` // only the parser takes a name such as @click
+      for (const each of [...html.content.firstElementChild!.attributes]) el.setAttributeNode(each.cloneNode() as Attr)
+      if (el.attributes.length !== names.length + 1) throw new Error('an attribute is not there')
+    })
+    await load(page)
+    await frame(page)
+    expect(said).toEqual([])
   })
 
   test('a word that only begins like an event handler warns', async ({ page }) => {
@@ -194,6 +215,90 @@ test.describe('attributes', () => {
     await frame(page)
     // The policy refuses the style and onclick attributes, and the browser says so. That is not the matter here.
     expect(said.filter((text) => text.includes('has no attribute'))).toEqual([])
+  })
+})
+
+test.describe('a setting as a property', () => {
+  const tally = (page: Page) => page.locator('test-tally')
+
+  test('does what the attribute does: true, false, nothing, a number and text', async ({ page }) => {
+    await load(page)
+    const read = await tally(page).evaluate((el: TestTally) => {
+      const seen: unknown[] = []
+      for (const value of [100, 'many', 0, '', true, false, 7, null, 7, undefined]) {
+        el.total = value as number
+        seen.push([el.getAttribute('total'), el.total])
+      }
+      for (const value of [true, false, '', null, 'false', true, 0, 1, '0', true, 0n]) {
+        el.wide = value as boolean
+        seen.push([el.getAttribute('wide'), el.wide])
+      }
+      el.signIn = '/login'
+      return [...seen, el.getAttribute('sign-in'), el.signIn]
+    })
+    expect(read).toEqual([
+      ['100', '100'], ['many', 'many'], ['0', '0'], ['', ''], ['', ''], [null, null], ['7', '7'], [null, null], ['7', '7'], [null, null],
+      ['', true], [null, false], ['', true], [null, false], ['false', false], ['', true], [null, false], ['1', true], ['0', false], ['', true], [null, false], '/login', '/login',
+    ])
+    await tally(page).evaluate((el: TestTally) => { el.total = 12; el.unit = 'people' })
+    await expect(page.locator('test-tally p')).toHaveText('12 people')
+  })
+
+  test('that is set before the element is defined is kept, and draws once', async ({ page }) => {
+    await tally(page).evaluate((el: TestTally) => { Object.assign(el, { total: 5, unit: 'votes', signIn: '/in', wide: true }) })
+    await load(page)
+    await frame(page)
+    await expect(page.locator('test-tally p')).toHaveText('5 votes')
+    await expect(page.locator('test-tally ul')).toHaveClass('wide')
+    expect(await tally(page).evaluate((el: TestTally) => [el.getAttribute('sign-in'), Object.keys(el).filter((name) => name !== 'renders' && name !== 'breaks'), el.renders])).toEqual(['/in', [], 1])
+    await tally(page).evaluate((el: TestTally) => { el.total = 6 })
+    await expect(page.locator('test-tally p')).toHaveText('6 votes')
+    expect(said).toEqual([])
+  })
+
+  test('with the value that it has writes nothing', async ({ page }) => {
+    await load(page)
+    await tally(page).evaluate((el: TestTally) => { el.total = 5; el.wide = true })
+    await frame(page)
+    expect(await tally(page).evaluate(async (el: TestTally) => {
+      const before = el.renders
+      const seen = new MutationObserver(() => {})
+      seen.observe(el, { attributes: true })
+      el.setAttribute('wide', 'wide') // another way to write it
+      seen.takeRecords()
+      for (let i = 0; i < 20; i++) Object.assign(el, { total: 5, wide: true, signIn: undefined })
+      return [seen.takeRecords().length, el.getAttribute('wide'), before]
+    })).toEqual([0, 'wide', 2])
+  })
+})
+
+test.describe('a setting that is on or off', () => {
+  test('is off with "false", and one warning says how to write that', async ({ page }) => {
+    await load(page)
+    await page.locator('test-tally').evaluate((el) => { el.setAttribute('wide', 'false') })
+    await frame(page)
+    await expect(page.locator('test-tally ul')).not.toHaveClass('wide')
+    await page.locator('test-tally').evaluate((el) => { el.setAttribute('wide', ' FALSE ') })
+    await frame(page)
+    await expect(page.locator('test-tally ul')).not.toHaveClass('wide')
+    expect(said).toHaveLength(1)
+    expect(said[0]).toContain('<test-tally> has wide="false", so it is off. To turn it off, remove the attribute.')
+    for (const value of ['', 'wide', 'true']) {
+      await page.locator('test-tally').evaluate((el, value) => { el.setAttribute('wide', value) }, value)
+      await frame(page)
+      await expect(page.locator('test-tally ul')).toHaveClass('wide')
+    }
+    expect(said).toHaveLength(1)
+  })
+
+  test('is off with "0" too, because a database can give 0 for false', async ({ page }) => {
+    await page.locator('test-tally').evaluate((el) => { el.setAttribute('wide', '0'); el.setAttribute('total', '0') })
+    await load(page)
+    await frame(page)
+    await expect(page.locator('test-tally ul')).not.toHaveClass('wide')
+    await expect(page.locator('test-tally p')).toHaveText('0 null')
+    expect(said).toHaveLength(1)
+    expect(said[0]).toContain('<test-tally> has wide="0", so it is off. To turn it off, remove the attribute.')
   })
 })
 
@@ -390,6 +495,17 @@ test('the build removes old files, and every file stays readable while it runs',
   })()
   await Promise.all([build, reads])
   expect(existsSync(old)).toBe(false)
+})
+
+test('a build with no tsc says so', async ({ browserName }, info) => {
+  test.skip(browserName !== 'chromium', 'it opens no page')
+  const copy = info.outputPath('repository')
+  await mkdir(join(copy, 'node_modules/@esbuild'), { recursive: true })
+  await cp(join(root, 'scripts/build.ts'), join(copy, 'scripts/build.ts'))
+  await symlink(join(root, 'node_modules/esbuild'), join(copy, 'node_modules/esbuild'))
+  const { status, stderr } = spawnSync(process.execPath, ['scripts/build.ts'], { cwd: copy, encoding: 'utf8' })
+  expect(status).toBe(1)
+  expect(stderr).toMatch(/ENOENT[\s\S]*tsc/)
 })
 
 test('a server can serve the built files from assetsDir, and ubc.js loads alone', async ({ page }) => {

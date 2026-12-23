@@ -139,7 +139,7 @@ test.describe('its data', () => {
     await visit(page, bare)
     await give(page, gases)
     const wrong = await chart(page).evaluate(async (el) => {
-      const values = [null, undefined, 'words', { label: 'a', count: 1 }, [null], [['a', 1]], [{ label: 'a' }], [{ count: 1 }], [{ label: 1, count: 1 }],
+      const values = [null, undefined, 'words', { label: 'a', count: 1 }, [null], [['a', 1]], [{ label: 'a' }], [{ count: 1 }], [{ label: true, count: 1 }], [{ label: NaN, count: 1 }], [{ label: ['a'], count: 1 }],
         [{ label: 'a', count: true }], [{ label: 'a', count: null }], [{ label: 'a', count: 3n }], [{ label: 'a', count: ['3'] }], [{ label: 'a', count: new Date(3) }],
         ...['', ' 3', '3 ', '3\n', '3.5', '3.5 kg', '1,250', '1e3', '-1', '+1', '0x3', '٣', 'three', '9'.repeat(400)].map((count) => [{ label: 'a', count }]), [{ label: 'a', count: -1 }], [{ label: 'a', count: NaN }], [{ label: 'a', count: Infinity }], [{ label: 'a', count: 1 }, { label: 'b' }]]
       for (const value of values) (el as Chart).rows = value as Row[]
@@ -150,6 +150,32 @@ test.describe('its data', () => {
     expect(await drawn(page)).toEqual(gasesDrawn)
     expect(said).toHaveLength(1)
     expect(said[0]).toContain('rows must be a list of { label: string, count: number }')
+  })
+
+  test('a label that is a number or null, as a database gives it, is text', async ({ page }) => {
+    await visit(page, bare)
+    await give(page, [{ label: 2026, count: 5 }, { label: null, count: 3 }, { label: 0, count: 1 }, { label: '', count: 1 }])
+    expect((await drawn(page)).map(([label]) => label)).toEqual(['2026', '(no label)', '0', '(no label)'])
+    expect(await chart(page).evaluate((el) => (el as Chart).rows.map(({ label }) => label))).toEqual(['2026', '', '0', ''])
+    expect(said).toEqual([])
+  })
+
+  test('the warning names the first wrong row and what is wrong in it', async ({ page }) => {
+    for (const [bad, words] of [[{ label: 'Ozone', count: '1,250' }, 'Row 3 has the count "1,250".'], [{ count: 1 }, 'Row 3 has the label undefined.'], [null, 'Row 3 is null.'], [{ label: 'Ozone', count: NaN }, 'Row 3 has the count NaN.'], [{ label: 'Ozone', count: 'x'.repeat(500) }, `Row 3 has the count "${'x'.repeat(79)}…`]] as const) {
+      said = []
+      await visit(page, bare)
+      await give(page, [...gases.slice(0, 2), bad, null])
+      await give(page, [null, bad]) // live data can have a new wrong row each second
+      expect(said).toHaveLength(1)
+      expect(said[0]).toContain(words)
+    }
+  })
+
+  test('on paper the bars stay, also when the browser leaves out backgrounds', async ({ page }) => {
+    await visit(page, projector)
+    await page.emulateMedia({ media: 'print' })
+    for (const part of ['track', 'bar'])
+      expect(await page.locator(`ubc-chart [part="${part}"]`).first().evaluate((el) => getComputedStyle(el).printColorAdjust), part).toBe('exact')
   })
 
   test('a count that is text with only digits, as Postgres gives it, is a number', async ({ page }) => {
@@ -316,7 +342,7 @@ test.describe('data that arrives often', () => {
     })
     expect(result.at).toBeGreaterThan(300)
     expect(result.selected.length).toBeGreaterThan(3)
-    expect(result).toMatchObject({ moved: 0, still: result.selected, same: true, last: 'One more step1' })
+    expect(result).toMatchObject({ moved: 0, still: result.selected, same: true, last: 'One more step1 of 31' })
   })
 })
 
@@ -402,6 +428,22 @@ test.describe('what a screen reader gets', () => {
         - listitem: Nitrogen 0
       - status
     `)
+    // A sighted person sees how full the bar is. This says it in words.
+    await chart(page).evaluate((el) => el.setAttribute('total', '1200'))
+    await settle(page)
+    await expect(chart(page)).toMatchAriaSnapshot(`
+      - list:
+        - listitem: Water vapour 5 of 1,200
+        - listitem: Carbon dioxide 3 of 1,200
+        - listitem: Methane 1 of 1,200
+        - listitem: Ozone 1 of 1,200
+        - listitem: Nitrogen 0 of 1,200
+      - status
+    `)
+    await expect(page.locator('ubc-chart [part="count"]').first()).toHaveText('5')
+    await chart(page).evaluate((el) => el.setAttribute('total', 'many'))
+    await settle(page)
+    await expect(page.locator('ubc-chart li').first()).toHaveText(/5$/)
   })
 
   /** Starts a clock that only the test moves, and records what the live region says and when. */

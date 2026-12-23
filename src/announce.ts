@@ -1,15 +1,11 @@
 // Words for a person who uses a screen reader. It needs nothing from the elements that use it.
-
-/** The styles of a region: a screen reader finds it, and nobody sees it. */
-export const voiceStyles = `
-  .voice { position: absolute; inline-size: 1px; block-size: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
-`
+import { setWords, type Words } from './language.ts'
 
 export type Voice = {
   /** Put this in the shadow root when the element is made. A screen reader notices only words that come into a region it knows. */
   region: HTMLElement
   /** Says the words soon. Words that wait are replaced, so `words` is asked for only when it is time to say them. */
-  say(words: () => string): void
+  say(words: () => Words): void
   /** Forgets the words that wait, and empties the region. */
   stop(): void
 }
@@ -26,14 +22,14 @@ export function makeVoice(role: 'alert' | 'status', gap = 0): Voice {
   let waiting: ReturnType<typeof setTimeout> | undefined
   let emptying: ReturnType<typeof setTimeout> | undefined
   let next = 0
-  let latest = () => ''
+  let latest = (): Words => []
   const speak = () => {
     if (waiting === undefined) return // it was stopped
     // A screen reader does not read a tab in the background. So the words wait until a person sees it.
     if (document.hidden) return document.addEventListener('visibilitychange', speak, { once: true })
     waiting = undefined
     next = Date.now() + gap
-    region.textContent = latest()
+    setWords(region, latest())
     clearTimeout(emptying)
     emptying = setTimeout(() => { region.textContent = '' }, 7000)
   }

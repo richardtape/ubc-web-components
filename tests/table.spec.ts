@@ -24,7 +24,7 @@ const search = (page: Page) => page.getByRole('searchbox', { name: 'Find in this
 const orders = (page: Page) => page.getByRole('combobox', { name: 'Sort by' })
 const heading = (page: Page, name: string) => page.getByRole('columnheader', { name, exact: true })
 const sortBy = async (page: Page, name: string) => { await heading(page, name).getByRole('button').click(); await settle(page) }
-const status = (page: Page) => page.locator('ubc-table .status')
+const status = (page: Page) => page.locator('ubc-table .voice')
 const count = (page: Page) => page.locator('ubc-table .count')
 
 /** The words of the rows that a person sees, one string for each row. */
@@ -470,7 +470,7 @@ test.describe('the filter', () => {
   test('it says the result once, after the person stops typing', async ({ page }) => {
     await start(page)
     await page.evaluate(() => {
-      const status = document.querySelector('ubc-table')!.shadowRoot!.querySelector('.status')!
+      const status = document.querySelector('ubc-table')!.shadowRoot!.querySelector('.voice')!
       const log = ((window as unknown as { log: string[] }).log = [] as string[])
       new MutationObserver(() => log.push(status.textContent!)).observe(status, { childList: true, characterData: true, subtree: true })
     })
@@ -483,6 +483,23 @@ test.describe('the filter', () => {
     await expect(status(page)).toHaveText('No row has “josex”.')
     expect(await page.evaluate(() => (window as unknown as { log: string[] }).log.filter(Boolean))).toHaveLength(2) // it is empty while a person types
     await expect(page.locator('ubc-table .count[role], ubc-table .count[aria-live]')).toHaveCount(0)
+  })
+
+  test('words that change while the table is off the page, or while it moves, are found', async ({ page }) => {
+    await start(page)
+    await search(page).fill('ada')
+    expect(await firsts(page)).toEqual(['Ada Lee'])
+    await host(page).evaluate((el) => {
+      const parent = el.parentElement!
+      el.remove()
+      ;[...el.querySelectorAll('tbody th')].find((each) => each.textContent === 'Ada Lee')!.textContent = 'Zed'
+      parent.append(el)
+    })
+    await settle(page)
+    await search(page).fill('zed')
+    expect(await firsts(page)).toEqual(['Zed'])
+    await search(page).fill('ada')
+    expect(await firsts(page)).toEqual([])
   })
 
   test('nothing found says so, and one button brings all rows back and returns to the search', async ({ page }) => {
@@ -534,7 +551,7 @@ test.describe('the filter', () => {
   test('each finished search is heard, also when the number is the same', async ({ page }) => {
     await start(page)
     await page.evaluate(() => {
-      const status = document.querySelector('ubc-table')!.shadowRoot!.querySelector('.status')!
+      const status = document.querySelector('ubc-table')!.shadowRoot!.querySelector('.voice')!
       const log = ((window as unknown as { log: string[] }).log = [] as string[])
       new MutationObserver(() => status.textContent && log.push(status.textContent)).observe(status, { childList: true, characterData: true, subtree: true })
     })
@@ -1202,10 +1219,10 @@ test.describe('in a small space', () => {
     expect(await page.locator('tbody tr').evaluateAll((all) => all.map((row) => getComputedStyle(row).borderBottomColor))).toEqual(Array(3).fill('rgb(1, 2, 3)'))
   })
 
-  test('`scroll` keeps the columns, in a box that scrolls by keyboard and has a name', async ({ page, browserName }) => {
+  test('`wide` keeps the columns, in a box that scrolls by keyboard and has a name', async ({ page, browserName }) => {
     await visit(page, bare, 390, 844)
     const head = Array.from({ length: 10 }, (_, i) => `Column${i}`)
-    await write(page, table(head, [head], '<caption>Every quiz</caption>'), { scroll: '', sortable: '' })
+    await write(page, table(head, [head], '<caption>Every quiz</caption>'), { wide: '', sortable: '' })
     expect(await isStacked(page)).toBe(false)
     expect((await pageScroll(page))[0]).toBe(0)
     const box = page.getByRole('region', { name: 'Every quiz' })
@@ -1239,7 +1256,7 @@ test.describe('the names stay in place while a table scrolls', () => {
   const wide = async (page: Page, css = '', width = 390, who = ['Priya Raman', 'Tomas Eklund', 'Mei Tanaka']) => {
     await visit(page, bare, width, 800)
     await adjust(page, css)
-    await write(page, quizzes(who).replace('</table>', '<tfoot><tr><th scope="row">Class average</th><td>4</td></tr></tfoot></table>'), { scroll: '', sortable: '' })
+    await write(page, quizzes(who).replace('</table>', '<tfoot><tr><th scope="row">Class average</th><td>4</td></tr></tfoot></table>'), { wide: '', sortable: '' })
   }
 
   test('each name, the corner and the name of a foot stay at the start edge, from left to right and from right to left', async ({ page }) => {
@@ -1258,7 +1275,7 @@ test.describe('the names stay in place while a table scrolls', () => {
   test('the caption stays in place too, and a long one wraps in the box', async ({ page }) => {
     for (const caption of ['Every quiz', 'Every quiz of the term, with the class average '.repeat(4)]) {
       await visit(page, bare, 390)
-      await write(page, quizzes(['Ada']).replace('<table>', `<table><caption>${caption}</caption>`), { scroll: '' })
+      await write(page, quizzes(['Ada']).replace('<table>', `<table><caption>${caption}</caption>`), { wide: '' })
       for (const share of [0, 0.5, 1]) {
         await scrollTo(page, share)
         const [words, outer] = await page.locator('caption').evaluate((el) => {
@@ -1274,7 +1291,7 @@ test.describe('the names stay in place while a table scrolls', () => {
 
   test('a table with no names of rows scrolls as before, and one that fits has nothing in place', async ({ page }) => {
     await visit(page, bare, 390)
-    await write(page, quizzes(['Ada']).replace('<th scope="row">Ada</th>', '<td>Ada</td>'), { scroll: '' })
+    await write(page, quizzes(['Ada']).replace('<th scope="row">Ada</th>', '<td>Ada</td>'), { wide: '' })
     await scrollTo(page, 1)
     expect((await names(page)).from[1]).toBeGreaterThan(100)
     await wide(page, ':root { --ubc-page-width: none }', 1900)
@@ -1416,7 +1433,7 @@ test.describe('the names stay in place while a table scrolls', () => {
   test('a heading over the whole table stays in view, and a heading over the names and more lets the names go', async ({ page }) => {
     await visit(page, bare, 390)
     const head = (first: string) => `<table><thead><tr>${first}</tr><tr><th>Student</th><th>Email</th>${'<th>Week</th>'.repeat(9)}</tr></thead><tbody><tr><th colspan="11">Section 1</th></tr><tr><th>Ada</th><td>a@x</td>${'<td>4</td>'.repeat(9)}</tr></tbody></table>`
-    await write(page, head('<th colspan="11">Climate Science 201</th>'), { scroll: '' })
+    await write(page, head('<th colspan="11">Climate Science 201</th>'), { wide: '' })
     for (const share of [0, 0.5, 1]) {
       await scrollTo(page, share)
       const found = await page.locator('thead tr:first-child th, tbody tr:first-child th, tbody tr:last-child th').evaluateAll((cells) => cells.map((cell) => {
@@ -1427,7 +1444,7 @@ test.describe('the names stay in place while a table scrolls', () => {
       for (const left of found) expect(left, `${share}`).toBeGreaterThanOrEqual(0)
       for (const left of found) expect(left, `${share}`).toBeLessThan(20)
     }
-    await write(page, head('<th colspan="2">About</th><th colspan="9">Fall</th>'), { scroll: '' })
+    await write(page, head('<th colspan="2">About</th><th colspan="9">Fall</th>'), { wide: '' })
     await scrollTo(page, 1)
     expect((await names(page)).from.at(-1)).toBeGreaterThan(100)
   })
@@ -1462,7 +1479,7 @@ test.describe('the names stay in place while a table scrolls', () => {
     expect(await look()).toEqual(['static', 'none'])
     await page.emulateMedia({ media: 'screen' })
     await visit(page, stage, 390)
-    await write(page, quizzes(['Ada']), { scroll: '' })
+    await write(page, quizzes(['Ada']), { wide: '' })
     expect((await look())[0]).toBe('static')
   })
 })
@@ -1639,5 +1656,46 @@ test.describe('the example pages', () => {
       await settle(page)
       expect((await pageScroll(page))[0], path).toBe(0)
     }
+  })
+})
+
+test('rows with no columns warn also when the table moved in the meantime', async ({ page }) => {
+  await visit(page, bare)
+  await host(page).evaluate((el) => { (el as Table).rows = [{ a: 1 }] })
+  await page.waitForTimeout(100)
+  await host(page).evaluate((el) => { el.parentElement!.append(el) })
+  await page.waitForTimeout(1300)
+  expect(said).toHaveLength(1)
+  expect(said[0]).toContain('has rows and no columns')
+})
+
+test.describe('two columns with one label', () => {
+  test('from data, each sorts by itself, and the sort stays with its column', async ({ page }) => {
+    await visit(page, bare)
+    const two: Column[] = [{ key: 'who', label: 'Student', name: true }, { key: 'first', label: 'Quiz', number: true }, { key: 'second', label: 'Quiz', number: true }]
+    const rows = [{ who: 'Ada', first: 1, second: 9 }, { who: 'Bo', first: 3, second: 7 }, { who: 'Cy', first: 2, second: 8 }]
+    await give(page, two, rows, { sortable: '' })
+    const quiz = (at: number) => page.getByRole('columnheader', { name: 'Quiz', exact: true }).nth(at)
+    await quiz(0).getByRole('button').click()
+    await settle(page)
+    expect(await firsts(page)).toEqual(['Ada', 'Cy', 'Bo'])
+    await expect(quiz(0)).toHaveAttribute('aria-sort', 'ascending')
+    await quiz(1).getByRole('button').click()
+    await settle(page)
+    expect(await firsts(page)).toEqual(['Bo', 'Cy', 'Ada'])
+    await expect(quiz(0)).not.toHaveAttribute('aria-sort')
+    await give(page, [two[0], two[2], two[1]], null) // the columns change places
+    expect(await firsts(page)).toEqual(['Bo', 'Cy', 'Ada'])
+    await expect(quiz(0)).toHaveAttribute('aria-sort', 'ascending')
+    expect(said).toEqual([])
+  })
+
+  test('in the HTML, neither has a sort button, and the console names them', async ({ page }) => {
+    await visit(page, bare)
+    await write(page, table(['Student', 'Quiz', 'Quiz'], [['Ada', '1', '9'], ['Bo', '3', '7']]), { sortable: '' })
+    await expect(heading(page, 'Student').getByRole('button')).toHaveCount(1)
+    await expect(page.locator('ubc-table .ubc-sort')).toHaveCount(1)
+    expect(said).toHaveLength(1)
+    expect(said[0]).toContain('has more than one column with the heading “Quiz”, so none of them sorts. Give each its own words.')
   })
 })

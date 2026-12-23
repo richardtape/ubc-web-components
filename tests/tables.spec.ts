@@ -449,3 +449,16 @@ test.describe('check-theme', () => {
     for (const each of looks) expect(check(each), each).toEqual({ code: 0, out: 'Every pair passes in light and in dark.\n' })
   })
 })
+
+test('`data-number` of an app on something that is not a cell changes nothing', async ({ page }) => {
+  await visit(page, 'examples/table/grades.html')
+  const align = await page.evaluate(() => {
+    const at = (html: string, find: string) => {
+      const part = document.body.appendChild(document.createElement('div'))
+      part.innerHTML = html
+      return getComputedStyle(part.querySelector(find)!).textAlign
+    }
+    return [at('<p data-number="4">Four</p>', 'p'), at('<table><tr><th>A</th><td data-number>4</td></tr></table>', 'td'), at('<table><tr><th data-number>A</th></tr></table>', 'th')]
+  })
+  expect(align).toEqual(['start', 'end', 'end'])
+})

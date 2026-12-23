@@ -5,7 +5,7 @@ Web components for class apps at a university: a live poll, a weekly quiz, offic
 - Eight elements improve ordinary HTML. The words and the forms work when the script does not load.
 - One stylesheet gives the look to the elements, and to ordinary headings, forms, buttons and tables.
 - There is no framework, no dependency and nothing to build.
-- Each page works on a phone, a laptop and a projector, in light and dark, with a keyboard and a screen reader.
+- Each page works on a phone, a laptop and a projector, in light and dark, and with a keyboard.
 
 The documentation is in `docs/`. An AI agent starts with [SKILL.md](SKILL.md).
 
@@ -99,6 +99,10 @@ npx ubc-check-theme own.css
 ```
 
 [Your own colours](docs/themes.html) has the steps, and four example themes to copy.
+
+## Accessibility
+
+We test against WCAG 2.2 A and AA, and we do not claim conformance. No person has tried the elements with a real screen reader yet. [Accessibility](docs/accessibility.html) says what we tested, what we did not test, and what your app must do.
 
 ## Browsers
 

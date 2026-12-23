@@ -18,6 +18,7 @@
 <li><a href="app.html">A whole app</a></li>
 <li><a href="look.html">The look</a></li>
 <li><a href="themes.html">Your own colours</a></li>
+<li><a href="accessibility.html">Accessibility</a></li>
 </ul>
 </div>
 <div slot="nav">
@@ -82,6 +83,9 @@
 <li>Write <code>required</code> on <code>ubc-choice</code> only. The inputs do not need it.</li>
 <li>A script can change the words and <code>disabled</code> of a choice at any time.</li>
 </ul>
+<h2 id="required">Say what is required</h2>
+<p>Before the first question, say which questions need an answer. Say it in words, such as “Answer all four questions.” The element does not add such words.</p>
+<p>When an answer is missing, the form does not send. The page then shows the first question that needs an answer, with an error in words.</p>
 <h2 id="secret">Never put the right answer in a page that still asks</h2>
 <p>A student can read the HTML and the scripts of a page. So keep the right answer on the server, and mark the answer there.</p>
 <h2 id="kinds">More than one answer, or a rating</h2>
@@ -516,7 +520,7 @@
 &lt;body&gt;
   &lt;ubc-app name=&quot;Weekly quiz&quot;&gt;
     &lt;h1&gt;Week 3: Climate feedbacks&lt;/h1&gt;
-    &lt;p&gt;Four questions, about five minutes. Answer from memory first.&lt;/p&gt;
+    &lt;p&gt;Answer all four questions. This takes about five minutes. Answer from memory first.&lt;/p&gt;
     &lt;form method=&quot;post&quot; action=&quot;sent.html&quot;&gt;
       &lt;ubc-choice name=&quot;gas&quot; kind=&quot;one&quot; required&gt;
         &lt;fieldset&gt;
@@ -607,8 +611,8 @@
 <p>A script that changes an answer must send a <code>change</code> event from the input, or the message can be late.</p>
 
 <h2 id="reference">Reference</h2>
-<h3 id="attributes">Attributes</h3>
-<p>Write these in the HTML. A script changes them with <code>setAttribute</code>, <code>toggleAttribute</code> and <code>removeAttribute</code>. An attribute is not a property. For a <code>boolean</code>, write the name alone. With <code>="false"</code> it is still on.</p>
+<h3 id="attributes">Settings</h3>
+<p>Write these in the HTML, as attributes. In a script, each one is also a property: <code>element.required = true</code>. The value <code>null</code> removes it. For a <code>boolean</code>, write the name alone in the HTML. To turn it off, remove it. The texts <code>"false"</code> and <code>"0"</code> are off too, and the console says so.</p>
 <ubc-table><table aria-labelledby="attributes">
 <thead><tr><th scope="col">Name</th><th scope="col">Value</th><th scope="col">What it does</th></tr></thead>
 <tbody>

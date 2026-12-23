@@ -1,5 +1,6 @@
-import { UbcAnswer, setProblem, spoken } from '../answer.ts'
-import { setText } from '../base.ts'
+import { UbcAnswer, setProblem } from '../answer.ts'
+import { setText, type Setting } from '../base.ts'
+import { languageOf, setLanguage } from '../language.ts'
 
 const kinds = ['one', 'many', 'rating']
 const results = ['right', 'partly', 'wrong']
@@ -53,7 +54,12 @@ const words: Record<string, [string, string, string]> = {
 export class UbcChoice extends UbcAnswer {
   static tag = 'ubc-choice'
   static observedAttributes = ['name', 'kind', 'required']
-  static styles = `:host { display: block } ${spoken}`
+  static switches = ['required']
+  // The settings, as properties. `define` makes them from the attributes.
+  declare name: Setting
+  declare kind: 'one' | 'many' | 'rating' | null | undefined
+  declare required: boolean | null | undefined
+  static styles = ':host { display: block; position: relative }'
   /** The inputs that this element made required. */
   #required = new WeakSet<HTMLInputElement>()
 
@@ -67,6 +73,7 @@ export class UbcChoice extends UbcAnswer {
   constructor() {
     super()
     this.#said.role = 'status'
+    this.#said.className = 'voice'
     this.shadowRoot.append(document.createElement('slot'), this.#said)
     this.addEventListener('focusin', () => { this.#hasFocus = true })
     // An input that is disabled or removed loses the focus too, but the person did not leave. Look when that is done.
@@ -86,7 +93,7 @@ export class UbcChoice extends UbcAnswer {
 
   protected check(): void {
     const open = this.controls().filter((input) => !input.matches(':disabled'))
-    const missing = this.#kind === 'many' && this.hasAttribute('required') && !open.some((input) => input.checked)
+    const missing = this.#kind === 'many' && this.isOn('required') && !open.some((input) => input.checked)
     for (const input of this.controls()) setProblem(input, missing && input === open[0] ? 'Choose at least one answer.' : '')
   }
 
@@ -101,7 +108,7 @@ export class UbcChoice extends UbcAnswer {
     this.#nameTheGroup()
     this.#agree(inputs)
     for (const input of inputs) {
-      const need = this.hasAttribute('required') && input.type === 'radio'
+      const need = this.isOn('required') && input.type === 'radio'
       if (need && !input.required) {
         // Only when it is not there: each write calls the observer of UbcAnswer, and so another drawing.
         this.#required.add(input)
@@ -135,7 +142,10 @@ export class UbcChoice extends UbcAnswer {
     for (const { dataset: { explains } } of this.querySelectorAll<HTMLElement>('[data-explains]'))
       if (explains !== 'choice' && explains !== 'question') this.warn(`has data-explains="${explains}". Write choice or question.`)
 
-    if (marks.length && inputs.some((input) => !input.matches(':disabled'))) {
+    const isOpen = inputs.some((input) => !input.matches(':disabled'))
+    if (isOpen && !marks.length && this.querySelector('[data-explains]'))
+      this.warn('has data-explains in a question that is still open, so a student can read the answer in the page. Send explanations only after the answer, with <fieldset disabled>.')
+    if (isOpen && marks.length) {
       this.warn('has a mark in a question that is still open, so a student can read the right answer in the page. Send marks only after the answer, with <fieldset disabled>.')
       const fieldset = this.querySelector('fieldset')
       if (fieldset) fieldset.disabled = true
@@ -155,6 +165,7 @@ export class UbcChoice extends UbcAnswer {
         this.warn('has a mark with no words, and put English words in it. Write the words in the HTML: without the script, nobody can read them.')
         const input = mark.closest('label')?.querySelector('input')
         mark.textContent = words[value]![input ? (input.checked ? 1 : 2) : 0]
+        mark.lang = 'en'
       }
     }
   }
@@ -171,7 +182,10 @@ export class UbcChoice extends UbcAnswer {
     if (this.#hasFocus && (!activeElement || activeElement === document.body || activeElement.matches(':disabled'))) {
       whole!.tabIndex = -1
       whole!.focus()
-    } else setTimeout(() => setText(this.#said, this.#result), 100) // a new live region needs a moment before it speaks
+    } else setTimeout(() => {
+      setLanguage(this.#said, languageOf(whole!))
+      setText(this.#said, this.#result)
+    }, 100) // a new live region needs a moment before it speaks
   }
 
   /** Makes the inputs post what the element says. */

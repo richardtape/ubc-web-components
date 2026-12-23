@@ -1,5 +1,8 @@
 // What every element shares. Each element is one file in elements/, and index.ts defines them all.
 
+/** The value of a setting, such as `total`: text or nothing, and what else it takes. */
+export type Setting<T = never> = string | T | null | undefined
+
 /** The attributes that every HTML element can have. `aria-*`, `data-*` and event handlers are allowed too.
  * The touch handlers are in this list because a desktop browser can lack them. */
 const everywhere = new Set(`accesskey autocapitalize autocorrect autofocus class contenteditable dir draggable enterkeyhint exportparts
@@ -7,11 +10,16 @@ const everywhere = new Set(`accesskey autocapitalize autocorrect autofocus class
   ontouchcancel ontouchend ontouchmove ontouchstart part popover role slot
   spellcheck style tabindex title translate virtualkeyboardpolicy writingsuggestions xml:lang xml:space xmlns`.split(/\s+/))
 
+/** What other libraries write on an element: HTMX, Alpine, Vue and Angular. */
+const ofOthers = /^(aria-|data-|hx-|x-|v-|ng-|_ng|:|@)/
+
 /** theme.css cannot reach inside an element, so these rules are repeated there. The focus shows without theme.css too. */
 const sharedStyles = `
   *, ::before, ::after { box-sizing: border-box }
   :host([hidden]:not([hidden="until-found"])), [hidden]:not([hidden="until-found"]) { display: none !important }
   :focus-visible { outline: 3px solid var(--ubc-color-focus, CanvasText); outline-offset: 3px }
+  /* Only a screen reader finds these words. The element around them has a position, or a page gets empty room to scroll. */
+  .voice { position: absolute; inline-size: 1px; block-size: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
 `
 const sheets = new WeakMap<typeof UbcElement, CSSStyleSheet>()
 
@@ -30,6 +38,8 @@ function sheetOf(element: typeof UbcElement): CSSStyleSheet {
  *
  * List the attributes in `static observedAttributes = ['total', 'unit']`. That one list makes a change draw again,
  * makes any other attribute warn, and goes into the documentation. Describe each with `@attr` above the class.
+ * `define` also makes each one a property, with its name in camelCase: write `declare total: Setting<number>` for its type.
+ * List the ones that are only on or off in `static switches = ['sortable']` too, and read them with `isOn`.
  *
  * Make the parts once, in the constructor, and put them in `this.shadowRoot`. Then `render` only changes them.
  * So the focus, the selection and the scroll position stay.
@@ -38,6 +48,7 @@ export abstract class UbcElement extends HTMLElement {
   static tag: string
   static styles = ''
   static observedAttributes: readonly string[] = []
+  static switches: readonly string[] = []
 
   /** `observedAttributes` reports only the attributes in the list, so this finds the others. */
   static #watcher = new MutationObserver((records) => {
@@ -88,6 +99,14 @@ export abstract class UbcElement extends HTMLElement {
     if (UbcElement.#waiting.delete(this) && this.isConnected) this.render()
   }
 
+  /** Whether a setting is on. In HTML, `moderate="false"` and `moderate="0"` are on, and then a class sees hidden words. So here they are off. */
+  protected isOn(name: string): boolean {
+    const value = this.getAttribute(name)
+    if (!isOff(value)) return value !== null
+    this.warn(`has ${name}="${value!.trim().toLowerCase()}", so it is off. To turn it off, remove the attribute.`)
+    return false
+  }
+
   /** Sends an event to the page. It returns false when a listener called `preventDefault`. */
   protected send<T>(name: `ubc-${string}`, detail: T): boolean {
     return this.dispatchEvent(new CustomEvent<T>(name, { detail, bubbles: true, composed: true, cancelable: true }))
@@ -112,8 +131,12 @@ export abstract class UbcElement extends HTMLElement {
   #checkAttributes(): void {
     const own = (this.constructor as typeof UbcElement).observedAttributes
     for (const { name, value } of this.attributes) {
-      if (own.includes(name) || everywhere.has(name) || /^(aria-|data-)/.test(name)) continue
+      if (own.includes(name) || everywhere.has(name) || ofOthers.test(name)) continue
       if (name.startsWith('on') && name in this) continue
+      if (Object.getOwnPropertyDescriptor(Object.getPrototypeOf(this), name)?.set) {
+        this.warn(`${name} is a property: set it in a script.`)
+        continue
+      }
       const near = nearest(name, own)
       const help = near ? `The nearest is "${near}": write <${this.localName} ${near}${value && '="…"'}>.`
         : own.length ? `It has: ${own.join(', ')}.`
@@ -123,10 +146,47 @@ export abstract class UbcElement extends HTMLElement {
   }
 }
 
+/** What means "off" for a setting that is only on or off. SQLite gives 0 for false. */
+const isOff = (value: string | null) => value !== null && /^\s*(false|0)\s*$/i.test(value)
+
+/** The name of the property of an attribute: `sign-in` is `signIn`. */
+const propertyOf = (attribute: string) => attribute.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase())
+
+/**
+ * Makes each attribute of an element a property too, because a script and a framework set properties. `true` is the empty
+ * attribute. `false`, `null` and `undefined` remove it, and so does the number 0 when the setting is only on or off.
+ * Any other value is its text. It writes only what is new, because
+ * an app can set the same value each time it draws, and each write is a change for the observers of an element.
+ */
+function addSettings(element: typeof UbcElement): void {
+  for (const name of element.observedAttributes) {
+    const property = propertyOf(name)
+    if (property in element.prototype) continue // it is a property already, of this element or of every element
+    const isSwitch = element.switches.includes(name)
+    const isOn = (value: string | null) => value !== null && !isOff(value)
+    Object.defineProperty(element.prototype, property, {
+      configurable: true,
+      enumerable: true,
+      get(this: UbcElement) {
+        const value = this.getAttribute(name)
+        return isSwitch ? isOn(value) : value
+      },
+      set(this: UbcElement, value: unknown) {
+        const now = this.getAttribute(name)
+        if (value === false || value == null || (isSwitch && (value === 0 || value === 0n))) this.removeAttribute(name)
+        else if (value === true ? !(isSwitch ? isOn(now) : now === '') : now !== String(value)) this.setAttribute(name, value === true ? '' : String(value))
+      },
+    })
+  }
+}
+
 /** Defines each element. It skips a name that is already defined, so a page can load the script twice. */
 export function define(...elements: (typeof UbcElement)[]): void {
-  for (const element of elements)
-    if (!customElements.get(element.tag)) customElements.define(element.tag, element as unknown as CustomElementConstructor)
+  for (const element of elements) {
+    if (customElements.get(element.tag)) continue
+    addSettings(element) // first, because the browser makes the elements of the page in the next line
+    customElements.define(element.tag, element as unknown as CustomElementConstructor)
+  }
 }
 
 /** Sets the words of a part, only when they are new. So a selection stays, and a screen reader does not say them again. */

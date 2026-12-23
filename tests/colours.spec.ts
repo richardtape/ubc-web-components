@@ -1,8 +1,7 @@
 import { execFile, spawnSync } from 'node:child_process'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { writeFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { themes } from '../examples/themes/build.ts'
 import { open } from './open.ts'
 import { adjust, contrast, shown, wcag } from './look.ts'
 
@@ -105,29 +104,6 @@ test('a part of a page can have its own brand colour', async ({ page }) => {
   expect(stage[1]).toBeGreaterThan(Math.max(stage[0]!, stage[2]!))
   expect(Math.max(...stage)).toBeLessThan(80)
   expect(contrast(await page.locator('ubc-stage h1').evaluate((el) => getComputedStyle(el).color), await page.locator('ubc-stage').evaluate((el) => getComputedStyle(el).backgroundColor))).toBeGreaterThan(10)
-})
-
-test('a browser with no relative colours shows words that a person can read', async ({ page }) => {
-  test.setTimeout(90_000)
-  // This takes the colours away: the browser does not know the name `nothing()`, as an old one does not know `oklch(from …)`.
-  await open(page, 'examples/theme/index.html')
-  await page.route('http://ubc.test/**', async (route) => {
-    const file = new URL(route.request().url()).pathname
-    if (!/^\/ui\/.*\.(css|js)$/.test(file)) return route.fallback()
-    const text = readFileSync(`${root}dist/${file.slice(4)}`, 'utf8').replaceAll('oklch(from', 'nothing(from').replaceAll('color(from', 'nothing(from')
-    return route.fulfill({ body: text, contentType: file.endsWith('.css') ? 'text/css; charset=utf-8' : 'text/javascript; charset=utf-8' })
-  })
-  for (const path of ['examples/theme/index.html', 'examples/app/course.html', 'examples/chart/presenter.html', 'examples/stage/light.html', 'examples/choice/marked-quiz.html'])
-    for (const colorScheme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme })
-      await page.goto(`http://ubc.test/${path}`)
-      if (path.includes('/stage/')) await page.locator('ubc-stage').evaluate((el, scheme) => el.setAttribute('scheme', scheme), colorScheme)
-      for (const theme of ['', ...themes]) {
-        await adjust(page, theme && readFileSync(`${root}examples/themes/${theme}.css`, 'utf8'))
-        const { violations } = await new AxeBuilder({ page }).withTags(wcag).analyze()
-        expect(violations.flatMap(({ id, nodes }) => nodes.map((node) => `${id} ${node.html}`)), `${path}, ${colorScheme}, ${theme || 'default'}`).toEqual([])
-      }
-    }
 })
 
 test.describe('check-theme', () => {

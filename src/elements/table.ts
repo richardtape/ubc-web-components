@@ -1,12 +1,15 @@
-import { UbcElement, arrange, childrenFor, drawEach, setText } from '../base.ts'
+import { UbcElement, arrange, childrenFor, drawEach, setText, type Setting } from '../base.ts'
+import { languageOf, setLanguage, setWords, type Words } from '../language.ts'
 import { orderOf, type Value } from '../order.ts'
+import { quietButton } from '../quiet.ts'
 import { dataRows, isBroken, wordsIn } from '../table.ts'
 
 export type TableColumn = { key: string; label: string; number?: boolean; name?: boolean; sort?: string }
 export type TableRow = Record<string, string | number | boolean | Date | null | undefined>
 /** `unclear` has the key of each column with a value that could not be shown, or that gives no order. */
 type Data = { columns: TableColumn[]; rows: TableRow[]; unclear: Set<string> }
-type Sort = { column: number; isDown: boolean; label: string }
+/** `key` is the key of the column, when the app gave the data. */
+type Sort = { column: number; isDown: boolean; label: string; key: string | undefined }
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 const isOptional = (value: unknown, type: string) => value === undefined || typeof value === type
@@ -171,8 +174,11 @@ function complete(table: HTMLTableElement): void {
  * Another column has no sort button, and the console names it, with the first cell that is the reason. An empty cell is always last.
  * Dates such as "2026-01-09", "2026-01-09 18:15:00" and "2026-01-09T18:15:00Z" sort when a column has one way to write them.
  * All have a space or all have a T, and all have the same time zone or all have none.
+ * For words in another language, put the table in the HTML and write `lang` on the table, the row or the cell. `rows` cannot say it.
+ *
  * To give a column an order, do one of these:
  * - Say that it is numbers, with `number: true` or with `data-number` on its heading. A word such as "excused" is then after the numbers.
+ * - Give each heading its own words. In the HTML, two columns with the same words do not sort. From `columns`, they do.
  * - Give each cell its place, with `sort: "otherKey"` or with `data-sort`: `<td data-sort="2026-01-09">January 9</td>`,
  *   `<td data-sort="3.7">A-</td>`. Do this for dates in words, days of the week and letter grades.
  *
@@ -184,14 +190,14 @@ function complete(table: HTMLTableElement): void {
  * Write `<th scope="row">` for a person, so a person with no grades is not a group. Put totals in a `<tfoot>`: another row sorts with the others.
  * Do not use `rowspan` in the rows: such a table does not sort, filter or show blocks. It scrolls sideways.
  * `number` and `data-number` also put the numbers at the end of their cells.
- * With `scroll`, a heading that is merged over the names and other columns lets the names scroll away.
+ * With `wide`, a heading that is merged over the names and other columns lets the names scroll away.
  *
  * On a `<ubc-stage>` it shows the table alone, because nobody can press a control on a projector.
  * @element ubc-table
  * @attr {boolean} sortable - Each heading sorts its column. A third press gives the first order again.
  * @attr {boolean} filter - A search box finds the rows that have the words in one of their cells.
  * @attr {string} download - The address of a file with the table, such as "/results.csv". The server makes the file.
- * @attr {boolean} scroll - The table keeps its columns in a small space, and scrolls sideways. The cells with `scope="row"` stay in place. Use it for a table that people compare across many columns.
+ * @attr {boolean} wide - The table keeps its columns in a small space, and scrolls sideways. The cells with `scope="row"` stay in place. Use it for a table that people compare across many columns.
  * @fires {CustomEvent<null>} ubc-refit - The table needs more or less space than before. `<ubc-stage>` uses this.
  * @slot - A `<table>` with a `<thead>`. Put `<th scope="row">` in the cell that names its row.
  * @csspart tools - The controls above the table.
@@ -203,10 +209,16 @@ function complete(table: HTMLTableElement): void {
  */
 export class UbcTable extends UbcElement {
   static tag = 'ubc-table'
-  static observedAttributes = ['sortable', 'filter', 'download', 'scroll']
+  static observedAttributes = ['sortable', 'filter', 'download', 'wide']
+  static switches = ['sortable', 'filter', 'wide']
+  // The settings, as properties. `define` makes them from the attributes.
+  declare sortable: boolean | null | undefined
+  declare filter: boolean | null | undefined
+  declare download: Setting
+  declare wide: boolean | null | undefined
   // The table belongs to the page, so theme.css styles it, and the sort buttons in it.
   static styles = `
-    :host { display: flex; flex-direction: column; min-inline-size: 0; margin-block-end: var(--ubc-space-4) }
+    :host { display: flex; flex-direction: column; position: relative; min-inline-size: 0; margin-block-end: var(--ubc-space-4) }
     .box { flex: 1 0 auto; display: flex; flex-direction: column; min-inline-size: 0 }
     .stacked + .empty { display: none }
     ::slotted(table) { flex: 1 0 auto }
@@ -243,20 +255,9 @@ export class UbcTable extends UbcElement {
     a:hover { text-decoration-thickness: 2px }
     .none { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ubc-space-2) var(--ubc-space-3); padding-block: var(--ubc-space-3); overflow-wrap: anywhere }
     .none span { min-inline-size: 0 }
-    button {
-      min-block-size: var(--ubc-control-height, 3rem);
-      padding: var(--ubc-space-2) 1.375rem;
-      border: var(--ubc-control-edge-width, 2px) solid var(--ubc-control-edge, var(--ubc-color-control));
-      border-radius: var(--ubc-control-radius, var(--ubc-radius));
-      background: transparent;
-      color: var(--ubc-button-quiet-text, var(--ubc-color-text));
-      font: inherit;
-      font-weight: var(--ubc-button-weight, 700);
-      cursor: pointer;
-    }
+    ${quietButton}
     button:hover { border-color: var(--ubc-color-text) }
     .box.scrolls { overflow-x: auto; isolation: isolate }
-    .status { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
     @media (forced-colors: active) { select { appearance: auto; background-image: none } }
     @media print { .field, a, button { display: none } }
   `
@@ -268,6 +269,7 @@ export class UbcTable extends UbcElement {
   #box = document.createElement('div')
   #none = document.createElement('p')
   #noneWords = document.createElement('span')
+  #whyNone: Words = []
   #clear = document.createElement('button')
   #status = document.createElement('p')
 
@@ -320,6 +322,7 @@ export class UbcTable extends UbcElement {
       control.id = words.htmlFor = name
       control.part.add(name)
       words.textContent = label
+      words.lang = 'en'
       part.append(words, control)
       return part
     }
@@ -330,10 +333,11 @@ export class UbcTable extends UbcElement {
       part.part.add(name)
     }
     this.#box.className = 'box'
-    this.#status.className = 'status'
+    this.#status.className = 'voice'
     this.#status.setAttribute('role', 'status')
     this.#clear.type = 'button'
     this.#clear.textContent = 'Show all rows'
+    for (const part of [this.#clear, this.#count, this.#download]) part.lang = 'en'
     this.#none.append(this.#noneWords, this.#clear)
     this.#box.append(document.createElement('slot'))
     this.#tools.append(field('search', 'Find in this table', this.#search), field('sort', 'Sort by', this.#orders), this.#count, this.#download)
@@ -367,6 +371,7 @@ export class UbcTable extends UbcElement {
 
   connectedCallback(): void {
     super.connectedCallback()
+    this.#words = new WeakMap() // off the page, it did not see the changes
     this.#watch()
     this.#sizes.observe(this)
   }
@@ -376,6 +381,7 @@ export class UbcTable extends UbcElement {
     this.#sizes.disconnect()
     clearTimeout(this.#timer)
     clearTimeout(this.#waiting)
+    this.#waiting = undefined
   }
 
   /**
@@ -490,6 +496,7 @@ export class UbcTable extends UbcElement {
         return cell
       }, (cell, { key, sort }) => {
         setText(cell.firstElementChild!, String(cellOf(row[key]) ?? ''))
+        setLanguage(cell.firstElementChild!, typeof row[key] === 'boolean' ? 'en' : undefined) // Yes and No are our words
         const order = cellOf(row[sort ?? key])
         const isGiven = sort !== undefined && row[sort] !== undefined
         setAttribute(cell, 'data-sort', isGiven || typeof order === 'number' ? String(order ?? '') : undefined)
@@ -506,8 +513,8 @@ export class UbcTable extends UbcElement {
     const isOnStage = this.closest('ubc-stage') !== null
     this.#isMerged = [...table.tBodies, table.tFoot].some((part) => [...part?.querySelectorAll<HTMLTableCellElement>('[rowspan]') ?? []].some((cell) => cell.rowSpan !== 1))
     const isMerged = this.#isMerged
-    const wantsSort = this.hasAttribute('sortable') && !isOnStage
-    const wantsFilter = this.hasAttribute('filter') && !isOnStage
+    const wantsSort = this.isOn('sortable') && !isOnStage
+    const wantsFilter = this.isOn('filter') && !isOnStage
     if (isMerged) this.warn('has a body cell with rowspan, so it cannot sort, filter or show rows as blocks. Write the value in each row.')
     // With no rows yet, the headings can still come from a script that is late.
     if (wantsSort && !columns.some(Boolean) && [...table.tBodies].some((body) => body.rows.length)) this.warn('is sortable and has no headings. Put a row of <th> in a <thead>.')
@@ -532,7 +539,7 @@ export class UbcTable extends UbcElement {
 
     // The cells that stay in place while the table scrolls: the column that names the rows, with its heading and its foot.
     const isName = (cell: HTMLTableCellElement | undefined) => cell?.scope === 'row' && cell.colSpan === 1
-    const scrolls = this.hasAttribute('scroll') && !isMerged && !isOnStage
+    const scrolls = this.isOn('wide') && !isMerged && !isOnStage
     const rows = [table.tHead, ...table.tBodies, table.tFoot].flatMap((part) => (part && scrolls ? [...gridOf(part)] : []))
     const nameAt = inBodies.find(([, cells]) => scrolls && cells.some(isName))?.[1].findIndex(isName) ?? -1
     // A cell over the whole table stays in view by its words. A cell over the names and some other columns would let the next one cover the names.
@@ -550,11 +557,13 @@ export class UbcTable extends UbcElement {
     const records = firsts.flat().filter((row) => this.#records.has(row)).map((row): [HTMLTableRowElement, HTMLTableCellElement[]] => [row, cellsOf.get(row)!])
     const orders = columns.map((column, at) => canSort && column && column.label && column.heading.colSpan === 1
       && !column.heading.querySelector('a, input, select, button:not(.ubc-sort)') ? this.#orderOf(at, column, records) : undefined)
+    const keys = this.#data?.columns.map(({ key }) => key)
+    if (!keys) this.#leaveOutTwins(columns, orders)
     const wasSorted = this.#sort !== undefined
-    // The page can change its columns, so the sort goes with the words of the heading.
-    const [at, ...others] = columns.flatMap((column, at) => (this.#sort && column?.label === this.#sort.label && orders[at] ? at : []))
+    // The page can change its columns, so the sort goes with the key of the column, or with the words of its heading.
+    const [at, ...others] = columns.flatMap((column, at) => (this.#sort && (keys ? keys[at] === this.#sort.key : column?.label === this.#sort.label) && orders[at] ? at : []))
     this.#sort = this.#sort && at !== undefined && !others.length ? { ...this.#sort, column: at } : undefined
-    if (wasSorted && !this.#sort) setText(this.#status, firstOrder)
+    if (wasSorted && !this.#sort) setWords(this.#status, [firstOrder])
     const focused = document.activeElement
     const hadOrders = this.shadowRoot.activeElement === this.#orders
     columns.forEach((column, at) => {
@@ -584,6 +593,16 @@ export class UbcTable extends UbcElement {
     const size = `${table.hasAttribute('data-ubc-stacked')} ${table.textContent}`
     if (size !== this.#size) this.send('ubc-refit', null)
     this.#size = size
+  }
+
+  /** In the HTML only the words of a heading say which column a person sorted. So two columns with the same words do not sort. */
+  #leaveOutTwins(columns: (Column | undefined)[], orders: unknown[]): void {
+    const labels = columns.map((column, at) => (orders[at] ? column!.label : undefined))
+    labels.forEach((label, at) => {
+      if (label === undefined || labels.indexOf(label) === labels.lastIndexOf(label)) return
+      orders[at] = undefined
+      this.warn(`has more than one column with the heading “${label}”, so none of them sorts. Give each its own words.`)
+    })
   }
 
   /** What had the focus is gone, so the focus goes to another control of this table, or to the table itself. */
@@ -639,12 +658,10 @@ export class UbcTable extends UbcElement {
     }
   }
 
-  get #language(): string | undefined { return this.closest<HTMLElement>('[lang]')?.lang || undefined }
-
   /** The order of words in the language of the page. "Week 2" is before "Week 10". */
   #collator(): Intl.Collator {
     try {
-      return new Intl.Collator(this.#language, { numeric: true })
+      return new Intl.Collator(languageOf(this) || undefined, { numeric: true })
     } catch {
       return new Intl.Collator(undefined, { numeric: true }) // the page has a language that is not one
     }
@@ -652,9 +669,9 @@ export class UbcTable extends UbcElement {
 
   #sortBy(column: number | undefined, isDown: boolean): void {
     const label = column === undefined ? '' : columnsOf(this.#table!)[column]!.label
-    this.#sort = column === undefined ? undefined : { column, isDown, label }
+    this.#sort = column === undefined ? undefined : { column, isDown, label, key: this.#data?.columns[column]?.key }
     this.render()
-    setText(this.#status, this.#sort ? `Sorted by ${label}, ${isDown ? 'descending' : 'ascending'}` : firstOrder)
+    setWords(this.#status, this.#sort ? ['Sorted by ', { theirs: label }, isDown ? ', descending' : ', ascending'] : [firstOrder])
   }
 
   #drawOrders(columns: (Column | undefined)[], canSortBy: unknown[]): void {
@@ -662,7 +679,7 @@ export class UbcTable extends UbcElement {
     columns.forEach((column, at) => {
       if (canSortBy[at]) orders.push({ value: `${at} up`, words: `${column!.label}, ascending` }, { value: `${at} down`, words: `${column!.label}, descending` })
     })
-    drawEach(this.#orders, orders, ({ value }) => value, (value) => Object.assign(document.createElement('option'), { value }), (option, { words }) => setText(option, words))
+    drawEach(this.#orders, orders, ({ value }) => value, (value) => Object.assign(document.createElement('option'), { value, ...(!value && { lang: 'en' }) }), (option, { words }) => setText(option, words))
     this.#orders.value = this.#sort ? `${this.#sort.column} ${this.#sort.isDown ? 'down' : 'up'}` : ''
     this.#orders.disabled = orders.length === 1
   }
@@ -682,8 +699,8 @@ export class UbcTable extends UbcElement {
     this.#filterRows(table, true)
     this.#changes.takeRecords()
     clearTimeout(this.#timer)
-    setText(this.#status, '') // so the same words are new words
-    this.#timer = setTimeout(() => setText(this.#status, this.#none.hidden ? this.#count.textContent! : this.#noneWords.textContent!), pause)
+    setWords(this.#status, []) // so the same words are new words
+    this.#timer = setTimeout(() => setWords(this.#status, this.#none.hidden ? [this.#count.textContent!] : this.#whyNone), pause)
   }
 
   /** Marks the rows that do not match. A row that the page hid is not a row for this. */
@@ -706,7 +723,8 @@ export class UbcTable extends UbcElement {
     const isWaiting = !rows.length && !this.#hasRows && !this.#isRefused
     this.#none.hidden = shown > 0 || isWaiting
     this.#clear.hidden = !rows.length
-    setText(this.#noneWords, rows.length ? `No row has “${typed}”.` : this.#isRefused ? 'We could not show the rows.' : 'There are no rows yet.')
+    this.#whyNone = rows.length ? ['No row has “', { theirs: typed }, '”.'] : [this.#isRefused ? 'We could not show the rows.' : 'There are no rows yet.']
+    setWords(this.#noneWords, this.#whyNone)
   }
 
   #drawLink(isOnStage: boolean): void {
@@ -726,7 +744,7 @@ export class UbcTable extends UbcElement {
     const space = this.clientWidth
     if (!space) return // it is hidden
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
-    const scrolls = this.hasAttribute('scroll') || this.#isMerged
+    const scrolls = this.isOn('wide') || this.#isMerged
     const hadFocus = table.contains(document.activeElement) ? columnsOf(table).findIndex((column) => column?.heading.querySelector('.ubc-sort') === document.activeElement) : -1
     const hadOrders = this.shadowRoot.activeElement === this.#orders
     let isStacked = !scrolls && space < Math.max(narrow * rem, this.#needs)

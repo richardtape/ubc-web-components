@@ -18,6 +18,7 @@
 <li><a href="app.html">A whole app</a></li>
 <li><a href="look.html">The look</a></li>
 <li><a href="themes.html">Your own colours</a></li>
+<li><a href="accessibility.html">Accessibility</a></li>
 </ul>
 </div>
 <div slot="nav">
@@ -75,13 +76,13 @@
 <li>If it has something new to say, change its text.</li>
 <li>Remove <code>hidden</code>: <code>message.hidden = false</code>. The message shows, and a screen reader says it.</li>
 </ol>
-<p>A <code>saved</code> message sets its own <code>hidden</code> when it goes away. So set <code>message.hidden = false</code> each time something is saved.</p>
+<p>A <code>saved</code> message sets its own <code>hidden</code> when it goes. So set <code>message.hidden = false</code> each time something is saved.</p>
 <p>When that message still shows, it gets 6 more seconds, and a screen reader does not say it again.</p>
-<p>A <code>failed</code> message stays. Set <code>message.hidden = true</code> before each new try. Then <code>message.hidden = false</code> says it again. <a href="app.html#fails">A whole app</a> has an example for a send that fails.</p>
+<p>A <code>failed</code> message stays. Set <code>message.hidden = true</code> before each new try. Then <code>message.hidden = false</code> says it again, also when the try fails at once. <a href="app.html#fails">A whole app</a> has an example for a send that fails.</p>
 <h2 id="kinds">The four kinds</h2>
 <ul>
 <li><code>failed</code>: say what happened, and what to do now. It stays.</li>
-<li><code>saved</code>: say what is saved. It goes away after 6 seconds, unless it has a link or a button in it.</li>
+<li><code>saved</code>: say what is saved. It stays for 6 seconds, and then until the person presses a key or the pointer. With a link or a button in it, it stays.</li>
 <li><code>empty</code>: say what will be here, and give the button that starts it. It stays.</li>
 <li><code>info</code>: say something that the person must know. It stays. This is the default.</li>
 </ul>
@@ -242,21 +243,21 @@ document.querySelector('form').addEventListener('submit', (event) =&gt; {
 <p>To say something new, change the words. The same words again count as new: <code>message.textContent = 'Saved.'</code>. Or write the words in the page once, with <code>hidden</code>, and set <code>message.hidden = false</code> each time something is saved.</p>
 
 <h2 id="reference">Reference</h2>
-<h3 id="attributes">Attributes</h3>
-<p>Write these in the HTML. A script changes them with <code>setAttribute</code>, <code>toggleAttribute</code> and <code>removeAttribute</code>. An attribute is not a property. For a <code>boolean</code>, write the name alone. With <code>="false"</code> it is still on.</p>
+<h3 id="attributes">Settings</h3>
+<p>Write these in the HTML, as attributes. In a script, each one is also a property: <code>element.kind = '…'</code>. The value <code>null</code> removes it.</p>
 <ubc-table><table aria-labelledby="attributes">
 <thead><tr><th scope="col">Name</th><th scope="col">Value</th><th scope="col">What it does</th></tr></thead>
 <tbody>
-<tr><th scope="row"><code>kind</code></th><td><code>&quot;empty&quot; | &quot;saved&quot; | &quot;failed&quot; | &quot;info&quot;</code></td><td>The default is &quot;info&quot;. &quot;saved&quot; goes after 6 s, unless it holds a link, a button or another control. The time stops while the pointer or the focus is on it. It then sets its own <code>hidden</code>. New words, or <code>hidden = false</code>, show it again. &quot;failed&quot; stays until the page changes it, and a screen reader says it at once. &quot;empty&quot; is for a place with nothing in it. Put a heading first, then one sentence, then the button that starts.</td></tr>
+<tr><th scope="row"><code>kind</code></th><td><code>&quot;empty&quot; | &quot;saved&quot; | &quot;failed&quot; | &quot;info&quot;</code></td><td>The default is &quot;info&quot;. &quot;saved&quot; stays for 6 s, and then until the person next presses a key or the pointer, anywhere in the page. So a person has the time to read it. The time stops while the pointer or the focus is on it. It does not go when it holds a link, a button or another control. It then sets its own <code>hidden</code>. New words, or <code>hidden = false</code>, show it again. &quot;failed&quot; stays until the page changes it, and a screen reader says it at once. &quot;empty&quot; is for a place with nothing in it. Put a heading first, then one sentence, then the button that starts.</td></tr>
 </tbody>
 </table></ubc-table>
 
-<h3 id="properties">Properties</h3>
-<p>Set these in a script. An attribute with the same name does nothing.</p>
+<h3 id="properties">Data</h3>
+<p>Set these in a script. They are not attributes.</p>
 <ubc-table><table aria-labelledby="properties">
 <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">What it does</th></tr></thead>
 <tbody>
-<tr><th scope="row"><code>hidden</code></th><td><code>boolean | 'until-found'</code></td><td><p>Whether the message is hidden. A &quot;saved&quot; message sets this when its 6 s are over. Set it to <code>false</code> each time something is saved. A message that went shows again, and a screen reader says it. A &quot;saved&quot; message that still shows has all of its 6 s again, and is not said again. Do not set it in a function that draws the page again and again.</p>
+<tr><th scope="row"><code>hidden</code></th><td><code>boolean | 'until-found'</code></td><td><p>Whether the message is hidden. A &quot;saved&quot; message sets this when it goes, at the first press after 6 s. Set it to <code>false</code> each time something is saved. A message that went shows again, and a screen reader says it. A &quot;saved&quot; message that still shows has all of its 6 s again, and is not said again. After <code>true</code>, <code>false</code> always shows a new message, also when both are in one task. Do this before each try that can fail. Do not set it in a function that draws the page again and again.</p>
 </td></tr>
 </tbody>
 </table></ubc-table>

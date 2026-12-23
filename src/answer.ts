@@ -1,18 +1,38 @@
 // What the elements that take answers share: the browser's own checks, with the message in the page too.
 import { UbcElement, setText } from './base.ts'
+import { setLanguage } from './language.ts'
 
 export type Control = HTMLInputElement | HTMLTextAreaElement
 
-/** A part that only a screen reader says. */
-export const spoken = '[role="status"] { position: absolute; inline-size: 1px; block-size: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap }'
+/** The first control of the form that the browser refuses. It moves the focus to this one. */
+const firstWrong = (form: HTMLFormElement | null) =>
+  ([...form?.elements ?? []] as HTMLInputElement[]).find((each) => each.willValidate && !each.validity.valid)
+
+/** How far a header that stays in place covers the top of a part, in px. */
+function coverOf(part: Element): number {
+  const { left, top, width } = part.getBoundingClientRect()
+  const place = [left + width / 2, top + 1] as const
+  let cover = document.elementFromPoint(...place)
+  for (;;) { // the header can be inside an element, as in ubc-app
+    const inside = cover?.shadowRoot?.elementFromPoint(...place)
+    if (!inside || !cover!.shadowRoot!.contains(inside)) break
+    cover = inside
+  }
+  for (; cover && !cover.contains(part); cover = cover.assignedSlot ?? cover.parentElement ?? ((cover.getRootNode() as ShadowRoot).host ?? null))
+    if (/fixed|sticky/.test(getComputedStyle(cover).position)) return cover.getBoundingClientRect().bottom - top
+  return 0
+}
 
 let notes = 0
+/** The notes that an element here made. A copy of an element, as `cloneNode` makes it, has copies of its notes, and those are not in this set. */
+const made = new WeakSet<Element>()
 
 /** A note in the page, not in the shadow root: `aria-describedby` cannot point into a shadow root. */
 export function makeNote(tag: string, className = ''): HTMLElement {
   const note = document.createElement(tag)
   note.id = `ubc-note-${++notes}`
   if (className) note.className = className
+  made.add(note)
   return note
 }
 
@@ -46,7 +66,11 @@ export abstract class UbcAnswer extends UbcElement {
   #error = makeNote('p', 'ubc-error')
   #asked = false
   #root: Node | undefined
-  #again = () => this.refresh()
+  /** Not for a press on a button of this element. That button looks for itself, and it must do what its words say. */
+  #again = (event: Event) => {
+    const [target] = event.composedPath()
+    if (!(target instanceof Node && this.shadowRoot.contains(target))) this.refresh()
+  }
   /** The browser empties the form after the event, if no script stopped it. */
   #afterReset = (event: Event) => {
     if (!this.controls().some((control) => control.form === event.target)) return
@@ -61,9 +85,13 @@ export abstract class UbcAnswer extends UbcElement {
     super()
     for (const name of ['input', 'change']) this.addEventListener(name, this.#again)
     this.addEventListener('invalid', (event) => {
-      if (!this.controls().includes(event.target as Control)) return
+      const control = event.target as Control
+      if (!this.controls().includes(control)) return
+      // A script can check the form at each key too. Then the person is in this control already, and the page must not move.
+      const isNews = !this.#asked || this.#focused !== control
       this.#asked = true
       this.refresh()
+      if (isNews && control === firstWrong(control.form)) requestAnimationFrame(() => this.#show(control))
     }, true)
     new MutationObserver(() => this.changed()).observe(this, {
       subtree: true, childList: true, attributeFilter: ['name', 'type', 'value', 'disabled', 'required', 'maxlength', 'data-mark', 'data-explains'],
@@ -72,6 +100,7 @@ export abstract class UbcAnswer extends UbcElement {
 
   connectedCallback(): void {
     super.connectedCallback()
+    this.#removeCopies()
     this.#root = this.getRootNode()
     // A script can change an answer with no event. A press on the button comes before the browser's check.
     this.#root.addEventListener('click', this.#again, true)
@@ -83,6 +112,31 @@ export abstract class UbcAnswer extends UbcElement {
     this.#root?.removeEventListener('click', this.#again, true)
     this.#root?.removeEventListener('reset', this.#afterReset)
     removeEventListener('pageshow', this.#again)
+  }
+
+  get #focused(): Element | null { return (this.getRootNode() as Document | ShadowRoot).activeElement }
+
+  /**
+   * Brings the question, its error and its control into view. The browser scrolls to the control alone, and then the words
+   * of the errors move the page. All the errors are in their place now.
+   */
+  #show(control: Control): void {
+    if (this.#focused !== control) return // a script checked the form, and the person is somewhere else
+    this.scrollIntoView({ behavior: 'instant' })
+    const cover = coverOf(this)
+    if (cover <= 0) return
+    this.style.scrollMarginBlockStart = `calc(${cover}px + ${getComputedStyle(this).scrollMarginBlockStart})`
+    this.scrollIntoView({ behavior: 'instant' })
+    this.style.scrollMarginBlockStart = ''
+  }
+
+  /** Nothing changes the notes of another element, so an old error in a copy would stay for ever. */
+  #removeCopies(): void {
+    for (const note of this.querySelectorAll('[id^="ubc-note-"]')) {
+      if (made.has(note)) continue
+      for (const control of this.querySelectorAll('[aria-describedby]')) describe(control, note, false)
+      note.remove()
+    }
   }
 
   /** The inputs of the page that this element looks after. */
@@ -100,7 +154,10 @@ export abstract class UbcAnswer extends UbcElement {
     const wrong = controls.filter((control) => control.willValidate && !control.validity.valid)
     if (!wrong.length) this.#asked = false
     if (this.#asked) {
-      setText(this.#error, wrong[0]!.validationMessage)
+      const [first] = wrong as [Control]
+      setText(this.#error, first.validationMessage)
+      // These are our words, words of the page, or words of the browser.
+      setLanguage(this.#error, first.validationMessage === ours.get(first) ? 'en' : first.validity.customError ? undefined : navigator.language)
       if (!this.contains(this.#error)) this.place(this.#error)
     } else this.#error.remove()
     for (const control of controls) describe(control, this.#error, this.#asked && wrong.includes(control))

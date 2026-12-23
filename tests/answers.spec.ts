@@ -461,6 +461,136 @@ test.describe('ubc-choice', () => {
   })
 })
 
+test.describe('after a send that is not complete', () => {
+  /** Where the parts of the first wrong question are, and whether something covers them. */
+  const where = (page: Page, name: string) => page.locator(name).evaluate((el) => {
+    const place = (part: Element) => {
+      const { left, top, bottom } = part.getBoundingClientRect()
+      const at = document.elementFromPoint(left + 5, top + 5)
+      return { top, bottom, isOpen: at !== null && (part.contains(at) || at.contains(part)) }
+    }
+    const control = document.activeElement!
+    return { hasFocus: el.contains(control), parts: [el.querySelector('legend, label')!, el.querySelector('.ubc-error')!, control].map(place), height: innerHeight }
+  })
+  const expectSeen = async (page: Page, name: string, what: string) => {
+    await settle(page)
+    await settle(page)
+    await page.waitForTimeout(300) // a browser can scroll late
+    const { hasFocus, parts, height } = await where(page, name)
+    expect(hasFocus, `${what}: the focus`).toBe(true)
+    for (const [i, { top, bottom, isOpen }] of parts.entries()) {
+      expect(top, `${what}: part ${i} is above the window`).toBeGreaterThanOrEqual(0)
+      expect(bottom, `${what}: part ${i} is below the window`).toBeLessThanOrEqual(height)
+      expect(isOpen, `${what}: something covers part ${i}`).toBe(true)
+    }
+  }
+  const press = (page: Page) => page.getByRole('button', { name: /^Send/ }).click()
+
+  for (const [size, width, height] of [['a laptop', 1280, 800], ['an iPhone 13', 390, 664]] as const)
+    for (const reducedMotion of ['reduce', 'no-preference'] as const)
+      test(`a person sees the first wrong question, its error and the focus, on ${size}, motion ${reducedMotion}`, async ({ page }) => {
+        await page.emulateMedia({ reducedMotion })
+        await visit(page, quiz)
+        await page.setViewportSize({ width, height })
+        if (reducedMotion === 'no-preference') await adjust(page, 'html { scroll-behavior: smooth }')
+        await press(page)
+        await expectSeen(page, '[name="gas"]:not(input)', 'nothing is answered')
+        await press(page)
+        await expectSeen(page, '[name="gas"]:not(input)', 'the same again')
+        await pick(page.locator('input[name="gas"]').first())
+        await press(page)
+        await expectSeen(page, '[name="slow"]:not(input)', 'the second question')
+        await pick(page.locator('input[name="slow"]').first())
+        await press(page)
+        await expectSeen(page, 'ubc-writing', 'the box')
+        await page.locator('textarea').fill('Ice.')
+        await press(page)
+        await expectSeen(page, '[name="sure"]:not(input)', 'the last question')
+      })
+
+  test('a header that stays in place covers nothing', async ({ page }) => {
+    for (const css of ['ubc-app::part(header) { position: sticky; inset-block-start: 0; z-index: 5 }', '.bar { position: fixed; inset: 0 0 auto; block-size: 90px; background: white; z-index: 5 }']) {
+      await visit(page, quiz)
+      await page.setViewportSize({ width: 390, height: 700 })
+      await page.evaluate(() => document.body.append(Object.assign(document.createElement('div'), { className: 'bar' })))
+      await adjust(page, css)
+      await pick(page.locator('input[name="gas"]').first())
+      await press(page)
+      await expectSeen(page, '[name="slow"]:not(input)', css)
+    }
+  })
+
+  test('a script that only checks the form does not move the page', async ({ page }) => {
+    await visit(page, quiz)
+    const box = page.locator('textarea')
+    await box.click()
+    await page.evaluate(() => {
+      const form = document.forms[0]!
+      form.addEventListener('input', () => { form.checkValidity() })
+    })
+    await box.pressSequentially('I')
+    await settle(page)
+    await box.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    const at = await page.evaluate(() => scrollY)
+    await box.pressSequentially('ce is white.')
+    await box.fill('Ice. '.repeat(70)) // now this one is wrong too, and it has the focus
+    const now = await page.evaluate(() => scrollY)
+    await box.pressSequentially(' More')
+    await settle(page)
+    expect(Math.abs(await page.evaluate(() => scrollY) - now)).toBeLessThan(60) // a browser can show the line of the caret
+    expect(at).toBeGreaterThan(300)
+    expect(now).toBeGreaterThan(300)
+    await expect(box).toBeFocused()
+  })
+
+  test('a wrong field of the page that is first keeps the place that the browser gives it', async ({ page }) => {
+    await put(page, writing('name="t"', '<textarea name="t" required></textarea>').replace('<form method="post" action="sent.html">', `<form method="post" action="sent.html">${'<p>Words</p>'.repeat(30)}<input name="who" aria-label="Who" required>${'<p>Words</p>'.repeat(30)}`))
+    await press(page)
+    await settle(page)
+    await expect(page.locator('input')).toBeFocused()
+    await expect(page.locator('input')).toBeInViewport()
+  })
+})
+
+test.describe('a copy of a question, as an app makes with cloneNode', () => {
+  for (const [name, html] of [['ubc-choice', choice('name="t" required', input('radio', 't', ['a', 'b']))], ['ubc-writing', writing('name="t" max="50"', '<textarea name="t" required></textarea>')]] as const)
+    test(`${name}: it has no old error, and a new one goes when the answer is good`, async ({ page }) => {
+      await put(page, html)
+      await page.evaluate(() => document.forms[0]!.checkValidity())
+      await expect(page.locator('.ubc-error')).toHaveCount(1)
+      await page.evaluate((name) => {
+        const form = document.forms[0]!.cloneNode(true) as HTMLFormElement
+        form.querySelector(name)!.append(Object.assign(document.createElement('p'), { className: 'ubc-error', id: 'mine', textContent: 'Of the page' }))
+        document.querySelector('main')!.append(form)
+      }, name)
+      await settle(page)
+      const copy = page.locator('form').last()
+      await expect(copy.locator('.ubc-error')).toHaveText(['Of the page'])
+      const refer = await copy.locator('[name="t"]').last().evaluate((el) => (el.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean).map((id) => document.getElementById(id)?.closest('form') === el.closest('form')))
+      expect(refer, 'each note is in its own form').toEqual(name === 'ubc-writing' ? [true] : [])
+      await copy.evaluate((form: HTMLFormElement) => form.checkValidity())
+      await expect(copy.locator('.ubc-error')).toHaveCount(2)
+      if (name === 'ubc-writing') await copy.locator('textarea').fill('Good')
+      else await pick(copy.locator('input').first())
+      await expect(copy.locator('.ubc-error')).toHaveText(['Of the page'])
+      await expect(page.locator('form').first().locator('.ubc-error'), 'the first one still waits').toHaveCount(1)
+    })
+})
+
+test('what only a screen reader hears makes no empty room below a page', async ({ page }) => {
+  const long = input('radio', 'a', Array.from({ length: 20 }, (_, i) => i))
+  await put(page, `<main class="scrolls"><p>${'Words. '.repeat(20)}</p>${long}
+    <ubc-choice name="a"><fieldset><legend>Which?</legend>${long}</fieldset></ubc-choice>
+    <ubc-writing name="t"><label>Why? <textarea name="t"></textarea></label></ubc-writing>
+    <ubc-table filter><table><thead><tr><th>A</th></tr></thead><tbody>${'<tr><td>1</td></tr>'.repeat(20)}</tbody></table></ubc-table>
+    <ubc-message>Hello</ubc-message><ubc-cards></ubc-cards><ubc-chart></ubc-chart></main>`)
+  await adjust(page, 'body { padding: 0 } .scrolls { block-size: 300px; overflow: auto }')
+  await settle(page)
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBe(0)
+  expect(await page.evaluate(() => [...document.querySelectorAll('ubc-choice, ubc-writing, ubc-table, ubc-message, ubc-cards, ubc-chart')].flatMap((el) =>
+    [...el.shadowRoot!.querySelectorAll<HTMLElement>('[role="status"], [role="alert"]')].filter((part) => part.offsetParent !== el).map(() => el.localName)))).toEqual([])
+})
+
 test.describe('ubc-writing', () => {
   test('the count is visible, and says how many are too many', async ({ page }) => {
     await put(page, writing('name="t" max="10"'))
@@ -826,6 +956,15 @@ test.describe('an answer that was marked', () => {
     }
   })
 
+  test('an explanation in a question that is still open warns that it can hold the answer, and does not close it', async ({ page }) => {
+    await put(page, choice('name="a"', `${input('radio', 'a', [1, 2])}<div data-explains="question">It is 2.</div>`))
+    expect(said).toEqual([expect.stringMatching(/has data-explains in a question that is still open.*read the answer.*Send explanations only after the answer/)])
+    await expect(page.locator('input').first()).toBeEnabled()
+    said = []
+    await put(page, choice('name="a"', `${input('radio', 'a', [1, 2])}<div data-explains="question">Thank you.</div>`).replace('<fieldset>', '<fieldset disabled>'))
+    expect(said).toEqual([])
+  })
+
   test('a mark in a question that is still open warns that a person can read the answer, and closes it', async ({ page }) => {
     await put(page, choice('name="a" required', result('right', 'Right') + answer('a', '1', '', 'radio', mark('right', 'Right')) + answer('a', '2')))
     expect(said).toEqual([expect.stringMatching(/still open.*read the right answer.*<fieldset disabled>/)])
@@ -1064,6 +1203,46 @@ test.describe('what a browser keeps of the words', () => {
     await expect(putBack(page)).toBeHidden()
     await expect(box(page)).toBeFocused()
     expect((await stored(page)).copy).toBe('')
+  })
+
+  for (const way of ['Enter', 'a click'])
+    for (const [what, name] of [['Remove', 'Remove the words you sent'], ['Put back', 'Put back the words you sent']] as const)
+      test(`${what} (${way}), when the words on offer changed to an earlier draft a moment ago, only shows the new offer`, async ({ page }) => {
+        await sendAndLeave(page)
+        await go(page)
+        const button = page.getByRole('button', { name })
+        await button.focus()
+        // Another tab wrote a draft, and the copy came to its end. This page did not look since then.
+        await page.evaluate(() => {
+          const [key] = Object.keys(sessionStorage).filter((each) => each.startsWith('ubc-writing ['))
+          sessionStorage.removeItem(key!)
+          localStorage.setItem(key!, JSON.stringify({ text: 'From another tab', from: '' }))
+        })
+        if (way === 'Enter') await page.keyboard.press('Enter')
+        else await button.click()
+        await expect(draftOffer(page)).toBeVisible()
+        await expect(box(page)).toHaveValue('')
+        expect(await stored(page)).toEqual({ draft: 'From another tab', copy: '' })
+        await draftOffer(page).click()
+        await expect(box(page)).toHaveValue('From another tab')
+      })
+
+  test('when an offer ends while its button has the focus, the focus goes to the box', async ({ page }) => {
+    await page.clock.install()
+    await sendAndLeave(page)
+    await go(page)
+    await page.getByRole('button', { name: /^Remove/ }).focus()
+    await page.clock.fastForward(3_600_001)
+    await expect(putBack(page)).toBeHidden()
+    await expect(box(page)).toBeFocused()
+    await clear(page)
+
+    await sendAndLeave(page)
+    await go(page)
+    await page.getByRole('button', { name: 'Send' }).focus() // the focus of a person who is somewhere else stays
+    await page.clock.fastForward(3_600_001)
+    await expect(putBack(page)).toBeHidden()
+    await expect(page.getByRole('button', { name: 'Send' })).toBeFocused()
   })
 
   test('the offer is said, is in the description of the box, and passes axe in light and dark', async ({ page }) => {

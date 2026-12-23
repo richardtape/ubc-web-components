@@ -105,7 +105,9 @@ for (const [name, content, isSteady] of [['below the question', question + resul
     await expect(page.locator('ubc-table tbody tr').first()).toContainText('Group')
 
     await page.evaluate(() => clearInterval((window as unknown as Live).timer))
-    await pass(page, 10_000) // the saved message goes, and the last words for a screen reader too
+    await pass(page, 10_000) // the last words for a screen reader go
+    await page.keyboard.press('Shift') // and the saved message
+    await pass(page, 100)
     await expect(page.locator('ubc-message')).toBeHidden()
     const asked = () => page.evaluate(() => (window as unknown as Live).asked)
     const before = await asked()

@@ -790,3 +790,43 @@ test('named values alone make the column white with thin lines, as in direction 
   expect(await style('ubc-app footer')).toMatchObject({ backgroundColor: 'rgb(250, 250, 250)', borderBlockStartColor: 'rgb(4, 5, 6)' })
   expect(await style('a[slot="footer"]')).toMatchObject({ color: 'rgb(1, 2, 3)' })
 })
+
+for (const script of [true, false])
+  test(`on paper the header has dark words on white, with a line below, ${script ? 'with' : 'without'} the script`, async ({ page }) => {
+    await visit(page, course, 1440, 900, script)
+    await page.emulateMedia({ media: 'print', colorScheme: 'light' })
+    const look = await page.locator('ubc-app').evaluate((app) => {
+      const header = app.shadowRoot?.querySelector('header')
+      const { color, backgroundColor, borderBlockEndStyle, borderBlockEndColor } = header ? getComputedStyle(header) : getComputedStyle(app, '::before')
+      return { background: backgroundColor, edge: borderBlockEndStyle, color, line: borderBlockEndColor }
+    })
+    expect(look).toMatchObject({ background: 'rgba(0, 0, 0, 0)', edge: 'solid' })
+    expect(contrast(look.color, 'rgb(255, 255, 255)')).toBeGreaterThan(7)
+    expect(contrast(look.line, 'rgb(255, 255, 255)')).toBeGreaterThan(1.3)
+    if (!script) {
+      said = [] // the browser says that the script is blocked
+      return
+    }
+    const inside = await page.locator('ubc-app').evaluate((app) => [...app.shadowRoot!.querySelectorAll('header .name, header .person, header a')].map((el) => getComputedStyle(el).color))
+    for (const color of inside) expect(contrast(color, 'rgb(255, 255, 255)')).toBeGreaterThan(7)
+  })
+
+test('on paper a main button and the link to this page in a list have dark words and no background', async ({ page }) => {
+  for (const [path, links] of [[course, 1], [presenter, 1], [everything, 1]] as const) {
+    await visit(page, path)
+    await page.evaluate(() => document.querySelector('h1')!.after(...['', 'danger', 'quiet'].map((className) => Object.assign(document.createElement('button'), { className, textContent: 'Go' }))))
+    await page.emulateMedia({ media: 'print', colorScheme: 'light' })
+    const looks = await page.locator('button:not(.quiet), ubc-app:state(column) > [slot="nav"] [aria-current="page"], nav[slot="aside"] [aria-current]').evaluateAll((all) => all.filter((el) => el.getRootNode() === document).map((el) => {
+      const { color, backgroundColor, borderInlineStartStyle } = getComputedStyle(el)
+      return { is: el.localName, color, backgroundColor, borderInlineStartStyle }
+    }))
+    expect(looks.filter(({ is }) => is === 'a').length, path).toBeGreaterThanOrEqual(links)
+    expect(looks.filter(({ is }) => is === 'button').length, path).toBeGreaterThanOrEqual(2)
+    for (const { color, backgroundColor, borderInlineStartStyle } of looks) {
+      expect(contrast(color, 'rgb(255, 255, 255)'), path).toBeGreaterThan(7)
+      expect(backgroundColor, path).toBe('rgba(0, 0, 0, 0)')
+      expect(borderInlineStartStyle, 'an edge still marks it').toBe('solid')
+    }
+    await page.emulateMedia({ media: null })
+  }
+})
