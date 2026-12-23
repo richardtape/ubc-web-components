@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your answer, Live poll</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <script type="module" src="/ui/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Live poll">
+    <form method="post" action="sent.html">
+      <ubc-choice name="feedback" kind="many" required>
+        <fieldset>
+          <legend>
+            <h1>Which of these make warming stronger?</h1>
+            <small>Choose at least one.</small>
+          </legend>
+          <label><input type="checkbox" name="feedback" value="ice"> Sea ice melts, and dark water takes in more heat</label>
+          <label><input type="checkbox" name="feedback" value="vapour"> Warmer air holds more water vapour</label>
+          <label><input type="checkbox" name="feedback" value="permafrost"> Permafrost thaws and releases methane</label>
+          <label><input type="checkbox" name="feedback" value="radiation"> A warmer Earth sends more heat to space</label>
+          <label><input type="checkbox" name="feedback" value="forest"> Dry forests burn more often</label>
+        </fieldset>
+      </ubc-choice>
+      <button>Send answers</button>
+    </form>
+  </ubc-app>
+</body>
+</html>
