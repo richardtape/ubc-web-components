@@ -18,6 +18,8 @@ const sharedStyles = `
   *, ::before, ::after { box-sizing: border-box }
   :host([hidden]:not([hidden="until-found"])), [hidden]:not([hidden="until-found"]) { display: none !important }
   :focus-visible { outline: 3px solid var(--ubc-color-focus, CanvasText); outline-offset: 3px }
+  /* Only a screen reader finds these words. The element around them has a position, or a page gets empty room to scroll. */
+  .voice { position: absolute; inline-size: 1px; block-size: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
 `
 const sheets = new WeakMap<typeof UbcElement, CSSStyleSheet>()
 

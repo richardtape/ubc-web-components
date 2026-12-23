@@ -80,7 +80,8 @@
 <li>A script sets <code>rows</code>, a list of <code>{ label, count }</code>. After that, the chart does not read the table.</li>
 </ul>
 <p>Escape the words of people in the HTML that your server writes. <a href="app.html#escape">The server of the whole app</a> shows how.</p>
-<p>Each <code>count</code> is a number of zero or more, or text with only digits, such as <code>"3"</code>. When a row is wrong, the chart keeps its last good rows, and the console says why.</p>
+<p>Each <code>count</code> is a number of zero or more, or text with only digits, such as <code>"3"</code>. A <code>label</code> is text. It can also be a number, or <code>null</code>, which shows as “(no label)”.</p>
+<p>When a row is wrong, the chart keeps its last good rows. The console names the first wrong row.</p>
 <section class="example">
 <h3>New answers arrive</h3>
 <div class="live stage"><iframe src="examples/chart/live.html" title="Example: New answers arrive" loading="lazy"></iframe></div>
@@ -443,7 +444,7 @@ pause.addEventListener('click', () =&gt; {
 <ubc-table><table aria-labelledby="attributes">
 <thead><tr><th scope="col">Name</th><th scope="col">Value</th><th scope="col">What it does</th></tr></thead>
 <tbody>
-<tr><th scope="row"><code>total</code></th><td><code>number</code></td><td>The count that makes a full bar, such as the number of people. The default is the sum of the counts.</td></tr>
+<tr><th scope="row"><code>total</code></th><td><code>number</code></td><td>The count that makes a full bar, such as the number of people. The default is the sum of the counts. With a total, a screen reader says each count as &quot;5 of 24&quot;.</td></tr>
 <tr><th scope="row"><code>unit</code></th><td><code>string</code></td><td>What is counted, in the plural. The default is &quot;answers&quot;.</td></tr>
 </tbody>
 </table></ubc-table>
@@ -453,7 +454,7 @@ pause.addEventListener('click', () =&gt; {
 <ubc-table><table aria-labelledby="properties">
 <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">What it does</th></tr></thead>
 <tbody>
-<tr><th scope="row"><code>rows</code></th><td><code>{ label: string; count: number }[]</code></td><td><p>The bars, from top to bottom: a list of <code>{ label: string, count: number }</code>. Give all of them each time. A bar moves when its count is new. A count is a number of zero or more, or text with only digits, such as &quot;3&quot;. The chart gives it back as a number. With any other count, such as &quot;1,250&quot;, &quot;3.5&quot; or <code>null</code>, the chart does not change, and the console says so.</p>
+<tr><th scope="row"><code>rows</code></th><td><code>{ label: string; count: number }[]</code></td><td><p>The bars, from top to bottom: a list of <code>{ label: string, count: number }</code>. Give all of them each time. A bar moves when its count is new. A count is a number of zero or more, or text with only digits, such as &quot;3&quot;. The chart gives it back as a number. A label is text. It can also be a number, or <code>null</code>, which shows as &quot;(no label)&quot;. With any other value, such as the count &quot;1,250&quot;, &quot;3.5&quot; or <code>null</code>, the chart does not change. The console names the first wrong row.</p>
 </td></tr>
 </tbody>
 </table></ubc-table>

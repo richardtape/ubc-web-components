@@ -24,7 +24,7 @@ const search = (page: Page) => page.getByRole('searchbox', { name: 'Find in this
 const orders = (page: Page) => page.getByRole('combobox', { name: 'Sort by' })
 const heading = (page: Page, name: string) => page.getByRole('columnheader', { name, exact: true })
 const sortBy = async (page: Page, name: string) => { await heading(page, name).getByRole('button').click(); await settle(page) }
-const status = (page: Page) => page.locator('ubc-table .status')
+const status = (page: Page) => page.locator('ubc-table .voice')
 const count = (page: Page) => page.locator('ubc-table .count')
 
 /** The words of the rows that a person sees, one string for each row. */
@@ -470,7 +470,7 @@ test.describe('the filter', () => {
   test('it says the result once, after the person stops typing', async ({ page }) => {
     await start(page)
     await page.evaluate(() => {
-      const status = document.querySelector('ubc-table')!.shadowRoot!.querySelector('.status')!
+      const status = document.querySelector('ubc-table')!.shadowRoot!.querySelector('.voice')!
       const log = ((window as unknown as { log: string[] }).log = [] as string[])
       new MutationObserver(() => log.push(status.textContent!)).observe(status, { childList: true, characterData: true, subtree: true })
     })
@@ -483,6 +483,23 @@ test.describe('the filter', () => {
     await expect(status(page)).toHaveText('No row has “josex”.')
     expect(await page.evaluate(() => (window as unknown as { log: string[] }).log.filter(Boolean))).toHaveLength(2) // it is empty while a person types
     await expect(page.locator('ubc-table .count[role], ubc-table .count[aria-live]')).toHaveCount(0)
+  })
+
+  test('words that change while the table is off the page, or while it moves, are found', async ({ page }) => {
+    await start(page)
+    await search(page).fill('ada')
+    expect(await firsts(page)).toEqual(['Ada Lee'])
+    await host(page).evaluate((el) => {
+      const parent = el.parentElement!
+      el.remove()
+      ;[...el.querySelectorAll('tbody th')].find((each) => each.textContent === 'Ada Lee')!.textContent = 'Zed'
+      parent.append(el)
+    })
+    await settle(page)
+    await search(page).fill('zed')
+    expect(await firsts(page)).toEqual(['Zed'])
+    await search(page).fill('ada')
+    expect(await firsts(page)).toEqual([])
   })
 
   test('nothing found says so, and one button brings all rows back and returns to the search', async ({ page }) => {
@@ -534,7 +551,7 @@ test.describe('the filter', () => {
   test('each finished search is heard, also when the number is the same', async ({ page }) => {
     await start(page)
     await page.evaluate(() => {
-      const status = document.querySelector('ubc-table')!.shadowRoot!.querySelector('.status')!
+      const status = document.querySelector('ubc-table')!.shadowRoot!.querySelector('.voice')!
       const log = ((window as unknown as { log: string[] }).log = [] as string[])
       new MutationObserver(() => status.textContent && log.push(status.textContent)).observe(status, { childList: true, characterData: true, subtree: true })
     })
@@ -1639,5 +1656,46 @@ test.describe('the example pages', () => {
       await settle(page)
       expect((await pageScroll(page))[0], path).toBe(0)
     }
+  })
+})
+
+test('rows with no columns warn also when the table moved in the meantime', async ({ page }) => {
+  await visit(page, bare)
+  await host(page).evaluate((el) => { (el as Table).rows = [{ a: 1 }] })
+  await page.waitForTimeout(100)
+  await host(page).evaluate((el) => { el.parentElement!.append(el) })
+  await page.waitForTimeout(1300)
+  expect(said).toHaveLength(1)
+  expect(said[0]).toContain('has rows and no columns')
+})
+
+test.describe('two columns with one label', () => {
+  test('from data, each sorts by itself, and the sort stays with its column', async ({ page }) => {
+    await visit(page, bare)
+    const two: Column[] = [{ key: 'who', label: 'Student', name: true }, { key: 'first', label: 'Quiz', number: true }, { key: 'second', label: 'Quiz', number: true }]
+    const rows = [{ who: 'Ada', first: 1, second: 9 }, { who: 'Bo', first: 3, second: 7 }, { who: 'Cy', first: 2, second: 8 }]
+    await give(page, two, rows, { sortable: '' })
+    const quiz = (at: number) => page.getByRole('columnheader', { name: 'Quiz', exact: true }).nth(at)
+    await quiz(0).getByRole('button').click()
+    await settle(page)
+    expect(await firsts(page)).toEqual(['Ada', 'Cy', 'Bo'])
+    await expect(quiz(0)).toHaveAttribute('aria-sort', 'ascending')
+    await quiz(1).getByRole('button').click()
+    await settle(page)
+    expect(await firsts(page)).toEqual(['Bo', 'Cy', 'Ada'])
+    await expect(quiz(0)).not.toHaveAttribute('aria-sort')
+    await give(page, [two[0], two[2], two[1]], null) // the columns change places
+    expect(await firsts(page)).toEqual(['Bo', 'Cy', 'Ada'])
+    await expect(quiz(0)).toHaveAttribute('aria-sort', 'ascending')
+    expect(said).toEqual([])
+  })
+
+  test('in the HTML, neither has a sort button, and the console names them', async ({ page }) => {
+    await visit(page, bare)
+    await write(page, table(['Student', 'Quiz', 'Quiz'], [['Ada', '1', '9'], ['Bo', '3', '7']]), { sortable: '' })
+    await expect(heading(page, 'Student').getByRole('button')).toHaveCount(1)
+    await expect(page.locator('ubc-table .ubc-sort')).toHaveCount(1)
+    expect(said).toHaveLength(1)
+    expect(said[0]).toContain('has more than one column with the heading “Quiz”, so none of them sorts. Give each its own words.')
   })
 })

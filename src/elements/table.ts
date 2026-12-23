@@ -6,7 +6,8 @@ export type TableColumn = { key: string; label: string; number?: boolean; name?:
 export type TableRow = Record<string, string | number | boolean | Date | null | undefined>
 /** `unclear` has the key of each column with a value that could not be shown, or that gives no order. */
 type Data = { columns: TableColumn[]; rows: TableRow[]; unclear: Set<string> }
-type Sort = { column: number; isDown: boolean; label: string }
+/** `key` is the key of the column, when the app gave the data. */
+type Sort = { column: number; isDown: boolean; label: string; key: string | undefined }
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 const isOptional = (value: unknown, type: string) => value === undefined || typeof value === type
@@ -173,6 +174,7 @@ function complete(table: HTMLTableElement): void {
  * All have a space or all have a T, and all have the same time zone or all have none.
  * To give a column an order, do one of these:
  * - Say that it is numbers, with `number: true` or with `data-number` on its heading. A word such as "excused" is then after the numbers.
+ * - Give each heading its own words. In the HTML, two columns with the same words do not sort. From `columns`, they do.
  * - Give each cell its place, with `sort: "otherKey"` or with `data-sort`: `<td data-sort="2026-01-09">January 9</td>`,
  *   `<td data-sort="3.7">A-</td>`. Do this for dates in words, days of the week and letter grades.
  *
@@ -212,7 +214,7 @@ export class UbcTable extends UbcElement {
   declare wide: boolean | null | undefined
   // The table belongs to the page, so theme.css styles it, and the sort buttons in it.
   static styles = `
-    :host { display: flex; flex-direction: column; min-inline-size: 0; margin-block-end: var(--ubc-space-4) }
+    :host { display: flex; flex-direction: column; position: relative; min-inline-size: 0; margin-block-end: var(--ubc-space-4) }
     .box { flex: 1 0 auto; display: flex; flex-direction: column; min-inline-size: 0 }
     .stacked + .empty { display: none }
     ::slotted(table) { flex: 1 0 auto }
@@ -262,7 +264,6 @@ export class UbcTable extends UbcElement {
     }
     button:hover { border-color: var(--ubc-color-text) }
     .box.scrolls { overflow-x: auto; isolation: isolate }
-    .status { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
     @media (forced-colors: active) { select { appearance: auto; background-image: none } }
     @media print { .field, a, button { display: none } }
   `
@@ -336,7 +337,7 @@ export class UbcTable extends UbcElement {
       part.part.add(name)
     }
     this.#box.className = 'box'
-    this.#status.className = 'status'
+    this.#status.className = 'voice'
     this.#status.setAttribute('role', 'status')
     this.#clear.type = 'button'
     this.#clear.textContent = 'Show all rows'
@@ -373,6 +374,7 @@ export class UbcTable extends UbcElement {
 
   connectedCallback(): void {
     super.connectedCallback()
+    this.#words = new WeakMap() // off the page, it did not see the changes
     this.#watch()
     this.#sizes.observe(this)
   }
@@ -382,6 +384,7 @@ export class UbcTable extends UbcElement {
     this.#sizes.disconnect()
     clearTimeout(this.#timer)
     clearTimeout(this.#waiting)
+    this.#waiting = undefined
   }
 
   /**
@@ -556,9 +559,11 @@ export class UbcTable extends UbcElement {
     const records = firsts.flat().filter((row) => this.#records.has(row)).map((row): [HTMLTableRowElement, HTMLTableCellElement[]] => [row, cellsOf.get(row)!])
     const orders = columns.map((column, at) => canSort && column && column.label && column.heading.colSpan === 1
       && !column.heading.querySelector('a, input, select, button:not(.ubc-sort)') ? this.#orderOf(at, column, records) : undefined)
+    const keys = this.#data?.columns.map(({ key }) => key)
+    if (!keys) this.#leaveOutTwins(columns, orders)
     const wasSorted = this.#sort !== undefined
-    // The page can change its columns, so the sort goes with the words of the heading.
-    const [at, ...others] = columns.flatMap((column, at) => (this.#sort && column?.label === this.#sort.label && orders[at] ? at : []))
+    // The page can change its columns, so the sort goes with the key of the column, or with the words of its heading.
+    const [at, ...others] = columns.flatMap((column, at) => (this.#sort && (keys ? keys[at] === this.#sort.key : column?.label === this.#sort.label) && orders[at] ? at : []))
     this.#sort = this.#sort && at !== undefined && !others.length ? { ...this.#sort, column: at } : undefined
     if (wasSorted && !this.#sort) setText(this.#status, firstOrder)
     const focused = document.activeElement
@@ -590,6 +595,16 @@ export class UbcTable extends UbcElement {
     const size = `${table.hasAttribute('data-ubc-stacked')} ${table.textContent}`
     if (size !== this.#size) this.send('ubc-refit', null)
     this.#size = size
+  }
+
+  /** In the HTML only the words of a heading say which column a person sorted. So two columns with the same words do not sort. */
+  #leaveOutTwins(columns: (Column | undefined)[], orders: unknown[]): void {
+    const labels = columns.map((column, at) => (orders[at] ? column!.label : undefined))
+    labels.forEach((label, at) => {
+      if (label === undefined || labels.indexOf(label) === labels.lastIndexOf(label)) return
+      orders[at] = undefined
+      this.warn(`has more than one column with the heading “${label}”, so none of them sorts. Give each its own words.`)
+    })
   }
 
   /** What had the focus is gone, so the focus goes to another control of this table, or to the table itself. */
@@ -658,7 +673,7 @@ export class UbcTable extends UbcElement {
 
   #sortBy(column: number | undefined, isDown: boolean): void {
     const label = column === undefined ? '' : columnsOf(this.#table!)[column]!.label
-    this.#sort = column === undefined ? undefined : { column, isDown, label }
+    this.#sort = column === undefined ? undefined : { column, isDown, label, key: this.#data?.columns[column]?.key }
     this.render()
     setText(this.#status, this.#sort ? `Sorted by ${label}, ${isDown ? 'descending' : 'ascending'}` : firstOrder)
   }

@@ -1,10 +1,5 @@
 // Words for a person who uses a screen reader. It needs nothing from the elements that use it.
 
-/** The styles of a region: a screen reader finds it, and nobody sees it. */
-export const voiceStyles = `
-  .voice { position: absolute; inline-size: 1px; block-size: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
-`
-
 export type Voice = {
   /** Put this in the shadow root when the element is made. A screen reader notices only words that come into a region it knows. */
   region: HTMLElement

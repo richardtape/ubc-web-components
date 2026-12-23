@@ -182,6 +182,9 @@ export class UbcApp extends UbcElement {
       :host(:state(menu)) .who { margin-inline-end: auto }
     }
 
+    /* Paper leaves out the background, and light words would be a pale grey. */
+    @media print { header { border-block-end: 1px solid var(--ubc-color-line); background: none; color: var(--ubc-color-text) } }
+
     /* Its width is the least room for a column and its content. Its scrollbar shows how much room a scrollbar takes. */
     .probe { position: absolute; inline-size: 0; block-size: 0; overflow: clip; visibility: hidden }
     .room { inline-size: calc(var(--ubc-side-width, 16rem) + 40rem); block-size: 0; overflow-y: scroll }

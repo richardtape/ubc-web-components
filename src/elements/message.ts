@@ -1,5 +1,5 @@
 import { UbcElement } from '../base.ts'
-import { makeVoice, voiceStyles } from '../announce.ts'
+import { makeVoice } from '../announce.ts'
 
 /** A shape for each kind, 24 by 24, so that the colour is never the only sign: a tick, an octagon with a mark, and an i. */
 const shapes = {
@@ -39,7 +39,6 @@ export class UbcMessage extends UbcElement {
   declare kind: Kind | null | undefined
   // The words belong to the page, so theme.css styles them, and gives the space below the message.
   static styles = `
-    ${voiceStyles}
     :host { display: block; position: relative }
     :host(:state(gone)) { display: none }
     .box {

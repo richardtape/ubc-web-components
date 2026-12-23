@@ -1,4 +1,4 @@
-import { UbcAnswer, describe, makeNote, setProblem, spoken } from '../answer.ts'
+import { UbcAnswer, describe, makeNote, setProblem } from '../answer.ts'
 import { setText, type Setting } from '../base.ts'
 import { currentToken, hour, keyOf, readCopy, readDraft, readToken, removeCopy, removeDraft, removeEverything, removeOldCopies, writeCopy, writeDraft, type Copy } from '../draft.ts'
 
@@ -48,6 +48,8 @@ const growsByItself = CSS.supports('field-sizing', 'content')
  * | `keep`, `name` or the address changes | gets the other draft, if it is empty | stays with its own key | stays with its own key |
  * | the back button shows the page after sign-out | opens again, with nothing of the first person | | |
  *
+ * - The copy and its offer end after one hour, because other people can use the same computer. The words on offer are private.
+ *   When the offer ends while one of its buttons has the focus, the focus goes to the box.
  * - A browser does not tell if sent words arrived. So the copy is offered after a good send too, if the box is empty.
  *   Show the words that the server has, and there is no offer.
  * - The sent words are worth more than an earlier draft, because the person chose to send them.
@@ -77,7 +79,7 @@ export class UbcWriting extends UbcAnswer {
   declare max: Setting<number>
   declare keep: Setting
   static styles = `
-    :host { display: block }
+    :host { display: block; position: relative }
     .count { margin: 0; color: var(--ubc-color-muted); font-size: var(--ubc-text-s); font-variant-numeric: tabular-nums; text-align: end }
     .near { color: var(--ubc-color-text); font-weight: 700 }
     .over { color: var(--ubc-color-bad); font-weight: 700 }
@@ -97,7 +99,6 @@ export class UbcWriting extends UbcAnswer {
       line-height: 1.25;
       cursor: pointer;
     }
-    ${spoken}
   `
   #count = document.createElement('p')
   #said = document.createElement('p')
@@ -116,6 +117,8 @@ export class UbcWriting extends UbcAnswer {
   #before: { other: string | undefined } | undefined
   #expires: ReturnType<typeof setTimeout> | undefined
   #offer = document.createElement('div')
+  /** What the buttons say now. */
+  #offerShown: Copy['kind'] | undefined
   #why = document.createElement('p')
   #putBack = document.createElement('button')
   #remove = document.createElement('button')
@@ -132,6 +135,7 @@ export class UbcWriting extends UbcAnswer {
     super()
     this.#count.className = 'count'
     this.#said.role = 'status'
+    this.#said.className = 'voice'
     this.#limit.hidden = true // a description can be hidden, and a screen reader still says it
     this.#offer.className = 'offer'
     this.#offer.hidden = this.#offerNote.hidden = true
@@ -387,7 +391,10 @@ export class UbcWriting extends UbcAnswer {
   #showOffer(): void {
     const copy = this.#offered
     const wasHidden = this.#offer.hidden
+    // The focus would be nowhere, and a person with a keyboard would start again at the top of the page.
+    if (!copy && this.#offer.contains(this.shadowRoot.activeElement)) this.#textarea?.focus()
     this.#offer.hidden = !copy
+    this.#offerShown = copy?.kind
     clearTimeout(this.#expires)
     if (copy) {
       const [why, putBack, remove] = offers[copy.kind]
@@ -404,7 +411,7 @@ export class UbcWriting extends UbcAnswer {
   /** The words that were in the box become the copy, so the person can change their mind. */
   #takeOffer(): void {
     const copy = this.#offered
-    if (!copy) return this.#showOffer()
+    if (!copy || copy.kind !== this.#offerShown) return this.#showOffer() // the offer changed, and the buttons still said the old one
     if (copy.at !== undefined) this.#store(() => removeCopy(this.#key!))
     this.#fill(copy.text)
     this.refresh()
@@ -416,7 +423,7 @@ export class UbcWriting extends UbcAnswer {
 
   #removeOffer(): void {
     const copy = this.#offered
-    if (!copy) return this.#showOffer()
+    if (!copy || copy.kind !== this.#offerShown) return this.#showOffer()
     this.#store(() => (copy.at !== undefined ? removeCopy : removeDraft)(this.#key!))
     this.refresh()
     this.#textarea?.focus()

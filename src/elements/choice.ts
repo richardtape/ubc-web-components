@@ -1,4 +1,4 @@
-import { UbcAnswer, setProblem, spoken } from '../answer.ts'
+import { UbcAnswer, setProblem } from '../answer.ts'
 import { setText, type Setting } from '../base.ts'
 
 const kinds = ['one', 'many', 'rating']
@@ -58,7 +58,7 @@ export class UbcChoice extends UbcAnswer {
   declare name: Setting
   declare kind: 'one' | 'many' | 'rating' | null | undefined
   declare required: boolean | null | undefined
-  static styles = `:host { display: block } ${spoken}`
+  static styles = ':host { display: block; position: relative }'
   /** The inputs that this element made required. */
   #required = new WeakSet<HTMLInputElement>()
 
@@ -72,6 +72,7 @@ export class UbcChoice extends UbcAnswer {
   constructor() {
     super()
     this.#said.role = 'status'
+    this.#said.className = 'voice'
     this.shadowRoot.append(document.createElement('slot'), this.#said)
     this.addEventListener('focusin', () => { this.#hasFocus = true })
     // An input that is disabled or removed loses the focus too, but the person did not leave. Look when that is done.
@@ -140,7 +141,10 @@ export class UbcChoice extends UbcAnswer {
     for (const { dataset: { explains } } of this.querySelectorAll<HTMLElement>('[data-explains]'))
       if (explains !== 'choice' && explains !== 'question') this.warn(`has data-explains="${explains}". Write choice or question.`)
 
-    if (marks.length && inputs.some((input) => !input.matches(':disabled'))) {
+    const isOpen = inputs.some((input) => !input.matches(':disabled'))
+    if (isOpen && !marks.length && this.querySelector('[data-explains]'))
+      this.warn('has data-explains in a question that is still open, so a student can read the answer in the page. Send explanations only after the answer, with <fieldset disabled>.')
+    if (isOpen && marks.length) {
       this.warn('has a mark in a question that is still open, so a student can read the right answer in the page. Send marks only after the answer, with <fieldset disabled>.')
       const fieldset = this.querySelector('fieldset')
       if (fieldset) fieldset.disabled = true

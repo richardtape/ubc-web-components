@@ -790,3 +790,23 @@ test('named values alone make the column white with thin lines, as in direction 
   expect(await style('ubc-app footer')).toMatchObject({ backgroundColor: 'rgb(250, 250, 250)', borderBlockStartColor: 'rgb(4, 5, 6)' })
   expect(await style('a[slot="footer"]')).toMatchObject({ color: 'rgb(1, 2, 3)' })
 })
+
+for (const script of [true, false])
+  test(`on paper the header has dark words on white, with a line below, ${script ? 'with' : 'without'} the script`, async ({ page }) => {
+    await visit(page, course, 1440, 900, script)
+    await page.emulateMedia({ media: 'print', colorScheme: 'light' })
+    const look = await page.locator('ubc-app').evaluate((app) => {
+      const header = app.shadowRoot?.querySelector('header')
+      const { color, backgroundColor, borderBlockEndStyle, borderBlockEndColor } = header ? getComputedStyle(header) : getComputedStyle(app, '::before')
+      return { background: backgroundColor, edge: borderBlockEndStyle, color, line: borderBlockEndColor }
+    })
+    expect(look).toMatchObject({ background: 'rgba(0, 0, 0, 0)', edge: 'solid' })
+    expect(contrast(look.color, 'rgb(255, 255, 255)')).toBeGreaterThan(7)
+    expect(contrast(look.line, 'rgb(255, 255, 255)')).toBeGreaterThan(1.3)
+    if (!script) {
+      said = [] // the browser says that the script is blocked
+      return
+    }
+    const inside = await page.locator('ubc-app').evaluate((app) => [...app.shadowRoot!.querySelectorAll('header .name, header .person, header a')].map((el) => getComputedStyle(el).color))
+    for (const color of inside) expect(contrast(color, 'rgb(255, 255, 255)')).toBeGreaterThan(7)
+  })

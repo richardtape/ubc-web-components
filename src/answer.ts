@@ -3,16 +3,16 @@ import { UbcElement, setText } from './base.ts'
 
 export type Control = HTMLInputElement | HTMLTextAreaElement
 
-/** A part that only a screen reader says. */
-export const spoken = '[role="status"] { position: absolute; inline-size: 1px; block-size: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap }'
-
 let notes = 0
+/** The notes that an element here made. A copy of an element, as `cloneNode` makes it, has copies of its notes, and those are not in this set. */
+const made = new WeakSet<Element>()
 
 /** A note in the page, not in the shadow root: `aria-describedby` cannot point into a shadow root. */
 export function makeNote(tag: string, className = ''): HTMLElement {
   const note = document.createElement(tag)
   note.id = `ubc-note-${++notes}`
   if (className) note.className = className
+  made.add(note)
   return note
 }
 
@@ -46,7 +46,11 @@ export abstract class UbcAnswer extends UbcElement {
   #error = makeNote('p', 'ubc-error')
   #asked = false
   #root: Node | undefined
-  #again = () => this.refresh()
+  /** Not for a press on a button of this element. That button looks for itself, and it must do what its words say. */
+  #again = (event: Event) => {
+    const [target] = event.composedPath()
+    if (!(target instanceof Node && this.shadowRoot.contains(target))) this.refresh()
+  }
   /** The browser empties the form after the event, if no script stopped it. */
   #afterReset = (event: Event) => {
     if (!this.controls().some((control) => control.form === event.target)) return
@@ -72,6 +76,7 @@ export abstract class UbcAnswer extends UbcElement {
 
   connectedCallback(): void {
     super.connectedCallback()
+    this.#removeCopies()
     this.#root = this.getRootNode()
     // A script can change an answer with no event. A press on the button comes before the browser's check.
     this.#root.addEventListener('click', this.#again, true)
@@ -83,6 +88,15 @@ export abstract class UbcAnswer extends UbcElement {
     this.#root?.removeEventListener('click', this.#again, true)
     this.#root?.removeEventListener('reset', this.#afterReset)
     removeEventListener('pageshow', this.#again)
+  }
+
+  /** Nothing changes the notes of another element, so an old error in a copy would stay for ever. */
+  #removeCopies(): void {
+    for (const note of this.querySelectorAll('[id^="ubc-note-"]')) {
+      if (made.has(note)) continue
+      for (const control of this.querySelectorAll('[aria-describedby]')) describe(control, note, false)
+      note.remove()
+    }
   }
 
   /** The inputs of the page that this element looks after. */

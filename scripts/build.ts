@@ -30,8 +30,9 @@ try {
   }
   for (const file of files(dist)) if (!built.includes(file)) rmSync(join(dist, file), { force: true })
 } catch (error) {
-  // tsc and esbuild already printed their own errors.
-  if (!('status' in (error as object)) && !('errors' in (error as object))) console.error(error)
+  // tsc and esbuild already printed their own errors. A command that is not there has the status null, and printed nothing.
+  const { status, errors } = error as { status?: number | null; errors?: unknown }
+  if (status == null && !errors) console.error(error)
   process.exitCode = 1
 } finally {
   rmSync(fresh, { recursive: true, force: true })

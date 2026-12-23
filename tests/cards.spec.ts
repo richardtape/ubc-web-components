@@ -411,7 +411,7 @@ test.describe('a double press', () => {
   const second = async (page: Page, wait: number, clickCount: number) => {
     const place = await middle(page)
     await page.mouse.click(...place)
-    await page.waitForTimeout(wait)
+    await pass(page, wait)
     await page.mouse.move(...place)
     await page.mouse.down({ clickCount })
     await page.mouse.up({ clickCount })
@@ -420,7 +420,7 @@ test.describe('a double press', () => {
     await card(page, 'Why clouds').getByRole('button').focus()
     for (let i = 0; i < 15; i++) {
       await page.keyboard.down(key)
-      await page.waitForTimeout(40)
+      await pass(page, 40)
     }
     await page.keyboard.up(key)
   }
@@ -434,34 +434,41 @@ test.describe('a double press', () => {
   for (const delay of [0, 150])
     for (const [name, press] of ways)
       test(`${name} hides a card once, on a page that answers after ${delay} ms`, async ({ page }) => {
+        await stopClock(page)
         await visit(page, presenter)
+        await pass(page, 1000)
         await answering(page, delay)
         await press(page)
-        await page.waitForTimeout(700)
+        await pass(page, 700)
         expect(await heard(page)).toEqual([{ id: 'a2', hidden: true }])
         const button = card(page, 'Why clouds').getByRole('button')
         await expect(button).toHaveText('Show')
         // A person who means it a moment later is heard.
         await button.click()
+        await pass(page, 200)
         await expect(button).toHaveText('Hide')
       })
 
   for (const [name, press] of ways.filter(([name]) => name.startsWith('a held'))) // two clicks or taps can be two cards, and Hide never waits
     test(`${name} does not reach the card that takes the place of one that went`, async ({ page }) => {
+      await stopClock(page)
       await visit(page, presenter)
+      await pass(page, 1000)
       await answering(page, 0, true)
       await press(page)
-      await page.waitForTimeout(700)
+      await pass(page, 700)
       expect(await heard(page)).toEqual([{ id: 'a2', hidden: true }])
       await card(page, 'The units').getByRole('button').click()
       expect(await heard(page)).toHaveLength(2)
     })
 
   test('a second tap before the page answers asks for the same again', async ({ page }) => {
+    await stopClock(page)
     await visit(page, presenter)
+    await pass(page, 1000)
     await answering(page, 1000)
     await second(page, 100, 1)
-    await page.waitForTimeout(1500)
+    await pass(page, 1500)
     expect(await heard(page)).toEqual([{ id: 'a2', hidden: true }, { id: 'a2', hidden: true }])
     await expect(card(page, 'Why clouds').getByRole('button')).toHaveText('Show')
   })
@@ -518,36 +525,42 @@ test.describe('a double press', () => {
   })
 
   test('the second click of a slow double-click on Show does nothing', async ({ page }) => {
+    await stopClock(page)
     await visit(page, presenter)
+    await pass(page, 1000)
     await answering(page, 2000)
-    await page.waitForTimeout(600)
+    await pass(page, 600)
     const box = (await card(page, 'waste of time').getByRole('button').boundingBox())!
     await page.mouse.move(box.x + 10, box.y + box.height / 2)
     for (const clickCount of [1, 2]) {
       await page.mouse.down({ clickCount })
       await page.mouse.up({ clickCount })
-      await page.waitForTimeout(700)
+      await pass(page, 700)
     }
     expect(await heard(page)).toEqual([{ id: 'a4', hidden: false }])
   })
 
   test('Hide works at once while new cards arrive on top', async ({ page }) => {
+    await stopClock(page)
     await visit(page, presenter)
+    await pass(page, 1000)
     await answering(page, 0)
     for (let i = 1; i <= 6; i++) {
       await set(page, [...some(1, i), ...(await items(page))])
       const box = (await cards(page).getByRole('button', { name: /^Hide/ }).nth(2).boundingBox())!
       await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
       expect(await heard(page)).toHaveLength(i)
-      await page.waitForTimeout(100)
+      await pass(page, 100)
     }
   })
 
   test('a press just after the word changed was meant for the old word', async ({ page }) => {
+    await stopClock(page)
     await visit(page, presenter)
+    await pass(page, 1000)
     await answering(page, 600)
     await second(page, 800, 1)
-    await page.waitForTimeout(700)
+    await pass(page, 700)
     expect(await heard(page)).toEqual([{ id: 'a2', hidden: true }])
   })
 
@@ -589,15 +602,17 @@ test.describe('a double press', () => {
         })
 
   test('a key that was held for a long time needs a rest too', async ({ page }) => {
+    await stopClock(page)
     await visit(page, presenter)
+    await pass(page, 1000)
     await answering(page, 0)
     await card(page, 'Why clouds').getByRole('button').focus()
     for (let i = 0; i < 16; i++) {
       await page.keyboard.down('Enter')
-      await page.waitForTimeout(50)
+      await pass(page, 50)
     }
     await page.keyboard.up('Enter')
-    await page.waitForTimeout(100)
+    await pass(page, 100)
     await page.keyboard.press('Enter')
     expect(await heard(page)).toEqual([{ id: 'a2', hidden: true }])
   })
@@ -616,17 +631,19 @@ test.describe('a double press', () => {
 
   for (const change of ['moves it to the end', 'gets a new card on top', 'takes it away'])
     test(`a press meant for Hide never shows a card, when the page ${change} 700 ms later`, async ({ page }) => {
+      await stopClock(page)
       await visit(page, presenter)
+      await pass(page, 1000)
       await answering(page, 0)
       const box = (await card(page, 'The units').getByRole('button').boundingBox())!
       const place = [box.x + box.width / 2, box.y + box.height / 2] as const
       await page.mouse.click(...place)
-      await page.waitForTimeout(700)
+      await pass(page, 700)
       const all = await items(page)
       const it = all.find(({ id }) => id === 'a3')!
       const others = all.filter(({ id }) => id !== 'a3')
       await set(page, change.startsWith('moves') ? [...others, it] : change.startsWith('gets') ? [...some(1), ...all] : others)
-      await page.waitForTimeout(100)
+      await pass(page, 100)
       for (let i = 0; i < 3; i++) await page.mouse.click(...place)
       expect((await heard(page) as { hidden: boolean }[]).filter(({ hidden }) => !hidden)).toEqual([])
       await expect(card(page, 'waste of time').getByText('Hidden', { exact: true })).toBeVisible()
@@ -660,20 +677,24 @@ test.describe('a double press', () => {
   })
 
   test('a press meant for Show does not show another card that has just moved there', async ({ page }) => {
+    await stopClock(page)
     await visit(page, presenter)
+    await pass(page, 1000)
     await record(page, 'ubc-moderate')
     const three = some(3).map((each) => ({ ...each, hidden: true }))
     await set(page, three)
-    await page.waitForTimeout(600)
+    await pass(page, 50)
+    await pass(page, 600)
     const box = (await card(page, 'Answer 2').getByRole('button').boundingBox())!
     const place = [box.x + 10, box.y + box.height / 2] as const
     await set(page, three.slice(1))
+    await pass(page, 50)
     for (let i = 0; i < 4; i++) {
       await page.mouse.click(...place)
-      await page.waitForTimeout(300)
+      await pass(page, 300)
     }
     expect(await heard(page)).toEqual([])
-    await page.waitForTimeout(400)
+    await pass(page, 400)
     await card(page, 'Answer 3').getByRole('button').click()
     expect(await heard(page)).toEqual([{ id: 'n3', hidden: false }])
   })

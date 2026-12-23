@@ -1,6 +1,6 @@
-import { execFile, execFileSync } from 'node:child_process'
+import { execFile, execFileSync, spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { readFile, writeFile } from 'node:fs/promises'
+import { cp, mkdir, readFile, symlink, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { isAbsolute, join } from 'node:path'
@@ -485,6 +485,17 @@ test('the build removes old files, and every file stays readable while it runs',
   })()
   await Promise.all([build, reads])
   expect(existsSync(old)).toBe(false)
+})
+
+test('a build with no tsc says so', async ({ browserName }, info) => {
+  test.skip(browserName !== 'chromium', 'it opens no page')
+  const copy = info.outputPath('repository')
+  await mkdir(join(copy, 'node_modules/@esbuild'), { recursive: true })
+  await cp(join(root, 'scripts/build.ts'), join(copy, 'scripts/build.ts'))
+  await symlink(join(root, 'node_modules/esbuild'), join(copy, 'node_modules/esbuild'))
+  const { status, stderr } = spawnSync(process.execPath, ['scripts/build.ts'], { cwd: copy, encoding: 'utf8' })
+  expect(status).toBe(1)
+  expect(stderr).toMatch(/ENOENT[\s\S]*tsc/)
 })
 
 test('a server can serve the built files from assetsDir, and ubc.js loads alone', async ({ page }) => {

@@ -1,5 +1,5 @@
 import { UbcElement, drawEach, setText, type Setting } from '../base.ts'
-import { makeVoice, voiceStyles } from '../announce.ts'
+import { makeVoice } from '../announce.ts'
 
 export type CardItem = { id: string | number; text: string; by?: string | null; hidden?: boolean | 0 | 1 | null }
 
@@ -75,7 +75,6 @@ export class UbcCards extends UbcElement {
   declare unit: Setting
   // theme.css has the same look for a <ul> inside the element.
   static styles = `
-    ${voiceStyles}
     :host { display: flex; flex-direction: column; position: relative; font-size: max(var(--ubc-stage-size, var(--ubc-text-m)), 1.125 * var(--ubc-text-m)); line-height: 1.35 }
     ul {
       flex: 1 0 auto;

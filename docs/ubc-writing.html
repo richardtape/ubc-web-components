@@ -157,6 +157,7 @@ customElements.whenDefined('ubc-writing').then((writing) =&gt; writing.clearAll(
 <h2 id="offer">The offer to put words back</h2>
 <p>A person can see a button with the words “Put back the words you sent”. This is not an error.</p>
 <p>A browser cannot tell if sent words arrived. So the element keeps a copy in this tab for one hour, and offers it.</p>
+<p>The offer has this limit to protect the person. On a shared computer, the next person must not find the words.</p>
 <ul>
 <li>When the page opens again, show the words that your server has. Write them in the textarea, and there is no offer. Escape them first: <a href="app.html#escape">the server of the whole app</a> shows how.</li>
 <li>When a script sends the words, call <code>clear()</code> after the server has them.</li>
@@ -217,6 +218,7 @@ customElements.whenDefined('ubc-writing').then((writing) =&gt; writing.clearAll(
 </tbody>
 </table></ubc-table>
 <ul>
+<li>The copy and its offer end after one hour, because other people can use the same computer. The words on offer are private. When the offer ends while one of its buttons has the focus, the focus goes to the box.</li>
 <li>A browser does not tell if sent words arrived. So the copy is offered after a good send too, if the box is empty. Show the words that the server has, and there is no offer.</li>
 <li>The sent words are worth more than an earlier draft, because the person chose to send them.</li>
 <li>A script that sends the words itself calls <code>clear()</code> after its server has them. <code>form.submit()</code> sends no event, so use <code>requestSubmit()</code>.</li>
