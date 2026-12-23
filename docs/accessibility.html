@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Accessibility, UBC Web Components</title>
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<ubc-app layout="side" name="UBC Web Components">
+<div slot="nav">
+<h2>Guides</h2>
+<ul>
+<li><a href="index.html">Start</a></li>
+<li><a href="app.html">A whole app</a></li>
+<li><a href="look.html">The look</a></li>
+<li><a href="themes.html">Your own colours</a></li>
+<li><a href="accessibility.html">Accessibility</a></li>
+</ul>
+</div>
+<div slot="nav">
+<h2>Elements</h2>
+<ul>
+<li><a href="ubc-app.html">ubc-app</a></li>
+<li><a href="ubc-stage.html">ubc-stage</a></li>
+<li><a href="ubc-chart.html">ubc-chart</a></li>
+<li><a href="ubc-cards.html">ubc-cards</a></li>
+<li><a href="ubc-table.html">ubc-table</a></li>
+<li><a href="ubc-message.html">ubc-message</a></li>
+<li><a href="ubc-choice.html">ubc-choice</a></li>
+<li><a href="ubc-writing.html">ubc-writing</a></li>
+</ul>
+</div>
+<article>
+<h1>Accessibility</h1>
+<p class="lead">We build and test the elements against WCAG 2.2, levels A and AA. This page says what we tested, what we did not test, and what your app must do.</p>
+<p>We do not claim that the elements conform to WCAG. We also do not claim it for an app that uses them. Nobody can say that before people with disabilities try the pages, and that did not happen yet.</p>
+
+<h2 id="tested">What we tested, and how</h2>
+<p>A program opens the pages in Chromium, Firefox and WebKit on a computer, and does each test again after a change. It does these things:</p>
+<ul>
+<li>It runs the axe checker, with its rules for WCAG 2.2 A and AA, on each example and on each page of this documentation. It does so in light and in dark, wide and at 320 px.</li>
+<li>It uses the elements with the keyboard, and looks for the focus ring.</li>
+<li>It measures contrast, also in the states that axe does not see. It measures the size of what a person presses.</li>
+<li>It makes the window 320 px wide, and sets the text spacing of WCAG 1.4.12.</li>
+<li>It makes the window of a projector page as small as a zoom does. All words then become at least two times as large.</li>
+<li>It reads the names, the roles and the announcements that a browser gives to a screen reader.</li>
+<li>It blocks the script, and looks if the words and the forms still work.</li>
+<li>In Chromium and Firefox, it uses the setting for forced colours.</li>
+</ul>
+<p>An AI agent also reviewed the elements against each rule of WCAG 2.2 A and AA. We corrected the faults that it found.</p>
+
+<h2 id="not">What we did not test</h2>
+<ul>
+<li>A real screen reader, such as NVDA, JAWS, VoiceOver or TalkBack.</li>
+<li>A real phone or tablet, and its zoom and voice control.</li>
+<li>The real Safari. WebKit is the engine of Safari, but it is not the same program.</li>
+<li>A Windows contrast theme. We used only the same setting in a test browser.</li>
+<li>A person with a disability who does the work of a class with these pages.</li>
+</ul>
+
+<h2 id="known">What we know is not perfect</h2>
+<ul>
+<li>The words that the elements add are in English, and most parts say so with <code>lang="en"</code>. Some names have our words and your words together, such as an order in the “Sort by” list. HTML cannot give such a name two languages.</li>
+<li>The names of the landmarks of <code>ubc-app</code>, such as “Main”, have the language of your page. Write <code>aside-name</code> in that language.</li>
+<li>Chromium can tell a screen reader that a required choice is invalid before the person answers.</li>
+<li>The browser writes some messages itself, in the language of the browser.</li>
+</ul>
+
+<h2 id="you">What your app must do</h2>
+<p>The elements cannot do these things for you:</p>
+<ul>
+<li>Say the language of the page: <code>&lt;html lang="en"&gt;</code>. Write <code>lang</code> on words in another language too. <a href="ubc-cards.html#smallest">Cards</a> and <a href="ubc-chart.html#rows">charts</a> take it in their data.</li>
+<li>Give each page its own <code>&lt;title&gt;</code>, and one <code>&lt;h1&gt;</code> that says what the page is for.</li>
+<li>Say in words what is required, before the first question. <a href="ubc-choice.html#required">ubc-choice</a> shows how.</li>
+<li>Add a Pause button when the data of a page changes by itself. <a href="ubc-chart.html#rows">The live chart</a> has one to copy.</li>
+<li>Let a person check and correct the answers before they send a quiz or a grade.</li>
+<li>Give each picture a text that says what it shows.</li>
+<li>Do not set a time limit, or let the person make it longer.</li>
+<li>Check your own colours with <a href="themes.html">check-theme</a>.</li>
+<li>Try each page with a keyboard only, with a zoom of 400%, and with a screen reader.</li>
+</ul>
+</article>
+</ubc-app>
+</body>
+</html>

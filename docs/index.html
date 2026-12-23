@@ -18,6 +18,7 @@
 <li><a href="app.html">A whole app</a></li>
 <li><a href="look.html">The look</a></li>
 <li><a href="themes.html">Your own colours</a></li>
+<li><a href="accessibility.html">Accessibility</a></li>
 </ul>
 </div>
 <div slot="nav">
@@ -136,14 +137,14 @@ document.querySelector('ubc-cards').items = [
 <ul>
 <li>There is no framework, and nothing to build.</li>
 <li>Each page works on a phone, on a laptop and on a projector, in light and in dark.</li>
-<li>Each page works with a keyboard and with a screen reader.</li>
+<li>Each page works with a keyboard. We made each part for a screen reader too, but no person has tried it with a real one yet. <a href="accessibility.html">Accessibility</a> says what we tested, and what your app must do.</li>
 <li>The words and the forms work when the script does not load.</li>
 <li>Nothing comes from another site. The strict policy <code>default-src 'self'</code> allows all of it.</li>
 </ul>
 
 <h2 id="limits">Limits of this version</h2>
 <ul>
-<li>The words that an element adds are in English, such as “Sign out” and “No answers yet”. Your own words can be in any language.</li>
+<li>The words that an element adds are in English, such as “Sign out” and “No answers yet”. They say so with <code>lang="en"</code>. Your own words can be in any language.</li>
 <li>The elements need a current Chrome, Edge, Firefox or Safari. Safari also works in the two versions before it.</li>
 </ul>
 </article>

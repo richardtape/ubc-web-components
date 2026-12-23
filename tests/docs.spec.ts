@@ -113,6 +113,16 @@ test.describe('the files', () => {
       expect(files.some((file) => file.includes(tidy(part))), `${path}:\n${part}`).toBe(true)
   })
 
+  test('the page about accessibility claims no conformance, says what was not tested, and has a link from the start page and the README', () => {
+    const page = plain(read('docs/accessibility.html').split('<article>')[1]!.replace(/<[^>]+>/g, ''))
+    expect(page).toContain('We do not claim that the elements conform to WCAG.')
+    for (const what of ['real screen reader', 'real phone', 'real Safari', 'Windows contrast theme']) expect(page.split('What we did not test')[1]!.split('What we know')[0]).toContain(what)
+    for (const what of ['language of the page', '<title>', 'required', 'Pause', 'before they send']) expect(page.split('What your app must do')[1]).toContain(what)
+    for (const path of ['docs/index.html', 'README.md']) expect(read(path)).toMatch(/accessibility\.html/)
+    // Nothing that we write says that it conforms, or that a person tested it with a screen reader.
+    for (const path of [...pages, ...words]) expect(plain(read(path)), path).not.toMatch(/(?<!not claim that the elements )\bconforms?\b|WCAG[- ]compliant|works with[^.]*screen reader/i)
+  })
+
   test('no link is broken', () => {
     expect(pages.length).toBeGreaterThan(10)
     for (const path of pages) {
