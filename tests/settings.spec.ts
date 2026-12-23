@@ -84,6 +84,29 @@ for (const [tag, values] of Object.entries(settings))
   })
 
 test.describe('"false" on a setting that is on or off', () => {
+  for (const value of [0, '0'])
+    test(`${JSON.stringify(value)} from a database turns each one off, and total and max keep it`, async ({ page }) => {
+      await visit(page, blank)
+      await put(page, `<ubc-cards moderate></ubc-cards><ubc-table sortable filter wide>${inside['ubc-table']}</ubc-table><form><ubc-choice name="gas" required>${inside['ubc-choice']}</ubc-choice></form><ubc-chart></ubc-chart><ubc-writing name="why">${inside['ubc-writing']}</ubc-writing>`)
+      await page.evaluate((value) => {
+        const set = (tag: string, props: object) => Object.assign(document.querySelector(tag)!, props)
+        set('ubc-cards', { moderate: value, items: [{ id: 1, text: 'Hello' }, { id: 2, text: 'Secret', hidden: 1 }] })
+        set('ubc-table', { sortable: value, filter: value, wide: value })
+        set('ubc-choice', { required: value })
+        set('ubc-chart', { total: value })
+        set('ubc-writing', { max: value })
+      }, value)
+      await settle(page)
+      await expect(page.locator('ubc-cards li .text')).toHaveText(['Hello'])
+      await expect(page.locator('ubc-cards').getByRole('button')).toHaveCount(0)
+      await expect(page.locator('ubc-table').getByRole('button')).toHaveCount(0)
+      await expect(page.getByRole('searchbox')).toHaveCount(0)
+      await expect(page.locator('ubc-table table')).not.toHaveAttribute('data-ubc-scrolls')
+      expect(await page.evaluate(() => document.querySelector('form')!.checkValidity())).toBe(true)
+      await expect(page.locator('ubc-chart')).toHaveAttribute('total', '0')
+      await expect(page.locator('ubc-writing')).toHaveAttribute('max', '0')
+    })
+
   test('a class never sees a hidden card with moderate="false"', async ({ page }) => {
     const said = listen(page)
     await visit(page, blank)

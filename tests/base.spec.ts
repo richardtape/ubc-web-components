@@ -229,7 +229,7 @@ test.describe('a setting as a property', () => {
         el.total = value as number
         seen.push([el.getAttribute('total'), el.total])
       }
-      for (const value of [true, false, '', null, 'false', true]) {
+      for (const value of [true, false, '', null, 'false', true, 0, 1, '0', true, 0n]) {
         el.wide = value as boolean
         seen.push([el.getAttribute('wide'), el.wide])
       }
@@ -238,7 +238,7 @@ test.describe('a setting as a property', () => {
     })
     expect(read).toEqual([
       ['100', '100'], ['many', 'many'], ['0', '0'], ['', ''], ['', ''], [null, null], ['7', '7'], [null, null], ['7', '7'], [null, null],
-      ['', true], [null, false], ['', true], [null, false], ['false', false], ['', true], '/login', '/login',
+      ['', true], [null, false], ['', true], [null, false], ['false', false], ['', true], [null, false], ['1', true], ['0', false], ['', true], [null, false], '/login', '/login',
     ])
     await tally(page).evaluate((el: TestTally) => { el.total = 12; el.unit = 'people' })
     await expect(page.locator('test-tally p')).toHaveText('12 people')
@@ -289,6 +289,16 @@ test.describe('a setting that is on or off', () => {
       await expect(page.locator('test-tally ul')).toHaveClass('wide')
     }
     expect(said).toHaveLength(1)
+  })
+
+  test('is off with "0" too, because a database can give 0 for false', async ({ page }) => {
+    await page.locator('test-tally').evaluate((el) => { el.setAttribute('wide', '0'); el.setAttribute('total', '0') })
+    await load(page)
+    await frame(page)
+    await expect(page.locator('test-tally ul')).not.toHaveClass('wide')
+    await expect(page.locator('test-tally p')).toHaveText('0 null')
+    expect(said).toHaveLength(1)
+    expect(said[0]).toContain('<test-tally> has wide="0", so it is off. To turn it off, remove the attribute.')
   })
 })
 

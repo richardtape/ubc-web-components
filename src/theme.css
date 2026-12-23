@@ -251,6 +251,11 @@ An element sets these values for the elements inside it. Read them, and do not s
   :where(button, input:is([type="submit"], [type="button"], [type="reset"])):where(:hover:enabled) { border-color: var(--ubc-color-text) }
   :where(p, form, fieldset, dialog) > :where(button) { margin-block-end: var(--ubc-space-2); margin-inline-end: var(--ubc-space-2) }
 
+  /* Paper leaves out the background, and light words would be a pale grey. */
+  @media print {
+    :where(button, input:is([type="submit"], [type="button"], [type="reset"])):where(:not(.quiet)) { background: none; color: var(--ubc-color-text) }
+  }
+
   /* Fields. Put the input in its label, or after it. */
   :where(label, legend) { font-weight: 650 }
   :where(label) { display: block }
@@ -545,6 +550,9 @@ An element sets these values for the elements inside it. Read them, and do not s
     color: var(--ubc-side-current-text, var(--ubc-color-page));
     font-weight: 700;
     text-decoration: none;
+  }
+  @media print {
+    :is(:is(ubc-app:state(column) > a[slot="nav"], ubc-app:state(column) > [slot="nav"] a), ubc-app > nav[slot="aside"] a)[aria-current]:not([aria-current="false"]) { background: none; color: var(--ubc-color-text) }
   }
 
   ubc-app > [slot="footer"] { margin: 0 }

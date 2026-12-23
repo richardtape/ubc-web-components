@@ -34,6 +34,7 @@ Phone:
 <script type="module" src="/ui/ubc.js"></script>
 <ubc-app name="Class poll">
   <form method="post" action="/answers">
+    <p>Answer both questions.</p>
     <ubc-choice name="help" required>
       <fieldset>
         <legend><h1>What helps you learn?</h1></legend>
@@ -88,8 +89,8 @@ Department colour: after `theme.css`, load `own.css` with `:root { --ubc-color-b
 
 ## Mistakes
 1. A full bar is the sum. For 24 places in each row, set `total="24"`. If people choose several: the number of people.
-2. Data as an attribute. Set the property: the whole list. A setting, such as `total`, is both.
+2. Data as an attribute. Set the property: the whole list. A setting (`total`) is both.
 3. `ubc-stage` in `ubc-app`. Write the public address to join, not `location`.
 4. Secrets. Never send a right answer to a page that asks, or a hidden card to the class.
-5. Unsafe HTML. On the server, escape people's words.
-6. New HTML around a form while a person types. Words are lost.
+5. On the server, escape people's words.
+6. New HTML around a form while a person types.

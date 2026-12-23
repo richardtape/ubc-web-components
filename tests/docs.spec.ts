@@ -169,6 +169,8 @@ test.describe('the files', () => {
     const head = (html: string) => html.split('</script>\n')[0]!.replace(/<title>.*/, '')
     const phone = read('examples/whole/phone.html')
     expect(text).toContain(phone)
+    expect(phone.indexOf('Answer both questions.'), 'it says what is required, first').toBeGreaterThan(0)
+    expect(phone.indexOf('Answer both questions.')).toBeLessThan(phone.indexOf('<ubc-choice'))
     for (const name of ['laptop', 'projector']) {
       const html = read(`examples/whole/${name}.html`)
       expect(head(html)).toBe(head(phone))

@@ -99,11 +99,11 @@ export abstract class UbcElement extends HTMLElement {
     if (UbcElement.#waiting.delete(this) && this.isConnected) this.render()
   }
 
-  /** Whether a setting is on. In HTML, `moderate="false"` is on, and then a class sees hidden words. So here it is off. */
+  /** Whether a setting is on. In HTML, `moderate="false"` and `moderate="0"` are on, and then a class sees hidden words. So here they are off. */
   protected isOn(name: string): boolean {
     const value = this.getAttribute(name)
-    if (!isFalse(value)) return value !== null
-    this.warn(`has ${name}="false", so it is off. To turn it off, remove the attribute.`)
+    if (!isOff(value)) return value !== null
+    this.warn(`has ${name}="${value!.trim().toLowerCase()}", so it is off. To turn it off, remove the attribute.`)
     return false
   }
 
@@ -146,14 +146,16 @@ export abstract class UbcElement extends HTMLElement {
   }
 }
 
-const isFalse = (value: string | null) => value?.trim().toLowerCase() === 'false'
+/** What means "off" for a setting that is only on or off. SQLite gives 0 for false. */
+const isOff = (value: string | null) => value !== null && /^\s*(false|0)\s*$/i.test(value)
 
 /** The name of the property of an attribute: `sign-in` is `signIn`. */
 const propertyOf = (attribute: string) => attribute.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase())
 
 /**
  * Makes each attribute of an element a property too, because a script and a framework set properties. `true` is the empty
- * attribute. `false`, `null` and `undefined` remove it. Any other value is its text. It writes only what is new, because
+ * attribute. `false`, `null` and `undefined` remove it, and so does the number 0 when the setting is only on or off.
+ * Any other value is its text. It writes only what is new, because
  * an app can set the same value each time it draws, and each write is a change for the observers of an element.
  */
 function addSettings(element: typeof UbcElement): void {
@@ -161,7 +163,7 @@ function addSettings(element: typeof UbcElement): void {
     const property = propertyOf(name)
     if (property in element.prototype) continue // it is a property already, of this element or of every element
     const isSwitch = element.switches.includes(name)
-    const isOn = (value: string | null) => value !== null && !isFalse(value)
+    const isOn = (value: string | null) => value !== null && !isOff(value)
     Object.defineProperty(element.prototype, property, {
       configurable: true,
       enumerable: true,
@@ -171,7 +173,7 @@ function addSettings(element: typeof UbcElement): void {
       },
       set(this: UbcElement, value: unknown) {
         const now = this.getAttribute(name)
-        if (value === false || value == null) this.removeAttribute(name)
+        if (value === false || value == null || (isSwitch && (value === 0 || value === 0n))) this.removeAttribute(name)
         else if (value === true ? !(isSwitch ? isOn(now) : now === '') : now !== String(value)) this.setAttribute(name, value === true ? '' : String(value))
       },
     })

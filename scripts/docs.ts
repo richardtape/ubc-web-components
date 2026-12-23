@@ -103,7 +103,7 @@ function reference(element: ElementDoc): string {
   const hasSwitch = element.attributes.some((entry) => entry.type?.text === 'boolean')
   const example = hasSwitch ? `${element.attributes.find((entry) => entry.type?.text === 'boolean')!.fieldName} = true` : `${element.attributes[0]!.fieldName} = ${element.attributes[0]!.type!.text === 'number' ? '24' : "'…'"}`
   return `<h2 id="reference">Reference</h2>
-${part('attributes', 'Settings', `Write these in the HTML, as attributes. In a script, each one is also a property: <code>element.${example}</code>. The value <code>null</code> removes it.${hasSwitch ? ' For a <code>boolean</code>, write the name alone in the HTML. To turn it off, remove it. The text <code>"false"</code> is off too, and the console says so.' : ''}`,
+${part('attributes', 'Settings', `Write these in the HTML, as attributes. In a script, each one is also a property: <code>element.${example}</code>. The value <code>null</code> removes it.${hasSwitch ? ' For a <code>boolean</code>, write the name alone in the HTML. To turn it off, remove it. The texts <code>"false"</code> and <code>"0"</code> are off too, and the console says so.' : ''}`,
     ['Name', 'Value', 'What it does'], element.attributes, (entry) => [`${code(entry.name)}${entry.fieldName === entry.name ? '' : `, in a script ${code(entry.fieldName!)}`}`, type(entry), inline(entry.description!)])}
 ${part('properties', 'Data', 'Set these in a script. They are not attributes.',
     ['Name', 'Type', 'What it does'], properties, (entry) => [code(entry.name), type(entry), block(entry.description!)])}
