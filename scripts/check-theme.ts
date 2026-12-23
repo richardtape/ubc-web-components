@@ -19,6 +19,7 @@ const controlBackground = 'var(--ubc-control-background, var(--ubc-color-page))'
 const quietText = 'var(--ubc-button-quiet-text, var(--ubc-color-text))'
 const choiceEdge = 'var(--ubc-choice-edge, var(--ubc-control-edge, var(--ubc-color-control)))'
 const choiceBackground = 'var(--ubc-choice-background, var(--ubc-color-surface))'
+const messageBackground = 'var(--ubc-message-background, var(--ubc-color-surface))'
 const bar = 'var(--ubc-chart-bar, light-dark(oklch(from var(--ubc-color-action) 0.65 calc(c * 0.85) h), oklch(from var(--ubc-color-action) 0.55 calc(c * 1.5) h)))'
 const track = 'var(--ubc-chart-track, var(--ubc-color-page))'
 
@@ -53,6 +54,9 @@ const pairs: Pair[] = [
   { what: 'the edge of a choice around its background', front: choiceEdge, back: choiceBackground, least: shapes },
   { what: 'the words of the chosen choice', front: 'var(--ubc-choice-chosen-text, var(--ubc-color-on-action))', back: 'var(--ubc-choice-chosen-background, var(--ubc-color-action))', least: words },
   { what: 'the edge of the chosen choice on the page', front: 'var(--ubc-choice-chosen-edge, var(--ubc-color-action))', back: page, least: shapes },
+  { what: 'the words of a message', front: text, back: messageBackground, least: words },
+  { what: 'a link in a message', front: 'var(--ubc-color-action)', back: messageBackground, least: words },
+  { what: 'the shape of a saved message', front: 'var(--ubc-color-good)', back: messageBackground, least: shapes },
   { what: 'a bar on its track', front: bar, back: track, least: shapes },
   { what: 'words on a bar', front: text, back: bar, least: words, onBar: true },
   { what: 'words on the track of a bar', front: text, back: track, least: words, onBar: true },

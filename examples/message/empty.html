@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Question sets, Live poll</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <script type="module" src="/ui/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Live poll" person="Ada Lee" sign-out="#signed-out">
+    <a slot="nav" href="empty.html">Question sets</a>
+    <a slot="nav" href="#reports">Reports</a>
+
+    <h1>Question sets</h1>
+
+    <ubc-message kind="empty">
+      <h2>Write your first question</h2>
+      <p>A set holds the questions for one class. You can change it until the class starts.</p>
+      <p><button>New question set</button></p>
+    </ubc-message>
+  </ubc-app>
+</body>
+</html>
