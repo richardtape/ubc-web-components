@@ -1,6 +1,6 @@
 # Guide to the elements
 
-Each page loads `/ui/theme.css` and `/ui/ubc.js`. A setting is an attribute in HTML, and a property in a script: `sign-in` is `signIn`. On the server, escape people's words in HTML, but not in data for a script.
+Each page loads `/ui/theme.css` and `/ui/ubc.js`. A setting is an attribute in HTML, and a property in a script: `sign-in` is `signIn`. On the server, escape people's words in HTML. Send data for a script as JSON from its own address, never written into the page.
 
 ## ubc-app
 The frame of a page for a phone or a laptop.
@@ -32,7 +32,7 @@ A page for a projector. It makes its words as large as the window allows. Put it
 </ubc-stage>
 ```
 
-- `scheme="dark"`: for a dark room. The default is `light`.
+- `scheme="dark"`: for a dark room.
 - `slot="title"`: the question, in a heading.
 - `slot="aside"`: a line at the bottom, such as how to join.
 - With no slot: one main thing, such as a chart. Set its `rows` in a script: `[{ label: 'Practice', count: 2 }]`.
@@ -62,7 +62,7 @@ Or leave it empty, and set `rows` in a script: `chart.rows = [{ label: 'Methane'
 If the bars change by themselves, add a Pause button.
 
 ## ubc-cards
-What people wrote, as a list. In a script, set `items` to all of the cards each time.
+What people wrote, as a list. In a script, set `items` to all of the cards each time, first card first.
 
 ```html
 <ubc-cards></ubc-cards>
@@ -89,7 +89,7 @@ To hide cards:
 3. Send that to your server, and save it.
 4. Set `items` to the new list. The card changes only then.
 
-The presenter's list keeps a hidden card, with `hidden: true`. Never send a hidden card to the class: people can read the data of a page.
+The presenter's list keeps a hidden card, with `hidden: true`. Never send a hidden card to the class.
 
 ## ubc-table
 Records that people sort, search and read on a phone. When a script has the data, set `columns` and `rows`:
@@ -116,7 +116,7 @@ table.rows = [
 - Each row has its own `id`, and a value for each `key` and `sort`.
 - A value is text, a number, `true`, `false`, a `Date` or `null`.
 - `name` marks the column that names the row, and `number` marks numbers.
-- `sort` names another value to sort by. Values such as "A-" and dates in words need it. In HTML, write `data-sort` on the cell.
+- `sort` names another value to sort by. Values such as "2nd" and dates in words need it. In HTML, write `data-sort` on the cell.
 
 When a cell needs a link or a button, the server writes the `<table>` inside. It has a `<thead>`, and `<th scope="row">` for the name of each row.
 
@@ -132,14 +132,14 @@ What the page says to a person. Write the words inside.
 ```
 
 - `kind="failed"`: say what happened and what to do.
-- `kind="saved"`: say what is saved. It goes when the person presses something, after 6 seconds. With a link or button in it, it stays.
+- `kind="saved"`: say what is saved. After 6 seconds, it goes at the next key or press. With a link or button in it, it stays.
 - `kind="empty"`: a heading, one sentence, and the button that starts.
 - `kind="info"`: the default.
 
-In a script, set `message.hidden = true` before each try. Set `message.hidden = false` to show and announce it. For other words, change its text first.
+Set `message.hidden = true` before each try. Set `message.hidden = false` to show and announce it. For other words, change its text first.
 
 ## ubc-choice
-A question that a person answers with a choice. Put it in a `<form method="post">` with a button.
+A question that people answer with a choice. Put it in a `<form method="post">` with a button.
 
 ```html
 <ubc-choice name="gas" required>
@@ -152,7 +152,7 @@ A question that a person answers with a choice. Put it in a `<form method="post"
 ```
 
 - `name`: the same on the element and on each input. Each input has its own `value`.
-- `kind`: `one` is the default. `many` needs checkboxes. `rating` has at most ten radio buttons.
+- `kind`: `one` is the default. `many` needs checkboxes. `rating` is up to ten numbers, as radio buttons.
 - `required`: write it on the element only. Before the first question, say in words what is required.
 
 Never put the right answer in a page that still asks: people can read its source. After the person answers, the server sends the question again, with all choices and this in the element:

@@ -199,8 +199,10 @@ test.describe('the files', () => {
     /** What an app does not need, and why. */
     const leftOut: Record<string, string> = { 'ubc-refit': 'The elements send it to ubc-stage. An app does not listen for it.' }
     /** Names of HTML and of JavaScript, and not of an element. */
-    const ofTheWeb = `code class input label legend slot table textarea th thead fieldset disabled checked value scope location autocomplete maxlength form method required rows label count
+    const ofTheWeb = `code class input label legend slot table textarea th thead fieldset disabled checked value scope location autocomplete maxlength form method required
       data-mark data-sort right partly wrong id event customElements whenDefined then detail null true false Date`.split(/\s+/)
+    /** The data of another element, in a section that shows it. */
+    const ofAnother: Record<string, string[]> = { 'ubc-stage': ['rows', 'label', 'count'] }
     const wordsOf = (code: string) => code.match(/(?<![\w-])[A-Za-z][\w-]*/g) ?? []
     for (const { tagName, attributes, members, events, slots } of elements()) {
       const section = sections().get(tagName)!
@@ -211,7 +213,7 @@ test.describe('the files', () => {
       expect(own.filter((name) => !named.has(name) && !(name in leftOut)), `${tagName}: the section does not name these`).toEqual([])
 
       const types = [...attributes, ...members, ...events].flatMap(({ type }) => wordsOf(type?.text ?? ''))
-      const known = new Set([...own, ...types, ...ofTheWeb, tagName.replace('ubc-', ''), 'writing', ...elements().map((each) => each.tagName)])
+      const known = new Set([...own, ...types, ...ofTheWeb, ...ofAnother[tagName] ?? [], tagName.replace('ubc-', ''), 'writing', ...elements().map((each) => each.tagName)])
       // The words in quotes are values, so only the names are left.
       const names = spans.flatMap((span) => wordsOf(span.replace(/"[^"]*"|'[^']*'/g, '')))
       expect(names.filter((name) => !known.has(name)), `${tagName}: these do not exist`).toEqual([])
