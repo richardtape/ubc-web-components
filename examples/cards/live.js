@@ -1,6 +1,8 @@
 const cards = document.querySelector('ubc-cards')
 const answers = []
-cards.items = answers
+
+// Set `items` when your server has answered, and not before. The first list that has something in it is not
+// announced to a screen reader. Each card after that is. Until then, the words in slot="empty" show.
 
 // Your app gets each answer from its server. This page has no server, so one arrives every two seconds.
 const written = [
@@ -16,6 +18,6 @@ const written = [
 const timer = setInterval(() => {
   const [text, by] = written[answers.length]
   answers.push({ id: `q${answers.length + 1}`, text, by })
-  cards.items = [...answers]
+  cards.items = answers
   if (answers.length === written.length) clearInterval(timer)
 }, 2000)
