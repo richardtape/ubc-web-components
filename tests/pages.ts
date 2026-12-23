@@ -71,6 +71,12 @@ type Words = { text: string; size: number; scrolls: boolean; left: number; right
 export const words = (page: Page): Promise<Words[]> =>
   page.evaluate(() => {
     const found: Words[] = []
+    const isInBox = (el: Element) => {
+      const box = el.closest('.table-scroll')
+      if (!box || !/auto|scroll/.test(getComputedStyle(box).overflowX)) return false
+      const { left, right } = box.getBoundingClientRect()
+      return left >= 8 && right <= innerWidth - 8
+    }
     const read = (root: Node) => {
       const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT)
       while (walker.nextNode()) {
@@ -84,7 +90,7 @@ export const words = (page: Page): Promise<Words[]> =>
         const range = document.createRange()
         range.selectNodeContents(node)
         const { left, right, top, bottom, width } = range.getBoundingClientRect()
-        if (width) found.push({ text: node.textContent!.trim(), size: parseFloat(getComputedStyle(parent).fontSize), scrolls: Boolean(parent.closest('.table-scroll')), left, right, top, bottom })
+        if (width) found.push({ text: node.textContent!.trim(), size: parseFloat(getComputedStyle(parent).fontSize), scrolls: isInBox(parent), left, right, top, bottom })
       }
     }
     read(document.body)

@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
-import { spacing } from './look.ts'
+import { contrast, spacing } from './look.ts'
 import { adjust, axe, checkExamples, sideways, visit } from './pages.ts'
 
 const reading = 'examples/prose/reading.html'
@@ -79,6 +79,14 @@ test('forced colours: a quote, a callout and code each keep an edge or an indent
   expect((await styles(page, 'mark', 'background-color'))[0], 'a mark').not.toBe(back)
 })
 
+test('check-theme tests code on a button, a choice, the header and the footer', ({ browserName }) => {
+  test.skip(browserName !== 'chromium', 'the command chooses its own browser')
+  const sheet = join(mkdtempSync(join(tmpdir(), 'prose-')), 'own.css')
+  writeFileSync(sheet, ':root { --ubc-code-background: #777777 }')
+  const { stdout, stderr } = spawnSync(process.execPath, ['scripts/check-theme.ts', sheet], { cwd: join(import.meta.dirname, '..'), encoding: 'utf8' })
+  for (const where of ['a main button', 'a danger button', 'the chosen choice', 'the header', 'the footer']) expect(stdout + stderr).toContain(`code on ${where}`)
+})
+
 test('check-theme tests text, muted, action and bad on code and on a callout', ({ browserName }) => {
   test.skip(browserName !== 'chromium', 'the command chooses its own browser')
   const sheet = join(mkdtempSync(join(tmpdir(), 'prose-')), 'own.css')
@@ -132,6 +140,138 @@ test('paragraphs in an item of a list have a space between them, and none at its
   const [start2, first2, next2, , end2] = await list('<li><p>One</p><p>Last</p></li><li><p>Two</p><p>Last</p></li>')
   expect([start2, next2, end2]).toEqual([before, between, after])
   expect(Math.abs(first2! - oneLine - 8)).toBeLessThanOrEqual(1)
+})
+
+/** Puts HTML in the page of the reading, in the place of its text. */
+const write = (page: Page, html: string) => page.evaluate((html) => { document.body.innerHTML = html }, html)
+
+/** The contrast of the words of an element with all that is painted behind them. */
+const contrastOf = (page: Page, selector: string) => page.locator(selector).first().evaluate((el) => {
+  const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
+  const colours: string[] = [getComputedStyle(el).color]
+  for (let each: Element | null = el; each; each = each.assignedSlot ?? each.parentElement ?? (each.getRootNode() as ShadowRoot).host ?? null) colours.unshift(...[getComputedStyle(each).backgroundColor])
+  colours.splice(colours.length - 1, 1)
+  const paint = (all: string[]) => {
+    for (const colour of all) { canvas.fillStyle = colour; canvas.fillRect(0, 0, 1, 1) }
+    return `rgb(${[...canvas.getImageData(0, 0, 1, 1).data].slice(0, 3).join(', ')})`
+  }
+  // From the page to the element, then its words.
+  const behind = paint(colours)
+  return [behind, paint([getComputedStyle(el).color])] as const
+}).then(([behind, words]) => contrast(behind, words))
+
+test('code, small headings, removed words and captions are easy to read on a button, a choice, a header and a colour of an app', async ({ page }) => {
+  const parts = '<code>x = 1</code> <del>old</del>'
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme })
+    await visit(page, reading)
+    await write(page, `<ubc-app name="Quiz"><a slot="nav" href="#a" class="in nav">${parts}</a>
+      <button class="in button">${parts}</button><button class="in danger">${parts}</button>
+      <ubc-choice><fieldset><legend>Which?</legend><label class="in choice"><input type="radio" name="a" checked> ${parts}</label></fieldset></ubc-choice>
+      <div class="in banner">${parts}<h4>Small</h4><h6>Smaller</h6><pre>x = 1</pre><figure><pre><code>x</code></pre><figcaption>Caption</figcaption></figure><kbd>A</kbd></div>
+      <p><mark class="in mark"><a href="#a">A link</a></mark></p>
+      <p slot="footer" class="in footer">${parts}</p></ubc-app>`)
+    await adjust(page, '.banner { background: #00796b; color: #ffffff }')
+    for (const place of ['nav', 'button', 'danger', 'choice', 'banner', 'mark', 'footer'])
+      for (const part of await page.locator(`.in.${place} > *:not(input, figure), .in.${place} > figure > *`).evaluateAll((all) => all.map((el, i) => { el.id = `${el.closest('.in')!.classList[1]}-${i}`; return el.id })))
+        expect(await contrastOf(page, `#${part}`), `${part}, ${colorScheme}`).toBeGreaterThanOrEqual(4.5)
+  }
+})
+
+test('a list that belongs to the app keeps its shape: a row, a grid, and links in the header and the footer', async ({ page }) => {
+  await visit(page, reading)
+  const items = '<li>One</li><li>Two</li><li>Three</li>'
+  await write(page, `<ul class="row">${items}</ul><ul class="grid">${items.replaceAll('<li>', '<li><p>').replaceAll('</li>', '</p></li>')}</ul><nav><ul>${items}</ul></nav>
+    <ubc-app name="Quiz"><ul slot="nav">${items}</ul><div slot="footer"><ul>${items}</ul></div></ubc-app>`)
+  await adjust(page, 'ul { margin: 0; padding: 0; list-style: none } .row, nav ul, [slot] ul { display: flex } .grid { display: grid; grid-template-columns: repeat(3, 1fr) } .grid li { padding: 10px }')
+  for (const list of ['.row', '.grid', 'nav ul', '[slot="footer"] ul']) {
+    const tops = await page.locator(`${list} > li`).evaluateAll((all) => all.map((el) => el.getBoundingClientRect().top))
+    expect(new Set(tops).size, list).toBe(1)
+  }
+  for (const list of ['.row', '.grid', 'nav ul', '[slot="nav"]', '[slot="footer"] ul'])
+    expect(await styles(page, `${list} > li:last-child`, 'margin-top', 'max-width'), list).toEqual(['0px', 'none'])
+  expect(await styles(page, '.grid p', 'margin-top')).toEqual(['0px'])
+})
+
+test('a picture keeps the height that it asks for, and its shape when it has a width', async ({ page }) => {
+  await visit(page, reading)
+  const size = async (html: string) => {
+    await write(page, html)
+    return page.locator('img').evaluate(async (img: HTMLImageElement) => { await img.decode(); return [img.width, img.height] })
+  }
+  expect(await size('<img src="ice.svg" alt="" height="32">')).toEqual([64, 32])
+  expect(await size('<div class="box"><img src="ice.svg" alt="" width="720" height="360"></div>')).toEqual([576, 288])
+})
+
+test('on a stage, a caption and small headings can be read from the back row', async ({ page }) => {
+  for (const [width, height] of [[1024, 768], [1920, 1080]] as const) {
+    await visit(page, 'examples/stage/light.html', width, height)
+    await page.locator('ubc-stage').evaluate((el) => { el.innerHTML = '<h1 slot="title">Ice</h1><div><h4>A</h4><h5>B</h5><h6>C</h6><figure><p>Words</p><figcaption>Caption</figcaption></figure></div>' })
+    for (const part of ['h4', 'h5', 'h6', 'figcaption']) expect(parseFloat((await styles(page, part, 'font-size'))[0]!), `${part}, ${width}`).toBeGreaterThanOrEqual(24)
+  }
+})
+
+test('the gaps between parts', async ({ page }) => {
+  await visit(page, reading)
+  const p = '<p>Words</p>', code = '<pre><code>x</code></pre>', quote = '<blockquote>Q</blockquote>', table = '<table><tr><td>T</td></tr></table>'
+  const box = (html: string) => `<aside class="callout"><p><strong>Note</strong></p>${html}</aside>`
+  // The gap is from the bottom of A to the top of B, or, inside a box, from B to the bottom of the box.
+  for (const [what, html, a, b, gap] of [
+    ['paragraph, paragraph', `${p}<p class="b">B</p>`, 'p', '.b', 16],
+    ['paragraph, list', `${p}<ul><li>One</li></ul>`, 'p', 'ul', 16],
+    ['list, paragraph', `<ul><li>One</li></ul>${p}`, 'ul', 'p', 16],
+    ['paragraph, code', `${p}${code}`, 'p', 'pre', 24],
+    ['code, paragraph', `${code}${p}`, 'pre', 'p', 24],
+    ['paragraph, quotation', `${p}${quote}`, 'p', 'blockquote', 24],
+    ['paragraph, figure', `${p}<figure>${p}</figure>`, 'p', 'figure', 24],
+    ['paragraph, callout', `${p}${box(p)}`, 'p', '.callout', 24],
+    ['paragraph, line', `${p}<hr>`, 'p', 'hr', 40],
+    ['paragraph, h2', `${p}<h2>H</h2>`, 'p', 'h2', 40],
+    ['paragraph, h4', `${p}<h4>H</h4>`, 'p', 'h4', 24],
+    ['h4, paragraph', `<h4>H</h4>${p}`, 'h4', 'p', 8],
+    ['the title of a callout, its words', box('<p class="b">B</p>'), '.callout > p', '.b', 4],
+  ] as const) {
+    await write(page, `<main>${html}</main>`)
+    const found = await page.evaluate(([a, b]) => document.querySelector(b)!.getBoundingClientRect().top - document.querySelector(a)!.getBoundingClientRect().bottom, [a, b] as const)
+    expect(Math.round(found), what).toBe(gap)
+  }
+  // The last part of a box adds no space of its own.
+  for (const [what, open, close, space] of [['a callout', '<aside class="callout box"><p>Note</p>', '</aside>', 16], ['a quotation', '<blockquote class="box">', '</blockquote>', 0], ['a cell', '<table><tr><td class="box">', '</td></tr></table>', 13]] as const)
+    for (const [last, html] of Object.entries({ p, list: '<ul><li>One</li></ul>', code, quote, table, terms: '<dl><dt>A</dt><dd>B</dd></dl>', figure: `<figure>${p}</figure>` })) {
+      await write(page, `<main>${open}${html}${close}</main>`)
+      const [top, bottom] = await page.evaluate(() => {
+        const box = document.querySelector('.box')!, last = box.lastElementChild!
+        return [last.getBoundingClientRect().top - box.getBoundingClientRect().top, box.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom]
+      })
+      expect(Math.abs(bottom! - space), `${last}, the last part of ${what}: ${bottom}`).toBeLessThanOrEqual(1)
+      if (what === 'a cell') expect(Math.abs(top! - space), `${last}, the first part of ${what}: ${top}`).toBeLessThanOrEqual(1)
+    }
+})
+
+test('code goes from left to right in a page that goes from right to left', async ({ page }) => {
+  await visit(page, reading)
+  await write(page, '<main dir="rtl"><p>نص <code class="line">f(x):</code></p><pre><code>def f(x):</code></pre><pre class="words">نص</pre></main>')
+  expect(await styles(page, '.line', 'direction', 'unicode-bidi')).toEqual(['ltr', 'isolate'])
+  const left = await page.locator('pre > code').evaluate((el) => {
+    const range = document.createRange()
+    range.selectNodeContents(el.firstChild!)
+    return range.getBoundingClientRect().left - el.getBoundingClientRect().left
+  })
+  expect(left).toBeLessThanOrEqual(1)
+  expect(await styles(page, '.words', 'direction')).toEqual(['rtl']) // words with no <code> can be a poem
+})
+
+test('on paper, a mark keeps its colour and code keeps an edge', async ({ page }) => {
+  await visit(page, reading)
+  await page.emulateMedia({ media: 'print' })
+  expect(await styles(page, 'mark', 'print-color-adjust')).toEqual(['exact'])
+  expect((await styles(page, 'pre', 'border-left-color'))[0]).not.toMatch(/rgba\(.*, 0\)/)
+})
+
+test('only an aside is a callout, because an app can have a class of that name', async ({ page }) => {
+  await visit(page, reading)
+  await write(page, '<div class="callout">An app</div>')
+  expect(await styles(page, '.callout', 'padding-left', 'border-left-width', 'background-color')).toEqual(['0px', '0px', 'rgba(0, 0, 0, 0)'])
 })
 
 test('a join code has no background and no space around it', async ({ page }) => {

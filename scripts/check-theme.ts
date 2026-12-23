@@ -19,6 +19,7 @@ const controlBackground = 'var(--ubc-control-background, var(--ubc-color-page))'
 const quietText = 'var(--ubc-button-quiet-text, var(--ubc-color-text))'
 const choiceEdge = 'var(--ubc-choice-edge, var(--ubc-control-edge, var(--ubc-color-control)))'
 const choiceBackground = 'var(--ubc-choice-background, var(--ubc-color-surface))'
+const code = 'var(--ubc-code-background, color-mix(in srgb, currentColor 6%, transparent))'
 const cardsBackground = 'var(--ubc-cards-background, transparent)'
 const messageBackground = 'var(--ubc-message-background, var(--ubc-color-surface))'
 const bar = 'var(--ubc-chart-bar, light-dark(color(from oklch(from var(--ubc-color-action) 0.65 min(c * 0.85, 0.145) h) xyz-d65 calc(x * 0.2723 / y) 0.2723 calc(z * 0.2723 / y)), color(from oklch(from var(--ubc-color-action) 0.55 min(c * 1.5, 0.156) h) xyz-d65 calc(x * 0.164 / y) 0.164 calc(z * 0.164 / y))))'
@@ -84,8 +85,15 @@ const pairs: Pair[] = [
   { what: 'the words of a message', front: text, back: messageBackground, least: words },
   { what: 'a link in a message', front: 'var(--ubc-color-action)', back: messageBackground, least: words },
   { what: 'the shape of a saved message', front: 'var(--ubc-color-good)', back: messageBackground, least: shapes },
-  ...([['code', 'var(--ubc-code-background, var(--ubc-color-surface))'], ['a callout', 'var(--ubc-callout-background, var(--ubc-color-surface))']] as const).flatMap(([where, back]) =>
+  ...([['code', code], ['a callout', 'var(--ubc-callout-background, var(--ubc-color-surface))']] as const).flatMap(([where, back]) =>
     ([['words', text], ['muted words', 'var(--ubc-color-muted)'], ['a link', 'var(--ubc-color-action)'], ['bad news', 'var(--ubc-color-bad)']] as const).map(([what, front]) => ({ what: `${what} on ${where}`, front, back, least: words }))),
+  ...([
+    ['a main button', 'var(--ubc-button-text, var(--ubc-color-on-action))', 'var(--ubc-button-background, var(--ubc-color-action))'],
+    ['a danger button', onAction, 'var(--ubc-color-bad)'],
+    ['the chosen choice', 'var(--ubc-choice-chosen-text, var(--ubc-color-on-action))', 'var(--ubc-choice-chosen-background, var(--ubc-color-action))'],
+    ['the header', 'var(--ubc-header-text, light-dark(var(--ubc-color-page), var(--ubc-color-text)))', 'var(--ubc-header-background, light-dark(var(--ubc-color-text), var(--ubc-color-surface)))'],
+    ['the footer', 'var(--ubc-footer-text, var(--ubc-color-muted))', 'var(--ubc-footer-background, var(--ubc-color-page))'],
+  ] as const).map(([where, front, under]) => ({ what: `code on ${where}`, front, back: code, under, least: words })),
   { what: 'the question on a stage', front: 'var(--ubc-stage-title-text, var(--ubc-color-text))', back: 'var(--ubc-stage-title-background, transparent)', least: words },
   { what: 'the smaller line below the question', front: 'var(--ubc-stage-note-text, var(--ubc-color-muted))', back: 'var(--ubc-stage-title-background, transparent)', least: words },
   { what: 'the words of a card', front: text, back: cardsBackground, least: words },
@@ -135,6 +143,7 @@ function problems({ pairs, set = [], given = {}, mustFix = false }: { pairs: Pai
 
   const failure = ({ what, front, back, under = 'transparent', least, onBar }: Pair) => {
     if (onBar && !barIsBehindWords) return undefined
+    probe.style.color = front // a background can use currentColor
     const behind = paint(under, back)
     const over = paint(under, back, front)
     const [a, b] = [light(over), light(behind)]
