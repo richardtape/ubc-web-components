@@ -3,8 +3,9 @@ import { orderOf, type Value } from '../order.ts'
 import { dataRows, isBroken, wordsIn } from '../table.ts'
 
 export type TableColumn = { key: string; label: string; number?: boolean; name?: boolean; sort?: string }
-export type TableRow = Record<string, string | number | null | undefined>
-type Data = { columns: TableColumn[]; rows: TableRow[] }
+export type TableRow = Record<string, string | number | boolean | Date | null | undefined>
+/** `unclear` has the key of each column with a value that could not be shown, or that gives no order. */
+type Data = { columns: TableColumn[]; rows: TableRow[]; unclear: Set<string> }
 type Sort = { column: number; isDown: boolean; label: string }
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -12,7 +13,15 @@ const isOptional = (value: unknown, type: string) => value === undefined || type
 const isColumns = (value: unknown): value is TableColumn[] =>
   Array.isArray(value) && new Set(value.map((each) => each?.key)).size === value.length && value.every((each) => isObject(each)
     && typeof each.key === 'string' && typeof each.label === 'string' && isOptional(each.number, 'boolean') && isOptional(each.name, 'boolean') && isOptional(each.sort, 'string'))
-const isValue = (value: unknown) => value === undefined || value === null || typeof value === 'string' || Number.isFinite(value)
+/** What a value is in a cell. Undefined is an empty cell. */
+const cellOf = (value: unknown): string | number | undefined =>
+  typeof value === 'string' || Number.isFinite(value) ? value as string | number
+    : typeof value === 'boolean' ? (value ? 'Yes' : 'No')
+    : value instanceof Date && Number.isFinite(value.getTime()) ? value.toISOString() // the same as the date has in JSON
+    : undefined
+const isWrong = (value: unknown) => value !== undefined && value !== null && cellOf(value) === undefined
+const kindOfWrong = (value: unknown) =>
+  Array.isArray(value) ? 'a list' : value instanceof Date ? 'a date that is not valid' : typeof value === 'object' ? 'an object' : typeof value === 'number' ? String(value) : `a ${typeof value}`
 const copyOf = <T extends object>(list: T[]): T[] => list.map((each) => ({ ...each }))
 
 /** A table narrower than this, in rem, shows each row as a block. */
@@ -150,10 +159,18 @@ function complete(table: HTMLTableElement): void {
  * Use the table inside it when the server writes the rows, or when a cell has a link or a button. That table shows without the script too.
  * Use `columns` and `rows` when a script has the data. Put `<table><caption>Bookings</caption></table>` inside to give that table a name.
  *
+ * A value in `rows` is text, a number, `true`, `false`, a `Date` or nothing. `true` shows as "Yes" and `false` as "No".
+ * 1 and 0 show as 1 and 0. SQLite gives them for true and false, so give `true` and `false` to show "Yes" and "No".
+ * A `Date` shows as in JSON: "2026-01-09T18:15:00.000Z". Write a date for people as text, and give the `Date` to `sort`.
+ * `null` and a value that is not there are an empty cell. Another value, such as a list, an object or `NaN`, is an empty cell too.
+ * The console then names the column and the row, and that column has no sort button. The other rows and columns are as usual.
+ *
  * When the table has little space, each row shows as a block, and each cell shows the name of its column.
  *
  * A column sorts when its order is certain: every cell is words, or a number in the same way, such as "9.5", "95%" or "8/10".
  * Another column has no sort button, and the console names it, with the first cell that is the reason. An empty cell is always last.
+ * Dates such as "2026-01-09", "2026-01-09 18:15:00" and "2026-01-09T18:15:00Z" sort when a column has one way to write them:
+ * all with a space or all with a T, and all with the same time zone or all with none.
  * To give a column an order, do one of these:
  * - Say that it is numbers, with `number: true` or with `data-number` on its heading. A word such as "excused" is then after the numbers.
  * - Give each cell its place, with `sort: "otherKey"` or with `data-sort`: `<td data-sort="2026-01-09">January 9</td>`,
@@ -257,6 +274,8 @@ export class UbcTable extends UbcElement {
   /** The data in the table now, and the data that the app gave since the last drawing. */
   #data: Data | undefined
   #next: Partial<Data> = {}
+  /** The columns that had a warning about a value. Live data has other wrong rows each time. */
+  #saidWrong = new Set<string>()
   /** The last rows were of the wrong shape, and there are no good ones to show. */
   #isRefused = false
   /** The app gave rows, or the page has its own table. */
@@ -374,7 +393,7 @@ export class UbcTable extends UbcElement {
     this.changed()
   }
 
-  /** The rows, from top to bottom: a list of objects with a string or a number for each column. Give all of them each time. Give each row its own `id`, so a person keeps their place when the rows change. */
+  /** The rows, from top to bottom: a list of objects with a value for each column: a string, a number, a boolean, a `Date` or `null`. Give all of them each time. Give each row its own `id`, so a person keeps their place when the rows change. */
   get rows(): TableRow[] { return copyOf(this.#next.rows ?? this.#data?.rows ?? []) }
   set rows(value: TableRow[]) {
     if (!Array.isArray(value) || !value.every(isObject)) {
@@ -408,16 +427,35 @@ export class UbcTable extends UbcElement {
     }
     if (!this.#next.columns && !rows) return
     this.#next = {}
-    const isGood = (rows: TableRow[]) => rows.every((row) => columns.every(({ key, sort }) => isValue(row[key]) && (sort === undefined || isValue(row[sort]))))
     const before = this.#data
     // Old rows are good for new columns only when they have a value for each of them.
-    const old = before && columns.every(({ key }) => before.columns.some((column) => column.key === key)) && isGood(before.rows) ? before.rows : undefined
-    if (rows && !isGood(rows)) this.warn('rows has a value that is not a string or a number. The rows did not change.')
-    const good = rows && isGood(rows) ? rows : old
-    this.#isRefused = !good && (rows !== undefined || this.#isRefused)
+    const old = before && columns.every(({ key }) => before.columns.some((column) => column.key === key)) ? before.rows : undefined
+    const good = rows ?? old
+    this.#isRefused = !good && this.#isRefused
     this.#hasRows = good !== undefined
-    this.#data = { columns, rows: good ?? [] }
+    this.#data = { columns, rows: good ?? [], unclear: new Set() }
     this.#words = new WeakMap()
+    this.#findWrong(this.#data)
+  }
+
+  /** Warns about each value that it cannot show or sort by: once for a column, with the first rows that have one. */
+  #findWrong({ columns, rows, unclear }: Data): void {
+    const name = columns.find((column) => column.name)
+    const nameOf = (row: TableRow) => {
+      const words = name && cellOf(row[name.key])
+      return words === undefined || words === '' ? `row ${rows.indexOf(row) + 1}` : `the row “${String(words).slice(0, 80)}”`
+    }
+    for (const { key, label, sort } of columns)
+      for (const each of new Set([key, sort ?? key])) {
+        const wrong = rows.filter((row) => isWrong(row[each]))
+        if (!wrong.length) continue
+        unclear.add(key)
+        const about = JSON.stringify([key, each])
+        if (this.#saidWrong.has(about)) continue
+        this.#saidWrong.add(about)
+        const what = each === key ? 'cannot show' : `cannot sort by “${each}”, which is`
+        this.warn(`${what} ${kindOfWrong(wrong[0]![each])} in the column “${label}”, in ${wrong.slice(0, 5).map(nameOf).join(', ')}. ${each === key ? 'The cell is empty, and the' : 'The'} column does not sort. Give text, a number, true, false, a Date or null.`)
+      }
   }
 
   /** Puts the data of the app into the table. It returns the rows in the order of the data, or undefined when the app gave none. */
@@ -444,16 +482,17 @@ export class UbcTable extends UbcElement {
     })
     const name = columns.find((column) => column.name)
     const body = table.tBodies[0]!
-    const lines = childrenFor(body, rows, (row, i) => String(row.id ?? (name && row[name.key]) ?? i), () => document.createElement('tr'), (line, row) =>
+    const lines = childrenFor(body, rows, (row, i) => String(row.id ?? (name && cellOf(row[name.key])) ?? i), () => document.createElement('tr'), (line, row) =>
       drawEach(line, columns, (column) => `${column.name ? 'th' : 'td'} ${column.key}`, (key) => {
         const cell = document.createElement(key.slice(0, 2)) as HTMLTableCellElement
         if (cell.localName === 'th') cell.scope = 'row'
         cell.append(document.createElement('bdi')) // words in Arabic or Hebrew keep their own direction
         return cell
       }, (cell, { key, sort }) => {
-        setText(cell.firstElementChild!, String(row[key] ?? ''))
-        const order = row[sort ?? key]
-        setAttribute(cell, 'data-sort', order !== undefined && (sort !== undefined || typeof order === 'number') ? String(order ?? '') : undefined)
+        setText(cell.firstElementChild!, String(cellOf(row[key]) ?? ''))
+        const order = cellOf(row[sort ?? key])
+        const isGiven = sort !== undefined && row[sort] !== undefined
+        setAttribute(cell, 'data-sort', isGiven || typeof order === 'number' ? String(order ?? '') : undefined)
       }))
     body.append(...lines.filter((line) => line.parentElement !== body)) // they go to their place later, with the others
     return lines
@@ -567,7 +606,8 @@ export class UbcTable extends UbcElement {
 
   /** The value of each row in one column, or undefined when its order is not certain. Then the developer must say what it is. */
   #orderOf(at: number, { heading, label }: Column, records: [HTMLTableRowElement, HTMLTableCellElement[]][]): Map<HTMLTableRowElement, Value> | undefined {
-    const { sort } = this.#data?.columns[at] ?? {}
+    const { key, sort } = this.#data?.columns[at] ?? {}
+    if (key !== undefined && this.#data!.unclear.has(key)) return undefined // there was a warning already
     if (sort !== undefined && records.length && !this.#data!.rows.some((row) => row[sort] !== undefined)) {
       this.warn(`does not sort the column “${label}”, because no row has a value with the key “${sort}”. Correct sort: "${sort}" in the column, or add the value to each row.`)
       return undefined

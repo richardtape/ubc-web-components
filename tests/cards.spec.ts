@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { contrast } from './look.ts'
 import { adjust, background, checkExamples, listen, pass, settle, sideways, stopClock, visit, words } from './pages.ts'
 
-type Card = { id: string; text: string; by?: string | null; hidden?: boolean }
+type Card = { id: string | number; text: string; by?: string | null; hidden?: boolean }
 type Cards = HTMLElement & { items: Card[] }
 
 const [presenter, projector, phone, live] = ['presenter', 'projector', 'phone', 'live'].map((name) => `examples/cards/${name}.html`) as [string, string, string, string]
@@ -122,16 +122,127 @@ test.describe('what people wrote', () => {
     const said = listen(page)
     await visit(page, phone)
     const fine = { id: '1', text: 'Fine' }
-    for (const bad of [{ id: '3', text: null }, { id: 3, text: 'x' }, { id: '3' }, null, 'words', { id: '3', text: 'x', by: {} }]) {
+    for (const bad of [{ id: '3', text: null }, { id: NaN, text: 'x' }, { id: Infinity, text: 'x' }, { id: null, text: 'x' }, { id: true, text: 'x' }, { id: { $oid: '3' }, text: 'x' }, { id: '3' }, null, 'words', { id: '3', text: 'x', by: {} }]) {
       await set(page, [fine, { id: '2', text: 'RUDE' }])
       await expect(cards(page)).toHaveCount(2)
       await set(page, [fine, bad])
       await expect(cards(page), JSON.stringify(bad)).toHaveText(['Fine'], { useInnerText: true })
     }
     expect(said).toHaveLength(1)
-    expect(said[0]).toMatch(/<ubc-cards> left out an item that is not { id: string, text: string/)
+    expect(said[0]).toMatch(/<ubc-cards> left out an item that is not { id: string \| number, text: string/)
     await set(page, [{ id: '1', text: 'A row from a database', by: null, hidden: null }])
     await expect(cards(page)).toHaveText(['A row from a database'], { useInnerText: true })
+  })
+
+  test('a row as SQLite, Postgres or Mongo gives it is a card, and its id stays as it is', async ({ page }) => {
+    const said = listen(page)
+    await visit(page, presenter)
+    await record(page, 'ubc-hide')
+    const rows = [
+      { id: 7, text: 'From SQLite', by: null, hidden: 0, at: '2026-01-09 10:15:00' },
+      { id: 0, text: 'Its first row', by: 'Ada', hidden: 1 },
+      { id: '9007199254740993', text: 'From Postgres, with a bigint', by: null, hidden: false },
+      { id: '65a1b2c3d4e5f60718293a4b', text: 'From Mongo', hidden: null, at: new Date(0) },
+    ]
+    await set(page, rows)
+    await expect(cards(page)).toHaveCount(4)
+    expect((await items(page)).map(({ id }) => id)).toEqual(rows.map(({ id }) => id))
+    await page.waitForTimeout(600) // Show needs a rest
+    for (const { text, hidden } of rows) await card(page, text).getByRole('button', { name: hidden ? 'Show' : 'Hide' }).click()
+    expect(await heard(page)).toEqual(rows.map(({ id, hidden }) => ({ id, hidden: !hidden })))
+    await set(page, rows.map((row) => (row.id === 7 ? { ...row, hidden: 1 } : row)))
+    await expect(card(page, 'From SQLite').getByRole('button')).toHaveText('Show')
+    expect(said).toEqual([])
+  })
+
+  test('a hidden card with a number as its id does not show without moderate', async ({ page }) => {
+    await visit(page, phone)
+    await set(page, [{ id: 1, text: 'Fine', hidden: 0 }, { id: 2, text: 'RUDE', hidden: 1 }, { id: 3, text: 'RUDE', hidden: 'false' }])
+    await expect(cards(page)).toHaveText(['Fine'], { useInnerText: true })
+  })
+
+  test('1 and then "1" is the same card: its focus, its state and its place stay, and its event has the last id', async ({ page }) => {
+    const said = listen(page)
+    await visit(page, presenter)
+    await record(page, 'ubc-hide')
+    await set(page, [{ id: 1, text: 'One' }, { id: 2, text: 'Two', hidden: 1 }])
+    await card(page, 'One').getByRole('button').focus()
+    await cards(page).evaluateAll((all) => Object.assign(window, { all }))
+    await set(page, [{ id: '1', text: 'One' }, { id: '2', text: 'Two', hidden: true }])
+    expect(await cards(page).evaluateAll((all) => all.every((each, i) => each === (window as unknown as { all: Element[] }).all[i]))).toBe(true)
+    expect(await focused(page)).toBe('Hide “One”')
+    await expect(card(page, 'Two').getByText('Hidden', { exact: true })).toBeVisible()
+    await card(page, 'One').getByRole('button').click()
+    await set(page, [{ id: 1, text: 'One', hidden: 1 }, { id: 2, text: 'Two', hidden: 1 }])
+    await expect(page.locator('ubc-cards .voice').last()).toHaveText('Hidden: “One”')
+    await page.waitForTimeout(600)
+    await card(page, 'One').getByRole('button').click()
+    expect(await heard(page)).toEqual([{ id: '1', hidden: true }, { id: 1, hidden: false }])
+    expect(said).toEqual([])
+  })
+
+  test('a card whose id changes from 1 to "1" is not a new card for a screen reader', async ({ page }) => {
+    await stopClock(page)
+    await visit(page, presenter)
+    await pass(page, 200)
+    const voice = page.locator('ubc-cards .voice').first()
+    await set(page, [{ id: 1, text: 'One' }, { id: 2, text: 'Two' }])
+    await pass(page, 200)
+    await expect(voice, 'they are new on this page').toHaveText('New answers: 2. 2 in all.')
+    await set(page, [{ id: '1', text: 'One' }, { id: '2', text: 'Two' }])
+    await pass(page, 8000) // the old words go after 7 s, and new ones come after 5 s
+    await expect(voice).toHaveText('')
+  })
+
+  test('items with one id are all drawn, and one that is hidden hides them all', async ({ page }) => {
+    const said = listen(page)
+    const isShared = (each: string) => each.includes('as a number and as text')
+    for (const path of [phone, presenter]) {
+      await visit(page, path)
+      said.length = 0
+      const other = { id: 2, text: 'Other' }
+      const hiddenOnes = cards(page).filter({ has: page.locator('.state:visible') })
+      for (const [first, second, third] of [[1, '1', 1], ['1', 1, '1'], ['1', '1', '1'], [1, 1, 1]] as const) {
+        const copies = [{ id: first, text: 'Copy' }, { id: second, text: 'Copy' }]
+        await set(page, [...copies, other])
+        await expect(cards(page)).toHaveCount(3)
+        await expect(hiddenOnes).toHaveCount(0)
+        const isAllHidden = async (count: number) => {
+          if (path === presenter) {
+            await expect(hiddenOnes).toHaveCount(count)
+            await expect(cards(page)).toHaveCount(count + 1)
+          } else {
+            await expect(cards(page)).toHaveText(['Other'], { useInnerText: true })
+            expect(await page.locator('ubc-cards').evaluate((el) => el.shadowRoot!.innerHTML)).not.toContain('Copy')
+          }
+        }
+        for (const at of [0, 1]) {
+          await set(page, [...copies.map((each, i) => (i === at ? { ...each, hidden: 1 } : each)), other])
+          await isAllHidden(2)
+          await set(page, [...copies, other])
+          await expect(hiddenOnes).toHaveCount(0)
+          await expect(cards(page)).toHaveCount(3)
+        }
+        // A third copy comes later: a hidden one hides those that show, and one that is not hidden stays hidden with the others.
+        await set(page, [...copies, other, { id: third, text: 'Copy', hidden: true }])
+        await isAllHidden(3)
+        await set(page, [{ ...copies[0]!, hidden: true }, copies[1]!, other])
+        await set(page, [{ ...copies[0]!, hidden: true }, copies[1]!, other, { id: third, text: 'Copy', hidden: false }])
+        await isAllHidden(3)
+      }
+      expect(said.filter(isShared), path).toHaveLength(1)
+    }
+  })
+
+  test('a hidden item that is not right hides the good card with its id', async ({ page }) => {
+    await visit(page, phone)
+    // An app can add changes to the end of its list, and a server can take the words out of a hidden card.
+    for (const change of [{ id: 5, hidden: true }, { id: '5', text: null, hidden: 1 }])
+      for (const isFirst of [true, false]) {
+        const good = [{ id: 5, text: 'RUDE' }, { id: 6, text: 'Fine' }]
+        await set(page, (isFirst ? [change, ...good] : [...good, change]) as never)
+        await expect(cards(page)).toHaveText(['Fine'], { useInnerText: true })
+      }
   })
 
   test('any value of hidden but false, 0 and nothing hides the card', async ({ page }) => {

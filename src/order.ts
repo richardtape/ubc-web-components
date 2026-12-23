@@ -27,8 +27,21 @@ function read({ words, order, isBroken }: Cell): { number: number; way: string }
   return number === undefined || (total && !all) ? undefined : { number, way: total ? `/${all}` : mark! }
 }
 
-/** ISO dates, and 24-hour times. The words of a column of one of them are in the right order. */
-const times = [/^\d{4}-\d\d-\d\d(T\d\d:\d\d(:\d\d(\.\d+)?)?Z?)?$/, /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/]
+/** 24-hour times. The words of a column of them are in the right order. */
+const clock = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/
+/** An ISO date, alone or with a time. Databases write a space for the T, and leave out the zeros at the end of a second. */
+const date = /^(\d{4}-\d\d-\d\d)(?:([T ])(\d\d:\d\d)(?::(\d\d)(?:\.(\d{1,9}))?)?(Z|[+-]\d\d(?::?\d\d)?)?)?$/
+/**
+ * The dates of a column, each with all of its digits, because "07.5" is after "07.25" and the order of words says that it is before.
+ * Undefined when one is not a date, when some have a T and some a space, or when they do not all have the same time zone or none.
+ */
+function datesIn(texts: string[]): string[] | undefined {
+  const all = texts.map((text) => date.exec(text))
+  const zones = new Set(all.map((each) => each?.[6]))
+  const marks = new Set(all.flatMap((each) => each?.[2] ?? [])) // a date alone has none
+  if (all.includes(null) || zones.size > 1 || marks.size > 1) return undefined
+  return all.map((each) => `${each![1]} ${each![3] ?? '00:00'}:${each![4] ?? '00'}.${(each![5] ?? '').padEnd(9, '0')}`)
+}
 /** A cell that starts as a number, such as "9.5 kg", "$10", "10th", "<5" or "(5)", or that has another time or date, such as "Dec 9 at 1:15pm" or "Dec 9, 2026". */
 const isUnclear = (text: string) => /^[^\p{L}]*[\p{N}\p{Sc}+\-−]|\d:\d\d|\p{L} \d{1,2},? \d{4}(?!\d)/u.test(text)
 
@@ -72,8 +85,11 @@ export function orderOf(cells: Cell[], isMarked: boolean): Order {
     return { reasons: unread.map(({ words }) => words), values: cells.map((cell) => (isEmpty(cell) ? undefined : unread.includes(cell) ? text(cell) : reads.get(cell)!.number)) }
 
   const texts = full.map(text)
+  const dates = datesIn(texts)
   const stop = missed
-    || (way !== undefined ? unread[0] : areLetterGrades(texts) ? full[0] : times.some((time) => texts.every((text) => time.test(text))) ? undefined
+    || (way !== undefined ? unread[0] : areLetterGrades(texts) ? full[0] : dates || texts.every((text) => clock.test(text)) ? undefined
       : full.find((cell) => (cell.isBroken && cell.order === undefined) || isUnclear(text(cell))) ?? full[hardNumber(texts)])
-  return stop ? { reasons: [stop.words] } : { reasons: [], values: cells.map((cell) => (isEmpty(cell) ? undefined : text(cell))) }
+  if (stop) return { reasons: [stop.words] }
+  const values = new Map(full.map((cell, i) => [cell, dates?.[i] ?? texts[i]]))
+  return { reasons: [], values: cells.map((cell) => values.get(cell)) }
 }

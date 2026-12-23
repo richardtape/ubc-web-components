@@ -251,6 +251,169 @@ test.describe('saved clears itself', () => {
   })
 })
 
+test.describe('`hidden` shows a saved message again', () => {
+  const show = (page: Page, isHidden = false) => message(page).evaluate((el: HTMLElement, isHidden) => { el.hidden = isHidden }, isHidden)
+  const isHidden = (page: Page) => message(page).evaluate((el: HTMLElement) => el.hidden)
+
+  test('each time, with its words said again and all of its 6 s', async ({ page }) => {
+    await start(page, saved, 7000)
+    for (const way of ['the property', 'the attribute', 'on, then off']) {
+      await expect(message(page), way).toBeHidden()
+      expect(await isHidden(page), way).toBe(true)
+      await pass(page, 100) // the drawing after it went
+      await expect(message(page).locator('.voice').first()).toHaveText('')
+      if (way === 'on, then off') await message(page).evaluate((el: HTMLElement) => { el.hidden = true; el.hidden = false })
+      else if (way === 'the attribute') await message(page).evaluate((el) => el.removeAttribute('hidden'))
+      else await show(page)
+      await pass(page, 200)
+      await expect(message(page), way).toBeVisible()
+      await expect(polite(page), way).toHaveText('We saved your question.')
+      await pass(page, 5600)
+      await expect(message(page), way).toBeVisible()
+      await pass(page, 1500)
+    }
+    await expect(message(page)).toBeHidden()
+  })
+
+  test('new words, or the same words, still show it after it went', async ({ page }) => {
+    await start(page, saved, 7000)
+    for (const text of ['We saved your question.', 'We saved it again.']) {
+      expect(await isHidden(page)).toBe(true)
+      await say(page, text)
+      await pass(page, 200)
+      await expect(message(page)).toBeVisible()
+      expect(await isHidden(page)).toBe(false)
+      await expect(polite(page)).toHaveText(text)
+      await pass(page, 7000)
+    }
+    await say(page, 'We could not save it.', 'failed')
+    await pass(page, 7000)
+    await expect(message(page), 'a problem stays').toBeVisible()
+  })
+
+  test('new words do not show a message that the app hid, before or after its time', async ({ page }) => {
+    for (const wait of [1000, 7000]) {
+      await start(page, saved, wait)
+      await show(page, true)
+      await pass(page, 200)
+      await say(page, 'We saved it again.')
+      await pass(page, 200)
+      await expect(message(page), `${wait}`).toBeHidden()
+      await show(page)
+      await pass(page, 200)
+      await expect(polite(page)).toHaveText('We saved it again.')
+    }
+  })
+
+  /** Everything that a screen reader hears from now on. */
+  const hear = (page: Page) => message(page).evaluate((el) => {
+    const spoken: string[] = []
+    Object.assign(window, { spoken })
+    for (const each of el.shadowRoot!.querySelectorAll('.voice')) new MutationObserver(() => { if (each.textContent) spoken.push(each.textContent) }).observe(each, { childList: true })
+  })
+  const spoken = (page: Page) => page.evaluate(() => (window as unknown as { spoken: string[] }).spoken)
+
+  test('while it shows, its 6 s start again and it is not said again', async ({ page }) => {
+    for (const again of [() => show(page), () => message(page).evaluate((el: HTMLElement) => { el.hidden = true; el.hidden = false })]) {
+      await start(page, saved, 2000)
+      await hear(page)
+      for (let i = 0; i < 4; i++) {
+        await again()
+        await pass(page, 2000)
+      }
+      await expect(message(page)).toBeVisible()
+      await pass(page, 3800)
+      await expect(message(page), 'all of the 6 s').toBeVisible()
+      await pass(page, 400)
+      await expect(message(page)).toBeHidden()
+      expect(await spoken(page)).toEqual([])
+      await again()
+      await pass(page, 200)
+      expect(await spoken(page), 'after it went, it is news').toEqual(['We saved your question.'])
+    }
+  })
+
+  test('with the pointer on it, it stays, and has all of its 6 s after the pointer goes', async ({ page }) => {
+    await start(page, saved, 3000)
+    await message(page).hover()
+    await show(page)
+    await pass(page, 60_000)
+    await expect(message(page)).toBeVisible()
+    await page.mouse.move(0, 0)
+    await pass(page, 5800)
+    await expect(message(page)).toBeVisible()
+    await pass(page, 500)
+    await expect(message(page)).toBeHidden()
+  })
+
+  test('in a hidden tab, it waits until a person sees it', async ({ page }) => {
+    for (const [wait, words] of [[3000, []], [7000, ['We saved your question.']]] as const) {
+      await start(page, saved, wait)
+      await pass(page, 100)
+      await hear(page)
+      await background(page, true)
+      await show(page)
+      await pass(page, 60_000)
+      expect(await spoken(page)).toEqual([])
+      await background(page, false)
+      await pass(page, 5800)
+      await expect(message(page), `${wait}`).toBeVisible()
+      expect(await spoken(page), 'only one that had gone is said').toEqual(words)
+      await pass(page, 500)
+      await expect(message(page)).toBeHidden()
+    }
+  })
+
+  test('with a link in it, it stays, and is said only when it was hidden', async ({ page }) => {
+    await start(page, saved)
+    await message(page).evaluate((el) => { el.innerHTML = 'Saved. <a href="#undo">Undo</a>' })
+    await pass(page, 200)
+    await hear(page)
+    await show(page)
+    await pass(page, 60_000)
+    await expect(message(page)).toBeVisible()
+    expect(await spoken(page)).toEqual([])
+    await show(page, true)
+    await pass(page, 200)
+    await show(page)
+    await pass(page, 60_000)
+    await expect(message(page)).toBeVisible()
+    expect(await spoken(page)).toEqual(['Saved. Undo'])
+  })
+
+  test('a problem that shows is not said again when the app draws its page again', async ({ page }) => {
+    await start(page, failed, 10_000)
+    await show(page)
+    await message(page).evaluate((el: HTMLElement) => { el.hidden = true; el.hidden = false })
+    await pass(page, 200)
+    await expect(urgent(page)).toHaveText('')
+    await expect(message(page)).toBeVisible()
+  })
+
+  test('a message that went comes to rest, and its own `hidden` does not bring it back', async ({ page }) => {
+    await start(page, saved, 7000)
+    await page.evaluate(() => {
+      const ask = window.requestAnimationFrame
+      Object.assign(window, { frames: 0 })
+      window.requestAnimationFrame = (draw) => { (window as unknown as { frames: number }).frames++; return ask(draw) }
+    })
+    await pass(page, 60_000)
+    await show(page)
+    await pass(page, 60_000)
+    await expect(message(page)).toBeHidden()
+    expect(await page.evaluate(() => (window as unknown as { frames: number }).frames)).toBeLessThan(6)
+  })
+
+  test('a part of the message that the app hides does not start it again', async ({ page }) => {
+    await start(page, saved)
+    await message(page).evaluate((el) => { el.innerHTML = 'Saved. <span>Twice.</span>' })
+    await pass(page, 3000)
+    await message(page).evaluate((el) => { el.querySelector('span')!.hidden = true })
+    await pass(page, 3200)
+    await expect(message(page)).toBeHidden()
+  })
+})
+
 test.describe('how it looks', () => {
   test('each kind has a shape of its own, or no box, as well as its colour', async ({ page }) => {
     const shapes = new Set<string>()
