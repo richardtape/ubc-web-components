@@ -45,6 +45,12 @@ Layer 3: one element
   --ubc-chart-edge | var(--ubc-color-line) | The thin edge of the track.
   --ubc-chart-bar-size | 100% | The thickness of a bar, measured from the bottom of its row. 100% is a full band behind the words.
   --ubc-chart-bar-room | 0px | The height below the words that is kept for the bar. Make it more than the size to put a line below the words.
+  --ubc-chart-gap | max(0.3em, 0.5rem) | The space between two rows.
+  --ubc-chart-radius | var(--ubc-radius) | The corners of the track.
+  --ubc-chart-words-align | center | Where the words are in a row that is taller than them. Use end for a line below the words.
+  --ubc-chart-words-inset | max(0.8em, 1rem) | The space between the words and each end of the track.
+  --ubc-chart-label-weight | 650 | The weight of a label.
+  --ubc-chart-count-weight | 800 | The weight of a number.
   --ubc-choice-background | var(--ubc-color-surface) | The background of a choice.
   --ubc-choice-edge | var(--ubc-control-edge, var(--ubc-color-control)) | The edge of a choice.
   --ubc-choice-edge-width | var(--ubc-control-edge-width, 2px) | Its thickness. Four values set each side: 0 0 1px 0 is a line below.
@@ -319,18 +325,20 @@ An element sets this value for the elements inside it. Read it, and do not set i
   ubc-stage > [slot="aside"] code { font: inherit; font-size: 1.5em; font-weight: 800; letter-spacing: 0.06em; margin-inline-start: 0.1em }
   ubc-stage > :not([slot]):not(:has(~ :not([slot]))) { margin-block-end: 0 }
 
-  /* A table on a stage: large rows. In a row with a name and one more cell, that cell keeps a word whole up to its
-     greatest width. A longer word breaks. The two widths together fit a window of 320 px. */
-  ubc-stage > table { margin: 0 }
-  ubc-stage > table :is(th, td) { padding: 0.22em 0; vertical-align: middle }
-  ubc-stage > table :is(th, td) + :is(th, td) { padding-inline-start: min(1em, 3vw) }
-  ubc-stage > table th { font-weight: 650; overflow-wrap: anywhere }
-  ubc-stage > table th:first-child + td:last-child { max-inline-size: max(9em, 30vw); font-weight: 800; text-align: end }
-  ubc-stage > table th:first-child:nth-last-child(2) { min-inline-size: 4.1em }
-  ubc-stage > table tr:last-child > * { border-block-end: 0 }
+  /* A table on a stage, alone or in a chart whose script did not load: large rows. In a row with a name and one more
+     cell, that cell keeps a word whole up to its greatest width. A longer word breaks. The two widths together fit a
+     window of 320 px. */
+  :is(ubc-stage, ubc-stage > ubc-chart) > table { margin: 0 }
+  :is(ubc-stage, ubc-stage > ubc-chart) > table :is(th, td) { padding: 0.22em 0; vertical-align: middle }
+  :is(ubc-stage, ubc-stage > ubc-chart) > table :is(th, td) + :is(th, td) { padding-inline-start: min(1em, 3vw) }
+  :is(ubc-stage, ubc-stage > ubc-chart) > table th { font-weight: 650; overflow-wrap: anywhere }
+  :is(ubc-stage, ubc-stage > ubc-chart) > table th:first-child + td:last-child { max-inline-size: max(9em, 30vw); font-weight: 800; text-align: end }
+  :is(ubc-stage, ubc-stage > ubc-chart) > table th:first-child:nth-last-child(2) { min-inline-size: 4.1em }
+  :is(ubc-stage, ubc-stage > ubc-chart) > table tr:last-child > * { border-block-end: 0 }
 
   ubc-stage:not(:defined) { display: block; min-block-size: 100dvh; padding: 1.5rem max(1.25rem, 4vw); font-size: 24px }
   @media (width < 48rem) or (height < 30rem) { ubc-stage:not(:defined) { font-size: 20px } }
   ubc-stage:not(:defined) > :is(h1, h2, h3)[slot="title"] { font-size: var(--ubc-text-xl) }
+  ubc-chart:not(:defined) { display: block }
   ubc-stage:not(:defined) > :not([slot]) { margin-block: var(--ubc-space-4) }
 }

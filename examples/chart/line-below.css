@@ -1,0 +1,17 @@
+/* Each bar is a line below its words, and the question is beside its answers. Only named values change. */
+:root {
+  --ubc-stage-columns: minmax(0, 5fr) minmax(0, 6fr);
+  --ubc-heading-weight: 400;
+  --ubc-heading-letter-spacing: -0.022em;
+  --ubc-radius: 0;
+
+  --ubc-chart-bar: var(--ubc-color-action);
+  --ubc-chart-track: light-dark(#d5dde7, #0c3059);
+  --ubc-chart-edge: transparent;
+  --ubc-chart-bar-size: 0.3em;
+  --ubc-chart-bar-room: 0.4em;
+  --ubc-chart-words-align: end;
+  --ubc-chart-words-inset: 0;
+  --ubc-chart-label-weight: 400;
+  --ubc-chart-count-weight: 400;
+}
