@@ -160,6 +160,7 @@ function complete(table: HTMLTableElement): void {
  * Use `columns` and `rows` when a script has the data. Put `<table><caption>Bookings</caption></table>` inside to give that table a name.
  *
  * A value in `rows` is text, a number, `true`, `false`, a `Date` or nothing. `true` shows as "Yes" and `false` as "No".
+ * 1 and 0 show as 1 and 0. SQLite gives them for true and false, so give `true` and `false` to show "Yes" and "No".
  * A `Date` shows as in JSON: "2026-01-09T18:15:00.000Z". Write a date for people as text, and give the `Date` to `sort`.
  * `null` and a value that is not there are an empty cell. Another value, such as a list, an object or `NaN`, is an empty cell too.
  * The console then names the column and the row, and that column has no sort button. The other rows and columns are as usual.
@@ -168,6 +169,8 @@ function complete(table: HTMLTableElement): void {
  *
  * A column sorts when its order is certain: every cell is words, or a number in the same way, such as "9.5", "95%" or "8/10".
  * Another column has no sort button, and the console names it, with the first cell that is the reason. An empty cell is always last.
+ * Dates such as "2026-01-09", "2026-01-09 18:15:00" and "2026-01-09T18:15:00Z" sort when a column has one way to write them:
+ * all with a space or all with a T, and all with the same time zone or all with none.
  * To give a column an order, do one of these:
  * - Say that it is numbers, with `number: true` or with `data-number` on its heading. A word such as "excused" is then after the numbers.
  * - Give each cell its place, with `sort: "otherKey"` or with `data-sort`: `<td data-sort="2026-01-09">January 9</td>`,
