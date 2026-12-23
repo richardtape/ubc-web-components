@@ -135,7 +135,7 @@ test.describe('its data', () => {
     said = []
     await visit(page, bare)
     await give(page, null, people)
-    expect(said).toEqual([expect.stringContaining('has rows and no columns')])
+    await expect.poll(() => said).toEqual([expect.stringContaining('has rows and no columns')])
   })
 
   test('a value that is missing is an empty cell, and other values of a row do not matter', async ({ page }) => {
@@ -320,7 +320,7 @@ test.describe('sorting', () => {
     await write(page, '<table><thead><tr><th>Day</th><th>Time</th></tr></thead><tr><td rowspan="2">Tuesday</td><td>9</td></tr><tr><td>8</td></tr></table>', { sortable: '', filter: '' })
     await expect(page.locator('.ubc-sort')).toHaveCount(0)
     await expect(search(page)).toBeHidden()
-    expect(said).toEqual([expect.stringContaining('has a cell with rowspan')])
+    expect(said).toEqual([expect.stringContaining('has a body cell with rowspan')])
     said = []
     await visit(page, bare)
     await write(page, '<table><tr><td>a</td></tr></table>', { sortable: '' })
@@ -381,7 +381,7 @@ test.describe('the filter', () => {
     await expect(status(page)).toHaveText('2 of 4 rows')
     await search(page).pressSequentially('x')
     await expect(status(page)).toHaveText('No row has “josex”.')
-    expect(await page.evaluate(() => (window as unknown as { log: string[] }).log)).toHaveLength(2)
+    expect(await page.evaluate(() => (window as unknown as { log: string[] }).log.filter(Boolean))).toHaveLength(2) // it is empty while a person types
     await expect(page.locator('ubc-table .count[role], ubc-table .count[aria-live]')).toHaveCount(0)
   })
 
@@ -415,12 +415,259 @@ test.describe('the filter', () => {
     await give(page, null, people.map((row) => ({ ...row, place: row.who === 'Cy' ? 'Online' : 'Room 1' })))
     expect(await firsts(page)).toEqual(['Cy'])
     await expect(count(page)).toHaveText('1 of 3 rows')
-    // The page can change its table and the filter can run before the next drawing.
-    await write(page, table(['Name'], [['Ada'], ['Bo']]))
+  })
+
+  test('words that the page changes just before a search are found', async ({ page }) => {
+    await start(page)
+    await search(page).fill('ada')
+    const found = await page.evaluate(() => {
+      const el = document.querySelector('ubc-table')!
+      const input = el.shadowRoot!.querySelector('input')!
+      el.querySelector('tbody th')!.textContent = 'Zed'
+      input.value = 'zed'
+      input.dispatchEvent(new Event('input'))
+      return [...el.querySelectorAll('tbody tr')].filter((row) => row.checkVisibility()).map((row) => row.querySelector('th')!.textContent)
+    })
+    expect(found).toEqual(['Zed'])
+  })
+
+  test('each finished search is heard, also when the number is the same', async ({ page }) => {
+    await start(page)
+    await page.evaluate(() => {
+      const status = document.querySelector('ubc-table')!.shadowRoot!.querySelector('.status')!
+      const log = ((window as unknown as { log: string[] }).log = [] as string[])
+      new MutationObserver(() => status.textContent && log.push(status.textContent)).observe(status, { childList: true, characterData: true, subtree: true })
+    })
+    const log = () => page.evaluate(() => (window as unknown as { log: string[] }).log)
+    for (const [at, query] of ['jose', 'online', 'room'].entries()) {
+      await search(page).fill(query)
+      await expect.poll(log).toEqual(Array(at + 1).fill('2 of 4 rows'))
+    }
+  })
+})
+
+test.describe('the tables that instructors have', () => {
+  const label = (page: Page) => page.locator('tbody tr').evaluateAll((rows) => rows.map((row) => [...row.children].map((cell) => `${(getComputedStyle(cell, '::before').content.match(/^"(.*)"$/) ?? [])[1] ?? ''}: ${cell.textContent}`).join(' | ')))
+  const order = async (page: Page, values: string[], { lang = 'en', head = '<th scope="col">Value</th>' } = {}) => {
+    await visit(page, bare)
+    await page.evaluate((lang) => { document.documentElement.lang = lang }, lang)
+    await write(page, column(values).replace('<th scope="col">Value</th>', head), { sortable: '' })
+    const read = async () => { await sortBy(page, 'Value'); return page.locator('tbody td').allTextContents() }
+    return [await read(), await read()] as const
+  }
+
+  test('a merged cell: each value has its own column, the table keeps its columns, and a warning says why', async ({ page }) => {
+    for (const attributes of [{}, { sortable: '', filter: '' }] as Record<string, string>[]) {
+      said = []
+      await visit(page, bare, 390, 800)
+      await write(page, `<table><caption>Quizzes</caption><thead><tr><th>Student</th><th>Quiz</th><th data-number>Grade</th></tr></thead><tbody>
+        <tr><th rowspan="2">Ada</th><td>Quiz 1</td><td>70</td></tr><tr><td>Quiz 2</td><td>80</td></tr></tbody></table>`, attributes)
+      expect(await page.locator('table').evaluate((el) => getComputedStyle(el).display)).toBe('table')
+      expect(await page.locator('tbody [data-number]').allTextContents()).toEqual(['70', '80'])
+      expect((await pageScroll(page))[0]).toBe(0)
+      expect(said).toEqual([expect.stringContaining('rowspan')])
+      await expect(page.locator('ubc-table button:visible, ubc-table input:visible, ubc-table select:visible')).toHaveCount(0)
+    }
+    // It scrolls when it does not fit.
+    const head = Array.from({ length: 9 }, (_, i) => `Column${i}`)
+    await write(page, table(head, [head]).replace('<td>', '<td rowspan="1">').replace('<th scope="row">', '<th scope="row" rowspan="2">').replace('</tr></tbody>', '</tr><tr><td>x</td></tr></tbody>'))
+    await expect(page.getByRole('region')).toHaveCount(1)
+    expect((await pageScroll(page))[0]).toBe(0)
+  })
+
+  test('one cell over two columns has the names of both, and the cells after it have their own', async ({ page }) => {
+    await visit(page, bare, 390, 800)
+    await write(page, '<table><thead><tr><th>Student</th><th>Quiz 1</th><th>Quiz 2</th><th>Total</th></tr></thead><tbody><tr><th>Ada</th><td colspan="2">excused</td><td>5</td></tr></tbody></table>', { sortable: '' })
+    expect(await label(page)).toEqual(['Student: Ada | Quiz 1, Quiz 2: excused | Total: 5'])
+  })
+
+  test('two rows of headings: columns with the same name have the name of their group too', async ({ page }) => {
+    await visit(page, bare, 390, 800)
+    await write(page, '<table><thead><tr><th rowspan="2">Student</th><th colspan="2">Fall</th><th colspan="2">Spring</th></tr><tr><th>Quiz</th><th>Essay</th><th>Quiz</th><th>Exam</th></tr></thead><tbody><tr><th>Ada</th><td>1</td><td>2</td><td>3</td><td>4</td></tr><tr><th>Bo</th><td>2</td><td>2</td><td>1</td><td>4</td></tr></tbody></table>', { sortable: '' })
+    expect((await label(page))[0]).toBe('Student: Ada | Fall, Quiz: 1 | Essay: 2 | Spring, Quiz: 3 | Exam: 4')
+    await orders(page).selectOption({ label: 'Spring, Quiz, ascending' })
+    expect(await page.locator('tbody th').allTextContents()).toEqual(['Bo', 'Ada'])
+  })
+
+  test('a student never moves to another group, in one tbody or in several', async ({ page }) => {
+    const group = (name: string, ...rows: [string, string][]) => `<tr>${name}</tr>${rows.map(([who, grade]) => `<tr><th scope="row">${who}</th><td>${grade}</td></tr>`).join('')}`
+    for (const [title, between] of [['<th colspan="2" scope="rowgroup">Section 1</th>', ''], ['<td colspan="2">Section 1</td>', ''], ['<th colspan="2">Section 1</th>', '</tbody><tbody>']] as const) {
+      await visit(page, bare)
+      await write(page, `<table><thead><tr><th>Student</th><th>Grade</th></tr></thead><tbody>
+        ${group(title, ['Cy', '70'], ['Bo', '90'])}<tr hidden><th>Gone</th><td>1</td></tr>${group('', ['Al', '80'])}${between}${group(title.replace('1', '2'), ['Zed', '60'], ['Ada', '95'])}</tbody></table>`.replaceAll('<tr></tr>', ''), { sortable: '', filter: '' })
+      await expect(count(page), title).toHaveText('5 rows')
+      await sortBy(page, 'Student')
+      expect(await firsts(page), title).toEqual(['Section 1', 'Al', 'Bo', 'Cy', 'Section 2', 'Ada', 'Zed'])
+      await sortBy(page, 'Student')
+      expect(await firsts(page), title).toEqual(['Section 1', 'Cy', 'Bo', 'Al', 'Section 2', 'Zed', 'Ada'])
+      await search(page).fill('ada')
+      expect(await firsts(page), title).toEqual(['Section 1', 'Section 2', 'Ada'])
+    }
+  })
+
+  test('grades sort as people read them, and nothing warns', async ({ page }) => {
+    for (const values of [
+      ['9.25%', '9.5%', '10%', '100 %'],
+      ['7.75/10', '8.25/10', '8.5/10', '10/10'],
+      ['4 of 6', '5 out of 6', '6 of 6'],
+      ['−2', '-1', '+0.5', '3'],
+      ['9%', '10', '99.5%', '100'],
+      ['68', '70*', '70.5', '85†'],
+      ['$9.25', '$9.50', '$10', '$1,200'],
+      ['.5 pts', '9.25 pts', '9.5 pts', '10 pts'],
+      ['0', '7', '', '–'],
+    ]) {
+      const [up, down] = await order(page, [...values.filter(Boolean)].reverse().concat(values.includes('') ? [''] : []))
+      const isEmpty = (value: string) => value === '' || value === '–'
+      const known = values.filter((value) => !isEmpty(value))
+      expect(up.filter((value) => !isEmpty(value))).toEqual(known)
+      expect(down.filter((value) => !isEmpty(value))).toEqual([...known].reverse())
+      expect([up, down].map((all) => all.slice(known.length).every(isEmpty))).toEqual([true, true])
+      expect(said, values.join()).toEqual([])
+    }
+  })
+
+  test('a decimal comma is a number on a page in a language that writes it, and a warning on another', async ({ page }) => {
+    expect(await order(page, ['9,5', '10', '9,25', '1 200,5', '1.300'], { lang: 'fr' })).toEqual([['9,25', '9,5', '10', '1 200,5', '1.300'], ['1.300', '1 200,5', '10', '9,5', '9,25']])
+    expect(said).toEqual([])
+    await order(page, ['9,5', '9,25', '10', '11', '12'])
+    expect(said).toEqual([expect.stringMatching(/cannot read “9,5” .*“Value”.*data-sort/)])
+  })
+
+  test('numbers in data are numbers in every language', async ({ page }) => {
+    await visit(page, bare)
+    await page.evaluate(() => { document.documentElement.lang = 'fr' })
+    await give(page, columns, [{ who: 'a', grade: 9.5 }, { who: 'b', grade: 9.25 }, { who: 'c', grade: 1.125 }], { sortable: '' })
+    await sortBy(page, 'Grade')
+    expect(await firsts(page)).toEqual(['c', 'b', 'a'])
+    expect(said).toEqual([])
+  })
+
+  test('what is not a number stays after the numbers both ways, and a warning names it', async ({ page }) => {
+    for (const [values, up, down, head] of [
+      [['excused', '9', '100', '', '80'], ['9', '80', '100', 'excused', ''], ['100', '80', '9', 'excused', ''], undefined],
+      [['N/A', '9', 'excused', '88'], ['9', '88', 'excused', 'N/A'], ['88', '9', 'N/A', 'excused'], undefined],
+      [['late', 'excused', '9'], ['9', 'excused', 'late'], ['9', 'late', 'excused'], '<th scope="col" data-number>Value</th>'],
+      [['70 (late)', '9', '80'], ['9', '80', '70 (late)'], ['80', '9', '70 (late)'], undefined],
+    ] as const) {
+      said = []
+      expect(await order(page, [...values], head ? { head } : {})).toEqual([up, down])
+      expect(said).toEqual([expect.stringMatching(/cannot read .*data-sort/)])
+    }
+  })
+
+  test('marks out of different totals sort by their share, and dates that sort as words warn', async ({ page }) => {
+    expect((await order(page, ['8/10', '5/6', '30/60']))[0]).toEqual(['30/60', '8/10', '5/6'])
+    expect(said).toEqual([expect.stringMatching(/different totals.*“Value”.*data-sort/)])
+    for (const values of [['January 9', 'December 30'], ['9/1/2026', '30/12/2025'], ['8/10', '85', '9/10'], ['1 pm', '9 am', '10 am'], ['9:30 a.m.', '1:15 p.m.'], ['Monday', 'Friday'], ['9.5 kg', '200.5 g']]) {
+      said = []
+      await order(page, values)
+      expect(said, values.join()).toEqual([expect.stringContaining('data-sort')])
+    }
+    said = []
+    await order(page, ['2026-01-09', '2025-12-30'])
+    await order(page, ['A', 'B+', 'A-'])
+    await order(page, ['10:15', '9:05'])
+    await order(page, ['3.10 Clouds and rain', '3.2 Energy balance'])
+    expect(said).toEqual([])
+  })
+
+  test('a row of totals between the students warns; in a tfoot it stays last', async ({ page }) => {
+    await visit(page, bare)
+    await write(page, column(['1', '2']).replace('</tbody>', '<tr><th>Class average</th><td>1.5</td></tr></tbody>'), { sortable: '' })
+    expect(said).toEqual([expect.stringContaining('<tfoot>')])
+    said = []
+    await visit(page, bare)
+    await write(page, column(['2', '1']).replace('</table>', '<tfoot><tr><th>Class average</th><td>1.5</td></tr></tfoot></table>'), { sortable: '' })
+    await sortBy(page, 'Value')
+    expect(await page.locator('tr td').allTextContents()).toEqual(['1', '2', '1.5'])
+    expect(said).toEqual([])
+  })
+
+  test('two students with the same name are two rows, with and without an id', async ({ page }) => {
+    await visit(page, bare)
+    await give(page, columns, [{ who: 'Wei Chen', grade: 90 }, { who: 'Wei Chen', grade: 60 }], { sortable: '', filter: '' })
+    await sortBy(page, 'Grade')
+    expect(await seen(page)).toEqual(['Wei Chen||60', 'Wei Chen||90'])
+    await give(page, null, [{ who: 'Wei Chen', grade: 60 }])
+    expect(await seen(page)).toEqual(['Wei Chen||60'])
+    await search(page).fill('wei')
+    await expect(count(page)).toHaveText('1 of 1 row')
+  })
+})
+
+test.describe('data that comes in parts', () => {
+  const nothing = (page: Page) => expect(page.locator('ubc-table .none')).toBeHidden()
+
+  test('columns and rows can come in any order, some time apart', async ({ page }) => {
+    for (const first of ['rows', 'columns']) {
+      await visit(page, bare)
+      await give(page, first === 'columns' ? columns : null, first === 'rows' ? people : null, { filter: '' })
+      await nothing(page)
+      expect(await host(page).evaluate((el) => [(el as Table).rows.length, (el as Table).columns.length]), first).toEqual(first === 'rows' ? [3, 0] : [0, 3])
+      await give(page, first === 'rows' ? columns : null, first === 'columns' ? people : null)
+      expect(await seen(page), first).toEqual(['Ada|Room 2|9', 'Bo|Online|100', 'Cy|Room 10|75'])
+      expect(said).toEqual([])
+    }
+  })
+
+  test('one bad row does not take the columns away, the page does not say that there are no rows, and good rows then show', async ({ page }) => {
+    for (const bad of [[{ who: 'Ada', grade: { points: 9 } }], 'Ada']) {
+      said = []
+      await visit(page, bare)
+      await give(page, columns, bad, { filter: '' })
+      await expect(heading(page, 'Grade')).toBeVisible()
+      await expect(page.getByText('We could not show the rows.')).toBeVisible()
+      await expect(page.getByText('There are no rows yet.')).toBeHidden()
+      expect(said).toHaveLength(1)
+      await give(page, null, people)
+      expect(await seen(page)).toHaveLength(3)
+      await nothing(page)
+    }
+  })
+
+  test('bad rows with new columns do not show old rows under names that they never had', async ({ page }) => {
+    await visit(page, bare)
+    await give(page, columns, people)
+    await give(page, [{ key: 'room', label: 'Room' }], [{ room: ['a'] }])
+    await expect(heading(page, 'Room')).toBeVisible()
+    await expect(page.getByText('We could not show the rows.')).toBeVisible()
+    expect(await seen(page)).toEqual([])
   })
 })
 
 test.describe('a person keeps their place', () => {
+  test('the sort of a table in the page stays with its heading, and ends when the heading goes', async ({ page }) => {
+    await visit(page, bare)
+    await write(page, table(['Name', 'Grade'], [['a', '2'], ['b', '1'], ['c', '3']]), { sortable: '' })
+    await sortBy(page, 'Grade')
+    await page.evaluate(() => {
+      for (const row of document.querySelectorAll('tr')) row.children[0]!.after(Object.assign(document.createElement(row.closest('thead') ? 'th' : 'td'), { textContent: row.closest('thead') ? 'Email' : `${row.textContent!.at(-1)}@x` }))
+    })
+    await settle(page)
+    await expect(heading(page, 'Grade')).toHaveAttribute('aria-sort', 'ascending')
+    await expect(page.locator('[aria-sort]')).toHaveCount(1)
+    expect(await firsts(page)).toEqual(['b', 'a', 'c'])
+    await page.evaluate(() => { for (const row of document.querySelectorAll('tr')) row.lastElementChild!.remove() })
+    await settle(page)
+    await expect(page.locator('[aria-sort]')).toHaveCount(0)
+    expect(await firsts(page)).toEqual(['a', 'b', 'c'])
+  })
+
+  test('the focus on a sort button goes to the list of orders when the rows become blocks, and back again', async ({ page }) => {
+    await visit(page, bare)
+    await give(page, columns, people, { sortable: '' })
+    await heading(page, 'Place').getByRole('button').focus()
+    for (let i = 0; i < 2; i++) {
+      await page.setViewportSize({ width: 390, height: 800 })
+      await settle(page)
+      await expect(orders(page)).toBeFocused()
+      await page.setViewportSize({ width: 1440, height: 800 })
+      await settle(page)
+      await expect(heading(page, 'Place').getByRole('button')).toBeFocused()
+    }
+  })
+
   const many = (count: number): Row[] => Array.from({ length: count }, (_, i) => ({ id: `s${i}`, who: `Student ${i}`, place: i % 3 ? 'Online' : 'Room 2', grade: (i * 37) % 101 }))
 
   test('new data keeps the focus, the scroll position and the selected words, sorted or not', async ({ page }) => {
@@ -457,7 +704,16 @@ test.describe('a person keeps their place', () => {
       const el = document.querySelector('ubc-table')!
       const time = (work: () => void) => { const start = performance.now(); work(); el.getBoundingClientRect(); return performance.now() - start }
       const input = el.shadowRoot!.querySelector('input')!
+      const rows = (el as Table).rows
+      // This is the work of one drawing: it starts in the frame after the data is set.
+      const fresh = (change: (row: Row, i: number) => Row) => new Promise<number>((done) => {
+        ;(el as Table).rows = rows.map(change)
+        requestAnimationFrame(() => { const start = performance.now(); setTimeout(() => done(performance.now() - start)) })
+      })
       return [
+        await fresh((row, i) => ({ ...row, grade: i })),
+        await fresh((row, i) => ({ ...row, id: `new ${i}` })),
+        await fresh((row) => row),
         time(() => el.querySelectorAll<HTMLElement>('.ubc-sort')[2]!.click()),
         time(() => el.querySelectorAll<HTMLElement>('.ubc-sort')[2]!.click()),
         time(() => { input.value = 'student 4'; input.dispatchEvent(new Event('input')) }),

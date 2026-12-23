@@ -331,8 +331,8 @@ An element sets this value for the elements inside it. Read it, and do not set i
   :where(.table-scroll) { max-inline-size: 100%; margin-block-end: var(--ubc-space-4); overflow-x: auto }
   :where(.table-scroll) > :where(table) { margin-block-end: 0 }
   /* The box cuts off what is outside it. So there is always room for the focus ring of a link in the first or last cell. */
-  :where(:is(.table-scroll, ubc-table[scroll]) tr > :first-child) { padding-inline-start: max(6px, var(--ubc-table-inset, min(0.75em, 2vw))) }
-  :where(:is(.table-scroll, ubc-table[scroll]) tr > :last-child) { padding-inline-end: max(6px, var(--ubc-table-inset, min(0.75em, 2vw))) }
+  :where(:is(.table-scroll, [data-ubc-scrolls]) tr > :first-child) { padding-inline-start: max(6px, var(--ubc-table-inset, min(0.75em, 2vw))) }
+  :where(:is(.table-scroll, [data-ubc-scrolls]) tr > :last-child) { padding-inline-end: max(6px, var(--ubc-table-inset, min(0.75em, 2vw))) }
 
   /* ubc-table. It puts the buttons and the data attributes in the table that belongs to the page. */
   ubc-table:not(:defined) { display: block; margin-block-end: var(--ubc-space-4); overflow-x: auto }

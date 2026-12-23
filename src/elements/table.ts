@@ -1,10 +1,12 @@
 import { UbcElement, arrange, childrenFor, drawEach, setText } from '../base.ts'
-import { dataRows, numberIn, wordsIn } from '../table.ts'
+import { orderOf, type Value } from '../order.ts'
+import { dataRows, wordsIn } from '../table.ts'
 
 export type TableColumn = { key: string; label: string; number?: boolean; name?: boolean; sort?: string }
 export type TableRow = Record<string, string | number | null | undefined>
 type Data = { columns: TableColumn[]; rows: TableRow[] }
-type Sort = { column: number; isDown: boolean }
+/** `label` and `count` find the column again when the page changes its table. */
+type Sort = { column: number; isDown: boolean; label: string; count: number }
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 const isOptional = (value: unknown, type: string) => value === undefined || typeof value === type
@@ -23,41 +25,68 @@ const pause = 1000
 const fold = (words: string) => words.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 const countOf = (rows: number) => `${rows.toLocaleString('en')} ${rows === 1 ? 'row' : 'rows'}`
 
-/** The heading of each column: the lowest one, when a table has more than one row of headings. */
-function headingsOf(table: HTMLTableElement): HTMLTableCellElement[] {
-  const headings: HTMLTableCellElement[] = []
-  const taken: number[] = [] // how many more rows a merged cell takes, for each column
-  for (const row of table.tHead?.rows ?? []) {
+/** The cell in each column of each row of a head, a body or a foot. A merged cell is in each row and each column that it covers. */
+function gridOf(part: HTMLTableSectionElement): Map<HTMLTableRowElement, HTMLTableCellElement[]> {
+  const grid = new Map<HTMLTableRowElement, HTMLTableCellElement[]>()
+  let above: { cell: HTMLTableCellElement; rows: number }[] = [] // the merged cells that go on, by column
+  for (const row of part.rows) {
+    const now = above
+    above = []
     let at = 0
-    for (const cell of row.cells) {
-      while (taken[at]) at++
-      for (let i = 0; i < cell.colSpan; i++, at++) {
-        if (cell.localName === 'th') headings[at] = cell
-        taken[at] = cell.rowSpan
-      }
+    const put = (cell: HTMLTableCellElement, rows: number) => {
+      now[at] = { cell, rows }
+      if (rows > 1) above[at] = { cell, rows: rows - 1 }
+      at++
     }
-    for (let i = 0; i < taken.length; i++) taken[i] = Math.max(0, (taken[i] ?? 0) - 1)
+    for (const cell of row.cells) {
+      while (now[at]) put(now[at]!.cell, now[at]!.rows)
+      for (let i = 0; i < cell.colSpan; i++) put(cell, cell.rowSpan || Infinity) // rowspan="0" goes to the end
+    }
+    for (; at < now.length; at++) if (now[at] && now[at]!.rows > 1) above[at] = { cell: now[at]!.cell, rows: now[at]!.rows - 1 }
+    grid.set(row, now.map(({ cell }) => cell))
   }
-  return headings
+  return grid
 }
 
-/** The cells of a row, by column. A merged cell is at its first column. */
-function cellsOf(row: HTMLTableRowElement): HTMLTableCellElement[] {
-  const cells: HTMLTableCellElement[] = []
-  let at = 0
-  for (const cell of row.cells) {
-    cells[at] = cell
-    at += cell.colSpan
-  }
-  return cells
+type ColumnOrder = { isNumbers: boolean; values: Map<HTMLTableRowElement, Value> }
+type Column = { heading: HTMLTableCellElement; label: string }
+
+/** The columns of a table: the lowest heading of each, and its words. When two have the same words, each has the words above it too. */
+function columnsOf(table: HTMLTableElement): (Column | undefined)[] {
+  const rows = table.tHead ? [...gridOf(table.tHead).values()] : []
+  const headings = Array.from({ length: Math.max(0, ...rows.map((row) => row.length)) }, (_, at) =>
+    [...new Set(rows.flatMap((row) => row[at] ?? []))].filter((cell) => cell.localName === 'th'))
+  const labels = headings.map((all) => (all.length ? wordsIn(all.at(-1)!) : ''))
+  return headings.map((all, at) => all.length ? {
+    heading: all.at(-1)!,
+    label: labels.indexOf(labels[at]!) === labels.lastIndexOf(labels[at]!) ? labels[at]! : all.map(wordsIn).filter(Boolean).join(', '),
+  } : undefined)
 }
 
-/** What a cell is in the order of its column. A dash is an empty cell. */
-function valueOf(cell: HTMLTableCellElement | undefined): string | number | undefined {
-  if (!cell) return undefined
-  const words = cell.dataset.sort?.trim() ?? wordsIn(cell)
-  return /^[-–—]?$/.test(words) ? undefined : numberIn(words) ?? words
+/** A row that is the name of the rows below it. */
+const isGroup = (row: HTMLTableRowElement) => !row.querySelector('td') || (row.cells.length === 1 && row.cells[0]!.colSpan > 1)
+
+/** A row such as "Class average". */
+const isTotal = (row: HTMLTableRowElement | undefined) => row !== undefined && /^((class|grand|sub) ?)?(total|sum|average|mean|median)s?\b/i.test(wordsIn(row.cells[0]!))
+
+/** Sorts the rows of each group by themselves. A row that is not a record keeps its place. A row that the page hid is not the start of a group. */
+function sortGroups(rows: HTMLTableRowElement[], records: Set<HTMLTableRowElement>, compare: (a: HTMLTableRowElement, b: HTMLTableRowElement) => number): HTMLTableRowElement[] {
+  const sorted = [...rows]
+  let places: number[] = []
+  const end = () => {
+    places.map((at) => rows[at]!).sort(compare).forEach((row, i) => { sorted[places[i]!] = row })
+    places = []
+  }
+  rows.forEach((row, at) => {
+    if (records.has(row)) places.push(at)
+    else if (!row.hidden) end()
+  })
+  end()
+  return sorted
 }
+
+/** The rows that a person sorts, finds and counts. */
+const recordsOf = (table: HTMLTableElement) => dataRows(table).filter((row) => !isGroup(row))
 
 /** Sets an attribute only when it is new, so the page and a screen reader see no change that is not one. */
 function setAttribute(part: Element, name: string, value: string | undefined): void {
@@ -96,8 +125,13 @@ function complete(table: HTMLTableElement): void {
  *
  * When the table has little space, each row shows as a block, and each cell shows the name of its column.
  *
- * A cell sorts by its words. Numbers sort as numbers, and an empty cell is always last. When the words are not the order,
- * such as a date, put the order in `data-sort`: `<td data-sort="2026-01-09">January 9</td>`.
+ * A cell sorts by its words. Numbers sort as numbers, also "95%", "$9.50", "70*" and "8/10". In a column of numbers, a word such as
+ * "excused" is after the numbers, and an empty cell is always last. When the words are not the order, such as a date or a letter
+ * grade, put the order in `data-sort`: `<td data-sort="2026-01-09">January 9</td>`, `<td data-sort="3.7">A-</td>`.
+ * The console says when a column looks like numbers or dates and cannot sort as them.
+ *
+ * Each group of rows sorts by itself. A group is a `<tbody>`, or the rows below a row with only a heading. Put totals in a `<tfoot>`.
+ * Do not use `rowspan` in the rows: such a table does not sort, filter or show blocks. It scrolls sideways.
  * Put `data-number` on the heading of a column of numbers to put the numbers at the end of their cells.
  *
  * On a `<ubc-stage>` it shows the table alone, because nobody can press a control on a projector.
@@ -169,7 +203,7 @@ export class UbcTable extends UbcElement {
       cursor: pointer;
     }
     button:hover { border-color: var(--ubc-color-text) }
-    :host([scroll]) .box { overflow-x: auto }
+    .box.scrolls { overflow-x: auto }
     .status { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
     @media (forced-colors: active) { select { appearance: auto; background-image: none } }
     @media print { .field, a, button { display: none } }
@@ -188,6 +222,11 @@ export class UbcTable extends UbcElement {
   /** The data in the table now, and the data that the app gave since the last drawing. */
   #data: Data | undefined
   #next: Partial<Data> = {}
+  /** The last rows were of the wrong shape, and there are no good ones to show. */
+  #isRefused = false
+  /** The app gave rows, or the page has its own table. */
+  #hasRows = true
+  #waiting: ReturnType<typeof setTimeout> | undefined
   /** The table that this element drew the data in. */
   #drawn: HTMLTableElement | undefined
   #sort: Sort | undefined
@@ -200,6 +239,11 @@ export class UbcTable extends UbcElement {
   /** The width that the table needs to keep its columns. It is known when the table did not fit. */
   #needs = 0
   #size = ''
+  #isMerged = false
+  /** The columns that the developer knows about. */
+  #told = new Set<string>()
+  /** The column of the sort button that had the focus when the rows became blocks. */
+  #focused = 0
   #timer: ReturnType<typeof setTimeout> | undefined
   /** It sees each change that the page makes. This element drops the reports of its own changes. */
   #changes = new MutationObserver(() => {
@@ -246,15 +290,15 @@ export class UbcTable extends UbcElement {
     })
     this.#orders.addEventListener('change', () => {
       const [column, direction] = this.#orders.value.split(' ')
-      this.#sortBy(column ? { column: Number(column), isDown: direction === 'down' } : undefined)
+      this.#sortBy(column ? Number(column) : undefined, direction === 'down')
     })
     this.addEventListener('click', (event) => {
       const button = (event.target as Element).closest('.ubc-sort')
       const table = this.#table
       if (!button || !table || !table.contains(button)) return
-      const column = headingsOf(table).indexOf(button.closest('th')!)
+      const column = columnsOf(table).findIndex((each) => each?.heading === button.closest('th'))
       const isSame = this.#sort?.column === column
-      this.#sortBy(!isSame ? { column, isDown: false } : this.#sort!.isDown ? undefined : { column, isDown: true })
+      this.#sortBy(!isSame ? column : this.#sort!.isDown ? undefined : column, isSame)
     })
   }
 
@@ -268,6 +312,7 @@ export class UbcTable extends UbcElement {
     this.#changes.disconnect()
     this.#sizes.disconnect()
     clearTimeout(this.#timer)
+    clearTimeout(this.#waiting)
   }
 
   /**
@@ -290,6 +335,8 @@ export class UbcTable extends UbcElement {
   set rows(value: TableRow[]) {
     if (!Array.isArray(value) || !value.every(isObject)) {
       this.warn('rows must be a list of objects, such as { student: "Ada", grade: 5 }.')
+      this.#isRefused = !this.#data?.rows.length
+      this.changed()
       return
     }
     this.#next.rows = copyOf(value)
@@ -308,27 +355,35 @@ export class UbcTable extends UbcElement {
     this.#changes.takeRecords()
   }
 
+  /** Takes the good parts of what the app gave. Rows wait for their columns, and columns do not wait for good rows. */
+  #takeData(): void {
+    const { columns = this.#data?.columns, rows } = this.#next
+    if (!columns) {
+      if (rows) this.#waiting ??= setTimeout(() => { if (!this.#data) this.warn('has rows and no columns. Set columns too.') }, pause)
+      return
+    }
+    if (!this.#next.columns && !rows) return
+    this.#next = {}
+    const isGood = (rows: TableRow[]) => rows.every((row) => columns.every(({ key, sort }) => isValue(row[key]) && (sort === undefined || isValue(row[sort]))))
+    const before = this.#data
+    // Old rows are good for new columns only when they have a value for each of them.
+    const old = before && columns.every(({ key }) => before.columns.some((column) => column.key === key)) && isGood(before.rows) ? before.rows : undefined
+    if (rows && !isGood(rows)) this.warn('rows has a value that is not a string or a number. The rows did not change.')
+    const good = rows && isGood(rows) ? rows : old
+    this.#isRefused = !good && (rows !== undefined || this.#isRefused)
+    this.#hasRows = good !== undefined
+    if (this.#sort && before) {
+      const key = before.columns[this.#sort.column]?.key
+      const column = columns.findIndex((each) => each.key === key)
+      this.#sort = column < 0 ? undefined : { ...this.#sort, column, label: columns[column]!.label, count: columns.length }
+    }
+    this.#data = { columns, rows: good ?? [] }
+    this.#words = new WeakMap()
+  }
+
   /** Puts the data of the app into the table. It returns the rows in the order of the data, or undefined when the app gave none. */
   #draw(): HTMLTableRowElement[] | undefined {
-    const next = { ...this.#data, ...this.#next }
-    const isNew = Boolean(this.#next.columns || this.#next.rows)
-    this.#next = {}
-    if (isNew) {
-      if (!next.columns) this.warn('has rows and no columns. Set columns too.')
-      else {
-        const data = { columns: next.columns, rows: next.rows ?? [] }
-        const keys = data.columns.flatMap(({ key, sort }) => (sort === undefined ? [key] : [key, sort]))
-        if (data.rows.every((row) => keys.every((key) => isValue(row[key])))) {
-          const sorted = this.#sort && this.#data?.columns[this.#sort.column]?.key
-          if (sorted !== undefined) {
-            const column = data.columns.findIndex(({ key }) => key === sorted)
-            this.#sort = column < 0 ? undefined : { ...this.#sort!, column }
-          }
-          this.#data = data
-          this.#words = new WeakMap()
-        } else this.warn('rows has a value that is not a string or a number. The table did not change.')
-      }
-    }
+    this.#takeData()
     if (!this.#data) return undefined
 
     let table = this.#table
@@ -358,7 +413,8 @@ export class UbcTable extends UbcElement {
         return cell
       }, (cell, { key, sort }) => {
         setText(cell.firstElementChild!, String(row[key] ?? ''))
-        setAttribute(cell, 'data-sort', sort === undefined ? undefined : String(row[sort] ?? ''))
+        const order = row[sort ?? key]
+        setAttribute(cell, 'data-sort', sort !== undefined || typeof order === 'number' ? String(order ?? '') : undefined)
       }))
     body.append(...lines.filter((line) => line.parentElement !== body)) // they go to their place later, with the others
     return lines
@@ -368,26 +424,35 @@ export class UbcTable extends UbcElement {
   #improve(table: HTMLTableElement, drawn: HTMLTableRowElement[] | undefined): void {
     complete(table)
     giveRoles(table)
-    const headings = headingsOf(table)
-    const labels = headings.map(wordsIn)
+    const columns = columnsOf(table)
     const isOnStage = this.closest('ubc-stage') !== null
-    const isMerged = [...table.tBodies].some((body) => body.querySelector('[rowspan]:not([rowspan="1"])'))
+    this.#isMerged = [...table.tBodies, table.tFoot].some((part) => [...part?.querySelectorAll<HTMLTableCellElement>('[rowspan]') ?? []].some((cell) => cell.rowSpan !== 1))
+    const isMerged = this.#isMerged
     const wantsSort = this.hasAttribute('sortable') && !isOnStage
     const wantsFilter = this.hasAttribute('filter') && !isOnStage
-    if (isMerged && (wantsSort || wantsFilter)) this.warn('has a cell with rowspan, so it cannot sort or filter. Write the value in each row.')
-    if (wantsSort && !headings.length) this.warn('is sortable and has no headings. Put a row of <th> in a <thead>.')
+    if (isMerged) this.warn('has a body cell with rowspan. So it cannot sort, filter or show its rows as blocks, and it scrolls sideways in a small space. Write the value in each row.')
+    if (wantsSort && !columns.some(Boolean)) this.warn('is sortable and has no headings. Put a row of <th> in a <thead>.')
     const canSort = wantsSort && !isMerged
 
-    for (const row of table.rows)
-      for (const [at, cell] of cellsOf(row).entries()) {
-        if (!cell || cell.closest('thead')) continue
-        setAttribute(cell, 'data-ubc-label', cell.colSpan === 1 && labels[at] && !cell.matches('tfoot th') ? labels[at] : undefined)
-        setAttribute(cell, 'data-number', headings[at]?.hasAttribute('data-number') ? '' : undefined)
-      }
+    const grids = [...table.tBodies].map(gridOf)
+    for (const grid of [...grids, ...(table.tFoot ? [gridOf(table.tFoot)] : [])])
+      for (const [row, cells] of grid)
+        for (const cell of row.cells) {
+          const at = cells.indexOf(cell)
+          const names = columns.slice(at, at + cell.colSpan).flatMap((column) => column?.label || [])
+          // A cell over the whole row names the row. A cell in a foot that is over more than one column is "Total", or such.
+          const hasNames = cell.colSpan === 1 ? !cell.matches('tfoot th') : row.cells.length > 1 && !cell.closest('tfoot')
+          setAttribute(cell, 'data-ubc-label', (hasNames && names.join(', ')) || undefined)
+          setAttribute(cell, 'data-number', columns[at]?.heading.hasAttribute('data-number') ? '' : undefined)
+        }
 
-    const canSortBy = headings.map((heading, at) => canSort && heading.colSpan === 1 && labels[at] !== '' && !heading.querySelector('a, input, select, button:not(.ubc-sort)'))
+    const canSortBy = columns.map((column) => canSort && column !== undefined && column.label !== '' && column.heading.colSpan === 1
+      && !column.heading.querySelector('a, input, select, button:not(.ubc-sort)'))
+    this.#findSortedColumn(columns)
     if (this.#sort && !canSortBy[this.#sort.column]) this.#sort = undefined
-    headings.forEach((heading, at) => {
+    columns.forEach((column, at) => {
+      if (!column) return
+      const { heading } = column
       const button = heading.querySelector('.ubc-sort')
       if (canSortBy[at] && !button) {
         const button = Object.assign(document.createElement('button'), { type: 'button', className: 'ubc-sort' })
@@ -396,15 +461,18 @@ export class UbcTable extends UbcElement {
       } else if (!canSortBy[at] && button) button.replaceWith(...button.childNodes)
       setAttribute(heading, 'aria-sort', this.#sort?.column !== at ? undefined : this.#sort.isDown ? 'descending' : 'ascending')
     })
-    this.#drawOrders(labels, canSortBy)
+    this.#drawOrders(columns, canSortBy)
 
-    const data = new Set(dataRows(table))
-    for (const body of table.tBodies) {
-      const first = this.#firstOrder(body, drawn && body === table.tBodies[0] ? drawn : undefined)
+    const records = new Set(recordsOf(table))
+    const inGrid = grids.flatMap((grid) => [...grid]).filter(([row]) => records.has(row))
+    const orders = columns.map((column, at) => (canSortBy[at] ? this.#orderOf(at, column!, inGrid) : undefined))
+    const compare = this.#sort && this.#compare(orders[this.#sort.column]!, this.#sort.isDown)
+    if ((canSort || wantsFilter) && [...table.tBodies].some((body) => isTotal([...body.rows].findLast((row) => records.has(row)))))
+      this.warn('has a row of totals between its rows, so it sorts and counts as one of them. Put it in a <tfoot>.')
+    for (const [i, body] of [...table.tBodies].entries()) {
+      const first = this.#firstOrder(body, drawn && i === 0 ? drawn : undefined)
       this.#first.set(body, first)
-      const sorted = this.#sorted(first.filter((row) => data.has(row)))
-      // A row that is not data, such as the name of a group, keeps its place.
-      arrange(body, first.map((row) => (data.has(row) ? sorted.shift()! : row)))
+      arrange(body, compare ? sortGroups(first, records, compare) : first)
     }
     this.#wasSorted = this.#sort !== undefined
 
@@ -437,55 +505,82 @@ export class UbcTable extends UbcElement {
     return order
   }
 
-  #sorted(rows: HTMLTableRowElement[]): HTMLTableRowElement[] {
-    if (!this.#sort) return rows
-    const { column, isDown } = this.#sort
-    const words = this.#collator()
-    const compare = (a: string | number, b: string | number) =>
-      typeof a === 'number' ? (typeof b === 'number' ? a - b : -1) : typeof b === 'number' ? 1 : words.compare(a, b)
-    return rows
-      .map((row) => ({ row, value: valueOf(cellsOf(row)[column]) }))
-      .sort((a, b) => a.value === undefined || b.value === undefined
-        ? Number(a.value === undefined) - Number(b.value === undefined)
-        : compare(a.value, b.value) * (isDown ? -1 : 1))
-      .map(({ row }) => row)
+  /** Finds the sorted column again by its words, when the page changed the columns of its table. */
+  #findSortedColumn(columns: (Column | undefined)[]): void {
+    const sort = this.#sort
+    if (!sort || (columns.length === sort.count && columns[sort.column]?.label === sort.label)) return
+    const same = columns.flatMap((column, at) => (column?.label === sort.label ? at : []))
+    this.#sort = same.length === 1 ? { ...sort, column: same[0]!, count: columns.length } : undefined
   }
+
+  /** The value of each row in one column. It also tells the developer when the column sorts in a way that they do not expect. */
+  #orderOf(at: number, { heading, label }: Column, records: [HTMLTableRowElement, HTMLTableCellElement[]][]): ColumnOrder {
+    const cells = records.map(([, cells]) => ({ words: cells[at] ? wordsIn(cells[at]!) : '', order: cells[at]?.dataset.sort }))
+    const { values, isNumbers, problem } = orderOf(cells, heading.hasAttribute('data-number'), this.#language)
+    if (problem && !this.#told.has(label)) {
+      this.#told.add(label)
+      this.warn(`${problem} in the column “${label}”. Put the order of a cell in data-sort, such as <td data-sort="9.5">, or give columns a sort.`)
+    }
+    return { isNumbers, values: new Map(records.map(([row], i) => [row, values[i]])) }
+  }
+
+  #compare({ isNumbers, values }: ColumnOrder, isDown: boolean): (a: HTMLTableRowElement, b: HTMLTableRowElement) => number {
+    const words = this.#collator()
+    const direction = isDown ? -1 : 1
+    const kind = (value: Value) => (typeof value === 'number' ? 0 : value === undefined ? 2 : 1)
+    return (rowA, rowB) => {
+      const [a, b] = [values.get(rowA), values.get(rowB)]
+      // An empty cell is last both ways, and so is a word such as "excused" in a column of numbers.
+      if (kind(a) !== kind(b)) return (kind(a) - kind(b)) * (isNumbers || a === undefined || b === undefined ? 1 : direction)
+      return typeof a === 'number' ? (a - (b as number)) * direction : a === undefined ? 0 : words.compare(a, b as string) * direction
+    }
+  }
+
+  get #language(): string | undefined { return this.closest<HTMLElement>('[lang]')?.lang || undefined }
 
   /** The order of words in the language of the page. "Week 2" is before "Week 10". */
   #collator(): Intl.Collator {
-    const language = this.closest<HTMLElement>('[lang]')?.lang || undefined
     try {
-      return new Intl.Collator(language, { numeric: true })
+      return new Intl.Collator(this.#language, { numeric: true })
     } catch {
       return new Intl.Collator(undefined, { numeric: true }) // the page has a language that is not one
     }
   }
 
-  #sortBy(sort: Sort | undefined): void {
-    this.#sort = sort
+  #sortBy(column: number | undefined, isDown: boolean): void {
+    const columns = this.#table ? columnsOf(this.#table) : []
+    const label = column === undefined ? '' : columns[column]!.label
+    this.#sort = column === undefined ? undefined : { column, isDown, label, count: columns.length }
     this.render()
-    const table = this.#table
-    const heading = sort && table && headingsOf(table)[sort.column]
-    setText(this.#status, heading ? `Sorted by ${wordsIn(heading)}, ${sort.isDown ? 'descending' : 'ascending'}` : 'Rows are in their first order')
+    setText(this.#status, this.#sort ? `Sorted by ${label}, ${isDown ? 'descending' : 'ascending'}` : 'Rows are in their first order')
   }
 
-  #drawOrders(labels: string[], canSortBy: boolean[]): void {
+  #drawOrders(columns: (Column | undefined)[], canSortBy: boolean[]): void {
     const orders = [{ value: '', words: 'First order' }]
-    labels.forEach((label, at) => {
-      if (canSortBy[at]) orders.push({ value: `${at} up`, words: `${label}, ascending` }, { value: `${at} down`, words: `${label}, descending` })
+    columns.forEach((column, at) => {
+      if (canSortBy[at]) orders.push({ value: `${at} up`, words: `${column!.label}, ascending` }, { value: `${at} down`, words: `${column!.label}, descending` })
     })
     drawEach(this.#orders, orders, ({ value }) => value, (value) => Object.assign(document.createElement('option'), { value }), (option, { words }) => setText(option, words))
     this.#orders.value = this.#sort ? `${this.#sort.column} ${this.#sort.isDown ? 'down' : 'up'}` : ''
     this.#orders.disabled = orders.length === 1
   }
 
+  /** The page can change its table just before this element reads it. */
+  #seeChanges(): void {
+    if (!this.#changes.takeRecords().length) return
+    this.#words = new WeakMap()
+    this.changed()
+  }
+
   /** A person typed in the search box. */
   #find(): void {
     const table = this.#table
     if (!table) return
+    this.#seeChanges()
     this.#filterRows(table, true)
     this.#changes.takeRecords()
     clearTimeout(this.#timer)
+    setText(this.#status, '') // so the same words are new words
     this.#timer = setTimeout(() => setText(this.#status, this.#none.hidden ? this.#count.textContent! : this.#noneWords.textContent!), pause)
   }
 
@@ -493,7 +588,7 @@ export class UbcTable extends UbcElement {
   #filterRows(table: HTMLTableElement, isOn: boolean): void {
     const typed = this.#search.value.trim().replace(/\s+/g, ' ')
     const query = isOn ? fold(typed) : ''
-    const rows = dataRows(table)
+    const rows = recordsOf(table)
     let shown = 0
     for (const row of rows) {
       let words = this.#words.get(row)
@@ -506,9 +601,10 @@ export class UbcTable extends UbcElement {
     this.#box.classList.toggle('empty', shown === 0)
     this.#count.hidden = !isOn || !rows.length
     setText(this.#count, query ? `${shown.toLocaleString('en')} of ${countOf(rows.length)}` : countOf(rows.length))
-    this.#none.hidden = shown > 0
+    const isWaiting = !rows.length && !this.#hasRows && !this.#isRefused
+    this.#none.hidden = shown > 0 || isWaiting
     this.#clear.hidden = !rows.length
-    setText(this.#noneWords, rows.length ? `No row has “${typed}”.` : 'There are no rows yet.')
+    setText(this.#noneWords, rows.length ? `No row has “${typed}”.` : this.#isRefused ? 'We could not show the rows.' : 'There are no rows yet.')
   }
 
   #drawLink(isOnStage: boolean): void {
@@ -528,7 +624,9 @@ export class UbcTable extends UbcElement {
     const space = this.clientWidth
     if (!space) return // it is hidden
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
-    const scrolls = this.hasAttribute('scroll')
+    const scrolls = this.hasAttribute('scroll') || this.#isMerged
+    const hadFocus = table.contains(document.activeElement) ? columnsOf(table).findIndex((column) => column?.heading.querySelector('.ubc-sort') === document.activeElement) : -1
+    const hadOrders = this.shadowRoot.activeElement === this.#orders
     let isStacked = !scrolls && space < Math.max(narrow * rem, this.#needs)
     table.toggleAttribute('data-ubc-stacked', isStacked)
     if (!scrolls && !isStacked && table.offsetWidth > space + 1 && !this.closest('ubc-stage')) {
@@ -537,8 +635,16 @@ export class UbcTable extends UbcElement {
       table.toggleAttribute('data-ubc-stacked', true)
     }
     this.#tools.classList.toggle('stacked', isStacked)
+    this.#box.classList.toggle('scrolls', scrolls)
+    table.toggleAttribute('data-ubc-scrolls', scrolls)
     this.#orders.parentElement!.hidden = !isStacked || this.#orders.disabled
     this.#tools.hidden = [...this.#tools.children].every((part) => (part as HTMLElement).hidden)
+
+    // The buttons and the list do the same, so the focus goes from one to the other.
+    if (hadFocus >= 0 && isStacked) {
+      this.#focused = hadFocus
+      this.#orders.focus()
+    } else if (hadOrders && !isStacked) columnsOf(table)[this.#sort?.column ?? this.#focused]?.heading.querySelector<HTMLElement>('.ubc-sort')?.focus()
 
     // Only a box that scrolls is a stop for the keyboard.
     const isWide = scrolls && this.#box.scrollWidth > this.#box.clientWidth + 1
