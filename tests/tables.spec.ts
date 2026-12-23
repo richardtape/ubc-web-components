@@ -127,17 +127,30 @@ test.describe('the first row and the first column', () => {
     })
 
   test('each has its own values, and the corner belongs to the first row', async ({ page }) => {
-    // Lines that are not shared with the next cell can be measured in every browser.
-    await write(page, headings, `${looks} table { border-collapse: separate }`)
+    await write(page, headings, looks)
     const first = [red, 'rgb(1, 1, 1)', '300']
     expect(await look(page, 'thead th:first-child')).toEqual(first)
     expect(await look(page, 'thead th:last-child')).toEqual(first)
     expect(await lineBelow(page, 'thead tr')).toEqual(['5px solid rgb(2, 2, 2)'])
     expect(await look(page, 'tbody th')).toEqual([blue, 'rgb(3, 3, 3)', '200'])
-    expect((await styles(page, 'tbody th', 'border-right-width'))[0]).toBe('7px')
-    expect((await styles(page, 'tbody th', 'border-right-color'))[0]).toBe('rgb(3, 3, 3)') // the colour of its words
+    // The two lines, as they are painted. The one beside the column has the colour of its words.
+    const { x, y, width, height } = (await page.locator('tbody th').first().boundingBox())!
+    const middle = Math.round(y + height / 2)
+    expect(await isDrawn(page, 'rgb(2, 2, 2)', { x: x + 100, y: Math.round(y) - 6, width: 4, height: 12 })).toBe(true)
+    expect(await isDrawn(page, 'rgb(3, 3, 3)', { x: Math.round(x + width) - 8, y: middle, width: 16, height: 2 })).toBe(true)
     expect(await styles(page, 'td', 'background-color')).toEqual([none, none])
     expect(await styles(page, 'td', 'font-weight')).toEqual(['400', '400'])
+  })
+
+  test('an ordinary cell in the first row has the colour of the words there, and so do its link and focus ring', async ({ page }) => {
+    await write(page, headings.replace('<th scope="col">Name</th>', '<td>Name <a href="#">Help</a></td>'), looks)
+    await page.keyboard.press('Tab')
+    expect(await styles(page, 'thead td, thead a', 'color')).toEqual(['rgb(1, 1, 1)', 'rgb(1, 1, 1)'])
+    expect(await styles(page, 'thead td', 'font-weight')).toEqual(['400'])
+    await page.locator('a').focus()
+    expect(await styles(page, 'a', 'outline-color')).toEqual(['rgb(1, 1, 1)'])
+    await page.emulateMedia({ media: 'print' })
+    expect(await styles(page, 'thead td', 'color')).toEqual([await real(page, 'var(--ubc-color-text)')])
   })
 
   test('an empty corner has the background of the first row', async ({ page }) => {

@@ -37,7 +37,7 @@ Layer 2: shared parts
   --ubc-surface-radius | var(--ubc-radius) | The corners of a dialog or a surface.
   --ubc-table-stripe | var(--ubc-color-surface) | The background of every second row of a table. Use transparent for no stripes.
   --ubc-table-line | transparent | The thin line below each row.
-  --ubc-table-inset | min(0.75em, 2vw) | The space between the words and the two sides of a table. Use 0px when a table has no stripes. In a box that scrolls it is at least 6px.
+  --ubc-table-inset | min(0.75em, 2vw) | The space between the words and the two sides of a table. Use 0px when a table has no stripes. Write the unit: 0px, not 0. In a box that scrolls it is at least 6px.
   --ubc-table-first-row-background | transparent | The background of the first row, when its cells are headings. The corner is a part of the first row.
   --ubc-table-first-row-text | var(--ubc-color-text) | The words, links and quiet buttons in the first row.
   --ubc-table-first-row-weight | 800 | The weight of the words in the first row.
@@ -290,20 +290,22 @@ An element sets this value for the elements inside it. Read it, and do not set i
   :where(thead:has(th) > tr, tr:has(> th[scope^="col"])) > :where(th, td) {
     border: 0;
     background: var(--ubc-table-first-row-background, transparent);
+    color: var(--ubc-table-first-row-text, var(--ubc-color-text));
     vertical-align: bottom;
   }
-  /* The line is on the last row of headings, not on its cells. So it also goes below a cell that starts in a row above. */
+  /* The line is on the last row of headings, not on its cells. So it also goes below a cell that starts in a row above.
+     Limit: a browser draws the line of a row only with border-collapse: collapse. With separate, this line and the line above a foot are gone. */
   :where(thead:has(th) > tr:last-child, tr:has(> th[scope^="col"]):not(thead > *, :has(+ tr > th[scope^="col"]))) {
     border-block-end: var(--ubc-table-first-row-line-width, max(2px, 0.06em)) solid var(--ubc-table-first-row-line, var(--ubc-color-text));
   }
   /* A row of totals. The line is thicker than the line of a cell, because the browser draws only the thicker of the two. */
   :where(tfoot > tr:first-child) { border-block-start: max(2px, 0.06em) solid var(--ubc-color-text) }
-  :where(thead th, th[scope^="col"]) { color: var(--ubc-table-first-row-text, var(--ubc-color-text)); font-weight: var(--ubc-table-first-row-weight, 800) }
+  :where(thead th, th[scope^="col"]) { font-weight: var(--ubc-table-first-row-weight, 800) }
 
   /* A heading can have a background of any colour. So a link or a quiet button in it, and the focus ring, have the colour of its words. */
-  :where(th[scope="row"], thead th, th[scope^="col"]) :where(a, .quiet) { border-color: currentColor; color: inherit }
+  :where(th[scope="row"], thead:has(th) :is(th, td), th[scope^="col"]) :where(a, .quiet) { border-color: currentColor; color: inherit }
   :where(th[scope="row"]) :focus-visible { outline-color: var(--ubc-table-first-column-text, var(--ubc-color-text)) }
-  :where(thead th, th[scope^="col"]) :focus-visible { outline-color: var(--ubc-table-first-row-text, var(--ubc-color-text)) }
+  :where(thead:has(th) :is(th, td), th[scope^="col"]) :focus-visible { outline-color: var(--ubc-table-first-row-text, var(--ubc-color-text)) }
 
   /* In a chart, a table shows when the script does not load. There a stripe would look like a full bar. So it has lines. */
   :where(ubc-chart tbody > tr) { background: none }
@@ -319,7 +321,7 @@ An element sets this value for the elements inside it. Read it, and do not set i
   }
   @media print {
     :where(tbody > tr, th, thead td) { background: none }
-    :where(th) { color: var(--ubc-color-text) }
+    :where(th, thead td) { color: var(--ubc-color-text) }
     :where(tbody > tr > :not([scope^="col"])) { border-block-end-color: var(--ubc-color-line) }
   }
 
