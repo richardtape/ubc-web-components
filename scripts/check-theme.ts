@@ -5,7 +5,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-type Pair = { what: string; front: string; back: string; least: number; onBar?: true }
+type Pair = { what: string; front: string; back: string; under?: string; least: number; onBar?: true }
 
 const words = 4.5
 const shapes = 3
@@ -19,7 +19,11 @@ const controlBackground = 'var(--ubc-control-background, var(--ubc-color-page))'
 const quietText = 'var(--ubc-button-quiet-text, var(--ubc-color-text))'
 const choiceEdge = 'var(--ubc-choice-edge, var(--ubc-control-edge, var(--ubc-color-control)))'
 const choiceBackground = 'var(--ubc-choice-background, var(--ubc-color-surface))'
+const messageBackground = 'var(--ubc-message-background, var(--ubc-color-surface))'
 const bar = 'var(--ubc-chart-bar, light-dark(oklch(from var(--ubc-color-action) 0.65 calc(c * 0.85) h), oklch(from var(--ubc-color-action) 0.55 calc(c * 1.5) h)))'
+const stripe = 'var(--ubc-table-stripe, var(--ubc-color-surface))'
+const firstColumnText = 'var(--ubc-table-first-column-text, var(--ubc-color-text))'
+const firstColumn = 'var(--ubc-table-first-column-background, transparent)'
 const track = 'var(--ubc-chart-track, var(--ubc-color-page))'
 
 const both = (what: string, front: string, least: number): Pair[] => [
@@ -52,11 +56,33 @@ const pairs: Pair[] = [
   { what: 'the link to this page in the column', front: 'var(--ubc-side-current-text, var(--ubc-color-page))', back: 'var(--ubc-side-current-background, var(--ubc-color-text))', least: words },
   { what: 'the line at the start of that link', front: 'var(--ubc-side-current-edge, var(--ubc-side-current-background, var(--ubc-color-text)))', back: 'var(--ubc-side-background, var(--ubc-color-surface))', least: shapes },
   { what: 'words in the footer', front: 'var(--ubc-footer-text, var(--ubc-color-muted))', back: 'var(--ubc-footer-background, var(--ubc-color-page))', least: words },
+  ...([
+    ['words', text, words],
+    ['muted words', 'var(--ubc-color-muted)', words],
+    ['a link', 'var(--ubc-color-action)', words],
+    ['good news', 'var(--ubc-color-good)', words],
+    ['a warning', 'var(--ubc-color-warn)', words],
+    ['bad news', 'var(--ubc-color-bad)', words],
+    ['the words of a quiet button', quietText, words],
+    ['the edge of a control', 'var(--ubc-color-control)', shapes],
+    ['the edge of an input', controlEdge, shapes],
+    ['the focus ring', 'var(--ubc-color-focus)', shapes],
+  ] as const).map(([what, front, least]) => ({ what: `${what} in a striped row`, front, back: stripe, least })),
+  { what: 'words in the first row of a table and in its corner', front: 'var(--ubc-table-first-row-text, var(--ubc-color-text))', back: 'var(--ubc-table-first-row-background, transparent)', least: words },
+  { what: 'words in the first column of a table', front: firstColumnText, back: firstColumn, least: words },
+  { what: 'words in the first column of a striped row', front: firstColumnText, back: firstColumn, under: stripe, least: words },
   { what: 'the words of a choice', front: text, back: choiceBackground, least: words },
   { what: 'the edge of a choice on the page', front: choiceEdge, back: page, least: shapes },
   { what: 'the edge of a choice around its background', front: choiceEdge, back: choiceBackground, least: shapes },
+  { what: 'the mark "right" on a choice', front: 'var(--ubc-color-good)', back: choiceBackground, least: words },
+  { what: 'the mark "partly right" on a choice', front: 'var(--ubc-color-warn)', back: choiceBackground, least: words },
+  { what: 'the mark "not right" on a choice', front: 'var(--ubc-color-bad)', back: choiceBackground, least: words },
+  { what: 'the edge of a radio button on a choice', front: controlEdge, back: choiceBackground, least: shapes },
   { what: 'the words of the chosen choice', front: 'var(--ubc-choice-chosen-text, var(--ubc-color-on-action))', back: 'var(--ubc-choice-chosen-background, var(--ubc-color-action))', least: words },
   { what: 'the edge of the chosen choice on the page', front: 'var(--ubc-choice-chosen-edge, var(--ubc-color-action))', back: page, least: shapes },
+  { what: 'the words of a message', front: text, back: messageBackground, least: words },
+  { what: 'a link in a message', front: 'var(--ubc-color-action)', back: messageBackground, least: words },
+  { what: 'the shape of a saved message', front: 'var(--ubc-color-good)', back: messageBackground, least: shapes },
   { what: 'a bar on its track', front: bar, back: track, least: shapes },
   { what: 'words on a bar', front: text, back: bar, least: words, onBar: true },
   { what: 'words on the track of a bar', front: text, back: track, least: words, onBar: true },
@@ -97,17 +123,17 @@ function problems(pairs: Pair[]): string[] {
   const barIsBehindWords = height('var(--ubc-chart-bar-size, 100%)') > height('var(--ubc-chart-bar-room, 0px)')
 
   const found = new Set<string>()
-  for (const { what, front, back, least, onBar } of pairs) {
+  for (const { what, front, back, under = 'transparent', least, onBar } of pairs) {
     if (onBar && !barIsBehindWords) continue
-    const notColours = [front, back].filter((value) => wrong(value) !== undefined)
+    const notColours = [front, back, under].filter((value) => wrong(value) !== undefined)
     for (const value of notColours) found.add(`${name(value)} is "${wrong(value)}", and that is not a colour.`)
     if (notColours.length) continue
-    const behind = paint(back)
-    const over = paint(back, front)
+    const behind = paint(under, back)
+    const over = paint(under, back, front)
     const [a, b] = [light(over), light(behind)]
     const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
     if (ratio < least)
-      found.add(`${what}: ${name(front)} ${hex(over)} on ${name(back)} ${hex(behind)} is ${(Math.floor(ratio * 100) / 100).toFixed(2)} to 1. It must be at least ${least} to 1.`)
+      found.add(`${what}: ${name(front)} ${hex(over)} on ${name(back)}${under === 'transparent' ? '' : ` over ${name(under)}`} ${hex(behind)} is ${(Math.floor(ratio * 100) / 100).toFixed(2)} to 1. It must be at least ${least} to 1.`)
   }
   return [...found]
 }

@@ -203,8 +203,16 @@ test.describe('its data', () => {
       await write(page, `<table><tr><td>Ozone</td><td>${words}</td></tr></table>`)
       return chart(page).evaluate((el) => (el as Chart).rows[0]?.count)
     }
-    for (const [words, count] of [['0', 0], ['007', 7], ['0.125', 0.125], ['125', 125], ['1,234', 1234], ['12 345,678', undefined], ['12,345,678.5', 12345678.5], ['0,125', undefined], ['0 125', undefined], ['012,345', undefined], ['1,5', undefined], ['', undefined]] as const)
+    for (const [words, count] of [['0', 0], ['007', 7], ['0.125', 0.125], ['125', 125], ['1,234', 1234], ['12 345,678', undefined], ['12,345,678.5', 12345678.5], ['0,125', undefined], ['0 125', undefined], ['012,345', undefined], ['1,5', undefined], ['', undefined],
+      ['70<sup>1</sup>', undefined], ['<b>70</b><sup><a href="#n">1</a></sup>', undefined], ['<div>8</div><div>5</div>', undefined], ['8<br>500', undefined], ['<div><b>85</b></div>', 85]] as const)
       expect(await read(words), words).toBe(count)
+  })
+
+  test('a label with a lowered part or with two lines reads as a person reads it', async ({ page }) => {
+    await visit(page, bare)
+    await write(page, '<table><tr><td>CO<sub>2</sub></td><td>3</td></tr><tr><td><div>Water</div><div>vapour</div></td><td>1</td></tr></table>')
+    expect((await drawn(page)).map(([label]) => label)).toEqual(['CO2', 'Water vapour'])
+    expect(said).toEqual([])
   })
 
   test('rows that the app changes later do not change the chart until the app sets them again', async ({ page }) => {
@@ -471,6 +479,26 @@ test.describe('what a screen reader gets', () => {
       await page.clock.runFor(6000)
       expect((await heard()).at(-1)![1]).toBe(words)
     }
+  })
+
+  test('in a background tab it waits, and says the latest when the tab is seen', async ({ page }) => {
+    const heard = await start(page)
+    const hide = (isHidden: boolean) => page.evaluate((isHidden) => {
+      Object.defineProperty(document, 'hidden', { value: isHidden, configurable: true })
+      document.dispatchEvent(new Event('visibilitychange'))
+    }, isHidden)
+    await set(page, gases)
+    await page.clock.runFor(100)
+    await hide(true)
+    for (const count of [11, 12]) {
+      await set(page, [{ label: 'Ozone', count }])
+      await page.clock.runFor(10_000)
+    }
+    expect(await drawn(page)).toEqual([['Ozone', '12', 100]])
+    expect(await heard()).toEqual([])
+    await hide(false)
+    await page.clock.runFor(20_000)
+    expect((await heard()).map(([, words]) => words)).toEqual(['Answers: 12. Ozone is first with 12.'])
   })
 
   test('the live region is polite, and is not seen', async ({ page }) => {
