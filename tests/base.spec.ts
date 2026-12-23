@@ -292,6 +292,48 @@ test.describe('drawing a list again', () => {
     expect(await selected()).toBe('ow ')
   })
 
+  test('moves as few children as it can, and never the one that has the focus', async ({ page }) => {
+    await load(page)
+    /** Goes from one order to another, and returns the rows that moved. */
+    const moved = async (from: string, to: string, focus?: string) => {
+      await draw(page, '')
+      await draw(page, from)
+      await page.locator('test-tally').evaluate((el: TestTally, focus) => {
+        el.shadowRoot.querySelector<HTMLElement>(`[data-key="${focus}"] input`)?.focus()
+        const keys: string[] = []
+        const watcher = new MutationObserver((records) => {
+          for (const { removedNodes } of records) for (const node of removedNodes) keys.push((node as HTMLElement).dataset.key!)
+        })
+        watcher.observe(el.shadowRoot.querySelector('ul')!, { childList: true })
+        Object.assign(window, { keys, watcher })
+      }, focus)
+      expect(await draw(page, to)).toBe(to)
+      return page.evaluate(() => {
+        const { keys, watcher } = window as unknown as { keys: string[]; watcher: MutationObserver }
+        watcher.disconnect()
+        return keys.sort().join('')
+      })
+    }
+    expect(await moved('abc', 'bca')).toBe('a')
+    expect(await moved('abc', 'cab')).toBe('c')
+    expect(await moved('abcdef', 'xbcaefyd')).toBe('ad')
+    expect(await moved('abcdef', 'abcdef')).toBe('')
+    expect(await moved('abc', 'bca', 'a')).toBe('bc')
+    expect(await moved('abcdef', 'bcdeaf', 'c')).toBe('a')
+    expect(await moved('abcd', 'dcba', 'b')).toBe('acd')
+  })
+
+  test('a reorder keeps the words that a person selected in a row that does not need to move', async ({ page }) => {
+    await load(page)
+    await draw(page, 'abc')
+    await page.locator('test-tally').evaluate((el: TestTally) => {
+      const words = el.shadowRoot.querySelectorAll('span')[1]!.firstChild!
+      getSelection()!.setBaseAndExtent(words, 1, words, 4)
+    })
+    expect(await draw(page, 'bca')).toBe('bca')
+    expect(await page.evaluate(() => getSelection()!.toString())).toBe('ow ')
+  })
+
   test('makes a child from its key alone, also when two items have that key', async ({ page }) => {
     await load(page)
     await draw(page, 'aba')

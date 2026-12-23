@@ -133,8 +133,8 @@ export function mainUnlessThePageHasOne(part: Element): void {
 const drawn = new WeakMap<Element, Map<string, HTMLElement>>()
 
 /**
- * Draws one child of `parent` for each item, in order. It keeps the child of each key from the last time, and it never
- * moves the child that has the focus. Another child that moves loses a text selection inside it.
+ * Draws one child of `parent` for each item, in order. It keeps the child of each key from the last time. It moves as
+ * few of them as it can, because a child that moves loses a text selection inside it. It never moves the child that has the focus.
  * `make` runs once for a key, so it gets only the key. `update` runs each time, and puts in everything else.
  * `parent` must hold nothing else.
  */
@@ -155,18 +155,35 @@ export function drawEach<T, E extends HTMLElement>(
   for (const [key, child] of before ?? []) if (!now.has(key)) child.remove()
 
   const focused = (parent.getRootNode() as Document | ShadowRoot).activeElement
-  let place = parent.firstElementChild
-  for (const child of now.values()) {
-    // A child that moves loses its focus. So move the ones in front of it to the end instead.
-    if (child.contains(focused))
-      while (place && place !== child) {
-        const next = place.nextElementSibling
-        parent.append(place)
-        place = next
-      }
-    if (child === place) place = place.nextElementSibling
-    else parent.insertBefore(child, place)
+  const children = [...now.values()]
+  const still = inOrder(children, [...parent.children], children.find((child) => child.contains(focused)))
+  let next: Element | null = null
+  for (const child of children.reverse()) {
+    if (!still.has(child)) parent.insertBefore(child, next)
+    next = child
   }
+}
+
+/** The most children that are in the right order already, so they can stay where they are. `keep` is always one of them. */
+function inOrder(children: Element[], before: Element[], keep: Element | undefined): Set<Element> {
+  type Run = { child: Element; at: number; rest: Run | undefined }
+  const places = new Map(before.map((child, at) => [child, at]))
+  const keepAt = keep && places.get(keep)
+  /** For each length, the run of that length that ends first in the old order. The next child can go after the most runs then. */
+  const runs: Run[] = []
+  let isAfterKeep = false
+  for (const child of children) {
+    const at = places.get(child)
+    if (at === undefined) continue // it is new
+    if (child === keep) isAfterKeep = true
+    else if (keepAt !== undefined && at > keepAt !== isAfterKeep) continue // it goes to the other side of `keep`
+    let length = runs.length
+    while (length > 0 && runs[length - 1]!.at > at) length--
+    runs[length] = { child, at, rest: runs[length - 1] }
+  }
+  const still = new Set<Element>()
+  for (let run = runs.at(-1); run; run = run.rest) still.add(run.child)
+  return still
 }
 
 /** The name that needs the fewest changes to become this one, if that is at most half of its letters. */

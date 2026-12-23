@@ -44,9 +44,9 @@ function whatIsLeft({ scroller, slot }: Part): string {
   const say = (what: string, them = 'it') =>
     isMoreBeside ? `${what} below, and there is more to the right. Scroll to see all of it.` : `${what} below. Scroll to see ${them}.`
   const [only, ...others] = contentOf(slot)
-  if (!others.length && only instanceof HTMLElement && only.matches('table, ul, ol')) {
+  if (!others.length && only instanceof HTMLElement && only.matches('table, ul, ol, ubc-chart')) {
     const edge = scroller.getBoundingClientRect().bottom + 8 // a row that loses only the space below its words is still readable
-    const rows = [...(only instanceof HTMLTableElement ? only.rows : only.children)]
+    const rows = [...(only instanceof HTMLTableElement ? only.rows : only.shadowRoot?.querySelectorAll('li') ?? only.children)]
     const count = rows.filter((row) => row.getBoundingClientRect().bottom > edge).length
     if (count) return say(`${count} more`, count === 1 ? 'it' : 'them')
   }
@@ -63,7 +63,7 @@ function whatIsLeft({ scroller, slot }: Part): string {
  * @element ubc-stage
  * @attr {"light"|"dark"} scheme - The colours. The default is "light", also when the computer uses dark colours.
  * @slot title - The question, in a heading. A paragraph here is a smaller line below the question.
- * @slot - The answers. A table fills the space.
+ * @slot - The answers. A chart or a table fills the space.
  * @slot aside - A line at the bottom, such as how to join. Put a code in `<code>`.
  * @csspart title - The area of the question.
  * @csspart content - The area of the answers.
@@ -94,8 +94,7 @@ export class UbcStage extends UbcElement {
     .title .scroller { justify-content: space-between; padding-block-end: 0.08em } /* room for the tail of a g */
     .content { font-size: var(--ubc-stage-size, var(--ubc-text-m)); line-height: 1.25 }
     .content .scroller.has-loose-words { display: block }
-    .content ::slotted(table) { flex: 1 0 auto }
-    .content ::slotted(ubc-cards) { flex: 1 0 auto }
+    .content ::slotted(:is(table, ubc-cards, ubc-chart)) { flex: 1 0 auto }
     .more { flex: none; min-block-size: calc(1.25em + 0.5rem + 2px); margin: 0.75rem 0 0; padding-block-start: 0.5rem; border-block-start: 2px solid var(--ubc-color-text); font-size: max(24px, 1.5rem); line-height: 1.25; font-weight: 700 }
 
     .aside {

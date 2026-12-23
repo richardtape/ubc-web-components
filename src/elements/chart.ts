@@ -1,0 +1,248 @@
+import { UbcElement, drawEach, setText } from '../base.ts'
+import { dataRows, numberIn, wordsIn } from '../table.ts'
+
+export type ChartRow = { label: string; count: number }
+
+const isCount = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0
+const isRows = (value: unknown): value is ChartRow[] =>
+  Array.isArray(value) && value.every((row) => typeof row?.label === 'string' && isCount(row.count))
+
+/** The chart keeps its own rows, so a change that the app makes to a list does not go round the check. */
+const copyOf = (rows: ChartRow[]): ChartRow[] => rows.map(({ label, count }) => ({ label, count }))
+
+/** The rows of a table with a label and a number in each row, or undefined when a row has something else. */
+function rowsIn(table: HTMLTableElement): ChartRow[] | undefined {
+  const rows = dataRows(table).map(({ cells }) => {
+    const [label, count] = [...cells].filter((cell) => !cell.hidden)
+    return { label: label && wordsIn(label), count: count && numberIn(wordsIn(count)) }
+  })
+  return isRows(rows) ? rows : undefined
+}
+
+const inWords = (count: number) => count.toLocaleString('en')
+const nameOf = ({ label }: ChartRow) => (label.trim() ? label : '(no label)')
+
+/** The least time between two announcements, in ms. */
+const quietTime = 5000
+/** How long a bar takes to move, in ms. */
+const moveTime = 200
+
+/**
+ * Bars that compare how many people gave each answer. Each bar has its label and its number in the open.
+ * On a `<ubc-stage>` the chart fills the space, and its words are as large as the space allows.
+ *
+ * Give it `rows`, or put a table in it. Do not do both: the chart does not read its table after the app sets `rows`.
+ * @element ubc-chart
+ * @attr {number} total - The count that makes a full bar, such as the number of people. The default is the sum of the counts.
+ * @attr {string} unit - What is counted, in the plural. The default is "answers".
+ * @fires ubc-refit - The chart needs more or less space than before. `<ubc-stage>` uses this.
+ * @slot - A table with a label and a number in each row, such as `<tr><th scope="row">Ozone</th><td>1</td></tr>`. It shows when the script does not load. The chart follows each change in it. A caption stays above the bars.
+ * @csspart caption - The caption of the table.
+ * @csspart row - A row: a bar and its words.
+ * @csspart track - The full length behind a bar.
+ * @csspart bar - The drawn part of a bar.
+ * @csspart label - The label of a row.
+ * @csspart count - The number of a row.
+ * @csspart none - The words that say that there are no answers yet.
+ */
+export class UbcChart extends UbcElement {
+  static tag = 'ubc-chart'
+  static observedAttributes = ['total', 'unit']
+  static styles = `
+    :host {
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      min-inline-size: 0;
+      margin-block-end: var(--ubc-space-4);
+      font-size: var(--ubc-stage-size, var(--ubc-text-m));
+      line-height: 1.25;
+      overflow-wrap: anywhere;
+    }
+    p, ul { margin: 0; padding: 0 }
+    ul { flex: 1 0 auto; display: grid; gap: var(--ubc-chart-gap, max(0.3em, 0.5rem)) }
+    li {
+      position: relative;
+      isolation: isolate;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) fit-content(60%);
+      gap: 0.75em;
+      align-items: var(--ubc-chart-words-align, center);
+      min-block-size: 3rem;
+      padding: max(0.25em, 0.5rem) var(--ubc-chart-words-inset, max(0.8em, 1rem));
+      padding-block-end: calc(max(0.25em, 0.5rem) + var(--ubc-chart-bar-room, 0px));
+    }
+    .track {
+      position: absolute;
+      z-index: -1;
+      inset: auto 0 0;
+      block-size: var(--ubc-chart-bar-size, 100%);
+      overflow: hidden;
+      border-radius: var(--ubc-chart-radius, var(--ubc-radius));
+      background: var(--ubc-chart-track, var(--ubc-color-page));
+      box-shadow: inset 0 0 0 1px var(--ubc-chart-edge, var(--ubc-color-line));
+    }
+    .bar {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: 0;
+      background: var(--ubc-chart-bar, light-dark(oklch(from var(--ubc-color-action) 0.65 calc(c * 0.85) h), oklch(from var(--ubc-color-action) 0.55 calc(c * 1.5) h)));
+    }
+    .label { font-weight: var(--ubc-chart-label-weight, 650) }
+    .count { font-weight: var(--ubc-chart-count-weight, 800); font-variant-numeric: tabular-nums; text-align: end }
+    .caption { padding-block-end: var(--ubc-space-2); color: var(--ubc-color-muted) }
+    .none { font-weight: var(--ubc-chart-label-weight, 650) }
+    /* Below rows it is a quiet line, so the page changes little when the first answer comes. On a stage it is still 24 px or more. */
+    ul:not([hidden]) + .none { padding-block-start: 0.5em; font-size: max(0.6em, min(1em, 24px)); font-weight: 400; color: var(--ubc-color-muted) }
+    .status { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+
+    /* The person's own colours replace ours. So each bar is a line below its words, with an edge around its full length. */
+    @media (forced-colors: active) {
+      li { align-items: end; padding-block-end: 0.7em }
+      .track { block-size: 0.4em; border: 1px solid CanvasText; background: Canvas }
+      .bar { background: CanvasText }
+    }
+  `
+  #rows: ChartRow[] | undefined
+  /** The app set the rows, so the table does not matter. */
+  #isSet = false
+  #caption = document.createElement('p')
+  #list = document.createElement('ul')
+  #none = document.createElement('p')
+  /** It shows the table only while there is nothing better to show. */
+  #table = document.createElement('slot')
+  #status = document.createElement('p')
+  /** The words that decide how much space the chart needs. */
+  #size = ''
+  #latest: string | undefined
+  #said: string | undefined
+  #isQuiet = false
+
+  constructor() {
+    super()
+    for (const [name, part] of Object.entries({ caption: this.#caption, none: this.#none })) {
+      part.className = name
+      part.part.add(name)
+    }
+    this.#caption.id = 'caption'
+    this.#list.setAttribute('role', 'list') // Safari takes the role away from a list with no markers
+    this.#status.className = 'status'
+    this.#status.setAttribute('role', 'status')
+    this.shadowRoot.append(this.#caption, this.#list, this.#none, this.#table, this.#status)
+    new MutationObserver(() => this.changed()).observe(this, { subtree: true, childList: true, characterData: true, attributeFilter: ['hidden'] })
+  }
+
+  /** The bars, from top to bottom: a list of `{ label: string, count: number }`. Give all of them each time. A bar moves when its count is new. */
+  get rows(): ChartRow[] { return copyOf(this.#rows ?? []) }
+  set rows(value: ChartRow[]) {
+    if (!isRows(value)) {
+      this.warn('rows must be a list of { label: string, count: number }. Each count is zero or more.')
+      return
+    }
+    this.#rows = copyOf(value)
+    this.#isSet = true
+    this.changed()
+  }
+
+  protected render(): void {
+    const table = this.#isSet ? null : this.querySelector('table')
+    if (table) {
+      const rows = rowsIn(table)
+      if (rows) this.#rows = rows
+      else this.warn('cannot read its table. Each row must have a label, then a number that is zero or more.')
+    } else if (!this.#isSet) this.#rows = undefined
+
+    const rows = this.#rows ?? []
+    const unit = this.getAttribute('unit')?.trim() || 'answers'
+    const sum = rows.reduce((all, { count }) => all + count, 0)
+    const total = this.#total(rows) ?? sum
+    const caption = table?.caption ? wordsIn(table.caption) : ''
+    const cannotRead = table !== null && !this.#rows
+
+    this.#table.hidden = !cannotRead
+    this.#caption.hidden = !caption || cannotRead
+    setText(this.#caption, caption)
+    if (caption) this.#list.setAttribute('aria-labelledby', 'caption')
+    else this.#list.removeAttribute('aria-labelledby')
+    this.#list.hidden = rows.length === 0
+    this.#none.hidden = sum > 0 || cannotRead
+    setText(this.#none, `No ${unit} yet`)
+    drawEach(this.#list, rows, ({ label }) => label, makeRow, (item, row) => {
+      setText(item.querySelector('bdi')!, nameOf(row))
+      setText(item.querySelector('.count')!, inWords(row.count))
+      moveBar(item.querySelector<HTMLElement>('.bar')!, row.count && Math.min(1, row.count / total))
+    })
+
+    // Before there is any data, there is nothing to compare the first data with.
+    if (this.#rows || this.#said !== undefined) this.#announce(sum ? `${unit[0]!.toUpperCase()}${unit.slice(1)}: ${inWords(sum)}. ${whoIsFirst(rows)}` : `No ${unit} yet`)
+
+    const size = JSON.stringify([cannotRead, caption, sum > 0 || unit, ...rows.map((row) => [row.label, inWords(row.count).length])])
+    if (size !== this.#size) this.send('ubc-refit', null)
+    this.#size = size
+  }
+
+  /** The total that the page gives, when it is one. */
+  #total(rows: ChartRow[]): number | undefined {
+    const words = this.getAttribute('total')
+    if (words === null) return undefined
+    const total = Number(words)
+    if (!words.trim() || !isCount(total)) {
+      this.warn('has a total that is not a number of zero or more. The sum of the counts is used.')
+      return undefined
+    }
+    if (rows.some(({ count }) => count > total)) this.warn('has a count that is more than its total. Its bar is full.')
+    return total
+  }
+
+  /** Says the latest state. It is silent for the first data, and then says something at most once in each quiet time. */
+  #announce(words: string): void {
+    this.#latest = words
+    if (this.#said === undefined) this.#said = words
+    else if (!this.#isQuiet) this.#say()
+  }
+
+  #say(): void {
+    this.#isQuiet = this.#said !== this.#latest
+    if (!this.#isQuiet) return
+    this.#said = this.#latest
+    setText(this.#status, this.#latest!)
+    setTimeout(() => this.#say(), quietTime)
+  }
+}
+
+function makeRow(): HTMLLIElement {
+  const [item, track, bar, label, count] = [document.createElement('li'), ...['track', 'bar', 'label', 'count'].map((name) => {
+    const part = document.createElement('span')
+    part.className = name
+    part.part.add(name)
+    return part
+  })] as [HTMLLIElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement]
+  item.part.add('row')
+  track.append(bar)
+  label.append(document.createElement('bdi')) // words in Arabic or Hebrew keep their own direction, and start beside the bar
+  item.append(track, label, count)
+  return item
+}
+
+/** Gives a bar its length, from 0 to 1. A bar that has a length moves from where it is now, also when it moves already. */
+function moveBar(bar: HTMLElement, share: number): void {
+  const before = bar.style.width
+  const now = getComputedStyle(bar).width
+  bar.style.width = `${Math.round(share * 1e4) / 100}%`
+  if (!before || before === bar.style.width || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  // A transition would stop when its row moves to another place in the list. An animation does not.
+  bar.animate([{ width: now }, { width: bar.style.width }], { duration: moveTime, easing: 'ease-out' })
+}
+
+/** The row with the most, or the ones that tie. */
+function whoIsFirst(rows: ChartRow[]): string {
+  const most = Math.max(...rows.map(({ count }) => count))
+  const first = rows.filter(({ count }) => count === most)
+  if (first.length > 3) return `${first.length} tie for first with ${inWords(most)} each.`
+  const names = first.map((row) => {
+    const letters = [...nameOf(row)]
+    return letters.length > 80 ? `${letters.slice(0, 80).join('')}…` : nameOf(row)
+  })
+  const last = names.pop()!
+  return names.length ? `${names.join(', ')} and ${last} tie for first with ${inWords(most)} each.` : `${last} is first with ${inWords(most)}.`
+}

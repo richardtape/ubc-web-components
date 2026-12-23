@@ -57,6 +57,9 @@ What is wrong even in the better one, so you can beat it: the projector's chart 
 - **Clean, modern, minimal, pleasing, flexible, easily adjusted.**
 - **Named values interweave, in three layers.** (1) *Base*: `--ubc-color-*`, `--ubc-font`, `--ubc-text-*`, `--ubc-space-*`, `--ubc-radius`. (2) *Shared parts*, such as a control's edge or a surface's padding. (3) *One element's own*, such as `--ubc-chart-bar`. Layers 2 and 3 are never declared by us: they are read with the layer below as the fallback, `var(--ubc-chart-bar, var(--ubc-color-action))`. So a change to a base value reaches everything, at any depth of the page, and a change to one part reaches only that part. Every one is documented.
 - **An app adjusts it by adding its own stylesheet.** Everything in `theme.css` is in `@layer ubc`, so an app's ordinary rules win whatever their order or specificity. Light and dark come from `light-dark()` and `color-scheme`, so one overriding line can set both.
+- **Tables have zebra stripes by default**, and their **first row and first column can each look different** (after seeing `6ea639f`). The stripe and both headings are named values. Headings are chosen by meaning, `th scope="col"` and `th scope="row"`, never by position. Task 5.
+- **Marked answers** are in this version: `ubc-choice` shows right, partly right or wrong, with an explanation. Task 6.
+- **Three more plans are written beside this one**, for Rich to approve before anything in them is built: chat with prose and citations; specialist content (maths, diagrams, molecules); running a class. They are built after `0.1.0`.
 - **Example themes** prove that different designs are possible: Task 8.
 
 ## Review Focus
@@ -169,6 +172,7 @@ columns: { key: string; label: string; number?: boolean }[];  rows: Record<strin
 
 - **`<ubc-choice name="q1" kind="one|many|rating" required>`** improves the `<label><input>` list inside it into large choices. `rating` keeps every number on one line at 320 px, up to ten.
 - **`<ubc-writing name="reflection" max="500" keep="week-3">`** improves the `<textarea>` inside it: a count, room that grows, and with `keep` a draft held in this browser until the form is sent.
+- **Marked answers** *(added by Rich, 2026-12-22)*: after the answer is sent, the server's next page shows which choices were right, partly right or wrong, what the person chose, and an explanation. In words and shape as well as colour, readable without the script, and heard by a screen reader with each choice. The right answer is never in a page that is still asking: the documentation says so first.
 - Both submit with an ordinary form and use the browser's own checks and messages.
 - [ ] **Step 1: Failing tests:** a plain form post carries the right values, with the script and without it; five numbers and ten each fit one line at 320 px; setting other attributes while someone types keeps their words and focus; a kept draft returns after a reload and is gone after sending; one person's draft on a shared computer can be cleared with `clear()`.
 - [ ] **Step 2–4: Fail, implement, pass. Step 5: Commit** — `feat: choosing and writing an answer`
