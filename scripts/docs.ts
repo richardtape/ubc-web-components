@@ -1,7 +1,7 @@
 // Builds custom-elements.json and docs/ from the source, the examples and pages/. Run `npm run docs`.
 //
 // A file in pages/ is the words of one page. In it, a comment puts something in its place:
-//   <!-- live chart/live.html stage | New answers arrive -->   an example that runs, with its code. Its place is wide, phone or stage.
+//   <!-- live chart/live.html stage | New answers arrive -->   an example that runs, with its code. Its place is wide, phone, laptop or stage.
 //   <!-- code whole/server.js -->                              the code of one file of examples/
 //   <!-- part app/smallest.html | <link | <script -->        some lines of a file: from the first text to the last. Four texts give two parts.
 //   <!-- values shared -->                                     the named values of one layer
@@ -152,6 +152,7 @@ const page = (file: string, title: string, content: string, elements: ElementDoc
 <a slot="nav" href="index.html">Start</a>
 <a slot="nav" href="app.html">A whole app</a>
 <a slot="nav" href="look.html">The look</a>
+<a slot="nav" href="themes.html">Your own colours</a>
 <div class="columns">
 <article>
 ${content.trim()}

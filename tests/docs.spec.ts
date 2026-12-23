@@ -116,14 +116,24 @@ test.describe('the files', () => {
     expect(text.length).toBeLessThanOrEqual(4000)
     expect(text).toMatch(/^---\nname: [a-z-]+\ndescription: "?Use when /)
     for (const { tagName } of elements()) expect(text).toContain(tagName)
-    for (const name of ['phone', 'laptop', 'projector']) expect(text).toContain(read(`examples/whole/${name}.html`))
+    // One page is complete. The others have the same head, so only what comes after it is there.
+    const head = (html: string) => html.split('</script>\n')[0]!.replace(/<title>.*/, '')
+    const phone = read('examples/whole/phone.html')
+    expect(text).toContain(phone)
+    for (const name of ['laptop', 'projector']) {
+      const html = read(`examples/whole/${name}.html`)
+      expect(head(html)).toBe(head(phone))
+      expect(text).toContain(html.slice(html.indexOf('</script>\n') + 10))
+    }
   })
 
-  test('the script files are under 40 KB compressed together, and have no comments', () => {
-    const files = find('dist/{*,elements/*}.js').filter((path) => path !== 'dist/node.js')
-    expect(files.length).toBeGreaterThan(10)
-    expect(gzipSync(files.map(read).join('')).length).toBeLessThan(40_000)
-    for (const file of files) expect(read(file), file).not.toMatch(/^\s*(\/\/|\/\*\*)/m)
+  test('dist/ has one script for a page, under 40 KB compressed, with no comments', () => {
+    const files = find('dist/**/*').filter((path) => /\.\w+$/.test(path))
+    // The test of the build puts removed-element.js there for a moment.
+    expect(files.filter((path) => !path.endsWith('.d.ts') && path !== 'dist/removed-element.js')).toEqual(['dist/node.js', 'dist/scripts/check-theme.js', 'dist/theme.css', 'dist/ubc.js'])
+    const script = read('dist/ubc.js')
+    expect(gzipSync(script).length).toBeLessThan(40_000)
+    expect(script).not.toMatch(/\/\*\*|\bimport\b[^(]/)
     expect(read('dist/elements/chart.d.ts')).toContain('Bars that compare')
   })
 

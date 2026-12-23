@@ -1,0 +1,16 @@
+<h1>Your own colours</h1>
+<p class="lead">An app can have the colours of a department. One small stylesheet sets them, and no element changes.</p>
+
+<h2 id="department">Use your department's colours</h2>
+<ol>
+<li>Write a stylesheet, such as <code>own.css</code>, and copy these lines into it.</li>
+<li>Change the colours to your own. Each one has a colour for a light page and a colour for a dark page.</li>
+<li>Load the stylesheet after <code>theme.css</code>, on every page.</li>
+<li>Run the check: <code>npx ubc-check-theme own.css</code>.</li>
+<li>Change each colour that the check names, and run it again.</li>
+</ol>
+<!-- live theme/own.html wide | A green look with round corners -->
+<p>The check opens a real browser and measures each pair of colours, in light and in dark. It names each pair that people cannot read. It needs <code>playwright-core</code>.</p>
+
+<h2 id="more">Change more than the colours</h2>
+<p>The typeface, the size of the words, the space and the corners are named values too. <a href="look.html#layers">The look</a> lists them all.</p>

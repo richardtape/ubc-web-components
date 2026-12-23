@@ -1,7 +1,7 @@
 <h1>A whole app</h1>
 <p class="lead">This is a small class poll with one server and four pages. Copy it, then change the words and the data.</p>
 <ul>
-<li>A phone page asks one question.</li>
+<li>A phone page asks a question, and how sure the person is.</li>
 <li>A projector page shows the results to the room.</li>
 <li>A laptop page shows the results to the instructor.</li>
 <li>A last page tells the person that the answer arrived.</li>
@@ -23,14 +23,26 @@
 <p>This example has no sign-in, so anyone can open each page. In your app, check on the server who can see the laptop page and its data.</p>
 
 <h2 id="phone">The phone</h2>
-<p>A phone page has one thing to do. The form is an ordinary form, so it also works when the script does not load.</p>
-<!-- live whole/phone.html phone | One question to answer -->
+<p>A phone page has one form and one button. The form is an ordinary form, so it also works when the script does not load.</p>
+<!-- live whole/phone.html phone | A question and a rating -->
 <!-- live whole/sent.html phone | The answer arrived -->
+
+<h2 id="fails">When a send fails</h2>
+<p>An ordinary form leaves the page when the server does not answer, and the person can lose the answer. A script can keep the person on the page.</p>
+<ol>
+<li>Write a <code>ubc-message kind="failed"</code> with <code>hidden</code>, above the button.</li>
+<li>Send the form with <code>fetch</code>.</li>
+<li>When that fails, show the message. Do not empty the form.</li>
+</ol>
+<p>Choose two answers and press the button. This example has no server, so the send fails.</p>
+<!-- live whole/stay.html phone | The answers stay when the send fails -->
+<p>The server takes these answers with no change. When the form has a <code>ubc-writing</code> with <code>keep</code>, call its <code>clear()</code> after a good send.</p>
 
 <h2 id="projector">The projector</h2>
 <p>A projector page is a <code>ubc-stage</code> alone in the page. It fits the screen, so nobody scrolls.</p>
 <!-- live whole/projector.html stage | Results for the room -->
 <p>The script asks for new results every two seconds, and sets <code>rows</code> each time. The chart moves only the bars that changed.</p>
+<p>Replace <code>poll.example.ca</code> with the public address of your app.</p>
 
 <h2 id="laptop">The laptop</h2>
 <p>A laptop page can show more, and it has links to the other pages. Put the most important thing first.</p>

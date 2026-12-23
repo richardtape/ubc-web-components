@@ -37,10 +37,10 @@ function stayHere(page) {
 
 for (const frame of document.querySelectorAll('.live iframe')) {
   const box = frame.parentElement
-  const isStage = box.classList.contains('stage')
+  const isLarge = box.matches('.stage, .laptop')
   const fit = () => {
-    if (isStage) {
-      const isSmall = box.clientWidth >= 480 // a phone shows the stage as a phone does
+    if (isLarge) {
+      const isSmall = box.clientWidth >= 480 // a phone shows the page as a phone does
       box.classList.toggle('is-small', isSmall)
       if (isSmall) box.style.setProperty('--scale', box.clientWidth / 1280)
     }

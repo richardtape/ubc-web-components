@@ -14,6 +14,7 @@
 <a slot="nav" href="index.html">Start</a>
 <a slot="nav" href="app.html">A whole app</a>
 <a slot="nav" href="look.html">The look</a>
+<a slot="nav" href="themes.html">Your own colours</a>
 <div class="columns">
 <article>
 <h1>ubc-chart</h1>
@@ -139,7 +140,48 @@ pause.addEventListener('click', () =&gt; {
 </section>
 
 <h2 id="total">What a full bar is</h2>
-<p>A full bar is the sum of the counts. When a person can choose more than one answer, write the number of people in <code>total</code>.</p>
+<p>With no <code>total</code>, a full bar is all of the answers together. This is right when each person gives one answer.</p>
+<p>Set <code>total</code> in these cases, or the bars mislead:</p>
+<ul>
+<li>Each row has a number of places: <code>total</code> is that number. With <code>total="24"</code>, 24 people fill the bar.</li>
+<li>A person can choose more than one answer: <code>total</code> is the number of people.</li>
+</ul>
+<p>All of the bars have the same <code>total</code>. When rows have different numbers of places, use a <a href="ubc-table.html">table</a>.</p>
+<section class="example">
+<h3>Places: a full bar is 24 people</h3>
+<div class="live wide"><iframe src="examples/chart/places.html" title="Example: Places: a full bar is 24 people" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/chart/places.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>places.html</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy places.html" hidden>Copy</button></figcaption>
+<pre><code id="code-4">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Places, Lab workshops&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Lab workshops&quot;&gt;
+    &lt;h1&gt;Places in each workshop&lt;/h1&gt;
+    &lt;p&gt;Each workshop has 24 places. A full bar is a full workshop.&lt;/p&gt;
+    &lt;ubc-chart total=&quot;24&quot; unit=&quot;people&quot;&gt;
+      &lt;table&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Microscopes (full)&lt;/th&gt;&lt;td&gt;24&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Soil samples&lt;/th&gt;&lt;td&gt;15&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Field notes&lt;/th&gt;&lt;td&gt;6&lt;/td&gt;&lt;/tr&gt;
+      &lt;/table&gt;
+    &lt;/ubc-chart&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
 <section class="example">
 <h3>People chose one or more</h3>
 <div class="live wide"><iframe src="examples/chart/long-answers.html" title="Example: People chose one or more" loading="lazy"></iframe></div>
@@ -147,8 +189,8 @@ pause.addEventListener('click', () =&gt; {
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>long-answers.html</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy long-answers.html" hidden>Copy</button></figcaption>
-<pre><code id="code-4">&lt;!doctype html&gt;
+<figcaption><span>long-answers.html</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy long-answers.html" hidden>Copy</button></figcaption>
+<pre><code id="code-5">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -193,8 +235,8 @@ pause.addEventListener('click', () =&gt; {
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>line-below.html</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy line-below.html" hidden>Copy</button></figcaption>
-<pre><code id="code-5">&lt;!doctype html&gt;
+<figcaption><span>line-below.html</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy line-below.html" hidden>Copy</button></figcaption>
+<pre><code id="code-6">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -226,8 +268,8 @@ pause.addEventListener('click', () =&gt; {
 &lt;/html&gt;</code></pre>
 </figure>
 <figure class="code">
-<figcaption><span>line-below.css</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy line-below.css" hidden>Copy</button></figcaption>
-<pre><code id="code-6">/* Each bar is a line below its words, and the question is beside its answers. Only named values change. */
+<figcaption><span>line-below.css</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy line-below.css" hidden>Copy</button></figcaption>
+<pre><code id="code-7">/* Each bar is a line below its words, and the question is beside its answers. Only named values change. */
 :root {
   --ubc-stage-columns: minmax(0, 5fr) minmax(0, 6fr);
   --ubc-heading-weight: 400;
@@ -257,8 +299,8 @@ pause.addEventListener('click', () =&gt; {
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>none-yet.html</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy none-yet.html" hidden>Copy</button></figcaption>
-<pre><code id="code-7">&lt;!doctype html&gt;
+<figcaption><span>none-yet.html</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy none-yet.html" hidden>Copy</button></figcaption>
+<pre><code id="code-8">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -297,8 +339,8 @@ pause.addEventListener('click', () =&gt; {
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>phone.html</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy phone.html" hidden>Copy</button></figcaption>
-<pre><code id="code-8">&lt;!doctype html&gt;
+<figcaption><span>phone.html</span> <button type="button" class="quiet" data-copy="code-9" aria-label="Copy phone.html" hidden>Copy</button></figcaption>
+<pre><code id="code-9">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -336,8 +378,8 @@ pause.addEventListener('click', () =&gt; {
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>presenter.html</span> <button type="button" class="quiet" data-copy="code-9" aria-label="Copy presenter.html" hidden>Copy</button></figcaption>
-<pre><code id="code-9">&lt;!doctype html&gt;
+<figcaption><span>presenter.html</span> <button type="button" class="quiet" data-copy="code-10" aria-label="Copy presenter.html" hidden>Copy</button></figcaption>
+<pre><code id="code-10">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;

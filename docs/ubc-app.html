@@ -14,6 +14,7 @@
 <a slot="nav" href="index.html">Start</a>
 <a slot="nav" href="app.html">A whole app</a>
 <a slot="nav" href="look.html">The look</a>
+<a slot="nav" href="themes.html">Your own colours</a>
 <div class="columns">
 <article>
 <h1>ubc-app</h1>
@@ -51,6 +52,7 @@
 
 <h2 id="person">Who is signed in</h2>
 <p>Your server writes the name of the person in <code>person</code>. With no <code>person</code>, the frame shows the link to sign in.</p>
+<p>An app with no sign-in leaves out <code>person</code>, <code>sign-in</code> and <code>sign-out</code>.</p>
 <p>The frame only shows links. Your server does the sign-in, and it decides what each person can see.</p>
 <section class="example">
 <h3>A person is signed in</h3>
@@ -128,17 +130,79 @@
 
 <h2 id="links">Links to the main pages</h2>
 <p>Write each link as <code>&lt;a slot="nav" href="…"&gt;</code>, as a child of <code>ubc-app</code>. The frame marks the link to the page that is open.</p>
-
-<h2>More examples</h2>
+<p>When the links do not fit, the frame puts them behind a Menu button. It does this by itself, so do not write a menu of your own.</p>
 <section class="example">
-<h3>This week, Climate and society</h3>
-<div class="live wide"><iframe src="examples/app/course.html" title="Example: This week, Climate and society" loading="lazy"></iframe></div>
+<h3>Eight links, with a menu when there is little room</h3>
+<div class="live wide"><iframe src="examples/app/many-links.html" title="Example: Eight links, with a menu when there is little room" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/app/many-links.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>many-links.html</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy many-links.html" hidden>Copy</button></figcaption>
+<pre><code id="code-4">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Trips, Field school&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Field school&quot; person=&quot;Ada Lee&quot; sign-in=&quot;signed-out.html&quot; sign-out=&quot;signed-out.html&quot;&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;many-links.html&quot;&gt;Trips&lt;/a&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;many-links.html?page=calendar&quot;&gt;Calendar&lt;/a&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;many-links.html?page=groups&quot;&gt;Groups&lt;/a&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;many-links.html?page=equipment&quot;&gt;Equipment&lt;/a&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;many-links.html?page=safety&quot;&gt;Safety&lt;/a&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;many-links.html?page=reports&quot;&gt;Reports&lt;/a&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;many-links.html?page=people&quot;&gt;People&lt;/a&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;many-links.html?page=help&quot;&gt;Help&lt;/a&gt;
+
+    &lt;h1&gt;Choose your field trip&lt;/h1&gt;
+    &lt;p&gt;Each trip has room for 24 students. Choose one by Friday at 17:00. You can change it until then.&lt;/p&gt;
+
+    &lt;h2&gt;Trips with room&lt;/h2&gt;
+    &lt;div class=&quot;table-scroll&quot; role=&quot;region&quot; aria-label=&quot;Trips with room&quot; tabindex=&quot;0&quot;&gt;
+      &lt;table&gt;
+        &lt;thead&gt;
+          &lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;Trip&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Date&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Room for&lt;/th&gt;&lt;/tr&gt;
+        &lt;/thead&gt;
+        &lt;tbody&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Glacier and moraine&lt;/th&gt;&lt;td&gt;May 4&lt;/td&gt;&lt;td&gt;6&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;River delta&lt;/th&gt;&lt;td&gt;May 11&lt;/td&gt;&lt;td&gt;11&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Coastal rocks&lt;/th&gt;&lt;td&gt;May 18&lt;/td&gt;&lt;td&gt;3&lt;/td&gt;&lt;/tr&gt;
+        &lt;/tbody&gt;
+      &lt;/table&gt;
+    &lt;/div&gt;
+    &lt;p&gt;&lt;button&gt;Choose a trip&lt;/button&gt;&lt;/p&gt;
+
+    &lt;h2&gt;What to bring&lt;/h2&gt;
+    &lt;p&gt;Wear boots, and bring a coat for rain. We lend each group a compass, a hand lens and a map.&lt;/p&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<h2 id="layout">Links at the top or at the side</h2>
+<ul>
+<li>Leave out <code>layout</code> for an app with a few pages. The links are in the header.</li>
+<li>Write <code>layout="side"</code> for a course site with many pages, or with links in groups. The links are in a column.</li>
+<li>For a page that asks a student one question, write no links. The question is then the only thing to do.</li>
+</ul>
+<p>On a phone, both layouts put the links in the header or behind the Menu button.</p>
+<p>A group is one element with a heading and its links: <code>&lt;div slot="nav"&gt;&lt;h2&gt;…&lt;/h2&gt;&lt;ul&gt;…&lt;/ul&gt;&lt;/div&gt;</code>.</p>
+<section class="example">
+<h3>A course site with links at the side and a footer</h3>
+<div class="live laptop"><iframe src="examples/app/course.html" title="Example: A course site with links at the side and a footer" loading="lazy"></iframe></div>
 <p class="alone"><a href="examples/app/course.html">Open this example alone</a></p>
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>course.html</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy course.html" hidden>Copy</button></figcaption>
-<pre><code id="code-4">&lt;!doctype html&gt;
+<figcaption><span>course.html</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy course.html" hidden>Copy</button></figcaption>
+<pre><code id="code-5">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -204,15 +268,84 @@
 </figure>
 </details>
 </section>
+
+<h2 id="aside">Things beside the content</h2>
+<p>Put <code>slot="aside"</code> on what helps with the page, but is not the main thing. When there is little room, it goes below the content.</p>
+<ul>
+<li>Do not put the next thing to press in the aside. On a phone, the person sees it last.</li>
+<li>Write <code>&lt;code class="join-code"&gt;KMPT&lt;/code&gt;</code> in the aside for a large code that students type to join.</li>
+<li>Write <code>&lt;nav slot="aside" aria-label="Questions"&gt;</code> for a list of links in the aside.</li>
+<li>Write <code>aside-name</code> to give the aside a better name than “Details” for a screen reader.</li>
+</ul>
 <section class="example">
-<h3>Discussion, Climate and society</h3>
-<div class="live wide"><iframe src="examples/app/everything.html" title="Example: Discussion, Climate and society" loading="lazy"></iframe></div>
+<h3>A presenter with a join code and a list of questions</h3>
+<div class="live laptop"><iframe src="examples/app/presenter.html" title="Example: A presenter with a join code and a list of questions" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/app/presenter.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>presenter.html</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy presenter.html" hidden>Copy</button></figcaption>
+<pre><code id="code-6">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Live poll, the presenter’s page&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Live poll&quot; person=&quot;Ada Lee&quot; sign-in=&quot;signed-out.html&quot; sign-out=&quot;signed-out.html&quot; aside-name=&quot;This class&quot;&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;presenter.html&quot;&gt;This class&lt;/a&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;presenter.html?page=question-sets&quot;&gt;Question sets&lt;/a&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;presenter.html?page=reports&quot;&gt;Reports&lt;/a&gt;
+
+    &lt;h1&gt;Which gas contributes most to Earth’s natural greenhouse effect?&lt;/h1&gt;
+    &lt;p&gt;Voting is open. 10 of 24 people have answered.&lt;/p&gt;
+    &lt;p&gt;&lt;button&gt;Close voting&lt;/button&gt; &lt;button class=&quot;quiet&quot;&gt;Next question&lt;/button&gt; &lt;button class=&quot;quiet&quot;&gt;Hide results&lt;/button&gt;&lt;/p&gt;
+
+    &lt;ubc-chart&gt;
+      &lt;table&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Water vapour&lt;/th&gt;&lt;td&gt;5&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Carbon dioxide&lt;/th&gt;&lt;td&gt;3&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Methane&lt;/th&gt;&lt;td&gt;1&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Ozone&lt;/th&gt;&lt;td&gt;1&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Nitrogen&lt;/th&gt;&lt;td&gt;0&lt;/td&gt;&lt;/tr&gt;
+      &lt;/table&gt;
+    &lt;/ubc-chart&gt;
+
+    &lt;div slot=&quot;aside&quot;&gt;
+      &lt;h2&gt;Join&lt;/h2&gt;
+      &lt;p&gt;poll.example.ca &lt;code class=&quot;join-code&quot;&gt;KMPT&lt;/code&gt;&lt;/p&gt;
+      &lt;a href=&quot;../stage/light.html&quot;&gt;Open the projector page&lt;/a&gt;
+    &lt;/div&gt;
+    &lt;nav slot=&quot;aside&quot; aria-label=&quot;Questions&quot;&gt;
+      &lt;h2&gt;Questions&lt;/h2&gt;
+      &lt;ol&gt;
+        &lt;li&gt;&lt;a href=&quot;presenter.html?question=1&quot;&gt;What did you find hard this week?&lt;/a&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;a href=&quot;presenter.html&quot; aria-current=&quot;page&quot;&gt;Which gas contributes most to Earth’s natural greenhouse effect?&lt;/a&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;a href=&quot;presenter.html?question=3&quot;&gt;Rank these feedback loops&lt;/a&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;a href=&quot;presenter.html?question=4&quot;&gt;How sure are you?&lt;/a&gt;&lt;/li&gt;
+      &lt;/ol&gt;
+    &lt;/nav&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<h2 id="footer">A footer</h2>
+<p>Put <code>slot="footer"</code> on each paragraph or link of the footer. With none, there is no footer.</p>
+<section class="example">
+<h3>All of the parts on one page</h3>
+<div class="live laptop"><iframe src="examples/app/everything.html" title="Example: All of the parts on one page" loading="lazy"></iframe></div>
 <p class="alone"><a href="examples/app/everything.html">Open this example alone</a></p>
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>everything.html</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy everything.html" hidden>Copy</button></figcaption>
-<pre><code id="code-5">&lt;!doctype html&gt;
+<figcaption><span>everything.html</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy everything.html" hidden>Copy</button></figcaption>
+<pre><code id="code-7">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -268,6 +401,9 @@
 </figure>
 </details>
 </section>
+
+
+<h2>More examples</h2>
 <section class="example">
 <h3>Grades, Weekly quiz</h3>
 <div class="live wide"><iframe src="examples/app/grades.html" title="Example: Grades, Weekly quiz" loading="lazy"></iframe></div>
@@ -275,8 +411,8 @@
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>grades.html</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy grades.html" hidden>Copy</button></figcaption>
-<pre><code id="code-6">&lt;!doctype html&gt;
+<figcaption><span>grades.html</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy grades.html" hidden>Copy</button></figcaption>
+<pre><code id="code-8">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -306,117 +442,6 @@
 
     &lt;h2&gt;If a grade looks wrong&lt;/h2&gt;
     &lt;p&gt;Write to your teaching assistant within one week. Say which question, and why.&lt;/p&gt;
-  &lt;/ubc-app&gt;
-&lt;/body&gt;
-&lt;/html&gt;</code></pre>
-</figure>
-</details>
-</section>
-<section class="example">
-<h3>Trips, Field school</h3>
-<div class="live wide"><iframe src="examples/app/many-links.html" title="Example: Trips, Field school" loading="lazy"></iframe></div>
-<p class="alone"><a href="examples/app/many-links.html">Open this example alone</a></p>
-<details>
-<summary>Show the code</summary>
-<figure class="code">
-<figcaption><span>many-links.html</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy many-links.html" hidden>Copy</button></figcaption>
-<pre><code id="code-7">&lt;!doctype html&gt;
-&lt;html lang=&quot;en&quot;&gt;
-&lt;head&gt;
-  &lt;meta charset=&quot;utf-8&quot;&gt;
-  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
-  &lt;title&gt;Trips, Field school&lt;/title&gt;
-  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
-  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
-&lt;/head&gt;
-&lt;body&gt;
-  &lt;ubc-app name=&quot;Field school&quot; person=&quot;Ada Lee&quot; sign-in=&quot;signed-out.html&quot; sign-out=&quot;signed-out.html&quot;&gt;
-    &lt;a slot=&quot;nav&quot; href=&quot;many-links.html&quot;&gt;Trips&lt;/a&gt;
-    &lt;a slot=&quot;nav&quot; href=&quot;many-links.html?page=calendar&quot;&gt;Calendar&lt;/a&gt;
-    &lt;a slot=&quot;nav&quot; href=&quot;many-links.html?page=groups&quot;&gt;Groups&lt;/a&gt;
-    &lt;a slot=&quot;nav&quot; href=&quot;many-links.html?page=equipment&quot;&gt;Equipment&lt;/a&gt;
-    &lt;a slot=&quot;nav&quot; href=&quot;many-links.html?page=safety&quot;&gt;Safety&lt;/a&gt;
-    &lt;a slot=&quot;nav&quot; href=&quot;many-links.html?page=reports&quot;&gt;Reports&lt;/a&gt;
-    &lt;a slot=&quot;nav&quot; href=&quot;many-links.html?page=people&quot;&gt;People&lt;/a&gt;
-    &lt;a slot=&quot;nav&quot; href=&quot;many-links.html?page=help&quot;&gt;Help&lt;/a&gt;
-
-    &lt;h1&gt;Choose your field trip&lt;/h1&gt;
-    &lt;p&gt;Each trip has room for 24 students. Choose one by Friday at 17:00. You can change it until then.&lt;/p&gt;
-
-    &lt;h2&gt;Trips with room&lt;/h2&gt;
-    &lt;div class=&quot;table-scroll&quot; role=&quot;region&quot; aria-label=&quot;Trips with room&quot; tabindex=&quot;0&quot;&gt;
-      &lt;table&gt;
-        &lt;thead&gt;
-          &lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;Trip&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Date&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Room for&lt;/th&gt;&lt;/tr&gt;
-        &lt;/thead&gt;
-        &lt;tbody&gt;
-          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Glacier and moraine&lt;/th&gt;&lt;td&gt;May 4&lt;/td&gt;&lt;td&gt;6&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;River delta&lt;/th&gt;&lt;td&gt;May 11&lt;/td&gt;&lt;td&gt;11&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Coastal rocks&lt;/th&gt;&lt;td&gt;May 18&lt;/td&gt;&lt;td&gt;3&lt;/td&gt;&lt;/tr&gt;
-        &lt;/tbody&gt;
-      &lt;/table&gt;
-    &lt;/div&gt;
-    &lt;p&gt;&lt;button&gt;Choose a trip&lt;/button&gt;&lt;/p&gt;
-
-    &lt;h2&gt;What to bring&lt;/h2&gt;
-    &lt;p&gt;Wear boots, and bring a coat for rain. We lend each group a compass, a hand lens and a map.&lt;/p&gt;
-  &lt;/ubc-app&gt;
-&lt;/body&gt;
-&lt;/html&gt;</code></pre>
-</figure>
-</details>
-</section>
-<section class="example">
-<h3>Live poll, the presenter’s page</h3>
-<div class="live wide"><iframe src="examples/app/presenter.html" title="Example: Live poll, the presenter’s page" loading="lazy"></iframe></div>
-<p class="alone"><a href="examples/app/presenter.html">Open this example alone</a></p>
-<details>
-<summary>Show the code</summary>
-<figure class="code">
-<figcaption><span>presenter.html</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy presenter.html" hidden>Copy</button></figcaption>
-<pre><code id="code-8">&lt;!doctype html&gt;
-&lt;html lang=&quot;en&quot;&gt;
-&lt;head&gt;
-  &lt;meta charset=&quot;utf-8&quot;&gt;
-  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
-  &lt;title&gt;Live poll, the presenter’s page&lt;/title&gt;
-  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
-  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
-&lt;/head&gt;
-&lt;body&gt;
-  &lt;ubc-app name=&quot;Live poll&quot; person=&quot;Ada Lee&quot; sign-in=&quot;signed-out.html&quot; sign-out=&quot;signed-out.html&quot; aside-name=&quot;This class&quot;&gt;
-    &lt;a slot=&quot;nav&quot; href=&quot;presenter.html&quot;&gt;This class&lt;/a&gt;
-    &lt;a slot=&quot;nav&quot; href=&quot;presenter.html?page=question-sets&quot;&gt;Question sets&lt;/a&gt;
-    &lt;a slot=&quot;nav&quot; href=&quot;presenter.html?page=reports&quot;&gt;Reports&lt;/a&gt;
-
-    &lt;h1&gt;Which gas contributes most to Earth’s natural greenhouse effect?&lt;/h1&gt;
-    &lt;p&gt;Voting is open. 10 of 24 people have answered.&lt;/p&gt;
-    &lt;p&gt;&lt;button&gt;Close voting&lt;/button&gt; &lt;button class=&quot;quiet&quot;&gt;Next question&lt;/button&gt; &lt;button class=&quot;quiet&quot;&gt;Hide results&lt;/button&gt;&lt;/p&gt;
-
-    &lt;ubc-chart&gt;
-      &lt;table&gt;
-        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Water vapour&lt;/th&gt;&lt;td&gt;5&lt;/td&gt;&lt;/tr&gt;
-        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Carbon dioxide&lt;/th&gt;&lt;td&gt;3&lt;/td&gt;&lt;/tr&gt;
-        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Methane&lt;/th&gt;&lt;td&gt;1&lt;/td&gt;&lt;/tr&gt;
-        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Ozone&lt;/th&gt;&lt;td&gt;1&lt;/td&gt;&lt;/tr&gt;
-        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Nitrogen&lt;/th&gt;&lt;td&gt;0&lt;/td&gt;&lt;/tr&gt;
-      &lt;/table&gt;
-    &lt;/ubc-chart&gt;
-
-    &lt;div slot=&quot;aside&quot;&gt;
-      &lt;h2&gt;Join&lt;/h2&gt;
-      &lt;p&gt;poll.example.ca &lt;code class=&quot;join-code&quot;&gt;KMPT&lt;/code&gt;&lt;/p&gt;
-      &lt;a href=&quot;../stage/light.html&quot;&gt;Open the projector page&lt;/a&gt;
-    &lt;/div&gt;
-    &lt;nav slot=&quot;aside&quot; aria-label=&quot;Questions&quot;&gt;
-      &lt;h2&gt;Questions&lt;/h2&gt;
-      &lt;ol&gt;
-        &lt;li&gt;&lt;a href=&quot;presenter.html?question=1&quot;&gt;What did you find hard this week?&lt;/a&gt;&lt;/li&gt;
-        &lt;li&gt;&lt;a href=&quot;presenter.html&quot; aria-current=&quot;page&quot;&gt;Which gas contributes most to Earth’s natural greenhouse effect?&lt;/a&gt;&lt;/li&gt;
-        &lt;li&gt;&lt;a href=&quot;presenter.html?question=3&quot;&gt;Rank these feedback loops&lt;/a&gt;&lt;/li&gt;
-        &lt;li&gt;&lt;a href=&quot;presenter.html?question=4&quot;&gt;How sure are you?&lt;/a&gt;&lt;/li&gt;
-      &lt;/ol&gt;
-    &lt;/nav&gt;
   &lt;/ubc-app&gt;
 &lt;/body&gt;
 &lt;/html&gt;</code></pre>

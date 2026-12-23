@@ -14,6 +14,7 @@
 <a slot="nav" href="index.html">Start</a>
 <a slot="nav" href="app.html">A whole app</a>
 <a slot="nav" href="look.html">The look</a>
+<a slot="nav" href="themes.html">Your own colours</a>
 <div class="columns">
 <article>
 <h1>The look</h1>
@@ -26,40 +27,9 @@
 <li>Load your stylesheet after <code>theme.css</code>.</li>
 <li>Check the colours: <code>npx ubc-check-theme own.css</code>.</li>
 </ol>
-<section class="example">
-<h3>A green look with round corners</h3>
-<div class="live wide"><iframe src="examples/theme/own.html" title="Example: A green look with round corners" loading="lazy"></iframe></div>
-<p class="alone"><a href="examples/theme/own.html">Open this example alone</a></p>
-<details>
-<summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>own.html</span> <button type="button" class="quiet" data-copy="code-1" aria-label="Copy own.html" hidden>Copy</button></figcaption>
-<pre><code id="code-1">&lt;!doctype html&gt;
-&lt;html lang=&quot;en&quot;&gt;
-&lt;head&gt;
-  &lt;meta charset=&quot;utf-8&quot;&gt;
-  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
-  &lt;title&gt;Our own colours&lt;/title&gt;
-  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
-  &lt;link rel=&quot;stylesheet&quot; href=&quot;own.css&quot;&gt;
-  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
-&lt;/head&gt;
-&lt;body&gt;
-  &lt;ubc-app name=&quot;Forest ecology&quot; person=&quot;Ada Lee&quot; sign-out=&quot;#sign-out&quot;&gt;
-    &lt;h1&gt;Plan your field day&lt;/h1&gt;
-    &lt;p&gt;This page has theme.css, and then a small stylesheet of its own.&lt;/p&gt;
-    &lt;form action=&quot;own.html&quot;&gt;
-      &lt;label&gt;Your group &lt;input name=&quot;group&quot;&gt;&lt;/label&gt;
-      &lt;button&gt;Save&lt;/button&gt;
-      &lt;button type=&quot;reset&quot; class=&quot;quiet&quot;&gt;Start again&lt;/button&gt;
-    &lt;/form&gt;
-  &lt;/ubc-app&gt;
-&lt;/body&gt;
-&lt;/html&gt;</code></pre>
-</figure>
-<figure class="code">
-<figcaption><span>own.css</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy own.css" hidden>Copy</button></figcaption>
-<pre><code id="code-2">/* Load this after theme.css. Each colour has two parts: light-dark(for a light page, for a dark page). */
+<figcaption><span>own.css</span> <button type="button" class="quiet" data-copy="code-1" aria-label="Copy own.css" hidden>Copy</button></figcaption>
+<pre><code id="code-1">/* Load this after theme.css. Each colour has two parts: light-dark(for a light page, for a dark page). */
 :root {
   --ubc-color-action: light-dark(#00703c, #9adbb8);
   --ubc-color-focus: light-dark(#00703c, #9adbb8);
@@ -67,10 +37,8 @@
   --ubc-radius: 0.75rem;
 }</code></pre>
 </figure>
-</details>
-</section>
 
-<p>The check opens a real browser and measures each pair of colours, in light and in dark. It names each pair that people cannot read. It needs <code>playwright-core</code>.</p>
+<p><a href="themes.html">Your own colours</a> shows a page with these values, and tells how to use the colours of your department.</p>
 <p>Do not copy or edit <code>theme.css</code>. Your rules always win over it, because all of its rules are in the layer <code>ubc</code>.</p>
 <p>Do not write a colour in your own rules. Write a named value, such as <code>var(--ubc-color-action)</code>. Then light and dark both work.</p>
 
@@ -97,8 +65,8 @@
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>index.html</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy index.html" hidden>Copy</button></figcaption>
-<pre><code id="code-3">&lt;!doctype html&gt;
+<figcaption><span>index.html</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy index.html" hidden>Copy</button></figcaption>
+<pre><code id="code-2">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -189,8 +157,8 @@
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>tables.html</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy tables.html" hidden>Copy</button></figcaption>
-<pre><code id="code-4">&lt;!doctype html&gt;
+<figcaption><span>tables.html</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy tables.html" hidden>Copy</button></figcaption>
+<pre><code id="code-3">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -331,8 +299,8 @@
 &lt;/html&gt;</code></pre>
 </figure>
 <figure class="code">
-<figcaption><span>tables.css</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy tables.css" hidden>Copy</button></figcaption>
-<pre><code id="code-5">/* Three tables with a look of their own. Only named values change.
+<figcaption><span>tables.css</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy tables.css" hidden>Copy</button></figcaption>
+<pre><code id="code-4">/* Three tables with a look of their own. Only named values change.
    To change every table of an app, set the values on :root. */
 .strong-headings {
   --ubc-table-first-row-background: light-dark(#002145, #2b5a8e);
@@ -357,8 +325,8 @@
 }</code></pre>
 </figure>
 <figure class="code">
-<figcaption><span>tables.css</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy tables.css" hidden>Copy</button></figcaption>
-<pre><code id="code-6">/* Three tables with a look of their own. Only named values change.
+<figcaption><span>tables.css</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy tables.css" hidden>Copy</button></figcaption>
+<pre><code id="code-5">/* Three tables with a look of their own. Only named values change.
    To change every table of an app, set the values on :root. */
 .strong-headings {
   --ubc-table-first-row-background: light-dark(#002145, #2b5a8e);

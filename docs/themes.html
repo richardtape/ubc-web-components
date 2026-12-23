@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your own colours, UBC Web Components</title>
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<ubc-app name="UBC Web Components">
+<a slot="nav" href="index.html">Start</a>
+<a slot="nav" href="app.html">A whole app</a>
+<a slot="nav" href="look.html">The look</a>
+<a slot="nav" href="themes.html">Your own colours</a>
+<div class="columns">
+<article>
+<h1>Your own colours</h1>
+<p class="lead">An app can have the colours of a department. One small stylesheet sets them, and no element changes.</p>
+
+<h2 id="department">Use your department's colours</h2>
+<ol>
+<li>Write a stylesheet, such as <code>own.css</code>, and copy these lines into it.</li>
+<li>Change the colours to your own. Each one has a colour for a light page and a colour for a dark page.</li>
+<li>Load the stylesheet after <code>theme.css</code>, on every page.</li>
+<li>Run the check: <code>npx ubc-check-theme own.css</code>.</li>
+<li>Change each colour that the check names, and run it again.</li>
+</ol>
+<section class="example">
+<h3>A green look with round corners</h3>
+<div class="live wide"><iframe src="examples/theme/own.html" title="Example: A green look with round corners" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/theme/own.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>own.html</span> <button type="button" class="quiet" data-copy="code-1" aria-label="Copy own.html" hidden>Copy</button></figcaption>
+<pre><code id="code-1">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Our own colours&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;own.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Forest ecology&quot; person=&quot;Ada Lee&quot; sign-out=&quot;#sign-out&quot;&gt;
+    &lt;h1&gt;Plan your field day&lt;/h1&gt;
+    &lt;p&gt;This page has theme.css, and then a small stylesheet of its own.&lt;/p&gt;
+    &lt;form action=&quot;own.html&quot;&gt;
+      &lt;label&gt;Your group &lt;input name=&quot;group&quot;&gt;&lt;/label&gt;
+      &lt;button&gt;Save&lt;/button&gt;
+      &lt;button type=&quot;reset&quot; class=&quot;quiet&quot;&gt;Start again&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>own.css</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy own.css" hidden>Copy</button></figcaption>
+<pre><code id="code-2">/* Load this after theme.css. Each colour has two parts: light-dark(for a light page, for a dark page). */
+:root {
+  --ubc-color-action: light-dark(#00703c, #9adbb8);
+  --ubc-color-focus: light-dark(#00703c, #9adbb8);
+  --ubc-header-background: light-dark(#0f3d26, #14482f);
+  --ubc-radius: 0.75rem;
+}</code></pre>
+</figure>
+</details>
+</section>
+
+<p>The check opens a real browser and measures each pair of colours, in light and in dark. It names each pair that people cannot read. It needs <code>playwright-core</code>.</p>
+
+<h2 id="more">Change more than the colours</h2>
+<p>The typeface, the size of the words, the space and the corners are named values too. <a href="look.html#layers">The look</a> lists them all.</p>
+</article>
+<nav aria-label="Elements">
+<h2>Elements</h2>
+<ul>
+<li><a href="ubc-app.html">ubc-app</a></li>
+<li><a href="ubc-stage.html">ubc-stage</a></li>
+<li><a href="ubc-chart.html">ubc-chart</a></li>
+<li><a href="ubc-cards.html">ubc-cards</a></li>
+<li><a href="ubc-table.html">ubc-table</a></li>
+<li><a href="ubc-message.html">ubc-message</a></li>
+<li><a href="ubc-choice.html">ubc-choice</a></li>
+<li><a href="ubc-writing.html">ubc-writing</a></li>
+</ul>
+</nav>
+</div>
+</ubc-app>
+</body>
+</html>

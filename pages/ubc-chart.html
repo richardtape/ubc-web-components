@@ -16,7 +16,14 @@
 <p>Each <code>count</code> must be a number: <code>3</code>, not <code>"3"</code>. When a row is wrong, the chart keeps its last good rows, and the console says why.</p>
 <!-- live chart/live.html stage | New answers arrive -->
 <h2 id="total">What a full bar is</h2>
-<p>A full bar is the sum of the counts. When a person can choose more than one answer, write the number of people in <code>total</code>.</p>
+<p>With no <code>total</code>, a full bar is all of the answers together. This is right when each person gives one answer.</p>
+<p>Set <code>total</code> in these cases, or the bars mislead:</p>
+<ul>
+<li>Each row has a number of places: <code>total</code> is that number. With <code>total="24"</code>, 24 people fill the bar.</li>
+<li>A person can choose more than one answer: <code>total</code> is the number of people.</li>
+</ul>
+<p>All of the bars have the same <code>total</code>. When rows have different numbers of places, use a <a href="ubc-table.html">table</a>.</p>
+<!-- live chart/places.html wide | Places: a full bar is 24 people -->
 <!-- live chart/long-answers.html wide | People chose one or more -->
 <h2 id="line">Another look</h2>
 <!-- live chart/line-below.html stage | A thin line below the words -->

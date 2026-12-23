@@ -12,16 +12,17 @@ const answers = []
 const labels = { talk: 'Discussion', practice: 'Practice' }
 
 app.post('/answers', (request, response) => {
-  const help = request.body?.help
+  const { help, sure } = request.body ?? {}
   // A browser can send anything, so check each answer here.
-  if (!Object.hasOwn(labels, help)) return response.redirect(303, '/phone.html')
-  answers.push(help)
+  const isGood = Object.hasOwn(labels, help) && ['1', '2', '3'].includes(sure)
+  if (!isGood) return response.redirect(303, '/phone.html')
+  answers.push({ help, sure })
   response.redirect(303, '/sent.html')
 })
 
 app.get('/results.json', (request, response) => {
   const rows = Object.entries(labels).map(([value, label]) => {
-    const count = answers.filter((answer) => answer === value).length
+    const count = answers.filter(({ help }) => help === value).length
     return { label, count }
   })
   response.json(rows)

@@ -14,6 +14,7 @@
 <a slot="nav" href="index.html">Start</a>
 <a slot="nav" href="app.html">A whole app</a>
 <a slot="nav" href="look.html">The look</a>
+<a slot="nav" href="themes.html">Your own colours</a>
 <div class="columns">
 <article>
 <h1>ubc-message</h1>
@@ -50,6 +51,12 @@
 </figure>
 </section>
 
+<h2 id="show">Show a message from a script</h2>
+<ol>
+<li>Write the message in the page, with its words inside it and with <code>hidden</code>.</li>
+<li>Take away <code>hidden</code> when it is time: <code>message.hidden = false</code>. A screen reader then says the words.</li>
+</ol>
+<p>To change what it says, change its text. <a href="app.html#fails">A whole app</a> has an example for a send that fails.</p>
 <h2 id="kinds">The four kinds</h2>
 <ul>
 <li><code>failed</code>: say what happened, and what to do now. It stays.</li>

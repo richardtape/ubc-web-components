@@ -14,6 +14,7 @@
 <a slot="nav" href="index.html">Start</a>
 <a slot="nav" href="app.html">A whole app</a>
 <a slot="nav" href="look.html">The look</a>
+<a slot="nav" href="themes.html">Your own colours</a>
 <div class="columns">
 <article>
 <h1>ubc-choice</h1>
@@ -58,11 +59,17 @@
 </figure>
 </section>
 
-<p>You write the inputs, the <code>&lt;form&gt;</code> and the button. The element has no <code>value</code>: read the answer from the form.</p>
+<p>You write the inputs, the <code>&lt;form&gt;</code> and the button. They are ordinary HTML:</p>
+<ul>
+<li>The form posts the answer, and <code>FormData</code> reads it. The element has no <code>value</code>.</li>
+<li>Write <code>required</code> on <code>ubc-choice</code> only. The inputs do not need it.</li>
+<li>A script can change the words and <code>disabled</code> of a choice at any time.</li>
+</ul>
 <h2 id="secret">Never put the right answer in a page that still asks</h2>
 <p>A student can read the HTML and the scripts of a page. So keep the right answer on the server, and mark the answer there.</p>
 <h2 id="kinds">More than one answer, or a rating</h2>
 <p>Write <code>kind="many"</code> with checkboxes. Write <code>kind="rating"</code> with radio buttons, for at most ten numbers.</p>
+<p>In a rating, put the words of each end in the label of its number: <code>1 &lt;small&gt;Not sure&lt;/small&gt;</code>. Do not put them in the question.</p>
 <section class="example">
 <h3>More than one answer</h3>
 <div class="live phone"><iframe src="examples/choice/many.html" title="Example: More than one answer" loading="lazy"></iframe></div>
@@ -161,6 +168,7 @@
 </section>
 
 <h2 id="times">Choices in groups, and choices that are not available</h2>
+<p>Write <code>disabled</code> on the input, and the reason in <code>&lt;small&gt;</code> in its label. Do not take the choice away.</p>
 <section class="example">
 <h3>A time to meet</h3>
 <div class="live phone"><iframe src="examples/choice/times.html" title="Example: A time to meet" loading="lazy"></iframe></div>

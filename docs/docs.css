@@ -39,9 +39,9 @@ nav a[aria-current] { font-weight: 800; text-decoration: underline 3px }
 .live { overflow: hidden; border: 1px solid var(--ubc-color-line); border-radius: var(--ubc-radius) }
 .live iframe { display: block; inline-size: 100%; block-size: 24rem; border: 0 }
 .live.phone { max-inline-size: 24.5rem }
-/* A projector is 1280 by 720. docs.js makes it small enough for the page, and gives the size. */
-.live.stage.is-small { aspect-ratio: 16 / 9 }
-.live.stage.is-small iframe { inline-size: 1280px; block-size: 720px; transform: scale(var(--scale)); transform-origin: 0 0 }
+/* A projector or a laptop is 1280 by 720. docs.js makes it small enough for the page, and gives the size. */
+.live.is-small { aspect-ratio: 16 / 9 }
+.live.is-small iframe { inline-size: 1280px; block-size: 720px; transform: scale(var(--scale)); transform-origin: 0 0 }
 .alone { margin-block: var(--ubc-space-1) }
 .alone a, summary { display: inline-flex; align-items: center; min-block-size: 2.75rem }
 summary { gap: 0.5em; color: var(--ubc-color-action); font-weight: 700; cursor: pointer }
