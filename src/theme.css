@@ -507,7 +507,7 @@ An element sets these values for the elements inside it. Read them, and do not s
   ubc-app > [slot="footer"] { margin: 0 }
   ubc-app > [slot="aside"]:not([slot="aside"] ~ *), ubc-app > [slot="aside"] > :first-child { margin-block-start: 0 }
   ubc-app > [slot="aside"] ~ :is(div, section, nav)[slot="aside"] { margin-block-start: var(--ubc-space-5) }
-  ubc-app > [slot="aside"] code { display: block; font: inherit; font-size: 3.25rem; font-weight: var(--ubc-heading-weight, 800); letter-spacing: 0.06em; line-height: 1.15 }
+  :is(ubc-app > [slot="aside"] .join-code, ubc-app > .join-code[slot="aside"]) { display: block; font: inherit; font-size: 3.25rem; font-weight: var(--ubc-heading-weight, 800); letter-spacing: 0.06em; line-height: 1.15 }
   :is(ubc-app > a[slot="footer"], ubc-app > [slot="footer"] a) { color: inherit }
   :is(ubc-app:defined > a[slot="footer"], ubc-app:defined > [slot="footer"] a):focus-visible { outline-color: var(--ubc-footer-text, var(--ubc-color-muted)) }
 
@@ -546,7 +546,8 @@ An element sets these values for the elements inside it. Read them, and do not s
   }
   ubc-stage > [slot="title"] + [slot="title"] { margin-block-start: 0.5em }
   ubc-stage > [slot="aside"] { max-inline-size: 100%; margin: 0 }
-  ubc-stage > [slot="aside"] code { font: inherit; font-size: 1.5em; font-weight: 800; letter-spacing: 0.06em; margin-inline-start: 0.1em }
+  :is(ubc-stage > [slot="aside"] :is(code, .join-code), ubc-stage > .join-code[slot="aside"]) { font: inherit; font-size: 1.5em; font-weight: 800; letter-spacing: 0.06em; margin-inline-start: 0.1em }
+  :is(ubc-app, ubc-stage) > .join-code[slot="aside"] code { margin: 0; font: inherit }
   ubc-stage > :not([slot]):not(:has(~ :not([slot]))) { margin-block-end: 0 }
 
   /* A table on a stage, alone or in a chart whose script did not load: large rows. In a row with a name and one more

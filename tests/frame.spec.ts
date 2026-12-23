@@ -192,6 +192,31 @@ test.describe('the column', () => {
       '', 'Send my answer', 'Open your group', 'Accessibility', 'Privacy'])
   })
 
+  test('a tall column shows the link to this page, at load and when the mark moves, and the page stays', async ({ page }) => {
+    await visit(page, `${course}`, 1200, 400)
+    const last = page.getByRole('link', { name: 'Office hours' })
+    await expect(last).not.toBeInViewport()
+    await page.evaluate(() => {
+      for (let i = 0; i < 40; i++) document.querySelector('ubc-app')!.append(Object.assign(document.createElement('p'), { textContent: 'More to read.' }))
+      scrollTo(0, 500)
+      history.pushState(null, '', '?page=office-hours')
+    })
+    await expect(last).toHaveAttribute('aria-current', 'page')
+    await expect(last).toBeInViewport({ ratio: 1 })
+    expect(await page.evaluate(() => scrollY)).toBe(500)
+    // A person who then scrolls the column keeps their place when the page updates.
+    const top = () => page.locator('ubc-app .links').evaluate((el) => el.scrollTop)
+    await page.locator('ubc-app .links').evaluate((el) => { el.scrollTop = 0 })
+    await page.locator('ubc-app').evaluate((el) => { el.setAttribute('person', 'Sam') })
+    await settle(page)
+    expect(await top()).toBe(0)
+    // A new page.
+    await page.evaluate(() => { const app = document.querySelector('ubc-app')!; app.replaceWith(app.cloneNode(true)) })
+    await settle(page)
+    await expect(last).toBeInViewport({ ratio: 1 })
+    expect(await page.evaluate(() => scrollY)).toBe(500)
+  })
+
   test('it becomes a menu when the content would be too narrow, also with large text', async ({ page }) => {
     await visit(page, course, 1024)
     await expect(menuButton(page)).toHaveCount(0)
@@ -219,7 +244,11 @@ test.describe('the column', () => {
 })
 
 test.describe('the menu', () => {
-  const lines = (page: Page) => page.locator('ubc-app header').evaluate((el) => Math.round(el.getBoundingClientRect().height / 44))
+  /** The lines of the name and the links. The person can be on one more. */
+  const lines = (page: Page) => page.locator('ubc-app').evaluate((app) => {
+    const middle = (el: Element) => { const { top, bottom } = el.getBoundingClientRect(); return Math.round((top + bottom) / 20) }
+    return new Set([app.shadowRoot!.querySelector('.name')!, ...[...app.querySelectorAll(':scope > a[slot="nav"]')].filter((el) => el.checkVisibility())].map(middle)).size
+  })
 
   test('two or three links stay along the top on a phone, and eight go behind a button', async ({ page }) => {
     await visit(page, signedIn, 390, 844)
@@ -229,11 +258,108 @@ test.describe('the menu', () => {
     await expect(menuButton(page)).toHaveCount(0)
     await resize(page, 320)
     await expect(menuButton(page)).toHaveCount(0)
-    for (const [width, isMenu] of [[1440, false], [1024, false], [768, true], [390, true], [320, true]] as const) {
+    for (const [width, isMenu] of [[1440, false], [1024, false], [768, false], [390, true], [320, true]] as const) {
       await visit(page, manyLinks, width)
       await expect(menuButton(page)).toHaveCount(isMenu ? 1 : 0)
       expect(await lines(page), `${width}`).toBeLessThanOrEqual(2)
     }
+  })
+
+  test('from 320 to 1440 px there is one change at most, from the menu to the top, for two to ten links', async ({ page }) => {
+    test.setTimeout(120_000)
+    await visit(page, signedIn)
+    const found = await page.evaluate(async (address) => {
+      // One window for each number of links, so all of them change their width together.
+      const frames = await Promise.all(Array.from({ length: 9 }, async (_, i) => {
+        const frame = document.createElement('iframe')
+        frame.src = address
+        await new Promise((done) => { frame.onload = done; document.body.append(frame) })
+        const app = frame.contentDocument!.querySelector('ubc-app')!
+        while (app.querySelectorAll('a[slot="nav"]').length > i + 2) app.querySelector('a[slot="nav"]:last-of-type')!.remove()
+        while (app.querySelectorAll('a[slot="nav"]').length < i + 2) app.append(Object.assign(frame.contentDocument!.createElement('a'), { slot: 'nav', href: `?more=${app.children.length}`, textContent: 'Reports' }))
+        return { frame, button: app.shadowRoot!.querySelector('button')!, looks: [] as string[] }
+      }))
+      const drawn = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done)))
+      await drawn()
+      for (let width = 320; width <= 1440; width++) {
+        for (const { frame } of frames) frame.style.width = `${width}px`
+        await drawn()
+        for (const { button, looks } of frames) {
+          const look = button.checkVisibility() ? 'menu' : 'top'
+          if (looks.at(-1)?.split(' ')[0] !== look) looks.push(`${look} from ${width}`)
+        }
+      }
+      return frames.map(({ looks }) => looks)
+    }, `/${manyLinks}`)
+    for (const [i, looks] of found.entries()) expect(looks.map((each) => each.split(' ')[0]), `${i + 2} links: ${looks.join(', ')}`).toEqual(looks.length === 1 ? ['top'] : ['menu', 'top'])
+    expect(found.some((looks) => looks.length === 2)).toBe(true)
+  })
+
+  test('links that the app hides, or shows again, count again', async ({ page }) => {
+    await visit(page, manyLinks, 390)
+    const hide = async (from: number, hidden: boolean) => {
+      await navLinks(page).evaluateAll((all, [from, hidden]) => all.slice(from as number).forEach((el) => { (el as HTMLElement).hidden = hidden as boolean }), [from, hidden])
+      await settle(page)
+    }
+    await expect(menuButton(page)).toBeVisible()
+    await hide(2, true)
+    await expect(menuButton(page)).toHaveCount(0)
+    await hide(0, true)
+    await expect(page.getByRole('navigation')).toHaveCount(0)
+    await hide(0, false)
+    await expect(menuButton(page)).toBeVisible()
+  })
+
+  const fill = (page: Page) => page.locator('ubc-app').evaluate((app) => {
+    for (let i = 0; i < 80; i++) app.append(Object.assign(document.createElement('p'), { textContent: 'More to read.' }))
+  })
+  const scrolled = (page: Page) => page.evaluate(() => scrollY)
+
+  test('a window that changes size does not take a person who reads back to the top', async ({ page }) => {
+    // The focus is on the button, out of view.
+    for (const follow of [false, true]) {
+      await visit(page, manyLinks, 390, 844)
+      await fill(page)
+      await page.evaluate(() => addEventListener('click', (event) => event.preventDefault())) // an app that does not load a page
+      await menuButton(page).click()
+      if (follow) await page.getByRole('link', { name: 'Groups' }).click()
+      else await page.keyboard.press('Escape')
+      expect((await focused(page)).name).toBe('Menu')
+      await page.evaluate(() => scrollTo(0, 1500))
+      await resize(page, 1100, 390)
+      expect((await focused(page)).name).toBe('Trips')
+      expect(await scrolled(page)).toBeGreaterThan(1300)
+      await page.evaluate(() => scrollTo(0, 1500))
+      await resize(page, 390, 844)
+      expect((await focused(page)).name).toBe('Menu')
+      expect(await scrolled(page)).toBeGreaterThan(1300)
+    }
+    // The focus is on a link of the column, which stays in view while the page scrolls.
+    await visit(page, course, 1180, 820)
+    await fill(page)
+    await page.getByRole('link', { name: 'Readings' }).focus()
+    await page.evaluate(() => scrollTo(0, 1500))
+    await settle(page)
+    await resize(page, 820, 1180)
+    expect((await focused(page)).name).toBe('Menu')
+    expect(await scrolled(page)).toBeGreaterThan(1300)
+    await resize(page, 1180, 820)
+    expect((await focused(page)).name).toBe('This week')
+    expect(await scrolled(page)).toBeGreaterThan(1300)
+  })
+
+  test('the page keeps its place while a link changes in an open menu that is longer than the page', async ({ page }) => {
+    await visit(page, manyLinks, 390, 300)
+    await page.evaluate(() => document.querySelectorAll('ubc-app > :not([slot], h1)').forEach((el) => el.remove()))
+    await settle(page)
+    await menuButton(page).click()
+    await page.evaluate(() => scrollTo(0, 9999))
+    const before = await scrolled(page)
+    expect(before).toBeGreaterThan(100)
+    await navLinks(page).first().evaluate((el) => { el.textContent = 'All trips' })
+    await settle(page)
+    expect(await scrolled(page)).toBe(before)
+    await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'true')
   })
 
   test('it goes by what fits: longer words need the button, and shorter words do not', async ({ page }) => {
@@ -560,7 +686,7 @@ test.describe('the aside', () => {
     await visit(page, presenter)
     await page.locator('ubc-app').evaluate((app) => {
       app.querySelectorAll('[slot="aside"]').forEach((el) => el.remove())
-      app.insertAdjacentHTML('beforeend', '<h2 slot="aside">Join</h2><p slot="aside">poll.example.ca <code>KMPT</code></p><h2 slot="aside">Questions</h2><p slot="aside">Four</p>')
+      app.insertAdjacentHTML('beforeend', '<h2 slot="aside">Join</h2><p slot="aside">poll.example.ca <code class="join-code">KMPT</code></p><h2 slot="aside">Questions</h2><p slot="aside">Four</p>')
     })
     await settle(page)
     const all = (await words(page)).filter(({ part }) => part === 'aside')
@@ -568,6 +694,25 @@ test.describe('the aside', () => {
     expect(gap('Join', 'poll.example.ca')).toBeLessThan(20)
     expect(gap('KMPT', 'Questions')).toBeGreaterThan(30)
     expect(Math.abs((await page.locator('h2').first().boundingBox())!.y - (await page.locator('h1').boundingBox())!.y)).toBeLessThan(5)
+  })
+
+  test('code in a sentence stays in its line, and class="join-code" makes a large code, in the aside of a stage too', async ({ page }) => {
+    await visit(page, presenter)
+    await page.locator('ubc-app').evaluate((app) => app.insertAdjacentHTML('beforeend', '<p slot="aside" id="sentence">Run <code>git status</code> first.</p><p slot="aside" class="join-code">WXYZ</p>'))
+    await settle(page)
+    const size = (selector: string) => page.locator(selector).evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
+    expect((await page.locator('#sentence').boundingBox())!.height).toBeLessThan(30)
+    expect(await size('#sentence code')).toBeLessThanOrEqual(16)
+    expect(await size('code.join-code')).toBeGreaterThan(40)
+    expect(await size('p.join-code')).toBeGreaterThan(40)
+    await visit(page, 'examples/stage/light.html')
+    const plain = await size('ubc-stage code')
+    await page.locator('ubc-stage code').evaluate((el) => { el.classList.add('join-code') })
+    expect(await size('ubc-stage code')).toBe(plain)
+    await page.locator('ubc-stage code').evaluate((el) => { el.replaceWith(Object.assign(document.createElement('span'), { className: 'join-code', textContent: 'KMPT' })) })
+    expect(await size('ubc-stage .join-code')).toBe(plain)
+    await page.locator('ubc-stage .join-code').evaluate((el) => { el.parentElement!.outerHTML = '<p slot="aside" class="join-code"><code>KMPT</code></p>' })
+    for (const each of ['ubc-stage p.join-code', 'ubc-stage code']) expect(await size(each), each).toBe(plain)
   })
 
   test('the app can give its name, and with no aside nothing shows', async ({ page }) => {

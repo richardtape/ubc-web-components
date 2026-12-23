@@ -18,6 +18,7 @@ const matters = ({ target, attributeName, addedNodes, removedNodes }: MutationRe
 
 /** Where the links are: along the top, in a column on the left, or behind the Menu button. */
 type Place = 'bar' | 'column' | 'menu'
+type Focus = { part: 'button' | 'link'; canScroll: boolean }
 const places: Place[] = ['bar', 'column', 'menu']
 
 /** Makes this part a landmark with a name, unless the page put its own landmark of that kind in the slot. */
@@ -40,7 +41,7 @@ function landmark(part: Element, kind: string, name: string | null, slotted: Ele
  * @attr {string} aside-name - The name of the aside, for a person who uses a screen reader. The default is "Details".
  * @slot - The content of the page.
  * @slot nav - Links to the main pages: `<a slot="nav" href="…">`. A group of links is one element that holds a heading and links: `<div slot="nav"><h2>…</h2><ul>…</ul></div>`. The link to this page gets `aria-current="page"`, unless the app sets `aria-current` on a link itself. A link with a hash, such as `/#grades`, never gets it: the app sets it.
- * @slot aside - Things beside the content, such as a join code. They go below the content when there is little room.
+ * @slot aside - Things beside the content. They go below the content when there is little room. `class="join-code"` on a paragraph or on a `<code>` makes a large code to join with.
  * @slot footer - The footer. Nothing shows when the slot is empty.
  * @csspart header - The header.
  * @csspart content - The area around the content.
@@ -186,6 +187,7 @@ export class UbcApp extends UbcElement {
   #links = Object.assign(document.createElement('slot'), { name: 'nav' })
   #person = document.createElement('span')
   #sign = document.createElement('a')
+  #frame = document.createElement('div')
   #header = document.createElement('header')
   #who = document.createElement('div')
   #body = document.createElement('div')
@@ -200,6 +202,8 @@ export class UbcApp extends UbcElement {
   #open: AbortController | undefined
   /** The link that this element marked. */
   #marked: HTMLAnchorElement | undefined
+  /** The address of the marked link that the column showed last. */
+  #shown: string | undefined
   #again = () => this.changed()
   #sizes = new ResizeObserver(this.#again)
 
@@ -244,15 +248,15 @@ export class UbcApp extends UbcElement {
     this.#body.className = 'body'
     this.#body.append(rest)
 
-    const frame = Object.assign(document.createElement('div'), { className: 'frame' })
-    frame.append(this.#header, this.#body)
+    this.#frame.className = 'frame'
+    this.#frame.append(this.#header, this.#body)
     const probe = Object.assign(document.createElement('div'), { className: 'probe' })
     this.#room.className = 'room'
     probe.append(this.#room)
-    this.shadowRoot.append(skip, frame, probe)
+    this.shadowRoot.append(skip, this.#frame, probe)
     for (const each of [this.#links, slot, this.#beside, this.#below]) each.addEventListener('slotchange', this.#again)
     new MutationObserver((records) => { if (records.some(matters)) this.changed() })
-      .observe(this, { subtree: true, childList: true, characterData: true, attributeFilter: ['aria-current', 'href', 'role'] })
+      .observe(this, { subtree: true, childList: true, characterData: true, attributeFilter: ['aria-current', 'hidden', 'href', 'role'] })
   }
 
   connectedCallback(): void {
@@ -285,7 +289,8 @@ export class UbcApp extends UbcElement {
     const linksOf = (each: Element) => (each instanceof HTMLAnchorElement ? [each] : [...each.querySelectorAll('a')])
     const links = inNav.flatMap(linksOf)
     if (inNav.some((each) => linksOf(each).length === 0)) this.warn('takes links in its nav slot, or groups that hold links: write <a slot="nav" href="…">.')
-    this.#nav.hidden = links.length === 0
+    const seen = links.filter((link) => link.closest('[hidden], ubc-app') === this)
+    this.#nav.hidden = seen.length === 0
     landmark(this.#nav, 'navigation', 'Main', inNav)
     this.#mark(links)
 
@@ -299,7 +304,15 @@ export class UbcApp extends UbcElement {
 
     const layout = this.getAttribute('layout') ?? 'top'
     if (layout !== 'top' && layout !== 'side') this.warn('layout is "top" or "side".')
-    this.#put(links.length === 0 ? 'bar' : layout === 'side' ? this.#sideOrMenu() : this.#barOrMenu(links), links)
+    const focus = this.#focusInLinks(links)
+    // While the element measures, the open menu is out of its place. The page keeps its height, so the browser does not scroll it.
+    if (this.#open) {
+      const frame = this.#frame.getBoundingClientRect()
+      this.#frame.style.minBlockSize = `${Math.max(frame.bottom, this.#list.getBoundingClientRect().bottom) - frame.top}px`
+    }
+    this.#put(seen.length === 0 ? 'bar' : layout === 'side' ? this.#sideOrMenu() : this.#barOrMenu(seen), seen, focus)
+    this.#frame.style.minBlockSize = ''
+    this.#showMarkInColumn(links)
   }
 
   // The two methods below decide by the room and the words only, never by where the links are now. So the layout cannot
@@ -313,8 +326,8 @@ export class UbcApp extends UbcElement {
   }
 
   /** Puts the links along the top for a moment, before the browser draws, and looks. The browser shows a scrollbar in that
-   * moment too, if the page needs one. The links fit when the header needs at
-   * most two lines. On a phone, the person has a line of their own, and that line does not count: a menu would keep it. */
+   * moment too, if the page needs one. The links fit when they need at most two lines with the name. The line of the person
+   * does not count: a menu would keep it. */
   #barOrMenu(links: HTMLAnchorElement[]): Place {
     if (this.#nav.parentElement !== this.#header) this.#name.after(this.#nav)
     const wasHidden = this.#list.hidden
@@ -323,19 +336,27 @@ export class UbcApp extends UbcElement {
     const nav = this.#list.getBoundingClientRect()
     const line = Math.min(...links.map((link) => link.getBoundingClientRect().height).filter((height) => height > 0))
     const isBelowName = nav.top >= this.#name.getBoundingClientRect().bottom - 1
-    const isPersonBelow = matchMedia('(width >= 30rem)').matches && this.#who.getBoundingClientRect().top >= nav.bottom - 1
     this.#list.hidden = wasHidden
-    return Math.round(nav.height / line) + Number(isBelowName) + Number(isPersonBelow) > 2 ? 'menu' : 'bar'
+    return Math.round(nav.height / line) + Number(isBelowName) > 2 ? 'menu' : 'bar'
   }
 
   #show(place: Place): void {
     for (const each of places) this.#states[each === place ? 'add' : 'delete'](each)
   }
 
+  /** Whether the focus is on the button or on a link, and whether the page can scroll to show where the focus goes next.
+   * It cannot when a person has scrolled away from the focus. In a column the links stay in view while a person reads
+   * further down, so there it cannot either. */
+  #focusInLinks(links: HTMLAnchorElement[]): Focus | undefined {
+    const link = links.find((each) => each === document.activeElement)
+    const part = this.shadowRoot.activeElement === this.#button ? this.#button : link
+    if (!part) return undefined
+    const { top, bottom } = part.getBoundingClientRect()
+    return { part: link ? 'link' : 'button', canScroll: bottom > 0 && top < innerHeight && this.#nav.parentElement === this.#header }
+  }
+
   /** Puts the links in their place. The order of the parts is the order that a person sees, so the Tab key follows it. */
-  #put(place: Place, links: HTMLAnchorElement[]): void {
-    const isOnButton = this.shadowRoot.activeElement === this.#button
-    const isOnLink = links.some((link) => link === document.activeElement)
+  #put(place: Place, links: HTMLAnchorElement[], focus: Focus | undefined): void {
     if (place === 'bar' && this.#name.nextSibling !== this.#nav) this.#name.after(this.#nav)
     if (place === 'menu' && this.#header.lastChild !== this.#nav) this.#header.append(this.#nav)
     if (place === 'column' && this.#body.firstChild !== this.#nav) this.#body.prepend(this.#nav)
@@ -344,8 +365,19 @@ export class UbcApp extends UbcElement {
     this.#button.hidden = place !== 'menu'
     this.#list.hidden = place === 'menu' && !this.#open
     // The focus never stays on a part that does not show now.
-    if (isOnButton && place !== 'menu') links[0]?.focus()
-    if (isOnLink && this.#list.hidden) this.#button.focus()
+    const how = { preventScroll: !focus?.canScroll }
+    if (focus?.part === 'button' && place !== 'menu') links[0]?.focus(how)
+    if (focus?.part === 'link' && this.#list.hidden) this.#button.focus(how)
+  }
+
+  /** A tall column scrolls to the link to this page when the mark is new. Only the column scrolls, never the page. */
+  #showMarkInColumn(links: HTMLAnchorElement[]): void {
+    const link = this.#nav.parentElement === this.#body ? links.find((each) => each.ariaCurrent && each.ariaCurrent !== 'false') : undefined
+    if (link?.href === this.#shown) return
+    this.#shown = link?.href
+    if (!link) return
+    const [column, mark] = [this.#list.getBoundingClientRect(), link.getBoundingClientRect()]
+    if (mark.top < column.top || mark.bottom > column.bottom) this.#list.scrollTop += (mark.top + mark.bottom - column.top - column.bottom) / 2
   }
 
   #openMenu(open: boolean): void {
