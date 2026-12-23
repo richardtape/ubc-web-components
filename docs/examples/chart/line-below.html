@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live poll, projector with a line below each answer</title>
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <link rel="stylesheet" href="line-below.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <ubc-stage>
+    <h1 slot="title">Which gas contributes most to Earth’s natural greenhouse effect?</h1>
+    <p slot="title">10 answers so far</p>
+
+    <ubc-chart>
+      <table>
+        <tr><th scope="row">Water vapour</th><td>5</td></tr>
+        <tr><th scope="row">Carbon dioxide</th><td>3</td></tr>
+        <tr><th scope="row">Methane</th><td>1</td></tr>
+        <tr><th scope="row">Ozone</th><td>1</td></tr>
+        <tr><th scope="row">Nitrogen</th><td>0</td></tr>
+      </table>
+    </ubc-chart>
+
+    <p slot="aside">Join at <strong>poll.example.ca</strong></p>
+    <p slot="aside">Code <code>KMPT</code></p>
+  </ubc-stage>
+</body>
+</html>

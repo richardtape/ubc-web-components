@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ubc-message, UBC Web Components</title>
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<ubc-app name="UBC Web Components">
+<a slot="nav" href="index.html">Start</a>
+<a slot="nav" href="app.html">A whole app</a>
+<a slot="nav" href="look.html">The look</a>
+<div class="columns">
+<article>
+<h1>ubc-message</h1>
+<p class="lead">What the page says to a person: it is saved, it failed, or there is nothing here yet. A screen reader says it too.</p>
+<h2 id="not">When not to use it</h2>
+<ul>
+<li>Do not use it for a wrong answer in a form. The browser and <a href="ubc-choice.html">ubc-choice</a> already show that beside the answer.</li>
+<li>Do not use it for ordinary text. Write a paragraph.</li>
+<li>Do not use it to ask a question. Use a <code>&lt;dialog&gt;</code>.</li>
+</ul>
+<h2 id="smallest">The smallest example</h2>
+<section class="example">
+<h3>It failed</h3>
+<div class="live wide"><iframe src="examples/message/smallest.html" title="Example: It failed" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/message/smallest.html">Open this example alone</a></p>
+<figure class="code">
+<figcaption><span>smallest.html</span> <button type="button" class="quiet" data-copy="code-1" aria-label="Copy smallest.html" hidden>Copy</button></figcaption>
+<pre><code id="code-1">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Not sent, Live poll&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Live poll&quot;&gt;
+    &lt;h1&gt;Your answer&lt;/h1&gt;
+    &lt;ubc-message kind=&quot;failed&quot;&gt;We could not send your answer. Send it again.&lt;/ubc-message&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</section>
+
+<h2 id="kinds">The four kinds</h2>
+<ul>
+<li><code>failed</code>: say what happened, and what to do now. It stays.</li>
+<li><code>saved</code>: say what is saved. It goes away after 6 seconds.</li>
+<li><code>empty</code>: say what will be here, and give the button that starts it. It stays.</li>
+<li><code>info</code>: say something that the person must know. It stays. This is the default.</li>
+</ul>
+<section class="example">
+<h3>Nothing here yet</h3>
+<div class="live wide"><iframe src="examples/message/empty.html" title="Example: Nothing here yet" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/message/empty.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>empty.html</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy empty.html" hidden>Copy</button></figcaption>
+<pre><code id="code-2">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Question sets, Live poll&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Live poll&quot; person=&quot;Ada Lee&quot; sign-out=&quot;#signed-out&quot;&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;empty.html&quot;&gt;Question sets&lt;/a&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;#reports&quot;&gt;Reports&lt;/a&gt;
+
+    &lt;h1&gt;Question sets&lt;/h1&gt;
+
+    &lt;ubc-message kind=&quot;empty&quot;&gt;
+      &lt;h2&gt;Write your first question&lt;/h2&gt;
+      &lt;p&gt;A set holds the questions for one class. You can change it until the class starts.&lt;/p&gt;
+      &lt;p&gt;&lt;button&gt;New question set&lt;/button&gt;&lt;/p&gt;
+    &lt;/ubc-message&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>It is saved, and a script says it again</h3>
+<div class="live wide"><iframe src="examples/message/saved.html" title="Example: It is saved, and a script says it again" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/message/saved.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>saved.html</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy saved.html" hidden>Copy</button></figcaption>
+<pre><code id="code-3">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Question settings, Live poll&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;saved.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Live poll&quot; person=&quot;Ada Lee&quot; sign-out=&quot;#signed-out&quot;&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;#sets&quot;&gt;Question sets&lt;/a&gt;
+
+    &lt;h1&gt;Change this question&lt;/h1&gt;
+    &lt;ubc-message kind=&quot;saved&quot;&gt;We saved your question.&lt;/ubc-message&gt;
+
+    &lt;form action=&quot;saved.html&quot;&gt;
+      &lt;label&gt;Question &lt;input name=&quot;question&quot; value=&quot;What did you find hard this week?&quot;&gt;&lt;/label&gt;
+      &lt;label&gt;Minutes to answer &lt;input name=&quot;minutes&quot; type=&quot;number&quot; value=&quot;5&quot; min=&quot;1&quot; max=&quot;60&quot;&gt;&lt;/label&gt;
+      &lt;button&gt;Save&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>saved.js</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy saved.js" hidden>Copy</button></figcaption>
+<pre><code id="code-4">// Setting the words again shows the message again, also when they are the same words.
+document.querySelector('form').addEventListener('submit', (event) =&gt; {
+  event.preventDefault()
+  document.querySelector('ubc-message').textContent = 'We saved your question.'
+})</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2>More examples</h2>
+<section class="example">
+<h3>Your answer, Weekly quiz</h3>
+<div class="live wide"><iframe src="examples/message/failed.html" title="Example: Your answer, Weekly quiz" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/message/failed.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>failed.html</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy failed.html" hidden>Copy</button></figcaption>
+<pre><code id="code-5">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Your answer, Weekly quiz&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Weekly quiz&quot; person=&quot;Sam Okafor&quot; sign-out=&quot;#signed-out&quot;&gt;
+    &lt;h1&gt;What did you find hard this week?&lt;/h1&gt;
+
+    &lt;ubc-message kind=&quot;failed&quot;&gt;
+      &lt;p&gt;We could not send your answer. It is still here, so check your connection and send it again.&lt;/p&gt;
+    &lt;/ubc-message&gt;
+
+    &lt;form action=&quot;failed.html&quot;&gt;
+      &lt;label&gt;Your answer &lt;textarea name=&quot;answer&quot;&gt;Why clouds can cool and warm at the same time&lt;/textarea&gt;&lt;/label&gt;
+      &lt;button&gt;Send again&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+<section class="example">
+<h3>Week 4, Weekly quiz</h3>
+<div class="live wide"><iframe src="examples/message/info.html" title="Example: Week 4, Weekly quiz" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/message/info.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>info.html</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy info.html" hidden>Copy</button></figcaption>
+<pre><code id="code-6">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Week 4, Weekly quiz&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Weekly quiz&quot; person=&quot;Sam Okafor&quot; sign-out=&quot;#signed-out&quot;&gt;
+    &lt;h1&gt;Week 4: Oceans&lt;/h1&gt;
+
+    &lt;ubc-message kind=&quot;info&quot;&gt;
+      This quiz closes on Friday at 5 pm. &lt;a href=&quot;#late&quot;&gt;Ask for more time&lt;/a&gt;
+    &lt;/ubc-message&gt;
+
+    &lt;p&gt;Six questions about how the ocean stores heat. You can stop and come back.&lt;/p&gt;
+    &lt;p&gt;&lt;button&gt;Start the quiz&lt;/button&gt;&lt;/p&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<h2 id="how">How it works</h2>
+<p>What the page says to a person: it is saved, it failed, or there is nothing here yet.</p>
+<p>To say something new, change the words. The same words again count as new: <code>message.textContent = 'Saved.'</code>.</p>
+
+<h2 id="reference">Reference</h2>
+<h3 id="attributes">Attributes</h3>
+<p>Write these in the HTML. A script changes them with <code>setAttribute</code>, <code>toggleAttribute</code> and <code>removeAttribute</code>. An attribute is not a property. For a <code>boolean</code>, write the name alone. With <code>="false"</code> it is still on.</p>
+<ubc-table><table aria-labelledby="attributes">
+<thead><tr><th scope="col">Name</th><th scope="col">Value</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>kind</code></th><td><code>&quot;empty&quot; | &quot;saved&quot; | &quot;failed&quot; | &quot;info&quot;</code></td><td>The default is &quot;info&quot;. &quot;saved&quot; goes after 6 s, unless it holds a link, a button or another control. The time stops while the pointer or the focus is on it. &quot;failed&quot; stays until the page changes it, and a screen reader says it at once. &quot;empty&quot; is for a place with nothing in it. Put a heading first, then one sentence, then the button that starts.</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+
+
+<h3 id="slots">Slots</h3>
+<ubc-table><table aria-labelledby="slots">
+<thead><tr><th scope="col">Slot</th><th scope="col">What goes in it</th></tr></thead>
+<tbody>
+<tr><th scope="row">No name</th><td>The words. With no words, the message does not show.</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+<h2 id="look">Change its look</h2>
+<p>Set a named value in your own stylesheet. <a href="look.html">The look</a> shows how, with an example.</p>
+<h3 id="own-values">Values of ubc-message</h3>
+<p>Each one changes only this element.</p>
+<ubc-table><table aria-labelledby="own-values">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-message-background</code></th><td>The background of ubc-message. The kind &quot;failed&quot; has the page colour and an edge. The kind &quot;empty&quot; has no box.</td><td><code>var(--ubc-color-surface)</code></td></tr>
+<tr><th scope="row"><code>--ubc-message-padding</code></th><td>The space inside it.</td><td><code>var(--ubc-space-3)</code></td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="shared-values">Shared values that it uses</h3>
+<p>Each one also changes other parts of the page.</p>
+<ubc-table><table aria-labelledby="shared-values">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-heading-weight</code></th><td>The weight of h1.</td><td><code>800</code></td></tr>
+<tr><th scope="row"><code>--ubc-heading-letter-spacing</code></th><td>The letter spacing of h1.</td><td><code>-0.028em</code></td></tr>
+<tr><th scope="row"><code>--ubc-surface-radius</code></th><td>The corners of a dialog or a surface.</td><td><code>var(--ubc-radius)</code></td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="base-values">Base values that it uses</h3>
+<p>Each one changes the whole page. <a href="look.html#base">The look</a> tells what they set.</p>
+<p><code>--ubc-color-page</code>, <code>--ubc-color-surface</code>, <code>--ubc-color-text</code>, <code>--ubc-color-muted</code>, <code>--ubc-color-focus</code>, <code>--ubc-color-good</code>, <code>--ubc-color-bad</code>, <code>--ubc-space-3</code>, <code>--ubc-space-4</code>, <code>--ubc-radius</code></p>
+
+<h3 id="parts">Parts</h3>
+<p>Use a part only when no named value does what you need. Write <code>ubc-message::part(box)</code> in your stylesheet.</p>
+<ubc-table><table aria-labelledby="parts">
+<thead><tr><th scope="col">Part</th><th scope="col">What it is</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>box</code></th><td>The box around the words.</td></tr>
+</tbody>
+</table></ubc-table>
+</article>
+<nav aria-label="Elements">
+<h2>Elements</h2>
+<ul>
+<li><a href="ubc-app.html">ubc-app</a></li>
+<li><a href="ubc-stage.html">ubc-stage</a></li>
+<li><a href="ubc-chart.html">ubc-chart</a></li>
+<li><a href="ubc-cards.html">ubc-cards</a></li>
+<li><a href="ubc-table.html">ubc-table</a></li>
+<li><a href="ubc-message.html" aria-current="page">ubc-message</a></li>
+<li><a href="ubc-choice.html">ubc-choice</a></li>
+<li><a href="ubc-writing.html">ubc-writing</a></li>
+</ul>
+</nav>
+</div>
+</ubc-app>
+</body>
+</html>

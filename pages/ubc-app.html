@@ -1,0 +1,16 @@
+<h1>ubc-app</h1>
+<p class="lead">The frame around your pages. It gives each page the name of the app, the main links, and the sign-in or the sign-out link.</p>
+<h2 id="not">When not to use it</h2>
+<ul>
+<li>Do not use it on a projector page. Use <a href="ubc-stage.html">ubc-stage</a>, alone in the page.</li>
+<li>Do not write a <code>&lt;header&gt;</code> or a skip link of your own. The frame has them.</li>
+</ul>
+<h2 id="smallest">The smallest example</h2>
+<!-- live app/smallest.html wide | A page with a name -->
+<h2 id="person">Who is signed in</h2>
+<p>Your server writes the name of the person in <code>person</code>. With no <code>person</code>, the frame shows the link to sign in.</p>
+<p>The frame only shows links. Your server does the sign-in, and it decides what each person can see.</p>
+<!-- live app/signed-in.html wide | A person is signed in -->
+<!-- live app/signed-out.html wide | Nobody is signed in -->
+<h2 id="links">Links to the main pages</h2>
+<p>Write each link as <code>&lt;a slot="nav" href="…"&gt;</code>, as a child of <code>ubc-app</code>. The frame marks the link to the page that is open.</p>

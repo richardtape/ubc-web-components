@@ -1,0 +1,37 @@
+<h1>ubc-table</h1>
+<p class="lead">A table that people can sort, search and read on a phone. On a phone, each row shows as a block.</p>
+<h2 id="not">When not to use it</h2>
+<ul>
+<li>For a short table that nobody sorts, an ordinary <code>&lt;table&gt;</code> is enough. It already has <a href="look.html#html">the look</a>.</li>
+<li>For one number for each answer, use <a href="ubc-chart.html">ubc-chart</a>.</li>
+<li>Do not use a table to put things beside each other.</li>
+</ul>
+<h2 id="smallest">The smallest example</h2>
+<!-- live table/smallest.html wide | A table to sort -->
+<p>Write <code>&lt;th scope="col"&gt;</code> for the heading of a column. Write <code>&lt;th scope="row"&gt;</code> for the cell that names its row.</p>
+<h2 id="data">Data from a script</h2>
+<p>Set <code>columns</code> one time. Set <code>rows</code> again each time the data changes.</p>
+<!-- live table/data.html wide | Columns and rows from a script -->
+<h2 id="order">A column with no sort button</h2>
+<p>The table sorts a column only when its order is certain. A wrong order is worse than no order. The console names each column that does not sort.</p>
+<p>Words sort by letter, and numbers sort by size. For other values, write the order in <code>data-sort</code> on each cell of the column:</p>
+<ul>
+<li>A date in words, such as “January 9”: <code>data-sort="2027-01-09"</code>.</li>
+<li>A time with am or pm, such as “1:15 pm”: <code>data-sort="13:15"</code>.</li>
+<li>A letter grade, such as “A-”: a number from your own scale, <code>data-sort="3.7"</code>.</li>
+<li>A cell with an input: its value, <code>data-sort="82"</code>. Set it again when a person changes the input.</li>
+<li>A section number, such as “3.10”: a number that you choose, <code>data-sort="310"</code>.</li>
+<li>An empty cell: <code>data-sort=""</code>. It is always last.</li>
+</ul>
+<p>Some words get a button, but the order is by letter. Give <code>data-sort</code> to days of the week, and to dates that start with the month.</p>
+<p>Marks such as “8/10” sort with no help, when each mark in the column is out of the same number.</p>
+<p>For <code>rows</code> from a script, write <code>sort: "dueDate"</code> in the column. Give each row a <code>dueDate</code>.</p>
+<h2 id="groups">Groups and totals</h2>
+<ul>
+<li>Put each group in its own <code>&lt;tbody&gt;</code>. Start it with <code>&lt;tr&gt;&lt;th scope="rowgroup" colspan="5"&gt;</code>. Each group sorts by itself.</li>
+<li>Put totals in a <code>&lt;tfoot&gt;</code>. A total in a <code>&lt;tbody&gt;</code> sorts with the other rows.</li>
+</ul>
+<!-- live table/orders.html wide | Dates, grades, inputs, groups and a total -->
+<h2 id="wide">Many columns</h2>
+<p>Write <code>scroll</code> when people compare many columns. The table then scrolls sideways, and the names stay in place.</p>
+<!-- live table/compare.html wide | Eight weeks beside each other -->

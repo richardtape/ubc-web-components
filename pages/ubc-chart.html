@@ -1,0 +1,22 @@
+<h1>ubc-chart</h1>
+<p class="lead">Bars that compare how many people gave each answer. Each bar shows its label and its number.</p>
+<h2 id="not">When not to use it</h2>
+<ul>
+<li>Do not use it for a change over time, or for two numbers in a row. It has one number for each label.</li>
+<li>Do not use it for numbers below zero.</li>
+<li>For what people wrote, use <a href="ubc-cards.html">ubc-cards</a>. For many columns, use <a href="ubc-table.html">ubc-table</a>.</li>
+</ul>
+<h2 id="smallest">The smallest example</h2>
+<!-- live chart/smallest.html wide | Three answers -->
+<h2 id="rows">Two ways to give the data</h2>
+<ul>
+<li>The server writes a table inside the chart. The table shows when the script does not load.</li>
+<li>A script sets <code>rows</code>, a list of <code>{ label, count }</code>. After that, the chart does not read the table.</li>
+</ul>
+<p>Each <code>count</code> must be a number: <code>3</code>, not <code>"3"</code>. When a row is wrong, the chart keeps its last good rows, and the console says why.</p>
+<!-- live chart/live.html stage | New answers arrive -->
+<h2 id="total">What a full bar is</h2>
+<p>A full bar is the sum of the counts. When a person can choose more than one answer, write the number of people in <code>total</code>.</p>
+<!-- live chart/long-answers.html wide | People chose one or more -->
+<h2 id="line">Another look</h2>
+<!-- live chart/line-below.html stage | A thin line below the words -->

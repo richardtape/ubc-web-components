@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Grades by section</title>
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+  <script type=module src=orders.js></script>
+</head>
+<body>
+  <ubc-app name="Climate Science 201" person="Ada Lee" sign-out="#sign-out">
+    <h1>Report grades by section</h1>
+    <p>Change a mark, then sort by it. Each section sorts by itself.</p>
+
+    <ubc-table sortable>
+      <table>
+        <caption>Report grades</caption>
+        <thead>
+          <tr><th scope="col">Student</th><th scope="col">Sent</th><th scope="col">Quiz</th><th scope="col">Letter</th><th scope="col">Mark</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="rowgroup" colspan="5">Section 101</th></tr>
+          <tr>
+            <th scope="row">Priya Raman</th>
+            <td data-sort="2027-01-09">January 9</td>
+            <td>8/10</td>
+            <td data-sort="3.7">A-</td>
+            <td data-sort="82"><input type="number" name="mark-1" value="82" aria-label="Mark of Priya Raman"></td>
+          </tr>
+          <tr>
+            <th scope="row">Owen Clarke</th>
+            <td data-sort="2026-12-18">December 18</td>
+            <td>9.5/10</td>
+            <td data-sort="4.3">A+</td>
+            <td data-sort="91"><input type="number" name="mark-2" value="91" aria-label="Mark of Owen Clarke"></td>
+          </tr>
+        </tbody>
+        <tbody>
+          <tr><th scope="rowgroup" colspan="5">Section 102</th></tr>
+          <tr>
+            <th scope="row">Mei Tanaka</th>
+            <td data-sort="2027-01-15">January 15</td>
+            <td>7/10</td>
+            <td data-sort="3.3">B+</td>
+            <td data-sort="78"><input type="number" name="mark-3" value="78" aria-label="Mark of Mei Tanaka"></td>
+          </tr>
+          <tr>
+            <th scope="row">Hugo Lindqvist</th>
+            <td data-sort="">Not sent</td>
+            <td></td>
+            <td data-sort=""></td>
+            <td data-sort=""><input type="number" name="mark-4" aria-label="Mark of Hugo Lindqvist"></td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr><th scope="row">Sent</th><td>3 of 4</td><td></td><td></td><td></td></tr>
+        </tfoot>
+      </table>
+    </ubc-table>
+  </ubc-app>
+</body>
+</html>

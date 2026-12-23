@@ -1,0 +1,23 @@
+/* Three tables with a look of their own. Only named values change.
+   To change every table of an app, set the values on :root. */
+.strong-headings {
+  --ubc-table-first-row-background: light-dark(#002145, #2b5a8e);
+  --ubc-table-first-row-text: #ffffff;
+  --ubc-table-first-row-line-width: 0px;
+  --ubc-table-first-column-background: light-dark(#cfdff2, #163f6b);
+}
+
+.line-beside {
+  --ubc-table-stripe: transparent;
+  --ubc-table-first-column-line-width: 2px;
+}
+
+/* Direction B: white, regular weight, thin lines. */
+.quiet-lines {
+  --ubc-table-stripe: transparent;
+  --ubc-table-line: var(--ubc-color-line);
+  --ubc-table-inset: 0px;
+  --ubc-table-first-row-weight: 500;
+  --ubc-table-first-row-line-width: 1px;
+  --ubc-table-first-column-weight: 400;
+}

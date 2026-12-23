@@ -15,14 +15,21 @@
     }
   },
   "types": "./dist/node.d.ts",
+  "customElements": "custom-elements.json",
   "files": [
-    "dist"
+    "dist",
+    "docs",
+    "SKILL.md",
+    "custom-elements.json",
+    "LICENSE",
+    "README.md"
   ],
   "bin": {
     "ubc-check-theme": "dist/scripts/check-theme.js"
   },
   "scripts": {
     "build": "node scripts/build.ts",
+    "docs": "node scripts/build.ts && node scripts/docs.ts",
     "types": "tsc",
     "test": "tsc && playwright test",
     "check-theme": "node scripts/check-theme.ts"

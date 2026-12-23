@@ -1,0 +1,56 @@
+/* The look of the documentation. It adds a layout to theme.css, and uses its named values for everything else. */
+:root { --ubc-page-width: 72rem }
+
+.columns { display: grid; gap: var(--ubc-space-6) }
+article { min-inline-size: 0; max-inline-size: 52rem }
+.lead { max-inline-size: 34em; margin-block-end: var(--ubc-space-4); font-size: var(--ubc-text-l); line-height: 1.4; text-wrap: pretty }
+article > h2 { margin-block-start: var(--ubc-space-6); scroll-margin-block-start: var(--ubc-space-3) }
+article > .lead + h2 { margin-block-start: var(--ubc-space-5) }
+article :is(ul, ol) { max-inline-size: 66ch; margin-block: 0 var(--ubc-space-3); padding-inline-start: 1.25em }
+article li + li { margin-block-start: var(--ubc-space-2) }
+td :is(p, ul):last-child { margin-block-end: 0 }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; overflow-wrap: anywhere }
+:is(p, li, td, dd) code { font-weight: 600 }
+:is(th, td) code { overflow-wrap: inherit } /* a word stays whole while its column can be wider */
+
+/* The list of the elements: on the left, or after the page when there is little room. */
+nav[aria-label="Elements"] { border-block-start: 1px solid var(--ubc-color-line); padding-block-start: var(--ubc-space-4) }
+nav h2 { margin-block: 0 var(--ubc-space-2); font-size: var(--ubc-text-m) }
+nav ul { margin: 0; padding: 0; list-style: none }
+nav li a { display: flex; align-items: center; min-block-size: 2.75rem; color: var(--ubc-color-text); text-decoration: none }
+nav li a:hover { text-decoration: underline 2px }
+nav a[aria-current] { font-weight: 800; text-decoration: underline 3px }
+@media (width < 60rem) { nav ul { columns: 9rem } }
+@media (width >= 60rem) {
+  .columns { grid-template-columns: 11rem minmax(0, 1fr) }
+  article { grid-column: 2; grid-row: 1 }
+  nav[aria-label="Elements"] { grid-column: 1; grid-row: 1; align-self: start; position: sticky; inset-block-start: var(--ubc-space-4); padding: 0; border: 0 }
+}
+
+.elements { margin: 0 0 var(--ubc-space-4) }
+.elements div { display: grid; gap: 0 var(--ubc-space-4); padding-block: var(--ubc-space-3); border-block-start: 1px solid var(--ubc-color-line) }
+.elements dt a { display: inline-flex; align-items: center; min-block-size: 1.5rem; font-weight: 800 }
+.elements dd { margin: 0 }
+@media (width >= 40rem) { .elements div { grid-template-columns: 9rem minmax(0, 1fr) } }
+
+/* An example: the page that runs, then its code. */
+.example { margin-block: var(--ubc-space-4) var(--ubc-space-5) }
+.example h3 { margin-block-end: var(--ubc-space-2) }
+.live { overflow: hidden; border: 1px solid var(--ubc-color-line); border-radius: var(--ubc-radius) }
+.live iframe { display: block; inline-size: 100%; block-size: 24rem; border: 0 }
+.live.phone { max-inline-size: 24.5rem }
+/* A projector is 1280 by 720. docs.js makes it small enough for the page, and gives the size. */
+.live.stage.is-small { aspect-ratio: 16 / 9 }
+.live.stage.is-small iframe { inline-size: 1280px; block-size: 720px; transform: scale(var(--scale)); transform-origin: 0 0 }
+.alone { margin-block: var(--ubc-space-1) }
+.alone a, summary { display: inline-flex; align-items: center; min-block-size: 2.75rem }
+summary { gap: 0.5em; color: var(--ubc-color-action); font-weight: 700; cursor: pointer }
+summary::before { content: ""; inline-size: 0.5em; block-size: 0.7em; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%) }
+[open] > summary::before { rotate: 90deg }
+summary::-webkit-details-marker { display: none }
+
+.code { margin: 0 0 var(--ubc-space-3) }
+figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--ubc-space-3); min-block-size: 3.5rem; font-weight: 650 }
+figcaption [role="status"] { margin-inline-start: auto; font-weight: 400 }
+pre { margin: 0 0 var(--ubc-space-3); padding: var(--ubc-space-3); border-radius: var(--ubc-radius); background: var(--ubc-color-surface); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2 }
+pre code { font-size: 0.875rem }

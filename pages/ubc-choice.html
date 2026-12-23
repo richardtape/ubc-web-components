@@ -1,0 +1,23 @@
+<h1>ubc-choice</h1>
+<p class="lead">A question that a person answers with a choice: one answer, more than one, or a rating. The choices are large, for a thumb on a phone.</p>
+<h2 id="not">When not to use it</h2>
+<ul>
+<li>For more than about ten choices, use a <code>&lt;select&gt;</code> in a <code>&lt;label&gt;</code>.</li>
+<li>For an answer in words, use <a href="ubc-writing.html">ubc-writing</a>.</li>
+<li>Do not use it to change a page immediately. It is an answer in a form.</li>
+</ul>
+<h2 id="smallest">The smallest example</h2>
+<!-- live choice/smallest.html phone | One answer -->
+<p>You write the inputs, the <code>&lt;form&gt;</code> and the button. The element has no <code>value</code>: read the answer from the form.</p>
+<h2 id="secret">Never put the right answer in a page that still asks</h2>
+<p>A student can read the HTML and the scripts of a page. So keep the right answer on the server, and mark the answer there.</p>
+<h2 id="kinds">More than one answer, or a rating</h2>
+<p>Write <code>kind="many"</code> with checkboxes. Write <code>kind="rating"</code> with radio buttons, for at most ten numbers.</p>
+<!-- live choice/many.html phone | More than one answer -->
+<!-- live choice/rating.html phone | Two ratings -->
+<h2 id="times">Choices in groups, and choices that are not available</h2>
+<!-- live choice/times.html phone | A time to meet -->
+<h2 id="marked">After the answer is marked</h2>
+<p>The server sends the question again, with <code>&lt;fieldset disabled&gt;</code> and the result. The words of the result are yours.</p>
+<!-- live choice/marked-one.html phone | One answer, not right -->
+<!-- live choice/marked-many.html phone | Many answers, partly right -->

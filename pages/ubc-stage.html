@@ -1,0 +1,24 @@
+<h1>ubc-stage</h1>
+<p class="lead">A page for a projector. It fits the screen without scrolling, and it makes its words as large as the space allows.</p>
+<h2 id="not">When not to use it</h2>
+<ul>
+<li>Do not put it inside <a href="ubc-app.html">ubc-app</a>. It is a whole page, so put it alone in the <code>body</code>.</li>
+<li>Do not use it for a page that people read on a phone or a laptop.</li>
+<li>Do not put controls for the presenter on it. Put them on a laptop page.</li>
+</ul>
+<h2 id="smallest">The smallest example</h2>
+<!-- live stage/smallest.html stage | A question and its answers -->
+<h2 id="fits">What fits</h2>
+<p>Show one main thing: one question, and one chart, table or list. Each new thing makes all of the words smaller.</p>
+<ul>
+<li>On a projector, the words are never smaller than 24 px.</li>
+<li>A long question and eight short answers fit on a screen of 1024 by 768.</li>
+<li>When the content cannot fit, the content scrolls, and the page says how much more there is.</li>
+<li>Do not set a height or a font size. The stage finds the size again when the content changes.</li>
+</ul>
+<h2 id="scheme">Light or dark</h2>
+<p>A stage is light, also when the computer uses dark colours. Write <code>scheme="dark"</code> for a dark room.</p>
+<!-- live stage/dark.html stage | A dark page with a long question -->
+<h2 id="beside">The question beside its answers</h2>
+<p>One named value makes two columns.</p>
+<!-- live stage/beside.html stage | Two columns -->

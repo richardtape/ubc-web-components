@@ -1,0 +1,56 @@
+<h1>A whole app</h1>
+<p class="lead">This is a small class poll with one server and four pages. Copy it, then change the words and the data.</p>
+<ul>
+<li>A phone page asks one question.</li>
+<li>A projector page shows the results to the room.</li>
+<li>A laptop page shows the results to the instructor.</li>
+<li>A last page tells the person that the answer arrived.</li>
+</ul>
+
+<h2 id="files">Where the files go</h2>
+<ol>
+<li>Install Express and this package: <code>npm install express ubc-web-components</code>.</li>
+<li>Write <code>"type": "module"</code> in <code>package.json</code>.</li>
+<li>Put <code>server.js</code> in the folder of the app.</li>
+<li>Put the pages and their scripts in a folder with the name <code>pages</code>.</li>
+<li>Start the server: <code>node server.js</code>.</li>
+<li>Open <code>http://localhost:3000/phone.html</code>.</li>
+</ol>
+
+<h2 id="server">The server</h2>
+<p>The server sends files, takes answers and gives the results as data. It never puts the words of people in HTML, so it has nothing to escape.</p>
+<!-- code whole/server.js -->
+<p>This example has no sign-in, so anyone can open each page. In your app, check on the server who can see the laptop page and its data.</p>
+
+<h2 id="phone">The phone</h2>
+<p>A phone page has one thing to do. The form is an ordinary form, so it also works when the script does not load.</p>
+<!-- live whole/phone.html phone | One question to answer -->
+<!-- live whole/sent.html phone | The answer arrived -->
+
+<h2 id="projector">The projector</h2>
+<p>A projector page is a <code>ubc-stage</code> alone in the page. It fits the screen, so nobody scrolls.</p>
+<!-- live whole/projector.html stage | Results for the room -->
+<p>The script asks for new results every two seconds, and sets <code>rows</code> each time. The chart moves only the bars that changed.</p>
+
+<h2 id="laptop">The laptop</h2>
+<p>A laptop page can show more, and it has links to the other pages. Put the most important thing first.</p>
+<!-- live whole/laptop.html wide | Results for the instructor -->
+
+<h2 id="updates">When an app updates often</h2>
+<ul>
+<li>Set the property again: <code>rows</code> or <code>items</code>. The focus, the selection and the scroll position stay.</li>
+<li>Do not replace the HTML around a form while a person types. The person loses the words and the focus.</li>
+<li>Do not load the whole page again on a timer.</li>
+</ul>
+
+<h2 id="secrets">What a page must never have</h2>
+<p>A student can read everything that the server sends to a page, also what the page does not show.</p>
+<ul>
+<li>Do not send the right answer to a page that still asks. The server marks the answer later.</li>
+<li>Do not send hidden words to the projector page or to a phone.</li>
+<li>Do not send names to a projector, unless the class expects to see them.</li>
+</ul>
+
+<h2 id="shared">Computers that people share</h2>
+<p>A browser keeps the drafts of <code>ubc-writing</code>. When a person signs out, remove them on the page that shows next.</p>
+<!-- live writing/signed-out.html phone | The page after sign-out -->

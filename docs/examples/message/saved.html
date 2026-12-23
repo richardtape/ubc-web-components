@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Question settings, Live poll</title>
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+  <script type="module" src="saved.js"></script>
+</head>
+<body>
+  <ubc-app name="Live poll" person="Ada Lee" sign-out="#signed-out">
+    <a slot="nav" href="#sets">Question sets</a>
+
+    <h1>Change this question</h1>
+    <ubc-message kind="saved">We saved your question.</ubc-message>
+
+    <form action="saved.html">
+      <label>Question <input name="question" value="What did you find hard this week?"></label>
+      <label>Minutes to answer <input name="minutes" type="number" value="5" min="1" max="60"></label>
+      <button>Save</button>
+    </form>
+  </ubc-app>
+</body>
+</html>

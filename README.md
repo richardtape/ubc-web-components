@@ -1,0 +1,112 @@
+# UBC Web Components
+
+Web components for class apps at a university: a live poll, a weekly quiz, office-hour bookings, results on a projector. They make each page look finished and work for everyone.
+
+- Eight elements improve ordinary HTML. The words and the forms work when the script does not load.
+- One stylesheet gives the look to the elements, and to ordinary headings, forms, buttons and tables.
+- There is no framework, no dependency and nothing to build.
+- Each page works on a phone, a laptop and a projector, in light and dark, with a keyboard and a screen reader.
+
+The documentation is in `docs/`. An AI agent starts with [SKILL.md](SKILL.md).
+
+## Install and serve
+
+1. Install the package.
+
+```sh
+npm install ubc-web-components
+```
+
+2. Serve its files at `/ui`. This is an Express server:
+
+```js
+import { assetsDir } from 'ubc-web-components'
+
+app.use('/ui', express.static(assetsDir))
+```
+
+3. Put the stylesheet and the script in the `head` of each page, as the example does.
+
+## An example
+
+```html
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Results, Live poll</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <script type="module" src="/ui/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Live poll">
+    <h1>Which gas has the largest effect?</h1>
+    <ubc-chart>
+      <table>
+        <tr><th scope="row">Water vapour</th><td>12</td></tr>
+        <tr><th scope="row">Carbon dioxide</th><td>9</td></tr>
+        <tr><th scope="row">Methane</th><td>2</td></tr>
+      </table>
+    </ubc-chart>
+  </ubc-app>
+</body>
+</html>
+```
+
+This page shows three bars, with a number on each. To change them, a script sets `rows` on the `ubc-chart` element.
+
+## The elements
+
+| Element | What it is |
+|---|---|
+| [ubc-app](docs/ubc-app.html) | The frame around your pages |
+| [ubc-stage](docs/ubc-stage.html) | A page for a projector |
+| [ubc-chart](docs/ubc-chart.html) | Bars that compare how many people gave each answer |
+| [ubc-cards](docs/ubc-cards.html) | What people wrote, as a list of cards |
+| [ubc-table](docs/ubc-table.html) | A table that people can sort, search and read on a phone |
+| [ubc-message](docs/ubc-message.html) | What the page says: it is saved, it failed, or there is nothing yet |
+| [ubc-choice](docs/ubc-choice.html) | A question that a person answers with a choice |
+| [ubc-writing](docs/ubc-writing.html) | An answer in the words of the person |
+
+## Read the documentation
+
+The pages use the elements, so they need a web server. Any server of files is enough:
+
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1 --directory node_modules/ubc-web-components
+```
+
+Then open `http://127.0.0.1:8000/docs/`. The file `custom-elements.json` has the same reference for editors and other tools.
+
+## Change the look
+
+Add your own stylesheet after `theme.css`, and set named values in it.
+
+```css
+/* Load this after theme.css. Each colour has two parts: light-dark(for a light page, for a dark page). */
+:root {
+  --ubc-color-action: light-dark(#00703c, #9adbb8);
+  --ubc-color-focus: light-dark(#00703c, #9adbb8);
+  --ubc-header-background: light-dark(#0f3d26, #14482f);
+  --ubc-radius: 0.75rem;
+}
+```
+
+Then check the colours. The check needs `playwright-core` and a browser.
+
+```sh
+npx ubc-check-theme own.css
+```
+
+## Browsers
+
+Current Chrome, Edge, Firefox and Safari, and the two versions of Safari before it. The words that the elements add are in English in this version.
+
+## Not an official site
+
+The look uses the colours of UBC. It has no logo, because a class app must not say that it is an official UBC site.
+
+## Licence
+
+MIT. The copyright holder is The University of British Columbia, Learning Technology Innovation Centre. See [LICENSE](LICENSE).

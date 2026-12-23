@@ -1,0 +1,19 @@
+<h1>ubc-message</h1>
+<p class="lead">What the page says to a person: it is saved, it failed, or there is nothing here yet. A screen reader says it too.</p>
+<h2 id="not">When not to use it</h2>
+<ul>
+<li>Do not use it for a wrong answer in a form. The browser and <a href="ubc-choice.html">ubc-choice</a> already show that beside the answer.</li>
+<li>Do not use it for ordinary text. Write a paragraph.</li>
+<li>Do not use it to ask a question. Use a <code>&lt;dialog&gt;</code>.</li>
+</ul>
+<h2 id="smallest">The smallest example</h2>
+<!-- live message/smallest.html wide | It failed -->
+<h2 id="kinds">The four kinds</h2>
+<ul>
+<li><code>failed</code>: say what happened, and what to do now. It stays.</li>
+<li><code>saved</code>: say what is saved. It goes away after 6 seconds.</li>
+<li><code>empty</code>: say what will be here, and give the button that starts it. It stays.</li>
+<li><code>info</code>: say something that the person must know. It stays. This is the default.</li>
+</ul>
+<!-- live message/empty.html wide | Nothing here yet -->
+<!-- live message/saved.html wide | It is saved, and a script says it again -->

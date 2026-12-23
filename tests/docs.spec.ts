@@ -1,0 +1,248 @@
+import { execFileSync } from 'node:child_process'
+import { existsSync, globSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { gzipSync } from 'node:zlib'
+import { expect, test, type Page } from '@playwright/test'
+import { build } from '../scripts/docs.ts'
+import { elementsOf, namedValues, type ElementDoc, type Manifest } from '../scripts/manifest.ts'
+import { axe, listen, settle, sideways, visit } from './pages.ts'
+import { spacing } from './look.ts'
+
+const root = join(import.meta.dirname, '..')
+const read = (file: string) => readFileSync(join(root, file), 'utf8')
+const find = (pattern: string) => globSync(pattern, { cwd: root }).sort()
+
+const pages = find('docs/*.html')
+// examples/look holds the three pictures that Rich chose from. They are not examples of the elements.
+const examples = find('examples/**/*.html').filter((path) => !path.startsWith('examples/look/'))
+const words = ['SKILL.md', 'README.md']
+
+const plain = (html: string) => html.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&')
+const elements = (): ElementDoc[] => elementsOf(JSON.parse(read('custom-elements.json')) as Manifest)
+const tidy = (text: string) => text.split('\n').map((line) => line.trim()).filter(Boolean).join('\n')
+
+test.describe('the files', () => {
+  test.skip(({ browserName }) => browserName !== 'chromium', 'they are the same for each browser')
+
+  test('custom-elements.json and docs/ are what `npm run docs` makes now', async () => {
+    const built = await build()
+    const old = [...built].filter(([path, text]) => !existsSync(join(root, path)) || read(path) !== text).map(([path]) => path)
+    expect(old, 'run `npm run docs`').toEqual([])
+    const all = find('docs/**/*').filter((path) => /\.\w+$/.test(path))
+    expect(all.filter((path) => !built.has(path)), 'nothing makes these').toEqual([])
+  })
+
+  test('each attribute, property, method and event of the source is in the reference, and nothing else is', () => {
+    const all = elements()
+    expect(all.map(({ tagName }) => tagName)).toEqual(find('src/elements/*.ts').map((path) => `ubc-${path.split('/').at(-1)!.replace('.ts', '')}`))
+    for (const { tagName, attributes, members, events } of all) {
+      const file = `elements/${tagName.replace('ubc-', '')}`
+      const source = read(`src/${file}.ts`)
+      const observed = /static observedAttributes = \[(.*?)\]/.exec(source)![1]!.match(/[\w-]+/g)
+      expect(attributes.map(({ name }) => name), `${tagName}: @attr and observedAttributes`).toEqual(observed)
+      // tsc made this file, so it is a second opinion on what is public.
+      const declared = [...read(`dist/${file}.d.ts`).split('export declare class')[1]!.matchAll(/^ {4}(?:static )?(?:get |set )?(\w+)(?:\(|:)/gm)].map((match) => match[1]!)
+      const forTheBrowser = ['tag', 'styles', 'observedAttributes', 'constructor', 'connectedCallback', 'disconnectedCallback']
+      expect(members.map(({ name }) => name).sort(), `${tagName}: members`).toEqual([...new Set(declared)].filter((name) => !forTheBrowser.includes(name)).sort())
+      expect(events.map(({ name }) => name).sort(), `${tagName}: events`).toEqual([...new Set([...source.matchAll(/\.send(?:<.*?>)?\('(ubc-\w+)'/g)].map((match) => match[1]!))].sort())
+    }
+  })
+
+  test('each public thing has a description, and is in the page of its element', () => {
+    for (const each of elements()) {
+      const page = plain(read(`docs/${each.tagName}.html`))
+      expect(each.description, each.tagName).toMatch(/\w/)
+      for (const kind of ['attributes', 'members', 'events', 'slots', 'cssParts', 'cssProperties'] as const)
+        for (const { name, description } of each[kind]) {
+          expect(description, `${each.tagName} ${kind} "${name}"`).toMatch(/\w/)
+          expect(page, `${each.tagName} ${kind}`).toContain(name ? name : 'No name')
+        }
+    }
+  })
+
+  test('each named value has a description, is in look.html, and belongs to an element or to the page', () => {
+    const page = read('docs/look.html')
+    for (const { name, description } of namedValues()) {
+      expect(description, name).toMatch(/\w/)
+      expect(page).toContain(`<code>${name}</code>`)
+    }
+    const listed = new Set(namedValues().map(({ name }) => name))
+    for (const { tagName, cssProperties } of elements()) for (const { name } of cssProperties) expect(listed.has(name), `${tagName} ${name}`).toBe(true)
+    for (const { name, layer } of namedValues())
+      if (layer === 'element') expect(elements().filter(({ cssProperties }) => cssProperties.some((each) => each.name === name)).length, name).toBeGreaterThan(0)
+  })
+
+  test('each example is in the docs, and each piece of code is in a file of examples/', () => {
+    const all = pages.map(read).join('')
+    for (const path of examples) if (!path.startsWith('examples/themes/')) expect(all).toContain(`src="${path}"`)
+    const files = find('examples/**/*.{html,js,css}').map((path) => tidy(read(path)))
+    const code = [
+      ...pages.flatMap((path) => [...read(path).matchAll(/<pre><code.*?>([\s\S]*?)<\/code><\/pre>/g)].map((match) => ({ path, text: plain(match[1]!) }))),
+      ...words.flatMap((path) => [...read(path).matchAll(/```(\w+)\n([\s\S]*?)```/g)].filter((match) => match[1] !== 'sh').map((match) => ({ path, text: match[2]! }))),
+    ]
+    expect(code.length).toBeGreaterThan(20)
+    // Code with an empty line is two parts of a file.
+    for (const { path, text } of code) for (const part of text.split('\n\n'))
+      expect(files.some((file) => file.includes(tidy(part))), `${path}:\n${part}`).toBe(true)
+  })
+
+  test('no link is broken', () => {
+    expect(pages.length).toBeGreaterThan(10)
+    for (const path of pages) {
+      const html = read(path)
+      expect(html).not.toMatch(/\sstyle=|<style|<script(?![^>]*\ssrc=)|\son\w+=/)
+      for (const [, address] of html.replace(/<code[\s\S]*?<\/code>/g, '').matchAll(/\s(?:href|src)="([^"]*)"/g)) {
+        if (/^https?:/.test(address!)) continue
+        const { pathname, hash } = new URL(address!, `http://x/${path}`)
+        expect(existsSync(join(root, pathname)), `${path} → ${address}`).toBe(true)
+        if (hash) expect(read(pathname.slice(1)), `${path} → ${address}`).toContain(`id="${hash.slice(1)}"`)
+      }
+    }
+  })
+
+  test('the package holds what SKILL.md and README.md point to, and nothing that is for us', () => {
+    const [{ files }] = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: root, encoding: 'utf8' })) as [{ files: { path: string }[] }]
+    const inside = files.map(({ path }) => path)
+    expect([...new Set(inside.map((path) => path.split('/')[0]))].sort()).toEqual(['LICENSE', 'README.md', 'SKILL.md', 'custom-elements.json', 'dist', 'docs', 'package.json'])
+    for (const file of words) {
+      const paths = [...read(file).matchAll(/(?:node_modules\/ubc-web-components\/|\]\()([\w./-]+)/g)].map((match) => match[1]!)
+      expect(paths.length).toBeGreaterThan(0)
+      for (const path of paths) expect(inside.some((each) => each === path || each.startsWith(path)), `${file} → ${path}`).toBe(true)
+    }
+  })
+
+  test('SKILL.md is short, and says when to use it', () => {
+    const text = read('SKILL.md')
+    expect(text.length).toBeLessThanOrEqual(4000)
+    expect(text).toMatch(/^---\nname: [a-z-]+\ndescription: "?Use when /)
+    for (const { tagName } of elements()) expect(text).toContain(tagName)
+    for (const name of ['phone', 'laptop', 'projector']) expect(text).toContain(read(`examples/whole/${name}.html`))
+  })
+
+  test('the script files are under 40 KB compressed together, and have no comments', () => {
+    const files = find('dist/{*,elements/*}.js').filter((path) => path !== 'dist/node.js')
+    expect(files.length).toBeGreaterThan(10)
+    expect(gzipSync(files.map(read).join('')).length).toBeLessThan(40_000)
+    for (const file of files) expect(read(file), file).not.toMatch(/^\s*(\/\/|\/\*\*)/m)
+    expect(read('dist/elements/chart.d.ts')).toContain('Bars that compare')
+  })
+
+  test('each sentence is short: 20 words in a step, and 25 in other words', () => {
+    // Code and an address count as one word.
+    const asWords = (html: string) => plain(html.replace(/<code>[\s\S]*?<\/code>/g, 'CODE').replace(/<[^>]+>/g, ' '))
+    const long: string[] = []
+    const check = (path: string, text: string, most: number) => {
+      for (const sentence of text.replace(/\s+/g, ' ').split(/(?<=[.?!]["”)]?)\s/)) if (sentence.trim().split(' ').filter((word) => /[\p{L}\p{N}]/u.test(word)).length > most) long.push(`${path}: ${sentence}`)
+    }
+    for (const path of pages) {
+      const html = read(path).split('<article>')[1]!.split('</article>')[0]!.replace(/<(pre|iframe)[\s\S]*?<\/\1>/g, '')
+      for (const [, list] of html.matchAll(/<ol.*?>([\s\S]*?)<\/ol>/g)) for (const [, step] of list!.matchAll(/<li>([\s\S]*?)<\/li>/g)) check(path, asWords(step!), 20)
+      for (const [, , part] of html.matchAll(/<(p|li|td|dd|h\d)\b[^>]*>([\s\S]*?)<\/\1>/g)) check(path, asWords(part!), 25)
+    }
+    for (const path of words)
+      for (const line of read(path).replace(/^---[\s\S]*?---|```[\s\S]*?```/g, '').split(/\n\n|\n(?=[-|\d#])/))
+        for (const cell of line.split('|')) check(path, cell.replace(/`[^`]+`/g, 'CODE').replace(/\]\([^)]*\)/g, ']'), /^\s*\d+\. /.test(line) ? 20 : 25)
+    expect(long).toEqual([])
+  })
+})
+
+test('the parts and the slots of each element are the ones in the reference', async ({ page }) => {
+  await visit(page, 'examples/app/smallest.html')
+  for (const { tagName, slots, cssParts } of elements()) {
+    const found = await page.evaluate((tag) => {
+      const element = document.createElement(tag) as HTMLElement & { rows?: unknown }
+      if (tag === 'ubc-chart') element.rows = [{ label: 'One', count: 1 }] // it makes the parts of a row only for a row
+      if (tag === 'ubc-cards') Object.assign(element, { items: [{ id: '1', text: 'One' }] })
+      document.body.append(element)
+      return new Promise<{ slots: string[]; parts: string[] }>((done) => setTimeout(() => {
+        const all = [...element.shadowRoot!.querySelectorAll<HTMLElement>('*')]
+        done({ slots: all.filter((each) => each.localName === 'slot').map((each) => (each as HTMLSlotElement).name), parts: all.flatMap((each) => [...each.part]) })
+        element.remove()
+      }, 100))
+    }, tagName)
+    expect([...new Set(found.slots)].sort(), `${tagName}: slots`).toEqual(slots.map(({ name }) => name).sort())
+    expect([...new Set(found.parts)].sort(), `${tagName}: parts`).toEqual(cssParts.map(({ name }) => name).sort())
+  }
+})
+
+test.describe('each example', () => {
+  for (const path of examples)
+    test(`${path} writes nothing in the console, and axe finds nothing in light and in dark`, async ({ page }) => {
+      const said = listen(page)
+      for (const colorScheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme })
+        await visit(page, path)
+        expect(await axe(page), colorScheme).toEqual([])
+      }
+      expect(said).toEqual([])
+    })
+})
+
+/** Shows every example of the page, because a browser loads one only when it is near. */
+const showAll = async (page: Page) => {
+  await page.evaluate(() => { for (const frame of document.querySelectorAll('iframe')) frame.loading = 'eager' })
+  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('iframe')].every((frame) =>
+    frame.contentDocument?.readyState === 'complete' && frame.contentWindow!.location.href !== 'about:blank'))).toBe(true)
+  await settle(page)
+}
+
+test.describe('each page of the docs', () => {
+  for (const path of pages) {
+    test(`${path} writes nothing in the console, and axe finds nothing, wide and at 320 px, in light and in dark`, async ({ page }) => {
+      test.slow()
+      const said = listen(page)
+      for (const colorScheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme })
+        for (const width of [1440, 320]) {
+          await visit(page, path, width)
+          await page.locator('details').evaluateAll((all) => { for (const each of all) (each as HTMLDetailsElement).open = true })
+          await showAll(page)
+          expect(await axe(page), `${colorScheme} ${width}`).toEqual([])
+          expect(await sideways(page), `${colorScheme} ${width}`).toBe(0)
+        }
+      }
+      expect(said).toEqual([])
+    })
+
+    test(`${path} has room for the text spacing of WCAG 1.4.12 at 320 px`, async ({ page }) => {
+      await visit(page, path, 320)
+      await page.evaluate((css) => {
+        const sheet = new CSSStyleSheet()
+        sheet.replaceSync(css)
+        document.adoptedStyleSheets = [sheet]
+      }, spacing)
+      await settle(page)
+      expect(await sideways(page)).toBe(0)
+      await expect(page.getByRole('main')).toHaveCount(1)
+    })
+  }
+
+  test('Copy copies the complete page, and says so', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (text: string) => { Object.assign(window, { copied: text }) } } })
+    })
+    await visit(page, 'docs/ubc-chart.html')
+    await page.getByRole('button', { name: 'Copy smallest.html' }).click()
+    await expect(page.getByRole('status').filter({ hasText: 'Copied' })).toBeVisible()
+    expect(await page.evaluate(() => (window as unknown as { copied: string }).copied)).toBe(read('examples/chart/smallest.html'))
+  })
+
+  test('when the browser does not copy, the code is selected', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('no')) } })
+    })
+    await visit(page, 'docs/ubc-chart.html')
+    await page.getByRole('button', { name: 'Copy smallest.html' }).click()
+    await expect(page.getByText('The code is selected.')).toBeVisible()
+    expect(await page.evaluate(() => String(getSelection()))).toContain('<ubc-chart>')
+  })
+
+  test('a form in an example goes to its next page, inside the example', async ({ page }) => {
+    await visit(page, 'docs/ubc-choice.html')
+    const example = page.frameLocator('iframe').first()
+    await example.getByText('Methane').click()
+    await example.getByRole('button', { name: 'Send answer' }).click()
+    await expect(example.getByRole('heading', { name: 'We have your answer' })).toBeVisible()
+    expect(page.url()).toContain('/docs/ubc-choice.html')
+  })
+})

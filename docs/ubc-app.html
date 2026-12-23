@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ubc-app, UBC Web Components</title>
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<ubc-app name="UBC Web Components">
+<a slot="nav" href="index.html">Start</a>
+<a slot="nav" href="app.html">A whole app</a>
+<a slot="nav" href="look.html">The look</a>
+<div class="columns">
+<article>
+<h1>ubc-app</h1>
+<p class="lead">The frame around your pages. It gives each page the name of the app, the main links, and the sign-in or the sign-out link.</p>
+<h2 id="not">When not to use it</h2>
+<ul>
+<li>Do not use it on a projector page. Use <a href="ubc-stage.html">ubc-stage</a>, alone in the page.</li>
+<li>Do not write a <code>&lt;header&gt;</code> or a skip link of your own. The frame has them.</li>
+</ul>
+<h2 id="smallest">The smallest example</h2>
+<section class="example">
+<h3>A page with a name</h3>
+<div class="live wide"><iframe src="examples/app/smallest.html" title="Example: A page with a name" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/app/smallest.html">Open this example alone</a></p>
+<figure class="code">
+<figcaption><span>smallest.html</span> <button type="button" class="quiet" data-copy="code-1" aria-label="Copy smallest.html" hidden>Copy</button></figcaption>
+<pre><code id="code-1">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Course notes&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Course notes&quot;&gt;
+    &lt;h1&gt;Week 3: Climate feedbacks&lt;/h1&gt;
+    &lt;p&gt;Read section 3.2 before the tutorial on Tuesday.&lt;/p&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</section>
+
+<h2 id="person">Who is signed in</h2>
+<p>Your server writes the name of the person in <code>person</code>. With no <code>person</code>, the frame shows the link to sign in.</p>
+<p>The frame only shows links. Your server does the sign-in, and it decides what each person can see.</p>
+<section class="example">
+<h3>A person is signed in</h3>
+<div class="live wide"><iframe src="examples/app/signed-in.html" title="Example: A person is signed in" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/app/signed-in.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>signed-in.html</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy signed-in.html" hidden>Copy</button></figcaption>
+<pre><code id="code-2">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;This week, Weekly quiz&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Weekly quiz&quot; person=&quot;Ada Lee&quot; sign-in=&quot;signed-out.html&quot; sign-out=&quot;signed-out.html&quot;&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;signed-in.html&quot;&gt;This week&lt;/a&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;grades.html&quot;&gt;Grades&lt;/a&gt;
+
+    &lt;h1&gt;Week 3: Climate feedbacks&lt;/h1&gt;
+    &lt;p&gt;Six questions, about ten minutes. Answer from memory first. You can change an answer until Friday at 17:00.&lt;/p&gt;
+    &lt;p&gt;&lt;button&gt;Start the quiz&lt;/button&gt;&lt;/p&gt;
+
+    &lt;h2&gt;What it covers&lt;/h2&gt;
+    &lt;ul&gt;
+      &lt;li&gt;Why water vapour makes warming stronger&lt;/li&gt;
+      &lt;li&gt;How ice and snow change the light that Earth reflects&lt;/li&gt;
+      &lt;li&gt;Which feedbacks take years, and which take centuries&lt;/li&gt;
+    &lt;/ul&gt;
+
+    &lt;h2&gt;Before you start&lt;/h2&gt;
+    &lt;p&gt;Read section 3.2 of the course notes. If a question is not clear, bring it to Tuesday’s tutorial in room 214.&lt;/p&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>Nobody is signed in</h3>
+<div class="live wide"><iframe src="examples/app/signed-out.html" title="Example: Nobody is signed in" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/app/signed-out.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>signed-out.html</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy signed-out.html" hidden>Copy</button></figcaption>
+<pre><code id="code-3">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Weekly quiz&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Weekly quiz&quot; sign-in=&quot;signed-in.html&quot;&gt;
+    &lt;h1&gt;A short quiz each week, to see what you remember&lt;/h1&gt;
+    &lt;p&gt;For students in EOSC 340. Each quiz has six questions and takes about ten minutes.&lt;/p&gt;
+    &lt;p&gt;Sign in with your university account to start. Week 3 closes on Friday at 17:00.&lt;/p&gt;
+
+    &lt;h2&gt;Is this for a grade?&lt;/h2&gt;
+    &lt;p&gt;Yes. Your best four of five quizzes count for 20% of the course.&lt;/p&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<h2 id="links">Links to the main pages</h2>
+<p>Write each link as <code>&lt;a slot="nav" href="…"&gt;</code>, as a child of <code>ubc-app</code>. The frame marks the link to the page that is open.</p>
+
+<h2>More examples</h2>
+<section class="example">
+<h3>Grades, Weekly quiz</h3>
+<div class="live wide"><iframe src="examples/app/grades.html" title="Example: Grades, Weekly quiz" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/app/grades.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>grades.html</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy grades.html" hidden>Copy</button></figcaption>
+<pre><code id="code-4">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Grades, Weekly quiz&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Weekly quiz&quot; person=&quot;Ada Lee&quot; sign-in=&quot;signed-out.html&quot; sign-out=&quot;signed-out.html&quot;&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;signed-in.html&quot;&gt;This week&lt;/a&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;grades.html&quot;&gt;Grades&lt;/a&gt;
+
+    &lt;h1&gt;Your grades&lt;/h1&gt;
+    &lt;p&gt;Your best four of five quizzes count for 20% of the course.&lt;/p&gt;
+
+    &lt;table&gt;
+      &lt;thead&gt;
+        &lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;Quiz&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Sent&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Grade&lt;/th&gt;&lt;/tr&gt;
+      &lt;/thead&gt;
+      &lt;tbody&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Week 1: Energy balance&lt;/th&gt;&lt;td&gt;January 9&lt;/td&gt;&lt;td&gt;5 of 6&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Week 2: Greenhouse gases&lt;/th&gt;&lt;td&gt;January 16&lt;/td&gt;&lt;td&gt;4 of 6&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Week 3: Climate feedbacks&lt;/th&gt;&lt;td&gt;Not sent&lt;/td&gt;&lt;td&gt;Due Friday&lt;/td&gt;&lt;/tr&gt;
+      &lt;/tbody&gt;
+    &lt;/table&gt;
+
+    &lt;h2&gt;If a grade looks wrong&lt;/h2&gt;
+    &lt;p&gt;Write to your teaching assistant within one week. Say which question, and why.&lt;/p&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<h2 id="how">How it works</h2>
+<p>The frame of an app: a header, a link that skips it, and the content of the page.</p>
+
+<h2 id="reference">Reference</h2>
+<h3 id="attributes">Attributes</h3>
+<p>Write these in the HTML. A script changes them with <code>setAttribute</code>, <code>toggleAttribute</code> and <code>removeAttribute</code>. An attribute is not a property. For a <code>boolean</code>, write the name alone. With <code>="false"</code> it is still on.</p>
+<ubc-table><table aria-labelledby="attributes">
+<thead><tr><th scope="col">Name</th><th scope="col">Value</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>name</code></th><td><code>string</code></td><td>The name of the app.</td></tr>
+<tr><th scope="row"><code>person</code></th><td><code>string</code></td><td>The name of the person who is signed in. Leave it out, or empty, when nobody is.</td></tr>
+<tr><th scope="row"><code>sign-in</code></th><td><code>string</code></td><td>The address of the page to sign in. The link shows when there is no <code>person</code>.</td></tr>
+<tr><th scope="row"><code>sign-out</code></th><td><code>string</code></td><td>The address to sign out. The link shows when there is a <code>person</code>.</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+
+
+<h3 id="slots">Slots</h3>
+<ubc-table><table aria-labelledby="slots">
+<thead><tr><th scope="col">Slot</th><th scope="col">What goes in it</th></tr></thead>
+<tbody>
+<tr><th scope="row">No name</th><td>The content of the page.</td></tr>
+<tr><th scope="row"><code>nav</code></th><td>Links to the main pages: <code>&lt;a slot=&quot;nav&quot; href=&quot;…&quot;&gt;</code>. The link to this page gets <code>aria-current=&quot;page&quot;</code>, unless the app sets <code>aria-current</code> on a link itself. A link with a hash, such as <code>/#grades</code>, never gets it: the app sets it.</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+<h2 id="look">Change its look</h2>
+<p>Set a named value in your own stylesheet. <a href="look.html">The look</a> shows how, with an example.</p>
+<h3 id="own-values">Values of ubc-app</h3>
+<p>Each one changes only this element.</p>
+<ubc-table><table aria-labelledby="own-values">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-header-background</code></th><td>The header of ubc-app.</td><td><code>light-dark(var(--ubc-color-text), var(--ubc-color-surface))</code></td></tr>
+<tr><th scope="row"><code>--ubc-header-text</code></th><td>The words, links and focus ring in the header.</td><td><code>light-dark(var(--ubc-color-page), var(--ubc-color-text))</code></td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="shared-values">Shared values that it uses</h3>
+<p>Each one also changes other parts of the page.</p>
+<ubc-table><table aria-labelledby="shared-values">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-page-width</code></th><td>The widest that the content of a plain page becomes.</td><td><code>64rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-heading-weight</code></th><td>The weight of h1.</td><td><code>800</code></td></tr>
+<tr><th scope="row"><code>--ubc-subheading-letter-spacing</code></th><td>The letter spacing of h2 and h3.</td><td><code>-0.01em</code></td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="base-values">Base values that it uses</h3>
+<p>Each one changes the whole page. <a href="look.html#base">The look</a> tells what they set.</p>
+<p><code>--ubc-color-page</code>, <code>--ubc-color-surface</code>, <code>--ubc-color-text</code>, <code>--ubc-color-focus</code>, <code>--ubc-space-2</code>, <code>--ubc-space-3</code>, <code>--ubc-space-4</code>, <code>--ubc-space-5</code>, <code>--ubc-space-6</code></p>
+
+<h3 id="parts">Parts</h3>
+<p>Use a part only when no named value does what you need. Write <code>ubc-app::part(header)</code> in your stylesheet.</p>
+<ubc-table><table aria-labelledby="parts">
+<thead><tr><th scope="col">Part</th><th scope="col">What it is</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>header</code></th><td>The header.</td></tr>
+<tr><th scope="row"><code>content</code></th><td>The area around the content.</td></tr>
+</tbody>
+</table></ubc-table>
+</article>
+<nav aria-label="Elements">
+<h2>Elements</h2>
+<ul>
+<li><a href="ubc-app.html" aria-current="page">ubc-app</a></li>
+<li><a href="ubc-stage.html">ubc-stage</a></li>
+<li><a href="ubc-chart.html">ubc-chart</a></li>
+<li><a href="ubc-cards.html">ubc-cards</a></li>
+<li><a href="ubc-table.html">ubc-table</a></li>
+<li><a href="ubc-message.html">ubc-message</a></li>
+<li><a href="ubc-choice.html">ubc-choice</a></li>
+<li><a href="ubc-writing.html">ubc-writing</a></li>
+</ul>
+</nav>
+</div>
+</ubc-app>
+</body>
+</html>

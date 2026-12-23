@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The look, UBC Web Components</title>
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<ubc-app name="UBC Web Components">
+<a slot="nav" href="index.html">Start</a>
+<a slot="nav" href="app.html">A whole app</a>
+<a slot="nav" href="look.html">The look</a>
+<div class="columns">
+<article>
+<h1>The look</h1>
+<p class="lead">Named values give the look to every element and to ordinary HTML. Change one value, and everything that uses it changes.</p>
+
+<h2 id="change">Change the look</h2>
+<ol>
+<li>Write a stylesheet of your own, such as <code>own.css</code>.</li>
+<li>Set the values in <code>:root</code>.</li>
+<li>Load your stylesheet after <code>theme.css</code>.</li>
+<li>Check the colours: <code>npx ubc-check-theme own.css</code>.</li>
+</ol>
+<section class="example">
+<h3>A green look with round corners</h3>
+<div class="live wide"><iframe src="examples/theme/own.html" title="Example: A green look with round corners" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/theme/own.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>own.html</span> <button type="button" class="quiet" data-copy="code-1" aria-label="Copy own.html" hidden>Copy</button></figcaption>
+<pre><code id="code-1">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Our own colours&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;own.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Forest ecology&quot; person=&quot;Ada Lee&quot; sign-out=&quot;#sign-out&quot;&gt;
+    &lt;h1&gt;Plan your field day&lt;/h1&gt;
+    &lt;p&gt;This page has theme.css, and then a small stylesheet of its own.&lt;/p&gt;
+    &lt;form action=&quot;own.html&quot;&gt;
+      &lt;label&gt;Your group &lt;input name=&quot;group&quot;&gt;&lt;/label&gt;
+      &lt;button&gt;Save&lt;/button&gt;
+      &lt;button type=&quot;reset&quot; class=&quot;quiet&quot;&gt;Start again&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>own.css</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy own.css" hidden>Copy</button></figcaption>
+<pre><code id="code-2">/* Load this after theme.css. Each colour has two parts: light-dark(for a light page, for a dark page). */
+:root {
+  --ubc-color-action: light-dark(#00703c, #9adbb8);
+  --ubc-color-focus: light-dark(#00703c, #9adbb8);
+  --ubc-header-background: light-dark(#0f3d26, #14482f);
+  --ubc-radius: 0.75rem;
+}</code></pre>
+</figure>
+</details>
+</section>
+
+<p>The check opens a real browser and measures each pair of colours, in light and in dark. It names each pair that people cannot read. It needs <code>playwright-core</code>.</p>
+<p>Do not copy or edit <code>theme.css</code>. Your rules always win over it, because all of its rules are in the layer <code>ubc</code>.</p>
+<p>Do not write a colour in your own rules. Write a named value, such as <code>var(--ubc-color-action)</code>. Then light and dark both work.</p>
+
+<h2 id="dark">Light and dark</h2>
+<p>A page follows the light or dark setting of the computer. A colour has two parts: <code>light-dark(the light colour, the dark colour)</code>.</p>
+<ul>
+<li>Write <code>color-scheme: light</code> in <code>:root</code> for a page that is always light.</li>
+<li>Write <code>&lt;ubc-stage scheme="dark"&gt;</code> for a dark projector page. A stage is light without it.</li>
+</ul>
+
+<h2 id="html">Ordinary HTML</h2>
+<p>These already have the look, with no class and no element of ours: headings, links, buttons, inputs, tables and dialogs.</p>
+<ul>
+<li><code>&lt;button&gt;</code> is the main button. Use one on a page.</li>
+<li><code>&lt;button class="quiet"&gt;</code> is for each other thing to press.</li>
+<li><code>&lt;button class="danger"&gt;</code> is for what a person cannot undo.</li>
+<li>Put an input inside its <code>&lt;label&gt;</code>, or after it.</li>
+<li>Write <code>&lt;div class="table-scroll" role="region" aria-label="Grades" tabindex="0"&gt;</code> around a table that is wider than a phone.</li>
+</ul>
+<section class="example">
+<h3>A form, a table and a dialog</h3>
+<div class="live wide"><iframe src="examples/theme/index.html" title="Example: A form, a table and a dialog" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/theme/index.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>index.html</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy index.html" hidden>Copy</button></figcaption>
+<pre><code id="code-3">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Book an office hour&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;main&gt;
+    &lt;h1&gt;Book an office hour with Dr. Lee&lt;/h1&gt;
+    &lt;p&gt;Each visit is 15 minutes, in person or online. Bring one question that you tried to answer. You can also &lt;a href=&quot;#visits&quot;&gt;change a visit that you booked&lt;/a&gt;.&lt;/p&gt;
+
+    &lt;form&gt;
+      &lt;h2&gt;Your visit&lt;/h2&gt;
+      &lt;label&gt;Your name &lt;input type=&quot;text&quot; name=&quot;name&quot; autocomplete=&quot;name&quot; required&gt;&lt;/label&gt;
+      &lt;label&gt;Day
+        &lt;select name=&quot;day&quot;&gt;
+          &lt;option&gt;Tuesday, January 12&lt;/option&gt;
+          &lt;option&gt;Thursday, January 14&lt;/option&gt;
+        &lt;/select&gt;
+      &lt;/label&gt;
+      &lt;fieldset&gt;
+        &lt;legend&gt;How do you want to meet?&lt;/legend&gt;
+        &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;how&quot; value=&quot;person&quot; checked&gt; In person, in room 214&lt;/label&gt;
+        &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;how&quot; value=&quot;online&quot;&gt; Online&lt;/label&gt;
+      &lt;/fieldset&gt;
+      &lt;label&gt;What is your question? &lt;textarea name=&quot;question&quot; placeholder=&quot;I do not understand why the feedback is positive&quot;&gt;&lt;/textarea&gt;&lt;/label&gt;
+      &lt;label&gt;How sure are you about this topic? Left is not sure, right is very sure. &lt;input type=&quot;range&quot; name=&quot;sure&quot; min=&quot;1&quot; max=&quot;5&quot; value=&quot;2&quot;&gt;&lt;/label&gt;
+      &lt;fieldset&gt;
+        &lt;legend&gt;Before the visit&lt;/legend&gt;
+        &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;remind&quot; checked&gt; Send me a reminder the day before&lt;/label&gt;
+      &lt;/fieldset&gt;
+      &lt;button&gt;Book this visit&lt;/button&gt;
+      &lt;button type=&quot;reset&quot; class=&quot;quiet&quot;&gt;Clear the form&lt;/button&gt;
+    &lt;/form&gt;
+
+    &lt;h2 id=&quot;visits&quot;&gt;Visits you booked&lt;/h2&gt;
+    &lt;div class=&quot;table-scroll&quot; role=&quot;region&quot; aria-label=&quot;Visits you booked&quot; tabindex=&quot;0&quot;&gt;
+      &lt;table&gt;
+        &lt;caption&gt;Two visits this term&lt;/caption&gt;
+        &lt;thead&gt;
+          &lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;Day&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Time&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Place&lt;/th&gt;&lt;/tr&gt;
+        &lt;/thead&gt;
+        &lt;tbody&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;January 5&lt;/th&gt;&lt;td&gt;10:15&lt;/td&gt;&lt;td&gt;Room 214&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;January 7&lt;/th&gt;&lt;td&gt;14:30&lt;/td&gt;&lt;td&gt;Online&lt;/td&gt;&lt;/tr&gt;
+        &lt;/tbody&gt;
+      &lt;/table&gt;
+    &lt;/div&gt;
+
+    &lt;h2&gt;Work from your group&lt;/h2&gt;
+    &lt;div class=&quot;table-scroll&quot; role=&quot;region&quot; aria-label=&quot;Work from your group&quot; tabindex=&quot;0&quot;&gt;
+      &lt;table&gt;
+        &lt;thead&gt;
+          &lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;Student&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Submitted&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Assignment&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Grade&lt;/th&gt;&lt;/tr&gt;
+        &lt;/thead&gt;
+        &lt;tbody&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Priya Raman&lt;/th&gt;&lt;td&gt;December 4&lt;/td&gt;&lt;td&gt;Climate feedback report&lt;/td&gt;&lt;td&gt;86&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Tomas Eklund&lt;/th&gt;&lt;td&gt;December 5&lt;/td&gt;&lt;td&gt;Greenhouse gas survey&lt;/td&gt;&lt;td&gt;79&lt;/td&gt;&lt;/tr&gt;
+        &lt;/tbody&gt;
+      &lt;/table&gt;
+    &lt;/div&gt;
+
+    &lt;h3&gt;If you cannot come&lt;/h3&gt;
+    &lt;p&gt;Cancel at least one hour before. Someone else can then take the time.&lt;/p&gt;
+    &lt;button type=&quot;button&quot; class=&quot;danger&quot; command=&quot;show-modal&quot; commandfor=&quot;cancel&quot;&gt;Cancel a visit&lt;/button&gt;
+
+    &lt;dialog id=&quot;cancel&quot; aria-labelledby=&quot;cancel-title&quot;&gt;
+      &lt;h2 id=&quot;cancel-title&quot;&gt;Cancel your visit on January 7?&lt;/h2&gt;
+      &lt;p&gt;The time becomes free for other students.&lt;/p&gt;
+      &lt;form method=&quot;dialog&quot;&gt;
+        &lt;button class=&quot;danger&quot;&gt;Cancel the visit&lt;/button&gt;
+        &lt;button class=&quot;quiet&quot; autofocus&gt;Keep the visit&lt;/button&gt;
+      &lt;/form&gt;
+    &lt;/dialog&gt;
+  &lt;/main&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>Ordinary tables with their own look</h3>
+<div class="live wide"><iframe src="examples/theme/tables.html" title="Example: Ordinary tables with their own look" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/theme/tables.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>tables.html</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy tables.html" hidden>Copy</button></figcaption>
+<pre><code id="code-4">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Tables&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;tables.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;main&gt;
+    &lt;h1&gt;Tables&lt;/h1&gt;
+    &lt;p&gt;Every table has striped rows. The first row and the first column can each look different. Three tables here change the default look with a few named values in &lt;a href=&quot;tables.css&quot;&gt;tables.css&lt;/a&gt;.&lt;/p&gt;
+
+    &lt;h2&gt;The default, with both headings&lt;/h2&gt;
+    &lt;p&gt;A strong line is below the first row. The words in the first column are heavier than the words beside them.&lt;/p&gt;
+    &lt;table&gt;
+      &lt;caption&gt;Your quizzes this term&lt;/caption&gt;
+      &lt;thead&gt;
+        &lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;Quiz&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Sent&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Grade&lt;/th&gt;&lt;/tr&gt;
+      &lt;/thead&gt;
+      &lt;tbody&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Energy balance&lt;/th&gt;&lt;td&gt;January 9&lt;/td&gt;&lt;td&gt;5 of 6&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Greenhouse gases&lt;/th&gt;&lt;td&gt;January 16&lt;/td&gt;&lt;td&gt;4 of 6&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Climate feedbacks&lt;/th&gt;&lt;td&gt;January 23&lt;/td&gt;&lt;td&gt;6 of 6&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Ice and oceans&lt;/th&gt;&lt;td&gt;January 30&lt;/td&gt;&lt;td&gt;5 of 6&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Carbon budgets&lt;/th&gt;&lt;td&gt;Not sent&lt;/td&gt;&lt;td&gt;&lt;a href=&quot;#long&quot;&gt;Send it late&lt;/a&gt;&lt;/td&gt;&lt;/tr&gt;
+      &lt;/tbody&gt;
+    &lt;/table&gt;
+
+    &lt;h2&gt;A first row only&lt;/h2&gt;
+    &lt;p&gt;Use this when no cell is the name of its row. The first cells are ordinary cells, so they get no heading style.&lt;/p&gt;
+    &lt;table&gt;
+      &lt;caption&gt;Questions from Tuesday’s lecture&lt;/caption&gt;
+      &lt;thead&gt;
+        &lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;Question&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Votes&lt;/th&gt;&lt;/tr&gt;
+      &lt;/thead&gt;
+      &lt;tbody&gt;
+        &lt;tr&gt;&lt;td&gt;Why does water vapour make warming stronger?&lt;/td&gt;&lt;td&gt;14&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;td&gt;Does a warmer ocean take up less carbon dioxide?&lt;/td&gt;&lt;td&gt;9&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;td&gt;How do we know the temperature 800,000 years ago?&lt;/td&gt;&lt;td&gt;7&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;td&gt;Is the 1.5 degree limit an average of many years?&lt;/td&gt;&lt;td&gt;3&lt;/td&gt;&lt;/tr&gt;
+      &lt;/tbody&gt;
+    &lt;/table&gt;
+
+    &lt;h2&gt;A first column only&lt;/h2&gt;
+    &lt;p&gt;Use this for facts about one thing. There is no first row of headings.&lt;/p&gt;
+    &lt;table&gt;
+      &lt;caption&gt;Your field trip&lt;/caption&gt;
+      &lt;tbody&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Place&lt;/th&gt;&lt;td&gt;Lynn Canyon, north entrance&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Day&lt;/th&gt;&lt;td&gt;Saturday, February 7&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Bus&lt;/th&gt;&lt;td&gt;Leaves the bus loop at 8:15 and returns at 15:30&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Bring&lt;/th&gt;&lt;td&gt;Rain jacket, boots, lunch and your field notebook&lt;/td&gt;&lt;/tr&gt;
+      &lt;/tbody&gt;
+    &lt;/table&gt;
+
+    &lt;h2&gt;A strong first row and a tinted first column&lt;/h2&gt;
+    &lt;p&gt;Each heading has its own background and words. The corner belongs to the first row.&lt;/p&gt;
+    &lt;table class=&quot;strong-headings&quot;&gt;
+      &lt;caption&gt;Tutorial rooms&lt;/caption&gt;
+      &lt;thead&gt;
+        &lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;Section&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Tuesday&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Thursday&lt;/th&gt;&lt;/tr&gt;
+      &lt;/thead&gt;
+      &lt;tbody&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;101&lt;/th&gt;&lt;td&gt;Room 214, 10:00&lt;/td&gt;&lt;td&gt;Room 214, 10:00&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;102&lt;/th&gt;&lt;td&gt;Room 118, 13:00&lt;/td&gt;&lt;td&gt;Online, 13:00&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;103&lt;/th&gt;&lt;td&gt;Room 305, 15:30&lt;/td&gt;&lt;td&gt;Room 305, 15:30&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;104&lt;/th&gt;&lt;td&gt;Online, 17:00&lt;/td&gt;&lt;td&gt;Room 118, 17:00&lt;/td&gt;&lt;/tr&gt;
+      &lt;/tbody&gt;
+    &lt;/table&gt;
+
+    &lt;h2&gt;A line beside the first column, and no stripes&lt;/h2&gt;
+    &lt;p&gt;One value removes the stripes. One value draws the line.&lt;/p&gt;
+    &lt;table class=&quot;line-beside&quot;&gt;
+      &lt;caption&gt;How sure the class is, from 1 to 5&lt;/caption&gt;
+      &lt;thead&gt;
+        &lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;Topic&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Before&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;After&lt;/th&gt;&lt;/tr&gt;
+      &lt;/thead&gt;
+      &lt;tbody&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Energy balance&lt;/th&gt;&lt;td&gt;2.4&lt;/td&gt;&lt;td&gt;4.1&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Feedbacks&lt;/th&gt;&lt;td&gt;1.8&lt;/td&gt;&lt;td&gt;3.6&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Carbon budgets&lt;/th&gt;&lt;td&gt;2.1&lt;/td&gt;&lt;td&gt;3.2&lt;/td&gt;&lt;/tr&gt;
+      &lt;/tbody&gt;
+    &lt;/table&gt;
+
+    &lt;h2&gt;A quiet table, with thin lines and no stripes&lt;/h2&gt;
+    &lt;p&gt;The rows have thin lines, the words have regular weight, and the table starts at the edge of the text.&lt;/p&gt;
+    &lt;table class=&quot;quiet-lines&quot;&gt;
+      &lt;caption&gt;Office hours&lt;/caption&gt;
+      &lt;thead&gt;
+        &lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;Person&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Day&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Place&lt;/th&gt;&lt;/tr&gt;
+      &lt;/thead&gt;
+      &lt;tbody&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Dr. Lee&lt;/th&gt;&lt;td&gt;Tuesday, 14:00&lt;/td&gt;&lt;td&gt;Room 214&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Ravi Menon&lt;/th&gt;&lt;td&gt;Wednesday, 11:00&lt;/td&gt;&lt;td&gt;Online&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Clara Dubois&lt;/th&gt;&lt;td&gt;Friday, 9:30&lt;/td&gt;&lt;td&gt;Room 118&lt;/td&gt;&lt;/tr&gt;
+      &lt;/tbody&gt;
+    &lt;/table&gt;
+
+    &lt;h2 id=&quot;long&quot;&gt;A long table that scrolls in its own box&lt;/h2&gt;
+    &lt;p&gt;On a small screen, scroll the table sideways. The page itself does not move.&lt;/p&gt;
+    &lt;div class=&quot;table-scroll&quot; role=&quot;region&quot; aria-label=&quot;Quiz grades of each student&quot; tabindex=&quot;0&quot;&gt;
+      &lt;table&gt;
+        &lt;caption&gt;Quiz grades, out of 6&lt;/caption&gt;
+        &lt;thead&gt;
+          &lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;Student&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Program&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Section&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Week 1&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Week 2&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Week 3&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Week 4&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Week 5&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Week 6&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Average&lt;/th&gt;&lt;/tr&gt;
+        &lt;/thead&gt;
+        &lt;tbody&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#long&quot;&gt;Priya Raman&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Geography&lt;/td&gt;&lt;td&gt;101&lt;/td&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;3&lt;/td&gt;&lt;td&gt;6&lt;/td&gt;&lt;td&gt;6&lt;/td&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;78%&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#long&quot;&gt;Tomas Eklund&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Earth science&lt;/td&gt;&lt;td&gt;102&lt;/td&gt;&lt;td&gt;3&lt;/td&gt;&lt;td&gt;3&lt;/td&gt;&lt;td&gt;6&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;3&lt;/td&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;67%&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#long&quot;&gt;Mei Tanaka&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Earth science&lt;/td&gt;&lt;td&gt;103&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;3&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;3&lt;/td&gt;&lt;td&gt;67%&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#long&quot;&gt;Daniel Osei&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Geography&lt;/td&gt;&lt;td&gt;101&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;78%&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#long&quot;&gt;Sofia Marques&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Earth science&lt;/td&gt;&lt;td&gt;102&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;6&lt;/td&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;6&lt;/td&gt;&lt;td&gt;81%&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#long&quot;&gt;Liam Fraser&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Biology&lt;/td&gt;&lt;td&gt;103&lt;/td&gt;&lt;td&gt;3&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;3&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;69%&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#long&quot;&gt;Amira Haddad&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Earth science&lt;/td&gt;&lt;td&gt;101&lt;/td&gt;&lt;td&gt;6&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;6&lt;/td&gt;&lt;td&gt;6&lt;/td&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;86%&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#long&quot;&gt;Noah Tremblay&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Biology&lt;/td&gt;&lt;td&gt;102&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;3&lt;/td&gt;&lt;td&gt;3&lt;/td&gt;&lt;td&gt;3&lt;/td&gt;&lt;td&gt;6&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;69%&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#long&quot;&gt;Ines Castillo&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Biology&lt;/td&gt;&lt;td&gt;103&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;3&lt;/td&gt;&lt;td&gt;6&lt;/td&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;72%&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#long&quot;&gt;Jonah Weiss&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Earth science&lt;/td&gt;&lt;td&gt;101&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;6&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;81%&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#long&quot;&gt;Leila Farahani&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Earth science&lt;/td&gt;&lt;td&gt;102&lt;/td&gt;&lt;td&gt;3&lt;/td&gt;&lt;td&gt;3&lt;/td&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;3&lt;/td&gt;&lt;td&gt;61%&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#long&quot;&gt;Owen Clarke&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Geography&lt;/td&gt;&lt;td&gt;103&lt;/td&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;6&lt;/td&gt;&lt;td&gt;3&lt;/td&gt;&lt;td&gt;3&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;72%&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#long&quot;&gt;Grace Mbeki&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Forestry&lt;/td&gt;&lt;td&gt;101&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;3&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;78%&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#long&quot;&gt;Hugo Lindqvist&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Forestry&lt;/td&gt;&lt;td&gt;102&lt;/td&gt;&lt;td&gt;6&lt;/td&gt;&lt;td&gt;3&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;6&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;81%&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#long&quot;&gt;Anika Sharma&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Geography&lt;/td&gt;&lt;td&gt;103&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;6&lt;/td&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;3&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;78%&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#long&quot;&gt;Marcus Bell&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Biology&lt;/td&gt;&lt;td&gt;101&lt;/td&gt;&lt;td&gt;6&lt;/td&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;3&lt;/td&gt;&lt;td&gt;78%&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#long&quot;&gt;Yuna Park&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Geography&lt;/td&gt;&lt;td&gt;102&lt;/td&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;6&lt;/td&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;3&lt;/td&gt;&lt;td&gt;3&lt;/td&gt;&lt;td&gt;3&lt;/td&gt;&lt;td&gt;64%&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#long&quot;&gt;Elena Petrova&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Geography&lt;/td&gt;&lt;td&gt;103&lt;/td&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;3&lt;/td&gt;&lt;td&gt;6&lt;/td&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;72%&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#long&quot;&gt;Caleb Whitford&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Forestry&lt;/td&gt;&lt;td&gt;101&lt;/td&gt;&lt;td&gt;3&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;6&lt;/td&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;6&lt;/td&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;78%&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#long&quot;&gt;Zara Hussain&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Biology&lt;/td&gt;&lt;td&gt;102&lt;/td&gt;&lt;td&gt;6&lt;/td&gt;&lt;td&gt;6&lt;/td&gt;&lt;td&gt;6&lt;/td&gt;&lt;td&gt;3&lt;/td&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;6&lt;/td&gt;&lt;td&gt;86%&lt;/td&gt;&lt;/tr&gt;
+        &lt;/tbody&gt;
+        &lt;tfoot&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Class average&lt;/th&gt;&lt;td&gt;All&lt;/td&gt;&lt;td&gt;All&lt;/td&gt;&lt;td&gt;4.6&lt;/td&gt;&lt;td&gt;4.5&lt;/td&gt;&lt;td&gt;4.3&lt;/td&gt;&lt;td&gt;4.5&lt;/td&gt;&lt;td&gt;4.5&lt;/td&gt;&lt;td&gt;4.3&lt;/td&gt;&lt;td&gt;75%&lt;/td&gt;&lt;/tr&gt;
+        &lt;/tfoot&gt;
+      &lt;/table&gt;
+    &lt;/div&gt;
+  &lt;/main&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>tables.css</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy tables.css" hidden>Copy</button></figcaption>
+<pre><code id="code-5">/* Three tables with a look of their own. Only named values change.
+   To change every table of an app, set the values on :root. */
+.strong-headings {
+  --ubc-table-first-row-background: light-dark(#002145, #2b5a8e);
+  --ubc-table-first-row-text: #ffffff;
+  --ubc-table-first-row-line-width: 0px;
+  --ubc-table-first-column-background: light-dark(#cfdff2, #163f6b);
+}
+
+.line-beside {
+  --ubc-table-stripe: transparent;
+  --ubc-table-first-column-line-width: 2px;
+}
+
+/* Direction B: white, regular weight, thin lines. */
+.quiet-lines {
+  --ubc-table-stripe: transparent;
+  --ubc-table-line: var(--ubc-color-line);
+  --ubc-table-inset: 0px;
+  --ubc-table-first-row-weight: 500;
+  --ubc-table-first-row-line-width: 1px;
+  --ubc-table-first-column-weight: 400;
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>tables.css</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy tables.css" hidden>Copy</button></figcaption>
+<pre><code id="code-6">/* Three tables with a look of their own. Only named values change.
+   To change every table of an app, set the values on :root. */
+.strong-headings {
+  --ubc-table-first-row-background: light-dark(#002145, #2b5a8e);
+  --ubc-table-first-row-text: #ffffff;
+  --ubc-table-first-row-line-width: 0px;
+  --ubc-table-first-column-background: light-dark(#cfdff2, #163f6b);
+}
+
+.line-beside {
+  --ubc-table-stripe: transparent;
+  --ubc-table-first-column-line-width: 2px;
+}
+
+/* Direction B: white, regular weight, thin lines. */
+.quiet-lines {
+  --ubc-table-stripe: transparent;
+  --ubc-table-line: var(--ubc-color-line);
+  --ubc-table-inset: 0px;
+  --ubc-table-first-row-weight: 500;
+  --ubc-table-first-row-line-width: 1px;
+  --ubc-table-first-column-weight: 400;
+}</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2 id="layers">Three layers of values</h2>
+<p>An element reads its own value first. When you did not set it, the element reads a shared value, and then a base value. So start with the base values.</p>
+<h3 id="base">Base values</h3>
+<p>A change to one of these changes the whole page.</p>
+<ubc-table><table aria-labelledby="base">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-color-page</code></th><td>The background of the page, and the words on a dark header.</td><td><code>light-dark(#ffffff, #002145)</code></td></tr>
+<tr><th scope="row"><code>--ubc-color-surface</code></th><td>A quiet area on the page.</td><td><code>light-dark(#e6edf5, #0c3059)</code></td></tr>
+<tr><th scope="row"><code>--ubc-color-text</code></th><td>Words, and the background of the header on a light page.</td><td><code>light-dark(#002145, #ffffff)</code></td></tr>
+<tr><th scope="row"><code>--ubc-color-muted</code></th><td>Words that matter less.</td><td><code>light-dark(#47586e, #b9cbe0)</code></td></tr>
+<tr><th scope="row"><code>--ubc-color-line</code></th><td>A line between things, never the only sign of a control.</td><td><code>light-dark(#c5d1df, #2f5078)</code></td></tr>
+<tr><th scope="row"><code>--ubc-color-control</code></th><td>The edge of an input.</td><td><code>light-dark(#5f7690, #8aa5c4)</code></td></tr>
+<tr><th scope="row"><code>--ubc-color-focus</code></th><td>The ring around the thing that has the focus.</td><td><code>light-dark(#0055b7, #8cc2ff)</code></td></tr>
+<tr><th scope="row"><code>--ubc-color-action</code></th><td>Things to press, and links.</td><td><code>light-dark(#0055b7, #8cc2ff)</code></td></tr>
+<tr><th scope="row"><code>--ubc-color-on-action</code></th><td>Words on action, and on bad.</td><td><code>light-dark(#ffffff, #002145)</code></td></tr>
+<tr><th scope="row"><code>--ubc-color-good</code></th><td>What is right or saved.</td><td><code>light-dark(#0b6b3a, #7fdba6)</code></td></tr>
+<tr><th scope="row"><code>--ubc-color-warn</code></th><td>What needs care.</td><td><code>light-dark(#8a4b00, #ffca6b)</code></td></tr>
+<tr><th scope="row"><code>--ubc-color-bad</code></th><td>What failed, and a danger button.</td><td><code>light-dark(#b3261e, #ffb0a8)</code></td></tr>
+<tr><th scope="row"><code>--ubc-font</code></th><td>The typeface of everything.</td><td><code>system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, sans-serif</code></td></tr>
+<tr><th scope="row"><code>--ubc-text-s</code></th><td>Small words, such as a count.</td><td><code>0.875rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-text-m</code></th><td>Ordinary words.</td><td><code>1rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-text-l</code></th><td>H2, and a question.</td><td><code>1.375rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-text-xl</code></th><td>H1.</td><td><code>clamp(2rem, 1.675rem + 1.33vw, 2.875rem)</code></td></tr>
+<tr><th scope="row"><code>--ubc-text-stage</code></th><td>The question on a projector.</td><td><code>max(2.5rem, 1rem + min(4.4vw, 7.8vh))</code></td></tr>
+<tr><th scope="row"><code>--ubc-space-1</code></th><td>Between a label and its input.</td><td><code>0.25rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-space-2</code></th><td>Between two buttons.</td><td><code>0.5rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-space-3</code></th><td>Between two paragraphs.</td><td><code>1rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-space-4</code></th><td>Between two parts of a page.</td><td><code>1.5rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-space-5</code></th><td>Above h2.</td><td><code>2.5rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-space-6</code></th><td>At the end of the page.</td><td><code>4rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-radius</code></th><td>The corners of controls and surfaces.</td><td><code>0.25rem</code></td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="shared">Shared values</h3>
+<p>A change to one of these changes one kind of part, such as each heading or each control.</p>
+<ubc-table><table aria-labelledby="shared">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-page-width</code></th><td>The widest that the content of a plain page becomes.</td><td><code>64rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-heading-weight</code></th><td>The weight of h1.</td><td><code>800</code></td></tr>
+<tr><th scope="row"><code>--ubc-heading-letter-spacing</code></th><td>The letter spacing of h1.</td><td><code>-0.028em</code></td></tr>
+<tr><th scope="row"><code>--ubc-subheading-weight</code></th><td>The weight of h2 and h3.</td><td><code>var(--ubc-heading-weight, 800)</code></td></tr>
+<tr><th scope="row"><code>--ubc-subheading-letter-spacing</code></th><td>The letter spacing of h2 and h3.</td><td><code>-0.01em</code></td></tr>
+<tr><th scope="row"><code>--ubc-control-background</code></th><td>The background of an input.</td><td><code>var(--ubc-color-page)</code></td></tr>
+<tr><th scope="row"><code>--ubc-control-edge</code></th><td>The edge of an input and of a quiet button.</td><td><code>var(--ubc-color-control)</code></td></tr>
+<tr><th scope="row"><code>--ubc-control-edge-width</code></th><td>The thickness of that edge.</td><td><code>2px</code></td></tr>
+<tr><th scope="row"><code>--ubc-control-height</code></th><td>The least height of a button and of an input. Keep it at 44 px or more.</td><td><code>3rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-control-radius</code></th><td>The corners of a button and of an input.</td><td><code>var(--ubc-radius)</code></td></tr>
+<tr><th scope="row"><code>--ubc-button-background</code></th><td>The background of a main button.</td><td><code>var(--ubc-color-action)</code></td></tr>
+<tr><th scope="row"><code>--ubc-button-text</code></th><td>The words on a main button.</td><td><code>var(--ubc-color-on-action)</code></td></tr>
+<tr><th scope="row"><code>--ubc-button-weight</code></th><td>The weight of the words on a button.</td><td><code>700</code></td></tr>
+<tr><th scope="row"><code>--ubc-button-quiet-text</code></th><td>The words on a quiet button.</td><td><code>var(--ubc-color-text)</code></td></tr>
+<tr><th scope="row"><code>--ubc-surface-padding</code></th><td>The space inside a dialog or a surface.</td><td><code>var(--ubc-space-4)</code></td></tr>
+<tr><th scope="row"><code>--ubc-surface-radius</code></th><td>The corners of a dialog or a surface.</td><td><code>var(--ubc-radius)</code></td></tr>
+<tr><th scope="row"><code>--ubc-table-stripe</code></th><td>The background of every second row of a table. Use transparent for no stripes.</td><td><code>var(--ubc-color-surface)</code></td></tr>
+<tr><th scope="row"><code>--ubc-table-line</code></th><td>The thin line below each row.</td><td><code>transparent</code></td></tr>
+<tr><th scope="row"><code>--ubc-table-inset</code></th><td>The space between the words and the two sides of a table. Use 0px when a table has no stripes. Write the unit: 0px, not 0. In a box that scrolls it is at least 6px.</td><td><code>min(0.75em, 2vw)</code></td></tr>
+<tr><th scope="row"><code>--ubc-table-first-row-background</code></th><td>The background of the first row, when its cells are headings. The corner is a part of the first row.</td><td><code>transparent</code></td></tr>
+<tr><th scope="row"><code>--ubc-table-first-row-text</code></th><td>The words, links and quiet buttons in the first row.</td><td><code>var(--ubc-color-text)</code></td></tr>
+<tr><th scope="row"><code>--ubc-table-first-row-weight</code></th><td>The weight of the words in the first row.</td><td><code>800</code></td></tr>
+<tr><th scope="row"><code>--ubc-table-first-row-line</code></th><td>The line below the first row. With more than one row of headings, it is below the last one.</td><td><code>var(--ubc-color-text)</code></td></tr>
+<tr><th scope="row"><code>--ubc-table-first-row-line-width</code></th><td>The thickness of that line.</td><td><code>max(2px, 0.06em)</code></td></tr>
+<tr><th scope="row"><code>--ubc-table-first-column-background</code></th><td>The background of the first column, when its cells are headings. A stripe shows through it.</td><td><code>transparent</code></td></tr>
+<tr><th scope="row"><code>--ubc-table-first-column-text</code></th><td>The words, links and quiet buttons in the first column.</td><td><code>var(--ubc-color-text)</code></td></tr>
+<tr><th scope="row"><code>--ubc-table-first-column-weight</code></th><td>The weight of the words in the first column.</td><td><code>650</code></td></tr>
+<tr><th scope="row"><code>--ubc-table-first-column-line-width</code></th><td>The thickness of a line beside the first column. The line has the colour of the words there.</td><td><code>0px</code></td></tr>
+<tr><th scope="row"><code>--ubc-table-scrolled-line</code></th><td>The line beside the names of the rows, while other columns of ubc-table are under them.</td><td><code>var(--ubc-color-control)</code></td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="element">Values of one element</h3>
+<p>A change to one of these changes one kind of element. The page of each element has them too.</p>
+<ubc-table><table aria-labelledby="element">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-header-background</code></th><td>The header of ubc-app.</td><td><code>light-dark(var(--ubc-color-text), var(--ubc-color-surface))</code></td></tr>
+<tr><th scope="row"><code>--ubc-header-text</code></th><td>The words, links and focus ring in the header.</td><td><code>light-dark(var(--ubc-color-page), var(--ubc-color-text))</code></td></tr>
+<tr><th scope="row"><code>--ubc-stage-columns</code></th><td>The columns of ubc-stage. One column puts the question above its answers. Two put it beside them.</td><td><code>minmax(0, 1fr)</code></td></tr>
+<tr><th scope="row"><code>--ubc-chart-bar</code></th><td>The drawn part of a bar.</td><td><code>light-dark(oklch(from var(--ubc-color-action) 0.65 calc(c * 0.85) h), oklch(from var(--ubc-color-action) 0.55 calc(c * 1.5) h))</code></td></tr>
+<tr><th scope="row"><code>--ubc-chart-track</code></th><td>The full length behind a bar.</td><td><code>var(--ubc-color-page)</code></td></tr>
+<tr><th scope="row"><code>--ubc-chart-edge</code></th><td>The thin edge of the track.</td><td><code>var(--ubc-color-line)</code></td></tr>
+<tr><th scope="row"><code>--ubc-chart-bar-size</code></th><td>The thickness of a bar, measured from the bottom of its row. 100% is a full band behind the words.</td><td><code>100%</code></td></tr>
+<tr><th scope="row"><code>--ubc-chart-bar-room</code></th><td>The height below the words that is kept for the bar. Make it more than the size to put a line below the words.</td><td><code>0px</code></td></tr>
+<tr><th scope="row"><code>--ubc-chart-gap</code></th><td>The space between two rows.</td><td><code>max(0.3em, 0.5rem)</code></td></tr>
+<tr><th scope="row"><code>--ubc-chart-radius</code></th><td>The corners of the track.</td><td><code>var(--ubc-radius)</code></td></tr>
+<tr><th scope="row"><code>--ubc-chart-words-align</code></th><td>Where the words are in a row that is taller than them. Use end for a line below the words.</td><td><code>center</code></td></tr>
+<tr><th scope="row"><code>--ubc-chart-words-inset</code></th><td>The space between the words and each end of the track.</td><td><code>max(0.8em, 1rem)</code></td></tr>
+<tr><th scope="row"><code>--ubc-chart-label-weight</code></th><td>The weight of a label.</td><td><code>650</code></td></tr>
+<tr><th scope="row"><code>--ubc-chart-count-weight</code></th><td>The weight of a number.</td><td><code>800</code></td></tr>
+<tr><th scope="row"><code>--ubc-choice-background</code></th><td>The background of a choice.</td><td><code>var(--ubc-color-surface)</code></td></tr>
+<tr><th scope="row"><code>--ubc-choice-edge</code></th><td>The edge of a choice.</td><td><code>var(--ubc-control-edge, var(--ubc-color-control))</code></td></tr>
+<tr><th scope="row"><code>--ubc-choice-edge-width</code></th><td>Its thickness. Four values set each side: 0 0 1px 0 is a line below.</td><td><code>var(--ubc-control-edge-width, 2px)</code></td></tr>
+<tr><th scope="row"><code>--ubc-choice-chosen-background</code></th><td>The background of the chosen choice.</td><td><code>var(--ubc-color-action)</code></td></tr>
+<tr><th scope="row"><code>--ubc-choice-chosen-text</code></th><td>The words of the chosen choice.</td><td><code>var(--ubc-color-on-action)</code></td></tr>
+<tr><th scope="row"><code>--ubc-choice-chosen-edge</code></th><td>The edge of the chosen choice.</td><td><code>var(--ubc-color-action)</code></td></tr>
+<tr><th scope="row"><code>--ubc-choice-chosen-edge-width</code></th><td>The thickness of that edge.</td><td><code>var(--ubc-choice-edge-width, var(--ubc-control-edge-width, 2px))</code></td></tr>
+<tr><th scope="row"><code>--ubc-cards-column</code></th><td>The least width of a column of ubc-cards. 100% always gives one column.</td><td><code>17em</code></td></tr>
+<tr><th scope="row"><code>--ubc-cards-weight</code></th><td>The weight of what people wrote.</td><td><code>600</code></td></tr>
+<tr><th scope="row"><code>--ubc-cards-line</code></th><td>The line above each card.</td><td><code>var(--ubc-color-line)</code></td></tr>
+<tr><th scope="row"><code>--ubc-message-background</code></th><td>The background of ubc-message. The kind &quot;failed&quot; has the page colour and an edge. The kind &quot;empty&quot; has no box.</td><td><code>var(--ubc-color-surface)</code></td></tr>
+<tr><th scope="row"><code>--ubc-message-padding</code></th><td>The space inside it.</td><td><code>var(--ubc-space-3)</code></td></tr>
+<tr><th scope="row"><code>--ubc-choice-padding</code></th><td>The space between the edge of a choice and its words, at both ends of the line.</td><td><code>1rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-choice-gap</code></th><td>The space between two choices.</td><td><code>0.625rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-choice-weight</code></th><td>The weight of the words of a choice.</td><td><code>600</code></td></tr>
+<tr><th scope="row"><code>--ubc-choice-chosen-weight</code></th><td>The weight of the words of the chosen choice.</td><td><code>var(--ubc-choice-weight, 600)</code></td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="given">Values to read, and not to set</h3>
+<p>An element sets these for the elements inside it.</p>
+<ubc-table><table aria-labelledby="given">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-stage-size</code></th><td>The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies.</td><td><code>var(--ubc-text-m)</code></td></tr>
+<tr><th scope="row"><code>--ubc-table-name-size</code></th><td>The greatest width of the names of the rows in ubc-table with scroll.</td><td><code>none</code></td></tr>
+<tr><th scope="row"><code>--ubc-table-box-size</code></th><td>The width of the box that a table scrolls in, for its caption.</td><td><code>100%</code></td></tr>
+</tbody>
+</table></ubc-table>
+</article>
+<nav aria-label="Elements">
+<h2>Elements</h2>
+<ul>
+<li><a href="ubc-app.html">ubc-app</a></li>
+<li><a href="ubc-stage.html">ubc-stage</a></li>
+<li><a href="ubc-chart.html">ubc-chart</a></li>
+<li><a href="ubc-cards.html">ubc-cards</a></li>
+<li><a href="ubc-table.html">ubc-table</a></li>
+<li><a href="ubc-message.html">ubc-message</a></li>
+<li><a href="ubc-choice.html">ubc-choice</a></li>
+<li><a href="ubc-writing.html">ubc-writing</a></li>
+</ul>
+</nav>
+</div>
+</ubc-app>
+</body>
+</html>

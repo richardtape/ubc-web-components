@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Office hours, Climate Science 201</title>
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Climate Science 201" person="Ada Lee" sign-in="#sign-in" sign-out="#sign-out">
+    <a slot="nav" href="#week">This week</a>
+    <a slot="nav" href="grades.html">Grades</a>
+    <a slot="nav" href="bookings.html" aria-current="page">Office hours</a>
+
+    <h1>Office hours this week</h1>
+    <p>Five students booked a visit. Each visit is 15 minutes, in room 214 or online.</p>
+
+    <form method="post" action="/visits/cancel">
+      <ubc-table sortable>
+        <table>
+          <caption>Visits, first to last</caption>
+          <thead>
+            <tr><th scope="col">Student</th><th scope="col">Time</th><th scope="col">Place</th><th scope="col">Question</th><td></td></tr>
+          </thead>
+          <tbody>
+          <tr>
+            <th scope="row">Priya Raman</th>
+            <td data-sort="2026-12-08T10:00">Tuesday, December 8, 10:00</td>
+            <td>In person</td>
+            <td>Why is the ice feedback positive?</td>
+            <td><button type="submit" name="cancel" value="1" class="quiet" aria-label="Cancel the visit of Priya Raman">Cancel</button></td>
+          </tr>
+          <tr>
+            <th scope="row">Owen Clarke</th>
+            <td data-sort="2026-12-08T10:15">Tuesday, December 8, 10:15</td>
+            <td>Online</td>
+            <td>Can I use data from another course?</td>
+            <td><button type="submit" name="cancel" value="2" class="quiet" aria-label="Cancel the visit of Owen Clarke">Cancel</button></td>
+          </tr>
+          <tr>
+            <th scope="row">Mei Tanaka</th>
+            <td data-sort="2026-12-08T10:45">Tuesday, December 8, 10:45</td>
+            <td>In person</td>
+            <td>My carbon budget does not balance.</td>
+            <td><button type="submit" name="cancel" value="3" class="quiet" aria-label="Cancel the visit of Mei Tanaka">Cancel</button></td>
+          </tr>
+          <tr>
+            <th scope="row">Hugo Lindqvist</th>
+            <td data-sort="2026-12-10T14:00">Thursday, December 10, 14:00</td>
+            <td>Online</td>
+            <td>How do I cite a dataset?</td>
+            <td><button type="submit" name="cancel" value="4" class="quiet" aria-label="Cancel the visit of Hugo Lindqvist">Cancel</button></td>
+          </tr>
+          <tr>
+            <th scope="row">Amira Haddad</th>
+            <td data-sort="2026-12-10T14:30">Thursday, December 10, 14:30</td>
+            <td>In person</td>
+            <td>I want to talk about graduate school.</td>
+            <td><button type="submit" name="cancel" value="5" class="quiet" aria-label="Cancel the visit of Amira Haddad">Cancel</button></td>
+          </tr>
+          </tbody>
+        </table>
+      </ubc-table>
+    </form>
+  </ubc-app>
+</body>
+</html>

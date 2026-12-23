@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ubc-choice, UBC Web Components</title>
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<ubc-app name="UBC Web Components">
+<a slot="nav" href="index.html">Start</a>
+<a slot="nav" href="app.html">A whole app</a>
+<a slot="nav" href="look.html">The look</a>
+<div class="columns">
+<article>
+<h1>ubc-choice</h1>
+<p class="lead">A question that a person answers with a choice: one answer, more than one, or a rating. The choices are large, for a thumb on a phone.</p>
+<h2 id="not">When not to use it</h2>
+<ul>
+<li>For more than about ten choices, use a <code>&lt;select&gt;</code> in a <code>&lt;label&gt;</code>.</li>
+<li>For an answer in words, use <a href="ubc-writing.html">ubc-writing</a>.</li>
+<li>Do not use it to change a page immediately. It is an answer in a form.</li>
+</ul>
+<h2 id="smallest">The smallest example</h2>
+<section class="example">
+<h3>One answer</h3>
+<div class="live phone"><iframe src="examples/choice/smallest.html" title="Example: One answer" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/choice/smallest.html">Open this example alone</a></p>
+<figure class="code">
+<figcaption><span>smallest.html</span> <button type="button" class="quiet" data-copy="code-1" aria-label="Copy smallest.html" hidden>Copy</button></figcaption>
+<pre><code id="code-1">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Question, Live poll&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Live poll&quot;&gt;
+    &lt;form method=&quot;post&quot; action=&quot;sent.html&quot;&gt;
+      &lt;ubc-choice name=&quot;gas&quot; required&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;&lt;h1&gt;Which gas has the largest effect?&lt;/h1&gt;&lt;/legend&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;gas&quot; value=&quot;water&quot;&gt; Water vapour&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;gas&quot; value=&quot;methane&quot;&gt; Methane&lt;/label&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-choice&gt;
+      &lt;button&gt;Send answer&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</section>
+
+<p>You write the inputs, the <code>&lt;form&gt;</code> and the button. The element has no <code>value</code>: read the answer from the form.</p>
+<h2 id="secret">Never put the right answer in a page that still asks</h2>
+<p>A student can read the HTML and the scripts of a page. So keep the right answer on the server, and mark the answer there.</p>
+<h2 id="kinds">More than one answer, or a rating</h2>
+<p>Write <code>kind="many"</code> with checkboxes. Write <code>kind="rating"</code> with radio buttons, for at most ten numbers.</p>
+<section class="example">
+<h3>More than one answer</h3>
+<div class="live phone"><iframe src="examples/choice/many.html" title="Example: More than one answer" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/choice/many.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>many.html</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy many.html" hidden>Copy</button></figcaption>
+<pre><code id="code-2">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Your answer, Live poll&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Live poll&quot;&gt;
+    &lt;form method=&quot;post&quot; action=&quot;sent.html&quot;&gt;
+      &lt;ubc-choice name=&quot;feedback&quot; kind=&quot;many&quot; required&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;
+            &lt;h1&gt;Which of these make warming stronger?&lt;/h1&gt;
+            &lt;small&gt;Choose at least one.&lt;/small&gt;
+          &lt;/legend&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;feedback&quot; value=&quot;ice&quot;&gt; Sea ice melts, and dark water takes in more heat&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;feedback&quot; value=&quot;vapour&quot;&gt; Warmer air holds more water vapour&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;feedback&quot; value=&quot;permafrost&quot;&gt; Permafrost thaws and releases methane&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;feedback&quot; value=&quot;radiation&quot;&gt; A warmer Earth sends more heat to space&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;feedback&quot; value=&quot;forest&quot;&gt; Dry forests burn more often&lt;/label&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-choice&gt;
+      &lt;button&gt;Send answers&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>Two ratings</h3>
+<div class="live phone"><iframe src="examples/choice/rating.html" title="Example: Two ratings" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/choice/rating.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>rating.html</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy rating.html" hidden>Copy</button></figcaption>
+<pre><code id="code-3">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;How the class went, Live poll&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Live poll&quot;&gt;
+    &lt;h1&gt;How did today’s class go?&lt;/h1&gt;
+    &lt;form method=&quot;post&quot; action=&quot;sent.html&quot;&gt;
+      &lt;ubc-choice name=&quot;sure&quot; kind=&quot;rating&quot; required&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;How sure are you that you can explain a climate feedback?&lt;/legend&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;sure&quot; value=&quot;1&quot;&gt; 1 &lt;small&gt;Not sure&lt;/small&gt;&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;sure&quot; value=&quot;2&quot;&gt; 2&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;sure&quot; value=&quot;3&quot;&gt; 3&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;sure&quot; value=&quot;4&quot;&gt; 4&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;sure&quot; value=&quot;5&quot;&gt; 5 &lt;small&gt;Very sure&lt;/small&gt;&lt;/label&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-choice&gt;
+      &lt;ubc-choice name=&quot;pace&quot; kind=&quot;rating&quot;&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;How was the pace? &lt;small&gt;You can leave this one out.&lt;/small&gt;&lt;/legend&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;pace&quot; value=&quot;1&quot;&gt; 1 &lt;small&gt;Much too slow&lt;/small&gt;&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;pace&quot; value=&quot;2&quot;&gt; 2&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;pace&quot; value=&quot;3&quot;&gt; 3&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;pace&quot; value=&quot;4&quot;&gt; 4&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;pace&quot; value=&quot;5&quot;&gt; 5&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;pace&quot; value=&quot;6&quot;&gt; 6&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;pace&quot; value=&quot;7&quot;&gt; 7&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;pace&quot; value=&quot;8&quot;&gt; 8&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;pace&quot; value=&quot;9&quot;&gt; 9&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;pace&quot; value=&quot;10&quot;&gt; 10 &lt;small&gt;Much too fast&lt;/small&gt;&lt;/label&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-choice&gt;
+      &lt;button&gt;Send&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<h2 id="times">Choices in groups, and choices that are not available</h2>
+<section class="example">
+<h3>A time to meet</h3>
+<div class="live phone"><iframe src="examples/choice/times.html" title="Example: A time to meet" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/choice/times.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>times.html</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy times.html" hidden>Copy</button></figcaption>
+<pre><code id="code-4">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Choose a time, Office hours&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Office hours&quot;&gt;
+    &lt;form method=&quot;post&quot; action=&quot;sent.html&quot;&gt;
+      &lt;ubc-choice name=&quot;time&quot; kind=&quot;one&quot; required&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;&lt;h1&gt;Choose a time to meet&lt;/h1&gt; &lt;small&gt;Each meeting is 15 minutes, in room 214.&lt;/small&gt;&lt;/legend&gt;
+          &lt;fieldset&gt;
+            &lt;legend&gt;Tuesday 13 January&lt;/legend&gt;
+            &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;time&quot; value=&quot;13-1000&quot;&gt; 10:00&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;time&quot; value=&quot;13-1015&quot; disabled&gt; 10:15 &lt;small&gt;Taken&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;time&quot; value=&quot;13-1030&quot;&gt; 10:30&lt;/label&gt;
+          &lt;/fieldset&gt;
+          &lt;fieldset&gt;
+            &lt;legend&gt;Thursday 15 January&lt;/legend&gt;
+            &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;time&quot; value=&quot;15-1400&quot; disabled&gt; 14:00 &lt;small&gt;Taken&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;time&quot; value=&quot;15-1415&quot;&gt; 14:15&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;time&quot; value=&quot;15-1430&quot; disabled&gt; 14:30 &lt;small&gt;Only for graduate students&lt;/small&gt;&lt;/label&gt;
+          &lt;/fieldset&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-choice&gt;
+      &lt;button&gt;Book this time&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<h2 id="marked">After the answer is marked</h2>
+<p>The server sends the question again, with <code>&lt;fieldset disabled&gt;</code> and the result. The words of the result are yours.</p>
+<section class="example">
+<h3>One answer, not right</h3>
+<div class="live phone"><iframe src="examples/choice/marked-one.html" title="Example: One answer, not right" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/choice/marked-one.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>marked-one.html</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy marked-one.html" hidden>Copy</button></figcaption>
+<pre><code id="code-5">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Your result, Live poll&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Live poll&quot;&gt;
+    &lt;ubc-choice name=&quot;gas&quot; kind=&quot;one&quot;&gt;
+      &lt;fieldset disabled&gt;
+        &lt;legend&gt;&lt;h1&gt;Which gas contributes most to Earth’s natural greenhouse effect?&lt;/h1&gt;&lt;/legend&gt;
+        &lt;p data-mark=&quot;wrong&quot;&gt;Not right.&lt;/p&gt;
+        &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;gas&quot; value=&quot;water&quot;&gt; Water vapour &lt;small data-mark=&quot;right&quot;&gt;Right, and you did not choose it.&lt;/small&gt;&lt;/label&gt;
+        &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;gas&quot; value=&quot;carbon-dioxide&quot; checked&gt; Carbon dioxide &lt;small data-mark=&quot;wrong&quot;&gt;You chose this. It is not right.&lt;/small&gt;&lt;/label&gt;
+        &lt;div data-explains=&quot;choice&quot;&gt;&lt;p&gt;It is the main gas that people &lt;em&gt;add&lt;/em&gt;, but there is much less of it in the air.&lt;/p&gt;&lt;/div&gt;
+        &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;gas&quot; value=&quot;methane&quot;&gt; Methane&lt;/label&gt;
+        &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;gas&quot; value=&quot;ozone&quot;&gt; Ozone&lt;/label&gt;
+        &lt;div data-explains=&quot;question&quot;&gt;
+          &lt;p&gt;Water vapour causes about half of the natural greenhouse effect. Read &lt;a href=&quot;https://www.ipcc.ch/report/ar6/wg1/&quot;&gt;chapter 7 of the IPCC report&lt;/a&gt;.&lt;/p&gt;
+        &lt;/div&gt;
+      &lt;/fieldset&gt;
+    &lt;/ubc-choice&gt;
+    &lt;p&gt;&lt;a href=&quot;one.html&quot;&gt;Try this question again&lt;/a&gt;&lt;/p&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>Many answers, partly right</h3>
+<div class="live phone"><iframe src="examples/choice/marked-many.html" title="Example: Many answers, partly right" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/choice/marked-many.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>marked-many.html</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy marked-many.html" hidden>Copy</button></figcaption>
+<pre><code id="code-6">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Your result, Live poll&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Live poll&quot;&gt;
+    &lt;ubc-choice name=&quot;feedback&quot; kind=&quot;many&quot;&gt;
+      &lt;fieldset disabled&gt;
+        &lt;legend&gt;&lt;h1&gt;Which of these make warming stronger?&lt;/h1&gt;&lt;/legend&gt;
+        &lt;p data-mark=&quot;partly&quot;&gt;Partly right. You found two of the three.&lt;/p&gt;
+        &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;feedback&quot; value=&quot;ice&quot; checked&gt; Sea ice melts, and dark water takes in more heat &lt;small data-mark=&quot;right&quot;&gt;You chose this. It is right.&lt;/small&gt;&lt;/label&gt;
+        &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;feedback&quot; value=&quot;vapour&quot; checked&gt; Warmer air holds more water vapour &lt;small data-mark=&quot;right&quot;&gt;You chose this. It is right.&lt;/small&gt;&lt;/label&gt;
+        &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;feedback&quot; value=&quot;permafrost&quot;&gt; Permafrost thaws and releases methane &lt;small data-mark=&quot;right&quot;&gt;Right, and you did not choose it.&lt;/small&gt;&lt;/label&gt;
+        &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;feedback&quot; value=&quot;radiation&quot; checked&gt; A warmer Earth sends more heat to space &lt;small data-mark=&quot;wrong&quot;&gt;You chose this. It is not right.&lt;/small&gt;&lt;/label&gt;
+        &lt;div data-explains=&quot;choice&quot;&gt;&lt;p&gt;This one makes warming &lt;strong&gt;weaker&lt;/strong&gt;.&lt;/p&gt;&lt;/div&gt;
+        &lt;div data-explains=&quot;question&quot;&gt;
+          &lt;p&gt;A feedback makes warming stronger when its result causes more warming:&lt;/p&gt;
+          &lt;ul&gt;
+            &lt;li&gt;less ice, so more heat stays&lt;/li&gt;
+            &lt;li&gt;more water vapour, so more heat stays&lt;/li&gt;
+            &lt;li&gt;more methane, so more heat stays&lt;/li&gt;
+          &lt;/ul&gt;
+        &lt;/div&gt;
+      &lt;/fieldset&gt;
+    &lt;/ubc-choice&gt;
+    &lt;p&gt;&lt;a href=&quot;many.html&quot;&gt;Try this question again&lt;/a&gt;&lt;/p&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2>More examples</h2>
+<section class="example">
+<h3>Your results, week 3, Weekly quiz</h3>
+<div class="live wide"><iframe src="examples/choice/marked-quiz.html" title="Example: Your results, week 3, Weekly quiz" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/choice/marked-quiz.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>marked-quiz.html</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy marked-quiz.html" hidden>Copy</button></figcaption>
+<pre><code id="code-7">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Your results, week 3, Weekly quiz&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Weekly quiz&quot;&gt;
+    &lt;h1&gt;You have 1.5 of 3&lt;/h1&gt;
+    &lt;p&gt;Week 3: Climate feedbacks. One answer is right, one is partly right, and one is not right.&lt;/p&gt;
+    &lt;ubc-choice name=&quot;gas&quot; kind=&quot;one&quot;&gt;
+      &lt;fieldset disabled&gt;
+        &lt;legend&gt;&lt;h2&gt;Which gas contributes most to Earth’s natural greenhouse effect?&lt;/h2&gt;&lt;/legend&gt;
+        &lt;p data-mark=&quot;wrong&quot;&gt;Not right.&lt;/p&gt;
+        &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;gas&quot; value=&quot;water&quot;&gt; Water vapour &lt;small data-mark=&quot;right&quot;&gt;Right, and you did not choose it.&lt;/small&gt;&lt;/label&gt;
+        &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;gas&quot; value=&quot;carbon-dioxide&quot; checked&gt; Carbon dioxide &lt;small data-mark=&quot;wrong&quot;&gt;You chose this. It is not right.&lt;/small&gt;&lt;/label&gt;
+        &lt;div data-explains=&quot;choice&quot;&gt;&lt;p&gt;It is the main gas that people &lt;em&gt;add&lt;/em&gt;, but there is much less of it in the air.&lt;/p&gt;&lt;/div&gt;
+        &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;gas&quot; value=&quot;methane&quot;&gt; Methane&lt;/label&gt;
+        &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;gas&quot; value=&quot;ozone&quot;&gt; Ozone&lt;/label&gt;
+        &lt;div data-explains=&quot;question&quot;&gt;
+          &lt;p&gt;Water vapour causes about half of the natural greenhouse effect. Read &lt;a href=&quot;https://www.ipcc.ch/report/ar6/wg1/&quot;&gt;chapter 7 of the IPCC report&lt;/a&gt;.&lt;/p&gt;
+        &lt;/div&gt;
+      &lt;/fieldset&gt;
+    &lt;/ubc-choice&gt;
+    &lt;ubc-choice name=&quot;feedback&quot; kind=&quot;many&quot;&gt;
+      &lt;fieldset disabled&gt;
+        &lt;legend&gt;&lt;h2&gt;Which of these make warming stronger?&lt;/h2&gt;&lt;/legend&gt;
+        &lt;p data-mark=&quot;partly&quot;&gt;Partly right. You found two of the three.&lt;/p&gt;
+        &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;feedback&quot; value=&quot;ice&quot; checked&gt; Sea ice melts, and dark water takes in more heat &lt;small data-mark=&quot;right&quot;&gt;You chose this. It is right.&lt;/small&gt;&lt;/label&gt;
+        &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;feedback&quot; value=&quot;vapour&quot; checked&gt; Warmer air holds more water vapour &lt;small data-mark=&quot;right&quot;&gt;You chose this. It is right.&lt;/small&gt;&lt;/label&gt;
+        &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;feedback&quot; value=&quot;permafrost&quot;&gt; Permafrost thaws and releases methane &lt;small data-mark=&quot;right&quot;&gt;Right, and you did not choose it.&lt;/small&gt;&lt;/label&gt;
+        &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;feedback&quot; value=&quot;radiation&quot; checked&gt; A warmer Earth sends more heat to space &lt;small data-mark=&quot;wrong&quot;&gt;You chose this. It is not right.&lt;/small&gt;&lt;/label&gt;
+        &lt;div data-explains=&quot;choice&quot;&gt;&lt;p&gt;This one makes warming &lt;strong&gt;weaker&lt;/strong&gt;.&lt;/p&gt;&lt;/div&gt;
+        &lt;div data-explains=&quot;question&quot;&gt;
+          &lt;p&gt;A feedback makes warming stronger when its result causes more warming:&lt;/p&gt;
+          &lt;ul&gt;
+            &lt;li&gt;less ice, so more heat stays&lt;/li&gt;
+            &lt;li&gt;more water vapour, so more heat stays&lt;/li&gt;
+            &lt;li&gt;more methane, so more heat stays&lt;/li&gt;
+          &lt;/ul&gt;
+        &lt;/div&gt;
+      &lt;/fieldset&gt;
+    &lt;/ubc-choice&gt;
+    &lt;ubc-choice name=&quot;slow&quot; kind=&quot;one&quot;&gt;
+      &lt;fieldset disabled&gt;
+        &lt;legend&gt;&lt;h2&gt;Which feedback takes centuries?&lt;/h2&gt;&lt;/legend&gt;
+        &lt;p data-mark=&quot;right&quot;&gt;Right.&lt;/p&gt;
+        &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slow&quot; value=&quot;vapour&quot;&gt; Water vapour&lt;/label&gt;
+        &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slow&quot; value=&quot;ice-sheets&quot; checked&gt; Ice sheets &lt;small data-mark=&quot;right&quot;&gt;You chose this. It is right.&lt;/small&gt;&lt;/label&gt;
+        &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slow&quot; value=&quot;clouds&quot;&gt; Clouds&lt;/label&gt;
+        &lt;div data-explains=&quot;question&quot;&gt;
+          &lt;p&gt;An ice sheet is kilometres thick, so it melts slowly.&lt;/p&gt;
+        &lt;/div&gt;
+      &lt;/fieldset&gt;
+    &lt;/ubc-choice&gt;
+    &lt;ubc-choice name=&quot;sure&quot; kind=&quot;rating&quot;&gt;
+      &lt;fieldset disabled&gt;
+        &lt;legend&gt;&lt;h2&gt;How sure were you of these answers?&lt;/h2&gt;&lt;/legend&gt;
+        &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;sure&quot; value=&quot;1&quot;&gt; 1 &lt;small&gt;Not sure&lt;/small&gt;&lt;/label&gt;
+        &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;sure&quot; value=&quot;2&quot;&gt; 2&lt;/label&gt;
+        &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;sure&quot; value=&quot;3&quot;&gt; 3&lt;/label&gt;
+        &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;sure&quot; value=&quot;4&quot; checked&gt; 4&lt;/label&gt;
+        &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;sure&quot; value=&quot;5&quot;&gt; 5 &lt;small&gt;Very sure&lt;/small&gt;&lt;/label&gt;
+        &lt;div data-explains=&quot;question&quot;&gt;
+          &lt;p&gt;You chose 4. Most of the class chose 2 or 3.&lt;/p&gt;
+        &lt;/div&gt;
+      &lt;/fieldset&gt;
+    &lt;/ubc-choice&gt;
+    &lt;p&gt;&lt;a href=&quot;quiz.html&quot;&gt;Do the quiz again&lt;/a&gt;&lt;/p&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+<section class="example">
+<h3>Your answer, Live poll</h3>
+<div class="live wide"><iframe src="examples/choice/marked-rating.html" title="Example: Your answer, Live poll" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/choice/marked-rating.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>marked-rating.html</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy marked-rating.html" hidden>Copy</button></figcaption>
+<pre><code id="code-8">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Your answer, Live poll&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Live poll&quot;&gt;
+    &lt;ubc-choice name=&quot;sure&quot; kind=&quot;rating&quot;&gt;
+      &lt;fieldset disabled&gt;
+        &lt;legend&gt;&lt;h1&gt;How sure are you that you can explain a climate feedback?&lt;/h1&gt;&lt;/legend&gt;
+        &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;sure&quot; value=&quot;1&quot;&gt; 1 &lt;small&gt;Not sure&lt;/small&gt;&lt;/label&gt;
+        &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;sure&quot; value=&quot;2&quot;&gt; 2&lt;/label&gt;
+        &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;sure&quot; value=&quot;3&quot;&gt; 3&lt;/label&gt;
+        &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;sure&quot; value=&quot;4&quot; checked&gt; 4&lt;/label&gt;
+        &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;sure&quot; value=&quot;5&quot;&gt; 5 &lt;small&gt;Very sure&lt;/small&gt;&lt;/label&gt;
+        &lt;div data-explains=&quot;question&quot;&gt;
+          &lt;p&gt;You chose 4. Most of the class chose 2 or 3.&lt;/p&gt;
+        &lt;/div&gt;
+      &lt;/fieldset&gt;
+    &lt;/ubc-choice&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+<section class="example">
+<h3>Your answer, Live poll</h3>
+<div class="live wide"><iframe src="examples/choice/one.html" title="Example: Your answer, Live poll" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/choice/one.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>one.html</span> <button type="button" class="quiet" data-copy="code-9" aria-label="Copy one.html" hidden>Copy</button></figcaption>
+<pre><code id="code-9">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Your answer, Live poll&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Live poll&quot;&gt;
+    &lt;form method=&quot;post&quot; action=&quot;sent.html&quot;&gt;
+      &lt;ubc-choice name=&quot;gas&quot; kind=&quot;one&quot; required&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;&lt;h1&gt;Which gas contributes most to Earth’s natural greenhouse effect?&lt;/h1&gt;&lt;/legend&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;gas&quot; value=&quot;water&quot;&gt; Water vapour&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;gas&quot; value=&quot;carbon-dioxide&quot;&gt; Carbon dioxide&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;gas&quot; value=&quot;methane&quot;&gt; Methane&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;gas&quot; value=&quot;ozone&quot;&gt; Ozone&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;gas&quot; value=&quot;nitrogen&quot;&gt; Nitrogen&lt;/label&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-choice&gt;
+      &lt;p&gt;You can change your answer until voting closes.&lt;/p&gt;
+      &lt;button&gt;Send answer&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+<section class="example">
+<h3>Week 3, Weekly quiz</h3>
+<div class="live wide"><iframe src="examples/choice/quiz.html" title="Example: Week 3, Weekly quiz" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/choice/quiz.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>quiz.html</span> <button type="button" class="quiet" data-copy="code-10" aria-label="Copy quiz.html" hidden>Copy</button></figcaption>
+<pre><code id="code-10">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Week 3, Weekly quiz&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Weekly quiz&quot;&gt;
+    &lt;h1&gt;Week 3: Climate feedbacks&lt;/h1&gt;
+    &lt;p&gt;Four questions, about five minutes. Answer from memory first.&lt;/p&gt;
+    &lt;form method=&quot;post&quot; action=&quot;sent.html&quot;&gt;
+      &lt;ubc-choice name=&quot;gas&quot; kind=&quot;one&quot; required&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;Which gas contributes most to Earth’s natural greenhouse effect?&lt;/legend&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;gas&quot; value=&quot;water&quot;&gt; Water vapour&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;gas&quot; value=&quot;carbon-dioxide&quot;&gt; Carbon dioxide&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;gas&quot; value=&quot;methane&quot;&gt; Methane&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;gas&quot; value=&quot;ozone&quot;&gt; Ozone&lt;/label&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-choice&gt;
+      &lt;ubc-choice name=&quot;slow&quot; kind=&quot;many&quot; required&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;Which feedbacks take centuries? &lt;small&gt;Choose at least one.&lt;/small&gt;&lt;/legend&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;slow&quot; value=&quot;vapour&quot;&gt; Water vapour&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;slow&quot; value=&quot;ice-sheets&quot;&gt; Ice sheets&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;slow&quot; value=&quot;clouds&quot;&gt; Clouds&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;slow&quot; value=&quot;ocean&quot;&gt; Carbon in the deep ocean&lt;/label&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-choice&gt;
+      &lt;ubc-writing name=&quot;example&quot; max=&quot;300&quot; keep=&quot;week-3-quiz&quot;&gt;
+        &lt;label&gt;
+          Describe one feedback that you can see in British Columbia.
+          &lt;small&gt;One or two sentences are enough.&lt;/small&gt;
+          &lt;textarea name=&quot;example&quot; autocomplete=&quot;off&quot; required&gt;&lt;/textarea&gt;
+        &lt;/label&gt;
+      &lt;/ubc-writing&gt;
+      &lt;ubc-choice name=&quot;sure&quot; kind=&quot;rating&quot; required&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;How sure are you of these answers?&lt;/legend&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;sure&quot; value=&quot;1&quot;&gt; 1 &lt;small&gt;Not sure&lt;/small&gt;&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;sure&quot; value=&quot;2&quot;&gt; 2&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;sure&quot; value=&quot;3&quot;&gt; 3&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;sure&quot; value=&quot;4&quot;&gt; 4&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;sure&quot; value=&quot;5&quot;&gt; 5 &lt;small&gt;Very sure&lt;/small&gt;&lt;/label&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-choice&gt;
+      &lt;button&gt;Send answers&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+<section class="example">
+<h3>Sent, Live poll</h3>
+<div class="live wide"><iframe src="examples/choice/sent.html" title="Example: Sent, Live poll" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/choice/sent.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>sent.html</span> <button type="button" class="quiet" data-copy="code-11" aria-label="Copy sent.html" hidden>Copy</button></figcaption>
+<pre><code id="code-11">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Sent, Live poll&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Live poll&quot;&gt;
+    &lt;h1&gt;We have your answer&lt;/h1&gt;
+    &lt;p&gt;You can close this page, or &lt;a href=&quot;one.html&quot;&gt;change your answer&lt;/a&gt;.&lt;/p&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<h2 id="how">How it works</h2>
+<p><strong>The right answer must never be in a page that is still asking.</strong> A student can read the source of a page. The server marks the answer after the person sends it, and only then sends a page with marks. This element cannot mark an answer itself. It closes a question that has marks, and then the form does not post the answer to that question.</p>
+<p>A question that a person answers by choosing. It makes large choices from the inputs inside it, which stay ordinary inputs: the form posts them, with the script and without it.</p>
+<p>Put a fieldset inside, with the question in its legend. A screen reader then says the question once, for the group. With no fieldset, the element is the group: name it with <code>aria-labelledby</code> or <code>aria-label</code>.</p>
+<p>To group the choices, such as times by day, put a fieldset with its own legend around each group, inside the first one. For a choice that is not available, put <code>disabled</code> on its input, and say why in <code>&lt;small&gt;</code> in its label. For a group, put <code>disabled</code> on its fieldset, and say why in its legend.</p>
+<p>In a rating, put the words of an end in <code>&lt;small&gt;</code> in its label: <code>&lt;label&gt;&lt;input …&gt; 1 &lt;small&gt;Not sure&lt;/small&gt;&lt;/label&gt;</code>.</p>
+<p><strong>After the answer is marked</strong>, the server sends the question again, with the result in the HTML:</p>
+<ul>
+<li><code>&lt;fieldset disabled&gt;</code>. Nobody can change the answer, and a form does not post it again. To let a person try again, the app links to a page that asks.</li>
+<li>The result of the question, after the legend: <code>&lt;p data-mark=&quot;partly&quot;&gt;Partly right.&lt;/p&gt;</code>.</li>
+<li>In the label of each choice that needs one, a mark: <code>&lt;small data-mark=&quot;right&quot;&gt;You chose this. It is right.&lt;/small&gt;</code>. The mark says what the choice is: <code>right</code>, <code>partly</code> or <code>wrong</code>. Mark a right choice that the person did not choose too. The words are the app's own, in its language and tone.</li>
+<li>An explanation with any HTML: <code>&lt;div data-explains=&quot;choice&quot;&gt;</code> after a label, or <code>&lt;div data-explains=&quot;question&quot;&gt;</code> last.</li>
+</ul>
+<p>A rating asks for an opinion, so no number is right. It closes with <code>&lt;fieldset disabled&gt;</code>, shows the number that the person chose, and can have an explanation, but no marks.</p>
+<p>To show the result without a new page, change what is inside the element, and keep the element. A screen reader then says the result once. If the focus was on a choice, it goes to the result.</p>
+<p>A script that changes an answer must send a <code>change</code> event from the input, or the message can be late.</p>
+
+<h2 id="reference">Reference</h2>
+<h3 id="attributes">Attributes</h3>
+<p>Write these in the HTML. A script changes them with <code>setAttribute</code>, <code>toggleAttribute</code> and <code>removeAttribute</code>. An attribute is not a property. For a <code>boolean</code>, write the name alone. With <code>="false"</code> it is still on.</p>
+<ubc-table><table aria-labelledby="attributes">
+<thead><tr><th scope="col">Name</th><th scope="col">Value</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>name</code></th><td><code>string</code></td><td>The name that the form posts. Give each input the same name. If one is different, the element changes it and warns.</td></tr>
+<tr><th scope="row"><code>kind</code></th><td><code>&quot;one&quot; | &quot;many&quot; | &quot;rating&quot;</code></td><td><code>one</code> and <code>rating</code> need radio buttons, and <code>many</code> needs checkboxes. A rating has at most ten numbers, on one line. The default is <code>one</code>.</td></tr>
+<tr><th scope="row"><code>required</code></th><td><code>boolean</code></td><td>The form needs an answer. For <code>many</code>, that is at least one.</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+
+
+<h3 id="slots">Slots</h3>
+<ubc-table><table aria-labelledby="slots">
+<thead><tr><th scope="col">Slot</th><th scope="col">What goes in it</th></tr></thead>
+<tbody>
+<tr><th scope="row">No name</th><td>A fieldset with a legend, and one <code>&lt;label&gt;&lt;input&gt; words&lt;/label&gt;</code> for each choice.</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+<h2 id="look">Change its look</h2>
+<p>Set a named value in your own stylesheet. <a href="look.html">The look</a> shows how, with an example.</p>
+<h3 id="own-values">Values of ubc-choice</h3>
+<p>Each one changes only this element.</p>
+<ubc-table><table aria-labelledby="own-values">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-choice-background</code></th><td>The background of a choice.</td><td><code>var(--ubc-color-surface)</code></td></tr>
+<tr><th scope="row"><code>--ubc-choice-edge</code></th><td>The edge of a choice.</td><td><code>var(--ubc-control-edge, var(--ubc-color-control))</code></td></tr>
+<tr><th scope="row"><code>--ubc-choice-edge-width</code></th><td>Its thickness. Four values set each side: 0 0 1px 0 is a line below.</td><td><code>var(--ubc-control-edge-width, 2px)</code></td></tr>
+<tr><th scope="row"><code>--ubc-choice-chosen-background</code></th><td>The background of the chosen choice.</td><td><code>var(--ubc-color-action)</code></td></tr>
+<tr><th scope="row"><code>--ubc-choice-chosen-text</code></th><td>The words of the chosen choice.</td><td><code>var(--ubc-color-on-action)</code></td></tr>
+<tr><th scope="row"><code>--ubc-choice-chosen-edge</code></th><td>The edge of the chosen choice.</td><td><code>var(--ubc-color-action)</code></td></tr>
+<tr><th scope="row"><code>--ubc-choice-chosen-edge-width</code></th><td>The thickness of that edge.</td><td><code>var(--ubc-choice-edge-width, var(--ubc-control-edge-width, 2px))</code></td></tr>
+<tr><th scope="row"><code>--ubc-choice-padding</code></th><td>The space between the edge of a choice and its words, at both ends of the line.</td><td><code>1rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-choice-gap</code></th><td>The space between two choices.</td><td><code>0.625rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-choice-weight</code></th><td>The weight of the words of a choice.</td><td><code>600</code></td></tr>
+<tr><th scope="row"><code>--ubc-choice-chosen-weight</code></th><td>The weight of the words of the chosen choice.</td><td><code>var(--ubc-choice-weight, 600)</code></td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="shared-values">Shared values that it uses</h3>
+<p>Each one also changes other parts of the page.</p>
+<ubc-table><table aria-labelledby="shared-values">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-heading-weight</code></th><td>The weight of h1.</td><td><code>800</code></td></tr>
+<tr><th scope="row"><code>--ubc-subheading-weight</code></th><td>The weight of h2 and h3.</td><td><code>var(--ubc-heading-weight, 800)</code></td></tr>
+<tr><th scope="row"><code>--ubc-subheading-letter-spacing</code></th><td>The letter spacing of h2 and h3.</td><td><code>-0.01em</code></td></tr>
+<tr><th scope="row"><code>--ubc-control-edge</code></th><td>The edge of an input and of a quiet button.</td><td><code>var(--ubc-color-control)</code></td></tr>
+<tr><th scope="row"><code>--ubc-control-edge-width</code></th><td>The thickness of that edge.</td><td><code>2px</code></td></tr>
+<tr><th scope="row"><code>--ubc-control-height</code></th><td>The least height of a button and of an input. Keep it at 44 px or more.</td><td><code>3rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-control-radius</code></th><td>The corners of a button and of an input.</td><td><code>var(--ubc-radius)</code></td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="base-values">Base values that it uses</h3>
+<p>Each one changes the whole page. <a href="look.html#base">The look</a> tells what they set.</p>
+<p><code>--ubc-color-surface</code>, <code>--ubc-color-text</code>, <code>--ubc-color-muted</code>, <code>--ubc-color-line</code>, <code>--ubc-color-control</code>, <code>--ubc-color-focus</code>, <code>--ubc-color-action</code>, <code>--ubc-color-on-action</code>, <code>--ubc-color-good</code>, <code>--ubc-color-warn</code>, <code>--ubc-color-bad</code>, <code>--ubc-text-m</code>, <code>--ubc-text-l</code>, <code>--ubc-space-1</code>, <code>--ubc-space-2</code>, <code>--ubc-space-3</code>, <code>--ubc-space-4</code>, <code>--ubc-space-5</code>, <code>--ubc-radius</code></p>
+</article>
+<nav aria-label="Elements">
+<h2>Elements</h2>
+<ul>
+<li><a href="ubc-app.html">ubc-app</a></li>
+<li><a href="ubc-stage.html">ubc-stage</a></li>
+<li><a href="ubc-chart.html">ubc-chart</a></li>
+<li><a href="ubc-cards.html">ubc-cards</a></li>
+<li><a href="ubc-table.html">ubc-table</a></li>
+<li><a href="ubc-message.html">ubc-message</a></li>
+<li><a href="ubc-choice.html" aria-current="page">ubc-choice</a></li>
+<li><a href="ubc-writing.html">ubc-writing</a></li>
+</ul>
+</nav>
+</div>
+</ubc-app>
+</body>
+</html>

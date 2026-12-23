@@ -35,7 +35,7 @@ const moveTime = 200
  * @element ubc-chart
  * @attr {number} total - The count that makes a full bar, such as the number of people. The default is the sum of the counts.
  * @attr {string} unit - What is counted, in the plural. The default is "answers".
- * @fires ubc-refit - The chart needs more or less space than before. `<ubc-stage>` uses this.
+ * @fires {CustomEvent<null>} ubc-refit - The chart needs more or less space than before. `<ubc-stage>` uses this.
  * @slot - A table with a label and a number in each row, such as `<tr><th scope="row">Ozone</th><td>1</td></tr>`. It shows when the script does not load. The chart follows each change in it. A caption stays above the bars.
  * @csspart caption - The caption of the table.
  * @csspart row - A row: a bar and its words.

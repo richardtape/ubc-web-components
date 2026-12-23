@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your question, Live poll</title>
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Live poll">
+    <form method="post" action="sent.html">
+      <ubc-writing name="question" max="200">
+        <h1><label for="question">What do you want to ask?</label></h1>
+        <textarea id="question" name="question" required></textarea>
+      </ubc-writing>
+      <button>Send question</button>
+    </form>
+  </ubc-app>
+</body>
+</html>

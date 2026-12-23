@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your answer, Weekly quiz</title>
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Weekly quiz" person="Sam Okafor" sign-out="#signed-out">
+    <h1>What did you find hard this week?</h1>
+
+    <ubc-message kind="failed">
+      <p>We could not send your answer. It is still here, so check your connection and send it again.</p>
+    </ubc-message>
+
+    <form action="failed.html">
+      <label>Your answer <textarea name="answer">Why clouds can cool and warm at the same time</textarea></label>
+      <button>Send again</button>
+    </form>
+  </ubc-app>
+</body>
+</html>

@@ -92,36 +92,36 @@ An element sets these values for the elements inside it. Read them, and do not s
   :root {
     color-scheme: light dark;
 
-    --ubc-color-page: light-dark(#ffffff, #002145);
+    --ubc-color-page: light-dark(#ffffff, #002145); /* the background of the page, and the words on a dark header */
     --ubc-color-surface: light-dark(#e6edf5, #0c3059); /* a quiet area on the page */
-    --ubc-color-text: light-dark(#002145, #ffffff);
+    --ubc-color-text: light-dark(#002145, #ffffff); /* words, and the background of the header on a light page */
     --ubc-color-muted: light-dark(#47586e, #b9cbe0); /* words that matter less */
     --ubc-color-line: light-dark(#c5d1df, #2f5078); /* a line between things, never the only sign of a control */
     --ubc-color-control: light-dark(#5f7690, #8aa5c4); /* the edge of an input */
     --ubc-color-focus: light-dark(#0055b7, #8cc2ff); /* the ring around the thing that has the focus */
     --ubc-color-action: light-dark(#0055b7, #8cc2ff); /* things to press, and links */
     --ubc-color-on-action: light-dark(#ffffff, #002145); /* words on action, and on bad */
-    --ubc-color-good: light-dark(#0b6b3a, #7fdba6);
-    --ubc-color-warn: light-dark(#8a4b00, #ffca6b);
-    --ubc-color-bad: light-dark(#b3261e, #ffb0a8);
+    --ubc-color-good: light-dark(#0b6b3a, #7fdba6); /* what is right or saved */
+    --ubc-color-warn: light-dark(#8a4b00, #ffca6b); /* what needs care */
+    --ubc-color-bad: light-dark(#b3261e, #ffb0a8); /* what failed, and a danger button */
 
-    --ubc-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --ubc-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; /* the typeface of everything */
 
     /* Every size has a part in rem, so it follows the text size that a person sets. */
-    --ubc-text-s: 0.875rem;
-    --ubc-text-m: 1rem;
-    --ubc-text-l: 1.375rem;
-    --ubc-text-xl: clamp(2rem, 1.675rem + 1.33vw, 2.875rem);
+    --ubc-text-s: 0.875rem; /* small words, such as a count */
+    --ubc-text-m: 1rem; /* ordinary words */
+    --ubc-text-l: 1.375rem; /* h2, and a question */
+    --ubc-text-xl: clamp(2rem, 1.675rem + 1.33vw, 2.875rem); /* h1 */
     --ubc-text-stage: max(2.5rem, 1rem + min(4.4vw, 7.8vh)); /* the question on a projector */
 
-    --ubc-space-1: 0.25rem;
-    --ubc-space-2: 0.5rem;
-    --ubc-space-3: 1rem;
-    --ubc-space-4: 1.5rem;
-    --ubc-space-5: 2.5rem;
-    --ubc-space-6: 4rem;
+    --ubc-space-1: 0.25rem; /* between a label and its input */
+    --ubc-space-2: 0.5rem; /* between two buttons */
+    --ubc-space-3: 1rem; /* between two paragraphs */
+    --ubc-space-4: 1.5rem; /* between two parts of a page */
+    --ubc-space-5: 2.5rem; /* above h2 */
+    --ubc-space-6: 4rem; /* at the end of the page */
 
-    --ubc-radius: 0.25rem;
+    --ubc-radius: 0.25rem; /* the corners of controls and surfaces */
   }
 
   /* Ordinary HTML */

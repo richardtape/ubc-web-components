@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reading the answers, Live poll</title>
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+  <script type="module" src="presenter.js"></script>
+</head>
+<body>
+  <ubc-app name="Live poll" person="Ada Lee" sign-out="#signed-out">
+    <a slot="nav" href="#sets">Question sets</a>
+    <a slot="nav" href="#reports">Reports</a>
+
+    <h1>What did you find hard this week?</h1>
+    <p>7 of 24 people have answered. The class sees every answer here that is not hidden.</p>
+    <p><button>Close the question</button> <button class="quiet">Next question</button></p>
+
+    <h2>Answers</h2>
+    <ubc-cards moderate>
+      <p>We could not show the answers. Load the page again.</p>
+    </ubc-cards>
+  </ubc-app>
+</body>
+</html>

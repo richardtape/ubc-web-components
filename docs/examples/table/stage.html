@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tutorial rooms, projector with ubc-table</title>
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <ubc-stage>
+    <h1 slot="title">Your tutorial moves to a new room this week</h1>
+
+    <ubc-table>
+      <table>
+        <thead>
+          <tr><th scope="col">Section</th><th scope="col">Tuesday</th><th scope="col">Room</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">101</th><td>10:00</td><td>214</td></tr>
+          <tr><th scope="row">102</th><td>11:30</td><td>118</td></tr>
+          <tr><th scope="row">103</th><td>13:00</td><td>305</td></tr>
+          <tr><th scope="row">104</th><td>14:30</td><td>214</td></tr>
+          <tr><th scope="row">105</th><td>16:00</td><td>118</td></tr>
+          <tr><th scope="row">106</th><td>17:30</td><td>Online</td></tr>
+        </tbody>
+      </table>
+    </ubc-table>
+
+    <p slot="aside">Questions? Ask at <strong>class.example.ca</strong></p>
+  </ubc-stage>
+</body>
+</html>

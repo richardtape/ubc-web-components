@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Week 3, Weekly quiz</title>
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Weekly quiz">
+    <h1>Week 3: Climate feedbacks</h1>
+    <p>Four questions, about five minutes. Answer from memory first.</p>
+    <form method="post" action="sent.html">
+      <ubc-choice name="gas" kind="one" required>
+        <fieldset>
+          <legend>Which gas contributes most to Earth’s natural greenhouse effect?</legend>
+          <label><input type="radio" name="gas" value="water"> Water vapour</label>
+          <label><input type="radio" name="gas" value="carbon-dioxide"> Carbon dioxide</label>
+          <label><input type="radio" name="gas" value="methane"> Methane</label>
+          <label><input type="radio" name="gas" value="ozone"> Ozone</label>
+        </fieldset>
+      </ubc-choice>
+      <ubc-choice name="slow" kind="many" required>
+        <fieldset>
+          <legend>Which feedbacks take centuries? <small>Choose at least one.</small></legend>
+          <label><input type="checkbox" name="slow" value="vapour"> Water vapour</label>
+          <label><input type="checkbox" name="slow" value="ice-sheets"> Ice sheets</label>
+          <label><input type="checkbox" name="slow" value="clouds"> Clouds</label>
+          <label><input type="checkbox" name="slow" value="ocean"> Carbon in the deep ocean</label>
+        </fieldset>
+      </ubc-choice>
+      <ubc-writing name="example" max="300" keep="week-3-quiz">
+        <label>
+          Describe one feedback that you can see in British Columbia.
+          <small>One or two sentences are enough.</small>
+          <textarea name="example" autocomplete="off" required></textarea>
+        </label>
+      </ubc-writing>
+      <ubc-choice name="sure" kind="rating" required>
+        <fieldset>
+          <legend>How sure are you of these answers?</legend>
+          <label><input type="radio" name="sure" value="1"> 1 <small>Not sure</small></label>
+          <label><input type="radio" name="sure" value="2"> 2</label>
+          <label><input type="radio" name="sure" value="3"> 3</label>
+          <label><input type="radio" name="sure" value="4"> 4</label>
+          <label><input type="radio" name="sure" value="5"> 5 <small>Very sure</small></label>
+        </fieldset>
+      </ubc-choice>
+      <button>Send answers</button>
+    </form>
+  </ubc-app>
+</body>
+</html>

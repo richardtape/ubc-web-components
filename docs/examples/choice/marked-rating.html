@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your answer, Live poll</title>
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Live poll">
+    <ubc-choice name="sure" kind="rating">
+      <fieldset disabled>
+        <legend><h1>How sure are you that you can explain a climate feedback?</h1></legend>
+        <label><input type="radio" name="sure" value="1"> 1 <small>Not sure</small></label>
+        <label><input type="radio" name="sure" value="2"> 2</label>
+        <label><input type="radio" name="sure" value="3"> 3</label>
+        <label><input type="radio" name="sure" value="4" checked> 4</label>
+        <label><input type="radio" name="sure" value="5"> 5 <small>Very sure</small></label>
+        <div data-explains="question">
+          <p>You chose 4. Most of the class chose 2 or 3.</p>
+        </div>
+      </fieldset>
+    </ubc-choice>
+  </ubc-app>
+</body>
+</html>

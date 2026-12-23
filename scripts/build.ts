@@ -11,8 +11,11 @@ const files = (folder: string) => globSync('**/*', { cwd: folder, withFileTypes:
 // This folder is on the same disk as dist/, so a move is one step.
 const fresh = mkdtempSync(join(root, 'node_modules', '.build-'))
 try {
-  for (const config of ['tsconfig.build.json', 'tsconfig.src.json'])
-    execFileSync(join(root, 'node_modules/.bin/tsc'), ['-p', config, '--outDir', fresh], { cwd: root, stdio: 'inherit' })
+  // The scripts have no comments, because each person downloads them. The comments are in the .d.ts files and in custom-elements.json.
+  // tsc takes the comments out of both or of none, so it makes them one after the other.
+  const src = ['-p', 'tsconfig.src.json']
+  for (const config of [['-p', 'tsconfig.build.json'], [...src, '--declaration', 'false', '--removeComments'], [...src, '--emitDeclarationOnly']])
+    execFileSync(join(root, 'node_modules/.bin/tsc'), [...config, '--outDir', fresh], { cwd: root, stdio: 'inherit' })
   renameSync(join(fresh, 'index.js'), join(fresh, 'ubc.js'))
   copyFileSync(join(root, 'src/theme.css'), join(fresh, 'theme.css'))
 

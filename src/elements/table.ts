@@ -175,7 +175,7 @@ function complete(table: HTMLTableElement): void {
  * @attr {boolean} filter - A search box finds the rows that have the words in one of their cells.
  * @attr {string} download - The address of a file with the table, such as "/results.csv". The server makes the file.
  * @attr {boolean} scroll - The table keeps its columns in a small space, and scrolls sideways. The cells with `scope="row"` stay in place. Use it for a table that people compare across many columns.
- * @fires ubc-refit - The table needs more or less space than before. `<ubc-stage>` uses this.
+ * @fires {CustomEvent<null>} ubc-refit - The table needs more or less space than before. `<ubc-stage>` uses this.
  * @slot - A `<table>` with a `<thead>`. Put `<th scope="row">` in the cell that names its row.
  * @csspart tools - The controls above the table.
  * @csspart search - The search box.
@@ -361,8 +361,8 @@ export class UbcTable extends UbcElement {
 
   /**
    * The columns, from first to last: a list of `{ key, label }`. `key` is the name of the value in each row, and `label` is the heading.
-   * Add `name: true` to the column that names its row, `number: true` to a column of numbers, and
-   * `sort: "startsAt"` to sort a column by another value of the row, such as a date. Give each row that value, or `null` when it has none.
+   * Add `name: true` to the column that names its row, and `number: true` to a column of numbers.
+   * Add `sort: "startsAt"` to sort a column by another value of the row, such as a date. Give each row that value, or `null` when it has none.
    */
   get columns(): TableColumn[] { return copyOf(this.#next.columns ?? this.#data?.columns ?? []) }
   set columns(value: TableColumn[]) {
