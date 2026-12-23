@@ -64,12 +64,19 @@ export const sideways = (page: Page) => page.evaluate(() => document.documentEle
 
 export const axe = async (page: Page) => (await new AxeBuilder({ page }).withTags(wcag).analyze()).violations
 
-type Words = { text: string; size: number; left: number; right: number; top: number; bottom: number }
+/** `scrolls`: they are in a table that scrolls in its own box, so they can be outside the window. */
+type Words = { text: string; size: number; scrolls: boolean; left: number; right: number; top: number; bottom: number }
 
 /** All the words that a person sees, in the page and inside its elements. */
 export const words = (page: Page): Promise<Words[]> =>
   page.evaluate(() => {
     const found: Words[] = []
+    const isInBox = (el: Element) => {
+      const box = el.closest('.table-scroll')
+      if (!box || !/auto|scroll/.test(getComputedStyle(box).overflowX)) return false
+      const { left, right } = box.getBoundingClientRect()
+      return left >= 8 && right <= innerWidth - 8
+    }
     const read = (root: Node) => {
       const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT)
       while (walker.nextNode()) {
@@ -83,7 +90,7 @@ export const words = (page: Page): Promise<Words[]> =>
         const range = document.createRange()
         range.selectNodeContents(node)
         const { left, right, top, bottom, width } = range.getBoundingClientRect()
-        if (width) found.push({ text: node.textContent!.trim(), size: parseFloat(getComputedStyle(parent).fontSize), left, right, top, bottom })
+        if (width) found.push({ text: node.textContent!.trim(), size: parseFloat(getComputedStyle(parent).fontSize), scrolls: isInBox(parent), left, right, top, bottom })
       }
     }
     read(document.body)
@@ -126,7 +133,7 @@ export function checkExamples(paths: string[], ready: (page: Page) => Promise<vo
             await visit(page, path, width, 900, false)
             const seen = await words(page)
             for (const text of all.filter((each) => !html.includes(`>${each}</textarea>`))) expect(seen.map((each) => each.text)).toContain(text)
-            expect(seen.filter(({ left, right }) => left < 8 || right > width - 8)).toEqual([])
+            expect(seen.filter(({ scrolls, left, right }) => !scrolls && (left < 8 || right > width - 8))).toEqual([])
             expect(await sideways(page)).toBe(0)
             expect(await axe(page)).toEqual([])
           }
@@ -152,7 +159,7 @@ export function checkExamples(paths: string[], ready: (page: Page) => Promise<vo
             await settle(page)
           }
           expect(await sideways(page)).toBe(0)
-          expect((await words(page)).filter(({ left, right }) => left < 0 || right > 320)).toEqual([])
+          expect((await words(page)).filter(({ scrolls, left, right }) => !scrolls && (left < 0 || right > 320))).toEqual([])
         }
       })
     })

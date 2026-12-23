@@ -88,6 +88,8 @@ const pairs: Pair[] = [
   { what: 'the words of a message', front: text, back: messageBackground, least: words },
   { what: 'a link in a message', front: 'var(--ubc-color-action)', back: messageBackground, least: words },
   { what: 'the shape of a saved message', front: 'var(--ubc-color-good)', back: messageBackground, least: shapes },
+  ...([['code', 'var(--ubc-code-background, var(--ubc-color-surface))'], ['a callout', 'var(--ubc-callout-background, var(--ubc-color-surface))']] as const).flatMap(([where, back]) =>
+    ([['words', text], ['muted words', 'var(--ubc-color-muted)'], ['a link', 'var(--ubc-color-action)'], ['bad news', 'var(--ubc-color-bad)']] as const).map(([what, front]) => ({ what: `${what} on ${where}`, front, back, least: words }))),
   { what: 'the question on a stage', front: 'var(--ubc-stage-title-text, var(--ubc-color-text))', back: 'var(--ubc-stage-title-background, transparent)', least: words },
   { what: 'the smaller line below the question', front: 'var(--ubc-stage-note-text, var(--ubc-color-muted))', back: 'var(--ubc-stage-title-background, transparent)', least: words },
   { what: 'the words of a card', front: text, back: cardsBackground, least: words },

@@ -230,7 +230,7 @@
             },
             {
               "name": "--ubc-subheading-letter-spacing",
-              "description": "The letter spacing of h2 and h3.",
+              "description": "The letter spacing of h2 to h6.",
               "default": "-0.01em"
             },
             {
@@ -873,12 +873,12 @@
             },
             {
               "name": "--ubc-subheading-weight",
-              "description": "The weight of h2 and h3.",
+              "description": "The weight of h2 to h6.",
               "default": "var(--ubc-heading-weight, 800)"
             },
             {
               "name": "--ubc-subheading-letter-spacing",
-              "description": "The letter spacing of h2 and h3.",
+              "description": "The letter spacing of h2 to h6.",
               "default": "-0.01em"
             },
             {
@@ -1704,12 +1704,12 @@
             },
             {
               "name": "--ubc-subheading-weight",
-              "description": "The weight of h2 and h3.",
+              "description": "The weight of h2 to h6.",
               "default": "var(--ubc-heading-weight, 800)"
             },
             {
               "name": "--ubc-subheading-letter-spacing",
-              "description": "The letter spacing of h2 and h3.",
+              "description": "The letter spacing of h2 to h6.",
               "default": "-0.01em"
             },
             {

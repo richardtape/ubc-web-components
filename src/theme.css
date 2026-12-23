@@ -30,8 +30,14 @@ Layer 2: shared parts
   --ubc-heading-width | 24ch | The widest that h1 becomes before it goes to a new line.
   --ubc-heading-weight | 800 | The weight of h1.
   --ubc-heading-letter-spacing | -0.028em | The letter spacing of h1.
-  --ubc-subheading-weight | var(--ubc-heading-weight, 800) | The weight of h2 and h3.
-  --ubc-subheading-letter-spacing | -0.01em | The letter spacing of h2 and h3.
+  --ubc-subheading-weight | var(--ubc-heading-weight, 800) | The weight of h2 to h6.
+  --ubc-subheading-letter-spacing | -0.01em | The letter spacing of h2 to h6.
+  --ubc-prose-width | 68ch | The widest that a line of text becomes: a paragraph, an item of a list, a quotation or code.
+  --ubc-code-font | ui-monospace, SFMono-Regular, Menlo, Consolas, monospace | The typeface of code and of keys.
+  --ubc-code-background | var(--ubc-color-surface) | The background of a block of code, in <pre>. Its words are --ubc-color-text. Code in a line has no background.
+  --ubc-quote-edge | var(--ubc-color-line) | The line beside a quotation.
+  --ubc-callout-background | var(--ubc-color-surface) | The background of a callout.
+  --ubc-callout-edge | var(--ubc-color-action) | The thick line at the start of a callout. With class="callout warn" it is always --ubc-color-warn.
   --ubc-control-background | var(--ubc-color-page) | The background of an input.
   --ubc-control-edge | var(--ubc-color-control) | The edge of an input and of a quiet button.
   --ubc-control-edge-width | 2px | The thickness of that edge.
@@ -200,7 +206,7 @@ An element sets these values for the elements inside it. Read them, and do not s
     overflow-wrap: anywhere;
   }
 
-  :where(h1, h2, h3) {
+  :where(h1, h2, h3, h4, h5, h6) {
     margin-block: var(--ubc-space-5) var(--ubc-space-2);
     font-size: var(--ubc-text-m);
     font-weight: var(--ubc-subheading-weight, var(--ubc-heading-weight, 800));
@@ -216,9 +222,12 @@ An element sets these values for the elements inside it. Read them, and do not s
     letter-spacing: var(--ubc-heading-letter-spacing, -0.028em);
   }
   :where(h2) { margin-block-end: 0.75rem; font-size: var(--ubc-text-l) }
-  :where(h3) { margin-block-start: var(--ubc-space-4) }
+  :where(h3, h4, h5, h6) { margin-block-start: var(--ubc-space-4) }
+  :where(h4) { font-size: 0.9375em }
+  :where(h5, h6) { font-size: 0.875em }
+  :where(h6) { font-style: italic }
 
-  :where(p) { max-inline-size: 68ch; margin-block: 0 var(--ubc-space-3) }
+  :where(p) { max-inline-size: var(--ubc-prose-width, 68ch); margin-block: 0 var(--ubc-space-3) }
 
   :where(a) { color: var(--ubc-color-action); text-underline-offset: 0.2em }
   :where(a:hover) { text-decoration-thickness: 2px }
@@ -515,6 +524,71 @@ An element sets these values for the elements inside it. Read them, and do not s
   :where(dialog) > :where(:first-child) { margin-block-start: 0 }
   ::backdrop { background: rgb(0 16 36 / 0.6) }
 
+  /* Long text: lists, quotations, code, pictures and callouts. The width is on the item and not on its list, so a list that an app
+     makes into columns can be as wide as the page. */
+  :where(ul, ol) { margin-block: 0 var(--ubc-space-3); padding-inline-start: 1.5em }
+  /* Only a list of text. A list with a class, in a nav or in a part of ubc-app belongs to the app, which can make a row of it.
+     The space above a paragraph in an item is the same as the space between two items. So when an item starts with a paragraph,
+     the two become one, and when it starts with words, the paragraph after them has its space. */
+  :where(:is(ul, ol):not([class], nav *, [slot="nav"], [slot="nav"] *, [slot="footer"], [slot="footer"] *)) {
+    > :where(li) { max-inline-size: calc(var(--ubc-prose-width, 68ch) - 1.5em) }
+    > :where(li + li), > :where(li) > :where(p, ul, ol) { margin-block-start: var(--ubc-space-2) }
+    > :where(li) > :where(p) { margin-block-end: var(--ubc-space-2) }
+    > :where(li) > :where(p, ul, ol, dl, blockquote, pre, figure, table, .table-scroll):where(:last-child) { margin-block-end: 0 }
+  }
+  :where(dl) { margin-block: 0 var(--ubc-space-3) }
+  :where(dt) { font-weight: 650 }
+  :where(dd) { max-inline-size: var(--ubc-prose-width, 68ch); margin: 0 0 0.75em }
+  :where(dl > dd:last-child, dl > div:last-child > dd:last-child) { margin-block-end: 0 }
+  :where(:is(blockquote, pre, figure):not([class]), aside.callout) { max-inline-size: var(--ubc-prose-width, 68ch) }
+  :where(blockquote, pre, figure, aside.callout) { margin: var(--ubc-space-4) 0 }
+  :where(figure > :not(figcaption)) { margin-block: 0 }
+  :where(blockquote) { padding-inline-start: 1.25rem; border-inline-start: 0.25rem solid var(--ubc-quote-edge, var(--ubc-color-line)) }
+  :where(img) { max-inline-size: 100% }
+  :where(img:not([height]), img[width]) { block-size: auto } /* a height alone is the size that the page asks for */
+  :where(figure > img) { display: block; border-radius: var(--ubc-surface-radius, var(--ubc-radius)) }
+  :where(figcaption) { margin-block-start: var(--ubc-space-2); font-size: 0.875em }
+  :where(ubc-stage h4) { font-size: max(24px, 0.9375em) }
+  :where(ubc-stage) :where(h5, h6, figcaption) { font-size: max(24px, 0.6em) }
+  :where(figcaption:first-child) { margin-block: 0 var(--ubc-space-2) }
+  :where(blockquote + figcaption) { padding-inline-start: 1.5rem } /* below the words, not below the line */
+  :where(hr) { max-inline-size: var(--ubc-prose-width, 68ch); margin: var(--ubc-space-5) 0; border: 0; border-block-start: 1px solid var(--ubc-color-line) }
+  /* Its own two colours, so every theme can read it. */
+  :where(mark) { background: light-dark(#ffec99, #5c4a00); color: light-dark(#000000, #ffffff); -webkit-print-color-adjust: exact; print-color-adjust: exact }
+  :where(mark a) { color: inherit }
+
+  /* Code in a line has only a font of its own. So it is as easy to read as the words around it, on any colour. A block of code has
+     a background, words and an edge of its own. The edge shows it on a surface, in forced colours and on paper. */
+  :where(code, kbd, pre:not(:has(> code))) { font-family: var(--ubc-code-font, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace); font-size: 0.875em }
+  :where(code) { direction: ltr; unicode-bidi: isolate }
+  :where(pre) {
+    padding: var(--ubc-space-3);
+    border: 1px solid var(--ubc-color-line);
+    border-radius: min(0.25rem, var(--ubc-radius));
+    background: var(--ubc-code-background, var(--ubc-color-surface));
+    color: var(--ubc-color-text);
+    white-space: pre-wrap;
+    tab-size: 2;
+  }
+  :where(pre:has(> code)) { font: inherit } /* its width is in ch, so it needs the font of the text to be as wide as the text */
+  :where(pre > code) { display: block }
+  :where(kbd) { padding: 0.125em 0.4em; border: 1px solid var(--ubc-color-line); border-block-end-width: 2px; border-radius: 0.25rem }
+
+  /* <aside class="callout"><p><strong>Before class</strong></p><p>Bring one question.</p></aside>
+     Its first words say what it is, because a colour alone does not. */
+  :where(aside.callout) {
+    padding: var(--ubc-space-3) 1.25rem;
+    border-inline-start: 0.25rem solid var(--ubc-callout-edge, var(--ubc-color-action));
+    border-start-end-radius: var(--ubc-surface-radius, var(--ubc-radius));
+    border-end-end-radius: var(--ubc-surface-radius, var(--ubc-radius));
+    background: var(--ubc-callout-background, var(--ubc-color-surface));
+  }
+  :where(aside.callout.warn) { border-inline-start-color: var(--ubc-color-warn) }
+  :where(aside.callout > :first-child) { margin-block: 0 var(--ubc-space-1) }
+  :where(dd, blockquote, figure, aside.callout, td, th) > :where(p, ul, ol, dl, blockquote, pre, figure, table, .table-scroll):where(:last-child) { margin-block-end: 0 }
+  :where(td, th) > :where(blockquote, pre, figure, aside.callout):where(:first-child) { margin-block-start: 0 }
+  @media (forced-colors: active) { :where(mark) { background: Mark; color: MarkText } }
+
   /* ubc-app and ubc-stage. They reach the edge of the window, so the body has no padding. The rules here are for the
      parts that belong to the page, and for a page whose script did not load: then :not(:defined) applies. */
   body:has(ubc-app, ubc-stage) { padding: 0 }
@@ -635,7 +709,8 @@ An element sets these values for the elements inside it. Read them, and do not s
     padding: 0;
     list-style: none;
   }
-  ubc-cards > :is(ul, ol) > li { text-align: start; padding-block: 0.6em 0.8em; padding-inline: var(--ubc-cards-padding, 0px); border-block-start: 1px solid var(--ubc-cards-line, var(--ubc-color-line)); border-radius: var(--ubc-cards-radius, 0px); background: var(--ubc-cards-background, transparent); font-weight: var(--ubc-cards-weight, 600); text-wrap: pretty }
+  ubc-cards > :is(ul, ol) > li { max-inline-size: none; margin: 0; text-align: start; padding-block: 0.6em 0.8em; padding-inline: var(--ubc-cards-padding, 0px); border-block-start: 1px solid var(--ubc-cards-line, var(--ubc-color-line)); border-radius: var(--ubc-cards-radius, 0px); background: var(--ubc-cards-background, transparent); font-weight: var(--ubc-cards-weight, 600); text-wrap: pretty }
+  ubc-cards > :is(ul, ol) > li > p:first-child { margin-block-start: 0 }
   ubc-cards > :is(ul, ol) small { display: block; margin-block-start: 0.15em; font-size: max(min(24px, var(--ubc-stage-size, var(--ubc-text-m))), 0.6em); font-weight: 400; color: var(--ubc-color-muted) }
 
   /* ubc-message: the page owns the words. The first words of "empty" are the largest. */

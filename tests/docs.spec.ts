@@ -158,7 +158,7 @@ test.describe('the files', () => {
     for (const path of all) {
       const html = read(path)
       expect(html, path).not.toContain('"/ui/')
-      const loaded = [...html.matchAll(/<(?:link|script|iframe)\b[^>]*?\s(?:href|src)="([^"]*)"/g), ...(path.endsWith('themes/index.html') ? html.matchAll(/<a\b[^>]*?\shref="([^"]*)"/g) : [])]
+      const loaded = [...html.matchAll(/<(?:link|script|iframe|img)\b[^>]*?\s(?:href|src)="([^"]*)"/g), ...(path.endsWith('themes/index.html') ? html.matchAll(/<a\b[^>]*?\shref="([^"]*)"/g) : [])]
       expect(loaded.length, path).toBeGreaterThan(0)
       for (const [, address] of loaded) expect(existsSync(join(root, new URL(address!, `http://x/${path}`).pathname)), `${path} → ${address}`).toBe(true)
     }
