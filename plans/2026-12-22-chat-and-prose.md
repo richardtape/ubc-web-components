@@ -37,7 +37,7 @@
 
 ## What Task 0 found
 
-Checked on 2026-12-23 against `0.1.0-rc.1` (`f379c33`), with small prototypes in Chromium, Firefox and WebKit. D1 to D6, the names, the budgets and the meaning of the tests did not change. The one thing that a person can see is when the box becomes empty: the approved text can be read in two ways. A KB here is 1,000 bytes, as in the test of `ubc.js`. Sizes are `gzip -9`.
+Checked on 2026-12-23 against `0.1.0-rc.1` (`f379c33`), with small prototypes in Chromium, Firefox and WebKit. D1 to D6, the names, the budgets and the meaning of the tests did not change. What a person sees did not change either. A KB here is 1,000 bytes, as in the test of `ubc.js`. Sizes are `gzip -9`.
 
 | What is different now | Where |
 |---|---|
@@ -45,7 +45,7 @@ Checked on 2026-12-23 against `0.1.0-rc.1` (`f379c33`), with small prototypes in
 | `src/node.js` becomes `src/node.ts`. The build bundles it as `dist/node.js`, and `src/types.ts` gives its types | *How the scripts are built*, Tasks 2, 3, 6 |
 | `drawEach` is now `childrenFor` and then `arrange`. `adopt` comes before them, and `arrange` gets a third argument, `end` | *What we reuse*, Task 5 |
 | `voiceStyles` is gone: `.voice` is in the shared styles. `say` takes a function that gives `Words`, and words that wait are replaced. So the chat keeps a list of sentences | *What we reuse*, Task 5 |
-| `ubc-writing` offers an unsent draft when a script empties the box. So the box is emptied by `form.reset()`, when the server accepts the message | *What we reuse*, Task 5 |
+| `ubc-writing` offers an unsent draft when a script empties the box. So it gets one small method, and the box is empty at the press, while the draft stays until the server accepts the message | *What we reuse*, Task 5 |
 | `ubc-writing` with `keep` warns without `autocomplete="off"`. The example has it now | Task 5 |
 | Each element has a shadow root. `ubc-prose` has one with a slot and nothing else | Task 2 |
 | Each attribute is a property too. `writing` is a switch, so `false`, `"false"` and `0` are off | Tasks 2, 3, 4, 5 |
@@ -56,7 +56,7 @@ Checked on 2026-12-23 against `0.1.0-rc.1` (`f379c33`), with small prototypes in
 | Documentation is built from `pages/`. Each task that adds an element adds its page, and the tests of each example run on it | *For each task that adds an element or an example* |
 | `SKILL.md` and `GUIDE.md` are full (3,995 of 4,000 and 7,992 of 8,000). `GUIDE.md` stays the guide of the core, and `skills/chat.md` is the guide of the chat elements | Task 7 |
 
-Four of these are choices that the controller must rule on before the task that uses them: how the scripts are built, when the box is emptied, the false server of the documentation, and the list of sentences with 1 s between them.
+The controller ruled on four choices on 2026-12-23, as they stand here: how the scripts are built, when the box is emptied, the false server of the documentation, and the list of sentences with 1 s between them.
 
 **Sizes.** `ubc.js` is 30,951 bytes. The running-a-class plan adds at most 5,500, and this plan and the specialist plan add nothing to it: at most 36,451 of 40,000. D1 is approved, so there is no sum to show Rich.
 
@@ -132,7 +132,7 @@ Two faults that the random texts found, so build with them in mind: a block is f
 | `src/language.ts` | `Words`, `setWords`, `languageOf`, `setLanguage`. Our words are in English, and a part that holds them says so. The words of the page, a name or a reply are `{ theirs, lang }` |
 | `src/quiet.ts` | `quietButton`, for the buttons inside our elements |
 | `src/announce.ts` | `makeVoice(role, gap)`, as it is. Its class `voice` is in the styles that every element has. `say(() => Words)` replaces words that still wait, so the chat keeps a list, as `ubc-cards` does (Task 5). It empties the region after 7 s: Task 7 checks with a real screen reader that this does not cut a reply of 40 words |
-| `ubc-writing` (answers) | The box to write in: its count, growth, `keep`, `clear()` and what it does on reset: after `form.reset()` it removes the draft and its copy, and gives the box its first height. No change. The chat finds it in the page and does not import it. `theme.css` makes its textarea one line high at first, only inside `ubc-chat` |
+| `ubc-writing` (answers) | The box to write in: its count, growth, `keep`, `clear()` and what it does on reset: after `form.reset()` it removes the draft and its copy, and gives the box its first height. **One change:** the small method of Task 5. The chat finds it in the page and does not import it. `theme.css` makes its textarea one line high at first, only inside `ubc-chat` |
 | `ubc-message` (cards) | The look of a failed reply follows its shape and colour. The shapes are inside `message.ts`: Task 4 moves them to `src/shapes.ts`. A chat does not put one inside a message |
 | Table styles (tables) | Tables in prose use the stripes, the headings and `.table-scroll`, which needs `role="region"`, `tabindex="0"` and a name |
 | `check-theme` | New pairs in its list `pairs`, in Task 1. Each is `{ what, front, back, least }`, with the fallbacks that `theme.css` has |
@@ -377,7 +377,7 @@ export type Source = {
   known?: boolean       // the app itself found this source. Never copy it from what a model wrote
   places?: Place[]
 }
-export type Place = { page?: string; quote?: string; checked?: boolean }   // checked: quoteIsIn said yes
+export type Place = { page?: string; quote?: string; checked?: boolean }   // checked: quoteIsIn said yes. Both types are in src/source.ts
 export function quoteIsIn(quote: string, sourceText: string): boolean      // for the server. Ignores only spaces, line ends, quote styles and case
 ```
 **A mark in the text** is `[^week3]`, or `[^week3:2]` for the second place in that source. The number is the order of the first mark, so a number never changes when more text comes. Two marks to one source have the same number.
@@ -518,7 +518,7 @@ chat.addEventListener('ubc-send', ({ detail }) => detail.answer(fetch('/chat', d
 **Without the script**, both forms post, and the server answers with the whole page. With the script, a listener that calls `answer` at once stops the ordinary post. If nobody calls it, the form posts as usual. A chat between people calls `answer` too, and its server answers `204`.
 
 **Sending.** The person's message shows at once, the draft is cleared when the server accepts the message, and the box is empty. If the message was not accepted, *Try again* is on it and its words stay. The field must be called `message`; another name warns.
-- **How the box is emptied.** The words stay in the box until the server accepts the message, which is when a response with a good status starts. Then, if the box still has the same words, the chat calls `form.reset()`, and `ubc-writing` removes the draft. If the person already wrote something else, the box and its draft stay. A script that empties the box earlier makes `ubc-writing` offer, and say aloud, *an earlier draft … which was not sent*. A reset at the press removes the draft before the server has the words.
+- **How the box is emptied** *(ruled 2026-12-23)*. The box is empty at the press, because the words are in the message then, and a person can write the next question at once. The draft of the sent words stays until the server accepts the message, which is when a response with a good status starts, and then goes. If the message is not accepted, or the page closes before that, nobody loses the words: *Try again* has them, and after a reload the draft is offered as now. While a send is on its way, `ubc-writing` offers and says nothing about these words, and a new draft does not replace them. Today a script that empties the box makes it offer *an earlier draft … which was not sent*. So `ubc-writing` gets one small method for this, which Task 5 designs, documents and tests, with no other change to what it does.
 - The messages are children of `ubc-chat` in the page, before its forms. `adopt` takes those that have an `id`, once, before the first drawing. Then `childrenFor`, and `arrange` with the first form as `end`, draw `turns`.
 - Enter sends, and Shift with Enter makes a new line. The hint below the box says so. With a touch screen as the main pointer, or with `enter="line"`, Enter makes a new line. An Enter with `isComposing`, or key code 229 as Safari gives, never sends.
 - While a reply arrives, the person can write. *Send* has `aria-disabled="true"`, keeps the focus, and says *Wait for the reply, or stop it.*
