@@ -104,8 +104,8 @@ Two faults that the random texts found, so build with them in mind: a block is f
 
 **Recommendation: the third.** The tree is `string | { tag, attrs, kids }`. `markdownToHtml` writes it as HTML with every character escaped. `ubc-prose` writes it with `createElement`, `setAttribute` and text nodes. There is no `innerHTML`, `setHTML` or `DOMParser` anywhere in the package. It lives in this package, in `src/markdown.ts`, so the no-dependency rule holds.
 
-**What it reads:** paragraphs, `#` headings, lists, quotes, fenced code, code in a line, `**strong**`, `*emphasis*`, `~~deleted~~`, `[links](…)`, addresses alone, tables, rules, maths marks and source marks. A new line in a paragraph stays a new line, because dialogue and poems need it.
-**What it does not read, so it shows as words:** HTML, entities, headings with a line below them, link definitions in another place, pictures.
+**What it reads:** paragraphs, `#` headings, lists, quotes, fenced code, code in a line, `**strong**` and `__strong__`, `*emphasis*` and `_emphasis_`, `~~deleted~~`, `[links](…)`, addresses alone, tables, rules, maths marks and source marks. A new line in a paragraph stays a new line, because dialogue and poems need it.
+**What it does not read, so it shows as words:** HTML (but in a cell of a table, exactly `<br>`, `<br/>` or `<br />` is a new line), entities, headings with a line below them, link definitions in another place, pictures.
 
 ## Global Constraints
 
@@ -142,6 +142,8 @@ Two faults that the random texts found, so build with them in mind: a block is f
 
 ```
 src/markdown.ts           text to tree, and tree to HTML. No DOM. Used by the server and the browser
+src/part.ts               the tree, and the characters in it     src/address.ts   the rule for a link
+src/source-list.ts        the list of sources, and our words on trust
 src/markdown-dom.ts       tree to nodes, changing as little as it can
 src/quote.ts              for the server: quoteIsIn
 src/reply.ts              for the server: startReply
@@ -266,7 +268,7 @@ export type ProseOptions = {
   links?: string[]             // addresses that a link may start with. The default is none
   heading?: 1 | 2 | 3 | 4 | 5 | 6   // the level of "#". The default is 3
   sources?: Source[]           // Task 3
-  key?: string                 // makes ids unique on a page: /^[\w-]{1,64}$/, else it throws
+  key?: string                 // makes ids unique on a page: /^[\w-]{1,64}$/, else it throws. Without it, a mark has no link
   from?: 'model' | 'person'    // who wrote the text. The default is 'model', the careful one
 }
 export function markdownToHtml(text: string, options?: ProseOptions): string     // from 'ubc-web-components'
@@ -275,7 +277,7 @@ export class GrowingProse { constructor(into: Element, options: ProseOptions); a
 ```
 **`<ubc-prose>`** draws in its own light DOM, so `theme.css` styles it and links inside a page work. `UbcElement` always makes a shadow root. The one of `ubc-prose` holds a slot with no name, and `:host { display: block }`. Its content stays in the page: in the three browsers, `theme.css`, `hidden`, find in page and a link to an `id` inside it all work.
 
-The element makes its own `key` when it draws, from a count, such as `prose-3`. A server gives another one, such as the id of the message.
+The element makes its own `key` when it draws, from a count, such as `prose.3`. An app cannot give a key with a dot. A server gives another one, such as the id of the message.
 
 | | |
 |---|---|
@@ -292,15 +294,15 @@ document.querySelector('ubc-prose').text = feedback   // or in the browser, from
 ```
 Without the script: the server's HTML, complete and styled. Until something sets `text` or calls `add`, the element changes nothing inside it.
 
-**The list of what can come out:** `h1` to `h6`, `p`, `br`, `hr`, `strong`, `em`, `del`, `code`, `pre`, `ul`, `ol`, `li`, `blockquote`, `div.table-scroll`, `table` and its parts, `a`, `ubc-cite`, `ubc-formula`, `ubc-diagram`, `ubc-molecule`, and the list of sources. **Attributes:** `name` on `ubc-diagram` and `ubc-molecule` alone, `href`, `rel`, `scope`, `start`, `data-language`, `block`, `source`, `place`, `dir`, and the fixed `class`, `role`, `tabindex` and `aria-label` of a table's box. An `id` comes only from `key` and a number.
+**The list of what can come out:** `h1` to `h6`, `p`, `br`, `hr`, `strong`, `em`, `del`, `code`, `pre`, `ul`, `ol`, `li`, `blockquote`, `div.table-scroll`, `table` and its parts, `a`, `ubc-cite`, `ubc-formula`, `ubc-diagram`, `ubc-molecule`, and the list of sources, which also has `section`, `div.ubc-place`, `span` and `bdi`. **Attributes:** `lang="en"` on our own words, `data-place`, `target` on the link of a source, `name` on `ubc-diagram` and `ubc-molecule` alone, `href`, `rel`, `scope`, `start`, `data-language`, `block`, `source`, `place`, `dir`, and the fixed `class`, `role`, `tabindex` and `aria-label` of a table's box. An `id` comes only from `key` and a number.
 
-**Links.** `new URL` reads the address. It is a link only if the scheme is `https:` or `http:`, there is no name or password in it, there is no space, control character, invisible or direction character, backslash, `%2f` or `%5c` in the path, the scheme, name and port are the same as a listed one, and the path is the listed path or below it. The site's own pages also need listing, because `/auth/logout` is an address too. Links get `rel="noopener noreferrer nofollow"`. **Any other link becomes its words and then the whole address in brackets, as words**: what a person sees is where it goes. An address over 200 characters is cut with "…", and an invisible or direction character in it shows as its code, such as `U+202E`. The address is read against an invented site name, so the server and the browser agree, and a link to this site comes out as a path.
+**Links.** `new URL` reads the address. It is a link only if the scheme is `https:` or `http:`, there is no name or password in it, there is no space, control character, invisible or direction character, backslash, `%2f` or `%5c` in the path, the scheme, name and port are the same as a listed one, and the path is the listed path or below it. The site's own pages also need listing, because `/auth/logout` is an address too. Links get `rel="noopener noreferrer nofollow"`. A title in a link is left out. **After a link to another site stands its site, in our words: `Read the paper (ubc.ca)`**, unless the words are its own address. A link whose words plainly show another address, or have maths or no ink in them, is not a link. **Any other link becomes its words and then the whole address in brackets, as words**: what a person sees is where it goes. An address over 200 characters is cut with "…", and an invisible or direction character in it shows as its code, such as `U+202E`. The address is read against an invented site name, so the server and the browser agree, and a link to this site comes out as a path.
 **Pictures** become the words `[Picture: its description]`. Nothing is loaded, from any site, this one included.
 
 **While words arrive** (`open`): emphasis, strong and code that opened are shown as if they closed at the end. What cannot be judged yet is held back until more arrives: a run of marks at the very end, an open link or source mark, a line that is only a list, heading or fence sign, and a table until its second line is whole. `draw(false)` ends this, and what was held shows as words.
 **Finished blocks:** only the last block is read again. A block is finished when the block after it has one whole line. Changing a text node that grew uses `appendData`, which keeps a selection. Numbers of marks in the open block come from a copy of the map.
 
-**Limits:** eight levels of nesting, 30 columns. Each search for a closing mark that failed is remembered, so the time grows with the length and not with its square.
+**Limits:** 200,000 characters: after a longer text stands "This text is too long to show whole." Eight levels of nesting, 30 columns, and at most two new lines side by side. Each search for a closing mark that failed is remembered, so the time grows with the length and not with its square.
 
 - [ ] **Step 1: Failing tests, the attacks.** Each runs through `markdownToHtml` and through `ubc-prose`, whole and in pieces of one character, and expects only the list above and **no request**:
 ```ts
@@ -329,7 +331,7 @@ test('6,000 updates of 4 characters: no element is removed, and all draws take u
 test('a selection in the open paragraph, and in a finished one, stays')
 test('20 updates in one frame draw once, and a hidden page has the last words when it shows')   // a hidden page draws at the end of each task
 test('half of a two-part character, and \\r\\n cut in two, come out whole')
-test('Arabic in an English page starts from the right, block by block')      // dir="auto" on each block
+test('Arabic in an English page starts from the right, block by block')      // dir="rtl" or "ltr" on each block: we find it, because "auto" is slow
 ```
 - [ ] **Step 3b: The tests of the build and the docs** know one script now. In `tests/docs.spec.ts`: the list of files in `dist/`, with a limit for each script; the order of the elements against `src/elements/`; and the page that reads the slots and parts, which must load `prose.js` (and `chat.js` from Task 4). The two tests that want every element in `SKILL.md` and in `GUIDE.md` ask it only of the elements in `ubc.js`. `spellOut` in `scripts/manifest.ts` reads a type only when it is on one line of the element's own file: let it read `Source`, `Place` and `Turn` as they are here. A new test loads the scripts in each order and twice.
 - [ ] **Step 4: Run** — FAIL. **Step 5: Implement. Step 6: Run** — PASS. `prose.js` with its parts is under 8 KB. **Step 7: Commit** — `feat: Markdown that is never HTML until we make it`
@@ -385,12 +387,15 @@ export function quoteIsIn(quote: string, sourceText: string): boolean      // fo
 What the server writes, and what shows without the script:
 ```html
 <p>Ice reflects sunlight.<ubc-cite source="week3" place="2"><a id="cite-m12-1" href="#source-m12-1">1</a></ubc-cite></p>
-<section class="ubc-sources">
+<section class="ubc-sources" aria-label="Sources, listed by this app">
   <h3>Sources</h3>
-  <ol><li id="source-m12-1">…title, page, quotation, what we checked, <a href="#cite-m12-1" aria-label="Back to mark 1">Back</a></li></ol>
+  <ol><li id="source-m12-1">…title, writer
+    <div class="ubc-place" data-place="2">…page, quotation, <p class="ubc-trust">what we checked</p> <a href="#cite-m12-1" aria-label="Back to mark 1">Back</a></div></li></ol>
 </section>
 ```
-**`<ubc-cite>`**: settings `source: Setting` and `place: Setting<number>`, each an attribute and a property. No data, events or slots of its own. Part `mark`, part `card`. Named values `--ubc-cite-text` (`var(--ubc-color-action)`) and `--ubc-cite-edge` (`var(--ubc-color-control)`). With the script, the link becomes a button that opens a card with the same content, copied as nodes from the list. One source of truth, for a page from the server and for a reply that streams.
+Each place that a mark names has its own element, with its number. `sourceNodes(id, place, options)` in `src/markdown-dom.ts` makes the same nodes for a card, also while the list is not there yet. The list has an edge, and our words on trust a double line: a text can copy the words, and not these.
+
+**`<ubc-cite>`**: settings `source: Setting` and `place: Setting<number>`, each an attribute and a property. No data, events or slots of its own. Part `mark`, part `card`. Named values `--ubc-cite-text` (`var(--ubc-color-action)`) and `--ubc-cite-edge` (`var(--ubc-color-control)`). With the script, the link becomes a button that opens a card with the same content, made by `sourceNodes`. One source of truth, for a page from the server and for a reply that streams.
 
 **It opens on a press only, never on hover or focus.** So 1.4.13 does not apply, it works the same on a phone, and nothing covers the text by accident.
 
