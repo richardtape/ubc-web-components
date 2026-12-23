@@ -207,7 +207,7 @@ export async function build(): Promise<Map<string, string>> {
   const place = ({ tagName }: ElementDoc) => (order.indexOf(tagName.replace('ubc-', '')) + 1) || Infinity
   const elements = elementsOf(manifest).sort((a, b) => place(a) - place(b) || a.tagName.localeCompare(b.tagName))
   const values = namedValues()
-  const examples = globSync('**/*.{html,js,css,json}', { cwd: join(root, 'examples') }).filter((path) => !path.startsWith('look/')).sort()
+  const examples = globSync('**/*.{html,js,css,json,svg}', { cwd: join(root, 'examples') }).filter((path) => !path.startsWith('look/')).sort()
   files.set('custom-elements.json', `${JSON.stringify(manifest, null, 2)}\n`)
 
   // The examples in docs/ are the same pages, but they find theme.css and ubc.js with no server of their own.

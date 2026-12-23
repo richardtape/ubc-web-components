@@ -230,10 +230,10 @@ pages/                    ubc-prose, ubc-cite, ubc-turn, ubc-chat and safe-text;
 
 **Interfaces — Produces:** styles for bare `h4` to `h6`, `ul`, `ol`, `dl`, `blockquote`, `q`, `code`, `pre`, `kbd`, `img`, `figure`, `figcaption`, `hr`, `mark`, `del`, and `<aside class="callout">` with `class="callout warn"`. They are rules on bare HTML, as `theme.css` does now, so no class is needed around a text.
 
-- Every rule is `:where(…)` in `@layer ubc`. Text lines are at most 68 characters wide. `img` has `max-inline-size: 100%` and `block-size: auto`.
+- Every rule is `:where(…)` in `@layer ubc`. Text lines are at most 68 characters wide. `img` has `max-inline-size: 100%`, and `block-size: auto` unless it has a `height` and no `width`: then the page asks for that height.
 - `pre` **wraps** long lines and does not scroll. So a chat with ten pieces of code has no ten extra stops for the keyboard, and it fits 320 px. An app that wants scrolling adds its own rule, `tabindex="0"` and a name.
 - A callout starts with a word, such as `<p><strong>Before class</strong></p>`. The colour is not the only sign.
-- Named values: `--ubc-prose-width` (68ch), `--ubc-code-font` (`ui-monospace, monospace`), `--ubc-code-background` (`var(--ubc-color-surface)`), `--ubc-quote-edge` (`var(--ubc-color-line)`), `--ubc-callout-background` (`var(--ubc-color-surface)`), `--ubc-callout-edge` (`var(--ubc-color-action)`). All six are shared parts, layer 2. `--ubc-prose-width` takes the place of the `68ch` that `p` has now.
+- Named values: `--ubc-prose-width` (68ch), `--ubc-code-font` (`ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`), `--ubc-code-background` (`var(--ubc-color-surface)`, for `pre` alone: code in a line has only the font), `--ubc-quote-edge` (`var(--ubc-color-line)`), `--ubc-callout-background` (`var(--ubc-color-surface)`), `--ubc-callout-edge` (`var(--ubc-color-action)`). All six are shared parts, layer 2. `--ubc-prose-width` takes the place of the `68ch` that `p` has now.
 
 ```html
 <h2>Why ice matters</h2>
