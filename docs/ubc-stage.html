@@ -359,6 +359,12 @@
 <thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
 <tbody>
 <tr><th scope="row"><code>--ubc-stage-columns</code></th><td>The columns of ubc-stage. One column puts the question above its answers. Two put it beside them.</td><td><code>minmax(0, 1fr)</code></td></tr>
+<tr><th scope="row"><code>--ubc-stage-padding</code></th><td>The space around the page of ubc-stage. In a small window it is always 1.5rem 1.25rem 0.</td><td><code>4.5vh 4vw 0</code></td></tr>
+<tr><th scope="row"><code>--ubc-stage-gap</code></th><td>The space between the question and its answers: first when it is above them, then when it is beside them.</td><td><code>3.5vh 5vw</code></td></tr>
+<tr><th scope="row"><code>--ubc-stage-title-background</code></th><td>A band behind the question, from the top of the window to 2.5vh below the words. Use it with one column, and with a gap of 4vh or more.</td><td><code>transparent</code></td></tr>
+<tr><th scope="row"><code>--ubc-stage-title-text</code></th><td>The words of the question.</td><td><code>var(--ubc-color-text)</code></td></tr>
+<tr><th scope="row"><code>--ubc-stage-note-text</code></th><td>The smaller line below the question.</td><td><code>var(--ubc-color-muted)</code></td></tr>
+<tr><th scope="row"><code>--ubc-stage-aside-align</code></th><td>Where the parts of the line at the bottom are. Use start to put them together.</td><td><code>space-between</code></td></tr>
 </tbody>
 </table></ubc-table>
 
@@ -374,7 +380,7 @@
 
 <h3 id="base-values">Base values that it uses</h3>
 <p>Each one changes the whole page. <a href="look.html#base">The look</a> tells what they set.</p>
-<p><code>--ubc-color-page</code>, <code>--ubc-color-text</code>, <code>--ubc-color-muted</code>, <code>--ubc-color-focus</code>, <code>--ubc-text-m</code>, <code>--ubc-text-xl</code>, <code>--ubc-text-stage</code>, <code>--ubc-space-4</code></p>
+<p><code>--ubc-text-m</code>, <code>--ubc-text-xl</code>, <code>--ubc-text-stage</code>, <code>--ubc-space-4</code>, <code>--ubc-color-page</code>, <code>--ubc-color-text</code>, <code>--ubc-color-muted</code>, <code>--ubc-color-focus</code></p>
 <h3 id="given-values">Values to read, and not to set</h3>
 <p>An element sets these for the elements inside it.</p>
 <ubc-table><table aria-labelledby="given-values">

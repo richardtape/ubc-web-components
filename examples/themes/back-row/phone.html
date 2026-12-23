@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your answer, Live poll</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <link rel="stylesheet" href="../back-row.css">
+  <script src="../scheme.js"></script>
+  <script type="module" src="/ui/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Live poll">
+    <form action="phone.html">
+      <ubc-choice name="gas" kind="one" required>
+        <fieldset>
+          <legend><h1>Which gas contributes most to Earth’s natural greenhouse effect?</h1></legend>
+          <label><input type="radio" name="gas" value="water"> Water vapour</label>
+          <label><input type="radio" name="gas" value="carbon-dioxide" checked> Carbon dioxide</label>
+          <label><input type="radio" name="gas" value="methane"> Methane</label>
+          <label><input type="radio" name="gas" value="ozone"> Ozone</label>
+          <label><input type="radio" name="gas" value="nitrogen"> Nitrogen</label>
+        </fieldset>
+      </ubc-choice>
+      <p>You can change your answer until voting closes.</p>
+      <button>Send answer</button>
+    </form>
+
+    <h2>Your last answer</h2>
+    <ubc-choice name="last" kind="one">
+      <fieldset disabled>
+        <legend>Which feedback takes centuries?</legend>
+        <p data-mark="wrong">Not right.</p>
+        <label><input type="radio" name="last" value="ice-sheets"> Ice sheets <small data-mark="right">Right, and you did not choose it.</small></label>
+        <label><input type="radio" name="last" value="clouds" checked> Clouds <small data-mark="wrong">You chose this. It is not right.</small></label>
+        <div data-explains="question"><p>An ice sheet is kilometres thick, so it melts slowly.</p></div>
+      </fieldset>
+    </ubc-choice>
+  </ubc-app>
+</body>
+</html>

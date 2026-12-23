@@ -140,7 +140,8 @@ test.describe('its data', () => {
     await give(page, gases)
     const wrong = await chart(page).evaluate(async (el) => {
       const values = [null, undefined, 'words', { label: 'a', count: 1 }, [null], [['a', 1]], [{ label: 'a' }], [{ count: 1 }], [{ label: 1, count: 1 }],
-        [{ label: 'a', count: '1' }], [{ label: 'a', count: -1 }], [{ label: 'a', count: NaN }], [{ label: 'a', count: Infinity }], [{ label: 'a', count: 1 }, { label: 'b' }]]
+        [{ label: 'a', count: true }], [{ label: 'a', count: null }], [{ label: 'a', count: 3n }], [{ label: 'a', count: ['3'] }], [{ label: 'a', count: new Date(3) }],
+        ...['', ' 3', '3 ', '3\n', '3.5', '3.5 kg', '1,250', '1e3', '-1', '+1', '0x3', '٣', 'three', '9'.repeat(400)].map((count) => [{ label: 'a', count }]), [{ label: 'a', count: -1 }], [{ label: 'a', count: NaN }], [{ label: 'a', count: Infinity }], [{ label: 'a', count: 1 }, { label: 'b' }]]
       for (const value of values) (el as Chart).rows = value as Row[]
       return (el as Chart).rows
     })
@@ -149,6 +150,17 @@ test.describe('its data', () => {
     expect(await drawn(page)).toEqual(gasesDrawn)
     expect(said).toHaveLength(1)
     expect(said[0]).toContain('rows must be a list of { label: string, count: number }')
+  })
+
+  test('a count that is text with only digits, as Postgres gives it, is a number', async ({ page }) => {
+    await visit(page, bare)
+    await give(page, [{ label: 'Postgres', count: '1250' }, { label: 'SQLite', count: 1250 }, { label: 'Zero', count: '0' }, { label: 'Zeros', count: '000' }], { total: '2500' })
+    expect(await drawn(page)).toEqual([['Postgres', '1,250', 50], ['SQLite', '1,250', 50], ['Zero', '0', 0], ['Zeros', '0', 0]])
+    expect(await chart(page).evaluate((el) => (el as Chart).rows.map(({ count }) => count))).toEqual([1250, 1250, 0, 0])
+    await chart(page).evaluate((el) => el.removeAttribute('total'))
+    await settle(page)
+    expect((await drawn(page)).map((row) => row[2]), 'the sum is of numbers').toEqual([50, 50, 0, 0])
+    expect(said).toEqual([])
   })
 
   test('a table that it cannot read warns, and hides nothing', async ({ page }) => {

@@ -238,7 +238,7 @@ document.querySelector('form').addEventListener('submit', (event) =&gt; {
 
 <h2 id="how">How it works</h2>
 <p>What the page says to a person: it is saved, it failed, or there is nothing here yet.</p>
-<p>To say something new, change the words. The same words again count as new: <code>message.textContent = 'Saved.'</code>.</p>
+<p>To say something new, change the words. The same words again count as new: <code>message.textContent = 'Saved.'</code>. Or write the words in the page once, with <code>hidden</code>, and set <code>message.hidden = false</code> each time something is saved.</p>
 
 <h2 id="reference">Reference</h2>
 <h3 id="attributes">Attributes</h3>
@@ -246,10 +246,19 @@ document.querySelector('form').addEventListener('submit', (event) =&gt; {
 <ubc-table><table aria-labelledby="attributes">
 <thead><tr><th scope="col">Name</th><th scope="col">Value</th><th scope="col">What it does</th></tr></thead>
 <tbody>
-<tr><th scope="row"><code>kind</code></th><td><code>&quot;empty&quot; | &quot;saved&quot; | &quot;failed&quot; | &quot;info&quot;</code></td><td>The default is &quot;info&quot;. &quot;saved&quot; goes after 6 s, unless it holds a link, a button or another control. The time stops while the pointer or the focus is on it. &quot;failed&quot; stays until the page changes it, and a screen reader says it at once. &quot;empty&quot; is for a place with nothing in it. Put a heading first, then one sentence, then the button that starts.</td></tr>
+<tr><th scope="row"><code>kind</code></th><td><code>&quot;empty&quot; | &quot;saved&quot; | &quot;failed&quot; | &quot;info&quot;</code></td><td>The default is &quot;info&quot;. &quot;saved&quot; goes after 6 s, unless it holds a link, a button or another control. The time stops while the pointer or the focus is on it. It then sets its own <code>hidden</code>. New words, or <code>hidden = false</code>, show it again. &quot;failed&quot; stays until the page changes it, and a screen reader says it at once. &quot;empty&quot; is for a place with nothing in it. Put a heading first, then one sentence, then the button that starts.</td></tr>
 </tbody>
 </table></ubc-table>
 
+<h3 id="properties">Properties</h3>
+<p>Set these in a script. An attribute with the same name does nothing.</p>
+<ubc-table><table aria-labelledby="properties">
+<thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>hidden</code></th><td><code>boolean | 'until-found'</code></td><td><p>Whether the message is hidden. A &quot;saved&quot; message sets this when its 6 s are over. Set it to <code>false</code> each time something is saved. A message that went shows again, and a screen reader says it. A &quot;saved&quot; message that still shows has all of its 6 s again, and is not said again. Do not set it in a function that draws the page again and again.</p>
+</td></tr>
+</tbody>
+</table></ubc-table>
 
 
 
@@ -287,7 +296,7 @@ document.querySelector('form').addEventListener('submit', (event) =&gt; {
 
 <h3 id="base-values">Base values that it uses</h3>
 <p>Each one changes the whole page. <a href="look.html#base">The look</a> tells what they set.</p>
-<p><code>--ubc-color-page</code>, <code>--ubc-color-surface</code>, <code>--ubc-color-text</code>, <code>--ubc-color-muted</code>, <code>--ubc-color-focus</code>, <code>--ubc-color-good</code>, <code>--ubc-color-bad</code>, <code>--ubc-space-3</code>, <code>--ubc-space-4</code>, <code>--ubc-radius</code></p>
+<p><code>--ubc-color-good</code>, <code>--ubc-color-bad</code>, <code>--ubc-space-3</code>, <code>--ubc-space-4</code>, <code>--ubc-radius</code>, <code>--ubc-color-page</code>, <code>--ubc-color-surface</code>, <code>--ubc-color-text</code>, <code>--ubc-color-muted</code>, <code>--ubc-color-focus</code></p>
 
 <h3 id="parts">Parts</h3>
 <p>Use a part only when no named value does what you need. Write <code>ubc-message::part(box)</code> in your stylesheet.</p>

@@ -3,7 +3,13 @@ The look of UBC Web Components, as named values.
 
 How to change it. Add your own stylesheet to the page and set the values there:
 
-  :root { --ubc-color-action: light-dark(#00703c, #7fdba6); --ubc-radius: 0.75rem }
+  :root { --ubc-color-brand: #00703c; --ubc-radius: 0.75rem }
+
+--ubc-color-brand is the one value for the colours of a department: the others follow it. You can also set each one.
+It works on :root. To give one part of a page its own brand colour, put the attribute data-ubc-brand on that part,
+and set the value there: <section data-ubc-brand class="biology"> and .biology { --ubc-color-brand: #00703c }.
+Without the attribute, the brand colour of a part changes nothing. With it, the part takes each colour from its own
+brand colour, so a colour that you set on :root, such as --ubc-color-action, does not reach it. Set that again there.
 
 Every rule in this file is in the layer "ubc". Thus an ordinary rule in your stylesheet always wins.
 A colour has two parts: light-dark(the light colour, the dark colour). Set `color-scheme: dark` on
@@ -20,6 +26,8 @@ Set one to change only that part. The list gives the name, the fallback, and wha
 
 Layer 2: shared parts
   --ubc-page-width | 64rem | The widest that the content of a plain page becomes.
+  --ubc-line-height | 1.5 | The space between the lines of ordinary words, as a part of their size.
+  --ubc-heading-width | 24ch | The widest that h1 becomes before it goes to a new line.
   --ubc-heading-weight | 800 | The weight of h1.
   --ubc-heading-letter-spacing | -0.028em | The letter spacing of h1.
   --ubc-subheading-weight | var(--ubc-heading-weight, 800) | The weight of h2 and h3.
@@ -36,6 +44,7 @@ Layer 2: shared parts
   --ubc-surface-padding | var(--ubc-space-4) | The space inside a dialog or a surface.
   --ubc-surface-radius | var(--ubc-radius) | The corners of a dialog or a surface.
   --ubc-table-stripe | var(--ubc-color-surface) | The background of every second row of a table. Use transparent for no stripes.
+  --ubc-table-cell-padding | 0.75rem | The space above and below the words of a cell. On a stage it follows the size of the words.
   --ubc-table-line | transparent | The thin line below each row.
   --ubc-table-inset | min(0.75em, 2vw) | The space between the words and the two sides of a table. Use 0px when a table has no stripes. Write the unit: 0px, not 0. In a box that scrolls it is at least 6px.
   --ubc-table-first-row-background | transparent | The background of the first row, when its cells are headings. The corner is a part of the first row.
@@ -64,11 +73,19 @@ Layer 3: one element
   --ubc-footer-text | var(--ubc-color-muted) | The words, links and focus ring in the footer.
   --ubc-footer-edge | var(--ubc-color-line) | The thin line above the footer.
   --ubc-stage-columns | minmax(0, 1fr) | The columns of ubc-stage. One column puts the question above its answers. Two put it beside them.
-  --ubc-chart-bar | light-dark(oklch(from var(--ubc-color-action) 0.65 calc(c * 0.85) h), oklch(from var(--ubc-color-action) 0.55 calc(c * 1.5) h)) | The drawn part of a bar.
+  --ubc-stage-padding | 4.5vh 4vw 0 | The space around the page of ubc-stage. In a small window it is always 1.5rem 1.25rem 0.
+  --ubc-stage-gap | 3.5vh 5vw | The space between the question and its answers: first when it is above them, then when it is beside them.
+  --ubc-stage-title-background | transparent | A band behind the question, from the top of the window to 2.5vh below the words. Use it with one column, and with a gap of 4vh or more.
+  --ubc-stage-title-text | var(--ubc-color-text) | The words of the question.
+  --ubc-stage-note-text | var(--ubc-color-muted) | The smaller line below the question.
+  --ubc-stage-aside-align | space-between | Where the parts of the line at the bottom are. Use start to put them together.
+  --ubc-chart-bar | light-dark(color(from oklch(from var(--ubc-color-action) 0.65 min(c * 0.85, 0.145) h) xyz-d65 calc(x * 0.2723 / y) 0.2723 calc(z * 0.2723 / y)), color(from oklch(from var(--ubc-color-action) 0.55 min(c * 1.5, 0.156) h) xyz-d65 calc(x * 0.164 / y) 0.164 calc(z * 0.164 / y))) | The drawn part of a bar. It has the hue of the action colour, at a brightness that words are easy to read on. In xyz-d65, y is that brightness, so every hue is safe.
   --ubc-chart-track | var(--ubc-color-page) | The full length behind a bar.
   --ubc-chart-edge | var(--ubc-color-line) | The thin edge of the track.
   --ubc-chart-bar-size | 100% | The thickness of a bar, measured from the bottom of its row. 100% is a full band behind the words.
   --ubc-chart-bar-room | 0px | The height below the words that is kept for the bar. Make it more than the size to put a line below the words.
+  --ubc-chart-bar-radius | 0px | The corners of the drawn part.
+  --ubc-chart-row-height | 3rem | The least height of a row.
   --ubc-chart-gap | max(0.3em, 0.5rem) | The space between two rows.
   --ubc-chart-radius | var(--ubc-radius) | The corners of the track.
   --ubc-chart-words-align | center | Where the words are in a row that is taller than them. Use end for a line below the words.
@@ -78,6 +95,7 @@ Layer 3: one element
   --ubc-choice-background | var(--ubc-color-surface) | The background of a choice.
   --ubc-choice-edge | var(--ubc-control-edge, var(--ubc-color-control)) | The edge of a choice.
   --ubc-choice-edge-width | var(--ubc-control-edge-width, 2px) | Its thickness. Four values set each side: 0 0 1px 0 is a line below.
+  --ubc-choice-radius | var(--ubc-control-radius, var(--ubc-radius)) | The corners of a choice.
   --ubc-choice-chosen-background | var(--ubc-color-action) | The background of the chosen choice.
   --ubc-choice-chosen-text | var(--ubc-color-on-action) | The words of the chosen choice.
   --ubc-choice-chosen-edge | var(--ubc-color-action) | The edge of the chosen choice.
@@ -85,6 +103,10 @@ Layer 3: one element
   --ubc-cards-column | 17em | The least width of a column of ubc-cards. 100% always gives one column.
   --ubc-cards-weight | 600 | The weight of what people wrote.
   --ubc-cards-line | var(--ubc-color-line) | The line above each card.
+  --ubc-cards-background | transparent | The background of each card.
+  --ubc-cards-padding | 0px | The space between the words of a card and its two sides. Write the unit.
+  --ubc-cards-radius | 0px | The corners of a card.
+  --ubc-cards-gap | 0px 2em | The space between two cards: first above, then beside.
   --ubc-message-background | var(--ubc-color-surface) | The background of ubc-message. The kind "failed" has the page colour and an edge. The kind "empty" has no box.
   --ubc-message-padding | var(--ubc-space-3) | The space inside it.
   --ubc-choice-padding | 1rem | The space between the edge of a choice and its words, at both ends of the line.
@@ -103,15 +125,8 @@ An element sets these values for the elements inside it. Read them, and do not s
   :root {
     color-scheme: light dark;
 
-    --ubc-color-page: light-dark(#ffffff, #002145); /* the background of the page, and the words on a dark header */
-    --ubc-color-surface: light-dark(#e6edf5, #0c3059); /* a quiet area on the page */
-    --ubc-color-text: light-dark(#002145, #ffffff); /* words, and the background of the header on a light page */
-    --ubc-color-muted: light-dark(#47586e, #b9cbe0); /* words that matter less */
-    --ubc-color-line: light-dark(#c5d1df, #2f5078); /* a line between things, never the only sign of a control */
-    --ubc-color-control: light-dark(#5f7690, #8aa5c4); /* the edge of an input */
-    --ubc-color-focus: light-dark(#0055b7, #8cc2ff); /* the ring around the thing that has the focus */
-    --ubc-color-action: light-dark(#0055b7, #8cc2ff); /* things to press, and links */
-    --ubc-color-on-action: light-dark(#ffffff, #002145); /* words on action, and on bad */
+    --ubc-color-brand: #0055b7; /* the colour of a department: the page, words, lines, controls, links and bars follow it */
+
     --ubc-color-good: light-dark(#0b6b3a, #7fdba6); /* what is right or saved */
     --ubc-color-warn: light-dark(#8a4b00, #ffca6b); /* what needs care */
     --ubc-color-bad: light-dark(#b3261e, #ffb0a8); /* what failed, and a danger button */
@@ -135,6 +150,49 @@ An element sets these values for the elements inside it. Read them, and do not s
     --ubc-radius: 0.25rem; /* the corners of controls and surfaces */
   }
 
+  /* Each takes the hue and the strength of the brand colour, at a lightness that is easy to read. So any sRGB colour is safe
+     there. The line above each one says what it is, and gives the result for our blue, light and dark: the reference shows both.
+     A part with the attribute works them out again, from its own brand colour. */
+  :root, [data-ubc-brand] {
+    /* The background of the page: #ffffff, #002145 */
+    --ubc-color-page: light-dark(#ffffff, oklch(from var(--ubc-color-brand) 0.248 calc(c * 0.46) calc(h - 5)));
+    /* A quiet area on the page: #e6edf5, #0c3059 */
+    --ubc-color-surface: light-dark(oklch(from var(--ubc-color-brand) 0.943 calc(c * 0.078) calc(h - 5)), oklch(from var(--ubc-color-brand) 0.3086 calc(c * 0.494) calc(h - 3)));
+    /* Words, and the background of the header on a light page: #002145, #ffffff */
+    --ubc-color-text: light-dark(oklch(from var(--ubc-color-brand) 0.248 calc(c * 0.46) calc(h - 5)), #ffffff);
+    /* Words that matter less: #47586e, #b9cbe0 */
+    --ubc-color-muted: light-dark(oklch(from var(--ubc-color-brand) 0.455 calc(c * 0.245) calc(h - 3)), oklch(from var(--ubc-color-brand) 0.835 calc(c * 0.21) calc(h - 5)));
+    /* A line between things, never the only sign of a control: #c5d1df, #2f5078 */
+    --ubc-color-line: light-dark(oklch(from var(--ubc-color-brand) 0.856 calc(c * 0.14) calc(h - 6)), oklch(from var(--ubc-color-brand) 0.425 calc(c * 0.457) calc(h - 3)));
+    /* The edge of an input: #5f7690, #8aa5c4 */
+    --ubc-color-control: light-dark(oklch(from var(--ubc-color-brand) 0.558 calc(c * 0.285) calc(h - 6)), oklch(from var(--ubc-color-brand) 0.712 calc(c * 0.32) calc(h - 5)));
+    /* Things to press, and links: #0055b7, #8cc2ff.
+       In light it is the brand colour itself, made less bright only when it is too bright for words. In xyz-d65, y is the brightness.
+       In dark it is the brand colour itself when its lightness is more than 0.705, and a light shade of it when not: clamp() is then 1, or 0. */
+    --ubc-color-action: light-dark(
+      color(from var(--ubc-color-brand) xyz-d65 calc(x * min(1, 0.145 / y)) min(y, 0.145) calc(z * min(1, 0.145 / y))),
+      oklch(from var(--ubc-color-brand) calc(0.8 + (l - 0.8) * clamp(0, (l - 0.705) * 999, 1)) calc(c * (0.607 + 0.393 * clamp(0, (l - 0.705) * 999, 1))) calc(h - 6 + 6 * clamp(0, (l - 0.705) * 999, 1))));
+    /* Words on action, and on bad: #ffffff, #002145 */
+    --ubc-color-on-action: light-dark(#ffffff, oklch(from var(--ubc-color-brand) 0.248 calc(c * 0.46) calc(h - 5)));
+    --ubc-color-focus: var(--ubc-color-action); /* the ring around the thing that has the focus */
+  }
+  :where([data-ubc-brand]) { background: var(--ubc-color-page); color: var(--ubc-color-text) }
+
+  /* A browser that cannot make a colour from another one, such as Firefox before 128. It gets our own colours, whatever the
+     brand colour is. Without this it would lose each colour above, and some words would be hard to read. */
+  @supports not (color: oklch(from red l c h)) {
+    :root, [data-ubc-brand] {
+      --ubc-color-page: light-dark(#ffffff, #002145);
+      --ubc-color-surface: light-dark(#e6edf5, #0c3059);
+      --ubc-color-text: light-dark(#002145, #ffffff);
+      --ubc-color-muted: light-dark(#47586e, #b9cbe0);
+      --ubc-color-line: light-dark(#c5d1df, #2f5078);
+      --ubc-color-control: light-dark(#5f7690, #8aa5c4);
+      --ubc-color-action: light-dark(#0055b7, #8cc2ff);
+      --ubc-color-on-action: light-dark(#ffffff, #002145);
+    }
+  }
+
   /* Ordinary HTML */
   *, ::before, ::after { box-sizing: border-box }
 
@@ -151,7 +209,7 @@ An element sets these values for the elements inside it. Read them, and do not s
     color: var(--ubc-color-text);
     font-family: var(--ubc-font);
     font-size: var(--ubc-text-m);
-    line-height: 1.5;
+    line-height: var(--ubc-line-height, 1.5);
     overflow-wrap: anywhere;
   }
 
@@ -164,7 +222,7 @@ An element sets these values for the elements inside it. Read them, and do not s
     text-wrap: balance;
   }
   :where(h1) {
-    max-inline-size: 24ch;
+    max-inline-size: var(--ubc-heading-width, 24ch);
     margin-block: 0 var(--ubc-space-3);
     font-size: var(--ubc-text-xl);
     font-weight: var(--ubc-heading-weight, 800);
@@ -290,7 +348,7 @@ An element sets these values for the elements inside it. Read them, and do not s
 
   :where(table) { inline-size: 100%; margin-block: 0 var(--ubc-space-4); border-collapse: collapse; font-variant-numeric: tabular-nums }
   :where(caption) { padding-block-end: var(--ubc-space-2); color: var(--ubc-color-muted); text-align: start }
-  :where(th, td) { padding: 0.75rem min(0.75em, 2vw); overflow-wrap: break-word; border-block-end: 1px solid var(--ubc-table-line, transparent); text-align: start; vertical-align: top }
+  :where(th, td) { padding: var(--ubc-table-cell-padding, 0.75rem) min(0.75em, 2vw); overflow-wrap: break-word; border-block-end: 1px solid var(--ubc-table-line, transparent); text-align: start; vertical-align: top }
   /* Limit: in a row below a cell with rowspan, the first cell is not at the side of the table, but it gets the inset too. */
   :where(tr > :first-child) { padding-inline-start: var(--ubc-table-inset, min(0.75em, 2vw)) }
   :where(tr > :last-child) { padding-inline-end: var(--ubc-table-inset, min(0.75em, 2vw)) }
@@ -536,7 +594,8 @@ An element sets these values for the elements inside it. Read them, and do not s
   :root:has(ubc-stage[scheme="dark"]), ubc-stage[scheme="dark"] { color-scheme: dark }
   ubc-stage { background: var(--ubc-color-page); color: var(--ubc-color-text) }
 
-  ubc-stage > [slot="title"] { max-inline-size: none; margin: 0; font-size: max(24px, min(2vw, 3.5vh, 0.55em)); color: var(--ubc-color-muted) }
+  ubc-stage > [slot="title"] { max-inline-size: none; margin: 0; font-size: max(24px, min(2vw, 3.5vh, 0.55em)); color: var(--ubc-stage-note-text, var(--ubc-color-muted)) }
+  ubc-stage:not(:defined) > [slot="title"]:not(h1, h2, h3) { color: var(--ubc-color-muted) } /* no band is behind it */
   ubc-stage > :is(h1, h2, h3)[slot="title"] {
     font-size: 1em;
     font-weight: var(--ubc-heading-weight, 800);
@@ -546,8 +605,8 @@ An element sets these values for the elements inside it. Read them, and do not s
   }
   ubc-stage > [slot="title"] + [slot="title"] { margin-block-start: 0.5em }
   ubc-stage > [slot="aside"] { max-inline-size: 100%; margin: 0 }
-  :is(ubc-stage > [slot="aside"] :is(code, .join-code), ubc-stage > .join-code[slot="aside"]) { font: inherit; font-size: 1.5em; font-weight: 800; letter-spacing: 0.06em; margin-inline-start: 0.1em }
-  :is(ubc-app, ubc-stage) > .join-code[slot="aside"] code { margin: 0; font: inherit }
+  :is(ubc-stage > [slot="aside"] :is(code, .join-code), ubc-stage > .join-code[slot="aside"]) { font: inherit; font-size: 1.5em; font-weight: var(--ubc-heading-weight, 800); letter-spacing: 0.06em; margin-inline-start: 0.1em }
+  :is(ubc-app, ubc-stage) > [slot="aside"] .join-code code, :is(ubc-app, ubc-stage) > .join-code[slot="aside"] code { margin: 0; font: inherit }
   ubc-stage > :not([slot]):not(:has(~ :not([slot]))) { margin-block-end: 0 }
 
   /* A table on a stage, alone or in a chart whose script did not load: large rows. In a row with a name and one more
@@ -575,12 +634,12 @@ An element sets these values for the elements inside it. Read them, and do not s
     flex: 1 0 auto;
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--ubc-cards-column, 17em)), 1fr));
-    column-gap: 2em;
+    gap: var(--ubc-cards-gap, 0px 2em);
     margin: 0;
     padding: 0;
     list-style: none;
   }
-  ubc-cards > :is(ul, ol) > li { text-align: start; padding-block: 0.6em 0.8em; border-block-start: 1px solid var(--ubc-cards-line, var(--ubc-color-line)); font-weight: var(--ubc-cards-weight, 600); text-wrap: pretty }
+  ubc-cards > :is(ul, ol) > li { text-align: start; padding-block: 0.6em 0.8em; padding-inline: var(--ubc-cards-padding, 0px); border-block-start: 1px solid var(--ubc-cards-line, var(--ubc-color-line)); border-radius: var(--ubc-cards-radius, 0px); background: var(--ubc-cards-background, transparent); font-weight: var(--ubc-cards-weight, 600); text-wrap: pretty }
   ubc-cards > :is(ul, ol) small { display: block; margin-block-start: 0.15em; font-size: max(min(24px, var(--ubc-stage-size, var(--ubc-text-m))), 0.6em); font-weight: 400; color: var(--ubc-color-muted) }
 
   /* ubc-message: the page owns the words. The first words of "empty" are the largest. */
@@ -646,7 +705,7 @@ An element sets these values for the elements inside it. Read them, and do not s
     margin-block-end: var(--ubc-choice-gap, 0.625rem);
     padding-block: 1rem;
     padding-inline: calc(var(--ubc-choice-padding, 1rem) + 2.375rem) var(--ubc-choice-padding, 1rem);
-    border-radius: var(--ubc-control-radius, var(--ubc-radius));
+    border-radius: var(--ubc-choice-radius, var(--ubc-control-radius, var(--ubc-radius)));
     background: var(--ubc-choice-background, var(--ubc-color-surface));
   }
   ubc-choice:not([kind="rating"]) label:has(> input:is([type="radio"], [type="checkbox"]))::after {
@@ -698,7 +757,7 @@ An element sets these values for the elements inside it. Read them, and do not s
     padding: 0;
     border: solid var(--ubc-choice-edge, var(--ubc-control-edge, var(--ubc-color-control)));
     border-width: var(--ubc-choice-edge-width, var(--ubc-control-edge-width, 2px));
-    border-radius: var(--ubc-control-radius, var(--ubc-radius));
+    border-radius: var(--ubc-choice-radius, var(--ubc-control-radius, var(--ubc-radius)));
     background: var(--ubc-choice-background, var(--ubc-color-surface));
   }
   ubc-choice[kind="rating"]:has(.ubc-error) label > input { border-color: var(--ubc-color-bad) }

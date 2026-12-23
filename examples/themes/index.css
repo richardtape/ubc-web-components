@@ -1,0 +1,41 @@
+/* The layout of the page that shows the themes. The themes are not used here. */
+:root { --ubc-page-width: 86rem }
+body { padding-block-start: var(--ubc-space-4) }
+h1 { margin-block-end: var(--ubc-space-2) }
+form { display: flex; flex-wrap: wrap; gap: var(--ubc-space-3) var(--ubc-space-5) }
+fieldset { margin: 0 }
+
+.themes { flex: 1 1 60rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--ubc-space-2) var(--ubc-space-3) }
+.themes label { display: block }
+.themes legend, .schemes legend { font-weight: 700 }
+.name { display: flex; align-items: center; gap: 0.5rem; min-block-size: 2.75rem }
+label:has(:checked) > .name { font-weight: 700 }
+label:has(:checked) > .screen { outline: 4px solid var(--ubc-color-action); outline-offset: 2px }
+#now { margin-block: var(--ubc-space-2) var(--ubc-space-4); max-inline-size: none }
+
+/* A page in a frame has the size of a real screen, and is drawn smaller. */
+.screen { --wide: 1920; --high: 1080; display: block; position: relative; container-type: inline-size; aspect-ratio: var(--wide) / var(--high); overflow: hidden; border: 1px solid var(--ubc-color-control) }
+.screen.presenter { --wide: 1440; --high: 1500 }
+.screen.phone { --wide: 390; --high: 1150 }
+.screen.laptop { --wide: 1440; --high: 900 }
+.screen.menu { --wide: 390; --high: 860 }
+.screen iframe {
+  position: absolute;
+  inset: 0 auto auto 0;
+  inline-size: calc(var(--wide) * 1px);
+  block-size: calc(var(--high) * 1px);
+  border: 0;
+  transform-origin: 0 0;
+  scale: tan(atan2(100cqw, calc(var(--wide) * 1px))); /* the width here divided by the real width */
+  pointer-events: none;
+}
+
+.pages { display: grid; grid-template-columns: 1920fr 1000fr 400fr; gap: var(--ubc-space-4) }
+.of-course { grid-template-columns: 1440fr 1440fr 408fr; margin-block-start: var(--ubc-space-4) }
+.pages h2 { margin-block: 0 var(--ubc-space-2) }
+.pages p { margin-block: var(--ubc-space-2) 0 }
+.pages a { display: inline-flex; align-items: center; min-block-size: 2.75rem }
+@media (width < 60rem) {
+  .pages, .of-course { grid-template-columns: 1fr }
+  .phone-page { max-inline-size: 24rem }
+}

@@ -11,7 +11,7 @@ const theme = read('src/theme.css')
 const example = 'examples/theme/index.html'
 
 const names = [
-  ...['page', 'surface', 'text', 'muted', 'line', 'control', 'focus', 'action', 'on-action', 'good', 'warn', 'bad'].map((n) => `color-${n}`),
+  ...['brand', 'page', 'surface', 'text', 'muted', 'line', 'control', 'focus', 'action', 'on-action', 'good', 'warn', 'bad'].map((n) => `color-${n}`),
   'font',
   ...['s', 'm', 'l', 'xl', 'stage'].map((n) => `text-${n}`),
   ...[1, 2, 3, 4, 5, 6].map((n) => `space-${n}`),

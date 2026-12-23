@@ -378,15 +378,7 @@
 <ubc-table><table aria-labelledby="base">
 <thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
 <tbody>
-<tr><th scope="row"><code>--ubc-color-page</code></th><td>The background of the page, and the words on a dark header.</td><td><code>light-dark(#ffffff, #002145)</code></td></tr>
-<tr><th scope="row"><code>--ubc-color-surface</code></th><td>A quiet area on the page.</td><td><code>light-dark(#e6edf5, #0c3059)</code></td></tr>
-<tr><th scope="row"><code>--ubc-color-text</code></th><td>Words, and the background of the header on a light page.</td><td><code>light-dark(#002145, #ffffff)</code></td></tr>
-<tr><th scope="row"><code>--ubc-color-muted</code></th><td>Words that matter less.</td><td><code>light-dark(#47586e, #b9cbe0)</code></td></tr>
-<tr><th scope="row"><code>--ubc-color-line</code></th><td>A line between things, never the only sign of a control.</td><td><code>light-dark(#c5d1df, #2f5078)</code></td></tr>
-<tr><th scope="row"><code>--ubc-color-control</code></th><td>The edge of an input.</td><td><code>light-dark(#5f7690, #8aa5c4)</code></td></tr>
-<tr><th scope="row"><code>--ubc-color-focus</code></th><td>The ring around the thing that has the focus.</td><td><code>light-dark(#0055b7, #8cc2ff)</code></td></tr>
-<tr><th scope="row"><code>--ubc-color-action</code></th><td>Things to press, and links.</td><td><code>light-dark(#0055b7, #8cc2ff)</code></td></tr>
-<tr><th scope="row"><code>--ubc-color-on-action</code></th><td>Words on action, and on bad.</td><td><code>light-dark(#ffffff, #002145)</code></td></tr>
+<tr><th scope="row"><code>--ubc-color-brand</code></th><td>The colour of a department: the page, words, lines, controls, links and bars follow it.</td><td><code>#0055b7</code></td></tr>
 <tr><th scope="row"><code>--ubc-color-good</code></th><td>What is right or saved.</td><td><code>light-dark(#0b6b3a, #7fdba6)</code></td></tr>
 <tr><th scope="row"><code>--ubc-color-warn</code></th><td>What needs care.</td><td><code>light-dark(#8a4b00, #ffca6b)</code></td></tr>
 <tr><th scope="row"><code>--ubc-color-bad</code></th><td>What failed, and a danger button.</td><td><code>light-dark(#b3261e, #ffb0a8)</code></td></tr>
@@ -403,6 +395,15 @@
 <tr><th scope="row"><code>--ubc-space-5</code></th><td>Above h2.</td><td><code>2.5rem</code></td></tr>
 <tr><th scope="row"><code>--ubc-space-6</code></th><td>At the end of the page.</td><td><code>4rem</code></td></tr>
 <tr><th scope="row"><code>--ubc-radius</code></th><td>The corners of controls and surfaces.</td><td><code>0.25rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-color-page</code></th><td>The background of the page. We make it from <code>--ubc-color-brand</code>.</td><td><code>light-dark(#ffffff, #002145)</code></td></tr>
+<tr><th scope="row"><code>--ubc-color-surface</code></th><td>A quiet area on the page. We make it from <code>--ubc-color-brand</code>.</td><td><code>light-dark(#e6edf5, #0c3059)</code></td></tr>
+<tr><th scope="row"><code>--ubc-color-text</code></th><td>Words, and the background of the header on a light page. We make it from <code>--ubc-color-brand</code>.</td><td><code>light-dark(#002145, #ffffff)</code></td></tr>
+<tr><th scope="row"><code>--ubc-color-muted</code></th><td>Words that matter less. We make it from <code>--ubc-color-brand</code>.</td><td><code>light-dark(#47586e, #b9cbe0)</code></td></tr>
+<tr><th scope="row"><code>--ubc-color-line</code></th><td>A line between things, never the only sign of a control. We make it from <code>--ubc-color-brand</code>.</td><td><code>light-dark(#c5d1df, #2f5078)</code></td></tr>
+<tr><th scope="row"><code>--ubc-color-control</code></th><td>The edge of an input. We make it from <code>--ubc-color-brand</code>.</td><td><code>light-dark(#5f7690, #8aa5c4)</code></td></tr>
+<tr><th scope="row"><code>--ubc-color-action</code></th><td>Things to press, and links. We make it from <code>--ubc-color-brand</code>.</td><td><code>light-dark(#0055b7, #8cc2ff)</code></td></tr>
+<tr><th scope="row"><code>--ubc-color-on-action</code></th><td>Words on action, and on bad. We make it from <code>--ubc-color-brand</code>.</td><td><code>light-dark(#ffffff, #002145)</code></td></tr>
+<tr><th scope="row"><code>--ubc-color-focus</code></th><td>The ring around the thing that has the focus.</td><td><code>var(--ubc-color-action)</code></td></tr>
 </tbody>
 </table></ubc-table>
 
@@ -412,6 +413,8 @@
 <thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
 <tbody>
 <tr><th scope="row"><code>--ubc-page-width</code></th><td>The widest that the content of a plain page becomes.</td><td><code>64rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-line-height</code></th><td>The space between the lines of ordinary words, as a part of their size.</td><td><code>1.5</code></td></tr>
+<tr><th scope="row"><code>--ubc-heading-width</code></th><td>The widest that h1 becomes before it goes to a new line.</td><td><code>24ch</code></td></tr>
 <tr><th scope="row"><code>--ubc-heading-weight</code></th><td>The weight of h1.</td><td><code>800</code></td></tr>
 <tr><th scope="row"><code>--ubc-heading-letter-spacing</code></th><td>The letter spacing of h1.</td><td><code>-0.028em</code></td></tr>
 <tr><th scope="row"><code>--ubc-subheading-weight</code></th><td>The weight of h2 and h3.</td><td><code>var(--ubc-heading-weight, 800)</code></td></tr>
@@ -428,6 +431,7 @@
 <tr><th scope="row"><code>--ubc-surface-padding</code></th><td>The space inside a dialog or a surface.</td><td><code>var(--ubc-space-4)</code></td></tr>
 <tr><th scope="row"><code>--ubc-surface-radius</code></th><td>The corners of a dialog or a surface.</td><td><code>var(--ubc-radius)</code></td></tr>
 <tr><th scope="row"><code>--ubc-table-stripe</code></th><td>The background of every second row of a table. Use transparent for no stripes.</td><td><code>var(--ubc-color-surface)</code></td></tr>
+<tr><th scope="row"><code>--ubc-table-cell-padding</code></th><td>The space above and below the words of a cell. On a stage it follows the size of the words.</td><td><code>0.75rem</code></td></tr>
 <tr><th scope="row"><code>--ubc-table-line</code></th><td>The thin line below each row.</td><td><code>transparent</code></td></tr>
 <tr><th scope="row"><code>--ubc-table-inset</code></th><td>The space between the words and the two sides of a table. Use 0px when a table has no stripes. Write the unit: 0px, not 0. In a box that scrolls it is at least 6px.</td><td><code>min(0.75em, 2vw)</code></td></tr>
 <tr><th scope="row"><code>--ubc-table-first-row-background</code></th><td>The background of the first row, when its cells are headings. The corner is a part of the first row.</td><td><code>transparent</code></td></tr>
@@ -462,11 +466,19 @@
 <tr><th scope="row"><code>--ubc-footer-text</code></th><td>The words, links and focus ring in the footer.</td><td><code>var(--ubc-color-muted)</code></td></tr>
 <tr><th scope="row"><code>--ubc-footer-edge</code></th><td>The thin line above the footer.</td><td><code>var(--ubc-color-line)</code></td></tr>
 <tr><th scope="row"><code>--ubc-stage-columns</code></th><td>The columns of ubc-stage. One column puts the question above its answers. Two put it beside them.</td><td><code>minmax(0, 1fr)</code></td></tr>
-<tr><th scope="row"><code>--ubc-chart-bar</code></th><td>The drawn part of a bar.</td><td><code>light-dark(oklch(from var(--ubc-color-action) 0.65 calc(c * 0.85) h), oklch(from var(--ubc-color-action) 0.55 calc(c * 1.5) h))</code></td></tr>
+<tr><th scope="row"><code>--ubc-stage-padding</code></th><td>The space around the page of ubc-stage. In a small window it is always 1.5rem 1.25rem 0.</td><td><code>4.5vh 4vw 0</code></td></tr>
+<tr><th scope="row"><code>--ubc-stage-gap</code></th><td>The space between the question and its answers: first when it is above them, then when it is beside them.</td><td><code>3.5vh 5vw</code></td></tr>
+<tr><th scope="row"><code>--ubc-stage-title-background</code></th><td>A band behind the question, from the top of the window to 2.5vh below the words. Use it with one column, and with a gap of 4vh or more.</td><td><code>transparent</code></td></tr>
+<tr><th scope="row"><code>--ubc-stage-title-text</code></th><td>The words of the question.</td><td><code>var(--ubc-color-text)</code></td></tr>
+<tr><th scope="row"><code>--ubc-stage-note-text</code></th><td>The smaller line below the question.</td><td><code>var(--ubc-color-muted)</code></td></tr>
+<tr><th scope="row"><code>--ubc-stage-aside-align</code></th><td>Where the parts of the line at the bottom are. Use start to put them together.</td><td><code>space-between</code></td></tr>
+<tr><th scope="row"><code>--ubc-chart-bar</code></th><td>The drawn part of a bar. It has the hue of the action colour, at a brightness that words are easy to read on. In xyz-d65, y is that brightness, so every hue is safe.</td><td><code>light-dark(color(from oklch(from var(--ubc-color-action) 0.65 min(c * 0.85, 0.145) h) xyz-d65 calc(x * 0.2723 / y) 0.2723 calc(z * 0.2723 / y)), color(from oklch(from var(--ubc-color-action) 0.55 min(c * 1.5, 0.156) h) xyz-d65 calc(x * 0.164 / y) 0.164 calc(z * 0.164 / y)))</code></td></tr>
 <tr><th scope="row"><code>--ubc-chart-track</code></th><td>The full length behind a bar.</td><td><code>var(--ubc-color-page)</code></td></tr>
 <tr><th scope="row"><code>--ubc-chart-edge</code></th><td>The thin edge of the track.</td><td><code>var(--ubc-color-line)</code></td></tr>
 <tr><th scope="row"><code>--ubc-chart-bar-size</code></th><td>The thickness of a bar, measured from the bottom of its row. 100% is a full band behind the words.</td><td><code>100%</code></td></tr>
 <tr><th scope="row"><code>--ubc-chart-bar-room</code></th><td>The height below the words that is kept for the bar. Make it more than the size to put a line below the words.</td><td><code>0px</code></td></tr>
+<tr><th scope="row"><code>--ubc-chart-bar-radius</code></th><td>The corners of the drawn part.</td><td><code>0px</code></td></tr>
+<tr><th scope="row"><code>--ubc-chart-row-height</code></th><td>The least height of a row.</td><td><code>3rem</code></td></tr>
 <tr><th scope="row"><code>--ubc-chart-gap</code></th><td>The space between two rows.</td><td><code>max(0.3em, 0.5rem)</code></td></tr>
 <tr><th scope="row"><code>--ubc-chart-radius</code></th><td>The corners of the track.</td><td><code>var(--ubc-radius)</code></td></tr>
 <tr><th scope="row"><code>--ubc-chart-words-align</code></th><td>Where the words are in a row that is taller than them. Use end for a line below the words.</td><td><code>center</code></td></tr>
@@ -476,6 +488,7 @@
 <tr><th scope="row"><code>--ubc-choice-background</code></th><td>The background of a choice.</td><td><code>var(--ubc-color-surface)</code></td></tr>
 <tr><th scope="row"><code>--ubc-choice-edge</code></th><td>The edge of a choice.</td><td><code>var(--ubc-control-edge, var(--ubc-color-control))</code></td></tr>
 <tr><th scope="row"><code>--ubc-choice-edge-width</code></th><td>Its thickness. Four values set each side: 0 0 1px 0 is a line below.</td><td><code>var(--ubc-control-edge-width, 2px)</code></td></tr>
+<tr><th scope="row"><code>--ubc-choice-radius</code></th><td>The corners of a choice.</td><td><code>var(--ubc-control-radius, var(--ubc-radius))</code></td></tr>
 <tr><th scope="row"><code>--ubc-choice-chosen-background</code></th><td>The background of the chosen choice.</td><td><code>var(--ubc-color-action)</code></td></tr>
 <tr><th scope="row"><code>--ubc-choice-chosen-text</code></th><td>The words of the chosen choice.</td><td><code>var(--ubc-color-on-action)</code></td></tr>
 <tr><th scope="row"><code>--ubc-choice-chosen-edge</code></th><td>The edge of the chosen choice.</td><td><code>var(--ubc-color-action)</code></td></tr>
@@ -483,6 +496,10 @@
 <tr><th scope="row"><code>--ubc-cards-column</code></th><td>The least width of a column of ubc-cards. 100% always gives one column.</td><td><code>17em</code></td></tr>
 <tr><th scope="row"><code>--ubc-cards-weight</code></th><td>The weight of what people wrote.</td><td><code>600</code></td></tr>
 <tr><th scope="row"><code>--ubc-cards-line</code></th><td>The line above each card.</td><td><code>var(--ubc-color-line)</code></td></tr>
+<tr><th scope="row"><code>--ubc-cards-background</code></th><td>The background of each card.</td><td><code>transparent</code></td></tr>
+<tr><th scope="row"><code>--ubc-cards-padding</code></th><td>The space between the words of a card and its two sides. Write the unit.</td><td><code>0px</code></td></tr>
+<tr><th scope="row"><code>--ubc-cards-radius</code></th><td>The corners of a card.</td><td><code>0px</code></td></tr>
+<tr><th scope="row"><code>--ubc-cards-gap</code></th><td>The space between two cards: first above, then beside.</td><td><code>0px 2em</code></td></tr>
 <tr><th scope="row"><code>--ubc-message-background</code></th><td>The background of ubc-message. The kind &quot;failed&quot; has the page colour and an edge. The kind &quot;empty&quot; has no box.</td><td><code>var(--ubc-color-surface)</code></td></tr>
 <tr><th scope="row"><code>--ubc-message-padding</code></th><td>The space inside it.</td><td><code>var(--ubc-space-3)</code></td></tr>
 <tr><th scope="row"><code>--ubc-choice-padding</code></th><td>The space between the edge of a choice and its words, at both ends of the line.</td><td><code>1rem</code></td></tr>

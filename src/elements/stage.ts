@@ -77,12 +77,12 @@ export class UbcStage extends UbcElement {
   // The elements in the slots belong to the page, so theme.css styles them. It also sets the colours of the page.
   static styles = `
     :host { display: block }
-    .page { display: flex; flex-direction: column; block-size: 100dvh; padding: 4.5vh 4vw 0 }
+    .page { display: flex; flex-direction: column; block-size: 100dvh; padding: var(--ubc-stage-padding, 4.5vh 4vw 0) }
     .body {
       flex: 1;
       display: grid;
       grid-template: fit-content(100%) minmax(0, 1fr) / var(--ubc-stage-columns, minmax(0, 1fr));
-      gap: 3.5vh 5vw;
+      gap: var(--ubc-stage-gap, 3.5vh 5vw);
       min-block-size: 0;
     }
     .body.one-row { grid-template-rows: minmax(0, 1fr) }
@@ -92,7 +92,17 @@ export class UbcStage extends UbcElement {
     .title, .content, .aside { display: flex; flex-direction: column; min-inline-size: 0; min-block-size: 0 }
     .scroller { flex: 1 1 auto; min-block-size: 0; display: flex; flex-direction: column }
     .scrolls > .scroller { margin: -0.375rem; padding: 0.375rem; overflow: auto; outline-offset: 0 } /* room for the ring of what is inside */
-    .title { font-size: var(--ubc-text-stage); line-height: 1.12 }
+    .title { position: relative; isolation: isolate; font-size: var(--ubc-text-stage); line-height: 1.12; color: var(--ubc-stage-title-text, var(--ubc-color-text)) }
+    /* The band. A shadow takes no space, so it reaches the edges of the window and makes nothing scroll. */
+    .title::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 0 0 -2.5vh;
+      box-shadow: 0 0 0 200vmax var(--ubc-stage-title-background, transparent);
+      background: var(--ubc-stage-title-background, transparent);
+      clip-path: inset(-200vmax -200vmax 0);
+    }
     .title .scroller { justify-content: space-between; padding-block-end: 0.08em } /* room for the tail of a g */
     .content { font-size: var(--ubc-stage-size, var(--ubc-text-m)); line-height: 1.25 }
     .content .scroller.has-loose-words { display: block }
@@ -106,13 +116,14 @@ export class UbcStage extends UbcElement {
       font-size: max(24px, min(2vw, 3.5vh));
       line-height: 1.25;
     }
-    .aside .scroller { flex-flow: row wrap; align-items: baseline; justify-content: space-between; gap: 0 5vw }
+    .aside .scroller { flex-flow: row wrap; align-items: baseline; justify-content: var(--ubc-stage-aside-align, space-between); gap: 0 5vw; margin-block-end: -0.2em; padding-block-end: 0.2em } /* room for the tail of a letter in a typeface that is tall */
 
     /* A phone, a small window, or a person who zooms in: an ordinary page, which scrolls. */
     @media (width < 48rem) or (height < 30rem) {
       .page { block-size: auto; min-block-size: 100dvh; padding: 1.5rem 1.25rem 0 }
       .body { display: flex; flex-direction: column; gap: 1.5rem }
       .title { font-size: var(--ubc-text-xl) }
+      .title::before { inset-block-end: -0.75rem }
       .aside { max-block-size: none; padding-block: 1.25rem }
     }
   `

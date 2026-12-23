@@ -25,11 +25,20 @@ const root = join(import.meta.dirname, '..')
 const read = (file: string) => readFileSync(join(root, file), 'utf8')
 const load = createRequire(join(root, 'node_modules/@custom-elements-manifest/analyzer/index.js'))
 
-/** Every named value, from theme.css: the base values in :root, and the list in its first comment. */
+/**
+ * Every named value, from theme.css: the base values in :root, and the list in its first comment.
+ * A base value has its description after it, or in the first line of the comment above it. A colour that is made from another one
+ * has its results at the end of that line, "A quiet area on the page: #e6edf5, #0c3059", because nobody can read the formula as a colour.
+ */
 export function namedValues(): Value[] {
   const css = read('src/theme.css')
-  const base = [...css.slice(css.indexOf(':root {')).split(/^ {2}\}/m)[0]!.matchAll(/^\s*(--ubc-[\w-]+): (.+?);(?: \/\* (.+?) \*\/)?$/gm)]
-    .map(([, name, value, words = '']): Value => ({ name: name!, default: value!, description: words && `${words[0]!.toUpperCase()}${words.slice(1)}.`, layer: 'base' }))
+  const rules = css.slice(css.indexOf('/* Layer 1'), css.indexOf(':where([data-ubc-brand])'))
+  const base = [...rules.matchAll(/(?:\/\*((?:(?!\*\/)[\s\S])*)\*\/\s*)?(--ubc-[\w-]+): ([^;]+);(?: \/\* (.+?) \*\/)?/g)]
+    .map(([, above = '', name, value, after = above.split('\n')[0]!.trim()]): Value => {
+      const [, words, light, dark] = /^(.+?)(?:: (#\w{6}), (#\w{6}))?\.?$/.exec(after) ?? []
+      const description = words ? `${words[0]!.toUpperCase()}${words.slice(1)}.${light ? ' We make it from `--ubc-color-brand`.' : ''}` : ''
+      return { name: name!, default: light ? `light-dark(${light}, ${dark})` : value!, description, layer: 'base' }
+    })
   const list = css.slice(0, css.indexOf('*/'))
   const parts = ([['shared', 'Layer 2:'], ['element', 'Layer 3:'], ['given', 'An element sets these']] as const).map(([layer, start]) => ({ layer, at: list.indexOf(start) }))
   const listed = [...list.matchAll(/^\s*(--ubc-[\w-]+) \| (.+?) \| (.+)$/gm)]

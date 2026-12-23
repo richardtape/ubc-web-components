@@ -148,7 +148,6 @@ test.describe('its data', () => {
       ['columns', [{ key: 'who', label: 'Student', number: 'yes' }], 'columns must be a list'],
       ['rows', { who: 'Ada' }, 'rows must be a list of objects'],
       ['rows', [['Ada', 5]], 'rows must be a list of objects'],
-      ['rows', [{ who: { first: 'Ada' } }], 'not a string or a number'],
     ] as const) {
       said = []
       await visit(page, bare)
@@ -170,6 +169,80 @@ test.describe('its data', () => {
     await give(page, columns, [{ who: 'Ada', place: null, tags: ['x'] }])
     expect(await seen(page)).toEqual(['Ada||'])
     expect(said).toEqual([])
+  })
+
+  test('rows as SQLite, Postgres and Mongo give them show, and sort', async ({ page }) => {
+    const all: Column[] = [columns[0]!, { key: 'paid', label: 'Paid' }, { key: 'count', label: 'Count' }, { key: 'at', label: 'At' }]
+    const [early, late] = ['2025-12-30T18:00:00.000Z', '2026-01-09T08:00:00.000Z']
+    for (const [rows, paid] of [
+      [[{ id: 1, who: 'Ada', paid: 1, count: 10, at: late }, { id: 2, who: 'Bo', paid: 0, count: 9, at: early }, { id: 3, who: 'Cy', paid: null, count: null, at: null }], ['0', '1', '']], // SQLite
+      [[{ id: '1', who: 'Ada', paid: true, count: '10', at: new Date(late) }, { id: '2', who: 'Bo', paid: false, count: '9', at: new Date(early) }, { id: '3', who: 'Cy', paid: null, count: null, at: null }], ['No', 'Yes', '']], // Postgres
+      [[{ _id: 'a1', who: 'Ada', paid: true, count: 10, at: new Date(late), tags: ['x'] }, { _id: 'b2', who: 'Bo', paid: false, count: 9, at: new Date(early) }, { _id: 'c3', who: 'Cy' }], ['No', 'Yes', '']], // Mongo
+    ] as const) {
+      await visit(page, bare)
+      await give(page, all, rows, { sortable: '', filter: '' })
+      expect(await seen(page)).toEqual([`Ada|${paid[1]}|10|${late}`, `Bo|${paid[0]}|9|${early}`, 'Cy|||'])
+      for (const name of ['Paid', 'Count', 'At']) {
+        await sortBy(page, name)
+        expect(await firsts(page), name).toEqual(['Bo', 'Ada', 'Cy'])
+        await sortBy(page, name)
+        expect(await firsts(page), name).toEqual(['Ada', 'Bo', 'Cy'])
+      }
+      if (paid[0] === 'No') {
+        await search(page).fill('yes')
+        expect(await firsts(page)).toEqual(['Ada'])
+      }
+    }
+    expect(said).toEqual([])
+  })
+
+  test('a value that it cannot show is an empty cell with a warning, and the other rows and columns are as before', async ({ page }) => {
+    for (const [bad, what] of [[['x'], 'a list'], [{ points: 9 }, 'an object'], [NaN, 'NaN'], [Infinity, 'Infinity'], [9n, 'a bigint'], ['not a date', 'a date that is not valid']] as const) {
+      said = []
+      await visit(page, bare)
+      for (let i = 0; i < 2; i++) await host(page).evaluate((el, [columns, rows]) => {
+        el.setAttribute('sortable', '')
+        const [, { grade }] = rows as unknown as [Row, { grade: unknown }]
+        Object.assign(el, { columns, rows: grade === 'not a date' ? rows.map((row, i) => (i === 1 ? { ...row, grade: new Date(NaN) } : row)) : rows }) // Playwright cannot send this date
+      }, [columns, [people[0]!, { ...people[1], grade: bad }, people[2]!]] as const)
+      await settle(page)
+      expect(await seen(page), what).toEqual(['Ada|Room 2|9', 'Bo|Online|', 'Cy|Room 10|75'])
+      expect(await page.locator('.ubc-sort').allTextContents(), what).toEqual(['Student', 'Place'])
+      expect(said, what).toHaveLength(1)
+      expect(said[0]).toContain(what)
+      expect(said[0]).toMatch(/“Grade”.*“Bo”/)
+    }
+    said = []
+    await give(page, null, people)
+    expect(await seen(page)).toEqual(['Ada|Room 2|9', 'Bo|Online|100', 'Cy|Room 10|75'])
+    await expect(heading(page, 'Grade').getByRole('button'), 'good rows sort again').toHaveCount(1)
+    expect(said).toEqual([])
+  })
+
+  test('many values that it cannot show give one warning for a column; a row with no name has its number', async ({ page }) => {
+    await visit(page, bare)
+    await give(page, columns, [{ who: ['Ada'], grade: 1 }, ...Array.from({ length: 20 }, (_, i) => ({ who: `r${i}`, grade: [i] }))])
+    expect(await seen(page)).toHaveLength(21)
+    expect(said).toEqual([expect.stringMatching(/“Student”.*row 1\b/), expect.stringMatching(/“Grade”.*“r0”.*“r4”/)])
+    expect(said[1]).not.toContain('“r5”')
+    await give(page, null, [{ who: 'Ada', grade: 1 }, { who: 'Bo', grade: { points: 9 } }])
+    await give(page, columns.map((each) => ({ ...each, label: `${each.label} now` })), [{ who: ['Cy'], grade: NaN }])
+    expect(said, 'other rows are not a new warning').toHaveLength(2)
+    await give(page, null, [{ who: 'Ada', place: ['x'] }])
+    expect(said, 'another column is').toHaveLength(3)
+  })
+
+  test('a value for `sort` that it cannot use takes the sort button away, and the words stay', async ({ page }) => {
+    await visit(page, bare)
+    const days = [{ key: 'who', label: 'Student', name: true }, { key: 'day', label: 'Day', sort: 'at' }]
+    await give(page, days, [{ who: 'Ada', day: 'January 9', at: new Date('2026-01-09') }, { who: 'Bo', day: 'December 30', at: new Date('2025-12-30') }], { sortable: '' })
+    await sortBy(page, 'Day')
+    expect(await firsts(page)).toEqual(['Bo', 'Ada'])
+    expect(said).toEqual([])
+    await give(page, null, [{ who: 'Ada', day: 'January 9', at: { day: 9 } }, { who: 'Bo', day: 'December 30', at: new Date('2025-12-30') }])
+    expect(await seen(page)).toEqual(['Ada|January 9', 'Bo|December 30'])
+    await expect(heading(page, 'Day').getByRole('button')).toHaveCount(0)
+    expect(said).toEqual([expect.stringMatching(/“at”.*“Day”.*“Ada”/)])
   })
 
   test('people’s words are words: HTML, Arabic, emoji, nothing, and 2,000 characters with no space', async ({ page }) => {
@@ -578,6 +651,11 @@ test.describe('the tables that instructors have', () => {
     ['a date and a time in words', ['Dec 9 at 1:15pm', 'Jan 3 at 10:00am'], 'Dec 9 at 1:15pm'],
     ['dates with a year', ['Dec 9, 2025', 'Jan 3, 2026', 'none'], 'Dec 9, 2025'],
     ['a date beside a time', ['2026-01-09', '10:15'], '2026-01-09'],
+    ['dates with a space and with a T', ['2026-01-09 23:00:00', '2026-01-09T08:00:00'], '2026-01-09 23:00:00'],
+    ['times with and without a time zone', ['2026-01-09 08:00:00', '2026-01-09 07:00:00+00'], '2026-01-09 08:00:00'],
+    ['ISO times with and without a time zone', ['2026-01-09T08:00Z', '2026-01-09T07:00'], '2026-01-09T08:00Z'],
+    ['a date alone beside a time zone', ['2026-01-09T08:00Z', '2026-01-09'], '2026-01-09T08:00Z'],
+    ['two time zones', ['2026-07-09 08:00:00-07', '2026-01-09 08:00:00-08'], '2026-07-09 08:00:00-07'],
     ['marks after the same words', ['Got 8/10', 'Got 5/6'], 'Got 8/10'],
     ['decimals after the same words', ['Score 9.5', 'Score 9.25', 'absent'], 'Score 9.5'],
     ['thousands after the same words', ['CA$900', 'CA$1,200'], 'CA$1,200'],
@@ -605,6 +683,10 @@ test.describe('the tables that instructors have', () => {
       [['−2', '-1', '0', '+0.5', '3', '1,200']],
       [['9.25', '9.5', '10', '1 200.5'], 'fr'],
       [['2025-12-30', '2026-01-09', '2026-01-09T10:15']],
+      [['2025-12-30 18:00:00', '2026-01-09 06:11:00', '2026-01-09 23:00:00']], // SQLite
+      [['2026-01-09', '2026-01-09 06:11', '2026-01-09 06:11:07', '2026-01-09 06:11:07.25', '2026-01-09 06:11:07.5', '2026-01-09 06:11:08']],
+      [['2026-01-09 06:11:07+00', '2026-01-09 06:11:07.123456+00', '2026-01-09 06:11:07.5+00', '2026-01-09 06:12:00+00']], // Postgres, as text
+      [['2026-01-09T06:11Z', '2026-01-09T06:11:07Z', '2026-01-09T06:11:07.25Z', '2026-01-09T06:11:07.5Z']],
       [['09:05', '10:15', '13:00']],
       [['Room 2', 'Room 10', 'Zoo']],
       [['absent', 'excused']],
@@ -925,8 +1007,8 @@ test.describe('data that comes in parts', () => {
     }
   })
 
-  test('one bad row does not take the columns away, the page does not say that there are no rows, and good rows then show', async ({ page }) => {
-    for (const bad of [[{ who: 'Ada', grade: { points: 9 } }], 'Ada']) {
+  test('rows that are not a list do not take the columns away, the page does not say that there are no rows, and good rows then show', async ({ page }) => {
+    for (const bad of [[['Ada', 9]], 'Ada']) {
       said = []
       await visit(page, bare)
       await give(page, columns, bad, { filter: '' })
@@ -940,13 +1022,12 @@ test.describe('data that comes in parts', () => {
     }
   })
 
-  test('bad rows with new columns do not show old rows under names that they never had', async ({ page }) => {
+  test('new rows with new columns, where a value cannot show, do not show old rows under names that they never had', async ({ page }) => {
     await visit(page, bare)
     await give(page, columns, people)
-    await give(page, [{ key: 'room', label: 'Room' }], [{ room: ['a'] }])
+    await give(page, [{ key: 'room', label: 'Room' }], [{ room: ['a'] }, { room: 'b' }])
     await expect(heading(page, 'Room')).toBeVisible()
-    await expect(page.getByText('We could not show the rows.')).toBeVisible()
-    expect(await seen(page)).toEqual([])
+    expect(await seen(page)).toEqual(['', 'b'])
   })
 })
 
@@ -1224,6 +1305,21 @@ test.describe('the names stay in place while a table scrolls', () => {
       }
     })
 
+  /** The red, green, blue and alpha of each pixel of a picture. */
+  const levels = async (page: Page, picture: Buffer) => {
+    const blank = await page.context().newPage() // the policy of our page blocks a picture in a data: address
+    const found = await blank.evaluate(async (data) => {
+      const image = new Image()
+      image.src = `data:image/png;base64,${data}`
+      await image.decode()
+      const canvas = document.createElement('canvas').getContext('2d')!
+      canvas.drawImage(image, 0, 0)
+      return [...canvas.getImageData(0, 0, image.width, image.height).data]
+    }, picture.toString('base64'))
+    await blank.close()
+    return found
+  }
+
   test('a name has the same background as its row, so the stripe is whole', async ({ page }) => {
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme })
@@ -1231,7 +1327,9 @@ test.describe('the names stay in place while a table scrolls', () => {
       for (const at of [0, 1]) {
         const cells = await page.locator('tbody tr').nth(at).locator('th, td').evaluateAll((all) => all.slice(0, 2).map((cell) => { const { left, top } = cell.getBoundingClientRect(); return { x: Math.ceil(left) + 1, y: Math.ceil(top) + 3, width: 3, height: 3 } }))
         const [name, cell] = [await page.screenshot({ clip: cells[0]! }), await page.screenshot({ clip: cells[1]! })]
-        expect(name.toString('base64'), `${colorScheme} ${at}`).toBe(cell.toString('base64'))
+        // The name has its stripe in a gradient, and a browser draws that with dots that are one level of 255 lighter or darker.
+        const [one, other] = [await levels(page, name), await levels(page, cell)]
+        expect(Math.max(...one.map((level, i) => Math.abs(level - other[i]!))), `${colorScheme} ${at}`).toBeLessThanOrEqual(1)
       }
     }
   })

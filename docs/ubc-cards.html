@@ -355,7 +355,7 @@ pause.addEventListener('click', () =&gt; {
 <ubc-table><table aria-labelledby="properties">
 <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">What it does</th></tr></thead>
 <tbody>
-<tr><th scope="row"><code>items</code></th><td><code>{ id: string; text: string; by?: string | null; hidden?: boolean | null }[]</code></td><td><p>The cards, in the order to show them. Send a page that the class sees only the cards that the class may see. An item that is not right is left out, and the others are drawn. A value that is not a list draws no cards. The first list that has something in it is not announced. The cards that come after it are.</p>
+<tr><th scope="row"><code>items</code></th><td><code>{ id: string | number; text: string; by?: string | null; hidden?: boolean | 0 | 1 | null }[]</code></td><td><p>The cards, in the order to show them. Send a page that the class sees only the cards that the class may see. <code>id</code> is a string or a number, and each card has its own. 1 and &quot;1&quot; are the same id. A card with <code>hidden</code> shows only with the attribute <code>moderate</code>. <code>false</code>, 0, <code>null</code> and no value mean that it is not hidden. Any other value hides it. When items have the same id and one of them is hidden, all of them are hidden, also when that one is not right. An item that is not right is left out, and the others are drawn. A value that is not a list draws no cards. The first list that has something in it is not announced. The cards that come after it are.</p>
 </td></tr>
 </tbody>
 </table></ubc-table>
@@ -366,7 +366,7 @@ pause.addEventListener('click', () =&gt; {
 <ubc-table><table aria-labelledby="events">
 <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">When it happens</th></tr></thead>
 <tbody>
-<tr><th scope="row"><code>ubc-hide</code></th><td><code>CustomEvent&lt;{ id: string, hidden: boolean }&gt;</code></td><td>A person pressed Hide or Show. The card does not change until <code>items</code> says so. A double-click on one card, or a held key, sends one event. A second tap on Hide before <code>items</code> changes sends the same again.</td></tr>
+<tr><th scope="row"><code>ubc-hide</code></th><td><code>CustomEvent&lt;{ id: string | number, hidden: boolean }&gt;</code></td><td>A person pressed Hide or Show. <code>id</code> is as the app gave it last: a number stays a number. The card does not change until <code>items</code> says so. A double-click on one card, or a held key, sends one event. A second tap on Hide before <code>items</code> changes sends the same again.</td></tr>
 <tr><th scope="row"><code>ubc-refit</code></th><td><code>CustomEvent&lt;null&gt;</code></td><td>The list needs more or less space. <code>&lt;ubc-stage&gt;</code> uses it.</td></tr>
 </tbody>
 </table></ubc-table>
@@ -391,6 +391,10 @@ pause.addEventListener('click', () =&gt; {
 <tr><th scope="row"><code>--ubc-cards-column</code></th><td>The least width of a column of ubc-cards. 100% always gives one column.</td><td><code>17em</code></td></tr>
 <tr><th scope="row"><code>--ubc-cards-weight</code></th><td>The weight of what people wrote.</td><td><code>600</code></td></tr>
 <tr><th scope="row"><code>--ubc-cards-line</code></th><td>The line above each card.</td><td><code>var(--ubc-color-line)</code></td></tr>
+<tr><th scope="row"><code>--ubc-cards-background</code></th><td>The background of each card.</td><td><code>transparent</code></td></tr>
+<tr><th scope="row"><code>--ubc-cards-padding</code></th><td>The space between the words of a card and its two sides. Write the unit.</td><td><code>0px</code></td></tr>
+<tr><th scope="row"><code>--ubc-cards-radius</code></th><td>The corners of a card.</td><td><code>0px</code></td></tr>
+<tr><th scope="row"><code>--ubc-cards-gap</code></th><td>The space between two cards: first above, then beside.</td><td><code>0px 2em</code></td></tr>
 </tbody>
 </table></ubc-table>
 
@@ -407,7 +411,7 @@ pause.addEventListener('click', () =&gt; {
 
 <h3 id="base-values">Base values that it uses</h3>
 <p>Each one changes the whole page. <a href="look.html#base">The look</a> tells what they set.</p>
-<p><code>--ubc-color-text</code>, <code>--ubc-color-muted</code>, <code>--ubc-color-line</code>, <code>--ubc-color-focus</code>, <code>--ubc-color-action</code>, <code>--ubc-text-m</code>, <code>--ubc-space-4</code>, <code>--ubc-radius</code></p>
+<p><code>--ubc-text-m</code>, <code>--ubc-space-4</code>, <code>--ubc-radius</code>, <code>--ubc-color-text</code>, <code>--ubc-color-muted</code>, <code>--ubc-color-line</code>, <code>--ubc-color-action</code>, <code>--ubc-color-focus</code></p>
 <h3 id="given-values">Values to read, and not to set</h3>
 <p>An element sets these for the elements inside it.</p>
 <ubc-table><table aria-labelledby="given-values">

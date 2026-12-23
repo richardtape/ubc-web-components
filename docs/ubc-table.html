@@ -510,8 +510,9 @@ document.querySelector('#return').addEventListener('click', () =&gt; {
 <h2 id="how">How it works</h2>
 <p>A table that people can sort, filter and read on a phone. It improves the table inside it, or draws one from <code>columns</code> and <code>rows</code>.</p>
 <p>Use the table inside it when the server writes the rows, or when a cell has a link or a button. That table shows without the script too. Use <code>columns</code> and <code>rows</code> when a script has the data. Put <code>&lt;table&gt;&lt;caption&gt;Bookings&lt;/caption&gt;&lt;/table&gt;</code> inside to give that table a name.</p>
+<p>A value in <code>rows</code> is text, a number, <code>true</code>, <code>false</code>, a <code>Date</code> or nothing. <code>true</code> shows as &quot;Yes&quot; and <code>false</code> as &quot;No&quot;. 1 and 0 show as 1 and 0. SQLite gives them for true and false, so give <code>true</code> and <code>false</code> to show &quot;Yes&quot; and &quot;No&quot;. A <code>Date</code> shows as in JSON: &quot;2026-01-09T18:15:00.000Z&quot;. Write a date for people as text, and give the <code>Date</code> to <code>sort</code>. <code>null</code> and a value that is not there are an empty cell. Another value, such as a list, an object or <code>NaN</code>, is an empty cell too. The console then names the column and the row, and that column has no sort button. The other rows and columns are as usual.</p>
 <p>When the table has little space, each row shows as a block, and each cell shows the name of its column.</p>
-<p>A column sorts when its order is certain: every cell is words, or a number in the same way, such as &quot;9.5&quot;, &quot;95%&quot; or &quot;8/10&quot;. Another column has no sort button, and the console names it, with the first cell that is the reason. An empty cell is always last. To give a column an order, do one of these:</p>
+<p>A column sorts when its order is certain: every cell is words, or a number in the same way, such as &quot;9.5&quot;, &quot;95%&quot; or &quot;8/10&quot;. Another column has no sort button, and the console names it, with the first cell that is the reason. An empty cell is always last. Dates such as &quot;2026-01-09&quot;, &quot;2026-01-09 18:15:00&quot; and &quot;2026-01-09T18:15:00Z&quot; sort when a column has one way to write them: all with a space or all with a T, and all with the same time zone or all with none. To give a column an order, do one of these:</p>
 <ul>
 <li>Say that it is numbers, with <code>number: true</code> or with <code>data-number</code> on its heading. A word such as &quot;excused&quot; is then after the numbers.</li>
 <li>Give each cell its place, with <code>sort: &quot;otherKey&quot;</code> or with <code>data-sort</code>: <code>&lt;td data-sort=&quot;2026-01-09&quot;&gt;January 9&lt;/td&gt;</code>, <code>&lt;td data-sort=&quot;3.7&quot;&gt;A-&lt;/td&gt;</code>. Do this for dates in words, days of the week and letter grades.</li>
@@ -540,7 +541,7 @@ document.querySelector('#return').addEventListener('click', () =&gt; {
 <tbody>
 <tr><th scope="row"><code>columns</code></th><td><code>{ key: string; label: string; number?: boolean; name?: boolean; sort?: string }[]</code></td><td><p>The columns, from first to last: a list of <code>{ key, label }</code>. <code>key</code> is the name of the value in each row, and <code>label</code> is the heading. Add <code>name: true</code> to the column that names its row, and <code>number: true</code> to a column of numbers. Add <code>sort: &quot;startsAt&quot;</code> to sort a column by another value of the row, such as a date. Give each row that value, or <code>null</code> when it has none.</p>
 </td></tr>
-<tr><th scope="row"><code>rows</code></th><td><code>Record&lt;string, string | number | null | undefined&gt;[]</code></td><td><p>The rows, from top to bottom: a list of objects with a string or a number for each column. Give all of them each time. Give each row its own <code>id</code>, so a person keeps their place when the rows change.</p>
+<tr><th scope="row"><code>rows</code></th><td><code>Record&lt;string, string | number | boolean | Date | null | undefined&gt;[]</code></td><td><p>The rows, from top to bottom: a list of objects with a value for each column: a string, a number, a boolean, a <code>Date</code> or <code>null</code>. Give all of them each time. Give each row its own <code>id</code>, so a person keeps their place when the rows change.</p>
 </td></tr>
 </tbody>
 </table></ubc-table>
@@ -580,6 +581,7 @@ document.querySelector('#return').addEventListener('click', () =&gt; {
 <tr><th scope="row"><code>--ubc-button-weight</code></th><td>The weight of the words on a button.</td><td><code>700</code></td></tr>
 <tr><th scope="row"><code>--ubc-button-quiet-text</code></th><td>The words on a quiet button.</td><td><code>var(--ubc-color-text)</code></td></tr>
 <tr><th scope="row"><code>--ubc-table-stripe</code></th><td>The background of every second row of a table. Use transparent for no stripes.</td><td><code>var(--ubc-color-surface)</code></td></tr>
+<tr><th scope="row"><code>--ubc-table-cell-padding</code></th><td>The space above and below the words of a cell. On a stage it follows the size of the words.</td><td><code>0.75rem</code></td></tr>
 <tr><th scope="row"><code>--ubc-table-line</code></th><td>The thin line below each row.</td><td><code>transparent</code></td></tr>
 <tr><th scope="row"><code>--ubc-table-inset</code></th><td>The space between the words and the two sides of a table. Use 0px when a table has no stripes. Write the unit: 0px, not 0. In a box that scrolls it is at least 6px.</td><td><code>min(0.75em, 2vw)</code></td></tr>
 <tr><th scope="row"><code>--ubc-table-first-row-background</code></th><td>The background of the first row, when its cells are headings. The corner is a part of the first row.</td><td><code>transparent</code></td></tr>
@@ -597,7 +599,7 @@ document.querySelector('#return').addEventListener('click', () =&gt; {
 
 <h3 id="base-values">Base values that it uses</h3>
 <p>Each one changes the whole page. <a href="look.html#base">The look</a> tells what they set.</p>
-<p><code>--ubc-color-page</code>, <code>--ubc-color-text</code>, <code>--ubc-color-muted</code>, <code>--ubc-color-control</code>, <code>--ubc-color-focus</code>, <code>--ubc-color-action</code>, <code>--ubc-space-1</code>, <code>--ubc-space-2</code>, <code>--ubc-space-3</code>, <code>--ubc-space-4</code>, <code>--ubc-radius</code></p>
+<p><code>--ubc-space-1</code>, <code>--ubc-space-2</code>, <code>--ubc-space-3</code>, <code>--ubc-space-4</code>, <code>--ubc-radius</code>, <code>--ubc-color-page</code>, <code>--ubc-color-text</code>, <code>--ubc-color-muted</code>, <code>--ubc-color-control</code>, <code>--ubc-color-action</code>, <code>--ubc-color-focus</code></p>
 <h3 id="given-values">Values to read, and not to set</h3>
 <p>An element sets these for the elements inside it.</p>
 <ubc-table><table aria-labelledby="given-values">

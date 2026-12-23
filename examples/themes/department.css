@@ -1,0 +1,3 @@
+/* The colours of a department, here green. It changes the colours alone, and the rest is our default look.
+   One value does it: we make each other colour from it, at a lightness that is easy to read. */
+:root { --ubc-color-brand: #00703c }
