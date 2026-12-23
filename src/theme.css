@@ -319,12 +319,14 @@ An element sets this value for the elements inside it. Read it, and do not set i
   ubc-stage > [slot="aside"] code { font: inherit; font-size: 1.5em; font-weight: 800; letter-spacing: 0.06em; margin-inline-start: 0.1em }
   ubc-stage > :not([slot]):not(:has(~ :not([slot]))) { margin-block-end: 0 }
 
-  /* A table on a stage: large rows. The last cell of a row with a name and a number is the number. */
+  /* A table on a stage: large rows. In a row with a name and one more cell, that cell is often a number. Both cells can
+     break a long word. The least widths keep a short number, and most words of a short name, whole. */
   ubc-stage > table { margin: 0 }
   ubc-stage > table :is(th, td) { padding: 0.22em 0; vertical-align: middle }
   ubc-stage > table :is(th, td) + :is(th, td) { padding-inline-start: 1em }
   ubc-stage > table th { font-weight: 650; overflow-wrap: anywhere }
-  ubc-stage > table th:first-child + td:last-child { font-weight: 800; text-align: end; white-space: nowrap }
+  ubc-stage > table th:first-child + td:last-child { min-inline-size: calc(1em + 6ch); overflow-wrap: anywhere; font-weight: 800; text-align: end }
+  ubc-stage > table th:first-child:nth-last-child(2) { min-inline-size: 5em }
   ubc-stage > table tr:last-child > * { border-block-end: 0 }
 
   ubc-stage:not(:defined) { display: block; min-block-size: 100dvh; padding: 1.5rem max(1.25rem, 4vw); font-size: 24px }

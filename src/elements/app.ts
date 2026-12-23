@@ -2,11 +2,18 @@ import { UbcElement, mainUnlessThePageHasOne, setText } from '../base.ts'
 
 const withoutLastSlash = (path: string) => path.replace(/\/$/, '')
 
-/** The link to the page that the person is on. A link with a query must match the query too. */
+/** The link to the page that the person is on. A link with a query must match the query too. A link with a hash is to a part of a page. */
 function linkToThisPage(links: HTMLAnchorElement[]): HTMLAnchorElement | undefined {
   const here = links.filter((link) => link.origin === location.origin && !link.hash && withoutLastSlash(link.pathname) === withoutLastSlash(location.pathname))
   return here.find((link) => link.search === location.search) ?? here.find((link) => !link.search)
 }
+
+const isOrHasMain = (node: Node) => node instanceof Element && (node.matches('main, [role="main"]') || node.querySelector('main, [role="main"]') !== null)
+
+/** Whether a change in the page can move the mark or the main landmark. Most changes of the content cannot, so they cost little. */
+const matters = ({ type, target, attributeName, addedNodes, removedNodes }: MutationRecord) =>
+  type === 'childList' ? [...addedNodes, ...removedNodes].some(isOrHasMain)
+  : attributeName === 'role' || (target as Element).slot === 'nav'
 
 /**
  * The frame of an app: a header, a link that skips it, and the content of the page.
@@ -16,7 +23,7 @@ function linkToThisPage(links: HTMLAnchorElement[]): HTMLAnchorElement | undefin
  * @attr {string} sign-in - The address of the page to sign in. The link shows when there is no `person`.
  * @attr {string} sign-out - The address to sign out. The link shows when there is a `person`.
  * @slot - The content of the page.
- * @slot nav - Links to the main pages: `<a slot="nav" href="…">`. The link to this page gets `aria-current="page"`, unless the app sets `aria-current` on a link itself.
+ * @slot nav - Links to the main pages: `<a slot="nav" href="…">`. The link to this page gets `aria-current="page"`, unless the app sets `aria-current` on a link itself. A link with a hash, such as `/#grades`, never gets it: the app sets it.
  * @csspart header - The header.
  * @csspart content - The area around the content.
  */
@@ -92,16 +99,19 @@ export class UbcApp extends UbcElement {
     this.#content.append(slot)
     this.shadowRoot.append(skip, header, this.#content)
     for (const each of [this.#links, slot]) each.addEventListener('slotchange', this.#again)
-    new MutationObserver(this.#again).observe(this, { subtree: true, attributeFilter: ['aria-current', 'href'] })
+    new MutationObserver((records) => { if (records.some(matters)) this.changed() })
+      .observe(this, { subtree: true, childList: true, attributeFilter: ['aria-current', 'href', 'role'] })
   }
 
   connectedCallback(): void {
     super.connectedCallback()
     window.navigation?.addEventListener('currententrychange', this.#again)
+    addEventListener('popstate', this.#again) // for a browser without the Navigation API
   }
 
   disconnectedCallback(): void {
     window.navigation?.removeEventListener('currententrychange', this.#again)
+    removeEventListener('popstate', this.#again)
   }
 
   protected render(): void {

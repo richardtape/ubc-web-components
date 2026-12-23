@@ -5,22 +5,21 @@ const least = 24
 /** The question is this many times the size of its answers, up to --ubc-text-stage. */
 const ratio = 1.6
 
-type Part = { area: HTMLElement; scroller: HTMLElement; slot: HTMLSlotElement; more: HTMLElement }
+type Part = { label: string; area: HTMLElement; scroller: HTMLElement; slot: HTMLSlotElement; more: HTMLElement }
 
 /** A part of the page that can scroll, with the words that say how much more there is. */
-function makePart(name: string, label: string, slotName: string): Part {
-  const [area, scroller, slot, more] = [document.createElement('div'), document.createElement('div'), document.createElement('slot'), document.createElement('p')]
+function makePart(name: string, label: string, slotName: string, tag = 'div'): Part {
+  const [area, scroller, slot, more] = [document.createElement(tag), document.createElement('div'), document.createElement('slot'), document.createElement('p')]
   area.className = name
   area.part.add(name)
   scroller.className = 'scroller'
-  scroller.ariaLabel = label
   slot.name = slotName
   more.className = 'more'
   more.id = `${name}-more`
   more.hidden = true
   scroller.append(slot)
   area.append(scroller, more)
-  return { area, scroller, slot, more }
+  return { label, area, scroller, slot, more }
 }
 
 /** Blank words between the tags, and hidden elements, are not content. */
@@ -32,22 +31,30 @@ const isTooWide = ({ scroller }: Part) => scroller.scrollWidth > scroller.client
 
 /** How much of a part a person does not see yet. */
 function whatIsLeft({ scroller, slot }: Part): string {
-  const { scrollTop, scrollHeight, clientHeight } = scroller
-  if (scrollHeight <= clientHeight + 1) return 'There is more to the right. Scroll to see it.'
-  const left = scrollHeight - clientHeight - scrollTop
-  if (left <= 1) return 'This is the end. There is more above.'
+  const { scrollTop, scrollHeight, clientHeight, scrollLeft, scrollWidth, clientWidth } = scroller
+  const below = scrollHeight - clientHeight - scrollTop
+  const isMoreBeside = scrollWidth - clientWidth - scrollLeft > 1
+  if (below <= 1) {
+    if (isMoreBeside) return 'There is more to the right. Scroll to see it.'
+    const behind = [scrollTop > 1 && 'above', scrollLeft > 1 && 'to the left'].filter(Boolean)
+    return `This is the end. There is more ${behind.join(' and ')}.`
+  }
+  const say = (what: string, them = 'it') =>
+    isMoreBeside ? `${what} below, and there is more to the right. Scroll to see all of it.` : `${what} below. Scroll to see ${them}.`
   const [only, ...others] = contentOf(slot)
   if (!others.length && only instanceof HTMLElement && only.matches('table, ul, ol')) {
     const edge = scroller.getBoundingClientRect().bottom + 8 // a row that loses only the space below its words is still readable
     const rows = [...(only instanceof HTMLTableElement ? only.rows : only.children)]
     const count = rows.filter((row) => row.getBoundingClientRect().bottom > edge).length
-    if (count) return `${count} more below. Scroll to see ${count === 1 ? 'it' : 'them'}.`
+    if (count) return say(`${count} more`, count === 1 ? 'it' : 'them')
   }
-  return `The last ${Math.max(1, Math.round((left / scrollHeight) * 100))}% is below. Scroll to see it.`
+  return say(`The last ${Math.max(1, Math.round((below / scrollHeight) * 100))}% is`)
 }
 
 /**
  * A page for a projector. It fits its window with no scrolling, and makes its words as large as the space allows.
+ *
+ * It is a whole page, so it does not work inside `<ubc-app>`.
  *
  * It gives its size to its content as `--ubc-stage-size`. An element with parts in its own shadow root reads
  * `var(--ubc-stage-size, var(--ubc-text-m))`. When that element needs more or less space than before, it sends the event `ubc-refit`.
@@ -78,9 +85,9 @@ export class UbcStage extends UbcElement {
     .body.one-part { grid-template-columns: minmax(0, 1fr) }
     .body.too-full:not(.one-row) { grid-template-rows: fit-content(60%) minmax(0, 1fr) }
 
-    .title, .content { display: flex; flex-direction: column; min-inline-size: 0; min-block-size: 0 }
+    .title, .content, .aside { display: flex; flex-direction: column; min-inline-size: 0; min-block-size: 0 }
     .scroller { flex: 1 1 auto; min-block-size: 0; display: flex; flex-direction: column }
-    .too-full .scroller[tabindex] { margin: -0.375rem; padding: 0.375rem; overflow: auto; outline-offset: 0 } /* room for the ring of what is inside */
+    .scrolls > .scroller { margin: -0.375rem; padding: 0.375rem; overflow: auto; outline-offset: 0 } /* room for the ring of what is inside */
     .title { font-size: var(--ubc-text-stage); line-height: 1.12 }
     .title .scroller { justify-content: space-between; padding-block-end: 0.08em } /* room for the tail of a g */
     .content { font-size: var(--ubc-stage-size, var(--ubc-text-m)); line-height: 1.25 }
@@ -89,18 +96,13 @@ export class UbcStage extends UbcElement {
     .more { flex: none; min-block-size: calc(1.25em + 0.5rem + 2px); margin: 0.75rem 0 0; padding-block-start: 0.5rem; border-block-start: 2px solid var(--ubc-color-text); font-size: max(24px, 1.5rem); line-height: 1.25; font-weight: 700 }
 
     .aside {
-      display: flex;
       flex: none;
-      flex-wrap: wrap;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 0 5vw;
       max-block-size: 40%;
       padding-block: 2.2vh 2.6vh;
-      overflow: hidden;
       font-size: max(24px, min(2vw, 3.5vh));
       line-height: 1.25;
     }
+    .aside .scroller { flex-flow: row wrap; align-items: baseline; justify-content: space-between; gap: 0 5vw }
 
     /* A phone, a small window, or a person who zooms in: an ordinary page, which scrolls. */
     @media (width < 48rem) or (height < 30rem) {
@@ -114,8 +116,7 @@ export class UbcStage extends UbcElement {
   #body = document.createElement('div')
   #title = makePart('title', 'Question', 'title')
   #content = makePart('content', 'Content', '')
-  #aside = document.createElement('aside')
-  #asideSlot = Object.assign(document.createElement('slot'), { name: 'aside' })
+  #aside = makePart('aside', 'Details', 'aside', 'aside')
   #again = () => this.changed()
   /** This finds what the page does not say, such as a picture that arrives. */
   #sizes = new ResizeObserver(this.#again)
@@ -125,12 +126,9 @@ export class UbcStage extends UbcElement {
     this.#page.className = 'page'
     this.#body.className = 'body'
     this.#body.append(this.#title.area, this.#content.area)
-    this.#aside.className = 'aside'
-    this.#aside.part.add('aside')
-    this.#aside.append(this.#asideSlot)
-    this.#page.append(this.#body, this.#aside)
+    this.#page.append(this.#body, this.#aside.area)
     this.shadowRoot.append(this.#page)
-    for (const part of [this.#title, this.#content]) part.scroller.addEventListener('scroll', () => setText(part.more, whatIsLeft(part)))
+    for (const part of [this.#title, this.#content, this.#aside]) part.scroller.addEventListener('scroll', () => setText(part.more, whatIsLeft(part)))
     this.shadowRoot.addEventListener('slotchange', () => {
       this.#sizes.disconnect()
       for (const child of this.children) this.#sizes.observe(child)
@@ -153,13 +151,16 @@ export class UbcStage extends UbcElement {
   protected render(): void {
     const scheme = this.getAttribute('scheme')
     if (scheme !== null && scheme !== 'light' && scheme !== 'dark') this.warn('has a scheme that it does not know: scheme is "light" or "dark".')
-    mainUnlessThePageHasOne(this.#body)
+    if (this.closest('ubc-app')) {
+      this.warn('is a whole page, so it does not work inside <ubc-app>. Put it alone in the <body>.')
+      this.#body.removeAttribute('role')
+    } else mainUnlessThePageHasOne(this.#body)
 
     const content = contentOf(this.#content.slot)
     const hasTitle = contentOf(this.#title.slot).length > 0
     this.#title.area.hidden = !hasTitle
     this.#content.area.hidden = content.length === 0
-    this.#aside.hidden = contentOf(this.#asideSlot).length === 0
+    this.#aside.area.hidden = contentOf(this.#aside.slot).length === 0
     this.#content.scroller.classList.toggle('has-loose-words', content.some((node) => node instanceof Text))
     this.#fit(hasTitle && content.length > 0)
   }
@@ -170,7 +171,9 @@ export class UbcStage extends UbcElement {
    */
   #fit(hasBoth: boolean): void {
     const parts = [this.#title, this.#content].filter(({ area }) => !area.hidden)
-    const places = parts.map(({ scroller }) => scroller.scrollTop)
+    const all = [...parts, this.#aside]
+    const places = all.map(({ scroller }) => [scroller.scrollLeft, scroller.scrollTop] as const)
+    for (const { area } of all) area.classList.remove('scrolls')
     const body = this.#body.classList
     const title = this.#title.area.style
     body.remove('too-full', 'one-row')
@@ -208,9 +211,10 @@ export class UbcStage extends UbcElement {
       }
     }
 
-    parts.forEach((part, i) => {
-      this.#scroll(part, full && (isTooTall(part) || isTooWide(part)))
-      part.scroller.scrollTop = places[i]!
+    all.forEach((part, i) => {
+      // The size of the aside does not depend on the fit, so it can scroll when the rest fits.
+      this.#scroll(part, !scrolls && (full || part === this.#aside) && (isTooTall(part) || isTooWide(part)))
+      part.scroller.scrollTo(...places[i]!)
       if (!part.more.hidden) setText(part.more, whatIsLeft(part))
     })
   }
@@ -220,9 +224,10 @@ export class UbcStage extends UbcElement {
   }
 
   /** Only a part that scrolls is a stop for the keyboard. */
-  #scroll({ scroller, more }: Part, on: boolean): void {
+  #scroll({ label, area, scroller, more }: Part, on: boolean): void {
     more.hidden = !on
-    for (const [name, value] of [['tabindex', '0'], ['role', 'region'], ['aria-describedby', more.id]] as const)
+    area.classList.toggle('scrolls', on)
+    for (const [name, value] of [['tabindex', '0'], ['role', 'region'], ['aria-label', label], ['aria-describedby', more.id]] as const)
       if (!on) scroller.removeAttribute(name)
       else if (scroller.getAttribute(name) !== value) scroller.setAttribute(name, value)
   }

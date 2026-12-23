@@ -316,6 +316,71 @@ test.describe('ubc-app', () => {
     expect(await active(page)).toBe('Start the quiz')
   })
 
+  test('a main element that arrives late, or goes, deep in the content, keeps one main landmark', async ({ page }) => {
+    await visit(page, signedIn)
+    const change = async (act: (box: Element) => void) => {
+      await page.locator('#late').evaluate(act)
+      await settle(page)
+      await expect(page.getByRole('main')).toHaveCount(1)
+      return page.locator('ubc-app .content').getAttribute('role')
+    }
+    await page.locator('ubc-app').evaluate((el) => { el.append(Object.assign(document.createElement('div'), { id: 'late', innerHTML: '<section></section>' })) })
+    await page.waitForTimeout(200)
+    expect(await change((box) => box.firstElementChild!.append(document.createElement('main')))).toBeNull()
+    expect(await change((box) => box.querySelector('main')!.remove())).toBe('main')
+    expect(await change((box) => { box.innerHTML = '<div><main>Words</main></div>' })).toBeNull()
+    expect(await change((box) => { box.innerHTML = '' })).toBe('main')
+    expect(await change((box) => box.setAttribute('role', 'main'))).toBeNull()
+    expect(await change((box) => box.removeAttribute('role'))).toBe('main')
+  })
+
+  test('content that updates often does not make the frame draw again', async ({ page }) => {
+    await visit(page, signedIn)
+    const draws = await page.locator('ubc-app').evaluate(async (app) => {
+      const list = app.appendChild(document.createElement('ul'))
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+      let count = 0
+      const original = app.getAttribute.bind(app)
+      app.getAttribute = (name: string) => { if (name === 'name') count++; return original(name) } // each drawing reads the name
+      for (let i = 0; i < 30; i++) {
+        list.append(Object.assign(document.createElement('li'), { innerHTML: `<a href="#${i}">Answer ${i}</a>` }))
+        list.querySelector('a')!.href = `#changed-${i}`
+        await new Promise((done) => requestAnimationFrame(done))
+      }
+      const during = count
+      app.setAttribute('person', 'Sam')
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+      return { during, after: count }
+    })
+    expect(draws).toEqual({ during: 0, after: 1 })
+  })
+
+  test('without the Navigation API, going back moves the mark, and an app that leaves the page stops listening', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'navigation', { value: undefined, configurable: true })
+      const listeners = new Set<unknown>()
+      const { addEventListener: add, removeEventListener: remove } = window
+      Object.assign(window, {
+        listeners,
+        addEventListener(name: string, listener: EventListener) { if (name === 'popstate') listeners.add(listener); add.call(window, name, listener) },
+        removeEventListener(name: string, listener: EventListener) { if (name === 'popstate') listeners.delete(listener); remove.call(window, name, listener) },
+      })
+    })
+    await visit(page, signedIn)
+    expect(await page.evaluate(() => window.navigation)).toBeUndefined()
+    await page.evaluate(() => {
+      history.pushState(null, '', 'grades.html')
+      document.querySelector('ubc-app')!.setAttribute('name', 'Weekly quiz 2') // the app draws its new page
+    })
+    await expect(page.locator('[aria-current="page"]')).toHaveText(['Grades'])
+    await page.evaluate(() => history.back())
+    await expect(page.locator('[aria-current="page"]')).toHaveText(['This week'])
+    const listening = () => page.evaluate(() => (window as unknown as { listeners: Set<unknown> }).listeners.size)
+    expect(await listening()).toBe(1)
+    await page.locator('ubc-app').evaluate((el) => el.remove())
+    expect(await listening()).toBe(0)
+  })
+
   test('long names and many links wrap at 320 px, and everything to press stays in view at 44 px', async ({ page }) => {
     for (const [name, person] of [
       ['Introduction to Climate Science and Society weekly quiz', 'Maximiliana Konstantinopoulou-Featherstonehaugh'],
@@ -542,7 +607,7 @@ test.describe('ubc-stage', () => {
 
   test('2,000 characters with no space, in each part, never scroll the page', async ({ page }) => {
     for (const [width, height] of [[1024, 768], [320, 640]] as const)
-      for (const part of ['h1', 'p[slot="title"]', 'th', 'p[slot="aside"]']) {
+      for (const part of ['h1', 'p[slot="title"]', 'th', 'td', 'p[slot="aside"]']) {
         await visit(page, light, width, height)
         await page.locator(part).first().evaluate((el) => { el.textContent = 'w'.repeat(2000) })
         await settle(page)
@@ -554,6 +619,90 @@ test.describe('ubc-stage', () => {
         expect(box.height, `${part} at ${width}`).toBeGreaterThan(90)
         if (width > 1000) expect((await page.locator('ubc-stage .aside').boundingBox())!.y).toBeLessThan(height - 40)
       }
+  })
+
+  for (const script of [true, false])
+    test(`a last cell that holds a sentence, or 2,000 characters, wraps, and short numbers stay whole, ${script ? 'with' : 'without'} the script`, async ({ page }) => {
+      const lines = (selector: string) => page.locator(selector).evaluateAll((cells) => cells.map((cell) => {
+        const range = document.createRange()
+        range.selectNodeContents(cell)
+        return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size
+      }))
+      for (const [width, height] of [[320, 640], [1024, 768]] as const) {
+        for (const text of ['Because water vapour is the most abundant of these gases in the air', 'w'.repeat(2000)]) {
+          await visit(page, light, width, height, script)
+          await page.locator('td').first().evaluate((el, words) => { el.textContent = words }, text)
+          await settle(page)
+          expect((await pageScroll(page))[0], `${text.slice(0, 9)} at ${width}`).toBe(0)
+          expect((await words(page)).filter(({ left, right }) => left < 0 || right > width)).toEqual([])
+          expect((await lines('tr:not(:first-child) td')).every((count) => count === 1)).toBe(true)
+        }
+        // A long name must not break its number.
+        await visit(page, light, width, height, script)
+        await page.locator('tr').first().evaluate((row) => {
+          row.querySelector('th')!.textContent = 'Water vapour that rises from a warmer ocean. '.repeat(8)
+          row.querySelector('td')!.textContent = '12,345'
+        })
+        await settle(page)
+        expect((await lines('td')).every((count) => count === 1), `a number at ${width}`).toBe(true)
+      }
+    })
+
+  test('a join line that is too long scrolls in its own part, and the code can be reached by keyboard', async ({ page, browserName }) => {
+    await visit(page, light, 1024, 768)
+    await page.locator('p[slot="aside"]').first().evaluate((el) => { el.textContent = 'w'.repeat(2000) })
+    await settle(page)
+    expect(await pageScroll(page)).toEqual([0, 0])
+    const more = page.locator('ubc-stage .aside .more')
+    await expect(more).toHaveText(/^The last \d+% is below\. Scroll to see it\.$/)
+    const last = await more.boundingBox()
+    expect(last!.y + last!.height).toBeLessThanOrEqual(768)
+    const scroller = page.getByRole('region', { name: 'Details' })
+    await page.keyboard.press('Tab')
+    await expect(scroller).toBeFocused()
+    await expect(scroller).toHaveAccessibleDescription(/is below/)
+    await page.keyboard.press(browserName === 'webkit' ? 'Meta+ArrowDown' : 'End')
+    await expect(more).toHaveText('This is the end. There is more above.')
+    const [code, area] = [(await page.locator('code').boundingBox())!, (await scroller.boundingBox())!]
+    expect(code.y).toBeGreaterThanOrEqual(area.y)
+    expect(code.y + code.height).toBeLessThanOrEqual(area.y + area.height + 1)
+    expect((await new AxeBuilder({ page }).withTags(wcag).analyze()).violations).toEqual([])
+
+    await page.locator('p[slot="aside"]').first().evaluate((el) => { el.textContent = 'Join at poll.example.ca' })
+    await settle(page)
+    await expectFitted(page, 'a short line again')
+    await expect(page.locator('ubc-stage [tabindex]')).toHaveCount(0)
+  })
+
+  test('content that is too tall and too wide says both, and a part that does not scroll has no name', async ({ page }) => {
+    await visit(page, longList, 1024, 768)
+    await expect(page.locator('ubc-stage .scroller[aria-label]')).toHaveCount(1)
+    await page.locator('td').first().evaluate((td) => { td.replaceChildren(Object.assign(document.createElement('pre'), { textContent: 'w'.repeat(200) })) })
+    const more = page.locator('ubc-stage .content .more')
+    const scroller = page.locator('ubc-stage .content .scroller')
+    await expect(more).toHaveText(/^\d+ more below, and there is more to the right\. Scroll to see all of it\.$/)
+    await scroller.evaluate((el) => el.scrollTo(0, 99999))
+    await expect(more).toHaveText('There is more to the right. Scroll to see it.')
+    await scroller.evaluate((el) => el.scrollTo(99999, 99999))
+    await expect(more).toHaveText('This is the end. There is more above and to the left.')
+    await page.locator('tr').evaluateAll((all) => all.slice(0, -4).forEach((row) => row.remove()))
+    await settle(page)
+    await expect(page.locator('ubc-stage .scroller[aria-label]')).toHaveCount(0)
+  })
+
+  test('a stage inside ubc-app warns once, and adds no second main landmark', async ({ page }) => {
+    await visit(page, signedIn)
+    await page.locator('ubc-app').evaluate((app) => {
+      const stage = document.createElement('ubc-stage')
+      stage.innerHTML = '<h1 slot="title">A question</h1><p>An answer</p>'
+      app.append(stage)
+    })
+    await settle(page)
+    await page.locator('ubc-stage > p').evaluate((el) => { el.textContent = 'Another answer' })
+    await settle(page)
+    await expect(page.getByRole('main')).toHaveCount(1)
+    expect(said).toHaveLength(1)
+    expect(said[0]).toContain('is a whole page, so it does not work inside <ubc-app>')
   })
 
   test('a very long question scrolls in its own part, and its answers stay', async ({ page }) => {
@@ -651,9 +800,25 @@ test.describe('ubc-stage', () => {
 
   test('it still fits with the text spacing of WCAG 1.4.12', async ({ page }) => {
     await visit(page, light, 1024, 768)
-    await adjust(page, `* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important }
-      p { margin-block-end: 2em !important }`)
+    const spacing = `* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important }
+      p { margin-block-end: 2em !important }`
+    await adjust(page, spacing)
     await settle(page)
     await expectFitted(page, 'with text spacing')
+
+    // A long question and eight rows need more than 768 px with this spacing at 24 px. Then the rows scroll, and nothing is lost.
+    await visit(page, dark, 1920, 1080)
+    await adjust(page, spacing)
+    await settle(page)
+    await expectFitted(page, 'a long question with text spacing')
+    await page.setViewportSize({ width: 1024, height: 768 })
+    await settle(page)
+    expect(await pageScroll(page)).toEqual([0, 0])
+    expect((await words(page)).filter(({ size }) => size < 24)).toEqual([])
+    await expect(page.locator('ubc-stage .more:visible')).toHaveText([/^\d more below\. Scroll to see (it|them)\.$/])
+    const scroller = page.getByRole('region', { name: 'Content' })
+    await scroller.evaluate((el) => el.scrollTo(0, 99999))
+    const [last, area] = [(await page.locator('tr').last().boundingBox())!, (await scroller.boundingBox())!]
+    expect(last.y + last.height).toBeLessThanOrEqual(area.y + area.height + 1)
   })
 })
