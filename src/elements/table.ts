@@ -1,6 +1,7 @@
 import { UbcElement, arrange, childrenFor, drawEach, setText, type Setting } from '../base.ts'
 import { languageOf, setLanguage, setWords, type Words } from '../language.ts'
 import { orderOf, type Value } from '../order.ts'
+import { quietButton } from '../quiet.ts'
 import { dataRows, isBroken, wordsIn } from '../table.ts'
 
 export type TableColumn = { key: string; label: string; number?: boolean; name?: boolean; sort?: string }
@@ -254,17 +255,7 @@ export class UbcTable extends UbcElement {
     a:hover { text-decoration-thickness: 2px }
     .none { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ubc-space-2) var(--ubc-space-3); padding-block: var(--ubc-space-3); overflow-wrap: anywhere }
     .none span { min-inline-size: 0 }
-    button {
-      min-block-size: var(--ubc-control-height, 3rem);
-      padding: var(--ubc-space-2) 1.375rem;
-      border: var(--ubc-control-edge-width, 2px) solid var(--ubc-control-edge, var(--ubc-color-control));
-      border-radius: var(--ubc-control-radius, var(--ubc-radius));
-      background: transparent;
-      color: var(--ubc-button-quiet-text, var(--ubc-color-text));
-      font: inherit;
-      font-weight: var(--ubc-button-weight, 700);
-      cursor: pointer;
-    }
+    ${quietButton}
     button:hover { border-color: var(--ubc-color-text) }
     .box.scrolls { overflow-x: auto; isolation: isolate }
     @media (forced-colors: active) { select { appearance: auto; background-image: none } }

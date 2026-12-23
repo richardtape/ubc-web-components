@@ -15,7 +15,7 @@ app.use('/ui', express.static(assetsDir))
 | Phone or laptop page | `ubc-app`; many pages: `layout="side"` |
 | Projector page | `ubc-stage` |
 | Count for each answer | `ubc-chart`: `rows` = `[{label, count}]` |
-| What people wrote | `ubc-cards`: `items` = `[{id, text, by, hidden}]`. Projector: the newest 8 |
+| What people wrote | `ubc-cards`: `items` = `[{id, text, by, lang, hidden}]`. Projector: the newest 8 |
 | Records to sort | `ubc-table` around a `<table>`. No links in cells: `columns`, `rows` |
 | Saved, failed, nothing yet | `ubc-message kind="saved\|failed\|empty"` around the words. Set `hidden = true` before each try, `false` to show it |
 | Choose; show a marked quiz | `ubc-choice kind="one\|many\|rating"`. Marks: read `ubc-choice.html` |
@@ -53,7 +53,7 @@ Phone:
   </form>
 </ubc-app>
 ```
-Laptop, after the same head:
+Laptop, same head:
 ```html
 <script type="module" src="laptop.js"></script>
 <ubc-app name="Class poll" person="Ada Lee">
@@ -73,7 +73,7 @@ const rows = await fetch('results.json').then((r) => r.ok && r.json()).catch(() 
 if (rows) table.rows = rows
 else document.querySelector('ubc-message').hidden = false
 ```
-Projector, after the same head. Its script sets `rows` every 2 seconds:
+Projector, same head. Its script sets `rows` every 2 seconds:
 ```html
 <script type="module" src="projector.js"></script>
 <ubc-stage>
@@ -87,9 +87,9 @@ To hide cards: `<ubc-cards moderate>` on the presenter's page only. On `ubc-mode
 Department colour: after `theme.css`, load `own.css` with `:root { --ubc-color-brand: #00703c }`. Run `npm i -D playwright-core`, `npx ubc-check-theme own.css`. See `themes.html`.
 
 ## Mistakes
-1. A full bar is the sum. For 24 places in each row, set `total="24"`. If people choose several, set the number of people.
-2. Data as an attribute. Set the property: the whole list.
-3. `ubc-stage` in `ubc-app`. It is alone. Write the public address to join, not `location`.
+1. A full bar is the sum. For 24 places in each row, set `total="24"`. If people choose several: the number of people.
+2. Data as an attribute. Set the property: the whole list. A setting, such as `total`, is both.
+3. `ubc-stage` in `ubc-app`. Write the public address to join, not `location`.
 4. Secrets. Never send a right answer to a page that asks, or a hidden card to the class.
 5. Unsafe HTML. On the server, escape people's words.
 6. New HTML around a form while a person types. Words are lost.

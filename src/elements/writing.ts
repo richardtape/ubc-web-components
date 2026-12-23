@@ -1,6 +1,7 @@
 import { UbcAnswer, describe, makeNote, setProblem } from '../answer.ts'
 import { setText, type Setting } from '../base.ts'
 import { currentToken, hour, keyOf, readCopy, readDraft, readToken, removeCopy, removeDraft, removeEverything, removeOldCopies, writeCopy, writeDraft, type Copy } from '../draft.ts'
+import { quietButton } from '../quiet.ts'
 
 try { removeOldCopies() } catch { /* no storage, so no copies */ }
 
@@ -86,19 +87,7 @@ export class UbcWriting extends UbcAnswer {
     .offer { margin-block: var(--ubc-space-2) 0 }
     .offer p { margin: 0 0 var(--ubc-space-2) }
     .offer button { margin-block-end: var(--ubc-space-2); margin-inline-end: var(--ubc-space-2) }
-    button {
-      max-inline-size: 100%;
-      min-block-size: var(--ubc-control-height, 3rem);
-      padding: var(--ubc-space-2) 1.375rem;
-      border: var(--ubc-control-edge-width, 2px) solid var(--ubc-control-edge, var(--ubc-color-control));
-      border-radius: var(--ubc-control-radius, var(--ubc-radius));
-      background: transparent;
-      color: var(--ubc-button-quiet-text, var(--ubc-color-text));
-      font: inherit;
-      font-weight: var(--ubc-button-weight, 700);
-      line-height: 1.25;
-      cursor: pointer;
-    }
+    ${quietButton}
   `
   #count = document.createElement('p')
   #said = document.createElement('p')

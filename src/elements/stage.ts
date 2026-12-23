@@ -129,7 +129,7 @@ export class UbcStage extends UbcElement {
     @media (width < 48rem) or (height < 30rem) {
       .page { block-size: auto; min-block-size: 100dvh; padding: 1.5rem 1.25rem 0 }
       .body { display: flex; flex-direction: column; gap: 1.5rem }
-      .title { font-size: max(var(--ubc-text-xl), 1.6 * var(--ubc-stage-size)) }
+      .title { font-size: max(var(--ubc-text-xl), 1.6 * var(--ubc-stage-size, var(--ubc-text-m))) }
       .title::before { inset-block-end: -0.75rem }
       .aside { max-block-size: none; padding-block: 1.25rem }
     }
