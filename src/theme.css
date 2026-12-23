@@ -378,6 +378,7 @@ An element sets these values for the elements inside it. Read them, and do not s
   :where([data-ubc-scrolls] [data-ubc-name]) { max-inline-size: var(--ubc-table-name-size, none) }
   @media not print {
     :where([data-ubc-scrolls] > caption) { position: sticky; inset-inline-start: 0; inline-size: var(--ubc-table-box-size, 100%) }
+    :where([data-ubc-stays] .ubc-stay) { display: inline-block; position: sticky; inset-inline-start: var(--ubc-table-inset, min(0.75em, 2vw)); max-inline-size: calc(var(--ubc-table-box-size, 100%) - 2em) }
     :where([data-ubc-stays] [data-ubc-name]) {
       position: sticky;
       inset-inline-start: 0;

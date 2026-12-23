@@ -490,10 +490,11 @@ test.describe('the tables that instructors have', () => {
   })
 
   test('a student never moves to another group, in one tbody or in several', async ({ page }) => {
-    const group = (name: string, ...rows: [string, string][]) => `<tr>${name}</tr>${rows.map(([who, grade]) => `<tr><th scope="row">${who}</th><td>${grade}</td></tr>`).join('')}`
-    for (const [title, between] of [['<th colspan="2" scope="rowgroup">Section 1</th>', ''], ['<td colspan="2">Section 1</td>', ''], ['<th colspan="2">Section 1</th>', '</tbody><tbody>']] as const) {
+    const group = (name: string, ...rows: [string, string][]) => `<tr>${name}</tr>${rows.map(([who, grade]) => `<tr><th scope="row">${who}</th><td>${grade}</td><td>x</td></tr>`).join('')}`
+    for (const [title, between] of [['<th colspan="3" scope="rowgroup">Section 1</th>', ''], ['<td colspan="3">Section 1</td>', ''], ['<th colspan="3">Section 1</th>', '</tbody><tbody>'],
+      ['<td>Section 1</td>', ''], ['<th>Section 1</th><td colspan="2"></td>', ''], ['<th scope="rowgroup">Section 1</th><td></td><td></td>', '']] as const) {
       await visit(page, bare)
-      await write(page, `<table><thead><tr><th>Student</th><th>Grade</th></tr></thead><tbody>
+      await write(page, `<table><thead><tr><th>Student</th><th>Grade</th><th>Note</th></tr></thead><tbody>
         ${group(title, ['Cy', '70'], ['Bo', '90'])}<tr hidden><th>Gone</th><td>1</td></tr>${group('', ['Al', '80'])}${between}${group(title.replace('1', '2'), ['Zed', '60'], ['Ada', '95'])}</tbody></table>`.replaceAll('<tr></tr>', ''), { sortable: '', filter: '' })
       await expect(count(page), title).toHaveText('5 rows')
       await sortBy(page, 'Student')
@@ -505,83 +506,175 @@ test.describe('the tables that instructors have', () => {
     }
   })
 
-  test('grades sort as people read them, and nothing warns', async ({ page }) => {
-    for (const values of [
-      ['9.25%', '9.5%', '10%', '100 %'],
-      ['7.75/10', '8.25/10', '8.5/10', '10/10'],
-      ['4 of 6', '5 out of 6', '6 of 6'],
-      ['−2', '-1', '+0.5', '3'],
-      ['9%', '10', '99.5%', '100'],
-      ['68', '70*', '70.5', '85†'],
-      ['$9.25', '$9.50', '$10', '$1,200'],
-      ['.5 pts', '9.25 pts', '9.5 pts', '10 pts'],
-      ['0', '7', '', '–'],
-    ]) {
-      const [up, down] = await order(page, [...values.filter(Boolean)].reverse().concat(values.includes('') ? [''] : []))
-      const isEmpty = (value: string) => value === '' || value === '–'
-      const known = values.filter((value) => !isEmpty(value))
-      expect(up.filter((value) => !isEmpty(value))).toEqual(known)
-      expect(down.filter((value) => !isEmpty(value))).toEqual([...known].reverse())
-      expect([up, down].map((all) => all.slice(known.length).every(isEmpty))).toEqual([true, true])
-      expect(said, values.join()).toEqual([])
+  /** The same column in a table of the page, and from `rows`. A number is a number there. */
+  const both = async (page: Page, values: (string | number)[], { lang = 'en', isNumber = false } = {}, check: (way: string) => Promise<void>) => {
+    for (const way of ['the page', 'rows']) {
+      said = []
+      await visit(page, bare)
+      await page.evaluate((lang) => { document.documentElement.lang = lang }, lang)
+      if (way === 'rows') await give(page, [{ key: 'name', label: 'Name', name: true }, { key: 'value', label: 'Value', number: isNumber }], values.map((value, i) => ({ name: `r${i}`, value })), { sortable: '' })
+      else await write(page, column(values.map(String)).replace('<th scope="col">Value', isNumber ? '<th scope="col" data-number>Value' : '$&'), { sortable: '' })
+      await check(way)
+    }
+  }
+  const values = (page: Page) => page.locator('tbody td').allTextContents()
+
+  for (const [what, cells, reason, lang] of [
+    ['words between numbers', [70, 'excused', 'absent', 88], 'excused'],
+    ['one word', [88, 70, 9, 100, 'excused'], 'excused'],
+    ['a note after a number', [88, '95 (late)', 9], '95 (late)'],
+    ['a decimal comma beside numbers', [88, '9,5', 10], '9,5'],
+    ['decimal commas on an English page', ['9,5', '9,25', '10,1'], '9,5'],
+    ['decimal points on a French page', ['9.5', '9.25'], '9.5', 'fr'],
+    ['a letter after a percentage', ['70% (B)', '9% (F)'], '70% (B)'],
+    ['units of time', ['45 min', '1 hour'], '45 min'],
+    ['units of size', ['500 MB', '2 GB'], '500 MB'],
+    ['a percentage beside a share', ['95%', 0.9], undefined],
+    ['marks out of different totals', ['8/10', '5/6'], '5/6'],
+    ['marks beside a number', ['8/10', 9], undefined],
+    ['money', ['$9.50', '$10'], '$9.50'],
+    ['the mark of a note', [70, '70*'], '70*'],
+    ['dates', ['9/1/2026', '30/12/2025'], '9/1/2026'],
+    ['12-hour times', ['9:30', '1:15', '10:00'], '9:30'],
+    ['letter grades', ['A-', 'B+', 'A'], 'A-'],
+    ['letter grades and codes', ['B', 'W', 'A', 'INC'], 'B'],
+    ['a letter grade and a word', ['A-', 'excused'], 'A-'],
+    ['places', ['10th', '2nd'], '10th'],
+    ['a few words before a number', ['<5', '12+'], '<5'],
+  ] as [string, (string | number)[], string | undefined, string?][])
+    test(`no order is certain, so there is no sort: ${what}`, async ({ page }) => {
+      await both(page, cells, { lang }, async (way) => {
+        await expect(heading(page, 'Name').getByRole('button'), way).toHaveCount(1)
+        await expect(heading(page, 'Value').getByRole('button'), way).toHaveCount(0)
+        expect(await page.locator('ubc-table select option').allTextContents()).toEqual(['First order', 'Name, ascending', 'Name, descending'])
+        expect(said, way).toHaveLength(1)
+        expect(said[0]).toContain('“Value”')
+        if (reason) expect(said[0]).toContain(`“${reason}”`)
+        for (const help of ['number: true', 'sort: "otherKey"', 'data-sort']) expect(said[0]).toContain(help)
+      })
+    })
+
+  test('what has a certain order sorts, and nothing warns', async ({ page }) => {
+    for (const [cells, lang] of [
+      [['9.25%', '9.5%', '10%', '100 %']],
+      [['7.75/10', '8.25/10', '8.5/10', '10/10']],
+      [['4 of 6', '5 out of 6', '6 / 6']],
+      [['−2', '-1', '0', '+0.5', '3', '1,200']],
+      [['9,25', '9,5', '10', '1 200,5'], 'fr'],
+      [['2025-12-30', '2026-01-09', '2026-01-09T10:15']],
+      [['09:05', '10:15', '13:00']],
+      [['Room 2', 'Room 10', 'Zoo']],
+      [['absent', 'excused']],
+    ] as [(string | number)[], string?][]) {
+      await both(page, [...cells].reverse(), { lang }, async (way) => {
+        await sortBy(page, 'Value')
+        expect(await values(page), way).toEqual(cells.map(String))
+        await sortBy(page, 'Value')
+        expect(await values(page), way).toEqual([...cells].reverse().map(String))
+        expect(said, `${way} ${cells}`).toEqual([])
+      })
     }
   })
 
-  test('a decimal comma is a number on a page in a language that writes it, and a warning on another', async ({ page }) => {
-    expect(await order(page, ['9,5', '10', '9,25', '1 200,5', '1.300'], { lang: 'fr' })).toEqual([['9,25', '9,5', '10', '1 200,5', '1.300'], ['1.300', '1 200,5', '10', '9,5', '9,25']])
-    expect(said).toEqual([])
-    await order(page, ['9,5', '9,25', '10', '11', '12'])
-    expect(said).toEqual([expect.stringMatching(/cannot read “9,5” .*“Value”.*data-sort/)])
-  })
-
-  test('numbers in data are numbers in every language', async ({ page }) => {
+  test('a number in data is a number in every language', async ({ page }) => {
     await visit(page, bare)
     await page.evaluate(() => { document.documentElement.lang = 'fr' })
-    await give(page, columns, [{ who: 'a', grade: 9.5 }, { who: 'b', grade: 9.25 }, { who: 'c', grade: 1.125 }], { sortable: '' })
+    await give(page, columns.map(({ number, ...column }) => column), [{ who: 'a', grade: 9.5 }, { who: 'b', grade: 9.25 }, { who: 'c', grade: 1.125 }], { sortable: '' })
     await sortBy(page, 'Grade')
     expect(await firsts(page)).toEqual(['c', 'b', 'a'])
     expect(said).toEqual([])
   })
 
-  test('what is not a number stays after the numbers both ways, and a warning names it', async ({ page }) => {
-    for (const [values, up, down, head] of [
-      [['excused', '9', '100', '', '80'], ['9', '80', '100', 'excused', ''], ['100', '80', '9', 'excused', ''], undefined],
-      [['N/A', '9', 'excused', '88'], ['9', '88', 'excused', 'N/A'], ['88', '9', 'N/A', 'excused'], undefined],
-      [['late', 'excused', '9'], ['9', 'excused', 'late'], ['9', 'late', 'excused'], '<th scope="col" data-number>Value</th>'],
-      [['70 (late)', '9', '80'], ['9', '80', '70 (late)'], ['80', '9', '70 (late)'], undefined],
-    ] as const) {
-      said = []
-      expect(await order(page, [...values], head ? { head } : {})).toEqual([up, down])
-      expect(said).toEqual([expect.stringMatching(/cannot read .*data-sort/)])
-    }
+  test('in a column that the app calls numbers, what cannot be read is last both ways, and a warning lists it', async ({ page }) => {
+    await both(page, ['excused', 9, 100, '', '95 (late)', 80], { isNumber: true }, async (way) => {
+      await sortBy(page, 'Value')
+      expect(await values(page), way).toEqual(['9', '80', '100', '95 (late)', 'excused', ''])
+      await sortBy(page, 'Value')
+      expect(await values(page), way).toEqual(['100', '80', '9', 'excused', '95 (late)', ''])
+      expect(said, way).toHaveLength(1)
+      expect(said[0]).toMatch(/“excused”, “95 \(late\)”.*“Value”/)
+    })
+    await both(page, ['95%', '0.9', '80%'], { isNumber: true }, async () => {
+      await sortBy(page, 'Value')
+      expect(await values(page)).toEqual(['80%', '95%', '0.9'])
+      expect(said[0]).toContain('“0.9”')
+    })
   })
 
-  test('marks out of different totals sort by their share, and dates that sort as words warn', async ({ page }) => {
-    expect((await order(page, ['8/10', '5/6', '30/60']))[0]).toEqual(['30/60', '8/10', '5/6'])
-    expect(said).toEqual([expect.stringMatching(/different totals.*“Value”.*data-sort/)])
-    for (const values of [['January 9', 'December 30'], ['9/1/2026', '30/12/2025'], ['8/10', '85', '9/10'], ['1 pm', '9 am', '10 am'], ['9:30 a.m.', '1:15 p.m.'], ['Monday', 'Friday'], ['9.5 kg', '200.5 g']]) {
+  test('data-sort on some of the cells is not an order, and on all of them it is', async ({ page }) => {
+    for (const [cells, reason] of [[['<td data-sort="3.7">A-</td>', '<td data-sort="4">A</td>', '<td>B</td>'], '“B”'], [['<td data-sort="70">70 (late)</td>', '', '88', '9'], '“88”']] as const) {
       said = []
-      await order(page, values)
-      expect(said, values.join()).toEqual([expect.stringContaining('data-sort')])
+      await visit(page, bare)
+      await write(page, column([...cells]), { sortable: '' })
+      await expect(heading(page, 'Value').getByRole('button')).toHaveCount(0)
+      expect(said).toEqual([expect.stringContaining(reason)])
     }
     said = []
-    await order(page, ['2026-01-09', '2025-12-30'])
-    await order(page, ['A', 'B+', 'A-'])
-    await order(page, ['10:15', '9:05'])
-    await order(page, ['3.10 Clouds and rain', '3.2 Energy balance'])
+    expect((await order(page, ['<td data-sort="3.7">A-</td>', '<td data-sort="4">A</td>', '', '<td data-sort="">W</td>', '<td data-sort="3">B</td>']))[1]).toEqual(['A', 'A-', 'B', '', 'W'])
     expect(said).toEqual([])
   })
 
-  test('a row of totals between the students warns; in a tfoot it stays last', async ({ page }) => {
+  test('the button goes and comes with the data; the focus stays in the table, and the old sort ends', async ({ page }) => {
     await visit(page, bare)
-    await write(page, column(['1', '2']).replace('</tbody>', '<tr><th>Class average</th><td>1.5</td></tr></tbody>'), { sortable: '' })
-    expect(said).toEqual([expect.stringContaining('<tfoot>')])
-    said = []
+    await give(page, columns.map(({ number, ...column }) => column), people, { sortable: '', filter: '' })
+    await heading(page, 'Grade').getByRole('button').press('Enter')
+    expect(await firsts(page)).toEqual(['Ada', 'Cy', 'Bo'])
+    await give(page, null, people.map((row) => (row.who === 'Bo' ? { ...row, grade: 'excused' } : row)))
+    await expect(heading(page, 'Grade').getByRole('button')).toHaveCount(0)
+    expect(await firsts(page)).toEqual(['Ada', 'Bo', 'Cy'])
+    await expect(page.locator('[aria-sort]')).toHaveCount(0)
+    await expect(status(page)).toHaveText('Rows are in their first order')
+    await expect(heading(page, 'Student').getByRole('button')).toBeFocused()
+    // The same on a phone, with a different problem in the same column.
+    await give(page, null, people)
+    await page.setViewportSize({ width: 390, height: 800 })
+    await settle(page)
+    await orders(page).selectOption({ label: 'Grade, descending' })
+    await give(page, null, people.map((row) => (row.who === 'Ada' ? { ...row, grade: '9 (late)' } : row)))
+    await expect(orders(page)).toHaveValue('')
+    expect(await orders(page).locator('option', { hasText: 'Grade' }).count()).toBe(0)
+    expect(said).toEqual([expect.stringContaining('“excused”'), expect.stringContaining('“9 (late)”')])
+  })
+
+  test('a row of totals in a tfoot stays last', async ({ page }) => {
     await visit(page, bare)
     await write(page, column(['2', '1']).replace('</table>', '<tfoot><tr><th>Class average</th><td>1.5</td></tr></tfoot></table>'), { sortable: '' })
     await sortBy(page, 'Value')
     expect(await page.locator('tr td').allTextContents()).toEqual(['1', '2', '1.5'])
     expect(said).toEqual([])
+  })
+
+  test('a second row of headings, such as the highest marks, does not take the place of the names', async ({ page }) => {
+    for (const cell of ['th', 'td']) {
+      await visit(page, bare, 390, 800)
+      await write(page, `<table><thead><tr><th>Student</th><th>Quiz 1</th><th>Quiz 2</th></tr><tr><${cell}>Out of</${cell}><${cell}>10</${cell}><${cell}>20</${cell}></tr></thead><tbody><tr><th>Ada</th><td>8</td><td>15</td></tr></tbody></table>`, { sortable: '' })
+      expect(await label(page), cell).toEqual(['Student: Ada | Quiz 1: 8 | Quiz 2: 15'])
+      await page.setViewportSize({ width: 1440, height: 800 })
+      await settle(page)
+      expect(await page.locator('.ubc-sort').allTextContents(), cell).toEqual(['Student', 'Quiz 1', 'Quiz 2'])
+    }
+  })
+
+  test('a student with no grade at all is a student when the page says so; when nobody can tell, nothing sorts', async ({ page }) => {
+    const rows = (name: string) => `<table><thead><tr><th>Student</th><th>One</th><th>Two</th></tr></thead><tbody><tr>${name.replace('?', 'Cy')}<td>7</td><td>9</td></tr><tr>${name.replace('?', 'Ada')}<td></td><td></td></tr><tr>${name.replace('?', 'Bo')}<td>5</td><td>6</td></tr></tbody></table>`
+    await visit(page, bare)
+    await write(page, rows('<th scope="row">?</th>'), { sortable: '', filter: '' })
+    await sortBy(page, 'One')
+    expect(await firsts(page)).toEqual(['Bo', 'Cy', 'Ada'])
+    expect(said).toEqual([])
+    for (const name of ['<th>?</th>', '<td>?</td>']) {
+      said = []
+      await visit(page, bare)
+      await write(page, rows(name), { sortable: '', filter: '' })
+      await expect(page.locator('.ubc-sort')).toHaveCount(0)
+      expect(said).toEqual([expect.stringMatching(/“Ada”.*scope="row".*scope="rowgroup"/)])
+      await search(page).fill('ada')
+      expect(await firsts(page)).toEqual(['Ada'])
+    }
+    await visit(page, bare)
+    await give(page, columns, [{ who: 'Cy', grade: 7 }, { who: 'Ada' }, { who: 'Bo', grade: 5 }], { sortable: '' })
+    await sortBy(page, 'Grade')
+    expect(await firsts(page)).toEqual(['Bo', 'Cy', 'Ada'])
   })
 
   test('two students with the same name are two rows, with and without an id', async ({ page }) => {
@@ -705,10 +798,12 @@ test.describe('a person keeps their place', () => {
       const time = (work: () => void) => { const start = performance.now(); work(); el.getBoundingClientRect(); return performance.now() - start }
       const input = el.shadowRoot!.querySelector('input')!
       const rows = (el as Table).rows
-      // This is the work of one drawing: it starts in the frame after the data is set.
+      // From new data to a new picture.
       const fresh = (change: (row: Row, i: number) => Row) => new Promise<number>((done) => {
+        const start = performance.now()
         ;(el as Table).rows = rows.map(change)
-        requestAnimationFrame(() => { const start = performance.now(); setTimeout(() => done(performance.now() - start)) })
+        // The element asked for this frame first, so it has drawn. The timer runs after the browser shows the frame.
+        requestAnimationFrame(() => setTimeout(() => done(performance.now() - start)))
       })
       return [
         await fresh((row, i) => ({ ...row, grade: i })),
@@ -997,6 +1092,46 @@ test.describe('the names stay in place while a table scrolls', () => {
         }
       expect(seen.size, direction).toBe(20) // ten sort buttons and ten links
     }
+  })
+
+  test('a heading over the whole table stays in view, and a heading over the names and more lets the names go', async ({ page }) => {
+    await visit(page, bare, 390)
+    const head = (first: string) => `<table><thead><tr>${first}</tr><tr><th>Student</th><th>Email</th>${'<th>Week</th>'.repeat(9)}</tr></thead><tbody><tr><th colspan="11">Section 1</th></tr><tr><th>Ada</th><td>a@x</td>${'<td>4</td>'.repeat(9)}</tr></tbody></table>`
+    await write(page, head('<th colspan="11">Climate Science 201</th>'), { scroll: '' })
+    for (const share of [0, 0.5, 1]) {
+      await scrollTo(page, share)
+      const found = await page.locator('thead tr:first-child th, tbody tr:first-child th, tbody tr:last-child th').evaluateAll((cells) => cells.map((cell) => {
+        const range = document.createRange()
+        range.selectNodeContents(cell)
+        return Math.round(range.getBoundingClientRect().left - document.querySelector('ubc-table')!.getBoundingClientRect().left)
+      }))
+      for (const left of found) expect(left, `${share}`).toBeGreaterThanOrEqual(0)
+      for (const left of found) expect(left, `${share}`).toBeLessThan(20)
+    }
+    await write(page, head('<th colspan="2">About</th><th colspan="9">Fall</th>'), { scroll: '' })
+    await scrollTo(page, 1)
+    expect((await names(page)).from.at(-1)).toBeGreaterThan(100)
+  })
+
+  test('a mouse that presses a half covered input does not move the table under it', async ({ page }) => {
+    await wide(page)
+    await page.locator('tbody tr:first-child td').first().evaluate((cell) => { cell.innerHTML = '<input aria-label="Grade" size="6">' })
+    await settle(page)
+    const input = page.locator('tbody input')
+    await box(page).evaluate((el) => { el.scrollLeft = 40 })
+    await settle(page)
+    const { x, y, width, height } = (await input.boundingBox())!
+    await page.mouse.move(x + width - 5, y + height / 2)
+    await page.mouse.down()
+    await expect(input).toBeFocused()
+    expect(await box(page).evaluate((el) => el.scrollLeft)).toBe(40)
+    await page.mouse.up()
+    await input.blur()
+    await heading(page, 'Week 10').getByRole('button').focus()
+    await box(page).evaluate((el) => { el.scrollLeft = 40 })
+    await input.focus() // as the keyboard does
+    await settle(page)
+    expect(await box(page).evaluate((el) => el.scrollLeft)).toBeLessThan(40)
   })
 
   test('not on a stage, and not on paper', async ({ page }) => {
