@@ -6,7 +6,6 @@
 //   <!-- part app/smallest.html | <link | <script -->        some lines of a file: from the first text to the last. Four texts give two parts.
 //   <!-- values shared -->                                     the named values of one layer
 //   <!-- elements -->                                          the list of the elements
-//   <!-- package -->                                           the address of the package, also inside a line
 // pages/GUIDE.md is the guide for AI agents. It takes only `part`. Change it there, and not in the GUIDE.md that this makes.
 // The page of an element also gets its other examples, its documentation comment and its reference.
 import { globSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -68,11 +67,6 @@ const valueTable = (labelledBy: string, values: Entry[]) =>
 /** What an element is for: the first sentence of its page. */
 const leadOf = (tagName: string) => /<p class="lead">(.*?\.)(?=\s|<)/.exec(read(`pages/${tagName}.html`))![1]!
 
-/** Where to install the package from: its release on GitHub. README.md has this address too, and a test compares them. */
-function release(): string {
-  const { name, version, homepage } = JSON.parse(read('package.json')) as Record<string, string>
-  return `${homepage}/releases/download/v${version}/${name}-${version}.tgz`
-}
 
 let count = 0
 /** The code of one file, with a button that copies all of it. */
@@ -230,7 +224,7 @@ export async function build(): Promise<Map<string, string>> {
     count = 0
     let shown = 0
     const seen = new Set<string>()
-    const fill = (text: string) => text.replaceAll('<!-- package -->', release()).replace(/^<!-- (\w+) ?(.*?) -->$/gm, (_, what: string, rest: string) => {
+    const fill = (text: string) => text.replace(/^<!-- (\w+) ?(.*?) -->$/gm, (_, what: string, rest: string) => {
       const [where = '', title = ''] = rest.split(' | ')
       const [path = '', shape = 'wide'] = where.split(' ')
       if (what === 'live') {

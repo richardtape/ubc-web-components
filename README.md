@@ -11,12 +11,10 @@ The documentation is in `docs/`. An AI agent starts with [SKILL.md](SKILL.md), a
 
 ## Install and serve
 
-This is a pre-release, and it is not on npm yet. Until it is, `npm install ubc-web-components` does not work.
-
-1. Install the package from its release on GitHub.
+1. Install the package.
 
 ```sh
-npm install https://github.com/richardtape/ubc-web-components/releases/download/v0.1.0-rc.1/ubc-web-components-0.1.0-rc.1.tgz
+npm install ubc-web-components
 ```
 
 2. Serve its files at `/ui`. This is an Express server:
