@@ -173,6 +173,12 @@ test.describe('check-theme', () => {
     ['--ubc-color-brand: 00703c', '--ubc-color-brand is "00703c", and that is not a colour.'],
     ['--ubc-color-brand:', '--ubc-color-brand is empty.'],
     ['--ubc-color-brand: #00703c80', '--ubc-color-brand is "#00703c80", and a part of what is behind it shows through. It must be opaque, such as #00703c.'],
+    // The colour that a person sees now: over the page, in light and in dark.
+    ['--ubc-color-line: rgba(0, 0, 0, 0.12)', '--ubc-color-line is "rgba(0, 0, 0, 0.12)", and a part of what is behind it shows through. It must be opaque, such as light-dark(#e0e0e0, #001d3c).'],
+    ['--ubc-color-line: light-dark(rgb(0 0 0 / 12%), #2f5078)', 'It must be opaque, such as light-dark(#e0e0e0, #2f5078).'],
+    ['--ubc-color-page: light-dark(rgb(0 0 0 / 12%), #002145)', 'It must be opaque, such as light-dark(#e0e0e0, #002145).'],
+    ['--ubc-color-surface: #ffffff80; --ubc-color-page: #808080', 'It must be opaque, such as #c0c0c0.'],
+    ['--ubc-color-line: transparent', 'It must be opaque, such as #c5d1df.'],
     ['--ubc-color-brand: transparent', '--ubc-color-brand is "transparent", and a part of what is behind it shows through. It must be opaque, such as #0055b7.'],
     ['--ubc-chart-bar: bleu', '--ubc-chart-bar is "bleu", and that is not a colour.'],
     ['--ubc-radius: banana', '--ubc-radius is "banana", and that does not work there. Write a value such as 0.25rem.'],
@@ -183,7 +189,8 @@ test.describe('check-theme', () => {
       const { code, out } = await check(`:root { ${css}; }`)
       expect(code).toBe(1)
       const lines = out.trim().split('\n').filter(Boolean)
-      expect(lines[0]).toContain(`FAIL: ${wrong}`)
+      expect(lines[0]).toMatch(/^FAIL: /)
+      expect(lines[0]).toContain(wrong)
       expect(out.match(/FAIL/g)).toHaveLength(1)
       expect(lines.length).toBeLessThanOrEqual(3)
     })

@@ -242,34 +242,56 @@ function kindsOf(defaults: Record<string, string>): Record<string, Kind> {
   }))
 }
 
-/** Runs in the browser. It returns a line for each value of the app that is a mistake. */
-function mistakes({ set, kinds }: { set: { name: string; css: string }[]; kinds: Record<string, Kind> }): string[] {
-  const found = new Map<string, string>()
+/** A value of the app that is a mistake. The line of a colour that is not opaque has no example yet, because that needs light and dark. */
+type Mistake = { name: string; line: string; isSeeThrough: boolean }
+
+/** Runs in the browser. It returns each value of the app that is a mistake. */
+function mistakes({ set, kinds }: { set: { name: string; css: string }[]; kinds: Record<string, Kind> }): Mistake[] {
+  const found = new Map<string, Mistake>()
   const probe = document.body.appendChild(document.createElement('div'))
   const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
-  const paint = (color: string) => {
+  const opacity = (color: string) => {
     probe.style.color = color
     canvas.clearRect(0, 0, 1, 1)
     canvas.fillStyle = getComputedStyle(probe).color
     canvas.fillRect(0, 0, 1, 1)
-    const [red, green, blue, alpha] = canvas.getImageData(0, 0, 1, 1).data
-    return { alpha: alpha!, hex: '#' + [red!, green!, blue!].map((part) => part.toString(16).padStart(2, '0')).join('') }
+    return canvas.getImageData(0, 0, 1, 1).data[3]!
   }
   for (const { name } of set) {
     const kind = kinds[name]
     const real = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
     const isColour = kind?.properties.includes('color')
     const example = kind?.example
+    const isSeeThrough = Boolean(kind && real) && name.startsWith('--ubc-color-') && CSS.supports('color', real) && opacity(real) < 255
     const line = !kind ? `There is no value ${name}. The comment at the top of theme.css lists each one.`
       : !real ? `${name} is empty. Write a value such as ${example}.`
       : !kind.properties.some((property) => CSS.supports(property, real)) ? `${name} is "${real}", and that ${isColour ? 'is not a colour. Write a colour' : 'does not work there. Write a value'} such as ${example}.`
-      : name.startsWith('--ubc-color-') && paint(real).alpha < 255 ? `${name} is "${real}", and a part of what is behind it shows through. It must be opaque, such as ${paint(real).alpha ? paint(`rgb(from ${real} r g b)`).hex : example}.`
+      : isSeeThrough ? `${name} is "${real}", and a part of what is behind it shows through. It must be opaque`
       : undefined
-    if (line) found.set(name, line)
+    if (line) found.set(name, { name, line, isSeeThrough })
   }
   probe.remove()
   // A value that reads another one is wrong because that one is wrong.
   return set.filter(({ name, css }) => found.has(name) && !(css.match(/--ubc-[\w-]+/g) ?? []).some((other) => other !== name && found.has(other))).map(({ name }) => found.get(name)!)
+}
+
+/** Runs in the browser. It returns a colour that is not opaque as a person sees it: over the page, and the page over the window. It is
+ * undefined for a colour that nobody sees. The brand colour is not on the page, and the others are made from it, so it stays the same colour. */
+function opaque(name: string): string | undefined {
+  const probe = document.body.appendChild(document.createElement('div'))
+  const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
+  const paint = (color: string) => {
+    probe.style.color = color
+    canvas.fillStyle = getComputedStyle(probe).color
+    canvas.fillRect(0, 0, 1, 1)
+    return [...canvas.getImageData(0, 0, 1, 1).data]
+  }
+  const isSeen = paint(`var(${name})`)[3]! > 0
+  const behind = name === '--ubc-color-page' ? ['Canvas'] : ['Canvas', 'var(--ubc-color-page)']
+  for (const each of name === '--ubc-color-brand' ? [`rgb(from var(${name}) r g b)`] : [...behind, `var(${name})`]) paint(each)
+  const [red, green, blue] = canvas.getImageData(0, 0, 1, 1).data
+  probe.remove()
+  return isSeen ? '#' + [red!, green!, blue!].map((part) => part.toString(16).padStart(2, '0')).join('') : undefined
 }
 
 /** A value that the app sets. `where` is the rule and the file. */
@@ -397,8 +419,13 @@ const own = new Set(schemes.flatMap((scheme) => setIn(scheme).map(({ name }) => 
 const failures: string[] = []
 const after: string[] = [] // what to do
 const kinds = await plain.evaluate(kindsOf, defaults)
+const inBothSchemes = (light: string, dark: string) => (light === dark ? light : `light-dark(${light}, ${dark})`)
 for (const scheme of schemes)
-  for (const line of await tabs[scheme].evaluate(mistakes, { set: setIn(scheme), kinds })) if (!failures.includes(`FAIL: ${line}`)) failures.push(`FAIL: ${line}`)
+  for (const { name, line, isSeeThrough } of await tabs[scheme].evaluate(mistakes, { set: setIn(scheme), kinds })) {
+    const [inLight, inDark] = isSeeThrough ? await Promise.all(schemes.map((each) => tabs[each].evaluate(opaque, name))) : []
+    const failure = `FAIL: ${line}${isSeeThrough ? `, such as ${inLight && inDark ? inBothSchemes(inLight, inDark) : kinds[name]!.example}.` : ''}`
+    if (!failures.includes(failure)) failures.push(failure)
+  }
 
 // A mistake makes many pairs wrong. So the pairs are measured only when there is none.
 if (!failures.length) {
@@ -427,7 +454,7 @@ if (!failures.length) {
         impossible.add(value)
         continue
       }
-      const shades = inLight === inDark ? inLight : `light-dark(${inLight}, ${inDark})`
+      const shades = inBothSchemes(inLight, inDark)
       if (given[value] !== shades) isNew = true
       given[value] = shades
     }
