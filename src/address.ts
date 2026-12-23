@@ -51,11 +51,11 @@ function isOwnAddress(words: Part[], address: string): boolean {
 
 const hasMaths = (kids: Part[]): boolean => kids.some((kid) => tagOf(kid) === 'ubc-formula' || hasMaths(kidsOf(kid)))
 
-/** Whether these words can be a link: they have ink, no maths, and they do not plainly show an address. A name of a file is not an address. */
+/** Whether these words can be a link: they have ink, no maths, and they do not plainly show an address or a path. A name of a file is not an address. */
 function canBeLink(words: Part[]): boolean {
   const said = withoutHidden(wordsOf(words)).normalize('NFKC').replaceAll('。', '.').toLowerCase()
   return !!said.replace(/[\p{M}\s]/gu, '') && !hasMaths(words)
-    && !/:\/\/|www\.|\d(\.\d+){3}|[\p{L}\p{N}-]\.(?!(?:pdf|docx?|pptx?|xlsx?|csv|txt|html?|js|json|ipynb)(?![\p{L}\p{N}.-]))\p{L}{2}/u.test(said)
+    && !/^\s*\/\w|:\/\/|www\.|\d(\.\d+){3}|[\p{L}\p{N}-]\.(?!(?:pdf|docx?|pptx?|xlsx?|csv|txt|html?|js|json|ipynb)(?![\p{L}\p{N}.-]))\p{L}{2}/u.test(said)
 }
 
 export const anchor = (href: string, kids: Part[], attrs?: Record<string, string>) => el('a', kids, { href, rel: 'noopener noreferrer nofollow', ...attrs })

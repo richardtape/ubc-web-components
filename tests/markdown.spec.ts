@@ -650,7 +650,7 @@ test.describe('ubc-prose', () => {
     const all = await page.evaluate(async () => {
       const prose = document.querySelector('ubc-prose')!
       for (const text of [7, null, undefined, {}]) prose.text = text as never
-      for (const sources of [null, 'a', [{ id: 'a' }], [null], [{ id: 'a b', title: 'x' }]]) prose.sources = sources as never
+      for (const sources of [null, 'a', {}]) prose.sources = sources as never
       prose.add(undefined as never)
       const kept = [prose.text, prose.sources.length]
       prose.sources = [{ id: 'a', title: 'A', places: [{ quote: 'q', checked: true }] }]
@@ -661,7 +661,7 @@ test.describe('ubc-prose', () => {
     expect(all).toEqual(['One', 1])
     expect(said.map((each) => each.split(/ JSHandle| <ubc-prose/)[0])).toEqual([
       '<ubc-prose> text must be text.',
-      '<ubc-prose> sources must be a list of { id, title }. An id has only letters, digits, "_", "." and "-", and at most 64.',
+      '<ubc-prose> sources must be a list of { id, title }.',
       '<ubc-prose> a place is checked only when it has a quote and its source is known.',
       '<ubc-prose> links has an address that lets nothing through. Write it as "https://ubc.ca/notes" or "/notes".',
     ])

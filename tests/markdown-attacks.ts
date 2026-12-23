@@ -253,6 +253,54 @@ export function attackTests(load: (page: Page) => Promise<void>) {
     })
   })
 
+  test.describe('random tool 1', () => {
+    test('a backslash and two backticks, again and again, are quick', () => {
+      expect(timeOf(() => read('\\``'.repeat(66_000)))).toBeLessThan(1000)
+    })
+
+    test('the line under the head of a table is that line from its first character on', async ({ page }) => {
+      for (const text of ['|\n;-||', '|\nx|', '| a |\nx---|', '| a |\n;|---|']) expect(read(text), text).not.toContain('<table>')
+      for (const text of ['| a | b |\n---|---\n| 1 | 2 |', '| a | b |\n|---|---|\n| 1 | 2 |', '| a | b |\n  :--|--:|\n| 1 | 2 |']) expect(read(text), text).toContain('<td>2</td>')
+      await load(page)
+      expect(await page.evaluate(() => {
+        const all = ['-\n|\n;-||', '|\n;-|', '- |\n  ;-|', '| a |\nx-|\n', '| a | b |\n---|---\n| 1 | 2 |', '> |\n> -|\n> |', '- a\n-\n|\n-|\n|']
+        return all.flatMap((text) => Array.from({ length: text.length }, (_, i) => reader.check(text, [text.slice(0, i), text.slice(i)])).flat().concat(reader.check(text, text.split(''))))
+      })).toEqual([])
+    })
+
+    test('short texts of the marks that start a block: streamed is the same as whole', async ({ page }) => {
+      test.setTimeout(60_000)
+      await load(page)
+      const seed = Number(process.env.SEED ?? Date.now() % 1e9)
+      expect(await page.evaluate((seed) => reader.short(seed, 15_000), seed), `seed ${seed}`).toEqual([])
+    })
+
+    test('a source that is wrong is left out alone, on the server and in the page', async ({ page }) => {
+      const sources = [{ id: 'a b', title: 'x' }, { id: 'a', title: 'A' }, null, { id: 'b' }, { id: 'c', title: 'C', by: 7 }] as never as ProseOptions['sources']
+      expect(read('[^a]', { sources })).toContain('“A”')
+      await load(page)
+      const said: string[] = []
+      page.on('console', (message) => said.push(message.text()))
+      const found = await page.evaluate(async (sources) => {
+        const prose = document.createElement('ubc-prose')
+        document.querySelector('#place')!.replaceChildren(prose)
+        Object.assign(prose, { text: '[^a]', sources })
+        await new Promise((done) => setTimeout(done, 60))
+        return [prose.sources.map(({ id }) => id).join(), prose.textContent!.includes('“A”')]
+      }, sources)
+      expect(found).toEqual(['a,c', true])
+      expect(said).toHaveLength(2)
+      expect(said[0]).toContain('a source is left out')
+      expect(said[1]).toContain('wrong "by"')
+    })
+
+    test('words that are another path are no link', () => {
+      expect(read('[/notes/3](/notes/4)')).toBe('<p dir="ltr">/notes/3 (/notes/4)</p>')
+      expect(read('[/notes](/notes/4)')).toContain('<a ')
+      expect(read('[and/or](/notes/4)')).toContain('<a ')
+    })
+  })
+
   test.describe('review 1', () => {
     test('I1: each form of maths is made once while it arrives', async ({ page }) => {
       await load(page)

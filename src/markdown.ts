@@ -289,7 +289,7 @@ const emptyItemOf = (line: string) => /^\s*([-*+]|(\d{1,9})[.)])[ \t]*$/.exec(li
 const isRule = (line: string) => /^(-{3,}|\*{3,}|_{3,})$/.test(line.replace(/\s+/g, ''))
 
 function cellsOf(line: string): string[] {
-  const cells = line.trim().slice(1).split(/(?<!\\)\|/)
+  const cells = line.trim().replace(/^\|/, '').split(/(?<!\\)\|/)
   if (cells.length > 1 && !cells.at(-1)!.trim()) cells.pop()
   return cells.map((cell) => cell.trim().replaceAll('\\|', '|'))
 }

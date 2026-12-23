@@ -13,6 +13,12 @@ const fromServer = (text: string, options: ProseOptions) => {
   return template.content
 }
 
+const htmlOf = (text: string) => {
+  const template = document.createElement('template')
+  template.innerHTML = markdownToHtml(text)
+  return template.innerHTML
+}
+
 /** What is wrong with a text: whole and in these pieces. It looks at the page after each piece. */
 function check(text: string, pieces: string[], options: ProseOptions = {}, listed: string[] = []) {
   const isAllowed = (address: string) => listed.includes(address)
@@ -38,6 +44,21 @@ define(UbcProse)
 
 const reader = {
   GrowingProse, sourceNodes, markdownToHtml, check, wrong, fromServer,
+  /** Short texts of the marks that start a block, one character at a time. A short text reaches states that a long one hides. */
+  short(seed: number, count: number) {
+    const next = random(seed)
+    const letters = ['-', '-', '|', '|', '\n', '\n', '\n', ' ', ' ', 'a', '1', '.', ':', ';', '>', '#', '`', '~', '*', '_', '$', '\\', '[', ']', '(', ')', '^', '=']
+    const found: string[] = []
+    for (let i = 0; i < count && found.length < 3; i++) {
+      const text = Array.from({ length: 3 + Math.floor(next() * 14) }, () => letters[Math.floor(next() * letters.length)]!).join('')
+      const place = document.createElement('div')
+      const prose = new GrowingProse(place, {})
+      for (const letter of text) { prose.add(letter); prose.draw(true) }
+      prose.draw(false)
+      if (place.innerHTML !== htmlOf(text)) found.push(text)
+    }
+    return found
+  },
   /** Reads `count` random texts in random pieces. It stops at the first that is wrong. */
   many(seed: number, count: number, options: ProseOptions, isAllowed: (address: string) => boolean) {
     const next = random(seed)

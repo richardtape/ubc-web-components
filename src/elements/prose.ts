@@ -62,13 +62,13 @@ export class UbcProse extends UbcElement {
   set sources(value: Source[]) {
     const wrong: string[] = []
     // A copy, with only the parts that a source has.
-    const all = Array.isArray(value) ? value.map((source) => readSource(source, (part) => wrong.push(part))) : [undefined]
-    if (all.includes(undefined)) {
-      this.warn('sources must be a list of { id, title }. An id has only letters, digits, "_", "." and "-", and at most 64.')
+    if (!Array.isArray(value)) {
+      this.warn('sources must be a list of { id, title }.')
       return
     }
-    const sources = all as Source[]
-    for (const part of wrong) this.warn(`a source has a wrong "${part}". It is left out.`)
+    const sources = value.flatMap((source) => readSource(source, (part) => wrong.push(part)) ?? [])
+    if (sources.length < value.length) this.warn('a source is left out. Each one needs an id and a title. An id has only letters, digits, "_", "." and "-", and at most 64.')
+    for (const part of wrong) if (part !== 'id' && part !== 'title') this.warn(`a source has a wrong "${part}". That part is left out.`)
     if (sources.some(({ known, places = [] }) => places.some(({ checked, quote }) => checked && !(known && quote))))
       this.warn('a place is checked only when it has a quote and its source is known.')
     this.#sources = sources
