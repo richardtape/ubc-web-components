@@ -2,6 +2,8 @@ import { UbcElement, mainUnlessThePageHasOne, setText } from '../base.ts'
 
 /** The least size of the words on a projector, in px. */
 const least = 24
+/** Their size in a small window, which a person holds or sits near. There a name and a number of 12 characters fit 320 px. */
+const small = 20
 /** The question is this many times the size of its answers, up to --ubc-text-stage. */
 const ratio = 1.6
 
@@ -183,7 +185,7 @@ export class UbcStage extends UbcElement {
     const look = getComputedStyle(this.#body)
     const scrolls = look.display !== 'grid' // the small window in the styles
     let full = false
-    if (scrolls) this.#size(least)
+    if (scrolls) this.#size(small)
     else {
       const columns = look.gridTemplateColumns.match(/[\d.]+px/g)?.length ?? 1
       body.toggle('one-row', !hasBoth || columns > 1)

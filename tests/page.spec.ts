@@ -648,6 +648,31 @@ test.describe('ubc-stage', () => {
       }
     })
 
+  for (const script of [true, false])
+    test(`a word or a number of ordinary length stays whole beside a name at 320 px, ${script ? 'with' : 'without'} the script`, async ({ page }) => {
+      await visit(page, light, 320, 640, script)
+      const broken = await page.evaluate(() => {
+        const [name, cell] = [document.querySelector('ubc-stage th')!, document.querySelector('ubc-stage td')!]
+        const found: string[] = []
+        for (const label of ['Water vapour', 'Carbon dioxide', 'Methane', 'Ozone from a warmer city'])
+          for (const words of ['5', 'Undecided', '100,000', '1,234,567.89', '100000000000', 'Disagreement', 'Occasionally', 'Room 201']) {
+            name.textContent = label
+            cell.textContent = words
+            // Each word is on one line.
+            for (const part of [name, cell])
+              for (const { 0: word, index } of part.textContent!.matchAll(/\S+/g)) {
+                const range = document.createRange()
+                range.setStart(part.firstChild!, index)
+                range.setEnd(part.firstChild!, index + word.length)
+                if (range.getClientRects().length > 1) found.push(`${word} in "${label}" and "${words}"`)
+              }
+            if (document.documentElement.scrollWidth > innerWidth) found.push(`"${label}" and "${words}" scroll sideways`)
+          }
+        return found
+      })
+      expect(broken).toEqual([])
+    })
+
   test('a join line that is too long scrolls in its own part, and the code can be reached by keyboard', async ({ page, browserName }) => {
     await visit(page, light, 1024, 768)
     await page.locator('p[slot="aside"]').first().evaluate((el) => { el.textContent = 'w'.repeat(2000) })
