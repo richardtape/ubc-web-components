@@ -20,6 +20,11 @@ const copyOf = <T extends object>(list: T[]): T[] => list.map((each) => ({ ...ea
 const narrow = 30
 /** How long a person stops typing before a screen reader hears the number of rows, in ms. */
 const pause = 1000
+/** The names of the rows take at most this share of a box that scrolls. When that is less than this many letters wide, they scroll away too. */
+const nameShare = 0.4
+const nameLetters = 6.5
+/** The room for a focus ring, in px. */
+const ringRoom = 8
 
 /** Without capital letters and accents, so "jose" finds "José". */
 const fold = (words: string) => words.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
@@ -139,7 +144,7 @@ function complete(table: HTMLTableElement): void {
  * @attr {boolean} sortable - Each heading sorts its column. A third press gives the first order again.
  * @attr {boolean} filter - A search box finds the rows that have the words in one of their cells.
  * @attr {string} download - The address of a file with the table, such as "/results.csv". The server makes the file.
- * @attr {boolean} scroll - The table keeps its columns in a small space, and scrolls sideways. Use it for a table that people compare across many columns.
+ * @attr {boolean} scroll - The table keeps its columns in a small space, and scrolls sideways. The cells with `scope="row"` stay in place. Use it for a table that people compare across many columns.
  * @fires ubc-refit - The table needs more or less space than before. `<ubc-stage>` uses this.
  * @slot - A `<table>` with a `<thead>`. Put `<th scope="row">` in the cell that names its row.
  * @csspart tools - The controls above the table.
@@ -203,7 +208,7 @@ export class UbcTable extends UbcElement {
       cursor: pointer;
     }
     button:hover { border-color: var(--ubc-color-text) }
-    .box.scrolls { overflow-x: auto }
+    .box.scrolls { overflow-x: auto; isolation: isolate }
     .status { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
     @media (forced-colors: active) { select { appearance: auto; background-image: none } }
     @media print { .field, a, button { display: none } }
@@ -282,6 +287,8 @@ export class UbcTable extends UbcElement {
     this.#tools.append(field('search', 'Find in this table', this.#search), field('sort', 'Sort by', this.#orders), this.#count, this.#download)
     this.shadowRoot.append(this.#tools, this.#box, this.#none, this.#status)
 
+    this.#box.addEventListener('scroll', () => this.#markScrolled())
+    this.addEventListener('focusin', (event) => this.#showWhole(event.target as Element))
     this.#search.addEventListener('input', () => this.#find())
     this.#clear.addEventListener('click', () => {
       this.#search.value = ''
@@ -445,6 +452,14 @@ export class UbcTable extends UbcElement {
           setAttribute(cell, 'data-ubc-label', (hasNames && names.join(', ')) || undefined)
           setAttribute(cell, 'data-number', columns[at]?.heading.hasAttribute('data-number') ? '' : undefined)
         }
+
+    // The cells that stay in place while the table scrolls: the column that names the rows, with its heading and its foot.
+    const isName = (cell: HTMLTableCellElement | undefined) => cell?.scope === 'row' && cell.colSpan === 1
+    const named = grids.flatMap((grid) => [...grid.values()]).find((cells) => cells.some(isName))
+    const nameAt = named && this.hasAttribute('scroll') && !isMerged && !isOnStage ? named.findIndex(isName) : -1
+    for (const part of [table.tHead, ...table.tBodies, table.tFoot])
+      for (const [row, cells] of part ? gridOf(part) : [])
+        for (const cell of row.cells) cell.toggleAttribute('data-ubc-name', cell.colSpan === 1 && cells.indexOf(cell) === nameAt)
 
     const canSortBy = columns.map((column) => canSort && column !== undefined && column.label !== '' && column.heading.colSpan === 1
       && !column.heading.querySelector('a, input, select, button:not(.ubc-sort)'))
@@ -647,12 +662,42 @@ export class UbcTable extends UbcElement {
     } else if (hadOrders && !isStacked) columnsOf(table)[this.#sort?.column ?? this.#focused]?.heading.querySelector<HTMLElement>('.ubc-sort')?.focus()
 
     // Only a box that scrolls is a stop for the keyboard.
+    this.#box.style.setProperty('--ubc-table-box-size', `${this.#box.clientWidth}px`)
+    const nameCell = table.querySelector<HTMLElement>('[data-ubc-name]')
+    const most = this.#box.clientWidth * nameShare
+    const least = nameCell ? parseFloat(getComputedStyle(nameCell).fontSize) * nameLetters : 0
+    if (nameCell) this.#box.style.setProperty('--ubc-table-name-size', `${Math.max(most, least)}px`)
     const isWide = scrolls && this.#box.scrollWidth > this.#box.clientWidth + 1
     const name = this.getAttribute('aria-label') ?? (table.caption && wordsIn(table.caption))
+    const stays = isWide && nameCell !== null && least <= most
+    table.toggleAttribute('data-ubc-stays', stays)
+    // For what the browser itself scrolls to, such as words that a person finds in the page.
+    this.#box.style.scrollPaddingInlineStart = stays ? `${nameCell.offsetWidth + ringRoom}px` : ''
+    this.#markScrolled()
     setAttribute(this.#box, 'tabindex', isWide ? '0' : undefined)
     setAttribute(this.#box, 'role', isWide ? 'region' : undefined)
     setAttribute(this.#box, 'aria-label', isWide ? name || 'Table' : undefined)
     this.#changes.takeRecords()
+  }
+
+  /** A browser does not scroll to a link that gets the focus when a part of it shows already. This shows all of it, with its ring, beside the names. */
+  #showWhole(focused: Element): void {
+    const table = this.#table
+    // Not for a mouse: the button would move away under it.
+    if (!table?.contains(focused) || !this.#box.hasAttribute('tabindex') || !focused.matches(':focus-visible') || focused.closest('[data-ubc-name]')) return
+    const [part, box] = [focused.getBoundingClientRect(), this.#box.getBoundingClientRect()]
+    const names = table.hasAttribute('data-ubc-stays') ? table.querySelector<HTMLElement>('[data-ubc-name]')!.offsetWidth : 0
+    const isRight = getComputedStyle(this.#box).direction === 'rtl'
+    const left = part.left - ringRoom - box.left - (isRight ? 0 : names) // less than 0 when it is cut off at the left
+    const right = part.right + ringRoom - box.right + (isRight ? names : 0) // more than 0 when it is cut off at the right
+    // When it is wider than the space, its start shows.
+    this.#box.scrollBy({ left: isRight ? (right > 0 ? right : Math.min(0, left)) : left < 0 ? left : Math.max(0, right), behavior: 'instant' })
+  }
+
+  /** Shows that there are columns under the names. */
+  #markScrolled(): void {
+    const table = this.#table
+    table?.toggleAttribute('data-ubc-scrolled', table.hasAttribute('data-ubc-stays') && Math.abs(this.#box.scrollLeft) > 1)
   }
 
   #watch(): void {

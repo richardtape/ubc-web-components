@@ -824,6 +824,195 @@ test.describe('in a small space', () => {
   })
 })
 
+test.describe('the names stay in place while a table scrolls', () => {
+  const box = (page: Page) => page.locator('ubc-table .box')
+  const scrollTo = async (page: Page, share: number) => {
+    await box(page).evaluate((el, share) => { el.scrollLeft = (el.scrollWidth - el.clientWidth) * share * (getComputedStyle(el).direction === 'rtl' ? -1 : 1) }, share)
+    await settle(page)
+  }
+  /** How far the first cell of each row is from the edge of the box where a line of text starts, and how wide the names are. */
+  const names = (page: Page) => page.locator('ubc-table').evaluate((el) => {
+    const box = el.shadowRoot!.querySelector('.box')!
+    const outer = box.getBoundingClientRect()
+    const isRight = getComputedStyle(box).direction === 'rtl'
+    const cells = [...el.querySelector('table')!.rows].map((row) => row.cells[0]!.getBoundingClientRect())
+    return { from: cells.map((cell) => Math.abs(Math.round(isRight ? outer.right - cell.right : cell.left - outer.left))), width: Math.max(...cells.map((cell) => cell.width)), box: outer.width }
+  })
+  const quizzes = (who: string[]) => table(['Student', ...Array.from({ length: 10 }, (_, i) => `Week ${i + 1}`)], who.map((name) => [name, ...Array.from({ length: 10 }, () => '4')]))
+  const wide = async (page: Page, css = '', width = 390, who = ['Priya Raman', 'Tomas Eklund', 'Mei Tanaka']) => {
+    await visit(page, bare, width, 800)
+    await adjust(page, css)
+    await write(page, quizzes(who).replace('</table>', '<tfoot><tr><th scope="row">Class average</th><td>4</td></tr></tfoot></table>'), { scroll: '', sortable: '' })
+  }
+
+  test('each name, the corner and the name of a foot stay at the start edge, from left to right and from right to left', async ({ page }) => {
+    for (const direction of ['ltr', 'rtl']) {
+      await wide(page)
+      await page.evaluate((direction) => { document.documentElement.dir = direction }, direction)
+      await settle(page)
+      for (const share of [0, 0.5, 1]) {
+        await scrollTo(page, share)
+        expect((await names(page)).from, `${direction} ${share}`).toEqual([0, 0, 0, 0, 0])
+      }
+      expect((await pageScroll(page))[0]).toBe(0)
+    }
+  })
+
+  test('the caption stays in place too, and a long one wraps in the box', async ({ page }) => {
+    for (const caption of ['Every quiz', 'Every quiz of the term, with the class average '.repeat(4)]) {
+      await visit(page, bare, 390)
+      await write(page, quizzes(['Ada']).replace('<table>', `<table><caption>${caption}</caption>`), { scroll: '' })
+      for (const share of [0, 0.5, 1]) {
+        await scrollTo(page, share)
+        const [words, outer] = await page.locator('caption').evaluate((el) => {
+          const range = document.createRange()
+          range.selectNodeContents(el)
+          return [range.getBoundingClientRect(), document.querySelector('ubc-table')!.getBoundingClientRect()].map(({ left, right }) => ({ left, right }))
+        })
+        expect(Math.abs(words!.left - outer!.left), `${share}`).toBeLessThan(1)
+        expect(words!.right).toBeLessThanOrEqual(outer!.right + 1)
+      }
+    }
+  })
+
+  test('a table with no names of rows scrolls as before, and one that fits has nothing in place', async ({ page }) => {
+    await visit(page, bare, 390)
+    await write(page, quizzes(['Ada']).replace('<th scope="row">Ada</th>', '<td>Ada</td>'), { scroll: '' })
+    await scrollTo(page, 1)
+    expect((await names(page)).from[1]).toBeGreaterThan(100)
+    await wide(page, ':root { --ubc-page-width: none }', 1900)
+    expect(await page.locator('tbody th').first().evaluate((el) => getComputedStyle(el).position)).toBe('static')
+  })
+
+  for (const mode of ['light', 'dark', 'forced colours'] as const)
+    test(`nothing shows through the names or the corner, ${mode}`, async ({ page, browserName }) => {
+      test.skip(mode === 'forced colours' && browserName === 'webkit', 'WebKit has no forced colours')
+      await page.emulateMedia(mode === 'forced colours' ? { forcedColors: 'active' } : { colorScheme: mode })
+      const half = 'rgb(200 40 40 / 0.5)'
+      for (const css of ['', `:root { --ubc-table-stripe: ${half} }`, `:root { --ubc-table-first-column-background: ${half}; --ubc-table-first-row-background: ${half} }`, ':root { --ubc-table-stripe: transparent }']) {
+        await wide(page, css)
+        await scrollTo(page, 0.5)
+        // A person's own colours replace ours, so a picture of our colours must go too: dark words on it are lost.
+        if (mode === 'forced colours') expect(await page.locator('[data-ubc-name]').evaluateAll((all) => [...new Set(all.map((cell) => getComputedStyle(cell).backgroundImage))])).toEqual(['none'])
+        const areas = await page.locator('tr > :first-child').evaluateAll((cells) => cells.map((cell) => {
+          const { left, top, width, height } = cell.getBoundingClientRect()
+          return { x: Math.ceil(left), y: Math.ceil(top) + 3, width: Math.floor(width) - 5, height: Math.floor(height) - 6 }
+        }))
+        const look = async () => { const all: string[] = []; for (const clip of areas) all.push((await page.screenshot({ clip })).toString('base64')); return all }
+        // The cells under the names are full of black marks, then they are gone. The picture of the names is the same.
+        await adjust(page, `${css} :is(td, thead th:not(:first-child)) { box-shadow: inset 0 0 0 100px #000 !important; background: #000 !important }`)
+        const marked = await look()
+        await adjust(page, `${css} :is(td, thead th:not(:first-child)) { visibility: hidden }`)
+        await settle(page)
+        expect((await look()).map((each, i) => each === marked[i]), css).toEqual([true, true, true, true, true])
+      }
+    })
+
+  test('a name has the same background as its row, so the stripe is whole', async ({ page }) => {
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme })
+      await wide(page)
+      for (const at of [0, 1]) {
+        const cells = await page.locator('tbody tr').nth(at).locator('th, td').evaluateAll((all) => all.slice(0, 2).map((cell) => { const { left, top } = cell.getBoundingClientRect(); return { x: Math.ceil(left) + 1, y: Math.ceil(top) + 3, width: 3, height: 3 } }))
+        const [name, cell] = [await page.screenshot({ clip: cells[0]! }), await page.screenshot({ clip: cells[1]! })]
+        expect(name.toString('base64'), `${colorScheme} ${at}`).toBe(cell.toString('base64'))
+      }
+    }
+  })
+
+  test('a line at the edge of the names shows only while the table is scrolled, and one value changes it', async ({ page }) => {
+    await wide(page, ':root { --ubc-table-scrolled-line: rgb(1, 2, 3) }')
+    const line = () => page.locator('tbody th').first().evaluate((el) => {
+      const { content, borderInlineEndWidth, borderInlineEndStyle, borderInlineEndColor } = getComputedStyle(el, '::after')
+      return content === 'none' ? null : `${borderInlineEndWidth} ${borderInlineEndStyle} ${borderInlineEndColor}`
+    })
+    expect(await line()).toBeNull()
+    await scrollTo(page, 0.5)
+    await expect.poll(line).toBe('2px solid rgb(1, 2, 3)')
+    await scrollTo(page, 0)
+    await expect.poll(line).toBeNull()
+  })
+
+  test('at 320 px there is room for two more columns, and a name of any length wraps', async ({ page }) => {
+    await visit(page, compare, 320, 800)
+    const whole = await page.locator('ubc-table').evaluate((el) => {
+      const box = el.shadowRoot!.querySelector('.box')!.getBoundingClientRect()
+      const [name, ...others] = [...el.querySelector('tbody tr')!.children].map((cell) => cell.getBoundingClientRect())
+      return others.filter((cell) => cell.left >= name!.right - 1 && cell.right <= box.right + 1).length
+    })
+    expect(whole).toBeGreaterThanOrEqual(2)
+    await wide(page, '', 320, ['w'.repeat(2000), 'Bartholomew Featherstonehaugh', 'Ada'])
+    const { width, box: space } = await names(page)
+    expect(width).toBeLessThanOrEqual(space * 0.41)
+    expect((await pageScroll(page))[0]).toBe(0)
+    await scrollTo(page, 1)
+    expect((await names(page)).from[1]).toBe(0)
+  })
+
+  test('when the names would take too much of the box, they scroll away again', async ({ page }) => {
+    for (const [width, stays] of [[320, false], [1280, true]] as const) {
+      await wide(page, ':root { font-size: 200% }', width)
+      await scrollTo(page, 1)
+      const { from } = await names(page)
+      if (stays) expect(from[1]).toBe(0)
+      else expect(from[1]).toBeGreaterThan(50)
+    }
+  })
+
+  test('what gets the focus is never behind the names, with Tab and Shift+Tab', async ({ page, browserName }) => {
+    const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab' // Safari goes to links only with Option
+    for (const direction of ['ltr', 'rtl']) {
+      await wide(page)
+      await page.evaluate((direction) => {
+        document.documentElement.dir = direction
+        for (const cell of document.querySelectorAll('tbody tr:first-child td')) cell.innerHTML = '<a href="#">4</a>'
+        document.querySelector('tbody th')!.innerHTML = '<a href="#">Priya</a>'
+      }, direction)
+      await settle(page)
+      const focused = () => page.evaluate(() => {
+        const cell = document.activeElement!.closest<HTMLTableCellElement>('th, td')
+        const name = cell?.parentElement!.firstElementChild
+        if (!cell || cell === name) return null
+        // The ring is a part of the thing that has the focus: 3 px, 3 px away, or inside a sort button.
+        const ring = document.activeElement!.localName === 'a' ? 6 : 0
+        const [a, b] = [document.activeElement!.getBoundingClientRect(), name!.getBoundingClientRect()]
+        const outer = document.querySelector('ubc-table')!.getBoundingClientRect()
+        const isRight = document.documentElement.dir === 'rtl'
+        return {
+          what: `${cell.localName} ${cell.cellIndex}`,
+          isBehind: isRight ? a.right + ring > b.left + 0.5 : a.left - ring < b.right - 0.5,
+          isOutside: isRight ? a.left < outer.left - 1 : a.right > outer.right + 1,
+        }
+      })
+      await heading(page, 'Student').getByRole('button').focus()
+      const seen = new Set<string>()
+      for (const key of [tab, `Shift+${tab}`])
+        for (let i = 0; i < 21; i++) {
+          await page.keyboard.press(key)
+          await settle(page)
+          const state = await focused()
+          if (!state) continue
+          seen.add(state.what)
+          expect(state, `${direction} ${key}`).toMatchObject({ isBehind: false, isOutside: false })
+        }
+      expect(seen.size, direction).toBe(20) // ten sort buttons and ten links
+    }
+  })
+
+  test('not on a stage, and not on paper', async ({ page }) => {
+    const look = () => page.locator('tbody th').first().evaluate((el) => [getComputedStyle(el).position, getComputedStyle(el, '::after').content])
+    await wide(page)
+    await scrollTo(page, 0.5)
+    expect(await look()).toEqual(['sticky', '""'])
+    await page.emulateMedia({ media: 'print' })
+    expect(await look()).toEqual(['static', 'none'])
+    await page.emulateMedia({ media: 'screen' })
+    await visit(page, stage, 390)
+    await write(page, quizzes(['Ada']), { scroll: '' })
+    expect((await look())[0]).toBe('static')
+  })
+})
+
 test.describe('what a screen reader gets', () => {
   for (const [width, name] of [[1440, 'with columns'], [390, 'as blocks']] as const)
     test(`the table, its name, its rows and its cells, ${name}`, async ({ page }) => {
