@@ -1,0 +1,187 @@
+// The part that runs in a browser. It gives a text to ubc-prose, whole and in pieces, and compares it with what the server wrote.
+import type { UbcProse } from '../../src/types.ts'
+import { check, faultOf, type Fault, type Tree } from './rules.ts'
+import { textOf, unpack, type Case } from './texts.ts'
+
+export type Result = { fault: Fault | null; slowest: number }
+declare global {
+  interface Window {
+    /** One result for each text, up to the first fault. The texts come from `pack`. */
+    tryAll(cases: string, calm: boolean): Promise<Result[]>
+    ran: string[]
+  }
+}
+
+// An element draws once a frame. Here each frame comes when we ask for it, so nothing waits for the screen.
+let frames: FrameRequestCallback[] = []
+window.requestAnimationFrame = (run) => frames.push(run)
+function draw() {
+  for (let times = 0; frames.length; times++) {
+    if (times > 20) throw new Error('the element asks for a new frame again and again')
+    const now = frames
+    frames = []
+    for (const run of now) run(performance.now())
+  }
+}
+// The element tells the author of the page about wrong settings. Here there are thousands.
+console.warn = () => {}
+window.ran = []
+for (const name of ['alert', 'confirm', 'prompt', 'open'] as const) window[name] = (() => { window.ran.push(name) }) as never
+addEventListener('error', (event) => window.ran.push(String(event.message)))
+
+/** What is in an element, with neighbouring texts as one. */
+function treeOf(parent: ParentNode): (Tree | string)[] {
+  const kids: (Tree | string)[] = []
+  for (let node = parent.firstChild; node; node = node.nextSibling) {
+    if (node instanceof Text) {
+      if (!node.data) continue
+      if (typeof kids.at(-1) === 'string') kids[kids.length - 1] += node.data
+      else kids.push(node.data)
+    } else if (node instanceof Element) {
+      const attrs = Object.fromEntries(Array.from(node.attributes, (one) => [one.name, one.value]))
+      const html = node.namespaceURI === 'http://www.w3.org/1999/xhtml'
+      kids.push({ tag: html ? node.localName : `${node.namespaceURI} ${node.localName}`, attrs, kids: treeOf(node) })
+    } else kids.push({ tag: node.nodeName, attrs: {}, kids: [] })
+  }
+  return kids
+}
+/** The tree as lines, so that two can be compared. The element makes its own key, so each key becomes KEY. */
+function linesOf(parts: (Tree | string)[], key: string | undefined, depth = ''): string {
+  return parts.map((part) => {
+    if (typeof part === 'string') return `${depth}${JSON.stringify(part)}\n`
+    const attrs = Object.entries(part.attrs).sort(([a], [b]) => (a < b ? -1 : 1)).map(([name, value]) => {
+      const [, start, end] = (key != null && (name === 'id' || name === 'href') && /^(#?(?:cite|source)-)[\w-]+(-\d+)$/.exec(value)) || []
+      return ` ${name}=${JSON.stringify(start ? `${start}KEY${end}` : value)}`
+    })
+    return `${depth}<${part.tag}${attrs.join('')}>\n${linesOf(part.kids, key, `${depth}  `)}`
+  }).join('')
+}
+/** The key that the element made. It is read from the first mark. */
+function keyIn(parts: (Tree | string)[]): string | undefined {
+  for (const part of parts) {
+    if (typeof part === 'string') continue
+    const found = part.tag === 'a' ? /^cite-(.+)-\d+$/.exec(part.attrs.id ?? '')?.[1] : keyIn(part.kids)
+    if (found) return found
+  }
+}
+function same(kind: string, one: string, other: string, names: [string, string]): Fault | null {
+  if (one === other) return null
+  const [left, right] = [one.split('\n'), other.split('\n')]
+  const at = left.findIndex((line, index) => line !== right[index])
+  const line = (lines: string[]) => (lines[at < 0 ? left.length : at] ?? '(nothing)').trim().slice(0, 300)
+  return { kind, what: `${names[0]}: ${line(left)}\n${names[1]}: ${line(right)}` }
+}
+
+const live = document.body.appendChild(document.createElement('div'))
+
+function tryOne(made: Case, html: string | null): Result {
+  let slowest = 0
+  const timed = (run: () => void) => {
+    const start = performance.now()
+    run()
+    draw()
+    slowest = Math.max(slowest, performance.now() - start)
+  }
+  let fault: Fault | null = null
+  const text = textOf(made)
+  const { options } = made
+  // An attribute holds the addresses with spaces between, so one with a space in it is two there. Then only the rules are checked.
+  const links = (options.links ?? []).join(' ').split(/\s+/)
+  const alike = !options.links?.some((one) => /\s/.test(one)) && options.key != null && html != null
+  const own = { ...options, links }
+
+  // The server's HTML as a page, and as it is when a script puts it into a live page, where a picture starts to load. With a wrong key there is none.
+  let serverLines = ''
+  if (html != null) {
+    const page = treeOf(new DOMParser().parseFromString(`<!doctype html><html><head><title>x</title></head><body><ubc-prose>${html}</ubc-prose><i></i></body></html>`, 'text/html').body)
+    timed(() => { live.innerHTML = html })
+    const server = treeOf(live)
+    serverLines = linesOf(server, options.key)
+    fault = faultOf(() => check(server, { text, options, key: options.key }))
+      ?? same('page', linesOf(page, options.key), linesOf([{ tag: 'ubc-prose', attrs: {}, kids: server }, { tag: 'i', attrs: {}, kids: [] }], options.key), ['as a page', 'with innerHTML'])
+  }
+
+  const make = () => {
+    const prose = document.createElement('ubc-prose') as UbcProse
+    if (options.links) prose.links = links.join(' ')
+    if (options.heading !== undefined) prose.setAttribute('heading', String(options.heading))
+    if (options.from !== undefined) prose.setAttribute('from', String(options.from))
+    if (options.sources) prose.sources = options.sources
+    live.replaceChildren(prose)
+    return prose
+  }
+  const look = (prose: UbcProse, seen: string, more: { arriving?: boolean; written?: Set<string> }) => {
+    const parts = treeOf(prose)
+    const key = keyIn(parts)
+    fault ??= faultOf(() => check(parts, { text: seen, options: own, key, ...more }))
+    return linesOf(parts, key)
+  }
+
+  if (!fault) {
+    const prose = make()
+    timed(() => { prose.text = text })
+    const whole = look(prose, text, {})
+    if (alike) fault ??= same('server', serverLines, whole, ['the server', 'ubc-prose'])
+
+    if (!fault) {
+      const prose = make()
+      if (made.old != null) {
+        prose.text = made.old
+        draw()
+      }
+      prose.writing = true
+      if (made.old != null) {
+        prose.text = ''
+        draw()
+      }
+      const written = new Set<string>()
+      let from = 0
+      for (const to of [...made.cuts, text.length]) {
+        timed(() => {
+          if (made.by === 'add') prose.add(text.slice(from, to))
+          else prose.text = text.slice(0, to)
+        })
+        from = to
+        look(prose, text.slice(0, to), { arriving: true, written })
+        if (fault) {
+          fault = { kind: `${(fault as Fault).kind} while arriving`, what: `after ${JSON.stringify(text.slice(Math.max(0, to - 200), to))}: ${(fault as Fault).what}` }
+          break
+        }
+      }
+      if (!fault) {
+        timed(() => { prose.writing = false })
+        fault = same('streamed', whole, look(prose, text, {}), ['whole', 'streamed'])
+      }
+    }
+  }
+  live.replaceChildren()
+  if (window.ran.length) fault = { kind: 'ran', what: `a script ran: ${window.ran.splice(0).join(', ')}` }
+  return { fault, slowest }
+}
+
+window.tryAll = async (packed, calm) => {
+  const cases = unpack<{ made: Case; html: string | null }[]>(packed)
+  const results: Result[] = []
+  for (const { made, html } of cases) {
+    let result: Result
+    try {
+      result = tryOne(made, html)
+    } catch (error) {
+      frames = []
+      result = { fault: { kind: 'error', what: String((error as Error)?.stack ?? error).slice(0, 600) }, slowest: 0 }
+    }
+    results.push(result)
+    if (result.fault || result.slowest > 1000) break
+  }
+  // One real page for all of them, in a frame. A script, a picture or a refresh in it would show as a request.
+  const frame = document.createElement('iframe')
+  const loaded = new Promise((done) => { frame.onload = done })
+  frame.srcdoc = `<!doctype html><title>x</title>${cases.slice(0, results.length).map(({ html }) => `<ubc-prose>${html ?? ''}</ubc-prose>`).join('\n')}`
+  document.body.append(frame)
+  await loaded
+  // A request comes a moment after the picture that asks for it.
+  await new Promise((done) => setTimeout(done, calm ? 150 : 30))
+  frame.remove()
+  if (window.ran.length) results[results.length - 1]!.fault ??= { kind: 'ran', what: `a script ran: ${window.ran.splice(0).join(', ')}` }
+  return results
+}
