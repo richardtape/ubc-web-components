@@ -57,6 +57,17 @@ Layer 2: shared parts
 Layer 3: one element
   --ubc-header-background | light-dark(var(--ubc-color-text), var(--ubc-color-surface)) | The header of ubc-app.
   --ubc-header-text | light-dark(var(--ubc-color-page), var(--ubc-color-text)) | The words, links and focus ring in the header.
+  --ubc-side-width | 16rem | The width of the column of ubc-app layout="side".
+  --ubc-side-background | var(--ubc-color-surface) | The background of the column.
+  --ubc-side-text | var(--ubc-color-text) | The words, links and focus ring in the column.
+  --ubc-side-edge | transparent | The thin line between the column and the content.
+  --ubc-side-current-background | var(--ubc-color-text) | The link to this page, in the column and in a list of links in the aside.
+  --ubc-side-current-text | var(--ubc-color-page) | The words of that link.
+  --ubc-side-current-edge | var(--ubc-side-current-background, var(--ubc-color-text)) | The thick line at the start of that link.
+  --ubc-aside-width | 18rem | The width of the aside of ubc-app.
+  --ubc-footer-background | var(--ubc-color-page) | The footer of ubc-app.
+  --ubc-footer-text | var(--ubc-color-muted) | The words, links and focus ring in the footer.
+  --ubc-footer-edge | var(--ubc-color-line) | The thin line above the footer.
   --ubc-stage-columns | minmax(0, 1fr) | The columns of ubc-stage. One column puts the question above its answers. Two put it beside them.
   --ubc-stage-padding | 4.5vh 4vw 0 | The space around the page of ubc-stage. In a small window it is always 1.5rem 1.25rem 0.
   --ubc-stage-gap | 3.5vh 5vw | The space between the question and its answers: first when it is above them, then when it is beside them.
@@ -490,14 +501,47 @@ An element sets these values for the elements inside it. Read them, and do not s
      parts that belong to the page, and for a page whose script did not load: then :not(:defined) applies. */
   body:has(ubc-app, ubc-stage) { padding: 0 }
 
-  ubc-app > a[slot="nav"] { display: inline-flex; align-items: center; min-block-size: 2.75rem }
-  ubc-app:defined > a[slot="nav"] {
+  :is(ubc-app > a[slot], ubc-app > :is([slot="nav"], nav[slot]) a, ubc-app > [slot]:not(p) > a) { display: inline-flex; align-items: center; min-block-size: 2.75rem }
+  :is(ubc-app:defined > a[slot="nav"], ubc-app:defined > [slot="nav"] a) {
     max-inline-size: 100%;
     color: inherit;
     text-underline-offset: 0.3em;
   }
-  ubc-app:defined > a[slot="nav"]:focus-visible { outline-color: var(--ubc-header-text, light-dark(var(--ubc-color-page), var(--ubc-color-text))) }
-  ubc-app > a[slot="nav"][aria-current]:not([aria-current="false"]) { font-weight: 800; text-decoration-thickness: 4px }
+  :is(ubc-app:defined > a[slot="nav"], ubc-app:defined > [slot="nav"] a):focus-visible { outline-color: var(--ubc-header-text, light-dark(var(--ubc-color-page), var(--ubc-color-text))) }
+  :is(ubc-app > a[slot="nav"], ubc-app > [slot] a)[aria-current]:not([aria-current="false"]) { font-weight: 800; text-decoration-thickness: 4px }
+
+  /* A group of links in ubc-app: an element that holds a heading and links. */
+  ubc-app > :is(ul, ol)[slot="nav"], ubc-app > :is([slot="nav"], nav[slot]) :is(ul, ol) { margin: 0; padding: 0; list-style: none }
+  ubc-app > [slot="nav"] :is(h2, h3) { margin: 0; font-size: var(--ubc-text-s); letter-spacing: normal; line-height: 1.25 }
+  ubc-app:state(bar) > [slot="nav"]:not(a), ubc-app:state(bar) > [slot="nav"] :is(ul, ol) { display: flex; flex-wrap: wrap; align-items: center; column-gap: 1.5rem }
+  :is(ubc-app:is(:state(column), :state(menu)) > a[slot="nav"], ubc-app:is(:state(column), :state(menu)) > [slot="nav"] a), ubc-app > nav[slot="aside"] a {
+    display: flex;
+    padding-block: var(--ubc-space-2);
+    line-height: 1.25;
+  }
+  :is(ubc-app:is(:state(column), :state(menu)) > a[slot="nav"], ubc-app:is(:state(column), :state(menu)) > [slot="nav"] a):not(:hover, [aria-current]), ubc-app > nav[slot="aside"] a:not(:hover) { text-decoration: none }
+  ubc-app:is(:state(column), :state(menu)) > [slot="nav"]:not(a) ~ [slot="nav"]:not(a) { margin-block-start: var(--ubc-space-4) }
+  ubc-app:is(:state(column), :state(menu)) > [slot="nav"] :is(h2, h3) { padding-block: var(--ubc-space-1) }
+
+  /* Its column, and a list of links in its aside: <nav slot="aside" aria-label="Questions"> */
+  :is(ubc-app:state(column) > a[slot="nav"], ubc-app:state(column) > [slot="nav"] :is(a, h2, h3)), ubc-app > nav[slot="aside"] a { padding-inline: 0.75rem; border-radius: var(--ubc-radius) }
+  :is(ubc-app:state(column) > a[slot="nav"], ubc-app:state(column) > [slot="nav"] a):focus-visible { outline-color: var(--ubc-side-text, var(--ubc-color-text)) }
+  ubc-app > nav[slot="aside"] a { margin-inline: -0.75rem; color: inherit } /* its words start where the heading starts */
+  :is(:is(ubc-app:state(column) > a[slot="nav"], ubc-app:state(column) > [slot="nav"] a), ubc-app > nav[slot="aside"] a)[aria-current]:not([aria-current="false"]) {
+    padding-inline-start: 0.5rem;
+    border-inline-start: 0.25rem solid var(--ubc-side-current-edge, var(--ubc-side-current-background, var(--ubc-color-text)));
+    background: var(--ubc-side-current-background, var(--ubc-color-text));
+    color: var(--ubc-side-current-text, var(--ubc-color-page));
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  ubc-app > [slot="footer"] { margin: 0 }
+  ubc-app > [slot="aside"]:not([slot="aside"] ~ *), ubc-app > [slot="aside"] > :first-child { margin-block-start: 0 }
+  ubc-app > [slot="aside"] ~ :is(div, section, nav)[slot="aside"] { margin-block-start: var(--ubc-space-5) }
+  :is(ubc-app > [slot="aside"] .join-code, ubc-app > .join-code[slot="aside"]) { display: block; font: inherit; font-size: 3.25rem; font-weight: var(--ubc-heading-weight, 800); letter-spacing: 0.06em; line-height: 1.15 }
+  :is(ubc-app > a[slot="footer"], ubc-app > [slot="footer"] a) { color: inherit }
+  :is(ubc-app:defined > a[slot="footer"], ubc-app:defined > [slot="footer"] a):focus-visible { outline-color: var(--ubc-footer-text, var(--ubc-color-muted)) }
 
   ubc-app:not(:defined) { display: block; padding: 0 max(1.25rem, (100% - var(--ubc-page-width, 64rem)) / 2) var(--ubc-space-6) }
   ubc-app:not(:defined)::before {
@@ -514,7 +558,10 @@ An element sets these values for the elements inside it. Read them, and do not s
     line-height: 1.2;
   }
   ubc-app:not(:defined) > a[slot="nav"] { margin-inline-end: var(--ubc-space-4) }
-  ubc-app:not(:defined) > a[slot="nav"] + :not([slot]) { margin-block-start: var(--ubc-space-4) }
+  ubc-app:not(:defined) > [slot="nav"] + :not([slot]) { margin-block-start: var(--ubc-space-4) }
+  ubc-app:not(:defined) > :is([slot="nav"]:not(a), [slot="aside"]) { margin-block-start: var(--ubc-space-4) }
+  ubc-app:not(:defined) > :not([slot="footer"]) + [slot="footer"] { margin-block-start: var(--ubc-space-5) }
+  :is(ubc-app:not(:defined) > a[slot="footer"], ubc-app:not(:defined) > [slot="nav"] > a) { margin-inline-end: var(--ubc-space-4) }
 
   /* A stage has the colours of its own scheme, and the page behind it has them too. */
   :root:has(ubc-stage), ubc-stage { color-scheme: light }
@@ -532,8 +579,9 @@ An element sets these values for the elements inside it. Read them, and do not s
   }
   ubc-stage > [slot="title"] + [slot="title"] { margin-block-start: 0.5em }
   ubc-stage > [slot="aside"] { max-inline-size: 100%; margin: 0 }
-  ubc-stage > [slot="aside"] :is(strong, code) { color: var(--ubc-color-text) }
-  ubc-stage > [slot="aside"] code { font: inherit; font-size: 1.5em; font-weight: var(--ubc-stage-code-weight, 800); letter-spacing: 0.06em; margin-inline-start: 0.1em }
+  ubc-stage > [slot="aside"] :is(strong, code, .join-code), ubc-stage > .join-code[slot="aside"] { color: var(--ubc-color-text) }
+  :is(ubc-stage > [slot="aside"] :is(code, .join-code), ubc-stage > .join-code[slot="aside"]) { font: inherit; font-size: 1.5em; font-weight: var(--ubc-stage-code-weight, 800); letter-spacing: 0.06em; margin-inline-start: 0.1em }
+  :is(ubc-app, ubc-stage) > [slot="aside"] .join-code code, :is(ubc-app, ubc-stage) > .join-code[slot="aside"] code { margin: 0; font: inherit }
   ubc-stage > :not([slot]):not(:has(~ :not([slot]))) { margin-block-end: 0 }
 
   /* A table on a stage, alone or in a chart whose script did not load: large rows. In a row with a name and one more

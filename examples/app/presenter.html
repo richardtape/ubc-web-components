@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live poll, the presenter’s page</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <script type="module" src="/ui/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Live poll" person="Ada Lee" sign-in="signed-out.html" sign-out="signed-out.html" aside-name="This class">
+    <a slot="nav" href="presenter.html">This class</a>
+    <a slot="nav" href="presenter.html?page=question-sets">Question sets</a>
+    <a slot="nav" href="presenter.html?page=reports">Reports</a>
+
+    <h1>Which gas contributes most to Earth’s natural greenhouse effect?</h1>
+    <p>Voting is open. 10 of 24 people have answered.</p>
+    <p><button>Close voting</button> <button class="quiet">Next question</button> <button class="quiet">Hide results</button></p>
+
+    <ubc-chart>
+      <table>
+        <tr><th scope="row">Water vapour</th><td>5</td></tr>
+        <tr><th scope="row">Carbon dioxide</th><td>3</td></tr>
+        <tr><th scope="row">Methane</th><td>1</td></tr>
+        <tr><th scope="row">Ozone</th><td>1</td></tr>
+        <tr><th scope="row">Nitrogen</th><td>0</td></tr>
+      </table>
+    </ubc-chart>
+
+    <div slot="aside">
+      <h2>Join</h2>
+      <p>poll.example.ca <code class="join-code">KMPT</code></p>
+      <a href="../stage/light.html">Open the projector page</a>
+    </div>
+    <nav slot="aside" aria-label="Questions">
+      <h2>Questions</h2>
+      <ol>
+        <li><a href="presenter.html?question=1">What did you find hard this week?</a></li>
+        <li><a href="presenter.html" aria-current="page">Which gas contributes most to Earth’s natural greenhouse effect?</a></li>
+        <li><a href="presenter.html?question=3">Rank these feedback loops</a></li>
+        <li><a href="presenter.html?question=4">How sure are you?</a></li>
+      </ol>
+    </nav>
+  </ubc-app>
+</body>
+</html>

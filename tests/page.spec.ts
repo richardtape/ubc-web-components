@@ -327,6 +327,7 @@ test.describe('ubc-app', () => {
           el.append(Object.assign(document.createElement('a'), { slot: 'nav', href: '/x', textContent: text }))
       }, [name, person])
       await settle(page)
+      await page.getByRole('button', { name: 'Menu', exact: true }).click() // so many links do not fit
       expect((await pageScroll(page))[0]).toBe(0)
       const boxes = await page.locator('ubc-app .who a, ubc-app > [slot="nav"]').evaluateAll((all) => all.map((el) => {
         const { left, right, height } = el.getBoundingClientRect()
