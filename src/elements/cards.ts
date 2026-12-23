@@ -56,8 +56,8 @@ type Card = HTMLLIElement & {
  * The content of the element shows until `items` is set, and when the script does not load. Put a `<ul>` there, with each name in `<small>`.
  * @element ubc-cards
  * @attr {boolean} moderate - Adds a button to hide or show each card, and shows the hidden ones. Use it only on a page that the class does not see.
- * @attr {string} unit - What people wrote, in the plural. The default is "answers". It changes "New answers" and "No answers yet."
- * @fires {CustomEvent<{ id: string, hidden: boolean }>} ubc-hide - A person pressed Hide or Show. The card does not change until `items` says so. A double-click or a held key sends one event. A second tap on Hide before `items` changes sends the same again.
+ * @attr {string} unit - What people wrote, in the plural. The default is "answers". It changes "New answers" and "No answers yet.", and it is the name of the list.
+ * @fires {CustomEvent<{ id: string, hidden: boolean }>} ubc-hide - A person pressed Hide or Show. The card does not change until `items` says so. A double-click on one card, or a held key, sends one event. A second tap on Hide before `items` changes sends the same again.
  * @fires {CustomEvent<null>} ubc-refit - The list needs more or less space. `<ubc-stage>` uses it.
  * @slot - What shows until `items` is set.
  * @slot empty - What shows when there are no cards. The default is "No answers yet."
@@ -122,7 +122,6 @@ export class UbcCards extends UbcElement {
     .is-hidden .hide { visibility: hidden }
     button:hover { text-decoration: underline 2px; text-underline-offset: 0.3em }
     .all { flex: 1 0 auto; display: flex; flex-direction: column }
-    .all:focus { outline: none } /* The focus comes here when the last button goes. It is not a control, so it has no ring. */
   `
   #items: CardItem[] | undefined
   #all = document.createElement('div')
@@ -137,6 +136,8 @@ export class UbcCards extends UbcElement {
   /** The cards that a person pressed, and that did not change yet, with the start of their words. */
   #pressed = new Map<string, string>()
   #results: string[] = []
+  /** What the last click in the list was on. */
+  #clicked: EventTarget | null = null
   #result = makeVoice('status')
   #shown = ''
 
@@ -153,6 +154,7 @@ export class UbcCards extends UbcElement {
     this.#all.tabIndex = -1
     this.#all.role = 'group' // so that it has a name when it gets the focus
     this.#all.append(this.#before, this.#list, this.#empty)
+    this.#all.addEventListener('click', ({ target }) => { this.#clicked = target }) // after the button has read the one before
     this.shadowRoot.append(this.#all, this.#arrivals.region, this.#result.region)
     this.#before.addEventListener('slotchange', () => this.#choose(this.#list.childElementCount))
   }
@@ -229,7 +231,9 @@ export class UbcCards extends UbcElement {
       button.addEventListener('keydown', (event) => { if (event.repeat && event.key === 'Enter') event.preventDefault() }) // a held Enter presses again and again
     }
     // Hide never waits: a card that is hidden by mistake can come back, but words that show too long cannot be taken back.
-    hide.addEventListener('click', ({ detail }) => { if (detail < 2) this.#press(card, id, true) }) // 2 is the second click of a double-click
+    // Only the second click of a double-click on the same button does nothing. The browser also counts a click as the second
+    // one when another card came under the pointer.
+    hide.addEventListener('click', ({ detail }) => { if (detail < 2 || this.#clicked !== hide) this.#press(card, id, true) })
     show.addEventListener('click', ({ detail }) => {
       const time = performance.now()
       const isPointer = detail > 0
