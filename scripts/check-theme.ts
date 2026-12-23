@@ -19,8 +19,9 @@ const controlBackground = 'var(--ubc-control-background, var(--ubc-color-page))'
 const quietText = 'var(--ubc-button-quiet-text, var(--ubc-color-text))'
 const choiceEdge = 'var(--ubc-choice-edge, var(--ubc-control-edge, var(--ubc-color-control)))'
 const choiceBackground = 'var(--ubc-choice-background, var(--ubc-color-surface))'
+const cardsBackground = 'var(--ubc-cards-background, transparent)'
 const messageBackground = 'var(--ubc-message-background, var(--ubc-color-surface))'
-const bar = 'var(--ubc-chart-bar, light-dark(oklch(from var(--ubc-color-action) 0.65 calc(c * 0.85) h), oklch(from var(--ubc-color-action) 0.55 calc(c * 1.5) h)))'
+const bar = 'var(--ubc-chart-bar, light-dark(color(from oklch(from var(--ubc-color-action) 0.65 min(c * 0.85, 0.145) h) xyz-d65 calc(x * 0.2723 / y) 0.2723 calc(z * 0.2723 / y)), color(from oklch(from var(--ubc-color-action) 0.55 min(c * 1.5, 0.156) h) xyz-d65 calc(x * 0.164 / y) 0.164 calc(z * 0.164 / y))))'
 const stripe = 'var(--ubc-table-stripe, var(--ubc-color-surface))'
 const firstColumnText = 'var(--ubc-table-first-column-text, var(--ubc-color-text))'
 const firstColumn = 'var(--ubc-table-first-column-background, transparent)'
@@ -83,13 +84,27 @@ const pairs: Pair[] = [
   { what: 'the words of a message', front: text, back: messageBackground, least: words },
   { what: 'a link in a message', front: 'var(--ubc-color-action)', back: messageBackground, least: words },
   { what: 'the shape of a saved message', front: 'var(--ubc-color-good)', back: messageBackground, least: shapes },
+  { what: 'the question on a stage', front: 'var(--ubc-stage-title-text, var(--ubc-color-text))', back: 'var(--ubc-stage-title-background, transparent)', least: words },
+  { what: 'the smaller line below the question', front: 'var(--ubc-stage-note-text, var(--ubc-color-muted))', back: 'var(--ubc-stage-title-background, transparent)', least: words },
+  { what: 'the words of a card', front: text, back: cardsBackground, least: words },
+  { what: 'a name on a card', front: 'var(--ubc-color-muted)', back: cardsBackground, least: words },
+  { what: 'Hide and Show on a card', front: 'var(--ubc-color-action)', back: cardsBackground, least: words },
+  { what: 'the focus ring on a card', front: 'var(--ubc-color-focus)', back: cardsBackground, least: shapes },
   { what: 'a bar on its track', front: bar, back: track, least: shapes },
   { what: 'words on a bar', front: text, back: bar, least: words, onBar: true },
   { what: 'words on the track of a bar', front: text, back: track, least: words, onBar: true },
 ]
 
-/** Runs in the browser. It returns one line for each problem. */
-function problems(pairs: Pair[]): string[] {
+/** A value to change. `was` is what it holds now, as CSS. `start` is that colour in this scheme, and `shade` is the nearest one of the same hue that passes, when there is one. */
+type Fix = { value: string; was: string; start: string; shade?: string }
+/** Values that check-theme tries on the page, and their CSS. */
+type Given = Record<string, string>
+
+/** Runs in the browser. It returns one line for each pair that fails with the `given` values. With `mustFix`, it also finds a colour for
+ * each value that must change. `set` holds the values that the app sets. */
+function problems({ pairs, set = [], given = {}, mustFix = false }: { pairs: Pair[]; set?: string[]; given?: Given; mustFix?: boolean }): { lines: string[]; fixes: Fix[] } {
+  const root = document.documentElement.style
+  for (const [value, css] of Object.entries(given)) root.setProperty(value, css, 'important')
   const probe = document.body.appendChild(document.createElement('div'))
   const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
   const name = (value: string) => value.match(/--ubc-[\w-]+/)![0]
@@ -108,12 +123,6 @@ function problems(pairs: Pair[]): string[] {
     const [r, g, b] = color.map((part) => (part / 255 <= 0.04045 ? part / 255 / 12.92 : ((part / 255 + 0.055) / 1.055) ** 2.4))
     return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
   }
-  const wrong = (value: string) => {
-    probe.style.setProperty('--probe', value)
-    const real = getComputedStyle(probe).getPropertyValue('--probe').trim()
-    return CSS.supports('color', real) ? undefined : real
-  }
-
   // The bar rises from the bottom of a row. The words end where the room below them starts.
   const height = (value: string) => {
     probe.style.cssText = `position: absolute; block-size: ${value}`
@@ -122,32 +131,160 @@ function problems(pairs: Pair[]): string[] {
   document.body.style.cssText = 'position: relative; block-size: 100px; padding: 0'
   const barIsBehindWords = height('var(--ubc-chart-bar-size, 100%)') > height('var(--ubc-chart-bar-room, 0px)')
 
-  const found = new Set<string>()
-  for (const { what, front, back, under = 'transparent', least, onBar } of pairs) {
-    if (onBar && !barIsBehindWords) continue
-    const notColours = [front, back, under].filter((value) => wrong(value) !== undefined)
-    for (const value of notColours) found.add(`${name(value)} is "${wrong(value)}", and that is not a colour.`)
-    if (notColours.length) continue
+  const failure = ({ what, front, back, under = 'transparent', least, onBar }: Pair) => {
+    if (onBar && !barIsBehindWords) return undefined
     const behind = paint(under, back)
     const over = paint(under, back, front)
     const [a, b] = [light(over), light(behind)]
     const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
-    if (ratio < least)
-      found.add(`${what}: ${name(front)} ${hex(over)} on ${name(back)}${under === 'transparent' ? '' : ` over ${name(under)}`} ${hex(behind)} is ${(Math.floor(ratio * 100) / 100).toFixed(2)} to 1. It must be at least ${least} to 1.`)
+    if (ratio >= least) return undefined
+    return `${what}: ${name(front)} ${hex(over)} on ${name(back)}${under === 'transparent' ? '' : ` over ${name(under)}`} ${hex(behind)} is ${(Math.floor(ratio * 100) / 100).toFixed(2)} to 1. It must be at least ${least} to 1.`
   }
-  return [...found]
+  const failing = () => pairs.filter((pair) => failure(pair) !== undefined)
+
+  const hopeless = new Set<string>()
+  /** The value to change: first one that the app sets for the colour in front, then that colour itself, then the colour behind it.
+      When the app sets only the colour behind, that one is first. */
+  const toChange = ({ what, front, back }: Pair) => {
+    const own = (value: string) => value.match(/--ubc-[\w-]+/g)!.filter((each) => set.includes(each)).map((each) => ({ value: each, was: `var(${each})` }))
+    const [inFront, behind, itself] = [own(front), own(back), { value: name(front), was: front }]
+    const all = inFront.length ? [...inFront, itself, ...behind] : [...behind, itself]
+    return all.find(({ value }) => !hopeless.has(`${value} ${what}`)) ?? all[0]!
+  }
+  const fixes: Fix[] = []
+  /** Tries shades of the same hue, the nearest first, on the real values. So it also sees what follows from this value. */
+  const nearest = (value: string, start: string, pair: Pair, before: Pair[]) => {
+    probe.style.color = `oklch(from ${start} l c h)`
+    const now = Number(getComputedStyle(probe).color.match(/[\d.]+/)![0])
+    for (let step = 0.004; step < 1; step += 0.004)
+      for (const lightness of [now - step, now + step]) {
+        if (lightness < 0 || lightness > 1) continue
+        const shade = hex(paint(`oklch(from ${start} ${lightness} c h)`))
+        root.setProperty(value, shade, 'important')
+        if (failure(pair) !== undefined) continue
+        // A pair that fails only now is all right when another value of the app is the one to change for it, later.
+        const isLater = (other: string) => set.includes(other) && !fixes.some((fix) => fix.value === other)
+        if (failing().every((each) => toChange(each).value !== value && (before.includes(each) || isLater(toChange(each).value)))) return shade
+      }
+    if (given[value]) root.setProperty(value, given[value], 'important')
+    else root.removeProperty(value)
+    return undefined
+  }
+
+  const lines = pairs.map(failure).filter((line) => line !== undefined)
+  let left = mustFix ? failing() : []
+  while (left.length) {
+    const open = left.filter((pair) => !fixes.some(({ value }) => value === toChange(pair).value))
+    // First a value that the app sets for what is behind, then one for what is in front. The others can follow from these.
+    const isOwn = (pair: Pair) => set.includes(toChange(pair).value)
+    const next = open.find((pair) => isOwn(pair) && pair.back.includes(`${toChange(pair).value})`)) ?? open.find(isOwn) ?? open[0]
+    if (!next) break
+    const { value, was } = toChange(next)
+    const start = hex(paint(was))
+    const shade = nearest(value, start, next, left)
+    const key = `${value} ${next.what}`
+    if (!shade && !hopeless.has(key)) {
+      hopeless.add(key)
+      continue
+    }
+    fixes.push({ value, was, start, shade })
+    left = failing()
+  }
+  for (const value of [...Object.keys(given), ...fixes.map(({ value }) => value)]) root.removeProperty(value)
+  probe.remove()
+  return { lines, fixes }
 }
 
+/** Runs in the browser. It returns a colour as the page has it with the `given` values: `#00703c`, or as the browser says it when it is not opaque. */
+function holds({ color, given = {} }: { color: string; given?: Given }): string {
+  const root = document.documentElement.style
+  for (const [value, css] of Object.entries(given)) root.setProperty(value, css, 'important')
+  const probe = document.body.appendChild(document.createElement('div'))
+  probe.style.color = color
+  const { color: real } = getComputedStyle(probe)
+  probe.remove()
+  for (const value of Object.keys(given)) root.removeProperty(value)
+  const canvas = document.createElement('canvas').getContext('2d')!
+  canvas.fillStyle = real
+  canvas.fillRect(0, 0, 1, 1)
+  const [red, green, blue, alpha] = canvas.getImageData(0, 0, 1, 1).data
+  return alpha! < 255 ? real : '#' + [red!, green!, blue!].map((part) => part.toString(16).padStart(2, '0')).join('')
+}
+
+/** Runs in the browser. */
+function contrastOf(colors: [string, string]): number {
+  const [a, b] = colors.map((color) => {
+    const [red, green, blue] = [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16) / 255).map((part) => (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4))
+    return 0.2126 * red! + 0.7152 * green! + 0.0722 * blue! + 0.05
+  }) as [number, number]
+  return Math.max(a, b) / Math.min(a, b)
+}
+
+/** What a value can hold: each CSS property that takes what theme.css has there, and that as an example. */
+type Kind = { properties: string[]; example: string }
+
+/** Runs in the browser, on a page with theme.css alone. */
+function kindsOf(defaults: Record<string, string>): Record<string, Kind> {
+  const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
+  const hex = (color: string) => {
+    probe.style.color = color
+    canvas.fillStyle = getComputedStyle(probe).color
+    canvas.fillRect(0, 0, 1, 1)
+    return '#' + [...canvas.getImageData(0, 0, 1, 1).data].slice(0, 3).map((part) => part.toString(16).padStart(2, '0')).join('')
+  }
+  const probe = document.body.appendChild(document.createElement('div'))
+  const all = ['color', 'font-family', 'font-weight', 'line-height', 'letter-spacing', 'font-size', 'inline-size', 'max-inline-size', 'padding', 'gap', 'border-width', 'border-radius', 'grid-template-columns', 'justify-content', 'align-items']
+  return Object.fromEntries(Object.entries(defaults).map(([value, css]) => {
+    probe.style.setProperty('--probe', css)
+    const real = getComputedStyle(probe).getPropertyValue('--probe').trim()
+    const properties = all.filter((property) => CSS.supports(property, real))
+    return [value, { properties, example: properties.includes('color') ? hex(real) : real }]
+  }))
+}
+
+/** Runs in the browser. It returns a line for each value of the app that is a mistake. */
+function mistakes({ set, kinds }: { set: { name: string; css: string }[]; kinds: Record<string, Kind> }): string[] {
+  const found = new Map<string, string>()
+  const probe = document.body.appendChild(document.createElement('div'))
+  const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
+  const paint = (color: string) => {
+    probe.style.color = color
+    canvas.clearRect(0, 0, 1, 1)
+    canvas.fillStyle = getComputedStyle(probe).color
+    canvas.fillRect(0, 0, 1, 1)
+    const [red, green, blue, alpha] = canvas.getImageData(0, 0, 1, 1).data
+    return { alpha: alpha!, hex: '#' + [red!, green!, blue!].map((part) => part.toString(16).padStart(2, '0')).join('') }
+  }
+  for (const { name } of set) {
+    const kind = kinds[name]
+    const real = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+    const isColour = kind?.properties.includes('color')
+    const example = kind?.example
+    const line = !kind ? `There is no value ${name}. The comment at the top of theme.css lists each one.`
+      : !real ? `${name} is empty. Write a value such as ${example}.`
+      : !kind.properties.some((property) => CSS.supports(property, real)) ? `${name} is "${real}", and that ${isColour ? 'is not a colour. Write a colour' : 'does not work there. Write a value'} such as ${example}.`
+      : name.startsWith('--ubc-color-') && paint(real).alpha < 255 ? `${name} is "${real}", and a part of what is behind it shows through. It must be opaque, such as ${paint(real).alpha ? paint(`rgb(from ${real} r g b)`).hex : example}.`
+      : undefined
+    if (line) found.set(name, line)
+  }
+  probe.remove()
+  // A value that reads another one is wrong because that one is wrong.
+  return set.filter(({ name, css }) => found.has(name) && !(css.match(/--ubc-[\w-]+/g) ?? []).some((other) => other !== name && found.has(other))).map(({ name }) => found.get(name)!)
+}
+
+/** A value that the app sets. `where` is the rule and the file. */
+type Setting = { name: string; css: string; where: string; reaches: boolean }
+
 /** Runs in the browser. It returns each `--ubc-` value that the sheets of the app set, and whether it reaches :root now. */
-function settings(): { value: string; reaches: boolean }[] {
-  const found: { value: string; reaches: boolean }[] = []
+function settings(): Setting[] {
+  const found: Setting[] = []
 
   const read = (sheet: CSSStyleSheet) => {
     const file = decodeURIComponent(new URL(sheet.href!).pathname)
 
     const add = (style: CSSStyleDeclaration, selector: string, applies: boolean, where: string) => {
       const reaches = applies && document.documentElement.matches(selector)
-      for (const name of style) if (name.startsWith('--ubc-')) found.push({ value: `${name} in "${where}${selector}" (${file})`, reaches })
+      for (const name of style) if (name.startsWith('--ubc-')) found.push({ name, css: style.getPropertyValue(name), where: `"${where}${selector}" (${file})`, reaches })
     }
     const walk = (rules: CSSRuleList, parent: string, applies: boolean, where: string) => {
       for (const rule of rules) {
@@ -215,18 +352,21 @@ if (!theme) stop('check-theme cannot find theme.css.')
 
 // The browser gets each file by URL, so a relative @import works. Nothing comes from the network.
 const origin = 'http://check-theme.test'
-const links = [theme, ...sheets].map((path) => `<link rel="stylesheet" href="${origin}${pathToFileURL(path).pathname.replaceAll('&', '&amp;')}">`)
-const html = `<!doctype html><html lang="en"><head>${links.join('')}</head><body></body></html>`
+const pageOf = (paths: string[]) => {
+  const links = paths.map((path) => `<link rel="stylesheet" href="${origin}${pathToFileURL(path).pathname.replaceAll('&', '&amp;')}">`)
+  return `<!doctype html><html lang="en"><head>${links.join('')}</head><body></body></html>`
+}
 
 const browser = await openBrowser()
-const failures: string[] = []
-const reached = new Map<string, boolean>()
-for (const colorScheme of ['light', 'dark'] as const) {
+/** A page with these stylesheets. */
+async function openTab(colorScheme: 'light' | 'dark', paths: string[]) {
   const tab = await browser.newPage({ colorScheme })
+  if (!(await tab.evaluate(() => CSS.supports('color', 'oklch(from red l c h)'))))
+    stop('The browser that check-theme found is too old: it cannot make one colour from another. Use a newer Chrome or Edge, or run: npx playwright-core install chromium')
   const missing: string[] = []
   await tab.route('**/*', async (route) => {
     const url = new URL(route.request().url())
-    if (url.href === `${origin}/`) return route.fulfill({ body: html, contentType: 'text/html; charset=utf-8' })
+    if (url.href === `${origin}/`) return route.fulfill({ body: pageOf(paths), contentType: 'text/html; charset=utf-8' })
     const isSheet = route.request().resourceType() === 'stylesheet'
     try {
       if (!isSheet || url.origin !== origin) throw new Error('not a stylesheet on this computer')
@@ -238,17 +378,116 @@ for (const colorScheme of ['light', 'dark'] as const) {
   })
   await tab.goto(`${origin}/`)
   if (missing.length) stop(`An @import did not load, so nothing was checked:\n  ${missing.join('\n  ')}\ncheck-theme reads files on this computer only. Give @import a path relative to its stylesheet.`)
-  for (const { value, reaches } of await tab.evaluate(settings)) reached.set(value, reaches || reached.get(value) === true)
-  for (const problem of await tab.evaluate(problems, pairs)) failures.push(`FAIL ${colorScheme}: ${problem}`)
+  return tab
+}
+
+/** Each named value and what theme.css has there: the list at its top, then the base values. */
+const css = readFileSync(theme, 'utf8')
+const defaults = Object.fromEntries([
+  ...[...css.matchAll(/^\s*(--ubc-[\w-]+) \| (.+?) \| /gm)].map(([, name, fallback]) => [name!, fallback!]),
+  ...[...css.matchAll(/^\s*(--ubc-[\w-]+)\s*:/gm)].map(([, name]) => [name!, `var(${name})`]),
+])
+const [plain, light, dark] = await Promise.all([openTab('light', [theme]), openTab('light', [theme, ...sheets]), openTab('dark', [theme, ...sheets])])
+const tabs = { light, dark }
+const schemes = ['light', 'dark'] as const
+const settingsIn = { light: await light.evaluate(settings), dark: await dark.evaluate(settings) }
+const setIn = (scheme: 'light' | 'dark') => [...new Map(settingsIn[scheme].filter(({ reaches }) => reaches).map(({ name, css }) => [name, { name, css }])).values()]
+const own = new Set(schemes.flatMap((scheme) => setIn(scheme).map(({ name }) => name)))
+
+const failures: string[] = []
+const after: string[] = [] // what to do
+const kinds = await plain.evaluate(kindsOf, defaults)
+for (const scheme of schemes)
+  for (const line of await tabs[scheme].evaluate(mistakes, { set: setIn(scheme), kinds })) if (!failures.includes(`FAIL: ${line}`)) failures.push(`FAIL: ${line}`)
+
+// A mistake makes many pairs wrong. So the pairs are measured only when there is none.
+if (!failures.length) {
+  const passes = async (given: Given) => (await Promise.all(schemes.map((scheme) => tabs[scheme].evaluate(problems, { pairs, given })))).every(({ lines }) => !lines.length)
+
+  // Each round tries what the rounds before it found, in light and in dark. So the advice is whole only when a round finds nothing.
+  const given: Given = {}
+  const firstShade: Record<string, string> = {}
+  const impossible = new Set<string>()
+  let isWhole = false
+  for (let round = 0; round < 4 && !isWhole; round++) {
+    const fixes = new Map<string, { light?: Fix; dark?: Fix }>()
+    isWhole = true
+    for (const scheme of schemes) {
+      const { lines, fixes: here } = await tabs[scheme].evaluate(problems, { pairs, set: [...setIn(scheme).map(({ name }) => name), ...Object.keys(given)], given, mustFix: true })
+      if (round === 0) failures.push(...lines.map((line) => `FAIL ${scheme}: ${line}`))
+      if (lines.length) isWhole = false
+      for (const fix of here) fixes.set(fix.value, { ...fixes.get(fix.value), [scheme]: fix })
+    }
+    let isNew = false
+    for (const [value, both] of fixes) {
+      const { was } = (both.light ?? both.dark)!
+      firstShade[value] ??= (both.light ?? both.dark)!.start
+      const [inLight, inDark] = await Promise.all(schemes.map((scheme) => both[scheme] ? both[scheme].shade : tabs[scheme].evaluate(holds, { color: was, given })))
+      if (!inLight || !inDark) {
+        impossible.add(value)
+        continue
+      }
+      const shades = inLight === inDark ? inLight : `light-dark(${inLight}, ${inDark})`
+      if (given[value] !== shades) isNew = true
+      given[value] = shades
+    }
+    if (!isNew) break
+  }
+  const declarations = (values: Given) => Object.entries(values).map(([value, css]) => `  ${value}: ${css};`)
+  const causes = Object.keys(given).length
+  if (failures.length) after.push(`${failures.length} ${failures.length === 1 ? 'pair fails' : 'pairs fail'}.${!isWhole ? '' : causes === 1 ? ' One value is the cause.' : ` ${causes} values are the cause.`}`)
+  if (Object.keys(given).length)
+    after.push('', isWhole ? 'Change these values. Each colour is the nearest shade of the same hue that passes.' : 'Change these values. They help, but they are not enough.', ...declarations(given))
+  for (const value of impossible)
+    if (!isWhole && !given[value]) after.push(`  ${value} has no shade of this hue that passes. Change the colour behind it, or the colour in front of it, too.`)
+
+  const darkWords = (color: string) => light.evaluate(holds, { color: `oklch(from ${color} 0.248 calc(c * 0.46) h)` })
+  const header = firstShade['--ubc-header-background']
+  if (header && given['--ubc-header-background'] && !own.has('--ubc-header-text')) {
+    const { '--ubc-header-background': _, ...others } = given
+    const words = { '--ubc-header-text': await darkWords(header) }
+    if (await passes({ ...others, ...words })) after.push(`Or keep ${header}, and give it dark words:`, ...declarations(words))
+  }
+
+  /** The colour that the app gives to links. When it fails, the brand value is a shorter way. */
+  const brand = own.has('--ubc-color-action') ? firstShade['--ubc-color-action'] : undefined
+  if (brand) {
+    const { '--ubc-color-action': _, ...others } = given
+    const link = css.match(/--ubc-color-action: ([^;]+);/)![1]! // what theme.css has, as if the app did not set it
+    const asBrand = { '--ubc-color-brand': brand }
+    if (await passes({ ...others, ...asBrand, '--ubc-color-action': link })) {
+      after.push('', `Is ${brand} your brand colour? Then remove --ubc-color-action, and set this. We make the shades that pass.`, ...declarations(asBrand))
+      const inHeader = { '--ubc-header-background': brand, '--ubc-header-text': await darkWords(brand) }
+      if (await passes({ ...others, ...asBrand, '--ubc-color-action': link, ...inHeader }))
+        after.push('This colour is bright, so it cannot be words or links on a light page. Keep it for a place that holds dark words, such as the header.', ...declarations(inHeader))
+    }
+  }
+
+  // The app sets the brand colour, and links do not have it.
+  if (own.has('--ubc-color-brand') && !own.has('--ubc-color-action')) {
+    const inBoth = await Promise.all(schemes.map((scheme) => Promise.all(['var(--ubc-color-brand)', 'var(--ubc-color-action)', page, surface].map((color) => tabs[scheme].evaluate(holds, { color })))))
+    for (const [at, scheme] of schemes.entries()) {
+      const [real, link, onPage, onSurface] = inBoth[at] as [string, string, string, string]
+      if (real === link) continue
+      const ratios = await Promise.all([onPage, onSurface].map((back) => light.evaluate(contrastOf, [real, back] as [string, string])))
+      const worst = Math.min(...ratios)
+      const start = `In ${scheme}, links and buttons use ${link}, not ${real}`
+      after.push(worst < words
+        ? `${start}: on ${ratios[0] === worst ? onPage : onSurface} it is ${(Math.floor(worst * 100) / 100).toFixed(2)} to 1, and words need ${words} to 1.`
+        : `${start}. Your colour passes too. To use it, set --ubc-color-action: ${scheme === 'light' ? `light-dark(${real}, ${inBoth[1]![1]})` : `light-dark(${inBoth[0]![1]}, ${real})`};`)
+    }
+  }
 }
 await browser.close()
 
+const reached = new Map<string, boolean>()
+for (const { name, where, reaches } of schemes.flatMap((scheme) => settingsIn[scheme])) reached.set(`${name} in ${where}`, reaches || reached.get(`${name} in ${where}`) === true)
 const unchecked = [...reached].filter(([, reaches]) => !reaches).map(([value]) => `NOT CHECKED: ${value}`)
-const lines = [...failures, ...unchecked, '']
-if (failures.length) lines.push(`${failures.length} to fix.`)
+const lines = failures.length || unchecked.length ? [...failures, ...unchecked, ''] : ['Every pair passes in light and in dark.']
+lines.push(...after)
 if (unchecked.length)
   lines.push(`${unchecked.length} not checked. These values do not reach :root, and check-theme checks only the values on :root.`,
     'If the selector is a mistake, use :root. If the values are for one part of a page, put them on :root in a separate stylesheet and check that.')
 // One write, so that `check-theme | head` does not break the pipe.
-console.log(failures.length || unchecked.length ? lines.join('\n') : 'Every pair passes in light and in dark.')
+console.log(lines.join('\n').trimEnd())
 process.exitCode = failures.length ? 1 : unchecked.length ? 2 : 0

@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { adjust, contrast, expectFitted, pageScroll, settle, spacing, visit, wcag } from './look.ts'
+import { adjust, contrast, expectFitted, pageScroll, settle, shown, spacing, visit, wcag } from './look.ts'
 import { open } from './open.ts'
 import { declared, documented } from './values.ts'
 
@@ -57,7 +57,7 @@ const isDrawn = async (page: Page, color: string, area: { x: number; y: number; 
     const wanted = color!.match(/\d+/g)!.map(Number)
     for (let at = 0; at < data.length; at += 4) if (wanted.every((part, i) => Math.abs(part - data[at + i]!) < 12)) return true
     return false
-  }, [picture, color])
+  }, [picture, `rgb(${shown(color)})`])
   await blank.close()
   return found
 }
@@ -344,7 +344,7 @@ for (const media of ['print', 'forced colours'] as const)
     await write(page, headings, ':root { --ubc-table-first-row-background: #002145; --ubc-table-first-row-text: #ffffff; --ubc-table-first-row-line: #ffffff; --ubc-table-first-row-line-width: 0px }')
     const [line] = await lineBelow(page, 'thead tr')
     expect(line).toMatch(/^1px solid/)
-    expect(contrast(line!.slice(line!.indexOf('rgb')), 'rgb(255, 255, 255)')).toBeGreaterThan(4.5)
+    expect(contrast(line!.replace('1px solid ', ''), 'rgb(255, 255, 255)')).toBeGreaterThan(4.5)
     await page.emulateMedia({ media: 'screen', forcedColors: 'none' })
     expect(await lineBelow(page, 'thead tr')).toEqual([null])
   })

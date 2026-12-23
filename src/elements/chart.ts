@@ -68,7 +68,7 @@ export class UbcChart extends UbcElement {
       grid-template-columns: minmax(0, 1fr) fit-content(60%);
       gap: 0.75em;
       align-items: var(--ubc-chart-words-align, center);
-      min-block-size: 3rem;
+      min-block-size: var(--ubc-chart-row-height, 3rem);
       padding: max(0.25em, 0.5rem) var(--ubc-chart-words-inset, max(0.8em, 1rem));
       padding-block-end: calc(max(0.25em, 0.5rem) + var(--ubc-chart-bar-room, 0px));
     }
@@ -86,7 +86,8 @@ export class UbcChart extends UbcElement {
       position: absolute;
       inset-block: 0;
       inset-inline-start: 0;
-      background: var(--ubc-chart-bar, light-dark(oklch(from var(--ubc-color-action) 0.65 calc(c * 0.85) h), oklch(from var(--ubc-color-action) 0.55 calc(c * 1.5) h)));
+      border-radius: var(--ubc-chart-bar-radius, 0px);
+      background: var(--ubc-chart-bar, light-dark(color(from oklch(from var(--ubc-color-action) 0.65 min(c * 0.85, 0.145) h) xyz-d65 calc(x * 0.2723 / y) 0.2723 calc(z * 0.2723 / y)), color(from oklch(from var(--ubc-color-action) 0.55 min(c * 1.5, 0.156) h) xyz-d65 calc(x * 0.164 / y) 0.164 calc(z * 0.164 / y))));
     }
     .label { font-weight: var(--ubc-chart-label-weight, 650) }
     .count { font-weight: var(--ubc-chart-count-weight, 800); font-variant-numeric: tabular-nums; text-align: end }

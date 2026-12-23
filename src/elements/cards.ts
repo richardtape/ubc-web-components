@@ -75,7 +75,7 @@ export class UbcCards extends UbcElement {
       flex: 1 0 auto;
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--ubc-cards-column, 17em)), 1fr));
-      column-gap: 2em;
+      gap: var(--ubc-cards-gap, 0px 2em);
       margin: 0;
       padding: 0;
       list-style: none;
@@ -88,7 +88,10 @@ export class UbcCards extends UbcElement {
       gap: 0.5rem 1rem;
       min-inline-size: 0;
       padding-block: 0.6em 0.8em;
+      padding-inline: var(--ubc-cards-padding, 0px);
       border-block-start: 1px solid var(--ubc-cards-line, var(--ubc-color-line));
+      border-radius: var(--ubc-cards-radius, 0px);
+      background: var(--ubc-cards-background, transparent);
     }
     .words { flex: 1 1 10em; min-inline-size: 0; overflow-wrap: anywhere; text-align: start } /* Firefox puts the words of a list on the side of the page's language */
     p { max-inline-size: 34em; margin: 0 }

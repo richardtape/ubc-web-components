@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { contrast } from './look.ts'
 import { adjust, background, checkExamples, listen, pass, settle, sideways, stopClock, visit, words } from './pages.ts'
 
 type Card = { id: string; text: string; by?: string | null; hidden?: boolean }
@@ -265,14 +266,10 @@ test.describe('hiding', () => {
         expect((await heard(page) as { id: string }[]).at(-1)!.id).toBe(id)
         const ring = await buttons.nth(Number(id[1]) - 1).evaluate((el) => {
           const { outlineStyle, outlineWidth, outlineColor } = getComputedStyle(el)
-          const shades = [outlineColor, getComputedStyle(document.body).backgroundColor].map((color) => {
-            const [r, g, b] = color.match(/[\d.]+/g)!.map((part) => Number(part) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
-            return 0.2126 * r! + 0.7152 * g! + 0.0722 * b! + 0.05
-          })
-          return { line: `${outlineStyle} ${outlineWidth}`, ratio: Math.max(...shades) / Math.min(...shades) }
+          return { line: `${outlineStyle} ${outlineWidth}`, color: outlineColor, page: getComputedStyle(document.body).backgroundColor }
         })
         expect(ring.line).toBe('solid 3px')
-        expect(ring.ratio).toBeGreaterThanOrEqual(3)
+        expect(contrast(ring.color, ring.page)).toBeGreaterThanOrEqual(3)
       }
     }
   })
