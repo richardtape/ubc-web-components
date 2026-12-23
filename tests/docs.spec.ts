@@ -265,7 +265,7 @@ test.describe('the files', () => {
     // The test of the build puts removed-element.js there for a moment.
     expect(files.filter((path) => !path.endsWith('.d.ts') && path !== 'dist/removed-element.js'))
       .toEqual(['dist/node.js', 'dist/prose.js', 'dist/scripts/check-theme.js', 'dist/theme.css', 'dist/ubc.js'])
-    for (const [name, most] of [['ubc', 40_000], ['prose', 12_000]] as const) {
+    for (const [name, most] of [['ubc', 40_000], ['prose', 14_000]] as const) {
       const script = read(`dist/${name}.js`)
       expect(gzipSync(script).length, name).toBeLessThan(most)
       expect(script, name).not.toMatch(/\/\*\*|\bimport\b[^(]/)

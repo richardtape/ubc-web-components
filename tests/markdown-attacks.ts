@@ -377,6 +377,34 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       expect(new Set(filled)).toEqual(new Set(['ours']))
     })
 
+    test('4: no value of an app for the first row of its tables gives a text a filled band', async ({ page }) => {
+      const table = read('| Sources |\n|---|\n| This quotation is in the source. |')
+      const app = '<table id="app"><thead><tr><th>A</th></tr></thead><tbody><tr><td>1</td></tr></tbody></table>'
+      const values = '{ --ubc-table-first-row-background: rgb(0, 33, 69); --ubc-table-first-row-text: rgb(255, 255, 255) }'
+      const look = () => page.evaluate(() => ['ubc-prose th', '#app th'].map((each) => { const { backgroundColor, color } = getComputedStyle(document.querySelector(each)!); return [backgroundColor, color] }))
+      await paint(page, `<ubc-prose>${table}</ubc-prose>${app}`)
+      const plain = (await look())[0]
+      expect(plain![0]).toBe('rgba(0, 0, 0, 0)')
+      for (const place of [':root', 'body', 'ubc-prose', 'table', 'thead', 'th']) {
+        await page.evaluate((css) => { const sheet = new CSSStyleSheet(); sheet.replaceSync(css); document.adoptedStyleSheets = [sheet] }, `${place} ${values}`)
+        const [ours, theirs] = await look()
+        expect(ours, place).toEqual(plain)
+        if (place !== 'ubc-prose') expect(theirs, place).toEqual(['rgb(0, 33, 69)', 'rgb(255, 255, 255)'])
+      }
+      // Our own example, which fills the first row of the tables in a part of a page.
+      await page.evaluate(async (html) => {
+        document.adoptedStyleSheets = []
+        const sheet = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/examples/theme/tables.css' })
+        const loaded = new Promise((done) => { sheet.onload = done })
+        document.head.append(sheet)
+        await loaded
+        document.querySelector('#place')!.innerHTML = `<div class="strong-headings">${html}</div>`
+      }, `<ubc-prose>${table}</ubc-prose>${app}`)
+      const [ours, theirs] = await look()
+      expect(ours).toEqual(plain)
+      expect(theirs![0]).toBe('rgb(0, 33, 69)')
+    })
+
     test('5: words are an own address only when they are plain, and such a link stands apart from the words around it', () => {
       for (const address of ['https://ubc.ca/notes/\u05d0/www.evil.example/pay', '/notes/\u05e9/bank.example', 'https://ubc.ca/é']) expect(read(`\u05d0 [${address}](${address})`)).not.toContain('<a ')
       for (const text of ['[https://ubc.ca/x](https://ubc.ca/x)', '[/notes/3](/notes/3)', 'https://ubc.ca/x', '[ubc.ca](https://ubc.ca/x)']) expect(read(`\u05d0 ${text}`)).toMatch(/<a href="[^"]*" rel="[^"]*" dir="ltr">/)

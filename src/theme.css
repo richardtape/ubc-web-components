@@ -391,6 +391,11 @@ An element sets these values for the elements inside it. Read them, and do not s
   :where(th[scope="row"]) :focus-visible { outline-color: var(--ubc-table-first-column-text, var(--ubc-color-text)) }
   :where(thead:has(th) :is(th, td), th[scope^="col"]) :focus-visible { outline-color: var(--ubc-table-first-row-text, var(--ubc-color-text)) }
 
+  /* A table that markdownToHtml made does not take the colours of the first row. A filled band is the sign of our own list of sources,
+     and with these values a text could make one. */
+  :where(.ubc-simple thead th) { background: none; color: var(--ubc-color-text) }
+  :where(.ubc-simple thead th) :focus-visible { outline-color: var(--ubc-color-focus) }
+
   /* In a chart, a table shows when the script does not load. There a stripe would look like a full bar. So it has lines. */
   :where(ubc-chart tbody > tr) { background: none }
   :where(ubc-chart tbody > tr > :not([scope^="col"])) { border-block-end-color: var(--ubc-color-line) }
