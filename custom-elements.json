@@ -975,7 +975,7 @@
               "type": {
                 "text": "\"empty\"|\"saved\"|\"failed\"|\"info\""
               },
-              "description": "The default is \"info\". \"saved\" goes after 6 s, unless it holds a link, a button or another control. The time stops while the pointer or the focus is on it. It then sets its own `hidden`. New words, or `hidden = false`, show it again. \"failed\" stays until the page changes it, and a screen reader says it at once. \"empty\" is for a place with nothing in it. Put a heading first, then one sentence, then the button that starts.",
+              "description": "The default is \"info\". \"saved\" stays for 6 s, and then until the person next presses a key or the pointer, anywhere in the page. So a person has the time to read it. The time stops while the pointer or the focus is on it. It does not go when it holds a link, a button or another control. It then sets its own `hidden`. New words, or `hidden = false`, show it again. \"failed\" stays until the page changes it, and a screen reader says it at once. \"empty\" is for a place with nothing in it. Put a heading first, then one sentence, then the button that starts.",
               "fieldName": "kind"
             }
           ],
@@ -987,7 +987,7 @@
               "type": {
                 "text": "\"empty\"|\"saved\"|\"failed\"|\"info\" | null"
               },
-              "description": "The default is \"info\". \"saved\" goes after 6 s, unless it holds a link, a button or another control. The time stops while the pointer or the focus is on it. It then sets its own `hidden`. New words, or `hidden = false`, show it again. \"failed\" stays until the page changes it, and a screen reader says it at once. \"empty\" is for a place with nothing in it. Put a heading first, then one sentence, then the button that starts."
+              "description": "The default is \"info\". \"saved\" stays for 6 s, and then until the person next presses a key or the pointer, anywhere in the page. So a person has the time to read it. The time stops while the pointer or the focus is on it. It does not go when it holds a link, a button or another control. It then sets its own `hidden`. New words, or `hidden = false`, show it again. \"failed\" stays until the page changes it, and a screen reader says it at once. \"empty\" is for a place with nothing in it. Put a heading first, then one sentence, then the button that starts."
             },
             {
               "kind": "field",
@@ -995,7 +995,7 @@
               "type": {
                 "text": "boolean | 'until-found'"
               },
-              "description": "Whether the message is hidden. A \"saved\" message sets this when its 6 s are over.\nSet it to `false` each time something is saved. A message that went shows again, and a screen reader says it.\nA \"saved\" message that still shows has all of its 6 s again, and is not said again.\nDo not set it in a function that draws the page again and again."
+              "description": "Whether the message is hidden. A \"saved\" message sets this when it goes, at the first press after 6 s.\nSet it to `false` each time something is saved. A message that went shows again, and a screen reader says it.\nA \"saved\" message that still shows has all of its 6 s again, and is not said again.\nAfter `true`, `false` always shows a new message, also when both are in one task. Do this before each try that can fail.\nDo not set it in a function that draws the page again and again."
             }
           ],
           "events": [],
@@ -1656,6 +1656,11 @@
               "name": "--ubc-space-2",
               "description": "Between two buttons.",
               "default": "0.5rem"
+            },
+            {
+              "name": "--ubc-space-3",
+              "description": "Between two paragraphs.",
+              "default": "1rem"
             },
             {
               "name": "--ubc-space-4",

@@ -14,8 +14,10 @@ type Kind = keyof typeof shapes
 const controls = 'a, button, input, select, textarea, summary, iframe, [tabindex], [contenteditable], [controls]'
 const hasControl = (element: Element) => [...element.querySelectorAll('*')].some((each) => each.matches(controls) || each.localName.includes('-'))
 
+/** The least time of a saved message, in ms. */
 const time = 6000
-const onIt = ':hover, :focus-within'
+/** The longest time from the end of a press to its click, in ms. A phone can wait for a second tap. */
+const clickTime = 300
 const svg = <K extends keyof SVGElementTagNameMap>(name: K) => document.createElementNS('http://www.w3.org/2000/svg', name)
 
 /**
@@ -25,7 +27,9 @@ const svg = <K extends keyof SVGElementTagNameMap>(name: K) => document.createEl
  * Or write the words in the page once, with `hidden`, and set `message.hidden = false` each time something is saved.
  * @element ubc-message
  * @attr {"empty"|"saved"|"failed"|"info"} kind - The default is "info".
- *   "saved" goes after 6 s, unless it holds a link, a button or another control. The time stops while the pointer or the focus is on it.
+ *   "saved" stays for 6 s, and then until the person next presses a key or the pointer, anywhere in the page.
+ *   So a person has the time to read it. The time stops while the pointer or the focus is on it.
+ *   It does not go when it holds a link, a button or another control.
  *   It then sets its own `hidden`. New words, or `hidden = false`, show it again.
  *   "failed" stays until the page changes it, and a screen reader says it at once.
  *   "empty" is for a place with nothing in it. Put a heading first, then one sentence, then the button that starts.
@@ -78,18 +82,28 @@ export class UbcMessage extends UbcElement {
   #left: number | undefined
   #started = 0
   #timer: ReturnType<typeof setTimeout> | undefined
+  /** The time is over, and the message waits for a press. This stops the wait. */
+  #wait: AbortController | undefined
+  /** The last pointer on the message was a finger, and it is gone. A browser then keeps `:hover` there until the next touch. */
+  #isLeftByFinger = false
   /** This finds a message that shows or hides with the part of the page around it. */
   #sizes = new ResizeObserver(() => this.changed())
   #changes = new MutationObserver((records) => {
-    const isToggled = records.some(({ target, attributeName }) => target === this && attributeName === 'hidden')
-    const hasNews = records.some(({ attributeName }) => attributeName !== 'hidden')
+    const toggles = records.filter(({ target, attributeName }) => target === this && attributeName === 'hidden')
+    const isToggled = toggles.length > 0
+    // An app hides a message and shows it again before the next drawing, as when a try fails at once. That is a new message too.
+    const isShownAgain = !this.hidden && toggles.some(({ oldValue }) => oldValue !== null)
+    const hasNews = isShownAgain || records.some(({ attributeName }) => attributeName !== 'hidden')
     if (isToggled) this.#hidItself = false // the app decides now
     else if (hasNews) this.#comeBack()
     if (hasNews) this.#isNew = true
     if (isToggled) this.#startAgain()
     this.changed()
   })
-  #hold = () => this.#runClock()
+  #hold = (event: Event) => {
+    if (event instanceof PointerEvent) this.#isLeftByFinger = event.pointerType === 'touch' && event.type === 'pointerleave'
+    this.#runClock()
+  }
   #turn = () => {
     this.#runClock()
     this.changed()
@@ -105,7 +119,7 @@ export class UbcMessage extends UbcElement {
     this.#svg.append(this.#shape)
     this.#box.append(this.#svg, words)
     this.shadowRoot.append(this.#box, this.#polite.region, this.#urgent.region)
-    this.#changes.observe(this, { subtree: true, childList: true, characterData: true, attributeFilter: ['kind', 'hidden'] })
+    this.#changes.observe(this, { subtree: true, childList: true, characterData: true, attributeFilter: ['kind', 'hidden'], attributeOldValue: true })
     for (const name of ['pointerenter', 'pointerleave', 'focusin', 'focusout']) this.addEventListener(name, this.#hold)
   }
 
@@ -121,12 +135,14 @@ export class UbcMessage extends UbcElement {
   disconnectedCallback(): void {
     this.#sizes.disconnect()
     document.removeEventListener('visibilitychange', this.#turn)
+    this.#stop() // it starts again as a new message when it comes back
   }
 
   /**
-   * Whether the message is hidden. A "saved" message sets this when its 6 s are over.
+   * Whether the message is hidden. A "saved" message sets this when it goes, at the first press after 6 s.
    * Set it to `false` each time something is saved. A message that went shows again, and a screen reader says it.
    * A "saved" message that still shows has all of its 6 s again, and is not said again.
+   * After `true`, `false` always shows a new message, also when both are in one task. Do this before each try that can fail.
    * Do not set it in a function that draws the page again and again.
    */
   get hidden(): boolean | 'until-found' { return super.hidden }
@@ -138,6 +154,7 @@ export class UbcMessage extends UbcElement {
   /** The app said `hidden = false`. A clock that runs has all of its time again. It is silent, because an app can draw its page each second. */
   #startAgain(): void {
     if (this.hidden || this.#left === undefined) return
+    this.#wait?.abort()
     clearTimeout(this.#timer)
     this.#timer = undefined
     this.#left = time
@@ -197,30 +214,56 @@ export class UbcMessage extends UbcElement {
     else this.#polite.say(() => words)
   }
 
+  /** A person points at the message, or the focus is in it. */
+  #isInUse(): boolean {
+    return this.matches(':focus-within') || (this.matches(':hover') && !this.#isLeftByFinger)
+  }
+
   /** Runs the clock of a saved message, or stops it while the pointer or the focus is on the message, or the tab is in the background. */
   #runClock(): void {
     if (this.#left === undefined) return
     if (this.#timer !== undefined) this.#left -= Date.now() - this.#started
     clearTimeout(this.#timer)
     this.#timer = undefined
-    if (document.hidden || this.matches(onIt)) return
+    this.#wait?.abort()
+    if (document.hidden || this.#isInUse()) return
+    if (this.#left <= 0) return this.#waitForPress()
     this.#started = Date.now()
     this.#timer = setTimeout(() => {
       this.#timer = undefined
       // A message can come to a pointer that does not move, and then there was no event.
-      if (this.matches(onIt)) this.#left = time
-      else {
-        this.#left = undefined
-        if (this.hidden) return // the app was first
-        super.hidden = true
-        this.#hidItself = true
-        this.#isNew = true // when it shows again
-        this.#changes.takeRecords() // its own change is not news from the app
-      }
-    }, Math.max(0, this.#left))
+      this.#left = this.#isInUse() ? time : 0
+      if (this.#left === 0) this.#waitForPress()
+    }, this.#left)
+  }
+
+  /** People read at different speeds. So the message stays until this person does something else.
+   * It listens at the window, before the rest of the page, so no script can hide the press from it. */
+  #waitForPress(): void {
+    this.#wait = new AbortController()
+    const { signal } = this.#wait
+    const listening = { signal, capture: true }
+    addEventListener('keydown', () => this.#go(), listening)
+    addEventListener('pointerdown', (event) => {
+      if (event.composedPath().includes(this)) return
+      // The page moves when the message goes. So it goes after the click, or the click would land on something else.
+      const goLater = () => { setTimeout(() => { if (!signal.aborted) this.#go() }, clickTime) }
+      for (const end of ['pointerup', 'pointercancel']) addEventListener(end, goLater, { ...listening, once: true })
+    }, listening)
+  }
+
+  #go(): void {
+    this.#wait?.abort()
+    this.#left = undefined
+    if (this.hidden) return // the app was first
+    super.hidden = true
+    this.#hidItself = true
+    this.#isNew = true // when it shows again
+    this.#changes.takeRecords() // its own change is not news from the app
   }
 
   #stop(): void {
+    this.#wait?.abort()
     clearTimeout(this.#timer)
     this.#timer = undefined
     this.#left = undefined
