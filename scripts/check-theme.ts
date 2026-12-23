@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Checks the colours of a theme in a real browser, in light and in dark.
-// It applies theme.css, then each stylesheet you name, in order. It exits 1 when a pair is too close.
-import { existsSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
+// It applies theme.css, then each stylesheet you name, in order.
+// It exits 1 when a pair is too close, and 2 when it cannot check everything.
+import { existsSync, readFileSync } from 'node:fs'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 type Pair = { what: string; front: string; back: string; least: number; onBar?: true }
 
@@ -45,6 +46,7 @@ const pairs: Pair[] = [
   { what: 'the example words in an input', front: 'var(--ubc-color-muted)', back: controlBackground, least: words },
   { what: 'the edge of an input around its background', front: controlEdge, back: controlBackground, least: shapes },
   { what: 'a chosen radio button in its background', front: 'var(--ubc-color-action)', back: controlBackground, least: shapes },
+  { what: 'the edge of an input with an error', front: 'var(--ubc-color-bad)', back: controlBackground, least: shapes },
   { what: 'words in the header', front: 'var(--ubc-header-text, light-dark(var(--ubc-color-page), var(--ubc-color-text)))', back: 'var(--ubc-header-background, light-dark(var(--ubc-color-text), var(--ubc-color-surface)))', least: words },
   { what: 'the words of a choice', front: text, back: choiceBackground, least: words },
   { what: 'the edge of a choice on the page', front: choiceEdge, back: page, least: shapes },
@@ -106,6 +108,49 @@ function problems(pairs: Pair[]): string[] {
   return [...found]
 }
 
+/** Runs in the browser. It returns each `--ubc-` value that the sheets of the app set, and whether it reaches :root now. */
+function settings(): { value: string; reaches: boolean }[] {
+  const found: { value: string; reaches: boolean }[] = []
+
+  const read = (sheet: CSSStyleSheet) => {
+    const file = decodeURIComponent(new URL(sheet.href!).pathname)
+
+    const add = (style: CSSStyleDeclaration, selector: string, applies: boolean, where: string) => {
+      const reaches = applies && document.documentElement.matches(selector)
+      for (const name of style) if (name.startsWith('--ubc-')) found.push({ value: `${name} in "${where}${selector}" (${file})`, reaches })
+    }
+    const walk = (rules: CSSRuleList, parent: string, applies: boolean, where: string) => {
+      for (const rule of rules) {
+        if (rule instanceof CSSStyleRule) {
+          const outer = parent ? `:is(${parent})` : ':root'
+          const inner = rule.selectorText
+          const selector = inner.includes('&') ? inner.replaceAll('&', outer) : parent ? `${outer} :is(${inner})` : inner
+          add(rule.style, selector, applies, where)
+          walk(rule.cssRules, selector, applies, where)
+        } else if (rule instanceof CSSImportRule) {
+          if (rule.styleSheet && matchMedia(rule.media.mediaText).matches) read(rule.styleSheet)
+          else if (rule.styleSheet) walk(rule.styleSheet.cssRules, '', false, `@import ${rule.media.mediaText} `)
+        } else if (rule instanceof CSSMediaRule) {
+          walk(rule.cssRules, parent, applies && matchMedia(rule.conditionText).matches, `${where}@media ${rule.conditionText} `)
+        } else if (rule instanceof CSSSupportsRule) {
+          walk(rule.cssRules, parent, applies && CSS.supports(rule.conditionText), `${where}@supports ${rule.conditionText} `)
+        } else if (rule instanceof CSSLayerBlockRule) {
+          walk(rule.cssRules, parent, applies, where)
+        } else if ('style' in rule && parent) {
+          add(rule.style as CSSStyleDeclaration, parent, applies, where) // declarations inside a nested @media
+        } else if ('cssRules' in rule) {
+          walk(rule.cssRules as CSSRuleList, parent, false, `${where}${rule.cssText.split('{')[0]}`) // such as @container
+        }
+      }
+    }
+    walk(sheet.cssRules, '', true, '')
+  }
+
+  // The first sheet is theme.css.
+  for (const sheet of [...document.styleSheets].slice(1)) read(sheet)
+  return found
+}
+
 function stop(message: string): never {
   console.error(message)
   process.exit(2)
@@ -114,30 +159,66 @@ function stop(message: string): never {
 async function openBrowser() {
   const { chromium } = await import('playwright-core').catch(() =>
     stop('check-theme needs playwright-core to open a browser. Run: npm install --save-dev playwright-core'))
-  for (const channel of [undefined, 'chrome', 'msedge']) {
-    const browser = await chromium.launch({ channel }).catch(() => undefined)
-    if (browser) return browser
+  const reasons: string[] = []
+  for (const channel of ['chromium', 'chrome', 'msedge']) {
+    try {
+      return await chromium.launch(channel === 'chromium' ? {} : { channel })
+    } catch (error) {
+      reasons.push(`  ${channel}: ${(error as Error).message.split('\n')[0]}`)
+    }
   }
-  return stop('check-theme found no browser. Install Chrome or Edge, or run: npx playwright-core install chromium')
+  return stop(`check-theme could not start a browser.\n${reasons.join('\n')}\nInstall Chrome or Edge, or run: npx playwright-core install chromium`)
 }
 
 const sheets = process.argv.slice(2)
-for (const sheet of sheets) if (!existsSync(sheet)) stop(`There is no stylesheet at ${sheet}`)
+for (const sheet of sheets) {
+  try {
+    readFileSync(sheet)
+  } catch (error) {
+    stop(`check-theme cannot read the stylesheet ${sheet}: ${(error as Error).message}`)
+  }
+}
 
 // theme.css is in src/ in the repository, and beside this folder in the package.
 const theme = ['../src/theme.css', '../theme.css'].map((path) => fileURLToPath(new URL(path, import.meta.url))).find(existsSync)
 if (!theme) stop('check-theme cannot find theme.css.')
 
+// The browser gets each file by URL, so a relative @import works. Nothing comes from the network.
+const origin = 'http://check-theme.test'
+const links = [theme, ...sheets].map((path) => `<link rel="stylesheet" href="${origin}${pathToFileURL(path).pathname.replaceAll('&', '&amp;')}">`)
+const html = `<!doctype html><html lang="en"><head>${links.join('')}</head><body></body></html>`
+
 const browser = await openBrowser()
 const failures: string[] = []
+const reached = new Map<string, boolean>()
 for (const colorScheme of ['light', 'dark'] as const) {
   const tab = await browser.newPage({ colorScheme })
-  await tab.setContent('<!doctype html><html lang="en"><body></body></html>')
-  for (const path of [theme, ...sheets]) await tab.addStyleTag({ path })
+  const missing: string[] = []
+  await tab.route('**/*', async (route) => {
+    const url = new URL(route.request().url())
+    if (url.href === `${origin}/`) return route.fulfill({ body: html, contentType: 'text/html; charset=utf-8' })
+    const isSheet = route.request().resourceType() === 'stylesheet'
+    try {
+      if (!isSheet || url.origin !== origin) throw new Error('not a stylesheet on this computer')
+      return await route.fulfill({ body: readFileSync(new URL(`file://${url.pathname}`)), contentType: 'text/css; charset=utf-8' })
+    } catch {
+      if (isSheet) missing.push(url.origin === origin ? decodeURIComponent(url.pathname) : url.href)
+      return route.abort()
+    }
+  })
+  await tab.goto(`${origin}/`)
+  if (missing.length) stop(`An @import did not load, so nothing was checked:\n  ${missing.join('\n  ')}\ncheck-theme reads files on this computer only. Give @import a path relative to its stylesheet.`)
+  for (const { value, reaches } of await tab.evaluate(settings)) reached.set(value, reaches || reached.get(value) === true)
   for (const problem of await tab.evaluate(problems, pairs)) failures.push(`FAIL ${colorScheme}: ${problem}`)
 }
 await browser.close()
 
+const unchecked = [...reached].filter(([, reaches]) => !reaches).map(([value]) => `NOT CHECKED: ${value}`)
+const lines = [...failures, ...unchecked, '']
+if (failures.length) lines.push(`${failures.length} to fix.`)
+if (unchecked.length)
+  lines.push(`${unchecked.length} not checked. These values do not reach :root, and check-theme checks only the values on :root.`,
+    'If the selector is a mistake, use :root. If the values are for one part of a page, put them on :root in a separate stylesheet and check that.')
 // One write, so that `check-theme | head` does not break the pipe.
-console.log(failures.length ? `${failures.join('\n')}\n\n${failures.length} to fix.` : 'Every pair passes in light and in dark.')
-process.exitCode = failures.length ? 1 : 0
+console.log(failures.length || unchecked.length ? lines.join('\n') : 'Every pair passes in light and in dark.')
+process.exitCode = failures.length ? 1 : unchecked.length ? 2 : 0

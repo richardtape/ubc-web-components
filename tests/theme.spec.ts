@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { existsSync, globSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, globSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { open } from './open.ts'
@@ -128,6 +128,7 @@ for (const scheme of ['light', 'dark'] as const)
         ['input[type=radio]:not(:checked)', 'border-top-color', 'control'],
         ['input[type=radio]:checked', 'border-top-color', 'action'],
         ['input[type=checkbox]:checked', 'background-color', 'action'],
+        ['input[type=range]', 'accent-color', 'action'],
         ['button', 'background-color', 'action'],
         ['button', 'color', 'on-action'],
         ['button.quiet', 'border-top-color', 'control'],
@@ -158,6 +159,77 @@ test.describe('a page of plain HTML', () => {
     const cut = await page.locator('button:visible, h1, h2, h3, p, label, legend, td, th, a').evaluateAll((all) =>
       all.filter((el) => el.clientWidth > 0 && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1)).map((el) => el.outerHTML))
     expect(cut).toEqual([])
+  })
+
+  test('`hidden` hides every styled element', async ({ page }) => {
+    await open(page, example)
+    const seen = await page.evaluate(() => {
+      const inputs = ['text', 'file', 'range', 'radio', 'checkbox', 'submit', 'button', 'reset'].map((type) => Object.assign(document.createElement('input'), { type }))
+      const others = ['h1', 'h2', 'h3', 'p', 'a', 'button', 'label', 'select', 'textarea', 'fieldset', 'legend', 'table', 'caption', 'tr', 'th', 'td', 'dialog', 'div']
+        .map((tag) => document.createElement(tag))
+      const row = document.createElement('label')
+      row.innerHTML = '<input type="radio"> One'
+      const wrapper = Object.assign(document.createElement('div'), { className: 'table-scroll' })
+      const dialog = Object.assign(document.createElement('dialog'), { open: true })
+      return [...inputs, ...others, row, wrapper, dialog].filter((el) => {
+        el.hidden = true
+        document.body.append(el)
+        return getComputedStyle(el).display !== 'none'
+      }).map((el) => el.outerHTML)
+    })
+    expect(seen).toEqual([])
+    // The browser must be able to find these words, so they are not display: none.
+    expect(await page.evaluate(() => {
+      const p = document.createElement('p')
+      p.setAttribute('hidden', 'until-found')
+      document.body.append(p)
+      return getComputedStyle(p).display
+    })).toBe('block')
+  })
+
+  test('a table keeps short words whole at 320 px, and scrolls in its own box by keyboard', async ({ page, browserName }) => {
+    await page.setViewportSize({ width: 320, height: 640 })
+    await open(page, example)
+    const box = page.locator('.table-scroll', { has: page.getByRole('columnheader', { name: 'Submitted' }) })
+    await expect(box).toHaveAttribute('role', 'region')
+    await expect(box).toHaveAccessibleName(/./)
+    const broken = () => page.locator('th, td').evaluateAll((cells) => cells.flatMap((cell) => {
+      const text = cell.firstChild as Text
+      return [...text.data.matchAll(/\S+/g)].filter((word) => {
+        const range = document.createRange()
+        range.setStart(text, word.index)
+        range.setEnd(text, word.index + word[0].length)
+        return range.getClientRects().length > 1
+      }).map((word) => word[0])
+    }))
+    expect(await page.locator('thead th').allTextContents()).toEqual(expect.arrayContaining(['Student', 'Submitted', 'Assignment', 'Grade']))
+    expect(await broken()).toEqual([])
+    expect(await sideways(page)).toBe(0)
+
+    await box.locator('td').first().evaluate((cell) => { cell.textContent = 'w'.repeat(2000) })
+    expect(await sideways(page)).toBe(0)
+    expect(await box.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
+    await page.keyboard.press('Tab')
+    await box.focus()
+    expect(await box.evaluate((el) => getComputedStyle(el).outlineWidth)).toBe('3px')
+    // WebKit needs Option for this, also on a page with no styles.
+    await page.keyboard.press(browserName === 'webkit' ? 'Alt+ArrowRight' : 'ArrowRight')
+    await expect.poll(() => box.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0)
+
+    // Without the wrapper, words are still whole.
+    await open(page, example)
+    await page.locator('.table-scroll').evaluateAll((all) => all.forEach((el) => el.replaceWith(...el.children)))
+    expect(await broken()).toEqual([])
+  })
+
+  test('a radio button or a checkbox with no label around it is at least 24 px', async ({ page }) => {
+    await open(page, example)
+    const sizes = await page.evaluate(() => ['radio', 'checkbox'].flatMap((type) => {
+      const input = document.body.appendChild(Object.assign(document.createElement('input'), { type }))
+      const { width, height } = input.getBoundingClientRect()
+      return [width, height]
+    }))
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(24)
   })
 
   test('it holds 2,000 characters with no space in them', async ({ page }) => {
@@ -203,7 +275,7 @@ test.describe('a page of plain HTML', () => {
   test('the keyboard focus is always visible', async ({ page }) => {
     await open(page, example)
     await page.keyboard.press('Tab')
-    const all = page.locator('a[href], button:visible, input:visible, select, textarea')
+    const all = page.locator('a[href], .table-scroll, button:visible, input:visible, select, textarea')
     for (let i = 0; i < (await all.count()); i++) {
       const ring = await all.nth(i).evaluate((el: HTMLElement) => {
         el.focus()
@@ -314,5 +386,77 @@ test.describe('check-theme', () => {
     expect(code).toBe(2)
     expect(err).toContain('no-such.css')
     expect(err).not.toContain('    at ')
+  })
+
+  test('a path that is not a file is a plain error', () => {
+    const { code, err } = check('src')
+    expect(code).toBe(2)
+    expect(err).toMatch(/src.*directory/i)
+    expect(err).not.toContain('    at ')
+  })
+
+  test('a relative @import is loaded and checked', () => {
+    const folder = test.info().outputPath('theme')
+    mkdirSync(`${folder}/parts`, { recursive: true })
+    writeFileSync(`${folder}/main.css`, '@import "parts/colours.css";')
+    writeFileSync(`${folder}/parts/colours.css`, ':root { --ubc-color-text: #ffffa0 }')
+    const { code, out } = check(`${folder}/main.css`)
+    expect(out).toContain('--ubc-color-text #ffffa0 on --ubc-color-page #ffffff')
+    expect(code).toBe(1)
+  })
+
+  test('an @import that does not load stops the check', () => {
+    for (const missing of ['./gone.css', 'https://example.com/gone.css']) {
+      const { code, out, err } = check(sheet(`@import "${missing}"; :root { --ubc-radius: 2px }`))
+      expect(code).toBe(2)
+      expect(err).toContain('gone.css')
+      expect(out).not.toContain('Every pair passes')
+    }
+  })
+
+  test('values that do not reach :root are named as not checked', () => {
+    for (const [css, where] of [
+      ['.brand { --ubc-color-text: #ffffa0 }', '.brand'],
+      ['@media (min-width: 900rem) { :root { --ubc-color-text: #ffffa0 } }', '900rem'],
+      ['main { & .brand { --ubc-color-text: #ffffa0 } }', '.brand'],
+      ['.brand { & { --ubc-color-text: #ffffa0 } }', '.brand'],
+      ['.brand { @media (min-width: 1px) { --ubc-color-text: #ffffa0 } }', '.brand'],
+    ] as const) {
+      const { code, out } = check(sheet(css))
+      expect(out, css).toMatch(/NOT CHECKED: --ubc-color-text/)
+      expect(out, css).toContain(where)
+      expect(out, css).not.toContain('Every pair passes')
+      expect(code, css).toBe(2)
+    }
+  })
+
+  test('values that reach :root in one scheme, or that a later sheet replaces, count as checked', () => {
+    const { code, out } = check(
+      sheet('@media (prefers-color-scheme: dark) { :root { --ubc-color-muted: #dddddd } } @layer mine { html { --ubc-radius: 0 } }'),
+      sheet('@supports (color: red) { :root { & { --ubc-radius: 4px } @media (min-width: 1px) { --ubc-space-1: 5px } } }'))
+    expect(out).toContain('Every pair passes')
+    expect(code).toBe(0)
+  })
+
+  test('a contrast failure and a value that is not checked are both reported', () => {
+    const { code, out } = check(sheet(':root { --ubc-color-text: #ffffa0 } .brand { --ubc-radius: 0 }'))
+    expect(out).toContain('FAIL light')
+    expect(out).toContain('NOT CHECKED: --ubc-radius')
+    expect(code).toBe(1)
+  })
+
+  test('the edge of an input with an error is checked against the background of the input', () => {
+    const { code, out } = check(sheet(':root { color-scheme: light; --ubc-control-background: #c0504a; --ubc-control-edge: #ffffff }'))
+    expect(code).toBe(1)
+    expect(out).toMatch(/--ubc-color-bad #b3261e on --ubc-control-background #c0504a .*3 to 1/)
+  })
+
+  test('when no browser starts, the reason is given', () => {
+    const fake = 'export const chromium = { launch: async () => { throw new Error("the disk is full") } }'
+    const hook = `import { registerHooks } from 'node:module'; registerHooks({ resolve: (name, context, next) =>
+      name === 'playwright-core' ? { url: ${JSON.stringify(`data:text/javascript,${encodeURIComponent(fake)}`)}, shortCircuit: true } : next(name, context) })`
+    const run = spawnSync(process.execPath, ['--import', `data:text/javascript,${encodeURIComponent(hook)}`, 'scripts/check-theme.ts'], { cwd: root, encoding: 'utf8' })
+    expect(run.status).toBe(2)
+    expect(run.stderr).toContain('the disk is full')
   })
 })

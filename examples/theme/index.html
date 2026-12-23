@@ -26,6 +26,7 @@
         <label><input type="radio" name="how" value="online"> Online</label>
       </fieldset>
       <label>What is your question? <textarea name="question" placeholder="I do not understand why the feedback is positive"></textarea></label>
+      <label>How sure are you about this topic? Left is not sure, right is very sure. <input type="range" name="sure" min="1" max="5" value="2"></label>
       <fieldset>
         <legend>Before the visit</legend>
         <label><input type="checkbox" name="remind" checked> Send me a reminder the day before</label>
@@ -35,16 +36,31 @@
     </form>
 
     <h2 id="visits">Visits you booked</h2>
-    <table>
-      <caption>Two visits this term</caption>
-      <thead>
-        <tr><th scope="col">Day</th><th scope="col">Time</th><th scope="col">Place</th></tr>
-      </thead>
-      <tbody>
-        <tr><th scope="row">January 5</th><td>10:15</td><td>Room 214</td></tr>
-        <tr><th scope="row">January 7</th><td>14:30</td><td>Online</td></tr>
-      </tbody>
-    </table>
+    <div class="table-scroll" role="region" aria-label="Visits you booked" tabindex="0">
+      <table>
+        <caption>Two visits this term</caption>
+        <thead>
+          <tr><th scope="col">Day</th><th scope="col">Time</th><th scope="col">Place</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">January 5</th><td>10:15</td><td>Room 214</td></tr>
+          <tr><th scope="row">January 7</th><td>14:30</td><td>Online</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Work from your group</h2>
+    <div class="table-scroll" role="region" aria-label="Work from your group" tabindex="0">
+      <table>
+        <thead>
+          <tr><th scope="col">Student</th><th scope="col">Submitted</th><th scope="col">Assignment</th><th scope="col">Grade</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Priya Raman</th><td>December 4</td><td>Climate feedback report</td><td>86</td></tr>
+          <tr><th scope="row">Tomas Eklund</th><td>December 5</td><td>Greenhouse gas survey</td><td>79</td></tr>
+        </tbody>
+      </table>
+    </div>
 
     <h3>If you cannot come</h3>
     <p>Cancel at least one hour before. Someone else can then take the time.</p>
