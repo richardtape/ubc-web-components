@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trips, Field school</title>
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Field school" person="Ada Lee" sign-in="signed-out.html" sign-out="signed-out.html">
+    <a slot="nav" href="many-links.html">Trips</a>
+    <a slot="nav" href="many-links.html?page=calendar">Calendar</a>
+    <a slot="nav" href="many-links.html?page=groups">Groups</a>
+    <a slot="nav" href="many-links.html?page=equipment">Equipment</a>
+    <a slot="nav" href="many-links.html?page=safety">Safety</a>
+    <a slot="nav" href="many-links.html?page=reports">Reports</a>
+    <a slot="nav" href="many-links.html?page=people">People</a>
+    <a slot="nav" href="many-links.html?page=help">Help</a>
+
+    <h1>Choose your field trip</h1>
+    <p>Each trip has room for 24 students. Choose one by Friday at 17:00. You can change it until then.</p>
+
+    <h2>Trips with room</h2>
+    <div class="table-scroll" role="region" aria-label="Trips with room" tabindex="0">
+      <table>
+        <thead>
+          <tr><th scope="col">Trip</th><th scope="col">Date</th><th scope="col">Room for</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Glacier and moraine</th><td>May 4</td><td>6</td></tr>
+          <tr><th scope="row">River delta</th><td>May 11</td><td>11</td></tr>
+          <tr><th scope="row">Coastal rocks</th><td>May 18</td><td>3</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p><button>Choose a trip</button></p>
+
+    <h2>What to bring</h2>
+    <p>Wear boots, and bring a coat for rain. We lend each group a compass, a hand lens and a map.</p>
+  </ubc-app>
+</body>
+</html>

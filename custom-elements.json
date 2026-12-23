@@ -11,7 +11,7 @@
           "customElement": true,
           "name": "UbcApp",
           "tagName": "ubc-app",
-          "description": "The frame of an app: a header, a link that skips it, and the content of the page.",
+          "description": "The frame of an app: a header, a link that skips it, links to the main pages, and the content of the page.\nWhen the links do not fit, they go behind a button with the word \"Menu\".",
           "attributes": [
             {
               "name": "name",
@@ -40,6 +40,20 @@
                 "text": "string"
               },
               "description": "The address to sign out. The link shows when there is a `person`."
+            },
+            {
+              "name": "layout",
+              "type": {
+                "text": "\"top\" | \"side\""
+              },
+              "description": "Where the links are. \"side\" puts them in a column on the left. The default is \"top\"."
+            },
+            {
+              "name": "aside-name",
+              "type": {
+                "text": "string"
+              },
+              "description": "The name of the aside, for a person who uses a screen reader. The default is \"Details\"."
             }
           ],
           "members": [],
@@ -51,7 +65,15 @@
             },
             {
               "name": "nav",
-              "description": "Links to the main pages: `<a slot=\"nav\" href=\"…\">`. The link to this page gets `aria-current=\"page\"`, unless the app sets `aria-current` on a link itself. A link with a hash, such as `/#grades`, never gets it: the app sets it."
+              "description": "Links to the main pages: `<a slot=\"nav\" href=\"…\">`. A group of links is one element that holds a heading and links: `<div slot=\"nav\"><h2>…</h2><ul>…</ul></div>`. The link to this page gets `aria-current=\"page\"`, unless the app sets `aria-current` on a link itself. A link with a hash, such as `/#grades`, never gets it: the app sets it."
+            },
+            {
+              "name": "aside",
+              "description": "Things beside the content. They go below the content when there is little room. `class=\"join-code\"` on a paragraph or on a `<code>` makes a large code to join with."
+            },
+            {
+              "name": "footer",
+              "description": "The footer. Nothing shows when the slot is empty."
             }
           ],
           "cssParts": [
@@ -81,9 +103,29 @@
               "default": "light-dark(#002145, #ffffff)"
             },
             {
+              "name": "--ubc-color-muted",
+              "description": "Words that matter less.",
+              "default": "light-dark(#47586e, #b9cbe0)"
+            },
+            {
+              "name": "--ubc-color-line",
+              "description": "A line between things, never the only sign of a control.",
+              "default": "light-dark(#c5d1df, #2f5078)"
+            },
+            {
               "name": "--ubc-color-focus",
               "description": "The ring around the thing that has the focus.",
               "default": "light-dark(#0055b7, #8cc2ff)"
+            },
+            {
+              "name": "--ubc-text-s",
+              "description": "Small words, such as a count.",
+              "default": "0.875rem"
+            },
+            {
+              "name": "--ubc-space-1",
+              "description": "Between a label and its input.",
+              "default": "0.25rem"
             },
             {
               "name": "--ubc-space-2",
@@ -111,6 +153,11 @@
               "default": "4rem"
             },
             {
+              "name": "--ubc-radius",
+              "description": "The corners of controls and surfaces.",
+              "default": "0.25rem"
+            },
+            {
               "name": "--ubc-page-width",
               "description": "The widest that the content of a plain page becomes.",
               "default": "64rem"
@@ -134,6 +181,61 @@
               "name": "--ubc-header-text",
               "description": "The words, links and focus ring in the header.",
               "default": "light-dark(var(--ubc-color-page), var(--ubc-color-text))"
+            },
+            {
+              "name": "--ubc-side-width",
+              "description": "The width of the column of ubc-app layout=\"side\".",
+              "default": "16rem"
+            },
+            {
+              "name": "--ubc-side-background",
+              "description": "The background of the column.",
+              "default": "var(--ubc-color-surface)"
+            },
+            {
+              "name": "--ubc-side-text",
+              "description": "The words, links and focus ring in the column.",
+              "default": "var(--ubc-color-text)"
+            },
+            {
+              "name": "--ubc-side-edge",
+              "description": "The thin line between the column and the content.",
+              "default": "transparent"
+            },
+            {
+              "name": "--ubc-side-current-background",
+              "description": "The link to this page, in the column and in a list of links in the aside.",
+              "default": "var(--ubc-color-text)"
+            },
+            {
+              "name": "--ubc-side-current-text",
+              "description": "The words of that link.",
+              "default": "var(--ubc-color-page)"
+            },
+            {
+              "name": "--ubc-side-current-edge",
+              "description": "The thick line at the start of that link.",
+              "default": "var(--ubc-side-current-background, var(--ubc-color-text))"
+            },
+            {
+              "name": "--ubc-aside-width",
+              "description": "The width of the aside of ubc-app.",
+              "default": "18rem"
+            },
+            {
+              "name": "--ubc-footer-background",
+              "description": "The footer of ubc-app.",
+              "default": "var(--ubc-color-page)"
+            },
+            {
+              "name": "--ubc-footer-text",
+              "description": "The words, links and focus ring in the footer.",
+              "default": "var(--ubc-color-muted)"
+            },
+            {
+              "name": "--ubc-footer-edge",
+              "description": "The thin line above the footer.",
+              "default": "var(--ubc-color-line)"
             }
           ]
         }
@@ -909,7 +1011,7 @@
             },
             {
               "name": "aside",
-              "description": "A line at the bottom, such as how to join. Put a code in `<code>`."
+              "description": "A line at the bottom, such as how to join. Put a code in `<code>`, or in an element with `class=\"join-code\"`, as in the aside of ubc-app."
             }
           ],
           "cssParts": [
