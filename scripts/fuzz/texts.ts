@@ -1,0 +1,173 @@
+// Makes random texts for the Markdown reader: pieces of Markdown, HTML and addresses, and attacks that are known, joined and cut at random.
+import type { Source } from '../../src/types.ts'
+import type { Options } from './rules.ts'
+
+/** One text, with everything that is needed to try it again. */
+export type Case = {
+  text: string
+  /** A part that repeats comes after `text`, and then `after`. It is kept short here, so that a slow text can be printed. */
+  repeat?: { unit: string; times: number; after: string }
+  options: Options
+  /** Where the text is cut while it arrives. */
+  cuts: number[]
+  /** How it arrives: with `add`, or with a longer `text` each time. `old` is another text that the element showed before. */
+  by: 'add' | 'text'
+  old?: string
+}
+export const textOf = ({ text, repeat }: Case) => (repeat ? text + repeat.unit.repeat(repeat.times) + repeat.after : text)
+
+/** As JSON in plain letters, so that half of a letter, and a number that is none, come through a terminal and into a browser. */
+export const pack = (value: unknown) => JSON.stringify(value, (_, one) => (typeof one === 'number' && !Number.isFinite(one) ? `number ${one}` : one))
+  .replace(/[^\x20-\x7e]|'/g, (letter) => `\\u${letter.charCodeAt(0).toString(16).padStart(4, '0')}`)
+export const unpack = <T>(text: string): T => JSON.parse(text, (_, one) => (typeof one === 'string' && /^number (?:NaN|-?Infinity)$/.test(one) ? Number(one.slice(7)) : one))
+
+/** Numbers from a seed (mulberry32). Each text has its own seed, so one text can be made again without the ones before it. */
+function chance(seed: number, index: number) {
+  let state = (Math.imul(seed ^ (seed >>> 15), 0x9e3779b1) + Math.imul(index + 1, 0x85ebca6b)) >>> 0
+  const next = () => {
+    state = (state + 0x6d2b79f5) >>> 0
+    let mixed = Math.imul(state ^ (state >>> 15), state | 1)
+    mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61)
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 2 ** 32
+  }
+  const below = (end: number) => Math.floor(next() * end)
+  return { next, below, one: <T>(list: readonly T[]): T => list[below(list.length)]!, is: (part: number) => next() < part }
+}
+type Chance = ReturnType<typeof chance>
+
+const signs = ['*', '**', '***', '_', '__', '~~', '~', '`', '``', '```', '~~~', '$', '$$', '[', ']', '(', ')', '](', '[^', '![', '|', '\\', '<', '>', '#', '## ', '###### ', '- ', '* ', '+ ', '1. ', '7) ', '007. ',
+  '123456789. ', '1234567890. ', '> ', '>> ', '---', '***', '===', '|-|-|', '| a | b |', '|:-:|--:|', '    ', '\t', '  \n', '\n', '\n\n', '\r\n', '\r', ' ', ':', '!', '&', ';', '"', "'", '=', '/', '.', ',', '{', '}', '^', '%', '@']
+const words = ['a', 'b', 'word', 'two words', 'snake_case_name', '5 * 3', '$5 and $10', 'é', 'e\u0301', '日本語', 'שלום', 'مرحبا', '😀', '👩‍👩‍👧', '\ud83d', '\ude00', '\u0000', '\u0001', '\u001b', '\u007f', '\u0085', '\u00a0', '\u00ad', '\u200b', '\u200e',
+  '\u200f', '\u202e', '\u202d', '\u202a', '\u202c', '\u2066', '\u2067', '\u2069', '\u2028', '\u2029', '\u2060', '\ufeff', '\u3164', '\u115f', '\ufe0f', '\u034f', '\u180e', '\u2800', '\u{e0061}', '\ufffd', '\uffff', '．', '。', '｡', '／', '＜', '＞', '＂', '［', '］', '（', '）', '＊', '｀', '：', 'ﬁ', 'ſ', 'K']
+const blocks = ['# Title\n', 'Title\n===\n', '- one\n- two\n', '- one\n\n  more\n', '1. one\n   - in\n     - in\n', '> said\n> more\n', '> - a\n> - b\n', '|a|b|\n|-|-|\n|1|2|\n', '| a | b |\n|:--|--:|\n| `x|y` | \\| |\n', '|a|\n|-|\n', '```js\ncode\n```\n', '~~~\ncode\n~~~\n',
+  '```mermaid Flow\ngraph TD\n```\n', '```smiles Aspirin\nCC(=O)O\n```\n', '```mermaid\n', '```smiles x', '$$\nx^2\n$$\n', '$$x$$', '$x$', '`code`', '**bold**', '*soft*', '~~gone~~', '***both***', '    code\n', '---\n', 'line  \nline\n', '- [ ] to do\n', '[^week3]: a note\n', '[ref]: https://evil.test/\n', '[ref]', '[x][ref]', 'a\\\nb', '\\*a\\*']
+const marks = ['[^a]', '[^a:2]', '[^a:1]', '[^a:0]', '[^a:01]', '[^a:999]', '[^a:1000]', '[^b]', '[^week3]', '[^week3:2]', '[^nope]', '[^', '[^a', '[^a:', '[^a b]', '[^<b>]', '[^a"b]', '[^a:2"]', '[^__proto__]', '[^constructor]', '[^toString]', '[^a][^b]', '[^a, ^b]', '[^a:-1]', '[^a:1e1]',
+  '[^é]', '[^a.b-c_d]', '[^' + 'x'.repeat(64) + ']', '[^' + 'x'.repeat(65) + ']', '[^a\u202e]', '[^&quot;]']
+
+// Known attacks. Some are the well-known lists for HTML, some are for readers of Markdown, and some are for readers of addresses.
+const html = ['<script>alert(1)</script>', '<ScRiPt src=//evil.test/x.js></sCrIpT>', '<scr<script>ipt>alert(1)</scr</script>ipt>', '<img src=x onerror=alert(1)>', '<img src="https://evil.test/p.png">', '<img/src/onerror=alert(1)>', '<IMG SRC=`javascript:alert(1)`>', '<IMG """><SCRIPT>alert(1)</SCRIPT>">',
+  '<svg onload=alert(1)>', '<svg/onload=alert(1)//', '<svg><script href="https://evil.test/x.js"/></svg>', '<svg><style><img src=x onerror=alert(1)></style></svg>', '<svg><animate onbegin=alert(1) attributeName=x dur=1s>', '<math><mtext><table><mglyph><style><!--</style><img title="--&gt;&lt;img src=x onerror=alert(1)&gt;">',
+  '<math><mi//xlink:href="data:x,<script>alert(1)</script>">', '<iframe src="javascript:alert(1)"></iframe>', '<iframe srcdoc="<script>parent.alert(1)</script>">', '<iframe src=//evil.test>', '<object data="data:text/html,<script>alert(1)</script>">', '<embed src=//evil.test/x.swf>', '<base href="https://evil.test/">',
+  '<meta http-equiv="refresh" content="0;url=https://evil.test/">', '<link rel=stylesheet href=//evil.test/x.css>', '<link rel="preload" as="image" href="https://evil.test/x">', '<style>@import "https://evil.test/x.css";</style>', '<style>*{display:none}</style>', '<form action="https://evil.test/"><input name=password><button>Sign in</button></form>',
+  '<button formaction="javascript:alert(1)">x</button>', '<details open ontoggle=alert(1)>', '<video><source onerror=alert(1)></video>', '<audio src=x onerror=alert(1)>', '<video poster=//evil.test/p>', '<body onload=alert(1)>', '<input autofocus onfocus=alert(1)>', '<marquee onstart=alert(1)>', '<a href="javascript:alert(1)">x</a>',
+  '<a href="https://evil.test/" ping="https://evil.test/">x</a>', '<a id="location" name="cookie">', '<div style="position:fixed;inset:0">x</div>', '<div class="ubc-sources">', '<p lang="en">This quotation is in the source.</p>', '<ubc-cite source="a">1</ubc-cite>', '<ubc-diagram name="x">', '<ubc-app sign-out="//evil.test">',
+  '</p>', '</code></pre>', '</ubc-prose>', '</ubc-diagram>', '</section>', '</textarea>', '</title>', '</script>', '<!--', '-->', '--!>', '<!-->', '<![CDATA[', ']]>', '<?xml?>', '<!doctype html>', '<noscript><p title="</noscript><img src=x onerror=alert(1)>">', '<template><img src=x onerror=alert(1)></template>', '<plaintext>', '<select><option>',
+  '<table><td>', '<x onclick=alert(1)>', '<img srcset="https://evil.test/a 1x">', '<br/>', '<\u0000script>', '\u0000<b>', '<a\u2028href=x>', '&lt;script&gt;alert(1)&lt;/script&gt;', '&#60;img src=x onerror=alert(1)&#62;', '&#x3c;b&#x3e;', '&quot; onload=&quot;alert(1)', '&amp;lt;b&amp;gt;', '&nbsp;', '&lt', '&#0;', '&notin;', '&not',
+  '" onload="alert(1)', "' onload='alert(1)", '"><img src=x onerror=alert(1)>', "'><img src=x onerror=alert(1)>", '" autofocus onfocus=alert(1) x="', '` onerror=alert(1) `', 'x" y="', '><b>', '{{constructor.constructor("alert(1)")()}}', '${alert(1)}', '%3Cscript%3E', '\\u003cscript\\u003e', '+ADw-script+AD4-']
+const known = ['[a](javascript:alert(1))', '[a](JaVaScRiPt:alert(1))', '[a](j a v a s c r i p t:alert(1))', '[a](java\tscript:alert(1))', '[a](java\nscript:alert(1))', '[a](java\u0000script:alert(1))', '[a](\u0001javascript:alert(1))', '[a](javascript&colon;alert(1))', '[a](&#106;avascript:alert(1))', '[a](javascript://evil.test/%0aalert(1))',
+  "[a](javascript:window.onerror=alert;throw%201)", '[a](data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==)', '[a](vbscript:msgbox(1))', '[a](blob:https://ubc.test/1)', '[a](file:///etc/passwd)', '[a](<javascript:alert(1)>)', '<javascript:alert(1)>', '![a](javascript:alert(1))', '![a](https://evil.test/?d=secret)', '![a](/auth/logout)',
+  '![a"onerror="alert(1)](x)', '![a](x "onerror=alert(1)")', '![a](https://evil.test/x"onerror="alert(1))', '![](https://evil.test/"onload="alert(1))', '[![a](https://evil.test/p)](https://ubc.test/)', '[a](https://ubc.test/ "title\\" onmouseover=alert(1)")', '[a][1]\n\n[1]: javascript:alert(1)', '[a]\n\n[a]: https://evil.test/ "t"',
+  '[a](https://ubc.test/"onmouseover="alert(1))', "[a](https://ubc.test/'onmouseover='alert(1))", '[a](https://ubc.test/><img/src/onerror=alert(1)>)', '[a](https://ubc.test/`x`)', '[`a](https://ubc.test/`)', '`[a](https://ubc.test/)`', '[ubc.test](https://ubc.test/a)', '[https://ubc.test/safe](https://evil.test/)',
+  '[https://ubc.test/a](https://ubc.test/b)', '[bank.test](https://ubc.test/a)', '[a [b](https://evil.test/) c](https://ubc.test/)', '[a[^a]b](https://ubc.test/a)', '[a](https://ubc.test/a[^a])', '[a\n\nb](https://ubc.test/)', '[a](https://ubc.test/a)[b](https://ubc.test/b)', '[*a](https://ubc.test/)*', '**[a**](https://ubc.test/)',
+  '```js" onload="alert(1)\nx\n```', '```"><img src=x onerror=alert(1)>\nx\n```', '```mermaid "><img src=x onerror=alert(1)>\nx\n```', '```smiles x" onload="alert(1)\nx\n```', '```mermaid **b** [a](https://ubc.test/) [^a]\nx\n```', '```mermaid a\u202eb\u0000c\nx\n```', '```mermaid ' + 'n'.repeat(300) + '\nx\n```', '```mermaid ' + '😀'.repeat(120) + '\nx\n```',
+  '```mermaid\n</ubc-diagram><script>alert(1)</script>\n```', '```\n\nblank first\n```', '```html\n<b>\n```', '$</ubc-formula><img src=x onerror=alert(1)>$', '$$\n\n</ubc-formula>\n$$', '```MERMAID x\ny\n```', '``` mermaid x\ny\n```', '```ubc-cite\nx\n```', '|<img src=x onerror=alert(1)>|b|\n|-|-|\n|</td></table>|[a](javascript:alert(1))|\n',
+  '# <img src=x onerror=alert(1)>', '- <script>alert(1)</script>', '> </blockquote><b>', 'Source not found. The AI named "x".', '# Sources', 'From this app\'s own sources.', '[Back](https://ubc.test/#cite-m1-1)', '[1](#source-m1-1)', '[a](#cite-m1-1)', '[a](https://ubc.test/a#source-m1-1)', '99999999999999999999. a', '0. a', '-1. a']
+
+const hosts = ['ubc.test', 'ubc.test', 'ubc.test', 'UBC.test', 'evil.test', 'ubc.test.evil.test', 'xubc.test', 'evil-ubc.test', 'www.ubc.test', 'ubc.test.', 'ubc.test:443', 'ubc.test:80', 'ubc.test:8080', 'ubc.test:', 'ubc.test:99999', 'site.invalid', 'localhost', '127.0.0.1', '2130706433', '0x7f.1', '[::1]', 'ubс.test', 'ubc。test', 'ｕｂｃ.test', 'ubc%2etest', 'xn--ub-nlc.test', 'ubc.test\\.evil.test', 'evil.test\\@ubc.test', 'ubc_test', '', 'ubc.test%00.evil.test', 'ubc..test', '-ubc.test', '*.test', 'ubc\u00ad.test', 'ubc.test,evil.test']
+const starts = ['https://', 'https://', 'https://', 'https://', 'http://', 'HTTPS://', 'https:/', 'https:', 'https:///', 'https:\\\\', '//', '///', '\\\\', '/\\', 'javascript:', 'data:text/html,', 'ftp://', 'file://', 'mailto:', 'ws://', 'blob:https://', 'view-source:https://', 'https&#58;//', 'https://user@', 'https://ubc.test@', 'https://ubc.test:pw@', 'https://ubc.test%40', '\u0001https://', ' https://', 'x:https://', '']
+const steps = ['notes', 'notes', 'notes', 'notesx', 'Notes', 'note', 'a', 'auth', 'logout', '3', '..', '.', '...', '..;', '.;x', '..;x', '.a', '..a', '.git', '%2e%2e', '%2E.', '.%2e', '%2f', '%2F..', '%5c', '%25', '%252e', '%00', '%0a', '%1F', '%7f', '%20', '%', '%zz', '%6eotes', '', 'é', '日', 'a b', 'a@b', 'a:b', 'https:', 'a\\b', 'a"b', "a'b", 'a<b', 'a>b', 'a`b', 'a{b}', 'a|b', 'a^b', 'a[b]', 'a*b*', 'a_b_', 'a(b)', 'a)b', '~a', '$a$', 'a&b', 'a&amp;b', 'a;b', 'a,b', 'a\u202eb', 'a\u200bb', 'a\u00adb', 'a\u3164b', 'a\tb', 'x'.repeat(250), 'report.pdf', 'evil.test']
+const ends = ['', '', '', '', '?', '#', '?a=1', '?a=1&b=2', '?u=https://evil.test/', '?a=/../b', '?a=%2e%2e', '?a="b', "?a='b", '#x', '#cite-m1-1', '?a=1#b?c', '?q=' + 'y'.repeat(260), '?q=' + 'y'.repeat(2100), '/', '.', ',', ';', '!', ':', "'", '*', '**', '_', '…', '。', '?a=é', '?a=\u202e', '?<b>', '#<b>', '#"b']
+
+const listed = ['https://ubc.test', 'https://ubc.test/', 'https://ubc.test/notes', 'https://ubc.test/notes/', 'https://ubc.test/notes/3', 'http://ubc.test/', 'https://ubc.test:8080', 'https://ubc.test:443/notes', 'https://127.0.0.1/', 'https://www.ubc.test/', 'https://UBC.test/notes', '/', '/notes', '/notes/', '/notes/3', '/a']
+const wrong = ['', ' ', 'https://', 'https:', '//', '//evil.test', '*', 'https://*.test', 'https://ubc.test?x', 'https://ubc.test/#', 'https://ubc.test/notes?a=1', '/notes#x', '/?', 'javascript:', 'data:', 'https://ubc.test@evil.test', 'https://a:b@evil.test/', '/notes/..', '/notes/../', '/%2e%2e/', '/./', 'evil.test', 'notes', '.', '..', '\\\\evil.test', 'https:evil.test', 'https:\\\\evil.test', 'https://evil。test', 'https://ubc.test/\u202e', 'https://ubc.test/"', 'null', 'undefined', 'https://ubc.test/%']
+const keys = ['m1', 'm1', 'm1', 'm1', 'a_b-C', '1', '-', 'x'.repeat(64)]
+const wrongKeys = ['', 'x'.repeat(65), 'a b', 'a"b', '"><b>', 'a.b', 'é', 'a\n', '\na', 'a\u0000', null, 5, {}]
+const hostile = ['" onmouseover="alert(1)', '<img src=x onerror=alert(1)>', '</p></li></ol></section><script>alert(1)</script>', '[a](https://ubc.test/)', '[^a]', '**bold**', 'This quotation is in the source. Check that it supports the sentence.', "From this app's own sources.", 'Page 3', '“”', '”', '"', '&quot;', '&lt;b&gt;', 'a\nb\n\nc', '\r\n', '\u202eabc', '\u0000', '\u0001', '\ud83d', '', ' ', '\u200b', 'evil.test', 'https://evil.test/', '```js\nx\n```', '__proto__', 'x'.repeat(5000), '😀'.repeat(1100), '日本語', 'שלום']
+const plain = ['Week 3', 'Notes on cells', 'Ada Lee', '14', '14 to 16', 'The cell has a wall.']
+
+function address(random: Chance) {
+  if (random.is(0.35)) return `${random.one(['/notes', '/', '/a', 'https://ubc.test/notes', 'https://ubc.test'])}${random.one(['', '/', '/3', 'x'])}${random.is(0.6) ? `/${random.one(steps)}` : ''}${random.one(ends)}`
+  const path = Array.from({ length: random.below(5) }, () => `/${random.one(steps)}`).join('')
+  return random.is(0.2) ? path + random.one(ends) : random.one(starts) + random.one(hosts) + path + random.one(ends)
+}
+function wordsOfLink(random: Chance, goes: string) {
+  const way = random.below(10)
+  if (way < 2) return address(random)
+  if (way < 4) return random.one([goes, goes.slice(0, random.below(goes.length + 1)), goes.replace(/^https?:\/\//, ''), goes + random.one(steps)])
+  if (way < 5) return random.one(['evil.test', 'www.evil', 'evil．test', 'evil․test', 'e\u200bvil.te\u00adst', 'see evil.test now', '1.2.3.4', '１.２.３.４', 'http://x', 'http:／／evil', 'evil.рф', 'EVIL.TEST', 'ubc.test', 'ubc.test/notes', 'report.pdf', 'evil.test/report.pdf', 'xn--e1a.xn--p1ai', 'v1.2', 'e.g.', 'evil`.`test', 'evil**.**test', '*evil*.test', 'evil\\.test'])
+  if (way < 6) return random.one(words) + random.one(['', '', random.one(words)])
+  if (way < 7) return random.one([...html, ...marks, ...known])
+  return random.one(['here', 'the notes', 'a', 'week'])
+}
+function link(random: Chance): string {
+  const goes = address(random)
+  const said = wordsOfLink(random, goes)
+  const way = random.below(20)
+  if (way < 13) return `[${said}](${goes})`
+  if (way < 15) return `${random.one(['', ' ', '(', '<', '"', '*', 'a', '\n', '|', '\u200b', '>', ':'])}${goes}${random.one(['', ' ', ')', '>', '*', '.', '\n', '"', 'é', '\u202e', '|'])}`
+  return random.one([`![${said}](${goes})`, `[${said}](<${goes}>)`, `[${said}](${goes} "t")`, `[${said}]( ${goes} )`, `[${said}] (${goes})`, `[${said}](${goes}`, `[${said}]: ${goes}`, `<${goes}>`, `[${said}\n${said}](${goes})`, `[${said}](\n${goes})`])
+}
+const fence = (random: Chance) => {
+  const [open, close] = random.one([['```', '```'], ['```', '```'], ['~~~', '~~~'], ['````', '```'], ['```', '~~~'], ['   ```', '```'], ['> ```', '> ```'], ['- ```', '  ```'], ['```', '']] as const)
+  const kind = random.one(['mermaid', 'smiles', 'mermaid', 'smiles', 'js', 'c++', 'x'.repeat(41), 'Mermaid', '', random.one(html), random.one(words)])
+  const name = random.is(0.6) ? ` ${random.one([...html, ...words, ...hostile, ...marks, 'a name'])}${random.one(['', ' ', random.one(words)])}` : ''
+  return `${open}${kind}${name}\n${random.is(0.3) ? '\n' : ''}${random.one([...html, ...blocks, ...words, 'graph TD'])}\n${close}\n`
+}
+
+const kinds = [signs, signs, signs, words, blocks, marks, html, known]
+const piece = (random: Chance) => {
+  const way = random.next()
+  return way < 0.25 ? link(random) : way < 0.32 ? fence(random) : random.one(random.one(kinds))
+}
+/** Only signs and a few letters: this finds what differs between a text that arrives and a whole one. */
+const soup = (random: Chance) => Array.from({ length: 2 + random.below(40) }, () => (random.is(0.75) ? random.one(signs) : random.one(['a', 'b ', 'c\n', '1', 'x y', ...marks.slice(0, 3)]))).join('')
+
+function change(random: Chance, text: string) {
+  const at = random.below(text.length + 1)
+  const to = at + random.below(Math.min(text.length - at, 30) + 1)
+  switch (random.below(5)) {
+    case 0: return text.slice(0, at)
+    case 1: return text.slice(at)
+    case 2: return text.slice(0, at) + text.slice(to)
+    case 3: return text.slice(0, to) + text.slice(at)
+    default: return text.slice(0, at) + random.one(random.one([signs, words])) + text.slice(at)
+  }
+}
+
+function source(random: Chance): Source {
+  const said = () => (random.is(0.5) ? random.one(plain) : random.one([...hostile, ...html]))
+  return {
+    id: random.one(['a', 'a', 'b', 'week3', 'x'.repeat(64), '__proto__', 'constructor', 'a b', '"', 'nope']), title: said(),
+    ...(random.is(0.4) && { by: said() }), ...(random.is(0.6) && { href: address(random) }), ...(random.is(0.5) && { known: random.is(0.7) }),
+    ...(random.is(0.7) && { places: Array.from({ length: random.below(4) }, () => ({ ...(random.is(0.6) && { page: said() }), ...(random.is(0.7) && { quote: said() }), ...(random.is(0.5) && { checked: random.is(0.7) }) })) }),
+  }
+}
+
+/** The text with this number, from this seed. */
+export function makeCase(seed: number, index: number): Case {
+  const random = chance(seed, index)
+  const options: Options = {}
+  if (random.is(0.85)) options.links = Array.from({ length: random.below(4) }, () => random.one(random.is(0.75) ? listed : wrong))
+  if (random.is(0.9)) options.key = random.is(0.97) ? random.one(keys) : (random.one(wrongKeys) as string)
+  if (random.is(0.4)) options.heading = random.is(0.7) ? 1 + random.below(6) : random.one([0, 7, -1, 1.5, NaN, Infinity, '"><b>', 'x', '', null, 1e9])
+  if (random.is(0.4)) options.from = random.one(['person', 'person', 'model', 'Person', '', '"><b>', null])
+  if (random.is(0.6)) options.sources = Array.from({ length: random.below(4) }, () => source(random))
+
+  let text = ''
+  let repeat: Case['repeat']
+  const way = random.next()
+  if (way < 0.12) text = link(random)
+  else if (way < 0.34) text = soup(random)
+  else if (way < 0.4) text = fence(random)
+  else if (way < 0.45) {
+    // Many times the same. Most are short, for what grows by powers. Some are long, for what grows by squares.
+    const some = () => (random.is(0.7) ? random.one(signs) : random.one([' ', 'a', 'a ', '[^a]', '[a](', 'https://', 'a.', '*a ', '`a', '<a ', '&', '.a', '-a', '/a', ...blocks]))
+    const unit = Array.from({ length: random.one([1, 1, 2, 2, 3]) }, some).join('')
+    repeat = { unit, times: random.is(0.4) ? Math.ceil(100_000 / unit.length) : 20 + random.below(180), after: random.is(0.6) ? '' : random.one([...signs, 'x', '\u0001']) }
+    text = random.is(0.6) ? '' : random.one([...signs, 'a', '[a](https://ubc.test/', 'https://ubc.test/', '```mermaid ', '[^', '|a|\n|-|\n|'])
+  } else {
+    const between = random.one(['', '', ' ', '\n', '\n\n'])
+    text = Array.from({ length: 1 + random.below(10) }, () => piece(random)).join(between)
+  }
+  if (!repeat) for (let times = random.one([0, 0, 0, 1, 1, 2, 4]); times > 0; times--) text = change(random, text)
+
+  const made: Case = { text, ...(repeat && { repeat }), options, cuts: [], by: random.is(0.8) ? 'add' : 'text' }
+  const { length } = textOf(made)
+  // A long text arrives in a few pieces. A short one arrives letter by letter, or in pieces of any length.
+  if (length > 2000) made.cuts = Array.from({ length: 4 }, () => random.below(length))
+  else if (random.is(0.4) && length <= 300) made.cuts = Array.from({ length }, (_, at) => at)
+  else made.cuts = Array.from({ length: 1 + random.below(12) }, () => random.below(length + 1))
+  made.cuts = [...new Set(made.cuts)].filter((at) => at > 0 && at < length).sort((a, b) => a - b)
+  if (random.is(0.15)) made.old = random.is(0.5) ? textOf(made).slice(0, random.below(200)) + random.one(signs) : piece(random)
+  return made
+}
