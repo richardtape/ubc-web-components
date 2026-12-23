@@ -409,9 +409,9 @@ An element sets this value for the elements inside it. Read it, and do not set i
     border-color: var(--ubc-choice-chosen-edge, var(--ubc-color-action));
     border-width: var(--ubc-choice-chosen-edge-width, var(--ubc-choice-edge-width, var(--ubc-control-edge-width, 2px)));
   }
-  ubc-choice:not([kind="rating"], :has([data-mark])) label:has(> input[disabled]:not(:checked)) { background: transparent }
-  ubc-choice:not([kind="rating"], :has([data-mark])) label:has(> input[disabled]:not(:checked))::after { border-style: dashed }
-  ubc-choice:not([kind="rating"], :has([data-mark])) label > input[disabled]:not(:checked)::before { content: ""; inline-size: 100%; block-size: 2px; background: var(--ubc-control-edge, var(--ubc-color-control)); rotate: -45deg } /* a line through it */
+  ubc-choice:not([kind="rating"], :has([data-mark])) label:has(> input:is([disabled], ubc-choice fieldset fieldset[disabled] input):not(:checked)) { background: transparent }
+  ubc-choice:not([kind="rating"], :has([data-mark])) label:has(> input:is([disabled], ubc-choice fieldset fieldset[disabled] input):not(:checked))::after { border-style: dashed }
+  ubc-choice:not([kind="rating"], :has([data-mark])) label > input:is([disabled], ubc-choice fieldset fieldset[disabled] input):not(:checked)::before { content: ""; inline-size: 100%; block-size: 2px; background: var(--ubc-control-edge, var(--ubc-color-control)); rotate: -45deg } /* a line through it */
   ubc-choice:not([kind="rating"]):has(.ubc-error) label:has(> input:enabled)::after { border-color: var(--ubc-color-bad) }
   /* The ring is around the choice. Around the input it would be blue on blue. */
   ubc-choice:not([kind="rating"]) label:has(> input:focus-visible) { outline: 3px solid var(--ubc-color-focus); outline-offset: 3px }
@@ -461,7 +461,7 @@ An element sets this value for the elements inside it. Read it, and do not set i
     background: var(--ubc-choice-chosen-text, var(--ubc-color-on-action));
     clip-path: polygon(12% 46%, 0 60%, 38% 94%, 100% 20%, 86% 8%, 37% 68%); /* a tick */
   }
-  ubc-choice[kind="rating"] label > input[disabled]:not(:checked) { border-style: dashed; background: transparent }
+  ubc-choice[kind="rating"] label > input:is([disabled], ubc-choice fieldset fieldset[disabled] input):not(:checked) { border-style: dashed; background: transparent }
   ubc-choice[kind="rating"] label > input:focus-visible { outline-offset: 1px }
   /* The words of an end can be as wide as half of the line. */
   ubc-choice[kind="rating"] label > small { inline-size: 100%; margin-block-start: calc((var(--ubc-control-height, 3rem) - 1.4em) / 2 + var(--ubc-space-1)); line-height: 1.3; text-align: start }
@@ -471,10 +471,10 @@ An element sets this value for the elements inside it. Read it, and do not set i
   ubc-choice[kind="rating"] label:nth-last-of-type(n + 9):first-of-type > small, ubc-choice[kind="rating"] label:nth-of-type(n + 9):last-of-type > small { inline-size: 450% }
   ubc-choice[kind="rating"] label:last-of-type > small { float: inline-end; text-align: end }
 
-  /* A question that is closed: <fieldset disabled>. Its words stay as easy to read as before. */
+  /* A question that is closed: <fieldset disabled>, the outer one. Its words stay as easy to read as before. */
   ubc-choice { -webkit-print-color-adjust: exact; print-color-adjust: exact } /* the shapes are backgrounds, and paper leaves those out */
-  ubc-choice fieldset:disabled label:has(> input) { cursor: default }
-  ubc-choice:not([kind="rating"]) fieldset:disabled label:has(> input:not(:checked)):not(:has(> :is([data-mark="right"], [data-mark="partly"])))::after,
+  ubc-choice fieldset:disabled:not(ubc-choice fieldset fieldset) label:has(> input) { cursor: default }
+  ubc-choice:not([kind="rating"]) fieldset:disabled:not(ubc-choice fieldset fieldset) label:has(> input:not(:checked)):not(:has(> :is([data-mark="right"], [data-mark="partly"])))::after,
   ubc-choice[kind="rating"] fieldset:disabled label > input:not(:checked) { border-color: var(--ubc-color-line) }
 
   /* The result, after the answer is marked. A tick, a half circle and a cross are different shapes, not only colours. */

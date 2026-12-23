@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { open } from './open.ts'
+import { serve } from './server.ts'
 
 const [one, many, rating, quiz, times, reflection] = ['choice/one', 'choice/many', 'choice/rating', 'choice/quiz', 'choice/times', 'writing/reflection'].map((name) => `examples/${name}.html`) as [string, string, string, string, string, string]
 const marked = ['one', 'many', 'rating', 'quiz'].map((name) => `examples/choice/marked-${name}.html`)
@@ -423,6 +424,17 @@ test.describe('ubc-choice', () => {
     }
   })
 
+  test('a whole group that is closed looks like choices that are not available', async ({ page }) => {
+    await put(page, choice('name="a"', `<fieldset disabled><legend>Monday</legend>${input('radio', 'a', [1])}</fieldset><fieldset><legend>Tuesday</legend>${input('radio', 'a', [2])}<label><input type="radio" name="a" value="3" disabled> 3</label></fieldset>`))
+    const looks = await page.locator('label').evaluateAll((all) => all.map((el) => {
+      const [edge, line] = [getComputedStyle(el, '::after'), getComputedStyle(el.querySelector('input')!, '::before')]
+      return [edge.borderTopStyle, edge.borderTopColor, getComputedStyle(el).backgroundColor, getComputedStyle(el).cursor, line.content, line.rotate].join()
+    }))
+    expect(looks[0]).toBe(looks[2])
+    expect(looks[0]).not.toBe(looks[1])
+    expect(looks[0]).toContain('dashed')
+  })
+
   test('direction B comes from named values alone, and choosing moves nothing', async ({ page }) => {
     await visit(page, one)
     await adjust(page, `:root {
@@ -513,6 +525,7 @@ test.describe('ubc-writing', () => {
     await box(page).fill('line\n'.repeat(30))
     await expect.poll(height).toBeGreaterThan(small * 3)
     expect(await box(page).evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1)
+    await settle(page) // Firefox scrolls to the caret a moment after the words come
     await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
     const at = await page.evaluate(() => scrollY)
     await box(page).evaluate((el: HTMLTextAreaElement) => { el.focus({ preventScroll: true }); el.setRangeText('x', 0, 0); el.dispatchEvent(new InputEvent('input', { bubbles: true })) })
@@ -604,7 +617,7 @@ test.describe('a kept draft', () => {
     await expect(box(page)).toHaveValue('')
   })
 
-  test('stays when the browser stops the form, when the app stops it, and when the page has no network', async ({ page, context }) => {
+  test('stays when the browser stops the form, and when the app stops it', async ({ page }) => {
     await visit(page, reflection)
     await box(page).fill('w'.repeat(501))
     expect(await send(page)).toBeUndefined()
@@ -616,14 +629,6 @@ test.describe('a kept draft', () => {
     expect(await send(page)).toBeUndefined()
     await visit(page, reflection)
     await expect(box(page)).toHaveValue(words)
-
-    await context.setOffline(true)
-    await page.evaluate(() => {
-      document.forms[0]!.dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true }))
-      dispatchEvent(new PageTransitionEvent('pagehide'))
-    })
-    expect(await drafts(page)).toContain(words)
-    await context.setOffline(false)
   })
 
   test('stays when a person writes more after a send that did not leave the page', async ({ page }) => {
@@ -658,17 +663,6 @@ test.describe('a kept draft', () => {
     expect(await drafts(page)).toBe('')
   })
 
-  test('newer words from the server win over the draft; the same words do not', async ({ page }) => {
-    const from = (text: string) => writing('name="t" keep="k"', `<textarea name="t">${text}</textarea>`)
-    await put(page, from('Saved on Monday'))
-    await box(page).fill('Saved on Monday, and more')
-    await put(page, from('Saved on Monday'))
-    await expect(box(page)).toHaveValue('Saved on Monday, and more')
-    await put(page, from('Saved on Tuesday'))
-    await expect(box(page)).toHaveValue('Saved on Tuesday')
-    expect(await drafts(page)).toBe('')
-  })
-
   test('two boxes, and two apps on one origin, do not mix', async ({ page }) => {
     const two = `<main><ubc-writing name="a" keep="k"><label>A <textarea name="a"></textarea></label></ubc-writing>
       <ubc-writing name="b" keep="k"><label>B <textarea name="b"></textarea></label></ubc-writing></main>`
@@ -692,6 +686,8 @@ test.describe('a kept draft', () => {
     await expect(page.getByLabel('B')).toHaveValue('')
     await page.getByLabel('B').fill('second')
     expect(await drafts(page)).not.toContain('second')
+    await page.locator('ubc-writing').nth(1).evaluate((el) => (el as HTMLElement & { clear(): void }).clear())
+    expect(await drafts(page)).toContain('for a')
   })
 
   for (const [how, breakIt] of [
@@ -894,5 +890,330 @@ test.describe('an answer that was marked', () => {
 
   test('no page that still asks holds a mark', () => {
     for (const path of [one, many, rating, quiz, times]) expect(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')).not.toMatch(/data-mark|data-explains/)
+  })
+})
+
+test.describe('sending over a real network', () => {
+  const words = 'Ice reflects light.'
+  const form = (inside: string) => `<form method="post" action="/send">${inside}<button>Send</button><button type="reset">Reset</button></form><a href="/other">Another page</a>`
+  const plain = (text = '', more = '') => form(`<ubc-writing name="t" keep="k"><label>What did you learn? <textarea name="t"${more}>${text}</textarea></label></ubc-writing>`)
+  let server: Awaited<ReturnType<typeof serve>>
+  test.beforeEach(async () => {
+    server = await serve()
+    server.pages['/box'] = plain()
+  })
+  test.afterEach(() => server.stop())
+
+  const go = async (page: Page, path = '/box') => {
+    await page.goto(server.url + path)
+    await page.waitForFunction(() => customElements.get('ubc-writing'))
+    await settle(page)
+  }
+  const press = (page: Page) => page.getByRole('button', { name: 'Send', exact: true }).click({ noWaitAfter: true })
+  const offer = (page: Page) => page.getByRole('button', { name: 'Put back the words you sent' })
+  const older = (page: Page) => page.getByRole('button', { name: 'Put back the earlier draft' })
+  const stored = (page: Page) => page.evaluate(() => ({ local: Object.values(localStorage).join(), session: Object.values(sessionStorage).join() }))
+  const clear = (page: Page) => page.locator('ubc-writing').evaluate((el) => (el as HTMLElement & { clear(): void }).clear())
+
+  /** Writes, sends, and waits until the browser is on another page or its own error page. After a broken connection, Safari stays. */
+  const sendAndLeave = async (page: Page, text = words) => {
+    await go(page)
+    await box(page).fill(text)
+    const left = page.waitForEvent('framenavigated', { timeout: 1500 }).catch(() => undefined)
+    await press(page)
+    await left
+    await page.waitForTimeout(200)
+  }
+
+  for (const mode of ['fail', 'sign-in', 'reset', 'refused'] as const)
+    test(`words that did not arrive (${mode}) are offered, and come back when the person asks`, async ({ page }) => {
+      if (mode !== 'refused') {
+        server.mode = mode
+        await sendAndLeave(page)
+      } else {
+        await go(page)
+        await box(page).fill(words)
+        await server.stop()
+        await press(page)
+        await page.waitForTimeout(500)
+        await server.start()
+      }
+      if (mode === 'sign-in') await page.getByRole('link', { name: 'Sign in' }).click()
+      await go(page)
+      await expect(box(page)).toHaveValue('')
+      expect((await stored(page)).local).toBe('')
+      expect(await page.locator('ubc-writing').evaluate((el) => el.shadowRoot!.textContent! + el.outerHTML)).not.toContain('Ice')
+      await offer(page).click()
+      await expect(box(page)).toHaveValue(words)
+      await expect(box(page)).toBeFocused()
+      expect(await box(page).evaluate((el: HTMLTextAreaElement) => el.selectionStart)).toBe(words.length)
+      await expect(status(page)).toHaveText('The words are back in the box.')
+      await expect(offer(page)).toBeHidden()
+      const { local, session } = await stored(page)
+      expect([local.includes(words), session]).toEqual([true, ''])
+    })
+
+  test('a slow send that the person stops, and then leaves by a link, does not lose the words', async ({ page }) => {
+    server.mode = 'slow'
+    await go(page)
+    await box(page).fill(words)
+    // Playwright waits for a send that was stopped, so the page stops it and follows the link itself.
+    await page.evaluate(() => setTimeout(() => {
+      stop()
+      document.querySelector('a')!.click()
+    }, 700))
+    await press(page)
+    await expect.poll(() => server.posted.length).toBe(1)
+    await expect.poll(() => page.url()).toContain('/other')
+    await expect(page.getByRole('heading')).toHaveText('Another page')
+    await go(page)
+    await offer(page).click()
+    await expect(box(page)).toHaveValue(words)
+  })
+
+  test('after a normal send this browser keeps no draft, and another tab gets no offer', async ({ page, context }) => {
+    await sendAndLeave(page)
+    await expect(page.getByRole('heading')).toHaveText('We have your answer')
+    expect(server.posted).toEqual(['t=Ice+reflects+light.'])
+    expect((await stored(page)).local).toBe('')
+    const second = await context.newPage()
+    await go(second)
+    await expect(box(second)).toHaveValue('')
+    await expect(offer(second)).toBeHidden()
+    await go(page)
+    await expect(offer(page)).toBeVisible()
+  })
+
+  test('new words, a reset, clear() and an hour each remove the copy', async ({ page }) => {
+    for (const how of ['type', 'reset', 'clear', 'hour', 'hour in an open page'] as const) {
+      if (how === 'hour in an open page') await page.clock.install()
+      await sendAndLeave(page)
+      expect((await stored(page)).session, how).toContain(words)
+      if (how === 'hour') {
+        await page.evaluate(() => {
+          for (const key of Object.keys(sessionStorage)) sessionStorage.setItem(key, JSON.stringify({ ...JSON.parse(sessionStorage.getItem(key)!), at: Date.now() - 3_600_001 }))
+        })
+        await go(page, '/other') // any page with the script removes it
+      } else {
+        await go(page)
+        await expect(offer(page)).toBeVisible()
+        if (how === 'type') await box(page).pressSequentially('N')
+        if (how === 'reset') await page.getByRole('button', { name: 'Reset' }).click()
+        if (how === 'clear') await clear(page)
+        if (how === 'hour in an open page') await page.clock.fastForward(3_600_001)
+        await expect(offer(page), how).toBeHidden()
+      }
+      expect((await stored(page)).session, how).toBe('')
+      await page.evaluate(() => localStorage.clear())
+    }
+  })
+
+  test('the offer passes axe in light and dark, and is 44 px high', async ({ page }) => {
+    await sendAndLeave(page)
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme })
+      await page.setViewportSize({ width: 320, height: 800 })
+      await go(page)
+      expect((await offer(page).boundingBox())!.height).toBeGreaterThanOrEqual(44)
+      expect((await new AxeBuilder({ page }).withTags(wcag).analyze()).violations).toEqual([])
+      expect(await sideways(page)).toBe(0)
+    }
+  })
+
+  test('words that the server already shows are not offered, and other words are', async ({ page }) => {
+    server.pages['/box'] = plain('Saved on Monday')
+    server.mode = 'fail'
+    await sendAndLeave(page, 'Monday, and more')
+    server.pages['/box'] = plain('Monday, and more')
+    await go(page)
+    await expect(offer(page)).toBeHidden()
+    server.pages['/box'] = plain('Saved on Monday')
+    await go(page)
+    await offer(page).click()
+    await expect(box(page)).toHaveValue('Monday, and more')
+  })
+
+  test('a disabled box, by itself or by its fieldset, keeps its draft when the rest of the form is sent', async ({ page }) => {
+    for (const change of ['disabled', 'fieldset']) {
+      await go(page)
+      await box(page).fill(words)
+      await page.evaluate((how) => {
+        const textarea = document.querySelector('textarea')!
+        if (how === 'disabled') textarea.disabled = true
+        else {
+          const fieldset = document.createElement('fieldset')
+          fieldset.disabled = true
+          document.querySelector('form')!.prepend(fieldset)
+          fieldset.append(document.querySelector('ubc-writing')!)
+        }
+      }, change)
+      await press(page)
+      await page.waitForURL(/done/)
+      await go(page)
+      await expect(box(page), change).toHaveValue(words)
+    }
+  })
+
+  test('an app that stops the event from spreading leaves no draft behind', async ({ page }) => {
+    await go(page)
+    await box(page).fill(words)
+    await page.evaluate(() => document.querySelector('form')!.addEventListener('submit', (event) => event.stopPropagation()))
+    await press(page)
+    await page.waitForURL(/done/)
+    expect((await stored(page)).local).toBe('')
+  })
+
+  test('clear() before the first draw never shows the draft', async ({ page }) => {
+    await go(page)
+    await box(page).fill(words)
+    // The app waits for the element, then clears. The box logs every value that it ever has.
+    await page.addInitScript(() => {
+      const log: string[] = ((window as unknown as { log: string[] }).log = [])
+      const { set, get } = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!
+      Object.defineProperty(HTMLTextAreaElement.prototype, 'value', { get, set(value) { log.push(value); set!.call(this, value) } })
+      void customElements.whenDefined('ubc-writing').then(() => (document.querySelector('ubc-writing') as HTMLElement & { clear(): void }).clear())
+    })
+    await go(page)
+    await expect(box(page)).toHaveValue('')
+    expect(await page.evaluate(() => (window as unknown as { log: string[] }).log)).toEqual([])
+    expect(await stored(page)).toEqual({ local: '', session: '' })
+    await go(page)
+    await expect(box(page)).toHaveValue('')
+  })
+
+  test('clear() on an element that has no textarea yet clears the draft when it comes', async ({ page }) => {
+    await go(page)
+    await box(page).fill(words)
+    await go(page, '/other')
+    await page.evaluate(() => history.replaceState(null, '', '/box'))
+    await page.evaluate(() => {
+      const el = document.createElement('ubc-writing') as HTMLElement & { clear(): void }
+      el.setAttribute('keep', 'k')
+      document.querySelector('main')!.append(el)
+      el.clear()
+      el.innerHTML = '<label>Words <textarea name="t"></textarea></label>'
+    })
+    await settle(page)
+    await expect(box(page)).toHaveValue('')
+    expect((await stored(page)).local).toBe('')
+  })
+
+  test('words written before the script loads stay, and the earlier draft is offered', async ({ page }) => {
+    await go(page)
+    await box(page).fill(words)
+    let load = () => {}
+    server.scriptWaits = new Promise((done) => { load = done })
+    await page.goto(`${server.url}/box`, { waitUntil: 'commit' })
+    await box(page).pressSequentially('New')
+    load()
+    await expect(older(page)).toBeVisible()
+    await expect(box(page)).toHaveValue('New')
+    await box(page).pressSequentially(' words')
+    await go(page)
+    await expect(box(page)).toHaveValue('New words')
+    await older(page).click()
+    await expect(box(page)).toHaveValue(words)
+    await page.getByRole('button', { name: 'Put back the words that were here' }).click()
+    await expect(box(page)).toHaveValue('New words')
+  })
+
+  test('newer words from the server stay, and the draft is offered', async ({ page }) => {
+    server.pages['/box'] = plain('Saved on Monday')
+    await go(page)
+    await box(page).fill('Monday, and more')
+    server.pages['/box'] = plain('Saved on Tuesday')
+    for (let i = 0; i < 2; i++) {
+      await go(page)
+      await expect(box(page)).toHaveValue('Saved on Tuesday')
+      await expect(older(page)).toBeVisible()
+    }
+    await older(page).click()
+    await expect(box(page)).toHaveValue('Monday, and more')
+    await clear(page)
+    expect((await stored(page)).local).toBe('')
+  })
+
+  test('two questions at one path do not mix, when only the query is different', async ({ page }) => {
+    await go(page, '/box?id=1')
+    await box(page).fill(words)
+    await go(page, '/box?id=2')
+    await expect(box(page)).toHaveValue('')
+    await go(page, '/box?id=1')
+    await expect(box(page)).toHaveValue(words)
+  })
+
+  test('the draft follows its words when `keep` or the address changes, and stays when the app changes the words', async ({ page }) => {
+    const keys = () => page.evaluate(() => Object.keys(localStorage))
+    await go(page)
+    await box(page).fill(words)
+    await page.locator('ubc-writing').evaluate((el) => el.setAttribute('keep', 'second'))
+    await settle(page)
+    expect(await keys()).toEqual([expect.stringContaining('second')])
+    await page.evaluate(() => history.pushState(null, '', '/box?step=2'))
+    await box(page).press('End')
+    await box(page).pressSequentially('!')
+    expect(await keys()).toEqual([expect.stringContaining('step=2')])
+
+    // The app uses the same element for the next question.
+    await page.locator('ubc-writing').evaluate((el) => {
+      el.setAttribute('keep', 'third')
+      el.querySelector('textarea')!.value = ''
+    })
+    await settle(page)
+    expect(await keys()).toEqual([expect.stringContaining('second')])
+    await expect(box(page)).toHaveValue('')
+  })
+
+  test('only a reset of its own form, that the app did not stop, touches a box', async ({ page }) => {
+    server.pages['/box'] = `${plain()}<form id="search"><button type="reset">Clear search</button></form>`
+    await go(page)
+    await box(page).fill(words)
+    await clear(page)
+    await page.getByRole('button', { name: 'Clear search' }).click()
+    await page.waitForTimeout(50)
+    expect((await stored(page)).local).toBe('')
+    await box(page).pressSequentially('!')
+    await page.evaluate(() => document.querySelector('form')!.addEventListener('reset', (event) => event.preventDefault()))
+    await page.getByRole('button', { name: 'Reset' }).click()
+    await page.waitForTimeout(50)
+    expect((await stored(page)).local).toContain(words)
+    await expect(box(page)).toHaveValue(`${words}!`)
+  })
+})
+
+test.describe('a name that is missing', () => {
+  test('an empty name never replaces a real one, and the first real one is used', async ({ page }) => {
+    for (const kind of ['one', 'many']) {
+      said = []
+      const type = kind === 'one' ? 'radio' : 'checkbox'
+      await put(page, choice(`kind="${kind}"`, `<label><input type="${type}" value="1"> 1</label><label><input type="${type}" name="q" value="2" checked> 2</label>`))
+      expect(await posts(page), kind).toEqual(['q=2'])
+      expect(await page.locator('input').evaluateAll((all) => all.map((el) => (el as HTMLInputElement).name))).toEqual(['q', 'q'])
+      expect(said).toEqual([expect.stringContaining('name="q"')])
+      said = []
+      await put(page, choice(`name="" kind="${kind}"`, input(type, 'q', [1, 2])))
+      expect(await page.locator('input').evaluateAll((all) => all.map((el) => (el as HTMLInputElement).name))).toEqual(['q', 'q'])
+    }
+  })
+
+  test('a control with no name at all warns that the form does not post it', async ({ page }) => {
+    await put(page, choice('', '<label><input type="radio" value="1"> 1</label>'))
+    expect(said).toEqual([expect.stringMatching(/<ubc-choice>.*no name.*does not post/)])
+    said = []
+    await put(page, writing('name=""', '<textarea></textarea>'))
+    expect(said).toEqual([expect.stringMatching(/<ubc-writing>.*no name.*does not post/)])
+    said = []
+    await put(page, writing('name=""', '<textarea name="t">x</textarea>'))
+    expect(await posts(page)).toEqual(['t=x'])
+    expect(said).toEqual([])
+  })
+
+  test('two questions with one name in one form warn once', async ({ page }) => {
+    const two = (second: string) => choice('name="a"', input('radio', 'a', [1])).replace('<button>', `<ubc-choice name="${second}"><fieldset><legend>Two?</legend>${input('radio', second, [2])}</fieldset></ubc-choice><button>`)
+    await put(page, two('a'))
+    expect(said).toEqual([expect.stringMatching(/<ubc-choice>.*name="a".*another/)])
+    said = []
+    await put(page, two('b'))
+    expect(said).toEqual([])
   })
 })

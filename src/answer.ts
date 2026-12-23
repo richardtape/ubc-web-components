@@ -47,11 +47,15 @@ export abstract class UbcAnswer extends UbcElement {
   #asked = false
   #root: Node | undefined
   #again = () => this.refresh()
-  /** The browser empties the form after the event. */
-  #afterReset = () => setTimeout(() => {
-    this.#asked = false
-    this.wasReset()
-  })
+  /** The browser empties the form after the event, if no script stopped it. */
+  #afterReset = (event: Event) => {
+    if (!this.controls().some((control) => control.form === event.target)) return
+    setTimeout(() => {
+      if (event.defaultPrevented) return
+      this.#asked = false
+      this.wasReset()
+    })
+  }
 
   constructor() {
     super()

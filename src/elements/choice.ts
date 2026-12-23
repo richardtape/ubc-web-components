@@ -14,7 +14,8 @@ const words: Record<string, [string, string, string]> = {
 /**
  * **The right answer must never be in a page that is still asking.** A student can read the source of a page. The
  * server marks the answer after the person sends it, and only then sends a page with marks. This element cannot mark an
- * answer itself, and it closes a question that has marks.
+ * answer itself, and it closes a question that has marks. The form
+ * then does not post the answer to that question.
  *
  * A question that a person answers by choosing. It makes large choices from the inputs inside it, which stay ordinary
  * inputs: the form posts them, with the script and without it.
@@ -23,7 +24,8 @@ const words: Record<string, [string, string, string]> = {
  * With no fieldset, the element is the group: name it with `aria-labelledby` or `aria-label`.
  *
  * To group the choices, such as times by day, put a fieldset with its own legend around each group, inside the first one.
- * For a choice that is not available, put `disabled` on its input, and say why in `<small>` in its label.
+ * For a choice that is not available, put `disabled` on its input, and say why in `<small>` in its label. For a group,
+ * put `disabled` on its fieldset, and say why in its legend.
  *
  * In a rating, put the words of an end in `<small>` in its label: `<label><input …> 1 <small>Not sure</small></label>`.
  *
@@ -180,14 +182,32 @@ export class UbcChoice extends UbcAnswer {
     if (inputs.some((input) => !input.hasAttribute('value'))) this.warn('has an input with no value, so the form posts "on". Give each input a value.')
 
     const type = this.#kind === 'many' ? 'checkbox' : 'radio'
-    const name = this.getAttribute('name') ?? (type === 'radio' ? inputs[0]!.name : undefined)
-    const others = inputs.filter((input) => input.type !== type || (name !== undefined && input.name !== name))
-    if (!others.length) return
-    const wanted = `${name === undefined ? '' : `name="${name}" `}type="${type}"`
-    this.warn(`changed ${others.length} of its ${inputs.length} inputs to ${wanted}. Write that in the HTML too: without the script, the form posts what is there.`)
-    for (const input of others) {
-      if (name !== undefined) input.name = name
-      input.type = type
+    const own = this.getAttribute('name') || undefined
+    const name = this.#name
+    if (!name) this.warn('has no name, so the form does not post the answer. Write name="…" on it and on each input.')
+    // Checkboxes can have a name each, when the element has none.
+    const isWrong = (input: HTMLInputElement) => name !== undefined && input.name !== name && (own !== undefined || type === 'radio' || !input.name)
+    const others = inputs.filter((input) => input.type !== type || isWrong(input))
+    if (others.length) {
+      this.warn(`changed ${others.length} of its ${inputs.length} inputs to ${name ? `name="${name}" ` : ''}type="${type}". Write that in the HTML too: without the script, the form posts what is there.`)
+      for (const input of others) {
+        if (isWrong(input)) input.name = name!
+        input.type = type
+      }
     }
+    if (name && this.#hasTwinBefore(name, inputs[0]!.form)) this.warn(`has name="${name}", and so has another one before it in this form. They share one answer. Give each question its own name.`)
+  }
+
+  /** The name of the element, or the first name in it. An empty name posts nothing, so it does not count. */
+  get #name(): string | undefined {
+    return this.getAttribute('name') || this.controls().find((input) => input.name)?.name
+  }
+
+  #hasTwinBefore(name: string, form: HTMLFormElement | null): boolean {
+    for (const other of (this.getRootNode() as ParentNode).querySelectorAll('ubc-choice')) {
+      if (other === this) return false
+      if (other instanceof UbcChoice && other.#name === name && other.controls()[0]?.form === form) return true
+    }
+    return false
   }
 }
