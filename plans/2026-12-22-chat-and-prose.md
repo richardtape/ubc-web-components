@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-> **Status: written 2026-12-22 and approved by Rich the same day. Nothing here is built.** It starts after `0.1.0`. Task 0 checks it against `0.1.0` first.
+> **Status: written 2026-12-22 and approved by Rich the same day. Nothing here is built.** Task 0 checked it against `0.1.0` on 2026-12-23: *What Task 0 found* lists each change to the approved text.
 
 **Goal:** A class app can show a conversation, long text and sources that are safe, honest and comfortable to read, also while a reply is still arriving.
 
@@ -34,6 +34,41 @@
 | **D4** | Should the page follow a reply as it grows? | No. Your question goes to the top and the reply grows below it. The words that you are reading never move | A long reply needs a scroll. A button goes to the newest part |
 | **D5** | What does a screen reader say? | That the reply started, that it is still coming, and that it ended. A reply of 40 words or fewer is read out. A longer one gives its length | Two people who use a screen reader each day should try it before release. That needs you to find them |
 | **D6** | Can an app hide that a reply is from an AI? | No. The word *AI* stays beside the name, also in role-play. An app can change the sentence *"AI can be wrong. Check what matters."* and cannot remove it | An instructor who wants full immersion cannot have it |
+
+## What Task 0 found
+
+Checked on 2026-12-23 against `0.1.0-rc.1` (`f379c33`), with small prototypes in Chromium, Firefox and WebKit. D1 to D6, the names, the budgets and the meaning of the tests did not change. The one thing that a person can see is when the box becomes empty: the approved text can be read in two ways. A KB here is 1,000 bytes, as in the test of `ubc.js`. Sizes are `gzip -9`.
+
+| What is different now | Where |
+|---|---|
+| There is no `base.js`: the core is one bundled `ubc.js`. `prose.js` holds its own copy of the base, and `chat.js` imports `prose.js`. `ubc.js` does not change | *How the scripts are built* |
+| `src/node.js` becomes `src/node.ts`. The build bundles it as `dist/node.js`, and `src/types.ts` gives its types | *How the scripts are built*, Tasks 2, 3, 6 |
+| `drawEach` is now `childrenFor` and then `arrange`. `adopt` comes before them, and `arrange` gets a third argument, `end` | *What we reuse*, Task 5 |
+| `voiceStyles` is gone: `.voice` is in the shared styles. `say` takes a function that gives `Words`, and words that wait are replaced. So the chat keeps a list of sentences | *What we reuse*, Task 5 |
+| `ubc-writing` offers an unsent draft when a script empties the box. So the box is emptied by `form.reset()`, when the server accepts the message | *What we reuse*, Task 5 |
+| `ubc-writing` with `keep` warns without `autocomplete="off"`. The example has it now | Task 5 |
+| Each element has a shadow root. `ubc-prose` has one with a slot and nothing else | Task 2 |
+| Each attribute is a property too. `writing` is a switch, so `false`, `"false"` and `0` are off | Tasks 2, 3, 4, 5 |
+| `lang` on a message also reaches the name in its shadow root. The name takes the language of the parent | Task 4 |
+| *Back* cannot go to a mark by its address alone, because the link in a mark is not drawn when the script runs. `ubc-cite` moves the focus | Task 3 |
+| Named values go in the list in the first comment of `theme.css`. Those of bare HTML are shared parts, layer 2 | Tasks 1, 3, 4, 5 |
+| `startReply` takes a small type of our own and not `ServerResponse`, so an app without the types of Node compiles | Task 6 |
+| Documentation is built from `pages/`. Each task that adds an element adds its page, and the tests of each example run on it | *For each task that adds an element or an example* |
+| `SKILL.md` and `GUIDE.md` are full (3,995 of 4,000 and 7,992 of 8,000). `GUIDE.md` stays the guide of the core, and `skills/chat.md` is the guide of the chat elements | Task 7 |
+
+Four of these are choices that the controller must rule on before the task that uses them: how the scripts are built, when the box is emptied, the false server of the documentation, and the list of sentences with 1 s between them.
+
+**Sizes.** `ubc.js` is 30,951 bytes. The running-a-class plan adds at most 5,500, and this plan and the specialist plan add nothing to it: at most 36,451 of 40,000. D1 is approved, so there is no sum to show Rich.
+
+| Prototype | Bytes |
+|---|---|
+| The base with the language module, the voice and the quiet button, as `prose.js` holds them | 3,263 |
+| `prose.js`: that, a plain reader, `ubc-prose` and `ubc-cite` | 7,935 of 10,000 |
+| `prose.js` without `ubc-cite` | 6,966 of 8,000 |
+| `chat.js`: only the frame of `ubc-turn` and `ubc-chat` | 1,660 of 9,000 |
+| `theme.css`: a draft of the prose rules, the rules without scripts, and 12 named values | 12,549 before, 13,540 after |
+
+The prototype reader does not hold words back and has fewer limits than Task 2 asks for. So the room in `prose.js` is small: measure it at the end of Tasks 2 and 3.
 
 ## What I tried, and what I did not
 
@@ -75,7 +110,7 @@ Two faults that the random texts found, so build with them in mind: a block is f
 ## Global Constraints
 
 - Everything in *Global Constraints* and *What Rich added* of `plans/web-components.md`. The policy is `default-src 'self'; style-src 'self'; script-src 'self'`. No inline style or script, no `eval`, no request to another site. **The elements make no request at all**: the app calls `fetch`.
-- The core stays under 40 KB compressed. `prose.js` with what it brings is at most 10 KB, `chat.js` at most 9 KB more. Both share `base.js` with the core. `theme.css` grows by at most 2 KB.
+- The core stays under 40 KB compressed. `prose.js` with what it brings is at most 10 KB, `chat.js` at most 9 KB more. `prose.js` counts with its own copy of the base in it. `theme.css` grows by at most 2 KB.
 - Words from a person or a model reach the page as text nodes, or as attribute values from the short list in Task 2.
 - One exception to 44 px: a source mark is in a line of text, so it is at least 24 by 24 px. 2.5.8 asks for no more, and even allows less in a sentence.
 - Nothing here depends on Manifest. The examples fit it.
@@ -93,12 +128,15 @@ Two faults that the random texts found, so build with them in mind: a block is f
 
 | From `0.1.0` | How |
 |---|---|
-| `src/base.ts` | `UbcElement`, `define`, `setText`, `drawEach`. **Change:** `adopt(parent, children: Map<string, HTMLElement>)`, so that `drawEach` keeps the messages that the server already wrote |
-| `src/announce.ts` (cards) | `makeVoice` and `voiceStyles`, as they are. It empties the region after 7 s: Task 7 checks with a real screen reader that this does not cut a reply of 40 words |
-| `ubc-writing` (answers) | The box to write in: its count, growth, `keep`, `clear()` and what it does on reset. No change. `theme.css` makes its textarea one line high at first, only inside `ubc-chat` |
-| `ubc-message` (cards) | The look of a failed reply follows its shape and colour. A chat does not put one inside a message |
-| Table styles (tables) | Tables in prose use the stripes, the headings and `.table-scroll` |
-| `check-theme` | New pairs, in Task 1 |
+| `src/base.ts` | `UbcElement`, `define`, `Setting`, `setText`, `drawEach`, and its two halves `childrenFor` and `arrange`. **Two changes:** `adopt(parent: Element, children: ReadonlyMap<string, HTMLElement>): void` gives `childrenFor` the messages that the server already wrote, before the first drawing. `arrange(parent, children, end: Element \| null = null)` puts the children before `end`, because the forms are in the same parent |
+| `src/language.ts` | `Words`, `setWords`, `languageOf`, `setLanguage`. Our words are in English, and a part that holds them says so. The words of the page, a name or a reply are `{ theirs, lang }` |
+| `src/quiet.ts` | `quietButton`, for the buttons inside our elements |
+| `src/announce.ts` | `makeVoice(role, gap)`, as it is. Its class `voice` is in the styles that every element has. `say(() => Words)` replaces words that still wait, so the chat keeps a list, as `ubc-cards` does (Task 5). It empties the region after 7 s: Task 7 checks with a real screen reader that this does not cut a reply of 40 words |
+| `ubc-writing` (answers) | The box to write in: its count, growth, `keep`, `clear()` and what it does on reset: after `form.reset()` it removes the draft and its copy, and gives the box its first height. No change. The chat finds it in the page and does not import it. `theme.css` makes its textarea one line high at first, only inside `ubc-chat` |
+| `ubc-message` (cards) | The look of a failed reply follows its shape and colour. The shapes are inside `message.ts`: Task 4 moves them to `src/shapes.ts`. A chat does not put one inside a message |
+| Table styles (tables) | Tables in prose use the stripes, the headings and `.table-scroll`, which needs `role="region"`, `tabindex="0"` and a name |
+| `check-theme` | New pairs in its list `pairs`, in Task 1. Each is `{ what, front, back, least }`, with the fallbacks that `theme.css` has |
+| `tests/open.ts`, `tests/server.ts` | `open` serves each file of `dist/` as `/ui/`, and `script: false` blocks each script. It answers with whole files, so a test of a stream uses a `Response` made in the page, or a real server. The pages of `tests/server.ts` load `ubc.js` alone: Task 5 lets a test name more scripts |
 
 ## Files
 
@@ -112,12 +150,46 @@ src/elements/prose.ts     ubc-prose          src/elements/cite.ts   ubc-cite
 src/elements/turn.ts      ubc-turn           src/elements/chat.ts   ubc-chat
 src/prose.ts              built as prose.js: defines ubc-prose and ubc-cite
 src/chat.ts               built as chat.js: imports prose.js, defines ubc-turn and ubc-chat
-src/node.js               also exports markdownToHtml, startReply, quoteIsIn
+src/node.ts               was node.js. Also exports markdownToHtml, startReply, quoteIsIn
+src/shapes.ts             the shapes of ubc-message, for ubc-turn too
 src/theme.css             prose styles, and what shows without the scripts
 examples/prose/  examples/cite/  examples/chat/
 tests/markdown.spec.ts  tests/prose.spec.ts  tests/cite.spec.ts  tests/reply.spec.ts  tests/chat.spec.ts
-docs/                     one page each for prose, citations and chat, and one on safe text
+pages/                    ubc-prose, ubc-cite, ubc-turn, ubc-chat and safe-text; `npm run docs` makes docs/ from them
 ```
+
+## How the scripts are built
+
+`scripts/build.ts` makes four scripts with esbuild. None of them is a shared file.
+
+| File | From | Holds |
+|---|---|---|
+| `dist/ubc.js` | `src/index.ts` | As now. Nothing of this plan |
+| `dist/prose.js` | `src/prose.ts` | `ubc-prose`, `ubc-cite`, the reader, and its own copy of the base. It exports, by name, what `chat.js` needs from `base.ts`, `language.ts`, `announce.ts` and `quiet.ts` |
+| `dist/chat.js` | `src/chat.ts` | `ubc-turn` and `ubc-chat`. The build turns each import of those four files, and of `prose.ts`, into `./prose.js` |
+| `dist/node.js` | `src/node.ts` | One file for the server, not minified: `platform: 'node'`, `target: 'node20.11'` |
+
+- **Why no shared file:** with one, a page that has no chat makes a second request before any element works: 220 ms and not 108 ms, when each file takes 100 ms. It also loads 873 bytes more. A browser that keeps an old `ubc.js` could ask for a shared file that is gone, and then no element works.
+- **Two copies of the base on a page are safe.** Each has its own `WeakMap`s and `static` parts, and each looks after its own elements only. `define` skips a name that is taken. Tried in the three browsers: `ubc.js` and `chat.js` in both orders, with and without `prose.js`, and each script twice.
+- So **nothing in `prose.js` or `chat.js` imports `answer.ts`, `draft.ts` or a file of an element in `ubc.js`**: two copies of those would share ids and drafts. The elements meet in the page: by tag, property, method and event, never by `instanceof`.
+- The import of `./prose.js` needs a plugin with `onResolve`, so `buildSync` becomes `await build`.
+- `package.json` keeps its `exports`. `src/types.ts` also exports the server functions and their types from `./markdown.ts`, `./quote.ts` and `./reply.ts`, and the new classes in `HTMLElementTagNameMap`. `tests/types/app.ts` uses each.
+- `scripts/manifest.ts` gives every element the path `dist/ubc.js`. Task 2 makes it one module for each script, by what the script defines.
+- An app that lets a browser keep these files for a long time without asking must change all their addresses together. `express.static` asks each time by itself.
+
+## For each task that adds an element or an example
+
+`npm run docs` and all tests are green at each merge. So a task that adds an element also adds:
+
+- its page `pages/ubc-….html`, short, with a `<p class="lead">`; its examples; its documentation comment with `@element`, `@attr`, `@fires`, `@slot` and `@csspart`; its name in `order` in `scripts/docs.ts`; and what `npm run docs` then makes. Task 7 makes the pages whole;
+- its named values, one line each, `name | fallback | what it sets`, in the list in the first comment of `theme.css`. The reference, the themes and the tests read that list. A value of bare HTML is a shared part (layer 2). A value of one element is in layer 3;
+- its types in `src/types.ts`.
+
+**An example** is a page under the strict policy, with no inline script or style. These tests find it by themselves: nothing in the console and nothing from axe, light and dark (`docs`); the same with its own script 400 ms late (`docs`); each theme at 1440 and 320 px (`themes`); and at rest after 250 ms (`still`). A new page is also in the docs, or a test fails. So an example that streams starts at a press, not by itself. Add each page to `checkExamples` in the test file of its element too.
+
+**Addresses.** `scripts/docs.ts` changes every `="/ui/…"` in an example, so `prose.js` and `chat.js` need nothing. A script of an example must not import from `/ui/`.
+
+**An example that needs a server** says `fetch('/chat')`, as a real app does. `scripts/docs.ts` leaves out `chat/server.js`, as it leaves out `whole/server.js`. It adds one line to the copy in `docs/examples/` alone: a script `no-server.js`, which answers `/chat` with a false reply. So the documentation streams, and nobody copies a false server into an app.
 
 ## Hook for specialist content
 
@@ -147,21 +219,21 @@ docs/                     one page each for prose, citations and chat, and one o
 
 ### Task 0: Check this plan against `0.1.0`
 
-- [ ] **Step 1:** Compare every name under *What we reuse* with the finished code: `drawEach`, `setText`, `makeVoice`, `voiceStyles`, `UbcWriting.clear`, what `ubc-writing` does on `form.reset()`, `.table-scroll`, `--ubc-control-*`, `--ubc-surface-*`, `check-theme`, `tests/open.ts`. Correct this plan where they differ.
-- [ ] **Step 2:** Compare *Hook for specialist content* with `plans/2026-12-22-specialist-content.md`. One of the two changes, never the code alone.
-- [ ] **Step 3:** Measure the core, compressed, with the running-a-class plan's part. If D1 is refused, show Rich the sum before Task 1.
-- [ ] **Step 4:** Read Rich's words on D1 to D6 into the table above. **Commit** — `docs: the chat plan, checked against 0.1.0`
+- [x] **Step 1:** Compare every name under *What we reuse* with the finished code: `drawEach`, `setText`, `makeVoice`, `voiceStyles`, `UbcWriting.clear`, what `ubc-writing` does on `form.reset()`, `.table-scroll`, `--ubc-control-*`, `--ubc-surface-*`, `check-theme`, `tests/open.ts`. Correct this plan where they differ.
+- [x] **Step 2:** Compare *Hook for specialist content* with `plans/2026-12-22-specialist-content.md`. One of the two changes, never the code alone.
+- [x] **Step 3:** Measure the core, compressed, with the running-a-class plan's part. If D1 is refused, show Rich the sum before Task 1.
+- [x] **Step 4:** Read Rich's words on D1 to D6 into the table above. **Commit** — `docs: the chat plan, checked against 0.1.0`
 
 ### Task 1: Prose
 
-**Files:** Modify `src/theme.css`, `scripts/check-theme.ts`; Create `examples/prose/{reading,feedback}.html`; Test `tests/prose.spec.ts`
+**Files:** Modify `src/theme.css`, `scripts/check-theme.ts`, `pages/look.html` (it shows the two examples); Create `examples/prose/{reading,feedback}.html`; Test `tests/prose.spec.ts`
 
 **Interfaces — Produces:** styles for bare `h4` to `h6`, `ul`, `ol`, `dl`, `blockquote`, `q`, `code`, `pre`, `kbd`, `img`, `figure`, `figcaption`, `hr`, `mark`, `del`, and `<aside class="callout">` with `class="callout warn"`. They are rules on bare HTML, as `theme.css` does now, so no class is needed around a text.
 
 - Every rule is `:where(…)` in `@layer ubc`. Text lines are at most 68 characters wide. `img` has `max-inline-size: 100%` and `block-size: auto`.
 - `pre` **wraps** long lines and does not scroll. So a chat with ten pieces of code has no ten extra stops for the keyboard, and it fits 320 px. An app that wants scrolling adds its own rule, `tabindex="0"` and a name.
 - A callout starts with a word, such as `<p><strong>Before class</strong></p>`. The colour is not the only sign.
-- Named values: `--ubc-prose-width` (68ch), `--ubc-code-font` (`ui-monospace, monospace`), `--ubc-code-background` (`var(--ubc-color-surface)`), `--ubc-quote-edge` (`var(--ubc-color-line)`), `--ubc-callout-background` (`var(--ubc-color-surface)`), `--ubc-callout-edge` (`var(--ubc-color-action)`).
+- Named values: `--ubc-prose-width` (68ch), `--ubc-code-font` (`ui-monospace, monospace`), `--ubc-code-background` (`var(--ubc-color-surface)`), `--ubc-quote-edge` (`var(--ubc-color-line)`), `--ubc-callout-background` (`var(--ubc-color-surface)`), `--ubc-callout-edge` (`var(--ubc-color-action)`). All six are shared parts, layer 2. `--ubc-prose-width` takes the place of the `68ch` that `p` has now.
 
 ```html
 <h2>Why ice matters</h2>
@@ -185,7 +257,7 @@ test('check-theme tests text, muted, action and bad on code and on a callout')
 
 **This task also builds the reader's part of Task 3**: the types `Source` and `Place`, the marks, and the list of sources with its words on trust. So the review in Task 2b sees all of it.
 
-**Files:** Create `src/markdown.ts`, `src/markdown-dom.ts`, `src/elements/prose.ts`, `src/prose.ts`; Modify `src/node.js`, `src/theme.css`; Test `tests/markdown.spec.ts`
+**Files:** Create `src/markdown.ts`, `src/markdown-dom.ts`, `src/elements/prose.ts`, `src/prose.ts`; Create `src/node.ts` in place of `src/node.js`, `pages/ubc-prose.html`; Modify `src/types.ts`, `src/theme.css`, `scripts/{build,manifest,docs}.ts`; Test `tests/markdown.spec.ts`, `tests/docs.spec.ts`
 
 **Interfaces — Produces:**
 ```ts
@@ -201,12 +273,14 @@ export function markdownToHtml(text: string, options?: ProseOptions): string    
 export function readBlocks(text: string, options: ProseOptions, open: boolean): { at: number; part: Part }[]
 export class GrowingProse { constructor(into: Element, options: ProseOptions); add(words: string): void; draw(open: boolean): void }
 ```
-**`<ubc-prose>`** draws in its own light DOM, so `theme.css` styles it and links inside a page work.
+**`<ubc-prose>`** draws in its own light DOM, so `theme.css` styles it and links inside a page work. `UbcElement` always makes a shadow root. The one of `ubc-prose` holds a slot with no name, and `:host { display: block }`. Its content stays in the page: in the three browsers, `theme.css`, `hidden`, find in page and a link to an `id` inside it all work.
+
+The element makes its own `key` when it draws, from a count, such as `prose-3`. A server gives another one, such as the id of the message.
 
 | | |
 |---|---|
-| Attributes | `links` (addresses, with spaces between), `heading`, `from`, `writing` (more words will come) |
-| Properties | `text: string`, `sources: Source[]` |
+| Settings, each an attribute and a property | `links: Setting` (addresses, with spaces between), `heading: Setting<number>`, `from: 'model' \| 'person'`, and the switch `writing` (more words will come) |
+| Data | `text: string`, `sources: Source[]` |
 | Method | `add(words: string): void` |
 | Slot, events, parts | The default slot. No events and no parts: it is ordinary HTML |
 
@@ -253,10 +327,11 @@ test('24 kinds of repeated marks, 100,000 characters each, take under 1 s')   //
 test('20,000 random texts of marks: streamed in random pieces gives the same HTML as at once')   // print the seed
 test('6,000 updates of 4 characters: no element is removed, and all draws take under 1 s')
 test('a selection in the open paragraph, and in a finished one, stays')
-test('20 updates in one frame draw once, and a hidden page draws the last words when it shows')
+test('20 updates in one frame draw once, and a hidden page has the last words when it shows')   // a hidden page draws at the end of each task
 test('half of a two-part character, and \\r\\n cut in two, come out whole')
 test('Arabic in an English page starts from the right, block by block')      // dir="auto" on each block
 ```
+- [ ] **Step 3b: The tests of the build and the docs** know one script now. In `tests/docs.spec.ts`: the list of files in `dist/`, with a limit for each script; the order of the elements against `src/elements/`; and the page that reads the slots and parts, which must load `prose.js` (and `chat.js` from Task 4). The two tests that want every element in `SKILL.md` and in `GUIDE.md` ask it only of the elements in `ubc.js`. `spellOut` in `scripts/manifest.ts` reads a type only when it is on one line of the element's own file: let it read `Source`, `Place` and `Turn` as they are here. A new test loads the scripts in each order and twice.
 - [ ] **Step 4: Run** — FAIL. **Step 5: Implement. Step 6: Run** — PASS. `prose.js` with its parts is under 8 KB. **Step 7: Commit** — `feat: Markdown that is never HTML until we make it`
 
 ### Task 2b: The gate: someone tries to break the reader
@@ -290,7 +365,7 @@ new MarkdownIt('default', { html: false, linkify: false, typographer: false, bre
 
 ### Task 3: Sources and footnotes
 
-**Files:** Create `src/quote.ts`, `src/elements/cite.ts`, `examples/cite/{notes-answer,footnotes,streaming}.html`; Modify `src/elements/prose.ts`, `src/prose.ts`, `src/theme.css`, `src/node.js`; Test `tests/cite.spec.ts`. The marks and the list in `src/markdown.ts` are there from Task 2
+**Files:** Create `src/quote.ts`, `src/elements/cite.ts`, `examples/cite/{notes-answer,footnotes,streaming}.html`; `pages/ubc-cite.html`; Modify `src/elements/prose.ts`, `src/prose.ts`, `src/theme.css`, `src/{node,types}.ts`; Test `tests/cite.spec.ts`. The marks and the list in `src/markdown.ts` are there from Task 2
 
 **Interfaces — Produces:**
 ```ts
@@ -315,7 +390,7 @@ What the server writes, and what shows without the script:
   <ol><li id="source-m12-1">…title, page, quotation, what we checked, <a href="#cite-m12-1" aria-label="Back to mark 1">Back</a></li></ol>
 </section>
 ```
-**`<ubc-cite>`**: attributes `source` and `place`. No properties, events or slots of its own. Part `mark`, part `card`. Named values `--ubc-cite-text` (`var(--ubc-color-action)`) and `--ubc-cite-edge` (`var(--ubc-color-control)`). With the script, the link becomes a button that opens a card with the same content, copied as nodes from the list. One source of truth, for a page from the server and for a reply that streams.
+**`<ubc-cite>`**: settings `source: Setting` and `place: Setting<number>`, each an attribute and a property. No data, events or slots of its own. Part `mark`, part `card`. Named values `--ubc-cite-text` (`var(--ubc-color-action)`) and `--ubc-cite-edge` (`var(--ubc-color-control)`). With the script, the link becomes a button that opens a card with the same content, copied as nodes from the list. One source of truth, for a page from the server and for a reply that streams.
 
 **It opens on a press only, never on hover or focus.** So 1.4.13 does not apply, it works the same on a phone, and nothing covers the text by accident.
 
@@ -324,7 +399,7 @@ What the server writes, and what shows without the script:
 | Press, Enter or Space | The card opens beside the mark, below it if there is room. On a window under 30rem wide it is as wide as the window, less a margin. The focus stays on the mark, and Tab goes into the card |
 | Escape, the Close button, or the mark again | The card closes and **we** put the focus on the mark |
 | Tab past the end, or a press elsewhere | The card closes, and the focus goes where the person sent it |
-| *Back* in the list | The focus goes to that mark. A source with three marks has *Back to mark 1, first*, *second*, *third* |
+| *Back* in the list | The focus goes to that mark. `ubc-cite` does this with a script: the link in the mark is not drawn, so the address alone scrolls nowhere. A source with three marks has *Back to mark 1, first*, *second*, *third* |
 | Opening a source | It opens in a new tab, and the link says so. The reader's place, and a reply that is still arriving, stay |
 
 **What the card and the list say about trust**, in words, with no tick and no green:
@@ -363,14 +438,14 @@ test('quoteIsIn: curly quotes, a line break and two spaces are the same; one wor
 
 ### Task 4: One message: `ubc-turn`
 
-**Files:** Create `src/elements/turn.ts`, `src/chat.ts`, `examples/chat/transcript.html`; Modify `src/theme.css`; Test `tests/chat.spec.ts`
+**Files:** Create `src/elements/turn.ts`, `src/chat.ts`, `src/shapes.ts`, `examples/chat/transcript.html`, `pages/ubc-turn.html`; Modify `src/elements/message.ts`, `src/theme.css`, `src/types.ts`, `scripts/{build,docs}.ts`; Test `tests/chat.spec.ts`
 
 **Interfaces — Produces:** `<ubc-turn>`, one message.
 
 | | |
 |---|---|
-| Attributes | `from="me\|person\|model"`, `by`, `state="done\|writing\|stopped\|cut\|failed"` (default `done`), `heading` (default 2), and the ordinary `lang` |
-| Property | `prose: UbcProse \| null`, the text of a message from a model |
+| Settings, each an attribute and a property | `from="me\|person\|model"`, `by`, `state="done\|writing\|stopped\|cut\|failed"` (default `done`), `heading` (default 2). Also the ordinary `lang` |
+| Data | `prose: UbcProse \| null`, the text of a message from a model. Read only |
 | Event | `ubc-again` `{ id: string }`: a person pressed *Try again* |
 | Slots | The default for the words. `actions` for the app's own buttons, such as *Report this answer* |
 | Parts | `name`, `state`, `again` |
@@ -382,6 +457,7 @@ test('quoteIsIn: curly quotes, a line break and two spaces are the same; one wor
 ```
 - **Who wrote it** is a visible heading: *You*, *Priya*, or *Climate tutor, AI*. The element adds *AI*. No attribute, part or value of ours removes it. The `by` of a person that says "AI", and a missing `from`, each warn. A missing `from` shows *We do not know who wrote this*.
 - A person's words are plain text with their line breaks, never Markdown. A person's message is on a quiet surface, and a model's is on the page. The heading says the same in words.
+- **The language of a name.** `lang` on the message is the language of its words, and it reaches the shadow root too. So the name is `{ theirs: by, lang: languageOf(the parent of the message) }`, and *AI* is ours, in English.
 - Headings in a reply begin one level below the heading of its message.
 - Without the script, `theme.css` shows the same names from the attributes, with `content: attr(by) ", AI"`.
 
@@ -397,7 +473,7 @@ test('quoteIsIn: curly quotes, a line break and two spaces are the same; one wor
 
 ### Task 5: The conversation: `ubc-chat`
 
-**Files:** Create `src/elements/chat.ts`, `examples/chat/{tutor,role-play,seminar}.html` with their `.js`; Modify `src/base.ts` (`adopt`), `src/theme.css`; Test `tests/chat.spec.ts`
+**Files:** Create `src/elements/chat.ts`, `examples/chat/{tutor,role-play,seminar}.html` with their `.js`, `examples/chat/no-server.js`, `pages/ubc-chat.html`; Modify `src/base.ts` (`adopt`, and `end` in `arrange`), `src/theme.css`, `src/types.ts`, `scripts/docs.ts`, `tests/server.ts`; Test `tests/chat.spec.ts`
 
 **Interfaces — Produces:**
 ```ts
@@ -412,8 +488,8 @@ export type Send = {
 ```
 | | |
 |---|---|
-| Attributes | `name` (what the conversation is called), `by` (who answers, default *Assistant*), `links` (Task 2), `heading` (default 2), `enter="send\|line"` |
-| Property | `turns: Turn[]` |
+| Settings, each an attribute and a property | `name` (what the conversation is called), `by` (who answers, default *Assistant*), `links` (Task 2), `heading` (default 2), `enter="send\|line"` |
+| Data | `turns: Turn[]` |
 | Method | `stop(): void` |
 | Events | `ubc-send`; `ubc-stop` `{ id, text }`, after a person stops a reply |
 | Slots | The default for messages, `box` for the form, `starters` for a form of first questions, `earlier` for a link to older messages, `note` |
@@ -429,7 +505,7 @@ export type Send = {
   <form slot="box" method="post" action="/chat">
     <ubc-writing name="message" max="4000" keep="chat">
       <label for="message">Your question</label>
-      <textarea id="message" name="message" required></textarea>
+      <textarea id="message" name="message" autocomplete="off" required></textarea>
     </ubc-writing>
     <button>Send</button>
   </form>
@@ -442,6 +518,8 @@ chat.addEventListener('ubc-send', ({ detail }) => detail.answer(fetch('/chat', d
 **Without the script**, both forms post, and the server answers with the whole page. With the script, a listener that calls `answer` at once stops the ordinary post. If nobody calls it, the form posts as usual. A chat between people calls `answer` too, and its server answers `204`.
 
 **Sending.** The person's message shows at once, the draft is cleared when the server accepts the message, and the box is empty. If the message was not accepted, *Try again* is on it and its words stay. The field must be called `message`; another name warns.
+- **How the box is emptied.** The words stay in the box until the server accepts the message, which is when a response with a good status starts. Then, if the box still has the same words, the chat calls `form.reset()`, and `ubc-writing` removes the draft. If the person already wrote something else, the box and its draft stay. A script that empties the box earlier makes `ubc-writing` offer, and say aloud, *an earlier draft … which was not sent*. A reset at the press removes the draft before the server has the words.
+- The messages are children of `ubc-chat` in the page, before its forms. `adopt` takes those that have an `id`, once, before the first drawing. Then `childrenFor`, and `arrange` with the first form as `end`, draw `turns`.
 - Enter sends, and Shift with Enter makes a new line. The hint below the box says so. With a touch screen as the main pointer, or with `enter="line"`, Enter makes a new line. An Enter with `isComposing`, or key code 229 as Safari gives, never sends.
 - While a reply arrives, the person can write. *Send* has `aria-disabled="true"`, keeps the focus, and says *Wait for the reply, or stop it.*
 
@@ -462,7 +540,7 @@ chat.addEventListener('ubc-send', ({ detail }) => detail.answer(fetch('/chat', d
 | A starter goes away after its press, *Stop* goes away, *Try again* goes away | The box, if the focus was visible (`:focus-visible`). After a touch it is left alone, so a phone's keyboard does not open |
 | A reply ends or fails | Where it was |
 
-**What a screen reader hears.** The messages are in a `role="region"` with the chat's name, and are **in no live region**. `role="log"` speaks by itself, and turning that off with `aria-live="off"` is not tested in every screen reader. One hidden `status` region, from `makeVoice`, says:
+**What a screen reader hears.** The messages are in a `role="region"` with the chat's name, and are **in no live region**. `role="log"` speaks by itself, and turning that off with `aria-live="off"` is not tested in every screen reader. One hidden `status` region, from `makeVoice('status', 1000)`, says:
 
 | When | Words, once |
 |---|---|
@@ -472,6 +550,8 @@ chat.addEventListener('ubc-send', ({ detail }) => detail.answer(fetch('/chat', d
 | It ended, longer or in another language | *Climate tutor has finished. 240 words, 1 table, 3 sources.* |
 | Stopped, cut, failed | The words of that state, and *Try again is after the message.* |
 | Others wrote | *Priya: …* for one message of 40 words or fewer, else *3 new messages.* At most each 5 s |
+
+**No sentence of the table is lost.** `say` replaces words that wait, also when they wait because the tab is hidden. So the chat keeps a list of the sentences that nobody heard, and gives them all: `voice.say(() => waiting.splice(0).flatMap(…))`, as `ubc-cards` does. Two sentences less than 1 s apart come together or 1 s apart, in order. A new *is still writing* or *new messages* takes the place of an old one in the list, and the end of a reply removes *is still writing*. The 5 s for others is a time of the chat, not the `gap` of the voice. Each sentence is `Words`: ours are English, and a name or a reply is `{ theirs, lang }`. The language of a reply is the `lang` of its message, or that of the page.
 
 Nothing is said for messages that were there when the page opened. To read a reply, a person goes to its heading, or presses *Go to the newest message*, which is just before the box.
 
@@ -517,11 +597,12 @@ test('axe finds nothing in light and dark: empty, writing, stopped, failed, with
 
 ### Task 6: A reply from the server, and when it goes wrong
 
-**Files:** Create `src/reply.ts`, `src/read-reply.ts`, `examples/chat/server.js`; Modify `src/node.js`, `src/elements/chat.ts`; Test `tests/reply.spec.ts`
+**Files:** Create `src/reply.ts`, `src/read-reply.ts`, `examples/chat/server.js`; Modify `src/{node,types}.ts`, `src/elements/chat.ts`; Test `tests/reply.spec.ts`
 
 **Interfaces — Produces:** for the server, from `ubc-web-components`:
 ```ts
-export function startReply(res: ServerResponse, o?: { ids?: { sent: string; reply: string }; lang?: string }): Reply
+export function startReply(res: ReplyResponse, o?: { ids?: { sent: string; reply: string }; lang?: string }): Reply
+// ReplyResponse is our own type with the few parts of a response that we use. One of Node or Express fits it.
 export interface Reply {
   readonly text: string               // all the words so far, to save
   readonly signal: AbortSignal        // the person stopped it, or left
@@ -588,10 +669,10 @@ test('the same route answers with a page when the script is blocked')
 
 ### Task 7: Documentation, and people who try it
 
-**Files:** Create `docs/{prose,sources,chat,safe-text}` as the other pages are made; Modify `SKILL.md`, `custom-elements.json`; Test `tests/docs.spec.ts`
+**Files:** Create `pages/safe-text.html`, `pages/chat.md` (built as `skills/chat.md`); Modify the four pages of the elements in `pages/`, `SKILL.md`, `README.md`, `package.json` (`files`), `scripts/docs.ts` (the new page in the list of guides, and the new guide); Test `tests/docs.spec.ts`
 
-- [ ] **Step 1:** The pages, in the manner of ASD-STE100. `safe-text` is first, and says: *Use `markdownToHtml` on the server, or `text` in the browser. Do not use another Markdown package. Do not write a model's words or a student's words into HTML yourself. List each site that a link may go to.* For finished text with maths or drawings it gives `await drawIn(markdownToHtml(text))`, and says that `drawIn` is from `ubc-web-components-content`, a second package to install. It also says what we do not do: we cannot tell if a reply is true, and a listed site that forwards people can send them on.
-- [ ] **Step 2:** `SKILL.md` stays at 4,000 characters: two rows in its table and a link. A second file, `skills/chat.md`, also at most 4,000, holds the whole tutor (page, script, server) and the five commonest mistakes: own Markdown, a missing `known`, `known` copied from the model, no last line, and a chat with no note on who reads it.
+- [ ] **Step 1:** The pages, in the manner of ASD-STE100. Tasks 2 to 5 made a short page for each element: make them whole. `safe-text` is first, and says: *Use `markdownToHtml` on the server, or `text` in the browser. Do not use another Markdown package. Do not write a model's words or a student's words into HTML yourself. List each site that a link may go to.* For finished text with maths or drawings it gives `await drawIn(markdownToHtml(text))`, and says that `drawIn` is from `ubc-web-components-content`, a second package to install. It also says what we do not do: we cannot tell if a reply is true, and a listed site that forwards people can send them on.
+- [ ] **Step 2:** `SKILL.md` stays at 4,000 characters. It has 5 left, so shorten other words first. Two rows in its table name `skills/chat.md`, as it names `GUIDE.md`: a test allows no link. `GUIDE.md` stays the guide of the core. The second file, `skills/chat.md`, also at most 4,000, is the guide of `ubc-prose`, `ubc-cite`, `ubc-turn` and `ubc-chat`. The tests that `GUIDE.md` passes on names that exist, and on being enough alone, run on it too. It holds the whole tutor (page, script, server) and the five commonest mistakes: own Markdown, a missing `known`, `known` copied from the model, no last line, and a chat with no note on who reads it.
 - [ ] **Step 3: Failing tests, then pass:** every example runs with no console message and passes axe; every example in the docs is a file in `examples/`; the reference has every name in this plan; every example passes in each example theme.
 - [ ] **Step 4: Try it on an agent that has not seen it.** Give it the two skill files alone. Ask for a tutor that answers from three pages of notes, then for a role-play with a patient. Check: nothing invented, `markdownToHtml` used, `known` set by the server's own search, `checked` only after `quoteIsIn`, and it works with the script blocked. Then feed its app the attacks of Task 2. Fix the words, not the agent. Record each try here.
 - [ ] **Step 5: Real screen readers.** VoiceOver in Safari and in Chrome on a Mac, VoiceOver on an iPhone, NVDA in Firefox and in Chrome on Windows. For each: send, wait, hear the end, find the reply, open a source, return, stop, try again. Check that a 40-word reply is not cut after 7 s. Write what was heard, with versions, here. **If no Windows computer is at hand, say so to Rich. Do not call it done.**
@@ -624,12 +705,12 @@ axe runs on every example, in light and dark, with the tags of `plans/web-compon
 ## What can be built at the same time
 
 - **Task 0** first, alone.
-- **Task 1** and **Task 2** together. Both change `theme.css`: Task 2 adds only the `:not(:defined)` rules, at the end.
+- **Task 1** and **Task 2** together. Both change `theme.css`: Task 2 adds only the `:not(:defined)` rules, at the end. Task 2 uses `--ubc-code-font`, so Task 1 writes that line of the list first.
 - **Task 2b, the gate,** after Task 2. Task 1 can go on beside it.
 - **Task 3** and **Task 4** after the gate is clean, side by side.
 - **Task 5** after Task 4. Of **Task 6**, `src/reply.ts` and `src/read-reply.ts` do not use the reader, so they can start after Task 0, beside anything. Joining them to `ubc-chat` waits for Task 5.
 - **Task 7** last.
-- The specialist plan can start before the gate, except its Task 5, which uses `ubc-prose` and `markdownToHtml` and waits until the gate is clean. The running-a-class plan shares only `theme.css`, `src/node.js` and the docs.
+- The specialist plan can start before the gate, except its Task 5, which uses `ubc-prose` and `markdownToHtml` and waits until the gate is clean. The running-a-class plan shares only `theme.css`, `src/node.ts`, `src/types.ts` and the docs. It says `src/node.js`, the name before Task 2 here.
 
 ## Not in this version
 
