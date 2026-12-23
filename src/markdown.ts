@@ -49,7 +49,7 @@ const columns = 30
 
 const formula = (source: string, isBlock: boolean) => isBlank(source) ? '' : el('ubc-formula', [shown(source)], isBlock ? { block: '' } : undefined)
 
-const tags: Record<string, string> = { '*': 'em', _: 'em', '**': 'strong', __: 'strong', '~~': 'del' }
+const tags: Record<string, string> = { '*': 'em', _: 'em', '**': 'strong', '~~': 'del' }
 const maths: Record<string, string> = { '\\(': '\\)', '\\[': '\\]', $$: '$$' }
 
 /** Takes away new lines that make a gap: more than two side by side, or one at the start. After a long gap, words look like the message of another person. */
@@ -157,8 +157,9 @@ function inline(all: string, reading: Reading, open: boolean, isCell = false): P
     const before = text[i - 1] ?? ' '
     const after = text[i + size] ?? ' '
     const isLine = char === '_'
-    // ____ is a place to write in. And _ is a part of many names, so it is a mark only with no letter or digit outside it.
-    if (isLine && size > 2) return take(size, run)
+    // __init__ is a name in a program, and ____ is a place to write in: both are words. And _ is a part of many names,
+    // so it is a mark only with no letter or digit outside it.
+    if (isLine && size > 1) return take(size, run)
     const isOutside = (each: string) => !(isLine ? /[\p{L}\p{M}\p{N}]/u : /\w/).test(each)
     let left = size
     while (left && /\S/.test(before) && (!isLine || isOutside(after))) {
@@ -167,7 +168,7 @@ function inline(all: string, reading: Reading, open: boolean, isCell = false): P
       if (left > 1 && two && (left === 2 || two > one)) {
         close(two)
         left -= 2
-      } else if (one && (isLine ? size === 1 : size > 2 || isOutside(after))) {
+      } else if (one && (isLine || size > 2 || isOutside(after))) {
         close(one)
         left--
       } else break

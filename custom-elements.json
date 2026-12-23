@@ -1928,6 +1928,11 @@
               "name": "--ubc-color-focus",
               "description": "The ring around the thing that has the focus.",
               "default": "var(--ubc-color-action)"
+            },
+            {
+              "name": "--ubc-prose-width",
+              "description": "The widest that a line of text becomes: a paragraph, an item of a list, a quotation or code.",
+              "default": "68ch"
             }
           ]
         }

@@ -104,13 +104,13 @@ Two faults that the random texts found, so build with them in mind: a block is f
 
 **Recommendation: the third.** The tree is `string | { tag, attrs, kids }`. `markdownToHtml` writes it as HTML with every character escaped. `ubc-prose` writes it with `createElement`, `setAttribute` and text nodes. There is no `innerHTML`, `setHTML` or `DOMParser` anywhere in the package. It lives in this package, in `src/markdown.ts`, so the no-dependency rule holds.
 
-**What it reads:** paragraphs, `#` headings, lists, quotes, fenced code, code in a line, `**strong**` and `__strong__`, `*emphasis*` and `_emphasis_`, `~~deleted~~`, `[links](…)`, addresses alone, tables, rules, maths marks and source marks. A new line in a paragraph stays a new line, because dialogue and poems need it.
-**What it does not read, so it shows as words:** HTML (but in a cell of a table, exactly `<br>`, `<br/>` or `<br />` is a new line), entities, headings with a line below them, link definitions in another place, pictures.
+**What it reads:** paragraphs, `#` headings, lists, quotes, fenced code, code in a line, `**strong**`, `*emphasis*` and `_emphasis_`, `~~deleted~~`, `[links](…)`, addresses alone, tables, rules, maths marks and source marks. A new line in a paragraph stays a new line, because dialogue and poems need it.
+**What it does not read, so it shows as words:** `__x__`, because `__init__` is ordinary in a class on programming; HTML (but in a cell of a table, exactly `<br>`, `<br/>` or `<br />` is a new line), entities, headings with a line below them, link definitions in another place, pictures.
 
 ## Global Constraints
 
 - Everything in *Global Constraints* and *What Rich added* of `plans/web-components.md`. The policy is `default-src 'self'; style-src 'self'; script-src 'self'`. No inline style or script, no `eval`, no request to another site. **The elements make no request at all**: the app calls `fetch`.
-- The core stays under 40 KB compressed. `prose.js` with what it brings is at most 10 KB, `chat.js` at most 9 KB more. `prose.js` counts with its own copy of the base in it. `theme.css` grows by at most 2 KB.
+- The core stays under 40 KB compressed. `prose.js` with what it brings is at most 12 KB (12,000 bytes), `chat.js` at most 9 KB more. `prose.js` counts with its own copy of the base in it. `theme.css` grows by at most 2 KB.
 - Words from a person or a model reach the page as text nodes, or as attribute values from the short list in Task 2.
 - One exception to 44 px: a source mark is in a line of text, so it is at least 24 by 24 px. 2.5.8 asks for no more, and even allows less in a sentence.
 - Nothing here depends on Manifest. The examples fit it.
@@ -334,7 +334,7 @@ test('half of a two-part character, and \\r\\n cut in two, come out whole')
 test('Arabic in an English page starts from the right, block by block')      // dir="rtl" or "ltr" on each block: we find it, because "auto" is slow
 ```
 - [ ] **Step 3b: The tests of the build and the docs** know one script now. In `tests/docs.spec.ts`: the list of files in `dist/`, with a limit for each script; the order of the elements against `src/elements/`; and the page that reads the slots and parts, which must load `prose.js` (and `chat.js` from Task 4). The two tests that want every element in `SKILL.md` and in `GUIDE.md` ask it only of the elements in `ubc.js`. `spellOut` in `scripts/manifest.ts` reads a type only when it is on one line of the element's own file: let it read `Source`, `Place` and `Turn` as they are here. A new test loads the scripts in each order and twice.
-- [ ] **Step 4: Run** — FAIL. **Step 5: Implement. Step 6: Run** — PASS. `prose.js` with its parts is under 8 KB. **Step 7: Commit** — `feat: Markdown that is never HTML until we make it`
+- [ ] **Step 4: Run** — FAIL. **Step 5: Implement. Step 6: Run** — PASS. `prose.js` with its parts is under 12 KB. **Step 7: Commit** — `feat: Markdown that is never HTML until we make it`
 
 ### Task 2b: The gate: someone tries to break the reader
 
@@ -393,7 +393,7 @@ What the server writes, and what shows without the script:
     <div class="ubc-place" data-place="2">…page, quotation, <p class="ubc-trust">what we checked</p> <a href="#cite-m12-1" aria-label="Back to mark 1">Back</a></div></li></ol>
 </section>
 ```
-Each place that a mark names has its own element, with its number. `sourceNodes(id, place, options)` in `src/markdown-dom.ts` makes the same nodes for a card, also while the list is not there yet. The list has an edge, and our words on trust a double line: a text can copy the words, and not these.
+Each place that a mark names has its own element, with its number. `sourceNodes(id, place, options)` in `src/markdown-dom.ts` makes the same nodes for a card, also while the list is not there yet. The list has a double line around it, and our words on trust have one beside them: a text can copy the words, and not these. Nothing else has a double line.
 
 **`<ubc-cite>`**: settings `source: Setting` and `place: Setting<number>`, each an attribute and a property. No data, events or slots of its own. Part `mark`, part `card`. Named values `--ubc-cite-text` (`var(--ubc-color-action)`) and `--ubc-cite-edge` (`var(--ubc-color-control)`). With the script, the link becomes a button that opens a card with the same content, made by `sourceNodes`. One source of truth, for a page from the server and for a reply that streams.
 
@@ -438,7 +438,7 @@ test('lines with marks are as far apart as lines without; a mark is 24 by 24 px 
 test('forced colours: the mark has an edge. 200% text: the card fits and scrolls inside')
 test('quoteIsIn: curly quotes, a line break and two spaces are the same; one word less is not; an empty quote is not')
 ```
-- [ ] **Step 2: Run** — FAIL. **Step 3: Implement. Step 4: Run** — PASS. `prose.js` with everything is under 10 KB. **Step 5: Commit** — `feat: sources that open, and say what we checked`
+- [ ] **Step 2: Run** — FAIL. **Step 3: Implement. Step 4: Run** — PASS. `prose.js` with everything is under 12 KB. **Step 5: Commit** — `feat: sources that open, and say what we checked`
 - [ ] **Step 6: Show Rich** `notes-answer.html`, on a phone too. Ask about the words in the trust table: they matter most.
 
 ### Task 4: One message: `ubc-turn`

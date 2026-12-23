@@ -149,9 +149,18 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       const looks = () => page.evaluate((says) => {
         const section = getComputedStyle(document.querySelector('.ubc-sources')!)
         const sentences = [...document.querySelectorAll('p')].filter((each) => each.textContent!.includes(says)).map((each) => getComputedStyle(each).borderInlineStartStyle)
-        return { edge: `${section.borderTopStyle} ${section.borderInlineEndStyle}`, width: parseFloat(section.borderTopWidth) >= 2, sentences }
+        return { edge: `${section.borderTopStyle} ${section.borderInlineEndStyle}`, width: parseFloat(section.borderTopWidth) >= 3, sentences }
       }, says)
-      const expected = { edge: 'solid solid', width: true, sentences: ['none', 'double'] }
+      // Nothing that a text can make has a double line, and a callout has none.
+      expect(await page.evaluate((html) => {
+        const box = document.createElement('div')
+        box.innerHTML = `${html}<aside class="callout"><p>x</p></aside><aside class="callout warn"><p>x</p></aside>`
+        document.body.append(box)
+        const doubles = [...box.querySelectorAll('*')].filter((each) => /double/.test(getComputedStyle(each).borderStyle)).map((each) => each.localName)
+        box.remove()
+        return doubles
+      }, read('# a\n## a\n### a\n#### a\n\na `a` **a** _a_ ~~a~~ [a](/notes) $a$\n\n> a\n\n- a\n\n1. a\n\n```\na\n```\n\n| a |\n|---|\n| a |\n\n---\n\n```mermaid\na\n```'))).toEqual([])
+      const expected = { edge: 'double double', width: true, sentences: ['none', 'double'] }
       expect(await looks()).toEqual(expected)
       await page.emulateMedia({ media: 'print' })
       expect(await looks()).toEqual(expected)
@@ -372,7 +381,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       const p = (html: string) => `<p dir="ltr">${html}</p>`
       const a = (words: string) => `<a href="/notes/3" rel="noopener noreferrer nofollow">${words}</a>`
       for (const [text, html] of [
-        ['*args/**kwargs', p('*args/**kwargs')], ['_a_ __b c__ (_d_)', p('<em>a</em> <strong>b c</strong> (<em>d</em>)')], ['snake_case_name a_b_ _c_d', p('snake_case_name a_b_ _c_d')], ['é_a_ 日_a_', p('é_a_ 日_a_')], ['The ____ is (___) or (___). _ _', p('The ____ is (___) or (___). _ _')],
+        ['*args/**kwargs', p('*args/**kwargs')], ['_a_ (_d_)', p('<em>a</em> (<em>d</em>)')], ['__init__ and __b c__, (__d__) ___e___', p('__init__ and __b c__, (__d__) ___e___')], ['_the __init__ method_ __a_ _b__', p('<em>the __init__ method</em> __a_ _b__')], ['snake_case_name a_b_ _c_d', p('snake_case_name a_b_ _c_d')], ['é_a_ 日_a_', p('é_a_ 日_a_')], ['The ____ is (___) or (___). _ _', p('The ____ is (___) or (___). _ _')],
         ['[a](/notes/3 "The title") b', p(`${a('a')} b`)], [`[a](/notes/3 'The title')`, p(a('a'))], ['![a](/notes/3 "T")', p('[Picture: a]')], ['[a](https://evil.example "T")', p('a (https://evil.example)')], ['[a](/notes/3 title)', p('[a](/notes/3 title)')],
         ['[data.json](/notes/3)', p(a('data.json'))], ['[a.ipynb](/notes/3)', p(a('a.ipynb'))], ['[main.py](/notes/3)', p('main.py (/notes/3)')],
         ['- a\n-\n- b', '<ul dir="ltr"><li>a</li><li></li><li>b</li></ul>'], ['1. a\n2.\n3. b', '<ol dir="ltr"><li>a</li><li></li><li>b</li></ol>'], ['-', p('-')],

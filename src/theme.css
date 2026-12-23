@@ -64,7 +64,7 @@ Layer 2: shared parts
   --ubc-table-first-column-line-width | 0px | The thickness of a line beside the first column. The line has the colour of the words there.
   --ubc-table-scrolled-line | var(--ubc-color-control) | The line beside the names of the rows, while other columns of ubc-table are under them.
   --ubc-sources-background | var(--ubc-color-surface) | The background of the list of sources that this package adds to a text.
-  --ubc-sources-edge | var(--ubc-color-control) | The edge around that list. Keep it: a text can copy the words of the list, and not its edge.
+  --ubc-sources-edge | var(--ubc-color-control) | The double line around that list. Keep it easy to see: a text can copy the words of the list, and not this line.
 
 Layer 3: one element
   --ubc-header-background | light-dark(var(--ubc-color-text), var(--ubc-color-surface)) | The header of ubc-app.
@@ -908,19 +908,22 @@ An element sets these values for the elements inside it. Read them, and do not s
     ubc-choice[kind="rating"] label > input:checked::before { content: "" !important; background: HighlightText }
   }
 
-  /* The list of sources that we put after a text. The text can write the same words, so our list has an edge all around it, and each of our
-     sentences on what the app checked has a double line. Markdown can make none of these. They are borders, so paper and forced colours keep them. */
+  /* The list of sources that we put after a text. The text can write the same words, and code has a box with one line around it. So our list
+     has a double line all around it, and each of our sentences on what the app checked has one beside it. Nothing else has a double line.
+     They are borders, so paper and forced colours keep them. */
   :where(.ubc-sources) {
+    max-inline-size: var(--ubc-prose-width, 68ch);
     margin-block: var(--ubc-space-4);
     padding: var(--ubc-space-3);
-    border: 2px solid var(--ubc-sources-edge, var(--ubc-color-control));
+    border: 5px double var(--ubc-sources-edge, var(--ubc-color-control));
     border-radius: var(--ubc-surface-radius, var(--ubc-radius));
     background: var(--ubc-sources-background, var(--ubc-color-surface));
     overflow-wrap: anywhere;
   }
-  :where(.ubc-sources > :first-child) { margin-block-start: 0 }
-  :where(.ubc-sources :is(ol, li, .ubc-place) > :last-child) { margin-block-end: 0 }
-  :where(.ubc-sources li + li, .ubc-place + .ubc-place) { margin-block-start: var(--ubc-space-3) }
+  :where(.ubc-sources) :where(p, blockquote) { margin-block: 0 var(--ubc-space-2) }
+  :where(.ubc-sources li + li) { margin-block-start: var(--ubc-space-3) }
+  :where(.ubc-sources > :first-child, .ubc-place + .ubc-place) { margin-block-start: 0 }
+  :where(.ubc-sources, .ubc-sources li, .ubc-sources li:last-child > .ubc-place:last-child) > :where(:last-child) { margin-block-end: 0 }
   :where(.ubc-trust) { padding-inline-start: 0.625rem; border-inline-start: 6px double; font-weight: 650 }
 
   /* Text from ubc-prose, before its script loads, and with no add-on for maths and drawings: then the source shows in the code font. */
