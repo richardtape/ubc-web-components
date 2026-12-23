@@ -15,7 +15,7 @@ app.use('/ui', express.static(assetsDir))
 | Phone or laptop page | `ubc-app`; many pages: `layout="side"` |
 | Projector page | `ubc-stage` |
 | Count for each answer | `ubc-chart`: `rows` = `[{label, count}]` |
-| What people wrote | `ubc-cards`: `items` = `[{id, text, by, lang, hidden}]`. Projector: the newest 8 |
+| What people wrote | `ubc-cards`: `items` = `[{id, text, by, lang, hidden}]`. Projector: send the newest 8 |
 | Records to sort | `ubc-table` around a `<table>`. No links in cells: `columns`, `rows` |
 | Saved, failed, nothing yet | `ubc-message kind="saved\|failed\|empty"` around the words. Set `hidden = true` before each try, `false` to show it |
 | Choose; show a marked quiz | `ubc-choice kind="one\|many\|rating"`. Marks: read `ubc-choice.html` |

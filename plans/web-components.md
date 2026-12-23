@@ -186,6 +186,8 @@ columns: { key: string; label: string; number?: boolean }[];  rows: Record<strin
 - [ ] **Step 2:** `SKILL.md` has `name` and a `description` beginning *"Use when"*, a table of which element for which need, one whole page for each of phone, laptop and projector, and the five commonest mistakes.
 - [ ] **Step 3: Failing tests, then pass:** every example runs with no console message and passes axe; every example in the docs and in `SKILL.md` is a file in `examples/`; nothing public is missing from the reference.
 - [ ] **Step 4: Try it on somebody who has not seen it.** Give a fresh agent `SKILL.md` alone and ask for a sign-up page for field trips, then a projector page of results. It should use the right elements with nothing invented. Fix the words, not the agent, and try a new one. Record each try here.
+  - **Tries 1 and 2, 2026-12-22** (Sonnet, Haiku; SKILL.md alone; a field trip sign-up and a projector). Both worked the first time on a small server. Wrong: a full trip filled 58% of its bar, because nothing said that `total` makes a full bar mean 24 places; the words at the ends of a rating went into the question; one colour left the header navy. The words changed, and `--ubc-color-brand` was made.
+  - **Tries 3 and 4, 2026-12-23** (Sonnet, Haiku; a question board with a presenter and a projector, in dark red). Both worked the first time: a rude question was hidden by a double-click, stayed hidden, was never sent to the projector again, and came back with Show. No console message, and nothing from axe. Haiku read "the newest 8" as something that the element does; it now says "send the newest 8".
 - [ ] **Step 5: Commit** — `docs: for people and for agents`
 
 ### Task 8: Example themes
