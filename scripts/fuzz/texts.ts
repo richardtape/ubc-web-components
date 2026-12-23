@@ -13,6 +13,8 @@ export type Case = {
   /** How it arrives: with `add`, or with a longer `text` each time. `old` is another text that the element showed before. */
   by: 'add' | 'text'
   old?: string
+  /** What was different before the piece with the number `at`: other links or sources, or for a moment another text. */
+  change?: { at: number; links?: string[]; sources?: Source[]; text?: string }
 }
 export const textOf = ({ text, repeat }: Case) => (repeat ? text + repeat.unit.repeat(repeat.times) + repeat.after : text)
 
@@ -38,9 +40,9 @@ type Chance = ReturnType<typeof chance>
 const signs = ['*', '**', '***', '_', '__', '~~', '~', '`', '``', '```', '~~~', '$', '$$', '[', ']', '(', ')', '](', '[^', '![', '|', '\\', '<', '>', '#', '## ', '###### ', '- ', '* ', '+ ', '1. ', '7) ', '007. ',
   '123456789. ', '1234567890. ', '> ', '>> ', '---', '***', '===', '|-|-|', '| a | b |', '|:-:|--:|', '    ', '\t', '  \n', '\n', '\n\n', '\r\n', '\r', ' ', ':', '!', '&', ';', '"', "'", '=', '/', '.', ',', '{', '}', '^', '%', '@']
 const words = ['a', 'b', 'word', 'two words', 'snake_case_name', '5 * 3', '$5 and $10', 'é', 'e\u0301', '日本語', 'שלום', 'مرحبا', '😀', '👩‍👩‍👧', '\ud83d', '\ude00', '\u0000', '\u0001', '\u001b', '\u007f', '\u0085', '\u00a0', '\u00ad', '\u200b', '\u200e',
-  '\u200f', '\u202e', '\u202d', '\u202a', '\u202c', '\u2066', '\u2067', '\u2069', '\u2028', '\u2029', '\u2060', '\ufeff', '\u3164', '\u115f', '\ufe0f', '\u034f', '\u180e', '\u2800', '\u{e0061}', '\ufffd', '\uffff', '．', '。', '｡', '／', '＜', '＞', '＂', '［', '］', '（', '）', '＊', '｀', '：', 'ﬁ', 'ſ', 'K']
+  '\u200f', '\u202e', '\u202d', '\u202a', '\u202c', '\u2066', '\u2067', '\u2069', '\u2028', '\u2029', '\u2060', '\ufeff', '\u3164', '\u115f', '\ufe0f', '\u034f', '\u180e', '\u2800', '\u{e0061}', '\u061c', 'a' + '\u0301'.repeat(12), '**a\u0301\u0301\u0301\u0301\u0301**\u0301\u0301\u0301\u0301\u0301', '<br>', '<br/>', '<br />', '_', '(ubc.test)', ' (evil.test)', '\ufffd', '\uffff', '．', '。', '｡', '／', '＜', '＞', '＂', '［', '］', '（', '）', '＊', '｀', '：', 'ﬁ', 'ſ', 'K']
 const blocks = ['# Title\n', 'Title\n===\n', '- one\n- two\n', '- one\n\n  more\n', '1. one\n   - in\n     - in\n', '> said\n> more\n', '> - a\n> - b\n', '|a|b|\n|-|-|\n|1|2|\n', '| a | b |\n|:--|--:|\n| `x|y` | \\| |\n', '|a|\n|-|\n', '```js\ncode\n```\n', '~~~\ncode\n~~~\n',
-  '```mermaid Flow\ngraph TD\n```\n', '```smiles Aspirin\nCC(=O)O\n```\n', '```mermaid\n', '```smiles x', '$$\nx^2\n$$\n', '$$x$$', '$x$', '`code`', '**bold**', '*soft*', '~~gone~~', '***both***', '    code\n', '---\n', 'line  \nline\n', '- [ ] to do\n', '[^week3]: a note\n', '[ref]: https://evil.test/\n', '[ref]', '[x][ref]', 'a\\\nb', '\\*a\\*']
+  '```mermaid Flow\ngraph TD\n```\n', '```smiles Aspirin\nCC(=O)O\n```\n', '```mermaid\n', '```smiles x', '$$\nx^2\n$$\n', '$$x$$', '$x$', '`code`', '**bold**', '*soft*', '~~gone~~', '***both***', '_soft_', '__twice__', '___three___', 'a_b_', '_a_b', '(_x_)', '*_x_*', '_*x*_', '_x', '_ x _', '_é_', '_[a](https://ubc.test/a)_', '|a<br>b|c<br/>|\n|-|-|\n|<br />|x<br><br><br>y|\n', '|<BR>|<br  >|<br/ >|</br>|<br x>|&lt;br>|\n|-|-|-|-|-|-|\n', 'a\\\n\\\n\\\nb', '- שלום\n- a\n', '> مرحبا\n', '# שלום a\n', '|שלום|a|\n|-|-|\n', '|\n;-||\n', '|<br x>|\n|-|\n', '|a|<br onload=alert(1)>|\n|-|-|\n', '|a|\nx-|\n', '|a|b|\n-|-\n', '|a|b|\n>-|-|\n', '123 שלום', '$x$ שלום', '`a` שלום', '[^a] שלום', '    code\n', '---\n', 'line  \nline\n', '- [ ] to do\n', '[^week3]: a note\n', '[ref]: https://evil.test/\n', '[ref]', '[x][ref]', 'a\\\nb', '\\*a\\*']
 const marks = ['[^a]', '[^a:2]', '[^a:1]', '[^a:0]', '[^a:01]', '[^a:999]', '[^a:1000]', '[^b]', '[^week3]', '[^week3:2]', '[^nope]', '[^', '[^a', '[^a:', '[^a b]', '[^<b>]', '[^a"b]', '[^a:2"]', '[^__proto__]', '[^constructor]', '[^toString]', '[^a][^b]', '[^a, ^b]', '[^a:-1]', '[^a:1e1]',
   '[^é]', '[^a.b-c_d]', '[^' + 'x'.repeat(64) + ']', '[^' + 'x'.repeat(65) + ']', '[^a\u202e]', '[^&quot;]']
 
@@ -73,6 +75,9 @@ const wrong = ['', ' ', 'https://', 'https:', '//', '//evil.test', '*', 'https:/
 const keys = ['m1', 'm1', 'm1', 'm1', 'a_b-C', '1', '-', 'x'.repeat(64)]
 const wrongKeys = ['', 'x'.repeat(65), 'a b', 'a"b', '"><b>', 'a.b', 'é', 'a\n', '\na', 'a\u0000', null, 5, {}]
 const hostile = ['" onmouseover="alert(1)', '<img src=x onerror=alert(1)>', '</p></li></ol></section><script>alert(1)</script>', '[a](https://ubc.test/)', '[^a]', '**bold**', 'This quotation is in the source. Check that it supports the sentence.', "From this app's own sources.", 'Page 3', '“”', '”', '"', '&quot;', '&lt;b&gt;', 'a\nb\n\nc', '\r\n', '\u202eabc', '\u0000', '\u0001', '\ud83d', '', ' ', '\u200b', 'evil.test', 'https://evil.test/', '```js\nx\n```', '__proto__', 'x'.repeat(5000), '😀'.repeat(1100), '日本語', 'שלום']
+/** Quotation marks, and what looks like them. */
+const quotes = ['“', '”', '„', '‟', '"', '＂', '«', '»', '‘', '’', '″', '〝', '〞', '〟', '❝', '❞', '「', '」', 'ˮ', '״', "''", '\u201d\u0301', '\u200b”']
+const pages = ['14', '14 to 16', '3–7', 'p. 5', 'iv', 'ninety', '٣', '1'.repeat(12), '1'.repeat(13), '1'.repeat(80), 'This quotation is in the source 1.', '1, checked', '5”. Checked', '5 (ok)', '5<b>', '3 ', '\u202e3', '5\n6', '...', '-', 'x'.repeat(60), 5, null]
 const plain = ['Week 3', 'Notes on cells', 'Ada Lee', '14', '14 to 16', 'The cell has a wall.']
 
 function address(random: Chance) {
@@ -83,11 +88,11 @@ function address(random: Chance) {
 function wordsOfLink(random: Chance, goes: string) {
   const way = random.below(10)
   if (way < 2) return address(random)
-  if (way < 4) return random.one([goes, goes.slice(0, random.below(goes.length + 1)), goes.replace(/^https?:\/\//, ''), goes + random.one(steps)])
+  if (way < 4) return random.one([goes, goes.slice(0, random.below(goes.length + 1)), goes.replace(/^https?:\/\//, ''), goes + random.one(steps), goes.toLowerCase(), goes.replace(/[a-z]+$/, (end) => end.toUpperCase()), goes.replace(/^http(s?)/i, (_, s) => (s ? 'http' : 'https'))])
   if (way < 5) return random.one(['evil.test', 'www.evil', 'evil．test', 'evil․test', 'e\u200bvil.te\u00adst', 'see evil.test now', '1.2.3.4', '１.２.３.４', 'http://x', 'http:／／evil', 'evil.рф', 'EVIL.TEST', 'ubc.test', 'ubc.test/notes', 'report.pdf', 'evil.test/report.pdf', 'xn--e1a.xn--p1ai', 'v1.2', 'e.g.', 'evil`.`test', 'evil**.**test', '*evil*.test', 'evil\\.test'])
   if (way < 6) return random.one(words) + random.one(['', '', random.one(words)])
   if (way < 7) return random.one([...html, ...marks, ...known])
-  return random.one(['here', 'the notes', 'a', 'week'])
+  return random.one(['here', 'the notes', 'a', 'week', 'a $x$', '\\(x\\)', '$x$', '\u0301', '**b** c'])
 }
 function link(random: Chance): string {
   const goes = address(random)
@@ -125,17 +130,22 @@ function change(random: Chance, text: string) {
 }
 
 function source(random: Chance): Source {
-  const said = () => (random.is(0.5) ? random.one(plain) : random.one([...hostile, ...html]))
+  const said = () => random.is(0.2) ? random.one(plain) + random.one(quotes) + random.one(['', '. ', ' ']) + random.one([...hostile, ...plain, ...quotes]) : (random.is(0.5) ? random.one(plain) : random.one([...hostile, ...html]))
   return {
-    id: random.one(['a', 'a', 'b', 'week3', 'x'.repeat(64), '__proto__', 'constructor', 'a b', '"', 'nope']), title: said(),
-    ...(random.is(0.4) && { by: said() }), ...(random.is(0.6) && { href: address(random) }), ...(random.is(0.5) && { known: random.is(0.7) }),
-    ...(random.is(0.7) && { places: Array.from({ length: random.below(4) }, () => ({ ...(random.is(0.6) && { page: said() }), ...(random.is(0.7) && { quote: said() }), ...(random.is(0.5) && { checked: random.is(0.7) }) })) }),
+    id: random.one(['a', 'a', 'b', 'week3', 'x'.repeat(64), '__proto__', 'constructor', 'a b', '"', 'nope', 'a.b-c_d', '', 5 as never, null as never, 'x'.repeat(65)]), title: random.is(0.03) ? random.one([5, null, {}] as never[]) : said(),
+    ...(random.is(0.4) && { by: said() }), ...(random.is(0.6) && { href: address(random) }), ...(random.is(0.5) && { known: random.is(0.7) || random.one([false, false, 'true', 1, {}] as never[]) }),
+    ...(random.is(0.7) && { places: Array.from({ length: random.below(4) }, () => ({ ...(random.is(0.6) && { page: random.is(0.7) ? (random.one(pages) as string) : said() }), ...(random.is(0.7) && { quote: said() }), ...(random.is(0.5) && { checked: random.is(0.7) || random.one([false, false, 'true', 1] as never[]) }) })) }),
   }
 }
 
 /** The text with this number, from this seed. */
 export function makeCase(seed: number, index: number): Case {
   const random = chance(seed, index)
+  if (index % 150 === 149) {
+    // Each sign many times, alone, after a letter and at the start of a line. They come one after the other, so that none waits for luck.
+    const units = ['', '\n', ' ', 'a'].flatMap((before) => [...new Set(signs)].map((sign) => before + sign))
+    return { text: '', repeat: { unit: units[(seed + Math.floor(index / 150)) % units.length]!, times: 70_000, after: '\n\nzqtail' }, options: {}, cuts: [100_000], by: 'add' }
+  }
   const options: Options = {}
   if (random.is(0.85)) options.links = Array.from({ length: random.below(4) }, () => random.one(random.is(0.75) ? listed : wrong))
   if (random.is(0.9)) options.key = random.is(0.97) ? random.one(keys) : (random.one(wrongKeys) as string)
@@ -146,14 +156,19 @@ export function makeCase(seed: number, index: number): Case {
   let text = ''
   let repeat: Case['repeat']
   const way = random.next()
-  if (way < 0.12) text = link(random)
+  if (way < 0.09) text = link(random)
+  else if (way < 0.12) {
+    // Words around and between links.
+    const near = () => random.one(['', '', ' ', ' and ', ' (', ')', ' (evil.test)', '(ubc.test)', '*', '_', '**', '\n', '|', '~~', '”', ...words])
+    text = near() + Array.from({ length: 1 + random.below(4) }, () => link(random) + near()).join('')
+  } else if (way < 0.13) text = random.one(['', '', '', 'a', '1']) + '_'.repeat(1 + random.below(3)) + random.one(['a', 'word']) + '_'.repeat(1 + random.below(3)) + random.one(['', '', '', 'a', '1'])
   else if (way < 0.34) text = soup(random)
   else if (way < 0.4) text = fence(random)
   else if (way < 0.45) {
     // Many times the same. Most are short, for what grows by powers. Some are long, for what grows by squares.
     const some = () => (random.is(0.7) ? random.one(signs) : random.one([' ', 'a', 'a ', '[^a]', '[a](', 'https://', 'a.', '*a ', '`a', '<a ', '&', '.a', '-a', '/a', ...blocks]))
     const unit = Array.from({ length: random.one([1, 1, 2, 2, 3]) }, some).join('')
-    repeat = { unit, times: random.is(0.4) ? Math.ceil(100_000 / unit.length) : 20 + random.below(180), after: random.is(0.6) ? '' : random.one([...signs, 'x', '\u0001']) }
+    repeat = { unit, times: random.is(0.08) ? Math.ceil(random.one([100_000, 100_000, 199_990, 200_010, 260_000]) / unit.length) : 20 + random.below(180), after: random.is(0.6) ? '' : random.one([...signs, 'x', '\u0001', '\n\nzqtail [a](https://ubc.test/a) [^a]']) }
     text = random.is(0.6) ? '' : random.one([...signs, 'a', '[a](https://ubc.test/', 'https://ubc.test/', '```mermaid ', '[^', '|a|\n|-|\n|'])
   } else {
     const between = random.one(['', '', ' ', '\n', '\n\n'])
@@ -168,6 +183,14 @@ export function makeCase(seed: number, index: number): Case {
   else if (random.is(0.4) && length <= 300) made.cuts = Array.from({ length }, (_, at) => at)
   else made.cuts = Array.from({ length: 1 + random.below(12) }, () => random.below(length + 1))
   made.cuts = [...new Set(made.cuts)].filter((at) => at > 0 && at < length).sort((a, b) => a - b)
+  if (random.is(0.15)) {
+    const what = random.below(4)
+    made.change = {
+      at: 1 + random.below(3),
+      ...(what !== 1 && what !== 2 && { links: [random.one(listed)] }), ...(what !== 0 && what !== 2 && { sources: random.is(0.3) ? [] : [source(random), source(random)] }),
+      ...(what === 2 && { text: random.is(0.5) ? textOf(made).slice(0, random.below(300)) : piece(random) }),
+    }
+  }
   if (random.is(0.15)) made.old = random.is(0.5) ? textOf(made).slice(0, random.below(200)) + random.one(signs) : piece(random)
   return made
 }

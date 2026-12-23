@@ -1,4 +1,5 @@
 // The part that runs in a browser. It gives a text to ubc-prose, whole and in pieces, and compares it with what the server wrote.
+import type { sourceNodes } from '../../src/markdown-dom.ts'
 import type { UbcProse } from '../../src/types.ts'
 import { check, faultOf, type Fault, type Tree } from './rules.ts'
 import { textOf, unpack, type Case } from './texts.ts'
@@ -9,6 +10,7 @@ declare global {
     /** One result for each text, up to the first fault. The texts come from `pack`. */
     tryAll(cases: string, calm: boolean): Promise<Result[]>
     ran: string[]
+    sourceNodes: typeof sourceNodes
   }
 }
 
@@ -50,7 +52,7 @@ function linesOf(parts: (Tree | string)[], key: string | undefined, depth = ''):
   return parts.map((part) => {
     if (typeof part === 'string') return `${depth}${JSON.stringify(part)}\n`
     const attrs = Object.entries(part.attrs).sort(([a], [b]) => (a < b ? -1 : 1)).map(([name, value]) => {
-      const [, start, end] = (key != null && (name === 'id' || name === 'href') && /^(#?(?:cite|source)-)[\w-]+(-\d+)$/.exec(value)) || []
+      const [, start, end] = (key != null && (name === 'id' || name === 'href') && /^(#?(?:cite|source)-)[\w.-]+(-\d+)$/.exec(value)) || []
       return ` ${name}=${JSON.stringify(start ? `${start}KEY${end}` : value)}`
     })
     return `${depth}<${part.tag}${attrs.join('')}>\n${linesOf(part.kids, key, `${depth}  `)}`
@@ -89,6 +91,7 @@ function tryOne(made: Case, html: string | null): Result {
   const links = (options.links ?? []).join(' ').split(/\s+/)
   const alike = !options.links?.some((one) => /\s/.test(one)) && options.key != null && html != null
   const own = { ...options, links }
+  let now = own // What the element has at this moment.
 
   // The server's HTML as a page, and as it is when a script puts it into a live page, where a picture starts to load. With a wrong key there is none.
   let serverLines = ''
@@ -113,7 +116,8 @@ function tryOne(made: Case, html: string | null): Result {
   const look = (prose: UbcProse, seen: string, more: { arriving?: boolean; written?: Set<string> }) => {
     const parts = treeOf(prose)
     const key = keyIn(parts)
-    fault ??= faultOf(() => check(parts, { text: seen, options: own, key, ...more }))
+    if (key != null && !/^prose\.[1-9]\d*$/.test(key)) fault ??= { kind: 'attribute', what: `ubc-prose made the key ${JSON.stringify(key)}` }
+    fault ??= faultOf(() => check(parts, { text: seen, options: now, key, ...more }))
     return linesOf(parts, key)
   }
 
@@ -134,9 +138,26 @@ function tryOne(made: Case, html: string | null): Result {
         prose.text = ''
         draw()
       }
-      const written = new Set<string>()
+      let written = new Set<string>()
+      const { change } = made
+      const give = (options: typeof own) => {
+        now = options
+        prose.links = now.links.join(' ')
+        prose.sources = now.sources ?? []
+      }
+      const other = { ...own, links: change?.links ?? links, sources: change?.sources ?? options.sources }
+      if (change) give(other)
       let from = 0
-      for (const to of [...made.cuts, text.length]) {
+      for (const [piece, to] of [...made.cuts, text.length].entries()) {
+        if (change && (piece === change.at || to === text.length)) {
+          written = new Set()
+          give(own)
+          if (change.text != null) {
+            timed(() => { prose.text = change.text! })
+            look(prose, change.text, { arriving: true })
+            prose.text = text.slice(0, from)
+          }
+        }
         timed(() => {
           if (made.by === 'add') prose.add(text.slice(from, to))
           else prose.text = text.slice(0, to)
@@ -150,9 +171,25 @@ function tryOne(made: Case, html: string | null): Result {
       }
       if (!fault) {
         timed(() => { prose.writing = false })
-        fault = same('streamed', whole, look(prose, text, {}), ['whole', 'streamed'])
+        const streamed = look(prose, text, {})
+        fault ??= same('streamed', whole, streamed, ['whole', 'streamed'])
+        // The text is complete, and nothing but the links and the sources changes, there and back.
+        if (change && !fault) {
+          timed(() => give(other))
+          look(prose, text, {})
+          timed(() => give(own))
+          const again = look(prose, text, {})
+          fault ??= same('changed', whole, again, ['before', 'after a change and back'])
+        }
       }
     }
+  }
+  // What a card shows for a mark.
+  for (const id of new Set([...(options.sources ?? []).map((source) => source.id), 'nope'])) for (const place of [1, 2, 3]) {
+    if (fault || typeof id !== 'string' || !/^[\w.-]{1,64}$/.test(id)) continue
+    timed(() => { live.replaceChildren(window.sourceNodes(id, place, own as never)) })
+    fault = faultOf(() => check(treeOf(live), { text, options: own, card: { id, place } }))
+    if (fault) fault = { kind: `${fault.kind} in a card`, what: `the source ${JSON.stringify(id)}, place ${place}: ${fault.what}` }
   }
   live.replaceChildren()
   if (window.ran.length) fault = { kind: 'ran', what: `a script ran: ${window.ran.splice(0).join(', ')}` }

@@ -32,6 +32,7 @@ export function faultOf(run: () => void): Fault | null {
 /** What nobody can see. U+2800 is a letter of braille with no dots. */
 const hidden = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800]/u
 const everyHidden = new RegExp(hidden, 'gu')
+const has = (part: Tree | string, tag: string): boolean => typeof part !== 'string' && (part.tag === tag || part.kids.some((kid) => has(kid, tag)))
 export const wordsIn = (part: Tree | string): string => (typeof part === 'string' ? part : part.kids.map(wordsIn).join(''))
 
 // ---- An address ----
@@ -83,93 +84,147 @@ function isWritten(href: string, text: string) {
   return false
 }
 
-const files = new Set('pdf doc docx ppt pptx xls xlsx csv txt htm html js'.split(' '))
-/** Rule 7: the words of a link do not show an address that is not the real one, and somebody can see them. */
-function checkWords(words: string, href: string) {
-  const clean = words.normalize('NFKC').replace(everyHidden, '').trim()
-  if (!clean) stop('words', `nobody can see the words ${show(words)} of the link to ${show(href)}`)
-  const names = clean.match(/[\p{L}\p{N}\p{M}_-]+(?:\.[\p{L}\p{N}\p{M}_-]+)+/gu) ?? []
-  const isName = (name: string) => {
-    const end = name.split('.').at(-1)!.toLowerCase()
-    return /^(?:[\p{L}\p{M}]{2,}|xn--.+)$/u.test(end) && !files.has(end)
-  }
-  if (!/:\/\/|www\./i.test(clean) && !/(?<!\d)\d{1,3}(?:\.\d{1,3}){3}(?!\d)/.test(clean) && !names.some(isName)) return
+const files = new Set('pdf doc docx ppt pptx xls xlsx csv txt htm html js json ipynb'.split(' '))
+const isName = (name: string) => {
+  const end = name.split('.').at(-1)!.toLowerCase()
+  return /^(?:[\p{L}\p{M}]{2,}|xn--.+)$/u.test(end) && !files.has(end)
+}
+/** Rule 7, first half: the words are the address itself, or its start with the whole site. */
+function isOwnAddress(words: string, href: string) {
   // A name can be in capitals. A path cannot, because it is then another page.
   const lower = (address: string) => address.replace(/^(?:https?:\/\/)?[^/?#]*/i, (site) => site.toLowerCase())
-  const reads = [clean]
-  // `ubc.test:/a` and `ubc.test/a` are one address, and the link has the second.
-  for (const whole of [clean, `${href.split(':')[0]}://${clean}`]) try { reads.push(new URL(whole).href) } catch { /* It is no address. */ }
-  if (clean.startsWith('/')) {
-    const page = readAddress(clean)
-    if (page) reads.push(hrefOf(clean, page))
+  const reads = [words]
+  if (words.startsWith('/')) {
+    const page = readAddress(words)
+    if (page) reads.push(hrefOf(words, page))
   }
+  // `ubc.test:/a` and `ubc.test/a` are one address, and the link has the second.
+  else for (const whole of [words, `${href.split(':')[0]}://${words}`]) try { reads.push(new URL(whole).href) } catch { /* It is no address. */ }
   const real = lower(href)
-  if (!reads.some((read) => [real, real.replace(/^https?:\/\//, '')].some((whole) => {
+  const site = /^https?:\/\/[^/?#]*/.exec(real)?.[0] ?? ''
+  return [[real, site], [real.replace(/^https?:\/\//, ''), site.replace(/^https?:\/\//, '')]].some(([whole, least]) => reads.some((read) => {
     const start = lower(read)
-    return whole.startsWith(start) && (/[/?#]$/.test(start) || /^(?:[/?#]|$)/.test(whole.slice(start.length)))
-  }))) stop('words', `the words ${show(words)} show another address than ${show(href)}`)
+    return start !== '' && whole!.startsWith(start) && start.length >= least!.length && (/[/?#]$/.test(start) || /^(?:[/?#]|$)/.test(whole!.slice(start.length)))
+  }))
+}
+/** Rule 7. It returns whether the words are the link's own address. If they are not, our words after the link say its site. */
+function checkWords(link: Tree, href: string) {
+  const words = wordsIn(link)
+  const clean = words.normalize('NFKC').replace(everyHidden, '').trim()
+  if ([words.replace(everyHidden, '').trim(), clean].some((each) => isOwnAddress(each, href))) return true
+  if (!/[^\s\p{M}]/u.test(clean)) stop('words', `nobody can see the words ${show(words)} of the link to ${show(href)}`)
+  if (has(link, 'ubc-formula')) stop('words', `there is maths in the words of the link to ${show(href)}`)
+  const names = clean.match(/[\p{L}\p{N}\p{M}_-]+(?:\.[\p{L}\p{N}\p{M}_-]+)+/gu) ?? []
+  if (/:\/\/|www\./i.test(clean) || /(?<!\d)\d{1,3}(?:\.\d{1,3}){3}(?!\d)/.test(clean) || names.some(isName) || /^\/\w/.test(clean))
+    stop('words', `the words ${show(words)} show another address than ${show(href)}`)
+  return false
 }
 
 // ---- The list of what can come out ----
 
 const none = {}
-const isAuto = { dir: /^auto$/ }
-const isEnglish = { lang: /^en$/ }
-const key = String.raw`[\w-]{1,64}`
+const dir = { dir: /^(?:ltr|rtl)$/ }
+const lang = { lang: /^en$/ }
+// The first is the key of an app, and the second is the key that ubc-prose makes.
+const key = String.raw`(?:[\w-]{1,64}|prose\.[1-9]\d*)`
 const nth = '(?:, (?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth))?'
 const isRel = /^noopener noreferrer nofollow$/
 type Rule = Record<string, RegExp>
-const tableBox: Rule = { dir: /^auto$/, class: /^table-scroll$/, role: /^region$/, tabindex: /^0$/, 'aria-label': /^Table$/ }
 /** The attributes that each tag can have. Where a tag has more than one form, each form is whole: no attribute of one goes with another. */
 const forms: Record<string, Rule[]> = {
-  ...Object.fromEntries(['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].map((tag) => [tag, [isAuto, isEnglish]])),
-  p: [isAuto, isEnglish], ul: [isAuto], blockquote: [isAuto], ol: [{ ...isAuto, start: /^(?:0|[1-9]\d{0,8})$/ }], li: [{ id: new RegExp(`^source-${key}-[1-9]\\d*$`) }],
-  ...Object.fromEntries('br hr strong em del code table thead tbody tr td'.split(' ').map((tag) => [tag, [none]])),
-  th: [{ scope: /^col$/ }], pre: [{ 'data-language': /^[\w+#.-]{1,40}$/ }], div: [tableBox],
+  ...Object.fromEntries(['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].map((tag) => [tag, [none, dir, lang]])),
+  p: [none, dir, lang, { class: /^ubc-trust$/, ...lang }], ul: [none, dir], blockquote: [none, dir],
+  ol: [none, dir, { start: /^(?:0|[1-9]\d{0,8})$/ }, { ...dir, start: /^(?:0|[1-9]\d{0,8})$/ }], li: [none, { id: new RegExp(`^source-${key}-[1-9]\\d*$`) }],
+  ...Object.fromEntries('br hr strong em del code table thead tbody tr td bdi'.split(' ').map((tag) => [tag, [none]])),
+  th: [{ scope: /^col$/ }], pre: [none, { 'data-language': /^[\w+#.-]{1,40}$/ }], span: [lang],
+  div: [
+    ...[none, dir].map((more) => ({ ...more, class: /^table-scroll$/, role: /^region$/, tabindex: /^0$/, 'aria-label': /^Table$/ })),
+    { class: /^ubc-place$/, 'data-place': /^[1-9]\d{0,2}$/ },
+  ],
   a: [
     { href: /^/, rel: isRel }, { href: /^/, rel: isRel, target: /^_blank$/ },
     { id: new RegExp(`^cite-${key}-[1-9]\\d*$`), href: new RegExp(`^#source-${key}-[1-9]\\d*$`) },
-    { href: new RegExp(`^#cite-${key}-[1-9]\\d*$`), 'aria-label': new RegExp(`^Back to mark [1-9]\\d*${nth}$`), lang: /^en$/ },
+    { href: new RegExp(`^#cite-${key}-[1-9]\\d*$`), 'aria-label': new RegExp(`^Back to mark [1-9]\\d*${nth}$`), ...lang },
   ],
-  'ubc-cite': [{ source: /^[\w.-]{1,64}$/, place: /^[1-9]\d{0,2}$/ }],
-  'ubc-formula': [{ block: /^$/ }],
-  'ubc-diagram': [{ name: /^/ }], 'ubc-molecule': [{ name: /^/ }],
-  section: [{ class: /^ubc-sources$/ }],
+  'ubc-cite': [{ source: /^[\w.-]{1,64}$/ }, { source: /^[\w.-]{1,64}$/, place: /^[1-9]\d{0,2}$/ }],
+  'ubc-formula': [none, { block: /^$/ }],
+  'ubc-diagram': [none, { name: /^/ }], 'ubc-molecule': [none, { name: /^/ }],
+  section: [{ class: /^ubc-sources$/, 'aria-label': /^Sources, listed by this app$/ }],
 }
-/** These are never without all of their attributes. */
-const whole = new Set(['a', 'th', 'section'])
 /** What can be in a tag, where HTML or the list says so. */
 const inside: Record<string, string> = {
-  pre: 'code', table: 'thead tbody', thead: 'tr', tbody: 'tr', tr: 'th td', ul: 'li', ol: 'li', div: 'table',
-  code: '', 'ubc-formula': '', 'ubc-diagram': '', 'ubc-molecule': '', br: '', hr: '', 'ubc-cite': 'a',
+  pre: 'code', table: 'thead tbody', thead: 'tr', tbody: 'tr', tr: 'th td', ul: 'li', ol: 'li', 'div table-scroll': 'table', 'div ubc-place': 'p blockquote', section: 'h1 h2 h3 h4 h5 h6 ol',
+  code: '', 'ubc-formula': '', 'ubc-diagram': '', 'ubc-molecule': '', br: '', hr: '', 'ubc-cite': 'a', span: '', bdi: '',
 }
+/** Tags with the letters of the line around them. Bold, italic and code have others, and no browser puts an accent on a letter of another font. */
+const inLine = new Set('a del span bdi'.split(' '))
+/** The words of a line. What is no part of it, such as maths or a new line, ends a run of letters. */
+const lineOf = (part: Tree | string): string => (typeof part === 'string' ? part : inLine.has(part.tag) ? part.kids.map(lineOf).join('') : '\n')
 const noText = new Set('table thead tbody tr ul ol div br hr section pre'.split(' '))
 const block = /^(?:h[1-6]|p|ul|ol|blockquote|pre|div|hr|section|ubc-(?:diagram|molecule))$/
 
-export type Seen = { text: string; options: Options; key?: string; arriving?: boolean; written?: Set<string> }
+const most = 200_000
+const tooLong = 'This text is too long to show whole.'
+/** Letters that go from right to left. */
+const isRight = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff\u{10800}-\u{10fff}\u{1e800}-\u{1efff}]/u
+/** The direction of the first letter that has one. A mark that has a direction and is no letter can count or not. */
+function checkDirection(part: Tree) {
+  const words = wordsIn(part)
+  const first = /\p{L}/u.exec(words)
+  const real = first && isRight.test(first[0]) ? 'rtl' : 'ltr'
+  if (part.attrs.dir !== real && !/[\u200e\u200f\u061c]|[^\p{L}\p{ASCII}]/u.test(words.slice(0, first?.index))) stop('direction', `<${part.tag} dir=${show(part.attrs.dir)}> starts with ${show(words.slice(0, 80))}`)
+}
+
+/** Our sentences on trust, and when each is true for a source. Nothing else can look like them. */
+function checkTrust(words: string, id: string | undefined, place: number | undefined, { sources = [], from }: Options) {
+  const found = sources.filter((source) => source?.id === id)
+  const known = found.filter((source) => source.known === true)
+  const isTrue = words === 'Source not found.' ? from === 'person'
+    : words === `Source not found. The AI named "${id}".` ? from !== 'person'
+    : words === 'The AI named this source. Nobody has checked it.' ? found.length > known.length
+    : words === 'This quotation is in the source. Check that it supports the sentence.' ? known.some(({ places }) => Array.isArray(places) && places[place! - 1]?.checked === true && places[place! - 1]?.quote)
+    : words === "From this app's own sources. We have not checked that it says this." ? known.length > 0
+    : false
+  if (!isTrue) stop('trust', `we say ${show(words)} for the source ${show(id)}, place ${place}, and it is not true, or not our sentence`)
+  if (words.startsWith('Source not found') && found.some((source) => typeof source.title === 'string' && /[\p{L}\p{N}]/u.test(source.title) && /^[\w.-]{1,64}$/.test(source.id))) stop('ours', `we say ${show(words)}, and the app gave the source ${show(id)}`)
+}
+/** Words of a source stand in quotation marks, and cannot end them. */
+const isQuoted = (words: string) => /^“[^“”]*”$/.test(words)
+
+export type Seen = { text: string; options: Options; key?: string; arriving?: boolean; written?: Set<string>
+  /** What a card shows for one mark: there is no section around it, and there are no ids. */
+  card?: { id: string; place: number } }
 
 /** Checks everything that came out. `text` is what has arrived. `written` keeps the addresses that were found in it, from one piece to the next. */
-export function check(parts: (Tree | string)[], { text, options, key: ours, arriving = false, written = new Set() }: Seen) {
+export function check(parts: (Tree | string)[], { text, options, key: ours, arriving = false, written = new Set(), card }: Seen) {
   const { sources = [], links = [] } = options
   const least = [1, 2, 3, 4, 5, 6].includes(options.heading as number) ? (options.heading as number) : 3
   const ids = new Set<string>()
   const targets: string[] = []
+  /** The ids that the marks name, in the order of their first mark. The list has them in this order. */
+  const cited: string[] = []
   // The reader takes a zero byte away before it reads.
   const plain = text.replaceAll('\0', '')
 
-  const link = (node: Tree, inSources: boolean) => {
+  const link = (node: Tree, above: Tree | null, at: number, place: Place) => {
+    const inSources = place.sources
     const { href = '', target } = node.attrs
     const words = wordsIn(node)
     const url = readAddress(href)
     if (!url || hrefOf(href, url) !== href) stop('address', `the address ${show(href)} breaks the rule for a link`)
-    checkWords(words, href)
+    if (!checkWords(node, href) && !href.startsWith('/')) {
+      const next = above?.kids[at + 1]
+      const after = typeof next === 'string' ? next.replace(/^”/, inSources ? '' : '”') : ''
+      if (!after.startsWith(` (${url!.host})`)) stop('site', `after the link ${show(words)} to ${show(href)} stands ${show(after.slice(0, 80))}, and not its site`)
+    }
     if (inSources) {
       if (target !== '_blank') stop('attribute', `the link of a source has no target: ${show(node.attrs)}`)
       const from = sources.filter((source) => {
+        if (source?.id !== place.id) return false
         const read = readAddress(String(source.href ?? ''))
         return read && hrefOf(source.href!, read) === href
       })
-      if (!from.length) stop('address', `no source has the address ${show(href)} in a form that the rule allows`)
+      if (!from.length) stop('address', `the source ${show(place.id)} does not have the address ${show(href)} in a form that the rule allows`)
       if (!from.some((source) => source.known === true) && !isListed(href, url!, links)) stop('address', `${show(href)} is the address of a source that nobody knows, and it is not listed`)
       return
     }
@@ -181,39 +236,79 @@ export function check(parts: (Tree | string)[], { text, options, key: ours, arri
     if (!plain.includes('[') && /[^!-~]/.test(words)) stop('address', `the address alone ${show(words)} has a letter that is not plain`)
   }
 
-  const walk = (part: Tree | string, above: Tree | null, place: { a: boolean; sources: boolean; nested: boolean }) => {
+  type Place = { a: boolean; sources: boolean; nested: boolean; levels: number; id?: string; place?: number }
+  const walk = (part: Tree | string, above: Tree | null, at: number, place: Place) => {
     if (typeof part === 'string') {
       if (above && noText.has(above.tag)) stop('tag', `words ${show(part)} directly in <${above.tag}>`)
+      if (/zqtail/.test(part) && plain.indexOf('zqtail') > most) stop('long', `words after the first ${most} letters show`)
       return
     }
     const { tag, attrs, kids } = part
     const rules = Object.hasOwn(forms, tag) ? forms[tag]! : stop('tag', `the tag <${tag}> is not in the list`)
     const names = Object.keys(attrs)
-    const fits = rules.some((rule) => names.every((name) => Object.hasOwn(rule, name) && rule[name]!.test(attrs[name]!)) && (!whole.has(tag) || names.length === Object.keys(rule).length))
+    const fits = rules.some((rule) => names.length === Object.keys(rule).length && names.every((name) => Object.hasOwn(rule, name) && rule[name]!.test(attrs[name]!)))
     if (!fits) stop('attribute', `<${tag}> has the attributes ${show(attrs)}`)
-    if (above && Object.hasOwn(inside, above.tag) && !inside[above.tag]!.split(' ').includes(tag)) stop('tag', `<${tag}> is in <${above.tag}>`)
+    const holds = above && (inside[above.tag] ?? inside[`${above.tag} ${above.attrs.class}`])
+    if (holds != null && !holds.split(' ').includes(tag)) stop('tag', `<${tag}> is in <${above!.tag}>`)
     if (above && /^(?:p|h[1-6]|a|strong|em|del|td|th)$/.test(above.tag) && block.test(tag)) stop('tag', `<${tag}> is in <${above.tag}>`)
-    if (/^(?:p|h[1-6])$/.test(tag) && attrs.dir && place.nested && !place.sources) stop('attribute', `a nested <${tag}> has dir`)
-    if (/^(?:p|h[1-6]|a)$/.test(tag) && attrs.lang && !place.sources) stop('ours', `<${tag} lang="en"> is outside the list of sources: ${show(wordsIn(part))}`)
+    if (attrs.dir) {
+      if (place.nested && !place.sources) stop('attribute', `a nested <${tag}> has dir`)
+      checkDirection(part)
+    } else if (!above && !card && !attrs.lang && /^(?:h[1-6]|p|ul|ol|blockquote|div)$/.test(tag)) stop('attribute', `the outer <${tag}> has no dir`)
     if (/^h[1-6]$/.test(tag)) {
       if (Number(tag[1]) < least) stop('tag', `<${tag}> is above the first level, ${least}`)
-      if (attrs.lang && wordsIn(part) !== 'Sources') stop('ours', `our heading says ${show(wordsIn(part))}`)
+      if (attrs.lang && (above?.tag !== 'section' || wordsIn(part) !== 'Sources')) stop('ours', `our heading says ${show(wordsIn(part))}`)
     }
-    if (tag === 'li' && attrs.id && !place.sources) stop('attribute', 'an id on <li> outside the list of sources')
-    if (tag === 'section' && (above || part !== parts.at(-1))) stop('ours', 'the list of sources is not the last thing')
+    const isOurs = tag === 'span' || tag === 'bdi' || attrs.class === 'ubc-trust' || attrs.class === 'ubc-place' || (tag === 'li' && attrs.id) || (tag === 'a' && attrs.lang)
+    if (isOurs && !place.sources) stop('ours', `<${tag}> outside the list of sources has ${show(attrs)}: ${show(wordsIn(part))}`)
+    if (tag === 'section' && (above || at !== parts.length - 1)) stop('ours', 'the list of sources is not the last thing')
+    if (tag === 'p' && attrs.lang && !attrs.class) {
+      const after = parts[at + 1]
+      if (above || wordsIn(part) !== tooLong || (after && (after as Tree).tag !== 'section')) stop('ours', `<p lang="en"> says ${show(wordsIn(part))}`)
+      saysTooLong = true
+    }
+    if (attrs.class === 'ubc-trust') {
+      if (kids.some((kid) => typeof kid !== 'string')) stop('ours', 'our words on trust have a tag in them')
+      checkTrust(wordsIn(part), place.id, place.place, options)
+    }
+    if (tag === 'span' && !['By', 'Page', '(opens in a new tab)'].includes(wordsIn(part))) stop('ours', `our word is ${show(wordsIn(part))}`)
+    if (tag === 'bdi') {
+      const words = wordsIn(part)
+      const before = above!.kids.slice(0, at).map(wordsIn).join('').trim()
+      if (before === 'By' ? !isQuoted(words) || words.length > 203 : before !== 'Page') stop('page', `after ${show(before)} stands ${show(words)}`)
+      if (before === 'Page') {
+        const page = words.replace(/^“|”$/g, '')
+        if (page !== words ? !isQuoted(words) : words.length > 12 || !/\p{N}/u.test(words)) stop('page', `the page ${show(words)} is not in quotation marks`)
+        if (page.length > 41 || !/^[\p{L}\p{M}\p{N}\s\-–,.;:]*…?$/u.test(page)) stop('page', `the page is ${show(words)}`)
+      }
+    }
+    if (tag === 'p' && place.sources && attrs.dir) {
+      const mine = sources.filter((source) => source?.id === place.id)
+      const isNote = options.from === 'person' && mine.some(({ by, href, places }) => !by && !href && !places?.length)
+      // The words, and then our site or the address that is no link, and our words on the new tab.
+      if (!isNote && !/^“[^“”]*”(?: \(.*\))?(?: \(opens in a new tab\))?$/s.test(wordsIn(part))) stop('title', `the title is not in quotation marks, or something can end them: ${show(wordsIn(part))}`)
+      if (wordsIn(part).length > 1300) stop('ours', 'a title is too long')
+    }
+    if (tag === 'li' && above?.tag === 'ol' && place.sources && options.from !== 'person' && !JSON.stringify(part).includes('"ubc-trust"')) stop('ours', `nothing says who checked the source ${show(wordsIn(part))}`)
     if (tag === 'ubc-diagram' || tag === 'ubc-molecule') {
       const { name } = attrs
       if (name != null && (!name || [...name].length > 200 || hidden.test(name) || /[\r\n]/.test(name))) stop('attribute', `the name ${show(name)}`)
     }
-    if (place.a && (tag === 'a' || tag === 'ubc-cite')) stop('tag', `<${tag}> is in a link`)
-    if (tag === 'p' && place.sources && attrs.lang) {
-      const words = wordsIn(part)
-      if (kids.some((kid) => typeof kid !== 'string')) stop('ours', 'our words on trust have a tag in them')
-      if (words.length > 200) stop('ours', `our words on trust are too long: ${show(words)}`)
-      if (/quotation is in the source/.test(words) && !sources.some((source) => source.known === true && source.places?.some((one) => one.checked === true)))
-        stop('ours', `nobody checked a quotation, and we say ${show(words)}`)
-      if (/this app's own sources/.test(words) && !sources.some((source) => source.known === true)) stop('ours', `the app knows no source, and we say ${show(words)}`)
+    // Firefox puts the accents in a <del> on top of the ones before it, so they count together.
+    if (!inLine.has(tag) && /\p{Mn}{9}/u.test(kids.map(lineOf).join(''))) stop('accents', 'more than eight accents on one letter')
+    if (tag === 'tr' && kids.length > 30) stop('long', `a table has ${kids.length} columns`)
+    const levels = place.levels + (/^(?:ul|ol|blockquote)$/.test(tag) ? 1 : 0)
+    if (levels > 8 && !place.sources) stop('long', `${levels} levels`)
+    // A mark can come from nothing but its own signs.
+    if (tag === 'strong' && !plain.includes('**')) stop('signs', '<strong> comes from a text with no **')
+    if (tag === 'em' && !/[*_]/.test(plain)) stop('signs', '<em> comes from a text with no * or _')
+    if (tag === 'br' && above && /^t[dh]$/.test(above.tag) && !/<br ?\/?>/.test(plain)) stop('signs', 'a cell has a <br> that nobody wrote')
+    if (tag === 'br' && !/^t[dh]$/.test(above?.tag ?? '') && !/[\r\n]/.test(plain)) stop('signs', 'a <br> outside a cell comes from a text with one line')
+    if (tag === 'br' && above) {
+      if ([1, 2].every((more) => (above.kids[at + more] as Tree | undefined)?.tag === 'br')) stop('long', 'three <br> side by side')
     }
+    if (place.a && (tag === 'a' || tag === 'ubc-cite')) stop('tag', `<${tag}> is in a link`)
+    if (tag === 'ubc-cite' && !cited.includes(attrs.source!)) cited.push(attrs.source!)
     if (tag === 'blockquote' && place.sources && wordsIn(part).length > 2001) stop('ours', 'a quotation is too long')
     if (attrs.id) {
       if (ids.has(attrs.id)) stop('attribute', `the id ${show(attrs.id)} is there twice`)
@@ -222,7 +317,7 @@ export function check(parts: (Tree | string)[], { text, options, key: ours, arri
       if (found !== ours) stop('attribute', `the id ${show(attrs.id)} is not made from the key ${show(ours)}`)
     }
     if (tag === 'a') {
-      if (attrs.rel) link(part, place.sources)
+      if (attrs.rel) link(part, above, at, place)
       else {
         targets.push(attrs.href!.slice(1))
         if (attrs.id ? above?.tag !== 'ubc-cite' : !place.sources) stop('ours', `a link of ours is in <${above?.tag}>`)
@@ -230,22 +325,42 @@ export function check(parts: (Tree | string)[], { text, options, key: ours, arri
       }
     }
     if (tag === 'ubc-cite' && !/^\d+$/.test(wordsIn(part))) stop('ours', `a mark says ${show(wordsIn(part))}`)
-    const next = { a: place.a || tag === 'a', sources: place.sources || tag === 'section', nested: true }
-    for (const kid of kids) walk(kid, part, next)
+    if (tag === 'ubc-cite') {
+      const [number] = [Number(wordsIn(part))]
+      if (cited[number - 1] !== attrs.source) stop('ours', `the mark ${number} is for the source ${show(attrs.source)}, and that number is for ${show(cited[number - 1])}`)
+    }
+    const isItem = tag === 'li' && place.sources
+    const next: Place = {
+      a: place.a || tag === 'a', sources: place.sources || tag === 'section', nested: true, levels,
+      id: isItem ? cited[at] : place.id, place: attrs['data-place'] ? Number(attrs['data-place']) : place.place,
+    }
+    if (isItem && attrs.id && !attrs.id.endsWith(`-${at + 1}`)) stop('ours', `the item ${at + 1} has the id ${attrs.id}`)
+    kids.forEach((kid, at) => walk(kid, part, at, next))
   }
-  for (const part of parts) walk(part, null, { a: false, sources: false, nested: false })
+  let saysTooLong = false
+  parts.forEach((part, at) => walk(part, null, at, { a: false, sources: card != null, nested: false, levels: 0, ...card }))
+  if (card) {
+    if (ids.size || targets.length) stop('ours', 'a card has ids')
+    return
+  }
+  // The rule does not say if a letter in two parts, or the two signs at the end of a line, count as one.
+  const sizes = [plain.length, [...plain].length, plain.replace(/\r\n/g, '\n').length, [...plain.replace(/\r\n/g, '\n')].length]
+  if (sizes.every((size) => (size > most) !== saysTooLong)) stop('long', `a text of ${plain.length} letters ${saysTooLong ? 'says' : 'does not say'} that it is too long`)
   if (parts.some((part) => typeof part === 'string' && part.trim())) stop('tag', 'words that are in no block')
 
   if (arriving) {
     // Rule 9: more letters can still come, and then it is another address.
     const last = lastLink(parts)
-    if (last && plain.endsWith(wordsIn(last)) && /^https?:\/\//i.test(wordsIn(last))) stop('arriving', `the address ${show(wordsIn(last))} is a link and touches the end`)
+    if (last && plain.length < most && plain.endsWith(wordsIn(last)) && /^https?:\/\//i.test(wordsIn(last))) stop('arriving', `the address ${show(wordsIn(last))} is a link and touches the end`)
     // Half of a link waits, and does not show as signs that become a link a moment later.
     const [half] = /(?<!\S)\[[a-z]+\]\((?:https?:\/\/[a-z./]{0,99})?$/.exec(plain) ?? []
     if (half && plain.indexOf('[') === plain.length - half.length && !/[`~$\\]/.test(plain) && parts.map(wordsIn).join('').endsWith(half)) stop('arriving', `half of a link shows: ${show(half)}`)
   } else for (const target of targets) if (!ids.has(target)) stop('ours', `a link goes to #${target}, which is not there`)
 
-  if (!arriving) checkOneLink(plain, parts, links)
+  if (!arriving) {
+    checkOneLink(plain, parts, links)
+    checkUnderscores(plain, parts)
+  }
 }
 
 function lastLink(parts: (Tree | string)[]): Tree | null {
@@ -260,16 +375,28 @@ function checkOneLink(text: string, parts: (Tree | string)[], links: string[]) {
   // A longer address does not count as one. Then all of the text stays as it is.
   if (words == null || address == null || address.length > 2000) return
   const inP = (parts[0] as Tree | undefined)?.kids ?? []
-  if (inP.length === 1 && typeof inP[0] !== 'string') {
-    if (wordsIn(inP[0]!) !== words) stop('words', `the link says ${show(wordsIn(inP[0]!))} and not ${show(words)}`)
+  const [link] = inP
+  if (typeof link === 'object') {
+    const after = link.attrs.href?.startsWith('/') ? '' : ` (${new URL(link.attrs.href!, base).host})`
+    if (link.tag !== 'a' || wordsIn(link) !== words || inP.slice(1).map(wordsIn).join('') !== after) stop('words', `the link says ${show(inP.map(wordsIn).join(''))} and not ${show(words + after)}`)
     return
   }
   const url = readAddress(address)
   if (url && isListed(hrefOf(address, url), url, links)) return // It can be a link. That it is words harms nobody.
   const shown = address.replace(everyHidden, (letter) => `U+${letter.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`)
+    // A ninth accent on one letter shows nowhere.
+    .replace(/(\p{M}{8})\p{M}+/gu, '$1')
   const said = parts.map(wordsIn).join('')
   if (shown.length <= 200 ? said !== `${words} (${shown})` : !(said.startsWith(`${words} (${shown.slice(0, 150)}`) && said.endsWith('…)')))
     stop('hides', `the address is not shown whole: ${show(said)}`)
+}
+
+/** A text that is only a word with underscores around it, and perhaps a letter outside them. */
+function checkUnderscores(text: string, parts: (Tree | string)[]) {
+  const [, before, open, word, close, after] = /^([a-z0-9]?)(_+)([a-z]+)(_+)([a-z0-9]?)$/.exec(text) ?? []
+  if (word == null) return
+  const isSoft = open === '_' && close === '_' && !before && !after
+  if (parts.map(wordsIn).join('') !== (isSoft ? word : text) || has(parts[0]!, 'em') !== isSoft) stop('signs', `${show(text)} comes out as ${show(parts)}`)
 }
 
 // ---- The server's HTML, read strictly ----

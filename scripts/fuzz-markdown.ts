@@ -96,7 +96,8 @@ function inBrowser(name: 'chromium' | 'firefox' | 'webkit'): Tester {
   const files: Record<string, { body: string; contentType: string }> = {
     '/': { body: '<!doctype html><html lang="en"><meta charset="utf-8"><title>Texts</title><body><script type="module" src="/fuzz.js"></script>', contentType: 'text/html' },
     // The harness is first: it changes how a frame comes.
-    '/fuzz.js': { body: `${bundle(join(import.meta.dirname, 'fuzz/page.ts'), 'browser')}\nawait import('/prose.js')\nwindow.ready = true`, contentType: 'text/javascript' },
+    '/fuzz.js': { body: `${bundle(join(import.meta.dirname, 'fuzz/page.ts'), 'browser')}\nawait import('/prose.js')\nwindow.sourceNodes = (await import('/card.js')).sourceNodes\nwindow.ready = true`, contentType: 'text/javascript' },
+    '/card.js': { body: bundle(join(src, 'markdown-dom.ts'), 'browser'), contentType: 'text/javascript' },
     '/prose.js': { body: bundle(join(src, 'prose.ts'), 'browser'), contentType: 'text/javascript' },
   }
   const home = 'http://ubc.test'
@@ -115,8 +116,11 @@ function inBrowser(name: 'chromium' | 'firefox' | 'webkit'): Tester {
     })
     const fresh = await context.newPage()
     fresh.on('dialog', (dialog) => { asked.push(`a dialog: ${dialog.message()}`); void dialog.dismiss().catch(() => {}) })
+    // It asks by a clock, because the harness stops the frames.
+    const broken = new Promise<never>((_, fail) => fresh.on('pageerror', fail))
+    broken.catch(() => {}) // Later errors are found in the page.
     await fresh.goto(`${home}/`)
-    await fresh.waitForFunction('window.ready')
+    await Promise.race([fresh.waitForFunction('window.ready', null, { polling: 50 }), broken])
     // From here on, nothing has a reason to ask for anything.
     context.on('request', (request) => { if (!/^about:/.test(request.url())) asked.push(`${request.resourceType()} ${request.url()}`) })
     context.on('page', () => asked.push('a new window'))
@@ -210,6 +214,15 @@ async function shorten(from: Case, kind: string, tester: Tester): Promise<Case> 
     before = pack(best)
     const { old, ...rest } = best
     if (old != null) await keep(rest)
+    if (best.change) {
+      const { change, ...rest } = best
+      await keep(rest)
+      for (const name of ['links', 'sources', 'text'] as const) {
+        const { [name]: _, ...less } = best.change ?? change
+        if (best.change) await keep({ ...best, change: less })
+      }
+    }
+    if (best.change?.text) await less(() => best.change!.text!, (text) => ({ ...best, change: { ...best.change!, text } }))
     for (const name of Object.keys(best.options) as (keyof Case['options'])[]) {
       const { [name]: _, ...options } = best.options
       await keep({ ...best, options })
@@ -233,7 +246,7 @@ async function shorten(from: Case, kind: string, tester: Tester): Promise<Case> 
           const { [name]: _, ...rest } = now()
           await keep(put(rest))
         }
-        await less(() => now().title, (title) => put({ ...now(), title }))
+        if (typeof now().title === 'string') await less(() => now().title, (title) => put({ ...now(), title }))
       }
     }
   }
@@ -253,10 +266,10 @@ async function report(made: Case, fault: Fault, number: number | null) {
   console.log(`\nFAULT in ${place}, ${fault.kind}: ${fault.what}\nseed ${seed}, ${number == null ? 'the text that was given' : `text number ${number}, after ${((performance.now() - started) / 1000).toFixed(1)} s`}. It is made shorter now.`)
   const short = await shorten(made, fault.kind, tester)
   const again = (await tester.run([short])).fault ?? fault
-  const { text, repeat, options, cuts, by, old } = short
+  const { text, repeat, options, cuts, by, old, change } = short
   console.log(`\nThe shortest text that still fails (${textOf(short).length} letters):\n  ${pack(text)}${repeat ? ` + ${pack(repeat.unit)} × ${repeat.times} + ${pack(repeat.after)}` : ''}`)
   console.log(`options: ${pack(options)}`)
-  if (place !== 'node') console.log(`it arrives with ${by}, cut at ${pack(cuts)}${old == null ? '' : `, after the text ${pack(old)}`}`)
+  if (place !== 'node') console.log(`it arrives with ${by}, cut at ${pack(cuts)}${old == null ? '' : `, after the text ${pack(old)}`}${change ? `, and until piece ${change.at} with ${pack(change)}` : ''}`)
   console.log(`${again.kind}: ${again.what}`)
   console.log(`\nAgain:\n  node scripts/fuzz-markdown.ts${place === 'node' ? '' : ` --browser ${place}`} --case '${pack(short)}'`)
   process.exitCode = 1
