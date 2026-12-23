@@ -473,6 +473,26 @@ test.describe('what a screen reader gets', () => {
     }
   })
 
+  test('in a background tab it waits, and says the latest when the tab is seen', async ({ page }) => {
+    const heard = await start(page)
+    const hide = (isHidden: boolean) => page.evaluate((isHidden) => {
+      Object.defineProperty(document, 'hidden', { value: isHidden, configurable: true })
+      document.dispatchEvent(new Event('visibilitychange'))
+    }, isHidden)
+    await set(page, gases)
+    await page.clock.runFor(100)
+    await hide(true)
+    for (const count of [11, 12]) {
+      await set(page, [{ label: 'Ozone', count }])
+      await page.clock.runFor(10_000)
+    }
+    expect(await drawn(page)).toEqual([['Ozone', '12', 100]])
+    expect(await heard()).toEqual([])
+    await hide(false)
+    await page.clock.runFor(20_000)
+    expect((await heard()).map(([, words]) => words)).toEqual(['Answers: 12. Ozone is first with 12.'])
+  })
+
   test('the live region is polite, and is not seen', async ({ page }) => {
     await visit(page, projector)
     const status = chart(page).getByRole('status')

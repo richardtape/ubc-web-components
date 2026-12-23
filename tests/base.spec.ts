@@ -57,6 +57,38 @@ test.describe('drawing', () => {
     expect(seen).toEqual({ asked: 1, renders: 2, text: 'change 5' })
   })
 
+  test('a page in the background gets no frames, and still draws at once, once for many changes', async ({ page }) => {
+    await load(page)
+    await frame(page)
+    const seen = await page.evaluate(async () => {
+      const el = document.querySelector<TestTally>('test-tally')!
+      const words = () => el.shadowRoot.querySelector('li')!.textContent
+      const turn = (isHidden: boolean) => {
+        Object.defineProperty(document, 'hidden', { value: isHidden, configurable: true })
+        document.dispatchEvent(new Event('visibilitychange'))
+      }
+      const held: FrameRequestCallback[] = []
+      window.requestAnimationFrame = (callback) => held.push(callback)
+      const before = el.renders
+      document.body.append(Object.assign(document.createElement('test-tally'), { breaks: true })) // an error in one does not stop the next
+      el.rows = [{ id: 'a', label: 'asked before it went to the background' }]
+      turn(true)
+      await Promise.resolve()
+      const seen = [[words(), el.renders - before]]
+      for (let i = 1; i <= 20; i++) el.rows = [{ id: 'a', label: `change ${i}` }]
+      await Promise.resolve()
+      seen.push([words(), el.renders - before])
+      turn(false)
+      held.forEach((callback) => callback(0))
+      seen.push([words(), el.renders - before])
+      el.rows = [{ id: 'a', label: 'seen again' }]
+      await Promise.resolve()
+      seen.push([words(), held.length]) // it waits for a frame again: the third, after its first and the one of the element that breaks
+      return seen
+    })
+    expect(seen).toEqual([['asked before it went to the background', 1], ['change 20', 2], ['change 20', 2], ['change 20', 3]])
+  })
+
   test('an element that is off the page does not draw, and draws the last data when it returns', async ({ page }) => {
     await load(page)
     await frame(page)

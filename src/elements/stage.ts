@@ -94,7 +94,7 @@ export class UbcStage extends UbcElement {
     .title .scroller { justify-content: space-between; padding-block-end: 0.08em } /* room for the tail of a g */
     .content { font-size: var(--ubc-stage-size, var(--ubc-text-m)); line-height: 1.25 }
     .content .scroller.has-loose-words { display: block }
-    .content ::slotted(:is(table, ubc-chart)) { flex: 1 0 auto }
+    .content ::slotted(:is(table, ubc-cards, ubc-chart)) { flex: 1 0 auto }
     .more { flex: none; min-block-size: calc(1.25em + 0.5rem + 2px); margin: 0.75rem 0 0; padding-block-start: 0.5rem; border-block-start: 2px solid var(--ubc-color-text); font-size: max(24px, 1.5rem); line-height: 1.25; font-weight: 700 }
 
     .aside {

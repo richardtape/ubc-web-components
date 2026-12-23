@@ -44,8 +44,15 @@ export abstract class UbcElement extends HTMLElement {
     for (const { target } of records) (target as UbcElement).#checkAttributes()
   })
 
+  /** The elements that wait for a drawing. A page that goes to the background gets no frame, so they draw at that moment. */
+  static #waiting = new Set<UbcElement>()
+  static {
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) for (const element of UbcElement.#waiting) queueMicrotask(() => element.#draw()) // one by one, so an error stops only its own element
+    })
+  }
+
   declare readonly shadowRoot: ShadowRoot
-  #waiting = false
   #warned = new Set<string>()
 
   constructor() {
@@ -68,14 +75,17 @@ export abstract class UbcElement extends HTMLElement {
   /** Brings the parts up to date. Read the attributes and the data here. Do not call it: call `changed`. */
   protected abstract render(): void
 
-  /** Asks for a drawing in the next frame. A hidden page gets no frames, so it draws the last data when it is seen again. */
+  /** Asks for one drawing: in the next frame, or at the end of this task when the page is in the background.
+   * Without that, words that the app took away could flash when a person comes back. */
   protected changed(): void {
-    if (this.#waiting || !this.isConnected) return
-    this.#waiting = true
-    requestAnimationFrame(() => {
-      this.#waiting = false
-      if (this.isConnected) this.render()
-    })
+    if (UbcElement.#waiting.has(this) || !this.isConnected) return
+    UbcElement.#waiting.add(this)
+    if (document.hidden) queueMicrotask(() => this.#draw())
+    else requestAnimationFrame(() => this.#draw())
+  }
+
+  #draw(): void {
+    if (UbcElement.#waiting.delete(this) && this.isConnected) this.render()
   }
 
   /** Sends an event to the page. It returns false when a listener called `preventDefault`. */

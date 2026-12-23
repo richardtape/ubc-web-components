@@ -202,6 +202,12 @@ export class UbcChart extends UbcElement {
   }
 
   #say(): void {
+    if (document.hidden) {
+      // A screen reader does not read a tab in the background. So this waits, and then says the latest.
+      this.#isQuiet = true
+      document.addEventListener('visibilitychange', () => this.#say(), { once: true })
+      return
+    }
     this.#isQuiet = this.#said !== this.#latest
     if (!this.#isQuiet) return
     this.#said = this.#latest
