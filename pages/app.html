@@ -39,6 +39,7 @@
 <p>An ordinary form leaves the page when the server does not answer, and the person can lose the answer. A script can keep the person on the page.</p>
 <ol>
 <li>Write a <code>ubc-message kind="failed"</code> with <code>hidden</code>, above the button.</li>
+<li>Before each try, hide the message.</li>
 <li>Send the form with <code>fetch</code>.</li>
 <li>When that fails, show the message. Do not empty the form.</li>
 </ol>

@@ -10,17 +10,18 @@
 <!-- live table/smallest.html wide | A table to sort -->
 <p>Write <code>&lt;th scope="col"&gt;</code> for the heading of a column. Write <code>&lt;th scope="row"&gt;</code> for the cell that names its row.</p>
 <h2 id="data">Data from a script</h2>
-<p>When a cell needs a link or a button, let the server write the table. A script can give only words and numbers.</p>
+<p>When a cell needs a link or a button, let the server write the table. A script cannot give HTML.</p>
 <p>Escape the words of people in the HTML that your server writes. <a href="app.html#escape">The server of the whole app</a> shows how.</p>
 <p>Set <code>columns</code> one time. Set <code>rows</code> again each time the data changes.</p>
 <ul>
-<li>True shows as Yes, and false shows as No.</li>
+<li>A value is text, a number, true, false, a <code>Date</code> or <code>null</code>. True shows as Yes, and false shows as No. <code>null</code> is an empty cell.</li>
+<li>Write a date as text for people, and give the <code>Date</code> to <code>sort</code>.</li>
 <li>When a value is something else, such as a list, its cell is empty. The console names it.</li>
 </ul>
 <!-- live table/data.html wide | Columns and rows from a script -->
-<h2 id="find">Find a row, and take the table away</h2>
+<h2 id="find">Find a row, and download the table</h2>
 <ul>
-<li>Write <code>filter</code> when the table has many rows. It adds a box that finds the rows with some words.</li>
+<li>Write <code>filter</code> when the table has many rows. It adds a search box. The table then shows only the rows that have those words.</li>
 <li>Write <code>download="/grades.csv"</code> to add a link to a file. Your server makes the file at that address.</li>
 </ul>
 <!-- live table/grades.html wide | Grades to sort, to search and to download -->
