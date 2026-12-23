@@ -34,7 +34,7 @@ Layer 2: shared parts
   --ubc-subheading-letter-spacing | -0.01em | The letter spacing of h2 to h6.
   --ubc-prose-width | 68ch | The widest that a line of text becomes: a paragraph, an item of a list, a quotation or code.
   --ubc-code-font | ui-monospace, SFMono-Regular, Menlo, Consolas, monospace | The typeface of code and of keys.
-  --ubc-code-background | color-mix(in srgb, currentColor 6%, transparent) | The background of code. It has a little of the colour of the words, so code is easy to read on a button too. Keep it see-through.
+  --ubc-code-background | var(--ubc-color-surface) | The background of a block of code, in <pre>. Its words are --ubc-color-text. Code in a line has no background.
   --ubc-quote-edge | var(--ubc-color-line) | The line beside a quotation.
   --ubc-callout-background | var(--ubc-color-surface) | The background of a callout.
   --ubc-callout-edge | var(--ubc-color-action) | The thick line at the start of a callout. With class="callout warn" it is always --ubc-color-warn.
@@ -221,8 +221,9 @@ An element sets these values for the elements inside it. Read them, and do not s
   }
   :where(h2) { margin-block-end: 0.75rem; font-size: var(--ubc-text-l) }
   :where(h3, h4, h5, h6) { margin-block-start: var(--ubc-space-4) }
-  :where(h4, h5, h6) { font-size: 1em; font-weight: min(650, var(--ubc-subheading-weight, var(--ubc-heading-weight, 800))) }
+  :where(h4) { font-size: 0.9375em }
   :where(h5, h6) { font-size: 0.875em }
+  :where(h6) { font-style: italic }
 
   :where(p) { max-inline-size: var(--ubc-prose-width, 68ch); margin-block: 0 var(--ubc-space-3) }
 
@@ -536,14 +537,16 @@ An element sets these values for the elements inside it. Read them, and do not s
   :where(dl) { margin-block: 0 var(--ubc-space-3) }
   :where(dt) { font-weight: 650 }
   :where(dd) { max-inline-size: var(--ubc-prose-width, 68ch); margin: 0 0 0.75em }
-  :where(dd:last-child) { margin-block-end: 0 }
-  :where(blockquote, pre, figure, aside.callout) { max-inline-size: var(--ubc-prose-width, 68ch); margin: var(--ubc-space-4) 0 }
+  :where(dl > dd:last-child, dl > div:last-child > dd:last-child) { margin-block-end: 0 }
+  :where(:is(blockquote, pre, figure):not([class]), aside.callout) { max-inline-size: var(--ubc-prose-width, 68ch) }
+  :where(blockquote, pre, figure, aside.callout) { margin: var(--ubc-space-4) 0 }
   :where(figure > :not(figcaption)) { margin-block: 0 }
   :where(blockquote) { padding-inline-start: 1.25rem; border-inline-start: 0.25rem solid var(--ubc-quote-edge, var(--ubc-color-line)) }
   :where(img) { max-inline-size: 100% }
   :where(img:not([height]), img[width]) { block-size: auto } /* a height alone is the size that the page asks for */
   :where(figure > img) { display: block; border-radius: var(--ubc-surface-radius, var(--ubc-radius)) }
   :where(figcaption) { margin-block-start: var(--ubc-space-2); font-size: 0.875em }
+  :where(ubc-stage h4) { font-size: max(24px, 0.9375em) }
   :where(ubc-stage) :where(h5, h6, figcaption) { font-size: max(24px, 0.6em) }
   :where(figcaption:first-child) { margin-block: 0 var(--ubc-space-2) }
   :where(blockquote + figcaption) { padding-inline-start: 1.5rem } /* below the words, not below the line */
@@ -552,14 +555,19 @@ An element sets these values for the elements inside it. Read them, and do not s
   :where(mark) { background: light-dark(#ffec99, #5c4a00); color: light-dark(#000000, #ffffff); -webkit-print-color-adjust: exact; print-color-adjust: exact }
   :where(mark a) { color: inherit }
 
-  /* Forced colours leave out a background and draw a transparent edge. So code has that edge. */
+  /* Code in a line has only a font of its own. So it is as easy to read as the words around it, on any colour. A block of code has
+     a background, words and an edge of its own. The edge shows it on a surface, in forced colours and on paper. */
   :where(code, kbd, pre:not(:has(> code))) { font-family: var(--ubc-code-font, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace); font-size: 0.875em }
-  :where(code, pre) { border: 1px solid transparent; border-radius: min(0.25rem, var(--ubc-radius)); background: var(--ubc-code-background, color-mix(in srgb, currentColor 6%, transparent)) }
-  :where(code) { direction: ltr; unicode-bidi: isolate; padding: 0.125em 0.3em; -webkit-box-decoration-break: clone; box-decoration-break: clone }
-  :where(pre) { padding: var(--ubc-space-3); white-space: pre-wrap; tab-size: 2 }
-  @media print { :where(pre) { border-color: var(--ubc-color-line) } }
-  /* These have a background of their own. A second one in it would look like a mistake. */
-  :where(pre, th, td, aside.callout, .join-code) :where(code), :where(code.join-code, [slot="aside"] > code) { padding: 0; border: 0; background: none }
+  :where(code) { direction: ltr; unicode-bidi: isolate }
+  :where(pre) {
+    padding: var(--ubc-space-3);
+    border: 1px solid var(--ubc-color-line);
+    border-radius: min(0.25rem, var(--ubc-radius));
+    background: var(--ubc-code-background, var(--ubc-color-surface));
+    color: var(--ubc-color-text);
+    white-space: pre-wrap;
+    tab-size: 2;
+  }
   :where(pre:has(> code)) { font: inherit } /* its width is in ch, so it needs the font of the text to be as wide as the text */
   :where(pre > code) { display: block }
   :where(kbd) { padding: 0.125em 0.4em; border: 1px solid var(--ubc-color-line); border-block-end-width: 2px; border-radius: 0.25rem }

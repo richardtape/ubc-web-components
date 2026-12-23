@@ -6,7 +6,7 @@ article > .lead + h2 { margin-block-start: var(--ubc-space-5) }
 article :is(ul, ol) { max-inline-size: 66ch; margin-block: 0 var(--ubc-space-3); padding-inline-start: 1.25em }
 article li + li { margin-block-start: var(--ubc-space-2) }
 td :is(p, ul):last-child { margin-block-end: 0 }
-code { padding: 0; border: 0; background: none; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; overflow-wrap: anywhere }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; overflow-wrap: anywhere }
 :is(p, li, td, dd) code { font-weight: 600 }
 :is(th, td) code { overflow-wrap: inherit } /* a word stays whole while its column can be wider */
 

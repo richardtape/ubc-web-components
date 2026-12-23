@@ -3,8 +3,9 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
+import { themes } from '../examples/themes/build.ts'
 import { contrast, spacing } from './look.ts'
-import { adjust, axe, checkExamples, sideways, visit } from './pages.ts'
+import { adjust, axe, checkExamples, settle, sideways, visit } from './pages.ts'
 
 const reading = 'examples/prose/reading.html'
 const parts = ['h4', 'h5', 'h6', 'ul', 'ol', 'li', 'dl', 'dt', 'dd', 'blockquote', 'q', 'code', 'pre', 'kbd', 'img', 'figure', 'figcaption', 'hr', 'mark', 'del', 'aside.callout', 'aside.callout.warn']
@@ -69,7 +70,7 @@ test('forced colours: a quote, a callout and code each keep an edge or an indent
   await page.emulateMedia({ forcedColors: 'active' })
   await visit(page, reading)
   const back = (await styles(page, 'body', 'background-color'))[0]
-  for (const part of ['blockquote', '.callout', '.callout.warn', 'pre', 'p > code', 'kbd']) {
+  for (const part of ['blockquote', '.callout', '.callout.warn', 'pre', 'kbd']) {
     const [width, line, color] = await styles(page, part, 'border-left-width', 'border-left-style', 'border-left-color')
     expect(parseFloat(width!), part).toBeGreaterThanOrEqual(1)
     expect(line, part).toBe('solid')
@@ -77,14 +78,6 @@ test('forced colours: a quote, a callout and code each keep an edge or an indent
     expect(color, part).not.toMatch(/^rgba\(.*, 0\)$/)
   }
   expect((await styles(page, 'mark', 'background-color'))[0], 'a mark').not.toBe(back)
-})
-
-test('check-theme tests code on a button, a choice, the header and the footer', ({ browserName }) => {
-  test.skip(browserName !== 'chromium', 'the command chooses its own browser')
-  const sheet = join(mkdtempSync(join(tmpdir(), 'prose-')), 'own.css')
-  writeFileSync(sheet, ':root { --ubc-code-background: #777777 }')
-  const { stdout, stderr } = spawnSync(process.execPath, ['scripts/check-theme.ts', sheet], { cwd: join(import.meta.dirname, '..'), encoding: 'utf8' })
-  for (const where of ['a main button', 'a danger button', 'the chosen choice', 'the header', 'the footer']) expect(stdout + stderr).toContain(`code on ${where}`)
 })
 
 test('check-theme tests text, muted, action and bad on code and on a callout', ({ browserName }) => {
@@ -104,7 +97,7 @@ test('each named value changes its part, and a line of text is never wider than 
     --ubc-callout-background: rgb(3, 3, 3); --ubc-callout-edge: rgb(4, 4, 4) }`)
   const widths = await page.locator('p, li, dd, blockquote, pre, figure, hr, .callout').evaluateAll((all) => all.map((el) => el.getBoundingClientRect().width))
   expect(Math.max(...widths)).toBeLessThanOrEqual(300)
-  expect(await styles(page, 'p > code', 'font-family', 'background-color')).toEqual(['serif', 'rgb(1, 1, 1)'])
+  expect(await styles(page, 'p > code', 'font-family', 'background-color')).toEqual(['serif', 'rgba(0, 0, 0, 0)']) // the background is for pre alone
   expect(await styles(page, 'pre', 'background-color')).toEqual(['rgb(1, 1, 1)'])
   expect(await styles(page, 'pre > code', 'font-family')).toEqual(['serif'])
   expect(await styles(page, 'blockquote', 'border-left-color')).toEqual(['rgb(2, 2, 2)'])
@@ -176,6 +169,66 @@ test('code, small headings, removed words and captions are easy to read on a but
       for (const part of await page.locator(`.in.${place} > *:not(input, figure), .in.${place} > figure > *`).evaluateAll((all) => all.map((el, i) => { el.id = `${el.closest('.in')!.classList[1]}-${i}`; return el.id })))
         expect(await contrastOf(page, `#${part}`), `${part}, ${colorScheme}`).toBeGreaterThanOrEqual(4.5)
   }
+})
+
+const brands = `0055b7 002145 00703c c8102e e4002b f47920 ffc72c ffe600 78be20 00796b 009688 00bcd4 40b4e5 1976d2 3f51b5 6a1b9a 9c27b0 e91e63 ff00ff 767676 cccccc
+  000000 ffffff 795548 2e7d32 00ff00 0000ff 0d6efd 198754 dc3545 6b7280 c2410c 7c3aed 2563eb 059669`.split(/\s+/).map((hex) => `#${hex}`)
+
+test('code in a line has the contrast of the words around it, with any brand and on any colour of an app', async ({ page }) => {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme })
+    await visit(page, reading)
+    await write(page, `<ubc-message kind="info"><p><a href="#a">A link <code id="link">x</code></a></p></ubc-message>
+      <p class="brand">Words <code id="brand">x</code></p><div class="brand"><pre id="pre">x</pre></div>`)
+    await settle(page) // the message draws its surface
+    for (const brand of brands) {
+      await adjust(page, `:root { --ubc-color-brand: ${brand} } .brand { background: ${brand}; color: #ffffff }`)
+      for (const [code, around] of [['#link', 'a'], ['#brand', 'p.brand']] as const)
+        expect(await contrastOf(page, code), `${code}, ${brand}, ${colorScheme}`).toBe(await contrastOf(page, around))
+      // The words and the box of pre are both ours.
+      expect(await contrastOf(page, '#pre'), `pre, ${brand}, ${colorScheme}`).toBeGreaterThanOrEqual(7)
+    }
+  }
+})
+
+test('code in a line has no box, and pre has one that shows on the page, on a surface and in a callout', async ({ page }) => {
+  await visit(page, reading)
+  await write(page, '<p>A <code class="line">x</code></p><pre>x</pre><aside class="callout"><pre>x</pre></aside><ubc-message kind="info"><pre>x</pre></ubc-message>')
+  expect(await styles(page, '.line', 'background-color', 'padding-left', 'border-left-width')).toEqual(['rgba(0, 0, 0, 0)', '0px', '0px'])
+  for (const place of ['body', '.callout', 'ubc-message']) {
+    const [width, colour] = await styles(page, `${place} > pre`, 'border-left-width', 'border-left-color')
+    expect(width, place).toBe('1px')
+    expect(colour, place).not.toMatch(/^rgba\(.*, 0\)$/)
+  }
+})
+
+test('each level of heading looks different from the next one, in every theme, and keeps the weight of the theme', async ({ page }) => {
+  await visit(page, reading)
+  await write(page, [1, 2, 3, 4, 5, 6].map((level) => `<h${level}>Heading</h${level}>`).join(''))
+  for (const theme of ['', ...themes.map((name) => readFileSync(join(import.meta.dirname, `../examples/themes/${name}.css`), 'utf8')), ':root { --ubc-heading-weight: bold }']) {
+    await adjust(page, theme)
+    const looks = await Promise.all([1, 2, 3, 4, 5, 6].map((level) => styles(page, `h${level}`, 'font-size', 'font-style', 'font-weight')))
+    for (let i = 1; i < 6; i++) expect(looks[i]!.slice(0, 2), `h${i} and h${i + 1}, ${theme.slice(0, 60)}`).not.toEqual(looks[i - 1]!.slice(0, 2))
+    expect(new Set(looks.slice(1).map(([, , weight]) => weight)).size, theme.slice(0, 60)).toBe(1)
+  }
+  expect((await styles(page, 'h6', 'font-weight'))[0]).toBe('700')
+})
+
+test('groups of terms have a space between them', async ({ page }) => {
+  await visit(page, reading)
+  await write(page, '<dl><div><dt>A</dt><dd>One</dd></div><div><dt>B</dt><dd>Two</dd></div></dl>')
+  expect(await styles(page, 'dl > div:first-child > dd', 'margin-bottom')).toEqual(['13.5px']) // 0.75em
+  expect(await styles(page, 'dl > div:last-child > dd', 'margin-bottom')).toEqual(['0px'])
+})
+
+test('a quotation, code or a figure with a class is as wide as its place', async ({ page }) => {
+  await visit(page, reading)
+  await write(page, '<pre class="a">x</pre><figure class="a">x</figure><blockquote class="a">x</blockquote><pre>x</pre><figure>x</figure><blockquote>x</blockquote><aside class="callout">x</aside>')
+  for (const tag of ['pre', 'figure', 'blockquote']) {
+    expect(await styles(page, `${tag}.a`, 'max-width'), tag).toEqual(['none'])
+    expect((await styles(page, `${tag}:not(.a)`, 'max-width'))[0], tag).not.toBe('none')
+  }
+  expect((await styles(page, '.callout', 'max-width'))[0]).not.toBe('none')
 })
 
 test('a list that belongs to the app keeps its shape: a row, a grid, and links in the header and the footer', async ({ page }) => {
