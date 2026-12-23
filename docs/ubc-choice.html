@@ -82,6 +82,9 @@
 <li>Write <code>required</code> on <code>ubc-choice</code> only. The inputs do not need it.</li>
 <li>A script can change the words and <code>disabled</code> of a choice at any time.</li>
 </ul>
+<h2 id="required">Say what is required</h2>
+<p>Before the first question, say which questions need an answer. Say it in words, such as “Answer all four questions.” The element does not add such words.</p>
+<p>When an answer is missing, the form does not send. The page then shows the first question that needs an answer, with an error in words.</p>
 <h2 id="secret">Never put the right answer in a page that still asks</h2>
 <p>A student can read the HTML and the scripts of a page. So keep the right answer on the server, and mark the answer there.</p>
 <h2 id="kinds">More than one answer, or a rating</h2>
@@ -516,7 +519,7 @@
 &lt;body&gt;
   &lt;ubc-app name=&quot;Weekly quiz&quot;&gt;
     &lt;h1&gt;Week 3: Climate feedbacks&lt;/h1&gt;
-    &lt;p&gt;Four questions, about five minutes. Answer from memory first.&lt;/p&gt;
+    &lt;p&gt;Answer all four questions. This takes about five minutes. Answer from memory first.&lt;/p&gt;
     &lt;form method=&quot;post&quot; action=&quot;sent.html&quot;&gt;
       &lt;ubc-choice name=&quot;gas&quot; kind=&quot;one&quot; required&gt;
         &lt;fieldset&gt;

@@ -654,7 +654,7 @@ An element sets these values for the elements inside it. Read them, and do not s
 
   /* ubc-choice and ubc-writing. Their inputs belong to the page, so all of their look is here, and it is the same when
      the script did not load. An edge is drawn over its part, so a thicker one moves nothing. */
-  ubc-choice, ubc-writing { display: block; max-inline-size: 40rem; margin-block-end: var(--ubc-space-4) }
+  ubc-choice, ubc-writing { display: block; max-inline-size: 40rem; margin-block-end: var(--ubc-space-4); scroll-margin-block-start: var(--ubc-space-3) }
   :is(ubc-choice, ubc-writing) + :is(ubc-choice, ubc-writing) { margin-block-start: var(--ubc-space-5) }
   ubc-choice legend:not(ubc-choice fieldset fieldset legend), ubc-writing > label {
     max-inline-size: 100%;

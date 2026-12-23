@@ -461,6 +461,97 @@ test.describe('ubc-choice', () => {
   })
 })
 
+test.describe('after a send that is not complete', () => {
+  /** Where the parts of the first wrong question are, and whether something covers them. */
+  const where = (page: Page, name: string) => page.locator(name).evaluate((el) => {
+    const place = (part: Element) => {
+      const { left, top, bottom } = part.getBoundingClientRect()
+      const at = document.elementFromPoint(left + 5, top + 5)
+      return { top, bottom, isOpen: at !== null && (part.contains(at) || at.contains(part)) }
+    }
+    const control = document.activeElement!
+    return { hasFocus: el.contains(control), parts: [el.querySelector('legend, label')!, el.querySelector('.ubc-error')!, control].map(place), height: innerHeight }
+  })
+  const expectSeen = async (page: Page, name: string, what: string) => {
+    await settle(page)
+    await settle(page)
+    await page.waitForTimeout(300) // a browser can scroll late
+    const { hasFocus, parts, height } = await where(page, name)
+    expect(hasFocus, `${what}: the focus`).toBe(true)
+    for (const [i, { top, bottom, isOpen }] of parts.entries()) {
+      expect(top, `${what}: part ${i} is above the window`).toBeGreaterThanOrEqual(0)
+      expect(bottom, `${what}: part ${i} is below the window`).toBeLessThanOrEqual(height)
+      expect(isOpen, `${what}: something covers part ${i}`).toBe(true)
+    }
+  }
+  const press = (page: Page) => page.getByRole('button', { name: /^Send/ }).click()
+
+  for (const [size, width, height] of [['a laptop', 1280, 800], ['an iPhone 13', 390, 664]] as const)
+    for (const reducedMotion of ['reduce', 'no-preference'] as const)
+      test(`a person sees the first wrong question, its error and the focus, on ${size}, motion ${reducedMotion}`, async ({ page }) => {
+        await page.emulateMedia({ reducedMotion })
+        await visit(page, quiz)
+        await page.setViewportSize({ width, height })
+        if (reducedMotion === 'no-preference') await adjust(page, 'html { scroll-behavior: smooth }')
+        await press(page)
+        await expectSeen(page, '[name="gas"]:not(input)', 'nothing is answered')
+        await press(page)
+        await expectSeen(page, '[name="gas"]:not(input)', 'the same again')
+        await pick(page.locator('input[name="gas"]').first())
+        await press(page)
+        await expectSeen(page, '[name="slow"]:not(input)', 'the second question')
+        await pick(page.locator('input[name="slow"]').first())
+        await press(page)
+        await expectSeen(page, 'ubc-writing', 'the box')
+        await page.locator('textarea').fill('Ice.')
+        await press(page)
+        await expectSeen(page, '[name="sure"]:not(input)', 'the last question')
+      })
+
+  test('a header that stays in place covers nothing', async ({ page }) => {
+    for (const css of ['ubc-app::part(header) { position: sticky; inset-block-start: 0; z-index: 5 }', '.bar { position: fixed; inset: 0 0 auto; block-size: 90px; background: white; z-index: 5 }']) {
+      await visit(page, quiz)
+      await page.setViewportSize({ width: 390, height: 700 })
+      await page.evaluate(() => document.body.append(Object.assign(document.createElement('div'), { className: 'bar' })))
+      await adjust(page, css)
+      await pick(page.locator('input[name="gas"]').first())
+      await press(page)
+      await expectSeen(page, '[name="slow"]:not(input)', css)
+    }
+  })
+
+  test('a script that only checks the form does not move the page', async ({ page }) => {
+    await visit(page, quiz)
+    const box = page.locator('textarea')
+    await box.click()
+    await page.evaluate(() => {
+      const form = document.forms[0]!
+      form.addEventListener('input', () => { form.checkValidity() })
+    })
+    await box.pressSequentially('I')
+    await settle(page)
+    await box.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    const at = await page.evaluate(() => scrollY)
+    await box.pressSequentially('ce is white.')
+    await box.fill('Ice. '.repeat(70)) // now this one is wrong too, and it has the focus
+    const now = await page.evaluate(() => scrollY)
+    await box.pressSequentially(' More')
+    await settle(page)
+    expect(Math.abs(await page.evaluate(() => scrollY) - now)).toBeLessThan(60) // a browser can show the line of the caret
+    expect(at).toBeGreaterThan(300)
+    expect(now).toBeGreaterThan(300)
+    await expect(box).toBeFocused()
+  })
+
+  test('a wrong field of the page that is first keeps the place that the browser gives it', async ({ page }) => {
+    await put(page, writing('name="t"', '<textarea name="t" required></textarea>').replace('<form method="post" action="sent.html">', `<form method="post" action="sent.html">${'<p>Words</p>'.repeat(30)}<input name="who" aria-label="Who" required>${'<p>Words</p>'.repeat(30)}`))
+    await press(page)
+    await settle(page)
+    await expect(page.locator('input')).toBeFocused()
+    await expect(page.locator('input')).toBeInViewport()
+  })
+})
+
 test.describe('a copy of a question, as an app makes with cloneNode', () => {
   for (const [name, html] of [['ubc-choice', choice('name="t" required', input('radio', 't', ['a', 'b']))], ['ubc-writing', writing('name="t" max="50"', '<textarea name="t" required></textarea>')]] as const)
     test(`${name}: it has no old error, and a new one goes when the answer is good`, async ({ page }) => {

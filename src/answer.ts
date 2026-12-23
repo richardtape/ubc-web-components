@@ -3,6 +3,25 @@ import { UbcElement, setText } from './base.ts'
 
 export type Control = HTMLInputElement | HTMLTextAreaElement
 
+/** The first control of the form that the browser refuses. It moves the focus to this one. */
+const firstWrong = (form: HTMLFormElement | null) =>
+  ([...form?.elements ?? []] as HTMLInputElement[]).find((each) => each.willValidate && !each.validity.valid)
+
+/** How far a header that stays in place covers the top of a part, in px. */
+function coverOf(part: Element): number {
+  const { left, top, width } = part.getBoundingClientRect()
+  const place = [left + width / 2, top + 1] as const
+  let cover = document.elementFromPoint(...place)
+  for (;;) { // the header can be inside an element, as in ubc-app
+    const inside = cover?.shadowRoot?.elementFromPoint(...place)
+    if (!inside || !cover!.shadowRoot!.contains(inside)) break
+    cover = inside
+  }
+  for (; cover && !cover.contains(part); cover = cover.assignedSlot ?? cover.parentElement ?? ((cover.getRootNode() as ShadowRoot).host ?? null))
+    if (/fixed|sticky/.test(getComputedStyle(cover).position)) return cover.getBoundingClientRect().bottom - top
+  return 0
+}
+
 let notes = 0
 /** The notes that an element here made. A copy of an element, as `cloneNode` makes it, has copies of its notes, and those are not in this set. */
 const made = new WeakSet<Element>()
@@ -65,9 +84,13 @@ export abstract class UbcAnswer extends UbcElement {
     super()
     for (const name of ['input', 'change']) this.addEventListener(name, this.#again)
     this.addEventListener('invalid', (event) => {
-      if (!this.controls().includes(event.target as Control)) return
+      const control = event.target as Control
+      if (!this.controls().includes(control)) return
+      // A script can check the form at each key too. Then the person is in this control already, and the page must not move.
+      const isNews = !this.#asked || this.#focused !== control
       this.#asked = true
       this.refresh()
+      if (isNews && control === firstWrong(control.form)) requestAnimationFrame(() => this.#show(control))
     }, true)
     new MutationObserver(() => this.changed()).observe(this, {
       subtree: true, childList: true, attributeFilter: ['name', 'type', 'value', 'disabled', 'required', 'maxlength', 'data-mark', 'data-explains'],
@@ -88,6 +111,22 @@ export abstract class UbcAnswer extends UbcElement {
     this.#root?.removeEventListener('click', this.#again, true)
     this.#root?.removeEventListener('reset', this.#afterReset)
     removeEventListener('pageshow', this.#again)
+  }
+
+  get #focused(): Element | null { return (this.getRootNode() as Document | ShadowRoot).activeElement }
+
+  /**
+   * Brings the question, its error and its control into view. The browser scrolls to the control alone, and then the words
+   * of the errors move the page. All the errors are in their place now.
+   */
+  #show(control: Control): void {
+    if (this.#focused !== control) return // a script checked the form, and the person is somewhere else
+    this.scrollIntoView({ behavior: 'instant' })
+    const cover = coverOf(this)
+    if (cover <= 0) return
+    this.style.scrollMarginBlockStart = `calc(${cover}px + ${getComputedStyle(this).scrollMarginBlockStart})`
+    this.scrollIntoView({ behavior: 'instant' })
+    this.style.scrollMarginBlockStart = ''
   }
 
   /** Nothing changes the notes of another element, so an old error in a copy would stay for ever. */
