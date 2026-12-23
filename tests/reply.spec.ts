@@ -10,7 +10,7 @@ import { policy } from './open.ts'
 
 const root = new URL('../', import.meta.url)
 const cut = 'This reply was cut off. It is not complete.'
-const stopped = 'You stopped this reply. It is not complete.'
+const stopped = 'This reply was stopped. It is not complete.'
 const failed = 'We could not get a reply. Your message is still here.'
 const type = { 'content-type': 'application/x-ndjson' }
 
@@ -243,6 +243,7 @@ test.describe('silence', () => {
     return () => left
   }
 
+  // The reader waits 60 s, and then 1 s more in case the page itself stood still.
   test('60 s after some words: cut, and the request is aborted. A {} starts the 60 s again', async ({ page }) => {
     let response!: ServerResponse
     const left = await start(page, (_, to) => { response = to; to.writeHead(200, type).write(lines({ add: 'Ice' })) })
@@ -251,7 +252,7 @@ test.describe('silence', () => {
     // The page hears nothing of a {}, so words of a second line show that it came.
     response.write(lines({}, { add: '.' }))
     await expect.poll(async () => words(await heard(page))).toBe('Ice.')
-    await page.clock.runFor(59_000)
+    await page.clock.runFor(60_500)
     expect(left()).toBe(false)
     expect((await heard(page)).at(-1)![0]).toBe('words')
     await page.clock.runFor(1_000)
@@ -274,7 +275,7 @@ test.describe('silence', () => {
     for (const answer of [() => {}, (_: unknown, response: ServerResponse) => { startReply(response) }]) {
       const left = await start(page, answer)
       if (answer.length) await expect.poll(async () => (await heard(page)).length).toBe(1)
-      await page.clock.runFor(60_000)
+      await page.clock.runFor(61_000)
       expect(end(await ended(page))).toEqual({ state: 'failed', say: failed })
       await expect.poll(left).toBe(true)
     }
@@ -389,7 +390,203 @@ test.describe('what arrives', () => {
   })
 })
 
+test.describe('a server or a page that is not well', () => {
+  type Module = typeof import('../src/read-reply.ts')
+
+  test('bytes that are not UTF-8 are a damaged line: a warning, and cut', async ({ page }) => {
+    await page.goto(await serve(() => {}))
+    const bytes = (...parts: (string | number)[]) => parts.flatMap((part) => (typeof part === 'string' ? [...Buffer.from(part)] : [part]))
+    const done = '"}\n{"add":"."}\n{"end":"done"}\n'
+    const damaged = [bytes('{"add":"5 ', 0xff, 0xc3, 'g', done), bytes('{"add":"', 0xc9, 't', 0xe9, done), bytes('{"add":"', 0xe2, 0x82, done)]
+    for (const all of damaged)
+      for (const pieces of [[all], all.map((byte) => [byte])]) {
+        await ask(page, pieces)
+        const got = await ended(page)
+        expect(warnings(got).length).toBeGreaterThan(0)
+        expect(new Set(warnings(got)).size).toBe(1)
+        expect(words(got)).toMatch(/\.$/)
+        expect(end(got)).toEqual({ state: 'cut', say: cut })
+      }
+    // A model can write the sign for a damaged character, and nothing after the last line counts.
+    for (const all of [bytes('{"add":"\ufffd', done), bytes('{"add":"Ice', done, 0xff)]) {
+      await ask(page, [all])
+      const got = await ended(page)
+      expect(warnings(got)).toEqual([])
+      expect(end(got)).toEqual({ state: 'done' })
+    }
+  })
+
+  test('a server that keeps the connection open after its last line: twelve questions all get an answer', async ({ page }) => {
+    let connections = 0
+    await page.goto(await serve((_, response) => {
+      connections++
+      response.on('close', () => connections--).writeHead(200, type).write(lines({ add: 'Ice' }, { end: 'done' }))
+    }))
+    for (let i = 0; i < 12; i++) {
+      await ask(page)
+      expect(end(await ended(page))).toEqual({ state: 'done' })
+    }
+    await expect.poll(() => connections).toBe(0)
+  })
+
+  test('the server of a good reply never sees a stop', async ({ page }) => {
+    const replies: Reply[] = []
+    const states: unknown[] = []
+    await page.goto(await serve(async (_, response) => {
+      const reply = startReply(response)
+      replies.push(reply)
+      reply.add('Ice')
+      await wait(5)
+      states.push(reply.end())
+    }))
+    for (let i = 0; i < 10; i++) {
+      await ask(page)
+      expect(end(await ended(page))).toEqual({ state: 'done' })
+    }
+    await wait(100)
+    expect(states).toEqual(Array(10).fill('done'))
+    expect(replies.map((reply) => [reply.signal.aborted, reply.end()])).toEqual(Array(10).fill([false, 'done']))
+  })
+
+  test('Stop works while a stream never lets the page rest, and the words stay in order', async ({ page }) => {
+    await page.goto(await serve(() => {}))
+    // One line in a piece, very many lines in a piece, and pieces of a line that never ends.
+    for (const each of [1, 200_000, 0]) {
+      const got = await page.evaluate(async (each) => {
+        const { readReply } = await import('/src/read-reply.ts' as string) as Module
+        const stop = new AbortController()
+        const encoder = new TextEncoder()
+        const begin = performance.now()
+        let next = 0
+        let pressed = 0
+        // It ends after 8 s, so that a reader with this fault does not hang the test.
+        const body = new ReadableStream({
+          pull(to) {
+            if (performance.now() - begin > 8000) return to.close()
+            if (!each && next) return to.enqueue(encoder.encode('x'))
+            to.enqueue(encoder.encode(Array.from({ length: each || 1 }, () => `{"add":"${next++} "}\n`).join('')))
+          },
+        })
+        setTimeout(() => { pressed = performance.now(); stop.abort() }, 200)
+        let heard = 0
+        let ordered = true
+        const { state } = await readReply(new Response(body, { headers: { 'content-type': 'application/x-ndjson' } }), stop, {
+          words(words) { if (words !== `${heard++} `) ordered = false }, warn() {},
+        })
+        return { state, ordered, some: heard > 0, late: pressed - begin }
+      }, each)
+      expect(got).toEqual({ state: 'stopped', ordered: true, some: true, late: expect.any(Number) })
+      expect(got.late).toBeLessThan(2000)
+    }
+  })
+
+  test('a line that never ends: a warning, and cut or failed', async ({ page }) => {
+    await page.goto(await serve(() => {}))
+    const got = await page.evaluate(async () => {
+      const { readReply } = await import('/src/read-reply.ts' as string) as Module
+      const encoder = new TextEncoder()
+      const long = encoder.encode('x'.repeat(1_000_000))
+      const all: unknown[] = []
+      for (const first of ['{"add":"Ice"}\n', '']) {
+        let sent = 0
+        const body = new ReadableStream({
+          start(to) { to.enqueue(encoder.encode(`${first}{"add":"`)) },
+          pull(to) { if (++sent > 30) to.close(); else to.enqueue(long) },
+        })
+        const warnings: string[] = []
+        const how = await readReply(new Response(body, { headers: { 'content-type': 'application/x-ndjson' } }), new AbortController(), { words() {}, warn: (message) => { warnings.push(message) } })
+        all.push([how.state, warnings.length, sent < 15])
+      }
+      return all
+    })
+    expect(got).toEqual([['cut', 1, true], ['failed', 1, true]])
+  })
+
+  test('one honest line of 5 million characters is read', async ({ page }) => {
+    const all = await hear(page, send(lines({ add: 'x'.repeat(5_000_000) }, { end: 'done' })))
+    expect(words(all).length).toBe(5_000_000)
+    expect(end(all)).toEqual({ state: 'done' })
+  })
+
+  test('a page that stood still for the whole wait still reads what came', async ({ page }) => {
+    let response!: ServerResponse
+    await page.goto(await serve((_, to) => { response = to; to.writeHead(200, type).write(lines({ add: 'Ice' })) }))
+    // The wait is 1 s here, and not 60 s.
+    await page.evaluate(() => {
+      const real = window.setTimeout
+      Object.assign(window, { setTimeout: (run: () => void, ms: number) => real(run, ms === 60_000 ? 1000 : ms) })
+    })
+    await ask(page)
+    await expect.poll(async () => words(await heard(page))).toBe('Ice')
+    const still = page.evaluate(() => { const end = performance.now() + 2500; while (performance.now() < end); })
+    await wait(300)
+    response.write(lines({ add: ' reflects.' }))
+    await wait(300)
+    response.end(lines({ end: 'done' }))
+    await still
+    const all = await ended(page)
+    expect(words(all)).toBe('Ice reflects.')
+    expect(end(all)).toEqual({ state: 'done' })
+  })
+
+  test('no timer is left after a reply', async ({ page }) => {
+    await page.goto(await serve(send(lines({ add: 'Ice' }, { end: 'done' }))))
+    await page.evaluate(() => {
+      const timers = new Set<number>()
+      const real = { set: window.setTimeout.bind(window), clear: window.clearTimeout.bind(window) }
+      Object.assign(window, {
+        timers,
+        setTimeout: (run: () => void, ms: number) => { const id: number = real.set(() => { timers.delete(id); run() }, ms); timers.add(id); return id },
+        clearTimeout: (id: number) => { timers.delete(id); real.clear(id) },
+      })
+    })
+    await ask(page)
+    expect(end(await ended(page))).toEqual({ state: 'done' })
+    expect(await page.evaluate(() => (window as unknown as { timers: Set<number> }).timers.size)).toBe(0)
+  })
+
+  test('a stop before the reader starts, and an answer that comes after a stop, which is closed', async ({ page }) => {
+    await page.goto(await serve(() => {}))
+    const got = await page.evaluate(async () => {
+      const { readReply } = await import('/src/read-reply.ts' as string) as Module
+      const early = new AbortController()
+      early.abort()
+      const calls: string[] = []
+      const to = { accepted() { calls.push('accepted') }, words() { calls.push('words') }, warn() { calls.push('warn') } }
+      const never = await Promise.race([readReply(new Promise<Response>(() => {}), early, to), new Promise<{ state: string }>((done) => setTimeout(done, 2000, { state: 'still waits' }))])
+      let answer!: (response: Response) => void
+      const stop = new AbortController()
+      const reading = readReply(new Promise<Response>((done) => { answer = done }), stop, to)
+      stop.abort()
+      const { state } = await reading
+      const closed = new Promise<boolean>((done) => {
+        answer(new Response(new ReadableStream({ cancel: () => done(true) }), { headers: { 'content-type': 'application/x-ndjson' } }))
+        setTimeout(done, 2000, false)
+      })
+      return [never.state, state, await closed, calls]
+    })
+    expect(got).toEqual(['stopped', 'stopped', true, []])
+  })
+})
+
 test.describe('startReply', () => {
+  test('a response that already started: it throws, and no timer writes into the answer of the app', async () => {
+    const real = setInterval
+    let timers = 0
+    globalThis.setInterval = ((...all: Parameters<typeof real>) => { timers++; return real(...all) }) as typeof real
+    try {
+      const url = await serve((_, response) => {
+        response.write('My own answer. ')
+        expect(() => startReply(response)).toThrow(expect.objectContaining({ code: 'ERR_HTTP_HEADERS_SENT' }))
+        response.end('The end.')
+      })
+      expect(await (await fetch(url, { method: 'POST' })).text()).toBe('My own answer. The end.')
+      expect(timers).toBe(0)
+    } finally {
+      globalThis.setInterval = real
+    }
+  })
+
   test('what goes over the network', async () => {
     const { response, lines } = await talk((reply) => {
       reply.source({ id: 'week3', title: 'Notes', known: true, places: [{ page: '14' }] })

@@ -24,6 +24,7 @@ export interface Reply {
   /**
    * Ends the reply and returns how it ended, to save. With no words it is `failed`, because an empty answer is not an answer.
    * If the person stopped it or left before the end, it is `stopped`. Only the first end counts.
+   * `done` means that the reply is whole, and not that the person got it: Node can still hold words when the person stops or leaves.
    */
   end(how?: 'done' | 'cut'): 'done' | 'cut' | 'failed' | 'stopped'
   /** Ends the reply as failed. The person sees `say` as text, so do not give it the words of an error. */
@@ -41,6 +42,7 @@ export function startReply(res: ReplyResponse, o: { ids?: { sent: string; reply:
   const left = new AbortController()
   let text = ''
   let ended: ReturnType<Reply['end']> | undefined
+  let timer: ReturnType<typeof setInterval> | undefined
   const warn = (message: string) => console.warn(`startReply: ${message}`)
 
   const leave = () => {
@@ -63,11 +65,8 @@ export function startReply(res: ReplyResponse, o: { ids?: { sent: string; reply:
     return ended
   }
 
-  const timer = setInterval(() => send({}), beat)
-  // The timer alone does not keep a process open. In a browser's types a timer is a number.
-  ;(timer as { unref?: () => void }).unref?.()
   res.on('close', leave)
-  // Without this, a write to a connection that just broke would end the whole server.
+  // An `error` event with no listener ends a Node process. No broken connection gave one in Node 24. This is for the other versions.
   res.on('error', leave)
   if (!gone()) {
     // x-accel-buffering: without it, nginx keeps the words until the reply is complete.
@@ -75,6 +74,10 @@ export function startReply(res: ReplyResponse, o: { ids?: { sent: string; reply:
     // The first write also sends the headers, so there is always one.
     const first = [...(o.ids ? [{ ids: o.ids }] : []), ...(o.lang ? [{ lang: o.lang }] : [])]
     res.write((first.length ? first : [{}]).map(line).join(''))
+    // After the first write, because writeHead throws if the app already started an answer of its own.
+    timer = setInterval(() => send({}), beat)
+    // The timer alone does not keep a process open. In a browser's types a timer is a number.
+    ;(timer as { unref?: () => void }).unref?.()
   }
 
   return {

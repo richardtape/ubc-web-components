@@ -464,7 +464,7 @@ test('quoteIsIn: curly quotes, a line break and two spaces are the same; one wor
 | State | Words below the message | Button |
 |---|---|---|
 | `writing` | *Climate tutor is writing.* No movement | |
-| `stopped` | *You stopped this reply. It is not complete.* | Try again |
+| `stopped` | *This reply was stopped. It is not complete.* | Try again |
 | `cut` | *This reply was cut off. It is not complete.* | Try again |
 | `failed` | *We could not get a reply. Your message is still here.* or the server's words | Try again |
 

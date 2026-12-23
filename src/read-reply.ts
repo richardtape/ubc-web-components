@@ -4,7 +4,8 @@ import { readSource, type Source } from './source.ts'
 
 /** What a person reads when a reply is not complete. A failed reply can have other words. */
 export const endings = {
-  stopped: 'You stopped this reply. It is not complete.',
+  // The server cannot tell a press on Stop from a connection that broke, so these words do not say who stopped it.
+  stopped: 'This reply was stopped. It is not complete.',
   cut: 'This reply was cut off. It is not complete.',
   failed: 'We could not get a reply. Your message is still here.',
 } as const
@@ -38,11 +39,17 @@ export type ReplyParts = {
 
 /** A server that lives sends a line each 15 s. */
 const patience = 60_000
+/** When a page stood still, its timer can run before the lines that already came. So the reader gives them this time too. */
+const grace = 1000
+/** After this much work in ms, the page can draw and answer a press. */
+const most = 30
+/** The most characters in a line that is not complete. It is far more than a model writes in one reply, and a phone can hold it. */
+const longest = 10_000_000
 
 /**
- * Reads a reply to its end. `request` is the controller of the request: abort it to stop the reply. The reader aborts it too,
- * after 60 s with nothing, and each time that it stops before the last line. So look at the state, and not at the signal, to know
- * who stopped it. The promise fails only if a function of `to` throws.
+ * Reads a reply to its end. `request` is the controller of this request alone: abort it to stop the reply. The reader stops after
+ * 60 s with nothing. It always aborts the request at the end, to free the connection. So look at the state, and not at the signal,
+ * to know how it ended. The promise fails only if a function of `to` throws.
  */
 export async function readReply(response: Response | Promise<Response>, request: AbortController, to: ReplyParts): Promise<ReplyEnd> {
   const { signal } = request
@@ -57,7 +64,9 @@ export async function readReply(response: Response | Promise<Response>, request:
   const cut = (): ReplyEnd => (some ? { state: 'cut', say: endings.cut } : failed())
   const listen = () => {
     clearTimeout(timer)
-    timer = setTimeout(() => { silent = true; request.abort() }, patience)
+    timer = setTimeout(() => {
+      timer = setTimeout(() => { silent = true; request.abort() }, grace)
+    }, patience)
   }
 
   const read = (line: string) => {
@@ -130,21 +139,47 @@ export async function readReply(response: Response | Promise<Response>, request:
 
     reader = answer.body?.getReader()
     const decoder = new TextDecoder()
+    // The same bytes again, only to know whether they are UTF-8. A model can write U+FFFD itself, so the sign alone says nothing.
+    const strict = new TextDecoder('utf-8', { fatal: true })
+    let damaged = false
     let rest = '' // the start of a line that is not complete
+    let from = 0
+    let worked = 0
+    // Without this, a stream that always has more never lets a person press Stop. It counts only work, so a slow reply never waits.
+    const share = async () => {
+      await new Promise((go) => setTimeout(go))
+      listen()
+      worked = 0
+      from = performance.now()
+    }
     while (reader) {
       const { done, value } = await reader.read().catch(() => ({ done: true, value: undefined })) // the connection broke
       if (done) break
       listen()
+      from = performance.now()
+      if (!damaged) try { strict.decode(value, { stream: true }) } catch { damaged = true }
       const lines = decoder.decode(value, { stream: true }).split('\n')
       lines[0] = rest + lines[0]
       rest = lines.pop()!
       for (const line of lines) {
+        if (worked + performance.now() - from > most) await share()
         if (signal.aborted) break
+        if (damaged && line.includes('\ufffd')) {
+          lost = true
+          to.warn('A line of the reply has bytes that are not UTF-8. The reply is not complete.')
+        }
         read(line)
         if (last) return last
       }
+      if (worked + performance.now() - from > most) await share()
+      worked += performance.now() - from
+      if (rest.length > longest) {
+        to.warn(`A line of the reply has more than ${longest} characters and no end, so the reader stops. The reply is not complete.`)
+        return cut()
+      }
     }
     // The last line can come without its line end. If it is only a part of a line, that is the cut and no mistake of the developer.
+    if (damaged && rest.includes('\ufffd')) lost = true
     if (!signal.aborted && rest.trimEnd().endsWith('}')) read(rest)
     return last ?? cut()
   }
@@ -160,7 +195,8 @@ export async function readReply(response: Response | Promise<Response>, request:
     clearTimeout(timer)
     signal.removeEventListener('abort', close)
     close()
-    // In Firefox, a body that is cancelled does not close the connection, and the model goes on.
-    if (!last) request.abort()
+    // In Firefox, a body that is cancelled does not close the connection. Then a model goes on, or a server that stays open after
+    // its last line uses up the connections of the site. After startReply this does nothing: its reply is over.
+    request.abort()
   }
 }
