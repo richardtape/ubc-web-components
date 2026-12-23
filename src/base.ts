@@ -124,6 +124,12 @@ export function setText(part: Element, words: string): void {
   if (part.textContent !== words) part.textContent = words
 }
 
+/** A page has one main landmark. This part is it, unless the page wrote its own `<main>`. */
+export function mainUnlessThePageHasOne(part: Element): void {
+  if (document.querySelector('main, [role="main"]')) part.removeAttribute('role')
+  else part.setAttribute('role', 'main')
+}
+
 const drawn = new WeakMap<Element, Map<string, HTMLElement>>()
 
 /**

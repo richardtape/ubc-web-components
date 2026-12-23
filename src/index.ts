@@ -1,4 +1,6 @@
 // The script of a page. It is built as ubc.js. List each element of elements/ here.
 import { define } from './base.ts'
+import { UbcApp } from './elements/app.ts'
+import { UbcStage } from './elements/stage.ts'
 
-define()
+define(UbcApp, UbcStage)

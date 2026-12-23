@@ -52,6 +52,9 @@ Layer 3: one element
   --ubc-choice-chosen-text | var(--ubc-color-on-action) | The words of the chosen choice.
   --ubc-choice-chosen-edge | var(--ubc-color-action) | The edge of the chosen choice.
   --ubc-choice-chosen-edge-width | var(--ubc-choice-edge-width, var(--ubc-control-edge-width, 2px)) | The thickness of that edge.
+
+An element sets this value for the elements inside it. Read it, and do not set it.
+  --ubc-stage-size | var(--ubc-text-m) | The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies.
 */
 
 @layer ubc {
@@ -267,4 +270,64 @@ Layer 3: one element
   }
   :where(dialog) > :where(:first-child) { margin-block-start: 0 }
   ::backdrop { background: rgb(0 16 36 / 0.6) }
+
+  /* ubc-app and ubc-stage. They reach the edge of the window, so the body has no padding. The rules here are for the
+     parts that belong to the page, and for a page whose script did not load: then :not(:defined) applies. */
+  body:has(ubc-app, ubc-stage) { padding: 0 }
+
+  ubc-app > a[slot="nav"] { display: inline-flex; align-items: center; min-block-size: 2.75rem }
+  ubc-app:defined > a[slot="nav"] {
+    max-inline-size: 100%;
+    color: inherit;
+    text-underline-offset: 0.3em;
+  }
+  ubc-app:defined > a[slot="nav"]:focus-visible { outline-color: var(--ubc-header-text, light-dark(var(--ubc-color-page), var(--ubc-color-text))) }
+  ubc-app > a[slot="nav"][aria-current]:not([aria-current="false"]) { font-weight: 800; text-decoration-thickness: 4px }
+
+  ubc-app:not(:defined) { display: block; padding: 0 max(1.25rem, (100% - var(--ubc-page-width, 64rem)) / 2) var(--ubc-space-6) }
+  ubc-app:not(:defined)::before {
+    content: attr(name);
+    display: block;
+    margin-block-end: var(--ubc-space-3);
+    padding-block: 1.25rem;
+    background: var(--ubc-header-background, light-dark(var(--ubc-color-text), var(--ubc-color-surface)));
+    box-shadow: 0 0 0 100vmax var(--ubc-header-background, light-dark(var(--ubc-color-text), var(--ubc-color-surface)));
+    clip-path: inset(0 -100vmax);
+    color: var(--ubc-header-text, light-dark(var(--ubc-color-page), var(--ubc-color-text)));
+    font-size: 1.25rem;
+    font-weight: var(--ubc-heading-weight, 800);
+    line-height: 1.2;
+  }
+  ubc-app:not(:defined) > a[slot="nav"] { margin-inline-end: var(--ubc-space-4) }
+  ubc-app:not(:defined) > a[slot="nav"] + :not([slot]) { margin-block-start: var(--ubc-space-4) }
+
+  /* A stage has the colours of its own scheme, and the page behind it has them too. */
+  :root:has(ubc-stage), ubc-stage { color-scheme: light }
+  :root:has(ubc-stage[scheme="dark"]), ubc-stage[scheme="dark"] { color-scheme: dark }
+  ubc-stage { background: var(--ubc-color-page); color: var(--ubc-color-text) }
+
+  ubc-stage > [slot="title"] { max-inline-size: none; margin: 0; font-size: max(24px, min(2vw, 3.5vh, 0.55em)); color: var(--ubc-color-muted) }
+  ubc-stage > :is(h1, h2, h3)[slot="title"] {
+    font-size: 1em;
+    font-weight: var(--ubc-heading-weight, 800);
+    letter-spacing: var(--ubc-heading-letter-spacing, -0.028em);
+    line-height: 1.12;
+    color: inherit;
+  }
+  ubc-stage > [slot="title"] + [slot="title"] { margin-block-start: 0.5em }
+  ubc-stage > [slot="aside"] { max-inline-size: 100%; margin: 0 }
+  ubc-stage > [slot="aside"] code { font: inherit; font-size: 1.5em; font-weight: 800; letter-spacing: 0.06em; margin-inline-start: 0.1em }
+  ubc-stage > :not([slot]):not(:has(~ :not([slot]))) { margin-block-end: 0 }
+
+  /* A table on a stage: large rows. The last cell of a row with a name and a number is the number. */
+  ubc-stage > table { margin: 0 }
+  ubc-stage > table :is(th, td) { padding: 0.22em 0; vertical-align: middle }
+  ubc-stage > table :is(th, td) + :is(th, td) { padding-inline-start: 1em }
+  ubc-stage > table th { font-weight: 650; overflow-wrap: anywhere }
+  ubc-stage > table th:first-child + td:last-child { font-weight: 800; text-align: end; white-space: nowrap }
+  ubc-stage > table tr:last-child > * { border-block-end: 0 }
+
+  ubc-stage:not(:defined) { display: block; min-block-size: 100dvh; padding: 1.5rem max(1.25rem, 4vw); font-size: 24px }
+  ubc-stage:not(:defined) > :is(h1, h2, h3)[slot="title"] { font-size: var(--ubc-text-xl) }
+  ubc-stage:not(:defined) > :not([slot]) { margin-block: var(--ubc-space-4) }
 }

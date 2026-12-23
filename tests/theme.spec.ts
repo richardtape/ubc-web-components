@@ -145,7 +145,7 @@ test.describe('a page of plain HTML', () => {
     await open(page, example)
     for (const each of ['h1', 'h2', 'h3', 'p', 'a[href]', 'button', 'button.quiet', 'button.danger', 'input', 'select', 'textarea', 'fieldset', 'table', 'dialog'])
       expect(await page.locator(each).count(), each).toBeGreaterThan(0)
-    expect(await page.locator('[style], style, script').count()).toBe(0)
+    expect(await page.locator('[style], style, script:not([src])').count()).toBe(0)
     expect(problems).toEqual([])
   })
 
