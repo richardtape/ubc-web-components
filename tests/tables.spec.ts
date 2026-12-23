@@ -36,6 +36,32 @@ const styles = (page: Page, selector: string, property: string) =>
 /** Which rows have a stripe: "-" for no and "#" for yes. */
 const stripes = async (page: Page, rows = 'tr') => (await styles(page, rows, 'background-color')).map((color) => (color === none ? '-' : '#')).join('')
 
+/** The line below each row, or null when it has none. */
+const lineBelow = (page: Page, rows: string) =>
+  page.locator(rows).evaluateAll((all) => all.map((el) => {
+    const { borderBottomWidth, borderBottomStyle, borderBottomColor } = getComputedStyle(el)
+    return borderBottomStyle === 'none' || borderBottomWidth === '0px' ? null : `${borderBottomWidth} ${borderBottomStyle} ${borderBottomColor}`
+  }))
+
+/** Whether a colour is on the screen anywhere in a small area. */
+const isDrawn = async (page: Page, color: string, area: { x: number; y: number; width: number; height: number }) => {
+  const picture = (await page.screenshot({ clip: area })).toString('base64')
+  const blank = await page.context().newPage() // the policy of our page blocks a picture in a data: address
+  const found = await blank.evaluate(async ([picture, color]) => {
+    const image = new Image()
+    image.src = `data:image/png;base64,${picture}`
+    await image.decode()
+    const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }).getContext('2d')!
+    canvas.drawImage(image, 0, 0)
+    const { data } = canvas.getImageData(0, 0, image.width, image.height)
+    const wanted = color!.match(/\d+/g)!.map(Number)
+    for (let at = 0; at < data.length; at += 4) if (wanted.every((part, i) => Math.abs(part - data[at + i]!) < 12)) return true
+    return false
+  }, [picture, color])
+  await blank.close()
+  return found
+}
+
 /** The colour that a named value gives here. */
 const real = (page: Page, value: string) =>
   page.evaluate((value) => {
@@ -92,29 +118,31 @@ test.describe('the first row and the first column', () => {
     --ubc-table-first-row-background: ${red}; --ubc-table-first-row-text: rgb(1, 1, 1); --ubc-table-first-row-weight: 300;
     --ubc-table-first-row-line: rgb(2, 2, 2); --ubc-table-first-row-line-width: 5px;
     --ubc-table-first-column-background: ${blue}; --ubc-table-first-column-text: rgb(3, 3, 3); --ubc-table-first-column-weight: 200;
-    --ubc-table-first-column-line: rgb(4, 4, 4); --ubc-table-first-column-line-width: 7px;
+    --ubc-table-first-column-line-width: 7px;
   }`
-  const look = (page: Page, selector: string, side: 'bottom' | 'right') =>
-    page.locator(selector).first().evaluate((el, side) => {
-      const style = getComputedStyle(el)
-      return [style.backgroundColor, style.color, style.fontWeight, style.getPropertyValue(`border-${side}-color`), style.getPropertyValue(`border-${side}-width`)]
-    }, side)
+  const look = (page: Page, selector: string) =>
+    page.locator(selector).first().evaluate((el) => {
+      const { backgroundColor, color, fontWeight } = getComputedStyle(el)
+      return [backgroundColor, color, fontWeight]
+    })
 
   test('each has its own values, and the corner belongs to the first row', async ({ page }) => {
     // Lines that are not shared with the next cell can be measured in every browser.
     await write(page, headings, `${looks} table { border-collapse: separate }`)
-    const first = [red, 'rgb(1, 1, 1)', '300', 'rgb(2, 2, 2)', '5px']
-    expect(await look(page, 'thead th:first-child', 'bottom')).toEqual(first)
-    expect(await look(page, 'thead th:last-child', 'bottom')).toEqual(first)
-    expect(await look(page, 'tbody th', 'right')).toEqual([blue, 'rgb(3, 3, 3)', '200', 'rgb(4, 4, 4)', '7px'])
+    const first = [red, 'rgb(1, 1, 1)', '300']
+    expect(await look(page, 'thead th:first-child')).toEqual(first)
+    expect(await look(page, 'thead th:last-child')).toEqual(first)
+    expect(await lineBelow(page, 'thead tr')).toEqual(['5px solid rgb(2, 2, 2)'])
+    expect(await look(page, 'tbody th')).toEqual([blue, 'rgb(3, 3, 3)', '200'])
+    expect((await styles(page, 'tbody th', 'border-right-width'))[0]).toBe('7px')
+    expect((await styles(page, 'tbody th', 'border-right-color'))[0]).toBe('rgb(3, 3, 3)') // the colour of its words
     expect(await styles(page, 'td', 'background-color')).toEqual([none, none])
     expect(await styles(page, 'td', 'font-weight')).toEqual(['400', '400'])
   })
 
-  test('an empty corner has the background and the line of the first row', async ({ page }) => {
+  test('an empty corner has the background of the first row', async ({ page }) => {
     await write(page, headings.replace('<th scope="col">Name</th>', '<td></td>'), looks)
     expect(await styles(page, 'thead td', 'background-color')).toEqual([red])
-    expect(await styles(page, 'thead td', 'border-bottom-color')).toEqual(['rgb(2, 2, 2)'])
   })
 
   test('a row of column headings needs no thead', async ({ page }) => {
@@ -135,8 +163,7 @@ test.describe('the first row and the first column', () => {
     expect(await weight('thead th')).toBeGreaterThan(await weight('tbody th'))
     expect(await weight('tbody th')).toBeGreaterThanOrEqual(600)
     expect(await weight('td')).toBe(400)
-    expect(await styles(page, 'thead th', 'border-bottom-color')).toEqual(Array(2).fill(await real(page, 'var(--ubc-color-text)')))
-    expect(await styles(page, 'thead th', 'border-bottom-style')).toEqual(['solid', 'solid'])
+    expect(await lineBelow(page, 'tr')).toEqual([`2px solid ${await real(page, 'var(--ubc-color-text)')}`, null, null])
     expect(await styles(page, 'tbody th', 'border-right-width')).toEqual(['0px', '0px'])
   })
 
@@ -156,6 +183,70 @@ test.describe('the first row and the first column', () => {
       ['rgb(3, 3, 3)', 'rgb(3, 3, 3)', 'solid'],
       [await real(page, 'var(--ubc-color-action)'), await real(page, 'var(--ubc-color-focus)'), 'solid'],
     ])
+  })
+})
+
+test.describe('a quiet button in a heading', () => {
+  const buttons = headings.replace('>Name<', '><button class="quiet">Name</button><').replace('>Ada<', '><button class="quiet">Ada</button><').replace('>5<', '><button class="quiet">5</button><')
+  const button = (page: Page) => page.locator('button').evaluateAll((all: HTMLElement[]) => all.map((el) => {
+    const { color, borderTopColor } = getComputedStyle(el)
+    el.focus()
+    const { color: focused, borderTopColor: edge, outlineColor, outlineStyle } = getComputedStyle(el)
+    return [color, borderTopColor, focused, edge, outlineColor, outlineStyle]
+  }))
+
+  test('its words, its edge and its ring have the colour of the heading, whatever the values of a button are', async ({ page }) => {
+    await write(page, buttons, `:root { --ubc-table-first-row-text: rgb(1, 1, 1); --ubc-table-first-column-text: rgb(3, 3, 3); --ubc-button-quiet-text: ${blue}; --ubc-control-edge: ${red} }`)
+    await page.keyboard.press('Tab')
+    const same = (color: string) => [...Array(5).fill(color), 'solid']
+    expect(await button(page)).toEqual([same('rgb(1, 1, 1)'), same('rgb(3, 3, 3)'), [blue, red, blue, red, await real(page, 'var(--ubc-color-focus)'), 'solid']])
+    await page.locator('button').first().hover()
+    expect((await styles(page, 'button', 'border-top-color'))[0]).toBe('rgb(1, 1, 1)')
+  })
+
+  for (const colorScheme of ['light', 'dark'] as const)
+    test(`it is readable on the strong first row and the tinted column of tables.css, ${colorScheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme })
+      await write(page, buttons.replace('<table>', '<table class="strong-headings">').replaceAll('class="quiet"', 'class="quiet danger"'))
+      for (const [at, cell] of ['thead th', 'tbody th'].entries()) {
+        const [ground] = await styles(page, cell, 'background-color')
+        for (const color of (await button(page))[at]!.slice(0, 5)) expect(contrast(color, ground!), `${cell} ${color}`).toBeGreaterThan(4.5)
+      }
+    })
+})
+
+test.describe('merged and grouped headings, and a foot', () => {
+  const grouped = `<table><thead><tr><th scope="col" rowspan="2">Name</th><th scope="colgroup" colspan="2">Grades</th></tr><tr><th scope="col">1</th><th scope="col">2</th></tr></thead><tbody>
+    <tr><td>Ada</td><td>5</td><td>6</td></tr><tr><td>Bo</td><td>4</td><td>5</td></tr></tbody><tfoot><tr><td>All</td><td>9</td><td>11</td></tr></tfoot></table>`
+  const line = ':root { --ubc-table-first-row-line: rgb(255, 0, 0) }'
+
+  test('only the last row of headings has the strong line, and it goes below a merged cell too', async ({ page }) => {
+    await write(page, grouped, line)
+    expect((await lineBelow(page, 'thead tr')).map(Boolean)).toEqual([false, true])
+    const box = (await page.locator('thead').boundingBox())!
+    const merged = (await page.locator('thead th').first().boundingBox())!
+    const area = (x: number) => ({ x, y: Math.round(box.y + box.height) - 3, width: 4, height: 6 })
+    expect(await isDrawn(page, red, area(Math.round(merged.x) + 20))).toBe(true)
+    expect(await isDrawn(page, red, area(Math.round(box.x + box.width) - 20))).toBe(true)
+    // Between the two rows of headings there is none.
+    const group = (await page.locator('[scope=colgroup]').boundingBox())!
+    expect(await isDrawn(page, red, { x: Math.round(group.x) + 150, y: Math.round(group.y + group.height) - 3, width: 4, height: 6 })).toBe(false)
+  })
+
+  test('the same holds with no thead, and a group of columns is a heading', async ({ page }) => {
+    await write(page, '<table><tr><th scope="colgroup" colspan="2">Grades</th></tr><tr><th scope="col">1</th><th scope="col">2</th></tr><tr><td>5</td><td>6</td></tr><tr><td>4</td><td>5</td></tr></table>')
+    expect(await stripes(page)).toBe('---#')
+    expect((await lineBelow(page, 'tr')).map(Boolean)).toEqual([false, true, false, false])
+    expect(await styles(page, 'th', 'font-weight')).toEqual(['800', '800', '800'])
+  })
+
+  test('a foot has a line above it, also when the last row of the body is hidden', async ({ page }) => {
+    for (const media of ['screen', 'print'] as const) {
+      await write(page, grouped.replace('<tr><td>Bo', '<tr hidden><td>Bo'))
+      await page.emulateMedia({ media, colorScheme: 'light' })
+      const foot = (await page.locator('tfoot').boundingBox())!
+      expect(await isDrawn(page, await real(page, 'var(--ubc-color-text)'), { x: foot.x + 200, y: Math.round(foot.y) - 3, width: 4, height: 6 }), media).toBe(true)
+    }
   })
 })
 
@@ -192,20 +283,26 @@ test.describe('where a stripe can do harm', () => {
 
   test('on a stage the first row keeps its line', async ({ page }) => {
     await visit(page, stage)
-    for (const width of await styles(page, 'thead th', 'border-bottom-width')) expect(parseFloat(width)).toBeGreaterThanOrEqual(2)
+    expect(parseFloat((await lineBelow(page, 'thead tr'))[0]!)).toBeGreaterThanOrEqual(2)
   })
 
-  test('the focus ring of a link in a cell is whole, also at the edge of a box that scrolls', async ({ page }) => {
-    for (const width of [320, 1440]) {
-      await page.setViewportSize({ width, height: 900 })
-      await open(page, example)
-      const gap = await page.locator('.table-scroll tbody a').first().evaluate((link) => {
-        const box = link.closest('.table-scroll')!.getBoundingClientRect()
-        const { left, top } = link.getBoundingClientRect()
-        return Math.min(left - box.left, top - link.closest('tr')!.getBoundingClientRect().top)
-      })
-      expect(gap, `${width}`).toBeGreaterThanOrEqual(6) // 3 px of ring, 3 px away
-    }
+  test('the focus ring of a link in a cell is whole on all four sides, also at the edges of a box that scrolls', async ({ page }) => {
+    const link = '<a href="#">Ada Lee</a>'
+    const cells = `<td>${link}</td><td>${'word '.repeat(60)}</td><td>${link}</td>`
+    for (const width of [320, 1440])
+      for (const css of ['', ':root { --ubc-table-inset: 0px }']) {
+        await page.setViewportSize({ width, height: 900 })
+        await write(page, `<div class="table-scroll"><table><thead><tr>${cells.replaceAll('td', 'th')}</tr></thead><tbody><tr>${cells}</tr></tbody></table></div>`, css)
+        const gaps = await page.locator('.table-scroll a').evaluateAll((links) => links.map((link) => {
+          const box = link.closest('.table-scroll')!
+          box.scrollLeft = link.closest('td, th')!.nextElementSibling ? 0 : box.scrollWidth
+          const [inner, outer] = [link.getBoundingClientRect(), box.getBoundingClientRect()]
+          return Math.min(inner.left - outer.left, inner.top - outer.top, outer.right - inner.right, outer.bottom - inner.bottom)
+        }))
+        expect(gaps).toHaveLength(4)
+        // 3 px of ring, 3 px away. A browser can round a position by a part of a pixel.
+        for (const gap of gaps) expect(gap, `${width} ${css}`).toBeGreaterThanOrEqual(5.9)
+      }
   })
 })
 
@@ -213,8 +310,8 @@ test('in forced colours each row has a line, because the stripes are gone', asyn
   test.skip(browserName === 'webkit', 'WebKit has no forced colours')
   await page.emulateMedia({ forcedColors: 'active' })
   await write(page, `<table>${row.repeat(3)}</table>`)
-  const page_ = (await styles(page, 'body', 'background-color'))[0]!
-  expect(contrast((await styles(page, 'td', 'border-bottom-color'))[0]!, page_)).toBeGreaterThan(3)
+  const ground = (await styles(page, 'body', 'background-color'))[0]!
+  expect(contrast((await styles(page, 'td', 'border-bottom-color'))[0]!, ground)).toBeGreaterThan(3)
   expect((await styles(page, 'td', 'border-bottom-color'))[0]).not.toBe(none)
 })
 
@@ -225,8 +322,19 @@ test('on paper there are lines, not stripes, and a heading never has light words
   expect(await styles(page, 'th', 'background-color')).toEqual(Array(4).fill(none))
   expect(await styles(page, 'th', 'color')).toEqual(Array(4).fill(await real(page, 'var(--ubc-color-text)')))
   expect(await styles(page, 'tbody td', 'border-bottom-color')).toEqual(Array(2).fill(await real(page, 'var(--ubc-color-line)')))
-  expect(await styles(page, 'thead th', 'border-bottom-color')).toEqual(Array(2).fill(await real(page, 'var(--ubc-color-text)')))
 })
+
+for (const media of ['print', 'forced colours'] as const)
+  test(`a first row with a background and no line gets a line in ${media}, where the background goes`, async ({ page, browserName }) => {
+    test.skip(media !== 'print' && browserName === 'webkit', 'WebKit has no forced colours')
+    await page.emulateMedia(media === 'print' ? { media } : { forcedColors: 'active' })
+    await write(page, headings, ':root { --ubc-table-first-row-background: #002145; --ubc-table-first-row-text: #ffffff; --ubc-table-first-row-line: #ffffff; --ubc-table-first-row-line-width: 0px }')
+    const [line] = await lineBelow(page, 'thead tr')
+    expect(line).toMatch(/^1px solid/)
+    expect(contrast(line!.slice(line!.indexOf('rgb')), 'rgb(255, 255, 255)')).toBeGreaterThan(4.5)
+    await page.emulateMedia({ media: 'screen', forcedColors: 'none' })
+    expect(await lineBelow(page, 'thead tr')).toEqual([null])
+  })
 
 test.describe('the example pages', () => {
   for (const path of [example, stage])
@@ -280,7 +388,8 @@ test.describe('the example pages', () => {
   test('direction B is there with named values alone: white, regular weight, thin lines, no inset', async ({ page }) => {
     await open(page, example)
     expect(await styles(page, '.quiet-lines tbody th', 'font-weight')).toEqual(['400', '400', '400'])
-    expect(new Set(await styles(page, '.quiet-lines th, .quiet-lines td', 'border-bottom-width'))).toEqual(new Set(['1px']))
+    expect((await lineBelow(page, '.quiet-lines thead tr'))[0]).toMatch(/^1px solid/)
+    expect(new Set(await styles(page, '.quiet-lines tbody > tr > *', 'border-bottom-width'))).toEqual(new Set(['1px']))
     expect((await styles(page, '.quiet-lines tbody td', 'border-bottom-color'))[0]).toBe(await real(page, 'var(--ubc-color-line)'))
     expect(new Set(await styles(page, '.quiet-lines tr > :first-child', 'padding-left'))).toEqual(new Set(['0px']))
     expect(new Set(await styles(page, '.quiet-lines tr > :last-child', 'padding-right'))).toEqual(new Set(['0px']))

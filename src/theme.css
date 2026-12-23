@@ -37,17 +37,16 @@ Layer 2: shared parts
   --ubc-surface-radius | var(--ubc-radius) | The corners of a dialog or a surface.
   --ubc-table-stripe | var(--ubc-color-surface) | The background of every second row of a table. Use transparent for no stripes.
   --ubc-table-line | transparent | The thin line below each row.
-  --ubc-table-inset | min(0.75em, 2vw) | The space between the words and the two sides of a table. Use 0px when a table has no stripes.
+  --ubc-table-inset | min(0.75em, 2vw) | The space between the words and the two sides of a table. Use 0px when a table has no stripes. In a box that scrolls it is at least 6px.
   --ubc-table-first-row-background | transparent | The background of the first row, when its cells are headings. The corner is a part of the first row.
-  --ubc-table-first-row-text | var(--ubc-color-text) | The words and links in the first row.
+  --ubc-table-first-row-text | var(--ubc-color-text) | The words, links and quiet buttons in the first row.
   --ubc-table-first-row-weight | 800 | The weight of the words in the first row.
-  --ubc-table-first-row-line | var(--ubc-color-text) | The line below the first row.
+  --ubc-table-first-row-line | var(--ubc-color-text) | The line below the first row. With more than one row of headings, it is below the last one.
   --ubc-table-first-row-line-width | max(2px, 0.06em) | The thickness of that line.
   --ubc-table-first-column-background | transparent | The background of the first column, when its cells are headings. A stripe shows through it.
-  --ubc-table-first-column-text | var(--ubc-color-text) | The words and links in the first column.
+  --ubc-table-first-column-text | var(--ubc-color-text) | The words, links and quiet buttons in the first column.
   --ubc-table-first-column-weight | 650 | The weight of the words in the first column.
-  --ubc-table-first-column-line | var(--ubc-color-text) | The line beside the first column.
-  --ubc-table-first-column-line-width | 0px | The thickness of that line. The default is no line.
+  --ubc-table-first-column-line-width | 0px | The thickness of a line beside the first column. The line has the colour of the words there.
 
 Layer 3: one element
   --ubc-header-background | light-dark(var(--ubc-color-text), var(--ubc-color-surface)) | The header of ubc-app.
@@ -269,46 +268,59 @@ An element sets this value for the elements inside it. Read it, and do not set i
   :where(table) { inline-size: 100%; margin-block: 0 var(--ubc-space-4); border-collapse: collapse; font-variant-numeric: tabular-nums }
   :where(caption) { padding-block-end: var(--ubc-space-2); color: var(--ubc-color-muted); text-align: start }
   :where(th, td) { padding: 0.75rem min(0.75em, 2vw); overflow-wrap: break-word; border-block-end: 1px solid var(--ubc-table-line, transparent); text-align: start; vertical-align: top }
+  /* Limit: in a row below a cell with rowspan, the first cell is not at the side of the table, but it gets the inset too. */
   :where(tr > :first-child) { padding-inline-start: var(--ubc-table-inset, min(0.75em, 2vw)) }
   :where(tr > :last-child) { padding-inline-end: var(--ubc-table-inset, min(0.75em, 2vw)) }
   :where(th) { font-weight: 700 }
 
-  /* A stripe is on every second row that shows, and starts again in each tbody. A row of headings does not count. */
-  :where(tbody > tr:nth-child(even of :not([hidden], :has(> th[scope="col"])))) { background: var(--ubc-table-stripe, var(--ubc-color-surface)) }
+  /* A stripe is on every second row that shows, and starts again in each tbody. A row of headings does not count.
+     Limit: a cell with rowspan has the background of its first row only. So the stripe of its next row starts beside it. */
+  :where(tbody > tr:nth-child(even of :not([hidden], :has(> th[scope^="col"])))) { background: var(--ubc-table-stripe, var(--ubc-color-surface)) }
 
   /* The first row and the first column look different when they are headings, not because they are first:
-     the first row has <th scope="col">, or <th> in a <thead>, and the first column has <th scope="row">.
+     the first row has <th scope="col">, <th scope="colgroup">, or <th> in a <thead>, and the first column has <th scope="row">.
      Cells that are only <td> get no heading style. That is right, because a screen reader does not say them as headings.
      The corner is a part of the first row, also when it is an empty <td>. */
   :where(th[scope="row"]) {
-    border-inline-end: var(--ubc-table-first-column-line-width, 0px) solid var(--ubc-table-first-column-line, var(--ubc-color-text));
+    border-inline-end: var(--ubc-table-first-column-line-width, 0px) solid;
     background: var(--ubc-table-first-column-background, transparent);
     color: var(--ubc-table-first-column-text, var(--ubc-color-text));
     font-weight: var(--ubc-table-first-column-weight, 650);
   }
-  :where(thead > tr:has(> th), tr:has(> th[scope="col"])) > :where(th, td) {
-    border-block-end: var(--ubc-table-first-row-line-width, max(2px, 0.06em)) solid var(--ubc-table-first-row-line, var(--ubc-color-text));
-    border-inline-end: 0;
+  :where(thead:has(th) > tr, tr:has(> th[scope^="col"])) > :where(th, td) {
+    border: 0;
     background: var(--ubc-table-first-row-background, transparent);
     vertical-align: bottom;
   }
-  :where(thead th, th[scope="col"]) { color: var(--ubc-table-first-row-text, var(--ubc-color-text)); font-weight: var(--ubc-table-first-row-weight, 800) }
+  /* The line is on the last row of headings, not on its cells. So it also goes below a cell that starts in a row above. */
+  :where(thead:has(th) > tr:last-child, tr:has(> th[scope^="col"]):not(thead > *, :has(+ tr > th[scope^="col"]))) {
+    border-block-end: var(--ubc-table-first-row-line-width, max(2px, 0.06em)) solid var(--ubc-table-first-row-line, var(--ubc-color-text));
+  }
+  /* A row of totals. The line is thicker than the line of a cell, because the browser draws only the thicker of the two. */
+  :where(tfoot > tr:first-child) { border-block-start: max(2px, 0.06em) solid var(--ubc-color-text) }
+  :where(thead th, th[scope^="col"]) { color: var(--ubc-table-first-row-text, var(--ubc-color-text)); font-weight: var(--ubc-table-first-row-weight, 800) }
 
-  /* A heading can have a background of any colour. So a link in it, and the focus ring, have the colour of its words. */
-  :where(th[scope="row"], thead th, th[scope="col"]) :where(a) { color: inherit }
+  /* A heading can have a background of any colour. So a link or a quiet button in it, and the focus ring, have the colour of its words. */
+  :where(th[scope="row"], thead th, th[scope^="col"]) :where(a, .quiet) { border-color: currentColor; color: inherit }
   :where(th[scope="row"]) :focus-visible { outline-color: var(--ubc-table-first-column-text, var(--ubc-color-text)) }
-  :where(thead th, th[scope="col"]) :focus-visible { outline-color: var(--ubc-table-first-row-text, var(--ubc-color-text)) }
+  :where(thead th, th[scope^="col"]) :focus-visible { outline-color: var(--ubc-table-first-row-text, var(--ubc-color-text)) }
 
   /* In a chart, a table shows when the script does not load. There a stripe would look like a full bar. So it has lines. */
   :where(ubc-chart tbody > tr) { background: none }
-  :where(ubc-chart tbody > tr > :not([scope="col"])) { border-block-end-color: var(--ubc-color-line) }
+  :where(ubc-chart tbody > tr > :not([scope^="col"])) { border-block-end-color: var(--ubc-color-line) }
 
   /* On paper, a browser leaves out backgrounds, and light words on them would be lost. So paper has lines and dark words.
-     In forced colours no rule is necessary: the stripes go, and the browser gives the transparent lines a colour. */
+     In forced colours the stripes go too, and the browser gives the transparent lines a colour.
+     In both, the first row has a line, also when an app has only a background there. */
+  @media print, (forced-colors: active) {
+    :where(thead:has(th) > tr:last-child, tr:has(> th[scope^="col"]):not(thead > *, :has(+ tr > th[scope^="col"]))) {
+      border-block-end: max(1px, var(--ubc-table-first-row-line-width, max(2px, 0.06em))) solid var(--ubc-color-text);
+    }
+  }
   @media print {
     :where(tbody > tr, th, thead td) { background: none }
     :where(th) { color: var(--ubc-color-text) }
-    :where(tbody > tr > :not([scope="col"])) { border-block-end-color: var(--ubc-color-line) }
+    :where(tbody > tr > :not([scope^="col"])) { border-block-end-color: var(--ubc-color-line) }
   }
 
   /* A table keeps its words whole, so a wide one can be wider than a phone. Put it in this box, which scrolls:
@@ -316,6 +328,9 @@ An element sets this value for the elements inside it. Read it, and do not set i
      The tabindex lets a person scroll it by keyboard. The label says what it is. */
   :where(.table-scroll) { max-inline-size: 100%; margin-block-end: var(--ubc-space-4); overflow-x: auto }
   :where(.table-scroll) > :where(table) { margin-block-end: 0 }
+  /* The box cuts off what is outside it. So there is always room for the focus ring of a link in the first or last cell. */
+  :where(.table-scroll tr > :first-child) { padding-inline-start: max(6px, var(--ubc-table-inset, min(0.75em, 2vw))) }
+  :where(.table-scroll tr > :last-child) { padding-inline-end: max(6px, var(--ubc-table-inset, min(0.75em, 2vw))) }
 
   :where(dialog) {
     inline-size: 32rem;
