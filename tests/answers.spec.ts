@@ -972,6 +972,76 @@ test.describe('what a browser keeps of the words', () => {
     expect(await stored(page)).toEqual({ draft: 'Four tw', copy: '' })
   })
 
+  for (const [what, typed] of [['a space', ' Hello'], ['a new line', '\nHello'], ['a blank line, pasted', '\n\nHello\n\nthere']] as const)
+    test(`an answer that begins with ${what} is the person's own`, async ({ page }) => {
+      const write = async () => {
+        await box(page).focus()
+        await (what.includes('pasted') ? page.keyboard.insertText(typed) : box(page).pressSequentially(typed))
+        await expect(box(page)).toHaveValue(typed)
+      }
+      await go(page)
+      await write()
+      await expect(putBack(page)).toBeHidden()
+      expect(await stored(page)).toEqual({ draft: typed, copy: '' })
+      await clearAll(page)
+
+      await sendAndLeave(page)
+      await go(page)
+      await write()
+      await expect(sentOffer(page)).toBeVisible()
+      expect(await stored(page)).toEqual({ draft: typed, copy: words })
+      await page.getByRole('button', { name: /^Remove/ }).click()
+      await expect(putBack(page)).toBeHidden()
+      expect(await stored(page)).toEqual({ draft: typed, copy: '' })
+    })
+
+  for (const [key, at] of [['Delete', 99], ['Backspace', 0]] as const)
+    test(`${key} that changes nothing: the words in the box can still be had again`, async ({ page }) => {
+      const change = async () => {
+        await box(page).pressSequentially('Mine now')
+        await box(page).evaluate((el: HTMLTextAreaElement, at) => el.setSelectionRange(at, at), at)
+        await box(page).press(key)
+      }
+      await sendAndLeave(page)
+      await go(page)
+      await change()
+      await sentOffer(page).click()
+      await expect(box(page)).toHaveValue(words)
+      expect(await stored(page)).toEqual({ draft: words, copy: 'Mine now' })
+
+      await clearAll(page)
+      await go(page)
+      await change()
+      await page.waitForTimeout(100) // Chromium runs timers a little later after a key
+      await box(page).evaluate((el: HTMLTextAreaElement) => { // an app changes the words
+        el.value = 'A plan to fill in'
+        el.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+      expect(await stored(page)).toEqual({ draft: 'A plan to fill in', copy: 'Mine now' })
+    })
+
+  test('new lines that the server wrote as \\r\\n are not a change by the person', async ({ page }) => {
+    server.pages['/box'] = plain('One&#13;\nTwo')
+    await go(page)
+    expect(await stored(page)).toEqual({ draft: '', copy: '' })
+    await box(page).evaluate((el: HTMLTextAreaElement) => { el.focus(); el.setSelectionRange(99, 99) })
+    await page.keyboard.type(' and three')
+    await go(page)
+    await expect(box(page)).toHaveValue('One\nTwo and three')
+    await expect(putBack(page)).toBeHidden()
+  })
+
+  test('Remove, when the copy ended a moment ago, keeps the draft of the words in the box', async ({ page }) => {
+    await sendAndLeave(page)
+    await go(page)
+    await box(page).pressSequentially('Mine now')
+    await page.getByRole('button', { name: /^Remove/ }).focus() // nothing looks at storage again before the press
+    await page.evaluate(() => sessionStorage.clear())
+    await page.keyboard.press('Enter')
+    await expect(putBack(page)).toBeHidden()
+    expect((await stored(page)).draft).toBe('Mine now')
+  })
+
   test('put back: the words come back, and the words that they replace are the copy', async ({ page }) => {
     await sendAndLeave(page)
     await go(page)
@@ -1102,6 +1172,7 @@ test.describe('what a browser keeps of the words', () => {
 
   /** A browser with its page cache on. Playwright turns it off, and cannot turn it on in WebKit. */
   const withPageCache = async (browserName: 'chromium' | 'firefox' | 'webkit', playwright: Record<'chromium' | 'firefox' | 'webkit', BrowserType>, use: (browser: Browser) => Promise<void>) => {
+    test.setTimeout(150_000) // at most about 20 seconds, but builders share this computer
     test.skip(browserName === 'webkit', 'Playwright cannot turn the page cache on in WebKit')
     const browser = await playwright[browserName].launch(browserName === 'chromium'
       ? { channel: 'chromium', ignoreDefaultArgs: ['--disable-back-forward-cache'] }
@@ -1114,7 +1185,10 @@ test.describe('what a browser keeps of the words', () => {
       const context = await browser.newContext()
       const tab = await drive(context, server, 1)
       for (const step of steps) await tab.step(step)
-      if (tab.state.isCached) return tab.state
+      if (tab.state.isCached) {
+        await new Promise((done) => setTimeout(done, 200)) // the status region speaks a moment later
+        return tab.step({ do: 'wait' })
+      }
       await context.close()
     }
     throw new Error('the browser never used its page cache')
@@ -1132,15 +1206,27 @@ test.describe('what a browser keeps of the words', () => {
         const path = steps[0]!.do === 'open' ? steps[0]!.what : ''
         await withPageCache(browserName, playwright, async (browser) => {
           const back = await untilCached(browser, [...steps, { do: 'open', what: '/other' }, { do: signOut }, { do: 'back' }])
-          expect(back).toMatchObject({ path, box: '', isOffered: false })
+          expect(back).toMatchObject({ path, box: '', isOffered: false, said: '' })
           // The next person has a draft for the same question. It is theirs, so they see it.
           const next: Step[] = path === '/box' ? [{ do: 'open', what: '/box' }, { do: 'type', what: 'b1' }] : []
           const again = await untilCached(browser, [...steps, { do: 'open', what: '/other' }, { do: signOut }, ...next, { do: 'back' }, ...(next.length ? [{ do: 'back' } as Step] : [])])
           expect(again.path).toBe(path)
           expect(again.box).toBe(next.length ? 'b1' : '')
           expect(again.isOffered).toBe(false)
+          expect(again.said).toBe('')
         })
       })
+
+  test('page cache: a key that changed nothing before the sign-out does not give the draft to the next person', async ({ browserName, playwright }) => {
+    server.pages['/box?id=1'] = server.pages['/box?id=2'] = plain()
+    await withPageCache(browserName, playwright, async (browser) => {
+      const state = await untilCached(browser, [
+        { do: 'open', what: '/box?id=1' }, { do: 'type', what: 'a1' }, { do: 'push', what: '/box?id=2' }, { do: 'push', what: '/box?id=1' }, { do: 'deleteNothing' },
+        { do: 'open', what: '/other' }, { do: 'signOut' }, { do: 'open', what: '/box?id=1' }, { do: 'type', what: 'b1' }, { do: 'back' }, { do: 'back' },
+      ])
+      expect(state).toMatchObject({ path: '/box?id=1', box: 'b1', isOffered: false, copies: {} })
+    })
+  })
 
   test('page cache: with no sign-out the words stay, also when they were sent', async ({ browserName, playwright }) => {
     await withPageCache(browserName, playwright, async (browser) => {
@@ -1264,7 +1350,6 @@ test.describe('what a browser keeps of the words', () => {
    * the first person writes a1, a2 and so on, and the second person b1, b2.
    */
   test('random steps: a sign-out hides everything, and words that were not sent are never lost', async ({ browserName, playwright }) => {
-    test.setTimeout(150_000) // about 20 seconds, but builders share this computer
     await withPageCache(browserName, playwright, async (browser) => {
       let fromCache = 0
       const seen = new Map<string, number>()
@@ -1287,6 +1372,8 @@ test.describe('what a browser keeps of the words', () => {
         const log: string[] = []
         let drafts: Record<string, string> = {} // both tabs have the same ones
         let person = 'a'
+        const inOneLine = (text: string) => text.replace(/\s+/g, ' ').trim()
+        const has = (box: string, words: string) => inOneLine(box).startsWith(inOneLine(words))
         let count = 0
 
         const act = async (at: number, step: Step) => {
@@ -1311,7 +1398,7 @@ test.describe('what a browser keeps of the words', () => {
           const { state } = tabs[at]!
           const { path, box: before } = state
           if (before === null) return act(at, next(3) ? { do: 'open', what: paths[next(2)]! } : { do: 'back' })
-          const write = `${person}${++count} `
+          const write = `${['', ' ', '\n'][next(3)]}${person}${++count} `
           const choices: (() => Promise<unknown>)[] = [
             ...Array<() => Promise<unknown>>(4).fill(async () => {
               // The words that this browser kept for the question are in the box, or they are the copy now.
@@ -1319,7 +1406,7 @@ test.describe('what a browser keeps of the words', () => {
               last.delete(path)
               const after = await act(at, { do: 'type', what: write })
               last.set(path, after.box!)
-              if (kept && !after.box!.startsWith(kept.trim())) {
+              if (kept && !has(after.box!, kept)) {
                 expect(after.copies[after.key]?.text, `"${kept}" is lost, seed ${seed}\n${log.join('\n')}`).toBe(kept)
                 seen.set('typed over a draft', (seen.get('typed over a draft') ?? 0) + 1)
               }
@@ -1331,6 +1418,11 @@ test.describe('what a browser keeps of the words', () => {
               const after = await act(at, { do: 'erase' })
               if (after.box) last.set(path, after.box)
               expect(after.copies[after.key]?.text, log.join('\n')).toBe(copy)
+            },
+            async () => { // a key that changes nothing
+              const kept = drafts // also what the other tab wrote
+              const after = await act(at, { do: 'deleteNothing' })
+              expect([after.box, after.drafts, after.copies], log.join('\n')).toEqual([before, kept, state.copies])
             },
             async () => { // a send that arrives, or fails
               server.mode = next(2) ? 'accept' : 'fail'
@@ -1361,10 +1453,11 @@ test.describe('what a browser keeps of the words', () => {
             ...Array<() => Promise<unknown>>(state.isOffered ? 4 : 0).fill(async () => {
               if (next(3)) {
                 last.delete(path)
-                last.set(path, (await act(at, { do: 'press', what: 'Put back' })).box!)
+                const after = await act(at, { do: 'press', what: 'Put back' })
+                if (after.box) last.set(path, after.box) // an offer that is left from the other question gives nothing
               } else {
                 const copy = state.copies[state.key]
-                const offered = copy && copy.token === state.token && !before.startsWith(copy.text.trim()) ? copy.text : state.drafts[state.key]
+                const offered = copy && copy.token === state.token && !has(before, copy.text) ? copy.text : state.drafts[state.key]
                 if (last.get(path) === offered) last.delete(path)
                 await act(at, { do: 'press', what: 'Remove' })
               }
@@ -1390,7 +1483,7 @@ test.describe('what a browser keeps of the words', () => {
       if (process.env.SEED) return
       // With the seeds above, each kind of step does happen.
       expect(fromCache).toBeGreaterThan(5)
-      for (const step of ['type', 'erase', 'typed over a draft', 'press', 'written late', 'push', 'back', 'clear', 'signOut', 'emptyStorage']) expect(seen.get(step), step).toBeGreaterThan(0)
+      for (const step of ['type', 'erase', 'deleteNothing', 'typed over a draft', 'press', 'written late', 'push', 'back', 'clear', 'signOut', 'emptyStorage']) expect(seen.get(step), step).toBeGreaterThan(0)
     })
   })
 

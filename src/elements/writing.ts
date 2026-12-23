@@ -12,7 +12,11 @@ const offers = {
 /** Which element keeps each draft. Two boxes on a page never keep the same one. */
 const keepers = new Map<string, UbcWriting>()
 
+/** Kept words are compared in this form, on both sides. White space alone is never a different answer. */
 const inOneLine = (text: string) => text.replace(/\s+/g, ' ').trim()
+
+/** The server's words as `value` gives them: `defaultValue` can have `\r\n`, and `value` never has. */
+const fromServer = (textarea: HTMLTextAreaElement) => textarea.defaultValue.replace(/\r\n?/g, '\n')
 
 const growsByItself = CSS.supports('field-sizing', 'content')
 
@@ -133,6 +137,7 @@ export class UbcWriting extends UbcAnswer {
     this.addEventListener('beforeinput', () => { // the address and the draft can be new, and an app can empty the box with no event
       if (this.#opened) this.#open(false)
       this.#before = { other: this.#findOther() }
+      setTimeout(() => { this.#before = undefined }) // Delete at the end of the box changes nothing, so no `input` comes
     })
     this.addEventListener('input', (event) => {
       if (event.target !== this.#textarea) return
@@ -292,7 +297,7 @@ export class UbcWriting extends UbcAnswer {
     this.#store(() => { // the copy comes first: if it fails, the draft stays
       if (token !== readToken()) return // storage was cleared, so a draft in it now is not from this person
       const draft = readDraft(key)
-      if (text !== this.#opened!.defaultValue) {
+      if (text !== fromServer(this.#opened!)) {
         if (text.trim()) writeCopy(key, { kind: 'sent', text, at: Date.now() })
         if (draft && inOneLine(draft.text) === inOneLine(text)) removeDraft(key)
       } else if (draft && this.#isNew(draft.text)) {
@@ -343,18 +348,18 @@ export class UbcWriting extends UbcAnswer {
     if (this.#clearFirst) return this.clear()
 
     this.#token = this.#store(currentToken) ?? null
-    const { value, defaultValue } = textarea
-    if (value !== defaultValue) {
+    const from = fromServer(textarea)
+    if (textarea.value !== from) {
       // When the key changed, the words in the box can belong to the old key. They are saved when the person writes more.
       if (isFirst) this.#save()
       return
     }
     const draft = this.#store(() => readDraft(key))
-    if (mayFill && draft?.from === defaultValue && draft.text !== value) this.#fill(draft.text)
+    if (mayFill && draft?.from === from) this.#fill(draft.text)
   }
 
   /** Whether a person can lose these words: the box does not have them, and does not begin with them. */
-  #isNew(text: string): boolean { return !this.#textarea!.value.startsWith(text.trim()) }
+  #isNew(text: string): boolean { return !inOneLine(this.#textarea!.value).startsWith(inOneLine(text)) }
 
   /** The words of the draft, if the box does not have them. */
   #findOther(): string | undefined {
@@ -384,7 +389,7 @@ export class UbcWriting extends UbcAnswer {
       setText(this.#putBack, putBack)
       setText(this.#remove, remove)
       if (!this.contains(this.#offerNote)) this.append(this.#offerNote)
-      if (wasHidden) this.#say(() => why, 100) // a new live region needs a moment before it speaks
+      if (wasHidden) this.#say(() => (this.#offer.hidden ? '' : this.#why.textContent!), 100) // a new live region needs a moment, and the offer can go or change in it
       if (copy.at !== undefined) this.#expires = setTimeout(() => this.#showOffer(), copy.at + hour - Date.now())
     } else this.#offerNote.remove()
     if (this.#textarea) describe(this.#textarea, this.#offerNote, copy !== undefined)
@@ -404,8 +409,9 @@ export class UbcWriting extends UbcAnswer {
   }
 
   #removeOffer(): void {
-    const isCopy = this.#offered?.at !== undefined
-    this.#store(() => (isCopy ? removeCopy : removeDraft)(this.#key!))
+    const copy = this.#offered
+    if (!copy) return this.#showOffer()
+    this.#store(() => (copy.at !== undefined ? removeCopy : removeDraft)(this.#key!))
     this.refresh()
     this.#textarea?.focus()
     this.#say(() => 'The words are removed.')
@@ -417,6 +423,7 @@ export class UbcWriting extends UbcAnswer {
   }
 
   #fill(text: string): void {
+    this.#before = undefined // it was for a key, and this is not one
     this.#opened!.value = text
     this.#opened!.dispatchEvent(new Event('input', { bubbles: true })) // as when a person writes: an app can listen
   }
@@ -426,7 +433,7 @@ export class UbcWriting extends UbcAnswer {
     const { other } = this.#before ?? { other: this.#findOther() } // a script and some tools send no `beforeinput`
     this.#before = undefined
     if (key === undefined || this.#textarea !== this.#opened) return
-    const { value: text, defaultValue: from } = this.#opened!
+    const [text, from] = [this.#opened!.value, fromServer(this.#opened!)]
     this.#store(() => {
       if (text === from) {
         if (other === undefined) removeDraft(key)

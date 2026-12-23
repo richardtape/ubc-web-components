@@ -3,12 +3,12 @@ import type { serve } from './server.ts'
 
 type Server = Awaited<ReturnType<typeof serve>>
 
-/** What a page shows and what its browser keeps. `written` is the box after the last `sendThenType`. `drafts` and `copies` are by key. */
-export type State = { path: string; isCached: boolean; box: string | null; isOffered: boolean; key: string; token: string | null; written: string | null; drafts: Record<string, string>; copies: Record<string, { text: string; token: string | null }> }
-/** What a person or an app does. `press` presses a button of the box or of its form. */
+/** What a page shows and what its browser keeps. `said` is the status region. `written` is the box after the last `sendThenType`. `drafts` and `copies` are by key. */
+export type State = { path: string; isCached: boolean; box: string | null; isOffered: boolean; said: string; key: string; token: string | null; written: string | null; drafts: Record<string, string>; copies: Record<string, { text: string; token: string | null }> }
+/** What a person or an app does. `press` presses a button of the box or of its form. `deleteNothing` is Delete at the end of the box. */
 export type Step =
   | { do: 'type' | 'open' | 'replace' | 'push' | 'press' | 'sendThenType'; what: string }
-  | { do: 'back' | 'erase' | 'clear' | 'signOut' | 'emptyStorage' }
+  | { do: 'back' | 'erase' | 'deleteNothing' | 'wait' | 'clear' | 'signOut' | 'emptyStorage' }
 
 /** Runs in each page. It asks the server what to do next, does it, and tells what the page then shows. */
 function follow(tab: number) {
@@ -30,6 +30,7 @@ function follow(tab: number) {
     return {
       path: location.pathname + location.search, isCached, box: box()?.value ?? null,
       isOffered: document.querySelector('ubc-writing')?.shadowRoot?.querySelector<HTMLElement>('.offer')?.hidden === false,
+      said: document.querySelector('ubc-writing')?.shadowRoot?.querySelector('[role="status"]')?.textContent ?? '',
       key: `ubc-writing ${JSON.stringify([location.pathname + location.search, 'k', 't'])}`, token: localStorage.getItem('ubc-writing token'), written: written ? decodeURIComponent(written) : null,
       drafts: Object.fromEntries(Object.entries(read(localStorage)).map(([key, { text }]) => [key, text])), copies: read(sessionStorage),
     }
@@ -54,6 +55,8 @@ function follow(tab: number) {
       box()!.setSelectionRange(Math.max(0, box()!.value.length - 2), box()!.value.length)
       edit('delete')
     }
+    // Chromium and Firefox send this event for the key, and no `input` after it.
+    if (step.do === 'deleteNothing') box()!.dispatchEvent(new InputEvent('beforeinput', { bubbles: true, inputType: 'deleteContentForward' }))
     if (step.do === 'press') buttons().find((button) => button.textContent!.startsWith(step.what))!.click()
     if (step.do === 'clear') (document.querySelector('ubc-writing') as HTMLElement & { clear(): void }).clear()
     if (step.do === 'signOut') (customElements.get('ubc-writing') as unknown as { clearAll(): void }).clearAll()
