@@ -318,7 +318,7 @@ If Mermaid 13 fails here, **do not go back to 12**: it does not work under our p
 
 ### Task 5: Text that arrives, and text that students write
 
-**Files:** Create `examples/live/{stream,student}.html`; Test `content/tests/live.spec.ts`. After Task 2b of the chat plan, which makes `ubc-prose`.
+**Files:** Create `examples/live/{stream,student}.html`; Test `content/tests/live.spec.ts`. After Task 2b of the chat plan: `ubc-prose` exists, and its Markdown reader has passed the security review.
 
 - [ ] **Step 1: Failing tests:** an answer with 50 equations and two diagrams, sent in pieces of five characters, draws each once and logs nothing; a block that never closes stays as code; `markdownToHtml` then `drawIn` gives the same drawings as the browser; a student's box that draws as they type waits 400 ms after the last key, keeps their focus, and keeps the last good drawing while the source is broken; *It costs $5 or $10* stays as words; the line a person is reading does not move when a drawing above it arrives.
 - [ ] **Step 2–4: Fail, implement, pass. Step 5: Commit** — `feat(content): maths and drawings in text that arrives`
@@ -334,7 +334,7 @@ If Mermaid 13 fails here, **do not go back to 12**: it does not work under our p
 ## What can be built at the same time
 
 - After Task 1: Tasks 2, 3 and 4 touch different files and can run in three worktrees. They share `styles.ts` and `index.ts`; each adds one block.
-- Task 5 needs Task 2b and the chat plan's Task 2. Task 6 needs all that ship.
+- Task 5 needs Task 2 here, and Task 2b of the chat plan. Task 6 needs all that ship.
 - Tasks 1 to 4 do not wait for the chat plan: they use only the core. Nothing here blocks the chat plan or *Running a class*.
 
 ## Not in this version
