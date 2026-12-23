@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { expect, test, type Page } from '@playwright/test'
 import { themes } from '../examples/themes/build.ts'
-import { build } from '../scripts/docs.ts'
+import { build, order } from '../scripts/docs.ts'
 import { elementsOf, namedValues, type ElementDoc, type Manifest } from '../scripts/manifest.ts'
 import { axe, listen, settle, sideways, visit } from './pages.ts'
 import { spacing } from './look.ts'
@@ -16,10 +16,13 @@ const find = (pattern: string) => globSync(pattern, { cwd: root }).sort()
 const pages = find('docs/*.html')
 // examples/look holds the three pictures that Rich chose from. They are not examples of the elements.
 const examples = find('examples/**/*.html').filter((path) => !path.startsWith('examples/look/'))
-const words = ['SKILL.md', 'README.md']
+const forAgents = ['SKILL.md', 'GUIDE.md']
+const words = [...forAgents, 'README.md']
 
 const plain = (html: string) => html.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&')
 const elements = (): ElementDoc[] => elementsOf(JSON.parse(read('custom-elements.json')) as Manifest)
+/** The sections of GUIDE.md, by the name of their element. */
+const sections = () => new Map(read('GUIDE.md').split(/^## /m).slice(1).map((text) => [text.slice(0, text.indexOf('\n')), text] as const))
 const tidy = (text: string) => text.split('\n').map((line) => line.trim()).filter(Boolean).join('\n')
 
 test.describe('the files', () => {
@@ -149,15 +152,18 @@ test.describe('the files', () => {
     }
   })
 
-  test('the package holds what SKILL.md and README.md point to, and nothing that is for us', () => {
+  test('the package holds SKILL.md, GUIDE.md and what README.md points to, and nothing that is for us', () => {
     const [{ files }] = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: root, encoding: 'utf8' })) as [{ files: { path: string }[] }]
     const inside = files.map(({ path }) => path)
-    expect([...new Set(inside.map((path) => path.split('/')[0]))].sort()).toEqual(['LICENSE', 'README.md', 'SKILL.md', 'custom-elements.json', 'dist', 'docs', 'package.json'])
-    for (const file of [...words, 'docs/themes.html']) {
+    expect([...new Set(inside.map((path) => path.split('/')[0]))].sort()).toEqual(['GUIDE.md', 'LICENSE', 'README.md', 'SKILL.md', 'custom-elements.json', 'dist', 'docs', 'package.json'])
+    for (const file of ['README.md', 'docs/themes.html']) {
       const paths = [...read(file).matchAll(/(?:node_modules\/ubc-web-components\/|\]\()([\w./-]+)/g)].map((match) => match[1]!)
       expect(paths.length).toBeGreaterThan(0)
       for (const path of paths) expect(inside.some((each) => each === path || each.startsWith(path)), `${file} → ${path}`).toBe(true)
     }
+    // An agent that has only the text of SKILL.md learns the name of the other guide there, one time.
+    expect(read('SKILL.md').split('GUIDE.md')).toHaveLength(2)
+    for (const file of forAgents) expect(read('README.md')).toContain(`](${file})`)
   })
 
   test('SKILL.md is short, and says when to use it', () => {
@@ -175,6 +181,58 @@ test.describe('the files', () => {
       const html = read(`examples/whole/${name}.html`)
       expect(head(html)).toBe(head(phone))
       expect(text).toContain(html.slice(html.indexOf('</script>\n') + 10))
+    }
+  })
+
+  test('GUIDE.md has one short section for each element, in the order of the docs', () => {
+    const text = read('GUIDE.md')
+    expect(text.length).toBeLessThanOrEqual(8000)
+    expect([...sections().keys()]).toEqual(order.map((name) => `ubc-${name}`))
+    expect([...sections().keys()].sort()).toEqual(elements().map(({ tagName }) => tagName).sort())
+    for (const [name, section] of sections()) {
+      expect(section.length, name).toBeLessThanOrEqual(1650)
+      expect(section, `${name} has an example`).toContain('```')
+    }
+  })
+
+  test('each section of GUIDE.md names all that its element has, and nothing that does not exist', () => {
+    /** What an app does not need, and why. */
+    const leftOut: Record<string, string> = { 'ubc-refit': 'The elements send it to ubc-stage. An app does not listen for it.' }
+    /** Names of HTML and of JavaScript, and not of an element. */
+    const ofTheWeb = `code class input label legend slot table textarea th thead fieldset disabled checked value scope location autocomplete maxlength
+      data-mark data-sort right partly wrong id event customElements whenDefined then detail null true false Date`.split(/\s+/)
+    const wordsOf = (code: string) => code.match(/(?<![\w-])[A-Za-z][\w-]*/g) ?? []
+    for (const { tagName, attributes, members, events, slots } of elements()) {
+      const section = sections().get(tagName)!
+      const spans = [...section.replace(/```[\s\S]*?```/g, '').matchAll(/`([^`]+)`/g)].map((match) => match[1]!)
+      // The slot with no name has no name to look for. The examples show it.
+      const own = [...attributes, ...members.filter(({ attribute }) => !attribute), ...events, ...slots].map(({ name }) => name).filter(Boolean)
+      const named = new Set(spans.flatMap(wordsOf))
+      expect(own.filter((name) => !named.has(name) && !(name in leftOut)), `${tagName}: the section does not name these`).toEqual([])
+
+      const types = [...attributes, ...members, ...events].flatMap(({ type }) => wordsOf(type?.text ?? ''))
+      const known = new Set([...own, ...types, ...ofTheWeb, tagName.replace('ubc-', ''), 'writing', ...elements().map((each) => each.tagName)])
+      // The words in quotes are values, so only the names are left.
+      const names = spans.flatMap((span) => wordsOf(span.replace(/"[^"]*"|'[^']*'/g, '')))
+      expect(names.filter((name) => !known.has(name)), `${tagName}: these do not exist`).toEqual([])
+      for (const [, name, value] of spans.join(' ').matchAll(/([\w-]+)="([^"]*)"/g)) {
+        const type = attributes.find((each) => each.name === name)?.type?.text ?? ''
+        if (type.includes('"')) expect(type, `${tagName} ${name}`).toContain(`"${value}"`)
+        if (name === 'slot') expect(slots.map((each) => each.name), tagName).toContain(value)
+      }
+    }
+    const real = [...namedValues(), ...elements(), ...elements().flatMap(({ events }) => events)].map((each) => ('tagName' in each ? each.tagName : each.name))
+    for (const file of forAgents)
+      for (const [name] of read(file).matchAll(/(?<![\w-])(?:--)?ubc-[\w-]+/g)) expect([...real, 'ubc-web-components'], file).toContain(name)
+  })
+
+  test('SKILL.md and GUIDE.md are enough alone, and name no other kind of app and no time between updates', () => {
+    for (const file of forAgents) {
+      const text = read(file)
+      expect(text, file).not.toMatch(/quiz|sign[- ]?ups?\b|grade[- ]?book|node_modules|docs\/|check-theme|playwright/i)
+      expect(text, file).not.toMatch(/\b(?:every|each)\s+(?:[\w.]+\s+)?(?:s|ms|seconds?|milliseconds?|minutes?)\b|setInterval/i)
+      expect(text, `${file}: a link, or a page of the docs`).not.toMatch(/\]\(|https?:|(?:app|themes|look|accessibility|index|ubc-\w+)\.html|see (?:above|below)/i)
+      expect(text, `${file}: WCAG 2.2.2`).toContain('Pause button')
     }
   })
 

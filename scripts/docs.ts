@@ -1,4 +1,4 @@
-// Builds custom-elements.json and docs/ from the source, the examples and pages/. Run `npm run docs`.
+// Builds custom-elements.json, GUIDE.md and docs/ from the source, the examples and pages/. Run `npm run docs`.
 //
 // A file in pages/ is the words of one page. In it, a comment puts something in its place:
 //   <!-- live chart/live.html stage | New answers arrive -->   an example that runs, with its code. Its place is wide, phone, laptop or stage.
@@ -6,6 +6,7 @@
 //   <!-- part app/smallest.html | <link | <script -->        some lines of a file: from the first text to the last. Four texts give two parts.
 //   <!-- values shared -->                                     the named values of one layer
 //   <!-- elements -->                                          the list of the elements
+// pages/GUIDE.md is the guide for AI agents. It takes only `part`. Change it there, and not in the GUIDE.md that this makes.
 // The page of an element also gets its other examples, its documentation comment and its reference.
 import { globSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, posix } from 'node:path'
@@ -76,6 +77,18 @@ function codeOf(path: string): string {
 <pre><code id="${id}">${escape(read(`examples/${path}`).trimEnd())}</code></pre>
 </figure>
 `
+}
+
+/** Some lines of a file, with no spaces before them. `rest` is what a `part` comment says: the file, and the first and the last text of each part. */
+function linesOf(rest: string): string {
+  const [path = '', ...ends] = rest.split(' | ')
+  const lines = read(`examples/${path}`).split('\n').map((line) => line.trim())
+  return ends.filter((_, i) => i % 2 === 0).map((from, i) => {
+    const start = lines.findIndex((line) => line.includes(from))
+    const end = lines.findIndex((line, at) => at >= start && line.includes(ends[i * 2 + 1]!))
+    if (start < 0 || end < 0) throw new Error(`examples/${path} has no lines from "${from}" to "${ends[i * 2 + 1]}"`)
+    return lines.slice(start, end + 1).join('\n')
+  }).join('\n\n')
 }
 
 /** The scripts and stylesheets of its own that an example needs. For a page in a theme, that is the theme. */
@@ -178,7 +191,7 @@ ${content.trim()}
 }
 
 /** The order of the elements in the docs: the page, what it shows, and what people send. A new element is last until it is here. */
-const order = ['app', 'stage', 'chart', 'cards', 'table', 'message', 'choice', 'writing']
+export const order = ['app', 'stage', 'chart', 'cards', 'table', 'message', 'choice', 'writing']
 
 /** Every file that this script makes, by its path. A test compares them with the files on the disk. */
 export async function build(): Promise<Map<string, string>> {
@@ -200,6 +213,8 @@ export async function build(): Promise<Map<string, string>> {
   }
   for (const name of ['docs.css', 'docs.js']) files.set(`docs/${name}`, read(`pages/${name}`))
 
+  files.set('GUIDE.md', read('pages/GUIDE.md').replace(/^<!-- part (.*?) -->$/gm, (_, rest: string) => `\`\`\`${/\.(\w+) /.exec(rest)![1]}\n${linesOf(rest)}\n\`\`\``))
+
   for (const source of globSync('pages/*.html', { cwd: root }).sort()) {
     const file = source.split('/').at(-1)!
     const words = read(source)
@@ -215,15 +230,7 @@ export async function build(): Promise<Map<string, string>> {
         return live(path, shape, title, shown++ === 0 && element !== undefined)
       }
       if (what === 'code') return codeOf(path)
-      if (what === 'part') {
-        const lines = read(`examples/${where}`).split('\n').map((line) => line.trim())
-        const ends = rest.split(' | ').slice(1)
-        const parts = ends.filter((_, i) => i % 2 === 0).map((from, i) => {
-          const start = lines.findIndex((line) => line.includes(from))
-          return lines.slice(start, lines.findIndex((line, at) => at >= start && line.includes(ends[i * 2 + 1]!)) + 1).join('\n')
-        })
-        return `<pre><code>${escape(parts.join('\n\n'))}</code></pre>`
-      }
+      if (what === 'part') return `<pre><code>${escape(linesOf(rest))}</code></pre>`
       if (what === 'values') return valueTable(path, values.filter(({ layer }) => layer === path))
       if (what === 'elements') return `<dl class="elements">\n${elements.map(({ tagName }) =>
         `<div><dt><a href="${tagName}.html">${tagName}</a></dt><dd>${leadOf(tagName)}</dd></div>`).join('\n')}\n</dl>`

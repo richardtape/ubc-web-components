@@ -1,6 +1,6 @@
 ---
 name: ubc-web-components
-description: Use when you build or change a page of a class app, such as a poll, quiz, sign-up, gradebook or projector page.
+description: Use when you build or change a page of a class app, such as a poll, marked answers, records or a projector page.
 ---
 `theme.css` styles ordinary HTML.
 
@@ -18,10 +18,10 @@ app.use('/ui', express.static(assetsDir))
 | What people wrote | `ubc-cards`: `items` = `[{id, text, by, lang, hidden}]`. Projector: send the newest 8 |
 | Records to sort | `ubc-table` around a `<table>`. No links in cells: `columns`, `rows` |
 | Saved, failed, nothing yet | `ubc-message kind="saved\|failed\|empty"` around the words. Set `hidden = true` before each try, `false` to show it |
-| Choose; show a marked quiz | `ubc-choice kind="one\|many\|rating"`. Marks: read `ubc-choice.html` |
+| Choose; marked answers | `ubc-choice kind="one\|many\|rating"`. Marks: the guide's section on ubc-choice |
 | Write an answer | `ubc-writing name="…" max="500"` around `<label>` and `<textarea>` |
 
-`node_modules/ubc-web-components/docs/` has a page for each element. `app.html`: a whole app.
+The guide is `GUIDE.md`: a section for each element.
 
 Phone:
 ```html
@@ -74,7 +74,7 @@ const rows = await fetch('results.json').then((r) => r.ok && r.json()).catch(() 
 if (rows) table.rows = rows
 else document.querySelector('ubc-message').hidden = false
 ```
-Projector, same head. Its script sets `rows` every 2 seconds:
+Projector, same head. Its script sets `rows` whenever there is new data:
 ```html
 <script type="module" src="projector.js"></script>
 <ubc-stage>
@@ -85,7 +85,9 @@ Projector, same head. Its script sets `rows` every 2 seconds:
 ```
 To hide cards: `<ubc-cards moderate>` on the presenter's page only. On `ubc-moderate`, save its `detail` (`{id, hidden}`), then set `items`.
 
-Department colour: after `theme.css`, load `own.css` with `:root { --ubc-color-brand: #00703c }`. Run `npm i -D playwright-core`, `npx ubc-check-theme own.css`. See `themes.html`.
+Department colour: after `theme.css`, load `own.css` with `:root { --ubc-color-brand: #00703c }`. Alone, it keeps words readable for any sRGB colour.
+
+A page that updates by itself needs a Pause button.
 
 ## Mistakes
 1. A full bar is the sum. For 24 places in each row, set `total="24"`. If people choose several: the number of people.
