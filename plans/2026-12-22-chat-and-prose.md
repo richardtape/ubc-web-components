@@ -27,7 +27,7 @@
 | | Question | My recommendation | What it costs |
 |---|---|---|---|
 | **D1** | One script or more? | Two more files. `/ui/prose.js` has prose and citations. `/ui/chat.js` has chat, and loads the first. The core and its 40 KB stay as they are | One more line in a page with a chat |
-| **D2** | Who turns Markdown into HTML? | A small reader of our own, the same on the server and in the browser | About 500 lines to look after, and it reads the common part of Markdown, not all of it |
+| **D2** | Who turns Markdown into HTML? | A small reader of our own, the same on the server and in the browser | About 500 lines to look after, and it reads the common part of Markdown, not all of it. **A security review by a fresh reviewer, whose only job is to break it, before anything is built on it** (Task 2b), and again after each change to it. If it does not come clean, the package `markdown-it` does the reading: a dependency, and a `prose.js` of about 45 KB in place of 10 |
 | **D3** | May a link that an AI wrote be pressed? | Only to addresses that the app lists. Any other address is shown as words. Pictures in an AI's text are never loaded | A reader copies an address by hand unless the app lists the site |
 | **D4** | Should the page follow a reply as it grows? | No. Your question goes to the top and the reply grows below it. The words that you are reading never move | A long reply needs a scroll. A button goes to the newest part |
 | **D5** | What does a screen reader say? | That the reply started, that it is still coming, and that it ended. A reply of 40 words or fewer is read out. A longer one gives its length | Two people who use a screen reader each day should try it before release. That needs you to find them |
@@ -124,9 +124,9 @@ docs/                     one page each for prose, citations and chat, and one o
 | In the text | What the reader makes |
 |---|---|
 | `$x^2$` or `\(x^2\)` | `<ubc-formula>x^2</ubc-formula>` |
-| `$$…$$` or `\[…\]`, or a fence `math` | `<ubc-formula block>…</ubc-formula>` |
-| a fence `mermaid` | `<ubc-diagram>…</ubc-diagram>` |
-| a fence `smiles` | `<ubc-molecule>…</ubc-molecule>` |
+| `$$…$$` or `\[…\]`, or a fence `math` | `<ubc-formula block>…</ubc-formula>`. The attribute has no value |
+| a fence `mermaid`, or `mermaid How a request is checked` | `<ubc-diagram>…</ubc-diagram>`, or `<ubc-diagram name="How a request is checked">…</ubc-diagram>` |
+| a fence `smiles`, or `smiles Aspirin` | `<ubc-molecule>…</ubc-molecule>`, or `<ubc-molecule name="Aspirin">…</ubc-molecule>` |
 | any other fence | `<pre data-language="python"><code>…</code></pre>` |
 
 1. The child is **one text node with the source**, without its marks or fence. It is not trusted. Read `textContent`, and never make HTML from it.
@@ -136,7 +136,10 @@ docs/                     one page each for prose, citations and chat, and one o
 5. If the source is wrong, the add-on shows the source and says so in words. It never leaves a hole.
 6. `$5 and $10` is money: a single `$` opens before a character that is not a space, and closes after one, and no digit follows it.
 7. One table in `src/markdown.ts`, `specialFences`, holds the fence names. A new kind is one line there.
-8. An add-on that needs another policy or a request says so in its own plan. The core never loads one.
+8. **The name of a drawing** is the words after `mermaid` or `smiles`. A model or a student wrote it, so it is not trusted. The reader takes it as plain words, not Markdown: it makes each run of spaces one space, removes control, invisible and direction characters, and cuts it at 200 characters. With nothing left there is no `name`. A new name makes a new element. After any other fence name, more words are ignored. The add-on puts the name in the page as text, never as HTML.
+9. **A drawing changes its height after its element is made.** It then sends `ubc-drawn`, with `{ ok: boolean, message?: string }`. The event bubbles out of the shadow root. `ubc-chat` listens, and keeps the reader's place (Task 5). In a page without a chat, the browser's own scroll anchoring does it.
+10. **Finished text on the server:** `await drawIn(markdownToHtml(text))` gives the page with the drawings in it, and then the page needs no script for them. `drawIn` comes from the optional package `ubc-web-components-content`, in `plans/2026-12-22-specialist-content.md`. It depends on the exact form that `markdownToHtml` writes: the tag, one escaped text, the end tag.
+11. An add-on that needs another policy or a request says so in its own plan. The core never loads one.
 
 ---
 
@@ -178,6 +181,8 @@ test('check-theme tests text, muted, action and bad on code and on a callout')
 
 ### Task 2: From Markdown to safe HTML
 
+**This task also builds the reader's part of Task 3**: the types `Source` and `Place`, the marks, and the list of sources with its words on trust. So the review in Task 2b sees all of it.
+
 **Files:** Create `src/markdown.ts`, `src/markdown-dom.ts`, `src/elements/prose.ts`, `src/prose.ts`; Modify `src/node.js`, `src/theme.css`; Test `tests/markdown.spec.ts`
 
 **Interfaces — Produces:**
@@ -211,7 +216,7 @@ document.querySelector('ubc-prose').text = feedback   // or in the browser, from
 ```
 Without the script: the server's HTML, complete and styled. Until something sets `text` or calls `add`, the element changes nothing inside it.
 
-**The list of what can come out:** `h1` to `h6`, `p`, `br`, `hr`, `strong`, `em`, `del`, `code`, `pre`, `ul`, `ol`, `li`, `blockquote`, `div.table-scroll`, `table` and its parts, `a`, `ubc-cite`, `ubc-formula`, `ubc-diagram`, `ubc-molecule`, and the list of sources. **Attributes:** `href`, `rel`, `scope`, `start`, `data-language`, `block`, `source`, `place`, `dir`, and the fixed `class`, `role`, `tabindex` and `aria-label` of a table's box. An `id` comes only from `key` and a number.
+**The list of what can come out:** `h1` to `h6`, `p`, `br`, `hr`, `strong`, `em`, `del`, `code`, `pre`, `ul`, `ol`, `li`, `blockquote`, `div.table-scroll`, `table` and its parts, `a`, `ubc-cite`, `ubc-formula`, `ubc-diagram`, `ubc-molecule`, and the list of sources. **Attributes:** `name` on `ubc-diagram` and `ubc-molecule` alone, `href`, `rel`, `scope`, `start`, `data-language`, `block`, `source`, `place`, `dir`, and the fixed `class`, `role`, `tabindex` and `aria-label` of a table's box. An `id` comes only from `key` and a number.
 
 **Links.** `new URL` reads the address. It is a link only if the scheme is `https:` or `http:`, there is no name or password in it, there is no space, control character, invisible or direction character, backslash, `%2f` or `%5c` in the path, the scheme, name and port are the same as a listed one, and the path is the listed path or below it. The site's own pages also need listing, because `/auth/logout` is an address too. Links get `rel="noopener noreferrer nofollow"`. **Any other link becomes its words and then the whole address in brackets, as words**: what a person sees is where it goes. An address over 200 characters is cut with "…", and an invisible or direction character in it shows as its code, such as `U+202E`. The address is read against an invented site name, so the server and the browser agree, and a link to this site comes out as a path.
 **Pictures** become the words `[Picture: its description]`. Nothing is loaded, from any site, this one included.
@@ -224,7 +229,7 @@ Without the script: the server's HTML, complete and styled. Until something sets
 - [ ] **Step 1: Failing tests, the attacks.** Each runs through `markdownToHtml` and through `ubc-prose`, whole and in pieces of one character, and expects only the list above and **no request**:
 ```ts
 test('HTML is words: <script>, <img onerror>, <svg onload>, <iframe>, <base>, <meta refresh>, <form>, <style>, </ubc-prose>, <!--')
-test('HTML inside code, a table cell, a heading, a link label, a fence language and a source mark is words')
+test('HTML inside code, a table cell, a heading, a link label, a fence language, the name of a drawing and a source mark is words')
 test('no link: javascript:, JAVASCRIPT:, java\\tscript:, data:, vbscript:, blob:, file:, //evil.example, \\\\evil.example, https:evil.example')
 test('no link: https://ubc.ca@evil.example, https://ubc.ca.evil.example, a look-alike in another alphabet, an address with a direction character')
 test('no link outside the listed path: /notes/../auth/logout, /notes/%2e%2e/auth/logout, /notes/..%2fauth, /notesx')
@@ -234,9 +239,13 @@ test('nothing asks the browser to load early: no prefetch, preload, dns-prefetch
 test('no id, name, class or style comes from the text, so it cannot take the place of a global or of our own look')
 test('&lt;script&gt; stays those characters')
 test('a quote in an address, a language or a source id cannot end an attribute')
+test('```smiles x" onload="alert(1), ```mermaid <img src=x onerror=alert(1)>, and a name with &quot; or > : one name attribute, with those characters in it')
+test('a name with a direction character, a line end, a zero byte or 5,000 characters is clean and at most 200')
+test('**bold**, [a](https://evil.example) and [^week3] in a name stay those characters: no link and no mark')
+test('no name comes out on any other tag, and ```js Aspirin gives a pre with no name')
 test('24 kinds of repeated marks, 100,000 characters each, take under 1 s')   // '[', '*a ', '`' runs, '>', nested lists, '$a', '|'
 ```
-- [ ] **Step 2: Failing tests, the reading:** one test for each part in *What it reads*, with the exact HTML; `5 * 3`, `snake_case_name`, `$5 and $10` stay words; the four rows of the hook's table; an open `mermaid` fence is a `pre` until it closes.
+- [ ] **Step 2: Failing tests, the reading:** one test for each part in *What it reads*, with the exact HTML; `5 * 3`, `snake_case_name`, `$5 and $10` stay words; every row of the hook's table, with and without a name; an open `mermaid` fence is a `pre` until it closes.
 - [ ] **Step 3: Failing tests, the growing:**
 ```ts
 test('20,000 random texts of marks: streamed in random pieces gives the same HTML as at once')   // print the seed
@@ -248,9 +257,38 @@ test('Arabic in an English page starts from the right, block by block')      // 
 ```
 - [ ] **Step 4: Run** — FAIL. **Step 5: Implement. Step 6: Run** — PASS. `prose.js` with its parts is under 8 KB. **Step 7: Commit** — `feat: Markdown that is never HTML until we make it`
 
+### Task 2b: The gate: someone tries to break the reader
+
+**Nothing that uses the reader starts before this is clean**: Tasks 3, 4, 5 and 7, the joining in Task 6, and Task 5 of the specialist plan.
+
+**Files:** Create `scripts/fuzz-markdown.ts`, `tests/markdown-attacks.ts`; Modify `tests/markdown.spec.ts`
+
+- [ ] **Step 1: A fresh reviewer**, who did not build the reader and does not get the builder's reasons. The brief is only this: *Get one of these through `markdownToHtml` or `ubc-prose`: a script that runs; a request to another site, or to this one, that nobody pressed; a link that goes somewhere other than what the reader sees or the app listed; words that look like our own words on trust, or like another writer's message; a text that stops the page or the server.* It gets the code, the list of what can come out, and the rules for links. It covers:
+  - the server's HTML, read by a browser as a page and through `innerHTML`, and the nodes that `ubc-prose` makes. **They must be the same tree**;
+  - **text still arriving**: cut at every character, with the page inspected after each piece, not only at the end. A thing that is there for one frame counts;
+  - every place that text enters: words, link labels and addresses, fence names, the names of drawings, mark ids, and the title, writer, address, page and quotation of a source;
+  - the options that the app gives: `links`, `key`, `heading`;
+  - pages with and without the strict policy. The policy is a second wall. The reader must hold without it.
+- [ ] **Step 2: Random input for a fixed time.** `node scripts/fuzz-markdown.ts --minutes 30 --seed <n>` in Node, and 10 minutes in each of the three browsers. It joins pieces of Markdown, HTML, addresses and the attacks of Task 2, cuts them at random, and stops at the first of: a tag or attribute outside the list; an address that breaks the rule for links; any request; streamed and whole not the same; server and browser not the same; one text over 1 s. It prints the seed and the shortest text that fails. `npm test` runs it for 20 s.
+- [ ] **Step 3:** Each hole becomes a failing test in `tests/markdown-attacks.ts`, then a fix, then **another fresh reviewer** and Step 2 again.
+- [ ] **Step 4: Clean** means: a reviewer found nothing in the five kinds above, and Step 2 ran its full time on the same code. Write here who, when, the commit, the seeds and the number of texts. **Commit** — `test: the Markdown reader, attacked`
+- [ ] **Step 5: If three rounds do not come clean, stop and tell Rich.** Then use the fallback below, and do this task again on it.
+
+**After the gate**, a change to `src/markdown.ts`, `src/markdown-dom.ts` or how `ubc-prose` takes text runs Step 2, and a fresh reviewer reads the change, before it is merged.
+
+**The fallback: `markdown-it` reads, and our list still decides.** On 2026-12-22: 15.2.0, MIT, with six packages that it needs. Its browser file is 41 KB compressed. Use the newest version that is at least a week old, pinned exactly.
+```js
+new MarkdownIt('default', { html: false, linkify: false, typographer: false, breaks: true })
+  .disable(['image', 'link', 'autolink', 'reference', 'html_block', 'html_inline'])
+```
+- Call `parse()`, and turn its tokens into our tree with the same list of tags and attributes. **Never call `render()`**: it writes a `style` attribute for a table column that has an alignment, which the policy refuses, and a class from the fence name. A token that is not on the list becomes its words.
+- With these settings I saw links, pictures and HTML come out as words, in Node, for eight texts. That is not a review. At first **no link can be pressed**: every address is words. Links come back through our rule for links, as one inline rule that has its own review.
+- Marks, maths and the name of a drawing are inline rules and `token.info`, by the same rules as now.
+- Names, elements, events and the hook do not change, so the tasks after it do not change. The costs: a dependency that Rich must allow, built into `prose.js`, and a larger file. What to hold back while text arrives is still ours, but it can only delay words and cannot add a tag.
+
 ### Task 3: Sources and footnotes
 
-**Files:** Create `src/quote.ts`, `src/elements/cite.ts`, `examples/cite/{notes-answer,footnotes,streaming}.html`; Modify `src/markdown.ts`, `src/elements/prose.ts`, `src/theme.css`, `src/node.js`; Test `tests/cite.spec.ts`
+**Files:** Create `src/quote.ts`, `src/elements/cite.ts`, `examples/cite/{notes-answer,footnotes,streaming}.html`; Modify `src/elements/prose.ts`, `src/prose.ts`, `src/theme.css`, `src/node.js`; Test `tests/cite.spec.ts`. The marks and the list in `src/markdown.ts` are there from Task 2
 
 **Interfaces — Produces:**
 ```ts
@@ -410,6 +448,7 @@ chat.addEventListener('ubc-send', ({ detail }) => detail.answer(fetch('/chat', d
 - Messages from other people: if the end was in view, it stays in view. If not, a button says *3 new messages*.
 - *Go to the newest message* shows when that message is out of view, and when it has the focus. It moves the scroll and the focus to the heading of that message.
 - Older messages added above do not move the reader, with and without the browser's scroll anchoring.
+- A drawing that changes its height above the reader does not move the reader. On each scroll and each draw, the chat notes the first block whose top is in the window, and where it is. A block is a child of a `ubc-prose`, or a message with none. On `ubc-drawn` it measures that block again, and scrolls by the difference. With scroll anchoring the difference is 0. A test element, defined in the test, sends the event: this plan does not need the add-on.
 - The bar with the box stays at the bottom of the window. In a window under 30rem high, as at 400% zoom, it is an ordinary part of the page. `scroll-padding-block-end` on the page is the height of the bar, so the focus is never behind it.
 - All messages stay in the page: 500 are fast enough, and a reader can search them. A server sends the last 100 and an `earlier` link.
 
@@ -455,6 +494,9 @@ test('the first line of a reply does not move by 1 px while 800 words arrive')
 test('a person who scrolled up stays there, when a reply arrives and when it ends')
 test('selected words in an earlier message, and in the growing one, stay')
 test('50 older messages above do not move the reader, with scroll anchoring on and off')
+test('a drawing above the reader grows from 40 to 400 px, then sends ubc-drawn: the line being read does not move by 1 px')
+    // three places: in an earlier message, and higher in the same message, complete and still growing. Scroll anchoring on and off
+test('a drawing below the reader, and one that shrinks above, do not move the line either')
 test('500 messages: an update takes under 16 ms')
 ```
 - [ ] **Step 3: Failing tests, access:**
@@ -546,7 +588,7 @@ test('the same route answers with a page when the script is blocked')
 
 **Files:** Create `docs/{prose,sources,chat,safe-text}` as the other pages are made; Modify `SKILL.md`, `custom-elements.json`; Test `tests/docs.spec.ts`
 
-- [ ] **Step 1:** The pages, in the manner of ASD-STE100. `safe-text` is first, and says: *Use `markdownToHtml` on the server, or `text` in the browser. Do not use another Markdown package. Do not write a model's words or a student's words into HTML yourself. List each site that a link may go to.* It also says what we do not do: we cannot tell if a reply is true, and a listed site that forwards people can send them on.
+- [ ] **Step 1:** The pages, in the manner of ASD-STE100. `safe-text` is first, and says: *Use `markdownToHtml` on the server, or `text` in the browser. Do not use another Markdown package. Do not write a model's words or a student's words into HTML yourself. List each site that a link may go to.* For finished text with maths or drawings it gives `await drawIn(markdownToHtml(text))`, and says that `drawIn` is from `ubc-web-components-content`, a second package to install. It also says what we do not do: we cannot tell if a reply is true, and a listed site that forwards people can send them on.
 - [ ] **Step 2:** `SKILL.md` stays at 4,000 characters: two rows in its table and a link. A second file, `skills/chat.md`, also at most 4,000, holds the whole tutor (page, script, server) and the five commonest mistakes: own Markdown, a missing `known`, `known` copied from the model, no last line, and a chat with no note on who reads it.
 - [ ] **Step 3: Failing tests, then pass:** every example runs with no console message and passes axe; every example in the docs is a file in `examples/`; the reference has every name in this plan; every example passes in each example theme.
 - [ ] **Step 4: Try it on an agent that has not seen it.** Give it the two skill files alone. Ask for a tutor that answers from three pages of notes, then for a role-play with a patient. Check: nothing invented, `markdownToHtml` used, `known` set by the server's own search, `checked` only after `quoteIsIn`, and it works with the script blocked. Then feed its app the attacks of Task 2. Fix the words, not the agent. Record each try here.
@@ -581,10 +623,11 @@ axe runs on every example, in light and dark, with the tags of `plans/web-compon
 
 - **Task 0** first, alone.
 - **Task 1** and **Task 2** together. Both change `theme.css`: Task 2 adds only the `:not(:defined)` rules, at the end.
-- **Task 3** after Task 2. **Task 4** after Task 2, beside Task 3.
-- **Task 5** after Task 4. Of **Task 6**, `src/reply.ts` and `src/read-reply.ts` can start after Task 0, beside anything. Joining them to `ubc-chat` waits for Task 5.
+- **Task 2b, the gate,** after Task 2. Task 1 can go on beside it.
+- **Task 3** and **Task 4** after the gate is clean, side by side.
+- **Task 5** after Task 4. Of **Task 6**, `src/reply.ts` and `src/read-reply.ts` do not use the reader, so they can start after Task 0, beside anything. Joining them to `ubc-chat` waits for Task 5.
 - **Task 7** last.
-- The specialist plan can start when Task 2 is in. The running-a-class plan shares only `theme.css`, `src/node.js` and the docs.
+- The specialist plan can start before the gate, except its Task 5, which uses `ubc-prose` and `markdownToHtml` and waits until the gate is clean. The running-a-class plan shares only `theme.css`, `src/node.js` and the docs.
 
 ## Not in this version
 
