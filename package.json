@@ -10,11 +10,11 @@
   },
   "exports": {
     ".": {
-      "types": "./dist/node.d.ts",
+      "types": "./dist/types.d.ts",
       "default": "./dist/node.js"
     }
   },
-  "types": "./dist/node.d.ts",
+  "types": "./dist/types.d.ts",
   "customElements": "custom-elements.json",
   "files": [
     "dist",
@@ -29,6 +29,7 @@
   },
   "scripts": {
     "build": "node scripts/build.ts",
+    "prepack": "npm run docs",
     "docs": "node scripts/build.ts && node scripts/docs.ts",
     "types": "tsc",
     "test": "tsc && playwright test",
