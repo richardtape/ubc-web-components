@@ -19,8 +19,9 @@ const controlBackground = 'var(--ubc-control-background, var(--ubc-color-page))'
 const quietText = 'var(--ubc-button-quiet-text, var(--ubc-color-text))'
 const choiceEdge = 'var(--ubc-choice-edge, var(--ubc-control-edge, var(--ubc-color-control)))'
 const choiceBackground = 'var(--ubc-choice-background, var(--ubc-color-surface))'
+const cardsBackground = 'var(--ubc-cards-background, transparent)'
 const messageBackground = 'var(--ubc-message-background, var(--ubc-color-surface))'
-const bar = 'var(--ubc-chart-bar, light-dark(oklch(from var(--ubc-color-action) 0.65 calc(c * 0.85) h), oklch(from var(--ubc-color-action) 0.55 calc(c * 1.5) h)))'
+const bar = 'var(--ubc-chart-bar, light-dark(color(from oklch(from var(--ubc-color-action) 0.65 min(c * 0.85, 0.145) h) xyz-d65 calc(x * 0.2723 / y) 0.2723 calc(z * 0.2723 / y)), color(from oklch(from var(--ubc-color-action) 0.55 min(c * 1.5, 0.156) h) xyz-d65 calc(x * 0.164 / y) 0.164 calc(z * 0.164 / y))))'
 const stripe = 'var(--ubc-table-stripe, var(--ubc-color-surface))'
 const firstColumnText = 'var(--ubc-table-first-column-text, var(--ubc-color-text))'
 const firstColumn = 'var(--ubc-table-first-column-background, transparent)'
@@ -79,13 +80,23 @@ const pairs: Pair[] = [
   { what: 'the words of a message', front: text, back: messageBackground, least: words },
   { what: 'a link in a message', front: 'var(--ubc-color-action)', back: messageBackground, least: words },
   { what: 'the shape of a saved message', front: 'var(--ubc-color-good)', back: messageBackground, least: shapes },
+  { what: 'the question on a stage', front: 'var(--ubc-stage-title-text, var(--ubc-color-text))', back: 'var(--ubc-stage-title-background, transparent)', least: words },
+  { what: 'the smaller line below the question', front: 'var(--ubc-stage-note-text, var(--ubc-color-muted))', back: 'var(--ubc-stage-title-background, transparent)', least: words },
+  { what: 'the line at the bottom of a stage', front: 'var(--ubc-stage-aside-text, var(--ubc-color-text))', back: page, least: words },
+  { what: 'the words of a card', front: text, back: cardsBackground, least: words },
+  { what: 'a name on a card', front: 'var(--ubc-color-muted)', back: cardsBackground, least: words },
+  { what: 'Hide and Show on a card', front: 'var(--ubc-color-action)', back: cardsBackground, least: words },
+  { what: 'the focus ring on a card', front: 'var(--ubc-color-focus)', back: cardsBackground, least: shapes },
   { what: 'a bar on its track', front: bar, back: track, least: shapes },
   { what: 'words on a bar', front: text, back: bar, least: words, onBar: true },
   { what: 'words on the track of a bar', front: text, back: track, least: words, onBar: true },
 ]
 
-/** Runs in the browser. It returns one line for each problem. */
-function problems(pairs: Pair[]): string[] {
+/** A value to change. `was` is what it holds now, as CSS. `shade` is the nearest one of the same hue that passes, when there is one. */
+type Fix = { value: string; was: string; shade?: string }
+
+/** Runs in the browser. It returns one line for each problem, and a colour for each value that must change. `set` holds the values that the app sets. */
+function problems({ pairs, set }: { pairs: Pair[]; set: string[] }): { lines: string[]; fixes: Fix[] } {
   const probe = document.body.appendChild(document.createElement('div'))
   const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
   const name = (value: string) => value.match(/--ubc-[\w-]+/)![0]
@@ -118,20 +129,85 @@ function problems(pairs: Pair[]): string[] {
   document.body.style.cssText = 'position: relative; block-size: 100px; padding: 0'
   const barIsBehindWords = height('var(--ubc-chart-bar-size, 100%)') > height('var(--ubc-chart-bar-room, 0px)')
 
-  const found = new Set<string>()
-  for (const { what, front, back, under = 'transparent', least, onBar } of pairs) {
-    if (onBar && !barIsBehindWords) continue
-    const notColours = [front, back, under].filter((value) => wrong(value) !== undefined)
-    for (const value of notColours) found.add(`${name(value)} is "${wrong(value)}", and that is not a colour.`)
-    if (notColours.length) continue
-    const behind = paint(under, back)
-    const over = paint(under, back, front)
-    const [a, b] = [light(over), light(behind)]
-    const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
-    if (ratio < least)
-      found.add(`${what}: ${name(front)} ${hex(over)} on ${name(back)}${under === 'transparent' ? '' : ` over ${name(under)}`} ${hex(behind)} is ${(Math.floor(ratio * 100) / 100).toFixed(2)} to 1. It must be at least ${least} to 1.`)
+  type Failure = { line: string; pair: Pair; isColour: boolean }
+  const check = (): Failure[] => {
+    const found: Failure[] = []
+    for (const pair of pairs) {
+      const { what, front, back, under = 'transparent', least, onBar } = pair
+      if (onBar && !barIsBehindWords) continue
+      const notColours = [front, back, under].filter((value) => wrong(value) !== undefined)
+      for (const value of notColours) found.push({ line: `${name(value)} is "${wrong(value)}", and that is not a colour.`, pair, isColour: false })
+      if (notColours.length) continue
+      const behind = paint(under, back)
+      const over = paint(under, back, front)
+      const [a, b] = [light(over), light(behind)]
+      const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+      if (ratio < least)
+        found.push({ line: `${what}: ${name(front)} ${hex(over)} on ${name(back)}${under === 'transparent' ? '' : ` over ${name(under)}`} ${hex(behind)} is ${(Math.floor(ratio * 100) / 100).toFixed(2)} to 1. It must be at least ${least} to 1.`, pair, isColour: true })
+    }
+    return found
   }
-  return [...found]
+
+  const hopeless = new Set<string>()
+  /** The value to change: first one that the app sets for the colour in front, then that colour itself, then the colour behind it.
+      When the app sets only the colour behind, that one is first. */
+  const toChange = ({ what, front, back }: Pair) => {
+    const own = (value: string) => value.match(/--ubc-[\w-]+/g)!.filter((each) => set.includes(each)).map((each) => ({ value: each, was: `var(${each})` }))
+    const [inFront, behind, itself] = [own(front), own(back), { value: name(front), was: front }]
+    const all = inFront.length ? [...inFront, itself, ...behind] : [...behind, itself]
+    return all.find(({ value }) => !hopeless.has(`${value} ${what}`)) ?? all[0]!
+  }
+  const root = document.documentElement.style
+  /** Tries shades of the same hue, the nearest first, on the real values. So it also sees what follows from this value. */
+  const nearest = ({ value, was }: Fix, before: Failure[]) => {
+    const start = hex(paint(was))
+    probe.style.color = `oklch(from ${start} l c h)`
+    const now = Number(getComputedStyle(probe).color.match(/[\d.]+/)![0])
+    const known = new Set(before.map(({ pair }) => pair.what))
+    for (let step = 0.004; step < 1; step += 0.004)
+      for (const lightness of [now - step, now + step]) {
+        if (lightness < 0 || lightness > 1) continue
+        const shade = hex(paint(`oklch(from ${start} ${lightness} c h)`))
+        root.setProperty(value, shade, 'important')
+        if (check().every(({ pair }) => known.has(pair.what) && toChange(pair).value !== value)) return shade
+      }
+    root.removeProperty(value)
+    return undefined
+  }
+
+  const first = check()
+  const fixes: Fix[] = []
+  let left = first.filter(({ isColour }) => isColour)
+  while (first.every(({ isColour }) => isColour)) {
+    const isSet = ({ pair }: Failure) => set.includes(toChange(pair).value)
+    const open = left.filter(({ pair }) => !fixes.some(({ value }) => value === toChange(pair).value))
+    const next = open.find(isSet) ?? open[0] // the others can follow from a value that the app sets
+    if (!next) break
+    const fix: Fix = toChange(next.pair)
+    // The colour as it is now, because the search changes the value.
+    fix.was = hex(paint(fix.was))
+    const shade = nearest(fix, left)
+    const isLast = hopeless.has(`${fix.value} ${next.pair.what}`)
+    if (!shade && !isLast) {
+      hopeless.add(`${fix.value} ${next.pair.what}`)
+      continue
+    }
+    fixes.push({ ...fix, shade })
+    left = check()
+  }
+  for (const { value } of fixes) root.removeProperty(value)
+  return { lines: [...new Set(first.map(({ line }) => line))], fixes }
+}
+
+/** Runs in the browser. It returns what the value holds now. */
+function holds({ value, was }: Fix): string {
+  const probe = document.body.appendChild(document.createElement('div'))
+  probe.style.color = `var(${value}, ${was})`
+  const canvas = document.createElement('canvas').getContext('2d')!
+  canvas.fillStyle = getComputedStyle(probe).color
+  canvas.fillRect(0, 0, 1, 1)
+  const [red, green, blue, alpha] = canvas.getImageData(0, 0, 1, 1).data
+  return alpha! < 255 ? getComputedStyle(probe).color : '#' + [red!, green!, blue!].map((part) => part.toString(16).padStart(2, '0')).join('')
 }
 
 /** Runs in the browser. It returns each `--ubc-` value that the sheets of the app set, and whether it reaches :root now. */
@@ -216,9 +292,11 @@ const html = `<!doctype html><html lang="en"><head>${links.join('')}</head><body
 
 const browser = await openBrowser()
 const failures: string[] = []
+const fixes = new Map<string, { light?: Fix; dark?: Fix }>()
+const tabs: Partial<Record<'light' | 'dark', Awaited<ReturnType<typeof browser.newPage>>>> = {}
 const reached = new Map<string, boolean>()
 for (const colorScheme of ['light', 'dark'] as const) {
-  const tab = await browser.newPage({ colorScheme })
+  const tab = tabs[colorScheme] = await browser.newPage({ colorScheme })
   const missing: string[] = []
   await tab.route('**/*', async (route) => {
     const url = new URL(route.request().url())
@@ -234,14 +312,46 @@ for (const colorScheme of ['light', 'dark'] as const) {
   })
   await tab.goto(`${origin}/`)
   if (missing.length) stop(`An @import did not load, so nothing was checked:\n  ${missing.join('\n  ')}\ncheck-theme reads files on this computer only. Give @import a path relative to its stylesheet.`)
-  for (const { value, reaches } of await tab.evaluate(settings)) reached.set(value, reaches || reached.get(value) === true)
-  for (const problem of await tab.evaluate(problems, pairs)) failures.push(`FAIL ${colorScheme}: ${problem}`)
+  const found = await tab.evaluate(settings)
+  for (const { value, reaches } of found) reached.set(value, reaches || reached.get(value) === true)
+  const { lines, fixes: here } = await tab.evaluate(problems, { pairs, set: found.filter(({ reaches }) => reaches).map(({ value }) => value.split(' ')[0]!) })
+  for (const line of lines) failures.push(`FAIL ${colorScheme}: ${line}`)
+  for (const fix of here) fixes.set(fix.value, { ...fixes.get(fix.value), [colorScheme]: fix })
 }
+
+const advice: string[] = []
+for (const [value, both] of fixes) {
+  const shades = await Promise.all((['light', 'dark'] as const).map(async (scheme) =>
+    both[scheme] ? both[scheme].shade : tabs[scheme]!.evaluate(holds, (both.light ?? both.dark)!)))
+  const [light, dark] = shades
+  if (light && dark) advice.push(`  ${value}: ${light === dark ? light : `light-dark(${light}, ${dark})`};`)
+  else advice.push(`  ${value} has no shade of this hue that passes. Change the colour behind it, or the colour in front of it, too.`)
+}
+/** A bright brand colour cannot be a link on white. There is a better way to use it than a dark shade of it. */
+const bright = fixes.get('--ubc-color-action')
+const brand = (bright?.light ?? bright?.dark)?.was
+const onBrand = brand && await tabs.light!.evaluate((color) => {
+  const canvas = document.createElement('canvas').getContext('2d')!
+  const paint = (value: string) => {
+    canvas.fillStyle = value
+    canvas.fillRect(0, 0, 1, 1)
+    return [...canvas.getImageData(0, 0, 1, 1).data].slice(0, 3)
+  }
+  const light = (parts: number[]) => parts.map((part) => (part / 255 <= 0.04045 ? part / 255 / 12.92 : ((part / 255 + 0.055) / 1.055) ** 2.4)).reduce((sum, part, i) => sum + part * [0.2126, 0.7152, 0.0722][i]!, 0.05)
+  const words = paint(`oklch(from ${color} 0.248 calc(c * 0.46) h)`) // the dark words of a page with this brand colour
+  return light(paint(color)) / light(words) < 4.5 ? undefined : '#' + words.map((part) => part.toString(16).padStart(2, '0')).join('')
+}, brand)
 await browser.close()
 
 const unchecked = [...reached].filter(([, reaches]) => !reaches).map(([value]) => `NOT CHECKED: ${value}`)
 const lines = [...failures, ...unchecked, '']
 if (failures.length) lines.push(`${failures.length} to fix.`)
+if (advice.length)
+  lines.push('', 'Change these values. Each colour is the nearest shade of the same hue that passes.', ...advice)
+if (brand)
+  lines.push('', `Is ${brand} your brand colour? Then remove --ubc-color-action, and set this. We make the shades that pass.`, `  --ubc-color-brand: ${brand};`)
+if (onBrand)
+  lines.push('This colour is bright, so it cannot be words or links on a light page. Keep it for a place that holds dark words, such as the header.', `  --ubc-header-background: ${brand};`, `  --ubc-header-text: ${onBrand};`)
 if (unchecked.length)
   lines.push(`${unchecked.length} not checked. These values do not reach :root, and check-theme checks only the values on :root.`,
     'If the selector is a mistake, use :root. If the values are for one part of a page, put them on :root in a separate stylesheet and check that.')

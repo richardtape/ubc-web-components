@@ -1,0 +1,66 @@
+/* Lab bench. For a page that people use all through a lab, beside other windows on a laptop.
+   Small letters that are easy to read, little space, and a table with rules, like a page of a lab book.
+   The violet is the colour of the stain that the first lab in biology uses.
+   These values do the most: the text sizes, the spaces, and the first row of a table. */
+:root {
+  --ubc-color-page: light-dark(#ffffff, #1b1530);
+  --ubc-color-surface: light-dark(#f0edf7, #2a2247);
+  --ubc-color-text: light-dark(#1e1733, #ffffff);
+  --ubc-color-muted: light-dark(#585069, #bdb4d3);
+  --ubc-color-line: light-dark(#cbc4dc, #4d4273);
+  --ubc-color-control: light-dark(#766c8d, #978cb5);
+  --ubc-color-action: light-dark(#5b2a9d, #c7a8ff);
+  --ubc-color-on-action: light-dark(#ffffff, #1b1530);
+
+  --ubc-font: Tahoma, "Segoe UI", Roboto, "DejaVu Sans Condensed", sans-serif;
+  --ubc-text-s: 0.75rem;
+  --ubc-text-m: 0.875rem;
+  --ubc-text-l: 1.0625rem;
+  --ubc-text-xl: 1.375rem;
+  --ubc-text-stage: max(2.375rem, 0.75rem + min(3.2vw, 5.6vh));
+  --ubc-space-3: 0.625rem;
+  --ubc-space-4: 0.875rem;
+  --ubc-space-5: 1.25rem;
+  --ubc-space-6: 2rem;
+  --ubc-line-height: 1.4;
+  --ubc-radius: 2px;
+  --ubc-page-width: 84rem;
+
+  --ubc-heading-width: 48ch;
+  --ubc-heading-weight: 700;
+  --ubc-heading-letter-spacing: 0;
+  --ubc-subheading-letter-spacing: 0;
+  --ubc-control-height: 2.75rem;
+  --ubc-control-edge-width: 1px;
+
+  --ubc-header-background: light-dark(#5b2a9d, #3b2670);
+  --ubc-header-text: #ffffff;
+
+  --ubc-stage-columns: minmax(0, 1fr) minmax(0, 2fr);
+  --ubc-stage-padding: 3.5vh 2.5vw 0;
+  --ubc-stage-gap: 2vh 3vw;
+
+  --ubc-chart-radius: 0;
+  --ubc-chart-row-height: 2rem;
+  --ubc-chart-gap: 2px;
+  --ubc-chart-words-inset: 0.6em;
+  --ubc-chart-label-weight: 400;
+  --ubc-chart-count-weight: 700;
+
+  --ubc-choice-background: transparent;
+  --ubc-choice-gap: 0.25rem;
+  --ubc-choice-padding: 0.75rem;
+  --ubc-choice-weight: 400;
+
+  --ubc-cards-column: 14em;
+  --ubc-cards-weight: 400;
+  --ubc-table-cell-padding: 0.375rem;
+  --ubc-table-stripe: transparent;
+  --ubc-table-line: var(--ubc-color-line);
+  --ubc-table-first-row-background: light-dark(#e3dbf3, #3b2f63);
+  --ubc-table-first-row-weight: 700;
+  --ubc-table-first-row-line: var(--ubc-color-action);
+  --ubc-table-first-column-text: var(--ubc-color-action);
+  --ubc-table-first-column-weight: 400;
+  --ubc-table-first-column-line-width: 1px;
+}

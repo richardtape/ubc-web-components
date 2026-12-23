@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { adjust, contrast, expectFitted, pageScroll, settle, spacing, visit, wcag, windows, words } from './look.ts'
+import { adjust, contrast, expectFitted, pageScroll, settle, shown, spacing, visit, wcag, windows, words } from './look.ts'
 import { open } from './open.ts'
 
 const apps = ['signed-in', 'grades', 'signed-out'].map((name) => `examples/app/${name}.html`)
@@ -726,9 +726,9 @@ test.describe('ubc-stage', () => {
       for (const colorScheme of ['light', 'dark'] as const) {
         await page.emulateMedia({ colorScheme })
         await visit(page, light, 1440, 900, script)
-        expect(await back()).toEqual(['rgb(255, 255, 255)', 'rgb(255, 255, 255)'])
+        expect((await back()).map(shown)).toEqual([[255, 255, 255], [255, 255, 255]])
         await visit(page, dark, 1440, 900, script)
-        expect(await back()).toEqual(['rgb(0, 33, 69)', 'rgb(0, 33, 69)'])
+        expect((await back()).map(shown)).toEqual([[0, 33, 69], [0, 33, 69]])
       }
   })
 

@@ -1,0 +1,64 @@
+/* Quiet page. For any class where the question matters most, such as a small lecture or a tutorial.
+   White, light letters, and one thin blue line for each answer. The question is beside its answers.
+   These values do the most: the stage columns, the heading weight, and the size and room of a bar. */
+:root {
+  --ubc-color-page: light-dark(#ffffff, #001a38);
+  --ubc-color-surface: light-dark(#f1f5fa, #0b2c50);
+  --ubc-color-muted: light-dark(#52637a, #a9bdd4);
+  --ubc-color-line: light-dark(#d5dde7, #2a4a70);
+  --ubc-radius: 2px;
+
+  --ubc-text-m: 1.0625rem;
+  --ubc-text-stage: max(2.5rem, 0.5rem + min(4.25vw, 7.6vh));
+
+  --ubc-heading-weight: 400;
+  --ubc-heading-letter-spacing: -0.022em;
+  --ubc-subheading-weight: 500;
+  --ubc-button-weight: 500;
+  --ubc-button-quiet-text: var(--ubc-color-action);
+  --ubc-control-edge-width: 1px;
+
+  --ubc-header-background: var(--ubc-color-page);
+  --ubc-header-text: var(--ubc-color-text);
+
+  --ubc-stage-columns: minmax(0, 5fr) minmax(0, 6fr);
+  --ubc-stage-padding: 7vh 5vw 0;
+  --ubc-stage-gap: 3vh 7vw;
+  --ubc-stage-aside-text: var(--ubc-color-muted);
+  --ubc-stage-aside-line: var(--ubc-color-line);
+  --ubc-stage-aside-gap: 3vh;
+  --ubc-stage-aside-align: start;
+  --ubc-stage-code-weight: 500;
+
+  --ubc-chart-bar: var(--ubc-color-action);
+  --ubc-chart-track: var(--ubc-color-line);
+  --ubc-chart-edge: transparent;
+  --ubc-chart-gap: 0.45em;
+  --ubc-chart-radius: 0;
+  --ubc-chart-bar-size: 0.35em;
+  --ubc-chart-bar-room: 0.35em;
+  --ubc-chart-words-align: end;
+  --ubc-chart-words-inset: 0;
+  --ubc-chart-label-weight: 400;
+  --ubc-chart-count-weight: 400;
+  --ubc-chart-count-size: 1.35em;
+
+  --ubc-choice-background: transparent;
+  --ubc-choice-radius: 0;
+  --ubc-choice-gap: 0;
+  --ubc-choice-padding: 0px;
+  --ubc-choice-weight: 400;
+  --ubc-choice-edge-width: 0 0 1px;
+  --ubc-choice-chosen-background: transparent;
+  --ubc-choice-chosen-text: var(--ubc-color-action);
+  --ubc-choice-chosen-weight: 600;
+  --ubc-choice-chosen-edge-width: 0 0 3px;
+
+  --ubc-cards-weight: 400;
+  --ubc-table-stripe: transparent;
+  --ubc-table-line: var(--ubc-color-line);
+  --ubc-table-inset: 0px;
+  --ubc-table-first-row-weight: 500;
+  --ubc-table-first-row-line-width: 1px;
+  --ubc-table-first-column-weight: 400;
+}

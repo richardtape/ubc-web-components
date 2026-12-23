@@ -1197,6 +1197,21 @@ test.describe('the names stay in place while a table scrolls', () => {
       }
     })
 
+  /** The red, green, blue and alpha of each pixel of a picture. */
+  const levels = async (page: Page, picture: Buffer) => {
+    const blank = await page.context().newPage() // the policy of our page blocks a picture in a data: address
+    const found = await blank.evaluate(async (data) => {
+      const image = new Image()
+      image.src = `data:image/png;base64,${data}`
+      await image.decode()
+      const canvas = document.createElement('canvas').getContext('2d')!
+      canvas.drawImage(image, 0, 0)
+      return [...canvas.getImageData(0, 0, image.width, image.height).data]
+    }, picture.toString('base64'))
+    await blank.close()
+    return found
+  }
+
   test('a name has the same background as its row, so the stripe is whole', async ({ page }) => {
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme })
@@ -1204,7 +1219,9 @@ test.describe('the names stay in place while a table scrolls', () => {
       for (const at of [0, 1]) {
         const cells = await page.locator('tbody tr').nth(at).locator('th, td').evaluateAll((all) => all.slice(0, 2).map((cell) => { const { left, top } = cell.getBoundingClientRect(); return { x: Math.ceil(left) + 1, y: Math.ceil(top) + 3, width: 3, height: 3 } }))
         const [name, cell] = [await page.screenshot({ clip: cells[0]! }), await page.screenshot({ clip: cells[1]! })]
-        expect(name.toString('base64'), `${colorScheme} ${at}`).toBe(cell.toString('base64'))
+        // The name has its stripe in a gradient, and a browser draws that with dots that are one level of 255 lighter or darker.
+        const [one, other] = [await levels(page, name), await levels(page, cell)]
+        expect(Math.max(...one.map((level, i) => Math.abs(level - other[i]!))), `${colorScheme} ${at}`).toBeLessThanOrEqual(1)
       }
     }
   })
