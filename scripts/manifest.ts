@@ -95,21 +95,17 @@ export async function makeManifest() {
       attributes: list(found.attributes), members, events: list(found.events), slots: list(found.slots), cssParts: list(found.cssParts),
       cssProperties: valuesOf(found.tagName!, source, all),
     }
-    return { path: path.replace(/^src\/(.+)\.ts$/, 'dist/$1.js'), element }
+    return element
   })
+  const path = 'dist/ubc.js'
   return {
     schemaVersion: '1.0.0',
     readme: 'README.md',
-    modules: [
-      ...elements.map(({ path, element }) => ({
-        kind: 'javascript-module', path, declarations: [element], exports: [{ kind: 'js', name: element.name, declaration: { name: element.name, module: path } }],
-      })),
-      // The page loads this one file, and it defines all the elements.
-      {
-        kind: 'javascript-module', path: 'dist/ubc.js', declarations: [],
-        exports: elements.map(({ path, element }) => ({ kind: 'custom-element-definition', name: element.tagName, declaration: { name: element.name, module: path } })),
-      },
-    ],
+    // The page loads this one file, and it defines all the elements. It exports nothing to import.
+    modules: [{
+      kind: 'javascript-module', path, declarations: elements,
+      exports: elements.map(({ name, tagName }) => ({ kind: 'custom-element-definition', name: tagName, declaration: { name, module: path } })),
+    }],
   }
 }
 

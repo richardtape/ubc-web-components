@@ -4,7 +4,7 @@
   "modules": [
     {
       "kind": "javascript-module",
-      "path": "dist/elements/app.js",
+      "path": "dist/ubc.js",
       "declarations": [
         {
           "kind": "class",
@@ -238,23 +238,7 @@
               "default": "var(--ubc-color-line)"
             }
           ]
-        }
-      ],
-      "exports": [
-        {
-          "kind": "js",
-          "name": "UbcApp",
-          "declaration": {
-            "name": "UbcApp",
-            "module": "dist/elements/app.js"
-          }
-        }
-      ]
-    },
-    {
-      "kind": "javascript-module",
-      "path": "dist/elements/cards.js",
-      "declarations": [
+        },
         {
           "kind": "class",
           "customElement": true,
@@ -400,23 +384,7 @@
               "default": "var(--ubc-text-m)"
             }
           ]
-        }
-      ],
-      "exports": [
-        {
-          "kind": "js",
-          "name": "UbcCards",
-          "declaration": {
-            "name": "UbcCards",
-            "module": "dist/elements/cards.js"
-          }
-        }
-      ]
-    },
-    {
-      "kind": "javascript-module",
-      "path": "dist/elements/chart.js",
-      "declarations": [
+        },
         {
           "kind": "class",
           "customElement": true,
@@ -601,23 +569,7 @@
               "default": "var(--ubc-text-m)"
             }
           ]
-        }
-      ],
-      "exports": [
-        {
-          "kind": "js",
-          "name": "UbcChart",
-          "declaration": {
-            "name": "UbcChart",
-            "module": "dist/elements/chart.js"
-          }
-        }
-      ]
-    },
-    {
-      "kind": "javascript-module",
-      "path": "dist/elements/choice.js",
-      "declarations": [
+        },
         {
           "kind": "class",
           "customElement": true,
@@ -843,23 +795,7 @@
               "default": "var(--ubc-choice-weight, 600)"
             }
           ]
-        }
-      ],
-      "exports": [
-        {
-          "kind": "js",
-          "name": "UbcChoice",
-          "declaration": {
-            "name": "UbcChoice",
-            "module": "dist/elements/choice.js"
-          }
-        }
-      ]
-    },
-    {
-      "kind": "javascript-module",
-      "path": "dist/elements/message.js",
-      "declarations": [
+        },
         {
           "kind": "class",
           "customElement": true,
@@ -966,23 +902,7 @@
               "default": "var(--ubc-space-3)"
             }
           ]
-        }
-      ],
-      "exports": [
-        {
-          "kind": "js",
-          "name": "UbcMessage",
-          "declaration": {
-            "name": "UbcMessage",
-            "module": "dist/elements/message.js"
-          }
-        }
-      ]
-    },
-    {
-      "kind": "javascript-module",
-      "path": "dist/elements/stage.js",
-      "declarations": [
+        },
         {
           "kind": "class",
           "customElement": true,
@@ -1090,23 +1010,7 @@
               "default": "var(--ubc-text-m)"
             }
           ]
-        }
-      ],
-      "exports": [
-        {
-          "kind": "js",
-          "name": "UbcStage",
-          "declaration": {
-            "name": "UbcStage",
-            "module": "dist/elements/stage.js"
-          }
-        }
-      ]
-    },
-    {
-      "kind": "javascript-module",
-      "path": "dist/elements/table.js",
-      "declarations": [
+        },
         {
           "kind": "class",
           "customElement": true,
@@ -1369,23 +1273,7 @@
               "default": "100%"
             }
           ]
-        }
-      ],
-      "exports": [
-        {
-          "kind": "js",
-          "name": "UbcTable",
-          "declaration": {
-            "name": "UbcTable",
-            "module": "dist/elements/table.js"
-          }
-        }
-      ]
-    },
-    {
-      "kind": "javascript-module",
-      "path": "dist/elements/writing.js",
-      "declarations": [
+        },
         {
           "kind": "class",
           "customElement": true,
@@ -1552,26 +1440,11 @@
       ],
       "exports": [
         {
-          "kind": "js",
-          "name": "UbcWriting",
-          "declaration": {
-            "name": "UbcWriting",
-            "module": "dist/elements/writing.js"
-          }
-        }
-      ]
-    },
-    {
-      "kind": "javascript-module",
-      "path": "dist/ubc.js",
-      "declarations": [],
-      "exports": [
-        {
           "kind": "custom-element-definition",
           "name": "ubc-app",
           "declaration": {
             "name": "UbcApp",
-            "module": "dist/elements/app.js"
+            "module": "dist/ubc.js"
           }
         },
         {
@@ -1579,7 +1452,7 @@
           "name": "ubc-cards",
           "declaration": {
             "name": "UbcCards",
-            "module": "dist/elements/cards.js"
+            "module": "dist/ubc.js"
           }
         },
         {
@@ -1587,7 +1460,7 @@
           "name": "ubc-chart",
           "declaration": {
             "name": "UbcChart",
-            "module": "dist/elements/chart.js"
+            "module": "dist/ubc.js"
           }
         },
         {
@@ -1595,7 +1468,7 @@
           "name": "ubc-choice",
           "declaration": {
             "name": "UbcChoice",
-            "module": "dist/elements/choice.js"
+            "module": "dist/ubc.js"
           }
         },
         {
@@ -1603,7 +1476,7 @@
           "name": "ubc-message",
           "declaration": {
             "name": "UbcMessage",
-            "module": "dist/elements/message.js"
+            "module": "dist/ubc.js"
           }
         },
         {
@@ -1611,7 +1484,7 @@
           "name": "ubc-stage",
           "declaration": {
             "name": "UbcStage",
-            "module": "dist/elements/stage.js"
+            "module": "dist/ubc.js"
           }
         },
         {
@@ -1619,7 +1492,7 @@
           "name": "ubc-table",
           "declaration": {
             "name": "UbcTable",
-            "module": "dist/elements/table.js"
+            "module": "dist/ubc.js"
           }
         },
         {
@@ -1627,7 +1500,7 @@
           "name": "ubc-writing",
           "declaration": {
             "name": "UbcWriting",
-            "module": "dist/elements/writing.js"
+            "module": "dist/ubc.js"
           }
         }
       ]
