@@ -45,8 +45,8 @@
 </ul>
 <h2 id="smallest">The smallest example</h2>
 <section class="example">
-<h3>Two questions</h3>
-<div class="live wide"><iframe src="examples/cards/smallest.html" title="Example: Two questions" loading="lazy"></iframe></div>
+<h3>Two answers</h3>
+<div class="live wide"><iframe src="examples/cards/smallest.html" title="Example: Two answers" loading="lazy"></iframe></div>
 <p class="alone"><a href="examples/cards/smallest.html">Open this example alone</a></p>
 <figure class="code">
 <figcaption><span>smallest.html</span> <button type="button" class="quiet" data-copy="code-1" aria-label="Copy smallest.html" hidden>Copy</button></figcaption>
@@ -55,18 +55,26 @@
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
   &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
-  &lt;title&gt;What the class asks&lt;/title&gt;
+  &lt;title&gt;What people wrote, Live poll&lt;/title&gt;
   &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
   &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
-  &lt;script type=module src=smallest.js&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;smallest.js&quot;&gt;&lt;/script&gt;
 &lt;/head&gt;
 &lt;body&gt;
   &lt;ubc-app name=&quot;Live poll&quot;&gt;
-    &lt;h1&gt;What the class asks&lt;/h1&gt;
-    &lt;ubc-cards unit=&quot;questions&quot;&gt;&lt;/ubc-cards&gt;
+    &lt;h1&gt;Why are cities hotter than the land around them?&lt;/h1&gt;
+    &lt;ubc-cards&gt;&lt;/ubc-cards&gt;
   &lt;/ubc-app&gt;
 &lt;/body&gt;
 &lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>smallest.js</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy smallest.js" hidden>Copy</button></figcaption>
+<pre><code id="code-2">// In your app, this list comes from your server.
+document.querySelector('ubc-cards').items = [
+  { id: 'a1', text: 'Dark roads and roofs hold the heat.', by: 'Priya' },
+  { id: 'a2', text: 'There are fewer trees.' },
+]</code></pre>
 </figure>
 </section>
 
@@ -91,8 +99,8 @@
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>presenter.html</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy presenter.html" hidden>Copy</button></figcaption>
-<pre><code id="code-2">&lt;!doctype html&gt;
+<figcaption><span>presenter.html</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy presenter.html" hidden>Copy</button></figcaption>
+<pre><code id="code-3">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -120,8 +128,8 @@
 &lt;/html&gt;</code></pre>
 </figure>
 <figure class="code">
-<figcaption><span>presenter.js</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy presenter.js" hidden>Copy</button></figcaption>
-<pre><code id="code-3">const cards = document.querySelector('ubc-cards')
+<figcaption><span>presenter.js</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy presenter.js" hidden>Copy</button></figcaption>
+<pre><code id="code-4">const cards = document.querySelector('ubc-cards')
 
 let answers = [
   { id: 'a1', text: 'The ice melts, so less light is reflected, so it gets warmer, so more ice melts. I follow each step but I lose track of what started it.', by: 'Sam Okafor' },
@@ -159,8 +167,8 @@ cards.addEventListener('ubc-moderate', ({ detail }) =&gt; {
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>projector.html</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy projector.html" hidden>Copy</button></figcaption>
-<pre><code id="code-4">&lt;!doctype html&gt;
+<figcaption><span>projector.html</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy projector.html" hidden>Copy</button></figcaption>
+<pre><code id="code-5">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -194,8 +202,8 @@ cards.addEventListener('ubc-moderate', ({ detail }) =&gt; {
 &lt;/html&gt;</code></pre>
 </figure>
 <figure class="code">
-<figcaption><span>projector.js</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy projector.js" hidden>Copy</button></figcaption>
-<pre><code id="code-5">// Send this page only the answers that the class may see. A hidden answer must stay on the server.
+<figcaption><span>projector.js</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy projector.js" hidden>Copy</button></figcaption>
+<pre><code id="code-6">// Send this page only the answers that the class may see. A hidden answer must stay on the server.
 document.querySelector('ubc-cards').items = [
   { id: 'a1', text: 'Why clouds can cool and warm at the same time', by: 'Priya' },
   { id: 'a2', text: 'The units on the forcing graph' },
@@ -215,8 +223,8 @@ document.querySelector('ubc-cards').items = [
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>live.html</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy live.html" hidden>Copy</button></figcaption>
-<pre><code id="code-6">&lt;!doctype html&gt;
+<figcaption><span>live.html</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy live.html" hidden>Copy</button></figcaption>
+<pre><code id="code-7">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -246,8 +254,8 @@ document.querySelector('ubc-cards').items = [
 &lt;/html&gt;</code></pre>
 </figure>
 <figure class="code">
-<figcaption><span>live.js</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy live.js" hidden>Copy</button></figcaption>
-<pre><code id="code-7">const cards = document.querySelector('ubc-cards')
+<figcaption><span>live.js</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy live.js" hidden>Copy</button></figcaption>
+<pre><code id="code-8">const cards = document.querySelector('ubc-cards')
 const count = document.querySelector('#count')
 const pause = document.querySelector('#pause')
 let answers = []
@@ -295,8 +303,8 @@ pause.addEventListener('click', () =&gt; {
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>phone.html</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy phone.html" hidden>Copy</button></figcaption>
-<pre><code id="code-8">&lt;!doctype html&gt;
+<figcaption><span>phone.html</span> <button type="button" class="quiet" data-copy="code-9" aria-label="Copy phone.html" hidden>Copy</button></figcaption>
+<pre><code id="code-9">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -328,8 +336,8 @@ pause.addEventListener('click', () =&gt; {
 &lt;/html&gt;</code></pre>
 </figure>
 <figure class="code">
-<figcaption><span>phone.js</span> <button type="button" class="quiet" data-copy="code-9" aria-label="Copy phone.js" hidden>Copy</button></figcaption>
-<pre><code id="code-9">document.querySelector('ubc-cards').items = [
+<figcaption><span>phone.js</span> <button type="button" class="quiet" data-copy="code-10" aria-label="Copy phone.js" hidden>Copy</button></figcaption>
+<pre><code id="code-10">document.querySelector('ubc-cards').items = [
   { id: 'a1', text: 'Why clouds can cool and warm at the same time', by: 'Priya' },
   { id: 'a2', text: 'The units on the forcing graph' },
   { id: 'a3', text: 'I can say what positive feedback is, but not why it does not run away for ever.', by: 'Mei-Ling' },

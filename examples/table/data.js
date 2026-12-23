@@ -1,24 +1,21 @@
 // The data can come from a request to your server. Set `rows` again each time it changes.
 const table = document.querySelector('ubc-table')
-let things = [
-  { id: 'c1', thing: 'Carbon dioxide meter', room: 'Room 118', left: 2, due: 'January 9', dueDate: '2027-01-09' },
-  { id: 'c2', thing: 'Infrared camera', room: 'Room 214', left: 0, due: 'December 18', dueDate: '2026-12-18' },
-  { id: 'c3', thing: 'Soil thermometer', room: 'Room 118', left: 11, due: 'January 15', dueDate: '2027-01-15' },
-  { id: 'c4', thing: 'Weather balloon', room: 'Room 305', left: 1, due: 'December 11', dueDate: '2026-12-11' },
-  { id: 'c5', thing: 'Rain gauge', room: 'Room 305', left: 6, due: 'January 9', dueDate: '2027-01-09' },
-]
 
 table.columns = [
-  { key: 'thing', label: 'Thing', name: true },
-  { key: 'room', label: 'Place' },
-  { key: 'due', label: 'Return by', sort: 'dueDate' },
-  { key: 'left', label: 'Left to borrow', number: true },
+  { key: 'station', label: 'Station', name: true },
+  { key: 'rain', label: 'Rain (mm)', number: true },
+  { key: 'measured', label: 'Measured', sort: 'measuredDate' },
 ]
-table.rows = things
+table.rows = [
+  { id: 's1', station: 'Harbour', rain: 12, measured: 'January 9', measuredDate: '2027-01-09' },
+  { id: 's2', station: 'Airport', rain: 8, measured: 'December 18', measuredDate: '2026-12-18' },
+  { id: 's3', station: 'North ridge', rain: 31, measured: 'January 15', measuredDate: '2027-01-15' },
+  { id: 's4', station: 'River mouth', rain: 0, measured: 'December 11', measuredDate: '2026-12-11' },
+  { id: 's5', station: 'Campus roof', rain: 9.5, measured: 'January 9', measuredDate: '2027-01-09' },
+]
 
 let next = 0
-document.querySelector('#return').addEventListener('click', () => {
-  const { id } = things[next++ % things.length]
-  things = things.map((each) => (each.id === id ? { ...each, left: each.left + 1 } : each))
-  table.rows = things
+document.querySelector('#measure').addEventListener('click', () => {
+  const { id } = table.rows[next++ % table.rows.length]
+  table.rows = table.rows.map((row) => (row.id === id ? { ...row, rain: row.rain + 1 } : row))
 })

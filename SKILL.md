@@ -1,6 +1,6 @@
 ---
 name: ubc-web-components
-description: Use when you build or change a page of a class app, such as a poll, marked answers, records or a projector page.
+description: Use when you build or change a page of a class app, such as a poll, marked answers, records or projector page.
 ---
 `theme.css` styles ordinary HTML.
 
@@ -17,11 +17,11 @@ app.use('/ui', express.static(assetsDir))
 | Count for each answer | `ubc-chart`: `rows` = `[{label, count}]` |
 | What people wrote | `ubc-cards`: `items` = `[{id, text, by, lang, hidden}]`. Projector: send the newest 8 |
 | Records to sort | `ubc-table` around a `<table>`. No links in cells: `columns`, `rows` |
-| Saved, failed, nothing yet | `ubc-message kind="saved\|failed\|empty"` around the words. Set `hidden = true` before each try, `false` to show it |
+| Saved, failed, nothing yet | `ubc-message kind="saved\|failed\|empty"` around the words. Set `hidden = true` before each try, `false` to show |
 | Choose; marked answers | `ubc-choice kind="one\|many\|rating"`. Marks: the guide's section on ubc-choice |
 | Write an answer | `ubc-writing name="…" max="500"` around `<label>` and `<textarea>` |
 
-The guide is `GUIDE.md`: a section for each element.
+`GUIDE.md` has a section on each element.
 
 Phone:
 ```html
@@ -85,14 +85,14 @@ Projector, same head. Its script sets `rows` whenever there is new data:
 ```
 To hide cards: `<ubc-cards moderate>` on the presenter's page only. On `ubc-moderate`, save its `detail` (`{id, hidden}`), then set `items`.
 
-Department colour: after `theme.css`, load `own.css` with `:root { --ubc-color-brand: #00703c }`. Alone, it keeps words readable for any sRGB colour.
+Colour: after `theme.css`, load `own.css` with `:root { --ubc-color-brand: #00703c }`. Alone, it keeps words readable for any sRGB colour.
 
-A page that updates by itself needs a Pause button.
+A page that updates by itself needs a Pause button (projector: `aside`).
 
 ## Mistakes
-1. A full bar is the sum. For 24 places in each row, set `total="24"`. If people choose several: the number of people.
+1. A full bar is the sum. When each row has the same limit, set `total` to it. If people choose several: the number of people.
 2. Data as an attribute. Set the property: the whole list. A setting (`total`) is both.
-3. `ubc-stage` in `ubc-app`. Write the public address to join, not `location`.
+3. `ubc-stage` in `ubc-app`. Write the public join address, not `location`.
 4. Secrets. Never send a right answer to a page that asks, or a hidden card to the class.
 5. On the server, escape people's words.
 6. New HTML around a form while a person types.

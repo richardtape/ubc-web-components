@@ -199,7 +199,7 @@ test.describe('the files', () => {
     /** What an app does not need, and why. */
     const leftOut: Record<string, string> = { 'ubc-refit': 'The elements send it to ubc-stage. An app does not listen for it.' }
     /** Names of HTML and of JavaScript, and not of an element. */
-    const ofTheWeb = `code class input label legend slot table textarea th thead fieldset disabled checked value scope location autocomplete maxlength
+    const ofTheWeb = `code class input label legend slot table textarea th thead fieldset disabled checked value scope location autocomplete maxlength form method required rows label count
       data-mark data-sort right partly wrong id event customElements whenDefined then detail null true false Date`.split(/\s+/)
     const wordsOf = (code: string) => code.match(/(?<![\w-])[A-Za-z][\w-]*/g) ?? []
     for (const { tagName, attributes, members, events, slots } of elements()) {
@@ -229,7 +229,7 @@ test.describe('the files', () => {
   test('SKILL.md and GUIDE.md are enough alone, and name no other kind of app and no time between updates', () => {
     for (const file of forAgents) {
       const text = read(file)
-      expect(text, file).not.toMatch(/quiz|sign[- ]?ups?\b|grade[- ]?book|node_modules|docs\/|check-theme|playwright/i)
+      expect(text, file).not.toMatch(/quiz|feedback|week-\d|sign[- ]?ups?\b|grade[- ]?book|node_modules|docs\/|check-theme|playwright/i)
       expect(text, file).not.toMatch(/\b(?:every|each)\s+(?:[\w.]+\s+)?(?:s|ms|seconds?|milliseconds?|minutes?)\b|setInterval/i)
       expect(text, `${file}: a link, or a page of the docs`).not.toMatch(/\]\(|https?:|(?:app|themes|look|accessibility|index|ubc-\w+)\.html|see (?:above|below)/i)
       expect(text, `${file}: WCAG 2.2.2`).toContain('Pause button')

@@ -1,5 +1,5 @@
 // In your app, this list comes from your server.
 document.querySelector('ubc-cards').items = [
-  { id: 'q1', text: 'Why can clouds cool and warm at the same time?', by: 'Priya' },
-  { id: 'q2', text: 'Which feedbacks are slow?' },
+  { id: 'a1', text: 'Dark roads and roofs hold the heat.', by: 'Priya' },
+  { id: 'a2', text: 'There are fewer trees.' },
 ]

@@ -106,21 +106,21 @@
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
   &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
-  &lt;title&gt;Lab equipment, Climate Science 201&lt;/title&gt;
+  &lt;title&gt;Weather stations, Climate Science 201&lt;/title&gt;
   &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
   &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
   &lt;script type=&quot;module&quot; src=&quot;data.js&quot;&gt;&lt;/script&gt;
 &lt;/head&gt;
 &lt;body&gt;
   &lt;ubc-app name=&quot;Climate Science 201&quot; person=&quot;Ada Lee&quot; sign-in=&quot;#sign-in&quot; sign-out=&quot;#sign-out&quot;&gt;
-    &lt;h1&gt;Equipment to borrow&lt;/h1&gt;
-    &lt;p&gt;Return each thing by its date, so the next group can use it.&lt;/p&gt;
+    &lt;h1&gt;Weather stations&lt;/h1&gt;
+    &lt;p&gt;Each station measures the rain of one day.&lt;/p&gt;
 
     &lt;ubc-table sortable filter&gt;
-      &lt;table&gt;&lt;caption&gt;Equipment in the lab&lt;/caption&gt;&lt;/table&gt;
+      &lt;table&gt;&lt;caption&gt;Rain at each station&lt;/caption&gt;&lt;/table&gt;
     &lt;/ubc-table&gt;
 
-    &lt;p&gt;&lt;button type=&quot;button&quot; id=&quot;return&quot;&gt;Return the next thing&lt;/button&gt;&lt;/p&gt;
+    &lt;p&gt;&lt;button type=&quot;button&quot; id=&quot;measure&quot;&gt;Add 1 mm to the next station&lt;/button&gt;&lt;/p&gt;
   &lt;/ubc-app&gt;
 &lt;/body&gt;
 &lt;/html&gt;</code></pre>
@@ -129,27 +129,24 @@
 <figcaption><span>data.js</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy data.js" hidden>Copy</button></figcaption>
 <pre><code id="code-3">// The data can come from a request to your server. Set `rows` again each time it changes.
 const table = document.querySelector('ubc-table')
-let things = [
-  { id: 'c1', thing: 'Carbon dioxide meter', room: 'Room 118', left: 2, due: 'January 9', dueDate: '2027-01-09' },
-  { id: 'c2', thing: 'Infrared camera', room: 'Room 214', left: 0, due: 'December 18', dueDate: '2026-12-18' },
-  { id: 'c3', thing: 'Soil thermometer', room: 'Room 118', left: 11, due: 'January 15', dueDate: '2027-01-15' },
-  { id: 'c4', thing: 'Weather balloon', room: 'Room 305', left: 1, due: 'December 11', dueDate: '2026-12-11' },
-  { id: 'c5', thing: 'Rain gauge', room: 'Room 305', left: 6, due: 'January 9', dueDate: '2027-01-09' },
-]
 
 table.columns = [
-  { key: 'thing', label: 'Thing', name: true },
-  { key: 'room', label: 'Place' },
-  { key: 'due', label: 'Return by', sort: 'dueDate' },
-  { key: 'left', label: 'Left to borrow', number: true },
+  { key: 'station', label: 'Station', name: true },
+  { key: 'rain', label: 'Rain (mm)', number: true },
+  { key: 'measured', label: 'Measured', sort: 'measuredDate' },
 ]
-table.rows = things
+table.rows = [
+  { id: 's1', station: 'Harbour', rain: 12, measured: 'January 9', measuredDate: '2027-01-09' },
+  { id: 's2', station: 'Airport', rain: 8, measured: 'December 18', measuredDate: '2026-12-18' },
+  { id: 's3', station: 'North ridge', rain: 31, measured: 'January 15', measuredDate: '2027-01-15' },
+  { id: 's4', station: 'River mouth', rain: 0, measured: 'December 11', measuredDate: '2026-12-11' },
+  { id: 's5', station: 'Campus roof', rain: 9.5, measured: 'January 9', measuredDate: '2027-01-09' },
+]
 
 let next = 0
-document.querySelector('#return').addEventListener('click', () =&gt; {
-  const { id } = things[next++ % things.length]
-  things = things.map((each) =&gt; (each.id === id ? { ...each, left: each.left + 1 } : each))
-  table.rows = things
+document.querySelector('#measure').addEventListener('click', () =&gt; {
+  const { id } = table.rows[next++ % table.rows.length]
+  table.rows = table.rows.map((row) =&gt; (row.id === id ? { ...row, rain: row.rain + 1 } : row))
 })</code></pre>
 </figure>
 </details>
@@ -237,7 +234,7 @@ document.querySelector('#return').addEventListener('click', () =&gt; {
 </ul>
 <p>A column of days gets a sort button, but it sorts by letter. So does a column of dates such as “January 9”. Give each cell a <code>data-sort</code>.</p>
 <p>Marks such as “8/10” do not need <code>data-sort</code>, when each mark in the column is out of the same number.</p>
-<p>For <code>rows</code> from a script, write <code>sort: "dueDate"</code> in the column. Give each row a <code>dueDate</code>.</p>
+<p>For <code>rows</code> from a script, write <code>sort: "measuredDate"</code> in the column. Give each row a <code>measuredDate</code>.</p>
 <h2 id="groups">Groups and totals</h2>
 <ul>
 <li>Put each group in its own <code>&lt;tbody&gt;</code>. Start it with <code>&lt;tr&gt;&lt;th scope="rowgroup" colspan="5"&gt;</code>. Each group sorts by itself.</li>
@@ -259,7 +256,7 @@ document.querySelector('#return').addEventListener('click', () =&gt; {
   &lt;title&gt;Grades by section&lt;/title&gt;
   &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
   &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
-  &lt;script type=module src=orders.js&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;orders.js&quot;&gt;&lt;/script&gt;
 &lt;/head&gt;
 &lt;body&gt;
   &lt;ubc-app name=&quot;Climate Science 201&quot; person=&quot;Ada Lee&quot; sign-out=&quot;#sign-out&quot;&gt;
@@ -315,6 +312,13 @@ document.querySelector('#return').addEventListener('click', () =&gt; {
 &lt;/body&gt;
 &lt;/html&gt;</code></pre>
 </figure>
+<figure class="code">
+<figcaption><span>orders.js</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy orders.js" hidden>Copy</button></figcaption>
+<pre><code id="code-6">// A cell with an input has the order that its data-sort gives. So set it again when a person changes the mark.
+document.querySelector('ubc-table').addEventListener('change', ({ target }) =&gt; {
+  target.closest('td').dataset.sort = target.value
+})</code></pre>
+</figure>
 </details>
 </section>
 
@@ -327,8 +331,8 @@ document.querySelector('#return').addEventListener('click', () =&gt; {
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>compare.html</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy compare.html" hidden>Copy</button></figcaption>
-<pre><code id="code-6">&lt;!doctype html&gt;
+<figcaption><span>compare.html</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy compare.html" hidden>Copy</button></figcaption>
+<pre><code id="code-7">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -395,8 +399,8 @@ document.querySelector('#return').addEventListener('click', () =&gt; {
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>bookings.html</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy bookings.html" hidden>Copy</button></figcaption>
-<pre><code id="code-7">&lt;!doctype html&gt;
+<figcaption><span>bookings.html</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy bookings.html" hidden>Copy</button></figcaption>
+<pre><code id="code-8">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -474,8 +478,8 @@ document.querySelector('#return').addEventListener('click', () =&gt; {
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>stage.html</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy stage.html" hidden>Copy</button></figcaption>
-<pre><code id="code-8">&lt;!doctype html&gt;
+<figcaption><span>stage.html</span> <button type="button" class="quiet" data-copy="code-9" aria-label="Copy stage.html" hidden>Copy</button></figcaption>
+<pre><code id="code-9">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;

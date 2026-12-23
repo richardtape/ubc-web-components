@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Your question, Live poll</title>
+  <title>Your answer, Live poll</title>
   <!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->
   <link rel="stylesheet" href="../../../dist/theme.css">
   <script type="module" src="../../../dist/ubc.js"></script>
@@ -11,11 +11,11 @@
 <body>
   <ubc-app name="Live poll">
     <form method="post" action="sent.html">
-      <ubc-writing name="question" max="200">
-        <h1><label for="question">What do you want to ask?</label></h1>
-        <textarea id="question" name="question" required></textarea>
+      <ubc-writing name="explain" max="200">
+        <h1><label for="explain">Explain the greenhouse effect in one sentence.</label></h1>
+        <textarea id="explain" name="explain" required></textarea>
       </ubc-writing>
-      <button>Send question</button>
+      <button>Send answer</button>
     </form>
   </ubc-app>
 </body>

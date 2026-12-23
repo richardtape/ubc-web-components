@@ -1,9 +1,9 @@
 # Guide to the elements
 
-Each page loads `/ui/theme.css` and `/ui/ubc.js`. A setting is an attribute in HTML, and a property in a script: `sign-in` is `signIn`. On the server, escape people's words in HTML.
+Each page loads `/ui/theme.css` and `/ui/ubc.js`. A setting is an attribute in HTML, and a property in a script: `sign-in` is `signIn`. On the server, escape people's words in HTML, but not in data for a script.
 
 ## ubc-app
-The frame of a page for a phone or a laptop. It makes the header.
+The frame of a page for a phone or a laptop.
 
 ```html
 <ubc-app name="Class poll" person="Ada Lee">
@@ -15,13 +15,11 @@ The frame of a page for a phone or a laptop. It makes the header.
 
 - `name`: the name of the app.
 - `person`: who is signed in. Leave it out when nobody is.
-- `sign-in`, `sign-out`: the addresses for these links. With a `person`, the link to sign out shows. Without one, the link to sign in shows.
-- `layout="side"`: the links are in a column on the left, for many pages. The default is `top`.
+- `sign-in`, `sign-out`: the addresses for these links. With a `person`, only `sign-out` shows. Without one, only `sign-in` shows.
+- `layout="side"`: the links are in a column on the left, for many pages.
 - `aside-name`: the name of the aside for a screen reader.
 
-Put `slot="nav"` on each main link, `slot="aside"` on things beside the content, and `slot="footer"` on the footer. The frame marks the link to the open page. For a large code to join, write `<code class="join-code">` in the aside.
-
-Your server decides what each person can see.
+Put `slot="nav"` on each main link, `slot="aside"` on things beside the content, and `slot="footer"` on the footer. The frame marks the link to the open page.
 
 ## ubc-stage
 A page for a projector. It makes its words as large as the window allows. Put it alone in the page, never in `ubc-app`.
@@ -37,9 +35,9 @@ A page for a projector. It makes its words as large as the window allows. Put it
 - `scheme="dark"`: for a dark room. The default is `light`.
 - `slot="title"`: the question, in a heading.
 - `slot="aside"`: a line at the bottom, such as how to join.
-- Inside, with no slot: one main thing, such as a chart.
+- With no slot: one main thing, such as a chart. Set its `rows` in a script: `[{ label: 'Practice', count: 2 }]`.
 
-Do not set a height or a font size. Write the public address to join, not `location`. Put the presenter's controls on another page.
+Do not set a height or a font size. Write the public join address, not `location`. If the data changes by itself, put a Pause button in the aside. Put other controls on another page.
 
 ## ubc-chart
 Bars that compare how many people gave each answer. The server can write a table in it:
@@ -67,13 +65,13 @@ If the bars change by themselves, add a Pause button.
 What people wrote, as a list. In a script, set `items` to all of the cards each time.
 
 ```html
-<ubc-cards unit="questions"></ubc-cards>
+<ubc-cards></ubc-cards>
 ```
 
 ```js
 document.querySelector('ubc-cards').items = [
-{ id: 'q1', text: 'Why can clouds cool and warm at the same time?', by: 'Priya' },
-{ id: 'q2', text: 'Which feedbacks are slow?' },
+{ id: 'a1', text: 'Dark roads and roofs hold the heat.', by: 'Priya' },
+{ id: 'a2', text: 'There are fewer trees.' },
 ]
 ```
 
@@ -86,7 +84,7 @@ For a projector, send the newest 8. If the cards change by themselves, add a Pau
 
 To hide cards:
 
-1. Write `<ubc-cards moderate>` on the presenter's page only. Each card gets a Hide or Show button.
+1. Write `<ubc-cards moderate>` on the presenter's page only.
 2. Listen for `ubc-moderate`. Its `event.detail` is `{ id, hidden }`.
 3. Send that to your server, and save it.
 4. Set `items` to the new list. The card changes only then.
@@ -104,40 +102,44 @@ Records that people sort, search and read on a phone. When a script has the data
 const table = document.querySelector('ubc-table')
 
 table.columns = [
-{ key: 'thing', label: 'Thing', name: true },
-{ key: 'room', label: 'Place' },
-{ key: 'due', label: 'Return by', sort: 'dueDate' },
-{ key: 'left', label: 'Left to borrow', number: true },
+{ key: 'station', label: 'Station', name: true },
+{ key: 'rain', label: 'Rain (mm)', number: true },
+{ key: 'measured', label: 'Measured', sort: 'measuredDate' },
+]
+
+table.rows = [
+{ id: 's1', station: 'Harbour', rain: 12, measured: 'January 9', measuredDate: '2027-01-09' },
+
 ]
 ```
 
-- `rows` is a list of objects. Each has its own `id`, and a value for each `key` and each `sort`. Give all rows each time.
+- Each row has its own `id`, and a value for each `key` and `sort`.
 - A value is text, a number, `true`, `false`, a `Date` or `null`.
-- `label` is the heading. `name` marks the column that names the row, and `number` marks numbers.
-- `sort` names another value to sort by, such as a date. In HTML, write `data-sort` on the cell.
+- `name` marks the column that names the row, and `number` marks numbers.
+- `sort` names another value to sort by. Values such as "A-" and dates in words need it. In HTML, write `data-sort` on the cell.
 
 When a cell needs a link or a button, the server writes the `<table>` inside. It has a `<thead>`, and `<th scope="row">` for the name of each row.
 
-- `sortable`: each heading sorts. `filter`: a search box.
+- `sortable`: a heading sorts when its column has a clear order. `filter`: a search box.
 - `download`: the address of a file that your server makes.
 - `wide`: keeps many columns, and scrolls sideways.
 
 ## ubc-message
-What the page says: it is saved, it failed, or there is nothing yet. Write the words inside.
+What the page says to a person. Write the words inside.
 
 ```html
 <ubc-message kind="failed" hidden>We could not send your answer. It is still here, so send it again.</ubc-message>
 ```
 
 - `kind="failed"`: say what happened and what to do.
-- `kind="saved"`: say what is saved. It goes when the person presses something, after 6 seconds. With a link or a button in it, it stays.
+- `kind="saved"`: say what is saved. It goes when the person presses something, after 6 seconds. With a link or button in it, it stays.
 - `kind="empty"`: a heading, one sentence, and the button that starts.
 - `kind="info"`: the default.
 
 In a script, set `message.hidden = true` before each try. Set `message.hidden = false` to show and announce it. For other words, change its text first.
 
 ## ubc-choice
-A question that a person answers with a choice. The form posts the answer.
+A question that a person answers with a choice. Put it in a `<form method="post">` with a button.
 
 ```html
 <ubc-choice name="gas" required>
@@ -150,10 +152,10 @@ A question that a person answers with a choice. The form posts the answer.
 ```
 
 - `name`: the same on the element and on each input. Each input has its own `value`.
-- `kind`: `one` is the default. `many` needs checkboxes. `rating` has radio buttons, for at most ten numbers.
+- `kind`: `one` is the default. `many` needs checkboxes. `rating` has at most ten radio buttons.
 - `required`: write it on the element only. Before the first question, say in words what is required.
 
-Never put the right answer in a page that still asks: people can read its source. After the person answers, the server marks the answer. It then sends the question again, with this in the element:
+Never put the right answer in a page that still asks: people can read its source. After the person answers, the server sends the question again, with all choices and this in the element:
 
 ```html
 <fieldset disabled>
@@ -171,19 +173,19 @@ Never put the right answer in a page that still asks: people can read its source
 - A rating has no marks.
 
 ## ubc-writing
-An answer in the words of the person. The form posts it.
+An answer in the words of the person. Put it in a `<form method="post">` with a button.
 
 ```html
-<ubc-writing name="question" max="200">
-<h1><label for="question">What do you want to ask?</label></h1>
-<textarea id="question" name="question" required></textarea>
+<ubc-writing name="explain" max="200">
+<h1><label for="explain">Explain the greenhouse effect in one sentence.</label></h1>
+<textarea id="explain" name="explain" required></textarea>
 </ubc-writing>
 ```
 
 - `name`: the same on the element and on the textarea.
-- `max`: the most characters. The person sees a count. Do not write `maxlength`.
-- `keep="week-3"`: keeps a draft in this browser until the form is sent. Use another value for each question. Write `autocomplete="off"` on the textarea too.
+- `max`: the most characters. Do not write `maxlength`. Write `required` on the textarea only.
+- `keep="answer-1"`: keeps a draft in this browser until the form is sent. Use another value for each question. Write `autocomplete="off"` on the textarea too.
 
-When a script sends the words, call `writing.clear()` after the server has them, to remove the draft.
+When a script sends the words, call `clear()` on the element after the server has them. That removes the draft.
 
 On a shared computer, put the person in `keep`. On the page after sign-out, remove all drafts: `customElements.whenDefined('ubc-writing').then((writing) => writing.clearAll())`.

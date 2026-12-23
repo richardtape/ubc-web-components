@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Lab equipment, Climate Science 201</title>
+  <title>Weather stations, Climate Science 201</title>
   <!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->
   <link rel="stylesheet" href="../../../dist/theme.css">
   <script type="module" src="../../../dist/ubc.js"></script>
@@ -11,14 +11,14 @@
 </head>
 <body>
   <ubc-app name="Climate Science 201" person="Ada Lee" sign-in="#sign-in" sign-out="#sign-out">
-    <h1>Equipment to borrow</h1>
-    <p>Return each thing by its date, so the next group can use it.</p>
+    <h1>Weather stations</h1>
+    <p>Each station measures the rain of one day.</p>
 
     <ubc-table sortable filter>
-      <table><caption>Equipment in the lab</caption></table>
+      <table><caption>Rain at each station</caption></table>
     </ubc-table>
 
-    <p><button type="button" id="return">Return the next thing</button></p>
+    <p><button type="button" id="measure">Add 1 mm to the next station</button></p>
   </ubc-app>
 </body>
 </html>
