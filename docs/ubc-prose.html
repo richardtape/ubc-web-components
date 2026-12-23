@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ubc-prose, UBC Web Components</title>
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<ubc-app layout="side" name="UBC Web Components">
+<div slot="nav">
+<h2>Guides</h2>
+<ul>
+<li><a href="index.html">Start</a></li>
+<li><a href="app.html">A whole app</a></li>
+<li><a href="look.html">The look</a></li>
+<li><a href="themes.html">Your own colours</a></li>
+<li><a href="accessibility.html">Accessibility</a></li>
+</ul>
+</div>
+<div slot="nav">
+<h2>Elements</h2>
+<ul>
+<li><a href="ubc-app.html">ubc-app</a></li>
+<li><a href="ubc-stage.html">ubc-stage</a></li>
+<li><a href="ubc-chart.html">ubc-chart</a></li>
+<li><a href="ubc-cards.html">ubc-cards</a></li>
+<li><a href="ubc-table.html">ubc-table</a></li>
+<li><a href="ubc-message.html">ubc-message</a></li>
+<li><a href="ubc-choice.html">ubc-choice</a></li>
+<li><a href="ubc-writing.html">ubc-writing</a></li>
+<li><a href="ubc-prose.html">ubc-prose</a></li>
+</ul>
+</div>
+<article>
+<h1>ubc-prose</h1>
+<p class="lead">Long text that an AI or a person wrote in Markdown, made safe to show. HTML in the text shows as words.</p>
+<h2 id="not">When not to use it</h2>
+<ul>
+<li>Do not use it for text that you wrote yourself. Write ordinary HTML.</li>
+<li>Do not use it for short answers from many people. Use <a href="ubc-cards.html">ubc-cards</a>.</li>
+<li>Do not use another Markdown package for the words of an AI or of a person. Many of them let HTML, pictures and links through.</li>
+</ul>
+<h2 id="script">Add its script</h2>
+<p>This element is in a file of its own. A page that uses it has one more line in its <code>head</code>.</p>
+<pre><code>&lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;script type=&quot;module&quot; src=&quot;/ui/prose.js&quot;&gt;&lt;/script&gt;</code></pre>
+<h2 id="smallest">The server writes the text</h2>
+<p>Use this way for text that is complete. It works when the script does not load.</p>
+<ol>
+<li>On the server, write <code>import { markdownToHtml } from 'ubc-web-components'</code>.</li>
+<li>Put <code>markdownToHtml(text)</code> inside <code>ubc-prose</code>. Do not escape it again.</li>
+<li>Give the sites and pages that a link can go to: <code>markdownToHtml(text, { links: ['/notes'] })</code>.</li>
+</ol>
+<section class="example">
+<h3>The server wrote it</h3>
+<div class="live wide"><iframe src="examples/prose/smallest.html" title="Example: The server wrote it" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/prose/smallest.html">Open this example alone</a></p>
+<figure class="code">
+<figcaption><span>smallest.html</span> <button type="button" class="quiet" data-copy="code-1" aria-label="Copy smallest.html" hidden>Copy</button></figcaption>
+<pre><code id="code-1">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Feedback on your essay, Writing course&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/prose.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Writing course&quot;&gt;
+    &lt;h1&gt;Feedback on your essay&lt;/h1&gt;
+    &lt;!-- The server wrote what is in ubc-prose, with markdownToHtml(feedback, { heading: 2 }). --&gt;
+    &lt;ubc-prose&gt;&lt;h2 dir=&quot;auto&quot;&gt;What works&lt;/h2&gt;&lt;p dir=&quot;auto&quot;&gt;Your first paragraph says &lt;strong&gt;what you will show&lt;/strong&gt;. Each part then keeps to it.&lt;/p&gt;&lt;h2 dir=&quot;auto&quot;&gt;What to change&lt;/h2&gt;&lt;ol dir=&quot;auto&quot;&gt;&lt;li&gt;Give the year of the study.&lt;/li&gt;&lt;li&gt;Say who took part in it.&lt;/li&gt;&lt;/ol&gt;&lt;/ubc-prose&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</section>
+
+<p>The options of <code>markdownToHtml</code> are <code>links</code>, <code>heading</code>, <code>from</code>, <code>sources</code> and <code>key</code>. The first four are the same as below. In the options, <code>links</code> is a list.</p>
+<p>The <code>key</code> makes the ids unique on the page, such as the id of a message. It has at most 64 letters, digits, <code>_</code> and <code>-</code>. Without it, a source mark is a number with no link.</p>
+<h2 id="text">A script gives the text</h2>
+<ol>
+<li>Set <code>text</code> to the Markdown.</li>
+<li>For a text that arrives in pieces, set <code>writing</code> first. Call <code>add(words)</code> for each piece. Remove <code>writing</code> at the end.</li>
+</ol>
+<section class="example">
+<h3>Markdown from a script</h3>
+<div class="live wide"><iframe src="examples/prose/from-markdown.html" title="Example: Markdown from a script" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/prose/from-markdown.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>from-markdown.html</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy from-markdown.html" hidden>Copy</button></figcaption>
+<pre><code id="code-2">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;An answer, Climate course&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/prose.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;from-markdown.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate course&quot;&gt;
+    &lt;h1&gt;Why does ice matter?&lt;/h1&gt;
+    &lt;ubc-prose links=&quot;/notes&quot; heading=&quot;2&quot;&gt;&lt;p&gt;The answer needs JavaScript.&lt;/p&gt;&lt;/ubc-prose&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>from-markdown.js</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy from-markdown.js" hidden>Copy</button></figcaption>
+<pre><code id="code-3">const prose = document.querySelector('ubc-prose')
+
+// This text is in the script only for the example. In your app, it comes from your server.
+prose.text = `# Ice reflects sunlight
+
+Fresh snow sends back *most* of the light that falls on it. Open water keeps it. The notes for [week 3](/notes/3) say more.
+
+| Surface | Light that it sends back |
+|---|---|
+| Fresh snow | 80 to 90% |
+| Open water | 6% |
+
+This address is not in \`links\`, so it is words: [a report](https://example.com/report).`</code></pre>
+</figure>
+</details>
+</section>
+
+<h2 id="links">Links and pictures</h2>
+<p>A person can press a link only when its address starts with one that you list. This is because an AI can write a link that takes the words of a person to another site.</p>
+<ul>
+<li>List a site, such as <code>https://ubc.ca</code>, or a part of it, such as <code>https://ubc.ca/notes</code>. This allows that page and the pages below it.</li>
+<li>List the pages of your own app too, such as <code>/notes</code>. Do not list <code>/</code> when one of your pages does something when it opens, such as <code>/auth/logout</code>.</li>
+<li>Any other link shows as its words, and then its whole address.</li>
+<li>A link whose words show another address is not a link either.</li>
+<li>A picture shows as its description. It is never loaded.</li>
+</ul>
+<h2 id="sources">Sources</h2>
+<p>The text can cite a source with a mark: <code>[^week3]</code>, or <code>[^week3:2]</code> for the second place in it. The mark becomes a number. The list of sources is at the end of the text.</p>
+<p>For a text from an AI, the list says what your app checked. Set <code>known</code> only for a source that your app found itself, and never from what the AI wrote.</p>
+
+<h2 id="how">How it works</h2>
+<p>Shows long text from an AI or from a person. The text is Markdown, and it is never read as HTML.</p>
+<p>The server can write the finished text with <code>markdownToHtml</code>. The element leaves it as it is, until a script sets <code>text</code> or calls <code>add</code>. A script can also give the Markdown to the element. Both ways make the same page from the same text.</p>
+<p>It reads paragraphs, headings with <code>#</code>, lists, quotes, code, <strong>strong</strong>, <em>emphasis</em>, deleted words, links, tables, rules, maths and source marks. HTML shows as words, and a picture shows as its description. Nothing in the text loads anything.</p>
+
+<h2 id="reference">Reference</h2>
+<h3 id="attributes">Settings</h3>
+<p>Write these in the HTML, as attributes. In a script, each one is also a property: <code>element.writing = true</code>. The value <code>null</code> removes it. For a <code>boolean</code>, write the name alone in the HTML. To turn it off, remove it. The texts <code>"false"</code> and <code>"0"</code> are off too, and the console says so.</p>
+<ubc-table><table aria-labelledby="attributes">
+<thead><tr><th scope="col">Name</th><th scope="col">Value</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>links</code></th><td><code>string</code></td><td>The addresses that a link in the text can start with, with a space between two: &quot;https://ubc.ca/notes /files&quot;. The pages of your own app also need it. The default is none. Any other link shows as its words and its address.</td></tr>
+<tr><th scope="row"><code>heading</code></th><td><code>number</code></td><td>The level of the heading that <code>#</code> makes, from 1 to 6. The default is 3.</td></tr>
+<tr><th scope="row"><code>from</code></th><td><code>&quot;model&quot; | &quot;person&quot;</code></td><td>Who wrote the text. For &quot;person&quot;, the list of sources has no words on trust. The default is &quot;model&quot;.</td></tr>
+<tr><th scope="row"><code>writing</code></th><td><code>boolean</code></td><td>More words will come. What the element cannot judge yet, such as half of a link, waits. Turn it off at the end of the text.</td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="properties">Data</h3>
+<p>Set these in a script. They are not attributes.</p>
+<ubc-table><table aria-labelledby="properties">
+<thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>text</code></th><td><code>string</code></td><td><p>The whole text, as Markdown. When the new text starts with the old one, only the end is new, and a selection stays.</p>
+</td></tr>
+<tr><th scope="row"><code>sources</code></th><td><code>{ id: string; title: string; by?: string; href?: string; known?: boolean; places?: { page?: string; quote?: string; checked?: boolean }[] }[]</code></td><td><p>The sources that the text can cite with a mark, such as <code>[^week3]</code>. Set <code>known</code> only for a source that your app found itself.</p>
+</td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="methods">Methods</h3>
+<ubc-table><table aria-labelledby="methods">
+<thead><tr><th scope="col">Name</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>add()</code></th><td><p>Adds words at the end of the text. Call it for each piece of a reply that arrives.</p>
+</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+<h3 id="slots">Slots</h3>
+<ubc-table><table aria-labelledby="slots">
+<thead><tr><th scope="col">Slot</th><th scope="col">What goes in it</th></tr></thead>
+<tbody>
+<tr><th scope="row">No name</th><td>The text, as the HTML that <code>markdownToHtml</code> made.</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+<h2 id="look">Change its look</h2>
+<p>Set a named value in your own stylesheet. <a href="look.html">The look</a> shows how, with an example.</p>
+
+
+<h3 id="base-values">Base values that it uses</h3>
+<p>Each one changes the whole page. <a href="look.html#base">The look</a> tells what they set.</p>
+<p><code>--ubc-color-focus</code></p>
+</article>
+</ubc-app>
+</body>
+</html>

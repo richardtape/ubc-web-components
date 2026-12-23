@@ -198,7 +198,7 @@ ${content.trim()}
 }
 
 /** The order of the elements in the docs: the page, what it shows, and what people send. A new element is last until it is here. */
-export const order = ['app', 'stage', 'chart', 'cards', 'table', 'message', 'choice', 'writing']
+export const order = ['app', 'stage', 'chart', 'cards', 'table', 'message', 'choice', 'writing', 'prose']
 
 /** Every file that this script makes, by its path. A test compares them with the files on the disk. */
 export async function build(): Promise<Map<string, string>> {
@@ -215,7 +215,8 @@ export async function build(): Promise<Map<string, string>> {
     if (path === 'whole/server.js') continue
     const text = read(`examples/${path}`)
     const dist = `${'../'.repeat(path.split('/').length + 1)}dist/`
-    const note = text.includes('src="/ui/ubc.js"') ? 'These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js.' : 'This address is for this folder only. In your app, write /ui/theme.css.'
+    const names = ['theme.css', 'ubc.js', 'prose.js'].filter((name) => text.includes(`="/ui/${name}"`)).map((name) => `/ui/${name}`)
+    const note = `${['This address is', 'These two addresses are', 'These three addresses are'][names.length - 1]} for this folder only. In your app, write ${names.join(', ').replace(/, ([^,]*)$/, ' and $1')}.`
     files.set(`docs/examples/${path}`, text.replaceAll('="/ui/', `="${dist}`).replace(/^( *)(?=<link rel="stylesheet" href="\.\.\/)/m, `$1<!-- ${note} -->\n$1`))
   }
   for (const name of ['docs.css', 'docs.js']) files.set(`docs/${name}`, read(`pages/${name}`))

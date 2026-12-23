@@ -830,4 +830,9 @@ An element sets these values for the elements inside it. Read them, and do not s
     ubc-choice[kind="rating"] label > input:checked { border-color: Highlight; background: Highlight }
     ubc-choice[kind="rating"] label > input:checked::before { content: "" !important; background: HighlightText }
   }
+
+  /* Text from ubc-prose, before its script loads, and with no add-on for maths and drawings: then the source shows in the code font. */
+  ubc-prose:not(:defined) { display: block }
+  :is(ubc-formula, ubc-diagram, ubc-molecule):not(:defined) { font-family: var(--ubc-code-font, ui-monospace, monospace); overflow-wrap: anywhere }
+  :is(ubc-formula[block], ubc-diagram, ubc-molecule):not(:defined) { display: block; margin-block-end: var(--ubc-space-3); white-space: pre-wrap }
 }

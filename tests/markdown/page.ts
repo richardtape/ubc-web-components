@@ -1,4 +1,6 @@
 // What a test does in the page: it reads one text in both ways, and compares.
+import { define } from '../../src/base.ts'
+import { UbcProse } from '../../src/elements/prose.ts'
 import { GrowingProse } from '../../src/markdown-dom.ts'
 import { markdownToHtml, type ProseOptions } from '../../src/markdown.ts'
 import { wrong } from './allowed.ts'
@@ -31,6 +33,8 @@ function check(text: string, pieces: string[], options: ProseOptions = {}, liste
   if (!whole.isEqualNode(place)) found.push(`not the same:\n  ${whole.innerHTML}\n  ${place.innerHTML}`)
   return [...new Set(found)]
 }
+
+define(UbcProse)
 
 const reader = {
   GrowingProse, markdownToHtml, check, wrong, fromServer,

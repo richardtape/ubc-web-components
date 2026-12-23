@@ -1,9 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
 import { markdownToHtml, readBlocks, type ProseOptions } from '../src/markdown.ts'
+import type { UbcProse } from '../src/elements/prose.ts'
 import type { Source } from '../src/source.ts'
 import type { Reader } from './markdown/page.ts'
 import { open } from './open.ts'
-import { listen } from './pages.ts'
+import { background, checkExamples, listen, settle } from './pages.ts'
 
 declare const reader: Reader
 
@@ -37,11 +38,27 @@ async function attack(page: Page, texts: string[], options: ProseOptions = { lin
       const prose = new reader.GrowingProse(place.appendChild(document.createElement('div')), options)
       for (const letter of text) { prose.add(letter); prose.draw(true) }
       prose.draw(false)
+      // And the element: all at once, and as it arrives.
+      const whole = Object.assign(document.createElement('ubc-prose'), { links: options.links?.join(' '), text })
+      const grows = Object.assign(document.createElement('ubc-prose'), { links: options.links?.join(' '), writing: true })
+      place.append(whole, grows)
+      for (const letter of text) grows.add(letter)
       return bad.length ? [{ text, bad }] : []
     })
   }, { texts, options, listed })
   await page.waitForTimeout(100)
   expect(found).toEqual([])
+  const inElements = await page.evaluate(async (listed) => {
+    const all = [...document.querySelectorAll('ubc-prose')]
+    const bad = () => all.flatMap((each) => reader.wrong(each, (address) => listed.includes(address)))
+    const arriving = bad()
+    for (const each of all) each.writing = false
+    await new Promise((done) => setTimeout(done, 100))
+    // The two differ only in the key that each made for itself.
+    const same = (each: Element) => each.innerHTML.replace(/prose-\d+/g, 'prose')
+    return [...arriving, ...bad(), ...all.filter((each, i) => i % 2 && same(each) !== same(all[i - 1]!)).map((each) => each.text)]
+  }, listed)
+  expect(inElements).toEqual([])
   expect(asked).toEqual([])
   expect(said).toEqual([])
 }
@@ -75,6 +92,8 @@ test.describe('attacks', () => {
       'https://ubс.ca/notes', 'https://ubc。ca/notes', 'https://ubc.ca。evil.example/notes', 'https://ubc.ca%2eevil.example/notes', 'https://ubc.ca\u202e/notes', 'https://ubc.ca/notes/\u202emoc.live', 'https://ubc.ca/notes\u200b', 'https://u\u00adbc.ca/notes', 'https://ubc.ca\\evil.example', 'https://ubc.ca/notes\\..\\auth',
       'https://ubc.ca/notes/a|b', 'https://ubc.ca/notes/{a}', 'https://ubc.ca/notes/a^b', 'https://[::1]/notes']
     for (const address of all) for (const text of [`[a](${address})`, address]) expect(read(text, { links }), text).not.toContain('<a ')
+    // In a language with no spaces, nobody can say where an address alone ends.
+    expect(line('https://ubc.ca/notes，然后看', { links })).toBe('https://ubc.ca/notes，然后看')
     await attack(page, all.flatMap((address) => [`[a](${address})`, `see ${address} here`]))
   })
 
@@ -171,6 +190,11 @@ test.describe('attacks', () => {
     await attack(page, ['```mermaid a\u202eb\u0000c\u200bd\u2028e\u0085f\tg\na\n```', `\`\`\`smiles x${'\u{1f600}'.repeat(150)}\na\n\`\`\``, '```mermaid \u202e\u200b\na\n```'])
   })
 
+  test('a tall pile of accents is cut, so it does not cover the lines above', () => {
+    expect(line(`a${'\u0301'.repeat(100)}b`)).toBe(`a${'\u0301'.repeat(8)}b`)
+    expect(line('`' + `a${'\u0301'.repeat(100)}` + '`')).toBe(`<code>a${'\u0301'.repeat(8)}</code>`)
+  })
+
   test('marks in a name stay those characters: no link and no mark', () => {
     expect(read('```mermaid **bold** [a](https://evil.example) [^week3]\na\n```', { key: 'k' })).toBe('<ubc-diagram name="**bold** [a](https://evil.example) [^week3]">a</ubc-diagram>')
   })
@@ -201,7 +225,7 @@ test.describe('attacks', () => {
 
   test('long texts of repeated marks take under 1 s each', () => {
     test.setTimeout(120_000)
-    const many = ['[', '![', '[a', '[a](', '[a](b', '[a](/', '[^a', '[^a]', ']', '](', '*', '*a ', '**a ', '*a **b ', '*a_ ', '~~a ', '`a', '$a', '$$a', '$$ a\n', '\\(a', '\\[a\n', '\\[ a\n', '\\', '>', '> a\n', '> \n', '- ', '- a\n', '- a\n\n', '  - a\n', '1. a\n   ', '|', '|a', '| a |\n', '|\n|-|\n', '| a |\n|---|\n',
+    const many = ['[', '![', '[a', '[a](', '[a](b', '[a](/', '[^a', '[^a]', ']', '](', '*', '*a ', '**a ', '*a **b ', '*a_ ', '~~a ', '`a', '$a', '$$a', '$$ a\n', '\\(a', '\\[a\n', '\\[ a\n', '\\[\n', '\\', '>', '> a\n', '> \n', '- ', '- a\n', '- a\n\n', '  - a\n', '1. a\n   ', '|', '|a', '| a |\n', '|\n|-|\n', '| a |\n|---|\n',
       '#', '# #', '# a #\n', '# a # ', ' ', '\n', '\t', 'a\n', '-', '- - ', '```\n', '```', '~~~a\n', 'https://', 'https://a ', 'http', 'https://a)', 'https://a....', '(', '((', '[a]((', '\u0301', '\u202e', '\u200b', '\u{1f600}', '\0', '\r', '<', '&', '"', '[^a:1]', '* * ', '**a*', '***a** ', '[*a](/', 'a.a', '[a.aa](/) ']
     const slow: string[] = []
     for (const each of many) for (const [before, after] of [['', ''], ['', 'x'], ['a', '\n\nb'], ['> - ', '](/x)*`$']] as const) {
@@ -213,6 +237,12 @@ test.describe('attacks', () => {
         const time = performance.now() - start
         if (time > 1000) slow.push(`${JSON.stringify(each)}: ${Math.round(time)} ms`)
       }
+    }
+    // One link with very long words, and addresses with a very long end.
+    for (const text of [...['1', '1.', '1.1.1', 'a.', 'a.b', '-', 'é', ' ', '\ufdfa', '.', 'www', ':/'].map((each) => `[${each.repeat(100_000 / each.length)}](/notes)`), ...['.', '(', ')', '(a', '\u0301', '%2'].map((each) => `https://ubc.ca/notes${each.repeat(1900 / each.length)}a `.repeat(50))]) {
+      const start = performance.now()
+      read(text, { links, key: 'k', sources: [{ id: 'a', title: text }] })
+      if (performance.now() - start > 1000) slow.push(`long: ${text.slice(0, 30)}`)
     }
     // Runs of growing length: ` `` ``` …
     for (const mark of ['`', '*', '~', '$', '#', '>', '-']) {
@@ -518,3 +548,173 @@ test.describe('growing', () => {
     expect(found).toEqual([['One: A-->B'], ['One: A-->B'], ['Two: C', 'Two: C\n```x\nD']])
   })
 })
+
+test.describe('ubc-prose', () => {
+  const frames = (page: Page) => settle(page)
+  /** An element in the page, with what a test gives it. */
+  const make = async (page: Page, props: Partial<UbcProse> = {}, inside = '') => {
+    await page.evaluate(([props, inside]) => {
+      const prose = document.createElement('ubc-prose')
+      prose.innerHTML = inside as string
+      document.querySelector('#place')!.replaceChildren(prose)
+      Object.assign(prose, props)
+    }, [props, inside] as const)
+    await frames(page)
+  }
+  const inside = (page: Page) => page.evaluate(() => document.querySelector('ubc-prose')!.innerHTML)
+
+  test('it changes nothing inside it, until something sets text or calls add', async ({ page }) => {
+    await load(page)
+    const said = listen(page)
+    const server = markdownToHtml('# Good\n\nA **clear** answer.[^a]', { key: 'm1' })
+    await make(page, { links: '/notes', heading: 4, writing: true, sources: [] }, server)
+    expect(await inside(page)).toBe(server.replace(/&quot;/g, '"'))
+    await page.evaluate(() => { document.querySelector('ubc-prose')!.text = 'New' })
+    await frames(page)
+    expect(await inside(page)).toBe('<p dir="auto">New</p>')
+    expect(said).toEqual([])
+  })
+
+  test('text and add give the same page, and text gives all of the words', async ({ page }) => {
+    await load(page)
+    await make(page, { text: '# A\n\nOne *two*', links: '/notes', heading: 2 })
+    expect(await inside(page)).toBe('<h2 dir="auto">A</h2><p dir="auto">One <em>two</em></p>')
+    const found = await page.evaluate(async () => {
+      const prose = document.querySelector('ubc-prose')!
+      const [first, second] = prose.children
+      prose.add(' [three](/notes)')
+      // A framework sets the whole text each time. The words that are new are added.
+      prose.text = `${prose.text} four`
+      await new Promise((done) => setTimeout(done, 50))
+      const kept = prose.children[0] === first && prose.children[1] === second
+      const text = prose.text
+      prose.text = ''
+      await new Promise((done) => setTimeout(done, 50))
+      return { kept, text, end: second!.textContent, empty: prose.innerHTML }
+    })
+    expect(found).toEqual({ kept: true, text: '# A\n\nOne *two* [three](/notes) four', end: 'One two three four', empty: '' })
+  })
+
+  test('while writing is on, what nobody can judge yet is held back, and the list of sources comes at the end', async ({ page }) => {
+    await load(page)
+    await make(page, { writing: true, text: 'Ice.[^a] **Snow', sources: [{ id: 'a', title: 'A' }] })
+    expect(await inside(page)).toMatch(/^<p dir="auto">Ice\.<ubc-cite source="a"><a id="cite-(prose-\d+)-1" href="#source-\1-1">1<\/a><\/ubc-cite> <strong>Snow<\/strong><\/p>$/)
+    await page.evaluate(() => { document.querySelector('ubc-prose')!.writing = false })
+    await frames(page)
+    expect(await inside(page)).toContain('**Snow</p><section class="ubc-sources"><h3 lang="en">Sources</h3>')
+  })
+
+  test('sources that come later change the list, and no mark', async ({ page }) => {
+    await load(page)
+    await make(page, { text: 'Ice.[^a]' })
+    expect(await inside(page)).toContain('Source not found.')
+    const kept = await page.evaluate(async () => {
+      const prose = document.querySelector('ubc-prose')!
+      const mark = prose.querySelector('ubc-cite')
+      prose.sources = [{ id: 'a', title: 'A', known: true }]
+      await new Promise((done) => setTimeout(done, 50))
+      return prose.querySelector('ubc-cite') === mark
+    })
+    expect(kept).toBe(true)
+    expect(await inside(page)).toContain('From this app\'s own sources.')
+  })
+
+  test('two texts on one page have different ids', async ({ page }) => {
+    await load(page)
+    const ids = await page.evaluate(async () => {
+      document.querySelector('#place')!.innerHTML = '<ubc-prose></ubc-prose><ubc-prose></ubc-prose>'
+      for (const prose of document.querySelectorAll('ubc-prose')) prose.text = 'a[^a] b[^b]'
+      await new Promise((done) => setTimeout(done, 50))
+      return [...document.querySelectorAll('[id*="-prose-"]')].map(({ id }) => id)
+    })
+    expect(ids).toHaveLength(8)
+    expect(new Set(ids).size).toBe(8)
+  })
+
+  test('from="person" is only that word, and other settings that are wrong are the careful ones', async ({ page }) => {
+    await load(page)
+    for (const [from, words] of [['person', 'Source not found.<'], ['Person', 'The AI named "a".'], ['', 'The AI named "a".']]) {
+      await make(page, { text: '# A\n\na[^a] [b](/notes)', from: from as never, heading: '9' as never })
+      expect(await inside(page)).toContain(words)
+      expect(await inside(page)).toContain('<h3 dir="auto">A</h3>')
+      expect(await inside(page)).toContain('b (/notes)')
+    }
+  })
+
+  test('wrong data warns, and changes nothing', async ({ page }) => {
+    await load(page)
+    const said = listen(page)
+    await make(page, { text: 'One', sources: [{ id: 'a', title: 'A' }] })
+    expect(said).toEqual([])
+    const all = await page.evaluate(async () => {
+      const prose = document.querySelector('ubc-prose')!
+      for (const text of [7, null, undefined, {}]) prose.text = text as never
+      for (const sources of [null, 'a', [{ id: 'a' }], [null], [{ id: 'a b', title: 'x' }]]) prose.sources = sources as never
+      prose.add(undefined as never)
+      const kept = [prose.text, prose.sources.length]
+      prose.sources = [{ id: 'a', title: 'A', places: [{ quote: 'q', checked: true }] }]
+      prose.links = 'ubc.ca'
+      await new Promise((done) => setTimeout(done, 50))
+      return kept
+    })
+    expect(all).toEqual(['One', 1])
+    expect(said.map((each) => each.split(/ JSHandle| <ubc-prose/)[0])).toEqual([
+      '<ubc-prose> text must be text.',
+      '<ubc-prose> sources must be a list of { id, title }. An id has only letters, digits, "_", "." and "-", and at most 64.',
+      '<ubc-prose> a place is checked only when it has a quote and its source is known.',
+      '<ubc-prose> links has an address that lets nothing through. Write it as "https://ubc.ca/notes" or "/notes".',
+    ])
+  })
+
+  test('20 updates in one frame draw once, and a hidden page has the last words when it shows', async ({ page }) => {
+    await load(page)
+    await make(page, { writing: true, text: 'a' })
+    const found = await page.evaluate(async () => {
+      const prose = document.querySelector('ubc-prose')!
+      let changes = 0
+      new MutationObserver((records) => { changes += records.length }).observe(prose, { childList: true, characterData: true, subtree: true })
+      for (let i = 0; i < 20; i++) prose.add(' b')
+      const now = prose.textContent
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+      return { now, after: prose.textContent, changes }
+    })
+    expect(found).toEqual({ now: 'a', after: `a${' b'.repeat(20)}`, changes: 1 })
+    await background(page, true)
+    expect(await page.evaluate(async () => {
+      window.requestAnimationFrame = () => 0
+      const prose = document.querySelector('ubc-prose')!
+      prose.add(' last')
+      await Promise.resolve()
+      await Promise.resolve()
+      return prose.textContent
+    })).toMatch(/ last$/)
+  })
+
+  test('the scripts work in each order, and twice, with nothing in the console', async ({ page }) => {
+    for (const order of [['prose'], ['ubc', 'prose'], ['prose', 'ubc'], ['prose', 'ubc', 'prose?again', 'ubc?again']]) {
+      await open(page, 'tests/markdown/index.html')
+      const said = listen(page)
+      await page.evaluate(() => { document.querySelector('#place')!.innerHTML = '<ubc-prose id="one"><p>Server.</p></ubc-prose><ubc-prose id="two"></ubc-prose><ubc-message>Hello</ubc-message>' })
+      await page.evaluate(() => { Object.assign(document.querySelector('#two')!, { text: 'Early *words*[^a]' }) }) // before the script
+      for (const each of order) await page.addScriptTag({ url: `/ui/${each.replace(/(\?.*)?$/, '.js$1')}`, type: 'module' })
+      await settle(page)
+      expect(await page.locator('#one').innerHTML()).toBe('<p>Server.</p>')
+      expect(await page.locator('#two').innerHTML()).toContain('<p dir="auto">Early <em>words</em><ubc-cite source="a">')
+      expect(await page.evaluate(() => !!document.querySelector('ubc-message')!.shadowRoot)).toBe(order.includes('ubc'))
+      expect(said).toEqual([])
+    }
+  })
+
+  test('without the script, or without an add-on, the source of maths and drawings shows in the code font', async ({ page }) => {
+    const text = 'a $x^2$ b\n\n$$y$$\n\n```mermaid How\nA-->B\n  C\n```\n\n```smiles\nCC\n```'
+    await open(page, 'examples/prose/smallest.html', { script: false })
+    await page.evaluate((html) => { document.querySelector('ubc-prose')!.innerHTML = html }, markdownToHtml(text))
+    const looks = await page.evaluate(() => [document.querySelector('ubc-prose')!, ...document.querySelectorAll('ubc-formula, ubc-diagram, ubc-molecule')].map((each) => {
+      const { display, fontFamily, whiteSpace } = getComputedStyle(each)
+      return `${each.localName} ${display} ${/monospace/.test(fontFamily)} ${whiteSpace}`
+    }))
+    expect(looks).toEqual(['ubc-prose block false normal', 'ubc-formula inline true normal', 'ubc-formula block true pre-wrap', 'ubc-diagram block true pre-wrap', 'ubc-molecule block true pre-wrap'])
+  })
+})
+
+checkExamples(['examples/prose/smallest.html', 'examples/prose/from-markdown.html'])

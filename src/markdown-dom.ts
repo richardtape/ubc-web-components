@@ -27,17 +27,11 @@ function keep(node: ChildNode, before: Part | undefined, after: Part): boolean {
   if (typeof after === 'string') {
     if (node.nodeType !== 3) return false
     const text = node as Text
-    if (after.startsWith(text.data)) {
-      if (after.length > text.length) text.appendData(after.slice(text.length))
-    } else {
-      let same = 0
-      while (text.data[same] === after[same]) same++
-      text.replaceData(same, text.length - same, after.slice(same))
-    }
+    if (!after.startsWith(text.data)) text.data = after
+    else if (after.length > text.length) text.appendData(after.slice(text.length))
     return true
   }
-  if (typeof before !== 'object' || before.tag !== after.tag || node.nodeName.toLowerCase() !== after.tag) return false
-  if (JSON.stringify(before.attrs) !== JSON.stringify(after.attrs)) return false
+  if (typeof before !== 'object' || node.nodeName.toLowerCase() !== after.tag || JSON.stringify([before.tag, before.attrs]) !== JSON.stringify([after.tag, after.attrs])) return false
   if (isWhole(after.tag)) return before.kids[0] === after.kids[0]
   change(node, before.kids, after.kids)
   return true
@@ -47,7 +41,7 @@ function keep(node: ChildNode, before: Part | undefined, after: Part): boolean {
 export class GrowingProse {
   #into: Element
   #options: ProseOptions
-  /** The text from the first block that is not finished, the marks before it, and the number of finished blocks. */
+  /** The text from the first block that is not finished on, the marks before it, and the number of finished blocks. */
   #text = ''
   #marks: Mark[] = []
   #finished = 0
@@ -76,10 +70,11 @@ export class GrowingProse {
     if (!open) parts.push(...sourceList(marks, this.#options))
     change(this.#into, this.#parts, parts, this.#finished)
     // A complete text can still get more words, and then a line that shows as words can become a table. So only an open one is finished.
-    const count = open && blocks.length ? blocks.length - (this.#text.includes('\n', blocks.at(-1)!.at) ? 1 : 2) : 0
+    const lines = this.#text.split('\n')
+    const count = open && blocks[0] ? blocks.length - (blocks.at(-1)!.at < lines.length - 1 ? 1 : 2) : 0
     if (count > 0) {
       this.#marks = marks.slice(0, blocks[count - 1]!.marks)
-      this.#text = this.#text.slice(blocks[count]!.at)
+      this.#text = lines.slice(blocks[count]!.at).join('\n')
       this.#finished += count
       parts.splice(0, count)
     }

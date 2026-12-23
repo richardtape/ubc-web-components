@@ -24,6 +24,10 @@ const sources: Source[] = [{ id: 'week3', title: 'Week 3 notes', known: true, pl
 const options: ProseOptions = { links: ['/notes'], heading: 4, sources, key: 'm12', from: 'model' }
 const html: string = markdownToHtml('Ice.[^week3]', options)
 document.title = html
+const prose = document.querySelector('ubc-prose')!
+prose.sources = sources
+prose.writing = true
+prose.add('More words')
 
 // @ts-expect-error A count is not a date, so the types are not all `any`.
 chart!.rows = [{ label: 'One', count: new Date() }]

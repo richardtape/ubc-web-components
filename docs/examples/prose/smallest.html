@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Feedback on your essay, Writing course</title>
+  <!-- These three addresses are for this folder only. In your app, write /ui/theme.css, /ui/ubc.js and /ui/prose.js. -->
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+  <script type="module" src="../../../dist/prose.js"></script>
+</head>
+<body>
+  <ubc-app name="Writing course">
+    <h1>Feedback on your essay</h1>
+    <!-- The server wrote what is in ubc-prose, with markdownToHtml(feedback, { heading: 2 }). -->
+    <ubc-prose><h2 dir="auto">What works</h2><p dir="auto">Your first paragraph says <strong>what you will show</strong>. Each part then keeps to it.</p><h2 dir="auto">What to change</h2><ol dir="auto"><li>Give the year of the study.</li><li>Say who took part in it.</li></ol></ubc-prose>
+  </ubc-app>
+</body>
+</html>

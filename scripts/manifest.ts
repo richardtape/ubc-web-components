@@ -59,12 +59,23 @@ function valuesOf(tag: string, source: string, all: Value[]): Entry[] {
     .map(({ name, default: value, description }) => ({ name, description, default: value }))
 }
 
-/** Puts the shape of an exported type where its name is, because a reader of the manifest does not have the source. */
+/** Puts the shape of an exported type where its name is, because a reader of the manifest does not have the source.
+ * The type is in the file of the element or in a file that it imports. It can have more than one line, comments, and another such type in it. */
 function spellOut(type: string, source: string): string {
   const [, name, list = ''] = /^(\w+)(\[\])?$/.exec(type) ?? []
-  const shape = name && new RegExp(`export type ${name} = (.+)`).exec(source)?.[1]
-  return shape ? `${shape}${list}` : type
+  if (!name) return type
+  const files = [source, ...[...source.matchAll(/from '\.\.\/([\w-]+\.ts)'/g)].map((match) => read(`src/${match[1]}`))]
+  const shape = files.map((file) => new RegExp(`^export type ${name} = (\\{\\n[^]*?^\\}|.+)`, 'm').exec(file)?.[1]).find(Boolean)
+  if (!shape?.includes('\n')) return shape ? `${shape}${list}` : type
+  const lines = shape.replace(/\/\*[^]*?\*\/|\/\/.*/g, '').split('\n').slice(1, -1).map((line) => line.trim()).filter(Boolean)
+  return `{ ${lines.map((line) => line.replace(/: (\w+(?:\[\])?)$/, (_, inner: string) => `: ${spellOut(inner, files.join('\n'))}`)).join('; ')} }${list}`
 }
+
+/** The scripts of a page, and the elements that each defines. */
+const scripts = ['ubc', 'prose'].map((name) => ({
+  path: `dist/${name}.js`,
+  elements: [...read(`src/${name === 'ubc' ? 'index' : name}.ts`).matchAll(/from '\.\/(elements\/[\w-]+\.ts)'/g)].map((match) => `src/${match[1]}`),
+}))
 
 /** The members of each class that a page can use. The analyser also gives private parts, and properties of other objects. */
 function publicMembers(ts: any, file: any): Set<string> {
@@ -113,15 +124,17 @@ export async function makeManifest() {
     }
     return element
   })
-  const path = 'dist/ubc.js'
   return {
     schemaVersion: '1.0.0',
     readme: 'README.md',
-    // The page loads this one file, and it defines all the elements. It exports nothing to import.
-    modules: [{
-      kind: 'javascript-module', path, declarations: elements,
-      exports: elements.map(({ name, tagName }) => ({ kind: 'custom-element-definition', name: tagName, declaration: { name, module: path } })),
-    }],
+    // A page loads these files, and each defines its elements. An app imports nothing from them.
+    modules: scripts.map(({ path, elements: own }) => {
+      const declarations = elements.filter((_, i) => own.includes(paths[i]!))
+      return {
+        kind: 'javascript-module', path, declarations,
+        exports: declarations.map(({ name, tagName }) => ({ kind: 'custom-element-definition', name: tagName, declaration: { name, module: path } })),
+      }
+    }),
   }
 }
 

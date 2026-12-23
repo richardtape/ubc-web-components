@@ -20,7 +20,10 @@ const forAgents = ['SKILL.md', 'GUIDE.md']
 const words = [...forAgents, 'README.md']
 
 const plain = (html: string) => html.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&')
-const elements = (): ElementDoc[] => elementsOf(JSON.parse(read('custom-elements.json')) as Manifest)
+const manifest = () => JSON.parse(read('custom-elements.json')) as Manifest
+const elements = (): ElementDoc[] => elementsOf(manifest())
+/** The elements in ubc.js. SKILL.md and GUIDE.md are about these. The chat elements have a guide of their own. */
+const core = (): ElementDoc[] => elementsOf({ ...manifest(), modules: manifest().modules.filter(({ path }) => path === 'dist/ubc.js') })
 /** The sections of GUIDE.md, by the name of their element. */
 const sections = () => new Map(read('GUIDE.md').split(/^## /m).slice(1).map((text) => [text.slice(0, text.indexOf('\n')), text] as const))
 const tidy = (text: string) => text.split('\n').map((line) => line.trim()).filter(Boolean).join('\n')
@@ -38,7 +41,7 @@ test.describe('the files', () => {
 
   test('each attribute, property, method and event of the source is in the reference, and nothing else is', () => {
     const all = elements()
-    expect(all.map(({ tagName }) => tagName)).toEqual(find('src/elements/*.ts').map((path) => `ubc-${path.split('/').at(-1)!.replace('.ts', '')}`))
+    expect(all.map(({ tagName }) => tagName).sort()).toEqual(find('src/elements/*.ts').map((path) => `ubc-${path.split('/').at(-1)!.replace('.ts', '')}`))
     for (const { tagName, attributes, members, events } of all) {
       const file = `elements/${tagName.replace('ubc-', '')}`
       const source = read(`src/${file}.ts`)
@@ -52,6 +55,15 @@ test.describe('the files', () => {
       expect(members.filter((member) => member.attribute).map(({ name, attribute }) => [attribute, name]), `${tagName}: settings`).toEqual(attributes.map(({ name, fieldName }) => [name, fieldName]))
       expect(events.map(({ name }) => name).sort(), `${tagName}: events`).toEqual([...new Set([...source.matchAll(/\.send(?:<.*?>)?\('(ubc-\w+)'/g)].map((match) => match[1]!))].sort())
     }
+  })
+
+  test('the reference has each element in the module of the script that defines it, and spells out the types that it names', () => {
+    const tags = Object.fromEntries(manifest().modules.map(({ path, declarations }) => [path, declarations.map(({ tagName }) => tagName)]))
+    expect(tags['dist/prose.js']).toEqual(['ubc-prose'])
+    expect(tags['dist/ubc.js']).toHaveLength(8)
+    for (const [path, all] of Object.entries(tags)) for (const tag of all) expect(read(path)).toContain(`"${tag}"`)
+    expect(elements().find(({ tagName }) => tagName === 'ubc-prose')!.members.find(({ name }) => name === 'sources')!.type!.text).toBe(
+      '{ id: string; title: string; by?: string; href?: string; known?: boolean; places?: { page?: string; quote?: string; checked?: boolean }[] }[]')
   })
 
   test('each public thing has a description, and is in the page of its element', () => {
@@ -182,7 +194,7 @@ test.describe('the files', () => {
     const text = read('SKILL.md')
     expect(text.length).toBeLessThanOrEqual(4000)
     expect(text).toMatch(/^---\nname: [a-z-]+\ndescription: "?Use when /)
-    for (const { tagName } of elements()) expect(text).toContain(tagName)
+    for (const { tagName } of core()) expect(text).toContain(tagName)
     // One page is complete. The others have the same head, so only what comes after it is there.
     const head = (html: string) => html.split('</script>\n')[0]!.replace(/<title>.*/, '')
     const phone = read('examples/whole/phone.html')
@@ -199,8 +211,8 @@ test.describe('the files', () => {
   test('GUIDE.md has one short section for each element, in the order of the docs', () => {
     const text = read('GUIDE.md')
     expect(text.length).toBeLessThanOrEqual(8000)
-    expect([...sections().keys()]).toEqual(order.map((name) => `ubc-${name}`))
-    expect([...sections().keys()].sort()).toEqual(elements().map(({ tagName }) => tagName).sort())
+    expect([...sections().keys()]).toEqual(order.map((name) => `ubc-${name}`).filter((name) => core().some(({ tagName }) => tagName === name)))
+    expect([...sections().keys()].sort()).toEqual(core().map(({ tagName }) => tagName).sort())
     for (const [name, section] of sections()) {
       expect(section.length, name).toBeLessThanOrEqual(1650)
       expect(section, `${name} has an example`).toContain('```')
@@ -216,7 +228,7 @@ test.describe('the files', () => {
     /** The data of another element, in a section that shows it. */
     const ofAnother: Record<string, string[]> = { 'ubc-stage': ['rows', 'label', 'count'] }
     const wordsOf = (code: string) => code.match(/(?<![\w-])[A-Za-z][\w-]*/g) ?? []
-    for (const { tagName, attributes, members, events, slots } of elements()) {
+    for (const { tagName, attributes, members, events, slots } of core()) {
       const section = sections().get(tagName)!
       const spans = [...section.replace(/```[\s\S]*?```/g, '').matchAll(/`([^`]+)`/g)].map((match) => match[1]!)
       // The slot with no name has no name to look for. The examples show it.
@@ -255,8 +267,7 @@ test.describe('the files', () => {
     // The test of the build puts removed-element.js there for a moment.
     expect(files.filter((path) => !path.endsWith('.d.ts') && path !== 'dist/removed-element.js'))
       .toEqual(['dist/node.js', 'dist/prose.js', 'dist/scripts/check-theme.js', 'dist/theme.css', 'dist/ubc.js'])
-    // The limit of prose.js is 10,000 when ubc-cite is in it.
-    for (const [name, most] of [['ubc', 40_000], ['prose', 8_000]] as const) {
+    for (const [name, most] of [['ubc', 40_000], ['prose', 10_000]] as const) {
       const script = read(`dist/${name}.js`)
       expect(gzipSync(script).length, name).toBeLessThan(most)
       expect(script, name).not.toMatch(/\/\*\*|\bimport\b[^(]/)
@@ -292,7 +303,7 @@ test.describe('the files', () => {
 })
 
 test('the parts and the slots of each element are the ones in the reference', async ({ page }) => {
-  await visit(page, 'examples/app/smallest.html')
+  await visit(page, 'examples/prose/smallest.html') // it loads every script
   for (const { tagName, slots, cssParts } of elements()) {
     const found = await page.evaluate((tag) => {
       const element = document.createElement(tag) as HTMLElement & { rows?: unknown }

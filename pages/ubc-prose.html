@@ -1,0 +1,39 @@
+<h1>ubc-prose</h1>
+<p class="lead">Long text that an AI or a person wrote in Markdown, made safe to show. HTML in the text shows as words.</p>
+<h2 id="not">When not to use it</h2>
+<ul>
+<li>Do not use it for text that you wrote yourself. Write ordinary HTML.</li>
+<li>Do not use it for short answers from many people. Use <a href="ubc-cards.html">ubc-cards</a>.</li>
+<li>Do not use another Markdown package for the words of an AI or of a person. Many of them let HTML, pictures and links through.</li>
+</ul>
+<h2 id="script">Add its script</h2>
+<p>This element is in a file of its own. A page that uses it has one more line in its <code>head</code>.</p>
+<!-- part prose/smallest.html | /ui/ubc.js | /ui/prose.js -->
+<h2 id="smallest">The server writes the text</h2>
+<p>Use this way for text that is complete. It works when the script does not load.</p>
+<ol>
+<li>On the server, write <code>import { markdownToHtml } from 'ubc-web-components'</code>.</li>
+<li>Put <code>markdownToHtml(text)</code> inside <code>ubc-prose</code>. Do not escape it again.</li>
+<li>Give the sites and pages that a link can go to: <code>markdownToHtml(text, { links: ['/notes'] })</code>.</li>
+</ol>
+<!-- live prose/smallest.html wide | The server wrote it -->
+<p>The options of <code>markdownToHtml</code> are <code>links</code>, <code>heading</code>, <code>from</code>, <code>sources</code> and <code>key</code>. The first four are the same as below. In the options, <code>links</code> is a list.</p>
+<p>The <code>key</code> makes the ids unique on the page, such as the id of a message. It has at most 64 letters, digits, <code>_</code> and <code>-</code>. Without it, a source mark is a number with no link.</p>
+<h2 id="text">A script gives the text</h2>
+<ol>
+<li>Set <code>text</code> to the Markdown.</li>
+<li>For a text that arrives in pieces, set <code>writing</code> first. Call <code>add(words)</code> for each piece. Remove <code>writing</code> at the end.</li>
+</ol>
+<!-- live prose/from-markdown.html wide | Markdown from a script -->
+<h2 id="links">Links and pictures</h2>
+<p>A person can press a link only when its address starts with one that you list. This is because an AI can write a link that takes the words of a person to another site.</p>
+<ul>
+<li>List a site, such as <code>https://ubc.ca</code>, or a part of it, such as <code>https://ubc.ca/notes</code>. This allows that page and the pages below it.</li>
+<li>List the pages of your own app too, such as <code>/notes</code>. Do not list <code>/</code> when one of your pages does something when it opens, such as <code>/auth/logout</code>.</li>
+<li>Any other link shows as its words, and then its whole address.</li>
+<li>A link whose words show another address is not a link either.</li>
+<li>A picture shows as its description. It is never loaded.</li>
+</ul>
+<h2 id="sources">Sources</h2>
+<p>The text can cite a source with a mark: <code>[^week3]</code>, or <code>[^week3:2]</code> for the second place in it. The mark becomes a number. The list of sources is at the end of the text.</p>
+<p>For a text from an AI, the list says what your app checked. Set <code>known</code> only for a source that your app found itself, and never from what the AI wrote.</p>
