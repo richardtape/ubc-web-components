@@ -110,6 +110,30 @@ test('lists that are not text keep their own look: links in ubc-app, and cards t
   expect(await styles(page, 'ubc-cards li:last-child', 'margin-top', 'max-width')).toEqual(['0px', 'none'])
 })
 
+test('paragraphs in an item of a list have a space between them, and none at its start or its end', async ({ page }) => {
+  await visit(page, reading)
+  const list = (items: string) => page.evaluate((items) => {
+    document.querySelector('main')!.innerHTML = `<p>Before</p><ul>${items}</ul><p>After</p>`
+    // The space between each line of text and the next one.
+    const lines = [...document.querySelectorAll('main > p, li, li > p')].flatMap((el) => [...el.childNodes]).filter((node) => node.nodeType === 3 && node.textContent!.trim()).map((node) => {
+      const range = document.createRange()
+      range.selectNodeContents(node)
+      return range.getBoundingClientRect().top
+    }).sort((a, b) => a - b)
+    return lines.slice(1).map((top, i) => Math.round(top - lines[i]!))
+  }, items)
+  const [before, between, after] = await list('<li>One</li><li>Two</li>')
+  const oneLine = await page.locator('li').first().evaluate((el) => el.getBoundingClientRect().height)
+  // As the Markdown reader writes it: words, then paragraphs.
+  const [start, first, second, next, , , end] = await list('<li>One<p>More</p><p>Last</p></li><li>Two<p>More</p><p>Last</p></li>')
+  expect([start, next, end]).toEqual([before, between, after])
+  for (const space of [first!, second!]) expect(Math.abs(space - oneLine - 8)).toBeLessThanOrEqual(1)
+  // As other tools write it: paragraphs alone.
+  const [start2, first2, next2, , end2] = await list('<li><p>One</p><p>Last</p></li><li><p>Two</p><p>Last</p></li>')
+  expect([start2, next2, end2]).toEqual([before, between, after])
+  expect(Math.abs(first2! - oneLine - 8)).toBeLessThanOrEqual(1)
+})
+
 test('a join code has no background and no space around it', async ({ page }) => {
   for (const [path, code] of [['examples/app/presenter.html', 'code.join-code'], ['examples/themes/default/projector.html', '[slot="aside"] code']] as const) {
     await visit(page, path)

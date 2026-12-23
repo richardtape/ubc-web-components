@@ -33,7 +33,7 @@ Layer 2: shared parts
   --ubc-subheading-weight | var(--ubc-heading-weight, 800) | The weight of h2 to h6.
   --ubc-subheading-letter-spacing | -0.01em | The letter spacing of h2 to h6.
   --ubc-prose-width | 68ch | The widest that a line of text becomes: a paragraph, an item of a list, a quotation or code.
-  --ubc-code-font | ui-monospace, monospace | The typeface of code and of keys.
+  --ubc-code-font | ui-monospace, SFMono-Regular, Menlo, Consolas, monospace | The typeface of code and of keys.
   --ubc-code-background | var(--ubc-color-surface) | The background of code.
   --ubc-quote-edge | var(--ubc-color-line) | The line beside a quotation.
   --ubc-callout-background | var(--ubc-color-surface) | The background of a callout.
@@ -525,7 +525,10 @@ An element sets these values for the elements inside it. Read them, and do not s
      makes into columns can be as wide as the page. */
   :where(ul, ol) { margin-block: 0 var(--ubc-space-3); padding-inline-start: 1.5em }
   :where(li) { max-inline-size: calc(var(--ubc-prose-width, 68ch) - 1.5em) }
-  :where(li + li, li > :is(ul, ol)) { margin-block-start: 0.375em }
+  /* The space above a paragraph in an item is the same as the space between two items. So when an item starts with a paragraph,
+     the two become one, and when it starts with words, the paragraph after them has its space. */
+  :where(li + li, li > :is(p, ul, ol)) { margin-block-start: var(--ubc-space-2) }
+  :where(li > p) { margin-block-end: var(--ubc-space-2) }
   :where(li)::marker { color: var(--ubc-color-muted) }
   :where(dl) { margin-block: 0 var(--ubc-space-3) }
   :where(dt) { font-weight: 650 }
@@ -543,7 +546,7 @@ An element sets these values for the elements inside it. Read them, and do not s
   :where(del) { color: var(--ubc-color-muted) }
 
   /* Forced colours leave out a background and draw a transparent edge. So code has that edge. */
-  :where(code, kbd, pre:not(:has(> code))) { font-family: var(--ubc-code-font, ui-monospace, monospace); font-size: 0.875em }
+  :where(code, kbd, pre:not(:has(> code))) { font-family: var(--ubc-code-font, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace); font-size: 0.875em }
   :where(code, pre) { border: 1px solid transparent; border-radius: min(0.25rem, var(--ubc-radius)); background: var(--ubc-code-background, var(--ubc-color-surface)) }
   :where(code) { padding: 0.125em 0.3em; -webkit-box-decoration-break: clone; box-decoration-break: clone }
   :where(pre) { padding: var(--ubc-space-3); white-space: pre-wrap; tab-size: 2 }
@@ -688,6 +691,7 @@ An element sets these values for the elements inside it. Read them, and do not s
     list-style: none;
   }
   ubc-cards > :is(ul, ol) > li { max-inline-size: none; margin: 0; text-align: start; padding-block: 0.6em 0.8em; padding-inline: var(--ubc-cards-padding, 0px); border-block-start: 1px solid var(--ubc-cards-line, var(--ubc-color-line)); border-radius: var(--ubc-cards-radius, 0px); background: var(--ubc-cards-background, transparent); font-weight: var(--ubc-cards-weight, 600); text-wrap: pretty }
+  ubc-cards > :is(ul, ol) > li > p:first-child { margin-block-start: 0 }
   ubc-cards > :is(ul, ol) small { display: block; margin-block-start: 0.15em; font-size: max(min(24px, var(--ubc-stage-size, var(--ubc-text-m))), 0.6em); font-weight: 400; color: var(--ubc-color-muted) }
 
   /* ubc-message: the page owns the words. The first words of "empty" are the largest. */
