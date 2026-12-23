@@ -85,7 +85,7 @@ export class UbcMessage extends UbcElement {
     if (isToggled) this.#hidItself = false // the app decides now
     else if (hasNews) this.#comeBack()
     if (hasNews) this.#isNew = true
-    if (isToggled) this.#showAgain()
+    if (isToggled) this.#startAgain()
     this.changed()
   })
   #hold = () => this.#runClock()
@@ -124,20 +124,23 @@ export class UbcMessage extends UbcElement {
 
   /**
    * Whether the message is hidden. A "saved" message sets this when its 6 s are over.
-   * Set it to `false` each time something is saved: a "saved" message is then said again, and has all of its 6 s, also when it still shows.
-   * A message of another kind that shows already does not change.
+   * Set it to `false` each time something is saved. A message that went shows again, and a screen reader says it.
+   * A "saved" message that still shows has all of its 6 s again, and is not said again.
+   * Do not set it in a function that draws the page again and again.
    */
   get hidden(): boolean | 'until-found' { return super.hidden }
   set hidden(value: boolean | 'until-found') {
     super.hidden = value
-    this.#showAgain() // a message that shows has no attribute to remove, so the observer sees nothing
+    this.#startAgain() // a message that shows has no attribute to remove, so the observer sees nothing
   }
 
-  /** The app said `hidden = false`. Only a saved message starts again: the others do not go, so there is nothing to say twice. */
-  #showAgain(): void {
-    if (this.hidden || this.getAttribute('kind') !== 'saved') return
-    this.#isNew = true
-    this.changed()
+  /** The app said `hidden = false`. A clock that runs has all of its time again. It is silent, because an app can draw its page each second. */
+  #startAgain(): void {
+    if (this.hidden || this.#left === undefined) return
+    clearTimeout(this.#timer)
+    this.#timer = undefined
+    this.#left = time
+    this.#runClock()
   }
 
   /** Takes away the `hidden` of this element, and never the one of the app. */
@@ -210,6 +213,7 @@ export class UbcMessage extends UbcElement {
         if (this.hidden) return // the app was first
         super.hidden = true
         this.#hidItself = true
+        this.#isNew = true // when it shows again
         this.#changes.takeRecords() // its own change is not news from the app
       }
     }, Math.max(0, this.#left))

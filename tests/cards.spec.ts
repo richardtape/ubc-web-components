@@ -160,20 +160,52 @@ test.describe('what people wrote', () => {
     await expect(cards(page)).toHaveText(['Fine'], { useInnerText: true })
   })
 
-  test('1 and "1" are two cards, each with its own id, and a warning says so', async ({ page }) => {
+  test('1 and then "1" is the same card: its focus, its state and its place stay, and its event has the last id', async ({ page }) => {
     const said = listen(page)
     await visit(page, presenter)
     await record(page, 'ubc-hide')
-    for (let i = 0; i < 2; i++) await set(page, [{ id: 1, text: 'Number' }, { id: '1', text: 'Words' }])
-    await expect(cards(page)).toHaveCount(2)
-    await card(page, 'Words').getByRole('button').click()
-    await card(page, 'Number').getByRole('button').click()
-    expect(await heard(page)).toEqual([{ id: '1', hidden: true }, { id: 1, hidden: true }])
-    expect(said).toEqual([expect.stringContaining('as a number and as text')])
-    await set(page, [{ id: '1', text: 'Words' }])
-    await expect(cards(page)).toHaveCount(1)
-    await card(page, 'Words').getByRole('button').click()
-    expect((await heard(page)).at(-1)).toEqual({ id: '1', hidden: true })
+    await set(page, [{ id: 1, text: 'One' }, { id: 2, text: 'Two', hidden: 1 }])
+    await card(page, 'One').getByRole('button').focus()
+    await cards(page).evaluateAll((all) => Object.assign(window, { all }))
+    await set(page, [{ id: '1', text: 'One' }, { id: '2', text: 'Two', hidden: true }])
+    expect(await cards(page).evaluateAll((all) => all.every((each, i) => each === (window as unknown as { all: Element[] }).all[i]))).toBe(true)
+    expect(await focused(page)).toBe('Hide “One”')
+    await expect(card(page, 'Two').getByText('Hidden', { exact: true })).toBeVisible()
+    await card(page, 'One').getByRole('button').click()
+    await set(page, [{ id: 1, text: 'One', hidden: 1 }, { id: 2, text: 'Two', hidden: 1 }])
+    await expect(page.locator('ubc-cards .voice').last()).toHaveText('Hidden: “One”')
+    await page.waitForTimeout(600)
+    await card(page, 'One').getByRole('button').click()
+    expect(await heard(page)).toEqual([{ id: '1', hidden: true }, { id: 1, hidden: false }])
+    expect(said).toEqual([])
+  })
+
+  test('a card whose id changes from 1 to "1" is not a new card for a screen reader', async ({ page }) => {
+    await stopClock(page)
+    await visit(page, presenter)
+    await pass(page, 200)
+    const voice = page.locator('ubc-cards .voice').first()
+    await set(page, [{ id: 1, text: 'One' }, { id: 2, text: 'Two' }])
+    await pass(page, 200)
+    await expect(voice, 'they are new on this page').toHaveText('New answers: 2. 2 in all.')
+    await set(page, [{ id: '1', text: 'One' }, { id: '2', text: 'Two' }])
+    await pass(page, 8000) // the old words go after 7 s, and new ones come after 5 s
+    await expect(voice).toHaveText('')
+  })
+
+  test('1 and "1" in one list are both drawn, with a warning, and the hidden one never shows', async ({ page }) => {
+    const said = listen(page)
+    await visit(page, phone)
+    for (const [first, second] of [[1, '1'], ['1', 1]]) {
+      await set(page, [{ id: first, text: 'Fine' }, { id: second, text: 'Fine too' }])
+      await expect(cards(page)).toHaveText(['Fine', 'Fine too'], { useInnerText: true })
+      for (const isFirst of [true, false]) {
+        await set(page, [{ id: first, text: isFirst ? 'RUDE' : 'Fine', hidden: isFirst }, { id: second, text: isFirst ? 'Fine' : 'RUDE', hidden: !isFirst }])
+        await expect(cards(page)).toHaveText(['Fine'], { useInnerText: true })
+        expect(await page.locator('ubc-cards').evaluate((el) => el.shadowRoot!.innerHTML)).not.toContain('RUDE')
+      }
+    }
+    expect(said.filter((each) => each.includes('as a number and as text'))).toHaveLength(1)
   })
 
   test('any value of hidden but false, 0 and nothing hides the card', async ({ page }) => {

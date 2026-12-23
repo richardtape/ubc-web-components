@@ -274,6 +274,8 @@ export class UbcTable extends UbcElement {
   /** The data in the table now, and the data that the app gave since the last drawing. */
   #data: Data | undefined
   #next: Partial<Data> = {}
+  /** The columns that had a warning about a value. Live data has other wrong rows each time. */
+  #saidWrong = new Set<string>()
   /** The last rows were of the wrong shape, and there are no good ones to show. */
   #isRefused = false
   /** The app gave rows, or the page has its own table. */
@@ -448,6 +450,9 @@ export class UbcTable extends UbcElement {
         const wrong = rows.filter((row) => isWrong(row[each]))
         if (!wrong.length) continue
         unclear.add(key)
+        const about = JSON.stringify([key, each])
+        if (this.#saidWrong.has(about)) continue
+        this.#saidWrong.add(about)
         const what = each === key ? 'cannot show' : `cannot sort by “${each}”, which is`
         this.warn(`${what} ${kindOfWrong(wrong[0]![each])} in the column “${label}”, in ${wrong.slice(0, 5).map(nameOf).join(', ')}. ${each === key ? 'The cell is empty, and the' : 'The'} column does not sort. Give text, a number, true, false, a Date or null.`)
       }

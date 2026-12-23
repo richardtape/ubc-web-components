@@ -198,6 +198,11 @@ test.describe('its data', () => {
     expect(await seen(page)).toHaveLength(21)
     expect(said).toEqual([expect.stringMatching(/“Student”.*row 1\b/), expect.stringMatching(/“Grade”.*“r0”.*“r4”/)])
     expect(said[1]).not.toContain('“r5”')
+    await give(page, null, [{ who: 'Ada', grade: 1 }, { who: 'Bo', grade: { points: 9 } }])
+    await give(page, columns.map((each) => ({ ...each, label: `${each.label} now` })), [{ who: ['Cy'], grade: NaN }])
+    expect(said, 'other rows are not a new warning').toHaveLength(2)
+    await give(page, null, [{ who: 'Ada', place: ['x'] }])
+    expect(said, 'another column is').toHaveLength(3)
   })
 
   test('a value for `sort` that it cannot use takes the sort button away, and the words stay', async ({ page }) => {

@@ -36,6 +36,8 @@ function scrollerOf(element: Element): Element {
 
 type Card = HTMLLIElement & {
   parts: { text: HTMLElement; about: HTMLElement; last: HTMLElement; by: HTMLElement; hide: HTMLButtonElement; show: HTMLButtonElement }
+  /** Its id, as the app gave it last. */
+  given: CardItem['id']
   /** What the card shows now. It is undefined before the first drawing. */
   isHiddenNow: boolean | undefined
   /** The start of its words, in quotes. */
@@ -57,7 +59,7 @@ type Card = HTMLLIElement & {
  * @element ubc-cards
  * @attr {boolean} moderate - Adds a button to hide or show each card, and shows the hidden ones. Use it only on a page that the class does not see.
  * @attr {string} unit - What people wrote, in the plural. The default is "answers". It changes "New answers" and "No answers yet.", and it is the name of the list.
- * @fires {CustomEvent<{ id: string | number, hidden: boolean }>} ubc-hide - A person pressed Hide or Show. `id` is as `items` has it: a number stays a number. The card does not change until `items` says so. A double-click on one card, or a held key, sends one event. A second tap on Hide before `items` changes sends the same again.
+ * @fires {CustomEvent<{ id: string | number, hidden: boolean }>} ubc-hide - A person pressed Hide or Show. `id` is as the app gave it last: a number stays a number. The card does not change until `items` says so. A double-click on one card, or a held key, sends one event. A second tap on Hide before `items` changes sends the same again.
  * @fires {CustomEvent<null>} ubc-refit - The list needs more or less space. `<ubc-stage>` uses it.
  * @slot - What shows until `items` is set.
  * @slot empty - What shows when there are no cards. The default is "No answers yet."
@@ -130,11 +132,11 @@ export class UbcCards extends UbcElement {
   #empty = document.createElement('div')
   #none = document.createElement('p')
   /** Each card that was here before, so that a card is new only once. */
-  #known: Set<CardItem['id']> | undefined
+  #known: Set<string> | undefined
   #arrived = 0
   #arrivals = makeVoice('status', 5000)
   /** The cards that a person pressed, and that did not change yet, with the start of their words. */
-  #pressed = new Map<CardItem['id'], string>()
+  #pressed = new Map<string, string>()
   #results: string[] = []
   /** What the last click in the list was on. */
   #clicked: EventTarget | null = null
@@ -166,7 +168,7 @@ export class UbcCards extends UbcElement {
 
   /**
    * The cards, in the order to show them. Send a page that the class sees only the cards that the class may see.
-   * `id` is a string or a number, and each card has its own. 1 and "1" are two cards.
+   * `id` is a string or a number, and each card has its own. 1 and "1" are the same id.
    * A card with `hidden` shows only with the attribute `moderate`. `false`, 0, `null` and no value mean that it is not hidden. Any other value hides it.
    * An item that is not right is left out, and the others are drawn. A value that is not a list draws no cards.
    * The first list that has something in it is not announced. The cards that come after it are.
@@ -178,7 +180,7 @@ export class UbcCards extends UbcElement {
     if (all !== value) this.warn('items must be a list. It draws no cards now.')
     const good = (all as CardItem[]).filter(isItem)
     if (good.length < all.length) this.warn('left out an item that is not { id: string | number, text: string, by?: string, hidden?: boolean }.')
-    if (new Set(good.map(({ id }) => id)).size > new Set(good.map(({ id }) => String(id))).size) this.warn('has the same id as a number and as text, such as 1 and "1". They are two cards. If they are one answer, give its id in one way.')
+    if (new Set(good.map(({ id }) => id)).size > new Set(good.map(({ id }) => String(id))).size) this.warn('has the same id as a number and as text, such as 1 and "1". These are one id, and each card needs its own.')
     this.#items = good.map(({ id, text, by, hidden }) => ({ id, text, by, hidden: isHidden(hidden) }))
     this.changed()
   }
@@ -201,11 +203,11 @@ export class UbcCards extends UbcElement {
       this.#all.ariaLabel = `${unit[0]!.toUpperCase()}${unit.slice(1)}`
       this.#choose(items.length)
       this.#list.classList.toggle('moderate', canModerate)
-      drawEach(this.#list, items, ({ id }) => JSON.stringify(id), (key) => this.#make(JSON.parse(key)), (card, item) => this.#update(card, item, canModerate))
+      drawEach(this.#list, items, ({ id }) => String(id), (id) => this.#make(id), (card, item) => this.#update(card, item, canModerate))
       this.send('ubc-refit', null)
     }))
     for (const [id, start] of this.#pressed)
-      if (!items.some((item) => item.id === id)) {
+      if (!items.some((item) => String(item.id) === id)) {
         this.#pressed.delete(id)
         this.#sayResult(`Removed: ${start}`)
       }
@@ -219,10 +221,10 @@ export class UbcCards extends UbcElement {
     this.#empty.hidden = count > 0 || (!this.#items && hasContent)
   }
 
-  #make(id: CardItem['id']): Card {
+  #make(id: string): Card {
     const [words, text, about, last, state, by] = [document.createElement('div'), document.createElement('p'), document.createElement('p'), document.createElement('p'), document.createElement('span'), document.createElement('bdi')]
     const [hide, show] = [document.createElement('button'), document.createElement('button')]
-    const card = Object.assign(document.createElement('li'), { parts: { text, about, last, by, hide, show }, isHiddenNow: undefined, start: '', which: '', quietUntil: 0, stillFrom: 0 })
+    const card = Object.assign(document.createElement('li'), { parts: { text, about, last, by, hide, show }, given: id, isHiddenNow: undefined, start: '', which: '', quietUntil: 0, stillFrom: 0 })
     card.part.add('card')
     words.className = 'words'
     words.dir = 'auto' // the side that the language of the words begins on
@@ -251,18 +253,19 @@ export class UbcCards extends UbcElement {
     return card
   }
 
-  #press(card: Card, id: CardItem['id'], hidden: boolean): void {
+  #press(card: Card, id: string, hidden: boolean): void {
     this.#pressed.set(id, card.start)
-    this.send('ubc-hide', { id, hidden })
+    this.send('ubc-hide', { id: card.given, hidden })
   }
 
   #update(card: Card, { id, text, by, hidden }: CardItem, canModerate: boolean): void {
     const { parts } = card
+    card.given = id
     const hasWords = text.trim() !== ''
     const name = by?.trim() ?? ''
     const start = `“${hasWords ? startOf(text) : noWords}”`
     if (card.isHiddenNow !== hidden) {
-      if (this.#pressed.delete(id)) this.#sayResult(`${hidden ? 'Hidden' : 'Shown'}: ${start}`)
+      if (this.#pressed.delete(String(id))) this.#sayResult(`${hidden ? 'Hidden' : 'Shown'}: ${start}`)
       card.isHiddenNow = Boolean(hidden)
       card.classList.toggle('is-hidden', card.isHiddenNow)
       ;(hidden ? parts.last : parts.about).append(parts.by)
@@ -294,7 +297,7 @@ export class UbcCards extends UbcElement {
     const isFirst = !this.#known
     this.#known ??= new Set()
     const before = this.#known.size
-    for (const { id } of items) this.#known.add(id)
+    for (const { id } of items) this.#known.add(String(id))
     const count = this.#known.size - before
     if (isFirst || !count) return
     this.#arrived += count
