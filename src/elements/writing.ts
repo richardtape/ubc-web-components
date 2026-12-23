@@ -1,4 +1,4 @@
-import { UbcAnswer, describe, makeNote, setProblem } from '../answer.ts'
+import { UbcAnswer, describe, makeNote, setProblem, spoken } from '../answer.ts'
 import { setText } from '../base.ts'
 
 type Draft = { text: string; from: string }
@@ -41,7 +41,7 @@ export class UbcWriting extends UbcAnswer {
     .count { margin: 0; color: var(--ubc-color-muted); font-size: var(--ubc-text-s); font-variant-numeric: tabular-nums; text-align: end }
     .near { color: var(--ubc-color-text); font-weight: 700 }
     .over { color: var(--ubc-color-bad); font-weight: 700 }
-    [role="status"] { position: absolute; inline-size: 1px; block-size: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+    ${spoken}
   `
   #count = document.createElement('p')
   #said = document.createElement('p')

@@ -1,8 +1,21 @@
-import { UbcAnswer, setProblem } from '../answer.ts'
+import { UbcAnswer, setProblem, spoken } from '../answer.ts'
+import { setText } from '../base.ts'
 
 const kinds = ['one', 'many', 'rating']
+const results = ['right', 'partly', 'wrong']
+
+/** The words for a mark that has none: of the whole question, of a choice that the person chose, and of one that they did not. */
+const words: Record<string, [string, string, string]> = {
+  right: ['Right.', 'You chose this. It is right.', 'Right, and you did not choose it.'],
+  partly: ['Partly right.', 'You chose this. It is partly right.', 'Partly right, and you did not choose it.'],
+  wrong: ['Not right.', 'You chose this. It is not right.', 'Not right, and you did not choose it.'],
+}
 
 /**
+ * **The right answer must never be in a page that is still asking.** A student can read the source of a page. The
+ * server marks the answer after the person sends it, and only then sends a page with marks. This element cannot mark an
+ * answer itself, and it closes a question that has marks.
+ *
  * A question that a person answers by choosing. It makes large choices from the inputs inside it, which stay ordinary
  * inputs: the form posts them, with the script and without it.
  *
@@ -14,6 +27,21 @@ const kinds = ['one', 'many', 'rating']
  *
  * In a rating, put the words of an end in `<small>` in its label: `<label><input …> 1 <small>Not sure</small></label>`.
  *
+ * **After the answer is marked**, the server sends the question again, with the result in the HTML:
+ * - `<fieldset disabled>`. Nobody can change the answer, and a form does not post it again. To let a person try again,
+ *   the app links to a page that asks.
+ * - The result of the question, after the legend: `<p data-mark="partly">Partly right.</p>`.
+ * - In the label of each choice that needs one, a mark: `<small data-mark="right">You chose this. It is right.</small>`.
+ *   The mark says what the choice is: `right`, `partly` or `wrong`. Mark a right choice that the person did not choose too.
+ *   The words are the app's own, in its language and tone.
+ * - An explanation with any HTML: `<div data-explains="choice">` after a label, or `<div data-explains="question">` last.
+ *
+ * A rating asks for an opinion, so no number is right. It closes with `<fieldset disabled>`, shows the number that the
+ * person chose, and can have an explanation, but no marks.
+ *
+ * To show the result without a new page, change what is inside the element, and keep the element. A screen reader then
+ * says the result once. If the focus was on a choice, it goes to the result.
+ *
  * A script that changes an answer must send a `change` event from the input, or the message can be late.
  * @element ubc-choice
  * @attr {string} name - The name that the form posts. Give each input the same name. If one is different, the element changes it and warns.
@@ -24,13 +52,31 @@ const kinds = ['one', 'many', 'rating']
 export class UbcChoice extends UbcAnswer {
   static tag = 'ubc-choice'
   static observedAttributes = ['name', 'kind', 'required']
-  static styles = ':host { display: block }'
+  static styles = `:host { display: block } ${spoken}`
   /** The inputs that this element made required. */
   #required = new WeakSet<HTMLInputElement>()
 
+  #said = document.createElement('p')
+  /** The result that the page shows now. */
+  #result = ''
+  /** The page is open, so a new result is news. */
+  #isOpen = false
+  #hasFocus = false
+
   constructor() {
     super()
-    this.shadowRoot.append(document.createElement('slot'))
+    this.#said.role = 'status'
+    this.shadowRoot.append(document.createElement('slot'), this.#said)
+    this.addEventListener('focusin', () => { this.#hasFocus = true })
+    // An input that is disabled or removed loses the focus too, but the person did not leave. Look when that is done.
+    this.addEventListener('focusout', ({ target }) => queueMicrotask(() => {
+      if ((target as Element).isConnected && !(target as Element).matches(':disabled')) this.#hasFocus = false
+    }))
+  }
+
+  connectedCallback(): void {
+    super.connectedCallback()
+    this.#isOpen = document.readyState === 'complete'
   }
 
   protected controls(): HTMLInputElement[] {
@@ -59,6 +105,7 @@ export class UbcChoice extends UbcAnswer {
       if (need) input.required = true
       else if (this.#required.delete(input)) input.required = false
     }
+    this.#checkMarks(inputs)
     this.refresh()
   }
 
@@ -76,6 +123,52 @@ export class UbcChoice extends UbcAnswer {
     if (!this.hasAttribute('role')) this.setAttribute('role', 'group')
     if (!this.hasAttribute('aria-label') && !this.hasAttribute('aria-labelledby'))
       this.warn('has no question. Write <fieldset><legend>The question</legend> … </fieldset> around the choices.')
+  }
+
+  #checkMarks(inputs: HTMLInputElement[]): void {
+    const marks = [...this.querySelectorAll<HTMLElement>('[data-mark]')]
+    const whole = marks.find((mark) => !mark.closest('label'))
+    this.#checkWords(marks)
+    for (const { dataset: { explains } } of this.querySelectorAll<HTMLElement>('[data-explains]'))
+      if (explains !== 'choice' && explains !== 'question') this.warn(`has data-explains="${explains}". Write choice or question.`)
+
+    if (marks.length && inputs.some((input) => !input.matches(':disabled'))) {
+      this.warn('has a mark in a question that is still open, so a student can read the right answer in the page. Send marks only after the answer, with <fieldset disabled>.')
+      const fieldset = this.querySelector('fieldset')
+      if (fieldset) fieldset.disabled = true
+      for (const input of inputs) if (!input.matches(':disabled')) input.disabled = true
+    }
+    if (this.#kind === 'rating' && marks.some((mark) => mark.closest('label'))) this.warn('has a mark on a number, but a rating has no right number. Write kind="one", or remove the mark.')
+    else if (marks.length && !(whole && inputs[0] && whole.compareDocumentPosition(inputs[0]) & Node.DOCUMENT_POSITION_FOLLOWING))
+      this.warn('has marks, but no result before the choices. Write <p data-mark="right">Right.</p> after the <legend>.')
+    this.#tell(whole)
+  }
+
+  #checkWords(marks: HTMLElement[]): void {
+    for (const mark of marks) {
+      const value = mark.dataset.mark!
+      if (!results.includes(value)) this.warn(`has data-mark="${value}". Write right, partly or wrong.`)
+      else if (!mark.textContent!.trim()) {
+        this.warn('has a mark with no words, and put English words in it. Write the words in the HTML: without the script, nobody can read them.')
+        const input = mark.closest('label')?.querySelector('input')
+        mark.textContent = words[value]![input ? (input.checked ? 1 : 2) : 0]
+      }
+    }
+  }
+
+  /** Tells a person about a result that arrives in an open page. The focus does it, or an announcement, but not both. */
+  #tell(whole: HTMLElement | undefined): void {
+    const result = whole?.textContent!.trim() ?? ''
+    const isNews = this.#isOpen && result !== '' && result !== this.#result
+    this.#result = result
+    this.#isOpen = true
+    if (!result) setText(this.#said, '')
+    if (!isNews) return
+    const { activeElement } = this.getRootNode() as Document | ShadowRoot
+    if (this.#hasFocus && (!activeElement || activeElement === document.body || activeElement.matches(':disabled'))) {
+      whole!.tabIndex = -1
+      whole!.focus()
+    } else setTimeout(() => setText(this.#said, this.#result), 100) // a new live region needs a moment before it speaks
   }
 
   /** Makes the inputs post what the element says. */

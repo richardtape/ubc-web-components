@@ -4,7 +4,8 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { open } from './open.ts'
 
 const [one, many, rating, quiz, times, reflection] = ['choice/one', 'choice/many', 'choice/rating', 'choice/quiz', 'choice/times', 'writing/reflection'].map((name) => `examples/${name}.html`) as [string, string, string, string, string, string]
-const examples = [one, many, rating, quiz, times, reflection, 'examples/choice/sent.html', 'examples/writing/sent.html']
+const marked = ['one', 'many', 'rating', 'quiz'].map((name) => `examples/choice/marked-${name}.html`)
+const examples = [one, many, rating, quiz, times, reflection, ...marked, 'examples/choice/sent.html', 'examples/writing/sent.html']
 const wcag = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 let said: string[]
@@ -58,6 +59,7 @@ const faint = (part: Locator) =>
     return parts.flatMap((root) => [root, ...root.querySelectorAll('*')]).filter((el) => [...el.childNodes].some((node) => node instanceof Text && node.data.trim())).flatMap((el) => {
       const above: Element[] = []
       for (let each: Element | null = el; each; each = each.parentElement) above.unshift(each)
+      if (el.matches('[kind="rating"] label')) above.push(el.querySelector('input')!) // it is the box behind the number
       const back = ['white', ...above.map((each) => getComputedStyle(each).backgroundColor)]
       const [a, b] = [paint(back), paint([...back, getComputedStyle(el).color])]
       const ratio = (Math.max(a, b) / Math.min(a, b)) * above.reduce((all, each) => all * Number(getComputedStyle(each).opacity), 1)
@@ -725,5 +727,172 @@ test.describe('a kept draft', () => {
     await page.goBack()
     await expect(box(page)).toHaveValue(words)
     await expect(count(page)).toHaveText(`${500 - words.length} characters left`)
+  })
+})
+
+test.describe('an answer that was marked', () => {
+  const [markedOne, markedMany, markedRating, markedQuiz] = marked as [string, string, string, string]
+  const mark = (value: string, words = '') => `<small data-mark="${value}">${words}</small>`
+  const result = (value: string, words = '') => `<p data-mark="${value}">${words}</p>`
+  const closed = (attributes: string, inside: string) => choice(attributes, inside).replace('<fieldset>', '<fieldset disabled>')
+  const answer = (name: string, words: string, more = '', type = 'radio', after = '') => `<label><input type="${type}" name="${name}" value="${words}" ${more}> ${words} ${after}</label>`
+
+  test('the result reads in order, with the script and without it: question, result, choices, explanation', async ({ page }) => {
+    for (const script of [true, false]) {
+      await visit(page, markedMany, { script })
+      const group = page.getByRole('group', { name: 'Which of these make warming stronger?', exact: true })
+      await expect(group).toHaveCount(1)
+      const words = await group.innerText()
+      const order = ['Which of these', 'Partly right. You found two', 'Sea ice melts', 'You chose this. It is right.', 'Right, and you did not choose it.', 'You chose this. It is not right.', 'This one makes', 'A feedback makes', 'less ice'].map((each) => words.indexOf(each))
+      expect(order).toEqual([...order].sort((a, b) => a - b))
+      expect(order).not.toContain(-1)
+      await expect(page.getByRole('checkbox', { name: 'Sea ice melts, and dark water takes in more heat You chose this. It is right.', exact: true })).toBeChecked()
+      await expect(page.getByRole('checkbox', { name: /methane Right, and you did not choose it\.$/ })).not.toBeChecked()
+    }
+  })
+
+  test('it cannot be changed, and a form does not post it again', async ({ page }) => {
+    for (const script of [true, false]) {
+      await visit(page, markedOne, { script })
+      const { x, y } = (await page.locator('label').nth(2).boundingBox())!
+      await page.mouse.click(x + 20, y + 20)
+      expect(await page.locator('input').evaluateAll((all) => all.map((el) => (el as HTMLInputElement).checked))).toEqual([false, true, false, false])
+    }
+    await put(page, closed('name="a" kind="many" required', result('wrong', 'Not right.') + answer('a', '1', '', 'checkbox')))
+    expect(await posts(page)).toEqual([])
+    expect(await page.evaluate(() => document.forms[0]!.checkValidity())).toBe(true)
+  })
+
+  for (const colorScheme of ['light', 'dark'] as const)
+    test(`the words of a closed question are at 4.5 to 1, ${colorScheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme })
+      for (const path of marked) {
+        await visit(page, path)
+        expect(await faint(page.locator('ubc-choice')), path).toEqual([])
+      }
+    })
+
+  test('each result has its own shape, not only a colour, also in forced colours and in print', async ({ page }) => {
+    await put(page, closed('name="a" kind="many"', result('partly', 'Partly right.') + answer('a', '1', 'checked', 'checkbox', mark('right', 'Words')) + answer('a', '2', 'checked', 'checkbox', mark('partly', 'Words')) + answer('a', '3', 'checked', 'checkbox', mark('wrong', 'Words')) + answer('a', '4', '', 'checkbox', mark('right', 'Words'))))
+    const shapes = () => page.locator('label [data-mark]').evaluateAll((all) => all.map((el) => {
+      const { clipPath, inlineSize, printColorAdjust, color, content } = getComputedStyle(el, '::before')
+      return { clipPath, inlineSize, printColorAdjust, content, seen: color !== getComputedStyle(document.body).backgroundColor }
+    }))
+    for (const media of [{}, { forcedColors: 'active' }, { forcedColors: null, media: 'print' }] as const) {
+      await page.emulateMedia(media)
+      const all = await shapes()
+      expect(new Set(all.slice(0, 3).map(({ clipPath }) => clipPath)).size).toBe(3)
+      for (const each of all) expect(each).toMatchObject({ content: '""', inlineSize: '16px', printColorAdjust: 'exact', seen: true })
+    }
+    const edges = await page.locator('label').evaluateAll((all) => all.map((el) => getComputedStyle(el, '::after').borderTopStyle))
+    expect(edges).toEqual(['solid', 'solid', 'solid', 'dashed'])
+    await page.emulateMedia({ media: 'screen', forcedColors: 'active' })
+    // Without this the browser would paint each shape in the colour of the page. Safari has no forced colours.
+    if (await page.evaluate(() => CSS.supports('forced-color-adjust', 'none')))
+      expect(await page.locator('label [data-mark]').evaluateAll((all) => all.map((el) => getComputedStyle(el, '::before').forcedColorAdjust))).toEqual(['none', 'none', 'none', 'none'])
+  })
+
+  test('a mark with no words gets them, one for each case, and warns', async ({ page }) => {
+    const cases = [['right', 'checked', 'You chose this. It is right.'], ['partly', 'checked', 'You chose this. It is partly right.'], ['wrong', 'checked', 'You chose this. It is not right.'], ['right', '', 'Right, and you did not choose it.'], ['partly', '', 'Partly right, and you did not choose it.'], ['wrong', '', 'Not right, and you did not choose it.']] as const
+    await put(page, closed('name="a" kind="many"', result('partly') + cases.map(([value, more], i) => answer('a', `${i}`, more, 'checkbox', mark(value))).join('')))
+    expect(await page.locator('label [data-mark]').allTextContents()).toEqual(cases.map(([, , words]) => words))
+    await expect(page.locator('p[data-mark]')).toHaveText('Partly right.')
+    expect(said).toEqual([expect.stringMatching(/no words.*without the script/)])
+  })
+
+  test('the app can write its own words, in another language', async ({ page }) => {
+    await put(page, closed('name="a"', result('right', 'Bonne réponse.') + answer('a', '1', 'checked', 'radio', mark('right', 'Votre choix. C’est juste.'))))
+    await expect(page.locator('label')).toContainText('Votre choix. C’est juste.')
+    expect(said).toEqual([])
+  })
+
+  test('each mistake in the marks gives one clear warning', async ({ page }) => {
+    const right = answer('a', '1', 'checked', 'radio', mark('right', 'Right'))
+    for (const [html, words] of [
+      [closed('name="a"', result('correct', 'Yes') + right + answer('a', '2', '', 'radio', mark('correct', 'No'))), /data-mark="correct".*right, partly or wrong/],
+      [closed('name="a"', right), /<p data-mark="right">.*after the <legend>/],
+      [closed('name="a"', right + result('right', 'Right')), /<p data-mark="right">.*after the <legend>/],
+      [closed('name="a"', result('right', 'Right') + right + '<div data-explains="answer">x</div>'), /data-explains="answer".*choice or question/],
+      [closed('name="a" kind="rating"', answer('a', '1', 'checked', 'radio', mark('right', 'Yes'))), /rating has no right number/],
+    ] as const) {
+      said = []
+      await put(page, html)
+      expect(said).toEqual([expect.stringMatching(words)])
+    }
+  })
+
+  test('a mark in a question that is still open warns that a person can read the answer, and closes it', async ({ page }) => {
+    await put(page, choice('name="a" required', result('right', 'Right') + answer('a', '1', '', 'radio', mark('right', 'Right')) + answer('a', '2')))
+    expect(said).toEqual([expect.stringMatching(/still open.*read the right answer.*<fieldset disabled>/)])
+    await expect(page.locator('input').first()).toBeDisabled()
+    expect(await posts(page)).toEqual([])
+  })
+
+  test('a result that arrives in the page is announced once, and the focus is not lost', async ({ page }) => {
+    await visit(page, one)
+    await page.evaluate(() => {
+      const log: string[] = ((window as unknown as { log: string[] }).log = [])
+      const part = document.querySelector('ubc-choice')!.shadowRoot!.querySelector('[role="status"]')!
+      new MutationObserver(() => log.push(part.textContent!)).observe(part, { childList: true, characterData: true, subtree: true })
+    })
+    await page.locator('input').nth(1).check()
+    await page.locator('input').nth(1).focus()
+    await page.evaluate(() => {
+      const group = document.querySelector('fieldset')!
+      group.disabled = true
+      group.querySelector('legend')!.insertAdjacentHTML('afterend', '<p data-mark="wrong">Not right.</p>')
+      group.querySelector('label')!.insertAdjacentHTML('beforeend', '<small data-mark="right">Right, and you did not choose it.</small>')
+    })
+    await settle(page)
+    await expect(page.locator('p[data-mark]')).toBeFocused()
+    await page.locator('ubc-choice').evaluate((el) => el.setAttribute('data-seen', ''))
+    await page.locator('ubc-choice').evaluate((el) => el.setAttribute('required', 'required'))
+    await settle(page)
+    await page.waitForTimeout(300)
+    // The focus is on the result, so a screen reader reads it there. A second announcement would repeat it.
+    expect(await page.evaluate(() => (window as unknown as { log: string[] }).log)).toEqual([])
+
+    // The app can also replace all that is inside.
+    const inside = '<legend>Which one?</legend><p data-mark="right">Right.</p><label><input type="radio" name="a" value="1" checked disabled> 1</label>'
+    await put(page, choice('name="a"', answer('a', '1')))
+    await page.locator('input').focus()
+    await page.evaluate((html) => { document.querySelector('fieldset')!.innerHTML = html }, inside)
+    await settle(page)
+    await expect(page.locator('p[data-mark]')).toBeFocused()
+
+    // A person who is somewhere else stays there.
+    await put(page, choice('name="a"', answer('a', '1')))
+    await page.getByRole('button', { name: 'Send' }).focus()
+    await page.evaluate((html) => { document.querySelector('fieldset')!.innerHTML = html }, inside)
+    await settle(page)
+    await expect(page.getByRole('button', { name: 'Send' })).toBeFocused()
+    await expect(page.locator('ubc-choice [role="status"]')).toHaveText('Right.')
+  })
+
+  test('a page that opens with its results announces nothing', async ({ page }) => {
+    await visit(page, markedQuiz)
+    expect(await page.locator('ubc-choice [role="status"]').allTextContents()).toEqual(['', '', '', ''])
+  })
+
+  test('a link in an explanation works by keyboard, and an explanation of a choice is next to it', async ({ page }) => {
+    await visit(page, markedOne)
+    const link = page.getByRole('link', { name: /IPCC/ })
+    await link.focus()
+    await expect(link).toBeFocused()
+    const label = (await page.locator('label').nth(1).boundingBox())!
+    const next = (await page.locator('label').nth(2).boundingBox())!
+    const why = (await page.locator('[data-explains="choice"] p').boundingBox())!
+    expect(why.y - (label.y + label.height)).toBeLessThan(next.y - (why.y + why.height))
+  })
+
+  test('a rating that was sent shows its number and has no mark', async ({ page }) => {
+    await visit(page, markedRating, { width: 320 })
+    await expect(page.getByRole('radio', { name: '4' })).toBeChecked()
+    await expect(page.locator('[data-mark]')).toHaveCount(0)
+    expect(await page.locator('input').evaluateAll((all) => new Set(all.map((el) => el.getBoundingClientRect().top)).size)).toBe(1)
+  })
+
+  test('no page that still asks holds a mark', () => {
+    for (const path of [one, many, rating, quiz, times]) expect(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')).not.toMatch(/data-mark|data-explains/)
   })
 })

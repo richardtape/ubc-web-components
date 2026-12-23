@@ -3,6 +3,9 @@ import { UbcElement, setText } from './base.ts'
 
 export type Control = HTMLInputElement | HTMLTextAreaElement
 
+/** A part that only a screen reader says. */
+export const spoken = '[role="status"] { position: absolute; inline-size: 1px; block-size: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap }'
+
 let notes = 0
 
 /** A note in the page, not in the shadow root: `aria-describedby` cannot point into a shadow root. */
@@ -59,7 +62,7 @@ export abstract class UbcAnswer extends UbcElement {
       this.refresh()
     }, true)
     new MutationObserver(() => this.changed()).observe(this, {
-      subtree: true, childList: true, attributeFilter: ['name', 'type', 'value', 'disabled', 'required', 'maxlength'],
+      subtree: true, childList: true, attributeFilter: ['name', 'type', 'value', 'disabled', 'required', 'maxlength', 'data-mark', 'data-explains'],
     })
   }
 
