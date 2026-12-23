@@ -66,7 +66,7 @@ function whatIsLeft({ scroller, slot }: Part): string {
  * @attr {"light"|"dark"} scheme - The colours. The default is "light", also when the computer uses dark colours.
  * @slot title - The question, in a heading. A paragraph here is a smaller line below the question.
  * @slot - The answers. A chart or a table fills the space.
- * @slot aside - A line at the bottom, such as how to join. Put a code in `<code>`.
+ * @slot aside - A line at the bottom, such as how to join. Put a code in `<code>`, or in an element with `class="join-code"`, as in the aside of ubc-app.
  * @csspart title - The area of the question.
  * @csspart content - The area of the answers.
  * @csspart aside - The line at the bottom.
