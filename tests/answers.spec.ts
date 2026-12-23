@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Browser, type BrowserType, type Locator, type Page } from '@playwright/test'
+import { drive, type State, type Step } from './drive.ts'
 import { open } from './open.ts'
 import { serve } from './server.ts'
 
@@ -960,6 +961,17 @@ test.describe('what a browser keeps of the words', () => {
     await expect(putBack(page)).toBeHidden()
   })
 
+  test('a person who takes words away, or writes over them, gets no offer of them', async ({ page }) => {
+    await go(page)
+    await box(page).pressSequentially('One two')
+    await page.keyboard.press('Backspace')
+    await box(page).evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(0, 3))
+    await page.keyboard.type('Four')
+    await expect(box(page)).toHaveValue('Four tw')
+    await expect(putBack(page)).toBeHidden()
+    expect(await stored(page)).toEqual({ draft: 'Four tw', copy: '' })
+  })
+
   test('put back: the words come back, and the words that they replace are the copy', async ({ page }) => {
     await sendAndLeave(page)
     await go(page)
@@ -1054,11 +1066,12 @@ test.describe('what a browser keeps of the words', () => {
     await expect(putBack(page)).toBeHidden()
   })
 
-  test('a send of empty or unchanged words, and a send after an earlier draft was offered, keep only what was sent', async ({ page }) => {
+  test('a send of unchanged words makes the earlier draft the copy, and a send of new words replaces it', async ({ page }) => {
     await withEarlierDraft(page)
     await press(page)
     await page.waitForURL(/done/)
-    expect(await stored(page)).toEqual({ draft: '', copy: '' })
+    expect(await stored(page)).toEqual({ draft: '', copy: words }) // for one hour, in this tab
+    await page.evaluate(() => sessionStorage.clear())
 
     server.pages['/box'] = plain()
     await withEarlierDraft(page)
@@ -1087,45 +1100,299 @@ test.describe('what a browser keeps of the words', () => {
     await expect(putBack(page)).toBeHidden()
   })
 
-  for (const [how, cleared] of [['sign-out emptied the storage', true], ['nothing was cleared', false]] as const)
-    test(`back from the page cache, when ${how}`, async ({ browserName, playwright }) => {
-      test.skip(browserName === 'webkit', 'Playwright cannot turn this cache on in WebKit')
-      // Playwright turns this cache off, so this test starts its own browser.
-      const browser = await playwright[browserName].launch(browserName === 'chromium'
-        ? { channel: 'chromium', ignoreDefaultArgs: ['--disable-back-forward-cache'] }
-        : { firefoxUserPrefs: { 'fission.bfcacheInParent': true, 'browser.sessionhistory.max_total_viewers': 8 } })
-      try {
-        const page = await browser.newPage()
-        // Playwright can lose a page that comes back from this cache, so the page itself tells the server what it shows.
-        await page.addInitScript(() => addEventListener('pageshow', ({ persisted }) => {
-          if (!persisted && (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming).type === 'back_forward') void fetch('/report', { method: 'POST', body: 'made again' })
-          if (persisted) setTimeout(() => fetch('/report', { method: 'POST', body: JSON.stringify({
-            box: document.querySelector('textarea')!.value,
-            isOffered: !document.querySelector('ubc-writing')!.shadowRoot!.querySelector<HTMLElement>('.offer')!.hidden,
-          }) }), 300)
-        }))
-        // Chromium sometimes makes the page again in its first seconds, and hides the reason. Then try again.
-        for (let i = 0; i < 4 && !server.report.includes('box'); i++) {
-          await page.goto(`${server.url}/other`)
-          await page.evaluate(() => { localStorage.clear(); sessionStorage.clear() })
-          // One copy on offer, and new words in the box.
-          await sendAndLeave(page)
-          await go(page)
-          await box(page).fill('New words')
-          await expect(sentOffer(page)).toBeVisible()
-          await go(page, '/other')
-          server.report = ''
-          await page.evaluate((isCleared) => {
-            if (isCleared) { localStorage.clear(); sessionStorage.clear() }
-            setTimeout(() => history.back())
-          }, cleared)
-          await expect.poll(() => server.report).not.toBe('')
-        }
-        expect(JSON.parse(server.report)).toEqual(cleared ? { box: '', isOffered: false } : { box: 'New words', isOffered: true })
-      } finally {
-        await browser.close()
+  /** A browser with its page cache on. Playwright turns it off, and cannot turn it on in WebKit. */
+  const withPageCache = async (browserName: 'chromium' | 'firefox' | 'webkit', playwright: Record<'chromium' | 'firefox' | 'webkit', BrowserType>, use: (browser: Browser) => Promise<void>) => {
+    test.skip(browserName === 'webkit', 'Playwright cannot turn the page cache on in WebKit')
+    const browser = await playwright[browserName].launch(browserName === 'chromium'
+      ? { channel: 'chromium', ignoreDefaultArgs: ['--disable-back-forward-cache'] }
+      : { firefoxUserPrefs: { 'fission.bfcacheInParent': true, 'browser.sessionhistory.max_total_viewers': 8 } })
+    try { await use(browser) } finally { await browser.close() }
+  }
+  /** Does the steps in a new tab, until the last one shows a page from the cache. Chromium sometimes makes the page again in its first seconds. */
+  const untilCached = async (browser: Browser, steps: Step[]): Promise<State> => {
+    for (let i = 0; i < 5; i++) {
+      const context = await browser.newContext()
+      const tab = await drive(context, server, 1)
+      for (const step of steps) await tab.step(step)
+      if (tab.state.isCached) return tab.state
+      await context.close()
+    }
+    throw new Error('the browser never used its page cache')
+  }
+
+  const firstPerson: [string, Step[]][] = [
+    ['wrote', [{ do: 'open', what: '/box' }, { do: 'type', what: 'a1' }]],
+    ['wrote before the script loaded', [{ do: 'open', what: '/box?early' }]],
+    ['wrote, and the app called clear()', [{ do: 'open', what: '/box' }, { do: 'type', what: 'a1' }, { do: 'clear' }]],
+  ]
+  for (const [what, steps] of firstPerson)
+    for (const signOut of ['signOut', 'emptyStorage'] as const)
+      test(`page cache: a person ${what}, ${signOut}, the next person types and goes back`, async ({ browserName, playwright }) => {
+        server.pages['/box?early'] = plain()
+        const path = steps[0]!.do === 'open' ? steps[0]!.what : ''
+        await withPageCache(browserName, playwright, async (browser) => {
+          const back = await untilCached(browser, [...steps, { do: 'open', what: '/other' }, { do: signOut }, { do: 'back' }])
+          expect(back).toMatchObject({ path, box: '', isOffered: false })
+          // The next person has a draft for the same question. It is theirs, so they see it.
+          const next: Step[] = path === '/box' ? [{ do: 'open', what: '/box' }, { do: 'type', what: 'b1' }] : []
+          const again = await untilCached(browser, [...steps, { do: 'open', what: '/other' }, { do: signOut }, ...next, { do: 'back' }, ...(next.length ? [{ do: 'back' } as Step] : [])])
+          expect(again.path).toBe(path)
+          expect(again.box).toBe(next.length ? 'b1' : '')
+          expect(again.isOffered).toBe(false)
+        })
+      })
+
+  test('page cache: with no sign-out the words stay, also when they were sent', async ({ browserName, playwright }) => {
+    await withPageCache(browserName, playwright, async (browser) => {
+      const write: Step[] = [{ do: 'open', what: '/box' }, { do: 'type', what: 'a1' }]
+      expect(await untilCached(browser, [...write, { do: 'open', what: '/other' }, { do: 'back' }])).toMatchObject({ box: 'a1', isOffered: false })
+      expect(await untilCached(browser, [...write, { do: 'press', what: 'Send' }, { do: 'back' }])).toMatchObject({ box: 'a1', isOffered: false })
+    })
+  })
+
+  test('the words change after Send: white space counts as sent, and other words stay as the draft', async ({ context }) => {
+    const tab = await drive(context, server, 1)
+    server.mode = 'late'
+    for (const [extra, draft] of [[' ', undefined], [' and more', `${words} and more`]] as const) {
+      await tab.step({ do: 'open', what: '/box' })
+      if (tab.state.box === '') await tab.step({ do: 'type', what: words })
+      await tab.step({ do: 'sendThenType', what: extra })
+      expect(tab.state.path).toBe('/done')
+      expect(Object.values(tab.state.drafts)).toEqual(draft ? [draft] : [])
+      expect(Object.values(tab.state.copies).map(({ text }) => text)).toEqual([words])
+    }
+  })
+
+  test('an app that trims the words in its submit handler leaves no draft', async ({ page }) => {
+    await go(page)
+    await box(page).fill(`${words}  `)
+    await page.evaluate(() => document.querySelector('form')!.addEventListener('submit', () => {
+      const textarea = document.querySelector('textarea')!
+      textarea.value = textarea.value.trim()
+      textarea.dispatchEvent(new Event('input', { bubbles: true }))
+    }))
+    await press(page)
+    await page.waitForURL(/done/)
+    expect((await stored(page)).draft).toBe('')
+  })
+
+  test('Send and Reset after the address changed: only the new address counts, and Send fills nothing', async ({ context }) => {
+    const [first, second] = [`ubc-writing ["/box?id=1","k","t"]`, `ubc-writing ["/box?id=2","k","t"]`]
+    for (const [what, typed] of [['Send', ''], ['Send', 'Two'], ['Reset', '']] as const) {
+      const tab = await drive(context, server, 1)
+      await tab.step({ do: 'open', what: '/box?id=2' })
+      await tab.step({ do: 'type', what: 'Old two' })
+      await tab.step({ do: 'open', what: '/box?id=1' })
+      await tab.step({ do: 'type', what: 'One' })
+      await tab.step({ do: 'push', what: '/box?id=2' })
+      if (typed) await tab.step({ do: 'type', what: typed })
+      server.posted.length = 0
+      await tab.step({ do: 'press', what })
+      expect(tab.state.drafts[first], `${what} ${typed}`).toBe('One')
+      expect(tab.state.copies[first]).toBeUndefined()
+      if (what === 'Send') expect(server.posted).toEqual([`t=${typed}`])
+      if (what === 'Reset') expect(tab.state.drafts[second]).toBeUndefined()
+      await tab.step({ do: 'emptyStorage' })
+      await tab.page.close()
+    }
+  })
+
+  test('two boxes in one form: a send with one of them empty keeps the copy of that one', async ({ page }) => {
+    const one = (name: string) => `<ubc-writing name="${name}" keep="k"><label>${name} <textarea name="${name}" autocomplete="off"></textarea></label></ubc-writing>`
+    server.pages['/box'] = form(one('A') + one('B'))
+    server.mode = 'fail'
+    await go(page)
+    await page.getByLabel('A').fill('for a')
+    await page.getByLabel('B').fill('for b')
+    await press(page)
+    await expect(page.getByRole('heading')).toHaveText('Something is wrong')
+    await go(page)
+    await putBack(page).first().click()
+    await press(page)
+    await expect(page.getByRole('heading')).toHaveText('Something is wrong')
+    await go(page)
+    await expect(putBack(page)).toHaveCount(2)
+    await putBack(page).nth(1).click()
+    await expect(page.getByLabel('B')).toHaveValue('for b')
+  })
+
+  test('if the copy cannot be written, the earlier draft stays', async ({ page }) => {
+    await page.addInitScript(() => {
+      const set = Storage.prototype.setItem
+      Storage.prototype.setItem = function (key, value) {
+        if (this === sessionStorage) throw new DOMException('full', 'QuotaExceededError')
+        set.call(this, key, value)
       }
     })
+    await withEarlierDraft(page)
+    await box(page).pressSequentially('N')
+    expect((await stored(page)).draft).toBe(words)
+    await expect(draftOffer(page)).toBeVisible()
+  })
+
+  test('one failed save does not change autocomplete', async ({ page }) => {
+    await go(page)
+    await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError') } })
+    await box(page).fill(words)
+    await expect(box(page)).toHaveAttribute('autocomplete', 'off')
+  })
+
+  test('a page that opens with a draft and a copy says the offer', async ({ page, context }) => {
+    await sendAndLeave(page)
+    const second = await context.newPage()
+    await go(second)
+    await box(second).fill('Something else')
+    await go(page)
+    await expect(box(page)).toHaveValue('Something else')
+    await expect(sentOffer(page)).toBeVisible()
+    await expect(status(page)).toHaveText(/^You sent words from this box/)
+  })
+
+  test('the element moves after clear(): nothing is saved again', async ({ page }) => {
+    server.pages['/box'] = `${plain()}<div class="there"></div>`
+    await go(page)
+    await box(page).fill(words)
+    await clear(page)
+    await page.evaluate(() => document.querySelector('.there')!.append(document.querySelector('ubc-writing')!))
+    await settle(page)
+    expect((await stored(page)).draft).toBe('')
+    await expect(box(page)).toHaveValue(words)
+  })
+
+  /**
+   * Random steps, always the same ones. Two people use one browser, with two tabs and two questions. Each word is new:
+   * the first person writes a1, a2 and so on, and the second person b1, b2.
+   */
+  test('random steps: a sign-out hides everything, and words that were not sent are never lost', async ({ browserName, playwright }) => {
+    test.setTimeout(150_000) // about 20 seconds, but builders share this computer
+    await withPageCache(browserName, playwright, async (browser) => {
+      let fromCache = 0
+      const seen = new Map<string, number>()
+      // To try others: SEED=100 npx playwright test -g "random steps"
+      for (let seed = Number(process.env.SEED ?? 1), end = seed + 5; seed < end; seed++) {
+        let random = seed * 2_654_435_761 >>> 0
+        const next = (below: number) => { // mulberry32
+          random = random + 0x6d2b79f5 >>> 0
+          let t = Math.imul(random ^ random >>> 15, 1 | random)
+          t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t
+          return ((t ^ t >>> 14) >>> 0) % below
+        }
+        const context = await browser.newContext()
+        const tabs = [await drive(context, server, 1), await drive(context, server, 2)]
+        const paths = ['/box?id=1', '/box?id=2']
+        const keyOf = (path: string) => `ubc-writing ["${path}","k","t"]`
+        for (const path of paths) server.pages[path] = plain()
+        /** The last words that a person wrote for each question, until they are sent, removed or cleared. */
+        const last = new Map<string, string>()
+        const log: string[] = []
+        let drafts: Record<string, string> = {} // both tabs have the same ones
+        let person = 'a'
+        let count = 0
+
+        const act = async (at: number, step: Step) => {
+          log.push(`tab ${at + 1}: ${Object.values(step).join(' ')}`)
+          seen.set(step.do, (seen.get(step.do) ?? 0) + 1)
+          const state = await tabs[at]!.step(step).catch((error: Error) => { throw new Error(`${error.message}: seed ${seed}\n${log.join('\n')}`) })
+          fromCache += Number(state.isCached)
+          const about = `seed ${seed}, browser ${browserName}\n${log.join('\n')}\n${JSON.stringify(state, null, 1)}`
+          const offers = state.isOffered ? [state.copies[state.key]?.token === state.token ? state.copies[state.key]!.text : '', state.drafts[state.key] ?? ''] : []
+          if (person === 'b') expect([state.box, ...Object.values(state.drafts), ...offers].join(' '), about).not.toMatch(/\ba\d/)
+          drafts = state.drafts
+          for (const [path, words] of last) {
+            const places = [drafts[keyOf(path)], ...tabs.flatMap((tab) => [tab.state.copies[keyOf(path)]?.text, tab.state.path === path ? tab.state.box : undefined])]
+            expect(places, `${path} lost "${words}": ${about}`).toContain(words)
+          }
+          // A page that opens shows the draft in its box, or offers it.
+          if (step.do === 'open' && last.has(state.path) && drafts[state.key] === last.get(state.path)) expect(state.box === last.get(state.path) || state.isOffered, about).toBe(true)
+          return state
+        }
+
+        const oneStep = async (at: number) => {
+          const { state } = tabs[at]!
+          const { path, box: before } = state
+          if (before === null) return act(at, next(3) ? { do: 'open', what: paths[next(2)]! } : { do: 'back' })
+          const write = `${person}${++count} `
+          const choices: (() => Promise<unknown>)[] = [
+            ...Array<() => Promise<unknown>>(4).fill(async () => {
+              // The words that this browser kept for the question are in the box, or they are the copy now.
+              const kept = drafts[keyOf(path)]
+              last.delete(path)
+              const after = await act(at, { do: 'type', what: write })
+              last.set(path, after.box!)
+              if (kept && !after.box!.startsWith(kept.trim())) {
+                expect(after.copies[after.key]?.text, `"${kept}" is lost, seed ${seed}\n${log.join('\n')}`).toBe(kept)
+                seen.set('typed over a draft', (seen.get('typed over a draft') ?? 0) + 1)
+              }
+            }),
+            async () => { // the person takes away what they wrote last: that is not an earlier draft
+              if (!before || before.startsWith('Server') || drafts[keyOf(path)] !== before) return
+              const copy = state.copies[state.key]?.text
+              last.delete(path)
+              const after = await act(at, { do: 'erase' })
+              if (after.box) last.set(path, after.box)
+              expect(after.copies[after.key]?.text, log.join('\n')).toBe(copy)
+            },
+            async () => { // a send that arrives, or fails
+              server.mode = next(2) ? 'accept' : 'fail'
+              if (last.get(path) === before) last.delete(path)
+              const failed = server.mode === 'fail'
+              await act(at, { do: 'press', what: 'Send' })
+              if (failed) await act(at, { do: 'replace', what: '/other' }) // Back to this page would ask to send again
+            },
+            async () => {
+              server.mode = 'late'
+              // These words are sent, or they are an earlier draft that was on offer. Sent words replace it: there is one copy.
+              last.delete(path)
+              const { written } = await act(at, { do: 'sendThenType', what: write })
+              if (written) {
+                last.set(path, written)
+                seen.set('written late', (seen.get('written late') ?? 0) + 1)
+              }
+              await act(at, { do: 'open', what: path }) // the words are there
+            },
+            () => act(at, { do: 'open', what: '/other' }),
+            () => act(at, { do: 'open', what: paths[next(2)]! }),
+            () => act(at, { do: 'back' }),
+            () => act(at, { do: 'push', what: paths[1 - paths.indexOf(path)]! }),
+            async () => { last.delete(path); await act(at, next(2) ? { do: 'clear' } : { do: 'press', what: 'Reset' }) },
+            async () => { // the server has other words now
+              server.pages[paths[next(2)]!] = plain(next(2) ? `Server ${count}` : '')
+            },
+            ...Array<() => Promise<unknown>>(state.isOffered ? 4 : 0).fill(async () => {
+              if (next(3)) {
+                last.delete(path)
+                last.set(path, (await act(at, { do: 'press', what: 'Put back' })).box!)
+              } else {
+                const copy = state.copies[state.key]
+                const offered = copy && copy.token === state.token && !before.startsWith(copy.text.trim()) ? copy.text : state.drafts[state.key]
+                if (last.get(path) === offered) last.delete(path)
+                await act(at, { do: 'press', what: 'Remove' })
+              }
+            }),
+          ]
+          await choices[next(choices.length)]!()
+        }
+
+        for (let i = 0; i < 14; i++) await oneStep(next(2))
+        // The first person signs out in one tab, and leaves the other one before or after that.
+        const at = next(2)
+        last.clear()
+        const leaveFirst = next(2)
+        if (leaveFirst) await act(1 - at, { do: 'open', what: '/other' })
+        await act(at, { do: 'open', what: '/other' })
+        await act(at, { do: next(3) ? 'signOut' : 'emptyStorage' })
+        if (!leaveFirst) await act(1 - at, { do: 'open', what: '/other' })
+        for (const path of paths) server.pages[path] = plain()
+        person = 'b'
+        for (let i = 0; i < 14; i++) await oneStep(next(2))
+        await context.close()
+      }
+      if (process.env.SEED) return
+      // With the seeds above, each kind of step does happen.
+      expect(fromCache).toBeGreaterThan(5)
+      for (const step of ['type', 'erase', 'typed over a draft', 'press', 'written late', 'push', 'back', 'clear', 'signOut', 'emptyStorage']) expect(seen.get(step), step).toBeGreaterThan(0)
+    })
+  })
 
   test('keep with no autocomplete="off" in the HTML warns, and sets it', async ({ page }) => {
     await put(page, writing('name="t" keep="k"', '<textarea name="t"></textarea>'))
@@ -1264,11 +1531,14 @@ test.describe('what a browser keeps of the words', () => {
       await go(page)
       await expect(box(page)).toHaveValue('Saved on Tuesday')
       await expect(draftOffer(page)).toBeVisible()
-      expect(await stored(page)).toEqual({ draft: '', copy: 'Monday, and more' })
+      expect(await stored(page)).toEqual({ draft: 'Monday, and more', copy: '' })
     }
+    await box(page).evaluate((el: HTMLTextAreaElement) => { el.focus(); el.setSelectionRange(99, 99) })
+    await page.keyboard.type('!')
+    expect(await stored(page)).toEqual({ draft: 'Saved on Tuesday!', copy: 'Monday, and more' })
     await draftOffer(page).click()
     await expect(box(page)).toHaveValue('Monday, and more')
-    await expect(putBack(page)).toBeHidden() // a reset gives the server's words back
+    expect(await stored(page)).toEqual({ draft: 'Monday, and more', copy: 'Saved on Tuesday!' })
   })
 
   test('words from before the script loads stay, and the old draft is offered', async ({ page }) => {
@@ -1282,6 +1552,14 @@ test.describe('what a browser keeps of the words', () => {
     await expect(draftOffer(page)).toBeVisible()
     await expect(box(page)).toHaveValue('New')
     expect(await stored(page)).toEqual({ draft: 'New', copy: words })
+
+    // With no older draft they are saved at once too.
+    await clearAll(page)
+    server.scriptWaits = new Promise((done) => { load = done })
+    await page.goto(`${server.url}/box`, { waitUntil: 'commit' })
+    await box(page).pressSequentially('Early')
+    load()
+    await expect.poll(async () => (await stored(page)).draft).toBe('Early')
   })
 
   test('the key changes: each key keeps its own draft, also when the app empties the box with no event', async ({ page }) => {
@@ -1311,6 +1589,18 @@ test.describe('what a browser keeps of the words', () => {
     })
     await settle(page)
     await expect(box(page)).toHaveValue('')
+  })
+
+  for (const typed of [true, false]) test(`the app shows question 1, 2 and 1 again in the same box, and the person ${typed ? 'writes for 2' : 'only looks at 2'}: the first draft is kept`, async ({ context }) => {
+    const tab = await drive(context, server, 1)
+    await tab.step({ do: 'open', what: '/box?id=1' })
+    await tab.step({ do: 'type', what: 'One' })
+    await tab.step({ do: 'push', what: '/box?id=2' })
+    if (typed) await tab.step({ do: 'type', what: 'Two' })
+    await tab.step({ do: 'push', what: '/box?id=1' })
+    await tab.step({ do: 'type', what: 'New' })
+    expect(tab.state).toMatchObject({ box: 'New', isOffered: true })
+    expect(tab.state.copies[tab.state.key]!.text).toBe('One')
   })
 
   test('the element moves, or the page opens again: the words in the box are never offered as an earlier draft', async ({ page }) => {
@@ -1347,7 +1637,10 @@ test.describe('what a browser keeps of the words', () => {
       if (kind === 'sent') {
         await sendAndLeave(page)
         await go(page)
-      } else await withEarlierDraft(page)
+      } else {
+        await withEarlierDraft(page)
+        await box(page).pressSequentially('N') // now the earlier draft is the copy
+      }
       await expect(putBack(page)).toBeVisible()
       await page.clock.fastForward(3_600_001)
       await expect(putBack(page)).toBeHidden()

@@ -29,6 +29,15 @@ export function readDraft(key: string): Draft | undefined {
 export const writeDraft = (key: string, draft: Draft): void => localStorage.setItem(key, JSON.stringify(draft))
 export const removeDraft = (key: string): void => localStorage.removeItem(key)
 
+export const readToken = (): string | null => localStorage.getItem(tokenKey)
+
+/** The token of this browser. It makes one if there is none. */
+export function currentToken(): string {
+  const token = readToken() ?? String(Math.random())
+  localStorage.setItem(tokenKey, token)
+  return token
+}
+
 /**
  * A copy counts only while this browser has the token that it was made with. The token is in localStorage, so a sign-out
  * that empties localStorage ends the copies in each tab, and in a page that comes back from the page cache.
@@ -36,22 +45,14 @@ export const removeDraft = (key: string): void => localStorage.removeItem(key)
 export function readCopy(key: string): Copy | undefined {
   const { kind, text, at, token } = parse(sessionStorage.getItem(key))
   const isGood = (kind === 'sent' || kind === 'draft') && typeof text === 'string' && typeof at === 'number'
-    && Math.abs(Date.now() - at) < hour && token === localStorage.getItem(tokenKey)
+    && Math.abs(Date.now() - at) < hour && token === readToken()
   if (isGood) return { kind, text, at }
   sessionStorage.removeItem(key)
   return undefined
 }
 
-export function currentToken(): string {
-  const token = localStorage.getItem(tokenKey) ?? String(Math.random())
-  localStorage.setItem(tokenKey, token)
-  return token
-}
-
-/** `token` is from the time of the words. If it is not the current one, storage was cleared since, so nothing is kept. */
-export function writeCopy(key: string, copy: Copy, token = currentToken()): void {
-  if (token !== localStorage.getItem(tokenKey)) return
-  sessionStorage.setItem(key, JSON.stringify({ ...copy, token }))
+export function writeCopy(key: string, copy: Copy): void {
+  sessionStorage.setItem(key, JSON.stringify({ ...copy, token: currentToken() }))
 }
 
 export const removeCopy = (key: string): void => sessionStorage.removeItem(key)
@@ -60,6 +61,7 @@ const ours = (storage: Storage) => Object.keys(storage).filter((key) => key.star
 
 export function removeEverything(): void {
   for (const storage of [localStorage, sessionStorage]) for (const key of ours(storage)) storage.removeItem(key)
+  currentToken() // a new one
 }
 
 /** Every page with the script does this, also when it has no box. */
