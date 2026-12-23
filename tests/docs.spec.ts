@@ -166,6 +166,18 @@ test.describe('the files', () => {
     for (const file of forAgents) expect(read('README.md')).toContain(`](${file})`)
   })
 
+  test('each page installs the package from the release that has the version of package.json', () => {
+    const { name, version, homepage } = JSON.parse(read('package.json')) as Record<string, string>
+    expect(JSON.parse(read('package-lock.json')).packages['']).toMatchObject({ version })
+    const release = `${homepage}/releases/download/v${version}/${name}-${version}.tgz`
+    const installs = (path: string) => [...plain(read(path)).matchAll(/npm install[^`<\n]*/g)].map(([each]) => each).filter((each) => each.includes(name!))
+    expect(installs('docs/index.html')).toEqual([`npm install ${release}`])
+    expect(installs('docs/app.html')).toEqual([`npm install express ${release}`])
+    // README.md also says which command does not work yet.
+    expect(installs('README.md')).toEqual([`npm install ${name}`, `npm install ${release}`])
+    for (const path of [...pages, ...words]) for (const [address] of read(path).matchAll(/https:[^\s`"<)]*\.tgz/g)) expect(address, path).toBe(release)
+  })
+
   test('SKILL.md is short, and says when to use it', () => {
     const text = read('SKILL.md')
     expect(text.length).toBeLessThanOrEqual(4000)

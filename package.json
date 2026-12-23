@@ -1,9 +1,15 @@
 {
   "name": "ubc-web-components",
-  "version": "0.0.0",
+  "version": "0.1.0-rc.1",
   "private": true,
   "description": "Web components that make a class app look finished and work for everyone.",
   "license": "MIT",
+  "homepage": "https://github.com/richardtape/ubc-web-components",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/richardtape/ubc-web-components.git"
+  },
+  "bugs": "https://github.com/richardtape/ubc-web-components/issues",
   "type": "module",
   "engines": {
     "node": ">=20.11"
