@@ -1,5 +1,5 @@
 import { UbcElement, drawEach, setText } from '../base.ts'
-import { dataRows, numberIn, wordsIn } from '../table.ts'
+import { dataRows, isBroken, numberIn, wordsIn } from '../table.ts'
 
 export type ChartRow = { label: string; count: number }
 
@@ -14,7 +14,7 @@ const copyOf = (rows: ChartRow[]): ChartRow[] => rows.map(({ label, count }) => 
 function rowsIn(table: HTMLTableElement): ChartRow[] | undefined {
   const rows = dataRows(table).map(({ cells }) => {
     const [label, count] = [...cells].filter((cell) => !cell.hidden)
-    return { label: label && wordsIn(label), count: count && numberIn(wordsIn(count)) }
+    return { label: label && wordsIn(label), count: count && !isBroken(count) ? numberIn(wordsIn(count)) : undefined }
   })
   return isRows(rows) ? rows : undefined
 }

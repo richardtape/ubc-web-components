@@ -31,6 +31,8 @@ const contentOf = (slot: HTMLSlotElement) =>
 const isTooTall = ({ scroller }: Part) => scroller.scrollHeight > scroller.clientHeight + 1
 const isTooWide = ({ scroller }: Part) => scroller.scrollWidth > scroller.clientWidth + 1
 
+const tableIn = (part: HTMLElement) => part instanceof HTMLTableElement ? part : part.localName === 'ubc-table' ? part.querySelector('table') : null
+
 /** How much of a part a person does not see yet. */
 function whatIsLeft({ scroller, slot }: Part): string {
   const { scrollTop, scrollHeight, clientHeight, scrollLeft, scrollWidth, clientWidth } = scroller
@@ -44,9 +46,9 @@ function whatIsLeft({ scroller, slot }: Part): string {
   const say = (what: string, them = 'it') =>
     isMoreBeside ? `${what} below, and there is more to the right. Scroll to see all of it.` : `${what} below. Scroll to see ${them}.`
   const [only, ...others] = contentOf(slot)
-  if (!others.length && only instanceof HTMLElement && only.matches('table, ul, ol, ubc-chart')) {
+  if (!others.length && only instanceof HTMLElement && only.matches('table, ul, ol, ubc-chart, ubc-table')) {
     const edge = scroller.getBoundingClientRect().bottom + 8 // a row that loses only the space below its words is still readable
-    const rows = [...(only instanceof HTMLTableElement ? only.rows : only.shadowRoot?.querySelectorAll('li') ?? only.children)]
+    const rows = [...(tableIn(only)?.rows ?? only.shadowRoot?.querySelectorAll('li') ?? only.children)]
     const count = rows.filter((row) => row.getBoundingClientRect().bottom > edge).length
     if (count) return say(`${count} more`, count === 1 ? 'it' : 'them')
   }
@@ -94,7 +96,7 @@ export class UbcStage extends UbcElement {
     .title .scroller { justify-content: space-between; padding-block-end: 0.08em } /* room for the tail of a g */
     .content { font-size: var(--ubc-stage-size, var(--ubc-text-m)); line-height: 1.25 }
     .content .scroller.has-loose-words { display: block }
-    .content ::slotted(:is(table, ubc-cards, ubc-chart)) { flex: 1 0 auto }
+    .content ::slotted(:is(table, ubc-cards, ubc-chart, ubc-table)) { flex: 1 0 auto }
     .more { flex: none; min-block-size: calc(1.25em + 0.5rem + 2px); margin: 0.75rem 0 0; padding-block-start: 0.5rem; border-block-start: 2px solid var(--ubc-color-text); font-size: max(24px, 1.5rem); line-height: 1.25; font-weight: 700 }
 
     .aside {

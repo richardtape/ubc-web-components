@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Grades, Climate Science 201</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <script type="module" src="/ui/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Climate Science 201" person="Ada Lee" sign-in="#sign-in" sign-out="#sign-out">
+    <a slot="nav" href="#week">This week</a>
+    <a slot="nav" href="grades.html" aria-current="page">Grades</a>
+    <a slot="nav" href="bookings.html">Office hours</a>
+
+    <h1>Climate feedback report</h1>
+    <p>Two students did not send a report. Grades are out of 100.</p>
+
+    <ubc-table sortable filter download="/grades.csv">
+      <table>
+        <caption>Grades for the report</caption>
+        <thead>
+          <tr><th scope="col">Student</th><th scope="col">Program</th><th scope="col">Sent</th><th scope="col" data-number>Grade</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row"><a href="#student-1">Priya Raman</a></th><td>Geography</td><td data-sort="2026-12-07">December 7</td><td>70</td></tr>
+          <tr><th scope="row"><a href="#student-2">Tomas Eklund</a></th><td>Biology</td><td data-sort="2026-12-08">December 8</td><td>64</td></tr>
+          <tr><th scope="row"><a href="#student-3">Mei Tanaka</a></th><td>Earth science</td><td data-sort="2026-12-03">December 3</td><td>95</td></tr>
+          <tr><th scope="row"><a href="#student-4">Daniel Osei</a></th><td>Forestry</td><td data-sort="2026-12-03">December 3</td><td>84</td></tr>
+          <tr><th scope="row"><a href="#student-5">Sofía Marques</a></th><td>Geography</td><td data-sort="2026-12-02">December 2</td><td>93</td></tr>
+          <tr><th scope="row"><a href="#student-6">Liam Fraser</a></th><td>Biology</td><td data-sort="">Not sent</td><td></td></tr>
+          <tr><th scope="row"><a href="#student-7">Amira Haddad</a></th><td>Earth science</td><td data-sort="2026-12-02">December 2</td><td>66</td></tr>
+          <tr><th scope="row"><a href="#student-8">Noah Tremblay</a></th><td>Forestry</td><td data-sort="2026-12-08">December 8</td><td>87</td></tr>
+          <tr><th scope="row"><a href="#student-9">Inés Castillo</a></th><td>Geography</td><td data-sort="2026-12-03">December 3</td><td>76</td></tr>
+          <tr><th scope="row"><a href="#student-10">Jonah Weiss</a></th><td>Biology</td><td data-sort="2026-12-03">December 3</td><td>96</td></tr>
+          <tr><th scope="row"><a href="#student-11">Leila Farahani</a></th><td>Earth science</td><td data-sort="2026-12-08">December 8</td><td>64</td></tr>
+          <tr><th scope="row"><a href="#student-12">Owen Clarke</a></th><td>Forestry</td><td data-sort="2026-12-03">December 3</td><td>75</td></tr>
+          <tr><th scope="row"><a href="#student-13">Grace Mbeki</a></th><td>Geography</td><td data-sort="2026-12-02">December 2</td><td>97</td></tr>
+          <tr><th scope="row"><a href="#student-14">Hugo Lindqvist</a></th><td>Biology</td><td data-sort="">Not sent</td><td></td></tr>
+          <tr><th scope="row"><a href="#student-15">Anika Sharma</a></th><td>Earth science</td><td data-sort="2026-12-02">December 2</td><td>75</td></tr>
+          <tr><th scope="row"><a href="#student-16">Marcus Bell</a></th><td>Forestry</td><td data-sort="2026-12-02">December 2</td><td>96</td></tr>
+          <tr><th scope="row"><a href="#student-17">Yuna Park</a></th><td>Geography</td><td data-sort="2026-12-04">December 4</td><td>79</td></tr>
+          <tr><th scope="row"><a href="#student-18">Elena Petrova</a></th><td>Biology</td><td data-sort="2026-12-08">December 8</td><td>70</td></tr>
+          <tr><th scope="row"><a href="#student-19">Caleb Whitford</a></th><td>Earth science</td><td data-sort="2026-12-03">December 3</td><td>97</td></tr>
+          <tr><th scope="row"><a href="#student-20">Zara Hussain</a></th><td>Forestry</td><td data-sort="2026-12-06">December 6</td><td>96</td></tr>
+        </tbody>
+      </table>
+    </ubc-table>
+  </ubc-app>
+</body>
+</html>

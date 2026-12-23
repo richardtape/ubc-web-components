@@ -203,8 +203,16 @@ test.describe('its data', () => {
       await write(page, `<table><tr><td>Ozone</td><td>${words}</td></tr></table>`)
       return chart(page).evaluate((el) => (el as Chart).rows[0]?.count)
     }
-    for (const [words, count] of [['0', 0], ['007', 7], ['0.125', 0.125], ['125', 125], ['1,234', 1234], ['12 345,678', undefined], ['12,345,678.5', 12345678.5], ['0,125', undefined], ['0 125', undefined], ['012,345', undefined], ['1,5', undefined], ['', undefined]] as const)
+    for (const [words, count] of [['0', 0], ['007', 7], ['0.125', 0.125], ['125', 125], ['1,234', 1234], ['12 345,678', undefined], ['12,345,678.5', 12345678.5], ['0,125', undefined], ['0 125', undefined], ['012,345', undefined], ['1,5', undefined], ['', undefined],
+      ['70<sup>1</sup>', undefined], ['<b>70</b><sup><a href="#n">1</a></sup>', undefined], ['<div>8</div><div>5</div>', undefined], ['8<br>500', undefined], ['<div><b>85</b></div>', 85]] as const)
       expect(await read(words), words).toBe(count)
+  })
+
+  test('a label with a lowered part or with two lines reads as a person reads it', async ({ page }) => {
+    await visit(page, bare)
+    await write(page, '<table><tr><td>CO<sub>2</sub></td><td>3</td></tr><tr><td><div>Water</div><div>vapour</div></td><td>1</td></tr></table>')
+    expect((await drawn(page)).map(([label]) => label)).toEqual(['CO2', 'Water vapour'])
+    expect(said).toEqual([])
   })
 
   test('rows that the app changes later do not change the chart until the app sets them again', async ({ page }) => {

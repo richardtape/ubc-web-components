@@ -15,7 +15,7 @@ export const settle = (page: Page) =>
 export const visit = async (page: Page, path: string, width = 1440, height = 900, script = true) => {
   await page.setViewportSize({ width, height })
   await open(page, path, { script })
-  const defined = await page.evaluate(() => Boolean(document.querySelector('ubc-app, ubc-stage, ubc-chart')!.shadowRoot))
+  const defined = await page.evaluate(() => Boolean(document.querySelector('ubc-app, ubc-stage, ubc-chart, ubc-table')!.shadowRoot))
   if (defined !== script) throw new Error(`The script ${script ? 'did not run' : 'ran'}`)
   await settle(page)
 }
