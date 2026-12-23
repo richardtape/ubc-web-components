@@ -1,0 +1,63 @@
+// The list of what can come out of the reader, written a second time and by other means, so that it checks the code and does not repeat it.
+// It runs in a page. A change to the reader never changes this file, unless the plan changes.
+
+const fixed = (...values: string[]) => (value: string) => values.includes(value)
+const like = (rule: RegExp) => (value: string) => rule.test(value)
+const auto = fixed('auto')
+const id = like(/^(source|cite)-[\w-]{1,64}-\d+$/)
+
+type Rules = Record<string, (value: string, element: Element) => boolean>
+const block: Rules = { dir: auto }
+const drawing: Rules = { name: (value) => value.length > 0 && value.length <= 200 && !/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}]|\s\s|^\s|\s$/u.test(value) }
+
+const tags: Record<string, Rules> = {
+  ...Object.fromEntries(['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'ul', 'blockquote'].map((tag) => [tag, block])),
+  ...Object.fromEntries(['br', 'hr', 'strong', 'em', 'del', 'code', 'table', 'thead', 'tbody', 'tr', 'td'].map((tag) => [tag, {}])),
+  ol: { ...block, start: like(/^\d{1,9}$/) },
+  li: { id },
+  pre: { 'data-language': like(/^[\w+#.-]{1,40}$/) },
+  th: { scope: fixed('col') },
+  div: { ...block, class: fixed('table-scroll'), role: fixed('region'), tabindex: fixed('0'), 'aria-label': fixed('Table') },
+  section: { class: fixed('ubc-sources') },
+  a: {
+    id, href: (value) => /^(https?:\/\/|\/(?!\/)|#(source|cite)-)/.test(value), rel: fixed('noopener noreferrer nofollow'), target: fixed('_blank'),
+    'aria-label': like(/^Back to mark \d+(, (first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth))?$/), lang: fixed('en'),
+  },
+  'ubc-cite': { source: like(/^[\w.-]{1,64}$/), place: like(/^[1-9]\d{0,2}$/) },
+  'ubc-formula': { block: fixed('') },
+  'ubc-diagram': drawing,
+  'ubc-molecule': drawing,
+}
+// Our own words in the list of sources say their language.
+for (const tag of ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p']) tags[tag] = { ...tags[tag], lang: fixed('en') }
+
+/** Everything in a tree that is not on the list. `isAllowed` is the rule of the test for an address. */
+export function wrong(root: ParentNode & Node, isAllowed: (address: string) => boolean = () => false): string[] {
+  const found: string[] = []
+  const walk = (node: Node, depth: number) => {
+    let before: Node | undefined
+    for (const child of node.childNodes) {
+      if (child.nodeType === 3) {
+        if (!child.textContent) found.push('an empty text')
+        if (before?.nodeType === 3) found.push('two texts side by side')
+      } else if (child.nodeType !== 1) found.push(`a node of type ${child.nodeType}`)
+      else {
+        const element = child as Element
+        const rules = Object.hasOwn(tags, element.localName) ? tags[element.localName] : undefined
+        if (!rules || element.namespaceURI !== 'http://www.w3.org/1999/xhtml') found.push(`<${element.localName}>`)
+        else for (const { name, value } of element.attributes) if (!Object.hasOwn(rules, name) || !rules[name]!(value, element)) found.push(`${element.localName} ${name}="${value}"`)
+        if (element.localName === 'a') {
+          const address = element.getAttribute('href') ?? ''
+          if (!address.startsWith('#') && !isAllowed(address)) found.push(`a link to ${address}`)
+          if (element.parentElement?.closest('a')) found.push('a link in a link')
+          if (!address.startsWith('#') && element.getAttribute('rel') !== 'noopener noreferrer nofollow') found.push('a link with no rel')
+        }
+        if (depth > 60) found.push('too deep')
+        else walk(element, depth + 1)
+      }
+      before = child
+    }
+  }
+  walk(root, 0)
+  return [...new Set(found)]
+}
