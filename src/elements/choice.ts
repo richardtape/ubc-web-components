@@ -102,9 +102,11 @@ export class UbcChoice extends UbcAnswer {
     this.#agree(inputs)
     for (const input of inputs) {
       const need = this.hasAttribute('required') && input.type === 'radio'
-      if (need && !input.required) this.#required.add(input)
-      if (need) input.required = true
-      else if (this.#required.delete(input)) input.required = false
+      if (need && !input.required) {
+        // Only when it is not there: each write calls the observer of UbcAnswer, and so another drawing.
+        this.#required.add(input)
+        input.required = true
+      } else if (!need && this.#required.delete(input)) input.required = false
     }
     this.#checkMarks(inputs)
     this.refresh()
