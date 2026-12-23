@@ -14,8 +14,7 @@ const words: Record<string, [string, string, string]> = {
 /**
  * **The right answer must never be in a page that is still asking.** A student can read the source of a page. The
  * server marks the answer after the person sends it, and only then sends a page with marks. This element cannot mark an
- * answer itself, and it closes a question that has marks. The form
- * then does not post the answer to that question.
+ * answer itself. It closes a question that has marks, and then the form does not post the answer to that question.
  *
  * A question that a person answers by choosing. It makes large choices from the inputs inside it, which stay ordinary
  * inputs: the form posts them, with the script and without it.

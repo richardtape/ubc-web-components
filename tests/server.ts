@@ -11,14 +11,18 @@ const page = (body: string) => `<!doctype html><html lang="en"><head><meta chars
 
 /** A real server on a free port, so a test of sending has a real network and a real navigation. */
 export async function serve() {
-  const state = { mode: 'accept' as Mode, posted: [] as string[], port: 0, pages: {} as Record<string, string>, scriptWaits: Promise.resolve() }
+  const state = { mode: 'accept' as Mode, posted: [] as string[], report: '', port: 0, pages: {} as Record<string, string>, scriptWaits: Promise.resolve() }
   const html = (response: ServerResponse, status: number, body: string) =>
-    response.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': policy, 'cache-control': 'no-store' }).end(page(body))
+    response.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': policy, 'cache-control': 'no-cache' }).end(page(body))
   const server: Server = createServer(async (request, response) => {
     const { pathname } = new URL(request.url!, 'http://localhost')
     if (request.method === 'POST') {
       let body = ''
       for await (const part of request) body += part
+      if (pathname === '/report') {
+        state.report = body
+        return response.writeHead(204).end()
+      }
       state.posted.push(body)
       if (state.mode === 'accept') return response.writeHead(303, { location: '/done' }).end()
       if (state.mode === 'sign-in') return response.writeHead(303, { location: '/sign-in' }).end()

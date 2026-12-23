@@ -1,11 +1,13 @@
-// What a browser keeps of the words in a box. Each function can throw, because storage can be full, blocked or absent.
+// What a browser keeps of the words in a box: a draft in localStorage, and a copy in sessionStorage. The table in the
+// comment of ubc-writing says when. Each function can throw, because storage can be full, blocked or absent.
 
-/** Words that were not sent. `from` is what the server put in the box. `older` is a draft that these words replaced. */
-export type Draft = { text: string; from: string; older?: string }
-/** Words that were sent, and the time. */
-export type Copy = { text: string; at: number }
+/** Words that were not sent. `from` is what the server put in the box. */
+export type Draft = { text: string; from: string }
+/** Words that a person can put back, in this tab, for one hour. */
+export type Copy = { kind: 'sent' | 'draft'; text: string; at: number }
 
 const prefix = 'ubc-writing '
+const tokenKey = `${prefix}token`
 export const hour = 3_600_000
 
 export const keyOf = (keep: string, name: string): string => prefix + JSON.stringify([location.pathname + location.search, keep, name])
@@ -20,41 +22,45 @@ function parse(value: string | null): Record<string, unknown> {
 }
 
 export function readDraft(key: string): Draft | undefined {
-  const { text, from, older } = parse(localStorage.getItem(key))
-  if (typeof text !== 'string' || typeof from !== 'string') return undefined
-  return typeof older === 'string' ? { text, from, older } : { text, from }
+  const { text, from } = parse(localStorage.getItem(key))
+  return typeof text === 'string' && typeof from === 'string' ? { text, from } : undefined
 }
 
-/** Keeps the draft, or removes it when there is nothing to keep. */
-export function writeDraft(key: string, draft: Draft): void {
-  if (draft.text === draft.from && !draft.older) localStorage.removeItem(key)
-  else localStorage.setItem(key, JSON.stringify(draft))
-}
-
-export const isFresh = ({ at }: Copy): boolean => Math.abs(Date.now() - at) < hour
-
-export function readCopy(key: string): Copy | undefined {
-  const { text, at } = parse(sessionStorage.getItem(key))
-  return typeof text === 'string' && typeof at === 'number' && isFresh({ text, at }) ? { text, at } : undefined
-}
-
-/** The words were sent. Only this tab keeps them now. The copy comes first: if it fails, the draft stays. */
-export function moveToTab(key: string, text: string): Copy {
-  const copy = { text, at: Date.now() }
-  sessionStorage.setItem(key, JSON.stringify(copy))
-  localStorage.removeItem(key)
-  return copy
-}
-
+export const writeDraft = (key: string, draft: Draft): void => localStorage.setItem(key, JSON.stringify(draft))
 export const removeDraft = (key: string): void => localStorage.removeItem(key)
+
+/**
+ * A copy counts only while this browser has the token that it was made with. The token is in localStorage, so a sign-out
+ * that empties localStorage ends the copies in each tab, and in a page that comes back from the page cache.
+ */
+export function readCopy(key: string): Copy | undefined {
+  const { kind, text, at, token } = parse(sessionStorage.getItem(key))
+  const isGood = (kind === 'sent' || kind === 'draft') && typeof text === 'string' && typeof at === 'number'
+    && Math.abs(Date.now() - at) < hour && token === localStorage.getItem(tokenKey)
+  if (isGood) return { kind, text, at }
+  sessionStorage.removeItem(key)
+  return undefined
+}
+
+export function currentToken(): string {
+  const token = localStorage.getItem(tokenKey) ?? String(Math.random())
+  localStorage.setItem(tokenKey, token)
+  return token
+}
+
+/** `token` is from the time of the words. If it is not the current one, storage was cleared since, so nothing is kept. */
+export function writeCopy(key: string, copy: Copy, token = currentToken()): void {
+  if (token !== localStorage.getItem(tokenKey)) return
+  sessionStorage.setItem(key, JSON.stringify({ ...copy, token }))
+}
+
 export const removeCopy = (key: string): void => sessionStorage.removeItem(key)
 
-export function removeAll(key: string): void {
-  localStorage.removeItem(key)
-  sessionStorage.removeItem(key)
+const ours = (storage: Storage) => Object.keys(storage).filter((key) => key.startsWith(prefix))
+
+export function removeEverything(): void {
+  for (const storage of [localStorage, sessionStorage]) for (const key of ours(storage)) storage.removeItem(key)
 }
 
-/** Every page with the script removes the copies that are over an hour old, also when it has no box. */
-export function removeOldCopies(): void {
-  for (const key of Object.keys(sessionStorage)) if (key.startsWith(prefix) && !readCopy(key)) sessionStorage.removeItem(key)
-}
+/** Every page with the script does this, also when it has no box. */
+export const removeOldCopies = (): void => ours(sessionStorage).forEach(readCopy)

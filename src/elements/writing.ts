@@ -1,17 +1,13 @@
 import { UbcAnswer, describe, makeNote, setProblem, spoken } from '../answer.ts'
 import { setText } from '../base.ts'
-import { hour, isFresh, keyOf, moveToTab, readCopy, readDraft, removeAll, removeCopy, removeDraft, removeOldCopies, writeDraft, type Copy } from '../draft.ts'
+import { currentToken, hour, keyOf, readCopy, readDraft, removeCopy, removeDraft, removeEverything, removeOldCopies, writeCopy, writeDraft, type Copy } from '../draft.ts'
 
 try { removeOldCopies() } catch { /* no storage, so no copies */ }
 
 const offers = {
-  sent: ['You sent this a short time ago. If it did not arrive, put your words back.', 'Put back the words you sent'],
-  older: ['This browser has an earlier draft of this answer, which was not sent.', 'Put back the earlier draft'],
-  replaced: ['The words that were in the box before are still here.', 'Put back the words that were here'],
+  sent: ['You sent words from this box a short time ago. If they did not arrive, put them back with the button after the box.', 'Put back the words you sent', 'Remove the words you sent'],
+  draft: ['This browser has an earlier draft of this answer, which was not sent. Put it back with the button after the box.', 'Put back the earlier draft', 'Remove the earlier draft'],
 } as const
-type Offer = { kind: keyof typeof offers; text: string }
-
-const both = (first: string, second: string | undefined) => (second && second !== first ? `${first}\n\n${second}` : first)
 
 /** Which element keeps each draft. Two boxes on a page never keep the same one. */
 const keepers = new Map<string, UbcWriting>()
@@ -26,22 +22,34 @@ const growsByItself = CSS.supports('field-sizing', 'content')
  * new line as two characters, so a server changes `\r\n` to `\n` before it counts. The element removes `maxlength`: it
  * cuts a long paste, and the person does not see that. All the words stay, and the form waits until they fit.
  *
- * **The draft.** Each key press saves it in `localStorage`, for this address without its hash, this `keep` and this
- * `name`. The query is a part of the address, so `/quiz?id=1` and `/quiz?id=2` do not mix.
- * - It stays when the browser or a script stops the form. A script that sends the words itself calls `clear()` after its
- *   server has them. `form.submit()` sends no event, so use `requestSubmit()`.
- * - It leaves `localStorage` when the page closes after the form is sent. A browser does not tell if the words arrived.
- *   So this tab keeps a copy for one hour. If the box then opens with other words, a button offers to put the copy back.
- *   The words do not show before the person presses it. New words, a reset, `clear()` and the hour remove the copy.
- * - Words that are already in the box stay, from the person or newer ones from the server. The draft is then offered with
- *   a button. It goes when the person sends the form.
- * - When `keep`, `name` or the address changes, the draft moves with the words that are in the box. If the app put other
- *   words in the box, the draft stays with its own question.
+ * **The draft.** `keep` keeps two things, for this address with its query, this `keep` and this `name`:
+ * - the *draft*, in this browser: words that were not sent;
+ * - one *copy*, in this tab, for one hour: the words that were sent, or an earlier draft. A newer copy replaces it.
+ *   While the box has other words, two buttons offer to put the copy back or to remove it. The offer does not show the words.
  *
- * **A computer that people share.** Put the person in `keep`, such as `keep="week-3-4711"`. When the person signs out,
- * wait for the element, then clear:
- * `customElements.whenDefined('ubc-writing').then(() => box.clear())`. Before that, the element has no `clear`.
- * On a page with no box, remove the keys that begin with `ubc-writing ` from `localStorage` and `sessionStorage`.
+ * | When | The box | The draft | The copy |
+ * |---|---|---|---|
+ * | a person writes | | is saved | stays |
+ * | a person puts the copy back | gets the copy | is the copy | is the words that were in the box |
+ * | the form is sent, and the page closes | | is removed | is the sent words |
+ * | a script or the browser stops the form | | stays | stays |
+ * | the page opens again | gets the draft | stays | is offered |
+ * | the server sends newer words, or a person writes before the script loads | stays | is removed, or is the words in the box | is the old draft |
+ * | `clear()` | stays | is removed | is removed |
+ * | the form is reset | gets the server's words | is removed | is removed |
+ * | `keep`, `name` or the address changes | gets the other draft, if it is empty | stays with its own key | stays with its own key |
+ * | the back button shows the page after sign-out | gets the server's words | | |
+ *
+ * - A browser does not tell if sent words arrived. So the copy is offered after a good send too, if the box is empty.
+ *   Show the words that the server has, and there is no offer.
+ * - The sent words are worth more than an earlier draft, because the person chose to send them.
+ * - A script that sends the words itself calls `clear()` after its server has them. `form.submit()` sends no event, so
+ *   use `requestSubmit()`.
+ *
+ * **Sign-out on a computer that people share.** Write `autocomplete="off"` on the textarea, or the browser puts the
+ * words back by itself when a person goes back. Load ubc.js on the page that the person sees after sign-out, and this
+ * script. It removes every draft and copy of this site, and the page needs no box:
+ * `customElements.whenDefined('ubc-writing').then((writing) => writing.clearAll())`
  *
  * A script that changes the words must send an `input` event from the textarea, or the count and the draft are old.
  * @element ubc-writing
@@ -60,6 +68,7 @@ export class UbcWriting extends UbcAnswer {
     .over { color: var(--ubc-color-bad); font-weight: 700 }
     .offer { margin-block: var(--ubc-space-2) 0 }
     .offer p { margin: 0 0 var(--ubc-space-2) }
+    .offer button { margin-block-end: var(--ubc-space-2); margin-inline-end: var(--ubc-space-2) }
     button {
       max-inline-size: 100%;
       min-block-size: var(--ubc-control-height, 3rem);
@@ -84,15 +93,16 @@ export class UbcWriting extends UbcAnswer {
   #opened: HTMLTextAreaElement | undefined
   /** `clear` was called before the box was ready. */
   #clearFirst = false
-  /** The last time that the form was sent, until the person writes more. */
-  #sent: { event: SubmitEvent; text: string } | undefined
-  #copy: Copy | undefined
-  #older: Offer | undefined
-  #isFilling = false
+  /** The form was sent, and the page is still open. */
+  #sent: { event: SubmitEvent; text: string; token: string | undefined } | undefined
+  /** This browser kept the words, or `clear` removed them. So if storage is empty later, somebody cleared it. */
+  #isKept = false
   #expires: ReturnType<typeof setTimeout> | undefined
   #offer = document.createElement('div')
   #why = document.createElement('p')
   #putBack = document.createElement('button')
+  #remove = document.createElement('button')
+  #offerNote = makeNote('span')
   #form: EventTarget | undefined
   #width = 0
   #sizes = new ResizeObserver(([entry]) => {
@@ -107,21 +117,21 @@ export class UbcWriting extends UbcAnswer {
     this.#said.role = 'status'
     this.#limit.hidden = true // a description can be hidden, and a screen reader still says it
     this.#offer.className = 'offer'
-    this.#putBack.type = 'button'
+    this.#offer.hidden = this.#offerNote.hidden = true
+    this.#putBack.type = this.#remove.type = 'button'
     this.#putBack.addEventListener('click', () => this.#takeOffer())
-    this.#offer.append(this.#why, this.#putBack)
+    this.#remove.addEventListener('click', () => this.#removeOffer())
+    this.#offer.append(this.#why, this.#putBack, this.#remove)
     this.shadowRoot.append(document.createElement('slot'), this.#count, this.#end, this.#offer, this.#said)
     this.addEventListener('input', (event) => {
       if (event.target !== this.#textarea) return
       this.#sent = undefined
-      this.#open(event.isTrusted)
-      if (!this.#isFilling && this.#copy && this.#textarea!.value !== this.#textarea!.defaultValue) this.#dropCopy()
+      this.#open()
       this.#save()
       this.refresh()
       this.#fit()
       if (event.isTrusted) this.#showLastLine() // a script that changes the words does not move the page
-      clearTimeout(this.#waiting)
-      this.#waiting = setTimeout(() => setText(this.#said, this.#isNear ? this.#count.textContent! : ''), 1000)
+      this.#say(() => (this.#isNear ? this.#count.textContent! : ''), 1000)
     })
   }
 
@@ -131,6 +141,7 @@ export class UbcWriting extends UbcAnswer {
     this.#form = root === document ? window : root // first in line, so no script can hide the event from us
     this.#form.addEventListener('submit', this.#onSubmit, true)
     addEventListener('pagehide', this.#onLeave)
+    addEventListener('pageshow', this.#onReturn)
     this.#sizes.observe(this)
   }
 
@@ -138,6 +149,7 @@ export class UbcWriting extends UbcAnswer {
     super.disconnectedCallback()
     this.#form?.removeEventListener('submit', this.#onSubmit, true)
     removeEventListener('pagehide', this.#onLeave)
+    removeEventListener('pageshow', this.#onReturn)
     this.#sizes.disconnect()
     clearTimeout(this.#waiting)
     clearTimeout(this.#expires)
@@ -145,17 +157,22 @@ export class UbcWriting extends UbcAnswer {
   }
 
   /**
-   * Removes the draft and the copy of sent words from this browser. The words stay in the box, and the next key press
-   * keeps them again. It never puts a draft in the box, so it is safe to call before the element draws.
+   * Removes the draft and the copy of this box, in this tab. The words stay in the box, and the next key press saves
+   * them again. It never puts words in the box, so it is safe before the element draws. For sign-out, use `clearAll`.
    */
   clear(): void {
-    if (this.#opened === undefined) this.#clearFirst = this.hasAttribute('keep')
-    for (const key of [this.#key, this.#findKey()]) { // the address can be new
-      if (key === undefined) continue
-      const keeper = keepers.get(key)
-      if (!keeper?.isConnected || keeper === this) this.#store(() => removeAll(key)) // not the draft of another box
-    }
-    this.#forget()
+    this.#sent = undefined // words on their way are not kept either
+    const key = this.#findKey()
+    this.#clearFirst = key === undefined && this.hasAttribute('keep')
+    for (const each of new Set([key, this.#key])) if (each !== undefined) this.#store(() => { removeDraft(each); removeCopy(each) })
+    this.#isKept = true
+    this.refresh()
+  }
+
+  /** Removes every draft and every copy of this site from this browser. Call it when a person signs out, on any page. */
+  static clearAll(): void {
+    for (const writing of keepers.values()) writing.clear()
+    try { removeEverything() } catch { /* no storage, so no drafts */ }
   }
 
   get #textarea(): HTMLTextAreaElement | null { return this.querySelector('textarea') }
@@ -166,7 +183,6 @@ export class UbcWriting extends UbcAnswer {
 
   protected wasReset(): void {
     this.clear()
-    this.refresh()
     this.#fit()
   }
 
@@ -193,6 +209,10 @@ export class UbcWriting extends UbcAnswer {
       textarea.name = name
     }
     if (!textarea.name) this.warn('has a textarea with no name, so the form does not post the words. Write name="…" on both.')
+    if (this.hasAttribute('keep') && !textarea.hasAttribute('autocomplete')) {
+      this.warn('has keep, so write autocomplete="off" on its textarea. Without it, the back button can show the words after a person signs out.')
+      textarea.autocomplete = 'off'
+    }
     const max = this.#max
     if (max === undefined) {
       if (this.hasAttribute('max')) this.warn(`has max="${this.getAttribute('max')}". Write a whole number, such as max="500".`)
@@ -238,25 +258,32 @@ export class UbcWriting extends UbcAnswer {
 
   #onSubmit = (event: Event) => {
     const textarea = this.#textarea
-    if (!textarea || event.target !== textarea.form) return
+    if (!textarea || this.#key === undefined || event.target !== textarea.form) return
     const { submitter } = event as SubmitEvent
     const method = submitter?.getAttribute('formmethod') ?? textarea.form!.getAttribute('method')
     const posts = !textarea.matches(':disabled') && textarea.name !== '' && method?.toLowerCase() !== 'dialog'
-    this.#sent = posts ? { event: event as SubmitEvent, text: textarea.value } : undefined
+    this.#sent = posts ? { event: event as SubmitEvent, text: textarea.value, token: this.#store(currentToken) } : undefined
   }
 
   /** The page closes. If the form was sent, and no script stopped it later, the words are on their way. */
   #onLeave = () => {
     const sent = this.#sent
-    this.#sent = undefined
-    if (!sent || sent.event.defaultPrevented) return
-    this.#open()
     const key = this.#key
-    if (key === undefined || !sent.text.trim() || sent.text === this.#opened!.defaultValue) return
-    const copy = this.#store(() => moveToTab(key, sent.text))
-    if (!copy) return
-    this.#older = undefined
-    this.#keepCopy(copy)
+    this.#sent = undefined
+    if (!sent || sent.event.defaultPrevented || key === undefined) return
+    const { text, token } = sent
+    this.#store(() => { // the copy comes first: if it fails, the draft stays
+      if (text.trim() && text !== this.#opened!.defaultValue) writeCopy(key, { kind: 'sent', text, at: Date.now() }, token)
+      else removeCopy(key)
+      removeDraft(key)
+    })
+  }
+
+  /** The page comes back from the page cache with its old words. If storage was cleared, they belong to nobody now. */
+  #onReturn = ({ persisted }: PageTransitionEvent) => {
+    const key = this.#key
+    if (!persisted || key === undefined || !this.#isKept) return
+    if (this.#store(() => !readDraft(key) && !readCopy(key))) this.#fill(this.#opened!.defaultValue)
   }
 
   #findKey(): string | undefined {
@@ -268,115 +295,108 @@ export class UbcWriting extends UbcAnswer {
   #letGo(): void {
     if (this.#key !== undefined && keepers.get(this.#key) === this) keepers.delete(this.#key)
     this.#key = this.#opened = undefined
-    this.#forget()
   }
 
-  #forget(): void {
-    clearTimeout(this.#expires)
-    this.#copy = this.#older = undefined
-    this.#showOffer()
-  }
-
-  /** Finds what this browser keeps for this box, and puts it in the box or offers it. `isEdit`: a person just changed the words. */
-  #open(isEdit = false): void {
+  /** Finds the draft of this box. It goes in the box, or it is the copy when the box has other words. */
+  #open(): void {
     const textarea = this.#textarea
     const key = textarea ? this.#findKey() : undefined
     if (key === this.#key && (key === undefined || textarea === this.#opened)) return
-    const before = textarea === this.#opened ? this.#key : undefined
+    const isFirst = this.#key === undefined
     this.#letGo()
-    if (!textarea) return
-    const { value, defaultValue } = textarea
-    const keeper = key === undefined ? undefined : keepers.get(key)
-    if (keeper?.isConnected) return this.warn(`has the same name and the same keep="${this.getAttribute('keep')}" as another one on this page, so it keeps no draft. Give each its own keep.`)
-
-    // The draft moves with its words.
-    const moved = before === undefined ? undefined : this.#store(() => readDraft(before))
-    const follows = moved !== undefined && (isEdit || moved.text === value)
-    if (follows) this.#store(() => removeDraft(before!))
-    if (key === undefined) return
+    if (!textarea || key === undefined) return
+    if (keepers.get(key)?.isConnected) return this.warn(`has the same name and the same keep="${this.getAttribute('keep')}" as another one on this page, so it keeps no draft. Give each its own keep.`)
     keepers.set(key, this)
     this.#key = key
     this.#opened = textarea
-    if (this.#clearFirst) {
-      this.#clearFirst = false
-      this.#store(() => removeAll(key))
-    }
+    if (this.#clearFirst) return this.clear()
 
     const draft = this.#store(() => readDraft(key))
-    if (draft && draft.from === defaultValue && value === defaultValue) {
-      this.#offerOlder(draft.older)
-      if (draft.text !== value) this.#fill(draft.text)
-    } else if (draft) this.#offerOlder(draft.text === draft.from ? draft.older : both(draft.text, draft.older))
-    if (follows) this.#offerOlder(both(this.#older?.text ?? '', moved.older).trim())
-    if (draft || follows) this.#save()
-
-    const copy = this.#store(() => readCopy(key))
-    if (copy) this.#keepCopy(copy)
+    if (!draft) return
+    if (textarea.value === textarea.defaultValue && draft.from === textarea.defaultValue) {
+      if (draft.text !== textarea.value) this.#fill(draft.text)
+      return
+    }
+    this.#keepAsCopy('draft', draft.text)
+    // When the key changed, the words in the box can belong to the old key. They are saved when the person writes more.
+    if (isFirst) this.#save()
   }
 
-  #offerOlder(text: string | undefined, kind: 'older' | 'replaced' = 'older'): void {
-    this.#older = text?.trim() ? { kind, text } : undefined
+  #keepAsCopy(kind: Copy['kind'], text: string): void {
+    const key = this.#key!
+    if (this.#isNew(text)) this.#store(() => writeCopy(key, { kind, text, at: Date.now() }))
   }
 
-  #keepCopy(copy: Copy): void {
-    this.#copy = copy
-    clearTimeout(this.#expires)
-    this.#expires = setTimeout(() => { this.#dropCopy(); this.#showOffer() }, copy.at + hour - Date.now())
-  }
+  /** Whether a person can lose these words: the box does not have them, and does not begin with them. */
+  #isNew(text: string): boolean { return !this.#textarea!.value.startsWith(text.trim()) }
 
-  #dropCopy(): void {
-    clearTimeout(this.#expires)
-    this.#copy = undefined
+  /** What the person can put back now. It is read from storage each time, so it is never older than storage. */
+  get #offered(): Copy | undefined {
     const key = this.#key
-    if (key !== undefined) this.#store(() => removeCopy(key))
-  }
-
-  /** What the person can put back now. Words that are already in the box are not offered. */
-  get #offered(): Offer | undefined {
-    const textarea = this.#textarea
-    if (!textarea || textarea.matches(':disabled, :read-only')) return undefined
-    if (this.#copy && isFresh(this.#copy) && this.#copy.text !== textarea.value) return { kind: 'sent', text: this.#copy.text }
-    return this.#older?.text === textarea.value ? undefined : this.#older
+    if (key === undefined || this.#textarea !== this.#opened || this.#opened!.matches(':disabled, :read-only')) return undefined
+    const copy = this.#store(() => readCopy(key))
+    return copy && this.#isNew(copy.text) ? copy : undefined
   }
 
   #showOffer(): void {
-    const offer = this.#offered
-    this.#offer.hidden = !offer
-    if (!offer) return
-    const [why, button] = offers[offer.kind]
-    setText(this.#why, why)
-    setText(this.#putBack, button)
+    const copy = this.#offered
+    const wasHidden = this.#offer.hidden
+    this.#offer.hidden = !copy
+    clearTimeout(this.#expires)
+    if (copy) {
+      const [why, putBack, remove] = offers[copy.kind]
+      for (const part of [this.#why, this.#offerNote]) setText(part, why)
+      setText(this.#putBack, putBack)
+      setText(this.#remove, remove)
+      if (!this.contains(this.#offerNote)) this.append(this.#offerNote)
+      if (wasHidden) this.#say(() => why, 100) // a new live region needs a moment before it speaks
+      this.#expires = setTimeout(() => this.#showOffer(), copy.at + hour - Date.now())
+    } else this.#offerNote.remove()
+    if (this.#textarea) describe(this.#textarea, this.#offerNote, copy !== undefined)
   }
 
-  /** Puts the words back. The words that were in the box are offered next, so nothing is lost. */
+  /** The words that were in the box become the copy, so the person can change their mind. */
   #takeOffer(): void {
-    const textarea = this.#textarea
-    const offer = this.#offered
-    if (!textarea || !offer) return
-    const { value } = textarea
-    if (offer.kind === 'sent') this.#dropCopy()
-    else this.#older = undefined
-    if (value.trim()) this.#offerOlder(both(value, this.#older?.text), 'replaced')
-    this.#fill(offer.text)
-    textarea.focus()
-    textarea.setSelectionRange(offer.text.length, offer.text.length)
+    const copy = this.#offered
+    if (!copy) return this.#showOffer()
+    const { value, defaultValue } = this.#opened!
+    this.#store(() => removeCopy(this.#key!))
+    this.#fill(copy.text)
+    if (value !== defaultValue) this.#keepAsCopy('draft', value)
+    this.refresh()
+    this.#opened!.focus()
+    this.#opened!.setSelectionRange(copy.text.length, copy.text.length)
     this.#showLastLine()
-    setText(this.#said, 'The words are back in the box.')
+    this.#say(() => 'The words are back in the box.')
+  }
+
+  #removeOffer(): void {
+    this.#store(() => removeCopy(this.#key!))
+    this.refresh()
+    this.#textarea?.focus()
+    this.#say(() => 'The words are removed.')
+  }
+
+  #say(words: () => string, after = 0): void {
+    clearTimeout(this.#waiting)
+    this.#waiting = setTimeout(() => setText(this.#said, words()), after)
   }
 
   #fill(text: string): void {
-    this.#isFilling = true
-    this.#textarea!.value = text
-    this.#textarea!.dispatchEvent(new Event('input', { bubbles: true })) // as when a person writes: an app can listen
-    this.#isFilling = false
+    this.#opened!.value = text
+    this.#opened!.dispatchEvent(new Event('input', { bubbles: true })) // as when a person writes: an app can listen
   }
 
   #save(): void {
     const key = this.#key
     if (key === undefined || this.#textarea !== this.#opened) return
     const { value: text, defaultValue: from } = this.#opened!
-    const older = this.#older && this.#older.text !== from && this.#older.text !== text ? { older: this.#older.text } : {}
-    this.#store(() => writeDraft(key, { text, from, ...older }))
+    this.#isKept = this.#store(() => {
+      if (text === from) removeDraft(key)
+      else writeDraft(key, { text, from })
+      return true
+    }) === true
+    if (!this.#isKept) this.#opened!.autocomplete = 'on' // then the browser is the only one that can put the words back
   }
 
   /** Storage can be full, blocked or absent. Then there is no draft, and all else works. */
