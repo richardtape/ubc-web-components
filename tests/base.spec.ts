@@ -1,0 +1,300 @@
+import { execFileSync } from 'node:child_process'
+import { readFile } from 'node:fs/promises'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { isAbsolute, join } from 'node:path'
+import { expect, test, type Page } from '@playwright/test'
+import type { TestTally } from './base/elements.ts'
+import { open, policy } from './open.ts'
+
+const root = new URL('../', import.meta.url).pathname
+const load = (page: Page, query = '') => page.addScriptTag({ url: `/tests/base/elements.ts${query}`, type: 'module' })
+const frame = (page: Page) => page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))))
+
+let said: string[]
+test.beforeEach(async ({ page }) => {
+  said = []
+  page.on('console', (message) => said.push(message.text()))
+  page.on('pageerror', (error) => said.push(error.message))
+  await open(page, 'tests/base/index.html')
+})
+
+test.describe('drawing', () => {
+  test('20 changes in one task draw once, with the last data', async ({ page }) => {
+    await load(page)
+    await frame(page)
+    const [before, sync] = await page.evaluate(() => {
+      const el = document.querySelector<TestTally>('test-tally')!
+      const start = el.renders
+      for (let i = 1; i <= 20; i++) el.rows = [{ id: 'a', label: `change ${i}` }]
+      el.setAttribute('unit', 'people')
+      return [start, el.renders]
+    })
+    expect(before).toBe(1)
+    expect(sync).toBe(before)
+    await frame(page)
+    expect(await page.locator('test-tally').evaluate((el: TestTally) => el.renders)).toBe(2)
+    await expect(page.locator('test-tally li')).toHaveText('change 20')
+    await expect(page.locator('test-tally p')).toHaveText('30 people')
+  })
+
+  test('a page that gets no frames, as in a background tab, asks once and then draws the last data', async ({ page }) => {
+    await load(page)
+    await frame(page)
+    const seen = await page.evaluate(async () => {
+      const el = document.querySelector<TestTally>('test-tally')!
+      const held: FrameRequestCallback[] = []
+      window.requestAnimationFrame = (callback) => held.push(callback)
+      for (let i = 1; i <= 5; i++) {
+        el.rows = [{ id: 'a', label: `change ${i}` }]
+        await new Promise((done) => setTimeout(done, 5))
+      }
+      const asked = held.length
+      held.forEach((callback) => callback(0))
+      return { asked, renders: el.renders, text: el.shadowRoot.querySelector('li')!.textContent }
+    })
+    expect(seen).toEqual({ asked: 1, renders: 2, text: 'change 5' })
+  })
+
+  test('an element that is off the page does not draw, and draws the last data when it returns', async ({ page }) => {
+    await load(page)
+    await frame(page)
+    await page.evaluate(() => {
+      const el = document.querySelector<TestTally>('test-tally')!
+      el.rows = [{ id: 'a', label: 'while on the page' }]
+      el.remove()
+      el.rows = [{ id: 'a', label: 'while off the page' }]
+      Object.assign(window, { away: el })
+    })
+    await frame(page)
+    expect(await page.evaluate(() => (window as unknown as { away: TestTally }).away.renders)).toBe(1)
+    await page.evaluate(() => document.body.append((window as unknown as { away: TestTally }).away))
+    await expect(page.locator('test-tally li')).toHaveText('while off the page')
+  })
+
+  test('an error in one drawing does not stop the next', async ({ page }) => {
+    await load(page)
+    await page.locator('test-tally').evaluate((el: TestTally) => { el.breaks = true; el.rows = [] })
+    await frame(page)
+    expect(said.join()).toContain('broken on purpose')
+    await page.locator('test-tally').evaluate((el: TestTally) => { el.breaks = false; el.rows = [{ id: 'a', label: 'well again' }] })
+    await expect(page.locator('test-tally li')).toHaveText('well again')
+  })
+})
+
+test.describe('properties', () => {
+  test('one that is set before the element is defined is kept, and goes through the setter', async ({ page }) => {
+    await page.evaluate(() => { document.querySelector<TestTally>('test-tally')!.rows = [{ id: 'a', label: 'early' }] })
+    await load(page)
+    await expect(page.locator('test-tally li')).toHaveText('early')
+    await page.evaluate(() => { document.querySelector<TestTally>('test-tally')!.rows = [{ id: 'a', label: 'later' }] })
+    await expect(page.locator('test-tally li')).toHaveText('later')
+  })
+
+  test('bad data is refused with one warning, early or late, and the last good data stays', async ({ page }) => {
+    await page.evaluate(() => { Object.assign(document.querySelector('test-tally')!, { rows: 'early and wrong' }) })
+    await load(page)
+    await frame(page)
+    expect(await page.locator('test-tally').evaluate((el: TestTally) => el.rows)).toEqual([])
+    await page.locator('test-tally').evaluate((el: TestTally) => {
+      el.rows = [{ id: 'a', label: 'good' }]
+      for (const bad of [null, {}, [null], [{ id: 1 }]]) Object.assign(el, { rows: bad })
+    })
+    await expect(page.locator('test-tally li')).toHaveText('good')
+    expect(said).toHaveLength(1)
+    expect(said[0]).toContain('<test-tally> rows must be a list of { id: string, label: string }.')
+  })
+})
+
+test.describe('attributes', () => {
+  test('an unknown one warns once, and the warning gives the nearest real one and the right form', async ({ page }) => {
+    await page.locator('test-tally').evaluate((el) => { el.setAttribute('totl', '30'); el.setAttribute('signin', '') })
+    await load(page)
+    await frame(page)
+    expect(said).toHaveLength(2)
+    expect(said[0]).toContain('<test-tally> has no attribute "totl". The nearest is "total": write <test-tally total="…">.')
+    expect(said[1]).toContain('<test-tally> has no attribute "signin". The nearest is "sign-in": write <test-tally sign-in>.')
+
+    await page.locator('test-tally').evaluate((el) => {
+      el.setAttribute('totl', '31')
+      el.setAttribute('units', 'people')
+      const parent = el.parentElement!
+      el.remove()
+      parent.append(el)
+    })
+    await frame(page)
+    expect(said).toHaveLength(3)
+    expect(said[2]).toContain('has no attribute "units". The nearest is "unit": write <test-tally unit="…">.')
+  })
+
+  test('when none is near, the warning gives them all and does not suggest a wrong one', async ({ page }) => {
+    await load(page)
+    await page.evaluate(() => {
+      const plain = document.createElement('test-plain')
+      plain.setAttribute('colour', 'red')
+      document.querySelector('test-tally')!.setAttribute('colour', 'red')
+      document.body.append(plain)
+    })
+    await frame(page)
+    expect(said).toHaveLength(2)
+    expect(said.find((text) => text.includes('<test-tally>'))).toContain('has no attribute "colour". It has: total, unit, sign-in.')
+    expect(said.find((text) => text.includes('<test-plain>'))).toContain('has no attribute "colour". It has none of its own.')
+  })
+
+  test('its own, and those of every HTML element, do not warn', async ({ page }) => {
+    await page.locator('test-tally').evaluate((el) => {
+      for (const name of ['unit', 'sign-in', 'id', 'class', 'slot', 'part', 'exportparts', 'role', 'title', 'lang', 'xml:lang', 'dir', 'hidden', 'inert',
+        'tabindex', 'accesskey', 'autofocus', 'contenteditable', 'draggable', 'enterkeyhint', 'inputmode', 'is', 'itemprop', 'itemscope', 'nonce',
+        'popover', 'spellcheck', 'translate', 'aria-label', 'data-any']) el.setAttribute(name, '')
+    })
+    await load(page)
+    await page.locator('test-tally').evaluate((el) => { for (const name of ['aria-busy', 'data-more', 'style', 'onclick', 'ontouchstart']) el.setAttribute(name, '') })
+    await frame(page)
+    // The policy refuses the style and onclick attributes, and the browser says so. That is not the matter here.
+    expect(said.filter((text) => text.includes('has no attribute'))).toEqual([])
+  })
+})
+
+test('an event bubbles out of a shadow root, and send says when a listener prevented it', async ({ page }) => {
+  await load(page)
+  expect(await page.evaluate(() => {
+    const host = document.body.appendChild(document.createElement('div'))
+    const el = document.createElement('test-tally') as TestTally
+    host.attachShadow({ mode: 'open' }).append(el)
+    const got: unknown[] = [el.press()]
+    document.addEventListener('ubc-press', (event) => { got.push((event as CustomEvent).detail); event.preventDefault() }, { once: true })
+    got.push(el.press())
+    return got
+  })).toEqual([true, { id: 'one' }, false])
+})
+
+test('loading the script twice does nothing', async ({ page }) => {
+  await load(page)
+  const first = await page.evaluateHandle(() => customElements.get('test-tally'))
+  await load(page, '?again')
+  await frame(page)
+  expect(await page.evaluate((was) => customElements.get('test-tally') === was, first)).toBe(true)
+  expect(await page.locator('test-tally').evaluate((el: TestTally) => el.renders)).toBe(1)
+  expect(said).toEqual([])
+})
+
+test('styles are one shared sheet for each class, and the strict policy refuses nothing', async ({ page }) => {
+  await load(page)
+  await frame(page)
+  const seen = await page.evaluate(() => {
+    const [one, two, plain] = ['test-tally', 'test-tally', 'test-plain'].map((tag) => document.body.appendChild(document.createElement(tag)).shadowRoot!)
+    return {
+      shared: one!.adoptedStyleSheets.length === 1 && one!.adoptedStyleSheets[0] === two!.adoptedStyleSheets[0],
+      own: one!.adoptedStyleSheets[0] !== plain!.adoptedStyleSheets[0],
+      color: getComputedStyle(one!.host).color,
+      inline: document.querySelectorAll('style, [style]').length + one!.querySelectorAll('style, [style]').length,
+    }
+  })
+  expect(seen).toEqual({ shared: true, own: true, color: 'rgb(1, 2, 3)', inline: 0 })
+  expect(said).toEqual([])
+})
+
+test('`hidden` hides an element and the parts inside it, whatever display they have', async ({ page }) => {
+  await load(page)
+  const display = () => page.locator('test-tally').evaluate((el) => getComputedStyle(el).display)
+  expect(await display()).toBe('flex')
+  await page.locator('test-tally').evaluate((el: HTMLElement) => { el.hidden = true })
+  expect(await display()).toBe('none')
+  await page.locator('test-tally').evaluate((el) => el.setAttribute('hidden', 'until-found'))
+  expect(await display()).toBe('flex')
+  expect(await page.locator('test-tally').evaluate((el) => {
+    const part = el.shadowRoot!.querySelector('ul')!
+    const sheet = new CSSStyleSheet()
+    sheet.replaceSync('ul { display: grid }')
+    el.shadowRoot!.adoptedStyleSheets.push(sheet)
+    part.hidden = true
+    return getComputedStyle(part).display
+  })).toBe('none')
+})
+
+test.describe('drawing a list again', () => {
+  const draw = (page: Page, ids: string) => page.locator('test-tally').evaluate(async (el: TestTally, all) => {
+    el.rows = [...all].map((id) => ({ id, label: `row ${id}` }))
+    await new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())))
+    return [...el.shadowRoot.querySelectorAll('li span')].map((span) => span.textContent!.at(-1)).join('')
+  }, ids)
+
+  test('keeps the focus, the selection and the scroll position, in any order', async ({ page }) => {
+    await load(page)
+    await draw(page, 'abcdefgh')
+    await page.locator('test-tally').evaluate((el: TestTally) => {
+      const input = el.shadowRoot.querySelectorAll('input')[3]!
+      input.value = 'half an answer'
+      input.focus()
+      input.setSelectionRange(5, 7)
+      el.shadowRoot.querySelector('ul')!.scrollTop = 90
+      Object.assign(window, { blurs: 0 })
+      input.addEventListener('blur', () => { (window as unknown as { blurs: number }).blurs++ })
+    })
+    const state = () => page.locator('test-tally').evaluate((el: TestTally) => {
+      const input = el.shadowRoot.activeElement as HTMLInputElement
+      return [input?.value, input?.selectionStart, input?.selectionEnd, input?.parentElement!.textContent, (window as unknown as { blurs: number }).blurs]
+    })
+    const kept = ['half an answer', 5, 7, 'row d', 0]
+    expect(await draw(page, 'abcdefghi')).toBe('abcdefghi')
+    expect(await page.locator('test-tally').evaluate((el) => el.shadowRoot!.querySelector('ul')!.scrollTop)).toBe(90)
+    expect(await state()).toEqual(kept)
+    for (const order of ['ihgfedcba', 'dabc', 'xabcyd', 'd', 'zdy']) {
+      expect(await draw(page, order)).toBe(order)
+      expect(await state(), order).toEqual(kept)
+    }
+    expect(await draw(page, '')).toBe('')
+  })
+
+  test('keeps words that a person selected, when they did not change', async ({ page }) => {
+    await load(page)
+    await draw(page, 'ab')
+    expect(await page.locator('test-tally').evaluate(async (el: TestTally) => {
+      const words = el.shadowRoot.querySelector('span')!.firstChild!
+      el.rows = [{ id: 'a', label: 'row a' }, { id: 'b', label: 'new words' }]
+      await new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())))
+      return words.isConnected
+    })).toBe(true)
+    await expect(page.locator('test-tally span').nth(1)).toHaveText('new words')
+  })
+
+  test('draws both of two items that have the same key', async ({ page }) => {
+    await load(page)
+    expect(await draw(page, 'aba')).toBe('aba')
+    expect(await draw(page, 'aab')).toBe('aab')
+  })
+})
+
+test('a server can serve the built files from assetsDir, and ubc.js loads alone', async ({ page }) => {
+  // A real server and a real import by name, as in an app.
+  const assetsDir = execFileSync(process.execPath, ['--input-type=module', '-e',
+    `import { assetsDir } from 'ubc-web-components'; process.stdout.write(assetsDir)`], { cwd: root, encoding: 'utf8' })
+  expect(isAbsolute(assetsDir)).toBe(true)
+  const missing: string[] = []
+  const server = createServer(async (request, response) => {
+    const { pathname } = new URL(request.url!, 'http://localhost')
+    response.setHeader('content-security-policy', policy)
+    if (pathname === '/') {
+      response.setHeader('content-type', 'text/html')
+      return response.end('<!doctype html><link rel="stylesheet" href="/ui/theme.css"><script type="module" src="/ui/ubc.js"></script><script type="module" src="/ui/ubc.js?again"></script>')
+    }
+    const file = pathname.startsWith('/ui/') ? await readFile(join(assetsDir, pathname.slice(4))).catch(() => null) : null
+    if (!file) missing.push(pathname)
+    response.setHeader('content-type', pathname.endsWith('.css') ? 'text/css' : 'text/javascript')
+    response.writeHead(file ? 200 : 404).end(file)
+  })
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
+  try {
+    const { port } = server.address() as AddressInfo
+    expect(port < 7100 || port > 7199).toBe(true)
+    const answer = page.waitForResponse((response) => response.url().endsWith('/ui/base.js'))
+    await page.goto(`http://127.0.0.1:${port}/`)
+    expect((await answer).ok()).toBe(true)
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--ubc-radius'))).toBe('0.25rem')
+    expect(missing.filter((path) => path !== '/favicon.ico')).toEqual([])
+    expect(said).toEqual([])
+  } finally {
+    server.closeAllConnections()
+    server.close()
+  }
+})

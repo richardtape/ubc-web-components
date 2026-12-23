@@ -1,0 +1,176 @@
+// What every element shares. Each element is one file in elements/, and index.ts defines them all.
+
+/** The attributes that every HTML element can have. `aria-*`, `data-*` and `on*` are allowed too. */
+const everywhere = new Set(`accesskey autocapitalize autocorrect autofocus class contenteditable dir draggable enterkeyhint exportparts
+  headingoffset headingreset hidden id inert inputmode is itemid itemprop itemref itemscope itemtype lang nonce part popover role slot
+  spellcheck style tabindex title translate virtualkeyboardpolicy writingsuggestions xml:lang xml:space xmlns`.split(/\s+/))
+
+/** theme.css cannot reach inside an element, so these rules are repeated there. */
+const sharedStyles = `
+  *, ::before, ::after { box-sizing: border-box }
+  :host([hidden]:not([hidden="until-found"])), [hidden]:not([hidden="until-found"]) { display: none !important }
+  :focus-visible { outline: 3px solid var(--ubc-color-focus); outline-offset: 3px }
+`
+const sheets = new WeakMap<typeof UbcElement, CSSStyleSheet>()
+
+function sheetOf(element: typeof UbcElement): CSSStyleSheet {
+  let sheet = sheets.get(element)
+  if (!sheet) {
+    sheet = new CSSStyleSheet()
+    sheet.replaceSync(sharedStyles + element.styles)
+    sheets.set(element, sheet)
+  }
+  return sheet
+}
+
+/**
+ * The base of every element.
+ *
+ * List the attributes in `static observedAttributes = ['total', 'unit']`. That one list makes a change draw again,
+ * makes any other attribute warn, and goes into the documentation. Describe each with `@attr` above the class.
+ *
+ * Make the parts once, in the constructor, and put them in `this.shadowRoot`. Then `render` only changes them.
+ * So the focus, the selection and the scroll position stay.
+ */
+export abstract class UbcElement extends HTMLElement {
+  static tag: string
+  static styles = ''
+  static observedAttributes: readonly string[] = []
+
+  /** `observedAttributes` reports only the attributes in the list, so this finds the others. */
+  static #watcher = new MutationObserver((records) => {
+    for (const { target } of records) (target as UbcElement).#checkAttributes()
+  })
+
+  declare readonly shadowRoot: ShadowRoot
+  #waiting = false
+  #warned = new Set<string>()
+
+  constructor() {
+    super()
+    this.attachShadow({ mode: 'open' }).adoptedStyleSheets = [sheetOf(this.constructor as typeof UbcElement)]
+  }
+
+  /** An element with its own `connectedCallback` calls this one first. */
+  connectedCallback(): void {
+    this.#takeEarlyProperties()
+    this.#checkAttributes()
+    UbcElement.#watcher.observe(this, { attributes: true })
+    this.changed()
+  }
+
+  attributeChangedCallback(_name: string, before: string | null, after: string | null): void {
+    if (before !== after) this.changed()
+  }
+
+  /** Brings the parts up to date. Read the attributes and the data here. Do not call it: call `changed`. */
+  protected abstract render(): void
+
+  /** Asks for a drawing in the next frame. A hidden page gets no frames, so it draws the last data when it is seen again. */
+  protected changed(): void {
+    if (this.#waiting || !this.isConnected) return
+    this.#waiting = true
+    requestAnimationFrame(() => {
+      this.#waiting = false
+      if (this.isConnected) this.render()
+    })
+  }
+
+  /** Sends an event to the page. It returns false when a listener called `preventDefault`. */
+  protected send<T>(name: `ubc-${string}`, detail: T): boolean {
+    return this.dispatchEvent(new CustomEvent<T>(name, { detail, bubbles: true, composed: true, cancelable: true }))
+  }
+
+  /** Tells the developer about a mistake, in the console. The same message appears once for each element. */
+  protected warn(message: string): void {
+    if (this.#warned.has(message)) return
+    this.#warned.add(message)
+    console.warn(`<${this.localName}> ${message}`, this)
+  }
+
+  /** A property that was set before the element was defined hides the setter. This gives its value to the setter. */
+  #takeEarlyProperties(): void {
+    for (const [name, value] of Object.entries(this)) {
+      if (!(name in Object.getPrototypeOf(this))) continue
+      Reflect.deleteProperty(this, name)
+      Reflect.set(this, name, value)
+    }
+  }
+
+  #checkAttributes(): void {
+    const own = (this.constructor as typeof UbcElement).observedAttributes
+    for (const { name, value } of this.attributes) {
+      if (own.includes(name) || everywhere.has(name) || /^(aria-|data-|on)/.test(name)) continue
+      const near = nearest(name, own)
+      const help = near ? `The nearest is "${near}": write <${this.localName} ${near}${value && '="…"'}>.`
+        : own.length ? `It has: ${own.join(', ')}.`
+        : 'It has none of its own.'
+      this.warn(`has no attribute "${name}". ${help}`)
+    }
+  }
+}
+
+/** Defines each element. It skips a name that is already defined, so a page can load the script twice. */
+export function define(...elements: (typeof UbcElement)[]): void {
+  for (const element of elements)
+    if (!customElements.get(element.tag)) customElements.define(element.tag, element as unknown as CustomElementConstructor)
+}
+
+/** Sets the words of a part, only when they are new. So a selection stays, and a screen reader does not say them again. */
+export function setText(part: Element, words: string): void {
+  if (part.textContent !== words) part.textContent = words
+}
+
+const drawn = new WeakMap<Element, Map<string, HTMLElement>>()
+
+/**
+ * Draws one child of `parent` for each item, in order. It keeps the child of each key from the last time, and it never
+ * moves the child that has the focus. `parent` must hold nothing else.
+ */
+export function drawEach<T, E extends HTMLElement>(
+  parent: Element, items: readonly T[], keyOf: (item: T, index: number) => string, make: (item: T) => E, update: (child: E, item: T) => void,
+): void {
+  const before = drawn.get(parent) as Map<string, E> | undefined
+  const now = new Map<string, E>()
+  items.forEach((item, index) => {
+    let key = keyOf(item, index)
+    while (now.has(key)) key += '+' // two items with one key are both drawn
+    const child = before?.get(key) ?? make(item)
+    update(child, item)
+    now.set(key, child)
+  })
+  drawn.set(parent, now)
+  for (const [key, child] of before ?? []) if (!now.has(key)) child.remove()
+
+  const focused = (parent.getRootNode() as Document | ShadowRoot).activeElement
+  let place = parent.firstElementChild
+  for (const child of now.values()) {
+    // A child that moves loses its focus. So move the ones in front of it to the end instead.
+    if (child.contains(focused))
+      while (place && place !== child) {
+        const next = place.nextElementSibling
+        parent.append(place)
+        place = next
+      }
+    if (child === place) place = place.nextElementSibling
+    else parent.insertBefore(child, place)
+  }
+}
+
+/** The name that needs the fewest changes to become this one, if that is at most half of its letters. */
+function nearest(name: string, names: readonly string[]): string | undefined {
+  const [best] = names.map((each) => ({ each, far: distance(name, each) })).sort((a, b) => a.far - b.far)
+  return best && best.far <= name.length / 2 ? best.each : undefined
+}
+
+/** How many letters to add, remove or replace to make one word from the other. */
+function distance(from: string, to: string): number {
+  let row = Array.from({ length: to.length + 1 }, (_, i) => i)
+  for (let i = 1; i <= from.length; i++) {
+    const next = [i]
+    for (let j = 1; j <= to.length; j++)
+      next.push(Math.min(row[j]! + 1, next[j - 1]! + 1, row[j - 1]! + (from[i - 1] === to[j - 1] ? 0 : 1)))
+    row = next
+  }
+  return row[to.length]!
+}

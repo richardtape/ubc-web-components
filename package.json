@@ -4,11 +4,21 @@
   "private": true,
   "description": "Web components that make a class app look finished and work for everyone.",
   "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/node.d.ts",
+      "default": "./dist/node.js"
+    }
+  },
+  "types": "./dist/node.d.ts",
+  "files": [
+    "dist"
+  ],
   "bin": {
     "ubc-check-theme": "dist/scripts/check-theme.js"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && cp src/theme.css dist/theme.css",
+    "build": "tsc -p tsconfig.build.json && tsc -p tsconfig.src.json && mv dist/index.js dist/ubc.js && cp src/theme.css dist/theme.css",
     "types": "tsc",
     "test": "tsc && playwright test",
     "check-theme": "node scripts/check-theme.ts"
