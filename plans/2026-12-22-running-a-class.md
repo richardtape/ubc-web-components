@@ -413,3 +413,12 @@ test('no colour or shape changes more than once a second, and the pair at one mi
 ## What executing this plan found
 
 *(filled in as it runs)*
+
+### Task 0, the part for time slots (2026-12-23, against `0.1.0`)
+
+- `ubc-choice` and its `name`, `kind` and `required`: *same*. It has no `unavailable` yet. It lives in `src/elements/choice.ts`.
+- **A fieldset inside the fieldset: works.** The day has a small heading and a name of its own, and the whole posts one value. `examples/choice/times.html` shows it, and `tests/answers.spec.ts` tests it.
+- **A disabled choice: easy to read.** Its words keep full contrast. It has a dashed edge and a line through its circle.
+- **Marks with several groups: work.** Seen in Chromium at 390 px and 1280 px, with a result and marks in two groups. There is no test of it.
+- **What is missing: density.** Forty times in five days make a page 3,626 px high at 390 px wide, more than four phone screens. The choices do not make columns.
+- `tests/class-server.ts` takes `routes` too, so that each spec brings its own. Its clock goes on after `setNow`.
