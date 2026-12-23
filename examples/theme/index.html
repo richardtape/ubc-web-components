@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Book an office hour</title>
+  <link rel="stylesheet" href="../../src/theme.css">
+</head>
+<body>
+  <main>
+    <h1>Book an office hour with Dr. Lee</h1>
+    <p>Each visit is 15 minutes, in person or online. Bring one question that you tried to answer. You can also <a href="#visits">change a visit that you booked</a>.</p>
+
+    <form>
+      <h2>Your visit</h2>
+      <label>Your name <input type="text" name="name" autocomplete="name" required></label>
+      <label>Day
+        <select name="day">
+          <option>Tuesday, January 12</option>
+          <option>Thursday, January 14</option>
+        </select>
+      </label>
+      <fieldset>
+        <legend>How do you want to meet?</legend>
+        <label><input type="radio" name="how" value="person" checked> In person, in room 214</label>
+        <label><input type="radio" name="how" value="online"> Online</label>
+      </fieldset>
+      <label>What is your question? <textarea name="question" placeholder="I do not understand why the feedback is positive"></textarea></label>
+      <fieldset>
+        <legend>Before the visit</legend>
+        <label><input type="checkbox" name="remind" checked> Send me a reminder the day before</label>
+      </fieldset>
+      <button>Book this visit</button>
+      <button type="reset" class="quiet">Clear the form</button>
+    </form>
+
+    <h2 id="visits">Visits you booked</h2>
+    <table>
+      <caption>Two visits this term</caption>
+      <thead>
+        <tr><th scope="col">Day</th><th scope="col">Time</th><th scope="col">Place</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">January 5</th><td>10:15</td><td>Room 214</td></tr>
+        <tr><th scope="row">January 7</th><td>14:30</td><td>Online</td></tr>
+      </tbody>
+    </table>
+
+    <h3>If you cannot come</h3>
+    <p>Cancel at least one hour before. Someone else can then take the time.</p>
+    <button type="button" class="danger" command="show-modal" commandfor="cancel">Cancel a visit</button>
+
+    <dialog id="cancel" aria-labelledby="cancel-title">
+      <h2 id="cancel-title">Cancel your visit on January 7?</h2>
+      <p>The time becomes free for other students.</p>
+      <form method="dialog">
+        <button class="danger">Cancel the visit</button>
+        <button class="quiet" autofocus>Keep the visit</button>
+      </form>
+    </dialog>
+  </main>
+</body>
+</html>

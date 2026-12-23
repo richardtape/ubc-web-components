@@ -4,10 +4,29 @@
   "private": true,
   "description": "Web components that make a class app look finished and work for everyone.",
   "type": "module",
+  "bin": {
+    "ubc-check-theme": "dist/scripts/check-theme.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && cp src/theme.css dist/theme.css",
+    "types": "tsc",
+    "test": "tsc && playwright test",
+    "check-theme": "node scripts/check-theme.ts"
+  },
+  "peerDependencies": {
+    "playwright-core": ">=1.50.0"
+  },
+  "peerDependenciesMeta": {
+    "playwright-core": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@custom-elements-manifest/analyzer": "0.11.0",
     "@playwright/test": "1.66.0",
+    "@types/node": "24.19.5",
+    "playwright-core": "1.66.0",
     "typescript": "7.0.2"
   }
 }
