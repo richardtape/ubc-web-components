@@ -470,8 +470,11 @@ test.describe('a double press', () => {
     for (const gap of [150, 350, 600])
       for (const way of ['pointer', 'keyboard'])
         test(`five cards in a row are all hidden, ${gap} ms apart by ${way}, on a page that ${answer} each one`, async ({ page }) => {
+          await stopClock(page) // on a busy computer a real wait is longer, and a longer one is a rest
           await visit(page, presenter)
+          await pass(page, 1000)
           await set(page, some(8))
+          await pass(page, 50)
           await page.locator('ubc-cards').evaluate((el, answer) => {
             const heard: unknown[] = []
             Object.assign(window, { heard })
@@ -493,7 +496,7 @@ test.describe('a double press', () => {
               if (i === 1 || answer !== 'removes') await button.focus() // when a card goes, the focus is on the next one already
               await page.keyboard.press('Enter')
             }
-            await page.waitForTimeout(gap)
+            await pass(page, gap)
           }
           expect(await heard(page)).toEqual(some(5).map(({ id }) => ({ id, hidden: true })))
         })
@@ -566,18 +569,20 @@ test.describe('a double press', () => {
     for (const way of ['Enter', 'taps'])
       for (const delay of [0, 150])
         test(`a burst of ${name} hides once (${way}), on a page that answers after ${delay} ms, and a press after a rest works`, async ({ page }) => {
+          await stopClock(page) // on a busy computer 400 real ms can be 500, and that is a rest
           await visit(page, presenter)
+          await pass(page, 1000)
           await answering(page, delay)
           const place = await middle(page)
           await card(page, 'Why clouds').getByRole('button').focus()
           const press = () => (way === 'Enter' ? page.keyboard.press('Enter') : page.mouse.click(...place))
           await press()
           for (const gap of gaps) {
-            await page.waitForTimeout(gap)
+            await pass(page, gap)
             await press()
           }
           expect(await heard(page)).toEqual([{ id: 'a2', hidden: true }])
-          await page.waitForTimeout(650)
+          await pass(page, 650)
           if (way === 'Enter') await press()
           else await card(page, 'Why clouds').getByRole('button').click()
           expect(await heard(page)).toEqual([{ id: 'a2', hidden: true }, { id: 'a2', hidden: false }])
