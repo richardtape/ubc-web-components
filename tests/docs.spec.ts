@@ -188,6 +188,25 @@ test.describe('each example', () => {
     })
 })
 
+test.describe('each example with a script of its own, on a slow network', () => {
+  const own = /<script type="module" src="([\w-]+\.js)"/g
+  for (const path of examples.filter((path) => read(path).search(own) >= 0))
+    test(`${path} writes nothing in the console when its script and its data are 400 ms late`, async ({ page }) => {
+      const said = listen(page)
+      let late = 0
+      await visit(page, 'examples/app/smallest.html') // it makes the routes, and the one below comes before them
+      await page.route(/\/examples\/.*\.(js|json)$/, async (route) => {
+        late++
+        await new Promise((done) => setTimeout(done, 400))
+        await route.fallback()
+      })
+      await page.goto(`http://ubc.test/${path}`)
+      await page.waitForTimeout(1300) // the element that waits longest for its other data waits 1 s
+      expect(late).toBeGreaterThan(0)
+      expect(said).toEqual([])
+    })
+})
+
 /** Shows every example of the page, because a browser loads one only when it is near. */
 const showAll = async (page: Page) => {
   await page.evaluate(() => { for (const frame of document.querySelectorAll('iframe')) frame.loading = 'eager' })

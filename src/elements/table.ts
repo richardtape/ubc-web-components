@@ -470,7 +470,8 @@ export class UbcTable extends UbcElement {
     const wantsSort = this.hasAttribute('sortable') && !isOnStage
     const wantsFilter = this.hasAttribute('filter') && !isOnStage
     if (isMerged) this.warn('has a body cell with rowspan, so it cannot sort, filter or show rows as blocks. Write the value in each row.')
-    if (wantsSort && !columns.some(Boolean)) this.warn('is sortable and has no headings. Put a row of <th> in a <thead>.')
+    // With no rows yet, the headings can still come from a script that is late.
+    if (wantsSort && !columns.some(Boolean) && [...table.tBodies].some((body) => body.rows.length)) this.warn('is sortable and has no headings. Put a row of <th> in a <thead>.')
     const grids = [...table.tBodies].map(gridOf)
     for (const grid of [...grids, ...(table.tFoot ? [gridOf(table.tFoot)] : [])])
       for (const [row, cells] of grid)
