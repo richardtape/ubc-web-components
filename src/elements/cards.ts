@@ -170,7 +170,7 @@ export class UbcCards extends UbcElement {
    * The cards, in the order to show them. Send a page that the class sees only the cards that the class may see.
    * `id` is a string or a number, and each card has its own. 1 and "1" are the same id.
    * A card with `hidden` shows only with the attribute `moderate`. `false`, 0, `null` and no value mean that it is not hidden. Any other value hides it.
-   * When items have the same id and one of them is hidden, all of them are hidden.
+   * When items have the same id and one of them is hidden, all of them are hidden, also when that one is not right.
    * An item that is not right is left out, and the others are drawn. A value that is not a list draws no cards.
    * The first list that has something in it is not announced. The cards that come after it are.
    */
@@ -182,7 +182,8 @@ export class UbcCards extends UbcElement {
     const good = (all as CardItem[]).filter(isItem)
     if (good.length < all.length) this.warn('left out an item that is not { id: string | number, text: string, by?: string, hidden?: boolean }.')
     if (new Set(good.map(({ id }) => id)).size > new Set(good.map(({ id }) => String(id))).size) this.warn('has the same id as a number and as text, such as 1 and "1". These are one id, and each card needs its own.')
-    const hiddenIds = new Set(good.filter(({ hidden }) => isHidden(hidden)).map(({ id }) => String(id)))
+    // Also from the items that are left out: they can say that a card is hidden.
+    const hiddenIds = new Set((all as (Partial<CardItem> | null)[]).filter((item) => item != null && isHidden(item.hidden)).map((item) => String(item!.id)))
     this.#items = good.map(({ id, text, by }) => ({ id, text, by, hidden: hiddenIds.has(String(id)) }))
     this.changed()
   }

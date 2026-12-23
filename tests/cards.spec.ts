@@ -233,6 +233,17 @@ test.describe('what people wrote', () => {
     }
   })
 
+  test('a hidden item that is not right hides the good card with its id', async ({ page }) => {
+    await visit(page, phone)
+    // An app can add changes to the end of its list, and a server can take the words out of a hidden card.
+    for (const change of [{ id: 5, hidden: true }, { id: '5', text: null, hidden: 1 }])
+      for (const isFirst of [true, false]) {
+        const good = [{ id: 5, text: 'RUDE' }, { id: 6, text: 'Fine' }]
+        await set(page, (isFirst ? [change, ...good] : [...good, change]) as never)
+        await expect(cards(page)).toHaveText(['Fine'], { useInnerText: true })
+      }
+  })
+
   test('any value of hidden but false, 0 and nothing hides the card', async ({ page }) => {
     await visit(page, phone)
     for (const hidden of [1, true, 'true', 'false', '', {}, []]) {
