@@ -168,6 +168,45 @@ test.describe('its data', () => {
     }
   })
 
+  test('a change to the rows that it gives back does not change the chart', async ({ page }) => {
+    await visit(page, bare)
+    await give(page, gases)
+    await chart(page).evaluate((el) => {
+      const { rows } = el as Chart
+      rows[0]!.count = -7
+      rows.pop()
+      el.setAttribute('unit', 'votes')
+    })
+    await settle(page)
+    expect(await drawn(page)).toEqual(gasesDrawn)
+    expect(await chart(page).evaluate((el) => (el as Chart).rows)).toEqual(gases)
+  })
+
+  test('what the page hides in a table is not drawn, and a hidden chart still reads its table', async ({ page }) => {
+    await visit(page, bare)
+    await chart(page).evaluate((el) => { (el as Chart).hidden = true })
+    await write(page, `<table>
+      <tbody><tr><td>Water<br>vapour <span hidden>(right)</span></td><td>3<span hidden>4</span></td></tr><tr><td hidden>id-7</td><td>Ozone</td><td>1</td></tr></tbody>
+      <tbody hidden><tr><td>Rude words</td><td>9</td></tr></tbody></table>`)
+    await chart(page).evaluate((el) => { (el as Chart).hidden = false })
+    expect(await drawn(page)).toEqual([['Water vapour', '3', 75], ['Ozone', '1', 25]])
+    await page.locator('ubc-chart tbody').last().evaluate((el) => { (el as HTMLElement).hidden = false })
+    await settle(page)
+    expect((await drawn(page)).map(([label]) => label)).toEqual(['Water vapour', 'Ozone', 'Rude words'])
+    expect(said).toEqual([])
+  })
+
+  test('a number in a table is read only when it can mean one number', async ({ page }) => {
+    await visit(page, bare)
+    const read = async (words: string) => {
+      await visit(page, bare)
+      await write(page, `<table><tr><td>Ozone</td><td>${words}</td></tr></table>`)
+      return chart(page).evaluate((el) => (el as Chart).rows[0]?.count)
+    }
+    for (const [words, count] of [['0', 0], ['007', 7], ['0.125', 0.125], ['125', 125], ['1,234', 1234], ['12 345,678', undefined], ['12,345,678.5', 12345678.5], ['0,125', undefined], ['0 125', undefined], ['012,345', undefined], ['1,5', undefined], ['', undefined]] as const)
+      expect(await read(words), words).toBe(count)
+  })
+
   test('rows that the app changes later do not change the chart until the app sets them again', async ({ page }) => {
     await visit(page, bare)
     await chart(page).evaluate((el) => {
@@ -390,6 +429,28 @@ test.describe('what a screen reader gets', () => {
     }
     await page.clock.runFor(20_000)
     expect((await heard()).map(([, words]) => words)).toEqual(['Answers: 11. Water vapour is first with 6.'])
+  })
+
+  test('a chart that leaves the page in a quiet time and comes back draws the new data, and says it once', async ({ page }) => {
+    const heard = await start(page)
+    await set(page, gases)
+    await page.clock.runFor(100)
+    await set(page, [{ label: 'Ozone', count: 11 }])
+    await page.clock.runFor(1000)
+    await chart(page).evaluate((el) => {
+      const parent = el.parentElement!
+      el.remove()
+      ;(el as Chart).rows = [{ label: 'Methane', count: 12 }]
+      Object.assign(window, { back: () => parent.append(el) })
+    })
+    await page.clock.runFor(1000)
+    await page.evaluate(() => { (window as unknown as { back: () => void }).back() })
+    await page.clock.runFor(100)
+    expect(await drawn(page)).toEqual([['Methane', '12', 100]])
+    await page.clock.runFor(20_000)
+    const all = await heard()
+    expect(all.map(([, words]) => words)).toEqual(['Answers: 11. Ozone is first with 11.', 'Answers: 12. Methane is first with 12.'])
+    expect(all[1]![0] - all[0]![0]).toBeGreaterThanOrEqual(5000)
   })
 
   test('it says when there is a tie, when the answers are gone, and uses the unit', async ({ page }) => {
