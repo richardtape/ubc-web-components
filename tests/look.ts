@@ -75,15 +75,21 @@ export const expectFitted = async (page: Page, what: string) => {
   await expect(page.locator('ubc-stage .more:visible'), `${what}: it scrolls`).toHaveCount(0)
 }
 
-/** A computed colour as red, green and blue, each from 0 to 255. The browser gives a colour that we make from the brand colour as oklch(). */
+/** A computed colour as red, green and blue, each from 0 to 255. The browser gives a colour that we make from the brand colour
+ * as oklch(), or as color(xyz-d65). */
 export const shown = (color: string) => {
-  const parts = color.match(/-?[\d.]+(e-?\d+)?/g)!.map(Number)
-  if (!color.startsWith('oklch')) return parts.slice(0, 3)
-  const [l, c, h] = parts as [number, number, number]
-  const [a, b] = [c * Math.cos((h * Math.PI) / 180), c * Math.sin((h * Math.PI) / 180)]
-  const [x, y, z] = [l + 0.3963377774 * a + 0.2158037573 * b, l - 0.1055613458 * a - 0.0638541728 * b, l - 0.0894841775 * a - 1.291485548 * b].map((part) => part ** 3) as [number, number, number]
-  return [4.0767416621 * x - 3.3077115913 * y + 0.2309699292 * z, -1.2684380046 * x + 2.6097574011 * y - 0.3413193965 * z, -0.0041960863 * x - 0.7034186147 * y + 1.707614701 * z]
-    .map((part) => Math.min(1, Math.max(0, part))).map((part) => Math.round(255 * (part <= 0.0031308 ? 12.92 * part : 1.055 * part ** (1 / 2.4) - 0.055)))
+  const parts = color.replace('xyz-d65', '').match(/-?[\d.]+(e-?\d+)?/g)!.map(Number) as [number, number, number]
+  if (color.startsWith('rgb')) return parts.slice(0, 3)
+  const mix = ([x, y, z]: [number, number, number], rows: [number, number, number][]) => rows.map(([a, b, c]) => a * x + b * y + c * z)
+  let light: number[]
+  if (color.startsWith('oklch')) {
+    const [l, c, h] = parts
+    const [a, b] = [c * Math.cos((h * Math.PI) / 180), c * Math.sin((h * Math.PI) / 180)]
+    const lms = [l + 0.3963377774 * a + 0.2158037573 * b, l - 0.1055613458 * a - 0.0638541728 * b, l - 0.0894841775 * a - 1.291485548 * b].map((part) => part ** 3) as [number, number, number]
+    light = mix(lms, [[4.0767416621, -3.3077115913, 0.2309699292], [-1.2684380046, 2.6097574011, -0.3413193965], [-0.0041960863, -0.7034186147, 1.707614701]])
+  } else if (color.startsWith('color(xyz')) light = mix(parts, [[3.2409699419, -1.5373831776, -0.4986107603], [-0.9692436363, 1.8759675015, 0.0415550574], [0.0556300797, -0.2039769589, 1.0569715142]])
+  else throw new Error(`shown() cannot read ${color}`)
+  return light.map((part) => Math.min(1, Math.max(0, part))).map((part) => Math.round(255 * (part <= 0.0031308 ? 12.92 * part : 1.055 * part ** (1 / 2.4) - 0.055)))
 }
 
 export const contrast = (a: string, b: string) => {

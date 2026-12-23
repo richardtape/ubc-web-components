@@ -17,6 +17,8 @@ label:has(:checked) > .screen { outline: 4px solid var(--ubc-color-action); outl
 .screen { --wide: 1920; --high: 1080; display: block; position: relative; container-type: inline-size; aspect-ratio: var(--wide) / var(--high); overflow: hidden; border: 1px solid var(--ubc-color-control) }
 .screen.presenter { --wide: 1440; --high: 1500 }
 .screen.phone { --wide: 390; --high: 1150 }
+.screen.laptop { --wide: 1440; --high: 900 }
+.screen.menu { --wide: 390; --high: 860 }
 .screen iframe {
   position: absolute;
   inset: 0 auto auto 0;
@@ -29,10 +31,11 @@ label:has(:checked) > .screen { outline: 4px solid var(--ubc-color-action); outl
 }
 
 .pages { display: grid; grid-template-columns: 1920fr 1000fr 400fr; gap: var(--ubc-space-4) }
+.of-course { grid-template-columns: 1440fr 1440fr 408fr; margin-block-start: var(--ubc-space-4) }
 .pages h2 { margin-block: 0 var(--ubc-space-2) }
 .pages p { margin-block: var(--ubc-space-2) 0 }
 .pages a { display: inline-flex; align-items: center; min-block-size: 2.75rem }
 @media (width < 60rem) {
-  .pages { grid-template-columns: 1fr }
+  .pages, .of-course { grid-template-columns: 1fr }
   .phone-page { max-inline-size: 24rem }
 }

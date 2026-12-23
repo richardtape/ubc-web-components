@@ -90,7 +90,7 @@ export class UbcChart extends UbcElement {
       background: var(--ubc-chart-bar, light-dark(color(from oklch(from var(--ubc-color-action) 0.65 min(c * 0.85, 0.145) h) xyz-d65 calc(x * 0.2723 / y) 0.2723 calc(z * 0.2723 / y)), color(from oklch(from var(--ubc-color-action) 0.55 min(c * 1.5, 0.156) h) xyz-d65 calc(x * 0.164 / y) 0.164 calc(z * 0.164 / y))));
     }
     .label { font-weight: var(--ubc-chart-label-weight, 650) }
-    .count { font-size: var(--ubc-chart-count-size, 1em); font-weight: var(--ubc-chart-count-weight, 800); font-variant-numeric: tabular-nums; text-align: end }
+    .count { font-weight: var(--ubc-chart-count-weight, 800); font-variant-numeric: tabular-nums; text-align: end }
     .caption { padding-block-end: var(--ubc-space-2); color: var(--ubc-color-muted) }
     .none { font-weight: var(--ubc-chart-label-weight, 650) }
     /* Below rows it is a quiet line, so the page changes little when the first answer comes. On a stage it is still 24 px or more. */

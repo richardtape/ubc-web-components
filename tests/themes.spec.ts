@@ -33,7 +33,7 @@ test.describe('a theme is a stylesheet of named values alone', () => {
 })
 
 test('each page in a theme is the default page with one more line, and is up to date', () => {
-  for (const name of themes) for (const page of pages) expect(read(`examples/themes/${name}/${page}.html`), `run: node examples/themes/build.ts`).toBe(pageIn(name, page))
+  for (const name of ['default', ...themes]) for (const page of pages) expect(read(`examples/themes/${name}/${page}.html`), `run: node examples/themes/build.ts`).toBe(pageIn(name, page))
 })
 
 for (const name of themes)
@@ -133,14 +133,9 @@ for (const [value, path, where, property, before, set, after] of [
   ['stage-gap', stage, inside('ubc-stage', '.body'), 'gap', '31.5px 72px', '9px 8px', '9px 8px'],
   ['stage-title-text', stage, 'ubc-stage h1', 'color', 'oklch(0.248 0.0783964 252.592)', 'red', 'rgb(255, 0, 0)'],
   ['stage-note-text', stage, 'ubc-stage p[slot=title]', 'color', 'oklch(0.455 0.0417546 254.592)', 'red', 'rgb(255, 0, 0)'],
-  ['stage-aside-text', stage, 'ubc-stage p[slot=aside]', 'color', 'oklch(0.248 0.0783964 252.592)', 'red', 'rgb(255, 0, 0)'],
-  ['stage-aside-line', stage, inside('ubc-stage', '.aside'), 'box-shadow', /^rgba\(0, 0, 0, 0\)/, 'red', /^rgb\(255, 0, 0\)/],
-  ['stage-aside-gap', stage, inside('ubc-stage', '.aside'), 'margin-top', '0px', '9px', '9px'],
   ['stage-aside-align', stage, inside('ubc-stage', '.aside .scroller'), 'justify-content', 'space-between', 'start', 'start'],
-  ['stage-code-weight', stage, 'ubc-stage code', 'font-weight', '800', '300', '300'],
   ['chart-bar-radius', chart, inside('ubc-chart', '.bar'), 'border-radius', '0px', '9px', '9px'],
   ['chart-row-height', chart, inside('ubc-chart', 'li'), 'min-height', '48px', '9px', '9px'],
-  ['chart-count-size', chart, inside('ubc-chart', '.count'), 'font-size', '16px', '2em', '32px'],
   ['choice-radius', choice, 'ubc-choice label', 'border-radius', '4px', '9px', '9px'],
   ['cards-background', cards, inside('ubc-cards', 'li'), 'background-color', 'rgba(0, 0, 0, 0)', 'red', 'rgb(255, 0, 0)'],
   ['cards-padding', cards, inside('ubc-cards', 'li'), 'padding-left', '0px', '9px', '9px'],
@@ -166,6 +161,16 @@ for (const [value, path, where, property, before, set, after] of [
     await same(after)()
   })
 
+test('strong words and a code in a link at the bottom of a stage have the colour of the link', async ({ page }) => {
+  await visit(page, stage)
+  const same = await page.locator('ubc-stage').evaluate((el) => {
+    el.insertAdjacentHTML('beforeend', '<p slot="aside"><a href="#">Join at <strong>poll.example.ca</strong> <code>KMPT</code></a></p>')
+    const link = el.querySelector('a')!
+    return [...link.children].map((child) => getComputedStyle(child).color === getComputedStyle(link).color)
+  })
+  expect(same).toEqual([true, true])
+})
+
 test('the band behind a question reaches the edges of the window, and by default there is none', async ({ page }) => {
   const at = async (x: number, y: number) => (await page.screenshot({ clip: { x, y, width: 1, height: 1 } })).toString('base64')
   await visit(page, stage)
@@ -188,7 +193,7 @@ test.describe('the page that shows the themes', () => {
   const loaded = (page: Page, name: string, scheme: string) => expect.poll(() => page.locator('iframe').evaluateAll((all) => all.map((frame) => {
     const { location, document } = (frame as HTMLIFrameElement).contentWindow!
     return document.readyState === 'complete' ? location.pathname + location.search : 'not yet'
-  }))).toEqual([...['default', ...themes].map((each) => [each, 'projector']), ...pages.map((each) => [name, each])].map(([a, b]) => `/examples/themes/${a}/${b}.html?scheme=${scheme}`))
+  }))).toEqual([...['default', ...themes].map((each) => [each, 'projector']), ...pages.map((each) => [name, each]), [name, 'course', '&menu=open']].map(([a, b, menu = '']) => `/examples/themes/${a}/${b}.html?scheme=${scheme}${menu}`))
 
   test('a person changes the theme and the colours by keyboard, and hears it', async ({ page }) => {
     const said: string[] = []
@@ -221,6 +226,12 @@ test.describe('the page that shows the themes', () => {
     expect(said).toEqual([])
   })
 
+  test('one picture is a phone with the menu open', async ({ page }) => {
+    await open(page, `${index}?theme=lab-bench&scheme=dark`)
+    await expect(page.frameLocator('.menu iframe').locator('ubc-app header button')).toHaveAttribute('aria-expanded', 'true')
+    await expect(page.getByRole('link', { name: 'Open the menu page' })).toHaveAttribute('href', 'lab-bench/course.html?scheme=dark&menu=open')
+  })
+
   test('each page opens alone, in the colours that the address gives', async ({ page }) => {
     await open(page, 'examples/themes/back-row/projector.html?scheme=dark')
     await expect(page.locator('ubc-stage')).toHaveAttribute('scheme', 'dark')
@@ -230,7 +241,7 @@ test.describe('the page that shows the themes', () => {
   test('without the script it shows the default, with links to each page in each theme', async ({ page }) => {
     await open(page, index, { script: false })
     await expect(page.locator('form')).toBeHidden()
-    expect(await pictures(page)).toEqual(pages.map((each) => `/examples/themes/default/${each}.html?scheme=light`))
+    expect(await pictures(page)).toEqual([...pages, 'course'].map((each, i) => `/examples/themes/default/${each}.html?scheme=light${i === pages.length ? '&menu=open' : ''}`))
     const links = await page.locator('table a').evaluateAll((all) => all.map((link) => link.getAttribute('href')))
     for (const name of ['default', ...themes]) for (const each of pages) expect(links).toContain(`${name}/${each}.html`)
     for (const name of themes) expect(links).toContain(`${name}.css`)

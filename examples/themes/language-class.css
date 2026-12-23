@@ -18,6 +18,7 @@
   --ubc-color-bad: light-dark(#9c1812, #ffc2bb);
 
   --ubc-font: Charter, "Bitstream Charter", "Iowan Old Style", Cambria, Georgia, serif;
+  --ubc-text-s: 1rem;
   --ubc-text-m: 1.125rem;
   --ubc-text-l: 1.5rem;
   --ubc-text-xl: clamp(2rem, 1.7rem + 1.5vw, 3rem);

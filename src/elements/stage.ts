@@ -111,13 +111,10 @@ export class UbcStage extends UbcElement {
 
     .aside {
       flex: none;
-      margin-block-start: var(--ubc-stage-aside-gap, 0px);
       max-block-size: 40%;
       padding-block: 2.2vh 2.6vh;
       font-size: max(24px, min(2vw, 3.5vh));
       line-height: 1.25;
-      color: var(--ubc-stage-aside-text, var(--ubc-color-text));
-      box-shadow: 0 -1px var(--ubc-stage-aside-line, transparent);
     }
     .aside .scroller { flex-flow: row wrap; align-items: baseline; justify-content: var(--ubc-stage-aside-align, space-between); gap: 0 5vw; margin-block-end: -0.2em; padding-block-end: 0.2em } /* room for the tail of a letter in a typeface that is tall */
 

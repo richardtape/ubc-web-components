@@ -6,6 +6,10 @@ How to change it. Add your own stylesheet to the page and set the values there:
   :root { --ubc-color-brand: #00703c; --ubc-radius: 0.75rem }
 
 --ubc-color-brand is the one value for the colours of a department: the others follow it. You can also set each one.
+It works on :root. To give one part of a page its own brand colour, put the attribute data-ubc-brand on that part,
+and set the value there: <section data-ubc-brand class="biology"> and .biology { --ubc-color-brand: #00703c }.
+Without the attribute, the brand colour of a part changes nothing. With it, the part takes each colour from its own
+brand colour, so a colour that you set on :root, such as --ubc-color-action, does not reach it. Set that again there.
 
 Every rule in this file is in the layer "ubc". Thus an ordinary rule in your stylesheet always wins.
 A colour has two parts: light-dark(the light colour, the dark colour). Set `color-scheme: dark` on
@@ -74,11 +78,7 @@ Layer 3: one element
   --ubc-stage-title-background | transparent | A band behind the question, from the top of the window to 2.5vh below the words. Use it with one column, and with a gap of 4vh or more.
   --ubc-stage-title-text | var(--ubc-color-text) | The words of the question.
   --ubc-stage-note-text | var(--ubc-color-muted) | The smaller line below the question.
-  --ubc-stage-aside-text | var(--ubc-color-text) | The words of the line at the bottom. Its strong words and its code have the colour of the page's words.
-  --ubc-stage-aside-line | transparent | The thin line above the line at the bottom.
-  --ubc-stage-aside-gap | 0px | The space above that thin line. Write the unit.
   --ubc-stage-aside-align | space-between | Where the parts of the line at the bottom are. Use start to put them together.
-  --ubc-stage-code-weight | 800 | The weight of the code there.
   --ubc-chart-bar | light-dark(color(from oklch(from var(--ubc-color-action) 0.65 min(c * 0.85, 0.145) h) xyz-d65 calc(x * 0.2723 / y) 0.2723 calc(z * 0.2723 / y)), color(from oklch(from var(--ubc-color-action) 0.55 min(c * 1.5, 0.156) h) xyz-d65 calc(x * 0.164 / y) 0.164 calc(z * 0.164 / y))) | The drawn part of a bar. It has the hue of the action colour, at a brightness that words are easy to read on. In xyz-d65, y is that brightness, so every hue is safe.
   --ubc-chart-track | var(--ubc-color-page) | The full length behind a bar.
   --ubc-chart-edge | var(--ubc-color-line) | The thin edge of the track.
@@ -92,7 +92,6 @@ Layer 3: one element
   --ubc-chart-words-inset | max(0.8em, 1rem) | The space between the words and each end of the track.
   --ubc-chart-label-weight | 650 | The weight of a label.
   --ubc-chart-count-weight | 800 | The weight of a number.
-  --ubc-chart-count-size | 1em | The size of a number, where 1em is the size of its label.
   --ubc-choice-background | var(--ubc-color-surface) | The background of a choice.
   --ubc-choice-edge | var(--ubc-control-edge, var(--ubc-color-control)) | The edge of a choice.
   --ubc-choice-edge-width | var(--ubc-control-edge-width, 2px) | Its thickness. Four values set each side: 0 0 1px 0 is a line below.
@@ -126,24 +125,9 @@ An element sets these values for the elements inside it. Read them, and do not s
   :root {
     color-scheme: light dark;
 
-    /* The one colour that the next nine follow. Each takes its hue and its strength, at a lightness that is easy to read,
-       so any colour is safe here. The comments give the result for our blue. */
+    /* The one colour that the page, words, lines, controls and links follow, in the next rule. */
     --ubc-color-brand: #0055b7;
 
-    --ubc-color-page: light-dark(#ffffff, oklch(from var(--ubc-color-brand) 0.248 calc(c * 0.46) calc(h - 5))); /* #ffffff, #002145 */
-    /* A quiet area on the page: #e6edf5, #0c3059 */
-    --ubc-color-surface: light-dark(oklch(from var(--ubc-color-brand) 0.943 calc(c * 0.078) calc(h - 5)), oklch(from var(--ubc-color-brand) 0.3086 calc(c * 0.494) calc(h - 3)));
-    --ubc-color-text: light-dark(oklch(from var(--ubc-color-brand) 0.248 calc(c * 0.46) calc(h - 5)), #ffffff); /* #002145, #ffffff */
-    /* Words that matter less: #47586e, #b9cbe0 */
-    --ubc-color-muted: light-dark(oklch(from var(--ubc-color-brand) 0.455 calc(c * 0.245) calc(h - 3)), oklch(from var(--ubc-color-brand) 0.835 calc(c * 0.21) calc(h - 5)));
-    /* A line between things, never the only sign of a control: #c5d1df, #2f5078 */
-    --ubc-color-line: light-dark(oklch(from var(--ubc-color-brand) 0.856 calc(c * 0.14) calc(h - 6)), oklch(from var(--ubc-color-brand) 0.425 calc(c * 0.457) calc(h - 3)));
-    /* The edge of an input: #5f7690, #8aa5c4 */
-    --ubc-color-control: light-dark(oklch(from var(--ubc-color-brand) 0.558 calc(c * 0.285) calc(h - 6)), oklch(from var(--ubc-color-brand) 0.712 calc(c * 0.32) calc(h - 5)));
-    /* Things to press, and links: #0055b7, #8cc2ff. In light it is the brand colour itself, when that is dark enough. */
-    --ubc-color-action: light-dark(oklch(from var(--ubc-color-brand) min(l, 0.478) c h), oklch(from var(--ubc-color-brand) 0.8 calc(c * 0.607) calc(h - 6)));
-    --ubc-color-on-action: light-dark(#ffffff, oklch(from var(--ubc-color-brand) 0.248 calc(c * 0.46) calc(h - 5))); /* words on action, and on bad */
-    --ubc-color-focus: var(--ubc-color-action); /* the ring around the thing that has the focus */
     --ubc-color-good: light-dark(#0b6b3a, #7fdba6);
     --ubc-color-warn: light-dark(#8a4b00, #ffca6b);
     --ubc-color-bad: light-dark(#b3261e, #ffb0a8);
@@ -167,10 +151,34 @@ An element sets these values for the elements inside it. Read them, and do not s
     --ubc-radius: 0.25rem;
   }
 
+  /* Each takes the hue and the strength of the brand colour, at a lightness that is easy to read. So any sRGB colour is safe
+     there. The comments give the result for our blue. A part with the attribute works them out again, from its own brand colour. */
+  :root, [data-ubc-brand] {
+    --ubc-color-page: light-dark(#ffffff, oklch(from var(--ubc-color-brand) 0.248 calc(c * 0.46) calc(h - 5))); /* #ffffff, #002145 */
+    /* A quiet area on the page: #e6edf5, #0c3059 */
+    --ubc-color-surface: light-dark(oklch(from var(--ubc-color-brand) 0.943 calc(c * 0.078) calc(h - 5)), oklch(from var(--ubc-color-brand) 0.3086 calc(c * 0.494) calc(h - 3)));
+    --ubc-color-text: light-dark(oklch(from var(--ubc-color-brand) 0.248 calc(c * 0.46) calc(h - 5)), #ffffff); /* #002145, #ffffff */
+    /* Words that matter less: #47586e, #b9cbe0 */
+    --ubc-color-muted: light-dark(oklch(from var(--ubc-color-brand) 0.455 calc(c * 0.245) calc(h - 3)), oklch(from var(--ubc-color-brand) 0.835 calc(c * 0.21) calc(h - 5)));
+    /* A line between things, never the only sign of a control: #c5d1df, #2f5078 */
+    --ubc-color-line: light-dark(oklch(from var(--ubc-color-brand) 0.856 calc(c * 0.14) calc(h - 6)), oklch(from var(--ubc-color-brand) 0.425 calc(c * 0.457) calc(h - 3)));
+    /* The edge of an input: #5f7690, #8aa5c4 */
+    --ubc-color-control: light-dark(oklch(from var(--ubc-color-brand) 0.558 calc(c * 0.285) calc(h - 6)), oklch(from var(--ubc-color-brand) 0.712 calc(c * 0.32) calc(h - 5)));
+    /* Things to press, and links: #0055b7, #8cc2ff.
+       In light it is the brand colour itself, made less bright only when it is too bright for words. In xyz-d65, y is the brightness.
+       In dark it is the brand colour itself when its lightness is more than 0.705, and a light shade of it when not: clamp() is then 1, or 0. */
+    --ubc-color-action: light-dark(
+      color(from var(--ubc-color-brand) xyz-d65 calc(x * min(1, 0.145 / y)) min(y, 0.145) calc(z * min(1, 0.145 / y))),
+      oklch(from var(--ubc-color-brand) calc(0.8 + (l - 0.8) * clamp(0, (l - 0.705) * 999, 1)) calc(c * (0.607 + 0.393 * clamp(0, (l - 0.705) * 999, 1))) calc(h - 6 + 6 * clamp(0, (l - 0.705) * 999, 1))));
+    --ubc-color-on-action: light-dark(#ffffff, oklch(from var(--ubc-color-brand) 0.248 calc(c * 0.46) calc(h - 5))); /* words on action, and on bad */
+    --ubc-color-focus: var(--ubc-color-action); /* the ring around the thing that has the focus */
+  }
+  :where([data-ubc-brand]) { background: var(--ubc-color-page); color: var(--ubc-color-text) }
+
   /* A browser that cannot make a colour from another one, such as Firefox before 128. It gets our own colours, whatever the
      brand colour is. Without this it would lose each colour above, and some words would be hard to read. */
   @supports not (color: oklch(from red l c h)) {
-    :root {
+    :root, [data-ubc-brand] {
       --ubc-color-page: light-dark(#ffffff, #002145);
       --ubc-color-surface: light-dark(#e6edf5, #0c3059);
       --ubc-color-text: light-dark(#002145, #ffffff);
@@ -594,8 +602,7 @@ An element sets these values for the elements inside it. Read them, and do not s
   }
   ubc-stage > [slot="title"] + [slot="title"] { margin-block-start: 0.5em }
   ubc-stage > [slot="aside"] { max-inline-size: 100%; margin: 0 }
-  ubc-stage > [slot="aside"] :is(strong, code, .join-code), ubc-stage > .join-code[slot="aside"] { color: var(--ubc-color-text) }
-  :is(ubc-stage > [slot="aside"] :is(code, .join-code), ubc-stage > .join-code[slot="aside"]) { font: inherit; font-size: 1.5em; font-weight: var(--ubc-stage-code-weight, 800); letter-spacing: 0.06em; margin-inline-start: 0.1em }
+  :is(ubc-stage > [slot="aside"] :is(code, .join-code), ubc-stage > .join-code[slot="aside"]) { font: inherit; font-size: 1.5em; font-weight: var(--ubc-heading-weight, 800); letter-spacing: 0.06em; margin-inline-start: 0.1em }
   :is(ubc-app, ubc-stage) > [slot="aside"] .join-code code, :is(ubc-app, ubc-stage) > .join-code[slot="aside"] code { margin: 0; font: inherit }
   ubc-stage > :not([slot]):not(:has(~ :not([slot]))) { margin-block-end: 0 }
 

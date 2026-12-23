@@ -4,7 +4,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { themes } from '../examples/themes/build.ts'
 import { open } from './open.ts'
-import { adjust, wcag } from './look.ts'
+import { adjust, contrast, shown, wcag } from './look.ts'
 
 const root = new URL('../', import.meta.url).pathname
 
@@ -63,6 +63,50 @@ test('one value turns the whole look into a colour, and a value that the app set
   expect(await painted(page, ['var(--ubc-color-focus)'])).toEqual(['#a00000'])
 })
 
+test('a brand colour that is easy to read is used as it is', async ({ page }) => {
+  await open(page, 'examples/theme/index.html')
+  const action = async (scheme: 'light' | 'dark', brand: string) => {
+    await page.emulateMedia({ colorScheme: scheme })
+    await adjust(page, `:root { --ubc-color-brand: ${brand} }`)
+    return (await painted(page, ['var(--ubc-color-action)']))[0]
+  }
+  for (const brand of ['#c8102e', '#00703c', '#0055b7', '#5f2c86', '#a0410d', '#6b6b00', '#000000', '#cc0066']) expect(await action('light', brand)).toBe(brand)
+  for (const brand of ['#8bc34a', '#ffd100', '#ffffff', '#ffb3ae', '#00d5e0']) expect(await action('dark', brand)).toBe(brand)
+})
+
+test('a part of a page can have its own brand colour', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' })
+  await open(page, 'examples/theme/index.html')
+  await page.evaluate(() => {
+    document.body.innerHTML = `<p id="page">a <a href="#">b</a></p>
+      <section data-ubc-brand class="green"><p>a <a href="#">b</a></p>
+        <section data-ubc-brand class="red"><p>a <a href="#">b</a></p></section></section>
+      <section class="no-attribute"><a href="#">b</a></section>`
+  })
+  await adjust(page, `:root { --ubc-color-brand: #5f2c86 } .green { --ubc-color-brand: #00703c } .red { --ubc-color-brand: #c8102e } .no-attribute { --ubc-color-brand: #c8102e }`)
+  const shownBy = (selector: string, property: string) => page.locator(selector).first().evaluate((el, property) => getComputedStyle(el).getPropertyValue(property), property).then((color) => shown(color))
+  const rgb = (color: string) => [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16))
+  expect(await shownBy('#page a', 'color')).toEqual(rgb('#5f2c86'))
+  expect(await shownBy('.green a', 'color')).toEqual(rgb('#00703c'))
+  expect(await shownBy('.red a', 'color')).toEqual(rgb('#c8102e'))
+  expect(await shownBy('.no-attribute a', 'color')).toEqual(rgb('#5f2c86')) // the brand works only on :root or with the attribute
+  const [red, green, blue] = await shownBy('.red p', 'color') // its words are dark red, not the words of the page
+  expect(red).toBeGreaterThan(Math.max(green!, blue!))
+  // The attribute on <html> too, so there is a brand on both levels.
+  await page.evaluate(() => document.documentElement.setAttribute('data-ubc-brand', ''))
+  expect(await shownBy('#page a', 'color')).toEqual(rgb('#5f2c86'))
+  expect(await shownBy('.red a', 'color')).toEqual(rgb('#c8102e'))
+  const { violations } = await new AxeBuilder({ page }).withTags(wcag).include('section').analyze()
+  expect(violations.filter(({ id }) => id === 'color-contrast')).toEqual([])
+
+  // A dark stage. The page behind it is dark too, so this is last.
+  await page.evaluate(() => { document.body.innerHTML = '<ubc-stage data-ubc-brand class="green" scheme="dark"><h1 slot="title">a</h1><p>b</p></ubc-stage>' })
+  const stage = await shownBy('ubc-stage', 'background-color') // dark green
+  expect(stage[1]).toBeGreaterThan(Math.max(stage[0]!, stage[2]!))
+  expect(Math.max(...stage)).toBeLessThan(80)
+  expect(contrast(await page.locator('ubc-stage h1').evaluate((el) => getComputedStyle(el).color), await page.locator('ubc-stage').evaluate((el) => getComputedStyle(el).backgroundColor))).toBeGreaterThan(10)
+})
+
 test('a browser with no relative colours shows words that a person can read', async ({ page }) => {
   test.setTimeout(90_000)
   // This takes the colours away: the browser does not know the name `nothing()`, as an old one does not know `oklch(from …)`.
@@ -95,7 +139,8 @@ test.describe('check-theme', () => {
     return new Promise<{ code: number; out: string }>((done) =>
       execFile(process.execPath, ['scripts/check-theme.ts', path], { cwd: root }, (error, out) => done({ code: Number(error?.code ?? 0), out })))
   }
-  const pass = { code: 0, out: 'Every pair passes in light and in dark.\n' }
+  /** What it writes after this can say that a shade of the brand colour is used. */
+  const pass = { code: 0, out: expect.stringMatching(/^Every pair passes in light and in dark\.\n/) }
 
   for (const [name, brand] of Object.entries(wheel))
     test(`a brand colour gives a look that passes: ${name}`, async () => {
@@ -120,6 +165,28 @@ test.describe('check-theme', () => {
     expect(run.stderr).toContain('is too old')
     expect(run.status).toBe(2)
   })
+
+  // One mistake gives one line, and no pair is measured.
+  for (const [css, wrong] of [
+    ['--ubc-color-brand: #00703', '--ubc-color-brand is "#00703", and that is not a colour.'],
+    ['--ubc-color-brand: banana', '--ubc-color-brand is "banana", and that is not a colour.'],
+    ['--ubc-color-brand: 00703c', '--ubc-color-brand is "00703c", and that is not a colour.'],
+    ['--ubc-color-brand:', '--ubc-color-brand is empty.'],
+    ['--ubc-color-brand: #00703c80', '--ubc-color-brand is "#00703c80", and a part of what is behind it shows through. It must be opaque, such as #00703c.'],
+    ['--ubc-color-brand: transparent', '--ubc-color-brand is "transparent", and a part of what is behind it shows through. It must be opaque, such as #0055b7.'],
+    ['--ubc-chart-bar: bleu', '--ubc-chart-bar is "bleu", and that is not a colour.'],
+    ['--ubc-radius: banana', '--ubc-radius is "banana", and that does not work there. Write a value such as 0.25rem.'],
+    ['--ubc-heading-weight: heavy', '--ubc-heading-weight is "heavy", and that does not work there. Write a value such as 800.'],
+    ['--ubc-color-acton: #00703c', 'There is no value --ubc-color-acton.'],
+  ] as const)
+    test(`a mistake is named once: ${css}`, async () => {
+      const { code, out } = await check(`:root { ${css}; }`)
+      expect(code).toBe(1)
+      const lines = out.trim().split('\n').filter(Boolean)
+      expect(lines[0]).toContain(`FAIL: ${wrong}`)
+      expect(out.match(/FAIL/g)).toHaveLength(1)
+      expect(lines.length).toBeLessThanOrEqual(3)
+    })
 
   /** The value that the command says to use. */
   const advice = (out: string, name: string) => out.match(new RegExp(`^  ${name}: (.+);$`, 'm'))?.[1]
@@ -149,6 +216,57 @@ test.describe('check-theme', () => {
     const lines = [...out.matchAll(/^ {2}(--ubc-[\w-]+: .+;)$/gm)].map((match) => match[1]!).filter((line) => !/brand|header/.test(line))
     expect(lines.length).toBeGreaterThanOrEqual(4)
     expect(await check(`:root { ${lines.join(' ')} }`)).toEqual(pass)
+  })
+
+  test('the advice about a brand colour is only for an app that sets the action colour', async () => {
+    for (const css of ['--ubc-color-page: light-dark(#6699cc, #002145)', '--ubc-color-page: light-dark(#808080, #002145)', '--ubc-color-surface: #777777']) {
+      const { code, out } = await check(`:root { ${css} }`)
+      expect(code).toBe(1)
+      expect(out, css).not.toContain('brand')
+    }
+  })
+
+  test('each colour that it gives was tried in light and in dark', async () => {
+    // In each of these, one value fails in light and another one, or the same one, in dark.
+    for (const css of [
+      '--ubc-color-action: light-dark(#8bc34a, #333333)',
+      '--ubc-color-page: light-dark(#ffffff, #6a6a6a); --ubc-color-muted: light-dark(#aaaaaa, #b9cbe0)',
+      '--ubc-header-background: light-dark(#8bc34a, #002145); --ubc-header-text: light-dark(#ffffff, #224466)',
+      '--ubc-color-text: light-dark(#888888, #ffffff); --ubc-choice-background: light-dark(#ffffff, #dddddd)',
+      '--ubc-color-surface: light-dark(#6b7f95, #0c3059)',
+    ]) {
+      const { code, out } = await check(`:root { ${css} }`)
+      expect(code, css).toBe(1)
+      const lines = [...out.split('Is #')[0]!.split('Or keep')[0]!.matchAll(/^ {2}(--ubc-[\w-]+: .+;)$/gm)].map((match) => match[1]!)
+      expect(lines.length, out).toBeGreaterThan(0)
+      expect(await check(`:root { ${css}; ${lines.join(' ')} }`), `${css}\n${out}`).toEqual(pass)
+    }
+  })
+
+  test('when its values are not enough, it says so', async () => {
+    const { code, out } = await check(':root { --ubc-color-page: light-dark(#ffffff, #8a8a8a); --ubc-color-action: light-dark(#8bc34a, #333333) }')
+    expect(code).toBe(1)
+    expect(out).toContain('They help, but they are not enough.')
+    expect(out).not.toContain('is the nearest shade of the same hue that passes')
+    expect(out).toContain('--ubc-color-action has no shade of this hue that passes.')
+  })
+
+  test('a bright header can stay, with dark words', async () => {
+    const { code, out } = await check(':root { --ubc-header-background: #8bc34a }')
+    expect(code).toBe(1)
+    const words = out.match(/Or keep #8bc34a, and give it dark words:\n {2}--ubc-header-text: (.+);/)?.[1]
+    expect(words).toMatch(/^#[0-9a-f]{6}$/)
+    expect(await check(`:root { --ubc-header-background: #8bc34a; --ubc-header-text: ${words} }`)).toEqual(pass)
+  })
+
+  test('it says when links do not have the brand colour itself', async () => {
+    const red = await check(':root { --ubc-color-brand: #c8102e }') // 5.88 to 1 on white
+    expect(red.out).not.toContain('In light')
+    expect(red.out).toMatch(/In dark, links and buttons use #[0-9a-f]{6}, not #c8102e: on #[0-9a-f]{6} it is \d\.\d\d to 1, and words need 4\.5 to 1\./)
+    const lime = await check(':root { --ubc-color-brand: #8bc34a }')
+    expect(lime.out).toMatch(/In light, links and buttons use #[0-9a-f]{6}, not #8bc34a: on #[0-9a-f]{6} it is 1\.\d\d to 1/)
+    expect(lime.out).not.toContain('In dark')
+    expect((await check(':root { --ubc-color-brand: #8bc34a; --ubc-color-action: light-dark(#457800, #8bc34a) }')).out).not.toContain('links and buttons use')
   })
 
   test('it changes the value that the theme sets, and not one that the theme does not know', async () => {

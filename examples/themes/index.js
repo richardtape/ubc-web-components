@@ -18,7 +18,7 @@ function show() {
     frame.contentWindow.location.replace(new URL(path, location.href))
   }
   for (const link of document.querySelectorAll('[data-page]')) {
-    const path = `${theme}/${link.dataset.page}.html?scheme=${scheme}`
+    const path = `${theme}/${link.dataset.page}.html?scheme=${scheme}${'menu' in link.dataset ? '&menu=open' : ''}`
     link.href = path
     go(link.closest('div').querySelector('iframe'), path)
   }

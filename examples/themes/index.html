@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>One app in six looks</title>
+  <title>The same pages in six looks</title>
   <link rel="stylesheet" href="/ui/theme.css">
   <link rel="stylesheet" href="index.css">
   <script type="module" src="index.js"></script>
 </head>
 <body>
   <main>
-    <h1>One app in six looks</h1>
+    <h1>The same pages in six looks</h1>
 
     <!-- The script shows this. Without it, the page has the default look and the table of links below. -->
     <form hidden>
@@ -52,18 +52,36 @@
     <div class="pages">
       <div class="projector-page">
         <h2>Projector</h2>
-        <div class="screen projector"><iframe src="default/projector.html?scheme=light" title="Projector page, a picture" aria-hidden="true" tabindex="-1" inert></iframe></div>
+        <div class="screen projector"><iframe src="default/projector.html?scheme=light" title="Projector, a picture" aria-hidden="true" tabindex="-1" inert></iframe></div>
         <p><a data-page="projector" href="default/projector.html">Open the projector page</a></p>
       </div>
       <div class="presenter-page">
         <h2>Presenter</h2>
-        <div class="screen presenter"><iframe src="default/presenter.html?scheme=light" title="Presenter page, a picture" aria-hidden="true" tabindex="-1" inert></iframe></div>
+        <div class="screen presenter"><iframe src="default/presenter.html?scheme=light" title="Presenter, a picture" aria-hidden="true" tabindex="-1" inert></iframe></div>
         <p><a data-page="presenter" href="default/presenter.html">Open the presenter page</a></p>
       </div>
       <div class="phone-page">
         <h2>Phone</h2>
-        <div class="screen phone"><iframe src="default/phone.html?scheme=light" title="Phone page, a picture" aria-hidden="true" tabindex="-1" inert></iframe></div>
+        <div class="screen phone"><iframe src="default/phone.html?scheme=light" title="Phone, a picture" aria-hidden="true" tabindex="-1" inert></iframe></div>
         <p><a data-page="phone" href="default/phone.html">Open the phone page</a></p>
+      </div>
+    </div>
+
+    <div class="pages of-course">
+      <div class="course-page">
+        <h2>Course</h2>
+        <div class="screen laptop"><iframe src="default/course.html?scheme=light" title="Course, a picture" aria-hidden="true" tabindex="-1" inert></iframe></div>
+        <p><a data-page="course" href="default/course.html">Open the course page</a></p>
+      </div>
+      <div class="everything-page">
+        <h2>Discussion</h2>
+        <div class="screen laptop"><iframe src="default/everything.html?scheme=light" title="Discussion, a picture" aria-hidden="true" tabindex="-1" inert></iframe></div>
+        <p><a data-page="everything" href="default/everything.html">Open the discussion page</a></p>
+      </div>
+      <div class="phone-page">
+        <h2>Phone menu</h2>
+        <div class="screen menu"><iframe src="default/course.html?scheme=light&amp;menu=open" title="Phone menu, a picture" aria-hidden="true" tabindex="-1" inert></iframe></div>
+        <p><a data-page="course" data-menu href="default/course.html">Open the menu page</a></p>
       </div>
     </div>
 
@@ -71,19 +89,19 @@
     <div class="table-scroll" role="region" aria-label="Each page in each theme" tabindex="0">
       <table>
         <thead>
-          <tr><th scope="col">Theme</th><th scope="col">What it is for</th><th scope="col">Projector</th><th scope="col">Presenter</th><th scope="col">Phone</th><th scope="col">Stylesheet</th></tr>
+          <tr><th scope="col">Theme</th><th scope="col">What it is for</th><th scope="col">Projector</th><th scope="col">Presenter</th><th scope="col">Phone</th><th scope="col">Course</th><th scope="col">Discussion</th><th scope="col">Stylesheet</th></tr>
         </thead>
         <tbody>
-          <tr><th scope="row">Default</th><td>Our own look: calm and clear, in blue.</td><td><a href="default/projector.html" aria-label="Projector, Default">Projector</a></td><td><a href="default/presenter.html" aria-label="Presenter, Default">Presenter</a></td><td><a href="default/phone.html" aria-label="Phone, Default">Phone</a></td><td><a href="/ui/theme.css" aria-label="theme.css, Default">theme.css</a></td></tr>
-          <tr><th scope="row">Quiet page</th><td>A class where the question matters most. Light letters, thin lines, and the question beside its answers.</td><td><a href="quiet-page/projector.html" aria-label="Projector, Quiet page">Projector</a></td><td><a href="quiet-page/presenter.html" aria-label="Presenter, Quiet page">Presenter</a></td><td><a href="quiet-page/phone.html" aria-label="Phone, Quiet page">Phone</a></td><td><a href="quiet-page.css">quiet-page.css</a></td></tr>
-          <tr><th scope="row">Back row</th><td>A very large hall. Narrow, heavy letters and a yellow band, like a road sign.</td><td><a href="back-row/projector.html" aria-label="Projector, Back row">Projector</a></td><td><a href="back-row/presenter.html" aria-label="Presenter, Back row">Presenter</a></td><td><a href="back-row/phone.html" aria-label="Phone, Back row">Phone</a></td><td><a href="back-row.css">back-row.css</a></td></tr>
-          <tr><th scope="row">Lab bench</th><td>A lab, where the page stays open beside other windows. Small letters, little space, and a table with rules.</td><td><a href="lab-bench/projector.html" aria-label="Projector, Lab bench">Projector</a></td><td><a href="lab-bench/presenter.html" aria-label="Presenter, Lab bench">Presenter</a></td><td><a href="lab-bench/phone.html" aria-label="Phone, Lab bench">Phone</a></td><td><a href="lab-bench.css">lab-bench.css</a></td></tr>
-          <tr><th scope="row">Language class</th><td>A class that talks. Answers are speech bubbles, and the letters show each accent.</td><td><a href="language-class/projector.html" aria-label="Projector, Language class">Projector</a></td><td><a href="language-class/presenter.html" aria-label="Presenter, Language class">Presenter</a></td><td><a href="language-class/phone.html" aria-label="Phone, Language class">Phone</a></td><td><a href="language-class.css">language-class.css</a></td></tr>
-          <tr><th scope="row">Department</th><td>The default look in the green of a department. One value makes it.</td><td><a href="department/projector.html" aria-label="Projector, Department">Projector</a></td><td><a href="department/presenter.html" aria-label="Presenter, Department">Presenter</a></td><td><a href="department/phone.html" aria-label="Phone, Department">Phone</a></td><td><a href="department.css">department.css</a></td></tr>
+          <tr><th scope="row">Default</th><td>Our own look: calm and clear, in blue.</td><td><a href="default/projector.html" aria-label="Projector, Default">Projector</a></td><td><a href="default/presenter.html" aria-label="Presenter, Default">Presenter</a></td><td><a href="default/phone.html" aria-label="Phone, Default">Phone</a></td><td><a href="default/course.html" aria-label="Course, Default">Course</a></td><td><a href="default/everything.html" aria-label="Discussion, Default">Discussion</a></td><td><a href="/ui/theme.css" aria-label="theme.css, Default">theme.css</a></td></tr>
+          <tr><th scope="row">Quiet page</th><td>A class where the question matters most. Light letters, thin lines, and the question beside its answers.</td><td><a href="quiet-page/projector.html" aria-label="Projector, Quiet page">Projector</a></td><td><a href="quiet-page/presenter.html" aria-label="Presenter, Quiet page">Presenter</a></td><td><a href="quiet-page/phone.html" aria-label="Phone, Quiet page">Phone</a></td><td><a href="quiet-page/course.html" aria-label="Course, Quiet page">Course</a></td><td><a href="quiet-page/everything.html" aria-label="Discussion, Quiet page">Discussion</a></td><td><a href="quiet-page.css">quiet-page.css</a></td></tr>
+          <tr><th scope="row">Back row</th><td>A very large hall. Narrow, heavy letters and a yellow band, like a road sign.</td><td><a href="back-row/projector.html" aria-label="Projector, Back row">Projector</a></td><td><a href="back-row/presenter.html" aria-label="Presenter, Back row">Presenter</a></td><td><a href="back-row/phone.html" aria-label="Phone, Back row">Phone</a></td><td><a href="back-row/course.html" aria-label="Course, Back row">Course</a></td><td><a href="back-row/everything.html" aria-label="Discussion, Back row">Discussion</a></td><td><a href="back-row.css">back-row.css</a></td></tr>
+          <tr><th scope="row">Lab bench</th><td>A lab, where the page stays open beside other windows. Small letters, little space, and a table with rules.</td><td><a href="lab-bench/projector.html" aria-label="Projector, Lab bench">Projector</a></td><td><a href="lab-bench/presenter.html" aria-label="Presenter, Lab bench">Presenter</a></td><td><a href="lab-bench/phone.html" aria-label="Phone, Lab bench">Phone</a></td><td><a href="lab-bench/course.html" aria-label="Course, Lab bench">Course</a></td><td><a href="lab-bench/everything.html" aria-label="Discussion, Lab bench">Discussion</a></td><td><a href="lab-bench.css">lab-bench.css</a></td></tr>
+          <tr><th scope="row">Language class</th><td>A class that talks. Answers are speech bubbles, and the letters show each accent.</td><td><a href="language-class/projector.html" aria-label="Projector, Language class">Projector</a></td><td><a href="language-class/presenter.html" aria-label="Presenter, Language class">Presenter</a></td><td><a href="language-class/phone.html" aria-label="Phone, Language class">Phone</a></td><td><a href="language-class/course.html" aria-label="Course, Language class">Course</a></td><td><a href="language-class/everything.html" aria-label="Discussion, Language class">Discussion</a></td><td><a href="language-class.css">language-class.css</a></td></tr>
+          <tr><th scope="row">Department</th><td>The default look in the green of a department. One value makes it.</td><td><a href="department/projector.html" aria-label="Projector, Department">Projector</a></td><td><a href="department/presenter.html" aria-label="Presenter, Department">Presenter</a></td><td><a href="department/phone.html" aria-label="Phone, Department">Phone</a></td><td><a href="department/course.html" aria-label="Course, Department">Course</a></td><td><a href="department/everything.html" aria-label="Discussion, Department">Discussion</a></td><td><a href="department.css">department.css</a></td></tr>
         </tbody>
       </table>
     </div>
-    <p>The app is the same in each theme: the same elements and the same words. Only the values in the stylesheet are different.</p>
+    <p>The elements and the words are the same in each theme. Only the values in the stylesheet are different.</p>
   </main>
 </body>
 </html>

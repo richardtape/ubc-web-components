@@ -19,17 +19,29 @@ The comment at the top of `theme.css` lists each value.
    <link rel="stylesheet" href="/department.css">
    ```
 
-4. Run the check:
+4. Install the browser tool that the check uses. Do this one time only:
+
+   ```sh
+   npm install --save-dev playwright-core
+   ```
+
+5. Run the check. It needs Chrome or Edge on the computer:
 
    ```sh
    npx ubc-check-theme department.css
    ```
 
-5. If the check gives other shades, use those shades. Then run the check again.
+6. If the check gives other values, use those values. Then run the check again.
 
 We make the other colours from this one value, for light and for dark. They are the colours of the page, words, lines, links, buttons and charts.
-Each one has the hue of your colour, at a lightness that is easy to read. So any colour is safe.
-If your colour is dark enough, links and buttons have exactly your colour. If it is not, they have a darker shade of it.
+Each one has the hue of your colour, at a lightness that is easy to read. So any sRGB colour is safe, such as `#00703c`. Do not use a colour from a wider range, such as `color(display-p3 0 1 0)`.
+
+Links and buttons have exactly your colour where people can read it:
+
+- On a light page, when your colour is dark enough. If it is not, they have a darker shade.
+- On a dark page, when your colour is light enough. If it is not, they have a lighter shade.
+
+Most colours are right for one of the two only. The check tells you which shade it uses, and why.
 The colours for good, warning and bad news stay the same.
 
 ### If your colour is bright
@@ -48,6 +60,25 @@ A bright colour, such as `#8bc34a`, cannot be words or links on a white page. Pe
    ```
 
 3. Run the check.
+
+### If one part of a page has its own colour
+
+A brand colour works in two places: on `:root`, and on an element with the attribute `data-ubc-brand`. In all other places it changes nothing.
+
+1. Put the attribute `data-ubc-brand` on the part, such as a section or a stage:
+
+   ```html
+   <section data-ubc-brand class="biology">…</section>
+   ```
+
+2. Set the brand colour of that part in your stylesheet:
+
+   ```css
+   .biology { --ubc-color-brand: #00703c }
+   ```
+
+3. If you set a colour such as `--ubc-color-action` on `:root`, set it again for this part. The part does not take it from the page.
+4. Put the same brand colour on `:root` in a separate stylesheet, and run the check on that one. The check sees `:root` only.
 
 ### If you have two colours
 
@@ -92,7 +123,10 @@ Obey these rules:
 | The check says | Do this |
 |---|---|
 | `Every pair passes` | Stop. The colours are easy to read. |
-| `FAIL` | Copy the values below the list of failures into your stylesheet. Run the check again. |
+| `FAIL: --ubc-color-brand is "#00703", and that is not a colour.` | Correct the value that it names. The check stops at a mistake, and measures nothing. |
+| `FAIL light: …` or `FAIL dark: …` | Copy the values below the list of failures into your stylesheet. Run the check again. |
+| `Or keep #8bc34a, and give it dark words` | Use one of the two ways, not both. |
+| `In dark, links and buttons use …` | Nothing is wrong. We use a shade of your colour there. |
 | `has no shade of this hue that passes` | Change the colour behind the words too. |
 | `NOT CHECKED` | Move the value to `:root`. |
 
@@ -100,7 +134,7 @@ The check looks at colours only. Look at the pages to see the sizes and the spac
 
 ## Examples
 
-Open `examples/themes/index.html` to see one app in each theme.
+These five themes show one app in different looks. Each is one stylesheet of named values. Copy the one that is nearest to what you want, and change it.
 
 | Theme | What it is for | The values that do the most |
 |---|---|---|
