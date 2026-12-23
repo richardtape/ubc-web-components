@@ -702,6 +702,30 @@ test.describe('the tables that instructors have', () => {
     expect(said).toEqual([])
   })
 
+  test('a picture beside words does not change the order, and a picture alone has none', async ({ page }) => {
+    const names = ['Cy', 'Ada', 'Bo']
+    for (const photo of ['<img alt="">', '<img alt="Photo of Ada">', '<svg role="img"><title>Zoe</title><text>Zoe</text></svg>', '<canvas>Zoe</canvas>']) {
+      // The photo of Ada is beside another name in one row, so a read of it would change the order.
+      expect(await cells(page, names.map((name, i) => (i === 1 ? name : `${photo} ${name}`))), photo).toBe(1)
+      await sortBy(page, 'Value')
+      expect(await firsts(page), photo).toEqual(['r1', 'r2', 'r0'])
+      expect(await cells(page, [`${photo} 10`, '9', `9.5 ${photo}`]), photo).toBe(1)
+      await sortBy(page, 'Value')
+      expect(await firsts(page), photo).toEqual(['r1', 'r2', 'r0'])
+      expect(said, photo).toEqual([])
+
+      const name = /\w+/.exec(photo)![0]
+      for (const html of [[photo, photo], [`${photo} Cy`, photo, 'Bo'], ['88', photo, '9']]) {
+        expect(await cells(page, html), html.join()).toBe(0)
+        expect(said, html.join()).toEqual([expect.stringContaining(`“<${name}>”`)])
+      }
+    }
+    expect(await cells(page, ['<td data-sort="2"><img alt="Late"></td>', '<td data-sort="1"><img alt="Sent"></td>'])).toBe(1)
+    await sortBy(page, 'Value')
+    expect(await firsts(page)).toEqual(['r1', 'r0'])
+    expect(said).toEqual([])
+  })
+
   test('a link, a button beside words, emphasis and what is hidden do not stop a sort', async ({ page }) => {
     expect(await cells(page, ['<a href="#b">b</a>', '<b>a</b> <button><svg></svg>Edit</button>', '<em>c</em><input type="hidden" value="7"><span hidden><input></span>', '<span></span>'])).toBe(1)
     await sortBy(page, 'Value')

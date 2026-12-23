@@ -26,10 +26,10 @@ const nameLetters = 6.5
 /** The room for a focus ring, in px. */
 const ringRoom = 8
 
-/** What a cell can hold that has no words for its order. A button beside words is not one, and a picture in a button is a part of it. */
-const controls = ':is(input:not([type="hidden"]), select, textarea, img, svg, canvas):not(button *)'
-/** The same, in a cell with no words. */
-const signs = 'button, progress, meter, [role], [aria-label], [title]'
+/** What says a thing that is not in the words of its cell, so the cell has no order. */
+const controls = 'input:not([type="hidden"]), select, textarea'
+/** The same, in a cell with no words. Beside words, the words give the order. */
+const signs = 'img, svg, canvas, button, progress, meter, [role], [aria-label], [title]'
 
 /** Without capital letters and accents, so "jose" finds "José". */
 const fold = (words: string) => words.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
@@ -159,7 +159,7 @@ function complete(table: HTMLTableElement): void {
  * - Give each cell its place, with `sort: "otherKey"` or with `data-sort`: `<td data-sort="2026-01-09">January 9</td>`,
  *   `<td data-sort="3.7">A-</td>`. Do this for dates in words, days of the week and letter grades.
  *
- * A cell with a control or a picture has no order of its own. Give each cell in that column a `data-sort`: `<td data-sort="88"><input value="88"></td>`.
+ * A cell with an input, or with a picture and no words, has no order of its own. A picture beside words does not change their order. Give each cell in that column a `data-sort`: `<td data-sort="88"><input value="88"></td>`.
  * When a person changes the control, set it again: `input.onchange = () => { input.closest('td').dataset.sort = input.value }`.
  * Write a decimal with a point, "9.5", in every language. "1.200" is read as 1.2, so do not write a point between thousands. Numbers from `rows` are always right.
  *
