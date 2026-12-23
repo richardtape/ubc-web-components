@@ -1202,10 +1202,10 @@ test.describe('in a small space', () => {
     expect(await page.locator('tbody tr').evaluateAll((all) => all.map((row) => getComputedStyle(row).borderBottomColor))).toEqual(Array(3).fill('rgb(1, 2, 3)'))
   })
 
-  test('`scroll` keeps the columns, in a box that scrolls by keyboard and has a name', async ({ page, browserName }) => {
+  test('`wide` keeps the columns, in a box that scrolls by keyboard and has a name', async ({ page, browserName }) => {
     await visit(page, bare, 390, 844)
     const head = Array.from({ length: 10 }, (_, i) => `Column${i}`)
-    await write(page, table(head, [head], '<caption>Every quiz</caption>'), { scroll: '', sortable: '' })
+    await write(page, table(head, [head], '<caption>Every quiz</caption>'), { wide: '', sortable: '' })
     expect(await isStacked(page)).toBe(false)
     expect((await pageScroll(page))[0]).toBe(0)
     const box = page.getByRole('region', { name: 'Every quiz' })
@@ -1239,7 +1239,7 @@ test.describe('the names stay in place while a table scrolls', () => {
   const wide = async (page: Page, css = '', width = 390, who = ['Priya Raman', 'Tomas Eklund', 'Mei Tanaka']) => {
     await visit(page, bare, width, 800)
     await adjust(page, css)
-    await write(page, quizzes(who).replace('</table>', '<tfoot><tr><th scope="row">Class average</th><td>4</td></tr></tfoot></table>'), { scroll: '', sortable: '' })
+    await write(page, quizzes(who).replace('</table>', '<tfoot><tr><th scope="row">Class average</th><td>4</td></tr></tfoot></table>'), { wide: '', sortable: '' })
   }
 
   test('each name, the corner and the name of a foot stay at the start edge, from left to right and from right to left', async ({ page }) => {
@@ -1258,7 +1258,7 @@ test.describe('the names stay in place while a table scrolls', () => {
   test('the caption stays in place too, and a long one wraps in the box', async ({ page }) => {
     for (const caption of ['Every quiz', 'Every quiz of the term, with the class average '.repeat(4)]) {
       await visit(page, bare, 390)
-      await write(page, quizzes(['Ada']).replace('<table>', `<table><caption>${caption}</caption>`), { scroll: '' })
+      await write(page, quizzes(['Ada']).replace('<table>', `<table><caption>${caption}</caption>`), { wide: '' })
       for (const share of [0, 0.5, 1]) {
         await scrollTo(page, share)
         const [words, outer] = await page.locator('caption').evaluate((el) => {
@@ -1274,7 +1274,7 @@ test.describe('the names stay in place while a table scrolls', () => {
 
   test('a table with no names of rows scrolls as before, and one that fits has nothing in place', async ({ page }) => {
     await visit(page, bare, 390)
-    await write(page, quizzes(['Ada']).replace('<th scope="row">Ada</th>', '<td>Ada</td>'), { scroll: '' })
+    await write(page, quizzes(['Ada']).replace('<th scope="row">Ada</th>', '<td>Ada</td>'), { wide: '' })
     await scrollTo(page, 1)
     expect((await names(page)).from[1]).toBeGreaterThan(100)
     await wide(page, ':root { --ubc-page-width: none }', 1900)
@@ -1416,7 +1416,7 @@ test.describe('the names stay in place while a table scrolls', () => {
   test('a heading over the whole table stays in view, and a heading over the names and more lets the names go', async ({ page }) => {
     await visit(page, bare, 390)
     const head = (first: string) => `<table><thead><tr>${first}</tr><tr><th>Student</th><th>Email</th>${'<th>Week</th>'.repeat(9)}</tr></thead><tbody><tr><th colspan="11">Section 1</th></tr><tr><th>Ada</th><td>a@x</td>${'<td>4</td>'.repeat(9)}</tr></tbody></table>`
-    await write(page, head('<th colspan="11">Climate Science 201</th>'), { scroll: '' })
+    await write(page, head('<th colspan="11">Climate Science 201</th>'), { wide: '' })
     for (const share of [0, 0.5, 1]) {
       await scrollTo(page, share)
       const found = await page.locator('thead tr:first-child th, tbody tr:first-child th, tbody tr:last-child th').evaluateAll((cells) => cells.map((cell) => {
@@ -1427,7 +1427,7 @@ test.describe('the names stay in place while a table scrolls', () => {
       for (const left of found) expect(left, `${share}`).toBeGreaterThanOrEqual(0)
       for (const left of found) expect(left, `${share}`).toBeLessThan(20)
     }
-    await write(page, head('<th colspan="2">About</th><th colspan="9">Fall</th>'), { scroll: '' })
+    await write(page, head('<th colspan="2">About</th><th colspan="9">Fall</th>'), { wide: '' })
     await scrollTo(page, 1)
     expect((await names(page)).from.at(-1)).toBeGreaterThan(100)
   })
@@ -1462,7 +1462,7 @@ test.describe('the names stay in place while a table scrolls', () => {
     expect(await look()).toEqual(['static', 'none'])
     await page.emulateMedia({ media: 'screen' })
     await visit(page, stage, 390)
-    await write(page, quizzes(['Ada']), { scroll: '' })
+    await write(page, quizzes(['Ada']), { wide: '' })
     expect((await look())[0]).toBe('static')
   })
 })

@@ -13,7 +13,7 @@ cards.items = answers
 
 // Pressing Hide or Show changes nothing by itself. Tell your server, then set `items` to what it answers.
 // This page has no server, so it makes the change here.
-cards.addEventListener('ubc-hide', ({ detail }) => {
+cards.addEventListener('ubc-moderate', ({ detail }) => {
   answers = answers.map((answer) => (answer.id === detail.id ? { ...answer, hidden: detail.hidden } : answer))
   cards.items = answers
 })

@@ -59,7 +59,7 @@ type Card = HTMLLIElement & {
  * @element ubc-cards
  * @attr {boolean} moderate - Adds a button to hide or show each card, and shows the hidden ones. Use it only on a page that the class does not see.
  * @attr {string} unit - What people wrote, in the plural. The default is "answers". It changes "New answers" and "No answers yet.", and it is the name of the list.
- * @fires {CustomEvent<{ id: string | number, hidden: boolean }>} ubc-hide - A person pressed Hide or Show. `id` is as the app gave it last: a number stays a number. The card does not change until `items` says so. A double-click on one card, or a held key, sends one event. A second tap on Hide before `items` changes sends the same again.
+ * @fires {CustomEvent<{ id: string | number, hidden: boolean }>} ubc-moderate - A person pressed Hide or Show. `id` is as the app gave it last: a number stays a number. The card does not change until `items` says so. A double-click on one card, or a held key, sends one event. A second tap on Hide before `items` changes sends the same again.
  * @fires {CustomEvent<null>} ubc-refit - The list needs more or less space. `<ubc-stage>` uses it.
  * @slot - What shows until `items` is set.
  * @slot empty - What shows when there are no cards. The default is "No answers yet."
@@ -261,7 +261,7 @@ export class UbcCards extends UbcElement {
 
   #press(card: Card, id: string, hidden: boolean): void {
     this.#pressed.set(id, card.start)
-    this.send('ubc-hide', { id: card.given, hidden })
+    this.send('ubc-moderate', { id: card.given, hidden })
   }
 
   #update(card: Card, { id, text, by, hidden }: CardItem, canModerate: boolean): void {

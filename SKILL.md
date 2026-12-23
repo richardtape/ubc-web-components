@@ -82,13 +82,13 @@ Projector, after the same head. Its script sets `rows` every 2 seconds:
   <p slot="aside">Join at <strong>poll.example.ca</strong></p>
 </ubc-stage>
 ```
-To hide cards: `<ubc-cards moderate>` on the presenter's page only. On `ubc-hide`, save its `detail` (`{id, hidden}`). Set `items` again.
+To hide cards: `<ubc-cards moderate>` on the presenter's page only. On `ubc-moderate`, save its `detail` (`{id, hidden}`), then set `items`.
 
 Department colour: after `theme.css`, load `own.css` with `:root { --ubc-color-brand: #00703c }`. Run `npm i -D playwright-core`, `npx ubc-check-theme own.css`. See `themes.html`.
 
 ## Mistakes
 1. A full bar is the sum. For 24 places in each row, set `total="24"`. If people choose several, set the number of people.
-2. Data as an attribute. Set the property: the whole list, each time.
+2. Data as an attribute. Set the property: the whole list.
 3. `ubc-stage` in `ubc-app`. It is alone. Write the public address to join, not `location`.
 4. Secrets. Never send a right answer to a page that asks, or a hidden card to the class.
 5. Unsafe HTML. On the server, escape people's words.

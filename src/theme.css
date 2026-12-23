@@ -116,7 +116,7 @@ Layer 3: one element
 
 An element sets these values for the elements inside it. Read them, and do not set them.
   --ubc-stage-size | var(--ubc-text-m) | Read only. The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies.
-  --ubc-table-name-size | none | Read only. The greatest width of the names of the rows in ubc-table with scroll.
+  --ubc-table-name-size | none | Read only. The greatest width of the names of the rows in ubc-table with the attribute wide.
   --ubc-table-box-size | 100% | Read only. The width of the box that a table scrolls in, for its caption.
 */
 
@@ -451,7 +451,7 @@ An element sets these values for the elements inside it. Read them, and do not s
   :where(ubc-table [aria-sort="ascending"] > .ubc-sort)::after { clip-path: polygon(0 85%, 50% 10%, 100% 85%) }
   :where(ubc-table [aria-sort="descending"] > .ubc-sort)::after { clip-path: polygon(0 15%, 50% 90%, 100% 15%) }
 
-  /* ubc-table with scroll: the names of the rows stay in place while the other columns go under them. So a name has a solid
+  /* ubc-table with the attribute wide: the names of the rows stay in place while the other columns go under them. So a name has a solid
      background: the colour of the page, then its stripe, then its own background. The page must have --ubc-color-page behind the table. */
   :where([data-ubc-scrolls] [data-ubc-name]) { max-inline-size: var(--ubc-table-name-size, none) }
   @media not print {

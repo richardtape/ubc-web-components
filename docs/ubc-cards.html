@@ -73,7 +73,7 @@
 <h2 id="hide">Hide a card</h2>
 <p>Write <code>moderate</code> only on the page of the presenter. Each card then has a Hide or a Show button.</p>
 <ol>
-<li>Listen for <code>ubc-hide</code>. Its <code>event.detail</code> has the <code>id</code> of the card, as you gave it, and <code>hidden</code>.</li>
+<li>Listen for <code>ubc-moderate</code>. Its <code>event.detail</code> has the <code>id</code> of the card, as you gave it, and <code>hidden</code>.</li>
 <li>Send the change to your server.</li>
 <li>Set <code>items</code> to the new list from your server. The card changes only then.</li>
 </ol>
@@ -134,7 +134,7 @@ cards.items = answers
 
 // Pressing Hide or Show changes nothing by itself. Tell your server, then set `items` to what it answers.
 // This page has no server, so it makes the change here.
-cards.addEventListener('ubc-hide', ({ detail }) =&gt; {
+cards.addEventListener('ubc-moderate', ({ detail }) =&gt; {
   answers = answers.map((answer) =&gt; (answer.id === detail.id ? { ...answer, hidden: detail.hidden } : answer))
   cards.items = answers
 })</code></pre>
@@ -370,7 +370,7 @@ pause.addEventListener('click', () =&gt; {
 <ubc-table><table aria-labelledby="events">
 <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">When it happens</th></tr></thead>
 <tbody>
-<tr><th scope="row"><code>ubc-hide</code></th><td><code>CustomEvent&lt;{ id: string | number, hidden: boolean }&gt;</code></td><td>A person pressed Hide or Show. <code>id</code> is as the app gave it last: a number stays a number. The card does not change until <code>items</code> says so. A double-click on one card, or a held key, sends one event. A second tap on Hide before <code>items</code> changes sends the same again.</td></tr>
+<tr><th scope="row"><code>ubc-moderate</code></th><td><code>CustomEvent&lt;{ id: string | number, hidden: boolean }&gt;</code></td><td>A person pressed Hide or Show. <code>id</code> is as the app gave it last: a number stays a number. The card does not change until <code>items</code> says so. A double-click on one card, or a held key, sends one event. A second tap on Hide before <code>items</code> changes sends the same again.</td></tr>
 <tr><th scope="row"><code>ubc-refit</code></th><td><code>CustomEvent&lt;null&gt;</code></td><td>The list needs more or less space. <code>&lt;ubc-stage&gt;</code> uses it.</td></tr>
 </tbody>
 </table></ubc-table>

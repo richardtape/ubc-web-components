@@ -317,7 +317,7 @@ document.querySelector('#return').addEventListener('click', () =&gt; {
 </section>
 
 <h2 id="wide">Many columns</h2>
-<p>Write <code>scroll</code> when people compare many columns. The table then scrolls sideways, and the names stay in place.</p>
+<p>Write <code>wide</code> when people compare many columns. The table then scrolls sideways, and the names stay in place.</p>
 <section class="example">
 <h3>Eight weeks beside each other</h3>
 <div class="live wide"><iframe src="examples/table/compare.html" title="Example: Eight weeks beside each other" loading="lazy"></iframe></div>
@@ -344,7 +344,7 @@ document.querySelector('#return').addEventListener('click', () =&gt; {
     &lt;h1&gt;Every quiz this term&lt;/h1&gt;
     &lt;p&gt;Each quiz is out of 6. This table keeps its columns on a phone, so you can compare the weeks.&lt;/p&gt;
 
-    &lt;ubc-table sortable scroll&gt;
+    &lt;ubc-table sortable wide&gt;
       &lt;table&gt;
         &lt;caption&gt;Quiz grades by week&lt;/caption&gt;
         &lt;thead&gt;
@@ -521,7 +521,7 @@ document.querySelector('#return').addEventListener('click', () =&gt; {
 <li>Give each cell its place, with <code>sort: &quot;otherKey&quot;</code> or with <code>data-sort</code>: <code>&lt;td data-sort=&quot;2026-01-09&quot;&gt;January 9&lt;/td&gt;</code>, <code>&lt;td data-sort=&quot;3.7&quot;&gt;A-&lt;/td&gt;</code>. Do this for dates in words, days of the week and letter grades.</li>
 </ul>
 <p>A cell with an input, or with a picture and no words, has no order of its own. A picture beside words does not change their order. Give each cell in that column a <code>data-sort</code>: <code>&lt;td data-sort=&quot;88&quot;&gt;&lt;input value=&quot;88&quot;&gt;&lt;/td&gt;</code>. When a person changes the control, set it again: <code>input.onchange = () =&gt; { input.closest('td').dataset.sort = input.value }</code>. Write a decimal with a point, &quot;9.5&quot;, in every language. &quot;1.200&quot; is read as 1.2, so do not write a point between thousands. Numbers from <code>rows</code> are always right.</p>
-<p>Each group of rows sorts by itself. A group is a <code>&lt;tbody&gt;</code>, or the rows below a row with words in its first cell only. Write <code>&lt;th scope=&quot;row&quot;&gt;</code> for a person, so a person with no grades is not a group. Put totals in a <code>&lt;tfoot&gt;</code>: another row sorts with the others. Do not use <code>rowspan</code> in the rows: such a table does not sort, filter or show blocks. It scrolls sideways. <code>number</code> and <code>data-number</code> also put the numbers at the end of their cells. With <code>scroll</code>, a heading that is merged over the names and other columns lets the names scroll away.</p>
+<p>Each group of rows sorts by itself. A group is a <code>&lt;tbody&gt;</code>, or the rows below a row with words in its first cell only. Write <code>&lt;th scope=&quot;row&quot;&gt;</code> for a person, so a person with no grades is not a group. Put totals in a <code>&lt;tfoot&gt;</code>: another row sorts with the others. Do not use <code>rowspan</code> in the rows: such a table does not sort, filter or show blocks. It scrolls sideways. <code>number</code> and <code>data-number</code> also put the numbers at the end of their cells. With <code>wide</code>, a heading that is merged over the names and other columns lets the names scroll away.</p>
 <p>On a <code>&lt;ubc-stage&gt;</code> it shows the table alone, because nobody can press a control on a projector.</p>
 
 <h2 id="reference">Reference</h2>
@@ -533,7 +533,7 @@ document.querySelector('#return').addEventListener('click', () =&gt; {
 <tr><th scope="row"><code>sortable</code></th><td><code>boolean</code></td><td>Each heading sorts its column. A third press gives the first order again.</td></tr>
 <tr><th scope="row"><code>filter</code></th><td><code>boolean</code></td><td>A search box finds the rows that have the words in one of their cells.</td></tr>
 <tr><th scope="row"><code>download</code></th><td><code>string</code></td><td>The address of a file with the table, such as &quot;/results.csv&quot;. The server makes the file.</td></tr>
-<tr><th scope="row"><code>scroll</code></th><td><code>boolean</code></td><td>The table keeps its columns in a small space, and scrolls sideways. The cells with <code>scope=&quot;row&quot;</code> stay in place. Use it for a table that people compare across many columns.</td></tr>
+<tr><th scope="row"><code>wide</code></th><td><code>boolean</code></td><td>The table keeps its columns in a small space, and scrolls sideways. The cells with <code>scope=&quot;row&quot;</code> stay in place. Use it for a table that people compare across many columns.</td></tr>
 </tbody>
 </table></ubc-table>
 
@@ -608,7 +608,7 @@ document.querySelector('#return').addEventListener('click', () =&gt; {
 <ubc-table><table aria-labelledby="given-values">
 <thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
 <tbody>
-<tr><th scope="row"><code>--ubc-table-name-size</code></th><td>Read only. The greatest width of the names of the rows in ubc-table with scroll.</td><td><code>none</code></td></tr>
+<tr><th scope="row"><code>--ubc-table-name-size</code></th><td>Read only. The greatest width of the names of the rows in ubc-table with the attribute wide.</td><td><code>none</code></td></tr>
 <tr><th scope="row"><code>--ubc-table-box-size</code></th><td>Read only. The width of the box that a table scrolls in, for its caption.</td><td><code>100%</code></td></tr>
 </tbody>
 </table></ubc-table>

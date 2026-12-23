@@ -184,14 +184,14 @@ function complete(table: HTMLTableElement): void {
  * Write `<th scope="row">` for a person, so a person with no grades is not a group. Put totals in a `<tfoot>`: another row sorts with the others.
  * Do not use `rowspan` in the rows: such a table does not sort, filter or show blocks. It scrolls sideways.
  * `number` and `data-number` also put the numbers at the end of their cells.
- * With `scroll`, a heading that is merged over the names and other columns lets the names scroll away.
+ * With `wide`, a heading that is merged over the names and other columns lets the names scroll away.
  *
  * On a `<ubc-stage>` it shows the table alone, because nobody can press a control on a projector.
  * @element ubc-table
  * @attr {boolean} sortable - Each heading sorts its column. A third press gives the first order again.
  * @attr {boolean} filter - A search box finds the rows that have the words in one of their cells.
  * @attr {string} download - The address of a file with the table, such as "/results.csv". The server makes the file.
- * @attr {boolean} scroll - The table keeps its columns in a small space, and scrolls sideways. The cells with `scope="row"` stay in place. Use it for a table that people compare across many columns.
+ * @attr {boolean} wide - The table keeps its columns in a small space, and scrolls sideways. The cells with `scope="row"` stay in place. Use it for a table that people compare across many columns.
  * @fires {CustomEvent<null>} ubc-refit - The table needs more or less space than before. `<ubc-stage>` uses this.
  * @slot - A `<table>` with a `<thead>`. Put `<th scope="row">` in the cell that names its row.
  * @csspart tools - The controls above the table.
@@ -203,7 +203,7 @@ function complete(table: HTMLTableElement): void {
  */
 export class UbcTable extends UbcElement {
   static tag = 'ubc-table'
-  static observedAttributes = ['sortable', 'filter', 'download', 'scroll']
+  static observedAttributes = ['sortable', 'filter', 'download', 'wide']
   // The table belongs to the page, so theme.css styles it, and the sort buttons in it.
   static styles = `
     :host { display: flex; flex-direction: column; min-inline-size: 0; margin-block-end: var(--ubc-space-4) }
@@ -532,7 +532,7 @@ export class UbcTable extends UbcElement {
 
     // The cells that stay in place while the table scrolls: the column that names the rows, with its heading and its foot.
     const isName = (cell: HTMLTableCellElement | undefined) => cell?.scope === 'row' && cell.colSpan === 1
-    const scrolls = this.hasAttribute('scroll') && !isMerged && !isOnStage
+    const scrolls = this.hasAttribute('wide') && !isMerged && !isOnStage
     const rows = [table.tHead, ...table.tBodies, table.tFoot].flatMap((part) => (part && scrolls ? [...gridOf(part)] : []))
     const nameAt = inBodies.find(([, cells]) => scrolls && cells.some(isName))?.[1].findIndex(isName) ?? -1
     // A cell over the whole table stays in view by its words. A cell over the names and some other columns would let the next one cover the names.
@@ -726,7 +726,7 @@ export class UbcTable extends UbcElement {
     const space = this.clientWidth
     if (!space) return // it is hidden
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
-    const scrolls = this.hasAttribute('scroll') || this.#isMerged
+    const scrolls = this.hasAttribute('wide') || this.#isMerged
     const hadFocus = table.contains(document.activeElement) ? columnsOf(table).findIndex((column) => column?.heading.querySelector('.ubc-sort') === document.activeElement) : -1
     const hadOrders = this.shadowRoot.activeElement === this.#orders
     let isStacked = !scrolls && space < Math.max(narrow * rem, this.#needs)
