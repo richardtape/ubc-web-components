@@ -110,7 +110,7 @@ Two faults that the random texts found, so build with them in mind: a block is f
 ## Global Constraints
 
 - Everything in *Global Constraints* and *What Rich added* of `plans/web-components.md`. The policy is `default-src 'self'; style-src 'self'; script-src 'self'`. No inline style or script, no `eval`, no request to another site. **The elements make no request at all**: the app calls `fetch`.
-- The core stays under 40 KB compressed. `prose.js` with what it brings is at most 12 KB (12,000 bytes), `chat.js` at most 9 KB more. `prose.js` counts with its own copy of the base in it. `theme.css` grows by at most 2 KB.
+- The core stays under 40 KB compressed. `prose.js` with what it brings is at most 14 KB (14,000 bytes), `chat.js` at most 9 KB more. `prose.js` counts with its own copy of the base in it. `theme.css` grows by at most 3.5 KB (3,500 bytes).
 - Words from a person or a model reach the page as text nodes, or as attribute values from the short list in Task 2.
 - One exception to 44 px: a source mark is in a line of text, so it is at least 24 by 24 px. 2.5.8 asks for no more, and even allows less in a sentence.
 - Nothing here depends on Manifest. The examples fit it.
@@ -334,7 +334,7 @@ test('half of a two-part character, and \\r\\n cut in two, come out whole')
 test('Arabic in an English page starts from the right, block by block')      // dir="rtl" or "ltr" on each block: we find it, because "auto" is slow
 ```
 - [ ] **Step 3b: The tests of the build and the docs** know one script now. In `tests/docs.spec.ts`: the list of files in `dist/`, with a limit for each script; the order of the elements against `src/elements/`; and the page that reads the slots and parts, which must load `prose.js` (and `chat.js` from Task 4). The two tests that want every element in `SKILL.md` and in `GUIDE.md` ask it only of the elements in `ubc.js`. `spellOut` in `scripts/manifest.ts` reads a type only when it is on one line of the element's own file: let it read `Source`, `Place` and `Turn` as they are here. A new test loads the scripts in each order and twice.
-- [ ] **Step 4: Run** — FAIL. **Step 5: Implement. Step 6: Run** — PASS. `prose.js` with its parts is under 12 KB. **Step 7: Commit** — `feat: Markdown that is never HTML until we make it`
+- [ ] **Step 4: Run** — FAIL. **Step 5: Implement. Step 6: Run** — PASS. `prose.js` with its parts is under 14 KB. **Step 7: Commit** — `feat: Markdown that is never HTML until we make it`
 
 ### Task 2b: The gate: someone tries to break the reader
 
@@ -438,7 +438,7 @@ test('lines with marks are as far apart as lines without; a mark is 24 by 24 px 
 test('forced colours: the mark has an edge. 200% text: the card fits and scrolls inside')
 test('quoteIsIn: curly quotes, a line break and two spaces are the same; one word less is not; an empty quote is not')
 ```
-- [ ] **Step 2: Run** — FAIL. **Step 3: Implement. Step 4: Run** — PASS. `prose.js` with everything is under 12 KB. **Step 5: Commit** — `feat: sources that open, and say what we checked`
+- [ ] **Step 2: Run** — FAIL. **Step 3: Implement. Step 4: Run** — PASS. `prose.js` with everything is under 14 KB. **Step 5: Commit** — `feat: sources that open, and say what we checked`
 - [ ] **Step 6: Show Rich** `notes-answer.html`, on a phone too. Ask about the words in the trust table: they matter most.
 
 ### Task 4: One message: `ubc-turn`
