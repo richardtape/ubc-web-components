@@ -110,7 +110,8 @@ app.use('/ui', express.static(assetsDir))</code></pre>
 <p>One value gives an app the colours of your department. <a href="themes.html">Your own colours</a> tells how, and shows four themes to copy.</p>
 
 <h2 id="data">Give data to an element</h2>
-<p>A setting is an attribute. Data is a property, and a script sets it. The names are not the same for each element:</p>
+<p>A setting, such as <code>unit</code>, is an attribute in the HTML. In a script, it is also a property: <code>chart.unit = 'votes'</code>. The setting <code>sign-in</code> is the property <code>signIn</code>.</p>
+<p>Data is a property only, and a script sets it. The names are not the same for each element:</p>
 <ul>
 <li><code>ubc-chart</code> has <code>rows</code>: a list of <code>{ label, count }</code>.</li>
 <li><code>ubc-cards</code> has <code>items</code>: a list of <code>{ id, text, by, hidden }</code>.</li>

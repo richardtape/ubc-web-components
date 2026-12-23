@@ -35,6 +35,8 @@ const svg = <K extends keyof SVGElementTagNameMap>(name: K) => document.createEl
 export class UbcMessage extends UbcElement {
   static tag = 'ubc-message'
   static observedAttributes = ['kind']
+  // The settings, as properties. `define` makes them from the attributes.
+  declare kind: Kind | null | undefined
   // The words belong to the page, so theme.css styles them, and gives the space below the message.
   static styles = `
     ${voiceStyles}

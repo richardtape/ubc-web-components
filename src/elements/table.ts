@@ -1,4 +1,4 @@
-import { UbcElement, arrange, childrenFor, drawEach, setText } from '../base.ts'
+import { UbcElement, arrange, childrenFor, drawEach, setText, type Setting } from '../base.ts'
 import { orderOf, type Value } from '../order.ts'
 import { dataRows, isBroken, wordsIn } from '../table.ts'
 
@@ -204,6 +204,12 @@ function complete(table: HTMLTableElement): void {
 export class UbcTable extends UbcElement {
   static tag = 'ubc-table'
   static observedAttributes = ['sortable', 'filter', 'download', 'wide']
+  static switches = ['sortable', 'filter', 'wide']
+  // The settings, as properties. `define` makes them from the attributes.
+  declare sortable: boolean | null | undefined
+  declare filter: boolean | null | undefined
+  declare download: Setting
+  declare wide: boolean | null | undefined
   // The table belongs to the page, so theme.css styles it, and the sort buttons in it.
   static styles = `
     :host { display: flex; flex-direction: column; min-inline-size: 0; margin-block-end: var(--ubc-space-4) }
@@ -506,8 +512,8 @@ export class UbcTable extends UbcElement {
     const isOnStage = this.closest('ubc-stage') !== null
     this.#isMerged = [...table.tBodies, table.tFoot].some((part) => [...part?.querySelectorAll<HTMLTableCellElement>('[rowspan]') ?? []].some((cell) => cell.rowSpan !== 1))
     const isMerged = this.#isMerged
-    const wantsSort = this.hasAttribute('sortable') && !isOnStage
-    const wantsFilter = this.hasAttribute('filter') && !isOnStage
+    const wantsSort = this.isOn('sortable') && !isOnStage
+    const wantsFilter = this.isOn('filter') && !isOnStage
     if (isMerged) this.warn('has a body cell with rowspan, so it cannot sort, filter or show rows as blocks. Write the value in each row.')
     // With no rows yet, the headings can still come from a script that is late.
     if (wantsSort && !columns.some(Boolean) && [...table.tBodies].some((body) => body.rows.length)) this.warn('is sortable and has no headings. Put a row of <th> in a <thead>.')
@@ -532,7 +538,7 @@ export class UbcTable extends UbcElement {
 
     // The cells that stay in place while the table scrolls: the column that names the rows, with its heading and its foot.
     const isName = (cell: HTMLTableCellElement | undefined) => cell?.scope === 'row' && cell.colSpan === 1
-    const scrolls = this.hasAttribute('wide') && !isMerged && !isOnStage
+    const scrolls = this.isOn('wide') && !isMerged && !isOnStage
     const rows = [table.tHead, ...table.tBodies, table.tFoot].flatMap((part) => (part && scrolls ? [...gridOf(part)] : []))
     const nameAt = inBodies.find(([, cells]) => scrolls && cells.some(isName))?.[1].findIndex(isName) ?? -1
     // A cell over the whole table stays in view by its words. A cell over the names and some other columns would let the next one cover the names.
@@ -726,7 +732,7 @@ export class UbcTable extends UbcElement {
     const space = this.clientWidth
     if (!space) return // it is hidden
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
-    const scrolls = this.hasAttribute('wide') || this.#isMerged
+    const scrolls = this.isOn('wide') || this.#isMerged
     const hadFocus = table.contains(document.activeElement) ? columnsOf(table).findIndex((column) => column?.heading.querySelector('.ubc-sort') === document.activeElement) : -1
     const hadOrders = this.shadowRoot.activeElement === this.#orders
     let isStacked = !scrolls && space < Math.max(narrow * rem, this.#needs)

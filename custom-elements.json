@@ -18,45 +18,106 @@
               "type": {
                 "text": "string"
               },
-              "description": "The name of the app."
+              "description": "The name of the app.",
+              "fieldName": "name"
             },
             {
               "name": "person",
               "type": {
                 "text": "string"
               },
-              "description": "The name of the person who is signed in. Leave it out, or empty, when nobody is."
+              "description": "The name of the person who is signed in. Leave it out, or empty, when nobody is.",
+              "fieldName": "person"
             },
             {
               "name": "sign-in",
               "type": {
                 "text": "string"
               },
-              "description": "The address of the page to sign in. The link shows when there is no `person`."
+              "description": "The address of the page to sign in. The link shows when there is no `person`.",
+              "fieldName": "signIn"
             },
             {
               "name": "sign-out",
               "type": {
                 "text": "string"
               },
-              "description": "The address to sign out. The link shows when there is a `person`."
+              "description": "The address to sign out. The link shows when there is a `person`.",
+              "fieldName": "signOut"
             },
             {
               "name": "layout",
               "type": {
                 "text": "\"top\" | \"side\""
               },
-              "description": "Where the links are. \"side\" puts them in a column on the left. The default is \"top\"."
+              "description": "Where the links are. \"side\" puts them in a column on the left. The default is \"top\".",
+              "fieldName": "layout"
             },
             {
               "name": "aside-name",
               "type": {
                 "text": "string"
               },
+              "description": "The name of the aside, for a person who uses a screen reader. The default is \"Details\".",
+              "fieldName": "asideName"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "name",
+              "attribute": "name",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The name of the app."
+            },
+            {
+              "kind": "field",
+              "name": "person",
+              "attribute": "person",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The name of the person who is signed in. Leave it out, or empty, when nobody is."
+            },
+            {
+              "kind": "field",
+              "name": "signIn",
+              "attribute": "sign-in",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The address of the page to sign in. The link shows when there is no `person`."
+            },
+            {
+              "kind": "field",
+              "name": "signOut",
+              "attribute": "sign-out",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The address to sign out. The link shows when there is a `person`."
+            },
+            {
+              "kind": "field",
+              "name": "layout",
+              "attribute": "layout",
+              "type": {
+                "text": "\"top\" | \"side\" | null"
+              },
+              "description": "Where the links are. \"side\" puts them in a column on the left. The default is \"top\"."
+            },
+            {
+              "kind": "field",
+              "name": "asideName",
+              "attribute": "aside-name",
+              "type": {
+                "text": "string | null"
+              },
               "description": "The name of the aside, for a person who uses a screen reader. The default is \"Details\"."
             }
           ],
-          "members": [],
           "events": [],
           "slots": [
             {
@@ -251,17 +312,37 @@
               "type": {
                 "text": "boolean"
               },
-              "description": "Adds a button to hide or show each card, and shows the hidden ones. Use it only on a page that the class does not see."
+              "description": "Adds a button to hide or show each card, and shows the hidden ones. Use it only on a page that the class does not see.",
+              "fieldName": "moderate"
             },
             {
               "name": "unit",
               "type": {
                 "text": "string"
               },
-              "description": "What people wrote, in the plural. The default is \"answers\". It changes \"New answers\" and \"No answers yet.\", and it is the name of the list."
+              "description": "What people wrote, in the plural. The default is \"answers\". It changes \"New answers\" and \"No answers yet.\", and it is the name of the list.",
+              "fieldName": "unit"
             }
           ],
           "members": [
+            {
+              "kind": "field",
+              "name": "moderate",
+              "attribute": "moderate",
+              "type": {
+                "text": "boolean | null"
+              },
+              "description": "Adds a button to hide or show each card, and shows the hidden ones. Use it only on a page that the class does not see."
+            },
+            {
+              "kind": "field",
+              "name": "unit",
+              "attribute": "unit",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "What people wrote, in the plural. The default is \"answers\". It changes \"New answers\" and \"No answers yet.\", and it is the name of the list."
+            },
             {
               "kind": "field",
               "name": "items",
@@ -417,17 +498,37 @@
               "type": {
                 "text": "number"
               },
-              "description": "The count that makes a full bar, such as the number of people. The default is the sum of the counts."
+              "description": "The count that makes a full bar, such as the number of people. The default is the sum of the counts.",
+              "fieldName": "total"
             },
             {
               "name": "unit",
               "type": {
                 "text": "string"
               },
-              "description": "What is counted, in the plural. The default is \"answers\"."
+              "description": "What is counted, in the plural. The default is \"answers\".",
+              "fieldName": "unit"
             }
           ],
           "members": [
+            {
+              "kind": "field",
+              "name": "total",
+              "attribute": "total",
+              "type": {
+                "text": "number | null"
+              },
+              "description": "The count that makes a full bar, such as the number of people. The default is the sum of the counts."
+            },
+            {
+              "kind": "field",
+              "name": "unit",
+              "attribute": "unit",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "What is counted, in the plural. The default is \"answers\"."
+            },
             {
               "kind": "field",
               "name": "rows",
@@ -612,24 +713,55 @@
               "type": {
                 "text": "string"
               },
-              "description": "The name that the form posts. Give each input the same name. If one is different, the element changes it and warns."
+              "description": "The name that the form posts. Give each input the same name. If one is different, the element changes it and warns.",
+              "fieldName": "name"
             },
             {
               "name": "kind",
               "type": {
                 "text": "\"one\" | \"many\" | \"rating\""
               },
-              "description": "`one` and `rating` need radio buttons, and `many` needs checkboxes. A rating has at most ten numbers, on one line. The default is `one`."
+              "description": "`one` and `rating` need radio buttons, and `many` needs checkboxes. A rating has at most ten numbers, on one line. The default is `one`.",
+              "fieldName": "kind"
             },
             {
               "name": "required",
               "type": {
                 "text": "boolean"
               },
+              "description": "The form needs an answer. For `many`, that is at least one.",
+              "fieldName": "required"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "name",
+              "attribute": "name",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The name that the form posts. Give each input the same name. If one is different, the element changes it and warns."
+            },
+            {
+              "kind": "field",
+              "name": "kind",
+              "attribute": "kind",
+              "type": {
+                "text": "\"one\" | \"many\" | \"rating\" | null"
+              },
+              "description": "`one` and `rating` need radio buttons, and `many` needs checkboxes. A rating has at most ten numbers, on one line. The default is `one`."
+            },
+            {
+              "kind": "field",
+              "name": "required",
+              "attribute": "required",
+              "type": {
+                "text": "boolean | null"
+              },
               "description": "The form needs an answer. For `many`, that is at least one."
             }
           ],
-          "members": [],
           "events": [],
           "slots": [
             {
@@ -843,10 +975,20 @@
               "type": {
                 "text": "\"empty\"|\"saved\"|\"failed\"|\"info\""
               },
-              "description": "The default is \"info\". \"saved\" goes after 6 s, unless it holds a link, a button or another control. The time stops while the pointer or the focus is on it. It then sets its own `hidden`. New words, or `hidden = false`, show it again. \"failed\" stays until the page changes it, and a screen reader says it at once. \"empty\" is for a place with nothing in it. Put a heading first, then one sentence, then the button that starts."
+              "description": "The default is \"info\". \"saved\" goes after 6 s, unless it holds a link, a button or another control. The time stops while the pointer or the focus is on it. It then sets its own `hidden`. New words, or `hidden = false`, show it again. \"failed\" stays until the page changes it, and a screen reader says it at once. \"empty\" is for a place with nothing in it. Put a heading first, then one sentence, then the button that starts.",
+              "fieldName": "kind"
             }
           ],
           "members": [
+            {
+              "kind": "field",
+              "name": "kind",
+              "attribute": "kind",
+              "type": {
+                "text": "\"empty\"|\"saved\"|\"failed\"|\"info\" | null"
+              },
+              "description": "The default is \"info\". \"saved\" goes after 6 s, unless it holds a link, a button or another control. The time stops while the pointer or the focus is on it. It then sets its own `hidden`. New words, or `hidden = false`, show it again. \"failed\" stays until the page changes it, and a screen reader says it at once. \"empty\" is for a place with nothing in it. Put a heading first, then one sentence, then the button that starts."
+            },
             {
               "kind": "field",
               "name": "hidden",
@@ -959,10 +1101,21 @@
               "type": {
                 "text": "\"light\"|\"dark\""
               },
+              "description": "The colours. The default is \"light\", also when the computer uses dark colours.",
+              "fieldName": "scheme"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "scheme",
+              "attribute": "scheme",
+              "type": {
+                "text": "\"light\"|\"dark\" | null"
+              },
               "description": "The colours. The default is \"light\", also when the computer uses dark colours."
             }
           ],
-          "members": [],
           "events": [],
           "slots": [
             {
@@ -1097,31 +1250,71 @@
               "type": {
                 "text": "boolean"
               },
-              "description": "Each heading sorts its column. A third press gives the first order again."
+              "description": "Each heading sorts its column. A third press gives the first order again.",
+              "fieldName": "sortable"
             },
             {
               "name": "filter",
               "type": {
                 "text": "boolean"
               },
-              "description": "A search box finds the rows that have the words in one of their cells."
+              "description": "A search box finds the rows that have the words in one of their cells.",
+              "fieldName": "filter"
             },
             {
               "name": "download",
               "type": {
                 "text": "string"
               },
-              "description": "The address of a file with the table, such as \"/results.csv\". The server makes the file."
+              "description": "The address of a file with the table, such as \"/results.csv\". The server makes the file.",
+              "fieldName": "download"
             },
             {
               "name": "wide",
               "type": {
                 "text": "boolean"
               },
-              "description": "The table keeps its columns in a small space, and scrolls sideways. The cells with `scope=\"row\"` stay in place. Use it for a table that people compare across many columns."
+              "description": "The table keeps its columns in a small space, and scrolls sideways. The cells with `scope=\"row\"` stay in place. Use it for a table that people compare across many columns.",
+              "fieldName": "wide"
             }
           ],
           "members": [
+            {
+              "kind": "field",
+              "name": "sortable",
+              "attribute": "sortable",
+              "type": {
+                "text": "boolean | null"
+              },
+              "description": "Each heading sorts its column. A third press gives the first order again."
+            },
+            {
+              "kind": "field",
+              "name": "filter",
+              "attribute": "filter",
+              "type": {
+                "text": "boolean | null"
+              },
+              "description": "A search box finds the rows that have the words in one of their cells."
+            },
+            {
+              "kind": "field",
+              "name": "download",
+              "attribute": "download",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The address of a file with the table, such as \"/results.csv\". The server makes the file."
+            },
+            {
+              "kind": "field",
+              "name": "wide",
+              "attribute": "wide",
+              "type": {
+                "text": "boolean | null"
+              },
+              "description": "The table keeps its columns in a small space, and scrolls sideways. The cells with `scope=\"row\"` stay in place. Use it for a table that people compare across many columns."
+            },
             {
               "kind": "field",
               "name": "columns",
@@ -1365,24 +1558,54 @@
               "type": {
                 "text": "string"
               },
-              "description": "The name that the form posts. Give the textarea the same name. If it is different, the element changes it and warns."
+              "description": "The name that the form posts. Give the textarea the same name. If it is different, the element changes it and warns.",
+              "fieldName": "name"
             },
             {
               "name": "max",
               "type": {
                 "text": "number"
               },
-              "description": "The most characters. The person sees how many are left."
+              "description": "The most characters. The person sees how many are left.",
+              "fieldName": "max"
             },
             {
               "name": "keep",
               "type": {
                 "text": "string"
               },
-              "description": "Keeps a draft in this browser until the form is sent. Give each question its own `keep`."
+              "description": "Keeps a draft in this browser until the form is sent. Give each question its own `keep`.",
+              "fieldName": "keep"
             }
           ],
           "members": [
+            {
+              "kind": "field",
+              "name": "name",
+              "attribute": "name",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The name that the form posts. Give the textarea the same name. If it is different, the element changes it and warns."
+            },
+            {
+              "kind": "field",
+              "name": "max",
+              "attribute": "max",
+              "type": {
+                "text": "number | null"
+              },
+              "description": "The most characters. The person sees how many are left."
+            },
+            {
+              "kind": "field",
+              "name": "keep",
+              "attribute": "keep",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "Keeps a draft in this browser until the form is sent. Give each question its own `keep`."
+            },
             {
               "kind": "method",
               "name": "clear",

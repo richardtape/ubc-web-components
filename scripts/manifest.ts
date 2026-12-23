@@ -5,8 +5,9 @@ import { globSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 
-export type Entry = { name: string; description?: string; type?: { text: string }; default?: string }
-export type Member = Entry & { kind: 'field' | 'method'; static?: true }
+/** `fieldName` is the property of an attribute, and `attribute` is the attribute of a property. */
+export type Entry = { name: string; fieldName?: string; description?: string; type?: { text: string }; default?: string }
+export type Member = Entry & { kind: 'field' | 'method'; static?: true; attribute?: string }
 export type ElementDoc = {
   name: string
   tagName: string
@@ -79,7 +80,7 @@ function publicMembers(ts: any, file: any): Set<string> {
 }
 
 /** What each element has for itself, or for the browser to call. */
-const ownUse = new Set(['tag', 'styles', 'observedAttributes', 'connectedCallback', 'disconnectedCallback', 'attributeChangedCallback'])
+const ownUse = new Set(['tag', 'styles', 'observedAttributes', 'switches', 'connectedCallback', 'disconnectedCallback', 'attributeChangedCallback'])
 
 export async function makeManifest() {
   const { create } = await import(load.resolve('./src/create.js'))
@@ -99,9 +100,15 @@ export async function makeManifest() {
     const members = (found.members ?? []).filter(({ name }) => isPublic.has(name) && !ownUse.has(name))
       .map(({ kind, name, static: isStatic, type, description = '' }) =>
         ({ kind, name, ...(isStatic && { static: isStatic }), ...(type && { type: { text: spellOut(type.text, source) } }), description }))
+    // `define` makes the setting of each attribute. It has the type and the words of its attribute.
+    const attributes = list(found.attributes).map((entry) => ({ ...entry, fieldName: entry.name.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase()) }))
+    const settings = attributes.map(({ name, fieldName, type, description }) =>
+      ({ kind: 'field' as const, name: fieldName, attribute: name, ...(type && { type: { text: `${type.text} | null` } }), description }))
+    const isSetting = ({ name }: Entry) => settings.some((setting) => setting.name === name)
+    if (members.filter(isSetting).length !== settings.length) throw new Error(`${path}: write "declare" for each of ${settings.map(({ name }) => name).join(', ')}`)
     const element = {
       kind: 'class', customElement: true, name: found.name!, tagName: found.tagName!, description: found.description ?? '',
-      attributes: list(found.attributes), members, events: list(found.events), slots: list(found.slots), cssParts: list(found.cssParts),
+      attributes, members: [...settings, ...members.filter((member) => !isSetting(member))], events: list(found.events), slots: list(found.slots), cssParts: list(found.cssParts),
       cssProperties: valuesOf(found.tagName!, source, all),
     }
     return element

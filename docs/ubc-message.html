@@ -242,8 +242,8 @@ document.querySelector('form').addEventListener('submit', (event) =&gt; {
 <p>To say something new, change the words. The same words again count as new: <code>message.textContent = 'Saved.'</code>. Or write the words in the page once, with <code>hidden</code>, and set <code>message.hidden = false</code> each time something is saved.</p>
 
 <h2 id="reference">Reference</h2>
-<h3 id="attributes">Attributes</h3>
-<p>Write these in the HTML. A script changes them with <code>setAttribute</code>, <code>toggleAttribute</code> and <code>removeAttribute</code>. An attribute is not a property. For a <code>boolean</code>, write the name alone. With <code>="false"</code> it is still on.</p>
+<h3 id="attributes">Settings</h3>
+<p>Write these in the HTML, as attributes. In a script, each one is also a property: <code>element.kind = '…'</code>. The value <code>null</code> removes it.</p>
 <ubc-table><table aria-labelledby="attributes">
 <thead><tr><th scope="col">Name</th><th scope="col">Value</th><th scope="col">What it does</th></tr></thead>
 <tbody>
@@ -251,8 +251,8 @@ document.querySelector('form').addEventListener('submit', (event) =&gt; {
 </tbody>
 </table></ubc-table>
 
-<h3 id="properties">Properties</h3>
-<p>Set these in a script. An attribute with the same name does nothing.</p>
+<h3 id="properties">Data</h3>
+<p>Set these in a script. They are not attributes.</p>
 <ubc-table><table aria-labelledby="properties">
 <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">What it does</th></tr></thead>
 <tbody>

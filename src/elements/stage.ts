@@ -74,6 +74,8 @@ function whatIsLeft({ scroller, slot }: Part): string {
 export class UbcStage extends UbcElement {
   static tag = 'ubc-stage'
   static observedAttributes = ['scheme']
+  // The settings, as properties. `define` makes them from the attributes.
+  declare scheme: 'light' | 'dark' | null | undefined
   // The elements in the slots belong to the page, so theme.css styles them. It also sets the colours of the page.
   static styles = `
     :host { display: block }

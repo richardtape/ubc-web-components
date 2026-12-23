@@ -1,5 +1,5 @@
 import { UbcAnswer, setProblem, spoken } from '../answer.ts'
-import { setText } from '../base.ts'
+import { setText, type Setting } from '../base.ts'
 
 const kinds = ['one', 'many', 'rating']
 const results = ['right', 'partly', 'wrong']
@@ -53,6 +53,11 @@ const words: Record<string, [string, string, string]> = {
 export class UbcChoice extends UbcAnswer {
   static tag = 'ubc-choice'
   static observedAttributes = ['name', 'kind', 'required']
+  static switches = ['required']
+  // The settings, as properties. `define` makes them from the attributes.
+  declare name: Setting
+  declare kind: 'one' | 'many' | 'rating' | null | undefined
+  declare required: boolean | null | undefined
   static styles = `:host { display: block } ${spoken}`
   /** The inputs that this element made required. */
   #required = new WeakSet<HTMLInputElement>()
@@ -86,7 +91,7 @@ export class UbcChoice extends UbcAnswer {
 
   protected check(): void {
     const open = this.controls().filter((input) => !input.matches(':disabled'))
-    const missing = this.#kind === 'many' && this.hasAttribute('required') && !open.some((input) => input.checked)
+    const missing = this.#kind === 'many' && this.isOn('required') && !open.some((input) => input.checked)
     for (const input of this.controls()) setProblem(input, missing && input === open[0] ? 'Choose at least one answer.' : '')
   }
 
@@ -101,7 +106,7 @@ export class UbcChoice extends UbcAnswer {
     this.#nameTheGroup()
     this.#agree(inputs)
     for (const input of inputs) {
-      const need = this.hasAttribute('required') && input.type === 'radio'
+      const need = this.isOn('required') && input.type === 'radio'
       if (need && !input.required) {
         // Only when it is not there: each write calls the observer of UbcAnswer, and so another drawing.
         this.#required.add(input)

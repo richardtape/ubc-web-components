@@ -227,8 +227,8 @@ customElements.whenDefined('ubc-writing').then((writing) =&gt; writing.clearAll(
 <p>A script that changes the words must send an <code>input</code> event from the textarea, or the count and the draft are old.</p>
 
 <h2 id="reference">Reference</h2>
-<h3 id="attributes">Attributes</h3>
-<p>Write these in the HTML. A script changes them with <code>setAttribute</code>, <code>toggleAttribute</code> and <code>removeAttribute</code>. An attribute is not a property. For a <code>boolean</code>, write the name alone. With <code>="false"</code> it is still on.</p>
+<h3 id="attributes">Settings</h3>
+<p>Write these in the HTML, as attributes. In a script, each one is also a property: <code>element.name = '…'</code>. The value <code>null</code> removes it.</p>
 <ubc-table><table aria-labelledby="attributes">
 <thead><tr><th scope="col">Name</th><th scope="col">Value</th><th scope="col">What it does</th></tr></thead>
 <tbody>

@@ -525,8 +525,8 @@ document.querySelector('#return').addEventListener('click', () =&gt; {
 <p>On a <code>&lt;ubc-stage&gt;</code> it shows the table alone, because nobody can press a control on a projector.</p>
 
 <h2 id="reference">Reference</h2>
-<h3 id="attributes">Attributes</h3>
-<p>Write these in the HTML. A script changes them with <code>setAttribute</code>, <code>toggleAttribute</code> and <code>removeAttribute</code>. An attribute is not a property. For a <code>boolean</code>, write the name alone. With <code>="false"</code> it is still on.</p>
+<h3 id="attributes">Settings</h3>
+<p>Write these in the HTML, as attributes. In a script, each one is also a property: <code>element.sortable = true</code>. The value <code>null</code> removes it. For a <code>boolean</code>, write the name alone in the HTML. To turn it off, remove it. The text <code>"false"</code> is off too, and the console says so.</p>
 <ubc-table><table aria-labelledby="attributes">
 <thead><tr><th scope="col">Name</th><th scope="col">Value</th><th scope="col">What it does</th></tr></thead>
 <tbody>
@@ -537,8 +537,8 @@ document.querySelector('#return').addEventListener('click', () =&gt; {
 </tbody>
 </table></ubc-table>
 
-<h3 id="properties">Properties</h3>
-<p>Set these in a script. An attribute with the same name does nothing.</p>
+<h3 id="properties">Data</h3>
+<p>Set these in a script. They are not attributes.</p>
 <ubc-table><table aria-labelledby="properties">
 <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">What it does</th></tr></thead>
 <tbody>

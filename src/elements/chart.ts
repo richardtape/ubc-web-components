@@ -1,4 +1,4 @@
-import { UbcElement, drawEach, setText } from '../base.ts'
+import { UbcElement, drawEach, setText, type Setting } from '../base.ts'
 import { dataRows, isBroken, numberIn, wordsIn } from '../table.ts'
 
 export type ChartRow = { label: string; count: number }
@@ -50,6 +50,9 @@ const moveTime = 200
 export class UbcChart extends UbcElement {
   static tag = 'ubc-chart'
   static observedAttributes = ['total', 'unit']
+  // The settings, as properties. `define` makes them from the attributes.
+  declare total: Setting<number>
+  declare unit: Setting
   static styles = `
     :host {
       display: flex;

@@ -1,5 +1,5 @@
 import { UbcAnswer, describe, makeNote, setProblem, spoken } from '../answer.ts'
-import { setText } from '../base.ts'
+import { setText, type Setting } from '../base.ts'
 import { currentToken, hour, keyOf, readCopy, readDraft, readToken, removeCopy, removeDraft, removeEverything, removeOldCopies, writeCopy, writeDraft, type Copy } from '../draft.ts'
 
 try { removeOldCopies() } catch { /* no storage, so no copies */ }
@@ -72,6 +72,10 @@ const growsByItself = CSS.supports('field-sizing', 'content')
 export class UbcWriting extends UbcAnswer {
   static tag = 'ubc-writing'
   static observedAttributes = ['name', 'max', 'keep']
+  // The settings, as properties. `define` makes them from the attributes.
+  declare name: Setting
+  declare max: Setting<number>
+  declare keep: Setting
   static styles = `
     :host { display: block }
     .count { margin: 0; color: var(--ubc-color-muted); font-size: var(--ubc-text-s); font-variant-numeric: tabular-nums; text-align: end }

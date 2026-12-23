@@ -1,4 +1,4 @@
-import { UbcElement, drawEach, setText } from '../base.ts'
+import { UbcElement, drawEach, setText, type Setting } from '../base.ts'
 import { makeVoice, voiceStyles } from '../announce.ts'
 
 export type CardItem = { id: string | number; text: string; by?: string | null; hidden?: boolean | 0 | 1 | null }
@@ -69,6 +69,10 @@ type Card = HTMLLIElement & {
 export class UbcCards extends UbcElement {
   static tag = 'ubc-cards'
   static observedAttributes = ['moderate', 'unit']
+  static switches = ['moderate']
+  // The settings, as properties. `define` makes them from the attributes.
+  declare moderate: boolean | null | undefined
+  declare unit: Setting
   // theme.css has the same look for a <ul> inside the element.
   static styles = `
     ${voiceStyles}
@@ -192,7 +196,7 @@ export class UbcCards extends UbcElement {
   }
 
   protected render(): void {
-    const canModerate = this.hasAttribute('moderate')
+    const canModerate = this.isOn('moderate')
     const all = this.#items ?? []
     const items = canModerate ? all : all.filter(({ hidden }) => !hidden)
     if (items.length < all.length) this.warn('got a hidden card without the attribute moderate: hidden words should never have been sent to this page. Leave them out on the server.')
@@ -335,7 +339,7 @@ export class UbcCards extends UbcElement {
     const own = cards[at]
     if (!own) return
     const near = own.isConnected ? own : [...cards.slice(at), ...cards.slice(0, at).reverse()].find((card) => card.isConnected && !card.isHiddenNow)
-    const place = near && this.hasAttribute('moderate') ? near.parts[near.isHiddenNow ? 'show' : 'hide'] : this.#all
+    const place = near && this.isOn('moderate') ? near.parts[near.isHiddenNow ? 'show' : 'hide'] : this.#all
     if (place === focused) return
     own.quietUntil = time + restTime
     place.focus({ preventScroll: true })

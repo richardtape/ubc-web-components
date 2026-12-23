@@ -1,4 +1,4 @@
-import { UbcElement, mainUnlessThePageHasOne, setText } from '../base.ts'
+import { UbcElement, mainUnlessThePageHasOne, setText, type Setting } from '../base.ts'
 
 const withoutLastSlash = (path: string) => path.replace(/\/$/, '')
 
@@ -49,6 +49,13 @@ function landmark(part: Element, kind: string, name: string | null, slotted: Ele
 export class UbcApp extends UbcElement {
   static tag = 'ubc-app'
   static observedAttributes = ['name', 'person', 'sign-in', 'sign-out', 'layout', 'aside-name']
+  // The settings, as properties. `define` makes them from the attributes.
+  declare name: Setting
+  declare person: Setting
+  declare signIn: Setting
+  declare signOut: Setting
+  declare layout: 'top' | 'side' | null | undefined
+  declare asideName: Setting
   // The links in `nav` belong to the page, so theme.css styles them.
   static styles = `
     :host { display: block }

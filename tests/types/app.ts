@@ -9,9 +9,19 @@ const people: TableRow[] = [{ who: 'Ada' }]
 
 const chart: UbcChart | null = document.querySelector('ubc-chart')
 if (chart) chart.rows = rows
+// Each setting is a property too.
+if (chart) chart.total = 24
+document.querySelector('ubc-app')!.signIn = '/login'
+document.querySelector('ubc-message')!.kind = 'failed'
+document.querySelector('ubc-table')!.wide = true
+document.querySelector('ubc-writing')!.max = 500
 document.querySelector('ubc-cards')!.items = items
 Object.assign(document.createElement('ubc-table'), { columns, rows: people })
 document.querySelector('ubc-writing')?.clear()
 
 // @ts-expect-error A count is not a date, so the types are not all `any`.
 chart!.rows = [{ label: 'One', count: new Date() }]
+// @ts-expect-error There is no such kind.
+document.querySelector('ubc-message')!.kind = 'worse'
+// @ts-expect-error This one is on or off.
+document.querySelector('ubc-table')!.sortable = 'yes'
