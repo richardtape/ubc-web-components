@@ -169,8 +169,8 @@ function complete(table: HTMLTableElement): void {
  *
  * A column sorts when its order is certain: every cell is words, or a number in the same way, such as "9.5", "95%" or "8/10".
  * Another column has no sort button, and the console names it, with the first cell that is the reason. An empty cell is always last.
- * Dates such as "2026-01-09", "2026-01-09 18:15:00" and "2026-01-09T18:15:00Z" sort when a column has one way to write them:
- * all with a space or all with a T, and all with the same time zone or all with none.
+ * Dates such as "2026-01-09", "2026-01-09 18:15:00" and "2026-01-09T18:15:00Z" sort when a column has one way to write them.
+ * All have a space or all have a T, and all have the same time zone or all have none.
  * To give a column an order, do one of these:
  * - Say that it is numbers, with `number: true` or with `data-number` on its heading. A word such as "excused" is then after the numbers.
  * - Give each cell its place, with `sort: "otherKey"` or with `data-sort`: `<td data-sort="2026-01-09">January 9</td>`,
@@ -192,7 +192,7 @@ function complete(table: HTMLTableElement): void {
  * @attr {boolean} filter - A search box finds the rows that have the words in one of their cells.
  * @attr {string} download - The address of a file with the table, such as "/results.csv". The server makes the file.
  * @attr {boolean} scroll - The table keeps its columns in a small space, and scrolls sideways. The cells with `scope="row"` stay in place. Use it for a table that people compare across many columns.
- * @fires ubc-refit - The table needs more or less space than before. `<ubc-stage>` uses this.
+ * @fires {CustomEvent<null>} ubc-refit - The table needs more or less space than before. `<ubc-stage>` uses this.
  * @slot - A `<table>` with a `<thead>`. Put `<th scope="row">` in the cell that names its row.
  * @csspart tools - The controls above the table.
  * @csspart search - The search box.
@@ -380,8 +380,8 @@ export class UbcTable extends UbcElement {
 
   /**
    * The columns, from first to last: a list of `{ key, label }`. `key` is the name of the value in each row, and `label` is the heading.
-   * Add `name: true` to the column that names its row, `number: true` to a column of numbers, and
-   * `sort: "startsAt"` to sort a column by another value of the row, such as a date. Give each row that value, or `null` when it has none.
+   * Add `name: true` to the column that names its row, and `number: true` to a column of numbers.
+   * Add `sort: "startsAt"` to sort a column by another value of the row, such as a date. Give each row that value, or `null` when it has none.
    */
   get columns(): TableColumn[] { return copyOf(this.#next.columns ?? this.#data?.columns ?? []) }
   set columns(value: TableColumn[]) {
@@ -393,7 +393,7 @@ export class UbcTable extends UbcElement {
     this.changed()
   }
 
-  /** The rows, from top to bottom: a list of objects with a value for each column: a string, a number, a boolean, a `Date` or `null`. Give all of them each time. Give each row its own `id`, so a person keeps their place when the rows change. */
+  /** The rows, from top to bottom: a list of objects with a value for each column. A value is a string, a number, a boolean, a `Date` or `null`. Give all of them each time. Give each row its own `id`, so a person keeps their place when the rows change. */
   get rows(): TableRow[] { return copyOf(this.#next.rows ?? this.#data?.rows ?? []) }
   set rows(value: TableRow[]) {
     if (!Array.isArray(value) || !value.every(isObject)) {
@@ -509,7 +509,8 @@ export class UbcTable extends UbcElement {
     const wantsSort = this.hasAttribute('sortable') && !isOnStage
     const wantsFilter = this.hasAttribute('filter') && !isOnStage
     if (isMerged) this.warn('has a body cell with rowspan, so it cannot sort, filter or show rows as blocks. Write the value in each row.')
-    if (wantsSort && !columns.some(Boolean)) this.warn('is sortable and has no headings. Put a row of <th> in a <thead>.')
+    // With no rows yet, the headings can still come from a script that is late.
+    if (wantsSort && !columns.some(Boolean) && [...table.tBodies].some((body) => body.rows.length)) this.warn('is sortable and has no headings. Put a row of <th> in a <thead>.')
     const grids = [...table.tBodies].map(gridOf)
     for (const grid of [...grids, ...(table.tFoot ? [gridOf(table.tFoot)] : [])])
       for (const [row, cells] of grid)

@@ -1,0 +1,5 @@
+/* The page is blue. A part with the attribute data-ubc-brand has its own colour. */
+.biology { --ubc-color-brand: #00703c }
+.history { --ubc-color-brand: #8a1538 }
+.biology, .history { padding: var(--ubc-space-4); margin-block-end: var(--ubc-space-4); border: 1px solid var(--ubc-color-line); border-radius: var(--ubc-radius) }
+.biology h2, .history h2 { margin-block-start: 0 }

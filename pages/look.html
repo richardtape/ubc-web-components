@@ -1,0 +1,48 @@
+<h1>The look</h1>
+<p class="lead">Named values give the look to every element and to ordinary HTML. Change one value, and everything that uses it changes.</p>
+
+<h2 id="change">Change the look</h2>
+<ol>
+<li>Write a stylesheet of your own, such as <code>own.css</code>.</li>
+<li>Set the values in <code>:root</code>.</li>
+<li>Load your stylesheet after <code>theme.css</code>.</li>
+<li>Check the colours: <code>npx ubc-check-theme own.css</code>.</li>
+</ol>
+<!-- code theme/own.css -->
+<p>The check needs <code>playwright-core</code>. <a href="themes.html">Your own colours</a> shows a page with these values, and has each step of the check.</p>
+<p>Do not copy or edit <code>theme.css</code>. Your rules always win over it, because all of its rules are in the layer <code>ubc</code>.</p>
+<p>Do not write a colour in your own rules. Write a named value, such as <code>var(--ubc-color-action)</code>. Then light and dark both work.</p>
+
+<h2 id="dark">Light and dark</h2>
+<p>A page follows the light or dark setting of the computer. A colour can have two parts: <code>light-dark(the light colour, the dark colour)</code>.</p>
+<ul>
+<li>Write <code>color-scheme: light</code> in <code>:root</code> for a page that is always light.</li>
+<li>Write <code>&lt;ubc-stage scheme="dark"&gt;</code> for a dark projector page. A stage is light without it.</li>
+</ul>
+
+<h2 id="html">Ordinary HTML</h2>
+<p>These already have the look, with no class and no element of ours: headings, links, buttons, inputs, tables and dialogs.</p>
+<ul>
+<li><code>&lt;button&gt;</code> is the main button. Use one on a page.</li>
+<li><code>&lt;button class="quiet"&gt;</code> is for each other thing to press.</li>
+<li><code>&lt;button class="danger"&gt;</code> is for what a person cannot undo.</li>
+<li>Put an input inside its <code>&lt;label&gt;</code>, or after it.</li>
+<li>Write <code>&lt;div class="table-scroll" role="region" aria-label="Grades" tabindex="0"&gt;</code> around a table that is wider than a phone.</li>
+</ul>
+<!-- live theme/index.html wide | A form, a table and a dialog -->
+<!-- live theme/tables.html wide | Ordinary tables with their own look -->
+
+<h2 id="layers">Three layers of values</h2>
+<p>An element reads its own value first. When you did not set it, the element reads a shared value, and then a base value. So start with the base values.</p>
+<h3 id="base">Base values</h3>
+<p>A change to one of these changes the whole page.</p>
+<!-- values base -->
+<h3 id="shared">Shared values</h3>
+<p>A change to one of these changes one kind of part, such as each heading or each control.</p>
+<!-- values shared -->
+<h3 id="element">Values of one element</h3>
+<p>A change to one of these changes one kind of element. The page of each element has them too.</p>
+<!-- values element -->
+<h3 id="given">Values to read, and not to set</h3>
+<p>An element sets these for the elements inside it.</p>
+<!-- values given -->

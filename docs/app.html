@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A whole app, UBC Web Components</title>
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<ubc-app layout="side" name="UBC Web Components">
+<div slot="nav">
+<h2>Guides</h2>
+<ul>
+<li><a href="index.html">Start</a></li>
+<li><a href="app.html">A whole app</a></li>
+<li><a href="look.html">The look</a></li>
+<li><a href="themes.html">Your own colours</a></li>
+</ul>
+</div>
+<div slot="nav">
+<h2>Elements</h2>
+<ul>
+<li><a href="ubc-app.html">ubc-app</a></li>
+<li><a href="ubc-stage.html">ubc-stage</a></li>
+<li><a href="ubc-chart.html">ubc-chart</a></li>
+<li><a href="ubc-cards.html">ubc-cards</a></li>
+<li><a href="ubc-table.html">ubc-table</a></li>
+<li><a href="ubc-message.html">ubc-message</a></li>
+<li><a href="ubc-choice.html">ubc-choice</a></li>
+<li><a href="ubc-writing.html">ubc-writing</a></li>
+</ul>
+</div>
+<article>
+<h1>A whole app</h1>
+<p class="lead">This is a small class poll with one server and four pages. Copy it, then change the words and the data.</p>
+<ul>
+<li>A phone page asks a question, and how sure the person is.</li>
+<li>A projector page shows the results to the room.</li>
+<li>A laptop page shows the results to the instructor.</li>
+<li>A last page tells the person that the answer arrived.</li>
+</ul>
+
+<h2 id="files">Where the files go</h2>
+<ol>
+<li>Install Express and this package: <code>npm install express ubc-web-components</code>.</li>
+<li>Write <code>"type": "module"</code> in <code>package.json</code>.</li>
+<li>Put <code>server.js</code> in the folder of the app.</li>
+<li>Put the pages and their scripts in a folder with the name <code>pages</code>.</li>
+<li>Start the server: <code>node server.js</code>.</li>
+<li>Open <code>http://localhost:3000/phone.html</code>.</li>
+</ol>
+
+<h2 id="server">The server</h2>
+<p>The server sends files, takes answers and gives the results as data. The pages show the words of people as data, and the elements never read data as HTML.</p>
+<figure class="code">
+<figcaption><span>server.js</span> <button type="button" class="quiet" data-copy="code-1" aria-label="Copy server.js" hidden>Copy</button></figcaption>
+<pre><code id="code-1">import express from 'express'
+import { assetsDir } from 'ubc-web-components'
+
+// Words that a person wrote, or an address, can have a tag in them. Put them through this before they go in HTML.
+const escape = (text) =&gt; String(text).replace(/[&amp;&lt;&gt;&quot;']/g, (mark) =&gt; `&amp;#${mark.charCodeAt()};`)
+
+const app = express()
+app.use((request, response, next) =&gt; {
+  // The browser loads files from this app only, and runs no script that is written in the HTML.
+  response.set('Content-Security-Policy', &quot;default-src 'self'&quot;)
+  next()
+})
+app.use('/ui', express.static(assetsDir))
+app.use(express.static('pages'))
+app.use(express.urlencoded({ extended: false }))
+
+// This list is empty again when the server starts.
+// Keep the answers of a real app in a database.
+const answers = []
+const labels = { talk: 'Discussion', practice: 'Practice' }
+
+app.post('/answers', (request, response) =&gt; {
+  const { help, sure } = request.body ?? {}
+  // A browser can send anything, so check each answer here.
+  const isGood = Object.hasOwn(labels, help) &amp;&amp; ['1', '2', '3'].includes(sure)
+  if (!isGood) return response.redirect(303, '/phone.html')
+  answers.push({ help, sure })
+  response.redirect(303, '/sent.html')
+})
+
+app.get('/results.json', (request, response) =&gt; {
+  const rows = Object.entries(labels).map(([value, label]) =&gt; {
+    const count = answers.filter(({ help }) =&gt; help === value).length
+    return { label, count }
+  })
+  response.json(rows)
+})
+
+// A wrong address comes here. The page shows it, so it is escaped.
+app.use((request, response) =&gt; {
+  response.status(404).send(`&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width&quot;&gt;
+&lt;title&gt;No such page&lt;/title&gt;
+&lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+&lt;h1&gt;There is no such page&lt;/h1&gt;
+&lt;p&gt;We looked for ${escape(request.originalUrl)}&lt;/p&gt;`)
+})
+
+app.listen(process.env.PORT ?? 3000)</code></pre>
+</figure>
+
+<p>This example has no sign-in, so anyone can open each page. In your app, check on the server who can see the laptop page and its data.</p>
+
+<h3 id="escape">Words of people in HTML</h3>
+<p>When the server puts words in HTML itself, a person can write a tag there. Another person's browser then runs it. So put all such words through <code>escape</code>, as the page for a wrong address does.</p>
+<ul>
+<li>Do this for names, answers, addresses and all that came from a browser.</li>
+<li>Put the escaped words between tags, or in an attribute with quotes.</li>
+<li>Keep the policy header too. It stops a script from another site, and a script in the HTML.</li>
+</ul>
+
+<h2 id="phone">The phone</h2>
+<p>A phone page has one form and one button. The form is an ordinary form, so it also works when the script does not load.</p>
+<section class="example">
+<h3>A question and a rating</h3>
+<div class="live phone"><iframe src="examples/whole/phone.html" title="Example: A question and a rating" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/whole/phone.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>phone.html</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy phone.html" hidden>Copy</button></figcaption>
+<pre><code id="code-2">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width&quot;&gt;
+&lt;title&gt;Class poll&lt;/title&gt;
+&lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+&lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;ubc-app name=&quot;Class poll&quot;&gt;
+  &lt;form method=&quot;post&quot; action=&quot;/answers&quot;&gt;
+    &lt;ubc-choice name=&quot;help&quot; required&gt;
+      &lt;fieldset&gt;
+        &lt;legend&gt;&lt;h1&gt;What helps you learn?&lt;/h1&gt;&lt;/legend&gt;
+        &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;help&quot; value=&quot;talk&quot;&gt; Discussion&lt;/label&gt;
+        &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;help&quot; value=&quot;practice&quot;&gt; Practice&lt;/label&gt;
+      &lt;/fieldset&gt;
+    &lt;/ubc-choice&gt;
+    &lt;ubc-choice name=&quot;sure&quot; kind=&quot;rating&quot; required&gt;
+      &lt;fieldset&gt;
+        &lt;legend&gt;How sure are you?&lt;/legend&gt;
+        &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;sure&quot; value=&quot;1&quot;&gt; 1 &lt;small&gt;Not sure&lt;/small&gt;&lt;/label&gt;
+        &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;sure&quot; value=&quot;2&quot;&gt; 2&lt;/label&gt;
+        &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;sure&quot; value=&quot;3&quot;&gt; 3 &lt;small&gt;Very sure&lt;/small&gt;&lt;/label&gt;
+      &lt;/fieldset&gt;
+    &lt;/ubc-choice&gt;
+    &lt;button&gt;Send answer&lt;/button&gt;
+  &lt;/form&gt;
+&lt;/ubc-app&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>The answer arrived</h3>
+<div class="live phone"><iframe src="examples/whole/sent.html" title="Example: The answer arrived" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/whole/sent.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>sent.html</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy sent.html" hidden>Copy</button></figcaption>
+<pre><code id="code-3">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width&quot;&gt;
+&lt;title&gt;Sent&lt;/title&gt;
+&lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+&lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;ubc-app name=&quot;Class poll&quot;&gt;
+  &lt;h1&gt;We have your answer&lt;/h1&gt;
+  &lt;p&gt;Look at the screen in the room. The results show there.&lt;/p&gt;
+&lt;/ubc-app&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2 id="fails">When a send fails</h2>
+<p>An ordinary form leaves the page when the server does not answer, and the person can lose the answer. A script can keep the person on the page.</p>
+<ol>
+<li>Write a <code>ubc-message kind="failed"</code> with <code>hidden</code>, above the button.</li>
+<li>Before each try, hide the message.</li>
+<li>Send the form with <code>fetch</code>.</li>
+<li>When that fails, show the message. Do not empty the form.</li>
+</ol>
+<p>Choose two answers and press the button. This example has no server, so the send fails.</p>
+<section class="example">
+<h3>The answers stay when the send fails</h3>
+<div class="live phone"><iframe src="examples/whole/stay.html" title="Example: The answers stay when the send fails" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/whole/stay.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>stay.html</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy stay.html" hidden>Copy</button></figcaption>
+<pre><code id="code-4">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width&quot;&gt;
+&lt;title&gt;Class poll&lt;/title&gt;
+&lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+&lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;script type=&quot;module&quot; src=&quot;stay.js&quot;&gt;&lt;/script&gt;
+&lt;ubc-app name=&quot;Class poll&quot;&gt;
+  &lt;form method=&quot;post&quot; action=&quot;/answers&quot;&gt;
+    &lt;ubc-choice name=&quot;help&quot; required&gt;
+      &lt;fieldset&gt;
+        &lt;legend&gt;&lt;h1&gt;What helps you learn?&lt;/h1&gt;&lt;/legend&gt;
+        &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;help&quot; value=&quot;talk&quot;&gt; Discussion&lt;/label&gt;
+        &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;help&quot; value=&quot;practice&quot;&gt; Practice&lt;/label&gt;
+      &lt;/fieldset&gt;
+    &lt;/ubc-choice&gt;
+    &lt;ubc-choice name=&quot;sure&quot; kind=&quot;rating&quot; required&gt;
+      &lt;fieldset&gt;
+        &lt;legend&gt;How sure are you?&lt;/legend&gt;
+        &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;sure&quot; value=&quot;1&quot;&gt; 1 &lt;small&gt;Not sure&lt;/small&gt;&lt;/label&gt;
+        &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;sure&quot; value=&quot;2&quot;&gt; 2&lt;/label&gt;
+        &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;sure&quot; value=&quot;3&quot;&gt; 3 &lt;small&gt;Very sure&lt;/small&gt;&lt;/label&gt;
+      &lt;/fieldset&gt;
+    &lt;/ubc-choice&gt;
+    &lt;ubc-message kind=&quot;failed&quot; hidden&gt;We could not send your answer. It is still here, so send it again.&lt;/ubc-message&gt;
+    &lt;button&gt;Send answer&lt;/button&gt;
+  &lt;/form&gt;
+&lt;/ubc-app&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>stay.js</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy stay.js" hidden>Copy</button></figcaption>
+<pre><code id="code-5">// Sends the form without leaving the page. When that fails, the answers stay, and a message shows.
+const form = document.querySelector('form')
+const message = document.querySelector('ubc-message')
+let isSending = false
+
+form.addEventListener('submit', async (event) =&gt; {
+  event.preventDefault()
+  if (isSending) return
+  isSending = true
+  message.hidden = true
+  try {
+    const answer = await fetch(form.action, { method: 'POST', body: new URLSearchParams(new FormData(form)) })
+    if (!answer.ok) throw new Error(`The server answered ${answer.status}`)
+    location.assign(answer.url) // the page that the server sends the person to
+  } catch {
+    message.hidden = false
+  }
+  isSending = false
+})</code></pre>
+</figure>
+</details>
+</section>
+
+<p>The server takes these answers with no change. When the form has a <code>ubc-writing</code> with <code>keep</code>, call its <code>clear()</code> after a good send.</p>
+
+<h2 id="projector">The projector</h2>
+<p>A projector page is a <code>ubc-stage</code> alone in the page. It fits the screen when it shows one main thing.</p>
+<section class="example">
+<h3>Results for the room</h3>
+<div class="live stage"><iframe src="examples/whole/projector.html" title="Example: Results for the room" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/whole/projector.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>projector.html</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy projector.html" hidden>Copy</button></figcaption>
+<pre><code id="code-6">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width&quot;&gt;
+&lt;title&gt;Projector&lt;/title&gt;
+&lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+&lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;script type=&quot;module&quot; src=&quot;projector.js&quot;&gt;&lt;/script&gt;
+&lt;ubc-stage&gt;
+  &lt;h1 slot=&quot;title&quot;&gt;What helps you learn?&lt;/h1&gt;
+  &lt;ubc-chart&gt;&lt;/ubc-chart&gt;
+  &lt;p slot=&quot;aside&quot;&gt;Join at &lt;strong&gt;poll.example.ca&lt;/strong&gt;&lt;/p&gt;
+&lt;/ubc-stage&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>projector.js</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy projector.js" hidden>Copy</button></figcaption>
+<pre><code id="code-7">const chart = document.querySelector('ubc-chart')
+async function update() {
+  // When a request fails, the chart keeps its last results, and the next request comes in two seconds.
+  const rows = await fetch('results.json').then((r) =&gt; r.ok &amp;&amp; r.json()).catch(() =&gt; {})
+  if (rows) chart.rows = rows
+}
+update()
+setInterval(update, 2000)</code></pre>
+</figure>
+</details>
+</section>
+
+<p>The script asks for new results every two seconds, and sets <code>rows</code> each time. The chart moves only the bars that changed.</p>
+<p>Replace <code>poll.example.ca</code> with the public address of your app.</p>
+<p>When a page changes often beside other things to read, add a Pause button. <a href="ubc-chart.html#rows">The live chart</a> has one.</p>
+
+<h2 id="laptop">The laptop</h2>
+<p>A laptop page can show more, and can have links to other pages. Put the most important thing first.</p>
+<section class="example">
+<h3>Results for the instructor</h3>
+<div class="live wide"><iframe src="examples/whole/laptop.html" title="Example: Results for the instructor" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/whole/laptop.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>laptop.html</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy laptop.html" hidden>Copy</button></figcaption>
+<pre><code id="code-8">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width&quot;&gt;
+&lt;title&gt;Results&lt;/title&gt;
+&lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+&lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;script type=&quot;module&quot; src=&quot;laptop.js&quot;&gt;&lt;/script&gt;
+&lt;ubc-app name=&quot;Class poll&quot; person=&quot;Ada Lee&quot;&gt;
+  &lt;a slot=&quot;nav&quot; href=&quot;laptop.html&quot;&gt;Results&lt;/a&gt;
+  &lt;h1&gt;Results&lt;/h1&gt;
+  &lt;ubc-message kind=&quot;failed&quot; hidden&gt;No results. Load the page again.&lt;/ubc-message&gt;
+  &lt;ubc-table sortable&gt;&lt;/ubc-table&gt;
+&lt;/ubc-app&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>laptop.js</span> <button type="button" class="quiet" data-copy="code-9" aria-label="Copy laptop.js" hidden>Copy</button></figcaption>
+<pre><code id="code-9">const table = document.querySelector('ubc-table')
+table.columns = [
+  { key: 'label', label: 'Answer', name: true },
+  { key: 'count', label: 'People', number: true },
+]
+const rows = await fetch('results.json').then((r) =&gt; r.ok &amp;&amp; r.json()).catch(() =&gt; {})
+if (rows) table.rows = rows
+else document.querySelector('ubc-message').hidden = false</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2 id="updates">When an app updates often</h2>
+<ul>
+<li>Set the property again: <code>rows</code> or <code>items</code>. The focus, the selection and the scroll position stay.</li>
+<li>Do not replace the HTML around a form while a person types. The person loses the words and the focus.</li>
+<li>Do not load the whole page again on a timer.</li>
+<li>Put a form above the data that changes. A list that grows above the form pushes the form down while a person types.</li>
+</ul>
+
+<h2 id="secrets">What a page must never have</h2>
+<p>A student can read everything that the server sends to a page, also what the page does not show.</p>
+<ul>
+<li>Do not send the right answer to a page that still asks. The server marks the answer later.</li>
+<li>Do not send hidden words to the projector page or to a phone.</li>
+<li>Do not send names to a projector, unless the class expects to see them.</li>
+</ul>
+
+<h2 id="shared">Computers that people share</h2>
+<p>A browser keeps the drafts of <code>ubc-writing</code>. When a person signs out, remove them on the page that shows next.</p>
+<section class="example">
+<h3>The page after sign-out</h3>
+<div class="live phone"><iframe src="examples/writing/signed-out.html" title="Example: The page after sign-out" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/writing/signed-out.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>signed-out.html</span> <button type="button" class="quiet" data-copy="code-10" aria-label="Copy signed-out.html" hidden>Copy</button></figcaption>
+<pre><code id="code-10">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Signed out, Weekly reflection&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;signed-out.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Weekly reflection&quot; sign-in=&quot;reflection.html&quot;&gt;
+    &lt;h1&gt;You are signed out&lt;/h1&gt;
+    &lt;p&gt;We removed your drafts from this browser.&lt;/p&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>signed-out.js</span> <button type="button" class="quiet" data-copy="code-11" aria-label="Copy signed-out.js" hidden>Copy</button></figcaption>
+<pre><code id="code-11">// Removes every draft of ubc-writing from this browser, for the next person who uses it.
+customElements.whenDefined('ubc-writing').then((writing) =&gt; writing.clearAll())</code></pre>
+</figure>
+</details>
+</section>
+</article>
+</ubc-app>
+</body>
+</html>

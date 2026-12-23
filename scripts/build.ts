@@ -3,6 +3,7 @@
 import { execFileSync } from 'node:child_process'
 import { copyFileSync, globSync, mkdirSync, mkdtempSync, renameSync, rmSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { buildSync } from 'esbuild'
 
 const root = join(import.meta.dirname, '..')
 const dist = join(root, 'dist')
@@ -11,9 +12,15 @@ const files = (folder: string) => globSync('**/*', { cwd: folder, withFileTypes:
 // This folder is on the same disk as dist/, so a move is one step.
 const fresh = mkdtempSync(join(root, 'node_modules', '.build-'))
 try {
-  for (const config of ['tsconfig.build.json', 'tsconfig.src.json'])
-    execFileSync(join(root, 'node_modules/.bin/tsc'), ['-p', config, '--outDir', fresh], { cwd: root, stdio: 'inherit' })
-  renameSync(join(fresh, 'index.js'), join(fresh, 'ubc.js'))
+  // The types keep the documentation comments. They are for an editor, and no page loads them.
+  for (const config of [['-p', 'tsconfig.build.json'], ['-p', 'tsconfig.src.json']])
+    execFileSync(join(root, 'node_modules/.bin/tsc'), [...config, '--outDir', fresh], { cwd: root, stdio: 'inherit' })
+  // A page loads one script with everything in it. The oldest browsers here are the ones that the README promises, or older.
+  buildSync({
+    entryPoints: [join(root, 'src/index.ts')], outfile: join(fresh, 'ubc.js'), bundle: true, minify: true, format: 'esm', charset: 'utf8',
+    target: ['chrome140', 'edge140', 'firefox140', 'safari18'], logLevel: 'error',
+  })
+  copyFileSync(join(root, 'src/node.js'), join(fresh, 'node.js'))
   copyFileSync(join(root, 'src/theme.css'), join(fresh, 'theme.css'))
 
   const built = files(fresh)
@@ -23,8 +30,8 @@ try {
   }
   for (const file of files(dist)) if (!built.includes(file)) rmSync(join(dist, file), { force: true })
 } catch (error) {
-  // tsc already printed its own errors.
-  if ((error as { status?: number }).status === undefined) console.error(error)
+  // tsc and esbuild already printed their own errors.
+  if (!('status' in (error as object)) && !('errors' in (error as object))) console.error(error)
   process.exitCode = 1
 } finally {
   rmSync(fresh, { recursive: true, force: true })

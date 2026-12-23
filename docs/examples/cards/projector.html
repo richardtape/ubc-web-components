@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What did you find hard this week? Projector</title>
+  <!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+  <script type="module" src="projector.js"></script>
+</head>
+<body>
+  <ubc-stage>
+    <h1 slot="title">What did you find hard this week?</h1>
+
+    <ubc-cards>
+      <!-- Your server can write the answers here too. It must escape the words of people. They show until the script sets `items`. -->
+      <ul>
+        <li>Why clouds can cool and warm at the same time <small>Priya</small></li>
+        <li>The units on the forcing graph</li>
+        <li>I can say what positive feedback is, but not why it does not run away for ever. <small>Mei-Ling</small></li>
+        <li dir="auto">لماذا يستغرق المحيط كل هذا الوقت ليسخن؟ <small>ليلى</small></li>
+        <li>Which feedbacks are fast and which are slow <small>Sam</small></li>
+        <li>Nothing yet 🎉 <small>Tomás</small></li>
+      </ul>
+    </ubc-cards>
+
+    <p slot="aside">6 answers</p>
+    <p slot="aside">Join at <strong>poll.example.ca</strong></p>
+    <p slot="aside">Code <code>KMPT</code></p>
+  </ubc-stage>
+</body>
+</html>

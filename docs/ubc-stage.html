@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ubc-stage, UBC Web Components</title>
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<ubc-app layout="side" name="UBC Web Components">
+<div slot="nav">
+<h2>Guides</h2>
+<ul>
+<li><a href="index.html">Start</a></li>
+<li><a href="app.html">A whole app</a></li>
+<li><a href="look.html">The look</a></li>
+<li><a href="themes.html">Your own colours</a></li>
+</ul>
+</div>
+<div slot="nav">
+<h2>Elements</h2>
+<ul>
+<li><a href="ubc-app.html">ubc-app</a></li>
+<li><a href="ubc-stage.html">ubc-stage</a></li>
+<li><a href="ubc-chart.html">ubc-chart</a></li>
+<li><a href="ubc-cards.html">ubc-cards</a></li>
+<li><a href="ubc-table.html">ubc-table</a></li>
+<li><a href="ubc-message.html">ubc-message</a></li>
+<li><a href="ubc-choice.html">ubc-choice</a></li>
+<li><a href="ubc-writing.html">ubc-writing</a></li>
+</ul>
+</div>
+<article>
+<h1>ubc-stage</h1>
+<p class="lead">A page for a projector. It fits the screen without scrolling, and it makes its words as large as the space allows.</p>
+<h2 id="not">When not to use it</h2>
+<ul>
+<li>Do not put it inside <a href="ubc-app.html">ubc-app</a>. It is a whole page, so put it alone in the <code>body</code>.</li>
+<li>Do not use it for a page that people read on a phone or a laptop.</li>
+<li>Do not put controls for the presenter on it. Put them on a laptop page.</li>
+</ul>
+<h2 id="smallest">The smallest example</h2>
+<section class="example">
+<h3>A question and its answers</h3>
+<div class="live stage"><iframe src="examples/stage/smallest.html" title="Example: A question and its answers" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/stage/smallest.html">Open this example alone</a></p>
+<figure class="code">
+<figcaption><span>smallest.html</span> <button type="button" class="quiet" data-copy="code-1" aria-label="Copy smallest.html" hidden>Copy</button></figcaption>
+<pre><code id="code-1">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Results for the class&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-stage&gt;
+    &lt;h1 slot=&quot;title&quot;&gt;Which gas has the largest effect?&lt;/h1&gt;
+    &lt;ubc-chart&gt;
+      &lt;table&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Water vapour&lt;/th&gt;&lt;td&gt;12&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Carbon dioxide&lt;/th&gt;&lt;td&gt;9&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Methane&lt;/th&gt;&lt;td&gt;2&lt;/td&gt;&lt;/tr&gt;
+      &lt;/table&gt;
+    &lt;/ubc-chart&gt;
+    &lt;p slot=&quot;aside&quot;&gt;Join at &lt;strong&gt;poll.example.ca&lt;/strong&gt;&lt;/p&gt;
+  &lt;/ubc-stage&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</section>
+
+<h2 id="fits">What fits</h2>
+<p>Show one main thing: one question, and one chart, table or list. Each new thing makes all of the words smaller.</p>
+<ul>
+<li>On a projector, the words are never smaller than 24 px.</li>
+<li>A long question and eight short answers fit on a screen of 1024 by 768.</li>
+<li>When the content cannot fit, the content scrolls, and the page says how much more there is.</li>
+<li>Do not set a height or a font size. The stage finds the size again when the content changes.</li>
+</ul>
+<h2 id="join">The address to join</h2>
+<p>Write the public address of the app, the one that a phone can open. Do not read it from <code>location</code>: the presenter can have another address, such as <code>localhost</code>.</p>
+<h2 id="scheme">Light or dark</h2>
+<p>A stage is light, also when the computer uses dark colours. Write <code>scheme="dark"</code> for a dark room.</p>
+<section class="example">
+<h3>A dark page with a long question</h3>
+<div class="live stage"><iframe src="examples/stage/dark.html" title="Example: A dark page with a long question" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/stage/dark.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>dark.html</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy dark.html" hidden>Copy</button></figcaption>
+<pre><code id="code-2">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Live poll, projector in a dark room&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-stage scheme=&quot;dark&quot;&gt;
+    &lt;h1 slot=&quot;title&quot;&gt;After a volcano cools the planet for two years, which of these feedbacks do you expect to change the temperature most in the ten years that follow?&lt;/h1&gt;
+    &lt;p slot=&quot;title&quot;&gt;166 answers so far&lt;/p&gt;
+
+    &lt;ubc-chart&gt;
+      &lt;table&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Water vapour rises as the air warms&lt;/th&gt;&lt;td&gt;41&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Sea ice melts and uncovers dark water&lt;/th&gt;&lt;td&gt;38&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Snow on land melts earlier in spring&lt;/th&gt;&lt;td&gt;27&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Low clouds become thinner&lt;/th&gt;&lt;td&gt;19&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Frozen ground thaws and releases methane&lt;/th&gt;&lt;td&gt;16&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Forests dry out and burn more often&lt;/th&gt;&lt;td&gt;12&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Oceans take up less carbon dioxide&lt;/th&gt;&lt;td&gt;9&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Plants grow faster in warmer air&lt;/th&gt;&lt;td&gt;4&lt;/td&gt;&lt;/tr&gt;
+      &lt;/table&gt;
+    &lt;/ubc-chart&gt;
+
+    &lt;p slot=&quot;aside&quot;&gt;Join at &lt;strong&gt;poll.example.ca&lt;/strong&gt;&lt;/p&gt;
+    &lt;p slot=&quot;aside&quot;&gt;Code &lt;code&gt;KMPT&lt;/code&gt;&lt;/p&gt;
+  &lt;/ubc-stage&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<h2 id="beside">The question beside its answers</h2>
+<p>One named value makes two columns.</p>
+<section class="example">
+<h3>Two columns</h3>
+<div class="live stage"><iframe src="examples/stage/beside.html" title="Example: Two columns" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/stage/beside.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>beside.html</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy beside.html" hidden>Copy</button></figcaption>
+<pre><code id="code-3">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Live poll, projector with the question beside its answers&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;beside.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-stage&gt;
+    &lt;h1 slot=&quot;title&quot;&gt;Which gas contributes most to Earth’s natural greenhouse effect?&lt;/h1&gt;
+    &lt;p slot=&quot;title&quot;&gt;10 answers so far&lt;/p&gt;
+
+    &lt;ubc-chart&gt;
+      &lt;table&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Water vapour&lt;/th&gt;&lt;td&gt;5&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Carbon dioxide&lt;/th&gt;&lt;td&gt;3&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Methane&lt;/th&gt;&lt;td&gt;1&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Ozone&lt;/th&gt;&lt;td&gt;1&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Nitrogen&lt;/th&gt;&lt;td&gt;0&lt;/td&gt;&lt;/tr&gt;
+      &lt;/table&gt;
+    &lt;/ubc-chart&gt;
+
+    &lt;p slot=&quot;aside&quot;&gt;Join at &lt;strong&gt;poll.example.ca&lt;/strong&gt;&lt;/p&gt;
+    &lt;p slot=&quot;aside&quot;&gt;Code &lt;code&gt;KMPT&lt;/code&gt;&lt;/p&gt;
+  &lt;/ubc-stage&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>beside.css</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy beside.css" hidden>Copy</button></figcaption>
+<pre><code id="code-4">/* The question beside its answers, on every projector page that has this stylesheet. */
+:root { --ubc-stage-columns: minmax(0, 5fr) minmax(0, 6fr) }</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2>More examples</h2>
+<section class="example">
+<h3>Live poll, projector</h3>
+<div class="live stage"><iframe src="examples/stage/light.html" title="Example: Live poll, projector" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/stage/light.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>light.html</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy light.html" hidden>Copy</button></figcaption>
+<pre><code id="code-5">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Live poll, projector&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-stage&gt;
+    &lt;h1 slot=&quot;title&quot;&gt;Which gas contributes most to Earth’s natural greenhouse effect?&lt;/h1&gt;
+    &lt;p slot=&quot;title&quot;&gt;10 answers so far&lt;/p&gt;
+
+    &lt;ubc-chart&gt;
+      &lt;table&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Water vapour&lt;/th&gt;&lt;td&gt;5&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Carbon dioxide&lt;/th&gt;&lt;td&gt;3&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Methane&lt;/th&gt;&lt;td&gt;1&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Ozone&lt;/th&gt;&lt;td&gt;1&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Nitrogen&lt;/th&gt;&lt;td&gt;0&lt;/td&gt;&lt;/tr&gt;
+      &lt;/table&gt;
+    &lt;/ubc-chart&gt;
+
+    &lt;p slot=&quot;aside&quot;&gt;Join at &lt;strong&gt;poll.example.ca&lt;/strong&gt;&lt;/p&gt;
+    &lt;p slot=&quot;aside&quot;&gt;Code &lt;code&gt;KMPT&lt;/code&gt;&lt;/p&gt;
+  &lt;/ubc-stage&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+<section class="example">
+<h3>Where each group meets, projector</h3>
+<div class="live stage"><iframe src="examples/stage/long-list.html" title="Example: Where each group meets, projector" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/stage/long-list.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>long-list.html</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy long-list.html" hidden>Copy</button></figcaption>
+<pre><code id="code-6">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Where each group meets, projector&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-stage&gt;
+    &lt;h1 slot=&quot;title&quot;&gt;Find your group, then go to its room&lt;/h1&gt;
+    &lt;p slot=&quot;title&quot;&gt;We meet here again at 11:20&lt;/p&gt;
+
+    &lt;table&gt;
+      &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Group 1: Sea ice&lt;/th&gt;&lt;td&gt;Room 201&lt;/td&gt;&lt;/tr&gt;
+      &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Group 2: Permafrost&lt;/th&gt;&lt;td&gt;Room 202&lt;/td&gt;&lt;/tr&gt;
+      &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Group 3: Low clouds&lt;/th&gt;&lt;td&gt;Room 203&lt;/td&gt;&lt;/tr&gt;
+      &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Group 4: Water vapour&lt;/th&gt;&lt;td&gt;Room 204&lt;/td&gt;&lt;/tr&gt;
+      &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Group 5: Boreal forest&lt;/th&gt;&lt;td&gt;Room 205&lt;/td&gt;&lt;/tr&gt;
+      &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Group 6: Ocean carbon&lt;/th&gt;&lt;td&gt;Room 206&lt;/td&gt;&lt;/tr&gt;
+      &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Group 7: Sea ice&lt;/th&gt;&lt;td&gt;Room 207&lt;/td&gt;&lt;/tr&gt;
+      &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Group 8: Permafrost&lt;/th&gt;&lt;td&gt;Room 208&lt;/td&gt;&lt;/tr&gt;
+      &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Group 9: Low clouds&lt;/th&gt;&lt;td&gt;Room 209&lt;/td&gt;&lt;/tr&gt;
+      &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Group 10: Water vapour&lt;/th&gt;&lt;td&gt;Room 210&lt;/td&gt;&lt;/tr&gt;
+      &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Group 11: Boreal forest&lt;/th&gt;&lt;td&gt;Room 211&lt;/td&gt;&lt;/tr&gt;
+      &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Group 12: Ocean carbon&lt;/th&gt;&lt;td&gt;Room 212&lt;/td&gt;&lt;/tr&gt;
+      &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Group 13: Sea ice&lt;/th&gt;&lt;td&gt;Room 201&lt;/td&gt;&lt;/tr&gt;
+      &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Group 14: Permafrost&lt;/th&gt;&lt;td&gt;Room 202&lt;/td&gt;&lt;/tr&gt;
+      &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Group 15: Low clouds&lt;/th&gt;&lt;td&gt;Room 203&lt;/td&gt;&lt;/tr&gt;
+      &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Group 16: Water vapour&lt;/th&gt;&lt;td&gt;Room 204&lt;/td&gt;&lt;/tr&gt;
+      &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Group 17: Boreal forest&lt;/th&gt;&lt;td&gt;Room 205&lt;/td&gt;&lt;/tr&gt;
+      &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Group 18: Ocean carbon&lt;/th&gt;&lt;td&gt;Room 206&lt;/td&gt;&lt;/tr&gt;
+      &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Group 19: Sea ice&lt;/th&gt;&lt;td&gt;Room 207&lt;/td&gt;&lt;/tr&gt;
+      &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Group 20: Permafrost&lt;/th&gt;&lt;td&gt;Room 208&lt;/td&gt;&lt;/tr&gt;
+      &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Group 21: Low clouds&lt;/th&gt;&lt;td&gt;Room 209&lt;/td&gt;&lt;/tr&gt;
+      &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Group 22: Water vapour&lt;/th&gt;&lt;td&gt;Room 210&lt;/td&gt;&lt;/tr&gt;
+      &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Group 23: Boreal forest&lt;/th&gt;&lt;td&gt;Room 211&lt;/td&gt;&lt;/tr&gt;
+      &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Group 24: Ocean carbon&lt;/th&gt;&lt;td&gt;Room 212&lt;/td&gt;&lt;/tr&gt;
+    &lt;/table&gt;
+
+    &lt;p slot=&quot;aside&quot;&gt;Slides at &lt;strong&gt;poll.example.ca&lt;/strong&gt;&lt;/p&gt;
+    &lt;p slot=&quot;aside&quot;&gt;Code &lt;code&gt;KMPT&lt;/code&gt;&lt;/p&gt;
+  &lt;/ubc-stage&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+<section class="example">
+<h3>Tutorial rooms, projector</h3>
+<div class="live stage"><iframe src="examples/stage/table.html" title="Example: Tutorial rooms, projector" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/stage/table.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>table.html</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy table.html" hidden>Copy</button></figcaption>
+<pre><code id="code-7">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Tutorial rooms, projector&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-stage&gt;
+    &lt;h1 slot=&quot;title&quot;&gt;Your tutorial moves to a new room this week&lt;/h1&gt;
+
+    &lt;table&gt;
+      &lt;thead&gt;
+        &lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;Section&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Tuesday&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Room&lt;/th&gt;&lt;/tr&gt;
+      &lt;/thead&gt;
+      &lt;tbody&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;101&lt;/th&gt;&lt;td&gt;10:00&lt;/td&gt;&lt;td&gt;214&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;102&lt;/th&gt;&lt;td&gt;11:30&lt;/td&gt;&lt;td&gt;118&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;103&lt;/th&gt;&lt;td&gt;13:00&lt;/td&gt;&lt;td&gt;305&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;104&lt;/th&gt;&lt;td&gt;14:30&lt;/td&gt;&lt;td&gt;214&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;105&lt;/th&gt;&lt;td&gt;16:00&lt;/td&gt;&lt;td&gt;118&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;106&lt;/th&gt;&lt;td&gt;17:30&lt;/td&gt;&lt;td&gt;Online&lt;/td&gt;&lt;/tr&gt;
+      &lt;/tbody&gt;
+    &lt;/table&gt;
+
+    &lt;p slot=&quot;aside&quot;&gt;Questions? Ask at &lt;strong&gt;class.example.ca&lt;/strong&gt;&lt;/p&gt;
+  &lt;/ubc-stage&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<h2 id="how">How it works</h2>
+<p>A page for a projector. It fits its window with no scrolling, and makes its words as large as the space allows.</p>
+<p>It is a whole page, so it does not work inside <code>&lt;ubc-app&gt;</code>.</p>
+<p>It gives its size to its content as <code>--ubc-stage-size</code>. An element with parts in its own shadow root reads <code>var(--ubc-stage-size, var(--ubc-text-m))</code>. When that element needs more or less space than before, it sends the event <code>ubc-refit</code>.</p>
+
+<h2 id="reference">Reference</h2>
+<h3 id="attributes">Attributes</h3>
+<p>Write these in the HTML. A script changes them with <code>setAttribute</code>, <code>toggleAttribute</code> and <code>removeAttribute</code>. An attribute is not a property. For a <code>boolean</code>, write the name alone. With <code>="false"</code> it is still on.</p>
+<ubc-table><table aria-labelledby="attributes">
+<thead><tr><th scope="col">Name</th><th scope="col">Value</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>scheme</code></th><td><code>&quot;light&quot; | &quot;dark&quot;</code></td><td>The colours. The default is &quot;light&quot;, also when the computer uses dark colours.</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+
+
+<h3 id="slots">Slots</h3>
+<ubc-table><table aria-labelledby="slots">
+<thead><tr><th scope="col">Slot</th><th scope="col">What goes in it</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>title</code></th><td>The question, in a heading. A paragraph here is a smaller line below the question.</td></tr>
+<tr><th scope="row">No name</th><td>The answers. A chart or a table fills the space.</td></tr>
+<tr><th scope="row"><code>aside</code></th><td>A line at the bottom, such as how to join. Put a code in <code>&lt;code&gt;</code>, or in an element with <code>class=&quot;join-code&quot;</code>, as in the aside of ubc-app.</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+<h2 id="look">Change its look</h2>
+<p>Set a named value in your own stylesheet. <a href="look.html">The look</a> shows how, with an example.</p>
+<h3 id="own-values">Values of ubc-stage</h3>
+<p>Each one changes only this element.</p>
+<ubc-table><table aria-labelledby="own-values">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-stage-columns</code></th><td>The columns of ubc-stage. One column puts the question above its answers. Two put it beside them.</td><td><code>minmax(0, 1fr)</code></td></tr>
+<tr><th scope="row"><code>--ubc-stage-padding</code></th><td>The space around the page of ubc-stage. In a small window it is always 1.5rem 1.25rem 0.</td><td><code>4.5vh 4vw 0</code></td></tr>
+<tr><th scope="row"><code>--ubc-stage-gap</code></th><td>The space between the question and its answers: first when it is above them, then when it is beside them.</td><td><code>3.5vh 5vw</code></td></tr>
+<tr><th scope="row"><code>--ubc-stage-title-background</code></th><td>A band behind the question, from the top of the window to 2.5vh below the words. Use it with one column, and with a gap of 4vh or more.</td><td><code>transparent</code></td></tr>
+<tr><th scope="row"><code>--ubc-stage-title-text</code></th><td>The words of the question.</td><td><code>var(--ubc-color-text)</code></td></tr>
+<tr><th scope="row"><code>--ubc-stage-note-text</code></th><td>The smaller line below the question.</td><td><code>var(--ubc-color-muted)</code></td></tr>
+<tr><th scope="row"><code>--ubc-stage-aside-align</code></th><td>Where the parts of the line at the bottom are. Use start to put them together.</td><td><code>space-between</code></td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="shared-values">Shared values that it uses</h3>
+<p>Each one also changes other parts of the page.</p>
+<ubc-table><table aria-labelledby="shared-values">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-heading-weight</code></th><td>The weight of h1.</td><td><code>800</code></td></tr>
+<tr><th scope="row"><code>--ubc-heading-letter-spacing</code></th><td>The letter spacing of h1.</td><td><code>-0.028em</code></td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="base-values">Base values that it uses</h3>
+<p>Each one changes the whole page. <a href="look.html#base">The look</a> tells what they set.</p>
+<p><code>--ubc-text-m</code>, <code>--ubc-text-xl</code>, <code>--ubc-text-stage</code>, <code>--ubc-space-4</code>, <code>--ubc-color-page</code>, <code>--ubc-color-text</code>, <code>--ubc-color-muted</code>, <code>--ubc-color-focus</code></p>
+<h3 id="given-values">Values to read, and not to set</h3>
+<p>An element sets these for the elements inside it.</p>
+<ubc-table><table aria-labelledby="given-values">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-stage-size</code></th><td>Read only. The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies.</td><td><code>var(--ubc-text-m)</code></td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="parts">Parts</h3>
+<p>Use a part only when no named value does what you need. Write <code>ubc-stage::part(title)</code> in your stylesheet.</p>
+<ubc-table><table aria-labelledby="parts">
+<thead><tr><th scope="col">Part</th><th scope="col">What it is</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>title</code></th><td>The area of the question.</td></tr>
+<tr><th scope="row"><code>content</code></th><td>The area of the answers.</td></tr>
+<tr><th scope="row"><code>aside</code></th><td>The line at the bottom.</td></tr>
+</tbody>
+</table></ubc-table>
+</article>
+</ubc-app>
+</body>
+</html>

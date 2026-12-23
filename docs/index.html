@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Web components for class apps</title>
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<ubc-app layout="side" name="UBC Web Components">
+<div slot="nav">
+<h2>Guides</h2>
+<ul>
+<li><a href="index.html">Start</a></li>
+<li><a href="app.html">A whole app</a></li>
+<li><a href="look.html">The look</a></li>
+<li><a href="themes.html">Your own colours</a></li>
+</ul>
+</div>
+<div slot="nav">
+<h2>Elements</h2>
+<ul>
+<li><a href="ubc-app.html">ubc-app</a></li>
+<li><a href="ubc-stage.html">ubc-stage</a></li>
+<li><a href="ubc-chart.html">ubc-chart</a></li>
+<li><a href="ubc-cards.html">ubc-cards</a></li>
+<li><a href="ubc-table.html">ubc-table</a></li>
+<li><a href="ubc-message.html">ubc-message</a></li>
+<li><a href="ubc-choice.html">ubc-choice</a></li>
+<li><a href="ubc-writing.html">ubc-writing</a></li>
+</ul>
+</div>
+<article>
+<h1>Web components for class apps</h1>
+<p class="lead">These elements make a class app look finished, and work for everyone. An app needs one stylesheet, one script and ordinary HTML.</p>
+<section class="example">
+<h3>A projector page</h3>
+<div class="live stage"><iframe src="examples/stage/light.html" title="Example: A projector page" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/stage/light.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>light.html</span> <button type="button" class="quiet" data-copy="code-1" aria-label="Copy light.html" hidden>Copy</button></figcaption>
+<pre><code id="code-1">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Live poll, projector&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-stage&gt;
+    &lt;h1 slot=&quot;title&quot;&gt;Which gas contributes most to Earth’s natural greenhouse effect?&lt;/h1&gt;
+    &lt;p slot=&quot;title&quot;&gt;10 answers so far&lt;/p&gt;
+
+    &lt;ubc-chart&gt;
+      &lt;table&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Water vapour&lt;/th&gt;&lt;td&gt;5&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Carbon dioxide&lt;/th&gt;&lt;td&gt;3&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Methane&lt;/th&gt;&lt;td&gt;1&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Ozone&lt;/th&gt;&lt;td&gt;1&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Nitrogen&lt;/th&gt;&lt;td&gt;0&lt;/td&gt;&lt;/tr&gt;
+      &lt;/table&gt;
+    &lt;/ubc-chart&gt;
+
+    &lt;p slot=&quot;aside&quot;&gt;Join at &lt;strong&gt;poll.example.ca&lt;/strong&gt;&lt;/p&gt;
+    &lt;p slot=&quot;aside&quot;&gt;Code &lt;code&gt;KMPT&lt;/code&gt;&lt;/p&gt;
+  &lt;/ubc-stage&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2 id="serve">Install and serve</h2>
+<ol>
+<li>Install the package: <code>npm install ubc-web-components</code>.</li>
+<li>Serve its files at <code>/ui</code>. This is for an Express server.</li>
+</ol>
+<pre><code>import { assetsDir } from 'ubc-web-components'
+
+app.use('/ui', express.static(assetsDir))</code></pre>
+<ol start="3">
+<li>Put these two lines in the <code>head</code> of each page.</li>
+</ol>
+<pre><code>&lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+&lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;</code></pre>
+<p>Now ordinary headings, buttons, forms and tables have the look, and the elements work. <a href="app.html">A whole app</a> has every file of a small class poll.</p>
+
+<h2 id="elements">Which element</h2>
+<dl class="elements">
+<div><dt><a href="ubc-app.html">ubc-app</a></dt><dd>The frame around your pages.</dd></div>
+<div><dt><a href="ubc-stage.html">ubc-stage</a></dt><dd>A page for a projector.</dd></div>
+<div><dt><a href="ubc-chart.html">ubc-chart</a></dt><dd>Bars that compare how many people gave each answer.</dd></div>
+<div><dt><a href="ubc-cards.html">ubc-cards</a></dt><dd>What people wrote, as a list of cards.</dd></div>
+<div><dt><a href="ubc-table.html">ubc-table</a></dt><dd>A table that people can sort, search and read on a phone.</dd></div>
+<div><dt><a href="ubc-message.html">ubc-message</a></dt><dd>What the page says to a person: it is saved, it failed, or there is nothing here yet.</dd></div>
+<div><dt><a href="ubc-choice.html">ubc-choice</a></dt><dd>A question that a person answers with a choice: one answer, more than one, or a rating.</dd></div>
+<div><dt><a href="ubc-writing.html">ubc-writing</a></dt><dd>An answer in the words of the person.</dd></div>
+</dl>
+<p>For other things, use ordinary HTML. <a href="look.html#html">Buttons, forms, tables and dialogs</a> already have the look.</p>
+
+<h2 id="colours">Your own colours</h2>
+<p>One value gives an app the colours of your department. <a href="themes.html">Your own colours</a> tells how, and shows four themes to copy.</p>
+
+<h2 id="data">Give data to an element</h2>
+<p>A setting is an attribute. Data is a property, and a script sets it. The names are not the same for each element:</p>
+<ul>
+<li><code>ubc-chart</code> has <code>rows</code>: a list of <code>{ label, count }</code>.</li>
+<li><code>ubc-cards</code> has <code>items</code>: a list of <code>{ id, text, by, hidden }</code>.</li>
+<li><code>ubc-table</code> has <code>columns</code> and <code>rows</code>.</li>
+</ul>
+<figure class="code">
+<figcaption><span>smallest.js</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy smallest.js" hidden>Copy</button></figcaption>
+<pre><code id="code-2">// In your app, this list comes from your server.
+document.querySelector('ubc-cards').items = [
+  { id: 'q1', text: 'Why can clouds cool and warm at the same time?', by: 'Priya' },
+  { id: 'q2', text: 'Which feedbacks are slow?' },
+]</code></pre>
+</figure>
+
+<p>When the data changes, set the whole list again. The element changes only what is new, and people keep their place. Do not change the old list. The element has its own copy.</p>
+<p>The elements show data as words, never as HTML. HTML that your server writes is different: <a href="app.html#escape">your server must escape</a> the words of people.</p>
+
+<h2 id="types">Types</h2>
+<p>For TypeScript, import a type by its name from the package, such as <code>import type { ChartRow } from 'ubc-web-components'</code>. Then <code>document.querySelector('ubc-chart')</code> has the right type too.</p>
+
+<h2 id="promises">What you get</h2>
+<ul>
+<li>There is no framework, and nothing to build.</li>
+<li>Each page works on a phone, on a laptop and on a projector, in light and in dark.</li>
+<li>Each page works with a keyboard and with a screen reader.</li>
+<li>The words and the forms work when the script does not load.</li>
+<li>Nothing comes from another site. The strict policy <code>default-src 'self'</code> allows all of it.</li>
+</ul>
+
+<h2 id="limits">Limits of this version</h2>
+<ul>
+<li>The words that an element adds are in English, such as “Sign out” and “No answers yet”. Your own words can be in any language.</li>
+<li>The elements need a current Chrome, Edge, Firefox or Safari. Safari also works in the two versions before it.</li>
+</ul>
+</article>
+</ubc-app>
+</body>
+</html>

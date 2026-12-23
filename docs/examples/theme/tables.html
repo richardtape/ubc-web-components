@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tables</title>
+  <!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <link rel="stylesheet" href="tables.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Tables</h1>
+    <p>Every table has striped rows. The first row and the first column can each look different. Three tables here change the default look with a few named values in <a href="tables.css">tables.css</a>.</p>
+
+    <h2>The default, with both headings</h2>
+    <p>A strong line is below the first row. The words in the first column are heavier than the words beside them.</p>
+    <table>
+      <caption>Your quizzes this term</caption>
+      <thead>
+        <tr><th scope="col">Quiz</th><th scope="col">Sent</th><th scope="col">Grade</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Energy balance</th><td>January 9</td><td>5 of 6</td></tr>
+        <tr><th scope="row">Greenhouse gases</th><td>January 16</td><td>4 of 6</td></tr>
+        <tr><th scope="row">Climate feedbacks</th><td>January 23</td><td>6 of 6</td></tr>
+        <tr><th scope="row">Ice and oceans</th><td>January 30</td><td>5 of 6</td></tr>
+        <tr><th scope="row">Carbon budgets</th><td>Not sent</td><td><a href="#long">Send it late</a></td></tr>
+      </tbody>
+    </table>
+
+    <h2>A first row only</h2>
+    <p>Use this when no cell is the name of its row. The first cells are ordinary cells, so they get no heading style.</p>
+    <table>
+      <caption>Questions from Tuesday’s lecture</caption>
+      <thead>
+        <tr><th scope="col">Question</th><th scope="col">Votes</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Why does water vapour make warming stronger?</td><td>14</td></tr>
+        <tr><td>Does a warmer ocean take up less carbon dioxide?</td><td>9</td></tr>
+        <tr><td>How do we know the temperature 800,000 years ago?</td><td>7</td></tr>
+        <tr><td>Is the 1.5 degree limit an average of many years?</td><td>3</td></tr>
+      </tbody>
+    </table>
+
+    <h2>A first column only</h2>
+    <p>Use this for facts about one thing. There is no first row of headings.</p>
+    <table>
+      <caption>Your field trip</caption>
+      <tbody>
+        <tr><th scope="row">Place</th><td>Lynn Canyon, north entrance</td></tr>
+        <tr><th scope="row">Day</th><td>Saturday, February 7</td></tr>
+        <tr><th scope="row">Bus</th><td>Leaves the bus loop at 8:15 and returns at 15:30</td></tr>
+        <tr><th scope="row">Bring</th><td>Rain jacket, boots, lunch and your field notebook</td></tr>
+      </tbody>
+    </table>
+
+    <h2>A strong first row and a tinted first column</h2>
+    <p>Each heading has its own background and words. The corner belongs to the first row.</p>
+    <table class="strong-headings">
+      <caption>Tutorial rooms</caption>
+      <thead>
+        <tr><th scope="col">Section</th><th scope="col">Tuesday</th><th scope="col">Thursday</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">101</th><td>Room 214, 10:00</td><td>Room 214, 10:00</td></tr>
+        <tr><th scope="row">102</th><td>Room 118, 13:00</td><td>Online, 13:00</td></tr>
+        <tr><th scope="row">103</th><td>Room 305, 15:30</td><td>Room 305, 15:30</td></tr>
+        <tr><th scope="row">104</th><td>Online, 17:00</td><td>Room 118, 17:00</td></tr>
+      </tbody>
+    </table>
+
+    <h2>A line beside the first column, and no stripes</h2>
+    <p>One value removes the stripes. One value draws the line.</p>
+    <table class="line-beside">
+      <caption>How sure the class is, from 1 to 5</caption>
+      <thead>
+        <tr><th scope="col">Topic</th><th scope="col">Before</th><th scope="col">After</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Energy balance</th><td>2.4</td><td>4.1</td></tr>
+        <tr><th scope="row">Feedbacks</th><td>1.8</td><td>3.6</td></tr>
+        <tr><th scope="row">Carbon budgets</th><td>2.1</td><td>3.2</td></tr>
+      </tbody>
+    </table>
+
+    <h2>A quiet table, with thin lines and no stripes</h2>
+    <p>The rows have thin lines, the words have regular weight, and the table starts at the edge of the text.</p>
+    <table class="quiet-lines">
+      <caption>Office hours</caption>
+      <thead>
+        <tr><th scope="col">Person</th><th scope="col">Day</th><th scope="col">Place</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Dr. Lee</th><td>Tuesday, 14:00</td><td>Room 214</td></tr>
+        <tr><th scope="row">Ravi Menon</th><td>Wednesday, 11:00</td><td>Online</td></tr>
+        <tr><th scope="row">Clara Dubois</th><td>Friday, 9:30</td><td>Room 118</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="long">A long table that scrolls in its own box</h2>
+    <p>On a small screen, scroll the table sideways. The page itself does not move.</p>
+    <div class="table-scroll" role="region" aria-label="Quiz grades of each student" tabindex="0">
+      <table>
+        <caption>Quiz grades, out of 6</caption>
+        <thead>
+          <tr><th scope="col">Student</th><th scope="col">Program</th><th scope="col">Section</th><th scope="col">Week 1</th><th scope="col">Week 2</th><th scope="col">Week 3</th><th scope="col">Week 4</th><th scope="col">Week 5</th><th scope="col">Week 6</th><th scope="col">Average</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row"><a href="#long">Priya Raman</a></th><td>Geography</td><td>101</td><td>4</td><td>5</td><td>3</td><td>6</td><td>6</td><td>4</td><td>78%</td></tr>
+          <tr><th scope="row"><a href="#long">Tomas Eklund</a></th><td>Earth science</td><td>102</td><td>3</td><td>3</td><td>6</td><td>5</td><td>3</td><td>4</td><td>67%</td></tr>
+          <tr><th scope="row"><a href="#long">Mei Tanaka</a></th><td>Earth science</td><td>103</td><td>5</td><td>4</td><td>3</td><td>5</td><td>4</td><td>3</td><td>67%</td></tr>
+          <tr><th scope="row"><a href="#long">Daniel Osei</a></th><td>Geography</td><td>101</td><td>5</td><td>4</td><td>4</td><td>5</td><td>5</td><td>5</td><td>78%</td></tr>
+          <tr><th scope="row"><a href="#long">Sofia Marques</a></th><td>Earth science</td><td>102</td><td>5</td><td>6</td><td>4</td><td>4</td><td>4</td><td>6</td><td>81%</td></tr>
+          <tr><th scope="row"><a href="#long">Liam Fraser</a></th><td>Biology</td><td>103</td><td>3</td><td>5</td><td>3</td><td>5</td><td>5</td><td>4</td><td>69%</td></tr>
+          <tr><th scope="row"><a href="#long">Amira Haddad</a></th><td>Earth science</td><td>101</td><td>6</td><td>5</td><td>6</td><td>6</td><td>4</td><td>4</td><td>86%</td></tr>
+          <tr><th scope="row"><a href="#long">Noah Tremblay</a></th><td>Biology</td><td>102</td><td>5</td><td>3</td><td>3</td><td>3</td><td>6</td><td>5</td><td>69%</td></tr>
+          <tr><th scope="row"><a href="#long">Ines Castillo</a></th><td>Biology</td><td>103</td><td>5</td><td>4</td><td>4</td><td>3</td><td>6</td><td>4</td><td>72%</td></tr>
+          <tr><th scope="row"><a href="#long">Jonah Weiss</a></th><td>Earth science</td><td>101</td><td>5</td><td>4</td><td>5</td><td>6</td><td>5</td><td>4</td><td>81%</td></tr>
+          <tr><th scope="row"><a href="#long">Leila Farahani</a></th><td>Earth science</td><td>102</td><td>3</td><td>3</td><td>4</td><td>5</td><td>4</td><td>3</td><td>61%</td></tr>
+          <tr><th scope="row"><a href="#long">Owen Clarke</a></th><td>Geography</td><td>103</td><td>4</td><td>5</td><td>6</td><td>3</td><td>3</td><td>5</td><td>72%</td></tr>
+          <tr><th scope="row"><a href="#long">Grace Mbeki</a></th><td>Forestry</td><td>101</td><td>5</td><td>5</td><td>3</td><td>5</td><td>5</td><td>5</td><td>78%</td></tr>
+          <tr><th scope="row"><a href="#long">Hugo Lindqvist</a></th><td>Forestry</td><td>102</td><td>6</td><td>3</td><td>5</td><td>4</td><td>6</td><td>5</td><td>81%</td></tr>
+          <tr><th scope="row"><a href="#long">Anika Sharma</a></th><td>Geography</td><td>103</td><td>5</td><td>6</td><td>4</td><td>5</td><td>3</td><td>5</td><td>78%</td></tr>
+          <tr><th scope="row"><a href="#long">Marcus Bell</a></th><td>Biology</td><td>101</td><td>6</td><td>4</td><td>5</td><td>5</td><td>5</td><td>3</td><td>78%</td></tr>
+          <tr><th scope="row"><a href="#long">Yuna Park</a></th><td>Geography</td><td>102</td><td>4</td><td>6</td><td>4</td><td>3</td><td>3</td><td>3</td><td>64%</td></tr>
+          <tr><th scope="row"><a href="#long">Elena Petrova</a></th><td>Geography</td><td>103</td><td>4</td><td>4</td><td>3</td><td>6</td><td>4</td><td>5</td><td>72%</td></tr>
+          <tr><th scope="row"><a href="#long">Caleb Whitford</a></th><td>Forestry</td><td>101</td><td>3</td><td>5</td><td>6</td><td>4</td><td>6</td><td>4</td><td>78%</td></tr>
+          <tr><th scope="row"><a href="#long">Zara Hussain</a></th><td>Biology</td><td>102</td><td>6</td><td>6</td><td>6</td><td>3</td><td>4</td><td>6</td><td>86%</td></tr>
+        </tbody>
+        <tfoot>
+          <tr><th scope="row">Class average</th><td>All</td><td>All</td><td>4.6</td><td>4.5</td><td>4.3</td><td>4.5</td><td>4.5</td><td>4.3</td><td>75%</td></tr>
+        </tfoot>
+      </table>
+    </div>
+  </main>
+</body>
+</html>

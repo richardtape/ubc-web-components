@@ -1,0 +1,79 @@
+<h1>A whole app</h1>
+<p class="lead">This is a small class poll with one server and four pages. Copy it, then change the words and the data.</p>
+<ul>
+<li>A phone page asks a question, and how sure the person is.</li>
+<li>A projector page shows the results to the room.</li>
+<li>A laptop page shows the results to the instructor.</li>
+<li>A last page tells the person that the answer arrived.</li>
+</ul>
+
+<h2 id="files">Where the files go</h2>
+<ol>
+<li>Install Express and this package: <code>npm install express ubc-web-components</code>.</li>
+<li>Write <code>"type": "module"</code> in <code>package.json</code>.</li>
+<li>Put <code>server.js</code> in the folder of the app.</li>
+<li>Put the pages and their scripts in a folder with the name <code>pages</code>.</li>
+<li>Start the server: <code>node server.js</code>.</li>
+<li>Open <code>http://localhost:3000/phone.html</code>.</li>
+</ol>
+
+<h2 id="server">The server</h2>
+<p>The server sends files, takes answers and gives the results as data. The pages show the words of people as data, and the elements never read data as HTML.</p>
+<!-- code whole/server.js -->
+<p>This example has no sign-in, so anyone can open each page. In your app, check on the server who can see the laptop page and its data.</p>
+
+<h3 id="escape">Words of people in HTML</h3>
+<p>When the server puts words in HTML itself, a person can write a tag there. Another person's browser then runs it. So put all such words through <code>escape</code>, as the page for a wrong address does.</p>
+<ul>
+<li>Do this for names, answers, addresses and all that came from a browser.</li>
+<li>Put the escaped words between tags, or in an attribute with quotes.</li>
+<li>Keep the policy header too. It stops a script from another site, and a script in the HTML.</li>
+</ul>
+
+<h2 id="phone">The phone</h2>
+<p>A phone page has one form and one button. The form is an ordinary form, so it also works when the script does not load.</p>
+<!-- live whole/phone.html phone | A question and a rating -->
+<!-- live whole/sent.html phone | The answer arrived -->
+
+<h2 id="fails">When a send fails</h2>
+<p>An ordinary form leaves the page when the server does not answer, and the person can lose the answer. A script can keep the person on the page.</p>
+<ol>
+<li>Write a <code>ubc-message kind="failed"</code> with <code>hidden</code>, above the button.</li>
+<li>Before each try, hide the message.</li>
+<li>Send the form with <code>fetch</code>.</li>
+<li>When that fails, show the message. Do not empty the form.</li>
+</ol>
+<p>Choose two answers and press the button. This example has no server, so the send fails.</p>
+<!-- live whole/stay.html phone | The answers stay when the send fails -->
+<p>The server takes these answers with no change. When the form has a <code>ubc-writing</code> with <code>keep</code>, call its <code>clear()</code> after a good send.</p>
+
+<h2 id="projector">The projector</h2>
+<p>A projector page is a <code>ubc-stage</code> alone in the page. It fits the screen when it shows one main thing.</p>
+<!-- live whole/projector.html stage | Results for the room -->
+<p>The script asks for new results every two seconds, and sets <code>rows</code> each time. The chart moves only the bars that changed.</p>
+<p>Replace <code>poll.example.ca</code> with the public address of your app.</p>
+<p>When a page changes often beside other things to read, add a Pause button. <a href="ubc-chart.html#rows">The live chart</a> has one.</p>
+
+<h2 id="laptop">The laptop</h2>
+<p>A laptop page can show more, and can have links to other pages. Put the most important thing first.</p>
+<!-- live whole/laptop.html wide | Results for the instructor -->
+
+<h2 id="updates">When an app updates often</h2>
+<ul>
+<li>Set the property again: <code>rows</code> or <code>items</code>. The focus, the selection and the scroll position stay.</li>
+<li>Do not replace the HTML around a form while a person types. The person loses the words and the focus.</li>
+<li>Do not load the whole page again on a timer.</li>
+<li>Put a form above the data that changes. A list that grows above the form pushes the form down while a person types.</li>
+</ul>
+
+<h2 id="secrets">What a page must never have</h2>
+<p>A student can read everything that the server sends to a page, also what the page does not show.</p>
+<ul>
+<li>Do not send the right answer to a page that still asks. The server marks the answer later.</li>
+<li>Do not send hidden words to the projector page or to a phone.</li>
+<li>Do not send names to a projector, unless the class expects to see them.</li>
+</ul>
+
+<h2 id="shared">Computers that people share</h2>
+<p>A browser keeps the drafts of <code>ubc-writing</code>. When a person signs out, remove them on the page that shows next.</p>
+<!-- live writing/signed-out.html phone | The page after sign-out -->

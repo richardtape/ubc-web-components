@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Which steps would you support?, Weekly quiz</title>
+  <!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Weekly quiz" person="Ada Lee" sign-out="/auth/logout">
+    <h1>Which steps would you support to cut the campus’s winter heating?</h1>
+    <p>31 people chose one or more. A full bar is all 31 of them.</p>
+
+    <ubc-chart total="31" unit="choices">
+      <table>
+        <tr><th scope="row">Lower the thermostat in every building to 19 degrees from November until March</th><td>19</td></tr>
+        <tr><th scope="row">Replace the oldest gas boilers with heat pumps before the next heating season</th><td>17</td></tr>
+        <tr><th scope="row">Close the buildings that few people use between the two winter terms</th><td>15</td></tr>
+        <tr><th scope="row">Seal the windows and doors of the residences that were built before 1980</th><td>14</td></tr>
+        <tr><th scope="row">Run the ventilation of each lecture hall only when a class is booked in it</th><td>12</td></tr>
+        <tr><th scope="row">Move evening classes together, so that fewer buildings stay warm after 18:00</th><td>11</td></tr>
+        <tr><th scope="row">Buy electricity from a wind farm in the interior of the province</th><td>9</td></tr>
+        <tr><th scope="row">Put solar panels on the roofs of the car parks and the recreation centre</th><td>8</td></tr>
+        <tr><th scope="row">Give each department its own energy bill, and let it keep half of what it saves</th><td>6</td></tr>
+        <tr><th scope="row">Teach every new student how to use the heating controls in their room</th><td>4</td></tr>
+        <tr><th scope="row">Ask staff to work from home on the two coldest days of each month</th><td>2</td></tr>
+        <tr><th scope="row">Wait for the campus plan of 2030, because small steps cost more than they save</th><td>0</td></tr>
+      </table>
+    </ubc-chart>
+  </ubc-app>
+</body>
+</html>

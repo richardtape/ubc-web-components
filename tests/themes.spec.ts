@@ -233,6 +233,23 @@ test.describe('the page that shows the themes', () => {
     await expect(page.getByRole('link', { name: 'Open the menu page' })).toHaveAttribute('href', 'lab-bench/course.html?scheme=dark&menu=open')
   })
 
+  test('the menu page has a menu in a narrow window, as the words below its link say', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await open(page, index)
+    await expect(page.locator('.menu ~ p').last()).toHaveText('A wide window has no menu. Make the window as narrow as a phone, then press Menu.')
+    await page.getByRole('link', { name: 'Open the menu page' }).click()
+    await page.waitForURL(/menu=open/)
+    for (let i = 0; i < 2; i++) await settle(page) // scheme.js looks for a menu two frames after the page has loaded
+    const menu = page.getByRole('button', { name: 'Menu' })
+    await expect(page.getByRole('link', { name: 'Field report' })).toBeVisible()
+    await expect(menu).toBeHidden()
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(menu).toHaveAttribute('aria-expanded', 'false')
+    await expect(page.getByRole('link', { name: 'Field report' })).toBeHidden()
+    await menu.click()
+    await expect(page.getByRole('link', { name: 'Field report' })).toBeVisible()
+  })
+
   test('each page opens alone, in the colours that the address gives', async ({ page }) => {
     await open(page, 'examples/themes/back-row/projector.html?scheme=dark')
     await expect(page.locator('ubc-stage')).toHaveAttribute('scheme', 'dark')

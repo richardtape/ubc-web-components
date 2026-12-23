@@ -115,9 +115,9 @@ Layer 3: one element
   --ubc-choice-chosen-weight | var(--ubc-choice-weight, 600) | The weight of the words of the chosen choice.
 
 An element sets these values for the elements inside it. Read them, and do not set them.
-  --ubc-stage-size | var(--ubc-text-m) | The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies.
-  --ubc-table-name-size | none | The greatest width of the names of the rows in ubc-table with scroll.
-  --ubc-table-box-size | 100% | The width of the box that a table scrolls in, for its caption.
+  --ubc-stage-size | var(--ubc-text-m) | Read only. The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies.
+  --ubc-table-name-size | none | Read only. The greatest width of the names of the rows in ubc-table with scroll.
+  --ubc-table-box-size | 100% | Read only. The width of the box that a table scrolls in, for its caption.
 */
 
 @layer ubc {
@@ -125,39 +125,41 @@ An element sets these values for the elements inside it. Read them, and do not s
   :root {
     color-scheme: light dark;
 
-    /* The one colour that the page, words, lines, controls and links follow, in the next rule. */
-    --ubc-color-brand: #0055b7;
+    --ubc-color-brand: #0055b7; /* the colour of a department: the page, words, lines, controls, links and bars follow it */
 
-    --ubc-color-good: light-dark(#0b6b3a, #7fdba6);
-    --ubc-color-warn: light-dark(#8a4b00, #ffca6b);
-    --ubc-color-bad: light-dark(#b3261e, #ffb0a8);
+    --ubc-color-good: light-dark(#0b6b3a, #7fdba6); /* what is right or saved */
+    --ubc-color-warn: light-dark(#8a4b00, #ffca6b); /* what needs care */
+    --ubc-color-bad: light-dark(#b3261e, #ffb0a8); /* what failed, and a danger button */
 
-    --ubc-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --ubc-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; /* the typeface of everything */
 
     /* Every size has a part in rem, so it follows the text size that a person sets. */
-    --ubc-text-s: 0.875rem;
-    --ubc-text-m: 1rem;
-    --ubc-text-l: 1.375rem;
-    --ubc-text-xl: clamp(2rem, 1.675rem + 1.33vw, 2.875rem);
+    --ubc-text-s: 0.875rem; /* small words, such as a count */
+    --ubc-text-m: 1rem; /* ordinary words */
+    --ubc-text-l: 1.375rem; /* h2, and a question */
+    --ubc-text-xl: clamp(2rem, 1.675rem + 1.33vw, 2.875rem); /* h1 */
     --ubc-text-stage: max(2.5rem, 1rem + min(4.4vw, 7.8vh)); /* the question on a projector */
 
-    --ubc-space-1: 0.25rem;
-    --ubc-space-2: 0.5rem;
-    --ubc-space-3: 1rem;
-    --ubc-space-4: 1.5rem;
-    --ubc-space-5: 2.5rem;
-    --ubc-space-6: 4rem;
+    --ubc-space-1: 0.25rem; /* between a label and its input */
+    --ubc-space-2: 0.5rem; /* between two buttons */
+    --ubc-space-3: 1rem; /* between two paragraphs */
+    --ubc-space-4: 1.5rem; /* between two parts of a page */
+    --ubc-space-5: 2.5rem; /* above h2 */
+    --ubc-space-6: 4rem; /* at the end of the page */
 
-    --ubc-radius: 0.25rem;
+    --ubc-radius: 0.25rem; /* the corners of controls and surfaces */
   }
 
   /* Each takes the hue and the strength of the brand colour, at a lightness that is easy to read. So any sRGB colour is safe
-     there. The comments give the result for our blue. A part with the attribute works them out again, from its own brand colour. */
+     there. The line above each one says what it is, and gives the result for our blue, light and dark: the reference shows both.
+     A part with the attribute works them out again, from its own brand colour. */
   :root, [data-ubc-brand] {
-    --ubc-color-page: light-dark(#ffffff, oklch(from var(--ubc-color-brand) 0.248 calc(c * 0.46) calc(h - 5))); /* #ffffff, #002145 */
+    /* The background of the page: #ffffff, #002145 */
+    --ubc-color-page: light-dark(#ffffff, oklch(from var(--ubc-color-brand) 0.248 calc(c * 0.46) calc(h - 5)));
     /* A quiet area on the page: #e6edf5, #0c3059 */
     --ubc-color-surface: light-dark(oklch(from var(--ubc-color-brand) 0.943 calc(c * 0.078) calc(h - 5)), oklch(from var(--ubc-color-brand) 0.3086 calc(c * 0.494) calc(h - 3)));
-    --ubc-color-text: light-dark(oklch(from var(--ubc-color-brand) 0.248 calc(c * 0.46) calc(h - 5)), #ffffff); /* #002145, #ffffff */
+    /* Words, and the background of the header on a light page: #002145, #ffffff */
+    --ubc-color-text: light-dark(oklch(from var(--ubc-color-brand) 0.248 calc(c * 0.46) calc(h - 5)), #ffffff);
     /* Words that matter less: #47586e, #b9cbe0 */
     --ubc-color-muted: light-dark(oklch(from var(--ubc-color-brand) 0.455 calc(c * 0.245) calc(h - 3)), oklch(from var(--ubc-color-brand) 0.835 calc(c * 0.21) calc(h - 5)));
     /* A line between things, never the only sign of a control: #c5d1df, #2f5078 */
@@ -170,7 +172,8 @@ An element sets these values for the elements inside it. Read them, and do not s
     --ubc-color-action: light-dark(
       color(from var(--ubc-color-brand) xyz-d65 calc(x * min(1, 0.145 / y)) min(y, 0.145) calc(z * min(1, 0.145 / y))),
       oklch(from var(--ubc-color-brand) calc(0.8 + (l - 0.8) * clamp(0, (l - 0.705) * 999, 1)) calc(c * (0.607 + 0.393 * clamp(0, (l - 0.705) * 999, 1))) calc(h - 6 + 6 * clamp(0, (l - 0.705) * 999, 1))));
-    --ubc-color-on-action: light-dark(#ffffff, oklch(from var(--ubc-color-brand) 0.248 calc(c * 0.46) calc(h - 5))); /* words on action, and on bad */
+    /* Words on action, and on bad: #ffffff, #002145 */
+    --ubc-color-on-action: light-dark(#ffffff, oklch(from var(--ubc-color-brand) 0.248 calc(c * 0.46) calc(h - 5)));
     --ubc-color-focus: var(--ubc-color-action); /* the ring around the thing that has the focus */
   }
   :where([data-ubc-brand]) { background: var(--ubc-color-page); color: var(--ubc-color-text) }

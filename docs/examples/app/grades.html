@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Grades, Weekly quiz</title>
+  <!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Weekly quiz" person="Ada Lee" sign-in="signed-out.html" sign-out="signed-out.html">
+    <a slot="nav" href="signed-in.html">This week</a>
+    <a slot="nav" href="grades.html">Grades</a>
+
+    <h1>Your grades</h1>
+    <p>Your best four of five quizzes count for 20% of the course.</p>
+
+    <table>
+      <thead>
+        <tr><th scope="col">Quiz</th><th scope="col">Sent</th><th scope="col">Grade</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Week 1: Energy balance</th><td>January 9</td><td>5 of 6</td></tr>
+        <tr><th scope="row">Week 2: Greenhouse gases</th><td>January 16</td><td>4 of 6</td></tr>
+        <tr><th scope="row">Week 3: Climate feedbacks</th><td>Not sent</td><td>Due Friday</td></tr>
+      </tbody>
+    </table>
+
+    <h2>If a grade looks wrong</h2>
+    <p>Write to your teaching assistant within one week. Say which question, and why.</p>
+  </ubc-app>
+</body>
+</html>

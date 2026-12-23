@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ubc-writing, UBC Web Components</title>
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<ubc-app layout="side" name="UBC Web Components">
+<div slot="nav">
+<h2>Guides</h2>
+<ul>
+<li><a href="index.html">Start</a></li>
+<li><a href="app.html">A whole app</a></li>
+<li><a href="look.html">The look</a></li>
+<li><a href="themes.html">Your own colours</a></li>
+</ul>
+</div>
+<div slot="nav">
+<h2>Elements</h2>
+<ul>
+<li><a href="ubc-app.html">ubc-app</a></li>
+<li><a href="ubc-stage.html">ubc-stage</a></li>
+<li><a href="ubc-chart.html">ubc-chart</a></li>
+<li><a href="ubc-cards.html">ubc-cards</a></li>
+<li><a href="ubc-table.html">ubc-table</a></li>
+<li><a href="ubc-message.html">ubc-message</a></li>
+<li><a href="ubc-choice.html">ubc-choice</a></li>
+<li><a href="ubc-writing.html">ubc-writing</a></li>
+</ul>
+</div>
+<article>
+<h1>ubc-writing</h1>
+<p class="lead">An answer in the words of the person. It counts the characters, gives more room when needed, and can keep a draft.</p>
+<h2 id="not">When not to use it</h2>
+<ul>
+<li>For a name, a number or a date, use an <code>&lt;input&gt;</code> in a <code>&lt;label&gt;</code>.</li>
+<li>For bold words, lists or pictures, use something else. This is plain text.</li>
+</ul>
+<h2 id="smallest">The smallest example</h2>
+<section class="example">
+<h3>A question with a limit</h3>
+<div class="live phone"><iframe src="examples/writing/smallest.html" title="Example: A question with a limit" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/writing/smallest.html">Open this example alone</a></p>
+<figure class="code">
+<figcaption><span>smallest.html</span> <button type="button" class="quiet" data-copy="code-1" aria-label="Copy smallest.html" hidden>Copy</button></figcaption>
+<pre><code id="code-1">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Your question, Live poll&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Live poll&quot;&gt;
+    &lt;form method=&quot;post&quot; action=&quot;sent.html&quot;&gt;
+      &lt;ubc-writing name=&quot;question&quot; max=&quot;200&quot;&gt;
+        &lt;h1&gt;&lt;label for=&quot;question&quot;&gt;What do you want to ask?&lt;/label&gt;&lt;/h1&gt;
+        &lt;textarea id=&quot;question&quot; name=&quot;question&quot; required&gt;&lt;/textarea&gt;
+      &lt;/ubc-writing&gt;
+      &lt;button&gt;Send question&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</section>
+
+<p>You write the <code>&lt;textarea&gt;</code>, its <code>&lt;label&gt;</code>, the form and the button. The element has no <code>value</code>: read the words from the form.</p>
+<ul>
+<li>An answer can be optional. Write <code>required</code> on the textarea only when the person must write something.</li>
+<li>Write <code>max</code>, and not <code>maxlength</code>. The person can then paste a long text and make it shorter.</li>
+</ul>
+<h2 id="keep">Keep a draft</h2>
+<ol>
+<li>Write <code>keep="week-3"</code>, with another name for each question.</li>
+<li>Write <code>autocomplete="off"</code> on the textarea. Without it, the browser can show the words to the next person.</li>
+<li>Put the person in <code>keep</code> when people share a computer, such as <code>keep="week-3-4711"</code>.</li>
+<li>Remove all drafts at sign-out. The second example below does this.</li>
+</ol>
+<p>In an app with no sign-in, nothing tells the browser that another person sits there. Leave out <code>keep</code> when people share the computer.</p>
+<section class="example">
+<h3>A draft that stays</h3>
+<div class="live phone"><iframe src="examples/writing/reflection.html" title="Example: A draft that stays" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/writing/reflection.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>reflection.html</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy reflection.html" hidden>Copy</button></figcaption>
+<pre><code id="code-2">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Week 3, Weekly reflection&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Weekly reflection&quot;&gt;
+    &lt;form method=&quot;post&quot; action=&quot;sent.html&quot;&gt;
+      &lt;ubc-writing name=&quot;reflection&quot; max=&quot;500&quot; keep=&quot;week-3&quot;&gt;
+        &lt;h1&gt;&lt;label for=&quot;reflection&quot;&gt;What changed your mind this week?&lt;/label&gt;&lt;/h1&gt;
+        &lt;p id=&quot;reflection-help&quot;&gt;Write three or four sentences about one idea from class. We keep a draft in this browser until you send it.&lt;/p&gt;
+        &lt;textarea id=&quot;reflection&quot; name=&quot;reflection&quot; aria-describedby=&quot;reflection-help&quot; autocomplete=&quot;off&quot; required&gt;&lt;/textarea&gt;
+      &lt;/ubc-writing&gt;
+      &lt;button&gt;Send reflection&lt;/button&gt;
+      &lt;button type=&quot;reset&quot; class=&quot;quiet&quot;&gt;Delete my draft&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>The page after sign-out removes every draft</h3>
+<div class="live phone"><iframe src="examples/writing/signed-out.html" title="Example: The page after sign-out removes every draft" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/writing/signed-out.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>signed-out.html</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy signed-out.html" hidden>Copy</button></figcaption>
+<pre><code id="code-3">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Signed out, Weekly reflection&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;signed-out.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Weekly reflection&quot; sign-in=&quot;reflection.html&quot;&gt;
+    &lt;h1&gt;You are signed out&lt;/h1&gt;
+    &lt;p&gt;We removed your drafts from this browser.&lt;/p&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>signed-out.js</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy signed-out.js" hidden>Copy</button></figcaption>
+<pre><code id="code-4">// Removes every draft of ubc-writing from this browser, for the next person who uses it.
+customElements.whenDefined('ubc-writing').then((writing) =&gt; writing.clearAll())</code></pre>
+</figure>
+</details>
+</section>
+
+<h2 id="offer">The offer to put words back</h2>
+<p>A person can see a button with the words “Put back the words you sent”. This is not an error.</p>
+<p>A browser cannot tell if sent words arrived. So the element keeps a copy in this tab for one hour, and offers it.</p>
+<ul>
+<li>When the page opens again, show the words that your server has. Write them in the textarea, and there is no offer. Escape them first: <a href="app.html#escape">the server of the whole app</a> shows how.</li>
+<li>When a script sends the words, call <code>clear()</code> after the server has them.</li>
+</ul>
+
+<h2>More examples</h2>
+<section class="example">
+<h3>Sent, Weekly reflection</h3>
+<div class="live wide"><iframe src="examples/writing/sent.html" title="Example: Sent, Weekly reflection" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/writing/sent.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>sent.html</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy sent.html" hidden>Copy</button></figcaption>
+<pre><code id="code-5">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Sent, Weekly reflection&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Weekly reflection&quot;&gt;
+    &lt;h1&gt;We have your reflection&lt;/h1&gt;
+    &lt;p&gt;Thank you. You can close this page, or &lt;a href=&quot;reflection.html&quot;&gt;write another one&lt;/a&gt;.&lt;/p&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<h2 id="how">How it works</h2>
+<p>An answer in a person's own words. It adds a count and a draft to the textarea inside it. That stays an ordinary textarea: the form posts it, with the script and without it.</p>
+<p><strong>The count.</strong> A character is what <code>maxlength</code> and <code>text.length</code> count, so an emoji is two or more. A form posts a new line as two characters, so a server changes <code>\r\n</code> to <code>\n</code> before it counts. The element removes <code>maxlength</code>: it cuts a long paste, and the person does not see that. All the words stay, and the form waits until they fit.</p>
+<p><strong>The draft.</strong> <code>keep</code> keeps two things, for this address with its query, this <code>keep</code> and this <code>name</code>:</p>
+<ul>
+<li>the <em>draft</em>, in this browser: words that were not sent;</li>
+<li>one <em>copy</em>, in this tab, for one hour: the words that were sent, or an earlier draft. A newer copy replaces it. While the box has other words, two buttons offer to put the copy back or to remove it. The offer does not show the words.</li>
+</ul>
+<ubc-table><table>
+<thead><tr><th scope="col">When</th><th scope="col">The box</th><th scope="col">The draft</th><th scope="col">The copy</th></tr></thead>
+<tbody>
+<tr><th scope="row">a person writes</th><td></td><td>is saved</td><td>stays, or is the earlier draft that was on offer</td></tr>
+<tr><th scope="row">a person puts words back</th><td>gets them</td><td>is these words</td><td>is the words that were in the box</td></tr>
+<tr><th scope="row">the form is sent, and the page closes</th><td></td><td>is removed, if only white space changed after that</td><td>is the sent words</td></tr>
+<tr><th scope="row">the box was empty or not changed when the form was sent</th><td></td><td>an earlier draft on offer is removed</td><td>stays, or is that draft</td></tr>
+<tr><th scope="row">a script or the browser stops the form</th><td></td><td>stays</td><td>stays</td></tr>
+<tr><th scope="row">the page opens again</th><td>gets the draft</td><td>stays</td><td>is offered</td></tr>
+<tr><th scope="row">the server sends other words</th><td>stays</td><td>stays, and is offered</td><td>stays</td></tr>
+<tr><th scope="row">a person writes before the script loads</th><td>stays</td><td>is these words</td><td>is the old draft</td></tr>
+<tr><th scope="row"><code>clear()</code></th><td>stays</td><td>is removed</td><td>is removed</td></tr>
+<tr><th scope="row">the form is reset</th><td>gets the server's words</td><td>is removed</td><td>is removed</td></tr>
+<tr><th scope="row"><code>keep</code>, <code>name</code> or the address changes</th><td>gets the other draft, if it is empty</td><td>stays with its own key</td><td>stays with its own key</td></tr>
+<tr><th scope="row">the back button shows the page after sign-out</th><td>opens again, with nothing of the first person</td><td></td><td></td></tr>
+</tbody>
+</table></ubc-table>
+<ul>
+<li>A browser does not tell if sent words arrived. So the copy is offered after a good send too, if the box is empty. Show the words that the server has, and there is no offer.</li>
+<li>The sent words are worth more than an earlier draft, because the person chose to send them.</li>
+<li>A script that sends the words itself calls <code>clear()</code> after its server has them. <code>form.submit()</code> sends no event, so use <code>requestSubmit()</code>.</li>
+</ul>
+<p><strong>Sign-out on a computer that people share.</strong> Write <code>autocomplete=&quot;off&quot;</code> on the textarea, or the browser puts the words back by itself when a person goes back. Load ubc.js on the page that the person sees after sign-out, and add the script below. It removes every draft and copy of this site, and the page needs no box.</p>
+<p><code>customElements.whenDefined('ubc-writing').then((writing) =&gt; writing.clearAll())</code></p>
+<p>As a second protection, put the person in <code>keep</code>, such as <code>keep=&quot;week-3-4711&quot;</code>. Then the next person has other drafts.</p>
+<p>A script that changes the words must send an <code>input</code> event from the textarea, or the count and the draft are old.</p>
+
+<h2 id="reference">Reference</h2>
+<h3 id="attributes">Attributes</h3>
+<p>Write these in the HTML. A script changes them with <code>setAttribute</code>, <code>toggleAttribute</code> and <code>removeAttribute</code>. An attribute is not a property. For a <code>boolean</code>, write the name alone. With <code>="false"</code> it is still on.</p>
+<ubc-table><table aria-labelledby="attributes">
+<thead><tr><th scope="col">Name</th><th scope="col">Value</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>name</code></th><td><code>string</code></td><td>The name that the form posts. Give the textarea the same name. If it is different, the element changes it and warns.</td></tr>
+<tr><th scope="row"><code>max</code></th><td><code>number</code></td><td>The most characters. The person sees how many are left.</td></tr>
+<tr><th scope="row"><code>keep</code></th><td><code>string</code></td><td>Keeps a draft in this browser until the form is sent. Give each question its own <code>keep</code>.</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+<h3 id="methods">Methods</h3>
+<ubc-table><table aria-labelledby="methods">
+<thead><tr><th scope="col">Name</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>clear()</code></th><td><p>Removes the draft and the copy of this box, for the present address and in this tab. The words stay in the box, and the next key press saves them again. It never puts words in the box. For sign-out, use <code>clearAll</code>.</p>
+</td></tr>
+<tr><th scope="row"><code>customElements.get('ubc-writing').clearAll()</code></th><td><p>Removes every draft and every copy of this site from this browser. Call it when a person signs out, on any page. Words stay in a box that is open. An app that signs a person out without loading a page must empty its boxes too.</p>
+</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+<h3 id="slots">Slots</h3>
+<ubc-table><table aria-labelledby="slots">
+<thead><tr><th scope="col">Slot</th><th scope="col">What goes in it</th></tr></thead>
+<tbody>
+<tr><th scope="row">No name</th><td>A label and its textarea.</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+<h2 id="look">Change its look</h2>
+<p>Set a named value in your own stylesheet. <a href="look.html">The look</a> shows how, with an example.</p>
+
+<h3 id="shared-values">Shared values that it uses</h3>
+<p>Each one also changes other parts of the page.</p>
+<ubc-table><table aria-labelledby="shared-values">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-heading-weight</code></th><td>The weight of h1.</td><td><code>800</code></td></tr>
+<tr><th scope="row"><code>--ubc-subheading-weight</code></th><td>The weight of h2 and h3.</td><td><code>var(--ubc-heading-weight, 800)</code></td></tr>
+<tr><th scope="row"><code>--ubc-subheading-letter-spacing</code></th><td>The letter spacing of h2 and h3.</td><td><code>-0.01em</code></td></tr>
+<tr><th scope="row"><code>--ubc-control-edge</code></th><td>The edge of an input and of a quiet button.</td><td><code>var(--ubc-color-control)</code></td></tr>
+<tr><th scope="row"><code>--ubc-control-edge-width</code></th><td>The thickness of that edge.</td><td><code>2px</code></td></tr>
+<tr><th scope="row"><code>--ubc-control-height</code></th><td>The least height of a button and of an input. Keep it at 44 px or more.</td><td><code>3rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-control-radius</code></th><td>The corners of a button and of an input.</td><td><code>var(--ubc-radius)</code></td></tr>
+<tr><th scope="row"><code>--ubc-button-weight</code></th><td>The weight of the words on a button.</td><td><code>700</code></td></tr>
+<tr><th scope="row"><code>--ubc-button-quiet-text</code></th><td>The words on a quiet button.</td><td><code>var(--ubc-color-text)</code></td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="base-values">Base values that it uses</h3>
+<p>Each one changes the whole page. <a href="look.html#base">The look</a> tells what they set.</p>
+<p><code>--ubc-color-bad</code>, <code>--ubc-text-s</code>, <code>--ubc-text-m</code>, <code>--ubc-text-l</code>, <code>--ubc-space-1</code>, <code>--ubc-space-2</code>, <code>--ubc-space-4</code>, <code>--ubc-space-5</code>, <code>--ubc-radius</code>, <code>--ubc-color-text</code>, <code>--ubc-color-muted</code>, <code>--ubc-color-control</code>, <code>--ubc-color-focus</code></p>
+</article>
+</ubc-app>
+</body>
+</html>

@@ -1,0 +1,5 @@
+/* Load this after theme.css. The first value gives all of the colours, in light and in dark. The second one is the corners. */
+:root {
+  --ubc-color-brand: #00703c;
+  --ubc-radius: 0.75rem;
+}

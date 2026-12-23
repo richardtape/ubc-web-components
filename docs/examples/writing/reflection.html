@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Week 3, Weekly reflection</title>
+  <!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Weekly reflection">
+    <form method="post" action="sent.html">
+      <ubc-writing name="reflection" max="500" keep="week-3">
+        <h1><label for="reflection">What changed your mind this week?</label></h1>
+        <p id="reflection-help">Write three or four sentences about one idea from class. We keep a draft in this browser until you send it.</p>
+        <textarea id="reflection" name="reflection" aria-describedby="reflection-help" autocomplete="off" required></textarea>
+      </ubc-writing>
+      <button>Send reflection</button>
+      <button type="reset" class="quiet">Delete my draft</button>
+    </form>
+  </ubc-app>
+</body>
+</html>

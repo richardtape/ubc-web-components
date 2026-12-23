@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rooms, Course notes</title>
+  <!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Course notes">
+    <h1>Tutorial rooms</h1>
+    <ubc-table sortable>
+      <table>
+        <thead>
+          <tr><th scope="col">Section</th><th scope="col">Starts</th><th scope="col">Room</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">101</th><td>10:00</td><td>214</td></tr>
+          <tr><th scope="row">102</th><td>08:30</td><td>305</td></tr>
+          <tr><th scope="row">103</th><td>13:00</td><td>118</td></tr>
+        </tbody>
+      </table>
+    </ubc-table>
+  </ubc-app>
+</body>
+</html>

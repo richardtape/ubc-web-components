@@ -21,7 +21,7 @@ const fromServer = (textarea: HTMLTextAreaElement) => textarea.defaultValue.repl
 const growsByItself = CSS.supports('field-sizing', 'content')
 
 /**
- * An answer in a person's own words. It adds a count and a draft to the textarea inside it, which stays an ordinary
+ * An answer in a person's own words. It adds a count and a draft to the textarea inside it. That stays an ordinary
  * textarea: the form posts it, with the script and without it.
  *
  * **The count.** A character is what `maxlength` and `text.length` count, so an emoji is two or more. A form posts a
@@ -55,9 +55,11 @@ const growsByItself = CSS.supports('field-sizing', 'content')
  *   use `requestSubmit()`.
  *
  * **Sign-out on a computer that people share.** Write `autocomplete="off"` on the textarea, or the browser puts the
- * words back by itself when a person goes back. Load ubc.js on the page that the person sees after sign-out, and this
- * script. It removes every draft and copy of this site, and the page needs no box:
+ * words back by itself when a person goes back. Load ubc.js on the page that the person sees after sign-out, and add
+ * the script below. It removes every draft and copy of this site, and the page needs no box.
+ *
  * `customElements.whenDefined('ubc-writing').then((writing) => writing.clearAll())`
+ *
  * As a second protection, put the person in `keep`, such as `keep="week-3-4711"`. Then the next person has other drafts.
  *
  * A script that changes the words must send an `input` event from the textarea, or the count and the draft are old.

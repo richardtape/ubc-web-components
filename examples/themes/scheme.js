@@ -10,5 +10,8 @@ if (wanted.get('menu') === 'open')
   addEventListener('load', async () => {
     await customElements.whenDefined('ubc-app')
     // Two frames, so that the element has found out that its links need a menu.
-    requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector('ubc-app').shadowRoot.querySelector('button[aria-expanded="false"]')?.click()))
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const button = document.querySelector('ubc-app').shadowRoot.querySelector('button[aria-expanded="false"]')
+      if (button?.checkVisibility()) button.click() // a wide window has no menu
+    }))
   })

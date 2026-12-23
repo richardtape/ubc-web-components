@@ -386,7 +386,7 @@ test('the build removes old files, and every file stays readable while it runs',
   let running = true
   const build = new Promise<void>((done, fail) => execFile('npm', ['run', 'build'], { cwd: root }, (error) => error ? fail(error) : done())).finally(() => { running = false })
   const reads = (async () => {
-    while (running) for (const file of ['ubc.js', 'base.js', 'node.js', 'theme.css', 'scripts/check-theme.js']) expect((await readFile(`${root}dist/${file}`)).length, file).toBeGreaterThan(0)
+    while (running) for (const file of ['ubc.js', 'node.js', 'theme.css', 'scripts/check-theme.js']) expect((await readFile(`${root}dist/${file}`)).length, file).toBeGreaterThan(0)
   })()
   await Promise.all([build, reads])
   expect(existsSync(old)).toBe(false)
@@ -414,10 +414,13 @@ test('a server can serve the built files from assetsDir, and ubc.js loads alone'
   try {
     const { port } = server.address() as AddressInfo
     expect(port < 7100 || port > 7199).toBe(true)
-    const answer = page.waitForResponse((response) => response.url().endsWith('/ui/base.js'))
+    const answer = page.waitForResponse((response) => response.url().endsWith('/ui/ubc.js?again'))
     await page.goto(`http://127.0.0.1:${port}/`)
     expect((await answer).ok()).toBe(true)
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--ubc-radius'))).toBe('0.25rem')
+    // Each address runs the whole script, so it has run twice here. The elements of the first one work.
+    await page.evaluate(() => { document.body.append(Object.assign(document.createElement('ubc-chart'), { rows: [{ label: 'Ozone', count: 1 }] })) })
+    await expect(page.getByText('Ozone')).toHaveCount(1)
     expect(missing.filter((path) => path !== '/favicon.ico')).toEqual([])
     expect(said).toEqual([])
   } finally {

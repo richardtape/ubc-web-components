@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ubc-chart, UBC Web Components</title>
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<ubc-app layout="side" name="UBC Web Components">
+<div slot="nav">
+<h2>Guides</h2>
+<ul>
+<li><a href="index.html">Start</a></li>
+<li><a href="app.html">A whole app</a></li>
+<li><a href="look.html">The look</a></li>
+<li><a href="themes.html">Your own colours</a></li>
+</ul>
+</div>
+<div slot="nav">
+<h2>Elements</h2>
+<ul>
+<li><a href="ubc-app.html">ubc-app</a></li>
+<li><a href="ubc-stage.html">ubc-stage</a></li>
+<li><a href="ubc-chart.html">ubc-chart</a></li>
+<li><a href="ubc-cards.html">ubc-cards</a></li>
+<li><a href="ubc-table.html">ubc-table</a></li>
+<li><a href="ubc-message.html">ubc-message</a></li>
+<li><a href="ubc-choice.html">ubc-choice</a></li>
+<li><a href="ubc-writing.html">ubc-writing</a></li>
+</ul>
+</div>
+<article>
+<h1>ubc-chart</h1>
+<p class="lead">Bars that compare how many people gave each answer. Each bar shows its label and its number.</p>
+<h2 id="not">When not to use it</h2>
+<ul>
+<li>Do not use it for a change over time, or for two numbers in a row. It has one number for each label.</li>
+<li>Do not use it for numbers below zero.</li>
+<li>For what people wrote, use <a href="ubc-cards.html">ubc-cards</a>. For many columns, use <a href="ubc-table.html">ubc-table</a>.</li>
+</ul>
+<h2 id="smallest">The smallest example</h2>
+<section class="example">
+<h3>Three answers</h3>
+<div class="live wide"><iframe src="examples/chart/smallest.html" title="Example: Three answers" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/chart/smallest.html">Open this example alone</a></p>
+<figure class="code">
+<figcaption><span>smallest.html</span> <button type="button" class="quiet" data-copy="code-1" aria-label="Copy smallest.html" hidden>Copy</button></figcaption>
+<pre><code id="code-1">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Results, Live poll&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Live poll&quot;&gt;
+    &lt;h1&gt;Which gas has the largest effect?&lt;/h1&gt;
+    &lt;ubc-chart&gt;
+      &lt;table&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Water vapour&lt;/th&gt;&lt;td&gt;12&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Carbon dioxide&lt;/th&gt;&lt;td&gt;9&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Methane&lt;/th&gt;&lt;td&gt;2&lt;/td&gt;&lt;/tr&gt;
+      &lt;/table&gt;
+    &lt;/ubc-chart&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</section>
+
+<h2 id="rows">Two ways to give the data</h2>
+<ul>
+<li>The server writes a table inside the chart. The table shows when the script does not load.</li>
+<li>A script sets <code>rows</code>, a list of <code>{ label, count }</code>. After that, the chart does not read the table.</li>
+</ul>
+<p>Escape the words of people in the HTML that your server writes. <a href="app.html#escape">The server of the whole app</a> shows how.</p>
+<p>Each <code>count</code> is a number of zero or more, or text with only digits, such as <code>"3"</code>. When a row is wrong, the chart keeps its last good rows, and the console says why.</p>
+<section class="example">
+<h3>New answers arrive</h3>
+<div class="live stage"><iframe src="examples/chart/live.html" title="Example: New answers arrive" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/chart/live.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>live.html</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy live.html" hidden>Copy</button></figcaption>
+<pre><code id="code-2">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Live poll, projector while people answer&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;live.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-stage&gt;
+    &lt;h1 slot=&quot;title&quot;&gt;Which gas contributes most to Earth’s natural greenhouse effect?&lt;/h1&gt;
+    &lt;p slot=&quot;title&quot; id=&quot;count&quot;&gt;No answers yet&lt;/p&gt;
+
+    &lt;ubc-chart&gt;
+      &lt;table&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Water vapour&lt;/th&gt;&lt;td&gt;0&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Carbon dioxide&lt;/th&gt;&lt;td&gt;0&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Methane&lt;/th&gt;&lt;td&gt;0&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Ozone&lt;/th&gt;&lt;td&gt;0&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Nitrogen&lt;/th&gt;&lt;td&gt;0&lt;/td&gt;&lt;/tr&gt;
+      &lt;/table&gt;
+    &lt;/ubc-chart&gt;
+
+    &lt;p slot=&quot;aside&quot;&gt;Join at &lt;strong&gt;poll.example.ca&lt;/strong&gt;&lt;/p&gt;
+    &lt;p slot=&quot;aside&quot;&gt;&lt;button class=&quot;quiet&quot; id=&quot;pause&quot;&gt;Pause&lt;/button&gt;&lt;/p&gt;
+    &lt;p slot=&quot;aside&quot;&gt;Code &lt;code&gt;KMPT&lt;/code&gt;&lt;/p&gt;
+  &lt;/ubc-stage&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>live.js</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy live.js" hidden>Copy</button></figcaption>
+<pre><code id="code-3">// Shows new results as they arrive. Give the chart all of its rows each time: it moves only what changed.
+const chart = document.querySelector('ubc-chart')
+const count = document.querySelector('#count')
+const pause = document.querySelector('#pause')
+
+function show(rows) {
+  const answers = rows.reduce((sum, row) =&gt; sum + row.count, 0)
+  chart.rows = rows
+  count.textContent = answers === 1 ? '1 answer so far' : `${answers} answers so far`
+}
+
+// This example makes up its answers. In your app they come from the server:
+//   new EventSource('/results').onmessage = (event) =&gt; show(JSON.parse(event.data))
+const rows = ['Water vapour', 'Carbon dioxide', 'Methane', 'Ozone', 'Nitrogen'].map((label) =&gt; ({ label, count: 0 }))
+const order = [0, 1, 0, 2, 0, 1, 3, 0, 1, 0, 0, 2, 1, 0]
+let next = 0
+
+function answer() {
+  if (pause.textContent === 'Continue') return
+  rows[order[next % order.length]].count += 1
+  next += 1
+  show(rows)
+  if (next === 60) clearInterval(timer)
+}
+const timer = setInterval(answer, 700)
+
+// People can stop anything that moves by itself.
+pause.addEventListener('click', () =&gt; {
+  pause.textContent = pause.textContent === 'Pause' ? 'Continue' : 'Pause'
+})</code></pre>
+</figure>
+</details>
+</section>
+
+<h2 id="total">What a full bar is</h2>
+<p>With no <code>total</code>, a full bar is all of the answers together. This is right when each person gives one answer.</p>
+<p>Set <code>total</code> in these cases, or the bars mislead:</p>
+<ul>
+<li>Each row has a number of places: <code>total</code> is that number. With <code>total="24"</code>, 24 people fill the bar.</li>
+<li>A person can choose more than one answer: <code>total</code> is the number of people.</li>
+</ul>
+<p>All of the bars have the same <code>total</code>. When rows have different numbers of places, use a <a href="ubc-table.html">table</a>.</p>
+<section class="example">
+<h3>Places: a full bar is 24 people</h3>
+<div class="live wide"><iframe src="examples/chart/places.html" title="Example: Places: a full bar is 24 people" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/chart/places.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>places.html</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy places.html" hidden>Copy</button></figcaption>
+<pre><code id="code-4">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Places, Lab workshops&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Lab workshops&quot;&gt;
+    &lt;h1&gt;Places in each workshop&lt;/h1&gt;
+    &lt;p&gt;Each workshop has 24 places. A full bar is a full workshop.&lt;/p&gt;
+    &lt;ubc-chart total=&quot;24&quot; unit=&quot;people&quot;&gt;
+      &lt;table&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Microscopes (full)&lt;/th&gt;&lt;td&gt;24&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Soil samples&lt;/th&gt;&lt;td&gt;15&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Field notes&lt;/th&gt;&lt;td&gt;6&lt;/td&gt;&lt;/tr&gt;
+      &lt;/table&gt;
+    &lt;/ubc-chart&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>People chose one or more</h3>
+<div class="live wide"><iframe src="examples/chart/long-answers.html" title="Example: People chose one or more" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/chart/long-answers.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>long-answers.html</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy long-answers.html" hidden>Copy</button></figcaption>
+<pre><code id="code-5">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Which steps would you support?, Weekly quiz&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Weekly quiz&quot; person=&quot;Ada Lee&quot; sign-out=&quot;/auth/logout&quot;&gt;
+    &lt;h1&gt;Which steps would you support to cut the campus’s winter heating?&lt;/h1&gt;
+    &lt;p&gt;31 people chose one or more. A full bar is all 31 of them.&lt;/p&gt;
+
+    &lt;ubc-chart total=&quot;31&quot; unit=&quot;choices&quot;&gt;
+      &lt;table&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Lower the thermostat in every building to 19 degrees from November until March&lt;/th&gt;&lt;td&gt;19&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Replace the oldest gas boilers with heat pumps before the next heating season&lt;/th&gt;&lt;td&gt;17&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Close the buildings that few people use between the two winter terms&lt;/th&gt;&lt;td&gt;15&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Seal the windows and doors of the residences that were built before 1980&lt;/th&gt;&lt;td&gt;14&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Run the ventilation of each lecture hall only when a class is booked in it&lt;/th&gt;&lt;td&gt;12&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Move evening classes together, so that fewer buildings stay warm after 18:00&lt;/th&gt;&lt;td&gt;11&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Buy electricity from a wind farm in the interior of the province&lt;/th&gt;&lt;td&gt;9&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Put solar panels on the roofs of the car parks and the recreation centre&lt;/th&gt;&lt;td&gt;8&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Give each department its own energy bill, and let it keep half of what it saves&lt;/th&gt;&lt;td&gt;6&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Teach every new student how to use the heating controls in their room&lt;/th&gt;&lt;td&gt;4&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Ask staff to work from home on the two coldest days of each month&lt;/th&gt;&lt;td&gt;2&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Wait for the campus plan of 2030, because small steps cost more than they save&lt;/th&gt;&lt;td&gt;0&lt;/td&gt;&lt;/tr&gt;
+      &lt;/table&gt;
+    &lt;/ubc-chart&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<h2 id="line">Another look</h2>
+<section class="example">
+<h3>A thin line below the words</h3>
+<div class="live stage"><iframe src="examples/chart/line-below.html" title="Example: A thin line below the words" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/chart/line-below.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>line-below.html</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy line-below.html" hidden>Copy</button></figcaption>
+<pre><code id="code-6">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Live poll, projector with a line below each answer&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;line-below.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-stage&gt;
+    &lt;h1 slot=&quot;title&quot;&gt;Which gas contributes most to Earth’s natural greenhouse effect?&lt;/h1&gt;
+    &lt;p slot=&quot;title&quot;&gt;10 answers so far&lt;/p&gt;
+
+    &lt;ubc-chart&gt;
+      &lt;table&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Water vapour&lt;/th&gt;&lt;td&gt;5&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Carbon dioxide&lt;/th&gt;&lt;td&gt;3&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Methane&lt;/th&gt;&lt;td&gt;1&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Ozone&lt;/th&gt;&lt;td&gt;1&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Nitrogen&lt;/th&gt;&lt;td&gt;0&lt;/td&gt;&lt;/tr&gt;
+      &lt;/table&gt;
+    &lt;/ubc-chart&gt;
+
+    &lt;p slot=&quot;aside&quot;&gt;Join at &lt;strong&gt;poll.example.ca&lt;/strong&gt;&lt;/p&gt;
+    &lt;p slot=&quot;aside&quot;&gt;Code &lt;code&gt;KMPT&lt;/code&gt;&lt;/p&gt;
+  &lt;/ubc-stage&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>line-below.css</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy line-below.css" hidden>Copy</button></figcaption>
+<pre><code id="code-7">/* Each bar is a line below its words, and the question is beside its answers. Only named values change. */
+:root {
+  --ubc-stage-columns: minmax(0, 5fr) minmax(0, 6fr);
+  --ubc-heading-weight: 400;
+  --ubc-heading-letter-spacing: -0.022em;
+  --ubc-radius: 0;
+
+  --ubc-chart-bar: var(--ubc-color-action);
+  --ubc-chart-track: light-dark(#d5dde7, #0c3059);
+  --ubc-chart-edge: transparent;
+  --ubc-chart-bar-size: 0.3em;
+  --ubc-chart-bar-room: 0.4em;
+  --ubc-chart-words-align: end;
+  --ubc-chart-words-inset: 0;
+  --ubc-chart-label-weight: 400;
+  --ubc-chart-count-weight: 400;
+}</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2>More examples</h2>
+<section class="example">
+<h3>Live poll, projector before the first answer</h3>
+<div class="live stage"><iframe src="examples/chart/none-yet.html" title="Example: Live poll, projector before the first answer" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/chart/none-yet.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>none-yet.html</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy none-yet.html" hidden>Copy</button></figcaption>
+<pre><code id="code-8">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Live poll, projector before the first answer&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-stage&gt;
+    &lt;h1 slot=&quot;title&quot;&gt;Which gas contributes most to Earth’s natural greenhouse effect?&lt;/h1&gt;
+    &lt;p slot=&quot;title&quot;&gt;Voting is open&lt;/p&gt;
+
+    &lt;ubc-chart&gt;
+      &lt;table&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Water vapour&lt;/th&gt;&lt;td&gt;0&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Carbon dioxide&lt;/th&gt;&lt;td&gt;0&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Methane&lt;/th&gt;&lt;td&gt;0&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Ozone&lt;/th&gt;&lt;td&gt;0&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Nitrogen&lt;/th&gt;&lt;td&gt;0&lt;/td&gt;&lt;/tr&gt;
+      &lt;/table&gt;
+    &lt;/ubc-chart&gt;
+
+    &lt;p slot=&quot;aside&quot;&gt;Join at &lt;strong&gt;poll.example.ca&lt;/strong&gt;&lt;/p&gt;
+    &lt;p slot=&quot;aside&quot;&gt;Code &lt;code&gt;KMPT&lt;/code&gt;&lt;/p&gt;
+  &lt;/ubc-stage&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+<section class="example">
+<h3>Your answer, Live poll</h3>
+<div class="live wide"><iframe src="examples/chart/phone.html" title="Example: Your answer, Live poll" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/chart/phone.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>phone.html</span> <button type="button" class="quiet" data-copy="code-9" aria-label="Copy phone.html" hidden>Copy</button></figcaption>
+<pre><code id="code-9">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Your answer, Live poll&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Live poll&quot;&gt;
+    &lt;h1&gt;Which gas contributes most to Earth’s natural greenhouse effect?&lt;/h1&gt;
+    &lt;p&gt;You chose &lt;strong&gt;Carbon dioxide&lt;/strong&gt;. This is what the class chose.&lt;/p&gt;
+
+    &lt;ubc-chart&gt;
+      &lt;table&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Water vapour&lt;/th&gt;&lt;td&gt;5&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Carbon dioxide&lt;/th&gt;&lt;td&gt;3&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Methane&lt;/th&gt;&lt;td&gt;1&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Ozone&lt;/th&gt;&lt;td&gt;1&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Nitrogen&lt;/th&gt;&lt;td&gt;0&lt;/td&gt;&lt;/tr&gt;
+      &lt;/table&gt;
+    &lt;/ubc-chart&gt;
+
+    &lt;p&gt;Keep this page open. The next question appears here.&lt;/p&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+<section class="example">
+<h3>Live poll, the presenter’s page</h3>
+<div class="live wide"><iframe src="examples/chart/presenter.html" title="Example: Live poll, the presenter’s page" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/chart/presenter.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>presenter.html</span> <button type="button" class="quiet" data-copy="code-10" aria-label="Copy presenter.html" hidden>Copy</button></figcaption>
+<pre><code id="code-10">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Live poll, the presenter’s page&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Live poll&quot; person=&quot;Ada Lee&quot; sign-out=&quot;/auth/logout&quot;&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;presenter.html&quot;&gt;This class&lt;/a&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;/question-sets&quot;&gt;Question sets&lt;/a&gt;
+
+    &lt;h1&gt;Which gas contributes most to Earth’s natural greenhouse effect?&lt;/h1&gt;
+    &lt;p&gt;Voting is open. 10 of 24 people have answered.&lt;/p&gt;
+    &lt;p&gt;&lt;button&gt;Close voting&lt;/button&gt; &lt;button class=&quot;quiet&quot;&gt;Next question&lt;/button&gt;&lt;/p&gt;
+
+    &lt;ubc-chart&gt;
+      &lt;table&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Water vapour&lt;/th&gt;&lt;td&gt;5&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Carbon dioxide&lt;/th&gt;&lt;td&gt;3&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Methane&lt;/th&gt;&lt;td&gt;1&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Ozone&lt;/th&gt;&lt;td&gt;1&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Nitrogen&lt;/th&gt;&lt;td&gt;0&lt;/td&gt;&lt;/tr&gt;
+      &lt;/table&gt;
+    &lt;/ubc-chart&gt;
+
+    &lt;p&gt;Students join at &lt;strong&gt;poll.example.ca&lt;/strong&gt; with the code &lt;strong&gt;KMPT&lt;/strong&gt;. &lt;a href=&quot;../stage/light.html&quot;&gt;Open the projector page&lt;/a&gt;&lt;/p&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<h2 id="how">How it works</h2>
+<p>Bars that compare how many people gave each answer. Each bar has its label and its number in the open. On a <code>&lt;ubc-stage&gt;</code> the chart fills the space, and its words are as large as the space allows.</p>
+<p>Give it <code>rows</code>, or put a table in it. Do not do both: the chart does not read its table after the app sets <code>rows</code>.</p>
+
+<h2 id="reference">Reference</h2>
+<h3 id="attributes">Attributes</h3>
+<p>Write these in the HTML. A script changes them with <code>setAttribute</code>, <code>toggleAttribute</code> and <code>removeAttribute</code>. An attribute is not a property. For a <code>boolean</code>, write the name alone. With <code>="false"</code> it is still on.</p>
+<ubc-table><table aria-labelledby="attributes">
+<thead><tr><th scope="col">Name</th><th scope="col">Value</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>total</code></th><td><code>number</code></td><td>The count that makes a full bar, such as the number of people. The default is the sum of the counts.</td></tr>
+<tr><th scope="row"><code>unit</code></th><td><code>string</code></td><td>What is counted, in the plural. The default is &quot;answers&quot;.</td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="properties">Properties</h3>
+<p>Set these in a script. An attribute with the same name does nothing.</p>
+<ubc-table><table aria-labelledby="properties">
+<thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>rows</code></th><td><code>{ label: string; count: number }[]</code></td><td><p>The bars, from top to bottom: a list of <code>{ label: string, count: number }</code>. Give all of them each time. A bar moves when its count is new. A count is a number of zero or more, or text with only digits, such as &quot;3&quot;. The chart gives it back as a number. With any other count, such as &quot;1,250&quot;, &quot;3.5&quot; or <code>null</code>, the chart does not change, and the console says so.</p>
+</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+<h3 id="events">Events</h3>
+<p>Each event bubbles. Its data is in <code>event.detail</code>.</p>
+<ubc-table><table aria-labelledby="events">
+<thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">When it happens</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>ubc-refit</code></th><td><code>CustomEvent&lt;null&gt;</code></td><td>The chart needs more or less space than before. <code>&lt;ubc-stage&gt;</code> uses this.</td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="slots">Slots</h3>
+<ubc-table><table aria-labelledby="slots">
+<thead><tr><th scope="col">Slot</th><th scope="col">What goes in it</th></tr></thead>
+<tbody>
+<tr><th scope="row">No name</th><td>A table with a label and a number in each row, such as <code>&lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Ozone&lt;/th&gt;&lt;td&gt;1&lt;/td&gt;&lt;/tr&gt;</code>. It shows when the script does not load. The chart follows each change in it. A caption stays above the bars.</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+<h2 id="look">Change its look</h2>
+<p>Set a named value in your own stylesheet. <a href="look.html">The look</a> shows how, with an example.</p>
+<h3 id="own-values">Values of ubc-chart</h3>
+<p>Each one changes only this element.</p>
+<ubc-table><table aria-labelledby="own-values">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-chart-bar</code></th><td>The drawn part of a bar. It has the hue of the action colour, at a brightness that words are easy to read on. In xyz-d65, y is that brightness, so every hue is safe.</td><td><code>light-dark(color(from oklch(from var(--ubc-color-action) 0.65 min(c * 0.85, 0.145) h) xyz-d65 calc(x * 0.2723 / y) 0.2723 calc(z * 0.2723 / y)), color(from oklch(from var(--ubc-color-action) 0.55 min(c * 1.5, 0.156) h) xyz-d65 calc(x * 0.164 / y) 0.164 calc(z * 0.164 / y)))</code></td></tr>
+<tr><th scope="row"><code>--ubc-chart-track</code></th><td>The full length behind a bar.</td><td><code>var(--ubc-color-page)</code></td></tr>
+<tr><th scope="row"><code>--ubc-chart-edge</code></th><td>The thin edge of the track.</td><td><code>var(--ubc-color-line)</code></td></tr>
+<tr><th scope="row"><code>--ubc-chart-bar-size</code></th><td>The thickness of a bar, measured from the bottom of its row. 100% is a full band behind the words.</td><td><code>100%</code></td></tr>
+<tr><th scope="row"><code>--ubc-chart-bar-room</code></th><td>The height below the words that is kept for the bar. Make it more than the size to put a line below the words.</td><td><code>0px</code></td></tr>
+<tr><th scope="row"><code>--ubc-chart-bar-radius</code></th><td>The corners of the drawn part.</td><td><code>0px</code></td></tr>
+<tr><th scope="row"><code>--ubc-chart-row-height</code></th><td>The least height of a row.</td><td><code>3rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-chart-gap</code></th><td>The space between two rows.</td><td><code>max(0.3em, 0.5rem)</code></td></tr>
+<tr><th scope="row"><code>--ubc-chart-radius</code></th><td>The corners of the track.</td><td><code>var(--ubc-radius)</code></td></tr>
+<tr><th scope="row"><code>--ubc-chart-words-align</code></th><td>Where the words are in a row that is taller than them. Use end for a line below the words.</td><td><code>center</code></td></tr>
+<tr><th scope="row"><code>--ubc-chart-words-inset</code></th><td>The space between the words and each end of the track.</td><td><code>max(0.8em, 1rem)</code></td></tr>
+<tr><th scope="row"><code>--ubc-chart-label-weight</code></th><td>The weight of a label.</td><td><code>650</code></td></tr>
+<tr><th scope="row"><code>--ubc-chart-count-weight</code></th><td>The weight of a number.</td><td><code>800</code></td></tr>
+</tbody>
+</table></ubc-table>
+
+
+<h3 id="base-values">Base values that it uses</h3>
+<p>Each one changes the whole page. <a href="look.html#base">The look</a> tells what they set.</p>
+<p><code>--ubc-text-m</code>, <code>--ubc-space-2</code>, <code>--ubc-space-4</code>, <code>--ubc-radius</code>, <code>--ubc-color-page</code>, <code>--ubc-color-muted</code>, <code>--ubc-color-line</code>, <code>--ubc-color-action</code>, <code>--ubc-color-focus</code></p>
+<h3 id="given-values">Values to read, and not to set</h3>
+<p>An element sets these for the elements inside it.</p>
+<ubc-table><table aria-labelledby="given-values">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-stage-size</code></th><td>Read only. The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies.</td><td><code>var(--ubc-text-m)</code></td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="parts">Parts</h3>
+<p>Use a part only when no named value does what you need. Write <code>ubc-chart::part(caption)</code> in your stylesheet.</p>
+<ubc-table><table aria-labelledby="parts">
+<thead><tr><th scope="col">Part</th><th scope="col">What it is</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>caption</code></th><td>The caption of the table.</td></tr>
+<tr><th scope="row"><code>row</code></th><td>A row: a bar and its words.</td></tr>
+<tr><th scope="row"><code>track</code></th><td>The full length behind a bar.</td></tr>
+<tr><th scope="row"><code>bar</code></th><td>The drawn part of a bar.</td></tr>
+<tr><th scope="row"><code>label</code></th><td>The label of a row.</td></tr>
+<tr><th scope="row"><code>count</code></th><td>The number of a row.</td></tr>
+<tr><th scope="row"><code>none</code></th><td>The words that say that there are no answers yet.</td></tr>
+</tbody>
+</table></ubc-table>
+</article>
+</ubc-app>
+</body>
+</html>

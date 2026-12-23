@@ -113,6 +113,33 @@ test.describe('its data', () => {
     })).toEqual(['Ada', 3])
   })
 
+  for (const inside of ['', '<table><caption>Grades</caption></table>', '<table><thead></thead><tbody></tbody></table>'])
+    test(`columns and rows can come late, in each order, and nothing warns: ${inside || 'no table'}`, async ({ page }) => {
+      for (const [first, second] of [[[columns, null], [null, people]], [[null, people], [columns, null]], [[[], []], [columns, people]]] as [[unknown, unknown], [unknown, unknown]][]) {
+        await visit(page, bare)
+        await write(page, inside, { sortable: '', filter: '' })
+        await page.waitForTimeout(100)
+        await give(page, ...first)
+        await page.waitForTimeout(100)
+        expect(said).toEqual([])
+        await give(page, ...second)
+        expect(await firsts(page)).toEqual(['Ada', 'Bo', 'Cy'])
+        await sortBy(page, 'Student')
+        expect(said).toEqual([])
+      }
+    })
+
+  test('rows with no headings warn once, also when they come late', async ({ page }) => {
+    await visit(page, bare)
+    await write(page, '<table><caption>Grades</caption></table>', { sortable: '' })
+    expect(said).toEqual([])
+    for (const name of ['Ada', 'Bo']) {
+      await host(page).evaluate((el, name) => { el.querySelector('table')!.insertRow().insertCell().textContent = name }, name)
+      await settle(page)
+    }
+    expect(said).toEqual([expect.stringContaining('has no headings')])
+  })
+
   test('data of the wrong shape warns once and keeps the last good table', async ({ page }) => {
     for (const [name, value, warning] of [
       ['columns', 'who', 'columns must be a list'],

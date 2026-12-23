@@ -1,0 +1,30 @@
+<h1>ubc-chart</h1>
+<p class="lead">Bars that compare how many people gave each answer. Each bar shows its label and its number.</p>
+<h2 id="not">When not to use it</h2>
+<ul>
+<li>Do not use it for a change over time, or for two numbers in a row. It has one number for each label.</li>
+<li>Do not use it for numbers below zero.</li>
+<li>For what people wrote, use <a href="ubc-cards.html">ubc-cards</a>. For many columns, use <a href="ubc-table.html">ubc-table</a>.</li>
+</ul>
+<h2 id="smallest">The smallest example</h2>
+<!-- live chart/smallest.html wide | Three answers -->
+<h2 id="rows">Two ways to give the data</h2>
+<ul>
+<li>The server writes a table inside the chart. The table shows when the script does not load.</li>
+<li>A script sets <code>rows</code>, a list of <code>{ label, count }</code>. After that, the chart does not read the table.</li>
+</ul>
+<p>Escape the words of people in the HTML that your server writes. <a href="app.html#escape">The server of the whole app</a> shows how.</p>
+<p>Each <code>count</code> is a number of zero or more, or text with only digits, such as <code>"3"</code>. When a row is wrong, the chart keeps its last good rows, and the console says why.</p>
+<!-- live chart/live.html stage | New answers arrive -->
+<h2 id="total">What a full bar is</h2>
+<p>With no <code>total</code>, a full bar is all of the answers together. This is right when each person gives one answer.</p>
+<p>Set <code>total</code> in these cases, or the bars mislead:</p>
+<ul>
+<li>Each row has a number of places: <code>total</code> is that number. With <code>total="24"</code>, 24 people fill the bar.</li>
+<li>A person can choose more than one answer: <code>total</code> is the number of people.</li>
+</ul>
+<p>All of the bars have the same <code>total</code>. When rows have different numbers of places, use a <a href="ubc-table.html">table</a>.</p>
+<!-- live chart/places.html wide | Places: a full bar is 24 people -->
+<!-- live chart/long-answers.html wide | People chose one or more -->
+<h2 id="line">Another look</h2>
+<!-- live chart/line-below.html stage | A thin line below the words -->

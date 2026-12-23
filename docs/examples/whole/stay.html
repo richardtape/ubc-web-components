@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Class poll</title>
+<!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->
+<link rel="stylesheet" href="../../../dist/theme.css">
+<script type="module" src="../../../dist/ubc.js"></script>
+<script type="module" src="stay.js"></script>
+<ubc-app name="Class poll">
+  <form method="post" action="/answers">
+    <ubc-choice name="help" required>
+      <fieldset>
+        <legend><h1>What helps you learn?</h1></legend>
+        <label><input type="radio" name="help" value="talk"> Discussion</label>
+        <label><input type="radio" name="help" value="practice"> Practice</label>
+      </fieldset>
+    </ubc-choice>
+    <ubc-choice name="sure" kind="rating" required>
+      <fieldset>
+        <legend>How sure are you?</legend>
+        <label><input type="radio" name="sure" value="1"> 1 <small>Not sure</small></label>
+        <label><input type="radio" name="sure" value="2"> 2</label>
+        <label><input type="radio" name="sure" value="3"> 3 <small>Very sure</small></label>
+      </fieldset>
+    </ubc-choice>
+    <ubc-message kind="failed" hidden>We could not send your answer. It is still here, so send it again.</ubc-message>
+    <button>Send answer</button>
+  </form>
+</ubc-app>

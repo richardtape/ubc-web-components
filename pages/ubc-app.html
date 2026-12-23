@@ -1,0 +1,41 @@
+<h1>ubc-app</h1>
+<p class="lead">The frame around your pages. It gives each page the name of the app, the main links, and the sign-in or the sign-out link.</p>
+<h2 id="not">When not to use it</h2>
+<ul>
+<li>Do not use it on a projector page. Use <a href="ubc-stage.html">ubc-stage</a>, alone in the page.</li>
+<li>Do not write a <code>&lt;header&gt;</code> or a skip link of your own. The frame has them.</li>
+</ul>
+<h2 id="smallest">The smallest example</h2>
+<!-- live app/smallest.html wide | A page with a name -->
+<h2 id="person">Who is signed in</h2>
+<p>Your server writes the name of the person in <code>person</code>. With no <code>person</code>, the frame shows the link to sign in, when the page has <code>sign-in</code>.</p>
+<p>Escape the words of people in the HTML that your server writes. <a href="app.html#escape">The server of the whole app</a> shows how.</p>
+<p>An app with no sign-in leaves out <code>person</code>, <code>sign-in</code> and <code>sign-out</code>.</p>
+<p>The frame only shows links. Your server does the sign-in, and it decides what each person can see.</p>
+<!-- live app/signed-in.html wide | A person is signed in -->
+<!-- live app/signed-out.html wide | Nobody is signed in -->
+<h2 id="links">Links to the main pages</h2>
+<p>Write each link as <code>&lt;a slot="nav" href="…"&gt;</code>, as a child of <code>ubc-app</code>. The frame marks the link to the page that is open.</p>
+<p>When the links do not fit, the frame puts them behind a Menu button. It does this by itself, so do not write a menu of your own.</p>
+<!-- live app/many-links.html wide | Eight links, with a menu when there is little room -->
+<h2 id="layout">Links at the top or at the side</h2>
+<ul>
+<li>Leave out <code>layout</code> for an app with a few pages. The links are in the header.</li>
+<li>Write <code>layout="side"</code> for a course site with many pages, or with links in groups. The links are in a column.</li>
+<li>For a page that asks a student one question, write no links. The question is then the only thing to do.</li>
+</ul>
+<p>On a phone, both layouts put the links in the header or behind the Menu button.</p>
+<p>A group is one element with a heading and its links: <code>&lt;div slot="nav"&gt;&lt;h2&gt;…&lt;/h2&gt;&lt;ul&gt;…&lt;/ul&gt;&lt;/div&gt;</code>.</p>
+<!-- live app/course.html laptop | A course site with links at the side and a footer -->
+<h2 id="aside">Things beside the content</h2>
+<p>Put <code>slot="aside"</code> on what helps with the page, but is not the main thing. When there is little room, it goes below the content.</p>
+<ul>
+<li>Do not put the main button in the aside. On a phone, the person sees it last.</li>
+<li>Write <code>&lt;code class="join-code"&gt;KMPT&lt;/code&gt;</code> in the aside for a large code that students type to join.</li>
+<li>Write <code>&lt;nav slot="aside" aria-label="Questions"&gt;</code> for a list of links in the aside.</li>
+<li>Write <code>aside-name</code> to give the aside a better name than “Details” for a screen reader.</li>
+</ul>
+<!-- live app/presenter.html laptop | A presenter with a join code and a list of questions -->
+<h2 id="footer">A footer</h2>
+<p>Put <code>slot="footer"</code> on each paragraph or link of the footer. With none, there is no footer.</p>
+<!-- live app/everything.html laptop | All of the parts on one page -->

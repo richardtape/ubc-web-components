@@ -1,0 +1,123 @@
+// Makes custom-elements.json: every attribute, property, method, event, slot, part and named value of each element.
+// The analyser reads the documentation comments. This file then takes out what is not public, and adds the named values.
+// It calls the analyser as a function, because the command writes in package.json.
+import { globSync, readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { join } from 'node:path'
+
+export type Entry = { name: string; description?: string; type?: { text: string }; default?: string }
+export type Member = Entry & { kind: 'field' | 'method'; static?: true }
+export type ElementDoc = {
+  name: string
+  tagName: string
+  description: string
+  attributes: Entry[]
+  members: Member[]
+  events: Entry[]
+  slots: Entry[]
+  cssParts: Entry[]
+  cssProperties: Entry[]
+}
+export type Value = { name: string; default: string; description: string; layer: 'base' | 'shared' | 'element' | 'given' }
+type Module = { path: string; declarations: (Partial<ElementDoc> & { members?: Member[] })[] }
+
+const root = join(import.meta.dirname, '..')
+const read = (file: string) => readFileSync(join(root, file), 'utf8')
+const load = createRequire(join(root, 'node_modules/@custom-elements-manifest/analyzer/index.js'))
+
+/**
+ * Every named value, from theme.css: the base values in :root, and the list in its first comment.
+ * A base value has its description after it, or in the first line of the comment above it. A colour that is made from another one
+ * has its results at the end of that line, "A quiet area on the page: #e6edf5, #0c3059", because nobody can read the formula as a colour.
+ */
+export function namedValues(): Value[] {
+  const css = read('src/theme.css')
+  const rules = css.slice(css.indexOf('/* Layer 1'), css.indexOf(':where([data-ubc-brand])'))
+  const base = [...rules.matchAll(/(?:\/\*((?:(?!\*\/)[\s\S])*)\*\/\s*)?(--ubc-[\w-]+): ([^;]+);(?: \/\* (.+?) \*\/)?/g)]
+    .map(([, above = '', name, value, after = above.split('\n')[0]!.trim()]): Value => {
+      const [, words, light, dark] = /^(.+?)(?:: (#\w{6}), (#\w{6}))?\.?$/.exec(after) ?? []
+      const description = words ? `${words[0]!.toUpperCase()}${words.slice(1)}.${light ? ' We make it from `--ubc-color-brand`.' : ''}` : ''
+      return { name: name!, default: light ? `light-dark(${light}, ${dark})` : value!, description, layer: 'base' }
+    })
+  const list = css.slice(0, css.indexOf('*/'))
+  const parts = ([['shared', 'Layer 2:'], ['element', 'Layer 3:'], ['given', 'An element sets these']] as const).map(([layer, start]) => ({ layer, at: list.indexOf(start) }))
+  const listed = [...list.matchAll(/^\s*(--ubc-[\w-]+) \| (.+?) \| (.+)$/gm)]
+    .map((match): Value => ({ name: match[1]!, default: match[2]!, description: match[3]!, layer: parts.findLast(({ at }) => at < match.index)!.layer }))
+  return [...base, ...listed]
+}
+
+const valuesIn = (css: string) => [...css.matchAll(/var\(\s*(--ubc-[\w-]+)/g)].map((match) => match[1]!)
+
+/** The named values that an element uses: in its own styles, in the files that it imports, and in the rules of theme.css for it. */
+function valuesOf(tag: string, source: string, all: Value[]): Entry[] {
+  const imported = [...source.matchAll(/from '\.\.\/([\w-]+\.ts)'/g)].map((match) => read(`src/${match[1]}`))
+  const rules = [...read('src/theme.css').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter(([, selector]) => new RegExp(`${tag}(?![\\w-])`).test(selector!)).map(([, , body]) => body!)
+  const used = new Set([source, ...imported, ...rules].flatMap(valuesIn))
+  return all.filter(({ name }) => used.has(name) || name.startsWith(`--${tag}-`))
+    .map(({ name, default: value, description }) => ({ name, description, default: value }))
+}
+
+/** Puts the shape of an exported type where its name is, because a reader of the manifest does not have the source. */
+function spellOut(type: string, source: string): string {
+  const [, name, list = ''] = /^(\w+)(\[\])?$/.exec(type) ?? []
+  const shape = name && new RegExp(`export type ${name} = (.+)`).exec(source)?.[1]
+  return shape ? `${shape}${list}` : type
+}
+
+/** The members of each class that a page can use. The analyser also gives private parts, and properties of other objects. */
+function publicMembers(ts: any, file: any): Set<string> {
+  const names = new Set<string>()
+  for (const statement of file.statements)
+    if (ts.isClassDeclaration(statement))
+      for (const member of statement.members) {
+        const flags = ts.getCombinedModifierFlags(member)
+        const isHidden = flags & (ts.ModifierFlags.Private | ts.ModifierFlags.Protected) || !member.name || ts.isPrivateIdentifier(member.name)
+        if (!isHidden) names.add(member.name.text)
+      }
+  return names
+}
+
+/** What each element has for itself, or for the browser to call. */
+const ownUse = new Set(['tag', 'styles', 'observedAttributes', 'connectedCallback', 'disconnectedCallback', 'attributeChangedCallback'])
+
+export async function makeManifest() {
+  const { create } = await import(load.resolve('./src/create.js'))
+  const ts = load('typescript')
+  const paths = globSync('src/elements/*.ts', { cwd: root }).sort()
+  const files = paths.map((path) => ts.createSourceFile(path, read(path), ts.ScriptTarget.ES2022, true))
+  const { modules } = create({ modules: files }) as { modules: Module[] }
+  const all = namedValues()
+
+  const elements = modules.map(({ path, declarations }) => {
+    const source = read(path)
+    const isPublic = publicMembers(ts, files[paths.indexOf(path)])
+    const found = declarations.find(({ tagName }) => tagName)
+    if (!found) throw new Error(`${path} has no element with @element in its comment`)
+    const list = (entries: Entry[] | undefined) => (entries ?? []).map(({ name, type, default: value, description = '' }) =>
+      ({ name, ...(type && { type: { text: spellOut(type.text, source) } }), ...(value && { default: value }), description }))
+    const members = (found.members ?? []).filter(({ name }) => isPublic.has(name) && !ownUse.has(name))
+      .map(({ kind, name, static: isStatic, type, description = '' }) =>
+        ({ kind, name, ...(isStatic && { static: isStatic }), ...(type && { type: { text: spellOut(type.text, source) } }), description }))
+    const element = {
+      kind: 'class', customElement: true, name: found.name!, tagName: found.tagName!, description: found.description ?? '',
+      attributes: list(found.attributes), members, events: list(found.events), slots: list(found.slots), cssParts: list(found.cssParts),
+      cssProperties: valuesOf(found.tagName!, source, all),
+    }
+    return element
+  })
+  const path = 'dist/ubc.js'
+  return {
+    schemaVersion: '1.0.0',
+    readme: 'README.md',
+    // The page loads this one file, and it defines all the elements. It exports nothing to import.
+    modules: [{
+      kind: 'javascript-module', path, declarations: elements,
+      exports: elements.map(({ name, tagName }) => ({ kind: 'custom-element-definition', name: tagName, declaration: { name, module: path } })),
+    }],
+  }
+}
+
+export type Manifest = Awaited<ReturnType<typeof makeManifest>>
+export const elementsOf = (manifest: Manifest): ElementDoc[] =>
+  manifest.modules.flatMap(({ declarations }) => declarations as unknown as ElementDoc[])

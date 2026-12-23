@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Every quiz, Climate Science 201</title>
+  <!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Climate Science 201" person="Ada Lee" sign-in="#sign-in" sign-out="#sign-out">
+    <a slot="nav" href="#week">This week</a>
+    <a slot="nav" href="grades.html" aria-current="page">Grades</a>
+    <a slot="nav" href="bookings.html">Office hours</a>
+
+    <h1>Every quiz this term</h1>
+    <p>Each quiz is out of 6. This table keeps its columns on a phone, so you can compare the weeks.</p>
+
+    <ubc-table sortable scroll>
+      <table>
+        <caption>Quiz grades by week</caption>
+        <thead>
+          <tr><th scope="col">Student</th><th scope="col" data-number>Week 1</th><th scope="col" data-number>Week 2</th><th scope="col" data-number>Week 3</th><th scope="col" data-number>Week 4</th><th scope="col" data-number>Week 5</th><th scope="col" data-number>Week 6</th><th scope="col" data-number>Week 7</th><th scope="col" data-number>Week 8</th><th scope="col" data-number>Total</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Priya Raman</th><td>4</td><td>3</td><td>4</td><td>5</td><td>3</td><td>3</td><td>3</td><td>4</td><td>29</td></tr>
+          <tr><th scope="row">Tomas Eklund</th><td>6</td><td>6</td><td>5</td><td>6</td><td>6</td><td>5</td><td>5</td><td>4</td><td>43</td></tr>
+          <tr><th scope="row">Mei Tanaka</th><td>4</td><td>4</td><td>3</td><td>5</td><td>6</td><td>5</td><td>6</td><td>5</td><td>38</td></tr>
+          <tr><th scope="row">Daniel Osei</th><td>3</td><td>3</td><td>6</td><td>4</td><td>5</td><td>4</td><td>6</td><td>6</td><td>37</td></tr>
+          <tr><th scope="row">Sofía Marques</th><td>3</td><td>3</td><td>5</td><td>5</td><td>5</td><td>6</td><td>6</td><td>3</td><td>36</td></tr>
+          <tr><th scope="row">Liam Fraser</th><td>3</td><td>5</td><td>6</td><td>3</td><td>3</td><td>5</td><td>6</td><td>5</td><td>36</td></tr>
+          <tr><th scope="row">Amira Haddad</th><td>6</td><td>5</td><td>3</td><td>6</td><td>5</td><td>4</td><td>3</td><td>6</td><td>38</td></tr>
+          <tr><th scope="row">Noah Tremblay</th><td>3</td><td>4</td><td>5</td><td>4</td><td>4</td><td>6</td><td>6</td><td>6</td><td>38</td></tr>
+          <tr><th scope="row">Inés Castillo</th><td>3</td><td>4</td><td>6</td><td>6</td><td>5</td><td>4</td><td>6</td><td>5</td><td>39</td></tr>
+          <tr><th scope="row">Jonah Weiss</th><td>6</td><td>5</td><td>6</td><td>4</td><td>4</td><td>3</td><td>4</td><td>4</td><td>36</td></tr>
+          <tr><th scope="row">Leila Farahani</th><td>4</td><td>4</td><td>3</td><td>6</td><td>4</td><td>5</td><td>5</td><td>3</td><td>34</td></tr>
+          <tr><th scope="row">Owen Clarke</th><td>4</td><td>6</td><td>5</td><td>5</td><td>4</td><td>3</td><td>6</td><td>6</td><td>39</td></tr>
+          <tr><th scope="row">Grace Mbeki</th><td>6</td><td>6</td><td>6</td><td>3</td><td>6</td><td>6</td><td>3</td><td>4</td><td>40</td></tr>
+          <tr><th scope="row">Hugo Lindqvist</th><td>3</td><td>4</td><td>6</td><td>4</td><td>3</td><td>5</td><td>3</td><td>3</td><td>31</td></tr>
+          <tr><th scope="row">Anika Sharma</th><td>3</td><td>4</td><td>3</td><td>5</td><td>3</td><td>3</td><td>4</td><td>6</td><td>31</td></tr>
+          <tr><th scope="row">Marcus Bell</th><td>4</td><td>5</td><td>5</td><td>5</td><td>6</td><td>3</td><td>3</td><td>6</td><td>37</td></tr>
+          <tr><th scope="row">Yuna Park</th><td>6</td><td>6</td><td>6</td><td>5</td><td>3</td><td>4</td><td>3</td><td>5</td><td>38</td></tr>
+          <tr><th scope="row">Elena Petrova</th><td>5</td><td>6</td><td>4</td><td>3</td><td>4</td><td>5</td><td>4</td><td>3</td><td>34</td></tr>
+          <tr><th scope="row">Caleb Whitford</th><td>5</td><td>3</td><td>5</td><td>5</td><td>4</td><td>5</td><td>4</td><td>5</td><td>36</td></tr>
+          <tr><th scope="row">Zara Hussain</th><td>4</td><td>4</td><td>4</td><td>6</td><td>4</td><td>4</td><td>6</td><td>5</td><td>37</td></tr>
+        </tbody>
+        <tfoot>
+          <tr><th scope="row">Class average</th><td>4.2</td><td>4.5</td><td>4.8</td><td>4.8</td><td>4.3</td><td>4.4</td><td>4.6</td><td>4.7</td><td>36.4</td></tr>
+        </tfoot>
+      </table>
+    </ubc-table>
+  </ubc-app>
+</body>
+</html>

@@ -1,0 +1,36 @@
+<h1>ubc-choice</h1>
+<p class="lead">A question that a person answers with a choice: one answer, more than one, or a rating. The choices are large, for a thumb on a phone.</p>
+<h2 id="not">When not to use it</h2>
+<ul>
+<li>For more than about ten choices, use a <code>&lt;select&gt;</code> in a <code>&lt;label&gt;</code>.</li>
+<li>For an answer in words, use <a href="ubc-writing.html">ubc-writing</a>.</li>
+<li>Do not use it to change a page immediately. It is an answer in a form.</li>
+</ul>
+<h2 id="smallest">The smallest example</h2>
+<!-- live choice/smallest.html phone | One answer -->
+<p>You write the inputs, the <code>&lt;form&gt;</code> and the button. They are ordinary HTML:</p>
+<ul>
+<li>The form posts the answer, and <code>FormData</code> reads it. The element has no <code>value</code>.</li>
+<li>Write <code>required</code> on <code>ubc-choice</code> only. The inputs do not need it.</li>
+<li>A script can change the words and <code>disabled</code> of a choice at any time.</li>
+</ul>
+<h2 id="secret">Never put the right answer in a page that still asks</h2>
+<p>A student can read the HTML and the scripts of a page. So keep the right answer on the server, and mark the answer there.</p>
+<h2 id="kinds">More than one answer, or a rating</h2>
+<p>Write <code>kind="many"</code> with checkboxes. Write <code>kind="rating"</code> with radio buttons, for at most ten numbers.</p>
+<p>In a rating, put the words of each end in the label of its number: <code>1 &lt;small&gt;Not sure&lt;/small&gt;</code>. Do not put them in the question.</p>
+<!-- live choice/many.html phone | More than one answer -->
+<!-- live choice/rating.html phone | Two ratings -->
+<h2 id="times">Choices in groups, and choices that are not available</h2>
+<p>Write <code>disabled</code> on the input, and the reason in <code>&lt;small&gt;</code> in its label. Do not remove the choice.</p>
+<!-- live choice/times.html phone | A time to meet -->
+<h2 id="marked">After the answer is marked</h2>
+<p>The server sends the question again, with <code>&lt;fieldset disabled&gt;</code> and with the result in the HTML.</p>
+<!-- part choice/marked-one.html | <fieldset disabled | value="carbon-dioxide" -->
+<ul>
+<li>Write <code>data-mark</code> on the result, and on the mark of each choice. Its value is <code>right</code>, <code>partly</code> or <code>wrong</code>.</li>
+<li>Mark the choice of the person, and each right choice.</li>
+<li>Write the words of the result yourself. The element does not mark the answer.</li>
+</ul>
+<!-- live choice/marked-one.html phone | One answer, not right -->
+<!-- live choice/marked-many.html phone | Many answers, partly right -->

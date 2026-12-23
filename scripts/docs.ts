@@ -1,0 +1,249 @@
+// Builds custom-elements.json and docs/ from the source, the examples and pages/. Run `npm run docs`.
+//
+// A file in pages/ is the words of one page. In it, a comment puts something in its place:
+//   <!-- live chart/live.html stage | New answers arrive -->   an example that runs, with its code. Its place is wide, phone, laptop or stage.
+//   <!-- code whole/server.js -->                              the code of one file of examples/
+//   <!-- part app/smallest.html | <link | <script -->        some lines of a file: from the first text to the last. Four texts give two parts.
+//   <!-- values shared -->                                     the named values of one layer
+//   <!-- elements -->                                          the list of the elements
+// The page of an element also gets its other examples, its documentation comment and its reference.
+import { globSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join, posix } from 'node:path'
+import { elementsOf, makeManifest, namedValues, type ElementDoc, type Entry, type Value } from './manifest.ts'
+
+const root = join(import.meta.dirname, '..')
+const read = (file: string) => readFileSync(join(root, file), 'utf8')
+const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+
+/** The marks that a documentation comment can have in a line: code, bold and emphasis. */
+const inline = (text: string) =>
+  text.split(/(`[^`]+`)/).map((part) => (/^`[^`]+`$/.test(part) ? `<code>${escape(part.slice(1, -1))}</code>`
+    : escape(part).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(\w[^*]*)\*/g, '<em>$1</em>'))).join('')
+
+/** The parts that a documentation comment can have: paragraphs, lists and tables. */
+function block(text: string): string {
+  return text.trim().split(/\n\s*\n/).map((part) => {
+    const lines = part.split('\n')
+    if (lines[0]!.startsWith('|')) {
+      const [head, , ...rows] = lines.map((line) => line.replace(/^\||\|$/g, '').split('|').map((cell) => inline(cell.trim())))
+      return table('', head!, rows)
+    }
+    let html = ''
+    let words: string[] = []
+    let isItem = false
+    const end = () => {
+      if (words.length) html += isItem ? `<li>${inline(words.join(' '))}</li>\n` : `<p>${inline(words.join(' '))}</p>\n`
+      words = []
+    }
+    for (const line of lines) {
+      const starts = /^- /.test(line)
+      const goesOn = isItem && /^\s/.test(line)
+      if (starts || !goesOn && isItem) {
+        end()
+        if (starts !== isItem) html += starts ? '<ul>\n' : '</ul>\n'
+        isItem = starts
+      }
+      words.push(line.replace(/^- /, '').trim())
+    }
+    end()
+    return html + (isItem ? '</ul>\n' : '')
+  }).join('')
+}
+
+/** A table that shows as blocks on a phone. The first cell of a row names it. */
+const table = (labelledBy: string, head: string[], rows: string[][]) => `<ubc-table><table${labelledBy && ` aria-labelledby="${labelledBy}"`}>
+<thead><tr>${head.map((cell) => `<th scope="col">${cell}</th>`).join('')}</tr></thead>
+<tbody>
+${rows.map(([first, ...cells]) => `<tr><th scope="row">${first}</th>${cells.map((cell) => `<td>${cell}</td>`).join('')}</tr>`).join('\n')}
+</tbody>
+</table></ubc-table>
+`
+const code = (text: string) => `<code>${escape(text)}</code>`
+
+const valueTable = (labelledBy: string, values: Entry[]) =>
+  table(labelledBy, ['Name', 'What it sets', 'Without a change'], values.map(({ name, description, default: value }) => [code(name), inline(description!), code(value!)]))
+
+/** What an element is for: the first sentence of its page. */
+const leadOf = (tagName: string) => /<p class="lead">(.*?\.)(?=\s|<)/.exec(read(`pages/${tagName}.html`))![1]!
+
+let count = 0
+/** The code of one file, with a button that copies all of it. */
+function codeOf(path: string): string {
+  const id = `code-${++count}`
+  const name = path.split('/').at(-1)!
+  return `<figure class="code">
+<figcaption><span>${name}</span> <button type="button" class="quiet" data-copy="${id}" aria-label="Copy ${name}" hidden>Copy</button></figcaption>
+<pre><code id="${id}">${escape(read(`examples/${path}`).trimEnd())}</code></pre>
+</figure>
+`
+}
+
+/** The scripts and stylesheets of its own that an example needs. For a page in a theme, that is the theme. */
+const partsOf = (path: string) =>
+  [...read(`examples/${path}`).matchAll(/(?:src|href)="([\w-]+\.(?:js|css)|\.\.\/[\w-]+\.css)"/g)].map((match) => posix.join(posix.dirname(path), match[1]!))
+
+function live(path: string, shape: string, words: string, isOpen: boolean): string {
+  // The page is the same in each theme, so only the theme is worth reading.
+  const codes = [...(path.startsWith('themes/') ? [] : [path]), ...partsOf(path)].map(codeOf).join('')
+  return `<section class="example">
+<h3>${words}</h3>
+<div class="live ${shape}"><iframe src="examples/${path}" title="Example: ${escape(words)}" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/${path}">Open this example alone</a></p>
+${isOpen ? codes : `<details>\n<summary>Show the code</summary>\n${codes}</details>\n`}</section>
+`
+}
+
+/** The parts of the reference of an element. A part with nothing in it is left out. */
+function reference(element: ElementDoc): string {
+  const part = (id: string, title: string, words: string, head: string[], entries: Entry[], row: (entry: Entry) => string[]) =>
+    entries.length ? `<h3 id="${id}">${title}</h3>\n${words && `<p>${words}</p>\n`}${table(id, head, entries.map(row))}` : ''
+  const type = (entry: Entry) => code(entry.type?.text.replace(/\s*\|\s*/g, ' | ') ?? '')
+  const properties = element.members.filter(({ kind }) => kind === 'field')
+  const methods = element.members.filter(({ kind }) => kind === 'method')
+  return `<h2 id="reference">Reference</h2>
+${part('attributes', 'Attributes', 'Write these in the HTML. A script changes them with <code>setAttribute</code>, <code>toggleAttribute</code> and <code>removeAttribute</code>. An attribute is not a property. For a <code>boolean</code>, write the name alone. With <code>="false"</code> it is still on.',
+    ['Name', 'Value', 'What it does'], element.attributes, (entry) => [code(entry.name), type(entry), inline(entry.description!)])}
+${part('properties', 'Properties', 'Set these in a script. An attribute with the same name does nothing.',
+    ['Name', 'Type', 'What it does'], properties, (entry) => [code(entry.name), type(entry), block(entry.description!)])}
+${part('methods', 'Methods', '', ['Name', 'What it does'], methods,
+    (entry) => [code(`${'static' in entry ? `customElements.get('${element.tagName}').` : ''}${entry.name}()`), block(entry.description!)])}
+${part('events', 'Events', 'Each event bubbles. Its data is in <code>event.detail</code>.',
+    ['Name', 'Type', 'When it happens'], element.events, (entry) => [code(entry.name), type(entry), inline(entry.description!)])}
+${part('slots', 'Slots', '', ['Slot', 'What goes in it'], element.slots, (entry) => [entry.name ? code(entry.name) : 'No name', inline(entry.description!)])}
+`
+}
+
+function look(element: ElementDoc, values: Value[]): string {
+  const layer = ({ name }: Entry) => values.find((value) => value.name === name)!.layer
+  const own = element.cssProperties.filter((entry) => layer(entry) === 'element')
+  const shared = element.cssProperties.filter((entry) => layer(entry) === 'shared')
+  const given = element.cssProperties.filter((entry) => layer(entry) === 'given')
+  const base = element.cssProperties.filter((entry) => layer(entry) === 'base')
+  const heads = (id: string, title: string, words: string, entries: Entry[]) =>
+    entries.length ? `<h3 id="${id}">${title}</h3>\n<p>${words}</p>\n${valueTable(id, entries)}` : ''
+  return `<h2 id="look">Change its look</h2>
+<p>Set a named value in your own stylesheet. <a href="look.html">The look</a> shows how, with an example.</p>
+${heads('own-values', `Values of ${element.tagName}`, 'Each one changes only this element.', own)}
+${heads('shared-values', 'Shared values that it uses', 'Each one also changes other parts of the page.', shared)}
+<h3 id="base-values">Base values that it uses</h3>
+<p>Each one changes the whole page. <a href="look.html#base">The look</a> tells what they set.</p>
+<p>${base.map(({ name }) => code(name)).join(', ')}</p>
+${heads('given-values', 'Values to read, and not to set', 'An element sets these for the elements inside it.', given)}
+${element.cssParts.length ? `<h3 id="parts">Parts</h3>
+<p>Use a part only when no named value does what you need. Write <code>${element.tagName}::part(${element.cssParts[0]!.name})</code> in your stylesheet.</p>
+${table('parts', ['Part', 'What it is'], element.cssParts.map((entry) => [code(entry.name), inline(entry.description!)]))}` : ''}
+`
+}
+
+const page = (file: string, title: string, content: string, elements: ElementDoc[]) => {
+  const link = (to: string, words: string) => `<li><a href="${to}">${words}</a></li>`
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${title}${file === 'index.html' ? '' : ', UBC Web Components'}</title>
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<ubc-app layout="side" name="UBC Web Components">
+<div slot="nav">
+<h2>Guides</h2>
+<ul>
+${link('index.html', 'Start')}
+${link('app.html', 'A whole app')}
+${link('look.html', 'The look')}
+${link('themes.html', 'Your own colours')}
+</ul>
+</div>
+<div slot="nav">
+<h2>Elements</h2>
+<ul>
+${elements.map(({ tagName }) => link(`${tagName}.html`, tagName)).join('\n')}
+</ul>
+</div>
+<article>
+${content.trim()}
+</article>
+</ubc-app>
+</body>
+</html>
+`
+}
+
+/** The order of the elements in the docs: the page, what it shows, and what people send. A new element is last until it is here. */
+const order = ['app', 'stage', 'chart', 'cards', 'table', 'message', 'choice', 'writing']
+
+/** Every file that this script makes, by its path. A test compares them with the files on the disk. */
+export async function build(): Promise<Map<string, string>> {
+  const files = new Map<string, string>()
+  const manifest = await makeManifest()
+  const place = ({ tagName }: ElementDoc) => (order.indexOf(tagName.replace('ubc-', '')) + 1) || Infinity
+  const elements = elementsOf(manifest).sort((a, b) => place(a) - place(b) || a.tagName.localeCompare(b.tagName))
+  const values = namedValues()
+  const examples = globSync('**/*.{html,js,css,json}', { cwd: join(root, 'examples') }).filter((path) => !path.startsWith('look/')).sort()
+  files.set('custom-elements.json', `${JSON.stringify(manifest, null, 2)}\n`)
+
+  // The examples in docs/ are the same pages, but they find theme.css and ubc.js with no server of their own.
+  for (const path of examples) {
+    if (path === 'whole/server.js') continue
+    const text = read(`examples/${path}`)
+    const dist = `${'../'.repeat(path.split('/').length + 1)}dist/`
+    const note = text.includes('src="/ui/ubc.js"') ? 'These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js.' : 'This address is for this folder only. In your app, write /ui/theme.css.'
+    files.set(`docs/examples/${path}`, text.replaceAll('="/ui/', `="${dist}`).replace(/^( *)(?=<link rel="stylesheet" href="\.\.\/)/m, `$1<!-- ${note} -->\n$1`))
+  }
+  for (const name of ['docs.css', 'docs.js']) files.set(`docs/${name}`, read(`pages/${name}`))
+
+  for (const source of globSync('pages/*.html', { cwd: root }).sort()) {
+    const file = source.split('/').at(-1)!
+    const words = read(source)
+    const element = elements.find(({ tagName }) => file === `${tagName}.html`)
+    count = 0
+    let shown = 0
+    const seen = new Set<string>()
+    const fill = (text: string) => text.replace(/^<!-- (\w+) ?(.*?) -->$/gm, (_, what: string, rest: string) => {
+      const [where = '', title = ''] = rest.split(' | ')
+      const [path = '', shape = 'wide'] = where.split(' ')
+      if (what === 'live') {
+        seen.add(path)
+        return live(path, shape, title, shown++ === 0 && element !== undefined)
+      }
+      if (what === 'code') return codeOf(path)
+      if (what === 'part') {
+        const lines = read(`examples/${where}`).split('\n').map((line) => line.trim())
+        const ends = rest.split(' | ').slice(1)
+        const parts = ends.filter((_, i) => i % 2 === 0).map((from, i) => {
+          const start = lines.findIndex((line) => line.includes(from))
+          return lines.slice(start, lines.findIndex((line, at) => at >= start && line.includes(ends[i * 2 + 1]!)) + 1).join('\n')
+        })
+        return `<pre><code>${escape(parts.join('\n\n'))}</code></pre>`
+      }
+      if (what === 'values') return valueTable(path, values.filter(({ layer }) => layer === path))
+      if (what === 'elements') return `<dl class="elements">\n${elements.map(({ tagName }) =>
+        `<div><dt><a href="${tagName}.html">${tagName}</a></dt><dd>${leadOf(tagName)}</dd></div>`).join('\n')}\n</dl>`
+      throw new Error(`${source}: there is no <!-- ${what} -->`)
+    })
+    let content = fill(words)
+    if (element) {
+      const name = element.tagName.replace('ubc-', '')
+      const others = examples.filter((path) => path.startsWith(`${name}/`) && path.endsWith('.html') && !seen.has(path))
+      const titleOf = (path: string) => /<title>(.*?)<\/title>/.exec(read(`examples/${path}`))![1]!
+      const isStage = (path: string) => read(`examples/${path}`).includes('<ubc-stage')
+      if (others.length) content += `\n<h2>More examples</h2>\n${others.map((path) => live(path, isStage(path) ? 'stage' : 'wide', titleOf(path), false)).join('')}`
+      content += `\n<h2 id="how">How it works</h2>\n${block(element.description)}\n${reference(element)}\n${look(element, values)}`
+    }
+    const title = /<h1>(.*?)<\/h1>/.exec(words)![1]!
+    files.set(`docs/${file}`, page(file, title, content, elements))
+  }
+  for (const { tagName } of elements) if (!files.has(`docs/${tagName}.html`)) throw new Error(`Write pages/${tagName}.html`)
+  return files
+}
+
+if (import.meta.main)
+  for (const [path, text] of await build()) {
+    mkdirSync(dirname(join(root, path)), { recursive: true })
+    writeFileSync(join(root, path), text)
+  }

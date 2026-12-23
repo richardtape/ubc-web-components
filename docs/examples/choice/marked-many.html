@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your result, Live poll</title>
+  <!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Live poll">
+    <ubc-choice name="feedback" kind="many">
+      <fieldset disabled>
+        <legend><h1>Which of these make warming stronger?</h1></legend>
+        <p data-mark="partly">Partly right. You found two of the three.</p>
+        <label><input type="checkbox" name="feedback" value="ice" checked> Sea ice melts, and dark water takes in more heat <small data-mark="right">You chose this. It is right.</small></label>
+        <label><input type="checkbox" name="feedback" value="vapour" checked> Warmer air holds more water vapour <small data-mark="right">You chose this. It is right.</small></label>
+        <label><input type="checkbox" name="feedback" value="permafrost"> Permafrost thaws and releases methane <small data-mark="right">Right, and you did not choose it.</small></label>
+        <label><input type="checkbox" name="feedback" value="radiation" checked> A warmer Earth sends more heat to space <small data-mark="wrong">You chose this. It is not right.</small></label>
+        <div data-explains="choice"><p>This one makes warming <strong>weaker</strong>.</p></div>
+        <div data-explains="question">
+          <p>A feedback makes warming stronger when its result causes more warming:</p>
+          <ul>
+            <li>less ice, so more heat stays</li>
+            <li>more water vapour, so more heat stays</li>
+            <li>more methane, so more heat stays</li>
+          </ul>
+        </div>
+      </fieldset>
+    </ubc-choice>
+    <p><a href="many.html">Try this question again</a></p>
+  </ubc-app>
+</body>
+</html>

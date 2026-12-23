@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How the class went, Live poll</title>
+  <!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Live poll">
+    <h1>How did today’s class go?</h1>
+    <form method="post" action="sent.html">
+      <ubc-choice name="sure" kind="rating" required>
+        <fieldset>
+          <legend>How sure are you that you can explain a climate feedback?</legend>
+          <label><input type="radio" name="sure" value="1"> 1 <small>Not sure</small></label>
+          <label><input type="radio" name="sure" value="2"> 2</label>
+          <label><input type="radio" name="sure" value="3"> 3</label>
+          <label><input type="radio" name="sure" value="4"> 4</label>
+          <label><input type="radio" name="sure" value="5"> 5 <small>Very sure</small></label>
+        </fieldset>
+      </ubc-choice>
+      <ubc-choice name="pace" kind="rating">
+        <fieldset>
+          <legend>How was the pace? <small>You can leave this one out.</small></legend>
+          <label><input type="radio" name="pace" value="1"> 1 <small>Much too slow</small></label>
+          <label><input type="radio" name="pace" value="2"> 2</label>
+          <label><input type="radio" name="pace" value="3"> 3</label>
+          <label><input type="radio" name="pace" value="4"> 4</label>
+          <label><input type="radio" name="pace" value="5"> 5</label>
+          <label><input type="radio" name="pace" value="6"> 6</label>
+          <label><input type="radio" name="pace" value="7"> 7</label>
+          <label><input type="radio" name="pace" value="8"> 8</label>
+          <label><input type="radio" name="pace" value="9"> 9</label>
+          <label><input type="radio" name="pace" value="10"> 10 <small>Much too fast</small></label>
+        </fieldset>
+      </ubc-choice>
+      <button>Send</button>
+    </form>
+  </ubc-app>
+</body>
+</html>

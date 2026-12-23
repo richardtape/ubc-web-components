@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Discussion, Climate and society</title>
+  <!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->
+  <link rel="stylesheet" href="../../../../dist/theme.css">
+  <link rel="stylesheet" href="../quiet-page.css">
+  <script src="../scheme.js"></script>
+  <script type="module" src="../../../../dist/ubc.js"></script>
+</head>
+<body>
+  <ubc-app layout="side" name="Climate and society" person="Ada Lee" sign-in="#signed-out" sign-out="#signed-out" aside-name="About this discussion">
+    <div slot="nav">
+      <a href="everything.html?page=week">This week</a>
+      <a href="everything.html">Discussion</a>
+      <a href="everything.html?page=grades">Grades</a>
+    </div>
+    <div slot="nav">
+      <h2>Your groups</h2>
+      <ul>
+        <li><a href="everything.html?group=tutorial">Tuesday tutorial</a></li>
+        <li><a href="everything.html?group=field-report">Field report, group 4</a></li>
+      </ul>
+    </div>
+
+    <h1>What would you measure first?</h1>
+    <p>You have one day on a glacier and one instrument. Say what you would measure, and why it matters most.</p>
+
+    <form>
+      <label for="answer">Your answer</label>
+      <textarea id="answer" name="answer"></textarea>
+      <button>Send my answer</button>
+    </form>
+
+    <h2>What others say</h2>
+    <p>“The temperature of the air near the ice. It tells us how much melts in a day.”</p>
+    <p>“How bright the surface is. Dark ice takes in more light, so it melts faster.”</p>
+
+    <div slot="aside">
+      <h2>How it works</h2>
+      <p>Send your answer first. Then reply to two other people by Thursday.</p>
+    </div>
+    <div slot="aside">
+      <h2>Your group</h2>
+      <p>Sam Okafor, Mei Tanaka, Luis Romero and you.</p>
+      <a href="everything.html?group=field-report">Open your group</a>
+    </div>
+
+    <p slot="footer">EOSC 340, winter term</p>
+    <a slot="footer" href="everything.html?page=accessibility">Accessibility</a>
+    <a slot="footer" href="everything.html?page=privacy">Privacy</a>
+  </ubc-app>
+</body>
+</html>

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Choose a time, Office hours</title>
+  <!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Office hours">
+    <form method="post" action="sent.html">
+      <ubc-choice name="time" kind="one" required>
+        <fieldset>
+          <legend><h1>Choose a time to meet</h1> <small>Each meeting is 15 minutes, in room 214.</small></legend>
+          <fieldset>
+            <legend>Tuesday 13 January</legend>
+            <label><input type="radio" name="time" value="13-1000"> 10:00</label>
+            <label><input type="radio" name="time" value="13-1015" disabled> 10:15 <small>Taken</small></label>
+            <label><input type="radio" name="time" value="13-1030"> 10:30</label>
+          </fieldset>
+          <fieldset>
+            <legend>Thursday 15 January</legend>
+            <label><input type="radio" name="time" value="15-1400" disabled> 14:00 <small>Taken</small></label>
+            <label><input type="radio" name="time" value="15-1415"> 14:15</label>
+            <label><input type="radio" name="time" value="15-1430" disabled> 14:30 <small>Only for graduate students</small></label>
+          </fieldset>
+        </fieldset>
+      </ubc-choice>
+      <button>Book this time</button>
+    </form>
+  </ubc-app>
+</body>
+</html>

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A bright colour</title>
+  <!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <link rel="stylesheet" href="bright.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Garden club" person="Ada Lee" sign-out="#sign-out">
+    <a slot="nav" href="bright.html">Plots</a>
+    <a slot="nav" href="#people">People</a>
+    <h1>Choose a plot</h1>
+    <p>Each plot is free until June. <a href="#rules">Read the rules</a> first.</p>
+    <form action="bright.html">
+      <label>Your name <input name="person"></label>
+      <button>Take a plot</button>
+      <button type="reset" class="quiet">Start again</button>
+    </form>
+  </ubc-app>
+</body>
+</html>

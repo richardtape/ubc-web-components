@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your results, week 3, Weekly quiz</title>
+  <!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Weekly quiz">
+    <h1>You have 1.5 of 3</h1>
+    <p>Week 3: Climate feedbacks. One answer is right, one is partly right, and one is not right.</p>
+    <ubc-choice name="gas" kind="one">
+      <fieldset disabled>
+        <legend><h2>Which gas contributes most to Earth’s natural greenhouse effect?</h2></legend>
+        <p data-mark="wrong">Not right.</p>
+        <label><input type="radio" name="gas" value="water"> Water vapour <small data-mark="right">Right, and you did not choose it.</small></label>
+        <label><input type="radio" name="gas" value="carbon-dioxide" checked> Carbon dioxide <small data-mark="wrong">You chose this. It is not right.</small></label>
+        <div data-explains="choice"><p>It is the main gas that people <em>add</em>, but there is much less of it in the air.</p></div>
+        <label><input type="radio" name="gas" value="methane"> Methane</label>
+        <label><input type="radio" name="gas" value="ozone"> Ozone</label>
+        <div data-explains="question">
+          <p>Water vapour causes about half of the natural greenhouse effect. Read <a href="https://www.ipcc.ch/report/ar6/wg1/">chapter 7 of the IPCC report</a>.</p>
+        </div>
+      </fieldset>
+    </ubc-choice>
+    <ubc-choice name="feedback" kind="many">
+      <fieldset disabled>
+        <legend><h2>Which of these make warming stronger?</h2></legend>
+        <p data-mark="partly">Partly right. You found two of the three.</p>
+        <label><input type="checkbox" name="feedback" value="ice" checked> Sea ice melts, and dark water takes in more heat <small data-mark="right">You chose this. It is right.</small></label>
+        <label><input type="checkbox" name="feedback" value="vapour" checked> Warmer air holds more water vapour <small data-mark="right">You chose this. It is right.</small></label>
+        <label><input type="checkbox" name="feedback" value="permafrost"> Permafrost thaws and releases methane <small data-mark="right">Right, and you did not choose it.</small></label>
+        <label><input type="checkbox" name="feedback" value="radiation" checked> A warmer Earth sends more heat to space <small data-mark="wrong">You chose this. It is not right.</small></label>
+        <div data-explains="choice"><p>This one makes warming <strong>weaker</strong>.</p></div>
+        <div data-explains="question">
+          <p>A feedback makes warming stronger when its result causes more warming:</p>
+          <ul>
+            <li>less ice, so more heat stays</li>
+            <li>more water vapour, so more heat stays</li>
+            <li>more methane, so more heat stays</li>
+          </ul>
+        </div>
+      </fieldset>
+    </ubc-choice>
+    <ubc-choice name="slow" kind="one">
+      <fieldset disabled>
+        <legend><h2>Which feedback takes centuries?</h2></legend>
+        <p data-mark="right">Right.</p>
+        <label><input type="radio" name="slow" value="vapour"> Water vapour</label>
+        <label><input type="radio" name="slow" value="ice-sheets" checked> Ice sheets <small data-mark="right">You chose this. It is right.</small></label>
+        <label><input type="radio" name="slow" value="clouds"> Clouds</label>
+        <div data-explains="question">
+          <p>An ice sheet is kilometres thick, so it melts slowly.</p>
+        </div>
+      </fieldset>
+    </ubc-choice>
+    <ubc-choice name="sure" kind="rating">
+      <fieldset disabled>
+        <legend><h2>How sure were you of these answers?</h2></legend>
+        <label><input type="radio" name="sure" value="1"> 1 <small>Not sure</small></label>
+        <label><input type="radio" name="sure" value="2"> 2</label>
+        <label><input type="radio" name="sure" value="3"> 3</label>
+        <label><input type="radio" name="sure" value="4" checked> 4</label>
+        <label><input type="radio" name="sure" value="5"> 5 <small>Very sure</small></label>
+        <div data-explains="question">
+          <p>You chose 4. Most of the class chose 2 or 3.</p>
+        </div>
+      </fieldset>
+    </ubc-choice>
+    <p><a href="quiz.html">Do the quiz again</a></p>
+  </ubc-app>
+</body>
+</html>

@@ -1,0 +1,1588 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "README.md",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "dist/ubc.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "name": "UbcApp",
+          "tagName": "ubc-app",
+          "description": "The frame of an app: a header, a link that skips it, links to the main pages, and the content of the page.\nWhen the links do not fit, they go behind a button with the word \"Menu\".",
+          "attributes": [
+            {
+              "name": "name",
+              "type": {
+                "text": "string"
+              },
+              "description": "The name of the app."
+            },
+            {
+              "name": "person",
+              "type": {
+                "text": "string"
+              },
+              "description": "The name of the person who is signed in. Leave it out, or empty, when nobody is."
+            },
+            {
+              "name": "sign-in",
+              "type": {
+                "text": "string"
+              },
+              "description": "The address of the page to sign in. The link shows when there is no `person`."
+            },
+            {
+              "name": "sign-out",
+              "type": {
+                "text": "string"
+              },
+              "description": "The address to sign out. The link shows when there is a `person`."
+            },
+            {
+              "name": "layout",
+              "type": {
+                "text": "\"top\" | \"side\""
+              },
+              "description": "Where the links are. \"side\" puts them in a column on the left. The default is \"top\"."
+            },
+            {
+              "name": "aside-name",
+              "type": {
+                "text": "string"
+              },
+              "description": "The name of the aside, for a person who uses a screen reader. The default is \"Details\"."
+            }
+          ],
+          "members": [],
+          "events": [],
+          "slots": [
+            {
+              "name": "",
+              "description": "The content of the page."
+            },
+            {
+              "name": "nav",
+              "description": "Links to the main pages: `<a slot=\"nav\" href=\"…\">`. A group of links is one element that holds a heading and links: `<div slot=\"nav\"><h2>…</h2><ul>…</ul></div>`. The link to this page gets `aria-current=\"page\"`, unless the app sets `aria-current` on a link itself. A link with a hash, such as `/#grades`, never gets it: the app sets it."
+            },
+            {
+              "name": "aside",
+              "description": "Things beside the content. They go below the content when there is little room. `class=\"join-code\"` on a paragraph or on a `<code>` makes a large code to join with."
+            },
+            {
+              "name": "footer",
+              "description": "The footer. Nothing shows when the slot is empty."
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "header",
+              "description": "The header."
+            },
+            {
+              "name": "content",
+              "description": "The area around the content."
+            }
+          ],
+          "cssProperties": [
+            {
+              "name": "--ubc-text-s",
+              "description": "Small words, such as a count.",
+              "default": "0.875rem"
+            },
+            {
+              "name": "--ubc-space-1",
+              "description": "Between a label and its input.",
+              "default": "0.25rem"
+            },
+            {
+              "name": "--ubc-space-2",
+              "description": "Between two buttons.",
+              "default": "0.5rem"
+            },
+            {
+              "name": "--ubc-space-3",
+              "description": "Between two paragraphs.",
+              "default": "1rem"
+            },
+            {
+              "name": "--ubc-space-4",
+              "description": "Between two parts of a page.",
+              "default": "1.5rem"
+            },
+            {
+              "name": "--ubc-space-5",
+              "description": "Above h2.",
+              "default": "2.5rem"
+            },
+            {
+              "name": "--ubc-space-6",
+              "description": "At the end of the page.",
+              "default": "4rem"
+            },
+            {
+              "name": "--ubc-radius",
+              "description": "The corners of controls and surfaces.",
+              "default": "0.25rem"
+            },
+            {
+              "name": "--ubc-color-page",
+              "description": "The background of the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#ffffff, #002145)"
+            },
+            {
+              "name": "--ubc-color-surface",
+              "description": "A quiet area on the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#e6edf5, #0c3059)"
+            },
+            {
+              "name": "--ubc-color-text",
+              "description": "Words, and the background of the header on a light page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#002145, #ffffff)"
+            },
+            {
+              "name": "--ubc-color-muted",
+              "description": "Words that matter less. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#47586e, #b9cbe0)"
+            },
+            {
+              "name": "--ubc-color-line",
+              "description": "A line between things, never the only sign of a control. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#c5d1df, #2f5078)"
+            },
+            {
+              "name": "--ubc-color-focus",
+              "description": "The ring around the thing that has the focus.",
+              "default": "var(--ubc-color-action)"
+            },
+            {
+              "name": "--ubc-page-width",
+              "description": "The widest that the content of a plain page becomes.",
+              "default": "64rem"
+            },
+            {
+              "name": "--ubc-heading-weight",
+              "description": "The weight of h1.",
+              "default": "800"
+            },
+            {
+              "name": "--ubc-subheading-letter-spacing",
+              "description": "The letter spacing of h2 and h3.",
+              "default": "-0.01em"
+            },
+            {
+              "name": "--ubc-header-background",
+              "description": "The header of ubc-app.",
+              "default": "light-dark(var(--ubc-color-text), var(--ubc-color-surface))"
+            },
+            {
+              "name": "--ubc-header-text",
+              "description": "The words, links and focus ring in the header.",
+              "default": "light-dark(var(--ubc-color-page), var(--ubc-color-text))"
+            },
+            {
+              "name": "--ubc-side-width",
+              "description": "The width of the column of ubc-app layout=\"side\".",
+              "default": "16rem"
+            },
+            {
+              "name": "--ubc-side-background",
+              "description": "The background of the column.",
+              "default": "var(--ubc-color-surface)"
+            },
+            {
+              "name": "--ubc-side-text",
+              "description": "The words, links and focus ring in the column.",
+              "default": "var(--ubc-color-text)"
+            },
+            {
+              "name": "--ubc-side-edge",
+              "description": "The thin line between the column and the content.",
+              "default": "transparent"
+            },
+            {
+              "name": "--ubc-side-current-background",
+              "description": "The link to this page, in the column and in a list of links in the aside.",
+              "default": "var(--ubc-color-text)"
+            },
+            {
+              "name": "--ubc-side-current-text",
+              "description": "The words of that link.",
+              "default": "var(--ubc-color-page)"
+            },
+            {
+              "name": "--ubc-side-current-edge",
+              "description": "The thick line at the start of that link.",
+              "default": "var(--ubc-side-current-background, var(--ubc-color-text))"
+            },
+            {
+              "name": "--ubc-aside-width",
+              "description": "The width of the aside of ubc-app.",
+              "default": "18rem"
+            },
+            {
+              "name": "--ubc-footer-background",
+              "description": "The footer of ubc-app.",
+              "default": "var(--ubc-color-page)"
+            },
+            {
+              "name": "--ubc-footer-text",
+              "description": "The words, links and focus ring in the footer.",
+              "default": "var(--ubc-color-muted)"
+            },
+            {
+              "name": "--ubc-footer-edge",
+              "description": "The thin line above the footer.",
+              "default": "var(--ubc-color-line)"
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "customElement": true,
+          "name": "UbcCards",
+          "tagName": "ubc-cards",
+          "description": "What people wrote, as a list. It fills a `<ubc-stage>`.\n\nThe words can be in any language. They are always shown as words, never as HTML.\n\nThe content of the element shows until `items` is set, and when the script does not load. Put a `<ul>` there, with each name in `<small>`.",
+          "attributes": [
+            {
+              "name": "moderate",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Adds a button to hide or show each card, and shows the hidden ones. Use it only on a page that the class does not see."
+            },
+            {
+              "name": "unit",
+              "type": {
+                "text": "string"
+              },
+              "description": "What people wrote, in the plural. The default is \"answers\". It changes \"New answers\" and \"No answers yet.\", and it is the name of the list."
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "items",
+              "type": {
+                "text": "{ id: string | number; text: string; by?: string | null; hidden?: boolean | 0 | 1 | null }[]"
+              },
+              "description": "The cards, in the order to show them. Send a page that the class sees only the cards that the class may see.\n`id` is a string or a number, and each card has its own. 1 and \"1\" are the same id.\nA card with `hidden` shows only with the attribute `moderate`. `false`, 0, `null` and no value mean that it is not hidden. Any other value hides it.\nWhen items have the same id and one of them is hidden, all of them are hidden, also when that one is not right.\nAn item that is not right is left out, and the others are drawn. A value that is not a list draws no cards.\nThe first list that has something in it is not announced. The cards that come after it are."
+            }
+          ],
+          "events": [
+            {
+              "name": "ubc-hide",
+              "type": {
+                "text": "CustomEvent<{ id: string | number, hidden: boolean }>"
+              },
+              "description": "A person pressed Hide or Show. `id` is as the app gave it last: a number stays a number. The card does not change until `items` says so. A double-click on one card, or a held key, sends one event. A second tap on Hide before `items` changes sends the same again."
+            },
+            {
+              "name": "ubc-refit",
+              "type": {
+                "text": "CustomEvent<null>"
+              },
+              "description": "The list needs more or less space. `<ubc-stage>` uses it."
+            }
+          ],
+          "slots": [
+            {
+              "name": "",
+              "description": "What shows until `items` is set."
+            },
+            {
+              "name": "empty",
+              "description": "What shows when there are no cards. The default is \"No answers yet.\""
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "list",
+              "description": "The list."
+            },
+            {
+              "name": "card",
+              "description": "One card."
+            }
+          ],
+          "cssProperties": [
+            {
+              "name": "--ubc-text-m",
+              "description": "Ordinary words.",
+              "default": "1rem"
+            },
+            {
+              "name": "--ubc-space-4",
+              "description": "Between two parts of a page.",
+              "default": "1.5rem"
+            },
+            {
+              "name": "--ubc-radius",
+              "description": "The corners of controls and surfaces.",
+              "default": "0.25rem"
+            },
+            {
+              "name": "--ubc-color-text",
+              "description": "Words, and the background of the header on a light page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#002145, #ffffff)"
+            },
+            {
+              "name": "--ubc-color-muted",
+              "description": "Words that matter less. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#47586e, #b9cbe0)"
+            },
+            {
+              "name": "--ubc-color-line",
+              "description": "A line between things, never the only sign of a control. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#c5d1df, #2f5078)"
+            },
+            {
+              "name": "--ubc-color-action",
+              "description": "Things to press, and links. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#0055b7, #8cc2ff)"
+            },
+            {
+              "name": "--ubc-color-focus",
+              "description": "The ring around the thing that has the focus.",
+              "default": "var(--ubc-color-action)"
+            },
+            {
+              "name": "--ubc-control-height",
+              "description": "The least height of a button and of an input. Keep it at 44 px or more.",
+              "default": "3rem"
+            },
+            {
+              "name": "--ubc-control-radius",
+              "description": "The corners of a button and of an input.",
+              "default": "var(--ubc-radius)"
+            },
+            {
+              "name": "--ubc-button-weight",
+              "description": "The weight of the words on a button.",
+              "default": "700"
+            },
+            {
+              "name": "--ubc-cards-column",
+              "description": "The least width of a column of ubc-cards. 100% always gives one column.",
+              "default": "17em"
+            },
+            {
+              "name": "--ubc-cards-weight",
+              "description": "The weight of what people wrote.",
+              "default": "600"
+            },
+            {
+              "name": "--ubc-cards-line",
+              "description": "The line above each card.",
+              "default": "var(--ubc-color-line)"
+            },
+            {
+              "name": "--ubc-cards-background",
+              "description": "The background of each card.",
+              "default": "transparent"
+            },
+            {
+              "name": "--ubc-cards-padding",
+              "description": "The space between the words of a card and its two sides. Write the unit.",
+              "default": "0px"
+            },
+            {
+              "name": "--ubc-cards-radius",
+              "description": "The corners of a card.",
+              "default": "0px"
+            },
+            {
+              "name": "--ubc-cards-gap",
+              "description": "The space between two cards: first above, then beside.",
+              "default": "0px 2em"
+            },
+            {
+              "name": "--ubc-stage-size",
+              "description": "Read only. The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies.",
+              "default": "var(--ubc-text-m)"
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "customElement": true,
+          "name": "UbcChart",
+          "tagName": "ubc-chart",
+          "description": "Bars that compare how many people gave each answer. Each bar has its label and its number in the open.\nOn a `<ubc-stage>` the chart fills the space, and its words are as large as the space allows.\n\nGive it `rows`, or put a table in it. Do not do both: the chart does not read its table after the app sets `rows`.",
+          "attributes": [
+            {
+              "name": "total",
+              "type": {
+                "text": "number"
+              },
+              "description": "The count that makes a full bar, such as the number of people. The default is the sum of the counts."
+            },
+            {
+              "name": "unit",
+              "type": {
+                "text": "string"
+              },
+              "description": "What is counted, in the plural. The default is \"answers\"."
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "rows",
+              "type": {
+                "text": "{ label: string; count: number }[]"
+              },
+              "description": "The bars, from top to bottom: a list of `{ label: string, count: number }`. Give all of them each time. A bar moves when its count is new.\nA count is a number of zero or more, or text with only digits, such as \"3\". The chart gives it back as a number.\nWith any other count, such as \"1,250\", \"3.5\" or `null`, the chart does not change, and the console says so."
+            }
+          ],
+          "events": [
+            {
+              "name": "ubc-refit",
+              "type": {
+                "text": "CustomEvent<null>"
+              },
+              "description": "The chart needs more or less space than before. `<ubc-stage>` uses this."
+            }
+          ],
+          "slots": [
+            {
+              "name": "",
+              "description": "A table with a label and a number in each row, such as `<tr><th scope=\"row\">Ozone</th><td>1</td></tr>`. It shows when the script does not load. The chart follows each change in it. A caption stays above the bars."
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "caption",
+              "description": "The caption of the table."
+            },
+            {
+              "name": "row",
+              "description": "A row: a bar and its words."
+            },
+            {
+              "name": "track",
+              "description": "The full length behind a bar."
+            },
+            {
+              "name": "bar",
+              "description": "The drawn part of a bar."
+            },
+            {
+              "name": "label",
+              "description": "The label of a row."
+            },
+            {
+              "name": "count",
+              "description": "The number of a row."
+            },
+            {
+              "name": "none",
+              "description": "The words that say that there are no answers yet."
+            }
+          ],
+          "cssProperties": [
+            {
+              "name": "--ubc-text-m",
+              "description": "Ordinary words.",
+              "default": "1rem"
+            },
+            {
+              "name": "--ubc-space-2",
+              "description": "Between two buttons.",
+              "default": "0.5rem"
+            },
+            {
+              "name": "--ubc-space-4",
+              "description": "Between two parts of a page.",
+              "default": "1.5rem"
+            },
+            {
+              "name": "--ubc-radius",
+              "description": "The corners of controls and surfaces.",
+              "default": "0.25rem"
+            },
+            {
+              "name": "--ubc-color-page",
+              "description": "The background of the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#ffffff, #002145)"
+            },
+            {
+              "name": "--ubc-color-muted",
+              "description": "Words that matter less. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#47586e, #b9cbe0)"
+            },
+            {
+              "name": "--ubc-color-line",
+              "description": "A line between things, never the only sign of a control. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#c5d1df, #2f5078)"
+            },
+            {
+              "name": "--ubc-color-action",
+              "description": "Things to press, and links. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#0055b7, #8cc2ff)"
+            },
+            {
+              "name": "--ubc-color-focus",
+              "description": "The ring around the thing that has the focus.",
+              "default": "var(--ubc-color-action)"
+            },
+            {
+              "name": "--ubc-chart-bar",
+              "description": "The drawn part of a bar. It has the hue of the action colour, at a brightness that words are easy to read on. In xyz-d65, y is that brightness, so every hue is safe.",
+              "default": "light-dark(color(from oklch(from var(--ubc-color-action) 0.65 min(c * 0.85, 0.145) h) xyz-d65 calc(x * 0.2723 / y) 0.2723 calc(z * 0.2723 / y)), color(from oklch(from var(--ubc-color-action) 0.55 min(c * 1.5, 0.156) h) xyz-d65 calc(x * 0.164 / y) 0.164 calc(z * 0.164 / y)))"
+            },
+            {
+              "name": "--ubc-chart-track",
+              "description": "The full length behind a bar.",
+              "default": "var(--ubc-color-page)"
+            },
+            {
+              "name": "--ubc-chart-edge",
+              "description": "The thin edge of the track.",
+              "default": "var(--ubc-color-line)"
+            },
+            {
+              "name": "--ubc-chart-bar-size",
+              "description": "The thickness of a bar, measured from the bottom of its row. 100% is a full band behind the words.",
+              "default": "100%"
+            },
+            {
+              "name": "--ubc-chart-bar-room",
+              "description": "The height below the words that is kept for the bar. Make it more than the size to put a line below the words.",
+              "default": "0px"
+            },
+            {
+              "name": "--ubc-chart-bar-radius",
+              "description": "The corners of the drawn part.",
+              "default": "0px"
+            },
+            {
+              "name": "--ubc-chart-row-height",
+              "description": "The least height of a row.",
+              "default": "3rem"
+            },
+            {
+              "name": "--ubc-chart-gap",
+              "description": "The space between two rows.",
+              "default": "max(0.3em, 0.5rem)"
+            },
+            {
+              "name": "--ubc-chart-radius",
+              "description": "The corners of the track.",
+              "default": "var(--ubc-radius)"
+            },
+            {
+              "name": "--ubc-chart-words-align",
+              "description": "Where the words are in a row that is taller than them. Use end for a line below the words.",
+              "default": "center"
+            },
+            {
+              "name": "--ubc-chart-words-inset",
+              "description": "The space between the words and each end of the track.",
+              "default": "max(0.8em, 1rem)"
+            },
+            {
+              "name": "--ubc-chart-label-weight",
+              "description": "The weight of a label.",
+              "default": "650"
+            },
+            {
+              "name": "--ubc-chart-count-weight",
+              "description": "The weight of a number.",
+              "default": "800"
+            },
+            {
+              "name": "--ubc-stage-size",
+              "description": "Read only. The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies.",
+              "default": "var(--ubc-text-m)"
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "customElement": true,
+          "name": "UbcChoice",
+          "tagName": "ubc-choice",
+          "description": "**The right answer must never be in a page that is still asking.** A student can read the source of a page. The\nserver marks the answer after the person sends it, and only then sends a page with marks. This element cannot mark an\nanswer itself. It closes a question that has marks, and then the form does not post the answer to that question.\n\nA question that a person answers by choosing. It makes large choices from the inputs inside it, which stay ordinary\ninputs: the form posts them, with the script and without it.\n\nPut a fieldset inside, with the question in its legend. A screen reader then says the question once, for the group.\nWith no fieldset, the element is the group: name it with `aria-labelledby` or `aria-label`.\n\nTo group the choices, such as times by day, put a fieldset with its own legend around each group, inside the first one.\nFor a choice that is not available, put `disabled` on its input, and say why in `<small>` in its label. For a group,\nput `disabled` on its fieldset, and say why in its legend.\n\nIn a rating, put the words of an end in `<small>` in its label: `<label><input …> 1 <small>Not sure</small></label>`.\n\n**After the answer is marked**, the server sends the question again, with the result in the HTML:\n- `<fieldset disabled>`. Nobody can change the answer, and a form does not post it again. To let a person try again,\n  the app links to a page that asks.\n- The result of the question, after the legend: `<p data-mark=\"partly\">Partly right.</p>`.\n- In the label of each choice that needs one, a mark: `<small data-mark=\"right\">You chose this. It is right.</small>`.\n  The mark says what the choice is: `right`, `partly` or `wrong`. Mark a right choice that the person did not choose too.\n  The words are the app's own, in its language and tone.\n- An explanation with any HTML: `<div data-explains=\"choice\">` after a label, or `<div data-explains=\"question\">` last.\n\nA rating asks for an opinion, so no number is right. It closes with `<fieldset disabled>`, shows the number that the\nperson chose, and can have an explanation, but no marks.\n\nTo show the result without a new page, change what is inside the element, and keep the element. A screen reader then\nsays the result once. If the focus was on a choice, it goes to the result.\n\nA script that changes an answer must send a `change` event from the input, or the message can be late.",
+          "attributes": [
+            {
+              "name": "name",
+              "type": {
+                "text": "string"
+              },
+              "description": "The name that the form posts. Give each input the same name. If one is different, the element changes it and warns."
+            },
+            {
+              "name": "kind",
+              "type": {
+                "text": "\"one\" | \"many\" | \"rating\""
+              },
+              "description": "`one` and `rating` need radio buttons, and `many` needs checkboxes. A rating has at most ten numbers, on one line. The default is `one`."
+            },
+            {
+              "name": "required",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "The form needs an answer. For `many`, that is at least one."
+            }
+          ],
+          "members": [],
+          "events": [],
+          "slots": [
+            {
+              "name": "",
+              "description": "A fieldset with a legend, and one `<label><input> words</label>` for each choice."
+            }
+          ],
+          "cssParts": [],
+          "cssProperties": [
+            {
+              "name": "--ubc-color-good",
+              "description": "What is right or saved.",
+              "default": "light-dark(#0b6b3a, #7fdba6)"
+            },
+            {
+              "name": "--ubc-color-warn",
+              "description": "What needs care.",
+              "default": "light-dark(#8a4b00, #ffca6b)"
+            },
+            {
+              "name": "--ubc-color-bad",
+              "description": "What failed, and a danger button.",
+              "default": "light-dark(#b3261e, #ffb0a8)"
+            },
+            {
+              "name": "--ubc-text-m",
+              "description": "Ordinary words.",
+              "default": "1rem"
+            },
+            {
+              "name": "--ubc-text-l",
+              "description": "H2, and a question.",
+              "default": "1.375rem"
+            },
+            {
+              "name": "--ubc-space-1",
+              "description": "Between a label and its input.",
+              "default": "0.25rem"
+            },
+            {
+              "name": "--ubc-space-2",
+              "description": "Between two buttons.",
+              "default": "0.5rem"
+            },
+            {
+              "name": "--ubc-space-3",
+              "description": "Between two paragraphs.",
+              "default": "1rem"
+            },
+            {
+              "name": "--ubc-space-4",
+              "description": "Between two parts of a page.",
+              "default": "1.5rem"
+            },
+            {
+              "name": "--ubc-space-5",
+              "description": "Above h2.",
+              "default": "2.5rem"
+            },
+            {
+              "name": "--ubc-radius",
+              "description": "The corners of controls and surfaces.",
+              "default": "0.25rem"
+            },
+            {
+              "name": "--ubc-color-surface",
+              "description": "A quiet area on the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#e6edf5, #0c3059)"
+            },
+            {
+              "name": "--ubc-color-text",
+              "description": "Words, and the background of the header on a light page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#002145, #ffffff)"
+            },
+            {
+              "name": "--ubc-color-muted",
+              "description": "Words that matter less. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#47586e, #b9cbe0)"
+            },
+            {
+              "name": "--ubc-color-line",
+              "description": "A line between things, never the only sign of a control. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#c5d1df, #2f5078)"
+            },
+            {
+              "name": "--ubc-color-control",
+              "description": "The edge of an input. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#5f7690, #8aa5c4)"
+            },
+            {
+              "name": "--ubc-color-action",
+              "description": "Things to press, and links. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#0055b7, #8cc2ff)"
+            },
+            {
+              "name": "--ubc-color-on-action",
+              "description": "Words on action, and on bad. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#ffffff, #002145)"
+            },
+            {
+              "name": "--ubc-color-focus",
+              "description": "The ring around the thing that has the focus.",
+              "default": "var(--ubc-color-action)"
+            },
+            {
+              "name": "--ubc-heading-weight",
+              "description": "The weight of h1.",
+              "default": "800"
+            },
+            {
+              "name": "--ubc-subheading-weight",
+              "description": "The weight of h2 and h3.",
+              "default": "var(--ubc-heading-weight, 800)"
+            },
+            {
+              "name": "--ubc-subheading-letter-spacing",
+              "description": "The letter spacing of h2 and h3.",
+              "default": "-0.01em"
+            },
+            {
+              "name": "--ubc-control-edge",
+              "description": "The edge of an input and of a quiet button.",
+              "default": "var(--ubc-color-control)"
+            },
+            {
+              "name": "--ubc-control-edge-width",
+              "description": "The thickness of that edge.",
+              "default": "2px"
+            },
+            {
+              "name": "--ubc-control-height",
+              "description": "The least height of a button and of an input. Keep it at 44 px or more.",
+              "default": "3rem"
+            },
+            {
+              "name": "--ubc-control-radius",
+              "description": "The corners of a button and of an input.",
+              "default": "var(--ubc-radius)"
+            },
+            {
+              "name": "--ubc-choice-background",
+              "description": "The background of a choice.",
+              "default": "var(--ubc-color-surface)"
+            },
+            {
+              "name": "--ubc-choice-edge",
+              "description": "The edge of a choice.",
+              "default": "var(--ubc-control-edge, var(--ubc-color-control))"
+            },
+            {
+              "name": "--ubc-choice-edge-width",
+              "description": "Its thickness. Four values set each side: 0 0 1px 0 is a line below.",
+              "default": "var(--ubc-control-edge-width, 2px)"
+            },
+            {
+              "name": "--ubc-choice-radius",
+              "description": "The corners of a choice.",
+              "default": "var(--ubc-control-radius, var(--ubc-radius))"
+            },
+            {
+              "name": "--ubc-choice-chosen-background",
+              "description": "The background of the chosen choice.",
+              "default": "var(--ubc-color-action)"
+            },
+            {
+              "name": "--ubc-choice-chosen-text",
+              "description": "The words of the chosen choice.",
+              "default": "var(--ubc-color-on-action)"
+            },
+            {
+              "name": "--ubc-choice-chosen-edge",
+              "description": "The edge of the chosen choice.",
+              "default": "var(--ubc-color-action)"
+            },
+            {
+              "name": "--ubc-choice-chosen-edge-width",
+              "description": "The thickness of that edge.",
+              "default": "var(--ubc-choice-edge-width, var(--ubc-control-edge-width, 2px))"
+            },
+            {
+              "name": "--ubc-choice-padding",
+              "description": "The space between the edge of a choice and its words, at both ends of the line.",
+              "default": "1rem"
+            },
+            {
+              "name": "--ubc-choice-gap",
+              "description": "The space between two choices.",
+              "default": "0.625rem"
+            },
+            {
+              "name": "--ubc-choice-weight",
+              "description": "The weight of the words of a choice.",
+              "default": "600"
+            },
+            {
+              "name": "--ubc-choice-chosen-weight",
+              "description": "The weight of the words of the chosen choice.",
+              "default": "var(--ubc-choice-weight, 600)"
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "customElement": true,
+          "name": "UbcMessage",
+          "tagName": "ubc-message",
+          "description": "What the page says to a person: it is saved, it failed, or there is nothing here yet.\n\nTo say something new, change the words. The same words again count as new: `message.textContent = 'Saved.'`.\nOr write the words in the page once, with `hidden`, and set `message.hidden = false` each time something is saved.",
+          "attributes": [
+            {
+              "name": "kind",
+              "type": {
+                "text": "\"empty\"|\"saved\"|\"failed\"|\"info\""
+              },
+              "description": "The default is \"info\". \"saved\" goes after 6 s, unless it holds a link, a button or another control. The time stops while the pointer or the focus is on it. It then sets its own `hidden`. New words, or `hidden = false`, show it again. \"failed\" stays until the page changes it, and a screen reader says it at once. \"empty\" is for a place with nothing in it. Put a heading first, then one sentence, then the button that starts."
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "hidden",
+              "type": {
+                "text": "boolean | 'until-found'"
+              },
+              "description": "Whether the message is hidden. A \"saved\" message sets this when its 6 s are over.\nSet it to `false` each time something is saved. A message that went shows again, and a screen reader says it.\nA \"saved\" message that still shows has all of its 6 s again, and is not said again.\nDo not set it in a function that draws the page again and again."
+            }
+          ],
+          "events": [],
+          "slots": [
+            {
+              "name": "",
+              "description": "The words. With no words, the message does not show."
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "box",
+              "description": "The box around the words."
+            }
+          ],
+          "cssProperties": [
+            {
+              "name": "--ubc-color-good",
+              "description": "What is right or saved.",
+              "default": "light-dark(#0b6b3a, #7fdba6)"
+            },
+            {
+              "name": "--ubc-color-bad",
+              "description": "What failed, and a danger button.",
+              "default": "light-dark(#b3261e, #ffb0a8)"
+            },
+            {
+              "name": "--ubc-space-3",
+              "description": "Between two paragraphs.",
+              "default": "1rem"
+            },
+            {
+              "name": "--ubc-space-4",
+              "description": "Between two parts of a page.",
+              "default": "1.5rem"
+            },
+            {
+              "name": "--ubc-radius",
+              "description": "The corners of controls and surfaces.",
+              "default": "0.25rem"
+            },
+            {
+              "name": "--ubc-color-page",
+              "description": "The background of the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#ffffff, #002145)"
+            },
+            {
+              "name": "--ubc-color-surface",
+              "description": "A quiet area on the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#e6edf5, #0c3059)"
+            },
+            {
+              "name": "--ubc-color-text",
+              "description": "Words, and the background of the header on a light page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#002145, #ffffff)"
+            },
+            {
+              "name": "--ubc-color-muted",
+              "description": "Words that matter less. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#47586e, #b9cbe0)"
+            },
+            {
+              "name": "--ubc-color-focus",
+              "description": "The ring around the thing that has the focus.",
+              "default": "var(--ubc-color-action)"
+            },
+            {
+              "name": "--ubc-heading-weight",
+              "description": "The weight of h1.",
+              "default": "800"
+            },
+            {
+              "name": "--ubc-heading-letter-spacing",
+              "description": "The letter spacing of h1.",
+              "default": "-0.028em"
+            },
+            {
+              "name": "--ubc-surface-radius",
+              "description": "The corners of a dialog or a surface.",
+              "default": "var(--ubc-radius)"
+            },
+            {
+              "name": "--ubc-message-background",
+              "description": "The background of ubc-message. The kind \"failed\" has the page colour and an edge. The kind \"empty\" has no box.",
+              "default": "var(--ubc-color-surface)"
+            },
+            {
+              "name": "--ubc-message-padding",
+              "description": "The space inside it.",
+              "default": "var(--ubc-space-3)"
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "customElement": true,
+          "name": "UbcStage",
+          "tagName": "ubc-stage",
+          "description": "A page for a projector. It fits its window with no scrolling, and makes its words as large as the space allows.\n\nIt is a whole page, so it does not work inside `<ubc-app>`.\n\nIt gives its size to its content as `--ubc-stage-size`. An element with parts in its own shadow root reads\n`var(--ubc-stage-size, var(--ubc-text-m))`. When that element needs more or less space than before, it sends the event `ubc-refit`.",
+          "attributes": [
+            {
+              "name": "scheme",
+              "type": {
+                "text": "\"light\"|\"dark\""
+              },
+              "description": "The colours. The default is \"light\", also when the computer uses dark colours."
+            }
+          ],
+          "members": [],
+          "events": [],
+          "slots": [
+            {
+              "name": "title",
+              "description": "The question, in a heading. A paragraph here is a smaller line below the question."
+            },
+            {
+              "name": "",
+              "description": "The answers. A chart or a table fills the space."
+            },
+            {
+              "name": "aside",
+              "description": "A line at the bottom, such as how to join. Put a code in `<code>`, or in an element with `class=\"join-code\"`, as in the aside of ubc-app."
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "title",
+              "description": "The area of the question."
+            },
+            {
+              "name": "content",
+              "description": "The area of the answers."
+            },
+            {
+              "name": "aside",
+              "description": "The line at the bottom."
+            }
+          ],
+          "cssProperties": [
+            {
+              "name": "--ubc-text-m",
+              "description": "Ordinary words.",
+              "default": "1rem"
+            },
+            {
+              "name": "--ubc-text-xl",
+              "description": "H1.",
+              "default": "clamp(2rem, 1.675rem + 1.33vw, 2.875rem)"
+            },
+            {
+              "name": "--ubc-text-stage",
+              "description": "The question on a projector.",
+              "default": "max(2.5rem, 1rem + min(4.4vw, 7.8vh))"
+            },
+            {
+              "name": "--ubc-space-4",
+              "description": "Between two parts of a page.",
+              "default": "1.5rem"
+            },
+            {
+              "name": "--ubc-color-page",
+              "description": "The background of the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#ffffff, #002145)"
+            },
+            {
+              "name": "--ubc-color-text",
+              "description": "Words, and the background of the header on a light page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#002145, #ffffff)"
+            },
+            {
+              "name": "--ubc-color-muted",
+              "description": "Words that matter less. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#47586e, #b9cbe0)"
+            },
+            {
+              "name": "--ubc-color-focus",
+              "description": "The ring around the thing that has the focus.",
+              "default": "var(--ubc-color-action)"
+            },
+            {
+              "name": "--ubc-heading-weight",
+              "description": "The weight of h1.",
+              "default": "800"
+            },
+            {
+              "name": "--ubc-heading-letter-spacing",
+              "description": "The letter spacing of h1.",
+              "default": "-0.028em"
+            },
+            {
+              "name": "--ubc-stage-columns",
+              "description": "The columns of ubc-stage. One column puts the question above its answers. Two put it beside them.",
+              "default": "minmax(0, 1fr)"
+            },
+            {
+              "name": "--ubc-stage-padding",
+              "description": "The space around the page of ubc-stage. In a small window it is always 1.5rem 1.25rem 0.",
+              "default": "4.5vh 4vw 0"
+            },
+            {
+              "name": "--ubc-stage-gap",
+              "description": "The space between the question and its answers: first when it is above them, then when it is beside them.",
+              "default": "3.5vh 5vw"
+            },
+            {
+              "name": "--ubc-stage-title-background",
+              "description": "A band behind the question, from the top of the window to 2.5vh below the words. Use it with one column, and with a gap of 4vh or more.",
+              "default": "transparent"
+            },
+            {
+              "name": "--ubc-stage-title-text",
+              "description": "The words of the question.",
+              "default": "var(--ubc-color-text)"
+            },
+            {
+              "name": "--ubc-stage-note-text",
+              "description": "The smaller line below the question.",
+              "default": "var(--ubc-color-muted)"
+            },
+            {
+              "name": "--ubc-stage-aside-align",
+              "description": "Where the parts of the line at the bottom are. Use start to put them together.",
+              "default": "space-between"
+            },
+            {
+              "name": "--ubc-stage-size",
+              "description": "Read only. The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies.",
+              "default": "var(--ubc-text-m)"
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "customElement": true,
+          "name": "UbcTable",
+          "tagName": "ubc-table",
+          "description": "A table that people can sort, filter and read on a phone. It improves the table inside it, or draws one from `columns` and `rows`.\n\nUse the table inside it when the server writes the rows, or when a cell has a link or a button. That table shows without the script too.\nUse `columns` and `rows` when a script has the data. Put `<table><caption>Bookings</caption></table>` inside to give that table a name.\n\nA value in `rows` is text, a number, `true`, `false`, a `Date` or nothing. `true` shows as \"Yes\" and `false` as \"No\".\n1 and 0 show as 1 and 0. SQLite gives them for true and false, so give `true` and `false` to show \"Yes\" and \"No\".\nA `Date` shows as in JSON: \"2026-01-09T18:15:00.000Z\". Write a date for people as text, and give the `Date` to `sort`.\n`null` and a value that is not there are an empty cell. Another value, such as a list, an object or `NaN`, is an empty cell too.\nThe console then names the column and the row, and that column has no sort button. The other rows and columns are as usual.\n\nWhen the table has little space, each row shows as a block, and each cell shows the name of its column.\n\nA column sorts when its order is certain: every cell is words, or a number in the same way, such as \"9.5\", \"95%\" or \"8/10\".\nAnother column has no sort button, and the console names it, with the first cell that is the reason. An empty cell is always last.\nDates such as \"2026-01-09\", \"2026-01-09 18:15:00\" and \"2026-01-09T18:15:00Z\" sort when a column has one way to write them.\nAll have a space or all have a T, and all have the same time zone or all have none.\nTo give a column an order, do one of these:\n- Say that it is numbers, with `number: true` or with `data-number` on its heading. A word such as \"excused\" is then after the numbers.\n- Give each cell its place, with `sort: \"otherKey\"` or with `data-sort`: `<td data-sort=\"2026-01-09\">January 9</td>`,\n  `<td data-sort=\"3.7\">A-</td>`. Do this for dates in words, days of the week and letter grades.\n\nA cell with an input, or with a picture and no words, has no order of its own. A picture beside words does not change their order. Give each cell in that column a `data-sort`: `<td data-sort=\"88\"><input value=\"88\"></td>`.\nWhen a person changes the control, set it again: `input.onchange = () => { input.closest('td').dataset.sort = input.value }`.\nWrite a decimal with a point, \"9.5\", in every language. \"1.200\" is read as 1.2, so do not write a point between thousands. Numbers from `rows` are always right.\n\nEach group of rows sorts by itself. A group is a `<tbody>`, or the rows below a row with words in its first cell only.\nWrite `<th scope=\"row\">` for a person, so a person with no grades is not a group. Put totals in a `<tfoot>`: another row sorts with the others.\nDo not use `rowspan` in the rows: such a table does not sort, filter or show blocks. It scrolls sideways.\n`number` and `data-number` also put the numbers at the end of their cells.\nWith `scroll`, a heading that is merged over the names and other columns lets the names scroll away.\n\nOn a `<ubc-stage>` it shows the table alone, because nobody can press a control on a projector.",
+          "attributes": [
+            {
+              "name": "sortable",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Each heading sorts its column. A third press gives the first order again."
+            },
+            {
+              "name": "filter",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "A search box finds the rows that have the words in one of their cells."
+            },
+            {
+              "name": "download",
+              "type": {
+                "text": "string"
+              },
+              "description": "The address of a file with the table, such as \"/results.csv\". The server makes the file."
+            },
+            {
+              "name": "scroll",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "The table keeps its columns in a small space, and scrolls sideways. The cells with `scope=\"row\"` stay in place. Use it for a table that people compare across many columns."
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "columns",
+              "type": {
+                "text": "{ key: string; label: string; number?: boolean; name?: boolean; sort?: string }[]"
+              },
+              "description": "The columns, from first to last: a list of `{ key, label }`. `key` is the name of the value in each row, and `label` is the heading.\nAdd `name: true` to the column that names its row, and `number: true` to a column of numbers.\nAdd `sort: \"startsAt\"` to sort a column by another value of the row, such as a date. Give each row that value, or `null` when it has none."
+            },
+            {
+              "kind": "field",
+              "name": "rows",
+              "type": {
+                "text": "Record<string, string | number | boolean | Date | null | undefined>[]"
+              },
+              "description": "The rows, from top to bottom: a list of objects with a value for each column. A value is a string, a number, a boolean, a `Date` or `null`. Give all of them each time. Give each row its own `id`, so a person keeps their place when the rows change."
+            }
+          ],
+          "events": [
+            {
+              "name": "ubc-refit",
+              "type": {
+                "text": "CustomEvent<null>"
+              },
+              "description": "The table needs more or less space than before. `<ubc-stage>` uses this."
+            }
+          ],
+          "slots": [
+            {
+              "name": "",
+              "description": "A `<table>` with a `<thead>`. Put `<th scope=\"row\">` in the cell that names its row."
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "tools",
+              "description": "The controls above the table."
+            },
+            {
+              "name": "search",
+              "description": "The search box."
+            },
+            {
+              "name": "sort",
+              "description": "The list of orders. It shows when each row is a block."
+            },
+            {
+              "name": "count",
+              "description": "The number of rows."
+            },
+            {
+              "name": "download",
+              "description": "The link to the file."
+            },
+            {
+              "name": "none",
+              "description": "The words that show when there are no rows."
+            }
+          ],
+          "cssProperties": [
+            {
+              "name": "--ubc-space-1",
+              "description": "Between a label and its input.",
+              "default": "0.25rem"
+            },
+            {
+              "name": "--ubc-space-2",
+              "description": "Between two buttons.",
+              "default": "0.5rem"
+            },
+            {
+              "name": "--ubc-space-3",
+              "description": "Between two paragraphs.",
+              "default": "1rem"
+            },
+            {
+              "name": "--ubc-space-4",
+              "description": "Between two parts of a page.",
+              "default": "1.5rem"
+            },
+            {
+              "name": "--ubc-radius",
+              "description": "The corners of controls and surfaces.",
+              "default": "0.25rem"
+            },
+            {
+              "name": "--ubc-color-page",
+              "description": "The background of the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#ffffff, #002145)"
+            },
+            {
+              "name": "--ubc-color-text",
+              "description": "Words, and the background of the header on a light page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#002145, #ffffff)"
+            },
+            {
+              "name": "--ubc-color-muted",
+              "description": "Words that matter less. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#47586e, #b9cbe0)"
+            },
+            {
+              "name": "--ubc-color-control",
+              "description": "The edge of an input. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#5f7690, #8aa5c4)"
+            },
+            {
+              "name": "--ubc-color-action",
+              "description": "Things to press, and links. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#0055b7, #8cc2ff)"
+            },
+            {
+              "name": "--ubc-color-focus",
+              "description": "The ring around the thing that has the focus.",
+              "default": "var(--ubc-color-action)"
+            },
+            {
+              "name": "--ubc-control-background",
+              "description": "The background of an input.",
+              "default": "var(--ubc-color-page)"
+            },
+            {
+              "name": "--ubc-control-edge",
+              "description": "The edge of an input and of a quiet button.",
+              "default": "var(--ubc-color-control)"
+            },
+            {
+              "name": "--ubc-control-edge-width",
+              "description": "The thickness of that edge.",
+              "default": "2px"
+            },
+            {
+              "name": "--ubc-control-height",
+              "description": "The least height of a button and of an input. Keep it at 44 px or more.",
+              "default": "3rem"
+            },
+            {
+              "name": "--ubc-control-radius",
+              "description": "The corners of a button and of an input.",
+              "default": "var(--ubc-radius)"
+            },
+            {
+              "name": "--ubc-button-weight",
+              "description": "The weight of the words on a button.",
+              "default": "700"
+            },
+            {
+              "name": "--ubc-button-quiet-text",
+              "description": "The words on a quiet button.",
+              "default": "var(--ubc-color-text)"
+            },
+            {
+              "name": "--ubc-table-stripe",
+              "description": "The background of every second row of a table. Use transparent for no stripes.",
+              "default": "var(--ubc-color-surface)"
+            },
+            {
+              "name": "--ubc-table-cell-padding",
+              "description": "The space above and below the words of a cell. On a stage it follows the size of the words.",
+              "default": "0.75rem"
+            },
+            {
+              "name": "--ubc-table-line",
+              "description": "The thin line below each row.",
+              "default": "transparent"
+            },
+            {
+              "name": "--ubc-table-inset",
+              "description": "The space between the words and the two sides of a table. Use 0px when a table has no stripes. Write the unit: 0px, not 0. In a box that scrolls it is at least 6px.",
+              "default": "min(0.75em, 2vw)"
+            },
+            {
+              "name": "--ubc-table-first-row-background",
+              "description": "The background of the first row, when its cells are headings. The corner is a part of the first row.",
+              "default": "transparent"
+            },
+            {
+              "name": "--ubc-table-first-row-text",
+              "description": "The words, links and quiet buttons in the first row.",
+              "default": "var(--ubc-color-text)"
+            },
+            {
+              "name": "--ubc-table-first-row-weight",
+              "description": "The weight of the words in the first row.",
+              "default": "800"
+            },
+            {
+              "name": "--ubc-table-first-row-line",
+              "description": "The line below the first row. With more than one row of headings, it is below the last one.",
+              "default": "var(--ubc-color-text)"
+            },
+            {
+              "name": "--ubc-table-first-row-line-width",
+              "description": "The thickness of that line.",
+              "default": "max(2px, 0.06em)"
+            },
+            {
+              "name": "--ubc-table-first-column-background",
+              "description": "The background of the first column, when its cells are headings. A stripe shows through it.",
+              "default": "transparent"
+            },
+            {
+              "name": "--ubc-table-first-column-text",
+              "description": "The words, links and quiet buttons in the first column.",
+              "default": "var(--ubc-color-text)"
+            },
+            {
+              "name": "--ubc-table-first-column-weight",
+              "description": "The weight of the words in the first column.",
+              "default": "650"
+            },
+            {
+              "name": "--ubc-table-first-column-line-width",
+              "description": "The thickness of a line beside the first column. The line has the colour of the words there.",
+              "default": "0px"
+            },
+            {
+              "name": "--ubc-table-scrolled-line",
+              "description": "The line beside the names of the rows, while other columns of ubc-table are under them.",
+              "default": "var(--ubc-color-control)"
+            },
+            {
+              "name": "--ubc-table-name-size",
+              "description": "Read only. The greatest width of the names of the rows in ubc-table with scroll.",
+              "default": "none"
+            },
+            {
+              "name": "--ubc-table-box-size",
+              "description": "Read only. The width of the box that a table scrolls in, for its caption.",
+              "default": "100%"
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "customElement": true,
+          "name": "UbcWriting",
+          "tagName": "ubc-writing",
+          "description": "An answer in a person's own words. It adds a count and a draft to the textarea inside it. That stays an ordinary\ntextarea: the form posts it, with the script and without it.\n\n**The count.** A character is what `maxlength` and `text.length` count, so an emoji is two or more. A form posts a\nnew line as two characters, so a server changes `\\r\\n` to `\\n` before it counts. The element removes `maxlength`: it\ncuts a long paste, and the person does not see that. All the words stay, and the form waits until they fit.\n\n**The draft.** `keep` keeps two things, for this address with its query, this `keep` and this `name`:\n- the *draft*, in this browser: words that were not sent;\n- one *copy*, in this tab, for one hour: the words that were sent, or an earlier draft. A newer copy replaces it.\n  While the box has other words, two buttons offer to put the copy back or to remove it. The offer does not show the words.\n\n| When | The box | The draft | The copy |\n|---|---|---|---|\n| a person writes | | is saved | stays, or is the earlier draft that was on offer |\n| a person puts words back | gets them | is these words | is the words that were in the box |\n| the form is sent, and the page closes | | is removed, if only white space changed after that | is the sent words |\n| the box was empty or not changed when the form was sent | | an earlier draft on offer is removed | stays, or is that draft |\n| a script or the browser stops the form | | stays | stays |\n| the page opens again | gets the draft | stays | is offered |\n| the server sends other words | stays | stays, and is offered | stays |\n| a person writes before the script loads | stays | is these words | is the old draft |\n| `clear()` | stays | is removed | is removed |\n| the form is reset | gets the server's words | is removed | is removed |\n| `keep`, `name` or the address changes | gets the other draft, if it is empty | stays with its own key | stays with its own key |\n| the back button shows the page after sign-out | opens again, with nothing of the first person | | |\n\n- A browser does not tell if sent words arrived. So the copy is offered after a good send too, if the box is empty.\n  Show the words that the server has, and there is no offer.\n- The sent words are worth more than an earlier draft, because the person chose to send them.\n- A script that sends the words itself calls `clear()` after its server has them. `form.submit()` sends no event, so\n  use `requestSubmit()`.\n\n**Sign-out on a computer that people share.** Write `autocomplete=\"off\"` on the textarea, or the browser puts the\nwords back by itself when a person goes back. Load ubc.js on the page that the person sees after sign-out, and add\nthe script below. It removes every draft and copy of this site, and the page needs no box.\n\n`customElements.whenDefined('ubc-writing').then((writing) => writing.clearAll())`\n\nAs a second protection, put the person in `keep`, such as `keep=\"week-3-4711\"`. Then the next person has other drafts.\n\nA script that changes the words must send an `input` event from the textarea, or the count and the draft are old.",
+          "attributes": [
+            {
+              "name": "name",
+              "type": {
+                "text": "string"
+              },
+              "description": "The name that the form posts. Give the textarea the same name. If it is different, the element changes it and warns."
+            },
+            {
+              "name": "max",
+              "type": {
+                "text": "number"
+              },
+              "description": "The most characters. The person sees how many are left."
+            },
+            {
+              "name": "keep",
+              "type": {
+                "text": "string"
+              },
+              "description": "Keeps a draft in this browser until the form is sent. Give each question its own `keep`."
+            }
+          ],
+          "members": [
+            {
+              "kind": "method",
+              "name": "clear",
+              "description": "Removes the draft and the copy of this box, for the present address and in this tab. The words stay in the box, and\nthe next key press saves them again. It never puts words in the box. For sign-out, use `clearAll`."
+            },
+            {
+              "kind": "method",
+              "name": "clearAll",
+              "static": true,
+              "description": "Removes every draft and every copy of this site from this browser. Call it when a person signs out, on any page.\nWords stay in a box that is open. An app that signs a person out without loading a page must empty its boxes too."
+            }
+          ],
+          "events": [],
+          "slots": [
+            {
+              "name": "",
+              "description": "A label and its textarea."
+            }
+          ],
+          "cssParts": [],
+          "cssProperties": [
+            {
+              "name": "--ubc-color-bad",
+              "description": "What failed, and a danger button.",
+              "default": "light-dark(#b3261e, #ffb0a8)"
+            },
+            {
+              "name": "--ubc-text-s",
+              "description": "Small words, such as a count.",
+              "default": "0.875rem"
+            },
+            {
+              "name": "--ubc-text-m",
+              "description": "Ordinary words.",
+              "default": "1rem"
+            },
+            {
+              "name": "--ubc-text-l",
+              "description": "H2, and a question.",
+              "default": "1.375rem"
+            },
+            {
+              "name": "--ubc-space-1",
+              "description": "Between a label and its input.",
+              "default": "0.25rem"
+            },
+            {
+              "name": "--ubc-space-2",
+              "description": "Between two buttons.",
+              "default": "0.5rem"
+            },
+            {
+              "name": "--ubc-space-4",
+              "description": "Between two parts of a page.",
+              "default": "1.5rem"
+            },
+            {
+              "name": "--ubc-space-5",
+              "description": "Above h2.",
+              "default": "2.5rem"
+            },
+            {
+              "name": "--ubc-radius",
+              "description": "The corners of controls and surfaces.",
+              "default": "0.25rem"
+            },
+            {
+              "name": "--ubc-color-text",
+              "description": "Words, and the background of the header on a light page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#002145, #ffffff)"
+            },
+            {
+              "name": "--ubc-color-muted",
+              "description": "Words that matter less. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#47586e, #b9cbe0)"
+            },
+            {
+              "name": "--ubc-color-control",
+              "description": "The edge of an input. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#5f7690, #8aa5c4)"
+            },
+            {
+              "name": "--ubc-color-focus",
+              "description": "The ring around the thing that has the focus.",
+              "default": "var(--ubc-color-action)"
+            },
+            {
+              "name": "--ubc-heading-weight",
+              "description": "The weight of h1.",
+              "default": "800"
+            },
+            {
+              "name": "--ubc-subheading-weight",
+              "description": "The weight of h2 and h3.",
+              "default": "var(--ubc-heading-weight, 800)"
+            },
+            {
+              "name": "--ubc-subheading-letter-spacing",
+              "description": "The letter spacing of h2 and h3.",
+              "default": "-0.01em"
+            },
+            {
+              "name": "--ubc-control-edge",
+              "description": "The edge of an input and of a quiet button.",
+              "default": "var(--ubc-color-control)"
+            },
+            {
+              "name": "--ubc-control-edge-width",
+              "description": "The thickness of that edge.",
+              "default": "2px"
+            },
+            {
+              "name": "--ubc-control-height",
+              "description": "The least height of a button and of an input. Keep it at 44 px or more.",
+              "default": "3rem"
+            },
+            {
+              "name": "--ubc-control-radius",
+              "description": "The corners of a button and of an input.",
+              "default": "var(--ubc-radius)"
+            },
+            {
+              "name": "--ubc-button-weight",
+              "description": "The weight of the words on a button.",
+              "default": "700"
+            },
+            {
+              "name": "--ubc-button-quiet-text",
+              "description": "The words on a quiet button.",
+              "default": "var(--ubc-color-text)"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "custom-element-definition",
+          "name": "ubc-app",
+          "declaration": {
+            "name": "UbcApp",
+            "module": "dist/ubc.js"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ubc-cards",
+          "declaration": {
+            "name": "UbcCards",
+            "module": "dist/ubc.js"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ubc-chart",
+          "declaration": {
+            "name": "UbcChart",
+            "module": "dist/ubc.js"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ubc-choice",
+          "declaration": {
+            "name": "UbcChoice",
+            "module": "dist/ubc.js"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ubc-message",
+          "declaration": {
+            "name": "UbcMessage",
+            "module": "dist/ubc.js"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ubc-stage",
+          "declaration": {
+            "name": "UbcStage",
+            "module": "dist/ubc.js"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ubc-table",
+          "declaration": {
+            "name": "UbcTable",
+            "module": "dist/ubc.js"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ubc-writing",
+          "declaration": {
+            "name": "UbcWriting",
+            "module": "dist/ubc.js"
+          }
+        }
+      ]
+    }
+  ]
+}
