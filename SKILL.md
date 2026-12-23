@@ -1,8 +1,8 @@
 ---
 name: ubc-web-components
-description: Use when you build or change a page of a class app, such as a poll, quiz, sign-up, grades, or results on a projector.
+description: Use when you build or change a page of a class app, such as a poll, quiz, sign-up, gradebook or projector page.
 ---
-`theme.css` styles ordinary HTML, and these elements improve it.
+`theme.css` styles ordinary HTML.
 
 ```js
 import { assetsDir } from 'ubc-web-components'
@@ -15,13 +15,13 @@ app.use('/ui', express.static(assetsDir))
 | Phone or laptop page | `ubc-app`; many pages: `layout="side"` |
 | Projector page | `ubc-stage` |
 | Count for each answer | `ubc-chart`: `rows` = `[{label, count}]` |
-| What people wrote | `ubc-cards`: `items` = `[{id, text, by}]` |
-| Records to sort | `ubc-table`: around a `<table>`, or `columns` and `rows` |
-| Saved, failed, nothing yet | `ubc-message kind="saved\|failed\|empty"` around the words. Remove `hidden` to show and announce it |
-| Choose: `one`, `many`, `rating` | `ubc-choice` |
+| What people wrote | `ubc-cards`: `items` = `[{id, text, by, hidden}]` |
+| Records to sort | `ubc-table` around a `<table>`, or `columns` and `rows` |
+| Saved, failed, nothing yet | `ubc-message kind="saved\|failed\|empty"` around the words. Remove `hidden` to show it |
+| Choose; show a marked quiz | `ubc-choice kind="one\|many\|rating"`. Marks: read `ubc-choice.html` |
 | Write an answer | `ubc-writing name="…" max="500"` around `<label>` and `<textarea>` |
 
-Inputs stay ordinary: the form posts them. For a choice that is full, write `disabled` on its input, and why in `<small>`.
+`node_modules/ubc-web-components/docs/` has a page for each element. `app.html` is a whole app.
 
 Phone:
 ```html
@@ -56,10 +56,10 @@ Phone:
 Laptop, after the same head:
 ```html
 <script type="module" src="laptop.js"></script>
-<ubc-app name="Class poll" person="Ada Lee" sign-out="/auth/logout">
+<ubc-app name="Class poll" person="Ada Lee">
   <a slot="nav" href="laptop.html">Results</a>
-  <a slot="nav" href="projector.html">Projector</a>
   <h1>Results</h1>
+  <ubc-message kind="failed" hidden>No results. Load the page again.</ubc-message>
   <ubc-table sortable></ubc-table>
 </ubc-app>
 ```
@@ -69,9 +69,11 @@ table.columns = [
   { key: 'label', label: 'Answer', name: true },
   { key: 'count', label: 'People', number: true },
 ]
-table.rows = await (await fetch('results.json')).json()
+const answer = await fetch('results.json').catch(() => ({}))
+if (answer.ok) table.rows = await answer.json()
+else document.querySelector('ubc-message').hidden = false
 ```
-Projector, after the same head:
+Projector, after the same head. Its script sets `rows` every two seconds:
 ```html
 <script type="module" src="projector.js"></script>
 <ubc-stage>
@@ -80,23 +82,14 @@ Projector, after the same head:
   <p slot="aside">Join at <strong>poll.example.ca</strong></p>
 </ubc-stage>
 ```
-```js
-const chart = document.querySelector('ubc-chart')
-async function update() {
-  const answer = await fetch('results.json')
-  if (answer.ok) chart.rows = await answer.json()
-}
-update()
-setInterval(update, 2000)
-```
+To hide cards: `<ubc-cards moderate>` on the presenter's page only. On `ubc-hide`, save `event.detail` (`{id, hidden}`). Set `items` again.
+
+Department colour: after `theme.css`, load `own.css` with `:root { --ubc-color-brand: #00703c }`. Run `npx ubc-check-theme own.css`.
 
 ## Mistakes
-1. Bars that mislead. A full bar is the sum. For 24 places in each row, write `total="24"`. When people choose several, it is the number of people.
-2. Data as an attribute. Set the property, and the whole list again after a change.
-3. `ubc-stage` in `ubc-app`. A stage is alone in the page. Its join address is public, not `location`.
-4. Secrets in a page: a right answer before the person answers, or words that a presenter hid.
-5. New HTML around a form while a person types, or after a failed send. The words are lost.
-
-Colours: load `own.css` after `theme.css`: `:root { --ubc-color-action: light-dark(#00703c, #9adbb8) }`. Then run `npx ubc-check-theme own.css`.
-
-Read the page of an element in `node_modules/ubc-web-components/docs/`, such as `ubc-table.html`. `app.html` is a whole app.
+1. A full bar is the sum. For 24 places in each row, set `total="24"`. When a person can choose more than one answer, set `total` to the number of people.
+2. Data as an attribute. Set the property. After a change, set the whole list again.
+3. `ubc-stage` in `ubc-app`. A stage is alone in the page. Write the public address to join. Do not read it from `location`.
+4. Secrets. Never send a right answer to a page that asks, or a hidden card to the class.
+5. Unsafe HTML. Escape the words of people that the server writes in it.
+6. New HTML around a form while a person types. The words are lost.

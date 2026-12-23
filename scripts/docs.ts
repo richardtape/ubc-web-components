@@ -135,7 +135,7 @@ ${table('parts', ['Part', 'What it is'], element.cssParts.map((entry) => [code(e
 }
 
 const page = (file: string, title: string, content: string, elements: ElementDoc[]) => {
-  const link = (to: string, words: string) => `<li><a href="${to}"${to === file ? ' aria-current="page"' : ''}>${words}</a></li>`
+  const link = (to: string, words: string) => `<li><a href="${to}">${words}</a></li>`
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -148,22 +148,25 @@ const page = (file: string, title: string, content: string, elements: ElementDoc
   <script type="module" src="docs.js"></script>
 </head>
 <body>
-<ubc-app name="UBC Web Components">
-<a slot="nav" href="index.html">Start</a>
-<a slot="nav" href="app.html">A whole app</a>
-<a slot="nav" href="look.html">The look</a>
-<a slot="nav" href="themes.html">Your own colours</a>
-<div class="columns">
-<article>
-${content.trim()}
-</article>
-<nav aria-label="Elements">
+<ubc-app layout="side" name="UBC Web Components">
+<div slot="nav">
+<h2>Guides</h2>
+<ul>
+${link('index.html', 'Start')}
+${link('app.html', 'A whole app')}
+${link('look.html', 'The look')}
+${link('themes.html', 'Your own colours')}
+</ul>
+</div>
+<div slot="nav">
 <h2>Elements</h2>
 <ul>
 ${elements.map(({ tagName }) => link(`${tagName}.html`, tagName)).join('\n')}
 </ul>
-</nav>
 </div>
+<article>
+${content.trim()}
+</article>
 </ubc-app>
 </body>
 </html>
@@ -184,7 +187,7 @@ export async function build(): Promise<Map<string, string>> {
   files.set('custom-elements.json', `${JSON.stringify(manifest, null, 2)}\n`)
 
   // The examples in docs/ are the same pages, but they find theme.css and ubc.js with no server of their own.
-  for (const path of examples) if (path !== 'whole/server.js') files.set(`docs/examples/${path}`, read(`examples/${path}`).replaceAll('="/ui/', '="../../../dist/'))
+  for (const path of examples) if (path !== 'whole/server.js') files.set(`docs/examples/${path}`, read(`examples/${path}`).replaceAll('="/ui/', '="../../../dist/').replace(/^( *)(?=<link rel="stylesheet" href="\.\.\/)/m, '$1<!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->\n$1'))
   for (const name of ['docs.css', 'docs.js']) files.set(`docs/${name}`, read(`pages/${name}`))
 
   for (const source of globSync('pages/*.html', { cwd: root }).sort()) {

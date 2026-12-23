@@ -40,7 +40,8 @@ for (const frame of document.querySelectorAll('.live iframe')) {
   const isLarge = box.matches('.stage, .laptop')
   const fit = () => {
     if (isLarge) {
-      const isSmall = box.clientWidth >= 480 // a phone shows the page as a phone does
+      // A button of 44 px is 24 px or more in the small picture. With less room, the page shows as on a phone.
+      const isSmall = box.clientWidth >= 700
       box.classList.toggle('is-small', isSmall)
       if (isSmall) box.style.setProperty('--scale', box.clientWidth / 1280)
     }

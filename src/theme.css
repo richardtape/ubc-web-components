@@ -93,9 +93,9 @@ Layer 3: one element
   --ubc-choice-chosen-weight | var(--ubc-choice-weight, 600) | The weight of the words of the chosen choice.
 
 An element sets these values for the elements inside it. Read them, and do not set them.
-  --ubc-stage-size | var(--ubc-text-m) | The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies.
-  --ubc-table-name-size | none | The greatest width of the names of the rows in ubc-table with scroll.
-  --ubc-table-box-size | 100% | The width of the box that a table scrolls in, for its caption.
+  --ubc-stage-size | var(--ubc-text-m) | Read only. The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies.
+  --ubc-table-name-size | none | Read only. The greatest width of the names of the rows in ubc-table with scroll.
+  --ubc-table-box-size | 100% | Read only. The width of the box that a table scrolls in, for its caption.
 */
 
 @layer ubc {

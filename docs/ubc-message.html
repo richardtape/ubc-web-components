@@ -10,18 +10,36 @@
   <script type="module" src="docs.js"></script>
 </head>
 <body>
-<ubc-app name="UBC Web Components">
-<a slot="nav" href="index.html">Start</a>
-<a slot="nav" href="app.html">A whole app</a>
-<a slot="nav" href="look.html">The look</a>
-<a slot="nav" href="themes.html">Your own colours</a>
-<div class="columns">
+<ubc-app layout="side" name="UBC Web Components">
+<div slot="nav">
+<h2>Guides</h2>
+<ul>
+<li><a href="index.html">Start</a></li>
+<li><a href="app.html">A whole app</a></li>
+<li><a href="look.html">The look</a></li>
+<li><a href="themes.html">Your own colours</a></li>
+</ul>
+</div>
+<div slot="nav">
+<h2>Elements</h2>
+<ul>
+<li><a href="ubc-app.html">ubc-app</a></li>
+<li><a href="ubc-stage.html">ubc-stage</a></li>
+<li><a href="ubc-chart.html">ubc-chart</a></li>
+<li><a href="ubc-cards.html">ubc-cards</a></li>
+<li><a href="ubc-table.html">ubc-table</a></li>
+<li><a href="ubc-message.html">ubc-message</a></li>
+<li><a href="ubc-choice.html">ubc-choice</a></li>
+<li><a href="ubc-writing.html">ubc-writing</a></li>
+</ul>
+</div>
 <article>
 <h1>ubc-message</h1>
 <p class="lead">What the page says to a person: it is saved, it failed, or there is nothing here yet. A screen reader says it too.</p>
 <h2 id="not">When not to use it</h2>
 <ul>
-<li>Do not use it for a wrong answer in a form. The browser and <a href="ubc-choice.html">ubc-choice</a> already show that beside the answer.</li>
+<li>Do not use it for an answer that is missing or too long. The form already says that beside the answer.</li>
+<li>Do not use it for the result of a quiz. <a href="ubc-choice.html#marked">ubc-choice</a> shows if an answer is right.</li>
 <li>Do not use it for ordinary text. Write a paragraph.</li>
 <li>Do not use it to ask a question. Use a <code>&lt;dialog&gt;</code>.</li>
 </ul>
@@ -54,9 +72,10 @@
 <h2 id="show">Show a message from a script</h2>
 <ol>
 <li>Write the message in the page, with its words inside it and with <code>hidden</code>.</li>
-<li>Take away <code>hidden</code> when it is time: <code>message.hidden = false</code>. A screen reader then says the words.</li>
+<li>If it has something new to say, change its text.</li>
+<li>Remove <code>hidden</code>: <code>message.hidden = false</code>. The message shows, and a screen reader says it.</li>
 </ol>
-<p>To change what it says, change its text. <a href="app.html#fails">A whole app</a> has an example for a send that fails.</p>
+<p>A <code>saved</code> message sets its own <code>hidden</code> when it goes away. So you can remove <code>hidden</code> again, each time. <a href="app.html#fails">A whole app</a> has an example for a send that fails.</p>
 <h2 id="kinds">The four kinds</h2>
 <ul>
 <li><code>failed</code>: say what happened, and what to do now. It stays.</li>
@@ -278,20 +297,6 @@ document.querySelector('form').addEventListener('submit', (event) =&gt; {
 </tbody>
 </table></ubc-table>
 </article>
-<nav aria-label="Elements">
-<h2>Elements</h2>
-<ul>
-<li><a href="ubc-app.html">ubc-app</a></li>
-<li><a href="ubc-stage.html">ubc-stage</a></li>
-<li><a href="ubc-chart.html">ubc-chart</a></li>
-<li><a href="ubc-cards.html">ubc-cards</a></li>
-<li><a href="ubc-table.html">ubc-table</a></li>
-<li><a href="ubc-message.html" aria-current="page">ubc-message</a></li>
-<li><a href="ubc-choice.html">ubc-choice</a></li>
-<li><a href="ubc-writing.html">ubc-writing</a></li>
-</ul>
-</nav>
-</div>
 </ubc-app>
 </body>
 </html>

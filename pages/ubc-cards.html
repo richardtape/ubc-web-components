@@ -8,19 +8,22 @@
 </ul>
 <h2 id="smallest">The smallest example</h2>
 <!-- live cards/smallest.html wide | Two questions -->
+<p>An <code>id</code> is a string or a number. Give each card its own, and keep it the same each time.</p>
 <h2 id="hide">Hide a card</h2>
 <p>Write <code>moderate</code> only on the page of the presenter. Each card then has a Hide or a Show button.</p>
 <ol>
-<li>Listen for <code>ubc-hide</code>. It has the <code>id</code> of the card, and <code>hidden</code>.</li>
+<li>Listen for <code>ubc-hide</code>. Its <code>event.detail</code> has the <code>id</code> of the card, as you gave it, and <code>hidden</code>.</li>
 <li>Send the change to your server.</li>
 <li>Set <code>items</code> to the new list from your server. The card changes only then.</li>
 </ol>
-<p>Keep a hidden card in the list of the presenter, with <code>hidden: true</code>. Do not take it away: the presenter could not show it again.</p>
+<p>Keep a hidden card in the list of the presenter, with <code>hidden: true</code>. If you remove it, the presenter cannot show it again.</p>
 <!-- live cards/presenter.html wide | The page of the presenter -->
 <h2 id="projector">On a projector</h2>
 <ul>
-<li>Never send a hidden card to the projector page. Take it out on the server, because people can read the data of a page.</li>
+<li>Never send a hidden card to the projector page. Remove it on the server, because people can read the data of a page.</li>
 <li>Leave out <code>by</code>, unless the class expects to see names.</li>
+<li>Send about six to eight short cards, with the newest first. More cards do not fit, and nobody can scroll a projector from a seat.</li>
+<li>Say in the aside how many answers there are, so that people know that theirs arrived.</li>
 </ul>
 <!-- live cards/projector.html stage | The page for the room -->
 <!-- live cards/live.html stage | The first answers arrive -->

@@ -18,9 +18,17 @@
 </ol>
 
 <h2 id="server">The server</h2>
-<p>The server sends files, takes answers and gives the results as data. It never puts the words of people in HTML, so it has nothing to escape.</p>
+<p>The server sends files, takes answers and gives the results as data. The pages show the words of people as data, and the elements never read data as HTML.</p>
 <!-- code whole/server.js -->
 <p>This example has no sign-in, so anyone can open each page. In your app, check on the server who can see the laptop page and its data.</p>
+
+<h3 id="escape">Words of people in HTML</h3>
+<p>When the server puts words in HTML itself, a person can write a tag there. Another person's browser then runs it. So put all such words through <code>escape</code>, as the page for a wrong address does.</p>
+<ul>
+<li>Do this for names, answers, addresses and all that came from a browser.</li>
+<li>Put the escaped words between tags, or in an attribute with quotes.</li>
+<li>Keep the policy header too. It stops a script from another site, and a script in the HTML.</li>
+</ul>
 
 <h2 id="phone">The phone</h2>
 <p>A phone page has one form and one button. The form is an ordinary form, so it also works when the script does not load.</p>
@@ -39,13 +47,14 @@
 <p>The server takes these answers with no change. When the form has a <code>ubc-writing</code> with <code>keep</code>, call its <code>clear()</code> after a good send.</p>
 
 <h2 id="projector">The projector</h2>
-<p>A projector page is a <code>ubc-stage</code> alone in the page. It fits the screen, so nobody scrolls.</p>
+<p>A projector page is a <code>ubc-stage</code> alone in the page. It fits the screen when it shows one main thing.</p>
 <!-- live whole/projector.html stage | Results for the room -->
 <p>The script asks for new results every two seconds, and sets <code>rows</code> each time. The chart moves only the bars that changed.</p>
 <p>Replace <code>poll.example.ca</code> with the public address of your app.</p>
+<p>When a page changes often beside other things to read, add a Pause button. <a href="ubc-chart.html#rows">The live chart</a> has one.</p>
 
 <h2 id="laptop">The laptop</h2>
-<p>A laptop page can show more, and it has links to the other pages. Put the most important thing first.</p>
+<p>A laptop page can show more, and can have links to other pages. Put the most important thing first.</p>
 <!-- live whole/laptop.html wide | Results for the instructor -->
 
 <h2 id="updates">When an app updates often</h2>

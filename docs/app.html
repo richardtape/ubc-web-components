@@ -10,12 +10,29 @@
   <script type="module" src="docs.js"></script>
 </head>
 <body>
-<ubc-app name="UBC Web Components">
-<a slot="nav" href="index.html">Start</a>
-<a slot="nav" href="app.html">A whole app</a>
-<a slot="nav" href="look.html">The look</a>
-<a slot="nav" href="themes.html">Your own colours</a>
-<div class="columns">
+<ubc-app layout="side" name="UBC Web Components">
+<div slot="nav">
+<h2>Guides</h2>
+<ul>
+<li><a href="index.html">Start</a></li>
+<li><a href="app.html">A whole app</a></li>
+<li><a href="look.html">The look</a></li>
+<li><a href="themes.html">Your own colours</a></li>
+</ul>
+</div>
+<div slot="nav">
+<h2>Elements</h2>
+<ul>
+<li><a href="ubc-app.html">ubc-app</a></li>
+<li><a href="ubc-stage.html">ubc-stage</a></li>
+<li><a href="ubc-chart.html">ubc-chart</a></li>
+<li><a href="ubc-cards.html">ubc-cards</a></li>
+<li><a href="ubc-table.html">ubc-table</a></li>
+<li><a href="ubc-message.html">ubc-message</a></li>
+<li><a href="ubc-choice.html">ubc-choice</a></li>
+<li><a href="ubc-writing.html">ubc-writing</a></li>
+</ul>
+</div>
 <article>
 <h1>A whole app</h1>
 <p class="lead">This is a small class poll with one server and four pages. Copy it, then change the words and the data.</p>
@@ -37,13 +54,21 @@
 </ol>
 
 <h2 id="server">The server</h2>
-<p>The server sends files, takes answers and gives the results as data. It never puts the words of people in HTML, so it has nothing to escape.</p>
+<p>The server sends files, takes answers and gives the results as data. The pages show the words of people as data, and the elements never read data as HTML.</p>
 <figure class="code">
 <figcaption><span>server.js</span> <button type="button" class="quiet" data-copy="code-1" aria-label="Copy server.js" hidden>Copy</button></figcaption>
 <pre><code id="code-1">import express from 'express'
 import { assetsDir } from 'ubc-web-components'
 
+// Words that a person wrote, or an address, can have a tag in them. Put them through this before they go in HTML.
+const escape = (text) =&gt; String(text).replace(/[&amp;&lt;&gt;&quot;']/g, (mark) =&gt; `&amp;#${mark.charCodeAt()};`)
+
 const app = express()
+app.use((request, response, next) =&gt; {
+  // The browser loads files from this app only, and runs no script that is written in the HTML.
+  response.set('Content-Security-Policy', &quot;default-src 'self'&quot;)
+  next()
+})
 app.use('/ui', express.static(assetsDir))
 app.use(express.static('pages'))
 app.use(express.urlencoded({ extended: false }))
@@ -70,10 +95,30 @@ app.get('/results.json', (request, response) =&gt; {
   response.json(rows)
 })
 
+// A wrong address comes here. The page shows it, so it is escaped.
+app.use((request, response) =&gt; {
+  response.status(404).send(`&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width&quot;&gt;
+&lt;title&gt;No such page&lt;/title&gt;
+&lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+&lt;h1&gt;There is no such page&lt;/h1&gt;
+&lt;p&gt;We looked for ${escape(request.originalUrl)}&lt;/p&gt;`)
+})
+
 app.listen(process.env.PORT ?? 3000)</code></pre>
 </figure>
 
 <p>This example has no sign-in, so anyone can open each page. In your app, check on the server who can see the laptop page and its data.</p>
+
+<h3 id="escape">Words of people in HTML</h3>
+<p>When the server puts words in HTML itself, a person can write a tag there. Another person's browser then runs it. So put all such words through <code>escape</code>, as the page for a wrong address does.</p>
+<ul>
+<li>Do this for names, answers, addresses and all that came from a browser.</li>
+<li>Put the escaped words between tags, or in an attribute with quotes.</li>
+<li>Keep the policy header too. It stops a script from another site, and a script in the HTML.</li>
+</ul>
 
 <h2 id="phone">The phone</h2>
 <p>A phone page has one form and one button. The form is an ordinary form, so it also works when the script does not load.</p>
@@ -214,7 +259,7 @@ form.addEventListener('submit', async (event) =&gt; {
 <p>The server takes these answers with no change. When the form has a <code>ubc-writing</code> with <code>keep</code>, call its <code>clear()</code> after a good send.</p>
 
 <h2 id="projector">The projector</h2>
-<p>A projector page is a <code>ubc-stage</code> alone in the page. It fits the screen, so nobody scrolls.</p>
+<p>A projector page is a <code>ubc-stage</code> alone in the page. It fits the screen when it shows one main thing.</p>
 <section class="example">
 <h3>Results for the room</h3>
 <div class="live stage"><iframe src="examples/whole/projector.html" title="Example: Results for the room" loading="lazy"></iframe></div>
@@ -241,8 +286,9 @@ form.addEventListener('submit', async (event) =&gt; {
 <figcaption><span>projector.js</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy projector.js" hidden>Copy</button></figcaption>
 <pre><code id="code-7">const chart = document.querySelector('ubc-chart')
 async function update() {
-  const answer = await fetch('results.json')
-  if (answer.ok) chart.rows = await answer.json()
+  // When a request fails, the chart keeps its last results, and the next request comes in two seconds.
+  const answer = await fetch('results.json').catch(() =&gt; undefined)
+  if (answer?.ok) chart.rows = await answer.json()
 }
 update()
 setInterval(update, 2000)</code></pre>
@@ -252,9 +298,10 @@ setInterval(update, 2000)</code></pre>
 
 <p>The script asks for new results every two seconds, and sets <code>rows</code> each time. The chart moves only the bars that changed.</p>
 <p>Replace <code>poll.example.ca</code> with the public address of your app.</p>
+<p>When a page changes often beside other things to read, add a Pause button. <a href="ubc-chart.html#rows">The live chart</a> has one.</p>
 
 <h2 id="laptop">The laptop</h2>
-<p>A laptop page can show more, and it has links to the other pages. Put the most important thing first.</p>
+<p>A laptop page can show more, and can have links to other pages. Put the most important thing first.</p>
 <section class="example">
 <h3>Results for the instructor</h3>
 <div class="live wide"><iframe src="examples/whole/laptop.html" title="Example: Results for the instructor" loading="lazy"></iframe></div>
@@ -271,10 +318,10 @@ setInterval(update, 2000)</code></pre>
 &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
 &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
 &lt;script type=&quot;module&quot; src=&quot;laptop.js&quot;&gt;&lt;/script&gt;
-&lt;ubc-app name=&quot;Class poll&quot; person=&quot;Ada Lee&quot; sign-out=&quot;/auth/logout&quot;&gt;
+&lt;ubc-app name=&quot;Class poll&quot; person=&quot;Ada Lee&quot;&gt;
   &lt;a slot=&quot;nav&quot; href=&quot;laptop.html&quot;&gt;Results&lt;/a&gt;
-  &lt;a slot=&quot;nav&quot; href=&quot;projector.html&quot;&gt;Projector&lt;/a&gt;
   &lt;h1&gt;Results&lt;/h1&gt;
+  &lt;ubc-message kind=&quot;failed&quot; hidden&gt;No results. Load the page again.&lt;/ubc-message&gt;
   &lt;ubc-table sortable&gt;&lt;/ubc-table&gt;
 &lt;/ubc-app&gt;</code></pre>
 </figure>
@@ -285,7 +332,9 @@ table.columns = [
   { key: 'label', label: 'Answer', name: true },
   { key: 'count', label: 'People', number: true },
 ]
-table.rows = await (await fetch('results.json')).json()</code></pre>
+const answer = await fetch('results.json').catch(() =&gt; ({}))
+if (answer.ok) table.rows = await answer.json()
+else document.querySelector('ubc-message').hidden = false</code></pre>
 </figure>
 </details>
 </section>
@@ -342,20 +391,6 @@ customElements.whenDefined('ubc-writing').then((writing) =&gt; writing.clearAll(
 </details>
 </section>
 </article>
-<nav aria-label="Elements">
-<h2>Elements</h2>
-<ul>
-<li><a href="ubc-app.html">ubc-app</a></li>
-<li><a href="ubc-stage.html">ubc-stage</a></li>
-<li><a href="ubc-chart.html">ubc-chart</a></li>
-<li><a href="ubc-cards.html">ubc-cards</a></li>
-<li><a href="ubc-table.html">ubc-table</a></li>
-<li><a href="ubc-message.html">ubc-message</a></li>
-<li><a href="ubc-choice.html">ubc-choice</a></li>
-<li><a href="ubc-writing.html">ubc-writing</a></li>
-</ul>
-</nav>
-</div>
 </ubc-app>
 </body>
 </html>

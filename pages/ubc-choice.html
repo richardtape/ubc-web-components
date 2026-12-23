@@ -22,9 +22,15 @@
 <!-- live choice/many.html phone | More than one answer -->
 <!-- live choice/rating.html phone | Two ratings -->
 <h2 id="times">Choices in groups, and choices that are not available</h2>
-<p>Write <code>disabled</code> on the input, and the reason in <code>&lt;small&gt;</code> in its label. Do not take the choice away.</p>
+<p>Write <code>disabled</code> on the input, and the reason in <code>&lt;small&gt;</code> in its label. Do not remove the choice.</p>
 <!-- live choice/times.html phone | A time to meet -->
 <h2 id="marked">After the answer is marked</h2>
-<p>The server sends the question again, with <code>&lt;fieldset disabled&gt;</code> and the result. The words of the result are yours.</p>
+<p>The server sends the question again, with <code>&lt;fieldset disabled&gt;</code> and with the result in the HTML.</p>
+<!-- part choice/marked-one.html | <fieldset disabled | value="carbon-dioxide" -->
+<ul>
+<li>Write <code>data-mark</code> on the result, and on the mark of each choice. Its value is <code>right</code>, <code>partly</code> or <code>wrong</code>.</li>
+<li>Mark the choice of the person, and each right choice.</li>
+<li>Write the words of the result yourself. The element does not mark the answer.</li>
+</ul>
 <!-- live choice/marked-one.html phone | One answer, not right -->
 <!-- live choice/marked-many.html phone | Many answers, partly right -->

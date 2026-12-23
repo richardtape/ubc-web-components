@@ -6,9 +6,9 @@
 <link rel="stylesheet" href="/ui/theme.css">
 <script type="module" src="/ui/ubc.js"></script>
 <script type="module" src="laptop.js"></script>
-<ubc-app name="Class poll" person="Ada Lee" sign-out="/auth/logout">
+<ubc-app name="Class poll" person="Ada Lee">
   <a slot="nav" href="laptop.html">Results</a>
-  <a slot="nav" href="projector.html">Projector</a>
   <h1>Results</h1>
+  <ubc-message kind="failed" hidden>No results. Load the page again.</ubc-message>
   <ubc-table sortable></ubc-table>
 </ubc-app>

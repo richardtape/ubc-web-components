@@ -17,14 +17,15 @@
 <li>Write <code>keep="week-3"</code>, with another name for each question.</li>
 <li>Write <code>autocomplete="off"</code> on the textarea. Without it, the browser can show the words to the next person.</li>
 <li>Put the person in <code>keep</code> when people share a computer, such as <code>keep="week-3-4711"</code>.</li>
-<li>Remove all drafts at sign-out, as the next example does.</li>
+<li>Remove all drafts at sign-out. The second example below does this.</li>
 </ol>
+<p>In an app with no sign-in, nothing tells the browser that another person sits there. Leave out <code>keep</code> when people share the computer.</p>
 <!-- live writing/reflection.html phone | A draft that stays -->
 <!-- live writing/signed-out.html phone | The page after sign-out removes every draft -->
 <h2 id="offer">The offer to put words back</h2>
 <p>A person can see a button with the words “Put back the words you sent”. This is not an error.</p>
 <p>A browser cannot tell if sent words arrived. So the element keeps a copy in this tab for one hour, and offers it.</p>
 <ul>
-<li>When the page opens again, show the words that your server has. Write them in the textarea, and there is no offer.</li>
+<li>When the page opens again, show the words that your server has. Write them in the textarea, and there is no offer. Escape them first: <a href="app.html#escape">the server of the whole app</a> shows how.</li>
 <li>When a script sends the words, call <code>clear()</code> after the server has them.</li>
 </ul>

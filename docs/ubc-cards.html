@@ -10,12 +10,29 @@
   <script type="module" src="docs.js"></script>
 </head>
 <body>
-<ubc-app name="UBC Web Components">
-<a slot="nav" href="index.html">Start</a>
-<a slot="nav" href="app.html">A whole app</a>
-<a slot="nav" href="look.html">The look</a>
-<a slot="nav" href="themes.html">Your own colours</a>
-<div class="columns">
+<ubc-app layout="side" name="UBC Web Components">
+<div slot="nav">
+<h2>Guides</h2>
+<ul>
+<li><a href="index.html">Start</a></li>
+<li><a href="app.html">A whole app</a></li>
+<li><a href="look.html">The look</a></li>
+<li><a href="themes.html">Your own colours</a></li>
+</ul>
+</div>
+<div slot="nav">
+<h2>Elements</h2>
+<ul>
+<li><a href="ubc-app.html">ubc-app</a></li>
+<li><a href="ubc-stage.html">ubc-stage</a></li>
+<li><a href="ubc-chart.html">ubc-chart</a></li>
+<li><a href="ubc-cards.html">ubc-cards</a></li>
+<li><a href="ubc-table.html">ubc-table</a></li>
+<li><a href="ubc-message.html">ubc-message</a></li>
+<li><a href="ubc-choice.html">ubc-choice</a></li>
+<li><a href="ubc-writing.html">ubc-writing</a></li>
+</ul>
+</div>
 <article>
 <h1>ubc-cards</h1>
 <p class="lead">What people wrote, as a list of cards. Use it for questions, comments and short answers, on a projector or on a page.</p>
@@ -52,14 +69,15 @@
 </figure>
 </section>
 
+<p>An <code>id</code> is a string or a number. Give each card its own, and keep it the same each time.</p>
 <h2 id="hide">Hide a card</h2>
 <p>Write <code>moderate</code> only on the page of the presenter. Each card then has a Hide or a Show button.</p>
 <ol>
-<li>Listen for <code>ubc-hide</code>. It has the <code>id</code> of the card, and <code>hidden</code>.</li>
+<li>Listen for <code>ubc-hide</code>. Its <code>event.detail</code> has the <code>id</code> of the card, as you gave it, and <code>hidden</code>.</li>
 <li>Send the change to your server.</li>
 <li>Set <code>items</code> to the new list from your server. The card changes only then.</li>
 </ol>
-<p>Keep a hidden card in the list of the presenter, with <code>hidden: true</code>. Do not take it away: the presenter could not show it again.</p>
+<p>Keep a hidden card in the list of the presenter, with <code>hidden: true</code>. If you remove it, the presenter cannot show it again.</p>
 <section class="example">
 <h3>The page of the presenter</h3>
 <div class="live wide"><iframe src="examples/cards/presenter.html" title="Example: The page of the presenter" loading="lazy"></iframe></div>
@@ -122,8 +140,10 @@ cards.addEventListener('ubc-hide', ({ detail }) =&gt; {
 
 <h2 id="projector">On a projector</h2>
 <ul>
-<li>Never send a hidden card to the projector page. Take it out on the server, because people can read the data of a page.</li>
+<li>Never send a hidden card to the projector page. Remove it on the server, because people can read the data of a page.</li>
 <li>Leave out <code>by</code>, unless the class expects to see names.</li>
+<li>Send about six to eight short cards, with the newest first. More cards do not fit, and nobody can scroll a projector from a seat.</li>
+<li>Say in the aside how many answers there are, so that people know that theirs arrived.</li>
 </ul>
 <section class="example">
 <h3>The page for the room</h3>
@@ -148,7 +168,7 @@ cards.addEventListener('ubc-hide', ({ detail }) =&gt; {
     &lt;h1 slot=&quot;title&quot;&gt;What did you find hard this week?&lt;/h1&gt;
 
     &lt;ubc-cards&gt;
-      &lt;!-- Your server can write the answers here too. They show until the script sets `items`. --&gt;
+      &lt;!-- Your server can write the answers here too. It must escape the words of people. They show until the script sets `items`. --&gt;
       &lt;ul&gt;
         &lt;li&gt;Why clouds can cool and warm at the same time &lt;small&gt;Priya&lt;/small&gt;&lt;/li&gt;
         &lt;li&gt;The units on the forcing graph&lt;/li&gt;
@@ -159,6 +179,7 @@ cards.addEventListener('ubc-hide', ({ detail }) =&gt; {
       &lt;/ul&gt;
     &lt;/ubc-cards&gt;
 
+    &lt;p slot=&quot;aside&quot;&gt;6 answers&lt;/p&gt;
     &lt;p slot=&quot;aside&quot;&gt;Join at &lt;strong&gt;poll.example.ca&lt;/strong&gt;&lt;/p&gt;
     &lt;p slot=&quot;aside&quot;&gt;Code &lt;code&gt;KMPT&lt;/code&gt;&lt;/p&gt;
   &lt;/ubc-stage&gt;
@@ -209,6 +230,8 @@ document.querySelector('ubc-cards').items = [
       &lt;/ubc-message&gt;
     &lt;/ubc-cards&gt;
 
+    &lt;p slot=&quot;aside&quot; id=&quot;count&quot;&gt;No questions yet&lt;/p&gt;
+    &lt;p slot=&quot;aside&quot;&gt;&lt;button class=&quot;quiet&quot; id=&quot;pause&quot;&gt;Pause&lt;/button&gt;&lt;/p&gt;
     &lt;p slot=&quot;aside&quot;&gt;Join at &lt;strong&gt;poll.example.ca&lt;/strong&gt;&lt;/p&gt;
     &lt;p slot=&quot;aside&quot;&gt;Code &lt;code&gt;KMPT&lt;/code&gt;&lt;/p&gt;
   &lt;/ubc-stage&gt;
@@ -218,7 +241,9 @@ document.querySelector('ubc-cards').items = [
 <figure class="code">
 <figcaption><span>live.js</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy live.js" hidden>Copy</button></figcaption>
 <pre><code id="code-7">const cards = document.querySelector('ubc-cards')
-const answers = []
+const count = document.querySelector('#count')
+const pause = document.querySelector('#pause')
+let answers = []
 
 // Set `items` when your server has answered, and not before. The first list that has something in it is not
 // announced to a screen reader. Each card after that is. Until then, the words in slot=&quot;empty&quot; show.
@@ -234,12 +259,22 @@ const written = [
   ['Do you still fly?', 'Jordan'],
   ['What should I study next?'],
 ]
+let next = 0
 const timer = setInterval(() =&gt; {
-  const [text, by] = written[answers.length]
-  answers.push({ id: `q${answers.length + 1}`, text, by })
+  if (pause.textContent === 'Continue') return
+  const [text, by] = written[next]
+  next += 1
+  // The newest is first. Eight short cards fit on a projector, so an app with more sends only the newest eight.
+  answers = [{ id: `q${next}`, text, by }, ...answers].slice(0, 8)
   cards.items = answers
-  if (answers.length === written.length) clearInterval(timer)
-}, 2000)</code></pre>
+  count.textContent = next === 1 ? '1 question' : `${next} questions`
+  if (next === written.length) clearInterval(timer)
+}, 2000)
+
+// People can stop anything that moves by itself.
+pause.addEventListener('click', () =&gt; {
+  pause.textContent = pause.textContent === 'Pause' ? 'Continue' : 'Pause'
+})</code></pre>
 </figure>
 </details>
 </section>
@@ -378,7 +413,7 @@ const timer = setInterval(() =&gt; {
 <ubc-table><table aria-labelledby="given-values">
 <thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
 <tbody>
-<tr><th scope="row"><code>--ubc-stage-size</code></th><td>The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies.</td><td><code>var(--ubc-text-m)</code></td></tr>
+<tr><th scope="row"><code>--ubc-stage-size</code></th><td>Read only. The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies.</td><td><code>var(--ubc-text-m)</code></td></tr>
 </tbody>
 </table></ubc-table>
 
@@ -392,20 +427,6 @@ const timer = setInterval(() =&gt; {
 </tbody>
 </table></ubc-table>
 </article>
-<nav aria-label="Elements">
-<h2>Elements</h2>
-<ul>
-<li><a href="ubc-app.html">ubc-app</a></li>
-<li><a href="ubc-stage.html">ubc-stage</a></li>
-<li><a href="ubc-chart.html">ubc-chart</a></li>
-<li><a href="ubc-cards.html" aria-current="page">ubc-cards</a></li>
-<li><a href="ubc-table.html">ubc-table</a></li>
-<li><a href="ubc-message.html">ubc-message</a></li>
-<li><a href="ubc-choice.html">ubc-choice</a></li>
-<li><a href="ubc-writing.html">ubc-writing</a></li>
-</ul>
-</nav>
-</div>
 </ubc-app>
 </body>
 </html>

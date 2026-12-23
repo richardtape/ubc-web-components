@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, globSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
@@ -135,6 +135,13 @@ test.describe('the files', () => {
     expect(gzipSync(script).length).toBeLessThan(40_000)
     expect(script).not.toMatch(/\/\*\*|\bimport\b[^(]/)
     expect(read('dist/elements/chart.d.ts')).toContain('Bars that compare')
+  })
+
+  test('a TypeScript app imports the types from the name of the package', () => {
+    const options = ['--noEmit', '--ignoreConfig', '--strict', '--target', 'es2022', '--module', 'nodenext', '--lib', 'es2022', '--types', '']
+    const { status, stdout } = spawnSync(join(root, 'node_modules/.bin/tsc'), [...options, 'tests/types/app.ts'], { cwd: root, encoding: 'utf8' })
+    expect(stdout).toBe('')
+    expect(status).toBe(0)
   })
 
   test('each sentence is short: 20 words in a step, and 25 in other words', () => {

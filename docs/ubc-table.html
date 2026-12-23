@@ -10,12 +10,29 @@
   <script type="module" src="docs.js"></script>
 </head>
 <body>
-<ubc-app name="UBC Web Components">
-<a slot="nav" href="index.html">Start</a>
-<a slot="nav" href="app.html">A whole app</a>
-<a slot="nav" href="look.html">The look</a>
-<a slot="nav" href="themes.html">Your own colours</a>
-<div class="columns">
+<ubc-app layout="side" name="UBC Web Components">
+<div slot="nav">
+<h2>Guides</h2>
+<ul>
+<li><a href="index.html">Start</a></li>
+<li><a href="app.html">A whole app</a></li>
+<li><a href="look.html">The look</a></li>
+<li><a href="themes.html">Your own colours</a></li>
+</ul>
+</div>
+<div slot="nav">
+<h2>Elements</h2>
+<ul>
+<li><a href="ubc-app.html">ubc-app</a></li>
+<li><a href="ubc-stage.html">ubc-stage</a></li>
+<li><a href="ubc-chart.html">ubc-chart</a></li>
+<li><a href="ubc-cards.html">ubc-cards</a></li>
+<li><a href="ubc-table.html">ubc-table</a></li>
+<li><a href="ubc-message.html">ubc-message</a></li>
+<li><a href="ubc-choice.html">ubc-choice</a></li>
+<li><a href="ubc-writing.html">ubc-writing</a></li>
+</ul>
+</div>
 <article>
 <h1>ubc-table</h1>
 <p class="lead">A table that people can sort, search and read on a phone. On a phone, each row shows as a block.</p>
@@ -64,7 +81,13 @@
 
 <p>Write <code>&lt;th scope="col"&gt;</code> for the heading of a column. Write <code>&lt;th scope="row"&gt;</code> for the cell that names its row.</p>
 <h2 id="data">Data from a script</h2>
+<p>When a cell needs a link or a button, let the server write the table. A script can give only words and numbers.</p>
+<p>Escape the words of people in the HTML that your server writes. <a href="app.html#escape">The server of the whole app</a> shows how.</p>
 <p>Set <code>columns</code> one time. Set <code>rows</code> again each time the data changes.</p>
+<ul>
+<li>True shows as Yes, and false shows as No.</li>
+<li>When a value is something else, such as a list, its cell is empty. The console names it.</li>
+</ul>
 <section class="example">
 <h3>Columns and rows from a script</h3>
 <div class="live wide"><iframe src="examples/table/data.html" title="Example: Columns and rows from a script" loading="lazy"></iframe></div>
@@ -127,6 +150,74 @@ document.querySelector('#return').addEventListener('click', () =&gt; {
 </details>
 </section>
 
+<h2 id="find">Find a row, and take the table away</h2>
+<ul>
+<li>Write <code>filter</code> when the table has many rows. It adds a box that finds the rows with some words.</li>
+<li>Write <code>download="/grades.csv"</code> to add a link to a file. Your server makes the file at that address.</li>
+</ul>
+<section class="example">
+<h3>Grades to sort, to search and to download</h3>
+<div class="live wide"><iframe src="examples/table/grades.html" title="Example: Grades to sort, to search and to download" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/table/grades.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>grades.html</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy grades.html" hidden>Copy</button></figcaption>
+<pre><code id="code-4">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Grades, Climate Science 201&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate Science 201&quot; person=&quot;Ada Lee&quot; sign-in=&quot;#sign-in&quot; sign-out=&quot;#sign-out&quot;&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;#week&quot;&gt;This week&lt;/a&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;grades.html&quot; aria-current=&quot;page&quot;&gt;Grades&lt;/a&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;bookings.html&quot;&gt;Office hours&lt;/a&gt;
+
+    &lt;h1&gt;Climate feedback report&lt;/h1&gt;
+    &lt;p&gt;Two students did not send a report. Grades are out of 100.&lt;/p&gt;
+
+    &lt;ubc-table sortable filter download=&quot;/grades.csv&quot;&gt;
+      &lt;table&gt;
+        &lt;caption&gt;Grades for the report&lt;/caption&gt;
+        &lt;thead&gt;
+          &lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;Student&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Program&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Sent&lt;/th&gt;&lt;th scope=&quot;col&quot; data-number&gt;Grade&lt;/th&gt;&lt;/tr&gt;
+        &lt;/thead&gt;
+        &lt;tbody&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#student-1&quot;&gt;Priya Raman&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Geography&lt;/td&gt;&lt;td data-sort=&quot;2026-12-07&quot;&gt;December 7&lt;/td&gt;&lt;td&gt;70&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#student-2&quot;&gt;Tomas Eklund&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Biology&lt;/td&gt;&lt;td data-sort=&quot;2026-12-08&quot;&gt;December 8&lt;/td&gt;&lt;td&gt;64&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#student-3&quot;&gt;Mei Tanaka&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Earth science&lt;/td&gt;&lt;td data-sort=&quot;2026-12-03&quot;&gt;December 3&lt;/td&gt;&lt;td&gt;95&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#student-4&quot;&gt;Daniel Osei&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Forestry&lt;/td&gt;&lt;td data-sort=&quot;2026-12-03&quot;&gt;December 3&lt;/td&gt;&lt;td&gt;84&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#student-5&quot;&gt;Sofía Marques&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Geography&lt;/td&gt;&lt;td data-sort=&quot;2026-12-02&quot;&gt;December 2&lt;/td&gt;&lt;td&gt;93&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#student-6&quot;&gt;Liam Fraser&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Biology&lt;/td&gt;&lt;td data-sort=&quot;&quot;&gt;Not sent&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#student-7&quot;&gt;Amira Haddad&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Earth science&lt;/td&gt;&lt;td data-sort=&quot;2026-12-02&quot;&gt;December 2&lt;/td&gt;&lt;td&gt;66&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#student-8&quot;&gt;Noah Tremblay&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Forestry&lt;/td&gt;&lt;td data-sort=&quot;2026-12-08&quot;&gt;December 8&lt;/td&gt;&lt;td&gt;87&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#student-9&quot;&gt;Inés Castillo&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Geography&lt;/td&gt;&lt;td data-sort=&quot;2026-12-03&quot;&gt;December 3&lt;/td&gt;&lt;td&gt;76&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#student-10&quot;&gt;Jonah Weiss&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Biology&lt;/td&gt;&lt;td data-sort=&quot;2026-12-03&quot;&gt;December 3&lt;/td&gt;&lt;td&gt;96&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#student-11&quot;&gt;Leila Farahani&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Earth science&lt;/td&gt;&lt;td data-sort=&quot;2026-12-08&quot;&gt;December 8&lt;/td&gt;&lt;td&gt;64&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#student-12&quot;&gt;Owen Clarke&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Forestry&lt;/td&gt;&lt;td data-sort=&quot;2026-12-03&quot;&gt;December 3&lt;/td&gt;&lt;td&gt;75&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#student-13&quot;&gt;Grace Mbeki&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Geography&lt;/td&gt;&lt;td data-sort=&quot;2026-12-02&quot;&gt;December 2&lt;/td&gt;&lt;td&gt;97&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#student-14&quot;&gt;Hugo Lindqvist&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Biology&lt;/td&gt;&lt;td data-sort=&quot;&quot;&gt;Not sent&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#student-15&quot;&gt;Anika Sharma&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Earth science&lt;/td&gt;&lt;td data-sort=&quot;2026-12-02&quot;&gt;December 2&lt;/td&gt;&lt;td&gt;75&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#student-16&quot;&gt;Marcus Bell&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Forestry&lt;/td&gt;&lt;td data-sort=&quot;2026-12-02&quot;&gt;December 2&lt;/td&gt;&lt;td&gt;96&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#student-17&quot;&gt;Yuna Park&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Geography&lt;/td&gt;&lt;td data-sort=&quot;2026-12-04&quot;&gt;December 4&lt;/td&gt;&lt;td&gt;79&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#student-18&quot;&gt;Elena Petrova&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Biology&lt;/td&gt;&lt;td data-sort=&quot;2026-12-08&quot;&gt;December 8&lt;/td&gt;&lt;td&gt;70&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#student-19&quot;&gt;Caleb Whitford&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Earth science&lt;/td&gt;&lt;td data-sort=&quot;2026-12-03&quot;&gt;December 3&lt;/td&gt;&lt;td&gt;97&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#student-20&quot;&gt;Zara Hussain&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Forestry&lt;/td&gt;&lt;td data-sort=&quot;2026-12-06&quot;&gt;December 6&lt;/td&gt;&lt;td&gt;96&lt;/td&gt;&lt;/tr&gt;
+        &lt;/tbody&gt;
+      &lt;/table&gt;
+    &lt;/ubc-table&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
 <h2 id="order">A column with no sort button</h2>
 <p>The table sorts a column only when its order is certain. A wrong order is worse than no order. The console names each column that does not sort.</p>
 <p>Words sort by letter, and numbers sort by size. For other values, write the order in <code>data-sort</code> on each cell of the column:</p>
@@ -138,8 +229,8 @@ document.querySelector('#return').addEventListener('click', () =&gt; {
 <li>A section number, such as “3.10”: a number that you choose, <code>data-sort="310"</code>.</li>
 <li>An empty cell: <code>data-sort=""</code>. It is always last.</li>
 </ul>
-<p>Some words get a button, but the order is by letter. Give <code>data-sort</code> to days of the week, and to dates that start with the month.</p>
-<p>Marks such as “8/10” sort with no help, when each mark in the column is out of the same number.</p>
+<p>A column of days gets a sort button, but it sorts by letter. So does a column of dates that start with the month. Give each cell a <code>data-sort</code>.</p>
+<p>Marks such as “8/10” do not need <code>data-sort</code>, when each mark in the column is out of the same number.</p>
 <p>For <code>rows</code> from a script, write <code>sort: "dueDate"</code> in the column. Give each row a <code>dueDate</code>.</p>
 <h2 id="groups">Groups and totals</h2>
 <ul>
@@ -153,8 +244,8 @@ document.querySelector('#return').addEventListener('click', () =&gt; {
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>orders.html</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy orders.html" hidden>Copy</button></figcaption>
-<pre><code id="code-4">&lt;!doctype html&gt;
+<figcaption><span>orders.html</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy orders.html" hidden>Copy</button></figcaption>
+<pre><code id="code-5">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -230,8 +321,8 @@ document.querySelector('#return').addEventListener('click', () =&gt; {
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>compare.html</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy compare.html" hidden>Copy</button></figcaption>
-<pre><code id="code-5">&lt;!doctype html&gt;
+<figcaption><span>compare.html</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy compare.html" hidden>Copy</button></figcaption>
+<pre><code id="code-6">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -298,8 +389,8 @@ document.querySelector('#return').addEventListener('click', () =&gt; {
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>bookings.html</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy bookings.html" hidden>Copy</button></figcaption>
-<pre><code id="code-6">&lt;!doctype html&gt;
+<figcaption><span>bookings.html</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy bookings.html" hidden>Copy</button></figcaption>
+<pre><code id="code-7">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -364,68 +455,6 @@ document.querySelector('#return').addEventListener('click', () =&gt; {
         &lt;/table&gt;
       &lt;/ubc-table&gt;
     &lt;/form&gt;
-  &lt;/ubc-app&gt;
-&lt;/body&gt;
-&lt;/html&gt;</code></pre>
-</figure>
-</details>
-</section>
-<section class="example">
-<h3>Grades, Climate Science 201</h3>
-<div class="live wide"><iframe src="examples/table/grades.html" title="Example: Grades, Climate Science 201" loading="lazy"></iframe></div>
-<p class="alone"><a href="examples/table/grades.html">Open this example alone</a></p>
-<details>
-<summary>Show the code</summary>
-<figure class="code">
-<figcaption><span>grades.html</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy grades.html" hidden>Copy</button></figcaption>
-<pre><code id="code-7">&lt;!doctype html&gt;
-&lt;html lang=&quot;en&quot;&gt;
-&lt;head&gt;
-  &lt;meta charset=&quot;utf-8&quot;&gt;
-  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
-  &lt;title&gt;Grades, Climate Science 201&lt;/title&gt;
-  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
-  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
-&lt;/head&gt;
-&lt;body&gt;
-  &lt;ubc-app name=&quot;Climate Science 201&quot; person=&quot;Ada Lee&quot; sign-in=&quot;#sign-in&quot; sign-out=&quot;#sign-out&quot;&gt;
-    &lt;a slot=&quot;nav&quot; href=&quot;#week&quot;&gt;This week&lt;/a&gt;
-    &lt;a slot=&quot;nav&quot; href=&quot;grades.html&quot; aria-current=&quot;page&quot;&gt;Grades&lt;/a&gt;
-    &lt;a slot=&quot;nav&quot; href=&quot;bookings.html&quot;&gt;Office hours&lt;/a&gt;
-
-    &lt;h1&gt;Climate feedback report&lt;/h1&gt;
-    &lt;p&gt;Two students did not send a report. Grades are out of 100.&lt;/p&gt;
-
-    &lt;ubc-table sortable filter download=&quot;/grades.csv&quot;&gt;
-      &lt;table&gt;
-        &lt;caption&gt;Grades for the report&lt;/caption&gt;
-        &lt;thead&gt;
-          &lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;Student&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Program&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Sent&lt;/th&gt;&lt;th scope=&quot;col&quot; data-number&gt;Grade&lt;/th&gt;&lt;/tr&gt;
-        &lt;/thead&gt;
-        &lt;tbody&gt;
-          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#student-1&quot;&gt;Priya Raman&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Geography&lt;/td&gt;&lt;td data-sort=&quot;2026-12-07&quot;&gt;December 7&lt;/td&gt;&lt;td&gt;70&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#student-2&quot;&gt;Tomas Eklund&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Biology&lt;/td&gt;&lt;td data-sort=&quot;2026-12-08&quot;&gt;December 8&lt;/td&gt;&lt;td&gt;64&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#student-3&quot;&gt;Mei Tanaka&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Earth science&lt;/td&gt;&lt;td data-sort=&quot;2026-12-03&quot;&gt;December 3&lt;/td&gt;&lt;td&gt;95&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#student-4&quot;&gt;Daniel Osei&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Forestry&lt;/td&gt;&lt;td data-sort=&quot;2026-12-03&quot;&gt;December 3&lt;/td&gt;&lt;td&gt;84&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#student-5&quot;&gt;Sofía Marques&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Geography&lt;/td&gt;&lt;td data-sort=&quot;2026-12-02&quot;&gt;December 2&lt;/td&gt;&lt;td&gt;93&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#student-6&quot;&gt;Liam Fraser&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Biology&lt;/td&gt;&lt;td data-sort=&quot;&quot;&gt;Not sent&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#student-7&quot;&gt;Amira Haddad&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Earth science&lt;/td&gt;&lt;td data-sort=&quot;2026-12-02&quot;&gt;December 2&lt;/td&gt;&lt;td&gt;66&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#student-8&quot;&gt;Noah Tremblay&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Forestry&lt;/td&gt;&lt;td data-sort=&quot;2026-12-08&quot;&gt;December 8&lt;/td&gt;&lt;td&gt;87&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#student-9&quot;&gt;Inés Castillo&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Geography&lt;/td&gt;&lt;td data-sort=&quot;2026-12-03&quot;&gt;December 3&lt;/td&gt;&lt;td&gt;76&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#student-10&quot;&gt;Jonah Weiss&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Biology&lt;/td&gt;&lt;td data-sort=&quot;2026-12-03&quot;&gt;December 3&lt;/td&gt;&lt;td&gt;96&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#student-11&quot;&gt;Leila Farahani&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Earth science&lt;/td&gt;&lt;td data-sort=&quot;2026-12-08&quot;&gt;December 8&lt;/td&gt;&lt;td&gt;64&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#student-12&quot;&gt;Owen Clarke&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Forestry&lt;/td&gt;&lt;td data-sort=&quot;2026-12-03&quot;&gt;December 3&lt;/td&gt;&lt;td&gt;75&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#student-13&quot;&gt;Grace Mbeki&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Geography&lt;/td&gt;&lt;td data-sort=&quot;2026-12-02&quot;&gt;December 2&lt;/td&gt;&lt;td&gt;97&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#student-14&quot;&gt;Hugo Lindqvist&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Biology&lt;/td&gt;&lt;td data-sort=&quot;&quot;&gt;Not sent&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#student-15&quot;&gt;Anika Sharma&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Earth science&lt;/td&gt;&lt;td data-sort=&quot;2026-12-02&quot;&gt;December 2&lt;/td&gt;&lt;td&gt;75&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#student-16&quot;&gt;Marcus Bell&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Forestry&lt;/td&gt;&lt;td data-sort=&quot;2026-12-02&quot;&gt;December 2&lt;/td&gt;&lt;td&gt;96&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#student-17&quot;&gt;Yuna Park&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Geography&lt;/td&gt;&lt;td data-sort=&quot;2026-12-04&quot;&gt;December 4&lt;/td&gt;&lt;td&gt;79&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#student-18&quot;&gt;Elena Petrova&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Biology&lt;/td&gt;&lt;td data-sort=&quot;2026-12-08&quot;&gt;December 8&lt;/td&gt;&lt;td&gt;70&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#student-19&quot;&gt;Caleb Whitford&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Earth science&lt;/td&gt;&lt;td data-sort=&quot;2026-12-03&quot;&gt;December 3&lt;/td&gt;&lt;td&gt;97&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;&lt;a href=&quot;#student-20&quot;&gt;Zara Hussain&lt;/a&gt;&lt;/th&gt;&lt;td&gt;Forestry&lt;/td&gt;&lt;td data-sort=&quot;2026-12-06&quot;&gt;December 6&lt;/td&gt;&lt;td&gt;96&lt;/td&gt;&lt;/tr&gt;
-        &lt;/tbody&gt;
-      &lt;/table&gt;
-    &lt;/ubc-table&gt;
   &lt;/ubc-app&gt;
 &lt;/body&gt;
 &lt;/html&gt;</code></pre>
@@ -573,8 +602,8 @@ document.querySelector('#return').addEventListener('click', () =&gt; {
 <ubc-table><table aria-labelledby="given-values">
 <thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
 <tbody>
-<tr><th scope="row"><code>--ubc-table-name-size</code></th><td>The greatest width of the names of the rows in ubc-table with scroll.</td><td><code>none</code></td></tr>
-<tr><th scope="row"><code>--ubc-table-box-size</code></th><td>The width of the box that a table scrolls in, for its caption.</td><td><code>100%</code></td></tr>
+<tr><th scope="row"><code>--ubc-table-name-size</code></th><td>Read only. The greatest width of the names of the rows in ubc-table with scroll.</td><td><code>none</code></td></tr>
+<tr><th scope="row"><code>--ubc-table-box-size</code></th><td>Read only. The width of the box that a table scrolls in, for its caption.</td><td><code>100%</code></td></tr>
 </tbody>
 </table></ubc-table>
 
@@ -592,20 +621,6 @@ document.querySelector('#return').addEventListener('click', () =&gt; {
 </tbody>
 </table></ubc-table>
 </article>
-<nav aria-label="Elements">
-<h2>Elements</h2>
-<ul>
-<li><a href="ubc-app.html">ubc-app</a></li>
-<li><a href="ubc-stage.html">ubc-stage</a></li>
-<li><a href="ubc-chart.html">ubc-chart</a></li>
-<li><a href="ubc-cards.html">ubc-cards</a></li>
-<li><a href="ubc-table.html" aria-current="page">ubc-table</a></li>
-<li><a href="ubc-message.html">ubc-message</a></li>
-<li><a href="ubc-choice.html">ubc-choice</a></li>
-<li><a href="ubc-writing.html">ubc-writing</a></li>
-</ul>
-</nav>
-</div>
 </ubc-app>
 </body>
 </html>

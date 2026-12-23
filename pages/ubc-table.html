@@ -10,8 +10,20 @@
 <!-- live table/smallest.html wide | A table to sort -->
 <p>Write <code>&lt;th scope="col"&gt;</code> for the heading of a column. Write <code>&lt;th scope="row"&gt;</code> for the cell that names its row.</p>
 <h2 id="data">Data from a script</h2>
+<p>When a cell needs a link or a button, let the server write the table. A script can give only words and numbers.</p>
+<p>Escape the words of people in the HTML that your server writes. <a href="app.html#escape">The server of the whole app</a> shows how.</p>
 <p>Set <code>columns</code> one time. Set <code>rows</code> again each time the data changes.</p>
+<ul>
+<li>True shows as Yes, and false shows as No.</li>
+<li>When a value is something else, such as a list, its cell is empty. The console names it.</li>
+</ul>
 <!-- live table/data.html wide | Columns and rows from a script -->
+<h2 id="find">Find a row, and take the table away</h2>
+<ul>
+<li>Write <code>filter</code> when the table has many rows. It adds a box that finds the rows with some words.</li>
+<li>Write <code>download="/grades.csv"</code> to add a link to a file. Your server makes the file at that address.</li>
+</ul>
+<!-- live table/grades.html wide | Grades to sort, to search and to download -->
 <h2 id="order">A column with no sort button</h2>
 <p>The table sorts a column only when its order is certain. A wrong order is worse than no order. The console names each column that does not sort.</p>
 <p>Words sort by letter, and numbers sort by size. For other values, write the order in <code>data-sort</code> on each cell of the column:</p>
@@ -23,8 +35,8 @@
 <li>A section number, such as “3.10”: a number that you choose, <code>data-sort="310"</code>.</li>
 <li>An empty cell: <code>data-sort=""</code>. It is always last.</li>
 </ul>
-<p>Some words get a button, but the order is by letter. Give <code>data-sort</code> to days of the week, and to dates that start with the month.</p>
-<p>Marks such as “8/10” sort with no help, when each mark in the column is out of the same number.</p>
+<p>A column of days gets a sort button, but it sorts by letter. So does a column of dates that start with the month. Give each cell a <code>data-sort</code>.</p>
+<p>Marks such as “8/10” do not need <code>data-sort</code>, when each mark in the column is out of the same number.</p>
 <p>For <code>rows</code> from a script, write <code>sort: "dueDate"</code> in the column. Give each row a <code>dueDate</code>.</p>
 <h2 id="groups">Groups and totals</h2>
 <ul>

@@ -10,12 +10,29 @@
   <script type="module" src="docs.js"></script>
 </head>
 <body>
-<ubc-app name="UBC Web Components">
-<a slot="nav" href="index.html">Start</a>
-<a slot="nav" href="app.html">A whole app</a>
-<a slot="nav" href="look.html">The look</a>
-<a slot="nav" href="themes.html">Your own colours</a>
-<div class="columns">
+<ubc-app layout="side" name="UBC Web Components">
+<div slot="nav">
+<h2>Guides</h2>
+<ul>
+<li><a href="index.html">Start</a></li>
+<li><a href="app.html">A whole app</a></li>
+<li><a href="look.html">The look</a></li>
+<li><a href="themes.html">Your own colours</a></li>
+</ul>
+</div>
+<div slot="nav">
+<h2>Elements</h2>
+<ul>
+<li><a href="ubc-app.html">ubc-app</a></li>
+<li><a href="ubc-stage.html">ubc-stage</a></li>
+<li><a href="ubc-chart.html">ubc-chart</a></li>
+<li><a href="ubc-cards.html">ubc-cards</a></li>
+<li><a href="ubc-table.html">ubc-table</a></li>
+<li><a href="ubc-message.html">ubc-message</a></li>
+<li><a href="ubc-choice.html">ubc-choice</a></li>
+<li><a href="ubc-writing.html">ubc-writing</a></li>
+</ul>
+</div>
 <article>
 <h1>ubc-choice</h1>
 <p class="lead">A question that a person answers with a choice: one answer, more than one, or a rating. The choices are large, for a thumb on a phone.</p>
@@ -168,7 +185,7 @@
 </section>
 
 <h2 id="times">Choices in groups, and choices that are not available</h2>
-<p>Write <code>disabled</code> on the input, and the reason in <code>&lt;small&gt;</code> in its label. Do not take the choice away.</p>
+<p>Write <code>disabled</code> on the input, and the reason in <code>&lt;small&gt;</code> in its label. Do not remove the choice.</p>
 <section class="example">
 <h3>A time to meet</h3>
 <div class="live phone"><iframe src="examples/choice/times.html" title="Example: A time to meet" loading="lazy"></iframe></div>
@@ -216,7 +233,17 @@
 </section>
 
 <h2 id="marked">After the answer is marked</h2>
-<p>The server sends the question again, with <code>&lt;fieldset disabled&gt;</code> and the result. The words of the result are yours.</p>
+<p>The server sends the question again, with <code>&lt;fieldset disabled&gt;</code> and with the result in the HTML.</p>
+<pre><code>&lt;fieldset disabled&gt;
+&lt;legend&gt;&lt;h1&gt;Which gas contributes most to Earth’s natural greenhouse effect?&lt;/h1&gt;&lt;/legend&gt;
+&lt;p data-mark=&quot;wrong&quot;&gt;Not right.&lt;/p&gt;
+&lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;gas&quot; value=&quot;water&quot;&gt; Water vapour &lt;small data-mark=&quot;right&quot;&gt;Right, and you did not choose it.&lt;/small&gt;&lt;/label&gt;
+&lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;gas&quot; value=&quot;carbon-dioxide&quot; checked&gt; Carbon dioxide &lt;small data-mark=&quot;wrong&quot;&gt;You chose this. It is not right.&lt;/small&gt;&lt;/label&gt;</code></pre>
+<ul>
+<li>Write <code>data-mark</code> on the result, and on the mark of each choice. Its value is <code>right</code>, <code>partly</code> or <code>wrong</code>.</li>
+<li>Mark the choice of the person, and each right choice.</li>
+<li>Write the words of the result yourself. The element does not mark the answer.</li>
+</ul>
 <section class="example">
 <h3>One answer, not right</h3>
 <div class="live phone"><iframe src="examples/choice/marked-one.html" title="Example: One answer, not right" loading="lazy"></iframe></div>
@@ -643,20 +670,6 @@
 <p>Each one changes the whole page. <a href="look.html#base">The look</a> tells what they set.</p>
 <p><code>--ubc-color-surface</code>, <code>--ubc-color-text</code>, <code>--ubc-color-muted</code>, <code>--ubc-color-line</code>, <code>--ubc-color-control</code>, <code>--ubc-color-focus</code>, <code>--ubc-color-action</code>, <code>--ubc-color-on-action</code>, <code>--ubc-color-good</code>, <code>--ubc-color-warn</code>, <code>--ubc-color-bad</code>, <code>--ubc-text-m</code>, <code>--ubc-text-l</code>, <code>--ubc-space-1</code>, <code>--ubc-space-2</code>, <code>--ubc-space-3</code>, <code>--ubc-space-4</code>, <code>--ubc-space-5</code>, <code>--ubc-radius</code></p>
 </article>
-<nav aria-label="Elements">
-<h2>Elements</h2>
-<ul>
-<li><a href="ubc-app.html">ubc-app</a></li>
-<li><a href="ubc-stage.html">ubc-stage</a></li>
-<li><a href="ubc-chart.html">ubc-chart</a></li>
-<li><a href="ubc-cards.html">ubc-cards</a></li>
-<li><a href="ubc-table.html">ubc-table</a></li>
-<li><a href="ubc-message.html">ubc-message</a></li>
-<li><a href="ubc-choice.html" aria-current="page">ubc-choice</a></li>
-<li><a href="ubc-writing.html">ubc-writing</a></li>
-</ul>
-</nav>
-</div>
 </ubc-app>
 </body>
 </html>

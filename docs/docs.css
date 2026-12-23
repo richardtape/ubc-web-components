@@ -1,7 +1,4 @@
 /* The look of the documentation. It adds a layout to theme.css, and uses its named values for everything else. */
-:root { --ubc-page-width: 72rem }
-
-.columns { display: grid; gap: var(--ubc-space-6) }
 article { min-inline-size: 0; max-inline-size: 52rem }
 .lead { max-inline-size: 34em; margin-block-end: var(--ubc-space-4); font-size: var(--ubc-text-l); line-height: 1.4; text-wrap: pretty }
 article > h2 { margin-block-start: var(--ubc-space-6); scroll-margin-block-start: var(--ubc-space-3) }
@@ -12,20 +9,6 @@ td :is(p, ul):last-child { margin-block-end: 0 }
 code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; overflow-wrap: anywhere }
 :is(p, li, td, dd) code { font-weight: 600 }
 :is(th, td) code { overflow-wrap: inherit } /* a word stays whole while its column can be wider */
-
-/* The list of the elements: on the left, or after the page when there is little room. */
-nav[aria-label="Elements"] { border-block-start: 1px solid var(--ubc-color-line); padding-block-start: var(--ubc-space-4) }
-nav h2 { margin-block: 0 var(--ubc-space-2); font-size: var(--ubc-text-m) }
-nav ul { margin: 0; padding: 0; list-style: none }
-nav li a { display: flex; align-items: center; min-block-size: 2.75rem; color: var(--ubc-color-text); text-decoration: none }
-nav li a:hover { text-decoration: underline 2px }
-nav a[aria-current] { font-weight: 800; text-decoration: underline 3px }
-@media (width < 60rem) { nav ul { columns: 9rem } }
-@media (width >= 60rem) {
-  .columns { grid-template-columns: 11rem minmax(0, 1fr) }
-  article { grid-column: 2; grid-row: 1 }
-  nav[aria-label="Elements"] { grid-column: 1; grid-row: 1; align-self: start; position: sticky; inset-block-start: var(--ubc-space-4); padding: 0; border: 0 }
-}
 
 .elements { margin: 0 0 var(--ubc-space-4) }
 .elements div { display: grid; gap: 0 var(--ubc-space-4); padding-block: var(--ubc-space-3); border-block-start: 1px solid var(--ubc-color-line) }

@@ -10,12 +10,29 @@
   <script type="module" src="docs.js"></script>
 </head>
 <body>
-<ubc-app name="UBC Web Components">
-<a slot="nav" href="index.html">Start</a>
-<a slot="nav" href="app.html">A whole app</a>
-<a slot="nav" href="look.html">The look</a>
-<a slot="nav" href="themes.html">Your own colours</a>
-<div class="columns">
+<ubc-app layout="side" name="UBC Web Components">
+<div slot="nav">
+<h2>Guides</h2>
+<ul>
+<li><a href="index.html">Start</a></li>
+<li><a href="app.html">A whole app</a></li>
+<li><a href="look.html">The look</a></li>
+<li><a href="themes.html">Your own colours</a></li>
+</ul>
+</div>
+<div slot="nav">
+<h2>Elements</h2>
+<ul>
+<li><a href="ubc-app.html">ubc-app</a></li>
+<li><a href="ubc-stage.html">ubc-stage</a></li>
+<li><a href="ubc-chart.html">ubc-chart</a></li>
+<li><a href="ubc-cards.html">ubc-cards</a></li>
+<li><a href="ubc-table.html">ubc-table</a></li>
+<li><a href="ubc-message.html">ubc-message</a></li>
+<li><a href="ubc-choice.html">ubc-choice</a></li>
+<li><a href="ubc-writing.html">ubc-writing</a></li>
+</ul>
+</div>
 <article>
 <h1>ubc-writing</h1>
 <p class="lead">An answer in the words of the person. It counts the characters, gives more room when needed, and can keep a draft.</p>
@@ -65,8 +82,9 @@
 <li>Write <code>keep="week-3"</code>, with another name for each question.</li>
 <li>Write <code>autocomplete="off"</code> on the textarea. Without it, the browser can show the words to the next person.</li>
 <li>Put the person in <code>keep</code> when people share a computer, such as <code>keep="week-3-4711"</code>.</li>
-<li>Remove all drafts at sign-out, as the next example does.</li>
+<li>Remove all drafts at sign-out. The second example below does this.</li>
 </ol>
+<p>In an app with no sign-in, nothing tells the browser that another person sits there. Leave out <code>keep</code> when people share the computer.</p>
 <section class="example">
 <h3>A draft that stays</h3>
 <div class="live phone"><iframe src="examples/writing/reflection.html" title="Example: A draft that stays" loading="lazy"></iframe></div>
@@ -140,7 +158,7 @@ customElements.whenDefined('ubc-writing').then((writing) =&gt; writing.clearAll(
 <p>A person can see a button with the words “Put back the words you sent”. This is not an error.</p>
 <p>A browser cannot tell if sent words arrived. So the element keeps a copy in this tab for one hour, and offers it.</p>
 <ul>
-<li>When the page opens again, show the words that your server has. Write them in the textarea, and there is no offer.</li>
+<li>When the page opens again, show the words that your server has. Write them in the textarea, and there is no offer. Escape them first: <a href="app.html#escape">the server of the whole app</a> shows how.</li>
 <li>When a script sends the words, call <code>clear()</code> after the server has them.</li>
 </ul>
 
@@ -266,20 +284,6 @@ customElements.whenDefined('ubc-writing').then((writing) =&gt; writing.clearAll(
 <p>Each one changes the whole page. <a href="look.html#base">The look</a> tells what they set.</p>
 <p><code>--ubc-color-text</code>, <code>--ubc-color-muted</code>, <code>--ubc-color-control</code>, <code>--ubc-color-focus</code>, <code>--ubc-color-bad</code>, <code>--ubc-text-s</code>, <code>--ubc-text-m</code>, <code>--ubc-text-l</code>, <code>--ubc-space-1</code>, <code>--ubc-space-2</code>, <code>--ubc-space-4</code>, <code>--ubc-space-5</code>, <code>--ubc-radius</code></p>
 </article>
-<nav aria-label="Elements">
-<h2>Elements</h2>
-<ul>
-<li><a href="ubc-app.html">ubc-app</a></li>
-<li><a href="ubc-stage.html">ubc-stage</a></li>
-<li><a href="ubc-chart.html">ubc-chart</a></li>
-<li><a href="ubc-cards.html">ubc-cards</a></li>
-<li><a href="ubc-table.html">ubc-table</a></li>
-<li><a href="ubc-message.html">ubc-message</a></li>
-<li><a href="ubc-choice.html">ubc-choice</a></li>
-<li><a href="ubc-writing.html" aria-current="page">ubc-writing</a></li>
-</ul>
-</nav>
-</div>
 </ubc-app>
 </body>
 </html>

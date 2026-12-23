@@ -380,7 +380,7 @@
             },
             {
               "name": "--ubc-stage-size",
-              "description": "The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies.",
+              "description": "Read only. The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies.",
               "default": "var(--ubc-text-m)"
             }
           ]
@@ -565,7 +565,7 @@
             },
             {
               "name": "--ubc-stage-size",
-              "description": "The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies.",
+              "description": "Read only. The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies.",
               "default": "var(--ubc-text-m)"
             }
           ]
@@ -1006,7 +1006,7 @@
             },
             {
               "name": "--ubc-stage-size",
-              "description": "The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies.",
+              "description": "Read only. The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies.",
               "default": "var(--ubc-text-m)"
             }
           ]
@@ -1264,12 +1264,12 @@
             },
             {
               "name": "--ubc-table-name-size",
-              "description": "The greatest width of the names of the rows in ubc-table with scroll.",
+              "description": "Read only. The greatest width of the names of the rows in ubc-table with scroll.",
               "default": "none"
             },
             {
               "name": "--ubc-table-box-size",
-              "description": "The width of the box that a table scrolls in, for its caption.",
+              "description": "Read only. The width of the box that a table scrolls in, for its caption.",
               "default": "100%"
             }
           ]

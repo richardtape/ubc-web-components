@@ -10,12 +10,29 @@
   <script type="module" src="docs.js"></script>
 </head>
 <body>
-<ubc-app name="UBC Web Components">
-<a slot="nav" href="index.html">Start</a>
-<a slot="nav" href="app.html">A whole app</a>
-<a slot="nav" href="look.html">The look</a>
-<a slot="nav" href="themes.html">Your own colours</a>
-<div class="columns">
+<ubc-app layout="side" name="UBC Web Components">
+<div slot="nav">
+<h2>Guides</h2>
+<ul>
+<li><a href="index.html">Start</a></li>
+<li><a href="app.html">A whole app</a></li>
+<li><a href="look.html">The look</a></li>
+<li><a href="themes.html">Your own colours</a></li>
+</ul>
+</div>
+<div slot="nav">
+<h2>Elements</h2>
+<ul>
+<li><a href="ubc-app.html">ubc-app</a></li>
+<li><a href="ubc-stage.html">ubc-stage</a></li>
+<li><a href="ubc-chart.html">ubc-chart</a></li>
+<li><a href="ubc-cards.html">ubc-cards</a></li>
+<li><a href="ubc-table.html">ubc-table</a></li>
+<li><a href="ubc-message.html">ubc-message</a></li>
+<li><a href="ubc-choice.html">ubc-choice</a></li>
+<li><a href="ubc-writing.html">ubc-writing</a></li>
+</ul>
+</div>
 <article>
 <h1>Web components for class apps</h1>
 <p class="lead">These elements make a class app look finished, and work for everyone. An app needs one stylesheet, one script and ordinary HTML.</p>
@@ -108,8 +125,11 @@ document.querySelector('ubc-cards').items = [
 ]</code></pre>
 </figure>
 
-<p>When the data changes, set the whole list again. The element changes only what is new, and people keep their place. To change the list that you gave has no effect.</p>
-<p>The elements show data as words, never as HTML. HTML that your server writes is different: your server must escape the words of people.</p>
+<p>When the data changes, set the whole list again. The element changes only what is new, and people keep their place. Do not change the old list. The element has its own copy.</p>
+<p>The elements show data as words, never as HTML. HTML that your server writes is different: <a href="app.html#escape">your server must escape</a> the words of people.</p>
+
+<h2 id="types">Types</h2>
+<p>For TypeScript, import a type by its name from the package, such as <code>import type { ChartRow } from 'ubc-web-components'</code>. Then <code>document.querySelector('ubc-chart')</code> has the right type too.</p>
 
 <h2 id="promises">What you get</h2>
 <ul>
@@ -126,20 +146,6 @@ document.querySelector('ubc-cards').items = [
 <li>The elements need a current Chrome, Edge, Firefox or Safari. Safari also works in the two versions before it.</li>
 </ul>
 </article>
-<nav aria-label="Elements">
-<h2>Elements</h2>
-<ul>
-<li><a href="ubc-app.html">ubc-app</a></li>
-<li><a href="ubc-stage.html">ubc-stage</a></li>
-<li><a href="ubc-chart.html">ubc-chart</a></li>
-<li><a href="ubc-cards.html">ubc-cards</a></li>
-<li><a href="ubc-table.html">ubc-table</a></li>
-<li><a href="ubc-message.html">ubc-message</a></li>
-<li><a href="ubc-choice.html">ubc-choice</a></li>
-<li><a href="ubc-writing.html">ubc-writing</a></li>
-</ul>
-</nav>
-</div>
 </ubc-app>
 </body>
 </html>

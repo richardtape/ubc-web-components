@@ -3,12 +3,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
 <title>Results</title>
+<!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->
 <link rel="stylesheet" href="../../../dist/theme.css">
 <script type="module" src="../../../dist/ubc.js"></script>
 <script type="module" src="laptop.js"></script>
-<ubc-app name="Class poll" person="Ada Lee" sign-out="/auth/logout">
+<ubc-app name="Class poll" person="Ada Lee">
   <a slot="nav" href="laptop.html">Results</a>
-  <a slot="nav" href="projector.html">Projector</a>
   <h1>Results</h1>
+  <ubc-message kind="failed" hidden>No results. Load the page again.</ubc-message>
   <ubc-table sortable></ubc-table>
 </ubc-app>
