@@ -193,19 +193,44 @@ test.describe('what people wrote', () => {
     await expect(voice).toHaveText('')
   })
 
-  test('1 and "1" in one list are both drawn, with a warning, and the hidden one never shows', async ({ page }) => {
+  test('items with one id are all drawn, and one that is hidden hides them all', async ({ page }) => {
     const said = listen(page)
-    await visit(page, phone)
-    for (const [first, second] of [[1, '1'], ['1', 1]]) {
-      await set(page, [{ id: first, text: 'Fine' }, { id: second, text: 'Fine too' }])
-      await expect(cards(page)).toHaveText(['Fine', 'Fine too'], { useInnerText: true })
-      for (const isFirst of [true, false]) {
-        await set(page, [{ id: first, text: isFirst ? 'RUDE' : 'Fine', hidden: isFirst }, { id: second, text: isFirst ? 'Fine' : 'RUDE', hidden: !isFirst }])
-        await expect(cards(page)).toHaveText(['Fine'], { useInnerText: true })
-        expect(await page.locator('ubc-cards').evaluate((el) => el.shadowRoot!.innerHTML)).not.toContain('RUDE')
+    const isShared = (each: string) => each.includes('as a number and as text')
+    for (const path of [phone, presenter]) {
+      await visit(page, path)
+      said.length = 0
+      const other = { id: 2, text: 'Other' }
+      const hiddenOnes = cards(page).filter({ has: page.locator('.state:visible') })
+      for (const [first, second, third] of [[1, '1', 1], ['1', 1, '1'], ['1', '1', '1'], [1, 1, 1]] as const) {
+        const copies = [{ id: first, text: 'Copy' }, { id: second, text: 'Copy' }]
+        await set(page, [...copies, other])
+        await expect(cards(page)).toHaveCount(3)
+        await expect(hiddenOnes).toHaveCount(0)
+        const isAllHidden = async (count: number) => {
+          if (path === presenter) {
+            await expect(hiddenOnes).toHaveCount(count)
+            await expect(cards(page)).toHaveCount(count + 1)
+          } else {
+            await expect(cards(page)).toHaveText(['Other'], { useInnerText: true })
+            expect(await page.locator('ubc-cards').evaluate((el) => el.shadowRoot!.innerHTML)).not.toContain('Copy')
+          }
+        }
+        for (const at of [0, 1]) {
+          await set(page, [...copies.map((each, i) => (i === at ? { ...each, hidden: 1 } : each)), other])
+          await isAllHidden(2)
+          await set(page, [...copies, other])
+          await expect(hiddenOnes).toHaveCount(0)
+          await expect(cards(page)).toHaveCount(3)
+        }
+        // A third copy comes later: a hidden one hides those that show, and one that is not hidden stays hidden with the others.
+        await set(page, [...copies, other, { id: third, text: 'Copy', hidden: true }])
+        await isAllHidden(3)
+        await set(page, [{ ...copies[0]!, hidden: true }, copies[1]!, other])
+        await set(page, [{ ...copies[0]!, hidden: true }, copies[1]!, other, { id: third, text: 'Copy', hidden: false }])
+        await isAllHidden(3)
       }
+      expect(said.filter(isShared), path).toHaveLength(1)
     }
-    expect(said.filter((each) => each.includes('as a number and as text'))).toHaveLength(1)
   })
 
   test('any value of hidden but false, 0 and nothing hides the card', async ({ page }) => {
