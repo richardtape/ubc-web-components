@@ -141,6 +141,13 @@ const drawn = new WeakMap<Element, Map<string, HTMLElement>>()
 export function drawEach<T, E extends HTMLElement>(
   parent: Element, items: readonly T[], keyOf: (item: T, index: number) => string, make: (key: string) => E, update: (child: E, item: T) => void,
 ): void {
+  arrange(parent, childrenFor(parent, items, keyOf, make, update))
+}
+
+/** The first half of `drawEach`: it makes and updates the children, and removes the old ones. It returns them, and `arrange` puts them in place. */
+export function childrenFor<T, E extends HTMLElement>(
+  parent: Element, items: readonly T[], keyOf: (item: T, index: number) => string, make: (key: string) => E, update: (child: E, item: T) => void,
+): E[] {
   const before = drawn.get(parent) as Map<string, E> | undefined
   const now = new Map<string, E>()
   items.forEach((item, index) => {
@@ -153,19 +160,22 @@ export function drawEach<T, E extends HTMLElement>(
   })
   drawn.set(parent, now)
   for (const [key, child] of before ?? []) if (!now.has(key)) child.remove()
+  return [...now.values()]
+}
 
+/** The second half of `drawEach`: it puts these children in this order. `parent` must have no other children. */
+export function arrange(parent: Element, children: readonly Element[]): void {
   const focused = (parent.getRootNode() as Document | ShadowRoot).activeElement
-  const children = [...now.values()]
   const still = inOrder(children, [...parent.children], children.find((child) => child.contains(focused)))
   let next: Element | null = null
-  for (const child of children.reverse()) {
+  for (const child of [...children].reverse()) {
     if (!still.has(child)) parent.insertBefore(child, next)
     next = child
   }
 }
 
 /** The most children that are in the right order already, so they can stay where they are. `keep` is always one of them. */
-function inOrder(children: Element[], before: Element[], keep: Element | undefined): Set<Element> {
+function inOrder(children: readonly Element[], before: Element[], keep: Element | undefined): Set<Element> {
   type Run = { child: Element; at: number; rest: Run | undefined }
   const places = new Map(before.map((child, at) => [child, at]))
   const keepAt = keep && places.get(keep)
