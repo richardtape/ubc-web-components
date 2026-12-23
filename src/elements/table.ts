@@ -1,6 +1,6 @@
 import { UbcElement, arrange, childrenFor, drawEach, setText } from '../base.ts'
 import { orderOf, type Value } from '../order.ts'
-import { dataRows, wordsIn } from '../table.ts'
+import { dataRows, isBroken, wordsIn } from '../table.ts'
 
 export type TableColumn = { key: string; label: string; number?: boolean; name?: boolean; sort?: string }
 export type TableRow = Record<string, string | number | null | undefined>
@@ -25,6 +25,11 @@ const nameShare = 0.4
 const nameLetters = 6.5
 /** The room for a focus ring, in px. */
 const ringRoom = 8
+
+/** What a cell can hold that has no words for its order. A button beside words is not one, and a picture in a button is a part of it. */
+const controls = ':is(input:not([type="hidden"]), select, textarea, img, svg, canvas):not(button *)'
+/** The same, in a cell with no words. */
+const signs = 'button, progress, meter, [role], [aria-label], [title]'
 
 /** Without capital letters and accents, so "jose" finds "José". */
 const fold = (words: string) => words.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
@@ -60,9 +65,14 @@ function columnsOf(table: HTMLTableElement): (Column | undefined)[] {
   const rows = table.tHead ? [...gridOf(table.tHead).values()] : []
   const headings = Array.from({ length: Math.max(0, ...rows.map((row) => row.length)) }, (_, at) =>
     [...new Set(rows.flatMap((row) => row[at] ?? []))].filter((cell) => cell.localName === 'th'))
-  // The first heading of one column alone. One above it is the name of a group, and one below it is more about the column, such as "out of 10".
-  const names = headings.map((all) => all.find((cell) => cell.colSpan === 1 && wordsIn(cell)) ?? all.at(-1))
-  const labels = names.map((heading) => (heading ? wordsIn(heading) : ''))
+  // The first heading of one column alone. One below it is more about the column, such as "out of 10".
+  // One above it is the name of a group. A group can have one column, so in a row with a group, a heading that ends there is a group too.
+  const isGroup = (cell: HTMLTableCellElement) => cell.colSpan > 1 || cell.scope === 'colgroup'
+  const groups = new Set(rows.filter((row) => row.some(isGroup)).flatMap((row) => row.filter((cell) => !rows.some((other) => other !== row && other.includes(cell)))))
+  const own = headings.map((all) => all.filter((cell) => cell.colSpan === 1 && wordsIn(cell)))
+  const names = headings.map((all, at) => own[at]!.find((cell) => !groups.has(cell)) ?? own[at]!.at(-1) ?? all.at(-1))
+  // The page can also have "Quiz 1" above "10" here, so the label has both.
+  const labels = names.map((heading, at) => (!heading ? '' : own[at]!.indexOf(heading) > 0 ? own[at]!.map(wordsIn).join(', ') : wordsIn(heading)))
   return names.map((heading, at) => heading && {
     heading,
     label: labels.indexOf(labels[at]!) === labels.lastIndexOf(labels[at]!) ? labels[at]! : headings[at]!.map(wordsIn).filter(Boolean).join(', '),
@@ -148,6 +158,10 @@ function complete(table: HTMLTableElement): void {
  * - Say that it is numbers, with `number: true` or with `data-number` on its heading. A word such as "excused" is then after the numbers.
  * - Give each cell its place, with `sort: "otherKey"` or with `data-sort`: `<td data-sort="2026-01-09">January 9</td>`,
  *   `<td data-sort="3.7">A-</td>`. Do this for dates in words, days of the week and letter grades.
+ *
+ * A cell with a control or a picture has no order of its own. Give each cell in that column a `data-sort`: `<td data-sort="88"><input value="88"></td>`.
+ * When a person changes the control, set it again: `input.onchange = () => { input.closest('td').dataset.sort = input.value }`.
+ * Write a decimal with a point, "9.5", in every language. "1.200" is read as 1.2, so do not write a point between thousands. Numbers from `rows` are always right.
  *
  * Each group of rows sorts by itself. A group is a `<tbody>`, or the rows below a row with words in its first cell only.
  * Write `<th scope="row">` for a person, so a person with no grades is not a group. Put totals in a `<tfoot>`: another row sorts with the others.
@@ -348,7 +362,7 @@ export class UbcTable extends UbcElement {
   /**
    * The columns, from first to last: a list of `{ key, label }`. `key` is the name of the value in each row, and `label` is the heading.
    * Add `name: true` to the column that names its row, `number: true` to a column of numbers, and
-   * `sort: "startsAt"` to sort a column by another value of the row, such as a date.
+   * `sort: "startsAt"` to sort a column by another value of the row, such as a date. Give each row that value, or `null` when it has none.
    */
   get columns(): TableColumn[] { return copyOf(this.#next.columns ?? this.#data?.columns ?? []) }
   set columns(value: TableColumn[]) {
@@ -439,7 +453,7 @@ export class UbcTable extends UbcElement {
       }, (cell, { key, sort }) => {
         setText(cell.firstElementChild!, String(row[key] ?? ''))
         const order = row[sort ?? key]
-        setAttribute(cell, 'data-sort', sort !== undefined || typeof order === 'number' ? String(order ?? '') : undefined)
+        setAttribute(cell, 'data-sort', order !== undefined && (sort !== undefined || typeof order === 'number') ? String(order ?? '') : undefined)
       }))
     body.append(...lines.filter((line) => line.parentElement !== body)) // they go to their place later, with the others
     return lines
@@ -502,6 +516,7 @@ export class UbcTable extends UbcElement {
     this.#sort = this.#sort && at !== undefined && !others.length ? { ...this.#sort, column: at } : undefined
     if (wasSorted && !this.#sort) setText(this.#status, firstOrder)
     const focused = document.activeElement
+    const hadOrders = this.shadowRoot.activeElement === this.#orders
     columns.forEach((column, at) => {
       if (!column) return
       const button = column.heading.querySelector('.ubc-sort')
@@ -509,8 +524,6 @@ export class UbcTable extends UbcElement {
       else if (!orders[at] && button) button.replaceWith(...button.childNodes)
       setAttribute(column.heading, 'aria-sort', this.#sort?.column !== at ? undefined : this.#sort.isDown ? 'descending' : 'ascending')
     })
-    // The button that had the focus is gone, so the focus goes to another control of this table.
-    if (focused?.matches('.ubc-sort') && !focused.isConnected) (table.querySelector<HTMLElement>('.ubc-sort') ?? this.#search).focus()
     this.#drawOrders(columns, orders)
 
     const compare = this.#sort && this.#compare(orders[this.#sort.column]!, this.#sort.isDown)
@@ -526,10 +539,21 @@ export class UbcTable extends UbcElement {
     this.#drawLink(isOnStage)
     this.#needs = 0
     this.#fit(table)
+    if (hadOrders ? this.#orders.disabled : focused?.matches('.ubc-sort') && !focused.isConnected) this.#keepFocus(table)
     this.#sizes.observe(table)
     const size = `${table.hasAttribute('data-ubc-stacked')} ${table.textContent}`
     if (size !== this.#size) this.send('ubc-refit', null)
     this.#size = size
+  }
+
+  /** What had the focus is gone, so the focus goes to another control of this table, or to the table itself. */
+  #keepFocus(table: HTMLTableElement): void {
+    const control = [table.querySelector<HTMLElement>('.ubc-sort'), this.#search].find((each) => each?.getClientRects().length)
+    if (!control && !table.hasAttribute('tabindex')) {
+      table.tabIndex = -1
+      table.addEventListener('blur', () => table.removeAttribute('tabindex'), { once: true })
+    }
+    (control ?? table).focus()
   }
 
   /** The rows in the order of the page or of the data. A row that the page adds to a sorted table is last. */
@@ -543,8 +567,19 @@ export class UbcTable extends UbcElement {
 
   /** The value of each row in one column, or undefined when its order is not certain. Then the developer must say what it is. */
   #orderOf(at: number, { heading, label }: Column, records: [HTMLTableRowElement, HTMLTableCellElement[]][]): Map<HTMLTableRowElement, Value> | undefined {
-    const cells = records.map(([, cells]) => ({ words: cells[at] ? wordsIn(cells[at]!) : '', order: cells[at]?.dataset.sort }))
-    const { values, reasons } = orderOf(cells, heading.hasAttribute('data-number'), this.#language)
+    const { sort } = this.#data?.columns[at] ?? {}
+    if (sort !== undefined && records.length && !this.#data!.rows.some((row) => row[sort] !== undefined)) {
+      this.warn(`does not sort the column “${label}”, because no row has a value with the key “${sort}”. Correct sort: "${sort}" in the column, or add the value to each row.`)
+      return undefined
+    }
+    const cells = records.map(([, cells]) => {
+      const cell = cells[at]
+      if (!cell) return { words: '', order: undefined }
+      const words = wordsIn(cell)
+      const control = [...cell.querySelectorAll(words ? controls : `${controls}, ${signs}`)].find((part) => !cell.contains(part.closest('[hidden]')))
+      return { words, order: cell.dataset.sort, control: control?.localName, isBroken: isBroken(cell) }
+    })
+    const { values, reasons } = orderOf(cells, heading.hasAttribute('data-number'))
     const help = 'Add number: true or sort: "otherKey" to the column, or data-number to the heading, or data-sort to each cell.'
     const which = reasons.slice(0, 5).map((words) => `“${words.slice(0, 80)}”`).join(', ')
     if (!values) this.warn(`does not sort the column “${label}”, because the order of ${which} is not certain. ${help}`)
@@ -589,7 +624,6 @@ export class UbcTable extends UbcElement {
     drawEach(this.#orders, orders, ({ value }) => value, (value) => Object.assign(document.createElement('option'), { value }), (option, { words }) => setText(option, words))
     this.#orders.value = this.#sort ? `${this.#sort.column} ${this.#sort.isDown ? 'down' : 'up'}` : ''
     this.#orders.disabled = orders.length === 1
-    if (this.#orders.disabled && this.shadowRoot.activeElement === this.#orders) this.#search.focus()
   }
 
   /** The page can change its table just before this element reads it. */
@@ -617,10 +651,10 @@ export class UbcTable extends UbcElement {
     const query = isOn ? fold(typed) : ''
     const rows = [...table.rows].filter((row) => this.#records.has(row)) // from top to bottom: in another order, Safari takes 2 s for 500 rows
     let shown = 0
+    // All the words first: wordsIn reads styles, and a browser finds those again after each change.
+    for (const row of query ? rows : []) if (!this.#words.has(row)) this.#words.set(row, [...row.cells].filter((cell) => !cell.hidden).map((cell) => fold(wordsIn(cell))))
     for (const row of rows) {
-      let words = this.#words.get(row)
-      if (query && !words) this.#words.set(row, words = [...row.cells].filter((cell) => !cell.hidden).map((cell) => fold(wordsIn(cell))))
-      const isShown = !query || words!.some((each) => each.includes(query))
+      const isShown = !query || this.#words.get(row)!.some((each) => each.includes(query))
       if (isShown) shown++
       row.toggleAttribute('data-ubc-filtered', !isShown)
     }
@@ -671,7 +705,11 @@ export class UbcTable extends UbcElement {
     if (hadFocus >= 0 && isStacked) {
       this.#focused = hadFocus
       this.#orders.focus()
-    } else if (hadOrders && !isStacked) columnsOf(table)[this.#sort?.column ?? this.#focused]?.heading.querySelector<HTMLElement>('.ubc-sort')?.focus()
+    } else if (hadOrders && !isStacked) {
+      const button = columnsOf(table)[this.#sort?.column ?? this.#focused]?.heading.querySelector<HTMLElement>('.ubc-sort')
+      if (button) button.focus()
+      else this.#keepFocus(table)
+    }
 
     // Only a box that scrolls is a stop for the keyboard.
     this.#box.style.setProperty('--ubc-table-box-size', `${this.#box.clientWidth}px`)

@@ -525,7 +525,7 @@ test.describe('the tables that instructors have', () => {
     ['a note after a number', [88, '95 (late)', 9], '95 (late)'],
     ['a decimal comma beside numbers', [88, '9,5', 10], '9,5'],
     ['decimal commas on an English page', ['9,5', '9,25', '10,1'], '9,5'],
-    ['decimal points on a French page', ['9.5', '9.25'], '9.5', 'fr'],
+    ['decimal commas on a French page', ['9,5', '9,25', '10,1'], '9,5', 'fr'],
     ['a letter after a percentage', ['70% (B)', '9% (F)'], '70% (B)'],
     ['units of time', ['45 min', '1 hour'], '45 min'],
     ['units of size', ['500 MB', '2 GB'], '500 MB'],
@@ -539,6 +539,22 @@ test.describe('the tables that instructors have', () => {
     ['letter grades', ['A-', 'B+', 'A'], 'A-'],
     ['letter grades and codes', ['B', 'W', 'A', 'INC'], 'B'],
     ['a letter grade and a word', ['A-', 'excused'], 'A-'],
+    ['letter grades with a percentage', ['A- (82%)', 'A+ (95%)', 'A (88%)', 'excused'], 'A- (82%)'],
+    ['letter grades with a mark', ['B / 75', 'A- / 82', 'A / 88'], 'B / 75'],
+    ['letter grades with a mark and no sign', ['A (95%)', 'B (71%)', 'A (88%)', 'absent'], 'A (95%)'],
+    ['letter grades with a note', ['A- (late)', 'A', 'B+ sent again'], 'A- (late)'],
+    ['letter grades after a word', ['Final: A-', 'Final: A', 'Final: A+'], 'Final: A-'],
+    ['small letter grades', ['a-', 'a', 'a+'], 'a-'],
+    ['two letter grades', ['A/A-', 'A/A+', 'B/B+'], 'A/A-'],
+    ['a letter grade that touches its mark', ['A-82', 'A88', 'A+95'], 'A-82'],
+    ['letter grades with a star', ['A', 'A*', 'B'], 'A'],
+    ['a date and a time in words', ['Dec 9 at 1:15pm', 'Jan 3 at 10:00am'], 'Dec 9 at 1:15pm'],
+    ['dates with a year', ['Dec 9, 2025', 'Jan 3, 2026', 'none'], 'Dec 9, 2025'],
+    ['a date beside a time', ['2026-01-09', '10:15'], '2026-01-09'],
+    ['marks after the same words', ['Got 8/10', 'Got 5/6'], 'Got 8/10'],
+    ['decimals after the same words', ['Score 9.5', 'Score 9.25', 'absent'], 'Score 9.5'],
+    ['thousands after the same words', ['CA$900', 'CA$1,200'], 'CA$1,200'],
+    ['negative numbers after the same words', ['Change -10', 'Change -5'], 'Change -10'],
     ['places', ['10th', '2nd'], '10th'],
     ['a few words before a number', ['<5', '12+'], '<5'],
   ] as [string, (string | number)[], string | undefined, string?][])
@@ -560,11 +576,14 @@ test.describe('the tables that instructors have', () => {
       [['7.75/10', '8.25/10', '8.5/10', '10/10']],
       [['4 of 6', '5 out of 6', '6 / 6']],
       [['−2', '-1', '0', '+0.5', '3', '1,200']],
-      [['9,25', '9,5', '10', '1 200,5'], 'fr'],
+      [['9.25', '9.5', '10', '1 200.5'], 'fr'],
       [['2025-12-30', '2026-01-09', '2026-01-09T10:15']],
       [['09:05', '10:15', '13:00']],
       [['Room 2', 'Room 10', 'Zoo']],
       [['absent', 'excused']],
+      [['A Smith', 'B Jones', 'C Lee', 'D-Day']],
+      [['Aerosols at 1.5 °C', 'B cells and T cells', 'B- and T-cell receptors', 'C++ for climate models', 'Oceans']],
+      [['Lab-2', 'Lab-10']],
     ] as [(string | number)[], string?][]) {
       await both(page, [...cells].reverse(), { lang }, async (way) => {
         await sortBy(page, 'Value')
@@ -634,6 +653,157 @@ test.describe('the tables that instructors have', () => {
     await expect(orders(page)).toHaveValue('')
     expect(await orders(page).locator('option', { hasText: 'Grade' }).count()).toBe(0)
     expect(said).toEqual([expect.stringContaining('“excused”'), expect.stringContaining('“9 (late)”')])
+  })
+
+  /** A table of the page, whose cells hold more than words. */
+  const cells = async (page: Page, html: string[], head = '<th scope="col">Value</th>') => {
+    said = []
+    await visit(page, bare)
+    await write(page, column(html).replace('<th scope="col">Value</th>', head), { sortable: '' })
+    return heading(page, 'Value').getByRole('button').count()
+  }
+
+  test('a cell with a control or a picture has no order, until data-sort gives one', async ({ page }) => {
+    for (const [html, reason] of [
+      [['<input value="88">', '<input value="9">'], '<input>'],
+      [['70', '<input value="9">', '88'], '<input>'],
+      [['<input type="checkbox" checked>', '<input type="checkbox">'], '<input>'],
+      [['<label><input type="checkbox"> Sent</label>', ''], '<input> Sent'],
+      [['<img alt="Late">', '<img alt="On time">'], '<img>'],
+      [['<svg role="img" aria-label="Late"></svg>', 'Sent'], '<svg>'],
+      [['<select><option>A<option selected>B</select>', '<select><option selected>A<option>B</select>'], '<select>'],
+      [['<textarea>Good</textarea>', '<textarea>Late</textarea>'], '<textarea>'],
+      [['<span role="img" aria-label="Late"></span>', '<span role="img" aria-label="Sent"></span>'], '<span>'],
+      [['<progress value="7" max="10"></progress>', '<progress value="3" max="10"></progress>'], '<progress>'],
+    ] as const)
+      for (const head of ['<th scope="col">Value</th>', '<th scope="col" data-number>Value</th>']) {
+        expect(await cells(page, [...html], head), html[0]).toBe(0)
+        expect(said, html[0]).toEqual([expect.stringContaining(`“${reason}`)])
+        expect(said[0]).toContain('“Value”')
+        expect(said[0]).toContain('data-sort')
+      }
+
+    // The same in a part of the page that is hidden now, such as a tab.
+    said = []
+    await visit(page, bare)
+    await host(page).evaluate((el) => { (el as HTMLElement).hidden = true })
+    await write(page, column(['<input value="88">', '<input value="9">']), { sortable: '' })
+    expect(await page.locator('.ubc-sort').allTextContents()).toEqual(['Name'])
+    expect(said).toEqual([expect.stringContaining('“<input>”')])
+
+    expect(await cells(page, ['88', '9', '', '100'].map((value) => `<td data-sort="${value}"><input value="${value}"></td>`))).toBe(1)
+    const read = () => page.locator('tbody input').evaluateAll((all) => all.map((each) => (each as HTMLInputElement).value))
+    await sortBy(page, 'Value')
+    expect(await read()).toEqual(['9', '88', '100', ''])
+    // The app keeps data-sort up to date.
+    await page.locator('tbody input').last().evaluate((el) => { (el as HTMLInputElement).value = '95'; el.closest('td')!.dataset.sort = '95' })
+    await settle(page)
+    expect(await read()).toEqual(['9', '88', '95', '100'])
+    expect(said).toEqual([])
+  })
+
+  test('a link, a button beside words, emphasis and what is hidden do not stop a sort', async ({ page }) => {
+    expect(await cells(page, ['<a href="#b">b</a>', '<b>a</b> <button><svg></svg>Edit</button>', '<em>c</em><input type="hidden" value="7"><span hidden><input></span>', '<span></span>'])).toBe(1)
+    await sortBy(page, 'Value')
+    expect(await firsts(page)).toEqual(['r1', 'r0', 'r2', 'r3'])
+    expect(await cells(page, ['<b>10</b>', '<a href="#9">9</a>', '<b>8</b>.5', '<i>7</i>'])).toBe(1)
+    await sortBy(page, 'Value')
+    expect(await firsts(page)).toEqual(['r3', 'r2', 'r1', 'r0'])
+    expect(said).toEqual([])
+  })
+
+  test('a raised or a lowered part, and lines of numbers, are never read as one number', async ({ page }) => {
+    for (const [html, reason] of [
+      [['70<sup>1</sup>', '88', '9'], '701'],
+      [['88', '<b>70</b><sup><a href="#note">1</a></sup>'], '701'],
+      [['70<sup>1</sup>/100', '88/100'], '701/100'],
+      [['Quiz 1<sup>2</sup>', 'Quiz 3'], 'Quiz 12'],
+      [['<sup>a</sup>70', '<sup>b</sup>9'], 'a70'],
+      [['<div>8</div><div>5</div>', '9'], '8 5'],
+      [['<div>70</div><div>100</div>', '<div>9</div><div>100</div>'], '70 100'],
+      [['8<br>500', '900'], '8 500'],
+      [['<span>8</span><span>10</span>', '<span>10</span><span>10</span>'], '810'],
+    ] as const) {
+      expect(await cells(page, [...html]), html[0]).toBe(0)
+      expect(said, html[0]).toEqual([expect.stringContaining(`“${reason}”`)])
+    }
+    expect(await cells(page, ['70<sup>1</sup>', '88', '9'], '<th scope="col" data-number>Value</th>')).toBe(1)
+    await sortBy(page, 'Value')
+    expect(await firsts(page)).toEqual(['r2', 'r1', 'r0'])
+    expect(said).toEqual([expect.stringContaining('“701”')])
+
+    expect(await cells(page, ['H<sub>2</sub>O', 'CO<sub>2</sub>', '<div>Ada</div><div>Room 12</div>', '<div>Ada</div><div>Room 9</div>'])).toBe(1)
+    await sortBy(page, 'Value')
+    expect(await firsts(page)).toEqual(['r3', 'r2', 'r1', 'r0'])
+    expect(said).toEqual([])
+  })
+
+  test('`sort` with a key that no row has gives no button, and a row without its value is the reason for none', async ({ page }) => {
+    const [who, day] = [{ key: 'who', label: 'Student', name: true }, { key: 'day', label: 'Day', sort: 'startAt' }]
+    const rows = [{ who: 'Ada', day: 'January 9', startsAt: '2026-01-09' }, { who: 'Bo', day: 'December 30', startsAt: '2025-12-30' }]
+    await visit(page, bare)
+    await give(page, [who, day], rows, { sortable: '' })
+    expect(await page.locator('.ubc-sort').allTextContents()).toEqual(['Student'])
+    expect(said).toEqual([expect.stringMatching(/“Day”.*startAt/)])
+
+    for (const [last, buttons, order] of [[{ who: 'Cy', day: 'May 1' }, 0], [{ who: 'Cy', day: '' }, 1, ['Bo', 'Ada', 'Cy']], [{ who: 'Cy', day: 'Not sent', startsAt: null }, 1, ['Bo', 'Ada', 'Cy']]] as const) {
+      said = []
+      await visit(page, bare)
+      await give(page, [who, { ...day, sort: 'startsAt' }], [...rows, last], { sortable: '' })
+      await expect(heading(page, 'Day').getByRole('button')).toHaveCount(buttons)
+      expect(said).toEqual(buttons ? [] : [expect.stringContaining('“May 1”')])
+      if (order) { await sortBy(page, 'Day'); expect(await firsts(page)).toEqual(order) }
+    }
+  })
+
+  test('in a column of numbers, the commonest kind of number wins, not the first', async ({ page }) => {
+    await both(page, ['8/10', 95, 9, 80], { isNumber: true }, async (way) => {
+      await sortBy(page, 'Value')
+      expect(await values(page), way).toEqual(['9', '80', '95', '8/10'])
+      expect(said, way).toEqual([expect.stringMatching(/cannot read “8\/10” as/)])
+    })
+  })
+
+  test('when every sort button goes and there is no filter, the focus stays in the table', async ({ page }) => {
+    const focused = () => page.evaluate(() => document.activeElement!.closest('ubc-table')?.contains(document.activeElement) ?? false)
+    for (const width of [1440, 390]) {
+      await visit(page, bare, width, 800)
+      await give(page, [{ key: 'grade', label: 'Grade' }], [{ grade: 9 }, { grade: 8 }], { sortable: '' })
+      if (width > 1000) await heading(page, 'Grade').getByRole('button').focus()
+      else await orders(page).focus()
+      await give(page, null, [{ grade: 9 }, { grade: 'excused' }])
+      await expect(page.locator('.ubc-sort')).toHaveCount(0)
+      expect(await focused(), `${width}`).toBe(true)
+      await expect(page.locator('table')).toBeFocused()
+      // It is not a stop for the keyboard afterwards.
+      await page.locator('table').evaluate((el) => el.blur())
+      await expect(page.locator('table')).not.toHaveAttribute('tabindex')
+    }
+  })
+
+  test('a group heading over one column does not take the place of the name of the column', async ({ page }) => {
+    for (const group of ['<th>Exams</th><th colspan="2">Labs</th>', '<th scope="colgroup">Exams</th><th scope="colgroup">Lab</th><th scope="colgroup">Field</th>']) {
+      await visit(page, bare, 390, 800)
+      await write(page, `<table><thead><tr><th rowspan="2">Student</th>${group}</tr><tr><th>Midterm</th><th>One</th><th>Two</th></tr></thead><tbody><tr><th>Ada</th><td>1</td><td>2</td><td>3</td></tr></tbody></table>`, { sortable: '' })
+      expect((await label(page))[0]).toMatch(/^Student: Ada \| Exams, Midterm: 1 \| /)
+      expect(await page.locator('.ubc-sort').allTextContents()).toEqual(['Student', 'Midterm', 'One', 'Two'])
+    }
+  })
+
+  test('a gradebook: each column has the right order, or no button and a warning', async ({ page }) => {
+    const head = ['Student', 'Section', 'Quiz 1', 'Final', 'Last activity', 'Sent', 'Midterm', 'Lab']
+    await visit(page, bare)
+    await write(page, table(head, [
+      ['Raman, Priya', 'CLIM 201 L10', '9.5', 'A- (82%)', 'Dec 9 at 1:15pm', '<input type="checkbox" aria-label="Sent">', '70<sup>1</sup>', '8/10'],
+      ['Eklund, Tomas', 'CLIM 201 L02', '-', 'A+ (95%)', 'Dec 10 at 9:00am', '<input type="checkbox" aria-label="Sent" checked>', '88', 'EX'],
+      ['Tanaka, Mei', 'CLIM 201 101', '10', 'B (71%)', 'Jan 3 at 2:05pm', '<input type="checkbox" aria-label="Sent">', '9', '10/10'],
+    ]), { sortable: '' })
+    expect(await page.locator('.ubc-sort').allTextContents()).toEqual(['Student', 'Section', 'Quiz 1'])
+    for (const [name, order] of [['Student', ['Eklund', 'Raman', 'Tanaka']], ['Section', ['Tanaka', 'Eklund', 'Raman']], ['Quiz 1', ['Raman', 'Tanaka', 'Eklund']]] as const) {
+      await sortBy(page, name)
+      expect((await firsts(page)).map((each) => each!.split(',')[0]), name).toEqual(order)
+    }
+    expect(said).toEqual(['Final', 'Last activity', 'Sent', 'Midterm', 'Lab'].map((name) => expect.stringContaining(`does not sort the column “${name}”`)))
   })
 
   test('a row of totals in a tfoot stays last', async ({ page }) => {
