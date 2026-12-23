@@ -480,26 +480,83 @@ test.describe('a server or a page that is not well', () => {
     }
   })
 
-  test('a line that never ends: a warning, and cut or failed', async ({ page }) => {
+  /** Reads a reply that the page makes, in a page with a shorter wait. Each `words` takes `work` ms, and the first can press Stop. */
+  const readMade = (page: Page, made: { pieces: (string | number[])[]; again?: string; work?: number; stop?: boolean }) => page.evaluate(async ({ pieces, again, work = 0, stop }) => {
+    const { readReply } = await import('/src/read-reply.ts' as string) as Module
+    const encoder = new TextEncoder()
+    const waiting = pieces.map((piece) => (typeof piece === 'string' ? encoder.encode(piece) : new Uint8Array(piece)))
+    // `again` makes a piece of about a million bytes, which comes up to 100 times.
+    const more = again && encoder.encode(again.repeat(Math.ceil(1_000_000 / again.length)))
+    let sent = 0
+    const body = new ReadableStream({
+      pull(to) {
+        const piece = waiting.shift() ?? (more && ++sent <= 100 ? more : undefined)
+        if (piece) to.enqueue(piece)
+        else to.close()
+      },
+    })
+    const request = new AbortController()
+    const got = { state: '', heard: 0, warnings: [] as string[], sent: 0, aborted: false }
+    const { state } = await readReply(new Response(body, { headers: { 'content-type': 'application/x-ndjson' } }), request, {
+      words() {
+        got.heard++
+        const end = performance.now() + work
+        while (performance.now() < end);
+        if (stop) request.abort()
+      },
+      warn(message) { got.warnings.push(message) },
+    })
+    return { ...got, state, sent, aborted: request.signal.aborted }
+  }, made)
+
+  test('a reply or a line that never ends: a warning, and cut or failed after 50 million bytes', async ({ page }) => {
+    await page.goto(await serve(() => {}))
+    const line = '{"add":"Ice"}\n'
+    for (const [pieces, again, state] of [[[], line, 'cut'], [[`${line}{"add":"`], 'x', 'cut'], [['{"add":"'], 'x', 'failed'], [[], '{}\n', 'failed']] as const) {
+      const got = await readMade(page, { pieces: [...pieces], again })
+      expect(got).toMatchObject({ state, warnings: [expect.stringContaining('50000000')], aborted: true })
+      expect(got.sent).toBeGreaterThan(48)
+      expect(got.sent).toBeLessThan(55)
+    }
+  })
+
+  test('a Stop in a reply that is too long does not warn', async ({ page }) => {
+    await page.goto(await serve(() => {}))
+    // The first words press Stop, and the same piece is already over the limit.
+    expect(await readMade(page, { pieces: [`{"add":"Ice"}\n${'x'.repeat(51_000_000)}`], stop: true })).toMatchObject({ state: 'stopped', heard: 1, warnings: [] })
+  })
+
+  test('Stop works between two lines of one piece', async ({ page }) => {
     await page.goto(await serve(() => {}))
     const got = await page.evaluate(async () => {
       const { readReply } = await import('/src/read-reply.ts' as string) as Module
-      const encoder = new TextEncoder()
-      const long = encoder.encode('x'.repeat(1_000_000))
-      const all: unknown[] = []
-      for (const first of ['{"add":"Ice"}\n', '']) {
-        let sent = 0
-        const body = new ReadableStream({
-          start(to) { to.enqueue(encoder.encode(`${first}{"add":"`)) },
-          pull(to) { if (++sent > 30) to.close(); else to.enqueue(long) },
-        })
-        const warnings: string[] = []
-        const how = await readReply(new Response(body, { headers: { 'content-type': 'application/x-ndjson' } }), new AbortController(), { words() {}, warn: (message) => { warnings.push(message) } })
-        all.push([how.state, warnings.length, sent < 15])
-      }
-      return all
+      const stop = new AbortController()
+      setTimeout(() => stop.abort(), 100)
+      let heard = 0
+      const piece = new TextEncoder().encode('{"add":"Ice"}\n'.repeat(1000) + '{"end":"done"}\n')
+      const body = new ReadableStream({ start(to) { to.enqueue(piece); to.close() } })
+      const { state } = await readReply(new Response(body, { headers: { 'content-type': 'application/x-ndjson' } }), stop, {
+        words() { heard++; const end = performance.now() + 2; while (performance.now() < end); }, warn() {},
+      })
+      return { state, part: heard > 0 && heard < 1000 }
     })
-    expect(got).toEqual([['cut', 1, true], ['failed', 1, true]])
+    expect(got).toEqual({ state: 'stopped', part: true })
+  })
+
+  test('damage in a last line with no line end: a warning, and cut', async ({ page }) => {
+    await page.goto(await serve(() => {}))
+    const got = await readMade(page, { pieces: ['{"add":"Ice"}\n', [...Buffer.from('{"add":"'), 0xff, ...Buffer.from('","end":"done"}')]] })
+    expect(got).toMatchObject({ state: 'cut', heard: 2, warnings: [expect.stringContaining('UTF-8')] })
+  })
+
+  test('a piece that takes longer than the whole wait is no silence', async ({ page }) => {
+    await page.goto(await serve(() => {}))
+    // The wait is 0.3 s here and not 60 s, and the time after it 0.3 s and not 1 s. The piece takes 2 s.
+    await page.evaluate(() => {
+      const real = window.setTimeout.bind(window)
+      Object.assign(window, { setTimeout: (run: () => void, ms: number) => real(run, ms === 60_000 || ms === 1000 ? 300 : ms) })
+    })
+    expect(await readMade(page, { pieces: [`${'{"add":"Ice"}\n'.repeat(1000)}{"end":"done"}\n`], work: 2 })).toMatchObject({ state: 'done', heard: 1000 })
   })
 
   test('one honest line of 5 million characters is read', async ({ page }) => {

@@ -43,8 +43,11 @@ const patience = 60_000
 const grace = 1000
 /** After this much work in ms, the page can draw and answer a press. */
 const most = 30
-/** The most characters in a line that is not complete. It is far more than a model writes in one reply, and a phone can hold it. */
-const longest = 10_000_000
+/**
+ * The most bytes in a reply, or in one line of it. With a line for each token of 4 letters, it is over 2 million tokens, far more than
+ * a model writes in one reply. A server that never ends reaches it soon, and in WebKit a press on Stop can come too late there.
+ */
+const longest = 50_000_000
 
 /**
  * Reads a reply to its end. `request` is the controller of this request alone: abort it to stop the reply. The reader stops after
@@ -141,7 +144,9 @@ export async function readReply(response: Response | Promise<Response>, request:
     const decoder = new TextDecoder()
     // The same bytes again, only to know whether they are UTF-8. A model can write U+FFFD itself, so the sign alone says nothing.
     const strict = new TextDecoder('utf-8', { fatal: true })
+    // `damaged` is for a whole piece. So a U+FFFD of a model counts as damage if a bad byte is near it, even after the last line.
     let damaged = false
+    let size = 0
     let rest = '' // the start of a line that is not complete
     let from = 0
     let worked = 0
@@ -151,6 +156,13 @@ export async function readReply(response: Response | Promise<Response>, request:
       listen()
       worked = 0
       from = performance.now()
+    }
+    const take = (line: string) => {
+      if (damaged && line.includes('\ufffd')) {
+        lost = true
+        to.warn('A line of the reply has bytes that are not UTF-8. The reply is not complete.')
+      }
+      read(line)
     }
     while (reader) {
       const { done, value } = await reader.read().catch(() => ({ done: true, value: undefined })) // the connection broke
@@ -164,23 +176,20 @@ export async function readReply(response: Response | Promise<Response>, request:
       for (const line of lines) {
         if (worked + performance.now() - from > most) await share()
         if (signal.aborted) break
-        if (damaged && line.includes('\ufffd')) {
-          lost = true
-          to.warn('A line of the reply has bytes that are not UTF-8. The reply is not complete.')
-        }
-        read(line)
+        take(line)
         if (last) return last
       }
       if (worked + performance.now() - from > most) await share()
       worked += performance.now() - from
-      if (rest.length > longest) {
-        to.warn(`A line of the reply has more than ${longest} characters and no end, so the reader stops. The reply is not complete.`)
+      if (signal.aborted) break
+      size += value!.length
+      if (size > longest) {
+        to.warn(`The reply has more than ${longest} bytes and no end, so the reader stops. The reply is not complete.`)
         return cut()
       }
     }
     // The last line can come without its line end. If it is only a part of a line, that is the cut and no mistake of the developer.
-    if (damaged && rest.includes('\ufffd')) lost = true
-    if (!signal.aborted && rest.trimEnd().endsWith('}')) read(rest)
+    if (!signal.aborted && rest.trimEnd().endsWith('}')) take(rest)
     return last ?? cut()
   }
 
