@@ -228,6 +228,7 @@ test.describe('the page that shows the themes', () => {
 
   test('one picture is a phone with the menu open', async ({ page }) => {
     await open(page, `${index}?theme=lab-bench&scheme=dark`)
+    await page.locator('.menu').scrollIntoViewIfNeeded() // WebKit draws nothing in a frame that is out of view
     await expect(page.frameLocator('.menu iframe').locator('ubc-app header button')).toHaveAttribute('aria-expanded', 'true')
     await expect(page.getByRole('link', { name: 'Open the menu page' })).toHaveAttribute('href', 'lab-bench/course.html?scheme=dark&menu=open')
   })
