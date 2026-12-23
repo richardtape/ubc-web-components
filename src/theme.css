@@ -35,6 +35,19 @@ Layer 2: shared parts
   --ubc-button-quiet-text | var(--ubc-color-text) | The words on a quiet button.
   --ubc-surface-padding | var(--ubc-space-4) | The space inside a dialog or a surface.
   --ubc-surface-radius | var(--ubc-radius) | The corners of a dialog or a surface.
+  --ubc-table-stripe | var(--ubc-color-surface) | The background of every second row of a table. Use transparent for no stripes.
+  --ubc-table-line | transparent | The thin line below each row.
+  --ubc-table-inset | min(0.75em, 2vw) | The space between the words and the two sides of a table. Use 0px when a table has no stripes.
+  --ubc-table-first-row-background | transparent | The background of the first row, when its cells are headings. The corner is a part of the first row.
+  --ubc-table-first-row-text | var(--ubc-color-text) | The words and links in the first row.
+  --ubc-table-first-row-weight | 800 | The weight of the words in the first row.
+  --ubc-table-first-row-line | var(--ubc-color-text) | The line below the first row.
+  --ubc-table-first-row-line-width | max(2px, 0.06em) | The thickness of that line.
+  --ubc-table-first-column-background | transparent | The background of the first column, when its cells are headings. A stripe shows through it.
+  --ubc-table-first-column-text | var(--ubc-color-text) | The words and links in the first column.
+  --ubc-table-first-column-weight | 650 | The weight of the words in the first column.
+  --ubc-table-first-column-line | var(--ubc-color-text) | The line beside the first column.
+  --ubc-table-first-column-line-width | 0px | The thickness of that line. The default is no line.
 
 Layer 3: one element
   --ubc-header-background | light-dark(var(--ubc-color-text), var(--ubc-color-surface)) | The header of ubc-app.
@@ -255,9 +268,48 @@ An element sets this value for the elements inside it. Read it, and do not set i
 
   :where(table) { inline-size: 100%; margin-block: 0 var(--ubc-space-4); border-collapse: collapse; font-variant-numeric: tabular-nums }
   :where(caption) { padding-block-end: var(--ubc-space-2); color: var(--ubc-color-muted); text-align: start }
-  :where(th, td) { padding: 0.75rem min(var(--ubc-space-3), 2.5vw) 0.75rem 0; overflow-wrap: break-word; border-block-end: 1px solid var(--ubc-color-line); text-align: start; vertical-align: top }
+  :where(th, td) { padding: 0.75rem min(0.75em, 2vw); overflow-wrap: break-word; border-block-end: 1px solid var(--ubc-table-line, transparent); text-align: start; vertical-align: top }
+  :where(tr > :first-child) { padding-inline-start: var(--ubc-table-inset, min(0.75em, 2vw)) }
+  :where(tr > :last-child) { padding-inline-end: var(--ubc-table-inset, min(0.75em, 2vw)) }
   :where(th) { font-weight: 700 }
-  :where(thead th) { border-block-end: 2px solid var(--ubc-color-text); vertical-align: bottom }
+
+  /* A stripe is on every second row that shows, and starts again in each tbody. A row of headings does not count. */
+  :where(tbody > tr:nth-child(even of :not([hidden], :has(> th[scope="col"])))) { background: var(--ubc-table-stripe, var(--ubc-color-surface)) }
+
+  /* The first row and the first column look different when they are headings, not because they are first:
+     the first row has <th scope="col">, or <th> in a <thead>, and the first column has <th scope="row">.
+     Cells that are only <td> get no heading style. That is right, because a screen reader does not say them as headings.
+     The corner is a part of the first row, also when it is an empty <td>. */
+  :where(th[scope="row"]) {
+    border-inline-end: var(--ubc-table-first-column-line-width, 0px) solid var(--ubc-table-first-column-line, var(--ubc-color-text));
+    background: var(--ubc-table-first-column-background, transparent);
+    color: var(--ubc-table-first-column-text, var(--ubc-color-text));
+    font-weight: var(--ubc-table-first-column-weight, 650);
+  }
+  :where(thead > tr:has(> th), tr:has(> th[scope="col"])) > :where(th, td) {
+    border-block-end: var(--ubc-table-first-row-line-width, max(2px, 0.06em)) solid var(--ubc-table-first-row-line, var(--ubc-color-text));
+    border-inline-end: 0;
+    background: var(--ubc-table-first-row-background, transparent);
+    vertical-align: bottom;
+  }
+  :where(thead th, th[scope="col"]) { color: var(--ubc-table-first-row-text, var(--ubc-color-text)); font-weight: var(--ubc-table-first-row-weight, 800) }
+
+  /* A heading can have a background of any colour. So a link in it, and the focus ring, have the colour of its words. */
+  :where(th[scope="row"], thead th, th[scope="col"]) :where(a) { color: inherit }
+  :where(th[scope="row"]) :focus-visible { outline-color: var(--ubc-table-first-column-text, var(--ubc-color-text)) }
+  :where(thead th, th[scope="col"]) :focus-visible { outline-color: var(--ubc-table-first-row-text, var(--ubc-color-text)) }
+
+  /* In a chart, a table shows when the script does not load. There a stripe would look like a full bar. So it has lines. */
+  :where(ubc-chart tbody > tr) { background: none }
+  :where(ubc-chart tbody > tr > :not([scope="col"])) { border-block-end-color: var(--ubc-color-line) }
+
+  /* On paper, a browser leaves out backgrounds, and light words on them would be lost. So paper has lines and dark words.
+     In forced colours no rule is necessary: the stripes go, and the browser gives the transparent lines a colour. */
+  @media print {
+    :where(tbody > tr, th, thead td) { background: none }
+    :where(th) { color: var(--ubc-color-text) }
+    :where(tbody > tr > :not([scope="col"])) { border-block-end-color: var(--ubc-color-line) }
+  }
 
   /* A table keeps its words whole, so a wide one can be wider than a phone. Put it in this box, which scrolls:
      <div class="table-scroll" role="region" aria-label="Grades" tabindex="0"><table>…</table></div>
@@ -329,12 +381,11 @@ An element sets this value for the elements inside it. Read it, and do not set i
      cell, that cell keeps a word whole up to its greatest width. A longer word breaks. The two widths together fit a
      window of 320 px. */
   :is(ubc-stage, ubc-stage > ubc-chart) > table { margin: 0 }
-  :is(ubc-stage, ubc-stage > ubc-chart) > table :is(th, td) { padding: 0.22em 0; vertical-align: middle }
-  :is(ubc-stage, ubc-stage > ubc-chart) > table :is(th, td) + :is(th, td) { padding-inline-start: min(1em, 3vw) }
-  :is(ubc-stage, ubc-stage > ubc-chart) > table th { font-weight: 650; overflow-wrap: anywhere }
+  :is(ubc-stage, ubc-stage > ubc-chart) > table :is(th, td) { padding-block: 0.22em; vertical-align: middle }
+  :is(ubc-stage, ubc-stage > ubc-chart) > table th { overflow-wrap: anywhere }
   :is(ubc-stage, ubc-stage > ubc-chart) > table th:first-child + td:last-child { max-inline-size: max(9em, 30vw); font-weight: 800; text-align: end }
   :is(ubc-stage, ubc-stage > ubc-chart) > table th:first-child:nth-last-child(2) { min-inline-size: 4.1em }
-  :is(ubc-stage, ubc-stage > ubc-chart) > table tr:last-child > * { border-block-end: 0 }
+  :is(ubc-stage, ubc-stage > ubc-chart) > table tbody tr:last-child > * { border-block-end: 0 }
 
   ubc-stage:not(:defined) { display: block; min-block-size: 100dvh; padding: 1.5rem max(1.25rem, 4vw); font-size: 24px }
   @media (width < 48rem) or (height < 30rem) { ubc-stage:not(:defined) { font-size: 20px } }
