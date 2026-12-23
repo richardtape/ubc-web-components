@@ -9,7 +9,7 @@ const isItem = (item: CardItem | null | undefined): item is CardItem =>
 /** Hidden words must never show by mistake. So a value that only looks like "no", such as the text "false", hides the card. */
 const isHidden = (hidden: unknown) => !(hidden === false || hidden === 0 || hidden == null)
 
-/** A press in this time, in ms, after the last one belongs to it. A person needs about as long to see that a button is new. */
+/** Show needs this rest before a press, in ms. A person needs about as long to see that it is a new button. */
 const restTime = 500
 
 const noWords = 'No words'
@@ -42,7 +42,7 @@ type Card = HTMLLIElement & {
   start: string
   /** What the names of its buttons say after Hide or Show. They are written only when this changes, because a name can be translated too. */
   which: string
-  /** Until this time, a press was meant for what was here before. */
+  /** Until this time, a press on Show was meant for what was here before. */
   quietUntil: number
   /** The same, for a pointer: Show has just moved to this place. */
   stillFrom: number
@@ -57,7 +57,7 @@ type Card = HTMLLIElement & {
  * @element ubc-cards
  * @attr {boolean} moderate - Adds a button to hide or show each card, and shows the hidden ones. Use it only on a page that the class does not see.
  * @attr {string} unit - What people wrote, in the plural. The default is "answers". It changes "New answers" and "No answers yet."
- * @fires {CustomEvent<{ id: string, hidden: boolean }>} ubc-hide - A person pressed Hide or Show. The card does not change until `items` says so. A double-click, a double tap or a held key sends one event.
+ * @fires {CustomEvent<{ id: string, hidden: boolean }>} ubc-hide - A person pressed Hide or Show. The card does not change until `items` says so. A double-click or a held key sends one event. A second tap on Hide before `items` changes sends the same again.
  * @fires {CustomEvent<null>} ubc-refit - The list needs more or less space. `<ubc-stage>` uses it.
  * @slot - What shows until `items` is set.
  * @slot empty - What shows when there are no cards. The default is "No answers yet."
@@ -138,7 +138,6 @@ export class UbcCards extends UbcElement {
   #pressed = new Map<string, string>()
   #results: string[] = []
   #result = makeVoice('status')
-  #lastPressed: Card | undefined
   #shown = ''
 
   constructor() {
@@ -152,6 +151,7 @@ export class UbcCards extends UbcElement {
     this.#empty.append(slot)
     this.#all.className = 'all'
     this.#all.tabIndex = -1
+    this.#all.role = 'group' // so that it has a name when it gets the focus
     this.#all.append(this.#before, this.#list, this.#empty)
     this.shadowRoot.append(this.#all, this.#arrivals.region, this.#result.region)
     this.#before.addEventListener('slotchange', () => this.#choose(this.#list.childElementCount))
@@ -193,6 +193,7 @@ export class UbcCards extends UbcElement {
 
     this.#settle(() => this.#keepPlace(() => {
       setText(this.#none, `No ${unit} yet.`)
+      this.#all.ariaLabel = `${unit[0]!.toUpperCase()}${unit.slice(1)}`
       this.#choose(items.length)
       this.#list.classList.toggle('moderate', canModerate)
       drawEach(this.#list, items, ({ id }) => id, (id) => this.#make(id), (card, item) => this.#update(card, item, canModerate))
@@ -222,30 +223,28 @@ export class UbcCards extends UbcElement {
     words.dir = 'auto' // the side that the language of the words begins on
     for (const [name, part] of Object.entries({ text, about, last, state, by, hide, show })) part.className = name
     state.textContent = 'Hidden'
-    for (const [button, word, hidden] of [[hide, 'Hide', true], [show, 'Show', false]] as const) {
+    for (const [button, word] of [[hide, 'Hide'], [show, 'Show']] as const) {
       button.type = 'button'
       button.textContent = word
-      button.addEventListener('click', (event) => this.#press(card, id, hidden, event))
-      button.addEventListener('keydown', (event) => {
-        if (!event.repeat) return
-        if (performance.now() < card.quietUntil) card.quietUntil = performance.now() + restTime
-        if (event.key === 'Enter') event.preventDefault() // a held Enter presses again and again
-      })
+      button.addEventListener('keydown', (event) => { if (event.repeat && event.key === 'Enter') event.preventDefault() }) // a held Enter presses again and again
     }
+    // Hide never waits: a card that is hidden by mistake can come back, but words that show too long cannot be taken back.
+    hide.addEventListener('click', ({ detail }) => { if (detail < 2) this.#press(card, id, true) }) // 2 is the second click of a double-click
+    show.addEventListener('click', ({ detail }) => {
+      const time = performance.now()
+      const isPointer = detail > 0
+      const isMeant = detail < 2 && time >= card.quietUntil && !(isPointer && time < card.stillFrom)
+      card.quietUntil = time + restTime // each press that comes without a rest makes the wait longer
+      if (isMeant) this.#press(card, id, false)
+    })
+    show.addEventListener('keydown', ({ repeat }) => { if (repeat && performance.now() < card.quietUntil) card.quietUntil = performance.now() + restTime })
     words.append(text, about)
     last.append(show, state)
     card.append(words, hide, last)
     return card
   }
 
-  /** The first press counts. Each press that follows it without a rest belongs to it, and only makes the wait longer. */
-  #press(card: Card, id: string, hidden: boolean, { detail }: MouseEvent): void {
-    const time = performance.now()
-    const isPointer = detail > 0
-    const isMeant = detail < 2 && time >= card.quietUntil && !(isPointer && time < card.stillFrom)
-    card.quietUntil = time + restTime
-    if (!isMeant) return
-    this.#lastPressed = card
+  #press(card: Card, id: string, hidden: boolean): void {
     this.#pressed.set(id, card.start)
     this.send('ubc-hide', { id, hidden })
   }
@@ -301,13 +300,13 @@ export class UbcCards extends UbcElement {
 
   /**
    * Draws, and then takes care of a person who presses. The focus stays on the card that has it. When that card goes, it
-   * moves to the next card, or else to the one before it, or else to the list. A button that is new in its place waits for a rest.
+   * moves to the nearest card with Hide, first after it and then before it, or else to the list. It never moves to the
+   * Show of another card, because then one more press shows words that the person did not choose.
    */
   #settle(draw: () => void): void {
     const cards = [...this.#list.children] as Card[]
     const focused = this.shadowRoot.activeElement
     const at = cards.findIndex((card) => card.contains(focused))
-    const pressedAt = cards.indexOf(this.#lastPressed!)
     const placeOf = ({ parts }: Card) => {
       const { x, y } = parts.show.getBoundingClientRect()
       return `${Math.round(x)} ${Math.round(y)}`
@@ -315,17 +314,14 @@ export class UbcCards extends UbcElement {
     const places = new Map(cards.map((card) => [card, placeOf(card)]))
     draw()
     const time = performance.now()
-    const now = [...this.#list.children] as Card[]
-    for (const card of now) if (card.isHiddenNow && places.get(card) !== placeOf(card)) card.stillFrom = time + restTime
-    const inItsPlace = now[pressedAt]
-    if (inItsPlace && inItsPlace !== this.#lastPressed) inItsPlace.quietUntil = time + restTime
+    for (const card of this.#list.children as Iterable<Card>) if (card.isHiddenNow && places.get(card) !== placeOf(card)) card.stillFrom = time + restTime
 
-    if (at < 0) return
-    const canPress = this.hasAttribute('moderate')
-    const card = canPress ? [...cards.slice(at), ...cards.slice(0, at).reverse()].find((card) => card.isConnected) : undefined
-    const place = card ? card.parts[card.isHiddenNow ? 'show' : 'hide'] : this.#all
+    const own = cards[at]
+    if (!own) return
+    const near = own.isConnected ? own : [...cards.slice(at), ...cards.slice(0, at).reverse()].find((card) => card.isConnected && !card.isHiddenNow)
+    const place = near && this.hasAttribute('moderate') ? near.parts[near.isHiddenNow ? 'show' : 'hide'] : this.#all
     if (place === focused) return
-    if (card) card.quietUntil = time + restTime
+    own.quietUntil = time + restTime
     place.focus({ preventScroll: true })
   }
 
