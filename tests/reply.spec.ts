@@ -124,8 +124,10 @@ test.describe('the server and the browser together', () => {
     expect(() => reply.add('sunlight.')).toThrow(expect.objectContaining({ name: 'AbortError' }))
     expect(reply.text).toBe('Ice reflects ')
     expect(end(await ended(page))).toEqual({ state: 'stopped', say: stopped })
-    // A model that ends by itself after the stop gave only a part, so the server never calls it done.
-    expect(reply.end()).toBe('cut')
+    // A model can end with no error after the stop. Its words are only a part, so the server never calls them done.
+    expect(reply.end()).toBe('stopped')
+    reply.fail()
+    expect(reply.end()).toBe('stopped')
   })
 
   test('a person who closes the page also stops the model', async ({ page }) => {
@@ -335,8 +337,23 @@ test.describe('what arrives', () => {
     expect(all).toEqual([['failed', 1], ['failed', 1], ['failed', 1]])
   })
 
-  test('a line that is not JSON, of an unknown kind, or of the wrong shape: a warning, and the reply goes on', async ({ page }) => {
-    const wrong = ['not JSON', '{"add":"half', 'null', '5', '[]', '"words"', { colour: 'red' }, { add: 5 }, { ids: { sent: 1, reply: 'b' } }, { ids: null }, { lang: 'not a language' }, { lang: 5 }, { end: 'finished' }, { say: 'x' }, { known: true }]
+  test('a line that can hold lost words: a warning, the reply goes on, and it is never done', async ({ page }) => {
+    for (const line of ['not JSON', '{"add":"half', { add: 5 }, { add: null }, { add: ['Ice'] }]) {
+      const all = await hear(page, send(lines({ add: 'Ice ' }, line, { add: 'reflects.' }, { end: 'done' })))
+      expect(warnings(all), JSON.stringify(line)).toHaveLength(1)
+      expect(all.filter(([name]) => name !== 'warn')).toEqual([['accepted'], ['words', 'Ice '], ['words', 'reflects.'], ['end', { state: 'cut', say: cut }]])
+    }
+    expect(end(await hear(page, send(lines('not JSON', { end: 'done' }))))).toEqual({ state: 'failed', say: failed })
+    expect(end(await hear(page, send(lines('not JSON', { add: 'Ice' }, { end: 'failed', say: 'Resting.' }))))).toEqual({ state: 'failed', say: 'Resting.' })
+  })
+
+  test('a line with two kinds loses neither', async ({ page }) => {
+    const all = await hear(page, send(lines({ lang: 'fr', add: 'La ' }, { add: 'glace', end: 'done' })))
+    expect(all).toEqual([['accepted'], ['lang', 'fr'], ['words', 'La '], ['words', 'glace'], ['end', { state: 'done' }]])
+  })
+
+  test('a line of an unknown kind, or another part of the wrong shape: a warning, the reply goes on, and it is done', async ({ page }) => {
+    const wrong = ['null', '5', '[]', '"words"', { colour: 'red' }, { source: { id: 'a b', title: 'A' } }, { ids: { sent: 1, reply: 'b' } }, { ids: null }, { lang: 'not a language' }, { lang: 5 }, { end: 'finished' }, { say: 'x' }, { known: true }]
     for (const line of wrong) {
       const all = await hear(page, send(lines({ add: 'Ice ' }, line, { add: 'reflects.' }, { end: 'done' })))
       expect(warnings(all), JSON.stringify(line)).toHaveLength(1)
@@ -467,14 +484,14 @@ test.describe('startReply', () => {
     expect(() => left.add('Ice')).toThrow(expect.objectContaining({ name: 'AbortError' }))
     left.source({ id: 'a', title: 'A' })
     left.fail()
-    expect(left.end()).toBe('failed')
+    expect(left.end()).toBe('stopped')
 
     // An error without a listener would end this process.
     await talk((reply, response) => {
       reply.add('Ice')
       response.end()
       expect(() => reply.add('.')).toThrow(expect.objectContaining({ name: 'AbortError' }))
-      expect(reply.end()).toBe('cut')
+      expect(reply.end()).toBe('stopped')
       expect(reply.text).toBe('Ice')
     })
     await wait(50)

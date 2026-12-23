@@ -608,7 +608,7 @@ export interface Reply {
   readonly signal: AbortSignal        // the person stopped it, or left
   source(source: Source): void
   add(words: string): void            // throws when the signal is aborted, so that the model stops too
-  end(how?: 'done' | 'cut'): 'done' | 'cut' | 'failed'   // says how it ended. With no words it failed: an empty answer is not an answer
+  end(how?: 'done' | 'cut'): 'done' | 'cut' | 'failed' | 'stopped'   // says how it ended. With no words it failed: an empty answer is not an answer. After a stop it is 'stopped'
   fail(say?: string): void            // words for the person, shown as text
 }
 ```
@@ -627,7 +627,7 @@ app.post('/chat', async (req, res) => {
   let state
   try {
     const { stopReason } = await askStreaming(question, puidOf(req), reply.add)              // Manifest's ai/llm.js
-    state = reply.end(stopReason === 'length' ? 'cut' : 'done')
+    state = reply.end(stopReason === 'length' ? 'cut' : 'done')                              // 'stopped' if the person stopped it
   } catch (error) {
     state = reply.signal.aborted ? 'stopped' : 'failed'
     if (state === 'failed') reply.fail()

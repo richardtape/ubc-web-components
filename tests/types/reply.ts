@@ -7,7 +7,7 @@ const reply: Reply = startReply(response, { ids: { sent: 'a', reply: 'b' }, lang
 reply.source({ id: 'week3', title: 'Notes', known: true, places: [{ page: '14', quote: 'Ice', checked: true }] })
 const onChunk: (words: string) => void = reply.add
 onChunk(reply.text)
-const state: 'done' | 'cut' | 'failed' = reply.signal.aborted ? 'cut' : reply.end('cut')
+const state: 'done' | 'cut' | 'failed' | 'stopped' = reply.end('cut')
 reply.fail(state)
 
 // @ts-expect-error A reply ends in one of two ways.

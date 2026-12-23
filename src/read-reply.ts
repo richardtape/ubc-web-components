@@ -48,6 +48,7 @@ export async function readReply(response: Response | Promise<Response>, request:
   const { signal } = request
   let silent = false
   let some = false // words that a person can see
+  let lost = false // a damaged line, which can hold words
   let last: ReplyEnd | undefined // the server said how it ended
   let reader: ReadableStreamDefaultReader<Uint8Array> | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -62,29 +63,38 @@ export async function readReply(response: Response | Promise<Response>, request:
   const read = (line: string) => {
     if (!line.trim()) return
     let data: unknown
-    try { data = JSON.parse(line) } catch { return to.warn('A line of the reply is not JSON, so it is left out.') }
+    try { data = JSON.parse(line) } catch {
+      lost = true
+      return to.warn('A line of the reply is not JSON, so it is left out. The reply is not complete.')
+    }
     if (typeof data !== 'object' || !data || Array.isArray(data)) return to.warn('A line of the reply is not a JSON object, so it is left out.')
     const { ids, lang, source, add, end, say } = data as Record<string, unknown>
     if ('ids' in data) {
       const { sent, reply } = Object(ids) as Record<string, unknown>
       if (typeof sent === 'string' && typeof reply === 'string') to.ids?.({ sent, reply })
       else to.warn('The ids of the reply are not { sent, reply } with two strings, so they are left out.')
-    } else if ('lang' in data) {
+    }
+    if ('lang' in data) {
       if (typeof lang === 'string' && /^[a-z]{1,8}(-[a-z\d]{1,8})*$/i.test(lang)) to.lang?.(lang)
       else to.warn('The lang of the reply is not a language, such as "fr", so it is left out.')
-    } else if ('source' in data) {
+    }
+    if ('source' in data) {
       const wrong: string[] = []
       const good = readSource(source, (part) => wrong.push(part))
       if (wrong.length) to.warn(`A source of the reply has a wrong ${wrong.join(', ')}. ${good ? 'That part' : 'The source'} is left out.`)
       if (good) to.source?.(good)
-    } else if ('add' in data) {
-      if (typeof add !== 'string') return to.warn('The words of a line are not a string, so they are left out.')
+    }
+    if (typeof add === 'string') {
       if (/\S/.test(add)) some = true
       if (add) to.words(add)
-    } else if (end === 'done') last = some ? { state: 'done' } : failed()
+    } else if ('add' in data) {
+      lost = true
+      to.warn('The words of a line are not a string, so they are left out. The reply is not complete.')
+    }
+    if (end === 'done') last = some && !lost ? { state: 'done' } : cut()
     else if (end === 'cut') last = cut()
     else if (end === 'failed') last = failed(typeof say === 'string' && say.trim() ? say : undefined)
-    else if (Object.keys(data).length) to.warn('A line of the reply is of an unknown kind, so it is left out.')
+    else if ('end' in data || (Object.keys(data).length && !['ids', 'lang', 'source', 'add'].some((kind) => kind in data))) to.warn('A line of the reply is of an unknown kind, so it is left out.')
   }
 
   const readAll = async (): Promise<ReplyEnd> => {

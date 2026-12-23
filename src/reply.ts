@@ -22,10 +22,10 @@ export interface Reply {
   /** Sends some words. It throws after the person stopped the reply or left, so that the model stops too. It also throws after the end. */
   add(words: string): void
   /**
-   * Ends the reply and returns how it ended. With no words it is `failed`, because an empty answer is not an answer.
-   * After the person stopped it, it is never `done`. Only the first end counts.
+   * Ends the reply and returns how it ended, to save. With no words it is `failed`, because an empty answer is not an answer.
+   * If the person stopped it or left before the end, it is `stopped`. Only the first end counts.
    */
-  end(how?: 'done' | 'cut'): 'done' | 'cut' | 'failed'
+  end(how?: 'done' | 'cut'): 'done' | 'cut' | 'failed' | 'stopped'
   /** Ends the reply as failed. The person sees `say` as text, so do not give it the words of an error. */
   fail(say?: string): void
 }
@@ -33,11 +33,14 @@ export interface Reply {
 /** Each 15 s. The browser stops after 60 s with nothing. */
 const beat = 15_000
 
-/** Starts a reply. Call it when the message of the person is saved: the browser then removes the draft. */
+/**
+ * Starts a reply. Call it when the message of the person is saved: the browser then removes the draft.
+ * If a connection dies and nobody closes it, the signal can abort minutes later, so give your model a time limit of its own.
+ */
 export function startReply(res: ReplyResponse, o: { ids?: { sent: string; reply: string }; lang?: string } = {}): Reply {
   const left = new AbortController()
   let text = ''
-  let ended: 'done' | 'cut' | 'failed' | undefined
+  let ended: ReturnType<Reply['end']> | undefined
   const warn = (message: string) => console.warn(`startReply: ${message}`)
 
   const leave = () => {
@@ -54,7 +57,7 @@ export function startReply(res: ReplyResponse, o: { ids?: { sent: string; reply:
   const finish = (how: 'done' | 'cut' | 'failed', say?: string) => {
     // A model can also stop with no error when the person stops it. Then the words are only a part.
     const lost = gone()
-    ended = lost && how === 'done' ? 'cut' : how
+    ended = lost ? 'stopped' : how
     clearInterval(timer)
     if (!lost) res.end(line({ end: ended, say }))
     return ended
