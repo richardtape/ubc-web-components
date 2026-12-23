@@ -38,8 +38,9 @@ export class TestTally extends UbcElement {
     this.renders++
     if (this.breaks) throw new Error('broken on purpose')
     setText(this.#total, `${this.getAttribute('total')} ${this.getAttribute('unit')}`)
-    drawEach(this.#list, this.#rows, (row) => row.id, () => {
+    drawEach(this.#list, this.#rows, (row) => row.id, (key) => {
       const item = document.createElement('li')
+      item.dataset.key = key
       item.append(document.createElement('span'), document.createElement('input'))
       return item
     }, (item, row) => setText(item.querySelector('span')!, row.label))

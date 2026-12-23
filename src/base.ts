@@ -1,15 +1,17 @@
 // What every element shares. Each element is one file in elements/, and index.ts defines them all.
 
-/** The attributes that every HTML element can have. `aria-*`, `data-*` and `on*` are allowed too. */
+/** The attributes that every HTML element can have. `aria-*`, `data-*` and event handlers are allowed too.
+ * The touch handlers are in this list because a desktop browser can lack them. */
 const everywhere = new Set(`accesskey autocapitalize autocorrect autofocus class contenteditable dir draggable enterkeyhint exportparts
-  headingoffset headingreset hidden id inert inputmode is itemid itemprop itemref itemscope itemtype lang nonce part popover role slot
+  headingoffset headingreset hidden id inert inputmode is itemid itemprop itemref itemscope itemtype lang nonce
+  ontouchcancel ontouchend ontouchmove ontouchstart part popover role slot
   spellcheck style tabindex title translate virtualkeyboardpolicy writingsuggestions xml:lang xml:space xmlns`.split(/\s+/))
 
-/** theme.css cannot reach inside an element, so these rules are repeated there. */
+/** theme.css cannot reach inside an element, so these rules are repeated there. The focus shows without theme.css too. */
 const sharedStyles = `
   *, ::before, ::after { box-sizing: border-box }
   :host([hidden]:not([hidden="until-found"])), [hidden]:not([hidden="until-found"]) { display: none !important }
-  :focus-visible { outline: 3px solid var(--ubc-color-focus); outline-offset: 3px }
+  :focus-visible { outline: 3px solid var(--ubc-color-focus, CanvasText); outline-offset: 3px }
 `
 const sheets = new WeakMap<typeof UbcElement, CSSStyleSheet>()
 
@@ -100,7 +102,8 @@ export abstract class UbcElement extends HTMLElement {
   #checkAttributes(): void {
     const own = (this.constructor as typeof UbcElement).observedAttributes
     for (const { name, value } of this.attributes) {
-      if (own.includes(name) || everywhere.has(name) || /^(aria-|data-|on)/.test(name)) continue
+      if (own.includes(name) || everywhere.has(name) || /^(aria-|data-)/.test(name)) continue
+      if (name.startsWith('on') && name in this) continue
       const near = nearest(name, own)
       const help = near ? `The nearest is "${near}": write <${this.localName} ${near}${value && '="…"'}>.`
         : own.length ? `It has: ${own.join(', ')}.`
@@ -125,19 +128,22 @@ const drawn = new WeakMap<Element, Map<string, HTMLElement>>()
 
 /**
  * Draws one child of `parent` for each item, in order. It keeps the child of each key from the last time, and it never
- * moves the child that has the focus. `parent` must hold nothing else.
+ * moves the child that has the focus. Another child that moves loses a text selection inside it.
+ * `make` runs once for a key, so it gets only the key. `update` runs each time, and puts in everything else.
+ * `parent` must hold nothing else.
  */
 export function drawEach<T, E extends HTMLElement>(
-  parent: Element, items: readonly T[], keyOf: (item: T, index: number) => string, make: (item: T) => E, update: (child: E, item: T) => void,
+  parent: Element, items: readonly T[], keyOf: (item: T, index: number) => string, make: (key: string) => E, update: (child: E, item: T) => void,
 ): void {
   const before = drawn.get(parent) as Map<string, E> | undefined
   const now = new Map<string, E>()
   items.forEach((item, index) => {
-    let key = keyOf(item, index)
-    while (now.has(key)) key += '+' // two items with one key are both drawn
-    const child = before?.get(key) ?? make(item)
+    const key = keyOf(item, index)
+    let name = key
+    while (now.has(name)) name += '+' // two items with one key are both drawn
+    const child = before?.get(name) ?? make(key)
     update(child, item)
-    now.set(key, child)
+    now.set(name, child)
   })
   drawn.set(parent, now)
   for (const [key, child] of before ?? []) if (!now.has(key)) child.remove()

@@ -1,5 +1,6 @@
-import { execFileSync } from 'node:child_process'
-import { readFile } from 'node:fs/promises'
+import { execFile, execFileSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { readFile, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { isAbsolute, join } from 'node:path'
@@ -141,6 +142,15 @@ test.describe('attributes', () => {
     expect(said.find((text) => text.includes('<test-plain>'))).toContain('has no attribute "colour". It has none of its own.')
   })
 
+  test('a word that only begins like an event handler warns', async ({ page }) => {
+    await page.locator('test-tally').evaluate((el) => { el.setAttribute('one', ''); el.setAttribute('only', '') })
+    await load(page)
+    await frame(page)
+    expect(said).toHaveLength(2)
+    expect(said[0]).toContain('<test-tally> has no attribute "one".')
+    expect(said[1]).toContain('<test-tally> has no attribute "only".')
+  })
+
   test('its own, and those of every HTML element, do not warn', async ({ page }) => {
     await page.locator('test-tally').evaluate((el) => {
       for (const name of ['unit', 'sign-in', 'id', 'class', 'slot', 'part', 'exportparts', 'role', 'title', 'lang', 'xml:lang', 'dir', 'hidden', 'inert',
@@ -212,6 +222,20 @@ test('`hidden` hides an element and the parts inside it, whatever display they h
   })).toBe('none')
 })
 
+test('the focus shows without theme.css, and takes the colour of the theme with it', async ({ page }) => {
+  await load(page)
+  await page.locator('test-tally').evaluate((el: TestTally) => { el.rows = [{ id: 'a', label: 'row a' }] })
+  const input = page.locator('test-tally input')
+  await input.focus()
+  const ring = () => input.evaluate((el) => {
+    const { outlineStyle, outlineWidth, outlineColor } = getComputedStyle(el)
+    return [outlineStyle, outlineWidth, outlineColor]
+  })
+  expect(await ring()).toEqual(['solid', '3px', 'rgb(0, 0, 0)'])
+  await page.evaluate(() => document.documentElement.style.setProperty('--ubc-color-focus', 'rgb(4, 5, 6)'))
+  expect(await ring()).toEqual(['solid', '3px', 'rgb(4, 5, 6)'])
+})
+
 test.describe('drawing a list again', () => {
   const draw = (page: Page, ids: string) => page.locator('test-tally').evaluate(async (el: TestTally, all) => {
     el.rows = [...all].map((id) => ({ id, label: `row ${id}` }))
@@ -236,10 +260,18 @@ test.describe('drawing a list again', () => {
       return [input?.value, input?.selectionStart, input?.selectionEnd, input?.parentElement!.textContent, (window as unknown as { blurs: number }).blurs]
     })
     const kept = ['half an answer', 5, 7, 'row d', 0]
-    expect(await draw(page, 'abcdefghi')).toBe('abcdefghi')
-    expect(await page.locator('test-tally').evaluate((el) => el.shadowRoot!.querySelector('ul')!.scrollTop)).toBe(90)
-    expect(await state()).toEqual(kept)
-    for (const order of ['ihgfedcba', 'dabc', 'xabcyd', 'd', 'zdy']) {
+    // Where the row is on the screen. The browser changes scrollTop when rows go in front of it, so that it stays there.
+    const seen = () => page.locator('test-tally').evaluate((el: TestTally) =>
+      el.shadowRoot.activeElement!.parentElement!.getBoundingClientRect().top - el.shadowRoot.querySelector('ul')!.getBoundingClientRect().top)
+    const at = await seen()
+    expect(at).toBe(30)
+    for (const order of ['abcdefghi', 'ihgfedcba', 'adbcefghi', 'xabcydefgh']) {
+      expect(await draw(page, order)).toBe(order)
+      expect(await seen(), order).toBe(at)
+      expect(await state(), order).toEqual(kept)
+    }
+    // These are too short to scroll.
+    for (const order of ['d', 'zdy']) {
       expect(await draw(page, order)).toBe(order)
       expect(await state(), order).toEqual(kept)
     }
@@ -249,13 +281,21 @@ test.describe('drawing a list again', () => {
   test('keeps words that a person selected, when they did not change', async ({ page }) => {
     await load(page)
     await draw(page, 'ab')
-    expect(await page.locator('test-tally').evaluate(async (el: TestTally) => {
+    const selected = () => page.evaluate(() => getSelection()!.toString())
+    await page.locator('test-tally').evaluate((el: TestTally) => {
       const words = el.shadowRoot.querySelector('span')!.firstChild!
-      el.rows = [{ id: 'a', label: 'row a' }, { id: 'b', label: 'new words' }]
-      await new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())))
-      return words.isConnected
-    })).toBe(true)
+      getSelection()!.setBaseAndExtent(words, 1, words, 4)
+    })
+    expect(await selected()).toBe('ow ')
+    await page.locator('test-tally').evaluate((el: TestTally) => { el.rows = [{ id: 'a', label: 'row a' }, { id: 'b', label: 'new words' }, { id: 'c', label: 'row c' }] })
     await expect(page.locator('test-tally span').nth(1)).toHaveText('new words')
+    expect(await selected()).toBe('ow ')
+  })
+
+  test('makes a child from its key alone, also when two items have that key', async ({ page }) => {
+    await load(page)
+    await draw(page, 'aba')
+    expect(await page.locator('test-tally li').evaluateAll((all) => all.map((item) => item.dataset.key))).toEqual(['a', 'b', 'a'])
   })
 
   test('draws both of two items that have the same key', async ({ page }) => {
@@ -263,6 +303,19 @@ test.describe('drawing a list again', () => {
     expect(await draw(page, 'aba')).toBe('aba')
     expect(await draw(page, 'aab')).toBe('aab')
   })
+})
+
+test('the build removes old files, and every file stays readable while it runs', async ({ browserName }) => {
+  test.skip(browserName !== 'chromium', 'it opens no page')
+  const old = `${root}dist/removed-element.js`
+  await writeFile(old, '')
+  let running = true
+  const build = new Promise<void>((done, fail) => execFile('npm', ['run', 'build'], { cwd: root }, (error) => error ? fail(error) : done())).finally(() => { running = false })
+  const reads = (async () => {
+    while (running) for (const file of ['ubc.js', 'base.js', 'node.js', 'theme.css', 'scripts/check-theme.js']) expect((await readFile(`${root}dist/${file}`)).length, file).toBeGreaterThan(0)
+  })()
+  await Promise.all([build, reads])
+  expect(existsSync(old)).toBe(false)
 })
 
 test('a server can serve the built files from assetsDir, and ubc.js loads alone', async ({ page }) => {
