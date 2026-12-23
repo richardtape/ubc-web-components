@@ -15,12 +15,18 @@ try {
   // The types keep the documentation comments. They are for an editor, and no page loads them.
   for (const config of [['-p', 'tsconfig.build.json'], ['-p', 'tsconfig.src.json']])
     execFileSync(join(root, 'node_modules/.bin/tsc'), [...config, '--outDir', fresh], { cwd: root, stdio: 'inherit' })
-  // A page loads one script with everything in it. The oldest browsers here are the ones that the README promises, or older.
+  // Each script holds everything that it needs, so an old copy in a browser never asks for a file that is gone. prose.js has its own
+  // copy of the base. The oldest browsers here are the ones that the README promises, or older.
+  for (const [from, to] of [['index', 'ubc'], ['prose', 'prose']] as const)
+    buildSync({
+      entryPoints: [join(root, `src/${from}.ts`)], outfile: join(fresh, `${to}.js`), bundle: true, minify: true, format: 'esm', charset: 'utf8',
+      target: ['chrome140', 'edge140', 'firefox140', 'safari18'], logLevel: 'error',
+    })
+  // The server gets one file that a person can read.
   buildSync({
-    entryPoints: [join(root, 'src/index.ts')], outfile: join(fresh, 'ubc.js'), bundle: true, minify: true, format: 'esm', charset: 'utf8',
-    target: ['chrome140', 'edge140', 'firefox140', 'safari18'], logLevel: 'error',
+    entryPoints: [join(root, 'src/node.ts')], outfile: join(fresh, 'node.js'), bundle: true, format: 'esm', charset: 'utf8',
+    platform: 'node', target: 'node20.11', logLevel: 'error',
   })
-  copyFileSync(join(root, 'src/node.js'), join(fresh, 'node.js'))
   copyFileSync(join(root, 'src/theme.css'), join(fresh, 'theme.css'))
 
   const built = files(fresh)

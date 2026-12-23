@@ -1,5 +1,5 @@
 /// <reference lib="dom" preserve="true" />
-// The types that an app imports from the package. It makes no script: ubc.js is for the page, and node.js is for the server.
+// The types that an app imports from the package. It makes no script: ubc.js and prose.js are for the page, and node.js is for the server.
 import type { UbcApp } from './elements/app.ts'
 import type { UbcCards } from './elements/cards.ts'
 import type { UbcChart } from './elements/chart.ts'
@@ -9,8 +9,7 @@ import type { UbcStage } from './elements/stage.ts'
 import type { UbcTable } from './elements/table.ts'
 import type { UbcWriting } from './elements/writing.ts'
 
-/** The folder to serve. It holds theme.css and ubc.js. */
-export declare const assetsDir: string
+export { assetsDir } from './node.ts'
 export type { CardItem } from './elements/cards.ts'
 export type { ChartRow } from './elements/chart.ts'
 export type { TableColumn, TableRow } from './elements/table.ts'

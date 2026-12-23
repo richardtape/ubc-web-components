@@ -491,7 +491,7 @@ test('the build removes old files, and every file stays readable while it runs',
   let running = true
   const build = new Promise<void>((done, fail) => execFile('npm', ['run', 'build'], { cwd: root }, (error) => error ? fail(error) : done())).finally(() => { running = false })
   const reads = (async () => {
-    while (running) for (const file of ['ubc.js', 'node.js', 'theme.css', 'scripts/check-theme.js']) expect((await readFile(`${root}dist/${file}`)).length, file).toBeGreaterThan(0)
+    while (running) for (const file of ['ubc.js', 'prose.js', 'node.js', 'theme.css', 'scripts/check-theme.js']) expect((await readFile(`${root}dist/${file}`)).length, file).toBeGreaterThan(0)
   })()
   await Promise.all([build, reads])
   expect(existsSync(old)).toBe(false)

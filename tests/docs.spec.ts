@@ -250,13 +250,18 @@ test.describe('the files', () => {
     }
   })
 
-  test('dist/ has one script for a page, under 40 KB compressed, with no comments', () => {
+  test('dist/ has the scripts of a page, each small, alone and with no comments, and one file for a server', () => {
     const files = find('dist/**/*').filter((path) => /\.\w+$/.test(path))
     // The test of the build puts removed-element.js there for a moment.
-    expect(files.filter((path) => !path.endsWith('.d.ts') && path !== 'dist/removed-element.js')).toEqual(['dist/node.js', 'dist/scripts/check-theme.js', 'dist/theme.css', 'dist/ubc.js'])
-    const script = read('dist/ubc.js')
-    expect(gzipSync(script).length).toBeLessThan(40_000)
-    expect(script).not.toMatch(/\/\*\*|\bimport\b[^(]/)
+    expect(files.filter((path) => !path.endsWith('.d.ts') && path !== 'dist/removed-element.js'))
+      .toEqual(['dist/node.js', 'dist/prose.js', 'dist/scripts/check-theme.js', 'dist/theme.css', 'dist/ubc.js'])
+    // The limit of prose.js is 10,000 when ubc-cite is in it.
+    for (const [name, most] of [['ubc', 40_000], ['prose', 8_000]] as const) {
+      const script = read(`dist/${name}.js`)
+      expect(gzipSync(script).length, name).toBeLessThan(most)
+      expect(script, name).not.toMatch(/\/\*\*|\bimport\b[^(]/)
+    }
+    expect(read('dist/node.js')).not.toMatch(/^import\b/m)
     expect(read('dist/elements/chart.d.ts')).toContain('Bars that compare')
   })
 
