@@ -121,7 +121,6 @@ test.describe('its data', () => {
       ['columns', [{ key: 'who', label: 'Student', number: 'yes' }], 'columns must be a list'],
       ['rows', { who: 'Ada' }, 'rows must be a list of objects'],
       ['rows', [['Ada', 5]], 'rows must be a list of objects'],
-      ['rows', [{ who: { first: 'Ada' } }], 'not a string or a number'],
     ] as const) {
       said = []
       await visit(page, bare)
@@ -143,6 +142,75 @@ test.describe('its data', () => {
     await give(page, columns, [{ who: 'Ada', place: null, tags: ['x'] }])
     expect(await seen(page)).toEqual(['Ada||'])
     expect(said).toEqual([])
+  })
+
+  test('rows as SQLite, Postgres and Mongo give them show, and sort', async ({ page }) => {
+    const all: Column[] = [columns[0]!, { key: 'paid', label: 'Paid' }, { key: 'count', label: 'Count' }, { key: 'at', label: 'At' }]
+    const [early, late] = ['2025-12-30T18:00:00.000Z', '2026-01-09T08:00:00.000Z']
+    for (const [rows, paid] of [
+      [[{ id: 1, who: 'Ada', paid: 1, count: 10, at: late }, { id: 2, who: 'Bo', paid: 0, count: 9, at: early }, { id: 3, who: 'Cy', paid: null, count: null, at: null }], ['0', '1', '']], // SQLite
+      [[{ id: '1', who: 'Ada', paid: true, count: '10', at: new Date(late) }, { id: '2', who: 'Bo', paid: false, count: '9', at: new Date(early) }, { id: '3', who: 'Cy', paid: null, count: null, at: null }], ['No', 'Yes', '']], // Postgres
+      [[{ _id: 'a1', who: 'Ada', paid: true, count: 10, at: new Date(late), tags: ['x'] }, { _id: 'b2', who: 'Bo', paid: false, count: 9, at: new Date(early) }, { _id: 'c3', who: 'Cy' }], ['No', 'Yes', '']], // Mongo
+    ] as const) {
+      await visit(page, bare)
+      await give(page, all, rows, { sortable: '', filter: '' })
+      expect(await seen(page)).toEqual([`Ada|${paid[1]}|10|${late}`, `Bo|${paid[0]}|9|${early}`, 'Cy|||'])
+      for (const name of ['Paid', 'Count', 'At']) {
+        await sortBy(page, name)
+        expect(await firsts(page), name).toEqual(['Bo', 'Ada', 'Cy'])
+        await sortBy(page, name)
+        expect(await firsts(page), name).toEqual(['Ada', 'Bo', 'Cy'])
+      }
+      if (paid[0] === 'No') {
+        await search(page).fill('yes')
+        expect(await firsts(page)).toEqual(['Ada'])
+      }
+    }
+    expect(said).toEqual([])
+  })
+
+  test('a value that it cannot show is an empty cell with a warning, and the other rows and columns are as before', async ({ page }) => {
+    for (const [bad, what] of [[['x'], 'a list'], [{ points: 9 }, 'an object'], [NaN, 'NaN'], [Infinity, 'Infinity'], [9n, 'a bigint'], ['not a date', 'a date that is not valid']] as const) {
+      said = []
+      await visit(page, bare)
+      for (let i = 0; i < 2; i++) await host(page).evaluate((el, [columns, rows]) => {
+        el.setAttribute('sortable', '')
+        const [, { grade }] = rows as unknown as [Row, { grade: unknown }]
+        Object.assign(el, { columns, rows: grade === 'not a date' ? rows.map((row, i) => (i === 1 ? { ...row, grade: new Date(NaN) } : row)) : rows }) // Playwright cannot send this date
+      }, [columns, [people[0]!, { ...people[1], grade: bad }, people[2]!]] as const)
+      await settle(page)
+      expect(await seen(page), what).toEqual(['Ada|Room 2|9', 'Bo|Online|', 'Cy|Room 10|75'])
+      expect(await page.locator('.ubc-sort').allTextContents(), what).toEqual(['Student', 'Place'])
+      expect(said, what).toHaveLength(1)
+      expect(said[0]).toContain(what)
+      expect(said[0]).toMatch(/“Grade”.*“Bo”/)
+    }
+    said = []
+    await give(page, null, people)
+    expect(await seen(page)).toEqual(['Ada|Room 2|9', 'Bo|Online|100', 'Cy|Room 10|75'])
+    await expect(heading(page, 'Grade').getByRole('button'), 'good rows sort again').toHaveCount(1)
+    expect(said).toEqual([])
+  })
+
+  test('many values that it cannot show give one warning for a column; a row with no name has its number', async ({ page }) => {
+    await visit(page, bare)
+    await give(page, columns, [{ who: ['Ada'], grade: 1 }, ...Array.from({ length: 20 }, (_, i) => ({ who: `r${i}`, grade: [i] }))])
+    expect(await seen(page)).toHaveLength(21)
+    expect(said).toEqual([expect.stringMatching(/“Student”.*row 1\b/), expect.stringMatching(/“Grade”.*“r0”.*“r4”/)])
+    expect(said[1]).not.toContain('“r5”')
+  })
+
+  test('a value for `sort` that it cannot use takes the sort button away, and the words stay', async ({ page }) => {
+    await visit(page, bare)
+    const days = [{ key: 'who', label: 'Student', name: true }, { key: 'day', label: 'Day', sort: 'at' }]
+    await give(page, days, [{ who: 'Ada', day: 'January 9', at: new Date('2026-01-09') }, { who: 'Bo', day: 'December 30', at: new Date('2025-12-30') }], { sortable: '' })
+    await sortBy(page, 'Day')
+    expect(await firsts(page)).toEqual(['Bo', 'Ada'])
+    expect(said).toEqual([])
+    await give(page, null, [{ who: 'Ada', day: 'January 9', at: { day: 9 } }, { who: 'Bo', day: 'December 30', at: new Date('2025-12-30') }])
+    expect(await seen(page)).toEqual(['Ada|January 9', 'Bo|December 30'])
+    await expect(heading(page, 'Day').getByRole('button')).toHaveCount(0)
+    expect(said).toEqual([expect.stringMatching(/“at”.*“Day”.*“Ada”/)])
   })
 
   test('people’s words are words: HTML, Arabic, emoji, nothing, and 2,000 characters with no space', async ({ page }) => {
@@ -898,8 +966,8 @@ test.describe('data that comes in parts', () => {
     }
   })
 
-  test('one bad row does not take the columns away, the page does not say that there are no rows, and good rows then show', async ({ page }) => {
-    for (const bad of [[{ who: 'Ada', grade: { points: 9 } }], 'Ada']) {
+  test('rows that are not a list do not take the columns away, the page does not say that there are no rows, and good rows then show', async ({ page }) => {
+    for (const bad of [[['Ada', 9]], 'Ada']) {
       said = []
       await visit(page, bare)
       await give(page, columns, bad, { filter: '' })
@@ -913,13 +981,12 @@ test.describe('data that comes in parts', () => {
     }
   })
 
-  test('bad rows with new columns do not show old rows under names that they never had', async ({ page }) => {
+  test('new rows with new columns, where a value cannot show, do not show old rows under names that they never had', async ({ page }) => {
     await visit(page, bare)
     await give(page, columns, people)
-    await give(page, [{ key: 'room', label: 'Room' }], [{ room: ['a'] }])
+    await give(page, [{ key: 'room', label: 'Room' }], [{ room: ['a'] }, { room: 'b' }])
     await expect(heading(page, 'Room')).toBeVisible()
-    await expect(page.getByText('We could not show the rows.')).toBeVisible()
-    expect(await seen(page)).toEqual([])
+    expect(await seen(page)).toEqual(['', 'b'])
   })
 })
 

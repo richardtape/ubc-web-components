@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { adjust, background, checkExamples, listen, pass, settle, sideways, stopClock, visit, words } from './pages.ts'
 
-type Card = { id: string; text: string; by?: string | null; hidden?: boolean }
+type Card = { id: string | number; text: string; by?: string | null; hidden?: boolean }
 type Cards = HTMLElement & { items: Card[] }
 
 const [presenter, projector, phone, live] = ['presenter', 'projector', 'phone', 'live'].map((name) => `examples/cards/${name}.html`) as [string, string, string, string]
@@ -121,16 +121,59 @@ test.describe('what people wrote', () => {
     const said = listen(page)
     await visit(page, phone)
     const fine = { id: '1', text: 'Fine' }
-    for (const bad of [{ id: '3', text: null }, { id: 3, text: 'x' }, { id: '3' }, null, 'words', { id: '3', text: 'x', by: {} }]) {
+    for (const bad of [{ id: '3', text: null }, { id: NaN, text: 'x' }, { id: Infinity, text: 'x' }, { id: null, text: 'x' }, { id: true, text: 'x' }, { id: { $oid: '3' }, text: 'x' }, { id: '3' }, null, 'words', { id: '3', text: 'x', by: {} }]) {
       await set(page, [fine, { id: '2', text: 'RUDE' }])
       await expect(cards(page)).toHaveCount(2)
       await set(page, [fine, bad])
       await expect(cards(page), JSON.stringify(bad)).toHaveText(['Fine'], { useInnerText: true })
     }
     expect(said).toHaveLength(1)
-    expect(said[0]).toMatch(/<ubc-cards> left out an item that is not { id: string, text: string/)
+    expect(said[0]).toMatch(/<ubc-cards> left out an item that is not { id: string \| number, text: string/)
     await set(page, [{ id: '1', text: 'A row from a database', by: null, hidden: null }])
     await expect(cards(page)).toHaveText(['A row from a database'], { useInnerText: true })
+  })
+
+  test('a row as SQLite, Postgres or Mongo gives it is a card, and its id stays as it is', async ({ page }) => {
+    const said = listen(page)
+    await visit(page, presenter)
+    await record(page, 'ubc-hide')
+    const rows = [
+      { id: 7, text: 'From SQLite', by: null, hidden: 0, at: '2026-01-09 10:15:00' },
+      { id: 0, text: 'Its first row', by: 'Ada', hidden: 1 },
+      { id: '9007199254740993', text: 'From Postgres, with a bigint', by: null, hidden: false },
+      { id: '65a1b2c3d4e5f60718293a4b', text: 'From Mongo', hidden: null, at: new Date(0) },
+    ]
+    await set(page, rows)
+    await expect(cards(page)).toHaveCount(4)
+    expect((await items(page)).map(({ id }) => id)).toEqual(rows.map(({ id }) => id))
+    await page.waitForTimeout(600) // Show needs a rest
+    for (const { text, hidden } of rows) await card(page, text).getByRole('button', { name: hidden ? 'Show' : 'Hide' }).click()
+    expect(await heard(page)).toEqual(rows.map(({ id, hidden }) => ({ id, hidden: !hidden })))
+    await set(page, rows.map((row) => (row.id === 7 ? { ...row, hidden: 1 } : row)))
+    await expect(card(page, 'From SQLite').getByRole('button')).toHaveText('Show')
+    expect(said).toEqual([])
+  })
+
+  test('a hidden card with a number as its id does not show without moderate', async ({ page }) => {
+    await visit(page, phone)
+    await set(page, [{ id: 1, text: 'Fine', hidden: 0 }, { id: 2, text: 'RUDE', hidden: 1 }, { id: 3, text: 'RUDE', hidden: 'false' }])
+    await expect(cards(page)).toHaveText(['Fine'], { useInnerText: true })
+  })
+
+  test('1 and "1" are two cards, each with its own id, and a warning says so', async ({ page }) => {
+    const said = listen(page)
+    await visit(page, presenter)
+    await record(page, 'ubc-hide')
+    for (let i = 0; i < 2; i++) await set(page, [{ id: 1, text: 'Number' }, { id: '1', text: 'Words' }])
+    await expect(cards(page)).toHaveCount(2)
+    await card(page, 'Words').getByRole('button').click()
+    await card(page, 'Number').getByRole('button').click()
+    expect(await heard(page)).toEqual([{ id: '1', hidden: true }, { id: 1, hidden: true }])
+    expect(said).toEqual([expect.stringContaining('as a number and as text')])
+    await set(page, [{ id: '1', text: 'Words' }])
+    await expect(cards(page)).toHaveCount(1)
+    await card(page, 'Words').getByRole('button').click()
+    expect((await heard(page)).at(-1)).toEqual({ id: '1', hidden: true })
   })
 
   test('any value of hidden but false, 0 and nothing hides the card', async ({ page }) => {

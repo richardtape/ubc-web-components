@@ -22,9 +22,11 @@ const svg = <K extends keyof SVGElementTagNameMap>(name: K) => document.createEl
  * What the page says to a person: it is saved, it failed, or there is nothing here yet.
  *
  * To say something new, change the words. The same words again count as new: `message.textContent = 'Saved.'`.
+ * Or write the words in the page once, with `hidden`, and set `message.hidden = false` each time something is saved.
  * @element ubc-message
  * @attr {"empty"|"saved"|"failed"|"info"} kind - The default is "info".
  *   "saved" goes after 6 s, unless it holds a link, a button or another control. The time stops while the pointer or the focus is on it.
+ *   It then sets its own `hidden`. New words, or `hidden = false`, show it again.
  *   "failed" stays until the page changes it, and a screen reader says it at once.
  *   "empty" is for a place with nothing in it. Put a heading first, then one sentence, then the button that starts.
  * @slot - The words. With no words, the message does not show.
@@ -69,12 +71,23 @@ export class UbcMessage extends UbcElement {
   /** The page changed the words or the kind, or showed the message. So it is a new message. */
   #isNew = true
   #isInOpeningPage = false
+  /** The time of a saved message was over, so it set its own `hidden`. The app did not. */
+  #hidItself = false
   /** The ms that a saved message still has, and when its clock last started. A message with no clock has undefined. It can be below zero when a timer is late. */
   #left: number | undefined
   #started = 0
   #timer: ReturnType<typeof setTimeout> | undefined
   /** This finds a message that shows or hides with the part of the page around it. */
   #sizes = new ResizeObserver(() => this.changed())
+  #changes = new MutationObserver((records) => {
+    const isToggled = records.some(({ target, attributeName }) => target === this && attributeName === 'hidden')
+    const hasNews = records.some(({ attributeName }) => attributeName !== 'hidden')
+    if (isToggled) this.#hidItself = false // the app decides now
+    else if (hasNews) this.#comeBack()
+    if (hasNews) this.#isNew = true
+    if (isToggled) this.#showAgain()
+    this.changed()
+  })
   #hold = () => this.#runClock()
   #turn = () => {
     this.#runClock()
@@ -91,16 +104,14 @@ export class UbcMessage extends UbcElement {
     this.#svg.append(this.#shape)
     this.#box.append(this.#svg, words)
     this.shadowRoot.append(this.#box, this.#polite.region, this.#urgent.region)
-    new MutationObserver(() => {
-      this.#isNew = true
-      this.changed()
-    }).observe(this, { subtree: true, childList: true, characterData: true, attributeFilter: ['kind'] })
+    this.#changes.observe(this, { subtree: true, childList: true, characterData: true, attributeFilter: ['kind', 'hidden'] })
     for (const name of ['pointerenter', 'pointerleave', 'focusin', 'focusout']) this.addEventListener(name, this.#hold)
   }
 
   connectedCallback(): void {
     super.connectedCallback()
     this.#isNew = true
+    this.#comeBack()
     this.#isInOpeningPage = document.readyState !== 'complete'
     this.#sizes.observe(this)
     document.addEventListener('visibilitychange', this.#turn)
@@ -111,6 +122,30 @@ export class UbcMessage extends UbcElement {
     document.removeEventListener('visibilitychange', this.#turn)
   }
 
+  /**
+   * Whether the message is hidden. A "saved" message sets this when its 6 s are over.
+   * Set it to `false` each time something is saved: a "saved" message is then said again, and has all of its 6 s, also when it still shows.
+   * A message of another kind that shows already does not change.
+   */
+  get hidden(): boolean | 'until-found' { return super.hidden }
+  set hidden(value: boolean | 'until-found') {
+    super.hidden = value
+    this.#showAgain() // a message that shows has no attribute to remove, so the observer sees nothing
+  }
+
+  /** The app said `hidden = false`. Only a saved message starts again: the others do not go, so there is nothing to say twice. */
+  #showAgain(): void {
+    if (this.hidden || this.getAttribute('kind') !== 'saved') return
+    this.#isNew = true
+    this.changed()
+  }
+
+  /** Takes away the `hidden` of this element, and never the one of the app. */
+  #comeBack(): void {
+    if (this.#hidItself) super.hidden = false
+    this.#hidItself = false
+  }
+
   protected render(): void {
     const kind = this.#kind()
     this.#box.className = `box ${kind}`
@@ -118,13 +153,13 @@ export class UbcMessage extends UbcElement {
     this.#name(kind === 'failed' ? 'Problem' : '')
 
     const hasWords = this.textContent!.trim() !== ''
-    if (this.#isNew || !hasWords) this.#state[hasWords ? 'delete' : 'add']('gone')
+    this.#state[hasWords ? 'delete' : 'add']('gone')
     if (document.hidden && this.#isNew) return // it is news when a person comes back to the tab
     const isInOpeningPage = this.#isInOpeningPage
     this.#isInOpeningPage = false
     if (this.getClientRects().length === 0) {
-      // It is hidden now. When it shows again, it is a new message, unless its time was over.
-      this.#isNew = !this.#state.has('gone')
+      // It is hidden now. When it shows again, it is a new message.
+      this.#isNew = true
       this.#stop()
       return
     }
@@ -172,7 +207,10 @@ export class UbcMessage extends UbcElement {
       if (this.matches(onIt)) this.#left = time
       else {
         this.#left = undefined
-        this.#state.add('gone')
+        if (this.hidden) return // the app was first
+        super.hidden = true
+        this.#hidItself = true
+        this.#changes.takeRecords() // its own change is not news from the app
       }
     }, Math.max(0, this.#left))
   }

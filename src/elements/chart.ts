@@ -4,6 +4,8 @@ import { dataRows, isBroken, numberIn, wordsIn } from '../table.ts'
 export type ChartRow = { label: string; count: number }
 
 const isCount = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0
+/** Some databases give a count as text. Text with only digits means one number, and any other text can mean something else. */
+const numberOf = (count: unknown) => (typeof count === 'string' && /^\d+$/.test(count) ? Number(count) : count)
 const isRows = (value: unknown): value is ChartRow[] =>
   Array.isArray(value) && value.every((row) => typeof row?.label === 'string' && isCount(row.count))
 
@@ -132,14 +134,19 @@ export class UbcChart extends UbcElement {
     new MutationObserver(() => this.changed()).observe(this, { subtree: true, childList: true, characterData: true, attributeFilter: ['hidden'] })
   }
 
-  /** The bars, from top to bottom: a list of `{ label: string, count: number }`. Give all of them each time. A bar moves when its count is new. */
+  /**
+   * The bars, from top to bottom: a list of `{ label: string, count: number }`. Give all of them each time. A bar moves when its count is new.
+   * A count is a number of zero or more, or text with only digits, such as "3". The chart gives it back as a number.
+   * With any other count, such as "1,250", "3.5" or `null`, the chart does not change, and the console says so.
+   */
   get rows(): ChartRow[] { return copyOf(this.#rows ?? []) }
-  set rows(value: ChartRow[]) {
-    if (!isRows(value)) {
-      this.warn('rows must be a list of { label: string, count: number }. Each count is zero or more.')
+  set rows(value: { label: string; count: number | string }[]) {
+    const rows = Array.isArray(value) ? value.map((row) => ({ label: row?.label, count: numberOf(row?.count) })) : value
+    if (!isRows(rows)) {
+      this.warn('rows must be a list of { label: string, count: number }. Each count is zero or more. It can be text with only digits, such as "3".')
       return
     }
-    this.#rows = copyOf(value)
+    this.#rows = rows
     this.#isSet = true
     this.changed()
   }
