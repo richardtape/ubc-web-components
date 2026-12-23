@@ -28,6 +28,14 @@
 
   --ubc-header-background: #ffcd00;
   --ubc-header-text: #111111;
+  --ubc-side-background: var(--ubc-color-page);
+  --ubc-side-edge: var(--ubc-color-text);
+  --ubc-side-current-background: #ffcd00;
+  --ubc-side-current-text: #111111;
+  --ubc-side-current-edge: light-dark(#111111, #ffcd00);
+  --ubc-footer-background: #111111;
+  --ubc-footer-text: #ffffff;
+  --ubc-footer-edge: #111111;
 
   --ubc-stage-gap: 4vh 5vw;
   --ubc-stage-title-background: #ffcd00;

@@ -1,8 +1,10 @@
-import { execFile } from 'node:child_process'
-import { writeFileSync } from 'node:fs'
+import { execFile, spawnSync } from 'node:child_process'
+import { readFileSync, writeFileSync } from 'node:fs'
+import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { themes } from '../examples/themes/build.ts'
 import { open } from './open.ts'
-import { adjust } from './look.ts'
+import { adjust, wcag } from './look.ts'
 
 const root = new URL('../', import.meta.url).pathname
 
@@ -61,6 +63,29 @@ test('one value turns the whole look into a colour, and a value that the app set
   expect(await painted(page, ['var(--ubc-color-focus)'])).toEqual(['#a00000'])
 })
 
+test('a browser with no relative colours shows words that a person can read', async ({ page }) => {
+  test.setTimeout(90_000)
+  // This takes the colours away: the browser does not know the name `nothing()`, as an old one does not know `oklch(from …)`.
+  await open(page, 'examples/theme/index.html')
+  await page.route('http://ubc.test/**', async (route) => {
+    const file = new URL(route.request().url()).pathname
+    if (!/^\/ui\/.*\.(css|js)$/.test(file)) return route.fallback()
+    const text = readFileSync(`${root}dist/${file.slice(4)}`, 'utf8').replaceAll('oklch(from', 'nothing(from').replaceAll('color(from', 'nothing(from')
+    return route.fulfill({ body: text, contentType: file.endsWith('.css') ? 'text/css; charset=utf-8' : 'text/javascript; charset=utf-8' })
+  })
+  for (const path of ['examples/theme/index.html', 'examples/app/course.html', 'examples/chart/presenter.html', 'examples/stage/light.html', 'examples/choice/marked-quiz.html'])
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme })
+      await page.goto(`http://ubc.test/${path}`)
+      if (path.includes('/stage/')) await page.locator('ubc-stage').evaluate((el, scheme) => el.setAttribute('scheme', scheme), colorScheme)
+      for (const theme of ['', ...themes]) {
+        await adjust(page, theme && readFileSync(`${root}examples/themes/${theme}.css`, 'utf8'))
+        const { violations } = await new AxeBuilder({ page }).withTags(wcag).analyze()
+        expect(violations.flatMap(({ id, nodes }) => nodes.map((node) => `${id} ${node.html}`)), `${path}, ${colorScheme}, ${theme || 'default'}`).toEqual([])
+      }
+    }
+})
+
 test.describe('check-theme', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'the command chooses its own browser')
 
@@ -86,6 +111,15 @@ test.describe('check-theme', () => {
     test(`the bar that we make from an action colour passes: ${name}`, async () => {
       expect(await check(`:root { --ubc-color-action: light-dark(${light}, ${dark}) }`)).toEqual(pass)
     })
+
+  test('a browser with no relative colours stops the check, with the reason', () => {
+    const fake = 'export const chromium = { launch: async () => ({ newPage: async () => ({ evaluate: async () => false }) }) }'
+    const hook = `import { registerHooks } from 'node:module'; registerHooks({ resolve: (name, context, next) =>
+      name === 'playwright-core' ? { url: ${JSON.stringify(`data:text/javascript,${encodeURIComponent(fake)}`)}, shortCircuit: true } : next(name, context) })`
+    const run = spawnSync(process.execPath, ['--import', `data:text/javascript,${encodeURIComponent(hook)}`, 'scripts/check-theme.ts'], { cwd: root, encoding: 'utf8' })
+    expect(run.stderr).toContain('is too old')
+    expect(run.status).toBe(2)
+  })
 
   /** The value that the command says to use. */
   const advice = (out: string, name: string) => out.match(new RegExp(`^  ${name}: (.+);$`, 'm'))?.[1]

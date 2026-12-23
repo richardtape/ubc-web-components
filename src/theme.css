@@ -167,6 +167,21 @@ An element sets these values for the elements inside it. Read them, and do not s
     --ubc-radius: 0.25rem;
   }
 
+  /* A browser that cannot make a colour from another one, such as Firefox before 128. It gets our own colours, whatever the
+     brand colour is. Without this it would lose each colour above, and some words would be hard to read. */
+  @supports not (color: oklch(from red l c h)) {
+    :root {
+      --ubc-color-page: light-dark(#ffffff, #002145);
+      --ubc-color-surface: light-dark(#e6edf5, #0c3059);
+      --ubc-color-text: light-dark(#002145, #ffffff);
+      --ubc-color-muted: light-dark(#47586e, #b9cbe0);
+      --ubc-color-line: light-dark(#c5d1df, #2f5078);
+      --ubc-color-control: light-dark(#5f7690, #8aa5c4);
+      --ubc-color-action: light-dark(#0055b7, #8cc2ff);
+      --ubc-color-on-action: light-dark(#ffffff, #002145);
+    }
+  }
+
   /* Ordinary HTML */
   *, ::before, ::after { box-sizing: border-box }
 

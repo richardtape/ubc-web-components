@@ -35,6 +35,12 @@
 
   --ubc-header-background: light-dark(#5b2a9d, #3b2670);
   --ubc-header-text: #ffffff;
+  --ubc-side-width: 13rem;
+  --ubc-side-edge: var(--ubc-color-line);
+  --ubc-side-current-background: light-dark(#e3dbf3, #3b2f63);
+  --ubc-side-current-text: var(--ubc-color-action);
+  --ubc-side-current-edge: var(--ubc-color-action);
+  --ubc-aside-width: 15rem;
 
   --ubc-stage-columns: minmax(0, 1fr) minmax(0, 2fr);
   --ubc-stage-padding: 3.5vh 2.5vw 0;

@@ -20,6 +20,11 @@
 
   --ubc-header-background: var(--ubc-color-page);
   --ubc-header-text: var(--ubc-color-text);
+  --ubc-side-background: var(--ubc-color-page);
+  --ubc-side-edge: var(--ubc-color-line);
+  --ubc-side-current-background: transparent;
+  --ubc-side-current-text: var(--ubc-color-action);
+  --ubc-side-current-edge: var(--ubc-color-action);
 
   --ubc-stage-columns: minmax(0, 5fr) minmax(0, 6fr);
   --ubc-stage-padding: 7vh 5vw 0;

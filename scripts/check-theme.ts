@@ -295,6 +295,8 @@ const links = [theme, ...sheets].map((path) => `<link rel="stylesheet" href="${o
 const html = `<!doctype html><html lang="en"><head>${links.join('')}</head><body></body></html>`
 
 const browser = await openBrowser()
+if (!(await (await browser.newPage()).evaluate(() => CSS.supports('color', 'oklch(from red l c h)'))))
+  stop('The browser that check-theme found is too old: it cannot make one colour from another. Use a newer Chrome or Edge, or run: npx playwright-core install chromium')
 const failures: string[] = []
 const fixes = new Map<string, { light?: Fix; dark?: Fix }>()
 const tabs: Partial<Record<'light' | 'dark', Awaited<ReturnType<typeof browser.newPage>>>> = {}

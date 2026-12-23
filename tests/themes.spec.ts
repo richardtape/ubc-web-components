@@ -57,6 +57,9 @@ const setScheme = async (page: Page, scheme: string) => {
 /** How far the page scrolls sideways. */
 const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
 
+/** At 320 px the links of these pages are always behind a button. Other pages have it too, when their links need the room. */
+const withMenu = ['course', 'everything', 'many-links'].map((name) => `examples/app/${name}.html`)
+
 // One page of the browser shows one example in each theme. Chromium has all of them.
 for (const path of [...everyPage, 'examples/themes/default/projector.html', 'examples/themes/default/presenter.html', 'examples/themes/default/phone.html'])
   test(`in each theme, ${path}`, async ({ page, browserName }) => {
@@ -87,6 +90,19 @@ for (const path of [...everyPage, 'examples/themes/default/projector.html', 'exa
       await settle(page)
       expect(await sideways(page), `${name}, 320 px`).toBe(0)
       expect(await axe(page), `${name}, 320 px`).toEqual([])
+      const menu = page.locator('ubc-app header button')
+      const hasMenu = await menu.isVisible()
+      if (withMenu.includes(path)) expect(hasMenu, `${name}, 320 px`).toBe(true)
+      if (hasMenu) {
+        for (const scheme of schemes) {
+          await setScheme(page, scheme)
+          await menu.click()
+          await expect(page.locator('ubc-app > a[slot="nav"], ubc-app > [slot="nav"] a').first()).toBeVisible()
+          expect(await axe(page), `${name}, ${scheme}, with the menu open`).toEqual([])
+          expect(await sideways(page), `${name}, with the menu open`).toBe(0)
+          await menu.click()
+        }
+      }
       if (path.startsWith('examples/themes/')) {
         await adjust(page, `${css[name]} ${spacing}`)
         await settle(page)

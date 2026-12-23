@@ -32,6 +32,10 @@
 
   --ubc-header-background: var(--ubc-color-page);
   --ubc-header-text: var(--ubc-color-text);
+  --ubc-side-background: var(--ubc-color-page);
+  --ubc-side-current-background: var(--ubc-color-action);
+  --ubc-side-current-text: var(--ubc-color-on-action);
+  --ubc-footer-edge: transparent;
 
   --ubc-stage-gap: 4.5vh 5vw;
   --ubc-chart-track: light-dark(#ffffff, #08292d);
