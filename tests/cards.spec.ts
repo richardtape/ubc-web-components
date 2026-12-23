@@ -213,7 +213,7 @@ test.describe('hiding', () => {
     const said = listen(page)
     await visit(page, presenter)
     await expect(card(page, 'This class is a waste').getByText('Hidden', { exact: true })).toBeVisible()
-    await expect(page.locator('ubc-cards').getByText('Hidden', { exact: true })).toHaveCount(1)
+    await expect(page.locator('ubc-cards').getByText('Hidden', { exact: true }).filter({ visible: true })).toHaveCount(1)
     expect(said).toEqual([])
   })
 
@@ -392,6 +392,193 @@ test.describe('a double press', () => {
       await page.keyboard.press('Enter')
       expect((await heard(page) as { id: string }[]).at(-1)!.id).toBe(id)
     }
+  })
+
+  for (const [name, gaps] of [['three', [250, 280]], ['five', [180, 180, 180, 180]], ['twelve', Array<number>(11).fill(400)]] as [string, number[]][])
+    for (const way of ['Enter', 'taps'])
+      for (const delay of [0, 150])
+        test(`a burst of ${name} hides once (${way}), on a page that answers after ${delay} ms, and a press after a rest works`, async ({ page }) => {
+          await visit(page, presenter)
+          await answering(page, delay)
+          const place = await middle(page)
+          await card(page, 'Why clouds').getByRole('button').focus()
+          const press = () => (way === 'Enter' ? page.keyboard.press('Enter') : page.mouse.click(...place))
+          await press()
+          for (const gap of gaps) {
+            await page.waitForTimeout(gap)
+            await press()
+          }
+          expect(await heard(page)).toEqual([{ id: 'a2', hidden: true }])
+          await page.waitForTimeout(650)
+          if (way === 'Enter') await press()
+          else await card(page, 'Why clouds').getByRole('button').click()
+          expect(await heard(page)).toEqual([{ id: 'a2', hidden: true }, { id: 'a2', hidden: false }])
+        })
+
+  test('a key that was held for a long time needs a rest too', async ({ page }) => {
+    await visit(page, presenter)
+    await answering(page, 0)
+    await card(page, 'Why clouds').getByRole('button').focus()
+    for (let i = 0; i < 16; i++) {
+      await page.keyboard.down('Enter')
+      await page.waitForTimeout(50)
+    }
+    await page.keyboard.up('Enter')
+    await page.waitForTimeout(100)
+    await page.keyboard.press('Enter')
+    expect(await heard(page)).toEqual([{ id: 'a2', hidden: true }])
+  })
+
+  test('the words of a card keep their place and their width when it is hidden', async ({ page }) => {
+    await visit(page, presenter, 390, 844)
+    const words = () => card(page, 'The ice melts').locator('.text').evaluate((el) => {
+      const { left, top, width } = el.getBoundingClientRect()
+      return { left, top, width }
+    })
+    const before = await words()
+    await card(page, 'The ice melts').getByRole('button').click()
+    await expect(card(page, 'The ice melts').getByRole('button')).toHaveText('Show')
+    expect(await words()).toEqual(before)
+  })
+
+  for (const change of ['moves it to the end', 'gets a new card on top', 'takes it away'])
+    test(`a press meant for Hide never shows a card, when the page ${change} 700 ms later`, async ({ page }) => {
+      await visit(page, presenter)
+      await answering(page, 0)
+      const box = (await card(page, 'The units').getByRole('button').boundingBox())!
+      const place = [box.x + box.width / 2, box.y + box.height / 2] as const
+      await page.mouse.click(...place)
+      await page.waitForTimeout(700)
+      const all = await items(page)
+      const it = all.find(({ id }) => id === 'a3')!
+      const others = all.filter(({ id }) => id !== 'a3')
+      await set(page, change.startsWith('moves') ? [...others, it] : change.startsWith('gets') ? [...some(1), ...all] : others)
+      await page.waitForTimeout(100)
+      for (let i = 0; i < 3; i++) await page.mouse.click(...place)
+      expect((await heard(page) as { hidden: boolean }[]).filter(({ hidden }) => !hidden)).toEqual([])
+      await expect(card(page, 'waste of time').getByText('Hidden', { exact: true })).toBeVisible()
+    })
+
+  test('Show and Hide never share a place, whatever the width, the columns, the language and the words', async ({ page }) => {
+    const texts = ['a', 'Why clouds can cool and warm at the same time '.repeat(4), 'لماذا يستغرق المحيط كل هذا الوقت ليسخن؟', 'w'.repeat(300), '', '🎉']
+    const all = texts.flatMap((text, i) => [undefined, 'Sam', 'ليلى حداد', 'm'.repeat(200)].flatMap((by, j) => [false, true].map((hidden) => ({ id: `${i}-${j}-${hidden}`, text, by, hidden }))))
+    const sides = (word: string) => page.locator('ubc-cards').getByRole('button', { name: new RegExp(`^${word}`) }).evaluateAll((buttons) => buttons.map((el) => {
+      const { left, right, height, width } = el.getBoundingClientRect()
+      const edge = el.closest('li')!.getBoundingClientRect()
+      const isAtStart = Math.abs(getComputedStyle(el).direction === 'rtl' ? edge.right - right : left - edge.left) < 1
+      return { left, right, height, width, isAtStart }
+    }))
+    await visit(page, presenter, 320, 800)
+    for (const dir of ['ltr', 'rtl'])
+      for (const [width, columns] of [[320, 1], [390, 1], [768, 2], [1440, 1], [1440, 3]] as const) {
+        await page.setViewportSize({ width, height: 800 })
+        await page.evaluate((dir) => { document.documentElement.dir = dir }, dir)
+        await adjust(page, `ubc-cards::part(list) { grid-template-columns: repeat(${columns}, minmax(0, 1fr)) }`)
+        await set(page, all)
+        const [shows, hides] = [await sides('Show'), await sides('Hide')]
+        const what = `${dir} ${width} px, ${columns} columns`
+        expect([shows.length, hides.length], what).toEqual([24, 24])
+        const room = Math.min(...shows.flatMap((show) => hides.map((hide) => Math.max(show.left - hide.right, hide.left - show.right))))
+        expect(room, what).toBeGreaterThanOrEqual(24)
+        expect(shows.filter(({ isAtStart }) => !isAtStart), `${what}: Show is at the start of its card`).toEqual([])
+        for (const each of [...shows, ...hides]) expect(Math.min(each.height, each.width)).toBeGreaterThanOrEqual(44)
+        expect(await sideways(page)).toBe(0)
+      }
+  })
+
+  test('a press meant for Show does not show another card that has just moved there', async ({ page }) => {
+    await visit(page, presenter)
+    await record(page, 'ubc-hide')
+    const three = some(3).map((each) => ({ ...each, hidden: true }))
+    await set(page, three)
+    await page.waitForTimeout(600)
+    const box = (await card(page, 'Answer 2').getByRole('button').boundingBox())!
+    const place = [box.x + 10, box.y + box.height / 2] as const
+    await set(page, three.slice(1))
+    for (let i = 0; i < 4; i++) {
+      await page.mouse.click(...place)
+      await page.waitForTimeout(300)
+    }
+    expect(await heard(page)).toEqual([])
+    await page.waitForTimeout(400)
+    await card(page, 'Answer 3').getByRole('button').click()
+    expect(await heard(page)).toEqual([{ id: 'n3', hidden: false }])
+  })
+
+  test('in a random sequence of presses, moves, arrivals and removals, only a press on its own Show shows a card', async ({ page }) => {
+    test.setTimeout(240_000)
+    await stopClock(page)
+    await visit(page, presenter, 390, 844)
+    await pass(page, 700)
+    let seed = 20261222
+    const random = (below: number) => {
+      seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff // the same steps each time
+      return Math.floor((seed / 0x80000000) * below)
+    }
+    const pick = <T>(all: T[]) => all[random(all.length)]!
+    // The page answers after 0 to 900 ms. Sometimes it takes the card away, or moves it to the end.
+    await page.locator('ubc-cards').evaluate((el) => {
+      const it = el as Cards
+      const heard: { id: string; hidden: boolean }[] = []
+      Object.assign(window, { heard, wait: 0, then: 0 })
+      addEventListener('ubc-hide', (event) => {
+        event.stopImmediatePropagation()
+        const { id, hidden } = (event as CustomEvent<{ id: string; hidden: boolean }>).detail
+        const { wait, then } = window as unknown as { wait: number; then: number }
+        heard.push({ id, hidden })
+        const answer = () => {
+          const all = it.items.map((each) => (each.id === id ? { ...each, hidden } : each))
+          const others = all.filter((each) => each.id !== id)
+          it.items = then === 1 ? others : then === 2 ? [...others, ...all.filter((each) => each.id === id)] : all
+        }
+        if (wait) setTimeout(answer, wait)
+        else answer()
+      }, true)
+    })
+    const give = async (all: Card[]) => { await set(page, all); await pass(page, 20) }
+    await give(some(8).map((each, i) => ({ ...each, by: i % 2 ? 'Sam' : undefined, hidden: i % 3 === 0 })))
+    let next = 100
+    const counts = { hide: 0, show: 0 }
+    const change = async () => {
+      const all = await items(page)
+      const it = pick(all)
+      const others = all.filter((each) => each !== it)
+      const fresh = { ...some(1, next++)[0]!, hidden: random(2) === 0 }
+      await give(pick([[fresh, ...all], [...all, fresh], [...others, it], [it, ...others], all.length > 5 ? others : [fresh, ...all]]))
+    }
+    for (let step = 0; step < 60; step++) {
+      await page.evaluate(([wait, then]) => Object.assign(window, { wait, then }), [pick([0, 150, 600, 900]), pick([0, 0, 1, 2])] as const)
+      const aim = pick(['Hide', 'Hide', 'Show'])
+      const buttons = page.locator('ubc-cards').getByRole('button', { name: new RegExp(`^${aim}`) })
+      const all = await buttons.count()
+      if (!all) { await change(); continue }
+      const button = buttons.nth(random(all))
+      const name = (await button.getAttribute('aria-label'))!
+      const id = `n${name.match(/Answer (\d+)/)![1]}`
+      await button.scrollIntoViewIfNeeded()
+      const box = (await button.boundingBox())!
+      const byKey = random(2) === 0
+      if (byKey) await button.focus()
+      const from = (await heard(page)).length
+      if (random(3) === 0) await change()
+      for (let i = 1 + random(6); i > 0; i--) {
+        if (byKey) await page.keyboard.press('Enter')
+        else await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+        await pass(page, 20)
+        if (random(5) === 0) await change()
+        await pass(page, random(aim === 'Hide' && !byKey ? 900 : 420)) // a longer rest makes the next press of Enter, or on a Show, a new one
+      }
+      const events = (await heard(page) as { id: string; hidden: boolean }[]).slice(from)
+      const shown = events.filter(({ hidden }) => !hidden)
+      const what = `step ${step}: ${byKey ? 'Enter' : 'pointer'} on ${name}: ${JSON.stringify(events)}`
+      if (aim === 'Hide') expect(shown, what).toEqual([])
+      else expect(shown.filter((each) => each.id !== id), what).toEqual([])
+      counts.hide += events.length - shown.length
+      counts.show += shown.length
+      await pass(page, 1500)
+    }
+    expect(counts.hide).toBeGreaterThan(10)
+    expect(counts.show).toBeGreaterThan(5)
   })
 
   test('a translated button still sends what it means', async ({ page }) => {
@@ -585,6 +772,14 @@ test.describe('what a screen reader says', () => {
     await expect(result).toHaveText('')
     await update(page, (await items(page)).map((each) => ({ ...each, hidden: true })))
     await expect(result, 'only the cards that were pressed').toHaveText('Hidden: “Why clouds can cool and warm at the same time” Hidden: “The units on the forcing graph”')
+  })
+
+  test('is what a press did, also when the page takes the card away', async ({ page }) => {
+    await start(page)
+    await record(page, 'ubc-hide')
+    await card(page, 'Why clouds').getByRole('button').press('Enter')
+    await update(page, (await items(page)).filter(({ id }) => id !== 'a2' && id !== 'a7'))
+    await expect(page.locator('ubc-cards').getByRole('status').last(), 'not the card that nobody pressed').toHaveText('Removed: “Why clouds can cool and warm at the same time”')
   })
 
   test('counts from the first list that has something in it', async ({ page }) => {

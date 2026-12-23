@@ -9,10 +9,8 @@ const isItem = (item: CardItem | null | undefined): item is CardItem =>
 /** Hidden words must never show by mistake. So a value that only looks like "no", such as the text "false", hides the card. */
 const isHidden = (hidden: unknown) => !(hidden === false || hidden === 0 || hidden == null)
 
-/** A second press in this time, in ms, is part of the first one: a double-click, or a double tap. */
-const doubleTime = 500
-/** How far apart the two can be, in px. The next card is farther away. */
-const doubleDistance = 24
+/** A press in this time, in ms, after the last one belongs to it. A person needs about as long to see that a button is new. */
+const restTime = 500
 
 const noWords = 'No words'
 const letters = new Intl.Segmenter()
@@ -37,13 +35,17 @@ function scrollerOf(element: Element): Element {
 }
 
 type Card = HTMLLIElement & {
-  parts: { text: HTMLElement; state: HTMLElement; by: HTMLElement; button: HTMLButtonElement }
-  /** What the card shows now. It is undefined before the first drawing. The words can be translated, so do not read them. */
+  parts: { text: HTMLElement; about: HTMLElement; last: HTMLElement; by: HTMLElement; hide: HTMLButtonElement; show: HTMLButtonElement }
+  /** What the card shows now. It is undefined before the first drawing. */
   isHiddenNow: boolean | undefined
-  /** The name that the button got last. */
-  name: string
+  /** The start of its words, in quotes. */
+  start: string
+  /** What the names of its buttons say after Hide or Show. They are written only when this changes, because a name can be translated too. */
+  which: string
   /** Until this time, a press was meant for what was here before. */
   quietUntil: number
+  /** The same, for a pointer: Show has just moved to this place. */
+  stillFrom: number
 }
 
 /**
@@ -91,15 +93,17 @@ export class UbcCards extends UbcElement {
     .words { flex: 1 1 10em; min-inline-size: 0; overflow-wrap: anywhere; text-align: start } /* Firefox puts the words of a list on the side of the page's language */
     p { max-inline-size: 34em; margin: 0 }
     .text { font-weight: var(--ubc-cards-weight, 600); white-space: pre-line; text-wrap: pretty }
+    .last { flex: 1 0 100%; max-inline-size: none; display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.75em; margin-block-start: calc(0.15em - 0.5rem) }
     .no-words, .is-hidden .text { color: var(--ubc-color-muted); font-weight: 400 }
     /* A name is 24 px or more on a projector, and 16 px on a page. */
-    .about { margin-block-start: 0.15em; font-size: max(min(24px, var(--ubc-stage-size, var(--ubc-text-m))), 0.6em); color: var(--ubc-color-muted) }
-    .state { margin-inline-end: 0.75em; color: var(--ubc-color-text); font-weight: 700 }
+    .about { margin-block-start: 0.15em }
+    .about, .last { font-size: max(min(24px, var(--ubc-stage-size, var(--ubc-text-m))), 0.6em); color: var(--ubc-color-muted) }
+    .state { color: var(--ubc-color-text) }
+    .by { min-inline-size: 0; overflow-wrap: anywhere }
     button {
       min-block-size: var(--ubc-control-height, 3rem);
-      min-inline-size: 4rem;
-      margin-block: -0.7rem; /* its word is on the first line of the card */
-      margin-inline-start: auto;
+      min-inline-size: 2.75rem;
+      margin-block: -0.7rem; /* its word is on the line of the words beside it */
       padding: 0;
       border: 0;
       border-radius: var(--ubc-control-radius, var(--ubc-radius));
@@ -109,9 +113,13 @@ export class UbcCards extends UbcElement {
       font-size: var(--ubc-text-m);
       font-weight: var(--ubc-button-weight, 700);
       line-height: 1.25;
-      text-align: end;
+      text-align: start;
       cursor: pointer;
     }
+    /* Hide is at the end of a card, and Show at the start of its last line, on the sides of the page's language. So a press
+       that was meant for Hide never lands on Show, however the list moves. Hide keeps its room, so the words do not move. */
+    .hide { min-inline-size: 4rem; margin-inline-start: auto; text-align: end }
+    .is-hidden .hide { visibility: hidden }
     button:hover { text-decoration: underline 2px; text-underline-offset: 0.3em }
     .all { flex: 1 0 auto; display: flex; flex-direction: column }
     .all:focus { outline: none } /* The focus comes here when the last button goes. It is not a control, so it has no ring. */
@@ -126,11 +134,11 @@ export class UbcCards extends UbcElement {
   #known: Set<string> | undefined
   #arrived = 0
   #arrivals = makeVoice('status', 5000)
-  /** The cards that a person pressed, and that did not change yet. */
-  #pressed = new Set<string>()
+  /** The cards that a person pressed, and that did not change yet, with the start of their words. */
+  #pressed = new Map<string, string>()
   #results: string[] = []
   #result = makeVoice('status')
-  #last = { card: undefined as Card | undefined, x: NaN, y: NaN, time: -Infinity }
+  #lastPressed: Card | undefined
   #shown = ''
 
   constructor() {
@@ -183,13 +191,18 @@ export class UbcCards extends UbcElement {
     if (shown === this.#shown) return
     this.#shown = shown
 
-    this.#keepFocus(() => this.#keepPlace(() => {
+    this.#settle(() => this.#keepPlace(() => {
       setText(this.#none, `No ${unit} yet.`)
       this.#choose(items.length)
       this.#list.classList.toggle('moderate', canModerate)
       drawEach(this.#list, items, ({ id }) => id, (id) => this.#make(id), (card, item) => this.#update(card, item, canModerate))
       this.send('ubc-refit', null)
     }))
+    for (const [id, start] of this.#pressed)
+      if (!items.some((item) => item.id === id)) {
+        this.#pressed.delete(id)
+        this.#sayResult(`Removed: ${start}`)
+      }
   }
 
   /** Shows one of three: the content of the page until `items` is set, the list, or the words for an empty list. */
@@ -201,35 +214,40 @@ export class UbcCards extends UbcElement {
   }
 
   #make(id: string): Card {
-    const [words, text, about, state, by, button] = [document.createElement('div'), document.createElement('p'), document.createElement('p'), document.createElement('span'), document.createElement('bdi'), document.createElement('button')]
-    const card = Object.assign(document.createElement('li'), { parts: { text, state, by, button }, isHiddenNow: undefined, name: '', quietUntil: 0 })
+    const [words, text, about, last, state, by] = [document.createElement('div'), document.createElement('p'), document.createElement('p'), document.createElement('p'), document.createElement('span'), document.createElement('bdi')]
+    const [hide, show] = [document.createElement('button'), document.createElement('button')]
+    const card = Object.assign(document.createElement('li'), { parts: { text, about, last, by, hide, show }, isHiddenNow: undefined, start: '', which: '', quietUntil: 0, stillFrom: 0 })
     card.part.add('card')
     words.className = 'words'
     words.dir = 'auto' // the side that the language of the words begins on
-    text.className = 'text'
-    about.className = 'about'
-    state.className = 'state'
-    by.className = 'by'
-    button.type = 'button'
-    button.addEventListener('click', (event) => this.#press(card, id, event))
-    button.addEventListener('keydown', (event) => { if (event.repeat && event.key === 'Enter') event.preventDefault() }) // a held Enter presses again and again
-    about.append(state, by)
+    for (const [name, part] of Object.entries({ text, about, last, state, by, hide, show })) part.className = name
+    state.textContent = 'Hidden'
+    for (const [button, word, hidden] of [[hide, 'Hide', true], [show, 'Show', false]] as const) {
+      button.type = 'button'
+      button.textContent = word
+      button.addEventListener('click', (event) => this.#press(card, id, hidden, event))
+      button.addEventListener('keydown', (event) => {
+        if (!event.repeat) return
+        if (performance.now() < card.quietUntil) card.quietUntil = performance.now() + restTime
+        if (event.key === 'Enter') event.preventDefault() // a held Enter presses again and again
+      })
+    }
     words.append(text, about)
-    card.append(words, button)
+    last.append(show, state)
+    card.append(words, hide, last)
     return card
   }
 
-  /** One double press must not hide a card and show it again. So the second press does nothing, also when another card is there by then. */
-  #press(card: Card, id: string, { detail, clientX, clientY }: MouseEvent): void {
+  /** The first press counts. Each press that follows it without a rest belongs to it, and only makes the wait longer. */
+  #press(card: Card, id: string, hidden: boolean, { detail }: MouseEvent): void {
     const time = performance.now()
     const isPointer = detail > 0
-    const [x, y] = isPointer ? [clientX, clientY] : [NaN, NaN]
-    const last = this.#last
-    const isSecond = time - last.time < doubleTime && (card === last.card || Math.hypot(x - last.x, y - last.y) < doubleDistance)
-    if (detail > 1 || isSecond || time < card.quietUntil) return
-    this.#last = { card, x, y, time }
-    this.#pressed.add(id)
-    this.send('ubc-hide', { id, hidden: !card.isHiddenNow })
+    const isMeant = detail < 2 && time >= card.quietUntil && !(isPointer && time < card.stillFrom)
+    card.quietUntil = time + restTime
+    if (!isMeant) return
+    this.#lastPressed = card
+    this.#pressed.set(id, card.start)
+    this.send('ubc-hide', { id, hidden })
   }
 
   #update(card: Card, { id, text, by, hidden }: CardItem, canModerate: boolean): void {
@@ -237,25 +255,25 @@ export class UbcCards extends UbcElement {
     const hasWords = text.trim() !== ''
     const name = by?.trim() ?? ''
     const start = `“${hasWords ? startOf(text) : noWords}”`
-    const press = hidden ? 'Show' : 'Hide'
     if (card.isHiddenNow !== hidden) {
-      parts.button.textContent = press
-      if (card.isHiddenNow !== undefined) {
-        card.quietUntil = performance.now() + doubleTime
-        if (this.#pressed.delete(id)) this.#sayResult(`${hidden ? 'Hidden' : 'Shown'}: ${start}`)
-      }
+      if (this.#pressed.delete(id)) this.#sayResult(`${hidden ? 'Hidden' : 'Shown'}: ${start}`)
       card.isHiddenNow = Boolean(hidden)
+      card.classList.toggle('is-hidden', card.isHiddenNow)
+      ;(hidden ? parts.last : parts.about).append(parts.by)
     }
+    card.start = start
     setText(parts.text, hasWords ? text : noWords)
     parts.text.classList.toggle('no-words', !hasWords)
-    card.classList.toggle('is-hidden', Boolean(hidden))
-    setText(parts.state, hidden ? 'Hidden' : '')
-    parts.state.hidden = !hidden
     setText(parts.by, name)
-    parts.by.parentElement!.hidden = !name && !hidden
-    const buttonName = `${press} ${start}${name && `, ${startOf(name)}`}`
-    if (card.name !== buttonName) parts.button.ariaLabel = card.name = buttonName
-    parts.button.hidden = !canModerate
+    parts.by.hidden = !name
+    parts.about.hidden = !name || Boolean(hidden)
+    parts.last.hidden = !hidden
+    parts.hide.hidden = !canModerate
+    const which = `${start}${name && `, ${startOf(name)}`}`
+    if (card.which === which) return
+    card.which = which
+    parts.hide.ariaLabel = `Hide ${which}`
+    parts.show.ariaLabel = `Show ${which}`
   }
 
   /** Says what became of a card that a person pressed. Two cards can change together. */
@@ -281,16 +299,33 @@ export class UbcCards extends UbcElement {
     })
   }
 
-  /** When the card with the focus goes, the focus moves to the next card, or else to the one before it, or else to the list. */
-  #keepFocus(draw: () => void): void {
+  /**
+   * Draws, and then takes care of a person who presses. The focus stays on the card that has it. When that card goes, it
+   * moves to the next card, or else to the one before it, or else to the list. A button that is new in its place waits for a rest.
+   */
+  #settle(draw: () => void): void {
     const cards = [...this.#list.children] as Card[]
-    const at = cards.findIndex(({ parts }) => parts.button.matches(':focus'))
+    const focused = this.shadowRoot.activeElement
+    const at = cards.findIndex((card) => card.contains(focused))
+    const pressedAt = cards.indexOf(this.#lastPressed!)
+    const placeOf = ({ parts }: Card) => {
+      const { x, y } = parts.show.getBoundingClientRect()
+      return `${Math.round(x)} ${Math.round(y)}`
+    }
+    const places = new Map(cards.map((card) => [card, placeOf(card)]))
     draw()
-    // Firefox leaves the focus for a moment on a button that is hidden now.
-    if (at < 0 || (cards[at]!.parts.button.matches(':focus') && !cards[at]!.parts.button.hidden)) return
-    const next = [...cards.slice(at), ...cards.slice(0, at).reverse()].find((card) => card.isConnected && !card.parts.button.hidden)
-    const place = next?.parts.button ?? this.#all
-    if (next) next.quietUntil = performance.now() + doubleTime
+    const time = performance.now()
+    const now = [...this.#list.children] as Card[]
+    for (const card of now) if (card.isHiddenNow && places.get(card) !== placeOf(card)) card.stillFrom = time + restTime
+    const inItsPlace = now[pressedAt]
+    if (inItsPlace && inItsPlace !== this.#lastPressed) inItsPlace.quietUntil = time + restTime
+
+    if (at < 0) return
+    const canPress = this.hasAttribute('moderate')
+    const card = canPress ? [...cards.slice(at), ...cards.slice(0, at).reverse()].find((card) => card.isConnected) : undefined
+    const place = card ? card.parts[card.isHiddenNow ? 'show' : 'hide'] : this.#all
+    if (place === focused) return
+    if (card) card.quietUntil = time + restTime
     place.focus({ preventScroll: true })
   }
 
