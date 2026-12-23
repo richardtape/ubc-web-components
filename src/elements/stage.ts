@@ -2,8 +2,12 @@ import { UbcElement, mainUnlessThePageHasOne, setText } from '../base.ts'
 
 /** The least size of the words on a projector, in px. */
 const least = 24
-/** Their size in a small window, which a person holds or sits near. There a name and a number of 12 characters fit 320 px. */
-const small = 20
+/**
+ * Their size in a small window: a phone, or a projector page that a person zooms. The words follow the width, so that a zoom
+ * makes them larger, up to more than twice their size on the projector. A line is as wide as 14 of its letters, at 320 px
+ * too, because 2.5rem is the space at the two sides. There a name and a number of 12 characters fit.
+ */
+const small = 'clamp(20px, (100vw - 2.5rem) / 14, 48px)'
 /** The question is this many times the size of its answers, up to --ubc-text-stage. */
 const ratio = 1.6
 
@@ -124,7 +128,7 @@ export class UbcStage extends UbcElement {
     @media (width < 48rem) or (height < 30rem) {
       .page { block-size: auto; min-block-size: 100dvh; padding: 1.5rem 1.25rem 0 }
       .body { display: flex; flex-direction: column; gap: 1.5rem }
-      .title { font-size: var(--ubc-text-xl) }
+      .title { font-size: max(var(--ubc-text-xl), 1.6 * var(--ubc-stage-size)) }
       .title::before { inset-block-end: -0.75rem }
       .aside { max-block-size: none; padding-block: 1.25rem }
     }
@@ -200,7 +204,7 @@ export class UbcStage extends UbcElement {
     const look = getComputedStyle(this.#body)
     const scrolls = look.display !== 'grid' // the small window in the styles
     let full = false
-    if (scrolls) this.#size(small)
+    if (scrolls) this.#page.style.setProperty('--ubc-stage-size', small)
     else {
       const columns = look.gridTemplateColumns.match(/[\d.]+px/g)?.length ?? 1
       body.toggle('one-row', !hasBoth || columns > 1)

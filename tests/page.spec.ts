@@ -758,6 +758,46 @@ test.describe('ubc-stage', () => {
     }
   })
 
+  // A zoom of 200% gives a page half of the pixels, each two times as large.
+  for (const [width, height] of [[1920, 1080], [1280, 800], [1280, 720]] as const)
+    test(`from a window of ${width} by ${height}, one zoom up to 500% makes all words at least twice as large, above and beside`, async ({ page }) => {
+      test.slow()
+      for (const path of ['examples/stage/smallest.html', light, 'examples/stage/beside.html', 'examples/stage/table.html', 'examples/cards/projector.html', 'examples/chart/places.html']) {
+        const sizes = async (zoom: number) => {
+          await visit(page, path, Math.round(width / zoom), Math.round(height / zoom))
+          // At 200% a list can scroll in its own area, and words say so. They are not there at 100%.
+          return (await words(page)).filter(({ text }) => !/below\. Scroll to see/.test(text)).map(({ text, size }) => ({ text, size: size * zoom }))
+        }
+        const before = await sizes(1)
+        const small: string[][] = []
+        for (const zoom of [2, 3, 4, 5]) {
+          const after = await sizes(zoom)
+          expect(after.map(({ text }) => text), path).toEqual(before.map(({ text }) => text))
+          small.push(after.filter(({ size }, i) => size < 2 * before[i]!.size).map(({ text, size }, i) => `${zoom * 100}% ${text}: ${size}, and it was ${before[i]!.size}`))
+        }
+        expect(small.find((each) => each.length === 0) ?? small, path).toEqual([])
+      }
+    })
+
+  test('in a small window the words follow the width, and nothing scrolls sideways', async ({ page }) => {
+    for (const [width, size] of [[320, 20], [390, 25], [600, 40], [760, 48]] as const) {
+      await visit(page, light, width, 844)
+      const [content, title] = await page.locator('ubc-stage').evaluate((el) => [...['.content', '.title']].map((name) => parseFloat(getComputedStyle(el.shadowRoot!.querySelector(name)!).fontSize)))
+      expect(content, String(width)).toBeCloseTo(size, 0)
+      expect(title! / content!, String(width)).toBeCloseTo(1.6, 1)
+      expect((await pageScroll(page))[0], String(width)).toBe(0)
+    }
+  })
+
+  test('on a projector the sizes are the ones that they were', async ({ page }) => {
+    for (const [path, sizes] of [['examples/stage/smallest.html', [[1920, 1080, 62], [1280, 800, 45]]], [light, [[1920, 1080, 59], [1280, 800, 44]]], ['examples/stage/long-list.html', [[1920, 1080, 24]]]] as const)
+      for (const [width, height, size] of sizes) {
+        await visit(page, path, width, height)
+        const found = parseFloat(await page.locator('ubc-stage').evaluate((el) => getComputedStyle(el.shadowRoot!.querySelector('.content')!).fontSize))
+        expect(Math.abs(found - size), `${path} ${width}: ${found}`).toBeLessThanOrEqual(3) // each browser has its own typeface
+      }
+  })
+
   test('it still fits with the text spacing of WCAG 1.4.12', async ({ page }) => {
     await visit(page, light, 1024, 768)
     await adjust(page, spacing)
