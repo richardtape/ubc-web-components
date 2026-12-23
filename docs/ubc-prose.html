@@ -52,7 +52,7 @@
 <p>Use this way for text that is complete. It works when the script does not load.</p>
 <ol>
 <li>On the server, write <code>import { markdownToHtml } from 'ubc-web-components'</code>.</li>
-<li>Put <code>markdownToHtml(text)</code> inside <code>ubc-prose</code>. Do not escape it again.</li>
+<li>Put <code>markdownToHtml(text)</code> inside <code>ubc-prose</code>, and nowhere else. Its box keeps the text from the words above and below it. Do not escape the HTML again.</li>
 <li>Give the sites and pages that a link can go to: <code>markdownToHtml(text, { links: ['/notes'] })</code>.</li>
 </ol>
 <section class="example">
@@ -136,7 +136,7 @@ This address is not in \`links\`, so it is words: [a report](https://example.com
 </section>
 
 <h2 id="length">Long texts</h2>
-<p>Both ways show at most 200,000 characters. After a longer text stands the sentence “This text is too long to show whole.”</p>
+<p>Both ways show at most 200,000 characters and 5,000 elements. After a longer text stands the sentence “This text is too long to show whole.”</p>
 <h2 id="links">Links and pictures</h2>
 <p>A person can press a link only when its address starts with one that you list. This is because an AI can write a link that takes the words of a person to another site.</p>
 <ul>
@@ -145,12 +145,19 @@ This address is not in \`links\`, so it is words: [a report](https://example.com
 <li>Any other link shows as its words, and then its whole address.</li>
 <li>After a link to another site stands the name of that site, such as “Read the paper (ubc.ca)”. So a person sees where it goes.</li>
 <li>A link whose words show another address, or have maths in them, is not a link either.</li>
+<li>A link to a page of your own app needs a space or a mark such as a comma beside it. In the middle of a word it is not a link.</li>
 <li>A picture shows as its description. It is never loaded.</li>
 </ul>
 <h2 id="sources">Sources</h2>
 <p>The text can cite a source with a mark: <code>[^week3]</code>, or <code>[^week3:2]</code> for the second place in it. The mark becomes a number. The list of sources is at the end of the text.</p>
-<p>The list has a double line around it, and each sentence about what your app checked has one beside it. A text can copy those words, but not that line. Keep it when you change the look.</p>
+<p>The heading of the list stands on a filled band. A text can copy the words of the list, but not that band. A sentence about what your app checked counts only in that list. Keep the band when you change the look.</p>
 <p>For a text from an AI, the list says what your app checked. Set <code>known</code> only for a source that your app found itself, and never from what the AI wrote.</p>
+<p>When the address of a source is not a link, it shows only if it is a whole address, such as <code>https://ubc.ca/notes</code>. Else it is left out, and the console says so.</p>
+<h2 id="limits">Limits</h2>
+<ul>
+<li>A page in XHTML is not supported. The HTML from <code>markdownToHtml</code> is for an ordinary HTML page.</li>
+<li>Do not use <code>&lt;base href&gt;</code> for another site in a page with this text. It sends the links to your own pages, and the source marks, to that site.</li>
+</ul>
 
 <h2>More examples</h2>
 <section class="example">
@@ -408,7 +415,7 @@ print(round(temperature(0.30), 1), &quot;kelvin now, and&quot;, round(temperatur
 <p>Shows long text from an AI or from a person. The text is Markdown, and it is never read as HTML.</p>
 <p>The server can write the finished text with <code>markdownToHtml</code>. The element leaves it as it is, until a script sets <code>text</code> or calls <code>add</code>. A script can also give the Markdown to the element. Both ways make the same page from the same text.</p>
 <p>It reads paragraphs, headings with <code>#</code>, lists, quotes, code, <strong>strong</strong>, <em>emphasis</em>, deleted words, links, tables, rules, maths and source marks. HTML shows as words, and a picture shows as its description. Nothing in the text loads anything.</p>
-<p>It shows at most 200,000 characters. After a longer text stands “This text is too long to show whole.”</p>
+<p>It shows at most 200,000 characters and 5,000 elements. After a longer text stands “This text is too long to show whole.”</p>
 
 <h2 id="reference">Reference</h2>
 <h3 id="attributes">Settings</h3>

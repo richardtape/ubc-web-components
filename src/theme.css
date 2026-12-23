@@ -357,7 +357,9 @@ An element sets these values for the elements inside it. Read them, and do not s
 
   /* A stripe is on every second row that shows, and starts again in each tbody. A row of headings does not count.
      Limit: a cell with rowspan has the background of its first row only. So the stripe of its next row starts beside it. */
-  :where(tbody > tr:nth-child(even of :not([hidden], [data-ubc-filtered], :has(> th[scope^="col"])))) { background: var(--ubc-table-stripe, var(--ubc-color-surface)) }
+  :where(tbody > tr:not(.ubc-simple *):nth-child(even of :not([hidden], [data-ubc-filtered], :has(> th[scope^="col"])))) { background: var(--ubc-table-stripe, var(--ubc-color-surface)) }
+  /* A table that markdownToHtml made hides no row. The rule above takes Safari many seconds for thousands of rows, so these have a simple one. */
+  :where(.ubc-simple tbody > tr:nth-child(even)) { background: var(--ubc-table-stripe, var(--ubc-color-surface)) }
 
   /* The first row and the first column look different when they are headings, not because they are first:
      the first row has <th scope="col">, <th scope="colgroup">, or <th> in a <thead>, and the first column has <th scope="row">.
@@ -908,26 +910,48 @@ An element sets these values for the elements inside it. Read them, and do not s
     ubc-choice[kind="rating"] label > input:checked::before { content: "" !important; background: HighlightText }
   }
 
-  /* The list of sources that we put after a text. The text can write the same words, and code has a box with one line around it. So our list
-     has a double line all around it, and each of our sentences on what the app checked has one beside it. Nothing else has a double line.
-     They are borders, so paper and forced colours keep them. */
+  /* The list of sources that we put after a text. The text can write the same words, and draw lines with characters. So the heading of our list
+     stands on a filled band, words in the colour of the page on the colour of the text, all across a box with a double line. Nothing that a
+     text can make is filled. A sentence of ours on what the app checked counts only in this box. Paper and forced colours keep the band. */
   :where(.ubc-sources) {
+    position: relative; /* it stands over the text above it, so no accent of that text falls on it */
     max-inline-size: var(--ubc-prose-width, 68ch);
     margin-block: var(--ubc-space-4);
-    padding: var(--ubc-space-3);
+    padding: 0 var(--ubc-space-3) var(--ubc-space-3);
     border: 5px double var(--ubc-sources-edge, var(--ubc-color-control));
-    border-radius: var(--ubc-surface-radius, var(--ubc-radius));
     background: var(--ubc-sources-background, var(--ubc-color-surface));
     overflow-wrap: anywhere;
   }
-  :where(.ubc-sources) :where(p, blockquote) { margin-block: 0 var(--ubc-space-2) }
+  :where(.ubc-sources > :first-child, .ubc-too-long) {
+    padding: var(--ubc-space-2) var(--ubc-space-3);
+    background: var(--ubc-color-text);
+    color: var(--ubc-color-page);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  :where(.ubc-sources > :first-child) { margin: 0 calc(-1 * var(--ubc-space-3)) var(--ubc-space-3) }
+  /* Nothing in the title or the quotation of a source paints on our words. The room is for the focus ring. */
+  :where(.ubc-sources) :where(p, blockquote) { margin-block: -0.5rem 0; padding-block: 0.5rem; overflow-y: clip }
   :where(.ubc-sources li + li) { margin-block-start: var(--ubc-space-3) }
-  :where(.ubc-sources > :first-child, .ubc-place + .ubc-place) { margin-block-start: 0 }
-  :where(.ubc-sources, .ubc-sources li, .ubc-sources li:last-child > .ubc-place:last-child) > :where(:last-child) { margin-block-end: 0 }
-  :where(.ubc-trust) { padding-inline-start: 0.625rem; border-inline-start: 6px double; font-weight: 650 }
+  :where(.ubc-sources > :last-child) { margin-block-end: 0 }
+  :where(.ubc-sources .ubc-trust) { margin-block: 0 var(--ubc-space-2); padding-block: 0; padding-inline-start: 0.625rem; border-inline-start: 6px double; font-weight: 650 }
+  @media (forced-colors: active) {
+    :where(.ubc-sources > :first-child, .ubc-too-long) { forced-color-adjust: none; background: CanvasText; color: Canvas }
+  }
 
-  /* Text from ubc-prose, before its script loads, and with no add-on for maths and drawings: then the source shows in the code font. */
-  ubc-prose:not(:defined) { display: block }
+  /* Text from ubc-prose, before its script loads, and with no add-on for maths and drawings: then the source shows in the code font.
+     Nothing in the text paints above or below ubc-prose. ubc-prose itself has the same rule for when its script is there. */
+  ubc-prose:not(:defined) { display: block; margin-block: -0.5rem; padding-block: 0.5rem; overflow-y: clip }
   :is(ubc-formula, ubc-diagram, ubc-molecule):not(:defined) { font-family: var(--ubc-code-font, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace); overflow-wrap: anywhere }
-  :is(ubc-formula[block], ubc-diagram, ubc-molecule):not(:defined) { display: block; margin-block-end: var(--ubc-space-3); white-space: pre-wrap }
+  :is(ubc-formula[block], ubc-diagram, ubc-molecule):not(:defined) {
+    display: block;
+    max-inline-size: var(--ubc-prose-width, 68ch);
+    margin: var(--ubc-space-4) 0;
+    padding: var(--ubc-space-3);
+    border: 1px solid var(--ubc-color-line);
+    border-radius: min(0.25rem, var(--ubc-radius));
+    background: var(--ubc-code-background, var(--ubc-color-surface));
+    color: var(--ubc-color-text);
+    white-space: pre-wrap;
+  }
 }

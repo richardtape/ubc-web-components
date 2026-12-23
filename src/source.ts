@@ -28,7 +28,9 @@ export type Source = {
  * source has. A wrong part is left out. `known` and `checked` count only as a real `true`. `wrong` is called for each mistake.
  */
 export function readSource(data: unknown, wrong: (part: string) => void): Source | undefined {
-  const { id, title, by, href, known, places } = Object(data) as Record<string, unknown>
+  // Only what the data itself has. What other code put on every object does not count.
+  const own = (part: unknown): Record<string, unknown> => Object.assign(Object.create(null), part)
+  const { id, title, by, href, known, places } = own(data)
   if (typeof id !== 'string' || !/^[\w.-]{1,64}$/.test(id)) return void wrong('id')
   if (typeof title !== 'string' || !title.trim()) return void wrong('title')
   const words = <Name extends string>(name: Name, value: unknown): { [name in Name]?: string } => {
@@ -46,7 +48,7 @@ export function readSource(data: unknown, wrong: (part: string) => void): Source
     source.places = places.map((place: unknown): Place => {
       // A mark counts the places, so a wrong place stays, with nothing in it.
       if (typeof place !== 'object' || !place) wrong('places')
-      const { page, quote, checked } = Object(place) as Record<string, unknown>
+      const { page, quote, checked } = own(place)
       return { ...words('page', page), ...words('quote', quote), ...yes('checked', checked) }
     })
   else if (places != null) wrong('places')

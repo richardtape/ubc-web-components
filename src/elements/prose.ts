@@ -1,7 +1,8 @@
-import { readLinks } from '../address.ts'
+import { readAddress, readLinks } from '../address.ts'
 import { UbcElement, type Setting } from '../base.ts'
 import { GrowingProse } from '../markdown-dom.ts'
 import type { ProseOptions } from '../markdown.ts'
+import { isShown } from '../source-list.ts'
 import { readSource, type Source } from '../source.ts'
 
 let count = 0
@@ -15,7 +16,7 @@ let count = 0
  * It reads paragraphs, headings with `#`, lists, quotes, code, **strong**, *emphasis*, deleted words, links, tables, rules, maths and
  * source marks. HTML shows as words, and a picture shows as its description. Nothing in the text loads anything.
  *
- * It shows at most 200,000 characters. After a longer text stands “This text is too long to show whole.”
+ * It shows at most 200,000 characters and 5,000 elements. After a longer text stands “This text is too long to show whole.”
  *
  * @element ubc-prose
  * @attr {string} links - The addresses that a link in the text can start with, with a space between two: "https://ubc.ca/notes /files". The pages of your own app also need it. The default is none. Any other link shows as its words and its address. After a link to another site stands the name of that site.
@@ -28,7 +29,8 @@ export class UbcProse extends UbcElement {
   static tag = 'ubc-prose'
   static observedAttributes = ['links', 'heading', 'from', 'writing']
   static switches = ['writing']
-  static styles = ':host { display: block }'
+  /** Nothing in the text paints above or below this box. The room inside it is for the focus ring of a link in the first or the last line. */
+  static styles = ':host { display: block; margin-block: -0.5rem; padding-block: 0.5rem; overflow-y: clip }'
 
   declare links: Setting
   declare heading: Setting<number>
@@ -69,6 +71,7 @@ export class UbcProse extends UbcElement {
     const sources = value.flatMap((source) => readSource(source, (part) => wrong.push(part)) ?? [])
     if (sources.length < value.length) this.warn('a source is left out. Each one needs an id and a title. An id has only letters, digits, "_", "." and "-", and at most 64.')
     for (const part of wrong) if (part !== 'id' && part !== 'title') this.warn(`a source has a wrong "${part}". That part is left out.`)
+    if (sources.some(({ href }) => href && !readAddress(href) && !isShown(href))) this.warn('a source has a wrong "href". Write a whole address, such as "https://ubc.ca/notes", or a path.')
     if (sources.some(({ known, places = [] }) => places.some(({ checked, quote }) => checked && !(known && quote))))
       this.warn('a place is checked only when it has a quote and its source is known.')
     this.#sources = sources

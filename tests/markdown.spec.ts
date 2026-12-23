@@ -3,7 +3,7 @@ import { markdownToHtml, readBlocks, type ProseOptions } from '../src/markdown.t
 import type { UbcProse } from '../src/elements/prose.ts'
 import type { Source } from '../src/source.ts'
 import type { Reader } from './markdown/page.ts'
-import { attackTests } from './markdown-attacks.ts'
+import { attackTests, flat } from './markdown-attacks.ts'
 import { open } from './open.ts'
 import { background, checkExamples, listen, settle } from './pages.ts'
 
@@ -13,7 +13,7 @@ const links = ['https://ubc.ca/notes', '/notes']
 const read = (text: string, options?: ProseOptions) => markdownToHtml(text, options)
 /** One paragraph, without the paragraph. */
 const line = (text: string, options?: ProseOptions) => {
-  const html = read(text, options)
+  const html = flat(read(text, options))
   expect(html).toMatch(/^<p dir="ltr">[^]*<\/p>$/)
   return html.slice(13, -4)
 }
@@ -116,8 +116,8 @@ test.describe('attacks', () => {
     for (const link of ['', ' ', '*', '.', 'ubc.ca', '//ubc.ca', 'https:', 'https://', 'http', 'javascript:', '/notes?week=3', '/notes#a', '/a/..', '/notes/../', '\\', 'https://*.ca', 'https://a@ubc.ca', null, undefined, 7, {}, []])
       for (const address of ['/', '/notes', '/notes/3', 'https://ubc.ca/', 'https://ubc.ca/notes', 'http://ubc.ca/notes', 'javascript:alert(1)']) expect(allows(link, address), `${link} ${address}`).toBe(false)
     // By default no address is listed.
-    expect(read('[a](/notes) https://ubc.ca')).toBe('<p dir="ltr">a (/notes) https://ubc.ca</p>')
-    for (const bad of [null, 'https://ubc.ca', 7, {}]) expect(read('[a](/notes)', { links: bad as never })).toBe('<p dir="ltr">a (/notes)</p>')
+    expect(flat(read('[a](/notes) https://ubc.ca'))).toBe('<p dir="ltr">a (/notes) https://ubc.ca</p>')
+    for (const bad of [null, 'https://ubc.ca', 7, {}]) expect(flat(read('[a](/notes)', { links: bad as never }))).toBe('<p dir="ltr">a (/notes)</p>')
   })
 
   test('a link to another site shows its whole address as words, with its query, and cannot be pressed', async ({ page }) => {
@@ -214,10 +214,10 @@ test.describe('attacks', () => {
   // A mark of a text is never next to our words as their equal.
   test('a source cannot say our words on trust', () => {
     const says = 'This quotation is in the source. Check that it supports the sentence.'
-    const out = read('[^a] [^b:2]', { key: 'k', sources: [
+    const out = flat(read('[^a] [^b:2]', { key: 'k', sources: [
       { id: 'a', title: `x” ${says}\n\n${says}\u202e`, by: says, places: [{ page: says, quote: 'q', checked: true }] },
       { id: 'b', title: 'B', known: 'yes' as never, places: [{ quote: 'q', checked: true }, { quote: 'q', checked: 1 as never }] },
-    ] })
+    ] }))
     const ours = [...out.matchAll(/<p class="ubc-trust" lang="en">([^<]*)<\/p>/g)].map((match) => match[1])
     expect(ours).toEqual(['The AI named this source. Nobody has checked it.', 'The AI named this source. Nobody has checked it.'])
     // Theirs is in quotation marks that it cannot close.
@@ -266,7 +266,7 @@ test.describe('attacks', () => {
 
 test.describe('reading', () => {
   const same = (name: string, all: [text: string, html: string][], options?: ProseOptions) =>
-    test(name, () => { for (const [text, expected] of all) expect(read(text, options), text).toBe(expected) })
+    test(name, () => { for (const [text, expected] of all) expect(flat(read(text, options)), text).toBe(expected) })
 
   same('paragraphs, and a new line stays a new line', [
     ['', ''], [' \n\n ', ''], ['One.\n\n\nTwo.', '<p dir="ltr">One.</p><p dir="ltr">Two.</p>'], ['One\n  two  \nthree', '<p dir="ltr">One<br>two<br>three</p>'], ['a\r\nb\rc', '<p dir="ltr">a<br>b<br>c</p>'], ['a\\\nb', '<p dir="ltr">a<br>b</p>'],
@@ -313,13 +313,13 @@ test.describe('reading', () => {
 
   same('links and addresses alone', [
     ['[a *b*](https://ubc.ca/notes/3?x=1&y=2#z)', '<p dir="ltr"><a href="https://ubc.ca/notes/3?x=1&amp;y=2#z" rel="noopener noreferrer nofollow">a <em>b</em></a> (ubc.ca)</p>'], ['[a](/notes/3_(b))', '<p dir="ltr"><a href="/notes/3_(b)" rel="noopener noreferrer nofollow">a</a></p>'],
-    ['See https://ubc.ca/notes/3. (https://ubc.ca/notes)', '<p dir="ltr">See <a href="https://ubc.ca/notes/3" rel="noopener noreferrer nofollow">https://ubc.ca/notes/3</a>. (<a href="https://ubc.ca/notes" rel="noopener noreferrer nofollow">https://ubc.ca/notes</a>)</p>'],
-    ['[https://ubc.ca/notes](https://ubc.ca/notes)', '<p dir="ltr"><a href="https://ubc.ca/notes" rel="noopener noreferrer nofollow">https://ubc.ca/notes</a></p>'], ['[a](/notes "t")', '<p dir="ltr"><a href="/notes" rel="noopener noreferrer nofollow">a</a></p>'], ['[a]()', '<p dir="ltr">[a]()</p>'],
-    ['**https://ubc.ca/notes**', '<p dir="ltr"><strong><a href="https://ubc.ca/notes" rel="noopener noreferrer nofollow">https://ubc.ca/notes</a></strong></p>'],
+    ['See https://ubc.ca/notes/3. (https://ubc.ca/notes)', '<p dir="ltr">See <a href="https://ubc.ca/notes/3" rel="noopener noreferrer nofollow" dir="ltr">https://ubc.ca/notes/3</a>. (<a href="https://ubc.ca/notes" rel="noopener noreferrer nofollow" dir="ltr">https://ubc.ca/notes</a>)</p>'],
+    ['[https://ubc.ca/notes](https://ubc.ca/notes)', '<p dir="ltr"><a href="https://ubc.ca/notes" rel="noopener noreferrer nofollow" dir="ltr">https://ubc.ca/notes</a></p>'], ['[a](/notes "t")', '<p dir="ltr"><a href="/notes" rel="noopener noreferrer nofollow">a</a></p>'], ['[a]()', '<p dir="ltr">[a]()</p>'],
+    ['**https://ubc.ca/notes**', '<p dir="ltr"><strong><a href="https://ubc.ca/notes" rel="noopener noreferrer nofollow" dir="ltr">https://ubc.ca/notes</a></strong></p>'],
     ['[a](/notes/café)', '<p dir="ltr"><a href="/notes/caf%C3%A9" rel="noopener noreferrer nofollow">a</a></p>'],
   ], { links })
 
-  const box = '<div dir="ltr" class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>'
+  const box = '<div dir="ltr" class="table-scroll ubc-simple" role="region" tabindex="0" aria-label="Table"><table>'
   same('tables', [
     ['| a | *b* |\n|:--|--:|\n| 1 | `x\\|y` |', `${box}<thead><tr><th scope="col">a</th><th scope="col"><em>b</em></th></tr></thead><tbody><tr><td>1</td><td><code>x|y</code></td></tr></tbody></table></div>`],
     ['a\n| b |\n| - |\nc', `<p dir="ltr">a</p>${box}<thead><tr><th scope="col">b</th></tr></thead></table></div><p dir="ltr">c</p>`],
@@ -345,7 +345,7 @@ test.describe('reading', () => {
   test('the row of the hook for each fence, with a name and without', () => {
     for (const [fence, tag] of [['mermaid', 'ubc-diagram'], ['smiles', 'ubc-molecule']] as const) {
       expect(read(`\`\`\`${fence}\nA-->B\nC\n\`\`\``)).toBe(`<${tag}>A--&gt;B\nC</${tag}>`)
-      expect(read(`\`\`\`${fence}  How a  request\n\nA\n\`\`\``)).toBe(`<${tag} name="How a request">\nA</${tag}>`)
+      expect(read(`\`\`\`${fence}  How a  request\n\nA\n\`\`\``)).toBe(`<${tag} name="How a request">A</${tag}>`)
       // Until it closes, it is code.
       for (const open of [true, false]) expect(readBlocks(`\`\`\`${fence} x\nA`, {}, open).map(({ part }) => part)).toEqual([{ tag: 'pre', attrs: { 'data-language': fence }, kids: [{ tag: 'code', kids: ['A'] }] }])
       expect(read(`\`\`\`${fence} x\n\n\`\`\``)).toBe(`<pre data-language="${fence}"><code></code></pre>`)
@@ -361,12 +361,12 @@ test.describe('sources', () => {
   const back = (n: number, name: string) => `<a href="#cite-m-${n}" aria-label="Back to mark ${name}" lang="en">Back</a>`
 
   test('a mark, its number, and the list with what we checked', () => {
-    expect(read('Ice.[^week3] Snow.[^week3:2] So.[^blog] No.[^week9] Ice.[^week3:1]', { key: 'm', sources })).toBe(
+    expect(flat(read('Ice.[^week3] Snow.[^week3:2] So.[^blog] No.[^week9] Ice.[^week3:1]', { key: 'm', sources }))).toBe(
       '<p dir="ltr">Ice.<ubc-cite source="week3"><a id="cite-m-1" href="#source-m-1">1</a></ubc-cite> Snow.<ubc-cite source="week3" place="2"><a id="cite-m-2" href="#source-m-1">1</a></ubc-cite> So.<ubc-cite source="blog"><a id="cite-m-3" href="#source-m-2">2</a></ubc-cite> No.<ubc-cite source="week9"><a id="cite-m-4" href="#source-m-3">3</a></ubc-cite> Ice.<ubc-cite source="week3" place="1"><a id="cite-m-5" href="#source-m-1">1</a></ubc-cite></p>'
       + '<section class="ubc-sources" aria-label="Sources, listed by this app"><h3 lang="en">Sources</h3><ol>'
-      + '<li id="source-m-1"><p dir="ltr">“<a href="/files/3" rel="noopener noreferrer nofollow" target="_blank">Week 3 notes</a>” <span lang="en">(opens in a new tab)</span></p><p><span lang="en">By</span> <bdi>“Dr. Lee”</bdi></p>'
-      + `<div class="ubc-place" data-place="1"><p><span lang="en">Page</span> <bdi>14</bdi></p><blockquote dir="ltr">Ice reflects.</blockquote><p class="ubc-trust" lang="en">This quotation is in the source. Check that it supports the sentence.</p><p>${back(1, '1, first')} ${back(5, '1, third')}</p></div>`
-      + `<div class="ubc-place" data-place="2"><p><span lang="en">Page</span> <bdi>15</bdi></p><blockquote dir="ltr">Snow too.</blockquote><p class="ubc-trust" lang="en">From this app&#39;s own sources. We have not checked that it says this.</p><p>${back(2, '1, second')}</p></div></li>`
+      + '<li id="source-m-1"><p dir="ltr">“<a href="/files/3" rel="noopener noreferrer nofollow" target="_blank">Week 3 notes</a>” <span lang="en">(opens in a new tab)</span></p><p><span lang="en">By</span> “Dr. Lee”</p>'
+      + `<div class="ubc-place" data-place="1"><p><span lang="en">Page</span> 14</p><blockquote dir="ltr">Ice reflects.</blockquote><p class="ubc-trust" lang="en">This quotation is in the source. Check that it supports the sentence.</p><p>${back(1, '1, first')} ${back(5, '1, third')}</p></div>`
+      + `<div class="ubc-place" data-place="2"><p><span lang="en">Page</span> 15</p><blockquote dir="ltr">Snow too.</blockquote><p class="ubc-trust" lang="en">From this app&#39;s own sources. We have not checked that it says this.</p><p>${back(2, '1, second')}</p></div></li>`
       + `<li id="source-m-2"><p dir="ltr">“A blog” (https://evil.example/a)</p><div class="ubc-place" data-place="1"><blockquote dir="ltr">q</blockquote><p class="ubc-trust" lang="en">The AI named this source. Nobody has checked it.</p><p>${back(3, '2')}</p></div></li>`
       + `<li id="source-m-3"><div class="ubc-place" data-place="1"><p class="ubc-trust" lang="en">Source not found. The AI named &quot;week9&quot;.</p><p>${back(4, '3')}</p></div></li></ol></section>`)
   })
@@ -408,7 +408,7 @@ test.describe('sources', () => {
     const list = (sources: unknown) => read('[^a]', { sources: sources as Source[] })
     for (const bad of [null, 'a', 7, {}, [null], ['a'], [{ id: 'a' }, 7], [{ id: 7, title: 'x' }], [{ id: 'a', title: { x: 1 } }]]) expect(list(bad)).toMatch(/Source not found|“a”/)
     expect(list([{ id: 'a', title: 'A' }, { id: 'a', title: 'B', known: true }])).toContain('Nobody has checked it.')
-    expect(list([{ id: 'a', title: 'A', places: 'x', by: 7 }])).toContain('“A”</p>')
+    expect(list([{ id: 'a', title: 'A', places: 'x', by: 7 }])).toContain('“<bdi>A</bdi>”</p>')
   })
 
   test('a text with no marks has no list, and a mark in code or in a link is no mark', () => {
@@ -638,7 +638,7 @@ test.describe('ubc-prose', () => {
       await make(page, { text: '# A\n\na[^a] [b](/notes)', from: from as never, heading: '9' as never })
       expect(await inside(page)).toContain(words)
       expect(await inside(page)).toContain('<h3 dir="ltr">A</h3>')
-      expect(await inside(page)).toContain('b (/notes)')
+      expect(flat(await inside(page))).toContain('b (/notes)')
     }
   })
 

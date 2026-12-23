@@ -13,16 +13,17 @@ const drawing: Rules = { name: (value) => value.length > 0 && value.length <= 20
 
 const tags: Record<string, Rules> = {
   ...Object.fromEntries(['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'ul', 'blockquote'].map((tag) => [tag, block])),
-  ...Object.fromEntries(['br', 'hr', 'strong', 'em', 'del', 'code', 'table', 'thead', 'tbody', 'tr', 'td', 'bdi'].map((tag) => [tag, {}])),
-  ol: { ...block, start: like(/^\d{1,9}$/) },
+  ...Object.fromEntries(['br', 'hr', 'strong', 'em', 'del', 'code', 'table', 'thead', 'tbody', 'tr', 'td', 'wbr'].map((tag) => [tag, {}])),
+  ol: { ...block, start: like(/^\d{1,3}$/) },
   li: { id },
   pre: { 'data-language': like(/^[\w+#.-]{1,40}$/) },
   th: { scope: fixed('col') },
-  div: { ...block, class: fixed('table-scroll', 'ubc-place'), role: fixed('region'), tabindex: fixed('0'), 'aria-label': fixed('Table'), 'data-place': like(/^[1-9]\d{0,2}$/) },
+  div: { ...block, class: fixed('table-scroll ubc-simple', 'ubc-place'), role: fixed('region'), tabindex: fixed('0'), 'aria-label': fixed('Table'), 'data-place': like(/^[1-9]\d{0,2}$/) },
   section: { class: fixed('ubc-sources'), 'aria-label': fixed('Sources, listed by this app') },
   span: { lang: fixed('en') },
+  bdi: { dir: fixed('ltr') },
   a: {
-    id, href: (value) => /^(https?:\/\/|\/(?!\/)|#(source|cite)-)/.test(value), rel: fixed('noopener noreferrer nofollow'), target: fixed('_blank'),
+    id, href: (value) => /^(https?:\/\/|\/(?!\/)|#(source|cite)-)/.test(value), rel: fixed('noopener noreferrer nofollow'), target: fixed('_blank'), dir: fixed('ltr'),
     'aria-label': like(/^Back to mark \d+(, (first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth))?$/), lang: fixed('en'),
   },
   'ubc-cite': { source: like(/^[\w.-]{1,64}$/), place: like(/^[1-9]\d{0,2}$/) },
@@ -33,7 +34,7 @@ const tags: Record<string, Rules> = {
 // Our own words in the list of sources say their language.
 for (const tag of ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p']) tags[tag] = { ...tags[tag], lang: fixed('en') }
 
-tags['p'] = { ...tags['p'], class: fixed('ubc-trust') }
+tags['p'] = { ...tags['p'], class: fixed('ubc-trust', 'ubc-too-long') }
 
 /** Everything in a tree that is not on the list. `isAllowed` is the rule of the test for an address. */
 export function wrong(root: ParentNode & Node, isAllowed: (address: string) => boolean = () => false): string[] {
