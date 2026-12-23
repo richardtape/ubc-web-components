@@ -25,15 +25,19 @@
 <li>For a text that arrives in pieces, set <code>writing</code> first. Call <code>add(words)</code> for each piece. Remove <code>writing</code> at the end.</li>
 </ol>
 <!-- live prose/from-markdown.html wide | Markdown from a script -->
+<h2 id="length">Long texts</h2>
+<p>Both ways show at most 200,000 characters. After a longer text stands the sentence “This text is too long to show whole.”</p>
 <h2 id="links">Links and pictures</h2>
 <p>A person can press a link only when its address starts with one that you list. This is because an AI can write a link that takes the words of a person to another site.</p>
 <ul>
 <li>List a site, such as <code>https://ubc.ca</code>, or a part of it, such as <code>https://ubc.ca/notes</code>. This allows that page and the pages below it.</li>
 <li>List the pages of your own app too, such as <code>/notes</code>. Do not list <code>/</code> when one of your pages does something when it opens, such as <code>/auth/logout</code>.</li>
 <li>Any other link shows as its words, and then its whole address.</li>
-<li>A link whose words show another address is not a link either.</li>
+<li>After a link to another site stands the name of that site, such as “Read the paper (ubc.ca)”. So a person sees where it goes.</li>
+<li>A link whose words show another address, or have maths in them, is not a link either.</li>
 <li>A picture shows as its description. It is never loaded.</li>
 </ul>
 <h2 id="sources">Sources</h2>
 <p>The text can cite a source with a mark: <code>[^week3]</code>, or <code>[^week3:2]</code> for the second place in it. The mark becomes a number. The list of sources is at the end of the text.</p>
+<p>The list has an edge, and each sentence about what your app checked has a double line. A text can copy those words, but not that look. Keep the edge when you change the look.</p>
 <p>For a text from an AI, the list says what your app checked. Set <code>known</code> only for a source that your app found itself, and never from what the AI wrote.</p>

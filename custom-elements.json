@@ -1821,14 +1821,14 @@
           "customElement": true,
           "name": "UbcProse",
           "tagName": "ubc-prose",
-          "description": "Shows long text from an AI or from a person. The text is Markdown, and it is never read as HTML.\n\nThe server can write the finished text with `markdownToHtml`. The element leaves it as it is, until a script sets `text` or calls `add`.\nA script can also give the Markdown to the element. Both ways make the same page from the same text.\n\nIt reads paragraphs, headings with `#`, lists, quotes, code, **strong**, *emphasis*, deleted words, links, tables, rules, maths and\nsource marks. HTML shows as words, and a picture shows as its description. Nothing in the text loads anything.",
+          "description": "Shows long text from an AI or from a person. The text is Markdown, and it is never read as HTML.\n\nThe server can write the finished text with `markdownToHtml`. The element leaves it as it is, until a script sets `text` or calls `add`.\nA script can also give the Markdown to the element. Both ways make the same page from the same text.\n\nIt reads paragraphs, headings with `#`, lists, quotes, code, **strong**, *emphasis*, deleted words, links, tables, rules, maths and\nsource marks. HTML shows as words, and a picture shows as its description. Nothing in the text loads anything.\n\nIt shows at most 200,000 characters. After a longer text stands “This text is too long to show whole.”",
           "attributes": [
             {
               "name": "links",
               "type": {
                 "text": "string"
               },
-              "description": "The addresses that a link in the text can start with, with a space between two: \"https://ubc.ca/notes /files\". The pages of your own app also need it. The default is none. Any other link shows as its words and its address.",
+              "description": "The addresses that a link in the text can start with, with a space between two: \"https://ubc.ca/notes /files\". The pages of your own app also need it. The default is none. Any other link shows as its words and its address. After a link to another site stands the name of that site.",
               "fieldName": "links"
             },
             {
@@ -1864,7 +1864,7 @@
               "type": {
                 "text": "string | null"
               },
-              "description": "The addresses that a link in the text can start with, with a space between two: \"https://ubc.ca/notes /files\". The pages of your own app also need it. The default is none. Any other link shows as its words and its address."
+              "description": "The addresses that a link in the text can start with, with a space between two: \"https://ubc.ca/notes /files\". The pages of your own app also need it. The default is none. Any other link shows as its words and its address. After a link to another site stands the name of that site."
             },
             {
               "kind": "field",

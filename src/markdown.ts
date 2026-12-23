@@ -3,9 +3,12 @@
 // The text is never trusted, and it is never HTML. Each tag and each name of an attribute is a fixed word in this file. The text
 // can only be words, or the value of one of these: `name` of a drawing, `href`, `data-language`, `start`, and `source` and `place` of a mark.
 // Each of them has its own rule below. After any change here, a reviewer who did not write it must try to break it.
+import { anchor, link, listedAddress, readLinks, shownAddress, type Address } from './address.ts'
+import { clean, cut, directionOf, el, finish, isBlank, kidsOf, push, shown, tagOf, tidy, wordsOf, type Part } from './part.ts'
 import type { Source } from './source.ts'
+import { sourceList } from './source-list.ts'
 
-export type Part = string | { tag: string; attrs?: Record<string, string>; kids: Part[] }
+export type { Part }
 
 export type ProseOptions = {
   /** The addresses that a link may start with, such as "https://ubc.ca/notes" or "/notes". The default is none. */
@@ -25,7 +28,6 @@ export type Mark = { source: string; place: number }
 /** `at` is the line where the block starts. `marks` is how many marks there are up to its end. */
 export type Block = { at: number; part: Part; marks: number }
 
-type Address = { site: string; path: string; href: string }
 type Reading = { links: Address[]; heading: number; key: string | undefined; marks: Mark[]; numbers: Map<string, number> }
 type Frame = { mark: string; at: number; kids: Part[]; hasLink?: boolean }
 
@@ -36,131 +38,68 @@ export const specialFences = new Map([
   ['smiles', 'ubc-molecule'],
 ])
 
+/** The most characters that we read. A text can be long to stop a page or a server. */
+export const longest = 200_000
+export const tooLong: Part = el('p', ['This text is too long to show whole.'], { lang: 'en' })
+
 const levels = 8
 const columns = 30
 
-const el = (tag: string, kids: Part[] = [], attrs?: Record<string, string>): Part => (attrs ? { tag, attrs, kids } : { tag, kids })
-
-/** The name of an element, and nothing for words. */
-const tagOf = (part: Part | undefined) => (typeof part === 'object' ? part.tag : undefined)
-const kidsOf = (part: Part | undefined) => (typeof part === 'object' ? part.kids : [])
-
-// ---- Characters
-
-/** Control, direction and invisible characters. */
-const hidden = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800]/gu
-const withoutHidden = (text: string) => text.replace(hidden, '')
-const isBlank = (text: string) => !withoutHidden(text).trim()
-
-/** Both readers must see the same characters. A browser drops a zero byte in HTML, and half of a two-part character cannot be sent. */
-export const tidy = (text: string) => text.replace(/[\ud800-\udfff]/gu, '\ufffd').replace(/\r\n?/g, '\n').replaceAll('\0', '')
-
-/** Words as they show. Characters that turn a line round could make an address look like another one, and a tall pile of accents covers the lines above. */
-const shown = (text: string) => text.replace(/[\u202a-\u202e\u2066-\u2069]/g, '').replace(/(\p{Mn}{8})\p{Mn}+/gu, '$1')
-
-/** Plain words in one line, for a name or a source. What is not text gives nothing. It never cuts a character in two. */
-function clean(text: unknown, most: number, end = ''): string {
-  const words = typeof text === 'string' ? shown(withoutHidden(tidy(text).replace(/\s+/g, ' '))).replace(/ +/g, ' ').trim() : ''
-  return words.length > most ? words.slice(0, most).replace(/\s*[\ud800-\udbff]?$/, '') + end : words
-}
-
-// ---- Addresses
-
-/**
- * Reads an address that a link may have, or nothing. It must start with a site, `https://ubc.ca`, or with one `/`. The path has no step up,
- * no empty step, and no code for a character that a server could read as a part of a path. So the address that we compare is the one that
- * the browser asks for, and the one that the server gets.
- */
-function readAddress(address: unknown): Address | undefined {
-  if (typeof address !== 'string' || address.length > 2000 || /[\s\\"<>^`{|}[\]]/.test(address) || address !== withoutHidden(address)) return
-  const [, site, path = ''] = /^(https?:\/\/[a-z\d.:-]+)?([^?#]*)/i.exec(address)!
-  if (site ? path && path[0] !== '/' : path[0] !== '/') return
-  if (/\/\/|\/\.{1,2}(?!\w)|%(?:[01]|2[ef5]|5c|7f)/i.test(path)) return
-  try {
-    const url = new URL(address, 'https://site.invalid')
-    if (!/^https?:$/.test(url.protocol) || url.username || url.password || url.pathname.startsWith('//')) return
-    return { site: site ? url.origin : '', path: url.pathname, href: site ? url.href : url.pathname + url.search + url.hash }
-  } catch { /* it is not an address */ }
-  return
-}
-
-/** A listed address is only a site and a path. One that is wrong lets nothing through. */
-export const readLinks = (links: unknown): Address[] =>
-  (Array.isArray(links) ? links : []).flatMap((link) => (/[?#]/.test(link) ? [] : readAddress(link) ?? []))
-
-/** The address to write in a link, when it is a listed one or below it. */
-function listedAddress(address: string, links: Address[]): string | undefined {
-  const found = readAddress(address)
-  return found && links.some(({ site, path }) =>
-    site === found.site && (path === found.path || found.path.startsWith(path.endsWith('/') ? path : `${path}/`))) ? found.href : undefined
-}
-
-/** An address as words. A person sees each character of it. */
-function shownAddress(address: string): string {
-  const [start] = /^[^]{0,200}/u.exec(address)!
-  return (start + (start === address ? '' : '…')).replace(hidden, (each) => `U+${each.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`)
-}
-
-/** Whether the words of a link do not show another address. A name with a dot in it, such as "ubc.ca", must be the start of the real one. */
-function isHonest(kids: Part[], address: string): boolean {
-  const words = withoutHidden(wordsOf(kids)).normalize('NFKC').replaceAll('。', '.').trim().toLowerCase()
-  if (!words) return false
-  if (!/:\/\/|www\.|\d(\.\d+){3}|[\p{L}\p{N}-]\.(?!(?:pdf|docx?|pptx?|xlsx?|csv|txt|html?|js)(?![\p{L}\p{N}.-]))\p{L}{2}/u.test(words)) return true
-  const [said, real] = [words, address.toLowerCase()].map((each) => each.replace(/^https?:\/\//, '')) as [string, string]
-  return real.startsWith(said) && (said.endsWith('/') || /^([/?#]|$)/.test(real.slice(said.length)))
-}
-
-const wordsOf = (kids: Part[]): string => kids.map((kid) => (typeof kid === 'string' ? kid : wordsOf(kid.kids))).join('')
-
-/** The words of a link and, when it is no link, its address. */
-const link = (words: Part[], address: string, href: string | undefined, attrs?: Record<string, string>): Part[] =>
-  href && isHonest(words, address) ? [anchor(href, finish(words), attrs)] : [...words, ` (${shownAddress(address)})`]
-
-const anchor = (href: string, kids: Part[], attrs?: Record<string, string>) => el('a', kids, { href, rel: 'noopener noreferrer nofollow', ...attrs })
-
 // ---- Words in a line
-
-/** Adds parts. Two texts side by side become one, because a browser that reads HTML makes one of them. */
-function push(kids: Part[], ...parts: Part[]): void {
-  for (const part of parts)
-    if (typeof part === 'string' && typeof kids.at(-1) === 'string') kids[kids.length - 1] += part
-    else if (part) kids.push(part)
-}
-
-/** The parts as they show. */
-const finish = (kids: Part[]) => {
-  const done: Part[] = []
-  for (const kid of kids) push(done, typeof kid === 'string' ? shown(kid) : kid)
-  return done
-}
 
 const formula = (source: string, isBlock: boolean) => isBlank(source) ? '' : el('ubc-formula', [shown(source)], isBlock ? { block: '' } : undefined)
 
-const tags: Record<string, string> = { '*': 'em', '**': 'strong', '~~': 'del' }
+const tags: Record<string, string> = { '*': 'em', _: 'em', '**': 'strong', __: 'strong', '~~': 'del' }
 const maths: Record<string, string> = { '\\(': '\\)', '\\[': '\\]', $$: '$$' }
+
+/** Takes away new lines that make a gap: more than two side by side, or one at the start. After a long gap, words look like the message of another person. */
+function withoutGaps(kids: Part[], gap = { size: 2 }): Part[] {
+  const done: Part[] = []
+  for (const kid of kids) {
+    if (typeof kid === 'string') {
+      if (!isBlank(kid)) gap.size = 0
+      push(done, [kid])
+    } else if (kid.tag !== 'br') push(done, [{ ...kid, kids: withoutGaps(kid.kids, gap) }])
+    else if (++gap.size <= 2) push(done, [kid])
+  }
+  return done
+}
 
 /**
  * Reads the marks in a paragraph, a heading or a cell. It goes through the text one time. A mark that opened waits in `frames`.
  * With `open`, more words will come. Then a mark that opened shows as if it closed at the end, and what nobody can judge yet is left out.
  * A mark that opened far back shows as words, so it does not hide a whole paragraph.
+ *
+ * There is one function for each kind of mark. It reads what is at `i`, and moves `i` past it. It returns false when more words must come first.
  */
-function inline(text: string, reading: Reading, open: boolean): Part[] {
-  while (open && /[*~`$\\!]/.test(text.at(-1) ?? '')) text = text.slice(0, -1)
+function inline(all: string, reading: Reading, open: boolean, isCell = false): Part[] {
+  let size = all.length
+  while (open && /[*_~`$\\!]/.test(all[size - 1] ?? '')) size--
+  const text = all.slice(0, size)
   let i = 0
   const frames: Frame[] = [{ mark: '', at: 0, kids: [] }]
-  /** The ends of maths that do not come again. So nothing looks for one twice, and the time grows with the length of the text. */
+  /** The ends of maths and of code that do not come again. So nothing looks for one twice, and the time grows with the length of the text. */
   const endless = new Set<string>()
 
-  const say = (...parts: Part[]) => push(frames.at(-1)!.kids, ...parts)
-  const take = (size: number, ...parts: Part[]) => { say(...parts); i += size }
-  /** Tries a rule here, or from here on. */
-  const at = (rule: RegExp) => { rule.lastIndex = i; return rule.exec(text) }
+  const say = (parts: Part[]) => push(frames.at(-1)!.kids, parts)
+  const take = (size: number, part: Part) => {
+    say([part])
+    i += size
+    return true
+  }
+  /** Tries a rule at `i`, or from there on. */
+  const at = (rule: RegExp) => {
+    rule.lastIndex = i
+    return rule.exec(text)
+  }
+
   const start = (mark: string) => frames.length <= levels && frames.push({ mark, at: i, kids: [] })
   /** Takes marks back: they are words. */
   const undo = (to: number) => {
     while (frames.length > to) {
       const { mark, kids } = frames.pop()!
-      say(mark, ...kids)
+      say([mark])
+      say(kids)
     }
   }
   /** The last open mark of this kind, inside the last open bracket. */
@@ -168,115 +107,157 @@ function inline(text: string, reading: Reading, open: boolean): Part[] {
     const place = frames.findLastIndex((frame) => frame.mark === mark || frame.mark.endsWith('['))
     return frames[place]?.mark.endsWith(mark) ? place : 0
   }
-  /** An element with nothing in it is left out. */
+  /** Closes a mark. An element with nothing in it is left out. */
   const close = (place: number) => {
     undo(place + 1)
     const { mark, kids } = frames.pop()!
     const inside = finish(kids)
-    if (inside.length) say(el(tags[mark]!, inside))
+    if (inside[0]) say([el(tags[mark]!, inside)])
   }
   /** There is a link or a mark here. A link cannot have another one in it, so the brackets that are open now make no link. */
   const linked = () => { for (const frame of frames) frame.hasLink = true }
 
-  while (i < text.length) {
-    const to = at(/[\\`$[\]!*~\n]|\bhttps?:\/\//gi)?.index ?? text.length
-    take(to - i, text.slice(i, to))
-    const char = text[i]
+  /** \(…\) in the line, and $$…$$ and \[…\] on a line of its own. */
+  const readMaths = (mark: string, last: string) => {
+    const end = endless.has(last) ? -1 : text.indexOf(last, i + 2)
+    if (end < 0) {
+      if (open && text.length - i < 1000) return false
+      endless.add(last)
+    }
+    const source = end < 0 ? '' : text.slice(i + 2, end).trim()
+    return source ? take(end + 2 - i, formula(source, mark !== '\\(')) : take(2, mark === '$$' ? mark : mark[1]!)
+  }
+
+  /** $x$ is maths, and $5 and $10 is money. The next $ is the end, or there is none. */
+  const readDollar = () => {
+    const found = at(/\$(?=\S)((?:\\[^]|[^\\$\n]){1,999})(?<!\s)\$(?!\d)/y)
+    if (found) return take(found[0].length, formula(found[1]!, false))
+    return open && at(/\$[^\s\d][^$\n]{0,200}$/y) ? false : take(1, '$')
+  }
+
+  const readCode = (run: string) => {
+    i += run.length
+    const ends = /`+/g
+    ends.lastIndex = i
+    let end = endless.has(run) ? null : ends.exec(text)
+    while (end && end[0].length !== run.length) end = ends.exec(text)
+    if (!end && !open) {
+      endless.add(run)
+      return take(0, run)
+    }
+    const words = shown(text.slice(i, end?.index)).replaceAll('\n', ' ')
+    const code = /^ [^]* $/.test(words) && words.trim() ? words.slice(1, -1) : words
+    i = end ? ends.lastIndex : text.length
+    return take(0, code && el('code', [code]))
+  }
+
+  const readEmphasis = (run: string) => {
+    const [char = ''] = run
+    const size = run.length
+    const before = text[i - 1] ?? ' '
+    const after = text[i + size] ?? ' '
+    const isLine = char === '_'
+    // ____ is a place to write in. And _ is a part of many names, so it is a mark only with no letter or digit outside it.
+    if (isLine && size > 2) return take(size, run)
+    const isOutside = (each: string) => !(isLine ? /[\p{L}\p{M}\p{N}]/u : /\w/).test(each)
+    let left = size
+    while (left && /\S/.test(before) && (!isLine || isOutside(after))) {
+      const two = find(char + char)
+      const one = find(char)
+      if (left > 1 && two && (left === 2 || two > one)) {
+        close(two)
+        left -= 2
+      } else if (one && (isLine ? size === 1 : size > 2 || isOutside(after))) {
+        close(one)
+        left--
+      } else break
+    }
+    // 2*3*4 and 2**3 are words. But ** opens in Python**重要**, because Chinese and Japanese have no spaces.
+    if (/\S/.test(after) && (isOutside(before) || !isLine && size > 1 && /\W/.test(after)))
+      while (left && start(char.repeat(Math.min(left, 2)))) left -= Math.min(left, 2)
+    return take(size, char.repeat(left))
+  }
+
+  /** [^week3] is a mark. At the start of a line, [^week3]: is a note that the text wrote itself, so it is words. */
+  const readMark = ([whole, source = '', place]: RegExpExecArray) => {
+    const isStart = !i || text[i - 1] === '\n'
+    const end = i + whole.length
+    if (isStart && open && end === text.length) return false
+    if (isStart && text[end] === ':') return take(whole.length, whole)
+    linked()
+    return take(whole.length, cite(source, place, reading))
+  }
+
+  /** The end of [words](address "title") and of ![words](address). The title is left out. */
+  const readBracketEnd = () => {
+    const place = find('[')
+    i++
+    // The address can have brackets in it, one level deep. When its end can still come, the link waits.
+    const found = place ? at(/\(((?:[^\s()]|\([^\s()]*\)){1,2000})(?:[ \t]+(?:"[^"\n]{0,500}"|'[^'\n]{0,500}'))?[ \t]*\)/y) : null
+    if (place && !found && open && text.length - i < 3000 && at(/(\(\S{0,2000}([ \t]+(["'][^\n]{0,502})?)?)?$/y)) return false
+    if (!found) {
+      if (place) undo(place)
+      return take(0, ']')
+    }
+    undo(place + 1)
+    const { mark, kids, hasLink } = frames.pop()!
+    i += found[0].length
+    if (mark === '![') {
+      say(isBlank(wordsOf(kids)) ? ['[Picture]'] : ['[Picture: ', ...kids, ']'])
+      return true
+    }
+    // [https://ubc.ca](https://ubc.ca): the address alone in the words is a link already.
+    const isAlone = !kids[1] && tagOf(kids[0]) === 'a'
+    const address = found[1]!
+    const [parts, after] = link(isAlone ? kidsOf(kids[0]) : kids, address, hasLink && !isAlone ? undefined : listedAddress(address, reading.links))
+    say(parts)
+    linked()
+    return take(0, after)
+  }
+
+  /** An address alone. It ends at a space, and the marks at its end belong to the sentence. */
+  const readAlone = ([whole]: RegExpExecArray) => {
+    let size = Math.min(whole.length, 2000)
+    while (/[.,;:!?'_~$)\\]/.test(whole[size - 1]!)) size--
+    if (/\([^()]*$/.test(whole.slice(0, size)) && whole[size] === ')') size++
+    const address = whole.slice(0, size)
+    // Another alphabet can hide where an address ends, "blob:https://…" is another address, and more of this one can come. So none of them is a link.
+    const isWhole = whole.length < 2000 && /^[!-~]*$/.test(address) && /[\s(<"'“‘«[*_~]/.test(text[i - 1] ?? ' ') && !(open && i + whole.length === text.length)
+    const href = isWhole && listedAddress(address, reading.links)
+    if (!href) return take(whole.length, shownAddress(whole))
+    linked()
+    return take(size, anchor(href, [address]))
+  }
+
+  const readNext = (): boolean => {
+    const char = text[i]!
     const next = text[i + 1] ?? ''
     const last = maths[char + next]
-    let found: RegExpExecArray | null
-    if (!char) break
+    if (last) return readMaths(char + next, last)
+    if (char === '\n') return take(1, el('br'))
+    if (char === '$') return readDollar()
+    if (char === '`') return readCode(at(/`+/y)![0])
+    if (char === ']') return readBracketEnd()
+    if (char === '\\') return /[!-/:-@[-`{-~]/.test(next) ? take(2, next) : take(1, next === '\n' ? '' : char)
+    if (char === '<') {
+      // The one tag that we read: a new line in a cell, because Markdown has no other way to write it.
+      const found = isCell && at(/<br(?: ?\/)?>/y)
+      return found ? take(found[0].length, el('br')) : isCell && open && at(/<(b(r( ?\/?)?)?)?$/y) ? false : take(1, char)
+    }
+    let found = at(/\*+|_+|~~/y)
+    if (found) return readEmphasis(found[0])
+    found = at(/\[\^([\w.-]{1,64})(?::([1-9]\d{0,2}))?\]/y)
+    if (found) return readMark(found)
+    found = at(/!?\[/y)
+    if (found) return take(found[0].length, start(found[0]) ? '' : found[0])
+    found = at(/https?:\/\/[^\s<>"`*[\]]*/iy)
+    return found ? readAlone(found) : take(1, char)
+  }
 
-    if (last) {
-      // Maths: \(…\) in the line, and $$…$$ and \[…\] on a line of its own.
-      const to = endless.has(last) ? -1 : text.indexOf(last, i + 2)
-      if (to < 0) {
-        if (open && text.length - i < 1000) break
-        endless.add(last)
-      }
-      const source = to < 0 ? '' : text.slice(i + 2, to).trim()
-      if (source) take(to + 2 - i, formula(source, next !== '('))
-      else take(2, char === '$' ? last : next)
-    } else if (char === '\n') take(1, el('br'))
-    else if (char === '\\') {
-      const isMark = /[!-/:-@[-`{-~]/.test(next)
-      take(isMark ? 2 : 1, isMark ? next : next === '\n' ? '' : char)
-    } else if (char === '$') {
-      // $x$ is maths, and $5 and $10 is money. The next $ is the end, or there is none.
-      if ((found = at(/\$(?=\S)((?:\\[^]|[^\\$\n]){1,999})(?<!\s)\$(?!\d)/y))) take(found[0].length, formula(found[1]!, false))
-      else if (open && at(/\$[^\s\d][^$\n]{0,200}$/y)) break
-      else take(1, char)
-    } else if ((found = at(/`+/y))) {
-      const [run] = found
-      take(run.length)
-      const ends = /`+/g // a length that has no end does not come again, so this is short too
-      ends.lastIndex = i
-      while ((found = ends.exec(text)) && found[0].length !== run.length);
-      if (found || open) {
-        const words = shown(text.slice(i, found?.index)).replaceAll('\n', ' ')
-        const code = /^ [^]* $/.test(words) && words.trim() ? words.slice(1, -1) : words
-        i = found ? ends.lastIndex : text.length
-        if (code) say(el('code', [code]))
-      } else say(run)
-    } else if ((found = at(/\*+|~~/y))) {
-      const size = found[0].length
-      const before = text[i - 1] ?? ' '
-      const after = text[i + size] ?? ' '
-      let left = size
-      while (left && /\S/.test(before)) {
-        const two = find(char + char)
-        const one = find(char)
-        if (left > 1 && two && (left === 2 || two > one)) {
-          close(two)
-          left -= 2
-        } else if (one && (size > 1 || !/\w/.test(after))) {
-          close(one)
-          left--
-        } else break
-      }
-      // A mark after a letter does not open, so 2*3*4 and 2**3 stay words.
-      if (/\S/.test(after) && !/\w/.test(before)) while (left && start(char.repeat(Math.min(left, 2)))) left -= Math.min(left, 2)
-      take(size, char.repeat(left))
-    } else if ((found = at(/\[\^([\w.-]{1,64})(?::([1-9]\d{0,2}))?\]/y))) {
-      take(found[0].length, cite(found[1]!, found[2], reading))
-      linked()
-    } else if ((found = at(/!?\[/y))) take(found[0].length, start(found[0]) ? '' : found[0])
-    else if (char === ']') {
-      const place = find('[')
-      i++
-      // The address can have brackets in it, one level deep. When its end can still come, the link waits.
-      found = place ? at(/\(((?:[^\s()]|\([^\s()]*\)){1,2000})\)/y) : null
-      if (place && !found && open && at(/(\(\S{0,2000})?$/y)) break
-      undo(place ? place + (found ? 1 : 0) : 99)
-      if (!found) {
-        say(char)
-        continue
-      }
-      const [whole, address] = found as unknown as [string, string]
-      const { mark, kids, hasLink } = frames.pop()!
-      i += whole.length
-      if (mark !== '[') {
-        say('[Picture', ...(isBlank(wordsOf(kids)) ? [] : [': ', ...kids]), ']')
-        continue
-      }
-      // [https://ubc.ca](https://ubc.ca): the address alone in the words is a link already.
-      const isAlone = !kids[1] && tagOf(kids[0]) === 'a'
-      const words = isAlone ? kidsOf(kids[0]) : kids
-      if (hasLink && !isAlone) say(...words, ` (${shownAddress(address)})`)
-      else say(...link(words, address, listedAddress(address, reading.links)))
-      linked()
-    } else if ((found = at(/https?:\/\/[^\s<>"`*[\]]*/iy))) {
-      // An address alone. It ends at a space, and the marks at its end belong to the sentence.
-      const [whole] = found
-      let address = whole.slice(0, 2000).replace(/[.,;:!?'_~$)\\]+$/, '')
-      if (/\([^()]*$/.test(address) && whole[address.length] === ')') address += ')'
-      // Another alphabet can hide where an address ends, "blob:https://…" is another address, and more of this one can come. So none of them is a link.
-      const href = whole.length < 2000 && /^[!-~]*$/.test(address) && !/[^\s(<"'“‘«[*~]/.test(text[i - 1] ?? ' ') && !(open && i + whole.length === text.length)
-        ? listedAddress(address, reading.links) : undefined
-      if (href) take(address.length, anchor(href, [address]))
-      else take(whole.length, shownAddress(whole))
-      if (href) linked()
-    } else take(1, char)
+  while (i < text.length) {
+    const next = at(/[\\`$[\]!*_~\n<]|\bhttps?:\/\//gi)?.index ?? text.length
+    take(next - i, text.slice(i, next))
+    if (i < text.length && !readNext()) break
   }
 
   // An open bracket near the end can be a link that still arrives.
@@ -286,7 +267,7 @@ function inline(text: string, reading: Reading, open: boolean): Part[] {
     if (open && tags[frames.at(-1)!.mark]) close(frames.length - 1)
     else undo(frames.length - 1)
   }
-  return finish(frames[0]!.kids)
+  return withoutGaps(finish(frames[0]!.kids))
 }
 
 /** A mark: its number is the order of the first mark for that source. */
@@ -303,6 +284,8 @@ const indentOf = (line: string) => /^[ \t]*/.exec(line)![0].replaceAll('\t', '  
 /** Takes at most this many spaces from the start of a line. */
 const outdent = (line: string, size: number) => (size ? ' '.repeat(Math.max(0, indentOf(line) - size)) + line.replace(/^[ \t]+/, '') : line)
 const itemOf = (line: string) => /^\s*([-*+]|(\d{1,9})[.)])[ \t]+(?=\S)/.exec(line)
+/** An item with nothing in it. It is one only between other items. */
+const emptyItemOf = (line: string) => /^\s*([-*+]|(\d{1,9})[.)])[ \t]*$/.exec(line)
 const isRule = (line: string) => /^(-{3,}|\*{3,}|_{3,})$/.test(line.replace(/\s+/g, ''))
 
 function cellsOf(line: string): string[] {
@@ -314,75 +297,73 @@ function cellsOf(line: string): string[] {
 /** A kind of block at a line: how to read it, nothing for ordinary words, or "wait" when more must come first. */
 type Kind = (() => Part) | 'wait' | undefined
 
+/**
+ * Reads the blocks of a text, line by line. `i` is the first line that no block has. The loop at the end moves it past the first line of a
+ * block. Then only the function for that kind of block moves it, past the rest. `kindOf` and `endOfMaths` only look, and move nothing.
+ */
 function read(text: string, reading: Reading, open: boolean, depth: number): Block[] {
   const lines = text.split('\n')
   const blocks: Block[] = []
   /** The last line when it can still change, and the end of the lines that we can judge. A line of only marks can still become many things. */
   const growing = open ? lines.length - 1 : -1
   const end = open && /^[\s>*+\-_#`~|:$\\[\]().\d=!]*$/.test(lines[growing]!) ? growing : lines.length
-  /** For each end of maths: there is none before this line. */
-  const endless = new Map<string, number>()
-  // Only the outer blocks have a direction. What is inside has the same one.
-  const dir = depth ? undefined : { dir: 'auto' }
   let i = 0
 
+  /** Reads the words of a block that ends before line `i`. */
   const words = (words: string) => inline(words, reading, open && i === end)
+  /** Reads the lines inside a block that ends before line `i`. */
   const inside = (inner: string[], isLast = true) => read(inner.join('\n'), reading, open && isLast && i === end, depth + 1).map(({ part }) => part)
 
-  /** The line with the end of the maths that starts here, or 0. Nothing when it can still come. Maths has no empty line in it. */
+  /** For each end of maths, the last answer. It is the same for each line from `from` to before `to`, because nothing between them ends maths. */
+  const answers = new Map<string, { from: number; to: number; answer: number | undefined }>()
+  /** The line after the maths that starts here, or 0 when it is only words. Nothing when the end can still come. Maths has no empty line in it. */
   const endOfMaths = (from: number): number | undefined => {
     const mark = lines[from]!.trim().slice(0, 2)
     const last = maths[mark]!
-    for (let j = from; from >= (endless.get(last) ?? 0) && j < lines.length; j++) {
-      const at = lines[j]!.indexOf(last, j === from ? lines[j]!.indexOf(mark) + 2 : 0)
-      if (at >= 0) return j === growing ? undefined : lines[j]!.slice(at + 2).trim() ? 0 : j + 1
-      if (j !== growing && (isBlank(lines[j]!) || j === lines.length - 1)) endless.set(last, j)
-      else if (j === growing) return
-      if (endless.get(last) === j) break
+    const known = answers.get(last)
+    if (known && from >= known.from && from < known.to) return known.answer
+    let to = from
+    let answer: number | undefined = 0
+    for (; to < lines.length; to++) {
+      const at = lines[to]!.indexOf(last, to === from ? lines[to]!.indexOf(mark) + 2 : 0)
+      if (to === growing) answer = undefined
+      else if (at >= 0 && isBlank(lines[to]!.slice(at + 2))) answer = to + 1
+      else if (at < 0 && !isBlank(lines[to]!)) continue
+      break
     }
-    return 0
+    answers.set(last, { from, to, answer })
+    return answer
   }
 
   const kindOf = (from: number, isInside: boolean): Kind => {
     const line = lines[from]!.trim()
-    let found = /^(`{3,}(?=[^`]*$)|~{3,})\s*(\S*)([^]*)$/.exec(line)
-    if (found) return from === growing ? 'wait' : open || lines[from + 1] !== undefined ? () => fence(found!) : undefined
+    const fenced = /^(`{3,}(?=[^`]*$)|~{3,})\s*(\S*)([^]*)$/.exec(line)
+    if (fenced) return from === growing ? 'wait' : open || lines[from + 1] !== undefined ? () => fence(from, fenced) : undefined
     if (/^(\$\$|\\\[)/.test(line)) {
       const to = endOfMaths(from)
       if (to === undefined) return 'wait'
-      if (to) return () => { i = to; return paragraph(from) }
+      const source = to ? lines.slice(from, to).join('\n').trim().slice(2, -2).trim() : ''
+      if (!isBlank(source)) return () => {
+        i = to
+        return formula(source, true)
+      }
     }
-    if ((found = /^(#{1,6})[ \t]+(\S[^]*)/.exec(line))) return () => el(`h${Math.min(6, reading.heading + found![1]!.length - 1)}`, words(found![2]!.replace(/ #{1,6}$/, '').trim()), dir)
+    const [, hashes, title] = /^(#{1,6})[ \t]+(\S[^]*)/.exec(line) ?? []
+    if (title) return () => el(`h${Math.min(6, reading.heading + hashes!.length - 1)}`, words(title.replace(/ #{1,6}$/, '').trim()))
     if (isRule(line)) return () => el('hr')
-    if (depth < levels && /^>[>\s]*[^>\s]/.test(line)) return () => {
-      while (i < end && lines[i]!.trim()[0] === '>') i++
-      return el('blockquote', inside(lines.slice(from, i).map((each) => each.trimStart().slice(1).replace(/^ /, ''))), dir)
-    }
-    found = itemOf(line)
-    if (depth < levels && found && !(isInside && found[2] && Number(found[2]) !== 1)) return () => list(from, found![2])
+    if (depth < levels && /^>[>\s]*[^>\s]/.test(line)) return () => quote(from)
+    const item = itemOf(line)
+    if (depth < levels && item && !(isInside && item[2] && Number(item[2]) !== 1)) return () => list(from, item[2])
     if (line[0] !== '|') return
     const next = lines[from + 1]
     if (open && (next === undefined || from + 1 === growing && /^[\s|:-]*$/.test(next))) return 'wait'
-    const head = cellsOf(line)
     const rule = cellsOf(next ?? '')
-    if (next?.includes('|') && rule.length <= columns && rule.length === head.length && rule.every((cell) => /^:?-+:?$/.test(cell))) return () => {
-      const row = (at: number, tag: string, attrs?: Record<string, string>) => {
-        const cells = cellsOf(lines[at]!)
-        // Words past the last column stay, in the last cell.
-        if (cells.length > head.length) cells.push(cells.splice(head.length - 1).join(' | '))
-        return el('tr', cells.map((cell, n) => el(tag, inline(cell, reading, at === growing && n === cells.length - 1), attrs)))
-      }
-      const rows = [el('thead', [row(from, 'th', { scope: 'col' })])]
-      const body: Part[] = []
-      while (++i < end && lines[i]!.trim()[0] === '|') body.push(row(i, 'td'))
-      if (body.length) rows.push(el('tbody', body))
-      return el('div', [el('table', rows)], { ...dir, class: 'table-scroll', role: 'region', tabindex: '0', 'aria-label': 'Table' })
-    }
+    if (next?.includes('|') && rule.length <= columns && rule.length === cellsOf(line).length && rule.every((cell) => /^:?-+:?$/.test(cell))) return () => table(from, rule.length)
     return
   }
 
-  const fence = ([, mark, language, name]: RegExpExecArray): Part => {
-    const size = indentOf(lines[i - 1]!)
+  const fence = (from: number, [, mark, language, name]: RegExpExecArray): Part => {
+    const size = indentOf(lines[from]!)
     const code: string[] = []
     let isClosed = false
     for (; i < lines.length && !isClosed; i++) {
@@ -391,12 +372,18 @@ function read(text: string, reading: Reading, open: boolean, depth: number): Blo
       if (!isClosed) code.push(outdent(lines[i]!, size))
     }
     // The last line can still become the end of the fence.
-    if (!isClosed && (open ? /^\s*(`*|~*)\s*$/ : /^\s*$/).test(code.at(-1) ?? 'a')) code.pop()
+    if (!isClosed && (open ? /^(`*|~*)$/ : /^$/).test(code.at(-1)?.trim() ?? 'a')) code.pop()
     const source = shown(code.join('\n'))
     const tag = isClosed && !isBlank(source) && specialFences.get(language!.toLowerCase())
-    const title = clean(name, 200)
-    return !tag ? el('pre', [el('code', source ? [source] : [])], /^[\w+#.-]{1,40}$/.test(language!) ? { 'data-language': language! } : undefined)
-      : tag === 'ubc-formula' ? formula(source, true) : el(tag, [source], title ? { name: title } : undefined)
+    if (!tag) return el('pre', [el('code', source ? [source] : [])], /^[\w+#.-]{1,40}$/.test(language!) ? { 'data-language': language! } : undefined)
+    if (tag === 'ubc-formula') return formula(source, true)
+    const title = clean(name!, 200)
+    return el(tag, [source], title ? { name: title } : undefined)
+  }
+
+  const quote = (from: number): Part => {
+    while (i < end && lines[i]!.trim()[0] === '>') i++
+    return el('blockquote', inside(lines.slice(from, i).map((each) => each.trimStart().slice(1).replace(/^ /, ''))))
   }
 
   const list = (from: number, number: string | undefined): Part => {
@@ -405,7 +392,7 @@ function read(text: string, reading: Reading, open: boolean, depth: number): Blo
     for (i = from; i < end; i++) {
       const line = lines[i]!
       const isIn = indentOf(line) >= first + 2
-      const item = itemOf(line)
+      const item = itemOf(line) ?? emptyItemOf(line)
       if (item && !isIn && !isRule(line) && !item[2] === !number) items.push([line.slice(item[0].length)])
       else if (isIn || isBlank(line)) items.at(-1)!.push(line)
       else break
@@ -417,14 +404,26 @@ function read(text: string, reading: Reading, open: boolean, depth: number): Blo
       // The first words are in the item itself. So nothing changes when a second paragraph comes.
       return el('li', tagOf(parts[0]) === 'p' ? [...kidsOf(parts[0]), ...parts.slice(1)] : parts)
     })
-    return el(number ? 'ol' : 'ul', kids, dir || number ? { ...dir, ...(number && Number(number) !== 1 && { start: `${Number(number)}` }) } : undefined)
+    return el(number ? 'ol' : 'ul', kids, number && Number(number) !== 1 ? { start: `${Number(number)}` } : undefined)
+  }
+
+  const table = (from: number, width: number): Part => {
+    const row = (at: number, tag: string, attrs?: Record<string, string>) => {
+      const cells = cellsOf(lines[at]!)
+      // Words past the last column stay, in the last cell.
+      if (cells.length > width) cells.push(cells.splice(width - 1).join(' | '))
+      return el('tr', cells.map((cell, n) => el(tag, inline(cell, reading, at === growing && n === cells.length - 1, true), attrs)))
+    }
+    const rows = [el('thead', [row(from, 'th', { scope: 'col' })])]
+    const body: Part[] = []
+    while (++i < end && lines[i]!.trim()[0] === '|') body.push(row(i, 'td'))
+    if (body[0]) rows.push(el('tbody', body))
+    return el('div', [el('table', rows)], { class: 'table-scroll', role: 'region', tabindex: '0', 'aria-label': 'Table' })
   }
 
   const paragraph = (from: number): Part => {
     while (i < end && !isBlank(lines[i]!) && !kindOf(i, true)) i++
-    const kids = words(lines.slice(from, i).map((each) => each.trim()).join('\n'))
-    const [only] = kids
-    return !kids[1] && typeof only === 'object' && only.attrs?.block === '' ? only : el('p', kids, dir)
+    return el('p', words(lines.slice(from, i).map((each) => each.trim()).join('\n')))
   }
 
   while (i < end) {
@@ -433,7 +432,12 @@ function read(text: string, reading: Reading, open: boolean, depth: number): Blo
     const kind = kindOf(from, false)
     if (kind === 'wait') break
     const part = kind ? kind() : paragraph(from)
-    if (kidsOf(part)[0] || tagOf(part) === 'hr') blocks.push({ at: from, part, marks: reading.marks.length })
+    if (typeof part === 'string') continue
+    // A paragraph or a heading that nobody can see is a gap.
+    if (part.tag !== 'hr' && (!part.kids[0] || /^(p|h\d)$/.test(part.tag) && isBlank(wordsOf(part.kids)))) continue
+    // Only the outer blocks have a direction. What is inside has the same one.
+    if (!depth && /^(p|h\d|[uo]l|blockquote|div)$/.test(part.tag)) part.attrs = { dir: directionOf(part.kids), ...part.attrs }
+    blocks.push({ at: from, part, marks: reading.marks.length })
   }
   return blocks
 }
@@ -442,11 +446,6 @@ function read(text: string, reading: Reading, open: boolean, depth: number): Blo
 
 const headingOf = ({ heading }: ProseOptions) => (Number.isInteger(heading) && heading! >= 1 && heading! <= 6 ? heading! : 3)
 
-function keyOf({ key }: ProseOptions): string | undefined {
-  if (key !== undefined && !(typeof key === 'string' && /^[\w-]{1,64}$/.test(key))) throw new Error('key must have 1 to 64 letters, digits, "_" or "-"')
-  return key
-}
-
 /**
  * Reads the blocks of a text that `tidy` made. With `open`, more words will come: what nobody can judge yet is left out.
  * `marks` has the source marks of the text before this one, and gets the new ones.
@@ -454,56 +453,12 @@ function keyOf({ key }: ProseOptions): string | undefined {
 export function readBlocks(text: string, options: ProseOptions, open: boolean, marks: Mark[] = []): Block[] {
   const numbers = new Map<string, number>()
   for (const { source } of marks) if (!numbers.has(source)) numbers.set(source, numbers.size + 1)
-  return read(text, { links: readLinks(options.links), heading: headingOf(options), key: keyOf(options), marks, numbers }, open, 0)
+  return read(text, { links: readLinks(options.links), heading: headingOf(options), key: options.key, marks, numbers }, open, 0)
 }
 
-const ordinals = 'first second third fourth fifth sixth seventh eighth ninth tenth'.split(' ')
-
-/**
- * The list of sources for these marks, or nothing. Words from a source that the app does not know are in quotation marks,
- * and our words on trust are in a paragraph of their own, so the text of a source cannot take their place.
- */
-export function sourceList(marks: Mark[], options: ProseOptions): Part[] {
-  const key = keyOf(options)
-  const isPerson = options.from === 'person'
-  const listed = readLinks(options.links)
-  const sources = Array.isArray(options.sources) ? options.sources : []
-  const cited = new Map<string, { place: number; number: number }[]>()
-  marks.forEach(({ source, place }, n) => cited.set(source, cited.get(source) ?? []).get(source)!.push({ place, number: n + 1 }))
-  const theirs = (...kids: Part[]) => el('p', kids, { dir: 'auto' })
-
-  const items = [...cited].map(([id, all], n) => {
-    const source = sources.find((each) => each?.id === id)
-    const isKnown = source?.known === true
-    const quoted = (words: string) => (isKnown || isPerson ? words : `“${words.replace(/[“”„‟"]/g, '"')}”`)
-    const kids: Part[] = []
-    if (source) {
-      const title = [quoted(clean(source.title, 1000, '…') || id)]
-      const address = typeof source.href === 'string' ? tidy(source.href) : ''
-      const words = address ? link(title, address, isKnown ? readAddress(address)?.href : listedAddress(address, listed), { target: '_blank' }) : title
-      const by = clean(source.by, 200, '…')
-      kids.push(theirs(...finish([...words, tagOf(words[0]) ? ' (opens in a new tab)' : '', by && `, by ${quoted(by)}`])))
-    }
-    for (const number of new Set(all.map(({ place }) => (source ? place : 1)))) {
-      const place = Array.isArray(source?.places) ? source.places[number - 1] : undefined
-      const page = clean(place?.page, 40, '…')
-      const quote = clean(place?.quote, 2000, '…')
-      const trust = !source ? `Source not found.${isPerson ? '' : ` The AI named "${id}".`}`
-        : isPerson ? ''
-        : !isKnown ? 'The AI named this source. Nobody has checked it.'
-        : quote && place!.checked === true ? 'This quotation is in the source. Check that it supports the sentence.'
-        : 'From this app\'s own sources. We have not checked that it says this.'
-      const ways = all.flatMap((mark, nth): Part[] => (key && ordinals[nth] && (!source || mark.place === number)
-        ? [' ', el('a', ['Back'], { href: `#cite-${key}-${mark.number}`, 'aria-label': `Back to mark ${n + 1}${all[1] ? `, ${ordinals[nth]}` : ''}`, lang: 'en' })] : []))
-      if (page) kids.push(theirs(`Page ${quoted(page)}`))
-      if (quote) kids.push(el('blockquote', [quote], { dir: 'auto' }))
-      if (trust) kids.push(el('p', [trust], { lang: 'en' }))
-      if (ways[0]) kids.push(el('p', ways.slice(1)))
-    }
-    return el('li', kids, key ? { id: `source-${key}-${n + 1}` } : undefined)
-  })
-  return items[0] ? [el('section', [el(`h${headingOf(options)}`, ['Sources'], { lang: 'en' }), el('ol', items)], { class: 'ubc-sources' })] : []
-}
+/** What stands after the blocks: a sentence when the text was cut, and the list of sources when the text is complete. */
+export const readEnd = (marks: Mark[], options: ProseOptions, isCut: boolean, open: boolean): Part[] =>
+  [...(isCut ? [tooLong] : []), ...(open ? [] : sourceList(marks, options, headingOf(options), options.key))]
 
 const codes: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
 const escape = (text: string) => text.replace(/[&<>"']/g, (each) => codes[each]!)
@@ -514,9 +469,16 @@ function toHtml(part: Part): string {
   return `<${part.tag}${attrs}>${part.tag === 'br' || part.tag === 'hr' ? '' : `${part.kids.map(toHtml).join('')}</${part.tag}>`}`
 }
 
-/** Turns Markdown from a model or a person into HTML that is safe to put in a page. It reads no HTML: a tag in the text shows as words. */
-export function markdownToHtml(text: string, options: ProseOptions = {}): string {
+/**
+ * Turns Markdown from a model or a person into HTML that is safe to put in a page. It reads no HTML: a tag in the text shows as words.
+ * It reads at most 200,000 characters. After a longer text stands "This text is too long to show whole."
+ */
+export function markdownToHtml(text: string, options?: ProseOptions): string {
+  const all = String(text ?? '')
+  const { key } = options ??= {}
+  // ubc-prose makes keys with a dot in them, so a key of an app is never the same as one of those.
+  if (key !== undefined && !(typeof key === 'string' && /^[\w-]{1,64}$/.test(key))) throw new Error('key must have 1 to 64 letters, digits, "_" or "-"')
   const marks: Mark[] = []
-  const blocks = readBlocks(tidy(String(text ?? '')), options, false, marks)
-  return [...blocks.map(({ part }) => part), ...sourceList(marks, options)].map(toHtml).join('')
+  const blocks = readBlocks(tidy(cut(all, longest)), options, false, marks)
+  return [...blocks.map(({ part }) => part), ...readEnd(marks, options, all.length > longest, false)].map(toHtml).join('')
 }

@@ -1,7 +1,7 @@
 // What a test does in the page: it reads one text in both ways, and compares.
 import { define } from '../../src/base.ts'
 import { UbcProse } from '../../src/elements/prose.ts'
-import { GrowingProse } from '../../src/markdown-dom.ts'
+import { GrowingProse, sourceNodes } from '../../src/markdown-dom.ts'
 import { markdownToHtml, type ProseOptions } from '../../src/markdown.ts'
 import { wrong } from './allowed.ts'
 import { piecesOf, random } from './random.ts'
@@ -37,7 +37,7 @@ function check(text: string, pieces: string[], options: ProseOptions = {}, liste
 define(UbcProse)
 
 const reader = {
-  GrowingProse, markdownToHtml, check, wrong, fromServer,
+  GrowingProse, sourceNodes, markdownToHtml, check, wrong, fromServer,
   /** Reads `count` random texts in random pieces. It stops at the first that is wrong. */
   many(seed: number, count: number, options: ProseOptions, isAllowed: (address: string) => boolean) {
     const next = random(seed)

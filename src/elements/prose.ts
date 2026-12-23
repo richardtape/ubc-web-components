@@ -1,10 +1,8 @@
+import { readLinks } from '../address.ts'
 import { UbcElement, type Setting } from '../base.ts'
 import { GrowingProse } from '../markdown-dom.ts'
-import { readLinks, type ProseOptions } from '../markdown.ts'
-import type { Source } from '../source.ts'
-
-const isSources = (value: unknown): value is Source[] =>
-  Array.isArray(value) && value.every((source) => typeof source?.id === 'string' && /^[\w.-]{1,64}$/.test(source.id) && typeof source.title === 'string')
+import type { ProseOptions } from '../markdown.ts'
+import { readSource, type Source } from '../source.ts'
 
 let count = 0
 
@@ -17,8 +15,10 @@ let count = 0
  * It reads paragraphs, headings with `#`, lists, quotes, code, **strong**, *emphasis*, deleted words, links, tables, rules, maths and
  * source marks. HTML shows as words, and a picture shows as its description. Nothing in the text loads anything.
  *
+ * It shows at most 200,000 characters. After a longer text stands “This text is too long to show whole.”
+ *
  * @element ubc-prose
- * @attr {string} links - The addresses that a link in the text can start with, with a space between two: "https://ubc.ca/notes /files". The pages of your own app also need it. The default is none. Any other link shows as its words and its address.
+ * @attr {string} links - The addresses that a link in the text can start with, with a space between two: "https://ubc.ca/notes /files". The pages of your own app also need it. The default is none. Any other link shows as its words and its address. After a link to another site stands the name of that site.
  * @attr {number} heading - The level of the heading that `#` makes, from 1 to 6. The default is 3.
  * @attr {"model" | "person"} from - Who wrote the text. For "person", the list of sources has no words on trust. The default is "model".
  * @attr {boolean} writing - More words will come. What the element cannot judge yet, such as half of a link, waits. Turn it off at the end of the text.
@@ -40,7 +40,7 @@ export class UbcProse extends UbcElement {
   /** The part of the text that `#prose` has. */
   #drawn = 0
   #prose: GrowingProse | undefined
-  #options: ProseOptions = { key: `prose-${++count}` }
+  #options: ProseOptions = { key: `prose.${++count}` } // an app cannot give a key with a dot
   #settings = ''
   /** A script gave a text, so what the server wrote goes. */
   #hasText = false
@@ -60,13 +60,18 @@ export class UbcProse extends UbcElement {
   /** The sources that the text can cite with a mark, such as `[^week3]`. Set `known` only for a source that your app found itself. */
   get sources(): Source[] { return this.#sources }
   set sources(value: Source[]) {
-    if (!isSources(value)) {
+    const wrong: string[] = []
+    // A copy, with only the parts that a source has.
+    const all = Array.isArray(value) ? value.map((source) => readSource(source, (part) => wrong.push(part))) : [undefined]
+    if (all.includes(undefined)) {
       this.warn('sources must be a list of { id, title }. An id has only letters, digits, "_", "." and "-", and at most 64.')
       return
     }
-    if (value.some(({ known, places }) => Array.isArray(places) && places.some((place) => place?.checked && !(known && place.quote))))
+    const sources = all as Source[]
+    for (const part of wrong) this.warn(`a source has a wrong "${part}". It is left out.`)
+    if (sources.some(({ known, places = [] }) => places.some(({ checked, quote }) => checked && !(known && quote))))
       this.warn('a place is checked only when it has a quote and its source is known.')
-    this.#sources = value
+    this.#sources = sources
     this.changed()
   }
 

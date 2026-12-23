@@ -75,7 +75,7 @@
   &lt;ubc-app name=&quot;Writing course&quot;&gt;
     &lt;h1&gt;Feedback on your essay&lt;/h1&gt;
     &lt;!-- The server wrote what is in ubc-prose, with markdownToHtml(feedback, { heading: 2 }). --&gt;
-    &lt;ubc-prose&gt;&lt;h2 dir=&quot;auto&quot;&gt;What works&lt;/h2&gt;&lt;p dir=&quot;auto&quot;&gt;Your first paragraph says &lt;strong&gt;what you will show&lt;/strong&gt;. Each part then keeps to it.&lt;/p&gt;&lt;h2 dir=&quot;auto&quot;&gt;What to change&lt;/h2&gt;&lt;ol dir=&quot;auto&quot;&gt;&lt;li&gt;Give the year of the study.&lt;/li&gt;&lt;li&gt;Say who took part in it.&lt;/li&gt;&lt;/ol&gt;&lt;/ubc-prose&gt;
+    &lt;ubc-prose&gt;&lt;h2 dir=&quot;ltr&quot;&gt;What works&lt;/h2&gt;&lt;p dir=&quot;ltr&quot;&gt;Your first paragraph says &lt;strong&gt;what you will show&lt;/strong&gt;. Each part then keeps to it.&lt;/p&gt;&lt;h2 dir=&quot;ltr&quot;&gt;What to change&lt;/h2&gt;&lt;ol dir=&quot;ltr&quot;&gt;&lt;li&gt;Give the year of the study.&lt;/li&gt;&lt;li&gt;Say who took part in it.&lt;/li&gt;&lt;/ol&gt;&lt;/ubc-prose&gt;
   &lt;/ubc-app&gt;
 &lt;/body&gt;
 &lt;/html&gt;</code></pre>
@@ -135,23 +135,28 @@ This address is not in \`links\`, so it is words: [a report](https://example.com
 </details>
 </section>
 
+<h2 id="length">Long texts</h2>
+<p>Both ways show at most 200,000 characters. After a longer text stands the sentence “This text is too long to show whole.”</p>
 <h2 id="links">Links and pictures</h2>
 <p>A person can press a link only when its address starts with one that you list. This is because an AI can write a link that takes the words of a person to another site.</p>
 <ul>
 <li>List a site, such as <code>https://ubc.ca</code>, or a part of it, such as <code>https://ubc.ca/notes</code>. This allows that page and the pages below it.</li>
 <li>List the pages of your own app too, such as <code>/notes</code>. Do not list <code>/</code> when one of your pages does something when it opens, such as <code>/auth/logout</code>.</li>
 <li>Any other link shows as its words, and then its whole address.</li>
-<li>A link whose words show another address is not a link either.</li>
+<li>After a link to another site stands the name of that site, such as “Read the paper (ubc.ca)”. So a person sees where it goes.</li>
+<li>A link whose words show another address, or have maths in them, is not a link either.</li>
 <li>A picture shows as its description. It is never loaded.</li>
 </ul>
 <h2 id="sources">Sources</h2>
 <p>The text can cite a source with a mark: <code>[^week3]</code>, or <code>[^week3:2]</code> for the second place in it. The mark becomes a number. The list of sources is at the end of the text.</p>
+<p>The list has an edge, and each sentence about what your app checked has a double line. A text can copy those words, but not that look. Keep the edge when you change the look.</p>
 <p>For a text from an AI, the list says what your app checked. Set <code>known</code> only for a source that your app found itself, and never from what the AI wrote.</p>
 
 <h2 id="how">How it works</h2>
 <p>Shows long text from an AI or from a person. The text is Markdown, and it is never read as HTML.</p>
 <p>The server can write the finished text with <code>markdownToHtml</code>. The element leaves it as it is, until a script sets <code>text</code> or calls <code>add</code>. A script can also give the Markdown to the element. Both ways make the same page from the same text.</p>
 <p>It reads paragraphs, headings with <code>#</code>, lists, quotes, code, <strong>strong</strong>, <em>emphasis</em>, deleted words, links, tables, rules, maths and source marks. HTML shows as words, and a picture shows as its description. Nothing in the text loads anything.</p>
+<p>It shows at most 200,000 characters. After a longer text stands “This text is too long to show whole.”</p>
 
 <h2 id="reference">Reference</h2>
 <h3 id="attributes">Settings</h3>
@@ -159,7 +164,7 @@ This address is not in \`links\`, so it is words: [a report](https://example.com
 <ubc-table><table aria-labelledby="attributes">
 <thead><tr><th scope="col">Name</th><th scope="col">Value</th><th scope="col">What it does</th></tr></thead>
 <tbody>
-<tr><th scope="row"><code>links</code></th><td><code>string</code></td><td>The addresses that a link in the text can start with, with a space between two: &quot;https://ubc.ca/notes /files&quot;. The pages of your own app also need it. The default is none. Any other link shows as its words and its address.</td></tr>
+<tr><th scope="row"><code>links</code></th><td><code>string</code></td><td>The addresses that a link in the text can start with, with a space between two: &quot;https://ubc.ca/notes /files&quot;. The pages of your own app also need it. The default is none. Any other link shows as its words and its address. After a link to another site stands the name of that site.</td></tr>
 <tr><th scope="row"><code>heading</code></th><td><code>number</code></td><td>The level of the heading that <code>#</code> makes, from 1 to 6. The default is 3.</td></tr>
 <tr><th scope="row"><code>from</code></th><td><code>&quot;model&quot; | &quot;person&quot;</code></td><td>Who wrote the text. For &quot;person&quot;, the list of sources has no words on trust. The default is &quot;model&quot;.</td></tr>
 <tr><th scope="row"><code>writing</code></th><td><code>boolean</code></td><td>More words will come. What the element cannot judge yet, such as half of a link, waits. Turn it off at the end of the text.</td></tr>

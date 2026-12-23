@@ -1,26 +1,48 @@
 // Puts the tree of markdown.ts in a page, as nodes. Words are text nodes, and never HTML.
-import { readBlocks, sourceList, specialFences, tidy, type Mark, type Part, type ProseOptions } from './markdown.ts'
+import { longest, readBlocks, readEnd, specialFences, type Mark, type ProseOptions } from './markdown.ts'
+import { cut, tidy, type Part } from './part.ts'
+import { sourceParts } from './source-list.ts'
 
 /** These read their source once, when they come into the page. So new words make a new element. */
 const isWhole = (tag: string) => [...specialFences.values()].includes(tag)
 
-function toNode(part: Part): Node {
-  if (typeof part === 'string') return document.createTextNode(part)
-  const element = document.createElement(part.tag)
-  for (const [name, value] of Object.entries(part.attrs ?? {})) element.setAttribute(name, value)
-  for (const kid of part.kids) element.append(toNode(kid))
-  return element
+/** The nodes of some parts. An element gets its attributes after its children, because some attributes make each child slow. */
+function toNodes(parts: Part[]): DocumentFragment {
+  const nodes = document.createDocumentFragment()
+  for (const part of parts) {
+    if (typeof part === 'string') nodes.append(part)
+    else {
+      const element = document.createElement(part.tag)
+      element.append(toNodes(part.kids))
+      for (const [name, value] of Object.entries(part.attrs ?? {})) element.setAttribute(name, value)
+      nodes.append(element)
+    }
+  }
+  return nodes
 }
+
+/** The nodes that a card shows for one mark: the source, and the place that the mark names. They have no ids. */
+export const sourceNodes = (id: string, place: number, options: ProseOptions): DocumentFragment => toNodes(sourceParts(id, place, options))
 
 /** Changes the children of `parent` from `before` to `after`, from the child at `from` on. It keeps each node that it can, so a selection stays. */
 function change(parent: Node, before: Part[], after: Part[], from = 0): void {
-  after.forEach((part, i) => {
-    const node = parent.childNodes[from + i]
-    if (!node) parent.appendChild(toNode(part))
-    else if (!keep(node, before[i], part)) parent.replaceChild(toNode(part), node)
-  })
-  while (parent.childNodes.length > from + after.length) parent.lastChild!.remove()
+  let node = parent.childNodes[from] ?? null
+  let i = 0
+  for (; node && i < after.length; i++) {
+    const next: ChildNode | null = node.nextSibling
+    if (!keep(node, before[i], after[i]!)) node.replaceWith(toNodes([after[i]!]))
+    node = next
+  }
+  while (node) {
+    const next: ChildNode | null = node.nextSibling
+    node.remove()
+    node = next
+  }
+  if (i < after.length) parent.appendChild(toNodes(after.slice(i)))
 }
+
+/** Everything of an element but its children and its direction, to compare. */
+const nameOf = ({ tag, attrs }: Exclude<Part, string>) => JSON.stringify([tag, { ...attrs, dir: 0 }])
 
 /** Brings a node up to date. It returns false when the page needs a new one. */
 function keep(node: ChildNode, before: Part | undefined, after: Part): boolean {
@@ -31,9 +53,12 @@ function keep(node: ChildNode, before: Part | undefined, after: Part): boolean {
     else if (after.length > text.length) text.appendData(after.slice(text.length))
     return true
   }
-  if (typeof before !== 'object' || node.nodeName.toLowerCase() !== after.tag || JSON.stringify([before.tag, before.attrs]) !== JSON.stringify([after.tag, after.attrs])) return false
+  if (typeof before !== 'object' || node.nodeName.toLowerCase() !== after.tag || nameOf(before) !== nameOf(after)) return false
   if (isWhole(after.tag)) return before.kids[0] === after.kids[0]
   change(node, before.kids, after.kids)
+  // The first letter that arrives can turn a block round.
+  const { dir } = after.attrs ?? {}
+  if (dir && dir !== before.attrs!.dir) (node as Element).setAttribute('dir', dir)
   return true
 }
 
@@ -41,6 +66,8 @@ function keep(node: ChildNode, before: Part | undefined, after: Part): boolean {
 export class GrowingProse {
   #into: Element
   #options: ProseOptions
+  /** How many characters came. Only the first ones, up to `longest`, are read. */
+  #size = 0
   /** The text from the first block that is not finished on, the marks before it, and the number of finished blocks. */
   #text = ''
   #marks: Mark[] = []
@@ -56,18 +83,21 @@ export class GrowingProse {
   }
 
   add(words: string): void {
-    const all = this.#half + words
+    const room = longest - this.#size
+    this.#size += words.length
+    const all = this.#half + (words.length > room ? cut(words, Math.max(0, room)) : words)
     const size = all.length - (/[\r\ud800-\udbff]$/.test(all) ? 1 : 0)
     this.#text += tidy(all.slice(0, size))
     this.#half = all.slice(size)
+    // The other half of the last character is past the end.
+    if (this.#size > longest && this.#half !== '\r') this.#half = ''
   }
 
   /** Brings the page up to date. With `open`, more words will come. */
   draw(open: boolean): void {
     const marks = [...this.#marks]
     const blocks = readBlocks(open ? this.#text : this.#text + tidy(this.#half), this.#options, open, marks)
-    const parts = blocks.map(({ part }) => part)
-    if (!open) parts.push(...sourceList(marks, this.#options))
+    const parts = [...blocks.map(({ part }) => part), ...readEnd(marks, this.#options, this.#size > longest, open)]
     change(this.#into, this.#parts, parts, this.#finished)
     // A complete text can still get more words, and then a line that shows as words can become a table. So only an open one is finished.
     const lines = this.#text.split('\n')

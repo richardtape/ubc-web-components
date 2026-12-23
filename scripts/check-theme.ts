@@ -22,6 +22,7 @@ const choiceBackground = 'var(--ubc-choice-background, var(--ubc-color-surface))
 const cardsBackground = 'var(--ubc-cards-background, transparent)'
 const messageBackground = 'var(--ubc-message-background, var(--ubc-color-surface))'
 const bar = 'var(--ubc-chart-bar, light-dark(color(from oklch(from var(--ubc-color-action) 0.65 min(c * 0.85, 0.145) h) xyz-d65 calc(x * 0.2723 / y) 0.2723 calc(z * 0.2723 / y)), color(from oklch(from var(--ubc-color-action) 0.55 min(c * 1.5, 0.156) h) xyz-d65 calc(x * 0.164 / y) 0.164 calc(z * 0.164 / y))))'
+const sources = 'var(--ubc-sources-background, var(--ubc-color-surface))'
 const stripe = 'var(--ubc-table-stripe, var(--ubc-color-surface))'
 const firstColumnText = 'var(--ubc-table-first-column-text, var(--ubc-color-text))'
 const firstColumn = 'var(--ubc-table-first-column-background, transparent)'
@@ -44,6 +45,9 @@ const pairs: Pair[] = [
   ...both('the edge of a control', 'var(--ubc-color-control)', shapes),
   ...both('the edge of an input', controlEdge, shapes),
   ...both('the focus ring', 'var(--ubc-color-focus)', shapes),
+  { what: 'words in the list of sources', front: text, back: sources, least: words },
+  { what: 'a link in the list of sources', front: 'var(--ubc-color-action)', back: sources, least: words },
+  { what: 'the edge of the list of sources on the page', front: 'var(--ubc-sources-edge, var(--ubc-color-control))', back: page, least: shapes },
   { what: 'words on the action colour', front: onAction, back: 'var(--ubc-color-action)', least: words },
   { what: 'the words of a danger button', front: onAction, back: 'var(--ubc-color-bad)', least: words },
   { what: 'the words of a main button', front: 'var(--ubc-button-text, var(--ubc-color-on-action))', back: 'var(--ubc-button-background, var(--ubc-color-action))', least: words },

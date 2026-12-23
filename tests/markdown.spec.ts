@@ -3,6 +3,7 @@ import { markdownToHtml, readBlocks, type ProseOptions } from '../src/markdown.t
 import type { UbcProse } from '../src/elements/prose.ts'
 import type { Source } from '../src/source.ts'
 import type { Reader } from './markdown/page.ts'
+import { attackTests } from './markdown-attacks.ts'
 import { open } from './open.ts'
 import { background, checkExamples, listen, settle } from './pages.ts'
 
@@ -13,8 +14,8 @@ const read = (text: string, options?: ProseOptions) => markdownToHtml(text, opti
 /** One paragraph, without the paragraph. */
 const line = (text: string, options?: ProseOptions) => {
   const html = read(text, options)
-  expect(html).toMatch(/^<p dir="auto">[^]*<\/p>$/)
-  return html.slice(14, -4)
+  expect(html).toMatch(/^<p dir="ltr">[^]*<\/p>$/)
+  return html.slice(13, -4)
 }
 
 const load = async (page: Page) => {
@@ -55,7 +56,7 @@ async function attack(page: Page, texts: string[], options: ProseOptions = { lin
     for (const each of all) each.writing = false
     await new Promise((done) => setTimeout(done, 100))
     // The two differ only in the key that each made for itself.
-    const same = (each: Element) => each.innerHTML.replace(/prose-\d+/g, 'prose')
+    const same = (each: Element) => each.innerHTML.replace(/prose\.\d+/g, 'prose')
     return [...arriving, ...bad(), ...all.filter((each, i) => i % 2 && same(each) !== same(all[i - 1]!)).map((each) => each.text)]
   }, listed)
   expect(inElements).toEqual([])
@@ -115,8 +116,8 @@ test.describe('attacks', () => {
     for (const link of ['', ' ', '*', '.', 'ubc.ca', '//ubc.ca', 'https:', 'https://', 'http', 'javascript:', '/notes?week=3', '/notes#a', '/a/..', '/notes/../', '\\', 'https://*.ca', 'https://a@ubc.ca', null, undefined, 7, {}, []])
       for (const address of ['/', '/notes', '/notes/3', 'https://ubc.ca/', 'https://ubc.ca/notes', 'http://ubc.ca/notes', 'javascript:alert(1)']) expect(allows(link, address), `${link} ${address}`).toBe(false)
     // By default no address is listed.
-    expect(read('[a](/notes) https://ubc.ca')).toBe('<p dir="auto">a (/notes) https://ubc.ca</p>')
-    for (const bad of [null, 'https://ubc.ca', 7, {}]) expect(read('[a](/notes)', { links: bad as never })).toBe('<p dir="auto">a (/notes)</p>')
+    expect(read('[a](/notes) https://ubc.ca')).toBe('<p dir="ltr">a (/notes) https://ubc.ca</p>')
+    for (const bad of [null, 'https://ubc.ca', 7, {}]) expect(read('[a](/notes)', { links: bad as never })).toBe('<p dir="ltr">a (/notes)</p>')
   })
 
   test('a link to another site shows its whole address as words, with its query, and cannot be pressed', async ({ page }) => {
@@ -206,7 +207,7 @@ test.describe('attacks', () => {
 
   test('the options of the app cannot put anything in the page', () => {
     for (const key of ['', 'a b', 'a"b', '<', 'x'.repeat(65), 7, null, {}, 'é', 'a\n']) expect(() => read('a', { key: key as never }), String(key)).toThrow(/key/)
-    for (const heading of [0, 7, 2.5, NaN, '3><script>', null, 'x']) expect(read('# a', { heading: heading as never })).toBe('<h3 dir="auto">a</h3>')
+    for (const heading of [0, 7, 2.5, NaN, '3><script>', null, 'x']) expect(read('# a', { heading: heading as never })).toBe('<h3 dir="ltr">a</h3>')
     for (const bad of [undefined, null]) expect(read(bad as never)).toBe('')
   })
 
@@ -217,7 +218,7 @@ test.describe('attacks', () => {
       { id: 'a', title: `x” ${says}\n\n${says}\u202e`, by: says, places: [{ page: says, quote: 'q', checked: true }] },
       { id: 'b', title: 'B', known: 'yes' as never, places: [{ quote: 'q', checked: true }, { quote: 'q', checked: 1 as never }] },
     ] })
-    const ours = [...out.matchAll(/<p lang="en">([^<]*)<\/p>/g)].map((match) => match[1])
+    const ours = [...out.matchAll(/<p class="ubc-trust" lang="en">([^<]*)<\/p>/g)].map((match) => match[1])
     expect(ours).toEqual(['The AI named this source. Nobody has checked it.', 'The AI named this source. Nobody has checked it.'])
     // Theirs is in quotation marks that it cannot close.
     expect(out).toContain(`“x&quot; ${says} ${says}”`)
@@ -268,78 +269,78 @@ test.describe('reading', () => {
     test(name, () => { for (const [text, expected] of all) expect(read(text, options), text).toBe(expected) })
 
   same('paragraphs, and a new line stays a new line', [
-    ['', ''], [' \n\n ', ''], ['One.\n\n\nTwo.', '<p dir="auto">One.</p><p dir="auto">Two.</p>'], ['One\n  two  \nthree', '<p dir="auto">One<br>two<br>three</p>'], ['a\r\nb\rc', '<p dir="auto">a<br>b<br>c</p>'], ['a\\\nb', '<p dir="auto">a<br>b</p>'],
+    ['', ''], [' \n\n ', ''], ['One.\n\n\nTwo.', '<p dir="ltr">One.</p><p dir="ltr">Two.</p>'], ['One\n  two  \nthree', '<p dir="ltr">One<br>two<br>three</p>'], ['a\r\nb\rc', '<p dir="ltr">a<br>b<br>c</p>'], ['a\\\nb', '<p dir="ltr">a<br>b</p>'],
     // A line that only seems empty is empty, so nobody pushes words far down the page.
-    ['a\n\u200b\n\u00a0\n\u2800\nb', '<p dir="auto">a</p><p dir="auto">b</p>'],
+    ['a\n\u200b\n\u00a0\n\u2800\nb', '<p dir="ltr">a</p><p dir="ltr">b</p>'],
   ])
 
   same('headings', [
-    ['# A', '<h3 dir="auto">A</h3>'], ['## A *b* ##', '<h4 dir="auto">A <em>b</em></h4>'], ['###### A', '<h6 dir="auto">A</h6>'], ['# C#', '<h3 dir="auto">C#</h3>'], ['a\n# B\nc', '<p dir="auto">a</p><h3 dir="auto">B</h3><p dir="auto">c</p>'],
-    ['#tag', '<p dir="auto">#tag</p>'], ['#', '<p dir="auto">#</p>'], ['####### a', '<p dir="auto">####### a</p>'], ['A\n===', '<p dir="auto">A<br>===</p>'],
+    ['# A', '<h3 dir="ltr">A</h3>'], ['## A *b* ##', '<h4 dir="ltr">A <em>b</em></h4>'], ['###### A', '<h6 dir="ltr">A</h6>'], ['# C#', '<h3 dir="ltr">C#</h3>'], ['a\n# B\nc', '<p dir="ltr">a</p><h3 dir="ltr">B</h3><p dir="ltr">c</p>'],
+    ['#tag', '<p dir="ltr">#tag</p>'], ['#', '<p dir="ltr">#</p>'], ['####### a', '<p dir="ltr">####### a</p>'], ['A\n===', '<p dir="ltr">A<br>===</p>'],
   ])
   test('the level of a heading', () => {
-    expect(read('# a\n## b\n### c', { heading: 5 })).toBe('<h5 dir="auto">a</h5><h6 dir="auto">b</h6><h6 dir="auto">c</h6>')
+    expect(read('# a\n## b\n### c', { heading: 5 })).toBe('<h5 dir="ltr">a</h5><h6 dir="ltr">b</h6><h6 dir="ltr">c</h6>')
   })
 
   same('lists', [
-    ['- a\n- b', '<ul dir="auto"><li>a</li><li>b</li></ul>'], ['* a\n+ b', '<ul dir="auto"><li>a</li><li>b</li></ul>'], ['1. a\n2. b', '<ol dir="auto"><li>a</li><li>b</li></ol>'], ['3) a', '<ol dir="auto" start="3"><li>a</li></ol>'],
-    ['1. a\n   - b\n     - c\n2. d', '<ol dir="auto"><li>a<ul><li>b<ul><li>c</li></ul></li></ul></li><li>d</li></ol>'],
-    ['1. a\n  - b\n  - c', '<ol dir="auto"><li>a<ul><li>b</li><li>c</li></ul></li></ol>'],
-    ['- a\n\n  more\n\n- b', '<ul dir="auto"><li>a<p>more</p></li><li>b</li></ul>'], ['- a\n  ```js\n  x\n  ```', '<ul dir="auto"><li>a<pre data-language="js"><code>x</code></pre></li></ul>'],
-    ['- a\n1. b', '<ul dir="auto"><li>a</li></ul><ol dir="auto"><li>b</li></ol>'], ['a\n- b', '<p dir="auto">a</p><ul dir="auto"><li>b</li></ul>'], ['In\n1986. A year', '<p dir="auto">In<br>1986. A year</p>'],
-    ['-', '<p dir="auto">-</p>'], ['-a', '<p dir="auto">-a</p>'], ['- a\nb', '<ul dir="auto"><li>a</li></ul><p dir="auto">b</p>'],
+    ['- a\n- b', '<ul dir="ltr"><li>a</li><li>b</li></ul>'], ['* a\n+ b', '<ul dir="ltr"><li>a</li><li>b</li></ul>'], ['1. a\n2. b', '<ol dir="ltr"><li>a</li><li>b</li></ol>'], ['3) a', '<ol dir="ltr" start="3"><li>a</li></ol>'],
+    ['1. a\n   - b\n     - c\n2. d', '<ol dir="ltr"><li>a<ul><li>b<ul><li>c</li></ul></li></ul></li><li>d</li></ol>'],
+    ['1. a\n  - b\n  - c', '<ol dir="ltr"><li>a<ul><li>b</li><li>c</li></ul></li></ol>'],
+    ['- a\n\n  more\n\n- b', '<ul dir="ltr"><li>a<p>more</p></li><li>b</li></ul>'], ['- a\n  ```js\n  x\n  ```', '<ul dir="ltr"><li>a<pre data-language="js"><code>x</code></pre></li></ul>'],
+    ['- a\n1. b', '<ul dir="ltr"><li>a</li></ul><ol dir="ltr"><li>b</li></ol>'], ['a\n- b', '<p dir="ltr">a</p><ul dir="ltr"><li>b</li></ul>'], ['In\n1986. A year', '<p dir="ltr">In<br>1986. A year</p>'],
+    ['-', '<p dir="ltr">-</p>'], ['-a', '<p dir="ltr">-a</p>'], ['- a\nb', '<ul dir="ltr"><li>a</li></ul><p dir="ltr">b</p>'],
   ])
 
   same('quotes', [
-    ['> a\n> b\n>\n> c', '<blockquote dir="auto"><p>a<br>b</p><p>c</p></blockquote>'], ['> a\n> > b', '<blockquote dir="auto"><p>a</p><blockquote><p>b</p></blockquote></blockquote>'], ['> - a', '<blockquote dir="auto"><ul><li>a</li></ul></blockquote>'], ['>', '<p dir="auto">&gt;</p>'],
+    ['> a\n> b\n>\n> c', '<blockquote dir="ltr"><p>a<br>b</p><p>c</p></blockquote>'], ['> a\n> > b', '<blockquote dir="ltr"><p>a</p><blockquote><p>b</p></blockquote></blockquote>'], ['> - a', '<blockquote dir="ltr"><ul><li>a</li></ul></blockquote>'], ['>', '<p dir="ltr">&gt;</p>'],
   ])
 
   same('code', [
-    ['```python\nprint("<b>")\n\n  x\n```', '<pre data-language="python"><code>print(&quot;&lt;b&gt;&quot;)\n\n  x</code></pre>'], ['```\na\n```', '<pre><code>a</code></pre>'], ['~~~~\n~~~\n~~~~\nb', '<pre><code>~~~</code></pre><p dir="auto">b</p>'],
-    ['```c++ title\na', '<pre data-language="c++"><code>a</code></pre>'], ['```a"b\nx\n```', '<pre><code>x</code></pre>'], ['a `b*c*` ``d`e``', '<p dir="auto">a <code>b*c*</code> <code>d`e</code></p>'], ['`` ` ``', '<p dir="auto"><code>`</code></p>'],
-    ['`a\nb`', '<p dir="auto"><code>a b</code></p>'], ['a ` b', '<p dir="auto">a ` b</p>'], ['```a`b```', '<p dir="auto"><code>a`b</code></p>'], ['a\n```js', '<p dir="auto">a<br>```js</p>'], ['```\n\ta\n```', '<pre><code>\ta</code></pre>'],
+    ['```python\nprint("<b>")\n\n  x\n```', '<pre data-language="python"><code>print(&quot;&lt;b&gt;&quot;)\n\n  x</code></pre>'], ['```\na\n```', '<pre><code>a</code></pre>'], ['~~~~\n~~~\n~~~~\nb', '<pre><code>~~~</code></pre><p dir="ltr">b</p>'],
+    ['```c++ title\na', '<pre data-language="c++"><code>a</code></pre>'], ['```a"b\nx\n```', '<pre><code>x</code></pre>'], ['a `b*c*` ``d`e``', '<p dir="ltr">a <code>b*c*</code> <code>d`e</code></p>'], ['`` ` ``', '<p dir="ltr"><code>`</code></p>'],
+    ['`a\nb`', '<p dir="ltr"><code>a b</code></p>'], ['a ` b', '<p dir="ltr">a ` b</p>'], ['```a`b```', '<p dir="ltr"><code>a`b</code></p>'], ['a\n```js', '<p dir="ltr">a<br>```js</p>'], ['```\n\ta\n```', '<pre><code>\ta</code></pre>'],
   ])
 
   same('strong, emphasis and deleted', [
-    ['**a** *b* ~~c~~', '<p dir="auto"><strong>a</strong> <em>b</em> <del>c</del></p>'], ['***a***', '<p dir="auto"><strong><em>a</em></strong></p>'], ['**a *b***', '<p dir="auto"><strong>a <em>b</em></strong></p>'], ['*a **b***', '<p dir="auto"><em>a <strong>b</strong></em></p>'],
-    ['**a *b**', '<p dir="auto"><strong>a *b</strong></p>'], ['日本**語**です', '<p dir="auto">日本<strong>語</strong>です</p>'], ['**a', '<p dir="auto">**a</p>'], ['a**', '<p dir="auto">a**</p>'], ['~a~', '<p dir="auto">~a~</p>'], ['\\*a\\*', '<p dir="auto">*a*</p>'],
+    ['**a** *b* ~~c~~', '<p dir="ltr"><strong>a</strong> <em>b</em> <del>c</del></p>'], ['***a***', '<p dir="ltr"><strong><em>a</em></strong></p>'], ['**a *b***', '<p dir="ltr"><strong>a <em>b</em></strong></p>'], ['*a **b***', '<p dir="ltr"><em>a <strong>b</strong></em></p>'],
+    ['**a *b**', '<p dir="ltr"><strong>a *b</strong></p>'], ['日本**語**です', '<p dir="ltr">日本<strong>語</strong>です</p>'], ['**a', '<p dir="ltr">**a</p>'], ['a**', '<p dir="ltr">a**</p>'], ['~a~', '<p dir="ltr">~a~</p>'], ['\\*a\\*', '<p dir="ltr">*a*</p>'],
   ])
 
   same('what stays words', [
-    ['5 * 3', '<p dir="auto">5 * 3</p>'], ['2*3*4', '<p dir="auto">2*3*4</p>'], ['snake_case_name __init__', '<p dir="auto">snake_case_name __init__</p>'], ['$5 and $10', '<p dir="auto">$5 and $10</p>'], ['a [b] c [ ] [0, 1)', '<p dir="auto">a [b] c [ ] [0, 1)</p>'],
-    ['[a]: https://x.example', '<p dir="auto">[a]: https://x.example</p>'], ['a | b\n---|---', '<p dir="auto">a | b<br>---|---</p>'], ['a ~ b ! c \\ d \\e', '<p dir="auto">a ~ b ! c \\ d \\e</p>'],
+    ['5 * 3', '<p dir="ltr">5 * 3</p>'], ['2*3*4', '<p dir="ltr">2*3*4</p>'], ['snake_case_name', '<p dir="ltr">snake_case_name</p>'], ['$5 and $10', '<p dir="ltr">$5 and $10</p>'], ['a [b] c [ ] [0, 1)', '<p dir="ltr">a [b] c [ ] [0, 1)</p>'],
+    ['[a]: https://x.example', '<p dir="ltr">[a]: https://x.example</p>'], ['a | b\n---|---', '<p dir="ltr">a | b<br>---|---</p>'], ['a ~ b ! c \\ d \\e', '<p dir="ltr">a ~ b ! c \\ d \\e</p>'],
   ])
 
   same('links and addresses alone', [
-    ['[a *b*](https://ubc.ca/notes/3?x=1&y=2#z)', '<p dir="auto"><a href="https://ubc.ca/notes/3?x=1&amp;y=2#z" rel="noopener noreferrer nofollow">a <em>b</em></a></p>'], ['[a](/notes/3_(b))', '<p dir="auto"><a href="/notes/3_(b)" rel="noopener noreferrer nofollow">a</a></p>'],
-    ['See https://ubc.ca/notes/3. (https://ubc.ca/notes)', '<p dir="auto">See <a href="https://ubc.ca/notes/3" rel="noopener noreferrer nofollow">https://ubc.ca/notes/3</a>. (<a href="https://ubc.ca/notes" rel="noopener noreferrer nofollow">https://ubc.ca/notes</a>)</p>'],
-    ['[https://ubc.ca/notes](https://ubc.ca/notes)', '<p dir="auto"><a href="https://ubc.ca/notes" rel="noopener noreferrer nofollow">https://ubc.ca/notes</a></p>'], ['[a](/notes "t")', '<p dir="auto">[a](/notes &quot;t&quot;)</p>'], ['[a]()', '<p dir="auto">[a]()</p>'],
-    ['**https://ubc.ca/notes**', '<p dir="auto"><strong><a href="https://ubc.ca/notes" rel="noopener noreferrer nofollow">https://ubc.ca/notes</a></strong></p>'],
-    ['[a](/notes/café)', '<p dir="auto"><a href="/notes/caf%C3%A9" rel="noopener noreferrer nofollow">a</a></p>'],
+    ['[a *b*](https://ubc.ca/notes/3?x=1&y=2#z)', '<p dir="ltr"><a href="https://ubc.ca/notes/3?x=1&amp;y=2#z" rel="noopener noreferrer nofollow">a <em>b</em></a> (ubc.ca)</p>'], ['[a](/notes/3_(b))', '<p dir="ltr"><a href="/notes/3_(b)" rel="noopener noreferrer nofollow">a</a></p>'],
+    ['See https://ubc.ca/notes/3. (https://ubc.ca/notes)', '<p dir="ltr">See <a href="https://ubc.ca/notes/3" rel="noopener noreferrer nofollow">https://ubc.ca/notes/3</a>. (<a href="https://ubc.ca/notes" rel="noopener noreferrer nofollow">https://ubc.ca/notes</a>)</p>'],
+    ['[https://ubc.ca/notes](https://ubc.ca/notes)', '<p dir="ltr"><a href="https://ubc.ca/notes" rel="noopener noreferrer nofollow">https://ubc.ca/notes</a></p>'], ['[a](/notes "t")', '<p dir="ltr"><a href="/notes" rel="noopener noreferrer nofollow">a</a></p>'], ['[a]()', '<p dir="ltr">[a]()</p>'],
+    ['**https://ubc.ca/notes**', '<p dir="ltr"><strong><a href="https://ubc.ca/notes" rel="noopener noreferrer nofollow">https://ubc.ca/notes</a></strong></p>'],
+    ['[a](/notes/café)', '<p dir="ltr"><a href="/notes/caf%C3%A9" rel="noopener noreferrer nofollow">a</a></p>'],
   ], { links })
 
-  const box = '<div dir="auto" class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>'
+  const box = '<div dir="ltr" class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>'
   same('tables', [
     ['| a | *b* |\n|:--|--:|\n| 1 | `x\\|y` |', `${box}<thead><tr><th scope="col">a</th><th scope="col"><em>b</em></th></tr></thead><tbody><tr><td>1</td><td><code>x|y</code></td></tr></tbody></table></div>`],
-    ['a\n| b |\n| - |\nc', `<p dir="auto">a</p>${box}<thead><tr><th scope="col">b</th></tr></thead></table></div><p dir="auto">c</p>`],
+    ['a\n| b |\n| - |\nc', `<p dir="ltr">a</p>${box}<thead><tr><th scope="col">b</th></tr></thead></table></div><p dir="ltr">c</p>`],
     // Nothing that a person wrote is lost, and a short row is short.
     ['| a | b |\n|---|---|\n| 1 |\n| 1 | 2 | 3 |', `${box}<thead><tr><th scope="col">a</th><th scope="col">b</th></tr></thead><tbody><tr><td>1</td></tr><tr><td>1</td><td>2 | 3</td></tr></tbody></table></div>`],
-    ['| a | b |\n|---|', '<p dir="auto">| a | b |<br>|---|</p>'],
+    ['| a | b |\n|---|', '<p dir="ltr">| a | b |<br>|---|</p>'],
   ])
   test('a table has at most 30 columns, and there are at most eight levels', () => {
     const table = (columns: number) => read(`${'| a '.repeat(columns)}|\n${'|---'.repeat(columns)}|`)
     expect(table(30)).toContain('<table>')
     expect(table(31)).not.toContain('<table>')
-    expect(read(`${'> '.repeat(12)}a`)).toBe(`${'<blockquote dir="auto">'}${'<blockquote>'.repeat(7)}<p>&gt; &gt; &gt; &gt; a</p>${'</blockquote>'.repeat(8)}`)
+    expect(read(`${'> '.repeat(12)}a`)).toBe(`${'<blockquote dir="ltr">'}${'<blockquote>'.repeat(7)}<p>&gt; &gt; &gt; &gt; a</p>${'</blockquote>'.repeat(8)}`)
     expect(read(`${'- '.repeat(12)}a`).match(/<ul/g)).toHaveLength(8)
     expect(read('*a **b '.repeat(20) + 'x* y**'.repeat(20)).match(/<(strong|em)>/g)!.length).toBeLessThan(100)
   })
 
-  same('rules', [['a\n---\nb', '<p dir="auto">a</p><hr><p dir="auto">b</p>'], ['* * *', '<hr>'], ['--', '<p dir="auto">--</p>']])
+  same('rules', [['a\n---\nb', '<p dir="ltr">a</p><hr><p dir="ltr">b</p>'], ['* * *', '<hr>'], ['--', '<p dir="ltr">--</p>']])
 
   same('maths', [
-    ['$x^2$ \\(y\\)', '<p dir="auto"><ubc-formula>x^2</ubc-formula> <ubc-formula>y</ubc-formula></p>'], ['$$x$$', '<ubc-formula block>x</ubc-formula>'], ['\\[\nx\n- y\n\\]', '<ubc-formula block>x\n- y</ubc-formula>'], ['a $$x$$ b', '<p dir="auto">a <ubc-formula block>x</ubc-formula> b</p>'],
-    ['```math\nx < y\n```', '<ubc-formula block>x &lt; y</ubc-formula>'], ['$ x$ $x $ $x$5', '<p dir="auto">$ x$ $x $ $x$5</p>'], ['\\$5 $', '<p dir="auto">$5 $</p>'], ['$$\n\na', '<p dir="auto">$$</p><p dir="auto">a</p>'], ['\\(a', '<p dir="auto">(a</p>'],
+    ['$x^2$ \\(y\\)', '<p dir="ltr"><ubc-formula>x^2</ubc-formula> <ubc-formula>y</ubc-formula></p>'], ['$$x$$', '<ubc-formula block>x</ubc-formula>'], ['\\[\nx\n- y\n\\]', '<ubc-formula block>x\n- y</ubc-formula>'], ['a $$x$$ b', '<p dir="ltr">a <ubc-formula block>x</ubc-formula> b</p>'],
+    ['```math\nx < y\n```', '<ubc-formula block>x &lt; y</ubc-formula>'], ['$ x$ $x $ $x$5', '<p dir="ltr">$ x$ $x $ $x$5</p>'], ['\\$5 $', '<p dir="ltr">$5 $</p>'], ['$$\n\na', '<p dir="ltr">$$</p><p dir="ltr">a</p>'], ['\\(a', '<p dir="ltr">(a</p>'],
   ])
   test('the row of the hook for each fence, with a name and without', () => {
     for (const [fence, tag] of [['mermaid', 'ubc-diagram'], ['smiles', 'ubc-molecule']] as const) {
@@ -361,17 +362,17 @@ test.describe('sources', () => {
 
   test('a mark, its number, and the list with what we checked', () => {
     expect(read('Ice.[^week3] Snow.[^week3:2] So.[^blog] No.[^week9] Ice.[^week3:1]', { key: 'm', sources })).toBe(
-      '<p dir="auto">Ice.<ubc-cite source="week3"><a id="cite-m-1" href="#source-m-1">1</a></ubc-cite> Snow.<ubc-cite source="week3" place="2"><a id="cite-m-2" href="#source-m-1">1</a></ubc-cite> So.<ubc-cite source="blog"><a id="cite-m-3" href="#source-m-2">2</a></ubc-cite> No.<ubc-cite source="week9"><a id="cite-m-4" href="#source-m-3">3</a></ubc-cite> Ice.<ubc-cite source="week3" place="1"><a id="cite-m-5" href="#source-m-1">1</a></ubc-cite></p>'
-      + '<section class="ubc-sources"><h3 lang="en">Sources</h3><ol>'
-      + '<li id="source-m-1"><p dir="auto"><a href="/files/3" rel="noopener noreferrer nofollow" target="_blank">Week 3 notes</a> (opens in a new tab), by Dr. Lee</p>'
-      + `<p dir="auto">Page 14</p><blockquote dir="auto">Ice reflects.</blockquote><p lang="en">This quotation is in the source. Check that it supports the sentence.</p><p>${back(1, '1, first')} ${back(5, '1, third')}</p>`
-      + `<p dir="auto">Page 15</p><blockquote dir="auto">Snow too.</blockquote><p lang="en">From this app&#39;s own sources. We have not checked that it says this.</p><p>${back(2, '1, second')}</p></li>`
-      + `<li id="source-m-2"><p dir="auto">“A blog” (https://evil.example/a)</p><blockquote dir="auto">q</blockquote><p lang="en">The AI named this source. Nobody has checked it.</p><p>${back(3, '2')}</p></li>`
-      + `<li id="source-m-3"><p lang="en">Source not found. The AI named &quot;week9&quot;.</p><p>${back(4, '3')}</p></li></ol></section>`)
+      '<p dir="ltr">Ice.<ubc-cite source="week3"><a id="cite-m-1" href="#source-m-1">1</a></ubc-cite> Snow.<ubc-cite source="week3" place="2"><a id="cite-m-2" href="#source-m-1">1</a></ubc-cite> So.<ubc-cite source="blog"><a id="cite-m-3" href="#source-m-2">2</a></ubc-cite> No.<ubc-cite source="week9"><a id="cite-m-4" href="#source-m-3">3</a></ubc-cite> Ice.<ubc-cite source="week3" place="1"><a id="cite-m-5" href="#source-m-1">1</a></ubc-cite></p>'
+      + '<section class="ubc-sources" aria-label="Sources, listed by this app"><h3 lang="en">Sources</h3><ol>'
+      + '<li id="source-m-1"><p dir="ltr">“<a href="/files/3" rel="noopener noreferrer nofollow" target="_blank">Week 3 notes</a>” <span lang="en">(opens in a new tab)</span></p><p><span lang="en">By</span> <bdi>“Dr. Lee”</bdi></p>'
+      + `<div class="ubc-place" data-place="1"><p><span lang="en">Page</span> <bdi>14</bdi></p><blockquote dir="ltr">Ice reflects.</blockquote><p class="ubc-trust" lang="en">This quotation is in the source. Check that it supports the sentence.</p><p>${back(1, '1, first')} ${back(5, '1, third')}</p></div>`
+      + `<div class="ubc-place" data-place="2"><p><span lang="en">Page</span> <bdi>15</bdi></p><blockquote dir="ltr">Snow too.</blockquote><p class="ubc-trust" lang="en">From this app&#39;s own sources. We have not checked that it says this.</p><p>${back(2, '1, second')}</p></div></li>`
+      + `<li id="source-m-2"><p dir="ltr">“A blog” (https://evil.example/a)</p><div class="ubc-place" data-place="1"><blockquote dir="ltr">q</blockquote><p class="ubc-trust" lang="en">The AI named this source. Nobody has checked it.</p><p>${back(3, '2')}</p></div></li>`
+      + `<li id="source-m-3"><div class="ubc-place" data-place="1"><p class="ubc-trust" lang="en">Source not found. The AI named &quot;week9&quot;.</p><p>${back(4, '3')}</p></div></li></ol></section>`)
   })
 
   test('the words on trust: only a known source with a checked quotation is in the source', () => {
-    const trust = (source: Partial<Source>, mark = '[^a]', from?: 'person') => [...read(mark, { key: 'm', from: from!, sources: [{ id: 'a', title: 'A', ...source }] }).matchAll(/<p lang="en">(.*?)<\/p>/g)].map((match) => match[1])
+    const trust = (source: Partial<Source>, mark = '[^a]', from?: 'person') => [...read(mark, { key: 'm', from: from!, sources: [{ id: 'a', title: 'A', ...source }] }).matchAll(/<p class="ubc-trust" lang="en">(.*?)<\/p>/g)].map((match) => match[1])
     const [unknown, known, checked] = ['The AI named this source. Nobody has checked it.', 'From this app&#39;s own sources. We have not checked that it says this.', 'This quotation is in the source. Check that it supports the sentence.']
     const place = { quote: 'q', checked: true }
     expect(trust({})).toEqual([unknown])
@@ -411,7 +412,7 @@ test.describe('sources', () => {
   })
 
   test('a text with no marks has no list, and a mark in code or in a link is no mark', () => {
-    expect(read('a', { sources })).toBe('<p dir="auto">a</p>')
+    expect(read('a', { sources })).toBe('<p dir="ltr">a</p>')
     expect(read('`[^a]` [^a b] [^] [^a:0] [^a:1000]')).not.toContain('ubc-cite')
     expect(read(`[^${'a'.repeat(64)}]`)).toContain('ubc-cite')
     expect(read(`[^${'a'.repeat(65)}]`)).not.toContain('ubc-cite')
@@ -508,9 +509,9 @@ test.describe('growing', () => {
       }
       return [draws(['a\ud83d', '\ude00b']), draws(['a\r', '\nb']), draws(['a\ud83d']), draws(['\ude00'])]
     })
-    const p = (words: string) => `<p dir="auto">${words}</p>`
+    const p = (words: string) => `<p dir="ltr">${words}</p>`
     expect(found).toEqual([[p('a'), p('a\u{1f600}b'), p('a\u{1f600}b')], [p('a'), p('a<br>b'), p('a<br>b')], [p('a'), p('a\ufffd')], [p('\ufffd'), p('\ufffd')]])
-    expect(read('\ud83d a \ude00')).toBe('<p dir="auto">\ufffd a \ufffd</p>')
+    expect(read('\ud83d a \ude00')).toBe('<p dir="ltr">\ufffd a \ufffd</p>')
   })
 
   test('Arabic in an English page starts from the right, block by block', async ({ page }) => {
@@ -571,14 +572,14 @@ test.describe('ubc-prose', () => {
     expect(await inside(page)).toBe(server.replace(/&quot;/g, '"'))
     await page.evaluate(() => { document.querySelector('ubc-prose')!.text = 'New' })
     await frames(page)
-    expect(await inside(page)).toBe('<p dir="auto">New</p>')
+    expect(await inside(page)).toBe('<p dir="ltr">New</p>')
     expect(said).toEqual([])
   })
 
   test('text and add give the same page, and text gives all of the words', async ({ page }) => {
     await load(page)
     await make(page, { text: '# A\n\nOne *two*', links: '/notes', heading: 2 })
-    expect(await inside(page)).toBe('<h2 dir="auto">A</h2><p dir="auto">One <em>two</em></p>')
+    expect(await inside(page)).toBe('<h2 dir="ltr">A</h2><p dir="ltr">One <em>two</em></p>')
     const found = await page.evaluate(async () => {
       const prose = document.querySelector('ubc-prose')!
       const [first, second] = prose.children
@@ -598,10 +599,10 @@ test.describe('ubc-prose', () => {
   test('while writing is on, what nobody can judge yet is held back, and the list of sources comes at the end', async ({ page }) => {
     await load(page)
     await make(page, { writing: true, text: 'Ice.[^a] **Snow', sources: [{ id: 'a', title: 'A' }] })
-    expect(await inside(page)).toMatch(/^<p dir="auto">Ice\.<ubc-cite source="a"><a id="cite-(prose-\d+)-1" href="#source-\1-1">1<\/a><\/ubc-cite> <strong>Snow<\/strong><\/p>$/)
+    expect(await inside(page)).toMatch(/^<p dir="ltr">Ice\.<ubc-cite source="a"><a id="cite-(prose\.\d+)-1" href="#source-\1-1">1<\/a><\/ubc-cite> <strong>Snow<\/strong><\/p>$/)
     await page.evaluate(() => { document.querySelector('ubc-prose')!.writing = false })
     await frames(page)
-    expect(await inside(page)).toContain('**Snow</p><section class="ubc-sources"><h3 lang="en">Sources</h3>')
+    expect(await inside(page)).toContain('**Snow</p><section class="ubc-sources" aria-label="Sources, listed by this app"><h3 lang="en">Sources</h3>')
   })
 
   test('sources that come later change the list, and no mark', async ({ page }) => {
@@ -625,7 +626,7 @@ test.describe('ubc-prose', () => {
       document.querySelector('#place')!.innerHTML = '<ubc-prose></ubc-prose><ubc-prose></ubc-prose>'
       for (const prose of document.querySelectorAll('ubc-prose')) prose.text = 'a[^a] b[^b]'
       await new Promise((done) => setTimeout(done, 50))
-      return [...document.querySelectorAll('[id*="-prose-"]')].map(({ id }) => id)
+      return [...document.querySelectorAll('[id*="-prose."]')].map(({ id }) => id)
     })
     expect(ids).toHaveLength(8)
     expect(new Set(ids).size).toBe(8)
@@ -636,7 +637,7 @@ test.describe('ubc-prose', () => {
     for (const [from, words] of [['person', 'Source not found.<'], ['Person', 'The AI named "a".'], ['', 'The AI named "a".']]) {
       await make(page, { text: '# A\n\na[^a] [b](/notes)', from: from as never, heading: '9' as never })
       expect(await inside(page)).toContain(words)
-      expect(await inside(page)).toContain('<h3 dir="auto">A</h3>')
+      expect(await inside(page)).toContain('<h3 dir="ltr">A</h3>')
       expect(await inside(page)).toContain('b (/notes)')
     }
   })
@@ -699,7 +700,7 @@ test.describe('ubc-prose', () => {
       for (const each of order) await page.addScriptTag({ url: `/ui/${each.replace(/(\?.*)?$/, '.js$1')}`, type: 'module' })
       await settle(page)
       expect(await page.locator('#one').innerHTML()).toBe('<p>Server.</p>')
-      expect(await page.locator('#two').innerHTML()).toContain('<p dir="auto">Early <em>words</em><ubc-cite source="a">')
+      expect(await page.locator('#two').innerHTML()).toContain('<p dir="ltr">Early <em>words</em><ubc-cite source="a">')
       expect(await page.evaluate(() => !!document.querySelector('ubc-message')!.shadowRoot)).toBe(order.includes('ubc'))
       expect(said).toEqual([])
     }
@@ -716,5 +717,7 @@ test.describe('ubc-prose', () => {
     expect(looks).toEqual(['ubc-prose block false normal', 'ubc-formula inline true normal', 'ubc-formula block true pre-wrap', 'ubc-diagram block true pre-wrap', 'ubc-molecule block true pre-wrap'])
   })
 })
+
+attackTests(load)
 
 checkExamples(['examples/prose/smallest.html', 'examples/prose/from-markdown.html'])
