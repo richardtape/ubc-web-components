@@ -115,7 +115,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
 
     test('a text has at most 200,000 characters, and a sentence of ours says that it was cut', async ({ page }) => {
       const cut = '<p class="ubc-too-long" lang="en">This text is too long to show whole.</p>'
-      const whole = (text: string) => read(text).replaceAll('<wbr>', '')
+      const whole = (text: string) => read(text).replace(/<w?br>/g, '')
       expect(whole('a'.repeat(200_000))).toBe(`<p dir="ltr">${'a'.repeat(200_000)}</p>`)
       expect(whole('a'.repeat(200_001))).toBe(`<p dir="ltr">${'a'.repeat(200_000)}</p>${cut}`)
       expect(whole('a'.repeat(199_999) + '\u{1f600}')).toBe(`<p dir="ltr">${'a'.repeat(199_999)}</p>${cut}`)
@@ -459,6 +459,8 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       expect(read('a\n\n'.repeat(4900))).not.toContain(cut)
       // A turn of direction is a part too, because a browser needs as long for it.
       expect(read('\u05d01a('.repeat(20_000))).toContain(cut)
+      // The direction is that of what is left.
+      expect(read('~' + '\n\n3\u05dd'.repeat(3000)).slice(0, -cut.length)).toMatch(/<p dir="ltr">3<\/p>$/)
       await load(page)
       expect(await page.evaluate(() => ['- a\n'.repeat(9000), 'a\n\n'.repeat(9000), '[^a]b '.repeat(3000), '\u05d01a('.repeat(9000), '- a\n\n'.repeat(4990) + '**a** b **c**\n'.repeat(20)].flatMap((text) => {
         const place = document.createElement('div')
@@ -480,6 +482,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       expect(breaks('word '.repeat(500))).toBe(0)
       expect(breaks('ภาษาไทย'.repeat(25))).toBe(0)
       expect(breaks('漢字'.repeat(500))).toBe(0)
+      expect(read('`' + '---[^a]'.repeat(40))).not.toMatch(/<wbr>\d+<\/a>/) // a mark is only its number
       expect(words(read('க்ஷ'.repeat(500)))).toBe('க்ஷ'.repeat(500))
       expect(read('க்ஷ'.repeat(500))).not.toMatch(/<wbr>\p{M}/u)
       expect(read(`${'\u{1f469}\u200d'.repeat(500)}`)).not.toMatch(/\u200d<wbr>/)

@@ -440,10 +440,10 @@ function read(text: string, reading: Reading, open: boolean, depth: number): Blo
     // A paragraph or a heading that nobody can see is a gap.
     if (typeof part === 'string' || part.tag !== 'hr' && (!part.kids[0] || /^(p|h\d)$/.test(part.tag) && isBlank(wordsOf(part.kids)))) continue
     if (!depth) {
-      // Only the outer blocks have a direction. What is inside has the same one.
-      if (/^(p|h\d|[uo]l|blockquote|div)$/.test(part.tag)) part.attrs = { dir: directionOf(part.kids), ...part.attrs }
       part = fit(part, reading.size)
       reading.marks.length = reading.size.marks
+      // Only the outer blocks have a direction. What is inside has the same one.
+      if (typeof part === 'object' && /^(p|h\d|[uo]l|blockquote|div)$/.test(part.tag)) part.attrs = { dir: directionOf(part.kids), ...part.attrs }
     }
     if (part) blocks.push({ at: from, part, size: { ...reading.size } })
     if (reading.size.isCut) break

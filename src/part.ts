@@ -140,9 +140,9 @@ export function finish(kids: Part[], instead?: Map<Part, Part[]>, seen = nothing
     else if (kid.tag === 'br') {
       if (++seen.breaks <= 2) done.push(kid)
       Object.assign(seen, { accents: 0, letters: 0 })
-    } else if (kid.tag === 'ubc-formula') {
+    } else if (kid.tag === 'ubc-formula' || kid.tag === 'ubc-cite') {
       done.push(kid)
-      seen = Object.assign(seen, nothingSeen(), { breaks: 0 })
+      Object.assign(seen, nothingSeen(), { breaks: 0 })
     } else {
       const inside = finish(kid.kids, instead, seen, kid.tag === 'code')
       if (inside[0]) done.push({ ...kid, kids: inside })
