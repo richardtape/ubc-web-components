@@ -1,7 +1,8 @@
 import { UbcElement, drawEach, setText, type Setting } from '../base.ts'
+import { languageOf, plain, setLanguage, setWords, type Theirs, type Words } from '../language.ts'
 import { dataRows, isBroken, numberIn, wordsIn } from '../table.ts'
 
-export type ChartRow = { label: string; count: number }
+export type ChartRow = { label: string; count: number; lang?: string }
 
 const isCount = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0
 /** Some databases give a count as text. Text with only digits means one number, and any other text can mean something else. */
@@ -21,13 +22,16 @@ function faultOf(row: { label?: unknown; count?: unknown } | null | undefined): 
 }
 
 /** The chart keeps its own rows, so a change that the app makes to a list does not go round the check. */
-const copyOf = (rows: ChartRow[]): ChartRow[] => rows.map(({ label, count }) => ({ label, count }))
+const copyOf = (rows: ChartRow[]): ChartRow[] => rows.map((row) => ({ ...row }))
+/** The language of a row is left out when it has none, or when it is not text. */
+const rowOf = (label: unknown, count: unknown, lang: unknown) => ({ label, count, ...(typeof lang === 'string' && lang && { lang }) })
 
 /** The rows of a table with a label and a number in each row, or undefined when a row has something else. */
 function rowsIn(table: HTMLTableElement): ChartRow[] | undefined {
   const rows = dataRows(table).map(({ cells }) => {
     const [label, count] = [...cells].filter((cell) => !cell.hidden)
-    return { label: label && wordsIn(label), count: count && !isBroken(count) ? numberIn(wordsIn(count)) : undefined }
+    const holder = label?.closest('[lang]')
+    return rowOf(label && wordsIn(label), count && !isBroken(count) ? numberIn(wordsIn(count)) : undefined, label && holder && table.contains(holder) && languageOf(label))
   })
   return isRows(rows) ? rows : undefined
 }
@@ -134,7 +138,7 @@ export class UbcChart extends UbcElement {
   #status = document.createElement('p')
   /** The words that decide how much space the chart needs. */
   #size = ''
-  #latest: string | undefined
+  #latest: Words = []
   #said: string | undefined
   #isQuiet = false
   /** Live data can have another wrong row each second. */
@@ -156,13 +160,14 @@ export class UbcChart extends UbcElement {
 
   /**
    * The bars, from top to bottom: a list of `{ label: string, count: number }`. Give all of them each time. A bar moves when its count is new.
+   * A row can also have `lang`, the language of its label, such as "ar". A screen reader then reads the label with the right voice.
    * A count is a number of zero or more, or text with only digits, such as "3". The chart gives it back as a number.
    * A label is text. It can also be a number, or `null`, which shows as "(no label)".
    * With any other value, such as the count "1,250", "3.5" or `null`, the chart does not change. The console names the first wrong row.
    */
   get rows(): ChartRow[] { return copyOf(this.#rows ?? []) }
-  set rows(value: { label: string | number | null; count: number | string }[]) {
-    const rows = Array.isArray(value) ? value.map((row) => ({ label: textOf(row?.label), count: numberOf(row?.count) })) : undefined
+  set rows(value: { label: string | number | null; count: number | string; lang?: string | null }[]) {
+    const rows = Array.isArray(value) ? value.map((row) => rowOf(textOf(row?.label), numberOf(row?.count), row?.lang)) : undefined
     if (!rows || !isRows(rows)) {
       const at = rows?.findIndex((row) => !isRow(row)) ?? -1
       const first = at < 0 ? '' : ` Row ${at + 1} ${faultOf(value[at])}.`
@@ -184,7 +189,8 @@ export class UbcChart extends UbcElement {
     } else if (!this.#isSet) this.#rows = undefined
 
     const rows = this.#rows ?? []
-    const unit = this.getAttribute('unit')?.trim() || 'answers'
+    const ownUnit = this.getAttribute('unit')?.trim()
+    const unit = ownUnit ? { theirs: ownUnit } : 'answers'
     const sum = rows.reduce((all, { count }) => all + count, 0)
     const given = this.#total(rows)
     const total = given ?? sum
@@ -194,13 +200,15 @@ export class UbcChart extends UbcElement {
     this.#table.hidden = !cannotRead
     this.#caption.hidden = !caption || cannotRead
     setText(this.#caption, caption)
+    setLanguage(this.#caption, table?.caption?.lang)
     if (caption) this.#list.setAttribute('aria-labelledby', 'caption')
     else this.#list.removeAttribute('aria-labelledby')
     this.#list.hidden = rows.length === 0
     this.#none.hidden = sum > 0 || cannotRead
-    setText(this.#none, `No ${unit} yet`)
+    setWords(this.#none, ['No ', unit, ' yet'])
     drawEach(this.#list, rows, ({ label }) => label, makeRow, (item, row) => {
       setText(item.querySelector('bdi')!, nameOf(row))
+      setLanguage(item.querySelector('bdi')!, row.label.trim() ? row.lang : 'en')
       setText(item.querySelector('.count')!, inWords(row.count))
       // The bar shows a share of the total. When that is not the sum, only the bar says it.
       setText(item.querySelector('.voice')!, given === undefined ? '' : ` of ${inWords(given)}`)
@@ -208,9 +216,9 @@ export class UbcChart extends UbcElement {
     })
 
     // Before there is any data, there is nothing to compare the first data with.
-    if (this.#rows || this.#said !== undefined) this.#announce(sum ? `${unit[0]!.toUpperCase()}${unit.slice(1)}: ${inWords(sum)}. ${whoIsFirst(rows)}` : `No ${unit} yet`)
+    if (this.#rows || this.#said !== undefined) this.#announce(sum ? [ownUnit ? { theirs: `${ownUnit[0]!.toUpperCase()}${ownUnit.slice(1)}` } : 'Answers', `: ${inWords(sum)}. `, ...whoIsFirst(rows)] : ['No ', unit, ' yet'])
 
-    const size = JSON.stringify([cannotRead, caption, sum > 0 || unit, ...rows.map((row) => [row.label, inWords(row.count).length])])
+    const size = JSON.stringify([cannotRead, caption, sum > 0 || (ownUnit ?? ''), ...rows.map((row) => [row.label, inWords(row.count).length])])
     if (size !== this.#size) this.send('ubc-refit', null)
     this.#size = size
   }
@@ -229,9 +237,9 @@ export class UbcChart extends UbcElement {
   }
 
   /** Says the latest state. It is silent for the first data, and then says something at most once in each quiet time. */
-  #announce(words: string): void {
+  #announce(words: Words): void {
     this.#latest = words
-    if (this.#said === undefined) this.#said = words
+    if (this.#said === undefined) this.#said = plain(words)
     else if (!this.#isQuiet) this.#say()
   }
 
@@ -242,10 +250,11 @@ export class UbcChart extends UbcElement {
       document.addEventListener('visibilitychange', () => this.#say(), { once: true })
       return
     }
-    this.#isQuiet = this.#said !== this.#latest
+    const words = plain(this.#latest)
+    this.#isQuiet = this.#said !== words
     if (!this.#isQuiet) return
-    this.#said = this.#latest
-    setText(this.#status, this.#latest!)
+    this.#said = words
+    setWords(this.#status, this.#latest)
     setTimeout(() => this.#say(), quietTime)
   }
 }
@@ -260,7 +269,7 @@ function makeRow(): HTMLLIElement {
   item.part.add('row')
   track.append(bar)
   label.append(document.createElement('bdi')) // words in Arabic or Hebrew keep their own direction, and start beside the bar
-  item.append(track, label, count, Object.assign(document.createElement('span'), { className: 'voice' }))
+  item.append(track, label, count, Object.assign(document.createElement('span'), { className: 'voice', lang: 'en' }))
   return item
 }
 
@@ -275,14 +284,16 @@ function moveBar(bar: HTMLElement, share: number): void {
 }
 
 /** The row with the most, or the ones that tie. */
-function whoIsFirst(rows: ChartRow[]): string {
+function whoIsFirst(rows: ChartRow[]): Words {
   const most = Math.max(...rows.map(({ count }) => count))
   const first = rows.filter(({ count }) => count === most)
-  if (first.length > 3) return `${first.length} tie for first with ${inWords(most)} each.`
-  const names = first.map((row) => {
+  if (first.length > 3) return [`${first.length} tie for first with ${inWords(most)} each.`]
+  const names = first.map((row): string | Theirs => {
     const letters = [...nameOf(row)]
-    return letters.length > 80 ? `${letters.slice(0, 80).join('')}…` : nameOf(row)
+    const theirs = letters.length > 80 ? `${letters.slice(0, 80).join('')}…` : nameOf(row)
+    return row.label.trim() ? { theirs, lang: row.lang } : theirs
   })
-  const last = names.pop()!
-  return names.length ? `${names.join(', ')} and ${last} tie for first with ${inWords(most)} each.` : `${last} is first with ${inWords(most)}.`
+  if (names.length === 1) return [names[0]!, ` is first with ${inWords(most)}.`]
+  const between = names.flatMap((name, i) => (i === 0 ? name : [i === names.length - 1 ? ' and ' : ', ', name]))
+  return [...between, ` tie for first with ${inWords(most)} each.`]
 }

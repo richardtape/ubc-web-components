@@ -1,5 +1,6 @@
 import { UbcAnswer, setProblem } from '../answer.ts'
 import { setText, type Setting } from '../base.ts'
+import { languageOf, setLanguage } from '../language.ts'
 
 const kinds = ['one', 'many', 'rating']
 const results = ['right', 'partly', 'wrong']
@@ -164,6 +165,7 @@ export class UbcChoice extends UbcAnswer {
         this.warn('has a mark with no words, and put English words in it. Write the words in the HTML: without the script, nobody can read them.')
         const input = mark.closest('label')?.querySelector('input')
         mark.textContent = words[value]![input ? (input.checked ? 1 : 2) : 0]
+        mark.lang = 'en'
       }
     }
   }
@@ -180,7 +182,10 @@ export class UbcChoice extends UbcAnswer {
     if (this.#hasFocus && (!activeElement || activeElement === document.body || activeElement.matches(':disabled'))) {
       whole!.tabIndex = -1
       whole!.focus()
-    } else setTimeout(() => setText(this.#said, this.#result), 100) // a new live region needs a moment before it speaks
+    } else setTimeout(() => {
+      setLanguage(this.#said, languageOf(whole!))
+      setText(this.#said, this.#result)
+    }, 100) // a new live region needs a moment before it speaks
   }
 
   /** Makes the inputs post what the element says. */

@@ -18,6 +18,7 @@
 <li><a href="app.html">A whole app</a></li>
 <li><a href="look.html">The look</a></li>
 <li><a href="themes.html">Your own colours</a></li>
+<li><a href="accessibility.html">Accessibility</a></li>
 </ul>
 </div>
 <div slot="nav">
@@ -70,6 +71,7 @@
 </section>
 
 <p>An <code>id</code> is a string or a number. Give each card its own, and keep it the same each time. <code>1</code> and <code>"1"</code> are the same id.</p>
+<p>When you know the language of the words, write it in <code>lang</code>, such as <code>lang: 'ar'</code>. A screen reader then reads them with the right voice.</p>
 <h2 id="hide">Hide a card</h2>
 <p>Write <code>moderate</code> only on the page of the presenter. Each card then has a Hide or a Show button.</p>
 <ol>
@@ -127,7 +129,7 @@ let answers = [
   { id: 'a3', text: 'The units on the forcing graph' },
   { id: 'a4', text: 'This class is a waste of time', by: 'Jordan Ellis', hidden: true },
   { id: 'a5', text: 'I can say what positive feedback is, but not why it does not run away for ever.', by: 'Mei-Ling Chen' },
-  { id: 'a6', text: 'لماذا يستغرق المحيط كل هذا الوقت ليسخن؟', by: 'ليلى حداد' },
+  { id: 'a6', text: 'لماذا يستغرق المحيط كل هذا الوقت ليسخن؟', by: 'ليلى حداد', lang: 'ar' },
   { id: 'a7', text: 'Nothing yet 🎉', by: 'Tomás García' },
 ]
 cards.items = answers
@@ -149,6 +151,7 @@ cards.addEventListener('ubc-moderate', ({ detail }) =&gt; {
 <li>Send about six to eight short cards, with the newest first. More cards do not fit, and nobody can scroll a projector from a seat.</li>
 <li>Say in the aside how many answers there are, so that people know that theirs arrived.</li>
 </ul>
+<p>A page whose cards change by themselves needs a Pause button. The live example below has one. People can then read at their own speed.</p>
 <section class="example">
 <h3>The page for the room</h3>
 <div class="live stage"><iframe src="examples/cards/projector.html" title="Example: The page for the room" loading="lazy"></iframe></div>
@@ -177,7 +180,7 @@ cards.addEventListener('ubc-moderate', ({ detail }) =&gt; {
         &lt;li&gt;Why clouds can cool and warm at the same time &lt;small&gt;Priya&lt;/small&gt;&lt;/li&gt;
         &lt;li&gt;The units on the forcing graph&lt;/li&gt;
         &lt;li&gt;I can say what positive feedback is, but not why it does not run away for ever. &lt;small&gt;Mei-Ling&lt;/small&gt;&lt;/li&gt;
-        &lt;li dir=&quot;auto&quot;&gt;لماذا يستغرق المحيط كل هذا الوقت ليسخن؟ &lt;small&gt;ليلى&lt;/small&gt;&lt;/li&gt;
+        &lt;li lang=&quot;ar&quot; dir=&quot;auto&quot;&gt;لماذا يستغرق المحيط كل هذا الوقت ليسخن؟ &lt;small&gt;ليلى&lt;/small&gt;&lt;/li&gt;
         &lt;li&gt;Which feedbacks are fast and which are slow &lt;small&gt;Sam&lt;/small&gt;&lt;/li&gt;
         &lt;li&gt;Nothing yet 🎉 &lt;small&gt;Tomás&lt;/small&gt;&lt;/li&gt;
       &lt;/ul&gt;
@@ -197,7 +200,7 @@ document.querySelector('ubc-cards').items = [
   { id: 'a1', text: 'Why clouds can cool and warm at the same time', by: 'Priya' },
   { id: 'a2', text: 'The units on the forcing graph' },
   { id: 'a3', text: 'I can say what positive feedback is, but not why it does not run away for ever.', by: 'Mei-Ling' },
-  { id: 'a4', text: 'لماذا يستغرق المحيط كل هذا الوقت ليسخن؟', by: 'ليلى' },
+  { id: 'a4', text: 'لماذا يستغرق المحيط كل هذا الوقت ليسخن؟', by: 'ليلى', lang: 'ar' },
   { id: 'a5', text: 'Which feedbacks are fast and which are slow', by: 'Sam' },
   { id: 'a6', text: 'Nothing yet 🎉', by: 'Tomás' },
 ]</code></pre>
@@ -313,7 +316,7 @@ pause.addEventListener('click', () =&gt; {
         &lt;li&gt;Why clouds can cool and warm at the same time &lt;small&gt;Priya&lt;/small&gt;&lt;/li&gt;
         &lt;li&gt;The units on the forcing graph&lt;/li&gt;
         &lt;li&gt;I can say what positive feedback is, but not why it does not run away for ever. &lt;small&gt;Mei-Ling&lt;/small&gt;&lt;/li&gt;
-        &lt;li dir=&quot;auto&quot;&gt;لماذا يستغرق المحيط كل هذا الوقت ليسخن؟ &lt;small&gt;ليلى&lt;/small&gt;&lt;/li&gt;
+        &lt;li lang=&quot;ar&quot; dir=&quot;auto&quot;&gt;لماذا يستغرق المحيط كل هذا الوقت ليسخن؟ &lt;small&gt;ليلى&lt;/small&gt;&lt;/li&gt;
         &lt;li&gt;Which feedbacks are fast and which are slow &lt;small&gt;Sam&lt;/small&gt;&lt;/li&gt;
         &lt;li&gt;Nothing yet 🎉 &lt;small&gt;Tomás&lt;/small&gt;&lt;/li&gt;
       &lt;/ul&gt;
@@ -330,7 +333,7 @@ pause.addEventListener('click', () =&gt; {
   { id: 'a1', text: 'Why clouds can cool and warm at the same time', by: 'Priya' },
   { id: 'a2', text: 'The units on the forcing graph' },
   { id: 'a3', text: 'I can say what positive feedback is, but not why it does not run away for ever.', by: 'Mei-Ling' },
-  { id: 'a4', text: 'لماذا يستغرق المحيط كل هذا الوقت ليسخن؟', by: 'ليلى' },
+  { id: 'a4', text: 'لماذا يستغرق المحيط كل هذا الوقت ليسخن؟', by: 'ليلى', lang: 'ar' },
   { id: 'a5', text: 'Which feedbacks are fast and which are slow', by: 'Sam' },
   { id: 'a6', text: 'Nothing yet 🎉', by: 'Tomás' },
 ]</code></pre>
@@ -359,7 +362,7 @@ pause.addEventListener('click', () =&gt; {
 <ubc-table><table aria-labelledby="properties">
 <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">What it does</th></tr></thead>
 <tbody>
-<tr><th scope="row"><code>items</code></th><td><code>{ id: string | number; text: string; by?: string | null; hidden?: boolean | 0 | 1 | null }[]</code></td><td><p>The cards, in the order to show them. Send a page that the class sees only the cards that the class may see. <code>id</code> is a string or a number, and each card has its own. 1 and &quot;1&quot; are the same id. A card with <code>hidden</code> shows only with the attribute <code>moderate</code>. <code>false</code>, 0, <code>null</code> and no value mean that it is not hidden. Any other value hides it. When items have the same id and one of them is hidden, all of them are hidden, also when that one is not right. An item that is not right is left out, and the others are drawn. A value that is not a list draws no cards. The first list that has something in it is not announced. The cards that come after it are.</p>
+<tr><th scope="row"><code>items</code></th><td><code>{ id: string | number; text: string; by?: string | null; hidden?: boolean | 0 | 1 | null; lang?: string | null }[]</code></td><td><p>The cards, in the order to show them. Send a page that the class sees only the cards that the class may see. <code>id</code> is a string or a number, and each card has its own. 1 and &quot;1&quot; are the same id. A card with <code>hidden</code> shows only with the attribute <code>moderate</code>. <code>false</code>, 0, <code>null</code> and no value mean that it is not hidden. Any other value hides it. <code>lang</code> is the language of the words in <code>text</code>, such as &quot;ar&quot;. A screen reader then reads them with the right voice. When items have the same id and one of them is hidden, all of them are hidden, also when that one is not right. An item that is not right is left out, and the others are drawn. A value that is not a list draws no cards. The first list that has something in it is not announced. The cards that come after it are.</p>
 </td></tr>
 </tbody>
 </table></ubc-table>

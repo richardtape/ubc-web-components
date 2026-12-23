@@ -1,5 +1,6 @@
 import { UbcElement } from '../base.ts'
 import { makeVoice } from '../announce.ts'
+import { setLanguage } from '../language.ts'
 
 /** A shape for each kind, 24 by 24, so that the colour is never the only sign: a tick, an octagon with a mark, and an i. */
 const shapes = {
@@ -206,12 +207,13 @@ export class UbcMessage extends UbcElement {
     for (const [attribute, value] of [['role', name && 'img'], ['aria-label', name], ['aria-hidden', name ? '' : 'true']] as const)
       if (value) this.#svg.setAttribute(attribute, value)
       else this.#svg.removeAttribute(attribute)
+    setLanguage(this.#svg, name && 'en')
   }
 
   #say(kind: Kind): void {
     const words = this.innerText.replace(/\s+/g, ' ').trim()
-    if (kind === 'failed') this.#urgent.say(() => `Problem: ${words}`)
-    else this.#polite.say(() => words)
+    if (kind === 'failed') this.#urgent.say(() => ['Problem: ', { theirs: words }])
+    else this.#polite.say(() => [{ theirs: words }])
   }
 
   /** A person points at the message, or the focus is in it. */

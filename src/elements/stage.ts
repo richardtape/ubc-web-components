@@ -21,6 +21,7 @@ function makePart(name: string, label: string, slotName: string, tag = 'div'): P
   scroller.className = 'scroller'
   slot.name = slotName
   more.className = 'more'
+  more.lang = 'en'
   more.id = `${name}-more`
   more.hidden = true
   scroller.append(slot)

@@ -18,6 +18,7 @@
 <li><a href="app.html">A whole app</a></li>
 <li><a href="look.html">The look</a></li>
 <li><a href="themes.html">Your own colours</a></li>
+<li><a href="accessibility.html">Accessibility</a></li>
 </ul>
 </div>
 <div slot="nav">
@@ -83,6 +84,7 @@
 <h2 id="data">Data from a script</h2>
 <p>When a cell needs a link or a button, let the server write the table. A script cannot give HTML.</p>
 <p>Escape the words of people in the HTML that your server writes. <a href="app.html#escape">The server of the whole app</a> shows how.</p>
+<p>For words in another language, let the server write the table too. Write <code>lang</code> on the table, the row or the cell, such as <code>&lt;td lang="fr"&gt;</code>. A script cannot say the language of a value.</p>
 <p>Set <code>columns</code> one time. Set <code>rows</code> again each time the data changes.</p>
 <ul>
 <li>A value is text, a number, <code>true</code>, <code>false</code>, a <code>Date</code> or <code>null</code>.</li>
@@ -515,7 +517,8 @@ document.querySelector('#return').addEventListener('click', () =&gt; {
 <p>Use the table inside it when the server writes the rows, or when a cell has a link or a button. That table shows without the script too. Use <code>columns</code> and <code>rows</code> when a script has the data. Put <code>&lt;table&gt;&lt;caption&gt;Bookings&lt;/caption&gt;&lt;/table&gt;</code> inside to give that table a name.</p>
 <p>A value in <code>rows</code> is text, a number, <code>true</code>, <code>false</code>, a <code>Date</code> or nothing. <code>true</code> shows as &quot;Yes&quot; and <code>false</code> as &quot;No&quot;. 1 and 0 show as 1 and 0. SQLite gives them for true and false, so give <code>true</code> and <code>false</code> to show &quot;Yes&quot; and &quot;No&quot;. A <code>Date</code> shows as in JSON: &quot;2026-01-09T18:15:00.000Z&quot;. Write a date for people as text, and give the <code>Date</code> to <code>sort</code>. <code>null</code> and a value that is not there are an empty cell. Another value, such as a list, an object or <code>NaN</code>, is an empty cell too. The console then names the column and the row, and that column has no sort button. The other rows and columns are as usual.</p>
 <p>When the table has little space, each row shows as a block, and each cell shows the name of its column.</p>
-<p>A column sorts when its order is certain: every cell is words, or a number in the same way, such as &quot;9.5&quot;, &quot;95%&quot; or &quot;8/10&quot;. Another column has no sort button, and the console names it, with the first cell that is the reason. An empty cell is always last. Dates such as &quot;2026-01-09&quot;, &quot;2026-01-09 18:15:00&quot; and &quot;2026-01-09T18:15:00Z&quot; sort when a column has one way to write them. All have a space or all have a T, and all have the same time zone or all have none. To give a column an order, do one of these:</p>
+<p>A column sorts when its order is certain: every cell is words, or a number in the same way, such as &quot;9.5&quot;, &quot;95%&quot; or &quot;8/10&quot;. Another column has no sort button, and the console names it, with the first cell that is the reason. An empty cell is always last. Dates such as &quot;2026-01-09&quot;, &quot;2026-01-09 18:15:00&quot; and &quot;2026-01-09T18:15:00Z&quot; sort when a column has one way to write them. All have a space or all have a T, and all have the same time zone or all have none. For words in another language, put the table in the HTML and write <code>lang</code> on the table, the row or the cell. <code>rows</code> cannot say it.</p>
+<p>To give a column an order, do one of these:</p>
 <ul>
 <li>Say that it is numbers, with <code>number: true</code> or with <code>data-number</code> on its heading. A word such as &quot;excused&quot; is then after the numbers.</li>
 <li>Give each heading its own words. In the HTML, two columns with the same words do not sort. From <code>columns</code>, they do.</li>

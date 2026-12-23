@@ -219,7 +219,7 @@ export class UbcApp extends UbcElement {
 
   constructor() {
     super()
-    const skip = Object.assign(document.createElement('a'), { className: 'skip', href: '#content', textContent: 'Skip to the content' })
+    const skip = Object.assign(document.createElement('a'), { className: 'skip', lang: 'en', href: '#content', textContent: 'Skip to the content' })
     skip.addEventListener('click', (event) => {
       event.preventDefault() // an address cannot reach inside an element
       this.#content.focus()
@@ -227,6 +227,7 @@ export class UbcApp extends UbcElement {
     const slot = document.createElement('slot')
     const lines = Object.assign(document.createElement('span'), { className: 'lines', ariaHidden: 'true' })
     this.#button.type = 'button'
+    this.#button.lang = this.#sign.lang = 'en'
     this.#button.ariaExpanded = 'false'
     this.#button.append(lines, 'Menu')
     this.#button.setAttribute('aria-controls', 'links')

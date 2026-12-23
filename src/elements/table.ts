@@ -1,4 +1,5 @@
 import { UbcElement, arrange, childrenFor, drawEach, setText, type Setting } from '../base.ts'
+import { languageOf, setLanguage, setWords, type Words } from '../language.ts'
 import { orderOf, type Value } from '../order.ts'
 import { dataRows, isBroken, wordsIn } from '../table.ts'
 
@@ -172,6 +173,8 @@ function complete(table: HTMLTableElement): void {
  * Another column has no sort button, and the console names it, with the first cell that is the reason. An empty cell is always last.
  * Dates such as "2026-01-09", "2026-01-09 18:15:00" and "2026-01-09T18:15:00Z" sort when a column has one way to write them.
  * All have a space or all have a T, and all have the same time zone or all have none.
+ * For words in another language, put the table in the HTML and write `lang` on the table, the row or the cell. `rows` cannot say it.
+ *
  * To give a column an order, do one of these:
  * - Say that it is numbers, with `number: true` or with `data-number` on its heading. A word such as "excused" is then after the numbers.
  * - Give each heading its own words. In the HTML, two columns with the same words do not sort. From `columns`, they do.
@@ -275,6 +278,7 @@ export class UbcTable extends UbcElement {
   #box = document.createElement('div')
   #none = document.createElement('p')
   #noneWords = document.createElement('span')
+  #whyNone: Words = []
   #clear = document.createElement('button')
   #status = document.createElement('p')
 
@@ -327,6 +331,7 @@ export class UbcTable extends UbcElement {
       control.id = words.htmlFor = name
       control.part.add(name)
       words.textContent = label
+      words.lang = 'en'
       part.append(words, control)
       return part
     }
@@ -341,6 +346,7 @@ export class UbcTable extends UbcElement {
     this.#status.setAttribute('role', 'status')
     this.#clear.type = 'button'
     this.#clear.textContent = 'Show all rows'
+    for (const part of [this.#clear, this.#count, this.#download]) part.lang = 'en'
     this.#none.append(this.#noneWords, this.#clear)
     this.#box.append(document.createElement('slot'))
     this.#tools.append(field('search', 'Find in this table', this.#search), field('sort', 'Sort by', this.#orders), this.#count, this.#download)
@@ -499,6 +505,7 @@ export class UbcTable extends UbcElement {
         return cell
       }, (cell, { key, sort }) => {
         setText(cell.firstElementChild!, String(cellOf(row[key]) ?? ''))
+        setLanguage(cell.firstElementChild!, typeof row[key] === 'boolean' ? 'en' : undefined) // Yes and No are our words
         const order = cellOf(row[sort ?? key])
         const isGiven = sort !== undefined && row[sort] !== undefined
         setAttribute(cell, 'data-sort', isGiven || typeof order === 'number' ? String(order ?? '') : undefined)
@@ -565,7 +572,7 @@ export class UbcTable extends UbcElement {
     // The page can change its columns, so the sort goes with the key of the column, or with the words of its heading.
     const [at, ...others] = columns.flatMap((column, at) => (this.#sort && (keys ? keys[at] === this.#sort.key : column?.label === this.#sort.label) && orders[at] ? at : []))
     this.#sort = this.#sort && at !== undefined && !others.length ? { ...this.#sort, column: at } : undefined
-    if (wasSorted && !this.#sort) setText(this.#status, firstOrder)
+    if (wasSorted && !this.#sort) setWords(this.#status, [firstOrder])
     const focused = document.activeElement
     const hadOrders = this.shadowRoot.activeElement === this.#orders
     columns.forEach((column, at) => {
@@ -660,12 +667,10 @@ export class UbcTable extends UbcElement {
     }
   }
 
-  get #language(): string | undefined { return this.closest<HTMLElement>('[lang]')?.lang || undefined }
-
   /** The order of words in the language of the page. "Week 2" is before "Week 10". */
   #collator(): Intl.Collator {
     try {
-      return new Intl.Collator(this.#language, { numeric: true })
+      return new Intl.Collator(languageOf(this) || undefined, { numeric: true })
     } catch {
       return new Intl.Collator(undefined, { numeric: true }) // the page has a language that is not one
     }
@@ -675,7 +680,7 @@ export class UbcTable extends UbcElement {
     const label = column === undefined ? '' : columnsOf(this.#table!)[column]!.label
     this.#sort = column === undefined ? undefined : { column, isDown, label, key: this.#data?.columns[column]?.key }
     this.render()
-    setText(this.#status, this.#sort ? `Sorted by ${label}, ${isDown ? 'descending' : 'ascending'}` : firstOrder)
+    setWords(this.#status, this.#sort ? ['Sorted by ', { theirs: label }, isDown ? ', descending' : ', ascending'] : [firstOrder])
   }
 
   #drawOrders(columns: (Column | undefined)[], canSortBy: unknown[]): void {
@@ -683,7 +688,7 @@ export class UbcTable extends UbcElement {
     columns.forEach((column, at) => {
       if (canSortBy[at]) orders.push({ value: `${at} up`, words: `${column!.label}, ascending` }, { value: `${at} down`, words: `${column!.label}, descending` })
     })
-    drawEach(this.#orders, orders, ({ value }) => value, (value) => Object.assign(document.createElement('option'), { value }), (option, { words }) => setText(option, words))
+    drawEach(this.#orders, orders, ({ value }) => value, (value) => Object.assign(document.createElement('option'), { value, ...(!value && { lang: 'en' }) }), (option, { words }) => setText(option, words))
     this.#orders.value = this.#sort ? `${this.#sort.column} ${this.#sort.isDown ? 'down' : 'up'}` : ''
     this.#orders.disabled = orders.length === 1
   }
@@ -703,8 +708,8 @@ export class UbcTable extends UbcElement {
     this.#filterRows(table, true)
     this.#changes.takeRecords()
     clearTimeout(this.#timer)
-    setText(this.#status, '') // so the same words are new words
-    this.#timer = setTimeout(() => setText(this.#status, this.#none.hidden ? this.#count.textContent! : this.#noneWords.textContent!), pause)
+    setWords(this.#status, []) // so the same words are new words
+    this.#timer = setTimeout(() => setWords(this.#status, this.#none.hidden ? [this.#count.textContent!] : this.#whyNone), pause)
   }
 
   /** Marks the rows that do not match. A row that the page hid is not a row for this. */
@@ -727,7 +732,8 @@ export class UbcTable extends UbcElement {
     const isWaiting = !rows.length && !this.#hasRows && !this.#isRefused
     this.#none.hidden = shown > 0 || isWaiting
     this.#clear.hidden = !rows.length
-    setText(this.#noneWords, rows.length ? `No row has “${typed}”.` : this.#isRefused ? 'We could not show the rows.' : 'There are no rows yet.')
+    this.#whyNone = rows.length ? ['No row has “', { theirs: typed }, '”.'] : [this.#isRefused ? 'We could not show the rows.' : 'There are no rows yet.']
+    setWords(this.#noneWords, this.#whyNone)
   }
 
   #drawLink(isOnStage: boolean): void {

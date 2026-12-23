@@ -18,6 +18,7 @@
 <li><a href="app.html">A whole app</a></li>
 <li><a href="look.html">The look</a></li>
 <li><a href="themes.html">Your own colours</a></li>
+<li><a href="accessibility.html">Accessibility</a></li>
 </ul>
 </div>
 <div slot="nav">
@@ -81,7 +82,9 @@
 </ul>
 <p>Escape the words of people in the HTML that your server writes. <a href="app.html#escape">The server of the whole app</a> shows how.</p>
 <p>Each <code>count</code> is a number of zero or more, or text with only digits, such as <code>"3"</code>. A <code>label</code> is text. It can also be a number, or <code>null</code>, which shows as “(no label)”.</p>
+<p>A row can also have <code>lang</code>, the language of its label, such as <code>lang: 'ar'</code>. A screen reader then reads it with the right voice. In a table, write <code>lang</code> on the heading of the row.</p>
 <p>When a row is wrong, the chart keeps its last good rows. The console names the first wrong row.</p>
+<p>A page whose bars change by themselves needs a Pause button. The example below has one. People can then read at their own speed.</p>
 <section class="example">
 <h3>New answers arrive</h3>
 <div class="live stage"><iframe src="examples/chart/live.html" title="Example: New answers arrive" loading="lazy"></iframe></div>
@@ -454,7 +457,7 @@ pause.addEventListener('click', () =&gt; {
 <ubc-table><table aria-labelledby="properties">
 <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">What it does</th></tr></thead>
 <tbody>
-<tr><th scope="row"><code>rows</code></th><td><code>{ label: string; count: number }[]</code></td><td><p>The bars, from top to bottom: a list of <code>{ label: string, count: number }</code>. Give all of them each time. A bar moves when its count is new. A count is a number of zero or more, or text with only digits, such as &quot;3&quot;. The chart gives it back as a number. A label is text. It can also be a number, or <code>null</code>, which shows as &quot;(no label)&quot;. With any other value, such as the count &quot;1,250&quot;, &quot;3.5&quot; or <code>null</code>, the chart does not change. The console names the first wrong row.</p>
+<tr><th scope="row"><code>rows</code></th><td><code>{ label: string; count: number; lang?: string }[]</code></td><td><p>The bars, from top to bottom: a list of <code>{ label: string, count: number }</code>. Give all of them each time. A bar moves when its count is new. A row can also have <code>lang</code>, the language of its label, such as &quot;ar&quot;. A screen reader then reads the label with the right voice. A count is a number of zero or more, or text with only digits, such as &quot;3&quot;. The chart gives it back as a number. A label is text. It can also be a number, or <code>null</code>, which shows as &quot;(no label)&quot;. With any other value, such as the count &quot;1,250&quot;, &quot;3.5&quot; or <code>null</code>, the chart does not change. The console names the first wrong row.</p>
 </td></tr>
 </tbody>
 </table></ubc-table>

@@ -6,7 +6,7 @@ let answers = [
   { id: 'a3', text: 'The units on the forcing graph' },
   { id: 'a4', text: 'This class is a waste of time', by: 'Jordan Ellis', hidden: true },
   { id: 'a5', text: 'I can say what positive feedback is, but not why it does not run away for ever.', by: 'Mei-Ling Chen' },
-  { id: 'a6', text: 'لماذا يستغرق المحيط كل هذا الوقت ليسخن؟', by: 'ليلى حداد' },
+  { id: 'a6', text: 'لماذا يستغرق المحيط كل هذا الوقت ليسخن؟', by: 'ليلى حداد', lang: 'ar' },
   { id: 'a7', text: 'Nothing yet 🎉', by: 'Tomás García' },
 ]
 cards.items = answers

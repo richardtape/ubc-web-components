@@ -1,5 +1,6 @@
 // What the elements that take answers share: the browser's own checks, with the message in the page too.
 import { UbcElement, setText } from './base.ts'
+import { setLanguage } from './language.ts'
 
 export type Control = HTMLInputElement | HTMLTextAreaElement
 
@@ -153,7 +154,10 @@ export abstract class UbcAnswer extends UbcElement {
     const wrong = controls.filter((control) => control.willValidate && !control.validity.valid)
     if (!wrong.length) this.#asked = false
     if (this.#asked) {
-      setText(this.#error, wrong[0]!.validationMessage)
+      const [first] = wrong as [Control]
+      setText(this.#error, first.validationMessage)
+      // These are our words, words of the page, or words of the browser.
+      setLanguage(this.#error, first.validationMessage === ours.get(first) ? 'en' : first.validity.customError ? undefined : navigator.language)
       if (!this.contains(this.#error)) this.place(this.#error)
     } else this.#error.remove()
     for (const control of controls) describe(control, this.#error, this.#asked && wrong.includes(control))

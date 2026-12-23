@@ -136,6 +136,7 @@ export class UbcWriting extends UbcAnswer {
     this.#count.className = 'count'
     this.#said.role = 'status'
     this.#said.className = 'voice'
+    for (const part of [this.#count, this.#said, this.#offer, this.#limit, this.#offerNote]) part.lang = 'en'
     this.#limit.hidden = true // a description can be hidden, and a screen reader still says it
     this.#offer.className = 'offer'
     this.#offer.hidden = this.#offerNote.hidden = true
