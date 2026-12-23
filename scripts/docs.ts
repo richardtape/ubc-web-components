@@ -78,12 +78,13 @@ function codeOf(path: string): string {
 `
 }
 
-/** The scripts and stylesheets of its own that an example needs. */
+/** The scripts and stylesheets of its own that an example needs. For a page in a theme, that is the theme. */
 const partsOf = (path: string) =>
-  [...read(`examples/${path}`).matchAll(/(?:src|href)="([\w-]+\.(?:js|css))"/g)].map((match) => posix.join(posix.dirname(path), match[1]!))
+  [...read(`examples/${path}`).matchAll(/(?:src|href)="([\w-]+\.(?:js|css)|\.\.\/[\w-]+\.css)"/g)].map((match) => posix.join(posix.dirname(path), match[1]!))
 
 function live(path: string, shape: string, words: string, isOpen: boolean): string {
-  const codes = [path, ...partsOf(path)].map(codeOf).join('')
+  // The page is the same in each theme, so only the theme is worth reading.
+  const codes = [...(path.startsWith('themes/') ? [] : [path]), ...partsOf(path)].map(codeOf).join('')
   return `<section class="example">
 <h3>${words}</h3>
 <div class="live ${shape}"><iframe src="examples/${path}" title="Example: ${escape(words)}" loading="lazy"></iframe></div>
@@ -183,11 +184,17 @@ export async function build(): Promise<Map<string, string>> {
   const place = ({ tagName }: ElementDoc) => (order.indexOf(tagName.replace('ubc-', '')) + 1) || Infinity
   const elements = elementsOf(manifest).sort((a, b) => place(a) - place(b) || a.tagName.localeCompare(b.tagName))
   const values = namedValues()
-  const examples = globSync('**/*.{html,js,css,json}', { cwd: join(root, 'examples') }).filter((path) => !/^(look|themes)\//.test(path)).sort()
+  const examples = globSync('**/*.{html,js,css,json}', { cwd: join(root, 'examples') }).filter((path) => !path.startsWith('look/')).sort()
   files.set('custom-elements.json', `${JSON.stringify(manifest, null, 2)}\n`)
 
   // The examples in docs/ are the same pages, but they find theme.css and ubc.js with no server of their own.
-  for (const path of examples) if (path !== 'whole/server.js') files.set(`docs/examples/${path}`, read(`examples/${path}`).replaceAll('="/ui/', '="../../../dist/').replace(/^( *)(?=<link rel="stylesheet" href="\.\.\/)/m, '$1<!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->\n$1'))
+  for (const path of examples) {
+    if (path === 'whole/server.js') continue
+    const text = read(`examples/${path}`)
+    const dist = `${'../'.repeat(path.split('/').length + 1)}dist/`
+    const note = text.includes('src="/ui/ubc.js"') ? 'These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js.' : 'This address is for this folder only. In your app, write /ui/theme.css.'
+    files.set(`docs/examples/${path}`, text.replaceAll('="/ui/', `="${dist}`).replace(/^( *)(?=<link rel="stylesheet" href="\.\.\/)/m, `$1<!-- ${note} -->\n$1`))
+  }
   for (const name of ['docs.css', 'docs.js']) files.set(`docs/${name}`, read(`pages/${name}`))
 
   for (const source of globSync('pages/*.html', { cwd: root }).sort()) {

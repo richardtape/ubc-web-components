@@ -1,0 +1,62 @@
+/* Language class. For a class that talks: conversation, reading aloud, short answers.
+   Each answer is a speech bubble on a coloured wall. The letters have serifs, because a person who learns
+   a language must tell I, l and 1 apart, and must see each accent.
+   These values do the most: the page colour, the corners, and the background of cards and choices.
+   One square corner makes the bubble: at the end for your own answer, and at the start for what others wrote. */
+:root {
+  --ubc-color-page: light-dark(#bfe6e3, #0c3f44);
+  --ubc-color-surface: light-dark(#ffffff, #155258);
+  --ubc-color-text: light-dark(#052d31, #ffffff);
+  --ubc-color-muted: light-dark(#2f5558, #b9dcdb);
+  --ubc-color-line: light-dark(#8cc4c1, #2f7479);
+  --ubc-color-control: light-dark(#467478, #86bcbd);
+  --ubc-color-action: light-dark(#a3104f, #ffb3cf);
+  --ubc-color-on-action: light-dark(#ffffff, #0c3f44);
+  --ubc-color-focus: light-dark(#a3104f, #ffffff);
+  --ubc-color-good: light-dark(#075c33, #8fe6b4);
+  --ubc-color-warn: light-dark(#744000, #ffd27d);
+  --ubc-color-bad: light-dark(#9c1812, #ffc2bb);
+
+  --ubc-font: Charter, "Bitstream Charter", "Iowan Old Style", Cambria, Georgia, serif;
+  --ubc-text-s: 1rem;
+  --ubc-text-m: 1.125rem;
+  --ubc-text-l: 1.5rem;
+  --ubc-text-xl: clamp(2rem, 1.7rem + 1.5vw, 3rem);
+  --ubc-line-height: 1.6;
+  --ubc-radius: 1.5rem;
+
+  --ubc-heading-weight: 700;
+  --ubc-heading-letter-spacing: -0.012em;
+  --ubc-control-height: 3.25rem;
+  --ubc-control-radius: 2rem;
+  --ubc-control-background: light-dark(#ffffff, #0c3f44);
+
+  --ubc-header-background: var(--ubc-color-page);
+  --ubc-header-text: var(--ubc-color-text);
+  --ubc-side-background: var(--ubc-color-page);
+  --ubc-side-current-background: var(--ubc-color-action);
+  --ubc-side-current-text: var(--ubc-color-on-action);
+  --ubc-footer-edge: transparent;
+
+  --ubc-stage-gap: 4.5vh 5vw;
+  --ubc-chart-track: light-dark(#ffffff, #08292d);
+  --ubc-chart-edge: transparent;
+  --ubc-chart-radius: 10rem;
+  --ubc-chart-bar-radius: 10rem;
+  --ubc-chart-gap: 0.4em;
+  --ubc-chart-words-inset: 1.1em;
+
+  --ubc-choice-radius: 1.5rem 1.5rem 0.125rem 1.5rem;
+  --ubc-choice-edge-width: 2px;
+  --ubc-choice-padding: 1.25rem;
+
+  --ubc-cards-background: var(--ubc-color-surface);
+  --ubc-cards-padding: 1.1em;
+  --ubc-cards-radius: 1.5rem 1.5rem 1.5rem 0.125rem;
+  --ubc-cards-gap: 0.75em;
+  --ubc-cards-line: transparent;
+  --ubc-cards-weight: 400;
+
+  --ubc-table-stripe: light-dark(#dff3f1, #155258);
+  --ubc-table-first-row-line-width: 2px;
+}

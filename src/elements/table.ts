@@ -169,8 +169,8 @@ function complete(table: HTMLTableElement): void {
  *
  * A column sorts when its order is certain: every cell is words, or a number in the same way, such as "9.5", "95%" or "8/10".
  * Another column has no sort button, and the console names it, with the first cell that is the reason. An empty cell is always last.
- * Dates such as "2026-01-09", "2026-01-09 18:15:00" and "2026-01-09T18:15:00Z" sort when a column has one way to write them:
- * all with a space or all with a T, and all with the same time zone or all with none.
+ * Dates such as "2026-01-09", "2026-01-09 18:15:00" and "2026-01-09T18:15:00Z" sort when a column has one way to write them.
+ * All have a space or all have a T, and all have the same time zone or all have none.
  * To give a column an order, do one of these:
  * - Say that it is numbers, with `number: true` or with `data-number` on its heading. A word such as "excused" is then after the numbers.
  * - Give each cell its place, with `sort: "otherKey"` or with `data-sort`: `<td data-sort="2026-01-09">January 9</td>`,
@@ -393,7 +393,7 @@ export class UbcTable extends UbcElement {
     this.changed()
   }
 
-  /** The rows, from top to bottom: a list of objects with a value for each column: a string, a number, a boolean, a `Date` or `null`. Give all of them each time. Give each row its own `id`, so a person keeps their place when the rows change. */
+  /** The rows, from top to bottom: a list of objects with a value for each column. A value is a string, a number, a boolean, a `Date` or `null`. Give all of them each time. Give each row its own `id`, so a person keeps their place when the rows change. */
   get rows(): TableRow[] { return copyOf(this.#next.rows ?? this.#data?.rows ?? []) }
   set rows(value: TableRow[]) {
     if (!Array.isArray(value) || !value.every(isObject)) {

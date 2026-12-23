@@ -1,16 +1,113 @@
 <h1>Your own colours</h1>
-<p class="lead">An app can have the colours of a department. One small stylesheet sets them, and no element changes.</p>
+<p class="lead">One value gives an app the colours of a department. A theme can change the whole look, and no element changes.</p>
 
 <h2 id="department">Use your department's colours</h2>
 <ol>
-<li>Write a stylesheet, such as <code>own.css</code>, and copy these lines into it.</li>
-<li>Change the colours to your own. Each one has a colour for a light page and a colour for a dark page.</li>
-<li>Load the stylesheet after <code>theme.css</code>, on every page.</li>
-<li>Run the check: <code>npx ubc-check-theme own.css</code>.</li>
-<li>Change each colour that the check names, and run it again.</li>
+<li>Write a stylesheet, such as <code>own.css</code>, with this line.</li>
 </ol>
-<!-- live theme/own.html wide | A green look with round corners -->
-<p>The check opens a real browser and measures each pair of colours, in light and in dark. It names each pair that people cannot read. It needs <code>playwright-core</code>.</p>
+<!-- part themes/department.css | :root | :root -->
+<ol start="2">
+<li>Replace <code>#00703c</code> with the colour of your department.</li>
+<li>Load the stylesheet after <code>theme.css</code>, on every page.</li>
+</ol>
+<!-- part theme/own.html | theme.css | own.css -->
+<ol start="4">
+<li>Install the tool that the check uses. Do this one time: <code>npm install --save-dev playwright-core</code>.</li>
+<li>Run the check: <code>npx ubc-check-theme own.css</code>. It needs Chrome or Edge on the computer.</li>
+<li>When the check gives other values, copy them into the stylesheet, and run it again.</li>
+</ol>
+<!-- live theme/own.html wide | One colour, and round corners -->
+<p>We make the other colours from this one value, for light and for dark. They are the colours of the page, words, lines, links, buttons and charts.</p>
+<p>Each one has the hue of your colour, at a lightness that is easy to read. So any sRGB colour is safe, such as <code>#00703c</code>. Do not use a colour from a wider range, such as <code>color(display-p3 0 1 0)</code>.</p>
+<p>Links and buttons have exactly your colour where people can read it:</p>
+<ul>
+<li>On a light page, when your colour is dark enough. If it is not, they have a darker shade.</li>
+<li>On a dark page, when your colour is light enough. If it is not, they have a lighter shade.</li>
+</ul>
+<p>Most colours are right for one of the two only. The check tells you which shade it uses, and why.</p>
+<p>The colours for good news, warnings and bad news stay the same.</p>
 
-<h2 id="more">Change more than the colours</h2>
-<p>The typeface, the size of the words, the space and the corners are named values too. <a href="look.html#layers">The look</a> lists them all.</p>
+<h3 id="two">Two colours</h3>
+<ol>
+<li>Set <code>--ubc-color-brand</code> to the colour for the words and the dark page.</li>
+<li>Set <code>--ubc-color-action</code> to the colour for links, buttons and charts.</li>
+<li>Give that one a shade for light and a shade for dark: <code>light-dark(#8a3b00, #ffb27a)</code>.</li>
+<li>Run the check. For each colour that fails, it gives the nearest shade that passes.</li>
+</ol>
+
+<h2 id="part">One part of a page with its own colour</h2>
+<p>A brand colour works in two places: on <code>:root</code>, and on an element with the attribute <code>data-ubc-brand</code>. In all other places it changes nothing.</p>
+<ol>
+<li>Write <code>data-ubc-brand</code> on the part, such as a <code>&lt;section&gt;</code> or a <code>&lt;ubc-stage&gt;</code>.</li>
+<li>Set <code>--ubc-color-brand</code> for that part in your stylesheet.</li>
+<li>Put the same colour on <code>:root</code> in a separate stylesheet, and run the check on that one.</li>
+</ol>
+<p>The check sees <code>:root</code> only, so it cannot check the part itself.</p>
+<!-- live theme/part.html wide | Two departments on one page -->
+<p>The part does not take a colour such as <code>--ubc-color-action</code> from <code>:root</code>. If you set one there, set it again for the part.</p>
+
+<h2 id="bright">A bright colour</h2>
+<p>A bright colour, such as <code>#8bc34a</code>, cannot be words or links on a white page. People cannot read it there.</p>
+<ol>
+<li>Set <code>--ubc-color-brand</code> to your bright colour. We make the darker shades.</li>
+<li>Put the bright colour behind dark words, such as in the header.</li>
+<li>Run the check.</li>
+</ol>
+<!-- live theme/bright.html wide | A bright header with dark words -->
+
+<h2 id="theme">A whole theme</h2>
+<p>A theme is one stylesheet that sets named values in <code>:root</code>. It has no other rules. These four show one app in different looks.</p>
+<p><a href="examples/themes/index.html">The same pages in six looks</a> has a projector, a presenter, a phone and a course site in each theme, in light and in dark.</p>
+<!-- live themes/quiet-page/projector.html stage | Quiet page -->
+<!-- live themes/back-row/projector.html stage | Back row -->
+<!-- live themes/lab-bench/projector.html stage | Lab bench -->
+<!-- live themes/language-class/projector.html stage | Language class -->
+
+<h3 id="files">The files to copy</h3>
+<p>The files are in <code>node_modules/ubc-web-components/docs/examples/themes/</code>. Copy the one that is nearest to what you want, and change it.</p>
+<ubc-table><table aria-labelledby="files">
+<thead><tr><th scope="col">File</th><th scope="col">What it is for</th><th scope="col">The values that do the most</th></tr></thead>
+<tbody>
+<tr><th scope="row"><a href="examples/themes/department.css"><code>department.css</code></a></th><td>Our own look in green</td><td><code>--ubc-color-brand</code></td></tr>
+<tr><th scope="row"><a href="examples/themes/quiet-page.css"><code>quiet-page.css</code></a></th><td>A class where the question matters most</td><td><code>--ubc-stage-columns</code>, <code>--ubc-heading-weight</code>, <code>--ubc-chart-bar-size</code></td></tr>
+<tr><th scope="row"><a href="examples/themes/back-row.css"><code>back-row.css</code></a></th><td>A very large hall</td><td><code>--ubc-font</code>, <code>--ubc-text-stage</code>, <code>--ubc-stage-title-background</code></td></tr>
+<tr><th scope="row"><a href="examples/themes/lab-bench.css"><code>lab-bench.css</code></a></th><td>A lab, with the page beside other windows</td><td><code>--ubc-text-m</code>, <code>--ubc-space-3</code>, <code>--ubc-table-first-row-background</code></td></tr>
+<tr><th scope="row"><a href="examples/themes/language-class.css"><code>language-class.css</code></a></th><td>A class that talks</td><td><code>--ubc-color-page</code>, <code>--ubc-choice-radius</code>, <code>--ubc-cards-background</code></td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="make">Make your own theme</h3>
+<ol>
+<li>Write a stylesheet with one rule, <code>:root { }</code>.</li>
+<li>Load it after <code>theme.css</code>, on every page.</li>
+<li>Set the colours. Start with <code>--ubc-color-brand</code>.</li>
+<li>Set the typeface with <code>--ubc-font</code>. Use typefaces that computers have already.</li>
+<li>Set the sizes of the words, from <code>--ubc-text-s</code> to <code>--ubc-text-stage</code>. Use <code>rem</code> in each size.</li>
+<li>Set the space, from <code>--ubc-space-1</code> to <code>--ubc-space-6</code>.</li>
+<li>Set the corners with <code>--ubc-radius</code>.</li>
+<li>Look at a projector page, a laptop page and a phone page, in light and in dark.</li>
+<li>If one part is not right, find its value in <a href="look.html#layers">the look</a>. Set only that value.</li>
+<li>Run the check on your stylesheet.</li>
+</ol>
+<ul>
+<li>Put each value on <code>:root</code>. The check does not see values in other places.</li>
+<li>Write a colour as <code>light-dark(the light colour, the dark colour)</code>. One colour alone is for both.</li>
+<li>Keep <code>--ubc-control-height</code> at <code>2.75rem</code> or more. A smaller control is hard to press.</li>
+<li>Write the unit when the list tells you to: <code>0px</code>, not <code>0</code>.</li>
+</ul>
+
+<h2 id="check">What the check tells you</h2>
+<p>The check opens a real browser and measures each pair of colours, in light and in dark. It looks at colours only, so look at the pages for the sizes and the space.</p>
+<ubc-table><table aria-labelledby="check">
+<thead><tr><th scope="col">The check says</th><th scope="col">What to do</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>Every pair passes</code></th><td>Stop. The colours are easy to read.</td></tr>
+<tr><th scope="row"><code>and that is not a colour</code></th><td>Correct the value that it names. The check stops at a mistake, and measures nothing.</td></tr>
+<tr><th scope="row"><code>It must be opaque</code></th><td>Use the colour that it gives. It covers what is behind it.</td></tr>
+<tr><th scope="row"><code>FAIL light</code> or <code>FAIL dark</code></th><td>Copy the values below the failures into your stylesheet. Run the check again.</td></tr>
+<tr><th scope="row"><code>Or keep #8bc34a, and give it dark words</code></th><td>Use one of the two ways, not both.</td></tr>
+<tr><th scope="row"><code>In dark, links and buttons use</code></th><td>Nothing is wrong. We use a shade of your colour there.</td></tr>
+<tr><th scope="row"><code>has no shade of this hue that passes</code></th><td>Change the colour behind the words too.</td></tr>
+<tr><th scope="row"><code>NOT CHECKED</code></th><td>Move the value to <code>:root</code>. For one part of a page, use a separate stylesheet.</td></tr>
+</tbody>
+</table></ubc-table>

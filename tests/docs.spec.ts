@@ -3,6 +3,7 @@ import { existsSync, globSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { expect, test, type Page } from '@playwright/test'
+import { themes } from '../examples/themes/build.ts'
 import { build } from '../scripts/docs.ts'
 import { elementsOf, namedValues, type ElementDoc, type Manifest } from '../scripts/manifest.ts'
 import { axe, listen, settle, sideways, visit } from './pages.ts'
@@ -72,9 +73,33 @@ test.describe('the files', () => {
       if (layer === 'element') expect(elements().filter(({ cssProperties }) => cssProperties.some((each) => each.name === name)).length, name).toBeGreaterThan(0)
   })
 
+  test('the colours in the reference are the ones that the page has', async ({ page }) => {
+    const colours = namedValues().filter(({ name, layer }) => layer === 'base' && name.startsWith('--ubc-color-'))
+    expect(colours).toHaveLength(13)
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme })
+      await visit(page, 'examples/theme/own.html')
+      await page.evaluate(() => { for (const sheet of document.styleSheets) if (sheet.href!.endsWith('own.css')) sheet.disabled = true })
+      const found = await page.evaluate((all) => {
+        const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
+        const probe = document.body.appendChild(document.createElement('i'))
+        const paint = (color: string) => {
+          probe.style.color = color
+          canvas.fillStyle = getComputedStyle(probe).color
+          canvas.fillRect(0, 0, 1, 1)
+          return String(canvas.getImageData(0, 0, 1, 1).data)
+        }
+        return all.map(({ name, default: value }) => [name, paint(value), paint(`var(${name})`)] as const)
+      }, colours)
+      for (const [name, written, real] of found) expect(real, `${name}, ${colorScheme}`).toBe(written)
+    }
+  })
+
   test('each example is in the docs, and each piece of code is in a file of examples/', () => {
     const all = pages.map(read).join('')
+    // The page that shows the themes has all of their pages. It and each theme have a link.
     for (const path of examples) if (!path.startsWith('examples/themes/')) expect(all).toContain(`src="${path}"`)
+    for (const path of ['examples/themes/index.html', ...themes.map((name) => `examples/themes/${name}.css`)]) expect(read('docs/themes.html')).toContain(`href="${path}"`)
     const files = find('examples/**/*.{html,js,css}').map((path) => tidy(read(path)))
     const code = [
       ...pages.flatMap((path) => [...read(path).matchAll(/<pre><code.*?>([\s\S]*?)<\/code><\/pre>/g)].map((match) => ({ path, text: plain(match[1]!) }))),
@@ -100,11 +125,23 @@ test.describe('the files', () => {
     }
   })
 
+  test('each file that a page in docs/examples/ loads is in the package', () => {
+    const all = find('docs/examples/**/*.html')
+    expect(all.length).toBeGreaterThan(80)
+    for (const path of all) {
+      const html = read(path)
+      expect(html, path).not.toContain('"/ui/')
+      const loaded = [...html.matchAll(/<(?:link|script|iframe)\b[^>]*?\s(?:href|src)="([^"]*)"/g), ...(path.endsWith('themes/index.html') ? html.matchAll(/<a\b[^>]*?\shref="([^"]*)"/g) : [])]
+      expect(loaded.length, path).toBeGreaterThan(0)
+      for (const [, address] of loaded) expect(existsSync(join(root, new URL(address!, `http://x/${path}`).pathname)), `${path} → ${address}`).toBe(true)
+    }
+  })
+
   test('the package holds what SKILL.md and README.md point to, and nothing that is for us', () => {
     const [{ files }] = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: root, encoding: 'utf8' })) as [{ files: { path: string }[] }]
     const inside = files.map(({ path }) => path)
     expect([...new Set(inside.map((path) => path.split('/')[0]))].sort()).toEqual(['LICENSE', 'README.md', 'SKILL.md', 'custom-elements.json', 'dist', 'docs', 'package.json'])
-    for (const file of words) {
+    for (const file of [...words, 'docs/themes.html']) {
       const paths = [...read(file).matchAll(/(?:node_modules\/ubc-web-components\/|\]\()([\w./-]+)/g)].map((match) => match[1]!)
       expect(paths.length).toBeGreaterThan(0)
       for (const path of paths) expect(inside.some((each) => each === path || each.startsWith(path)), `${file} → ${path}`).toBe(true)
@@ -213,6 +250,21 @@ test.describe('each example with a script of its own, on a slow network', () => 
       expect(said).toEqual([])
     })
 })
+
+for (const name of ['projector', 'laptop'])
+  test(`whole/${name}.html stays quiet when the connection breaks in the middle of the results`, async ({ page }) => {
+    const said = listen(page)
+    let isBroken = false
+    await page.exposeFunction('broke', () => { isBroken = true })
+    await page.addInitScript(() => {
+      Response.prototype.json = async () => { (window as unknown as { broke(): void }).broke(); throw new DOMException('The operation was aborted.', 'AbortError') }
+    })
+    await visit(page, `examples/whole/${name}.html`)
+    await expect.poll(() => isBroken).toBe(true)
+    await settle(page)
+    if (name === 'laptop') await expect(page.getByText('No results. Load the page again.')).toBeVisible()
+    expect(said).toEqual([])
+  })
 
 /** Shows every example of the page, because a browser loads one only when it is near. */
 const showAll = async (page: Page) => {

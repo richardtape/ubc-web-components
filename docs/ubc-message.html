@@ -75,12 +75,13 @@
 <li>If it has something new to say, change its text.</li>
 <li>Remove <code>hidden</code>: <code>message.hidden = false</code>. The message shows, and a screen reader says it.</li>
 </ol>
-<p>A <code>saved</code> message sets its own <code>hidden</code> when it goes away. So you can remove <code>hidden</code> again, each time.</p>
+<p>A <code>saved</code> message sets its own <code>hidden</code> when it goes away. So set <code>message.hidden = false</code> each time something is saved.</p>
+<p>When that message still shows, it gets 6 more seconds, and a screen reader does not say it again.</p>
 <p>A <code>failed</code> message stays. Set <code>message.hidden = true</code> before each new try. Then <code>message.hidden = false</code> says it again. <a href="app.html#fails">A whole app</a> has an example for a send that fails.</p>
 <h2 id="kinds">The four kinds</h2>
 <ul>
 <li><code>failed</code>: say what happened, and what to do now. It stays.</li>
-<li><code>saved</code>: say what is saved. It goes away after 6 seconds.</li>
+<li><code>saved</code>: say what is saved. It goes away after 6 seconds, unless it has a link or a button in it.</li>
 <li><code>empty</code>: say what will be here, and give the button that starts it. It stays.</li>
 <li><code>info</code>: say something that the person must know. It stays. This is the default.</li>
 </ul>

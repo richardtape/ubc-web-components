@@ -81,23 +81,24 @@ Then open `http://127.0.0.1:8000/docs/`. The file `custom-elements.json` has the
 
 ## Change the look
 
-Add your own stylesheet after `theme.css`, and set named values in it.
+Add your own stylesheet after `theme.css`, and set named values in it. One value, `--ubc-color-brand`, gives the colours of a department.
 
 ```css
-/* Load this after theme.css. Each colour has two parts: light-dark(for a light page, for a dark page). */
+/* Load this after theme.css. The first value gives all of the colours, in light and in dark. The second one is the corners. */
 :root {
-  --ubc-color-action: light-dark(#00703c, #9adbb8);
-  --ubc-color-focus: light-dark(#00703c, #9adbb8);
-  --ubc-header-background: light-dark(#0f3d26, #14482f);
+  --ubc-color-brand: #00703c;
   --ubc-radius: 0.75rem;
 }
 ```
 
-Then check the colours. The check needs `playwright-core` and a browser.
+Then check the colours. The check needs `playwright-core`, and Chrome or Edge.
 
 ```sh
+npm install --save-dev playwright-core
 npx ubc-check-theme own.css
 ```
+
+[Your own colours](docs/themes.html) has the steps, and four example themes to copy.
 
 ## Browsers
 

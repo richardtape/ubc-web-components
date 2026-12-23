@@ -288,8 +288,8 @@ form.addEventListener('submit', async (event) =&gt; {
 <pre><code id="code-7">const chart = document.querySelector('ubc-chart')
 async function update() {
   // When a request fails, the chart keeps its last results, and the next request comes in two seconds.
-  const answer = await fetch('results.json').catch(() =&gt; undefined)
-  if (answer?.ok) chart.rows = await answer.json()
+  const rows = await fetch('results.json').then((r) =&gt; r.ok &amp;&amp; r.json()).catch(() =&gt; {})
+  if (rows) chart.rows = rows
 }
 update()
 setInterval(update, 2000)</code></pre>
@@ -333,8 +333,8 @@ table.columns = [
   { key: 'label', label: 'Answer', name: true },
   { key: 'count', label: 'People', number: true },
 ]
-const answer = await fetch('results.json').catch(() =&gt; ({}))
-if (answer.ok) table.rows = await answer.json()
+const rows = await fetch('results.json').then((r) =&gt; r.ok &amp;&amp; r.json()).catch(() =&gt; {})
+if (rows) table.rows = rows
 else document.querySelector('ubc-message').hidden = false</code></pre>
 </figure>
 </details>
@@ -346,6 +346,7 @@ else document.querySelector('ubc-message').hidden = false</code></pre>
 <li>Set the property again: <code>rows</code> or <code>items</code>. The focus, the selection and the scroll position stay.</li>
 <li>Do not replace the HTML around a form while a person types. The person loses the words and the focus.</li>
 <li>Do not load the whole page again on a timer.</li>
+<li>Put a form above the data that changes. A list that grows above the form pushes the form down while a person types.</li>
 </ul>
 
 <h2 id="secrets">What a page must never have</h2>

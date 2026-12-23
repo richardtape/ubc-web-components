@@ -1,0 +1,6 @@
+/* A bright colour, in the place where it can be: behind dark words. Links and buttons get a darker shade of it on a light page. */
+:root {
+  --ubc-color-brand: #8bc34a;
+  --ubc-header-background: #8bc34a;
+  --ubc-header-text: #142800;
+}

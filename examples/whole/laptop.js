@@ -3,6 +3,6 @@ table.columns = [
   { key: 'label', label: 'Answer', name: true },
   { key: 'count', label: 'People', number: true },
 ]
-const answer = await fetch('results.json').catch(() => ({}))
-if (answer.ok) table.rows = await answer.json()
+const rows = await fetch('results.json').then((r) => r.ok && r.json()).catch(() => {})
+if (rows) table.rows = rows
 else document.querySelector('ubc-message').hidden = false

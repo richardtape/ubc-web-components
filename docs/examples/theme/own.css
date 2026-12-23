@@ -1,7 +1,5 @@
-/* Load this after theme.css. Each colour has two parts: light-dark(for a light page, for a dark page). */
+/* Load this after theme.css. The first value gives all of the colours, in light and in dark. The second one is the corners. */
 :root {
-  --ubc-color-action: light-dark(#00703c, #9adbb8);
-  --ubc-color-focus: light-dark(#00703c, #9adbb8);
-  --ubc-header-background: light-dark(#0f3d26, #14482f);
+  --ubc-color-brand: #00703c;
   --ubc-radius: 0.75rem;
 }

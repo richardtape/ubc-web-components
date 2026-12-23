@@ -15,13 +15,13 @@ app.use('/ui', express.static(assetsDir))
 | Phone or laptop page | `ubc-app`; many pages: `layout="side"` |
 | Projector page | `ubc-stage` |
 | Count for each answer | `ubc-chart`: `rows` = `[{label, count}]` |
-| What people wrote | `ubc-cards`: `items` = `[{id, text, by, hidden}]`. Projector: the newest 8 only |
-| Records to sort | `ubc-table` around a `<table>`. For text and numbers alone: `columns`, `rows` |
+| What people wrote | `ubc-cards`: `items` = `[{id, text, by, hidden}]`. Projector: the newest 8 |
+| Records to sort | `ubc-table` around a `<table>`. No links in cells: `columns`, `rows` |
 | Saved, failed, nothing yet | `ubc-message kind="saved\|failed\|empty"` around the words. Set `hidden = true` before each try, `false` to show it |
 | Choose; show a marked quiz | `ubc-choice kind="one\|many\|rating"`. Marks: read `ubc-choice.html` |
 | Write an answer | `ubc-writing name="…" max="500"` around `<label>` and `<textarea>` |
 
-`node_modules/ubc-web-components/docs/` has a page for each element. `app.html` is a whole app.
+`node_modules/ubc-web-components/docs/` has a page for each element. `app.html`: a whole app.
 
 Phone:
 ```html
@@ -69,11 +69,11 @@ table.columns = [
   { key: 'label', label: 'Answer', name: true },
   { key: 'count', label: 'People', number: true },
 ]
-const answer = await fetch('results.json').catch(() => ({}))
-if (answer.ok) table.rows = await answer.json()
+const rows = await fetch('results.json').then((r) => r.ok && r.json()).catch(() => {})
+if (rows) table.rows = rows
 else document.querySelector('ubc-message').hidden = false
 ```
-Projector, after the same head. Its script sets `rows` every two seconds:
+Projector, after the same head. Its script sets `rows` every 2 seconds:
 ```html
 <script type="module" src="projector.js"></script>
 <ubc-stage>
@@ -82,14 +82,14 @@ Projector, after the same head. Its script sets `rows` every two seconds:
   <p slot="aside">Join at <strong>poll.example.ca</strong></p>
 </ubc-stage>
 ```
-To hide cards: `<ubc-cards moderate>` on the presenter's page only. On `ubc-hide`, save `event.detail` (`{id, hidden}`). Set `items` again.
+To hide cards: `<ubc-cards moderate>` on the presenter's page only. On `ubc-hide`, save its `detail` (`{id, hidden}`). Set `items` again.
 
-Department colour: after `theme.css`, load `own.css` with `:root { --ubc-color-brand: #00703c }`. Run `npx ubc-check-theme own.css`.
+Department colour: after `theme.css`, load `own.css` with `:root { --ubc-color-brand: #00703c }`. Run `npm i -D playwright-core`, `npx ubc-check-theme own.css`. See `themes.html`.
 
 ## Mistakes
-1. A full bar is the sum. For 24 places in each row, set `total="24"`. When people can choose several, set the number of people.
+1. A full bar is the sum. For 24 places in each row, set `total="24"`. If people choose several, set the number of people.
 2. Data as an attribute. Set the property: the whole list, each time.
-3. `ubc-stage` in `ubc-app`. It is alone. Write the public address to join. Do not read it from `location`.
+3. `ubc-stage` in `ubc-app`. It is alone. Write the public address to join, not `location`.
 4. Secrets. Never send a right answer to a page that asks, or a hidden card to the class.
 5. Unsafe HTML. On the server, escape people's words.
-6. New HTML around a form while a person types. The words are lost.
+6. New HTML around a form while a person types. Words are lost.

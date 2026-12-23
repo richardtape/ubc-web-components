@@ -8,7 +8,7 @@
 </ul>
 <h2 id="smallest">The smallest example</h2>
 <!-- live cards/smallest.html wide | Two questions -->
-<p>An <code>id</code> is a string or a number. Give each card its own, and keep it the same each time.</p>
+<p>An <code>id</code> is a string or a number. Give each card its own, and keep it the same each time. <code>1</code> and <code>"1"</code> are the same id.</p>
 <h2 id="hide">Hide a card</h2>
 <p>Write <code>moderate</code> only on the page of the presenter. Each card then has a Hide or a Show button.</p>
 <ol>
@@ -17,6 +17,10 @@
 <li>Set <code>items</code> to the new list from your server. The card changes only then.</li>
 </ol>
 <p>Keep a hidden card in the list of the presenter, with <code>hidden: true</code>. If you remove it, the presenter cannot show it again.</p>
+<ul>
+<li>A card shows when <code>hidden</code> is <code>false</code>, <code>0</code>, <code>null</code> or not there. Any other value hides it, also the text <code>"false"</code>.</li>
+<li>When items have the same id and one of them is hidden, all of them are hidden.</li>
+</ul>
 <!-- live cards/presenter.html wide | The page of the presenter -->
 <h2 id="projector">On a projector</h2>
 <ul>

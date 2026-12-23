@@ -9,12 +9,12 @@
 <li>Check the colours: <code>npx ubc-check-theme own.css</code>.</li>
 </ol>
 <!-- code theme/own.css -->
-<p><a href="themes.html">Your own colours</a> shows a page with these values, and tells how to use the colours of your department.</p>
+<p>The check needs <code>playwright-core</code>. <a href="themes.html">Your own colours</a> shows a page with these values, and has each step of the check.</p>
 <p>Do not copy or edit <code>theme.css</code>. Your rules always win over it, because all of its rules are in the layer <code>ubc</code>.</p>
 <p>Do not write a colour in your own rules. Write a named value, such as <code>var(--ubc-color-action)</code>. Then light and dark both work.</p>
 
 <h2 id="dark">Light and dark</h2>
-<p>A page follows the light or dark setting of the computer. A colour has two parts: <code>light-dark(the light colour, the dark colour)</code>.</p>
+<p>A page follows the light or dark setting of the computer. A colour can have two parts: <code>light-dark(the light colour, the dark colour)</code>.</p>
 <ul>
 <li>Write <code>color-scheme: light</code> in <code>:root</code> for a page that is always light.</li>
 <li>Write <code>&lt;ubc-stage scheme="dark"&gt;</code> for a dark projector page. A stage is light without it.</li>
