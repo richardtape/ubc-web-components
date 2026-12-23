@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-> **Status: written 2026-12-22 for Rich to approve. Nothing here is built.** It starts after `0.1.0`. Task 0 checks it against `0.1.0` first.
+> **Status: written 2026-12-22 and approved by Rich the same day. Nothing here is built.** It starts after `0.1.0`. Task 0 checks it against `0.1.0` first.
 
 **Goal:** Maths in LaTeX, molecules in SMILES and diagrams in Mermaid, drawn inside a class app under the strict policy, and equal for a person who cannot see them.
 
@@ -24,6 +24,8 @@
 **All three kinds are feasible to the standard**, by the route below. Several well-known libraries are not. Two things are still unproved: how real screen readers read our maths, and Mermaid 13, which was six days old when this was written.
 
 ## Decisions for Rich
+
+> **Approved 2026-12-22.** Rich: *"yes to all the recommendations in the three plans"*. D1 to D6 stand as recommended. Building starts after `0.1.0` is finished, with Task 0.
 
 | | Question | Recommended | What it costs |
 |---|---|---|---|

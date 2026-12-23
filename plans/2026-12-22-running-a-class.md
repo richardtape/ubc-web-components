@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-> **Status: written 2026-12-22 for Rich to approve. Nothing here is built.** It starts after `0.1.0`. Task 0 checks it against `0.1.0` first.
+> **Status: written 2026-12-22 and approved by Rich the same day. Nothing here is built.** It starts after `0.1.0`. Task 0 checks it against `0.1.0` first.
 
 **Goal:** The five things a class app needs around its questions: booking a time, joining from the back row, handing in files, showing where a person is, and keeping time fairly.
 
@@ -50,6 +50,8 @@ Sizes are budgets, compressed. The total is **5.5 KB**. On 2026-12-22, base, app
 **Not checked:** a real phone, camera, projector or screen reader; a laptop that sleeps; how an iPhone converts its photos; Safari on an iPhone; the time zone data in Manifest's own Node image; the Mongo rules below against a real Mongo.
 
 ## Decisions for Rich
+
+> **Approved 2026-12-22.** Rich: *"yes to all the recommendations in the three plans"*. D1 to D6 stand as recommended. Building starts after `0.1.0` is finished, with Task 0.
 
 | | Question | Recommended | What it costs |
 |---|---|---|---|

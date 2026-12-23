@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-> **Status: written 2026-12-22 for Rich to approve. Nothing here is built.** It starts after `0.1.0`. Task 0 checks it against `0.1.0` first.
+> **Status: written 2026-12-22 and approved by Rich the same day. Nothing here is built.** It starts after `0.1.0`. Task 0 checks it against `0.1.0` first.
 
 **Goal:** A class app can show a conversation, long text and sources that are safe, honest and comfortable to read, also while a reply is still arriving.
 
@@ -23,6 +23,8 @@
 | Weekly readings, and written feedback on an assignment | Prose and footnotes, with no chat |
 
 ## Decisions for Rich
+
+> **Approved 2026-12-22.** Rich: *"yes to all the recommendations in the three plans"*. D1 to D6 stand as recommended. Building starts after `0.1.0` is finished, with Task 0.
 
 | | Question | My recommendation | What it costs |
 |---|---|---|---|

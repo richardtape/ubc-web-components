@@ -39,7 +39,7 @@ What is wrong even in the better one, so you can beat it: the projector's chart 
 
 ## Global Constraints
 
-- No runtime dependency. No framework. No network request of any kind, fonts included.
+- No runtime dependency. No framework. No network request of any kind, fonts included. *(After `0.1.0`, one exception that Rich approved: `ubc-upload` sends a file to its own form's address when a person presses the button.)*
 - **Works under a strict policy**: `default-src 'self'; style-src 'self'; script-src 'self'`. So no inline style attributes or tags: styles are constructed stylesheets.
 - Element names begin `ubc-`. Named values begin `--ubc-`. Events begin `ubc-`, bubble, and cross shadow boundaries.
 - **People's text is set with `textContent` only.** No property or attribute takes HTML; rich content goes in a slot.
@@ -59,7 +59,7 @@ What is wrong even in the better one, so you can beat it: the projector's chart 
 - **An app adjusts it by adding its own stylesheet.** Everything in `theme.css` is in `@layer ubc`, so an app's ordinary rules win whatever their order or specificity. Light and dark come from `light-dark()` and `color-scheme`, so one overriding line can set both.
 - **Tables have zebra stripes by default**, and their **first row and first column can each look different** (after seeing `6ea639f`). The stripe and both headings are named values. Headings are chosen by meaning, `th scope="col"` and `th scope="row"`, never by position. Task 5.
 - **Marked answers** are in this version: `ubc-choice` shows right, partly right or wrong, with an explanation. Task 6.
-- **Three more plans are written beside this one**, for Rich to approve before anything in them is built: chat with prose and citations; specialist content (maths, diagrams, molecules); running a class. They are built after `0.1.0`.
+- **Three more plans are written beside this one**, and Rich approved all three on 2026-12-22: chat with prose and citations; specialist content (maths, diagrams, molecules); running a class. They are built after `0.1.0`.
 - **Example themes** prove that different designs are possible: Task 8.
 
 ## Review Focus
