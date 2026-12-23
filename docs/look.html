@@ -66,7 +66,7 @@
 </ul>
 
 <h2 id="html">Ordinary HTML</h2>
-<p>These already have the look, with no class and no element of ours: headings, links, buttons, inputs, tables and dialogs.</p>
+<p>These already have the look, with no class and no element of ours: headings, links, buttons, inputs, tables and dialogs. <a href="#text">Long text</a> has it too.</p>
 <ul>
 <li><code>&lt;button&gt;</code> is the main button. Use one on a page.</li>
 <li><code>&lt;button class="quiet"&gt;</code> is for each other thing to press.</li>
@@ -166,6 +166,272 @@
 </details>
 </section>
 
+
+<h2 id="text">Long text</h2>
+<p>Lists, quotations, code, pictures and small headings also have the look. Write ordinary HTML. The text needs no class around it.</p>
+<ul>
+<li>Write <code>&lt;aside class="callout"&gt;</code> for something to notice. Start it with a few words in <code>&lt;strong&gt;</code> that say what it is.</li>
+<li>Write <code>&lt;aside class="callout warn"&gt;</code> when it needs care. The words must say so, because a colour alone does not.</li>
+<li>Put a picture or a quotation in a <code>&lt;figure&gt;</code> to give it a <code>&lt;figcaption&gt;</code>.</li>
+<li>Long lines in <code>&lt;pre&gt;</code> go to a new line. They do not scroll.</li>
+<li>For a page that is only for reading, make the words larger and the lines shorter. The example does it with named values.</li>
+</ul>
+<section class="example">
+<h3>A weekly reading</h3>
+<div class="live wide"><iframe src="examples/prose/reading.html" title="Example: A weekly reading" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/prose/reading.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>reading.html</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy reading.html" hidden>Copy</button></figcaption>
+<pre><code id="code-3">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Why ice matters, Climate and society&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;page.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;main&gt;
+    &lt;h1&gt;Why ice matters&lt;/h1&gt;
+    &lt;p&gt;Reading for week 3. It takes about ten minutes.&lt;/p&gt;
+
+    &lt;p&gt;Ice is bright, and the sea is dark. That one difference is a large part of why the Arctic warms faster than the rest of the planet. This week we follow the sunlight: where it lands, how much of it goes back to space, and what happens when the ice that sent it back is gone.&lt;/p&gt;
+    &lt;p&gt;You need two ideas from last week, the energy balance and the greenhouse effect. If either one feels unsure, &lt;a href=&quot;#words&quot;&gt;start with the words at the end&lt;/a&gt;.&lt;/p&gt;
+
+    &lt;aside class=&quot;callout&quot;&gt;
+      &lt;p&gt;&lt;strong&gt;Before class&lt;/strong&gt;&lt;/p&gt;
+      &lt;p&gt;Bring one question that this reading did not answer. We start with those.&lt;/p&gt;
+    &lt;/aside&gt;
+
+    &lt;h2&gt;Bright ice, dark water&lt;/h2&gt;
+    &lt;p&gt;The share of sunlight that a surface reflects is its &lt;strong&gt;albedo&lt;/strong&gt;. A perfect mirror has an albedo of 1. Fresh snow comes close to 0.9. The open sea is near 0.06, so it takes in almost all of the light that reaches it.&lt;/p&gt;
+
+    &lt;figure&gt;
+      &lt;img src=&quot;ice.svg&quot; width=&quot;720&quot; height=&quot;360&quot; alt=&quot;Two equal beams of sunlight. One lands on snow and most of it goes back up. The other lands on open sea and only a thin line goes back.&quot;&gt;
+      &lt;figcaption&gt;The same sunlight on two surfaces. Each arrow is as wide as its share of the light.&lt;/figcaption&gt;
+    &lt;/figure&gt;
+
+    &lt;p&gt;So when sea ice melts, the surface does not change a little. It changes from one of the brightest on Earth to one of the darkest.&lt;/p&gt;
+
+    &lt;div class=&quot;table-scroll&quot; role=&quot;region&quot; aria-label=&quot;How much light each surface reflects&quot; tabindex=&quot;0&quot;&gt;
+      &lt;table&gt;
+        &lt;caption&gt;Typical values. The height of the sun changes them too.&lt;/caption&gt;
+        &lt;thead&gt;
+          &lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;Surface&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Albedo&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Light it reflects&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;What makes it darker&lt;/th&gt;&lt;/tr&gt;
+        &lt;/thead&gt;
+        &lt;tbody&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Fresh snow&lt;/th&gt;&lt;td&gt;0.8 to 0.9&lt;/td&gt;&lt;td&gt;Most&lt;/td&gt;&lt;td&gt;Age, melting, dust and soot&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Bare sea ice&lt;/th&gt;&lt;td&gt;0.5 to 0.7&lt;/td&gt;&lt;td&gt;More than half&lt;/td&gt;&lt;td&gt;Ponds of meltwater&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Desert sand&lt;/th&gt;&lt;td&gt;0.4&lt;/td&gt;&lt;td&gt;Less than half&lt;/td&gt;&lt;td&gt;Rain&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Conifer forest&lt;/th&gt;&lt;td&gt;0.1&lt;/td&gt;&lt;td&gt;Little&lt;/td&gt;&lt;td&gt;It is dark already&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Open sea&lt;/th&gt;&lt;td&gt;0.06&lt;/td&gt;&lt;td&gt;Very little&lt;/td&gt;&lt;td&gt;It is dark already&lt;/td&gt;&lt;/tr&gt;
+        &lt;/tbody&gt;
+      &lt;/table&gt;
+    &lt;/div&gt;
+
+    &lt;h2&gt;The loop&lt;/h2&gt;
+    &lt;p&gt;A &lt;strong&gt;feedback&lt;/strong&gt; is a change that comes back to its own cause. Ice gives us the clearest example:&lt;/p&gt;
+    &lt;ol&gt;
+      &lt;li&gt;The air warms, and some sea ice melts.&lt;/li&gt;
+      &lt;li&gt;Dark water takes the place of bright ice.&lt;/li&gt;
+      &lt;li&gt;The water takes in more sunlight, and warms.&lt;/li&gt;
+      &lt;li&gt;Warm water melts more ice, so we are back at the start.&lt;/li&gt;
+    &lt;/ol&gt;
+    &lt;p&gt;We call this a positive feedback. &lt;mark&gt;Positive does not mean good. It means that the loop makes the first change larger.&lt;/mark&gt; A negative feedback makes the first change smaller.&lt;/p&gt;
+
+    &lt;h3&gt;Other loops to know&lt;/h3&gt;
+    &lt;ul&gt;
+      &lt;li&gt;Loops that make warming larger
+        &lt;ul&gt;
+          &lt;li&gt;Water vapour. Warm air can hold more of it, and it is a greenhouse gas.&lt;/li&gt;
+          &lt;li&gt;Frozen ground. When it thaws, microbes break down old plants, and that lets out two gases:
+            &lt;ul&gt;
+              &lt;li&gt;carbon dioxide, where the ground is dry&lt;/li&gt;
+              &lt;li&gt;methane, where it is wet&lt;/li&gt;
+            &lt;/ul&gt;
+          &lt;/li&gt;
+        &lt;/ul&gt;
+      &lt;/li&gt;
+      &lt;li&gt;Loops that make warming smaller
+        &lt;ul&gt;
+          &lt;li&gt;Heat to space. A warmer planet gives off more heat. This is the loop that keeps the climate stable.&lt;/li&gt;
+        &lt;/ul&gt;
+      &lt;/li&gt;
+    &lt;/ul&gt;
+
+    &lt;h3&gt;An old idea, well said&lt;/h3&gt;
+    &lt;p&gt;The physicist John Tyndall measured how water vapour holds heat in the 1860s. He wanted his readers to feel what it does for them every night:&lt;/p&gt;
+    &lt;figure&gt;
+      &lt;blockquote&gt;Aqueous vapour is a blanket, more necessary to the vegetable life of England than clothing is to man. Remove for a single summer-night the aqueous vapour from the air which overspreads this country, and you would assuredly destroy every plant capable of being destroyed by a freezing temperature.&lt;/blockquote&gt;
+      &lt;figcaption&gt;John Tyndall, &lt;cite&gt;Heat Considered as a Mode of Motion&lt;/cite&gt;&lt;/figcaption&gt;
+    &lt;/figure&gt;
+    &lt;p&gt;When he writes &lt;q&gt;vegetable life&lt;/q&gt;, he means all plants, and not only the ones that we eat.&lt;/p&gt;
+
+    &lt;hr&gt;
+
+    &lt;h2&gt;Try it yourself&lt;/h2&gt;
+    &lt;p&gt;About 30% of all sunlight goes back to space, so the albedo of the whole Earth is 0.30. This short program finds the temperature that balances the rest. It leaves out the greenhouse effect.&lt;/p&gt;
+    &lt;pre&gt;&lt;code&gt;sunlight = 1361   # watts per square metre
+sigma = 5.67e-8   # the Stefan-Boltzmann constant
+
+def temperature(albedo):
+    absorbed = sunlight * (1 - albedo) / 4
+    return (absorbed / sigma) ** 0.25
+
+print(round(temperature(0.30), 1), &quot;kelvin now, and&quot;, round(temperature(0.29), 1), &quot;kelvin if the Earth were a little darker&quot;)&lt;/code&gt;&lt;/pre&gt;
+    &lt;p&gt;Paste it into a notebook and press &lt;kbd&gt;Shift&lt;/kbd&gt; + &lt;kbd&gt;Enter&lt;/kbd&gt;. Then change &lt;code&gt;0.29&lt;/code&gt; to a value of your own. A change of only 0.01 in &lt;code&gt;albedo&lt;/code&gt; moves the answer by almost one degree.&lt;/p&gt;
+
+    &lt;aside class=&quot;callout warn&quot;&gt;
+      &lt;p&gt;&lt;strong&gt;Take care with this number&lt;/strong&gt;&lt;/p&gt;
+      &lt;p&gt;The program says 254.6 kelvin, or about −19 °C. The real average is near 15 °C. The greenhouse effect makes the difference, so do not use this result as the temperature of the ground.&lt;/p&gt;
+    &lt;/aside&gt;
+
+    &lt;h3&gt;Questions for Thursday&lt;/h3&gt;
+    &lt;p&gt;We talk about these on &lt;del&gt;Tuesday&lt;/del&gt; Thursday. The room is the same.&lt;/p&gt;
+    &lt;h4&gt;Question 1. Does melting sea ice raise the sea?&lt;/h4&gt;
+    &lt;p&gt;Say yes or no, and give your reason in two sentences.&lt;/p&gt;
+    &lt;h5&gt;A hint&lt;/h5&gt;
+    &lt;p&gt;Put an ice cube in a glass and fill the glass to the top. Watch what happens as the ice melts.&lt;/p&gt;
+    &lt;h6&gt;Still not sure?&lt;/h6&gt;
+    &lt;p&gt;Think about where the ice is before it melts. Floating ice already pushes water aside. Ice on land does not.&lt;/p&gt;
+    &lt;h4&gt;Question 2. Why is the effect small in winter?&lt;/h4&gt;
+    &lt;p&gt;Look again at the first step of the loop, and at what the Arctic does not have in December.&lt;/p&gt;
+
+    &lt;h2 id=&quot;words&quot;&gt;Words to know&lt;/h2&gt;
+    &lt;dl&gt;
+      &lt;dt&gt;Albedo&lt;/dt&gt;
+      &lt;dd&gt;The share of sunlight that a surface reflects, from 0 to 1.&lt;/dd&gt;
+      &lt;dt&gt;Energy balance&lt;/dt&gt;
+      &lt;dd&gt;The state in which a planet gives off as much energy as it takes in. Its temperature then stays the same.&lt;/dd&gt;
+      &lt;dt&gt;Greenhouse effect&lt;/dt&gt;
+      &lt;dd&gt;Gases in the air take in heat from the ground and send part of it back. So the ground is warmer than sunlight alone would make it.&lt;/dd&gt;
+      &lt;dt&gt;Feedback&lt;/dt&gt;
+      &lt;dd&gt;A change that comes back to its own cause, and makes it larger or smaller.&lt;/dd&gt;
+    &lt;/dl&gt;
+  &lt;/main&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>page.css</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy page.css" hidden>Copy</button></figcaption>
+<pre><code id="code-4">/* A page that is only for reading: one column in the middle, larger words, and more space between the lines.
+   A line of 32em has about 68 letters. */
+:root {
+  --ubc-text-s: 1rem;
+  --ubc-text-m: 1.125rem;
+  --ubc-text-l: 1.625rem;
+  --ubc-line-height: 1.6;
+  --ubc-prose-width: 32em;
+  --ubc-page-width: 32em;
+  --ubc-code-font: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>Comments on an assignment</h3>
+<div class="live wide"><iframe src="examples/prose/feedback.html" title="Example: Comments on an assignment" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/prose/feedback.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>feedback.html</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy feedback.html" hidden>Copy</button></figcaption>
+<pre><code id="code-5">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Comments on your first draft, Climate and society&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;page.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;main&gt;
+    &lt;h1&gt;Comments on your first draft&lt;/h1&gt;
+    &lt;p&gt;For Mei Tanaka, from Dr. Lee. Assignment 1, &lt;cite&gt;Explain one feedback to a friend&lt;/cite&gt;.&lt;/p&gt;
+
+    &lt;p&gt;Mei, this is a clear draft with a real idea in it. You chose the ice feedback, and you explain it with the frozen lake behind your grandmother’s house. I could see it. Keep that lake.&lt;/p&gt;
+    &lt;p&gt;The main thing to change is the order. Your best sentence is on the second page, and your reader needs it on the first.&lt;/p&gt;
+
+    &lt;aside class=&quot;callout&quot;&gt;
+      &lt;p&gt;&lt;strong&gt;What to do next&lt;/strong&gt;&lt;/p&gt;
+      &lt;p&gt;Change the three things below and send the second draft by Friday, January 29. You do not need to start again.&lt;/p&gt;
+    &lt;/aside&gt;
+
+    &lt;h2&gt;What works&lt;/h2&gt;
+    &lt;ul&gt;
+      &lt;li&gt;&lt;strong&gt;The example is yours.&lt;/strong&gt; A friend who has never seen the Arctic can still picture dark water beside white ice.&lt;/li&gt;
+      &lt;li&gt;&lt;strong&gt;You explain the word before you use it.&lt;/strong&gt; Albedo arrives after the lake, when I already know why I need it.&lt;/li&gt;
+      &lt;li&gt;&lt;strong&gt;You say what you left out.&lt;/strong&gt; One honest line about clouds makes me trust the rest.&lt;/li&gt;
+    &lt;/ul&gt;
+
+    &lt;h2&gt;Three things to change&lt;/h2&gt;
+
+    &lt;h3&gt;Start with the loop&lt;/h3&gt;
+    &lt;p&gt;This is from your second page:&lt;/p&gt;
+    &lt;blockquote&gt;
+      &lt;p&gt;The lake does not only melt because it is warm. It gets warm because it is melting.&lt;/p&gt;
+    &lt;/blockquote&gt;
+    &lt;p&gt;That is the whole assignment in two sentences. Move it to the top. Then use the lake to show that it is true.&lt;/p&gt;
+
+    &lt;h3&gt;Check what “positive” means&lt;/h3&gt;
+    &lt;p&gt;On page 3 you write that a positive feedback is &lt;q&gt;good news for the climate&lt;/q&gt;. In everyday words that makes sense, but here &lt;mark&gt;positive means only that the change gets larger&lt;/mark&gt;. A small edit is enough:&lt;/p&gt;
+    &lt;blockquote&gt;
+      &lt;p&gt;This is a positive feedback, &lt;del&gt;so it is good news for the climate&lt;/del&gt; which means that a little melting leads to more.&lt;/p&gt;
+    &lt;/blockquote&gt;
+
+    &lt;h3&gt;Show where the number comes from&lt;/h3&gt;
+    &lt;p&gt;You say that open water takes in &lt;q&gt;over 90%&lt;/q&gt; of the sunlight. That is right, and a reader will want to check it. Do these in order:&lt;/p&gt;
+    &lt;ol&gt;
+      &lt;li&gt;Find the number in the reading for week 3, or in a source of your own.&lt;/li&gt;
+      &lt;li&gt;Put the author and the year after the sentence, like this: &lt;code&gt;(Author, year)&lt;/code&gt;.&lt;/li&gt;
+      &lt;li&gt;Add the full source to your list at the end.&lt;/li&gt;
+    &lt;/ol&gt;
+
+    &lt;aside class=&quot;callout warn&quot;&gt;
+      &lt;p&gt;&lt;strong&gt;One source is missing&lt;/strong&gt;&lt;/p&gt;
+      &lt;p&gt;The graph on page 2 has no source. Add one, or take the graph out. I cannot give a final grade to a draft with a picture that is not credited.&lt;/p&gt;
+    &lt;/aside&gt;
+
+    &lt;h2&gt;Where the draft is now&lt;/h2&gt;
+    &lt;dl&gt;
+      &lt;dt&gt;The idea: strong&lt;/dt&gt;
+      &lt;dd&gt;The loop is correct, and it is complete.&lt;/dd&gt;
+      &lt;dt&gt;The explanation: nearly there&lt;/dt&gt;
+      &lt;dd&gt;It will be strong when the loop comes first.&lt;/dd&gt;
+      &lt;dt&gt;The sources: needs work&lt;/dt&gt;
+      &lt;dd&gt;Two numbers and one graph need a source.&lt;/dd&gt;
+    &lt;/dl&gt;
+    &lt;p&gt;If a comment here is not clear, come to my office hour on Tuesday at 14:00. Bring the draft, and we can move the paragraphs together.&lt;/p&gt;
+  &lt;/main&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>page.css</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy page.css" hidden>Copy</button></figcaption>
+<pre><code id="code-6">/* A page that is only for reading: one column in the middle, larger words, and more space between the lines.
+   A line of 32em has about 68 letters. */
+:root {
+  --ubc-text-s: 1rem;
+  --ubc-text-m: 1.125rem;
+  --ubc-text-l: 1.625rem;
+  --ubc-line-height: 1.6;
+  --ubc-prose-width: 32em;
+  --ubc-page-width: 32em;
+  --ubc-code-font: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2 id="tables">Tables</h2>
 <section class="example">
 <h3>Ordinary tables with their own look</h3>
 <div class="live wide"><iframe src="examples/theme/tables.html" title="Example: Ordinary tables with their own look" loading="lazy"></iframe></div>
@@ -173,8 +439,8 @@
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>tables.html</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy tables.html" hidden>Copy</button></figcaption>
-<pre><code id="code-3">&lt;!doctype html&gt;
+<figcaption><span>tables.html</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy tables.html" hidden>Copy</button></figcaption>
+<pre><code id="code-7">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -315,8 +581,8 @@
 &lt;/html&gt;</code></pre>
 </figure>
 <figure class="code">
-<figcaption><span>tables.css</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy tables.css" hidden>Copy</button></figcaption>
-<pre><code id="code-4">/* Three tables with a look of their own. Only named values change.
+<figcaption><span>tables.css</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy tables.css" hidden>Copy</button></figcaption>
+<pre><code id="code-8">/* Three tables with a look of their own. Only named values change.
    To change every table of an app, set the values on :root. */
 .strong-headings {
   --ubc-table-first-row-background: light-dark(#002145, #2b5a8e);
@@ -341,8 +607,8 @@
 }</code></pre>
 </figure>
 <figure class="code">
-<figcaption><span>tables.css</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy tables.css" hidden>Copy</button></figcaption>
-<pre><code id="code-5">/* Three tables with a look of their own. Only named values change.
+<figcaption><span>tables.css</span> <button type="button" class="quiet" data-copy="code-9" aria-label="Copy tables.css" hidden>Copy</button></figcaption>
+<pre><code id="code-9">/* Three tables with a look of their own. Only named values change.
    To change every table of an app, set the values on :root. */
 .strong-headings {
   --ubc-table-first-row-background: light-dark(#002145, #2b5a8e);
@@ -416,8 +682,14 @@
 <tr><th scope="row"><code>--ubc-heading-width</code></th><td>The widest that h1 becomes before it goes to a new line.</td><td><code>24ch</code></td></tr>
 <tr><th scope="row"><code>--ubc-heading-weight</code></th><td>The weight of h1.</td><td><code>800</code></td></tr>
 <tr><th scope="row"><code>--ubc-heading-letter-spacing</code></th><td>The letter spacing of h1.</td><td><code>-0.028em</code></td></tr>
-<tr><th scope="row"><code>--ubc-subheading-weight</code></th><td>The weight of h2 and h3.</td><td><code>var(--ubc-heading-weight, 800)</code></td></tr>
-<tr><th scope="row"><code>--ubc-subheading-letter-spacing</code></th><td>The letter spacing of h2 and h3.</td><td><code>-0.01em</code></td></tr>
+<tr><th scope="row"><code>--ubc-subheading-weight</code></th><td>The weight of h2 to h6.</td><td><code>var(--ubc-heading-weight, 800)</code></td></tr>
+<tr><th scope="row"><code>--ubc-subheading-letter-spacing</code></th><td>The letter spacing of h2 to h6.</td><td><code>-0.01em</code></td></tr>
+<tr><th scope="row"><code>--ubc-prose-width</code></th><td>The widest that a line of text becomes: a paragraph, an item of a list, a quotation or code.</td><td><code>68ch</code></td></tr>
+<tr><th scope="row"><code>--ubc-code-font</code></th><td>The typeface of code and of keys.</td><td><code>ui-monospace, monospace</code></td></tr>
+<tr><th scope="row"><code>--ubc-code-background</code></th><td>The background of code.</td><td><code>var(--ubc-color-surface)</code></td></tr>
+<tr><th scope="row"><code>--ubc-quote-edge</code></th><td>The line beside a quotation.</td><td><code>var(--ubc-color-line)</code></td></tr>
+<tr><th scope="row"><code>--ubc-callout-background</code></th><td>The background of a callout.</td><td><code>var(--ubc-color-surface)</code></td></tr>
+<tr><th scope="row"><code>--ubc-callout-edge</code></th><td>The thick line at the start of a callout. With class=&quot;callout warn&quot; it is always --ubc-color-warn.</td><td><code>var(--ubc-color-action)</code></td></tr>
 <tr><th scope="row"><code>--ubc-control-background</code></th><td>The background of an input.</td><td><code>var(--ubc-color-page)</code></td></tr>
 <tr><th scope="row"><code>--ubc-control-edge</code></th><td>The edge of an input and of a quiet button.</td><td><code>var(--ubc-color-control)</code></td></tr>
 <tr><th scope="row"><code>--ubc-control-edge-width</code></th><td>The thickness of that edge.</td><td><code>2px</code></td></tr>

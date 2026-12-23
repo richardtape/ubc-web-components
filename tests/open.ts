@@ -3,7 +3,7 @@ import { stripTypeScriptTypes } from 'node:module'
 import type { Page } from '@playwright/test'
 
 const root = new URL('../', import.meta.url)
-const kinds: Record<string, string> = { html: 'text/html', css: 'text/css', js: 'text/javascript', ts: 'text/javascript' }
+const kinds: Record<string, string> = { html: 'text/html', css: 'text/css', js: 'text/javascript', svg: 'image/svg+xml', ts: 'text/javascript' }
 export const policy = "default-src 'self'; style-src 'self'; script-src 'self'"
 
 /** Opens a file of this repository as a page under the strict policy. It needs no server and no port. /ui serves dist/, as in an app.
