@@ -22,3 +22,33 @@ export type Source = {
   known?: boolean
   places?: Place[]
 }
+
+/**
+ * Makes a source from data that nobody checked, or `undefined` if it has no good id and title. It copies only the parts that a
+ * source has. A wrong part is left out. `known` and `checked` count only as a real `true`. `wrong` is called for each mistake.
+ */
+export function readSource(data: unknown, wrong: (part: string) => void): Source | undefined {
+  const { id, title, by, href, known, places } = Object(data) as Record<string, unknown>
+  if (typeof id !== 'string' || !/^[\w.-]{1,64}$/.test(id)) return void wrong('id')
+  if (typeof title !== 'string' || !title.trim()) return void wrong('title')
+  const words = <Name extends string>(name: Name, value: unknown): { [name in Name]?: string } => {
+    if (typeof value === 'string') return { [name]: value } as { [name in Name]?: string }
+    if (value != null) wrong(name)
+    return {}
+  }
+  const yes = <Name extends string>(name: Name, value: unknown): { [name in Name]?: true } => {
+    if (value === true) return { [name]: true } as { [name in Name]?: true }
+    if (value != null && value !== false) wrong(name)
+    return {}
+  }
+  const source: Source = { id, title, ...words('by', by), ...words('href', href), ...yes('known', known) }
+  if (Array.isArray(places))
+    source.places = places.map((place: unknown): Place => {
+      // A mark counts the places, so a wrong place stays, with nothing in it.
+      if (typeof place !== 'object' || !place) wrong('places')
+      const { page, quote, checked } = Object(place) as Record<string, unknown>
+      return { ...words('page', page), ...words('quote', quote), ...yes('checked', checked) }
+    })
+  else if (places != null) wrong('places')
+  return source
+}
