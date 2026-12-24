@@ -80,7 +80,8 @@ function isWritten(href: string, text: string) {
       const url = readAddress(written)
       return url != null && hrefOf(written, url) === href
     }
-    if (fits(href.length) || fits(href.length - 1)) return true
+    // 2130706433 is 127.0.0.1, `:443` goes, and a `/` can come. So a long address can be a little longer or shorter than it was written.
+    for (let more = 0; more <= 12; more++) if (fits(href.length + more) || fits(href.length - more)) return true
     if (run.slice(0, 5).toLowerCase() !== href.slice(0, 5).toLowerCase() && !href.startsWith('/')) continue
     for (let length = Math.min(run.length, 400); length > 0; length--) if (fits(length)) return true
   }
