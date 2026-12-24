@@ -17,6 +17,7 @@
 <li><a href="index.html">Start</a></li>
 <li><a href="app.html">A whole app</a></li>
 <li><a href="look.html">The look</a></li>
+<li><a href="times.html">Times to book</a></li>
 <li><a href="themes.html">Your own colours</a></li>
 <li><a href="accessibility.html">Accessibility</a></li>
 </ul>
@@ -39,7 +40,7 @@
 <p class="lead">A question that a person answers with a choice: one answer, more than one, or a rating. The choices are large, for a thumb on a phone.</p>
 <h2 id="not">When not to use it</h2>
 <ul>
-<li>For more than about ten choices, use a <code>&lt;select&gt;</code> in a <code>&lt;label&gt;</code>.</li>
+<li>For more than about ten choices, use a <code>&lt;select&gt;</code> in a <code>&lt;label&gt;</code>. <a href="times.html">Times to book</a> are different.</li>
 <li>For an answer in words, use <a href="ubc-writing.html">ubc-writing</a>.</li>
 <li>Do not use it to change a page immediately. It is an answer in a form.</li>
 </ul>
@@ -189,7 +190,7 @@
 </section>
 
 <h2 id="times">Choices in groups, and choices that are not available</h2>
-<p>Write <code>disabled</code> on the input, and the reason in <code>&lt;small&gt;</code> in its label. Do not remove the choice.</p>
+<p>Write <code>disabled</code> on the input, and the reason in <code>&lt;small&gt;</code> in its label. Do not remove the choice. For times to book, fold the taken times: <a href="times.html#taken">Taken times</a> shows how.</p>
 <section class="example">
 <h3>A time to meet</h3>
 <div class="live phone"><iframe src="examples/choice/times.html" title="Example: A time to meet" loading="lazy"></iframe></div>
@@ -236,6 +237,83 @@
 </details>
 </section>
 
+<p>For many times on several days, write <code>layout="tiles"</code>, <code>"days"</code> or <code>"sheet"</code>. <a href="times.html">Times to book</a> shows each one.</p>
+<p>This <code>layout</code> is for choices in groups. It is not the <code>layout</code> of <a href="ubc-app.html">ubc-app</a>.</p>
+<p>To mark choices that go while the page is open, set <code>unavailable</code>. <a href="times.html#gone">A time that goes</a> shows how.</p>
+<h2 id="max">At most so many choices</h2>
+<p>With <code>kind="many"</code>, write <code>max</code> to limit how many a person can choose. It is for any question, not only for times.</p>
+<ul>
+<li>Say the limit in words before the first choice, such as “Choose one or two.” The element does not add these words.</li>
+<li>One choice too many shows an error, such as “Choose at most 2.” The form then does not send.</li>
+<li>No choice is disabled, so a person can change their mind.</li>
+<li>Check the number on your server too.</li>
+</ul>
+<section class="example">
+<h3>At most two topics</h3>
+<div class="live phone"><iframe src="examples/times/topics.html" title="Example: At most two topics" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/times/topics.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>topics.html</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy topics.html" hidden>Copy</button></figcaption>
+<pre><code id="code-5">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Choose two topics&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;BIOL 112 review&quot;&gt;
+    &lt;form method=&quot;post&quot; action=&quot;topics-sent.html&quot;&gt;
+      &lt;ubc-choice name=&quot;topic&quot; kind=&quot;many&quot; max=&quot;2&quot; required&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;&lt;h1&gt;Which topics should we review?&lt;/h1&gt; &lt;small&gt;Choose one or two.&lt;/small&gt;&lt;/legend&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;topic&quot; value=&quot;enzymes&quot;&gt; Enzymes&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;topic&quot; value=&quot;respiration&quot;&gt; Cellular respiration&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;topic&quot; value=&quot;photosynthesis&quot;&gt; Photosynthesis&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;topic&quot; value=&quot;division&quot;&gt; Cell division&lt;/label&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-choice&gt;
+      &lt;button&gt;Send my topics&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>The page after the topics</h3>
+<div class="live phone"><iframe src="examples/times/topics-sent.html" title="Example: The page after the topics" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/times/topics-sent.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>topics-sent.html</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy topics-sent.html" hidden>Copy</button></figcaption>
+<pre><code id="code-6">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Topics sent&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;BIOL 112 review&quot;&gt;
+    &lt;h1&gt;We have your topics&lt;/h1&gt;
+    &lt;p&gt;You can close this page, or &lt;a href=&quot;topics.html&quot;&gt;change your answer&lt;/a&gt;.&lt;/p&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
 <h2 id="marked">After the answer is marked</h2>
 <p>The server sends the question again, with <code>&lt;fieldset disabled&gt;</code> and with the result in the HTML.</p>
 <pre><code>&lt;fieldset disabled&gt;
@@ -255,8 +333,8 @@
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>marked-one.html</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy marked-one.html" hidden>Copy</button></figcaption>
-<pre><code id="code-5">&lt;!doctype html&gt;
+<figcaption><span>marked-one.html</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy marked-one.html" hidden>Copy</button></figcaption>
+<pre><code id="code-7">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -296,8 +374,8 @@
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>marked-many.html</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy marked-many.html" hidden>Copy</button></figcaption>
-<pre><code id="code-6">&lt;!doctype html&gt;
+<figcaption><span>marked-many.html</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy marked-many.html" hidden>Copy</button></figcaption>
+<pre><code id="code-8">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -344,8 +422,8 @@
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>marked-quiz.html</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy marked-quiz.html" hidden>Copy</button></figcaption>
-<pre><code id="code-7">&lt;!doctype html&gt;
+<figcaption><span>marked-quiz.html</span> <button type="button" class="quiet" data-copy="code-9" aria-label="Copy marked-quiz.html" hidden>Copy</button></figcaption>
+<pre><code id="code-9">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -430,8 +508,8 @@
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>marked-rating.html</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy marked-rating.html" hidden>Copy</button></figcaption>
-<pre><code id="code-8">&lt;!doctype html&gt;
+<figcaption><span>marked-rating.html</span> <button type="button" class="quiet" data-copy="code-10" aria-label="Copy marked-rating.html" hidden>Copy</button></figcaption>
+<pre><code id="code-10">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -468,8 +546,8 @@
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>one.html</span> <button type="button" class="quiet" data-copy="code-9" aria-label="Copy one.html" hidden>Copy</button></figcaption>
-<pre><code id="code-9">&lt;!doctype html&gt;
+<figcaption><span>one.html</span> <button type="button" class="quiet" data-copy="code-11" aria-label="Copy one.html" hidden>Copy</button></figcaption>
+<pre><code id="code-11">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -507,8 +585,8 @@
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>quiz.html</span> <button type="button" class="quiet" data-copy="code-10" aria-label="Copy quiz.html" hidden>Copy</button></figcaption>
-<pre><code id="code-10">&lt;!doctype html&gt;
+<figcaption><span>quiz.html</span> <button type="button" class="quiet" data-copy="code-12" aria-label="Copy quiz.html" hidden>Copy</button></figcaption>
+<pre><code id="code-12">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -572,8 +650,8 @@
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>sent.html</span> <button type="button" class="quiet" data-copy="code-11" aria-label="Copy sent.html" hidden>Copy</button></figcaption>
-<pre><code id="code-11">&lt;!doctype html&gt;
+<figcaption><span>sent.html</span> <button type="button" class="quiet" data-copy="code-13" aria-label="Copy sent.html" hidden>Copy</button></figcaption>
+<pre><code id="code-13">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -598,6 +676,14 @@
 <p>A question that a person answers by choosing. It makes large choices from the inputs inside it, which stay ordinary inputs: the form posts them, with the script and without it.</p>
 <p>Put a fieldset inside, with the question in its legend. A screen reader then says the question once, for the group. With no fieldset, the element is the group: name it with <code>aria-labelledby</code> or <code>aria-label</code>.</p>
 <p>To group the choices, such as times by day, put a fieldset with its own legend around each group, inside the first one. For a choice that is not available, put <code>disabled</code> on its input, and say why in <code>&lt;small&gt;</code> in its label. For a group, put <code>disabled</code> on its fieldset, and say why in its legend.</p>
+<p><strong>Times to book, and other choices in groups.</strong> <code>layout</code> shows the groups in one of three ways. It needs the groups: a fieldset with a legend around each day, inside the first fieldset. With no groups it warns. The HTML is the same for each layout, and with no script the form works in each one.</p>
+<ul>
+<li><code>tiles</code>: each day is open, in small tiles. Try this one first, because people can compare the days.</li>
+<li><code>days</code>: one line for each day. A press opens its times and closes the other day. Use it for very many times. At first the day with the chosen time is open, or the first day with a free time. The line says what is chosen in its day. A day opens by itself when the person must see something in it. A day with nothing to choose has no button, and is open.</li>
+<li><code>sheet</code>: one line for each time. Use it when each time has its own place, person or number of places.</li>
+</ul>
+<p><strong>At most so many.</strong> <code>max=&quot;2&quot;</code> with <code>kind=&quot;many&quot;</code> lets a person choose two. Nothing is disabled, because a person can change their mind. One more shows the error &quot;Choose at most 2.&quot; at once, and the form waits. The person must know the limit before the first choice, so write it in the legend: <code>&lt;small&gt;Choose one or two.&lt;/small&gt;</code>. The server checks it too.</p>
+<p><strong>A choice that is gone while a person looks.</strong> Set the property <code>unavailable</code>, a list of <code>{ value, why }</code>: <code>choice.unavailable = [{ value: '14-1045', why: 'Just taken.' }]</code>. The choice shows <code>why</code>. If the person did not choose it, it is disabled. If they did, it stays chosen, and a screen reader says it once. The form can still post it, so the server must refuse it. Give the whole list each time: a choice that is not in it is free again. A copy of the HTML, as <code>cloneNode</code> or a history snapshot makes, keeps <code>disabled</code>, so write the HTML of the choices again.</p>
 <p>In a rating, put the words of an end in <code>&lt;small&gt;</code> in its label: <code>&lt;label&gt;&lt;input …&gt; 1 &lt;small&gt;Not sure&lt;/small&gt;&lt;/label&gt;</code>.</p>
 <p><strong>After the answer is marked</strong>, the server sends the question again, with the result in the HTML:</p>
 <ul>
@@ -619,9 +705,20 @@
 <tr><th scope="row"><code>name</code></th><td><code>string</code></td><td>The name that the form posts. Give each input the same name. If one is different, the element changes it and warns.</td></tr>
 <tr><th scope="row"><code>kind</code></th><td><code>&quot;one&quot; | &quot;many&quot; | &quot;rating&quot;</code></td><td><code>one</code> and <code>rating</code> need radio buttons, and <code>many</code> needs checkboxes. A rating has at most ten numbers, on one line. The default is <code>one</code>.</td></tr>
 <tr><th scope="row"><code>required</code></th><td><code>boolean</code></td><td>The form needs an answer. For <code>many</code>, that is at least one.</td></tr>
+<tr><th scope="row"><code>layout</code></th><td><code>&quot;tiles&quot; | &quot;days&quot; | &quot;sheet&quot;</code></td><td>How to show choices in groups, such as times by day. It needs a fieldset with a legend around each group. It is not for a rating.</td></tr>
+<tr><th scope="row"><code>max</code></th><td><code>number</code></td><td>The most choices that a person can make, for <code>many</code>. Write the limit in words in the legend too.</td></tr>
 </tbody>
 </table></ubc-table>
 
+<h3 id="properties">Data</h3>
+<p>Set these in a script. They are not attributes.</p>
+<ubc-table><table aria-labelledby="properties">
+<thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>unavailable</code></th><td><code>{ value: string; why: string }[]</code></td><td><p>The choices that are gone while the page is open. A choice that nobody chose is disabled and says why. A choice that the person chose stays, says why, and is announced once. Write <code>why</code> as a whole sentence that ends with a full stop, because other words can come after it. Give the whole list each time. An empty list makes all of them free again.</p>
+</td></tr>
+</tbody>
+</table></ubc-table>
 
 
 
@@ -641,16 +738,16 @@
 <ubc-table><table aria-labelledby="own-values">
 <thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
 <tbody>
-<tr><th scope="row"><code>--ubc-choice-background</code></th><td>The background of a choice.</td><td><code>var(--ubc-color-surface)</code></td></tr>
+<tr><th scope="row"><code>--ubc-choice-background</code></th><td>The background of a choice. In layout=&quot;sheet&quot; the fallback is transparent.</td><td><code>var(--ubc-color-surface)</code></td></tr>
 <tr><th scope="row"><code>--ubc-choice-edge</code></th><td>The edge of a choice.</td><td><code>var(--ubc-control-edge, var(--ubc-color-control))</code></td></tr>
-<tr><th scope="row"><code>--ubc-choice-edge-width</code></th><td>Its thickness. Four values set each side: 0 0 1px 0 is a line below.</td><td><code>var(--ubc-control-edge-width, 2px)</code></td></tr>
-<tr><th scope="row"><code>--ubc-choice-radius</code></th><td>The corners of a choice.</td><td><code>var(--ubc-control-radius, var(--ubc-radius))</code></td></tr>
+<tr><th scope="row"><code>--ubc-choice-edge-width</code></th><td>Its thickness. Four values set each side: 0 0 1px 0 is a line below. In layout=&quot;sheet&quot; the fallback is 0px.</td><td><code>var(--ubc-control-edge-width, 2px)</code></td></tr>
+<tr><th scope="row"><code>--ubc-choice-radius</code></th><td>The corners of a choice. In layout=&quot;sheet&quot; the fallback is 0px.</td><td><code>var(--ubc-control-radius, var(--ubc-radius))</code></td></tr>
 <tr><th scope="row"><code>--ubc-choice-chosen-background</code></th><td>The background of the chosen choice.</td><td><code>var(--ubc-color-action)</code></td></tr>
 <tr><th scope="row"><code>--ubc-choice-chosen-text</code></th><td>The words of the chosen choice.</td><td><code>var(--ubc-color-on-action)</code></td></tr>
 <tr><th scope="row"><code>--ubc-choice-chosen-edge</code></th><td>The edge of the chosen choice.</td><td><code>var(--ubc-color-action)</code></td></tr>
-<tr><th scope="row"><code>--ubc-choice-chosen-edge-width</code></th><td>The thickness of that edge.</td><td><code>var(--ubc-choice-edge-width, var(--ubc-control-edge-width, 2px))</code></td></tr>
-<tr><th scope="row"><code>--ubc-choice-padding</code></th><td>The space between the edge of a choice and its words, at both ends of the line.</td><td><code>1rem</code></td></tr>
-<tr><th scope="row"><code>--ubc-choice-gap</code></th><td>The space between two choices.</td><td><code>0.625rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-choice-chosen-edge-width</code></th><td>The thickness of that edge. In layout=&quot;sheet&quot; the fallback is var(--ubc-choice-edge-width, 0px).</td><td><code>var(--ubc-choice-edge-width, var(--ubc-control-edge-width, 2px))</code></td></tr>
+<tr><th scope="row"><code>--ubc-choice-padding</code></th><td>The space between the edge of a choice and its words, at both ends of the line. A tile is small, so layout=&quot;tiles&quot; uses a quarter of it, and layout=&quot;sheet&quot; three quarters. Write the unit: 0px, not 0.</td><td><code>1rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-choice-gap</code></th><td>The space between two choices. In layout=&quot;tiles&quot; the space is 0.8 of it. In layout=&quot;sheet&quot; the fallback is 0px.</td><td><code>0.625rem</code></td></tr>
 <tr><th scope="row"><code>--ubc-choice-weight</code></th><td>The weight of the words of a choice.</td><td><code>600</code></td></tr>
 <tr><th scope="row"><code>--ubc-choice-chosen-weight</code></th><td>The weight of the words of the chosen choice.</td><td><code>var(--ubc-choice-weight, 600)</code></td></tr>
 </tbody>
@@ -673,7 +770,7 @@
 
 <h3 id="base-values">Base values that it uses</h3>
 <p>Each one changes the whole page. <a href="look.html#base">The look</a> tells what they set.</p>
-<p><code>--ubc-color-good</code>, <code>--ubc-color-warn</code>, <code>--ubc-color-bad</code>, <code>--ubc-text-m</code>, <code>--ubc-text-l</code>, <code>--ubc-space-1</code>, <code>--ubc-space-2</code>, <code>--ubc-space-3</code>, <code>--ubc-space-4</code>, <code>--ubc-space-5</code>, <code>--ubc-radius</code>, <code>--ubc-color-surface</code>, <code>--ubc-color-text</code>, <code>--ubc-color-muted</code>, <code>--ubc-color-line</code>, <code>--ubc-color-control</code>, <code>--ubc-color-action</code>, <code>--ubc-color-on-action</code>, <code>--ubc-color-focus</code></p>
+<p><code>--ubc-color-good</code>, <code>--ubc-color-warn</code>, <code>--ubc-color-bad</code>, <code>--ubc-text-m</code>, <code>--ubc-text-l</code>, <code>--ubc-space-1</code>, <code>--ubc-space-2</code>, <code>--ubc-space-3</code>, <code>--ubc-space-4</code>, <code>--ubc-space-5</code>, <code>--ubc-radius</code>, <code>--ubc-color-page</code>, <code>--ubc-color-surface</code>, <code>--ubc-color-text</code>, <code>--ubc-color-muted</code>, <code>--ubc-color-line</code>, <code>--ubc-color-control</code>, <code>--ubc-color-action</code>, <code>--ubc-color-on-action</code>, <code>--ubc-color-focus</code></p>
 </article>
 </ubc-app>
 </body>

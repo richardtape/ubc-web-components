@@ -12,6 +12,7 @@ import type { UbcWriting } from './elements/writing.ts'
 export { assetsDir } from './node.ts'
 export type { CardItem } from './elements/cards.ts'
 export type { ChartRow } from './elements/chart.ts'
+export type { UnavailableChoice } from './elements/choice.ts'
 export type { TableColumn, TableRow } from './elements/table.ts'
 export type { UbcApp, UbcCards, UbcChart, UbcChoice, UbcMessage, UbcStage, UbcTable, UbcWriting }
 

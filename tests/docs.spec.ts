@@ -167,6 +167,12 @@ test.describe('the files', () => {
     }
   })
 
+  test('the start page links to every other page of docs/ in its own text, so nothing new is only in the menu', () => {
+    const text = read('docs/index.html').split('<article>')[1]!
+    const others = pages.map((path) => path.replace('docs/', '')).filter((path) => path !== 'index.html')
+    expect(others.filter((path) => !text.includes(`href="${path}`))).toEqual([])
+  })
+
   test('the package holds SKILL.md, GUIDE.md, EXTRAS.md and what README.md points to, and nothing that is for us', () => {
     const [{ files }] = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: root, encoding: 'utf8' })) as [{ files: { path: string }[] }]
     const inside = files.map(({ path }) => path)
@@ -216,7 +222,8 @@ test.describe('the files', () => {
     expect([...sections().keys()]).toEqual(order.map((name) => `ubc-${name}`))
     expect([...sections().keys()].sort()).toEqual(coreElements().map(({ tagName }) => tagName).sort())
     for (const [name, section] of sections()) {
-      expect(section.length, name).toBeLessThanOrEqual(1650)
+      // ubc-choice also has the times to book: three layouts, a limit, and times that go.
+      expect(section.length, name).toBeLessThanOrEqual(name === 'ubc-choice' ? 2400 : 1650)
       expect(section, `${name} has an example`).toContain('```')
     }
   })
@@ -224,8 +231,8 @@ test.describe('the files', () => {
   test('each section of GUIDE.md names all that its element has, and nothing that does not exist', () => {
     /** What an app does not need, and why. */
     const leftOut: Record<string, string> = { 'ubc-refit': 'The elements send it to ubc-stage. An app does not listen for it.' }
-    /** The data of another element, in a section that shows it. */
-    const ofAnother: Record<string, string[]> = { 'ubc-stage': ['rows', 'label', 'count'] }
+    /** The data of another element, or ordinary HTML, in a section that shows it. */
+    const ofAnother: Record<string, string[]> = { 'ubc-stage': ['rows', 'label', 'count'], 'ubc-choice': ['details'] }
     const tags = elements().map(({ tagName }) => tagName)
     for (const element of coreElements()) {
       const { tagName } = element

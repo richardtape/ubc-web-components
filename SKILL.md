@@ -18,7 +18,7 @@ app.use('/ui', express.static(assetsDir))
 | What people wrote | `ubc-cards`: `items` = `[{id, text, by, lang, hidden}]`. Projector: newest 8 |
 | Records | `ubc-table` around a `<table>`. No links in cells: `columns`, `rows` |
 | Saved, failed, nothing yet | `ubc-message kind="saved\|failed\|empty"` around the words. Set `hidden = true` before each try, `false` to show |
-| Choose; marked answers | `ubc-choice kind="one\|many\|rating"`. Marks: in the guide |
+| Choose; book a time; marked answers | `ubc-choice kind="one\|many\|rating"`. Marks: in the guide |
 | Write an answer | `ubc-writing name="…" max="500"` around `<label>` and `<textarea>` |
 
 `GUIDE.md` has a section on each.

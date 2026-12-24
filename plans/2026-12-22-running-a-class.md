@@ -119,6 +119,8 @@ Task 0 is first and alone. Then three lanes, each in a worktree: **A** Task 1, t
 
 ### Task 1: Time slots
 
+> **Changed 2026-12-23.** `plans/design-times.md` holds what Rich chose. Where it differs from this task, it wins: three layouts, `max`, folded taken times, and no instructor pages.
+
 **Files:** Modify `src/elements/choice.ts`, `src/theme.css`; Create `examples/times/{choose,booked,taken,none,offer,who}.html`, `tests/class-server.ts`; Test `tests/times.spec.ts`
 
 **A list of choices, not a calendar grid.** A grid shows mostly empty cells, needs its own arrow keys, and does not fit 320 px. Radio buttons in groups by day already have a keyboard, a name and a form post. A screen reader says the day once, then each time.
@@ -153,7 +155,7 @@ unavailable: { value: string; why: string }[]     // replaces the last list; [] 
 
 **What the server checks:** the person is signed in; the slot exists, is offered to this class and has not started; a place is free; the person has no other booking on this sheet. All in one write:
 ```
-bookings: { _id: "<sheet>:<person>", place: "<slot>:<n>" }     unique index on place
+bookings: { _id: "<sheet>:<person>", place: "<sheet>:<slot>:<n>" }     unique index on place
 book or change = update that one document to place n (upsert). A duplicate key on place means n is taken: try the next n.
 ```
 So a change is one write: the old time is kept until the new one is certain. A second press finds its own booking and answers the same page. The sheet can also close at an hour; the server says so.
@@ -415,3 +417,12 @@ test('no colour or shape changes more than once a second, and the pair at one mi
 ## What executing this plan found
 
 *(filled in as it runs)*
+
+### Task 0, the part for time slots (2026-12-23, against `0.1.0`)
+
+- `ubc-choice` and its `name`, `kind` and `required`: *same*. It has no `unavailable` yet. It lives in `src/elements/choice.ts`.
+- **A fieldset inside the fieldset: works.** The day has a small heading and a name of its own, and the whole posts one value. `examples/choice/times.html` shows it, and `tests/answers.spec.ts` tests it.
+- **A disabled choice: easy to read.** Its words keep full contrast. It has a dashed edge and a line through its circle.
+- **Marks with several groups: work.** Seen in Chromium at 390 px and 1280 px, with a result and marks in two groups. There is no test of it.
+- **What is missing: density.** Forty times in five days make a page 3,626 px high at 390 px wide, more than four phone screens. The choices do not make columns.
+- `tests/class-server.ts` takes `routes` too, so that each spec brings its own. Its clock goes on after `setNow`.

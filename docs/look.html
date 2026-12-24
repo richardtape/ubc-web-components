@@ -17,6 +17,7 @@
 <li><a href="index.html">Start</a></li>
 <li><a href="app.html">A whole app</a></li>
 <li><a href="look.html">The look</a></li>
+<li><a href="times.html">Times to book</a></li>
 <li><a href="themes.html">Your own colours</a></li>
 <li><a href="accessibility.html">Accessibility</a></li>
 </ul>
@@ -486,14 +487,14 @@
 <tr><th scope="row"><code>--ubc-chart-words-inset</code></th><td>The space between the words and each end of the track.</td><td><code>max(0.8em, 1rem)</code></td></tr>
 <tr><th scope="row"><code>--ubc-chart-label-weight</code></th><td>The weight of a label.</td><td><code>650</code></td></tr>
 <tr><th scope="row"><code>--ubc-chart-count-weight</code></th><td>The weight of a number.</td><td><code>800</code></td></tr>
-<tr><th scope="row"><code>--ubc-choice-background</code></th><td>The background of a choice.</td><td><code>var(--ubc-color-surface)</code></td></tr>
+<tr><th scope="row"><code>--ubc-choice-background</code></th><td>The background of a choice. In layout=&quot;sheet&quot; the fallback is transparent.</td><td><code>var(--ubc-color-surface)</code></td></tr>
 <tr><th scope="row"><code>--ubc-choice-edge</code></th><td>The edge of a choice.</td><td><code>var(--ubc-control-edge, var(--ubc-color-control))</code></td></tr>
-<tr><th scope="row"><code>--ubc-choice-edge-width</code></th><td>Its thickness. Four values set each side: 0 0 1px 0 is a line below.</td><td><code>var(--ubc-control-edge-width, 2px)</code></td></tr>
-<tr><th scope="row"><code>--ubc-choice-radius</code></th><td>The corners of a choice.</td><td><code>var(--ubc-control-radius, var(--ubc-radius))</code></td></tr>
+<tr><th scope="row"><code>--ubc-choice-edge-width</code></th><td>Its thickness. Four values set each side: 0 0 1px 0 is a line below. In layout=&quot;sheet&quot; the fallback is 0px.</td><td><code>var(--ubc-control-edge-width, 2px)</code></td></tr>
+<tr><th scope="row"><code>--ubc-choice-radius</code></th><td>The corners of a choice. In layout=&quot;sheet&quot; the fallback is 0px.</td><td><code>var(--ubc-control-radius, var(--ubc-radius))</code></td></tr>
 <tr><th scope="row"><code>--ubc-choice-chosen-background</code></th><td>The background of the chosen choice.</td><td><code>var(--ubc-color-action)</code></td></tr>
 <tr><th scope="row"><code>--ubc-choice-chosen-text</code></th><td>The words of the chosen choice.</td><td><code>var(--ubc-color-on-action)</code></td></tr>
 <tr><th scope="row"><code>--ubc-choice-chosen-edge</code></th><td>The edge of the chosen choice.</td><td><code>var(--ubc-color-action)</code></td></tr>
-<tr><th scope="row"><code>--ubc-choice-chosen-edge-width</code></th><td>The thickness of that edge.</td><td><code>var(--ubc-choice-edge-width, var(--ubc-control-edge-width, 2px))</code></td></tr>
+<tr><th scope="row"><code>--ubc-choice-chosen-edge-width</code></th><td>The thickness of that edge. In layout=&quot;sheet&quot; the fallback is var(--ubc-choice-edge-width, 0px).</td><td><code>var(--ubc-choice-edge-width, var(--ubc-control-edge-width, 2px))</code></td></tr>
 <tr><th scope="row"><code>--ubc-cards-column</code></th><td>The least width of a column of ubc-cards. 100% always gives one column.</td><td><code>17em</code></td></tr>
 <tr><th scope="row"><code>--ubc-cards-weight</code></th><td>The weight of what people wrote.</td><td><code>600</code></td></tr>
 <tr><th scope="row"><code>--ubc-cards-line</code></th><td>The line above each card.</td><td><code>var(--ubc-color-line)</code></td></tr>
@@ -503,8 +504,8 @@
 <tr><th scope="row"><code>--ubc-cards-gap</code></th><td>The space between two cards: first above, then beside.</td><td><code>0px 2em</code></td></tr>
 <tr><th scope="row"><code>--ubc-message-background</code></th><td>The background of ubc-message. The kind &quot;failed&quot; has the page colour and an edge. The kind &quot;empty&quot; has no box.</td><td><code>var(--ubc-color-surface)</code></td></tr>
 <tr><th scope="row"><code>--ubc-message-padding</code></th><td>The space inside it.</td><td><code>var(--ubc-space-3)</code></td></tr>
-<tr><th scope="row"><code>--ubc-choice-padding</code></th><td>The space between the edge of a choice and its words, at both ends of the line.</td><td><code>1rem</code></td></tr>
-<tr><th scope="row"><code>--ubc-choice-gap</code></th><td>The space between two choices.</td><td><code>0.625rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-choice-padding</code></th><td>The space between the edge of a choice and its words, at both ends of the line. A tile is small, so layout=&quot;tiles&quot; uses a quarter of it, and layout=&quot;sheet&quot; three quarters. Write the unit: 0px, not 0.</td><td><code>1rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-choice-gap</code></th><td>The space between two choices. In layout=&quot;tiles&quot; the space is 0.8 of it. In layout=&quot;sheet&quot; the fallback is 0px.</td><td><code>0.625rem</code></td></tr>
 <tr><th scope="row"><code>--ubc-choice-weight</code></th><td>The weight of the words of a choice.</td><td><code>600</code></td></tr>
 <tr><th scope="row"><code>--ubc-choice-chosen-weight</code></th><td>The weight of the words of the chosen choice.</td><td><code>var(--ubc-choice-weight, 600)</code></td></tr>
 </tbody>
