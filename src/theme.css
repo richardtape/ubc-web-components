@@ -654,8 +654,14 @@ An element sets these values for the elements inside it. Read them, and do not s
 
   /* ubc-timer. What gets the focus is not under a strip that stays at the top. */
   :root { scroll-padding-block-start: var(--ubc-timer-room, auto) }
+  /* Its script comes a moment after the page. Until then this is the room of its strip, so the page does not jump: the line, the row,
+     the space below it, and the thin line. A timer that is first on the page goes up to the header, so it needs less. */
+  ubc-timer:not(:defined) { display: block; margin-block-end: var(--ubc-space-4) }
+  ubc-timer:not(:defined, ubc-stage *) { padding-block-start: calc(4.5rem + 1px) }
+  ubc-timer[total]:not(:defined, ubc-stage *)::before { content: ""; display: block; block-size: var(--ubc-timer-line-size, 0.5rem) }
+  :is(body, ubc-app:not(:has(> [slot="aside"])), :is(body, ubc-app:not(:has(> [slot="aside"]))) > form:not(:not([slot], [hidden]) ~ *)) >
+    ubc-timer:not(:defined, :not([slot], [hidden]) ~ *) { padding-block-start: calc(4.5rem + 1px - var(--ubc-space-5)) }
   /* The words of the app, such as "Your time ends at 11:05 am.", show while the time runs. A part with a control in it always shows. */
-  ubc-timer:not(:defined) { display: block }
   ubc-timer:is(:state(last), :state(paused), :state(up)):not(:state(hid)) > :not([slot], :focus-within, form, a, button, input, select, textarea, summary, iframe, [tabindex], [contenteditable], [controls],
     :has(form, a, button, input, select, textarea, summary, iframe, [tabindex], [contenteditable], [controls])) { display: none }
   ubc-timer > * { margin-block: 0 var(--ubc-space-2) }

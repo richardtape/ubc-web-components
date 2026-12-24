@@ -61,7 +61,8 @@ export class UbcTimer extends UbcElement {
   declare exception: 'live' | 'essential' | 'open' | null | undefined
   // The forms and paragraphs belong to the page, so theme.css styles them.
   // The element has no box of its own, so the strip can stay at the top of the whole page. An open menu of ubc-app goes over it.
-  // A quiet button of the app takes the colour of the strip while it is in it. The line is a border, which forced colours keep. The looks "clock" and "sentence" have no styles yet: they draw as "line".
+  // A quiet button of the app takes the colour of the strip while it is in it. The line is a border, which forced colours keep.
+  // The looks "clock" and "sentence" have no styles yet: they draw as "line".
   static styles = `
     :host { display: contents }
     .strip {

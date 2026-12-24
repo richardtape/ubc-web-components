@@ -1,10 +1,12 @@
+import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import type { TimerTime, UbcTimer } from '../src/types.ts'
 import { contrast, spacing } from './look.ts'
-import { adjust, axe, background, listen, pass, settle, sideways, stopClock, visit, words } from './pages.ts'
+import { adjust, axe, background, listen, pass, settle, sideways, stopClock, visit as visitPage, words } from './pages.ts'
 
 const blank = 'tests/timer/index.html'
 const quiz = 'tests/timer/quiz.html'
+const quizBody = readFileSync(new URL(`../${quiz}`, import.meta.url), 'utf8').split('<body>')[1]!.split('</body>')[0]!
 const second = 1000
 const minute = 60 * second
 /** A second changes, and then the timer draws in the next frame. */
@@ -17,6 +19,36 @@ const runs = (seconds: number, total?: number, from = 0): TimerTime => ({ now: a
 const paused = (left: number, total?: number): TimerTime => ({ now: at(0), left, ...total && { total } })
 
 const more = '<form method="post" action="/quiz/3/more-time"><button class="quiet" data-ubc-more>Get 10 more minutes</button></form>'
+
+/** Opens a page, and waits for the script of the timer. The core loads it when the page has a timer, so a page without one gets one for a moment. */
+async function visit(page: Page, path: string, width?: number, height?: number, script = true) {
+  await visitPage(page, path, width, height, script)
+  if (!script) return
+  await page.evaluate(async () => {
+    const extra = document.querySelector('ubc-timer') ? undefined : document.body.appendChild(document.createElement('ubc-timer'))
+    await customElements.whenDefined('ubc-timer')
+    extra?.remove()
+  })
+  await settle(page)
+}
+
+/** Puts this HTML in a page whose core has run, and holds back the script of the timer until `arrive`. */
+async function openLate(page: Page, html: string, width: number, height: number) {
+  await visitPage(page, blank, width, height)
+  let arrive = () => {}
+  const held = new Promise<void>((done) => { arrive = done })
+  await page.route('**/ui/timer.js', async (route) => {
+    await held
+    await route.fulfill({ path: 'dist/timer.js', contentType: 'text/javascript' })
+  })
+  await page.evaluate((html) => { document.body.innerHTML = html }, html)
+  await settle(page)
+  return async () => {
+    arrive()
+    await page.evaluate(() => customElements.whenDefined('ubc-timer').then(() => {}))
+    await settle(page)
+  }
+}
 
 const timer = (page: Page) => page.locator('ubc-timer')
 const figures = (page: Page) => timer(page).getByRole('timer')
@@ -227,18 +259,39 @@ test.describe('the settings', () => {
   })
 
   test('time that is set before the script arrives is kept, and until then the parts of the app show', async ({ page }) => {
-    await stopClock(page)
-    await visit(page, quiz, 1280, 800, false)
+    const arrive = await openLate(page, quizBody, 1280, 800)
     const button = page.getByRole('button', { name: 'Get 10' })
-    await page.evaluate((time) => { document.querySelector('ubc-timer')!.time = time }, runs(200, 400))
+    await page.evaluate((time) => { document.querySelector('ubc-timer')!.time = time }, paused(200, 400))
     for (const part of [page.getByText('Your time ends at'), button]) await expect(part).toBeVisible()
     await expect(page.getByText('Send your answers now.')).toBeHidden()
-    await page.route('**/ui/ubc.js?late', (route) => route.fulfill({ path: 'dist/ubc.js', contentType: 'text/javascript' }))
-    await page.evaluate(() => new Promise((done) => document.head.append(Object.assign(document.createElement('script'), { type: 'module', src: '/ui/ubc.js?late', onload: done }))))
-    await pass(page, 20)
+    expect(await timer(page).evaluate((el) => el.shadowRoot)).toBe(null)
+    await arrive()
     await expect(figures(page)).toHaveText('3:20')
     await expect(button).toBeVisible()
   })
+
+  // First on the page, below a heading, in a form, in the body, with no line, and beside an aside.
+  const inside = quizBody.slice(quizBody.indexOf('<ubc-timer'), quizBody.indexOf('</ubc-timer>') + 12)
+  const places = {
+    'first in ubc-app': quizBody,
+    'below a heading': `<ubc-app name="Quiz"><h1>Week 3</h1>${inside}<p id="next">Questions</p></ubc-app>`,
+    'first in a form': `<ubc-app name="Quiz"><form><button hidden></button>${inside}<h1>Week 3</h1></form></ubc-app>`,
+    'first in the body': `${inside}<main><h1>Week 3</h1></main>`,
+    'with no line': `<main>${inside.replace(' total="1800"', '')}<h1>Week 3</h1></main>`,
+    'beside an aside': `<ubc-app name="Quiz">${inside}<h1>Week 3</h1><p slot="aside">Help</p></ubc-app>`,
+  }
+  for (const [name, html] of Object.entries(places))
+    test(`the page does not jump when the script arrives: ${name}`, async ({ page }) => {
+      for (const width of [390, 1280]) {
+        const arrive = await openLate(page, html, width, 844)
+        const next = () => page.locator('h1, #next').last().evaluate((el) => el.getBoundingClientRect().top)
+        const before = await next()
+        await arrive()
+        await expect(figures(page)).toBeVisible()
+        expect(Math.abs(await next() - before), `${width} px`).toBeLessThanOrEqual(1)
+        await page.unroute('**/ui/timer.js')
+      }
+    })
 
   test('a later time without total keeps the total', async ({ page }) => {
     await put(page, runs(200, 400))
@@ -1010,7 +1063,7 @@ test.describe('the strip', () => {
           await settle(page)
           const gap = () => page.locator(part).evaluate((el) => el.getBoundingClientRect().top - document.querySelector('ubc-timer')!.shadowRoot.querySelector('.strip')!.getBoundingClientRect().bottom)
           const before = [await gap(), (await box(page, '.strip')).height] as const
-          expect(before[0]).toBeCloseTo(part === 'textarea' ? -40 : 30, 0)
+          expect(Math.abs(before[0] - (part === 'textarea' ? -40 : 30)), 'Safari scrolls by whole pixels').toBeLessThan(2)
           await set(page, runs(left, 1800, 9))
           await expect(shown(page)).toHaveText(left > 60 ? 'Last minute' : 'Time is up')
           await settle(page)
