@@ -590,7 +590,7 @@ test.describe('drawIn writes each tag new, so a value never becomes an attribute
     try {
       for (const [kind, html] of [['molecule', "<ubc-molecule name='A'>CCO</ubc-molecule>"], ['formula', '<ubc-formula block look=board>x</ubc-formula>'], ['diagram', '<ubc-diagram\n  name="A">a</ubc-diagram>'], ['formula', '<UBC-Formula>x</UBC-Formula>']] as const) {
         expect(await drawIn(`<p>a</p>${html}<ubc-formula>x</ubc-formula>`)).toContain(html)
-        expect(said.at(-1)).toContain(`<ubc-${kind}> is written in a form that drawIn does not read`)
+        expect(said.some((words) => words.startsWith(`<ubc-${kind}> is written in a form that drawIn does not read`)), html).toBe(true)
       }
       expect(said.length).toBe(3) // each one once
       const drawn = await drawIn('<ubc-formula>x</ubc-formula>')
