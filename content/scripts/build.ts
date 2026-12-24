@@ -1,12 +1,13 @@
 // Builds the package. `dist/index.js` is for a server. `dist/content/` is the folder that the app serves.
 // `--out <folder>` and `--renderers <folder>` are for the tests, which build it with renderers of their own.
 import { execFileSync } from 'node:child_process'
-import { existsSync, globSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { copyFileSync, existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { buildSync, type BuildOptions } from 'esbuild'
+import { pageStyles } from '../src/page-styles.ts'
 import { kinds } from '../src/safe.ts'
-import { pageStyles } from '../src/styles.ts'
 
 const root = join(import.meta.dirname, '..')
 const { values } = parseArgs({ options: { out: { type: 'string' }, renderers: { type: 'string' } } })
@@ -33,15 +34,23 @@ try {
     })
     names[kind] = basename(Object.entries(metafile.outputs).find(([, output]) => output.entryPoint)![0])
   }
-  const define = { RENDERERS: JSON.stringify(names) }
+  // The maths font has a hash in its name too. Its licence says that it goes with each copy.
+  const fonts = join(root, 'fonts')
+  const hash = createHash('sha256').update(readFileSync(join(fonts, 'stix-two-math.woff2'))).digest('hex').slice(0, 8).toUpperCase()
+  const font = `stix-two-math-${hash}.woff2`
+  mkdirSync(join(fresh, 'content'), { recursive: true })
+  copyFileSync(join(fonts, 'stix-two-math.woff2'), join(fresh, 'content', font))
+  copyFileSync(join(fonts, 'OFL.txt'), join(fresh, 'content/stix-two-math-OFL.txt'))
+  const define = { RENDERERS: JSON.stringify(names), FONT: JSON.stringify(font) }
   buildSync({ ...browser, define, entryPoints: [join(root, 'src/elements.ts')], outfile: join(fresh, 'content/content.js') })
   buildSync({ ...browser, define, entryPoints: [join(root, 'src/index.ts')], outfile: join(fresh, 'index.js'), minify: false, platform: 'node', target: 'node20.11' })
-  writeFileSync(join(fresh, 'content/content.css'), pageStyles())
+  writeFileSync(join(fresh, 'content/content.css'), pageStyles(font))
   execFileSync(join(root, '../node_modules/.bin/tsc'), ['-p', join(root, 'tsconfig.build.json'), '--outDir', fresh], { stdio: 'inherit' })
 
   const built = files(fresh)
-  // content.js comes last, because it names the others.
-  for (const file of built.sort((a, b) => Number(a.endsWith('content.js')) - Number(b.endsWith('content.js')))) {
+  // content.css and content.js come last, because they name the others.
+  const isLast = (file: string) => Number(/content\.(css|js)$/.test(file))
+  for (const file of built.sort((a, b) => isLast(a) - isLast(b))) {
     mkdirSync(dirname(join(dist, file)), { recursive: true })
     renameSync(join(fresh, file), join(dist, file))
   }

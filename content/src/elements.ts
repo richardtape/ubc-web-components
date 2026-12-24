@@ -1,16 +1,36 @@
 // The script of a page, built as content.js. It defines the three elements.
 import { UbcElement, define } from '../../src/base.ts'
 import { makeDraw, type Kind, type Renderer } from './draw.ts'
-import { shadowStyles } from './styles.ts'
+import { blocks, mathsFont, shadowStyles } from './styles.ts'
 
 /** The build writes the file of each renderer here. The files stand beside content.js, wherever an app serves them. */
 declare const RENDERERS: Partial<Record<Kind, string>>
+/** The file of the maths font, from the build too. */
+declare const FONT: string
+
+/** The styles that came with a renderer: one sheet for all elements of its kind. */
+const sheets = new Map<Kind, CSSStyleSheet>()
 
 const draw = makeDraw(async (kind) => {
   const file = RENDERERS[kind]
   if (!file) throw new Error(`This version has no ${kind}`)
-  return ((await import(new URL(file, import.meta.url).href)) as { default: Renderer }).default
+  const { default: renderer, styles } = (await import(new URL(file, import.meta.url).href)) as { default: Renderer; styles?: string }
+  if (styles) {
+    const sheet = new CSSStyleSheet()
+    sheet.replaceSync(styles)
+    sheets.set(kind, sheet)
+  }
+  return renderer
 })
+
+/** The maths font. A shadow root cannot declare one, so it belongs to the page. It is there already when the page has content.css.
+ * The browser asks for the file when maths uses it, and until then the maths shows in another font. */
+function fontOfMaths(): FontFace {
+  for (const face of document.fonts) if (face.family.replace(/["']/g, '') === mathsFont) return face
+  const face = new FontFace(mathsFont, `url("${new URL(FONT, import.meta.url).href}")`, { display: 'swap' })
+  document.fonts.add(face)
+  return face
+}
 
 /** The element around `start` in which a list to open does not belong. It looks through shadow roots. */
 function holderOf(start: Element): Element | undefined {
@@ -29,6 +49,7 @@ abstract class UbcDrawing extends UbcElement {
   /** The boxes that can scroll, and what is in them. */
   #sizes = new ResizeObserver(() => this.#checkScroll())
   #boxes: HTMLElement[] = []
+  #waitsForFont = false
 
   constructor() {
     super()
@@ -71,6 +92,10 @@ abstract class UbcDrawing extends UbcElement {
     const { html, ok, message, warnings } = await draw(kind, source, options)
     if (key !== this.#key) return // a newer source came
     for (const each of warnings) this.warn(each)
+    // The rules are there before the drawing, so nothing jumps.
+    const sheet = sheets.get(kind)
+    const { adoptedStyleSheets } = this.shadowRoot
+    if (sheet && !adoptedStyleSheets.includes(sheet)) adoptedStyleSheets.push(sheet)
     this.#put(html)
     this.#show(true)
     this.#watch(this.#drawn)
@@ -111,6 +136,15 @@ abstract class UbcDrawing extends UbcElement {
     this.#boxes = [...root.querySelectorAll<HTMLElement>('.ubc-scroll')]
     for (const box of this.#boxes) for (const each of [box, box.firstElementChild]) if (each) this.#sizes.observe(each)
     this.#checkScroll()
+    if (root.querySelector('math')) this.#useFont()
+  }
+
+  /** Maths has another size when its font comes. */
+  #useFont(): void {
+    const face = fontOfMaths()
+    if (face.status === 'loaded' || this.#waitsForFont) return
+    this.#waitsForFont = true
+    face.loaded.then(() => { if (this.isConnected) this.send('ubc-refit', null) }, () => {}) // without the font, the maths stays as it is
   }
 
   /** A box that really scrolls is a stop for the keyboard, with a name. One that fits is not. In a label or a button there is no stop. */
@@ -142,7 +176,7 @@ export class UbcFormula extends UbcDrawing {
   static kind = 'formula' as const
   static observedAttributes = ['block', 'describe']
   static switches = ['block']
-  static styles = shadowStyles('formula')
+  static styles = shadowStyles()
 }
 
 /**
@@ -160,7 +194,7 @@ export class UbcMolecule extends UbcDrawing {
   static kind = 'molecule' as const
   static observedAttributes = ['name', 'describe', 'brief']
   static switches = ['brief']
-  static styles = shadowStyles('molecule')
+  static styles = shadowStyles(blocks.molecule)
 }
 
 /**
@@ -178,7 +212,7 @@ export class UbcDiagram extends UbcDrawing {
   static kind = 'diagram' as const
   static observedAttributes = ['name', 'describe', 'brief']
   static switches = ['brief']
-  static styles = shadowStyles('diagram')
+  static styles = shadowStyles(blocks.diagram)
 }
 
 define(UbcFormula, UbcMolecule, UbcDiagram)
