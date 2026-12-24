@@ -253,8 +253,8 @@ const costOf = (lines: string[]) => lines.reduce((sum, line) => {
 }, 0)
 /** A very long line goes on in a new one at the next space. In a fence, that is so only after a letter that is not plain. */
 function checkLength(all: string, longest: number, isFence = false) {
-  // The space before the site of a link stays.
-  const line = all.replace(/ (?=\(\ue007)/g, '_').replace(/[\ue001-\ue007]/g, '')
+  // The space before the site of a link stays, and one at the end of a line needs no new line.
+  const line = all.replace(/ (?=\(\ue007)/g, '_').replace(/[\ue001-\ue007]/g, '').trimEnd()
   const other = isFence ? line.search(/(?![\p{M}\p{Cf}])[^\t -~]/u) : 0
   if (other >= 0 && line.length > longest + 100 && / /.test(line.slice(Math.max(longest + 100, other)))) stop('word', `a line of ${line.length} letters has a space after the first ${longest}, and no new line`)
 }
