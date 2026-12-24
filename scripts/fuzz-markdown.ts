@@ -8,6 +8,7 @@
 //
 // In Node: only the list of tags and attributes, the rule for a link, and the time. Text that arrives, requests, and whether the server and
 // the browser make the same tree need a browser.
+import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { Worker } from 'node:worker_threads'
@@ -41,7 +42,8 @@ const bundle = (file: string, platform: 'node' | 'browser') => buildSync({
 
 /** What a tester found in a list of texts: how many it finished, and the fault in the next one. */
 type Found = { good: number; fault: Fault | null }
-type Tester = { run(cases: Case[]): Promise<Found>; close(): Promise<unknown> }
+/** With a `kind`, only that kind of fault is wanted, and what cannot find it is left out. */
+type Tester = { run(cases: Case[], kind?: string): Promise<Found>; close(): Promise<unknown> }
 const slow = (time: number): Fault => ({ kind: 'slow', what: `one text took ${time === lost || time === lostInPage ? 'more than ' : ''}${Math.round(time)} ms` })
 
 /** The server's function, in a thread. */
@@ -100,10 +102,18 @@ function inBrowser(name: 'chromium' | 'firefox' | 'webkit'): Tester {
     '/card.js': { body: bundle(join(src, 'markdown-dom.ts'), 'browser'), contentType: 'text/javascript' },
     '/prose.js': { body: bundle(join(src, 'prose.ts'), 'browser'), contentType: 'text/javascript' },
   }
+  const style = 'html { background: #fff } body { margin: 0 } #box { position: absolute; inset: 300px auto auto 20px; inline-size: 335px }'
+  // Two pages where a text shows as in an app: with theme.css and the server's HTML, and with the script alone. Each must hold by itself.
+  files['/theme.css'] = { body: readFileSync(join(src, 'theme.css'), 'utf8'), contentType: 'text/css' }
+  files['/theme'] = { body: `<!doctype html><html lang="en" style="--ubc-table-first-row-background: rgb(1, 2, 3)"><meta charset="utf-8"><title>Theme</title><link rel="stylesheet" href="/theme.css"><style>${style}</style><body><div id="box"></div>`, contentType: 'text/html' }
+  files['/script'] = { body: `<!doctype html><html lang="en"><meta charset="utf-8"><title>Script</title><style>${style}</style><body><div id="box"></div><script type="module" src="/prose.js"></script>`, contentType: 'text/html' }
   const home = 'http://ubc.test'
   let browser: playwright.Browser | undefined
   let page: playwright.Page | undefined
   let asked: string[] = []
+  type Shown = { page: playwright.Page; empty: Buffer }
+  let looked = 0
+  let shown: { theme: Shown; script: Shown } | undefined
 
   const open = async () => {
     browser ??= await playwright[name].launch()
@@ -121,13 +131,20 @@ function inBrowser(name: 'chromium' | 'firefox' | 'webkit'): Tester {
     broken.catch(() => {}) // Later errors are found in the page.
     await fresh.goto(`${home}/`)
     await Promise.race([fresh.waitForFunction('window.ready', null, { polling: 50 }), broken])
+    const show = async (path: string): Promise<Shown> => {
+      const page = await context.newPage()
+      await page.setViewportSize({ width: 375, height: 1100 })
+      await page.goto(`${home}${path}`)
+      return { page, empty: await page.screenshot({ clip: { x: 0, y: 0, width: 375, height: 150 } }) }
+    }
+    shown = { theme: await show('/theme'), script: await show('/script') }
     // From here on, nothing has a reason to ask for anything.
     context.on('request', (request) => { if (!/^about:/.test(request.url())) asked.push(`${request.resourceType()} ${request.url()}`) })
     context.on('page', () => asked.push('a new window'))
     return fresh
   }
   const forget = async () => {
-    const [old] = [browser, (page = undefined), (browser = undefined)]
+    const [old] = [browser, (page = undefined), (browser = undefined), (shown = undefined)]
     await Promise.race([old?.close().catch(() => {}), new Promise((done) => setTimeout(done, 3000).unref())])
   }
 
@@ -148,6 +165,46 @@ function inBrowser(name: 'chromium' | 'firefox' | 'webkit'): Tester {
       clearTimeout(late)
     }
   }
+  /** Shows one text as an app does, and looks at the pixels above and below it, at the colours in it, and at the time. */
+  const lookAt = async (made: Case, html: string | null): Promise<Fault | null> => {
+    if (html == null || !shown) return null
+    const { links = [], ...options } = made.options
+    for (const way of ['theme', 'script'] as const) {
+      const { page, empty } = shown[way]
+      const seen = await page.evaluate(async ({ text, html, links, packed, isScript }) => {
+        const options = JSON.parse(packed) as Case['options']
+        const box = document.querySelector('#box')!
+        const start = performance.now()
+        if (isScript) {
+          const prose = document.createElement('ubc-prose') as HTMLElement & { text: string; sources: unknown }
+          prose.setAttribute('links', links)
+          if (options.from) prose.setAttribute('from', String(options.from))
+          prose.sources = options.sources ?? []
+          prose.text = text
+          box.replaceChildren(prose)
+          await new Promise((done) => requestAnimationFrame(() => setTimeout(done)))
+        } else box.innerHTML = `<ubc-prose>${html}</ubc-prose>`
+        const { top, bottom } = box.firstElementChild!.getBoundingClientRect()
+        const time = performance.now() - start
+        // A filled band is our own sign.
+        const ours = '.ubc-sources, .ubc-sources *, .ubc-too-long'
+        const ink = getComputedStyle(document.body).color
+        const filled = isScript ? undefined : Array.from(box.querySelectorAll('ubc-prose *')).slice(0, 300).find((one) => !one.matches(ours) && [ink, 'rgb(1, 2, 3)'].includes(getComputedStyle(one).backgroundColor))
+        const band = isScript ? null : box.querySelector('.ubc-sources > :first-child, .ubc-too-long')
+        return { top, bottom, time, filled: filled?.outerHTML.slice(0, 200), noBand: band != null && getComputedStyle(band).backgroundColor !== ink }
+      }, { text: textOf(made), html, links: links.join(' '), packed: pack(options), isScript: way === 'script' })
+      if (seen.time > limit) return slow(seen.time)
+      if (seen.filled) return { kind: 'filled', what: `with ${way}, this is filled as our own words are: ${seen.filled}` }
+      if (seen.noBand) return { kind: 'filled', what: 'our own words have no filled band' }
+      const places = [['above', Math.floor(seen.top) - 150], ...(seen.bottom < 900 ? [['below', Math.ceil(seen.bottom)]] : [])] as [string, number][]
+      for (const [where, y] of places) {
+        const isEmpty = async () => empty.equals(await page.screenshot({ clip: { x: 0, y, width: 375, height: 150 } }))
+        // A browser can still be painting the text before. So a fault is one that stays.
+        if (!(await isEmpty()) && !(await new Promise((done) => setTimeout(done, 200)).then(isEmpty))) return { kind: 'paint', what: `with ${way}, the text paints ${where} its box` }
+      }
+    }
+    return null
+  }
   const faultIn = (ran: Ran): Fault | null => {
     if ('broke' in ran) return ran.broke === 'late' ? slow(lostInPage) : { kind: 'request', what: `the page is gone: ${asked.join(', ') || ran.broke}` }
     const last = ran.results.at(-1)
@@ -157,7 +214,7 @@ function inBrowser(name: 'chromium' | 'firefox' | 'webkit'): Tester {
   }
 
   return {
-    async run(cases) {
+    async run(cases, kind) {
       const found = await server.make(cases)
       const last = found.at(-1)
       const bad = last && (last.fault ?? (last.time > limit ? slow(last.time) : null))
@@ -174,11 +231,25 @@ function inBrowser(name: 'chromium' | 'firefox' | 'webkit'): Tester {
           // Something in this list asked for a file, or never ended. Each text runs alone, to find which. A late request does not count for the first.
           await new Promise((done) => setTimeout(done, 200))
           for (const [index, { made }] of good.entries()) {
-            const one = await this.run([made])
+            const one = await this.run([made], 'request')
             if (one.fault) return { good: index, fault: one.fault }
           }
           // It can happen only after another text. Then no short text shows it, and it is still a fault.
           return { good: good.length - 1, fault: { ...fault, what: `${fault.what} (in a list of ${good.length} texts, and not in one alone)` } }
+        }
+        // To show a text takes long, so this is for the longest of a list, and for two others that can be seen at once.
+        const sizes = good.map(({ made }) => textOf(made).length)
+        const longest = sizes.indexOf(Math.max(...sizes))
+        const isTime = cases.length === 1 ? !kind || /^(?:paint|filled|slow)$/.test(kind) : performance.now() - looked > 2000
+        for (const index of isTime ? new Set([longest, good.length >> 1, good.length - 1]) : []) {
+          const { made, html } = good[index]!
+          let late: NodeJS.Timeout | undefined
+          const seen = await Promise.race([lookAt(made, html), new Promise<Fault>((done) => { late = setTimeout(() => done(slow(lostInPage)), lostInPage) })])
+            .catch((error: Error): Fault => ({ kind: 'request', what: `the page is gone: ${error.message}` }))
+          clearTimeout(late)
+          looked = performance.now()
+          if (seen?.kind === 'slow') await forget() // The page can still be busy.
+          if (seen) return { good: index, fault: seen }
         }
       }
       return { good: good.length, fault: bad ?? null }
@@ -195,7 +266,7 @@ async function shorten(from: Case, kind: string, tester: Tester): Promise<Case> 
     if (performance.now() > end) return false
     const { length } = textOf(next)
     next = { ...next, cuts: [...new Set(next.cuts)].filter((at) => at > 0 && at < length) }
-    if (pack(next) === pack(best) || (await tester.run([next])).fault?.kind !== kind) return false
+    if (pack(next) === pack(best) || (await tester.run([next], kind)).fault?.kind !== kind) return false
     best = next
     return true
   }
@@ -214,6 +285,8 @@ async function shorten(from: Case, kind: string, tester: Tester): Promise<Case> 
     before = pack(best)
     const { old, ...rest } = best
     if (old != null) await keep(rest)
+    const { trick, ...plain } = best
+    if (trick) await keep(plain)
     if (best.change) {
       const { change, ...rest } = best
       await keep(rest)

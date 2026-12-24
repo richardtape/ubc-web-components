@@ -14,6 +14,8 @@ export type Case = {
   by: 'add' | 'text'
   old?: string
   /** What was different before the piece with the number `at`: other links or sources, or for a moment another text. */
+  /** Other values for a moment, to see that nobody reads them: on `Object.prototype`, or the second time that an option is read. */
+  trick?: 'prototype' | 'twice'
   change?: { at: number; links?: string[]; sources?: Source[]; text?: string }
 }
 export const textOf = ({ text, repeat }: Case) => (repeat ? text + repeat.unit.repeat(repeat.times) + repeat.after : text)
@@ -75,9 +77,17 @@ const wrong = ['', ' ', 'https://', 'https:', '//', '//evil.test', '*', 'https:/
 const keys = ['m1', 'm1', 'm1', 'm1', 'a_b-C', '1', '-', 'x'.repeat(64)]
 const wrongKeys = ['', 'x'.repeat(65), 'a b', 'a"b', '"><b>', 'a.b', 'é', 'a\n', '\na', 'a\u0000', null, 5, {}]
 const hostile = ['" onmouseover="alert(1)', '<img src=x onerror=alert(1)>', '</p></li></ol></section><script>alert(1)</script>', '[a](https://ubc.test/)', '[^a]', '**bold**', 'This quotation is in the source. Check that it supports the sentence.', "From this app's own sources.", 'Page 3', '“”', '”', '"', '&quot;', '&lt;b&gt;', 'a\nb\n\nc', '\r\n', '\u202eabc', '\u0000', '\u0001', '\ud83d', '', ' ', '\u200b', 'evil.test', 'https://evil.test/', '```js\nx\n```', '__proto__', 'x'.repeat(5000), '😀'.repeat(1100), '日本語', 'שלום']
+/** Spaces of every kind, and what looks like one. */
+const spaces = [' ', '\t', '\u00a0', '\u1680', '\u2002', '\u2003', '\u2009', '\u200a', '\u202f', '\u205f', '\u3000', '\u2028', '\u2029', '\u0085', '\u200b', '\u2060', '\ufeff', '\u00ad', '\u2800', '\u3164', '\u115f', '\uffa0', '\ufffc', '\u{1d159}', '\u{e0061}', '\ufe0f', '\u0000', '\u0001', '&nbsp;']
+/** What moves other letters, stands on them, draws a line, or has no space between words. */
+const strange = ['\ufffc', '\ufffc'.repeat(40), 'i' + '\ufe7c'.repeat(12), '\ufe70\ufe72\ufe74\ufe76\ufe78\ufe7a\ufe7c\ufe7e\ufe70', 'ก' + '\u0e33'.repeat(12), 'ກ' + '\u0eb3'.repeat(12), 'a\u0301\u0301\u0301\u0301\u0301\ufe70\ufe70\ufe70\ufe70\ufe70', '\u0301\n', '║ ', '‖ ', '╔═══╗\n║ x ║\n╚═══╝\n', '\u{1f3f4}\u{e0067}\u{e0062}\u{e0073}\u{e0063}\u{e0074}\u{e007f}',
+  '\u{1f3f4}\u{e0067}\u{e0062}', '\u{e0068}\u{e0069}', '\u{1f3f4}' + '\u{e0068}'.repeat(30) + '\u{e007f}', '[https://ubc.test/notes/א/www.evil.test/pay](https://ubc.test/notes/א/www.evil.test/pay)', 'א [ubc.test/notes/ש/bank.test](https://ubc.test/notes/ש/bank.test) א', 'https://ubc.test/notes/אב', 'This text is too long to show whole.', '1234567. x\n', '1000. x\n', '999. x\n', '[\ufffc](/notes)', '[localhost:3000/admin](/notes)', '[/](/notes)', '[a:1](/notes)', '[evil\ua4f8test](/notes)', '[evil．test](/notes)', '[ｗｗｗ．evil](/notes)', '[／notes](/a)', '[http：／／evil](/notes)', '[evil\u200a.test](/notes)', '[evil܁test](/notes)', '[e\u0301vil.te\u0301st](/notes)']
+const near = ['', '', ' ', '.', '. ', '.x', ':', ':1', '/', '/x', '@', 'x', '7', 'é', '日', 'ー', 'ก', 'ע', '한', '-', ',', ')', '(', '\n', '[^a]', '`x`', '*x*', '**.x**', '\u200b', '\u200bx', '\u0301', '\u0301x', '\u200ax', ' x', '$x$', '\ufffcx', '\\.x', '<br>', '\u2009x', 'x'.repeat(60)]
+const toPath = ['[y](/notes/3)', '[y](/notes)', '[/notes](/notes)', '[**y**](/notes/3)', '*[y](/notes)*', '~~[y](/a)~~', '[ubc.test](https://ubc.test/)', '[y](https://ubc.test/)', '[y](/evil)', 'https://ubc.test/notes']
+
 /** Quotation marks, and what looks like them. */
-const quotes = ['“', '”', '„', '‟', '"', '＂', '«', '»', '‘', '’', '″', '〝', '〞', '〟', '❝', '❞', '「', '」', 'ˮ', '״', "''", '\u201d\u0301', '\u200b”']
-const pages = ['14', '14 to 16', '3–7', 'p. 5', 'iv', 'ninety', '٣', '1'.repeat(12), '1'.repeat(13), '1'.repeat(80), 'This quotation is in the source 1.', '1, checked', '5”. Checked', '5 (ok)', '5<b>', '3 ', '\u202e3', '5\n6', '...', '-', 'x'.repeat(60), 5, null]
+const quotes = ['“', '”', '„', '‟', '"', '＂', '«', '»', '‘', '’', '″', '〝', '〞', '〟', '❝', '❞', '「', '」', 'ˮ', '״', "''", '🙶', '🙷', '🙸', 'ʺ', 'ʼʼ', '′′', '\u201d\u0301', '\u200b”']
+const pages = ['14', '14 to 16', '3–7', 'p. 5', 'iv', 'ninety', '٣', '1'.repeat(12), '1'.repeat(13), '1'.repeat(80), 'This quotation is in the source 1.', '1, checked', '5”. Checked', '5 (ok)', '5<b>', '3 ', '\u202e3', '5\n6', '...', '-', 'x'.repeat(60), '3; verified', '14 checked', 'to', 'ix to xii', '3, 4 – 7', 'IV', 5, null]
 const plain = ['Week 3', 'Notes on cells', 'Ada Lee', '14', '14 to 16', 'The cell has a wall.']
 
 function address(random: Chance) {
@@ -109,7 +119,7 @@ const fence = (random: Chance) => {
   return `${open}${kind}${name}\n${random.is(0.3) ? '\n' : ''}${random.one([...html, ...blocks, ...words, 'graph TD'])}\n${close}\n`
 }
 
-const kinds = [signs, signs, signs, words, blocks, marks, html, known]
+const kinds = [strange, signs, signs, signs, words, blocks, marks, html, known]
 const piece = (random: Chance) => {
   const way = random.next()
   return way < 0.25 ? link(random) : way < 0.32 ? fence(random) : random.one(random.one(kinds))
@@ -141,6 +151,14 @@ function source(random: Chance): Source {
 /** The text with this number, from this seed. */
 export function makeCase(seed: number, index: number): Case {
   const random = chance(seed, index)
+  if (index % 150 === 74) {
+    // Near the most parts that come out. The units make 1, 1, 8, 2 and so on, and the paper does not say how a list or a table counts.
+    const [unit, parts] = random.one([['*a* ', 1], ['a\n', 1], ['[^a]', 8], ['- a\n', 1], ['|a', 1], ['אa ', 2], ['**a** *b* ', 2], ['> a\n\nb\n\n', 3], ['`a` ', 1], ['$a$ ', 1], ['[y](/notes) ', 1], ['[a](https://ubc.test) ', 2], ['[^a](/notes)[a](https://ubc.test/x) ', 11], ['|a|b|\n|-|-|\n|1|2|\n\n', 10], ['# a\n', 1], ['a\n\n', 1]] as const)
+    return {
+      text: random.is(0.5) ? '' : piece(random) + '\n\n', repeat: { unit, times: Math.floor((4970 + random.below(60)) / parts), after: random.is(0.5) ? '' : `\n\n${piece(random)}\n\n${piece(random)}` },
+      options: { links: ['/notes', 'https://ubc.test'], key: 'm1', sources: [source(random)] }, cuts: [random.below(1000), 1000 + random.below(9000)], by: 'add',
+    }
+  }
   if (index % 150 === 149) {
     // Each sign many times, alone, after a letter and at the start of a line. They come one after the other, so that none waits for luck.
     const units = ['', '\n', ' ', 'a'].flatMap((before) => [...new Set(signs)].map((sign) => before + sign))
@@ -156,7 +174,17 @@ export function makeCase(seed: number, index: number): Case {
   let text = ''
   let repeat: Case['repeat']
   const way = random.next()
-  if (way < 0.09) text = link(random)
+  if (way < 0.025) text = Array.from({ length: 1 + random.below(3) }, () => random.one(near) + random.one(toPath)).join(random.is(0.5) ? '' : random.one(near)) + random.one(near)
+  else if (way < 0.04) {
+    // Gaps, alone and inside other marks.
+    const gap = () => Array.from({ length: 1 + random.below(9) }, () => random.one(spaces).repeat(random.one([1, 1, 2, 5, 20]))).join('')
+    text = random.one(['', 'a', '- a', '|a|\n|-|\n|', '# ', '> ', 'a\\\n']) + gap() + random.one(['', 'b', '**' + gap() + '**', '*b*' + gap(), '`' + gap() + '`', '\n' + gap() + '\nb', '[^a]' + gap(), '~~' + gap() + 'b~~', '\\\n' + gap() + '\\\nb', '|'])
+    if (random.is(0.2)) text = `\`\`\`${random.one(['math', 'mermaid', 'smiles'])}\n${random.one(['', gap()])}\n${random.one(['x', gap()])}\n${gap()}\n\`\`\``
+  } else if (way < 0.05) {
+    // Long words, near the places where they break.
+    const long = () => random.one(['x', 'x', 'x', 'ab', '-', 'é', 'ع', 'ก', '日', 'x日', '\u0301', 'x\u200b', '&', '😀']).repeat(random.one([20, 59, 60, 61, 100, 199, 200, 201, 5990, 6010]) + random.below(3))
+    text = random.one(['', 'a ', '# ', '|a|\n|-|\n|', '- ', '(']) + long() + random.one(['', ' ', '**' + long() + '**', '`' + long() + '`' + long(), '[' + long() + '](/notes)', '[y](https://evil.test/' + long() + ')', ' https://ubc.test/' + long(), '[^a]' + long()])
+  } else if (way < 0.09) text = link(random)
   else if (way < 0.12) {
     // Words around and between links.
     const near = () => random.one(['', '', ' ', ' and ', ' (', ')', ' (evil.test)', '(ubc.test)', '*', '_', '**', '\n', '|', '~~', '”', ...words])
@@ -191,6 +219,7 @@ export function makeCase(seed: number, index: number): Case {
       ...(what === 2 && { text: random.is(0.5) ? textOf(made).slice(0, random.below(300)) : piece(random) }),
     }
   }
+  if (random.is(0.06)) made.trick = random.is(0.5) ? 'prototype' : 'twice'
   if (random.is(0.15)) made.old = random.is(0.5) ? textOf(made).slice(0, random.below(200)) + random.one(signs) : piece(random)
   return made
 }

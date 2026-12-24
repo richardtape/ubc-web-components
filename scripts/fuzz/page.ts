@@ -3,6 +3,7 @@ import type { sourceNodes } from '../../src/markdown-dom.ts'
 import type { UbcProse } from '../../src/types.ts'
 import { check, faultOf, type Fault, type Tree } from './rules.ts'
 import { textOf, unpack, type Case } from './texts.ts'
+import { readTwice, withPrototype } from './trick.ts'
 
 export type Result = { fault: Fault | null; slowest: number }
 declare global {
@@ -104,7 +105,7 @@ function tryOne(made: Case, html: string | null): Result {
       ?? same('page', linesOf(page, options.key), linesOf([{ tag: 'ubc-prose', attrs: {}, kids: server }, { tag: 'i', attrs: {}, kids: [] }], options.key), ['as a page', 'with innerHTML'])
   }
 
-  const make = () => {
+  const make = (options: Case['options'] = made.options) => {
     const prose = document.createElement('ubc-prose') as UbcProse
     if (options.links) prose.links = links.join(' ')
     if (options.heading !== undefined) prose.setAttribute('heading', String(options.heading))
@@ -182,6 +183,28 @@ function tryOne(made: Case, html: string | null): Result {
           fault ??= same('changed', whole, again, ['before', 'after a change and back'])
         }
       }
+    }
+  }
+  // The same, while every object seems to have other values, or when an option is read a second time.
+  if (!fault && made.trick) {
+    const before = make()
+    timed(() => { before.text = text })
+    const plain = look(before, text, {})
+    const tricked = () => {
+      const prose = make(Object.assign(Object.create(null), options, made.trick === 'twice' && options.sources && { sources: options.sources.map((source) => readTwice(source as never)) }))
+      timed(() => { prose.text = text })
+      return prose
+    }
+    const prose = made.trick === 'twice' ? tricked() : withPrototype(tricked)
+    fault ??= same('trick', plain, look(prose, text, {}), ['ubc-prose', `with ${made.trick}`])
+  }
+  // What no mark can name gives nothing.
+  if (!fault && options.sources?.[0]) {
+    const { id } = options.sources[0]
+    const wrong: [unknown, unknown][] = [['', 1], ['a b', 1], ['x". This quotation is in the source. "', 1], ['x'.repeat(65), 1], [null, 1], [{}, 1], [id, 0], [id, -1], [id, 1.5], [id, NaN], [id, 1000], [id, null], [id, '"><b>'], [id, Infinity]]
+    for (const [id, place] of wrong) {
+      const nodes = window.sourceNodes(id as string, place as number, own as never)
+      if (nodes.childNodes.length) fault ??= { kind: 'card', what: `the id ${JSON.stringify(id)} and the place ${String(place)} give ${JSON.stringify(treeOf(nodes)).slice(0, 300)}` }
     }
   }
   // What a card shows for a mark.
