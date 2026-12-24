@@ -7,13 +7,14 @@ const at = (time: string) => new Date(`2027-01-14T${time}Z`)
 /** 10:35 in Vancouver, which stays at UTC-7 all year. A quiz that opens now ends at 11:05. */
 const opening = at('17:35:00')
 
-type Person = { id: string; name: string; isStaff?: boolean }
-/** By the name in the test cookie. Two students here have one name. */
+type Person = { id?: number; name: string; isStaff?: boolean }
+/** By the name in the test cookie. Two students here have one name, and the sign-in of one person gives no id. */
 const people: Record<string, Person> = {
-  'Sam Ortiz': { id: 's1', name: 'Sam Ortiz' },
-  'Priya Raman': { id: 's2', name: 'Priya Raman' },
-  'Sam Ortiz (the other)': { id: 's3', name: 'Sam Ortiz' },
-  'Ada Lee': { id: 't1', name: 'Ada Lee', isStaff: true },
+  'Sam Ortiz': { id: 101, name: 'Sam Ortiz' },
+  'Priya Raman': { id: 0, name: 'Priya Raman' },
+  'Sam Ortiz (the other)': { id: 103, name: 'Sam Ortiz' },
+  'Ada Lee': { id: 901, name: 'Ada Lee', isStaff: true },
+  'No Id': { name: 'No Id' },
 }
 
 type Clock = { now: string; ends?: string; left?: number; total: number }
@@ -55,7 +56,7 @@ const views: Record<string, (data: any) => string> = {
     </ubc-timer></ubc-app>`),
 }
 
-type Handler = (request: { person?: Person; body: Record<string, string> }, response: unknown) => void
+type Handler = (request: { person?: Person; body: Record<string, string> }, response: unknown) => unknown
 
 /** As much of Express as examples/timer/server.js uses, on the routes of the class server. */
 function likeExpress(routes: Record<string, Route>, clock: { now: Date }) {
@@ -65,7 +66,7 @@ function likeExpress(routes: Record<string, Route>, clock: { now: Date }) {
       const headers: Record<string, string> = {}
       let status = 200
       clock.now = now
-      handler({ person: person ? people[person] : undefined, body }, {
+      await handler({ person: person ? people[person] : undefined, body }, {
         set(name: string, value: string) { headers[name.toLowerCase()] = value; return this },
         status(code: number) { status = code; return this },
         render(view: string, data: unknown) { send(status, views[view]!(data), headers) },
@@ -82,7 +83,8 @@ function likeExpress(routes: Record<string, Route>, clock: { now: Date }) {
 async function startApp(options: { moreTime?: boolean } = {}) {
   const routes: Record<string, Route> = {}
   const clock = { now: opening }
-  const isStudent = (id: string) => Object.values(people).some((each) => each.id === id && !each.isStaff)
+  // As a database answers: later, and with the id that the form gave as text.
+  const isStudent = async (id: string) => Object.values(people).some((each) => each.id !== undefined && !each.isStaff && String(each.id) === id)
   timerRoutes(likeExpress(routes, clock), { ...options, isStudent, clock: () => clock.now.getTime() })
   const server = await startClass({ now: opening, routes })
   const as = (person: string) => ({ cookie: `person=${encodeURIComponent(person)}` })
@@ -91,7 +93,7 @@ async function startApp(options: { moreTime?: boolean } = {}) {
     fetch(server.url + path, { method: 'POST', headers: as(person), body: new URLSearchParams(fields), redirect: 'manual' })
   const endOf = async (person = 'Sam Ortiz') => /ends at (\d+:\d\d [ap]m)/.exec(await read('/quiz/3', person))![1]
   /** What staff see of one person's answers: each version, the first one first. */
-  const savedOf = async (id = 's1') => (JSON.parse(await read('/quiz/3/answers', 'Ada Lee'))[id]?.saved ?? [])
+  const savedOf = async (id = '101') => (JSON.parse(await read('/quiz/3/answers', 'Ada Lee'))[id]?.saved ?? [])
     .map(({ answers, sent, late }: { answers: { example: string }; sent: boolean; late: boolean }) => [answers.example, sent, late])
   return { ...server, read, post, endOf, savedOf }
 }
@@ -158,7 +160,7 @@ test.describe('the server’s rules, and the page without the script', () => {
     const actions: Record<string, string>[] = [{ do: 'pause' }, { do: 'add' }, { do: 'end' }, { do: 'start', minutes: '60' }]
     for (const fields of actions)
       expect((await app.post('/room/clock', fields)).status, fields.do).toBe(403)
-    expect((await app.post('/quiz/3/extra-time', { person: 's1', time: '2' })).status).toBe(403)
+    expect((await app.post('/quiz/3/extra-time', { person: '101', time: '2' })).status).toBe(403)
     expect(await app.endOf()).toBe('11:05 am')
     const time = JSON.parse(await app.read('/time'))
     expect(time.total).toBe(300)
@@ -237,7 +239,8 @@ test.describe('the server’s rules, and the page without the script', () => {
       await app.post('/quiz/3', fields)
     }
     expect(await app.read('/quiz/3')).toContain('>second</textarea>')
-    expect(await app.savedOf()).toEqual([['first', false, false], ['second', false, false]])
+    // A blank press saves nothing. A blank quiz that is sent is kept, so that staff see that it was sent.
+    expect(await app.savedOf()).toEqual([['first', false, false], ['second', false, false], [undefined, true, false], ['', true, false], ['  ', true, false]])
   })
 
   test('More time in an old, empty tab keeps the words from a newer one', async ({ page }) => {
@@ -248,19 +251,47 @@ test.describe('the server’s rules, and the page without the script', () => {
     await expect(words(page)).toHaveValue('from the newer tab')
   })
 
+  test('a blank quiz that is sent: staff see that it was sent', async () => {
+    await app.endOf()
+    await app.post('/quiz/3', { example: '' })
+    expect(await app.savedOf()).toEqual([['', true, false]])
+    expect(await app.read('/quiz/3')).toContain('Your answers are saved.')
+  })
+
+  test('only the quiz’s own fields are saved', async () => {
+    await app.endOf()
+    await app.post('/quiz/3/more-time', { _csrf: 'a1b2' })
+    await app.post('/quiz/3/more-time', { _csrf: 'a1b2', example: 'mine', other: 'x' })
+    const { saved } = JSON.parse(await app.read('/quiz/3/answers', 'Ada Lee'))['101']
+    expect(saved.map(({ answers }: { answers: object }) => answers)).toEqual([{ example: 'mine' }])
+  })
+
+  test('a person with no id is not signed in', async () => {
+    for (const path of ['/quiz/3', '/quiz/3/time'])
+      expect((await fetch(app.url + path, { headers: { cookie: 'person=No%20Id' } })).status, path).toBe(401)
+    for (const path of ['/quiz/3', '/quiz/3/more-time'])
+      expect((await app.post(path, { example: 'x' }, 'No Id')).status, path).toBe(401)
+    expect(JSON.parse(await app.read('/quiz/3/answers', 'Ada Lee'))).toEqual({})
+  })
+
+  test('a person who opens the address for more time goes to the quiz', async () => {
+    const answer = await fetch(`${app.url}/quiz/3/more-time`, { headers: { cookie: 'person=Sam%20Ortiz' }, redirect: 'manual' })
+    expect([answer.status, answer.headers.get('location')]).toEqual([303, '/quiz/3'])
+  })
+
   test('two students with one name have their own words and extra time', async () => {
     const other = 'Sam Ortiz (the other)'
     await app.endOf()
     await app.post('/quiz/3', { example: 'mine' })
-    await app.post('/quiz/3/extra-time', { person: 's1', time: '2' }, 'Ada Lee')
+    await app.post('/quiz/3/extra-time', { person: '101', time: '2' }, 'Ada Lee')
     expect(await app.endOf()).toBe('11:35 am')
     expect(await app.endOf(other)).toBe('11:05 am')
     expect(await app.read('/quiz/3', other)).not.toContain('mine')
-    expect(await app.savedOf('s3')).toEqual([])
+    expect(await app.savedOf('103')).toEqual([])
   })
 
   test('extra time for a person who does not exist is refused, and staff see why', async () => {
-    for (const person of ['s9', 'Sam Ortiz', 't1', '']) {
+    for (const person of ['999', 'Sam Ortiz', '901', '', 'undefined']) {
       const answer = await app.post('/quiz/3/extra-time', { person, time: '2' }, 'Ada Lee')
       expect(answer.status, person).toBe(400)
       expect(await answer.text()).toContain('There is no student with that id. Nothing changed.')
@@ -284,7 +315,7 @@ test.describe('the server’s rules, and the page without the script', () => {
 
   test('/quiz/3/time gives a person their own end, and /time gives the class’s clock', async () => {
     await app.post('/room/clock', { do: 'start', minutes: '5' }, 'Ada Lee')
-    await app.post('/quiz/3/extra-time', { person: 's1', time: '2' }, 'Ada Lee')
+    await app.post('/quiz/3/extra-time', { person: '101', time: '2' }, 'Ada Lee')
     expect(JSON.parse(await app.read('/quiz/3/time')).total).toBe(3600)
     expect(JSON.parse(await app.read('/quiz/3/time', 'Priya Raman')).total).toBe(1800)
     expect(JSON.parse(await app.read('/time')).total).toBe(300)
@@ -293,7 +324,7 @@ test.describe('the server’s rules, and the page without the script', () => {
 
   test('the page of a classmate and of the projector never hold another person’s end, or the word extra', async () => {
     await app.post('/room/clock', { do: 'start', minutes: '5' }, 'Ada Lee')
-    expect((await app.post('/quiz/3/extra-time', { person: 's1', time: '2' }, 'Ada Lee')).status).toBe(303)
+    expect((await app.post('/quiz/3/extra-time', { person: '101', time: '2' }, 'Ada Lee')).status).toBe(303)
     const own = await app.read('/quiz/3')
     expect(own).toContain('ends at 11:35 am')
     expect(own).toContain('total="3600"')
@@ -309,7 +340,7 @@ test.describe('the server’s rules, and the page without the script', () => {
   })
 
   test('a person with no limit has no timer', async () => {
-    await app.post('/quiz/3/extra-time', { person: 's1', time: 'none' }, 'Ada Lee')
+    await app.post('/quiz/3/extra-time', { person: '101', time: 'none' }, 'Ada Lee')
     const quiz = await fetch(`${app.url}/quiz/3`, { headers: { cookie: 'person=Sam%20Ortiz' } })
     expect(await quiz.text()).not.toContain('<ubc-timer')
   })
@@ -351,7 +382,7 @@ test.describe('the examples’ own scripts', () => {
   const answered = (page: Page) => page.evaluate(() => (document.querySelector('#asker') as HTMLElement & { time?: unknown }).time)
 
   test('ask.js asks the address that the timer names, so a quiz gets the person’s own end', async ({ page }) => {
-    await app.post('/quiz/3/extra-time', { person: 's1', time: '2' }, 'Ada Lee')
+    await app.post('/quiz/3/extra-time', { person: '101', time: '2' }, 'Ada Lee')
     await visitAs(page, '/quiz/3')
     await ask(page, '/quiz/3/time')
     await expect.poll(() => answered(page)).toMatchObject({ total: 3600 })

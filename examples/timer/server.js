@@ -1,6 +1,7 @@
 // The server's part of a timed quiz and of a clock for the class, for Express. Use `express.urlencoded({ extended: false })`
 // before these routes, and set `request.person` from your sign-in: { id, name, isStaff }. All that is kept has the `id` as
-// its key, because two people can have one name. `isStudent(id)` says whether your app has a student with that id.
+// its key, as text, because two people can have one name. `isStudent(id)` gets the id as text, and it can be async. It says
+// whether your app has a student with that id. `fields` are the names of the quiz's own fields. Only those are saved.
 // It keeps everything in memory. Keep it in your database, and make each change there one atomic update.
 
 const minute = 60_000
@@ -12,7 +13,7 @@ const clockTime = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Vancouve
 const timeInWords = (ms) => clockTime.format(ms).replace(/\s?([AP])M/, (_, half) => ` ${half.toLowerCase()}m`)
 const iso = (ms) => new Date(ms).toISOString()
 
-export function timerRoutes(app, { isStudent, limit = 30 * minute, moreTime = true, clock = Date.now }) {
+export function timerRoutes(app, { isStudent, fields = ['gas', 'ice', 'example'], limit = 30 * minute, moreTime = true, clock = Date.now }) {
   /** The quiz of each person, by id. */
   const quizzes = new Map()
   /** The extra time of each person: 1.5 or 2 times the limit, or 0 for no limit. It is never sent to another person. */
@@ -20,23 +21,27 @@ export function timerRoutes(app, { isStudent, limit = 30 * minute, moreTime = tr
   /** The clock for the class. It has `end` while it runs, and `left` while it is paused. */
   let room = { total: 5 * minute, left: 5 * minute, finish: 'large' }
 
-  const quizOf = ({ id, name }) => {
+  const quizOf = (person) => {
+    const id = String(person.id)
+    const { name } = person
     if (!quizzes.has(id)) quizzes.set(id, { name, opened: clock(), presses: 0, pressed: 0, saved: [] })
     return quizzes.get(id)
   }
   /** This person's own time. The end is worked out each time, so a change of extra time counts at once. */
   const timeOf = (person) => {
     const { opened, presses } = quizOf(person)
-    const factor = factors.get(person.id) ?? 1
+    const factor = factors.get(String(person.id)) ?? 1
     if (!factor) return undefined // no limit
     const total = limit * factor + presses * 10 * minute
     return { total, end: opened + total }
   }
   const isLate = (time) => !!time && clock() > time.end + grace
-  /** A post with no words saves nothing, so an old or empty page takes nothing away. Each version is kept.
-   *  If your forms send a token, take it out of `answers` first. */
-  const save = (quiz, answers, sent, late) => {
-    if (Object.values(answers).flat().some((words) => words.trim())) quiz.saved.push({ answers, sent, late })
+  const hasWords = ({ answers }) => Object.values(answers).flat().some((words) => words.trim())
+  /** Each version with words is kept, and each quiz that is sent, also a blank one. A blank one takes no words away.
+   *  `late` is fixed when the words are saved: extra time that is given later does not change it. */
+  const save = (quiz, body, sent, late) => {
+    const answers = Object.fromEntries(fields.filter((name) => Object.hasOwn(body, name)).map((name) => [name, body[name]]))
+    if (sent || hasWords({ answers })) quiz.saved.push({ answers, sent, late })
   }
   /** A person's own time, as `ubc-timer` takes it. */
   const ownTime = ({ end, total }) => ({ now: iso(clock()), ends: iso(end), total: total / 1000 })
@@ -48,7 +53,7 @@ export function timerRoutes(app, { isStudent, limit = 30 * minute, moreTime = tr
   })
   const roomPage = () => ({ ...roomTime(), finish: room.finish, endsAt: room.left === undefined ? timeInWords(room.end) : undefined })
 
-  const signedIn = (request, response) => request.person ? true : void response.sendStatus(401)
+  const signedIn = (request, response) => [undefined, null, ''].includes(request.person?.id) ? void response.sendStatus(401) : true
   const staff = (request, response) => request.person?.isStaff ? true : void response.sendStatus(403)
   // A page with `now` in it is old the moment it is sent. No browser or proxy may keep it.
   const fresh = (response) => response.set('Cache-Control', 'no-store')
@@ -61,7 +66,7 @@ export function timerRoutes(app, { isStudent, limit = 30 * minute, moreTime = tr
     fresh(response).render('quiz', {
       why,
       moreTime,
-      answers: saved.at(-1)?.answers ?? {},
+      answers: saved.findLast(hasWords)?.answers ?? {},
       sent: saved.filter((version) => version.sent),
       ...(time && { ...ownTime(time), endsAt: timeInWords(time.end) }),
     })
@@ -78,6 +83,9 @@ export function timerRoutes(app, { isStudent, limit = 30 * minute, moreTime = tr
     if (!time) return response.sendStatus(404)
     json(response, ownTime(time))
   })
+
+  // A person who opens the address of a press again goes to the quiz.
+  app.get('/quiz/3/more-time', (request, response) => response.redirect(303, '/quiz/3'))
 
   // Rule: 10 minutes more for each press, ten times or more. Two presses in one second count once. The words are kept.
   app.post('/quiz/3/more-time', (request, response) => {
@@ -111,12 +119,13 @@ export function timerRoutes(app, { isStudent, limit = 30 * minute, moreTime = tr
   })
 
   // Rule: only staff give extra time, on a page that is never on the projector.
-  app.post('/quiz/3/extra-time', (request, response) => {
+  app.post('/quiz/3/extra-time', async (request, response) => {
     if (!staff(request, response)) return
     const factor = new Map([['1', 1], ['1.5', 1.5], ['2', 2], ['none', 0]]).get(request.body.time)
     if (factor === undefined) return response.sendStatus(400)
-    if (!isStudent(request.body.person)) return response.status(400).send('There is no student with that id. Nothing changed.')
-    factors.set(request.body.person, factor)
+    const person = String(request.body.person)
+    if (!await isStudent(person)) return response.status(400).send('There is no student with that id. Nothing changed.')
+    factors.set(person, factor)
     response.redirect(303, '/presenter')
   })
 
