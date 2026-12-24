@@ -1,0 +1,135 @@
+<h1>Join code</h1>
+<p class="lead">A whole room joins an activity from their phones, with a QR picture, an address and a short code.</p>
+<p>It is not an element. Your server draws the picture with <code>joinCode</code>, and your page is ordinary HTML with classes.</p>
+
+<h2 id="which">Which layout for which room</h2>
+<p>Choose by the room. Each place has its own choice, and one choice does not depend on another.</p>
+<ubc-table><table aria-labelledby="which">
+<thead><tr><th scope="col">Write</th><th scope="col">Where</th><th scope="col">For which room</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>class="join"</code></th><td>The wall, before the activity</td><td>A lecture hall of about 100 to 300 people. Most people scan. Its other name is <code>join-picture</code>.</td></tr>
+<tr><th scope="row"><code>class="join join-letters"</code></th><td>The wall, before the activity</td><td>Most people type, or use laptops. The code is very large.</td></tr>
+<tr><th scope="row"><code>class="join join-both"</code></th><td>The wall, before the activity</td><td>A classroom of up to about 80 people, or a topic that must be on the wall.</td></tr>
+<tr><th scope="row"><code>slot="aside" class="join"</code></th><td>The wall, during the question</td><td>The usual choice: one line across the bottom. Its other name is <code>join-line</code>.</td></tr>
+<tr><th scope="row"><code>slot="aside" class="join join-corner"</code></th><td>The wall, during the question</td><td>The quietest choice: a small picture and two lines of words.</td></tr>
+<tr><th scope="row"><code>main class="join-large"</code></th><td>The phone</td><td>A page with one very large box for the code. Use it in most apps.</td></tr>
+<tr><th scope="row">No class</th><td>The phone</td><td>An ordinary page in <a href="ubc-app.html">ubc-app</a>, when the person needs help beside the box.</td></tr>
+</tbody>
+</table></ubc-table>
+<p>During a question the code is small. Late people scan it from the front rows, and read the words from farther back.</p>
+
+<h2 id="smallest">The smallest example</h2>
+<p>The server draws the picture for one address. The page shows the same address and code in words, beside the picture.</p>
+<!-- part join/server.js | assetsDir, joinCode } | assetsDir, joinCode } | const picture = | const address = -->
+<!-- live join/before.html stage | The join page of a lecture hall -->
+<p><code>joinCode(address, label)</code> gives the text of an <code>&lt;svg&gt;</code>. Put that text in your HTML.</p>
+<ul>
+<li><code>address</code> is where a phone goes: a whole <code>http</code> or <code>https</code> address, of at most 213 bytes.</li>
+<li><code>label</code> is what a screen reader says, such as <code>QR code for poll.example.ca, code KMPT</code>.</li>
+<li>It throws an error for another kind of address, for a long address, and for an empty label.</li>
+<li>Keep the address short, such as the code alone in the path. A long address makes smaller squares.</li>
+<li>Always show the address and the code as words too. A person cannot type a picture.</li>
+<li>The picture is black on its own white ground, also on a dark page. Do not change its colours.</li>
+</ul>
+<p>Write the public address of the app, the one that a phone can open. Do not read it from the request or from <code>location</code>.</p>
+
+<h2 id="wall">The wall before the activity</h2>
+<p>Put the picture first, then <code>.join-words</code>. In it are <code>.join-address</code> and <code>.join-code</code>.</p>
+<p>The count in <code>.join-count</code> and the help in <code>.join-note</code> are ordinary words. Leave out what you do not want.</p>
+<p>The wall shows how many have joined, and never names. The presenter starts the first question.</p>
+<!-- live join/letters.html stage | Very large letters, for people who type -->
+<!-- live join/both.html stage | A classroom, with a title -->
+<!-- live join/dark.html stage | A dark room -->
+<!-- live join/long.html stage | A long address -->
+
+<h2 id="during">The wall during a question</h2>
+<p>Put the block in <code>slot="aside"</code> of a <a href="ubc-stage.html">ubc-stage</a>. It has the picture, then two paragraphs.</p>
+<!-- live join/during.html stage | One line across the bottom -->
+<!-- live join/corner.html stage | A small picture in the corner -->
+<!-- live join/during-long.html stage | A long address in a dark room -->
+
+<h2 id="phone">The phone</h2>
+<p>The form posts the field <code>code</code> to <code>/join</code>. It is one box, so a person can paste the code.</p>
+<!-- live join/type.html phone | Type the code -->
+<!-- live join/wrong.html phone | A wrong code -->
+<p>The message of a wrong code is tied to the box with <code>aria-describedby</code>. The letters that the person typed stay.</p>
+<p>After joining, the page asks <code>/question.json</code>. The answer is <code>{ "open": false }</code> until the presenter starts. Then the page opens <code>/question</code>.</p>
+<!-- live join/in.html phone | After joining -->
+<h3 id="plain">An ordinary page</h3>
+<p>With no class, the two pages are ordinary pages of your app, with room for help.</p>
+<!-- live join/plain.html phone | Join, in an ordinary page -->
+<!-- live join/plain-in.html phone | After joining, in an ordinary page -->
+<p>A person with no phone types the address on a laptop, or answers with a neighbour.</p>
+
+<h2 id="look">Change the look</h2>
+<p>An ordinary rule with one class in your stylesheet wins, such as a rule for <code>.join-code</code>.</p>
+<p>The colours follow your theme, but the picture stays black and white. <a href="look.html">The look</a> tells about named values.</p>
+<!-- values --ubc-join- -->
+
+<h2 id="server">The server</h2>
+<p>This server runs one class at a time, and keeps everything in memory. Copy it, then use your sign-in and your database.</p>
+<ol>
+<li>Install the packages: <code>npm install express ubc-web-components</code>.</li>
+<li>Write <code>"type": "module"</code> in <code>package.json</code>.</li>
+<li>Put <code>server.js</code> in the folder of the app, and <code>in.js</code>, <code>wall.js</code> and <code>wrong.js</code> in <code>pages</code>.</li>
+<li>Set <code>PUBLIC_ADDRESS</code> to the address that phones open, with no path.</li>
+<li>Start the server: <code>node server.js</code>. It prints the presenter link.</li>
+<li>Open that link before you connect the projector. Then open a class and its wall page.</li>
+</ol>
+<!-- code join/server.js -->
+<!-- code join/wall.js -->
+
+<h2 id="checks">What the server checks</h2>
+<ul>
+<li>A code has 4 letters, and can have 5 or 6. It has no <code>0</code>, <code>O</code>, <code>1</code>, <code>I</code> or <code>L</code>.</li>
+<li>Capital and small letters both work, and spaces do not count.</li>
+<li>The code is open. It ends when the presenter ends the class, or after 3 hours. Each app decides this time.</li>
+<li>One browser has 8 wrong codes in one minute. Then it waits, also with a right code.</li>
+<li>Only staff see the wall page, because it shows the code.</li>
+<li>Words from a person go through <code>escape</code> in HTML. Cookies are <code>HttpOnly</code> and <code>SameSite=Lax</code>.</li>
+</ul>
+
+<h3 id="guesses">What the limit of guesses stops</h3>
+<p>The limit is for each browser, with a cookie. It is never for each network address, because a whole room can share one.</p>
+<ul>
+<li>It stops a person who guesses in a browser, and a page that sends again and again.</li>
+<li>It does not stop a script that throws the cookie away. Such a script can try every code.</li>
+<li>4 letters give 279,841 codes. At 100 tries each second, half of them take 23 minutes.</li>
+<li>6 letters give about 148 million codes, so the same search takes much longer.</li>
+<li>Such a script can also join many times, so the count on the wall can be wrong.</li>
+</ul>
+<p>A code is not a secret. Anyone who sees a photo of the wall has it. Do not give anything private for a code alone.</p>
+<p>When it matters who joins, ask each person to sign in.</p>
+
+<h3 id="yours">What your app must add</h3>
+<ul>
+<li>Use your sign-in for the presenter. The printed link is only for this example.</li>
+<li><code>SameSite=Lax</code> does not stop a form from another app on a related domain. Check where each presenter form comes from.</li>
+<li>The count on the wall changes by itself, with no Pause button. If that is a problem, leave out the count.</li>
+</ul>
+
+<h2 id="who">Who sees what</h2>
+<ubc-table><table aria-labelledby="who">
+<thead><tr><th scope="col">Who</th><th scope="col">What they see of joining</th></tr></thead>
+<tbody>
+<tr><th scope="row">The person</th><td>That they joined.</td></tr>
+<tr><th scope="row">Classmates</th><td>Nothing.</td></tr>
+<tr><th scope="row">Staff</th><td>What the app needs.</td></tr>
+<tr><th scope="row">The projector</th><td>A count, and never names.</td></tr>
+</tbody>
+</table></ubc-table>
+
+<h2 id="not-measured">What is not measured</h2>
+<p>The distances here are worked out, not measured. No one has tried these pages with a real phone and a real projector.</p>
+<p>The sum is for a picture 4 m wide on the wall, and an address as short as <code>poll.example.ca/KMPT</code>.</p>
+<ubc-table><table aria-labelledby="not-measured">
+<thead><tr><th scope="col">Layout</th><th scope="col">Height of the picture</th><th scope="col">A phone can read it from about</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>join-picture</code></th><td>85% of the wall or more</td><td>18 m, or farther when the phone zooms</td></tr>
+<tr><th scope="row"><code>join-letters</code></th><td>33%</td><td>7 m</td></tr>
+<tr><th scope="row"><code>join-corner</code></th><td>About 20%</td><td>4 m</td></tr>
+<tr><th scope="row"><code>join-line</code></th><td>About 15%</td><td>3 m</td></tr>
+</tbody>
+</table></ubc-table>
+<p>Try it in your room before a class. Scan from the back row and from the middle, with an iPhone and an Android phone.</p>
+<p>In a large hall, tell people the address and the code, and keep them on the wall.</p>

@@ -172,13 +172,15 @@ const entities: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;
  * Draws a QR code for an address, as the text of an `<svg>`. Use it on the server, and put the text in the page.
  *
  * It is always black on its own white ground, with its quiet edge. Always show the address and the code in words beside it.
- * It throws an error when the address is not a whole http or https address, or is longer than 213 bytes. A short address makes larger squares.
+ * It throws an error when the label is empty, when the address is not a whole http or https address, or when the address is longer than 213 bytes.
+ * A short address makes larger squares.
  * @param address - Where the code goes, such as `https://poll.example.ca/KMPT`.
  * @param label - What a screen reader says, such as `QR code for poll.example.ca, code KMPT`.
  */
 export function joinCode(address: string, label: string): string {
   const url = /^\s*https?:\/\//i.test(address) && URL.canParse(address) ? new URL(address) : undefined
   if (!url) throw new Error('joinCode: the address must be a whole address that begins with http:// or https://.')
+  if (!String(label ?? '').trim()) throw new Error('joinCode: give the picture a label. It is what a screen reader says, such as "QR code for poll.example.ca, code KMPT".')
   // A phone does not know which alphabet the bytes are in. So other letters are written as a browser sends them.
   const squares = squaresOf(/^[\x21-\x7e]+$/.test(address) ? address : url.href)
   const size = squares.length + 2 * quiet

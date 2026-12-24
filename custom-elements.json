@@ -1172,6 +1172,11 @@
               "default": "light-dark(#ffffff, #002145)"
             },
             {
+              "name": "--ubc-color-surface",
+              "description": "A quiet area on the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#e6edf5, #0c3059)"
+            },
+            {
               "name": "--ubc-color-text",
               "description": "Words, and the background of the header on a light page. We make it from `--ubc-color-brand`.",
               "default": "light-dark(#002145, #ffffff)"
@@ -1230,6 +1235,16 @@
               "name": "--ubc-stage-aside-align",
               "description": "Where the parts of the line at the bottom are. Use start to put them together.",
               "default": "space-between"
+            },
+            {
+              "name": "--ubc-join-line-background",
+              "description": "The band of join-line, the code at the bottom of a question. It reaches the edges of the window.",
+              "default": "light-dark(var(--ubc-color-text), var(--ubc-color-surface))"
+            },
+            {
+              "name": "--ubc-join-line-text",
+              "description": "The words on that band.",
+              "default": "light-dark(var(--ubc-color-page), var(--ubc-color-text))"
             },
             {
               "name": "--ubc-stage-size",
