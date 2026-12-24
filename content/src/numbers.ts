@@ -12,17 +12,48 @@ function release(element: Element): void {
   element.removeAttribute(mark)
 }
 
-const records = new WeakMap<Node, Set<Place>>()
-const waiting = new Set<Node>()
-/** A task of its own, so that all elements of one frame are there. */
-function decideSoon(root: Node): void {
-  if (waiting.has(root)) return
-  waiting.add(root)
-  setTimeout(() => { waiting.delete(root); decide(root as Document | ShadowRoot) })
+type Root = Document | ShadowRoot
+type RootRecord = { places: Map<Element, Place>; ids: MutationObserver }
+const records = new WeakMap<Node, RootRecord>()
+function recordOf(root: Root): RootRecord {
+  let record = records.get(root)
+  if (!record) {
+    const places = new Map<Element, Place>()
+    let last = -1000
+    let timer: ReturnType<typeof setTimeout> | undefined
+    // Other code changed an id, such as a tool that makes the page equal to the HTML of the server. A tool can take the id away
+    // each time that it comes. So after the first answer, there is at most one in a second.
+    const ids = new MutationObserver((all) => {
+      if (timer || !all.some(({ target }) => places.has(target as Element))) return
+      timer = setTimeout(() => {
+        timer = undefined
+        last = performance.now()
+        decideSoon(root)
+      }, last + 1000 - performance.now())
+    })
+    record = { places, ids }
+    records.set(root, record)
+  }
+  return record
 }
 
-function decide(root: Document | ShadowRoot): void {
-  const places = [...records.get(root)!].filter(({ element }) => !element.id || isOurs(element))
+const waiting = new Set<Root>()
+/** A task of its own, so that all elements of one frame are there. */
+function decideSoon(root: Root): void {
+  if (waiting.has(root)) return
+  waiting.add(root)
+  setTimeout(() => { waiting.delete(root); decide(root) })
+}
+
+function give(element: Element, id: string): void {
+  if (element.id === id) return
+  element.id = id
+  element.setAttribute(mark, id)
+}
+
+function decide(root: Root): void {
+  const record = recordOf(root)
+  const places = [...record.places.values()].filter((each) => each.isFree)
   const ofAuthors = new Set([...root.querySelectorAll('[id^="equation-"]')].filter((each) => !isOurs(each)).map(({ id }) => id))
   const first = new Map<string, Place>()
   for (const place of places) {
@@ -32,14 +63,12 @@ function decide(root: Document | ShadowRoot): void {
   }
   for (const place of places) if (first.get(place.element.id) !== place) release(place.element)
   for (const [id, { element, isDrawn }] of first) {
-    if (element.id === id) continue
-    element.id = id
-    element.setAttribute(mark, id)
+    give(element, id)
     if (isDrawn) goTo(element)
   }
+  record.ids.takeRecords() // our own changes
   for (const place of places) {
     const winner = first.get(idOf(place.number))
-    // A \tag that is being drawn again can get another number.
     if (winner !== place && place.isSure && winner?.isSure !== false) place.warn(faultOfNumber(place.number))
   }
 }
@@ -49,9 +78,10 @@ export class Place {
   number = ''
   /** It comes from the attribute. */
   isWritten = false
+  /** False while a \tag is being drawn again, and after the element left its page: the number can be another one now. */
   isSure = true
   isDrawn = false
-  #root: Node | undefined
+  #root: Root | undefined
   readonly element: HTMLElement
   readonly warn: (message: string) => void
 
@@ -60,18 +90,23 @@ export class Place {
     this.warn = warn
   }
 
+  /** It has no `id` of the author. */
+  get isFree(): boolean { return !this.element.id || isOurs(this.element) }
+
   /** The element is in a page. */
   enter(): void {
     if (!this.number || !this.element.isConnected) return
-    const root = this.#root = this.element.getRootNode()
-    if (!records.has(root)) records.set(root, new Set())
-    records.get(root)!.add(this)
+    const root = this.#root = this.element.getRootNode() as Root
+    const { places, ids } = recordOf(root)
+    places.set(this.element, this)
+    ids.observe(this.element, { attributeFilter: ['id'] })
     decideSoon(root)
   }
 
   leave(): void {
+    this.isSure = false
     if (!this.#root) return
-    records.get(this.#root)!.delete(this)
+    recordOf(this.#root).places.delete(this.element)
     decideSoon(this.#root)
     this.#root = undefined
   }
@@ -89,7 +124,12 @@ export class Place {
   drawn(number: string, isWritten: boolean): void {
     this.isDrawn = true
     this.set(number, isWritten)
-    if (isOurs(this.element)) goTo(this.element)
+    const id = idOf(number)
+    // A decision comes. When nobody has the id, the element gets it now, so it is there with `ubc-drawn`.
+    if (this.#root && waiting.has(this.#root)) {
+      if (this.isFree && !this.#root.getElementById(id)) give(this.element, id)
+      recordOf(this.#root).ids.takeRecords() // ours, and the decision looks at any other
+    } else if (isOurs(this.element)) goTo(this.element)
   }
 
   isBefore(other: Place): boolean {
@@ -108,7 +148,13 @@ let ours = -1
 let went: Element | undefined
 let times = 0
 /** Whether the page is where we put it, or where the browser puts it for this address. */
-const isThere = () => scrollY === ours || Math.abs(asked()?.getBoundingClientRect().top ?? 9) < 2
+function isThere(): boolean {
+  const target = asked()
+  if (scrollY === ours || !target) return scrollY === ours
+  const page = document.documentElement
+  const top = target.getBoundingClientRect().top - (parseFloat(getComputedStyle(page).scrollPaddingTop) || 0) - parseFloat(getComputedStyle(target).scrollMarginTop)
+  return Math.abs(top) < 2 || (top > 0 && scrollY + innerHeight > page.scrollHeight - 2) // the page can end before
+}
 /** Whether the reader moved, or did something, since the page came or its address changed. Then no drawing that comes late moves the page. */
 let hasMoved = scrollY > 0 && !isThere()
 for (const name of ['scroll', 'wheel', 'pointerdown', 'keydown']) addEventListener(name, ({ target }) => {

@@ -131,6 +131,7 @@ test.describe('on a server', () => {
     expect(await idsIn(f('1') + f('2', 'x', ' id="equation-1"') + '<h2 id="equation-3">a</h2>' + f('3'))).toEqual(['', 'equation-1', 'equation-3', ''])
     // It was in a page, and has an id of ours from there.
     expect(await idsIn(f('2', 'x', made('1')) + f('1'))).toEqual(['equation-2', 'equation-1'])
+    for (const tag of ['molecule', 'diagram']) expect((await drawIn(`<ubc-${tag} name="n" id="equation-1">C</ubc-${tag}>${f('1')}`)).match(/ id="equation-1"/g), tag).toHaveLength(1)
     const once = await drawIn(f('1'))
     expect(await idsIn(f('1') + once)).toEqual(['', 'equation-1'])
   })
@@ -385,6 +386,37 @@ const changes: Record<string, { body: string; change: Change; want: (string | nu
   'an id of the author stays when the number changes': { body: f('1', 'x', ' id="equation-1"') + f('1'), change: ([one]) => one!.setAttribute('number', '2'), want: ['equation-1', null], warns: 1 },
   'an app writes its own id': { body: f('1'), change: ([one]) => { one!.id = 'mine'; one!.setAttribute('number', '2') }, want: ['mine'] },
   'a \\tag comes first, then the attribute': { body: `<ubc-formula block>!tagged 1</ubc-formula>${f('1')}`, change: () => {}, want: [null, 'equation-1'], warns: 1 },
+  'one goes out, and comes back with another number': { body: f('1'), change: async ([one], main) => {
+    one!.remove()
+    main.innerHTML = '<ubc-formula block number="1">x</ubc-formula>'
+    await new Promise((done) => setTimeout(done, 200))
+    one!.setAttribute('number', '2')
+    main.append(one!)
+  }, want: ['equation-1', 'equation-2'] },
+  'one with a \\tag goes out, and comes back with another': { body: '<ubc-formula block>!tagged 1</ubc-formula>', change: async ([one], main) => {
+    one!.remove()
+    main.innerHTML = '<ubc-formula block number="1">x</ubc-formula>'
+    await new Promise((done) => setTimeout(done, 200))
+    one!.textContent = '!tagged 2'
+    main.append(one!)
+  }, want: ['equation-1', 'equation-2'] },
+  'one with a \\tag goes out, and comes back as it was': { body: '<ubc-formula block>!tagged 1</ubc-formula>', change: async ([one], main) => {
+    one!.remove()
+    main.innerHTML = '<ubc-formula block number="1">x</ubc-formula>'
+    await new Promise((done) => setTimeout(done, 200))
+    main.append(one!)
+  }, want: ['equation-1', null], warns: 1 },
+  'a tool takes the id and the mark away': { body: f('1') + '<ubc-formula block>!tagged 2</ubc-formula>', change: (all) => all.forEach((each) => { each.removeAttribute('id'); each.removeAttribute('data-ubc-id') }), want: ['equation-1', 'equation-2'] },
+  'an app writes its own id, and takes it away later': { body: f('1'), change: async ([one]) => {
+    one!.id = 'mine'
+    await new Promise((done) => setTimeout(done, 200))
+    one!.removeAttribute('id')
+  }, want: ['equation-1'] },
+  'an app writes its own id, and the next one with the number gets ours': { body: f('1') + f('1'), change: ([one]) => { one!.id = 'mine' }, want: ['mine', 'equation-1'], warns: 1 },
+  'a heading gets the id, and then an equation changes': { body: f('1') + f('2'), change: ([, two], main) => {
+    main.insertAdjacentHTML('beforeend', '<h2 id="equation-1">One</h2>')
+    two!.setAttribute('number', '3')
+  }, want: [null, 'equation-3'], warns: 1 },
   'the first one is slow': { body: f('1', '!slow 300 x') + f('1'), change: () => {}, want: ['equation-1', null], warns: 1 },
 }
 for (const [what, { body, change, want, warns = 0 }] of Object.entries(changes)) test(`ids: ${what}`, async ({ page }) => {
@@ -408,6 +440,70 @@ test('ids: a clone of a drawing of the server gets another number', async ({ pag
   })
   await expect.poll(() => ids(page)).toEqual(['equation-1', 'equation-2'])
 })
+
+test('ids: a tool makes a drawing of the server as it was without our id', async ({ page }) => {
+  await open(page, await formula('x', { block: true, number: '1' }))
+  await page.waitForTimeout(200)
+  for (let i = 0; i < 2; i++) {
+    await page.locator('ubc-formula').evaluate((one) => { one.removeAttribute('data-ubc-id'); one.removeAttribute('id') })
+    await expect.poll(() => ids(page)).toEqual(['equation-1'])
+  }
+})
+
+test('ids: with a tool that takes the id away each time, there is no fast loop', async ({ page }) => {
+  await open(page, f('1'))
+  await expect.poll(() => ids(page)).toEqual(['equation-1'])
+  const count = await page.locator('ubc-formula').evaluate(async (one) => {
+    let count = 0
+    const tool = new MutationObserver(() => { if (one.id) { count++; one.removeAttribute('id'); one.removeAttribute('data-ubc-id') } })
+    tool.observe(one, { attributes: true })
+    one.removeAttribute('id')
+    await new Promise((done) => setTimeout(done, 1500))
+    tool.disconnect()
+    return count
+  })
+  expect(count).toBeGreaterThan(0)
+  expect(count).toBeLessThan(4)
+  await expect.poll(() => ids(page)).toEqual(['equation-1'])
+})
+
+test('ids: the id is there when ubc-drawn comes', async ({ page }) => {
+  await open(page, '<p>Words</p>')
+  const seen = await page.evaluate(async (html) => {
+    const seen: string[] = []
+    document.addEventListener('ubc-drawn', ({ target }) => seen.push((target as Element).id))
+    const main = document.querySelector('main')!
+    main.innerHTML = html
+    await new Promise((done) => setTimeout(done, 400));
+    (main.firstElementChild as Drawn).source = '!tagged 9'
+    await new Promise((done) => setTimeout(done, 200))
+    return seen
+  }, `<ubc-formula block>!tagged 1</ubc-formula>${f('2')}<ubc-formula block id="mine">!tagged 3</ubc-formula>`)
+  expect(seen).toEqual(['equation-1', 'equation-2', 'mine', 'equation-9'])
+})
+
+for (const [what, css, after] of [['a sticky header', 'html { scroll-padding-top: 80px } ubc-formula { scroll-margin-top: 20px }', tall], ['the end of the page', '', '']] as const)
+  test(`the browser goes to the equation first, and then things above it grow: ${what}`, async ({ page }) => {
+    await open(page, `<div id="above"></div>${tall}<div id="late"></div>${after}`, { hash: '#equation-2.2' })
+    const place = await page.evaluate(async (css) => {
+      const sheet = new CSSStyleSheet()
+      sheet.replaceSync(`${css} * { overflow-anchor: none }`)
+      document.adoptedStyleSheets = [sheet]
+      // As a browser does at the end of loading: the id is there, and the drawing is not.
+      document.querySelector('#late')!.innerHTML = '<ubc-formula block number="2.2">!slow 600 x</ubc-formula>'
+      const one = document.querySelector('ubc-formula')!
+      while (!one.id) await new Promise((done) => setTimeout(done, 5))
+      one.scrollIntoView()
+      await new Promise((done) => setTimeout(done, 150))
+      document.querySelector<HTMLElement>('#above')!.style.height = '500px'
+      while (!one.shadowRoot!.querySelector('math')) await new Promise((done) => setTimeout(done, 20))
+      await new Promise((done) => setTimeout(done, 100))
+      const { top, bottom } = one.getBoundingClientRect()
+      return { top, isSeen: top >= 0 && bottom <= innerHeight }
+    }, css)
+    expect(place.isSeen).toBe(true)
+    if (css) expect(Math.abs(place.top - 100)).toBeLessThan(3)
+  })
 
 test('ids: 1,000 elements decide once', async ({ page }) => {
   await open(page, '')

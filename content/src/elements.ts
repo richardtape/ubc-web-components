@@ -97,6 +97,8 @@ abstract class UbcDrawing extends UbcElement {
   #key = ''
   /** The number of the last drawing that began. An older one that ends later does not count, also when its source is the same. */
   #last = 0
+  /** The number of the last one that is there. */
+  #done = 0
   /** The boxes that can scroll, and what is in them. */
   #sizes = new ResizeObserver(() => this.#checkScroll())
   #boxes: HTMLElement[] = []
@@ -178,12 +180,15 @@ abstract class UbcDrawing extends UbcElement {
       number: kind === 'formula' ? this.getAttribute('number') ?? '' : '',
     }
     const key = JSON.stringify([source, options])
-    if (key === this.#key) return this.#dress(kind, this.#drawn) // it can be in another document now
-    this.#key = key
     // The number of the attribute counts now. The one of a \tag comes with the drawing.
     const written = options.block ? numberOf(options.number) : ''
     if (written) this.#place.set(written, true)
-    else this.#place.isSure = false
+    if (key === this.#key) {
+      if (!written && this.#done === this.#last) this.#place.set(this.#place.number, false)
+      return this.#dress(kind, this.#drawn) // it can be in another document now
+    }
+    this.#key = key
+    if (!written) this.#place.isSure = false
     this.#slot.classList.toggle('ubc-waiting', !this.#slot.hidden)
     const number = ++this.#last
     // An old drawing beside a new source looks like the answer to it. A short wait shows nothing, so nothing jumps.
@@ -206,6 +211,7 @@ abstract class UbcDrawing extends UbcElement {
       this.#put(html)
       this.#show(true)
       this.#watch(this.#drawn)
+      this.#done = number
       this.#place.drawn(shown, !!written)
       this.send('ubc-drawn', ok ? { ok } : { ok, message })
       this.send('ubc-refit', null)

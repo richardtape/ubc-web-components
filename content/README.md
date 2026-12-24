@@ -80,7 +80,9 @@ A drawing in which nobody sees anything gives "There is nothing to draw."
 - The number is the attribute `number`, or the `number` that the renderer returns for a `\tag`. It can stand beside a `mistake` too. The attribute wins.
 - A number has at most 12 letters and digits, with `.`, `-` and `′` after the first one. Any other shows nothing, and warns.
 - `formula()`, `drawIn` and the element write `id="equation-2.2"`, and `data-ubc-id` with the same words beside it. That mark says that we made the `id`. An `id` with no mark is the author's: it stays, and no other equation gets it.
-- Two equations can have one number. The one with the attribute `number` gets the `id` before one with a `\tag`, and then the first in the page. The other one gets none, and warns. `src/numbers.ts` decides this again after each change of the page.
+- Two equations can have one number. The one with the attribute `number` gets the `id` before one with a `\tag`, and then the first in the page. The other one gets none, and warns. `src/numbers.ts` decides this again after each change of an equation.
+- When other code takes our `id` away, the equation gets it back. When other code does that again and again, it comes back at most once in a second. A heading that gets or loses `id="equation-1"` later counts only at the next change of an equation.
+- The `id` is there when `ubc-drawn` comes, unless something else in the page still has it. Then the equation can get it a moment later.
 - `formula()` knows only its own equation, and `drawIn` only its own text. So the HTML of two calls can have the same `id` twice. In the page, the element takes the second one away. With no script it stays, and a link goes to the first. Give each equation of a page its own number.
 - When the address asks for an equation that the browser draws later, the page goes to it, unless the reader moved. An app that changes the address with `history.pushState` scrolls by itself, because the browser tells nobody.
 - `draw` does not know the look. Only the styles read it.
