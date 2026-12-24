@@ -180,6 +180,8 @@ test('no page for a student holds the name of another person')         // search
 
 ### Task 2: Joining by QR code
 
+> **The design is in `plans/design-join.md`.** Where it differs from this task, it wins: three layouts for the join page, three for the code during a question, and a picture at the full height of the wall.
+
 **Files:** Create `src/join.ts`, `examples/join/{before,during,dark}.html`; Modify `src/node.js`, `src/theme.css`; Test `tests/join.spec.ts`
 
 **Interfaces — Produces:**
