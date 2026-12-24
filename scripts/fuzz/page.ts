@@ -102,7 +102,8 @@ function notesIn(sources: Element): (Tree | string)[] {
     return { ...part, kids: kids.map(withoutSlots) }
   }
   const clean = notes.map(withoutSlots)
-  const outside = linesOf(treeOf(sources), undefined)
+  // Without an id there is one empty hidden part, so that the element sees when the app empties it.
+  const outside = linesOf(treeOf(sources), undefined).replace(/^<span hidden="">\n$/, () => (ids[0] || !clean[0] ? 'a hidden part with no reason' : ''))
   const wanted = linesOf(ids.map((id) => ({ tag: 'span', attrs: { id, slot: id }, kids: [] })), undefined)
   if (outside !== wanted) throw new Error(`outside of the shadow root of ubc-sources stands ${outside.slice(0, 300)}, and not ${wanted.slice(0, 300)}`)
   return clean
@@ -173,7 +174,7 @@ function tryOne(made: Case, html: Html | null): Result {
       const about = check(parts, { text: seen, options: now, key, ...more })
       notes = notesIn(places.get(prose)!)
       check(notes, { text: seen, options: now, key, ...more, about })
-      checkTogether(parts, notes)
+      checkTogether(parts, notes, seen, about, now)
     })
     return linesOf(parts, key) + between + linesOf(notes, key)
   }
@@ -240,6 +241,36 @@ function tryOne(made: Case, html: Html | null): Result {
         }
       }
     }
+  }
+  // A long text in thousands of pieces. The checks see it now and then, and the time of the last pieces shows if each one costs more.
+  if (!fault && made.pieces) {
+    const prose = make()
+    prose.writing = true
+    const times: number[] = []
+    // Four seconds from the start on and four near the end are enough to see it. What is between comes at once.
+    const begin = performance.now()
+    let isNearEnd = false
+    for (let from = 0, to = 0; from < text.length && !fault; from = to) {
+      const spent = performance.now() - begin
+      to = from + made.pieces
+      if (!isNearEnd && (spent > 4000 || from >= text.length * 0.9)) {
+        isNearEnd = true
+        to = Math.max(to, Math.floor(text.length * 0.9))
+      } else if (spent > 8000) to = text.length
+      const start = performance.now()
+      prose.add(text.slice(from, to))
+      draw()
+      if (to - from <= made.pieces) times.push(performance.now() - start)
+      if (times.length % 500 === 0) look(prose, text.slice(0, to), { arriving: true })
+    }
+    timed(() => { prose.writing = false })
+    const whole = make()
+    whole.text = text
+    draw()
+    const lines = look(whole, text, {})
+    fault ??= same('streamed', lines, look(prose, text, {}), ['whole', `in pieces of ${made.pieces}`])
+    const last = times.slice(-100).sort((a, b) => a - b)[Math.min(50, times.length >> 1)] ?? 0
+    if (last > 100) fault ??= { kind: 'slow piece', what: `near the end, one piece of ${made.pieces} letters takes ${Math.round(last)} ms (the middle of the last 100, by the clock)` }
   }
   // The same, while every object seems to have other values, or when an option is read a second time.
   if (!fault && made.trick) {

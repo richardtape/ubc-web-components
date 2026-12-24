@@ -2,7 +2,7 @@
 import type { Source } from '../../src/types.ts'
 import { limits, listOf, type Options } from './rules.ts'
 
-export const stepKinds = ['script', 'script', 'script', 'server', 'server', 'server text', 'add', 'empty words', 'empty words', 'empty text', 'remove text', 'put text back', 'move text', 'remove words', 'put words back', 'move words', 'for', 'no for', 'swap ids'] as const
+export const stepKinds = ['script', 'script', 'script', 'server', 'server', 'server text', 'add', 'empty words', 'empty words', 'empty text', 'remove text', 'put text back', 'move text', 'remove words', 'put words back', 'move words', 'move words', 'for', 'for', 'no for', 'swap ids'] as const
 /** One thing that an app does: to the first or the second pair of elements, and with which text. */
 export type Step = { do: (typeof stepKinds)[number]; at: 0 | 1; text: number }
 /** One text, with everything that is needed to try it again. */
@@ -19,6 +19,8 @@ export type Case = {
   /** What was different before the piece with the number `at`: other links or sources, or for a moment another text. */
   /** Other values for a moment, to see that nobody reads them: on `Object.prototype`, or the second time that an option is read. */
   trick?: 'prototype' | 'twice'
+  /** It arrives once more in pieces of so many letters, thousands of them. */
+  pieces?: number
   /** What an app does with the two elements after this text. */
   steps?: Step[]
   change?: { at: number; links?: string[]; sources?: Source[]; text?: string }
@@ -205,6 +207,10 @@ export function makeCase(seed: number, index: number): Case {
     const quote = unit.repeat(1000)
     const places = Array.from({ length: 200 }, () => ({ quote, checked: true }))
     return { text: places.map((_, at) => `[^a:${at + 1}]`).join(' '), options: { key: 'm1', sources: [{ id: 'a', title: quote, by: quote, known: true, places }] }, cuts: [random.below(1000)], by: 'text' }
+  }
+  if (index % 300 === 75) {
+    const unit = random.one(['word ', 'word ', 'some *words* ', 'ᄀ', '日', '\\[\n', '- a\n', '"', 'نص ', 'א1 ', '`a` ', 'a\n', 'a\n\n', '|a|b|\n', 'x$y$ ', '[^1] ', '```\nx\n```\n', '> a\n', 'x', 'é', '[y](/notes) '])
+    return { text: unit === '|a|b|\n' ? '|a|b|\n|-|-|\n' : '', repeat: { unit, times: Math.floor((limits.letters - 200 + random.below(300)) / unit.length), after: '' }, options: { links: ['/notes'], key: 'm1' }, cuts: [random.below(1000)], by: 'add', pieces: random.one([10, 20, 25, 50]) }
   }
   if (index % 150 === 94) {
     // Where the room ends: a mark, a link and an address around the last parts. What is left out has no source in the list.
