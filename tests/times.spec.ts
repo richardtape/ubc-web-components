@@ -329,7 +329,7 @@ test.describe('layout="days"', () => {
 const listen = (page: Page) => page.evaluate(() => {
   const status = document.querySelector('ubc-choice')!.shadowRoot!.querySelector('[role="status"]')!
   const heard: string[] = []
-  new MutationObserver(() => { if (status.textContent) heard.push(status.textContent) }).observe(status, { childList: true, characterData: true, subtree: true })
+  new MutationObserver(() => { if (status.textContent) heard.push(status.textContent.trim()) }).observe(status, { childList: true, characterData: true, subtree: true })
   Object.assign(window, { heard })
 })
 /** An announcement waits a moment, so this waits longer. */
@@ -398,4 +398,143 @@ test.describe('max', () => {
       await expect(error(page)).toHaveCount(0)
       expect(await page.evaluate(() => document.forms[0]!.checkValidity())).toBe(true)
     })
+})
+
+test.describe('unavailable', () => {
+  type Gone = { value: string; why: string }
+  const set = async (page: Page, value: unknown) => {
+    await page.evaluate((list) => { (document.querySelector('ubc-choice') as unknown as { unavailable: unknown }).unavailable = list }, value)
+    await settle(page)
+  }
+  const get = (page: Page) => page.evaluate(() => (document.querySelector('ubc-choice') as unknown as { unavailable: Gone[] }).unavailable)
+  const why = (page: Page, value: string) => page.locator(`label:has([value="${value}"]) > .ubc-why`)
+  const taken = 'Just taken. Choose another.'
+
+  test('a choice that nobody chose is disabled and says why, and comes back', async ({ page }) => {
+    await put(page, choice('', time('9:00', 'disabled') + week))
+    await listen(page)
+    const before = await html(page)
+    await set(page, [{ value: '10:15', why: 'Just taken' }, { value: '9:00', why: 'Past' }, { value: 'nobody has this', why: 'x' }])
+    await expect(input(page, '10:15')).toBeDisabled()
+    await expect(why(page, '10:15')).toHaveText('Just taken')
+    await expect(page.locator('label:has([value="10:15"]) > :last-child')).toHaveClass('ubc-why')
+    await expect(input(page, '10:15')).toHaveAccessibleName('10:15 am Room 214 Just taken')
+    await expect(input(page, '10:30')).toBeEnabled()
+    expect(await get(page)).toHaveLength(3)
+    await set(page, [])
+    await expect(input(page, '10:15')).toBeEnabled()
+    await expect(input(page, '9:00')).toBeDisabled() // the app did that
+    await expect(page.locator('.ubc-why')).toHaveCount(0)
+    expect((await html(page)).replace(/\s+/g, '')).toBe(before.replace(/\s+/g, ''))
+    expect(await heard(page)).toEqual([])
+    expect(said).toEqual([])
+  })
+
+  test('the chosen one stays chosen, says why once, and is disabled when the person chooses another', async ({ page }) => {
+    await put(page, `<div lang="fr">${choice('required')}</div>`)
+    await listen(page)
+    await input(page, '10:15').check()
+    await input(page, '10:15').focus()
+    await input(page, '10:15').evaluate((el) => Object.assign(window, { el }))
+    for (let times = 0; times < 2; times++) await set(page, [{ value: '10:15', why: taken }])
+    await expect(input(page, '10:15')).toBeChecked()
+    await expect(input(page, '10:15')).toBeEnabled()
+    await expect(input(page, '10:15')).toBeFocused()
+    await expect(why(page, '10:15')).toHaveText(taken)
+    expect(await heard(page)).toEqual([`10:15 am. ${taken}`])
+    await expect(page.locator('ubc-choice').getByRole('status').locator('span')).toHaveAttribute('lang', 'fr')
+    expect(await changes(page, () => set(page, [{ value: '10:15', why: taken }]))).toEqual([])
+    await input(page, '11:00').check()
+    await expect(input(page, '10:15')).toBeDisabled()
+    await expect(input(page, '11:00')).toBeChecked()
+    expect(await input(page, '10:15').evaluate((el) => el === (window as unknown as { el: unknown }).el)).toBe(true)
+    expect(await heard(page)).toEqual([`10:15 am. ${taken}`])
+    await set(page, [])
+    await expect(input(page, '10:15')).toBeEnabled()
+  })
+
+  test('two chosen ones are said together, and each only once', async ({ page }) => {
+    await put(page, choice('kind="many"', week.replaceAll('radio', 'checkbox')))
+    for (const value of ['10:15', '10:30', '11:00']) await input(page, value).check()
+    await listen(page)
+    await set(page, [{ value: '10:15', why: 'Taken.' }, { value: '10:30', why: 'Taken.' }])
+    expect(await heard(page)).toEqual(['10:15 am. Taken. 10:30 am. Taken.'])
+    await set(page, ['10:15', '10:30', '11:00'].map((value) => ({ value, why: 'Taken.' })))
+    expect(await heard(page)).toEqual(['10:15 am. Taken. 10:30 am. Taken.', '11:00 am. Taken.'])
+  })
+
+  test('two days with the same words: both are said, and both days open', async ({ page }) => {
+    const same = (value: string) => `<label><input type="checkbox" name="slot" value="${value}" checked> 10:15 am</label>`
+    await put(page, choice('kind="many" layout="days"', day('Monday', same('m')) + day('Tuesday', same('t'))))
+    await listen(page)
+    await line(page, 'Monday').click()
+    await set(page, [{ value: 'm', why: 'Taken.' }, { value: 't', why: 'Taken.' }])
+    expect(await heard(page)).toEqual(['10:15 am. Taken. 10:15 am. Taken.'])
+    expect(await opened(page)).toEqual(['Monday', 'Tuesday'])
+  })
+
+  test('the focus on a choice that nobody chose stays, and the choice is disabled when the person leaves it', async ({ page }) => {
+    await put(page, choice(''))
+    await input(page, '10:15').focus()
+    await set(page, [{ value: '10:15', why: taken }])
+    await expect(input(page, '10:15')).toBeFocused()
+    await expect(why(page, '10:15')).toHaveText(taken)
+    await input(page, '11:00').focus()
+    await expect(input(page, '10:15')).toBeDisabled()
+    await expect(input(page, '11:00')).toBeFocused()
+  })
+
+  test('days: the day of a chosen one that is gone opens, and the focus stays', async ({ page }) => {
+    await put(page, choice('layout="days"'))
+    await input(page, '10:15').check()
+    await line(page, 'Tuesday').click()
+    await line(page, 'Tuesday').focus()
+    await set(page, [{ value: '10:15', why: taken }])
+    await expect(input(page, '10:15')).toBeVisible()
+    await expect(why(page, '10:15')).toBeVisible()
+    await expect(line(page, 'Tuesday')).toBeFocused()
+    await line(page, 'Monday').click()
+    await set(page, [{ value: '10:15', why: taken }])
+    expect(await opened(page)).toEqual([]) // the person closed it
+  })
+
+  test('days: the last free time of a day goes while its button has the focus', async ({ page }) => {
+    await put(page, choice('layout="days"'))
+    await line(page, 'Tuesday').focus()
+    await set(page, [{ value: '11:00', why: taken }, { value: '11:15', why: taken }])
+    await expect(line(page, 'Tuesday')).toBeFocused()
+    await input(page, '10:15').focus()
+    await expect(line(page, 'Tuesday')).toHaveCount(0)
+    await expect(input(page, '11:00')).toBeVisible()
+  })
+
+  test('the wrong shape warns and changes nothing', async ({ page }) => {
+    await put(page, choice(''))
+    await set(page, [{ value: '10:15', why: taken }])
+    for (const wrong of ['10:15', null, ['10:15'], [{ value: 10, why: 'x' }], [{ value: '10:15' }], [null], { value: '10:15', why: 'x' }]) {
+      await set(page, wrong)
+      expect(await get(page)).toEqual([{ value: '10:15', why: taken }])
+    }
+    expect(said).toEqual([expect.stringMatching(/unavailable.*value: string, why: string/)]) // one warning is said once
+    await expect(input(page, '10:15')).toBeDisabled()
+  })
+
+  test('a list that is set before the element is defined, or with new choices, still counts', async ({ page }) => {
+    await put(page, '<main></main>')
+    await page.evaluate(({ text, why }) => {
+      const page = document.implementation.createHTMLDocument()
+      page.body.innerHTML = text
+      const el = page.querySelector('ubc-choice')!
+      Object.assign(el, { unavailable: [{ value: '10:15', why }] })
+      document.querySelector('main')!.append(el)
+    }, { text: choice(''), why: taken })
+    await settle(page)
+    await expect(input(page, '10:15')).toBeDisabled()
+    await page.evaluate((text) => { document.querySelector('#Monday')!.innerHTML = text }, `<legend>Monday</legend>${time('10:15') + time('10:45')}`)
+    await settle(page)
+    await expect(input(page, '10:15')).toBeDisabled()
+    await expect(why(page, '10:15')).toHaveText(taken)
+    await expect(input(page, '10:45')).toBeEnabled()
+    expect(said).toEqual([])
+  })
 })

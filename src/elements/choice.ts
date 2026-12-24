@@ -1,6 +1,7 @@
+import { makeVoice } from '../announce.ts'
 import { UbcAnswer, makeNote, setProblem } from '../answer.ts'
 import { setText, type Setting } from '../base.ts'
-import { languageOf, setLanguage } from '../language.ts'
+import { languageOf } from '../language.ts'
 
 const kinds = ['one', 'many', 'rating']
 const layouts = ['tiles', 'days', 'sheet']
@@ -16,8 +17,18 @@ const words: Record<string, [string, string, string]> = {
 /** Writes an attribute only when it is new. */
 const put = (part: Element, name: string, value: string) => { if (part.getAttribute(name) !== value) part.setAttribute(name, value) }
 
+/** A person can choose it: neither it nor a fieldset around it is disabled. */
+const isOpen = (input: Element) => !input.matches(':disabled')
+const isChosen = (input: HTMLInputElement) => input.checked
+
 /** What a choice posts. It is the same when the app writes the choice again. */
 const keyOf = (input: HTMLInputElement) => `${input.name}\n${input.value}`
+
+/** A choice that is gone: the `value` of its input, and why, in words for the person. */
+export type UnavailableChoice = { value: string; why: string }
+
+/** Something that a person hears once, for as long as it is so. */
+type News = { words: string; input: HTMLInputElement }
 
 /** The words of a choice, with no `<small>`. */
 function wordsOf(input: HTMLInputElement): string {
@@ -53,6 +64,11 @@ function wordsOf(input: HTMLInputElement): string {
  * **At most so many.** `max="2"` with `kind="many"` lets a person choose two. Nothing is disabled, because a person can
  * change their mind. One more shows the error "Choose at most 2." at once, and the form waits. The person must know the
  * limit before the first choice, so write it in the legend: `<small>Choose one or two.</small>`. The server checks it too.
+ *
+ * **A choice that is gone while a person looks.** Set the property `unavailable`, a list of `{ value, why }`:
+ * `choice.unavailable = [{ value: '14-1045', why: 'Just taken. Choose another.' }]`. The choice shows `why`. If the person did
+ * not choose it, it is disabled. If they did, it stays chosen, and a screen reader says it once. The form can still
+ * post it, so the server must refuse it. Give the whole list each time: a choice that is not in it is free again.
  *
  * In a rating, put the words of an end in `<small>` in its label: `<label><input …> 1 <small>Not sure</small></label>`.
  *
@@ -94,7 +110,7 @@ export class UbcChoice extends UbcAnswer {
   /** The inputs that this element made required. */
   #required = new WeakSet<HTMLInputElement>()
 
-  #said = document.createElement('p')
+  #voice = makeVoice('status')
   /** The result that the page shows now. */
   #result = ''
   /** The page is open, so a new result is news. */
@@ -106,19 +122,22 @@ export class UbcChoice extends UbcAnswer {
   #open: Set<unknown> | undefined
   /** What the status said, and is still so. */
   #news: string[] = []
-  /** The status says these words in a moment. */
-  #next = ''
-  #tooMany: string | undefined
+  /** The choice that is one too many, and the words of its error. */
+  #tooMany: News | undefined
+  #unavailable: UnavailableChoice[] = []
+  /** The reason in the label of each choice that is gone. */
+  #whys = new WeakMap<HTMLInputElement, HTMLElement>()
+  /** The inputs that this element disabled. */
+  #disabled = new WeakSet<HTMLInputElement>()
 
   constructor() {
     super()
-    this.#said.role = 'status'
-    this.#said.className = 'voice'
-    this.shadowRoot.append(document.createElement('slot'), this.#said)
+    this.shadowRoot.append(document.createElement('slot'), this.#voice.region)
     this.addEventListener('focusin', () => { this.#hasFocus = true })
     // An input that is disabled or removed loses the focus too, but the person did not leave. Look when that is done.
     this.addEventListener('focusout', ({ target }) => queueMicrotask(() => {
-      if ((target as Element).isConnected && !(target as Element).matches(':disabled')) this.#hasFocus = false
+      if ((target as Element).isConnected && isOpen(target as Element)) this.#hasFocus = false
+      if (this.#unavailable.length) this.refresh() // a choice that is gone waited for this
     }))
     this.addEventListener('click', ({ target }) => {
       const button = (target as Element).closest<HTMLElement>('.ubc-open')
@@ -127,9 +146,9 @@ export class UbcChoice extends UbcAnswer {
     // While a radio button in a closed day is chosen, Safari finds no radio button for the Tab key.
     this.addEventListener('keydown', (event) => {
       const button = event.target as Element
-      if (event.key !== 'Tab' || event.shiftKey || !button.matches('.ubc-open') || !this.controls().some((input) => input.checked && !input.checkVisibility())) return
-      const next = button.parentElement!.querySelector<HTMLElement>('input:enabled')
-      if (!next?.checkVisibility()) return
+      const next = event.key === 'Tab' && !event.shiftKey && button.matches('.ubc-open[aria-expanded="true"]')
+        && this.controls().some((input) => input.checked && !input.checkVisibility()) && button.parentElement!.querySelector<HTMLElement>('input:enabled')
+      if (!next) return
       event.preventDefault()
       next.focus()
     })
@@ -145,20 +164,34 @@ export class UbcChoice extends UbcAnswer {
     this.#isOpen = document.readyState === 'complete'
   }
 
+  /**
+   * The choices that are gone while the page is open. A choice that nobody chose is disabled and says why. A choice that
+   * the person chose stays, says why, and is announced once. Give the whole list each time. An empty list makes all of them free again.
+   */
+  get unavailable(): UnavailableChoice[] { return this.#unavailable.map((each) => ({ ...each })) }
+  set unavailable(value: UnavailableChoice[]) {
+    if (Array.isArray(value) && value.every((each) => typeof each?.value === 'string' && typeof each.why === 'string')) {
+      this.#unavailable = value.map((each) => ({ ...each }))
+      this.changed()
+    } else this.warn('unavailable must be a list of { value: string, why: string }.')
+  }
+
   protected controls(): HTMLInputElement[] {
     return [...this.querySelectorAll<HTMLInputElement>('input:is([type="radio"], [type="checkbox"])')]
   }
 
   protected check(): void {
-    const open = this.controls().filter((input) => !input.matches(':disabled'))
-    const missing = this.#kind === 'many' && this.isOn('required') && !open.some((input) => input.checked)
-    const chosen = open.filter((input) => input.checked).map(keyOf)
-    // The one that is too many is the one after the last that fits, in the order in which the person chose them.
-    const extra = this.#chosen.filter((key) => chosen.includes(key))[this.#max]
-    this.#tooMany = extra && `Choose at most ${this.#max}.`
+    const open = this.controls().filter(isOpen)
+    const at = (input: HTMLInputElement) => this.#chosen.indexOf(keyOf(input))
+    const chosen = open.filter(isChosen).sort((a, b) => at(a) - at(b))
+    const missing = this.#kind === 'many' && this.isOn('required') && !chosen.length
+    const max = this.#max
+    // The one after the last that fits, in the order in which the person chose them.
+    const extra = chosen[max]
+    this.#tooMany = extra && { words: `Choose at most ${max}.`, input: extra }
     if (extra) this.asked = true
     for (const input of this.controls())
-      setProblem(input, extra && keyOf(input) === extra ? this.#tooMany! : missing && input === open[0] ? 'Choose at least one answer.' : '')
+      setProblem(input, input === extra ? this.#tooMany!.words : missing && input === open[0] ? 'Choose at least one answer.' : '')
   }
 
   protected place(error: HTMLElement): void {
@@ -182,77 +215,96 @@ export class UbcChoice extends UbcAnswer {
     this.#checkMarks(inputs)
     this.#checkLayout(inputs)
     const max = this.getAttribute('max')
-    if (max !== null && !this.#max) this.warn(`has max="${max}". It needs kind="many", and a whole number of 1 or more.`)
+    if (max !== null && !this.#max) this.warn(`has max="${max}". It needs kind="many" and a whole number of 1 or more.`)
     this.refresh()
   }
 
   protected override refresh(): void {
     const inputs = this.controls()
     const before = this.#chosen
-    const now = inputs.filter((input) => input.checked)
+    const now = inputs.filter(isChosen)
     const keys = now.map(keyOf)
-    this.#chosen = [...new Set([...before.filter((key) => keys.includes(key)), ...keys])]
+    this.#chosen = [...new Set([...before, ...keys])].filter((key) => keys.includes(key))
+    const gone = this.#markGone(inputs)
     super.refresh()
-    const news = this.#tooMany ? [this.#tooMany] : []
-    const fresh = news.filter((each) => !this.#news.includes(each))
-    if (fresh.length || (this.#news.length && !news.length)) this.#say(fresh.join(' '), 'en')
-    this.#news = news
-    this.#drawDays(inputs, now.find((input) => !before.includes(keyOf(input))))
+    const tooMany = this.#tooMany
+    const news = tooMany ? [tooMany, ...gone] : gone
+    const fresh = news.filter(({ words }) => !this.#news.includes(words))
+    if (!news.length && this.#news.length) this.#voice.stop()
+    if (fresh.length) this.#voice.say(() => fresh.flatMap((each) => [each === tooMany ? each.words : { theirs: each.words }, ' ']))
+    this.#news = news.map(({ words }) => words)
+    this.#drawDays(inputs, now.find((input) => !this.#open || !before.includes(keyOf(input))), fresh)
+  }
+
+  /** Marks the choices that are gone. It returns the ones that are still chosen. */
+  #markGone(inputs: HTMLInputElement[]): News[] {
+    const gone: News[] = []
+    for (const input of inputs) {
+      const why = this.#unavailable.find(({ value }) => value === input.value)?.why
+      const label = input.labels?.[0]
+      let small = this.#whys.get(input)
+      if (why === undefined) small?.remove()
+      else if (label) {
+        if (!small) this.#whys.set(input, small = makeNote('small', 'ubc-why'))
+        setText(small, why)
+        if (!label.contains(small)) label.append(' ', small)
+        if (input.checked && isOpen(input)) gone.push({ words: `${wordsOf(input)}. ${why}`, input })
+      }
+      // A disabled input loses the focus, so one that has the focus waits until the person leaves it.
+      const isShut = why !== undefined && !input.checked && input !== this.focused
+      if (input.disabled ? !isShut && this.#disabled.delete(input) : isShut && this.#disabled.add(input)) input.disabled = isShut
+    }
+    return gone
   }
 
   #checkLayout(inputs: HTMLInputElement[]): void {
     const layout = this.getAttribute('layout')
     if (layout === null) return
     if (!layouts.includes(layout)) this.warn(`has layout="${layout}". Write tiles, days or sheet.`)
-    else if (this.#kind === 'rating') this.warn('has a layout, but a rating has none. Remove layout.')
-    else if (inputs.length && !this.#groups.length) this.warn(`has layout="${layout}", but its choices are not in groups. Put a <fieldset> with a <legend> around each day, inside the first <fieldset>.`)
+    else if (inputs.length && !this.#groups.length) this.warn(`has layout="${layout}", but no groups. Put a <fieldset> with a <legend> around each day. A rating has no layout.`)
   }
 
   /** The groups inside the question, such as days. A group inside a group is a part of it. */
-  get #groups(): HTMLFieldSetElement[] {
-    const question = this.querySelector('fieldset')
-    return [...question?.querySelectorAll('fieldset') ?? []].filter((group) => group.parentElement!.closest('fieldset') === question && group.querySelector(':scope > legend'))
+  get #groups(): Element[] {
+    return this.#kind === 'rating' ? [] : [...this.querySelectorAll(':scope fieldset fieldset:not(:scope fieldset fieldset *) > legend')].map((legend) => legend.parentElement!)
   }
 
   /**
    * Draws the button of each day, and opens the day of a choice that is new. A day with nothing to choose has no button,
    * so it stays open. A day with the focus in it stays open too, or the focus is lost.
    */
-  #drawDays(inputs: HTMLInputElement[], fresh: HTMLInputElement | undefined): void {
+  #drawDays(inputs: HTMLInputElement[], fresh: HTMLInputElement | undefined, news: News[]): void {
     const { focused } = this
     const inside = (day: Element) => inputs.filter((input) => day.contains(input))
-    const isDays = this.getAttribute('layout') === 'days' && this.#kind !== 'rating'
-    const days = isDays ? this.#groups.filter((day) => inside(day).some((input) => !input.matches(':disabled'))) : []
-    for (const button of this.querySelectorAll('.ubc-open')) if (!days.includes(button.parentElement as HTMLFieldSetElement)) button.remove()
+    const days = this.getAttribute('layout') === 'days' ? this.#groups.filter((day) => inside(day).some(isOpen) || (focused?.parentElement === day && focused.matches('.ubc-open'))) : []
+    for (const button of this.querySelectorAll('.ubc-open')) if (!days.includes(button.parentElement!)) button.remove()
 
-    const isOpen = (day: Element) => [day, ...inside(day).map(keyOf)].some((each) => this.#open?.has(each))
-    let open = days.filter((day) => day.contains(fresh ?? null))
-    if (!open.length) open = days.filter(isOpen)
+    const marksOf = (day: Element) => [day, ...inside(day).map(keyOf)]
+    let open = fresh ? days.filter((day) => day.contains(fresh)) : []
+    if (!open.length) open = days.filter((day) => marksOf(day).some((each) => this.#open?.has(each)))
     // The first drawing, or the app replaced the open day with other times.
-    if (!open.length && this.#open?.size !== 0) open = [days.find((day) => inside(day).some((input) => input.checked)) ?? days[0]!]
+    if (!open.length && this.#open?.size !== 0) open = days.slice(0, 1)
 
     for (const day of days) {
       const legend = day.querySelector(':scope > legend')!
-      let button = day.querySelector(':scope > .ubc-open')
-      if (!button) {
-        button = makeNote('button', 'ubc-open')
-        button.setAttribute('type', 'button')
-      }
+      const button = day.querySelector(':scope > .ubc-open') ?? makeNote('button', 'ubc-open')
+      put(button, 'type', 'button')
       if (legend.nextElementSibling !== button) legend.after(button)
-      if (day.contains(focused) && focused !== button && !open.includes(day)) open.push(day)
+      // The person did not press anything for this news, so the other day stays open too.
+      if ((day.contains(focused) && focused !== button) || news.some(({ input }) => day.contains(input))) open.push(day)
       // A copy of an element has copies of these ids. Its buttons are new, so its legends get new ones too.
       if (/^(ubc-of-|$)/.test(legend.id)) put(legend, 'id', `ubc-of-${button.id}`)
       put(button, 'aria-labelledby', `${legend.id} ${button.id}`)
       put(button, 'aria-expanded', String(open.includes(day)))
-      const words = inside(day).filter((input) => input.checked).map(wordsOf).join(', ')
+      const words = inside(day).filter(isChosen).map(wordsOf).join(', ')
       if (button.textContent !== (words && `Chosen: ${words}`))
         button.replaceChildren(...words ? [Object.assign(document.createElement('span'), { lang: 'en', textContent: 'Chosen:' }), ` ${words}`] : [])
     }
-    this.#open = days.length ? new Set(open.flatMap((day) => [day, ...inside(day).map(keyOf)])) : undefined
+    this.#open = days.length ? new Set(open.flatMap(marksOf)) : undefined
   }
 
   #show(day: Element | null): void {
-    this.#open = new Set(day ? [day] : [])
+    this.#open = new Set(day && [day])
     this.refresh()
   }
 
@@ -260,15 +312,15 @@ export class UbcChoice extends UbcAnswer {
   #press(button: HTMLElement): void {
     const top = () => button.getBoundingClientRect().top
     const before = top()
-    button.focus({ preventScroll: true }) // Safari does not do it, and the day with the focus stays open
+    button.focus() // Safari does not do it, and the day with the focus stays open
     this.#show(button.ariaExpanded === 'true' ? null : button.parentElement)
     for (let part = button.parentElement; part; part = part.parentElement) part.scrollBy({ top: top() - before, behavior: 'instant' })
   }
 
   /** `NaN` when there is no limit. */
   get #max(): number {
-    const max = this.getAttribute('max') ?? ''
-    return this.#kind === 'many' && /^[1-9]\d*$/.test(max) ? Number(max) : NaN
+    const max = Number(this.getAttribute('max'))
+    return this.#kind === 'many' && max > 0 && max % 1 === 0 ? max : NaN
   }
 
   get #kind(): string {
@@ -294,14 +346,14 @@ export class UbcChoice extends UbcAnswer {
     for (const { dataset: { explains } } of this.querySelectorAll<HTMLElement>('[data-explains]'))
       if (explains !== 'choice' && explains !== 'question') this.warn(`has data-explains="${explains}". Write choice or question.`)
 
-    const isOpen = inputs.some((input) => !input.matches(':disabled'))
-    if (isOpen && !marks.length && this.querySelector('[data-explains]'))
+    const isAsking = inputs.some(isOpen)
+    if (isAsking && !marks.length && this.querySelector('[data-explains]'))
       this.warn('has data-explains in a question that is still open, so a student can read the answer in the page. Send explanations only after the answer, with <fieldset disabled>.')
-    if (isOpen && marks.length) {
+    if (isAsking && marks.length) {
       this.warn('has a mark in a question that is still open, so a student can read the right answer in the page. Send marks only after the answer, with <fieldset disabled>.')
       const fieldset = this.querySelector('fieldset')
       if (fieldset) fieldset.disabled = true
-      for (const input of inputs) if (!input.matches(':disabled')) input.disabled = true
+      for (const input of inputs) if (isOpen(input)) input.disabled = true
     }
     if (this.#kind === 'rating' && marks.some((mark) => mark.closest('label'))) this.warn('has a mark on a number, but a rating has no right number. Write kind="one", or remove the mark.')
     else if (marks.length && !(whole && inputs[0] && whole.compareDocumentPosition(inputs[0]) & Node.DOCUMENT_POSITION_FOLLOWING))
@@ -325,26 +377,19 @@ export class UbcChoice extends UbcAnswer {
   /** Tells a person about a result that arrives in an open page. The focus does it, or an announcement, but not both. */
   #tell(whole: HTMLElement | undefined): void {
     const result = whole?.textContent!.trim() ?? ''
-    if (!result && this.#result) this.#say('')
+    if (!result && this.#result) this.#voice.stop()
     const isNews = this.#isOpen && result !== '' && result !== this.#result
     this.#result = result
     this.#isOpen = true
     if (!isNews) return
     const { activeElement } = this.getRootNode() as Document | ShadowRoot
-    if (this.#hasFocus && (!activeElement || activeElement === document.body || activeElement.matches(':disabled'))) {
+    if (this.#hasFocus && (!activeElement || activeElement === document.body || !isOpen(activeElement))) {
       whole!.tabIndex = -1
       whole!.focus()
-    } else this.#say(result, languageOf(whole!))
-  }
-
-  /** Says these words once. It empties the status first, so it can say the same words again later. */
-  #say(words: string, language?: string): void {
-    this.#next = words
-    setText(this.#said, '')
-    setTimeout(() => {
-      setLanguage(this.#said, language)
-      setText(this.#said, this.#next)
-    }, 100) // a new live region needs a moment before it speaks
+    } else {
+      const lang = languageOf(whole!)
+      this.#voice.say(() => [{ theirs: result, lang }])
+    }
   }
 
   /** Makes the inputs post what the element says. */
