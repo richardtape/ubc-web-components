@@ -1,0 +1,379 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+import { adjust, pageScroll, settle, spacing, wcag } from '../../tests/look.ts'
+import { lookStyles } from '../src/look-styles.ts'
+import { moreOf } from '../src/more.ts'
+import { blocks, pageStyles, shadowStyles } from '../src/styles.ts'
+import { open } from './open.ts'
+
+// The real element is not here: these tests are about the styles. Each runs on the same HTML in two places, as in an app: in the
+// page, as the server writes it, and in a shadow root.
+const places = ['page', 'shadow'] as const
+type Place = (typeof places)[number]
+const looks = ['lines', 'textbook', 'board'] as const
+
+Object.assign(blocks, { formula: { host: lookStyles.host, parts: lookStyles.parts } })
+const inPage = `${pageStyles()}@layer ubc { ${lookStyles.page} }`
+const inShadow = shadowStyles('formula')
+
+const sub = (base: string, under: string, over = '<mn>2</mn>') => `<msubsup><mi>${base}</mi>${under}${over}</msubsup>`
+const over = (top: string, bottom: string) => `<mfrac><mrow>${top}</mrow><mrow>${bottom}</mrow></mfrac>`
+const cell = (html: string) => `<mtd><mrow>${html}</mrow></mtd>`
+const square = (html: string) => `<msup><mrow><mo>(</mo>${html}<mo>)</mo></mrow><mn>2</mn></msup>`
+const half = (a: string, b: string, c: string, d: string) =>
+  over(square(`${over(a, b)}<mo>+</mo>${over(c, d)}`), `${over(square(`${a}<mo>/</mo>${b}`), `${b}<mo>−</mo><mn>1</mn>`)}<mo>+</mo>${over(square(`${c}<mo>/</mo>${d}`), `${d}<mo>−</mo><mn>1</mn>`)}`)
+const maths = {
+  short: `<mover><mi>x</mi><mo stretchy="false">‾</mo></mover><mo>±</mo><msup><mi>t</mi><mo>∗</mo></msup>${over('<mi>s</mi>', '<msqrt><mi>n</mi></msqrt>')}`,
+  tiny: '<mi>x</mi>',
+  matrix: `<mi mathvariant="normal">Σ</mi><mo>=</mo><mrow><mo>[</mo><mtable><mtr>${cell(sub('σ', '<mi>x</mi>'))}${cell('<mi>ρ</mi><msub><mi>σ</mi><mi>x</mi></msub>')}</mtr><mtr>${cell('<mi>ρ</mi><msub><mi>σ</mi><mi>y</mi></msub>')}${cell(sub('σ', '<mi>y</mi>'))}</mtr></mtable><mo>]</mo></mrow>`,
+  cases: `<mi>f</mi><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow><mo>=</mo><mrow><mo>{</mo><mtable><mtr>${cell(over('<mn>1</mn>', '<mn>10</mn>'))}${cell('<mtext>if </mtext><mn>0</mn><mo>≤</mo><mi>x</mi><mo>≤</mo><mn>10</mn>')}</mtr><mtr>${cell('<mn>0</mn>')}${cell('<mtext>otherwise</mtext>')}</mtr></mtable></mrow>`,
+  /** Equation 2.3 of the design page. It is wider than a phone. */
+  wide: `<mi>ν</mi><mo>≈</mo>${half(sub('s', '<mn>1</mn>'), '<msub><mi>n</mi><mn>1</mn></msub>', sub('s', '<mn>2</mn>'), '<msub><mi>n</mi><mn>2</mn></msub>')}<mo>=</mo>${half('<msup><mn>1.2</mn><mn>2</mn></msup>', '<mn>25</mn>', '<msup><mn>0.9</mn><mn>2</mn></msup>', '<mn>30</mn>')}<mo>≈</mo><mn>43.8</mn>`,
+}
+type Settings = { id?: string; number?: string; look?: string; is?: keyof typeof maths; wrong?: boolean }
+
+/** The exact HTML of an equation. */
+function equation({ id = 'a', number = '', look, is = 'short', wrong = false }: Settings = {}): string {
+  const count = number && `<span class="ubc-number"><span class="ubc-word" lang="en">Equation </span>${number}</span>`
+  const inside = wrong
+    ? '<span class="ubc-problem"><span lang="en"><strong>We could not read this maths.</strong> A bracket is not closed. Here is what was written:</span> <code class="ubc-source ubc-alone" dir="ltr">\\frac{1}{2</code></span>'
+    : `<span class="ubc-scroll"><span class="ubc-line"><math display="block"><mrow>${maths[is]}</mrow></math></span></span>`
+  return `<ubc-formula block id="${id}"${look === undefined ? '' : ` look="${look}"`}><span class="ubc-equation">${count}${inside}</span></ubc-formula>`
+}
+
+/** Opens a page with this body, and puts the styles where the place has them. */
+async function show(page: Page, place: Place, body: string, { css = '' } = {}) {
+  await open(page, body, { block: /\/content\/content\./ })
+  await page.evaluate(([place, inPage, inShadow, css]) => {
+    customElements.define('ubc-formula', class extends HTMLElement {})
+    const sheet = (text: string) => { const made = new CSSStyleSheet(); made.replaceSync(text); return made }
+    document.adoptedStyleSheets = [sheet(inPage!), sheet(css!)]
+    if (place === 'page') return
+    const styles = sheet(inShadow!)
+    for (const each of document.querySelectorAll('ubc-formula')) {
+      const root = each.attachShadow({ mode: 'open' })
+      const drawn = document.createElement('span')
+      drawn.append(...each.childNodes)
+      root.append(drawn)
+      root.adoptedStyleSheets = [styles]
+    }
+  }, [place, inPage, inShadow, css])
+  await settle(page)
+}
+
+type Box = { left: number; right: number; top: number; bottom: number; width: number; middle: number }
+/** Where a part of an equation is. A locator looks through shadow roots. */
+const at = (page: Page, id: string, part = ''): Promise<Box> => page.locator(`#${id} ${part}`.trim()).evaluate((element) => {
+  const { left, right, top, bottom, width } = element.getBoundingClientRect()
+  return { left, right, top, bottom, width, middle: (left + right) / 2 }
+})
+const styleOf = (page: Page, id: string, part: string, name: string, pseudo?: string): Promise<string> =>
+  page.locator(`#${id} ${part}`.trim()).evaluate((element, [name, pseudo]) => getComputedStyle(element, pseudo).getPropertyValue(name!), [name, pseudo])
+const sizeOf = async (page: Page, id: string, part = '.ubc-line') => parseFloat(await styleOf(page, id, part, 'font-size'))
+/** Which look an equation has, by what a person sees. */
+async function lookOf(page: Page, id: string): Promise<string> {
+  const [number, line] = [await at(page, id, '.ubc-number'), await at(page, id, 'math')]
+  return number.bottom <= line.top ? 'board' : number.right <= line.left ? 'lines' : number.left >= line.right ? 'textbook' : 'one over the other'
+}
+/** A colour as the browser paints it, on the colour behind it. */
+const painted = (page: Page, ...colors: string[]): Promise<number[][]> => page.evaluate((colors) => colors.map((color) => {
+  const canvas = document.createElement('canvas').getContext('2d')!
+  canvas.fillStyle = color
+  canvas.fillRect(0, 0, 1, 1)
+  return [...canvas.getImageData(0, 0, 1, 1).data]
+}), colors)
+async function contrastOf(page: Page, a: string, b: string): Promise<number> {
+  const light = (await painted(page, a, b)).map((all) => {
+    const [red, green, blue] = all.map((part) => part / 255).map((part) => (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4))
+    return 0.2126 * red! + 0.7152 * green! + 0.0722 * blue! + 0.05
+  })
+  return Math.max(...light) / Math.min(...light)
+}
+const valueOf = (page: Page, name: string) => page.evaluate((name) => {
+  const probe = document.body.appendChild(document.createElement('i'))
+  probe.style.color = `var(${name})`
+  const { color } = getComputedStyle(probe)
+  probe.remove()
+  return color
+}, name)
+/** What the element does while a box scrolls. */
+async function markMore(page: Page, id: string): Promise<string> {
+  const box = page.locator(`#${id} .ubc-scroll`)
+  const more = await box.evaluate(moreOf)
+  await box.evaluate((each, more) => { if (more) each.dataset.more = more; else delete each.dataset.more }, more)
+  return more
+}
+
+test('the rules can be turned into rules for the page, name no fixed colour, and set no look on an element without one', () => {
+  expect(inPage).not.toContain(':host')
+  expect(inPage).toMatch(/ubc-formula\[look~?="board"/)
+  const all = lookStyles.host + lookStyles.parts + lookStyles.page
+  expect(all).not.toMatch(/#[\da-f]{3,8}\b|\b(?:rgb|hsl|oklch|lab|black|white(?!-)|gr[ae]y)\b/i)
+  for (const [, selector, rules] of lookStyles.host.matchAll(/(:host[^{]*)\{([^}]*)\}/g)) if (!selector!.includes('look')) expect(rules).not.toMatch(/--_[\w-]+:/)
+})
+
+for (const place of places) {
+  test.describe(`in the ${place}`, () => {
+    test('no look is lines: the number is before the maths, and 2.1, 2.2 and one with no number start at one edge', async ({ page }) => {
+      await show(page, place, equation({ id: 'a', number: '2.1' }) + equation({ id: 'b', number: '2.2', is: 'matrix' }) + equation({ id: 'c', is: 'cases' }) + equation({ id: 'd', number: '2.4', look: 'lines' }))
+      expect(await lookOf(page, 'a')).toBe('lines')
+      const [a, b, c, d] = [await at(page, 'a', '.ubc-line'), await at(page, 'b', '.ubc-line'), await at(page, 'c', '.ubc-line'), await at(page, 'd', '.ubc-line')]
+      const { left } = await at(page, 'a')
+      for (const each of [a, b, c, d]) expect(each.left).toBeCloseTo(left + 52, 0)
+      expect((await at(page, 'a', '.ubc-number')).left).toBeCloseTo(left, 0)
+      expect(await sizeOf(page, 'a')).toBeCloseTo(17.28, 1)
+      expect(await sizeOf(page, 'a', '.ubc-number')).toBe(16)
+      expect(parseFloat(await styleOf(page, 'a', '', 'margin-top'))).toBeCloseTo(13.6, 1)
+    })
+
+    test('textbook: the middle of the maths is the middle of the column, within 1 px, with and without a number', async ({ page }) => {
+      await page.setViewportSize({ width: 600 + 40 + 400, height: 800 })
+      await show(page, place, (['short', 'matrix', 'cases'] as const).map((is) => equation({ id: `${is}1`, number: '2.2', look: 'textbook', is }) + equation({ id: `${is}0`, look: 'textbook', is })).join(''))
+      for (const id of ['short1', 'short0', 'matrix1', 'matrix0', 'cases1', 'cases0']) {
+        const column = await at(page, id, '.ubc-equation')
+        expect(column.width).toBe(680)
+        expect(Math.abs((await at(page, id, 'math')).middle - column.middle), id).toBeLessThan(1)
+      }
+      expect((await at(page, 'short1', '.ubc-number')).right).toBeCloseTo((await at(page, 'short1', '.ubc-equation')).right, 0)
+      expect(await styleOf(page, 'short1', '.ubc-number', 'content', '::before')).toContain('"("')
+      expect(await styleOf(page, 'short1', '.ubc-number', 'content', '::after')).toContain('")"')
+      expect(await sizeOf(page, 'short1')).toBeCloseTo(19.2, 1)
+      expect(await styleOf(page, 'short1', '', 'margin-top')).toBe('28px')
+    })
+
+    test('board: "Equation 2.2" is above the maths, on --ubc-color-surface', async ({ page }) => {
+      await show(page, place, equation({ number: '2.2', look: 'board' }) + equation({ id: 'b', look: 'board' }))
+      expect(await lookOf(page, 'a')).toBe('board')
+      const [word, number, line] = [await at(page, 'a', '.ubc-word'), await at(page, 'a', '.ubc-number'), await at(page, 'a', '.ubc-line')]
+      expect(word.width).toBeGreaterThan(50)
+      expect(number.left).toBeCloseTo(line.left, 0)
+      expect(await styleOf(page, 'a', '.ubc-word', 'clip-path')).toBe('none')
+      const [ground, surface] = await painted(page, await styleOf(page, 'a', '.ubc-equation', 'background-color'), await valueOf(page, '--ubc-color-surface'))
+      expect(ground).toEqual(surface)
+      expect((await at(page, 'a', '.ubc-equation')).width).toBe(768)
+      expect(await sizeOf(page, 'a')).toBe(24)
+      // With no number there is no empty line above.
+      const [box, scroll] = [await at(page, 'b', '.ubc-equation'), await at(page, 'b', '.ubc-scroll')]
+      expect(scroll.top - box.top).toBeCloseTo(17.6, 0)
+    })
+
+    test('the nearest wins: look in data-formulas, and data-formulas in data-formulas', async ({ page }) => {
+      const of = (id: string, look?: string) => equation({ id, number: '1', ...(look === undefined ? {} : { look }) })
+      await show(page, place, `${of('a')}<div data-formulas="board">${of('b')}${of('c', 'textbook')}${of('d', 'lines')}<section data-formulas="lines">${of('e')}${of('f', 'board')}</section>
+        <section data-formulas="textbook">${of('g')}</section>${of('h', 'center')}${of('i', '')}</div><div data-formulas="nothing">${of('j')}</div>${of('k', 'Board ')}`)
+      const found: Record<string, string> = {}
+      for (const id of 'abcdefghijk') found[id] = await lookOf(page, id)
+      expect(found).toEqual({ a: 'lines', b: 'board', c: 'textbook', d: 'lines', e: 'lines', f: 'board', g: 'textbook', h: 'board', i: 'board', j: 'lines', k: 'board' })
+      // Each look sets every value, so nothing of the one around it stays.
+      for (const id of 'ade') expect([await sizeOf(page, id), await styleOf(page, id, '.ubc-equation', 'padding-top'), await styleOf(page, id, '.ubc-equation', 'max-width'), parseFloat(await styleOf(page, id, '', 'margin-top'))], id).toEqual([expect.closeTo(17.28, 1), '0px', 'none', expect.closeTo(13.6, 1)])
+    })
+
+    test('a part with its own brand colour gives it to a board, also when data-formulas is outside it', async ({ page }) => {
+      await show(page, place, `<div data-formulas="board"><div data-ubc-brand class="biology">${equation({ number: '1' })}</div>${equation({ id: 'b', number: '2' })}</div>`, { css: '.biology { --ubc-color-brand: #00703c }' })
+      const [mine, other] = [await styleOf(page, 'a', '.ubc-equation', 'background-color'), await styleOf(page, 'b', '.ubc-equation', 'background-color')]
+      expect(mine).not.toBe(other)
+    })
+
+    test('--ubc-formula-size and -ground on :root win over each look, and an app rule with one class wins too', async ({ page }) => {
+      await show(page, place, looks.map((look) => equation({ id: look, number: '1', look })).join('') + equation({ id: 'mine', number: '1', look: 'board' }).replace('<ubc-formula', '<ubc-formula class="mine"'),
+        { css: ':root { --ubc-formula-size: 40px; --ubc-formula-ground: rgb(1, 2, 3) } .mine { --ubc-formula-size: 2em; --ubc-formula-ground: rgb(4, 5, 6); margin-block: 3px; inline-size: 300px } .ubc-number { text-align: end }' })
+      for (const look of looks) expect([await sizeOf(page, look), await styleOf(page, look, '.ubc-equation', 'background-color')]).toEqual([40, 'rgb(1, 2, 3)'])
+      expect([await sizeOf(page, 'mine'), await styleOf(page, 'mine', '.ubc-equation', 'background-color'), await styleOf(page, 'mine', '', 'margin-top'), (await at(page, 'mine')).width]).toEqual([32, 'rgb(4, 5, 6)', '3px', 300])
+      if (place === 'page') expect(await styleOf(page, 'mine', '.ubc-number', 'text-align')).toBe('end')
+    })
+
+    test('at 320 px, with 200% text and with the spacing of 1.4.12, the page has no sideways scroll in any look', async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 700 })
+      const all = looks.map((look) => equation({ id: `${look}1`, look, number: '2.3', is: 'wide' }) + equation({ id: `${look}2`, look, number: '12.34.56-abc', is: 'wide' }) + equation({ id: `${look}3`, look, is: 'cases' }) + equation({ id: `${look}4`, look, number: '2.4', wrong: true })).join('')
+      await show(page, place, all)
+      for (const css of ['', 'html { font-size: 200% }', spacing, `html { font-size: 200% } ${spacing}`]) {
+        await page.evaluate((text) => { const sheet = new CSSStyleSheet(); sheet.replaceSync(text); document.adoptedStyleSheets[1] = sheet }, css)
+        await settle(page)
+        expect((await pageScroll(page))[0], css).toBe(0)
+        for (const look of looks) for (const each of [1, 2]) {
+          expect((await at(page, `${look}${each}`, '.ubc-scroll')).width, `${look}${each} ${css}`).toBeGreaterThan(60)
+          const [number, box] = [await at(page, `${look}${each}`, '.ubc-number'), await at(page, `${look}${each}`, '.ubc-scroll')]
+          expect(number.right <= box.left + 0.5 || number.left >= box.right - 0.5 || number.bottom <= box.top + 0.5, `${look}${each}: the number is on the maths`).toBe(true)
+        }
+      }
+    })
+
+    test('in a fit-content bubble, a table cell, a flex row and a grid, the maths is wider than 0 and scrolls in its box', async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 800 })
+      const css = '.bubble { inline-size: fit-content } .row { display: flex } .row p { flex: none; inline-size: 200px } .grid { display: grid; grid-template-columns: auto 1fr } .least { display: grid; grid-template-columns: min-content 1fr }'
+      for (const look of looks) for (const is of ['wide', 'short', 'tiny'] as const) {
+        const of = (id: string) => equation({ id, look, is, number: '2.3' })
+        await page.unrouteAll()
+        await show(page, place, `<div class="bubble">${of('a')}</div><table><tr><td>${of('b')}</td><td>Some words in a cell beside it</td></tr></table><div class="row">${of('c')}<p>Words</p></div>
+          <div class="grid">${of('d')}<p>Words that are beside it in a grid</p></div><div class="least">${of('e')}<p>Words</p></div>`, { css })
+        expect((await pageScroll(page))[0], `${look} ${is}`).toBe(0)
+        for (const id of 'abcde') {
+          const [line, box] = [await at(page, id, '.ubc-line'), await at(page, id, '.ubc-scroll')]
+          expect(box.width, `${look} ${is} ${id}`).toBeGreaterThanOrEqual(Math.min(line.width, 60) - 0.5)
+        }
+        const [line, box, bubble] = [await at(page, 'a', '.ubc-line'), await at(page, 'a', '.ubc-scroll'), await at(page, 'a')]
+        if (is === 'wide') expect(line.width).toBeGreaterThan(box.width)
+        else expect(box.width).toBeCloseTo(line.width, 0)
+        if (is !== 'wide') expect(bubble.width).toBeLessThan(300)
+      }
+    })
+
+    test('equation 2.3 at 390 px: the hidden edge fades, not at its end; the number stays in sight', async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 800 })
+      await show(page, place, looks.map((look) => equation({ id: look, look, number: '2.3', is: 'wide' })).join('') + equation({ id: 'fits', number: '2.2' }))
+      for (const look of looks) {
+        const box = page.locator(`#${look} .ubc-scroll`)
+        const before = await at(page, look, '.ubc-number')
+        const mask = () => styleOf(page, look, '.ubc-scroll', 'mask-image')
+        expect(await mask()).toBe('none') // no script, no fade
+        expect(await markMore(page, look)).toBe('end')
+        const atStart = await mask()
+        expect(atStart).toContain('gradient')
+        await box.evaluate((each) => { each.scrollLeft = 30 })
+        expect(await markMore(page, look)).toBe('both')
+        const between = await mask()
+        await box.evaluate((each) => { each.scrollLeft = 9999 })
+        expect(await markMore(page, look)).toBe('start')
+        expect(new Set([atStart, between, await mask()]).size).toBe(3)
+        const after = await at(page, look, '.ubc-number')
+        expect(after).toEqual(before)
+        expect(after.left).toBeGreaterThanOrEqual(0)
+        expect(after.right).toBeLessThanOrEqual(390)
+        expect((await at(page, look, '.ubc-line')).right).toBeCloseTo((await at(page, look, '.ubc-scroll')).right, 0)
+      }
+      expect(await markMore(page, 'fits')).toBe('')
+    })
+
+    test('the focus ring of a box that scrolls is whole, and 3 to 1', async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 800 })
+      await show(page, place, looks.map((look) => equation({ id: look, look, number: '2.3', is: 'wide' })).join(''))
+      for (const colorScheme of ['light', 'dark'] as const) for (const look of looks) {
+        await page.emulateMedia({ colorScheme })
+        await page.locator(`#${look} .ubc-scroll`).evaluate((box) => { box.tabIndex = 0; box.focus({ focusVisible: true } as FocusOptions) })
+        await markMore(page, look)
+        expect(await styleOf(page, look, '.ubc-scroll', 'outline-style')).toBe('none')
+        expect([await styleOf(page, look, '.ubc-equation', 'outline-style'), await styleOf(page, look, '.ubc-equation', 'outline-width'), await styleOf(page, look, '.ubc-equation', 'mask-image')]).toEqual(['solid', '3px', 'none'])
+        const ring = await styleOf(page, look, '.ubc-equation', 'outline-color')
+        for (const ground of ['--ubc-color-page', '--ubc-color-surface']) expect(await contrastOf(page, ring, await valueOf(page, ground))).toBeGreaterThanOrEqual(3)
+        const { left, right } = await at(page, look, '.ubc-equation')
+        expect(left - 6).toBeGreaterThanOrEqual(0)
+        expect(right + 6).toBeLessThanOrEqual(390)
+      }
+    })
+
+    test('the accessibility tree is equal in the three looks', async ({ page, browserName }) => {
+      const trees: string[] = []
+      for (const look of looks) {
+        await page.unrouteAll()
+        await show(page, place, equation({ look, number: '2.2' }) + equation({ id: 'b', look, number: '2.4', wrong: true }))
+        let tree = await page.locator('main').ariaSnapshot()
+        if (browserName === 'chromium') { // the tree of the browser itself
+          const { nodes } = await (await page.context().newCDPSession(page)).send('Accessibility.getFullAXTree')
+          tree += JSON.stringify(nodes.filter(({ ignored }) => !ignored).map(({ role, name }) => [role?.value, name?.value]))
+        }
+        trees.push(tree)
+      }
+      expect(trees[0]).toMatch(/Equation\s*2\.2/)
+      expect(trees[1]).toBe(trees[0])
+      expect(trees[2]).toBe(trees[0])
+    })
+
+    for (const colorScheme of ['light', 'dark'] as const) test(`axe finds nothing, and words are 4.5 to 1, in each look, ${colorScheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme })
+      await show(page, place, `<h1>Looks</h1>${looks.map((look) => equation({ id: look, look, number: '2.2' }) + equation({ id: `${look}2`, look, number: '2.4', wrong: true })).join('')}`)
+      expect((await new AxeBuilder({ page }).withTags(wcag).analyze()).violations.map(({ id, nodes }) => [id, nodes.map(({ html }) => html)])).toEqual([])
+      for (const look of looks) {
+        const ground = look === 'board' ? await styleOf(page, look, '.ubc-equation', 'background-color') : await valueOf(page, '--ubc-color-page')
+        for (const part of ['.ubc-number', 'math']) expect(await contrastOf(page, await styleOf(page, look, part, 'color'), ground), `${look} ${part}`).toBeGreaterThanOrEqual(4.5)
+      }
+    })
+
+    test('forced colours keep an edge around board, and have no fade', async ({ page }) => {
+      await page.emulateMedia({ forcedColors: 'active' })
+      await page.setViewportSize({ width: 390, height: 800 })
+      await show(page, place, looks.map((look) => equation({ id: look, look, number: '2.3', is: 'wide' })).join(''))
+      expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true)
+      for (const look of looks) {
+        await markMore(page, look)
+        expect([await styleOf(page, look, '.ubc-equation', 'border-top-width'), await styleOf(page, look, '.ubc-scroll', 'mask-image')]).toEqual([look === 'board' ? '1px' : '0px', 'none'])
+      }
+    })
+
+    test('a message for wrong LaTeX has the size of the words, starts at the left and keeps its number', async ({ page }) => {
+      await show(page, place, looks.map((look) => equation({ id: look, look, number: '2.4', wrong: true })).join(''))
+      for (const look of looks) {
+        expect(await sizeOf(page, look, '.ubc-problem')).toBe(16)
+        expect(await styleOf(page, look, '.ubc-problem', 'text-align')).toBe('start')
+        const [message, number, box] = [await at(page, look, '.ubc-problem'), await at(page, look, '.ubc-number'), await at(page, look, '.ubc-equation')]
+        expect(message.left - box.left).toBeCloseTo({ lines: 52, textbook: 0, board: 24 }[look], 0)
+        expect(number.right <= message.left || number.left >= message.right || number.bottom <= message.top, look).toBe(true)
+      }
+    })
+
+    test('from right to left: the number changes its side, and the maths does not turn', async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 800 })
+      await show(page, place, looks.map((look) => equation({ id: look, look, number: '2.2' }) + equation({ id: `${look}2`, look, number: '2.3', is: 'wide' })).join(''))
+      await page.evaluate(() => { document.documentElement.dir = 'rtl' })
+      await settle(page)
+      expect((await pageScroll(page))[0]).toBe(0)
+      expect((await at(page, 'lines', '.ubc-number')).left).toBeGreaterThanOrEqual((await at(page, 'lines', '.ubc-line')).right)
+      expect((await at(page, 'textbook', '.ubc-number')).right).toBeLessThanOrEqual((await at(page, 'textbook', '.ubc-line')).left)
+      expect((await at(page, 'board', '.ubc-line')).right).toBeCloseTo((await at(page, 'board', '.ubc-number')).right, 0)
+      // The number is at the right side of the column of `lines`, and short maths is beside it.
+      expect((await at(page, 'lines', '.ubc-line')).right).toBeCloseTo((await at(page, 'lines')).right - 36, 0)
+      for (const look of looks) {
+        const [first, last] = await page.locator(`#${look}2 math`).evaluate((math) => [...math.querySelectorAll('mi, mn')].filter((_, i, all) => !i || i === all.length - 1).map((each) => each.getBoundingClientRect().left))
+        expect(first).toBeLessThan(last!)
+        // It opens at the start of the maths.
+        expect((await at(page, `${look}2`, '.ubc-line')).left).toBeCloseTo((await at(page, `${look}2`, '.ubc-scroll')).left, 0)
+        expect(await markMore(page, `${look}2`)).toBe('end')
+      }
+    })
+
+    for (const [width, height] of [[1024, 768], [1920, 1080]] as const) test(`on a ubc-stage at ${width} × ${height}, each look fits, and the number is at least 24 px`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      for (const look of looks) for (const is of ['short', 'wide'] as const) {
+        await page.unrouteAll()
+        await show(page, place, `<ubc-stage data-formulas="${look}"><h1 slot="title">You ask four times as many students. What happens?</h1>${equation({ is, number: '2.2' })}<p slot="aside">Join at poll.example.ca</p></ubc-stage>`)
+        await page.evaluate(() => document.querySelector('#a')!.dispatchEvent(new CustomEvent('ubc-refit', { bubbles: true, composed: true })))
+        expect(await pageScroll(page), look).toEqual([0, 0])
+        expect(await sizeOf(page, 'a', '.ubc-number')).toBeGreaterThanOrEqual(24)
+        expect(await sizeOf(page, 'a') / await sizeOf(page, 'a', '')).toBeCloseTo({ lines: 1.08, textbook: 1.2, board: 1.5 }[look] * 1.75, 2)
+        // Equation 2.3 is wider than the smallest projector, also with words of 24 px. Then the stage itself scrolls, and says so.
+        if (is === 'wide' && width === 1024) {
+          await expect(page.locator('ubc-stage .more:visible')).toContainText('There is more to the right')
+          continue
+        }
+        expect(await page.locator('ubc-stage .more:visible').count(), `${look} ${is}`).toBe(0)
+        const [line, box, ground] = [await at(page, 'a', '.ubc-line'), await at(page, 'a', '.ubc-scroll'), await at(page, 'a', '.ubc-equation')]
+        expect(line.width, `${look} ${is}: a part of the maths is hidden`).toBeLessThanOrEqual(box.width + 1)
+        expect(ground.right).toBeLessThanOrEqual(width)
+        expect(ground.left).toBeGreaterThanOrEqual(0)
+      }
+    })
+  })
+}
+
+test('maths in a line is a little larger than the words, and the size of a block does not change it', async ({ page }) => {
+  await show(page, 'page', `<p data-formulas="board">In <ubc-formula id="a"><math><mi>x</mi></math></ubc-formula>.</p>`)
+  expect(await sizeOf(page, 'a', 'math')).toBeCloseTo(17.28, 1)
+})
+
+test('with no script, the server\'s equation has its look', async ({ page }) => {
+  await open(page, equation({ number: '2.2', look: 'board' }), { script: false })
+  await adjust(page, inPage)
+  expect(await lookOf(page, 'a')).toBe('board')
+  expect(await styleOf(page, 'a', '', 'display')).toBe('block')
+})
+
+for (const dir of ['ltr', 'rtl']) test(`moreOf finds the sides that hide more, ${dir}`, async ({ page }) => {
+  await page.setContent(`<div dir="${dir}" id="a" style="width: 100px; overflow: auto"><div style="width: 300px">wide</div></div><div id="b" style="width: 100px; overflow: auto"><div style="width: 101px">fits</div></div>`)
+  const box = page.locator('#a')
+  const found = []
+  for (const place of [0, 50, 200]) {
+    await box.evaluate((each, left) => { each.scrollLeft = left }, dir === 'rtl' ? -place : place)
+    found.push(await box.evaluate(moreOf))
+  }
+  expect(found).toEqual(['end', 'both', 'start'])
+  expect(await page.locator('#b').evaluate(moreOf)).toBe('')
+})
