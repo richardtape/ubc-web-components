@@ -1,0 +1,863 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Join code, UBC Web Components</title>
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<ubc-app layout="side" name="UBC Web Components">
+<div slot="nav">
+<h2>Guides</h2>
+<ul>
+<li><a href="index.html">Start</a></li>
+<li><a href="app.html">A whole app</a></li>
+<li><a href="join.html">Join code</a></li>
+<li><a href="look.html">The look</a></li>
+<li><a href="themes.html">Your own colours</a></li>
+<li><a href="accessibility.html">Accessibility</a></li>
+</ul>
+</div>
+<div slot="nav">
+<h2>Elements</h2>
+<ul>
+<li><a href="ubc-app.html">ubc-app</a></li>
+<li><a href="ubc-stage.html">ubc-stage</a></li>
+<li><a href="ubc-chart.html">ubc-chart</a></li>
+<li><a href="ubc-cards.html">ubc-cards</a></li>
+<li><a href="ubc-table.html">ubc-table</a></li>
+<li><a href="ubc-message.html">ubc-message</a></li>
+<li><a href="ubc-choice.html">ubc-choice</a></li>
+<li><a href="ubc-writing.html">ubc-writing</a></li>
+</ul>
+</div>
+<article>
+<h1>Join code</h1>
+<p class="lead">A whole room joins an activity from their phones, with a QR picture, an address and a short code.</p>
+<p>It is not an element. Your server draws the picture with <code>joinCode</code>, and your page is ordinary HTML with classes.</p>
+
+<h2 id="which">Which layout for which room</h2>
+<p>Choose by the room. Each place has its own choice, and one choice does not depend on another.</p>
+<ubc-table><table aria-labelledby="which">
+<thead><tr><th scope="col">Write</th><th scope="col">Where</th><th scope="col">For which room</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>class="join"</code></th><td>The wall, before the activity</td><td>A lecture hall of about 100 to 300 people. Most people scan. Its other name is <code>join-picture</code>.</td></tr>
+<tr><th scope="row"><code>class="join join-letters"</code></th><td>The wall, before the activity</td><td>Most people type, or use laptops. The code is very large.</td></tr>
+<tr><th scope="row"><code>class="join join-both"</code></th><td>The wall, before the activity</td><td>A classroom of up to about 80 people, or a topic that must be on the wall.</td></tr>
+<tr><th scope="row"><code>slot="aside" class="join"</code></th><td>The wall, during the question</td><td>The usual choice: one line across the bottom. Its other name is <code>join-line</code>.</td></tr>
+<tr><th scope="row"><code>slot="aside" class="join join-corner"</code></th><td>The wall, during the question</td><td>The quietest choice: a small picture and two lines of words.</td></tr>
+<tr><th scope="row"><code>main class="join-large"</code></th><td>The phone</td><td>A page with one very large box for the code. Use it in most apps.</td></tr>
+<tr><th scope="row">No class</th><td>The phone</td><td>An ordinary page in <a href="ubc-app.html">ubc-app</a>, when the person needs help beside the box.</td></tr>
+</tbody>
+</table></ubc-table>
+<p>During a question the code is small. Late people scan it from the front rows, and read the words from farther back.</p>
+
+<h2 id="smallest">The smallest example</h2>
+<p>The server draws the picture for one address. The page shows the same address and code in words, beside the picture.</p>
+<pre><code>import { assetsDir, joinCode } from 'ubc-web-components'
+
+const picture = joinCode(`${ADDRESS.origin}/${code}`, `QR code for ${ADDRESS.host}, code ${code}`)
+const address = `&lt;strong class=&quot;join-address&quot;&gt;${escape(ADDRESS.host).replace(/[.-]/g, '$&amp;&lt;wbr&gt;')}&lt;/strong&gt;`</code></pre>
+<section class="example">
+<h3>The join page of a lecture hall</h3>
+<div class="live stage"><iframe src="examples/join/before.html" title="Example: The join page of a lecture hall" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/join/before.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>before.html</span> <button type="button" class="quiet" data-copy="code-1" aria-label="Copy before.html" hidden>Copy</button></figcaption>
+<pre><code id="code-1">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Join the poll, projector&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-stage&gt;
+    &lt;div class=&quot;join&quot;&gt;
+      &lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 37 37&quot; role=&quot;img&quot; aria-label=&quot;QR code for poll.example.ca, code KMPT&quot; shape-rendering=&quot;crispEdges&quot;&gt;&lt;path fill=&quot;#fff&quot; d=&quot;M0 0h37v37H0z&quot;/&gt;&lt;path fill=&quot;#000&quot; d=&quot;M4 4h7v1h-7zM16 4h4v1h-4zM22 4h3v1h-3zM26 4h7v1h-7zM4 5h1v1h-1zM10 5h1v1h-1zM13 5h1v1h-1zM15 5h1v1h-1zM17 5h4v1h-4zM22 5h1v1h-1zM24 5h1v1h-1zM26 5h1v1h-1zM32 5h1v1h-1zM4 6h1v1h-1zM6 6h3v1h-3zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h2v1h-2zM17 6h1v1h-1zM19 6h1v1h-1zM23 6h1v1h-1zM26 6h1v1h-1zM28 6h3v1h-3zM32 6h1v1h-1zM4 7h1v1h-1zM6 7h3v1h-3zM10 7h1v1h-1zM12 7h1v1h-1zM14 7h1v1h-1zM18 7h2v1h-2zM21 7h2v1h-2zM26 7h1v1h-1zM28 7h3v1h-3zM32 7h1v1h-1zM4 8h1v1h-1zM6 8h3v1h-3zM10 8h1v1h-1zM12 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM19 8h6v1h-6zM26 8h1v1h-1zM28 8h3v1h-3zM32 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM12 9h2v1h-2zM16 9h1v1h-1zM21 9h1v1h-1zM26 9h1v1h-1zM32 9h1v1h-1zM4 10h7v1h-7zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h7v1h-7zM12 11h5v1h-5zM18 11h1v1h-1zM20 11h1v1h-1zM23 11h2v1h-2zM4 12h1v1h-1zM6 12h5v1h-5zM13 12h1v1h-1zM15 12h1v1h-1zM20 12h1v1h-1zM23 12h1v1h-1zM26 12h5v1h-5zM5 13h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM11 13h2v1h-2zM15 13h5v1h-5zM21 13h3v1h-3zM25 13h2v1h-2zM28 13h1v1h-1zM32 13h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM10 14h1v1h-1zM12 14h1v1h-1zM14 14h1v1h-1zM16 14h7v1h-7zM24 14h1v1h-1zM26 14h1v1h-1zM28 14h1v1h-1zM4 15h1v1h-1zM7 15h2v1h-2zM11 15h5v1h-5zM17 15h1v1h-1zM19 15h1v1h-1zM24 15h4v1h-4zM29 15h1v1h-1zM31 15h1v1h-1zM10 16h2v1h-2zM16 16h1v1h-1zM18 16h2v1h-2zM29 16h2v1h-2zM4 17h1v1h-1zM6 17h2v1h-2zM11 17h1v1h-1zM13 17h1v1h-1zM16 17h1v1h-1zM19 17h10v1h-10zM32 17h1v1h-1zM4 18h4v1h-4zM10 18h2v1h-2zM16 18h1v1h-1zM28 18h3v1h-3zM4 19h1v1h-1zM7 19h1v1h-1zM9 19h1v1h-1zM13 19h2v1h-2zM18 19h1v1h-1zM20 19h1v1h-1zM24 19h1v1h-1zM27 19h1v1h-1zM31 19h1v1h-1zM10 20h1v1h-1zM12 20h5v1h-5zM20 20h1v1h-1zM23 20h1v1h-1zM29 20h2v1h-2zM4 21h4v1h-4zM11 21h1v1h-1zM13 21h1v1h-1zM16 21h4v1h-4zM23 21h2v1h-2zM26 21h3v1h-3zM30 21h1v1h-1zM32 21h1v1h-1zM4 22h1v1h-1zM6 22h1v1h-1zM8 22h7v1h-7zM16 22h5v1h-5zM22 22h1v1h-1zM25 22h3v1h-3zM30 22h1v1h-1zM4 23h1v1h-1zM7 23h2v1h-2zM12 23h2v1h-2zM15 23h3v1h-3zM19 23h1v1h-1zM22 23h1v1h-1zM25 23h1v1h-1zM27 23h1v1h-1zM31 23h1v1h-1zM4 24h1v1h-1zM6 24h1v1h-1zM8 24h8v1h-8zM18 24h2v1h-2zM24 24h5v1h-5zM30 24h3v1h-3zM12 25h3v1h-3zM16 25h1v1h-1zM19 25h2v1h-2zM23 25h2v1h-2zM28 25h5v1h-5zM4 26h7v1h-7zM13 26h1v1h-1zM16 26h1v1h-1zM23 26h2v1h-2zM26 26h1v1h-1zM28 26h3v1h-3zM4 27h1v1h-1zM10 27h1v1h-1zM12 27h1v1h-1zM15 27h1v1h-1zM18 27h1v1h-1zM20 27h1v1h-1zM22 27h3v1h-3zM28 27h1v1h-1zM31 27h1v1h-1zM4 28h1v1h-1zM6 28h3v1h-3zM10 28h1v1h-1zM12 28h5v1h-5zM20 28h1v1h-1zM22 28h1v1h-1zM24 28h5v1h-5zM30 28h1v1h-1zM32 28h1v1h-1zM4 29h1v1h-1zM6 29h3v1h-3zM10 29h1v1h-1zM12 29h1v1h-1zM15 29h1v1h-1zM18 29h2v1h-2zM21 29h3v1h-3zM29 29h2v1h-2zM4 30h1v1h-1zM6 30h3v1h-3zM10 30h1v1h-1zM12 30h1v1h-1zM14 30h1v1h-1zM18 30h4v1h-4zM23 30h9v1h-9zM4 31h1v1h-1zM10 31h1v1h-1zM14 31h2v1h-2zM19 31h1v1h-1zM21 31h2v1h-2zM24 31h2v1h-2zM28 31h2v1h-2zM31 31h1v1h-1zM4 32h7v1h-7zM12 32h1v1h-1zM14 32h2v1h-2zM17 32h3v1h-3zM23 32h1v1h-1zM28 32h3v1h-3z&quot;/&gt;&lt;/svg&gt;
+      &lt;div class=&quot;join-words&quot;&gt;
+        &lt;h1&gt;Scan, or go to &lt;strong class=&quot;join-address&quot;&gt;poll.&lt;wbr&gt;example.&lt;wbr&gt;ca&lt;/strong&gt;&lt;/h1&gt;
+        &lt;p&gt;and type the code &lt;strong class=&quot;join-code&quot;&gt;KMPT&lt;/strong&gt;&lt;/p&gt;
+        &lt;p class=&quot;join-count&quot;&gt;&lt;strong&gt;43&lt;/strong&gt; have joined&lt;/p&gt;
+        &lt;p class=&quot;join-note&quot;&gt;No phone? Use a laptop, or answer with a neighbour.&lt;/p&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/ubc-stage&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<p><code>joinCode(address, label)</code> gives the text of an <code>&lt;svg&gt;</code>. Put that text in your HTML.</p>
+<ul>
+<li><code>address</code> is where a phone goes: a whole <code>http</code> or <code>https</code> address, of at most 213 bytes.</li>
+<li><code>label</code> is what a screen reader says, such as <code>QR code for poll.example.ca, code KMPT</code>.</li>
+<li>It throws an error for another kind of address, for a long address, and for an empty label.</li>
+<li>Keep the address short, such as the code alone in the path. A long address makes smaller squares.</li>
+<li>Always show the address and the code as words too. A person cannot type a picture.</li>
+<li>The picture is black on its own white ground, also on a dark page. Do not change its colours.</li>
+</ul>
+<p>Write the public address of the app, the one that a phone can open. Do not read it from the request or from <code>location</code>.</p>
+
+<h2 id="wall">The wall before the activity</h2>
+<p>Put the picture first, then <code>.join-words</code>. In it are <code>.join-address</code> and <code>.join-code</code>.</p>
+<p>The count in <code>.join-count</code> and the help in <code>.join-note</code> are ordinary words. Leave out what you do not want.</p>
+<p>The wall shows how many have joined, and never names. The presenter starts the first question.</p>
+<section class="example">
+<h3>Very large letters, for people who type</h3>
+<div class="live stage"><iframe src="examples/join/letters.html" title="Example: Very large letters, for people who type" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/join/letters.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>letters.html</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy letters.html" hidden>Copy</button></figcaption>
+<pre><code id="code-2">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Join the poll, projector with large letters&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-stage&gt;
+    &lt;div class=&quot;join join-letters&quot;&gt;
+      &lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 37 37&quot; role=&quot;img&quot; aria-label=&quot;QR code for poll.example.ca, code KMPT&quot; shape-rendering=&quot;crispEdges&quot;&gt;&lt;path fill=&quot;#fff&quot; d=&quot;M0 0h37v37H0z&quot;/&gt;&lt;path fill=&quot;#000&quot; d=&quot;M4 4h7v1h-7zM16 4h4v1h-4zM22 4h3v1h-3zM26 4h7v1h-7zM4 5h1v1h-1zM10 5h1v1h-1zM13 5h1v1h-1zM15 5h1v1h-1zM17 5h4v1h-4zM22 5h1v1h-1zM24 5h1v1h-1zM26 5h1v1h-1zM32 5h1v1h-1zM4 6h1v1h-1zM6 6h3v1h-3zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h2v1h-2zM17 6h1v1h-1zM19 6h1v1h-1zM23 6h1v1h-1zM26 6h1v1h-1zM28 6h3v1h-3zM32 6h1v1h-1zM4 7h1v1h-1zM6 7h3v1h-3zM10 7h1v1h-1zM12 7h1v1h-1zM14 7h1v1h-1zM18 7h2v1h-2zM21 7h2v1h-2zM26 7h1v1h-1zM28 7h3v1h-3zM32 7h1v1h-1zM4 8h1v1h-1zM6 8h3v1h-3zM10 8h1v1h-1zM12 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM19 8h6v1h-6zM26 8h1v1h-1zM28 8h3v1h-3zM32 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM12 9h2v1h-2zM16 9h1v1h-1zM21 9h1v1h-1zM26 9h1v1h-1zM32 9h1v1h-1zM4 10h7v1h-7zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h7v1h-7zM12 11h5v1h-5zM18 11h1v1h-1zM20 11h1v1h-1zM23 11h2v1h-2zM4 12h1v1h-1zM6 12h5v1h-5zM13 12h1v1h-1zM15 12h1v1h-1zM20 12h1v1h-1zM23 12h1v1h-1zM26 12h5v1h-5zM5 13h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM11 13h2v1h-2zM15 13h5v1h-5zM21 13h3v1h-3zM25 13h2v1h-2zM28 13h1v1h-1zM32 13h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM10 14h1v1h-1zM12 14h1v1h-1zM14 14h1v1h-1zM16 14h7v1h-7zM24 14h1v1h-1zM26 14h1v1h-1zM28 14h1v1h-1zM4 15h1v1h-1zM7 15h2v1h-2zM11 15h5v1h-5zM17 15h1v1h-1zM19 15h1v1h-1zM24 15h4v1h-4zM29 15h1v1h-1zM31 15h1v1h-1zM10 16h2v1h-2zM16 16h1v1h-1zM18 16h2v1h-2zM29 16h2v1h-2zM4 17h1v1h-1zM6 17h2v1h-2zM11 17h1v1h-1zM13 17h1v1h-1zM16 17h1v1h-1zM19 17h10v1h-10zM32 17h1v1h-1zM4 18h4v1h-4zM10 18h2v1h-2zM16 18h1v1h-1zM28 18h3v1h-3zM4 19h1v1h-1zM7 19h1v1h-1zM9 19h1v1h-1zM13 19h2v1h-2zM18 19h1v1h-1zM20 19h1v1h-1zM24 19h1v1h-1zM27 19h1v1h-1zM31 19h1v1h-1zM10 20h1v1h-1zM12 20h5v1h-5zM20 20h1v1h-1zM23 20h1v1h-1zM29 20h2v1h-2zM4 21h4v1h-4zM11 21h1v1h-1zM13 21h1v1h-1zM16 21h4v1h-4zM23 21h2v1h-2zM26 21h3v1h-3zM30 21h1v1h-1zM32 21h1v1h-1zM4 22h1v1h-1zM6 22h1v1h-1zM8 22h7v1h-7zM16 22h5v1h-5zM22 22h1v1h-1zM25 22h3v1h-3zM30 22h1v1h-1zM4 23h1v1h-1zM7 23h2v1h-2zM12 23h2v1h-2zM15 23h3v1h-3zM19 23h1v1h-1zM22 23h1v1h-1zM25 23h1v1h-1zM27 23h1v1h-1zM31 23h1v1h-1zM4 24h1v1h-1zM6 24h1v1h-1zM8 24h8v1h-8zM18 24h2v1h-2zM24 24h5v1h-5zM30 24h3v1h-3zM12 25h3v1h-3zM16 25h1v1h-1zM19 25h2v1h-2zM23 25h2v1h-2zM28 25h5v1h-5zM4 26h7v1h-7zM13 26h1v1h-1zM16 26h1v1h-1zM23 26h2v1h-2zM26 26h1v1h-1zM28 26h3v1h-3zM4 27h1v1h-1zM10 27h1v1h-1zM12 27h1v1h-1zM15 27h1v1h-1zM18 27h1v1h-1zM20 27h1v1h-1zM22 27h3v1h-3zM28 27h1v1h-1zM31 27h1v1h-1zM4 28h1v1h-1zM6 28h3v1h-3zM10 28h1v1h-1zM12 28h5v1h-5zM20 28h1v1h-1zM22 28h1v1h-1zM24 28h5v1h-5zM30 28h1v1h-1zM32 28h1v1h-1zM4 29h1v1h-1zM6 29h3v1h-3zM10 29h1v1h-1zM12 29h1v1h-1zM15 29h1v1h-1zM18 29h2v1h-2zM21 29h3v1h-3zM29 29h2v1h-2zM4 30h1v1h-1zM6 30h3v1h-3zM10 30h1v1h-1zM12 30h1v1h-1zM14 30h1v1h-1zM18 30h4v1h-4zM23 30h9v1h-9zM4 31h1v1h-1zM10 31h1v1h-1zM14 31h2v1h-2zM19 31h1v1h-1zM21 31h2v1h-2zM24 31h2v1h-2zM28 31h2v1h-2zM31 31h1v1h-1zM4 32h7v1h-7zM12 32h1v1h-1zM14 32h2v1h-2zM17 32h3v1h-3zM23 32h1v1h-1zM28 32h3v1h-3z&quot;/&gt;&lt;/svg&gt;
+      &lt;div class=&quot;join-words&quot;&gt;
+        &lt;h1&gt;Scan, or go to &lt;strong class=&quot;join-address&quot;&gt;poll.&lt;wbr&gt;example.&lt;wbr&gt;ca&lt;/strong&gt;&lt;/h1&gt;
+        &lt;p&gt;and type the code &lt;strong class=&quot;join-code&quot;&gt;KMPT&lt;/strong&gt;&lt;/p&gt;
+        &lt;p class=&quot;join-count&quot;&gt;&lt;strong&gt;43&lt;/strong&gt; have joined&lt;/p&gt;
+        &lt;p class=&quot;join-note&quot;&gt;No phone? Use a laptop, or answer with a neighbour.&lt;/p&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/ubc-stage&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>A classroom, with a title</h3>
+<div class="live stage"><iframe src="examples/join/both.html" title="Example: A classroom, with a title" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/join/both.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>both.html</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy both.html" hidden>Copy</button></figcaption>
+<pre><code id="code-3">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Climate feedbacks, projector&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-stage&gt;
+    &lt;h1 slot=&quot;title&quot;&gt;Climate feedbacks&lt;/h1&gt;
+    &lt;p slot=&quot;title&quot; class=&quot;join-count&quot;&gt;&lt;strong&gt;43&lt;/strong&gt; have joined&lt;/p&gt;
+    &lt;div class=&quot;join join-both&quot;&gt;
+      &lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 37 37&quot; role=&quot;img&quot; aria-label=&quot;QR code for poll.example.ca, code KMPT&quot; shape-rendering=&quot;crispEdges&quot;&gt;&lt;path fill=&quot;#fff&quot; d=&quot;M0 0h37v37H0z&quot;/&gt;&lt;path fill=&quot;#000&quot; d=&quot;M4 4h7v1h-7zM16 4h4v1h-4zM22 4h3v1h-3zM26 4h7v1h-7zM4 5h1v1h-1zM10 5h1v1h-1zM13 5h1v1h-1zM15 5h1v1h-1zM17 5h4v1h-4zM22 5h1v1h-1zM24 5h1v1h-1zM26 5h1v1h-1zM32 5h1v1h-1zM4 6h1v1h-1zM6 6h3v1h-3zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h2v1h-2zM17 6h1v1h-1zM19 6h1v1h-1zM23 6h1v1h-1zM26 6h1v1h-1zM28 6h3v1h-3zM32 6h1v1h-1zM4 7h1v1h-1zM6 7h3v1h-3zM10 7h1v1h-1zM12 7h1v1h-1zM14 7h1v1h-1zM18 7h2v1h-2zM21 7h2v1h-2zM26 7h1v1h-1zM28 7h3v1h-3zM32 7h1v1h-1zM4 8h1v1h-1zM6 8h3v1h-3zM10 8h1v1h-1zM12 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM19 8h6v1h-6zM26 8h1v1h-1zM28 8h3v1h-3zM32 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM12 9h2v1h-2zM16 9h1v1h-1zM21 9h1v1h-1zM26 9h1v1h-1zM32 9h1v1h-1zM4 10h7v1h-7zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h7v1h-7zM12 11h5v1h-5zM18 11h1v1h-1zM20 11h1v1h-1zM23 11h2v1h-2zM4 12h1v1h-1zM6 12h5v1h-5zM13 12h1v1h-1zM15 12h1v1h-1zM20 12h1v1h-1zM23 12h1v1h-1zM26 12h5v1h-5zM5 13h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM11 13h2v1h-2zM15 13h5v1h-5zM21 13h3v1h-3zM25 13h2v1h-2zM28 13h1v1h-1zM32 13h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM10 14h1v1h-1zM12 14h1v1h-1zM14 14h1v1h-1zM16 14h7v1h-7zM24 14h1v1h-1zM26 14h1v1h-1zM28 14h1v1h-1zM4 15h1v1h-1zM7 15h2v1h-2zM11 15h5v1h-5zM17 15h1v1h-1zM19 15h1v1h-1zM24 15h4v1h-4zM29 15h1v1h-1zM31 15h1v1h-1zM10 16h2v1h-2zM16 16h1v1h-1zM18 16h2v1h-2zM29 16h2v1h-2zM4 17h1v1h-1zM6 17h2v1h-2zM11 17h1v1h-1zM13 17h1v1h-1zM16 17h1v1h-1zM19 17h10v1h-10zM32 17h1v1h-1zM4 18h4v1h-4zM10 18h2v1h-2zM16 18h1v1h-1zM28 18h3v1h-3zM4 19h1v1h-1zM7 19h1v1h-1zM9 19h1v1h-1zM13 19h2v1h-2zM18 19h1v1h-1zM20 19h1v1h-1zM24 19h1v1h-1zM27 19h1v1h-1zM31 19h1v1h-1zM10 20h1v1h-1zM12 20h5v1h-5zM20 20h1v1h-1zM23 20h1v1h-1zM29 20h2v1h-2zM4 21h4v1h-4zM11 21h1v1h-1zM13 21h1v1h-1zM16 21h4v1h-4zM23 21h2v1h-2zM26 21h3v1h-3zM30 21h1v1h-1zM32 21h1v1h-1zM4 22h1v1h-1zM6 22h1v1h-1zM8 22h7v1h-7zM16 22h5v1h-5zM22 22h1v1h-1zM25 22h3v1h-3zM30 22h1v1h-1zM4 23h1v1h-1zM7 23h2v1h-2zM12 23h2v1h-2zM15 23h3v1h-3zM19 23h1v1h-1zM22 23h1v1h-1zM25 23h1v1h-1zM27 23h1v1h-1zM31 23h1v1h-1zM4 24h1v1h-1zM6 24h1v1h-1zM8 24h8v1h-8zM18 24h2v1h-2zM24 24h5v1h-5zM30 24h3v1h-3zM12 25h3v1h-3zM16 25h1v1h-1zM19 25h2v1h-2zM23 25h2v1h-2zM28 25h5v1h-5zM4 26h7v1h-7zM13 26h1v1h-1zM16 26h1v1h-1zM23 26h2v1h-2zM26 26h1v1h-1zM28 26h3v1h-3zM4 27h1v1h-1zM10 27h1v1h-1zM12 27h1v1h-1zM15 27h1v1h-1zM18 27h1v1h-1zM20 27h1v1h-1zM22 27h3v1h-3zM28 27h1v1h-1zM31 27h1v1h-1zM4 28h1v1h-1zM6 28h3v1h-3zM10 28h1v1h-1zM12 28h5v1h-5zM20 28h1v1h-1zM22 28h1v1h-1zM24 28h5v1h-5zM30 28h1v1h-1zM32 28h1v1h-1zM4 29h1v1h-1zM6 29h3v1h-3zM10 29h1v1h-1zM12 29h1v1h-1zM15 29h1v1h-1zM18 29h2v1h-2zM21 29h3v1h-3zM29 29h2v1h-2zM4 30h1v1h-1zM6 30h3v1h-3zM10 30h1v1h-1zM12 30h1v1h-1zM14 30h1v1h-1zM18 30h4v1h-4zM23 30h9v1h-9zM4 31h1v1h-1zM10 31h1v1h-1zM14 31h2v1h-2zM19 31h1v1h-1zM21 31h2v1h-2zM24 31h2v1h-2zM28 31h2v1h-2zM31 31h1v1h-1zM4 32h7v1h-7zM12 32h1v1h-1zM14 32h2v1h-2zM17 32h3v1h-3zM23 32h1v1h-1zM28 32h3v1h-3z&quot;/&gt;&lt;/svg&gt;
+      &lt;div class=&quot;join-words&quot;&gt;
+        &lt;p&gt;Scan, or go to &lt;strong class=&quot;join-address&quot;&gt;poll.&lt;wbr&gt;example.&lt;wbr&gt;ca&lt;/strong&gt;&lt;/p&gt;
+        &lt;p&gt;and type the code &lt;strong class=&quot;join-code&quot;&gt;KMPT&lt;/strong&gt;&lt;/p&gt;
+        &lt;p class=&quot;join-note&quot;&gt;No phone? Use a laptop, or answer with a neighbour.&lt;/p&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/ubc-stage&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>A dark room</h3>
+<div class="live stage"><iframe src="examples/join/dark.html" title="Example: A dark room" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/join/dark.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>dark.html</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy dark.html" hidden>Copy</button></figcaption>
+<pre><code id="code-4">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Join the poll, projector in a dark room&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-stage scheme=&quot;dark&quot;&gt;
+    &lt;div class=&quot;join&quot;&gt;
+      &lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 37 37&quot; role=&quot;img&quot; aria-label=&quot;QR code for poll.example.ca, code KMPT&quot; shape-rendering=&quot;crispEdges&quot;&gt;&lt;path fill=&quot;#fff&quot; d=&quot;M0 0h37v37H0z&quot;/&gt;&lt;path fill=&quot;#000&quot; d=&quot;M4 4h7v1h-7zM16 4h4v1h-4zM22 4h3v1h-3zM26 4h7v1h-7zM4 5h1v1h-1zM10 5h1v1h-1zM13 5h1v1h-1zM15 5h1v1h-1zM17 5h4v1h-4zM22 5h1v1h-1zM24 5h1v1h-1zM26 5h1v1h-1zM32 5h1v1h-1zM4 6h1v1h-1zM6 6h3v1h-3zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h2v1h-2zM17 6h1v1h-1zM19 6h1v1h-1zM23 6h1v1h-1zM26 6h1v1h-1zM28 6h3v1h-3zM32 6h1v1h-1zM4 7h1v1h-1zM6 7h3v1h-3zM10 7h1v1h-1zM12 7h1v1h-1zM14 7h1v1h-1zM18 7h2v1h-2zM21 7h2v1h-2zM26 7h1v1h-1zM28 7h3v1h-3zM32 7h1v1h-1zM4 8h1v1h-1zM6 8h3v1h-3zM10 8h1v1h-1zM12 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM19 8h6v1h-6zM26 8h1v1h-1zM28 8h3v1h-3zM32 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM12 9h2v1h-2zM16 9h1v1h-1zM21 9h1v1h-1zM26 9h1v1h-1zM32 9h1v1h-1zM4 10h7v1h-7zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h7v1h-7zM12 11h5v1h-5zM18 11h1v1h-1zM20 11h1v1h-1zM23 11h2v1h-2zM4 12h1v1h-1zM6 12h5v1h-5zM13 12h1v1h-1zM15 12h1v1h-1zM20 12h1v1h-1zM23 12h1v1h-1zM26 12h5v1h-5zM5 13h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM11 13h2v1h-2zM15 13h5v1h-5zM21 13h3v1h-3zM25 13h2v1h-2zM28 13h1v1h-1zM32 13h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM10 14h1v1h-1zM12 14h1v1h-1zM14 14h1v1h-1zM16 14h7v1h-7zM24 14h1v1h-1zM26 14h1v1h-1zM28 14h1v1h-1zM4 15h1v1h-1zM7 15h2v1h-2zM11 15h5v1h-5zM17 15h1v1h-1zM19 15h1v1h-1zM24 15h4v1h-4zM29 15h1v1h-1zM31 15h1v1h-1zM10 16h2v1h-2zM16 16h1v1h-1zM18 16h2v1h-2zM29 16h2v1h-2zM4 17h1v1h-1zM6 17h2v1h-2zM11 17h1v1h-1zM13 17h1v1h-1zM16 17h1v1h-1zM19 17h10v1h-10zM32 17h1v1h-1zM4 18h4v1h-4zM10 18h2v1h-2zM16 18h1v1h-1zM28 18h3v1h-3zM4 19h1v1h-1zM7 19h1v1h-1zM9 19h1v1h-1zM13 19h2v1h-2zM18 19h1v1h-1zM20 19h1v1h-1zM24 19h1v1h-1zM27 19h1v1h-1zM31 19h1v1h-1zM10 20h1v1h-1zM12 20h5v1h-5zM20 20h1v1h-1zM23 20h1v1h-1zM29 20h2v1h-2zM4 21h4v1h-4zM11 21h1v1h-1zM13 21h1v1h-1zM16 21h4v1h-4zM23 21h2v1h-2zM26 21h3v1h-3zM30 21h1v1h-1zM32 21h1v1h-1zM4 22h1v1h-1zM6 22h1v1h-1zM8 22h7v1h-7zM16 22h5v1h-5zM22 22h1v1h-1zM25 22h3v1h-3zM30 22h1v1h-1zM4 23h1v1h-1zM7 23h2v1h-2zM12 23h2v1h-2zM15 23h3v1h-3zM19 23h1v1h-1zM22 23h1v1h-1zM25 23h1v1h-1zM27 23h1v1h-1zM31 23h1v1h-1zM4 24h1v1h-1zM6 24h1v1h-1zM8 24h8v1h-8zM18 24h2v1h-2zM24 24h5v1h-5zM30 24h3v1h-3zM12 25h3v1h-3zM16 25h1v1h-1zM19 25h2v1h-2zM23 25h2v1h-2zM28 25h5v1h-5zM4 26h7v1h-7zM13 26h1v1h-1zM16 26h1v1h-1zM23 26h2v1h-2zM26 26h1v1h-1zM28 26h3v1h-3zM4 27h1v1h-1zM10 27h1v1h-1zM12 27h1v1h-1zM15 27h1v1h-1zM18 27h1v1h-1zM20 27h1v1h-1zM22 27h3v1h-3zM28 27h1v1h-1zM31 27h1v1h-1zM4 28h1v1h-1zM6 28h3v1h-3zM10 28h1v1h-1zM12 28h5v1h-5zM20 28h1v1h-1zM22 28h1v1h-1zM24 28h5v1h-5zM30 28h1v1h-1zM32 28h1v1h-1zM4 29h1v1h-1zM6 29h3v1h-3zM10 29h1v1h-1zM12 29h1v1h-1zM15 29h1v1h-1zM18 29h2v1h-2zM21 29h3v1h-3zM29 29h2v1h-2zM4 30h1v1h-1zM6 30h3v1h-3zM10 30h1v1h-1zM12 30h1v1h-1zM14 30h1v1h-1zM18 30h4v1h-4zM23 30h9v1h-9zM4 31h1v1h-1zM10 31h1v1h-1zM14 31h2v1h-2zM19 31h1v1h-1zM21 31h2v1h-2zM24 31h2v1h-2zM28 31h2v1h-2zM31 31h1v1h-1zM4 32h7v1h-7zM12 32h1v1h-1zM14 32h2v1h-2zM17 32h3v1h-3zM23 32h1v1h-1zM28 32h3v1h-3z&quot;/&gt;&lt;/svg&gt;
+      &lt;div class=&quot;join-words&quot;&gt;
+        &lt;h1&gt;Scan, or go to &lt;strong class=&quot;join-address&quot;&gt;poll.&lt;wbr&gt;example.&lt;wbr&gt;ca&lt;/strong&gt;&lt;/h1&gt;
+        &lt;p&gt;and type the code &lt;strong class=&quot;join-code&quot;&gt;KMPT&lt;/strong&gt;&lt;/p&gt;
+        &lt;p class=&quot;join-count&quot;&gt;&lt;strong&gt;43&lt;/strong&gt; have joined&lt;/p&gt;
+        &lt;p class=&quot;join-note&quot;&gt;No phone? Use a laptop, or answer with a neighbour.&lt;/p&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/ubc-stage&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>A long address</h3>
+<div class="live stage"><iframe src="examples/join/long.html" title="Example: A long address" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/join/long.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>long.html</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy long.html" hidden>Copy</button></figcaption>
+<pre><code id="code-5">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Join the poll, projector with a long address&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-stage&gt;
+    &lt;div class=&quot;join&quot;&gt;
+      &lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 41 41&quot; role=&quot;img&quot; aria-label=&quot;QR code for climate-feedbacks.apps.example.ca, code KMPTRW&quot; shape-rendering=&quot;crispEdges&quot;&gt;&lt;path fill=&quot;#fff&quot; d=&quot;M0 0h41v41H0z&quot;/&gt;&lt;path fill=&quot;#000&quot; d=&quot;M4 4h7v1h-7zM17 4h2v1h-2zM20 4h8v1h-8zM30 4h7v1h-7zM4 5h1v1h-1zM10 5h1v1h-1zM13 5h2v1h-2zM17 5h3v1h-3zM21 5h1v1h-1zM25 5h1v1h-1zM30 5h1v1h-1zM36 5h1v1h-1zM4 6h1v1h-1zM6 6h3v1h-3zM10 6h1v1h-1zM12 6h4v1h-4zM17 6h1v1h-1zM19 6h1v1h-1zM21 6h3v1h-3zM25 6h1v1h-1zM28 6h1v1h-1zM30 6h1v1h-1zM32 6h3v1h-3zM36 6h1v1h-1zM4 7h1v1h-1zM6 7h3v1h-3zM10 7h1v1h-1zM12 7h1v1h-1zM15 7h2v1h-2zM18 7h3v1h-3zM24 7h3v1h-3zM30 7h1v1h-1zM32 7h3v1h-3zM36 7h1v1h-1zM4 8h1v1h-1zM6 8h3v1h-3zM10 8h1v1h-1zM12 8h3v1h-3zM16 8h1v1h-1zM19 8h1v1h-1zM22 8h1v1h-1zM25 8h2v1h-2zM30 8h1v1h-1zM32 8h3v1h-3zM36 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM15 9h1v1h-1zM17 9h1v1h-1zM19 9h2v1h-2zM22 9h1v1h-1zM24 9h3v1h-3zM30 9h1v1h-1zM36 9h1v1h-1zM4 10h7v1h-7zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h1v1h-1zM28 10h1v1h-1zM30 10h7v1h-7zM12 11h2v1h-2zM16 11h1v1h-1zM18 11h2v1h-2zM25 11h1v1h-1zM4 12h1v1h-1zM6 12h5v1h-5zM13 12h1v1h-1zM16 12h2v1h-2zM19 12h3v1h-3zM26 12h3v1h-3zM30 12h5v1h-5zM4 13h1v1h-1zM6 13h1v1h-1zM11 13h1v1h-1zM13 13h2v1h-2zM20 13h1v1h-1zM22 13h4v1h-4zM27 13h1v1h-1zM30 13h2v1h-2zM33 13h2v1h-2zM36 13h1v1h-1zM7 14h1v1h-1zM9 14h3v1h-3zM13 14h1v1h-1zM16 14h1v1h-1zM19 14h1v1h-1zM22 14h1v1h-1zM25 14h2v1h-2zM29 14h2v1h-2zM32 14h1v1h-1zM34 14h2v1h-2zM4 15h2v1h-2zM7 15h1v1h-1zM9 15h1v1h-1zM12 15h3v1h-3zM18 15h2v1h-2zM24 15h2v1h-2zM30 15h1v1h-1zM32 15h3v1h-3zM4 16h4v1h-4zM10 16h2v1h-2zM14 16h2v1h-2zM19 16h1v1h-1zM22 16h1v1h-1zM25 16h5v1h-5zM31 16h3v1h-3zM36 16h1v1h-1zM4 17h1v1h-1zM6 17h4v1h-4zM11 17h1v1h-1zM13 17h2v1h-2zM16 17h5v1h-5zM24 17h3v1h-3zM30 17h2v1h-2zM34 17h3v1h-3zM4 18h2v1h-2zM7 18h1v1h-1zM10 18h2v1h-2zM13 18h4v1h-4zM21 18h3v1h-3zM25 18h2v1h-2zM29 18h2v1h-2zM33 18h3v1h-3zM4 19h1v1h-1zM6 19h2v1h-2zM9 19h1v1h-1zM13 19h1v1h-1zM15 19h1v1h-1zM18 19h1v1h-1zM20 19h1v1h-1zM23 19h8v1h-8zM33 19h2v1h-2zM4 20h1v1h-1zM6 20h1v1h-1zM8 20h4v1h-4zM13 20h1v1h-1zM15 20h1v1h-1zM17 20h1v1h-1zM20 20h2v1h-2zM23 20h1v1h-1zM27 20h3v1h-3zM31 20h2v1h-2zM36 20h1v1h-1zM4 21h3v1h-3zM8 21h2v1h-2zM11 21h2v1h-2zM14 21h2v1h-2zM17 21h2v1h-2zM20 21h6v1h-6zM27 21h1v1h-1zM30 21h2v1h-2zM33 21h4v1h-4zM5 22h2v1h-2zM8 22h3v1h-3zM13 22h5v1h-5zM19 22h3v1h-3zM24 22h1v1h-1zM31 22h2v1h-2zM34 22h2v1h-2zM4 23h1v1h-1zM6 23h2v1h-2zM9 23h1v1h-1zM12 23h8v1h-8zM21 23h2v1h-2zM24 23h2v1h-2zM28 23h8v1h-8zM6 24h2v1h-2zM9 24h7v1h-7zM17 24h1v1h-1zM19 24h2v1h-2zM24 24h6v1h-6zM31 24h3v1h-3zM35 24h1v1h-1zM4 25h1v1h-1zM6 25h1v1h-1zM9 25h1v1h-1zM11 25h6v1h-6zM19 25h1v1h-1zM21 25h2v1h-2zM26 25h1v1h-1zM30 25h1v1h-1zM33 25h1v1h-1zM36 25h1v1h-1zM4 26h1v1h-1zM7 26h1v1h-1zM10 26h1v1h-1zM14 26h3v1h-3zM19 26h4v1h-4zM24 26h3v1h-3zM31 26h1v1h-1zM33 26h3v1h-3zM4 27h1v1h-1zM6 27h1v1h-1zM9 27h1v1h-1zM11 27h2v1h-2zM14 27h1v1h-1zM16 27h2v1h-2zM19 27h1v1h-1zM25 27h3v1h-3zM29 27h2v1h-2zM32 27h3v1h-3zM4 28h1v1h-1zM6 28h2v1h-2zM10 28h1v1h-1zM12 28h4v1h-4zM18 28h2v1h-2zM21 28h1v1h-1zM26 28h8v1h-8zM12 29h1v1h-1zM17 29h1v1h-1zM20 29h1v1h-1zM23 29h3v1h-3zM28 29h1v1h-1zM32 29h1v1h-1zM34 29h1v1h-1zM36 29h1v1h-1zM4 30h7v1h-7zM18 30h2v1h-2zM22 30h1v1h-1zM24 30h1v1h-1zM26 30h3v1h-3zM30 30h1v1h-1zM32 30h1v1h-1zM34 30h2v1h-2zM4 31h1v1h-1zM10 31h1v1h-1zM12 31h1v1h-1zM14 31h2v1h-2zM17 31h2v1h-2zM20 31h1v1h-1zM24 31h5v1h-5zM32 31h3v1h-3zM36 31h1v1h-1zM4 32h1v1h-1zM6 32h3v1h-3zM10 32h1v1h-1zM12 32h2v1h-2zM15 32h3v1h-3zM22 32h1v1h-1zM25 32h1v1h-1zM28 32h6v1h-6zM35 32h2v1h-2zM4 33h1v1h-1zM6 33h3v1h-3zM10 33h1v1h-1zM12 33h2v1h-2zM15 33h2v1h-2zM18 33h3v1h-3zM24 33h2v1h-2zM28 33h2v1h-2zM32 33h1v1h-1zM34 33h3v1h-3zM4 34h1v1h-1zM6 34h3v1h-3zM10 34h1v1h-1zM12 34h3v1h-3zM21 34h3v1h-3zM26 34h2v1h-2zM30 34h2v1h-2zM34 34h1v1h-1zM4 35h1v1h-1zM10 35h1v1h-1zM13 35h1v1h-1zM15 35h3v1h-3zM20 35h1v1h-1zM23 35h3v1h-3zM32 35h3v1h-3zM4 36h7v1h-7zM12 36h3v1h-3zM16 36h2v1h-2zM21 36h3v1h-3zM26 36h1v1h-1zM28 36h2v1h-2zM31 36h1v1h-1zM35 36h1v1h-1z&quot;/&gt;&lt;/svg&gt;
+      &lt;div class=&quot;join-words&quot;&gt;
+        &lt;h1&gt;Scan, or go to &lt;strong class=&quot;join-address&quot;&gt;climate-&lt;wbr&gt;feedbacks.&lt;wbr&gt;apps.&lt;wbr&gt;example.&lt;wbr&gt;ca&lt;/strong&gt;&lt;/h1&gt;
+        &lt;p&gt;and type the code &lt;strong class=&quot;join-code&quot;&gt;KMPTRW&lt;/strong&gt;&lt;/p&gt;
+        &lt;p class=&quot;join-count&quot;&gt;&lt;strong&gt;43&lt;/strong&gt; have joined&lt;/p&gt;
+        &lt;p class=&quot;join-note&quot;&gt;No phone? Use a laptop, or answer with a neighbour.&lt;/p&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/ubc-stage&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2 id="during">The wall during a question</h2>
+<p>Put the block in <code>slot="aside"</code> of a <a href="ubc-stage.html">ubc-stage</a>. It has the picture, then two paragraphs.</p>
+<section class="example">
+<h3>One line across the bottom</h3>
+<div class="live stage"><iframe src="examples/join/during.html" title="Example: One line across the bottom" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/join/during.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>during.html</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy during.html" hidden>Copy</button></figcaption>
+<pre><code id="code-6">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;A question, with a line to join&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-stage&gt;
+    &lt;h1 slot=&quot;title&quot;&gt;Which gas contributes most to Earth’s natural greenhouse effect?&lt;/h1&gt;
+    &lt;p slot=&quot;title&quot;&gt;43 answers so far&lt;/p&gt;
+
+    &lt;ubc-chart&gt;
+      &lt;table&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Water vapour&lt;/th&gt;&lt;td&gt;22&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Carbon dioxide&lt;/th&gt;&lt;td&gt;13&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Methane&lt;/th&gt;&lt;td&gt;5&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Ozone&lt;/th&gt;&lt;td&gt;2&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Nitrogen&lt;/th&gt;&lt;td&gt;1&lt;/td&gt;&lt;/tr&gt;
+      &lt;/table&gt;
+    &lt;/ubc-chart&gt;
+
+    &lt;div slot=&quot;aside&quot; class=&quot;join&quot;&gt;
+      &lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 37 37&quot; role=&quot;img&quot; aria-label=&quot;QR code for poll.example.ca, code KMPT&quot; shape-rendering=&quot;crispEdges&quot;&gt;&lt;path fill=&quot;#fff&quot; d=&quot;M0 0h37v37H0z&quot;/&gt;&lt;path fill=&quot;#000&quot; d=&quot;M4 4h7v1h-7zM16 4h4v1h-4zM22 4h3v1h-3zM26 4h7v1h-7zM4 5h1v1h-1zM10 5h1v1h-1zM13 5h1v1h-1zM15 5h1v1h-1zM17 5h4v1h-4zM22 5h1v1h-1zM24 5h1v1h-1zM26 5h1v1h-1zM32 5h1v1h-1zM4 6h1v1h-1zM6 6h3v1h-3zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h2v1h-2zM17 6h1v1h-1zM19 6h1v1h-1zM23 6h1v1h-1zM26 6h1v1h-1zM28 6h3v1h-3zM32 6h1v1h-1zM4 7h1v1h-1zM6 7h3v1h-3zM10 7h1v1h-1zM12 7h1v1h-1zM14 7h1v1h-1zM18 7h2v1h-2zM21 7h2v1h-2zM26 7h1v1h-1zM28 7h3v1h-3zM32 7h1v1h-1zM4 8h1v1h-1zM6 8h3v1h-3zM10 8h1v1h-1zM12 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM19 8h6v1h-6zM26 8h1v1h-1zM28 8h3v1h-3zM32 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM12 9h2v1h-2zM16 9h1v1h-1zM21 9h1v1h-1zM26 9h1v1h-1zM32 9h1v1h-1zM4 10h7v1h-7zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h7v1h-7zM12 11h5v1h-5zM18 11h1v1h-1zM20 11h1v1h-1zM23 11h2v1h-2zM4 12h1v1h-1zM6 12h5v1h-5zM13 12h1v1h-1zM15 12h1v1h-1zM20 12h1v1h-1zM23 12h1v1h-1zM26 12h5v1h-5zM5 13h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM11 13h2v1h-2zM15 13h5v1h-5zM21 13h3v1h-3zM25 13h2v1h-2zM28 13h1v1h-1zM32 13h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM10 14h1v1h-1zM12 14h1v1h-1zM14 14h1v1h-1zM16 14h7v1h-7zM24 14h1v1h-1zM26 14h1v1h-1zM28 14h1v1h-1zM4 15h1v1h-1zM7 15h2v1h-2zM11 15h5v1h-5zM17 15h1v1h-1zM19 15h1v1h-1zM24 15h4v1h-4zM29 15h1v1h-1zM31 15h1v1h-1zM10 16h2v1h-2zM16 16h1v1h-1zM18 16h2v1h-2zM29 16h2v1h-2zM4 17h1v1h-1zM6 17h2v1h-2zM11 17h1v1h-1zM13 17h1v1h-1zM16 17h1v1h-1zM19 17h10v1h-10zM32 17h1v1h-1zM4 18h4v1h-4zM10 18h2v1h-2zM16 18h1v1h-1zM28 18h3v1h-3zM4 19h1v1h-1zM7 19h1v1h-1zM9 19h1v1h-1zM13 19h2v1h-2zM18 19h1v1h-1zM20 19h1v1h-1zM24 19h1v1h-1zM27 19h1v1h-1zM31 19h1v1h-1zM10 20h1v1h-1zM12 20h5v1h-5zM20 20h1v1h-1zM23 20h1v1h-1zM29 20h2v1h-2zM4 21h4v1h-4zM11 21h1v1h-1zM13 21h1v1h-1zM16 21h4v1h-4zM23 21h2v1h-2zM26 21h3v1h-3zM30 21h1v1h-1zM32 21h1v1h-1zM4 22h1v1h-1zM6 22h1v1h-1zM8 22h7v1h-7zM16 22h5v1h-5zM22 22h1v1h-1zM25 22h3v1h-3zM30 22h1v1h-1zM4 23h1v1h-1zM7 23h2v1h-2zM12 23h2v1h-2zM15 23h3v1h-3zM19 23h1v1h-1zM22 23h1v1h-1zM25 23h1v1h-1zM27 23h1v1h-1zM31 23h1v1h-1zM4 24h1v1h-1zM6 24h1v1h-1zM8 24h8v1h-8zM18 24h2v1h-2zM24 24h5v1h-5zM30 24h3v1h-3zM12 25h3v1h-3zM16 25h1v1h-1zM19 25h2v1h-2zM23 25h2v1h-2zM28 25h5v1h-5zM4 26h7v1h-7zM13 26h1v1h-1zM16 26h1v1h-1zM23 26h2v1h-2zM26 26h1v1h-1zM28 26h3v1h-3zM4 27h1v1h-1zM10 27h1v1h-1zM12 27h1v1h-1zM15 27h1v1h-1zM18 27h1v1h-1zM20 27h1v1h-1zM22 27h3v1h-3zM28 27h1v1h-1zM31 27h1v1h-1zM4 28h1v1h-1zM6 28h3v1h-3zM10 28h1v1h-1zM12 28h5v1h-5zM20 28h1v1h-1zM22 28h1v1h-1zM24 28h5v1h-5zM30 28h1v1h-1zM32 28h1v1h-1zM4 29h1v1h-1zM6 29h3v1h-3zM10 29h1v1h-1zM12 29h1v1h-1zM15 29h1v1h-1zM18 29h2v1h-2zM21 29h3v1h-3zM29 29h2v1h-2zM4 30h1v1h-1zM6 30h3v1h-3zM10 30h1v1h-1zM12 30h1v1h-1zM14 30h1v1h-1zM18 30h4v1h-4zM23 30h9v1h-9zM4 31h1v1h-1zM10 31h1v1h-1zM14 31h2v1h-2zM19 31h1v1h-1zM21 31h2v1h-2zM24 31h2v1h-2zM28 31h2v1h-2zM31 31h1v1h-1zM4 32h7v1h-7zM12 32h1v1h-1zM14 32h2v1h-2zM17 32h3v1h-3zM23 32h1v1h-1zM28 32h3v1h-3z&quot;/&gt;&lt;/svg&gt;
+      &lt;p&gt;Join at &lt;strong class=&quot;join-address&quot;&gt;poll.&lt;wbr&gt;example.&lt;wbr&gt;ca&lt;/strong&gt;&lt;/p&gt;
+      &lt;p&gt;Code &lt;strong class=&quot;join-code&quot;&gt;KMPT&lt;/strong&gt;&lt;/p&gt;
+    &lt;/div&gt;
+  &lt;/ubc-stage&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>A small picture in the corner</h3>
+<div class="live stage"><iframe src="examples/join/corner.html" title="Example: A small picture in the corner" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/join/corner.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>corner.html</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy corner.html" hidden>Copy</button></figcaption>
+<pre><code id="code-7">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;A question, with a small code in the corner&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-stage&gt;
+    &lt;h1 slot=&quot;title&quot;&gt;Which gas contributes most to Earth’s natural greenhouse effect?&lt;/h1&gt;
+    &lt;p slot=&quot;title&quot;&gt;43 answers so far&lt;/p&gt;
+
+    &lt;ubc-chart&gt;
+      &lt;table&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Water vapour&lt;/th&gt;&lt;td&gt;22&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Carbon dioxide&lt;/th&gt;&lt;td&gt;13&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Methane&lt;/th&gt;&lt;td&gt;5&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Ozone&lt;/th&gt;&lt;td&gt;2&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Nitrogen&lt;/th&gt;&lt;td&gt;1&lt;/td&gt;&lt;/tr&gt;
+      &lt;/table&gt;
+    &lt;/ubc-chart&gt;
+
+    &lt;div slot=&quot;aside&quot; class=&quot;join join-corner&quot;&gt;
+      &lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 37 37&quot; role=&quot;img&quot; aria-label=&quot;QR code for poll.example.ca, code KMPT&quot; shape-rendering=&quot;crispEdges&quot;&gt;&lt;path fill=&quot;#fff&quot; d=&quot;M0 0h37v37H0z&quot;/&gt;&lt;path fill=&quot;#000&quot; d=&quot;M4 4h7v1h-7zM16 4h4v1h-4zM22 4h3v1h-3zM26 4h7v1h-7zM4 5h1v1h-1zM10 5h1v1h-1zM13 5h1v1h-1zM15 5h1v1h-1zM17 5h4v1h-4zM22 5h1v1h-1zM24 5h1v1h-1zM26 5h1v1h-1zM32 5h1v1h-1zM4 6h1v1h-1zM6 6h3v1h-3zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h2v1h-2zM17 6h1v1h-1zM19 6h1v1h-1zM23 6h1v1h-1zM26 6h1v1h-1zM28 6h3v1h-3zM32 6h1v1h-1zM4 7h1v1h-1zM6 7h3v1h-3zM10 7h1v1h-1zM12 7h1v1h-1zM14 7h1v1h-1zM18 7h2v1h-2zM21 7h2v1h-2zM26 7h1v1h-1zM28 7h3v1h-3zM32 7h1v1h-1zM4 8h1v1h-1zM6 8h3v1h-3zM10 8h1v1h-1zM12 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM19 8h6v1h-6zM26 8h1v1h-1zM28 8h3v1h-3zM32 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM12 9h2v1h-2zM16 9h1v1h-1zM21 9h1v1h-1zM26 9h1v1h-1zM32 9h1v1h-1zM4 10h7v1h-7zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h7v1h-7zM12 11h5v1h-5zM18 11h1v1h-1zM20 11h1v1h-1zM23 11h2v1h-2zM4 12h1v1h-1zM6 12h5v1h-5zM13 12h1v1h-1zM15 12h1v1h-1zM20 12h1v1h-1zM23 12h1v1h-1zM26 12h5v1h-5zM5 13h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM11 13h2v1h-2zM15 13h5v1h-5zM21 13h3v1h-3zM25 13h2v1h-2zM28 13h1v1h-1zM32 13h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM10 14h1v1h-1zM12 14h1v1h-1zM14 14h1v1h-1zM16 14h7v1h-7zM24 14h1v1h-1zM26 14h1v1h-1zM28 14h1v1h-1zM4 15h1v1h-1zM7 15h2v1h-2zM11 15h5v1h-5zM17 15h1v1h-1zM19 15h1v1h-1zM24 15h4v1h-4zM29 15h1v1h-1zM31 15h1v1h-1zM10 16h2v1h-2zM16 16h1v1h-1zM18 16h2v1h-2zM29 16h2v1h-2zM4 17h1v1h-1zM6 17h2v1h-2zM11 17h1v1h-1zM13 17h1v1h-1zM16 17h1v1h-1zM19 17h10v1h-10zM32 17h1v1h-1zM4 18h4v1h-4zM10 18h2v1h-2zM16 18h1v1h-1zM28 18h3v1h-3zM4 19h1v1h-1zM7 19h1v1h-1zM9 19h1v1h-1zM13 19h2v1h-2zM18 19h1v1h-1zM20 19h1v1h-1zM24 19h1v1h-1zM27 19h1v1h-1zM31 19h1v1h-1zM10 20h1v1h-1zM12 20h5v1h-5zM20 20h1v1h-1zM23 20h1v1h-1zM29 20h2v1h-2zM4 21h4v1h-4zM11 21h1v1h-1zM13 21h1v1h-1zM16 21h4v1h-4zM23 21h2v1h-2zM26 21h3v1h-3zM30 21h1v1h-1zM32 21h1v1h-1zM4 22h1v1h-1zM6 22h1v1h-1zM8 22h7v1h-7zM16 22h5v1h-5zM22 22h1v1h-1zM25 22h3v1h-3zM30 22h1v1h-1zM4 23h1v1h-1zM7 23h2v1h-2zM12 23h2v1h-2zM15 23h3v1h-3zM19 23h1v1h-1zM22 23h1v1h-1zM25 23h1v1h-1zM27 23h1v1h-1zM31 23h1v1h-1zM4 24h1v1h-1zM6 24h1v1h-1zM8 24h8v1h-8zM18 24h2v1h-2zM24 24h5v1h-5zM30 24h3v1h-3zM12 25h3v1h-3zM16 25h1v1h-1zM19 25h2v1h-2zM23 25h2v1h-2zM28 25h5v1h-5zM4 26h7v1h-7zM13 26h1v1h-1zM16 26h1v1h-1zM23 26h2v1h-2zM26 26h1v1h-1zM28 26h3v1h-3zM4 27h1v1h-1zM10 27h1v1h-1zM12 27h1v1h-1zM15 27h1v1h-1zM18 27h1v1h-1zM20 27h1v1h-1zM22 27h3v1h-3zM28 27h1v1h-1zM31 27h1v1h-1zM4 28h1v1h-1zM6 28h3v1h-3zM10 28h1v1h-1zM12 28h5v1h-5zM20 28h1v1h-1zM22 28h1v1h-1zM24 28h5v1h-5zM30 28h1v1h-1zM32 28h1v1h-1zM4 29h1v1h-1zM6 29h3v1h-3zM10 29h1v1h-1zM12 29h1v1h-1zM15 29h1v1h-1zM18 29h2v1h-2zM21 29h3v1h-3zM29 29h2v1h-2zM4 30h1v1h-1zM6 30h3v1h-3zM10 30h1v1h-1zM12 30h1v1h-1zM14 30h1v1h-1zM18 30h4v1h-4zM23 30h9v1h-9zM4 31h1v1h-1zM10 31h1v1h-1zM14 31h2v1h-2zM19 31h1v1h-1zM21 31h2v1h-2zM24 31h2v1h-2zM28 31h2v1h-2zM31 31h1v1h-1zM4 32h7v1h-7zM12 32h1v1h-1zM14 32h2v1h-2zM17 32h3v1h-3zM23 32h1v1h-1zM28 32h3v1h-3z&quot;/&gt;&lt;/svg&gt;
+      &lt;p&gt;Join at &lt;strong class=&quot;join-address&quot;&gt;poll.&lt;wbr&gt;example.&lt;wbr&gt;ca&lt;/strong&gt;&lt;/p&gt;
+      &lt;p&gt;Code &lt;strong class=&quot;join-code&quot;&gt;KMPT&lt;/strong&gt;&lt;/p&gt;
+    &lt;/div&gt;
+  &lt;/ubc-stage&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>A long address in a dark room</h3>
+<div class="live stage"><iframe src="examples/join/during-long.html" title="Example: A long address in a dark room" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/join/during-long.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>during-long.html</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy during-long.html" hidden>Copy</button></figcaption>
+<pre><code id="code-8">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;A question in a dark room, with a long address to join&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-stage scheme=&quot;dark&quot;&gt;
+    &lt;h1 slot=&quot;title&quot;&gt;Which gas contributes most to Earth’s natural greenhouse effect?&lt;/h1&gt;
+    &lt;p slot=&quot;title&quot;&gt;43 answers so far&lt;/p&gt;
+
+    &lt;ubc-chart&gt;
+      &lt;table&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Water vapour&lt;/th&gt;&lt;td&gt;22&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Carbon dioxide&lt;/th&gt;&lt;td&gt;13&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Methane&lt;/th&gt;&lt;td&gt;5&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Ozone&lt;/th&gt;&lt;td&gt;2&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Nitrogen&lt;/th&gt;&lt;td&gt;1&lt;/td&gt;&lt;/tr&gt;
+      &lt;/table&gt;
+    &lt;/ubc-chart&gt;
+
+    &lt;div slot=&quot;aside&quot; class=&quot;join&quot;&gt;
+      &lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 41 41&quot; role=&quot;img&quot; aria-label=&quot;QR code for climate-feedbacks.apps.example.ca, code KMPTRW&quot; shape-rendering=&quot;crispEdges&quot;&gt;&lt;path fill=&quot;#fff&quot; d=&quot;M0 0h41v41H0z&quot;/&gt;&lt;path fill=&quot;#000&quot; d=&quot;M4 4h7v1h-7zM17 4h2v1h-2zM20 4h8v1h-8zM30 4h7v1h-7zM4 5h1v1h-1zM10 5h1v1h-1zM13 5h2v1h-2zM17 5h3v1h-3zM21 5h1v1h-1zM25 5h1v1h-1zM30 5h1v1h-1zM36 5h1v1h-1zM4 6h1v1h-1zM6 6h3v1h-3zM10 6h1v1h-1zM12 6h4v1h-4zM17 6h1v1h-1zM19 6h1v1h-1zM21 6h3v1h-3zM25 6h1v1h-1zM28 6h1v1h-1zM30 6h1v1h-1zM32 6h3v1h-3zM36 6h1v1h-1zM4 7h1v1h-1zM6 7h3v1h-3zM10 7h1v1h-1zM12 7h1v1h-1zM15 7h2v1h-2zM18 7h3v1h-3zM24 7h3v1h-3zM30 7h1v1h-1zM32 7h3v1h-3zM36 7h1v1h-1zM4 8h1v1h-1zM6 8h3v1h-3zM10 8h1v1h-1zM12 8h3v1h-3zM16 8h1v1h-1zM19 8h1v1h-1zM22 8h1v1h-1zM25 8h2v1h-2zM30 8h1v1h-1zM32 8h3v1h-3zM36 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM15 9h1v1h-1zM17 9h1v1h-1zM19 9h2v1h-2zM22 9h1v1h-1zM24 9h3v1h-3zM30 9h1v1h-1zM36 9h1v1h-1zM4 10h7v1h-7zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h1v1h-1zM28 10h1v1h-1zM30 10h7v1h-7zM12 11h2v1h-2zM16 11h1v1h-1zM18 11h2v1h-2zM25 11h1v1h-1zM4 12h1v1h-1zM6 12h5v1h-5zM13 12h1v1h-1zM16 12h2v1h-2zM19 12h3v1h-3zM26 12h3v1h-3zM30 12h5v1h-5zM4 13h1v1h-1zM6 13h1v1h-1zM11 13h1v1h-1zM13 13h2v1h-2zM20 13h1v1h-1zM22 13h4v1h-4zM27 13h1v1h-1zM30 13h2v1h-2zM33 13h2v1h-2zM36 13h1v1h-1zM7 14h1v1h-1zM9 14h3v1h-3zM13 14h1v1h-1zM16 14h1v1h-1zM19 14h1v1h-1zM22 14h1v1h-1zM25 14h2v1h-2zM29 14h2v1h-2zM32 14h1v1h-1zM34 14h2v1h-2zM4 15h2v1h-2zM7 15h1v1h-1zM9 15h1v1h-1zM12 15h3v1h-3zM18 15h2v1h-2zM24 15h2v1h-2zM30 15h1v1h-1zM32 15h3v1h-3zM4 16h4v1h-4zM10 16h2v1h-2zM14 16h2v1h-2zM19 16h1v1h-1zM22 16h1v1h-1zM25 16h5v1h-5zM31 16h3v1h-3zM36 16h1v1h-1zM4 17h1v1h-1zM6 17h4v1h-4zM11 17h1v1h-1zM13 17h2v1h-2zM16 17h5v1h-5zM24 17h3v1h-3zM30 17h2v1h-2zM34 17h3v1h-3zM4 18h2v1h-2zM7 18h1v1h-1zM10 18h2v1h-2zM13 18h4v1h-4zM21 18h3v1h-3zM25 18h2v1h-2zM29 18h2v1h-2zM33 18h3v1h-3zM4 19h1v1h-1zM6 19h2v1h-2zM9 19h1v1h-1zM13 19h1v1h-1zM15 19h1v1h-1zM18 19h1v1h-1zM20 19h1v1h-1zM23 19h8v1h-8zM33 19h2v1h-2zM4 20h1v1h-1zM6 20h1v1h-1zM8 20h4v1h-4zM13 20h1v1h-1zM15 20h1v1h-1zM17 20h1v1h-1zM20 20h2v1h-2zM23 20h1v1h-1zM27 20h3v1h-3zM31 20h2v1h-2zM36 20h1v1h-1zM4 21h3v1h-3zM8 21h2v1h-2zM11 21h2v1h-2zM14 21h2v1h-2zM17 21h2v1h-2zM20 21h6v1h-6zM27 21h1v1h-1zM30 21h2v1h-2zM33 21h4v1h-4zM5 22h2v1h-2zM8 22h3v1h-3zM13 22h5v1h-5zM19 22h3v1h-3zM24 22h1v1h-1zM31 22h2v1h-2zM34 22h2v1h-2zM4 23h1v1h-1zM6 23h2v1h-2zM9 23h1v1h-1zM12 23h8v1h-8zM21 23h2v1h-2zM24 23h2v1h-2zM28 23h8v1h-8zM6 24h2v1h-2zM9 24h7v1h-7zM17 24h1v1h-1zM19 24h2v1h-2zM24 24h6v1h-6zM31 24h3v1h-3zM35 24h1v1h-1zM4 25h1v1h-1zM6 25h1v1h-1zM9 25h1v1h-1zM11 25h6v1h-6zM19 25h1v1h-1zM21 25h2v1h-2zM26 25h1v1h-1zM30 25h1v1h-1zM33 25h1v1h-1zM36 25h1v1h-1zM4 26h1v1h-1zM7 26h1v1h-1zM10 26h1v1h-1zM14 26h3v1h-3zM19 26h4v1h-4zM24 26h3v1h-3zM31 26h1v1h-1zM33 26h3v1h-3zM4 27h1v1h-1zM6 27h1v1h-1zM9 27h1v1h-1zM11 27h2v1h-2zM14 27h1v1h-1zM16 27h2v1h-2zM19 27h1v1h-1zM25 27h3v1h-3zM29 27h2v1h-2zM32 27h3v1h-3zM4 28h1v1h-1zM6 28h2v1h-2zM10 28h1v1h-1zM12 28h4v1h-4zM18 28h2v1h-2zM21 28h1v1h-1zM26 28h8v1h-8zM12 29h1v1h-1zM17 29h1v1h-1zM20 29h1v1h-1zM23 29h3v1h-3zM28 29h1v1h-1zM32 29h1v1h-1zM34 29h1v1h-1zM36 29h1v1h-1zM4 30h7v1h-7zM18 30h2v1h-2zM22 30h1v1h-1zM24 30h1v1h-1zM26 30h3v1h-3zM30 30h1v1h-1zM32 30h1v1h-1zM34 30h2v1h-2zM4 31h1v1h-1zM10 31h1v1h-1zM12 31h1v1h-1zM14 31h2v1h-2zM17 31h2v1h-2zM20 31h1v1h-1zM24 31h5v1h-5zM32 31h3v1h-3zM36 31h1v1h-1zM4 32h1v1h-1zM6 32h3v1h-3zM10 32h1v1h-1zM12 32h2v1h-2zM15 32h3v1h-3zM22 32h1v1h-1zM25 32h1v1h-1zM28 32h6v1h-6zM35 32h2v1h-2zM4 33h1v1h-1zM6 33h3v1h-3zM10 33h1v1h-1zM12 33h2v1h-2zM15 33h2v1h-2zM18 33h3v1h-3zM24 33h2v1h-2zM28 33h2v1h-2zM32 33h1v1h-1zM34 33h3v1h-3zM4 34h1v1h-1zM6 34h3v1h-3zM10 34h1v1h-1zM12 34h3v1h-3zM21 34h3v1h-3zM26 34h2v1h-2zM30 34h2v1h-2zM34 34h1v1h-1zM4 35h1v1h-1zM10 35h1v1h-1zM13 35h1v1h-1zM15 35h3v1h-3zM20 35h1v1h-1zM23 35h3v1h-3zM32 35h3v1h-3zM4 36h7v1h-7zM12 36h3v1h-3zM16 36h2v1h-2zM21 36h3v1h-3zM26 36h1v1h-1zM28 36h2v1h-2zM31 36h1v1h-1zM35 36h1v1h-1z&quot;/&gt;&lt;/svg&gt;
+      &lt;p&gt;Join at &lt;strong class=&quot;join-address&quot;&gt;climate-&lt;wbr&gt;feedbacks.&lt;wbr&gt;apps.&lt;wbr&gt;example.&lt;wbr&gt;ca&lt;/strong&gt;&lt;/p&gt;
+      &lt;p&gt;Code &lt;strong class=&quot;join-code&quot;&gt;KMPTRW&lt;/strong&gt;&lt;/p&gt;
+    &lt;/div&gt;
+  &lt;/ubc-stage&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2 id="phone">The phone</h2>
+<p>The form posts the field <code>code</code> to <code>/join</code>. It is one box, so a person can paste the code.</p>
+<section class="example">
+<h3>Type the code</h3>
+<div class="live phone"><iframe src="examples/join/type.html" title="Example: Type the code" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/join/type.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>type.html</span> <button type="button" class="quiet" data-copy="code-9" aria-label="Copy type.html" hidden>Copy</button></figcaption>
+<pre><code id="code-9">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Join the poll&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;main class=&quot;join-large&quot;&gt;
+    &lt;form method=&quot;post&quot; action=&quot;/join&quot;&gt;
+      &lt;h1&gt;&lt;label for=&quot;code&quot;&gt;Type the code on the wall&lt;/label&gt;&lt;/h1&gt;
+      &lt;input id=&quot;code&quot; name=&quot;code&quot; autocomplete=&quot;off&quot; autocapitalize=&quot;characters&quot; spellcheck=&quot;false&quot; maxlength=&quot;6&quot; required&gt;
+      &lt;button&gt;Join&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/main&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>A wrong code</h3>
+<div class="live phone"><iframe src="examples/join/wrong.html" title="Example: A wrong code" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/join/wrong.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>wrong.html</span> <button type="button" class="quiet" data-copy="code-10" aria-label="Copy wrong.html" hidden>Copy</button></figcaption>
+<pre><code id="code-10">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Wrong code, Join the poll&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;main class=&quot;join-large&quot;&gt;
+    &lt;form method=&quot;post&quot; action=&quot;/join&quot;&gt;
+      &lt;h1&gt;&lt;label for=&quot;code&quot;&gt;Type the code on the wall&lt;/label&gt;&lt;/h1&gt;
+      &lt;p id=&quot;wrong&quot; class=&quot;join-wrong&quot;&gt;No open poll has the code KMPF. Check the letters on the wall. If they are right, the class may have ended.&lt;/p&gt;
+      &lt;input id=&quot;code&quot; name=&quot;code&quot; value=&quot;KMPF&quot; autocomplete=&quot;off&quot; autocapitalize=&quot;characters&quot; spellcheck=&quot;false&quot; maxlength=&quot;6&quot; required aria-invalid=&quot;true&quot; aria-describedby=&quot;wrong&quot;&gt;
+      &lt;button&gt;Join&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/main&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<p>The message of a wrong code is tied to the box with <code>aria-describedby</code>. The letters that the person typed stay.</p>
+<p>After joining, the page asks <code>/question.json</code>. The answer is <code>{ "open": false }</code> until the presenter starts. Then the page opens <code>/question</code>.</p>
+<section class="example">
+<h3>After joining</h3>
+<div class="live phone"><iframe src="examples/join/in.html" title="Example: After joining" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/join/in.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>in.html</span> <button type="button" class="quiet" data-copy="code-11" aria-label="Copy in.html" hidden>Copy</button></figcaption>
+<pre><code id="code-11">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;You are in, Class poll&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;in.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;main class=&quot;join-large join-in&quot;&gt;
+    &lt;h1&gt;You are in&lt;/h1&gt;
+    &lt;p&gt;Wait for the question. It appears here by itself.&lt;/p&gt;
+  &lt;/main&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>in.js</span> <button type="button" class="quiet" data-copy="code-12" aria-label="Copy in.js" hidden>Copy</button></figcaption>
+<pre><code id="code-12">// Asks the app if the question is open. When it is, this page opens it.
+const ask = async () =&gt; {
+  try {
+    const answer = await fetch('/question.json')
+    if (answer.ok &amp;&amp; (await answer.json()).open) return location.assign('/question')
+  } catch {
+    // The connection is gone for a moment. Ask again.
+  }
+  setTimeout(ask, 3000)
+}
+ask()</code></pre>
+</figure>
+</details>
+</section>
+
+<h3 id="plain">An ordinary page</h3>
+<p>With no class, the two pages are ordinary pages of your app, with room for help.</p>
+<section class="example">
+<h3>Join, in an ordinary page</h3>
+<div class="live phone"><iframe src="examples/join/plain.html" title="Example: Join, in an ordinary page" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/join/plain.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>plain.html</span> <button type="button" class="quiet" data-copy="code-13" aria-label="Copy plain.html" hidden>Copy</button></figcaption>
+<pre><code id="code-13">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Join your class, Class poll&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Class poll&quot;&gt;
+    &lt;h1&gt;Join your class&lt;/h1&gt;
+    &lt;p&gt;The code is on the wall, near the address. Capital and small letters both work.&lt;/p&gt;
+    &lt;form method=&quot;post&quot; action=&quot;/join&quot;&gt;
+      &lt;label for=&quot;code&quot;&gt;Code from the wall&lt;/label&gt;
+      &lt;input id=&quot;code&quot; name=&quot;code&quot; autocomplete=&quot;off&quot; autocapitalize=&quot;characters&quot; spellcheck=&quot;false&quot; maxlength=&quot;6&quot; required&gt;
+      &lt;button&gt;Join&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>After joining, in an ordinary page</h3>
+<div class="live phone"><iframe src="examples/join/plain-in.html" title="Example: After joining, in an ordinary page" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/join/plain-in.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>plain-in.html</span> <button type="button" class="quiet" data-copy="code-14" aria-label="Copy plain-in.html" hidden>Copy</button></figcaption>
+<pre><code id="code-14">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;You are in, Class poll&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;in.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Class poll&quot;&gt;
+    &lt;h1&gt;You are in&lt;/h1&gt;
+    &lt;p&gt;Wait for the question. It appears here when your instructor starts.&lt;/p&gt;
+    &lt;p&gt;Keep this page open. If your phone goes to sleep, open it again: you are still in.&lt;/p&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>in.js</span> <button type="button" class="quiet" data-copy="code-15" aria-label="Copy in.js" hidden>Copy</button></figcaption>
+<pre><code id="code-15">// Asks the app if the question is open. When it is, this page opens it.
+const ask = async () =&gt; {
+  try {
+    const answer = await fetch('/question.json')
+    if (answer.ok &amp;&amp; (await answer.json()).open) return location.assign('/question')
+  } catch {
+    // The connection is gone for a moment. Ask again.
+  }
+  setTimeout(ask, 3000)
+}
+ask()</code></pre>
+</figure>
+</details>
+</section>
+
+<p>A person with no phone types the address on a laptop, or answers with a neighbour.</p>
+
+<h2 id="look">Change the look</h2>
+<p>An ordinary rule with one class in your stylesheet wins, such as a rule for <code>.join-code</code>.</p>
+<p>The colours follow your theme, but the picture stays black and white. <a href="look.html">The look</a> tells about named values.</p>
+
+
+<h2 id="server">The server</h2>
+<p>This server runs one class at a time, and keeps everything in memory. Copy it, then use your sign-in and your database.</p>
+<ol>
+<li>Install the packages: <code>npm install express ubc-web-components</code>.</li>
+<li>Write <code>"type": "module"</code> in <code>package.json</code>.</li>
+<li>Put <code>server.js</code> in the folder of the app, and <code>in.js</code>, <code>wall.js</code> and <code>wrong.js</code> in <code>pages</code>.</li>
+<li>Set <code>PUBLIC_ADDRESS</code> to the address that phones open, with no path.</li>
+<li>Start the server: <code>node server.js</code>. It prints the presenter link.</li>
+<li>Open that link before you connect the projector. Then open a class and its wall page.</li>
+</ol>
+<figure class="code">
+<figcaption><span>server.js</span> <button type="button" class="quiet" data-copy="code-16" aria-label="Copy server.js" hidden>Copy</button></figcaption>
+<pre><code id="code-16">// The server of &quot;Join code&quot;. A room joins from their phones with a QR picture, an address and a short code.
+// It keeps everything in memory, so all of it is gone when the server starts again.
+import { randomInt, randomUUID } from 'node:crypto'
+import express from 'express'
+import { assetsDir, joinCode } from 'ubc-web-components'
+
+// The address that a phone can open, with no path. Set it, and never take it from a request.
+const ADDRESS = new URL(process.env.PUBLIC_ADDRESS ?? 'http://localhost:3000')
+// The letters of a code. O, I and L are not here, so no person mistakes them. There are no digits, so there is no 0 and no 1.
+const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ'
+const CODE_LENGTH = 4 // 4, 5 or 6
+const CLASS_LASTS = 3 * 60 * 60 * 1000 // then the code ends, also when the presenter forgets
+const MOST_WRONG = 8 // wrong codes from one browser in one minute
+const BEFORE = '' // the join page on the wall: '' or 'join-letters'
+const DURING = '' // the code during the question: '' or 'join-corner'
+const QUESTION = 'Which gas contributes most to Earth’s natural greenhouse effect?'
+
+// Words that a person wrote, or an address, can have a tag in them. Put them through this before they go in HTML.
+const escape = (text) =&gt; String(text).replace(/[&amp;&lt;&gt;&quot;']/g, (mark) =&gt; `&amp;#${mark.charCodeAt()};`)
+
+// The class that is open. `people` holds one random name for each browser, and no name of a person.
+let room
+const current = () =&gt; (room &amp;&amp; Date.now() &lt; room.endsAt ? room : undefined)
+const newCode = () =&gt; Array.from({ length: CODE_LENGTH }, () =&gt; LETTERS[randomInt(LETTERS.length)]).join('')
+
+const COOKIE = { httpOnly: true, sameSite: 'lax', secure: ADDRESS.protocol === 'https:' }
+const cookie = (request, name) =&gt; new RegExp(`(?:^|; *)${name}=([^;]*)`).exec(request.headers.cookie ?? '')?.[1]
+function browserOf(request, response) {
+  let id = cookie(request, 'browser')
+  if (!id) response.cookie('browser', (id = randomUUID()), COOKIE)
+  return id
+}
+const hasJoined = (request) =&gt; current()?.people.has(cookie(request, 'browser')) === true
+
+// The wall shows the code, so only staff may see it. Replace these lines with the sign-in of your app.
+const staffKey = randomUUID()
+const isStaff = (request) =&gt; cookie(request, 'staff') === staffKey
+const staff = (request, response, next) =&gt;
+  isStaff(request) ? next() : response.status(403).send(html('Presenter only', '&lt;h1&gt;Presenter only&lt;/h1&gt;\n&lt;p&gt;Open the presenter link that the server printed.&lt;/p&gt;'))
+
+// Wrong codes, for each browser. Never count by network address: a whole room can share one.
+const wrong = new Map()
+const mustWait = (id) =&gt; wrong.get(id)?.count &gt;= MOST_WRONG &amp;&amp; Date.now() &lt; wrong.get(id).until
+function countWrong(id) {
+  let each = wrong.get(id)
+  if (!each || Date.now() &gt;= each.until) wrong.set(id, (each = { count: 0, until: Date.now() + 60_000 }))
+  each.count++
+}
+
+const html = (title, body, script) =&gt; `&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;${title}&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;${script ? `\n  &lt;script type=&quot;module&quot; src=&quot;${script}&quot;&gt;&lt;/script&gt;` : ''}
+&lt;/head&gt;
+&lt;body&gt;
+${body}
+&lt;/body&gt;
+&lt;/html&gt;`
+
+/** The phone page where a person types the code, with a message after a code that did not work. */
+const typePage = (typed = '', message = '') =&gt; html(message ? 'Wrong code, Join the poll' : 'Join the poll', `&lt;main class=&quot;join-large&quot;&gt;
+  &lt;form method=&quot;post&quot; action=&quot;/join&quot;&gt;
+    &lt;h1&gt;&lt;label for=&quot;code&quot;&gt;Type the code on the wall&lt;/label&gt;&lt;/h1&gt;${message ? `\n    &lt;p id=&quot;wrong&quot; class=&quot;join-wrong&quot;&gt;${escape(message)}&lt;/p&gt;` : ''}
+    &lt;input id=&quot;code&quot; name=&quot;code&quot; value=&quot;${escape(typed)}&quot; autocomplete=&quot;off&quot; autocapitalize=&quot;characters&quot; spellcheck=&quot;false&quot; maxlength=&quot;6&quot; required${message ? ' aria-invalid=&quot;true&quot; aria-describedby=&quot;wrong&quot;' : ''}&gt;
+    &lt;button&gt;Join&lt;/button&gt;
+  &lt;/form&gt;
+&lt;/main&gt;`, message &amp;&amp; 'wrong.js')
+
+function join(request, response, typed) {
+  const id = browserOf(request, response)
+  const code = String(typed ?? '').replace(/\s/g, '').toUpperCase()
+  const shown = code.slice(0, 6)
+  if (mustWait(id)) return response.status(429).send(typePage(shown, 'Too many wrong codes. Wait one minute, then try again.'))
+  if (code !== current()?.code) {
+    countWrong(id)
+    return response.status(422).send(typePage(shown, `No open poll has the code ${shown}. Check the letters on the wall. If they are right, the class may have ended.`))
+  }
+  room.people.add(id)
+  response.redirect(303, '/in')
+}
+
+/** What the wall shows now. It changes when the presenter opens, starts or ends a class. */
+const stateOfWall = () =&gt; (current() ? `${room.code} ${room.started}` : 'closed')
+
+function wall() {
+  if (!current()) return '&lt;h1&gt;No class is open&lt;/h1&gt;'
+  const { code, started, people } = room
+  // The picture and the words say the same address. A long address can break after a dot or a hyphen.
+  const picture = joinCode(`${ADDRESS.origin}/${code}`, `QR code for ${ADDRESS.host}, code ${code}`)
+  const address = `&lt;strong class=&quot;join-address&quot;&gt;${escape(ADDRESS.host).replace(/[.-]/g, '$&amp;&lt;wbr&gt;')}&lt;/strong&gt;`
+  if (started) return `&lt;h1 slot=&quot;title&quot;&gt;${escape(QUESTION)}&lt;/h1&gt;
+&lt;p&gt;Answer on your phone.&lt;/p&gt;
+&lt;div slot=&quot;aside&quot; class=&quot;join ${DURING}&quot;&gt;
+  ${picture}
+  &lt;p&gt;Join at ${address}&lt;/p&gt;
+  &lt;p&gt;Code &lt;strong class=&quot;join-code&quot;&gt;${code}&lt;/strong&gt;&lt;/p&gt;
+&lt;/div&gt;`
+  return `&lt;div class=&quot;join ${BEFORE}&quot;&gt;
+  ${picture}
+  &lt;div class=&quot;join-words&quot;&gt;
+    &lt;h1&gt;Scan, or go to ${address}&lt;/h1&gt;
+    &lt;p&gt;and type the code &lt;strong class=&quot;join-code&quot;&gt;${code}&lt;/strong&gt;&lt;/p&gt;
+    &lt;p class=&quot;join-count&quot;&gt;&lt;strong&gt;${people.size}&lt;/strong&gt; have joined&lt;/p&gt;
+    &lt;p class=&quot;join-note&quot;&gt;No phone? Use a laptop, or answer with a neighbour.&lt;/p&gt;
+  &lt;/div&gt;
+&lt;/div&gt;`
+}
+
+const app = express()
+app.use((request, response, next) =&gt; {
+  // The browser loads files from this app only, and runs no script or style that is written in the HTML.
+  response.set('Content-Security-Policy', &quot;default-src 'self'; style-src 'self'; script-src 'self'&quot;)
+  next()
+})
+app.use('/ui', express.static(assetsDir))
+app.use(express.static('pages'))
+app.use(express.urlencoded({ extended: false }))
+
+// The phone.
+app.get('/', (request, response) =&gt; response.send(typePage()))
+app.post('/join', (request, response) =&gt; join(request, response, request.body?.code))
+app.get('/in', (request, response) =&gt; {
+  if (!hasJoined(request)) return response.redirect(303, '/')
+  response.send(html('You are in', `&lt;main class=&quot;join-large join-in&quot;&gt;
+  &lt;h1&gt;You are in&lt;/h1&gt;
+  &lt;p&gt;Wait for the question. It appears here by itself.&lt;/p&gt;
+&lt;/main&gt;`, 'in.js'))
+})
+app.get('/question.json', (request, response) =&gt; response.json({ open: hasJoined(request) &amp;&amp; room.started }))
+app.get('/question', (request, response) =&gt; {
+  if (!hasJoined(request) || !room.started) return response.redirect(303, '/in')
+  // Put the form of your question here.
+  response.send(html('The question', `&lt;ubc-app name=&quot;Class poll&quot;&gt;
+  &lt;h1&gt;${escape(QUESTION)}&lt;/h1&gt;
+  &lt;p&gt;The form of your question goes here.&lt;/p&gt;
+&lt;/ubc-app&gt;`))
+})
+
+// The presenter. The link with the key sets a cookie, and then the key leaves the address bar.
+app.get('/host', (request, response, next) =&gt; {
+  if (request.query.key !== staffKey) return next()
+  response.cookie('staff', staffKey, COOKIE)
+  response.redirect(303, '/host')
+}, staff, (request, response) =&gt; {
+  const button = (action, words) =&gt; `&lt;form method=&quot;post&quot; action=&quot;/host/${action}&quot;&gt;&lt;button&gt;${words}&lt;/button&gt;&lt;/form&gt;`
+  response.send(html('Presenter', `&lt;ubc-app name=&quot;Class poll&quot;&gt;
+  &lt;h1&gt;Presenter&lt;/h1&gt;
+  ${current() ? `&lt;p&gt;The code is &lt;strong&gt;${room.code}&lt;/strong&gt;. People who joined: ${room.people.size}.&lt;/p&gt;
+  &lt;p&gt;&lt;a href=&quot;/wall&quot; target=&quot;_blank&quot;&gt;Open the wall page for the projector&lt;/a&gt;&lt;/p&gt;
+  ${room.started ? '' : button('start', 'Start the question')}
+  ${button('end', 'End the class')}` : button('open', 'Open a class')}
+&lt;/ubc-app&gt;`))
+})
+app.post('/host/open', staff, (request, response) =&gt; {
+  room = { code: newCode(), endsAt: Date.now() + CLASS_LASTS, started: false, people: new Set() }
+  wrong.clear()
+  response.redirect(303, '/host')
+})
+app.post('/host/start', staff, (request, response) =&gt; {
+  if (current()) room.started = true
+  response.redirect(303, '/host')
+})
+app.post('/host/end', staff, (request, response) =&gt; {
+  room = undefined
+  response.redirect(303, '/host')
+})
+
+// The wall. It gets a count of people, and never names.
+app.get('/wall', staff, (request, response) =&gt;
+  response.send(html('Join the poll, projector', `&lt;ubc-stage data-page=&quot;${stateOfWall()}&quot;&gt;\n${wall()}\n&lt;/ubc-stage&gt;`, 'wall.js')))
+app.get('/wall.json', staff, (request, response) =&gt; response.json({ count: current()?.people.size ?? 0, page: stateOfWall() }))
+
+// The address in the picture, such as /KMPT. It is last, so that no other page is read as a code.
+app.get('/:code', (request, response, next) =&gt;
+  /^[a-z]{4,6}$/i.test(request.params.code) ? join(request, response, request.params.code) : next())
+
+app.listen(process.env.PORT ?? 3000, () =&gt; console.log(`Presenter: ${new URL(`/host?key=${staffKey}`, ADDRESS)}`))</code></pre>
+</figure>
+
+<figure class="code">
+<figcaption><span>wall.js</span> <button type="button" class="quiet" data-copy="code-17" aria-label="Copy wall.js" hidden>Copy</button></figcaption>
+<pre><code id="code-17">// The wall. It shows how many have joined, and loads the page again when the presenter opens, starts or ends a class.
+const stage = document.querySelector('ubc-stage')
+
+async function ask() {
+  try {
+    const answer = await fetch('/wall.json')
+    if (answer.ok) {
+      const { count, page } = await answer.json()
+      if (page !== stage.dataset.page) return location.reload()
+      const shown = stage.querySelector('.join-count strong')
+      if (shown) shown.textContent = count
+    }
+  } catch {
+    // The connection is gone for a moment. Ask again.
+  }
+  setTimeout(ask, 3000)
+}
+ask()</code></pre>
+</figure>
+
+
+<h2 id="checks">What the server checks</h2>
+<ul>
+<li>A code has 4 letters, and can have 5 or 6. It has no <code>0</code>, <code>O</code>, <code>1</code>, <code>I</code> or <code>L</code>.</li>
+<li>Capital and small letters both work, and spaces do not count.</li>
+<li>The code is open. It ends when the presenter ends the class, or after 3 hours. Each app decides this time.</li>
+<li>One browser has 8 wrong codes in one minute. Then it waits, also with a right code.</li>
+<li>Only staff see the wall page, because it shows the code.</li>
+<li>Words from a person go through <code>escape</code> in HTML. Cookies are <code>HttpOnly</code> and <code>SameSite=Lax</code>.</li>
+</ul>
+
+<h3 id="guesses">What the limit of guesses stops</h3>
+<p>The limit is for each browser, with a cookie. It is never for each network address, because a whole room can share one.</p>
+<ul>
+<li>It stops a person who guesses in a browser, and a page that sends again and again.</li>
+<li>It does not stop a script that throws the cookie away. Such a script can try every code.</li>
+<li>4 letters give 279,841 codes. At 100 tries each second, half of them take 23 minutes.</li>
+<li>6 letters give about 148 million codes, so the same search takes much longer.</li>
+<li>Such a script can also join many times, so the count on the wall can be wrong.</li>
+</ul>
+<p>A code is not a secret. Anyone who sees a photo of the wall has it. Do not give anything private for a code alone.</p>
+<p>When it matters who joins, ask each person to sign in.</p>
+
+<h3 id="yours">What your app must add</h3>
+<ul>
+<li>Use your sign-in for the presenter. The printed link is only for this example.</li>
+<li><code>SameSite=Lax</code> does not stop a form from another app on a related domain. Check where each presenter form comes from.</li>
+<li>The count on the wall changes by itself, with no Pause button. If that is a problem, leave out the count.</li>
+</ul>
+
+<h2 id="who">Who sees what</h2>
+<ubc-table><table aria-labelledby="who">
+<thead><tr><th scope="col">Who</th><th scope="col">What they see of joining</th></tr></thead>
+<tbody>
+<tr><th scope="row">The person</th><td>That they joined.</td></tr>
+<tr><th scope="row">Classmates</th><td>Nothing.</td></tr>
+<tr><th scope="row">Staff</th><td>What the app needs.</td></tr>
+<tr><th scope="row">The projector</th><td>A count, and never names.</td></tr>
+</tbody>
+</table></ubc-table>
+
+<h2 id="not-measured">What is not measured</h2>
+<p>The distances here are worked out, not measured. No one has tried these pages with a real phone and a real projector.</p>
+<p>The sum is for a picture 4 m wide on the wall, and an address as short as <code>poll.example.ca/KMPT</code>.</p>
+<ubc-table><table aria-labelledby="not-measured">
+<thead><tr><th scope="col">Layout</th><th scope="col">Height of the picture</th><th scope="col">A phone can read it from about</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>join-picture</code></th><td>85% of the wall or more</td><td>18 m, or farther when the phone zooms</td></tr>
+<tr><th scope="row"><code>join-letters</code></th><td>33%</td><td>7 m</td></tr>
+<tr><th scope="row"><code>join-corner</code></th><td>About 20%</td><td>4 m</td></tr>
+<tr><th scope="row"><code>join-line</code></th><td>About 15%</td><td>3 m</td></tr>
+</tbody>
+</table></ubc-table>
+<p>Try it in your room before a class. Scan from the back row and from the middle, with an iPhone and an Android phone.</p>
+<p>In a large hall, tell people the address and the code, and keep them on the wall.</p>
+</article>
+</ubc-app>
+</body>
+</html>
