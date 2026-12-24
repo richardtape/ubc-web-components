@@ -1,8 +1,168 @@
 <h1>ubc-upload</h1>
-<p class="lead">Takes files from people, and sends them over a bad connection. A person always knows which files are stored.</p>
+<p class="lead">Takes files from people, also from a phone with a bad connection. A person always sees which files the server has.</p>
+<p>It sends each file alone, and says what happens to it. When the connection breaks, the file stays in the page, and a person can try again.</p>
 <h2 id="not">When not to use it</h2>
 <ul>
-<li>Do not use it when words would do. Use <a href="ubc-writing.html">ubc-writing</a>.</li>
+<li>When a file stays in the browser, use an ordinary <code>&lt;input type="file"&gt;</code>.</li>
+<li>When words are enough, use <a href="ubc-writing.html">ubc-writing</a>. A photo of text is hard to read, and a screen reader cannot read it.</li>
+<li>For a file of more than about 100 MB, use something else. A try that breaks starts again from the first byte.</li>
 </ul>
+<p>It has no rule about late work, groups, or who sees a file. Those rules are in your app.</p>
+
+<h2 id="layouts">Choose a layout</h2>
+<p>Write <code>layout</code> on <code>ubc-upload</code>. For the first three, the HTML stays the same, so you can change your mind with one word.</p>
+<ul>
+<li><code>layout="list"</code>: a button, and one line for each file. This is the default. Use it for most pages.</li>
+<li><code>layout="sheets"</code>: a large place to drop files, and a sheet for each one. Use it when the page does only this.</li>
+<li><code>layout="line"</code>: one line for all files, and the list opens on request. Use it in a larger form.</li>
+<li><code>layout="places"</code>: a place for each thing that you ask for. Use it when you know the parts, such as a report and its data.</li>
+</ul>
+<p>These examples have no server. So <em>Send files</em> and <em>Remove</em> show what a person sees when it goes wrong.</p>
+<!-- live upload/stored.html phone | A list -->
+<!-- live upload/sheets.html wide | Sheets -->
+<!-- live upload/line.html phone | One line -->
+<!-- live upload/places.html wide | A place for each thing -->
+
 <h2 id="smallest">The smallest example</h2>
-<!-- live upload/smallest.html wide | Files for a lab report -->
+<!-- live upload/smallest.html phone | Files to hand in -->
+<ul>
+<li>Write the form, the label, the input and the button yourself. They work without the script.</li>
+<li>Write <code>enctype="multipart/form-data"</code> on the form. Without it, a page with no script sends only the names of the files.</li>
+<li>Say in the label what you take, how many files, and how large.</li>
+<li><code>max-files</code> counts the stored files too. Write <code>multiple</code> on the input when it is more than one.</li>
+<li><code>max-mb</code> is the limit of one file. One MB is 1,024 × 1,024 bytes.</li>
+<li><code>accept</code> is a help for the person. It stops nobody, so the server checks the kind again.</li>
+<li><code>next</code> is the page that opens when all files are stored. Without it, this page opens again.</li>
+</ul>
+<p>The element sends the files itself. So a <code>submit</code> listener of your own hears nothing in this kind of form. Listen for <code>ubc-uploaded</code>, and call <code>preventDefault()</code> on it to stay on the page.</p>
+
+<h2 id="stored">The files that the server has</h2>
+<p>Write them in a <code>&lt;ul&gt;</code> after the label, each time that you make the page.</p>
+<!-- part upload/stored.html | <ul> | a81f | </ul> | </ul> -->
+<ul>
+<li><code>data-file</code> is the <code>upload-id</code> that came with the file. With another id, the same file can show twice.</li>
+<li>The button has the name <code>remove</code>, and the same id as its value. Write <code>formnovalidate</code> on it.</li>
+<li>A file with no button cannot be removed. So the element also shows what a person handed in.</li>
+<li>A script can change this list at any time. A file in the list is stored.</li>
+</ul>
+<!-- live upload/handed-in.html phone | After the files are handed in -->
+<p>With <code>max-files="1"</code>, a new file replaces the old one. The new file is stored first, and then the old one is removed. So a person never has nothing.</p>
+<p>For that moment, your server has two files. Allow one more than the limit, or the change always fails. If the person leaves in that moment, both files stay. Then use the newer one.</p>
+
+<h2 id="form">In a larger form</h2>
+<p>Write <code>to</code> with the address that takes the files. It must be on the same site. The form keeps its own <code>action</code>.</p>
+<!-- live upload/in-a-form.html phone | A question with photos -->
+<ul>
+<li>One press of the button sends the files to <code>to</code>, one at a time. Then the form goes once.</li>
+<li>The form has no file in it. It has <code>upload-id</code> once for each stored file.</li>
+<li>Your server must check that each <code>upload-id</code> is a file of this person. Anyone can write an id in a form.</li>
+<li>If a file is not stored, the form does not go. The page stays, and says which file it is.</li>
+<li>Hidden fields go with each file, so a security token arrives. The words that the person wrote do not go with the files.</li>
+<li>Write <code>formaction</code> on each <em>Remove</em> button, with the same address as <code>to</code>.</li>
+</ul>
+
+<h2 id="at-once">Send each file at once</h2>
+<p>Write <code>at-once</code>, and each file goes when a person chooses it. The person waits less at the end.</p>
+<ul>
+<li>Say so in the label, before the person chooses, such as “Each photo is sent when you choose it.”</li>
+<li>Files then come from people who never press the last button. Do not treat such a file as handed in.</li>
+<li>Remove the files that no form took, such as after one day. Say on the page when you do that.</li>
+</ul>
+
+<h2 id="place">A place for each file</h2>
+<p>Write one <code>&lt;div&gt;</code> for each place, with its own label, input and list.</p>
+<!-- part upload/places.html | <label>Photos | data-max-files -->
+<ul>
+<li>Give each input its own <code>name</code>. A file goes to the server with the name of its place.</li>
+<li><code>accept</code>, <code>required</code> and <code>multiple</code> are for one place.</li>
+<li><code>data-max-files</code> is the limit of one place. <code>max-files</code> is the limit of all places together.</li>
+<li>More than one input always gives the layout <code>places</code>. If you write another one, the console says so.</li>
+</ul>
+
+<h2 id="words">Your own words</h2>
+<p>Set <code>words</code> in a script to change what the element says, also in another language. Write only the ones that you change.</p>
+<!-- live upload/words.html phone | A page in French -->
+<p>A part in <code>{ }</code> is filled in, such as <code>{percent}</code> or <code>{max}</code>. A name that does not exist gives a warning in the console.</p>
+
+<h2 id="server">What your server must do</h2>
+<p>The page helps the person. It protects nothing, because anyone can send a post without it. So the server checks again.</p>
+<h3 id="answers">The answers</h3>
+<ul>
+<li><strong>201 means stored.</strong> Send it only after the file is safe in your database.</li>
+<li><strong>204 means removed.</strong></li>
+<li>Nothing else means one of these. A sign-in page also answers 200, so 200 is a failure here.</li>
+<li>To refuse a file, answer 4xx with <code>{ "error": "words for the person" }</code>. The page shows these words as text, beside the file.</li>
+<li>Answer 413 for a file that is too large. The person cannot try that file again.</li>
+<li>Answer 303 to a page without the script. Then a reload sends nothing twice.</li>
+</ul>
+<p>One address serves both kinds of page. A post from the script has <code>Accept: application/json</code>, and a post from the form does not.</p>
+<h3 id="ids">The name of a file</h3>
+<p>With each file comes the field <code>upload-id</code>, before the file. It is the name of this file for all its tries.</p>
+<ul>
+<li>The same person can send the same id again, because an answer can get lost. Answer 201 again, and store nothing.</li>
+<li>Always look for the person and the id together. An id from another person must not open their file, replace it, or say that it exists.</li>
+<li>In a database, put a unique index on the person and the id. Then two tries at the same moment make one copy.</li>
+<li>Without the script, a file has no id. Make one.</li>
+</ul>
+<h3 id="remove">Remove</h3>
+<p>The post has the field <code>remove</code>, with the id. Answer 204 when the file is removed.</p>
+<p>Answer 204 also when the id is gone, or is a file of another person. In that case, remove nothing. So a second try works after a lost answer, and nobody learns about the files of others.</p>
+<h3 id="checks">The checks</h3>
+<ul>
+<li><strong>The person</strong> is signed in, and is in this class. Take the person from your sign-in, and never from a field.</li>
+<li><strong>The page</strong> is yours. A page on another site can post a form as the person. Look at the header <code>Sec-Fetch-Site</code>: it must be <code>same-origin</code>.</li>
+<li>If a browser does not send that header, <code>Origin</code> must be your own address. A secret token in a hidden field also works, and the element sends it with each file.</li>
+<li><strong>The time.</strong> The clock of the server decides if the work is still open. Use the time when the post started, because a large file can take minutes.</li>
+<li><strong>The size</strong>, while the file arrives. Stop at the limit, and do not wait for the end. Limit the whole post too.</li>
+<li><strong>The number</strong> of files, and their total size, for each person.</li>
+<li><strong>The kind</strong>, from the first bytes of the file. The name and the type that arrive are only words. A CSV has no such bytes, so check that it is text.</li>
+</ul>
+<h3 id="give">Store a file, and give it back</h3>
+<ul>
+<li>Make your own name for the stored file. Never use the name from the person as a path or an address.</li>
+<li>Give a file only to its person and to staff. For all others, answer 404, as for a file that does not exist.</li>
+<li>Send <code>Content-Disposition: attachment</code> and <code>X-Content-Type-Options: nosniff</code>. Else a file can run as a page of your app, with a script in it.</li>
+<li>Escape the name of a file in your HTML. It can hold a tag.</li>
+</ul>
+<h3 id="sign-in">When the sign-in ends</h3>
+<p>For a post from the script, answer 401 with words. Do not send it to a sign-in page.</p>
+<p>A sign-in on another site looks like a lost connection, because the browser hides that answer from the page. So the words for a lost connection also speak of the sign-in. After a person signs in again in a new tab, <em>Try again</em> works.</p>
+<p>Send the policy <code>connect-src 'self'</code>, or <code>default-src 'self'</code>. Never answer 307 or 308 with an address on another site: they send the file there.</p>
+<h3 id="no-script">Without the script</h3>
+<ul>
+<li>All files come in one post, together with the form. So a limit for the whole post is then a limit for all files together. Say that limit in a <code>&lt;noscript&gt;</code>.</li>
+<li>The element is not there to use <code>to</code>. So the address of the larger form must take files too.</li>
+<li>Enter in a text field presses the first submit button of the form. That can be a <em>Remove</em> button. So put a send button before the files, or have no text field of one line in that form.</li>
+<li>A <em>Remove</em> button brings the whole form. Keep the words that came with it, and show them again.</li>
+</ul>
+<h3 id="example">A server to copy</h3>
+<p>This one needs only Node. <code>files.js</code> has the rules, <code>multipart.js</code> reads the post, and <code>server.js</code> starts it.</p>
+<p>Your framework can have a parser of its own for a post with files. Use that in place of <code>multipart.js</code>, and give it the same limits. Make sure that it gives you each file while it arrives.</p>
+<p>It keeps the files in memory, so change that first. Write each piece to your database as it arrives, and remove the pieces when the post fails.</p>
+<p>Node ends each request after five minutes. That is too short for a large file from a slow phone, so <code>server.js</code> gives more. Look at the same limit in your proxy.</p>
+<p>It takes PDF and photos. For another kind, add its first bytes to <code>kinds</code>.</p>
+<!-- code upload/files.js -->
+<!-- code upload/multipart.js -->
+<!-- code upload/server.js -->
+
+<h2 id="privacy">What files tell about people</h2>
+<ul>
+<li>A photo can hold where and when somebody took it, and with which phone. A document can hold the name of its author. Say on the page what you keep, who sees it, and until when.</li>
+<li><code>clean-photos</code> removes the hidden details from each JPEG before it goes. It is a kindness, and not a rule: a post without the script goes past it. If you must never store these details, remove them on the server.</li>
+<li>The name of a file can hold the name of a person. Do not show it to classmates, and do not write it in a log.</li>
+<li>Do not ask for a photo of a person, or of an identity card, when words are enough.</li>
+<li>On Manifest, keep the files in the database of the app, and not on the disk. Write each file there while it arrives. Use <code>max-mb="9"</code>, because a whole post can have at most 10 MB.</li>
+</ul>
+
+<h2 id="wrong">When things go wrong</h2>
+<ul>
+<li><strong>Too large, empty, or the wrong kind.</strong> The page says so beside the file at once, and does not send it.</li>
+<li><strong>The connection breaks.</strong> The file stays in the page, with <em>Try again</em>. When the browser is online again, the page tries once by itself.</li>
+<li><strong>The answer gets lost.</strong> The next try has the same <code>upload-id</code>, so there is one copy.</li>
+<li><strong>One file fails.</strong> The files that are stored stay stored, and do not go again. The page does not go to <code>next</code>, and the form does not go.</li>
+<li><strong>The person leaves</strong> while a file is on its way. The browser asks first.</li>
+<li><strong>The person closes the page.</strong> The files that are not stored are gone from the page. The stored ones are in your list the next time.</li>
+</ul>
+
+<h2 id="change">Change how it looks</h2>
+<p>Three named values change only this element. <code>--ubc-upload-width</code> is its width, <code>--ubc-upload-line</code> is the colour of the lines, and <code>--ubc-upload-name-weight</code> is the weight of the names. <a href="look.html">The look</a> shows how to set them.</p>
