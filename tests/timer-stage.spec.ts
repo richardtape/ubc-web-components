@@ -85,12 +85,17 @@ async function expectClear(page: Page, what: string) {
   const { width, height } = page.viewportSize()!
   const inTimer = await timer(page).evaluate((el) => {
     const { left, top, width, height } = el.getBoundingClientRect()
+    const pen = new OffscreenCanvas(1, 1).getContext('2d')!
     const read = (each: Element) => {
       const range = document.createRange()
       range.selectNodeContents(each)
       const { x, y: top, width, height: high } = range.getBoundingClientRect()
-      // This box is higher than the letters: there is a fifth of it above them, and figures have nothing below the line.
-      const [y, height] = [top + 0.2 * high, (/\d$/.test(each.textContent!) ? 0.62 : 0.77) * high]
+      // This box is higher than the letters, and by how much depends on the font. So the browser measures the letters.
+      pen.font = getComputedStyle(each).font
+      const { fontBoundingBoxAscent, actualBoundingBoxAscent, actualBoundingBoxDescent } = pen.measureText(each.textContent!)
+      const lines = Math.max(1, new Set([...range.getClientRects()].map((line) => Math.round(line.top))).size)
+      const [y, bottom] = [top + fontBoundingBoxAscent - actualBoundingBoxAscent, lines > 1 ? top + high : top + fontBoundingBoxAscent + actualBoundingBoxDescent]
+      const height = bottom - y
       return { name: each.textContent!, size: parseFloat(getComputedStyle(each).fontSize), isButton: each.localName === 'button' && !each.closest('ubc-timer'), x, y, width, height }
     }
     const all = [...el.shadowRoot!.querySelectorAll('.figures, .words, .row button'), ...el.querySelectorAll('p, button')].filter((each) => each.checkVisibility({ visibilityProperty: true })).map(read)
