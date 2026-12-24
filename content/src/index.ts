@@ -63,7 +63,7 @@ export type DiagramOptions = {
 /** The look `key` shows its list. The styles cannot open one, so the HTML says it. */
 const isListOpen = (open: unknown, look: unknown): boolean => writtenSwitch(open) ?? diagramLookOf(look) === 'key'
 /** The attributes of the settings that only a diagram has. */
-function diagramAttributes(own: Partial<Settings>): string {
+function attributesOfDiagram(own: Partial<Settings>): string {
   const onOrOff = (name: string, value: boolean | undefined) => (value === undefined ? '' : ` ${name}="${value ? '' : 'false'}"`)
   const choice = (name: 'look' | 'direction' | 'fit') => { const value = diagramChoiceOf(name, own[name]); return value && ` ${name}="${value}"` }
   const current = clean(own.current, longestName)
@@ -86,7 +86,7 @@ async function element(kind: Kind, source: string, options: Settings | undefined
       : clean(own[name], name === 'name' ? longestName : longestWords)
     return words ? ` ${name}="${escape(words)}"` : ''
   })
-  return `<ubc-${kind}${settings.join('')}${kind === 'diagram' ? diagramAttributes(own) : ''}${number ? idAttributes(number) : ''}>${html}</ubc-${kind}>`
+  return `<ubc-${kind}${settings.join('')}${kind === 'diagram' ? attributesOfDiagram(own) : ''}${number ? idAttributes(number) : ''}>${html}</ubc-${kind}>`
 }
 
 /** Maths in LaTeX, as HTML. Put it in the page as it is. With `number: '2.2'`, a link to `#equation-2.2` finds it. Use each number once on a page. */
