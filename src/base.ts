@@ -107,8 +107,8 @@ export abstract class UbcElement extends HTMLElement {
     return false
   }
 
-  /** Sends an event to the page. It returns false when a listener called `preventDefault`. */
-  protected send<T>(name: `ubc-${string}`, detail: T): boolean {
+  /** Sends an event to the page. It returns false when a listener called `preventDefault`. The name has the prefix of the tag. */
+  protected send<T>(name: `${string}-${string}`, detail: T): boolean {
     return this.dispatchEvent(new CustomEvent<T>(name, { detail, bubbles: true, composed: true, cancelable: true }))
   }
 

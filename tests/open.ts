@@ -1,10 +1,15 @@
 import { readFile } from 'node:fs/promises'
 import { stripTypeScriptTypes } from 'node:module'
 import type { Page } from '@playwright/test'
+import { extras } from '../src/extras.ts'
 
 const root = new URL('../', import.meta.url)
 const kinds: Record<string, string> = { html: 'text/html', css: 'text/css', js: 'text/javascript', ts: 'text/javascript' }
 export const policy = "default-src 'self'; style-src 'self'; script-src 'self'"
+
+/** Waits until each extra in the page is there. The core loads its script after the page, so a test could look before it. */
+export const extrasReady = (page: Page) =>
+  page.evaluate((tags) => Promise.all(tags.filter((tag) => document.querySelector(tag)).map((tag) => customElements.whenDefined(tag))).then(() => {}), Object.keys(extras))
 
 /** Opens a file of this repository as a page under the strict policy. It needs no server and no port. /ui serves dist/, as in an app.
  * A .ts file is sent as JavaScript. `script: false` blocks every script. */
