@@ -102,8 +102,8 @@ function notesIn(sources: Element): (Tree | string)[] {
     return { ...part, kids: kids.map(withoutSlots) }
   }
   const clean = notes.map(withoutSlots)
-  // Without an id there is one empty hidden part, so that the element sees when the app empties it.
-  const outside = linesOf(treeOf(sources), undefined).replace(/^<span hidden="">\n$/, () => (ids[0] || !clean[0] ? 'a hidden part with no reason' : ''))
+  // Without an id there can be one empty hidden part, so that the element sees when the app empties it. It can also stay after the words.
+  const outside = linesOf(treeOf(sources), undefined).replace(/^<span hidden="">\n$/, () => (ids[0] ? 'a hidden part with no reason' : ''))
   const wanted = linesOf(ids.map((id) => ({ tag: 'span', attrs: { id, slot: id }, kids: [] })), undefined)
   if (outside !== wanted) throw new Error(`outside of the shadow root of ubc-sources stands ${outside.slice(0, 300)}, and not ${wanted.slice(0, 300)}`)
   return clean
