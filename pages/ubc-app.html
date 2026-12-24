@@ -56,7 +56,7 @@
 <li><code>push</code>: it moves the page down, with the person first and the links in two columns. Use it for many links with short names.</li>
 <li><code>full</code>: it fills the screen, with large links, “You are here” and the person at the bottom. Use it for apps that people use on phones.</li>
 </ul>
-<p>The button of <code>push</code> says how many links there are. With a long word, its links are in one column.</p>
+<p>The button of <code>push</code> says how many links there are. A link with a long word has a line of its own.</p>
 <p><code>menu</code> changes only the menu of a phone. On a laptop, many links open a list from the Menu button.</p>
 <!-- live app/menus.html phone | Twelve links in a menu that moves the page down -->
 <h2 id="phone">On a phone</h2>
@@ -64,6 +64,7 @@
 <ul>
 <li>A window under 30rem, which is 480 px at the usual text size, always has this bar.</li>
 <li>A window from 30rem to 48rem has it when the parts of the bar do not fit on one line.</li>
+<li>With <code>layout="side"</code> and links, a window under 48rem has it when there is no room for the column.</li>
 <li>Larger text counts, so a person who makes text large can get this bar in a wider window.</li>
 </ul>
 <p>A long name is cut when there is a Menu, and the open menu then starts with the full name. A screen reader always says the full name.</p>

@@ -916,8 +916,9 @@ An element sets these values for the elements inside it. Read them, and do not s
   :where(ubc-app:defined:not(:has(> [slot="aside"])), ubc-app:defined:not(:has(> [slot="aside"])) > main) > [data-ubc-band] { margin-block: calc(-1 * var(--ubc-space-5)) calc(-1 * var(--ubc-space-6)) }
   :where(:not([slot], [hidden], script, style, link, noscript, template, dialog)) ~ [data-ubc-band], :where(:where(:not([slot], [hidden], script, style, link, noscript, template, dialog)) ~ main) > [data-ubc-band] { margin-block-start: var(--ubc-space-5) }
   [data-ubc-band]:has(~ :where(:not([slot], [hidden], script, style, link, noscript, template, dialog))), :where(main:has(~ :where(:not([slot], [hidden], script, style, link, noscript, template, dialog)))) > [data-ubc-band] { margin-block-end: var(--ubc-space-5) }
-  [data-ubc-band] + [data-ubc-band] { margin-block-start: 0 }
-  [data-ubc-band]:has(+ [data-ubc-band]) { margin-block-end: 0 }
+  /* Two bands touch, also with one or two hidden parts between them. A hidden band is nobody's neighbour. */
+  :is([data-ubc-band]:not([hidden]), [data-ubc-band]:not([hidden]) + [hidden], [data-ubc-band]:not([hidden]) + [hidden] + [hidden]) + [data-ubc-band] { margin-block-start: 0 }
+  [data-ubc-band]:has(+ [data-ubc-band]:not([hidden]), + [hidden] + [data-ubc-band]:not([hidden]), + [hidden] + [hidden] + [data-ubc-band]:not([hidden])) { margin-block-end: 0 }
 
   @media not print {
     /* 100% is the width of the column, in the middle of the room that ubc-app measures. The side margins make the band as wide as

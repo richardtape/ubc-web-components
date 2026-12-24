@@ -378,6 +378,46 @@ for (const menu of menus)
     })
   })
 
+test('a scrollbar that takes room: an open menu stays open, and does not change which layout there is', async ({ playwright, browserName }) => {
+  test.skip(browserName !== 'chromium', 'only Chromium can show a scrollbar that takes room in a test')
+  test.setTimeout(300_000)
+  const browser = await playwright.chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'], args: ['--disable-features=OverlayScrollbar'] })
+  const page = await browser.newPage()
+  page.on('pageerror', (error) => said.push(error.message))
+  page.on('console', (message) => said.push(message.text()))
+  const look = () => app(page).evaluate((el) => ['bar', 'menu', 'phone'].filter((each) => el.matches(`:state(${each})`)).join(' '))
+  const widths = Array.from({ length: 72 }, (_, i) => 480 + i * 4) // a step is less than the width of a scrollbar
+  for (const isLong of [true, false])
+    for (const menu of menus) {
+      await show(page, menu, 480, { name: 'Climate and society', links: names.slice(0, 2) })
+      if (!isLong) await set(page, (el) => { for (const each of el.querySelectorAll('p')) each.remove() })
+      const bar = await page.evaluate(() => innerWidth - document.documentElement.clientWidth)
+      if (isLong) expect(bar, 'the scrollbar takes room').toBeGreaterThan(5)
+      else expect(bar).toBe(0)
+      const what = `${menu}, a ${isLong ? 'long' : 'short'} page`
+      const closed: string[] = []
+      const faults: string[] = []
+      for (const width of widths) {
+        await resize(page, width, isLong ? 844 : 300)
+        closed.push(await look())
+        if (!(await button(page).isVisible())) continue
+        await button(page).press('Enter')
+        for (let i = 0; i < 3; i++) await settle(page)
+        if ((await button(page).getAttribute('aria-expanded')) !== 'true') faults.push(`${width} closed at once`)
+        await page.keyboard.press('Escape')
+      }
+      expect(new Set(closed).size, `${what}: a menu and a bar were seen`).toBe(2)
+      // The window changes while the menu is open. Each way it has the layout that a closed menu has.
+      for (const [i, width] of [...widths.entries(), ...[...widths.entries()].reverse()]) {
+        await resize(page, width, isLong ? 844 : 300)
+        if ((await look()) !== closed[i]) faults.push(`${width} is ${await look()}, not ${closed[i]}`)
+        if ((await button(page).isVisible()) && (await button(page).getAttribute('aria-expanded')) === 'false') await button(page).press('Enter')
+      }
+      expect(faults, what).toEqual([])
+    }
+  await browser.close()
+})
+
 test('an unknown or empty menu warns, and opens over the page', async ({ page }) => {
   for (const value of ['under', '']) {
     await show(page, value as Menu)

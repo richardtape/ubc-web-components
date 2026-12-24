@@ -146,6 +146,11 @@ test.describe('which bar', () => {
       // 96 after two, and none changed after that. So this waits until all have been the same for three frames.
       const rest = async (width: number) => {
         let [before, same] = ['', 0]
+        // clientWidth leaves out the edge of the iframe. Until its window has the new width, each reading is an old one.
+        for (let i = 0; boxes.some(({ frame }) => frame.contentWindow!.innerWidth !== frame.clientWidth); i++) {
+          if (i === 20) throw new Error(`A window in the page did not become ${width} px`)
+          await drawn()
+        }
         for (let i = 0; same < 3; i++) {
           if (i === 20) throw new Error(`The layout does not rest at ${width} px`)
           await drawn()
@@ -394,6 +399,33 @@ test.describe('on a laptop', () => {
       said = []
     }
     await show(page, 800, { person: 'Ada Lee', links: 5, thing: code })
+  })
+
+  test('links that need a second line can take a short thing with them, and the warning names both', async ({ page }) => {
+    await show(page, 800, { person: 'Ada Lee', links: 10, thing: '<b slot="bar">Live</b>', settings: 'bar-place="end"' })
+    const [thing, name] = [(await page.locator('[slot="bar"]').boundingBox())!, (await page.locator('ubc-app .name').boundingBox())!]
+    expect(thing.y, 'it is on the second line').toBeGreaterThan(name.y + name.height)
+    expect(said).toHaveLength(1)
+    expect(said[0]).toContain('Put something shorter there, or fewer links.')
+    said = []
+  })
+
+  test('an app that is not displayed says nothing, and nothing when it shows', async ({ page }) => {
+    await visit(page, signedIn)
+    for (const thing of ['', code])
+      for (const html of [`<ubc-app hidden name="Quiz">${thing}<h1>Quiz</h1></ubc-app>`, `<div hidden><ubc-app name="Quiz">${thing}<h1>Quiz</h1></ubc-app></div>`])
+        for (const width of [1280, 390]) {
+          await page.setViewportSize({ width, height: 900 })
+          await page.evaluate((html) => { document.body.innerHTML = html }, html)
+          await settle(page)
+          await settle(page)
+          expect(said, html).toEqual([])
+          await page.evaluate(() => { document.querySelector<HTMLElement>('body [hidden]')!.hidden = false })
+          await settle(page)
+          await settle(page)
+          expect(said, html).toEqual([])
+          await expect(page.locator('ubc-app .name')).toBeVisible()
+        }
   })
 
   test('with nobody there, a thing before the person or last is at the right edge', async ({ page }) => {

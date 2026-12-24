@@ -134,6 +134,56 @@ test('a hidden part, a script or a dialog at the start or the end changes nothin
   await check(page, 'hidden parts')
 })
 
+test('a hidden band is nobody’s neighbour: the first and last bands that show touch the header and the footer, and words keep their space', async ({ page }) => {
+  await visit(page, top)
+  const band = (id: string, isHidden = false) => `<section data-ubc-band id="${id}"${isHidden ? ' hidden' : ''}><p>${id}</p></section>`
+  const put = async (html: string) => {
+    await page.evaluate((html) => { document.body.innerHTML = `<ubc-app name="Quiz">${html}<p slot="footer">EOSC 340</p></ubc-app>` }, html)
+    await settle(page)
+    await settle(page)
+    return page.evaluate(() => {
+      const root = document.querySelector('ubc-app')!.shadowRoot!
+      const box = (el: Element | null) => { const { top, bottom } = el!.getBoundingClientRect(); return { top, bottom } }
+      return { header: box(root.querySelector('header')), footer: box(root.querySelector('footer')), parts: [...document.querySelectorAll('ubc-app > :not([slot], [hidden])')].map(box) }
+    })
+  }
+  // One of three bands shows.
+  for (const shown of [0, 1, 2]) {
+    const { header, parts } = await put(['a', 'b', 'c'].map((id, i) => band(id, i !== shown)).join(''))
+    near(parts[0]!.top, header.bottom, `${shown}, the header`)
+    const plain = await put(band('a'))
+    near(parts[0]!.bottom - parts[0]!.top, plain.parts[0]!.bottom - plain.parts[0]!.top, `${shown}, its height`)
+    // On a page higher than the window, the last band touches the footer.
+    await page.setViewportSize({ width: 1440, height: 200 })
+    const low = await put(['a', 'b', 'c'].map((id, i) => band(id, i !== shown)).join(''))
+    near(low.parts[0]!.bottom, low.footer.top, `${shown}, the footer of a low window`)
+    await page.setViewportSize({ width: 1440, height: 900 })
+  }
+  // Two bands with one or two hidden parts between them still touch.
+  for (const between of [band('b', true), band('b', true) + band('c', true), '<p hidden>Not now</p>']) {
+    const { parts } = await put(band('a') + between + band('d'))
+    near(parts[0]!.bottom, parts[1]!.top, between)
+  }
+  // Words keep their space to a band, with a hidden band between them or without it.
+  const plain = await put(`<p>Words</p>${band('d')}<p>Words</p>`)
+  const gap = ({ parts }: typeof plain) => [parts[1]!.top - parts[0]!.bottom, parts[2]!.top - parts[1]!.bottom]
+  expect(gap(plain)[0]).toBeGreaterThan(20)
+  expect(gap(await put(`<p>Words</p>${band('b', true)}${band('d')}${band('c', true)}<p>Words</p>`))).toEqual(gap(plain))
+})
+
+test('the dark band of the examples keeps the focus ring of our elements 3 to 1', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' })
+  await visit(page, 'examples/app/bands.html')
+  await page.evaluate(() => {
+    document.querySelector('.deep')!.insertAdjacentHTML('beforeend', '<ubc-writing name="why"><label>Why? <textarea name="why" autocomplete="off"></textarea></label></ubc-writing>')
+  })
+  await settle(page)
+  await page.keyboard.press('Shift')
+  await page.locator('.deep textarea').focus()
+  const [ring, back] = await page.locator('.deep textarea').evaluate((el) => [getComputedStyle(el).outlineColor, getComputedStyle(el.closest('ubc-writing')!).backgroundColor] as const)
+  expect(contrast(ring, back)).toBeGreaterThanOrEqual(3)
+})
+
 /** After each frame in which the page changed its size, it looks whether a band is at both edges. The message comes after the browser
  * drew that frame, and before the app can draw the next one. So it sees what a person sees. */
 const watch = async (page: Page) => {

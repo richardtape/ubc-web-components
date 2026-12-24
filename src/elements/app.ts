@@ -397,7 +397,9 @@ export class UbcApp extends UbcElement {
     }
     const scrolled = this.#dialog.scrollTop
     this.#thing.className = `thing at-${at}`
-    this.#header.className = '' // the last drawing must not change what this one measures
+    // The last drawing must not change what this one measures. "full" hides the scrollbar of the page.
+    this.#header.className = ''
+    this.#states.delete('full')
     const [place, isPhone] = this.#choose(side, seen, Boolean(person), Boolean(address))
     this.#isMovingFocus = true
     this.#put(place, isPhone, at === 'end', seen, menu)
@@ -431,6 +433,7 @@ export class UbcApp extends UbcElement {
 
   // The three methods below decide by the room and the words only, never by where the parts are now. So the layout cannot
   // alternate, and it is the same for a new page and for a window that changed its size.
+  // There is one exception, as in 0.1.0: from 48rem, the scrollbar that a long open menu makes on a short page takes room too.
 
   /** The place of the links, and whether the header is the phone's bar. The room is in rem, so large text counts: below 30rem
    * it is always the phone's bar, and from 48rem never. Between them it is, when the header needs more than one line. */
@@ -450,7 +453,9 @@ export class UbcApp extends UbcElement {
     }
     if (side && hasLinks) return ['menu', isSmall]
     if (isSmall) {
+      this.#frame.style.inlineSize = `${room}px`
       const isPhone = room < 30 * rem() || this.#linesAsBar(links) > 1
+      this.#frame.style.inlineSize = ''
       return [isPhone && (hasLinks || isSignedIn) ? 'menu' : 'bar', isPhone]
     }
     // The links fit when they need at most two lines with the name. The line of the person does not count: a menu would keep it.
@@ -540,7 +545,7 @@ export class UbcApp extends UbcElement {
     if (place === 'column') arrange(this.#body, [nav, this.#body.lastElementChild!])
     this.#showList(isMenu)
     if (!isFull) this.#dialog.remove() // a page without it has one button in its header, as a test of the app expects
-    if (this.#isBelowName(thing)) this.warn('has too little room for the thing in its bar slot, so the bar has a second line. Put something shorter there.')
+    if (thing.offsetHeight && this.#isBelowName(thing)) this.warn('has too little room for the thing in its bar slot, so the bar has a second line. Put something shorter there, or fewer links.')
   }
 
   /** Shows or hides the list. A dialog that a move took out of the page is not modal any more, so it opens again. */
