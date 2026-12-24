@@ -57,7 +57,7 @@ test('the server and the browser make the same equation, in each look', async ({
 
 for (const from of froms) {
   test.describe(`from the ${from}`, () => {
-    test('a wide equation on a phone: its name, the arrow keys, and the side that fades', async ({ page }) => {
+    test('a wide equation on a phone: its name, the arrow keys, and the side that fades', async ({ page, browserName }) => {
       await page.setViewportSize({ width: 390, height: 800 })
       const { errors } = await show(page, from, f(wide, ' id="a" number="2.3"') + f(wide, ' id="b" look="board"') + f(short, ' id="c" number="2.2"'))
       const region = page.getByRole('region', { name: 'Equation 2.3', exact: true })
@@ -68,7 +68,7 @@ for (const from of froms) {
       await expect(region).toHaveAttribute('data-more', 'end')
       expect(await region.evaluate((each) => getComputedStyle(each).maskImage)).toContain('gradient')
       await region.focus()
-      await page.keyboard.press('ArrowRight')
+      await page.keyboard.press(browserName === 'webkit' ? 'Alt+ArrowRight' : 'ArrowRight') // as in elements.spec.ts
       await expect(region).toHaveAttribute('data-more', 'both')
       await region.evaluate((each) => { each.scrollLeft = 9999 })
       await expect(region).toHaveAttribute('data-more', 'start')
@@ -99,6 +99,22 @@ for (const from of froms) {
         await page.waitForTimeout(150)
         expect(await refits(page), 'it rests').toBe(before)
         expect(before, 'how often it asked').toBeLessThan(60)
+        expect(errors).toEqual([])
+      }
+    })
+
+    test('beside the question of a projector, 2.3 is whole or fades, and a short one is whole', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 720 })
+      for (const look of looks) {
+        const { errors } = await show(page, from, `<ubc-stage data-formulas="${look}"><h1 slot="title">How many degrees of freedom?</h1><p>Words</p><div slot="side"><p>Beside</p>${f(wide, ' id="a" number="2.3"')}${f(short, ' id="b" number="2.2"')}</div></ubc-stage>`)
+        const [a, b] = [await sizes(page, 'a'), await sizes(page, 'b')]
+        expect(a.isIn && (a.isWhole || a.more === 'end'), `${look} ${JSON.stringify(a)}`).toBe(true)
+        expect(a.maths, look).toBeGreaterThanOrEqual(Math.min(24, a.words) - 0.1)
+        expect(b, look).toMatchObject({ isWhole: true, isIn: true, more: '' })
+        const before = await refits(page)
+        await page.waitForTimeout(200)
+        expect(await refits(page), look).toBe(before)
+        expect(await pageScroll(page), look).toEqual([0, 0])
         expect(errors).toEqual([])
       }
     })

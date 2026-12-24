@@ -9,7 +9,7 @@ const lines = {
   'columns-bare': 'minmax(3em, max-content) minmax(4em, 1fr)', // a small window, and no number
   'columns-wrong': 'minmax(3.25em, max-content) minmax(4em, 1fr)', // a message for wrong LaTeX, which starts at the left
   size: '1.08em', 'size-small': '1.08em',
-  side: '0px', // auto puts the maths in the middle
+  side: '0px', shift: '0', // auto puts the box in the middle, and the shift puts the maths there: half of the room at its end
   width: 'none',
   space: '0.85rem', // above and below
   ground: '0%', // how much there is of --ubc-color-surface
@@ -23,12 +23,12 @@ type Look = Record<keyof typeof lines, string>
 
 const textbook: Look = {
   // The two sides are equal, so the maths is in the middle. When it is wide, it takes the empty side first. There is always 1em before
-  // the number, or 43.8 (2.3) looks like a product.
+  // the number, or 43.8 (2.3) looks like a product. No gap is smaller than the shift, which is 0.45em with the largest maths here.
   ...lines, areas: '". eq n"', columns: 'minmax(0px, 1fr) minmax(4em, max-content) minmax(max-content, 1fr)',
   'columns-small': '0px minmax(4em, 1fr) minmax(2.75em, max-content)', 'columns-bare': '0px minmax(4em, 1fr) 0px',
   'columns-wrong': '0px minmax(4em, 1fr) minmax(2.75em, max-content)',
   size: '1.2em', 'size-small': '1.1em',
-  side: 'auto', width: '42.5rem', space: '1.75rem', 'number-side': 'end', 'number-gap': '1em 0px', 'number-gap-small': '0.25em 0px', open: '"("', close: '")"',
+  side: 'auto', shift: '0.375', width: '42.5rem', space: '1.75rem', 'number-side': 'end', 'number-gap': '1em 0px', 'number-gap-small': '0.45em 0px', open: '"("', close: '")"',
 }
 
 const board: Look = {
@@ -68,6 +68,7 @@ export const lookStyles: { host: string; parts: string; page: string } = {
       grid-template-areas: ${of('areas')}; grid-template-columns: ${of('columns')};
       max-inline-size: var(--_formula-most, ${of('width')}); padding: ${of('padding')};
       border-radius: var(--ubc-radius, 0.25rem);
+      overflow-x: clip; /* only the empty room at the end of a line can go out */
       background: var(--ubc-formula-ground, color-mix(in oklab, var(--ubc-color-surface, transparent) ${of('ground')}, transparent));
     }
     /* With no ground of its own, the number has the colour of the words around it, which can be any. */
@@ -81,19 +82,23 @@ export const lookStyles: { host: string; parts: string; page: string } = {
     .ubc-word { position: ${of('word')}; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: ${of('word-clip')}; white-space: pre }
     .ubc-equation > .ubc-scroll {
       grid-area: eq; justify-self: start; box-sizing: border-box; margin-inline: ${of('side')}; overflow: auto hidden; direction: ltr;
+      translate: calc(${of('shift')} * ${size('')});
     }
-    .ubc-line { display: block; inline-size: max-content; padding-block: 0.35em; font-size: ${size('')} }
+    /* Firefox and Safari draw a sum with limits, a long arrow or a wide accent up to 0.62em wider than they say. So a line has room at its end. */
+    .ubc-line { display: block; inline-size: max-content; padding: 0.35em 0.75em 0.35em 0; font-size: ${size('')} }
     .ubc-equation > .ubc-problem { grid-area: eq; min-inline-size: 0; text-align: start }
     @media (width >= 40rem) { .ubc-equation:has(> .ubc-problem) { grid-template-columns: ${of('columns-wrong')} } }
     @media (width < 40rem) {
       .ubc-equation { grid-template-columns: ${of('columns-small')}; padding: ${of('padding-small')} }
       .ubc-equation:not(:has(> .ubc-number)) { grid-template-columns: ${of('columns-bare')} }
       .ubc-number { padding-inline: ${of('number-gap-small')} }
+      .ubc-equation > .ubc-scroll { translate: calc(${of('shift')} * ${size('-small')}) }
       .ubc-line { font-size: ${size('-small')} }
     }
 
     /* The side that hides more fades. The box is always from left to right, as maths is, so its start is the left. */
-    .ubc-equation > [data-more] {
+    .ubc-equation > .ubc-scroll[data-more] {
+      translate: none;
       --_formula-fade: min(2.5rem, 25%);
       mask-image: linear-gradient(to right, transparent, ${solid} var(--_formula-start, 0px), ${solid} calc(100% - var(--_formula-end, 0px)), transparent);
     }
@@ -106,7 +111,7 @@ export const lookStyles: { host: string; parts: string; page: string } = {
     @media (forced-colors: active) {
       .ubc-equation { border: ${of('edge')} solid CanvasText }
     }
-    @media print, (forced-colors: active) { .ubc-equation > [data-more] { mask-image: none } }
+    @media print, (forced-colors: active) { .ubc-equation > .ubc-scroll[data-more] { mask-image: none } }
   `,
 
   // Before the script runs, content.css gives an element with a drawing the colour around it. The last rule is stronger, for the ground of `board`.
