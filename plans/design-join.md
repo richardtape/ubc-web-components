@@ -1,6 +1,6 @@
 # Join code: the design
 
-**Status: Rich said yes on 2026-12-23, to these defaults too. All of it is built.**
+**Status: Rich said yes on 2026-12-23, to these defaults too. All of it is built. Rich looked at the finished pages on 2026-12-23: "these look great". The test in a real room is still to come.**
 Pictures of all the designs: https://claude.ai/artifact/Bu8UAN9XNoUXLZaDg4CQbL (Rich's page).
 
 ## What Rich chose (2026-12-23)
