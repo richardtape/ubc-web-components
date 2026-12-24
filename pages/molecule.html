@@ -23,6 +23,7 @@
 <li>Put these lines in the <code>head</code> of each page that has a molecule.</li>
 </ol>
 <!-- part molecule/smallest.html | <link | /ui/content/content.js -->
+<p>Compress the files that you serve. Express does not do it by itself. The package <code>compression</code> does it, or the server in front of your app. The file that draws molecules is 1.1 MB, and about 356 KB when it is compressed.</p>
 <p>Always load <code>content.css</code>. Without it, a drawing has no styles, and words for a screen reader show on the page.</p>
 
 <h2 id="smallest">The smallest example</h2>
@@ -36,11 +37,20 @@
 <p>Draw on the server when the server has the text. The page then shows the molecule without a script.</p>
 <ul>
 <li><code>await molecule(smiles, options)</code> gives the HTML of one molecule. The options have the names of the <a href="#attributes">attributes</a>, and <code>name</code> is required.</li>
-<li><code>await drawIn(html)</code> draws each <code>ubc-molecule</code> in a text. It draws <code>ubc-formula</code> too, and changes nothing else.</li>
+<li><code>await drawIn(html)</code> draws the molecules in a text, when they have the form below. It draws <code>ubc-formula</code> too, and changes nothing else.</li>
 </ul>
+<p>For <code>drawIn</code>, write each element in exactly this form:</p>
+<!-- part molecule/looks.html | look="beside" | look="beside" -->
+<ul>
+<li>Write the names of the tag and of the attributes in small letters.</li>
+<li>Write one space before each attribute, and no other space or new line in the tag. Put each value in double quotes.</li>
+<li>In a value, write <code>&amp;quot;</code>, <code>&amp;lt;</code> and <code>&amp;gt;</code> for <code>"</code>, <code>&lt;</code> and <code>&gt;</code>.</li>
+<li>Put only the SMILES between the tags. It can stand on a line of its own. A space inside the SMILES is a mistake.</li>
+</ul>
+<p>Any other form stays as SMILES in the page, and the console of your server tells you. The reader sees the SMILES until the script draws it, and without a script it stays.</p>
 <p>Always write <code>await</code>. Put the HTML in the page as it is. Do not escape it.</p>
 <!-- part molecule/server.js | // Always write | const reading -->
-<p>Draw in the browser only for text that arrives later, such as the answer of a tutor. The browser then loads a script of about 340 KB, one time.</p>
+<p>Draw in the browser only for text that arrives later, such as the answer of a tutor. The browser then loads the large file, one time. A page with only drawings of the server never loads it.</p>
 <!-- code molecule/arrives.js -->
 
 <h2 id="looks">The three looks</h2>
@@ -54,7 +64,8 @@
 </tbody>
 </table></ubc-table>
 <p>Choose a look for one molecule with the attribute <code>look</code>. Choose a look for a page, or a part of it, with <code>data-molecules</code> on any element around the molecules. The nearest one wins.</p>
-<!-- part molecule/looks.html | <section data-molecules="beside"> | <section data-molecules="beside"> -->
+<!-- part molecule/looks.html | <section data-molecules="board"> | <section data-molecules="board"> -->
+<p>With <code>data-molecules="beside"</code>, only the script opens a short list, because the server does not know the look around a molecule. To have it open from the start, write <code>look="beside"</code> or <code>open</code> on the molecule itself.</p>
 <!-- live molecule/looks.html wide | One molecule in the three looks -->
 <!-- live molecule/reading.html wide | A reading -->
 <p>On a projector, write <code>brief</code>. The drawing then takes the free room of the <a href="ubc-stage.html">stage</a>.</p>
@@ -82,7 +93,7 @@
 <tr><th scope="row"><code>stereo</code></th><td>“Is this (R) or (S)?”</td><td>Leave it out. The drawing still has its wedges.</td></tr>
 <tr><th scope="row"><code>mark</code></th><td>“Which group makes it an acid?”</td><td>Leave it out, and show it after the answer.</td></tr>
 <tr><th scope="row"><code>describe</code></th><td>“What is the marked group called?”</td><td>Say what the drawing shows: “a double bond to an oxygen”, not “a ketone”.</td></tr>
-<tr><th scope="row">The SMILES</th><td>A student can search for it</td><td>Draw on the server. Then the SMILES is not in the page, unless it has a mistake.</td></tr>
+<tr><th scope="row">The SMILES</th><td>A student can search for it</td><td>In a quiz, make the drawing with <code>molecule()</code> on the server. Then no form can go wrong, and the SMILES is not in the page. Only a SMILES with a mistake shows, so look at each drawing first.</td></tr>
 </tbody>
 </table></ubc-table>
 <p>Give the same facts to each person. When <code>describe</code> takes the place of the list, it must say all that the drawing shows and the question needs.</p>
@@ -95,8 +106,8 @@
 <h3 id="mark">Mark a part</h3>
 <p>Write <code>mark</code> with the numbers of the atoms. <code>mark="2-4 7"</code> puts a band around atoms 2, 3, 4 and 7. The list says “marked” beside each of them.</p>
 <ul>
-<li>The numbers are those of the list in words. Open <em>Read as text</em> under the drawing to see them.</li>
-<li>They follow the SMILES from left to right. Count each atom, and not the hydrogens inside a bracket.</li>
+<li>The numbers are those of the list <em>Read as text</em>. Look there when you are not sure.</li>
+<li>They follow the SMILES from left to right. Hydrogens in a bracket, as in <code>[C@H]</code>, do not count. A plain <code>[H]</code> that joins one other atom does not count either.</li>
 <li>In <code>CC(=O)Oc1ccccc1C(=O)O</code>, atoms 2, 3 and 4 are <code>C(=O)O</code>, the first group with two oxygens.</li>
 <li>When you write the same molecule with another SMILES, the numbers change.</li>
 </ul>
@@ -158,11 +169,11 @@
 <ubc-table><table aria-labelledby="values">
 <thead><tr><th scope="col">Name</th><th scope="col">What it sets</th></tr></thead>
 <tbody>
-<tr><th scope="row"><code>--ubc-molecule-size</code></th><td>The length of one bond. The whole drawing follows it.</td></tr>
+<tr><th scope="row"><code>--ubc-molecule-size</code></th><td>The length of one bond. It is never less than 1.2875rem, and never less than 20.6px, so that people can read the letters. A drawing that is too wide for its place shrinks. One that is wider than 28 bonds always has the least length, except on a stage.</td></tr>
 <tr><th scope="row"><code>--ubc-molecule-line</code></th><td>The colour of the bonds</td></tr>
 <tr><th scope="row"><code>--ubc-molecule-line-width</code></th><td>How wide the line of a bond is, in units of the drawing. A bond is 24 units long, so <code>2px</code> is a twelfth of its length.</td></tr>
 <tr><th scope="row"><code>--ubc-molecule-label</code></th><td>The colour of the letters</td></tr>
-<tr><th scope="row"><code>--ubc-molecule-ground</code></th><td>The colour behind the drawing</td></tr>
+<tr><th scope="row"><code>--ubc-molecule-ground</code></th><td>The colour behind the drawing and its words. It does nothing in a label, a button, a link or a <code>summary</code>.</td></tr>
 <tr><th scope="row"><code>--ubc-molecule-mark</code></th><td>The colour of the band around marked atoms</td></tr>
 <tr><th scope="row"><code>--ubc-molecule-mark-edge</code></th><td>The colour of the edge of that band</td></tr>
 </tbody>
@@ -176,6 +187,7 @@
 <li>No chemist has looked at the drawings yet.</li>
 <li>No person has tried them with a real screen reader yet, and nobody has seen them on a real projector.</li>
 <li>A SMILES has at most 300 characters, and a molecule at most 150 atoms.</li>
+<li>In a cell of a table, a wide molecule needs a box that scrolls around the table. <a href="ubc-table.html">ubc-table</a> has one.</li>
 <li>It does not draw reactions, a circle in benzene, or groups written as CH<sub>3</sub>.</li>
 <li>It does not know a name. <code>aspirin</code> in place of SMILES is a mistake.</li>
 <li>Without <code>await</code>, the page shows <code>[object Promise]</code>. When you escape the result, the page shows HTML as text.</li>

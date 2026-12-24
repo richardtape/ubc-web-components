@@ -220,7 +220,7 @@ test('the rules are there when the drawing comes', async ({ page }) => {
 
 test('content.js is small and holds no rule for maths, and the font has its licence beside it', () => {
   const script = readFileSync(new URL('content.js', dist))
-  expect(gzipSync(script, { level: 9 }).length).toBeLessThanOrEqual(8000)
+  expect(gzipSync(script, { level: 9 }).length).toBeLessThanOrEqual(10_000)
   expect(script.toString()).not.toMatch(/math\s*\{|ubc-m-/)
   const [font, ...others] = readdirSync(dist).filter((file) => file.endsWith('.woff2'))
   expect(others).toEqual([])

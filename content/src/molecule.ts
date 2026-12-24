@@ -33,7 +33,8 @@ const depiction = {
   noColorOnESRAndCIP: true, noStereoProblem: true, strokeWidth: 1.3,
 }
 
-export default function render(source: string, options: Options = {}): Drawing | Mistake {
+export default function render(given: string, options: Options = {}): Drawing | Mistake {
+  const source = given.trim() // an indented line in the HTML
   const smiles = readSmiles(source)
   if ('mistake' in smiles) return smiles
   try { return draw(source, smiles, options) } catch (error) {

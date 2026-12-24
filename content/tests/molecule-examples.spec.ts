@@ -167,6 +167,11 @@ test.describe('the drawn pages', () => {
       expect(said).toEqual([])
     })
 
+  test('the look beside shows its short list from the server, with no script', () => {
+    const lists = [...read('looks.html').matchAll(/<details ([^>]*)>/g)].map(([, attributes]) => attributes)
+    expect(lists).toEqual(['class="ubc-words ubc-short"', 'class="ubc-words ubc-short"', 'class="ubc-words ubc-short" open=""'])
+  })
+
   test('the page that asks for a formula does not show it, and does not hold its SMILES', async () => {
     const text = read('question.html')
     const second = text.slice(text.indexOf('The molecule of question 2'), text.indexOf('name="formula" value="a"'))
