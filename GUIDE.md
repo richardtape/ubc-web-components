@@ -189,7 +189,7 @@ An answer in the words of the person. Put it in a `<form method="post">` with a 
 ```
 
 - `name`: the same on the element and on the textarea.
-- `max`: the most characters. Do not write `maxlength`. Write `required` on the textarea only.
+- `max`: the most characters. The server checks it too, and refuses a longer text. Do not write `maxlength`. Write `required` on the textarea only.
 - `keep="answer-1"`: keeps a draft in this browser until the form is sent. Use another value for each question. Write `autocomplete="off"` on the textarea too.
 
 When a script sends the words, call `clear()` on the element after the server has them. That removes the draft.
