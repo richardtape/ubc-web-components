@@ -381,6 +381,31 @@ test.describe('two things with the same words', () => {
   })
 })
 
+test('a made name is never one that the author wrote', async () => {
+  expect(await linesOf('sequenceDiagram\n participant A as Sam\n participant B as Sam\n participant C as Sam (the first of 2)\n A->>B: x\n C->>B: y')).toEqual([
+    'Taking part: Sam (the first of 2) (the first of 2), Sam (the second of 2), Sam (the first of 2) (the second of 2).',
+    '1. Sam (the first of 2) (the first of 2) to Sam (the second of 2): x.', '2. Sam (the first of 2) (the second of 2) to Sam (the second of 2): y.'])
+  const groups = await linesOf('flowchart TD\n subgraph a [G]\n x\n end\n subgraph b [G]\n y\n end\n subgraph c ["G (the first of 2)"]\n z\n end')
+  expect(new Set(groups.filter((each) => each.startsWith('#'))).size).toBe(3)
+})
+
+test('groups with the same words are counted in the order of their headings', async () => {
+  const headings = async (source: string) => (await linesOf(source)).filter((each) => /^#+ Lab/.test(each))
+  const both = ['# Lab (the first of 2)', '## Lab (the second of 2)']
+  expect(await headings('flowchart TD\n subgraph out [Lab]\n subgraph in [Lab]\n x\n end\n y\n end\n z --> out')).toEqual(both)
+  expect(await headings('erDiagram\n subgraph out [Lab]\n subgraph in [Lab]\n x\n end\n y\n end')).toEqual(both)
+  expect(await headings('stateDiagram-v2\n state "Lab" as c\n a --> c\n state "Lab" as b {\n state "Lab" as d {\n x\n }\n }\n state c {\n y\n }')).toEqual([
+    '# Lab (the first of 3)', '# Lab (the second of 3)', '## Lab (the third of 3)'])
+})
+
+test('a label that is only "if", and a sign that asks', async () => {
+  expect((await linesOf('flowchart TD\n a{Q} -->|if| b'))[0]).toBe('1. Q: goes to b (2) (if).')
+  expect((await linesOf('sequenceDiagram\n alt if\n A->>B: x\n end'))[1]).toBe('- In one case:')
+  const sign = 'flowchart TD\n h@{ shape: bolt, label: "Go?" } -->|yes| a'
+  expect((await linesOf(sign))[0]).toBe('1. Go? (a lightning bolt): goes to a (2) if yes.')
+  expect(boxesOf('flowchart', await modelOf(sign))[0]!.name).toBe('Go?')
+})
+
 test('an amount at an interface is said', async () => {
   expect(await linesOf('classDiagram\n foo "1" --() "2" qux\n many "1..n" ()-- foo')).toEqual([
     '1. foo.', '- 1 foo (1) offers 2 of the interface qux.', '- foo (1) offers 1..n of the interface many.'])
@@ -407,6 +432,7 @@ test('a case that does not follow "if" stands behind a comma or in brackets', as
 test('empty notes, methods in markdown, and parts deep inside', async () => {
   expect((await linesOf('sequenceDiagram\n A->>B: x\n Note over A: <br>')).at(-1)).toBe('- Note on A.')
   expect(await linesOf('classDiagram\n class C {\n +"`run **c**()`"\n }')).toEqual(['1. C has: run c() (public).'])
+  expect(await linesOf('classDiagram\n class C {\n +"`run **c**(int x) List~int~`"\n }')).toEqual(['1. C has: run c(int x) : List<int> (public).'])
   expect(await linesOf('stateDiagram-v2\n state A {\n state B {\n state Q {\n x\n --\n y\n }\n }\n }')).toContain('### Part 1 of Q')
 })
 
@@ -551,6 +577,8 @@ const full: Record<string, string> = {
   class: '---\ntitle: T\n---\nclassDiagram\n namespace N["`**N**`"] {\n namespace M {\n class A["`**A**`"]\n note "inside"\n }\n }\n class A:::warning\n class B~T~ {\n <<abstract>>\n +int age$\n -run(int x) bool*\n }\n A "1" <|-- "2" B : has\n foo "1" --() "2" qux\n note for A "`**n**`"',
   er: '---\ntitle: T\n---\nerDiagram\n subgraph S ["`**S**`"]\n A["`**al**`"]:::warning {\n int id PK "`**c**`"\n }\n end\n "`**N**`" ||--o{ A : "`**has**`"\n class S warning',
 }
+/** Fields where some values say nothing, such as a class with a colour, the type of a plain box, or the brackets of an attribute. All others count in each place. */
+const onlySome = /^(?:\w+\.(?:labelType|classes)|FlowVertex\.type|MemberParts\.(?:kind|parameters|returnType))$/
 const changed = (value: unknown): unknown => (typeof value === 'string' ? `${value}q` : typeof value === 'number' ? value + 7 : typeof value === 'boolean' ? !value : Array.isArray(value) ? [] : undefined)
 for (const [type, source] of Object.entries(full) as [Type, string][]) {
   test(`a change of any fact of a ${type} changes the list`, async () => {
@@ -561,15 +589,17 @@ for (const [type, source] of Object.entries(full) as [Type, string][]) {
     for (const [name, place] of Object.entries(places[type]!)) {
       const known = interfacesOf(typeFiles[type]!.map(read).join('\n')).get(name)!
       for (const field of known.filter((each) => fields[type]![name]![each]!.startsWith('words'))) {
-        const count = place(model).filter((each) => each[field] !== undefined).length
-        const isSeen = place(model).some((each, i) => {
-          if (each[field] === undefined) return false
+        // An empty list has nothing to take away.
+        const has = (each: any) => each[field] !== undefined && !(Array.isArray(each[field]) && !each[field].length)
+        const count = place(model).filter(has).length
+        const seen = place(model).filter((each, i) => {
+          if (!has(each)) return false
           const copy = structuredClone(model)
           const one = place(copy)[i]!
           one[field] = changed(one[field])
           return listFor(copy) !== before
         })
-        expect(isSeen, `${name}.${field}, in ${count} places`).toBe(true)
+        expect(seen.length, `${name}.${field}, in ${count} places`).toBeGreaterThanOrEqual(onlySome.test(`${name}.${field}`) ? 1 : Math.max(count, 1))
       }
     }
     expect(Object.keys(places[type]!).sort()).toEqual(Object.keys(fields[type]!).sort())

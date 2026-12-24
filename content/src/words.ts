@@ -87,25 +87,33 @@ const markWords = (classes: readonly string[]) => marksOf(classes).map(mark).joi
 
 type Named = Box & { words: string }
 const ordinals = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth']
-/** "Sam (the first of 2)", when two things have the same words. The drawing tells them apart by their place. */
+/** "Sam (the first of 2)", when two things have the same words. The drawing tells them apart by their place.
+ * An author can write such a name too, so it goes on until all are different. It ends, because each round makes the equal ones longer. */
 function distinct(all: string[]): string[] {
   const totals = new Map<string, number>()
   for (const each of all) totals.set(each, (totals.get(each) ?? 0) + 1)
+  if (totals.size === all.length) return all
   const met = new Map<string, number>()
-  return all.map((each) => {
+  return distinct(all.map((each) => {
     const total = totals.get(each)!
     const at = met.get(each) ?? 0
     met.set(each, at + 1)
     return total === 1 ? each : `${each} (${ordinals[at] ? `the ${ordinals[at]}` : `number ${at + 1}`} of ${total})`
-  })
+  }))
+}
+/** Groups in the order of their headings. Mermaid can list a group before the one around it. */
+function byHeading<T extends { id: string }>(all: T[], parents: Map<string, string>): T[] {
+  const under = (parent: string | undefined): T[] => all.filter(({ id }) => parents.get(id) === parent).flatMap((each) => [each, ...under(each.id)])
+  return under(undefined)
 }
 /** The words of groups or participants by their id. */
 const namesOf = (all: { id: string; words: string }[]) => {
   const names = distinct(all.map(({ words }) => words))
   return new Map(all.map(({ id }, i) => [id, names[i]!]))
 }
-const number = (all: { id: string; words: string; classes: readonly string[] }[]): Named[] => {
-  const names = distinct(all.map(({ words }) => toHtml(words)))
+/** `sign` is what the drawing shows in place of the words. The list says it, and the plain name does not. */
+const number = (all: { id: string; words: string; classes: readonly string[]; sign?: string | undefined }[]): Named[] => {
+  const names = distinct(all.map(({ words, sign }) => toHtml(words) + (sign ? ` (${sign[0]!.toLowerCase()}${sign.slice(1)})` : '')))
   return all.map(({ id, words, classes }, i) => ({ id, name: toPlain(words), number: i + 1, marks: marksOf(classes), words: names[i]! }))
 }
 const start = (box: Named, current: string) => bold(box.words) + (box.id === current ? mark('you are here') : '') + box.marks.map(mark).join('')
@@ -119,7 +127,7 @@ const withoutIf = (words: string) => words.replace(/^if\b\s*/i, '')
 /** The words on an arrow. "if yes" is only for a short answer to a question. */
 function answer(words: string, isQuestion: boolean): string {
   if (!words) return ''
-  return isQuestion && !/[,;:.()?]/.test(words.replace(/&#?\w+;/g, '')) && !noCase.test(words) ? ` if ${withoutIf(words)}` : ` (${words})`
+  return isQuestion && !/[,;:.()?]/.test(words.replace(/&#?\w+;/g, '')) && !noCase.test(words) && withoutIf(words) ? ` if ${withoutIf(words)}` : ` (${words})`
 }
 
 /** Groups with their own things, and groups in them. `parent` is empty for a group on the outside. */
@@ -152,8 +160,8 @@ function flowBoxes(model: Flow): Named[] {
   return number(model.vertices.filter(({ id }) => !groups.has(id)).map((each) => {
     const words = read(each.text, each.labelType === 'markdown')
     const sign = each.type && Object.hasOwn(signs, each.type) ? signs[each.type] : undefined
-    const both = sign && `${words} (${sign[0]!.toLowerCase()}${sign.slice(1)})`
-    return { id: each.id, words: sign && (!words || each.text === each.id) ? sign : both || words || 'A box with no words', classes: each.classes }
+    if (sign && (!words || each.text === each.id)) return { id: each.id, words: sign, classes: each.classes }
+    return { id: each.id, words: words || 'A box with no words', classes: each.classes, sign }
   }))
 }
 
@@ -181,7 +189,8 @@ function flowWords(model: Flow, current: string): string {
   const boxes = flowBoxes(model)
   const byId = new Map(boxes.map((each) => [each.id, each]))
   const vertices = new Map(model.vertices.map((each) => [each.id, each]))
-  const groups = namesOf(model.subgraphs.map((each) => ({ id: each.id, words: html(each.title, each.labelType === 'markdown') || noGroupName })))
+  const parents = flowParents(model)
+  const groups = namesOf(byHeading(model.subgraphs, parents).map((each) => ({ id: each.id, words: html(each.title, each.labelType === 'markdown') || noGroupName })))
   const target = (id: string, from: string) => {
     const box = byId.get(id)
     return id === from ? 'itself' : box ? box.words + ref(box.number) : `the group ${groups.get(id) ?? missing('an arrow to something that is not there')}`
@@ -210,7 +219,6 @@ function flowWords(model: Flow, current: string): string {
     add(from, { verb: `has a ${look}line`, rest: `to ${there}${sign('that')}${after}` })
     if (from !== to) add(to, { verb: `has a ${look}line`, rest: `from ${target(from, to)}${sign('this')}` })
   }
-  const parents = flowParents(model)
   const itemsOf = (group: string | undefined) => boxes.filter(({ id }) => parents.get(id) === group).map((box) => item(`${start(box, current)}: ${sentenceOf(clauses.get(box.id) ?? [])}.`, box.number))
   return titleOf(model) + inGroups(model.subgraphs.map(({ id, classes }) => ({
     id, words: groups.get(id)! + markWords([...classes, ...(vertices.get(id)?.classes ?? [])]), parent: parents.get(id), items: itemsOf(id),
@@ -327,7 +335,11 @@ function stateWords(model: State, current: string): string {
   for (const { kind } of model.states) if (!/^(?:plain|choice|fork|join|start|end|composite)$/.test(kind)) missing(kind === 'embed' ? 'a diagram in a box' : 'a kind of state')
   const boxes = new Map(stateBoxes(model).map((each) => [each.id, each]))
   const states = new Map(model.states.map((each) => [each.id, each]))
-  const groupNames = namesOf(model.states.filter(({ kind }) => kind === 'composite').map((each) => ({ id: each.id, words: toHtml(stateName(each)) })))
+  const composites = model.states.filter(({ kind }) => kind === 'composite')
+  const isGroup = new Set([...composites, ...model.regions].map(({ id }) => id))
+  const parents = new Map([...composites, ...model.regions].flatMap(({ id, parent }) => (parent !== undefined && isGroup.has(parent) ? [[id, parent] as const] : [])))
+  const inOrder = byHeading<{ id: string }>([...composites, ...model.regions], parents).flatMap(({ id }) => composites.filter((each) => each.id === id))
+  const groupNames = namesOf(inOrder.map((each) => ({ id: each.id, words: toHtml(stateName(each)) })))
   const parts = new Map<string, number>()
   for (const { id, parent } of model.regions) {
     const count = (parts.get(parent) ?? 0) + 1
@@ -351,8 +363,8 @@ function stateWords(model: State, current: string): string {
   for (const { target } of model.notes) nameOf(target)
 
   // The start stands first, also when Mermaid met another state before it.
-  const inOrder = [...model.states.filter(({ kind }) => kind === 'start'), ...model.states.filter(({ kind }) => kind !== 'start' && kind !== 'composite')]
-  const itemsOf = (group: string | undefined) => inOrder.filter(({ parent }) => place(parent) === group).flatMap((each) => {
+  const inList = [...model.states.filter(({ kind }) => kind === 'start'), ...model.states.filter(({ kind }) => kind !== 'start' && kind !== 'composite')]
+  const itemsOf = (group: string | undefined) => inList.filter(({ parent }) => place(parent) === group).flatMap((each) => {
     const own = clauses.get(each.id) ?? []
     const box = boxes.get(each.id)
     if (!box) {
@@ -364,7 +376,7 @@ function stateWords(model: State, current: string): string {
     const more = rows.length ? `, with the words ${listed(rows)}` : ''
     return [item(`${start(box, current)}${more}: ${sentenceOf(own)}${each.kind === 'fork' && own.length > 1 ? ', at the same time' : ''}.`, box.number), ...notesOf(each.id)]
   })
-  const groups: Group[] = model.states.filter(({ kind }) => kind === 'composite').map((each) => {
+  const groups: Group[] = composites.map((each) => {
     const count = parts.get(each.id) ?? 0
     const own = clauses.get(each.id)
     return {
@@ -389,8 +401,11 @@ const classBoxes = (model: Class) => number(model.classes.map((each) => ({
 function memberWords(each: Member): string {
   const notes = [visibilities[each.visibility] ?? missing('a kind of member'), classifiers[each.classifier] ?? missing('a kind of member')].filter(Boolean).join(', ')
   // A whole method can be one markdown string, with its brackets and its type inside the ticks.
-  const whole = each.kind === 'method' && /^"`([^`]*)`"$/.exec(`${each.name}(${each.parameters})${each.returnType}`)
-  if (whole) return toHtml(read(parseGenericTypes(whole[1]!, REFERENCES), true)) + (notes && ` (${notes})`)
+  if (each.kind === 'method' && each.name.startsWith('"`') && each.returnType.endsWith('`"')) {
+    const type = each.returnType.slice(0, -2).trim()
+    const whole = `${each.name.slice(2)}(${each.parameters})${type && ` : ${type}`}`
+    if (!whole.includes('`')) return toHtml(read(parseGenericTypes(whole, REFERENCES), true)) + (notes && ` (${notes})`)
+  }
   const type = generic(each.returnType)
   return toHtml(generic(each.name) + (each.kind === 'method' ? `(${generic(each.parameters)})${type && `: ${type}`}` : '')) + (notes && ` (${notes})`)
 }
@@ -465,7 +480,6 @@ const erBoxes = (model: Er) => number(model.entities.map((each) => ({
 function erWords(model: Er, current: string): string {
   const boxes = erBoxes(model)
   const byName = new Map(boxes.map((each) => [each.id, each]))
-  const titles = namesOf(model.subgraphs.map((each) => ({ id: each.id, words: toHtml(inTicks(each.title, each.titleMarkdown)) || noGroupName })))
   // A name can open two groups. A link goes to the last one.
   const groupIds = new Map(model.subgraphs.map((each) => [each.name, each.id]))
   // Mermaid puts a thing in the first group that names it, and never makes a circle.
@@ -480,6 +494,7 @@ function erWords(model: Er, current: string): string {
       for (const each of all) if (!parents.has(each) && !isInside(each, id)) parents.set(each, id)
     }
   }
+  const titles = namesOf(byHeading(model.subgraphs, parents).map((each) => ({ id: each.id, words: toHtml(inTicks(each.title, each.titleMarkdown)) || noGroupName })))
   const itemsOf = (group: string | undefined) => model.entities.flatMap((each, i) => {
     if (parents.get(`n ${each.name}`) !== group) return []
     const rows = each.attributes.map((row) => {
