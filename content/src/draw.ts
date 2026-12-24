@@ -1,5 +1,6 @@
 // Draws a source: it asks a renderer, puts the words beside the drawing, and looks at the result before anyone gets it.
 // A server and a page use this same code. Only the way to load a renderer is different.
+import { captionOf, faultOfCaption, faultOfMoleculeLook, isOn, moleculeLookOf, type Look, type MoleculeLook } from './settings.ts'
 import { clean, cleanSource, escape, inspect, kinds, limits, longestName, longestWords, mostParts, notAllowed, numberOf, partsOf, problem, sentence, textOf, type Kind } from './safe.ts'
 
 export type { Kind }
@@ -17,14 +18,22 @@ export type Drawing = {
   describe?: string
   /** The text of a \tag, as plain text. Maths has it. */
   number?: string
+  /** The sum formula of a molecule, as HTML: text, `<sub>` and `<sup>`. */
+  formula?: string
+  /** What the reader should know about a molecule, as plain text: "Carbon 2 has 5 bonds. That is not usual." */
+  note?: string
+  /** How many atoms the list of a molecule has. */
+  atoms?: number
   /** What the author should know, each a sentence that starts after the tag: "has a colour that we ignore." */
   warnings?: string[]
 }
 /** A source that is wrong. `mistake` is a sentence in our words, as plain text, with no full stop. An empty one says "It has a mistake."
  * `number` is the text of a \tag, so that a link to wrong maths works too. */
 export type Mistake = { mistake: string; line?: number; number?: string }
+/** What a renderer gets. Only the one of molecules reads what comes after `brief`. */
+export type RendererOptions = { block: boolean; brief: boolean; mark: string; hydrogens: boolean; stereo: boolean; colors: boolean }
 /** `src/<kind>.ts` has one as its default export. The source is clean, not empty, and inside the limit of its kind. It can throw: then the reader sees "It has a mistake." */
-export type Renderer = (source: string, options: { block: boolean; brief: boolean }) => Drawing | Mistake | Promise<Drawing | Mistake>
+export type Renderer = (source: string, options: RendererOptions) => Drawing | Mistake | Promise<Drawing | Mistake>
 
 export type Options = {
   /** What a person calls this drawing. Molecules and diagrams need it. */
@@ -37,6 +46,23 @@ export type Options = {
   block?: boolean
   /** The number of maths on a line of its own, such as 2.2. It wins over a \tag in the source. */
   number?: string
+} & MoleculeOptions
+/** The settings that only a molecule has. */
+export type MoleculeOptions = {
+  /** How it stands on the page: `figure`, `board` or `beside`. An equation has other looks. `draw` reads it only to open a short list in `beside`. */
+  look?: Look | MoleculeLook
+  /** The atoms with a band around them, such as "2-4 7". The numbers are those of the list in words. */
+  mark?: string
+  /** Draws every hydrogen. */
+  hydrogens?: boolean
+  /** Writes (R), (S), (E) and (Z). It can be the answer to a question. */
+  stereo?: boolean
+  /** Oxygen, nitrogen and other elements have a colour. */
+  colors?: boolean
+  /** What people see beside the drawing: any of `name formula describe`, or `none`. With nothing written, it is all three, and `none` with `brief`. */
+  caption?: string
+  /** The list in words starts open. `false` keeps it closed in `beside`. */
+  open?: boolean
 }
 export type Result = {
   html: string
@@ -50,9 +76,6 @@ export type Result = {
   /** For the developer, not for the reader. */
   warnings: string[]
 }
-/** Whether a setting that is only on or off is on. `block="false"` is off, as in the elements. A server can give 0 or null from a database. */
-export const isOn = (value: unknown): boolean => (typeof value === 'string' ? !/^\s*(false|0)\s*$/i.test(value) : !!value)
-
 export type Draw = (kind: Kind, source: string, options?: Options) => Promise<Result>
 
 const notLoaded = 'the part that draws it did not load'
@@ -100,11 +123,34 @@ function assemble(kind: Kind, drawing: Drawing, options: Options, number: string
   const words = drawing.words ?? ''
   if (options.brief) {
     if (!describe) warnings.push('has no describe, so a screen reader reads the whole list. Write a short describe="…".')
+    if (kind === 'molecule') return { html: aroundMolecule(picture, drawing, options, given, escape(describe), ''), warnings }
     return { html: `${picture}<div class="ubc-voice">${describe ? escape(describe) : words}</div>`, warnings }
   }
-  const list = words && `<details class="ubc-words"><summary><span lang="en">Read as text:</span> ${name}</summary>`
+  const list = words && `<details ${kind === 'molecule' ? listOfMolecule(drawing, options) : 'class="ubc-words"'}><summary><span lang="en">Read as text:</span> ${name}</summary>`
     + `<p class="ubc-made" lang="en">${escape("This text was made from the drawing's source. No person has checked it.")}</p>${words}</details>`
+  if (kind === 'molecule') return { html: aroundMolecule(picture, drawing, options, given, escape(describe), list), warnings }
   return { html: `<div class="ubc-scroll">${picture}</div>${describe && `<p class="ubc-describe">${escape(describe)}</p>`}${list}`, warnings }
+}
+
+/** A molecule with this many atoms has a long list. A look opens only a short one. */
+const longList = 12
+/** The drawing of a molecule with everything around it. The styles of each look need exactly this. `describe` and `list` are HTML. */
+function aroundMolecule(picture: string, drawing: Drawing, options: Options, given: string, describe: string, list: string): string {
+  const brief = !!options.brief
+  const shows = captionOf(options.caption, brief)
+  const formula = textOf(drawing.formula)
+  const caption = [shows.name && given && `<b class="ubc-name">${escape(given)}</b>`, shows.formula && formula && span('ubc-sum', formula)].filter(Boolean).join(' ')
+  const note = escape(clean(drawing.note, longestWords))
+  const side = (caption && `<p class="ubc-caption">${caption}</p>`) + (shows.describe && describe ? `<p class="ubc-describe">${describe}</p>` : '')
+    + (brief ? '' : (note && `<p class="ubc-note" lang="en">${note}</p>`) + list)
+  // What people do not see here, a screen reader still says. What they see, it says once.
+  const voice = [!shows.describe && describe, brief && !describe && drawing.words, brief && note && `<span lang="en">${note}</span>`].filter(Boolean).join(' ')
+  return `<div class="ubc-molecule-all"><div class="ubc-scroll">${picture}</div>${side && `<div class="ubc-side">${side}</div>`}${voice && `<div class="ubc-voice">${voice}</div>`}</div>`
+}
+/** The attributes of its list. A page can have its look from an element around it, which nobody knows here. So a short list has a class, and the element opens it. */
+function listOfMolecule({ atoms }: Drawing, { look, open }: Options): string {
+  const isShort = typeof atoms === 'number' && atoms < longList
+  return `class="ubc-words${isShort ? ' ubc-short' : ''}"${(open == null ? isShort && moleculeLookOf(look) === 'beside' : isOn(open)) ? ' open=""' : ''}`
 }
 
 /** Makes `draw`. `load` gets the renderer of a kind. */
@@ -140,6 +186,7 @@ export function makeDraw(load: (kind: Kind) => Promise<Renderer>): Draw {
       else number ||= good
     }
     take(options.number)
+    if (kind === 'molecule') notes.push(...[faultOfMoleculeLook(options.look), faultOfCaption(options.caption)].filter(Boolean).map((each) => clean(each, longestWords)))
     const failed = (reason: string, line?: number): Result => {
       const html = problem(kind, all, reason, { line, isInLine: !block })
       return { html: isEquation ? equation(number, html) : html, ok: false, message: sentence(reason, line), warnings: [...notes], ...(number && { number }) }
@@ -152,7 +199,9 @@ export function makeDraw(load: (kind: Kind) => Promise<Renderer>): Draw {
     let render: Renderer
     try { render = await rendererOf(kind) } catch { return { ...failed(notLoaded), isLate: true } }
     try {
-      const begun = render(own, { block, brief }) // before the timer, because it can throw at once
+      const begun = render(own, {
+        block, brief, mark: clean(options.mark, longestWords), hydrogens: isOn(options.hydrogens), stereo: isOn(options.stereo), colors: isOn(options.colors),
+      }) // before the timer, because it can throw at once
       let timer: unknown
       const late = new Promise<undefined>((done) => { timer = setTimeout(done, longestWait) })
       const made = await Promise.race([begun, late]).finally(() => clearTimeout(timer as number))
@@ -166,6 +215,7 @@ export function makeDraw(load: (kind: Kind) => Promise<Renderer>): Draw {
       // The drawing alone, so it cannot close a tag of ours. Then all of it, with the words.
       const { faults, isEmpty } = inspect(drawing.html, kind, true)
       if (kind !== 'formula') faults.push(...inspect(drawing.words ?? '', kind, true).faults)
+      if (kind === 'molecule') faults.push(...inspect(textOf(drawing.formula), kind, true).faults)
       faults.push(...notAllowed(html, kind))
       if (faults.length) return { ...failed(''), warnings: [...notes, clean(`has a drawing that is not safe to show: ${[...new Set(faults)].join('; ')}.`, longestWords)] }
       if (isEmpty) return failed(nothing)

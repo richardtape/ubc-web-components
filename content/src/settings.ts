@@ -1,4 +1,4 @@
-// The settings of an equation. A server, draw.ts and content.js all read them here, so this file is small and imports nothing.
+// The settings of an equation and of a molecule. A server, draw.ts and content.js all read them here, so this file is small and imports nothing.
 
 /** Where an equation stands, and how large it is. */
 export type Look = 'lines' | 'textbook' | 'board'
@@ -33,3 +33,34 @@ export const faultOfLook = (value: unknown, isBlock: boolean): string =>
   !text(value) ? ''
     : !isBlock ? 'has a look, but no block, so the look does nothing. Write block.'
     : lookOf(value) ? '' : `has look="${text(value).slice(0, 40)}". Write lines, textbook or board.`
+
+/** Whether a setting that is only on or off is on. `block="false"` is off, as in the elements. A server can give 0 or null from a database. */
+export const isOn = (value: unknown): boolean => (typeof value === 'string' ? !/^\s*(false|0)\s*$/i.test(value) : !!value)
+
+// ---- A molecule
+
+/** How a molecule stands on the page. */
+export type MoleculeLook = 'figure' | 'board' | 'beside'
+
+/** The exact name of a look, or ''. */
+export function moleculeLookOf(value: unknown): MoleculeLook | '' {
+  const name = text(value).toLowerCase()
+  return /^(figure|board|beside)$/.test(name) ? (name as MoleculeLook) : ''
+}
+/** What the author should know about a look, or ''. */
+export const faultOfMoleculeLook = (value: unknown): string =>
+  text(value) && !moleculeLookOf(value) ? `has look="${text(value).slice(0, 40)}". Write figure, board or beside.` : ''
+
+const wordsOf = (value: unknown) => text(value).toLowerCase().split(/[\s,]+/).filter(Boolean)
+const isCaption = (word: string) => /^(name|formula|describe|none)$/.test(word)
+/** What people see beside the drawing. With no word that we know, it is all three, and nothing when the molecule is brief. */
+export function captionOf(value: unknown, brief: boolean): { name: boolean; formula: boolean; describe: boolean } {
+  const words = wordsOf(value).filter(isCaption)
+  const has = (word: string) => (words.length ? words.includes(word) : !brief)
+  return { name: has('name'), formula: has('formula'), describe: has('describe') }
+}
+/** What the author should know about a caption, or ''. */
+export function faultOfCaption(value: unknown): string {
+  const odd = wordsOf(value).filter((word) => !isCaption(word)).join(' ')
+  return odd && `has a word in caption that we do not know: "${odd.slice(0, 40)}". Write name, formula and describe, or none.`
+}
