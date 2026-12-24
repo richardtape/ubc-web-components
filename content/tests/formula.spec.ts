@@ -425,11 +425,13 @@ test.describe('on a server', () => {
   // Units and chemistry, by hand. A reader must see each sign, at its place.
   for (const [source, places] of [
     [tex`\pu{1,234.5 kg}`, '1,234.5kg'], [tex`\pu{12,345.6 kg}`, '12,345.6kg'], [tex`\pu{1,000,000 Pa}`, '1,000,000Pa'], [tex`\pu{1 000 000 Pa}`, '1000000Pa'], [tex`\pu{1,234 kg}`, '1,234kg'], [tex`\pu{0,5 L}`, '0,5L'], [tex`\pu{1,234.5e3 J}`, '1,234.5⋅power(10, 3)J'],
-    [tex`\ce{1,234.5 H2O}`, '1,234.5Hindex(, 2)O'], [tex`\pu{1.5e3 J}`, '1.5⋅power(10, 3)J'], [tex`\pu{1.5 e-3 J}`, '1.5⋅power(10, −3)J'], [tex`\pu{10^-3 m}`, 'power(10, −3)m'], [tex`\pu{5--10 kg}`, '5−10kg'], [tex`\pu{5±1 V}`, '5±1V'], [tex`\pu{5 ± 1 V}`, '5±1V'],
+    [tex`\ce{1,234.5 H2O}`, '1,234.5Hindex(, 2)O'], [tex`\pu{1.5e3 J}`, '1.5⋅power(10, 3)J'], [tex`\pu{1.5 e-3 J}`, '1.5⋅power(10, −3)J'], [tex`\pu{10^-3 m}`, 'power(10, −3)m'], [tex`\pu{1.0 x 10-3 m}`, '1.0×power(10, −3)m'], [tex`\pu{5--10 kg}`, '5−10kg'], [tex`\pu{5±1 V}`, '5±1V'], [tex`\pu{5 ± 1 V}`, '5±1V'],
     [tex`\pu{25 °C}`, '25power(, ∘)C'], [tex`\pu{9.8 m/s^2}`, '9.8m/power(s, 2)'], [tex`\pu{m s^-1}`, 'mpower(s, −1)'], [tex`\pu{8.314 J//mol K}`, '8.314frac(J, molK)'],
     [tex`\ce{SO4^-2}`, 'SOindex(, 4)power(, −2)'], [tex`\ce{SO4-2}`, 'SOindex(, 4)power(, −2)'], [tex`\ce{Ca+2}`, 'Capower(, +2)'], [tex`\ce{Mg+2(aq) + 2OH-}`, 'Mgpower(, +2)(aq)+2OHpower(, −)'], [tex`\ce{Ca2+}`, 'Capower(, 2+)'], [tex`\ce{Fe3+(aq)}`, 'Fepower(, 3+)(aq)'], [tex`\ce{[Fe(CN)6]4-}`, '[Fe(CN)index(, 6)]power(, 4−)'],
     [tex`\ce{NH4+}`, 'NHindex(, 4)power(, +)'], [tex`\ce{O2-}`, 'Oindex(, 2)power(, −)'], [tex`\ce{He2+}`, 'Heindex(, 2)power(, +)'], [tex`\ce{Fe^III}`, 'Fepower(, III)'], [tex`\ce{U-235}`, 'U-235'], [tex`\ce{Na+Cl-}`, 'Napower(, +)Clpower(, −)'],
-    [tex`\ce{N2+3H2->2NH3}`, 'Nindex(, 2)+3Hindex(, 2)over(→, )2NHindex(, 3)'], [tex`\ce{HCl+NaOH->NaCl+H2O}`, 'HCl+NaOHover(→, )NaCl+Hindex(, 2)O'], [tex`\ce{H2(g)+O2(g)}`, 'Hindex(, 2)(g)+Oindex(, 2)(g)'], [tex`\ce{Fe^2+Cl2}`, 'Fepower(, 2+)Clindex(, 2)'],
+    [tex`\ce{N2+3H2->2NH3}`, 'Nindex(, 2)+3Hindex(, 2)over(→, )2NHindex(, 3)'], [tex`\ce{HCl+NaOH->NaCl+H2O}`, 'HCl+NaOHover(→, )NaCl+Hindex(, 2)O'], [tex`\ce{H+(aq)+OH-(aq)->H2O(l)}`, 'Hpower(, +)(aq)+OHpower(, −)(aq)over(→, )Hindex(, 2)O(l)'],
+    [tex`\ce{H++OH-->H2O}`, 'Hpower(, +)+OHpower(, −)over(→, )Hindex(, 2)O'], [tex`\ce{Zn+Cu^2+->Zn^2++Cu}`, 'Zn+Cupower(, 2+)over(→, )Znpower(, 2+)+Cu'], [tex`\ce{Na+Cl^-}`, 'Napower(, +)Clpower(, −)'], [tex`\ce{Fe3+/Fe2+}`, 'Fepower(, 3+)/Fepower(, 2+)'], [tex`\ce{HA<=>H++A-<=>B}`, 'HAover(⇌, )Hpower(, +)+Apower(, −)over(⇌, )B'], [tex`\ce{K2-}`, 'Kindex(, 2)power(, −)'],
+    [tex`\ce{H2(g)+O2(g)}`, 'Hindex(, 2)(g)+Oindex(, 2)(g)'], [tex`\ce{Fe^2+Cl2}`, 'Fepower(, 2+)Clindex(, 2)'],
     [tex`\ce{A --> B}`, 'Aover(→, )B'], [tex`\ce{A => B}`, 'Aover(→, )B'], [tex`\ce{A <--> B}`, 'Aover(⇄, )B'], [tex`\ce{H2^}`, 'Hindex(, 2)↑'], [tex`\ce{H2O_(g)}`, 'Hindex(, 2)Oindex(, (g))'], [tex`\ce{A ->[1. NaOH][2. HCl] B}`, 'Aunderover(→, under(2.HCl, ), over(1.NaOH, ))B'],
     [tex`\ce{CnH2n+2}`, 'CnHindex(, 2n+2)'], [tex`\ce{[Ar]3d10 4s1}`, '[Ar]3dpower(, 10)4spower(, 1)'], [tex`\ce{1.5e3 H2O}`, '1.5×10power(, 3)Hindex(, 2)O'], [tex`\ce{H₂O(l) ⇌ H⁺(aq)}`, 'index(H, 2)O(l)over(⇌, )power(H, +)(aq)'],
     [tex`\ce{^14_6C}`, 'both(, , )both(, 6, 14)C'], [tex`\ce{A ->[25 °C, 1 atm] B}`, 'Aover(→, over(25°C,1atm, ))B'],
@@ -453,7 +455,7 @@ test.describe('on a server', () => {
     [tex`\left. \frac{x}{2} \right|_0^1`, 'both(frac(x, 2)|, 0, 1)'], [tex`\left[ 0, 1 \right)`, '[0,1)'], [tex`\left\{ x \right.`, '{x'], [tex`\left( x \middle| y \right)`, '(x|y)'], [tex`\left\| x \right\|`, '‖x‖'],
     [tex`\sqrt[3]{x}^2`, 'power(nthroot(x, 3), 2)'], [tex`f'(x)^2`, 'power(f, ′)power((x), 2)'], [tex`{y'}^2`, 'power(power(y, ′), 2)'], [tex`x_1'^2`, 'both(x, 1, ′2)'], [tex`f''^{2}`, 'power(f, ″2)'],
     [tex`\bar{xy}`, 'over(xy, ‾)'], [tex`\overline{AB}^2`, 'power(over(AB, ‾), 2)'], [tex`\text{a $x^2$ b}`, 'apower(x, 2)b'], [tex`\mathrm{sin}x`, 'sinx'],
-    ['a − b', 'a−b'], ['2 × 3 · 4', '2×3·4'], ['a ≤ b ≠ c', 'a≤b≠c'], ['x²y₂', 'power(x, 2)index(y, 2)'], ['x₁²', 'both(x, 1, 2)'], ['10⁻³', 'power(10, −3)'], ['½x', '½x'], ['πr²', 'πpower(r, 2)'], ['a → b', 'a→b'], ['x̄', 'over(x, ‾)'], ['25 °C', '25°C'],
+    ['a − b', 'a−b'], ['2 × 3 · 4', '2×3·4'], ['a ≤ b ≠ c', 'a≤b≠c'], ['x²y₂', 'power(x, 2)index(y, 2)'], ['x₁²', 'both(x, 1, 2)'], ['10⁻³', 'power(10, −3)'], ["f'²(x)", 'power(f, ′2)(x)'], ["f'⁻¹", 'power(f, ′−1)'], ['½x', '½x'], ['πr²', 'πpower(r, 2)'], ['a → b', 'a→b'], ['x̄', 'over(x, ‾)'], ['25 °C', '25°C'],
   ] as const) test(`what people write keeps its meaning: ${source}`, async () => {
     for (const isBlock of [true, false]) expect(placesOf(await html(source, { block: isBlock }))).toBe(places)
   })

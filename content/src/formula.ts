@@ -61,6 +61,8 @@ function prepare(all: string): { own: string; number: string; hasHidden: boolean
     end = at
     return `\0${after[1]?.replace(/\*?\}/, '*}') ?? ''}\0`
   }).replace(/\0([^]*?)\0[^]*/, '$1')
+    // Temml loses the prime of `f'²`.
+    .replace(/'([⁰¹²³⁴-⁹⁺⁻ⁿ]+)/g, (_, power: string) => `'^{${power.normalize('NFKD')}}`)
   // The space of `\ ` is maths. The end of a source can have lost it.
   return { own: own.trimStart().replace(/(?<!\\)\s+$/, '').replace(/(?<!\\)(?:\\\\)*\\$/, '$& '), number, hasHidden, mistake }
 }
