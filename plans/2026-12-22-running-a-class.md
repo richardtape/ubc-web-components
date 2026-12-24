@@ -119,6 +119,8 @@ Task 0 is first and alone. Then three lanes, each in a worktree: **A** Task 1, t
 
 ### Task 1: Time slots
 
+> **Changed 2026-12-23.** `plans/design-times.md` holds what Rich chose. Where it differs from this task, it wins: three layouts, `max`, folded taken times, and no instructor pages.
+
 **Files:** Modify `src/elements/choice.ts`, `src/theme.css`; Create `examples/times/{choose,booked,taken,none,offer,who}.html`, `tests/class-server.ts`; Test `tests/times.spec.ts`
 
 **A list of choices, not a calendar grid.** A grid shows mostly empty cells, needs its own arrow keys, and does not fit 320 px. Radio buttons in groups by day already have a keyboard, a name and a form post. A screen reader says the day once, then each time.
