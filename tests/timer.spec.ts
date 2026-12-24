@@ -244,6 +244,25 @@ test.describe('the settings', () => {
     await expect(figures(page)).toHaveText(/^4:5\d$/)
   })
 
+  test('a changed attribute, after `time` was set with a later now, gives no time back', async ({ page }) => {
+    await put(page, runs(1500, 1800))
+    await pass(page, 5 * minute)
+    await set(page, { now: at(300), ends: at(1500), total: 1800 })
+    await pass(page, minute)
+    await timer(page).evaluate((el: UbcTimer) => { el.total = 2000 })
+    await pass(page, 200)
+    await expect(figures(page)).toHaveText('19:00')
+    await expect(shown(page)).toHaveText('left')
+    await timer(page).evaluate((el: UbcTimer, ends) => { el.ends = ends }, at(1560))
+    await pass(page, 200)
+    await expect(figures(page)).toHaveText('20:00')
+    await expect(shown(page)).toHaveText('1 minute added')
+    // An answer that was sent earlier and comes later.
+    await set(page, { now: at(100), ends: at(1560) })
+    await pass(page, 200)
+    await expect(figures(page)).toHaveText(/^(20:00|19:59)$/)
+  })
+
   test('wrong time before the first drawing keeps the good attributes', async ({ page }) => {
     await stopClock(page)
     await visit(page, blank)
@@ -1073,6 +1092,114 @@ test.describe('the strip', () => {
           expect((await box(page, '.strip')).top).toBe(0)
           expect(await gap()).toBeGreaterThanOrEqual(before[0] - 1)
         })
+
+  test.describe('it leaves the scroll to the person', () => {
+    /** Puts this part 30 px below the strip, with the focus, in a page that can scroll. */
+    const focusBelow = async (page: Page, part: string) => {
+      await adjust(page, '#answers { padding-block-end: 100vh } .far { margin-block-start: 40rem }')
+      await settle(page)
+      await page.locator(part).evaluate((el) => {
+        (el as HTMLElement).focus({ preventScroll: true })
+        const strip = document.querySelector('ubc-timer')!.shadowRoot.querySelector('.strip')!
+        for (let i = 0; i < 2; i++) scrollBy(0, el.getBoundingClientRect().top - strip.getBoundingClientRect().bottom - 30)
+      })
+      await settle(page)
+    }
+    /** How far the questions go down when the last minute starts, and how much the strip grows. */
+    const grow = async (page: Page) => {
+      const see = async () => [await page.locator('#answers').evaluate((el) => el.getBoundingClientRect().top), (await box(page, '.strip')).height] as const
+      const before = await see()
+      await set(page, runs(61, 1800, 9))
+      await expect(shown(page)).toHaveText('Last minute')
+      await settle(page)
+      await settle(page)
+      const now = await see()
+      return { moved: now[0] - before[0], grew: now[1] - before[1] }
+    }
+
+    test('also when the window changes its height in each frame', async ({ page }) => {
+      await visit(page, quiz, 390, 844)
+      await set(page, runs(900, 1800))
+      await focusBelow(page, 'input[value="more"]')
+      const scrolled = await page.evaluate(async () => {
+        const from = scrollY
+        for (let i = 0; i < 10; i++) {
+          scrollBy(0, 8)
+          visualViewport!.dispatchEvent(new Event('resize'))
+          await new Promise(requestAnimationFrame)
+        }
+        for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame)
+        return scrollY - from
+      })
+      expect(scrolled).toBe(80)
+    })
+
+    test('when the focus is in an open dialog', async ({ page, browserName }) => {
+      await visit(page, quiz, 390, 844)
+      await set(page, runs(900, 1800))
+      await focusBelow(page, 'input[value="more"]')
+      await adjust(page, 'dialog { margin-block-start: 4rem } #answers { padding-block-end: 100vh }')
+      await page.evaluate(() => {
+        const dialog = document.body.appendChild(document.createElement('dialog'))
+        dialog.append(Object.assign(document.createElement('button'), { textContent: 'Close' }))
+        dialog.showModal()
+      })
+      await settle(page)
+      const { moved, grew } = await grow(page)
+      expect(grew).toBeGreaterThan(20)
+      // Safari does not hold the page in its place when something above it grows, so there the page goes down by that.
+      expect(moved).toBeLessThanOrEqual((browserName === 'webkit' ? grew : 0) + 1)
+    })
+
+    test('when the focus is beside the strip', async ({ page, browserName }) => {
+      await visit(page, quiz, 1280, 800)
+      await page.evaluate(() => {
+        const aside = document.createElement('div')
+        aside.slot = 'aside'
+        aside.innerHTML = '<p class="far"><a href="#help" id="beside">Ask for help</a></p>'
+        document.querySelector('ubc-app')!.append(aside)
+      })
+      await set(page, runs(900, 1800))
+      await focusBelow(page, '#beside')
+      const { moved, grew } = await grow(page)
+      expect(grew).toBeGreaterThan(20)
+      expect(moved).toBeLessThanOrEqual((browserName === 'webkit' ? grew : 0) + 1)
+    })
+
+    test('and it does not measure the focus for a tick', async ({ page }) => {
+      await openQuiz(page)
+      const input = page.locator('input[value="more"]')
+      await input.focus()
+      await pass(page, 100)
+      await input.evaluate((el) => {
+        const real = el.getBoundingClientRect
+        Object.assign(window, { measured: 0 })
+        el.getBoundingClientRect = function () { (window as unknown as { measured: number }).measured++; return real.call(this) }
+      })
+      await pass(page, 20 * second)
+      expect(await page.evaluate(() => (window as unknown as { measured: number }).measured)).toBe(0)
+    })
+  })
+
+  test('another timer can take its place from a template, and the others are told', async ({ page }) => {
+    const said = listen(page)
+    await openQuiz(page)
+    await page.evaluate((time) => {
+      const last = document.createElement('ubc-timer')
+      Object.assign(last, { exception: 'open', time })
+      document.querySelector('h1')!.after(last)
+    }, runs(900))
+    await pass(page, 100)
+    await page.evaluate(() => {
+      const template = document.createElement('template')
+      template.innerHTML = '<ubc-timer hidden exception="open" left="90"></ubc-timer>'
+      document.querySelector('ubc-timer')!.replaceWith(template.content)
+    })
+    await pass(page, 100)
+    await change(page, () => scrollTo(0, 700))
+    expect(await timer(page).last().locator('.strip').evaluate((el) => el.getBoundingClientRect().top)).toBe(0)
+    expect(said).toEqual([])
+  })
 
   test('only the first timer on the page stays, and the next one when it goes', async ({ page }) => {
     await openQuiz(page)
