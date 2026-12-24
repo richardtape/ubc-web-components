@@ -64,7 +64,7 @@ test('a file arrives whole, after every field, then upload-id, then the file', a
 })
 
 test('an empty address is that of the page, as in a form', async ({ page, server }) => {
-  await page.goto(`${server.url}/elsewhere`)
+  await page.goto(`${server.url}/no-policy`)
   expect(await send(page, { to: '' })).toEqual({ ok: false, why: 'server' }) // the page is there, but takes no post
 })
 
@@ -114,6 +114,32 @@ test('200 with a sign-in page, a redirect to another site and a redirect in ours
   expect(server.posts).toHaveLength(4)
 })
 
+test('307 to another origin that allows it: under the strict policy nothing arrives there', async ({ page, server }) => {
+  await page.goto(server.url)
+  server.next('redirect-307')
+  expect(await send(page)).toEqual({ ok: false, why: 'lost' })
+  expect(server.elsewhere).toEqual([])
+  // Without the policy the file goes there, and no script can stop that. It is still not stored.
+  await page.goto(`${server.url}/no-policy`)
+  server.next('redirect-307')
+  expect(await send(page)).toEqual({ ok: false, why: 'server' })
+  expect(server.elsewhere).toContain('POST')
+  expect(server.stored).toEqual([])
+})
+
+test('413 before the end of its page, then the line breaks: large', async ({ page, server }) => {
+  await page.goto(server.url)
+  server.next('large-early')
+  expect(await send(page)).toEqual({ ok: false, why: 'large' })
+  // With a large file, a browser can miss an answer that comes while it sends.
+  server.next('large-early')
+  const { ok, why } = await send(page, { size: 12_000_000 }) as { ok: boolean; why: string }
+  test.info().annotations.push({ type: 'an early 413 for a large file', description: why })
+  console.log(`${test.info().project.name}: an early 413 for a large file is ${why}`)
+  expect(ok).toBe(false)
+  expect(['large', 'lost']).toContain(why)
+})
+
 test('413 is large; 422 gives its words; words with HTML stay text; 500 is server with no words', async ({ page, server }) => {
   await page.goto(server.url)
   server.next('large', 'words', 'html-words', 'error')
@@ -139,14 +165,14 @@ test('words count only as text in a 4xx answer', async ({ page, server }) => {
   }
 })
 
-test('no progress for 30 s is lost', async ({ page, server }) => {
+test('no answer for 90 s after the last byte is lost', async ({ page, server }) => {
   await stopClock(page)
   await page.goto(server.url)
   server.next('silent')
   await start(page)
   await expect.poll(() => percents(page)).toContain(100)
   await expect.poll(() => server.posts.length).toBe(1)
-  await pass(page, 29_000)
+  await pass(page, 89_000)
   expect(await result(page)).toBeUndefined()
   await pass(page, 1100)
   await page.waitForFunction(() => window.kept.result)
@@ -266,6 +292,24 @@ test('the server: a person sees and removes only their own, and one post can hav
   expect((await removeAs('Ada Lee', 'text/html')).status).toBe(303)
   expect(server.stored.map(({ id }) => id)).toEqual([second])
   expect((await removeAs('Ada Lee', 'text/html', second)).status).toBe(303)
+  expect(server.stored).toEqual([])
+})
+
+test('the server: 307 sends the file on, an early 413 breaks off, and no file is 422', async ({ server }) => {
+  const send = (...files: string[]) => {
+    const form = new FormData()
+    form.append('upload-id', 'a1')
+    for (const name of files) form.append('file', new File(['one'], name))
+    return fetch(`${server.url}/files`, { method: 'POST', body: form })
+  }
+  server.next('redirect-307', 'large-early')
+  expect((await send('one.pdf')).status).toBe(201)
+  expect(server.elsewhere).toEqual(['POST'])
+  const early = await send('one.pdf')
+  expect(early.status).toBe(413)
+  await expect(early.text()).rejects.toThrow()
+  const none = await send()
+  expect([none.status, none.headers.get('content-type')]).toEqual([422, 'text/html; charset=utf-8'])
   expect(server.stored).toEqual([])
 })
 

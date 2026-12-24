@@ -14,10 +14,12 @@ export type Post = { path: string; fields: [string, string][]; files: string[]; 
  * - `cut`: the line breaks when 90% has arrived. Nothing is stored.
  * - `lose-answer`: the file is stored, then the line breaks.
  * - `sign-in`: 200, with a page to sign in. `redirect-in` and `redirect-out`: 303 to a page here, or on another origin, that answers 201.
+ * - `redirect-307`: 307 to another origin that takes posts from everywhere. The browser sends the file again, to there. `elsewhere` has what arrived.
+ * - `large-early`: the head of a 413 and a part of its page when the file begins, then the line breaks.
  * - `large`: 413. `words`, `html-words`: 422 with `{ "error": "…" }`. `error`: 500.
  * - `silent`: no answer ever comes.
  */
-export type Fault = 'cut' | 'lose-answer' | 'sign-in' | 'redirect-out' | 'redirect-in' | 'large' | 'words' | 'html-words' | 'error' | 'silent'
+export type Fault = 'cut' | 'lose-answer' | 'sign-in' | 'redirect-out' | 'redirect-in' | 'redirect-307' | 'large-early' | 'large' | 'words' | 'html-words' | 'error' | 'silent'
 
 /** The words of the faults `words` and `html-words`. */
 export const refusal = { words: 'Lab 3 closed at noon. Ask Dr. Lee.', 'html-words': '<img src="x" onerror="alert(1)"> is not a report.' }
@@ -49,11 +51,13 @@ async function parse(body: Buffer, type: string): Promise<[string, FormDataEntry
  * - `next('cut', 'error')`: what goes wrong with the coming posts that have a file, in order. Other posts take no fault.
  * - `slow(500_000)`: it reads so many bytes in a second, until `slow()`. The computer keeps about 1 MB on the way, so send several MB to see progress.
  * - `posts` has each post when its last byte came, or when its line broke.
+ * - `elsewhere` has the method of each request to `/elsewhere`, where the redirects end.
  * - `GET /` is an empty page, and `/src/*.ts` is JavaScript. A test gives its own pages: `{ 'GET /lab': ({ send }) => send(200, html) }`.
  */
 export async function startUploads({ routes = {}, now }: { routes?: Record<string, Route>; now?: Date } = {}) {
   const stored: Stored[] = []
   const posts: Post[] = []
+  const elsewhere: string[] = []
   const faults: Fault[] = []
   let speed: number | undefined
 
@@ -64,7 +68,8 @@ export async function startUploads({ routes = {}, now }: { routes?: Record<strin
     let [length, budget, hasFile, tail, ended] = [0, 0, false, '', true]
     let fault: Fault | undefined
     try {
-      for await (const part of request as AsyncIterable<Buffer>) {
+      // Without `destroyOnReturn: false`, `break` takes the line away before an answer.
+      for await (const part of request.iterator({ destroyOnReturn: false }) as AsyncIterable<Buffer>) {
         parts.push(part)
         length += part.length
         if (takesFault && !hasFile) {
@@ -73,7 +78,7 @@ export async function startUploads({ routes = {}, now }: { routes?: Record<strin
           tail = text.slice(-4096)
           if (hasFile) fault = faults.shift()
         }
-        if (fault === 'cut' && length >= size * 0.9) {
+        if (fault === 'large-early' || (fault === 'cut' && length >= size * 0.9)) {
           ended = false
           break
         }
@@ -96,8 +101,12 @@ export async function startUploads({ routes = {}, now }: { routes?: Record<strin
   }
 
   const takeFiles: Route = async ({ request, response, person = 'nobody', send }: Visit) => {
-    const { socket } = request // a request that ended early no longer has it
+    const { socket } = request // a request that ended no longer has it
     const { fields, files, fault, ended } = await read(request, true)
+    if (fault === 'large-early') {
+      response.writeHead(413, { 'content-type': 'text/html', 'content-length': 10_000 }).write(whole('Too large'))
+      await wait(100) // else the answer can go away with the line
+    }
     if (!ended) return void socket.destroy()
     const isJson = request.headers.accept?.includes('application/json')
     const json = (status: number, answer: object) => send(status, JSON.stringify(answer), { 'content-type': 'application/json' })
@@ -114,6 +123,7 @@ export async function startUploads({ routes = {}, now }: { routes?: Record<strin
       case 'sign-in': return send(200, whole('Sign in'))
       case 'redirect-in': return send(303, '', { location: '/elsewhere' })
       case 'redirect-out': return send(303, '', { location: `http://localhost:${socket.localPort}/elsewhere` })
+      case 'redirect-307': return send(307, '', { location: `http://localhost:${socket.localPort}/elsewhere` })
       case 'large': return send(413, whole('Too large'))
       case 'words':
       case 'html-words': return json(422, { error: refusal[fault] })
@@ -128,12 +138,16 @@ export async function startUploads({ routes = {}, now }: { routes?: Record<strin
       if (!stored.some((other) => other.id === own && other.person === person)) stored.push({ id: own, name: file.name, bytes: bytes[at]!, person })
     })
     if (fault === 'lose-answer') return void socket.destroy()
-    if (!files.length) return json(422, { error: 'There was no file.' })
+    if (!files.length) return isJson ? json(422, { error: 'There was no file.' }) : send(422, whole('There was no file'))
     return isJson ? json(201, {}) : void response.writeHead(303, { location: '/hand-in' }).end()
   }
 
   /** It answers 201 to a browser that followed a redirect, so a script that looks only at the status is wrong. */
-  const elsewhere: Route = ({ send }) => send(201, '{}', { 'content-type': 'application/json', 'access-control-allow-origin': '*' })
+  const other: Route = ({ request, send }) => {
+    elsewhere.push(request.method!)
+    request.resume()
+    send(201, '{}', { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' })
+  }
 
   const sources = globSync('src/**/*.ts', { cwd: root }).map((file): [string, Route] => [`GET /${file}`, async ({ send }) =>
     send(200, stripTypeScriptTypes(await readFile(new URL(file, root), 'utf8')), { 'content-type': 'text/javascript; charset=utf-8' })])
@@ -152,10 +166,11 @@ export async function startUploads({ routes = {}, now }: { routes?: Record<strin
       },
       'GET /hand-in': ({ person = 'nobody', send }) => send(200, whole('Your files', `<ul>${stored.filter((file) => file.person === person).map((file) =>
         `<li data-file="${escape(file.id)}"><bdi>${escape(file.name)}</bdi> <small>${file.bytes.length} bytes</small></li>`).join('')}</ul>`)),
-      'GET /elsewhere': elsewhere,
-      'OPTIONS /elsewhere': elsewhere,
+      'GET /elsewhere': other,
+      'OPTIONS /elsewhere': other,
+      'POST /elsewhere': other,
       ...routes,
     },
   })
-  return { url, close, stored, posts, next: (...coming: Fault[]) => void faults.push(...coming), slow: (bytesPerSecond?: number) => { speed = bytesPerSecond } }
+  return { url, close, stored, posts, elsewhere, next: (...coming: Fault[]) => void faults.push(...coming), slow: (bytesPerSecond?: number) => { speed = bytesPerSecond } }
 }
