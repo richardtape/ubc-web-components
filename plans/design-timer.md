@@ -51,7 +51,7 @@ A clock for a class activity or a quiz, fair to everyone. The moment that matter
 | `finish` **(new)** | `large` or `quiet`, on a stage. The default is `large` |
 | `exception` | As in Task 4, and `open` **(new)**: nothing closes at the end. Without a form or this attribute, a timer that is not on a stage warns the developer. A timer on a stage never warns: the room's clock closes nothing |
 
-- **`time`** (property) sets `now`, `ends` or `left`, and `total` together. When the new end is later, the timer says *1 minute added* (or the true number) for 4 seconds.
+- **`time`** (property) sets `now`, `ends` or `left`, and `total` together. When the new end is later, the timer says *1 minute added* (or the true number) for 4 seconds. After the end it does not say how much was added, because it cannot be sure: it shows and says what is left.
 - **Inside it:** a paragraph with the end in words, and any form: *Get 10 more minutes*, or the presenter's *Pause* and *Add a minute*. They are the app's buttons, and they post to the app.
 - **`data-ubc-more` (new)**, on the app's button for more time: the warnings then name that button, and it becomes the main button in the last minute.
 - **`slot="up"` (new):** words for after the end, such as *Send your answers now.* They show only then.
