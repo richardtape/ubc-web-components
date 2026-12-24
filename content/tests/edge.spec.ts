@@ -177,6 +177,41 @@ test('the wall cuts nothing of any equation, in a line and alone', async ({ page
   expect(cut).toEqual([])
 })
 
+// Chromium drew a long brace too short, so the brace left out the last part of a sum: a wrong equation that looks right.
+test('a brace, a line or an arrow is as long as what it covers', async ({ page }) => {
+  const counts = [2, 3, 5, 8, 12, 20, 30]
+  const forms: Record<string, (inner: string) => string> = {
+    brace: (inner) => String.raw`\underbrace{${inner}}_{n}`,
+    'brace over': (inner) => String.raw`\overbrace{${inner}}^{n}`,
+    'line over': (inner) => String.raw`\overline{${inner}}`,
+    'arrow over': (inner) => String.raw`\overrightarrow{${inner}}`,
+    'arrow with words': (inner) => String.raw`A \xrightarrow{${inner}} B`,
+    'arrow of a reaction': (inner) => String.raw`\ce{A ->[$${inner}$] B}`,
+  }
+  const cells: string[] = []
+  for (const [name, form] of Object.entries(forms)) for (const count of counts) for (const inner of [Array(count).fill('m').join('+'), 'M'.repeat(count)]) {
+    const { ok, html } = await draw('formula', form(inner), { block: true })
+    expect(ok, form(inner)).toBe(true)
+    cells.push(`<div data-name="${name}, ${inner[1] === '+' ? 'sum' : 'letters'} ${count}"><ubc-formula block>${html}</ubc-formula></div>`)
+  }
+  const font = (await readFile(new URL('../fonts/stix-two-math.woff2', import.meta.url))).toString('base64')
+  await page.setViewportSize({ width: 1500, height: 900 })
+  await page.setContent(`<!doctype html><meta charset="utf-8"><style>${pageStyles('none.woff2').replace('url("none.woff2")', `url(data:font/woff2;base64,${font})`)}</style>${cells.join('')}`)
+  const wrong = await page.evaluate(async () => {
+    await document.fonts.load('17px "STIX Two Math"')
+    await new Promise((done) => setTimeout(done, 100))
+    return [...document.querySelectorAll('[data-name]')].flatMap((cell) => {
+      const signs = [...cell.querySelectorAll('mo')].filter((each) => /[⏟⏞→⟶‾¯]/.test(each.textContent)).map((each) => each.getBoundingClientRect()).filter(({ width }) => width > 0)
+      const letters = [...cell.querySelectorAll('mi')].filter((each) => each.textContent !== 'n' && each.textContent !== 'A' && each.textContent !== 'B').map((each) => each.getBoundingClientRect())
+      const covered = Math.max(...letters.map(({ right }) => right)) - Math.min(...letters.map(({ left }) => left))
+      // A line with no sign is a border of the box around the letters.
+      const width = signs.length ? Math.max(...signs.map((each) => each.width)) : cell.querySelector('.tml-overline')!.getBoundingClientRect().width
+      return width > covered - 2 ? [] : [`${(cell as HTMLElement).dataset.name}: ${Math.round(width)} of ${Math.round(covered)}`]
+    })
+  })
+  expect(wrong).toEqual([])
+})
+
 test.describe('on an ordinary screen', () => {
   // WebKit loses thin lines only there, and Playwright gives it a screen with two pixels for one.
   test.use({ deviceScaleFactor: 1 })
