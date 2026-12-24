@@ -5,16 +5,18 @@ export const extras: Record<string, string> = {}
 
 /**
  * Loads the script of each tag that the page has, or gets later. A page asks only for what it uses, and once.
- * The script comes from the folder of this one. Until then, what is inside the element shows, as without a script.
+ * The script comes from the folder of this one, with the same query: `ubc.js?v=2` loads `timer.js?v=2`. Until then, what is inside the element shows, as without a script.
  * Limit: it does not look inside the shadow root of an element of the app. That app loads the script itself.
  */
 export function loadExtras(files: Record<string, string>): void {
   const waiting = new Map(Object.entries(files))
+  const { search } = new URL(import.meta.url)
   const load = (tag: string, file: string) => {
     waiting.delete(tag)
     if (customElements.get(tag)) return // the app loaded it
-    import(new URL(`./${file}.js`, import.meta.url).href).catch((error: unknown) => {
-      console.warn(`<${tag}> needs ${file}.js, and it did not load. Serve the whole folder that has ubc.js.`, error)
+    import(new URL(`./${file}.js${search}`, import.meta.url).href).catch((error: unknown) => {
+      console.warn(`<${tag}> needs ${file}.js, and it did not load or run. Serve the whole folder that has ubc.js. See the error:`, error)
+      addEventListener('online', () => load(tag, file), { once: true }) // a lost connection can be the reason
     })
   }
   const look = (root: ParentNode & Node) => {

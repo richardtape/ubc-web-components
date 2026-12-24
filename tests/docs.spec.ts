@@ -6,9 +6,11 @@ import { expect, test, type Page } from '@playwright/test'
 import { themes } from '../examples/themes/build.ts'
 import { build, order } from '../scripts/docs.ts'
 import { extras } from '../src/extras.ts'
-import { elementsOf, namedValues, type ElementDoc, type Manifest } from '../scripts/manifest.ts'
+import { elementsOf, nameOf, namedValues, type ElementDoc, type Manifest } from '../scripts/manifest.ts'
+import { faultsOfExtras, faultsOfSkill, notNamed, notThere, sectionsOf } from './guides.ts'
 import { axe, listen, settle, sideways, visit } from './pages.ts'
 import { spacing } from './look.ts'
+import { extrasReady } from './open.ts'
 
 const root = join(import.meta.dirname, '..')
 const read = (file: string) => readFileSync(join(root, file), 'utf8')
@@ -18,22 +20,27 @@ const pages = find('docs/*.html')
 // examples/look holds the three pictures that Rich chose from. They are not examples of the elements.
 const examples = find('examples/**/*.html').filter((path) => !path.startsWith('examples/look/'))
 const forAgents = ['SKILL.md', 'GUIDE.md']
-const words = [...forAgents, 'README.md']
+const words = [...forAgents, 'EXTRAS.md', 'README.md']
 
 const plain = (html: string) => html.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&')
 const elements = (): ElementDoc[] => elementsOf(JSON.parse(read('custom-elements.json')) as Manifest)
-/** SKILL.md and GUIDE.md are full, and are about the core. An extra has its page in docs/. */
+/** SKILL.md and GUIDE.md are about the core. EXTRAS.md is about the extras. */
 const coreElements = () => elements().filter(({ tagName }) => !(tagName in extras))
 /** The sections of GUIDE.md, by the name of their element. */
-const sections = () => new Map(read('GUIDE.md').split(/^## /m).slice(1).map((text) => [text.slice(0, text.indexOf('\n')), text] as const))
+const sections = () => sectionsOf(read('GUIDE.md'))
 const tidy = (text: string) => text.split('\n').map((line) => line.trim()).filter(Boolean).join('\n')
+
+/** The most bytes of a script, compressed. An extra may have 8,000, with its own copy of the base, about 2 KB. One that needs more is here, with the reason. */
+const limits: Record<string, number> = {
+  ubc: 50_000, // the core, which every page loads
+}
 
 test.describe('the files', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'they are the same for each browser')
 
   test('custom-elements.json and docs/ are what `npm run docs` makes now', async () => {
     const built = await build()
-    const old = [...built].filter(([path, text]) => !existsSync(join(root, path)) || read(path) !== text).map(([path]) => path)
+    const old = [...built].filter(([path, text]) => !existsSync(join(root, path)) || !readFileSync(join(root, path)).equals(Buffer.from(text))).map(([path]) => path)
     expect(old, 'run `npm run docs`').toEqual([])
     const all = find('docs/**/*').filter((path) => /\.\w+$/.test(path))
     expect(all.filter((path) => !built.has(path)), 'nothing makes these').toEqual([])
@@ -41,19 +48,24 @@ test.describe('the files', () => {
 
   test('each attribute, property, method and event of the source is in the reference, and nothing else is', () => {
     const all = elements()
-    expect(all.map(({ tagName }) => tagName)).toEqual(find('src/elements/*.ts').map((path) => `ubc-${path.split('/').at(-1)!.replace('.ts', '')}`))
+    expect(all.map(({ tagName }) => nameOf(tagName)).sort(), 'src/elements/<name>.ts has the element <prefix>-<name>').toEqual(find('src/elements/*.ts').map((path) => path.split('/').at(-1)!.replace('.ts', '')))
+    const core = read('src/index.ts'), types = read('src/types.ts')
     for (const { tagName, attributes, members, events } of all) {
-      const file = `elements/${tagName.replace('ubc-', '')}`
+      const file = `elements/${nameOf(tagName)}`
       const source = read(`src/${file}.ts`)
-      const observed = /static observedAttributes = \[(.*?)\]/.exec(source)![1]!.match(/[\w-]+/g)
+      expect(core.includes(`./${file}.ts'`), `${tagName}: src/index.ts defines the core, and src/extras.ts lists each extra. An element is in one of the two`).toBe(!(tagName in extras))
+      expect(types, `${tagName}: add it to src/types.ts, as the others are`).toContain(`'${tagName}': `)
+      const observed = /static observedAttributes = \[(.*?)\]/.exec(source)?.[1]!.match(/[\w-]+/g) ?? []
       expect(attributes.map(({ name }) => name), `${tagName}: @attr and observedAttributes`).toEqual(observed)
       // tsc made this file, so it is a second opinion on what is public.
       const declared = [...read(`dist/${file}.d.ts`).split('export declare class')[1]!.matchAll(/^ {4}(?:static )?(?:get |set )?(\w+)(?:\(|:)/gm)].map((match) => match[1]!)
-      const forTheBrowser = ['tag', 'styles', 'observedAttributes', 'switches', 'constructor', 'connectedCallback', 'disconnectedCallback']
+      const forTheBrowser = ['tag', 'styles', 'observedAttributes', 'switches', 'constructor', 'connectedCallback', 'disconnectedCallback', 'attributeChangedCallback']
       expect(members.map(({ name }) => name).sort(), `${tagName}: members`).toEqual([...new Set(declared)].filter((name) => !forTheBrowser.includes(name)).sort())
       // Each attribute and its property point to each other.
       expect(members.filter((member) => member.attribute).map(({ name, attribute }) => [attribute, name]), `${tagName}: settings`).toEqual(attributes.map(({ name, fieldName }) => [name, fieldName]))
-      expect(events.map(({ name }) => name).sort(), `${tagName}: events`).toEqual([...new Set([...source.matchAll(/\.send(?:<.*?>)?\('(ubc-\w+)'/g)].map((match) => match[1]!))].sort())
+      expect(events.map(({ name }) => name).sort(), `${tagName}: events`).toEqual([...new Set([...source.matchAll(/\.send(?:<.*?>)?\('([a-z]+-\w+)'/g)].map((match) => match[1]!))].sort())
+      // An element of anyone can tell the stage that its room changed.
+      for (const { name } of events) if (name !== 'ubc-refit') expect(name.split('-')[0], `${name}: an event has the prefix of its element`).toBe(tagName.split('-')[0])
     }
   })
 
@@ -149,16 +161,16 @@ test.describe('the files', () => {
     for (const path of all) {
       const html = read(path)
       expect(html, path).not.toContain('"/ui/')
-      const loaded = [...html.matchAll(/<(?:link|script|iframe)\b[^>]*?\s(?:href|src)="([^"]*)"/g), ...(path.endsWith('themes/index.html') ? html.matchAll(/<a\b[^>]*?\shref="([^"]*)"/g) : [])]
+      const loaded = [...html.matchAll(/<(?:link|script|iframe|img)\b[^>]*?\s(?:href|src)="([^"]*)"/g), ...(path.endsWith('themes/index.html') ? html.matchAll(/<a\b[^>]*?\shref="([^"]*)"/g) : [])]
       expect(loaded.length, path).toBeGreaterThan(0)
       for (const [, address] of loaded) expect(existsSync(join(root, new URL(address!, `http://x/${path}`).pathname)), `${path} → ${address}`).toBe(true)
     }
   })
 
-  test('the package holds SKILL.md, GUIDE.md and what README.md points to, and nothing that is for us', () => {
+  test('the package holds SKILL.md, GUIDE.md, EXTRAS.md and what README.md points to, and nothing that is for us', () => {
     const [{ files }] = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: root, encoding: 'utf8' })) as [{ files: { path: string }[] }]
     const inside = files.map(({ path }) => path)
-    expect([...new Set(inside.map((path) => path.split('/')[0]))].sort()).toEqual(['GUIDE.md', 'LICENSE', 'README.md', 'SKILL.md', 'custom-elements.json', 'dist', 'docs', 'package.json'])
+    expect([...new Set(inside.map((path) => path.split('/')[0]))].sort()).toEqual(['EXTRAS.md', 'GUIDE.md', 'LICENSE', 'README.md', 'SKILL.md', 'custom-elements.json', 'dist', 'docs', 'package.json'])
     for (const file of ['README.md', 'docs/themes.html']) {
       const paths = [...read(file).matchAll(/(?:node_modules\/ubc-web-components\/|\]\()([\w./-]+)/g)].map((match) => match[1]!)
       expect(paths.length).toBeGreaterThan(0)
@@ -166,7 +178,8 @@ test.describe('the files', () => {
     }
     // An agent that has only the text of SKILL.md learns the name of the other guide there, one time.
     expect(read('SKILL.md').split('GUIDE.md')).toHaveLength(2)
-    for (const file of forAgents) expect(read('README.md')).toContain(`](${file})`)
+    expect(faultsOfSkill(read('SKILL.md'), extras)).toEqual([])
+    for (const file of [...forAgents, 'EXTRAS.md']) expect(read('README.md')).toContain(`](${file})`)
   })
 
   test('each page installs the package by its name, and the lock file has its version', () => {
@@ -211,43 +224,35 @@ test.describe('the files', () => {
   test('each section of GUIDE.md names all that its element has, and nothing that does not exist', () => {
     /** What an app does not need, and why. */
     const leftOut: Record<string, string> = { 'ubc-refit': 'The elements send it to ubc-stage. An app does not listen for it.' }
-    /** Names of HTML and of JavaScript, and not of an element. */
-    const ofTheWeb = `code class input label legend slot table textarea th thead fieldset disabled checked value scope location autocomplete maxlength form method required
-      data-mark data-sort right partly wrong id event customElements whenDefined then detail null true false Date`.split(/\s+/)
     /** The data of another element, in a section that shows it. */
     const ofAnother: Record<string, string[]> = { 'ubc-stage': ['rows', 'label', 'count'] }
-    const wordsOf = (code: string) => code.match(/(?<![\w-])[A-Za-z][\w-]*/g) ?? []
-    for (const { tagName, attributes, members, events, slots } of coreElements()) {
+    const tags = elements().map(({ tagName }) => tagName)
+    for (const element of coreElements()) {
+      const { tagName } = element
       const section = sections().get(tagName)!
-      const spans = [...section.replace(/```[\s\S]*?```/g, '').matchAll(/`([^`]+)`/g)].map((match) => match[1]!)
-      // The slot with no name has no name to look for. The examples show it.
-      const own = [...attributes, ...members.filter(({ attribute }) => !attribute), ...events, ...slots].map(({ name }) => name).filter(Boolean)
-      const named = new Set(spans.flatMap(wordsOf))
-      expect(own.filter((name) => !named.has(name) && !(name in leftOut)), `${tagName}: the section does not name these`).toEqual([])
-
-      const types = [...attributes, ...members, ...events].flatMap(({ type }) => wordsOf(type?.text ?? ''))
-      const known = new Set([...own, ...types, ...ofTheWeb, ...ofAnother[tagName] ?? [], tagName.replace('ubc-', ''), 'writing', ...elements().map((each) => each.tagName)])
-      // The words in quotes are values, so only the names are left.
-      const names = spans.flatMap((span) => wordsOf(span.replace(/"[^"]*"|'[^']*'/g, '')))
-      expect(names.filter((name) => !known.has(name)), `${tagName}: these do not exist`).toEqual([])
-      for (const [, name, value] of spans.join(' ').matchAll(/([\w-]+)="([^"]*)"/g)) {
-        const type = attributes.find((each) => each.name === name)?.type?.text ?? ''
-        if (type.includes('"')) expect(type, `${tagName} ${name}`).toContain(`"${value}"`)
-        if (name === 'slot') expect(slots.map((each) => each.name), tagName).toContain(value)
-      }
+      expect(notNamed(section, element).filter((name) => !(name in leftOut)), `${tagName}: the section does not name these`).toEqual([])
+      expect(notThere(section, element, [...tags, ...ofAnother[tagName] ?? [], 'writing']), `${tagName}: these do not exist`).toEqual([])
     }
     const real = [...namedValues(), ...elements(), ...elements().flatMap(({ events }) => events)].map((each) => ('tagName' in each ? each.tagName : each.name))
     for (const file of forAgents)
       for (const [name] of read(file).matchAll(/(?<![\w-])(?:--)?ubc-[\w-]+/g)) expect([...real, 'ubc-web-components'], file).toContain(name)
   })
 
-  test('SKILL.md and GUIDE.md are enough alone, and name no other kind of app and no time between updates', () => {
-    for (const file of forAgents) {
+  test('EXTRAS.md has one right section for each extra, and says which extras there are', () => {
+    const text = read('EXTRAS.md')
+    expect(faultsOfExtras(text, elements(), extras, [...namedValues().map(({ name }) => name), 'ubc-web-components'])).toEqual([])
+    const tags = Object.keys(extras).sort()
+    expect(text.split(/^## /m)[0]).toContain(tags.length ? `This version has ${tags.map((tag) => `\`${tag}\``).join(', ')}.` : 'This version has no extras.')
+    expect(text).toContain('customElements.whenDefined')
+  })
+
+  test('SKILL.md, GUIDE.md and EXTRAS.md are enough alone, and name no other kind of app and no time between updates', () => {
+    for (const file of [...forAgents, 'EXTRAS.md']) {
       const text = read(file)
       expect(text, file).not.toMatch(/quiz|feedback|week-\d|sign[- ]?ups?\b|grade[- ]?book|node_modules|docs\/|check-theme|playwright/i)
       expect(text, file).not.toMatch(/\b(?:every|each)\s+(?:[\w.]+\s+)?(?:s|ms|seconds?|milliseconds?|minutes?)\b|setInterval/i)
       expect(text, `${file}: a link, or a page of the docs`).not.toMatch(/\]\(|https?:|(?:app|themes|look|accessibility|index|ubc-\w+)\.html|see (?:above|below)/i)
-      expect(text, `${file}: WCAG 2.2.2`).toContain('Pause button')
+      if (file !== 'EXTRAS.md') expect(text, `${file}: WCAG 2.2.2`).toContain('Pause button')
     }
   })
 
@@ -257,10 +262,9 @@ test.describe('the files', () => {
     // The test of the build puts removed-element.js there for a moment.
     expect(files.filter((path) => !path.endsWith('.d.ts') && path !== 'dist/removed-element.js'))
       .toEqual(['dist/theme.css', ...['ubc', 'node', 'scripts/check-theme', ...others].map((name) => `dist/${name}.js`)].sort())
-    // The core is for what most class pages use. An extra has its own copy of the base, about 2 KB.
     for (const name of ['ubc', ...others]) {
       const script = read(`dist/${name}.js`)
-      expect(gzipSync(script).length, name).toBeLessThan(name === 'ubc' ? 50_000 : 8_000)
+      expect(gzipSync(script).length, name).toBeLessThan(limits[name] ?? 8_000)
       expect(script, name).not.toMatch(/\/\*\*|\bimport\b(?![(.])/) // import() loads an extra, and import.meta is its folder
       expect(script, `${name}: the styles of the elements have no line ends`).not.toMatch(/[{};] *\n +[\w:.&#*]/)
     }
@@ -287,7 +291,7 @@ test.describe('the files', () => {
       for (const [, list] of html.matchAll(/<ol.*?>([\s\S]*?)<\/ol>/g)) for (const [, step] of list!.matchAll(/<li>([\s\S]*?)<\/li>/g)) check(path, asWords(step!), 20)
       for (const [, , part] of html.matchAll(/<(p|li|td|dd|h\d)\b[^>]*>([\s\S]*?)<\/\1>/g)) check(path, asWords(part!), 25)
     }
-    for (const path of words)
+    for (const path of [...words, 'CREATING.md', 'AGENTS.md'])
       for (const line of read(path).replace(/^---[\s\S]*?---|```[\s\S]*?```/g, '').split(/\n\n|\n(?=[-|\d#])/))
         for (const cell of line.split('|')) check(path, cell.replace(/`[^`]+`/g, 'CODE').replace(/\]\([^)]*\)/g, ']'), /^\s*\d+\. /.test(line) ? 20 : 25)
     expect(long).toEqual([])
@@ -297,11 +301,14 @@ test.describe('the files', () => {
 test('the parts and the slots of each element are the ones in the reference', async ({ page }) => {
   await visit(page, 'examples/app/smallest.html')
   for (const { tagName, slots, cssParts } of elements()) {
-    const found = await page.evaluate((tag) => {
+    const found = await page.evaluate(async (tag) => {
       const element = document.createElement(tag) as HTMLElement & { rows?: unknown }
       if (tag === 'ubc-chart') element.rows = [{ label: 'One', count: 1 }] // it makes the parts of a row only for a row
       if (tag === 'ubc-cards') Object.assign(element, { items: [{ id: '1', text: 'One' }] })
       document.body.append(element)
+      // The core now loads the script of an extra.
+      const late = new Promise<never>((_, fail) => setTimeout(() => fail(new Error(`Nothing defines <${tag}>. The script that src/extras.ts gives for it calls define().`)), 10_000))
+      await Promise.race([customElements.whenDefined(tag), late])
       return new Promise<{ slots: string[]; parts: string[] }>((done) => setTimeout(() => {
         const all = [...element.shadowRoot!.querySelectorAll<HTMLElement>('*')]
         done({ slots: all.filter((each) => each.localName === 'slot').map((each) => (each as HTMLSlotElement).name), parts: all.flatMap((each) => [...each.part]) })
@@ -365,6 +372,13 @@ const showAll = async (page: Page) => {
   await page.evaluate(() => { for (const frame of document.querySelectorAll('iframe')) frame.loading = 'eager' })
   await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('iframe')].every((frame) =>
     frame.contentDocument?.readyState === 'complete' && frame.contentWindow!.location.href !== 'about:blank'))).toBe(true)
+  // WebKit gives no frame to an example that is off the screen, so an extra in it draws when a person comes there.
+  for (const frame of page.mainFrame().childFrames()) {
+    if (!(await extrasReady(frame))) continue
+    await (await frame.frameElement()).scrollIntoViewIfNeeded()
+    await settle(frame)
+  }
+  await page.evaluate(() => scrollTo(0, 0))
   await settle(page)
 }
 
