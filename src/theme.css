@@ -61,6 +61,9 @@ Layer 2: shared parts
 Layer 3: one element
   --ubc-header-background | light-dark(var(--ubc-color-text), var(--ubc-color-surface)) | The header of ubc-app.
   --ubc-header-text | light-dark(var(--ubc-color-page), var(--ubc-color-text)) | The words, links and focus ring in the header.
+  --ubc-header-height | 4rem | The least height of the header. On a phone the default is 3.5rem. The header grows when its words need more.
+  --ubc-bar-background | var(--ubc-header-text, light-dark(var(--ubc-color-page), var(--ubc-color-text))) | The app's own thing in the header, with bar-look="filled" or "block".
+  --ubc-bar-text | var(--ubc-header-background, light-dark(var(--ubc-color-text), var(--ubc-color-surface))) | The words and the focus ring of that thing.
   --ubc-side-width | 16rem | The width of the column of ubc-app layout="side".
   --ubc-side-background | var(--ubc-color-surface) | The background of the column.
   --ubc-side-text | var(--ubc-color-text) | The words, links and focus ring in the column.
@@ -526,6 +529,38 @@ An element sets these values for the elements inside it. Read them, and do not s
   :is(ubc-app:defined > a[slot="nav"], ubc-app:defined > [slot="nav"] a):focus-visible { outline-color: var(--ubc-header-text, light-dark(var(--ubc-color-page), var(--ubc-color-text))) }
   :is(ubc-app > a[slot="nav"], ubc-app > [slot] a)[aria-current]:not([aria-current="false"]) { font-weight: 800; text-decoration-thickness: 4px }
 
+  /* The app's own thing in the header of ubc-app: words, a link or a button. */
+  ubc-app:defined > [slot="bar"] { max-inline-size: 100%; margin: 0; font-weight: 700 }
+  ubc-app:defined > :is(a, button)[slot="bar"], ubc-app:defined > [slot="bar"] :is(a, button) {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+    margin: 0;
+    color: inherit;
+    text-underline-offset: 0.3em;
+  }
+  ubc-app:defined > button[slot="bar"], ubc-app:defined > [slot="bar"] button { padding: 0 0.875rem; border: 2px solid; background: none }
+  :is(ubc-app:defined > [slot="bar"], ubc-app:defined > [slot="bar"] *):focus-visible { outline-color: var(--ubc-header-text, light-dark(var(--ubc-color-page), var(--ubc-color-text))) }
+  ubc-app:defined:not([bar-look="filled"], [bar-look="block"]) > [slot="bar"]:not(button, :has(button)) {
+    padding-inline-start: 1.25rem;
+    border-inline-start: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  }
+  ubc-app:state(phone):not([bar-look="filled"], [bar-look="block"]) > [slot="bar"]:not(button, :has(button)) { padding-inline-start: 0.75rem }
+  ubc-app:defined:is([bar-look="filled"], [bar-look="block"]) > [slot="bar"] {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.375rem 0.875rem;
+    border: 1px solid transparent; /* forced colours show it */
+    border-radius: 99rem;
+    background: var(--ubc-bar-background, var(--ubc-header-text, light-dark(var(--ubc-color-page), var(--ubc-color-text))));
+    color: var(--ubc-bar-text, var(--ubc-header-background, light-dark(var(--ubc-color-text), var(--ubc-color-surface))));
+  }
+  ubc-app:defined:is([bar-look="filled"], [bar-look="block"]) > [slot="bar"] :is(a, button) { margin-block: calc(-0.375rem - 1px); padding: 0; border: 0 } /* it is as high as the shape */
+  ubc-app:defined[bar-look="block"] > [slot="bar"] { align-self: stretch; margin-block: calc(-1 * var(--ubc-space-2)); padding: 0 1.25rem; border-radius: 0 }
+  ubc-app:state(phone)[bar-look="block"] > [slot="bar"] { margin-block: -0.375rem; padding-inline: 0.75rem }
+  :is(ubc-app:defined:is([bar-look="filled"], [bar-look="block"]) > [slot="bar"], ubc-app:defined:is([bar-look="filled"], [bar-look="block"]) > [slot="bar"] *):focus-visible { outline-color: currentColor; outline-offset: -5px }
+  @media print { ubc-app:defined > [slot="bar"][slot] { background: none; color: inherit } }
+
   /* A group of links in ubc-app: an element that holds a heading and links. */
   ubc-app > :is(ul, ol)[slot="nav"], ubc-app > :is([slot="nav"], nav[slot]) :is(ul, ol) { margin: 0; padding: 0; list-style: none }
   ubc-app > [slot="nav"] :is(h2, h3) { margin: 0; font-size: var(--ubc-text-s); letter-spacing: normal; line-height: 1.25 }
@@ -577,7 +612,7 @@ An element sets these values for the elements inside it. Read them, and do not s
     line-height: 1.2;
   }
   @media print { ubc-app:not(:defined)::before { border-block-end: 1px solid var(--ubc-color-line); background: none; box-shadow: none; color: var(--ubc-color-text) } }
-  ubc-app:not(:defined) > a[slot="nav"] { margin-inline-end: var(--ubc-space-4) }
+  ubc-app:not(:defined) > :is(a[slot="nav"], [slot="bar"]) { margin-inline-end: var(--ubc-space-4) }
   ubc-app:not(:defined) > [slot="nav"] + :not([slot]) { margin-block-start: var(--ubc-space-4) }
   ubc-app:not(:defined) > :is([slot="nav"]:not(a), [slot="aside"]) { margin-block-start: var(--ubc-space-4) }
   ubc-app:not(:defined) > :not([slot="footer"]) + [slot="footer"] { margin-block-start: var(--ubc-space-5) }
