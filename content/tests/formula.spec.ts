@@ -19,11 +19,13 @@ const tex = String.raw
 const html = async (source: string, options = block) => {
   const { html, ok, warnings } = await draw('formula', source, options)
   expect({ source, ok, warnings }).toEqual({ source, ok: true, warnings: [] })
+  await render(source, options.block) // `draw` hides an error of ours, and this does not
   expect(html).not.toMatch(/&(?!(amp|lt|gt|quot|#39);)|<span[^>]*><\/span>/)
   expect(notAllowed(html)).toEqual([])
   return html
 }
 const message = async (source: string, options = block) => {
+  await render(source, options.block)
   const { html, ok, message, warnings } = await draw('formula', source, options)
   expect({ source, ok, warnings, faults: notAllowed(html) }).toEqual({ source, ok: false, warnings: [], faults: [] })
   return message
@@ -67,7 +69,7 @@ test.describe('on a server', () => {
     expect(textsOf(await html(tex`\begin{align} a &= b \nonumber \\ c &= d \notag \label{eq:x} \end{align}`), 'mi|mo|mn|mtext').join('')).toBe('a=bc=d')
     // Not an environment: a new line, and words after a %.
     expect(textsOf(await html(tex`a \\begin{align}`), 'mi').join('')).toBe('abeginalign')
-    expect(textsOf(await html('a % \\tag{1} \\begin{align}\n+ b'), 'mi|mo').join('')).toBe('a+b')
+    expect(textsOf((await render('a % \\tag{1} \\begin{align}\n+ b')).html, 'mi|mo').join('')).toBe('a+b')
   })
 
   test('a tag gives the number, and is not drawn', async () => {
@@ -125,6 +127,11 @@ test.describe('on a server', () => {
     expect(await html(tex`\begin{matrix}a\\b\end{matrix}`)).not.toContain('padding-top')
   })
 
+  test('a nuclear reaction with five isotopes is common, and draws', async () => {
+    const all = await html(tex`\ce{^{235}_{92}U + ^{1}_{0}n -> ^{141}_{56}Ba + ^{92}_{36}Kr + 3^{1}_{0}n}`)
+    expect(textsOf(all, 'mn').join(' ')).toBe('92 235 0 1 56 141 36 92 3 0 1')
+  })
+
   test('240 fractions in each other, and what makes much from little, end in under 250 ms', async () => {
     await html(tex`\frac{a}{b} + \ce{H2O}`)
     const nest = (start: string, end: string, times: number, inside = 'x') => start.repeat(times) + inside + end.repeat(times)
@@ -133,6 +140,7 @@ test.describe('on a server', () => {
       'cancelto': nest(tex`\cancelto1{`, '}', 100), 'llap': nest(tex`\llap{`, '}', 200), 'mathclap': nest(tex`\mathclap{`, '}', 150),
       'a wide row and many rows': tex`\begin{matrix}` + '&'.repeat(900) + '\\\\'.repeat(500) + tex`\end{matrix}`,
       'units over units': `\\pu{${'m//s '.repeat(300)}}`, 'chemistry in chemistry': nest(tex`\ce{^{`, '}A}', 200), 'units in units': nest(tex`\pu{`, '}', 300),
+      'comments after a number': `a \\tag{1}${' %'.repeat(900)}\nx`, 'spaces after a number': `a \\tag{1}${' \\, '.repeat(450)}x`,
       'isotopes': `\\ce{${'^{227}_{90}Th'.repeat(140)}}`, 'arrows': `\\ce{${'->[a]'.repeat(390)}}`,
     }
     for (const [name, source] of Object.entries(hard)) {
@@ -148,9 +156,15 @@ test.describe('on a server', () => {
   test('parts inside each other have a limit, because a browser is slow with them', async () => {
     const nest = (start: string, times: number) => `${start.repeat(times)}x${'}'.repeat(times)}`
     const deep = 'It has too many parts inside each other.'
-    for (const source of [nest(tex`\frac1{`, 240), nest(tex`\dfrac1{`, 13), nest(tex`\cfrac1{`, 13), nest(tex`\sqrt{`, 60), nest(tex`\overline{`, 60)])
+    for (const source of [nest(tex`\frac1{`, 240), nest(tex`\dfrac1{`, 9), nest(tex`\cfrac1{`, 9), nest(tex`\sqrt{`, 40), nest(tex`\overline{`, 40)])
       expect(await message(source)).toBe(deep)
-    for (const source of [nest(tex`\dfrac1{`, 12), nest(tex`\sqrt{`, 40), nest('x^{', 20)]) await html(source)
+    for (const source of [nest(tex`\dfrac1{`, 8), `\left(${nest(tex`\cfrac{1}{1+`, 8)}\right)`, nest(tex`\sqrt{`, 30), nest('x^{', 15)]) {
+      // Three tags of ours can stand around it, and notAllowed takes 40 in all.
+      let deepest = 0
+      let depth = 0
+      for (const [, end] of (await html(source)).matchAll(/<(\/?)m/g)) deepest = Math.max(deepest, end ? depth-- : ++depth)
+      expect(deepest).toBeLessThanOrEqual(37)
+    }
   })
 
   test('a character that a source cannot have does not come back through a command', async () => {
@@ -208,9 +222,85 @@ test.describe('on a server', () => {
     expect(await html(tex`\begin{align}a\label{attributes}&=b\end{align}`)).not.toMatch(/ id=|attributes"/)
   })
 
-  test('each class that a drawing can have has a rule', () => {
+  test('negative spaces do not carry words far to the left', async () => {
+    const back = (all: string) => [...all.matchAll(/ubc-m-margin-left-(\d)-(\d+)em/g)].reduce((sum, [, whole, part]) => sum + Number(`${whole}.${part}`), 0)
+    const words = tex`\text{EXAM CANCELLED}`
+    for (const source of [
+      `x${tex`\char"2061\!`.repeat(120)}${words}`, `x${(tex`\vphantom{aaaa}` + tex`\!`.repeat(6)).repeat(30)}${words}`, `x${(tex`\mathrlap{\phantom{aaaa}}` + tex`\!`.repeat(6)).repeat(30)}${words}`,
+      `x${(tex`\phantom{aaaa}` + tex`\!`.repeat(6)).repeat(30)}${words}`, `x${(tex`\mathrlap{ab}` + tex`\!`.repeat(6)).repeat(30)}${words}`, `x${tex`\!`.repeat(30)}${`aaaa${tex`\!`.repeat(6)}`.repeat(20)}`,
+      `x${tex`\text{\char"301}\!`.repeat(60)}${words}`,
+    ]) {
+      const { html, mistake } = await render(source)
+      expect({ source, mistake }).toEqual({ source, mistake: undefined })
+      expect(back(html), source).toBeLessThanOrEqual(1.001)
+    }
+    // Four lines above each other are as wide as one.
+    expect(back((await render(`x${(tex`\substack{a\\a\\a\\a}` + tex`\!`.repeat(5)).repeat(20)}`)).html)).toBeLessThan(8)
+    expect(back(await html(tex`a\!b\!c\!d\!e\!f\!g\!h\!i\!j`))).toBeCloseTo(1.5, 1)
+  })
+
+  test('large letters make a move larger', async () => {
+    const moved = 'has a move that we ignore, because it can put a part over other words.'
+    for (const source of [tex`\mathrlap{\Huge{\Huge{\Huge{\text{EXAM}}}}}`, tex`\smash{\Huge A}`, tex`\smash{\Huge{\Huge{\Huge A}}}`, tex`\raisebox{1em}{\Huge{\Huge{A}}}`, tex`\Huge{\Huge{\Huge{\raisebox{1em}{A}}}}`, tex`\Huge \smash{A}`, tex`\smash{\Huge\big(}`])
+      expect({ source, warnings: (await draw('formula', source, block)).warnings.filter((each) => !each.startsWith('has a size')) }).toEqual({ source, warnings: [moved] })
+  })
+
+  test('small letters make a move smaller, so common maths keeps its moves', async () => {
+    expect(await html(tex`\cancelto{-12.5}{x}`)).toMatch(/<mpadded width="0.1px"><mrow><mo[^>]*>−/)
+    expect(await html(tex`\sum_{\mathclap{1\le i\le j\le n-1}}`)).toContain('<mpadded lspace="-0.5width" width="0.1px"')
+    expect(await html(tex`\sqrt{\smash[b]{\frac{a}{b}}}`)).toContain('<mpadded depth="0px">')
+    expect(await html(tex`\smash{\frac12}`)).toContain('<mpadded height="0px" depth="0px">')
+  })
+
+  test('a diagram of arrows has its labels beside them', async () => {
+    const all = await html(tex`\begin{CD}A@>f>>B\\@VaVV@VVbV\\C@>>g>D\end{CD}`)
+    expect(textsOf(all, 'mi|mo').join(' ')).toBe('A → f B a ↓ ↓ b C → g D')
+    expect(all).toContain('class="tml-shift-left"')
+    // A long label has its own place.
+    const { html: long, warnings } = await draw('formula', tex`\begin{CD}A\\@V\text{the exam is cancelled}VV\\B\end{CD}`, block)
+    expect(warnings).toHaveLength(1)
+    expect(long).not.toContain('tml-shift-left')
+  })
+
+  test('where to put the lines of aligned is not maths', async () => {
+    for (const place of 'tbc') for (const [name, count] of [['aligned', ''], ['gathered', ''], ['alignedat', '{1}']])
+      expect(textsOf(await html(`\\begin{${name}}[${place}]${count}a\\end{${name}}`), 'mi|mo').join('')).toBe('a')
+    expect(textsOf(await html(tex`\begin{matrix}[t]\end{matrix}`), 'mi|mo').join('')).toBe('[t]')
+    expect(await html(tex`\verb|\begin{aligned}[t]|`)).toContain(tex`\begin{aligned}[t]</mtext>`)
+  })
+
+  test('what stands around a tag does not matter', async () => {
+    const same = async (source: string, number: string, as: string) => expect({ source, ...(await render(source)) }).toEqual({ source, ...(await render(as)), number })
+    await same(tex`a=b\ \tag{1}`, '1', 'a=b\\ ')
+    expect((await render('a=b\\ ')).mistake).toBeUndefined()
+    for (const after of [' ', '\\ ', tex`\quad`, tex`\qquad `, '\\\\', '\\\\ ', tex`\, `, '~']) await same(`a=b \\tag{1}${after}`, '1', 'a=b')
+    await same(tex`\begin{align}a&=b \tag{1} \\ \end{align}`, '1', tex`\begin{align}a&=b \end{align}`)
+    for (const [tag, number] of [['(1)-(2)', '(1)-(2)'], ['(2.2)', '2.2'], ['(2(a))', '2(a)'], ['2(a)', '2(a)']]) expect((await render(`a \\tag{${tag}}`)).number).toBe(number)
+    expect(await message(tex`a \tag{1} \quad b`)).toBe(tex`A number goes at the end, as \tag{2.2}.`)
+  })
+
+  test('a % that hides words gives a warning', async () => {
+    const hides = 'has a "%" that hides the rest of its line. Write \\% for a per cent sign.'
+    for (const source of ['P = 50% - 3', 'a % words\n+ b', tex`\text{50% off` + '\n}', tex`a \tag{1} % words`]) expect({ source, warnings: (await render(source)).warnings }).toEqual({ source, warnings: [hides] })
+    for (const source of [tex`P = 50\% - 3`, 'a %\n + b', 'a %', tex`\verb|50% a|`]) await html(source)
+  })
+
+  test('each class that a drawing can have has a rule', async () => {
     expect(mathStyles).not.toMatch(/@font-face|counter|url\(|\bbody\b|#[0-9a-f]{3}|:root/)
-    expect(mathStyles.match(/math \[class\]\.ubc-m-[\w-]+ \{ [^{}]+ \}/g)!.length).toBeGreaterThan(50)
+    const all = [...equations.map(({ tex }) => tex), tex`\begin{CD}A@>f>>B\\@VaVV@VVbV\\C@>>g>D\end{CD}`, tex`\cancelto{0}{x+1}\cancelto{0}{x}\bcancel{a}\xcancel{a}\sout{a}\fbox{a}\fcolorbox{red}{white}{a}\colorbox{red}{a}`,
+      tex`\phase{3}\angl{n}\longdiv{1}\textcircled{a}`, tex`\underline{a}\overline{a}\widehat{a}\widehat{ab}\widehat{abc}\widehat{abcdef}\widetilde{ab}\widetilde{abcd}\widetilde{abcdefgh}`,
+      tex`\acute{f}\tilde{F}\hat{p}\hat{x}\dot{F}\dot{p}\dot{x}\vec{x}\vec{p}\vec{F}\vec{1}\bar{1}\dot{1}\AA`, tex`\mathcal{L}\mathscr{L}\mathit{12}\pmb{\alpha}\boldsymbol{x}\vectorunit{a}`, tex`\llap{/}D\mathrlap{/}D\mathclap{/}D\reflectbox{a}\rule{1em}{1em}\not{ab}`,
+      tex`a'b''F'p'x_{\not{ab}}\!\negmedspace\negthickspace`, tex`\begin{smallmatrix}1&2\end{smallmatrix}\substack{a\\b}`, tex`\begin{multline}a\\b\\c\end{multline}`, tex`\bordermatrix{a&b\cr c&d}`, tex`\sideset{_1^2}{_3^4}\sum`,
+      tex`\textcolor{red}{a}\textcolor{green}{a}\textcolor{blue}{a}\textcolor{orange}{a}`, tex`\ce{A\bond{~-}B\bond{~}C\bond{~=}D\bond{-~-}E}`, tex`\frac{\frac{\frac{\frac12}{3}}{4}}{x^{x^{\frac12}}}`, tex`x\vcentcolon y_{\vcentcolon}`, tex`\hphantom{ab}c`]
+    const found = new Set<string>()
+    for (const source of all) for (const [, names = ''] of ((await render(source)).html ?? '').matchAll(/ class="([^"]*)"/g)) names.split(' ').forEach((name) => found.add(name))
+    const without = [...found].filter((name) => !new RegExp(`\\.${name}(?![\\w-])`).test(mathStyles)).sort()
+    expect(without).toEqual([
+      'tml-mathcal', // the letters of `\mathcal` are right in the font; only `\mathscr` needs another form
+      'tml-phasor-angle', // the slope of `\phase` is a ground of the part around it
+      'tml-wbk-vec', // a sign on a letter that needs no move
+    ])
+    expect(found.size).toBeGreaterThan(80)
   })
 })
 
