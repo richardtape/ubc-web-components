@@ -74,7 +74,7 @@ export async function drawIn(html: string): Promise<string> {
   let parts = 0
   /** The ids that the text has already. They stay. */
   const ids = new Set<string>()
-  const findIds = (html: string) => { for (const [, id = ''] of html.matchAll(/ id="(equation-[^"<>]*)"/g)) ids.add(unescape(id)) }
+  const findIds = (html: string) => { for (const [, , id = ''] of html.matchAll(/\sid\s*=\s*(["']?)(equation-[^"'<>\s]*)\1/gi)) ids.add(unescape(id)) }
   /** The equations that need an id, and the place in `done` for it. */
   const places: { number: string; isWritten: boolean; at: number }[] = []
   for (const found of text.matchAll(elements)) {

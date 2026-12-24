@@ -164,6 +164,9 @@ const longest = 1_000_000
 const longestValue = 20_000
 /** The characters of all markers, times the number of places that draw one. */
 const mostMarks = 1_000_000
+/** The most dashes of a drawing, from the numbers in its shapes: a circle is about seven times its radius. And the most groups with opacity. */
+const mostDashes = 30_000_000
+const mostLayers = 200
 /** How far maths can go up or down, or back, in em of the words around it. The styles cut what is outside its box, so this and the rules for
  * `mpadded` below only keep a wrong equation from a place where nobody can read it. */
 const farthest = 3
@@ -180,8 +183,16 @@ type Open = {
   isFlat: boolean; narrow: { count: number } | undefined
   isMarker: boolean
   fill: string; stroke: string
+  /** How long its dashes are, with the gaps. 0 is a line without dashes. */
+  dash: number
 }
-const outside: Open = { name: '', fractions: 0, size: 1, raised: 0, isHidden: false, isFlat: false, narrow: undefined, isMarker: false, fill: '', stroke: 'none' }
+const outside: Open = { name: '', fractions: 0, size: 1, raised: 0, isHidden: false, isFlat: false, narrow: undefined, isMarker: false, fill: '', stroke: 'none', dash: 0 }
+
+/** The length of dashes and gaps together: 0 for a line without, and NaN for all but plain numbers. */
+const dashOf = (value: string) => (value === 'none' ? 0 : value.split(/[ ,]+/).reduce((sum, each) => sum + (/^(?:\d+\.?\d*|\.\d+)$/.test(each) ? Number(each) : NaN), 0) || NaN)
+/** All numbers in a shape, so a line in it is never much longer. */
+const reachOf = (values: Map<string, string>) => [...values].filter(([each]) => /^(?:d|points|c?[xy]|[xy][12]|r[xy]?|width|height)$/.test(each))
+  .flatMap(([, value]) => value.match(/(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?/gi) ?? []).reduce((sum, each) => sum + Number(each), 0)
 
 /** What is wrong with the values of a shape: what is slow to draw, or makes a page very tall. */
 function faultOfShape(name: string, values: Map<string, string>): string | undefined {
@@ -191,7 +202,6 @@ function faultOfShape(name: string, values: Map<string, string>): string | undef
     if (/(?:^|[^.\d])\d{6}|e\+?(?:[5-9]|\d\d)/i.test(value)) return `a very large number in ${each}`
     if (/^(?:dx|dy|x|y)$/.test(each) && /[ ,]/.test(value.trim())) return `a list in ${each}`
   }
-  if (values.has('stroke-dasharray') && of('stroke-dasharray') !== 'none' && (of('stroke-dasharray').match(/[\d.]+/g) ?? []).reduce((sum, each) => sum + Number(each), 0) < 1) return 'very short dashes'
   const [, , wide = 1, tall = 1] = values.has('viewBox') ? of('viewBox').trim().split(/[ ,]+/).map(Number) : []
   if (values.has('viewBox') && !(of('viewBox').trim().split(/[ ,]+/).length === 4 && wide > 0 && tall > 0)) return 'a wrong viewBox'
   if (name !== 'svg') return
@@ -218,6 +228,10 @@ export function inspect(text: string, kind?: Kind, isPiece = false): { faults: s
   let back = 0
   let inMarkers = 0
   let marks = 0
+  let dashes = 0
+  let layers = 0
+  /** What stands directly in `math`. */
+  let inMath = 0
   /** All words in a row: accents of one tag stand on the letter in the tag before. */
   let row = ''
   const checkWords = (html: string, isAlone: boolean) => {
@@ -233,6 +247,7 @@ export function inspect(text: string, kind?: Kind, isPiece = false): { faults: s
     const inside = open.at(-1)!
     if (between) {
       if (between.includes('>')) faults.add('a ">" that is not written as "&gt;"')
+      if (isPiece && inside.name === 'math') faults.add('words directly in math')
       const isAlone = /^(?:annotation|title|desc)$/.test(inside.name)
       const words = checkWords(between, isAlone)
       if (!isAlone) row += words
@@ -292,6 +307,10 @@ export function inspect(text: string, kind?: Kind, isPiece = false): { faults: s
         own.isMarker = true
       }
       if (own.isMarker) inMarkers += all.length
+      if (values.has('stroke-dasharray')) own.dash = dashOf(values.get('stroke-dasharray')!)
+      if (own.dash !== 0 && (!(own.dash >= 1) || own.isMarker || name === 'text')) faults.add('dashes that are slow to draw')
+      if (own.dash && shapes.has(name)) dashes += (7 * reachOf(values)) / own.dash
+      if (name === 'g' && values.has('opacity')) layers++
       // A class can give a shape its paint.
       own.fill = values.get('fill') ?? (values.has('class') ? '' : own.fill)
       own.stroke = values.get('stroke') ?? (values.has('class') ? '' : own.stroke)
@@ -299,6 +318,10 @@ export function inspect(text: string, kind?: Kind, isPiece = false): { faults: s
       if (shapes.has(name) && !own.isHidden && !(own.fill === 'none' && own.stroke === 'none')) isEmpty = false
     }
     if (drawing?.tags === math) {
+      // The styles cut maths at its box and a margin in the size of its letters. So its letters have the size of the words around it, and
+      // all of it stands in one box.
+      if (/^(?:math|semantics)$/.test(name) && values.has('mathsize')) faults.add('a size on the box of maths')
+      if (isPiece && inside.name === 'math' && (name !== 'semantics' || ++inMath > 1)) faults.add('more than one semantics in math')
       /** A line of a chemical bond stands in a box with no width. A thin one hides nothing. */
       let isThin = values.has('width') && values.has('height')
       for (const [each, value] of values) {
@@ -331,6 +354,7 @@ export function inspect(text: string, kind?: Kind, isPiece = false): { faults: s
   if (open.length > 1) faults.add(`a tag that is not closed: ${open.at(-1)!.name}`)
   if (withoutHarm(row) !== row) faults.add(harm)
   if (marks * inMarkers > mostMarks) faults.add('markers with too many parts')
+  if (dashes > mostDashes || layers > mostLayers) faults.add('a drawing that is slow to draw')
   return { faults: [...faults], isEmpty }
 }
 

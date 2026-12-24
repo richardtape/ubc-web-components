@@ -68,7 +68,7 @@ test.describe('7 and 8. what a renderer returns', () => {
     expect(await ok('diagram', svg(`<g id="ubc-a">${line}</g>`))).toBe(false)
     expect(await ok('diagram', svg(`<defs><marker id="ubc-dia-1">${line}</marker></defs><path class="ubc-dia-arrow" d="M0 0" marker-end="url(#ubc-dia-1)"/>`))).toBe(true)
     expect(await ok('molecule', svg(`<g class="ubc-mol-bond" id="ubc-mol-1">${line}</g>`))).toBe(true)
-    expect(await ok('formula', '<math class="tml-display"><mi class="ubc-m-red tml-vec">x</mi></math>')).toBe(true)
+    expect(await ok('formula', '<math class="tml-display"><semantics><mi class="ubc-m-red tml-vec">x</mi></semantics></math>')).toBe(true)
   })
 })
 
