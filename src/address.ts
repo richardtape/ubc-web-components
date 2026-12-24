@@ -96,6 +96,14 @@ export function link(words: Part[], address: string, href: string | undefined, a
 
 // ---- What stands beside a link
 
+/** A text without the marks of a sentence around it. An expression for the end would try again from each mark of a long row. */
+function withoutMarks(text: string): string {
+  let [start, end] = [0, text.length]
+  while (start < end && /[("'“‘«[<*_~]/.test(text[start]!)) start++
+  while (end > start && /[.,;:!?"'”’»)\]…>*_~]/.test(text[end - 1]!)) end--
+  return text.slice(start, end)
+}
+
 /** A link with no words of ours after it. `touched` shows when it is a part of another address, and `waiting` while nobody can know.
  * `address` is the address that its words show, when they are its own. */
 export type Bare = { touched: Part[]; waiting: Part[]; address: string | undefined }
@@ -139,7 +147,7 @@ export function linksInstead(kids: Part[], bare: Map<Part, Bare>, open: boolean)
       if (!other) continue
       const { address, touched, waiting } = other
       // Marks around an address belong to the sentence.
-      const isOwn = address !== undefined && !links[1] && all.replace(/^[("'“‘«[<*_~]+|[.,;:!?"'”’»)\]…>*_~]+$/g, '') === address.replace(/[.,;:!?"')\]>*_~]+$/, '')
+      const isOwn = address !== undefined && !links[1] && withoutMarks(all) === withoutMarks(address)
       if (address === undefined ? isAddress : !isOwn) instead.set(link, touched)
       else if (isWaiting) instead.set(link, waiting)
     }
