@@ -1,13 +1,25 @@
 // Builds dist/. It builds in a folder of its own, then moves each file into place, then removes the old files.
 // So dist/ holds only this build, and a test or a server that reads dist/ at the same time always finds each file.
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, globSync, mkdirSync, mkdtempSync, renameSync, rmSync } from 'node:fs'
+import { copyFileSync, globSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { buildSync } from 'esbuild'
+import { build, buildSync, type Plugin } from 'esbuild'
 
 const root = join(import.meta.dirname, '..')
 const dist = join(root, 'dist')
 const files = (folder: string) => globSync('**/*', { cwd: folder, withFileTypes: true }).filter((entry) => entry.isFile()).map((entry) => join(entry.parentPath, entry.name).slice(folder.length + 1))
+
+/** Takes the comments and the line ends out of the styles of the elements, which esbuild leaves in: it sees only a string.
+ * It changes nothing else. A space stays where a line ended, because a space can have a meaning in CSS. */
+const smallStyles: Plugin = {
+  name: 'small styles',
+  setup(build) {
+    build.onLoad({ filter: /\/src\/.*\.ts$/ }, ({ path }) => ({
+      loader: 'ts',
+      contents: readFileSync(path, 'utf8').replace(/(?<=(?:[sS]tyles|quietButton) = `)[^`]*(?=`)/g, (css) => css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s*\n\s*/g, ' ')),
+    }))
+  },
+}
 
 // This folder is on the same disk as dist/, so a move is one step.
 const fresh = mkdtempSync(join(root, 'node_modules', '.build-'))
@@ -18,7 +30,8 @@ try {
   // Each script of a page holds everything that it needs, so an old copy in a browser never asks for a file that is gone.
   // To add one, write [its file in src/, its name in dist/]. The oldest browsers here are the ones that the README promises, or older.
   for (const [from, to] of [['index', 'ubc']] as const)
-    buildSync({
+    await build({
+      plugins: [smallStyles],
       entryPoints: [join(root, `src/${from}.ts`)], outfile: join(fresh, `${to}.js`), bundle: true, minify: true, format: 'esm', charset: 'utf8',
       target: ['chrome140', 'edge140', 'firefox140', 'safari18'], logLevel: 'error',
     })
