@@ -29,11 +29,14 @@ export const blocks = { molecule, diagram }
 /** The maths font, as content.css and content.js both name it. */
 export const mathsFont = 'STIX Two Math'
 
+/** It has a name of its own, or content.js would hold `parts` too, which it does not use. */
+const sharedHost = `
+    :host { position: relative }
+  `
+
 /** What every kind has: the box that scrolls, the words, and the message for a wrong source. */
 export const shared: Block = {
-  host: `
-    :host { position: relative }
-  `,
+  host: sharedHost,
   parts: `
     /* The wall: nothing of a drawing paints, or takes a click, outside its own box. safe.ts refuses the tricks that we know, and this holds
        for all others. In a line, maths can go half an em outside its box, for an accent or an italic letter. A clip moves nothing. A box
@@ -65,7 +68,7 @@ export const shared: Block = {
 }
 
 /** The rules that a shadow root has from the start: for a source that waits, and for our message when draw.ts does not load. */
-export const firstStyles = (block?: Block): string => shared.host + (block?.host ?? '') + `
+export const firstStyles = (block?: Block): string => sharedHost + (block?.host ?? '') + `
     .ubc-problem { overflow-wrap: anywhere }
     .ubc-waiting { font-family: var(--ubc-code-font, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace); overflow-wrap: anywhere }
   `

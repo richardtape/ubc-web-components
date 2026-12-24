@@ -238,7 +238,13 @@ for (const place of places) {
         }
         const [line, box, bubble] = [await at(page, 'a', '.ubc-line'), await at(page, 'a', '.ubc-scroll'), await at(page, 'a')]
         if (is === 'wide') expect(line.width).toBeGreaterThan(box.width)
-        else expect(box.width).toBeCloseTo(line.width, 0)
+        else if (look !== 'textbook') expect(box.width).toBeCloseTo(line.width, 0)
+        else {
+          // The room before the maths is as wide as the one after it, so a short equation is in the middle of its box.
+          const math = await at(page, 'a', 'math')
+          expect(math.left - box.left, `${is}, the room before it`).toBeCloseTo(box.right - math.right, 0)
+          expect(box.width - line.width).toBeCloseTo(line.width - math.width, 0)
+        }
         if (is !== 'wide') expect(bubble.width).toBeLessThan(300)
       }
     })
@@ -313,7 +319,7 @@ for (const place of places) {
       }
     })
 
-    test('forced colours keep an edge around board, and have no fade', async ({ page }) => {
+    test('forced colours keep an edge around board, and draw a solid edge at the side that hides more, not a fade', async ({ page }) => {
       await page.emulateMedia({ forcedColors: 'active' })
       await page.setViewportSize({ width: 390, height: 800 })
       await show(page, place, looks.map((look) => equation({ id: look, look, number: '2.3', is: 'wide' })).join(''))
@@ -321,6 +327,21 @@ for (const place of places) {
       for (const look of looks) {
         await markMore(page, look)
         expect([await styleOf(page, look, '.ubc-equation', 'border-top-width'), await styleOf(page, look, '.ubc-scroll', 'mask-image')]).toEqual([look === 'board' ? '1px' : '0px', 'none'])
+      }
+      // The pixels: one line from the top to the bottom, 3 px wide. The test browser changes no colour of the page, so maths over the
+      // black line is dark blue. On the light page, nothing but the line is dark from the top to the bottom.
+      for (const look of looks) {
+        const box = page.locator(`#${look} .ubc-scroll`)
+        const { left, right, top, bottom } = await at(page, look, '.ubc-scroll')
+        const isLine = async (x: number) => (await pixels(page, { x, y: Math.ceil(top) + 1, width: 1, height: Math.floor(bottom - top) - 3 })).every((each) => Math.max(...each) < 80)
+        const edges = async () => [await isLine(Math.ceil(left) + 1), await isLine(Math.floor(right) - 2)]
+        expect(await edges(), `${look}, at the start`).toEqual([false, true])
+        await box.evaluate((each) => { each.scrollLeft = 30 })
+        await markMore(page, look)
+        expect(await edges(), `${look}, between`).toEqual([true, true])
+        await box.evaluate((each) => { each.scrollLeft = 9999 })
+        await markMore(page, look)
+        expect(await edges(), `${look}, at the end`).toEqual([true, false])
       }
     })
 
@@ -531,12 +552,27 @@ for (const place of places) {
       }
     })
 
-    test('print has no fade', async ({ page }) => {
-      await page.setViewportSize({ width: 390, height: 800 })
-      await show(page, place, looks.map((look) => equation({ id: look, look, number: '2.3', is: 'wide' })).join(''))
+    test('on paper nothing is cut and nothing fades, also with no script, and the maths never stands on its number', async ({ page }) => {
+      await page.setViewportSize({ width: 718, height: 800 })
+      await show(page, place, looks.map((look) => equation({ id: look, look, number: '2.3', is: 'endless' }) + equation({ id: `${look}2`, look, number: '2.4', wrong: true })).join(''))
       for (const look of looks) await markMore(page, look)
       await page.emulateMedia({ media: 'print' })
-      for (const look of looks) expect(await styleOf(page, look, '.ubc-scroll', 'mask-image')).toBe('none')
+      for (const look of looks) {
+        expect([await styleOf(page, look, '.ubc-scroll', 'mask-image'), await styleOf(page, look, '.ubc-scroll', 'overflow-x'), await styleOf(page, look, '.ubc-scroll', 'overflow-y')]).toEqual(['none', 'visible', 'visible'])
+        const [maths, number] = [await at(page, look, '.ubc-line'), await at(page, look, '.ubc-number')]
+        expect(maths.width, look).toBeGreaterThan(718)
+        expect(number.right <= maths.left || number.left >= maths.right || number.bottom <= maths.top, look).toBe(true)
+        expect((await at(page, `${look}2`, '.ubc-problem')).right, `${look}, wrong`).toBeLessThanOrEqual(718)
+      }
+    })
+
+    test('the size for paper counts only there', async ({ page }) => {
+      await show(page, place, looks.map((look) => equation({ id: look, look, number: '2.3', is: 'wide' })).join(''))
+      const before = await Promise.all(looks.map((look) => sizeOf(page, look)))
+      await page.locator('.ubc-scroll').evaluateAll((all) => all.forEach((box) => (box as HTMLElement).style.setProperty('--_formula-paper', '10px')))
+      expect(await Promise.all(looks.map((look) => sizeOf(page, look)))).toEqual(before)
+      await page.emulateMedia({ media: 'print' })
+      for (const look of looks) expect(await sizeOf(page, look), look).toBeCloseTo(10, 1)
     })
 
     test('board brings the colour of its words with its ground, and the other looks keep the colour around them', async ({ page }) => {

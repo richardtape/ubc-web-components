@@ -80,6 +80,58 @@ for (const from of froms) {
       expect(errors).toEqual([])
     })
 
+    test('on paper a wide equation is smaller, so that it fits 600 px, and after it all is as before', async ({ page, browserName }) => {
+      const long = Array(3).fill(wide).join(' = ')
+      const body = looks.map((look) => f(wide, ` id="${look}" look="${look}" number="2.3"`) + f(long, ` id="${look}3" look="${look}"`) + f(short, ` id="${look}2" look="${look}" number="2.2"`)).join('')
+        + `<ubc-stage><h1 slot="title">One</h1>${f(wide, ' id="stage" number="2.4"')}</ubc-stage>`
+      // On a phone some looks are smaller, and the paper is wider than the window.
+      await page.setViewportSize({ width: 390, height: 800 })
+      const { errors } = await show(page, from, body)
+      const all = [...looks.flatMap((look) => [look, `${look}2`, `${look}3`]), 'stage']
+      const now = async () => Promise.all(all.map((id) => sizes(page, id)))
+      const left = () => box(page, 'lines3').evaluate((box) => box.scrollLeft)
+      await box(page, 'lines3').evaluate((box) => { box.scrollLeft = 200 })
+      await rest(page)
+      const before = await now()
+      const say = (name: string) => page.evaluate((name) => { dispatchEvent(new Event(name)) }, name)
+      await say('beforeprint')
+      expect(await now(), 'nothing changes on the screen').toEqual(before)
+      expect(await left()).toBe(200)
+      await page.emulateMedia({ media: 'print' })
+      await page.setViewportSize({ width: 718, height: 1000 })
+      const line = (id: string) => box(page, id).evaluate((box) => {
+        const [line, number] = [box.firstElementChild!, box.previousElementSibling].map((each) => each?.getBoundingClientRect())
+        return { width: line!.width, isIn: line!.left >= 0 && line!.right <= innerWidth, isApart: !number || number.right <= line!.left || number.left >= line!.right || number.bottom <= line!.top }
+      })
+      for (const id of all) {
+        const { width, isIn, isApart } = await line(id)
+        expect(width, id).toBeLessThanOrEqual(600.5)
+        if (id.endsWith('3')) expect(width, id).toBeGreaterThan(550)
+        expect(isApart, id).toBe(true)
+        if (id !== 'stage') expect(isIn, id).toBe(true) // the margin and the words of a stage are large, and they are not ours
+      }
+      expect((await sizes(page, 'lines2')).maths, 'maths that fits keeps its size').toBeCloseTo(17.3, 1)
+      await page.emulateMedia({ media: null })
+      await page.setViewportSize({ width: 390, height: 800 })
+      await say('afterprint')
+      await rest(page)
+      expect(await now()).toEqual(before)
+      expect(await page.locator('.ubc-scroll').evaluateAll((all) => all.filter((each) => (each as HTMLElement).style.getPropertyValue('--_formula-paper')).length)).toBe(0)
+      expect(errors).toEqual([])
+      if (browserName !== 'chromium') return
+      // What the browser itself does when it makes a PDF.
+      await page.evaluate(() => {
+        const heard: string[] = []
+        Object.assign(window, { heard })
+        for (const name of ['beforeprint', 'afterprint']) addEventListener(name, () => {
+          const root = document.querySelector('#lines3')!
+          heard.push(`${name} ${!!((root.shadowRoot!.querySelector('.ubc-scroll') ?? root.querySelector('.ubc-scroll')) as HTMLElement).style.getPropertyValue('--_formula-paper')}`)
+        })
+      })
+      await page.pdf({ format: 'A4' })
+      expect(await page.evaluate(() => (window as unknown as { heard: string[] }).heard)).toEqual(['beforeprint true', 'afterprint false'])
+    })
+
     for (const look of looks) test(`${look} on a projector: 2.3 is whole in each place, and nothing goes round`, async ({ page }) => {
       const places = [(html: string) => html, (html: string) => `<h2>${html}</h2><p>Words</p>`, (html: string) => `<p>Words</p><div slot="aside">${html}</div>`]
       for (const [i, put] of places.entries()) {
@@ -171,6 +223,20 @@ for (const from of froms) {
       expect(await refits(page), 'it rests').toBe(before)
     })
 
+    test('on a projector, an equation that is drawn again fits each time', async ({ page }) => {
+      await page.setViewportSize({ width: 1024, height: 768 })
+      await show(page, from, `<ubc-stage><h1 slot="title">One</h1>${f(wide, ' id="a" number="2.3"')}</ubc-stage>`)
+      const first = await sizes(page, 'a')
+      expect(first).toMatchObject({ isWhole: true, more: '' })
+      for (let i = 0; i < 4; i++) {
+        await page.locator('#a').evaluate((each, source) => { (each as HTMLElement & { source: string }).source = source }, wide + ' '.repeat(i + 1))
+        await rest(page)
+        await expect.poll(() => page.locator('#a').evaluate((each) => !!each.shadowRoot!.querySelector('math'))).toBe(true)
+        await rest(page)
+        expect(await sizes(page, 'a'), `drawing ${i + 1}`).toEqual(first)
+      }
+    })
+
     test('an equation that moves to a projector fits there, and has its own size again on a page', async ({ page }) => {
       await page.setViewportSize({ width: 1024, height: 768 })
       await show(page, from, `<ubc-stage><h1 slot="title">One</h1><div id="there"><p>Words</p></div></ubc-stage><div id="here">${f(wide, ' id="a" number="2.3"')}</div>`)
@@ -191,7 +257,8 @@ for (const from of froms) {
       const { said } = await show(page, from, `<label><input type="radio" name="q"> <ubc-formula id="a">a &lt; b</ubc-formula></label><p id="out">Out: </p>`)
       const words = () => page.locator('#a').evaluate((each) => {
         const root = each.shadowRoot!.querySelector('math') ? each.shadowRoot! : each
-        return [...root.querySelectorAll('.ubc-voice')].map((voice) => voice.textContent).concat(root.querySelector('math')!.getAttribute('aria-hidden') ?? 'heard')
+        const math = root.querySelector('math') // a new source takes a drawing of the server away, and the next one comes a moment later
+        return [...root.querySelectorAll('.ubc-voice')].map((voice) => voice.textContent).concat(math ? math.getAttribute('aria-hidden') ?? 'heard' : 'no maths yet')
       })
       const set = (describe: string | null) => page.locator('#a').evaluate((each, describe) => { if (describe === null) each.removeAttribute('describe'); else each.setAttribute('describe', describe) }, describe)
       expect(await words()).toEqual(['a < b', 'true'])
@@ -233,6 +300,27 @@ for (const from of froms) {
     })
   })
 }
+
+for (const from of froms) test(`maths in a control, a legend or the head of a table has words, once, and in a heading it stays maths: ${from}`, async ({ page, browserName }) => {
+  const x = '<ubc-formula>x^2</ubc-formula>'
+  const roles = ['button', 'tab', 'radio', 'checkbox', 'switch', 'option', 'menuitem', 'menuitemradio', 'treeitem', 'link']
+  const around: Record<string, string> = { tab: 'tablist', option: 'listbox', menuitem: 'menu', menuitemradio: 'menu', treeitem: 'tree' }
+  const { said, errors } = await show(page, from, `<fieldset><legend>What is ${x} here?</legend><input type="checkbox" aria-label="z"></fieldset>
+    <table><tr><th scope="col">Of ${x} now</th></tr><tr><td>1</td></tr></table><div role="table"><div role="row"><div role="rowheader">Of ${x} then</div></div></div><h2>The limit of ${x} now</h2>
+    ${roles.map((role) => { const one = `<div role="${role}" tabindex="0" aria-checked="false">Take ${x} now</div>`; return around[role] ? `<div role="${around[role]}" aria-label="${role}">${one}</div>` : one }).join('')}`)
+  await expect(page.locator('math[aria-hidden]')).toHaveCount(roles.length + 3)
+  await expect(page.locator('.ubc-voice')).toHaveCount(roles.length + 3)
+  await expect(page.locator('h2 .ubc-voice, h2 math[aria-hidden]')).toHaveCount(0)
+  for (const tag of ['<legend>', '<th>', ...roles.map((role) => `<div role="${role}">`)]) expect(said.join('\n')).toContain(`stands in a ${tag}. A screen reader`)
+  expect(errors).toEqual([])
+  if (browserName !== 'chromium') return
+  const { nodes } = await (await page.context().newCDPSession(page)).send('Accessibility.getFullAXTree')
+  const named = (role: string) => nodes.filter((node) => !node.ignored && node.role?.value === role).map(({ name }) => String(name?.value).replace(/\s+/g, ' ').trim())
+  expect(named('group')).toContain('What is x^2 here?')
+  expect(named('columnheader')).toEqual(['Of x^2 now'])
+  expect(named('rowheader')).toEqual(['Of x^2 then'])
+  for (const role of roles) expect(named(role), role).toContain('Take x^2 now')
+})
 
 test('an equation that is gone from a projector is not held', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'only Chromium lets a test clear the memory')

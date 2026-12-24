@@ -8,6 +8,7 @@ const lines = {
   columns: 'minmax(3.25em, max-content) minmax(4em, 1fr)', 'columns-small': 'minmax(3em, max-content) minmax(4em, 1fr)',
   'columns-bare': 'minmax(3em, max-content) minmax(4em, 1fr)', // a small window, and no number
   'columns-wrong': 'minmax(3.25em, max-content) minmax(4em, 1fr)', // a message for wrong LaTeX, which starts at the left
+  'columns-paper': 'minmax(3.25em, max-content) minmax(4em, 1fr)',
   size: '1.08em', 'size-small': '1.08em',
   side: '0px', room: '0', // auto puts the box in the middle. The room before the maths is as wide as the one after it, so the maths is there too
   width: 'none',
@@ -27,12 +28,13 @@ const textbook: Look = {
   ...lines, areas: '". eq n"', columns: 'minmax(0px, 1fr) minmax(4em, max-content) minmax(max-content, 1fr)',
   'columns-small': '0px minmax(4em, 1fr) minmax(2.75em, max-content)', 'columns-bare': '0px minmax(4em, 1fr) 0px',
   'columns-wrong': '0px minmax(4em, 1fr) minmax(2.75em, max-content)',
+  'columns-paper': 'minmax(0px, 1fr) max-content minmax(max-content, 1fr)', // with no script, wide maths goes over the edge there, and not over its number
   size: '1.2em', 'size-small': '1.1em',
   side: 'auto', room: '0.75', width: '42.5rem', space: '1.75rem', 'number-side': 'end', 'number-gap': '1em 0px', 'number-gap-small': '0.25em 0px', open: '"("', close: '")"',
 }
 
 const board: Look = {
-  ...lines, areas: '"n" "eq"', columns: 'minmax(4em, 1fr)', 'columns-small': 'minmax(4em, 1fr)', 'columns-bare': 'minmax(4em, 1fr)', 'columns-wrong': 'minmax(4em, 1fr)',
+  ...lines, areas: '"n" "eq"', columns: 'minmax(4em, 1fr)', 'columns-small': 'minmax(4em, 1fr)', 'columns-bare': 'minmax(4em, 1fr)', 'columns-wrong': 'minmax(4em, 1fr)', 'columns-paper': 'minmax(4em, 1fr)',
   size: '1.5em', 'size-small': '1.3em', width: '48rem', space: '1.75rem',
   ground: '100%', padding: '1.1em 1.5em 1.25em', 'padding-small': '1em', edge: '1px',
   'number-width': 'none', 'number-gap': '0px', 'number-gap-small': '0px', 'number-below': '0.25em', word: 'static', 'word-clip': 'none',
@@ -42,7 +44,7 @@ const each = Object.entries({ lines, textbook, board }).map(([name, look]) =>
   [name, Object.entries(look).map(([part, value]) => `--_formula-${part}: ${value}`).join('; ')] as const)
 /** Reads a value of the look. With no look anywhere, it is `lines`. */
 const of = (part: keyof Look) => `var(--_formula-${part}, ${lines[part]})`
-/** On a stage it is larger, and more.ts gives a size in px to maths that is too wide there. */
+/** On a stage it is larger. Maths that is too wide there gets a size in px from fit.ts, and on paper from more.ts. */
 const size = (small: '' | '-small') => `min((var(--ubc-formula-size, ${of(`size${small}`)})) * var(--_formula-scale, 1), var(--_formula-fit, 9999px))`
 /** The words on the ground of a look. With no ground they have the colour around them. */
 const words = `color-mix(in oklab, var(--ubc-color-text, currentColor) ${of('ground')}, currentColor)`
@@ -111,7 +113,22 @@ export const lookStyles: { host: string; parts: string; page: string } = {
     @media (forced-colors: active) {
       .ubc-equation { border: ${of('edge')} solid CanvasText }
     }
-    @media print, (forced-colors: active) { .ubc-equation > .ubc-scroll[data-more] { mask-image: none } }
+    /* A fade is a change of colour, so in forced colours a line stands at the side that hides more. Firefox keeps a gradient only with no
+       adjustment, so the box has none, and the maths in it has its own again. */
+    @media screen and (forced-colors: active) {
+      .ubc-equation > .ubc-scroll[data-more] {
+        forced-color-adjust: none; mask-image: none;
+        background: linear-gradient(CanvasText, CanvasText) left / var(--_formula-start, 0px) 100% no-repeat, linear-gradient(CanvasText, CanvasText) right / var(--_formula-end, 0px) 100% no-repeat;
+        --_formula-fade: 3px;
+      }
+      .ubc-equation > .ubc-scroll[data-more] > .ubc-line { forced-color-adjust: auto }
+    }
+    /* Paper cannot scroll. more.ts makes wide maths smaller there, and with no script it goes over the edge. Its own line is the wall then. */
+    @media print {
+      .ubc-equation:has(> .ubc-scroll) { grid-template-columns: ${of('columns-paper')} }
+      .ubc-equation > .ubc-scroll:is(*, [data-more]) { overflow: visible; mask-image: none }
+      .ubc-equation > .ubc-scroll > .ubc-line { --_formula-fit: var(--_formula-paper, 9999px); clip-path: inset(0) }
+    }
   `,
 
   // Before the script runs, content.css gives an element with a drawing the colour around it. The last rule is stronger, for the ground of `board`.

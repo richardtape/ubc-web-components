@@ -1,7 +1,7 @@
 # ubc-web-components-content
 
 Maths, molecules and diagrams for a class app. It is an optional package beside `ubc-web-components`.
-This page is for the people who build it. The pages for apps come with Task 6 of `plans/2026-12-22-specialist-content.md`.
+This page is for the people who build it. The page for apps is `docs/formula.html`, made from `pages/formula.html`. A new kind gets a page of its own there.
 
 ## How a source becomes a drawing
 
@@ -23,13 +23,19 @@ A server uses `src/index.ts`. A page uses `src/elements.ts`, which is built as `
 
 ## How to add a renderer
 
-Each kind has four places. Change only the ones of your kind.
+Each kind has these places. Change only the ones of your kind.
 
 | Place | What to put there |
 |---|---|
 | `src/<kind>.ts` | `export default` a `Renderer`. The type is in `src/draw.ts`. The build finds the file by its name |
 | `src/styles.ts` | The block `molecule` or `diagram`. `host` is in `content.js`, so keep it short. `parts` comes with `draw-<hash>.js`. Maths has `src/formula-styles.ts` |
+| `src/index.ts` | In `kept`, each attribute of your kind. `drawIn` takes all others away |
 | `tests/<kind>.spec.ts` | Your tests |
+| `examples/<kind>/` | The example pages. Write them in `examples/<kind>/source/`. `scripts/examples.ts` draws them, and `scripts/preview.ts` shows them. Both take every folder there |
+| `scripts/examples.ts` | In `inBrowser`, each page that draws in the browser, such as `formula/tutor.html`. The script does not draw it |
+| `../pages/<kind>.html` | The page for apps |
+| `../scripts/docs.ts` | The kind in `ofContent`, and one line in the menu, beside `formula.html` |
+| `../pages/index.html` | One line in the list "Parts of a class app" |
 | `package.json` | The library, with its exact version, in `devDependencies` |
 
 - The source that you get is clean, not empty, and inside its limit. You test the other limits, such as atoms or boxes.
@@ -112,7 +118,7 @@ A drawing in which nobody sees anything gives "There is nothing to draw."
 - A number has at most 12 letters and digits, with `.`, `-` and `′` after the first one. Any other shows nothing, and warns.
 - `formula()`, `drawIn` and the element write `id="equation-2.2"`, and `data-ubc-id` with the same words beside it. That mark says that we made the `id`. An `id` with no mark is the author's: it stays, and no other equation gets it.
 - Two equations can have one number. The one with the attribute `number` gets the `id` before one with a `\tag`, and then the first in the page. The other one gets none, and warns. `src/numbers.ts` decides this again after each change of an equation.
-- When other code takes our `id` away, the equation gets it back. When other code does that again and again, it comes back at most once in a second. A heading that gets or loses `id="equation-1"` later counts only at the next change of an equation.
+- When other code takes our `id` away, the equation gets it back. When other code does that again and again, it comes back at most once in a second. When other code takes away only the mark `data-ubc-id`, the `id` is the author's from then on: it stays, also when the number changes. A heading that gets or loses `id="equation-1"` later counts only at the next change of an equation.
 - The `id` is there when `ubc-drawn` comes, unless something else in the page still has it. Then the equation can get it a moment later.
 - `formula()` knows only its own equation, and `drawIn` only its own text. So the HTML of two calls can have the same `id` twice. In the page, the element takes the second one away. With no script it stays, and a link goes to the first. Give each equation of a page its own number.
 - When the address asks for an equation that the browser draws later, the page goes to it, unless the reader moved. An app that changes the address with `history.pushState` scrolls by itself, because the browser tells nobody.
@@ -121,10 +127,13 @@ A drawing in which nobody sees anything gives "There is nothing to draw."
 - `src/look-styles.ts` has the three looks. A look is a set of private values, `--_formula-…`, and they inherit. So `look` on one equation and `data-formulas` around many use the same rules, and the nearest one wins.
 - `content.css` has all rules of maths, for the drawings of a server. A shadow root gets them in two parts: `mathStyles` with `formula-<hash>.js`, and the looks and the rules that all kinds share with `draw-<hash>.js`, because `content.js` must stay small.
 - On `ubc-stage` the maths is 1.75 times as large, but not in the aside. Maths that is too wide there gets a smaller size in px from `src/fit.ts`, which comes with `draw-<hash>.js`, not under 24 px, or under the size of the words when they are smaller. After that it scrolls in its box, as on a page. With no script it only scrolls.
+- Paper cannot scroll. At `beforeprint`, `src/more.ts` gives each equation of the page that is wider than about 600 px a size for paper, `--_formula-paper`, and `afterprint` takes it away. Only the rules for print read it. With no script, wide maths goes over the edge of the paper, and we do not cut it.
 
-## Maths in a label, a button, a link or a summary
+## Maths in an element that takes its name from its words
 
 Chrome gives maths no words there, so a choice of a quiz would have no name for a screen reader. The element writes the LaTeX in `ubc-voice`, hides the maths from the screen reader, so that nothing is heard twice, and warns. Write `describe`: LaTeX is hard to listen to. When the maths leaves the label, it takes both away. Its own words have the mark `data-ubc-voice`.
+
+In `src/elements.ts`, `controls` has what a person presses or chooses: `label`, `button`, `a`, `summary`, and the roles of a control, such as `tab` and `option`. `names` has also `legend`, `th` and the roles of a head, which name another thing. In a heading the maths stays maths, because a person reads a heading as part of the page. Its name in a list of headings has no maths then, unless there is a `describe`.
 With no script, or before it, nothing does this. So a server that writes maths in a label needs `describe`.
 
 ## The maths font

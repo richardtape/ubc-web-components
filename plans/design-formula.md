@@ -29,7 +29,8 @@ The nearest one wins, so a page can be `lines` and its key formula `board`. The 
 - **A look changes only where things stand and how large they are.** The maths, the number, the words for a screen reader and the order in which it reads are the same in each.
 - **A number makes a place to link to.** `number="2.2"` gives the element `id="equation-2.2"`, so `<a href="#equation-2.2">equation 2.2</a>` works. `\tag{2.2}` at the end of the LaTeX does the same as `number`.
 - **A theme can adjust any look** with `--ubc-formula-size`, `--ubc-formula-ground` and `--ubc-formula-font`.
-- **Long equations** scroll in their own box. The edge that hides more fades. The number stays in sight.
+- **Long equations** scroll in their own box. The edge that hides more fades. The number stays in sight. The fade needs `content.js`. Without a script the box scrolls, but nothing shows that there is more.
+- **On paper** nothing can scroll, so a wide equation becomes smaller until it fits. This needs `content.js` too. Without a script it goes over the edge of the paper.
 - **Wrong LaTeX** stands where the equation would stand, with its number, so a link to it still works.
 
 ## The ways we looked at
@@ -45,4 +46,4 @@ The nearest one wins, so a page can be `lines` and its key formula `board`. The 
 - The word "Equation" is English in this version.
 
 ## Left out
-Numbers that count by themselves; a list of equations; a visible sentence under an equation; copying; writing maths; a look for maths in a line, which always follows the words around it.
+Numbers that count by themselves; a list of equations; a visible sentence under an equation; copying; writing maths; a look for maths in a line, which always follows the words around it; diagrams of algebra (`\begin{CD}`); commands of one's own (`\newcommand` and `\def`).

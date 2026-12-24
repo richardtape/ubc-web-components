@@ -1,4 +1,4 @@
-// Shows the example pages at http://localhost:5186, or at the port in PORT. Only this computer can reach it.
+// Shows the example pages of every kind at http://localhost:5186, or at the port in PORT. Only this computer can reach it.
 // Build first: `npm run build`, then `node content/scripts/build.ts`. Then run `node content/scripts/preview.ts`.
 import { globSync, readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
@@ -6,7 +6,8 @@ import { createServer } from 'node:http'
 import { join } from 'node:path'
 
 const root = join(import.meta.dirname, '..')
-const pages = join(root, 'examples/formula')
+/** Each kind has a folder in it, so a page is at /formula/quiz.html. */
+const pages = join(root, 'examples')
 const policy = "default-src 'self'; style-src 'self'; script-src 'self'"
 const html = 'text/html; charset=utf-8'
 const types: Record<string, string> = { html, css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8', woff2: 'font/woff2', txt: 'text/plain; charset=utf-8' }
@@ -15,12 +16,12 @@ const plain = /^(?:[\w-]+(?:\.[\w-]+)*\/)*[\w-]+(?:\.[\w-]+)*$/
 
 /** The first page: a link to each example, by its title. */
 function list(): string {
-  const links = globSync('*.html', { cwd: pages }).sort().map((file) =>
+  const links = globSync('*/*.html', { cwd: pages }).sort().map((file) =>
     `<li><a href="/${file}">${/<title>(.*?)<\/title>/.exec(readFileSync(join(pages, file), 'utf8'))?.[1] ?? file}</a></li>`)
   return `<!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Examples of ubc-formula</title><link rel="stylesheet" href="/ui/theme.css"></head>
-<body><main><h1>Examples of ubc-formula</h1>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Examples of the second package</title><link rel="stylesheet" href="/ui/theme.css"></head>
+<body><main><h1>Examples of the second package</h1>
 <ul>
 ${links.join('\n')}
 </ul></main></body>

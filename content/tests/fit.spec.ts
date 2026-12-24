@@ -96,6 +96,20 @@ test('a stage that goes away from its size by itself gets one more fit, and then
   expect(refits()).toBeLessThanOrEqual(first + 5)
 })
 
+test('an equation that is drawn again has no size of ours, and it fits each time', () => {
+  const stage = { width: 940, height: 600, other: 1, all: [{ look: 'lines', wide: 45, high: 4, number: 2, words: 1 }] } satisfies Stage
+  const { boxes, fits, refit } = model(stage)
+  fitOnStage(stage, boxes, refit)
+  const end = fits[0]!
+  expect(end).toBeGreaterThan(0)
+  for (const time of [1, 2, 3]) {
+    fits[0] = 0 // the box is a new one
+    refit()
+    fitOnStage(stage, boxes, refit)
+    expect(fits[0], `drawing ${time}`).toBe(end)
+  }
+})
+
 test('a wider window and a new look fit again', () => {
   const stage: Stage = { width: 940, height: 600, other: 1, all: [{ look: 'lines', wide: 24, high: 4, number: 2, words: 1 }] }
   const small = model(stage)

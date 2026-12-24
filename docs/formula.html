@@ -54,12 +54,13 @@
 <ol>
 <li>In a copy of the repository, run <code>npm ci</code>.</li>
 <li>Run <code>node content/scripts/build.ts</code>. It makes the folder <code>content/dist/</code>.</li>
+<li>In the folder of your app, run <code>npm install &lt;path&gt;/content</code>. For <code>&lt;path&gt;</code>, write the folder of that copy. Then <code>ubc-web-components-content</code> works in your server. Keep the copy where it is, because npm only links to it.</li>
 <li>Serve the core at <code>/ui</code>, and this package at <code>/ui/content</code>. This is for an Express server.</li>
 </ol>
 <pre><code>const app = express()
 app.use('/ui', express.static(assetsDir))
 app.use('/ui/content', express.static(contentDir))</code></pre>
-<ol start="4">
+<ol start="5">
 <li>Put these lines in the <code>head</code> of each page that has maths.</li>
 </ol>
 <pre><code>&lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
@@ -71,6 +72,7 @@ app.use('/ui/content', express.static(contentDir))</code></pre>
 
 <h2 id="smallest">The smallest example</h2>
 <p>Write LaTeX in the element. In a line of words, write nothing more. For maths on a line of its own, write <code>block</code>.</p>
+<p>In HTML, write <code>&amp;lt;</code> for each <code>&lt;</code> in the LaTeX, such as <code>x &amp;lt; y</code>. A browser reads <code>x&lt;y</code> as the start of a tag. The reader then sees a message, and the console names the tag.</p>
 <pre><code>&lt;p&gt;The mean is &lt;ubc-formula&gt;\bar{x} = 6.8&lt;/ubc-formula&gt; hours.&lt;/p&gt;
 &lt;ubc-formula block&gt;\bar{x} = \frac{1}{n} \sum_{i=1}^{n} x_i&lt;/ubc-formula&gt;</code></pre>
 <section class="example">
@@ -304,8 +306,24 @@ answer.append(equation)</code></pre>
 </details>
 </section>
 
-<p>A wide equation scrolls in its own box. A keyboard can reach that box, and its name is its number.</p>
 <p>No person has tried these elements with a real screen reader yet.</p>
+<h3 id="names">Maths in a name</h3>
+<p>Some elements take their name from the words in them. Chrome leaves maths out of such a name. So this package adds words in some of them.</p>
+<ubc-table><table aria-labelledby="names">
+<thead><tr><th scope="col">Where the maths stands</th><th scope="col">What a screen reader gets</th><th scope="col">What to do</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>label</code>, <code>button</code>, <code>a</code>, <code>summary</code>, and an element with the role of a control, such as <code>tab</code>, <code>option</code> or <code>menuitem</code></th><td>The words of <code>describe</code>, or else the LaTeX. The maths itself is hidden from it, so nobody hears it twice.</td><td>Write <code>describe</code>. The console tells you when it is not there.</td></tr>
+<tr><th scope="row"><code>legend</code>, <code>th</code></th><td>The same</td><td>Write <code>describe</code>.</td></tr>
+<tr><th scope="row"><code>h1</code> to <code>h6</code>, <code>caption</code></th><td>The maths itself. The name of the heading or of the table has only the other words.</td><td>Write <code>describe</code> when the name needs the maths. The name then has your words, and a person who reads the heading hears them after the maths.</td></tr>
+<tr><th scope="row"><code>option</code> in a <code>select</code></th><td>Only loose letters, and no maths</td><td>Do not put maths there. Use <a href="ubc-choice.html">ubc-choice</a>.</td></tr>
+</tbody>
+</table></ubc-table>
+<p>This needs <code>content.js</code>. Without it, a name has only the words of <code>describe</code>, and the maths is not hidden.</p>
+
+<h2 id="wide">Wide equations</h2>
+<p>A wide equation scrolls in its own box. The side that hides more fades. In forced colours, a line stands there. A keyboard can reach that box, and its name is its number.</p>
+<p>Paper cannot scroll. So on paper, an equation that is wider than about 600 pixels becomes smaller, and all of it is there.</p>
+<p>The fade, the line and the size on paper need <code>content.js</code>. Without a script, wide maths goes over the edge of the paper.</p>
 
 <h2 id="chemistry">Chemistry</h2>
 <p>Write a formula or a reaction with <code>\ce{…}</code>. Write a unit with <code>\pu{…}</code>. In HTML, write <code>&amp;lt;=&amp;gt;</code> for <code>&lt;=&gt;</code>, and <code>-&amp;gt;</code> for <code>-&gt;</code>.</p>

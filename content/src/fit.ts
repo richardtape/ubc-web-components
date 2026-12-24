@@ -28,8 +28,11 @@ function sizesOf(boxes: HTMLElement[]): string {
   })].join()
 }
 
-/** For each stage, the sizes that need no other fit. */
-const known = new WeakMap<object, Set<string>>()
+/** The size that each box has from us. An equation that is drawn again has a new box, and so none. */
+const fitsOf = (boxes: HTMLElement[]) => boxes.map((box) => box.style.getPropertyValue(fitName)).join()
+
+/** For each stage, how its last fit ended, and the sizes that need no other fit while the boxes still have that one. */
+const known = new WeakMap<object, { fits: string; sizes: Set<string> }>()
 
 /**
  * Makes the maths of a stage fit. `boxes` has all its equations, because each one changes the words, and so the room of the others.
@@ -42,7 +45,8 @@ const known = new WeakMap<object, Set<string>>()
 export function fitOnStage(stage: object, boxes: HTMLElement[], refit: () => void): void {
   const seen = known.get(stage)
   const before = sizesOf(boxes)
-  if (seen?.has(before)) return
+  const isOurs = seen?.fits === fitsOf(boxes)
+  if (isOurs && seen.sizes.has(before)) return
   boxes.forEach(unfit)
   refit()
   for (const share of [0.995, 0.94, 0.88, 0.8]) {
@@ -58,6 +62,7 @@ export function fitOnStage(stage: object, boxes: HTMLElement[], refit: () => voi
     refit()
   }
   const after = sizesOf(boxes)
-  // The same end from other sizes: the page went away from it by itself, and another fit would not help.
-  known.set(stage, seen?.has(after) ? seen.add(before) : new Set([after]))
+  const fits = fitsOf(boxes)
+  // The same end from other sizes, and nobody else changed our fit: the page went away from it by itself, and another fit would not help.
+  known.set(stage, { fits, sizes: isOurs && fits === seen.fits && seen.sizes.has(after) ? seen.sizes.add(before) : new Set([after]) })
 }
