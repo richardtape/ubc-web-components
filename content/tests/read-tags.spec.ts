@@ -26,6 +26,12 @@ test.describe('the words of a person stay words', () => {
     'in a tag that never ends': `<p title="a ${one}`, 'in a comment that never ends': `<!-- ${one}`, 'in a script that never ends': `<script>${one}`,
     'where SVG reads tags': `<svg><style><p title="</style>${one}<img src=x onerror=alert(1)>">a</p></svg>`,
     'after CDATA in SVG': `<svg><![CDATA[ > <p title=" ]]><p title="${one}">`,
+    'where a select reads tags': `<select><title><p title="</title>${one}<img src=x onerror=alert(1)>">`,
+    'where an end of SVG counts for nothing': `<svg><foreignObject><div></svg></div></foreignObject><style><p title="</style>${one}<img src=x onerror=alert(1)>">`,
+    'where an end of maths counts for nothing': `<math><annotation-xml encoding="text/html"><div></math></div></annotation-xml><style><p title="</style>${one}<img src=x onerror=alert(1)>">`,
+    'where noscript leaves SVG open': `<head><noscript><svg></noscript><style><p title="</style>${one}<img src=x onerror=alert(1)>">`,
+    'in a script that holds a script': `<script>q="<!--<script>"</script>${one}</script>`,
+    'directly in SVG': `<svg><text>${one}</text></svg>`, 'directly in maths': `<math>${one}</math>`, 'in a list of choices': `<select><option>${one}</option></select>`,
     'where noscript reads tags or words': `<noscript><p title="</noscript>${one}<img src=x onerror=alert(1)>">a</p>`,
     'after plaintext': `<plaintext>${one}`,
   })) test(name, async () => expect(await drawIn(html)).toBe(html))
@@ -36,6 +42,8 @@ test('what is text gets its drawing, whatever is around it', async () => {
     ['<p title="a > b < c">', '</p>'], ["<p title='\"'>", '</p>'], ['<p a"b>', '</p>'], ['<p a=b"c>', '</p>'], ['<p/a="1"/>', '</p>'], ['<p =a>', '</p>'], ['a < b ', ' c > d'], ['<!-->', ''], ['<!--->', ''], ['<!-- a --!>', ''], ['<!DOCTYPE html>', ''],
     ['</>', ''], ['</ a>', ''], ['<?a>', ''], ['<script>if (a < b) "<p title="</script>', ''], ['<title>a < "b"</title>', ''], ['<svg><title>Chart</title><path d="M0 0"/></svg>', ''], ['<svg></svg><script>a<b"</script>', ''],
     ['<noscript><p>a</p></noscript>', ''], ['<P CLASS="A">', '</P>'],
+    ['<noscript><iframe src="https://a.example/ns.html?id=1" height="0"></iframe></noscript>', ''], ['<noscript><style>.a{display:none}</style></noscript>', ''], ['<svg><style><![CDATA[ .a{fill:red} ]]></style><path d="M0 0"/></svg>', ''],
+    ['<svg class="i"/><script>if (a<b) c="x"</script>', ''], ['<svg><foreignObject><p>', '</p></foreignObject></svg>'], ['<noscript>', '</noscript>'], ['<select><option>a</option></select>', ''], ['<template>', '</template>'],
   ] as const) expect(await drawIn(before + one + after), before).toBe(before + drawn + after)
 })
 
@@ -50,7 +58,10 @@ test('every form of a tag that a browser reads is drawn, and keeps its words', a
 test('the source can have each form of a code, so a prime stays a prime', async () => {
   const wanted = (await drawIn('<ubc-formula>f&#39;(x) &lt; "2"</ubc-formula>'))
   expect(wanted).toContain('f&#39;(x) &lt; &quot;2&quot;')
-  for (const source of ["f'(x) < &quot;2&quot;", 'f&#x27;(x) &#60; &#34;2&#x22;', 'f&#039;(x) &#x3C; "2"', 'f&apos;(x) &lt; "2"', 'f&#X27;(x) &LT; "2"']) expect(await drawIn(`<ubc-formula>${source}</ubc-formula>`), source).toBe(wanted)
+  for (const source of ["f'(x) < &quot;2&quot;", 'f&#x27;(x) &#60; &#34;2&#x22;', 'f&#039;(x) &#x3C; "2"', 'f&apos;(x) &lt; "2"', 'f&#X27;(x) &LT; "2"', 'f&#0000000039;(x) &lt "2"', 'f<!-- -->&#x27;(x) &lt;<!----> "2"']) expect(await drawIn(`<ubc-formula>${source}</ubc-formula>`), source).toBe(wanted)
+  expect(decode('a &Lt; b &Gt; c &#146; &ltx &lt=')).toBe('a &Lt; b &Gt; c \u2019 &ltx &lt=') // &Lt; is another sign, much less than
+  await drawIn('<ubc-formula>a &Lt; b</ubc-formula>')
+  expect(said.join()).toContain('has the code &Lt;')
   expect(decode('&amp;lt; &#0;&#xD800;&#x110000; &eacute; &#43;&#46;')).toBe('&lt; \ufffd\ufffd\ufffd &eacute; +.')
 })
 
@@ -66,13 +77,29 @@ test('it says what it takes away, and what it cannot read', async () => {
   expect(said.join()).toContain('loses style, data-q1, x-on:click in drawIn')
   await drawIn('<ubc-formula>x<y</ubc-formula> a')
   expect(said.join()).toContain('holds <y>, so drawIn leaves it as it is')
-  await drawIn('<ubc-formula>x</ubc-formula><p title="')
-  expect(said.join()).toContain('drawIn stopped before the end')
+  await drawIn('<ubc-formula>x</ubc-formula><p title="<ubc-formula>x</ubc-formula>')
+  expect(said.join()).toContain('stays as source after "<p title=')
+  expect(said.join()).toContain('because a tag has no end')
+  await drawIn('<p><ubc-formula>x</p>')
+  expect(said.join()).toContain('has no end tag')
+  await drawIn('<svg><ubc-molecule>x</ubc-molecule></svg>') // another kind, because each thing is said once
+  expect(said.join()).toContain('<ubc-molecule> is directly in <svg>')
   await drawIn('<ubc-formula>a<br>b</ubc-formula>')
   expect(said.join()).toContain('holds <br>')
   said = []
   expect(await drawIn(drawn + '<ubc-formula></ubc-formula><ubc-formulas>x</ubc-formulas>')).toContain(drawn)
   expect(said).toEqual([])
+})
+
+test('after a place that nobody can read, a number gives no id that can be there twice', async () => {
+  expect(await drawIn('<ubc-formula block number="1">x</ubc-formula><plaintext><h2 id="equation-1">')).not.toContain('data-ubc-id')
+})
+
+test('many wrong sources do not hold a server', async () => {
+  const wrong = '<ubc-diagram>!bad</ubc-diagram>'
+  const html = await drawIn(wrong.repeat(50))
+  expect(html.split('ubc-problem').length - 1).toBeLessThan(25)
+  expect(html.endsWith(wrong)).toBe(true)
 })
 
 test('nobody writes a false line in the log, or fills it', async () => {
@@ -88,7 +115,7 @@ test('a long text costs no more than its length', async () => {
   const n = 1_000_000
   for (const [name, html] of Object.entries({
     'no end tag': `<ubc-formula>${'x'.repeat(n)}`, 'a wrong end tag': `<ubc-formula>${'x'.repeat(n)}</ubc-molecule>`, 'line breaks': `<ubc-formula>${'x'.repeat(n)}<br>y<br>z</ubc-formula>`,
-    'open quotes': '<p a="'.repeat(n / 6), 'comments': '<!---->'.repeat(n / 7), 'comments with no end': '<!--'.repeat(n / 4), 'bogus comments': '<!'.repeat(n / 2), 'signs': '<'.repeat(n), 'starts': '<ubc-formula '.repeat(n / 13), 'attributes': `<ubc-formula${' a'.repeat(n * 4)}>x</ubc-formula>`,
+    'open quotes': '<p a="'.repeat(n / 6), 'comments': '<!---->'.repeat(n / 7), 'comments with no end': '<!--'.repeat(n / 4), 'comments with the other end': '<!----!>'.repeat(n / 8), 'bogus comments': '<!'.repeat(n / 2), 'signs': '<'.repeat(n), 'starts': '<ubc-formula '.repeat(n / 13), 'attributes': `<ubc-formula${' a'.repeat(n * 4)}>x</ubc-formula>`,
     'scripts': '<script></script>'.repeat(n / 17), 'open scripts': '<script>'.repeat(n / 8), 'titles in SVG': `<svg>${'<title>'.repeat(n / 7)}`, 'titles in SVG that end': `<svg>${'<title>a</title>'.repeat(n / 16)}`, 'noscript': '<noscript><p></noscript>'.repeat(n / 24), 'codes': `<p id="${'&#1'.repeat(n / 3)}">`, 'spaces': `<p ${' '.repeat(n)}`,
   })) {
     const start = performance.now()

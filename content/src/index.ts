@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { isOn, makeDraw, ownOf, type Draw, type Kind, type Options, type Renderer, type Result } from './draw.ts'
 import { faultOfLook, faultOfNumber, idOf, lookOf, numberOf, type Look } from './settings.ts'
-import { decode, readTags } from './read-tags.ts'
+import { decode, readTags, unknownCode, wordsIn } from './read-tags.ts'
 import { clean, escape, kinds, longestName, longestWords, partsOf, textOf } from './safe.ts'
 
 export type { Draw, Kind, Look, Options, Result }
@@ -66,6 +66,8 @@ export const diagram = (source: string, options: { name: string; describe?: stri
 
 /** The most tags that `drawIn` adds to one text. */
 const mostPartsInText = 20_000
+/** A source that is wrong gives few tags, but it can take as long as a good one. So it counts as this many. */
+const partsOfFailure: Record<Kind, number> = { formula: 100, molecule: 1000, diagram: 1000 }
 
 /** The attributes that `drawIn` keeps: those that any element of ours can have, and then those of its kind. Every other one goes, with a warning. */
 const common = ['name', 'describe', 'id', 'class', 'lang', 'dir', 'title', 'slot', 'hidden', 'inert', 'translate', 'aria-hidden', 'aria-describedby']
@@ -81,10 +83,12 @@ const quoted = (value: string) => value.replace(/["<>]/g, escape)
  * Draws each of our three elements in a text. An equation with a number gets its `id`, and a look its exact name.
  * The text is HTML that starts outside a tag. What is not one of our elements with only words in it stays as it is, and so does all that is
  * in a comment, in a script, or in the value of an attribute. Of an element that it draws, it keeps the attributes in `kept`.
+ * A server that takes texts from people limits their length before this.
  */
 export async function drawIn(html: string): Promise<string> {
   const text = textOf(html)
-  const { tags, isWhole } = readTags(text)
+  const { tags, stop } = readTags(text)
+  const rest = stop ? text.slice(stop.at) : ''
   const count = { left: mostWarnings }
   const done: string[] = []
   let at = 0
@@ -97,21 +101,26 @@ export async function drawIn(html: string): Promise<string> {
     const kind = kinds.find((each) => tag.name === `ubc-${each}`)
     const close = tags[i + 1]
     const id = decode(tag.attributes.get('id') ?? '')
-    const source = kind && close?.isEnd && close.name === tag.name && !tag.isEnd ? text.slice(tag.end, close.start) : ''
-    // Between two tags there can be a comment. Then it is not only words.
-    const isSource = !!source.trim() && !/<[!?/]/.test(source)
-    if (!kind || !isSource || parts > mostPartsInText) {
-      if (id && !tag.isEnd) ids.add(id)
-      if (kind && isSource) warn(kind, ['is in a text with too many drawings, so the last ones stay as source.'], count)
+    if (id && (!kind || tag.isEnd)) { if (!tag.isEnd) ids.add(id) }
+    if (!kind || tag.isEnd) continue
+    const isPair = !!close?.isEnd && close.name === tag.name
+    const written = isPair ? text.slice(tag.end, close.start) : ''
+    const source = wordsIn(written)
+    const fault = tag.inside ? `is directly in <${tag.inside}>, where a browser shows no drawing. Put it around the <${tag.inside}>, or after it.`
+      : close && close.isEnd && !isPair ? 'has no end tag, so drawIn leaves it as it is.'
       // What a server drew begins with one of these. Any other tag comes from LaTeX such as `x<y`.
-      if (kind && !tag.isEnd && close && !close.isEnd && !['span', 'div', 'math'].includes(close.name)) warn(kind, [`holds <${/^[\w-]{1,20}/.exec(close.name)![0]}>, so drawIn leaves it as it is. In its text, write &lt; for <.`], count)
+      : close && !isPair && !['span', 'div', 'math'].includes(close.name) ? `holds <${/^[\w-]{1,20}/.exec(close.name)![0]}>, so drawIn leaves it as it is. In its text, write &lt; for <.`
+      : source.trim() && parts > mostPartsInText ? 'is in a text with too many drawings, so the last ones stay as source.' : ''
+    if (fault) warn(kind, [fault], count)
+    if (fault || !source.trim()) {
+      if (id) ids.add(id)
       continue
     }
     const settings = new Map(tag.attributes)
     const read = (name: string) => decode(settings.get(name) ?? '')
     const has = (name: string) => settings.has(name) && isOn(read(name))
     const isBlock = has('block')
-    const { html: drawing, warnings, number } = await draw(kind, decode(source), { name: read('name'), describe: read('describe'), brief: has('brief'), block: isBlock, number: read('number') })
+    const { html: drawing, ok, warnings, number } = await draw(kind, source, { name: read('name'), describe: read('describe'), brief: has('brief'), block: isBlock, number: read('number') })
     // An element that was in a page can have an id of ours from there.
     const isOurs = kind === 'formula' && !!id && id === read('data-ubc-id')
     settings.delete('data-ubc-id')
@@ -124,18 +133,22 @@ export async function drawIn(html: string): Promise<string> {
       if (look) settings.set('look', look)
       if (number && (isOurs || !settings.has('id'))) places.push({ number, isWritten: !!numberOf(read('number')), at: done.length + 2 })
     }
+    const code = unknownCode(written)
+    if (code) warnings.push(`has the code ${code}, which drawIn does not know. Write the character itself.`)
     const gone = [...settings.keys()].filter((name) => !kept[kind].includes(name))
     if (gone.length) warnings.push(`loses ${gone.slice(0, 5).join(', ')} in drawIn, which keeps only the attributes that it knows. Put it on an element around this one.`)
     warn(kind, warnings, count)
-    parts += partsOf(drawing)
+    parts += ok ? partsOf(drawing) : partsOfFailure[kind]
     const attributes = [...settings].filter(([name]) => kept[kind].includes(name)).map(([name, value]) => ` ${name}${value && `="${quoted(value)}"`}`)
     done.push(text.slice(at, tag.start), `<ubc-${kind}${attributes.join('')}`, '', '>', drawing, `</ubc-${kind}>`)
     at = close!.end
   }
-  if (!isWhole && kinds.some((kind) => text.includes(`<ubc-${kind}`))) console.warn('drawIn stopped before the end of the text: a tag, a comment or a script in it does not end. What comes after stays as source.')
+  const missed = kinds.find((kind) => rest.toLowerCase().includes(`<ubc-${kind}`))
+  if (stop && missed) warn(missed, [`stays as source after "${rest.slice(0, 40)}", because ${stop.why}.`])
   // The same rule as in src/numbers.ts: the attribute `number` before a \tag, then the first.
   for (const { number, at } of places.sort((a, b) => Number(b.isWritten) - Number(a.isWritten))) {
-    if (ids.has(idOf(number))) warn('formula', [faultOfNumber(number)], count)
+    // After a stop, nobody knows which of the words is an id.
+    if (ids.has(idOf(number)) || rest.includes(idOf(number))) warn('formula', [faultOfNumber(number)], count)
     else done[at] = idAttributes(number)
     ids.add(idOf(number))
   }
