@@ -23,6 +23,11 @@ export type ElementDoc = {
 export type Value = { name: string; default: string; description: string; layer: 'base' | 'shared' | 'element' | 'given' }
 type Module = { path: string; declarations: (Partial<ElementDoc> & { members?: Member[] })[] }
 
+/** A tag is a prefix, a hyphen and a name of one word. `ubc-` is for the elements that we adopted. Until then, an extra has the prefix of the faculty that made it. */
+export const tagShape = /^[a-z]+-[a-z]+$/
+/** The name of an element without its prefix. Its files have this name. */
+export const nameOf = (tagName: string): string => tagName.slice(tagName.indexOf('-') + 1)
+
 const root = join(import.meta.dirname, '..')
 const read = (file: string) => readFileSync(join(root, file), 'utf8')
 const load = createRequire(join(root, 'node_modules/@custom-elements-manifest/analyzer/index.js'))
@@ -43,12 +48,12 @@ export function namedValues(): Value[] {
     })
   const list = css.slice(0, css.indexOf('*/'))
   const parts = ([['shared', 'Layer 2:'], ['element', 'Layer 3:'], ['given', 'An element sets these']] as const).map(([layer, start]) => ({ layer, at: list.indexOf(start) }))
-  const listed = [...list.matchAll(/^\s*(--ubc-[\w-]+) \| (.+?) \| (.+)$/gm)]
+  const listed = [...list.matchAll(/^\s*(--[a-z]+-[\w-]+) \| (.+?) \| (.+)$/gm)]
     .map((match): Value => ({ name: match[1]!, default: match[2]!, description: match[3]!, layer: parts.findLast(({ at }) => at < match.index)!.layer }))
   return [...base, ...listed]
 }
 
-const valuesIn = (css: string) => [...css.matchAll(/var\(\s*(--ubc-[\w-]+)/g)].map((match) => match[1]!)
+const valuesIn = (css: string) => [...css.matchAll(/var\(\s*(--[a-z]+-[\w-]+)/g)].map((match) => match[1]!)
 
 /** The named values that an element uses: in its own styles, in the files that it imports, and in the rules of theme.css for it. */
 function valuesOf(tag: string, source: string, all: Value[]): Entry[] {

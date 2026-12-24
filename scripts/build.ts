@@ -5,20 +5,16 @@ import { copyFileSync, globSync, mkdirSync, mkdtempSync, readFileSync, renameSyn
 import { dirname, join } from 'node:path'
 import { build, buildSync, type Plugin } from 'esbuild'
 import { extras } from '../src/extras.ts'
+import { smallStyles } from './styles.ts'
 
 const root = join(import.meta.dirname, '..')
 const dist = join(root, 'dist')
 const files = (folder: string) => globSync('**/*', { cwd: folder, withFileTypes: true }).filter((entry) => entry.isFile()).map((entry) => join(entry.parentPath, entry.name).slice(folder.length + 1))
 
-/** Takes the comments and the line ends out of the styles of the elements, which esbuild leaves in: it sees only a string.
- * It changes nothing else. A space stays where a line ended, because a space can have a meaning in CSS. */
-const smallStyles: Plugin = {
+const small: Plugin = {
   name: 'small styles',
   setup(build) {
-    build.onLoad({ filter: /\/src\/.*\.ts$/ }, ({ path }) => ({
-      loader: 'ts',
-      contents: readFileSync(path, 'utf8').replace(/(?<=(?:[sS]tyles|quietButton) = `)[^`]*(?=`)/g, (css) => css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s*\n\s*/g, ' ')),
-    }))
+    build.onLoad({ filter: /\/src\/.*\.ts$/ }, ({ path }) => ({ loader: 'ts', contents: smallStyles(readFileSync(path, 'utf8'), path) }))
   },
 }
 
@@ -32,7 +28,7 @@ try {
   // Each extra has one too: extras.ts has the list. The oldest browsers here are the ones that the README promises, or older.
   for (const [from, to] of [['index', 'ubc'], ...[...new Set(Object.values(extras))].map((file) => [file, file])])
     await build({
-      plugins: [smallStyles],
+      plugins: [small],
       entryPoints: [join(root, `src/${from}.ts`)], outfile: join(fresh, `${to}.js`), bundle: true, minify: true, format: 'esm', charset: 'utf8',
       target: ['chrome140', 'edge140', 'firefox140', 'safari18'], logLevel: 'error',
     })
