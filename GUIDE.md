@@ -43,9 +43,9 @@ Do not set a height or a font size. Write the public join address, not `location
 
 A join code: your server draws `joinCode(address, label)`, from `ubc-web-components`. Put that `<svg>` in `<div class="join">`, then `<div class="join-words">` with the address in `.join-address` and the code in `.join-code`.
 - Add `join-letters` when people type, or `join-both` in a small room.
-- During a question: `<div slot="side" class="join join-side">`, with the picture and two paragraphs.
+- During a question: `<div slot="aside" class="join">`, with the picture and two paragraphs. For a column at the side: `slot="side" class="join join-side"`.
 - Phone: `<main class="join-large">`, with a form that posts `code`.
-- A code is not a secret. The server checks that it is open, and limits wrong codes for each browser.
+- A code is not a secret: do not give anything private for a code alone. The server checks that it is open, and limits wrong codes for each browser.
 
 ## ubc-chart
 Bars that compare how many people gave each answer. The server can write a table in it:
