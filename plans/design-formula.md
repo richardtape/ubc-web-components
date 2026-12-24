@@ -1,6 +1,6 @@
 # The design of ubc-formula
 
-**Status: written 2026-12-23. It waits for Rich's yes.** The plan to build it is `plans/2026-12-23-formula.md`.
+**Status: Rich said yes on 2026-12-23: *"I agree with the plan."*** The plan to build it is `plans/2026-12-23-formula.md`.
 The three looks, live: https://claude.ai/artifact/1fZNqTvgatACC8dGBcEHpm (private to Rich).
 
 ## What Rich said
