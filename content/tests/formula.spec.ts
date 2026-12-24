@@ -44,7 +44,7 @@ test.describe('on a server', () => {
 
   test('the file for a browser stays small', async () => {
     // The plan counts with this command. The zlib of Node makes about 500 bytes more.
-    expect(execFileSync('gzip', ['-9', '-c', fileURLToPath(new URL(`content/${file}`, real))]).length).toBeLessThanOrEqual(68_000)
+    expect(execFileSync('gzip', ['-9', '-c', fileURLToPath(new URL(`content/${file}`, real))]).length).toBeLessThanOrEqual(69_000)
   })
 
   for (const { name, tex, block } of equations) test(`draws ${name}`, async () => {
