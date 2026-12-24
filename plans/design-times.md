@@ -1,6 +1,6 @@
 # Time slots: the design
 
-**Status: waiting for Rich's yes.** Written 2026-12-23. Pictures: https://claude.ai/artifact/K4JzQVKv3RuS8z8sYVZFsm
+**Status: approved by Rich, 2026-12-23** (*"yes, please build with sub agents"*). The build plan is `plans/build-times.md`. Pictures: https://claude.ai/artifact/K4JzQVKv3RuS8z8sYVZFsm
 
 ## What Rich chose
 
@@ -39,8 +39,9 @@ With no `layout`, `ubc-choice` looks as it does in 0.1.0.
 ## What the element does
 
 - **`layout`**, as above.
-- **`max="2"`**, with `kind="many"`: how many a person may hold. One more shows *"Choose at most 2."* and the form does not send. Nothing is disabled, because a person must be able to change their mind.
+- **`max="2"`**, with `kind="many"`: how many a person may hold. One more shows *"Choose at most 2."* and the form does not send. Nothing is disabled, because a person must be able to change their mind. It is for any question, such as *choose two topics*. The app says the limit in words before the first choice.
 - **`unavailable = [{ value, why }]`**, for a page that is open while places fill. The time shows the reason. A time that the person already chose stays chosen, says why beside it, and is announced once. Nothing moves, and the focus stays.
+- **`layout` is for choices in groups.** With no groups, or with `kind="rating"`, it warns and shows the choices as before.
 - In `days`, a closed day says what is chosen in it. A day opens by itself when the person must see something in it.
 
 ## What is the app's, not ours
@@ -57,11 +58,11 @@ Who may book, how late a person may change or cancel, how an instructor offers t
 - Three layouts, not one list in columns. `layout` and `max` are new. The class `times` is gone.
 - Taken times are folded by default. The plan kept each one in the list.
 - No examples `offer` and `who`: those are instructor pages. The examples are one for each layout, a booking that changes, a time just taken, two at once, and a week with none.
-- **Size:** the budget was 0.5 KB. My guess is 1 to 1.5 KB, because of `days`, `max` and `unavailable`. The coordinator must agree.
+- **Size:** the budget was 0.5 KB. My guess is 1 to 1.5 KB, because of `days`, `max` and `unavailable`. The coordinator agreed to 1,500 bytes at most.
 
 ## Hard parts to test
 
-A required question whose first choice is in a closed day. Forty times at 320 px. Large text. A long place name in a tile. Marks and `kind="rating"` with a `layout` (it warns). A theme from 0.1.0 in each layout. The page in Tokyo.
+A required question whose first choice is in a closed day. Forty times at 320 px. Large text. A long place name in a tile. Marks with a `layout`. A theme from 0.1.0 in each layout. The page in Tokyo.
 
 ## Left out
 
