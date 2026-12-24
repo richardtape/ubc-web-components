@@ -16,7 +16,7 @@ const start = Date.parse('2027-01-14T19:00:00Z')
 const at = (seconds: number) => new Date(start + seconds * second).toISOString()
 /** A time that runs, with this many seconds left. */
 const runs = (seconds: number, total?: number, from = 0): TimerTime => ({ now: at(from), ends: at(from + seconds), ...total && { total } })
-const paused = (left: number, total?: number): TimerTime => ({ now: at(0), left, ...total && { total } })
+const paused = (left: number, total?: number, from = 0): TimerTime => ({ now: at(from), left, ...total && { total } })
 
 const more = '<form method="post" action="/quiz/3/more-time"><button class="quiet" data-ubc-more>Get 10 more minutes</button></form>'
 
@@ -258,9 +258,58 @@ test.describe('the settings', () => {
     await expect(figures(page)).toHaveText('20:00')
     await expect(shown(page)).toHaveText('1 minute added')
     // An answer that was sent earlier and comes later.
-    await set(page, { now: at(100), ends: at(1560) })
+    await set(page, { now: at(100), ends: at(1500) })
     await pass(page, 200)
     await expect(figures(page)).toHaveText(/^(20:00|19:59)$/)
+  })
+
+  test('a pause with a now that has no zone warns, and the time goes on from the last good one', async ({ page }) => {
+    const said = listen(page)
+    await put(page, runs(1200))
+    await set(page, { now: '2027-01-14T19:05:00', left: 1000 })
+    await pass(page, 20)
+    expect(said).toEqual([expect.stringContaining('has a wrong now')])
+    await set(page, runs(1000, undefined, 60))
+    await pass(page, 200)
+    await expect(figures(page)).toHaveText('16:40')
+  })
+
+  test('a late answer does not undo a later one, and the time that the timer shows can be changed', async ({ page }) => {
+    await put(page, runs(300))
+    await set(page, paused(240, undefined, 60))
+    await pass(page, 200)
+    await set(page, runs(241, undefined, 59))
+    await pass(page, 200)
+    await expect(shown(page)).toHaveText('Paused')
+    await expect(figures(page)).toHaveText('4:00')
+    // An equal now is no late answer.
+    await set(page, runs(240, undefined, 60))
+    await pass(page, 200)
+    await expect(shown(page)).toHaveText('left')
+    // An attribute that changed: its now is older, and el.time shows it.
+    await timer(page).evaluate((el: UbcTimer, ends) => { el.ends = ends }, at(400))
+    await pass(page, 200)
+    await timer(page).evaluate((el: UbcTimer, ends) => { el.time = { ...el.time!, ends } as TimerTime }, at(460))
+    await pass(page, 200)
+    await expect(figures(page)).toHaveText(/^6:(40|39)$/)
+  })
+
+  test('only another total changes only the whole time', async ({ page }) => {
+    await put(page, runs(1500, 1800))
+    await set(page, { now: at(300), ends: at(2100), total: 1800 })
+    await pass(page, minute)
+    const share = () => timer(page).locator('.line').evaluate((el) => parseFloat((el as HTMLElement).style.inlineSize))
+    await timer(page).evaluate((el: UbcTimer) => { el.total = 3480 })
+    await pass(page, 200)
+    await expect(figures(page)).toHaveText('29:00')
+    await expect(shown(page)).toHaveText('left')
+    expect(await share()).toBeCloseTo(50, 0)
+    await set(page, paused(870, undefined, 1230))
+    await timer(page).evaluate((el: UbcTimer) => { el.total = 1740 })
+    await pass(page, 200)
+    await expect(figures(page)).toHaveText('14:30')
+    await expect(shown(page)).toHaveText('Paused')
+    expect(await share()).toBeCloseTo(50, 0)
   })
 
   test('wrong time before the first drawing keeps the good attributes', async ({ page }) => {
@@ -584,7 +633,7 @@ test.describe('more time', () => {
     await set(page, { now: at(12), ends: at(304) })
     await pass(page, 200)
     await expect(shown(page)).toHaveText('left')
-    await set(page, paused(299))
+    await set(page, paused(299, undefined, 31))
     await pass(page, 200)
     await expect(shown(page)).toHaveText('Paused')
     await pass(page, minute)
@@ -651,7 +700,7 @@ test.describe('what a screen reader hears', () => {
     await pass(page, 5 * second)
     expect((await heard(page)).said).toEqual([])
     for (let i = 0; i < 3; i++) {
-      await set(page, paused(95))
+      await set(page, paused(95, undefined, 10))
       await pass(page, second)
     }
     expect((await heard(page)).said).toEqual(['Paused.'])
@@ -741,7 +790,7 @@ test.describe('the parts of the app', () => {
     await set(page, runs(1, undefined, 40))
     await pass(page, 1100)
     expect(await seen(page)).toEqual(['link', 'notes', 'form', 'up'])
-    await set(page, runs(600, undefined, 30))
+    await set(page, runs(600, undefined, 50))
     await pass(page, 20)
     expect(await seen(page)).toEqual(['ends', 'link', 'notes', 'form'])
   })
@@ -963,6 +1012,18 @@ test.describe('the strip', () => {
         await pass(page, 45 * second)
       }
     })
+
+  test('it goes up to the header, also when the paragraphs of the app have a margin', async ({ page }) => {
+    await openQuiz(page)
+    const top = (await box(page, '.strip')).top
+    await adjust(page, 'p { margin: 1em 0 }')
+    await page.setViewportSize({ width: 400, height: 844 }) // so the timer measures again
+    await pass(page, 100)
+    expect((await box(page, '.strip')).top).toBe(top)
+    // The words are below the strip by its own space and their margin, and not farther.
+    const words = await page.getByText('Your time ends').evaluate((el) => el.getBoundingClientRect().top)
+    expect(words - (await box(page, '.strip')).bottom).toBeLessThanOrEqual(28)
+  })
 
   test('has the room of its parent in another place, and beside an aside', async ({ page }) => {
     await put(page, runs(900, 1800))
