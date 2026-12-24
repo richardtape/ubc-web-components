@@ -352,6 +352,8 @@ test.describe('check-theme', () => {
     const { code, out } = check(sheet(':root { --ubc-header-background: #777777; --ubc-header-text: #888888 }'))
     expect(code).toBe(1)
     expect(out).toContain('--ubc-header-text #888888 on --ubc-header-background #777777')
+    expect(check(sheet(':root { --ubc-bar-background: #ffd24a; --ubc-bar-text: #ffffff }')).out).toContain('--ubc-bar-text #ffffff on --ubc-bar-background #ffd24a')
+    expect(check(sheet(':root { --ubc-bar-background: #ffd24a; --ubc-bar-text: #1c1c1c }')).code).toBe(0)
   })
 
   test('words are checked against a bar only where the bar is behind them', () => {
