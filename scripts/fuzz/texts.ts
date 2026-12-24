@@ -233,6 +233,12 @@ export function makeCase(seed: number, index: number): Case {
   }
   if (!repeat) for (let times = random.one([0, 0, 0, 1, 1, 2, 4]); times > 0; times--) text = change(random, text)
 
+  // Without this, few texts name a source that the app gave, and then our words have nothing of a source in them.
+  if (!repeat && options.sources?.[0]) for (let times = random.one([0, 1, 1, 2, 4]); times > 0; times--) {
+    const mark = `[^${random.one(options.sources)?.id}${random.one(['', '', ':1', ':2', ':3'])}]`
+    text = random.is(0.7) ? `${text}${random.one(['', ' ', '\n\n'])}${mark}` : mark + text
+  }
+
   const made: Case = { text, ...(repeat && { repeat }), options, cuts: [], by: random.is(0.8) ? 'add' : 'text' }
   const { length } = textOf(made)
   // A long text arrives in a few pieces. A short one arrives letter by letter, or in pieces of any length.

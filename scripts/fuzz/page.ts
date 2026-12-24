@@ -4,7 +4,7 @@ import type { sourceNodes } from '../../src/markdown-dom.ts'
 import type { UbcProse } from '../../src/types.ts'
 import { check, faultOf, type Fault, type Html, type Tree } from './rules.ts'
 import { textOf, unpack, type Case } from './texts.ts'
-import { readTwice, withPrototype } from './trick.ts'
+import { changingSources, eachReading, withPrototype } from './trick.ts'
 
 export type Result = { fault: Fault | null; slowest: number }
 declare global {
@@ -243,12 +243,29 @@ function tryOne(made: Case, html: Html | null): Result {
     timed(() => { before.text = text })
     const plain = look(before, text, {})
     const tricked = () => {
-      const prose = make(Object.assign(Object.create(null), options, made.trick === 'twice' && options.sources && { sources: options.sources.map((source) => readTwice(source as never)) }))
+      const prose = make(Object.assign(Object.create(null), options, made.trick === 'twice' && options.sources && { sources: changingSources(options.sources) }))
       timed(() => { prose.text = text })
       return prose
     }
     const prose = made.trick === 'twice' ? tricked() : withPrototype(tricked)
-    fault ??= same('trick', plain, look(prose, text, {}), ['ubc-prose', `with ${made.trick}`])
+    const linesFor = (prose: UbcProse) => {
+      const parts = treeOf(prose)
+      return linesOf(parts, keyIn(parts)) + between + linesOf(notesIn(places.get(prose)!), keyIn(parts))
+    }
+    const got = linesFor(prose)
+    // A source that changes between two readings is as it was at one of them, whole.
+    const isOne = made.trick === 'twice' && eachReading(options).some((options) => {
+      const one = make(options)
+      one.text = text
+      draw()
+      return linesFor(one) === got
+    })
+    if (!isOne) fault ??= same('trick', plain, got, ['ubc-prose', `with ${made.trick}`])
+    if (!fault && made.trick === 'twice' && options.sources) for (const { id } of options.sources) for (const place of [1, 2]) {
+      const card = (sources: typeof options.sources) => linesOf(treeOf(window.sourceNodes(id, place, { ...own, sources } as never)), undefined)
+      const got = card(changingSources(options.sources))
+      if (!eachReading(options).some(({ sources }) => card(sources!) === got)) fault ??= same('trick in a card', card(options.sources), got, ['the card', 'with sources that change'])
+    }
   }
   // What no mark can name gives nothing.
   if (!fault && options.sources?.[0]) {

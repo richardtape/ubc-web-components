@@ -2,7 +2,7 @@
 import { parentPort, workerData } from 'node:worker_threads'
 import { checkServer, faultOf, type Fault, type Html, type Options } from './rules.ts'
 import { textOf, type Case } from './texts.ts'
-import { readTwice, withPrototype } from './trick.ts'
+import { eachReading, readTwice, withPrototype } from './trick.ts'
 
 /** What the server made. `html` is null when a wrong key threw, as it must. */
 export type Made = { html: Html | null; time: number; fault: Fault | null }
@@ -37,7 +37,7 @@ parentPort!.on('message', (cases: Case[]) => {
       const good = (html = checkServer({ text: timed(markdownToHtml), notes: timed(notesToHtml) }, text, made.options))
       if (made.trick && good) for (const [make, plain] of [[markdownToHtml, good.text], [notesToHtml, good.notes]] as const) {
         const other = made.trick === 'twice' ? make(text, readTwice(made.options)) : withPrototype(() => make(text, made.options))
-        if (other === plain) continue
+        if (other === plain || (made.trick === 'twice' && eachReading(made.options).some((options) => make(text, options) === other))) continue
         const at = [...plain].findIndex((letter, at) => letter !== other[at])
         tricked = { kind: 'trick', what: `with ${made.trick}, the HTML is ${JSON.stringify(other.slice(Math.max(0, at - 60), at + 120))}` }
       }
