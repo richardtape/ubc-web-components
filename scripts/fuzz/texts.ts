@@ -205,7 +205,7 @@ export function makeCase(seed: number, index: number): Case {
     }))
     const named = all.flatMap(({ id }) => Array.from({ length: places }, (_, at) => `[^${id}:${at + 1}]`)).join(' ')
     // The text can use all of the budget first, and then nothing of the sources has room but our words.
-    const before = random.one(['', '', 'word '.repeat(1000), 'word '.repeat(limits.letters / 5 - 4000), '*a* '.repeat(4000)])
+    const before = random.one(['', '', 'word '.repeat(1000), 'word '.repeat(limits.letters / 5 - 4000), '*a* '.repeat(4000), Array.from({ length: 3500 }, (_, at) => String.fromCodePoint(0x4e00 + at)).join('')])
     return { text: `${before}\n\n${named}`, options: { links: ['https://ubc.test'], ...(random.is(0.8) && { key: 'm1' }), ...(random.is(0.3) && { from: 'person' }), sources: all }, cuts: [random.below(1000)], by: 'text' }
   }
   if (index % 150 === 56) {
