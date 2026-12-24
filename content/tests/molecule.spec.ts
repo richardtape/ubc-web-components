@@ -129,6 +129,10 @@ test.describe('a wrong source', () => {
     else expect(mistakeOf(smiles)).toMatch(sentence)
     expect(mistakeOf(smiles)).not.toBe('no mistake')
   })
+  test('space around the SMILES is only the form of the HTML', () => {
+    expect(draw('\n      CCO\n    ').html).toBe(draw('CCO').html)
+    expect(mistakeOf('CC O')).toContain('it has a space')
+  })
   test('more than 150 atoms', () => {
     expect(mistakeOf('C'.repeat(151))).toBe('it has more than 150 atoms')
     expect(draw('C'.repeat(150)).atoms).toBe(150)
