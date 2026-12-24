@@ -1,5 +1,5 @@
 // The rule for a link. An address that is not a link is words.
-import { el, hidden, isBlank, kidsOf, tagOf, withoutAccents, withoutHidden, wordsOf, type Part } from './part.ts'
+import { directionOf, el, hidden, isBlank, kidsOf, tagOf, withoutAccents, withoutHidden, wordsOf, type Part } from './part.ts'
 
 export type Address = { site: string; path: string; href: string }
 
@@ -74,24 +74,25 @@ function canBeLink(words: Part[]): boolean {
 
 export const anchor = (href: string, kids: Part[], attrs?: Record<string, string>) => el('a', kids, { href, rel: 'noopener noreferrer nofollow', ...attrs })
 
-/** Our words after a link: an address or a site. It has its own direction, so the words around it do not turn it round. */
-const after = (address: string, attrs?: Record<string, string>): Part[] => [' (', el('bdi', [address], attrs), ')']
-/** An address that is no link. */
-export const written = (address: string) => after(shownAddress(address), { dir: 'ltr' })
+/**
+ * Words, and our address in brackets after them. Both are in one part with its own direction, so nothing around it can put the address beside
+ * other words. The address is in a `small`, which a text cannot make: brackets that a writer types look different.
+ */
+export const beside = (words: Part[], address: string): Part[] =>
+  address ? [el('bdi', [...words, ' ', small(address)], { dir: directionOf(words) })] : words
+export const small = (address: string) => el('small', [`(${address})`], { dir: 'ltr' })
+
 /** The site of a link, or nothing for a path of this app. */
-export const siteAfter = (href: string) => {
-  const site = /^https?:\/\/([^/]+)/.exec(href)
-  return site ? after(site[1]!) : []
-}
+export const siteOf = (href: string) => /^https?:\/\/([^/]+)/.exec(href)?.[1] ?? ''
 
 /**
- * The parts for a link, and our words that stand after it. After a link to another site stands its site, so a person sees where it goes,
+ * The parts for a link, and the address that stands after it. After a link to another site stands its site, so a person sees where it goes,
  * whatever its words say. When it cannot be a link, its words stay, and its whole address stands after them.
  */
-export function link(words: Part[], address: string, href: string | undefined, attrs?: Record<string, string>): { parts: Part[]; after: Part[]; isOwn: boolean } {
+export function link(words: Part[], address: string, href: string | undefined, attrs?: Record<string, string>): { parts: Part[]; shown: string; isOwn: boolean } {
   const isOwn = isOwnAddress(words, address)
-  if (!href || !isOwn && !canBeLink(words)) return { parts: words, after: written(address), isOwn: false }
-  return { parts: [anchor(href, words, { ...attrs, ...(isOwn && { dir: 'ltr' }) })], after: isOwn ? [] : siteAfter(href), isOwn }
+  if (!href || !isOwn && !canBeLink(words)) return { parts: words, shown: shownAddress(address), isOwn: false }
+  return { parts: [anchor(href, words, { ...attrs, ...(isOwn && { dir: 'ltr' }) })], shown: isOwn ? '' : siteOf(href), isOwn }
 }
 
 // ---- What stands beside a link

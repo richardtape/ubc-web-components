@@ -63,8 +63,6 @@ Layer 2: shared parts
   --ubc-table-first-column-weight | 650 | The weight of the words in the first column.
   --ubc-table-first-column-line-width | 0px | The thickness of a line beside the first column. The line has the colour of the words there.
   --ubc-table-scrolled-line | var(--ubc-color-control) | The line beside the names of the rows, while other columns of ubc-table are under them.
-  --ubc-sources-background | var(--ubc-color-surface) | The background of the list of sources that this package adds to a text.
-  --ubc-sources-edge | var(--ubc-color-control) | The double line around that list. Keep it easy to see: a text can copy the words of the list, and not this line.
 
 Layer 3: one element
   --ubc-header-background | light-dark(var(--ubc-color-text), var(--ubc-color-surface)) | The header of ubc-app.
@@ -392,11 +390,6 @@ An element sets these values for the elements inside it. Read them, and do not s
   :where(th[scope="row"], thead:has(th) :is(th, td), th[scope^="col"]) :where(a, .quiet) { border-color: currentColor; color: inherit }
   :where(th[scope="row"]) :focus-visible { outline-color: var(--ubc-table-first-column-text, var(--ubc-color-text)) }
   :where(thead:has(th) :is(th, td), th[scope^="col"]) :focus-visible { outline-color: var(--ubc-table-first-row-text, var(--ubc-color-text)) }
-
-  /* A table that markdownToHtml made does not take the colours of the first row. A filled band is the sign of our own list of sources,
-     and with these values a text could make one. */
-  :where(.ubc-simple thead th) { background: none; color: var(--ubc-color-text) }
-  :where(.ubc-simple thead th) :focus-visible { outline-color: var(--ubc-color-focus) }
 
   /* In a chart, a table shows when the script does not load. There a stripe would look like a full bar. So it has lines. */
   :where(ubc-chart tbody > tr) { background: none }
@@ -921,35 +914,41 @@ An element sets these values for the elements inside it. Read them, and do not s
     ubc-choice[kind="rating"] label > input:checked::before { content: "" !important; background: HighlightText }
   }
 
-  /* The list of sources that we put after a text. The text can write the same words, and draw lines with characters. So the heading of our list
-     stands on a filled band, words in the colour of the page on the colour of the text, all across a box with a double line. Nothing that a
-     text can make is filled. A sentence of ours on what the app checked counts only in this box. Paper and forced colours keep the band. */
-  :where(.ubc-sources) {
-    position: relative; /* it stands over the text above it, so no accent of that text falls on it */
+  /* On paper nothing scrolls, so a wide table gets smaller words, and a new line can start in each of them. */
+  @media print {
+    :where(.table-scroll) { overflow: visible }
+    :where(.ubc-simple) :where(table) { font-size: 0.75em }
+    :where(.ubc-simple) :where(th, td) { padding: 0.25rem; overflow-wrap: anywhere }
+  }
+
+  /* What an app says about a text: ubc-sources before its script loads. With the script, the words are in its shadow root, with the same look.
+     The colours are important, so an app's own rule for h3 or p cannot hide these words. */
+  ubc-sources:not(:defined) { display: block }
+  :where(.ubc-notes) {
     max-inline-size: var(--ubc-prose-width, 68ch);
     margin-block: var(--ubc-space-4);
-    padding: 0 var(--ubc-space-3) var(--ubc-space-3);
-    border: 5px double var(--ubc-sources-edge, var(--ubc-color-control));
-    background: var(--ubc-sources-background, var(--ubc-color-surface));
+    padding: var(--ubc-space-3);
+    border: 1px solid transparent;
+    border-radius: var(--ubc-surface-radius, var(--ubc-radius));
+    font-size: 0.875em;
     overflow-wrap: anywhere;
   }
-  :where(.ubc-sources > :first-child, .ubc-too-long) {
-    padding: var(--ubc-space-2) var(--ubc-space-3);
-    background: var(--ubc-color-text);
-    color: var(--ubc-color-page);
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-  }
-  :where(.ubc-sources > :first-child) { margin: 0 calc(-1 * var(--ubc-space-3)) var(--ubc-space-3) }
-  /* Nothing in the title or the quotation of a source paints on our words. The room is for the focus ring. Safari gives an item a fixed side,
-     so the words say theirs. */
-  :where(.ubc-sources) :where(p, blockquote) { margin-block: 0 var(--ubc-space-2); clip-path: inset(-0.375rem -100vmax); text-align: start }
-  :where(.ubc-sources li + li) { margin-block-start: var(--ubc-space-3) }
-  :where(.ubc-sources > :last-child) { margin-block-end: 0 }
-  :where(.ubc-sources .ubc-trust) { padding-inline-start: 0.625rem; border-inline-start: 6px double; font-weight: 650 }
-  @media (forced-colors: active) {
-    :where(.ubc-sources > :first-child, .ubc-too-long) { forced-color-adjust: none; background: CanvasText; color: Canvas }
-  }
+  .ubc-notes { background: var(--ubc-color-surface) !important }
+  .ubc-notes, .ubc-notes :not(a, a *) { color: var(--ubc-color-text) !important }
+  .ubc-notes a { color: var(--ubc-color-action) !important }
+  .ubc-notes * { background: none !important }
+  :where(.ubc-notes) :where(h1, h2, h3, h4, h5, h6) { margin: 0 0 var(--ubc-space-2); font-size: 1em; font-weight: 700; font-style: normal; letter-spacing: normal; line-height: inherit }
+  :where(.ubc-notes) :where(ol) { margin: 0; padding-inline-start: 1.5em }
+  :where(.ubc-notes) :where(li + li) { margin-block-start: var(--ubc-space-3) }
+  :where(.ubc-notes) :where(p, blockquote) { max-inline-size: none; margin: 0 0 var(--ubc-space-1); clip-path: inset(-0.375rem -100vmax); text-align: start }
+  :where(.ubc-notes) :where(blockquote) { padding-inline-start: 1em }
+  :where(.ubc-notes .ubc-place:last-child > :last-child, .ubc-notes > p:last-child) { margin-block-end: 0 }
+  :where(.ubc-notes .ubc-trust, .ubc-notes > p) { font-weight: 650 }
+
+  /* The address that we put after a link in a text. It is smaller than any bracket that a writer types. */
+  :where(ubc-prose, .ubc-notes) small { font-size: 0.8em; font-weight: 400; font-style: normal }
+  /* A number of three digits needs more room. */
+  :where(ubc-prose ol:is([start], :has(> li[value]))) { padding-inline-start: 2.5em }
 
   /* Text from ubc-prose, before its script loads, and with no add-on for maths and drawings: then the source shows in the code font.
      Nothing in the text paints above or below ubc-prose. ubc-prose itself has the same rule for when its script is there. */
