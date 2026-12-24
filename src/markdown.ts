@@ -324,7 +324,8 @@ function read(text: string, reading: Reading, open: boolean, depth: number): Blo
 
   /** For each end of maths, the last answer. It is the same for each line from `from` to before `to`, because nothing between them ends maths. */
   const answers = new Map<string, { from: number; to: number; answer: number | undefined }>()
-  /** The line after the maths that starts here, or 0 when it is only words. Nothing when the end can still come. Maths has no empty line in it. */
+  /** The line after the maths that starts here, or 0 when it is only words. Nothing when the end can still come. Maths has no empty line in it,
+   * and at most 100 lines. */
   const endOfMaths = (from: number): number | undefined => {
     const mark = lines[from]!.trim().slice(0, 2)
     const last = maths[mark]!
@@ -333,6 +334,8 @@ function read(text: string, reading: Reading, open: boolean, depth: number): Blo
     let to = from
     let answer: number | undefined = 0
     for (; to < lines.length; to++) {
+      // Without this, a mark that never ends holds back all that arrives after it.
+      if (to - from > 100) return 0
       const at = lines[to]!.indexOf(last, to === from ? lines[to]!.indexOf(mark) + 2 : 0)
       if (to === growing) answer = undefined
       else if (at >= 0 && isBlank(lines[to]!.slice(at + 2))) answer = to + 1

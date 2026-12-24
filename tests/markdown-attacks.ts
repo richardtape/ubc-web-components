@@ -237,7 +237,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
         const prose = document.createElement('ubc-prose')
         document.querySelector('#place')!.replaceChildren(prose)
         prose.text = 'a[^a]'
-        await new Promise((done) => setTimeout(done, 60))
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
         return prose.querySelector('a')!.id
       })
       const key = /^cite-(.*)-1$/.exec(id)![1]!
@@ -523,7 +523,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       expect(read('`' + '---[^a]'.repeat(40))).not.toMatch(/<wbr>\d+<\/a>/) // a mark is only its number
       expect(words(read('க்ஷ'.repeat(500)))).toBe('க்ஷ'.repeat(500))
       expect(read('க்ஷ'.repeat(500))).not.toMatch(/<wbr>\p{M}/u)
-      expect(read(`${'\u{1f469}\u200d'.repeat(500)}`)).not.toMatch(/\u200d<wbr>/)
+      expect(read('\u{1f469}\u200d'.repeat(20))).not.toContain('<wbr>')
     })
 
     test('9: a row of Thai vowels is not wider than the page, and Thai words are whole', async ({ page }) => {
@@ -615,7 +615,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
         const sheet = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/ui/theme.css' })
         await new Promise((done) => { sheet.onload = done; document.head.append(sheet) })
         const slow: string[] = []
-        for (const unit of ['க்ஷ', 'عر', '\u05d01a(', 'a中', 'aกα中я😀க', '😀'])
+        for (const unit of ['ع\u200d', 'ع\u00a0', 'ع\u200b', 'ع\u00ad', `ع${'\u064e'.repeat(4)}`, 'க்ஷ', 'عر', '\u05d01a(', 'a中', 'aกα中я😀க', '😀'])
           for (const [before, after] of [['', ''], ['`', '`'], ['```\n', '\n```'], ['$', '$'], ['```math\n', '\n```']]) {
             const text = before + unit.repeat(3000 / unit.length) + after
             const place = document.querySelector<HTMLElement>('#place')!
@@ -687,9 +687,103 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       expect(await page.evaluate(() => ['[evil](/notes)\ufeff.example', 'a\ufeff\r\nb\u2028c', '\ufeff- a\n\ufeff\n- b', 'a\v\n\f\nb'].flatMap((text) => reader.check(text, text.split(''))))).toEqual([])
     })
 
+    test('a space that a person sees is never left out whole, so two words do not become one', () => {
+      const words = (text: string) => read(text).replace(/<[^>]*>/g, '').replace(/[\u200b\u2060]/g, '')
+      for (const hidden of ['\u200b', '\u2060']) for (const text of [`evil${hidden.repeat(4)}\` .example\``, `[evil](/notes)${hidden.repeat(4)}\` .example\``, `[evil](/notes)*${hidden.repeat(9)}x* .example`, `evil${hidden.repeat(9)} .example`]) expect(words(text), JSON.stringify(text)).toMatch(/ \.example$/)
+    })
+
+    test('a very long row of marks beside a link is quick', () => {
+      for (const mark of ['.', '(', ')', '…', '*_', '"', '~'])
+        for (const text of [`[ubc.ca/x](https://ubc.ca/x)${mark.repeat(150_000 / mark.length)}x`, `x${mark.repeat(150_000 / mark.length)}[ubc.ca/x](https://ubc.ca/x)`, `https://ubc.ca/x\`${mark.repeat(150_000 / mark.length)}x\``, `[a](/notes)${mark.repeat(150_000 / mark.length)}x`]) expect(timeOf(() => read(text)), text.slice(0, 30)).toBeLessThan(1000)
+    })
+
     test('a run that starts as a path is read as one, as the words of a link are', () => {
       for (const text of ['/not[es](/notes/3)/7', '/[notes/7](/notes/3)', '(/not[es](/notes/3)/7)', '“/not[es](/notes/3)”', '/notes[](/notes/3)', '[(/notes/7](/notes/3)']) expect(read(text), text).not.toContain('<a ')
       for (const text of ['and/or [x](/notes)', 'and/[x](/notes)', 'and/or[x](/notes)', '/ [x](/notes)', '[/notes](/notes/3)', '(/x) [y](/notes)']) expect(read(text), text).toContain('<a ')
+    })
+
+    test('no letter, seen or hidden, puts off a place to break without end', () => {
+      const longest = (text: string) => Math.max(...read(text).replace(/<(?!wbr)[^>]*>/g, '').split(/<wbr>|[ \u200b]/).map((each) => [...each.replace(/[\p{M}\p{Cf}]/gu, '')].length))
+      // The last three are spaces that no line can break at, so the word goes on.
+      for (const between of ['\u200d', '\u200c', '\u00ad', '\u2060', '\u200d\u0301', '\u0301', '\u00a0', '\u202f', '\u2007'])
+        for (const text of [`\u0639${between}`.repeat(3000), `\u0e01${between}`.repeat(3000), `\u{1f469}${between}`.repeat(1000)]) expect(longest(text), JSON.stringify(text.slice(0, 3))).toBeLessThan(230)
+      expect(longest('漢漢漢عر'.repeat(500))).toBeLessThan(80)
+    })
+
+    test('honest words with hidden letters, and Japanese with its marks, have no place to break in them', () => {
+      for (const text of ['می\u200cخواهم کتاب\u200cهای تازه\u200cای بخوانم', 'شرکت\u200cهای بین\u200cالمللی', 'क्\u200dष और श्री\u200dमान', '東京、大阪、京都、神戸、奈良、福岡、札幌、仙台、広島、長崎、金沢、熊本、横浜、千葉、新潟、静岡、岡山、松山、高知、大分、宮崎、那覇。'.repeat(3)]) expect(read(text)).toBe(`<p dir="${/^[\u0600-\u06ff]/.test(text) ? 'rtl' : 'ltr'}">${text}</p>`)
+    })
+
+    test('each turn of direction counts, also when the words on one side are in a part of their own', () => {
+      const cut = 'ubc-too-long'
+      for (const unit of ['$x$\u05e9 ', '`x`\u05e9 ', '*x*\u05e9 ', 'x*\u05e9* ']) expect(read(unit.repeat(1200)), unit).toContain(cut)
+      expect(read('$x$\u05e9\n'.repeat(1700))).toContain(cut) // three parts and a turn in each line
+      // A new line starts the count again, also in code with no letter of the other direction.
+      expect(read(`\`\`\`\n${`${'é'.repeat(200)}\n`.repeat(400)}\`\`\``)).not.toContain(cut)
+    })
+
+    test('accents have no letter after maths or a mark, and a private letter is no ink', () => {
+      const eight = '\u0301'.repeat(8)
+      expect(read(`$x${eight}$${eight}`)).toMatch(/<\/ubc-formula><\/p>$/)
+      expect(read(`[^a]${eight}b`)).toContain('</ubc-cite>b')
+      expect(read('\ue000\n\n'.repeat(5))).toBe('')
+      expect(read(`a${'\ue000'.repeat(900)}b`).replace(/<[^>]*>/g, '').length).toBeLessThanOrEqual(6)
+      expect(read('[\ue000](/notes)')).not.toContain('<a ')
+    })
+
+    test('maths on its own lines that does not end is not held back without end, and has at most 100 lines', async ({ page }) => {
+      const shown = (lines: number) => JSON.stringify(readBlocks(`\\[\n${'a\n'.repeat(lines)}`, {}, true))
+      expect(shown(50)).toBe('[]')
+      expect(shown(800)).toContain('"a"')
+      expect(read(`\\[\n${'a\n'.repeat(90)}\\]`)).toMatch(/^<ubc-formula block>/)
+      await load(page)
+      expect(await page.evaluate(() => [98, 99, 100, 101, 102].flatMap((n) => {
+        const text = `x\n\n\\[\n${'- a\n'.repeat(n)}\\]\ny\n\n\\[\nb\n\\]`
+        return reader.check(text, text.match(/[^]{1,7}/g)!)
+      }))).toEqual([])
+    })
+
+    test('a line of more than 20,000 characters goes on in a new line, at a space', async ({ page }) => {
+      const rows = (text: string) => read(text).replace(/^<[^>]*>(<code>)?|(<\/code>)?<\/\w+>$/g, '').split('<br>').map((each) => each.replace(/<[^>]*>/g, '').length)
+      for (const unit of ['word ', 'ص ', 'שלום עולם ', 'ក\u200b', '*aaaaaa* bbbbbb ']) for (const [before, after] of [['', ''], ['> ', ''], ['`', '`']]) {
+        const all = rows(before + unit.repeat(66_000 / unit.length) + after)
+        expect(all.length, before + unit).toBeGreaterThanOrEqual(2)
+        expect(Math.max(...all), before + unit).toBeLessThan(20_100)
+      }
+      // What is inside maths, and in a word with places to break, counts too.
+      expect(read(`$${'ص '.repeat(4000)}ص$ `.repeat(9))).toContain('<br>')
+      expect(read(`$$${'ص '.repeat(4000)}ص$$ b `.repeat(9))).toContain('<br>')
+      expect(read(`${'عر'.repeat(5000)} `.repeat(4)).match(/<br>/g)!.length).toBeGreaterThan(0)
+      // The site of a link stays beside it.
+      expect(read('a[a](https://ubc.ca/x)'.repeat(2400))).not.toMatch(/<\/a><br>/)
+      expect(read('a[a](https://ubc.ca/x) '.repeat(2400))).toContain('<br>')
+      // No word is lost, and a text of 20,000 characters has none.
+      const text = Array.from({ length: 9000 }, (_, i) => `w${i}`).join(' ')
+      expect(read(text).replace(/<br>/g, ' ').replace(/<[^>]*>/g, '')).toBe(text)
+      expect(read('word '.repeat(3999))).not.toContain('<br>')
+      expect(read(`${'word '.repeat(3500)}\n`.repeat(3)).match(/<br>/g)).toHaveLength(2)
+      // Code in a fence: a line of only plain letters stays as it is, because no browser is slow with it.
+      expect(read(`\`\`\`\n${'a = 1; '.repeat(9000)}\n\`\`\``)).not.toContain('<br>')
+      expect(read(`\`\`\`\n${'ص '.repeat(33_000)}\n\`\`\``).match(/<br>/g)!.length).toBeGreaterThan(1)
+      expect(read(`\`\`\`\n${`${'ص '.repeat(400)}\n`.repeat(80)}\n\`\`\``)).not.toContain('<br>')
+      await load(page)
+      const found = await page.evaluate(() => {
+        const place = document.querySelector('#place')!
+        const prose = new reader.GrowingProse(place, {})
+        const long = 'ص '.repeat(20_500)
+        const moved: number[] = []
+        let before: number[] = []
+        for (let i = 0; i < long.length; i += 1025) {
+          prose.add(long.slice(i, i + 1025))
+          prose.draw(true)
+          const now = [...place.querySelectorAll('br')].map((each) => each.previousSibling!.textContent!.length)
+          if (before.some((size, n) => now[n] !== size)) moved.push(i)
+          before = now
+        }
+        const time = (text: string) => { place.replaceChildren(); const start = performance.now(); place.append(reader.fromServer(text, {})); void (place as HTMLElement).offsetHeight; return performance.now() - start }
+        return { moved, breaks: before.length, slow: ['ص ', 'ع\u200b'].flatMap((unit) => [unit.repeat(60_000), `\`\`\`\n${unit.repeat(60_000)}\n\`\`\``]).map(time).filter((ms) => ms > 1000) }
+      })
+      expect(found).toEqual({ moved: [], breaks: 2, slow: [] })
     })
 
     test('a direction on Object.prototype changes nothing', () => {
@@ -748,7 +842,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
         const prose = document.createElement('ubc-prose')
         document.querySelector('#place')!.replaceChildren(prose)
         Object.assign(prose, { text: '[^a]', sources })
-        await new Promise((done) => setTimeout(done, 60))
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
         return [prose.sources.map(({ id }) => id).join(), prose.textContent!.includes('“A”')]
       }, sources)
       expect(found).toEqual(['a,c', true])
