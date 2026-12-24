@@ -2,14 +2,14 @@ import { readFile } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
 import { policy } from '../../tests/open.ts'
 
-const kinds: Record<string, string> = { css: 'text/css', js: 'text/javascript' }
-type Settings = { script?: boolean; core?: boolean; block?: RegExp; head?: string }
+const kinds: Record<string, string> = { css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8', woff2: 'font/woff2' }
+type Settings = { script?: boolean; core?: boolean; block?: RegExp; head?: string; real?: boolean }
 
 /**
  * Opens a page of an app under the strict policy, with the core at /ui and this package at /ui/content.
- * It returns what the page asked for, and what the console and the policy said. `block` breaks the requests that it matches.
+ * It returns what the page asked for, and what the console and the policy said. `block` breaks the requests that it matches. `real` uses the renderers of src/, and not those of the tests.
  */
-export async function open(page: Page, body: string, { script = true, core = true, block, head = '' }: Settings = {}) {
+export async function open(page: Page, body: string, { script = true, core = true, block, head = '', real = false }: Settings = {}) {
   const asked: string[] = []
   const said: string[] = []
   page.on('console', (message) => said.push(message.text()))
@@ -26,9 +26,9 @@ ${script && core ? '<script type="module" src="/ui/ubc.js"></script>' : ''}${scr
     if (pathname === '/favicon.ico') return route.fulfill({ status: 204 })
     asked.push(pathname)
     if (block?.test(pathname)) return route.fulfill({ status: 404 })
-    const file = pathname.startsWith('/ui/content/') ? `./dist/content/${pathname.slice(12)}` : `../../dist/${pathname.slice(4)}`
+    const file = pathname.startsWith('/ui/content/') ? `${real ? './real/dist' : './dist'}/content/${pathname.slice(12)}` : `../../dist/${pathname.slice(4)}`
     const found = await readFile(new URL(file, import.meta.url)).catch(() => undefined)
-    return route.fulfill(found ? { body: found, contentType: `${kinds[file.split('.').at(-1)!]}; charset=utf-8` } : { status: 404 })
+    return route.fulfill(found ? { body: found, contentType: kinds[file.split('.').at(-1)!]! } : { status: 404 })
   })
   await page.goto('http://ubc.test/')
   return { asked, said }
