@@ -12,8 +12,8 @@ const each = (name: string, values: string) => values.split(', ').map((value) =>
 /** Every inline style that becomes a class. All others are removed, with a warning. */
 const declarations = [
   ...each('padding', '0, 3pt, 0.3em, 0.5ex 0.1em 0 0'),
-  // A raised part: the colon of `:=`, and the broken bonds of chemistry.
-  ...each('padding', '0.035em 0 0 0, 0.05em 0 0 0, 0.125em 0 0 0, 0.25em 0 0 0, 0.27em 0 0 0, 0.34em 0 0 0, 0.48em 0 0 0'),
+  // The room above or below a part that is raised, in steps of a tenth: `\raisebox`, the colon of `:=`, the broken bonds of chemistry.
+  ...Array.from({ length: 10 }, (_, i) => `${(i + 1) / 10}em`).flatMap((room) => [`padding:${room} 0 0 0`, `padding:0 0 ${room} 0`]),
   ...['left', 'right'].flatMap((side) => each(`padding-${side}`, '0em, 0pt, 0.1389em, 0.2em, 0.25em, 0.4em, 1em, 5.9776pt')),
   ...['top', 'bottom'].flatMap((side) => each(`padding-${side}`, ['0', ...stretches].join(', '))),
   // The small negative spaces, `\!` and its two larger sisters. The line of `\not` goes back over the sign with the last one.
@@ -47,44 +47,54 @@ math {
   font-family: var(--ubc-formula-font, "STIX Two Math", math);
   font-style: normal; font-weight: normal; line-height: normal; font-size-adjust: none; text-indent: 0; text-transform: none;
   letter-spacing: normal; word-spacing: normal; overflow-wrap: normal; direction: ltr;
-  /* Firefox leaves out the dot of an i with an accent. */
-  font-feature-settings: "dtls" off;
+` +
+// Firefox leaves out the dot of an i with an accent.
+`  font-feature-settings: "dtls" off;
 }
-/* Chromium needs the second value, and the others do not know it. */
-/* A sign can stand a little outside the box of its maths, and a box that scrolls would cut it. */
-math.tml-display { display: block; display: block math; inline-size: 100%; padding-block: 0.5ex }
+` +
+// Chromium needs the second display, and the others do not know it.
+// A sign can stand a little outside the box of its maths, and a box that scrolls would cut it.
+`math.tml-display { display: block; display: block math; inline-size: 100%; padding-block: 0.5ex }
 .tml-mathscr { font-feature-settings: "ss01" }
 mo.tml-prime { font-feature-settings: "ss04" }
 mfrac > :nth-child(2), msqrt, mover > :first-child { math-shift: compact }
 .tml-right { text-align: right }
 .tml-left { text-align: left }
+` +
+// A label on the left of an arrow, in a diagram.
+`.tml-shift-left { margin-left: -200% }
 mtable.tml-jot > mtr > mtd { padding-top: 0.7ex; padding-bottom: 0.7ex }
 mtable.tml-small mtd { padding-top: 0.35ex; padding-bottom: 0.35ex }
 
-/* \\cancelto: a line with the head of an arrow. */
-.tml-menclose { display: inline-block; position: relative; padding: 0.5ex 0 }
+` +
+// \cancelto: a line with the head of an arrow.
+`.tml-menclose { display: inline-block; position: relative; padding: 0.5ex 0 }
 .tml-cancelto {
   display: inline-block; position: absolute; top: 0; left: 0; padding: 0.5ex 0; background: currentColor;
   clip-path: polygon(0 calc(100% - 0.05em), calc(100% - 0.05em) 0, 100% 0, calc(100% - 0.1em) 0.4em, calc(100% - 0.4em) 0.1em, 100% 0, 100% 0.05em, 0.05em 100%);
 }
 menclose, .tml-cancelto, .ubc-m-ink { -webkit-print-color-adjust: exact; print-color-adjust: exact }
 
-/* Firefox */
-@supports (-moz-appearance: none) {
+` +
+// Firefox
+`@supports (-moz-appearance: none) {
   .tml-vec { transform: scale(0.75) }
   .tml-ff-narrow { width: 0 }
   .tml-ff-nudge-left { margin-left: -0.2em }
+  munder.ubc-m-height-1em { margin-bottom: 0.6em }
   .tml-ff-squash mtd { display: block; height: 0 }
   mtd, mtable.tml-small mtd { padding-top: 0; padding-bottom: 0 }
   mtable.tml-jot > mtr > mtd { padding-top: 0.2ex; padding-bottom: 0.2ex }
 }
-/* Chromium and WebKit do not stretch the sign of a line over or under maths, so a border is the line. */
-@supports (not (-moz-appearance: none)) {
+` +
+// Chromium and WebKit do not stretch the sign of a line over or under maths, so a border is the line.
+`@supports (not (-moz-appearance: none)) {
   .tml-overline { padding: 0.1em 0 0; border-top: 0.065em solid }
   .tml-underline { padding: 0 0 0.1em; border-bottom: 0.065em solid }
   .tml-overline > mo:last-child, .tml-underline > mo:last-child { display: none }
-  /* \\phase: an angle. WebKit does not know it, and gives the empty part inside it no size. So the slope is a ground. */
-  .tml-phasor-bottom {
+` +
+// \phase: an angle. WebKit does not know it, and gives the empty part inside it no size. So the slope is a ground.
+`  .tml-phasor-bottom {
     border-bottom: 0.067em solid; padding: 0.2em 0.2em 0.1em 0.6em;
     background: linear-gradient(to bottom right, transparent calc(50% - 0.035em), currentColor 0 calc(50% + 0.035em), transparent 0) 0 0 / 0.5em 100% no-repeat;
   }
@@ -92,8 +102,9 @@ menclose, .tml-cancelto, .ubc-m-ink { -webkit-print-color-adjust: exact; print-c
   .tml-med-pad { padding-left: 0.1em }
   .tml-lrg-pad { padding-left: 0.15em }
 }
-/* WebKit puts an accent too high, and too far to the left. */
-@supports (-webkit-backdrop-filter: blur(1px)) {
+` +
+// WebKit puts an accent too high, and too far to the left.
+`@supports (-webkit-backdrop-filter: blur(1px)) {
   .tml-wbk-acc { transform: translate(0, 0.431em) }
   .tml-wbk-sml { transform: translate(0.07em, 0) }
   .tml-wbk-sml-acc { transform: translate(0.07em, 0.431em) }
@@ -105,8 +116,10 @@ menclose, .tml-cancelto, .ubc-m-ink { -webkit-print-color-adjust: exact; print-c
   .tml-wbk-lrg-acc { transform: translate(0.21em, 0.431em) }
   .tml-wbk-lrg-vec { transform: scale(0.75) translate(0.21em, 0) }
 }
-/* Chromium draws no menclose, and does not stretch a wide accent. */
-@supports (not (-webkit-backdrop-filter: blur(1px))) and (not (-moz-appearance: none)) {
+` +
+// Chromium draws no menclose, and does not stretch a wide accent.
+`@supports (not (-webkit-backdrop-filter: blur(1px))) and (not (-moz-appearance: none)) {
+  .tml-shift-left { margin-left: -100% }
   .tml-chr-sml { transform: translate(0.07em, 0) }
   .tml-chr-med { transform: translate(0.14em, 0) }
   .tml-chr-lrg { transform: translate(0.21em, 0) }

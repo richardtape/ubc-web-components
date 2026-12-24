@@ -25,3 +25,20 @@
 <h2 id="beside">The question beside its answers</h2>
 <p>One named value makes two columns.</p>
 <!-- live stage/beside.html stage | Two columns -->
+<h2 id="side">Something beside the question</h2>
+<p>Put what late people need, such as the address and the code, in <code>slot="side"</code>. It stands in a column at the side.</p>
+<!-- live stage/side.html stage | A join code beside the question -->
+<ul>
+<li>The column takes 23% of the window, so the question and its answers become smaller. Keep the words in it short.</li>
+<li>When its words do not fit, they become smaller, to 24 px and no less.</li>
+<li>When they still do not fit, the stage has the state <code>side-full</code>. Then your stylesheet can hide a picture there.</li>
+<li>When that is not enough, the column scrolls, and it says how much more there is.</li>
+</ul>
+<h2 id="timer">A timer</h2>
+<p>Put one timer in <code>slot="timer"</code>. The stage finds the place for it.</p>
+<ul>
+<li>A clock stands in the column at the side, above what is in <code>slot="side"</code>. The column is then 33% of the window.</li>
+<li>A line goes across the top. A sentence stands below the question.</li>
+<li>A timer that is alone on the stage gets the whole window.</li>
+</ul>
+<p>When the time is up, a clock can grow to the left. What is below it does not move, because people may be scanning it.</p>
