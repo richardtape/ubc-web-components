@@ -123,6 +123,9 @@ menclose, .tml-cancelto, .ubc-m-bar, .ubc-m-ink { -webkit-print-color-adjust: ex
 ` +
 // Chromium draws no menclose, and does not stretch a wide accent.
 `@supports (not (-webkit-backdrop-filter: blur(1px))) and (not (-moz-appearance: none)) {
+` +
+// It draws a long sign, and its box stays as short as the sign. It paints a page in tiles, and leaves out each one that no box touches: a brace over ten letters lost its end.
+`  :is(munder, mover, munderover) > mo[stretchy="true"] { inline-size: 100% }
   .tml-chr-sml { transform: translate(0.07em, 0) }
   .tml-chr-med { transform: translate(0.14em, 0) }
   .tml-chr-lrg { transform: translate(0.21em, 0) }

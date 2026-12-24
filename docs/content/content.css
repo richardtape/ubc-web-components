@@ -1,7 +1,7 @@
 /* Made by scripts/build.ts, from src/page-styles.ts. Do not edit it. */
 @layer ubc {
   /* A browser asks for the file only when maths uses it. Until it comes, the maths shows in another font. */
-  @font-face { font-family: "STIX Two Math"; src: url("stix-two-math-0F3E3DFA.woff2") format("woff2"); font-display: swap }
+  @font-face { font-family: "STIX Two Math"; src: url("stix-two-math-290BFA1D.woff2") format("woff2"); font-display: swap }
   
     :where(ubc-formula, ubc-molecule, ubc-diagram) { position: relative }
   
@@ -107,6 +107,7 @@ menclose, .tml-cancelto, .ubc-m-bar, .ubc-m-ink { -webkit-print-color-adjust: ex
   .tml-wbk-lrg-vec { transform: scale(0.75) translate(0.21em, 0) }
 }
 @supports (not (-webkit-backdrop-filter: blur(1px))) and (not (-moz-appearance: none)) {
+  :is(munder, mover, munderover) > mo[stretchy="true"] { inline-size: 100% }
   .tml-chr-sml { transform: translate(0.07em, 0) }
   .tml-chr-med { transform: translate(0.14em, 0) }
   .tml-chr-lrg { transform: translate(0.21em, 0) }
