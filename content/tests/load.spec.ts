@@ -143,15 +143,18 @@ test('a sheet or a font that fails does not stop a drawing', async ({ page }) =>
 })
 
 test('after any error, the new source shows with a message, and not the old drawing', async ({ page }) => {
-  const { errors } = await open(page, '<ubc-formula>x</ubc-formula>')
+  const { errors } = await open(page, '<ubc-formula block>x</ubc-formula>')
   await expect(page.locator('math')).toHaveText('x')
+  await page.evaluate(() => document.addEventListener('ubc-drawn', (event) => Object.assign(window, { detail: (event as CustomEvent).detail })))
   await page.locator('ubc-formula').evaluate((element: Drawn) => {
     DOMParser.prototype.parseFromString = () => { throw new Error('no parser') }
     element.source = 'y'
   })
   await expect(page.locator('.ubc-problem')).toBeVisible()
   await expect(page.locator('math')).toHaveCount(0)
-  expect(await shown(page, 'ubc-formula')).toBe('We could not read this maths: y')
+  // Each part did load, so it says the same as `draw` for a renderer that throws.
+  expect(await shown(page, 'ubc-formula')).toBe('We could not read this maths. It has a mistake. Here is what was written: y')
+  expect(await page.evaluate(() => (window as unknown as { detail: unknown }).detail)).toEqual({ ok: false, message: 'It has a mistake.' })
   expect(errors).toEqual([])
 })
 

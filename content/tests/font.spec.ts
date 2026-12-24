@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync } from 'node:fs'
-import { gzipSync } from 'node:zlib'
+import { brotliDecompressSync, gzipSync } from 'node:zlib'
 import { expect, test, type Page } from '@playwright/test'
 import type * as Content from '../src/index.ts'
 import { open } from './open.ts'
@@ -228,6 +228,66 @@ test('content.js is small and holds no rule for maths, and the font has its lice
   expect(readFileSync(new URL(font!, dist)).length).toBeLessThanOrEqual(260_000)
   expect(readFileSync(new URL('content.css', dist), 'utf8')).toContain(`url("${font}")`)
   expect(readFileSync(new URL('stix-two-math-OFL.txt', dist), 'utf8')).toContain('SIL OPEN FONT LICENSE Version 1.1')
+})
+
+test('maths in an iframe that is gone is not held either', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'only Chromium lets a test clear the memory')
+  await open(page, '')
+  const { release } = await holdFont(page)
+  await page.evaluate(async (html) => {
+    const main = document.querySelector('main')!
+    const gone: WeakRef<Element>[] = []
+    for (let i = 0; i < 10; i++) {
+      const frame = document.createElement('iframe')
+      main.append(frame)
+      main.insertAdjacentHTML('beforeend', html)
+      const element = main.lastElementChild!
+      frame.contentDocument!.body.append(element)
+      gone.push(new WeakRef(element))
+      await new Promise((done) => setTimeout(done, 50))
+      frame.remove()
+    }
+    main.innerHTML = html // a new one comes, and the list forgets the others
+    Object.assign(window, { gone })
+  }, await formula('x'))
+  const session = await page.context().newCDPSession(page)
+  await expect.poll(async () => {
+    await session.send('HeapProfiler.collectGarbage')
+    return page.evaluate(() => (window as unknown as { gone: WeakRef<Element>[] }).gone.filter((each) => each.deref()).length)
+  }).toBeLessThan(3)
+  release()
+})
+
+/** The signs that a WOFF2 file has: it reads the list of tables, and then the table `cmap`, in its format 12. */
+function signsOf(file: Buffer): Set<number> {
+  let at = 48
+  const number = () => { let value = 0; for (;;) { const byte = file[at++]!; value = value * 128 + (byte & 127); if (byte < 128) return value } }
+  let start = 0
+  let cmap = -1
+  for (let i = file.readUInt16BE(12); i > 0; i--) {
+    const flags = file[at++]!
+    const tag = flags & 63 // 0 is cmap, 10 is glyf, 11 is loca, and 63 has its name after it
+    if (tag === 63) at += 4
+    const length = number()
+    const isChanged = tag === 10 || tag === 11 ? flags >> 6 !== 3 : flags >> 6 !== 0
+    if (tag === 0) cmap = start
+    start += isChanged ? number() : length
+  }
+  const table = brotliDecompressSync(file.subarray(at, at + file.readUInt32BE(20))).subarray(cmap)
+  const signs = new Set<number>()
+  for (let i = 0; i < table.readUInt16BE(2); i++) {
+    const part = table.subarray(table.readUInt32BE(8 + i * 8))
+    if (part.readUInt16BE(0) !== 12) continue
+    for (let group = 0; group < part.readUInt32BE(12); group++)
+      for (let sign = part.readUInt32BE(16 + group * 12); sign <= part.readUInt32BE(20 + group * 12); sign++) signs.add(sign)
+  }
+  return signs
+}
+
+test('the font has all letters of \\mathscr, and the signs that people type or paste in place of a command', () => {
+  const signs = signsOf(readFileSync(new URL('../fonts/stix-two-math.woff2', import.meta.url)))
+  expect(signs.size).toBeGreaterThan(2000)
+  expect([...'ℯℊℴ⅋⧟∆○●◦℃\u212b\u00b5−′″‴'].filter((sign) => !signs.has(sign.codePointAt(0)!))).toEqual([])
 })
 
 test('the prime of a derivative is easy to see: tall, and beside the top of the letter', async ({ page }) => {

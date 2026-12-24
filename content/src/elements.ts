@@ -103,6 +103,7 @@ abstract class UbcDrawing extends UbcElement {
       const hasCome = UbcDrawing.#hasFontCome
       UbcDrawing.#hasFontCome = false
       UbcDrawing.#frame = 0
+      UbcDrawing.#forgetGone()
       const all = [...UbcDrawing.#waiting].filter(([, before]) => hasCome || !before).map(([element, before]) => ({ element, before, now: element.#sizeOfMaths() }))
       for (const { element, before, now } of all) {
         if (lateFaces(element.ownerDocument).length) UbcDrawing.#waiting.set(element, now)
@@ -112,10 +113,15 @@ abstract class UbcDrawing extends UbcElement {
     })
   }
 
+  /** An iframe that is gone tells its elements nothing. Its document has no window then. */
+  static #forgetGone(): void {
+    for (const element of UbcDrawing.#waiting.keys()) if (!element.ownerDocument.defaultView) UbcDrawing.#waiting.delete(element)
+  }
+
   constructor() {
     super()
     this.#drawn.hidden = true
-    this.shadowRoot.append(this.#drawn, this.#slot) // the message of #sayNotLoaded stands before the source
+    this.shadowRoot.append(this.#drawn, this.#slot) // the message of #sayProblem stands before the source
     // A framework can change the text in place, so this looks at the characters too. An old drawing beside a new source is a wrong one.
     new MutationObserver(() => this.changed()).observe(this, { childList: true, characterData: true, subtree: true })
   }
@@ -164,8 +170,10 @@ abstract class UbcDrawing extends UbcElement {
       this.#slot.hidden = !(this.#drawn.hidden = true)
       this.send('ubc-refit', null)
     }, 300)
+    let reason = 'The part that draws it did not load.'
     try {
       const draw = await loadDraw(kind)
+      reason = 'It has a mistake.' // `draw` says the same when a renderer throws
       if (number !== this.#last) return // a newer source came
       const { html, ok, message, warnings, isLate } = await draw(kind, source, options)
       if (number !== this.#last) return
@@ -179,7 +187,7 @@ abstract class UbcDrawing extends UbcElement {
       this.send('ubc-refit', null)
     } catch {
       // Whatever it was, an old drawing never stays beside a new source.
-      if (number === this.#last) this.#sayNotLoaded(kind, options.block)
+      if (number === this.#last) this.#sayProblem(kind, options.block, reason)
     } finally {
       clearTimeout(slow)
     }
@@ -199,7 +207,8 @@ abstract class UbcDrawing extends UbcElement {
 
   /** Maths can have another size when its font comes. */
   #waitForFont(): void {
-    if (!this.isConnected) return // it asks again when it is back
+    UbcDrawing.#forgetGone()
+    if (!this.isConnected || !this.ownerDocument.defaultView) return // it asks again when it is back
     const faces = lateFaces(this.ownerDocument)
     if (!faces.length) return
     for (const face of faces) {
@@ -216,11 +225,10 @@ abstract class UbcDrawing extends UbcElement {
     return `${width} ${height}`
   }
 
-  /** Without draw.ts nothing here can clean a source or make a message of HTML. So the source shows as it is, with our words before it.
+  /** For what `draw` could not say itself. Nothing here can clean a source or make a message of HTML. So the source shows as it is, with our words before it.
    * The words are a copy of those of `problem` in safe.ts, and a test compares them. */
-  #sayNotLoaded(kind: Kind, isBlock: boolean): void {
+  #sayProblem(kind: Kind, isBlock: boolean, message: string): void {
     this.#key = '' // the next change tries again
-    const message = 'The part that draws it did not load.'
     const words = document.createElement('span')
     words.lang = 'en'
     words.className = 'ubc-problem'
