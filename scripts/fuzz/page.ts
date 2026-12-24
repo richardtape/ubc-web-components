@@ -1,7 +1,8 @@
-// The part that runs in a browser. It gives a text to ubc-prose, whole and in pieces, and compares it with what the server wrote.
+// The part that runs in a browser. It gives a text to ubc-prose, whole and in pieces, and compares it, and our words in ubc-sources, with what
+// the server wrote.
 import type { sourceNodes } from '../../src/markdown-dom.ts'
 import type { UbcProse } from '../../src/types.ts'
-import { check, faultOf, type Fault, type Tree } from './rules.ts'
+import { check, faultOf, type Fault, type Html, type Tree } from './rules.ts'
 import { textOf, unpack, type Case } from './texts.ts'
 import { readTwice, withPrototype } from './trick.ts'
 
@@ -67,6 +68,7 @@ function keyIn(parts: (Tree | string)[]): string | undefined {
     if (found) return found
   }
 }
+const between = '-- our words --\n'
 function same(kind: string, one: string, other: string, names: [string, string]): Fault | null {
   if (one === other) return null
   const [left, right] = [one.split('\n'), other.split('\n')]
@@ -75,9 +77,32 @@ function same(kind: string, one: string, other: string, names: [string, string])
   return { kind, what: `${names[0]}: ${line(left)}\n${names[1]}: ${line(right)}` }
 }
 
+/** Our words, which ubc-sources has in its shadow root. A mark finds its source through an empty part outside, and a slot in the item. */
+function notesIn(sources: Element): (Tree | string)[] {
+  const box = Array.from(sources.shadowRoot!.children).find((one) => one.localName === 'div')
+  const notes = box ? treeOf(box) : []
+  const ids: string[] = []
+  const withoutSlots = (part: Tree | string): Tree | string => {
+    if (typeof part === 'string') return part
+    let { kids } = part
+    if (part.tag === 'li' && part.attrs.id) {
+      ids.push(part.attrs.id)
+      const [slot] = kids
+      if (typeof slot !== 'object' || slot.tag !== 'slot' || slot.attrs.name !== part.attrs.id || slot.kids[0]) throw new Error(`the item ${part.attrs.id} has no slot of its own`)
+      kids = kids.slice(1)
+    }
+    return { ...part, kids: kids.map(withoutSlots) }
+  }
+  const clean = notes.map(withoutSlots)
+  const outside = linesOf(treeOf(sources), undefined)
+  const wanted = linesOf(ids.map((id) => ({ tag: 'span', attrs: { id, slot: id }, kids: [] })), undefined)
+  if (outside !== wanted) throw new Error(`outside of the shadow root of ubc-sources stands ${outside.slice(0, 300)}, and not ${wanted.slice(0, 300)}`)
+  return clean
+}
+
 const live = document.body.appendChild(document.createElement('div'))
 
-function tryOne(made: Case, html: string | null): Result {
+function tryOne(made: Case, html: Html | null): Result {
   let slowest = 0
   const timed = (run: () => void) => {
     const start = performance.now()
@@ -97,29 +122,51 @@ function tryOne(made: Case, html: string | null): Result {
   // The server's HTML as a page, and as it is when a script puts it into a live page, where a picture starts to load. With a wrong key there is none.
   let serverLines = ''
   if (html != null) {
-    const page = treeOf(new DOMParser().parseFromString(`<!doctype html><html><head><title>x</title></head><body><ubc-prose>${html}</ubc-prose><i></i></body></html>`, 'text/html').body)
-    timed(() => { live.innerHTML = html })
+    const whole = `<ubc-prose>${html.text}</ubc-prose><ubc-sources>${html.notes}</ubc-sources>`
+    const page = treeOf(new DOMParser().parseFromString(`<!doctype html><html><head><title>x</title></head><body>${whole}<i></i></body></html>`, 'text/html').body)
+    timed(() => { live.innerHTML = html.text })
     const server = treeOf(live)
-    serverLines = linesOf(server, options.key)
-    fault = faultOf(() => check(server, { text, options, key: options.key }))
-      ?? same('page', linesOf(page, options.key), linesOf([{ tag: 'ubc-prose', attrs: {}, kids: server }, { tag: 'i', attrs: {}, kids: [] }], options.key), ['as a page', 'with innerHTML'])
+    live.innerHTML = html.notes
+    const notes = treeOf(live)
+    serverLines = linesOf(server, options.key) + between + linesOf(notes, options.key)
+    fault = faultOf(() => { check(notes, { text, options, key: options.key, about: check(server, { text, options, key: options.key }) }) })
+      ?? same('page', linesOf(page, options.key), linesOf([{ tag: 'ubc-prose', attrs: {}, kids: server }, { tag: 'ubc-sources', attrs: {}, kids: notes }, { tag: 'i', attrs: {}, kids: [] }], options.key), ['as a page', 'with innerHTML'])
+    // Both elements in a live page. They show what the server wrote, and ubc-sources takes it into its shadow root.
+    timed(() => { live.innerHTML = whole })
+    const [prose, sources] = live.children
+    fault ??= same('taken', serverLines, linesOf(treeOf(prose!), options.key) + between + linesOf(notesIn(sources!), options.key), ['the server', 'the elements around it'])
   }
 
+  const places = new Map<Element, Element>()
   const make = (options: Case['options'] = made.options) => {
     const prose = document.createElement('ubc-prose') as UbcProse
     if (options.links) prose.links = links.join(' ')
     if (options.heading !== undefined) prose.setAttribute('heading', String(options.heading))
     if (options.from !== undefined) prose.setAttribute('from', String(options.from))
     if (options.sources) prose.sources = options.sources
-    live.replaceChildren(prose)
+    // ubc-sources stands after its text, or anywhere with `for`, also before it.
+    const sources = document.createElement('ubc-sources')
+    const way = made.cuts.length % 3
+    if (way) {
+      prose.id = 'text'
+      sources.setAttribute('for', 'text')
+    }
+    live.replaceChildren(...(way === 1 ? [sources, prose] : [prose, sources]))
+    if (way === 2) live.appendChild(document.createElement('div')).append(sources)
+    places.set(prose, sources)
     return prose
   }
   const look = (prose: UbcProse, seen: string, more: { arriving?: boolean; written?: Set<string> }) => {
     const parts = treeOf(prose)
     const key = keyIn(parts)
     if (key != null && !/^prose\.[1-9]\d*$/.test(key)) fault ??= { kind: 'attribute', what: `ubc-prose made the key ${JSON.stringify(key)}` }
-    fault ??= faultOf(() => check(parts, { text: seen, options: now, key, ...more }))
-    return linesOf(parts, key)
+    let notes: (Tree | string)[] = []
+    fault ??= faultOf(() => {
+      const about = check(parts, { text: seen, options: now, key, ...more })
+      notes = notesIn(places.get(prose)!)
+      check(notes, { text: seen, options: now, key, ...more, about })
+    })
+    return linesOf(parts, key) + between + linesOf(notes, key)
   }
 
   if (!fault) {
@@ -211,7 +258,7 @@ function tryOne(made: Case, html: string | null): Result {
   for (const id of new Set([...(options.sources ?? []).map((source) => source.id), 'nope'])) for (const place of [1, 2, 3]) {
     if (fault || typeof id !== 'string' || !/^[\w.-]{1,64}$/.test(id)) continue
     timed(() => { live.replaceChildren(window.sourceNodes(id, place, own as never)) })
-    fault = faultOf(() => check(treeOf(live), { text, options: own, card: { id, place } }))
+    fault = faultOf(() => { check(treeOf(live), { text, options: own, card: { id, place } }) })
     if (fault) fault = { kind: `${fault.kind} in a card`, what: `the source ${JSON.stringify(id)}, place ${place}: ${fault.what}` }
   }
   live.replaceChildren()
@@ -220,7 +267,7 @@ function tryOne(made: Case, html: string | null): Result {
 }
 
 window.tryAll = async (packed, calm) => {
-  const cases = unpack<{ made: Case; html: string | null }[]>(packed)
+  const cases = unpack<{ made: Case; html: Html | null }[]>(packed)
   const results: Result[] = []
   for (const { made, html } of cases) {
     let result: Result
@@ -236,7 +283,7 @@ window.tryAll = async (packed, calm) => {
   // One real page for all of them, in a frame. A script, a picture or a refresh in it would show as a request.
   const frame = document.createElement('iframe')
   const loaded = new Promise((done) => { frame.onload = done })
-  frame.srcdoc = `<!doctype html><title>x</title>${cases.slice(0, results.length).map(({ html }) => `<ubc-prose>${html ?? ''}</ubc-prose>`).join('\n')}`
+  frame.srcdoc = `<!doctype html><title>x</title>${cases.slice(0, results.length).map(({ html }) => `<ubc-prose>${html?.text ?? ''}</ubc-prose><ubc-sources>${html?.notes ?? ''}</ubc-sources>`).join('\n')}`
   document.body.append(frame)
   await loaded
   // A request comes a moment after the picture that asks for it.

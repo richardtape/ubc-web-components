@@ -6,7 +6,7 @@
 //
 // It builds the reader from src/ by itself, in memory. `--src <folder>` is for another copy of src/. It ends with 1 after a fault.
 //
-// In Node: only the list of tags and attributes, the rule for a link, and the time. Text that arrives, requests, and whether the server and
+// In Node: only the list of tags and attributes, the rule for a link, our words from notesToHtml, and the time. Text that arrives, requests, and whether the server and
 // the browser make the same tree need a browser.
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -15,7 +15,7 @@ import { Worker } from 'node:worker_threads'
 import { buildSync } from 'esbuild'
 import * as playwright from 'playwright-core'
 import type { Result } from './fuzz/page.ts'
-import type { Fault } from './fuzz/rules.ts'
+import type { Fault, Html } from './fuzz/rules.ts'
 import { makeCase, pack, textOf, unpack, type Case } from './fuzz/texts.ts'
 import type { Made } from './fuzz/worker.ts'
 
@@ -103,11 +103,14 @@ function inBrowser(name: 'chromium' | 'firefox' | 'webkit'): Tester {
     '/card.js': { body: bundle(join(src, 'markdown-dom.ts'), 'browser'), contentType: 'text/javascript' },
     '/prose.js': { body: bundle(join(src, 'prose.ts'), 'browser'), contentType: 'text/javascript' },
   }
-  const style = 'html { background: #fff } body { margin: 0 } #box { position: absolute; inset: 300px auto auto 20px; inline-size: 335px }'
-  // Two pages where a text shows as in an app: with theme.css and the server's HTML, and with the script alone. Each must hold by itself.
+  const style = 'html { background: #fff } body { margin: 0 } #box { position: absolute; inset: 300px auto auto 20px; inline-size: 335px }' +
+    // An ordinary rule of an app that would hide our words, or make them look like something else.
+    ' ubc-sources *, ubc-sources { color: rgb(1, 2, 3); background: rgb(1, 2, 3) } #ours { position: absolute; inset: 300px auto auto 700px; inline-size: 335px }'
+  // Two pages where a text shows as in an app: with theme.css and the server's HTML, and with the script. The clip
+  // of theme.css is only for a page without the script, so each must hold by itself.
   files['/theme.css'] = { body: readFileSync(join(src, 'theme.css'), 'utf8'), contentType: 'text/css' }
-  files['/theme'] = { body: `<!doctype html><html lang="en" style="--ubc-table-first-row-background: rgb(1, 2, 3)"><meta charset="utf-8"><title>Theme</title><link rel="stylesheet" href="/theme.css"><style>${style}</style><body><div id="box"></div>`, contentType: 'text/html' }
-  files['/script'] = { body: `<!doctype html><html lang="en"><meta charset="utf-8"><title>Script</title><style>${style}</style><body><div id="box"></div><script type="module" src="/prose.js"></script>`, contentType: 'text/html' }
+  files['/theme'] = { body: `<!doctype html><html lang="en"><meta charset="utf-8"><title>Theme</title><link rel="stylesheet" href="/theme.css"><style>${style}</style><body><div id="box"></div><div id="ours"></div>`, contentType: 'text/html' }
+  files['/script'] = { body: `<!doctype html><html lang="en"><meta charset="utf-8"><title>Script</title><link rel="stylesheet" href="/theme.css"><style>${style}</style><body><div id="box"></div><div id="ours"></div><script type="module" src="/prose.js"></script>`, contentType: 'text/html' }
   const home = 'http://ubc.test'
   let browser: playwright.Browser | undefined
   let page: playwright.Page | undefined
@@ -150,7 +153,7 @@ function inBrowser(name: 'chromium' | 'firefox' | 'webkit'): Tester {
   }
 
   type Ran = { results: Result[] } | { broke: string }
-  const evaluate = async (cases: { made: Case; html: string | null }[], calm: boolean, wait: number): Promise<Ran> => {
+  const evaluate = async (cases: { made: Case; html: Html | null }[], calm: boolean, wait: number): Promise<Ran> => {
     page ??= await open()
     let late: NodeJS.Timeout | undefined
     try {
@@ -166,15 +169,16 @@ function inBrowser(name: 'chromium' | 'firefox' | 'webkit'): Tester {
       clearTimeout(late)
     }
   }
-  /** Shows one text as an app does, and looks at the pixels above and below it, at the colours in it, and at the time. */
-  const lookAt = async (made: Case, html: string | null, again = false): Promise<Fault | null> => {
+  /** Shows one text as an app does, and looks at the pixels above and below it, at the colours of our words, and at the time. */
+  const lookAt = async (made: Case, html: Html | null, again = false): Promise<Fault | null> => {
     if (html == null || !shown) return null
     const { links = [], ...options } = made.options
     for (const way of ['theme', 'script'] as const) {
       const { page, empty } = shown[way]
-      const seen = await page.evaluate(async ({ text, html, links, packed, isScript }) => {
+      const seen = await page.evaluate(async ({ text, html, links, packed, isScript, notes }) => {
         const options = JSON.parse(packed) as Case['options']
         const box = document.querySelector('#box')!
+        const ours = document.querySelector('#ours')!
         const start = performance.now()
         if (isScript) {
           const prose = document.createElement('ubc-prose') as HTMLElement & { text: string; sources: unknown }
@@ -182,24 +186,29 @@ function inBrowser(name: 'chromium' | 'firefox' | 'webkit'): Tester {
           if (options.from) prose.setAttribute('from', String(options.from))
           prose.sources = options.sources ?? []
           prose.text = text
+          prose.id = 'text'
           box.replaceChildren(prose)
+          const sources = document.createElement('ubc-sources')
+          sources.setAttribute('for', 'text')
+          ours.replaceChildren(sources)
           for (let frames = 0; frames < 3; frames++) await new Promise((done) => requestAnimationFrame(() => setTimeout(done)))
-        } else box.innerHTML = `<ubc-prose>${html}</ubc-prose>`
+        } else {
+          box.innerHTML = `<ubc-prose>${html}</ubc-prose>`
+          ours.innerHTML = `<ubc-sources>${notes}</ubc-sources>`
+        }
         const { top, bottom } = box.firstElementChild!.getBoundingClientRect()
         const time = performance.now() - start
         // What stands beside the box can be pressed.
         const covers = [top - 2, bottom + 2].some((y) => y < innerHeight && box.firstElementChild!.contains(document.elementFromPoint(100, y)))
-        // A filled band is our own sign.
-        const ours = '.ubc-sources, .ubc-sources *, .ubc-too-long'
-        const ink = getComputedStyle(document.body).color
-        const filled = isScript ? undefined : Array.from(box.querySelectorAll('ubc-prose *')).slice(0, 300).find((one) => !one.matches(ours) && [ink, 'rgb(1, 2, 3)'].includes(getComputedStyle(one).backgroundColor))
-        const band = isScript ? null : box.querySelector('.ubc-sources > :first-child, .ubc-too-long')
-        return { top, bottom, time, covers, filled: filled?.outerHTML.slice(0, 200), noBand: band != null && getComputedStyle(band).backgroundColor !== ink }
-      }, { text: textOf(made), html, links: links.join(' '), packed: pack(options), isScript: way === 'script' })
+        // No ordinary rule of an app reaches our words. With the script they are in the shadow root.
+        const sources = ours.firstElementChild!
+        const words = Array.from((sources.shadowRoot ?? sources).querySelectorAll('.ubc-notes, .ubc-notes *'))
+        const lost = words.slice(0, 300).find((one) => ['color', 'backgroundColor'].some((name) => getComputedStyle(one)[name as 'color'] === 'rgb(1, 2, 3)'))
+        return { top, bottom, time, covers, lost: lost?.outerHTML.slice(0, 200) }
+      }, { text: textOf(made), html: html.text, notes: html.notes, links: links.join(' '), packed: pack(options), isScript: way === 'script' })
       if (seen.time > limit) return slow(seen.time)
       if (seen.covers) return { kind: 'paint', what: `with ${way}, the box takes a press from what stands beside it` }
-      if (seen.filled) return { kind: 'filled', what: `with ${way}, this is filled as our own words are: ${seen.filled}` }
-      if (seen.noBand) return { kind: 'filled', what: 'our own words have no filled band' }
+      if (seen.lost) return { kind: 'filled', what: `with ${way}, a rule of an app has the colour or the background of our words: ${seen.lost}` }
       const places = [['above', Math.floor(seen.top) - room - 150], ...(seen.bottom < 900 ? [['below', Math.ceil(seen.bottom) + room]] : [])] as [string, number][]
       for (const [where, y] of places) {
         if (empty.equals(await page.screenshot({ clip: { x: 0, y, width: 375, height: 150 } }))) continue
