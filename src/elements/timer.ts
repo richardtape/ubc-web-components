@@ -73,7 +73,7 @@ export class UbcTimer extends UbcElement {
       color: var(--ubc-timer-text, var(--ubc-color-text));
     }
     .stays { position: sticky; z-index: 5; inset-block-start: 0 }
-    .below { margin-block-end: var(--ubc-space-4) }
+    .below { display: flow-root; margin-block-end: var(--ubc-space-3) }
     .line { --size: var(--ubc-timer-line-size, 0.5rem); block-size: var(--size); border: solid var(--ubc-timer-line, var(--ubc-color-action)); border-width: var(--size) 0 0 }
     :host(:state(last)) .line { --size: calc(1.5 * var(--ubc-timer-line-size, 0.5rem)) }
     :host(:state(paused)) .line { border-width: min(2px, var(--size) / 2); border-inline-start: 0 }
@@ -105,6 +105,8 @@ export class UbcTimer extends UbcElement {
   #time: TimerTime | undefined
   /** The time settings changed, so the next drawing reads the attributes. */
   #hasNewAttributes = true
+  /** Only the whole time changed. The clock and the end stay as they are. */
+  #hasNewTotal = false
   /** The latest `now` of the server, in ms. */
   #now = -Infinity
   /** What was left then, in ms. */
@@ -179,14 +181,17 @@ export class UbcTimer extends UbcElement {
   }
 
   attributeChangedCallback(name: string, before: string | null, after: string | null): void {
-    if (before !== after && timeSettings.includes(name)) this.#hasNewAttributes = true
+    if (before !== after && timeSettings.includes(name)) {
+      if (name === 'total' && this.#time) this.#hasNewTotal = true
+      else this.#hasNewAttributes = true
+    }
     super.attributeChangedCallback(name, before, after)
   }
 
   /** Sets `now`, `ends` or `left`, and `total` together. An end that is later says "1 minute added", when there was still time left, or in a pause. */
   get time(): TimerTime | undefined { return this.#time }
   set time(value: TimerTime) {
-    if (this.#take(value ?? {})) this.#hasNewAttributes = false
+    if (this.#take(value ?? {}, true)) this.#hasNewAttributes = this.#hasNewTotal = false
     this.changed()
   }
 
@@ -200,8 +205,8 @@ export class UbcTimer extends UbcElement {
     return this.#isRunning ? Math.max(0, this.#atNow - passed) : this.#atNow
   }
 
-  /** Starts from a new time. It returns false when the time is wrong, and then the old one goes on. */
-  #take(time: TimerTime): boolean {
+  /** Starts from a new time. It returns false when the time is wrong, or an answer that comes late, and then the old one goes on. */
+  #take(time: TimerTime, isAnswer = false): boolean {
     const read = readTime(time)
     if (typeof read !== 'object') {
       this.warn(read ?? 'has no time: give now and ends, or left.')
@@ -209,10 +214,12 @@ export class UbcTimer extends UbcElement {
     }
     const end = (each: TimerTime) => Date.parse((each as { ends: string }).ends)
     const old = this.#time
+    const now = Date.parse(time.now)
+    // The server's later state is known already. But a script can change the time that the timer shows, whose `now` can be older.
+    if (isAnswer && now < this.#now && time.now !== old?.now) return false
     const before = this.#left()
     const wasRunning = this.#isRunning
-    // The server's clock never goes back. An older `now` is an attribute that did not change, or a late answer: its end still counts.
-    const now = Date.parse(time.now)
+    // The server's clock never goes back. An older `now` is an attribute that did not change: its end still counts.
     if (now > this.#now) {
       this.#now = now
       this.#sinceNow.set(long, true)
@@ -263,8 +270,11 @@ export class UbcTimer extends UbcElement {
   protected render(): void {
     clearTimeout(this.#tick)
     if (this.#hasNewAttributes) {
-      this.#hasNewAttributes = false
+      this.#hasNewAttributes = this.#hasNewTotal = false
       this.#take({ now: this.now, ends: this.ends, left: this.left, total: this.total } as TimerTime)
+    } else if (this.#hasNewTotal) {
+      this.#hasNewTotal = false
+      this.#take({ ...this.#time, total: this.total } as TimerTime)
     }
     const isOnStage = this.closest('ubc-stage') !== null
     const [chosenLook, finish] = Object.entries(choices).map(([name, words]) => {
@@ -338,7 +348,8 @@ export class UbcTimer extends UbcElement {
     const outer = area.getBoundingClientRect()
     const above = parseFloat(getComputedStyle(area).paddingTop)
     const [left, right] = [inner.left - outer.left, outer.right - inner.right]
-    // Where the strip starts with no margin, also while it stays at the top. A margin that goes for a moment would scroll the page in Safari.
+    // Where the strip starts with no margin, also while it stays at the top. The margins of the app's
+    // parts stay in .below (flow-root), so its top shows this. A margin that goes for a moment would scroll the page in Safari.
     const { marginTop, marginBottom } = getComputedStyle(strip)
     const start = inner.top - parseFloat(marginBottom) - strip.getBoundingClientRect().height - parseFloat(marginTop)
     // With nothing above it, it goes up to the header.
