@@ -360,7 +360,7 @@
 <li><code>push</code>: it moves the page down, with the person first and the links in two columns. Use it for many links with short names.</li>
 <li><code>full</code>: it fills the screen, with large links, “You are here” and the person at the bottom. Use it for apps that people use on phones.</li>
 </ul>
-<p>The button of <code>push</code> says how many links there are. With a long word, its links are in one column.</p>
+<p>The button of <code>push</code> says how many links there are. A link with a long word has a line of its own.</p>
 <p><code>menu</code> changes only the menu of a phone. On a laptop, many links open a list from the Menu button.</p>
 <section class="example">
 <h3>Twelve links in a menu that moves the page down</h3>
@@ -415,6 +415,7 @@
 <ul>
 <li>A window under 30rem, which is 480 px at the usual text size, always has this bar.</li>
 <li>A window from 30rem to 48rem has it when the parts of the bar do not fit on one line.</li>
+<li>With <code>layout="side"</code> and links, a window under 48rem has it when there is no room for the column.</li>
 <li>Larger text counts, so a person who makes text large can get this bar in a wider window.</li>
 </ul>
 <p>A long name is cut when there is a Menu, and the open menu then starts with the full name. A screen reader always says the full name.</p>
@@ -433,12 +434,12 @@
 <pre><code>.deep {
 --ubc-band-background: #0b4f46;
 --ubc-band-text: #ffffff;
---ubc-color-focus: #ffd24a;
 }</code></pre>
 <ul>
 <li><code>--ubc-band-padding</code> is the space above and below. <code>--ubc-band-inset</code> is the space at the sides of a wide band.</li>
-<li>Put a band directly in the content, or in your own <code>main</code>. In another part, such as a form, only its colour reaches the edges.</li>
-<li>Your own <code>margin</code> on a band moves it only up and down.</li>
+<li>Put a band directly in the content, or in your own <code>main</code>. In another part, such as a form or a grid, it is a plain box.</li>
+<li>Do not make your own <code>main</code> a grid or a row with bands side by side: one band covers the other. Put them in a part inside it.</li>
+<li>Your own <code>margin</code> on a band moves it only up and down. You cannot make a band narrower or centre it: put your own box inside it.</li>
 <li>With <code>layout="side"</code>, a band goes from the links to the edge of the window.</li>
 <li>With an aside, a band stays inside the content.</li>
 <li>A band that is first touches the header. A band that is last touches the footer, or the end of the content.</li>
@@ -529,7 +530,6 @@
 .deep {
   --ubc-band-background: #0b4f46;
   --ubc-band-text: #ffffff;
-  --ubc-color-focus: #ffd24a;
 }
 
 /* A wide band in the colour of the page: only its width is different. */
@@ -664,7 +664,6 @@
 .deep {
   --ubc-band-background: #0b4f46;
   --ubc-band-text: #ffffff;
-  --ubc-color-focus: #ffd24a;
 }
 
 /* A wide band in the colour of the page: only its width is different. */
