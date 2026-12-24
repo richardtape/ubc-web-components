@@ -320,7 +320,8 @@ function checkLine({ tag, kids }: Tree, inSources: boolean, plain: string, arriv
       stop('touch', `the link ${show(wordsIn(node))} to ${show(node.attrs.href)} reads as another address with what it touches: ${around}`)
   }
   // How often the writing turns in a line.
-  return costOf(text.split(aBreak))
+  // A new line in maths is one for the eye too.
+  return costOf(text.split(/[\ue000\n]/))
 }
 const noText = new Set('table thead tbody tr ul ol div br hr section pre'.split(' '))
 const block = /^(?:h[1-6]|p|ul|ol|blockquote|pre|div|hr|section|ubc-(?:diagram|molecule))$/
