@@ -1,0 +1,243 @@
+What Mermaid 13.0.0 gives. tests/mermaid-output.ts says why this file is here, and how to approve a change.
+
+stateDiagram-v2
+  state check <<choice>>
+  state split <<fork>>
+  state meet <<join>>
+  [*] --> check
+  check --> split: grade over 50
+  check --> Again: grade under 50
+  split --> Letter
+  split --> Record
+  Letter --> meet
+  Record --> meet
+  meet --> [*]
+
+{
+ "direction": "TB",
+ "states": [
+  {
+   "id": "check",
+   "ast": "n:check",
+   "kind": "choice",
+   "descriptions": [],
+   "classes": [],
+   "styles": []
+  },
+  {
+   "id": "split",
+   "ast": "n:split",
+   "kind": "fork",
+   "descriptions": [],
+   "classes": [],
+   "styles": []
+  },
+  {
+   "id": "meet",
+   "ast": "n:meet",
+   "kind": "join",
+   "descriptions": [],
+   "classes": [],
+   "styles": []
+  },
+  {
+   "id": "root_start",
+   "ast": "n:[*]start",
+   "kind": "start",
+   "descriptions": [],
+   "classes": [],
+   "styles": []
+  },
+  {
+   "id": "Again",
+   "ast": "n:Again",
+   "kind": "plain",
+   "descriptions": [],
+   "classes": [],
+   "styles": []
+  },
+  {
+   "id": "Letter",
+   "ast": "n:Letter",
+   "kind": "plain",
+   "descriptions": [],
+   "classes": [],
+   "styles": []
+  },
+  {
+   "id": "Record",
+   "ast": "n:Record",
+   "kind": "plain",
+   "descriptions": [],
+   "classes": [],
+   "styles": []
+  },
+  {
+   "id": "root_end",
+   "ast": "n:[*]end",
+   "kind": "end",
+   "descriptions": [],
+   "classes": [],
+   "styles": []
+  }
+ ],
+ "regions": [],
+ "transitions": [
+  {
+   "id": "edge0",
+   "ast": "e:[*]start>check",
+   "from": "root_start",
+   "to": "check",
+   "label": ""
+  },
+  {
+   "id": "edge1",
+   "ast": "e:check>split",
+   "from": "check",
+   "to": "split",
+   "label": "grade over 50"
+  },
+  {
+   "id": "edge2",
+   "ast": "e:check>Again",
+   "from": "check",
+   "to": "Again",
+   "label": "grade under 50"
+  },
+  {
+   "id": "edge3",
+   "ast": "e:split>Letter",
+   "from": "split",
+   "to": "Letter",
+   "label": ""
+  },
+  {
+   "id": "edge4",
+   "ast": "e:split>Record",
+   "from": "split",
+   "to": "Record",
+   "label": ""
+  },
+  {
+   "id": "edge5",
+   "ast": "e:Letter>meet",
+   "from": "Letter",
+   "to": "meet",
+   "label": ""
+  },
+  {
+   "id": "edge6",
+   "ast": "e:Record>meet",
+   "from": "Record",
+   "to": "meet",
+   "label": ""
+  },
+  {
+   "id": "edge7",
+   "ast": "e:meet>[*]end",
+   "from": "meet",
+   "to": "root_end",
+   "label": ""
+  }
+ ],
+ "notes": [],
+ "classes": [],
+ "links": [],
+ "accTitle": "",
+ "accDescr": "",
+ "warnings": []
+}
+
+<svg xmlns="http://www.w3.org/2000/svg" class="mermaid mermaid-state statediagram" viewBox="0 0 426 442" width="100%" role="img" aria-roledescription="stateDiagram" data-mermaid-version="13.0.0" style="max-width:426px;
+--_ff:var(--mermaid-fontFamily,Arimo, Arial, &quot;Liberation Sans&quot;, Helvetica, sans-serif);
+--_fs:var(--mermaid-fontSize,16px);
+--_sw:var(--mermaid-strokeWidth,1px);
+--_sbg:var(--mermaid-stateBkg,var(--_mb));
+--_mb:var(--mermaid-mainBkg,#eeeeee);
+--_nb:var(--mermaid-nodeBorder,#999999);
+--_stx:var(--mermaid-stateLabelColor,var(--_pt));
+--_pt:var(--mermaid-primaryTextColor,#111111);
+--_trc:var(--mermaid-transitionColor,var(--_l));
+--_l:var(--mermaid-lineColor,#666666);
+--_ah:var(--mermaid-arrowheadColor,var(--_l));
+--_seb:var(--mermaid-stateEdgeLabelBackground,var(--_el));
+--_el:var(--mermaid-edgeLabelBackground,var(--_bg));
+--_bg:var(--mermaid-background,#ffffff);
+--_tlc:var(--mermaid-transitionLabelColor,var(--_sel));
+--_sel:var(--mermaid-stateEdgeLabelColor,color(from color(from var(--_seb) srgb-linear clamp(0,((0.2126*r + 0.7152*g + 0.0722*b) - 0.175)*1e9,1) 0 0 / 1) srgb calc(1 + -1*r) calc(1 + -1*r) calc(1 + -1*r)))" font-family="var(--_ff)" font-size="var(--_fs)">
+<g class="clusters"/>
+<g class="edgePaths" fill="none" stroke="var(--_trc)" stroke-width="var(--_sw)" stroke-linecap="round">
+<g class="transition edge-thickness-normal edge-pattern-solid" data-id="edge0" data-ast="e:[*]start&gt;check">
+<path d="M254.33,22L254.33,65"/>
+<path class="marker" d="M254.33,72L250.33,64L258.33,64Z" fill="var(--_ah)" stroke="none"/>
+</g>
+<g class="transition edge-thickness-normal edge-pattern-solid" data-id="edge1" data-ast="e:check&gt;split">
+<path d="M254.33,100L254.33,113A5,5 0 0,1 249.33,118L174,118A5,5 0 0,0 169,123L169,196.1"/>
+<path class="marker" d="M169,203.1L165,195.1L173,195.1Z" fill="var(--_ah)" stroke="none"/>
+</g>
+<g class="transition edge-thickness-normal edge-pattern-solid" data-id="edge2" data-ast="e:check&gt;Again">
+<path d="M254.33,100L254.33,113A5,5 0 0,0 259.33,118L334.66,118A5,5 0 0,1 339.66,123L339.66,183.9"/>
+<path class="marker" d="M339.66,190.9L335.66,182.9L343.66,182.9Z" fill="var(--_ah)" stroke="none"/>
+</g>
+<g class="transition edge-thickness-normal edge-pattern-solid" data-id="edge3" data-ast="e:split&gt;Letter">
+<path d="M161,213.1L161,245.3A5,5 0 0,1 156,250.3L81,250.3A5,5 0 0,0 76,255.3L76,268.3"/>
+<path class="marker" d="M76,275.3L72,267.3L80,267.3Z" fill="var(--_ah)" stroke="none"/>
+</g>
+<g class="transition edge-thickness-normal edge-pattern-solid" data-id="edge4" data-ast="e:split&gt;Record">
+<path d="M177,213.1L177,245.3A5,5 0 0,0 182,250.3L257,250.3A5,5 0 0,1 262,255.3L262,268.3"/>
+<path class="marker" d="M262,275.3L258,267.3L266,267.3Z" fill="var(--_ah)" stroke="none"/>
+</g>
+<g class="transition edge-thickness-normal edge-pattern-solid" data-id="edge5" data-ast="e:Letter&gt;meet">
+<path d="M76,309.7L76,329.7A5,5 0 0,0 81,334.7L156,334.7A5,5 0 0,1 161,339.7L161,352.7"/>
+<path class="marker" d="M161,359.7L157,351.7L165,351.7Z" fill="var(--_ah)" stroke="none"/>
+</g>
+<g class="transition edge-thickness-normal edge-pattern-solid" data-id="edge6" data-ast="e:Record&gt;meet">
+<path d="M262,309.7L262,329.7A5,5 0 0,1 257,334.7L182,334.7A5,5 0 0,0 177,339.7L177,352.7"/>
+<path class="marker" d="M177,359.7L173,351.7L181,351.7Z" fill="var(--_ah)" stroke="none"/>
+</g>
+<g class="transition edge-thickness-normal edge-pattern-solid" data-id="edge7" data-ast="e:meet&gt;[*]end">
+<path d="M169,369.7L169,412.7"/>
+<path class="marker" d="M169,419.7L165,411.7L173,411.7Z" fill="var(--_ah)" stroke="none"/>
+</g>
+</g>
+<g class="edgeLabels">
+<g class="edgeLabel" data-id="edge1">
+<rect x="96.6" y="136" width="144.8" height="26.4" rx="6" fill="var(--_seb)" stroke="var(--_trc)" stroke-width="1"/>
+<text fill="var(--_tlc)" x="169" y="154.48" text-anchor="middle">grade over 50</text>
+</g>
+<g class="edgeLabel" data-id="edge2">
+<rect x="261.4" y="136" width="156.51" height="26.4" rx="6" fill="var(--_seb)" stroke="var(--_trc)" stroke-width="1"/>
+<text fill="var(--_tlc)" x="339.66" y="154.48" text-anchor="middle">grade under 50</text>
+</g>
+</g>
+<g class="nodes" fill="var(--_stx)">
+<g class="node statediagram-state" data-id="check" data-ast="n:check" transform="translate(254.33,86)">
+<polygon points="0,-14 14,0 0,14 -14,0" fill="var(--_sbg)" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+</g>
+<g class="node statediagram-state" data-id="split" data-ast="n:split" transform="translate(169,208.1)">
+<rect class="fork-join" x="-35" y="-5" width="70" height="10" fill="var(--_l)" stroke="var(--_l)"/>
+</g>
+<g class="node statediagram-state" data-id="meet" data-ast="n:meet" transform="translate(169,364.7)">
+<rect class="fork-join" x="-35" y="-5" width="70" height="10" fill="var(--_l)" stroke="var(--_l)"/>
+</g>
+<g class="node default" data-id="root_start" data-ast="n:[*]start" transform="translate(254.33,15)">
+<circle class="state-start" cx="0" cy="0" r="7" fill="var(--_l)" stroke="var(--_l)"/>
+</g>
+<g class="node statediagram-state" data-id="Again" data-ast="n:Again" transform="translate(339.66,208.1)">
+<rect x="-68" y="-17.2" width="136" height="34.4" rx="5" fill="var(--_sbg)" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<text x="0" y="5.28" text-anchor="middle">Again</text>
+</g>
+<g class="node statediagram-state" data-id="Letter" data-ast="n:Letter" transform="translate(76,292.5)">
+<rect x="-68" y="-17.2" width="136" height="34.4" rx="5" fill="var(--_sbg)" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<text x="0" y="5.28" text-anchor="middle">Letter</text>
+</g>
+<g class="node statediagram-state" data-id="Record" data-ast="n:Record" transform="translate(262,292.5)">
+<rect x="-68" y="-17.2" width="136" height="34.4" rx="5" fill="var(--_sbg)" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<text x="0" y="5.28" text-anchor="middle">Record</text>
+</g>
+<g class="node default" data-id="root_end" data-ast="n:[*]end" transform="translate(169,426.7)">
+<circle class="state-end" cx="0" cy="0" r="7" fill="var(--_sbg)" stroke="var(--_l)" stroke-width="2"/>
+<circle class="end-state-inner" cx="0" cy="0" r="2.5" fill="var(--_nb)" stroke="var(--_nb)" stroke-width="2"/>
+</g>
+</g>
+</svg>

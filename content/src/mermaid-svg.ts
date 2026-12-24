@@ -119,8 +119,8 @@ function linesOf(text: Part): { words: string; rect: Rect }[] {
 
 // ---- The drawing
 
-/** A box that has a number. `key` is what Mermaid calls it: the `data-id` or the `data-ast` of its group. */
-export type Marked = { key: string; name: string; number: number; marks: readonly string[]; isHere: boolean }
+/** A box that has a number. `id` is the `data-id` that Mermaid gives its group. */
+export type Marked = { id: string; name: string; number: number; marks: readonly string[]; isHere: boolean; isQuestion: boolean }
 export type Picture = {
   /** What stands in the `svg`. */
   inside: string
@@ -150,7 +150,7 @@ export function rewrite(svg: string, boxes: readonly Marked[], unknown: (name: s
   const variables = new Map((root.at.get('style') ?? '').split(';').map((each) => [each.slice(0, each.indexOf(':')), each.slice(each.indexOf(':') + 1)]))
   /** The name that a page could set for this value: `mainBkg`. A value with no name stays as it is. */
   const nameOf = (value: string) => /--mermaid-(\w+)/.exec(variables.get(/^var\((--_\w+)\)$/.exec(value)?.[1] ?? '') ?? value)?.[1] ?? value
-  const byKey = new Map(boxes.map((each) => [each.key, each]))
+  const byId = new Map(boxes.map((each) => [each.id, each]))
   const [lines, silent, words, arrows, routes, spots]: [string[], string[], Rect[], Rect[], Point[][], Spot[]] = [[], [], [], [], [], []]
   const owners: { part: Part; place: Point }[] = []
   let parts = 2
@@ -192,7 +192,7 @@ export function rewrite(svg: string, boxes: readonly Marked[], unknown: (name: s
     const own = ownOf(at, names)
     const made: Part = { name: part.name, at: own, in: [] }
     const isGroup = is('node') || is('statediagram-cluster')
-    const box = isGroup ? byKey.get(at.get('data-id') ?? '') ?? byKey.get(at.get('data-ast') ?? '') : undefined
+    const box = isGroup ? byId.get(at.get('data-id') ?? '') : undefined
     const inside: Around = isGroup || is('participant') || is('fragment') || is('edgeTerminals') ? { place, ground: [], isBox: true } : { ...given, place }
 
     if (shapes.test(part.name)) {
@@ -227,7 +227,7 @@ export function rewrite(svg: string, boxes: readonly Marked[], unknown: (name: s
       }
     }
     if (box) {
-      own.set('class', [...new Set([...names, ...box.marks, ...(box.isHere ? ['current'] : [])])].map((each) => `ubc-dia-${each}`).join(' '))
+      own.set('class', [...new Set([...names, ...box.marks, ...(box.isHere ? ['current'] : []), ...(box.isQuestion ? ['question'] : [])])].map((each) => `ubc-dia-${each}`).join(' '))
       if (box.name && lines.length === before) silent.push(box.name)
       const shape = firstShape(made)
       const points = (shape ? pointsOf(shape) : []).map(([x, y]): Point => [x + place[0], y + place[1]])

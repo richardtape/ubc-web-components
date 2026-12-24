@@ -24,6 +24,9 @@ const narrowSequence = (width: number) => ({ sequence: { showSequenceNumbers: tr
 /** The width of most phones, less the room around a drawing. */
 const phone = 340
 
+/** The shapes of a question. The words of its arrows are the answers. */
+const questions = /^(?:diam|decision|diamond|question|choice)$/
+
 type One = Picture & { name: 'written' | 'turned' | 'narrow' }
 
 /** Letters of languages with no spaces between words. A line can end after each of them. */
@@ -87,21 +90,26 @@ export default async function diagram(source: string, { direction = '', current 
 
   const boxes = boxesOf(type, model)
   if (!(type === 'sequence' ? model.participants : boxes).length) return { mistake: 'there is nothing to draw' }
-  // Mermaid calls an entity `n:ORDER`, and the author calls it `ORDER`.
-  const here = current && (boxes.find(({ id }) => id === current) ?? (type === 'er' ? boxes.find(({ id }) => id === `n:${current}`) : undefined))
+  const here = current ? boxes.find(({ id }) => id === current) : undefined
   if (current && !here) warnings.push(type === 'sequence' ? 'has current, and a sequence has no box where a reader can be.' : `has no box "${current}" for current. Write the id of a box, as it is in the source.`)
   const way = Object.hasOwn(ways, direction) ? ways[direction] : undefined
   if (way && type !== 'flowchart') warnings.push('has a direction, and only a flowchart can have one.')
 
   // The words that the author wrote for a box. Mermaid does not show them in a small circle or a bar.
-  const written = new Map<string, string>((type === 'flowchart' ? model.vertices : []).map((each: { id: string; text: string }) => [each.id, each.text === each.id ? '' : each.text]))
-  const marked = boxes.map(({ id, number, marks }): Marked => ({ key: id, name: written.get(id) ?? '', number, marks, isHere: here !== '' && here?.id === id }))
+  const names = new Map<string, string>()
+  const asks = new Set<string>()
+  for (const { id, text, type: shape } of type === 'flowchart' ? model.vertices : []) {
+    if (text !== id) names.set(id, text)
+    if (questions.test(shape)) asks.add(id)
+  }
+  for (const { id, kind } of type === 'state' ? model.states : []) if (kind === 'choice') asks.add(id)
+  const marked = boxes.map(({ id, number, marks }): Marked => ({ id, name: names.get(id) ?? '', number, marks, isHere: id === here?.id, isQuestion: asks.has(id) }))
   const made = await drawings(found, marked, type === 'flowchart' ? way : undefined)
   const all = made.all.filter(({ width, height }) => Math.max(width, height) < largest)
   if (!all.length) return { mistake: 'it is too large to draw' }
   const first = all[0]!
   if (first.silent.length) warnings.push(`has a shape that shows no words, so nobody sees "${first.silent[0]}" in the drawing. Write another shape.`)
-  const words = wordsOf(type, model, { current: here ? here.id : '' })
+  const words = wordsOf(type, model, { current: here?.id ?? '' })
   if ('missing' in words) warnings.push(`has something that we cannot say in words: ${words.missing}. The reader gets the source in place of the list.`)
   return {
     html: write(all),
