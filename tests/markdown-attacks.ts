@@ -425,7 +425,8 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       expect(breaks('\`' + 'عر'.repeat(500) + '\`')).toBeGreaterThan(3)
       expect(breaks('```\n' + 'عر'.repeat(500) + '\n```')).toBeGreaterThan(3)
       expect(breaks('a中'.repeat(500))).toBeGreaterThan(3)
-      expect(breaks('ACGT'.repeat(500))).toBe(0)
+      expect(breaks('ACGT'.repeat(250))).toBe(0)
+      expect(breaks('ACGT'.repeat(500))).toBe(1)
       expect(breaks('ab\t'.repeat(500))).toBe(0)
       // Maths and drawings hold one text. With such a word in them, nothing can be drawn, so they are code.
       for (const text of [`$${'عر'.repeat(200)}$`, `$$${'عر'.repeat(200)}$$`, `\`\`\`math\n${'عر'.repeat(200)}\n\`\`\``, `\`\`\`mermaid x\n${'عر'.repeat(200)}\n\`\`\``]) {
@@ -912,10 +913,10 @@ export function attackTests(load: (page: Page) => Promise<void>) {
 
   test.describe('random tool 2', () => {
     /** One sign or two for each class of line breaking of Unicode that has a rule of its own. */
-    const units = ['"', "'", '“', '«', '(', '[', '「', ')', '}', '!', '?', ',', ':', '/', '-', '‐', '|', '$', '+', '\\\\', '%', '°', '1.', '-1', '=', '_', '#', '&', 'é', 'ع', 'א', 'x\u00a0', '漢', 'ゃ', 'ー', 'ก', 'ម', '가', '\u1100', '👩', '🇨', '…', '—', '①', 'x\u0301', '"(', '")', '"x', '"1', '"漢', '"é', '"\u00a0', '/-', '(「', '漢「', '…"']
+    const units = ['x', '7', 's', '^', 'ACGT', '"', "'", '“', '«', '(', '[', '「', ')', '}', '!', '?', ',', ':', '/', '-', '‐', '|', '$', '+', '\\\\', '%', '°', '1.', '-1', '=', '_', '#', '&', 'é', 'ع', 'א', 'x\u00a0', '漢', 'ゃ', 'ー', 'ก', 'ម', '가', '\u1100', '👩', '🇨', '…', '—', '①', 'x\u0301', '"(', '")', '"x', '"1', '"漢', '"é', '"\u00a0', '/-', '(「', '漢「', '…"']
     const longest = (html: string) => Math.max(...html.replace(/<wbr>|<br>/g, ' ').replace(/<[^>]*>/g, '').replace(/&(?:\w+|#\d+);/g, 'x').split(/[ \n]/).map((each) => each.length))
 
-    test('no text has more than about 1,000 characters with no place to break, but a word of plain letters and digits', () => {
+    test('no text has more than about 1,000 characters with no place to break, whatever they are', () => {
       const size = 20_000
       for (const unit of units) {
         const word = unit.repeat(size / unit.length)
@@ -926,10 +927,9 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       // Marks and maths beside a word are a part of it.
       for (const text of [`$x${'"'.repeat(890)}$`.repeat(20), `${'"'.repeat(990)}[^a1]`.repeat(20), `**${'"'.repeat(700)}**`.repeat(20)]) expect(longest(read(text)), text.slice(0, 5)).toBeLessThanOrEqual(1050)
       expect(longest(read(`\`\`\`\nx${'\u00a0'.repeat(size)}\n\`\`\``))).toBeLessThanOrEqual(1050)
-      // A word of plain letters is whole, and so are a long address, a formula and a molecule.
-      expect(read('ACGT'.repeat(20_000))).not.toContain('<wbr>')
+      // A word that a person writes is whole, and so are a long address, a formula and a molecule.
       const address = `https://ubc.ca/${'a-b/'.repeat(200)}x`
-      for (const text of [address, 'a'.repeat(5000), `$${'\\frac{a}{b}+'.repeat(60)}$`, `\`\`\`smiles\n${'CC(=O)O'.repeat(130)}\n\`\`\``]) expect(read(text), text.slice(0, 9)).not.toContain('<wbr>')
+      for (const text of [address, 'ACGT'.repeat(250), `$${'\\frac{a}{b}+'.repeat(60)}$`, `\`\`\`smiles\n${'CC(=O)O'.repeat(130)}\n\`\`\``]) expect(read(text), text.slice(0, 9)).not.toContain('<wbr>')
       expect(read(`\`\`\`smiles\n${'CC(=O)O'.repeat(130)}\n\`\`\``)).toContain('<ubc-molecule>')
       expect(read(`$$x${'"'.repeat(1100)}$$`)).toContain('<pre><code>')
     })
@@ -953,7 +953,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
           if (time > 1000) slow.push(`${before}${unit}: ${Math.round(time)} ms`)
         }
         return slow
-      }, ['"', '(', '/', '-', '!', '$', '1.', '「', 'ー', '"x', '"漢', '"é', 'x\u0301'])
+      }, ['7', 's', '^', '“', '"', '(', '/', '-', '!', '$', '1.', '「', 'ー', '"x', '"漢', '"é', 'x\u0301'])
       expect(slow).toEqual([])
     })
   })
