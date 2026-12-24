@@ -35,7 +35,19 @@ export const shared: Block = {
     :host { position: relative }
   `,
   parts: `
-    .ubc-scroll { display: block; max-inline-size: 100%; overflow-x: auto }
+    /* The wall: nothing of a drawing paints, or takes a click, outside its own box. safe.ts refuses the tricks that we know, and this holds
+       for all others. In a line, maths can go half an em outside its box, for an accent or an italic letter. A clip moves nothing. A box
+       around the maths does: the words after it stood up to 145 px further in Firefox and Safari. */
+    .ubc-scroll { display: block; max-inline-size: 100%; overflow: auto hidden }
+    .ubc-drawing { overflow: clip }
+    .ubc-scroll > .ubc-drawing { inline-size: max-content; min-inline-size: 100% }
+    math:not(:is(.ubc-scroll, .ubc-line) > math) { clip-path: inset(-0.5em) }
+    /* In Firefox, maths in a line has the box of one line of words, and only its child has the real size. */
+    @supports (-moz-appearance: none) {
+      math:not(:is(.ubc-scroll, .ubc-line) > math) { clip-path: none }
+      math:not(:is(.ubc-scroll, .ubc-line) > math) > * { clip-path: inset(-0.5em) }
+    }
+    .ubc-describe, .ubc-words :is(summary, ol, ul, dl), .ubc-source.ubc-alone { overflow-x: clip }
     .ubc-drawing svg { display: block; max-inline-size: 100%; block-size: auto }
     .ubc-scroll .ubc-drawing svg { max-inline-size: none }
     .ubc-voice { position: absolute; inline-size: 1px; block-size: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
