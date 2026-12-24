@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Buffers keep the pH steady, Chemistry 1</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <link rel="stylesheet" href="/ui/content/content.css">
+  <script type="module" src="/ui/ubc.js"></script>
+  <script type="module" src="/ui/content/content.js"></script>
+</head>
+<body>
+  <ubc-app name="Chemistry 1" person="Ada Lee">
+    <main data-formulas="textbook">
+      <h1>Buffers keep the pH steady</h1>
+      <p>Vinegar holds acetic acid, <ubc-formula>\ce{CH3COOH}</ubc-formula>. In water, a small part of it gives a proton away:</p>
+      <ubc-formula block number="4.1">\ce{CH3COOH(aq) + H2O(l) &lt;=&gt; CH3COO^-(aq) + H3O+(aq)}</ubc-formula>
+      <p>The acid constant says how far <a href="#equation-4.1">equation 4.1</a> goes to the right. At 25 °C it is small, so most of the acid stays whole.</p>
+      <ubc-formula block number="4.2">K_\mathrm{a} = \frac{[\ce{CH3COO-}]\,[\ce{H3O+}]}{[\ce{CH3COOH}]} = 1.8 \times 10^{-5}</ubc-formula>
+      <p>Take the logarithm of <a href="#equation-4.2">equation 4.2</a>, and it becomes a line that is easy to use:</p>
+      <ubc-formula block number="4.3">\mathrm{pH} = \mathrm{p}K_\mathrm{a} + \log_{10} \frac{[\ce{CH3COO-}]}{[\ce{CH3COOH}]}</ubc-formula>
+      <h2>An example</h2>
+      <p>A buffer holds 0.10 mol/L of acetic acid and 0.20 mol/L of acetate, <ubc-formula>\ce{CH3COO-}</ubc-formula>.</p>
+      <ubc-formula block>\mathrm{pH} = 4.745 + \log_{10} \frac{0.20}{0.10} = 4.745 + 0.301 = 5.05</ubc-formula>
+      <h2>A reaction that changes colour</h2>
+      <p>Permanganate, <ubc-formula>\ce{MnO4-}</ubc-formula>, is purple. Drop it into a solution of <ubc-formula>\ce{Fe^2+}</ubc-formula> with acid, and the purple goes away:</p>
+      <ubc-formula block number="4.4">\ce{5Fe^2+(aq) + MnO4^-(aq) + 8H+(aq) -&gt; 5Fe^3+(aq) + Mn^2+(aq) + 4H2O(l)}</ubc-formula>
+      <p>Count the charge on each side of <a href="#equation-4.4">equation 4.4</a>. It is <ubc-formula>+17</ubc-formula> on both.</p>
+    </main>
+  </ubc-app>
+</body>
+</html>

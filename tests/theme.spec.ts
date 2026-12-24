@@ -34,7 +34,8 @@ const sideways = (page: Page) =>
 
 test.describe('the named values', () => {
   test('theme.css declares each base value and no other', () => {
-    expect([...new Set(declared(theme))].sort(), 'theme.css sets only the base values. Read any other one with a fallback, and put it in the list of the first comment').toEqual([...names].sort())
+    // A name that begins with --_ is for one rule and the elements inside it. An app does not read it or set it.
+    expect([...new Set(declared(theme))].filter((name) => !name.startsWith('--_')).sort(), 'theme.css sets only the base values. Read any other one with a fallback, and put it in the list of the first comment').toEqual([...names].sort())
   })
 
   test('every value used anywhere is defined', () => {
@@ -50,8 +51,16 @@ test.describe('the named values', () => {
   test('every part value is in the list, and has the same fallback wherever it is read', () => {
     const list = documented(theme)
     expect(list.size).toBeGreaterThan(0)
+    // A layout can have a fallback of its own, when the list says so. Then each of its rules reads the value with that one.
+    const own = [...theme.matchAll(/^\s*(--ubc-[\w-]+) \| .* In layout="(\w+)" the fallback is (.+)\.$/gm)].map(([, name, layout, fallback]) => ({ name, layout, fallback }))
+    const rest = theme.replace(/^ *ubc-choice\[layout="(\w+)"\][^{}]*\{[^{}]*\}/gm, (rule, layout) => {
+      for (const { name, fallback } of uses(rule))
+        if (!names.includes(name)) expect(fallback, `${name} in ${layout}`).toBe(own.find((each) => each.name === name && each.layout === layout)?.fallback ?? list.get(name))
+      return ''
+    }).replace(/ In layout="\w+" the fallback is .+$/gm, '')
+    expect(rest).not.toBe(theme)
     for (const file of ['src/**/*.{css,ts}', 'scripts/*.ts'].flatMap((g) => globSync(g, { cwd: root })))
-      for (const { name, fallback } of uses(read(file)))
+      for (const { name, fallback } of uses(file === 'src/theme.css' ? rest : read(file)))
         if (!names.includes(name)) expect(fallback, `${name} in ${file}`).toBe(list.get(name))
   })
 
