@@ -87,8 +87,14 @@ test.describe('on a server', () => {
   })
 
   test('a tag in another place gives one message', async () => {
-    for (const source of [tex`a \tag{1} = b`, tex`a \tag{1} \tag{2}`, tex`\begin{align} a &= b \tag{1} \\ c &= d \end{align}`, tex`{a \tag{1}}`, tex`a \tag 1`])
+    for (const source of [tex`a \tag{1} = b`, tex`\begin{align} a &= b \tag{1} \\ c &= d \end{align}`, tex`{a \tag{1}}`, tex`a \tag 1`])
       expect(await message(source)).toBe(tex`A number goes at the end, as \tag{2.2}.`)
+    for (const source of [tex`a \tag{1} \tag{2}`, tex`\begin{align} a &= b \tag{1} \\ c &= d \tag{2} \end{align}`]) expect(await message(source)).toBe('One equation has one number.')
+  })
+
+  test('a tag that cannot be a number is said to the reader, and words around a number are left out', async () => {
+    for (const source of [tex`x \tag{*}`, tex`x \tag{$\ast$}`, tex`x \tag{two words}`, tex`x \tag{1234567890.123}`]) expect(await message(source)).toBe(tex`A number has at most 12 letters and digits, as \tag{2.2}.`)
+    for (const [tag, number] of [['Eq 1', '1'], ['Eq. 2.2', '2.2'], ['Equation 3', '3'], ['(Eq. 4)', '4'], ['$5$', '5'], ["1'", '1′'], ['Euler', 'Euler']]) expect((await render(`x \\tag{${tag}}`)).number).toBe(number)
   })
 
   test('the MathML keeps its LaTeX', async () => {
@@ -104,7 +110,7 @@ test.describe('on a server', () => {
       [tex`\left( \frac{a}{b}`, tex`A \left has no \right.`], [tex`\begin{matrix}\left(a&b\end{matrix}`, tex`A \left has no \right.`], [tex`{\left(a}`, tex`A \left has no \right.`],
       [tex`\begin{split}a&b&c\end{split}`, 'A row has too many columns.'], [tex`\begin{equation}a&b\end{equation}`, 'A row has too many columns.'],
       [tex`\begin{alignat}{1}a&b&c&d\end{alignat}`, 'A row has too many columns.'],
-      [tex`x\not{ab}`, tex`A \not goes before one sign.`], [tex`\frac a`, 'It has a mistake.'], ['a}', 'It has a mistake.'], ['x^2^3', 'It has a mistake.'], [tex`\{ a`, ''],
+      [tex`\text{50 %}`, tex`It has a "%" that hides the rest of its line. Write \% for a per cent sign.`], [tex`x\not{ab}`, tex`A \not goes before one sign.`], [tex`\frac a`, 'It has a mistake.'], ['a}', 'It has a mistake.'], ['x^2^3', 'It has a mistake.'], [tex`\{ a`, ''],
     ]
     for (const [source, reason] of wrong) if (reason) expect(await message(source)).toBe(reason)
     expect(textsOf(await html(tex`\{ a`), 'mo|mi').join('')).toBe('{a')
@@ -182,8 +188,7 @@ test.describe('on a server', () => {
   })
 
   test('each character that cleanSource removes is refused when a command writes it', async () => {
-    // `formula.ts` has a short list of its own, and notAllowed finds what is not in it. Before notAllowed reads words, there is nothing to find.
-    test.skip(!('inspect' in safe), 'notAllowed does not read words yet')
+    // `formula.ts` has a short list of its own, and notAllowed finds what is not in it.
     const isRefused = async (source: string) => {
       const { html, mistake } = await render(source)
       return mistake !== undefined || notAllowed(html).length > 0
@@ -348,6 +353,111 @@ test.describe('on a server', () => {
     expect(placesOf((await render(source, false)).html)).toBe(inLine ?? places)
   })
 
+  // The physics package, written by hand from its manual, never from what we drew.
+  for (const [source, places] of [
+    [tex`\dv{x}`, 'frac(d, dx)'], [tex`\dv{x} f(x)`, 'frac(d, dx)f(x)'], [tex`\dv{x}(x^2)`, 'frac(d, dx)(power(x, 2))'], [tex`\dv{f}{x}`, 'frac(df, dx)'], [tex`\dv{}{x}`, 'frac(d, dx)'], [tex`\dv[2]{x}`, 'frac(power(d, 2), dpower(x, 2))'],
+    [tex`\dv[2]{f}{x}`, 'frac(power(d, 2)f, dpower(x, 2))'], [tex`\dv[n]{f}{x}`, 'frac(power(d, n)f, dpower(x, n))'], [tex`\dv*{f}{x}`, 'frac(df, dx)'], [tex`\odv[2]{y}{t}`, 'frac(power(d, 2)y, dpower(t, 2))'],
+    [tex`\pdv{x} f`, 'frac(∂, ∂x)f'], [tex`\pdv{f}{x}`, 'frac(∂f, ∂x)'], [tex`\pdv[2]{x}`, 'frac(power(∂, 2), ∂power(x, 2))'], [tex`\pdv[2]{f}{x}`, 'frac(power(∂, 2)f, ∂power(x, 2))'],
+    [tex`\pdv{f}{x}{y}`, 'frac(power(∂, 2)f, ∂x∂y)'], [tex`\pdv[2]{f}{x}{y}`, 'frac(power(∂, 2)f, ∂x∂y)'], [tex`\pdv{f}{x_1}`, 'frac(∂f, ∂index(x, 1))'], [tex`\fdv{F}{g}`, 'frac(δF, δg)'],
+    [tex`\dd x`, 'dx'], [tex`\dd{x}`, 'dx'], [tex`\dd[3]{x}`, 'power(d, 3)x'], [tex`\dd[3]x`, 'power(d, 3)x'], [tex`\dd(\cos x)`, 'd(cosx)'], [tex`\int f \dd{x} \dd{y}`, '∫fdxdy'],
+    [tex`\abs{x}`, '|x|'], [tex`\abs*{x}^2`, 'power(|x|, 2)'], [tex`\abs{\frac ab}`, '|frac(a, b)|'], [tex`\norm{\vb{v}}_2`, 'index(‖𝐯‖, 2)'], [tex`\abs{\abs{a}-b}`, '||a|−b|'],
+    [tex`\qty(b)`, '(b)'], [tex`\qty(\frac{a}{b})^2`, 'power((frac(a, b)), 2)'], [tex`\qty[a+(b)]`, '[a+(b)]'], [tex`\qty{a}`, '{a}'], [tex`\qty((a)(b))c`, '((a)(b))c'], [tex`\pqty{a}\bqty{b}\Bqty{c}\vqty{d}`, '(a)[b]{c}|d|'],
+    [tex`\bra{a}`, '⟨a|'], [tex`\ket{a}`, '|a⟩'], [tex`\ket0`, '|0⟩'], [tex`\ket\psi`, '|ψ⟩'], [tex`\braket{a}{b}`, '⟨a|b⟩'], [tex`\braket{a|b}`, '⟨a|b⟩'], [tex`\braket{a|H|b}`, '⟨a|H|b⟩'], [tex`\bra{a}\ket{b}`, '⟨a|b⟩'], [tex`\bra{a}H\ket{b}`, '⟨a|H|b⟩'],
+    [tex`\ketbra{a}{b}`, '|a⟩⟨b|'], [tex`\dyad{a}`, '|a⟩⟨a|'], [tex`\ev{A}`, '⟨A⟩'], [tex`\ev{A}{\psi}`, '⟨ψ|A|ψ⟩'], [tex`\expval{A}{\psi}`, '⟨ψ|A|ψ⟩'], [tex`\mel{n}{A}{m}`, '⟨n|A|m⟩'],
+    [tex`\comm{A}{B}`, '[A,B]'], [tex`\acomm{A}{B}`, '{A,B}'], [tex`\pb{A}{B}`, '{A,B}'], [tex`\order{x^2}`, '𝒪(power(x, 2))'], [tex`\eval{x^2}_0^1`, 'both(power(x, 2)|, 0, 1)'],
+    [tex`\grad f`, '∇f'], [tex`\grad\vdot\vb{E}`, '∇⋅𝐄'], [tex`\divergence{\vb{E}}`, '∇⋅𝐄'], [tex`\curl{\vb{B}}`, '∇×𝐁'], [tex`\laplacian f`, 'power(∇, 2)f'], [tex`\va{a}\cross\vu{b}`, 'over(𝐚, →)×over(𝐛, ˆ)'],
+    [tex`\tr{A}`, 'trA'], [tex`\rank A`, 'rankA'], [tex`\erf(x)`, 'erf(x)'], [tex`a \qq{if} b \qand c`, 'aifbandc'], [tex`a \div b`, 'a÷b'],
+  ] as const) test(`physics has one meaning: ${source}`, async () => {
+    for (const isBlock of [true, false]) expect(placesOf(await html(source, { block: isBlock }))).toBe(places)
+  })
+
+  test('a form of physics that we do not draw has a message with the right form', async () => {
+    for (const [source, reason] of [
+      [tex`\dv{f}{x}{y}`, tex`Write \dv as \dv{…} or \dv{…}{…}.`], [tex`\dv f x`, tex`Write \dv as \dv{…} or \dv{…}{…}.`], [tex`\pdv[3]{f}{x}{y}`, tex`Write \pdv as \pdv{…} or \pdv{…}{…} or \pdv{…}{…}{…}.`],
+      [tex`\pdv{f}{x,y}`, tex`Write \pdv as \pdv{…} or \pdv{…}{…} or \pdv{…}{…}{…}.`], [tex`\abs(x)`, tex`Write \abs as \abs{…}.`], [tex`\abs[\big]{x}`, tex`Write \abs as \abs{…}.`], [tex`\dd{x}{y}`, tex`Write \dd as \dd{…}.`],
+      [tex`\mel{a}{b}`, tex`Write \mel as \mel{…}{…}{…}.`], [tex`\comm{a}`, tex`Write \comm as \comm{…}{…}.`], [tex`\braket{a}`, tex`Write \braket as \braket{…}{…}.`],
+      [tex`\qty|x|`, tex`Write \qty as \qty(…) or \qty[…] or \qty{…}.`], [tex`\qty(x`, tex`Write \qty as \qty(…) or \qty[…] or \qty{…}.`], [tex`\qty{5}{\metre}`, tex`For a number with a unit, write \pu{5 kg}.`], [tex`\qty{5}{kg}`, tex`For a number with a unit, write \pu{5 kg}.`],
+      [tex`\var(X)`, tex`It has \var, a command that we do not know.`], [tex`\mqty{a & b}`, tex`It has \mqty, a command that we do not know.`], [tex`\div \vb{E} = 0`, tex`A \div needs something before it. For a divergence, write \nabla\cdot.`], [tex`a = \div E`, tex`A \div needs something before it. For a divergence, write \nabla\cdot.`],
+    ]) for (const isBlock of [true, false]) expect({ source, reason: await message(source!, { block: isBlock }) }).toEqual({ source, reason })
+    expect(await message(tex`\ev{a}{`.repeat(60) + 'x' + '}'.repeat(60))).toBe('It makes too many parts.')
+  })
+
+  test('a new line outside an environment makes rows, and in a part it is refused', async () => {
+    for (const [source, places] of [
+      [tex`x = 1 \\ 2y = 3`, '[x=1; 2y=3]'], [tex`x = 1 \newline 2y`, '[x=1; 2y]'], [tex`a \\[4pt] b`, '[a; b]'], [tex`(a) \\ (b) \\ c`, '[(a); (b); c]'], [tex`x \in (0,1] \\ y \in [0,1)`, '[x∈(0,1]; y∈[0,1)]'],
+      [tex`a \\ \frac12 \\`, '[a; frac(1, 2)]'], [tex`a \\`, 'a'], [tex`a \\ \\`, 'a'], [tex`\\ a`, 'a'], [tex`\ce{A -> B \\ C -> D}`, '[Aover(→, )B; Cover(→, )D]'],
+    ] as const) for (const isBlock of [true, false]) {
+      const all = await html(source, { block: isBlock })
+      expect({ source, places: placesOf(all) }).toEqual({ source, places })
+      // A table draws its fractions and sums small, when nobody says that it stands alone.
+      if (all.includes('<mtable')) expect(/<mtable[^>]* displaystyle="true"/.test(all)).toBe(isBlock)
+    }
+    for (const source of [tex`{a \\ b}`, tex`\left(a \\ b\right)`, tex`(a \\ b)`, tex`\frac{a \\ b}{c}`, tex`\sqrt{a \newline b}`, tex`\text{a \\ b}`, tex`x^{a \\ b}`, tex`\displaystyle a \\ b`, tex`\begin{aligned}{a \\ b}\end{aligned}`])
+      for (const isBlock of [true, false]) expect(await message(source, { block: isBlock })).toBe('A new line works only in aligned, cases or a matrix.')
+    expect(await message(tex`\begin{equation}a=1 \\ b=2\end{equation}`)).toBe('A new line works only in aligned, cases or a matrix.')
+    expect(placesOf(await html(tex`\begin{equation} a=1 \\ \end{equation}`))).toBe('[a=1]')
+    // Tables of other kinds, and a link, stay as they were.
+    expect(placesOf((await render(tex`\bordermatrix{& a \cr b & 1 \cr}`)).html)).toContain('[; 1]')
+    expect(await message(tex`\ref{x}`)).toBe('It has a link, and an equation cannot hold one.')
+  })
+
+  test('a comma stands in a number only before three digits', async () => {
+    for (const [source, texts] of [
+      ['f(1,2)', '( 1 , 2 )'], ['x_{1,2}', '1 , 2'], [tex`\{1,2,3\}`, '{ 1 , 2 , 3 }'], ['(1,2,345)', '( 1 , 2 , 345 )'], ['3,1415', '3 , 1415'], ['1234,567', '1234 , 567'], ['1,2^2', '1 , 2 2'],
+      ['1,234', '1,234'], ['1,234,567.89', '1,234,567.89'], ['1,234^2', '1,234 2'], ['f(1,234,x)', '( 1,234 , )'], ['1{,}5', '1,5'], ['1, 234', '1 , 234'], ['0.5,1.5', '0.5 , 1.5'],
+    ]) for (const isBlock of [true, false]) expect({ source, texts: textsOf(await html(source!, { block: isBlock }), 'mn|mo').join(' ') }).toEqual({ source, texts })
+  })
+
+  test('one pair of maths marks around the source does not matter', async () => {
+    const plain = await render('x^2')
+    for (const source of ['$x^2$', '$$x^2$$', tex`\(x^2\)`, tex`\[x^2\]`, ' $$\nx^2\n$$ ']) expect({ source, places: placesOf((await render(source)).html) }).toEqual({ source, places: placesOf(plain.html) })
+    expect((await render(tex`$$a=b \tag{2.2}$$`)).number).toBe('2.2')
+    expect(placesOf(await html(tex`$\$5$`))).toBe('$5')
+    for (const source of ['$x$ and $y$', 'x$', '$x', '$$x$', tex`$\text{if $x$}$`, 'so $x$ is']) expect(await message(source)).toBe('Leave out the $ signs.')
+    for (const [source, mark] of [[tex`\(x\) and \(y\)`, tex`\)`], [tex`a \(x\)`, tex`\(`], [tex`a \[x\]`, tex`\[`]]) expect(await message(source!)).toBe(`Leave out the ${mark}.`)
+  })
+
+  test('a power of more signs than one needs braces', async () => {
+    for (const source of [tex`10^-3`, tex`6.022 \times 10^23`, tex`x^-1`, 'x^−1', tex`\log_10 x`]) expect(await message(source)).toBe('A power or an index of more than one sign needs braces, as 10^{23}.')
+    for (const [source, places] of [[tex`e^-e^+`, 'power(e, −)power(e, +)'], [tex`\int_0^12x`, 'both(∫, 0, 1)2x'], [tex`10^2 3`, 'power(10, 2)3'], [tex`10^{23}`, 'power(10, 23)'], [tex`\log_2 8`, 'index(log, 2)8'], [tex`\int_{0^-}1`, 'index(∫, power(0, −))1']]) expect(placesOf(await html(source!))).toBe(places)
+  })
+
+  // Units and chemistry, by hand. A reader must see each sign, at its place.
+  for (const [source, places] of [
+    [tex`\pu{1,234.5 kg}`, '1,234.5kg'], [tex`\pu{12,345.6 kg}`, '12,345.6kg'], [tex`\pu{1,000,000 Pa}`, '1,000,000Pa'], [tex`\pu{1 000 000 Pa}`, '1000000Pa'], [tex`\pu{1,234 kg}`, '1,234kg'], [tex`\pu{0,5 L}`, '0,5L'], [tex`\pu{1,234.5e3 J}`, '1,234.5⋅power(10, 3)J'],
+    [tex`\ce{1,234.5 H2O}`, '1,234.5Hindex(, 2)O'], [tex`\pu{1.5e3 J}`, '1.5⋅power(10, 3)J'], [tex`\pu{1.5 e-3 J}`, '1.5⋅power(10, −3)J'], [tex`\pu{10^-3 m}`, 'power(10, −3)m'], [tex`\pu{5--10 kg}`, '5−10kg'], [tex`\pu{5±1 V}`, '5±1V'], [tex`\pu{5 ± 1 V}`, '5±1V'],
+    [tex`\pu{25 °C}`, '25power(, ∘)C'], [tex`\pu{9.8 m/s^2}`, '9.8m/power(s, 2)'], [tex`\pu{m s^-1}`, 'mpower(s, −1)'], [tex`\pu{8.314 J//mol K}`, '8.314frac(J, molK)'],
+    [tex`\ce{SO4^-2}`, 'SOindex(, 4)power(, −2)'], [tex`\ce{SO4-2}`, 'SOindex(, 4)power(, −2)'], [tex`\ce{Ca+2}`, 'Capower(, +2)'], [tex`\ce{Mg+2(aq) + 2OH-}`, 'Mgpower(, +2)(aq)+2OHpower(, −)'], [tex`\ce{Ca2+}`, 'Capower(, 2+)'], [tex`\ce{Fe3+(aq)}`, 'Fepower(, 3+)(aq)'], [tex`\ce{[Fe(CN)6]4-}`, '[Fe(CN)index(, 6)]power(, 4−)'],
+    [tex`\ce{NH4+}`, 'NHindex(, 4)power(, +)'], [tex`\ce{O2-}`, 'Oindex(, 2)power(, −)'], [tex`\ce{He2+}`, 'Heindex(, 2)power(, +)'], [tex`\ce{Fe^III}`, 'Fepower(, III)'], [tex`\ce{U-235}`, 'U-235'], [tex`\ce{Na+Cl-}`, 'Napower(, +)Clpower(, −)'],
+    [tex`\ce{N2+3H2->2NH3}`, 'Nindex(, 2)+3Hindex(, 2)over(→, )2NHindex(, 3)'], [tex`\ce{HCl+NaOH->NaCl+H2O}`, 'HCl+NaOHover(→, )NaCl+Hindex(, 2)O'], [tex`\ce{H2(g)+O2(g)}`, 'Hindex(, 2)(g)+Oindex(, 2)(g)'], [tex`\ce{Fe^2+Cl2}`, 'Fepower(, 2+)Clindex(, 2)'],
+    [tex`\ce{A --> B}`, 'Aover(→, )B'], [tex`\ce{A => B}`, 'Aover(→, )B'], [tex`\ce{A <--> B}`, 'Aover(⇄, )B'], [tex`\ce{H2^}`, 'Hindex(, 2)↑'], [tex`\ce{H2O_(g)}`, 'Hindex(, 2)Oindex(, (g))'], [tex`\ce{A ->[1. NaOH][2. HCl] B}`, 'Aunderover(→, under(2.HCl, ), over(1.NaOH, ))B'],
+    [tex`\ce{CnH2n+2}`, 'CnHindex(, 2n+2)'], [tex`\ce{[Ar]3d10 4s1}`, '[Ar]3dpower(, 10)4spower(, 1)'], [tex`\ce{1.5e3 H2O}`, '1.5×10power(, 3)Hindex(, 2)O'], [tex`\ce{H₂O(l) ⇌ H⁺(aq)}`, 'index(H, 2)O(l)over(⇌, )power(H, +)(aq)'],
+    [tex`\ce{^14_6C}`, 'both(, , )both(, 6, 14)C'], [tex`\ce{A ->[25 °C, 1 atm] B}`, 'Aover(→, over(25°C,1atm, ))B'],
+  ] as const) test(`each sign of chemistry and of units is in its place: ${source}`, async () => {
+    for (const isBlock of [true, false]) expect(placesOf((await render(source, isBlock)).html)).toBe(places)
+  })
+
+  test('a number of a unit that we cannot read has a message', async () => {
+    for (const source of [tex`\pu{1/2 kg}`, tex`\pu{12:30 h}`, tex`\pu{\$5}`]) expect(await message(source)).toBe(tex`It has a number that \pu does not know. Write the number before it.`)
+  })
+
+  test('units with a space between them stay apart', async () => {
+    const isApart = (all: string) => /<mspace[^>]*width="0\.1667em"/.test(all)
+    for (const source of [tex`\mathrm{m s^{-2}}`, tex`\mathrm{kg m}`]) expect(isApart(await html(source))).toBe(true)
+    for (const source of [tex`\mathrm{km/h}`, tex`\mathrm{ x }`, tex`\mathrm{a + b}`]) expect(isApart(await html(source))).toBe(false)
+    expect(placesOf(await html(tex`K_\mathrm{a}`))).toBe('index(K, a)')
+  })
+
+  // What people write, with places by hand from the LaTeX.
+  for (const [source, places] of [
+    [tex`\left. \frac{x}{2} \right|_0^1`, 'both(frac(x, 2)|, 0, 1)'], [tex`\left[ 0, 1 \right)`, '[0,1)'], [tex`\left\{ x \right.`, '{x'], [tex`\left( x \middle| y \right)`, '(x|y)'], [tex`\left\| x \right\|`, '‖x‖'],
+    [tex`\sqrt[3]{x}^2`, 'power(nthroot(x, 3), 2)'], [tex`f'(x)^2`, 'power(f, ′)power((x), 2)'], [tex`{y'}^2`, 'power(power(y, ′), 2)'], [tex`x_1'^2`, 'both(x, 1, ′2)'], [tex`f''^{2}`, 'power(f, ″2)'],
+    [tex`\bar{xy}`, 'over(xy, ‾)'], [tex`\overline{AB}^2`, 'power(over(AB, ‾), 2)'], [tex`\text{a $x^2$ b}`, 'apower(x, 2)b'], [tex`\mathrm{sin}x`, 'sinx'],
+    ['a − b', 'a−b'], ['2 × 3 · 4', '2×3·4'], ['a ≤ b ≠ c', 'a≤b≠c'], ['x²y₂', 'power(x, 2)index(y, 2)'], ['x₁²', 'both(x, 1, 2)'], ['10⁻³', 'power(10, −3)'], ['½x', '½x'], ['πr²', 'πpower(r, 2)'], ['a → b', 'a→b'], ['x̄', 'over(x, ‾)'], ['25 °C', '25°C'],
+  ] as const) test(`what people write keeps its meaning: ${source}`, async () => {
+    for (const isBlock of [true, false]) expect(placesOf(await html(source, { block: isBlock }))).toBe(places)
+  })
+
   test('the words over and under an arrow, and the numbers of an isotope, are in their places', async () => {
     // An arrow has a box as wide as its words over or under it, so each label stands in one more part. The words in it come first.
     for (const [source, over, under] of [[tex`\xrightarrow[b]{a}`, 'a', 'b'], [tex`\xleftarrow[b]{a}`, 'a', 'b'], [tex`\xrightleftharpoons[b]{a}`, 'a', 'b'], [tex`\ce{A ->[a][b] B}`, 'a', 'b']] as const)
@@ -384,6 +494,10 @@ test.describe('on a server', () => {
     for (const place of 'tbc') for (const [name, count] of [['aligned', ''], ['gathered', ''], ['alignedat', '{1}'], ['array', '{c}']])
       expect(textsOf(await html(`\\begin{${name}}[${place}]${count}a\\end{${name}}`), 'mi|mo').join('')).toBe('a')
     expect(textsOf(await html(tex`\begin{matrix}[t]\end{matrix}`), 'mi|mo').join('')).toBe('[t]')
+    // The letters of `bmatrix*` after `bmatrix`. A first entry in brackets stays.
+    for (const [source, texts] of [[tex`\begin{bmatrix}[r] 1 \\ -2 \end{bmatrix}`, '[1−2]'], [tex`\begin{pmatrix}[cc] a & b \end{pmatrix}`, '(ab)'], [tex`\begin{matrix}[c] & 1\end{matrix}`, '[c]1'], [tex`\begin{matrix}[r]^2\end{matrix}`, '[r]2']])
+      expect(textsOf(await html(source!), 'mi|mo|mn').join('')).toBe(texts)
+    expect(await message(tex`\begin{bmatrix}[cc|c] 1 & 2 & 3 \end{bmatrix}`)).toBe(tex`A line in a matrix works only in \begin{array}{c|c}.`)
     expect(await html(tex`\verb|\begin{aligned}[t]|`)).toContain(tex`\begin{aligned}[t]</mtext>`)
   })
 
@@ -393,7 +507,7 @@ test.describe('on a server', () => {
     expect((await render('a=b\\ ')).mistake).toBeUndefined()
     for (const after of [' ', '\\ ', tex`\quad`, tex`\qquad `, '\\\\', '\\\\ ', tex`\, `, '~']) await same(`a=b \\tag{1}${after}`, '1', 'a=b')
     await same(tex`\begin{align}a&=b \tag{1} \\ \end{align}`, '1', tex`\begin{align}a&=b \end{align}`)
-    for (const [tag, number] of [['(1)-(2)', '(1)-(2)'], ['(2.2)', '2.2'], ['(2(a))', '2(a)'], ['2(a)', '2(a)']]) expect((await render(`a \\tag{${tag}}`)).number).toBe(number)
+    for (const [tag, number] of [['(1)-(2)', '1-2'], ['(2.2)', '2.2'], ['(2(a))', '2a'], ['2(a)', '2a']]) expect((await render(`a \\tag{${tag}}`)).number).toBe(number)
     expect(await message(tex`a \tag{1} \quad b`)).toBe(tex`A number goes at the end, as \tag{2.2}.`)
   })
 
@@ -405,15 +519,17 @@ test.describe('on a server', () => {
 
   test('a % that hides words gives a warning', async () => {
     const hides = 'has a "%" that hides the rest of its line. Write \\% for a per cent sign.'
-    for (const source of ['P = 50% - 3', 'a % words\n+ b', tex`\text{50% off` + '\n}', tex`a \tag{1} % words`]) expect({ source, warnings: (await render(source)).warnings }).toEqual({ source, warnings: [hides] })
-    for (const source of [tex`P = 50\% - 3`, 'a %\n + b', 'a %', tex`\verb|50% a|`]) await html(source)
+    for (const source of ['a % words\n+ b', '% words\na', 'P = 5 % words', tex`a \tag{1} % words`]) expect({ source, warnings: (await render(source)).warnings }).toEqual({ source, warnings: [hides] })
+    // Directly after a digit it is a per cent sign that has lost its backslash.
+    for (const source of ['P = 50% - 3', '5% + 3', tex`95% CI: \bar{x}`, tex`\text{50% off` + '\n}', 'x = 50%', 'x = 50% \n', tex`\ce{NaCl 5%}`]) expect(await message(source)).toBe(`It ${hides}`)
+    for (const source of [tex`P = 50\% - 3`, 'a %\n + b', 'a_1%\n + b', 'a %', tex`\verb|50% a|`]) await html(source)
   })
 
   test('each class that a drawing can have has a rule', async () => {
     expect(mathStyles).not.toMatch(/@font-face|counter|url\(|\bbody\b|#[0-9a-f]{3}|:root/)
     const all = [...equations.map(({ tex }) => tex), tex`\cancelto{0}{x+1}\cancelto{0}{x}\bcancel{a}\xcancel{a}\sout{a}\fbox{a}\fcolorbox{red}{white}{a}\colorbox{red}{a}`,
       tex`\phase{3}\angl{n}\longdiv{1}\textcircled{a}`, tex`\underline{a}\overline{a}\widehat{a}\widehat{ab}\widehat{abc}\widehat{abcdef}\widetilde{ab}\widetilde{abcd}\widetilde{abcdefgh}`,
-      tex`\acute{f}\tilde{F}\hat{p}\hat{x}\dot{F}\dot{p}\dot{x}\vec{x}\vec{p}\vec{F}\vec{1}\bar{1}\dot{1}\AA`, tex`\mathcal{L}\mathscr{L}\mathit{12}\pmb{\alpha}\boldsymbol{x}\vectorunit{a}`, tex`\llap{/}D\mathrlap{/}D\mathclap{/}D\reflectbox{a}\rule{1em}{1em}\not a`,
+      tex`\acute{f}\tilde{F}\hat{p}\hat{x}\dot{F}\dot{p}\dot{x}\vec{x}\vec{p}\vec{F}\vec{1}\bar{1}\dot{1}\AA`, tex`\mathcal{L}\mathscr{L}\mathit{12}\pmb{\alpha}\boldsymbol{x}\vu{a}`, tex`\llap{/}D\mathrlap{/}D\mathclap{/}D\reflectbox{a}\rule{1em}{1em}\not a`,
       tex`a'b''F'p'x\!\negmedspace\negthickspace`, tex`\begin{smallmatrix}1&2\end{smallmatrix}\substack{a\\b}`, tex`\begin{multline}a\\b\\c\end{multline}`, tex`\bordermatrix{a&b\cr c&d}`, tex`\sideset{_1^2}{_3^4}\sum`,
       tex`\textcolor{red}{a}\textcolor{green}{a}\textcolor{blue}{a}\textcolor{orange}{a}`, tex`\ce{A\bond{~-}B\bond{~}C\bond{~=}D\bond{-~-}E}`, tex`\frac{\frac{\frac{\frac12}{3}}{4}}{x^{x^{\frac12}}}`, tex`x\vcentcolon y_{\vcentcolon}`, tex`\hphantom{ab}c`]
     const found = new Set<string>()

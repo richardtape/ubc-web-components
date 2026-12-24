@@ -2,7 +2,10 @@
 // inline style a class of math-styles.ts. After any change here, or a new version of Temml, look at each equation of the tests:
 // a lost sign gives a wrong equation that looks right.
 import type { Drawing, Mistake, Renderer } from './draw.ts'
+import { chemistry, wordsOf } from './chemistry.ts'
 import { classes, colours } from './math-styles.ts'
+import { physics, Wrong, type Reader as Tokens } from './physics.ts'
+import { numberOf } from './settings.ts'
 
 /** content.js gives these to each shadow root with maths. */
 export { mathStyles as styles } from './math-styles.ts'
@@ -10,51 +13,56 @@ import { make, read } from './temml.ts'
 
 /** What Temml makes. A text has only `text`. */
 type Node = { type?: string; children?: Node[]; attributes?: Record<string, string>; classes?: string[]; style?: Record<string, unknown>; text?: string; href?: string; toMarkup(): string }
-type Token = { text: string }
-/** The reader of the source, for a command that is a function. The tokens of `consumeArgs` are in reverse order. */
-type Reader = {
-  popToken(): Token
-  consumeArgs(count: number): Token[][]
-  macros: { builtins: Record<string, (reader: { consumeArgs(): Token[][] }) => string>; set(name: string, value: string): void }
-}
-
-/** A mistake with a reason in our words. */
-class Wrong {
-  mistake: string
-  constructor(mistake: string) { this.mistake = mistake }
-}
+type Reader = Tokens & { macros: { builtins: Record<string, (reader: { consumeArgs(): object[][] }) => string>; set(name: string, value: string): void } }
 
 // ---- Before Temml
 
 const tagPlace = 'a number goes at the end, as \\tag{2.2}'
-/** A comment, `\verb`, the start and end of what has a number by itself, the place of the lines of `aligned` and `array`, and of the sign over a `\cfrac`, a number, and each other sign after a backslash. */
-const parts = /(%[^\n]*)|\\verb\*?([^*a-zA-Z\s]).*?\2|\\(begin|end)\s*\{\s*(equation|align|gather|alignat|multline|CD)\s*\}|(\\begin\s*\{\s*(?:aligned|gathered|alignedat|d?array)\s*\}|\\cfrac)\[[tbclr]\]|\\tag(?![a-zA-Z@])\s*\*?\s*\{((?:[^{}\\]|\\[^]|\{[^{}]*\})*)\}|\\[^]/g
+/** A comment, `\verb`, the start and end of what has a number by itself, the place of the lines of `aligned` and `array`, and of the sign over a `\cfrac`, the columns of `bmatrix*` after a matrix with no star, a number, and each other sign after a backslash. */
+const parts = /(%[^\n]*)|\\verb\*?([^*a-zA-Z\s]).*?\2|\\(begin|end)\s*\{\s*(equation|align|gather|alignat|multline|CD)\s*\}|(\\begin\s*\{\s*(?:aligned|gathered|alignedat|d?array)\s*\}|\\cfrac)\[[tbclr]\]|(\\begin\s*\{\s*(?:[pbBvV]|small)?matrix\s*\})\[([lcr| ]+)\](?!\s*(?:[&^_]|\\\\|\\end))|\\tag(?![a-zA-Z@])\s*\*?\s*\{((?:[^{}\\]|\\[^]|\{[^{}]*\})*)\}|\\[^]/g
 /** What can stand after the number: a space, a new line, a label, a comment, and the end of what it is in. */
 const last = /^(?:\s|~|\\[\\ ,;:]|\\q?quad(?![a-zA-Z@])|\\label\s*\{[^{}]*\}|%[^\n]*(?:\n|$))*(\\end\s*\{(?:equation|align|gather|alignat|multline)\*?\}(?:\s|%[^\n]*(?:\n|$))*)?$/
-const hides = 'has a "%" that hides the rest of its line. Write \\% for a per cent sign.'
+const hides = 'has a "%" that hides the rest of its line. Write \\% for a per cent sign'
+/** The marks of maths on a page. A model often leaves them around its source. */
+const marks = /^\s*(\$\$?|\\\(|\\\[)((?:[^$\\]|\\[^])*)(\$\$?|\\\)|\\\])\s*$/
+const closes: Record<string, string> = { $: '$', $$: '$$', '\\(': '\\)', '\\[': '\\]' }
 
 /** Takes the number out, and stops Temml from counting equations. */
-function prepare(source: string): { own: string; number: string; hasHidden: boolean; isDiagram: boolean } {
+function prepare(all: string): { own: string; number: string; hasHidden: boolean; mistake: string } {
+  const pair = marks.exec(all)
+  const source = pair && closes[pair[1]!] === pair[3] ? pair[2]! : all
   let number = ''
   let end = source.length
   let hasHidden = false
-  let isDiagram = false
-  const own = source.replace(parts, (all, comment?: string, _?: string, side?: string, name?: string, start?: string, tag?: string, ...rest) => {
+  let mistake = ''
+  let tags = 0
+  const own = source.replace(parts, (all, comment?: string, _?: string, side?: string, name?: string, start?: string, matrix?: string, columns?: string, tag?: string, ...rest) => {
     const at = rest[0] as number
-    if (comment && comment.slice(1).trim()) hasHidden = true
+    if (comment) {
+      const isHiding = !!comment.slice(1).trim()
+      if (isHiding) hasHidden = true
+      // `50%` has lost its backslash. A line of maths can end in a bare one, but not the last line.
+      if (/\d/.test(source[at - 1] ?? '') && (isHiding || !source.slice(at + all.length).trim())) mistake = `it ${hides}`
+    }
+    if (tag !== undefined && ++tags > 1) mistake = 'one equation has one number'
     if (at >= end) return all
-    if (name === 'CD') isDiagram = true
+    if (name === 'CD') mistake = 'a CD diagram does not work here'
     if (side) return `\\${side}{${name}*}`
     if (start) return start
+    if (matrix) {
+      if (columns!.includes('|')) mistake = 'a line in a matrix works only in \\begin{array}{c|c}'
+      return matrix
+    }
     const after = tag === undefined ? null : last.exec(source.slice(at + all.length))
     if (!after) return all
-    // Two brackets around it are not of the number, when they are a pair.
-    number = tag!.trim().replace(/^\(((?:[^()]|\([^()]*\))*)\)$/, '$1').trim()
+    const written = tag!.replace(/[()$]/g, '').replace(/^\s*eq(?:uation|n)?\b\.?/i, '').replaceAll("'", '′').trim()
+    number = numberOf(written)
+    if (!number && tag!.trim()) mistake ||= 'a number has at most 12 letters and digits, as \\tag{2.2}'
     end = at
     return `\0${after[1]?.replace(/\*?\}/, '*}') ?? ''}\0`
   }).replace(/\0([^]*?)\0[^]*/, '$1')
   // The space of `\ ` is maths. The end of a source can have lost it.
-  return { own: own.trimStart().replace(/(?<!\\)\s+$/, '').replace(/(?<!\\)(?:\\\\)*\\$/, '$& '), number, hasHidden, isDiagram }
+  return { own: own.trimStart().replace(/(?<!\\)\s+$/, '').replace(/(?<!\\)(?:\\\\)*\\$/, '$& '), number, hasHidden, mistake }
 }
 
 // ---- What a source can make
@@ -78,11 +86,48 @@ function placeLabels(group: { stack?: boolean; base?: { type?: string } }): void
   group.base = { type: 'op', limits: true, alwaysHandleSupSub: true, body: [base] } as object
 }
 
-/** The number of parts that Temml will make from what it read. On its way, it puts each label in its place. */
+/** What Temml reads: a sign, or a command with its parts. */
+type Part = { type?: string; text?: string; name?: string; family?: string; base?: Part; sup?: Part; sub?: Part; body?: unknown; loc?: { start: number; end: number } }
+const isDigit = (part?: Part) => part?.type === 'textord' && /^\d$/.test(part.text!)
+const touch = (a?: Part, b?: Part) => !!a?.loc && a.loc.end === b?.loc?.start
+const isNewLine = (part?: Part) => part?.type === 'cr'
+
+/** Looks at the signs beside each other. Temml makes one number of `1,2`, and we do so only when three digits follow each comma. */
+function checkSigns(all: Part[]): void {
+  let run = ''
+  let commas: number[] = []
+  for (let i = 0; i <= all.length; i++) {
+    const part = all[i]
+    const { base, sup, sub } = part ?? {}
+    // `10^23` is 10²3 in LaTeX, and `x^-1` is x⁻1. Nobody means that. `e^-e^+` and the limits of `\int_0^12x` are right.
+    if (isDigit(all[i + 1]) && ((touch(sup, all[i + 1]) && !sub && (/^[-−]$/.test(sup!.text ?? '') || (isDigit(sup) && base?.text === '0' && all[i - 1]?.text === '1')))
+      || (touch(sub, all[i + 1]) && isDigit(sub) && base?.name === '\\log'))) throw new Wrong('a power or an index of more than one sign needs braces, as 10^{23}')
+    // In the physics package, `\div` is a divergence.
+    if (part?.text === '\\div' && part.family === 'open') throw new Wrong('a \\div needs something before it. For a divergence, write \\nabla\\cdot')
+    const sign = isDigit(part) || (part && !part.base && /^[,.]$/.test(part.text ?? '')) ? part!.text! : isDigit(base) ? base!.text! : ''
+    if (!sign || (i && !touch(all[i - 1], base ?? part))) {
+      const isNumber = /^\d{1,3}(?:,\d{3})+(?:\.\d*)?,?$/.test(run)
+      for (const at of commas) if (!isNumber) delete all[at]!.loc
+        else if (isDigit(all[at + 1]) || isDigit(all[at + 1]?.base)) all[at] = { type: 'ordgroup', body: [all[at]] }
+      run = ''
+      commas = []
+    }
+    if (sign === ',' && run) commas.push(i)
+    run += sign
+  }
+}
+
+/** The number of parts that Temml will make from what it read. On its way, it puts each label in its place, and refuses what would be another equation. */
 function costOf(found: unknown): number {
   if (typeof found !== 'object' || !found) return 0
-  if (Array.isArray(found)) return found.reduce((sum: number, each) => sum + costOf(each), 0)
-  const { type, body } = found as { type?: string; body?: unknown }
+  if (Array.isArray(found)) {
+    checkSigns(found)
+    return found.reduce((sum: number, each) => sum + costOf(each), 0)
+  }
+  const { type, body } = found as Part
+  if (type === 'cr') throw new Wrong('a new line works only in aligned, cases or a matrix')
+  // The last one in `equation` does nothing.
+  if (type === 'array') for (const { body: cell } of (body as Part[][]).flat()) while (Array.isArray(cell) && isNewLine(cell.at(-1))) cell.pop()
   let cost = 0
   for (const [name, value] of Object.entries(found)) if (name !== 'loc' && name !== 'token') cost += costOf(value)
   if (type === 'supsub') placeLabels(found)
@@ -113,17 +158,23 @@ function commands(): Record<string, unknown> {
       return ''
     }
   let written = 0
+  const count = (signs: number) => { if ((written += signs) > 50_000) throw new Wrong(tooMany) }
   for (const name of ['\\ce', '\\pu'])
     made[name] = (reader: Reader) => {
-      const all = reader.consumeArgs(1)
+      const words = wordsOf(reader.consumeArgs(1)[0]!)
       // Each `//` doubles the text. Two are enough for each unit that we know.
-      if (all[0]!.map((each) => each.text).join('').split('//').length > 3) throw new Wrong(tooMany)
-      const text = reader.macros.builtins[name]!({ consumeArgs: () => all })
-      written += text.length
-      if (written > 50_000) throw new Wrong(tooMany)
+      if (words.split('//').length > 3) throw new Wrong(tooMany)
+      const text = chemistry(name, words, (text) => reader.macros.builtins[name]!({ consumeArgs: () => [[{ text, loc: { start: 0 } }]] }))
+      count(text.length)
       return text
     }
-  return made
+  // `\mathrm{m s^{-2}}` is metres per second squared. With no space it would be milliseconds.
+  made['\\mathrm'] = (reader: Reader) => {
+    const all = reader.consumeArgs(1)[0]!
+    const isWord = (token?: { text: string }) => /^[a-zA-Z}]$/.test(token?.text ?? '')
+    return { tokens: [{ text: '}' }, ...all.map((each, i) => (each.text === ' ' && isWord(all[i - 1]) && isWord(all[i + 1]) ? { text: '\\,' } : each)), { text: '{' }, { text: '\\mathrm', noexpand: true }], numArgs: 0 }
+  }
+  return { ...made, ...physics(count) }
 }
 
 // ---- After Temml
@@ -390,6 +441,9 @@ const hasInk = (node: Node): boolean => node.type !== 'mphantom' && node.type !=
 function reasonOf(error: unknown, source: string): string {
   if (error instanceof Wrong) return error.mistake
   const message = String((error as Error | undefined)?.message ?? '').trim()
+  if (message.startsWith('Too many expansions')) return tooMany
+  const mark = /'(\$|\\[()[\]])'|(?:Mismatched|name:) (\\[()[\]])/.exec(message)
+  if (mark) return `leave out the ${mark[1] === '$' ? '$ signs' : mark[1] ?? mark[2]}`
   const command = /^(?:Unsupported function name|Undefined control sequence): (\\(?:[a-zA-Z@]+|[^]))/.exec(message)?.[1]
   if (command) return `it has ${command}, a command that we do not know`
   const braces = source.match(/%[^\n]*|\\[^]|[{}]/g) ?? []
@@ -400,23 +454,30 @@ function reasonOf(error: unknown, source: string): string {
 }
 
 const render: Renderer = (source, { block }): Drawing | Mistake => {
-  const { own, number, hasHidden, isDiagram } = prepare(source)
+  const { own, number, hasHidden, mistake } = prepare(source)
   const itsNumber = number ? { number } : {}
   const wrong = (mistake: string): Mistake => ({ mistake, ...itsNumber })
   const options = {
     displayMode: block, throwOnError: true, annotate: true, trust: false, strict: false, maxExpand: 1000, maxSize: [20, 20], macros: commands(),
   }
-  if (isDiagram) return wrong('a CD diagram does not work here')
+  if (mistake) return wrong(mistake)
   let math: Node
   try {
-    const found = read(own, options)
-    if (costOf(found) > most) return wrong(tooMany)
-    math = make(found, own, options) as Node
+    const found = read(own, options) as Part[]
+    // A new line makes a row here, and nowhere else.
+    const rows: Part[][] = [[]]
+    for (const part of found) if (isNewLine(part)) rows.push([])
+      else rows.at(-1)!.push(part)
+    const full = rows.filter((row) => row.length)
+    if (costOf(full) > most) return wrong(tooMany)
+    math = make(full.flatMap((row, i) => (i ? [{ type: 'cr', newLine: true }, ...row] : row)), own, options) as Node
+    if (block && full.length > 1) Object.assign(math.children![0]!.children![0]!, { attributes: { displaystyle: 'true' }, classes: ['jot'] })
   } catch (error) {
-    return wrong(reasonOf(error, own))
+    const reason = reasonOf(error, own)
+    return wrong(hasHidden && /^(?:a .* has no .*)?$/.test(reason) ? `it ${hides}` : reason)
   }
   const walk = new Walk(block ? 0 : margin)
-  if (hasHidden) walk.warnings.add(hides)
+  if (hasHidden) walk.warnings.add(`${hides}.`)
   try {
     walk.makeAlone(math, { depth: 0, fractions: 0, size: 1, raised: 0, isHidden: false, parent: '', isNarrow: false })
   } catch (error) {
