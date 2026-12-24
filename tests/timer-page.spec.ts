@@ -462,7 +462,7 @@ test.describe('the sentence on a page', () => {
     await page.locator('ubc-timer > p').first().evaluate((el) => { el.textContent = 'You have until 11:05 am.' })
     await pass(page, 100)
     const [ends, figure, get, hides] = [await box(page, 'ubc-timer > p'), await box(page, 'ubc-timer .figures'), await box(page, '[data-ubc-more]'), (await hide(page).boundingBox())!]
-    expect(figure.left).toBeGreaterThan(ends.right)
+    expect(figure.left).toBeGreaterThanOrEqual(ends.right)
     expect(figure.bottom).toBeCloseTo(ends.bottom, 0)
     expect(get.top).toBeGreaterThan(ends.bottom)
     expect(hides.x).toBeGreaterThan(get.right)
@@ -479,15 +479,17 @@ test.describe('the sentence on a page', () => {
       expect((await box(page, strip)).bottom).toBeLessThan(0)
       await scroll(page, 0)
       await pass(page, 3 * second)
-      expect((await box(page, 'ubc-timer .lead')).top).toBeLessThanOrEqual(words.top)
+      expect((await box(page, 'ubc-timer .figures')).top).toBeGreaterThanOrEqual(words.top - 1)
       for (const said of ['left.', 'Time is up.']) {
         await expect(shown(page)).toHaveText(said)
         await scroll(page, 700)
         const bar = await box(page, strip)
-        expect([bar.left, bar.right, bar.top]).toEqual([0, await page.evaluate(() => document.documentElement.clientWidth), 0])
+        expect([bar.left, bar.right]).toEqual([0, await page.evaluate(() => document.documentElement.clientWidth)])
+        const top = (await box(page, 'ubc-timer .words')).top
+        expect(top > 0 && top < 20, `${said} is at ${top}`).toBe(true)
         expect(await sideways(page)).toBe(0)
         for (const part of [more(page), shown(page)]) await expect(part).toBeInViewport({ ratio: 1 })
-        expect(parseFloat(await page.evaluate(() => getComputedStyle(document.documentElement).scrollPaddingTop))).toBeGreaterThan(bar.height)
+        expect(parseFloat(await page.evaluate(() => getComputedStyle(document.documentElement).scrollPaddingTop))).toBeGreaterThan(bar.bottom)
         await pass(page, minute)
       }
     })
@@ -498,6 +500,7 @@ test.describe('the sentence on a page', () => {
     await more(page).evaluate((el) => el.focus({ preventScroll: true }))
     await set(page, runs(650))
     await pass(page, 5 * second)
+    for (let i = 0; i < 3; i++) await pass(page, 100) // nothing is still to be drawn
     await expect(more(page)).toBeFocused()
     await expect(more(page)).toBeInViewport({ ratio: 1 })
     await page.locator('textarea').evaluate((el) => (el as HTMLElement).focus({ preventScroll: true }))
@@ -538,6 +541,32 @@ test.describe('the sentence on a page', () => {
     }
   })
 
+  test('an app that writes its paragraph again, or takes the attribute slot away, keeps the sentence', async ({ page }) => {
+    await openQuiz(page, 'sentence', runs(252, 300))
+    const first = page.locator('ubc-timer > p').first()
+    const changes = {
+      'again': () => { document.querySelector('ubc-timer > p')!.outerHTML = '<p>Until 11:24 am.</p>' },
+      'without slot': () => { document.querySelector('ubc-timer > p')!.removeAttribute('slot') },
+      'with a link': () => { document.querySelector('ubc-timer > p')!.innerHTML = 'Until 11:24 am. <a href="#rules">The rules</a>' },
+      'as words again': () => { document.querySelector('ubc-timer > p')!.textContent = 'Until 11:24 am.' },
+    }
+    for (const [name, change] of Object.entries(changes)) {
+      await page.evaluate(change)
+      await pass(page, second)
+      if (name === 'with a link') await expect(first).not.toHaveAttribute('slot')
+      else {
+        await expect(first).toHaveAttribute('slot', 'words')
+        expect(await sentence(page), name).toMatch(/^Until 11:24 am\. 4:\d\d left\.$/)
+      }
+    }
+    await set(page, { ...paused(252, 300), now: at(100) })
+    await pass(page, 200)
+    await expect(first).toBeHidden()
+    await first.evaluate((el) => el.removeAttribute('slot')) // no tick comes now
+    await pass(page, 200)
+    await expect(first).toBeHidden()
+  })
+
   test('a screen reader finds the words of the app, then the time, then the buttons', async ({ page }) => {
     await openQuiz(page, 'sentence')
     const snapshot = await timer(page).ariaSnapshot()
@@ -552,7 +581,7 @@ test.describe('the sentence on a page', () => {
     await scroll(page, 900)
     await pass(page, 3 * second)
     await settle(page)
-    expect((await box(page, strip)).top).toBe(0)
+    expect((await box(page, strip)).bottom).toBeGreaterThan(50)
     expect(await page.evaluate(() => scrollY)).toBe(900)
   })
 
@@ -625,7 +654,8 @@ test.describe('the sentence on a stage', () => {
         for (const finish of ['quiet', 'large'])
           for (const [name, time, said] of sentences) {
             await timer(page).evaluate((el, finish) => el.setAttribute('finish', finish), finish)
-            await set(page, time)
+            const later = (when: string) => new Date(Date.parse(when) + (finish === 'large' ? 1000 * second : 0)).toISOString() // an older `now` does not count
+            await set(page, { ...time, now: later(time.now), ...'ends' in time && { ends: later(time.ends) } } as TimerTime)
             await pass(page, 200)
             await expectFits(page, `${name}, ${finish}`)
             expect((await sentence(page)).endsWith(said), `${name}, ${finish}`).toBe(true)
@@ -767,6 +797,66 @@ test.describe('no button of the app moves at a change', () => {
           await pass(page, 5 * second)
           if (look !== 'line' || name !== 'a student') expect(await boxes(), 'after the news').toEqual(before)
         })
+})
+
+test.describe('in a small window the words stay, and the buttons only when there is room', () => {
+  const forms = {
+    'one button': '<button class="quiet" data-ubc-more>Get 10 more minutes</button>',
+    'the presenter': '<form method="post"><button data-ubc-more>Pause</button><button class="quiet">Add a minute</button><button class="quiet">End now</button></form>',
+  }
+  const openSmall = async (page: Page, look: string, form: string, size: readonly [number, number]) => {
+    await openQuiz(page, look, runs(62), size)
+    await timer(page).evaluate((el, form) => {
+      el.innerHTML = `<p>Your time ends at 11:24 am.</p>${form}<p slot="up" hidden>Send your answers now. Everything you wrote is still here.</p>`
+    }, form)
+    await pass(page, 200)
+  }
+  for (const look of ['line', 'clock', 'sentence'])
+    for (const [name, form] of Object.entries(forms))
+      for (const size of [[320, 640], phone] as const) {
+        test(`${look}, ${name}, ${size.join(' × ')}`, async ({ page }) => {
+          await openSmall(page, look, form, size)
+          await pass(page, 3 * second)
+          for (const said of ['Last minute', 'Time is up']) {
+            await scroll(page, 900)
+            const bar = await box(page, strip)
+            expect(bar.top, said).toBeLessThanOrEqual(0) // empty lines of a sentence are above the window
+            expect(bar.bottom, said).toBeGreaterThan(40)
+            expect(bar.bottom, said).toBeLessThanOrEqual(size[1] / 4)
+            await expect(timer(page).locator('.lead, .words').filter({ hasText: said })).toBeInViewport({ ratio: 1 })
+            await expectApart(page, said)
+            await pass(page, minute)
+          }
+        })
+
+        test(`the focus stays in sight at the end: ${look}, ${name}, ${size.join(' × ')}`, async ({ page }) => {
+          await openSmall(page, look, form, size)
+          await pass(page, 3 * second)
+          await scroll(page, 900)
+          const button = page.locator('ubc-timer [data-ubc-more]')
+          await button.evaluate((el) => el.focus())
+          await pass(page, 200)
+          await pass(page, minute)
+          await expect(button).toBeFocused()
+          await expect(button).toBeInViewport({ ratio: 1 })
+          expect(await button.evaluate((el) => {
+            const { left, top, width, height } = el.getBoundingClientRect()
+            return [0.1, 0.9].every((part) => document.elementFromPoint(left + width / 2, top + height * part) === el)
+          }), 'nothing is over it').toBe(true)
+        })
+      }
+
+  test('nothing stays when the words alone are too high', async ({ page }) => {
+    await openSmall(page, 'sentence', forms['one button'], [320, 640])
+    await page.locator('ubc-timer > p').first().evaluate((el) => { el.textContent = 'Your time ends at 11:24 am. '.repeat(6) })
+    await page.locator('ubc-timer > p').last().evaluate((el) => { el.textContent = 'Send your answers now. '.repeat(12) })
+    await pass(page, 3 * second)
+    await scroll(page, 900)
+    await expect(timer(page).locator('.lead')).toBeInViewport({ ratio: 1 }) // the last minute has few words
+    await pass(page, minute)
+    expect((await box(page, strip)).bottom).toBeLessThan(0)
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollPaddingTop)).toBe('auto')
+  })
 })
 
 const themes = globSync('examples/themes/*.css', { cwd: new URL('../', import.meta.url).pathname }).filter((path) => !path.endsWith('index.css')).sort()

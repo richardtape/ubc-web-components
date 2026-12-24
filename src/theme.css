@@ -675,7 +675,7 @@ An element sets these values for the elements inside it. Read them, and do not s
   @media not print {
     ubc-timer:state(last) [data-ubc-more] { border-color: var(--ubc-button-background, var(--ubc-color-action)); background: var(--ubc-button-background, var(--ubc-color-action)); color: var(--ubc-button-text, var(--ubc-color-on-action)) }
   }
-  ubc-timer:is(:state(last), :state(up)) [data-ubc-more] { scroll-margin-block-start: calc(-1 * var(--ubc-timer-room, auto)) } /* it can be in the strip, in the room that is kept free */
+  ubc-timer :is(a, button, input, select, textarea, summary) { scroll-margin-block-start: var(--_ubc-in-strip, 0) } /* the strip sets it for what is in it */
   /* A sentence is one line of words: the paragraphs of the app and then ours. This is also so before its script. */
   ubc-timer[look="sentence"] > :is([slot="words"], p:not([slot])) { display: inline }
   ubc-timer[look="sentence"] > :is([slot="words"], p:not([slot]))::after { content: " " }
