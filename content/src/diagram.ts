@@ -1,0 +1,113 @@
+// Diagrams from Mermaid. A page cannot tell a server how wide it is, so one diagram can have up to three drawings: as the author wrote it,
+// downwards, and downwards with narrow boxes. The styles show the one that fits, by the classes that `write` gives them.
+// This file knows nothing of the looks.
+import type { Drawing, Mistake } from './draw.ts'
+import { draw, read, type Form, type Read, type Way } from './mermaid.ts'
+import { rewrite, type Marked, type Picture } from './mermaid-svg.ts'
+import { escape } from './safe.ts'
+import { boxesOf, madeNameOf, wordsOf } from './words.ts'
+
+type Options = { block: boolean; brief: boolean; direction?: string; current?: string }
+
+const ways: Record<string, Way> = { down: 'TB', up: 'BT', right: 'LR', left: 'RL' }
+/** The widths, in em, at which the styles can change to another drawing. */
+export const steps = [15, 20, 25, 30, 35, 40, 45, 50, 55, 60]
+/** `draw` allows 10,000 tags. The words need some of them too. */
+const mostParts = 9000
+
+/** `notAllowed` refuses a drawing with a side of 1,250em. */
+const largest = 19_990
+
+/** For a narrow place. The boxes have room between them for a number and the tag "Here". */
+const narrow = { flowchart: { nodeSpacing: 20, rankSpacing: 28, padding: 7, wrappingWidth: 70, minNodeWidth: 40 } }
+const narrowSequence = (width: number) => ({ sequence: { showSequenceNumbers: true, mirrorActors: false, actorMargin: 14, width, messageMargin: 26, wrap: true } })
+/** The width of most phones, less the room around a drawing. */
+const phone = 340
+
+type One = Picture & { name: 'written' | 'turned' | 'narrow' }
+
+/** Letters of languages with no spaces between words. A line can end after each of them. */
+const alone = /([\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}\u3000-\u303f\uff00-\uffef])/gu
+/** What a line must not cut: words, with the signs that stand on them. A line can end after a hyphen and a slash. */
+const wordsIn = (lines: string[]) => lines.flatMap((each) => each.replace(alone, ' $1 ').replace(/[-/]/g, '$& ').split(/\s+/)).filter(Boolean).sort().join(' ')
+
+/** All drawings of a source, the widest first. Each is at least a tenth narrower than the one before it. */
+async function drawings({ type, own, model }: Read, boxes: Marked[], way: Way | undefined): Promise<{ all: One[]; warnings: string[] }> {
+  const notes: string[] = []
+  const one = async (name: One['name'], form: Form): Promise<One> => {
+    const { svg, warnings } = await draw(own, form)
+    notes.push(...warnings)
+    return { name, ...rewrite(svg, boxes) }
+  }
+  const written = await one('written', { way })
+  const all = [written]
+  /** Takes a drawing when it is worth it, and when it cuts no word that the first one has as a whole. */
+  const take = (next: One) => {
+    const isGood = next.width <= all.at(-1)!.width * 0.9 && wordsIn(next.lines) === wordsIn(written.lines)
+    if (isGood) all.push(next)
+    return isGood
+  }
+  if (written.width <= steps[0]! * 16) return { all, warnings: notes }
+  if (type === 'sequence') {
+    for (const width of [84, 100, 120, 140]) if (take(await one('narrow', { config: narrowSequence(width) }))) break
+  } else {
+    if (/LR|RL/.test(way ?? model.direction)) take(await one('turned', { way: 'TB', isDown: true }))
+    take(await one('narrow', { way: /BT/.test(way ?? model.direction) ? 'BT' : 'TB', isDown: true, width: phone, config: narrow }))
+  }
+  return { all, warnings: notes }
+}
+
+const em = (units: number) => `${Math.round((units / 16) * 100) / 100}em`
+/** The first step that holds a drawing. A drawing that is wider than all of them has none. */
+const stepOf = ({ width }: Picture) => steps.find((each) => each * 16 >= width)
+
+/** The drawings as HTML, with the classes that show exactly one of them at each width. */
+export function write(given: readonly One[]): string {
+  let all = [...given]
+  // A drawing needs a step of its own, or it never shows.
+  all = all.filter((each, at) => at === 0 || at === all.length - 1 || (stepOf(each) && stepOf(each) !== stepOf(all[at - 1]!)))
+  if (all.length > 2 && stepOf(all[1]!) === undefined) all.splice(1, 1)
+  while (all.length > 1 && all.reduce((sum, each) => sum + each.parts, 0) > mostParts) all.splice(all.length > 2 ? 1 : 0, 1)
+  const isTooWide = all.length > 1 && !stepOf(all[0]!)
+  return all.map((each, at) => {
+    const names = ['pic', each.name]
+    const before = at > 0 ? stepOf(all[at - 1]!) : undefined
+    if (at === 0 && isTooWide) names.push('too-wide')
+    else if (at < all.length - 1) names.push(`from-${stepOf(each)}`)
+    if (before) names.push(`below-${before}`)
+    return `<svg xmlns="http://www.w3.org/2000/svg" class="${names.map((name) => `ubc-dia-${name}`).join(' ')}" viewBox="${each.x} ${each.y} ${each.width} ${each.height}" width="${em(each.width)}" height="${em(each.height)}">${each.inside}</svg>`
+  }).join('')
+}
+
+export default async function diagram(source: string, { direction = '', current = '' }: Options): Promise<Drawing | Mistake> {
+  const found = await read(source)
+  if ('mistake' in found) return found
+  const { type, model } = found
+  const warnings = [...found.warnings]
+
+  const boxes = boxesOf(type, model)
+  if (!(type === 'sequence' ? model.participants : boxes).length) return { mistake: 'there is nothing to draw' }
+  // Mermaid calls an entity `n:ORDER`, and the author calls it `ORDER`.
+  const here = current && (boxes.find(({ id }) => id === current) ?? (type === 'er' ? boxes.find(({ id }) => id === `n:${current}`) : undefined))
+  if (current && !here) warnings.push(type === 'sequence' ? 'has current, and a sequence has no box where a reader can be.' : `has no box "${current}" for current. Write the id of a box, as it is in the source.`)
+  const way = Object.hasOwn(ways, direction) ? ways[direction] : undefined
+  if (way && type !== 'flowchart') warnings.push('has a direction, and only a flowchart can have one.')
+
+  // The words that the author wrote for a box. Mermaid does not show them in a small circle or a bar.
+  const written = new Map<string, string>((type === 'flowchart' ? model.vertices : []).map((each: { id: string; text: string }) => [each.id, each.text === each.id ? '' : each.text]))
+  const marked = boxes.map(({ id, number, marks }): Marked => ({ key: id, name: written.get(id) ?? '', number, marks, isHere: here !== '' && here?.id === id }))
+  const made = await drawings(found, marked, type === 'flowchart' ? way : undefined)
+  const all = made.all.filter(({ width, height }) => Math.max(width, height) < largest)
+  if (!all.length) return { mistake: 'it is too large to draw' }
+  const first = all[0]!
+  if (first.silent.length) warnings.push(`has a shape that shows no words, so nobody sees "${first.silent[0]}" in the drawing. Write another shape.`)
+  const words = wordsOf(type, model, { current: here ? here.id : '' })
+  if ('missing' in words) warnings.push(`has something that we cannot say in words: ${words.missing}. The reader gets the source in place of the list.`)
+  return {
+    html: write(all),
+    words: 'html' in words ? words.html : `<p>${escape('We could not write this diagram as a list. Here is its source:')}</p><p><code class="ubc-dia-source">${escape(source)}</code></p>`,
+    madeName: madeNameOf(type, model),
+    name: found.name, describe: found.describe,
+    warnings: [...new Set([...warnings, ...made.warnings])],
+  }
+}

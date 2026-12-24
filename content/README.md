@@ -55,7 +55,7 @@ There are two walls. The styles cut everything that a drawing paints outside its
 **Names.** Each class and each `id` that you write begins with the prefix of your kind: `ubc-m-` or `tml-` for maths, `ubc-mol-` for a molecule, `ubc-dia-` for a diagram. The other `ubc-` names are of our own parts: `ubc-voice` hides words, and `ubc-problem` looks like our message. Two drawings on a page must not share an `id`, so put something of the drawing in it: `ubc-dia-3f9a-arrow`. `url(#…)` points only to such an `id`.
 
 **HTML in the list of words, and around maths**
-- Tags: `b bdi br code dd details div dl dt em h3 h4 h5 h6 i li ol p small span strong sub summary sup ul`. Each stands only where HTML allows it: an `li` in a list, no `p` in a `p`, no `div` in an `li`. Maths has only `span` around `math`.
+- Tags: `b bdi br code dd details div dl dt em h3 h4 h5 h6 i li ol p small span strong sub summary sup ul`. Each stands only where HTML allows it: an `li` in a list, no `p` in a `p`, no `div` in an `li`. A `details` can hold `h4`, `h5` and `h6`. Maths has only `span` around `math`.
 - Attributes: `class`, `lang`, and `dir` with `ltr` or `auto`. An `li` can have a `value` with one to four digits. Only `draw` writes `role`, `aria-label`, `ubc-drawing`, and `open=""` on a `details`.
 - `draw` looks at your drawing alone and at your words alone, so each closes every tag that it opens.
 

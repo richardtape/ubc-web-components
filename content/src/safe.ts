@@ -121,7 +121,7 @@ const blocks = `${inline} p details ol ul dl`
 /** Our own HTML: what each tag can hold. All others hold `inline`. In another place, a browser ends a tag that is still open, and what follows moves. */
 const holds: Record<string, Set<string>> = {
   __proto__: null as never,
-  '': list(`${blocks} div h3 h4 h5 h6`), div: list(`${blocks} div h3 h4 h5 h6`), details: list(`${blocks} summary`),
+  '': list(`${blocks} div h3 h4 h5 h6`), div: list(`${blocks} div h3 h4 h5 h6`), details: list(`${blocks} summary h4 h5 h6`),
   li: list(blocks), dd: list(blocks), ol: list('li'), ul: list('li'), dl: list('dt dd'),
 }
 const inLine = list(inline)
@@ -140,7 +140,7 @@ const ofMath = list(`accent accentunder columnalign depth display displaystyle e
 /** The place, the size and the paint of a shape. A name of another library, such as `hx-get`, is in none of these lists. */
 const ofSvg = list(`class cx cy d dominant-baseline dx dy fill fill-opacity fill-rule font-size font-style font-weight height id marker-end marker-mid marker-start
   markerHeight markerUnits markerWidth opacity orient paint-order points preserveAspectRatio r refX refY rx ry stroke stroke-dasharray stroke-linecap
-  stroke-linejoin stroke-miterlimit stroke-opacity stroke-width text-anchor transform vector-effect viewBox width x x1 x2 y y1 y2`)
+  stroke-linejoin stroke-miterlimit stroke-opacity stroke-width text-anchor text-decoration transform vector-effect viewBox width x x1 x2 y y1 y2`)
 /** The `svg` itself is a box of the page: a `transform` there covers the page. */
 const ofSvgRoot = list('class fill height preserveAspectRatio viewBox width')
 /** Only the renderer of its kind writes these names. So a drawing cannot take the name of a part of ours, which hides or looks like our words. */

@@ -88,6 +88,15 @@ test.describe('notAllowed', () => {
     expect(notAllowed('<p value="2">a</p>')).not.toEqual([])
     expect(inspect('<ol class="ubc-dia-list"><li value="2">a</li></ol>', 'diagram', true).faults).toEqual([])
   })
+  test('words of a drawing can be underlined: a static member of a class is', () => {
+    expect(notAllowed('<svg width="9" height="9"><text text-decoration="underline">a</text></svg>')).toEqual([])
+    expect(notAllowed('<svg width="9" height="9"><text text-decoration="url(/x)">a</text></svg>')).not.toEqual([])
+  })
+  test('a list in groups has their headings', () => {
+    for (const each of ['h4', 'h5', 'h6']) expect(notAllowed(`<details><summary>a</summary><${each}>Server</${each}><ol><li>b</li></ol></details>`), each).toEqual([])
+    for (const each of ['h1', 'h2', 'h3']) expect(notAllowed(`<details><summary>a</summary><${each}>Server</${each}></details>`), each).not.toEqual([])
+    expect(notAllowed('<details><summary><h4>a</h4></summary></details>')).not.toEqual([])
+  })
   test('a list can start open, but only draw can say so', () => {
     const list = (open: string) => `<details${open}><summary>a</summary><p>b</p></details>`
     expect(notAllowed(list(' open=""'))).toEqual([])

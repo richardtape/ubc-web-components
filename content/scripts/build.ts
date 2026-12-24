@@ -22,12 +22,15 @@ const browser: BuildOptions = {
   bundle: true, minify: true, format: 'esm', charset: 'utf8', legalComments: 'none', logLevel: 'error',
   target: ['chrome140', 'edge140', 'firefox140', 'safari18'],
 }
+/** Parts of Mermaid that our diagrams never load: swimlanes, two other layouts, and tables for other fonts. They would be 72 KB of files.
+ * `mermaid.ts` refuses a source that asks for them. The `import()` stays in the file, and nothing calls it. */
+const unused = ['layout/swimlane', 'layout/tree', 'layout/compass', 'text/font-tables'].map((each) => `@mermaid-js/core/${each}`)
 try {
   // One file for each kind. The name has a hash of what is in it, so an old copy in a browser never meets a new content.js.
   // The server loads the same files. A big renderer can load parts of itself with import(), and each part is a file too.
   const hashed = (from: string, chunkNames: string) => {
     const { metafile } = buildSync({
-      ...browser, entryPoints: [from], outdir: join(fresh, 'content'), entryNames: '[name]-[hash]', chunkNames, splitting: true, metafile: true,
+      ...browser, external: unused, entryPoints: [from], outdir: join(fresh, 'content'), entryNames: '[name]-[hash]', chunkNames, splitting: true, metafile: true,
     })
     return basename(Object.entries(metafile.outputs).find(([, output]) => output.entryPoint)![0])
   }
