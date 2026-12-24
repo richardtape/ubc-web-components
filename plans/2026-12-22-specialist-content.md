@@ -317,6 +317,8 @@ Known now: in Chromium the arrow under `\ce{->[\Delta]}` is short. It is correct
 
 ### Task 4: Diagrams
 
+> **Replaced on 2026-12-24** by `plans/2026-12-24-diagram.md`, after Rich chose the designs in `plans/design-diagram.md`. The forms of words in Step 2 stay.
+
 **Files:** Create `content/src/{diagram,words}.ts`, `examples/diagram/{request,sequence,states,projector}.html`; Test `content/tests/{diagram,words}.spec.ts`
 
 **It starts now.** The plan was to wait until Mermaid 13 had a release after 13.0.0, or was a month old. Rich decided on 2026-12-23 to skip that wait. So keep a set of drawings that shows what an update changes, and run it on each new version before the release.
