@@ -328,8 +328,8 @@ for (const place of places) {
         await markMore(page, look)
         expect([await styleOf(page, look, '.ubc-equation', 'border-top-width'), await styleOf(page, look, '.ubc-scroll', 'mask-image')]).toEqual([look === 'board' ? '1px' : '0px', 'none'])
       }
-      // The pixels: one line from the top to the bottom, 3 px wide. The test browser changes no colour of the page, so maths over the
-      // black line is dark blue. On the light page, nothing but the line is dark from the top to the bottom.
+      // The pixels: one line from the top to the bottom, 3 px wide. On the light page, nothing but the line
+      // is dark from the top to the bottom.
       for (const look of looks) {
         const box = page.locator(`#${look} .ubc-scroll`)
         const { left, right, top, bottom } = await at(page, look, '.ubc-scroll')

@@ -69,7 +69,8 @@ for (const from of froms) {
       expect(await region.evaluate((each) => getComputedStyle(each).maskImage)).toContain('gradient')
       await region.focus()
       await page.keyboard.press(browserName === 'webkit' ? 'Alt+ArrowRight' : 'ArrowRight') // as in elements.spec.ts
-      await expect(region).toHaveAttribute('data-more', 'both')
+      // In WebKit this key moves by a page. Little more than 50 px are hidden here, so it goes to the end.
+      await expect(region).toHaveAttribute('data-more', browserName === 'webkit' ? 'start' : 'both')
       await region.evaluate((each) => { each.scrollLeft = 9999 })
       await expect(region).toHaveAttribute('data-more', 'start')
       await expect(region).toBeFocused()

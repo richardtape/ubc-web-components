@@ -113,15 +113,13 @@ export const lookStyles: { host: string; parts: string; page: string } = {
     @media (forced-colors: active) {
       .ubc-equation { border: ${of('edge')} solid CanvasText }
     }
-    /* A fade is a change of colour, so in forced colours a line stands at the side that hides more. Firefox keeps a gradient only with no
-       adjustment, so the box has none, and the maths in it has its own again. */
+    /* A fade is a change of colour, so in forced colours a line stands at the side that hides more. It is over the box and not in it: a
+       browser puts a ground behind words there, and that would cut a line under the maths. A box that scrolls is as wide as its column. */
     @media screen and (forced-colors: active) {
-      .ubc-equation > .ubc-scroll[data-more] {
-        forced-color-adjust: none; mask-image: none;
-        background: linear-gradient(CanvasText, CanvasText) left / var(--_formula-start, 0px) 100% no-repeat, linear-gradient(CanvasText, CanvasText) right / var(--_formula-end, 0px) 100% no-repeat;
-        --_formula-fade: 3px;
-      }
-      .ubc-equation > .ubc-scroll[data-more] > .ubc-line { forced-color-adjust: auto }
+      .ubc-equation > .ubc-scroll[data-more] { mask-image: none }
+      .ubc-equation:has(> .ubc-scroll[data-more])::after { content: ""; grid-area: eq; align-self: stretch; position: relative; pointer-events: none; border: 0 solid CanvasText }
+      .ubc-equation:has(> :is([data-more="start"], [data-more="both"]))::after { border-left-width: 3px }
+      .ubc-equation:has(> :is([data-more="end"], [data-more="both"]))::after { border-right-width: 3px }
     }
     /* Paper cannot scroll. more.ts makes wide maths smaller there, and with no script it goes over the edge. Its own line is the wall then. */
     @media print {
