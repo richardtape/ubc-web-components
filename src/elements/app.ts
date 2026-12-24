@@ -278,7 +278,7 @@ export class UbcApp extends UbcElement {
     window.navigation?.addEventListener('currententrychange', this.#again)
     addEventListener('popstate', this.#again) // for a browser without the Navigation API
     addEventListener('resize', this.#again) // it comes before the browser draws the new size
-    for (const each of [this.#header, this.#room]) this.#sizes.observe(each) // for every other reason, such as larger text
+    for (const each of [this.#header, this.#room]) this.#sizes.observe(each, { box: 'border-box' }) // for every other reason, such as larger text. The padding of the header has the change of a wide window
   }
 
   disconnectedCallback(): void {

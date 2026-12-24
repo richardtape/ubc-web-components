@@ -133,7 +133,8 @@ test('a hidden part, a script or a dialog at the start or the end changes nothin
   await check(page, 'hidden parts')
 })
 
-/** After each drawing of the app, and before the browser paints, it looks whether a band is at both edges. */
+/** After each frame in which the page changed its size, it looks whether a band is at both edges. The message comes after the browser
+ * drew that frame, and before the app can draw the next one. So it sees what a person sees. */
 const watch = (page: Page) =>
   page.evaluate(() => {
     const state = Object.assign(window, { wrong: [] as string[], looked: 0 })
@@ -145,7 +146,9 @@ const watch = (page: Page) =>
       state.looked++
       if (Math.abs(left - nav) > 0.6 || Math.abs(right - width) > 0.6 || document.documentElement.scrollWidth > width) state.wrong.push(`${innerWidth}/${width}: ${left} ${right}`)
     }
-    new ResizeObserver(look).observe(document.documentElement) // it is later than the observers of the app
+    const { port1, port2 } = new MessageChannel()
+    port1.onmessage = look
+    new ResizeObserver(() => port2.postMessage(0)).observe(document.documentElement)
   })
 const watched = (page: Page) => page.evaluate(() => { const { wrong, looked } = window as unknown as { wrong: string[]; looked: number }; return { wrong, looked } })
 
@@ -184,10 +187,11 @@ test('a scrollbar that takes room: at rest, when it comes and goes, and while th
       await resize(page, width, height)
       bars.add((await seen(page)).bar)
     }
+    // Inside a band, so the app does not hear of it: only the scrollbar tells it.
     for (let i = 0; i < 4; i++) {
       await page.evaluate((isLong) => {
         document.querySelector('#more-words')?.remove()
-        if (isLong) document.querySelector('#words')!.insertAdjacentHTML('afterend', `<div id="more-words">${'<p>More to read.</p>'.repeat(60)}</div>`)
+        if (isLong) document.querySelector('#last')!.insertAdjacentHTML('beforeend', `<div id="more-words">${'<p>More to read.</p>'.repeat(60)}</div>`)
       }, i % 2 === 0)
       await settle(page)
       bars.add((await seen(page)).bar)
