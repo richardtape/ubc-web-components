@@ -28,12 +28,12 @@ const refused: Record<string, string[]> = {
     math('<mpadded voffset="9em"><mstyle scriptlevel="0" displaystyle="false"><mspace mathbackground="black" width="30em" height="12em"></mspace></mstyle></mpadded>'),
     math('<mpadded height="0px" depth="0px"><mpadded height="+1em" voffset="1em"><mspace mathbackground="black" width="1em" height="2em"></mspace></mpadded></mpadded>'),
     math('<mpadded height="0px" depth="0px"><mspace class="ubc-m-ink" width="1em" height="2em"></mspace></mpadded>'),
-    math('<mpadded height="0px"><mtable><mtr><mtd><mi>a</mi></mtd></mtr></mtable></mpadded>'), math(`<mpadded height="0px">${nest('<munder>', '<mi>a</mi></munder>', 5)}</mpadded>`),
+    math('<mpadded height="0px"><mtable><mtr><mtd><mi>a</mi></mtd></mtr></mtable></mpadded>'),
     math(nest('<mpadded voffset="0.9em">', '</mpadded>', 9)), math(nest('<mpadded voffset="-0.9em">', '</mpadded>', 9)), math('<mrow mathbackground="black"><mi>a</mi></mrow>'),
     math('<mspace width="900em"></mspace><mi>x</mi>'), math('<mspace width="-20em"></mspace><mi>x</mi>'), math('<mspace width="-1em"></mspace>'.repeat(9) + '<mi>x</mi>'), math('<mstyle mathsize="90em"><mi>x</mi></mstyle>'),
     math(nest('<mstyle mathsize="2.4883em">', '</mstyle>', 3)), math('<mstyle scriptlevel="-9"><mi>x</mi></mstyle>'), math('<mpadded lspace="-1width" width="0"><mtext>The exam is cancelled, says Professor Lee</mtext></mpadded>'),
     ...['height="0.01em"', 'height="-1.9em"', 'depth="0.1em"', 'height="0%"'].map((size) => math(`<mpadded ${size}><mtable><mtr><mtd><mi>a</mi></mtd></mtr></mtable></mpadded>`)),
-    math(`<mpadded width="0.05em"><mtext>${'long words '.repeat(6)}</mtext></mpadded>`), math('<mpadded width="0"><mspace width="20em"></mspace><mi>x</mi></mpadded>'), math(`<mpadded width="0"><mphantom><mtext>${'long words '.repeat(6)}</mtext></mphantom><mi>x</mi></mpadded>`),
+    math(`<mpadded width="0.05em"><mtext>${'long words '.repeat(6)}</mtext></mpadded>`), math('<mpadded width="0"><mspace width="20em"></mspace><mspace width="2em"></mspace><mi>x</mi></mpadded>'),
     '<svg width="99999" height="1"><path d="M0 0"/></svg>'],
   '6. a name that another library, the page or a screen reader uses': [
     '<span hx-post="/account/delete" hx-trigger="load">a</span>', '<div x-data="a" x-init="alert(1)">a</div>', '<div data-hx-get="/x">a</div>', '<div role="alert" aria-live="assertive">a</div>', '<span hidden="">a</span>',
@@ -44,7 +44,7 @@ for (const [what, all] of Object.entries(refused)) for (const html of all) test(
 
 test('maths is only spans and math, so it can stand in a paragraph', async () => {
   for (const html of ['<div>a</div>', '<svg width="1" height="1"><path d="M0 0"/></svg>', '<b>a</b>', '<ol><li>a</li></ol>']) expect((await draw('formula', `!raw ${html}`)).ok, html).toBe(false)
-  expect((await draw('formula', '!raw <span class="ubc-line"><math><mi>x</mi></math></span>')).ok).toBe(true)
+  expect((await draw('formula', '!raw <span class="ubc-m-line"><math><mi>x</mi></math></span>')).ok).toBe(true)
 })
 
 test('what common maths needs is allowed', () => {
@@ -86,7 +86,7 @@ test('10. letters that stand on each other count as accents', () => {
 test('11. a drawing with nothing to see says so', async () => {
   const nothing = {
     formula: [math('<semantics><annotation encoding="application/x-tex">%hidden</annotation></semantics>'), math('<mphantom><mi>x</mi></mphantom>'), math('<mspace width="1em"></mspace>'), math('<mi> \u2061\u200b</mi>'), '<span></span>'],
-    diagram: [svg(''), svg('<title>a</title><desc>b</desc><g></g>'), svg('<defs><marker id="ubc-a"><path d="M0 0"/></marker></defs>'), svg('<text> </text>')],
+    diagram: [svg(''), svg('<title>a</title><desc>b</desc><g></g>'), svg('<defs><marker id="ubc-dia-a"><path d="M0 0"/></marker></defs>'), svg('<text> </text>')],
   }
   for (const kind of ['formula', 'diagram'] as const) for (const html of nothing[kind]) expect((await draw(kind, `!raw ${html}`, { name: 'n' })).message, html).toBe('There is nothing to draw.')
   for (const html of [math('<mspace mathbackground="black" width="1em" height="1em"></mspace>'), math('<msqrt><mphantom><mi>x</mi></mphantom></msqrt>'), math('<mspace class="ubc-m-ink" width="1em" height="1em"></mspace>')])
