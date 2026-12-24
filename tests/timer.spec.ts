@@ -871,11 +871,10 @@ test.describe('the line', () => {
     for (const time of [runs(900, 1800), paused(900, 1800), runs(48, 1800)]) {
       await openQuiz(page, time)
       const before = await box(page, '.strip')
-      const { height } = await box(page, '.line')
-      expect(height).toBeGreaterThan(5)
+      expect((await box(page, '.line')).height).toBeGreaterThan(5)
       await adjust(page, ':root { --ubc-timer-line-size: 0px }')
       expect((await box(page, '.line')).height).toBe(0)
-      expect((await box(page, '.strip')).height).toBe(before.height - height)
+      expect((await box(page, '.strip')).height).toBe(before.height - 8) // the thicker line of the last minute needs no more room
     }
   })
 

@@ -85,7 +85,7 @@ export const words = (page: Page): Promise<Words[]> =>
           continue
         }
         const parent = node.parentElement
-        if (!node.textContent!.trim() || !parent?.checkVisibility() || parent.closest('.voice, .skip')) continue
+        if (!node.textContent!.trim() || !parent?.checkVisibility({ visibilityProperty: true }) || parent.closest('.voice, .skip')) continue
         const range = document.createRange()
         range.selectNodeContents(node)
         const { left, right, top, bottom, width } = range.getBoundingClientRect()

@@ -667,25 +667,38 @@ An element sets these values for the elements inside it. Read them, and do not s
   ubc-timer[total]:not(:defined, [look="sentence"], ubc-stage *)::before { content: ""; display: block; block-size: var(--ubc-timer-line-size, 0.5rem) }
   :is(body, ubc-app:not(:has(> [slot="aside"])), :is(body, ubc-app:not(:has(> [slot="aside"]))) > form:not(:not([slot], [hidden]) ~ *)) >
     ubc-timer:not(:defined, [look="sentence"], :not([slot], [hidden]) ~ *) { padding-block-start: calc(4.5rem + 1px - var(--ubc-space-5)) }
-  /* The words of the app, such as "Your time ends at 11:05 am.", show while the time runs. A part with a control in it always shows. */
-  ubc-timer:is(:state(last), :state(paused), :state(up)):not(:state(hid)) > :not([slot], :focus-within, form, a, button, input, select, textarea, summary, iframe, [tabindex], [contenteditable], [controls],
-    :has(form, a, button, input, select, textarea, summary, iframe, [tabindex], [contenteditable], [controls])) { display: none }
+  /* The timer gives slot="words" to each part of the app without a control, such as "Your time ends at 11:05 am." These show while the time runs.
+     After that they keep their room, so no button moves. On a stage other words need the room. */
+  ubc-timer:is(:state(last), :state(paused), :state(up)):not(:state(hid)) > [slot="words"] { visibility: hidden }
+  ubc-stage > ubc-timer:not([look="sentence"]):is(:state(last), :state(paused), :state(up)):not(:state(hid)) > [slot="words"] { display: none }
   ubc-timer > * { margin-block: 0 var(--ubc-space-2) }
   @media not print {
     ubc-timer:state(last) [data-ubc-more] { border-color: var(--ubc-button-background, var(--ubc-color-action)); background: var(--ubc-button-background, var(--ubc-color-action)); color: var(--ubc-button-text, var(--ubc-color-on-action)) }
   }
   ubc-timer:is(:state(last), :state(up)) [data-ubc-more] { scroll-margin-block-start: calc(-1 * var(--ubc-timer-room, auto)) } /* it can be in the strip, in the room that is kept free */
-  /* ubc-timer look="clock" on a page, before its script: the room of the large clock, more than the room of the strip above. */
+  /* A sentence is one line of words: the paragraphs of the app and then ours. This is also so before its script. */
+  ubc-timer[look="sentence"] > :is([slot="words"], p:not([slot])) { display: inline }
+  ubc-timer[look="sentence"] > :is([slot="words"], p:not([slot]))::after { content: " " }
+
+  /* ubc-timer look="clock" and look="sentence" on a page, before the script: the room that they need after it. An app can have margins of its own
+     for p and form, and they count neither before nor after. "Hide the time" is beside a button, or on its own line. */
   ubc-timer:is([look="clock"], [look="sentence"]):not(:defined, ubc-stage *) { display: flow-root; margin-block-end: 1.75rem }
-  ubc-timer:is([look="clock"], [look="sentence"]):not(:defined, ubc-stage *) > form { margin-block-end: 0 }
-  ubc-timer:is([look="clock"], [look="sentence"]):not(:defined, ubc-stage *, :has(button, form)) { padding-block-end: 3rem } /* "Hide the time" is beside a button, or on its own line */
-  ubc-timer[look="clock"]:not(:defined, ubc-stage *)::before { content: ""; display: block; block-size: calc(min(4.8 * var(--ubc-timer-size, 1.875rem), 0.27 * (100vw - 5.5rem)) - 0.125rem) }
-  /* This one reaches the edges of the window, so its figures are larger on a phone. */
-  :is(body, ubc-app:not(:has(> [slot="aside"])), :is(body, ubc-app:not(:has(> [slot="aside"]))) > form) > ubc-timer[look="clock"]:not(:defined)::before { block-size: calc(min(4.8 * var(--ubc-timer-size, 1.875rem), 0.27 * (100vw - 2.5rem)) - 0.125rem) }
-  /* look="sentence", before its script: the words have the size of the sentence that the script adds to them. */
+  ubc-timer:is([look="clock"], [look="sentence"]):not(:defined, ubc-stage *) > form { margin-block: 0 !important }
+  ubc-timer:is([look="clock"], [look="sentence"]):not(:defined, ubc-stage *, :has(button, form)) { padding-block-end: 3rem }
+  /* The figures. 27% is of the width of the content, as in the clock. */
+  ubc-timer[look="clock"]:not(:defined, ubc-stage *)::before { content: ""; display: block; block-size: auto; margin-block-end: -0.125rem; padding-block-start: min(4.8 * var(--ubc-timer-size, 1.875rem), 27%) }
+  ubc-timer[look="clock"]:not(:defined, ubc-stage *) { padding-inline: 1.5rem }
+  ubc-timer[look="clock"]:not(:defined, ubc-stage *) > p { margin-block: 0 0.5rem !important }
+  /* This one reaches the edges of the window. */
+  :is(body, ubc-app:not(:has(> [slot="aside"])), :is(body, ubc-app:not(:has(> [slot="aside"]))) > form) > ubc-timer[look="clock"]:not(:defined) { padding-inline: 0 }
+  /* The words that the script adds have their room after the last paragraph. */
+  ubc-timer[look="sentence"]:not(:defined) > p:not([slot], :has(~ p:not([slot])))::after { content: " 00:00 left."; visibility: hidden }
   ubc-timer[look="sentence"]:not(:defined, ubc-stage *) > p { font-size: calc(var(--ubc-timer-size, 1.875rem) * 11 / 15); line-height: 1.35 }
-  ubc-stage:defined > ubc-timer[look="sentence"]:not(:defined) { margin: 0; padding: 0.35em 0 0 }
-  ubc-stage:defined > ubc-timer[look="sentence"]:not(:defined) > p { margin: 0; font-size: max(24px, 1.15 * var(--ubc-stage-size, var(--ubc-text-m))); line-height: 1.2 }
+  ubc-timer[look="sentence"]:not(:defined, ubc-stage *) > :is(form, button) { display: block; margin-block-start: 0.5rem !important }
+  ubc-timer[look="sentence"]:not(:defined, ubc-stage *, :has(button, form)) { padding-block-end: 3.5rem }
+  /* On a stage "Hide the time" is beside the words, or below them in a small window. */
+  ubc-stage:defined > ubc-timer[look="sentence"]:not(:defined) { margin: 0; padding: 0.35em 8rem 0 0 }
+  ubc-stage:defined > ubc-timer[look="sentence"]:not(:defined) > p { font-size: max(24px, 1.15 * var(--ubc-stage-size, var(--ubc-text-m))); line-height: 1.2 }
   @media (width < 48rem) or (height < 30rem) { ubc-stage:defined > ubc-timer[look="sentence"]:not(:defined) { padding: 1.5rem 1.25rem 2.75rem } }
 
   /* ubc-choice and ubc-writing. Their inputs belong to the page, so all of their look is here, and it is the same when
