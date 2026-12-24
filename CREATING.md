@@ -1,13 +1,13 @@
 # Make an extra component
 
-An extra is an element that few pages need. It has a script of its own, and only a page with its tag loads that. This text is for an agent or a person who makes one, in any faculty. Do the steps in order. When a step names a file, read it there.
+An extra is an element that few pages need. It has a script of its own, and only a page with its tag loads that. This text is for an agent or a person who makes one, in any faculty. Do the steps in order. Read the files that a step names.
 
 **The name.** Until we adopt your extra, its tag has the prefix of your faculty, such as `arts-`, and never `ubc-`. A tag must not say that it is ours when nobody here has read it. Its events and its own named values have the same prefix: `arts-picked`, `--arts-pick-size`. When we adopt it, the prefix becomes `ubc-`, and each app that uses it changes that one word. After the prefix comes one word in small letters.
 
 The example here is `arts-pick`. Its files have the name `pick`.
 
 ## 1. Decide if it is an extra
-Look for what is there, in this order. Stop when one is enough.
+Look for what is there. Stop when one of these is enough.
 
 1. Ordinary HTML. `src/theme.css` gives headings, forms, tables and dialogs their look. `docs/look.html` lists them.
 2. A few lines of CSS in the app, or a named value from `docs/look.html`. The steps of a long form need no more.
@@ -28,21 +28,21 @@ npx playwright install chromium firefox webkit
 npx playwright test tests/extras.spec.ts --project=chromium
 ```
 
-The last lines say how many tests passed. None failed.
+The last line says how many tests passed.
 
 ## 3. Ask, then show designs
 Do not build yet.
 
 1. Say what you understand. Ask the person who wants it: who uses it, when, and on which screens. Ask at most four questions at a time, with choices and your advice.
 2. Make at least three designs that differ in layout and character, not only in colour. Use the same true content in each.
-3. Make each one a page in a folder `designs/`, with `../dist/theme.css` and `../dist/ubc.js`. Do not commit that folder.
+3. Make each one a page in a folder `designs/`, with `../dist/theme.css` and `../dist/ubc.js`. Do not commit it.
 4. Show each state: nothing yet, a lot, wrong, finished. Show a laptop, a phone of 390 px, dark, and 1280 × 720 for a projector.
 5. Look at each page yourself first. Then say who each design is best for, what it costs, and which one you recommend.
 6. Wait until the person chooses.
 
 If nobody can answer, take the simplest design, and say so in step 8.
 
-To show a page, run `npm run docs`, then `python3 -m http.server 8000 --bind 127.0.0.1`. The pages are at `http://127.0.0.1:8000/designs/`.
+Run `npm run docs`, then `python3 -m http.server 8000 --bind 127.0.0.1`. Open `http://127.0.0.1:8000/designs/`.
 
 ## 4. Write it
 The files, in order:
@@ -59,9 +59,9 @@ The files, in order:
 | `pages/<tag>.html` | The page for people. The first comment of `scripts/docs.ts` lists its marks, such as `live` |
 | `pages/EXTRAS.md` | A section for agents, who know only what it says. It names each setting, property, method, event and slot, and says “Do not use it” for what |
 
-Then run `npm run docs`. It makes `dist/`, `docs/`, `EXTRAS.md` and `custom-elements.json`. Commit the last three, and never edit them. Then `npx tsc` must print nothing. A test measures your sentences: keep them under 20 words.
+Then run `npm run docs`. It makes `dist/`, `docs/`, `EXTRAS.md` and `custom-elements.json`. Commit the last three, and never edit them. `npx tsc` must print nothing. A test measures your sentences: keep them under 20 words.
 
-This is a whole extra.
+A whole extra:
 
 `examples/pick/smallest.html`:
 ```html
@@ -122,7 +122,7 @@ import { setWords } from '../language.ts'
 import { quietButton } from '../quiet.ts'
 
 /**
- * Picks one line of the list inside it. Each line has one turn before a line has a second one.
+ * Picks one line of the list inside it.
  * @element arts-pick
  * @attr {string} unit - What a line is, in the singular. The default is "name".
  * @fires {CustomEvent<{ text: string }>} arts-picked - A person pressed the button.
@@ -214,11 +214,13 @@ Picks one line of the list inside it. Each line has one turn before a line has a
 
 For more than this example has:
 
-- `UbcElement` in `src/base.ts` says how settings and drawing work. Make the parts once, in the constructor. `render` only changes them.
+- `UbcElement` in `src/base.ts` says how settings and drawing work. Make the parts once, in the constructor.
 - Data is a property with a setter. When it is wrong, call `warn` and keep the last good data, as `rows` in `src/elements/chart.ts`.
 - For a list, use `drawEach` in `src/base.ts`.
 - For words that a screen reader says later, use `makeVoice` in `src/announce.ts`.
-- When you write `connectedCallback`, call the one of `super` first. Stop your timers and observers in `disconnectedCallback`.
+- Your script has its own copy of each file that it imports, so a count can give one id twice. For an id in the page, use `makeNote` in `src/answer.ts`.
+- To keep words in the browser, use `src/draft.ts`. Then `clearAll` of `ubc-writing` removes them too, at sign-out.
+- In `connectedCallback`, call the one of `super` first. In `disconnectedCallback`, stop your timers and observers.
 - For a named value of its own, read `var(--arts-pick-size, 2em)`. Add it to the list in the first comment of `src/theme.css`, under Layer 3, with the same fallback.
 
 ## 5. What always holds
@@ -240,10 +242,10 @@ For more than this example has:
 npx playwright test tests/pick.spec.ts tests/extras.spec.ts tests/docs.spec.ts tests/theme.spec.ts tests/themes.spec.ts
 ```
 
-This uses three browsers. Add `--project=chromium` for one. Read how many tests failed.
+This uses three browsers. Add `--project=chromium` for one.
 
-1. Take out one part of your element at a time. When no test fails, write the test that is missing.
-2. Ask a new agent or person to read the change. Give the files, and not your reasons. Mend what they find.
+1. Take out one part of your element at a time. When no test fails, write one.
+2. Ask a new agent or person to read the change, without your reasons. Mend what they find.
 
 ## 7. Use it before we adopt it
 `dist/pick.js` stands alone. So an app can use it beside our package.
@@ -252,14 +254,14 @@ This uses three browsers. Add `--project=chromium` for one. Read how many tests 
 2. After `ubc.js`, add `<script type="module" src="/arts/pick.js"></script>` to each page that has the tag.
 3. Copy your rules from `src/theme.css` into the stylesheet of the app.
 
-Or use your fork as the package. Run `npm pack` in it, then `npm install <path of the .tgz file>` in the app. Then the tag alone is enough.
+Or use your fork as the package: run `npm pack` in it, then `npm install <path of the .tgz file>` in the app. The tag alone is enough then.
 
 ## 8. Give it to us
 Commit each file by its name. Push the branch to your fork, and open a pull request. Say what the person chose, which apps use it, and what you did not test. We look at this:
 
-- It has one clear need, and nothing there does it.
+- One clear need, and nothing there does it.
 - Each rule of step 5 has a test, and the tests pass in three browsers.
 - It is small. `tests/docs.spec.ts` has the limits.
-- It has no dependency, and we may use everything in it.
+- No dependency, and we may use all of it.
 
-We can say no: we must look after each element for years. So we say no when it is for one app, or when something there does it. Your apps can still use it.
+We can say no: we must look after each element for years. We say no when it is for one app, or when something there does it. Your apps can still use it.

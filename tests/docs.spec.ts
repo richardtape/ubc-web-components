@@ -7,7 +7,7 @@ import { themes } from '../examples/themes/build.ts'
 import { build, order } from '../scripts/docs.ts'
 import { extras } from '../src/extras.ts'
 import { elementsOf, nameOf, namedValues, type ElementDoc, type Manifest } from '../scripts/manifest.ts'
-import { faultsOfExtras, notNamed, notThere, sectionsOf } from './guides.ts'
+import { faultsOfExtras, faultsOfSkill, notNamed, notThere, sectionsOf } from './guides.ts'
 import { axe, listen, settle, sideways, visit } from './pages.ts'
 import { spacing } from './look.ts'
 
@@ -28,6 +28,11 @@ const coreElements = () => elements().filter(({ tagName }) => !(tagName in extra
 /** The sections of GUIDE.md, by the name of their element. */
 const sections = () => sectionsOf(read('GUIDE.md'))
 const tidy = (text: string) => text.split('\n').map((line) => line.trim()).filter(Boolean).join('\n')
+
+/** The most bytes of a script, compressed. An extra may have 8,000, with its own copy of the base, about 2 KB. One that needs more is here, with the reason. */
+const limits: Record<string, number> = {
+  ubc: 50_000, // the core, which every page loads
+}
 
 test.describe('the files', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'they are the same for each browser')
@@ -170,7 +175,8 @@ test.describe('the files', () => {
       for (const path of paths) expect(inside.some((each) => each === path || each.startsWith(path)), `${file} → ${path}`).toBe(true)
     }
     // An agent that has only the text of SKILL.md learns the name of the other guide there, one time.
-    for (const guide of ['GUIDE.md', 'EXTRAS.md']) expect(read('SKILL.md').split(guide), guide).toHaveLength(2)
+    expect(read('SKILL.md').split('GUIDE.md')).toHaveLength(2)
+    expect(faultsOfSkill(read('SKILL.md'), extras)).toEqual([])
     for (const file of [...forAgents, 'EXTRAS.md']) expect(read('README.md')).toContain(`](${file})`)
   })
 
@@ -254,10 +260,9 @@ test.describe('the files', () => {
     // The test of the build puts removed-element.js there for a moment.
     expect(files.filter((path) => !path.endsWith('.d.ts') && path !== 'dist/removed-element.js'))
       .toEqual(['dist/theme.css', ...['ubc', 'node', 'scripts/check-theme', ...others].map((name) => `dist/${name}.js`)].sort())
-    // The core is for what most class pages use. An extra has its own copy of the base, about 2 KB.
     for (const name of ['ubc', ...others]) {
       const script = read(`dist/${name}.js`)
-      expect(gzipSync(script).length, name).toBeLessThan(name === 'ubc' ? 50_000 : 8_000)
+      expect(gzipSync(script).length, name).toBeLessThan(limits[name] ?? 8_000)
       expect(script, name).not.toMatch(/\/\*\*|\bimport\b(?![(.])/) // import() loads an extra, and import.meta is its folder
       expect(script, `${name}: the styles of the elements have no line ends`).not.toMatch(/[{};] *\n +[\w:.&#*]/)
     }

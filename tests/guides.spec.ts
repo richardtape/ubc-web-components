@@ -1,7 +1,7 @@
 // The checks of EXTRAS.md, tried on extras that do not exist. So they are right for no extra, for one and for many.
 import { expect, test } from '@playwright/test'
 import type { ElementDoc } from '../scripts/manifest.ts'
-import { faultsOfExtras } from './guides.ts'
+import { faultsOfExtras, faultsOfSkill } from './guides.ts'
 
 test.skip(({ browserName }) => browserName !== 'chromium', 'they are the same for each browser')
 
@@ -61,6 +61,19 @@ for (const [what, text, extras, says] of wrong)
     expect(faults.some((fault) => says.test(fault)), faults.join('\n')).toBe(true)
     expect(faults.length).toBeLessThanOrEqual(what === 'a section with no extra' ? 2 : 1)
   })
+
+test('SKILL.md names each extra of ours, and says nothing of extras when there is none', () => {
+  const both = { 'ubc-timer': 'timer', 'ubc-upload': 'upload', 'arts-pick': 'pick' }
+  expect(faultsOfSkill('A timer: `ubc-timer`. A file: `ubc-upload`. `EXTRAS.md` has more.', both)).toEqual([])
+  expect(faultsOfSkill('A chart.', { 'arts-pick': 'pick' })).toEqual([])
+  expect(faultsOfSkill('`EXTRAS.md` has more.', {})).toEqual([expect.stringContaining('Remove that')])
+  expect(faultsOfSkill('A timer: `ubc-timers`. A file: `ubc-upload`. `EXTRAS.md` has more.', both)).toEqual([expect.stringContaining('does not name ubc-timer. Write in SKILL.md')])
+  expect(faultsOfSkill('`ubc-timer`, `ubc-upload`', both)).toEqual([expect.stringContaining('must name EXTRAS.md')])
+})
+
+test('EXTRAS.md as a whole has a limit', () => {
+  expect(faultsOfExtras(`${'Word. '.repeat(1700)}\n${good}`, all, list)).toEqual([expect.stringContaining('10000 is the most')])
+})
 
 test('a tag of the wrong shape is a fault', () => {
   const [fault] = faultsOfExtras('', [{ ...pick, tagName: 'artspick' }], { artspick: 'pick' })

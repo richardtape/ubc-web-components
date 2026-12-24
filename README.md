@@ -25,7 +25,7 @@ import { assetsDir } from 'ubc-web-components'
 app.use('/ui', express.static(assetsDir))
 ```
 
-3. Put the stylesheet and the script in the `head` of each page, as the example does.
+3. Put the stylesheet and the script in the `head` of each page, as the example does. Keep `type="module"`: without it, no element works.
 
 ## An example
 

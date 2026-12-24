@@ -43,9 +43,23 @@ export function notThere(section: string, element: ElementDoc, others: readonly 
 const most = 1000
 const write = 'Write it in pages/EXTRAS.md, then run `npm run docs`.'
 
+/** The most characters of EXTRAS.md. */
+const mostInAll = 10_000
+
+/** What is wrong with what SKILL.md says of the extras. An agent that does not see the name of an extra there makes its own. */
+export function faultsOfSkill(text: string, extras: Record<string, string>): string[] {
+  const ours = Object.keys(extras).filter((tag) => tag.startsWith('ubc-'))
+  if (!ours.length) return /extra/i.test(text) ? ['SKILL.md speaks of extras, and this version has none of ours. Remove that.'] : []
+  return [
+    ...ours.filter((tag) => !new RegExp(`${tag}(?![\\w-])`).test(text)).map((tag) => `SKILL.md does not name ${tag}. Write in SKILL.md what it is for, with its tag, and that EXTRAS.md has more.`),
+    ...text.split('EXTRAS.md').length === 2 ? [] : ['SKILL.md must name EXTRAS.md one time, with the extras.'],
+  ]
+}
+
 /** What is wrong with EXTRAS.md. `elements` is the whole reference, and `extras` is the list of src/extras.ts. `others` are more names that exist. */
 export function faultsOfExtras(text: string, elements: readonly ElementDoc[], extras: Record<string, string>, others: readonly string[] = []): string[] {
   const faults: string[] = []
+  if (text.length > mostInAll) faults.push(`EXTRAS.md has ${text.length} characters, and ${mostInAll} is the most. Make the longest sections of pages/EXTRAS.md shorter.`)
   const sections = sectionsOf(text)
   const tags = elements.map(({ tagName }) => tagName)
   for (const tag of Object.keys(extras)) {
