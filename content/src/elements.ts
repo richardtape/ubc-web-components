@@ -5,7 +5,8 @@ import type { Draw, Kind, makeDraw, Renderer } from './draw.ts'
 import { Place } from './numbers.ts'
 import { faultOfLook, faultOfMoleculeLook, isOn, lookOf, moleculeLookOf, numberOf } from './settings.ts'
 import { blocks, mathsFont, shadowStyles } from './styles.ts'
-import type { Options } from './draw.ts'
+
+type Options = NonNullable<Parameters<Draw>[2]>
 
 /** The build writes the names of the files here: draw.ts, each renderer, and the maths font. They stand beside content.js, wherever an app serves them. */
 declare const DRAW: string
@@ -285,8 +286,8 @@ abstract class UbcDrawing extends UbcElement {
   /** The settings that only this kind has. */
   protected settings(): Options { return {} }
 
-  /** The list in words: how it was when it came, and how we left it. */
-  #list: { part: HTMLDetailsElement; first: boolean; left: boolean } | undefined
+  /** The list in words, and how we left it. */
+  #list: { part: HTMLDetailsElement; left: boolean } | undefined
   /** What the reader did with it. That stays for the next drawings, until the author writes another `open`. */
   #choice: boolean | undefined
   #written: string | null = null
@@ -299,10 +300,12 @@ abstract class UbcDrawing extends UbcElement {
     this.#written = written
     const part = root.querySelector<HTMLDetailsElement>('.ubc-words')
     if (!part) return void (this.#list = undefined)
-    const first = this.#list?.part === part ? this.#list.first : part.open
-    part.open = this.#choice ?? (written !== null ? isOn(written)
-      : first || (part.matches('.ubc-short') && getComputedStyle(part).getPropertyValue('--_ubc-mol-open').trim() === '1'))
-    this.#list = { part, first, left: part.open }
+    const isShort = part.matches('.ubc-short')
+    // A list of the server that we see for the first time. When it is not as the server left it, a reader used it before the script ran.
+    if (root === this && part !== this.#list?.part && part.open !== (written !== null ? isOn(written) : isShort && moleculeLookOf(this.getAttribute('look')) === 'beside'))
+      this.#choice = part.open
+    part.open = this.#choice ?? (written !== null ? isOn(written) : isShort && getComputedStyle(part).getPropertyValue('--_ubc-mol-open').trim() === '1')
+    this.#list = { part, left: part.open }
   }
 
   /** `html` is what `draw` made, and `notAllowed` looked at it. No other HTML ever comes here. */
@@ -384,9 +387,9 @@ export class UbcFormula extends UbcDrawing {
  * A molecule, written in SMILES.
  * @element ubc-molecule
  * @attr {string} name - What a person calls it. Every molecule needs one.
- * @attr {string} describe - What the drawing means, in words.
+ * @attr {string} describe - What the drawing means, in words. A screen reader always says it, also when `caption` leaves it out. So do not write the answer of a question in it.
  * @attr {boolean} brief - It has no list to open: for a label, a button or a projector.
- * @attr {string} look - Write `figure`, `board` or `beside`. With no look, it has the one of `data-molecules` around it, or `figure`.
+ * @attr {string} look - Write `figure`, `board` or `beside`. With no look, it has the one of `data-molecules` around it, or `figure`. When only `data-molecules` changes, the list in words opens or closes at the next change of the molecule.
  * @attr {string} mark - The atoms with a band around them, such as `2-4 7`. The numbers are those of the list in words.
  * @attr {boolean} hydrogens - It draws every hydrogen.
  * @attr {boolean} stereo - It writes (R), (S), (E) and (Z), on the drawing and in the words. They can be the answer to a question.
@@ -412,7 +415,7 @@ export class UbcMolecule extends UbcDrawing {
   }
   set open(value: unknown) {
     if (value == null) this.removeAttribute('open')
-    else this.setAttribute('open', isOn(value) ? '' : 'false')
+    else if (this.open !== isOn(value)) this.setAttribute('open', isOn(value) ? '' : 'false')
   }
 
   protected override settings(): Options {

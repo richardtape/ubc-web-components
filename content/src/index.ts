@@ -55,7 +55,7 @@ async function element(kind: Kind, source: string, options: Options | undefined,
 
 /** Maths in LaTeX, as HTML. Put it in the page as it is. With `number: '2.2'`, a link to `#equation-2.2` finds it. Use each number once on a page. */
 export const formula = (source: string, options?: { block?: boolean; describe?: string; number?: string; look?: Look }): Promise<string> => element('formula', source, options, ['block', 'describe', 'number', 'look'])
-/** A molecule in SMILES, as HTML. Put it in the page as it is. Each setting is the attribute of `<ubc-molecule>` with its name. */
+/** A molecule in SMILES, as HTML. Put it in the page as it is. Each setting is the attribute of `<ubc-molecule>` with its name. A screen reader always says `describe`, so do not write the answer of a question in it. */
 export const molecule = (source: string, options: { name: string; describe?: string; brief?: boolean; look?: MoleculeLook } & Omit<MoleculeOptions, 'look'>): Promise<string> =>
   element('molecule', source, options, ['name', 'describe', 'brief', 'look', 'mark', 'hydrogens', 'stereo', 'colors', 'caption', 'open'])
 /** A diagram in Mermaid, as HTML. Put it in the page as it is. */
@@ -88,7 +88,7 @@ export async function drawIn(html: string): Promise<string> {
       warn(kind, ['is in a text with too many drawings, so the last ones stay as source.'])
       break
     }
-    const settings = new Map([...attributes.matchAll(/ ([a-z-]+)(?:="([^"]*)")?/g)].map(([, each = '', value = '']) => [each, unescape(value)]))
+    const settings = new Map([...attributes.matchAll(/ ([a-z-]+)(?:="([^"]*)")?/g)].reverse().map(([, each = '', value = '']) => [each, unescape(value)])) // of two equal ones the first counts, as in a browser
     const isBlock = isOn(settings.get('block') ?? false)
     const { html: drawing, warnings, number } = await draw(kind, unescape(source), {
       ...(kind === 'molecule' && Object.fromEntries(settings)),
