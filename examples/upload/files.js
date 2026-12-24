@@ -100,6 +100,7 @@ export function makeFiles({ closes, now = () => new Date(), isStaff = () => fals
     // There is no `await` from here on, so no other request can come between a check and its write.
     // In a database, start a transaction and lock the row of the person first (`select … for update`). Then check and write in it.
     // Without the lock, two posts can both count 4 files, and both store. Also put a unique index on the person and the id.
+    // We did not test this advice with a database.
     const had = filesOf(person) // only the files of this person: an id of another person finds nothing
     const has = (id) => filesOf(person).some((file) => file.id === id)
     const why = mine.isHandedIn ? 'You already handed in this work.' : started >= closes ? 'Week 3 is closed. Ask Dr. Lee.' : ''

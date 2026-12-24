@@ -113,7 +113,7 @@
 <li>The same person can send the same id again, because an answer can get lost. Answer 201 again, and store nothing.</li>
 <li>Always look for the person and the id together. An id from another person must not open their file, replace it, or say that it exists.</li>
 <li>In a database, put a unique index on the person and the id. Then two tries at the same moment make one copy.</li>
-<li>The index does not protect the number of files. Lock the row of the person first, such as with <code>select … for update</code>. Then check and write in that transaction, also for <em>Remove</em> and for the larger form.</li>
+<li>The index does not protect the number of files. Lock the row of the person first, such as with <code>select … for update</code>. Then check and write in that transaction, also for <em>Remove</em> and for the larger form. We did not test this advice: the example has no database.</li>
 <li>Without the script, a file has no id. Make one.</li>
 </ul>
 <h3 id="remove">Remove</h3>
