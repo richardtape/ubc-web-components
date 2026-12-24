@@ -91,12 +91,14 @@ async function expectClear(page: Page, what: string) {
       range.selectNodeContents(each)
       const { x, y: top, width, height: high } = range.getBoundingClientRect()
       // This box is higher than the letters, and by how much depends on the font. So the browser measures the letters.
-      pen.font = getComputedStyle(each).font
+      // `font` itself is empty when a part of it has no short form, such as the figures of one width.
+      const { fontWeight, fontSize, fontFamily } = getComputedStyle(each)
+      pen.font = `${fontWeight} ${fontSize} ${fontFamily}`
       const { fontBoundingBoxAscent, actualBoundingBoxAscent, actualBoundingBoxDescent } = pen.measureText(each.textContent!)
       const lines = Math.max(1, new Set([...range.getClientRects()].map((line) => Math.round(line.top))).size)
       const [y, bottom] = [top + fontBoundingBoxAscent - actualBoundingBoxAscent, lines > 1 ? top + high : top + fontBoundingBoxAscent + actualBoundingBoxDescent]
       const height = bottom - y
-      return { name: each.textContent!, size: parseFloat(getComputedStyle(each).fontSize), isButton: each.localName === 'button' && !each.closest('ubc-timer'), x, y, width, height }
+      return { name: each.textContent!, size: parseFloat(fontSize), measured: parseFloat(pen.font.match(/[\d.]+(?=px)/)![0]), isButton: each.localName === 'button' && !each.closest('ubc-timer'), x, y, width, height }
     }
     const all = [...el.shadowRoot!.querySelectorAll('.figures, .words, .row button'), ...el.querySelectorAll('p, button')].filter((each) => each.checkVisibility({ visibilityProperty: true })).map(read)
     return { part: { x: left, y: top, width, height }, all }
@@ -104,6 +106,7 @@ async function expectClear(page: Page, what: string) {
   const { part, all } = inTimer
   expect(all.length, what).toBeGreaterThan(0)
   for (const each of all) {
+    expect(each.measured, `${what}: ${each.name}: the font of the measure`).toBeCloseTo(each.size, 0)
     expect(each.size, `${what}: ${each.name}`).toBeGreaterThanOrEqual(each.isButton ? 20 : 24)
     expect(each.x >= part.x && each.y >= part.y - 1 && each.x + each.width <= part.x + part.width && each.y + each.height <= part.y + part.height + 1, `${what}: ${each.name} is in the part of the timer`).toBe(true)
     for (const other of all) if (other !== each) expect(cover(each, other), `${what}: ${each.name} / ${other.name}`).toBe(false)
@@ -396,6 +399,106 @@ test.describe('much from the app', () => {
   })
 })
 
+test.describe('no button of the app moves', () => {
+  /** The button of the app, and what is around the timer. */
+  const places = (page: Page) => boxes(page, 'ubc-timer form button', 'ubc-timer form button.quiet', 'h1', 'ubc-chart', 'p[slot="aside"]', 'ubc-timer')
+  for (const each of looks)
+    test(`${each}: at a change of state, at half of the time, with long news, and at a quiet end`, async ({ page }) => {
+      for (const [width, height] of projectors)
+        for (const inside of [until + controls, controls + '<p slot="up" hidden>Back to your seats.</p>', until + controls + '<p slot="up" hidden>Back to your seats.</p>'])
+          for (const below of each === 'clock' ? ['', join] : ['']) {
+            await put(page, (timerTag(each, 'quiet', inside) + below).replace(`ends="${at(0)}"`, `ends="${at(300)}"`), { width, height })
+            const before = await places(page)
+            const expectStill = async (what: string) => expect(await places(page), `${width}, ${inside.length}, ${below.length}: ${what}`).toEqual(before)
+            await goTo(page, 160, 300)
+            await expectStill('more than half')
+            await goTo(page, 140, 300)
+            await expectStill('less than half')
+            await hide(page).click()
+            await pass(page, 40)
+            await expectStill('hidden')
+            await hide(page).click()
+            await hide(page).evaluate((el) => (el as HTMLElement).blur())
+            await goTo(page, 50, 300)
+            await expectStill('the last minute')
+            await timer(page).evaluate((el: UbcTimer, [now, ends]) => { el.time = { now: now!, ends: ends!, total: 450 } }, [at(255), at(450)])
+            await pass(page, 40)
+            await expect(timer(page).locator('.words')).toHaveText('2 minutes 30 seconds added')
+            await expectStill('long news')
+            await expectClear(page, `${each}, ${width}, long news`)
+            await timer(page).evaluate((el: UbcTimer, now) => { el.time = { now, left: 180, total: 450 } }, at(270))
+            await pass(page, 40)
+            await expectStill('paused')
+            await goTo(page, 0, 450)
+            await expect(timer(page).locator('.words')).toHaveText('Time is up')
+            await expectStill('a quiet end')
+            await expectClear(page, `${each}, ${width}, a quiet end`)
+          }
+    })
+
+  test('two buttons are on one line in the strip, and Hide the time is not over them', async ({ page }) => {
+    for (const each of looks)
+      for (const [width, height] of projectors) {
+        await put(page, timerTag(each, 'running', until + controls), { width, height })
+        const all = await page.locator('ubc-timer form button').evaluateAll((all) => all.map((el) => {
+          const { x, y, width, height } = el.getBoundingClientRect()
+          return { x, y, width, height }
+        }))
+        const target = await box(page, '.row button')
+        if (each === 'line') expect(all[0]!.y, `${width}`).toBe(all[1]!.y)
+        for (const button of all) expect(button.y + button.height <= target.y || button.x + button.width <= target.x, `${each}, ${width}`).toBe(true)
+      }
+  })
+})
+
+test('a quiet end with words for the end moves nothing around the timer, and covers nothing', async ({ page }) => {
+  for (const each of looks)
+    for (const [width, height] of projectors)
+      for (const inside of [until + atEnd, atEnd, until + controls + atEnd, controls + atEnd]) {
+        await put(page, timerTag(each, 'quiet', inside).replace(`ends="${at(0)}"`, `ends="${at(300)}"`), { width, height })
+        const around = ['h1', 'ubc-chart', 'p[slot="aside"]', 'ubc-timer']
+        const before = await boxes(page, ...around)
+        await goTo(page, 0, 300)
+        const what = `${each}, ${width}, ${inside.slice(0, 40)}`
+        await expect(page.getByText('Go back to your own seat')).toBeVisible()
+        expect(await boxes(page, ...around), what).toEqual(before)
+        await expectClear(page, what)
+      }
+})
+
+test('long news covers nothing in the line, and moves nothing around it', async ({ page }) => {
+  for (const [width, height] of projectors)
+    for (const inside of [until, sentence, until + controls])
+      for (const left of [290, 160, 140, 80, 20]) {
+        await put(page, timerTag('line', 'running', inside).replace(at(252), at(300)), { width, height, inside: pairs })
+        await goTo(page, left, 300)
+        const before = await boxes(page, 'h1', 'ol', 'ubc-timer')
+        await timer(page).evaluate((el: UbcTimer, [now, ends]) => { el.time = { now: now!, ends: ends!, total: 450 } }, [at(301 - left), at(450)])
+        await pass(page, 40)
+        await expect(timer(page).locator('.words')).toHaveText('2 minutes 30 seconds added')
+        const what = `${width}, ${left} s, ${inside.slice(0, 30)}`
+        await expectClear(page, what)
+        expect(await boxes(page, 'h1', 'ol', 'ubc-timer'), what).toEqual(before)
+      }
+})
+
+test('the tail of a large "p" touches nothing', async ({ page }) => {
+  for (const each of looks)
+    for (const [width, height] of projectors) {
+      await put(page, timerTag(each, 'large', atEnd), { width, height })
+      const bottom = await timer(page).locator('.words').evaluate((el) => {
+        const pen = new OffscreenCanvas(1, 1).getContext('2d')!
+        const { fontWeight, fontSize, fontFamily } = getComputedStyle(el)
+        pen.font = `${fontWeight} ${fontSize} ${fontFamily}`
+        const range = document.createRange()
+        range.selectNodeContents(el)
+        const { fontBoundingBoxAscent, actualBoundingBoxDescent } = pen.measureText(el.textContent!)
+        return range.getBoundingClientRect().top + fontBoundingBoxAscent + actualBoundingBoxDescent
+      })
+      expect((await box(page, 'ubc-timer [slot="up"]')).y, `${each}, ${width}`).toBeGreaterThan(bottom + 4)
+    }
+})
+
 test('the words of the clock stay where they are when a figure goes away', async ({ page }) => {
   for (const [width, height] of [...projectors, [390, 844]] as const)
     for (const below of ['', join]) {
@@ -532,7 +635,7 @@ test.describe('the look line, its own', () => {
         expect(right, what).toBeLessThanOrEqual(width - margin + 1)
         // "left" ends where the line ends, or as near as the edges and the room for "Last minute" let it.
         const { '.words': words, '.figures': figures } = parts
-        const lineEnd = Math.min(line, 0.858 * width)
+        const lineEnd = Math.min(line, 0.822 * width)
         if (figures!.x > margin + 2 && left > 60) expect(Math.abs(words!.right - lineEnd), what).toBeLessThanOrEqual(0.02 * width)
         expect(button.x + button.width <= from || button.x >= right, what).toBe(true)
       }

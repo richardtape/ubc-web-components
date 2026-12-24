@@ -683,8 +683,9 @@ An element sets these values for the elements inside it. Read them, and do not s
   /* Before its script comes, a "line" is as high as after it, and in a small window a "clock" too. So the question does not move.
      These are the sizes of the styles in timer.ts: change them there too. A test compares the two. */
   @media (width >= 48rem) and (height >= 30rem) {
-    /* Above: the line. At the side: the parts of the app get 28vw. Below: Hide the time. */
+    /* Above: the line. At the side: the parts of the app get 28vw, or 40vw with a control. Below: Hide the time. */
     ubc-stage:defined > ubc-timer[look="line"]:not(:defined) { min-block-size: calc(4.8vh + 1.05 * min(6.2vw, 11vh)); padding: 4.8vh 68vw calc(44px - 1.1rem) 4vw }
+    ubc-stage:defined > ubc-timer[look="line"]:not(:defined):has(a, button, input, select, textarea, summary) { padding: 4.8vh 56vw calc(44px - 0.5rem) 4vw }
   }
   @media (width < 48rem) or (height < 30rem) {
     /* Above: the box of the figures, and "left". Below: Hide the time. */
