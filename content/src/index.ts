@@ -66,8 +66,8 @@ export const diagram = (source: string, options: { name: string; describe?: stri
 
 /** The most tags that `drawIn` adds to one text. */
 const mostPartsInText = 20_000
-/** A source that is wrong gives few tags, but it can take as long as a good one. So it counts as this many. */
-const partsOfFailure: Record<Kind, number> = { formula: 100, molecule: 1000, diagram: 1000 }
+/** A source that is wrong gives few tags, but it can take as long as a good one. So it counts as this many. Short maths is quick. */
+const partsOfFailure = (kind: Kind, source: string) => (kind === 'formula' ? Math.max(10, source.length / 10) : 1000)
 
 /** The attributes that `drawIn` keeps: those that any element of ours can have, and then those of its kind. Every other one goes, with a warning. */
 const common = ['name', 'describe', 'id', 'class', 'lang', 'dir', 'title', 'slot', 'hidden', 'inert', 'translate', 'aria-hidden', 'aria-describedby']
@@ -83,7 +83,8 @@ const quoted = (value: string) => value.replace(/["<>]/g, escape)
  * Draws each of our three elements in a text. An equation with a number gets its `id`, and a look its exact name.
  * The text is HTML that starts outside a tag. What is not one of our elements with only words in it stays as it is, and so does all that is
  * in a comment, in a script, or in the value of an attribute. Of an element that it draws, it keeps the attributes in `kept`.
- * A server that takes texts from people limits their length before this.
+ * A server that takes texts from people limits their length before this, and gives the text of each person in a call of its own: the limit of
+ * drawings is for one call.
  */
 export async function drawIn(html: string): Promise<string> {
   const text = textOf(html)
@@ -96,7 +97,7 @@ export async function drawIn(html: string): Promise<string> {
   /** The ids that the text has already. They stay. */
   const ids = new Set<string>()
   /** The equations that need an id, and the place in `done` for it. */
-  const places: { number: string; isWritten: boolean; at: number }[] = []
+  const places: { number: string; rank: number; at: number }[] = []
   for (const [i, tag] of tags.entries()) {
     const kind = kinds.find((each) => tag.name === `ubc-${each}`)
     const close = tags[i + 1]
@@ -131,22 +132,22 @@ export async function drawIn(html: string): Promise<string> {
       const look = lookOf(written)
       warnings.push(...[faultOfLook(written, isBlock)].filter(Boolean))
       if (look) settings.set('look', look)
-      if (number && (isOurs || !settings.has('id'))) places.push({ number, isWritten: !!numberOf(read('number')), at: done.length + 2 })
+      if (number && (isOurs || !settings.has('id'))) places.push({ number, rank: (tag.isInNoscript ? 2 : 0) + (numberOf(read('number')) ? 0 : 1), at: done.length + 2 })
     }
     const code = unknownCode(written)
     if (code) warnings.push(`has the code ${code}, which drawIn does not know. Write the character itself.`)
     const gone = [...settings.keys()].filter((name) => !kept[kind].includes(name))
     if (gone.length) warnings.push(`loses ${gone.slice(0, 5).join(', ')} in drawIn, which keeps only the attributes that it knows. Put it on an element around this one.`)
     warn(kind, warnings, count)
-    parts += ok ? partsOf(drawing) : partsOfFailure[kind]
+    parts += ok ? partsOf(drawing) : partsOfFailure(kind, source)
     const attributes = [...settings].filter(([name]) => kept[kind].includes(name)).map(([name, value]) => ` ${name}${value && `="${quoted(value)}"`}`)
     done.push(text.slice(at, tag.start), `<ubc-${kind}${attributes.join('')}`, '', '>', drawing, `</ubc-${kind}>`)
     at = close!.end
   }
   const missed = kinds.find((kind) => rest.toLowerCase().includes(`<ubc-${kind}`))
   if (stop && missed) warn(missed, [`stays as source after "${rest.slice(0, 40)}", because ${stop.why}.`])
-  // The same rule as in src/numbers.ts: the attribute `number` before a \tag, then the first.
-  for (const { number, at } of places.sort((a, b) => Number(b.isWritten) - Number(a.isWritten))) {
+  // The same rule as in src/numbers.ts: the attribute `number` before a \tag, then the first. One in a noscript comes last.
+  for (const { number, at } of places.sort((a, b) => a.rank - b.rank)) {
     // After a stop, nobody knows which of the words is an id.
     if (ids.has(idOf(number)) || rest.includes(idOf(number))) warn('formula', [faultOfNumber(number)], count)
     else done[at] = idAttributes(number)

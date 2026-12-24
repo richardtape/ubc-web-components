@@ -30,6 +30,8 @@ test.describe('the words of a person stay words', () => {
     'where an end of SVG counts for nothing': `<svg><foreignObject><div></svg></div></foreignObject><style><p title="</style>${one}<img src=x onerror=alert(1)>">`,
     'where an end of maths counts for nothing': `<math><annotation-xml encoding="text/html"><div></math></div></annotation-xml><style><p title="</style>${one}<img src=x onerror=alert(1)>">`,
     'where noscript leaves SVG open': `<head><noscript><svg></noscript><style><p title="</style>${one}<img src=x onerror=alert(1)>">`,
+    ...Object.fromEntries(['<math><mtext><div></math></div></mtext>', '<svg><title><div></title></svg></div></title>', '<foreignObject><svg><desc><div></foreignObject></svg></div></desc>', '<select><template></select></template>', '<svg><noscript>']
+      .map((start) => [`after ${start}`, `${start}<style><p title="</style>${one}<img src=x onerror=alert(1)>">`])),
     'in a script that holds a script': `<script>q="<!--<script>"</script>${one}</script>`,
     'directly in SVG': `<svg><text>${one}</text></svg>`, 'directly in maths': `<math>${one}</math>`, 'in a list of choices': `<select><option>${one}</option></select>`,
     'where noscript reads tags or words': `<noscript><p title="</noscript>${one}<img src=x onerror=alert(1)>">a</p>`,
@@ -70,6 +72,17 @@ test('only a real id of the text counts', async () => {
   const isFree = async (before: string) => (await drawIn(before + equation)).includes(' id="equation-1" data-ubc-id="equation-1"')
   for (const before of ['<p>I say id=equation-1 is best</p>', '<p title=" id=equation-1 ">a</p>', '<!-- <h2 id="equation-1"> -->', '<script>"<h2 id=equation-1>"</script>', '</h2 id="equation-1">']) expect(await isFree(before), before).toBe(true)
   for (const before of ['<h2 class="a"id="equation-1">a</h2>', '<h2/id="equation-1">a</h2>', "<h2 id='equation-1'>a</h2>", '<h2 ID=equation-1>a</h2>', '<h2 id="equation&#45;1">a</h2>', '<ubc-diagram id="equation-1">a</ubc-diagram>']) expect(await isFree(before), before).toBe(false)
+})
+
+test('an equation in a noscript lets the other one have the id, and a code in two halves is no code', async () => {
+  const html = await drawIn('<noscript><ubc-formula block number="1">x</ubc-formula></noscript><p><ubc-formula block number="1">x</ubc-formula></p>')
+  expect(html.split('data-ubc-id=').length).toBe(2)
+  expect(html.indexOf('data-ubc-id=')).toBeGreaterThan(html.indexOf('</noscript>'))
+  expect(await drawIn('<ubc-formula>a &l<!-- -->t; b</ubc-formula>')).toContain('a &amp;lt; b')
+})
+
+test('a few hundred short mistakes do not take the drawing from an equation after them', async () => {
+  expect(await drawIn(`${'<ubc-formula>!bad</ubc-formula>'.repeat(500)}${one}`)).toMatch(/<math[^]*$/)
 })
 
 test('it says what it takes away, and what it cannot read', async () => {
@@ -115,7 +128,7 @@ test('a long text costs no more than its length', async () => {
   const n = 1_000_000
   for (const [name, html] of Object.entries({
     'no end tag': `<ubc-formula>${'x'.repeat(n)}`, 'a wrong end tag': `<ubc-formula>${'x'.repeat(n)}</ubc-molecule>`, 'line breaks': `<ubc-formula>${'x'.repeat(n)}<br>y<br>z</ubc-formula>`,
-    'open quotes': '<p a="'.repeat(n / 6), 'comments': '<!---->'.repeat(n / 7), 'comments with no end': '<!--'.repeat(n / 4), 'comments with the other end': '<!----!>'.repeat(n / 8), 'bogus comments': '<!'.repeat(n / 2), 'signs': '<'.repeat(n), 'starts': '<ubc-formula '.repeat(n / 13), 'attributes': `<ubc-formula${' a'.repeat(n * 4)}>x</ubc-formula>`,
+    'comments in a script': `<script>{"q":"${'<!--'.repeat(n / 4)}"}</script>`, 'nested noscript': '<noscript><b>'.repeat(n / 13), 'open quotes': '<p a="'.repeat(n / 6), 'comments': '<!---->'.repeat(n / 7), 'comments with no end': '<!--'.repeat(n / 4), 'comments with the other end': '<!----!>'.repeat(n / 8), 'bogus comments': '<!'.repeat(n / 2), 'signs': '<'.repeat(n), 'starts': '<ubc-formula '.repeat(n / 13), 'attributes': `<ubc-formula${' a'.repeat(n * 4)}>x</ubc-formula>`,
     'scripts': '<script></script>'.repeat(n / 17), 'open scripts': '<script>'.repeat(n / 8), 'titles in SVG': `<svg>${'<title>'.repeat(n / 7)}`, 'titles in SVG that end': `<svg>${'<title>a</title>'.repeat(n / 16)}`, 'noscript': '<noscript><p></noscript>'.repeat(n / 24), 'codes': `<p id="${'&#1'.repeat(n / 3)}">`, 'spaces': `<p ${' '.repeat(n)}`,
   })) {
     const start = performance.now()

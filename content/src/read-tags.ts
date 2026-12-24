@@ -2,8 +2,9 @@
 // a tag, and what only looks like one: in the value of an attribute, in a comment, in a script. An expression that searches cannot know.
 
 /** A tag. `name` and the names of the attributes have small letters. A value is as it was written, with its codes. Of two with one name, the first counts.
- * `inside` is there when a browser shows no drawing at this place: directly in a picture, in maths or in a list of choices. */
-export type Tag = { start: number; end: number; name: string; isEnd: boolean; attributes: Map<string, string>; inside?: string | undefined }
+ * `inside` is there when a browser shows no drawing at this place: directly in a picture, in maths or in a list of choices.
+ * `isInNoscript` says that only a browser with no scripts has this tag. */
+export type Tag = { start: number; end: number; name: string; isEnd: boolean; attributes: Map<string, string>; inside?: string | undefined; isInNoscript?: boolean }
 
 const space = /[\t\n\f\r ]/
 /** A browser reads no tag inside these. */
@@ -11,7 +12,7 @@ const onlyWords = new Set(['script', 'style', 'textarea', 'title', 'xmp', 'ifram
 /** In these, a browser reads a `title` or a `style` as tags, or it did some years ago. */
 const others = ['svg', 'math', 'select'] as const
 /** Ordinary HTML can stand in these, inside the ones above. Then an end tag of an `svg` can count for nothing. */
-const holders = new Set(['foreignobject', 'desc', 'annotation-xml'])
+const holders = new Set(['foreignobject', 'desc', 'title', 'annotation-xml', 'mi', 'mo', 'mn', 'ms', 'mtext', 'template'])
 
 /** The place after a comment that starts at `at`, or -1 when nothing ends it. */
 function afterComment(html: string, at: number): number {
@@ -80,6 +81,7 @@ export function readTags(html: string, isUnsure = false): { tags: Tag[]; stop?: 
     const start = html.indexOf('<', at)
     if (start < 0) return { tags }
     const next = html.slice(start + 1, start + 3)
+    const isIn = others.some((each) => open[each])
     const inside = open.foreignobject ? undefined : others.find((each) => open[each])
     if (!/^\/?[a-z]/i.test(next)) {
       at = /^[!?/]/.test(next) && next !== '/' ? afterComment(html, start) : start + 1
@@ -94,7 +96,8 @@ export function readTags(html: string, isUnsure = false): { tags: Tag[]; stop?: 
     tags.push({ start, end: tag.end, name, isEnd, attributes: tag.attributes, inside })
     at = tag.end
     if (name in open && !(isClosed && name !== 'select')) open[name as keyof typeof open] = Math.max(0, open[name as keyof typeof open] + (isEnd ? -1 : 1))
-    if (inside && holders.has(name)) isLost = true
+    // Most pictures have a title with only words, and that is clear.
+    if (isIn && holders.has(name) && name !== 'title') isLost = true
     if (isEnd) continue
     if (name === 'plaintext') return stop(at, 'a <plaintext> has no end')
     if (!onlyWords.has(name)) continue
@@ -103,13 +106,15 @@ export function readTags(html: string, isUnsure = false): { tags: Tag[]; stop?: 
     const close = ends.exec(html)
     if (!close) return stop(at, `a <${name}> has no end tag`)
     const words = html.slice(at, close.index)
-    if (name === 'script' && /<!--[^]*<script/i.test(words)) return stop(at, 'a script holds "<!--" and "<script"')
-    if (words.includes('<') && (inside || open.foreignobject || isLost || name === 'noscript')) {
+    const comment = name === 'script' ? words.indexOf('<!--') : -1
+    if (comment >= 0 && /<script/i.test(words.slice(comment))) return stop(at, 'a script holds "<!--" and "<script"')
+    if (words.includes('<') && (isIn || open.foreignobject || isLost || name === 'noscript')) {
       const own = readTags(words, true)
       if (own.stop) return stop(at + own.stop.at, `a browser can read this <${name}> in two ways`)
+      if (isIn && own.tags.length) isLost = true
       if (name === 'noscript') {
         // Without scripts, a browser shows what is in here.
-        for (const each of own.tags) tags.push({ ...each, start: each.start + at, end: each.end + at })
+        for (const each of own.tags) tags.push({ ...each, start: each.start + at, end: each.end + at, inside: each.inside ?? inside, isInNoscript: true })
         if (own.tags.some((each) => others.some((other) => each.name === other))) isLost = true
       }
     }
@@ -122,10 +127,10 @@ export function wordsIn(html: string): string {
   let words = ''
   for (let at = 0; ;) {
     const start = html.indexOf('<', at)
-    if (start < 0) return decode(words + html.slice(at))
+    if (start < 0) return words + decode(html.slice(at))
     const end = /^[!?/]/.test(html.slice(start + 1, start + 2)) ? afterComment(html, start) : start + 1
-    words += html.slice(at, end === start + 1 ? end : start)
-    if (end < 0) return decode(words)
+    words += decode(html.slice(at, end === start + 1 ? end : start))
+    if (end < 0) return words
     at = end
   }
 }

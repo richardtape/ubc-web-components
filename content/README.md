@@ -95,7 +95,7 @@ A drawing in which nobody sees anything gives "There is nothing to draw."
 - It writes the tag of an element new, with the names in `kept` of `src/index.ts`, and warns about the others. A new setting of your kind needs its name there. A value goes back with its codes as they were.
 - The source is read with each form of a code, so `f&#x27;(x)` is f′(x).
 - It draws nothing directly in an `svg`, a `math` or a `select`, because a browser shows nothing there.
-- A wrong source counts as 1,000 tags (maths: 100) of the 20,000 that one text can have, because it can take as long as a good one.
+- A wrong source counts as 1,000 of the 20,000 tags that one call can draw, because it can take as long as a good one. Wrong maths counts by its length. Give the text of each person a call of its own.
 - The start of an `id` with `equation-` is ours. An app gives its own elements other names.
 
 ## The number and the look of an equation
