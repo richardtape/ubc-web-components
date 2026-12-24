@@ -11,13 +11,15 @@ import { boxesOf, madeNameOf, wordsOf, type Type } from '../src/words.ts'
 
 const mermaid = createMermaid()
 const ready = mermaid.registerPlugins([flowchart, sequence, state, classes, er])
+// The renderer writes this too. Without it, the packages of states and entities read every label as markdown.
+mermaid.initialize({ markdownAlwaysOn: false })
 const modelOf = async (source: string): Promise<any> => {
   await ready
   const { parse } = await mermaid.prepare(source)
   return parse!.model
 }
 const typeOf = (source: string): Type =>
-  /^\s*flowchart/m.test(source) ? 'flowchart' : /^\s*sequence/m.test(source) ? 'sequence' : /^\s*state/m.test(source) ? 'state' : /^\s*class/m.test(source) ? 'class' : 'er'
+  /^\s*flowchart/m.test(source) ? 'flowchart' : /^\s*sequenceDiagram/m.test(source) ? 'sequence' : /^\s*stateDiagram/m.test(source) ? 'state' : /^\s*classDiagram/m.test(source) ? 'class' : 'er'
 
 const htmlOf = async (source: string, current = ''): Promise<string> => {
   const model = await modelOf(source)
@@ -121,7 +123,7 @@ test.describe('flowchart', () => {
 
   test('names a sign that the drawing shows with no words', async () => {
     expect(await linesOf('flowchart TD\n a@{ shape: sm-circ } --> b@{ shape: fork }\n b --> c@{ shape: fr-circ, label: "The end" }')).toEqual([
-      '1. A small circle: goes to A bar (2).', '2. A bar: goes to The end (3).', '3. The end: nothing follows.'])
+      '1. A small circle: goes to A bar (2).', '2. A bar: goes to The end (a circle in a circle) (3).', '3. The end (a circle in a circle): nothing follows.'])
   })
 
   test('has no list for a picture, a closed group, or a diagram in a box', async () => {
@@ -217,7 +219,7 @@ test.describe('sequence', () => {
       A->>B:`)).slice(1)).toEqual([
       '1. A to B: a.', '2. A to B (a line with no arrow): b.', '3. A to B (an arrow that ends in a cross): c.', '4. A to B (an open arrow): d.', '5. A to B and back: e.',
       '6. A to B (a dotted arrow): f.', '7. A to B (a dotted arrow that ends in a cross): g.', '8. A to B (the top half of an arrow): h.',
-      '9. B to A (the top half of an arrow): i.', '10. A to B (with a circle at B): j.', '- B starts work.', '11. A to B.'])
+      '9. B to A (the top half of an arrow): i.', '10. A to B (with a circle at B): j.', '11. A to B.'])
   })
 
   test('uses the numbers that the drawing shows', async () => {
@@ -265,7 +267,7 @@ test.describe('state', () => {
       '# Hard work', 'The group Hard work: goes to the end (done).', 'It has 2 parts, at the same time.',
       '## Part 1 of Hard work', '- Start: goes to Read (4).', '4. Read: goes to the end of part 1 of Hard work.',
       '## Part 2 of Hard work', '- Start: goes to Write (5).', '5. Write: nothing follows.',
-      '# Outside the groups', '- Start: goes to Choice (1).', '1. Choice: goes to the group Hard work if n > 1, and to Fork (2) if else.', '2. Fork: goes to First (6), and to Y (7), at the same time.', '3. Join: goes to the end.',
+      '# Outside the groups', '- Start: goes to Choice (1).', '1. Choice: goes to the group Hard work if n > 1, and to Fork (2) (else).', '2. Fork: goes to First (6), and to Y (7), at the same time.', '3. Join: goes to the end.',
       '6. First, with the words "more words", and "last words": goes to Join (3).', '7. Y: goes to Join (3).'])
   })
 })
@@ -349,6 +351,65 @@ test.describe('entity relationship', () => {
   })
 })
 
+test.describe('two things with the same words', () => {
+  test('boxes and groups', async () => {
+    expect(await linesOf('flowchart TD\n subgraph a [Same]\n x[Box]\n end\n subgraph b [Same]\n y[Box]\n end\n x --> b\n y --> z\n z --> a')).toEqual([
+      '# Same (the first of 2)', '1. Box (the first of 2): goes to the group Same (the second of 2).',
+      '# Same (the second of 2)', '2. Box (the second of 2): goes to z (3).',
+      '# Outside the groups', '3. z: goes to the group Same (the first of 2).'])
+    expect(boxesOf('flowchart', await modelOf('flowchart TD\n a[Box] --> b[Box]')).map(({ name }) => name)).toEqual(['Box', 'Box'])
+    expect((await linesOf(`flowchart TD\n${Array.from({ length: 12 }, (_, i) => ` n${i}[Box]`).join('\n')}`)).slice(9)).toEqual([
+      '10. Box (the tenth of 12): nothing follows.', '11. Box (number 11 of 12): nothing follows.', '12. Box (number 12 of 12): nothing follows.'])
+  })
+  test('participants', async () => {
+    expect(await linesOf('sequenceDiagram\n participant A as Sam\n actor B as Sam\n A->>B: hi\n B->>A: ho\n Note over B: x')).toEqual([
+      'Taking part: Sam (the first of 2), Sam (the second of 2) (a person).', '1. Sam (the first of 2) to Sam (the second of 2): hi.', '2. Sam (the second of 2) to Sam (the first of 2): ho.',
+      '- Note on Sam (the second of 2): x.'])
+  })
+  test('states and groups of states', async () => {
+    expect(await linesOf('stateDiagram-v2\n state "G" as x {\n [*] --> a\n a --> [*]\n }\n state "G" as y {\n b\n }\n x --> y\n a: Same\n b: Same')).toEqual([
+      '# G (the first of 2)', 'The group G (the first of 2): goes to the group G (the second of 2).', '- Start: goes to Same (the first of 2) (1).', '1. Same (the first of 2): goes to the end of G (the first of 2).',
+      '# G (the second of 2)', '2. Same (the second of 2): nothing follows.'])
+  })
+  test('classes', async () => {
+    expect((await linesOf('classDiagram\n class A["Same"]\n class B["Same"]\n A <|-- B')).at(-1)).toBe('- Same (the second of 2) (2) is a kind of Same (the first of 2) (1).')
+  })
+  test('entities and their groups', async () => {
+    expect(await linesOf('erDiagram\n subgraph s [G]\n a[Same]\n end\n subgraph t [G]\n b[Same]\n end\n s ||--o{ t : has\n a ||--|| b : is')).toEqual([
+      '# G (the first of 2)', '1. Same (the first of 2).', '# G (the second of 2)', '2. Same (the second of 2).', '# Links',
+      '- One group G (the first of 2) has zero or more group G (the second of 2).', '- One Same (the first of 2) (1) is one Same (the second of 2) (2).'])
+  })
+})
+
+test('an amount at an interface is said', async () => {
+  expect(await linesOf('classDiagram\n foo "1" --() "2" qux\n many "1..n" ()-- foo')).toEqual([
+    '1. foo.', '- 1 foo (1) offers 2 of the interface qux.', '- foo (1) offers 1..n of the interface many.'])
+})
+
+test('states and entities have markdown only where the author asks for it', async () => {
+  expect(await linesOf('stateDiagram-v2\n a: **bold** x\n b: x*2*y\n state "`**yes**`" as c\n __d__')).toEqual([
+    '1. **bold** x: nothing follows.', '2. x*2*y: nothing follows.', '3. yes: nothing follows.', '4. __d__: nothing follows.'])
+  expect(await linesOf('erDiagram\n A["**bold**"] {\n int a "x*2*y"\n int b "`**yes**`"\n }')).toEqual(['1. **bold** has: int a ("x*2*y"); int b ("yes").'])
+})
+
+test('"you are here" takes the name that the author wrote', async () => {
+  expect((await linesOf('erDiagram\n CUSTOMER ||--|| "Big Thing" : has', 'CUSTOMER'))[0]).toBe('1. CUSTOMER (you are here).')
+  expect((await linesOf('erDiagram\n p[Person]\n CUSTOMER ||--|| p : has', 'p'))[0]).toBe('1. Person (you are here).')
+  expect((await linesOf('classDiagram\n class A["Label"]', 'A'))[0]).toBe('1. Label (you are here).')
+})
+
+test('a case that does not follow "if" stands behind a comma or in brackets', async () => {
+  expect((await linesOf('sequenceDiagram\n alt is sick\n A->>B: a\n else is well\n A->>B: b\n end\n opt When late\n A->>B: c\n end')).filter((each) => each.startsWith('- '))).toEqual([
+    '- In this case, is sick:', '- Otherwise, is well:', '- Only in this case, When late:'])
+  expect((await linesOf('flowchart TD\n a{Ok} -->|otherwise| b\n a -->|elsewhere| c'))[0]).toBe('1. Ok: goes to b (2) (otherwise), and to c (3) if elsewhere.')
+})
+
+test('empty notes, methods in markdown, and parts deep inside', async () => {
+  expect((await linesOf('sequenceDiagram\n A->>B: x\n Note over A: <br>')).at(-1)).toBe('- Note on A.')
+  expect(await linesOf('classDiagram\n class C {\n +"`run **c**()`"\n }')).toEqual(['1. C has: run c() (public).'])
+  expect(await linesOf('stateDiagram-v2\n state A {\n state B {\n state Q {\n x\n --\n y\n }\n }\n }')).toContain('### Part 1 of Q')
+})
+
 test('counts and names the boxes', async () => {
   const flow = await modelOf('flowchart TD\n subgraph g\n a:::quiet --> b\n end\n g --> c["x<sup>2</sup>"]:::important')
   expect(boxesOf('flowchart', flow)).toEqual([
@@ -368,7 +429,7 @@ test('counts and names the boxes', async () => {
 // ---- Never a list with a hole
 
 // Each field of each model of Mermaid 13.0.0. A new version with a field that is not here fails the test: then a person decides.
-// `words`: it is in the list. `no`: it is not a fact, and the reason stands beside it. `missing`: no list, and the reader sees the source.
+// `words`: it is in the list, and the test after this one changes it to prove that. `twice`: another field has it too. `no`: it is not a fact, and the reason stands beside it. `missing`: no list, and the reader sees the source.
 const same = { ast: 'no: a place in the source', id: 'no: the list has the name', accTitle: 'no: the renderer makes it the name', accDescr: 'no: the renderer makes it the description',
   warnings: 'no: for the author', title: 'words', direction: 'no: the way it is laid out', classes: 'words: the three marks', styles: 'no: a colour' }
 const link = 'no: a place to go to, which we do not draw, and the renderer warns'
@@ -386,7 +447,7 @@ const fields: Record<string, Record<string, Record<string, string>>> = {
   sequence: {
     SequenceModel: { ...same, participants: 'words', boxes: 'words', statements: 'words' },
     SequenceParticipant: { ...same, label: 'words', kind: 'words', wrap: 'no: a line break', box: 'words', createAst: 'no: createdBy says it', createdBy: 'words', destroyAst: 'no: destroyedBy says it', destroyedBy: 'words', links: link, properties: link },
-    SequenceBox: { ...same, label: 'words', color: 'no: a colour', wrap: 'no: a line break', participants: 'words: from the box of each participant' },
+    SequenceBox: { ...same, label: 'words', color: 'no: a colour', wrap: 'no: a line break', participants: 'twice: the box of each participant' },
     SequenceMessage: { ...same, kind: 'words', from: 'words', to: 'words', text: 'words', wrap: 'no: a line break', arrow: 'words', activation: 'words', central: 'words' },
     SequenceNote: { ...same, kind: 'words', placement: 'no: a side', participants: 'words', text: 'words', wrap: 'no: a line break' },
     SequenceActivation: { ...same, kind: 'words', participant: 'words', active: 'words' },
@@ -409,9 +470,9 @@ const fields: Record<string, Record<string, Record<string, string>>> = {
     ClassNode: { ...same, label: 'words', markdown: 'words: how the text is read', type: 'words', annotations: 'words', attributes: 'words', methods: 'words', parent: 'words', link, linkTarget: link, tooltip: link, haveCallback: link },
     RelationEnd: { ...same, type: 'words', multiplicity: 'words' },
     ClassRelation: { ...same, start: 'words', end: 'words', line: 'words', label: 'words' },
-    ClassNamespace: { ...same, label: 'words', markdown: 'words: how the text is read', parent: 'words', explicit: 'no: both are drawn', classes: 'words: from the parent of each class', notes: 'words: from the parent of each note', children: 'words: from the parent of each' },
+    ClassNamespace: { ...same, label: 'words', markdown: 'words: how the text is read', parent: 'words', explicit: 'no: both are drawn', classes: 'twice: the parent of each class', notes: 'twice: the parent of each note', children: 'twice: the parent of each' },
     ClassNote: { ...same, text: 'words', markdown: 'words: how the text is read', class: 'words', parent: 'words' },
-    ClassInterface: { ...same, label: 'words', classId: 'words: from the relation' },
+    ClassInterface: { ...same, label: 'words', classId: 'twice: the relation' },
   },
   er: {
     ErModel: { ...same, entities: 'words', relationships: 'words', subgraphs: 'words', classes: 'no: colours' },
@@ -430,6 +491,7 @@ const values: Record<string, string> = {
   ArrowKind: 'solid dotted solid_cross dotted_cross solid_open dotted_open solid_point dotted_point bidirectional_solid bidirectional_dotted solid_top solid_bottom stick_top stick_bottom '
     + 'solid_arrow_top_reverse solid_arrow_bottom_reverse stick_arrow_top_reverse stick_arrow_bottom_reverse solid_top_dotted solid_bottom_dotted stick_top_dotted stick_bottom_dotted '
     + 'solid_arrow_top_reverse_dotted solid_arrow_bottom_reverse_dotted stick_arrow_top_reverse_dotted stick_arrow_bottom_reverse_dotted',
+  ArrowHead: 'arrow open cross solidTop solidBottom stickTop stickBottom',
   FragmentKind: 'loop alt opt par par_over critical break',
   StateKind: 'plain choice fork join start end composite embed',
   RelationType: 'none aggregation extension composition dependency lollipop',
@@ -464,12 +526,56 @@ for (const [type, files] of Object.entries(typeFiles)) {
     }
     visit(Object.keys(fields[type]!)[0]!)
     expect([...reached].filter((name) => !notFacts.test(name)).sort()).toEqual(Object.keys(fields[type]!).sort())
-    for (const [name, known] of Object.entries(fields[type]!)) for (const field of all.get(name)!) expect(known[field], `${name}.${field}`).toMatch(/^(words|no|missing)/)
+    for (const [name, known] of Object.entries(fields[type]!)) for (const field of all.get(name)!) expect(known[field], `${name}.${field}`).toMatch(/^(words|twice|no|missing)/)
     for (const [, name = '', body = ''] of text.matchAll(/^export type (\w+) = ((?:'[^']*'|[\s|])+);/gm)) {
-      if (values[name] !== undefined) expect([...body.matchAll(/'([^']*)'/g)].map(([, each]) => each!).filter(Boolean).sort(), name).toEqual(values[name]!.split(' ').sort())
+      if (!/^(?:StateDirection|ErDirection|ItemType)$/.test(name)) expect([...body.matchAll(/'([^']*)'/g)].map(([, each]) => each!).filter(Boolean).sort(), name).toEqual(values[name]?.split(' ').sort())
     }
   })
 }
+// Where the things of each interface stand in a model, and sources that together use every field.
+const allStatements = (list: any[]): any[] => list.flatMap((each) => [each, ...allStatements(each.statements ?? []), ...(each.sections ?? []).flatMap((one: any) => allStatements(one.statements))])
+const ofKind = (kind: string) => (m: any) => allStatements(m.statements).filter((each) => each.kind === kind)
+const places: Record<string, Record<string, (model: any) => any[]>> = {
+  flowchart: { FlowModel: (m) => [m], FlowVertex: (m) => m.vertices, FlowModelEdge: (m) => m.edges, FlowEdgeRecord: (m) => m.edges, FlowModelSubgraph: (m) => m.subgraphs },
+  sequence: { SequenceModel: (m) => [m], SequenceParticipant: (m) => m.participants, SequenceBox: (m) => m.boxes, SequenceMessage: ofKind('message'), SequenceNote: ofKind('note'), SequenceActivation: ofKind('activation'),
+    SequenceFragment: ofKind('fragment'), FragmentSection: (m) => ofKind('fragment')(m).flatMap((each) => each.sections), SequenceRect: ofKind('rect'), SequenceAutonumber: ofKind('autonumber') },
+  state: { StateModel: (m) => [m], StateNode: (m) => m.states, StateRegion: (m) => m.regions, StateTransition: (m) => m.transitions, StateNote: (m) => m.notes },
+  class: { ClassModel: (m) => [m], ClassMember: () => [], MemberParts: (m) => m.classes.flatMap((each: any) => [...each.attributes, ...each.methods]), ClassNode: (m) => m.classes, RelationEnd: (m) => m.relations.flatMap((each: any) => [each.start, each.end]),
+    ClassRelation: (m) => m.relations, ClassNamespace: (m) => m.namespaces, ClassNote: (m) => m.notes, ClassInterface: (m) => m.interfaces },
+  er: { ErModel: (m) => [m], ErAttribute: (m) => m.entities.flatMap((each: any) => each.attributes), ErEntity: (m) => m.entities, ErEnd: (m) => m.relationships.flatMap((each: any) => [each.from, each.to]), ErRelationship: (m) => m.relationships, ErSubgraph: (m) => m.subgraphs },
+}
+const full: Record<string, string> = {
+  flowchart: '---\ntitle: T\n---\nflowchart TD\n subgraph g ["`**G**`"]\n a["`**A**`"]\n end\n class g warning\n a e1@-->|"`**x**`"| b{B}:::quiet\n e1@{ step: 2 }\n b -.->|no| a',
+  sequence: 'sequenceDiagram\n title: T\n box red Team\n actor A as Al\n end\n autonumber 5 2\n A->>+B: x\n B-->>-A: y\n A->>()B: z\n create participant C\n A->>C: c\n destroy C\n C->>A: d\n Note over A,B: n\n activate B\n deactivate B\n alt q\n A->>B: r\n end\n rect red\n A->>B: s\n end',
+  state: '---\ntitle: T\n---\nstateDiagram-v2\n state "`**L**`" as Long\n state P {\n x\n --\n y\n }\n Long --> P: go\n class Long warning\n note right of Long: n',
+  class: '---\ntitle: T\n---\nclassDiagram\n namespace N["`**N**`"] {\n namespace M {\n class A["`**A**`"]\n note "inside"\n }\n }\n class A:::warning\n class B~T~ {\n <<abstract>>\n +int age$\n -run(int x) bool*\n }\n A "1" <|-- "2" B : has\n foo "1" --() "2" qux\n note for A "`**n**`"',
+  er: '---\ntitle: T\n---\nerDiagram\n subgraph S ["`**S**`"]\n A["`**al**`"]:::warning {\n int id PK "`**c**`"\n }\n end\n "`**N**`" ||--o{ A : "`**has**`"\n class S warning',
+}
+const changed = (value: unknown): unknown => (typeof value === 'string' ? `${value}q` : typeof value === 'number' ? value + 7 : typeof value === 'boolean' ? !value : Array.isArray(value) ? [] : undefined)
+for (const [type, source] of Object.entries(full) as [Type, string][]) {
+  test(`a change of any fact of a ${type} changes the list`, async () => {
+    await htmlOf(source)
+    const model = await modelOf(source)
+    const listFor = (one: any) => { try { return JSON.stringify(wordsOf(type, one, { current: '' })) } catch { return 'it throws' } }
+    const before = listFor(model)
+    for (const [name, place] of Object.entries(places[type]!)) {
+      const known = interfacesOf(typeFiles[type]!.map(read).join('\n')).get(name)!
+      for (const field of known.filter((each) => fields[type]![name]![each]!.startsWith('words'))) {
+        const count = place(model).filter((each) => each[field] !== undefined).length
+        const isSeen = place(model).some((each, i) => {
+          if (each[field] === undefined) return false
+          const copy = structuredClone(model)
+          const one = place(copy)[i]!
+          one[field] = changed(one[field])
+          return listFor(copy) !== before
+        })
+        expect(isSeen, `${name}.${field}, in ${count} places`).toBe(true)
+      }
+    }
+    expect(Object.keys(places[type]!).sort()).toEqual(Object.keys(fields[type]!).sort())
+  })
+}
+
 test('we know every kind of participant and statement', () => {
   const text = read('diagram-sequence/dist/model.d.ts')
   expect([.../PARTICIPANT_KINDS: readonly \[([^\]]*)\]/.exec(text)![1]!.matchAll(/"(\w+)"/g)].map(([, each]) => each)).toEqual(values['ParticipantKind']!.split(' '))
