@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Diagrams, UBC Web Components</title>
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<ubc-app layout="side" name="UBC Web Components">
+<div slot="nav">
+<h2>Guides</h2>
+<ul>
+<li><a href="index.html">Start</a></li>
+<li><a href="app.html">A whole app</a></li>
+<li><a href="join.html">Join code</a></li>
+<li><a href="look.html">The look</a></li>
+<li><a href="times.html">Times to book</a></li>
+<li><a href="themes.html">Your own colours</a></li>
+<li><a href="accessibility.html">Accessibility</a></li>
+<li><a href="diagrams.html">Diagrams</a></li>
+</ul>
+</div>
+<div slot="nav">
+<h2>Elements</h2>
+<ul>
+<li><a href="ubc-app.html">ubc-app</a></li>
+<li><a href="ubc-stage.html">ubc-stage</a></li>
+<li><a href="ubc-chart.html">ubc-chart</a></li>
+<li><a href="ubc-cards.html">ubc-cards</a></li>
+<li><a href="ubc-table.html">ubc-table</a></li>
+<li><a href="ubc-message.html">ubc-message</a></li>
+<li><a href="ubc-choice.html">ubc-choice</a></li>
+<li><a href="ubc-writing.html">ubc-writing</a></li>
+</ul>
+</div>
+<article>
+<h1>Diagrams</h1>
+<p class="lead">The element <code>ubc-diagram</code> draws a diagram that is written in Mermaid. It gives the same facts in words too.</p>
+<p>Diagrams need a second package, <code>ubc-web-components-content</code>. It is not on npm yet. <a href="#serve">Install and serve</a> says what to do.</p>
+<p>It draws five kinds of diagram: flowchart, sequence, state, class and entity relationship.</p>
+
+<h2 id="not">When not to use it</h2>
+<ul>
+<li>Do not use it to compare numbers. Use <a href="ubc-chart.html">ubc-chart</a>.</li>
+<li>Do not use it for a short list of steps. Write an ordinary <code>ol</code>.</li>
+<li>Do not use it for boxes that people press. It has no buttons and no links.</li>
+<li>Do not use it when the exact place of each box matters. Use a picture, with words in <code>alt</code>.</li>
+</ul>
+
+<h2 id="serve">Install and serve</h2>
+<p>The package is not on npm yet, so <code>npm</code> cannot install it by its name. Its source is in the folder <code>content/</code> of the repository.</p>
+<ol>
+<li>In a copy of the repository, run <code>npm ci</code>.</li>
+<li>Run <code>node content/scripts/build.ts</code>. It makes the folder <code>content/dist/</code>.</li>
+<li>Serve the core at <code>/ui</code>, and this package at <code>/ui/content</code>. This is for an Express server.</li>
+</ol>
+<pre><code>const app = express()
+app.use('/ui', express.static(assetsDir))
+app.use('/ui/content', express.static(contentDir))</code></pre>
+<ol start="4">
+<li>Put these lines in the <code>head</code> of each page that has a diagram.</li>
+</ol>
+<pre><code>&lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+&lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/content/content.css&quot;&gt;
+&lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;script type=&quot;module&quot; src=&quot;/ui/content/content.js&quot;&gt;&lt;/script&gt;</code></pre>
+<p>Always load <code>content.css</code>. Without it, a drawing of the server has no styles.</p>
+<p>Load <code>content.js</code> also when your server draws all of the diagrams. It lets a keyboard scroll a wide drawing.</p>
+
+<h2 id="smallest">The smallest example</h2>
+<p>Write Mermaid in the element. Give each diagram a <code>name</code> that a person knows.</p>
+<pre><code>&lt;ubc-diagram name=&quot;How a request is answered&quot;&gt;
+flowchart TD
+A([Request arrives]) --&gt; B{Token valid?}
+B --&gt;|yes| C[Read the class list]
+B --&gt;|no| D[Send 401]
+C --&gt; E[(Database)]
+E --&gt; F[Send the page]
+&lt;/ubc-diagram&gt;</code></pre>
+<p>Put a diagram in a <code>div</code>, a <code>figure</code> or an <code>li</code>. Never put it in a <code>p</code>. The browser ends the <code>p</code> before the drawing, and the drawing loses its styles.</p>
+<section class="example">
+<h3>A flowchart with a name</h3>
+<div class="live wide"><iframe src="examples/diagram/smallest.html" title="Example: A flowchart with a name" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/diagram/smallest.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>smallest.html</span> <button type="button" class="quiet" data-copy="code-1" aria-label="Copy smallest.html" hidden>Copy</button></figcaption>
+<pre><code id="code-1">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;How a request is answered, Web systems&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/content/content.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/content/content.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Web systems&quot;&gt;
+    &lt;h1&gt;How a request is answered&lt;/h1&gt;
+    &lt;ubc-diagram name=&quot;How a request is answered&quot;&gt;
+flowchart TD
+  A([Request arrives]) --&gt; B{Token valid?}
+  B --&gt;|yes| C[Read the class list]
+  B --&gt;|no| D[Send 401]
+  C --&gt; E[(Database)]
+  E --&gt; F[Send the page]
+    &lt;/ubc-diagram&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2 id="draw">Where the diagram is drawn</h2>
+<p>Draw on the server when the server has the text. The page then shows the diagram and its words without a script.</p>
+<ul>
+<li><code>await diagram(source, options)</code> gives the HTML of one diagram.</li>
+<li><code>await drawIn(html)</code> draws each <code>ubc-diagram</code> in a text. It changes nothing else.</li>
+</ul>
+<p>The options of <code>diagram</code> are <code>name</code>, <code>describe</code>, <code>brief</code>, <code>look</code>, <code>current</code>, <code>direction</code>, <code>fit</code>, <code>open</code>, <code>wordsFirst</code> and <code>caption</code>.</p>
+<p>Always write <code>await</code>. Put the HTML in the page as it is. Do not escape it.</p>
+<pre><code>// Always write `await`. Put the HTML in the page as it is, and do not escape it.
+const figure = await diagram('flowchart TD\n  A([Request arrives]) --&gt; B{Token valid?}', { name: 'The first check', look: 'key' })
+// drawIn() draws each element in a text, such as the HTML that your Markdown reader makes.
+const reading = await drawIn('&lt;ubc-diagram name=&quot;The answer&quot;&gt;flowchart LR\n  C[Read the list] --&gt; D[Send the page]&lt;/ubc-diagram&gt;')</code></pre>
+<p>For <code>drawIn</code>, escape the Mermaid text inside each element, as for any HTML. Write <code>&amp;amp;</code> for <code>&amp;</code>, and <code>&amp;lt;</code> for <code>&lt;</code>. Each element must hold only text.</p>
+<p>Draw in the browser only for text that arrives later, such as the answer of a tutor. The browser then loads a large script to draw it.</p>
+<p>A server and a browser make the same drawing from the same text.</p>
+
+<h2 id="looks">The three looks</h2>
+<p>A look changes how a diagram is painted. The text and the words stay the same. The default is <code>figure</code>.</p>
+<ubc-table><table aria-labelledby="looks">
+<thead><tr><th scope="col">Look</th><th scope="col">What it is</th><th scope="col">Use it for</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>figure</code></th><td>Thin outlines and soft corners. The name is below, and the list is closed.</td><td>Readings, chat, most pages</td></tr>
+<tr><th scope="row"><code>key</code></th><td>Each box has a number, the same as in the list. The list is open, and beside the drawing when there is room.</td><td>Long diagrams, lessons</td></tr>
+<tr><th scope="row"><code>board</code></th><td>Solid boxes, thick lines, and a large name on top</td><td>A projector, one main diagram</td></tr>
+</tbody>
+</table></ubc-table>
+<p>Choose a look for one diagram with the attribute <code>look</code>.</p>
+<pre><code>&lt;ubc-diagram name=&quot;How a request is answered&quot; look=&quot;key&quot; current=&quot;B&quot;&gt;</code></pre>
+<p>Choose a look for a page, or a part of it, with <code>data-diagrams</code> on any element around the diagrams. This also reaches diagrams that a model writes.</p>
+<pre><code>&lt;div data-diagrams=&quot;key&quot;&gt;</code></pre>
+<p>The nearest one wins. So a page can be <code>figure</code>, and its main diagram <code>board</code>.</p>
+<p>With no script, <code>data-diagrams="key"</code> gives the look, but the list stays closed. Write <code>look="key"</code> or <code>open</code> to have it open.</p>
+<section class="example">
+<h3>One flowchart in the three looks</h3>
+<div class="live wide"><iframe src="examples/diagram/looks.html" title="Example: One flowchart in the three looks" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/diagram/looks.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>looks.html</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy looks.html" hidden>Copy</button></figcaption>
+<pre><code id="code-2">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Three looks of one diagram, Web systems&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/content/content.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/content/content.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Web systems&quot;&gt;
+    &lt;h1&gt;Three looks of one diagram&lt;/h1&gt;
+    &lt;p&gt;The text of each diagram is the same. Only the look is different. The reader is at the question about the token.&lt;/p&gt;
+
+    &lt;h2&gt;Figure&lt;/h2&gt;
+    &lt;p&gt;Thin outlines and soft corners. The name is below, and the list in words is closed.&lt;/p&gt;
+    &lt;ubc-diagram name=&quot;How a request is answered&quot; look=&quot;figure&quot; current=&quot;B&quot;&gt;
+flowchart TD
+  A([Request arrives]):::quiet --&gt; B{Token valid?}
+  B --&gt;|yes| C[Read the class list]
+  B --&gt;|no| D[Send 401]:::warning
+  C --&gt; E[(Database)]:::important
+  E --&gt; F[Send the page]
+    &lt;/ubc-diagram&gt;
+
+    &lt;h2&gt;Key&lt;/h2&gt;
+    &lt;p&gt;Each box has a number, the same as in the list. The list is open.&lt;/p&gt;
+    &lt;ubc-diagram name=&quot;How a request is answered&quot; look=&quot;key&quot; current=&quot;B&quot;&gt;
+flowchart TD
+  A([Request arrives]):::quiet --&gt; B{Token valid?}
+  B --&gt;|yes| C[Read the class list]
+  B --&gt;|no| D[Send 401]:::warning
+  C --&gt; E[(Database)]:::important
+  E --&gt; F[Send the page]
+    &lt;/ubc-diagram&gt;
+
+    &lt;h2&gt;Board&lt;/h2&gt;
+    &lt;p&gt;Solid boxes and thick lines, with a large name on top.&lt;/p&gt;
+    &lt;ubc-diagram name=&quot;How a request is answered&quot; look=&quot;board&quot; current=&quot;B&quot;&gt;
+flowchart TD
+  A([Request arrives]):::quiet --&gt; B{Token valid?}
+  B --&gt;|yes| C[Read the class list]
+  B --&gt;|no| D[Send 401]:::warning
+  C --&gt; E[(Database)]:::important
+  E --&gt; F[Send the page]
+    &lt;/ubc-diagram&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>A long flowchart with groups, in the key look</h3>
+<div class="live wide"><iframe src="examples/diagram/lesson.html" title="Example: A long flowchart with groups, in the key look" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/diagram/lesson.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>lesson.html</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy lesson.html" hidden>Copy</button></figcaption>
+<pre><code id="code-3">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;What happens to your answer, Web systems&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/content/content.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/content/content.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Web systems&quot; person=&quot;Ada Lee&quot;&gt;
+    &lt;h1&gt;What happens to your answer&lt;/h1&gt;
+    &lt;p&gt;Follow one answer from the browser to storage. Say the number of a box when you ask about it.&lt;/p&gt;
+    &lt;div data-diagrams=&quot;key&quot;&gt;
+      &lt;ubc-diagram name=&quot;The path of one answer&quot; current=&quot;b4&quot; describe=&quot;The browser posts the answer. The server checks the session, the deadline and the length, and then saves it. Storage keeps a copy.&quot;&gt;
+flowchart LR
+  subgraph client [Browser]
+    a1[Student writes an answer] --&gt; a2{Is it empty?}
+    a2 --&gt;|yes| a3[Show a message]
+    a3 --&gt; a1
+    a2 --&gt;|no| a4[Post the form]
+  end
+  subgraph server [Server]
+    b1[Read the session] --&gt; b2{Signed in?}
+    b2 --&gt;|no| b3[Go to sign-in]:::warning
+    b2 --&gt;|yes| b4{Before the deadline?}
+    b4 --&gt;|no| b5[Mark as late]
+    b4 --&gt;|yes| b6[Mark as on time]
+    b5 --&gt; b7[Check the length]
+    b6 --&gt; b7
+    b7 --&gt; b8{Too long?}
+    b8 --&gt;|yes| b9[Refuse with a reason]:::warning
+    b8 --&gt;|no| b10[Save the answer]:::important
+  end
+  subgraph store [Storage]
+    c1[(Answers)] --&gt; c2[Copy to the backup]:::quiet
+    c2 --&gt; c3[(Backup)]:::quiet
+  end
+  a4 --&gt; b1
+  b9 -.-&gt; a3
+  b10 --&gt; c1
+  c1 ==&gt; d1[Show Saved]
+  d1 --&gt; d2([Done])
+      &lt;/ubc-diagram&gt;
+    &lt;/div&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>A sequence, classes and a database in a reading</h3>
+<div class="live wide"><iframe src="examples/diagram/reading.html" title="Example: A sequence, classes and a database in a reading" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/diagram/reading.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>reading.html</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy reading.html" hidden>Copy</button></figcaption>
+<pre><code id="code-4">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;A quiz on a course site, Web systems&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/content/content.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/content/content.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Web systems&quot;&gt;
+    &lt;h1&gt;A quiz on a course site&lt;/h1&gt;
+    &lt;p&gt;A small course site has to know who you are, and it has to keep your answers. This reading shows both.&lt;/p&gt;
+
+    &lt;h2&gt;Sign in&lt;/h2&gt;
+    &lt;p&gt;The course site never gets your password. The sign-in service of the university checks it, and gives the site a code.&lt;/p&gt;
+    &lt;ubc-diagram name=&quot;Sign in with the university service&quot;&gt;
+sequenceDiagram
+  participant B as Browser
+  participant C as Course site
+  participant I as Sign-in service
+  B-&gt;&gt;C: Ask for the quiz
+  C--&gt;&gt;B: Go to the sign-in service
+  B-&gt;&gt;I: Name and password
+  I--&gt;&gt;B: Go back with a code
+  B-&gt;&gt;C: Bring the code
+  C-&gt;&gt;I: Exchange the code
+  I--&gt;&gt;C: Who the person is
+  C--&gt;&gt;B: Session cookie and the quiz
+    &lt;/ubc-diagram&gt;
+
+    &lt;h2&gt;The classes&lt;/h2&gt;
+    &lt;p&gt;The program has a class for each thing that it works with. Two kinds of person use it.&lt;/p&gt;
+    &lt;ubc-diagram name=&quot;The classes of the quiz program&quot; words-first&gt;
+classDiagram
+  class Person {
+    +String name
+    +String email
+  }
+  class Student {
+    +int studentNumber
+    +answer(question) void
+  }
+  class Instructor {
+    +publish(quiz) void
+  }
+  class Quiz {
+    +String title
+    +Date closes
+    +isOpen() bool
+  }
+  class Question {
+    +String text
+  }
+  Person &amp;lt;|-- Student
+  Person &amp;lt;|-- Instructor
+  Instructor &quot;1&quot; --&gt; &quot;0..*&quot; Quiz : writes
+  Quiz &quot;1&quot; *-- &quot;1..*&quot; Question : has
+    &lt;/ubc-diagram&gt;
+
+    &lt;h2&gt;The database&lt;/h2&gt;
+    &lt;p&gt;The database has one table for each kind of record. A foreign key points to a record in another table.&lt;/p&gt;
+    &lt;ubc-diagram name=&quot;The tables of the quiz database&quot;&gt;
+erDiagram
+  QUIZ ||--|{ QUESTION : contains
+  QUESTION ||--o{ ANSWER : gets
+  STUDENT ||--o{ ANSWER : writes
+  QUIZ {
+    int id PK
+    string title
+  }
+  QUESTION {
+    int id PK
+    int quiz_id FK
+    string text
+  }
+  STUDENT {
+    int id PK
+    string email UK &quot;university address&quot;
+  }
+  ANSWER {
+    int id PK
+    int question_id FK
+    int student_id FK
+    string text
+  }
+    &lt;/ubc-diagram&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>A state diagram on a projector page</h3>
+<div class="live stage"><iframe src="examples/diagram/projector.html" title="Example: A state diagram on a projector page" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/diagram/projector.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>projector.html</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy projector.html" hidden>Copy</button></figcaption>
+<pre><code id="code-5">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;The states of a process, projector&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/content/content.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/content/content.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-stage&gt;
+    &lt;h1 slot=&quot;title&quot;&gt;Why can a Blocked process not go straight to Running?&lt;/h1&gt;
+
+    &lt;ubc-diagram name=&quot;The states of a process&quot; look=&quot;board&quot; brief current=&quot;Blocked&quot; describe=&quot;A new process is Ready. The scheduler makes it Running. A Running process goes back to Ready, becomes Blocked, or ends. A Blocked process becomes Ready.&quot;&gt;
+stateDiagram-v2
+  direction LR
+  [*] --&gt; Ready: admitted
+  Ready --&gt; Running: scheduler picks it
+  Running --&gt; Ready: time is up
+  Running --&gt; Blocked: waits for data
+  Blocked --&gt; Ready: data is here
+  Running --&gt; [*]: exit
+    &lt;/ubc-diagram&gt;
+
+    &lt;p slot=&quot;aside&quot;&gt;Join at &lt;strong&gt;poll.example.ca&lt;/strong&gt;&lt;/p&gt;
+    &lt;p slot=&quot;aside&quot;&gt;Code &lt;code&gt;KMPT&lt;/code&gt;&lt;/p&gt;
+  &lt;/ubc-stage&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2 id="settings">Settings</h2>
+<p>Write a setting on the element, or give it to <code>diagram()</code>.</p>
+<h3 id="name">Name and description</h3>
+<p><code>name</code> is what a person calls the diagram. <code>describe</code> says what the drawing means, in your words. Write <code>describe</code> for each diagram that matters.</p>
+<p>With no <code>name</code>, the element makes one, such as “Flowchart, 6 boxes”, and warns in the console.</p>
+<p><code>accTitle</code> and <code>accDescr</code> in the Mermaid text also give a name and a description. The attributes win.</p>
+<h3 id="current">You are here</h3>
+<p><code>current="B"</code> marks the box where the reader is. Use the id of the box in the Mermaid text. The box is filled and says “Here”, and the list says “you are here”.</p>
+<p>In a script, write <code>element.current = 'B'</code>. An id that is not in the diagram gives a warning.</p>
+<h3 id="direction">Direction</h3>
+<p><code>direction</code> is <code>down</code>, <code>up</code>, <code>right</code> or <code>left</code>. It changes the way a flowchart runs, whatever the text says. Other kinds give a warning.</p>
+<h3 id="narrow">A narrow place</h3>
+<p>With <code>fit="turn"</code>, the default, a flowchart that is too wide is drawn downwards, with narrower boxes. With <code>fit="scroll"</code>, it keeps its form and scrolls in its own box.</p>
+<p>Words are never smaller than the text of the page. A drawing that is still too wide scrolls in its own box.</p>
+<h3 id="words">The list in words</h3>
+<p>The element writes the diagram as a list, and names it “Read as text”. The list comes from the Mermaid text. No person checks it.</p>
+<ul>
+<li><code>open</code> shows the list at the start. <code>open="false"</code> keeps it closed in the <code>key</code> look.</li>
+<li><code>words-first</code> puts the words before the drawing.</li>
+<li><code>brief</code> gives no list to open. Use it in a button, a choice or a projector page. A screen reader then gets <code>describe</code>.</li>
+<li><code>caption="false"</code> hides the name that people see. With <code>brief</code>, <code>caption</code> shows it.</li>
+</ul>
+<p>When a part of a diagram has no form in words, the reader sees the Mermaid text in place of the list. The list never has a part missing.</p>
+<pre><code>&lt;ubc-diagram name=&quot;The classes of the quiz program&quot; words-first&gt;</code></pre>
+<p>On a projector page, write <code>brief</code> and <code>describe</code>.</p>
+<pre><code>&lt;ubc-diagram name=&quot;The states of a process&quot; look=&quot;board&quot; brief current=&quot;Blocked&quot; describe=&quot;A new process is Ready. The scheduler makes it Running. A Running process goes back to Ready, becomes Blocked, or ends. A Blocked process becomes Ready.&quot;&gt;</code></pre>
+<p>When a drawing there has words smaller than 24 pixels, the element warns that it has too many boxes. Use fewer boxes.</p>
+
+<h2 id="marks">The three marks</h2>
+<p>A mark makes one box stand out. Write it after the box in the Mermaid text.</p>
+<ul>
+<li><code>:::important</code> is for the box that matters most.</li>
+<li><code>:::warning</code> is for an error or a danger.</li>
+<li><code>:::quiet</code> is for a box that matters less.</li>
+</ul>
+<p>Each mark has its own edge or sign as well as a colour, and the list says it. A flowchart, a state diagram, classes and a database can have marks. A sequence cannot.</p>
+<pre><code>A([Request arrives]):::quiet --&gt; B{Token valid?}
+B --&gt;|yes| C[Read the class list]
+B --&gt;|no| D[Send 401]:::warning
+C --&gt; E[(Database)]:::important
+E --&gt; F[Send the page]</code></pre>
+
+<h2 id="write">What to write in Mermaid</h2>
+<h3 id="flowchart">Flowchart</h3>
+<ul>
+<li>Start with <code>flowchart TD</code> for down, or <code>flowchart LR</code> for right.</li>
+<li>Write <code>A[Read the list]</code> for a step, and <code>B{Token valid?}</code> for a question.</li>
+<li>Write <code>C([Done])</code> for a start or an end, and <code>D[(Database)]</code> for a store.</li>
+<li>Write <code>A --&gt; B</code> for an arrow, and <code>B --&gt;|yes| C</code> for an arrow with words.</li>
+<li>Write <code>-.-&gt;</code> for a dotted arrow, and <code>==&gt;</code> for a thick one.</li>
+<li>Write <code>subgraph server [Server]</code>, the boxes, and then <code>end</code> for a group.</li>
+</ul>
+<h3 id="sequence">Sequence</h3>
+<ul>
+<li>Start with <code>sequenceDiagram</code>.</li>
+<li>Name each part with <code>participant S as Student</code>.</li>
+<li>Write <code>S-&gt;&gt;P: Send answer</code> for a message, and <code>P--&gt;&gt;S: Saved</code> for a reply.</li>
+<li>Write <code>loop</code>, <code>alt</code> with <code>else</code>, <code>opt</code> or <code>par</code> for a part. Close it with <code>end</code>.</li>
+<li>Write <code>Note over S,P: The page stays open</code> for a note.</li>
+<li>Write <code>activate P</code> and <code>deactivate P</code> to show when a part works.</li>
+</ul>
+<h3 id="state">State</h3>
+<ul>
+<li>Start with <code>stateDiagram-v2</code>.</li>
+<li>Write <code>[*] --&gt; Ready</code> for the start, and <code>Running --&gt; [*]</code> for the end.</li>
+<li>Write <code>Ready --&gt; Running: start</code> for a change, with its cause.</li>
+<li>Write <code>state Busy {</code>, the states inside it, and then <code>}</code>.</li>
+</ul>
+<h3 id="class">Class</h3>
+<ul>
+<li>Start with <code>classDiagram</code>.</li>
+<li>Write <code>class Dog {</code>, one member on each line, and then <code>}</code>.</li>
+<li>Start a member with <code>+</code> for public, <code>-</code> for private or <code>#</code> for protected.</li>
+<li>Write <code>Animal &lt;|-- Dog</code> when a Dog is a kind of Animal.</li>
+<li>Write <code>Quiz "1" *-- "1..*" Question : has</code> for a part of a whole, with its numbers.</li>
+</ul>
+<h3 id="er">Entity relationship</h3>
+<ul>
+<li>Start with <code>erDiagram</code>.</li>
+<li>Write <code>CUSTOMER ||--o{ ORDER : places</code> for one customer and zero or more orders.</li>
+<li>Write <code>||</code> for one, <code>o|</code> for zero or one, <code>|{</code> for one or more, and <code>o{</code> for zero or more.</li>
+<li>Write <code>CUSTOMER {</code>, one field on each line such as <code>int id PK</code>, and then <code>}</code>.</li>
+<li>Write <code>PK</code>, <code>FK</code> or <code>UK</code> for a key. Write a comment in quotes after it.</li>
+</ul>
+<p>Text that arrives later is written in the same way. This is the start of an answer from a tutor, which the browser draws.</p>
+<pre><code>&lt;div id=&quot;answer&quot; data-diagrams=&quot;figure&quot;&gt;
+&lt;p&gt;The server does not call your browser. The page asks again and again. This is called polling.&lt;/p&gt;
+&lt;ubc-diagram name=&quot;How the page asks for feedback&quot;&gt;
+sequenceDiagram
+participant S as Your page
+participant P as Server
+participant D as Database
+S-&gt;&gt;P: Send answer
+P-&gt;&gt;D: Save it</code></pre>
+
+<h2 id="colours">Your own colours and sizes</h2>
+<p>Set these named values in your own stylesheet. The colours of the Mermaid text do nothing.</p>
+<ubc-table><table aria-labelledby="colours">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-diagram-box</code></th><td>The inside of a box</td></tr>
+<tr><th scope="row"><code>--ubc-diagram-box-text</code></th><td>The words in a box</td></tr>
+<tr><th scope="row"><code>--ubc-diagram-edge</code></th><td>The edge of a box</td></tr>
+<tr><th scope="row"><code>--ubc-diagram-line</code></th><td>The lines and arrows</td></tr>
+<tr><th scope="row"><code>--ubc-diagram-line-width</code></th><td>The width of a line</td></tr>
+<tr><th scope="row"><code>--ubc-diagram-text</code></th><td>The words outside a box</td></tr>
+<tr><th scope="row"><code>--ubc-diagram-background</code></th><td>The colour behind the drawing</td></tr>
+<tr><th scope="row"><code>--ubc-diagram-group</code></th><td>A group of boxes</td></tr>
+</tbody>
+</table></ubc-table>
+<p>With no value, each one has the colour or the size of its look. Keep 4.5 to 1 for words, and 3 to 1 for lines and edges.</p>
+
+<h2 id="wrong">A mistake in the text</h2>
+<p>The reader sees one sentence, with the line of the mistake, and then what was written. The rest of the page stays as it is.</p>
+<p>The event <code>ubc-drawn</code> then has <code>ok: false</code> and the reason in <code>message</code>.</p>
+
+<h2 id="reference">Reference</h2>
+<h3 id="attributes">Attributes</h3>
+<p>In a script, each one is also a property. The property of <code>words-first</code> is <code>wordsFirst</code>.</p>
+<ubc-table><table aria-labelledby="attributes">
+<thead><tr><th scope="col">Name</th><th scope="col">Value</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>name</code></th><td>text</td><td>What a person calls the diagram.</td></tr>
+<tr><th scope="row"><code>describe</code></th><td>text</td><td>What the drawing means, in words.</td></tr>
+<tr><th scope="row"><code>brief</code></th><td>on or off</td><td>There is no list to open.</td></tr>
+<tr><th scope="row"><code>look</code></th><td><code>figure</code>, <code>key</code> or <code>board</code></td><td>With no look, it has the one of <code>data-diagrams</code> around it, or <code>figure</code>.</td></tr>
+<tr><th scope="row"><code>current</code></th><td>the id of a box</td><td>The box where the reader is.</td></tr>
+<tr><th scope="row"><code>direction</code></th><td><code>down</code>, <code>up</code>, <code>right</code> or <code>left</code></td><td>The way a flowchart runs.</td></tr>
+<tr><th scope="row"><code>fit</code></th><td><code>turn</code> or <code>scroll</code></td><td>What a wide flowchart does in a narrow place.</td></tr>
+<tr><th scope="row"><code>open</code></th><td>on or off</td><td>The list starts open.</td></tr>
+<tr><th scope="row"><code>words-first</code></th><td>on or off</td><td>The words come before the drawing.</td></tr>
+<tr><th scope="row"><code>caption</code></th><td>on or off</td><td>The name that people see. It is on, except with <code>brief</code>.</td></tr>
+</tbody>
+</table></ubc-table>
+<h3 id="properties">Property</h3>
+<p><code>source</code> is the Mermaid text. Set it in a script, and the element draws again. It is empty when the server made the drawing.</p>
+<h3 id="events">Events</h3>
+<p>Each event bubbles. Its data is in <code>event.detail</code>.</p>
+<ubc-table><table aria-labelledby="events">
+<thead><tr><th scope="col">Name</th><th scope="col">Data</th><th scope="col">When it happens</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>ubc-drawn</code></th><td><code>{ ok, message }</code></td><td>The browser drew the diagram, or the message for a wrong source. A drawing of the server sends none.</td></tr>
+<tr><th scope="row"><code>ubc-refit</code></th><td><code>null</code></td><td>It needs more or less space than before. <a href="ubc-stage.html">ubc-stage</a> uses this.</td></tr>
+</tbody>
+</table></ubc-table>
+
+<h2 id="limits">What we do not draw, and limits</h2>
+<ul>
+<li>Other kinds, such as a Gantt chart or a pie chart, give a sentence that names our five kinds.</li>
+<li><code>style</code>, <code>classDef</code>, <code>linkStyle</code>, <code>click</code>, <code>%%{init}%%</code> and front matter do nothing. The element warns once for each.</li>
+<li>HTML in a label shows as words.</li>
+<li>Words in a flowchart box are not bold, and the hand-drawn style of Mermaid does nothing.</li>
+<li>A text has at most 10,000 characters, 200 boxes, 300 arrows and 10 levels of groups.</li>
+<li>Without <code>await</code>, the page shows <code>[object Promise]</code>.</li>
+<li>When you escape the result, the page shows HTML as text.</li>
+<li>Do not draw in the browser what the server has. It costs a large download, and the reader first sees the Mermaid text.</li>
+</ul>
+
+<h2 id="tested">What is not tested</h2>
+<ul>
+<li>No person has tried this element with a real screen reader yet.</li>
+<li>Nobody has tried it on a real phone or in a real Safari yet.</li>
+<li>We do not claim that the elements conform to WCAG. <a href="accessibility.html">Accessibility</a> says what we test.</li>
+</ul>
+</article>
+</ubc-app>
+</body>
+</html>
