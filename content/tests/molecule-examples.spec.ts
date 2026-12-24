@@ -1,10 +1,11 @@
 // The example pages of examples/molecule/: their chemistry, their secrets, and the drawn pages under the policy.
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { existsSync, globSync, readFileSync } from 'node:fs'
+import { globSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Molecule } from 'openchemlib'
+import { make as makePaper, folder as paperFolder } from '../designs/for-a-chemist/make.ts'
 import { folderOf, make } from '../scripts/examples.ts'
 import { answer } from '../scripts/preview.ts'
 import type * as Content from '../src/index.ts'
@@ -41,9 +42,13 @@ const known: Record<string, [formula: string, letters?: string]> = {
 /** The atoms of each element, so that the order of the elements in a formula does not matter. */
 const atoms = (formula: string) => Object.fromEntries([...formula.matchAll(/([A-Z][a-z]?)(\d*)/g)].map(([, element, count]) => [element, Number(count || 1)]).sort())
 
+/** The page that a chemist checks. It is ours, and in no package. */
+const paper = readFileSync(join(paperFolder, 'source.html'), 'utf8')
+const onPaper = [...paper.matchAll(/<ubc-molecule [^>]*>([^<]+)</g)].map(([, smiles = '']) => ({ file: 'for-a-chemist', smiles }))
+
 test('each SMILES is the molecule that the page says', () => {
   expect(written.length).toBeGreaterThan(30)
-  for (const { file, smiles } of written) {
+  for (const { file, smiles } of [...written, ...onPaper]) {
     if (file === 'wrong.html') continue
     expect(known[smiles], `${file}: ${smiles} is not in the list of this test`).toBeDefined()
     const [formula, letters = ''] = known[smiles]!
@@ -59,7 +64,7 @@ test('each SMILES is the molecule that the page says', () => {
 })
 
 test('the page for a chemist has ten drawings, and each has its SMILES, its formula and a question', () => {
-  const sections = read('source/for-a-chemist.html').split('<section').slice(1)
+  const sections = paper.split('<section').slice(1)
   expect(sections).toHaveLength(10)
   for (const section of sections) {
     const smiles = /<ubc-molecule [^>]*>([^<]+)</.exec(section)![1]!
@@ -71,6 +76,16 @@ test('the page for a chemist has ten drawings, and each has its SMILES, its form
     expect(section, 'paper shows the list only when it is open').toMatch(/<ubc-molecule [^>]* open>/)
     expect(section.match(/type="radio"/g)).toHaveLength(2)
   }
+})
+
+test('the page for a chemist is one file, with no script and no request, and is made from its source as it is now', async () => {
+  const { drawIn }: typeof Content = await import(new URL('./real/dist/index.js', import.meta.url).href)
+  const text = await makePaper(drawIn, fileURLToPath(new URL('./real/dist/content/content.css', import.meta.url)))
+  expect(readFileSync(join(paperFolder, 'for-a-chemist.html'), 'utf8'), 'It is old. Run node content/designs/for-a-chemist/make.ts').toBe(text)
+  expect(text).not.toMatch(/<script|<link|<img|<iframe|@import|@font-face|url\(|\s(?:src|href|action)=|\son\w+=|class="ubc-problem/)
+  expect(text.match(/<\/style>/g)).toHaveLength(1)
+  expect(text.match(/<svg /g)).toHaveLength(10)
+  expect(text.match(/<details [^>]*open=""/g)).toHaveLength(10)
 })
 
 test('each molecule has a name, and no page holds a style or a script in it', () => {
@@ -108,8 +123,6 @@ test('a page that still asks does not give the answer away', () => {
 })
 
 test.describe('the drawn pages', () => {
-  // They are there after `node content/scripts/examples.ts`, which needs the renderer.
-  test.skip(!existsSync(join(folder, 'smallest.html')), 'The pages are not drawn yet')
   const dist = fileURLToPath(new URL('./real/dist', import.meta.url))
 
   async function open(page: Page, file: string) {

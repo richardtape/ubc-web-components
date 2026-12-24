@@ -50,4 +50,4 @@ The list names each atom, its hydrogens, charge, and what it joins. It says a we
 Pressing atoms; reactions; a circle in benzene; groups written as CH₃ (the library then breaks the drawing); drawing by students.
 
 ## Before a release
-**A chemist looks at ten drawings.** `content/examples/molecule/for-a-chemist.html` has them. Nobody has done this yet.
+**A chemist looks at ten drawings.** `content/designs/for-a-chemist/for-a-chemist.html` has them. Nobody has done this yet.
