@@ -83,6 +83,17 @@
 <p>Set <code>words</code> in a script to change what the element says, also in another language. Write only the ones that you change.</p>
 <!-- live upload/words.html phone | A page in French -->
 <p>A part in <code>{ }</code> is filled in, such as <code>{percent}</code> or <code>{max}</code>. A name that does not exist gives a warning in the console.</p>
+<p>The most important ones to change:</p>
+<ul>
+<li><code>choose</code>, <code>more</code>, <code>remove</code> and <code>again</code> are the buttons.</li>
+<li><code>ready</code>, <code>sending</code>, <code>stored</code> and <code>notStored</code> say where a file is.</li>
+<li><code>tooLarge</code>, <code>wrongKind</code>, <code>empty</code>, <code>folder</code> and <code>tooMany</code> say why a file is refused.</li>
+<li><code>lost</code> and <code>server</code> say that sending failed. <code>large</code> is for the answer 413.</li>
+<li><code>notRemoved</code> is for a stored file that the server did not remove.</li>
+<li><code>mayStay</code> is for a file that may be on the server, when the server does not answer a <em>Remove</em>. It asks the person to press again.</li>
+<li><code>start</code>, <code>progress</code> and <code>allStored</code> are what a screen reader hears while files are sent.</li>
+</ul>
+<p>One of your words replaces ours for one file and for many. So write words that are right for both.</p>
 
 <h2 id="server">What your server must do</h2>
 <p>The page helps the person. It protects nothing, because anyone can send a post without it. So the server checks again.</p>
@@ -102,32 +113,40 @@
 <li>The same person can send the same id again, because an answer can get lost. Answer 201 again, and store nothing.</li>
 <li>Always look for the person and the id together. An id from another person must not open their file, replace it, or say that it exists.</li>
 <li>In a database, put a unique index on the person and the id. Then two tries at the same moment make one copy.</li>
+<li>The index does not protect the number of files. Lock the row of the person first, such as with <code>select … for update</code>. Then check and write in that transaction, also for <em>Remove</em> and for the larger form.</li>
 <li>Without the script, a file has no id. Make one.</li>
 </ul>
 <h3 id="remove">Remove</h3>
 <p>The post has the field <code>remove</code>, with the id. Answer 204 when the file is removed.</p>
 <p>Answer 204 also when the id is gone, or is a file of another person. In that case, remove nothing. So a second try works after a lost answer, and nobody learns about the files of others.</p>
+<p>Remember each id that a person removed, with the time, also when you had no such file. The file can still be on its way when the <em>Remove</em> arrives. Do not store a file whose post started before its <em>Remove</em>. Else a file comes back after the page said that it is gone.</p>
 <h3 id="checks">The checks</h3>
 <ul>
-<li><strong>The person</strong> is signed in, and is in this class. Take the person from your sign-in, and never from a field.</li>
+<li><strong>The person</strong> is signed in, and is in this class. The example does not check the class. Take the person from your sign-in, and never from a field.</li>
 <li><strong>The page</strong> is yours. A page on another site can post a form as the person. Look at the header <code>Sec-Fetch-Site</code>: it must be <code>same-origin</code>.</li>
 <li>If a browser does not send that header, <code>Origin</code> must be your own address. A secret token in a hidden field also works, and the element sends it with each file.</li>
 <li><strong>The time.</strong> The clock of the server decides if the work is still open. Use the time when the post started, because a large file can take minutes.</li>
+<li>So a post that starts just before the end can finish after it. The longest time for a post, 30 minutes in the example, is then extra time, for the words too.</li>
 <li><strong>The size</strong>, while the file arrives. Stop at the limit, and do not wait for the end. Limit the whole post too.</li>
 <li><strong>The number</strong> of files, and their total size, for each person.</li>
+<li><strong>Posts at the same time.</strong> The example has no limit for them. Allow two or three open posts for each person, and answer 429 to more. Else one person can fill the memory or the database with files that never end.</li>
 <li><strong>The kind</strong>, from the first bytes of the file. The name and the type that arrive are only words. A CSV has no such bytes, so check that it is text.</li>
+<li>The first bytes do not prove that a file is harmless. A file can start as a PDF and hold something else.</li>
 </ul>
 <h3 id="give">Store a file, and give it back</h3>
 <ul>
 <li>Make your own name for the stored file. Never use the name from the person as a path or an address.</li>
-<li>Give a file only to its person and to staff. For all others, answer 404, as for a file that does not exist.</li>
+<li>Give a file only to its person and to the staff of this class. For all others, answer 404, as for a file that does not exist.</li>
 <li>Send <code>Content-Disposition: attachment</code> and <code>X-Content-Type-Options: nosniff</code>. Else a file can run as a page of your app, with a script in it.</li>
+<li>Staff open files from other people. So never show a file inside a page, and never give it back without those two headers.</li>
 <li>Escape the name of a file in your HTML. It can hold a tag.</li>
 </ul>
 <h3 id="sign-in">When the sign-in ends</h3>
 <p>For a post from the script, answer 401 with words. Do not send it to a sign-in page.</p>
 <p>A sign-in on another site looks like a lost connection, because the browser hides that answer from the page. So the words for a lost connection also speak of the sign-in. After a person signs in again in a new tab, <em>Try again</em> works.</p>
-<p>Send the policy <code>connect-src 'self'</code>, or <code>default-src 'self'</code>. Never answer 307 or 308 with an address on another site: they send the file there.</p>
+<p>The address that takes files must never answer 307 or 308 with an address on another site. The browser then sends the file there, and the element cannot stop it.</p>
+<p>The policy of your app can stop it. Send <code>Content-Security-Policy</code> with <code>connect-src 'self'</code>. <code>default-src 'self'</code> is enough, when there is no other <code>connect-src</code>.</p>
+<p>Add <code>frame-ancestors 'self'</code> too. Else a page of another address can show your page in a frame, and trick a person into a press. If your app opens inside Canvas, name the address of Canvas there.</p>
 <h3 id="no-script">Without the script</h3>
 <ul>
 <li>All files come in one post, together with the form. So a limit for the whole post is then a limit for all files together. Say that limit in a <code>&lt;noscript&gt;</code>.</li>
@@ -138,7 +157,11 @@
 <h3 id="example">A server to copy</h3>
 <p>This one needs only Node. <code>files.js</code> has the rules, <code>multipart.js</code> reads the post, and <code>server.js</code> starts it.</p>
 <p>Your framework can have a parser of its own for a post with files. Use that in place of <code>multipart.js</code>, and give it the same limits. Make sure that it gives you each file while it arrives.</p>
-<p>It keeps the files in memory, so change that first. Write each piece to your database as it arrives, and remove the pieces when the post fails.</p>
+<p>Change two things before you use it:</p>
+<ul>
+<li><strong>The sign-in.</strong> The example believes any name in a cookie. Put your own sign-in there, and check the class.</li>
+<li><strong>The memory.</strong> Write each piece to your database as it arrives, and remove the pieces when the post fails. If the server stops in the middle, pieces stay. So <code>clear</code> must remove those too.</li>
+</ul>
 <p>Node ends each request after five minutes. That is too short for a large file from a slow phone, so <code>server.js</code> gives more. Look at the same limit in your proxy.</p>
 <p>It takes PDF and photos. For another kind, add its first bytes to <code>kinds</code>.</p>
 <!-- code upload/files.js -->
@@ -161,6 +184,7 @@
 <li><strong>The answer gets lost.</strong> The next try has the same <code>upload-id</code>, so there is one copy.</li>
 <li><strong>One file fails.</strong> The files that are stored stay stored, and do not go again. The page does not go to <code>next</code>, and the form does not go.</li>
 <li><strong>The person leaves</strong> while a file is on its way. The browser asks first.</li>
+<li><strong>The server does not answer a <em>Remove</em>.</strong> For a file that may be stored, the page says so. A second press takes it off the list. The server can still have it, so your server must clear files that no form took.</li>
 <li><strong>The person closes the page.</strong> The files that are not stored are gone from the page. The stored ones are in your list the next time.</li>
 </ul>
 

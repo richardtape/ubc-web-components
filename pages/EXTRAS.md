@@ -17,14 +17,14 @@ To use an extra, write its tag in the page. Write nothing more:
 - After an update of the package, a browser can still have the old `ubc.js`. Then only the words inside a new extra show, until the person loads the page again.
 
 ## ubc-upload
-Takes files from people. Do not use it for files that stay in the browser.
+Takes files. Do not use it for files that stay in the browser. Put it in a multipart post form with a button.
 
-<!-- part upload/smallest.html | <form | </form> -->
+<!-- part upload/smallest.html | <ubc-upload | </ubc-upload> -->
 
-- Server: check person, size and kind. 201 is stored, 204 is removed, else 4xx with `{ "error": "words" }`. Same upload-id again: 201, no copy.
-- Stored files: a `<ul>`. Each `<li>` has data-file="upload-id" and a button named "remove".
-- `max-files`, `max-mb`: limits.
-- `layout`: "list", "sheets", "line", or "places" with a `<div>` per input.
-- `next`: next page. `to`: files of a larger form. `at-once`: sends when chosen. `clean-photos`: no hidden details.
-- `files`: not stored. `words`: your own.
-- `ubc-files`: `{ files }`. `ubc-uploaded`: `{ stored }`.
+- Server: first read "What your server must do" in the docs. Person: from the sign-in. Refuse posts from other sites. Check time, number, size, kind.
+- 201: stored. 204: removed. Else 4xx, `{ "error": "words" }`. Same upload-id from the same person: 201, no copy. Look up ids only in that person's files.
+- Give a file only to its person and staff, as an attachment.
+- Stored: `<ul>` of `<li>`, data-file="upload-id", button named "remove".
+- `max-files`, `max-mb`, `next`. `to`: for a larger form. `at-once`, `clean-photos`.
+- `layout`: "list", "sheets", "line", "places".
+- `files`, `words`; events `ubc-files`, `ubc-uploaded`.
