@@ -32,6 +32,7 @@
 <li><a href="ubc-message.html">ubc-message</a></li>
 <li><a href="ubc-choice.html">ubc-choice</a></li>
 <li><a href="ubc-writing.html">ubc-writing</a></li>
+<li><a href="ubc-timer.html">ubc-timer</a></li>
 </ul>
 </div>
 <article>
@@ -486,6 +487,12 @@
 <tr><th scope="row"><code>--ubc-chart-words-inset</code></th><td>The space between the words and each end of the track.</td><td><code>max(0.8em, 1rem)</code></td></tr>
 <tr><th scope="row"><code>--ubc-chart-label-weight</code></th><td>The weight of a label.</td><td><code>650</code></td></tr>
 <tr><th scope="row"><code>--ubc-chart-count-weight</code></th><td>The weight of a number.</td><td><code>800</code></td></tr>
+<tr><th scope="row"><code>--ubc-timer-size</code></th><td>The size of the figures of ubc-timer, and of &quot;Time is up&quot;.</td><td><code>1.875rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-timer-weight</code></th><td>The weight of the figures, as a number. In the last minute it is 100 more.</td><td><code>750</code></td></tr>
+<tr><th scope="row"><code>--ubc-timer-background</code></th><td>The background of the strip.</td><td><code>var(--ubc-color-page)</code></td></tr>
+<tr><th scope="row"><code>--ubc-timer-text</code></th><td>The figures, the words, the button and the focus ring in the strip.</td><td><code>var(--ubc-color-text)</code></td></tr>
+<tr><th scope="row"><code>--ubc-timer-line</code></th><td>The line that is as long as the time that is left.</td><td><code>var(--ubc-color-action)</code></td></tr>
+<tr><th scope="row"><code>--ubc-timer-line-size</code></th><td>The thickness of that line. In the last minute it is 1.5 times this. Use 0px for no line. Write the unit.</td><td><code>0.5rem</code></td></tr>
 <tr><th scope="row"><code>--ubc-choice-background</code></th><td>The background of a choice.</td><td><code>var(--ubc-color-surface)</code></td></tr>
 <tr><th scope="row"><code>--ubc-choice-edge</code></th><td>The edge of a choice.</td><td><code>var(--ubc-control-edge, var(--ubc-color-control))</code></td></tr>
 <tr><th scope="row"><code>--ubc-choice-edge-width</code></th><td>Its thickness. Four values set each side: 0 0 1px 0 is a line below.</td><td><code>var(--ubc-control-edge-width, 2px)</code></td></tr>
@@ -517,6 +524,7 @@
 <tbody>
 <tr><th scope="row"><code>--ubc-stage-size</code></th><td>Read only. The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies.</td><td><code>var(--ubc-text-m)</code></td></tr>
 <tr><th scope="row"><code>--ubc-table-name-size</code></th><td>Read only. The greatest width of the names of the rows in ubc-table with the attribute wide.</td><td><code>none</code></td></tr>
+<tr><th scope="row"><code>--ubc-timer-room</code></th><td>Read only. The height at the top of the page that the strip of ubc-timer covers, and a little more. The page keeps it free for what gets the focus.</td><td><code>auto</code></td></tr>
 <tr><th scope="row"><code>--ubc-table-box-size</code></th><td>Read only. The width of the box that a table scrolls in, for its caption.</td><td><code>100%</code></td></tr>
 </tbody>
 </table></ubc-table>

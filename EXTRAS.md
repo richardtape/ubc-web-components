@@ -2,7 +2,7 @@
 
 An extra is an element that few pages need. It has a script of its own, so other pages do not load it. Read this after `SKILL.md`.
 
-This version has no extras.
+This version has `ubc-timer`.
 
 When nothing here is right for your need, use ordinary HTML. `theme.css` gives it the look.
 

@@ -1,0 +1,941 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ubc-timer, UBC Web Components</title>
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<ubc-app layout="side" name="UBC Web Components">
+<div slot="nav">
+<h2>Guides</h2>
+<ul>
+<li><a href="index.html">Start</a></li>
+<li><a href="app.html">A whole app</a></li>
+<li><a href="look.html">The look</a></li>
+<li><a href="themes.html">Your own colours</a></li>
+<li><a href="accessibility.html">Accessibility</a></li>
+</ul>
+</div>
+<div slot="nav">
+<h2>Elements</h2>
+<ul>
+<li><a href="ubc-app.html">ubc-app</a></li>
+<li><a href="ubc-stage.html">ubc-stage</a></li>
+<li><a href="ubc-chart.html">ubc-chart</a></li>
+<li><a href="ubc-cards.html">ubc-cards</a></li>
+<li><a href="ubc-table.html">ubc-table</a></li>
+<li><a href="ubc-message.html">ubc-message</a></li>
+<li><a href="ubc-choice.html">ubc-choice</a></li>
+<li><a href="ubc-writing.html">ubc-writing</a></li>
+<li><a href="ubc-timer.html">ubc-timer</a></li>
+</ul>
+</div>
+<article>
+<h1>ubc-timer</h1>
+<p class="lead">A clock for a class activity or a quiz, with the same rules for everyone. It shows the time that the server gives it.</p>
+<h2 id="not">When not to use it</h2>
+<ul>
+<li>Do not set a limit that the activity does not need. A limit is hard for many people.</li>
+<li>Do not use it for a closing date some days away. Write the date in words.</li>
+<li>Do not use it as a stopwatch. It only counts down.</li>
+<li>Do not use it to close work. The server does that, and the timer only says that the time is up.</li>
+</ul>
+<h2 id="closes">First ask: does anything close?</h2>
+<p>A clock for the room that ends in “Time is up”, while the page still takes answers, sets no time limit. Use this first.</p>
+<p>When something does close, one of these six must be true. They come from <a href="https://www.w3.org/TR/WCAG22/#timing-adjustable">WCAG 2.2, Timing Adjustable</a>.</p>
+<ubc-table><table aria-labelledby="closes">
+<thead><tr><th scope="col">Case</th><th scope="col">When it is true</th><th scope="col">What you do</th></tr></thead>
+<tbody>
+<tr><th scope="row">Turn off</th><td>The person can turn the limit off before they meet it.</td><td>Give a form on the page before: “No time limit”.</td></tr>
+<tr><th scope="row">Adjust</th><td>Before they meet it, the person can make it ten times longer, or more.</td><td>Give the same form, with a number.</td></tr>
+<tr><th scope="row">Extend (use this one)</th><td>The page warns. The person has 20 seconds or more to get more time with one action, ten times or more.</td><td>Put a button for more time inside the timer.</td></tr>
+<tr><th scope="row">Real time</th><td>The limit is a required part of a live event, and no other way is possible.</td><td>Write <code>exception="live"</code>.</td></tr>
+<tr><th scope="row">Essential</th><td>The limit is essential, and a longer one would make the activity invalid.</td><td>Write <code>exception="essential"</code>. Give staff a page for extra time.</td></tr>
+<tr><th scope="row">20 hours</th><td>The limit is longer than 20 hours.</td><td>Nothing.</td></tr>
+</tbody>
+</table></ubc-table>
+<p>“It is simpler” and “it is fairer” are not reasons for an exception. A weekly quiz at home is not a live event.</p>
+<p>Off a stage, a timer with no form, no <code>data-ubc-more</code> button and no <code>exception</code> warns you in the console. Write <code>exception="open"</code> when nothing closes.</p>
+<h2 id="smallest">The smallest example</h2>
+<section class="example">
+<h3>Five minutes to talk</h3>
+<div class="live stage"><iframe src="examples/timer/smallest.html" title="Example: Five minutes to talk" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/timer/smallest.html">Open this example alone</a></p>
+<figure class="code">
+<figcaption><span>smallest.html</span> <button type="button" class="quiet" data-copy="code-1" aria-label="Copy smallest.html" hidden>Copy</button></figcaption>
+<pre><code id="code-1">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Talk in pairs, projector&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-stage&gt;
+    &lt;ubc-timer slot=&quot;timer&quot; now=&quot;2027-01-14T18:00:00Z&quot; ends=&quot;2027-01-14T18:05:00Z&quot; total=&quot;300&quot;&gt;&lt;p&gt;Talk until 11:05 am.&lt;/p&gt;&lt;/ubc-timer&gt;
+    &lt;h1 slot=&quot;title&quot;&gt;Why can a warmer ocean hold less carbon dioxide?&lt;/h1&gt;
+  &lt;/ubc-stage&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</section>
+
+<!--
+  The dates in the examples are fixed, and they still work on any day. `now` and `ends` both come from the server,
+  and only the difference between them counts.
+-->
+<p>Write <code>ends</code>, the end of the time, and <code>now</code>, the server’s time when it made the page. So a wrong clock on a laptop changes nothing.</p>
+<p>Write <code>total</code>, the whole time in seconds. Inside the element, write the end in words. People see those words before the script loads.</p>
+<p>Send each page that has <code>now</code> in it with <code>Cache-Control: no-store</code>. A kept copy shows an old time.</p>
+<h2 id="looks">The three looks</h2>
+<p>Choose with <code>look</code>. The HTML inside stays the same.</p>
+<ul>
+<li><code>clock</code>: large figures. It is the default on a stage, and it suits a loud room.</li>
+<li><code>line</code>: a line that gets shorter, with the figures. It is the default off a stage.</li>
+<li><code>sentence</code>: the time in a sentence, such as “4:12 left.” It is the quietest look.</li>
+</ul>
+<section class="example">
+<h3>A line across the top</h3>
+<div class="live stage"><iframe src="examples/timer/line.html" title="Example: A line across the top" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/timer/line.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>line.html</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy line.html" hidden>Copy</button></figcaption>
+<pre><code id="code-2">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Talk in pairs, the time as a line&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-stage&gt;
+    &lt;ubc-timer slot=&quot;timer&quot; look=&quot;line&quot; now=&quot;2027-01-14T18:00:00Z&quot; ends=&quot;2027-01-14T18:05:00Z&quot; total=&quot;300&quot;&gt;&lt;p&gt;Talk until 11:05 am.&lt;/p&gt;&lt;/ubc-timer&gt;
+    &lt;h1 slot=&quot;title&quot;&gt;Why can a warmer ocean hold less carbon dioxide?&lt;/h1&gt;
+    &lt;ol&gt;
+      &lt;li&gt;What happens to the gas in a warm bottle of soda?&lt;/li&gt;
+      &lt;li&gt;What does that mean for the air above a warmer ocean?&lt;/li&gt;
+      &lt;li&gt;Does this make the warming larger or smaller?&lt;/li&gt;
+    &lt;/ol&gt;
+    &lt;p slot=&quot;aside&quot;&gt;Join at &lt;strong&gt;poll.example.ca&lt;/strong&gt;&lt;/p&gt;
+    &lt;p slot=&quot;aside&quot;&gt;Code &lt;code&gt;KMPT&lt;/code&gt;&lt;/p&gt;
+  &lt;/ubc-stage&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>A sentence below the question</h3>
+<div class="live stage"><iframe src="examples/timer/sentence.html" title="Example: A sentence below the question" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/timer/sentence.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>sentence.html</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy sentence.html" hidden>Copy</button></figcaption>
+<pre><code id="code-3">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Talk in pairs, the time as a sentence&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-stage&gt;
+    &lt;ubc-timer slot=&quot;timer&quot; look=&quot;sentence&quot; now=&quot;2027-01-14T18:00:00Z&quot; ends=&quot;2027-01-14T18:05:00Z&quot; total=&quot;300&quot;&gt;&lt;p&gt;Talk until 11:05 am.&lt;/p&gt;&lt;/ubc-timer&gt;
+    &lt;h1 slot=&quot;title&quot;&gt;Why can a warmer ocean hold less carbon dioxide?&lt;/h1&gt;
+    &lt;ol&gt;
+      &lt;li&gt;What happens to the gas in a warm bottle of soda?&lt;/li&gt;
+      &lt;li&gt;What does that mean for the air above a warmer ocean?&lt;/li&gt;
+      &lt;li&gt;Does this make the warming larger or smaller?&lt;/li&gt;
+    &lt;/ol&gt;
+    &lt;p slot=&quot;aside&quot;&gt;Join at &lt;strong&gt;poll.example.ca&lt;/strong&gt;&lt;/p&gt;
+    &lt;p slot=&quot;aside&quot;&gt;Code &lt;code&gt;KMPT&lt;/code&gt;&lt;/p&gt;
+  &lt;/ubc-stage&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<h2 id="stage">Where it goes on a stage</h2>
+<p>Write <code>slot="timer"</code> on the timer, inside <a href="ubc-stage.html">ubc-stage</a>. The look sets the place.</p>
+<ul>
+<li><code>clock</code> stands in a column at the side, above what is in <code>slot="side"</code>.</li>
+<li><code>line</code> goes across the top, over the full width.</li>
+<li><code>sentence</code> goes below the question.</li>
+</ul>
+<p>At the end, a stage shows large words. Write <code>finish="quiet"</code> to keep them small, where the clock was.</p>
+<section class="example">
+<h3>A question, three prompts and the way to join</h3>
+<div class="live stage"><iframe src="examples/timer/projector.html" title="Example: A question, three prompts and the way to join" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/timer/projector.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>projector.html</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy projector.html" hidden>Copy</button></figcaption>
+<pre><code id="code-4">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Talk in pairs, projector with the way to join&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;ask.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-stage&gt;
+    &lt;ubc-timer slot=&quot;timer&quot; data-time=&quot;/time&quot; now=&quot;2027-01-14T18:00:00Z&quot; ends=&quot;2027-01-14T18:05:00Z&quot; total=&quot;300&quot;&gt;&lt;p&gt;Talk until 11:05 am.&lt;/p&gt;&lt;/ubc-timer&gt;
+    &lt;h1 slot=&quot;title&quot;&gt;Why can a warmer ocean hold less carbon dioxide?&lt;/h1&gt;
+    &lt;ol&gt;
+      &lt;li&gt;What happens to the gas in a warm bottle of soda?&lt;/li&gt;
+      &lt;li&gt;What does that mean for the air above a warmer ocean?&lt;/li&gt;
+      &lt;li&gt;Does this make the warming larger or smaller?&lt;/li&gt;
+    &lt;/ol&gt;
+    &lt;p slot=&quot;aside&quot;&gt;Join at &lt;strong&gt;poll.example.ca&lt;/strong&gt;&lt;/p&gt;
+    &lt;p slot=&quot;aside&quot;&gt;Code &lt;code&gt;KMPT&lt;/code&gt;&lt;/p&gt;
+  &lt;/ubc-stage&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>ask.js</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy ask.js" hidden>Copy</button></figcaption>
+<pre><code id="code-5">// The timer asks for the server's time when the page shows again, comes back from memory, or the computer wakes.
+// Name an address of your app on the timer, such as data-time=&quot;/time&quot;. It answers with the time that this timer shows.
+addEventListener('ubc-time-ask', async ({ target }) =&gt; {
+  const from = target.dataset.time
+  if (!from) return
+  try {
+    const answer = await fetch(from, { cache: 'no-store' })
+    if (answer.ok) target.time = await answer.json()
+  } catch {} // with no answer, the timer goes on alone
+})</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>Time to talk, beside the answers</h3>
+<div class="live stage"><iframe src="examples/timer/chart.html" title="Example: Time to talk, beside the answers" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/timer/chart.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>chart.html</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy chart.html" hidden>Copy</button></figcaption>
+<pre><code id="code-6">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Time to talk beside the answers, projector&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-stage&gt;
+    &lt;ubc-timer slot=&quot;timer&quot; now=&quot;2027-01-14T18:00:00Z&quot; ends=&quot;2027-01-14T18:02:00Z&quot; total=&quot;120&quot;&gt;&lt;p&gt;Talk until 11:02 am.&lt;/p&gt;&lt;/ubc-timer&gt;
+    &lt;h1 slot=&quot;title&quot;&gt;Which gas contributes most to Earth’s natural greenhouse effect?&lt;/h1&gt;
+    &lt;p slot=&quot;title&quot;&gt;Talk with your neighbour, then vote again&lt;/p&gt;
+
+    &lt;ubc-chart&gt;
+      &lt;table&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Water vapour&lt;/th&gt;&lt;td&gt;11&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Carbon dioxide&lt;/th&gt;&lt;td&gt;9&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Methane&lt;/th&gt;&lt;td&gt;3&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Ozone&lt;/th&gt;&lt;td&gt;1&lt;/td&gt;&lt;/tr&gt;
+      &lt;/table&gt;
+    &lt;/ubc-chart&gt;
+
+    &lt;p slot=&quot;aside&quot;&gt;Join at &lt;strong&gt;poll.example.ca&lt;/strong&gt;&lt;/p&gt;
+    &lt;p slot=&quot;aside&quot;&gt;Code &lt;code&gt;KMPT&lt;/code&gt;&lt;/p&gt;
+  &lt;/ubc-stage&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>A break</h3>
+<div class="live stage"><iframe src="examples/timer/alone.html" title="Example: A break" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/timer/alone.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>alone.html</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy alone.html" hidden>Copy</button></figcaption>
+<pre><code id="code-7">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;A break, projector&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-stage&gt;
+    &lt;h1 slot=&quot;title&quot;&gt;Break&lt;/h1&gt;
+    &lt;ubc-timer slot=&quot;timer&quot; now=&quot;2027-01-14T18:00:00Z&quot; ends=&quot;2027-01-14T18:10:00Z&quot; total=&quot;600&quot;&gt;&lt;p&gt;We start again at 11:10 am.&lt;/p&gt;&lt;/ubc-timer&gt;
+  &lt;/ubc-stage&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<h2 id="pause">Pause, and add a minute</h2>
+<p>The buttons are yours. Each one posts a form, and the server changes the time. The timer cannot pause itself.</p>
+<p>For a paused time, the server writes <code>left</code>, the seconds that are left, and no <code>ends</code>.</p>
+<section class="example">
+<h3>A paused time</h3>
+<div class="live stage"><iframe src="examples/timer/paused.html" title="Example: A paused time" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/timer/paused.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>paused.html</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy paused.html" hidden>Copy</button></figcaption>
+<pre><code id="code-8">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Talk in pairs, the time paused&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-stage&gt;
+    &lt;ubc-timer slot=&quot;timer&quot; left=&quot;252&quot; total=&quot;300&quot;&gt;&lt;p&gt;Paused, with 4:12 left.&lt;/p&gt;&lt;/ubc-timer&gt;
+    &lt;h1 slot=&quot;title&quot;&gt;Why can a warmer ocean hold less carbon dioxide?&lt;/h1&gt;
+    &lt;ol&gt;
+      &lt;li&gt;What happens to the gas in a warm bottle of soda?&lt;/li&gt;
+      &lt;li&gt;What does that mean for the air above a warmer ocean?&lt;/li&gt;
+      &lt;li&gt;Does this make the warming larger or smaller?&lt;/li&gt;
+    &lt;/ol&gt;
+    &lt;p slot=&quot;aside&quot;&gt;Join at &lt;strong&gt;poll.example.ca&lt;/strong&gt;&lt;/p&gt;
+    &lt;p slot=&quot;aside&quot;&gt;Code &lt;code&gt;KMPT&lt;/code&gt;&lt;/p&gt;
+  &lt;/ubc-stage&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>The presenter’s page</h3>
+<div class="live wide"><iframe src="examples/timer/presenter.html" title="Example: The presenter’s page" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/timer/presenter.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>presenter.html</span> <button type="button" class="quiet" data-copy="code-9" aria-label="Copy presenter.html" hidden>Copy</button></figcaption>
+<pre><code id="code-9">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;A clock for the class, the presenter’s page&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;presenter.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Live poll&quot; person=&quot;Ada Lee&quot; sign-out=&quot;presenter.html&quot;&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;presenter.html&quot; aria-current=&quot;page&quot;&gt;This class&lt;/a&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;presenter.html?page=question-sets&quot;&gt;Question sets&lt;/a&gt;
+
+    &lt;h1&gt;Why can a warmer ocean hold less carbon dioxide?&lt;/h1&gt;
+    &lt;p&gt;Talk in pairs. 14 of 24 people have answered.&lt;/p&gt;
+
+    &lt;!-- /room/clock is the route in server.js. --&gt;
+    &lt;form id=&quot;start&quot; method=&quot;post&quot; action=&quot;/room/clock&quot;&gt;
+      &lt;p&gt;&lt;label&gt;Minutes to talk &lt;input name=&quot;minutes&quot; type=&quot;number&quot; min=&quot;1&quot; max=&quot;60&quot; value=&quot;5&quot; required&gt;&lt;/label&gt;&lt;/p&gt;
+      &lt;ubc-choice name=&quot;finish&quot;&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;When the time is up, the class sees&lt;/legend&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;finish&quot; value=&quot;large&quot; checked&gt; Large words &lt;small&gt;The question gets smaller&lt;/small&gt;&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;finish&quot; value=&quot;quiet&quot;&gt; Quiet words &lt;small&gt;Where the clock was&lt;/small&gt;&lt;/label&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-choice&gt;
+      &lt;button name=&quot;do&quot; value=&quot;start&quot;&gt;Start the timer&lt;/button&gt;
+    &lt;/form&gt;
+
+    &lt;!-- Your server writes this in place of the form, after the start. A clock for the class closes nothing. --&gt;
+    &lt;ubc-timer exception=&quot;open&quot; now=&quot;2027-01-14T18:00:00Z&quot; ends=&quot;2027-01-14T18:05:00Z&quot; total=&quot;300&quot; hidden&gt;
+      &lt;p&gt;The class sees this clock on the projector.&lt;/p&gt;
+      &lt;!-- While the clock is paused, your server writes value=&quot;go&quot; and “Go on” on the first button. --&gt;
+      &lt;form method=&quot;post&quot; action=&quot;/room/clock&quot;&gt;
+        &lt;button name=&quot;do&quot; value=&quot;pause&quot;&gt;Pause&lt;/button&gt;
+        &lt;button class=&quot;quiet&quot; name=&quot;do&quot; value=&quot;add&quot;&gt;Add a minute&lt;/button&gt;
+        &lt;button class=&quot;quiet&quot; name=&quot;do&quot; value=&quot;end&quot;&gt;End now&lt;/button&gt;
+      &lt;/form&gt;
+    &lt;/ubc-timer&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>presenter.js</span> <button type="button" class="quiet" data-copy="code-10" aria-label="Copy presenter.js" hidden>Copy</button></figcaption>
+<pre><code id="code-10">// This page has no server, so this script does what a server does. In your app each form posts, the server changes
+// the clock for the class, and the page comes back, or a script sets `time` to what the server answers.
+const start = document.querySelector('#start')
+const timer = document.querySelector('ubc-timer')
+const pause = timer.querySelector('[value=&quot;pause&quot;]')
+/** In ms. `left` is set while the clock is paused, and `end` while it runs. */
+let total, end, left
+
+const rest = () =&gt; left ?? Math.max(0, end - Date.now())
+
+function show() {
+  pause.textContent = left === undefined ? 'Pause' : 'Go on'
+  pause.value = left === undefined ? 'pause' : 'go'
+  total = Math.max(total, rest())
+  timer.time = {
+    now: new Date().toISOString(),
+    ...(left === undefined ? { ends: new Date(end).toISOString() } : { left: left / 1000 }),
+    total: total / 1000,
+  }
+}
+
+start.addEventListener('submit', (event) =&gt; {
+  event.preventDefault()
+  total = start.elements.minutes.value * 60_000
+  end = Date.now() + total
+  left = undefined
+  // Your server also gives `start.elements.finish.value` to the projector page, as the `finish` of its timer.
+  start.hidden = true
+  timer.hidden = false
+  show()
+  pause.focus()
+})
+
+timer.addEventListener('submit', (event) =&gt; {
+  event.preventDefault()
+  const action = event.submitter.value
+  if (action === 'add') {
+    if (left === undefined) end = Date.now() + rest() + 60_000
+    else left += 60_000
+  } else if (action === 'end') {
+    end = Date.now()
+    left = undefined
+  } else if (action === 'go') {
+    end = Date.now() + left
+    left = undefined
+  } else if (rest()) {
+    left = rest()
+  }
+  show()
+})</code></pre>
+</figure>
+</details>
+</section>
+
+<p>A script can set all of the time at once, with the property <code>time</code>. When the new end is later, the timer says so for 4 seconds.</p>
+<p>The timer sends <code>ubc-time-ask</code> when the page shows again or the computer wakes. These lines answer it. With no answer, the timer goes on alone.</p>
+<figure class="code">
+<figcaption><span>ask.js</span> <button type="button" class="quiet" data-copy="code-11" aria-label="Copy ask.js" hidden>Copy</button></figcaption>
+<pre><code id="code-11">// The timer asks for the server's time when the page shows again, comes back from memory, or the computer wakes.
+// Name an address of your app on the timer, such as data-time=&quot;/time&quot;. It answers with the time that this timer shows.
+addEventListener('ubc-time-ask', async ({ target }) =&gt; {
+  const from = target.dataset.time
+  if (!from) return
+  try {
+    const answer = await fetch(from, { cache: 'no-store' })
+    if (answer.ok) target.time = await answer.json()
+  } catch {} // with no answer, the timer goes on alone
+})</code></pre>
+</figure>
+
+<p>Write the address in <code>data-time</code> on the timer. Without it, the lines ask nothing.</p>
+<p>The address must answer with the time that the timer shows. For a quiz, that is the person’s own end, such as <code>/quiz/3/time</code>.</p>
+<h2 id="more">A time limit, and more time</h2>
+<p>Put the button for more time inside the timer. Write <code>data-ubc-more</code> on it. Show it from the start, not only at a warning.</p>
+<p>The words that a person wrote must still be there after the press. So the button sends the form of the answers:</p>
+<ol>
+<li>Put the timer inside the form of the answers.</li>
+<li>Write <code>formaction</code> on the button, with the address for more time.</li>
+<li>Write <code>formnovalidate</code> on it, so a missing answer does not stop it.</li>
+<li>Make <code>&lt;button hidden&gt;&lt;/button&gt;</code> the first thing in the form. Then Enter in a field sends the answers.</li>
+<li>On the server, keep the answers from that post.</li>
+<li>Write them into the page again.</li>
+</ol>
+<p>Escape the words of people in the HTML that your server writes. <a href="app.html#escape">The server of the whole app</a> shows how.</p>
+<p>Words with <code>slot="up"</code> and <code>hidden</code> show only after the end. At the end, the timer sends nothing and locks nothing.</p>
+<section class="example">
+<h3>A quiz with a limit of 30 minutes</h3>
+<div class="live phone"><iframe src="examples/timer/quiz.html" title="Example: A quiz with a limit of 30 minutes" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/timer/quiz.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>quiz.html</span> <button type="button" class="quiet" data-copy="code-12" aria-label="Copy quiz.html" hidden>Copy</button></figcaption>
+<pre><code id="code-12">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Week 3, Weekly quiz with a time limit&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;ask.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Weekly quiz&quot; person=&quot;Sam Ortiz&quot;&gt;
+    &lt;h1&gt;Week 3: Climate feedbacks&lt;/h1&gt;
+    &lt;!-- In your app, post the answers to /quiz/3, and the button for more time to /quiz/3/more-time. --&gt;
+    &lt;form method=&quot;post&quot; action=&quot;quiz.html&quot;&gt;
+      &lt;!-- Enter in a field presses the first button of the form. This one sends the answers, and not “more time”. --&gt;
+      &lt;button hidden&gt;&lt;/button&gt;
+      &lt;ubc-timer data-time=&quot;/quiz/3/time&quot; now=&quot;2027-01-14T17:35:00Z&quot; ends=&quot;2027-01-14T18:05:00Z&quot; total=&quot;1800&quot;&gt;
+        &lt;p&gt;Your time ends at 11:05 am.&lt;/p&gt;
+        &lt;!-- The button is in the form of the answers, so the words that the person wrote go with it. --&gt;
+        &lt;button class=&quot;quiet&quot; formaction=&quot;quiz.html&quot; formnovalidate data-ubc-more&gt;Get 10 more minutes&lt;/button&gt;
+        &lt;p slot=&quot;up&quot; hidden&gt;Send your answers now. Everything you wrote is still here.&lt;/p&gt;
+      &lt;/ubc-timer&gt;
+      &lt;ubc-choice name=&quot;gas&quot; required&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;Which gas contributes most to Earth’s natural greenhouse effect?&lt;/legend&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;gas&quot; value=&quot;water&quot;&gt; Water vapour&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;gas&quot; value=&quot;carbon-dioxide&quot;&gt; Carbon dioxide&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;gas&quot; value=&quot;methane&quot;&gt; Methane&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;gas&quot; value=&quot;ozone&quot;&gt; Ozone&lt;/label&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-choice&gt;
+      &lt;ubc-choice name=&quot;ice&quot; required&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;What happens when sea ice melts?&lt;/legend&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;ice&quot; value=&quot;more&quot;&gt; The sea takes in more sunlight&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;ice&quot; value=&quot;less&quot;&gt; The sea takes in less sunlight&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;ice&quot; value=&quot;same&quot;&gt; Nothing changes&lt;/label&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-choice&gt;
+      &lt;ubc-writing name=&quot;example&quot; max=&quot;300&quot;&gt;
+        &lt;label&gt;
+          Describe one feedback that you can see in British Columbia.
+          &lt;textarea name=&quot;example&quot; required&gt;&lt;/textarea&gt;
+        &lt;/label&gt;
+      &lt;/ubc-writing&gt;
+      &lt;button&gt;Send answers&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>ask.js</span> <button type="button" class="quiet" data-copy="code-13" aria-label="Copy ask.js" hidden>Copy</button></figcaption>
+<pre><code id="code-13">// The timer asks for the server's time when the page shows again, comes back from memory, or the computer wakes.
+// Name an address of your app on the timer, such as data-time=&quot;/time&quot;. It answers with the time that this timer shows.
+addEventListener('ubc-time-ask', async ({ target }) =&gt; {
+  const from = target.dataset.time
+  if (!from) return
+  try {
+    const answer = await fetch(from, { cache: 'no-store' })
+    if (answer.ok) target.time = await answer.json()
+  } catch {} // with no answer, the timer goes on alone
+})</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>90 seconds for one question</h3>
+<div class="live phone"><iframe src="examples/timer/question.html" title="Example: 90 seconds for one question" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/timer/question.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>question.html</span> <button type="button" class="quiet" data-copy="code-14" aria-label="Copy question.html" hidden>Copy</button></figcaption>
+<pre><code id="code-14">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Question 3 of 8, Class quiz&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Class quiz&quot; person=&quot;Sam Ortiz&quot;&gt;
+    &lt;h1&gt;Question 3 of 8&lt;/h1&gt;
+    &lt;!-- `exception` is &quot;live&quot; only because both are true: the question is a required part of a live event, and no alternative
+         is possible. Do not stretch it. If a person could answer later or with more time, give a button for more time. --&gt;
+    &lt;ubc-timer now=&quot;2027-01-14T18:18:30Z&quot; ends=&quot;2027-01-14T18:20:00Z&quot; total=&quot;90&quot; exception=&quot;live&quot;&gt;
+      &lt;p&gt;This question closes at 11:20 am.&lt;/p&gt;
+    &lt;/ubc-timer&gt;
+    &lt;form method=&quot;post&quot; action=&quot;question.html&quot;&gt;
+      &lt;ubc-choice name=&quot;ice&quot; required&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;What happens when sea ice melts?&lt;/legend&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;ice&quot; value=&quot;more&quot;&gt; The sea takes in more sunlight&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;ice&quot; value=&quot;less&quot;&gt; The sea takes in less sunlight&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;ice&quot; value=&quot;same&quot;&gt; Nothing changes&lt;/label&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-choice&gt;
+      &lt;button&gt;Send answer&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<h2 id="server">What the server does</h2>
+<p>These Express routes follow each rule. They keep everything in memory, so use your database in their place.</p>
+<ul>
+<li>Use <code>express.urlencoded({ extended: false })</code> before them.</li>
+<li>Set <code>request.person</code> from your sign-in, with <code>id</code>, <code>name</code> and <code>isStaff</code>.</li>
+<li>Keep what you save by <code>id</code>, because two people can have one name.</li>
+<li>Give the routes <code>isStudent(id)</code>, so extra time goes to a real person. It can be async.</li>
+<li>Give them <code>fields</code>. The list must hold each field of the quiz.</li>
+<li>A field that is not in the list is not saved, and the console names it.</li>
+<li>Where a quiz has a fixed time, give them <code>moreTime: false</code>.</li>
+<li>Write the views <code>quiz</code>, <code>projector</code> and <code>presenter</code>.</li>
+<li>In each view, escape the words of people.</li>
+<li>Protect each post as you protect your other forms.</li>
+</ul>
+<figure class="code">
+<figcaption><span>server.js</span> <button type="button" class="quiet" data-copy="code-15" aria-label="Copy server.js" hidden>Copy</button></figcaption>
+<pre><code id="code-15">// The server's part of a timed quiz and of a clock for the class, for Express. Use `express.urlencoded({ extended: false })`
+// before these routes, and set `request.person` from your sign-in: { id, name, isStaff }. All that is kept has the `id` as
+// its key, as text, because two people can have one name. `isStudent(id)` gets the id as text, and it can be async. It says
+// whether your app has a student with that id. `fields` must hold the name of each field of the quiz. Only those are saved.
+// It keeps everything in memory. Keep it in your database, and make each change there one atomic update.
+
+const minute = 60_000
+/** Answers that arrive this long after the end are still on time. */
+const grace = 15_000
+
+const clockTime = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Vancouver', hour: 'numeric', minute: '2-digit' })
+/** &quot;11:05 am&quot;, on the clock of the class. */
+const timeInWords = (ms) =&gt; clockTime.format(ms).replace(/\s?([AP])M/, (_, half) =&gt; ` ${half.toLowerCase()}m`)
+const iso = (ms) =&gt; new Date(ms).toISOString()
+
+export function timerRoutes(app, { isStudent, fields, limit = 30 * minute, moreTime = true, clock = Date.now }) {
+  if (!Array.isArray(fields) || !fields.length) {
+    throw new Error('timerRoutes needs `fields`, the names of your quiz\u2019s own fields, such as [\'gas\', \'ice\', \'example\'].')
+  }
+  /** Fields that came in a post and are not in `fields`. Each is said once, so that you see it at the first try. */
+  const unknown = new Set()
+  /** The quiz of each person, by id. */
+  const quizzes = new Map()
+  /** The extra time of each person: 1.5 or 2 times the limit, or 0 for no limit. It is never sent to another person. */
+  const factors = new Map()
+  /** The clock for the class. It has `end` while it runs, and `left` while it is paused. */
+  let room = { total: 5 * minute, left: 5 * minute, finish: 'large' }
+
+  const quizOf = (person) =&gt; {
+    const id = String(person.id)
+    const { name } = person
+    if (!quizzes.has(id)) quizzes.set(id, { name, opened: clock(), presses: 0, pressed: 0, saved: [] })
+    return quizzes.get(id)
+  }
+  /** This person's own time. The end is worked out each time, so a change of extra time counts at once. */
+  const timeOf = (person) =&gt; {
+    const { opened, presses } = quizOf(person)
+    const factor = factors.get(String(person.id)) ?? 1
+    if (!factor) return undefined // no limit
+    const total = limit * factor + presses * 10 * minute
+    return { total, end: opened + total }
+  }
+  const isLate = (time) =&gt; !!time &amp;&amp; clock() &gt; time.end + grace
+  const hasWords = ({ answers }) =&gt; Object.values(answers).flat().some((words) =&gt; words.trim())
+  /** Each version with words is kept, and each quiz that is sent, also a blank one. A blank one takes no words away.
+   *  `late` is fixed when the words are saved: extra time that is given later does not change it. */
+  const save = (quiz, body, sent, late) =&gt; {
+    for (const name of Object.keys(body)) {
+      if (fields.includes(name) || unknown.has(name) || unknown.size &gt;= 20) continue
+      unknown.add(name)
+      console.error(`timerRoutes: a post has the field ${JSON.stringify(name)}, which is not in \`fields\`. It is not saved.`)
+    }
+    const answers = Object.fromEntries(fields.filter((name) =&gt; Object.hasOwn(body, name)).map((name) =&gt; [name, body[name]]))
+    if (sent || hasWords({ answers })) quiz.saved.push({ answers, sent, late })
+  }
+  /** A person's own time, as `ubc-timer` takes it. */
+  const ownTime = ({ end, total }) =&gt; ({ now: iso(clock()), ends: iso(end), total: total / 1000 })
+  /** What the class's clock says now, as `ubc-timer` takes it. */
+  const roomTime = () =&gt; ({
+    now: iso(clock()),
+    ...(room.left === undefined ? { ends: iso(room.end) } : { left: room.left / 1000 }),
+    total: room.total / 1000,
+  })
+  const roomPage = () =&gt; ({ ...roomTime(), finish: room.finish, endsAt: room.left === undefined ? timeInWords(room.end) : undefined })
+
+  const signedIn = (request, response) =&gt; [undefined, null, ''].includes(request.person?.id) ? void response.sendStatus(401) : true
+  const staff = (request, response) =&gt; request.person?.isStaff ? true : void response.sendStatus(403)
+  // A page with `now` in it is old the moment it is sent. No browser or proxy may keep it.
+  const fresh = (response) =&gt; response.set('Cache-Control', 'no-store')
+  const json = (response, data) =&gt; fresh(response).json(data)
+
+  /** The view gets `onTime`, the last answers that arrived on time, and `late`, true when a send was late.
+   *  `why` says why a press changed nothing. */
+  const showQuiz = (request, response, why) =&gt; {
+    const time = timeOf(request.person)
+    const { saved } = quizOf(request.person)
+    const onTime = saved.filter((version) =&gt; version.sent &amp;&amp; !version.late)
+    fresh(response).render('quiz', {
+      why,
+      moreTime,
+      answers: saved.findLast(hasWords)?.answers ?? {},
+      onTime: (onTime.findLast(hasWords) ?? onTime.at(-1))?.answers,
+      late: saved.some((version) =&gt; version.sent &amp;&amp; version.late),
+      ...(time &amp;&amp; { ...ownTime(time), endsAt: timeInWords(time.end) }),
+    })
+  }
+
+  app.get('/quiz/3', (request, response) =&gt; {
+    if (signedIn(request, response)) showQuiz(request, response)
+  })
+
+  // For `data-time` on the timer of the quiz. A person gets their own end, never the class's clock.
+  app.get('/quiz/3/time', (request, response) =&gt; {
+    if (!signedIn(request, response)) return
+    const time = timeOf(request.person)
+    if (!time) return response.sendStatus(404)
+    json(response, ownTime(time))
+  })
+
+  // A person who opens the address of a press again goes to the quiz.
+  app.get('/quiz/3/more-time', (request, response) =&gt; response.redirect(303, '/quiz/3'))
+
+  // Rule: 10 minutes more for each press, ten times or more. Two presses in one second count once. The words are kept.
+  app.post('/quiz/3/more-time', (request, response) =&gt; {
+    if (!signedIn(request, response)) return
+    const quiz = quizOf(request.person)
+    const time = timeOf(request.person)
+    save(quiz, request.body, false, isLate(time))
+    if (time) {
+      const why = !moreTime ? 'This quiz has a fixed time, so no time was added.'
+        : isLate(time) ? 'The time had ended, so no time was added.' : undefined
+      if (why) return showQuiz(request, response.status(409), why)
+      if (clock() - quiz.pressed &gt;= 1000) {
+        quiz.presses++
+        quiz.pressed = clock()
+      }
+    }
+    response.redirect(303, '/quiz/3')
+  })
+
+  // Rule: the server's clock decides. Late answers are kept and marked, never thrown away.
+  app.post('/quiz/3', (request, response) =&gt; {
+    if (!signedIn(request, response)) return
+    save(quizOf(request.person), request.body, true, isLate(timeOf(request.person)))
+    response.redirect(303, '/quiz/3')
+  })
+
+  app.get('/quiz/3/answers', (request, response) =&gt; {
+    if (!staff(request, response)) return
+    // Words that were saved and never sent have `sent: false`.
+    json(response, Object.fromEntries([...quizzes].map(([id, { name, saved }]) =&gt; [id, { name, saved }])))
+  })
+
+  // Rule: only staff give extra time, on a page that is never on the projector.
+  app.post('/quiz/3/extra-time', async (request, response, next) =&gt; {
+    if (!staff(request, response)) return
+    const factor = new Map([['1', 1], ['1.5', 1.5], ['2', 2], ['none', 0]]).get(request.body.time)
+    if (factor === undefined) return response.sendStatus(400)
+    const person = String(request.body.person)
+    // Express 4 does not catch a rejected promise, and Node then stops the whole app.
+    try {
+      if (!await isStudent(person)) return response.status(400).send('There is no student with that id. Nothing changed.')
+      factors.set(person, factor)
+      response.redirect(303, '/presenter')
+    } catch (error) {
+      next(error)
+    }
+  })
+
+  // The projector and the presenter see the class's time only: nothing about any one person.
+  app.get('/room', (request, response) =&gt; fresh(response).render('projector', roomPage()))
+
+  app.get('/presenter', (request, response) =&gt; {
+    if (!staff(request, response)) return
+    fresh(response).render('presenter', roomPage())
+  })
+
+  // The class's clock, for `data-time` on the projector's timer.
+  app.get('/time', (request, response) =&gt; json(response, roomTime()))
+
+  // Rule: only staff start, pause, add and end.
+  app.post('/room/clock', (request, response) =&gt; {
+    if (!staff(request, response)) return
+    const { do: action, minutes, finish } = request.body
+    const now = clock()
+    const isPaused = room.left !== undefined
+    const left = isPaused ? room.left : Math.max(0, room.end - now)
+    if (action === 'start') {
+      const length = Number(minutes)
+      if (!(length &gt;= 1 &amp;&amp; length &lt;= 600)) return response.status(400).send('Write 1 to 600 minutes. Nothing changed.')
+      room = { total: length * minute, end: now + length * minute, finish: finish === 'quiet' ? 'quiet' : 'large' }
+    } else if (action === 'pause' &amp;&amp; !isPaused &amp;&amp; left) {
+      room = { ...room, end: undefined, left }
+    } else if (action === 'go' &amp;&amp; isPaused) {
+      room = { ...room, end: now + left, left: undefined }
+    } else if (action === 'add') {
+      const more = left + minute
+      room = { ...room, total: Math.max(room.total, more), ...(isPaused ? { left: more } : { end: now + more }) }
+    } else if (action === 'end') {
+      room = { ...room, end: now, left: undefined }
+    }
+    response.redirect(303, '/presenter')
+  })
+}</code></pre>
+</figure>
+
+<h2 id="checks">What the server checks</h2>
+<ul>
+<li>The end for this person, at each post. It never trusts a time from the page.</li>
+<li>Answers that arrive up to 15 seconds late are on time. Later ones are kept and marked late.</li>
+<li>A post with no words never replaces saved words. Each version is kept, and staff see words that were never sent.</li>
+<li>Staff also see that a blank quiz was sent.</li>
+<li>The person’s page says what arrived on time, and that a later send is marked late.</li>
+<li>Whether this app gives more time. Two presses in one second count once.</li>
+<li>A press that changes nothing says why.</li>
+<li>Extra time goes only to a student who exists. A clock for the class takes 1 to 600 minutes.</li>
+<li>Only staff pause, add, end and set extra time.</li>
+</ul>
+<h2 id="total">When total is missing</h2>
+<ul>
+<li>The <code>line</code> look shows no line. The figures and the end are still right.</li>
+<li>A limit counts as the time that was left when the page opened. So a warning can be missing.</li>
+</ul>
+<h2 id="extra">Extra time for one person</h2>
+<p>This is the work of your app. Staff set it on a page that is never on the projector.</p>
+<ul>
+<li>Work out that person’s own <code>ends</code>. Send it to that person only.</li>
+<li>Write no badge, no reason and no word about other people.</li>
+<li>The projector and the presenter’s page show the clock for the class, and nothing else.</li>
+<li>Never write how many people are still working.</li>
+<li>Show answers at one hour for all, after the last end.</li>
+</ul>
+<h2 id="hears">Who hears what</h2>
+<ul>
+<li>A screen reader hears the time at 5 minutes, at 1 minute and at the end. It does not hear each second.</li>
+<li>Only a warning that is shorter than the whole time counts.</li>
+<li>A limit of 60 seconds or less has one warning at half time, never under 20 seconds.</li>
+<li>A limit of 20 seconds or less has no warning.</li>
+<li>With a <code>data-ubc-more</code> button, a warning ends with “To get more time, press” and the words of the button.</li>
+<li>A person can hide the time. The warnings stay.</li>
+</ul>
+<h2 id="styling">Change how it looks</h2>
+<p>Set these named values in your own stylesheet.</p>
+<ul>
+<li><code>--ubc-timer-size</code> and <code>--ubc-timer-weight</code>: the figures.</li>
+<li><code>--ubc-timer-background</code> and <code>--ubc-timer-text</code>: the ground and the words.</li>
+<li><code>--ubc-timer-line</code> and <code>--ubc-timer-line-size</code>: the line. A size of <code>0px</code> leaves only the figures.</li>
+</ul>
+<p>Nothing in the timer flashes, and there is no sound.</p>
+
+<h2 id="how">How it works</h2>
+<p>The time that is left, for a class activity or a quiz. The clock of the server decides, so a wrong clock on the computer changes nothing.</p>
+<p>At the end it only says so. It sends no form, and locks no field: the app decides what closes. A paragraph inside it, such as &quot;Your time ends at 11:05 am.&quot;, shows while the time runs, and before the script loads. A form always shows. Put <code>data-ubc-more</code> on the button of the app for more time. The warnings then name it, and it becomes the main button in the last minute.</p>
+
+<h2 id="reference">Reference</h2>
+<h3 id="attributes">Settings</h3>
+<p>Write these in the HTML, as attributes. In a script, each one is also a property: <code>element.look = '…'</code>. The value <code>null</code> removes it.</p>
+<ubc-table><table aria-labelledby="attributes">
+<thead><tr><th scope="col">Name</th><th scope="col">Value</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>look</code></th><td><code>&quot;clock&quot; | &quot;line&quot; | &quot;sentence&quot;</code></td><td>The default is &quot;clock&quot; in a <code>&lt;ubc-stage&gt;</code>, and &quot;line&quot; on other pages.</td></tr>
+<tr><th scope="row"><code>finish</code></th><td><code>&quot;large&quot; | &quot;quiet&quot;</code></td><td>How large &quot;Time is up&quot; is on a stage. The default is &quot;large&quot;.</td></tr>
+<tr><th scope="row"><code>exception</code></th><td><code>&quot;live&quot; | &quot;essential&quot; | &quot;open&quot;</code></td><td>Why there is no form for more time. &quot;open&quot;: nothing closes at the end. &quot;live&quot; and &quot;essential&quot; are the exceptions of WCAG 2.2.1: a real-time event, or a limit that the activity cannot be without.</td></tr>
+<tr><th scope="row"><code>ends</code></th><td><code>string</code></td><td>When the time ends, with a zone: &quot;2027-01-14T19:05:00Z&quot;.</td></tr>
+<tr><th scope="row"><code>now</code></th><td><code>string</code></td><td>The time of the server when it made the page. Give it with <code>ends</code>.</td></tr>
+<tr><th scope="row"><code>left</code></th><td><code>number</code></td><td>The seconds that are left, for a timer that is paused. Then leave out <code>ends</code>.</td></tr>
+<tr><th scope="row"><code>total</code></th><td><code>number</code></td><td>The whole time, in seconds. The line needs it.</td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="properties">Data</h3>
+<p>Set these in a script. They are not attributes.</p>
+<ubc-table><table aria-labelledby="properties">
+<thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>time</code></th><td><code>TimerTime | undefined</code></td><td><p>Sets <code>now</code>, <code>ends</code> or <code>left</code>, and <code>total</code> together. An end that is later says &quot;1 minute added&quot;.</p>
+</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+<h3 id="events">Events</h3>
+<p>Each event bubbles. Its data is in <code>event.detail</code>.</p>
+<ubc-table><table aria-labelledby="events">
+<thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">When it happens</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>ubc-time-ask</code></th><td><code>CustomEvent&lt;{}&gt;</code></td><td>The page shows again, or the computer slept. Get the time from your server, and set <code>time</code>.</td></tr>
+<tr><th scope="row"><code>ubc-time-up</code></th><td><code>CustomEvent&lt;{}&gt;</code></td><td>The time ended while the page was open.</td></tr>
+<tr><th scope="row"><code>ubc-refit</code></th><td><code>CustomEvent&lt;null&gt;</code></td><td>The timer needs more or less space than before. <code>&lt;ubc-stage&gt;</code> uses this.</td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="slots">Slots</h3>
+<ubc-table><table aria-labelledby="slots">
+<thead><tr><th scope="col">Slot</th><th scope="col">What goes in it</th></tr></thead>
+<tbody>
+<tr><th scope="row">No name</th><td>The end in words, and forms.</td></tr>
+<tr><th scope="row"><code>up</code></th><td>Words for after the end. Write them with <code>hidden</code>: the timer shows them at the end.</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+<h2 id="look">Change its look</h2>
+<p>Set a named value in your own stylesheet. <a href="look.html">The look</a> shows how, with an example.</p>
+<h3 id="own-values">Values of ubc-timer</h3>
+<p>Each one changes only this element.</p>
+<ubc-table><table aria-labelledby="own-values">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-timer-size</code></th><td>The size of the figures of ubc-timer, and of &quot;Time is up&quot;.</td><td><code>1.875rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-timer-weight</code></th><td>The weight of the figures, as a number. In the last minute it is 100 more.</td><td><code>750</code></td></tr>
+<tr><th scope="row"><code>--ubc-timer-background</code></th><td>The background of the strip.</td><td><code>var(--ubc-color-page)</code></td></tr>
+<tr><th scope="row"><code>--ubc-timer-text</code></th><td>The figures, the words, the button and the focus ring in the strip.</td><td><code>var(--ubc-color-text)</code></td></tr>
+<tr><th scope="row"><code>--ubc-timer-line</code></th><td>The line that is as long as the time that is left.</td><td><code>var(--ubc-color-action)</code></td></tr>
+<tr><th scope="row"><code>--ubc-timer-line-size</code></th><td>The thickness of that line. In the last minute it is 1.5 times this. Use 0px for no line. Write the unit.</td><td><code>0.5rem</code></td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="shared-values">Shared values that it uses</h3>
+<p>Each one also changes other parts of the page.</p>
+<ubc-table><table aria-labelledby="shared-values">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-control-edge</code></th><td>The edge of an input and of a quiet button.</td><td><code>var(--ubc-color-control)</code></td></tr>
+<tr><th scope="row"><code>--ubc-control-edge-width</code></th><td>The thickness of that edge.</td><td><code>2px</code></td></tr>
+<tr><th scope="row"><code>--ubc-control-height</code></th><td>The least height of a button and of an input. Keep it at 44 px or more.</td><td><code>3rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-control-radius</code></th><td>The corners of a button and of an input.</td><td><code>var(--ubc-radius)</code></td></tr>
+<tr><th scope="row"><code>--ubc-button-background</code></th><td>The background of a main button.</td><td><code>var(--ubc-color-action)</code></td></tr>
+<tr><th scope="row"><code>--ubc-button-text</code></th><td>The words on a main button.</td><td><code>var(--ubc-color-on-action)</code></td></tr>
+<tr><th scope="row"><code>--ubc-button-weight</code></th><td>The weight of the words on a button.</td><td><code>700</code></td></tr>
+<tr><th scope="row"><code>--ubc-button-quiet-text</code></th><td>The words on a quiet button.</td><td><code>var(--ubc-color-text)</code></td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="base-values">Base values that it uses</h3>
+<p>Each one changes the whole page. <a href="look.html#base">The look</a> tells what they set.</p>
+<p><code>--ubc-space-2</code>, <code>--ubc-space-4</code>, <code>--ubc-space-5</code>, <code>--ubc-radius</code>, <code>--ubc-color-page</code>, <code>--ubc-color-text</code>, <code>--ubc-color-line</code>, <code>--ubc-color-control</code>, <code>--ubc-color-action</code>, <code>--ubc-color-on-action</code>, <code>--ubc-color-focus</code></p>
+<h3 id="given-values">Values to read, and not to set</h3>
+<p>An element sets these for the elements inside it.</p>
+<ubc-table><table aria-labelledby="given-values">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-timer-room</code></th><td>Read only. The height at the top of the page that the strip of ubc-timer covers, and a little more. The page keeps it free for what gets the focus.</td><td><code>auto</code></td></tr>
+</tbody>
+</table></ubc-table>
+</article>
+</ubc-app>
+</body>
+</html>

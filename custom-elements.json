@@ -1259,6 +1259,11 @@
               "default": "space-between"
             },
             {
+              "name": "--ubc-timer-line-size",
+              "description": "The thickness of that line. In the last minute it is 1.5 times this. Use 0px for no line. Write the unit.",
+              "default": "0.5rem"
+            },
+            {
               "name": "--ubc-stage-size",
               "description": "Read only. The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies.",
               "default": "var(--ubc-text-m)"
@@ -1835,6 +1840,326 @@
           "declaration": {
             "name": "UbcWriting",
             "module": "dist/ubc.js"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "dist/timer.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "name": "UbcTimer",
+          "tagName": "ubc-timer",
+          "description": "The time that is left, for a class activity or a quiz. The clock of the server decides, so a wrong clock on the computer changes nothing.\n\nAt the end it only says so. It sends no form, and locks no field: the app decides what closes.\nA paragraph inside it, such as \"Your time ends at 11:05 am.\", shows while the time runs, and before the script loads. A form always shows.\nPut `data-ubc-more` on the button of the app for more time. The warnings then name it, and it becomes the main button in the last minute.",
+          "attributes": [
+            {
+              "name": "look",
+              "type": {
+                "text": "\"clock\"|\"line\"|\"sentence\""
+              },
+              "description": "The default is \"clock\" in a `<ubc-stage>`, and \"line\" on other pages.",
+              "fieldName": "look"
+            },
+            {
+              "name": "finish",
+              "type": {
+                "text": "\"large\"|\"quiet\""
+              },
+              "description": "How large \"Time is up\" is on a stage. The default is \"large\".",
+              "fieldName": "finish"
+            },
+            {
+              "name": "exception",
+              "type": {
+                "text": "\"live\"|\"essential\"|\"open\""
+              },
+              "description": "Why there is no form for more time. \"open\": nothing closes at the end. \"live\" and \"essential\" are the exceptions of WCAG 2.2.1: a real-time event, or a limit that the activity cannot be without.",
+              "fieldName": "exception"
+            },
+            {
+              "name": "ends",
+              "type": {
+                "text": "string"
+              },
+              "description": "When the time ends, with a zone: \"2027-01-14T19:05:00Z\".",
+              "fieldName": "ends"
+            },
+            {
+              "name": "now",
+              "type": {
+                "text": "string"
+              },
+              "description": "The time of the server when it made the page. Give it with `ends`.",
+              "fieldName": "now"
+            },
+            {
+              "name": "left",
+              "type": {
+                "text": "number"
+              },
+              "description": "The seconds that are left, for a timer that is paused. Then leave out `ends`.",
+              "fieldName": "left"
+            },
+            {
+              "name": "total",
+              "type": {
+                "text": "number"
+              },
+              "description": "The whole time, in seconds. The line needs it.",
+              "fieldName": "total"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "look",
+              "attribute": "look",
+              "type": {
+                "text": "\"clock\"|\"line\"|\"sentence\" | null"
+              },
+              "description": "The default is \"clock\" in a `<ubc-stage>`, and \"line\" on other pages."
+            },
+            {
+              "kind": "field",
+              "name": "finish",
+              "attribute": "finish",
+              "type": {
+                "text": "\"large\"|\"quiet\" | null"
+              },
+              "description": "How large \"Time is up\" is on a stage. The default is \"large\"."
+            },
+            {
+              "kind": "field",
+              "name": "exception",
+              "attribute": "exception",
+              "type": {
+                "text": "\"live\"|\"essential\"|\"open\" | null"
+              },
+              "description": "Why there is no form for more time. \"open\": nothing closes at the end. \"live\" and \"essential\" are the exceptions of WCAG 2.2.1: a real-time event, or a limit that the activity cannot be without."
+            },
+            {
+              "kind": "field",
+              "name": "ends",
+              "attribute": "ends",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "When the time ends, with a zone: \"2027-01-14T19:05:00Z\"."
+            },
+            {
+              "kind": "field",
+              "name": "now",
+              "attribute": "now",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The time of the server when it made the page. Give it with `ends`."
+            },
+            {
+              "kind": "field",
+              "name": "left",
+              "attribute": "left",
+              "type": {
+                "text": "number | null"
+              },
+              "description": "The seconds that are left, for a timer that is paused. Then leave out `ends`."
+            },
+            {
+              "kind": "field",
+              "name": "total",
+              "attribute": "total",
+              "type": {
+                "text": "number | null"
+              },
+              "description": "The whole time, in seconds. The line needs it."
+            },
+            {
+              "kind": "field",
+              "name": "time",
+              "type": {
+                "text": "TimerTime | undefined"
+              },
+              "description": "Sets `now`, `ends` or `left`, and `total` together. An end that is later says \"1 minute added\"."
+            }
+          ],
+          "events": [
+            {
+              "name": "ubc-time-ask",
+              "type": {
+                "text": "CustomEvent<{}>"
+              },
+              "description": "The page shows again, or the computer slept. Get the time from your server, and set `time`."
+            },
+            {
+              "name": "ubc-time-up",
+              "type": {
+                "text": "CustomEvent<{}>"
+              },
+              "description": "The time ended while the page was open."
+            },
+            {
+              "name": "ubc-refit",
+              "type": {
+                "text": "CustomEvent<null>"
+              },
+              "description": "The timer needs more or less space than before. `<ubc-stage>` uses this."
+            }
+          ],
+          "slots": [
+            {
+              "name": "",
+              "description": "The end in words, and forms."
+            },
+            {
+              "name": "up",
+              "description": "Words for after the end. Write them with `hidden`: the timer shows them at the end."
+            }
+          ],
+          "cssParts": [],
+          "cssProperties": [
+            {
+              "name": "--ubc-space-2",
+              "description": "Between two buttons.",
+              "default": "0.5rem"
+            },
+            {
+              "name": "--ubc-space-4",
+              "description": "Between two parts of a page.",
+              "default": "1.5rem"
+            },
+            {
+              "name": "--ubc-space-5",
+              "description": "Above h2.",
+              "default": "2.5rem"
+            },
+            {
+              "name": "--ubc-radius",
+              "description": "The corners of controls and surfaces.",
+              "default": "0.25rem"
+            },
+            {
+              "name": "--ubc-color-page",
+              "description": "The background of the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#ffffff, #002145)"
+            },
+            {
+              "name": "--ubc-color-text",
+              "description": "Words, and the background of the header on a light page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#002145, #ffffff)"
+            },
+            {
+              "name": "--ubc-color-line",
+              "description": "A line between things, never the only sign of a control. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#c5d1df, #2f5078)"
+            },
+            {
+              "name": "--ubc-color-control",
+              "description": "The edge of an input. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#5f7690, #8aa5c4)"
+            },
+            {
+              "name": "--ubc-color-action",
+              "description": "Things to press, and links. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#0055b7, #8cc2ff)"
+            },
+            {
+              "name": "--ubc-color-on-action",
+              "description": "Words on action, and on bad. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#ffffff, #002145)"
+            },
+            {
+              "name": "--ubc-color-focus",
+              "description": "The ring around the thing that has the focus.",
+              "default": "var(--ubc-color-action)"
+            },
+            {
+              "name": "--ubc-control-edge",
+              "description": "The edge of an input and of a quiet button.",
+              "default": "var(--ubc-color-control)"
+            },
+            {
+              "name": "--ubc-control-edge-width",
+              "description": "The thickness of that edge.",
+              "default": "2px"
+            },
+            {
+              "name": "--ubc-control-height",
+              "description": "The least height of a button and of an input. Keep it at 44 px or more.",
+              "default": "3rem"
+            },
+            {
+              "name": "--ubc-control-radius",
+              "description": "The corners of a button and of an input.",
+              "default": "var(--ubc-radius)"
+            },
+            {
+              "name": "--ubc-button-background",
+              "description": "The background of a main button.",
+              "default": "var(--ubc-color-action)"
+            },
+            {
+              "name": "--ubc-button-text",
+              "description": "The words on a main button.",
+              "default": "var(--ubc-color-on-action)"
+            },
+            {
+              "name": "--ubc-button-weight",
+              "description": "The weight of the words on a button.",
+              "default": "700"
+            },
+            {
+              "name": "--ubc-button-quiet-text",
+              "description": "The words on a quiet button.",
+              "default": "var(--ubc-color-text)"
+            },
+            {
+              "name": "--ubc-timer-size",
+              "description": "The size of the figures of ubc-timer, and of \"Time is up\".",
+              "default": "1.875rem"
+            },
+            {
+              "name": "--ubc-timer-weight",
+              "description": "The weight of the figures, as a number. In the last minute it is 100 more.",
+              "default": "750"
+            },
+            {
+              "name": "--ubc-timer-background",
+              "description": "The background of the strip.",
+              "default": "var(--ubc-color-page)"
+            },
+            {
+              "name": "--ubc-timer-text",
+              "description": "The figures, the words, the button and the focus ring in the strip.",
+              "default": "var(--ubc-color-text)"
+            },
+            {
+              "name": "--ubc-timer-line",
+              "description": "The line that is as long as the time that is left.",
+              "default": "var(--ubc-color-action)"
+            },
+            {
+              "name": "--ubc-timer-line-size",
+              "description": "The thickness of that line. In the last minute it is 1.5 times this. Use 0px for no line. Write the unit.",
+              "default": "0.5rem"
+            },
+            {
+              "name": "--ubc-timer-room",
+              "description": "Read only. The height at the top of the page that the strip of ubc-timer covers, and a little more. The page keeps it free for what gets the focus.",
+              "default": "auto"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "custom-element-definition",
+          "name": "ubc-timer",
+          "declaration": {
+            "name": "UbcTimer",
+            "module": "dist/timer.js"
           }
         }
       ]
