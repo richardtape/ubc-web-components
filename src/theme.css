@@ -645,6 +645,11 @@ An element sets these values for the elements inside it. Read them, and do not s
   ubc-message:not(:defined) { padding: var(--ubc-message-padding, var(--ubc-space-3)); border-radius: var(--ubc-surface-radius, var(--ubc-radius)); background: var(--ubc-message-background, var(--ubc-color-surface)) }
   ubc-message[kind="empty"]:not(:defined) { padding-inline: 0; background: none }
 
+  /* ubc-timer. The words of the app, such as "Your time ends at 11:05 am.", show while the time runs. A part with a control in it always shows. */
+  ubc-timer:not(:defined) { display: block }
+  ubc-timer:is(:state(last), :state(paused), :state(up)):not(:state(hid)) > :not([slot], :focus-within, form, a, button, input, select, textarea,
+    :has(form, a, button, input, select, textarea, summary, iframe, [tabindex], [contenteditable], [controls])) { display: none }
+
   /* ubc-choice and ubc-writing. Their inputs belong to the page, so all of their look is here, and it is the same when
      the script did not load. An edge is drawn over its part, so a thicker one moves nothing. */
   ubc-choice, ubc-writing { display: block; max-inline-size: 40rem; margin-block-end: var(--ubc-space-4); scroll-margin-block-start: var(--ubc-space-3) }

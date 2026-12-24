@@ -7,6 +7,7 @@ import { UbcChoice } from './elements/choice.ts'
 import { UbcMessage } from './elements/message.ts'
 import { UbcStage } from './elements/stage.ts'
 import { UbcTable } from './elements/table.ts'
+import { UbcTimer } from './elements/timer.ts'
 import { UbcWriting } from './elements/writing.ts'
 
-define(UbcApp, UbcCards, UbcChart, UbcChoice, UbcMessage, UbcStage, UbcTable, UbcWriting)
+define(UbcApp, UbcCards, UbcChart, UbcChoice, UbcMessage, UbcStage, UbcTable, UbcTimer, UbcWriting)
