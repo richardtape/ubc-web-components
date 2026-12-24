@@ -12,6 +12,8 @@ This page is for the people who build it. The pages for apps come with Task 6 of
 
 A server uses `src/index.ts`. A page uses `src/elements.ts`, which is built as `content.js`. Both use the same `draw.ts` and the same file of the renderer.
 
+`content.js` is small, because each page loads it. `draw.ts` and `safe.ts` are a file of their own, `draw-<hash>.js`. `content.js` loads it together with the first renderer, when an element holds a source. So `elements.ts` and `styles.ts` import only types from them.
+
 ## How to add a renderer
 
 Each kind has four places. Change only the ones of your kind.

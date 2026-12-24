@@ -25,15 +25,20 @@ const browser: BuildOptions = {
 try {
   // One file for each kind. The name has a hash of what is in it, so an old copy in a browser never meets a new content.js.
   // The server loads the same files. A big renderer can load parts of itself with import(), and each part is a file too.
+  const hashed = (from: string, chunkNames: string) => {
+    const { metafile } = buildSync({
+      ...browser, entryPoints: [from], outdir: join(fresh, 'content'), entryNames: '[name]-[hash]', chunkNames, splitting: true, metafile: true,
+    })
+    return basename(Object.entries(metafile.outputs).find(([, output]) => output.entryPoint)![0])
+  }
   const names: Record<string, string> = {}
   for (const kind of kinds) {
     const from = join(renderers, `${kind}.ts`)
     if (!existsSync(from)) continue
-    const { metafile } = buildSync({
-      ...browser, entryPoints: [from], outdir: join(fresh, 'content'), entryNames: '[name]-[hash]', chunkNames: `${kind}-part-[hash]`, splitting: true, metafile: true,
-    })
-    names[kind] = basename(Object.entries(metafile.outputs).find(([, output]) => output.entryPoint)![0])
+    names[kind] = hashed(from, `${kind}-part-[hash]`)
   }
+  // draw.ts and safe.ts, for the browser. content.js loads this file with the first renderer. A server has the same code in index.js.
+  const drawFile = hashed(join(root, 'src/draw.ts'), 'draw-part-[hash]')
   // The maths font has a hash in its name too. Its licence says that it goes with each copy.
   const fonts = join(root, 'fonts')
   const hash = createHash('sha256').update(readFileSync(join(fonts, 'stix-two-math.woff2'))).digest('hex').slice(0, 8).toUpperCase()
@@ -41,7 +46,7 @@ try {
   mkdirSync(join(fresh, 'content'), { recursive: true })
   copyFileSync(join(fonts, 'stix-two-math.woff2'), join(fresh, 'content', font))
   copyFileSync(join(fonts, 'OFL.txt'), join(fresh, 'content/stix-two-math-OFL.txt'))
-  const define = { RENDERERS: JSON.stringify(names), FONT: JSON.stringify(font) }
+  const define = { DRAW: JSON.stringify(drawFile), RENDERERS: JSON.stringify(names), FONT: JSON.stringify(font) }
   buildSync({ ...browser, define, entryPoints: [join(root, 'src/elements.ts')], outfile: join(fresh, 'content/content.js') })
   buildSync({ ...browser, define, entryPoints: [join(root, 'src/index.ts')], outfile: join(fresh, 'index.js'), minify: false, platform: 'node', target: 'node20.11' })
   writeFileSync(join(fresh, 'content/content.css'), pageStyles(font))

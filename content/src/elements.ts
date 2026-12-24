@@ -1,33 +1,59 @@
-// The script of a page, built as content.js. It defines the three elements.
+// The script of a page, built as content.js. It defines the three elements. It takes only types from draw.ts and safe.ts: they are
+// a file of their own, which loads with the first source. A page with only drawings of the server never asks for it.
 import { UbcElement, define } from '../../src/base.ts'
-import { makeDraw, type Kind, type Renderer } from './draw.ts'
+import type { Draw, Kind, makeDraw, Renderer } from './draw.ts'
 import { blocks, mathsFont, shadowStyles } from './styles.ts'
 
-/** The build writes the file of each renderer here. The files stand beside content.js, wherever an app serves them. */
+/** The build writes the names of the files here: draw.ts, each renderer, and the maths font. They stand beside content.js, wherever an app serves them. */
+declare const DRAW: string
 declare const RENDERERS: Partial<Record<Kind, string>>
-/** The file of the maths font, from the build too. */
 declare const FONT: string
+
+const urlOf = (file: string) => new URL(file, import.meta.url).href
 
 /** The styles that came with a renderer: one sheet for all elements of its kind. */
 const sheets = new Map<Kind, CSSStyleSheet>()
 
-const draw = makeDraw(async (kind) => {
+async function importRenderer(kind: Kind): Promise<Renderer> {
   const file = RENDERERS[kind]
   if (!file) throw new Error(`This version has no ${kind}`)
-  const { default: renderer, styles } = (await import(new URL(file, import.meta.url).href)) as { default: Renderer; styles?: string }
+  const { default: renderer, styles } = (await import(urlOf(file))) as { default: Renderer; styles?: string }
   if (styles) {
     const sheet = new CSSStyleSheet()
     sheet.replaceSync(styles)
     sheets.set(kind, sheet)
   }
   return renderer
-})
+}
+
+const renderers = new Map<Kind, Promise<Renderer>>()
+/** Two calls share one request. WebKit sends two for the same import() when the first is on its way. */
+function loadRenderer(kind: Kind): Promise<Renderer> {
+  let renderer = renderers.get(kind)
+  if (!renderer) {
+    renderer = importRenderer(kind)
+    renderers.set(kind, renderer)
+    renderer.catch(() => renderers.delete(kind)) // so the next drawing tries again
+  }
+  return renderer
+}
+
+let drawing: Promise<Draw> | undefined
+/** Loads draw.ts, once. The first renderer loads at the same time, and does not wait for it. */
+function loadDraw(kind: Kind): Promise<Draw> {
+  if (!drawing) {
+    void loadRenderer(kind) // `draw` asks for it again, and says when it did not load
+    drawing = import(urlOf(DRAW)).then((file: { makeDraw: typeof makeDraw }) => file.makeDraw(loadRenderer))
+    drawing.catch(() => { drawing = undefined }) // so the next drawing tries again
+  }
+  return drawing
+}
 
 /** The maths font. A shadow root cannot declare one, so it belongs to the page. It is there already when the page has content.css.
  * The browser asks for the file when maths uses it, and until then the maths shows in another font. */
 function fontOfMaths(): FontFace {
   for (const face of document.fonts) if (face.family.replace(/["']/g, '') === mathsFont) return face
-  const face = new FontFace(mathsFont, `url("${new URL(FONT, import.meta.url).href}")`, { display: 'swap' })
+  const face = new FontFace(mathsFont, `url("${urlOf(FONT)}")`, { display: 'swap' })
   document.fonts.add(face)
   return face
 }
@@ -54,7 +80,7 @@ abstract class UbcDrawing extends UbcElement {
   constructor() {
     super()
     this.#drawn.hidden = true
-    this.shadowRoot.append(this.#slot, this.#drawn)
+    this.shadowRoot.append(this.#drawn, this.#slot) // the message of #sayNotLoaded stands before the source
     // A framework can change the text in place, so this looks at the characters too. An old drawing beside a new source is a wrong one.
     new MutationObserver(() => this.changed()).observe(this, { childList: true, characterData: true, subtree: true })
   }
@@ -89,6 +115,9 @@ abstract class UbcDrawing extends UbcElement {
     if (key === this.#key) return
     this.#key = key
     this.#slot.classList.toggle('ubc-waiting', !this.#slot.hidden)
+    const draw = await loadDraw(kind).catch(() => undefined)
+    if (key !== this.#key) return
+    if (!draw) return this.#sayNotLoaded(kind, options.block)
     const { html, ok, message, warnings } = await draw(kind, source, options)
     if (key !== this.#key) return // a newer source came
     for (const each of warnings) this.warn(each)
@@ -100,6 +129,21 @@ abstract class UbcDrawing extends UbcElement {
     this.#show(true)
     this.#watch(this.#drawn)
     this.send('ubc-drawn', ok ? { ok } : { ok, message })
+    this.send('ubc-refit', null)
+  }
+
+  /** Without draw.ts nothing here can clean a source or make a message of HTML. So the source stays as it is, with our words before it. */
+  #sayNotLoaded(kind: Kind, isBlock: boolean): void {
+    this.#key = '' // the next change tries again
+    const message = 'The part that draws it did not load.'
+    const words = document.createElement('span')
+    words.lang = 'en'
+    words.className = 'ubc-problem'
+    words.textContent = kind === 'formula' && !isBlock ? 'We could not read this maths: '
+      : `We could not ${kind === 'formula' ? 'read this maths' : `draw this ${kind}`}. ${message} Here is what was written: `
+    this.#drawn.replaceChildren(words)
+    this.#drawn.hidden = false
+    this.send('ubc-drawn', { ok: false, message })
     this.send('ubc-refit', null)
   }
 
