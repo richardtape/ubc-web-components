@@ -21,7 +21,7 @@ Shows long Markdown from an AI or a person, safely. HTML in it is words. Do not 
 
 <!-- part prose/from-markdown.html | <ubc-prose | </ubc-sources> -->
 
-- `text`: the Markdown. For a text that arrives, set `writing`, call `add(words)` for each piece, and remove `writing` at the end.
+- `text`: the Markdown. For a text that arrives, set `writing`, call `add` for each piece, and remove `writing` at the end.
 - `links`: the addresses that a link can start with, with spaces between. Your own pages too. The default is none.
 - `heading`: the level of `#`. The default is 3. `from="person"`: a person wrote it.
 - `sources`: `[{ id, title, by, href, known, places: [{ page, quote, checked }] }]`. The text names one with `[^week3]`, or `[^week3:2]` for its second place. Set `known` only for a source that your app found.
@@ -33,4 +33,4 @@ Shows what your app says about a text: its sources with what you checked, and th
 <!-- part prose/from-markdown.html | <ubc-prose | </ubc-sources> -->
 
 - It fills itself from the `ubc-prose` before it. When it stands elsewhere, `for` is the `id` of that `ubc-prose`.
-- On a server, `notesToHtml(text, options)` gives what is inside. Give it the same text and options as `markdownToHtml`.
+- On a server, `notesToHtml` gives what is inside. Give it the same text and options as `markdownToHtml`.

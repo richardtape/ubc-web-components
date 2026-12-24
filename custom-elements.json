@@ -1968,7 +1968,7 @@
           "customElement": true,
           "name": "UbcSources",
           "tagName": "ubc-sources",
-          "description": "What your app says about the text of a `ubc-prose`: its list of sources with what your app checked, and that a text is too long to show whole.\n\nIt stands after the text and never in it. So a text that copies these words has them in the wrong place. The words are in the shadow root,\nwhere no text and no stylesheet of your app reaches them.\n\nThe server can write the words with `notesToHtml`. When a script gives the text to `ubc-prose`, they come by themselves.\nWith nothing to say, it shows nothing.",
+          "description": "What your app says about the text of a `ubc-prose`. It is the list of sources with what your app checked. It also says when a text is too long\nto show whole.\n\nIt stands after the text and never in it. So a text that copies these words has them in the wrong place. The words are in the shadow root,\nwhere no text and no stylesheet of your app reaches them.\n\nThe server can write the words with `notesToHtml`. When a script gives the text to `ubc-prose`, they come by themselves.\nWith nothing to say, it shows nothing.",
           "attributes": [
             {
               "name": "for",

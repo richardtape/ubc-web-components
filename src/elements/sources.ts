@@ -11,7 +11,8 @@ const withSlots = (parts: Part[]): Part[] => parts.map((part) => {
 })
 
 /**
- * What your app says about the text of a `ubc-prose`: its list of sources with what your app checked, and that a text is too long to show whole.
+ * What your app says about the text of a `ubc-prose`. It is the list of sources with what your app checked. It also says when a text is too long
+ * to show whole.
  *
  * It stands after the text and never in it. So a text that copies these words has them in the wrong place. The words are in the shadow root,
  * where no text and no stylesheet of your app reaches them.
@@ -30,29 +31,29 @@ export class UbcSources extends UbcElement {
     :host { display: block }
     .ubc-notes {
       max-inline-size: var(--ubc-prose-width, 68ch);
-      margin-block: var(--ubc-space-4, 1.5rem);
-      padding: var(--ubc-space-3, 1rem);
+      margin-block: var(--ubc-space-4);
+      padding: var(--ubc-space-3);
       border: 1px solid transparent; /* forced colours show it */
-      border-radius: var(--ubc-surface-radius, var(--ubc-radius, 0));
-      background: var(--ubc-color-surface, Canvas);
-      color: var(--ubc-color-text, CanvasText);
+      border-radius: var(--ubc-surface-radius, var(--ubc-radius));
+      background: var(--ubc-color-surface);
+      color: var(--ubc-color-text);
       font-size: 0.875em;
       font-style: normal;
       text-align: start;
       overflow-wrap: anywhere;
     }
-    :is(h1, h2, h3, h4, h5, h6) { margin: 0 0 var(--ubc-space-2, 0.5rem); font-size: 1em; font-weight: 700; line-height: inherit }
+    :is(h1, h2, h3, h4, h5, h6) { margin: 0 0 var(--ubc-space-2); font-size: 1em; font-weight: 700; line-height: inherit }
     ol { margin: 0; padding-inline-start: 1.5em }
-    li + li { margin-block-start: var(--ubc-space-3, 1rem) }
-    .ubc-place + .ubc-place { margin-block-start: var(--ubc-space-2, 0.5rem) }
+    li + li { margin-block-start: var(--ubc-space-3) }
+    .ubc-place + .ubc-place { margin-block-start: var(--ubc-space-2) }
     /* An accent in the title or the quotation of a source paints on nothing of ours. The room is for the focus ring. */
-    p, blockquote { margin: 0 0 var(--ubc-space-1, 0.25rem); clip-path: inset(-0.375rem -100vmax) }
-    blockquote { padding-inline-start: 1em; border-inline-start: 0.25rem solid var(--ubc-color-line, currentColor) }
+    p, blockquote { margin: 0 0 var(--ubc-space-1); clip-path: inset(-0.375rem -100vmax) }
+    blockquote { padding-inline-start: 1em; border-inline-start: 0.25rem solid var(--ubc-color-line) }
     .ubc-place:last-child > :last-child, .ubc-notes > p:last-child { margin-block-end: 0 }
     .ubc-trust, .ubc-notes > p { font-weight: 650 }
-    a { color: var(--ubc-color-action, LinkText); text-underline-offset: 0.2em }
+    a { color: var(--ubc-color-action); text-underline-offset: 0.2em }
     small { font-size: 0.8em }
-    @media print { .ubc-notes { border-color: var(--ubc-color-line, currentColor) } } /* paper leaves out the background */
+    @media print { .ubc-notes { border-color: var(--ubc-color-line) } } /* paper leaves out the background */
   `
 
   declare for: Setting
