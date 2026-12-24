@@ -274,16 +274,29 @@ test('the colours of a band do not reach past our elements, or into a part aroun
   expect(await color('#ours ubc-message a')).not.toBe('rgb(255, 255, 255)')
 })
 
+test('our elements have the colour of the page behind them only when an app sets the words, and a table always', async ({ page }) => {
+  await adjustOn(page, top, '')
+  const behind = (part: string) => page.locator(part).first().evaluate((el) => getComputedStyle(el).backgroundColor)
+  const [none, white] = ['rgba(0, 0, 0, 0)', 'rgb(255, 255, 255)']
+  for (const [css, expected] of [['', none], [deep, white]] as const) {
+    await adjust(page, css)
+    for (const part of ['chart', 'cards', 'choice', 'writing', 'message[kind]']) expect((await behind(`#ours ubc-${part}`)).replace('color(srgb 1 1 1)', white), part).toBe(expected)
+    expect(await behind('#ours ubc-table')).toBe(white)
+  }
+})
+
 /** The colours at the left edge, the right edge and in the middle of the space above the words of a band. */
 const edges = async (page: Page, id: string, width: number) => {
   await page.locator(id).scrollIntoViewIfNeeded()
   const y = await page.locator(id).evaluate((el) => el.getBoundingClientRect().top + 8)
+  const before = said.length
   const picture = (await page.screenshot({ clip: { x: 0, y, width, height: 1 } })).toString('base64')
+  said.splice(before) // Playwright adds a style for a picture, and WebKit reports that the policy blocks it
   return page.evaluate(async (data) => {
     const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], { type: 'image/png' }))
     const canvas = Object.assign(document.createElement('canvas'), { width: bitmap.width, height: 1 }).getContext('2d', { willReadFrequently: true })!
     canvas.drawImage(bitmap, 0, 0)
-    return [1, bitmap.width >> 1, bitmap.width - 2].map((x) => [...canvas.getImageData(x, 0, 1, 1).data.slice(0, 3)].join())
+    return [1, bitmap.width >> 1, bitmap.width - 2].map((x) => [...canvas.getImageData(x, 0, 1, 1).data.slice(0, 3)])
   }, picture)
 }
 
@@ -298,7 +311,9 @@ test('without the script, and on a page without ubc-app, a band is readable and 
         await resize(page, width)
         const what = `${path} ${width} ${dir}`
         expect((await pageScroll(page))[0], what).toBe(0)
-        for (const id of ['#first', '#wide', '#last']) expect(await edges(page, id, width), `${what} ${id}`).toEqual(Array(3).fill('0,33,69'))
+        for (const id of ['#first', '#wide', '#last'])
+          // WebKit rounds the colour of a gradient to the next of the 256 steps.
+          for (const color of await edges(page, id, width)) expect(Math.max(...color.map((part, i) => Math.abs(part - [0, 33, 69][i]!))), `${what} ${id}: ${color}`).toBeLessThanOrEqual(1)
         expect((await words(page)).filter(({ left, right }) => left < 8 || right > width - 8), what).toEqual([])
         const { words: starts, column } = await seen(page)
         for (const each of starts) near(each, column, what)
