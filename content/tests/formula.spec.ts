@@ -482,7 +482,7 @@ test.describe('on a server', () => {
       ['HA+OH- -> A- + H2O', 'HA + OH^{-} -> A^{-} + H2O'], ['HA+OH-->A-+H2O', 'HA + OH^{-} -> A^{-} + H2O'], ['CH3Br+OH-->CH3OH+Br-', 'CH3Br + OH^{-} -> CH3OH + Br^{-}'], ['^{238}U->^{234}Th+^4He', '^{238}U -> ^{234}Th + ^{4}He'],
       ['^{238}_{92}U->^{234}_{90}Th+^4_2He', '^{238}_{92}U -> ^{234}_{90}Th + ^{4}_{2}He'], ['H2+Cl2=2HCl', 'H2 + Cl2=2HCl'], ['aA+bB<=>cC+dD', 'aA + bB <=> cC + dD'], ['Cu^{2+}+2e-->Cu', 'Cu^{2+} + 2e^{-} -> Cu'],
       ['CH3COOH+H2O<=>CH3COO-+H3O+', 'CH3COOH + H2O <=> CH3COO^{-} + H3O^{+}'], ['HCO3-+H+', 'HCO3^{-} + H^{+}'], ['MnO4-+8H+', 'MnO4^{-} + 8H^{+}'], ['H2+1/2O2->H2O', 'H2 + 1/2O2 -> H2O'], ['C4H10+13/2O2->4CO2+5H2O', 'C4H10 + 13/2O2 -> 4CO2 + 5H2O'],
-      ['HF+OH-', 'HF + OH^{-}'], ['CH3Br+CN-', 'CH3Br + CN^{-}'], ['H2O+CO2', 'H2O + CO2'], ['A-+B+', 'A^{-} + B^{+}'], ['Ca^{2+}+2Cl-', 'Ca^{2+} + 2Cl^{-}'], ['Cu+NO3-+H+->Cu2++NO+H2O', 'Cu + NO3^{-} + H^{+} -> Cu^{2+} + NO + H2O'],
+      ['HF+OH-', 'HF + OH^{-}'], ['Na+Cl-', 'Na^{+}Cl^{-}'], ['(CH3)3C+Br-', '(CH3)3C^{+}Br^{-}'], ['CH3NH3+Cl-', 'CH3NH3^{+}Cl^{-}'], ['CH3Br+CN-', 'CH3Br + CN^{-}'], ['H2O+CO2', 'H2O + CO2'], ['A-+B+', 'A^{-} + B^{+}'], ['Ca^{2+}+2Cl-', 'Ca^{2+} + 2Cl^{-}'], ['Cu+NO3-+H+->Cu2++NO+H2O', 'Cu + NO3^{-} + H^{+} -> Cu^{2+} + NO + H2O'],
       ['C2H6+7/2O2->A', 'C2H6 + 7/2O2 -> A'], ['HCl+H2O-->H3O++Cl-', 'HCl + H2O -> H3O^{+} + Cl^{-}'], ['AgCl+2NH3->[Ag(NH3)2]++Cl-', 'AgCl + 2NH3 -> [Ag(NH3)2]^{+} + Cl^{-}'], ['A->[Al(OH)4]-', 'A -> [Al(OH)4]^{-}'], ['A->[H+]B', 'A ->[H^{+}] B'], ['CH3CO2-->A', 'CH3CO2^{-} -> A'],
       ['CO3^{2-}+2H+->H2O+CO2', 'CO3^{2-} + 2H^{+} -> H2O + CO2'], ['Zn+Cu^{2+}->Zn^{2+}+Cu', 'Zn + Cu^{2+} -> Zn^{2+} + Cu'], ['A ->[HNO3+H2SO4] B', 'A ->[HNO3 + H2SO4] B'], ['Ca²⁺+SO₄²⁻→CaSO₄', 'Ca²⁺ + SO₄²⁻ → CaSO₄'], ['A+$x$ B->C', 'A + $x$ B -> C'], ['CO+heat->C', 'CO + heat -> C'],
       ['N2+ 3H2 -> 2NH3', 'N2 + 3H2 -> 2NH3'], ['2Al+2OH-+6H2O->2[Al(OH)4]-+3H2', '2Al + 2OH^{-} + 6H2O -> 2[Al(OH)4]^{-} + 3H2'], ['[M+Na]+', '[M + Na]^{+}'], ['K=[H+]+[OH-]', 'K=[H^{+}] + [OH^{-}]'],
@@ -526,7 +526,7 @@ test.describe('on a server', () => {
   })
 
   test('chemistry that can have two meanings is refused, with the right way to write it', async () => {
-    for (const source of ['Cu2+2e-->Cu', 'Zn2+2OH-->Zn(OH)2', 'Fe3+e-->Fe2+', 'Ca2+2Cl-', 'Ca2+CO32-->CaCO3', 'Fe^2+Cl2->A', 'Cu^2+2e-->Cu', 'HNO3->H+NO3-', 'NaCl->Na+Cl-', 'Na->Na+e-', 'NH4+OH-->NH3+H2O', 'Mg->Mg+2e-', 'RNH3+Cl-->A', 'A->H3N+CH2COO-', 'HA+B-->A-+HB', 'H^+2OH^-',
+    for (const source of ['Cu2+2e-->Cu', 'Zn2+2OH-->Zn(OH)2', 'Fe3+e-->Fe2+', 'Ca2+2Cl-', 'Ca2+CO32-->CaCO3', 'Fe^2+Cl2->A', 'Cu^2+2e-->Cu', 'HNO3->H+NO3-', 'NaCl->Na+Cl-', 'Na->Na+e-', 'NH4+OH-->NH3+H2O', 'Mg->Mg+2e-', 'RNH3+Cl-->A', 'A->C5H5NH+Cl-', '(CH3)3CBr->(CH3)3C+Br-', 'A->H3N+CH2COO-', 'HA+B-->A-+HB', 'H^+2OH^-',
       '2NO2-->N2O4', 'Zn2++S2-->ZnS', '2H-->H2', '[Al(OH)4]-->A', 'Fe22+', 'NH42+', 'SO412-', '[Fe(CN)6]42-']) for (const isBlock of [true, false])
       expect({ source, message: await message(`\\ce{${source}}`, { block: isBlock }) }).toEqual({ source, message: expect.stringMatching(/^It has .+, which can have two meanings\. Write a charge with \^ and a sum with spaces, as in \\ce\{SO4\^2- \+ 2H\^\+\}\.$/) })
     await html(tex`\ce{SO4^2- + 2H^+}`)

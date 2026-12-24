@@ -17,7 +17,7 @@ const anion = /^(?:e|F|Cl|Br|I|I3|N3|OH|HO|HS|SH|S?CN|[NO]C[NOS]|NH2|NO3|BiO3|Mn
 /** What is common with a minus and without it. */
 const unsure = /^(?:H|O|S2|[NH]O2|ClO2|.*\])$/
 /** With no arrow, a plus after these is a charge when a minus follows: `Na+Cl-`, but not `HF+OH-`. */
-const ofSalt = /^[A-Z][a-z]?$|[^C][NP]2?$|.NH[23]?$|\]$/
+const ofSalt = /^[A-Z][a-z]?$|[^C][NP]2?$|.NH[23]?$|\)3C$|\]$/
 const inSalt = /^(?:BF4|[AP]s?F6|SbF6|PCl6|ClO4|AlCl4)/
 /** `SO42-`: the first digit counts atoms, and the second one is the charge. */
 const twoDigits = /(?:(?:O[2-8]|(?:F|Cl|Br|I)[46])[2-4]-|\)[2-9][2-4][+-]|(?:Hg|UO)22\+)$/
@@ -206,7 +206,7 @@ function reactions(words: string, charges: string[], hasSides: boolean): string 
         const { count, text, hasMinus } = following()
         const isOfBrackets = word.endsWith(']') && text.startsWith('[')
         const isAlways = alwaysPlus.test(word)
-        if ((/^e\^?\{?-/.test(text) && isLoser(word)) || (cation.test(word) && hasMinus && (hasSides || count))
+        if ((/^e\^?\{?-/.test(text) && isLoser(word)) || ((cation.test(word) || /.NH$|\)3C$/.test(word)) && hasMinus && (hasSides || count))
           || (hasSides && (isAlways || (word.endsWith(']') && !isOfBrackets)))) unclear(from)
         if (!hasSides && !isOfBrackets && (isAlways || (hasMinus && !count && (ofSalt.test(word) || inSalt.test(text))))) { made += '+'; last = 'charge'; continue }
       }
