@@ -1,6 +1,10 @@
 // The script of ubc-choice for times to book: `layout`, `max` and `unavailable`. How they look is in times-look.spec.ts.
+import { globSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { open } from './open.ts'
+import { checkExamples } from './pages.ts'
+
+checkExamples(globSync('examples/times/*.html', { cwd: new URL('../', import.meta.url).pathname }).sort())
 
 let said: string[]
 test.beforeEach(({ page }) => {
