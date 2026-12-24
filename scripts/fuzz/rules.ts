@@ -170,10 +170,12 @@ const inside: Record<string, string> = {
 const everyFormat = /(?!\p{M})[\p{Cf}\p{Default_Ignorable_Code_Point}\u2800\ufffc\u{1d159}]/gu
 // One line of text as the eye reads it, with one sign of our own for each thing that is not a letter.
 const [aBreak, aSoft, aThing, aCode, aLink, aLinkEnd, aMaths, ourWords] = ['\ue000', '\ue001', '\ue002', '\ue003', '\ue004', '\ue005', '\ue006', '\ue007']
+/** Our own signs are private letters. Nobody sees those of a text, so each becomes another letter that nobody sees. */
+const withoutOurs = (words: string) => words.replace(/\p{Co}/gu, '\u2060')
 type Line = { text: string; links: { node: Tree; from: number; to: number; hasSite: boolean }[] }
 function lineOf(kids: (Tree | string)[], line: Line = { text: '', links: [] }): Line {
   for (const [at, kid] of kids.entries()) {
-    if (typeof kid === 'string') line.text += kid.replace(/\p{Co}/gu, '\u2060') // Our own signs are private letters, and nobody sees those of a text.
+    if (typeof kid === 'string') line.text += withoutOurs(kid)
     else if (kid.tag === 'br') line.text += aBreak
     else if (kid.tag === 'wbr') line.text += aSoft
     else if (kid.tag === 'code') {
@@ -181,7 +183,7 @@ function lineOf(kids: (Tree | string)[], line: Line = { text: '', links: [] }): 
       lineOf(kid.kids, line)
       line.text += aCode
     }
-    else if (kid.tag === 'ubc-formula') line.text += aMaths + wordsIn(kid) + aMaths
+    else if (kid.tag === 'ubc-formula') line.text += aMaths + withoutOurs(wordsIn(kid)) + aMaths
     else if (/^ubc-/.test(kid.tag)) line.text += aThing
     else if (kid.tag === 'bdi') {
       // Our own words after a link. No run goes through them.
