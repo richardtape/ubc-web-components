@@ -50,6 +50,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
     })
 
     test('2: a mark that opens before very many parts throws nothing', async ({ page }) => {
+      test.setTimeout(120_000) // 140 texts of 190,000 characters take 9 s, and much longer on a busy computer
       const texts = ['[', '*', '**', '~~', '[a](', '![', '_'].flatMap((mark) => ['a\n', '`a`', '[^a]', '$a$ ', '[b](/notes) '].map((part) => mark + part.repeat(190_000 / part.length)))
       for (const text of texts) for (const end of ['', '*', '](/notes)', ']']) expect(() => read(text + end), text.slice(0, 8)).not.toThrow()
       await load(page)
@@ -754,7 +755,8 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       expect(read(`$${'ص '.repeat(4000)}ص$ `.repeat(9))).toContain('<br>')
       expect(read(`$$${'ص '.repeat(4000)}ص$$ b `.repeat(9))).toContain('<br>')
       expect(read(`${'عر'.repeat(5000)} `.repeat(4)).match(/<br>/g)!.length).toBeGreaterThan(0)
-      // The site of a link stays beside it.
+      // The site of a link stays beside it. A bracket of the text itself does not hold a line together.
+      for (const unit of ['(~~7) ', '(`seven`) ', '(*seven*) ']) expect(read(unit.repeat(5332)), unit).toContain('<br>')
       expect(read('a[a](https://ubc.ca/x)'.repeat(2400))).not.toMatch(/<\/a><br>/)
       expect(read('a[a](https://ubc.ca/x) '.repeat(2400))).toContain('<br>')
       // No word is lost, and a text of 20,000 characters has none.
@@ -765,6 +767,8 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       // Code in a fence: a line of only plain letters stays as it is, because no browser is slow with it.
       expect(read(`\`\`\`\n${'a = 1; '.repeat(9000)}\n\`\`\``)).not.toContain('<br>')
       expect(read(`\`\`\`\n${'ص '.repeat(33_000)}\n\`\`\``).match(/<br>/g)!.length).toBeGreaterThan(1)
+      // An accent is no plain letter, and U+FE7C counts as one.
+      for (const mark of ['\ufe7c', '\u0301']) expect(read(`\`\`\`\n${`${mark} `.repeat(33_000)}a\n\`\`\``), JSON.stringify(mark)).toContain('<br>')
       expect(read(`\`\`\`\n${`${'ص '.repeat(400)}\n`.repeat(80)}\n\`\`\``)).not.toContain('<br>')
       await load(page)
       const found = await page.evaluate(() => {

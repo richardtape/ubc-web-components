@@ -96,7 +96,7 @@ const mostRow = 20_000
  * takes a browser very long. Copying the words gives them without the breaks. A line of more than 20,000 characters goes on in a new line at
  * its next space, but not in a block when all of it is plain. Only what is kept starts a count again.
  */
-function show(text: string, seen: Seen, isBlock: boolean): Part[] {
+function show(text: string, seen: Seen, isBlock: boolean, isBeforeSite = false): Part[] {
   const done: Part[] = []
   let last = ''
   text = text.replace(/[\u202a-\u202e\u2066-\u2069\ufffc]/g, '')
@@ -106,6 +106,7 @@ function show(text: string, seen: Seen, isBlock: boolean): Part[] {
       const all = Array.from(piece)
       piece = all.slice(0, Math.max(0, mostAccents - seen.accents)).join('')
       seen.accents += all.length
+      seen.isPlain = false
       seen.letters += piece.length
       seen.row += piece.length
     } else if (isSpace.test(piece)) {
@@ -125,8 +126,8 @@ function show(text: string, seen: Seen, isBlock: boolean): Part[] {
       // In a block, a new line of its own starts the count again.
       const end = isBlock ? kept.lastIndexOf('\n') : -1
       if (end >= 0) Object.assign(seen, { row: kept.length - end - 1, isPlain: true })
-      // The site after a link stays beside it: " (" is the end of the text before the site.
-      else if (seen.row > (isBlock ? mostRow / 2 : mostRow) && breaks.test(kept) && !(isBlock && seen.isPlain) && text.slice(index) !== ' (') {
+      // The site after a link stays beside it, so the last space before it is no new line.
+      else if (seen.row > (isBlock ? mostRow / 2 : mostRow) && breaks.test(kept) && !(isBlock && seen.isPlain) && !(isBeforeSite && text.slice(index) === ' (')) {
         push(done, [country, el('br')])
         Object.assign(seen, { breaks: 1, row: 0, isPlain: true })
         piece = ''
@@ -186,10 +187,10 @@ export function sourceOf(text: string, isBlock: boolean): string | undefined {
  */
 export function finish(kids: Part[], instead?: Map<Part, Part[]>, seen = nothingSeen()): Part[] {
   const done: Part[] = []
-  for (const kid of kids) {
+  for (const [n, kid] of kids.entries()) {
     const other = instead?.get(kid)
     if (other) push(done, finish(other, undefined, seen))
-    else if (typeof kid === 'string') push(done, show(kid, seen, false))
+    else if (typeof kid === 'string') push(done, show(kid, seen, false, tagOf(kids[n + 1]) === 'bdi'))
     else if (kid.tag === 'br') {
       if (++seen.breaks > 2) continue
       done.push(kid)
