@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { buildSync } from 'esbuild'
 import { adjust, pageScroll, settle, spacing, wcag } from '../../tests/look.ts'
 import { lookStyles } from '../src/look-styles.ts'
 import { moreOf } from '../src/more.ts'
@@ -15,6 +16,8 @@ const looks = ['lines', 'textbook', 'board'] as const
 Object.assign(blocks, { formula: { host: lookStyles.host, parts: lookStyles.parts } })
 const inPage = `${pageStyles()}@layer ubc { ${lookStyles.page} }`
 const inShadow = shadowStyles('formula')
+/** more.ts as one script for the page. */
+const more = buildSync({ entryPoints: [new URL('../src/more.ts', import.meta.url).pathname], bundle: true, write: false, format: 'iife', globalName: 'more' }).outputFiles[0]!.text
 
 const sub = (base: string, under: string, over = '<mn>2</mn>') => `<msubsup><mi>${base}</mi>${under}${over}</msubsup>`
 const over = (top: string, bottom: string) => `<mfrac><mrow>${top}</mrow><mrow>${bottom}</mrow></mfrac>`
@@ -78,6 +81,10 @@ const sizeOf = async (page: Page, id: string, part = 'math') => parseFloat(await
 async function lookOf(page: Page, id: string): Promise<string> {
   const [number, line] = [await at(page, id, '.ubc-number'), await at(page, id, 'math')]
   return number.bottom <= line.top ? 'board' : number.right <= line.left ? 'lines' : number.left >= line.right ? 'textbook' : 'one over the other'
+}
+const adjustSize = async (page: Page, size: string) => {
+  await page.evaluate((size) => document.adoptedStyleSheets[1]!.replaceSync(`:root { --ubc-formula-size: ${size} }`), size)
+  await settle(page)
 }
 /** A colour as the browser paints it, on the colour behind it. */
 const painted = (page: Page, ...colors: string[]): Promise<number[][]> => page.evaluate((colors) => colors.map((color) => {
@@ -286,7 +293,7 @@ for (const place of places) {
         let tree = await page.locator('main').ariaSnapshot()
         if (browserName === 'chromium') { // the tree of the browser itself
           const { nodes } = await (await page.context().newCDPSession(page)).send('Accessibility.getFullAXTree')
-          tree += JSON.stringify(nodes.filter(({ ignored }) => !ignored).map(({ role, name }) => [role?.value, name?.value]))
+          tree += JSON.stringify(nodes.filter(({ ignored, role }) => !ignored && role?.value !== 'InlineTextBox').map(({ role, name }) => [role?.value, name?.value]))
         }
         trees.push(tree)
       }
@@ -347,45 +354,120 @@ for (const place of places) {
       }
     })
 
-    /** A projector with one equation, after the stage found its size. */
-    async function showStage(page: Page, look: string, is: Settings['is'], title = 'How many degrees of freedom?', more = '') {
-      await page.unrouteAll()
-      await show(page, place, `<ubc-stage data-formulas="${look}"><h1 slot="title">${title}</h1><div>${equation({ is: is!, number: '2.3' })}${more}</div><p slot="aside">Join at poll.example.ca</p></ubc-stage>`)
-      await page.evaluate(() => document.querySelector('#a')!.dispatchEvent(new CustomEvent('ubc-refit', { bubbles: true, composed: true })))
-      expect(await pageScroll(page), look).toEqual([0, 0])
-      expect(await page.locator('ubc-stage .more:visible').count(), `${look} ${is}: the stage scrolls`).toBe(0)
-      expect(await sizeOf(page, 'a', '.ubc-number')).toBeGreaterThanOrEqual(24)
-      const [number, ground] = [await at(page, 'a', '.ubc-number'), await at(page, 'a', '.ubc-equation')]
-      for (const each of [number, ground]) {
-        expect(each.left, look).toBeGreaterThanOrEqual(0)
-        expect(each.right, look).toBeLessThanOrEqual(page.viewportSize()!.width)
-        expect(each.bottom, look).toBeLessThanOrEqual(page.viewportSize()!.height)
-      }
+    const spots = {
+      content: (html: string) => html,
+      heading: (html: string) => `<h2>${html}</h2><p>Words</p>`,
+      large: (html: string) => `<div class="large">${html}</div>`,
+      aside: (html: string) => `<p>Words</p><div slot="aside">${html}</div>`,
+      'aside itself': (html: string) => `<p>Words</p>${html.replace('<ubc-formula', '<ubc-formula slot="aside"')}`,
     }
+    /** A projector. It does what the element does when its size changes, and returns how often the stage had to look for a size. */
+    async function showStage(page: Page, look: string, html: string, title = 'How many degrees of freedom?') {
+      await page.unrouteAll()
+      await show(page, place, `<ubc-stage data-formulas="${look}"><h1 slot="title">${title}</h1>${html}</ubc-stage>`, { css: '.large { font-size: 1.5em }' })
+      await page.evaluate(`${more}; globalThis.more = more`)
+      return fitAll(page)
+    }
+    const fitAll = async (page: Page) => {
+      const times = await page.evaluate(() => {
+        let times = 0
+        for (const host of document.querySelectorAll('ubc-formula')) for (const box of (host.shadowRoot ?? host).querySelectorAll('.ubc-scroll'))
+          (globalThis as unknown as { more: { fit(box: Element, refit: () => void): void } }).more.fit(box, () => {
+            times++
+            host.dispatchEvent(new CustomEvent('ubc-refit', { bubbles: true, composed: true }))
+          })
+        return times
+      })
+      await settle(page)
+      return times
+    }
+    const isWhole = async (page: Page) => (await at(page, 'a', 'math')).width <= (await at(page, 'a', '.ubc-scroll')).width + 0.5
 
-    for (const [width, height] of [[1024, 768], [1280, 720], [1920, 1080]] as const) test(`on a ubc-stage at ${width} × ${height}, each look fits whole, and one that is too wide scrolls in its box`, async ({ page }) => {
+    for (const [width, height] of [[1024, 768], [1280, 720], [1920, 1080]] as const) for (const look of looks) test(`${look} on a ubc-stage at ${width} × ${height}: 2.3 is whole in each place, and a short one is not smaller than the words`, async ({ page }) => {
       await page.setViewportSize({ width, height })
-      for (const look of looks) {
-        for (const is of ['short', 'wide'] as const) {
-          await showStage(page, look, is)
-          const [maths, box] = [await at(page, 'a', 'math'), await at(page, 'a', '.ubc-scroll')]
-          expect(maths.width, `${look} ${is}: a part of the maths is hidden`).toBeLessThanOrEqual(box.width + 0.5)
-          expect(await markMore(page, 'a')).toBe('')
-          expect(await sizeOf(page, 'a')).toBeGreaterThan(25)
+      for (const [name, put] of Object.entries(spots)) for (const is of ['wide', 'short'] as const) {
+        const times = await showStage(page, look, put(equation({ is, number: '2.3' })))
+        const what = `${name}, ${is}`
+        expect(times, `${what}: steps`).toBeLessThanOrEqual(2)
+        expect(await pageScroll(page), what).toEqual([0, 0])
+        // The line at the bottom has 40% of the height at most. A board with 2.3 can be taller. Then the stage scrolls, and says so.
+        const isTall = look === 'board' && is === 'wide' && name.startsWith('aside')
+        const said = await page.locator('ubc-stage .more:visible').allTextContents()
+        if (isTall) for (const each of said) expect(each, what).toMatch(/^The last \d+% is below\. Scroll to see it\.$/)
+        else expect(said, `${what}: the stage scrolls`).toEqual([])
+        expect(await isWhole(page), `${what}: a part of the maths is hidden`).toBe(true)
+        expect(await markMore(page, 'a'), what).toBe('')
+        const [size, words, high] = [await sizeOf(page, 'a'), await sizeOf(page, 'a', ''), await at(page, 'a')]
+        expect(high.bottom - high.top, what).toBeLessThan(height)
+        if (look === 'textbook') expect((await at(page, 'a', '.ubc-number')).left + parseFloat(await styleOf(page, 'a', '.ubc-number', 'padding-left')) - (await at(page, 'a', 'math')).right, `${what}: the number looks like a part of the maths`).toBeGreaterThan(words / 2)
+        if (is === 'short') expect(size / words, what).toBeCloseTo({ lines: 1.08, textbook: 1.2, board: 1.5 }[look] * (name.startsWith('aside') ? 1 : 1.75), 2)
+        else expect(size, what).toBeGreaterThanOrEqual(Math.min(words, 24) - 0.05)
+        for (const part of ['.ubc-number', '.ubc-equation']) {
+          const { left, right, bottom } = await at(page, 'a', part)
+          expect(left, what).toBeGreaterThanOrEqual(0)
+          expect(right, what).toBeLessThanOrEqual(width)
+          if (!said.length) expect(bottom, what).toBeLessThanOrEqual(height)
         }
-        await showStage(page, look, 'endless')
-        expect(await markMore(page, 'a'), look).toBe('end')
-        expect(await styleOf(page, 'a', '.ubc-scroll', 'mask-image')).toContain('gradient')
-        expect((await at(page, 'a', '.ubc-scroll')).width).toBeGreaterThan(width / 2)
       }
     })
 
-    test('a short equation on a projector is 1.75 times as large as on a page', async ({ page }) => {
+    test('an equation that is too wide for a projector stops at 24 px, and scrolls in its box with the fade', async ({ page }) => {
       await page.setViewportSize({ width: 1280, height: 720 })
       for (const look of looks) {
-        await showStage(page, look, 'short', 'You ask four times as many students. What happens to the interval?', '<p>Talk to the person next to you. What does it do?</p>')
-        expect(await sizeOf(page, 'a') / await sizeOf(page, 'a', ''), look).toBeCloseTo({ lines: 1.08, textbook: 1.2, board: 1.5 }[look] * 1.75, 2)
+        await showStage(page, look, equation({ is: 'endless', number: '2.3' }))
+        expect(await sizeOf(page, 'a'), look).toBeCloseTo(24, 1)
+        expect(await markMore(page, 'a'), look).toBe('end')
+        expect(await styleOf(page, 'a', '.ubc-scroll', 'mask-image')).toContain('gradient')
+        expect(await page.locator('ubc-stage .more:visible').count(), `${look}: the stage scrolls`).toBe(0)
+        const { left, right } = await at(page, 'a', '.ubc-number')
+        expect(left).toBeGreaterThanOrEqual(0)
+        expect(right).toBeLessThanOrEqual(1280)
       }
+    })
+
+    for (const look of looks) for (const [name, put] of Object.entries(spots)) test(`${look}, ${name}: it ends at one size, from a small and a large start, again, and after the window changes`, async ({ page }) => {
+      const what = `${look}, ${name}`
+      const sizes = async () => [await sizeOf(page, 'a'), await sizeOf(page, 'a', '')].map((size) => Math.round(size * 10) / 10)
+      const html = put(equation({ is: 'wide', number: '2.3' }))
+      const fresh: Record<number, number[]> = {}
+      for (const [width, height] of [[1920, 1080], [1024, 768]] as const) {
+        await page.setViewportSize({ width, height })
+        await showStage(page, look, html)
+        fresh[width] = await sizes()
+      }
+      for (const start of ['5px', '400px', '']) {
+        await page.locator('#a .ubc-scroll').evaluate((box: HTMLElement, start) => { box.style.setProperty('--_formula-fit', start) }, start)
+        await settle(page)
+        await fitAll(page)
+        expect(await sizes(), `${what}, from ${start}`).toEqual(fresh[1024])
+      }
+      for (const [width, height] of [[1920, 1080], [1024, 768]] as const) {
+        await page.setViewportSize({ width, height })
+        await settle(page)
+        await fitAll(page)
+        expect(await sizes(), `${what}, then ${width} px`).toEqual(fresh[width])
+        expect(await isWhole(page), what).toBe(true)
+      }
+    })
+
+    test('--ubc-formula-size in px, rem and em grows on a projector', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 720 })
+      await showStage(page, 'lines', equation({ number: '1' }))
+      for (const [size, wanted] of [['20px', 35], ['1.25rem', 35]] as const) {
+        await adjustSize(page, size)
+        expect(await sizeOf(page, 'a'), size).toBeCloseTo(wanted, 1)
+      }
+      await adjustSize(page, '2em')
+      expect(await sizeOf(page, 'a') / await sizeOf(page, 'a', '')).toBeCloseTo(3.5, 1)
+    })
+
+    test('on an ordinary page nothing shrinks', async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 800 })
+      await show(page, place, equation({ is: 'wide', number: '2.3' }))
+      await page.evaluate(`${more}; globalThis.more = more`)
+      expect(await fitAll(page)).toBe(0)
+      expect(await sizeOf(page, 'a')).toBeCloseTo(17.28, 1)
+      expect(await isWhole(page)).toBe(false)
     })
 
     for (const width of [390, 1000]) test(`at ${width} px, lines has one edge for 2.1, 2.13, 10.12 and no number, and textbook has one middle`, async ({ page }) => {
@@ -468,9 +550,7 @@ for (const place of places) {
       expect(await of('bad', '.ubc-problem')).toEqual(near(text!))
       expect(await of('app')).toEqual(near(own!))
       for (const part of ['math', '.ubc-number']) expect(await contrastOf(page, await styleOf(page, 'board', part, 'color'), await styleOf(page, 'board', '.ubc-equation', 'background-color'))).toBeGreaterThanOrEqual(4.5)
-      // White on our blue is 7 to 1. The number is quieter than the words, and still readable.
-      await page.evaluate(() => document.adoptedStyleSheets[1]!.replaceSync('.own { background: #0055b7; color: #fff }'))
-      for (const look of ['lines', 'textbook']) expect(await contrastOf(page, await styleOf(page, look, '.ubc-number', 'color'), '#0055b7'), look).toBeGreaterThanOrEqual(4.5)
+      for (const id of ['lines', 'textbook']) expect(await of(id, '.ubc-number'), 'the number has the colour of the words around it').toEqual(near(around!))
     })
   })
 }
@@ -481,8 +561,11 @@ test('maths in a line is a little larger than the words, and the size of a block
 })
 
 test('with no script, the server\'s equation has its look', async ({ page }) => {
-  await open(page, equation({ number: '2.2', look: 'board' }), { script: false })
-  await adjust(page, inPage)
+  await open(page, `<div class="own">${equation({ number: '2.2', look: 'board' })}${equation({ id: 'b', number: '2.2' })}</div>`, { script: false })
+  await adjust(page, `${inPage} .own { background: rgb(0, 60, 120); color: rgb(255, 250, 200) }`)
+  expect(await page.locator('#a').evaluate((element) => element.matches(':defined'))).toBe(false)
+  for (const part of ['math', '.ubc-number']) expect(await contrastOf(page, await styleOf(page, 'a', part, 'color'), await styleOf(page, 'a', '.ubc-equation', 'background-color'))).toBeGreaterThanOrEqual(4.5)
+  expect(await contrastOf(page, await styleOf(page, 'b', 'math', 'color'), 'rgb(0, 60, 120)')).toBeGreaterThanOrEqual(4.5)
   expect(await lookOf(page, 'a')).toBe('board')
   expect(await styleOf(page, 'a', '', 'display')).toBe('block')
 })
