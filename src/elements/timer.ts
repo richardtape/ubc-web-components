@@ -9,6 +9,8 @@ export type TimerTime = { now: string; ends: string; total?: number } | { now: s
 const minute = 60_000
 const timeSettings = ['ends', 'now', 'left', 'total']
 const key = 'ubc-timer-hidden'
+/** The height that the strip covers. theme.css keeps it free. */
+const room = '--ubc-timer-room'
 
 /** Whether the person hid the time, in every timer of this visit. */
 let isHidden = false
@@ -47,13 +49,38 @@ export class UbcTimer extends UbcElement {
   declare look: 'clock' | 'line' | 'sentence' | null | undefined
   declare finish: 'large' | 'quiet' | null | undefined
   declare exception: 'live' | 'essential' | 'open' | null | undefined
+  // The forms and paragraphs belong to the page, so theme.css styles them.
+  // The element has no box of its own, so the strip can stay at the top of the whole page. An open menu of ubc-app goes over it.
+  // The line is a border, which forced colours keep. The looks "clock" and "sentence" have no styles yet: they draw as "line".
   static styles = `
+    :host { display: contents }
+    .strip {
+      position: relative;
+      margin-block-end: 0.75rem;
+      border-block-end: 1px solid var(--ubc-color-line);
+      background: var(--ubc-timer-background, var(--ubc-color-page));
+      color: var(--ubc-timer-text, var(--ubc-color-text));
+    }
+    .stays { position: sticky; z-index: 5; inset-block-start: 0 }
+    .below { margin-block-end: var(--ubc-space-4) }
+    .line { --size: var(--ubc-timer-line-size, 0.5rem); block-size: var(--size); border: solid var(--ubc-timer-line, var(--ubc-color-action)); border-width: var(--size) 0 0 }
+    :host(:state(last)) .line { --size: calc(1.5 * var(--ubc-timer-line-size, 0.5rem)) }
+    :host(:state(paused)) .line { border-width: min(2px, var(--size) / 2); border-inline-start: 0 }
+    .row { display: flex; flex-wrap: wrap; align-items: baseline; align-content: center; column-gap: 0.6rem; min-block-size: 3.75rem; font-weight: 600 }
+    .figures, :host(:state(up)) .words { font-size: var(--ubc-timer-size, 1.875rem); font-weight: var(--ubc-timer-weight, 750); font-variant-numeric: tabular-nums; line-height: 1.1 }
+    :host(:state(last)) .figures { font-weight: calc(var(--ubc-timer-weight, 750) + 100) }
+    ${quietButton}
+    button { margin-inline: auto -0.5rem; padding-inline: 0.5rem; border-color: transparent; color: inherit; font-weight: inherit; text-decoration: underline; text-underline-offset: 0.2em }
+    :host(:state(up)) button:not(:focus) { display: none }
+    :focus-visible { outline-color: currentColor }
   `
   #line = document.createElement('div')
   #figures = document.createElement('span')
   #words = document.createElement('span')
   #button = document.createElement('button')
+  /** It stays at the top of the page. The line is as wide as the strip, and the rest is as wide as the content of the page. */
   #strip = document.createElement('div')
+  #inStrip = document.createElement('div')
   #parts = document.createElement('slot')
   #atEnd = Object.assign(document.createElement('slot'), { name: 'up' })
   #below = document.createElement('div')
@@ -75,7 +102,11 @@ export class UbcTimer extends UbcElement {
   #newsTimer: ReturnType<typeof setTimeout> | undefined
   #tick: ReturnType<typeof setTimeout> | undefined
   #asked = -Infinity
-  #room = ''
+  /** What decides how much room the timer needs. */
+  #needs = ''
+  /** The page around the timer is new, or has another size. */
+  #isMoved = true
+  #sizes = new ResizeObserver(() => this.#move())
   #listening: AbortController | undefined
 
   constructor() {
@@ -95,10 +126,10 @@ export class UbcTimer extends UbcElement {
       for (const each of document.querySelectorAll<UbcTimer>(UbcTimer.tag)) each.changed()
       this.changed()
     })
-    this.#button.addEventListener('blur', () => this.changed())
     row.append(this.#figures, this.#words, this.#button)
     this.#strip.className = 'strip'
-    this.#strip.append(this.#line, row, this.#atEnd, this.#voice.region)
+    this.#inStrip.append(row, this.#atEnd)
+    this.#strip.append(this.#line, this.#inStrip, this.#voice.region)
     this.#below.className = 'below'
     this.#below.append(this.#parts)
     this.shadowRoot.append(this.#strip, this.#below)
@@ -115,6 +146,9 @@ export class UbcTimer extends UbcElement {
       this.changed()
     }
     document.addEventListener('visibilitychange', () => { if (!document.hidden) wake() }, { signal })
+    visualViewport!.addEventListener('resize', () => this.#move(), { signal }) // the keyboard of a phone changes only this one
+    for (const each of [this.#strip, this.#below]) this.#sizes.observe(each)
+    this.#isMoved = true
     addEventListener('pageshow', (event) => { if (event.persisted) wake() }, { signal })
   }
 
@@ -124,6 +158,8 @@ export class UbcTimer extends UbcElement {
     clearTimeout(this.#newsTimer)
     this.#news = ''
     this.#voice.stop()
+    this.#sizes.disconnect()
+    document.documentElement.style.setProperty(room, '')
   }
 
   attributeChangedCallback(name: string, before: string | null, after: string | null): void {
@@ -194,7 +230,7 @@ export class UbcTimer extends UbcElement {
     clearTimeout(this.#tick)
     if (this.#hasNewAttributes) {
       this.#hasNewAttributes = false
-      this.#take(Object.fromEntries(timeSettings.map((name) => [name, this.getAttribute(name) ?? undefined])) as unknown as TimerTime)
+      this.#take({ now: this.now, ends: this.ends, left: this.left, total: this.total } as TimerTime)
     }
     const isOnStage = this.closest('ubc-stage') !== null
     const look = this.#word('look', ['clock', 'line', 'sentence']) ?? (isOnStage ? 'clock' : 'line')
@@ -202,8 +238,8 @@ export class UbcTimer extends UbcElement {
     this.#word('exception', ['live', 'essential', 'open'])
     this.#strip.hidden = !this.#time
     if (!this.#time) return
-    if (!isOnStage && this.#whole < 20 * 60 * minute && !this.exception && !this.querySelector('form'))
-      this.warn('has a limit and no way to get more time (WCAG 2.2.1). Put a form for more time in it. Or write exception="open" when nothing closes at the end. Or, only when it is true, exception="live" or "essential".')
+    if (!isOnStage && this.#whole < 20 * 60 * minute && !this.exception && !this.querySelector('form, [data-ubc-more]'))
+      this.warn('has no form for more time (WCAG 2.2.1). Add one, or exception="open" when nothing closes at the end. "live" and "essential" are only for the two exceptions there.')
 
     const left = this.#clock.left()
     const { isRunning } = this.#clock
@@ -229,20 +265,51 @@ export class UbcTimer extends UbcElement {
     this.#line.style.inlineSize = `${left / this.#whole * 100}%`
     setText(this.#words, isUp ? 'Time is up' : this.#news || (isLast ? 'Last minute' : isHid ? 'Time hidden' : isRunning ? 'left' : 'Paused'))
     setText(this.#button, isHid ? 'Show the time' : 'Hide the time')
-    this.#button.hidden = isUp && this.shadowRoot.activeElement !== this.#button // the focus never goes with it
 
     for (const part of this.#atEnd.assignedElements() as HTMLElement[]) if (isUp || !part.matches(':focus-within')) part.hidden = !isUp
     // The button for more time is in the strip when it matters, and it does not leave under a person who is on it.
-    const place = this.querySelector('[data-ubc-more]') && (isLast || isUp || (this.#parts.parentElement === this.#strip && this.querySelector(':focus'))) ? this.#strip : this.#below
+    const place = this.querySelector('[data-ubc-more]') && (isLast || isUp || (this.#parts.parentElement === this.#inStrip && this.querySelector(':focus'))) ? this.#inStrip : this.#below
     if (this.#parts.parentElement !== place) place.append(this.#parts)
 
     if (isRunning && !isUp) this.#tick = setTimeout(() => this.changed(), left % 1000 || 1000)
-    const room = `${Object.values(states)}${this.#words.textContent}${this.#figures.textContent!.length}`
-    if (room !== this.#room) {
-      this.#room = room
-      this.send('ubc-refit', null)
-    }
+    const needs = `${Object.values(states)}${this.#words.textContent}${this.#figures.textContent!.length}`
+    const isOther = needs !== this.#needs
+    this.#needs = needs
+    if (isOther || this.#isMoved) this.#put(isOnStage)
+    if (isOther) this.send('ubc-refit', null)
     if (isNewlyUp) this.send('ubc-time-up', {})
+  }
+
+  #move(): void {
+    this.#isMoved = true
+    this.changed()
+  }
+
+  /** Puts the strip at the edges of the window, when nothing of the page is beside it. A width of 100vw would be too wide by a
+   * scrollbar. Then it finds whether the strip can stay: it must leave three quarters of the window, and 30rem, for the page. */
+  #put(isOnStage: boolean): void {
+    this.#isMoved = false
+    const parent = this.parentElement
+    // A timer can be in the form of the answers. Then its button for more time sends them too.
+    const page = parent?.localName === 'form' ? parent.parentElement : parent
+    const area = !isOnStage && (page === document.body ? page
+      : page?.localName === 'ubc-app' && !page.querySelector(':scope > [slot="aside"]') && page.shadowRoot?.querySelector('[part="content"]')) || this.#below
+    const root = document.documentElement
+    const [strip, inner] = [this.#strip, this.#below.getBoundingClientRect()]
+    strip.className = 'strip'
+    strip.style.margin = ''
+    const outer = area.getBoundingClientRect()
+    const above = parseFloat(getComputedStyle(area).paddingTop)
+    const [left, right] = [inner.left - outer.left, outer.right - inner.right]
+    // With nothing above it, it goes up to the header.
+    const top = strip.getBoundingClientRect().top - outer.top - above < 1 ? above : 0
+    strip.style.margin = `${-top}px ${-right}px 0.75rem ${-left}px`
+    this.#inStrip.style.padding = `0 ${right}px 0 ${left}px`
+    const height = strip.offsetHeight
+    const stays = !isOnStage && visualViewport!.height >= Math.max(4 * height, 30 * parseFloat(getComputedStyle(root).fontSize))
+    strip.classList.toggle('stays', stays)
+    // The browser scrolls to what gets the focus. For a choice that is only its small input, so there is room for a label of three lines and its ring.
+    root.style.setProperty(room, stays ? `${height + 48}px` : '')
   }
 
   /** The words are asked for when they are said. In a tab that was in the background, that can be much later. */

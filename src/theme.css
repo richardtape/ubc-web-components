@@ -92,6 +92,12 @@ Layer 3: one element
   --ubc-chart-words-inset | max(0.8em, 1rem) | The space between the words and each end of the track.
   --ubc-chart-label-weight | 650 | The weight of a label.
   --ubc-chart-count-weight | 800 | The weight of a number.
+  --ubc-timer-size | 1.875rem | The size of the figures of ubc-timer, and of "Time is up".
+  --ubc-timer-weight | 750 | The weight of the figures, as a number. In the last minute it is 100 more.
+  --ubc-timer-background | var(--ubc-color-page) | The background of the strip.
+  --ubc-timer-text | var(--ubc-color-text) | The figures, the words, the button and the focus ring in the strip.
+  --ubc-timer-line | var(--ubc-color-action) | The line that is as long as the time that is left.
+  --ubc-timer-line-size | 0.5rem | The thickness of that line. In the last minute it is 1.5 times this. Use 0px for no line. Write the unit.
   --ubc-choice-background | var(--ubc-color-surface) | The background of a choice.
   --ubc-choice-edge | var(--ubc-control-edge, var(--ubc-color-control)) | The edge of a choice.
   --ubc-choice-edge-width | var(--ubc-control-edge-width, 2px) | Its thickness. Four values set each side: 0 0 1px 0 is a line below.
@@ -117,6 +123,7 @@ Layer 3: one element
 An element sets these values for the elements inside it. Read them, and do not set them.
   --ubc-stage-size | var(--ubc-text-m) | Read only. The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies.
   --ubc-table-name-size | none | Read only. The greatest width of the names of the rows in ubc-table with the attribute wide.
+  --ubc-timer-room | auto | Read only. The height at the top of the page that the strip of ubc-timer covers, and a little more. The page keeps it free for what gets the focus.
   --ubc-table-box-size | 100% | Read only. The width of the box that a table scrolls in, for its caption.
 */
 
@@ -645,10 +652,16 @@ An element sets these values for the elements inside it. Read them, and do not s
   ubc-message:not(:defined) { padding: var(--ubc-message-padding, var(--ubc-space-3)); border-radius: var(--ubc-surface-radius, var(--ubc-radius)); background: var(--ubc-message-background, var(--ubc-color-surface)) }
   ubc-message[kind="empty"]:not(:defined) { padding-inline: 0; background: none }
 
-  /* ubc-timer. The words of the app, such as "Your time ends at 11:05 am.", show while the time runs. A part with a control in it always shows. */
+  /* ubc-timer. What gets the focus is not under a strip that stays at the top. */
+  :root { scroll-padding-block-start: var(--ubc-timer-room, auto) }
+  /* The words of the app, such as "Your time ends at 11:05 am.", show while the time runs. A part with a control in it always shows. */
   ubc-timer:not(:defined) { display: block }
   ubc-timer:is(:state(last), :state(paused), :state(up)):not(:state(hid)) > :not([slot], :focus-within, form, a, button, input, select, textarea,
     :has(form, a, button, input, select, textarea, summary, iframe, [tabindex], [contenteditable], [controls])) { display: none }
+  ubc-timer > * { margin-block: 0 var(--ubc-space-2) }
+  @media not print {
+    ubc-timer:state(last) [data-ubc-more] { border-color: var(--ubc-button-background, var(--ubc-color-action)); background: var(--ubc-button-background, var(--ubc-color-action)); color: var(--ubc-button-text, var(--ubc-color-on-action)) }
+  }
 
   /* ubc-choice and ubc-writing. Their inputs belong to the page, so all of their look is here, and it is the same when
      the script did not load. An edge is drawn over its part, so a thicker one moves nothing. */
