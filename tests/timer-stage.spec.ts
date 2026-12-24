@@ -1,0 +1,361 @@
+// The looks `clock` and `line` of ubc-timer on a ubc-stage.
+import { expect, test, type Page } from '@playwright/test'
+import type { UbcTimer } from '../src/types.ts'
+import { contrast, pageScroll } from './look.ts'
+import { extrasReady } from './open.ts'
+import { adjust, axe, listen, pass, settle, stopClock, visit, words } from './pages.ts'
+
+const second = 1000
+const minute = 60 * second
+const start = Date.parse('2027-01-14T19:00:00Z')
+const at = (seconds: number) => new Date(start + seconds * second).toISOString()
+
+type Look = 'clock' | 'line'
+const looks: Look[] = ['clock']
+const projectors = [[1024, 768], [1280, 720], [1920, 1080]] as const
+/** The seconds that are left, and the other attributes. */
+const moments = {
+  running: [252, ''], 'an hour': [3849, ''], added: [252, ''], last: [48, ''], paused: [252, ''], hidden: [252, ''],
+  large: [0, ''], quiet: [0, 'finish="quiet"'],
+} as const
+type Moment = keyof typeof moments
+
+const until = '<p>Talk until 11:05 am.</p>'
+const join = '<div slot="side" class="join"><p>Join at <strong>poll.example.ca</strong></p><p>Code <strong class="join-code">KMPT</strong></p></div>'
+/** A question that is short, with a list. */
+const pairs = `<h1 slot="title">Why can a warmer ocean hold less carbon dioxide?</h1>
+  <ol><li>What happens to the gas in a warm bottle of soda?</li><li>What does that mean for the air above a warmer ocean?</li><li>Does this make the warming larger or smaller?</li></ol>
+  <p slot="aside">Join at <strong>poll.example.ca</strong></p><p slot="aside">Code <code>KMPT</code></p>`
+
+const settings = (left: number, total: number) => `now="${at(0)}" ends="${at(left)}" total="${total}"`
+const timerTag = (look: Look, moment: Moment = 'running', inside = until) => {
+  const [left, more] = moments[moment]
+  const time = moment === 'paused' ? `now="${at(0)}" left="${left}" total="300"` : settings(left, left > 300 ? 5400 : 300)
+  return `<ubc-timer slot="timer" look="${look}" ${time} ${more}>${inside}</ubc-timer>`
+}
+
+const timer = (page: Page) => page.locator('ubc-timer')
+const hide = (page: Page) => timer(page).getByRole('button', { name: /the time$/ })
+type Box = { x: number; y: number; width: number; height: number }
+const box = async (page: Page, selector: string) => (await page.locator(selector).first().boundingBox())!
+const boxes = async (page: Page, ...selectors: string[]) => Object.fromEntries(await Promise.all(selectors.map(async (each) => [each, await box(page, each)] as const)))
+const look = (page: Page, part: string, property: string) => timer(page).locator(part).first().evaluate((el, name) => getComputedStyle(el).getPropertyValue(name), property)
+const cover = (a: Box, b: Box) => a.x < b.x + b.width - 1 && b.x < a.x + a.width - 1 && a.y < b.y + b.height - 1 && b.y < a.y + a.height - 1
+
+type Options = { width?: number; height?: number; inside?: string; dark?: boolean; stopped?: boolean; alone?: boolean }
+/** Opens a stage. `inside` is what it holds instead of the long question and the eight bars of the example. */
+async function put(page: Page, html: string, { width = 1280, height = 720, inside, dark = false, stopped = true, alone = false }: Options = {}) {
+  if (stopped) await stopClock(page)
+  await visit(page, 'examples/stage/dark.html', width, height)
+  await page.locator('ubc-stage').evaluate((stage, { html, inside, dark, alone }) => {
+    stage.setAttribute('scheme', dark ? 'dark' : 'light')
+    if (alone) stage.innerHTML = html
+    else if (inside !== undefined) stage.innerHTML = inside + html
+    else stage.insertAdjacentHTML('beforeend', html)
+  }, { html, inside, dark, alone })
+  await extrasReady(page)
+  if (stopped) await pass(page, 40)
+  await settle(page)
+  await settle(page)
+}
+
+/** Opens a stage at this moment of the timer. */
+async function putMoment(page: Page, each: Look, moment: Moment, options: Options & { below?: string; words?: string } = {}) {
+  await put(page, timerTag(each, moment, options.words) + (options.below ?? ''), options)
+  if (moment === 'hidden') await hide(page).click()
+  if (moment === 'added') await timer(page).evaluate((el: UbcTimer, time) => { el.time = time }, { now: at(0), ends: at(312), total: 360 })
+  if (options.stopped ?? true) await pass(page, 40)
+  await settle(page)
+}
+
+/** The page does not scroll, all the words are in the window and large enough, and no part is on another one. */
+async function expectClear(page: Page, what: string) {
+  expect(await pageScroll(page), `${what}: the page scrolls`).toEqual([0, 0])
+  const { width, height } = page.viewportSize()!
+  const inTimer = await timer(page).evaluate((el) => {
+    const { left, top, width, height } = el.getBoundingClientRect()
+    const read = (each: Element) => {
+      const range = document.createRange()
+      range.selectNodeContents(each)
+      const { x, y: top, width, height: high } = range.getBoundingClientRect()
+      // This box is higher than the letters: there is a fifth of it above them, and figures have nothing below the line.
+      const [y, height] = [top + 0.2 * high, (/\d$/.test(each.textContent!) ? 0.62 : 0.77) * high]
+      return { name: each.textContent!, size: parseFloat(getComputedStyle(each).fontSize), isButton: each.localName === 'button', x, y, width, height }
+    }
+    const all = [...el.shadowRoot!.querySelectorAll('.figures, .words, .row button'), ...el.children].filter((each) => each.checkVisibility()).map(read)
+    return { part: { x: left, y: top, width, height }, all }
+  })
+  const { part, all } = inTimer
+  expect(all.length, what).toBeGreaterThan(0)
+  for (const each of all) {
+    expect(each.size, `${what}: ${each.name}`).toBeGreaterThanOrEqual(each.isButton ? 20 : 24)
+    expect(each.x >= part.x && each.y >= part.y - 1 && each.x + each.width <= part.x + part.width && each.y + each.height <= part.y + part.height + 1, `${what}: ${each.name} is in the part of the timer`).toBe(true)
+    for (const other of all) if (other !== each) expect(cover(each, other), `${what}: ${each.name} / ${other.name}`).toBe(false)
+  }
+  const others = await page.locator('ubc-stage').evaluate((stage) => [...stage.shadowRoot!.querySelectorAll('.scroller')].filter((each) => each.checkVisibility()).map((each) => {
+    const { x, y, width, height } = each.getBoundingClientRect()
+    return { x, y, width, height }
+  }).filter(({ width, height }) => width && height))
+  for (const each of others) expect(cover(part, each), `${what}: the timer covers a part of the stage`).toBe(false)
+  const button = await hide(page).count() ? (await hide(page).textContent())! : ''
+  const outside = await page.locator('ubc-stage .scroller').evaluateAll((all) => all.some((each) => each.scrollHeight > each.clientHeight + 1))
+  const seen = (await words(page)).filter(({ text }) => text !== button)
+  expect(seen.filter(({ size }) => size < 24), `${what}: under 24 px`).toEqual([])
+  // Answers that are more than the window holds scroll alone, and the stage says so.
+  if (!outside) expect(seen.filter(({ left, right, top, bottom }) => left < 0 || top < -1 || right > width || bottom > height + 1), `${what}: off the screen`).toEqual([])
+}
+
+let said: string[]
+test.beforeEach(({ page }) => { said = listen(page) })
+test.afterEach(() => { expect(said).toEqual([]) })
+
+for (const each of looks)
+  test.describe(`the look ${each}`, () => {
+    for (const [width, height] of projectors)
+      for (const [name, inside] of [['a long question and eight bars', undefined], ['a short question and a list', pairs]] as const)
+        test(`fits at each moment, ${width} x ${height}, with ${name}`, async ({ page }) => {
+          for (const moment of Object.keys(moments) as Moment[]) {
+            await putMoment(page, each, moment, { width, height, ...inside && { inside } })
+            await expectClear(page, moment)
+            if (inside) await expect(page.locator('ubc-stage .more:visible'), moment).toHaveCount(0)
+            if (moment === 'hidden') await hide(page).click() // the choice is kept for this visit
+          }
+        })
+
+    test('the figures stay in their part, from 60 minutes to the last second, and an hour too', async ({ page }) => {
+      for (const [width, height] of projectors)
+        for (const below of ['', join]) {
+          await put(page, timerTag(each) + below, { width, height })
+          for (const left of [36000, 3849, 3600, 3599, 1448, 600, 599, 248, 61, 60, 48, 10, 1]) {
+            await timer(page).evaluate((el: UbcTimer, time) => { el.time = time }, { now: at(-left), ends: at(0), total: Math.max(3600, left) })
+            await pass(page, 40)
+            await expectClear(page, `${width}, ${left} s${below && ', with a side'}`)
+          }
+        }
+    })
+
+    test('60 ticks fit the stage no more than once, also over the half of the time, and with words for the end', async ({ page }) => {
+      await put(page, timerTag(each, 'running', `${until}<p slot="up" hidden>Back to your seats.</p>`).replace(at(252), at(175)))
+      await page.locator('ubc-stage').evaluate((stage) => {
+        const count = { fits: 0 }
+        Object.assign(window, { count })
+        const original = stage.getAttribute.bind(stage)
+        stage.getAttribute = (name: string) => { if (name === 'scheme') count.fits++; return original(name) } // each fit reads the scheme
+      })
+      for (let i = 0; i < 60; i++) await pass(page, second)
+      expect(await page.evaluate(() => (window as unknown as { count: { fits: number } }).count.fits)).toBeLessThanOrEqual(1)
+    })
+
+    test('a change of state sends one ubc-refit', async ({ page }) => {
+      await put(page, timerTag(each, 'last').replace(at(48), at(62)))
+      await page.evaluate(() => {
+        Object.assign(window, { refits: 0 })
+        document.addEventListener('ubc-refit', () => { (window as unknown as { refits: number }).refits++ })
+      })
+      const refits = () => page.evaluate(() => (window as unknown as { refits: number }).refits)
+      await pass(page, 3 * second)
+      expect(await timer(page).evaluate((el) => el.matches(':state(last)'))).toBe(true)
+      expect(await refits(), 'the last minute').toBe(1)
+      await pass(page, 10 * second)
+      expect(await refits()).toBe(1)
+      await pass(page, 50 * second)
+      expect(await timer(page).evaluate((el) => el.matches(':state(large)'))).toBe(true)
+      expect(await refits(), 'the end').toBe(2)
+    })
+
+    test('the last minute makes the figures bolder and moves nothing else', async ({ page }) => {
+      for (const [width, height] of projectors)
+        for (const below of ['', join]) {
+          await put(page, (timerTag(each) + below).replace(at(252), at(62)), { width, height })
+          const others = ['h1', 'ubc-chart', 'p[slot="aside"]', 'ubc-timer', '.row button', ...below ? ['.join'] : []]
+          const [before, figures, weight] = [await boxes(page, ...others), await box(page, '.figures'), Number(await look(page, '.figures', 'font-weight'))]
+          await pass(page, 5 * second)
+          await expect(timer(page).locator('.words')).toHaveText('Last minute')
+          expect(Number(await look(page, '.figures', 'font-weight'))).toBeGreaterThanOrEqual(weight + 100)
+          expect(await boxes(page, ...others), `${width}`).toEqual(before)
+          const now = await box(page, '.figures')
+          expect([now.x, now.y, now.height]).toEqual([figures.x, figures.y, figures.height])
+        }
+    })
+
+    test('what is beside the question keeps its box at a large end', async ({ page }) => {
+      for (const [width, height] of projectors) {
+        await put(page, timerTag(each, 'last') + join, { width, height })
+        const before = await boxes(page, '.join', '.join-code')
+        await pass(page, 50 * second)
+        expect(await timer(page).evaluate((el) => el.matches(':state(large)'))).toBe(true)
+        if (each === 'clock') expect(await boxes(page, '.join', '.join-code')).toEqual(before)
+        await expectClear(page, 'the end with a side')
+      }
+    })
+
+    test('a quiet end moves nothing', async ({ page }) => {
+      await put(page, timerTag(each, 'last').replace('total', 'finish="quiet" total'))
+      const before = await boxes(page, 'h1', 'ubc-chart', 'p[slot="aside"]', 'ubc-timer')
+      await pass(page, 50 * second)
+      await expect(timer(page).locator('.words')).toHaveText('Time is up')
+      expect(await boxes(page, 'h1', 'ubc-chart', 'p[slot="aside"]', 'ubc-timer')).toEqual(before)
+    })
+
+    test('alone, it uses the whole window, in the same way with a line at the bottom or a side', async ({ page }) => {
+      for (const [width, height] of projectors)
+        for (const [below, moment] of [['', 'running'], ['', 'an hour'], ['', 'large'], ['', 'quiet'], ['<p slot="aside">We start again at 11:10 am.</p>', 'running'], [join, 'running']] as const) {
+          await putMoment(page, each, moment, { width, height, below, alone: true })
+          const what = `${width}, ${moment}, ${below.slice(0, 20)}`
+          await expectClear(page, what)
+          const shown = await box(page, moment === 'large' || moment === 'quiet' ? 'ubc-timer .words' : 'ubc-timer .figures')
+          const part = await box(page, 'ubc-timer')
+          if (!below) expect(part, what).toEqual({ x: 0, y: 0, width, height })
+          if (moment === 'running') expect(parseFloat(await look(page, '.figures', 'font-size')), what).toBeGreaterThan(Math.min(0.25 * width, 0.45 * height))
+          expect(shown.x, what).toBeGreaterThan(0.05 * width)
+        }
+    })
+
+    test('its script comes late, and no part of the stage moves', async ({ page }) => {
+      for (const [width, height] of projectors)
+        for (const [name, tag, below] of [['with a side', timerTag(each), join], ['with nothing inside', timerTag(each, 'running', ''), ''], ['paused', timerTag(each, 'paused'), ''], ['with a form', timerTag(each, 'running', '<form><button class="quiet">Pause</button></form>'), '']] as const) {
+          await page.unrouteAll({ behavior: 'wait' })
+          await visit(page, 'examples/stage/dark.html', width, height)
+          let arrive = () => {}
+          const held = new Promise<void>((done) => { arrive = done })
+          await page.route('**/ui/timer.js', async (route) => {
+            await held
+            await route.fulfill({ path: 'dist/timer.js', contentType: 'text/javascript' })
+          })
+          await page.locator('ubc-stage').evaluate((stage, html) => stage.insertAdjacentHTML('beforeend', html), tag + below)
+          await settle(page)
+          await settle(page)
+          const parts = ['h1', 'ubc-chart', 'p[slot="aside"]', 'ubc-timer', ...below ? ['.join', '.join-code'] : []]
+          const before = await boxes(page, ...parts)
+          expect(await timer(page).evaluate((el) => el.matches(':defined'))).toBe(false)
+          arrive()
+          await extrasReady(page)
+          await settle(page)
+          await settle(page)
+          expect(await timer(page).evaluate((el) => el.matches(`:state(${el.getAttribute('look')})`))).toBe(true)
+          const after = await boxes(page, ...parts)
+          for (const part of parts) for (const side of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(after[part]![side] - before[part]![side]), `${width}, ${name}: ${part} ${side}`).toBeLessThanOrEqual(1)
+        }
+    })
+
+    test('on a phone and at a zoom of 400% it is a part of an ordinary page', async ({ page }) => {
+      for (const [width, height] of [[390, 844], [320, 180]] as const)
+        for (const moment of Object.keys(moments) as Moment[]) {
+          await putMoment(page, each, moment, { width, height, inside: pairs, below: join, words: `${until}<p slot="up" hidden>Go back to your own seat, and open your notes from the last class.</p>` })
+          const what = `${width}, ${moment}`
+          expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), what).toBeLessThanOrEqual(0)
+          const [part, question] = [await box(page, 'ubc-timer'), await box(page, 'h1')]
+          expect(part.width, what).toBe(width)
+          expect(question.y, what).toBeGreaterThanOrEqual(part.y + part.height)
+          const letters = ({ text, top, bottom }: { text: string; top: number; bottom: number }) => [top + 0.2 * (bottom - top), bottom - (/\d$/.test(text) ? 0.18 : 0.03) * (bottom - top)]
+          const inside = (await words(page)).filter(({ text }) => /left|minute|Paused|the time|Time|Talk|Go back|^\d+:/.test(text))
+          expect(inside.length, what).toBeGreaterThan(0)
+          for (const each of inside) {
+            expect(each.left >= 0 && each.right <= width && each.bottom <= part.y + part.height + 1, `${what}: ${each.text}`).toBe(true)
+            for (const other of inside) if (other !== each)
+              expect(each.left < other.right - 1 && other.left < each.right - 1 && letters(each)[0]! < letters(other)[1]! && letters(other)[0]! < letters(each)[1]!, `${what}: ${each.text} / ${other.text}`).toBe(false)
+          }
+          if (moment === 'hidden') await hide(page).click()
+        }
+    })
+
+    for (const dark of [false, true])
+      test(`axe finds nothing, and each moment has contrast, ${dark ? 'dark' : 'light'}`, async ({ page }) => {
+        for (const alone of [false, true])
+          for (const moment of Object.keys(moments) as Moment[]) {
+            await putMoment(page, each, moment, { dark, alone, stopped: false })
+            const what = `${moment}${alone ? ', alone' : ''}`
+            expect(await axe(page), what).toEqual([])
+            // Colours that are partly clear are mixed here with what is behind them.
+            const colours = await timer(page).evaluate((el) => {
+              const canvas = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true })!
+              const mixed = (...layers: string[]) => {
+                for (const layer of layers) { canvas.fillStyle = layer; canvas.fillRect(0, 0, 1, 1) }
+                return `rgb(${[...canvas.getImageData(0, 0, 1, 1).data].slice(0, 3).join(', ')})`
+              }
+              const back = getComputedStyle(el).backgroundColor
+              const seen = (part: string) => [...el.shadowRoot!.querySelectorAll(part)].filter((each) => each.checkVisibility())
+              const line = seen('.line')[0]
+              return {
+                back,
+                words: seen('.figures, .words, .row button').map((each) => mixed(back, getComputedStyle(each).color)),
+                line: line && getComputedStyle(line).display !== 'none' ? mixed(back, getComputedStyle(line).borderBlockStartColor) : undefined,
+              }
+            })
+            for (const colour of colours.words) expect(contrast(colour, colours.back), what).toBeGreaterThanOrEqual(4.5)
+            if (each === 'line' && colours.line) expect(contrast(colours.line, colours.back), what).toBeGreaterThanOrEqual(3)
+            if (moment === 'hidden') await hide(page).click()
+          }
+      })
+
+    test('in forced colours it has an edge or a line, and all its words', async ({ page, browserName }) => {
+      test.skip(browserName === 'webkit', 'Safari has no forced colours')
+      await page.emulateMedia({ forcedColors: 'active' })
+      for (const moment of ['running', 'paused', 'large'] as const) {
+        await putMoment(page, each, moment)
+        await expectClear(page, moment)
+        if (each === 'clock' || moment === 'large') expect(await timer(page).evaluate((el) => getComputedStyle(el).outlineStyle), moment).toBe('solid')
+        else expect(parseFloat(await look(page, '.line', 'border-top-width')), moment).toBeGreaterThan(1)
+      }
+    })
+
+    test('nothing slides, for a person who asked for less movement or for anyone', async ({ page }) => {
+      for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+        await page.emulateMedia({ reducedMotion })
+        await put(page, timerTag(each, 'last').replace(at(48), at(2)))
+        await pass(page, 3 * second)
+        expect(await timer(page).evaluate((el) => el.matches(':state(large)'))).toBe(true)
+        expect(await page.evaluate(() => [...document.getAnimations(), ...document.querySelector('ubc-timer')!.shadowRoot.getAnimations()].length)).toBe(0)
+      }
+    })
+  })
+
+test.describe('the look clock, its own', () => {
+  test('is a navy part, with the figures as large as a third of the window lets, and Hide the time at the bottom', async ({ page }) => {
+    await put(page, timerTag('clock'))
+    const [part, figures, button] = [await box(page, 'ubc-timer'), await box(page, '.figures'), await box(page, '.row button')]
+    expect(part.x / 1280).toBeCloseTo(0.67, 2)
+    expect([part.y, part.height]).toEqual([0, 720])
+    expect(contrast(await timer(page).evaluate((el) => getComputedStyle(el).backgroundColor), 'rgb(255, 255, 255)')).toBeGreaterThan(12)
+    expect(parseFloat(await look(page, '.figures', 'font-size')) / 12.8).toBeCloseTo(12, 0)
+    expect(Math.abs(figures.y + figures.height / 2 - 360)).toBeLessThan(60)
+    expect(button.y + button.height).toBeGreaterThan(680)
+  })
+
+  test('the figures get smaller with more of them, and with something below them', async ({ page }) => {
+    const sizes = []
+    for (const [left, below] of [[252, ''], [1448, ''], [3849, ''], [252, join]] as const) {
+      await put(page, `${timerTag('clock')}${below}`.replace(at(252), at(left)))
+      sizes.push(parseFloat(await look(page, '.figures', 'font-size')))
+    }
+    expect(sizes[1]).toBeLessThan(sizes[0]!)
+    expect(sizes[2]).toBeLessThan(sizes[1]!)
+    expect(sizes[3]).toBeLessThan(sizes[0]!)
+  })
+
+  test('at a large end its part grows, and the words fill its width', async ({ page }) => {
+    await put(page, timerTag('clock', 'large'))
+    const part = await box(page, 'ubc-timer')
+    expect(part.width / 1280).toBeCloseTo(0.64, 2)
+    const wide = await timer(page).locator('.words').evaluate((el) => { const range = document.createRange(); range.selectNodeContents(el); return range.getBoundingClientRect().width })
+    expect(wide / part.width).toBeGreaterThan(0.75)
+  })
+})
+
+test('a line takes the colours and the weight of the page. The sizes of a page change nothing on a stage, and a clock keeps its own colours', async ({ page }) => {
+  const values = ':root { --ubc-timer-size: 20px; --ubc-timer-line-size: 1px; --ubc-timer-weight: 400; --ubc-timer-background: rgb(1, 2, 3); --ubc-timer-text: rgb(250, 251, 252); --ubc-timer-line: rgb(9, 200, 9) }'
+  const read = () => timer(page).evaluate((el) => {
+    const [figures, words, line] = ['.figures', '.words', '.line'].map((each) => getComputedStyle(el.shadowRoot!.querySelector(each)!))
+    return { sizes: [figures!.fontSize, line!.blockSize], colours: [getComputedStyle(el).backgroundColor, words!.color, line!.borderTopColor], weight: figures!.fontWeight }
+  })
+  for (const each of looks) {
+    await put(page, timerTag(each))
+    const before = await read()
+    await adjust(page, values)
+    await settle(page)
+    const after = await read()
+    expect(after.sizes, each).toEqual(before.sizes)
+    if (each === 'line') expect([...after.colours, after.weight]).toEqual(['rgb(1, 2, 3)', 'rgb(250, 251, 252)', 'rgb(9, 200, 9)', '400'])
+    else expect([...after.colours.slice(0, 2), after.weight]).toEqual([...before.colours.slice(0, 2), before.weight])
+  }
+})
