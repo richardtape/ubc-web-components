@@ -103,6 +103,7 @@ export class UbcStage extends UbcElement {
   // - A part that scrolls has room for the ring of what is inside. The other small spaces are for the tail of a letter, such as g.
   // - `.title::before` is the band. A shadow takes no space, so it reaches the edges of the window and makes nothing scroll.
   // - The column at the side is not in the flow, so a large clock grows to the left and moves nothing below it.
+  // - The space around the words in the column is a margin: words that go into a padding would still count as words that fit.
   // - The timer fills its place, to the edges, so it brings its own space around its words. What is below it in the column always gets one half, so no word of the timer moves it.
   // - The media query is for a phone, a small window, or a person who zooms in: an ordinary page, which scrolls.
   static styles = `
@@ -110,8 +111,8 @@ export class UbcStage extends UbcElement {
     .all { display: flex; flex-direction: column; block-size: 100dvh }
     .rest { flex: auto; min-block-size: 0 }
     .rest, .timer { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); position: relative }
-    .page:has(.side > .timer) { --side: 33% }
-    .page { --side: 23%; display: flex; flex-direction: column; padding: var(--ubc-stage-padding, 4.5vh 4vw 0) }
+    .page { --_ubc-side: var(--ubc-stage-side-width, 23%); display: flex; flex-direction: column; padding: var(--ubc-stage-padding, 4.5vh 4vw 0) }
+    .page.wide { --_ubc-side: 33% }
     .body {
       flex: 1;
       display: grid;
@@ -142,31 +143,33 @@ export class UbcStage extends UbcElement {
     .content ::slotted(:is(table, ubc-cards, ubc-chart, ubc-table)) { flex: 1 0 auto }
     .more { flex: none; min-block-size: calc(1.25em + 0.5rem + 2px); margin: 0.75rem 0 0; padding-block-start: 0.5rem; border-block-start: 2px solid var(--ubc-color-text); font-size: max(24px, 1.5rem); line-height: 1.25; font-weight: 700 }
 
-    .aside, .side, .timer { flex: none; font-size: max(24px, min(2vw, 3.5vh)); line-height: 1.25 }
+    .aside, .side, .timer { font-size: max(24px, min(2vw, 3.5vh)); line-height: 1.25 }
+    .aside, .timer { flex: none }
     .aside { max-block-size: 40%; padding-block: 2.2vh 2.6vh }
     .aside .scroller { flex-flow: row wrap; align-items: baseline; justify-content: var(--ubc-stage-aside-align, space-between); gap: 0 5vw; margin-block-end: -0.2em; padding-block-end: 0.2em }
 
-    .side { position: absolute; inset-block: 0; inset-inline-end: 0; inline-size: var(--ubc-stage-side-width, var(--side)); background: var(--ubc-stage-side-background, var(--ubc-color-surface)) }
-    .page:has(.side:not([hidden])) { margin-inline-end: var(--ubc-stage-side-width, var(--side)) }
-    .page:has(.side:not([hidden]) + [hidden]) { padding-block-end: 3vh }
-    .side > .scroller { display: block; flex: 1; margin: 0; padding: 3vh 2vw; container-type: size; outline-offset: -3px }
+    .side { position: absolute; inset-block: 0; inset-inline-end: 0; inline-size: var(--_ubc-side); background: var(--ubc-stage-side-background, var(--ubc-color-surface)) }
+    .page:has(.side:not([hidden])) { margin-inline-end: var(--_ubc-side) }
+    .body:not(:has(> .timer)):has(~ .side:not([hidden]) + [hidden]) { margin-block-end: 3vh }
+    .side > .scroller { display: block; margin: 3vh 2vw; container-type: size }
+    .side.scrolls > .scroller { margin: calc(3vh - 0.375rem) calc(2vw - 0.375rem) 0 }
     .side > .more { margin: 0 2vw 3vh }
 
     .timer { z-index: 1; min-block-size: 0 }
     .all > .large::slotted(*) { max-block-size: 50dvh }
-    .side > .timer { flex: 0 1 100% }
-    .side > .timer + .scroller { flex: 0 0 50% }
+    .side > .timer { flex-basis: 50% }
+    .side > .timer:has(+ [hidden]) { flex-basis: 100% }
     .side > .large { inline-size: 64vw; align-self: end }
     .page:has(.side > .large) { margin-inline-end: 64vw }
-    .page:has(.body > .timer) { padding: 0 !important }
+    .page:has(.body > .timer) { padding: 0 }
     .page:has(.body > .timer) > .aside { padding-inline: 4vw }
 
     @media (width < 48rem) or (height < 30rem) {
       .all { block-size: auto; min-block-size: 100dvh }
-      .page { margin: 0 !important; padding: 1.5rem 1.25rem 0 !important }
+      .page { margin: 0 !important; padding: 1.5rem 1.25rem 0 }
       .side { position: static; inline-size: auto; margin: 1.5rem -1.25rem 0 }
-      .side > .scroller { padding: 1.25rem; container-type: inline-size }
-      .body { display: flex; flex-direction: column; gap: 1.5rem }
+      .side > .scroller { margin: 1.25rem; container-type: inline-size }
+      .body { display: flex; flex-direction: column; gap: 1.5rem; margin: 0 !important }
       .title { font-size: max(var(--ubc-text-xl), 1.6 * var(--ubc-stage-size, var(--ubc-text-m))) }
       .title::before { inset-block-end: -0.75rem }
       .aside { max-block-size: none; padding-block: 1.25rem }
@@ -244,6 +247,8 @@ export class UbcStage extends UbcElement {
     place.hidden = false
     // Only when it is not there: each move sends a slotchange, and that asks for a new fit.
     if (place[isBelow ? 'lastChild' : 'firstChild'] !== this.#timer) place[isBelow ? 'append' : 'prepend'](this.#timer)
+    // A clock needs a wider column, unless the page has its own width for it.
+    this.#page.classList.toggle('wide', place === this.#side.area && !getComputedStyle(this).getPropertyValue('--ubc-stage-side-width'))
   }
 
   /**

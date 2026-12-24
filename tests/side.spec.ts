@@ -103,6 +103,19 @@ test('with nothing in the two slots, each part is where it was in 0.1.0', async 
   }
 })
 
+test('the stage changes no named value of the page, with the two slots empty and with both in use', async ({ page }) => {
+  const names = ['--all', '--rest', '--page', '--side', '--timer', '--large', '--clock', '--wide', '--ubc-side-width']
+  await visit(page, light, 1440, 900)
+  await defineTimer(page)
+  await adjust(page, `:root { ${names.map((name) => `${name}: 123px`).join('; ')} } h1 { max-inline-size: var(--side) }`)
+  const read = (selector: string) => page.locator(selector).first().evaluate((el, names) => names.map((name) => getComputedStyle(el).getPropertyValue(name)), names)
+  for (const html of ['', timer() + join]) {
+    await add(page, html)
+    for (const selector of ['h1', 'ubc-chart', 'p[slot="aside"]', ...html ? ['ubc-timer', '.join'] : []]) expect(await read(selector), selector).toEqual(names.map(() => '123px'))
+    expect((await box(page, 'h1')).width).toBeCloseTo(123)
+  }
+})
+
 for (const [width, height] of projectors)
   for (const path of [light, dark])
     test(`${path} at ${width} x ${height}: the side, a timer in each look, and both fit`, async ({ page }) => {
@@ -154,6 +167,50 @@ test('with a side and no line at the bottom, there is space below the answers, a
   await page.locator('ubc-stage').evaluate((el) => el.replaceChildren())
   await add(page, timer() + join)
   expect((await box(page, 'ubc-timer')).height).toBe(768)
+})
+
+test('the space below the answers goes on top of the padding of the page', async ({ page }) => {
+  await visit(page, side, 1000, 1000)
+  const below = () => page.locator(inside('.body')).evaluate((el) => Math.round(innerHeight - el.getBoundingClientRect().bottom))
+  expect(await below()).toBe(30)
+  await adjust(page, ':root { --ubc-stage-padding: 4vh 4vw 5vh }')
+  await settle(page)
+  expect(await below()).toBe(80)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await settle(page)
+  const [body, column] = [await box(page, inside('.body')), await box(page, inside('.side'))]
+  expect(column.y - body.y - body.height).toBe(24)
+})
+
+test('the clock keeps its half when what is below it scrolls', async ({ page }) => {
+  await visit(page, light, 1024, 768)
+  await defineTimer(page)
+  await add(page, `${timer()}<div slot="side">${'<p>Bring your notes to the next class.</p>'.repeat(30)}</div>`)
+  await expect(page.locator(inside('.side .more'))).toBeVisible()
+  expect((await box(page, 'ubc-timer')).height).toBe(384)
+  await expectApart(page, 'a clock above words that scroll')
+})
+
+test('nothing goes into the space at the edges of the column before the words get smaller and side-full comes', async ({ page }) => {
+  await visit(page, light, 1440, 900)
+  await add(page, '<div slot="side" class="block"></div>')
+  for (const [css, wanted] of [
+    ['block-size: 100cqh', false], ['block-size: calc(100cqh + 8px)', true],
+    ['inline-size: 100cqw; block-size: 9px', false], ['inline-size: calc(100cqw + 8px); block-size: 9px', true],
+  ] as const) {
+    await adjust(page, `.block { ${css} }`)
+    await page.locator('ubc-stage').evaluate((el) => { el.dispatchEvent(new CustomEvent('ubc-refit')) })
+    expect(await isFull(page), css).toBe(wanted)
+  }
+  for (let count = 1; count < 16; count++) {
+    await page.locator('.block').evaluate((el, count) => { el.innerHTML = '<p>Bring your notes to the next class.</p>'.repeat(count) }, count)
+    await adjust(page, '')
+    await settle(page)
+    if (await isFull(page)) return expect(count).toBeGreaterThan(8)
+    const [last, column] = [await box(page, '.block p >> nth=-1'), await box(page, inside('.side'))]
+    expect(last.y + last.height, `${count} lines`).toBeLessThanOrEqual(column.y + column.height - 27 + 1)
+  }
+  throw new Error('It was never full')
 })
 
 test('a clock reaches the edges of the column, and below it there is room for a picture and four lines of words', async ({ page }) => {
@@ -215,7 +272,6 @@ test('each look has its place, also before the timer is defined, and a change mo
 test('a large clock grows to the left, and what is below it keeps its size and its place', async ({ page }) => {
   for (const [width, height] of projectors) {
     await visit(page, light, width, height)
-    if (width === 1024) await adjust(page, '')
     await defineTimer(page)
     await add(page, timer() + join)
     const look = async () => ({ clock: await box(page, 'ubc-timer'), picture: await box(page, '.join svg'), words: await box(page, '.join-code'), all: await box(page, '.join') })
@@ -285,11 +341,8 @@ test('a clock that ticks does not fit the stage again, and a new place does so a
     }
     return found
   })
-  expect(counts[0], 'the ticks').toBeLessThanOrEqual(1)
-  for (const at of [1, 3, 5]) {
-    expect(counts[at], counts.join()).toBeLessThanOrEqual(4)
-    expect(counts[at + 1], counts.join()).toBe(0)
-  }
+  // None for the ticks. Two for each move: the event, and the slotchange that the move sends. Then none.
+  expect(counts).toEqual([0, 2, 0, 2, 0, 2, 0])
 })
 
 test('the focus stays on a button in the timer when the timer moves', async ({ page }) => {
@@ -306,6 +359,27 @@ test('the focus stays on a button in the timer when the timer moves', async ({ p
   await page.setViewportSize({ width: 390, height: 844 })
   await settle(page)
   expect(await isFocused(), 'a small window').toBe('button')
+})
+
+test('the focus stays on a button inside the timer too', async ({ page }) => {
+  await visit(page, light, 1024, 768)
+  await defineTimer(page)
+  await add(page, timer())
+  await page.locator('ubc-timer').evaluate((el) => {
+    const hide = Object.assign(document.createElement('button'), { textContent: 'Hide the time' })
+    el.shadowRoot!.append(hide)
+    hide.focus()
+  })
+  const focused = () => page.evaluate(() => document.activeElement?.shadowRoot?.activeElement?.textContent)
+  expect(await focused()).toBe('Hide the time')
+  for (const look of ['line', 'sentence', 'clock']) {
+    await page.locator('ubc-timer').evaluate((el, look) => { el.setAttribute('look', look) }, look)
+    await settle(page)
+    expect(await focused(), look).toBe('Hide the time')
+  }
+  await page.setViewportSize({ width: 390, height: 844 })
+  await settle(page)
+  expect(await focused(), 'a small window').toBe('Hide the time')
 })
 
 test('a side that is too full gets smaller words, then scrolls alone and says what is left', async ({ page, browserName }) => {

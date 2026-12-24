@@ -78,7 +78,7 @@ Layer 3: one element
   --ubc-stage-title-background | transparent | A band behind the question, from the top of the window to 2.5vh below the words. Use it with one column, and with a gap of 4vh or more.
   --ubc-stage-title-text | var(--ubc-color-text) | The words of the question.
   --ubc-stage-note-text | var(--ubc-color-muted) | The smaller line below the question.
-  --ubc-stage-side-width | var(--side) | The width of the column at the side of ubc-stage. Without it, the column is 23% of the window, or 33% with a clock in it.
+  --ubc-stage-side-width | 23% | The width of the column at the side of ubc-stage, as a part of the window. With a clock in it, the column is 33% until you set this.
   --ubc-stage-side-background | var(--ubc-color-surface) | The background of that column.
   --ubc-stage-aside-align | space-between | Where the parts of the line at the bottom are. Use start to put them together.
   --ubc-chart-bar | light-dark(color(from oklch(from var(--ubc-color-action) 0.65 min(c * 0.85, 0.145) h) xyz-d65 calc(x * 0.2723 / y) 0.2723 calc(z * 0.2723 / y)), color(from oklch(from var(--ubc-color-action) 0.55 min(c * 1.5, 0.156) h) xyz-d65 calc(x * 0.164 / y) 0.164 calc(z * 0.164 / y))) | The drawn part of a bar. It has the hue of the action colour, at a brightness that words are easy to read on. In xyz-d65, y is that brightness, so every hue is safe.

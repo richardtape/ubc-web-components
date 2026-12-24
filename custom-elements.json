@@ -1245,8 +1245,8 @@
             },
             {
               "name": "--ubc-stage-side-width",
-              "description": "The width of the column at the side of ubc-stage. Without it, the column is 23% of the window, or 33% with a clock in it.",
-              "default": "var(--side)"
+              "description": "The width of the column at the side of ubc-stage, as a part of the window. With a clock in it, the column is 33% until you set this.",
+              "default": "23%"
             },
             {
               "name": "--ubc-stage-side-background",
