@@ -87,9 +87,14 @@ There are two walls. The styles cut everything that a drawing paints outside its
 
 A drawing in which nobody sees anything gives "There is nothing to draw."
 
-## The tag that `drawIn` writes
+## How `drawIn` reads and writes HTML
 
-`drawIn` reads the attributes of a tag, and writes the tag new: only the names in `kept` of `src/index.ts`, each value through `escape`. A new setting of your kind needs its name there. Never use `replace` on HTML that is written. A value can look like an attribute, and then the words of a person become `onclick`.
+`src/read-tags.ts` reads the text from the first letter to the last, as the tokenizer of the HTML standard does. So `drawIn` knows what is text, and what stands in a comment, in a script or in the value of an attribute. **Never search in HTML with an expression, and never use `replace` on HTML that is written.** Words of a person can look like a tag or an attribute. Two attackers made `onclick` and `<img onerror>` of them, before this file was there.
+
+- Where a browser can read a part in two ways, such as a `style` in an SVG, both ways must end in text. If not, it draws nothing after that.
+- It writes the tag of an element new, with the names in `kept` of `src/index.ts`, and warns about the others. A new setting of your kind needs its name there. A value goes back with its codes as they were.
+- The source is read with each form of a code, so `f&#x27;(x)` is f′(x).
+- The start of an `id` with `equation-` is ours. An app gives its own elements other names.
 
 ## The number and the look of an equation
 

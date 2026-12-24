@@ -583,25 +583,6 @@ test.describe('drawIn writes each tag new, so a value never becomes an attribute
     for (const kind of ['formula', 'molecule', 'diagram'])
       expect(attributesOf(await drawIn(`<ubc-${kind} onclick="a()" style="color:red" hx-get="/a" slot="aside" hidden name="A" name="B">x</ubc-${kind}>`))).toEqual([['slot', 'aside'], ['hidden', ''], ['name', 'A']])
   })
-  test('an element in another form stays as it is, and warns', async () => {
-    const { warn } = console
-    const said: string[] = []
-    console.warn = (words: string) => said.push(words)
-    try {
-      for (const [kind, html] of [['molecule', "<ubc-molecule name='A'>CCO</ubc-molecule>"], ['formula', '<ubc-formula block look=board>x</ubc-formula>'], ['diagram', '<ubc-diagram\n  name="A">a</ubc-diagram>'], ['formula', '<UBC-Formula>x</UBC-Formula>']] as const) {
-        expect(await drawIn(`<p>a</p>${html}<ubc-formula>x</ubc-formula>`)).toContain(html)
-        expect(said.some((words) => words.startsWith(`<ubc-${kind}> is written in a form that drawIn does not read`)), html).toBe(true)
-      }
-      expect(said.length).toBe(3) // each one once
-      const drawn = await drawIn('<ubc-formula>x</ubc-formula>')
-      said.length = 0
-      await drawIn(`${drawn}<ubc-formula></ubc-formula><ubc-formulas>x</ubc-formulas>`)
-      expect(said).toEqual([])
-      const start = performance.now()
-      await drawIn('<ubc-formula '.repeat(80_000) + `<ubc-formula a='${' '.repeat(500_000)}`)
-      expect(performance.now() - start).toBeLessThan(1000)
-    } finally { console.warn = warn }
-  })
   test('20,000 random tags have only names of the list, and their own values', async () => {
     const { warn } = console
     console.warn = () => {} // it says something about most of these

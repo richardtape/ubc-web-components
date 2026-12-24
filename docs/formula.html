@@ -109,7 +109,7 @@ app.use('/ui/content', express.static(contentDir))</code></pre>
 <p>Draw on the server when the server has the text. The page then shows the maths without a script.</p>
 <ul>
 <li><code>await formula(latex, options)</code> gives the HTML of one equation. The options are <code>block</code>, <code>number</code>, <code>describe</code> and <code>look</code>.</li>
-<li><code>await drawIn(html)</code> draws each <code>ubc-formula</code> in a text. It changes nothing else.</li>
+<li><code>await drawIn(html)</code> draws each <code>ubc-formula</code> in a text, and leaves the rest of the text as it is. On the element, it keeps the attributes that it knows, and the console names the others.</li>
 </ul>
 <p>Always write <code>await</code>. Put the HTML in the page as it is. Do not escape it.</p>
 <pre><code>// Always write `await`. Put the HTML in the page as it is, and do not escape it.
@@ -117,6 +117,7 @@ const interval = await formula('\\bar{x} \\pm t^{*} \\frac{s}{\\sqrt{n}}', { blo
 // drawIn() draws each element in a text, such as the HTML that your Markdown reader makes.
 const reading = await drawIn('&lt;p&gt;The mean is &lt;ubc-formula&gt;\\bar{x} = 6.8&lt;/ubc-formula&gt; hours.&lt;/p&gt;')</code></pre>
 <p>For <code>drawIn</code>, escape the LaTeX inside each element, as for any HTML. Write <code>&amp;amp;</code> for <code>&amp;</code>, and <code>&amp;lt;</code> for <code>&lt;</code>. Each element must hold only text.</p>
+<p>Give <code>drawIn</code> whole HTML that starts outside a tag. It draws nothing in a comment, in a script or in the value of an attribute.</p>
 <p>Draw in the browser only for text that arrives later, such as the answer of a tutor. The browser then loads a large script to draw it.</p>
 <figure class="code">
 <figcaption><span>arrives.js</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy arrives.js" hidden>Copy</button></figcaption>
@@ -387,6 +388,7 @@ answer.append(equation)</code></pre>
 <li>Do not draw in the browser what the server has. It costs a download, and the reader first sees the LaTeX.</li>
 <li>In LaTeX, <code>%</code> hides the rest of its line. Write <code>\%</code>.</li>
 <li><code>\newcommand</code> and <code>\def</code> do not work. An equation cannot make commands of its own.</li>
+<li><code>\begin{CD}</code>, for diagrams of algebra, does not work.</li>
 <li>Each call of <code>formula</code> knows only its own equation. So two calls can give one number twice. Without a script, a link then goes to the first.</li>
 <li>Without <code>content.css</code>, maths has no styles, and nothing cuts what it draws outside its box.</li>
 <li>A source has at most 2,000 characters. A colour can only be red, green, blue or orange.</li>
