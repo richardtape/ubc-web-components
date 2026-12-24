@@ -63,7 +63,8 @@ There are two walls. The styles cut everything that a drawing paints outside its
 - Tags: `circle defs desc ellipse g line marker path polygon polyline rect svg text title tspan`.
 - The `svg` itself has only `xmlns`, `viewBox`, `width`, `height`, `preserveAspectRatio`, `fill` and `class`. Put a `<g>` inside it for everything else, such as `transform` or `stroke`.
 - Other attributes: the place, the size and the paint of a shape. The list is `ofSvg`.
-- `width` and `height` of `svg` are numbers up to 20,000, or `100%`. The drawing is at most 20,000 px tall.
+- `width` and `height` of `svg` are numbers up to 20,000, or `100%`. The drawing is at most 20,000 px tall. A molecule can also have `em`, up to `200em`: 1em is the length of one bond, and the styles set it.
+- `open=""` stands on `details` only, and only `draw` writes it.
 - A `marker` stands in a `defs` directly in the `svg`. `marker-start`, `marker-mid` and `marker-end` stand on `path`, `line` and `polyline`, not on a group, and not in a marker. The length of all markers times their uses is at most a million characters.
 - One number in `x`, `y`, `dx` and `dy`. Numbers have at most five digits before the point. `stroke-dasharray` has only plain numbers, together at least 1, and not on `text` or in a marker. Very long lines with short dashes are refused. At most 200 groups have `opacity`.
 
@@ -75,7 +76,7 @@ There are two walls. The styles cut everything that a drawing paints outside its
 | `<use>`, `<symbol>` | The shape again |
 | `<foreignObject>` | `<text>` and `<tspan>` |
 | `<clipPath>`, `<mask>`, `<pattern>`, `<filter>`, a gradient | A plain shape with one colour |
-| `12em`, `1e2` as a size of `svg` | A number of pixels |
+| `12em` (not for a molecule), `1e2` as a size of `svg` | A number of pixels |
 | `oklch()` | A named value, `color-mix()` or a hex colour |
 | `<table>` in the words | A list |
 
