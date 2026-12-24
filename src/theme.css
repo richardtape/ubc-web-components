@@ -619,6 +619,16 @@ An element sets these values for the elements inside it. Read them, and do not s
   ubc-chart:not(:defined) { display: block }
   ubc-stage:not(:defined) > :not([slot]) { margin-block: var(--ubc-space-4) }
 
+  /* Joining by a code: the picture and its words, on a stage. */
+  .join > svg { display: block; forced-color-adjust: none }
+  .join .join-code { white-space: nowrap }
+  /* join: the page before the activity */
+  /* join: the end of the page before the activity */
+  /* join: the code during a question */
+  /* join: the end of the code during a question */
+  /* join: the phone */
+  /* join: the end of the phone */
+
   /* ubc-cards: a list that the server writes looks like the cards that the script draws. */
   ubc-cards, ubc-message { margin-block-end: var(--ubc-space-4) }
   :is(ubc-cards, ubc-message):not(:defined) { display: block }
