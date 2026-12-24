@@ -2,7 +2,7 @@
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { makeDraw, ownOf, type Draw, type Kind, type Options, type Renderer, type Result } from './draw.ts'
-import { diagramChoiceOf, diagramLookOf, faultOfDiagram, faultOfLook, faultOfNumber, idOf, isOn, lookOf, numberOf, writtenSwitch, type DiagramFit, type DiagramLook, type Direction, type Look } from './settings.ts'
+import { diagramAttributes, diagramChoiceOf, exactDiagram, diagramLookOf, faultOfDiagram, faultOfLook, faultOfNumber, idOf, isOn, lookOf, numberOf, writtenSwitch, type DiagramFit, type DiagramLook, type Direction, type Look } from './settings.ts'
 import { clean, escape, longestName, longestWords, partsOf, textOf, unescape } from './safe.ts'
 
 export type { DiagramFit, DiagramLook, Direction, Draw, Kind, Look, Options, Result }
@@ -101,6 +101,18 @@ const mostPartsInText = 20_000
 /** One of our elements, as `markdownToHtml` writes it: the tag, one escaped text, the end tag. An element that holds a drawing is not this. */
 const elements = /<ubc-(formula|molecule|diagram)((?: [a-z-]+(?:="[^"<>]*")?)*)>([^<]*)<\/ubc-\1>/g
 
+/** The attributes that `drawIn` keeps: those that any element of ours can have, and then those of its kind. Every other one goes.
+ * `id` can come back beside them: see `places` below. */
+const common = ['name', 'describe', 'id', 'class', 'lang', 'dir', 'title']
+const kept: Record<Kind, readonly string[]> = {
+  formula: [...common, 'block', 'number', 'look', 'data-formulas'],
+  molecule: [...common, 'brief'],
+  diagram: [...common, ...diagramAttributes, 'data-diagrams'],
+}
+/** The start of a tag, written new from the settings that were read. Never search in HTML that is written: a value can look like an attribute. */
+const tagOf = (kind: Kind, settings: Map<string, string>) =>
+  `<ubc-${kind}${[...settings].filter(([name]) => kept[kind].includes(name)).map(([name, value]) => ` ${name}${value && `="${escape(value)}"`}`).join('')}`
+
 /**
  * Draws each of our three elements in a text, and changes nothing else. An equation with a number gets its `id`, and a look its exact name.
  * It takes the output of `markdownToHtml`. It is not a reader of any HTML: it also finds an element in a comment or a script.
@@ -123,7 +135,9 @@ export async function drawIn(html: string): Promise<string> {
       warn(kind, ['is in a text with too many drawings, so the last ones stay as source.'])
       break
     }
-    const settings = new Map([...attributes.matchAll(/ ([a-z-]+)(?:="([^"]*)")?/g)].map(([, each = '', value = '']) => [each, unescape(value)]))
+    const settings = new Map<string, string>()
+    // Of two with one name, a browser takes the first.
+    for (const [, each = '', value = ''] of attributes.matchAll(/ ([a-z-]+)(?:="([^"]*)")?/g)) if (!settings.has(each)) settings.set(each, unescape(value))
     const isBlock = isOn(settings.get('block') ?? false)
     const { html: drawing, warnings, number } = await draw(kind, unescape(source), {
       name: settings.get('name') ?? '', describe: settings.get('describe') ?? '', brief: isOn(settings.get('brief') ?? false), block: isBlock, number: settings.get('number') ?? '',
@@ -132,29 +146,25 @@ export async function drawIn(html: string): Promise<string> {
         open: isListOpen(settings.get('open'), settings.get('look')), caption: writtenSwitch(settings.get('caption')),
       }),
     })
-    let written = attributes
     const before = text.slice(at, found.index)
     findIds(before)
     // An element that was in a page can have an id of ours from there.
     const isOurs = kind === 'formula' && settings.has('id') && settings.get('id') === settings.get('data-ubc-id')
-    if (isOurs) written = written.replace(/ (?:id|data-ubc-id)="[^"]*"/g, '')
-    else findIds(attributes)
+    if (isOurs) settings.delete('id')
+    else if (settings.has('id')) ids.add(settings.get('id')!)
     if (kind === 'formula') {
       const look = lookOf(settings.get('look'))
-      if (look) written = written.replace(/ look="[^"]*"/, ` look="${look}"`)
       warnings.push(...[faultOfLook(settings.get('look'), isBlock)].filter(Boolean))
+      if (look) settings.set('look', look)
       if (number && (isOurs || !settings.has('id'))) places.push({ number, isWritten: !!numberOf(settings.get('number')), at: done.length + 2 })
     }
     if (kind === 'diagram') {
-      for (const name of ['look', 'fit'] as const) {
-        const choice = diagramChoiceOf(name, settings.get(name))
-        if (choice) written = written.replace(new RegExp(` ${name}="[^"]*"`), ` ${name}="${choice}"`)
-      }
+      exactDiagram(settings)
       warnings.push(...diagramFaults(settings.get('look'), settings.get('fit')))
     }
     warn(kind, warnings)
     parts += partsOf(drawing)
-    done.push(before, `<ubc-${kind}${written}`, '', '>', drawing, `</ubc-${kind}>`)
+    done.push(before, tagOf(kind, settings), '', '>', drawing, `</ubc-${kind}>`)
     at = found.index + all.length
   }
   findIds(text.slice(at))

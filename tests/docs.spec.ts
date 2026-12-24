@@ -167,6 +167,21 @@ test.describe('the files', () => {
     }
   })
 
+  test('docs/ has the drawn examples of content/, with its styles and its font once, and no script of content/', () => {
+    const [{ files }] = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: root, encoding: 'utf8' })) as [{ files: { path: string }[] }]
+    const inside = files.map(({ path }) => path)
+    const shared = find('docs/content/*')
+    expect(shared.map((path) => path.replace(/-[0-9A-F]{8}(?=\.woff2)/, '')).sort()).toEqual(['docs/content/content.css', 'docs/content/stix-two-math-OFL.txt', 'docs/content/stix-two-math.woff2'])
+    const font = shared.find((path) => path.endsWith('.woff2'))!
+    expect(read('docs/content/content.css')).toContain(`url("${font.split('/').at(-1)}")`)
+    expect(readFileSync(join(root, font)).equals(readFileSync(join(root, 'content/fonts/stix-two-math.woff2')))).toBe(true)
+    const copies = find('docs/examples/formula/*')
+    expect(copies.length).toBeGreaterThan(5)
+    for (const path of [...shared, ...copies]) expect(inside, path).toContain(path)
+    expect(copies.filter((path) => path.endsWith('.js'))).toEqual([])
+    for (const path of copies.filter((each) => each.endsWith('.html'))) expect(read(path), path).not.toMatch(/src="[^"]*content\.js"|<ubc-formula\b[^>]*>[^<]/)
+  })
+
   test('the start page links to every other page of docs/ in its own text, so nothing new is only in the menu', () => {
     const text = read('docs/index.html').split('<article>')[1]!
     const others = pages.map((path) => path.replace('docs/', '')).filter((path) => path !== 'index.html')
