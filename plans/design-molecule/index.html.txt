@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Molecule designs</title>
+<meta name="claude:search" content="Three design directions for a web component that draws molecules in class apps: Figure, Board and Beside. Choose a page (quiz, reading, other states, projector, dark) and compare each look live at laptop and phone width. White page with dark blue bands; a design comparison or mock-up review.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#071a33);--ink:light-dark(#002145,#f2f6fb);--soft:light-dark(#47586e,#b9cbe0);--line:light-dark(#8297ae,#54749a);--act:light-dark(#0055b7,#8fc0ff);--on:light-dark(#fff,#071a33)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+header,section{padding:clamp(28px,4vw,56px) max(4vw,16px)}
+header{background:#002145;color:#fff}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;letter-spacing:-.03em;margin:0 0 14px}
+header p{max-width:62ch;margin:0 0 10px}
+h2{font-size:clamp(28px,3.4vw,40px);line-height:1.1;letter-spacing:-.02em;margin:0 0 10px}
+section{border-top:1px solid var(--line)}
+section>p{max-width:68ch;margin:0 0 8px}
+nav{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:2px solid var(--ink);padding:10px max(4vw,16px);display:flex;flex-wrap:wrap;gap:8px}
+nav button{font:inherit;font-weight:650;min-height:44px;padding:0 14px;border:2px solid var(--line);border-radius:4px;background:none;color:inherit;cursor:pointer}
+nav button[aria-pressed=true]{background:var(--act);border-color:var(--act);color:var(--on)}
+button:focus-visible{outline:3px solid var(--act);outline-offset:3px}
+.frames{display:grid;grid-template-columns:minmax(0,2.5fr) minmax(0,1fr);gap:24px;align-items:start;margin-top:24px}
+.frames.one{grid-template-columns:minmax(0,1fr)}
+.f{overflow:hidden;border:1px solid var(--line);position:relative;background:#fff}
+iframe{border:0;display:block;transform-origin:0 0}
+small{display:block;color:var(--soft);font-size:15px;margin-bottom:6px}
+ul{max-width:68ch;padding-left:1.2em;margin:8px 0}
+li{margin:6px 0}
+@media(max-width:700px){.frames{grid-template-columns:minmax(0,1fr)}.lap{display:none}}
+</style>
+</head>
+<body>
+<header>
+<h1>Three looks for a molecule</h1>
+<p>The HTML inside each frame is the same. One setting changes the look, so a developer can choose for each molecule or each page.</p>
+<p>Choose a page below. All three looks change together. The frames are live, so you can press the answers and open the lists.</p>
+</header>
+<nav aria-label="Page to compare" id="nav"></nav>
+<main id="main"></main>
+<section>
+<h2>The same in every look</h2>
+<ul>
+<li><strong>Marked part.</strong> A band with an edge goes around the bonds, so it does not depend on colour. The list says “marked” beside each atom.</li>
+<li><strong>Drawing style.</strong> The bare skeleton is the default. Every hydrogen is a setting. See “Other states”.</li>
+<li><strong>(R) and (S).</strong> They are off by default, because they can give away an answer. When they are on, our code moves each letter to the widest gap between the bonds.</li>
+<li><strong>Colours for elements.</strong> They are off by default. See glycine in “Other states”.</li>
+</ul>
+<p><strong>Not checked yet:</strong> no chemist has looked at these drawings, and nobody has tried them with a screen reader or on a real projector.</p>
+</section>
+<script>
+{
+const pages=[['quiz','Quiz'],['reading','Reading'],['more','Other states'],['stage','Projector'],['dark','Dark']]
+const looks=[
+['figure','Figure','Thin and exact, like a figure in a journal. Every molecule has the same scale, so a large one looks larger. The name stands below, and a chosen answer fills with blue.','Best for: readings, long quizzes and pages with many molecules. This is the default I recommend.','Cost: the smallest of the three. Thin lines are the weakest from the back of a hall.'],
+['board','Board','Bold lines in the middle of a quiet ground, with the name on top. Four answers stand side by side, and a thick edge shows the chosen one, so the drawing never changes colour.','Best for: a projector, one key molecule, and comparing four.','Cost: it takes the most height, and large molecules shrink most on a phone.'],
+['beside','Beside','The drawing on one side, and its name, formula and words on the other. The list of a small molecule is already open. Answers are rows, with one molecule in each.','Best for: teaching how to read a structure, and pages where the words matter as much as the picture.','Cost: the most words on the page, and it needs width. On a phone it becomes one column.']]
+const nav=document.getElementById('nav'),main=document.getElementById('main')
+main.innerHTML=looks.map(([k,n,a,b,c])=>`<section><h2>${n}</h2><p>${a}</p><p>${b}</p><p>${c}</p><div class="frames" data-look="${k}"></div></section>`).join('')
+const fit=f=>{const i=f.firstElementChild,s=f.clientWidth/i.width;i.style.transform=`scale(${s})`;f.style.height=i.height*s+'px'}
+const ro=new ResizeObserver(e=>e.forEach(x=>x.target.firstElementChild&&fit(x.target)))
+function show(p){
+ for(const b of nav.children)b.setAttribute('aria-pressed',b.dataset.p===p)
+ for(const box of document.querySelectorAll('.frames')){
+  const l=box.dataset.look,stage=p==='stage',src=p==='dark'?`${l}-quiz.html#dark`:`${l}-${p}.html`
+  box.classList.toggle('one',stage)
+  const name=box.parentElement.querySelector('h2').textContent
+  box.innerHTML=stage?`<div><small>Projector, 1280 × 720</small><div class="f"><iframe title="${name}, projector" src="${src}" width="1280" height="720"></iframe></div></div>`
+  :`<div class="lap"><small>Laptop</small><div class="f"><iframe data-auto title="${name}, laptop" src="${src}" width="1040" height="900"></iframe></div></div><div><small>Phone, 390 px wide</small><div class="f"><iframe data-auto title="${name}, phone" src="${src}" width="390" height="900"></iframe></div></div>`
+  box.querySelectorAll('.f').forEach(f=>{ro.observe(f);fit(f)})
+ }}
+addEventListener('message',e=>{for(const i of document.querySelectorAll('iframe[data-auto]'))if(i.contentWindow===e.source&&e.data?.height){i.height=Math.max(300,Math.min(9000,+e.data.height||0));fit(i.parentElement)}})
+nav.innerHTML=pages.map(([k,n])=>`<button type="button" data-p="${k}">${n}</button>`).join('')
+nav.onclick=e=>e.target.dataset.p&&show(e.target.dataset.p)
+show('quiz')
+}
+</script>
+</body>
+</html>
