@@ -54,7 +54,7 @@
 <ul>
 <li><code>over</code>, the default: it opens over the page, with the person last. Use it for most apps.</li>
 <li><code>push</code>: it moves the page down, with the person first and the links in two columns. Use it for many links with short names.</li>
-<li><code>full</code>: it fills the screen, with large links, “You are here” and the person at the bottom. Use it for apps that people use on phones.</li>
+<li><code>full</code>: it fills the screen, with the whole name, large links and “You are here”. The person stays at the bottom. Use it for apps that people use on phones.</li>
 </ul>
 <p>The button of <code>push</code> says how many links there are. A link with a long word has a line of its own.</p>
 <p><code>menu</code> changes only the menu of a phone. On a laptop, many links open a list from the Menu button.</p>
@@ -67,10 +67,11 @@
 <li>With <code>layout="side"</code> and links, a window under 48rem has it when there is no room for the column.</li>
 <li>Larger text counts, so a person who makes text large can get this bar in a wider window.</li>
 </ul>
-<p>A long name is cut when there is a Menu, and the open menu then starts with the full name. A screen reader always says the full name.</p>
+<p>A long name is cut when there is a Menu, and the open menu then starts with the full name. <code>full</code> always starts with it. A screen reader always says the full name.</p>
 <p>With no links and nobody signed in, there is no Menu, and “Sign in” is in the bar. A signed-in person with no links has a Menu, with the name and “Sign out”.</p>
 <p>When your thing is so wide that little room is left for the name, it goes to a second line. The console then warns you.</p>
 <p>The bar scrolls away with the page. Its least height is <code>--ubc-header-height</code>: 4rem, and 3.5rem for the bar of a phone.</p>
+<p>On a phone, your links in the header take its colour, whatever your stylesheet says about links. Set <code>--ubc-header-text</code> to change it. The menu <code>full</code> has the colours of the page.</p>
 <p>To change your own thing on a phone only, write <code>ubc-app:state(phone) > [slot="bar"]</code> in your stylesheet.</p>
 <h2 id="bands">Parts that run from edge to edge</h2>
 <p>A band is a part of your content whose colour reaches both edges. There are two kinds, and a page can have both.</p>

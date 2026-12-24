@@ -134,14 +134,14 @@ test.describe('push', () => {
 })
 
 test.describe('full', () => {
-  test('it fills the screen in the colours of the page: the name and Close, the full name, the links, and the person at the bottom', async ({ page }) => {
+  test('it fills the screen in the colours of the page: the name with Close, the links, and the person at the bottom', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light' })
     await show(page, 'full', 390, { links: names.slice(0, 3) })
     await open(page)
     expect(await box(page, 'ubc-app dialog')).toEqual({ x: 0, y: 0, width: 390, height: 844 })
     const look = await page.locator('ubc-app dialog').evaluate((el) => { const { backgroundColor, color } = getComputedStyle(el); return [backgroundColor, color, getComputedStyle(document.body).backgroundColor, getComputedStyle(document.body).color] })
     expect(look.slice(0, 2)).toEqual(look.slice(2))
-    const tops = await Promise.all([page.getByRole('button', { name: 'Close', exact: true }), page.locator('ubc-app .full'), link(page, 'Sessions'), link(page, 'Past sessions'), link(page, 'Sign out')].map(async (each) => (await each.boundingBox())!.y))
+    const tops = await Promise.all([page.getByRole('button', { name: 'Close', exact: true }), link(page, 'Sessions'), link(page, 'Past sessions'), link(page, 'Sign out')].map(async (each) => (await each.boundingBox())!.y))
     expect(tops).toEqual(tops.toSorted((a, b) => a - b))
     expect(tops.at(-1)).toBeGreaterThan(760)
     await expect(page.locator('ubc-app .full')).toHaveText('Live poll')
@@ -516,4 +516,170 @@ test('full: Close is not "expanded", and "You are here" is on one line', async (
   await adjust(page, ':root { font-size: 200% } ubc-app > a[slot]::after { display: none !important }')
   await settle(page)
   expect(whole - (await at.boundingBox())!.height, 'the height of one line').toBeLessThan(60)
+})
+
+test('a plain rule of the page for links does not reach the links of the phone’s bar and its menus, and --ubc-header-text does', async ({ page }) => {
+  const group = '<a slot="nav" href="/a">Alone</a><div slot="nav"><h2>Work</h2><ul><li><a href="/b">Readings</a></li></ul></div>'
+  const rule = 'a, a:hover, li { color: rgb(170, 51, 51) }'
+  const colours = () => app(page).evaluate((el) => {
+    const header = getComputedStyle(el.shadowRoot!.querySelector('header')!)
+    return { header: header.color, back: header.backgroundColor, links: [...new Set([...el.querySelectorAll('[slot] a, a[slot]')].map((each) => getComputedStyle(each).color))], content: getComputedStyle(el.querySelector('p a')!).color }
+  })
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme })
+    for (const menu of menus) {
+      await show(page, menu, 390, { nav: group, thing: '<span slot="bar"><a href="/live">Live</a></span>' })
+      await adjust(page, rule)
+      await open(page)
+      const { header, back, links, content } = await colours()
+      expect(content).toBe('rgb(170, 51, 51)')
+      if (menu === 'full') expect(links, 'the menu has the colours of the page').toEqual([header, 'rgb(170, 51, 51)'])
+      else {
+        expect(links, `${menu} ${colorScheme}`).toEqual([header])
+        expect(contrast(links[0]!, back)).toBeGreaterThan(4.5)
+        await adjust(page, `${rule} :root { --ubc-header-text: rgb(255, 210, 74) }`)
+        expect((await colours()).links).toEqual(['rgb(255, 210, 74)'])
+      }
+    }
+  }
+  // On paper the header has no background, so the words are dark there.
+  await page.emulateMedia({ media: 'print', colorScheme: 'light' })
+  await show(page, 'over', 390, { nav: group })
+  expect(contrast((await colours()).links[0]!, 'rgb(255, 255, 255)')).toBeGreaterThan(7)
+  await page.emulateMedia({ media: null })
+  // From 48rem the page colours them, as in 0.1.0: in the line, in the list of Menu and in the column.
+  for (const [width, settings, links] of [[1280, '', group], [800, '', group.repeat(12)], [1280, 'layout="side"', group]] as const) {
+    await show(page, 'over', width, { nav: links, settings })
+    await adjust(page, rule)
+    expect((await colours()).links, `${width} ${settings}`).toEqual(['rgb(170, 51, 51)'])
+  }
+})
+
+test.describe('full: the line of the person stays at the bottom of the screen', () => {
+  /** The line of the person, the part of the menu that shows, and whether the line is over the links. */
+  const line = (page: Page) => app(page).evaluate((el) => {
+    const root = el.shadowRoot!
+    const [who, sign] = [root.querySelector('.who')!.getBoundingClientRect(), root.querySelector('.who a')!.getBoundingClientRect()]
+    return { top: who.top, bottom: who.bottom, sign: sign.bottom, left: root.querySelector('dialog')!.scrollHeight - root.querySelector('dialog')!.clientHeight }
+  })
+  const scrollTo = async (page: Page, y: number) => {
+    await page.locator('ubc-app dialog').evaluate((el, to) => { el.scrollTop = to }, y)
+    await settle(page)
+  }
+  /** The focused part with its ring: it is on the screen, and not under the line of the person. */
+  const expectClear = async (page: Page, what: string) => {
+    const at = await page.evaluate(() => {
+      let el = document.activeElement!
+      while (el.shadowRoot?.activeElement) el = el.shadowRoot.activeElement
+      const [{ top, bottom }, who] = [el.getBoundingClientRect(), document.querySelector('ubc-app')!.shadowRoot!.querySelector('.who')!]
+      return { top: top - 6, bottom: bottom + 6, end: who.contains(el) ? innerHeight + 6 : Math.min(innerHeight, who.getBoundingClientRect().top) }
+    })
+    expect(at.top, `${what}: above the screen`).toBeGreaterThanOrEqual(-6)
+    expect(at.bottom, `${what}: under the line`).toBeLessThanOrEqual(at.end + 0.5)
+  }
+
+  test('twelve links scroll above it, and Tab never puts the focus under it', async ({ page, browserName }) => {
+    for (const [width, height, css] of [[390, 760, ''], [390, 600, ''], [320, 760, ''], [390, 1300, ':root { font-size: 200% }'], [640, 360, ''], [320, 760, spacing]] as const) {
+      const what = `${width}x${height} ${css.slice(0, 24)}`
+      await show(page, 'full', width, { name: long }, height)
+      await adjust(page, css)
+      await settle(page)
+      await button(page).press('Enter')
+      await settle(page)
+      const first = await line(page)
+      expect(first.left, `${what}: the links scroll`).toBeGreaterThan(0)
+      expect(first.bottom, what).toBeCloseTo(height, 0)
+      expect(first.sign, what).toBeLessThan(height)
+      await scrollTo(page, first.left / 2)
+      expect(await line(page), `${what}: it does not move`).toEqual(first)
+      await scrollTo(page, 9999)
+      expect(await line(page), `${what}: it does not move`).toEqual(first)
+      const last = (await link(page, 'Help').boundingBox())!
+      expect(last.y + last.height, `${what}: the last link is above it`).toBeLessThanOrEqual(first.top)
+      const over = await app(page).evaluate((el, y) => el.shadowRoot!.elementFromPoint(innerWidth / 2, y)!.closest('.who') !== null, first.top + 4)
+      expect(over, `${what}: it covers the links`).toBe(true)
+      await scrollTo(page, 0)
+      await page.getByRole('button', { name: 'Close', exact: true }).focus()
+      for (const name of [...names, 'Sign out']) {
+        expect(await tab(page, browserName)).toBe(name)
+        await expectClear(page, `${what} ${name}`)
+      }
+      for (const name of [...names].reverse()) {
+        expect(await tab(page, browserName, true)).toBe(name)
+        await expectClear(page, `${what} back ${name}`)
+      }
+    }
+  })
+
+  test('it scrolls with the rest when it would leave too little room for the links', async ({ page, browserName }) => {
+    for (const [width, height, css, person] of [[320, 256, '', 'Ada Lee'], [390, 480, ':root { font-size: 200% }', 'Ada Lee'], [320, 760, ':root { font-size: 200% }', 'Ada Lee'], [320, 760, '', 'm'.repeat(600)]] as const) {
+      const what = `${width}x${height} ${person.slice(0, 3)}`
+      await show(page, 'full', width, { name: long, person }, height)
+      await adjust(page, css)
+      await settle(page)
+      await button(page).press('Enter')
+      await settle(page)
+      expect((await line(page)).bottom, what).toBeGreaterThan(height + 20)
+      for (const name of [...names, 'Sign out']) {
+        expect(await tab(page, browserName)).toBe(name)
+        await expectClear(page, `${what} ${name}`)
+      }
+    }
+  })
+
+  test('it follows the window, the person and the text while the menu is open', async ({ page }) => {
+    await show(page, 'full', 390, {}, 700)
+    await open(page)
+    expect((await line(page)).bottom).toBeCloseTo(700, 0)
+    await resize(page, 390, 250)
+    expect((await line(page)).top).toBeGreaterThan(250)
+    await resize(page, 390, 700)
+    expect((await line(page)).bottom).toBeCloseTo(700, 0)
+    await set(page, (el) => el.setAttribute('person', 'm'.repeat(150)))
+    await link(page, 'Help').focus()
+    await expectClear(page, 'a longer person')
+    await scrollTo(page, 0)
+    await set(page, (el) => el.setAttribute('person', 'Alexandria Montgomery-Featherstonehaugh of Point Grey'))
+    await adjust(page, spacing)
+    await settle(page)
+    await settle(page)
+    for (const name of names) {
+      await link(page, name).focus()
+      await expectClear(page, `spacing ${name}`)
+    }
+  })
+})
+
+test('full: the whole name shows once, large, beside Close, which is where Menu was, and a screen reader hears it once', async ({ page }) => {
+  const root = ':root { font-size: 200% }'
+  for (const [name, width, css] of [['Live poll', 390, ''], [long, 390, ''], [long, 320, ''], [long, 320, root], ['w'.repeat(60), 320, root], [long, 320, spacing]] as const) {
+    const what = `${name.slice(0, 9)} ${width} ${css.slice(0, 24)}`
+    await show(page, 'full', width, { name })
+    await adjust(page, css)
+    await settle(page)
+    const menu = (await button(page).boundingBox())!
+    await open(page)
+    const at = page.getByRole('button', { name: 'Close', exact: true })
+    const close = (await at.boundingBox())!
+    expect([close.y, close.x + close.width, close.height], what).toEqual([menu.y, menu.x + menu.width, menu.height])
+    expect(close.height, what).toBeGreaterThanOrEqual(44)
+    expect(await at.evaluate((el) => el.scrollWidth <= el.clientWidth), `${what}: Close is whole`).toBe(true)
+    const shown = page.locator('ubc-app dialog').getByText(name, { exact: true })
+    await expect(shown, what).toHaveCount(1)
+    const lines = await shown.evaluate((el) => {
+      const range = document.createRange()
+      range.selectNodeContents(el)
+      return { size: parseFloat(getComputedStyle(el).fontSize) / parseFloat(getComputedStyle(document.documentElement).fontSize), cut: el.scrollWidth > el.clientWidth || getComputedStyle(el).textOverflow === 'ellipsis', boxes: [...range.getClientRects()].map((each) => each.toJSON() as DOMRect) }
+    })
+    expect(lines.size, what).toBeGreaterThanOrEqual(1.75)
+    expect(lines.cut, what).toBe(false)
+    const over = lines.boxes.filter((each) => each.right > width || (each.right > close.x && each.top < close.y + close.height - 8 && each.bottom > close.y))
+    expect(over, `${what}: it is not under Close`).toEqual([])
+    if (!css) expect(lines.boxes[0]!.top, `${what}: it starts on the line of Close`).toBeLessThan(close.y + close.height / 2)
+    const first = (await link(page, 'Sessions').boundingBox())!
+    expect(first.y, `${what}: the links are below both`).toBeGreaterThanOrEqual(Math.max(close.y + close.height, lines.boxes.at(-1)!.bottom) - 1)
+    const heard = await page.locator('ubc-app dialog:modal').ariaSnapshot() // nothing outside a modal dialog is read
+    expect(heard.split(name).length - 1, `${what}: heard once`).toBe(1)
+    await expect(page.getByRole('dialog', { name: 'Menu', exact: true }), what).toBeVisible()
+  }
 })

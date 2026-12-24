@@ -488,6 +488,46 @@ test.describe('on a laptop', () => {
     expect((await header(page)).height).toBe(96)
   })
 
+  test('on a phone a link in the bar keeps the colour of its look, whatever the page says about links, and on a laptop it does not', async ({ page }) => {
+    const press = page.locator('a[slot="bar"], [slot="bar"] a')
+    const colour = () => press.evaluate((el) => getComputedStyle(el).color)
+    for (const look of ['plain', 'filled', 'block'])
+      for (const thing of [things.link, things.inside]) {
+        await show(page, 390, { thing, settings: `bar-look="${look}"` })
+        const own = await colour()
+        await adjust(page, 'a, a:hover { color: rgb(170, 51, 51) }')
+        expect(await colour(), look).toBe(own)
+        await adjust(page, 'a { color: rgb(170, 51, 51) } :root { --ubc-header-text: rgb(255, 210, 74); --ubc-bar-text: rgb(28, 28, 28); --ubc-bar-background: rgb(255, 210, 74) }')
+        expect(await colour(), look).toBe(look === 'plain' ? 'rgb(255, 210, 74)' : 'rgb(28, 28, 28)')
+        await resize(page, 1280)
+        expect(await colour(), `${look}, laptop`).toBe('rgb(170, 51, 51)')
+      }
+  })
+
+  test('a plain thing has a thin line before it, but not on the second line of a phone, where nothing is before it', async ({ page }) => {
+    const long320 = { name: long, person: 'Ada Lee' }
+    const edge = () => page.locator('[slot="bar"]').evaluate((el) => {
+      const range = document.createRange()
+      range.selectNodeContents(el)
+      const { borderLeftWidth, borderLeftStyle } = getComputedStyle(el)
+      return { line: borderLeftStyle === 'none' ? '0px' : borderLeftWidth, words: range.getBoundingClientRect().left, name: el.getRootNode() && el.parentElement!.shadowRoot!.querySelector('.name')!.getBoundingClientRect().left }
+    })
+    for (const thing of [`<span slot="bar">${tooLong}</span>`, `<a slot="bar" href="#x">${tooLong}</a>`]) {
+      await show(page, 320, { ...long320, thing })
+      expect(await seen(page)).toBe('name menu thing')
+      const { line, words, name } = await edge()
+      expect(line).toBe('0px')
+      expect(words, 'it starts where the name starts').toBeCloseTo(name, 0)
+      await set(page, (el) => { el.querySelector('[slot="bar"]')!.textContent = 'Live' })
+      expect(await seen(page)).toBe('name thing menu')
+      expect((await edge()).line).toBe('1px')
+    }
+    // The two other looks keep their edge, which shows in forced colours.
+    await show(page, 320, { ...long320, thing: `<span slot="bar">${tooLong}</span>`, settings: 'bar-look="filled"' })
+    expect((await edge()).line).toBe('1px')
+    said = said.filter((each) => !each.includes('too little room for the thing'))
+  })
+
   test('forced colours show the edge of filled and block, and paper has dark words', async ({ page }) => {
     for (const look of ['filled', 'block'])
       for (const thing of [code, things.button]) {
