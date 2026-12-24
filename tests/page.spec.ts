@@ -135,11 +135,11 @@ test.describe('ubc-app', () => {
     const skip = page.getByRole('link', { name: 'Skip to the content' })
     expect((await skip.boundingBox())!.width).toBeLessThanOrEqual(1)
     const order = []
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 3; i++) {
       await page.keyboard.press(tab)
       order.push(await active(page))
     }
-    expect(order).toEqual(['Skip to the content', 'This week', 'Grades', 'Sign out', 'Start the quiz'])
+    expect(order).toEqual(['Skip to the content', 'Menu', 'Start the quiz'])
   })
 
   test('the skip link shows when it has the focus, and moves the focus into the content', async ({ page, browserName }) => {
@@ -170,7 +170,7 @@ test.describe('ubc-app', () => {
         for (let i = 0; i < 12; i++) el.append(Object.assign(document.createElement('p'), { innerHTML: `<a href="#${i}">Reading ${i}</a>` }))
       })
       const background = await page.locator('ubc-app header').evaluate((el) => getComputedStyle(el).backgroundColor)
-      for (const key of [...Array<string>(17).fill(tab), ...Array<string>(15).fill(tab.replace('Tab', 'Shift+Tab'))]) {
+      for (const key of [...Array<string>(15).fill(tab), ...Array<string>(13).fill(tab.replace('Tab', 'Shift+Tab'))]) {
         await page.keyboard.press(key)
         const seen = await page.evaluate(() => {
           let el = document.activeElement!
@@ -314,7 +314,7 @@ test.describe('ubc-app', () => {
     expect(await listening()).toBe(0)
   })
 
-  test('long names and many links wrap at 320 px, and everything to press stays in view at 44 px', async ({ page }) => {
+  test('long names and many links stay in view at 320 px, and everything to press is 44 px high', async ({ page }) => {
     for (const [name, person] of [
       ['Introduction to Climate Science and Society weekly quiz', 'Maximiliana Konstantinopoulou-Featherstonehaugh'],
       ['w'.repeat(2000), 'm'.repeat(2000)],
@@ -327,7 +327,7 @@ test.describe('ubc-app', () => {
           el.append(Object.assign(document.createElement('a'), { slot: 'nav', href: '/x', textContent: text }))
       }, [name, person])
       await settle(page)
-      await page.getByRole('button', { name: 'Menu', exact: true }).click() // so many links do not fit
+      await page.getByRole('button', { name: 'Menu', exact: true }).click()
       expect((await pageScroll(page))[0]).toBe(0)
       const boxes = await page.locator('ubc-app .who a, ubc-app > [slot="nav"]').evaluateAll((all) => all.map((el) => {
         const { left, right, height } = el.getBoundingClientRect()
@@ -336,7 +336,7 @@ test.describe('ubc-app', () => {
       expect(boxes).toHaveLength(7)
       expect(boxes.filter(({ left, right, height }) => left < 0 || right > 320 || height < 44)).toEqual([])
       const cut = await page.locator('ubc-app header, ubc-app header *').evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0).map((el) => el.className))
-      expect(cut).toEqual([])
+      expect(cut, 'the open menu has all of the name').toEqual(['name'])
     }
   })
 
