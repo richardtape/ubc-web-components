@@ -63,6 +63,9 @@ const mostPartsInText = 20_000
 /** One of our elements, as `markdownToHtml` writes it: the tag, one escaped text, the end tag. An element that holds a drawing is not this. */
 const elements = /<ubc-(formula|molecule|diagram)((?: [a-z-]+(?:="[^"<>]*")?)*)>([^<]*)<\/ubc-\1>/g
 
+/** One of our elements with only words in it, in any form that people write. Between two "<" it reads each letter once. */
+const anyForm = /<ubc-(formula|molecule|diagram)(?![\w-])[^<>]*>[^<]*\S[^<]*<\/ubc-\1\s*>/gi
+
 /** The attributes that `drawIn` keeps: those that any element of ours can have, and then those of its kind. Every other one goes.
  * `id` can come back beside them: see `places` below. */
 const common = ['name', 'describe', 'id', 'class', 'lang', 'dir', 'title', 'slot', 'hidden']
@@ -86,6 +89,9 @@ export async function drawIn(html: string): Promise<string> {
   let parts = 0
   /** The ids that the text has already. They stay. */
   const ids = new Set<string>()
+  const seeRest = (html: string) => {
+    for (const [, kind = ''] of html.matchAll(anyForm)) warn(kind.toLowerCase() as Kind, ['is written in a form that drawIn does not read, so it stays as source. Write one space before each attribute, small letters, and double quotes.'])
+  }
   const findIds = (html: string) => { for (const [, , id = ''] of html.matchAll(/\sid\s*=\s*(["']?)(equation-[^"'<>\s]*)\1/gi)) ids.add(unescape(id)) }
   /** The equations that need an id, and the place in `done` for it. */
   const places: { number: string; isWritten: boolean; at: number }[] = []
@@ -106,6 +112,7 @@ export async function drawIn(html: string): Promise<string> {
     })
     const before = text.slice(at, found.index)
     findIds(before)
+    seeRest(before)
     // An element that was in a page can have an id of ours from there.
     const isOurs = kind === 'formula' && settings.has('id') && settings.get('id') === settings.get('data-ubc-id')
     if (isOurs) settings.delete('id')
@@ -122,6 +129,7 @@ export async function drawIn(html: string): Promise<string> {
     at = found.index + all.length
   }
   findIds(text.slice(at))
+  if (parts <= mostPartsInText) seeRest(text.slice(at))
   // The same rule as in src/numbers.ts: the attribute `number` before a \tag, then the first.
   for (const { number, at } of places.sort((a, b) => Number(b.isWritten) - Number(a.isWritten))) {
     if (ids.has(idOf(number))) warn('formula', [faultOfNumber(number)])
