@@ -97,7 +97,7 @@ for (const path of [...everyPage, 'examples/themes/default/projector.html', 'exa
         for (const scheme of schemes) {
           await setScheme(page, scheme)
           await menu.click()
-          await expect(page.locator('ubc-app > a[slot="nav"], ubc-app > [slot="nav"] a').first()).toBeVisible()
+          await expect(page.locator('ubc-app .links')).toBeVisible() // it can hold only the person and Sign out
           expect(await axe(page), `${name}, ${scheme}, with the menu open`).toEqual([])
           expect(await sideways(page), `${name}, with the menu open`).toBe(0)
           await menu.click()
