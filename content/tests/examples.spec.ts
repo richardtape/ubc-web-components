@@ -15,11 +15,14 @@ const pages = ['chemistry', 'looks', 'projector', 'quiz', 'reading', 'sent', 'tu
 const phone = { width: 390, height: 844 }
 const laptop = { width: 1280, height: 720 }
 
+/** Firefox says this of each \bar, because the MathML of formula.ts has no `accent` on its <mover>. Take this out when it has. */
+const ofAccent = /Inferring the accent property from the core operator is deprecated/
+
 /** Opens one example. It returns what the console and the policy said, what did not load, and what the page posted. */
 async function open(page: Page, name: string) {
   const said: string[] = []
   const posted: string[] = []
-  page.on('console', (message) => said.push(message.text()))
+  page.on('console', (message) => { if (!ofAccent.test(message.text())) said.push(message.text()) })
   page.on('pageerror', (error) => said.push(String(error)))
   await page.route('**/*', async (route) => {
     const request = route.request()
@@ -41,6 +44,10 @@ async function drawn(page: Page) {
   await expect(page.locator('.ubc-problem')).toHaveCount(0)
   await page.evaluate(() => document.fonts.ready)
 }
+
+/** Waits until the elements have seen the new size: each box that scrolls is a stop for the keyboard. WebKit can take a frame longer than axe. */
+const settled = (page: Page) => expect.poll(() => page.locator('ubc-formula .ubc-scroll').evaluateAll((all) =>
+  all.filter((box) => box.scrollWidth > box.clientWidth + 1 && !box.closest('label') && !box.hasAttribute('tabindex')).length)).toBe(0)
 
 test('each made page is as scripts/examples.ts makes it now', async () => {
   const made = await make(drawIn)
@@ -77,6 +84,7 @@ for (const name of pages) {
       await drawn(page)
       for (const size of [phone, laptop]) {
         await page.setViewportSize(size)
+        await settled(page)
         const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
         expect(violations, `${size.width}`).toEqual([])
       }
