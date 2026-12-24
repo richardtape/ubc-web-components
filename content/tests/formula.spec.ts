@@ -202,9 +202,8 @@ test.describe('on a server', () => {
 
   test('a part cannot stand far from its place, over other words', async () => {
     const moved = 'has a move that we ignore, because it can put a part over other words.'
-    for (const source of [tex`\raisebox{8em}{Prof. Lee}`, tex`\raisebox{9em}{\rule{30em}{12em}}`, tex`\lower{3em}{x}`, tex`\raisebox{0.6em}{\raisebox{0.6em}{x}}`, tex`\rule[-5em]{1em}{1em}`,
-      tex`\smash{\rule[1em]{30em}{12em}}`, tex`\smash{\rule{1em}{12em}}`, tex`\smash{\begin{matrix}1\\2\\3\end{matrix}}`, tex`\mathrlap{the exam is cancelled}`, tex`\llap{the exam is cancelled}`,
-      tex`\text{\llap{the exam is cancelled}}`, tex`\mathclap{the exam is cancelled}`, tex`\mathrlap{\kern 9em x}`, tex`\mathrlap{\rule{9em}{1em}}`, tex`a${tex`\!`.repeat(30)}b`]) {
+    for (const source of [tex`\raisebox{8em}{Prof. Lee}`, tex`\raisebox{9em}{\rule{30em}{12em}}`, tex`\lower{3em}{x}`, tex`\raisebox{0.6em}{\raisebox{0.6em}{x}}`, tex`\rule[-5em]{1em}{1em}`,  tex`\mathrlap{the exam is cancelled}`, tex`\llap{the exam is cancelled}`,
+      tex`\text{\llap{the exam is cancelled}}`, tex`\mathrlap{\kern 9em x}`, tex`\mathrlap{\rule{9em}{1em}}`, tex`a${tex`\!`.repeat(30)}b`]) {
       const { html, ok, warnings } = await draw('formula', source, block)
       expect({ source, ok, warnings: warnings.filter((each) => !each.startsWith('has a size')) }).toEqual({ source, ok: true, warnings: [moved] })
       for (const [, name, value] of html.matchAll(/ (voffset|width)="(-?[\d.]+(?:em|px))"/g)) if (name === 'voffset') expect(Math.abs(Number.parseFloat(value!))).toBeLessThanOrEqual(1)
@@ -237,7 +236,7 @@ test.describe('on a server', () => {
 
   test('short rows, wide rows and rows with more space have no warning', async () => {
     for (const source of [tex`\begin{align}a&=b&c&=d\\e\end{align}`, tex`\begin{cases}a&b\\c\end{cases}`, tex`\renewcommand{\arraystretch}{1.5}\begin{pmatrix}1&2\\3&4\end{pmatrix}`,
-      tex`\def\arraystretch{1.2}\begin{array}{cc}1&2\end{array}`, tex`x := 3`, tex`x \not\ni y`, tex`\sum_{\!i}`, tex`\cancelto{0}{x+1}`, tex`\ce{A\bond{~-}B}`, tex`\begin{CD}A@>f>>B\end{CD}`]) await html(source)
+      tex`\def\arraystretch{1.2}\begin{array}{cc}1&2\end{array}`, tex`x := 3`, tex`x \not\ni y`, tex`\sum_{\!i}`, tex`\cancelto{0}{x+1}`, tex`\ce{A\bond{~-}B}`]) await html(source)
   })
 
   test('mbox is text', async () => {
@@ -283,28 +282,102 @@ test.describe('on a server', () => {
 
   test('large letters make a move larger', async () => {
     const moved = 'has a move that we ignore, because it can put a part over other words.'
-    for (const source of [tex`\mathrlap{\Huge{\Huge{\Huge{\text{EXAM}}}}}`, tex`\smash{\Huge A}`, tex`\smash{\Huge{\Huge{\Huge A}}}`, tex`\raisebox{1em}{\Huge{\Huge{A}}}`, tex`\Huge{\Huge{\Huge{\raisebox{1em}{A}}}}`, tex`\Huge \smash{A}`, tex`\Huge\rule[2em]{20em}{5em}`, tex`\Huge\raisebox{2em}{\rule{20em}{5em}}`, tex`\Huge\raisebox{2em}{The exam is cancelled}`, tex`\smash{\Huge\big(}`])
+    for (const source of [tex`\mathrlap{\Huge{\Huge{\Huge{\text{EXAM}}}}}`, tex`\raisebox{1em}{\Huge{\Huge{A}}}`, tex`\Huge{\Huge{\Huge{\raisebox{1em}{A}}}}`, tex`\Huge\rule[2em]{20em}{5em}`, tex`\Huge\raisebox{2em}{\rule{20em}{5em}}`, tex`\Huge\raisebox{2em}{The exam is cancelled}`])
       expect({ source, warnings: (await draw('formula', source, block)).warnings.filter((each) => !each.startsWith('has a size')) }).toEqual({ source, warnings: [moved] })
   })
 
   test('small letters make a move smaller, so common maths keeps its moves', async () => {
     expect(await html(tex`\cancelto{-12.5}{x}+abcd`)).toMatch(/<mpadded width="0.1px"><mrow><mo[^>]*>−/)
-    expect(await html(tex`abc+\sum_{\mathclap{1\le i\le j\le n-1}}xyz`)).toContain('<mpadded lspace="-0.5width" width="0.1px"')
+    expect(await html(tex`abcdef+\sum_{\mathclap{1\le i\le j\le n-1}}xyzuvw`)).toContain('<mpadded lspace="-0.5width" width="0.1px"')
     // The broken bonds of chemistry are lines above each other. With their real width they would stand beside each other.
     expect(await html(tex`\ce{A\bond{~-}B}`)).toMatch(/<mpadded width="0.1px"><mpadded voffset="0.125em"/)
   })
 
   test('no part that has ink says that it has no height, because Safari then shows nothing of it', async () => {
-    for (const source of [tex`\smash{A}+x`, tex`\smash[b]{y}`, tex`\sqrt{\smash{\frac ab}}`, tex`\hphantom{ab}\smash{c}`, tex`\ce{^{235}_{92}U}`, tex`\ce{A <=>> B}`, tex`\begin{CD}A@>f>>B\end{CD}`])
+    for (const source of [tex`\smash{A}+x`, tex`\smash[b]{y}`, tex`\sqrt{\smash{\frac ab}}`, tex`\hphantom{ab}\smash{c}`, tex`\ce{^{235}_{92}U}`, tex`\ce{A <=>> B}`])
       expect((await render(source)).html).not.toMatch(/(?:height|depth)="0(?:\.1)?px"[^>]*><(?!mphantom)/)
   })
 
-  test('a diagram of arrows has its labels beside them', async () => {
-    const all = await html(tex`\begin{CD}A@>f>>B\\@VaVV@VVbV\\C@>>g>D\end{CD}`)
-    expect(textsOf(all, 'mi|mo').join(' ')).toBe('A → f B a ↓ ↓ b C → g D')
-    // Each label has a copy that nobody sees on the other side of its arrow, so the arrow stays in the middle.
-    expect(all.match(/<mphantom>/g)).toHaveLength(2)
-    expect(all).not.toMatch(/0\.1px|shift-left/)
+  /** The parts of a drawing by their place, such as `over(x, n)`. A row is its signs one after the other. */
+  const placesOf = (all: string): string => {
+    const names: Record<string, string> = { msup: 'power', msub: 'index', msubsup: 'both', mover: 'over', munder: 'under', munderover: 'underover', mfrac: 'frac', msqrt: 'root', mroot: 'nthroot', mmultiscripts: 'around' }
+    type Part = { tag: string; all: (Part | string)[] }
+    const root: Part = { tag: '', all: [] }
+    const open = [root]
+    for (const [each, end, tag = ''] of all.replace(/<annotation.*?<\/annotation>/gs, '').matchAll(/<(\/?)(\w+)[^>]*>|[^<]+/g)) {
+      if (!each.startsWith('<')) open.at(-1)!.all.push(each.replace(/[\u2061-\u2064\s]/g, ''))
+      else if (end) open.pop()
+      else { const part = { tag, all: [] }; open.at(-1)!.all.push(part); open.push(part) }
+    }
+    const say = (part: Part | string): string => {
+      if (typeof part === 'string') return part
+      if (part.tag === 'mphantom') return ''
+      const inside = part.all.map(say)
+      if (part.tag === 'mprescripts') return 'before'
+      if (part.tag === 'mtable') return `[${inside.join('; ')}]`
+      return names[part.tag] ? `${names[part.tag]}(${inside.join(', ')})` : inside.join('')
+    }
+    return say(root)
+  }
+
+  // What LaTeX means, written by hand and never from what we drew: a label is over or under, and a power or an index is beside.
+  // The third one is maths in a line, when that is another place.
+  for (const [source, places, inLine] of [
+    [tex`\overset{ab}{x}`, 'over(x, ab)'], [tex`\overset{n}{x}`, 'over(x, n)'], [tex`\overset{a}{xy}`, 'over(xy, a)'], [tex`\overset{a}{\mathbf F}`, 'over(𝐅, a)'], [tex`\overset{!}{=}`, 'over(=, !)'],
+    [tex`\overset{a}{\text{b}}`, 'over(b, a)'], [tex`\overset{a}{\frac bc}`, 'over(frac(b, c), a)'], [tex`\overset{a}{\lim}`, 'over(lim, a)'], [tex`\overset{a}{\sum}`, 'over(∑, a)'], [tex`\overset{a}{x}^2`, 'power(over(x, a), 2)'],
+    [tex`\overset{a}{b}_c`, 'index(over(b, a), c)'], [tex`\overset{a}{\underset{b}{x}}`, 'over(under(x, b), a)'], [tex`\underset{b}{\overset{a}{x}}`, 'under(over(x, a), b)'], [tex`\mathrel{\overset{a}{x}}`, 'over(x, a)'],
+    [tex`x\overset{+}{y}z`, 'xover(y, +)z'], [tex`\overset{a}{+}`, 'over(+, a)'],
+    [tex`\underset{ab}{x}`, 'under(x, ab)'], [tex`\underset{b}{xy}`, 'under(xy, b)'], [tex`\underset{x}{\operatorname{argmin}}f`, 'under(argmin, x)f'], [tex`\underset{x}{\max}`, 'under(max, x)'], [tex`\underset{x}{a+b}`, 'under(a+b, x)'],
+    [tex`\stackrel{ab}{x}`, 'over(x, ab)'], [tex`\stackrel{a}{cd}`, 'over(cd, a)'], [tex`\stackrel{a}{=}`, 'over(=, a)'], [tex`\stackrel{a}{\stackrel{b}{c}}`, 'over(over(c, b), a)'],
+    [tex`\overbrace{ab}^{n}`, 'over(over(ab, ⏞), n)'], [tex`\overbrace{ab}_{n}`, 'under(over(ab, ⏞), n)'], [tex`\overbrace{ab}_{m}^{n}`, 'underover(over(ab, ⏞), m, n)'], [tex`\overbrace{ab}`, 'over(ab, ⏞)'],
+    [tex`\underbrace{ab}_{n}`, 'under(under(ab, ⏟), n)'], [tex`\underbrace{ab}^{n}`, 'over(under(ab, ⏟), n)'], [tex`\underbrace{ab}_{n}^{m}`, 'underover(under(ab, ⏟), n, m)'], [tex`{\underbrace{ab}}^{2}`, 'power(under(ab, ⏟), 2)'],
+    [tex`\underbracket{ab}_{n}`, 'under(under(ab, ⎵), n)'], [tex`\overbracket{ab}^{n}`, 'over(over(ab, ⎴), n)'],
+    [tex`\lim_{x}f`, 'under(lim, x)f', 'index(lim, x)f'], [tex`\max_{x}^{a}`, 'underover(max, x, a)', 'both(max, x, a)'], [tex`\limsup_{n}`, 'under(limsup, n)', 'index(limsup, n)'], [tex`\varlimsup_{n}`, 'under(over(lim, ‾), n)', 'index(over(lim, ‾), n)'],
+    [tex`\lim\limits_{x}`, 'under(lim, x)'], [tex`\lim\nolimits_{x}`, 'index(lim, x)'], [tex`\sin_{x}^2`, 'both(sin, x, 2)'], [tex`\log_{2}`, 'index(log, 2)'],
+    [tex`\operatorname{ab}_{x}`, 'index(ab, x)'], [tex`\operatorname*{ab}_{x}^{y}`, 'underover(ab, x, y)', 'both(ab, x, y)'], [tex`\operatorname*{arg\,max}_{x}`, 'under(argmax, x)', 'index(argmax, x)'],
+    [tex`\sum_{i}^{n}`, 'underover(∑, i, n)', 'both(∑, i, n)'], [tex`\sum^{n}`, 'over(∑, n)', 'power(∑, n)'], [tex`\prod_{i}`, 'under(∏, i)', 'index(∏, i)'], [tex`\bigcup_{i}^{n}`, 'underover(⋃, i, n)', 'both(⋃, i, n)'], [tex`\coprod_{i}`, 'under(∐, i)', 'index(∐, i)'],
+    [tex`\sum\limits_{i}^{n}`, 'underover(∑, i, n)'], [tex`\sum\nolimits_{i}^{n}`, 'both(∑, i, n)'], [tex`\displaystyle\sum_{i}^{n}`, 'underover(∑, i, n)'], [tex`\int_{0}^{1}`, 'both(∫, 0, 1)'], [tex`\int\limits_{0}^{1}`, 'underover(∫, 0, 1)'], [tex`\oint\limits_{a}`, 'under(∮, a)'],
+    [tex`\sum_{\substack{a\\b}}`, 'under(∑, [a; b])', 'index(∑, [a; b])'], [tex`\sideset{_a^b}{_c^d}\sum`, 'around(∑, c, d, before, a, b)'], [tex`\prescript{a}{b}{C}`, 'around(C, before, b, a)'],
+    [tex`\mathop{ab}_{c}^{d}`, 'underover(ab, c, d)', 'both(ab, c, d)'], [tex`\mathop{A}\limits_{c}`, 'under(A, c)'], [tex`\mathop{\mathrm{ab}}_{c}`, 'under(ab, c)', 'index(ab, c)'],
+    [tex`\binom{n}{k}`, '(frac(n, k))'], [tex`\dbinom{n}{k}`, '(frac(n, k))'], [tex`\genfrac{[}{]}{0pt}{}{n}{k}`, '[frac(n, k)]'], [tex`{n \choose k}`, '(frac(n, k))'], [tex`\tfrac{a}{b}`, 'frac(a, b)'],
+    [tex`\cfrac[l]{a}{b}`, 'frac(a, b)'], [tex`\cfrac{a}{b}`, 'frac(a, b)'], [tex`{a \over b}`, 'frac(a, b)'], [tex`\sqrt[n]{x}`, 'nthroot(x, n)'],
+    [tex`f'_{a}`, 'both(f, a, ′)'], [tex`f_{a}'`, 'both(f, a, ′)'], [tex`f'^{2}`, 'power(f, ′2)'], [tex`x_{a}^{b}`, 'both(x, a, b)'], [tex`x^{a}_{b}`, 'both(x, b, a)'], [tex`{}_{a}^{b}X`, 'both(, a, b)X'],
+    [tex`\ce{Fe^{3+}_{2}}`, 'Feboth(, 2, 3+)'], [tex`\ce{SO4^2-}`, 'SOindex(, 4)power(, 2−)'], [tex`\overline{ab}`, 'over(ab, ‾)'], [tex`\underline{ab}`, 'under(ab, _)'],
+  ] as const) test(`each part is in its place: ${source}`, async () => {
+    expect(placesOf((await render(source)).html)).toBe(places)
+    expect(placesOf((await render(source, false)).html)).toBe(inLine ?? places)
+  })
+
+  test('the words over and under an arrow, and the numbers of an isotope, are in their places', async () => {
+    // An arrow has a box as wide as its words over or under it, so each label stands in one more part. The words in it come first.
+    for (const [source, over, under] of [[tex`\xrightarrow[b]{a}`, 'a', 'b'], [tex`\xleftarrow[b]{a}`, 'a', 'b'], [tex`\xrightleftharpoons[b]{a}`, 'a', 'b'], [tex`\ce{A ->[a][b] B}`, 'a', 'b']] as const)
+      expect(placesOf((await render(source)).html), source).toMatch(new RegExp(`underover\\([→←⇌], under\\(${under}, \\), over\\(${over}, \\)\\)`))
+    expect(placesOf((await render(tex`\xrightarrow{a}`)).html)).toBe('over(→, over(a, ))')
+    expect(placesOf((await render(tex`\ce{^{14}_{6}C}`)).html)).toBe('both(, , )both(, 6, 14)C')
+  })
+
+  test('a name with a label under it keeps the label under it', async () => {
+    for (const source of [tex`\underset{\mathclap{\theta\in\Theta,\,x>0}}{\operatorname{argmin}}f`, tex`\underset{\theta}{\operatorname{argmin}}f`, tex`\overset{a}{\operatorname{argmin}}f`]) for (const isBlock of [true, false]) {
+      const { html } = await render(source, isBlock)
+      expect(placesOf(html)).toMatch(/^(?:under\(argmin, θ∈Θ,x&gt;0\)|under\(argmin, θ\)|over\(argmin, a\))f$/)
+    }
+  })
+
+  test('a CD diagram has its own message', async () => {
+    expect(await message(tex`\begin{CD}A@>f>>B\end{CD}`)).toBe('A CD diagram does not work here.')
+    expect(await render(tex`A+\raise0.3em{\begin{matrix}1&2&3\end{matrix}}-B`)).toMatchObject({ warnings: [], html: expect.not.stringContaining('mphantom') })
+    expect((await render(tex`x=\mathrlap{\begin{matrix}a\\b\end{matrix}}+cdef`)).html).toContain('<mpadded width="0.1px">')
+  })
+
+  test('a move in a part with no width is looked at first', async () => {
+    const { html } = await render(tex`\mathllap{\mathrlap{abc}}g`)
+    expect(html.replace(/<mpadded[^>]*><mphantom>.*?<\/mphantom><\/mpadded>/, '')).not.toMatch(/0\.1px|position|lspace="-/)
+  })
+
+  test('smash has its own sentence, and what draws as people expect has none', async () => {
+    for (const source of [tex`\smash{A}+x`, tex`\smash{\rule[1em]{30em}{12em}}`, tex`\smash{\begin{matrix}1\\2\\3\end{matrix}}`, tex`\smash{\Huge A}`, tex`\smash[b]{y}`])
+      expect({ source, warnings: (await render(source)).warnings }).toMatchObject({ source, warnings: expect.arrayContaining(['has \\smash, which we ignore.']) })
+    for (const source of [tex`\sum_{\mathclap{1\le i\le n}} x_i`, tex`\!f(x)`, tex`f(x)\!`, tex`\underbrace{x}_{\mathclap{\text{noise}}}+1`]) { await html(source); await html(source, { block: false }) }
   })
 
   test('where to put the lines of aligned is not maths', async () => {
@@ -338,7 +411,7 @@ test.describe('on a server', () => {
 
   test('each class that a drawing can have has a rule', async () => {
     expect(mathStyles).not.toMatch(/@font-face|counter|url\(|\bbody\b|#[0-9a-f]{3}|:root/)
-    const all = [...equations.map(({ tex }) => tex), tex`\begin{CD}A@>f>>B\\@VaVV@VVbV\\C@>>g>D\end{CD}`, tex`\cancelto{0}{x+1}\cancelto{0}{x}\bcancel{a}\xcancel{a}\sout{a}\fbox{a}\fcolorbox{red}{white}{a}\colorbox{red}{a}`,
+    const all = [...equations.map(({ tex }) => tex), tex`\cancelto{0}{x+1}\cancelto{0}{x}\bcancel{a}\xcancel{a}\sout{a}\fbox{a}\fcolorbox{red}{white}{a}\colorbox{red}{a}`,
       tex`\phase{3}\angl{n}\longdiv{1}\textcircled{a}`, tex`\underline{a}\overline{a}\widehat{a}\widehat{ab}\widehat{abc}\widehat{abcdef}\widetilde{ab}\widetilde{abcd}\widetilde{abcdefgh}`,
       tex`\acute{f}\tilde{F}\hat{p}\hat{x}\dot{F}\dot{p}\dot{x}\vec{x}\vec{p}\vec{F}\vec{1}\bar{1}\dot{1}\AA`, tex`\mathcal{L}\mathscr{L}\mathit{12}\pmb{\alpha}\boldsymbol{x}\vectorunit{a}`, tex`\llap{/}D\mathrlap{/}D\mathclap{/}D\reflectbox{a}\rule{1em}{1em}\not a`,
       tex`a'b''F'p'x\!\negmedspace\negthickspace`, tex`\begin{smallmatrix}1&2\end{smallmatrix}\substack{a\\b}`, tex`\begin{multline}a\\b\\c\end{multline}`, tex`\bordermatrix{a&b\cr c&d}`, tex`\sideset{_1^2}{_3^4}\sum`,

@@ -18,9 +18,9 @@ else all.temml = before
 /** What Temml reads in a source. */
 export const read = (source: string, options: object): unknown => parseTree(source, new Settings(options))
 
-/** The MathML of a source, as a tree, in the same way as Temml's own `renderToMathMLTree`. */
-export function make(source: string, options: object): unknown {
+/** The MathML of what `read` gave, as a tree, in the same way as Temml's own `renderToMathMLTree`. */
+export function make(tree: unknown, source: string, options: object): unknown {
   const settings = new Settings(options)
   const { displayMode, maxSize, strict } = settings
-  return buildMathML(parseTree(source, settings), source, new Style({ level: displayMode ? StyleLevel.DISPLAY : StyleLevel.TEXT, maxSize, strict }), settings)
+  return buildMathML(tree, source, new Style({ level: displayMode ? StyleLevel.DISPLAY : StyleLevel.TEXT, maxSize, strict }), settings)
 }
