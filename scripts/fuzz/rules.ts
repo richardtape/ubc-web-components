@@ -217,9 +217,18 @@ const noSpaces = /[\p{Script_Extensions=Han}\p{Script_Extensions=Hiragana}\p{Scr
 /** The run of words around a link, from space to space: what stands before it, after it, and whether it goes on to the end of the line. */
 function runAround({ text }: Line, { from, to }: Line['links'][number]) {
   const clean = (words: string) => words.replaceAll('\u200a', '').replace(everyFormat, '').replace(/[\ue001\ue003\ue006]/g, '')
-  // The words of another link can have spaces in them. They are in the run too, so its marks go last.
-  const before = /(?:\ue004[^\ue004\ue005]*\ue005|[^\s\ue000\ue002\ue005\ue007])*$/u.exec(clean(text.slice(Math.max(0, from - 3000), from)))![0]
-  const rest = clean(text.slice(to, to + 3000))
+  // The words of another link can have spaces in them. They are in the run too, so its marks go last. It goes back letter by letter, because
+  // a regular expression would start again at each letter.
+  const all = clean(text.slice(Math.max(0, from - 1000), from))
+  let start = all.length
+  for (let isInLink = false; start > 0; start--) {
+    const letter = all[start - 1]!
+    if (letter === aLinkEnd) isInLink = true
+    else if (letter === aLink) isInLink = false
+    else if (!isInLink && /[\s\ue000\ue002\ue007]/.test(letter)) break
+  }
+  const before = all.slice(start)
+  const rest = clean(text.slice(to, to + 1000))
   const after = /^(?:\ue004[^\ue004\ue005]*\ue005|[^\s\ue000\ue002\ue004\ue007])*/u.exec(rest)![0]
   return { before, after, isOpen: after.length === rest.length, hasLink: /[\ue004\ue005]/.test(before + after) }
 }
@@ -242,11 +251,12 @@ const costOf = (lines: string[]) => lines.reduce((sum, line) => {
   const full = Math.floor(all / 50)
   return sum + 50 * (full * (full + 1)) / 2 + (all - full * 50) * (full + 1)
 }, 0)
-/** A very long line goes on in a new one at the next space. In a fence, a line of plain letters can be of any length. */
-function checkLength(all: string, longest: number) {
+/** A very long line goes on in a new one at the next space. In a fence, that is so only after a letter that is not plain. */
+function checkLength(all: string, longest: number, isFence = false) {
   // The space before the site of a link stays.
   const line = all.replace(/ (?=\(\ue007)/g, '_').replace(/[\ue001-\ue007]/g, '')
-  if (line.length > longest + 100 && / /.test(line.slice(longest + 100))) stop('word', `a line of ${line.length} letters has a space after the first ${longest}, and no new line`)
+  const other = isFence ? line.search(/[^\t -~]/) : 0
+  if (other >= 0 && line.length > longest + 100 && / /.test(line.slice(Math.max(longest + 100, other)))) stop('word', `a line of ${line.length} letters has a space after the first ${longest}, and no new line`)
 }
 /** The places to break in long words. A long word of plain letters has none, because a <wbr> does not stand before a plain letter. */
 function checkBreaks(text: string, plain: string) {
@@ -467,7 +477,7 @@ export function check(parts: (Tree | string)[], { text, options, key: ours, arri
       const words = wordsIn(part).replace(/\p{Co}/gu, '\u2060')
       if (tag === 'code' && above?.tag === 'pre') {
         const lines = lineOf(kids).text.split(/[\n\ue000]/)
-        for (const line of lines) if (/[^\t -~]/.test(line.replace(/[\ue000-\ue007]/g, ''))) checkLength(line, 10_000)
+        for (const line of lines) checkLength(line, 10_000, true)
         turns += costOf(lines)
         for (const line of lines) checkBreaks(line, plain)
       }
