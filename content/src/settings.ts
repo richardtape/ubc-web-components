@@ -1,4 +1,4 @@
-// The settings of an equation. A server, draw.ts and content.js all read them here, so this file is small and imports nothing.
+// The settings of an equation and of a diagram. A server, draw.ts and content.js all read them here, so this file is small and imports nothing.
 
 /** Where an equation stands, and how large it is. */
 export type Look = 'lines' | 'textbook' | 'board'
@@ -34,6 +34,9 @@ export const faultOfLook = (value: unknown, isBlock: boolean): string =>
     : !isBlock ? 'has a look, but no block, so the look does nothing. Write block.'
     : lookOf(value) ? '' : `has look="${text(value).slice(0, 40)}". Write lines, textbook or board.`
 
+/** Whether a setting that is only on or off is on. `block="false"` is off, as in the elements. A server can give 0 or null from a database. */
+export const isOn = (value: unknown): boolean => (typeof value === 'string' ? !/^\s*(false|0)\s*$/i.test(value) : !!value)
+
 // ---- The settings of a diagram
 
 /** How a diagram looks. */
@@ -58,5 +61,4 @@ export const faultOfDiagram = (name: keyof Choices, value: unknown): string =>
   !text(value) || diagramChoiceOf(name, value) ? '' : `has ${name}="${text(value).slice(0, 40)}". Write ${choices[name].join(', ').replace(/, (\w+)$/, ' or $1')}.`
 
 /** A setting that is on, off, or not written, when "off" is not the same as "not written": `open="false"` keeps a list closed that a look opens. */
-export const writtenSwitch = (value: unknown): boolean | undefined =>
-  value == null ? undefined : typeof value === 'string' ? !/^\s*(false|0)\s*$/i.test(value) : !!value
+export const writtenSwitch = (value: unknown): boolean | undefined => (value == null ? undefined : isOn(value))

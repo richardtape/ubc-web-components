@@ -42,7 +42,7 @@ test.describe('on a server', () => {
     ['a list that is open', '!fixed', { ...named, open: true }, all(caption, scroll(), side(words(' open=""')))],
     ['brief', '!fixed', { ...named, brief: true }, all(scroll(), voice(list))],
     ['brief, with a description', '!fixed', { ...named, brief: true, describe: 'Why <b>.' }, all(scroll(), voice('Why &lt;b&gt;.'))],
-    ['brief, with a description and a note', noted, { ...named, brief: true, describe: 'Why <b>.' }, all(scroll(), voice('Why &lt;b&gt;.', note))],
+    ['brief, with a description and a note', noted, { ...named, brief: true, describe: 'Why <b>.' }, all(scroll(), voice('Why &lt;b&gt;. ', '<span lang="en">One &lt;line&gt; is long.</span>'))],
     ['brief, with a caption', '!fixed', { ...named, brief: true, caption: true }, all(caption, scroll(), voice(list))],
     ['brief, with a list that is open', '!fixed', { ...named, brief: true, open: true }, all(scroll(), voice(list))],
     ['brief, and the words first', '!fixed', { ...named, brief: true, wordsFirst: true }, all(voice(list), scroll())],
@@ -299,6 +299,19 @@ test('another drawing of the server, with no list, takes the place of an open on
     return asked
   }, (await draw('diagram', '!fixed', { ...named, brief: true, describe: 'd' })).html)
   expect(asked).toBeLessThan(5)
+})
+
+test('a list that a reader closed before the script came stays closed', async ({ page }) => {
+  await open(page, await diagram('!fixed', { ...named, open: true }), { script: false })
+  await expect(page.locator('ubc-diagram details')).toHaveAttribute('open')
+  await page.locator('summary').click()
+  await page.evaluate(() => { document.head.append(Object.assign(document.createElement('script'), { type: 'module', src: '/ui/content/content.js' })) })
+  await page.waitForFunction(() => customElements.get('ubc-diagram'))
+  await frames(page)
+  expect(await isOpen(page)).toBe(false)
+  await element(page).evaluate((each) => { each.removeAttribute('open') })
+  await element(page).evaluate((each: Drawn) => { each.open = true }) // the app asks for it later
+  await expect(page.locator('ubc-diagram details')).toHaveAttribute('open')
 })
 
 test('a molecule that a reader opened stays open, and the look of a diagram does not touch it', async ({ page }) => {

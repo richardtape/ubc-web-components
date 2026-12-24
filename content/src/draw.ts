@@ -1,7 +1,7 @@
 // Draws a source: it asks a renderer, puts the words beside the drawing, and looks at the result before anyone gets it.
 // A server and a page use this same code. Only the way to load a renderer is different.
 import { clean, cleanSource, escape, inspect, kinds, limits, longestName, longestWords, mostParts, notAllowed, numberOf, partsOf, problem, sentence, textOf, type Kind } from './safe.ts'
-import { directionOf, faultOfDiagram, writtenSwitch, type Direction } from './settings.ts'
+import { directionOf, faultOfDiagram, isOn, writtenSwitch, type Direction } from './settings.ts'
 
 export type { Kind }
 
@@ -66,9 +66,6 @@ export type Result = {
   /** For the developer, not for the reader. */
   warnings: string[]
 }
-/** Whether a setting that is only on or off is on. `block="false"` is off, as in the elements. A server can give 0 or null from a database. */
-export const isOn = (value: unknown): boolean => !!writtenSwitch(value)
-
 export type Draw = (kind: Kind, source: string, options?: Options) => Promise<Result>
 
 const notLoaded = 'the part that draws it did not load'
@@ -121,10 +118,10 @@ function assemble(kind: Kind, drawing: Drawing, options: Options, number: string
   const list = words && `<details class="ubc-words"${options.open ? ' open=""' : ''}><summary><span lang="en">Read as text:</span> ${name}</summary>`
     + `<p class="ubc-made" lang="en">${escape("This text was made from the drawing's source. No person has checked it.")}</p>${words}</details>`
   if (kind === 'diagram') {
-    const note = clean(drawing.note, longestWords)
-    const noteHtml = note && `<p class="ubc-note" lang="en">${escape(note)}</p>`
+    const note = escape(clean(drawing.note, longestWords))
     const caption = given && (options.caption ?? !options.brief) ? `<p class="ubc-caption">${name}</p>` : ''
-    const inside = options.brief ? (describe ? escape(describe) : words) + noteHtml : (describe && `<p class="ubc-describe">${escape(describe)}</p>`) + noteHtml + list
+    const inside = options.brief ? [describe ? escape(describe) : words, note && `<span lang="en">${note}</span>`].filter(Boolean).join(' ')
+      : (describe && `<p class="ubc-describe">${escape(describe)}</p>`) + (note && `<p class="ubc-note" lang="en">${note}</p>`) + list
     const side = inside && `<div class="${options.brief ? 'ubc-voice' : 'ubc-side'}">${inside}</div>`
     const scroll = `<div class="ubc-scroll">${picture}</div>`
     return { html: `<div class="ubc-diagram-all">${caption}${options.wordsFirst ? side + scroll : scroll + side}</div>`, warnings }

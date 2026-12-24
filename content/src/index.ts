@@ -1,8 +1,8 @@
 // What a server imports from the package.
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { isOn, makeDraw, ownOf, type Draw, type Kind, type Options, type Renderer, type Result } from './draw.ts'
-import { diagramChoiceOf, diagramLookOf, faultOfDiagram, faultOfLook, faultOfNumber, idOf, lookOf, numberOf, writtenSwitch, type DiagramFit, type DiagramLook, type Direction, type Look } from './settings.ts'
+import { makeDraw, ownOf, type Draw, type Kind, type Options, type Renderer, type Result } from './draw.ts'
+import { diagramChoiceOf, diagramLookOf, faultOfDiagram, faultOfLook, faultOfNumber, idOf, isOn, lookOf, numberOf, writtenSwitch, type DiagramFit, type DiagramLook, type Direction, type Look } from './settings.ts'
 import { clean, escape, longestName, longestWords, partsOf, textOf, unescape } from './safe.ts'
 
 export type { DiagramFit, DiagramLook, Direction, Draw, Kind, Look, Options, Result }

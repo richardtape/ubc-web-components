@@ -158,8 +158,8 @@ abstract class UbcDrawing extends UbcElement {
   #isTheirs: boolean | undefined
   #hasEntered = false
 
-  /** Options for `draw` that only this kind has. */
-  protected ownOptions(): Options { return {} }
+  /** The settings that only this kind has. */
+  protected settings(): Options { return {} }
   /** Whether the list is open when no person touched it. */
   protected wantsOpen(_list: Element): boolean { return false }
   /** The drawing is there, or has another size. */
@@ -178,7 +178,7 @@ abstract class UbcDrawing extends UbcElement {
   }
 
   /** Opens or closes the list that is in `root` now. A person can open the one of the server before the script comes. */
-  #setList(root: Element): void {
+  #openList(root: Element): void {
     this.#hearList()
     const list = root.querySelector<HTMLDetailsElement>('details.ubc-words') ?? undefined
     this.#list = list
@@ -208,7 +208,7 @@ abstract class UbcDrawing extends UbcElement {
       this.#key = ''
       this.#last++
       this.#show(false)
-      this.#setList(this)
+      this.#openList(this)
       this.#watch(this)
       const shown = numberOf(this.querySelector('.ubc-number')?.lastChild?.textContent)
       this.#place.drawn(shown, shown === numberOf(this.getAttribute('number')))
@@ -224,7 +224,7 @@ abstract class UbcDrawing extends UbcElement {
       name: this.getAttribute('name') ?? '', describe: this.getAttribute('describe') ?? '',
       block: kind === 'formula' && this.isOn('block'), brief: kind !== 'formula' && (this.isOn('brief') || this.#isHeld()),
       number: kind === 'formula' ? this.getAttribute('number') ?? '' : '',
-      ...this.ownOptions(),
+      ...this.settings(),
     }
     const key = JSON.stringify([source, options])
     // The number of the attribute counts now. The one of a \tag comes with the drawing.
@@ -232,7 +232,7 @@ abstract class UbcDrawing extends UbcElement {
     if (written) this.#place.set(written, true)
     if (key === this.#key) {
       if (!written && this.#done === this.#last) this.#place.set(this.#place.number, false)
-      this.#setList(this.#drawn) // a look can open it
+      this.#openList(this.#drawn) // a look can open it
       return this.#dress(kind, this.#drawn) // it can be in another document now
     }
     this.#key = key
@@ -331,7 +331,7 @@ abstract class UbcDrawing extends UbcElement {
     const parsed = new DOMParser().parseFromString(html, 'text/html')
     const focused = this.shadowRoot.activeElement?.matches('summary') ? 'summary' : this.shadowRoot.activeElement?.matches('.ubc-scroll') ? '.ubc-scroll' : ''
     this.#drawn.replaceChildren(...parsed.body.childNodes)
-    this.#setList(this.#drawn)
+    this.#openList(this.#drawn)
     if (!focused) return
     if (focused === '.ubc-scroll') this.#watch(this.#drawn)
     this.#drawn.querySelector<HTMLElement>(focused)?.focus({ preventScroll: true })
@@ -465,7 +465,7 @@ export class UbcDiagram extends UbcDrawing {
   get caption(): boolean | null { return writtenSwitch(this.getAttribute('caption')) ?? null }
   set caption(value: boolean | null | undefined) { write(this, 'caption', value) }
 
-  protected override ownOptions(): Options {
+  protected override settings(): Options {
     return {
       // `draw` warns for a wrong direction, so it gets what is written.
       direction: (this.getAttribute('direction') ?? '') as NonNullable<Options['direction']>, current: this.getAttribute('current') ?? '', wordsFirst: this.isOn('words-first'),
