@@ -94,7 +94,7 @@ Layer 3: one element
   --ubc-chart-words-inset | max(0.8em, 1rem) | The space between the words and each end of the track.
   --ubc-chart-label-weight | 650 | The weight of a label.
   --ubc-chart-count-weight | 800 | The weight of a number.
-  --ubc-timer-size | 1.875rem | The size of the figures of ubc-timer, and of "Time is up". With the look clock, the large figures on a page are 4.8 times this.
+  --ubc-timer-size | 1.875rem | The size of the figures of ubc-timer, and of "Time is up". With the look clock, the large figures on a page are 4.8 times this. A sentence on a page is a little smaller than this, and on a stage it follows the size of the words there.
   --ubc-timer-weight | 750 | The weight of the figures, as a number. In the last minute it is 100 more. The large figures of the look clock are lighter until then.
   --ubc-timer-background | var(--ubc-color-page) | The background of the strip. With the look clock on a page it is the colour of the header, until you set this.
   --ubc-timer-text | var(--ubc-color-text) | The figures, the words, the button and the focus ring in the strip. With the look clock on a page they are light, until you set this.
@@ -663,10 +663,10 @@ An element sets these values for the elements inside it. Read them, and do not s
   /* Its script comes a moment after the page. Until then this is the room of its strip, so the page does not jump: the line, the row,
      the space below it, and the thin line. A timer that is first on the page goes up to the header, so it needs less. */
   ubc-timer:not(:defined) { display: block; margin-block-end: var(--ubc-space-4) }
-  ubc-timer:not(:defined, ubc-stage *) { padding-block-start: calc(4.5rem + 1px) }
-  ubc-timer[total]:not(:defined, ubc-stage *)::before { content: ""; display: block; block-size: var(--ubc-timer-line-size, 0.5rem) }
+  ubc-timer:not(:defined, [look="sentence"], ubc-stage *) { padding-block-start: calc(4.5rem + 1px) }
+  ubc-timer[total]:not(:defined, [look="sentence"], ubc-stage *)::before { content: ""; display: block; block-size: var(--ubc-timer-line-size, 0.5rem) }
   :is(body, ubc-app:not(:has(> [slot="aside"])), :is(body, ubc-app:not(:has(> [slot="aside"]))) > form:not(:not([slot], [hidden]) ~ *)) >
-    ubc-timer:not(:defined, :not([slot], [hidden]) ~ *) { padding-block-start: calc(4.5rem + 1px - var(--ubc-space-5)) }
+    ubc-timer:not(:defined, [look="sentence"], :not([slot], [hidden]) ~ *) { padding-block-start: calc(4.5rem + 1px - var(--ubc-space-5)) }
   /* The words of the app, such as "Your time ends at 11:05 am.", show while the time runs. A part with a control in it always shows. */
   ubc-timer:is(:state(last), :state(paused), :state(up)):not(:state(hid)) > :not([slot], :focus-within, form, a, button, input, select, textarea, summary, iframe, [tabindex], [contenteditable], [controls],
     :has(form, a, button, input, select, textarea, summary, iframe, [tabindex], [contenteditable], [controls])) { display: none }
@@ -676,12 +676,17 @@ An element sets these values for the elements inside it. Read them, and do not s
   }
   ubc-timer:is(:state(last), :state(up)) [data-ubc-more] { scroll-margin-block-start: calc(-1 * var(--ubc-timer-room, auto)) } /* it can be in the strip, in the room that is kept free */
   /* ubc-timer look="clock" on a page, before its script: the room of the large clock, more than the room of the strip above. */
-  ubc-timer[look="clock"]:not(:defined, ubc-stage *) { display: flow-root; margin-block-end: 1.75rem }
-  ubc-timer[look="clock"]:not(:defined, ubc-stage *) > form { margin-block-end: 0 }
-  ubc-timer[look="clock"]:not(:defined, ubc-stage *, :has(button, form)) { padding-block-end: 3rem } /* "Hide the time" is beside a button, or on its own line */
+  ubc-timer:is([look="clock"], [look="sentence"]):not(:defined, ubc-stage *) { display: flow-root; margin-block-end: 1.75rem }
+  ubc-timer:is([look="clock"], [look="sentence"]):not(:defined, ubc-stage *) > form { margin-block-end: 0 }
+  ubc-timer:is([look="clock"], [look="sentence"]):not(:defined, ubc-stage *, :has(button, form)) { padding-block-end: 3rem } /* "Hide the time" is beside a button, or on its own line */
   ubc-timer[look="clock"]:not(:defined, ubc-stage *)::before { content: ""; display: block; block-size: calc(min(4.8 * var(--ubc-timer-size, 1.875rem), 0.27 * (100vw - 5.5rem)) - 0.125rem) }
   /* This one reaches the edges of the window, so its figures are larger on a phone. */
   :is(body, ubc-app:not(:has(> [slot="aside"])), :is(body, ubc-app:not(:has(> [slot="aside"]))) > form) > ubc-timer[look="clock"]:not(:defined)::before { block-size: calc(min(4.8 * var(--ubc-timer-size, 1.875rem), 0.27 * (100vw - 2.5rem)) - 0.125rem) }
+  /* look="sentence", before its script: the words have the size of the sentence that the script adds to them. */
+  ubc-timer[look="sentence"]:not(:defined, ubc-stage *) > p { font-size: calc(var(--ubc-timer-size, 1.875rem) * 11 / 15); line-height: 1.35 }
+  ubc-stage:defined > ubc-timer[look="sentence"]:not(:defined) { margin: 0; padding: 0.35em 0 0 }
+  ubc-stage:defined > ubc-timer[look="sentence"]:not(:defined) > p { margin: 0; font-size: max(24px, 1.15 * var(--ubc-stage-size, var(--ubc-text-m))); line-height: 1.2 }
+  @media (width < 48rem) or (height < 30rem) { ubc-stage:defined > ubc-timer[look="sentence"]:not(:defined) { padding: 1.5rem 1.25rem 2.75rem } }
 
   /* ubc-choice and ubc-writing. Their inputs belong to the page, so all of their look is here, and it is the same when
      the script did not load. An edge is drawn over its part, so a thicker one moves nothing. */

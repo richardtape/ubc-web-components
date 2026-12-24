@@ -1,4 +1,4 @@
-// The look "clock" on a page.
+// The look "clock" on a page, and the look "sentence" on a page and on a stage.
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import type { TimerTime, UbcTimer } from '../src/types.ts'
@@ -40,7 +40,10 @@ const scroll = async (page: Page, top: number) => {
 async function openQuiz(page: Page, look: string, time = runs(1458), [width, height]: readonly [number, number] = phone) {
   await stopClock(page)
   await visit(page, quiz, width, height)
-  await timer(page).evaluate((el, look) => el.setAttribute('look', look), look)
+  await timer(page).evaluate((el, look) => {
+    el.setAttribute('look', look)
+    if (look === 'sentence') el.querySelector('p')!.textContent = 'You have until 11:05 am.'
+  }, look)
   await set(page, time)
   await pass(page, 200)
   await pass(page, 100)
@@ -71,7 +74,7 @@ async function expectApart(page: Page, what: string) {
   const { width } = page.viewportSize()!
   expect((await words(page)).filter(({ left, right }) => left < 0 || right > width), `${what}: cut`).toEqual([])
   const over = await timer(page).evaluate((el) => {
-    const all = [...el.shadowRoot!.querySelectorAll('.figures, .words, button'), ...el.querySelectorAll('p, button')]
+    const all = [...el.shadowRoot!.querySelectorAll('.lead, .figures, .words, button'), ...el.querySelectorAll('p, button')]
       .filter((each) => each.checkVisibility() && each.textContent).map((each) => [each.textContent!, each.getBoundingClientRect()] as const)
     return all.flatMap(([a, one]) => all.filter(([, two]) => one !== two && one.left < two.right - 1 && two.left < one.right - 1 && one.top < two.bottom - 1 && two.top < one.bottom - 1).map(([b]) => `${a} / ${b}`))
   })
@@ -388,6 +391,279 @@ test.describe('the clock', () => {
   })
 
   checkLook('clock')
+})
+
+/** The sentence as a person reads it. */
+const sentence = (page: Page) => timer(page).evaluate((el) => {
+  const ours = [...el.shadowRoot!.querySelectorAll('.lead, .figures, .words')]
+  return [...el.querySelectorAll(':scope > p'), ...ours].filter((each) => each.checkVisibility() && each.textContent).map((each) => each.textContent!.trim()).join(' ')
+})
+const sentences: [string, TimerTime, string][] = [
+  ['running', runs(252, 300), 'Talk until 11:05 am. 4:12 left.'],
+  ['more time', runs(302, 360, 10), '1 minute added. 5:02 left.'],
+  ['paused', { ...paused(302, 360), now: at(20) }, 'Paused, with 5:02 left.'],
+  ['last minute', runs(48, 360, 30), 'Last minute. 0:48 left.'],
+  ['up', runs(0, 360, 40), 'Time is up.'],
+]
+
+test.describe('the sentence on a page', () => {
+  test('says the time in the words of each moment', async ({ page }) => {
+    await openQuiz(page, 'sentence', runs(252, 300))
+    await page.locator('ubc-timer > p').first().evaluate((el) => { el.textContent = 'Talk until 11:05 am.' })
+    await page.locator('ubc-timer > p[slot]').evaluate((el) => el.remove())
+    for (const [name, time, words] of sentences) {
+      await set(page, time)
+      await pass(page, 200)
+      expect(await sentence(page), name).toBe(words)
+      if (name === 'more time') await pass(page, 4 * second)
+    }
+    await set(page, runs(1458, 1800, 50))
+    await pass(page, 200)
+    await hide(page).click()
+    await pass(page, 100)
+    expect(await sentence(page)).toBe('Talk until 11:05 am. Time hidden.')
+    await expect(hide(page)).toHaveText('Show the time')
+  })
+
+  test('is one line of words, then the buttons, in the order of the keyboard', async ({ page }) => {
+    await openQuiz(page, 'sentence')
+    await page.locator('ubc-timer > p').first().evaluate((el) => { el.textContent = 'You have until 11:05 am.' })
+    await pass(page, 100)
+    const [ends, figure, get, hides] = [await box(page, 'ubc-timer > p'), await box(page, 'ubc-timer .figures'), await box(page, '[data-ubc-more]'), (await hide(page).boundingBox())!]
+    expect(figure.left).toBeGreaterThan(ends.right)
+    expect(figure.bottom).toBeCloseTo(ends.bottom, 0)
+    expect(get.top).toBeGreaterThan(ends.bottom)
+    expect(hides.x).toBeGreaterThan(get.right)
+    expect(await styleOf(page, '.figures', 'font-size')).toBe('22px')
+    expect(ends.left).toBe((await box(page, 'h1')).left)
+    await expect(timer(page).locator('.line')).toBeHidden()
+  })
+
+  for (const size of [phone, laptop])
+    test(`stays at the top in the last minute only, and nothing on the page moves then, ${size[0]}`, async ({ page }) => {
+      await openQuiz(page, 'sentence', runs(62), size)
+      const place = async () => (await box(page, '#answers')).top + await page.evaluate(() => scrollY)
+      const [form, words] = [await place(), await box(page, 'ubc-timer .figures')]
+      await scroll(page, 700)
+      expect((await box(page, strip)).bottom).toBeLessThan(0)
+      await scroll(page, 0)
+      await pass(page, 3 * second)
+      expect(await place()).toBeCloseTo(form, 0)
+      expect((await box(page, 'ubc-timer .figures')).top).toBeCloseTo(words.top, 0)
+      await scroll(page, 700)
+      const bar = await box(page, strip)
+      expect([bar.left, bar.right, bar.top]).toEqual([0, await page.evaluate(() => document.documentElement.clientWidth), 0])
+      expect(await sideways(page)).toBe(0)
+      for (const part of [more(page), hide(page), figures(page)]) await expect(part).toBeInViewport({ ratio: 1 })
+      expect(parseFloat(await page.evaluate(() => getComputedStyle(document.documentElement).scrollPaddingTop))).toBeGreaterThan(bar.height)
+      await pass(page, minute)
+      expect((await box(page, strip)).bottom).toBeLessThan(0)
+      expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollPaddingTop)).toBe('auto')
+    })
+
+  test('stays at the end while a person is on a button in it, and goes when the focus goes', async ({ page }) => {
+    await openQuiz(page, 'sentence', runs(50))
+    await scroll(page, 700)
+    await more(page).evaluate((el) => el.focus({ preventScroll: true }))
+    await pass(page, 51 * second)
+    await expect(shown(page)).toHaveText('Time is up.')
+    await expect(more(page)).toBeFocused()
+    await expect(more(page)).toBeInViewport({ ratio: 1 })
+    await page.locator('textarea').evaluate((el) => (el as HTMLElement).focus({ preventScroll: true }))
+    await pass(page, 100)
+    expect((await box(page, strip)).bottom).toBeLessThan(0)
+  })
+
+  test('does not bring back a part that a person scrolled away from', async ({ page }) => {
+    await openQuiz(page, 'sentence', runs(62))
+    await page.locator('input[value="water"]').evaluate((el) => (el as HTMLElement).focus({ preventScroll: true }))
+    await scroll(page, 900)
+    await pass(page, 3 * second)
+    await settle(page)
+    expect((await box(page, strip)).top).toBe(0)
+    expect(await page.evaluate(() => scrollY)).toBe(900)
+  })
+
+  for (const [state, time] of [['calm', runs(1458)], ['the last minute', runs(59)], ['the end', runs(0)]] as const)
+    for (const size of [phone, laptop, [390, 400]] as const)
+      test(`nothing that gets the focus is under it: ${state}, ${size.join(' × ')}`, async ({ page, browserName }) => {
+        await openQuiz(page, 'sentence', time, size)
+        await expectFocusInSight(page, browserName)
+      })
+
+  for (const size of [phone, laptop])
+    test(`it does not come over the focus: the last minute, ${size.join(' × ')}`, async ({ page }) => {
+      await expectFocusKept(page, 'sentence', 61, size)
+    })
+
+  test('the open menu of ubc-app lies over it', async ({ page }) => {
+    await openQuiz(page, 'sentence', runs(59))
+    expect(Number(await styleOf(page, '.strip', 'z-index'))).toBeLessThan(10)
+  })
+
+  checkLook('sentence')
+})
+
+const projectors = [[1024, 768], [1280, 720], [1920, 1080]] as const
+const long = 'When the ocean becomes warmer, it holds less carbon dioxide. What does that mean for the air above it, and for how fast the planet becomes warmer?'
+const sentenceStage = 'examples/timer/sentence.html'
+
+/** Opens the stage with a stopped clock. `content` is "list", or "chart" for eight bars. */
+async function openStage(page: Page, content: string, time: TimerTime, [width, height]: readonly [number, number], attributes: Record<string, string> = {}) {
+  await stopClock(page)
+  await visit(page, sentenceStage, width, height)
+  await page.evaluate(([content, long, attributes]) => {
+    const stage = document.querySelector('ubc-stage')!
+    for (const [name, value] of Object.entries(attributes)) stage.querySelector('ubc-timer')!.setAttribute(name, value)
+    if (content === 'chart') {
+      stage.querySelector('h1')!.textContent = long
+      const chart = document.createElement('ubc-chart')
+      chart.innerHTML = `<table>${['Water vapour', 'Carbon dioxide', 'Methane', 'Ozone', 'Nitrous oxide', 'Argon', 'Oxygen', 'Nitrogen'].map((name, i) => `<tr><th scope="row">${name}</th><td>${i + 2}</td></tr>`).join('')}</table>`
+      stage.querySelector('ol')!.replaceWith(chart)
+    }
+  }, [content, long, attributes] as const)
+  await set(page, time)
+  await pass(page, 200)
+  await pass(page, 200)
+}
+
+/** All of the stage is in the window, its parts do not cover each other, and its words are 24 px or more.
+ * The box of a letter is higher than its line, so two lines of one sentence can touch by a part of that. */
+async function expectFits(page: Page, what: string) {
+  const { width, height } = page.viewportSize()!
+  expect(await page.evaluate(() => [document.documentElement.scrollWidth - innerWidth, document.documentElement.scrollHeight - innerHeight]), `${what}: the page scrolls`).toEqual([0, 0])
+  await expect(page.locator('ubc-stage .more:visible'), `${what}: a part scrolls`).toHaveCount(0)
+  const all = await words(page)
+  expect(all.filter((each) => each.size < (/the time$/.test(each.text) ? 20 : 24)), `${what}: small`).toEqual([])
+  expect(all.filter((each) => each.left < 0 || each.top < 0 || each.right > width + 0.5 || each.bottom > height + 0.5), `${what}: off the screen`).toEqual([])
+  const over = all.flatMap((a) => all.filter((b) => a !== b && a.left < b.right - 1 && b.left < a.right - 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.2 * Math.min(a.size, b.size)).map((b) => `${a.text} / ${b.text}`))
+  expect(over, `${what}: one covers another`).toEqual([])
+}
+const stageParts = async (page: Page) => page.locator('ubc-stage').evaluate((stage) => [...stage.querySelectorAll(':scope > :not(ubc-timer)')].map((el) => {
+  const { x, y, width, height } = el.getBoundingClientRect()
+  return [el.localName, ...[x, y, width, height].map(Math.round)]
+}))
+
+test.describe('the sentence on a stage', () => {
+  for (const size of projectors)
+    for (const content of ['list', 'chart'])
+      test(`fits in each moment, ${content}, ${size.join(' × ')}`, async ({ page }) => {
+        await openStage(page, content, runs(252, 300), size)
+        for (const finish of ['quiet', 'large'])
+          for (const [name, time, said] of sentences) {
+            await timer(page).evaluate((el, finish) => el.setAttribute('finish', finish), finish)
+            await set(page, time)
+            await pass(page, 200)
+            await expectFits(page, `${name}, ${finish}`)
+            expect((await sentence(page)).endsWith(said), `${name}, ${finish}`).toBe(true)
+            const [title, words] = [await box(page, 'h1'), await box(page, 'ubc-timer .words')]
+            if (name === 'up' && finish === 'large') expect(title.top).toBeGreaterThanOrEqual(words.bottom - 1)
+            else expect(words.top).toBeGreaterThanOrEqual(title.bottom - 1)
+            await pass(page, 4 * second)
+          }
+      })
+
+  test('from 60 minutes to one second it fits', async ({ page }) => {
+    await openStage(page, 'chart', runs(4000, 7200), projectors[0])
+    for (const [i, left] of [3849, 3600, 3599, 600, 599, 61, 60, 59, 10, 1].entries()) {
+      await set(page, runs(left, 7200, -5000 * i))
+      await pass(page, 100)
+      await expectFits(page, `${left} s`)
+    }
+  })
+
+  test('60 ticks fit the stage no more than once, and the last minute moves nothing', async ({ page }) => {
+    await openStage(page, 'list', runs(65, 300), [1280, 720])
+    await page.evaluate(() => {
+      Object.assign(window, { refits: 0 })
+      document.addEventListener('ubc-refit', () => { (window as unknown as { refits: number }).refits++ })
+    })
+    const refits = () => page.evaluate(() => (window as unknown as { refits: number }).refits)
+    const [parts, button] = [await stageParts(page), (await hide(page).boundingBox())!]
+    await pass(page, 5 * second)
+    expect(await refits()).toBe(1)
+    expect(await stageParts(page)).toEqual(parts)
+    expect(await hide(page).boundingBox()).toEqual(button)
+    await pass(page, 55 * second)
+    expect(await refits()).toBe(1)
+  })
+
+  test('what is in side has the same box before and after a large end', async ({ page }) => {
+    await openStage(page, 'list', runs(252, 300), [1280, 720])
+    await page.locator('ubc-stage').evaluate((el) => el.insertAdjacentHTML('beforeend', '<div slot="side"><p>poll.example.ca</p><p>KMPT</p></div>'))
+    await pass(page, 200)
+    const side = await box(page, '[slot="side"]')
+    await expectFits(page, 'running')
+    await set(page, runs(0, 300))
+    await pass(page, 200)
+    await expectFits(page, 'up')
+    expect(await box(page, '[slot="side"]')).toEqual(side)
+  })
+
+  test('alone it fills the screen, before and after the end', async ({ page }) => {
+    for (const size of projectors) {
+      await openStage(page, 'list', runs(252, 300), size)
+      await page.evaluate(() => { for (const el of document.querySelectorAll('ubc-stage > :not(ubc-timer)')) el.remove() })
+      await pass(page, 200)
+      for (const time of [runs(252, 300), runs(3849, 7200), paused(252, 300), runs(48, 300), runs(0, 300)]) {
+        await set(page, time)
+        await pass(page, 200)
+        await expectFits(page, 'alone')
+        expect(parseFloat(await styleOf(page, '.words', 'font-size'))).toBeGreaterThan(size[0] * 0.08)
+      }
+    }
+  })
+
+  for (const size of [...projectors, phone])
+    test(`nothing moves when the script arrives, ${size.join(' × ')}`, async ({ page }) => {
+      const html = readFileSync(new URL(`../${sentenceStage}`, import.meta.url), 'utf8').split('<body>')[1]!.split('</body>')[0]!
+      const arrive = await openLate(page, html, size)
+      const before = await stageParts(page)
+      await arrive()
+      await expect(figures(page)).toBeVisible()
+      // In a small window the stage is an ordinary page, and its sizes are not whole pixels.
+      const after = await stageParts(page)
+      const moved = after.flatMap((part, i) => part.slice(1).map((each, j) => Math.abs(Number(each) - Number(before[i]![j + 1]))))
+      expect(Math.max(...moved)).toBeLessThanOrEqual(size === phone ? 1 : 0)
+    })
+
+  for (const [width, height, name] of [[390, 844, 'a phone'], [320, 180, 'a zoom of 400%']] as const)
+    test(`on ${name} it is an ordinary page`, async ({ page }) => {
+      for (const [moment, time] of sentences) {
+        await openStage(page, 'chart', time, [width, height])
+        await expectApart(page, moment)
+        const [title, words] = [await box(page, 'h1'), await box(page, 'ubc-timer .words')]
+        expect(words.bottom).toBeLessThan(title.top)
+        expect((await box(page, strip)).top).toBe(0)
+      }
+    })
+
+  for (const scheme of ['light', 'dark'])
+    test(`axe finds nothing, and the words have contrast, ${scheme}, also on a band`, async ({ page }) => {
+      for (const band of ['', ':root { --ubc-stage-title-background: #002145; --ubc-stage-title-text: #ffffff }'])
+        for (const size of [[1280, 720], phone] as const)
+          for (const [name, time] of sentences) {
+            await visit(page, sentenceStage, ...size)
+            await page.locator('ubc-stage').evaluate((el, scheme) => el.setAttribute('scheme', scheme), scheme)
+            await adjust(page, band)
+            await set(page, time)
+            await settle(page)
+            await settle(page)
+            expect(await axe(page), name).toEqual([])
+            if (!band) continue
+            // axe does not see the band, because it is a shadow.
+            const isBeside = size[0] > 1000
+            expect(contrast(await styleOf(page, '.words', 'color'), isBeside ? 'rgb(0, 33, 69)' : await styleOf(page, '.strip', 'background-color')), `${name}, ${size[0]}`).toBeGreaterThan(4.5)
+          }
+    })
+
+  test('in forced colours it is readable', async ({ page, browserName }) => {
+    test.skip(browserName === 'webkit', 'Safari has no forced colours')
+    await page.emulateMedia({ forcedColors: 'active' })
+    await openStage(page, 'list', runs(48, 300), [1280, 720])
+    const back = await page.evaluate(() => getComputedStyle(document.body).backgroundColor)
+    for (const part of ['.words', '.row button']) expect(contrast(await styleOf(page, part, 'color'), back.startsWith('rgba(0, 0, 0, 0') ? 'rgb(255, 255, 255)' : back)).toBeGreaterThan(4.5)
+  })
 })
 
 /** Goes through the page with the keyboard, forward and back. Nothing with the focus is under what stays at the top. */

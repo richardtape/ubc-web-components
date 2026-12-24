@@ -62,7 +62,6 @@ export class UbcTimer extends UbcElement {
   // The forms and paragraphs belong to the page, so theme.css styles them.
   // The element has no box of its own, so the strip can stay at the top of the whole page. An open menu of ubc-app goes over it.
   // A quiet button of the app takes the colour of the strip while it is in it. The line is a border, which forced colours keep.
-  // The look "sentence" has no styles yet: it draws as "line".
   static styles = `
     :host { display: contents }
     .strip {
@@ -91,7 +90,7 @@ export class UbcTimer extends UbcElement {
     /* "clock" on a page: large, with the parts of the app. When the page scrolls past it, it is the strip above, and .below keeps its room. */
     .clock-on-page { margin-block-end: 0; border-color: transparent }
     .clock-on-page, .clock-on-page ~ .below { overflow-anchor: none } /* the browser keeps the page in its place by what is after them */
-    .clock-on-page .line { display: none }
+    :is(.clock-on-page, .look-sentence) .line { display: none }
     .clock-on-page .in { container-type: inline-size; padding-inline: 1.5rem }
     .clock-on-page ~ .below { margin-block-end: 1.75rem; overflow: clip }
     /* The colours of the header. The words of the app in it are light in the light scheme too. */
@@ -117,13 +116,55 @@ export class UbcTimer extends UbcElement {
     .face .words { flex-basis: 100%; margin-block: 0.25rem 0.75rem; font-size: 1.25rem; line-height: 1.1 }
     :host(:state(up)) .face .words { margin-block-end: 0.5rem; font-size: calc(1.6 * var(--ubc-timer-size, 1.875rem)); letter-spacing: -0.02em }
     .face ::slotted(*) { font-weight: 400 }
-    .face ::slotted(form) { margin-block-end: 0 !important } /* its buttons have their own space */
+    .face ::slotted(form), .look-sentence ::slotted(form) { margin-block-end: 0 !important } /* its buttons have their own space */
     .face ::slotted(:not(form, button)) { min-inline-size: 100% }
     .face button { margin-inline: -0.5rem 0 }
+
+    /* "sentence": the words of the app, then ours: .lead, .figures and .words. The keyboard finds the parts in this order too: only the paragraph goes first. */
+    .lead:empty { display: none }
+    .look-sentence { border: 0 }
+    .look-sentence ~ .below { margin: 0 }
+    .look-sentence .row { --_ubc-size: calc(var(--ubc-timer-size, 1.875rem) * 11 / 15); column-gap: calc(0.27 * var(--_ubc-size)); min-block-size: 0; font-weight: 400; line-height: 1.35 }
+    .look-sentence :is(.lead, .figures, .words), :host(:state(up)) .look-sentence .words, .look-sentence .row ::slotted(:not(form, button)) { font-size: var(--_ubc-size); line-height: inherit } /* and not the buttons */
+    :host(:state(last)) .look-sentence :is(.row, .figures), .look-sentence .figures { font-weight: var(--ubc-timer-weight, 750) }
+    .look-sentence .row ::slotted(:not(form, button)) { order: -1; margin: 0 !important }
+    .news .row ::slotted(p) { display: none !important } /* the old end is not beside "1 minute added." */
+    .look-sentence button { margin-inline: -0.5rem 0; font-size: 1rem; font-weight: 600 }
+    /* On a page: the buttons are on their own line. */
+    .sentence-on-page { margin-block-end: 1.75rem }
+    .sentence-on-page .row::after { content: ""; order: 1; flex-basis: 100%; block-size: 0.5rem }
+    .sentence-on-page button, .sentence-on-page ::slotted(:is(form, button)) { order: 2 }
+    .look-sentence ::slotted(:is(form, button)) { margin-inline-end: 0.5rem }
+    :host(:state(up)) .sentence-on-page .words { font-size: calc(1.2 * var(--ubc-timer-size, 1.875rem)); font-weight: 400; letter-spacing: -0.02em; line-height: 1.15 }
+    /* The space around the words is taken from the space around the strip, so nothing on the page moves in the last minute. */
+    .look-sentence.stays { margin-block: -0.6rem calc(1.15rem - 2px); padding-block: 0.6rem; border-block-end: 2px solid }
+    /* On a stage, it is a part of the question, with its colours. */
+    .sentence-on-stage { margin-block-end: 0; --ubc-color-page: transparent; --ubc-color-text: currentColor }
+    .sentence-on-stage .in { container-type: inline-size; padding-block-start: 0.35em }
+    .sentence-on-stage .row { --_ubc-size: max(24px, 1.15 * var(--ubc-stage-size, var(--ubc-text-m))); line-height: 1.2 }
+    .sentence-on-stage button { min-block-size: 0; margin: -0.5rem -0.5rem -0.5rem auto; font-size: 20px }
+    :host(:state(large)) .look-sentence .words { margin-block-end: 0.12em; font-size: 16.3cqi; letter-spacing: -0.04em; line-height: 1 }
+    @media (width >= 48rem) and (height >= 30rem) {
+      :host(:state(large)) .look-sentence .in { padding-block: 0 }
+      /* It becomes smaller when the stage is full: 60px where the answers have their least size, 24px. */
+      :host(:state(large)) .look-sentence .words { font-size: min(16.3cqi, 30vh, 8 * var(--ubc-stage-size, var(--ubc-text-m)) - 132px) }
+      .look-sentence.alone, .look-sentence.alone .in { display: grid; align-content: center }
+      .look-sentence.alone .in { padding-inline: 6vw }
+      .look-sentence.alone .row { --_ubc-size: min(12cqi, 24vh); letter-spacing: calc(-0.035 * var(--_ubc-size)); line-height: 1.04 }
+      .look-sentence.alone button { position: absolute; inset: auto auto 2.4vh 6vw; margin: 0 -0.5rem; letter-spacing: normal }
+    }
+    /* In a small window it is above the band of the question. */
+    @media (width < 48rem) or (height < 30rem) {
+      .sentence-on-stage { --ubc-color-page: inherit; --ubc-color-text: inherit }
+      .sentence-on-stage .in { padding: 1.5rem 1.25rem 0 }
+      .sentence-on-stage button { min-block-size: 2.75rem; margin: 0; padding-inline: 0 }
+    }
   `
   #line = make('div', 'line')
   #figures = make('span', 'figures')
   #words = make('span', 'words')
+  /** The words before the figures, in a sentence. */
+  #lead = make('span', 'lead')
   #button = make('button', '')
   /** It stays at the top of the page. The line is as wide as the strip, and the rest is as wide as the content of the page. */
   #strip = make('div', 'strip')
@@ -182,7 +223,7 @@ export class UbcTimer extends UbcElement {
       for (const each of this.#all()) each.changed()
       this.changed()
     })
-    row.append(this.#figures, this.#words, this.#button)
+    row.append(this.#lead, this.#figures, this.#words, this.#button)
     this.#inStrip.append(row, this.#atEnd)
     this.#strip.append(this.#line, this.#inStrip, this.#voice.region)
     this.#below.append(this.#parts)
@@ -203,6 +244,7 @@ export class UbcTimer extends UbcElement {
     visualViewport!.addEventListener('resize', () => this.#move(), { signal }) // the keyboard of a phone changes only this one
     for (const each of [this.#strip, this.#below]) this.#sizes.observe(each)
     this.#isMoved = true
+    this.addEventListener('focusout', () => { if (this.#stays && this.matches(':state(up)')) this.#move() }, { signal })
     addEventListener('pageshow', (event) => { if (event.persisted) wake() }, { signal })
   }
 
@@ -337,7 +379,10 @@ export class UbcTimer extends UbcElement {
     this.#figures.ariaLabel = `${inWords(left)} left`
     this.#line.hidden = this.#figures.hidden || !this.#total
     this.#line.style.inlineSize = `${left / this.#whole * 100}%`
-    setText(this.#words, isUp ? 'Time is up' : this.#news || (isLast ? 'Last minute' : isHid ? 'Time hidden' : isRunning ? 'left' : 'Paused'))
+    const said = isUp ? 'Time is up' : this.#news || (isLast ? 'Last minute' : isHid ? 'Time hidden' : isRunning ? 'left' : 'Paused')
+    const isSentence = look === 'sentence' && !this.#figures.hidden
+    setText(this.#lead, !isSentence || said === 'left' ? '' : said === 'Paused' ? 'Paused, with' : `${said}.`)
+    setText(this.#words, isSentence ? 'left.' : look === 'sentence' ? `${said}.` : said)
     setText(this.#button, isHid ? 'Show the time' : 'Hide the time')
 
     for (const part of this.#atEnd.assignedElements() as HTMLElement[]) if (isUp || !part.matches(':focus-within')) part.hidden = !isUp
@@ -345,7 +390,7 @@ export class UbcTimer extends UbcElement {
     this.#putParts()
 
     if (isRunning && !isUp) this.#tick = setTimeout(() => this.changed(), left % 1000 || 1000)
-    const needs = `${Object.values(states)}${this.#words.textContent}${this.#figures.textContent!.length}`
+    const needs = `${Object.values(states)}${said}${this.#figures.textContent!.length}`
     const isOther = needs !== this.#needs
     this.#needs = needs
     if (isOther || this.#isMoved) this.#put(look, isOnStage, focus)
@@ -381,7 +426,8 @@ export class UbcTimer extends UbcElement {
     const [strip, below] = [this.#strip, this.#below]
     const inner = below.getBoundingClientRect()
     const isClock = look === 'clock' && !isOnStage
-    strip.className = `strip look-${look} ${look}-on-${isOnStage ? 'stage' : 'page'}`
+    const isSentence = look === 'sentence'
+    strip.className = `strip look-${look} ${look}-on-${isOnStage ? 'stage' : 'page'}${this.matches('ubc-stage:not(:has(> :not([slot="timer"], [slot="side"], [slot="aside"], [hidden]))) > *') ? ' alone' : ''}${isSentence && this.#news && !this.querySelector('p :is(a, button, input)') ? ' news' : ''}`
     strip.style.blockSize = below.style.blockSize = ''
     if (!isClock) this.#tall = 0
     else if (this.#tall) {
@@ -389,13 +435,13 @@ export class UbcTimer extends UbcElement {
       strip.style.blockSize = '0'
       below.style.blockSize = `${this.#tall}px`
     }
-    this.#putParts(true)
+    this.#putParts(!isSentence)
     const outer = area.getBoundingClientRect()
     const above = parseFloat(getComputedStyle(area).paddingTop)
     const [left, right] = [inner.left - outer.left, outer.right - inner.right]
-    // With nothing above it, it goes up to the header.
+    // With nothing above it, it goes up to the header. A sentence is ordinary words of the page.
     const was = parseFloat(strip.style.marginTop) || 0
-    const top = strip.getBoundingClientRect().top - was - outer.top - above < 1 ? above : 0
+    const top = !isSentence && strip.getBoundingClientRect().top - was - outer.top - above < 1 ? above : 0
     strip.style.marginTop = top ? `${-top}px` : ''
     strip.style.marginRight = `${-right}px`
     strip.style.marginLeft = `${-left}px`
@@ -404,8 +450,11 @@ export class UbcTimer extends UbcElement {
     const windowHeight = visualViewport!.height
     // Two strips would cover each other, so only the first timer that shows can stay.
     const first = this.#all().find((each) => !each.closest('ubc-stage') && each.#strip.getClientRects().length > 0)
+    // A sentence stays in the last minute only, or as long as a person is on a button in it.
+    const canStay = first === this && (!isSentence || this.matches(':state(last)') || (this.#stays && this.matches(':focus-within')))
+    strip.classList.toggle('stays', canStay)
     const { height } = isClock ? this.#inStrip.getBoundingClientRect() : strip.getBoundingClientRect()
-    const stays = first === this && windowHeight >= Math.max(4 * height, 30 * parseFloat(getComputedStyle(root).fontSize))
+    const stays = canStay && windowHeight >= Math.max(4 * height, 30 * parseFloat(getComputedStyle(root).fontSize))
     strip.classList.toggle('stays', stays)
     if (!first || first === this) root.style.setProperty(room, stays ? `${height + extra}px` : '')
     this.#scrolled?.disconnect()
