@@ -7,6 +7,9 @@ import { rewrite, type Marked, type Picture } from './mermaid-svg.ts'
 import { escape } from './safe.ts'
 import { boxesOf, madeNameOf, wordsOf } from './words.ts'
 
+/** The rules of the looks. The build and content.js take them from here. */
+export { diagramStyles as styles } from './diagram-styles.ts'
+
 type Options = { block: boolean; brief: boolean; direction?: string; current?: string }
 
 const ways: Record<string, Way> = { down: 'TB', up: 'BT', right: 'LR', left: 'RL' }
