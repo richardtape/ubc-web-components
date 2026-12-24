@@ -1,0 +1,54 @@
+/* The look of a class poll, for bands.html and run.html. Load it after theme.css. */
+:root {
+  --ubc-color-brand: #0b6b5d;
+  --ubc-color-page: light-dark(#fffaf0, #1d1a2b);
+  --ubc-color-surface: light-dark(#f6ecd8, #2b2740);
+  --ubc-color-text: light-dark(#2a1a3a, #f6f0ff);
+  --ubc-color-muted: light-dark(#5e4f6c, #c9bfd8);
+  --ubc-color-action: light-dark(#0b6b5d, #7fe0cc);
+  --ubc-color-on-action: light-dark(#ffffff, #12221f);
+  --ubc-radius: 0.75rem;
+  --ubc-header-background: #0b4f46;
+  --ubc-header-text: #ffffff;
+  --ubc-bar-background: #ffd24a;
+  --ubc-bar-text: #1c1c1c;
+}
+
+/* A dark band. Its background and its words are set together. */
+.deep {
+  --ubc-band-background: #0b4f46;
+  --ubc-band-text: #ffffff;
+  --ubc-color-focus: #ffd24a;
+}
+
+/* A wide band in the colour of the page: only its width is different. */
+.answers {
+  --ubc-band-background: var(--ubc-color-page);
+  --ubc-band-text: var(--ubc-color-text);
+}
+
+/* The first part of the home page: a large question, the join form and a drawing. */
+.welcome {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3rem;
+  align-items: center;
+  --ubc-text-xl: clamp(2.5rem, 1.25rem + 4vw, 4.25rem);
+  --ubc-heading-width: 12ch;
+  --ubc-control-edge: #ffffff;
+  --ubc-button-background: #ffd24a;
+  --ubc-button-text: #1c1c1c;
+}
+.welcome form { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem }
+.welcome input { inline-size: 12rem; margin-block-end: 0 }
+.welcome svg { display: block; inline-size: 100%; block-size: auto; align-self: end; margin-block-end: calc(-1 * var(--ubc-band-padding, 2.5rem)) }
+
+/* The presenter's page: the answers and their themes side by side, then what comes next. */
+.columns { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 2.5rem }
+.columns h2 { margin-block-start: 0 }
+.next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 1.5rem }
+.next p { margin: 0 }
+
+@media (width < 48rem) {
+  .welcome, .columns { grid-template-columns: minmax(0, 1fr); gap: 1.75rem }
+}
