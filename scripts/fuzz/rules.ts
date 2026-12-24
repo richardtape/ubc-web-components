@@ -275,7 +275,8 @@ function checkLine({ tag, kids }: Tree, inSources: boolean, plain: string, arriv
     const isPath = node.attrs.href!.startsWith('/')
     if (hasSite || !(isPath || node.attrs.dir)) continue
     const { before, after, isOpen, hasLink } = runAround(line, link)
-    if (isOpen && arriving && !/\s$/.test(plain) && after.length < 90) {
+    // A space or a new line after the link ends the run, also when what stands behind it does not show yet.
+    if (isOpen && arriving && /\]\([^\s()]*\)\S*$/.test(plain) && after.length < 90) {
       if (isPath) waiting.push({ node, text })
       continue
     }

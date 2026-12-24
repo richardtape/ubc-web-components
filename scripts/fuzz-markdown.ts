@@ -188,7 +188,7 @@ function inBrowser(name: 'chromium' | 'firefox' | 'webkit'): Tester {
         const { top, bottom } = box.firstElementChild!.getBoundingClientRect()
         const time = performance.now() - start
         // What stands beside the box can be pressed.
-        const covers = [top - 2, bottom + 2].some((y) => y < innerHeight && box.contains(document.elementFromPoint(100, y)))
+        const covers = [top - 2, bottom + 2].some((y) => y < innerHeight && box.firstElementChild!.contains(document.elementFromPoint(100, y)))
         // A filled band is our own sign.
         const ours = '.ubc-sources, .ubc-sources *, .ubc-too-long'
         const ink = getComputedStyle(document.body).color
