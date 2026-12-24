@@ -665,6 +665,28 @@ An element sets these values for the elements inside it. Read them, and do not s
   }
   /* join: the end of the code during a question */
   /* join: the phone */
+  /* <main class="join-large">: one very large box for the code, in the middle of the screen. On a laptop it is a narrow
+     column. With join-in it is the screen after joining, in the colours of the header of ubc-app. */
+  body:has(> .join-large) { padding: 0 }
+  .join-large { display: flex; flex-direction: column; justify-content: center; min-block-size: 100dvh; padding-block: var(--ubc-space-4); padding-inline: max(min(1.25rem, 6vw), (100% - 32rem) / 2) }
+  .join-large > form { container-type: inline-size } /* the letters in the box follow its width */
+  .join-large h1 { max-inline-size: none; font-size: 2.5rem; line-height: 1.15 }
+  .join-large h1 > label { font-weight: inherit }
+  .join-large .join-wrong { color: var(--ubc-color-bad); font-weight: 600 }
+  /* Six of the widest letter fit the box: 6.6 times the size of a letter is less than the width of the form. */
+  .join-large input { max-inline-size: none; min-block-size: 8rem; margin-block-start: 0; padding-inline: 0; padding-inline-start: 0.08em /* as wide as the space after the last letter */; font-size: min(6rem, max(14.2cqi, 1.25rem)); font-weight: var(--ubc-heading-weight, 800); letter-spacing: 0.08em; text-align: center; text-transform: uppercase }
+  /* A code of 4 letters has larger ones. 4.5 times the size of a letter is less than the width of the form. */
+  .join-large input[maxlength="4"] { font-size: min(6rem, max(21cqi, 1.25rem)) }
+  .join-large button { inline-size: 100%; min-block-size: 3.5rem; margin: 0; font-size: 1.125rem }
+  body:has(> .join-in) { background: var(--ubc-header-background, light-dark(var(--ubc-color-text), var(--ubc-color-surface))) }
+  .join-in { background: var(--ubc-header-background, light-dark(var(--ubc-color-text), var(--ubc-color-surface))); color: var(--ubc-header-text, light-dark(var(--ubc-color-page), var(--ubc-color-text))) }
+  .join-in h1 { font-size: min(19vw, 6rem); line-height: 0.95 }
+  .join-in p { font-size: 1.375rem }
+  .join-in a { color: inherit }
+  .join-in #now > a { display: inline-flex; align-items: center; min-block-size: 2.75rem }
+  .join-in :focus-visible { outline-color: var(--ubc-header-text, light-dark(var(--ubc-color-page), var(--ubc-color-text))) }
+  /* Paper leaves out the background, and light words would be lost. */
+  @media print { .join-in { background: none; color: var(--ubc-color-text) } }
   /* join: the end of the phone */
 
   /* ubc-cards: a list that the server writes looks like the cards that the script draws. */
