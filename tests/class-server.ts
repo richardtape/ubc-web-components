@@ -5,7 +5,7 @@ import { extname } from 'node:path'
 import { policy } from './open.ts'
 
 const root = new URL('../', import.meta.url)
-const kinds: Record<string, string> = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg' }
+const kinds: Record<string, string> = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp' }
 /** The folder that each address shows. */
 const folders: [string, string][] = [['/ui/', 'dist/'], ['/examples/', 'examples/']]
 
