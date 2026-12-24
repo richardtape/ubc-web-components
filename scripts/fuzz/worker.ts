@@ -10,6 +10,13 @@ export type Made = { html: string | null; time: number; fault: Fault | null }
 const { code, now } = workerData as { code: string; now: Int32Array }
 const { markdownToHtml } = (await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`)) as { markdownToHtml(text: string, options: Options): string }
 
+/** The ms that this thread worked. On a full computer, a clock counts the waiting too. Old versions of Node have only the clock. */
+const spent = () => {
+  if (!process.threadCpuUsage) return performance.now()
+  const { user, system } = process.threadCpuUsage()
+  return (user + system) / 1000
+}
+
 parentPort!.on('message', (cases: Case[]) => {
   const results: Made[] = []
   for (const [index, made] of cases.entries()) {
@@ -20,11 +27,11 @@ parentPort!.on('message', (cases: Case[]) => {
     let tricked: Fault | null = null
     const fault = faultOf(() => {
       html = checkServer(() => {
-        const start = performance.now()
+        const start = spent()
         try {
           return markdownToHtml(text, made.options)
         } finally {
-          time = performance.now() - start
+          time = spent() - start
         }
       }, text, made.options)
       if (made.trick && html != null) {

@@ -21,7 +21,7 @@ import type { Made } from './fuzz/worker.ts'
 
 const limit = 1000 // ms for one text
 const room = 8 // px above and below its box, where a text can paint: the focus ring of a link needs them
-const lost = 5000 // ms after which a text will never end
+const lost = 20_000 // ms after which a text will never end, also on a full computer
 const lostInPage = 10_000 // The checks of a long text are in this time too.
 const { values: given } = parseArgs({
   options: { minutes: { type: 'string', default: '1' }, seed: { type: 'string' }, browser: { type: 'string' }, src: { type: 'string', default: join(import.meta.dirname, '../src') }, case: { type: 'string' } },
