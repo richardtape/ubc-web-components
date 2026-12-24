@@ -1,11 +1,11 @@
 // What a server imports from the package.
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { isOn, makeDraw, ownOf, type Draw, type Kind, type Options, type Renderer, type Result } from './draw.ts'
-import { faultOfLook, faultOfNumber, idOf, lookOf, numberOf, type Look } from './settings.ts'
+import { makeDraw, ownOf, type Draw, type Kind, type Options, type Renderer, type Result } from './draw.ts'
+import { diagramChoiceOf, diagramLookOf, faultOfDiagram, faultOfLook, faultOfNumber, idOf, isOn, lookOf, numberOf, writtenSwitch, type DiagramFit, type DiagramLook, type Direction, type Look } from './settings.ts'
 import { clean, escape, longestName, longestWords, partsOf, textOf, unescape } from './safe.ts'
 
-export type { Draw, Kind, Look, Options, Result }
+export type { DiagramFit, DiagramLook, Direction, Draw, Kind, Look, Options, Result }
 
 /** The build writes the file of each renderer here. */
 declare const RENDERERS: Partial<Record<Kind, string>>
@@ -35,12 +35,50 @@ function warn(kind: Kind, warnings: string[]): void {
 /** The `id` of an equation, and the mark that says that we made it. src/numbers.ts reads both. */
 const idAttributes = (number: string) => ` id="${escape(idOf(number))}" data-ubc-id="${escape(idOf(number))}"`
 
-type Settings = Options & { look?: Look }
+type Settings = Options & { look?: Look | DiagramLook; fit?: DiagramFit }
+
+/** What a developer writes for `diagram()`. The attributes of `<ubc-diagram>` mean the same. */
+export type DiagramOptions = {
+  /** What a person calls the diagram. Every diagram needs one. People see it as the caption. */
+  name: string
+  /** What the drawing means, in your words. */
+  describe?: string
+  /** It has no list to open: for a label, a button or a projector. */
+  brief?: boolean
+  /** `figure`, the default, `key` or `board`. With none, it has the one of `data-diagrams` around it. `key` opens the list in words. */
+  look?: DiagramLook
+  /** The box where the reader is, by its id in the source. */
+  current?: string
+  /** The way a flowchart runs, in place of what the source says. */
+  direction?: Direction
+  /** A flowchart that is too wide runs down the page with `turn`, the default. With `scroll`, it keeps its form and scrolls. */
+  fit?: DiagramFit
+  /** The list in words starts open. `false` keeps it closed in the look `key`. */
+  open?: boolean
+  /** The words come before the drawing. */
+  wordsFirst?: boolean
+  /** `false` hides the name that people see. With `brief`, `true` shows it. */
+  caption?: boolean
+}
+/** The look `key` shows its list. The styles cannot open one, so the HTML says it. */
+const isListOpen = (open: unknown, look: unknown): boolean => writtenSwitch(open) ?? diagramLookOf(look) === 'key'
+/** The attributes of the settings that only a diagram has. */
+function diagramAttributes(own: Partial<Settings>): string {
+  const onOrOff = (name: string, value: boolean | undefined) => (value === undefined ? '' : ` ${name}="${value ? '' : 'false'}"`)
+  const choice = (name: 'look' | 'direction' | 'fit') => { const value = diagramChoiceOf(name, own[name]); return value && ` ${name}="${value}"` }
+  const current = clean(own.current, longestName)
+  return choice('look') + (current && ` current="${escape(current)}"`) + choice('direction') + choice('fit')
+    + onOrOff('open', writtenSwitch(own.open)) + (isOn(own.wordsFirst) ? ' words-first=""' : '') + onOrOff('caption', writtenSwitch(own.caption))
+}
+/** `draw` warns for a direction. It does not know what only the styles read. */
+const diagramFaults = (look: unknown, fit: unknown) => [faultOfDiagram('look', look), faultOfDiagram('fit', fit)].filter(Boolean)
+
 async function element(kind: Kind, source: string, options: Settings | undefined, names: (keyof Settings)[]): Promise<string> {
   const own = ownOf(options)
-  const { html, warnings, number } = await draw(kind, source, own)
+  const { html, warnings, number } = await draw(kind, source, kind === 'diagram' ? { ...own, open: isListOpen(own.open, own.look) } : own)
   const isBlock = isOn(own.block)
   if (kind === 'formula') warnings.push(...[faultOfLook(own.look, isBlock)].filter(Boolean))
+  if (kind === 'diagram') warnings.push(...diagramFaults(own.look, own.fit))
   warn(kind, warnings)
   const settings = names.map((name) => {
     if (name === 'block' || name === 'brief') return isOn(own[name]) ? ` ${name}=""` : ''
@@ -48,7 +86,7 @@ async function element(kind: Kind, source: string, options: Settings | undefined
       : clean(own[name], name === 'name' ? longestName : longestWords)
     return words ? ` ${name}="${escape(words)}"` : ''
   })
-  return `<ubc-${kind}${settings.join('')}${number ? idAttributes(number) : ''}>${html}</ubc-${kind}>`
+  return `<ubc-${kind}${settings.join('')}${kind === 'diagram' ? diagramAttributes(own) : ''}${number ? idAttributes(number) : ''}>${html}</ubc-${kind}>`
 }
 
 /** Maths in LaTeX, as HTML. Put it in the page as it is. With `number: '2.2'`, a link to `#equation-2.2` finds it. Use each number once on a page. */
@@ -56,7 +94,7 @@ export const formula = (source: string, options?: { block?: boolean; describe?: 
 /** A molecule in SMILES, as HTML. Put it in the page as it is. */
 export const molecule = (source: string, options: { name: string; describe?: string; brief?: boolean }): Promise<string> => element('molecule', source, options, ['name', 'describe', 'brief'])
 /** A diagram in Mermaid, as HTML. Put it in the page as it is. */
-export const diagram = (source: string, options: { name: string; describe?: string; brief?: boolean }): Promise<string> => element('diagram', source, options, ['name', 'describe', 'brief'])
+export const diagram = (source: string, options: DiagramOptions): Promise<string> => element('diagram', source, options, ['name', 'describe', 'brief'])
 
 /** The most tags that `drawIn` adds to one text. */
 const mostPartsInText = 20_000
@@ -89,6 +127,10 @@ export async function drawIn(html: string): Promise<string> {
     const isBlock = isOn(settings.get('block') ?? false)
     const { html: drawing, warnings, number } = await draw(kind, unescape(source), {
       name: settings.get('name') ?? '', describe: settings.get('describe') ?? '', brief: isOn(settings.get('brief') ?? false), block: isBlock, number: settings.get('number') ?? '',
+      ...(kind === 'diagram' && {
+        direction: settings.get('direction') as Direction, current: settings.get('current') ?? '', wordsFirst: isOn(settings.get('words-first')),
+        open: isListOpen(settings.get('open'), settings.get('look')), caption: writtenSwitch(settings.get('caption')),
+      }),
     })
     let written = attributes
     const before = text.slice(at, found.index)
@@ -102,6 +144,13 @@ export async function drawIn(html: string): Promise<string> {
       if (look) written = written.replace(/ look="[^"]*"/, ` look="${look}"`)
       warnings.push(...[faultOfLook(settings.get('look'), isBlock)].filter(Boolean))
       if (number && (isOurs || !settings.has('id'))) places.push({ number, isWritten: !!numberOf(settings.get('number')), at: done.length + 2 })
+    }
+    if (kind === 'diagram') {
+      for (const name of ['look', 'fit'] as const) {
+        const choice = diagramChoiceOf(name, settings.get(name))
+        if (choice) written = written.replace(new RegExp(` ${name}="[^"]*"`), ` ${name}="${choice}"`)
+      }
+      warnings.push(...diagramFaults(settings.get('look'), settings.get('fit')))
     }
     warn(kind, warnings)
     parts += partsOf(drawing)
