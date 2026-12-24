@@ -2,7 +2,7 @@
 <p class="lead">A question that a person answers with a choice: one answer, more than one, or a rating. The choices are large, for a thumb on a phone.</p>
 <h2 id="not">When not to use it</h2>
 <ul>
-<li>For more than about ten choices, use a <code>&lt;select&gt;</code> in a <code>&lt;label&gt;</code>.</li>
+<li>For more than about ten choices, use a <code>&lt;select&gt;</code> in a <code>&lt;label&gt;</code>. <a href="times.html">Times to book</a> are different.</li>
 <li>For an answer in words, use <a href="ubc-writing.html">ubc-writing</a>.</li>
 <li>Do not use it to change a page immediately. It is an answer in a form.</li>
 </ul>
@@ -27,6 +27,19 @@
 <h2 id="times">Choices in groups, and choices that are not available</h2>
 <p>Write <code>disabled</code> on the input, and the reason in <code>&lt;small&gt;</code> in its label. Do not remove the choice.</p>
 <!-- live choice/times.html phone | A time to meet -->
+<p>For many times on several days, write <code>layout="tiles"</code>, <code>"days"</code> or <code>"sheet"</code>. <a href="times.html">Times to book</a> shows each one.</p>
+<p>This <code>layout</code> is for choices in groups. It is not the <code>layout</code> of <a href="ubc-app.html">ubc-app</a>.</p>
+<p>To mark choices that go while the page is open, set <code>unavailable</code>. <a href="times.html#gone">A time that goes</a> shows how.</p>
+<h2 id="max">At most so many choices</h2>
+<p>With <code>kind="many"</code>, write <code>max</code> to limit how many a person can choose. It is for any question, not only for times.</p>
+<ul>
+<li>Say the limit in words before the first choice, such as “Choose one or two.” The element does not add these words.</li>
+<li>One choice too many shows an error, such as “Choose at most 2.” The form then does not send.</li>
+<li>No choice is disabled, so a person can change their mind.</li>
+<li>Check the number on your server too.</li>
+</ul>
+<!-- live times/topics.html phone | At most two topics -->
+<!-- live times/topics-sent.html phone | The page after the topics -->
 <h2 id="marked">After the answer is marked</h2>
 <p>The server sends the question again, with <code>&lt;fieldset disabled&gt;</code> and with the result in the HTML.</p>
 <!-- part choice/marked-one.html | <fieldset disabled | value="carbon-dioxide" -->
