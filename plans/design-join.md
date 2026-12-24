@@ -1,6 +1,6 @@
 # Join code: the design
 
-**Status: waits for Rich's yes. Only the encoder, `src/join.ts`, is built.**
+**Status: Rich said yes on 2026-12-23, to these defaults too. `join-side` comes after the rest: see below.**
 Pictures of all the designs: https://claude.ai/artifact/Bu8UAN9XNoUXLZaDg4CQbL (Rich's page).
 
 ## What Rich chose (2026-12-23)
@@ -20,7 +20,7 @@ So every design is in the set. The developer chooses one for each place, and the
 | **The phone** | `join-large` (default) | One very large box. After joining, the whole screen is blue |
 | | no class | An ordinary page of the set, with help beside the box if the app wants it |
 
-`class="join"` with no second class gives the default for its place. The defaults are Claude's recommendation: Rich has not chosen them.
+`class="join"` with no second class gives the default for its place. Claude recommended the defaults, and Rich said yes to them with this page.
 The documentation starts with this table, so that a developer or an agent chooses by the room and not by taste.
 
 ## The answers that matter
@@ -38,7 +38,7 @@ The documentation starts with this table, so that a developer or an agent choose
 ## Different from the plan
 - The join page can show the picture at the full height of the wall, not 62vh. By the plan's own sum, that reads from about 21 m and not 13 m. **Not measured.**
 - There are three layouts for each projector place, where the plan had one. That is more styles to test: each in light and dark, at each window size, with a short and a long address.
-- `join-side` needs room beside the question, which `ubc-stage` does not have now. The picture of it uses a trick. If styles alone cannot do it well, it needs a small change in `ubc-stage`, and the coordinator hears of it first.
+- `join-side` waits for a real column at the side of `ubc-stage`, in a slot named `side`. The coordinator decided this, and the timer's branch builds it, because a clock needs the same place.
 
 ## Left out
 A code that grows on request, a start at a set time, answers on paper, and any control that lets a presenter change the layout during a class.
