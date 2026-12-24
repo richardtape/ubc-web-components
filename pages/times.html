@@ -6,9 +6,10 @@
 <ul>
 <li><code>layout="tiles"</code>: every day is open, in small tiles. Use it to compare days. Try this one first.</li>
 <li><code>layout="days"</code>: one line for each day, and a press opens its times. Use it for very many times, or when people know the day.</li>
-<li><code>layout="sheet"</code>: one line for each time, in the order of the day. Use it when each time has its own place or person.</li>
+<li><code>layout="sheet"</code>: one line for each time, in the order of the day. Use it when each time has its own place, person or number of places.</li>
 </ul>
 <p>On a wide screen, <code>tiles</code> puts the days side by side, and <code>days</code> puts the open times beside the days.</p>
+<p>If the script loads late, <code>days</code> shows every day first. Then it closes days, and the page gets shorter. <code>tiles</code> does not do this.</p>
 <p>This <code>layout</code> is for choices in groups. It is not the <code>layout</code> of <a href="ubc-app.html">ubc-app</a>, which places the links.</p>
 <p>With no groups, or with <code>kind="rating"</code>, <code>ubc-choice</code> ignores <code>layout</code> and the console says why.</p>
 <!-- live times/tiles.html phone | Every day open, in tiles -->
@@ -21,10 +22,11 @@
 <li>Write one <code>&lt;fieldset&gt;</code> for the question. Its <code>&lt;legend&gt;</code> says what a person books.</li>
 <li>Inside it, write one <code>&lt;fieldset&gt;</code> with a <code>&lt;legend&gt;</code> for each day.</li>
 <li>Give each input the same <code>name</code>. Its <code>value</code> is the name of the time in your app.</li>
+<li>Write <code>autocomplete="off"</code> on each input. Without it, a browser can choose a different time when a person goes back.</li>
 <li>Write the time zone in words, such as “All times are Vancouver time.”</li>
 <li>Write every day, time and count yourself. The element does not format a time, and it does not count.</li>
 <li>Write a place or a person in <code>&lt;small&gt;</code> in the label.</li>
-<li>Links to other weeks are yours. Write them in <code>&lt;nav class="week"&gt;</code>.</li>
+<li>Links to other weeks are yours. Write them in <code>&lt;nav class="week-links"&gt;</code>.</li>
 </ul>
 <p>With no script, the form works in every layout. Every day is then open.</p>
 
@@ -44,11 +46,12 @@
 <!-- live times/sent.html phone | The page after a booking -->
 
 <h2 id="none">A week with no times</h2>
-<p>Do not write an empty <code>ubc-choice</code>. Write <a href="ubc-message.html">ubc-message</a> with <code>kind="empty"</code>, and say when the next free time is.</p>
+<p>Do not write an empty <code>ubc-choice</code>, also when every time is taken. Write <a href="ubc-message.html">ubc-message</a> with <code>kind="empty"</code>, and say when the next free time is.</p>
 <!-- live times/none.html phone | No times this week -->
 
 <h2 id="two">More than one time</h2>
 <p>Write <code>kind="many"</code>, checkboxes and <code>max</code>. Say the limit in words before the first choice. <a href="ubc-choice.html#max">ubc-choice</a> says more.</p>
+<p>Your server must count the times too. The server example below gives each person one booking only.</p>
 <!-- live times/two.html phone | Two meetings -->
 <!-- live times/sent-two.html phone | The page after two bookings -->
 
@@ -56,11 +59,15 @@
 <p>Set <code>unavailable</code> to the list of times that are gone, each with a <code>value</code> and a <code>why</code>.</p>
 <ul>
 <li>Each new list replaces the last one. An empty list makes all the times free again.</li>
+<li>Write <code>why</code> as a sentence that ends with a full stop, such as “Just taken.”</li>
+<li>Do not put the time that the person has in the list.</li>
 <li>A time that is gone shows <code>why</code>, and a person cannot choose it.</li>
 <li>A time that the person already chose stays chosen. It shows <code>why</code>, and a screen reader is told one time.</li>
-<li>Nothing moves, and the focus stays.</li>
+<li>The focus stays. A choice with a short reason, such as “Just taken.”, keeps its size. Long words make it taller.</li>
+<li>With <code>max</code>, a chosen time that is gone still counts. For <code>kind="many"</code>, write “Just taken. Clear it, then choose another.”</li>
+<li>The words of a day, such as “3 free”, do not change. Your script must keep them right.</li>
 </ul>
-<p>The element does not ask your server. Your script does that, and then sets the list. In this example, a timer takes the place of the server.</p>
+<p>The element does not ask your server. Your script does that, and then sets the list. Ask now and then. Ask again when the page shows again, with the <code>visibilitychange</code> event. In this example, a timer takes the place of the server.</p>
 <!-- live times/taken.html phone | A time that somebody just took -->
 
 <h2 id="app">What your app does</h2>
@@ -84,7 +91,7 @@
 <li>With <code>max</code>, count the times on the server too.</li>
 </ul>
 <p>In a database, make the step one write. A unique index on the place lets only one write succeed.</p>
-<p>Your server writes the words of each time. Old time zone data in Node can make each time one hour wrong. The example stops if its data is old.</p>
+<p>Your server writes the words of each time. Old time zone data in Node can make each time one hour wrong. The example stops if its data is old. When you make the words of a time, give <code>timeZone: 'America/Vancouver'</code>.</p>
 <p>This example holds the times in memory. Its rules are in <code>bookings.js</code>, and you can test them without a server.</p>
 <!-- code times/server.js -->
 <!-- code times/bookings.js -->
