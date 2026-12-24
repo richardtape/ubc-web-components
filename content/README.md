@@ -106,6 +106,7 @@ A drawing in which nobody sees anything gives "There is nothing to draw."
 - `formula()` knows only its own equation, and `drawIn` only its own text. So the HTML of two calls can have the same `id` twice. In the page, the element takes the second one away. With no script it stays, and a link goes to the first. Give each equation of a page its own number.
 - When the address asks for an equation that the browser draws later, the page goes to it, unless the reader moved. An app that changes the address with `history.pushState` scrolls by itself, because the browser tells nobody.
 - `draw` does not know the look. Only the styles read it.
+- A page takes about 1 ms for each equation that the browser draws. So a very long page should come in parts.
 - `src/look-styles.ts` has the three looks. A look is a set of private values, `--_formula-…`, and they inherit. So `look` on one equation and `data-formulas` around many use the same rules, and the nearest one wins.
 - `content.css` has all rules of maths, for the drawings of a server. A shadow root gets them in two parts: `mathStyles` with `formula-<hash>.js`, and the looks with `draw-<hash>.js`, because `content.js` must stay small.
 - On `ubc-stage` the maths is 1.75 times as large, but not in the aside. Maths that is too wide there gets a smaller size in px from `src/more.ts`, not under 24 px, or under the size of the words when they are smaller. After that it scrolls in its box, as on a page. With no script it only scrolls.
