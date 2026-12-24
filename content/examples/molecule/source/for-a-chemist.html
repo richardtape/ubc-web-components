@@ -16,15 +16,17 @@
     <p>A computer made each drawing and each list from the SMILES. No chemist has checked them yet. Please look at each one, and say whether a student can trust it.</p>
     <ol>
       <li>Look at the drawing. Check the bonds, the letters, the hydrogens, the charges, and the wedges.</li>
-      <li>Open the list in words. Check that it says the same as the drawing.</li>
+      <li>Read the list in words. Check that it says the same as the drawing.</li>
       <li>Choose yes or no. When it is no, say what is wrong.</li>
-      <li>Print this page, or save it as a PDF. Then give it to the person who asked you. This page sends and keeps nothing.</li>
+      <li>Print this page, or save it as a PDF. Then give it to the person who asked you.</li>
+      <li>On a phone, you can send a message in its place: the number of each molecule, yes or no, and what is wrong.</li>
     </ol>
+    <p>This page sends and keeps nothing. When you close it, your answers are gone.</p>
 
     <section aria-labelledby="molecule-1">
       <h2 id="molecule-1">1. Sodium acetate</h2>
       <p>A salt. It has two parts, and a charge on each.</p>
-      <ubc-molecule name="Sodium acetate" stereo>CC(=O)[O-].[Na+]</ubc-molecule>
+      <ubc-molecule name="Sodium acetate" stereo open>CC(=O)[O-].[Na+]</ubc-molecule>
       <dl>
         <dt>SMILES</dt><dd><code>CC(=O)[O-].[Na+]</code></dd>
         <dt>Formula that we expect</dt><dd>C<sub>2</sub>H<sub>3</sub>NaO<sub>2</sub></dd>
@@ -45,7 +47,7 @@
     <section aria-labelledby="molecule-2">
       <h2 id="molecule-2">2. Morphine</h2>
       <p>Five joined rings, and one of them makes a bridge.</p>
-      <ubc-molecule name="Morphine" stereo>CN1CC[C@]23[C@@H]4[C@H]1CC5=C2C(=C(C=C5)O)O[C@H]3[C@H](C=C4)O</ubc-molecule>
+      <ubc-molecule name="Morphine" stereo open>CN1CC[C@]23[C@@H]4[C@H]1CC5=C2C(=C(C=C5)O)O[C@H]3[C@H](C=C4)O</ubc-molecule>
       <dl>
         <dt>SMILES</dt><dd><code>CN1CC[C@]23[C@@H]4[C@H]1CC5=C2C(=C(C=C5)O)O[C@H]3[C@H](C=C4)O</code></dd>
         <dt>Formula that we expect</dt><dd>C<sub>17</sub>H<sub>19</sub>NO<sub>3</sub></dd>
@@ -66,7 +68,7 @@
     <section aria-labelledby="molecule-3">
       <h2 id="molecule-3">3. L-Alanine</h2>
       <p>One centre, drawn with no charges.</p>
-      <ubc-molecule name="L-Alanine" stereo>C[C@H](N)C(=O)O</ubc-molecule>
+      <ubc-molecule name="L-Alanine" stereo open>C[C@H](N)C(=O)O</ubc-molecule>
       <dl>
         <dt>SMILES</dt><dd><code>C[C@H](N)C(=O)O</code></dd>
         <dt>Formula that we expect</dt><dd>C<sub>3</sub>H<sub>7</sub>NO<sub>2</sub></dd>
@@ -87,7 +89,7 @@
     <section aria-labelledby="molecule-4">
       <h2 id="molecule-4">4. (R)-Carvone</h2>
       <p>One centre, in a ring.</p>
-      <ubc-molecule name="(R)-Carvone" stereo>CC1=CC[C@H](CC1=O)C(C)=C</ubc-molecule>
+      <ubc-molecule name="(R)-Carvone" stereo open>CC1=CC[C@H](CC1=O)C(C)=C</ubc-molecule>
       <dl>
         <dt>SMILES</dt><dd><code>CC1=CC[C@H](CC1=O)C(C)=C</code></dd>
         <dt>Formula that we expect</dt><dd>C<sub>10</sub>H<sub>14</sub>O</dd>
@@ -108,7 +110,7 @@
     <section aria-labelledby="molecule-5">
       <h2 id="molecule-5">5. (E)-Cinnamaldehyde</h2>
       <p>A double bond with its parts on opposite sides.</p>
-      <ubc-molecule name="(E)-Cinnamaldehyde" stereo>O=C/C=C/c1ccccc1</ubc-molecule>
+      <ubc-molecule name="(E)-Cinnamaldehyde" stereo open>O=C/C=C/c1ccccc1</ubc-molecule>
       <dl>
         <dt>SMILES</dt><dd><code>O=C/C=C/c1ccccc1</code></dd>
         <dt>Formula that we expect</dt><dd>C<sub>9</sub>H<sub>8</sub>O</dd>
@@ -129,7 +131,7 @@
     <section aria-labelledby="molecule-6">
       <h2 id="molecule-6">6. Oleic acid</h2>
       <p>A long chain, and a double bond with its parts on the same side.</p>
-      <ubc-molecule name="Oleic acid" stereo>CCCCCCCC/C=C\CCCCCCCC(=O)O</ubc-molecule>
+      <ubc-molecule name="Oleic acid" stereo open>CCCCCCCC/C=C\CCCCCCCC(=O)O</ubc-molecule>
       <dl>
         <dt>SMILES</dt><dd><code>CCCCCCCC/C=C\CCCCCCCC(=O)O</code></dd>
         <dt>Formula that we expect</dt><dd>C<sub>18</sub>H<sub>34</sub>O<sub>2</sub></dd>
@@ -150,7 +152,7 @@
     <section aria-labelledby="molecule-7">
       <h2 id="molecule-7">7. Acetylcholine</h2>
       <p>A nitrogen with four bonds and a charge. The other ion is not there.</p>
-      <ubc-molecule name="Acetylcholine" stereo>CC(=O)OCC[N+](C)(C)C</ubc-molecule>
+      <ubc-molecule name="Acetylcholine" stereo open>CC(=O)OCC[N+](C)(C)C</ubc-molecule>
       <dl>
         <dt>SMILES</dt><dd><code>CC(=O)OCC[N+](C)(C)C</code></dd>
         <dt>Formula that we expect</dt><dd>C<sub>7</sub>H<sub>16</sub>NO<sub>2</sub><sup>+</sup></dd>
@@ -171,7 +173,7 @@
     <section aria-labelledby="molecule-8">
       <h2 id="molecule-8">8. (1R,4R)-Camphor</h2>
       <p>A ring with a bridge.</p>
-      <ubc-molecule name="(1R,4R)-Camphor" stereo>C[C@@]12CC[C@@H](C1(C)C)CC2=O</ubc-molecule>
+      <ubc-molecule name="(1R,4R)-Camphor" stereo open>C[C@@]12CC[C@@H](C1(C)C)CC2=O</ubc-molecule>
       <dl>
         <dt>SMILES</dt><dd><code>C[C@@]12CC[C@@H](C1(C)C)CC2=O</code></dd>
         <dt>Formula that we expect</dt><dd>C<sub>10</sub>H<sub>16</sub>O</dd>
@@ -192,7 +194,7 @@
     <section aria-labelledby="molecule-9">
       <h2 id="molecule-9">9. Cholesterol</h2>
       <p>Four joined rings and eight centres.</p>
-      <ubc-molecule name="Cholesterol" stereo>C[C@H](CCCC(C)C)[C@H]1CC[C@@H]2[C@@]1(CC[C@H]3[C@H]2CC=C4[C@@]3(CC[C@@H](C4)O)C)C</ubc-molecule>
+      <ubc-molecule name="Cholesterol" stereo open>C[C@H](CCCC(C)C)[C@H]1CC[C@@H]2[C@@]1(CC[C@H]3[C@H]2CC=C4[C@@]3(CC[C@@H](C4)O)C)C</ubc-molecule>
       <dl>
         <dt>SMILES</dt><dd><code>C[C@H](CCCC(C)C)[C@H]1CC[C@@H]2[C@@]1(CC[C@H]3[C@H]2CC=C4[C@@]3(CC[C@@H](C4)O)C)C</code></dd>
         <dt>Formula that we expect</dt><dd>C<sub>27</sub>H<sub>46</sub>O</dd>
@@ -213,7 +215,7 @@
     <section aria-labelledby="molecule-10">
       <h2 id="molecule-10">10. Zidovudine</h2>
       <p>An azide, two rings and three centres.</p>
-      <ubc-molecule name="Zidovudine" stereo>CC1=CN(C(=O)NC1=O)[C@H]2C[C@@H]([C@H](O2)CO)N=[N+]=[N-]</ubc-molecule>
+      <ubc-molecule name="Zidovudine" stereo open>CC1=CN(C(=O)NC1=O)[C@H]2C[C@@H]([C@H](O2)CO)N=[N+]=[N-]</ubc-molecule>
       <dl>
         <dt>SMILES</dt><dd><code>CC1=CN(C(=O)NC1=O)[C@H]2C[C@@H]([C@H](O2)CO)N=[N+]=[N-]</code></dd>
         <dt>Formula that we expect</dt><dd>C<sub>10</sub>H<sub>13</sub>N<sub>5</sub>O<sub>4</sub></dd>

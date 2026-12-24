@@ -68,6 +68,7 @@ test('the page for a chemist has ten drawings, and each has its SMILES, its form
     expect(atoms(formula), smiles).toEqual(atoms(known[smiles]![0]))
     const letters = /Letters that we expect<\/dt><dd>(.*?)<\/dd>/.exec(section)![1]!
     expect(letters === 'None' ? '' : letters.replace(/[^RSEZ]/g, '').split('').sort().join(''), smiles).toBe(known[smiles]![1] ?? '')
+    expect(section, 'paper shows the list only when it is open').toMatch(/<ubc-molecule [^>]* open>/)
     expect(section.match(/type="radio"/g)).toHaveLength(2)
   }
 })
