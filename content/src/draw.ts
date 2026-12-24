@@ -15,6 +15,8 @@ export type Drawing = {
   /** The name and the description that the author wrote in the source, as plain text. */
   name?: string
   describe?: string
+  /** The number that the author wrote in the source, such as 2.2 from `\tag{2.2}`. Only maths has it. It is plain text. */
+  number?: string
   /** What the author should know, each a sentence that starts after the tag: "has a colour that we ignore." */
   warnings?: string[]
 }
