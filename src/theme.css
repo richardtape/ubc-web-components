@@ -539,8 +539,10 @@ An element sets these values for the elements inside it. Read them, and do not s
   :is(ubc-app[menu="push"]:state(phone) > a[slot="nav"], ubc-app[menu="push"]:state(phone) > [slot="nav"] a) { display: block; padding-block: calc(1.375rem - 0.625em) } /* a block breaks a word only when it is longer than a line */
   ubc-app[menu="push"]:state(phone) > [slot="nav"]:not(a), ubc-app[menu="push"]:state(phone) > [slot="nav"] :is(ul, ol) { flex: 1 1 100%; display: flex; flex-wrap: wrap; column-gap: 1.25rem }
   ubc-app[menu="push"]:state(phone) > [slot="nav"] :is(h2, h3) { flex: 1 1 100% }
+  ubc-app[menu="push"]:state(phone) :focus-visible { scroll-margin-block: 0.5rem } /* room for the ring, when Tab closes the menu and the page moves */
   /* "full": large links in the colours of the page, with a line below each. */
   :is(ubc-app[menu="full"]:state(phone) > a[slot="nav"], ubc-app[menu="full"]:state(phone) > [slot="nav"] a) {
+    flex-wrap: wrap;
     min-block-size: 3rem;
     border-block-end: 1px solid var(--ubc-color-line);
     font-size: 1.25rem;
@@ -553,7 +555,9 @@ An element sets these values for the elements inside it. Read them, and do not s
     padding-inline-start: 1rem;
     font-size: 1rem;
     font-weight: 400;
+    white-space: nowrap;
   }
+  :root:has(ubc-app:state(full)) { overflow: hidden } /* the page behind the open menu stays where it is */
   :is(ubc-app[menu="full"]:state(phone) > a[slot="nav"], ubc-app[menu="full"]:state(phone) > [slot="nav"] a):focus-visible { outline-color: currentColor }
 
   /* The app's own thing in the header of ubc-app: words, a link or a button. */

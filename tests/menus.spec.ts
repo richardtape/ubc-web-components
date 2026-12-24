@@ -378,12 +378,102 @@ for (const menu of menus)
     })
   })
 
-test('an unknown menu warns, and opens over the page', async ({ page }) => {
-  await show(page, 'under' as Menu)
-  expect(said).toHaveLength(1)
-  expect(said[0]).toContain('menu is "over" or "push" or "full".')
-  said = []
-  const before = await box(page, 'h1')
+test('an unknown or empty menu warns, and opens over the page', async ({ page }) => {
+  for (const value of ['under', '']) {
+    await show(page, value as Menu)
+    expect(said).toHaveLength(1)
+    expect(said[0]).toContain('menu is "over" or "push" or "full".')
+    said = []
+    const before = await box(page, 'h1')
+    await open(page)
+    expect(await box(page, 'h1')).toEqual(before)
+    await expect(link(page, 'Sign out')).toBeVisible()
+    expect((await link(page, 'Sign out').boundingBox())!.y, 'it is in the menu').toBeGreaterThan(300)
+  }
+})
+
+test('push: Tab out of a tall menu keeps the focus in view, at the top of a page and far down', async ({ page, browserName }) => {
+  for (const [count, width, css, y] of [[12, 320, ':root { font-size: 200% }', 0], [36, 390, '', 0], [36, 390, '', 700]] as const) {
+    await show(page, 'push', width, { links: Array.from({ length: count }, (_, i) => names[i] ?? `Report ${i}`) }, 640)
+    await adjust(page, css)
+    await settle(page)
+    if (y) await set(page, (el) => { for (let i = 0; i < 20; i++) el.querySelector('h1')!.before(Object.assign(document.createElement('p'), { textContent: 'Before.' })) })
+    await button(page).press('Enter')
+    await link(page, count === 12 ? 'Help' : 'Report 35').focus()
+    expect(await tab(page, browserName)).toBe('section 3.2')
+    await settle(page)
+    await isClosed(page)
+    await settle(page)
+    const at = (await link(page, 'section 3.2').boundingBox())!
+    expect(at.y, `${count} ${y}, with room for its ring`).toBeGreaterThanOrEqual(5)
+    expect(at.y + at.height, `${count} ${y}`).toBeLessThanOrEqual(640)
+  }
+})
+
+test('push: only Tab closes it by key, so an arrow after a press with the mouse does not', async ({ page }) => {
+  await show(page, 'push')
   await open(page)
-  expect(await box(page, 'h1')).toEqual(before)
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur())
+  await page.keyboard.press('ArrowDown')
+  await isOpen(page, 'push')
+})
+
+for (const menu of menus)
+  test(`${menu}: an app that draws a new page in the listener of a link keeps the focus that it sets`, async ({ page }) => {
+    await show(page, menu)
+    await page.locator('a[slot="nav"]', { hasText: 'Grades' }).evaluate((el) => el.addEventListener('click', () => {
+      const h1 = document.querySelector('h1')!
+      h1.tabIndex = -1
+      h1.focus()
+    }))
+    await open(page)
+    await link(page, 'Grades').click()
+    await isClosed(page)
+    expect((await focused(page)).name).toBe('Week 3')
+  })
+
+test('full: Escape closes only the top one of two dialogs', async ({ page }) => {
+  await show(page, 'full')
+  await open(page)
+  await page.evaluate(() => {
+    const dialog = document.body.appendChild(document.createElement('dialog'))
+    dialog.id = 'own'
+    dialog.innerHTML = '<button>Yes</button>'
+    dialog.showModal()
+  })
+  await page.keyboard.press('Shift') // a key of a person, so the browser counts the two apart
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#own')).toBeHidden()
+  await isOpen(page, 'full')
+  await page.keyboard.press('Escape')
+  await isClosed(page)
+  expect((await focused(page)).name).toBe('Menu')
+})
+
+test('full: the page behind does not scroll, and is in the same place after', async ({ page }) => {
+  await show(page, 'full', 390, { links: names.slice(0, 2) })
+  await page.evaluate(() => scrollTo(0, 5))
+  await open(page)
+  const before = await page.evaluate(() => scrollY)
+  await page.mouse.move(200, 400)
+  await page.mouse.wheel(0, 300)
+  await page.waitForTimeout(300)
+  expect(await page.evaluate(() => scrollY)).toBe(before)
+  await page.keyboard.press('Escape')
+  await isClosed(page)
+  await page.mouse.wheel(0, 300)
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100)
+})
+
+test('full: Close is not "expanded", and "You are here" is on one line', async ({ page }) => {
+  await show(page, 'full', 320, { links: ['Sessions', 'Questions for the whole class'] })
+  await adjust(page, ':root { font-size: 200% }')
+  await settle(page)
+  await open(page)
+  await expect(page.getByRole('button', { name: 'Close', exact: true })).not.toHaveAttribute('aria-expanded')
+  const at = link(page, 'Questions for the whole class')
+  const whole = (await at.boundingBox())!.height
+  await adjust(page, ':root { font-size: 200% } ubc-app > a[slot]::after { display: none !important }')
+  await settle(page)
+  expect(whole - (await at.boundingBox())!.height, 'the height of one line').toBeLessThan(60)
 })

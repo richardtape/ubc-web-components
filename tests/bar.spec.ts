@@ -127,7 +127,7 @@ test.describe('which bar', () => {
   })
 
   test('from 320 to 1440 px the phone’s bar goes once, and each width has one layout, both ways', async ({ page }) => {
-    test.setTimeout(120_000)
+    test.setTimeout(240_000)
     await show(page, 1440, {})
     const found = await page.evaluate(async (apps) => {
       const drawn = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done)))
@@ -141,13 +141,26 @@ test.describe('which bar', () => {
         await new Promise((done) => { frame.onload = done; frame.src = location.href })
         frame.contentDocument!.body.innerHTML = html
       }
+      const stateOf = (frame: HTMLIFrameElement) => ['bar', 'menu', 'phone'].filter((each) => frame.contentDocument!.querySelector('ubc-app')!.matches(`:state(${each})`)).join(' ')
+      // Firefox draws a window in the page one frame late at times: of 1,600 changes of width, 1,504 showed after one frame and
+      // 96 after two, and none changed after that. So this waits until all have been the same for three frames.
+      const rest = async (width: number) => {
+        let [before, same] = ['', 0]
+        for (let i = 0; same < 3; i++) {
+          if (i === 20) throw new Error(`The layout does not rest at ${width} px`)
+          await drawn()
+          const now = boxes.map(({ frame }) => stateOf(frame)).join()
+          same = now === before ? same + 1 : 1
+          before = now
+        }
+      }
       const look = async (key: 'up' | 'down') => {
         for (let width = key === 'up' ? 320 : 1440; width >= 320 && width <= 1440; width += key === 'up' ? 4 : -4) {
           for (const { frame } of boxes) frame.style.width = `${width}px`
-          await drawn()
+          await rest(width)
           for (const box of boxes) {
             const el = box.frame.contentDocument!.querySelector('ubc-app')!
-            box[key].push(`${width} ${['bar', 'menu', 'phone'].filter((each) => el.matches(`:state(${each})`)).join(' ')}`)
+            box[key].push(`${width} ${stateOf(box.frame)}`)
             const button = el.shadowRoot!.querySelector('button')!
             if (key === 'down' && button.checkVisibility() && button.ariaExpanded === 'false') button.click() // an open menu does not change the choice
           }
@@ -458,6 +471,16 @@ test.describe('on a laptop', () => {
         expect(contrast(paper.color, 'rgb(255, 255, 255)')).toBeGreaterThan(7)
         await page.emulateMedia({ media: null })
       }
+  })
+
+  test('an empty value of a setting warns, and the default applies', async ({ page }) => {
+    await show(page, 1280, { person: 'Ada Lee', thing: code, settings: 'bar-place="" bar-look="" menu="" layout=""' })
+    expect(await seen(page)).toBe('name thing links person sign')
+    expect(await page.locator('[slot="bar"]').evaluate((el) => getComputedStyle(el).borderInlineStartStyle)).toBe('solid')
+    expect(said).toHaveLength(4)
+    said = []
+    await resize(page, 390)
+    expect(await seen(page)).toBe('name thing menu')
   })
 
   test('an unknown value of a setting warns, and the default applies', async ({ page }) => {

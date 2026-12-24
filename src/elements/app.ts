@@ -193,8 +193,8 @@ export class UbcApp extends UbcElement {
     .lines::before, .lines::after { content: ""; position: absolute; inset-inline: 0; border-block-start: 2px solid }
     .lines::before { inset-block: 0; border-block-end: 2px solid }
     .lines::after { inset-block-start: calc(50% - 1px) }
-    [aria-expanded="true"] .lines::before { inset-block: calc(50% - 1px) auto; border-block-end: 0; rotate: 45deg }
-    [aria-expanded="true"] .lines::after { rotate: -45deg }
+    :is([aria-expanded="true"], dialog) .lines::before { inset-block: calc(50% - 1px) auto; border-block-end: 0; rotate: 45deg }
+    :is([aria-expanded="true"], dialog) .lines::after { rotate: -45deg }
 
     /* The phone's bar: one line, with the name, the thing and the button. The name gives way first. */
     :host(:state(phone)) header { display: grid; grid-template: minmax(calc(var(--ubc-header-height, 3.5rem) - 0.75rem), auto) / minmax(0, max-content) max-content 1fr; column-gap: 0; min-block-size: 0; padding-block: 0.375rem }
@@ -219,7 +219,7 @@ export class UbcApp extends UbcElement {
     :host(:state(phone)) .is-push slot { display: flex; flex-wrap: wrap; column-gap: 1.25rem; overflow-wrap: break-word }
     :host(:state(phone)) .is-push .who { margin-block-end: 0.5rem; padding-block-end: 0.25rem; border-block-end-width: 1px }
     /* The full screen, in the colours of the page. */
-    dialog { box-sizing: border-box; inline-size: 100%; max-inline-size: 100%; block-size: 100%; max-block-size: 100%; margin: 0; padding: 0.375rem 1.25rem 1rem; border: 0; background: var(--ubc-color-page); color: var(--ubc-color-text); overscroll-behavior: contain }
+    dialog { box-sizing: border-box; inline-size: 100%; max-inline-size: 100%; block-size: 100%; max-block-size: 100%; margin: 0; padding: 0.375rem 1.25rem 1rem; border: 0; background: var(--ubc-color-page); color: var(--ubc-color-text) }
     dialog[open] { display: grid; grid-template: auto 1fr / minmax(0, 1fr) auto; column-gap: 1rem; align-items: center }
     :host(:state(phone)) dialog .links { grid-column: 1 / -1; align-self: stretch; display: flex; flex-flow: column; align-items: stretch; position: static; border: 0; padding: 0; box-shadow: none }
     dialog .full { font-size: 1.75rem }
@@ -244,7 +244,7 @@ export class UbcApp extends UbcElement {
   /** The menu that fills the screen. It holds `#list` only when menu="full", on a phone. */
   #dialog = document.createElement('dialog')
   #title = Object.assign(document.createElement('span'), { className: 'title' })
-  #close = Object.assign(document.createElement('button'), { type: 'button', lang: 'en', ariaExpanded: 'true' }) // so its lines are a cross
+  #close = Object.assign(document.createElement('button'), { type: 'button', lang: 'en' })
   #count = Object.assign(document.createElement('span'), { className: 'count' })
   #person = document.createElement('span')
   #sign = document.createElement('a')
@@ -296,7 +296,7 @@ export class UbcApp extends UbcElement {
     this.#list.append(this.#full, this.#links)
     this.#list.addEventListener('click', (event) => {
       if (event.composedPath().some((each) => each instanceof HTMLAnchorElement)) this.#closeAndFocusButton()
-    })
+    }, true) // before the app hears it, so the app can put the focus somewhere else
     this.#close.append(lines(), 'Close')
     this.#close.addEventListener('click', () => this.#closeAndFocusButton())
     this.#dialog.ariaLabel = 'Menu'
@@ -424,8 +424,9 @@ export class UbcApp extends UbcElement {
   /** The value of a setting that has a few values. The first one is the default. */
   #choice(name: string, ...values: string[]): string {
     const value = this.getAttribute(name) ?? values[0]!
-    if (!values.includes(value)) this.warn(`${name} is ${values.map((each) => `"${each}"`).join(' or ')}.`)
-    return value
+    if (values.includes(value)) return value
+    this.warn(`${name} is ${values.map((each) => `"${each}"`).join(' or ')}.`)
+    return values[0]!
   }
 
   // The three methods below decide by the room and the words only, never by where the parts are now. So the layout cannot
@@ -546,6 +547,7 @@ export class UbcApp extends UbcElement {
   #showList(isMenu = true): void {
     this.#list.hidden = isMenu && !this.#open
     const isModal = Boolean(this.#open) && this.#list.parentElement === this.#dialog
+    this.#states[isModal ? 'add' : 'delete']('full')
     if (isModal && this.#dialog.matches(':modal')) return
     this.#dialog.close()
     if (isModal) this.#dialog.showModal()
@@ -577,13 +579,18 @@ export class UbcApp extends UbcElement {
     // it closes. So it waits until the press or the key has done its work: else a finger could press what moved under it.
     // A finger that scrolls the page sends no pointerup and no click, so the menu stays open then.
     const closeOutside = (event: Event) => {
-      const isLate = event.type === 'click' || event.type === 'keyup'
-      if (!this.#isMovingFocus && isLate === this.#list.matches('.is-push') && !event.composedPath().includes(this.#nav)) this.#openMenu(false)
+      const isTab = (event as KeyboardEvent).key === 'Tab'
+      if (event.type === 'keyup' && !isTab) return
+      const isLate = isTab || event.type === 'click'
+      if (!this.#isMovingFocus && !this.#dialog.open && isLate === this.#list.matches('.is-push') && !event.composedPath().includes(this.#nav)) {
+        this.#openMenu(false)
+        if (isTab) (event.composedPath()[0] as Element).scrollIntoView({ block: 'nearest' }) // the page moved up
+      }
     }
     for (const name of ['pointerup', 'click', 'keyup']) document.addEventListener(name, closeOutside, listening)
     // A move inside this element shows only at its root.
     for (const each of [document, this.shadowRoot]) each.addEventListener('focusin', closeOutside, listening)
-    document.addEventListener('keydown', (event) => { if (event.key === 'Escape') this.#closeAndFocusButton() }, listening)
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !this.#dialog.open) this.#closeAndFocusButton() }, listening) // the browser tells an open dialog itself, and only the top one
   }
 
   #closeAndFocusButton(): void {
