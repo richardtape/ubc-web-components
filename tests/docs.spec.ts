@@ -255,6 +255,7 @@ test.describe('the files', () => {
     const script = read('dist/ubc.js')
     expect(gzipSync(script).length).toBeLessThan(40_000)
     expect(script).not.toMatch(/\/\*\*|\bimport\b[^(]/)
+    expect(script, 'the styles of the elements have no line ends').not.toMatch(/[{};] *\n +[\w:.&#*]/)
     expect(read('dist/elements/chart.d.ts')).toContain('Bars that compare')
     expect(read('dist/node.js')).not.toMatch(/^import\b/m)
   })
