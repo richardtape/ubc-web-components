@@ -57,8 +57,9 @@ function placeOf(id: string, source: Source | undefined, number: number, { from 
   const page = wordsFrom(place.page, 40)
   const quote = wordsFrom(place.quote, 2000)
   const isPerson = from === 'person'
-  const trust = !source ? `Source not found.${isPerson ? '' : ` The AI named "${id}".`}`
-    : isPerson ? ''
+  // Nothing of ours on trust ever stands in the words of a person, so this comes first.
+  const trust = isPerson ? ''
+    : !source ? `Source not found. The AI named "${id}".`
     : !source.known ? 'The AI named this source. Nobody has checked it.'
     : quote && place.checked ? 'This quotation is in the source. Check that it supports the sentence.'
     : 'From this app\'s own sources. We have not checked that it says this.'
@@ -71,10 +72,11 @@ function placeOf(id: string, source: Source | undefined, number: number, { from 
   return el('div', kids, { class: 'ubc-place', 'data-place': `${number}` })
 }
 
-/** What a card shows for one mark: the source, and the one place that the mark names. An id or a place that no mark can have gives nothing. It has the same parts as the list, but no ids and no links back. */
+/** What a card shows for one mark: the source, and the one place that the mark names. An id or a place that no mark can have gives nothing, and so does a note that a person did not write. It has the same parts as the list, but no ids and no links back. */
 export function sourceParts(id: string, place: number, options: ProseOptions): Part[] {
   if (typeof id !== 'string' || !/^[\w.-]{1,64}$/.test(id) || !Number.isInteger(place) || place < 1 || place > 999) return []
   const source = sourcesById(options).get(id)
+  if (!source && options.from === 'person') return []
   return [...(source ? headOf(source, options) : []), placeOf(id, source, place, options)]
 }
 
