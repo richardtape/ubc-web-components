@@ -62,6 +62,12 @@ for (const [what, text, extras, says] of wrong)
     expect(faults.length).toBeLessThanOrEqual(what === 'a section with no extra' ? 2 : 1)
   })
 
+test('names of HTML are right, and `ubc-refit` is for the stage and not for an app', () => {
+  const more = good.replace('- `lines`', '- Put a `figure` with a `figcaption` and a `picture` in it, and write `aria-label` and `tabindex` on it.\n- `lines`')
+  const refits = { ...pick, events: [...pick.events, { name: 'ubc-refit', type: { text: 'CustomEvent<null>' } }] }
+  expect(faultsOfExtras(more, [all[0]!, refits], list)).toEqual([])
+})
+
 test('SKILL.md names each extra of ours, and says nothing of extras when there is none', () => {
   const both = { 'ubc-timer': 'timer', 'ubc-upload': 'upload', 'arts-pick': 'pick' }
   expect(faultsOfSkill('A timer: `ubc-timer`. A file: `ubc-upload`. `EXTRAS.md` has more.', both)).toEqual([])

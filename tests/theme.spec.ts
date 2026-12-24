@@ -34,7 +34,7 @@ const sideways = (page: Page) =>
 
 test.describe('the named values', () => {
   test('theme.css declares each base value and no other', () => {
-    expect([...new Set(declared(theme))].sort()).toEqual([...names].sort())
+    expect([...new Set(declared(theme))].sort(), 'theme.css sets only the base values. Read any other one with a fallback, and put it in the list of the first comment').toEqual([...names].sort())
   })
 
   test('every value used anywhere is defined', () => {
