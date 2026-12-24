@@ -1,17 +1,38 @@
 // What a test does in the page: it reads one text in both ways, and compares.
 import { define } from '../../src/base.ts'
 import { UbcProse } from '../../src/elements/prose.ts'
-import { GrowingProse, sourceNodes } from '../../src/markdown-dom.ts'
-import { markdownToHtml, type ProseOptions } from '../../src/markdown.ts'
+import { UbcSources } from '../../src/elements/sources.ts'
+import { change, GrowingProse, sourceNodes } from '../../src/markdown-dom.ts'
+import { markdownToHtml, notesToHtml, type ProseOptions } from '../../src/markdown.ts'
 import { wrong } from './allowed.ts'
 import { piecesOf, random } from './random.ts'
 
-/** The HTML of the server, read by the browser. */
-const fromServer = (text: string, options: ProseOptions) => {
+/** The HTML of the server, read by the browser: the text, or our words about it. */
+const fromServer = (text: string, options: ProseOptions, make = markdownToHtml) => {
   const template = document.createElement('template')
-  template.innerHTML = markdownToHtml(text, options)
+  template.innerHTML = make(text, options)
   return template.content
 }
+const boxOf = (...nodes: Node[]) => {
+  const box = document.createElement('div')
+  box.append(...nodes)
+  return box
+}
+const notesOf = (prose: GrowingProse) => {
+  const box = document.createElement('div')
+  change(box, [], prose.notes)
+  return box
+}
+/** What is wrong with a complete text, and with our words about it, against the HTML of the server. */
+function compare(text: string, options: ProseOptions, prose: GrowingProse, place: Element, isAllowed: (address: string) => boolean): string[] {
+  const whole = boxOf(fromServer(text, options)), notes = boxOf(fromServer(text, options, notesToHtml)), ours = notesOf(prose)
+  // Any address of a source that the app knows can be a link in our words, so there each test looks for itself.
+  const found = [...wrong(whole, isAllowed, kindOf(options)), ...wrong(notes, () => true, 'notes'), ...wrong(ours, () => true, 'notes')]
+  if (!whole.isEqualNode(place)) found.push(`not the same:\n  ${whole.innerHTML}\n  ${place.innerHTML}`)
+  if (!notes.isEqualNode(ours)) found.push(`the notes are not the same:\n  ${notes.innerHTML}\n  ${ours.innerHTML}`)
+  return found
+}
+const kindOf = ({ from }: ProseOptions) => (from === 'person' ? 'person' : 'model')
 
 const htmlOf = (text: string) => {
   const template = document.createElement('template')
@@ -22,28 +43,25 @@ const htmlOf = (text: string) => {
 /** What is wrong with a text: whole and in these pieces. It looks at the page after each piece. */
 function check(text: string, pieces: string[], options: ProseOptions = {}, listed: string[] = []) {
   const isAllowed = (address: string) => listed.includes(address)
-  const server = fromServer(text, options)
-  const found = wrong(server, isAllowed).map((each) => `server: ${each}`)
+  const kind = kindOf(options)
+  const found: string[] = []
   const place = document.createElement('div')
   const prose = new GrowingProse(place, options)
   for (const piece of pieces) {
     prose.add(piece)
     prose.draw(true)
     // The tree of a text that still arrives has the same limits.
-    found.push(...wrong(place, isAllowed).map((each) => `arriving: ${each}`))
+    found.push(...wrong(place, isAllowed, kind).map((each) => `arriving: ${each}`))
   }
   prose.draw(false)
-  found.push(...wrong(place, isAllowed).map((each) => `complete: ${each}`))
-  const whole = document.createElement('div')
-  whole.append(server)
-  if (!whole.isEqualNode(place)) found.push(`not the same:\n  ${whole.innerHTML}\n  ${place.innerHTML}`)
+  found.push(...wrong(place, isAllowed, kind).map((each) => `complete: ${each}`), ...compare(text, options, prose, place, isAllowed))
   return [...new Set(found)]
 }
 
-define(UbcProse)
+define(UbcProse, UbcSources)
 
 const reader = {
-  GrowingProse, sourceNodes, markdownToHtml, check, wrong, fromServer,
+  GrowingProse, sourceNodes, markdownToHtml, notesToHtml, notesOf, check, wrong, fromServer,
   /** Short texts of the marks that start a block, one character at a time. A short text reaches states that a long one hides. */
   short(seed: number, count: number) {
     const next = random(seed)
@@ -71,15 +89,12 @@ const reader = {
         prose.add(text.slice(at, at + size))
         at += size
         if (next() < 0.7) prose.draw(next() < 0.95) // an app can also say that it is complete, and then add more
-        const bad = wrong(place, isAllowed)
+        const bad = wrong(place, isAllowed, kindOf(options))
         if (bad.length) return { i, text, bad }
       }
       prose.draw(false)
-      const whole = document.createElement('div')
-      whole.append(fromServer(text, options))
-      const bad = wrong(whole, isAllowed)
+      const bad = compare(text, options, prose, place, isAllowed)
       if (bad.length) return { i, text, bad }
-      if (!whole.isEqualNode(place)) return { i, text, bad: ['not the same', whole.innerHTML, place.innerHTML] }
     }
     return undefined
   },

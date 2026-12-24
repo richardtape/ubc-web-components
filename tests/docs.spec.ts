@@ -73,7 +73,7 @@ test.describe('the files', () => {
   test('the reference has each element in the module of the script that defines it, and spells out the types that it names', () => {
     const { modules } = JSON.parse(read('custom-elements.json')) as Manifest
     const tags = Object.fromEntries(modules.map(({ path, declarations }) => [path, declarations.map(({ tagName }) => tagName)]))
-    expect(tags['dist/prose.js']).toEqual(['ubc-prose'])
+    expect(tags['dist/prose.js']).toEqual(['ubc-prose', 'ubc-sources'])
     expect(tags['dist/ubc.js']).toHaveLength(8)
     for (const [path, all] of Object.entries(tags)) for (const tag of all) expect(read(path)).toContain(`"${tag}"`)
     expect(elements().find(({ tagName }) => tagName === 'ubc-prose')!.members.find(({ name }) => name === 'sources')!.type!.text).toBe(

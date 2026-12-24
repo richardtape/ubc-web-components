@@ -54,8 +54,7 @@ function headOf({ id, title, by, href, known }: Source, options: ProseOptions): 
 /** One place in a source: its page, its quotation, and what the app checked. `ways` are the links back to the marks that name it. */
 function placeOf(id: string, source: Source | undefined, number: number, { from }: ProseOptions, ways: Part[] = []): Part {
   const place = ownOf(source?.places?.[number - 1])
-  // A page has only the characters of a page. It has no quotation marks only when it is numbers, such as "14 to 16" or "iv".
-  const page = clean((place.page ?? '').replace(quotes, '').replace(/[^\p{L}\p{M}\p{N}\s\-–,.;:]/gu, ''), 40, '…')
+  const page = wordsFrom(place.page, 40)
   const quote = wordsFrom(place.quote, 2000)
   const isPerson = from === 'person'
   const trust = !source ? `Source not found.${isPerson ? '' : ` The AI named "${id}".`}`
@@ -64,6 +63,7 @@ function placeOf(id: string, source: Source | undefined, number: number, { from 
     : quote && place.checked ? 'This quotation is in the source. Check that it supports the sentence.'
     : 'From this app\'s own sources. We have not checked that it says this.'
   const kids: Part[] = []
+  // A page has no quotation marks only when it is numbers, such as "14 to 16" or "iv".
   if (page) kids.push(el('p', [ours('Page'), ' ', apart(isPerson || /^(?:[\p{Nd}ivxlcdm\s\-–,.]|\bto\b)+$/iu.test(page) ? page : quoted(page))]))
   if (quote) kids.push(el('blockquote', [quote], { dir: directionOf([quote]) }))
   if (trust) kids.push(el('p', [trust], { class: 'ubc-trust', lang: 'en' }))

@@ -11,8 +11,9 @@
 <body>
   <ubc-app name="Writing course">
     <h1>Feedback on your essay</h1>
-    <!-- The server wrote what is in ubc-prose, with markdownToHtml(feedback, { heading: 2 }). -->
+    <!-- The server wrote what is in ubc-prose, with markdownToHtml(feedback, { heading: 2 }). notesToHtml gave nothing to write. -->
     <ubc-prose><h2 dir="ltr">What works</h2><p dir="ltr">Your first paragraph says <strong>what you will show</strong>. Each part then keeps to it.</p><h2 dir="ltr">What to change</h2><ol dir="ltr"><li>Give the year of the study.</li><li>Say who took part in it.</li></ol></ubc-prose>
+    <ubc-sources></ubc-sources>
   </ubc-app>
 </body>
 </html>

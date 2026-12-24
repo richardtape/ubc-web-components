@@ -127,7 +127,7 @@ function inline(all: string, reading: Reading, open: boolean, isCell = false): P
    * so $HOME/$PATH is words. The next $ is the end, or there is none. */
   const readDollar = () => {
     const found = at(/\$(?=\S)((?:\\[^]|[^\\$\n]){1,999})(?<![\s/:])\$(?![\dA-Z])/y)
-    if (found && !/^\d.*(?<![\\{A-Za-z])[A-Za-z]{3}/.test(found[1]!)) return take(found[0].length, formula(found[1]!, false))
+    if (found && !/^\d.*[A-Za-z]{2}[A-Za-z ]/.test(found[1]!.replace(/\\[a-z]+(\s*\{[^{}]*\})?/gi, ''))) return take(found[0].length, formula(found[1]!, false))
     return open && at(/\$[^\s\d][^$\n]{0,200}$/y) ? false : take(1, '$')
   }
 
@@ -488,10 +488,10 @@ export function readEnd({ marks, size }: Progress, options: ProseOptions, isCut:
   isCut ||= size.isCut
   const isPerson = options.from === 'person'
   const list = open ? [] : sourceList(marks, options, headingOf(options), options.key)
-  const ours = [...(isCut ? [el('p', ['This text is too long to show whole.'])] : []), ...(isPerson ? [] : list)]
+  const ours = [...(isCut ? [el('p', ['This text is too long to show whole.'], { lang: 'en' })] : []), ...(isPerson ? [] : list)]
   return {
     text: [...(isCut ? [el('p', ['…'])] : []), ...(isPerson ? list : [])],
-    notes: ours[0] ? [el('section', ours, { class: 'ubc-notes', 'aria-label': 'About this text, from this app', lang: 'en' })] : [],
+    notes: ours[0] ? [el('section', ours, { class: 'ubc-notes', 'aria-label': 'About this text, from this app' })] : [],
   }
 }
 

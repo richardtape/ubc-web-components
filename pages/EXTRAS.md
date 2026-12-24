@@ -15,3 +15,22 @@ To use an extra, write its tag in the page. Write nothing more:
 - Before you call a method, write `await customElements.whenDefined(tag)`. If the script does not load, that line waits for ever. So do nothing after it that the page needs without the element.
 - `ubc.js` does not find a tag in the shadow root of an element that you made. Then your page loads that script itself.
 - After an update of the package, a browser can still have the old `ubc.js`. Then only the words inside a new extra show, until the person loads the page again.
+
+## ubc-prose
+Shows long Markdown from an AI or a person, safely. HTML in it is words. Do not use it for your own text: write HTML. Always put `ubc-sources` after it.
+
+<!-- part prose/from-markdown.html | <ubc-prose | </ubc-sources> -->
+
+- `text`: the Markdown. For a text that arrives, set `writing`, call `add(words)` for each piece, and remove `writing` at the end.
+- `links`: the addresses that a link can start with, with spaces between. Your own pages too. The default is none.
+- `heading`: the level of `#`. The default is 3. `from="person"`: a person wrote it.
+- `sources`: `[{ id, title, by, href, known, places: [{ page, quote, checked }] }]`. The text names one with `[^week3]`, or `[^week3:2]` for its second place. Set `known` only for a source that your app found.
+- On a server, `markdownToHtml(text, { links, heading, from, sources, key })` gives what is inside. `key` is unique on the page.
+
+## ubc-sources
+Shows what your app says about a text: its sources with what you checked, and that it was cut. Do not use it for words of the AI, and never put it in `ubc-prose`.
+
+<!-- part prose/from-markdown.html | <ubc-prose | </ubc-sources> -->
+
+- It fills itself from the `ubc-prose` before it. When it stands elsewhere, `for` is the `id` of that `ubc-prose`.
+- On a server, `notesToHtml(text, options)` gives what is inside. Give it the same text and options as `markdownToHtml`.
