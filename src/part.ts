@@ -48,14 +48,24 @@ export const tidy = (text: string) =>
 /** The first characters of a text. It never cuts a character in two. */
 export const cut = (text: string, most: number) => (text.length > most ? text.slice(0, most).replace(/[\ud800-\udbff]$/, '') : text)
 
-/** The most different characters of a text, without the plain ones. A browser looks for a font for each new one, in one stop. A Chinese novel of
- * 200,000 characters has 3,500. */
+/** The most different signs of a text, without the plain letters. A letter with other accents is another sign. A browser looks for a font for
+ * each new one, in one stop. A Chinese novel of 200,000 characters has 3,500. */
 const mostDifferent = 4000
-/** The text before the character that is one too many. `seen` has the ones until now, and gets the new ones. */
-export function cutDifferent(text: string, seen: Set<string>): string {
-  for (const { 0: letter, index } of text.matchAll(/[^\x00-\x7f\ufffd]/gu)) {
-    if (seen.size >= mostDifferent && !seen.has(letter)) return text.slice(0, index)
-    seen.add(letter)
+/** The signs that a text had until now, and its last one, which can still get an accent. */
+export type Signs = { seen: Set<string>; last: string }
+export const noSigns = (): Signs => ({ seen: new Set(), last: '' })
+/** The text before the character that makes one sign too many. */
+export function cutDifferent(text: string, signs: Signs): string {
+  let at = 0
+  for (const letter of text) {
+    // A pile of accents is cut later, so it need not be a new sign each time.
+    if (!/\p{M}/u.test(letter)) signs.last = letter
+    else if (signs.last.length < 20) signs.last += letter
+    if (letter > '\x7f' && letter !== '\ufffd' && !signs.seen.has(signs.last)) {
+      if (signs.seen.size >= mostDifferent) return text.slice(0, at)
+      signs.seen.add(signs.last)
+    }
+    at += letter.length
   }
   return text
 }

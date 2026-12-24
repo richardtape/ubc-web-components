@@ -4,7 +4,7 @@
 // can only be words, or the value of one of these: `name` of a drawing, `href`, `data-language`, `start`, and `source` and `place` of a mark.
 // Each of them has its own rule below. After any change here, a reviewer who did not write it must try to break it.
 import { anchor, beside, link, linksInstead, listedAddress, readLinks, shownAddress, siteOf, type Address, type Bare } from './address.ts'
-import { clean, cut, cutDifferent, directionOf, el, finish, fit, isBlank, kidsOf, ownOf, push, showCode, sourceOf, tagOf, tidy, withoutLastWord, wordsOf, type Part, type Size } from './part.ts'
+import { clean, cut, cutDifferent, directionOf, el, finish, fit, isBlank, kidsOf, noSigns, ownOf, push, showCode, sourceOf, tagOf, tidy, withoutLastWord, wordsOf, type Part, type Size } from './part.ts'
 import { isTaught, type Source } from './source.ts'
 import { sourceList, sourcesById } from './source-list.ts'
 
@@ -513,7 +513,7 @@ function readAll(text: string, options: ProseOptions | undefined): { blocks: Blo
   if (key !== undefined && !(typeof key === 'string' && /^[\w-]{1,64}$/.test(key))) throw new Error('key must have 1 to 64 letters, digits, "_" or "-"')
   const progress = nothingYet()
   const start = tidy(cut(all, longest))
-  const kept = cutDifferent(start, new Set())
+  const kept = cutDifferent(start, noSigns())
   const isCut = all.length > longest || kept.length < start.length
   const blocks = readBlocks(isCut ? withoutLastWord(kept) : kept, own, false, progress)
   return { blocks, end: readEnd(progress, own, isCut, false) }

@@ -782,7 +782,6 @@ test.describe('ubc-prose', () => {
     })
 
     test('what the server wrote moves into the shadow root, and the marks still lead to it', async ({ page }) => {
-      const said = listen(page)
       const look = () => page.evaluate(() => {
         const host = document.querySelector('ubc-sources')!
         const box = (host.shadowRoot?.querySelector('.ubc-notes') ?? host.querySelector('.ubc-notes'))!
@@ -795,6 +794,7 @@ test.describe('ubc-prose', () => {
       })
       await open(page, 'examples/prose/sources.html', { script: false })
       const before = await look()
+      const said = listen(page)
       await page.unroute('http://ubc.test/**')
       await open(page, 'examples/prose/sources.html')
       await page.waitForFunction(() => !!document.querySelector('ubc-sources')?.shadowRoot?.querySelector('.ubc-notes'))

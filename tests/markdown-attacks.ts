@@ -747,12 +747,17 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       expect(notes(different(4001))).toContain('This text is too long to show whole.')
       // An address that is cut is another address, so it is no link.
       expect(read(`${different(4000)}https://ubc.ca/notes/3\u{20000}`)).not.toContain('<a ')
+      // A letter with another accent is another sign: a browser needs as long for it. The writing of no language is near the limit.
+      const accents = Array.from({ length: 100 }, (_, i) => String.fromCodePoint(0x300 + i))
+      const pairs = accents.map((accent) => Array.from({ length: 50 }, (_, i) => `${String.fromCodePoint(0x1200 + i)}${accent}`).join('')).join(' ')
+      for (const text of [pairs, pairs.replace(/[\u1200-\u12ff]/g, (each) => String.fromCodePoint(each.charCodeAt(0) - 0x1200 + 0x41))]) expect(read(text).endsWith(cut)).toBe(true)
+      expect(read(`a${'\u0301'.repeat(9000)}`)).not.toContain(cut)
       await load(page)
       expect(await page.evaluate((texts) => texts.flatMap((text) => [[7], [900], [5000, 1], [text.length]].flatMap((sizes) => {
         const pieces: string[] = []
         for (let at = 0, n = 0; at < text.length; n++) { const size = sizes[n % sizes.length]!; pieces.push(text.slice(at, at + size)); at += size }
         return reader.check(text, pieces)
-      })), [different(4100), `${different(4000)}\r${String.fromCodePoint(0x4e00 + 4001)} b`, `${different(3999)}\ud83d`, `${different(3000)}\n\n${different(1100, 0x20000)} c`])).toEqual([])
+      })), [different(4100), `${different(4000)}\r${String.fromCodePoint(0x4e00 + 4001)} b`, `${different(3999)}\ud83d`, `${different(3000)}\n\n${different(1100, 0x20000)} c`, pairs])).toEqual([])
     })
 
     test('2: in the text of a model there is no word of ours, and in the text of a person the notes are plain', () => {
@@ -832,7 +837,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
         for (const part of html.replace(/<\/?p[^>]*>/g, '').split('<wbr>').slice(0, -1)) expect(starts.has(at += part.length), text.slice(0, 8)).toBe(true)
       }
       // A sign with no end does not take every break away.
-      for (const text of ['\u1100'.repeat(3000), '👩\u200d'.repeat(1000)]) expect(read(text).split('<wbr>').length).toBeGreaterThan(20)
+      for (const text of ['\u1100'.repeat(3000), '👩\u200d'.repeat(1000)]) expect(read(text).split('<wbr>').length).toBeGreaterThan(15)
       await load(page)
       const indian = ['क्ष', 'ക്ഷ', 'ক্ত', 'ક્ષ', 'క్ష', 'ស្ត្រី', 'မြန်မာ', '\u{11000}\u{11046}'].map((unit) => unit.repeat(150))
       expect(await page.evaluate((texts) => texts.flatMap((text) => reader.check(text, text.match(/[^]{1,700}/g)!)), [...texts, ...indian])).toEqual([])

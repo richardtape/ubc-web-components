@@ -1,6 +1,6 @@
 // Puts the tree of markdown.ts in a page, as nodes. Words are text nodes, and never HTML.
 import { longest, nothingYet, readBlocks, readEnd, specialFences, type ProseOptions, type Progress } from './markdown.ts'
-import { cut, cutDifferent, ownOf, tidy, withoutLastWord, type Part } from './part.ts'
+import { cut, cutDifferent, noSigns, ownOf, tidy, withoutLastWord, type Part } from './part.ts'
 import { sourceParts } from './source-list.ts'
 
 /** These read their source once, when they come into the page. So new words make a new element. */
@@ -69,8 +69,7 @@ export class GrowingProse {
   #options: ProseOptions
   /** How many characters came. Only the first ones, up to `longest`, are read. */
   #size = 0
-  /** The different characters that came. */
-  #letters = new Set<string>()
+  #signs = noSigns()
   /** The text was too long, so nothing more is read. */
   #isCut = false
   /** The text from the first block that is not finished on, how much came before it, and the number of finished blocks. */
@@ -95,7 +94,7 @@ export class GrowingProse {
     this.#size += words.length
     const size = all.length - (/[\r\ud800-\udbff]$/.test(all) ? 1 : 0)
     const now = tidy(all.slice(0, size))
-    const kept = cutDifferent(now, this.#letters)
+    const kept = cutDifferent(now, this.#signs)
     this.#text += kept
     this.#half = all.slice(size)
     this.#isCut = this.#size > longest || kept.length < now.length
