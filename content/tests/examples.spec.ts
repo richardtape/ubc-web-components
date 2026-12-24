@@ -1,9 +1,9 @@
 // The example pages of examples/formula/, served as the preview server serves them, with the real build.
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { globSync, readFileSync } from 'node:fs'
+import { globSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { folder, make } from '../scripts/examples.ts'
 import { answer } from '../scripts/preview.ts'
 import type * as Content from '../src/index.ts'
@@ -11,7 +11,7 @@ import type * as Content from '../src/index.ts'
 const dist = fileURLToPath(new URL('./real/dist', import.meta.url))
 const { drawIn }: typeof Content = await import(new URL('./real/dist/index.js', import.meta.url).href)
 
-const pages = ['chemistry', 'looks', 'projector', 'quiz', 'reading', 'sent', 'tutor']
+const pages = ['arrives', 'chemistry', 'looks', 'projector', 'quiz', 'reading', 'sent', 'smallest', 'tutor', 'wrong']
 const phone = { width: 390, height: 844 }
 const laptop = { width: 1280, height: 720 }
 
@@ -40,8 +40,10 @@ async function open(page: Page, name: string) {
 
 /** Every equation of the page shows as maths, and the maths font is there. */
 async function drawn(page: Page) {
-  await expect.poll(() => page.locator('ubc-formula').evaluateAll((all) => all.filter((each) => !each.querySelector('math') && !each.shadowRoot?.querySelector('math')).length)).toBe(0)
-  await expect(page.locator('.ubc-problem')).toHaveCount(0)
+  await expect.poll(() => page.locator('ubc-formula').evaluateAll((all) => all.filter((each) => !['math', '.ubc-problem'].some((part) => each.querySelector(part) || each.shadowRoot?.querySelector(part))).length)).toBe(0)
+  // wrong.html has two mistakes, and arrives.html makes its equation by script.
+  await expect(page.locator('.ubc-problem')).toHaveCount(page.url().endsWith('/wrong.html') ? 2 : 0)
+  if (page.url().endsWith('/arrives.html') && await page.evaluate(() => !!customElements)) await expect(page.locator('ubc-formula math')).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
 }
 
@@ -64,16 +66,13 @@ test('the preview server lists the pages under the policy, and gives no other fi
     expect((await answer(path, dist)).status, path).toBe(404)
 })
 
-/** The pages with a number or a look. formula-pages does not know these two names yet, so the element warns about them. */
-const numbered = ['chemistry', 'looks', 'projector', 'reading']
-
 for (const name of pages) {
-  const withNoMessage = numbered.includes(name) ? test.fixme : test
-  withNoMessage(`${name} opens with no message under the policy, and draws each equation`, async ({ page }) => {
+  test(`${name} opens with no message under the policy, and draws each equation`, async ({ page }) => {
     const { said } = await open(page, name)
     await page.waitForLoadState('load')
     await drawn(page)
-    expect(await page.locator('[style]:not(ubc-app, ubc-stage, ubc-choice, ubc-formula), style, script:not([src])').count()).toBe(0)
+    // The elements style their own parts by script, which the policy allows. So this looks at the file.
+    expect(readFileSync(join(folder, `${name}.html`), 'utf8')).not.toMatch(/\sstyle=|<style|<script(?![^>]*\ssrc=)/)
     expect(said).toEqual([])
   })
 
@@ -105,7 +104,7 @@ test.describe('with no script', () => {
     test(`${name} shows its words and its maths`, async ({ page }) => {
       await open(page, name)
       await expect(page.locator('h1')).toBeVisible()
-      for (const each of await page.locator('ubc-formula').all()) await expect(each.locator('math')).toBeVisible()
+      for (const each of await page.locator('ubc-formula:not(:has(.ubc-problem))').all()) await expect(each.locator('math')).toBeVisible()
     })
 
   test('tutor shows its source', async ({ page }) => {
@@ -113,6 +112,28 @@ test.describe('with no script', () => {
     await expect(page.locator('ubc-formula').first()).toContainText('n - 1')
     await expect(page.locator('ubc-formula').first()).toBeVisible()
   })
+})
+
+test('server.js of the examples draws with await, under the names of the two packages', async ({}, info) => {
+  const express = info.outputPath('express.mjs')
+  // Express is not installed. This stands in for the three things that the file uses.
+  writeFileSync(express, `const routes = {}
+const express = () => ({ use() {}, get: (path, handler) => { routes[path] = handler }, listen() {} })
+express.static = () => null
+express.routes = routes
+export default express
+`)
+  const at = (path: string) => new URL(path, import.meta.url).href
+  const server = info.outputPath('server.mjs')
+  writeFileSync(server, readFileSync(join(folder, 'server.js'), 'utf8')
+    .replace("'express'", "'./express.mjs'").replace("'ubc-web-components-content'", `'${at('./real/dist/index.js')}'`).replace("'ubc-web-components'", `'${at('../../dist/node.js')}'`))
+  await import(pathToFileURL(server).href)
+  const { routes } = (await import(pathToFileURL(express).href)).default as { routes: Record<string, (request: object, response: { send(html: string): void }) => Promise<void>> }
+  let html = ''
+  await routes['/interval.html']!({}, { send: (sent) => { html = sent } })
+  expect(html.match(/<math/g)).toHaveLength(2)
+  expect(html).toContain('id="equation-2.2"')
+  expect(html).not.toContain('[object Promise]')
 })
 
 test('the projector page fits on one screen', async ({ page }) => {
@@ -231,8 +252,7 @@ test('each link of the looks page goes to the equation of its own look', async (
 /** The size of the maths of one equation, in px. */
 const sizeOf = (page: Page, selector: string) => page.locator(`${selector} math`).evaluate((math) => Number.parseFloat(getComputedStyle(math).fontSize))
 
-// formula-pages has no numbers yet, so drawIn() writes none. Make the pages again, then turn this on.
-test.fixme('each numbered equation shows its number', async ({ page }) => {
+test('each numbered equation shows its number', async ({ page }) => {
   for (const [name, numbers] of [['reading', ['2.1', '2.2', '2.3', '2.4']], ['chemistry', ['4.1', '4.2', '4.3', '4.4']], ['projector', ['2.2']], ['looks', ['2.2', '2.2', '2.2']]] as const) {
     await open(page, name)
     await expect(page.locator('.ubc-number')).toHaveText(numbers.map((number) => `Equation ${number}`))
@@ -240,8 +260,7 @@ test.fixme('each numbered equation shows its number', async ({ page }) => {
   }
 })
 
-// formula-pages writes no id for a number yet.
-test.fixme('each link of the reading and the chemistry goes to its equation', async ({ page }) => {
+test('each link of the reading and the chemistry goes to its equation', async ({ page }) => {
   for (const name of ['reading', 'chemistry']) {
     await page.setViewportSize(phone)
     await open(page, name)
@@ -259,8 +278,7 @@ test.fixme('each link of the reading and the chemistry goes to its equation', as
 test.describe('a link with no script', () => {
   test.use({ javaScriptEnabled: false })
 
-  // drawIn() of formula-pages writes no id, and with no script nothing else can.
-  test.fixme('goes to equation 2.2', async ({ page }) => {
+  test('goes to equation 2.2', async ({ page }) => {
     await page.setViewportSize(phone)
     await open(page, 'reading')
     await page.locator('a[href="#equation-2.2"]').click()

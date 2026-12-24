@@ -1,0 +1,5 @@
+/* The three looks: one below the other on a phone, and beside each other on a laptop. */
+:root { --ubc-page-width: 78rem }
+.looks { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ubc-space-5) }
+.looks > section { min-inline-size: 0 }
+@media (width >= 64rem) { .looks { grid-template-columns: repeat(3, minmax(0, 1fr)) } }

@@ -1,12 +1,12 @@
 // Makes each page of examples/formula/ from its source in examples/formula/source/, as an app's server does: with drawIn().
 // Build the package first. Then run `node content/scripts/examples.ts`.
-// tutor.html stays as its source, so that page draws in the browser.
+// The pages of `inBrowser` stay as their source, so they draw in the browser.
 import { globSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { drawIn as DrawIn } from '../src/index.ts'
 
 export const folder: string = join(import.meta.dirname, '../examples/formula')
-const inBrowser = ['tutor.html']
+const inBrowser = ['arrives.html', 'tutor.html']
 
 /** Every page that this script makes, by its name. A test compares them with the files on the disk. */
 export async function make(drawIn: typeof DrawIn): Promise<Map<string, string>> {
