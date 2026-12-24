@@ -34,8 +34,9 @@ function personOf(request: IncomingMessage): string | undefined {
  * A class app's server on a free port, with real rules, in memory. It serves `examples/` and `/ui` under the strict policy.
  * A test gives its own routes, by method and path: `{ 'POST /bookings': ({ person, send }) => … }`. They come before the files.
  * The clock goes on from `now`, or from the real time.
+ * With `keepAlive: false`, each request has a connection of its own. A browser sends a request again by itself when an old connection breaks.
  */
-export async function startClass({ now, routes = {} }: { now?: Date; routes?: Record<string, Route> } = {}) {
+export async function startClass({ now, routes = {}, keepAlive = true }: { now?: Date; routes?: Record<string, Route>; keepAlive?: boolean } = {}) {
   let ahead = 0
   const setNow = (at: Date) => { ahead = at.getTime() - Date.now() }
   if (now) setNow(now)
@@ -62,6 +63,7 @@ export async function startClass({ now, routes = {} }: { now?: Date; routes?: Re
   }
 
   const server = createServer((request, response) => {
+    if (!keepAlive) response.setHeader('connection', 'close')
     answer(request, response).catch((error: unknown) => {
       console.error(error)
       if (response.headersSent) response.destroy()
