@@ -1,9 +1,13 @@
 // Makes content.css, for the drawings of a server. Only the build uses this file.
+import { diagramBlock } from './diagram-styles.ts'
 import { formulaBlock } from './formula-styles.ts'
 import type { Kind } from './safe.ts'
 import { blocks as others, mathsFont, shared, type Block } from './styles.ts'
 
-const blocks: Record<Kind, Block> = { formula: formulaBlock, ...others }
+const blocks: Record<Kind, Block> = {
+  formula: formulaBlock, ...others,
+  diagram: { host: others.diagram.host + diagramBlock.host, parts: others.diagram.parts + diagramBlock.parts },
+}
 
 /** The rules for the page, as content.css. They are in the layer of the core, so an app's own rule wins. `font` is the file of the maths font, beside it. */
 export function pageStyles(font: string): string {
@@ -19,6 +23,7 @@ export function pageStyles(font: string): string {
   ${all} { ${shared.parts} }
   ${kinds.map((kind) => `:where(ubc-${kind}) { ${blocks[kind].parts} }`).join('\n')}
   ${formulaBlock.page}
+  ${diagramBlock.page}
   /* Before the script loads, and when it never does: a source is code. A drawing of the server is not, whatever theme.css says of a source. */
   ${all}:not(:defined) { font-family: var(--ubc-code-font, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace); overflow-wrap: anywhere; white-space: pre-wrap }
   :is(${kinds.map((kind) => `ubc-${kind}`).join(', ')}, ubc-formula[block]):not(:defined):has(*) {
