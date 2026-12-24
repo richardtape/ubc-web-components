@@ -1152,6 +1152,37 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       }
     })
 
+    test('ordinary writing in Arabic, Hebrew and Persian, with English terms, numbers and brackets, is whole', () => {
+      const all = {
+        Arabic: ['يعكس الثلج الجديد (fresh snow) نحو 85% من ضوء الشمس، أما الماء المفتوح (open water) فيعكس 6% فقط، ويسمى هذا المقدار albedo أو البياض.', 'في عام 2019 قاس الباحثون في UBC درجة الحرارة عند 12 موقعا، واستعملوا برنامج Python 3 ومكتبة NumPy لحساب المتوسط (mean) والانحراف (SD).', 'تقول الدراسة (Lee et al., 2021) إن ذوبان الجليد يزيد الامتصاص، وهذا مثال على feedback loop في نظام المناخ.'],
+        Hebrew: ['שלג טרי (fresh snow) מחזיר כ-85% מאור השמש, אבל מים פתוחים (open water) מחזירים רק 6%, והמידה הזאת נקראת albedo או לובן.', 'בשנת 2019 מדדו החוקרים ב-UBC את הטמפרטורה ב-12 אתרים, והשתמשו ב-Python 3 ובספרייה NumPy כדי לחשב את הממוצע (mean) ואת הסטייה (SD).', 'לפי המחקר (Lee et al., 2021) הפשרת הקרח מגדילה את הבליעה, וזאת דוגמה ל-feedback loop במערכת האקלים.'],
+        Persian: ['برف تازه (fresh snow) حدود 85% نور خورشید را بازمی\u200cتاباند، اما آب باز (open water) فقط 6% آن را، و این مقدار را albedo یا سپیدایی می\u200cنامند.', 'در سال 2019 پژوهشگران UBC دما را در 12 محل اندازه گرفتند و با Python 3 و کتابخانهٔ NumPy میانگین (mean) و انحراف (SD) را حساب کردند.', 'بر پایهٔ پژوهش (Lee et al., 2021) آب شدن یخ جذب گرما را بیشتر می\u200cکند، و این نمونه\u200cای از feedback loop در اقلیم است.'],
+      }
+      const turnsOf = (words: string) => (words.match(/[\u0590-\u08ff]+|[A-Za-z0-9]+/g) ?? []).filter((each, i, all) => i && /[A-Za-z0-9]/.test(each) !== /[A-Za-z0-9]/.test(all[i - 1]!)).length
+      for (const [language, lines] of Object.entries(all)) {
+        const paragraph = [...lines, lines[0]].join(' ')
+        const quote = `${lines[1]} ${lines[2]} ${lines[2]}`
+        const places = Array.from({ length: 10 }, (_, i) => ({ page: `${i + 1}`, quote: `${quote} ${i}`, checked: true }))
+        const text = Array.from({ length: 13 }, (_, i) => `${paragraph}${i < 10 ? `[^a1:${i + 1}]` : ''}`).join('\n\n')
+        // This is what the test is for, so it holds its own numbers.
+        expect(text.length, language).toBeGreaterThan(5500)
+        expect(turnsOf(paragraph), `${language}: turns in a paragraph`).toBeGreaterThanOrEqual(20)
+        expect(turnsOf(paragraph), language).toBeLessThanOrEqual(40)
+        expect(quote.length, `${language}: a quotation`).toBeGreaterThan(300)
+        expect(quote.length, language).toBeLessThan(490)
+        expect(turnsOf(quote), `${language}: turns in a quotation`).toBeGreaterThanOrEqual(10)
+        expect(turnsOf(quote), language).toBeLessThanOrEqual(24)
+        for (const from of ['model', 'person'] as const) {
+          const options: ProseOptions = { from, sources: one(places, { title: lines[0]!.slice(0, 60).trim(), by: 'دکتر Lee' }) }
+          const [html, ours] = [read(text, options), notes(text, options)]
+          expect(html + ours, `${language}, ${from}`).not.toMatch(/…|no room|too long|left out/)
+          expect(plain(html).split(plain(paragraph)).length - 1, `${language}, ${from}: paragraphs`).toBe(13)
+          for (const { quote } of places) expect(plain(html + ours), `${language}, ${from}: a quotation`).toContain(quote)
+          if (from === 'model') expect(ours.split(says).length - 1).toBe(10)
+        }
+      }
+    })
+
     test('1 and 2: the words of 200 places are quick on the page', async ({ page }) => {
       test.setTimeout(120_000)
       await load(page)
