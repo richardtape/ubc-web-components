@@ -1,6 +1,6 @@
 # Time slots: the design
 
-**Status: approved by Rich, 2026-12-23** (*"yes, please build with sub agents"*). The build plan is `plans/build-times.md`. Pictures: https://claude.ai/artifact/K4JzQVKv3RuS8z8sYVZFsm
+**Status: approved by Rich, 2026-12-23** (*"yes, please build with sub agents"*). The build plan is `plans/build-times.md`. **Built, and seen by Rich the same day:** *"these are great, please hand it over"*. What he saw: https://claude.ai/artifact/H2fafvDhuw7vtmT3CfmRVz Pictures: https://claude.ai/artifact/K4JzQVKv3RuS8z8sYVZFsm
 
 ## What Rich chose
 
@@ -11,7 +11,7 @@ So `ubc-choice` gets a setting, `layout`. The app keeps the same HTML and change
 | `layout` | What a person sees | Use it when |
 |---|---|---|
 | `tiles` | Every day open, in small tiles. On a laptop the days are side by side | People compare days. The first one to try |
-| `days` | One line for each day. A press opens its times. On a laptop the times are beside the days | There are very many times, or people know the day |
+| `days` | One line for each day. A press opens its times. On a laptop the times are beside their day, and push the next days down | There are very many times, or people know the day |
 | `sheet` | One line for each time, in the order of the day | Each time has its own place, person or number of places |
 
 With no `layout`, `ubc-choice` looks as it does in 0.1.0.
