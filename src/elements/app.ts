@@ -43,7 +43,7 @@ function landmark(part: Element, kind: string, name: string | null, slotted: Ele
  * @attr {"top" | "side"} layout - Where the links are. "side" puts them in a column on the left. The default is "top".
  * @attr {"name" | "person" | "end"} bar-place - Where the app's own thing is: beside the name, before the person, or last. On a phone it is always between the name and Menu. The default is "name".
  * @attr {"plain" | "filled" | "block"} bar-look - How the app's own thing looks: words after a thin line, a rounded shape, or a block as high as the bar. The default is "plain".
- * @attr {"over"} menu - How the menu opens on a phone. "over" opens it over the page, with the person last. It is the default.
+ * @attr {"over" | "push" | "full"} menu - How the menu opens on a phone. "over" opens it over the page, with the person last. "push" moves the page down, with the person first and the links in two columns. "full" fills the screen. The default is "over".
  * @attr {string} aside-name - The name of the aside, for a person who uses a screen reader. The default is "Details".
  * @slot - The content of the page.
  * @slot nav - Links to the main pages: `<a slot="nav" href="…">`. A group of links is one element that holds a heading and links: `<div slot="nav"><h2>…</h2><ul>…</ul></div>`. The link to this page gets `aria-current="page"`, unless the app sets `aria-current` on a link itself. A link with a hash, such as `/#grades`, never gets it: the app sets it.
@@ -64,7 +64,7 @@ export class UbcApp extends UbcElement {
   declare layout: 'top' | 'side' | null | undefined
   declare barPlace: 'name' | 'person' | 'end' | null | undefined
   declare barLook: 'plain' | 'filled' | 'block' | null | undefined
-  declare menu: 'over' | null | undefined
+  declare menu: 'over' | 'push' | 'full' | null | undefined
   declare asideName: Setting
   // The links in `nav` and the thing in `bar` belong to the page, so theme.css styles them.
   static styles = `
@@ -88,7 +88,7 @@ export class UbcApp extends UbcElement {
     }
     header > *, header .links, .thing, .person { min-inline-size: 0; max-inline-size: 100%; overflow-wrap: anywhere }
     nav:has(.thing) { display: contents } /* so the thing is a part of the line */
-    .name, .full { font-size: 1.25rem; font-weight: var(--ubc-heading-weight, 800); letter-spacing: var(--ubc-subheading-letter-spacing, -0.01em) }
+    .name, .title, .full { font-size: 1.25rem; font-weight: var(--ubc-heading-weight, 800); letter-spacing: var(--ubc-subheading-letter-spacing, -0.01em) }
     .links, .who { display: flex; flex-wrap: wrap; align-items: center; column-gap: 1.5rem }
     .who { margin-inline-start: auto }
     .thing { display: flex; align-items: center; align-self: stretch; gap: 0.5rem }
@@ -97,7 +97,7 @@ export class UbcApp extends UbcElement {
     :host([bar-look="block"]) header { row-gap: var(--ubc-space-2) } /* the block covers the space above and below its line */
     a { display: inline-flex; align-items: center; min-block-size: 2.75rem; color: inherit; text-underline-offset: 0.3em }
     a:hover { text-decoration-thickness: 2px }
-    header :focus-visible, .skip { outline-color: var(--ubc-header-text, light-dark(var(--ubc-color-page), var(--ubc-color-text))) }
+    header :focus-visible, .skip { outline-color: currentColor }
 
     .skip { position: absolute; z-index: 1; inset-block-start: 0.5rem; inset-inline-start: 0.5rem; padding-inline: 1rem; font-weight: 700 }
     .skip:not(:focus) { inline-size: 1px; block-size: 1px; min-block-size: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
@@ -128,7 +128,10 @@ export class UbcApp extends UbcElement {
     :host(:state(bar)) .at-person { order: 0 }
     :host(:state(bar)) .at-end { order: 1 }
     :host(:state(bar)) button { position: absolute }
-    :host(:state(bar)) slot:not([hidden]) + .who { margin-inline-start: 0.5rem } /* 2rem in all, as when it is not in the menu */
+    :host(:state(bar)) .links:has(slot:not([hidden])) .who { margin-inline: 0.5rem 0 } /* 2rem in all, as when it is not in the menu */
+    /* The dialog can hold the links while the element measures. Then they are in the line, as if there is no dialog. */
+    :host(:state(bar)) dialog:has(.links) { display: contents; inline-size: max-content; max-inline-size: none }
+    :host(:state(bar)) dialog > :not(.links) { display: none }
 
     /* In a column on the left. The words of the name, of the links and of the headings start at the same place. */
     :host(:state(column)) header { padding-inline: 1.5rem }
@@ -185,7 +188,7 @@ export class UbcApp extends UbcElement {
       cursor: pointer;
     }
     button:hover { text-decoration: underline; text-underline-offset: 0.3em }
-    .lines { position: relative; inline-size: 1.25rem; block-size: 0.875rem }
+    .lines { flex: none; position: relative; inline-size: 1.25rem; block-size: 0.875rem }
     .lines::before, .lines::after { content: ""; position: absolute; inset-inline: 0; border-block-start: 2px solid }
     .lines::before { inset-block: 0; border-block-end: 2px solid }
     .lines::after { inset-block-start: calc(50% - 1px) }
@@ -193,21 +196,33 @@ export class UbcApp extends UbcElement {
     [aria-expanded="true"] .lines::after { rotate: -45deg }
 
     /* The phone's bar: one line, with the name, the thing and the button. The name gives way first. */
-    :host(:state(phone)) header { flex-wrap: nowrap; column-gap: 1rem; min-block-size: var(--ubc-header-height, 3.5rem); padding-block: 0.375rem }
-    :host(:state(phone)) .name { font-size: 1.125rem }
-    :host(:state(phone)) :is(.thing, .who, nav) { flex: none }
-    :host(:state(phone)) :is(nav, button) { margin-inline-start: auto }
-    :host(:state(phone):state(menu)) .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+    :host(:state(phone)) header { display: grid; grid-template: minmax(calc(var(--ubc-header-height, 3.5rem) - 0.75rem), auto) / minmax(0, max-content) max-content 1fr; column-gap: 0; min-block-size: 0; padding-block: 0.375rem }
+    :host(:state(phone)) nav { display: contents }
+    :host(:state(phone)) :is(.name, .title) { font-size: 1.125rem }
+    :host(:state(phone)) :is(.thing, header > .who, nav > button) { margin-inline-start: 1rem }
+    :host(:state(phone)) :is(header > .who, nav > button) { grid-area: 1 / 3; justify-self: end; min-inline-size: auto; white-space: nowrap }
+    :host(:state(phone)) .thing { grid-area: 1 / 2 }
+    :host(:state(phone):state(menu)) .name, .title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
     /* The thing is on a second line, because the name had no room. */
-    :host(:state(phone)) .two { flex-wrap: wrap }
-    .two .name { flex: 1 }
-    :host(:state(phone)) .two .thing { order: 1; flex: 0 1 100% }
+    :host(:state(phone)) .two .thing { grid-area: 2 / 1 / auto / -1; margin: 0 }
 
-    /* The phone's menu: the full name, the links, the person. */
+    /* The phone's menus. Each holds the full name, the links and the person. */
     :host(:state(phone)) .links { inline-size: 100%; border: solid color-mix(in srgb, currentColor 35%, transparent); border-width: 1px 0; box-shadow: 0 1rem 1rem #0004 }
     .full { padding-block: 0.75rem 0.5rem }
-    .links .who { justify-content: space-between }
-    :host(:state(phone)) slot:not([hidden]) + .who { margin-block-start: 0.5rem; padding-block-start: 0.5rem; border-block-start: 1px solid color-mix(in srgb, currentColor 35%, transparent) }
+    .links .who { justify-content: space-between; border: 0 solid color-mix(in srgb, currentColor 35%, transparent) }
+    :host(:state(phone)) slot:not([hidden]) + .who { margin-block-start: 0.5rem; padding-block-start: 0.5rem; border-block-start-width: 1px }
+    .count { font-weight: 400 }
+    button span { pointer-events: none }
+    /* The bar grows, and the page moves down. A link has a half of the line, or all of it when a word needs that. */
+    :host(:state(phone)) .is-push { grid-column: 1 / -1; position: static; border: 0; padding: 0; box-shadow: none }
+    :host(:state(phone)) .is-push slot { display: flex; flex-wrap: wrap; column-gap: 1.25rem; overflow-wrap: break-word }
+    :host(:state(phone)) .is-push .who { margin-block-end: 0.5rem; padding-block-end: 0.25rem; border-block-end-width: 1px }
+    /* The full screen, in the colours of the page. */
+    dialog { box-sizing: border-box; inline-size: 100%; max-inline-size: 100%; block-size: 100%; max-block-size: 100%; margin: 0; padding: 0.375rem 1.25rem 1rem; border: 0; background: var(--ubc-color-page); color: var(--ubc-color-text); overscroll-behavior: contain }
+    dialog[open] { display: grid; grid-template: auto 1fr / minmax(0, 1fr) auto; column-gap: 1rem; align-items: center }
+    :host(:state(phone)) dialog .links { grid-column: 1 / -1; align-self: stretch; display: flex; flex-flow: column; align-items: stretch; position: static; border: 0; padding: 0; box-shadow: none }
+    dialog .full { font-size: 1.75rem }
+    :host(:state(phone)) dialog .links > .who { margin: auto 0 0 }
 
     /* Paper leaves out the background, and light words would be a pale grey. */
     @media print { header { border-block-end: 1px solid var(--ubc-color-line); background: none; color: var(--ubc-color-text) } }
@@ -225,6 +240,11 @@ export class UbcApp extends UbcElement {
   #list = document.createElement('div')
   #links = Object.assign(document.createElement('slot'), { name: 'nav' })
   #full = Object.assign(document.createElement('div'), { className: 'full', ariaHidden: 'true' }) // the name in the bar has all its words for a screen reader
+  /** The menu that fills the screen. It holds `#list` only when menu="full", on a phone. */
+  #dialog = document.createElement('dialog')
+  #title = Object.assign(document.createElement('span'), { className: 'title' })
+  #close = Object.assign(document.createElement('button'), { type: 'button', lang: 'en', ariaExpanded: 'true' }) // so its lines are a cross
+  #count = Object.assign(document.createElement('span'), { className: 'count' })
   #person = document.createElement('span')
   #sign = document.createElement('a')
   #frame = document.createElement('div')
@@ -257,17 +277,27 @@ export class UbcApp extends UbcElement {
       this.#content.focus()
     })
     const slot = document.createElement('slot')
-    const lines = Object.assign(document.createElement('span'), { className: 'lines', ariaHidden: 'true' })
+    const lines = () => Object.assign(document.createElement('span'), { className: 'lines', ariaHidden: 'true' })
+    const word = document.createElement('span')
+    word.append('Menu', this.#count)
     this.#button.type = 'button'
     this.#button.lang = this.#sign.lang = 'en'
     this.#button.ariaExpanded = 'false'
-    this.#button.append(lines, 'Menu')
+    this.#button.append(lines(), word)
     this.#button.setAttribute('aria-controls', 'links')
     this.#button.addEventListener('click', () => this.#openMenu(!this.#open))
     this.#list.id = this.#list.className = 'links'
     this.#list.append(this.#full, this.#links)
     this.#list.addEventListener('click', (event) => {
       if (event.composedPath().some((each) => each instanceof HTMLAnchorElement)) this.#closeAndFocusButton()
+    })
+    this.#close.append(lines(), 'Close')
+    this.#close.addEventListener('click', () => this.#closeAndFocusButton())
+    this.#dialog.ariaLabel = 'Menu'
+    this.#dialog.append(this.#title, this.#close)
+    this.#dialog.addEventListener('cancel', (event) => { // the Back button of a phone
+      event.preventDefault()
+      this.#closeAndFocusButton()
     })
     this.#nav.append(this.#button, this.#list)
 
@@ -348,20 +378,27 @@ export class UbcApp extends UbcElement {
     landmark(this.#footer, 'contentinfo', null, below)
     mainUnlessThePageHasOne(this.#content)
 
-    this.#thing.hidden = !this.#inBar.assignedElements().some((each) => !(each as HTMLElement).hidden)
+    this.#thing.hidden = !this.#inBar.assignedElements().some((each) => !each.matches('[hidden], :is(b, p, span, strong):empty'))
     const side = this.#choice('layout', 'top', 'side') === 'side'
     const at = this.#choice('bar-place', 'name', 'person', 'end')
     this.#choice('bar-look', 'plain', 'filled', 'block') // theme.css reads it
-    this.#choice('menu', 'over')
+    const menu = this.#choice('menu', 'over', 'push', 'full')
     // While the element measures, the open menu is out of its place. The page keeps its height, so the browser does not scroll it.
     if (this.#open) {
       const frame = this.#frame.getBoundingClientRect()
+      this.#header.style.minBlockSize = `${this.#header.offsetHeight}px` // or Firefox scrolls when "push" is out of its place
       this.#frame.style.minBlockSize = `${Math.max(frame.bottom, this.#list.getBoundingClientRect().bottom) - frame.top}px`
     }
+    const scrolled = this.#dialog.scrollTop
     this.#thing.className = `thing at-${at}`
+    this.#header.className = '' // the last drawing must not change what this one measures
     const [place, isPhone] = this.#choose(side, seen, Boolean(person), Boolean(address))
-    this.#put(place, isPhone, at === 'end', seen)
+    this.#isMovingFocus = true
+    this.#put(place, isPhone, at === 'end', seen, menu)
     this.#keepFocus(focus, seen)
+    this.#isMovingFocus = false
+    this.#dialog.scrollTop = scrolled
+    this.#header.style.minBlockSize = ''
     this.#frame.style.minBlockSize = ''
     this.#showMarkInColumn(links)
   }
@@ -385,10 +422,13 @@ export class UbcApp extends UbcElement {
     const room = this.#header.clientWidth - missing
     const isSmall = room < 48 * rem()
     const hasLinks = links.length > 0
-    this.#who.hidden = isSmall && !isSignedIn && !hasSign
+    this.#who.hidden = (isSmall || !this.#thing.hidden) && !isSignedIn && !hasSign
     if (side && hasLinks && room >= this.#room.offsetWidth) return ['column', false]
     if (this.#nav.parentElement !== this.#header) this.#name.after(this.#nav)
-    if (!isSmall) this.#putWho(this.#header)
+    if (!isSmall) {
+      this.#putWho(this.#header)
+      if (this.#list.parentElement !== this.#nav) this.#nav.append(this.#list)
+    }
     if (side && hasLinks) return ['menu', isSmall]
     if (isSmall) {
       const isPhone = room < 30 * rem() || this.#linesAsBar(links) > 1
@@ -404,14 +444,17 @@ export class UbcApp extends UbcElement {
   #linesAsBar(links: HTMLAnchorElement[], onlyLinks = false): number {
     this.#show('bar', false)
     this.#full.hidden = true
-    this.#list.hidden = false
-    this.#nav.hidden = !links.length && this.#who.parentElement !== this.#list
-    const end = this.#name.offsetTop + this.#name.offsetHeight - 1
-    const isBelowName = (part: HTMLElement) => part.offsetTop >= end // a hidden part is at 0
-    if (!onlyLinks) return [this.#thing, this.#list, this.#who].some(isBelowName) ? 2 : 1
+    this.#list.hidden = !links.length && this.#who.parentElement !== this.#list
+    this.#nav.hidden = this.#list.hidden && !this.#nav.contains(this.#thing)
+    // An open dialog is never in the line, so the nav has the width of its links.
+    const isModal = this.#dialog.open
+    this.#nav.style.inlineSize = isModal ? `${this.#list.getBoundingClientRect().width}px` : ''
+    if (!onlyLinks) return [this.#thing, isModal ? this.#nav : this.#list, this.#who].some(this.#isBelowName) ? 2 : 1
     const line = Math.min(...links.map((link) => link.getBoundingClientRect().height).filter((height) => height > 0))
-    return Math.round(this.#list.getBoundingClientRect().height / line) + Number(isBelowName(this.#list))
+    return Math.round(this.#list.getBoundingClientRect().height / line) + Number(this.#isBelowName(this.#list))
   }
+
+  #isBelowName = (part: HTMLElement) => part.offsetTop >= this.#name.offsetTop + this.#name.offsetHeight - 1 // a hidden part is at 0
 
   #show(place: Place, isPhone: boolean): void {
     for (const each of places) this.#states[each === place ? 'add' : 'delete'](each)
@@ -426,7 +469,7 @@ export class UbcApp extends UbcElement {
    * next. It cannot when a person has scrolled away from the focus. In a column the links stay in view while a person reads
    * further down, so there it cannot either. */
   #focusInHeader(links: HTMLAnchorElement[]): Focus | undefined {
-    const part = [this.#button, this.#sign].find((each) => each === this.shadowRoot.activeElement) ?? links.find((each) => each === document.activeElement)
+    const part = [this.#button, this.#close, this.#sign].find((each) => each === this.shadowRoot.activeElement) ?? links.find((each) => each === document.activeElement)
     if (!part) return undefined
     const { top, bottom } = part.getBoundingClientRect()
     return { part, canScroll: bottom > 0 && top < innerHeight && this.#nav.parentElement === this.#header }
@@ -435,45 +478,59 @@ export class UbcApp extends UbcElement {
   /** The focus stays on its part. When that part does not show now, the focus goes to the button, or to the first link. */
   #keepFocus(focus: Focus | undefined, links: HTMLAnchorElement[]): void {
     if (!focus) return
-    const next = focus.part.checkVisibility() ? focus.part : this.#button.hidden ? links[0] ?? this.#sign : this.#button
+    const next = focus.part.checkVisibility() ? focus.part : this.#dialog.open ? this.#close : this.#button.hidden ? links[0] ?? this.#sign : this.#button
     if (next === this.shadowRoot.activeElement || next === document.activeElement) return
-    this.#isMovingFocus = true
     next.focus({ preventScroll: !focus.canScroll })
-    this.#isMovingFocus = false
   }
 
   /** Puts the parts in their place. Their order is the order that a person sees, so the Tab key follows it. */
-  #put(place: Place, isPhone: boolean, isAtEnd: boolean, links: HTMLAnchorElement[]): void {
+  #put(place: Place, isPhone: boolean, isAtEnd: boolean, links: HTMLAnchorElement[], menu: string): void {
     const isMenu = place === 'menu'
     if (!isMenu) this.#openMenu(false)
-    this.#nav.hidden = !isMenu && links.length === 0
+    this.#nav.hidden = false // the thing can be in it still
     this.#button.hidden = !isMenu
-    this.#list.hidden = isMenu && !this.#open
-    this.#putWho(isMenu && isPhone ? this.#list : this.#header)
+    const inPhone = isMenu && isPhone ? menu : '' // which of the phone's menus
+    const isFull = inPhone === 'full'
+    this.#list.className = `links is-${inPhone}`
+    setText(this.#count, inPhone === 'push' && links.length ? ` (${links.length})` : '')
+    this.#nav.style.inlineSize = ''
+    this.#putWho(inPhone ? this.#list : this.#header)
+    if (inPhone) arrange(this.#list, inPhone === 'push' ? [this.#full, this.#who, this.#links] : [this.#full, this.#links, this.#who])
 
     let isLast = isAtEnd
-    this.#header.className = ''
     if (isPhone) {
       this.#thing.className = 'thing'
       this.#show('menu', true) // the name is on one line, so it shows how much of it has room
-      isLast = !this.#thing.hidden && this.#isNameCut() && this.#name.clientWidth < 3 * rem()
-      if (isLast) {
-        this.#header.className = 'two'
-        this.warn('has too little room for the thing in its bar slot, so the bar has a second line. Put something shorter there.')
-      }
+      isLast = !this.#thing.hidden && this.#isNameCut() && this.#name.clientWidth < (isMenu ? 3 : 8) * rem()
+      if (isLast) this.#header.className = 'two'
     }
-    this.#full.hidden = !(isPhone && isMenu && this.#isNameCut())
+    this.#full.hidden = !(isFull || (inPhone && this.#isNameCut()))
     setText(this.#full, this.#full.hidden ? '' : this.#name.textContent) // else a test of the app finds the name twice
     this.#show(place, isPhone)
+    this.#nav.hidden = !isMenu && !links.length
 
     // The menu opens below the whole bar. So a thing after the button is between the button and the list.
     const [thing, nav, who] = [this.#thing, this.#nav, this.#who]
-    const isInNav = isMenu && isLast
+    const isInNav = isMenu && isLast && !isFull
     const rest = place === 'column' ? [who] : !isMenu ? [nav, who] : isPhone ? [nav] : [who, nav]
     if (!isInNav) rest.splice(isLast ? rest.length : thing.classList.contains('at-person') ? rest.indexOf(who) : 0, 0, thing)
-    arrange(nav, isInNav ? [this.#button, thing, this.#list] : [this.#button, this.#list])
+    setText(this.#title, isFull ? this.#name.textContent : '')
+    if (isFull) arrange(this.#dialog, [this.#title, this.#close, this.#list])
+    arrange(nav, isFull ? [this.#button, this.#dialog] : isInNav ? [this.#button, thing, this.#list] : [this.#button, this.#list])
     arrange(this.#header, [this.#name, ...rest])
     if (place === 'column') arrange(this.#body, [nav, this.#body.lastElementChild!])
+    this.#showList(isMenu)
+    if (!isFull) this.#dialog.remove() // a page without it has one button in its header, as a test of the app expects
+    if (this.#isBelowName(thing)) this.warn('has too little room for the thing in its bar slot, so the bar has a second line. Put something shorter there.')
+  }
+
+  /** Shows or hides the list. A dialog that a move took out of the page is not modal any more, so it opens again. */
+  #showList(isMenu = true): void {
+    this.#list.hidden = isMenu && !this.#open
+    const isModal = Boolean(this.#open) && this.#list.parentElement === this.#dialog
+    if (isModal && this.#dialog.matches(':modal')) return
+    this.#dialog.close()
+    if (isModal) this.#dialog.showModal()
   }
 
   #isNameCut(): boolean {
@@ -493,23 +550,28 @@ export class UbcApp extends UbcElement {
   #openMenu(open: boolean): void {
     this.#button.ariaExpanded = String(open)
     if (open === Boolean(this.#open)) return
-    this.#list.hidden = !open
     this.#open?.abort()
     this.#open = open ? new AbortController() : undefined
+    this.#showList()
     if (!this.#open) return
     const listening = { signal: this.#open.signal, capture: true }
-    const closeOutside = (event: Event) => { if (!this.#isMovingFocus && !event.composedPath().includes(this.#nav)) this.#openMenu(false) }
-    // A finger that scrolls the page sends no pointerup, so the menu stays open then.
-    document.addEventListener('pointerup', closeOutside, listening)
-    // The open menu covers the content, so it closes when the focus goes there. A move inside this element shows only at its root.
+    // The open menu covers the content, so it closes when the focus goes there. But "push" covers nothing, and the page moves when
+    // it closes. So it waits until the press or the key has done its work: else a finger could press what moved under it.
+    // A finger that scrolls the page sends no pointerup and no click, so the menu stays open then.
+    const closeOutside = (event: Event) => {
+      const isLate = event.type === 'click' || event.type === 'keyup'
+      if (!this.#isMovingFocus && isLate === this.#list.matches('.is-push') && !event.composedPath().includes(this.#nav)) this.#openMenu(false)
+    }
+    for (const name of ['pointerup', 'click', 'keyup']) document.addEventListener(name, closeOutside, listening)
+    // A move inside this element shows only at its root.
     for (const each of [document, this.shadowRoot]) each.addEventListener('focusin', closeOutside, listening)
     document.addEventListener('keydown', (event) => { if (event.key === 'Escape') this.#closeAndFocusButton() }, listening)
   }
 
   #closeAndFocusButton(): void {
     if (!this.#open) return
-    this.#button.focus() // first, so the focus is never on a hidden link
-    this.#openMenu(false)
+    this.#openMenu(false) // first, because nothing behind an open dialog takes the focus
+    this.#button.focus()
   }
 
   #mark(links: HTMLAnchorElement[]): void {

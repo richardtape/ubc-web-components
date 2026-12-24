@@ -24,6 +24,7 @@ const things = {
   form: '<form slot="bar"><button>End session</button></form>',
 }
 const code = things.words
+const tooLong = '63 of 104 people have answered so far'
 /** Opens a page with this app in it. */
 const show = async (page: Page, width: number, { name = 'Live poll', person = '', links = 2, thing = '', settings = '', signIn = true }: App, height = 900) => {
   await visit(page, signedIn, width, height)
@@ -132,6 +133,7 @@ test.describe('which bar', () => {
       const drawn = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done)))
       const boxes = apps.map((html) => {
         const frame = document.createElement('iframe')
+        frame.height = '60' // WebKit draws only the ones in view
         document.body.append(frame)
         return { html, frame, up: [] as string[], down: [] as string[] }
       })
@@ -155,13 +157,41 @@ test.describe('which bar', () => {
       await look('up')
       await look('down')
       return boxes.map(({ up, down }) => ({ up, down: down.reverse() }))
-    }, [[2, 'Ada Lee'], [5, 'Ada Lee'], [9, 'Ada Lee'], [0, 'Maximiliana Konstantinopoulou'], [3, '']].map(([links, person]) =>
-      `<ubc-app name="Climate and society" person="${person}" sign-in="/in" sign-out="/out"><b slot="bar">87DDD381</b>${'<a slot="nav" href="/x">Page</a>'.repeat(links as number)}<h1>One</h1></ubc-app>`))
+    }, [[2, 'Ada Lee'], [5, 'Ada Lee'], [9, 'Ada Lee'], [0, 'Maximiliana Konstantinopoulou'], [3, ''], [1, '', tooLong], [0, '', tooLong], [2, 'Ada Lee', tooLong]].map(([links, person, thing]) =>
+      `<ubc-app name="${thing ? long : 'Climate and society'}" person="${person}" sign-in="/in" sign-out="/out"><b slot="bar">${thing ?? '87DDD381'}</b>${'<a slot="nav" href="/x">Page</a>'.repeat(links as number)}<h1>One</h1></ubc-app>`))
     for (const { up, down } of found) {
       expect(down).toEqual(up)
       const phone = up.map((each) => each.includes('phone'))
       expect(phone.filter((each, i) => i > 0 && each !== phone[i - 1]), 'changes').toEqual([false])
     }
+    said = said.filter((each) => !each.includes('too little room'))
+  })
+
+  test('a long thing: at every width from 480 to 767 px the header is drawn once, and then rests', async ({ page }) => {
+    test.setTimeout(120_000)
+    for (const menu of ['over', 'push', 'full']) {
+      await show(page, 480, { name: long, links: 1, signIn: false, thing: `<span slot="bar">${tooLong}</span>`, settings: `menu="${menu}"` })
+      for (const open of [false, true]) {
+        const restless: number[] = []
+        for (let width = 480; width < 768; width += open ? 9 : 4) {
+          await resize(page, width)
+          if (open && await page.locator('ubc-app header nav > button[aria-expanded="false"]').isVisible()) await page.locator('ubc-app header nav > button').click({ force: true })
+          await settle(page)
+          const changes = await app(page).evaluate(async (el) => {
+            let count = 0
+            const observer = new MutationObserver((records) => { count += records.length })
+            observer.observe(el.shadowRoot!, { subtree: true, childList: true, attributes: true, characterData: true })
+            for (let i = 0; i < 4; i++) await new Promise((done) => requestAnimationFrame(done))
+            observer.disconnect()
+            return count
+          })
+          if (changes) restless.push(width)
+        }
+        expect(restless, `${menu} ${open}`).toEqual([])
+      }
+    }
+    expect(said.length).toBe(3)
+    said = said.filter((each) => !each.includes('too little room'))
   })
 })
 
@@ -246,6 +276,30 @@ test.describe('the phone’s bar', () => {
     said = []
   })
 
+  test('with no Menu the name keeps 8rem, so it is not a narrow column', async ({ page }) => {
+    await show(page, 320, { name: long, links: 0, thing: code })
+    expect(await seen(page)).toBe('name sign thing')
+    expect((await header(page)).height).toBeLessThan(110)
+    said = said.filter((each) => !each.includes('too little room'))
+  })
+
+  test('no wrong frame when the person goes while the thing is on the second line', async ({ page }) => {
+    await show(page, 320, { name: long, links: 0, person: 'Ada Lee', thing: `<span slot="bar">${tooLong}</span>` })
+    expect(await seen(page)).toBe('name menu thing')
+    const heights = await app(page).evaluate(async (el) => {
+      const header = el.shadowRoot!.querySelector('header')!
+      el.setAttribute('person', '')
+      const all: number[] = []
+      for (let i = 0; i < 5; i++) {
+        await new Promise((done) => requestAnimationFrame(() => setTimeout(done)))
+        all.push(header.getBoundingClientRect().height)
+      }
+      return all
+    })
+    expect(new Set(heights).size, `${heights}`).toBe(1)
+    said = said.filter((each) => !each.includes('too little room'))
+  })
+
   test('a very long name, person and thing, with no space, stay in view at 320 px', async ({ page }) => {
     for (const links of [0, 2])
       for (const person of ['', 'm'.repeat(2000)]) {
@@ -318,6 +372,36 @@ test.describe('on a laptop', () => {
     expect(await bar(page)).toEqual(before)
   })
 
+  test('too much in the bar warns here too, once', async ({ page }) => {
+    for (const settings of ['', 'layout="side"']) {
+      await show(page, 1280, { person: 'Ada Lee', thing: `<span slot="bar">${'A very long thing for this bar. '.repeat(6)}</span>`, settings })
+      await set(page, (el) => el.setAttribute('person', 'Sam'))
+      expect(said).toHaveLength(1)
+      expect(said[0]).toContain('too little room for the thing in its bar slot')
+      said = []
+    }
+    await show(page, 800, { person: 'Ada Lee', links: 5, thing: code })
+  })
+
+  test('with nobody there, a thing before the person or last is at the right edge', async ({ page }) => {
+    for (const place of ['person', 'end'])
+      for (const width of [1280, 600]) {
+        await show(page, width, { signIn: false, thing: code, settings: `bar-place="${place}"` })
+        expect((await bar(page)).at(-1), place).toMatchObject({ what: 'thing', right: expect.closeTo(width === 1280 ? 1152 : 580, 1) })
+      }
+  })
+
+  test('a thing whose words the app cleared takes no room, and shows again', async ({ page }) => {
+    await show(page, 1280, { person: 'Ada Lee' })
+    const before = await bar(page)
+    await set(page, (el) => el.insertAdjacentHTML('beforeend', '<span slot="bar"></span>'))
+    expect(await bar(page)).toEqual(before)
+    await set(page, (el) => { el.querySelector('[slot="bar"]')!.textContent = 'Live' })
+    expect(await seen(page)).toBe('name thing links person sign')
+    await set(page, (el) => { el.querySelector('[slot="bar"]')!.textContent = '' })
+    expect(await bar(page)).toEqual(before)
+  })
+
   for (const [look, colorScheme] of ['plain', 'filled', 'block'].flatMap((look) => [[look, 'light'], [look, 'dark']] as [string, 'light' | 'dark'][]))
     test(`bar-look="${look}" has clear words, a clear focus ring and 44 px to press, ${colorScheme}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme })
@@ -380,7 +464,7 @@ test.describe('on a laptop', () => {
     await show(page, 1280, { person: 'Ada Lee', thing: code, settings: 'bar-place="left" bar-look="round" menu="under"' })
     expect(await seen(page)).toBe('name thing links person sign')
     expect(said).toHaveLength(3)
-    for (const [i, words] of ['bar-place is "name" or "person" or "end".', 'bar-look is "plain" or "filled" or "block".', 'menu is "over".'].entries()) expect(said[i]).toContain(words)
+    for (const [i, words] of ['bar-place is "name" or "person" or "end".', 'bar-look is "plain" or "filled" or "block".', 'menu is "over" or "push" or "full".'].entries()) expect(said[i]).toContain(words)
     said = []
   })
 })

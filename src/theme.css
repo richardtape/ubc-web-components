@@ -529,6 +529,28 @@ An element sets these values for the elements inside it. Read them, and do not s
   :is(ubc-app:defined > a[slot="nav"], ubc-app:defined > [slot="nav"] a):focus-visible { outline-color: var(--ubc-header-text, light-dark(var(--ubc-color-page), var(--ubc-color-text))) }
   :is(ubc-app > a[slot="nav"], ubc-app > [slot] a)[aria-current]:not([aria-current="false"]) { font-weight: 800; text-decoration-thickness: 4px }
 
+  /* The links in the phone's menu. "push": each has a half of the line, or all of it when a word needs that. */
+  :is(ubc-app[menu="push"]:state(phone) > a[slot="nav"], ubc-app[menu="push"]:state(phone) > [slot="nav"] :is(a, li)) { flex: 1 1 calc(50% - 0.625rem) }
+  :is(ubc-app[menu="push"]:state(phone) > a[slot="nav"], ubc-app[menu="push"]:state(phone) > [slot="nav"] a) { display: block; padding-block: calc(1.375rem - 0.625em) } /* a block breaks a word only when it is longer than a line */
+  ubc-app[menu="push"]:state(phone) > [slot="nav"]:not(a), ubc-app[menu="push"]:state(phone) > [slot="nav"] :is(ul, ol) { flex: 1 1 100%; display: flex; flex-wrap: wrap; column-gap: 1.25rem }
+  ubc-app[menu="push"]:state(phone) > [slot="nav"] :is(h2, h3) { flex: 1 1 100% }
+  /* "full": large links in the colours of the page, with a line below each. */
+  :is(ubc-app[menu="full"]:state(phone) > a[slot="nav"], ubc-app[menu="full"]:state(phone) > [slot="nav"] a) {
+    min-block-size: 3rem;
+    border-block-end: 1px solid var(--ubc-color-line);
+    font-size: 1.25rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  :is(ubc-app[menu="full"]:state(phone) > a[slot="nav"], ubc-app[menu="full"]:state(phone) > [slot="nav"] a)[aria-current]:not([aria-current="false"])::after {
+    content: "You are here" / ""; /* a screen reader says "current page" */
+    margin-inline-start: auto;
+    padding-inline-start: 1rem;
+    font-size: 1rem;
+    font-weight: 400;
+  }
+  :is(ubc-app[menu="full"]:state(phone) > a[slot="nav"], ubc-app[menu="full"]:state(phone) > [slot="nav"] a):focus-visible { outline-color: currentColor }
+
   /* The app's own thing in the header of ubc-app: words, a link or a button. */
   ubc-app:defined > [slot="bar"] { max-inline-size: 100%; margin: 0; font-weight: 700 }
   ubc-app:defined > :is(a, button)[slot="bar"], ubc-app:defined > [slot="bar"] :is(a, button) {
