@@ -38,7 +38,7 @@ A clock for a class activity or a quiz, fair to everyone. The moment that matter
 ## How a developer uses it
 ```html
 <ubc-stage>
-  <ubc-timer slot="timer" ends="2027-01-14T19:05:00Z" now="2027-01-14T19:00:00Z" total="300"><p>Talk until 11:05.</p></ubc-timer>
+  <ubc-timer slot="timer" ends="2027-01-14T18:05:00Z" now="2027-01-14T18:00:00Z" total="300"><p>Talk until 11:05.</p></ubc-timer>
   <h1 slot="title">Why can a warmer ocean hold less carbon dioxide?</h1>
 </ubc-stage>
 ```
