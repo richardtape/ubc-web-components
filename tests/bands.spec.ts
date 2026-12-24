@@ -505,3 +505,22 @@ test('paper has dark words and no wide parts, and forced colours have no picture
   await open(page, plain)
   expect(await page.locator('#first').evaluate((el) => getComputedStyle(el).borderImageSource)).toBe('none')
 })
+
+test('the two examples do not scroll sideways, also with 200% text, and their buttons are in line', async ({ page }) => {
+  for (const path of ['examples/app/bands.html', 'examples/app/run.html'])
+    for (const css of ['', ':root { font-size: 200% }']) {
+      await visit(page, path, 1280)
+      await adjust(page, css)
+      for (const width of widths) {
+        await resize(page, width)
+        expect((await pageScroll(page))[0], `${path} ${css} ${width}`).toBe(0)
+      }
+    }
+  said = [] // with 200% text the bar of run.html has a second line, and says so
+  await visit(page, 'examples/app/bands.html', 1280)
+  const bottom = async (part: string) => { const box = (await page.locator(part).boundingBox())!; return box.y + box.height }
+  near(await bottom('.welcome input'), await bottom('.welcome button'), 'Join')
+  await visit(page, 'examples/app/run.html', 1280)
+  const last = (await page.locator('.next button').last().boundingBox())!
+  near(last.x + last.width, 1152, 'the last button ends with the column')
+})
