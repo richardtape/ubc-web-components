@@ -123,7 +123,12 @@ function assemble(kind: Kind, drawing: Drawing, options: Options, number: string
   const words = drawing.words ?? ''
   if (options.brief) {
     if (!describe) warnings.push('has no describe, so a screen reader reads the whole list. Write a short describe="…".')
-    if (kind === 'molecule') return { html: aroundMolecule(picture, drawing, options, given, escape(describe), ''), warnings }
+    if (kind === 'molecule') {
+      // The note could be the answer to a question, and only a screen reader would say it. So it is for the developer here.
+      const note = clean(drawing.note, longestWords)
+      if (note && !warnings.some((each) => clean(each, longestWords) === note)) warnings.push(note)
+      return { html: aroundMolecule(picture, drawing, options, given, escape(describe), ''), warnings }
+    }
     return { html: `${picture}<div class="ubc-voice">${describe ? escape(describe) : words}</div>`, warnings }
   }
   const list = words && `<details ${kind === 'molecule' ? listOfMolecule(drawing, options) : 'class="ubc-words"'}><summary><span lang="en">Read as text:</span> ${name}</summary>`
@@ -144,7 +149,7 @@ function aroundMolecule(picture: string, drawing: Drawing, options: Options, giv
   const side = (caption && `<p class="ubc-caption">${caption}</p>`) + (shows.describe && describe ? `<p class="ubc-describe">${describe}</p>` : '')
     + (brief ? '' : (note && `<p class="ubc-note" lang="en">${note}</p>`) + list)
   // What people do not see here, a screen reader still says. What they see, it says once.
-  const voice = [!shows.describe && describe, brief && !describe && drawing.words, brief && note && `<span lang="en">${note}</span>`].filter(Boolean).join(' ')
+  const voice = [!shows.describe && describe, brief && !describe && drawing.words].filter(Boolean).join(' ')
   return `<div class="ubc-molecule-all"><div class="ubc-scroll">${picture}</div>${side && `<div class="ubc-side">${side}</div>`}${voice && `<div class="ubc-voice">${voice}</div>`}</div>`
 }
 /** The attributes of its list. A page can have its look from an element around it, which nobody knows here. So a short list has a class, and the element opens it. */

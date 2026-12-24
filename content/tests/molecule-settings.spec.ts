@@ -54,16 +54,26 @@ test.describe('on a server', () => {
     ['caption="formula"', { ...given, caption: 'formula' }, all, whole(`<p class="ubc-caption">${sum}</p>${note}${details(' ubc-short"')}`, 'In wine.')],
     ['caption="describe"', { ...given, caption: 'describe' }, all, whole(`${words}${note}${details(' ubc-short"')}`)],
     ['caption="none"', { name: 'Ethanol', caption: 'none' }, { ...all, note: '' }, whole(details(' ubc-short"'))],
-    ['brief', { ...given, brief: true }, all, whole('', 'In wine. <span lang="en">Carbon 2 has 5 bonds. That is not usual.</span>')],
+    ['brief', { ...given, brief: true }, all, whole('', 'In wine.')],
     ['brief, no note', { ...given, brief: true }, { ...all, note: undefined }, whole('', 'In wine.')],
-    ['brief, no describe', { name: 'Ethanol', brief: true }, all, whole('', `${list} <span lang="en">Carbon 2 has 5 bonds. That is not usual.</span>`)],
-    ['brief with a caption', { ...given, brief: true, caption: 'name formula' }, all, whole(`<p class="ubc-caption">${name} ${sum}</p>`, 'In wine. <span lang="en">Carbon 2 has 5 bonds. That is not usual.</span>')],
+    ['brief, no describe', { name: 'Ethanol', brief: true }, all, whole('', `${list}`)],
+    ['brief with a caption', { ...given, brief: true, caption: 'name formula' }, all, whole(`<p class="ubc-caption">${name} ${sum}</p>`, 'In wine.')],
     ['brief, and people see describe: nobody hears it twice', { ...given, brief: true, caption: 'describe' }, { ...all, note: '' }, whole(words)],
   ] as const) test(`the HTML is the one of the contract: ${title}`, async () => {
     const made = await draw('molecule', facts(more), options)
     expect(made.html).toBe(html)
     expect(notAllowed(made.html, 'molecule')).toEqual([])
     expect(made.ok).toBe(true)
+  })
+
+  test('with brief, only the developer learns of the note, and once', async () => {
+    for (const warnings of [undefined, [all.note], [` ${all.note} `]]) {
+      const made = await draw('molecule', facts({ ...all, warnings }), { ...given, brief: true, caption: 'name formula describe' })
+      expect(made.html).not.toContain('Carbon 2')
+      expect(made.warnings).toEqual([all.note])
+    }
+    expect((await draw('molecule', facts({ ...all, note: '' }), { ...given, brief: true })).warnings).toEqual([])
+    expect((await draw('molecule', facts(all), given)).warnings).toEqual([])
   })
 
   test('with no name, the caption has only the formula', async () => {
