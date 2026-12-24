@@ -257,7 +257,9 @@ function inBrowser(name: 'chromium' | 'firefox' | 'webkit'): Tester {
         // What could paint out of the box is a pile of accents.
         const tall = good.findIndex(({ made }, index) => sizes[index]! < 2000 && /\p{M}{8}/u.test(textOf(made)))
         const isTime = cases.length === 1 ? !kind || /^(?:paint|filled|slow)$/.test(kind) : performance.now() - looked > 2000
-        for (const index of isTime ? new Set([longest, tall < 0 ? good.length >> 1 : tall, good.length - 1]) : []) {
+        // One sign again and again can stop the layout and not the reader, so each of those is shown.
+        const rows = kind ? [] : good.flatMap(({ made }, index) => (made.repeat && !made.text && sizes[index]! > 100_000 && made.repeat.unit.length < 6 ? [index] : []))
+        for (const index of new Set([...rows, ...(isTime ? [longest, tall < 0 ? good.length >> 1 : tall, good.length - 1] : [])])) {
           const { made, html } = good[index]!
           let late: NodeJS.Timeout | undefined
           const look = async () => {

@@ -187,7 +187,9 @@ export function makeCase(seed: number, index: number): Case {
   if (index % 150 === 149) {
     // Each sign many times, alone, after a letter and at the start of a line. They come one after the other, so that none waits for luck.
     const units = ['', '\n', ' ', 'a'].flatMap((before) => [...new Set(signs)].map((sign) => before + sign))
-    return { text: '', repeat: { unit: units[(seed + Math.floor(index / 150)) % units.length]!, times: 70_000, after: '\n\nzqtail' }, options: {}, cuts: [100_000], by: 'add' }
+    const unit = units[(seed + Math.floor(index / 150)) % units.length]!
+    // As many as are read, and with a sign of two letters or more some that are not.
+    return { text: '', repeat: { unit, times: Math.max(70_000, Math.ceil(199_000 / unit.length)), after: '\n\nzqtail' }, options: {}, cuts: [100_000], by: 'add' }
   }
   const options: Options = {}
   if (random.is(0.85)) options.links = Array.from({ length: random.below(4) }, () => random.one(random.is(0.75) ? listed : wrong))
