@@ -155,7 +155,7 @@ unavailable: { value: string; why: string }[]     // replaces the last list; [] 
 
 **What the server checks:** the person is signed in; the slot exists, is offered to this class and has not started; a place is free; the person has no other booking on this sheet. All in one write:
 ```
-bookings: { _id: "<sheet>:<person>", place: "<slot>:<n>" }     unique index on place
+bookings: { _id: "<sheet>:<person>", place: "<sheet>:<slot>:<n>" }     unique index on place
 book or change = update that one document to place n (upsert). A duplicate key on place means n is taken: try the next n.
 ```
 So a change is one write: the old time is kept until the new one is certain. A second press finds its own booking and answers the same page. The sheet can also close at an hour; the server says so.
