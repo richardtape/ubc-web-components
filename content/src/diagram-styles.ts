@@ -112,12 +112,9 @@ export const diagramBlock: Block & { page: string } = {
     .ubc-drawing .ubc-dia-pic {
       position: var(--_dia-position, static); inset: 0; margin-inline: auto; direction: ltr; forced-color-adjust: none;
       min-inline-size: var(--_dia-full, 0px); max-inline-size: var(--_dia-full, none); min-block-size: var(--_dia-full, 0px); max-block-size: var(--_dia-full, none);
-      font-family: Arial, "Liberation Sans", Helvetica, sans-serif; font-style: normal; font-weight: 400; font-variant: normal; text-transform: none;
+      font-family: Arimo, Arial, "Liberation Sans", Helvetica, sans-serif; font-style: normal; font-weight: 400; font-variant: normal; text-transform: none; letter-spacing: normal; word-spacing: normal;
     }
-    /* Not on the svg itself: its own size is in em of the page. */
-    .ubc-dia-pic > :not([font-size]) { font-size: 16px }
-    /* Mermaid measured each word with these spaces. With others a word runs out of its box. A person who needs more space has the list. */
-    .ubc-dia-pic, .ubc-dia-pic * { letter-spacing: 0 !important; word-spacing: 0 !important }
+    /* Mermaid measured the words in these fonts, at 16 units. Each box has room for more space between letters, so a person can set it. */
     .ubc-dia-pic text { forced-color-adjust: none }
 
     /* One drawing shows at each width. */
@@ -129,15 +126,12 @@ ${widths.map((n) => `    @container ubc-dia (width < ${n}em) { .ubc-drawing .ubc
 
     /* The boxes. A mark changes a role for its own box, so it reaches each shape. */
     .ubc-dia-node { fill: ${v('box-text')} }
-    .ubc-dia-node [fill="none"] { stroke: ${v('inner')}; stroke-width: 1.5px }
+    .ubc-dia-node [fill="none"]:not([stroke="none"]) { stroke: ${v('inner')}; stroke-width: var(--_dia-inner-thick, 1.5px) }
     .ubc-dia-node > rect:not(.ubc-dia-outer-path, .ubc-dia-fork-join), rect.ubc-dia-actor { rx: ${of('corner')}; ry: ${of('corner')} }
     /* The end of states is a ring with a dot. In board, with a solid ring, it looked like the start. */
     .ubc-dia-node > .ubc-dia-state-end { fill: ${v('paper')} }
-    .ubc-dia-edgeLabel > rect { stroke: none }
     .ubc-dia-edgeLabel text { font-weight: ${of('arrow-weight')} }
-    .ubc-dia-node:has(> [fill*="--_dia-note"]) { --_dia-box-text: ${v('text')} }
-    /* A question: its first corner is at the top, in the middle. */
-    .ubc-dia-node:has(> polygon[points^="0,-"]) { --_dia-box: ${v('open-box')}; --_dia-box-text: ${v('open-text')}; --_dia-inner: ${v('open-text')} }
+    .ubc-dia-question { --_dia-box: ${v('open-box')}; --_dia-box-text: ${v('open-text')}; --_dia-inner: ${v('open-text')} }
 
     /* Each mark has an edge or a sign of its own, and the list says it. */
     .ubc-dia-node.ubc-dia-important { --_dia-edge: ${v('strong')}; --_dia-thick: ${of('thicker')} }
@@ -150,6 +144,9 @@ ${widths.map((n) => `    @container ubc-dia (width < ${n}em) { .ubc-drawing .ubc
     .ubc-dia-node.ubc-dia-current {
       --_dia-box: ${v('now')}; --_dia-box-text: ${v('now-text')}; --_dia-inner: ${v('now-text')}; --_dia-edge: ${v('action')}; --_dia-thick: ${of('thicker')}; stroke-dasharray: none;
     }
+    .ubc-dia-node.ubc-dia-important.ubc-dia-current { --_dia-edge: ${v('strong')} }
+    /* A comment between braces has no box, so its lines stand on the ground. */
+    .ubc-dia-node.ubc-dia-node:not(:has([fill="var(--_dia-box)"])) { --_dia-inner: ${v('edge')}; --_dia-inner-thick: ${v('thick')} }
     .ubc-dia-alert circle { fill: ${v('bad')} }
     .ubc-dia-here rect, .ubc-dia-number circle, .ubc-dia-sequenceNumberCircle { fill: ${v('ink')} }
     .ubc-dia-pic :is(.ubc-dia-alert text, .ubc-dia-here text, .ubc-dia-number text, .ubc-dia-sequenceNumber) { fill: ${v('paper')}; font-weight: 700 }
@@ -170,6 +167,9 @@ ${widths.map((n) => `    @container ubc-dia (width < ${n}em) { .ubc-drawing .ubc
       background: ${v('ink')}; color: ${v('paper')}; font-size: 0.85em; font-weight: 700; line-height: 1; print-color-adjust: exact;
     }
     .ubc-dia-ref { display: ${of('number')}; font-weight: 700 }
+
+    /* The source, for a diagram that we cannot write as a list. */
+    .ubc-side .ubc-dia-source { font-family: var(--ubc-code-font, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace); overflow-wrap: anywhere; white-space: pre-wrap }
 
     @media (forced-colors: active) {
       .ubc-diagram-all {

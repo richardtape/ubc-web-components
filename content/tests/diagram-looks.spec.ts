@@ -1,35 +1,24 @@
 import AxeBuilder from '@axe-core/playwright'
+import { tableMeasurer } from '@mermaid-js/core/text/runtime'
 import { expect, test, type Page } from '@playwright/test'
 import { pageScroll, settle, spacing, wcag } from '../../tests/look.ts'
 import { diagramStyles } from '../src/diagram-styles.ts'
 import { pageStyles } from '../src/page-styles.ts'
+import { unescape } from '../src/safe.ts'
 import { blocks, shadowStyles } from '../src/styles.ts'
-import { drawings } from './diagram-drawings.ts'
+import diagramOf from '../src/diagram.ts'
+import { makeDraw } from '../src/draw.ts'
+import { sources } from './diagram-list.ts'
+import { drawingOf, drawn, element as diagram, insideOf, kinds, name, optionsOf } from './diagram-looks.ts'
 import { open } from './open.ts'
 
-// The real element is not here: these tests are about the styles. Each runs on the same HTML in two places, as in an app: in the
+// The drawings and the words are real, but the element is not here: these tests are about the styles. Each runs on the same HTML in two places, as in an app: in the
 // page, as the server writes it, and in a shadow root.
 const places = ['page', 'shadow'] as const
 type Place = (typeof places)[number]
 const looks = ['figure', 'key', 'board'] as const
-type Is = keyof typeof drawings
-const kinds = Object.keys(drawings) as Is[]
 
 const inPage = pageStyles('/no-font.woff2')
-
-const name = 'How a request is answered'
-const list = `<p>Taking part: Student and Server.</p><h4>Outside the groups</h4><ol class="ubc-dia-list"><li class="ubc-dia-plain"><b>Start</b>: goes to Request arrives <span class="ubc-dia-ref">(1)</span></li><li value="1"><b>Request arrives</b> <span class="ubc-dia-mark">(quiet)</span>: goes to Token valid? <span class="ubc-dia-ref">(2)</span></li><li value="2"><b>Token valid?</b>: goes to Read the class list <span class="ubc-dia-ref">(3)</span> if yes, and to Send 401 <span class="ubc-dia-ref">(4)</span> if no</li></ol>
-<h4>Store</h4><ol class="ubc-dia-list"><li value="3"><b>Read the class list</b> <span class="ubc-dia-mark">(you are here)</span>: goes to Database <span class="ubc-dia-ref">(5)</span></li><li value="112"><b>Database</b> <span class="ubc-dia-mark">(important)</span>: nothing follows</li></ol><h5>Links</h5><ul class="ubc-dia-list"><li class="ubc-dia-plain">Dog is a kind of Animal.</li></ul>`
-type Settings = { id?: string; is?: Is; look?: string; fit?: string; caption?: boolean; first?: boolean; brief?: boolean; words?: 'open' | 'closed' | 'none'; describe?: string }
-
-/** The exact HTML of the contract. */
-function diagram({ id = 'a', is = 'flow', look, fit, caption = true, first = false, brief = false, words = 'open', describe = '' }: Settings = {}): string {
-  const scroll = `<div class="ubc-scroll"><div class="ubc-drawing" role="img" aria-label="${name}">${drawings[is]}</div></div>`
-  const details = words === 'none' ? '' : `<details class="ubc-words"${words === 'open' ? ' open=""' : ''}><summary><span lang="en">Read as text:</span> ${name}</summary><p class="ubc-made" lang="en">This text was made from the drawing's source. No person has checked it.</p>${list}</details>`
-  const side = brief ? '<div class="ubc-voice">In short</div>' : details || describe ? `<div class="ubc-side">${describe && `<p class="ubc-describe">${describe}</p>`}${details}</div>` : ''
-  const inside = `<div class="ubc-diagram-all">${caption ? `<p class="ubc-caption">${name}</p>` : ''}${first ? side + scroll : scroll + side}</div>`
-  return `<ubc-diagram id="${id}"${look === undefined ? '' : ` look="${look}"`}${fit ? ` fit="${fit}"` : ''}${brief ? ' brief' : ''}>${inside}</ubc-diagram>`
-}
 
 /** Opens a page with this body, and puts the styles where the place has them. */
 async function show(page: Page, place: Place, body: string, css = '') {
@@ -148,22 +137,24 @@ for (const place of places) test.describe(place, () => {
     expect(await beside(1100, 'first')).toBe('list, drawing')
     expect((await at(page, 'alone', '.ubc-scroll')).width).toBeCloseTo((await at(page, 'alone')).width, 0)
     // The disc has the number of the box, and each row has its reference.
-    expect(await styleOf(page, 'a', 'li[value="112"]', 'content', '::before')).toMatch(/112|attr/)
+    expect(await styleOf(page, 'a', 'li[value="5"]', 'content', '::before')).toMatch(/5|attr/)
     expect(await styleOf(page, 'a', '.ubc-dia-ref', 'display')).not.toBe('none')
   })
 
   test('numbers and references show only in key, and a row with no number says none', async ({ page }) => {
-    await show(page, place, looks.map((look) => diagram({ id: look, look }) + diagram({ id: `${look}-s`, look, is: 'sequence' })).join(''))
+    await show(page, place, looks.map((look) => (['flow', 'sequence', 'state', 'class'] as const).map((is) => diagram({ id: `${look}-${is}`, look, is })).join('')).join(''))
     for (const look of looks) {
       const hidden = look !== 'key'
-      for (const [id, part] of [[look, '.ubc-dia-number'], [look, '.ubc-dia-ref'], [`${look}-s`, '.ubc-dia-sequenceNumber'], [`${look}-s`, '.ubc-dia-sequenceNumberCircle']] as const)
-        expect(await styleOf(page, id, part, 'display') === 'none', `${look} ${part}`).toBe(hidden)
-      expect(await styleOf(page, look, 'li[value]', 'display', '::before') === 'none').toBe(hidden)
-      for (const plain of ['ol > .ubc-dia-plain', 'ul > .ubc-dia-plain']) {
-        expect(await styleOf(page, look, plain, 'list-style-type'), `${look} ${plain}`).toBe('""')
-        expect(await styleOf(page, look, plain, 'content', '::before'), `${look} ${plain}`).toBe('none')
+      for (const [is, part] of [['flow', '.ubc-dia-number'], ['flow', '.ubc-dia-ref'], ['sequence', '.ubc-dia-sequenceNumber'], ['sequence', '.ubc-dia-sequenceNumberCircle']] as const)
+        expect(await styleOf(page, `${look}-${is}`, part, 'display') === 'none', `${look} ${part}`).toBe(hidden)
+      expect(await styleOf(page, `${look}-flow`, 'li[value]', 'display', '::before') === 'none').toBe(hidden)
+      expect(await styleOf(page, `${look}-flow`, 'li[value]', 'list-style-type'), look).toBe(hidden ? 'decimal' : '""')
+      // A start, a note, a loop, a link of classes: in an ol and in a ul.
+      for (const is of ['sequence', 'state', 'class'] as const) {
+        const plain = await page.locator(`#${look}-${is} .ubc-dia-plain`).evaluateAll((all) => all.map((each) => [getComputedStyle(each).listStyleType, getComputedStyle(each, '::before').content].join()))
+        expect(plain.length, is).toBeGreaterThan(0)
+        expect(new Set(plain), `${look} ${is}`).toEqual(new Set(['"",none']))
       }
-      expect(await styleOf(page, look, 'ol > li[value]', 'list-style-type'), look).toBe(hidden ? 'decimal' : '""')
     }
   })
 
@@ -193,6 +184,10 @@ for (const place of places) test.describe(place, () => {
     const [lines] = await colors('a', '.ubc-dia-node [fill="none"]', 'stroke')
     const [box] = await colors('a', '.ubc-dia-node > rect', 'fill')
     expect(ratio(lines!, box!)).toBeGreaterThan(4.5)
+    // Braces have no box behind them, and plain words get no frame.
+    const inner = await page.locator('#a .ubc-dia-node', { hasText: 'A comment' }).first().locator('path').first().evaluate((each) => getComputedStyle(each).stroke)
+    expect(inner).toBe(await styleOf(page, 'a', '.ubc-dia-node > polygon', 'stroke'))
+    expect(await page.locator('#a .ubc-dia-written .ubc-dia-node [stroke="none"]').evaluateAll((all) => all.map((each) => getComputedStyle(each).stroke))).toEqual(['none', 'none'])
     // The end of the states has a ring, and the start has not.
     const [ground, ring] = await colors('s', '.ubc-dia-state-end', 'fill', 'stroke')
     const [dot] = await colors('s', '.ubc-dia-end-state-inner', 'fill')
@@ -224,7 +219,7 @@ for (const place of places) test.describe(place, () => {
               : own ?? text.closest('.ubc-dia-node')?.querySelector('rect, polygon, path, circle')
             pairs.push({ what: `words "${words}"`, least: 4.5, front: of(text, 'fill'), back: sits ? [ground, of(sits, 'fill')] : under })
           }
-          for (const box of pic.querySelectorAll('.ubc-dia-node > :is(rect, polygon, path, circle):not([fill="none"]), .ubc-dia-actor-top > rect, [fill="var(--_dia-area)"], .ubc-dia-note'))
+          for (const box of pic.querySelectorAll('.ubc-dia-node > :is(rect, polygon, path, circle):not([fill="none"]), .ubc-dia-actor-top > rect, [fill="var(--_dia-area)"], rect.ubc-dia-note'))
             pairs.push({ what: `edge of ${box.getAttribute('class') ?? box.parentElement!.getAttribute('class')}`, least: 3, front: of(box, 'stroke'), back: under })
           for (const line of pic.querySelectorAll('.ubc-dia-edgePaths path, .ubc-dia-message line, .ubc-dia-actor-line, .ubc-dia-loopLine')) {
             const paint = of(line, 'stroke')
@@ -315,7 +310,26 @@ for (const place of places) test.describe(place, () => {
     expect(await size()).toBeCloseTo(before * 2, 0)
     await adjustMore(page, spacing)
     expect((await pageScroll(page))[0]).toBe(0)
-    expect(await page.locator('#figure-flow .ubc-dia-pic text').first().evaluate((each) => parseFloat(getComputedStyle(each).letterSpacing) || 0)).toBe(0)
+  })
+
+  test('the words of a drawing have the font and the size that Mermaid measured, whatever the page has', async ({ page }) => {
+    await show(page, place, looks.map((look) => diagram({ id: look, look })).join(''), 'body { font: italic 700 22px/2 Georgia, serif; letter-spacing: 3px; word-spacing: 5px; text-transform: uppercase }')
+    for (const look of looks) {
+      const own = await page.locator(`#${look} .ubc-dia-node > text`).first().evaluate((each) => {
+        const { fontFamily, fontSize, fontStyle, fontWeight, letterSpacing, textTransform, wordSpacing } = getComputedStyle(each)
+        return { fontFamily: fontFamily.replace(/["\s]/g, ''), fontSize, fontStyle, fontWeight, textTransform, space: (parseFloat(letterSpacing) || 0) + (parseFloat(wordSpacing) || 0) }
+      })
+      expect(own, look).toEqual({ fontFamily: 'Arimo,Arial,LiberationSans,Helvetica,sans-serif', fontSize: '16px', fontStyle: 'normal', fontWeight: '400', textTransform: 'none', space: 0 })
+    }
+  })
+
+  test('a source in place of the list keeps its lines and breaks a long word', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 })
+    await show(page, place, `<ubc-diagram id="a"><div class="ubc-diagram-all"><p class="ubc-caption">${'x'.repeat(200)}</p><div class="ubc-side"><details class="ubc-words" open=""><summary>Read as text</summary><p><code class="ubc-dia-source">flowchart TD\n  A --&gt; ${'y'.repeat(300)}</code></p></details></div></div></ubc-diagram>`)
+    expect((await pageScroll(page))[0]).toBe(0)
+    for (const part of ['.ubc-caption', '.ubc-dia-source']) expect((await at(page, 'a', part)).right).toBeLessThanOrEqual(320)
+    expect((await at(page, 'a', '.ubc-dia-source')).height).toBeGreaterThan(60)
+    expect(await styleOf(page, 'a', '.ubc-dia-source', 'white-space-collapse')).toBe('preserve')
   })
 
   test('print shows all of a drawing', async ({ page }) => {
@@ -346,9 +360,84 @@ for (const place of places) test.describe(place, () => {
   })
 })
 
-test('no rule has a fixed colour, and the rules of the page have no :host', () => {
-  expect(diagramStyles).not.toMatch(/#[0-9a-f]{3,8}\b|\brgb|\bhsl/i)
-  expect(inPage).not.toContain(':host')
+// These need no page, so they run once.
+test.describe('without a page', () => {
+  test.beforeEach(({ browserName }) => { test.skip(browserName !== 'chromium', 'no page') })
+
+  test('no rule has a fixed colour, and the rules of the page have no :host', () => {
+    expect(diagramStyles).not.toMatch(/#[0-9a-f]{3,8}\b|\brgb|\bhsl/i)
+    expect(inPage).not.toContain(':host')
+  })
+
+  test('the tests use the HTML that draw makes', async () => {
+    const draw = makeDraw(async () => diagramOf)
+    for (const is of kinds) {
+      const { current } = optionsOf(is)
+      for (const settings of [{ words: 'closed' }, { words: 'open', first: true, describe: 'It means this' }, { brief: true, describe: 'In short' }, { brief: true, caption: false }] as const) {
+        const { first = false, brief = false, describe = '', caption = true, words = '' } = { ...settings } as Parameters<typeof insideOf>[0] & object
+        const { html, ok } = await draw('diagram', drawn[is], { name, current, brief, describe, caption, wordsFirst: first, open: words === 'open' })
+        expect(ok, is).toBe(true)
+        expect(insideOf({ is, ...settings }), `${is} ${JSON.stringify(settings)}`).toBe(html)
+      }
+    }
+    // The widths that the test of the widths needs.
+    const classes = (is: (typeof kinds)[number]) => [...drawingOf(is).html.matchAll(/class="ubc-dia-pic ([^"]*)"/g)].map(([, all]) => all!.replaceAll('ubc-dia-', '').replace(/-\d+/g, ''))
+    expect(classes('flow')).toEqual(['written from', 'narrow below'])
+    expect(classes('wide')).toEqual(['written too-wide', 'turned from', 'narrow below'])
+    expect(classes('three')).toEqual(['written from', 'turned from below', 'narrow below'])
+  })
+
+  test('each class and each role of a real drawing has a rule, or needs none', async () => {
+    // What Mermaid paints by role alone. A new name here is a question: must a look know it?
+    const plain = new Set(`edgePaths edge edges flowchart-link edge-thickness-normal edge-thickness-thick edge-thickness-invisible edge-pattern-solid edge-pattern-dotted edge-pattern-dashed marker edgeLabels
+      narrow turned nodes default list mark clusters cluster cluster-label participants participant actor-line actor-top actor-box actor-man activations fragments fragment loopLine labelBox labelText loopText loopSection sectionTitle
+      notes note note-over note-left note-right noteText note-edge messages message messageText messageLine0 messageLine1 arrowhead boxes box rect text transition state-start statediagram-state end-state-inner
+      statediagram-cluster statediagram-cluster-alt outer inner divider statediagram-region region statediagram-note relation extension dependency composition aggregation lollipop interface edgeTerminals title member
+      attribute method annotation namespace relationshipLine onlyOne zeroOrMore oneOrMore zeroOrOne row-rect-odd row-rect-even attribute-type attribute-name attribute-keys attribute-comment name`.split(/\s+/))
+    const patterns = /^(?:fragment-(?:loop|alt|opt|par|critical|break)|participant-(?:participant|actor|boundary|control|entity|database|collections|queue)|activation\d+)$/
+    const ruled = new Set([...diagramStyles.matchAll(/\.ubc-dia-([\w-]+)/g)].map(([, each]) => each!))
+    const given = new Set([...diagramStyles.matchAll(/(--_dia-[\w-]+):/g)].map(([, each]) => each!))
+    const [classes, roles, used] = [new Map<string, string>(), new Map<string, string>(), new Set<string>()]
+    let shown = 0
+    for (const [from, source] of [...Object.entries(sources).map(([from, { source }]) => [from, source] as const), ...kinds.map((is) => [is, drawn[is]] as const)]) {
+      const drawing = await diagramOf(source, { block: false, brief: false })
+      if ('mistake' in drawing) throw new Error(`${from}: ${drawing.mistake}`)
+      shown += drawing.html.split('<svg ').length - 1
+      for (const [, all] of (drawing.html + drawing.words).matchAll(/ class="([^"]*)"/g)) for (const each of all!.split(' ')) {
+        const own = each.replace('ubc-dia-', '')
+        used.add(own)
+        if (!ruled.has(own) && !plain.has(own) && !patterns.test(own)) classes.set(own, from)
+      }
+      for (const [, role] of drawing.html.matchAll(/var\((--[\w-]+)/g)) if (!given.has(role!)) roles.set(role!, from)
+    }
+    expect(shown).toBeGreaterThan(100)
+    expect([...classes], 'classes with no rule').toEqual([])
+    expect([...roles], 'roles with no value').toEqual([])
+    // A rule for a name that Mermaid no longer writes does nothing.
+    const kindsOfOurs = /^(?:from|below)-\d+$/
+    expect([...ruled].filter((each) => !used.has(each) && !kindsOfOurs.test(each) && !['source', 'current', 'here'].includes(each)), 'rules for a class that no drawing has').toEqual([])
+  })
+
+  test('bold words on an arrow stay on their ground', async () => {
+    let count = 0
+    const faults: string[] = []
+    for (const [from, { source }] of Object.entries(sources)) {
+      const drawing = await diagramOf(source, { block: false, brief: false })
+      if ('mistake' in drawing) throw new Error(from)
+      for (const [, group] of drawing.html.matchAll(/<g class="ubc-dia-edgeLabel(?: [^"]*)?"[^>/]*>(.*?)<\/g>/g)) {
+        const ground = Number(/<rect[^>]* width="([\d.]+)"/.exec(group!)?.[1])
+        for (const line of group!.replace(/<rect[^>]*>/g, '').split(/<tspan[^>]* y="[^>]*>|<text[^>]*>/)) {
+          const words = unescape(line.replace(/<[^>]*>/g, ''))
+          if (!words.trim()) continue
+          count++
+          const wide = tableMeasurer.width(words, { family: 'Arial', size: 16, weight: 700 }, 1)
+          if (!(ground >= wide + 4)) faults.push(`${from}: "${words}" is ${wide} on ${ground}`)
+        }
+      }
+    }
+    expect(count).toBeGreaterThan(100)
+    expect(faults).toEqual([])
+  })
 })
 
 /** Adds a sheet to those of `show`. */
