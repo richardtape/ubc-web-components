@@ -71,7 +71,7 @@
 <p>With no links and nobody signed in, there is no Menu, and “Sign in” is in the bar. A signed-in person with no links has a Menu, with the name and “Sign out”.</p>
 <p>When your thing is so wide that little room is left for the name, it goes to a second line. The console then warns you.</p>
 <p>The bar scrolls away with the page. Its least height is <code>--ubc-header-height</code>: 4rem, and 3.5rem for the bar of a phone.</p>
-<p>On a phone, your links in the header take its colour, whatever your stylesheet says about links. Set <code>--ubc-header-text</code> to change it. The menu <code>full</code> has the colours of the page.</p>
+<p>On a phone, your links in the header take its colour, whatever your stylesheet says about links. Set <code>--ubc-header-text</code> to change it. If one link has its own background, set this value on that link, and not only <code>color</code>. Else its words can be white on white on a phone. The menu <code>full</code> has the colours of the page.</p>
 <p>To change your own thing on a phone only, write <code>ubc-app:state(phone) > [slot="bar"]</code> in your stylesheet.</p>
 <h2 id="bands">Parts that run from edge to edge</h2>
 <p>A band is a part of your content whose colour reaches both edges. There are two kinds, and a page can have both.</p>

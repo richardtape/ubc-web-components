@@ -18,6 +18,7 @@ Put `slot="nav"` on each main link, `slot="aside"` on things beside the content,
 - `slot="bar"`: one short thing in the bar, such as a code or a count. Never one that a person can regret pressing.
 - `bar-place`: where it is on a wide window. `"name"` suits words about the app, `"person"` the person's work, `"end"` what people look for.
 - `bar-look`: `"plain"` for quiet facts, `"filled"` for what changes, `"block"` for what a room reads. Colours: `--ubc-bar-background`, `--ubc-bar-text`.
+- A link in the header with its own background: set `--ubc-header-text` on that link too. On a phone, its own text colour does not count.
 - `menu`: the menu of a narrow window. `"over"` suits most apps, `"push"` many short links, `"full"` apps used on phones.
 - `data-ubc-band` on a part of the content sets it apart: its colour reaches both edges. `data-ubc-band="wide"` suits a wide table or chart. Set `--ubc-band-background` and `--ubc-band-text` together.
 
