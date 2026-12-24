@@ -40,7 +40,9 @@
   --ubc-button-text: #1c1c1c;
 }
 .welcome form { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem }
-.welcome input { inline-size: 12rem; margin-block-end: 0 }
+.welcome label { max-inline-size: 100% }
+.welcome input { inline-size: 12rem; max-inline-size: 100%; margin-block-end: 0 }
+.welcome button { margin: 0 }
 .welcome svg { display: block; inline-size: 100%; block-size: auto; align-self: end; margin-block-end: calc(-1 * var(--ubc-band-padding, 2.5rem)) }
 
 /* The presenter's page: the answers and their themes side by side, then what comes next. */
@@ -48,6 +50,8 @@
 .columns h2 { margin-block-start: 0 }
 .next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 1.5rem }
 .next p { margin: 0 }
+.next button { margin-block-end: 0 }
+.next button:last-child { margin-inline-end: 0 }
 
 @media (width < 48rem) {
   .welcome, .columns { grid-template-columns: minmax(0, 1fr); gap: 1.75rem }

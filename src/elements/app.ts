@@ -8,13 +8,14 @@ function linkToThisPage(links: HTMLAnchorElement[]): HTMLAnchorElement | undefin
   return here.find((link) => link.search === location.search) ?? here.find((link) => !link.search)
 }
 
-const isOrHasMain = (node: Node) => node instanceof Element && (node.matches('main, [role="main"]') || node.querySelector('main, [role="main"]') !== null)
+/** Whether this is or has a part that changes the frame when it arrives or goes: the main landmark, or a band. A text has no such methods. */
+const isOrHasWanted = (node: Node & { matches?: Element['matches']; querySelector?: ParentNode['querySelector'] }) => node.matches?.('main, [role="main"], [data-ubc-band]') || node.querySelector?.('main, [role="main"], [data-ubc-band]')
 
 const isInHeader = (node: Node) => (node instanceof Element ? node : node.parentElement)?.closest('[slot="nav"], [slot="bar"]') != null
 
-/** Whether a change in the page can move the mark, the links, the app's thing in the bar or the main landmark. Most changes of the content cannot, so they cost little. */
+/** Whether a change in the page can move the mark, the links, the app's thing in the bar, the main landmark or a band. Most changes of the content cannot, so they cost little. */
 const matters = ({ target, attributeName, addedNodes, removedNodes }: MutationRecord) =>
-  attributeName === 'role' || isInHeader(target) || [...addedNodes, ...removedNodes].some(isOrHasMain)
+  ['role', 'data-ubc-band'].includes(attributeName!) || isInHeader(target) || [...addedNodes, ...removedNodes].some(isOrHasWanted)
 
 /** Where the links are: along the top, in a column on the left, or behind the Menu button. */
 type Place = 'bar' | 'column' | 'menu'
@@ -266,7 +267,12 @@ export class UbcApp extends UbcElement {
   #marked: HTMLAnchorElement | undefined
   /** The address of the marked link that the column showed last. */
   #shown: string | undefined
-  #again = () => this.changed()
+  /** The width that a band has now. */
+  #bandRoom: number | undefined
+  #again = () => {
+    this.#fitBands() // now, because a scrollbar that comes or goes changes the room, and the next frame is too late
+    this.changed()
+  }
   #sizes = new ResizeObserver(this.#again)
 
   constructor() {
@@ -331,7 +337,7 @@ export class UbcApp extends UbcElement {
     this.shadowRoot.append(skip, this.#frame, probe)
     for (const each of [this.#links, this.#inBar, slot, this.#beside, this.#below]) each.addEventListener('slotchange', this.#again)
     new MutationObserver((records) => { if (records.some(matters)) this.changed() })
-      .observe(this, { subtree: true, childList: true, characterData: true, attributeFilter: ['aria-current', 'hidden', 'href', 'role'] })
+      .observe(this, { subtree: true, childList: true, characterData: true, attributeFilter: ['aria-current', 'hidden', 'href', 'role', 'data-ubc-band'] })
   }
 
   connectedCallback(): void {
@@ -339,7 +345,7 @@ export class UbcApp extends UbcElement {
     window.navigation?.addEventListener('currententrychange', this.#again)
     addEventListener('popstate', this.#again) // for a browser without the Navigation API
     addEventListener('resize', this.#again) // it comes before the browser draws the new size
-    for (const each of [this.#header, this.#room]) this.#sizes.observe(each) // for every other reason, such as larger text
+    for (const each of [this.#header, this.#room]) this.#sizes.observe(each, { box: 'border-box' }) // for every other reason, such as larger text. In a wide window only the padding of the header changes
   }
 
   disconnectedCallback(): void {
@@ -400,7 +406,19 @@ export class UbcApp extends UbcElement {
     this.#dialog.scrollTop = scrolled
     this.#header.style.minBlockSize = ''
     this.#frame.style.minBlockSize = ''
+    this.#fitBands()
     this.#showMarkInColumn(links)
+  }
+
+  /** Tells theme.css how wide a band can be: a part of the content knows only the width of its column. A page with no band pays
+   * nothing. While this measures, bands of the old width cannot make a scrollbar. A tall picture in a band can need a scrollbar
+   * only at the greater of two widths. Then the smaller one stays, so nothing scrolls sideways. */
+  #fitBands(): void {
+    const room = () => this.#content.parentElement!.getBoundingClientRect().width
+    if (this.querySelector('[data-ubc-band]') && this.#bandRoom !== room()) {
+      this.#bandRoom = Infinity
+      for (this.#frame.style.overflow of ['hidden', '']) this.#content.style.setProperty('--ubc-band-room', `${this.#bandRoom = Math.min(this.#bandRoom, room())}px`)
+    }
   }
 
   /** The value of a setting that has a few values. The first one is the default. */
