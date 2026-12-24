@@ -275,7 +275,8 @@ function checkBreaks(text: string, plain: string) {
     // A flag, an emoji of several parts and a Korean syllable are one sign for a person.
     const pieces = word.split(aSoft)
     for (const [at, piece] of pieces.slice(0, -1).entries()) {
-      if ([...piece].length >= 95) continue // After 40 letters more it breaks anywhere.
+      // After 40 letters more it breaks anywhere. And where a text was cut, nothing stands after the last place to break.
+      if ([...piece].length >= 95 || !pieces[at + 1]) continue
       const isEnd = [...signs.segment(piece + pieces[at + 1]!.slice(0, 40))].some(({ index }) => index === piece.length)
       if (!isEnd) stop('sign', `a place to break stands inside of a sign: ${show(piece.slice(-12))} and ${show(pieces[at + 1]!.slice(0, 12))}`)
     }
