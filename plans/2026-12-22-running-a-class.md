@@ -298,6 +298,8 @@ test('a name of 2,000 letters, right to left, or with HTML is words, and fits 32
 
 ### Task 4: `ubc-timer`
 
+> **Changed 2026-12-23: read `design-timer.md` first. It wins where the two differ.** The timer has three looks (`look`), a slot of its own in `ubc-stage` and not the `aside`, `total`, `finish` and `slot="up"`. There is no `accommodation.html`. The rules of fairness below still stand.
+
 **Files:** Create `src/elements/timer.ts`, `examples/timer/{stage,presenter,quiz,strict-quiz,accommodation}.html`, `examples/timer/ask.js`; Modify `src/index.ts`, `src/theme.css`; Test `tests/timer.spec.ts`
 
 **First ask whether anything closes.** A clock on the projector that ends in *"Time is up"*, while the page still takes answers, sets no time limit, so 2.2.1 asks nothing of it. **This is the default that we teach.** When something does close, one of these must be true. They are the words of [2.2.1](https://www.w3.org/TR/WCAG22/#timing-adjustable), and an app picks one:

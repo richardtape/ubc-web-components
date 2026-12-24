@@ -39,7 +39,7 @@ What is wrong even in the better one, so you can beat it: the projector's chart 
 
 ## Global Constraints
 
-- No runtime dependency. No framework. No network request of any kind, fonts included. *(After `0.1.0`, one exception that Rich approved: `ubc-upload` sends a file to its own form's address when a person presses the button.)*
+- No runtime dependency. No framework. No network request of any kind, fonts included. *(Rich, 2026-12-23: the core loads the script of an extra, such as `timer.js`, from its own folder when a page has its tag. See `src/extras.ts`.)* *(After `0.1.0`, one exception that Rich approved: `ubc-upload` sends a file to its own form's address when a person presses the button.)*
 - **Works under a strict policy**: `default-src 'self'; style-src 'self'; script-src 'self'`. So no inline style attributes or tags: styles are constructed stylesheets.
 - Element names begin `ubc-`. Named values begin `--ubc-`. Events begin `ubc-`, bubble, and cross shadow boundaries.
 - **People's text is set with `textContent` only.** No property or attribute takes HTML; rich content goes in a slot.
@@ -47,7 +47,7 @@ What is wrong even in the better one, so you can beat it: the projector's chart 
 - Every element fits from 320 px to 1920 px wide with no sideways scrolling, and holds 2,000 characters with no space in them.
 - Nothing breaks if the script never loads: what is inside the element is still readable HTML.
 - Attributes for simple settings, properties for data, slots for content, parts and named values for looks. Setting a property again redraws without losing focus or scroll position.
-- The whole script is under 40 KB compressed. Browsers: current Chrome, Edge, Firefox and Safari, and Safari two versions back.
+- The core script, `ubc.js`, is under 50 KB compressed, and is for what most class pages use *(Rich, 2026-12-23; it was 40)*. An extra is a script of its own. Browsers: current Chrome, Edge, Firefox and Safari, and Safari two versions back.
 - Commit per task, staging by name. No push, no publish.
 
 ## What Rich added (2026-12-22)

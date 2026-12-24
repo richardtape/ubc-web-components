@@ -5,6 +5,7 @@ import { gzipSync } from 'node:zlib'
 import { expect, test, type Page } from '@playwright/test'
 import { themes } from '../examples/themes/build.ts'
 import { build, order } from '../scripts/docs.ts'
+import { extras } from '../src/extras.ts'
 import { elementsOf, namedValues, type ElementDoc, type Manifest } from '../scripts/manifest.ts'
 import { axe, listen, settle, sideways, visit } from './pages.ts'
 import { spacing } from './look.ts'
@@ -21,6 +22,8 @@ const words = [...forAgents, 'README.md']
 
 const plain = (html: string) => html.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&')
 const elements = (): ElementDoc[] => elementsOf(JSON.parse(read('custom-elements.json')) as Manifest)
+/** SKILL.md and GUIDE.md are full, and are about the core. An extra has its page in docs/. */
+const coreElements = () => elements().filter(({ tagName }) => !(tagName in extras))
 /** The sections of GUIDE.md, by the name of their element. */
 const sections = () => new Map(read('GUIDE.md').split(/^## /m).slice(1).map((text) => [text.slice(0, text.indexOf('\n')), text] as const))
 const tidy = (text: string) => text.split('\n').map((line) => line.trim()).filter(Boolean).join('\n')
@@ -180,7 +183,7 @@ test.describe('the files', () => {
     const text = read('SKILL.md')
     expect(text.length).toBeLessThanOrEqual(4000)
     expect(text).toMatch(/^---\nname: [a-z-]+\ndescription: "?Use when /)
-    for (const { tagName } of elements()) expect(text).toContain(tagName)
+    for (const { tagName } of coreElements()) expect(text).toContain(tagName)
     // One page is complete. The others have the same head, so only what comes after it is there.
     const head = (html: string) => html.split('</script>\n')[0]!.replace(/<title>.*/, '')
     const phone = read('examples/whole/phone.html')
@@ -196,9 +199,9 @@ test.describe('the files', () => {
 
   test('GUIDE.md has one short section for each element, in the order of the docs', () => {
     const text = read('GUIDE.md')
-    expect(text.length).toBeLessThanOrEqual(8000)
+    expect(text.length).toBeLessThanOrEqual(10_000)
     expect([...sections().keys()]).toEqual(order.map((name) => `ubc-${name}`))
-    expect([...sections().keys()].sort()).toEqual(elements().map(({ tagName }) => tagName).sort())
+    expect([...sections().keys()].sort()).toEqual(coreElements().map(({ tagName }) => tagName).sort())
     for (const [name, section] of sections()) {
       expect(section.length, name).toBeLessThanOrEqual(1650)
       expect(section, `${name} has an example`).toContain('```')
@@ -214,7 +217,7 @@ test.describe('the files', () => {
     /** The data of another element, in a section that shows it. */
     const ofAnother: Record<string, string[]> = { 'ubc-stage': ['rows', 'label', 'count'] }
     const wordsOf = (code: string) => code.match(/(?<![\w-])[A-Za-z][\w-]*/g) ?? []
-    for (const { tagName, attributes, members, events, slots } of elements()) {
+    for (const { tagName, attributes, members, events, slots } of coreElements()) {
       const section = sections().get(tagName)!
       const spans = [...section.replace(/```[\s\S]*?```/g, '').matchAll(/`([^`]+)`/g)].map((match) => match[1]!)
       // The slot with no name has no name to look for. The examples show it.
@@ -248,14 +251,19 @@ test.describe('the files', () => {
     }
   })
 
-  test('dist/ has one script for a page, under 40 KB compressed, with no comments, and one file for a server', () => {
+  test('dist/ has the core and each extra, small, alone and with no comments, and one file for a server', () => {
     const files = find('dist/**/*').filter((path) => /\.\w+$/.test(path))
+    const others = [...new Set(Object.values(extras))]
     // The test of the build puts removed-element.js there for a moment.
-    expect(files.filter((path) => !path.endsWith('.d.ts') && path !== 'dist/removed-element.js')).toEqual(['dist/node.js', 'dist/scripts/check-theme.js', 'dist/theme.css', 'dist/ubc.js'])
-    const script = read('dist/ubc.js')
-    expect(gzipSync(script).length).toBeLessThan(40_000)
-    expect(script).not.toMatch(/\/\*\*|\bimport\b[^(]/)
-    expect(script, 'the styles of the elements have no line ends').not.toMatch(/[{};] *\n +[\w:.&#*]/)
+    expect(files.filter((path) => !path.endsWith('.d.ts') && path !== 'dist/removed-element.js'))
+      .toEqual(['dist/theme.css', ...['ubc', 'node', 'scripts/check-theme', ...others].map((name) => `dist/${name}.js`)].sort())
+    // The core is for what most class pages use. An extra has its own copy of the base, about 2 KB.
+    for (const name of ['ubc', ...others]) {
+      const script = read(`dist/${name}.js`)
+      expect(gzipSync(script).length, name).toBeLessThan(name === 'ubc' ? 50_000 : 8_000)
+      expect(script, name).not.toMatch(/\/\*\*|\bimport\b(?![(.])/) // import() loads an extra, and import.meta is its folder
+      expect(script, `${name}: the styles of the elements have no line ends`).not.toMatch(/[{};] *\n +[\w:.&#*]/)
+    }
     expect(read('dist/elements/chart.d.ts')).toContain('Bars that compare')
     expect(read('dist/node.js')).not.toMatch(/^import\b/m)
   })

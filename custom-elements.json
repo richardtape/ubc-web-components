@@ -1141,7 +1141,7 @@
           "customElement": true,
           "name": "UbcStage",
           "tagName": "ubc-stage",
-          "description": "A page for a projector. It fits its window with no scrolling, and makes its words as large as the space allows.\n\nIt is a whole page, so it does not work inside `<ubc-app>`.\n\nIt gives its size to its content as `--ubc-stage-size`. An element with parts in its own shadow root reads\n`var(--ubc-stage-size, var(--ubc-text-m))`. When that element needs more or less space than before, it sends the event `ubc-refit`.",
+          "description": "A page for a projector. It fits its window with no scrolling, and makes its words as large as the space allows.\n\nIt is a whole page, so it does not work inside `<ubc-app>`.\n\nIt gives its size to its content as `--ubc-stage-size`. An element with parts in its own shadow root reads\n`var(--ubc-stage-size, var(--ubc-text-m))`. When that element needs more or less space than before, it sends the event `ubc-refit`.\nA timer sends it too when it needs another place, and not when only its figures change.\n\nThe words in `side` become smaller when they do not fit, to 24 px and no less. Then the stage has the state `side-full`, so a page can hide a picture there:\n`ubc-stage:state(side-full) .picture { display: none }`. If the rest does not fit then, the column scrolls. Its content can read its room as `100cqh`.",
           "attributes": [
             {
               "name": "scheme",
@@ -1174,6 +1174,14 @@
               "description": "The answers. A chart or a table fills the space."
             },
             {
+              "name": "side",
+              "description": "What is beside the question, such as how to join late. It stands in a column at the side, over the whole height of the window."
+            },
+            {
+              "name": "timer",
+              "description": "One `<ubc-timer>`. A clock is in the column at the side, above what is in `side`. A line is at the top, and a sentence is below the question."
+            },
+            {
               "name": "aside",
               "description": "A line at the bottom, such as how to join. Put a code in `<code>`, or in an element with `class=\"join-code\"`, as in the aside of ubc-app."
             }
@@ -1186,6 +1194,10 @@
             {
               "name": "content",
               "description": "The area of the answers."
+            },
+            {
+              "name": "side",
+              "description": "The column at the side."
             },
             {
               "name": "aside",
@@ -1217,6 +1229,11 @@
               "name": "--ubc-color-page",
               "description": "The background of the page. We make it from `--ubc-color-brand`.",
               "default": "light-dark(#ffffff, #002145)"
+            },
+            {
+              "name": "--ubc-color-surface",
+              "description": "A quiet area on the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#e6edf5, #0c3059)"
             },
             {
               "name": "--ubc-color-text",
@@ -1272,6 +1289,16 @@
               "name": "--ubc-stage-note-text",
               "description": "The smaller line below the question.",
               "default": "var(--ubc-color-muted)"
+            },
+            {
+              "name": "--ubc-stage-side-width",
+              "description": "The width of the column at the side of ubc-stage, as a part of the window. With a clock in it, the column is 33% until you set this.",
+              "default": "23%"
+            },
+            {
+              "name": "--ubc-stage-side-background",
+              "description": "The background of that column.",
+              "default": "var(--ubc-color-surface)"
             },
             {
               "name": "--ubc-stage-aside-align",
