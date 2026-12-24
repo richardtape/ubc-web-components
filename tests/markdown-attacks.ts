@@ -1,6 +1,7 @@
 // The holes that somebody found in the reader, each as a test. markdown.spec.ts runs them. A new hole becomes a test here first.
 import { expect, test, type Page } from '@playwright/test'
-import { markdownToHtml, notesToHtml, readBlocks, type ProseOptions } from '../src/markdown.ts'
+import { markdownToHtml, notesToHtml, readBlocks, readEnd, type ProseOptions } from '../src/markdown.ts'
+import { sourceParts } from '../src/source-list.ts'
 import { parts, random } from './markdown/random.ts'
 import type { Reader } from './markdown/page.ts'
 import { open } from './open.ts'
@@ -770,6 +771,30 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       expect(model).toBe('<p dir="ltr">The cell divides.<ubc-cite source="a"><a id="cite-k-1" href="#source-k-1">[1]</a></ubc-cite></p>')
       expect(notes('The cell divides.[^a]', { sources })).toContain(`<p class="ubc-trust" lang="en">${says}</p>`)
       expect(notes('No mark.', { sources })).toBe('')
+    })
+
+    test('2: with from="person", no way in gives a word of ours on trust, whatever the id, the place and the source', () => {
+      const ours = /ubc-trust|not found|The AI|own sources|Nobody has|This quotation/
+      const place = { page: '1', quote: 'q', checked: true }
+      const lists = [undefined, [], [{ id: 'a1', title: 'A' }], [{ id: 'a1', title: 'A', known: true, places: [place] }], [{ id: 'a1', title: 'A', known: true, href: 'https://ubc.ca/x', by: 'B', places: [{}, place] }]]
+      for (const sources of lists) {
+        const options = { links, key: 'k', from: 'person', ...(sources && { sources }) } as const
+        for (const id of ['a1', 'nope', 'week9', '__proto__']) for (const n of [1, 2, 999]) {
+          const card = JSON.stringify(sourceParts(id, n, options))
+          expect(card, `${id} ${n}`).not.toMatch(ours)
+          if (id !== 'a1' || !sources?.length) expect(card).toBe('[]')
+          expect(read(`x[^${id}:${n}]`, options)).not.toMatch(ours)
+          expect(notes(`x[^${id}:${n}]`, options)).toBe('')
+          // A page takes its notes from here, whatever marks came before.
+          for (const open of [true, false]) {
+            const { text, notes } = readEnd({ marks: [{ source: id, place: n }], size: { parts: 1, marks: 1, isCut: false } }, options, false, open)
+            expect(JSON.stringify(text)).not.toMatch(ours)
+            expect(notes).toEqual([])
+          }
+        }
+      }
+      // A model still gets them, for a card too.
+      expect(JSON.stringify(sourceParts('nope', 1, {}))).toContain('Source not found. The AI named')
     })
 
     test('4: no ordinary rule of an app hides our words, with the script and without', async ({ page }) => {

@@ -3,11 +3,17 @@ import { change } from '../markdown-dom.ts'
 import { addPlace, notesOf, proseOf, removePlace } from '../notes.ts'
 import { el, kidsOf, type Part } from '../part.ts'
 
-/** The same parts, with a slot at the start of each item that has an id. */
+/** The part with a slot at the start of its first line of words. Before the line, Firefox would give the empty slot a line of its own. */
+const withSlot = (part: Part, name: string): Part => {
+  if (typeof part === 'string') return part
+  const [first, ...rest] = part.kids
+  return { ...part, kids: part.tag === 'p' || !first ? [el('slot', [], { name }), ...part.kids] : [withSlot(first, name), ...rest] }
+}
+/** The same parts, with a slot in each item that has an id. */
 const withSlots = (parts: Part[]): Part[] => parts.map((part) => {
   if (typeof part === 'string') return part
   const { id } = part.attrs ?? {}
-  return { ...part, kids: [...(part.tag === 'li' && id ? [el('slot', [], { name: id })] : []), ...withSlots(kidsOf(part))] }
+  return part.tag === 'li' && id ? withSlot(part, id) : { ...part, kids: withSlots(kidsOf(part)) }
 })
 
 /**
@@ -92,7 +98,7 @@ export class UbcSources extends UbcElement {
       this.#parts = undefined
       this.#box.replaceChildren(...content)
       const items = [...this.#box.querySelectorAll('li[id]')]
-      for (const item of items) item.prepend(Object.assign(document.createElement('slot'), { name: item.id }))
+      for (const item of items) (item.querySelector('p') ?? item).prepend(Object.assign(document.createElement('slot'), { name: item.id }))
       this.#setTargets(items.map(({ id }) => id))
     } else if (this.#targets[0] && !this.contains(this.#targets[0])) {
       // The app made it empty.
