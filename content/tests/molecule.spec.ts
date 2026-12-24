@@ -201,6 +201,14 @@ test.describe('what the drawing and the words say', () => {
     const { warnings } = draw('C'.repeat(100), { hydrogens: true })
     expect(warnings.join()).toContain('So hydrogens does nothing.')
   })
+  test('every atom can have a mark, also in the largest molecules', () => {
+    for (const smiles of ['C'.repeat(150), 'C(O)'.repeat(72), `${'C.'.repeat(149)}C`, `${'O.'.repeat(149)}O`]) {
+      const { html } = draw(smiles, { mark: '1-150' })
+      expect(html).toContain('ubc-mol-ring')
+      expect(notAllowed(`<div class="ubc-drawing" role="img" aria-label="x">${html}</div>`, 'molecule'), smiles.slice(0, 9)).toEqual([])
+      expect(timeOf(smiles, { mark: '1-150' })).toBeLessThan(250)
+    }
+  })
   test('mark', () => {
     const none = draw('CC(=O)Oc1ccccc1C(=O)O')
     expect(none.html).not.toContain('ubc-mol-edge')
@@ -210,6 +218,12 @@ test.describe('what the drawing and the words say', () => {
     expect(marked('2 - 4, 7').at).toEqual([2, 3, 4, 7])
     expect(marked('2,3').at).toEqual([2, 3])
     expect(marked('2-4').warnings).toEqual([])
+    // The ring is only the line around the band: no point of it is nearer than the radius to a marked atom.
+    const ring = /ubc-mol-ring" d="([^"]+)" fill="none" stroke-width="1.5"/.exec(marked('2-4').html)![1]!
+    const ends = [.../ubc-mol-mark" d="([^"]+)"/.exec(marked('2-4').html)![1]!.matchAll(/([\d.]+) ([\d.]+)/g)].map(([, x, y]) => [Number(x), Number(y)] as const)
+    const far = [...ring.matchAll(/(?:M|L|0 0 0 )([\d.]+) ([\d.]+)/g)].map(([, x, y]) => Math.min(...ends.map(([a, b]) => Math.hypot(Number(x) - a, Number(y) - b))))
+    expect(far.length).toBeGreaterThan(10)
+    expect(Math.min(...far)).toBeGreaterThan(11.6)
     expect(marked('2-4').html).toMatch(/<path class="ubc-mol-edge" d="[^"]+" fill="none" stroke-width="25"[^>]*\/><path class="ubc-mol-mark" d="[^"]+" fill="none" stroke-width="22"[^>]*\/><g class="ubc-mol-lines">/)
     expect(marked('99')).toMatchObject({ at: [], warnings: ['has mark="99", but its atoms have the numbers 1 to 13. Open "Read as text" to see them.'] })
     expect(marked('99').html).toBe(none.html)

@@ -52,7 +52,9 @@ const pair = {
   picture: 'none', words: 'none', align: 'stretch', middle: '0px', // in the molecule
   circle: '0px', 'circle-end': '0px', 'circle-side': 'auto', // where it stands: in the middle
   ground: '100%', // how much there is of the background of an answer
-  fill: '100%', ink: 'currentColor', // how much there is of the colour of a chosen one, and the one colour of a drawing on that
+  fill: '100%', // how much there is of the colour of a chosen one
+  ink: 'currentColor', ring: 'inline', band: 'none', // on that, a drawing has one colour, and a mark is only a ring
+  text: 'start', // an answer in words
   edge: 'initial', 'chosen-edge': 'initial', radius: 'initial',
 }
 type Answers = Record<keyof typeof pair, string>
@@ -62,7 +64,7 @@ const four: Answers = {
   // Four in a row when the question is 38rem wide or more, and two when it is not
   column: 'clamp((100% - 2.25rem) / 4 - 0.1px, (38rem - 100%) * 999, (100% - 0.75rem) / 2 - 0.1px)',
   least: '12rem', above: '3rem', below: '1rem', before: '0rem', middle: 'auto', circle: '0.85rem', 'circle-end': 'auto', 'circle-side': '0px',
-  ground: '0%', fill: '0%', ink: 'initial', 'chosen-edge': '5px',
+  ground: '0%', fill: '0%', ink: 'initial', ring: 'initial', band: 'initial', text: 'center', 'chosen-edge': '5px',
 }
 
 const rows: Answers = {
@@ -85,8 +87,8 @@ const of = (part: keyof Look) => {
 /** Reads a value for an answer. With no look anywhere, and with `initial`, it is `other`. */
 const answer = (part: keyof Answers, other = pair[part]) => `var(--_ubc-mol-answer-${part}, ${other})`
 
-/** The least length of a bond. A letter is then 12px high. */
-const least = 'max(20.6px, 1.2875rem)'
+/** The least length of a bond. A letter is then 12px high. The letters of `stereo` are smaller, so a drawing with them has its own. */
+const least = 'var(--_ubc-mol-least, max(20.6px, 1.2875rem))'
 /** The ground of a mark: the hue of --ubc-color-warn, and quiet enough for letters on it. */
 const warn = 'var(--ubc-color-warn, currentColor)'
 const tint = `light-dark(oklch(from ${warn} 0.94 0.07 calc(h + 28)), oklch(from ${warn} 0.4 0.075 h))`
@@ -100,19 +102,25 @@ const elements = { bad: ['O'], action: ['N'], warn: ['S', 'P'], good: ['F', 'Cl'
 
 const drawing = `
     .ubc-mol-pic {
+      direction: ltr; /* or each letter starts at its other side, and leaves its atom */
       margin-inline: ${of('middle')}; font-family: Arial, Helvetica, "Liberation Sans", sans-serif; letter-spacing: normal; word-spacing: normal;
       font-size: max(${least}, var(--ubc-molecule-size, ${of('size')})); stroke-linecap: round; stroke-linejoin: round;
     }
     .ubc-mol-lines { stroke: ${line}; stroke-width: var(--ubc-molecule-line-width, ${of('line')}) }
-    .ubc-mol-lines polygon { fill: ${line} }
+    .ubc-mol-lines :is(polygon, circle) { fill: ${line} }
+    .ubc-mol-lines circle { stroke: none }
     .ubc-mol-letters text { fill: ${ink('var(--ubc-molecule-label, currentColor)')}; font-weight: ${of('weight')}; transform-box: fill-box; transform-origin: center; scale: ${of('letters')} }
-    .ubc-mol-letters .ubc-mol-stereo { font-weight: 400; scale: 1.15 }
+    .ubc-mol-letters .ubc-mol-stereo { font-weight: 400; scale: none }
     ${Object.entries(elements).map(([color, names]) => `.ubc-mol-letters :is(${names.map((name) => `.ubc-mol-${name}`).join(', ')}) { fill: ${ink(`var(--ubc-color-${color}, currentColor)`)} }`).join('\n    ')}
-    .ubc-mol-edge { stroke: ${ink(`var(--ubc-molecule-mark-edge, color-mix(in oklab, ${warn} ${of('tint')}, var(--ubc-color-control, currentColor)))`)} }
-    .ubc-mol-mark { stroke: color-mix(in oklab, ${chosen} var(--_ubc-mol-behind, 0%), var(--ubc-molecule-mark, color-mix(in oklab, ${tint} ${of('tint')}, ${page}))) }
+    .ubc-mol-edge, .ubc-mol-ring { stroke: ${ink(`var(--ubc-molecule-mark-edge, color-mix(in oklab, ${warn} ${of('tint')}, var(--ubc-color-control, currentColor)))`)} }
+    .ubc-mol-mark { stroke: var(--ubc-molecule-mark, color-mix(in oklab, ${tint} ${of('tint')}, ${page})) }
+    /* The band is a wide line on a wider one, so it has a ground. Where we do not know the ground, there is only the ring around it. */
+    .ubc-mol-edge, .ubc-mol-mark { display: var(--_ubc-mol-band, inline) }
+    .ubc-mol-ring { display: var(--_ubc-mol-ring, none) }
 
     /* A drawing that is too wide shrinks, until its letters are 12px high. Then it scrolls. The width of the drawing in bonds is in its own
        attribute, such as width="8.17em". Above 28 bonds it has the least size from the start. */
+    .ubc-drawing:has(.ubc-mol-stereo) { --_ubc-mol-least: max(26.2px, 1.6375rem) }
     .ubc-scroll > .ubc-drawing { inline-size: auto; min-inline-size: var(--_ubc-mol-in-room, calc(var(--_ubc-mol-bonds, 0) * ${least})) }
     .ubc-drawing .ubc-mol-pic, .ubc-scroll .ubc-drawing .ubc-mol-pic { max-inline-size: var(--_ubc-mol-in-most, max(100%, var(--_ubc-mol-bonds, 0) * ${least})) }
     /* An answer asks for the width of letters of 12px, and takes less when there is no more. This box has no height. */
@@ -126,8 +134,9 @@ const drawing = `
 const words = 'var(--ubc-stage-size, var(--ubc-text-m, 1rem))'
 const onStage = `max(1.25 * ${words}, 14vmin - 4 * (var(--ubc-text-stage, 4.5rem) / 1.6 - ${words}))`
 const choice = 'ubc-choice:not([kind="rating"], [layout]):has(label > ubc-molecule)'
-/** An answer that is a molecule. Each of these is stronger than the rule of theme.css for the same thing, so the order of the two files does not count. */
-const label = `${choice} label:has(> ubc-molecule):has(> input:is([type="radio"], [type="checkbox"]))`
+/** All answers of a group that has a molecule, so one in words looks like its neighbours. Each of these is stronger than the rule of theme.css for the same thing, so the order of the two files does not count. */
+const answers = `${choice} fieldset:has(> label > ubc-molecule)`
+const label = `${answers} > label:has(> input:is([type="radio"], [type="checkbox"]))`
 const chosenLabel = `${label}:has(> input:checked):not(:has(> :is([data-mark], .ubc-why)))`
 const width = 'var(--ubc-choice-edge-width, var(--ubc-control-edge-width, 2px))'
 const ground = `color-mix(in oklab, var(--ubc-choice-background, var(--ubc-color-surface)) ${answer('ground')}, transparent)`
@@ -135,7 +144,7 @@ const ground = `color-mix(in oklab, var(--ubc-choice-background, var(--ubc-color
 export const moleculeStyles: { host: string; parts: string; page: string } = {
   // `~=` finds "Board " too. The colour of the words comes with the ground.
   host: `
-    :host { margin-block: ${of('around')}; color: color-mix(in oklab, var(--ubc-color-text, currentColor) ${of('ground')}, currentColor) }
+    :host { min-inline-size: 0; margin-block: ${of('around')}; color: color-mix(in oklab, var(--ubc-color-text, currentColor) ${of('ground')}, currentColor) }
     ${each.map(({ name, look }) => `:host([look~="${name}" i]) { ${look} }`).join('\n    ')}
   `,
 
@@ -150,7 +159,7 @@ export const moleculeStyles: { host: string; parts: string; page: string } = {
     .ubc-side { display: ${of('side')}; flex: ${of('words')}; box-sizing: border-box; min-inline-size: 0; max-inline-size: ${of('words-most')}; padding-inline-start: ${of('side-space')}; border-inline-start: ${of('side-edge')} solid }
     .ubc-caption { order: ${of('name-order')}; max-inline-size: none; margin: 0; font-size: ${of('name-size')}; line-height: ${of('name-line')}; text-align: ${of('text')}; overflow-wrap: break-word }
     .ubc-name { font-weight: ${of('name-weight')} }
-    .ubc-sum { display: ${of('sum')}; margin-block-start: ${of('sum-space')}; font-size: ${of('sum-size')}; font-weight: 400; color: ${ink('var(--ubc-color-muted, currentColor)')} }
+    .ubc-sum { display: ${of('sum')}; inline-size: fit-content; direction: ltr; unicode-bidi: isolate; margin-block-start: ${of('sum-space')}; font-size: ${of('sum-size')}; font-weight: 400; color: ${ink('var(--ubc-color-muted, currentColor)')} }
     .ubc-molecule-all :is(sub, sup) { line-height: 0 }
     .ubc-describe { margin: ${of('describe-space')} ${of('text-side')} 0; text-align: ${of('text')} }
     .ubc-note { inline-size: fit-content; max-inline-size: 68ch; margin: 0.5rem ${of('text-side')} 0; padding-inline-start: 0.75rem; border-inline-start: 3px solid ${warn}; font-weight: 600; overflow-wrap: anywhere }
@@ -160,16 +169,17 @@ export const moleculeStyles: { host: string; parts: string; page: string } = {
 ${drawing}
     @media (forced-colors: active) {
       .ubc-molecule-all { outline: ${of('outline')} solid CanvasText; outline-offset: -1px }
-      .ubc-mol-lines, .ubc-mol-edge { stroke: currentColor }
-      .ubc-mol-mark { stroke: Canvas }
-      .ubc-mol-lines polygon, .ubc-mol-pic .ubc-mol-letters text { fill: currentColor }
+      .ubc-mol-lines, .ubc-mol-ring { stroke: currentColor }
+      .ubc-mol-edge, .ubc-mol-mark { display: none }
+      .ubc-mol-ring { display: inline }
+      .ubc-mol-lines :is(polygon, circle), .ubc-mol-pic .ubc-mol-letters text { fill: currentColor }
     }
   `,
   // These are only in content.css: they are for elements around the molecule.
   page: `
     ${each.map(({ name, look, answers }) => `[data-molecules~="${name}" i] { ${look}; ${answers} }
     ubc-molecule[look~="${name}" i], ubc-choice:has(label > ubc-molecule[look~="${name}" i]) { ${answers} }`).join('\n    ')}
-    :where(:root) { --_ubc-mol-answer-ink: ${pair.ink} }
+    :where(:root) { --_ubc-mol-answer-ink: ${pair.ink}; --_ubc-mol-answer-ring: ${pair.ring}; --_ubc-mol-answer-band: ${pair.band} }
 
     /* Before the script runs, a rule of content.css gives an element with a drawing the colour around it. This one is stronger. */
     ubc-molecule:not(:defined):has(.ubc-molecule-all > .ubc-scroll) { color: color-mix(in oklab, var(--ubc-color-text, currentColor) ${of('ground')}, currentColor) }
@@ -180,28 +190,33 @@ ${drawing}
       --_ubc-mol-in-around: 0px; --_ubc-mol-in-padding: 0px; --_ubc-mol-in-space: 0px; --_ubc-mol-in-edge: 0px; --_ubc-mol-in-outline: 0px; --_ubc-mol-in-radius: 0;
       --_ubc-mol-in-ground: 0%; --_ubc-mol-in-back: transparent; --_ubc-mol-in-most: 100%; --_ubc-mol-in-room: 0px;
     }
+    /* A main button and a chosen answer have a ground of their own. */
+    button:not(.quiet) ubc-molecule, label:has(input:checked):not(:has([data-mark], .ubc-why)) ubc-molecule { --_ubc-mol-ink: currentColor; --_ubc-mol-ring: inline; --_ubc-mol-band: none }
     ubc-choice fieldset > ubc-molecule { --_ubc-mol-in-around: 0px 1.25rem }
 
     /* The answers of a ubc-choice. The letter is a <b> before the molecule. */
     ${choice} { max-inline-size: ${answer('most', '40rem')} }
-    ${choice} fieldset:has(> label > ubc-molecule) { display: grid; grid-template-columns: repeat(auto-fit, minmax(${answer('column')}, 1fr)); gap: ${answer('gap')} }
-    ${choice} fieldset:has(> label > ubc-molecule) > :not(label) { grid-column: 1 / -1 }
+    ${answers} { display: grid; grid-auto-flow: dense; /* so an explanation leaves no hole beside its answer */ grid-template-columns: repeat(auto-fit, minmax(${answer('column')}, 1fr)); gap: ${answer('gap')} }
+    ${answers} > :not(label) { grid-column: 1 / -1 }
     /* In a small window, an answer that needs more width takes a row of its own. */
     @media (width < 40rem) {
-      ${choice} fieldset:has(> label > ubc-molecule) { display: flex; flex-wrap: wrap }
-      ${choice} fieldset:has(> label > ubc-molecule) > * { flex: 1 1 100%; max-inline-size: 100% }
-      ${choice} fieldset:has(> label > ubc-molecule) > label { flex-basis: ${answer('column')} }
+      ${answers} { display: flex; flex-wrap: wrap }
+      ${answers} > * { flex: 1 1 100%; max-inline-size: 100% }
+      ${answers} > label { flex-basis: ${answer('column')} }
+      ${answers}:has(> [data-explains="choice"]) > label { flex-basis: 100% }
     }
     ${label} {
-      display: ${answer('place')}; grid-template-columns: auto minmax(0px, 1fr); align-content: center; align-items: center; min-block-size: ${answer('least')}; margin: 0;
-      padding: ${answer('above')} var(--ubc-choice-padding, 1rem) ${answer('below')} calc(var(--ubc-choice-padding, 1rem) + ${answer('before')});
+      align-content: center; align-items: center; min-block-size: ${answer('least')}; margin: 0;
+      padding-block: ${answer('above')} ${answer('below')}; padding-inline: calc(var(--ubc-choice-padding, 1rem) + ${answer('before')}) var(--ubc-choice-padding, 1rem);
       border-radius: ${answer('radius', 'var(--ubc-choice-radius, var(--ubc-control-radius, var(--ubc-radius)))')};
       background: ${ground};
     }
     ${label}::after { border-width: ${answer('edge', width)} }
+    ${label}:has(> ubc-molecule) { display: ${answer('place')}; grid-template-columns: auto minmax(0px, 1fr) }
+    ${label}:not(:has(> ubc-molecule)) { text-align: ${answer('text')} }
     ${label} > :not(input, b, strong) { grid-column: -2 / -1; min-inline-size: 0 }
     ${label} > input { inset-block: ${answer('circle')} ${answer('circle-end')}; margin-block: ${answer('circle-side')} }
-    ${label} > :is(b, strong) { position: ${answer('letter')}; inset-block-start: 0.75rem; inset-inline-end: 1rem; min-inline-size: 2rem; font-weight: 800; text-align: ${answer('letter-side')} }
+    ${answers}:has(> label > :is(b, strong) + ubc-molecule) > label > input + :is(b, strong) { display: inline-block; position: ${answer('letter')}; inset-block-start: 0.75rem; inset-inline-end: 1rem; min-inline-size: 2rem; font-weight: 800; text-align: ${answer('letter-side')} }
     ${label} > ubc-molecule {
       --_ubc-mol-in-wish: 1; --_ubc-mol-in-size: ${answer('size')}; --_ubc-mol-in-middle: ${answer('middle')};
       --_ubc-mol-in-picture: ${answer('picture')}; --_ubc-mol-in-words: ${answer('words')}; --_ubc-mol-in-align: ${answer('align')};
@@ -213,7 +228,9 @@ ${drawing}
       color: color-mix(in oklab, var(--ubc-choice-chosen-text, var(--ubc-color-on-action)) ${answer('fill')}, var(--ubc-color-text));
     }
     ${chosenLabel}::after { border-width: ${answer('chosen-edge', `var(--ubc-choice-chosen-edge-width, ${width})`)} }
-    ${chosenLabel} > ubc-molecule { --_ubc-mol-ink: var(--_ubc-mol-answer-ink); --_ubc-mol-behind: ${answer('fill')} }
+    ${chosenLabel} > ubc-molecule { --_ubc-mol-ink: var(--_ubc-mol-answer-ink); --_ubc-mol-ring: var(--_ubc-mol-answer-ring); --_ubc-mol-band: var(--_ubc-mol-answer-band) }
+    /* Our widths are stronger than the edge that theme.css gives a chosen answer there. */
+    @media (forced-colors: active) { ${label}:has(> input:checked)::after, ${chosenLabel}::after { border-width: 4px } }
 
     /* On a stage, the drawing takes the room that is free. The stage tries sizes for its words. For each pixel that they lose, a bond loses
        four, so the words stay large and the drawing gives way. */
@@ -222,6 +239,10 @@ ${drawing}
       --_ubc-mol-in-size: ${onStage}; --_ubc-mol-in-wide: ${onStage};
       --_ubc-mol-in-name-size: 1em; --_ubc-mol-in-sum-size: 1em; --_ubc-mol-in-edge: 0px;
     }
+    /* Answers on a stage. The words are 24px or more, and so are the letters of a drawing, when it fits. */
+    ubc-stage ${choice} { max-inline-size: none; margin-block-end: 0 }
+    ubc-stage ${label} { font-size: max(24px, 0.75 * ${words}) }
+    ubc-stage ${label} > ubc-molecule { --_ubc-mol-in-size: max(42px, 1.75 * ${words}) }
     ubc-stage > [slot] ubc-molecule, ubc-stage > ubc-molecule[slot] { --_ubc-mol-in-size: 1.25em }
     ubc-stage > ubc-molecule:not([slot]) { flex: 1 0 auto; display: flex }
     ubc-stage > ubc-molecule:not([slot]) > .ubc-molecule-all { flex: 1 1 auto }

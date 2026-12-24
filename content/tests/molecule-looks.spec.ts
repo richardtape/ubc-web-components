@@ -17,9 +17,9 @@ const inShadow = [shadowStyles(blocks.molecule), styles]
 
 /** Drawings of OpenChemLib. */
 const drawings = {
-  aspirin: '<svg class="ubc-mol-pic" viewBox="392 273 132 155" width="5.5em" height="6.46em"><path class="ubc-mol-edge" d="M470.8,308L450,296M470.8,308L470.8,332M470.8,308h.01M450,296h.01M470.8,332h.01" fill="none" stroke-width="25"/><path class="ubc-mol-mark" d="M470.8,308L450,296M470.8,308L470.8,332M470.8,308h.01M450,296h.01M470.8,332h.01" fill="none" stroke-width="22"/><g class="ubc-mol-lines"><line x1="472.6" y1="307" x2="457.4" y2="298.2"/><line x1="470.8" y1="310.1" x2="455.6" y2="301.3"/><line x1="450" y1="344" x2="429.2" y2="332"/><line x1="446" y1="345.8" x2="429.6" y2="336.4"/><line x1="408.4" y1="344" x2="408.4" y2="368"/><line x1="412" y1="346.6" x2="412" y2="365.4"/><line x1="429.2" y1="380" x2="450" y2="368"/><line x1="429.6" y1="375.6" x2="446" y2="366.2"/><line x1="469" y1="379" x2="469" y2="397"/><line x1="472.6" y1="379" x2="472.6" y2="397"/><line x1="491.6" y1="296" x2="470.8" y2="308"/><line x1="470.8" y1="308" x2="470.8" y2="325"/><line x1="464.3" y1="335.7" x2="450" y2="344"/><line x1="429.2" y1="332" x2="408.4" y2="344"/><line x1="408.4" y1="368" x2="429.2" y2="380"/><line x1="450" y1="344" x2="450" y2="368"/><line x1="450" y1="368" x2="470.8" y2="380"/><line x1="470.8" y1="380" x2="485.1" y2="371.7"/></g><g class="ubc-mol-letters"><text x="444.6" y="300.7" font-size="14">O</text><text x="465.3" y="336.7" font-size="14">O</text><text x="465.3" y="408.7" font-size="14">O</text><text x="486.1" y="372.7" font-size="14">O</text><text x="497" y="372.7" font-size="14">H</text></g></svg>',
-  glycine: '<svg class="ubc-mol-pic" viewBox="386 309 133 83" width="5.54em" height="3.46em"><path class="ubc-mol-edge" d="M439.6,356L439.6,332M439.6,356L418.8,368M439.6,356h.01M439.6,332h.01M418.8,368h.01M418.8,368L408.3,367.7" fill="none" stroke-width="25"/><path class="ubc-mol-mark" d="M439.6,356L439.6,332M439.6,356L418.8,368M439.6,356h.01M439.6,332h.01M418.8,368h.01M418.8,368L408.3,367.7" fill="none" stroke-width="22"/><g class="ubc-mol-lines"><line x1="441.4" y1="357" x2="441.4" y2="339"/><line x1="437.8" y1="357" x2="437.8" y2="339"/><line x1="475.1" y1="359.5" x2="460.4" y2="368"/><line x1="460.4" y1="368" x2="439.6" y2="356"/><line x1="439.6" y1="356" x2="425.3" y2="364.3"/></g><g class="ubc-mol-letters"><text class="ubc-mol-N" x="476.1" y="360.7" font-size="14">N</text><text x="496.3" y="364" font-size="9">2</text><text x="486.2" y="360.7" font-size="14">H</text><text class="ubc-mol-O" x="434.2" y="336.7" font-size="14">O</text><text class="ubc-mol-O" x="413.4" y="372.7" font-size="14">O</text><text x="403.3" y="372.7" font-size="14">H</text></g></svg>',
-  ibuprofen: '<svg class="ubc-mol-pic" viewBox="342 306 200 89" width="8.33em" height="3.71em"><g class="ubc-mol-lines"><line x1="470.8" y1="326" x2="450" y2="314"/><line x1="466.8" y1="327.8" x2="450.4" y2="318.4"/><line x1="429.2" y1="326" x2="429.2" y2="350"/><line x1="432.8" y1="328.6" x2="432.8" y2="347.4"/><line x1="450" y1="362" x2="470.8" y2="350"/><line x1="450.4" y1="357.6" x2="466.8" y2="348.2"/><line x1="389.4" y1="351" x2="389.4" y2="333"/><line x1="385.9" y1="351" x2="385.9" y2="333"/><line x1="533.1" y1="314" x2="512.4" y2="326"/><line x1="512.4" y1="326" x2="512.4" y2="350"/><line x1="512.4" y1="326" x2="491.6" y2="314"/><line x1="491.6" y1="314" x2="470.8" y2="326"/><line x1="450" y1="314" x2="429.2" y2="326"/><line x1="429.2" y1="350" x2="450" y2="362"/><line x1="470.8" y1="326" x2="470.8" y2="350"/><line x1="429.2" y1="350" x2="408.4" y2="362"/><line x1="408.1" y1="364.8" x2="408.8" y2="364.8"/><line x1="407.7" y1="367.6" x2="409.2" y2="367.6"/><line x1="407.3" y1="370.5" x2="409.6" y2="370.5"/><line x1="406.9" y1="373.3" x2="409.9" y2="373.3"/><line x1="406.6" y1="376.1" x2="410.3" y2="376.1"/><line x1="406.2" y1="378.9" x2="410.7" y2="378.9"/><line x1="405.8" y1="381.8" x2="411.1" y2="381.8"/><line x1="405.4" y1="384.6" x2="411.4" y2="384.6"/><line x1="408.4" y1="362" x2="387.6" y2="350"/><line x1="387.6" y1="350" x2="373.3" y2="358.3"/></g><g class="ubc-mol-letters"><text x="382.2" y="330.7" font-size="14">O</text><text x="361.4" y="366.7" font-size="14">O</text><text x="351.3" y="366.7" font-size="14">H</text><text class="ubc-mol-stereo" x="398.9" y="370.5" text-anchor="middle" font-size="9">(S)</text></g></svg>',
+  aspirin: '<svg class="ubc-mol-pic" viewBox="392 273 132 155" width="5.5em" height="6.46em"><path class="ubc-mol-ring" d="M470.8,308L450,296M470.8,308L470.8,332M470.8,308h.01M450,296h.01M470.8,332h.01" fill="none" stroke-width="1.5"/><path class="ubc-mol-edge" d="M470.8,308L450,296M470.8,308L470.8,332M470.8,308h.01M450,296h.01M470.8,332h.01" fill="none" stroke-width="25"/><path class="ubc-mol-mark" d="M470.8,308L450,296M470.8,308L470.8,332M470.8,308h.01M450,296h.01M470.8,332h.01" fill="none" stroke-width="22"/><g class="ubc-mol-lines"><line x1="472.6" y1="307" x2="457.4" y2="298.2"/><line x1="470.8" y1="310.1" x2="455.6" y2="301.3"/><line x1="450" y1="344" x2="429.2" y2="332"/><line x1="446" y1="345.8" x2="429.6" y2="336.4"/><line x1="408.4" y1="344" x2="408.4" y2="368"/><line x1="412" y1="346.6" x2="412" y2="365.4"/><line x1="429.2" y1="380" x2="450" y2="368"/><line x1="429.6" y1="375.6" x2="446" y2="366.2"/><line x1="469" y1="379" x2="469" y2="397"/><line x1="472.6" y1="379" x2="472.6" y2="397"/><line x1="491.6" y1="296" x2="470.8" y2="308"/><line x1="470.8" y1="308" x2="470.8" y2="325"/><line x1="464.3" y1="335.7" x2="450" y2="344"/><line x1="429.2" y1="332" x2="408.4" y2="344"/><line x1="408.4" y1="368" x2="429.2" y2="380"/><line x1="450" y1="344" x2="450" y2="368"/><line x1="450" y1="368" x2="470.8" y2="380"/><line x1="470.8" y1="380" x2="485.1" y2="371.7"/></g><g class="ubc-mol-letters"><text x="444.6" y="300.7" font-size="14">O</text><text x="465.3" y="336.7" font-size="14">O</text><text x="465.3" y="408.7" font-size="14">O</text><text x="486.1" y="372.7" font-size="14">O</text><text x="497" y="372.7" font-size="14">H</text></g></svg>',
+  glycine: '<svg class="ubc-mol-pic" viewBox="386 309 133 83" width="5.54em" height="3.46em"><path class="ubc-mol-ring" d="M439.6,356L439.6,332M439.6,356L418.8,368M439.6,356h.01M439.6,332h.01M418.8,368h.01M418.8,368L408.3,367.7" fill="none" stroke-width="1.5"/><path class="ubc-mol-edge" d="M439.6,356L439.6,332M439.6,356L418.8,368M439.6,356h.01M439.6,332h.01M418.8,368h.01M418.8,368L408.3,367.7" fill="none" stroke-width="25"/><path class="ubc-mol-mark" d="M439.6,356L439.6,332M439.6,356L418.8,368M439.6,356h.01M439.6,332h.01M418.8,368h.01M418.8,368L408.3,367.7" fill="none" stroke-width="22"/><g class="ubc-mol-lines"><line x1="441.4" y1="357" x2="441.4" y2="339"/><line x1="437.8" y1="357" x2="437.8" y2="339"/><line x1="475.1" y1="359.5" x2="460.4" y2="368"/><line x1="460.4" y1="368" x2="439.6" y2="356"/><line x1="439.6" y1="356" x2="425.3" y2="364.3"/></g><g class="ubc-mol-letters"><text class="ubc-mol-N" x="476.1" y="360.7" font-size="14">N</text><text x="496.3" y="364" font-size="9">2</text><text x="486.2" y="360.7" font-size="14">H</text><text class="ubc-mol-O" x="434.2" y="336.7" font-size="14">O</text><text class="ubc-mol-O" x="413.4" y="372.7" font-size="14">O</text><text x="403.3" y="372.7" font-size="14">H</text></g></svg>',
+  ibuprofen: '<svg class="ubc-mol-pic" viewBox="342 306 200 89" width="8.33em" height="3.71em"><g class="ubc-mol-lines"><line x1="470.8" y1="326" x2="450" y2="314"/><line x1="466.8" y1="327.8" x2="450.4" y2="318.4"/><line x1="429.2" y1="326" x2="429.2" y2="350"/><line x1="432.8" y1="328.6" x2="432.8" y2="347.4"/><line x1="450" y1="362" x2="470.8" y2="350"/><line x1="450.4" y1="357.6" x2="466.8" y2="348.2"/><line x1="389.4" y1="351" x2="389.4" y2="333"/><line x1="385.9" y1="351" x2="385.9" y2="333"/><line x1="533.1" y1="314" x2="512.4" y2="326"/><line x1="512.4" y1="326" x2="512.4" y2="350"/><line x1="512.4" y1="326" x2="491.6" y2="314"/><line x1="491.6" y1="314" x2="470.8" y2="326"/><line x1="450" y1="314" x2="429.2" y2="326"/><line x1="429.2" y1="350" x2="450" y2="362"/><line x1="470.8" y1="326" x2="470.8" y2="350"/><line x1="429.2" y1="350" x2="408.4" y2="362"/><line x1="408.1" y1="364.8" x2="408.8" y2="364.8"/><line x1="407.7" y1="367.6" x2="409.2" y2="367.6"/><line x1="407.3" y1="370.5" x2="409.6" y2="370.5"/><line x1="406.9" y1="373.3" x2="409.9" y2="373.3"/><line x1="406.6" y1="376.1" x2="410.3" y2="376.1"/><line x1="406.2" y1="378.9" x2="410.7" y2="378.9"/><line x1="405.8" y1="381.8" x2="411.1" y2="381.8"/><line x1="405.4" y1="384.6" x2="411.4" y2="384.6"/><line x1="408.4" y1="362" x2="387.6" y2="350"/><line x1="387.6" y1="350" x2="373.3" y2="358.3"/></g><g class="ubc-mol-letters"><text x="382.2" y="330.7" font-size="14">O</text><text x="361.4" y="366.7" font-size="14">O</text><text x="351.3" y="366.7" font-size="14">H</text><text class="ubc-mol-stereo" x="398.9" y="370.5" text-anchor="middle" font-size="11">(S)</text></g></svg>',
   propanal: '<svg class="ubc-mol-pic" viewBox="404 336 86 36" width="3.58em" height="1.5em"><g class="ubc-mol-lines"><line x1="438.7" y1="342.4" x2="424.4" y2="350.7"/><line x1="438.3" y1="346.8" x2="426.2" y2="353.8"/><line x1="481.2" y1="344" x2="460.4" y2="356"/><line x1="460.4" y1="356" x2="438.7" y2="342.4"/></g><g class="ubc-mol-letters"><text x="413.4" y="360.7" font-size="14">O</text></g></svg>',
   propanone: '<svg class="ubc-mol-pic" viewBox="414 324 65 60" width="2.71em" height="2.5em"><g class="ubc-mol-lines"><line x1="450" y1="353.9" x2="434.8" y2="362.7"/><line x1="451.8" y1="357" x2="436.6" y2="365.8"/><line x1="470.8" y1="368" x2="450" y2="356"/><line x1="450" y1="356" x2="450" y2="332"/></g><g class="ubc-mol-letters"><text x="423.8" y="372.7" font-size="14">O</text></g></svg>',
   propanol: '<svg class="ubc-mol-pic" viewBox="404 324 75 60" width="3.13em" height="2.5em"><g class="ubc-mol-lines"><line x1="470.8" y1="368" x2="450" y2="356"/><line x1="450" y1="356" x2="450" y2="332"/><line x1="450" y1="356" x2="435.7" y2="364.3"/></g><g class="ubc-mol-letters"><text x="423.8" y="372.7" font-size="14">O</text><text x="413.7" y="372.7" font-size="14">H</text></g></svg>',
@@ -220,24 +220,24 @@ for (const place of places) test.describe(`in the ${place}`, () => {
       for (const id of ['a', 'm0', 'm1']) {
         const grounds = await groundsOf(page, id, '.ubc-drawing')
         const color = (part: string, name: string) => styleOf(page, id, part, name)
-        const mark = await color('.ubc-mol-mark', 'stroke')
+        const hasBand = (await color('.ubc-mol-mark', 'display')) !== 'none'
+        const mark = hasBand ? await color('.ubc-mol-mark', 'stroke') : 'transparent'
         for (const [part, name, least] of [['.ubc-mol-lines', 'stroke', 3], ['.ubc-mol-N', 'fill', 4.5], ['.ubc-mol-O', 'fill', 4.5], ['.ubc-mol-letters text:not([class])', 'fill', 4.5]] as const)
           for (const behind of [grounds, [...grounds, mark]]) expect(await contrastOf(page, await color(part, name), ...behind), `${look} ${id} ${part}`).toBeGreaterThanOrEqual(least)
-        for (const behind of [grounds, [mark]]) expect(await contrastOf(page, await color('.ubc-mol-edge', 'stroke'), ...behind), `${look} ${id}: the edge of a mark`).toBeGreaterThanOrEqual(3)
+        for (const behind of hasBand ? [grounds, [mark]] : [grounds]) expect(await contrastOf(page, await color('.ubc-mol-ring', 'stroke'), ...behind), `${look} ${id}: the edge of a mark`).toBeGreaterThanOrEqual(3)
         for (const part of ['.ubc-name', '.ubc-sum', ...(id === 'a' ? ['.ubc-describe', '.ubc-note', '.ubc-made', '.ubc-words li'] : [])]) expect(await contrastOf(page, await color(part, 'color'), ...grounds), `${look} ${id} ${part}`).toBeGreaterThanOrEqual(4.5)
       }
       expect((await new AxeBuilder({ page }).withTags(wcag).analyze()).violations.map(({ id, nodes }) => [id, nodes.map(({ html }) => html.slice(0, 200))]), look).toEqual([])
     }
   })
 
-  test('forced colours: every line and letter has the colour of the words, a mark is a band with an edge, and board has an edge', async ({ page }) => {
+  test('forced colours: every line and letter has the colour of the words, a mark is a ring, and board has an edge', async ({ page }) => {
     await page.emulateMedia({ forcedColors: 'active' })
     await show(page, place, looks.map((look) => molecule({ id: look, look, is: 'glycine' })).join('') + `<div data-molecules="figure">${question(four((i) => (i === 1 ? { is: 'glycine', input: ' checked' } : {})))}</div>`)
     expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true)
-    const ground = await page.evaluate(() => { document.body.style.color = 'Canvas'; const found = getComputedStyle(document.body).color; document.body.style.color = ''; return found })
     for (const id of [...looks, 'm1']) {
       const color = await styleOf(page, id, '.ubc-mol-pic', 'color')
-      expect([await styleOf(page, id, '.ubc-mol-lines', 'stroke'), await styleOf(page, id, '.ubc-mol-O', 'fill'), await styleOf(page, id, '.ubc-mol-edge', 'stroke'), await styleOf(page, id, '.ubc-mol-mark', 'stroke')], id).toEqual([color, color, color, ground])
+      expect(await Promise.all([['lines', 'stroke'], ['O', 'fill'], ['ring', 'stroke'], ['ring', 'display'], ['edge', 'display'], ['mark', 'display']].map(([part, name]) => styleOf(page, id, `.ubc-mol-${part}`, name!))), id).toEqual([color, color, color, 'inline', 'none', 'none'])
       expect(await styleOf(page, id, '.ubc-molecule-all', 'outline-width'), id).toBe(id === 'board' ? '1px' : '0px')
     }
   })
@@ -367,6 +367,140 @@ for (const place of places) test.describe(`in the ${place}`, () => {
     }
   })
 
+  test('from right to left each letter and the formula stand where they stand from left to right, and no circle is on a drawing', async ({ page }) => {
+    const body = (dir: string) => `<div dir="${dir}">${looks.map((look) => molecule({ id: look, look, is: 'glycine' }) + molecule({ id: `${look}s`, look, is: 'ibuprofen' })).join('')}${question(four(), { attributes: 'data-molecules="figure"' })}</div>`
+    const lettersOf = () => page.evaluate((ids) => ids.map((id) => {
+      const root = document.getElementById(id)!.shadowRoot ?? document.getElementById(id)!
+      const { left, top } = root.querySelector('svg')!.getBoundingClientRect()
+      const parts = [...root.querySelectorAll('svg text, svg line, svg path')].map((each) => { const box = each.getBoundingClientRect(); return [box.left - left, box.top - top, box.width].map(Math.round) })
+      const sum = root.querySelector('.ubc-sum')
+      const from = sum?.getBoundingClientRect().left ?? 0
+      const range = document.createRange()
+      return [parts, [...sum?.childNodes ?? []].map((node) => { range.selectNodeContents(node); return Math.round(range.getBoundingClientRect().left - from) })]
+    }), [...looks.flatMap((look) => [look, `${look}s`]), 'm0', 'm3'])
+    await show(page, place, body('ltr'))
+    const before = await lettersOf()
+    await show(page, place, body('rtl'))
+    expect(await lettersOf()).toEqual(before)
+    for (const i of [0, 1, 2, 3]) {
+      const [circle, drawing, box] = [await at(page, `l${i}`, '> input'), await at(page, `m${i}`, '.ubc-mol-pic'), await at(page, `l${i}`)]
+      expect(circle.left).toBeGreaterThanOrEqual(drawing.right)
+      expect(circle.right).toBeLessThanOrEqual(box.right)
+    }
+  })
+
+  test('on a ground that we do not know, the drawing has one colour, and a mark is a ring with nothing in it', async ({ page }) => {
+    const css = '.mine { --ubc-choice-chosen-background: transparent; --ubc-choice-chosen-text: var(--ubc-color-text) }'
+    for (const look of looks) {
+      const of = (id: string) => molecule({ id, is: 'glycine', brief: true })
+      const answer = (id: string, inside: string, attributes = '') => `<ubc-choice name="${id}" ${attributes}><fieldset><legend>Which?</legend><fieldset><legend>Group</legend><label id="${id}l"><input type="radio" name="${id}" checked> ${inside}</label></fieldset></fieldset></ubc-choice>`
+      await show(page, place, `<div data-molecules="${look}"><button id="f">${of('a')}</button><button class="quiet">${of('b')}</button>${answer('c', of('cm'), 'layout="tiles"')}${answer('d', `<span>${of('dm')}</span>`)}${answer('e', of('em'), 'class="mine"')}</div>`, { css })
+      for (const id of ['a', 'cm', 'dm', ...(look === 'board' ? [] : ['em'])]) {
+        const [words, grounds] = [await styleOf(page, id, '.ubc-mol-pic', 'color'), await groundsOf(page, id, '.ubc-drawing')]
+        expect([await styleOf(page, id, '.ubc-mol-O', 'fill'), await styleOf(page, id, '.ubc-mol-lines', 'stroke'), await styleOf(page, id, '.ubc-mol-ring', 'stroke')], `${look} ${id}`).toEqual([words, words, words])
+        expect(await contrastOf(page, words, ...grounds), `${look} ${id}`).toBeGreaterThanOrEqual(4.5)
+        expect(await Promise.all(['ring', 'edge', 'mark'].map((part) => styleOf(page, id, `.ubc-mol-${part}`, 'display'))), `${look} ${id}`).toEqual(['inline', 'none', 'none'])
+      }
+      expect(await Promise.all(['ring', 'edge', 'mark'].map((part) => styleOf(page, 'b', `.ubc-mol-${part}`, 'display'))), `${look}: a quiet button`).toEqual(['none', 'inline', 'inline'])
+    }
+  })
+
+  test('a long drawing never pushes the page sideways: in a grid, a flex row, and a table in a box that scrolls', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 })
+    const css = '.grid { display: grid; grid-template-columns: 1fr } .two { display: grid; grid-template-columns: 1fr 1fr } .row { display: flex; gap: 1rem } .box { overflow-x: auto }'
+    for (const look of looks) for (const bonds of [14, 20, 40]) {
+      const of = (id: string) => molecule({ id, look, svg: chain(bonds) })
+      await show(page, place, `<div class="grid">${of('a')}</div><div class="two">${of('b')}<p>Words</p></div><div class="row">${of('c')}<p>Words</p></div><div class="box" tabindex="0" role="region" aria-label="Table"><table><tr><td>${of('d')}</td><td>Words</td></tr></table></div>`, { css })
+      expect((await pageScroll(page))[0], `${look} ${bonds}`).toBe(0)
+      for (const id of 'abcd') expect(await letterOf(page, id), `${look} ${bonds} ${id}`).toBeGreaterThanOrEqual(11.99)
+    }
+  })
+
+  test('forced colours: a chosen answer has the edge of all chosen answers, also a marked one', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active' })
+    for (const look of looks) for (const after of ['', ' <small data-mark="wrong">Not right.</small>']) {
+      await show(page, place, `<div data-molecules="${look}">${question(four((i) => (i === 1 ? { input: ' checked', after } : {})))}</div><ubc-choice name="w" kind="one"><fieldset><legend>Words</legend><label id="w"><input type="radio" name="w" checked> Words${after}</label></fieldset></ubc-choice>`)
+      const edge = (id: string) => Promise.all(['border-top-width', 'border-left-width', 'border-bottom-width', 'border-bottom-style'].map((name) => styleOf(page, id, '', name, '::after')))
+      expect(await edge('l1'), look).toEqual(['4px', '4px', '4px', 'solid'])
+      expect(await edge('l1')).toEqual(await edge('w'))
+    }
+  })
+
+  test('the dots of a radical have the colour of the lines, in the dark and in forced colours', async ({ page }) => {
+    const svg = '<svg class="ubc-mol-pic" viewBox="0 0 48 36" width="2em" height="1.5em"><g class="ubc-mol-lines"><circle cx="10" cy="10" r="1.44"/><line x1="12" y1="24" x2="36" y2="24"/></g></svg>'
+    for (const media of [{ colorScheme: 'light' }, { colorScheme: 'dark' }, { colorScheme: 'dark', forcedColors: 'active' }] as const) {
+      await page.emulateMedia(media)
+      await show(page, place, molecule({ svg }))
+      expect(await styleOf(page, 'a', 'circle', 'fill')).toBe(await styleOf(page, 'a', 'line', 'stroke'))
+      expect(await styleOf(page, 'a', 'circle', 'fill')).toBe(await styleOf(page, 'a', '.ubc-mol-pic', 'color'))
+    }
+  })
+
+  test('an answer in words looks like its neighbours, chosen and not', async ({ page }) => {
+    const words = (checked = '') => `<label id="w"><input type="radio" name="q" value="w"${checked}> <b>E</b> None of these, not even CO<sub>2</sub></label></fieldset>`
+    for (const look of looks) for (const checked of ['', ' checked']) {
+      await show(page, place, `<div data-molecules="${look}">${question(four((i) => (i === 2 && checked ? { input: '' } : {}))).replace('</fieldset>', words(checked))}</div>`)
+      const props = ['background-color', 'border-top-left-radius', 'min-height', 'padding-top', 'padding-left', 'color']
+      const other = checked ? 'l3' : 'l0'
+      const of = (id: string) => Promise.all([...props.map((name) => styleOf(page, id, '', name)), ...['border-top-width', 'border-bottom-width'].map((name) => styleOf(page, id, '', name, '::after'))])
+      const mine = await of('w')
+      if (checked) await page.locator('#l3 > input').check()
+      expect(mine, look).toEqual(await of(other))
+      const [letter, sub, box] = [await at(page, 'w', '> b'), await at(page, 'w', '> sub'), await at(page, 'w')]
+      expect(letter.left >= box.left && letter.right <= box.right && sub.right <= box.right, look).toBe(true)
+      expect(box.height).toBeLessThan((await at(page, 'l0')).height * 1.6) // the words are not split into columns
+    }
+  })
+
+  test('an explanation is under the row of its answer, over the whole width, and leaves no hole', async ({ page }) => {
+    const why = (i: number) => `<div data-explains="choice" id="why${i}"><p>This one has its C=O at the end.</p></div>`
+    for (const width of [1040, 390]) for (const look of looks) for (const places of [[0], [1], [0, 1, 2, 3]]) {
+      await page.setViewportSize({ width, height: 900 })
+      let count = 0
+      const body = question(four(), { set: ' disabled' }).replace(/<\/label>/g, () => { const i = count++; return `</label>${places.includes(i) ? why(i) : ''}` })
+      await show(page, place, `<div data-molecules="${look}">${body}</div>`)
+      const say = `${look} ${width} ${places}`
+      const labels = await Promise.all([0, 1, 2, 3].map((i) => at(page, `l${i}`)))
+      const rows = new Map<number, number>()
+      for (const { top } of labels) rows.set(Math.round(top), (rows.get(Math.round(top)) ?? 0) + 1)
+      expect(new Set(rows.values()).size, `${say}: each row has as many answers`).toBe(1)
+      if (width === 1040) expect([...rows.values()][0], say).toBe({ figure: 2, board: 4, beside: 1 }[look])
+      const whole = await at(page, 'q', '> fieldset')
+      for (const i of places) {
+        const box = await at(page, `why${i}`)
+        expect(box.width, say).toBeCloseTo(whole.width, 0)
+        expect(box.top, say).toBeGreaterThanOrEqual(labels[i]!.bottom - 0.5)
+        for (const label of labels) expect(label.top >= box.bottom - 0.5 || label.bottom <= box.top + 0.5, `${say}: on an answer`).toBe(true)
+        for (const label of labels) if (label.top >= labels[i]!.bottom) expect(label.top, `${say}: after the next row`).toBeGreaterThanOrEqual(box.bottom - 0.5)
+      }
+    }
+  })
+
+  test('answers on a stage of 1280 by 720: letters are 24px or more, and all four are in sight', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 })
+    for (const look of looks) {
+      await show(page, place, `<ubc-stage data-molecules="${look}"><h1 slot="title">Which of these is a ketone?</h1>${question(four()).replace(/<legend>.*?<\/legend>/, '')}</ubc-stage>`)
+      for (const i of [0, 1, 2, 3]) {
+        expect(await letterOf(page, `m${i}`), `${look} ${i}`).toBeGreaterThanOrEqual(24)
+        const [box, letter, drawing] = [await at(page, `l${i}`), await at(page, `l${i}`, '> b'), await at(page, `m${i}`, '.ubc-mol-pic')]
+        expect(letter.left >= drawing.right || letter.right <= drawing.left || letter.bottom <= drawing.top + 8, `${look} ${i}: the letter`).toBe(true)
+        if (look !== 'beside') expect(box.bottom, look).toBeLessThanOrEqual(720) // four rows can scroll in their part
+      }
+    }
+  })
+
+  test('(R) and (S) are 12px high or more in each look, also in a small box, where the drawing then scrolls', async ({ page }) => {
+    for (const width of [1040, 320]) {
+      await page.setViewportSize({ width, height: 800 })
+      await show(page, place, looks.map((look) => molecule({ id: look, look, is: 'ibuprofen' })).join('') + `<div class="small">${molecule({ id: 'x', is: 'ibuprofen' })}</div>`, { css: '.small { inline-size: 8rem }' })
+      for (const id of [...looks, 'x']) {
+        const size = Number(await page.locator(`#${id} .ubc-mol-stereo`).getAttribute('font-size'))
+        expect((await bondOf(page, id)) * size / 24, `${id} ${width}`).toBeGreaterThanOrEqual(11.99)
+      }
+      expect((await pageScroll(page))[0]).toBe(0)
+    }
+  })
+
   test('the accessibility tree is equal in the three looks', async ({ page }) => {
     const trees: string[] = []
     for (const look of looks) {
@@ -378,4 +512,29 @@ for (const place of places) test.describe(`in the ${place}`, () => {
     expect(trees[1]).toBe(trees[0])
     expect(trees[2]).toBe(trees[0])
   })
+})
+
+test('50 molecules on a page: they are there in time, and then nothing moves', async ({ page }) => {
+  const sources = ['CC(=O)Oc1ccccc1C(=O)O', 'Cn1cnc2c1c(=O)n(C)c(=O)n2C', 'CC(C)Cc1ccc(cc1)[C@H](C)C(=O)O', 'CCO', 'CCCCCCCCCCCCCCCCCC(=O)O']
+  await page.addInitScript(() => {
+    const counts = { drawn: 0, refit: 0, last: 0 }
+    Object.assign(window, { counts })
+    addEventListener('ubc-drawn', () => { counts.drawn++; counts.last = performance.now() })
+    addEventListener('ubc-refit', () => counts.refit++)
+  })
+  const { errors } = await open(page, Array.from({ length: 50 }, (_, i) => `<ubc-molecule name="Molecule ${i}" look="${looks[i % 3]}" mark="1-2" stereo colors>${sources[i % 5]}</ubc-molecule>`).join(''), { real: true })
+  await page.waitForFunction(() => (window as unknown as { counts: { drawn: number } }).counts.drawn >= 50, undefined, { timeout: 15_000 })
+  const now = () => page.evaluate(() => ({ ...(window as unknown as { counts: { drawn: number; refit: number; last: number } }).counts, height: document.documentElement.scrollHeight }))
+  const before = await now()
+  expect(before.last).toBeLessThan(10_000)
+  await page.evaluate(() => new Promise((done) => setTimeout(done, 500)))
+  expect(await now()).toEqual(before)
+  expect(before.drawn).toBe(50)
+  expect(errors).toEqual([])
+})
+
+test('the real element opens a short list through data-molecules="beside", and no other', async ({ page }) => {
+  await open(page, `<div data-molecules="beside"><ubc-molecule id="a" name="Ethanol">CCO</ubc-molecule><ubc-molecule id="b" name="Aspirin">CC(=O)Oc1ccccc1C(=O)O</ubc-molecule><ubc-molecule id="c" name="Ethanol" look="board">CCO</ubc-molecule><ubc-molecule id="d" name="Ethanol" open="false">CCO</ubc-molecule></div><ubc-molecule id="e" name="Ethanol">CCO</ubc-molecule>`, { real: true })
+  await expect(page.locator('ubc-molecule details')).toHaveCount(5)
+  expect(await page.locator('ubc-molecule').evaluateAll((all) => all.map((each) => each.shadowRoot!.querySelector('details')!.open))).toEqual([true, false, false, false, false])
 })

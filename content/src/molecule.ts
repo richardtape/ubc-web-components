@@ -368,6 +368,53 @@ function coverOf(box: Box, ink: readonly Point[][], letters: readonly Box[], dot
   return cover + dots.filter(([x, y]) => isIn(x, y)).length * 5
 }
 
+/** The line around a band that is `radius` wide on each side of these parts. Each part has two sides and two round ends. What is inside another part goes.
+ * It is more than one path when it is long, because safe.ts takes at most 20,000 characters in one. */
+function ringOf(all: readonly (readonly [Point, Point])[], radius: number): string[] {
+  const isDot = ([a, b]: readonly [Point, Point]) => Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.1
+  const lines = all.filter((each) => !isDot(each))
+  const parts = [...lines, ...all.filter((dot) => isDot(dot) && !lines.some((line) => line.some(([x, y]) => Math.hypot(x - dot[0][0], y - dot[0][1]) < 0.1)))]
+  const farFrom = ([x, y]: Point, [[ax, ay], [bx, by]]: readonly [Point, Point]) => {
+    const [dx, dy] = [bx - ax, by - ay]
+    const t = Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)))
+    return Math.hypot(x - ax - t * dx, y - ay - t * dy)
+  }
+  const ring = ['']
+  for (const [i, [a, b]] of parts.entries()) {
+    if (ring.at(-1)!.length > 15_000) ring.push('')
+    const near = parts.flatMap((part, at) => (at !== i && [0, 1].every((axis) => Math.min(part[0][axis]!, part[1][axis]!) - Math.max(a[axis]!, b[axis]!) < 2 * radius + 1
+      && Math.min(a[axis]!, b[axis]!) - Math.max(part[0][axis]!, part[1][axis]!) < 2 * radius + 1) ? [{ part, isBefore: at < i }] : []))
+    const angle = Math.atan2(b[1] - a[1], b[0] - a[0])
+    const around = (from: Point, turn: number): Point => [from[0] + Math.cos(angle + turn) * radius, from[1] + Math.sin(angle + turn) * radius]
+    const side = (from: Point, to: Point) => (t: number): Point => [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t]
+    const half = Math.PI / 2
+    // Where two ends are the same circle, only the first part draws it.
+    const isOut = (point: Point) => near.every(({ part, isBefore }) => farFrom(point, part) > radius + (isBefore ? 0.02 : -0.02))
+    for (const [at, steps, isRound] of [
+      [side(around(a, half), around(b, half)), 60, false], [(t: number) => around(b, half - t * Math.PI), 24, true],
+      [side(around(b, -half), around(a, -half)), 60, false], [(t: number) => around(a, -half - t * Math.PI), 24, true],
+    ] as const) {
+      /** The place between two steps where it goes into another part. */
+      const edge = (out: number, inside: number) => {
+        for (let i = 0; i < 6; i++) { const middle = (out + inside) / 2; if (isOut(at(middle))) out = middle; else inside = middle }
+        return out
+      }
+      let run: Point[] = []
+      const write = (point: Point) => point.map((each) => Math.round(each * 10) / 10).join(' ')
+      const end = () => { if (run.length > 1) ring[ring.length - 1] += `M${write(run[0]!)}${isRound ? `A${radius} ${radius} 0 0 0 ` : 'L'}${write(run.at(-1)!)}`; run = [] }
+      for (let step = 0; step <= steps; step++) {
+        const [t, before] = [step / steps, (step - 1) / steps]
+        if (isOut(at(t))) {
+          if (!run.length && step) run.push(at(edge(t, before)))
+          run.push(at(t))
+        } else if (run.length) { run.push(at(edge(before, t))); end() }
+      }
+      end()
+    }
+  }
+  return ring
+}
+
 function svgOf(raw: Raw, labels: Label[], molecule: Molecule, shown: Shown[], joined: Joined[], marked: Set<number>, colors: boolean, count: number): string {
   const { at, ink, dots } = raw
   // The library writes a hyphen, which is too short for a charge.
@@ -398,7 +445,7 @@ function svgOf(raw: Raw, labels: Label[], molecule: Molecule, shown: Shown[], jo
 
   const letters: Text[] = []
   const write = (text: string, places: Point[]) => {
-    const letter = best(places.map(([x, y]) => ({ x, y: y + 3, size: 9, text, isCentred: true })), boxes)
+    const letter = best(places.map(([x, y]) => ({ x, y: y + 4, size: 11, text, isCentred: true })), boxes)
     letters.push(letter)
     boxes.push(boxOf(letter))
   }
@@ -425,8 +472,9 @@ function svgOf(raw: Raw, labels: Label[], molecule: Molecule, shown: Shown[], jo
   // The band goes along the bonds between marked atoms, and to their hydrogens.
   let band = ''
   const reach: Point[] = []
+  const parts: (readonly [Point, Point])[] = []
   if (marked.size) {
-    const go = (points: Point[]) => { band += points.map((each, i) => `${i ? 'L' : 'M'}${each.map(short).join(' ')}`).join(''); reach.push(...points) }
+    const go = (points: Point[]) => { band += points.map((each, i) => `${i ? 'L' : 'M'}${each.map(short).join(' ')}`).join(''); reach.push(...points); parts.push([points[0]!, points[1]!]) }
     for (const { from, to } of joined) if (marked.has(from) && marked.has(to)) go([at[from]!, at[to]!])
     for (const each of marked) {
       const [x, y] = at[each]!
@@ -453,7 +501,8 @@ function svgOf(raw: Raw, labels: Label[], molecule: Molecule, shown: Shown[], jo
   const path = (name: string, wide: number) => `<path class="${name}" d="${band}" fill="none" stroke-width="${wide}" stroke-linecap="round" stroke-linejoin="round"/>`
   const size = width / unit
   return `<svg xmlns="http://www.w3.org/2000/svg" class="ubc-mol-pic${size > 14 ? ' ubc-mol-wide' : ''}${size > 28 ? ' ubc-mol-very-wide' : ''}" viewBox="${left} ${top} ${width} ${height}" width="${short(size)}em" height="${short(height / unit)}em">`
-    + (band && path('ubc-mol-edge', wide) + path('ubc-mol-mark', wide - 3))
+    // The styles show the ring or the two others. The ring has nothing inside it, for a ground that the styles do not know.
+    + (band && ringOf(parts, (wide - 1.5) / 2).map((d) => `<path class="ubc-mol-ring" d="${d}" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`).join('') + path('ubc-mol-edge', wide) + path('ubc-mol-mark', wide - 3))
     + (raw.lines.length ? `<g class="ubc-mol-lines">${raw.lines.join('')}</g>` : '')
     + (texts.length + letters.length ? `<g class="ubc-mol-letters">${[...texts, ...letters.map((each) => ({ ...each, name: 'ubc-mol-stereo' }))].map(textOf).join('')}</g>` : '')
     + '</svg>'
