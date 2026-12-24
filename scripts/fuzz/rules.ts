@@ -358,6 +358,9 @@ function signsIn(text: string): number {
   return seen.size
 }
 const mostSigns = 4000
+/** How many ms a page can take for one text. The first time that a browser meets a sign, it looks for a font, and thousands of new ones take it
+ * about a second, in a plain page too. So for those the limit is the one that was ruled for them. */
+export const limitOf = (text: string) => (signsIn(text) > 1000 ? 1500 : 1000)
 
 /** Our sentences on trust, and when each is true for a source. Nothing else can look like them. */
 function checkTrust(words: string, id: string | undefined, place: number | undefined, { sources = [], from }: Options) {

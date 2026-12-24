@@ -2,7 +2,7 @@
 // the server wrote.
 import type { sourceNodes } from '../../src/markdown-dom.ts'
 import type { UbcProse } from '../../src/types.ts'
-import { check, faultOf, type Fault, type Html, type Tree } from './rules.ts'
+import { check, faultOf, limitOf, type Fault, type Html, type Tree } from './rules.ts'
 import { textOf, unpack, type Case } from './texts.ts'
 import { changingSources, eachReading, withPrototype } from './trick.ts'
 
@@ -302,7 +302,7 @@ window.tryAll = async (packed, calm) => {
       result = { fault: { kind: 'error', what: String((error as Error)?.stack ?? error).slice(0, 600) }, slowest: 0 }
     }
     results.push(result)
-    if (result.fault || result.slowest > 1000) break
+    if (result.fault || result.slowest > limitOf(textOf(made))) break
   }
   // One real page for all of them, in a frame. A script, a picture or a refresh in it would show as a request.
   const frame = document.createElement('iframe')

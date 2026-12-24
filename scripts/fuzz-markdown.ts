@@ -15,7 +15,7 @@ import { Worker } from 'node:worker_threads'
 import { buildSync } from 'esbuild'
 import * as playwright from 'playwright-core'
 import type { Result } from './fuzz/page.ts'
-import type { Fault, Html } from './fuzz/rules.ts'
+import { limitOf, type Fault, type Html } from './fuzz/rules.ts'
 import { makeCase, pack, textOf, unpack, type Case } from './fuzz/texts.ts'
 import type { Made } from './fuzz/worker.ts'
 
@@ -206,7 +206,7 @@ function inBrowser(name: 'chromium' | 'firefox' | 'webkit'): Tester {
         const lost = words.slice(0, 300).find((one) => ['color', 'backgroundColor'].some((name) => getComputedStyle(one)[name as 'color'] === 'rgb(1, 2, 3)'))
         return { top, bottom, time, covers, lost: lost?.outerHTML.slice(0, 200) }
       }, { text: textOf(made), html: html.text, notes: html.notes, links: links.join(' '), packed: pack(options), isScript: way === 'script' })
-      if (seen.time > limit) return slow(seen.time)
+      if (seen.time > limitOf(textOf(made))) return slow(seen.time)
       if (seen.covers) return { kind: 'paint', what: `with ${way}, the box takes a press from what stands beside it` }
       if (seen.lost) return { kind: 'filled', what: `with ${way}, a rule of an app has the colour or the background of our words: ${seen.lost}` }
       const places = [['above', Math.floor(seen.top) - room - 150], ...(seen.bottom < 900 ? [['below', Math.ceil(seen.bottom) + room]] : [])] as [string, number][]
@@ -219,12 +219,12 @@ function inBrowser(name: 'chromium' | 'firefox' | 'webkit'): Tester {
     }
     return null
   }
-  const faultIn = (ran: Ran): Fault | null => {
+  const faultIn = (ran: Ran, cases: { made: Case }[]): Fault | null => {
     if ('broke' in ran) return ran.broke === 'late' ? slow(lostInPage) : { kind: 'request', what: `the page is gone: ${asked.join(', ') || ran.broke}` }
     const last = ran.results.at(-1)
     if (last?.fault) return last.fault
     if (asked.length) return { kind: 'request', what: `the page asked for ${asked.join(', ')}` }
-    return last && last.slowest > limit ? slow(last.slowest) : null
+    return last && last.slowest > limitOf(textOf(cases[ran.results.length - 1]!.made)) ? slow(last.slowest) : null
   }
 
   return {
@@ -238,7 +238,7 @@ function inBrowser(name: 'chromium' | 'firefox' | 'webkit'): Tester {
         if (bad?.kind === 'slow') for (const [index, { html }] of (await server.make(good.map(({ made }) => made))).entries()) good[index]!.html = html
         asked = []
         const ran = await evaluate(good, cases.length === 1, cases.length === 1 ? lostInPage : 40_000)
-        const fault = faultIn(ran)
+        const fault = faultIn(ran, good)
         if (fault && 'results' in ran && (ran.results.at(-1)!.fault || !asked.length)) return { good: ran.results.length - 1, fault }
         if (fault && cases.length === 1) return { good: 0, fault }
         if (fault) {
