@@ -17,7 +17,7 @@ const modelOf = async (source: string): Promise<any> => {
   return parse!.model
 }
 const typeOf = (source: string): Type =>
-  /^\s*flowchart/.test(source) ? 'flowchart' : /^\s*sequence/.test(source) ? 'sequence' : /^\s*state/.test(source) ? 'state' : /^\s*class/.test(source) ? 'class' : 'er'
+  /^\s*flowchart/m.test(source) ? 'flowchart' : /^\s*sequence/m.test(source) ? 'sequence' : /^\s*state/m.test(source) ? 'state' : /^\s*class/m.test(source) ? 'class' : 'er'
 
 const htmlOf = async (source: string, current = ''): Promise<string> => {
   const model = await modelOf(source)
@@ -260,12 +260,13 @@ test.describe('state', () => {
       Meet --> [*]
       Work --> [*]: done
       X: First
-      X: more words`)).toEqual([
+      X: more words
+      X: last words`)).toEqual([
       '# Hard work', 'The group Hard work: goes to the end (done).', 'It has 2 parts, at the same time.',
       '## Part 1 of Hard work', '- Start: goes to Read (4).', '4. Read: goes to the end of part 1 of Hard work.',
       '## Part 2 of Hard work', '- Start: goes to Write (5).', '5. Write: nothing follows.',
-      '# Outside the groups', '1. Choice: goes to the group Hard work if n > 1, and to Fork (2) if else.', '2. Fork: goes to First (6), and to Y (7), at the same time.', '3. Join: goes to the end.',
-      '- Start: goes to Choice (1).', '6. First, with the words "more words": goes to Join (3).', '7. Y: goes to Join (3).'])
+      '# Outside the groups', '- Start: goes to Choice (1).', '1. Choice: goes to the group Hard work if n > 1, and to Fork (2) if else.', '2. Fork: goes to First (6), and to Y (7), at the same time.', '3. Join: goes to the end.',
+      '6. First, with the words "more words", and "last words": goes to Join (3).', '7. Y: goes to Join (3).'])
   })
 })
 
@@ -306,10 +307,10 @@ test.describe('class', () => {
       A <|--* B
       A "1" -- "none" B
       Fly ()-- A`)).slice(2)).toEqual([
-      'B (2) is a kind of A (1).', 'B (2) is a part of A (1), and A (1) is made of it (composition).', 'A (1) has B (2) (aggregation).', 'B (2) points to A (1).', 'A (1) is linked to B (2).',
-      'B (2) does what A (1) says (realization).', 'B (2) is a part of A (1), and A (1) is made of it (composition), by a dotted line.', 'A (1) has B (2) (aggregation), by a dotted line.',
+      'B (2) is a kind of A (1).', 'B (2) is a part of A (1) (composition).', 'A (1) has B (2) (aggregation).', 'B (2) points to A (1).', 'A (1) is linked to B (2).',
+      'B (2) does what A (1) says (realization).', 'B (2) is a part of A (1) (composition), by a dotted line.', 'A (1) has B (2) (aggregation), by a dotted line.',
       'B (2) depends on A (1).', 'A (1) is linked by a dotted line to B (2).', 'B (2) is a kind of A (1).',
-      'B (2) is a kind of A (1), and A (1) is a part of B (2), and B (2) is made of it (composition).', '1 A (1) is linked to B (2).', 'A (1) offers the interface Fly.'].map((each) => `- ${each}`))
+      'B (2) is a kind of A (1), and A (1) is a part of B (2) (composition).', '1 A (1) is linked to B (2).', 'A (1) offers the interface Fly.'].map((each) => `- ${each}`))
   })
 
   test('a namespace is a heading, also in another one', async () => {
@@ -584,6 +585,24 @@ for (const [type, source] of Object.entries(large) as [Type, string][]) {
     expect(text.match(said)).toHaveLength(arrows)
   })
 }
+
+test('every word of the drawing is in the list', async () => {
+  for (const source of [...Object.values(large),
+    '---\ntitle: Le titre\n---\nflowchart LR\n a@{ shape: cyl, label: "DB" } e1@--> b["<a href=\'https://e.example\'>here</a>"]\n subgraph s ["`**S**`"]\n b\n end\n b --> c["`- one\n  - two`"]',
+    'sequenceDiagram\n title: My title\n participant Z as Nobody writes\n box red Team\n participant B\n end\n B->>Z: a<br>b\n rect red\n Note over B: deep\n end',
+    'stateDiagram-v2\n state "`**Long**`" as L\n L: more\n state Out {\n state In {\n [*] --> Core\n }\n }\n note left of In: on group\n L --> Out: go',
+    'classDiagram\n class A["Label"] {\n <<service>>\n -run(Map~K~ m) List~int~*\n }\n namespace N["Space"] {\n class B\n }\n A "1" o--> "n" B : both',
+    'erDiagram\n "Big Thing" {\n string(9) name PK "the name"\n }\n subgraph S [Title]\n A[Alias]\n end\n "Big Thing" one or more to zero or one A : has',
+  ]) {
+    const list = unescape((await htmlOf(source)).replace(/<\/?(?:sup|sub)>/g, '').replace(/<[^>]*>/g, ' '))
+    const { svg } = await mermaid.render('drawing', source)
+    const drawn = [...svg.matchAll(/<text\b[\s\S]*?<\/text>/g)].flatMap(([all]) => unescape(all.replace(/<[^>]*>/g, ' ')).match(/[\p{L}\p{N}]+/gu) ?? [])
+      // The sign on a frame: the list says "At the same time" and "This must happen".
+      .filter((word) => !/^(?:par|critical|PK)$/.test(word))
+    expect(drawn.length).toBeGreaterThan(4)
+    for (const word of drawn) expect(list).toContain(word)
+  }
+})
 
 test('words that attack the page stay words', async () => {
   for (const source of [

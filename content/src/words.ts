@@ -319,7 +319,9 @@ function stateWords(model: State, current: string): string {
   const notesOf = (id: string) => model.notes.filter((each) => each.target === id).map((each) => item(`Note on ${nameOf(id)}: ${stop(html(each.text))}`))
   for (const { target } of model.notes) nameOf(target)
 
-  const itemsOf = (group: string | undefined) => model.states.filter(({ id, parent, kind }) => kind !== 'composite' && place(parent) === group && id !== group).flatMap((each) => {
+  // The start stands first, also when Mermaid met another state before it.
+  const inOrder = [...model.states.filter(({ kind }) => kind === 'start'), ...model.states.filter(({ kind }) => kind !== 'start' && kind !== 'composite')]
+  const itemsOf = (group: string | undefined) => inOrder.filter(({ parent }) => place(parent) === group).flatMap((each) => {
     const own = clauses.get(each.id) ?? []
     const box = boxes.get(each.id)
     if (!box) {
@@ -327,8 +329,8 @@ function stateWords(model: State, current: string): string {
       const isSaid = each.kind === 'end' && !own.length && model.transitions.some(({ to }) => to === each.id)
       return [...(isSaid ? [] : [item(`${bold(each.kind === 'start' ? 'Start' : 'End')}${markWords(each.classes)}: ${sentenceOf(own)}.`)]), ...notesOf(each.id)]
     }
-    const rows = each.descriptions.length === 2 ? stateLine(each, 1) : read(each.descriptions.slice(1).join('\n'))
-    const more = rows && `, with the words "${toHtml(rows)}"`.replaceAll('"', '&quot;')
+    const rows = each.descriptions.map((_, i) => stateLine(each, i)).slice(1).filter(Boolean).map((row) => `&quot;${toHtml(row)}&quot;`)
+    const more = rows.length ? `, with the words ${listed(rows)}` : ''
     return [item(`${start(box, current)}${more}: ${sentenceOf(own)}${each.kind === 'fork' && own.length > 1 ? ', at the same time' : ''}.`, box.number), ...notesOf(each.id)]
   })
   const groups: Group[] = model.states.filter(({ kind }) => kind === 'composite').map((each) => {
@@ -397,7 +399,7 @@ function relationWords(model: Class, boxes: Map<string, Named>, { start: a, end:
     if (end.type === 'none') return []
     if (end.type === 'extension') { isSaid = true; return [isDotted ? `${that} does what ${it} says (realization)` : `${that} is a kind of ${it}`] }
     if (end.type === 'dependency') { isSaid = true; return [`${that} ${isDotted ? 'depends on' : 'points to'} ${it}`] }
-    if (end.type === 'composition') return [`${that} is a part of ${it}, and ${it} is made of it (composition)`]
+    if (end.type === 'composition') return [`${that} is a part of ${it} (composition)`]
     if (end.type === 'aggregation') return [`${it} has ${that} (aggregation)`]
     return missing('a kind of link')
   }
@@ -450,7 +452,7 @@ function erWords(model: Er, current: string): string {
   const amount = (cardinality: string) => (Object.hasOwn(amounts, cardinality) ? amounts[cardinality]! : missing('a kind of end'))
   const name = (id: string) => {
     const box = byName.get(id)
-    return box ? box.words + ref(box.number) : `of the group ${titles.get(id) ?? missing('a link to something that is not there')}`
+    return box ? box.words + ref(box.number) : `group ${titles.get(id) ?? missing('a link to something that is not there')}`
   }
   const links = model.relationships.map(({ from, to, label, labelMarkdown, identifying }) => {
     const first = amount(from.cardinality)
