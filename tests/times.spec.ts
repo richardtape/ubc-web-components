@@ -615,6 +615,31 @@ test.describe('unavailable', () => {
     expect(await opened(page)).toEqual([]) // the person closed it
   })
 
+  test('days: the line of a day says that its chosen time is gone, also when another day is open', async ({ page }) => {
+    await put(page, `<div lang="fr">${choice('layout="days"')}</div>`)
+    await input(page, '10:15').check()
+    await set(page, [{ value: '10:15', why: taken }])
+    await line(page, 'Tuesday').click()
+    expect(await opened(page)).toEqual(['Tuesday'])
+    const button = line(page, 'Monday')
+    await expect(button).toHaveText(`Chosen: 10:15 am. ${taken}`)
+    await expect(button).toHaveAccessibleName(`Monday some free Chosen: 10:15 am. ${taken}`)
+    await expect(button.locator('[lang="en"]')).toHaveText('Chosen:')
+    expect(await changes(page, () => set(page, [{ value: '10:15', why: taken }]))).toEqual([])
+    await set(page, [])
+    await expect(button).toHaveText('Chosen: 10:15 am')
+  })
+
+  test('days: a line with more than one chosen time says which one is gone', async ({ page }) => {
+    const times = ['1:00', '2:00', '3:00'].map((each) => time(each, 'checked', 'checkbox')).join('')
+    await put(page, choice('layout="days" kind="many"', day('Monday', times)))
+    await expect(line(page, 'Monday')).toHaveText('Chosen: 1:00 am, 2:00 am, 3:00 am')
+    await set(page, gone('2:00'))
+    await expect(line(page, 'Monday')).toHaveText('Chosen: 1:00 am, 2:00 am. Taken. 3:00 am')
+    await set(page, gone('1:00', '3:00'))
+    await expect(line(page, 'Monday')).toHaveText('Chosen: 1:00 am. Taken. 2:00 am, 3:00 am. Taken.')
+  })
+
   test('days: the last free time of a day goes while its button has the focus', async ({ page }) => {
     await put(page, choice('layout="days"'))
     await line(page, 'Tuesday').focus()

@@ -27,14 +27,18 @@ const keyOf = (input: HTMLInputElement) => `${input.name}\n${input.value}`
 /** A choice that is gone: the `value` of its input, and why, in words for the person. */
 export type UnavailableChoice = { value: string; why: string }
 
-/** Something that a person hears once, for as long as it is so. Two days can have a time with the same words, so `key` tells them apart. */
-type News = { key: string; words: string | Theirs; input: HTMLInputElement; isSaid?: boolean }
+/** Something that a person hears once, for as long as it is so. Two days can have a time with the same words, so `key` tells them apart. `words` is empty after they are said. */
+type News = { key: string; words: string | Theirs; input: HTMLInputElement }
 
-/** The words of a choice, with no `<small>`. */
+/**
+ * The words of a choice, with no `<small>` but with the reason when it is gone, and what separates them from the next words.
+ * A reason is a sentence of its own, so no comma comes after it.
+ */
 function wordsOf(input: HTMLInputElement): string {
   const label = input.labels?.[0]?.cloneNode(true) as Element | undefined
+  const why = label?.querySelector('.ubc-why')
   label?.querySelectorAll('small').forEach((small) => small.remove())
-  return label?.textContent!.replace(/\s+/g, ' ').trim() ?? ''
+  return (label?.textContent!.replace(/\s+/g, ' ').trim() ?? '') + (why ? `. ${why.textContent} ` : ', ')
 }
 
 /**
@@ -180,8 +184,7 @@ export class UbcChoice extends UbcAnswer {
 
   protected check(): void {
     const open = this.controls().filter(isOpen)
-    const at = (input: HTMLInputElement) => this.#chosen.indexOf(keyOf(input))
-    const chosen = open.filter(isChosen).sort((a, b) => at(a) - at(b))
+    const chosen = this.#chosen.flatMap((key) => open.filter((input) => input.checked && keyOf(input) === key))
     const missing = this.#kind === 'many' && this.isOn('required') && !chosen.length
     const max = this.#max
     // The one after the last that fits, in the order in which the person chose them.
@@ -216,7 +219,7 @@ export class UbcChoice extends UbcAnswer {
     const whole = this.#checkMarks(inputs)
     this.#checkLayout(inputs)
     const max = this.getAttribute('max')
-    if (max !== null && !this.#max) this.warn(`has max="${max}". It needs kind="many" and a whole number of 1 or more.`)
+    if (max !== null && !this.#max) this.warn(`has max="${max}". Write kind="many" and a whole number of 1 or more.`)
     this.refresh()
     this.#tell(whole) // last, because the end of other news empties the status
   }
@@ -237,7 +240,7 @@ export class UbcChoice extends UbcAnswer {
     if (fresh.length || old.some((each) => !this.#news.includes(each))) {
       this.#voice.stop() // the same words again are news only in an empty status
       // Asked when it is time to speak. Until then more news can come, and old news can end.
-      this.#voice.say(() => this.#news.filter((each) => !each.isSaid && (each.isSaid = true)).flatMap(({ words }) => [words, ' ']))
+      this.#voice.say(() => this.#news.map((each) => { const { words } = each; each.words = ''; return words }))
     }
     this.#drawDays(inputs, shown ?? now.find((input) => !this.#open || !before.includes(keyOf(input))), fresh)
   }
@@ -245,7 +248,7 @@ export class UbcChoice extends UbcAnswer {
   /** Marks the choices that are gone. The ones that are still chosen are news. */
   #markGone(inputs: HTMLInputElement[]): void {
     for (const input of inputs) {
-      const why = this.#unavailable.find(({ value }) => value === input.value)?.why
+      const why = this.#unavailable.find((each) => each.value === input.value)?.why
       const label = input.labels?.[0]
       let small = this.#whys.get(input)
       if (why === undefined) small?.remove()
@@ -253,7 +256,7 @@ export class UbcChoice extends UbcAnswer {
         if (!small) this.#whys.set(input, small = makeNote('small', 'ubc-why'))
         setText(small, why)
         if (!label.contains(small)) label.append(' ', small)
-        if (input.checked && isOpen(input)) this.#news.push({ key: keyOf(input) + why, words: { theirs: `${wordsOf(input)}. ${why}` }, input })
+        if (input.checked && isOpen(input)) this.#news.push({ key: keyOf(input) + why, words: { theirs: wordsOf(input) }, input })
       }
       // A disabled input loses the focus, so one that has the focus waits until the first press or key after the person leaves it.
       // To do it at `focusout` moves the lines while a mouse button is down, and then the click is lost.
@@ -266,7 +269,7 @@ export class UbcChoice extends UbcAnswer {
     const layout = this.getAttribute('layout')
     if (layout === null) return
     if (!layouts.includes(layout)) this.warn(`has layout="${layout}". Write tiles, days or sheet.`)
-    else if (inputs.length && !this.#groups.length) this.warn(`has layout="${layout}", but no groups. Put a <fieldset> with a <legend> around each day. A rating has no layout.`)
+    else if (inputs.length && !this.#groups.length) this.warn(`has layout="${layout}", but no groups. Write <fieldset><legend>The day</legend> … </fieldset> around each day. A rating has no layout.`)
   }
 
   /** The groups inside the question, such as days. A group inside a group is a part of it. */
@@ -303,7 +306,7 @@ export class UbcChoice extends UbcAnswer {
       if (/^(ubc-of-|$)/.test(legend.id)) put(legend, 'id', `ubc-of-${button.id}`)
       put(button, 'aria-labelledby', `${legend.id} ${button.id}`)
       put(button, 'aria-expanded', String(open.includes(day)))
-      const words = inside(day).filter(isChosen).map(wordsOf).join(', ')
+      const words = inside(day).filter(isChosen).map(wordsOf).join('').replace(/,? $/, '')
       if (button.textContent !== (words && `Chosen: ${words}`))
         button.replaceChildren(...words ? [Object.assign(document.createElement('span'), { lang: 'en', textContent: 'Chosen:' }), ` ${words}`] : [])
     }
