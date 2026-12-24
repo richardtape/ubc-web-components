@@ -29,6 +29,12 @@ A page for a projector. It makes its words as large as the window allows. Put it
 
 Do not set a height or a font size. Write the public join address, not `location`. If the data changes by itself, put a Pause button in the aside. Put other controls on another page.
 
+A join code: your server draws `joinCode(address, label)`, from `ubc-web-components`. Put that `<svg>` in `<div class="join">`, then `<div class="join-words">` with the address in `.join-address` and the code in `.join-code`.
+- Add `join-letters` when people type, or `join-both` in a small room.
+- During a question: `<div slot="aside" class="join">`, with the picture and two paragraphs. For a column at the side: `slot="side" class="join join-side"`.
+- Phone: `<main class="join-large">`, with a form that posts `code`.
+- A code is not a secret: do not give anything private for a code alone. The server checks that it is open, and limits wrong codes for each browser.
+
 ## ubc-chart
 Bars that compare how many people gave each answer. The server can write a table in it:
 
@@ -113,6 +119,13 @@ Never put the right answer in a page that still asks: people can read its source
 - `data-mark` is `right`, `partly` or `wrong`. Put it on the result, after the legend.
 - Also mark what the person chose, and each right choice, in its label. Write the words yourself.
 - A rating has no marks.
+
+Times to book: write one `<fieldset>` with a `<legend>` for each day, inside the fieldset of the question.
+- `layout`: `tiles` shows every day: try it first. `days` opens one day, for very many times. `sheet` is one line for each time, with its place or person.
+- Write every day, time and zone in words. Write taken times in `<details>`, not as choices. Write `autocomplete="off"` on each input.
+- `max="2"` with `kind="many"`: the most choices, for any question. Say the limit before the first choice.
+- `unavailable = [{ value: 's72', why: 'Just taken.' }]` marks choices that go while the page is open. Give the whole list each time.
+- The server checks the time and takes the place in one write. It refuses a time that is gone.
 
 ## ubc-writing
 An answer in the words of the person. Put it in a `<form method="post">` with a button.

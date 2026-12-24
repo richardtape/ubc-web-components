@@ -423,12 +423,13 @@ test('a side that is too full gets smaller words, then scrolls alone and says wh
 test('the state side-full lets a page hide a picture, and then the words fit and nothing scrolls', async ({ page }) => {
   await visit(page, light, 1024, 768)
   await defineTimer(page)
-  await add(page, timer() + join.replace('width="160" height="160"', 'width="180" height="300"'))
+  // A block of the app's own. The class "join" hides its picture by itself.
+  await add(page, timer() + join.replace('class="join"', 'class="late"').replace('width="160" height="160"', 'width="180" height="300"'))
   await expect(page.locator(inside('.side .more'))).toBeVisible()
   await adjust(page, 'ubc-stage:state(side-full) svg { display: none }')
   await page.locator('.join-code').evaluate((el) => { el.textContent = 'KMPS' })
   await settle(page)
-  const look = async () => [await isFull(page), await page.locator('.join svg').isVisible(), await page.locator(inside('.more:visible')).count(), await box(page, '.join')]
+  const look = async () => [await isFull(page), await page.locator('.late svg').isVisible(), await page.locator(inside('.more:visible')).count(), await box(page, '.late')]
   const found = await look()
   expect(found.slice(0, 3)).toEqual([true, false, 0])
   await expectFitted(page, 'with no picture')
