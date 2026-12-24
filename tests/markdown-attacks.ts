@@ -1142,6 +1142,16 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       expect(Object.keys(now).filter((name) => now[name]).sort()).toEqual(yes.sort())
     })
 
+    test('1: one quotation that turns direction spends the budget of turns, so few of them have room', () => {
+      for (const unit of ['\u06281a', '\u05d0a', '(\u05d0[a']) for (const from of ['model', 'person'] as const) {
+        const options: ProseOptions = { from, sources: one(Array.from({ length: 40 }, () => ({ quote: unit.repeat(2000 / unit.length) }))) }
+        const html = read(marks(40), options) + notes(marks(40), options)
+        const quotes = [...html.matchAll(/<blockquote[^>]*>(.*?)<\/blockquote>/g)].map((match) => plain(match[1]!))
+        expect(quotes.length, unit).toBeLessThanOrEqual(6)
+        for (const quote of quotes) expect(quote.length).toBeLessThanOrEqual(501)
+      }
+    })
+
     test('1 and 2: the words of 200 places are quick on the page', async ({ page }) => {
       test.setTimeout(120_000)
       await load(page)
