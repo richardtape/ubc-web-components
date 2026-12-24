@@ -2,6 +2,7 @@
 //
 //   node scripts/fuzz-markdown.ts --minutes 30 --seed 7                      the server's function, in Node
 //   node scripts/fuzz-markdown.ts --minutes 10 --seed 7 --browser firefox    the same, and ubc-prose in chromium, firefox or webkit
+//   node scripts/fuzz-markdown.ts --minutes 1 --browser firefox --only steps  what an app does with the two elements
 //   node scripts/fuzz-markdown.ts --browser firefox --case '{"text":…}'      one text again, as it was printed
 //
 // It builds the reader from src/ by itself, in memory. `--src <folder>` is for another copy of src/. It ends with 1 after a fault.
@@ -16,7 +17,7 @@ import { buildSync } from 'esbuild'
 import * as playwright from 'playwright-core'
 import type { Result } from './fuzz/page.ts'
 import { limitOf, listOf, type Fault, type Html } from './fuzz/rules.ts'
-import { makeCase, pack, textOf, unpack, type Case } from './fuzz/texts.ts'
+import { makeCase, makeSteps, pack, textOf, unpack, type Case } from './fuzz/texts.ts'
 import type { Made } from './fuzz/worker.ts'
 
 const limit = 1000 // ms for one text
@@ -24,7 +25,7 @@ const room = 8 // px above and below its box, where a text can paint: the focus 
 const lost = 20_000 // ms after which a text will never end, also on a full computer
 const lostInPage = 10_000 // The checks of a long text are in this time too.
 const { values: given } = parseArgs({
-  options: { minutes: { type: 'string', default: '1' }, seed: { type: 'string' }, browser: { type: 'string' }, src: { type: 'string', default: join(import.meta.dirname, '../src') }, case: { type: 'string' } },
+  options: { minutes: { type: 'string', default: '1' }, seed: { type: 'string' }, only: { type: 'string' }, browser: { type: 'string' }, src: { type: 'string', default: join(import.meta.dirname, '../src') }, case: { type: 'string' } },
 })
 const minutes = Number(given.minutes)
 const seed = given.seed == null ? Date.now() % 1_000_000_000 : Number(given.seed)
@@ -34,6 +35,8 @@ if (!(minutes > 0) || !Number.isSafeInteger(seed) || !['node', 'chromium', 'fire
   process.exit(2)
 }
 const src = resolve(given.src)
+/** `--only steps` makes only what an app does with the two elements. It needs a browser. */
+const make = given.only === 'steps' ? makeSteps : makeCase
 
 const bundle = (file: string, platform: 'node' | 'browser') => buildSync({
   entryPoints: [file], bundle: true, write: false, format: 'esm', charset: 'utf8', logLevel: 'error', platform,
@@ -394,12 +397,12 @@ try {
     else console.log(`Nothing wrong in ${place}.`)
   } else {
     console.log(`seed ${seed}, ${place}, ${minutes} minutes`)
-    await tester.run([makeCase(seed, 0)]) // The start of a browser does not count.
+    await tester.run([make(seed, 0)]) // The start of a browser does not count.
     started = performance.now()
     const left = () => minutes * 60_000 - (performance.now() - started)
     let size = 50
     while (left() > 0 && !process.exitCode) {
-      const cases = Array.from({ length: size }, (_, index) => makeCase(seed, count + index))
+      const cases = Array.from({ length: size }, (_, index) => make(seed, count + index))
       const began = performance.now()
       const { good, fault } = await tester.run(cases)
       const took = performance.now() - began

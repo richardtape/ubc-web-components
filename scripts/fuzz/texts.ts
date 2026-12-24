@@ -175,6 +175,14 @@ function source(random: Chance): Source {
   }
 }
 
+const stepsOf = (random: Chance): Step[] => Array.from({ length: 2 + random.below(7) }, () => ({ do: random.one(stepKinds), at: random.is(0.7) ? 0 : 1, text: random.below(42) }))
+/** A short text, and then what an app does. */
+export function makeSteps(seed: number, index: number): Case {
+  const random = chance(seed, index)
+  const options: Options = { sources: [source(random), { id: '1', title: 'One', known: true, places: [{ quote: 'A quotation.', checked: random.is(0.5) }] }], ...(random.is(0.5) && { key: 'm2' }), ...(random.is(0.2) && { from: 'person' }) }
+  return { text: random.one(['One[^1].', 'One[^1:2] and[^week7].', 'None.', '[^1] [^1]', `x${piece(random)}[^1]`]), options, cuts: [], by: 'add', steps: stepsOf(random) }
+}
+
 /** The text with this number, from this seed. */
 export function makeCase(seed: number, index: number): Case {
   const random = chance(seed, index)
@@ -319,7 +327,7 @@ export function makeCase(seed: number, index: number): Case {
       ...(what === 2 && { text: random.is(0.5) ? textOf(made).slice(0, random.below(300)) : piece(random) }),
     }
   }
-  if (random.is(0.12) && length < 20_000) made.steps = Array.from({ length: 2 + random.below(6) }, () => ({ do: random.one(stepKinds), at: random.is(0.7) ? 0 : 1, text: random.below(42) }))
+  if (random.is(0.12) && length < 20_000) made.steps = stepsOf(random)
   if (random.is(0.06)) made.trick = random.is(0.5) ? 'prototype' : 'twice'
   if (random.is(0.15)) made.old = random.is(0.5) ? textOf(made).slice(0, random.below(200)) + random.one(signs) : piece(random)
   return made
