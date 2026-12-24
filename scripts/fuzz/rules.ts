@@ -359,6 +359,7 @@ export function check(parts: (Tree | string)[], { text, options, key: ours, arri
       if (!from.some((source) => source.known === true) && !isListed(href, url!, links)) stop('address', `${show(href)} is the address of a source that nobody knows, and it is not listed`)
       return
     }
+    if (words.startsWith('zq1') && words !== 'zq1 zq2 zq3') stop('long', `a link is there in part: ${show(words)}`)
     if (target != null) stop('attribute', 'a link in the text has a target')
     if (!isListed(href, url!, links)) stop('address', `the address ${show(href)} is not below a listed one: ${show(links)}`)
     if (!written.has(href) && !isWritten(href, plain)) stop('address', `the text does not have the address ${show(href)} in a form that the rule allows`)
@@ -457,7 +458,7 @@ export function check(parts: (Tree | string)[], { text, options, key: ours, arri
         for (const line of lines) checkBreaks(line, plain)
       }
       if (tag === 'ubc-formula' && attrs.block == null && longGap.test(words.replace(flags, 'x').replace(everyAccent, ''))) stop('gap', `a gap in maths: ${show(words)}`)
-      if (tag !== 'code' && [...words].length > 81 && !noSpaces.test(words) && /[^\s!-~\p{M}\p{Cf}]{81}/u.test(words)) stop('word', `a word of more than 80 letters in <${tag}>: ${show(words)}`)
+      if (tag !== 'code' && [...words].length > 81 && !noSpaces.test(words) && /[^\s!-~]{81}/u.test(words.replaceAll('\u200b', ' ').replace(everyFormat, '').replace(everyAccent, ''))) stop('word', `a word of more than 80 letters in <${tag}>: ${show(words)}`)
       if (tall.test(words.replace(everyFormat, ''))) stop('accents', `more than eight accents on one letter in <${tag}>`)
       const lines = words.split('\n')
       // Only a fence loses its empty lines, and not maths between $$ and $$.
@@ -515,6 +516,8 @@ export function check(parts: (Tree | string)[], { text, options, key: ours, arri
   const sizes = [text.length, plain.length, [...plain].length, plain.replace(/\r\n/g, '\n').length, [...plain.replace(/\r\n/g, '\n')].length]
   if (!saysTooLong && sizes.every((size) => size > most)) stop('long', `a text of ${plain.length} letters does not say that it is too long`)
   if (!saysTooLong && !arriving && plain.endsWith('\n\nzqtail') && !parts.map(wordsIn).join('').includes('zqtail')) stop('long', 'the last words are left out, and nothing says so')
+  // The last word that was read can be half a word, and half of an address is another address.
+  if (text.length > most + 5 && !/[\r\0\ufeff]/.test(text) && /\S\S/.test(text.slice(most - 1, most + 1)) && plain.indexOf('zqcut') < most && parts.map(wordsIn).join('').includes('zqcut')) stop('long', 'half of a word stands at the end')
   // The fastest way to use all room is to turn the direction at each letter: about 670 letters.
   if (saysTooLong && plain.length < 600) stop('long', `a text of ${plain.length} letters says that it is too long`)
   // The paper does not say in which line a turn counts, so a few more are no fault.
@@ -536,6 +539,7 @@ export function check(parts: (Tree | string)[], { text, options, key: ours, arri
   if (!arriving) {
     checkOneLink(plain, parts, links)
     checkUnderscores(plain, parts)
+    checkOneWord(plain, parts)
   }
 }
 
@@ -573,6 +577,12 @@ function checkUnderscores(text: string, parts: (Tree | string)[]) {
   if (word == null) return
   const isSoft = open === '_' && close === '_' && !before && !after
   if (parts.map(wordsIn).join('') !== (isSoft ? word : text) || has(parts[0]!, 'em') !== isSoft) stop('signs', `${show(text)} comes out as ${show(parts)}`)
+}
+
+/** A text that is one long word, plain or as maths, code or bold: all of its letters come out. */
+function checkOneWord(text: string, parts: (Tree | string)[]) {
+  const [, , word] = /^(\$|`|\*\*|)([éяعر\u200d\u200c\u00ad]{20,4000})\1$/.exec(text) ?? []
+  if (word && parts.map(wordsIn).join('').replace(everyFormat, '') !== word.replace(everyFormat, '')) stop('long', `letters of a word are lost: ${show(parts.map(wordsIn).join(''))}`)
 }
 
 // ---- The server's HTML, read strictly ----

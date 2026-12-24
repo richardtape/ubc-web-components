@@ -153,11 +153,17 @@ export function makeCase(seed: number, index: number): Case {
   const random = chance(seed, index)
   if (index % 150 === 74) {
     // Near the most parts that come out. The units make 1, 1, 8, 2 and so on, and the paper does not say how a list or a table counts.
-    const [unit, parts] = random.one([['*a* ', 1], ['a\n', 1], ['[^a]', 8], ['- a\n', 1], ['|a', 1], ['אa ', 2], ['**a** *b* ', 2], ['> a\n\nb\n\n', 3], ['`a` ', 1], ['$a$ ', 1], ['[y](/notes) ', 1], ['[a](https://ubc.test) ', 2], ['[^a](/notes)[a](https://ubc.test/x) ', 11], ['|a|b|\n|-|-|\n|1|2|\n\n', 10], ['# a\n', 1], ['a\n\n', 1]] as const)
+    const [unit, parts] = random.one([['*a* ', 1], ['a\n', 1], ['[^a]', 8], ['- a\n', 1], ['|a', 1], ['אa ', 2], ['**a** *b* ', 2], ['> a\n\nb\n\n', 3], ['`a` ', 1], ['$a$ ', 1], ['[y](/notes) ', 1], ['[a](https://ubc.test) ', 2], ['[^a](/notes)[a](https://ubc.test/x) ', 11], ['[*zq1* *zq2* *zq3*](/notes) ', 4], ['[*zq1* *zq2* *zq3*](https://ubc.test) ', 5], ['|a|b|\n|-|-|\n|1|2|\n\n', 10], ['# a\n', 1], ['a\n\n', 1]] as const)
     return {
       text: random.is(0.5) ? '' : piece(random) + '\n\n', repeat: { unit, times: Math.floor((4970 + random.below(60)) / parts), after: random.is(0.3) ? '' : `${random.is(0.5) ? '' : `\n\n${piece(random)}\n\n${piece(random)}`}\n\nzqtail` },
       options: { links: ['/notes', 'https://ubc.test'], key: 'm1', sources: [source(random)] }, cuts: [random.below(1000), 1000 + random.below(9000)], by: 'add',
     }
+  }
+  if (index % 150 === 37) {
+    // Near the most letters that are read, with few parts: a word that nobody can miss stands across the end, or after it.
+    const unit = random.one(['word ', 'word ', 'نص ', '日', 'some more words '])
+    const times = Math.floor((199_900 + random.below(120)) / unit.length)
+    return { text: '', repeat: { unit, times, after: random.is(0.5) ? ` ${'zqcut'.repeat(60)} zqtail` : ` ${'a '.repeat(random.below(100))}zqtail [a](https://ubc.test/a)` }, options: { links: ['https://ubc.test'] }, cuts: [random.below(1000), 199_990 + random.below(20)], by: 'add' }
   }
   if (index % 150 === 149) {
     // Each sign many times, alone, after a letter and at the start of a line. They come one after the other, so that none waits for luck.
@@ -183,7 +189,9 @@ export function makeCase(seed: number, index: number): Case {
   } else if (way < 0.05) {
     // Long words, near the places where they break.
     const long = () => random.one(['x', 'x', 'x', 'ab', '-', 'é', 'ع', 'ก', '日', 'x日', '\u0301', 'x\u200b', '&', '😀', 'عa', 'é', 'é1', '/a', '한']).repeat(random.one([20, 59, 60, 61, 100, 199, 200, 201, 5990, 6010]) + random.below(3))
-    text = random.one(['', 'a ', '# ', '|a|\n|-|\n|', '- ', '(', '`', '$', '\\(', '```\n', '```mermaid x\n', '```math\n']) + long() + random.one(['', ' ', '**' + long() + '**', '`' + long() + '`' + long(), '[' + long() + '](/notes)', '[y](https://evil.test/' + long() + ')', ' https://ubc.test/' + long(), '[^a]' + long(), '`', '$', '\\)', '\n```\n', '\n```\n'])
+    const mark = random.one(['$', '`', '', '**'])
+    if (random.is(0.25)) text = mark + random.one(['ع', 'é', 'я', 'ع\u200d', 'عر\u200c', 'я\u00ad', 'я\u{1d159}']).repeat(30 + random.below(200)) + mark
+    else text = random.one(['', 'a ', '# ', '|a|\n|-|\n|', '- ', '(', '`', '$', '\\(', '```\n', '```mermaid x\n', '```math\n']) + long() + random.one(['', ' ', '**' + long() + '**', '`' + long() + '`' + long(), '[' + long() + '](/notes)', '[y](https://evil.test/' + long() + ')', ' https://ubc.test/' + long(), '[^a]' + long(), '`', '$', '\\)', '\n```\n', '\n```\n'])
   } else if (way < 0.09) text = link(random)
   else if (way < 0.12) {
     // Words around and between links.
