@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bands without a frame</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <script type="module" src="/ui/ubc.js"></script>
+</head>
+<body>
+  <main>
+    <section data-ubc-band id="first">
+      <h1>What does the room think?</h1>
+      <p>Your presenter has a code on the big screen. <a href="#code">Where is the code?</a></p>
+      <form><label>Join code<input name="code"></label><button type="button">Join</button> <button type="button" class="quiet">Not now</button> <button type="button" class="quiet danger">Leave</button></form>
+    </section>
+    <h2>For presenters</h2>
+    <p id="words">Write your questions before class. Open them one at a time.</p>
+    <section data-ubc-band="wide" id="wide">
+      <h2>Answers, newest first</h2>
+      <p>These words use the full width.</p>
+    </section>
+    <section data-ubc-band id="ours">
+      <h2>What last week asked for</h2>
+      <ubc-chart><table>
+        <caption>Answers so far</caption>
+        <tr><th scope="col">Answer</th><th scope="col">People</th></tr>
+        <tr><th scope="row">Worked examples</th><td>31</td></tr>
+        <tr><th scope="row">More time</th><td>12</td></tr>
+      </table></ubc-chart>
+      <ubc-table><table>
+        <tr><th scope="col">Week</th><th scope="col">Reading</th></tr>
+        <tr><th scope="row">1</th><td><a href="#one">Ice</a></td></tr>
+        <tr><th scope="row">2</th><td><a href="#two">Air</a></td></tr>
+      </table></ubc-table>
+      <ubc-choice><fieldset>
+        <legend>Which one? <small>Choose one.</small></legend>
+        <label><input type="radio" name="which" value="a" checked> Ice</label>
+        <label><input type="radio" name="which" value="b"> Air</label>
+      </fieldset></ubc-choice>
+      <ubc-writing><label for="why">Why? <small>In a few words.</small></label><textarea id="why" name="why" maxlength="200"></textarea></ubc-writing>
+      <ubc-cards><ul><li>More examples <small>Sam</small></li></ul></ubc-cards>
+      <ubc-message><p>The next session is on Tuesday. <a href="#more">Read more</a></p></ubc-message>
+      <ubc-message kind="empty"><p>No questions yet</p><p>They show here.</p></ubc-message>
+    </section>
+    <section data-ubc-band id="last">
+      <p>Next: <strong>Which topic needs another look?</strong></p>
+      <p><a href="#next">Prepare a session</a></p>
+    </section>
+  </main>
+</body>
+</html>
