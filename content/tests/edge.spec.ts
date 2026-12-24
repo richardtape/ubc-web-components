@@ -101,7 +101,7 @@ test('the wall cuts nothing of any equation, in a line and alone', async ({ page
     await new Promise((done) => requestAnimationFrame(() => setTimeout(done, 50)))
   })
   // A line of a root at half a pixel is drawn in another way as soon as there is any clip. So the open wall is a very wide one.
-  const open = `math:not(.ubc-line > math)${browserName === 'firefox' ? ' > *' : ''} { clip-path: inset(-9em) !important } .ubc-equation, .ubc-scroll, .ubc-line { overflow: visible !important }`
+  const open = `math:not(.ubc-line > math)${browserName === 'firefox' ? ' > *' : ''} { clip-path: inset(-9em) !important } .ubc-scroll, .ubc-line { overflow: visible !important }`
   const cut: string[] = []
   for (let from = 0; from < rows.length; from += perPage) {
     const part = rows.slice(from, from + perPage)

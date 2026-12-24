@@ -218,8 +218,7 @@ for (const place of places) {
         for (const look of looks) for (const each of [1, 2]) {
           expect((await at(page, `${look}${each}`, '.ubc-scroll')).width, `${look}${each} ${css}`).toBeGreaterThan(60)
           const [number, box] = [await at(page, `${look}${each}`, '.ubc-number'), await at(page, `${look}${each}`, '.ubc-scroll')]
-          const gap = parseFloat(await styleOf(page, `${look}${each}`, '.ubc-number', 'padding-left')) // the space before the number is a part of its box
-          expect(number.right <= box.left + 0.5 || number.left + gap >= box.right - 0.5 || number.bottom <= box.top + 0.5, `${look}${each}: the number is on the maths`).toBe(true)
+          expect(number.right <= box.left + 0.5 || number.left >= box.right - 0.5 || number.bottom <= box.top + 0.5, `${look}${each}: the number is on the maths`).toBe(true)
         }
       }
     })
@@ -496,8 +495,7 @@ for (const place of places) {
         const { left, right, top, bottom } = await at(page, 'a', '.ubc-scroll')
         const strip = (x: number) => ({ x: Math.round(x), y: Math.ceil(top), width: 4, height: Math.floor(bottom - top) - 1 })
         const number = await at(page, 'a', '.ubc-number')
-        const gap = Math.ceil(parseFloat(await styleOf(page, 'a', '.ubc-number', 'padding-left')))
-        const onNumber = { x: Math.floor(number.left) + gap, y: Math.floor(number.top), width: Math.ceil(number.width) - gap, height: Math.ceil(number.bottom - number.top) }
+        const onNumber = { x: Math.floor(number.left), y: Math.floor(number.top), width: Math.ceil(number.width), height: Math.ceil(number.bottom - number.top) }
         const box = page.locator('#a .ubc-scroll')
         await box.evaluate((each) => { each.scrollLeft = 45 })
         const [start, end, count] = [await inkIn(page, strip(left + 1)), await inkIn(page, strip(right - 5)), await pixels(page, onNumber)]
