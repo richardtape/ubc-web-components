@@ -20,7 +20,8 @@ async function start(list = times(), now = monday) {
   const route = (answer: (person: string, fields: Record<string, string>, now: Date) => Answer): Route =>
     async ({ person, form, now, send }) => {
       const { status, html = '' } = answer(person!, Object.fromEntries(await form()), now)
-      send(status, html, status === 303 ? { location: '/times' } : {})
+      // `no-store`: going back loads the page again, as in a browser that did not keep it.
+      send(status, html, { 'cache-control': 'no-store', ...(status === 303 ? { location: '/times' } : {}) })
     }
   const server = await startClass({ now, routes: {
     'GET /times': route((person, _, at) => sheet.show(person, at)),
@@ -272,6 +273,41 @@ for (const javaScriptEnabled of [true, false]) {
     }
   })
 }
+
+test('back after a booking chooses no time that the person did not choose', async ({ browser, browserName }) => {
+  const five = ['a', 'b', 'c', 'd', 'e'].map((id, n) => slot(id, `2027-01-14T1${n}:00`, 'Thursday 14 January', `1${n}:00`))
+  const server = await start(five)
+  const { context, page } = await visit(browser, server.url)
+  try {
+    await page.waitForFunction(() => customElements.get('ubc-choice'))
+    await pick(page, 'c')
+    await press(page, 'Book this time')
+    await expect(page.locator('ubc-message')).toContainText('You have')
+    await server.post('Bo', { slot: 'a' })
+    await page.goBack()
+    // Chromium and WebKit load the page again, with a shorter list. Firefox shows the page that it kept.
+    if (browserName !== 'firefox') await expect(page.locator('input[value="a"]')).toHaveCount(0)
+    await page.waitForLoadState()
+    await page.waitForTimeout(500) // the browser puts old choices back after the page loads
+    expect(await page.locator('input:checked').evaluateAll((all) => all.map((input) => (input as HTMLInputElement).value).filter((value) => value !== 'c'))).toEqual([])
+  } finally {
+    await context.close()
+    await server.close()
+  }
+})
+
+test('with no time to choose, the page has no ubc-choice, and says so', async () => {
+  const server = await start(times().slice(0, 2))
+  try {
+    await server.post('Ada', { slot: 'thu-1030' })
+    await server.post('Bo', { slot: 'thu-1045' })
+    for (const [person, heading] of [['Ada', 'No other time is free'], ['Grace', 'No time is free']] as const) {
+      const page = await server.get(person)
+      expect(page).not.toContain('<ubc-choice')
+      expect(page).toContain(`<h2>${heading}</h2>`)
+    }
+  } finally { await server.close() }
+})
 
 test('a browser in Asia/Tokyo and one in America/Vancouver show the same words', async ({ browser }) => {
   const server = await start()

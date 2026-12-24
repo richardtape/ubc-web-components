@@ -5,7 +5,8 @@ import { makeSheet } from './bookings.js'
 // Old time zone data gives wrong words. British Columbia stays 7 hours behind UTC all year from 2026. So this must be 11 am.
 if (new Intl.DateTimeFormat('en-US', { timeZone: 'America/Vancouver', hour: 'numeric', hourCycle: 'h23' }).format(Date.parse('2027-01-15T18:00Z')) !== '11') throw new Error('The time zone data is old. Update Node.js.')
 
-// Your app writes each word that a person reads. `starts` says when a time is over.
+// Your app writes each word that a person reads. `starts` says when a time is over. To make `time` from `starts`:
+// new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Vancouver' }).format(Date.parse(starts))
 const slot = (id, starts, day, time, places = 1, place = 'Room 214') => ({ id, starts, day, time, place, places })
 const sheet = makeSheet([
   slot('thu-1030', '2027-01-14T10:30-07:00', 'Thursday 14 January', '10:30 am'),
