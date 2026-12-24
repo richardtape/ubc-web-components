@@ -1,5 +1,8 @@
 // Asks the app if the question is open. When it is, this page opens it.
 // It asks nothing while the page is hidden, and one thing at a time. When the page is shown again, it asks at once.
+// The page has a link to the question for when this script does not run. Here it runs, so the link goes.
+document.getElementById('now')?.setAttribute('hidden', '')
+
 let next
 let isAsking = false
 

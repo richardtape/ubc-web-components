@@ -100,6 +100,8 @@ test.describe('the box for the code', () => {
     await expect(page.locator('input')).toHaveCSS('text-transform', 'uppercase')
     await expect(page.locator('input')).toHaveCSS('text-align', 'center')
     await page.locator('input').fill('kmpt')
+    expect((await fit(page)).size, 'as large as the approved picture, about').toBeGreaterThanOrEqual(72)
+    await page.locator('input').evaluate((el: HTMLInputElement) => (el.maxLength = 6))
     expect((await fit(page)).size).toBeGreaterThanOrEqual(48)
   })
 
@@ -111,10 +113,12 @@ test.describe('the box for the code', () => {
     expect(Math.abs((input.left + input.right) / 2 - 640)).toBeLessThan(2)
   })
 
-  for (const width of [320, 390, 1280])
-    test(`holds six of the widest letter at ${width} px, also with text spacing, large text and each theme`, async ({ page }) => {
+  for (const [letters, width] of [4, 6].flatMap((letters) => [320, 390, 1280].map((width) => [letters, width] as const)))
+    test(`holds ${letters} of the widest letter at ${width} px, also with text spacing, large text and each theme`, async ({ page }) => {
       await visit(page, type, width, 844)
-      await page.locator('input').fill('wwwwww')
+      await expect(page.locator('input')).toHaveAttribute('maxlength', '4') // the codes of the examples
+      await page.locator('input').evaluate((el: HTMLInputElement, letters) => (el.maxLength = letters), letters)
+      await page.locator('input').fill('w'.repeat(letters))
       for (const css of ['', spacing, ':root { font-size: 200% }', ...themes.map(theme)]) {
         await adjust(page, css)
         await settle(page)
@@ -225,6 +229,44 @@ test.describe('You are in', () => {
       expect(await box(page, 'main')).toMatchObject({ left: 0, top: 0, width, height })
       expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(height)
       expect(parseFloat(await page.locator('h1').evaluate((el) => getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(Math.min(width * 0.18, 96))
+    }
+  })
+})
+
+test.describe('the link for a page whose script did not run', () => {
+  for (const path of inPages) {
+    test(`${path} has a link to the question, which a keyboard reaches`, async ({ page }) => {
+      await wait(page, path, { script: false })
+      const link = page.getByRole('link', { name: 'Look for the question' })
+      await expect(link).toBeVisible()
+      expect(await axe(page)).toEqual([])
+      await page.keyboard.press(test.info().project.name === 'webkit' ? 'Alt+Tab' : 'Tab') // Safari tabs to links with Alt
+      await expect(link).toBeFocused()
+      await expect(link).toHaveCSS('outline-style', 'solid')
+      await page.keyboard.press('Enter')
+      await page.waitForURL('http://ubc.test/question')
+    })
+
+    test(`${path} hides the link when the script starts`, async ({ page }) => {
+      await wait(page, path)
+      await expect(page.locator('#now')).toBeHidden()
+    })
+  }
+
+  test('on the dark screen the link has the colour of the words and is 44 px high, in each theme and dark', async ({ page }) => {
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme })
+      await wait(page, inPages[0]!, { width: 320, height: 568, script: false })
+      const link = page.getByRole('link', { name: 'Look for the question' })
+      for (const css of ['', ...themes.map(theme)]) {
+        await adjust(page, css)
+        await link.focus()
+        const words = await page.locator('main').evaluate((el) => getComputedStyle(el).color)
+        await expect(link).toHaveCSS('color', words)
+        await expect(link).toHaveCSS('outline-color', words)
+        expect((await box(page, '#now > a')).height, css.slice(0, 60)).toBeGreaterThanOrEqual(44)
+        expect(await sideways(page)).toBe(0)
+      }
     }
   })
 })
