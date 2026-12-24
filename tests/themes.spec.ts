@@ -90,17 +90,18 @@ for (const path of [...everyPage, 'examples/themes/default/projector.html', 'exa
       await settle(page)
       expect(await sideways(page), `${name}, 320 px`).toBe(0)
       expect(await axe(page), `${name}, 320 px`).toEqual([])
-      const menu = page.locator('ubc-app header button')
+      const menu = page.locator('ubc-app header button[aria-expanded]') // "full" has a Close button too
       const hasMenu = await menu.isVisible()
       if (withMenu.includes(path)) expect(hasMenu, `${name}, 320 px`).toBe(true)
       if (hasMenu) {
         for (const scheme of schemes) {
           await setScheme(page, scheme)
           await menu.click()
-          await expect(page.locator('ubc-app > a[slot="nav"], ubc-app > [slot="nav"] a').first()).toBeVisible()
+          await expect(page.locator('ubc-app .links')).toBeVisible() // it can hold only the person and Sign out
           expect(await axe(page), `${name}, ${scheme}, with the menu open`).toEqual([])
           expect(await sideways(page), `${name}, with the menu open`).toBe(0)
-          await menu.click()
+          await page.keyboard.press('Escape') // "full" covers the button
+          await expect(menu).toHaveAttribute('aria-expanded', 'false')
         }
       }
       if (path.startsWith('examples/themes/')) {

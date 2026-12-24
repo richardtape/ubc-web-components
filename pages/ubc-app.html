@@ -4,6 +4,7 @@
 <ul>
 <li>Do not use it on a projector page. Use <a href="ubc-stage.html">ubc-stage</a>, alone in the page.</li>
 <li>Do not write a <code>&lt;header&gt;</code> or a skip link of your own. The frame has them.</li>
+<li>A page can do without the frame. <a href="#without">A page without ubc-app</a> shows what it then needs.</li>
 </ul>
 <h2 id="smallest">The smallest example</h2>
 <!-- live app/smallest.html wide | A page with a name -->
@@ -24,9 +25,83 @@
 <li>Write <code>layout="side"</code> for a course site with many pages, or with links in groups. The links are in a column.</li>
 <li>For a page that asks a student one question, write no links. The question is then the only thing to do.</li>
 </ul>
-<p>On a phone, both layouts put the links in the header or behind the Menu button.</p>
+<p>On a phone, both layouts put the links behind the Menu button. <a href="#phone">On a phone</a> says more.</p>
 <p>A group is one element with a heading and its links: <code>&lt;div slot="nav"&gt;&lt;h2&gt;…&lt;/h2&gt;&lt;ul&gt;…&lt;/ul&gt;&lt;/div&gt;</code>.</p>
 <!-- live app/course.html laptop | A course site with links at the side and a footer -->
+<h2 id="bar">Something of your app in the bar</h2>
+<p>Put <code>slot="bar"</code> on one short thing of your app: words, a link or a button. A join code, a count or a state is a good one.</p>
+<ul>
+<li>Put one thing there, and keep it short.</li>
+<li>Do not put there what a person can regret pressing by accident, such as “End session”. Put that in the content.</li>
+<li>A narrow phone has little room there. Use a few characters, and say in the content what they mean.</li>
+</ul>
+<p>Write <code>bar-place</code> to choose where it is on a laptop. On a phone, it is always between the name and Menu.</p>
+<ul>
+<li><code>name</code>, the default: beside the name. Use it for words about the app or the class.</li>
+<li><code>person</code>: at the right, before the person. Use it for words about what the person does now.</li>
+<li><code>end</code>: last in the bar. Use it for what a person must find at once.</li>
+</ul>
+<p>Write <code>bar-look</code> to choose how much it stands out.</p>
+<ul>
+<li><code>plain</code>, the default: words after a thin line. Use it for quiet facts.</li>
+<li><code>filled</code>: a rounded shape. Use it for what changes while the person is on the page.</li>
+<li><code>block</code>: a solid block as high as the bar. Use it for what a whole room must read, such as a join code.</li>
+</ul>
+<p>A filled shape or a block has the two colours of the header, the other way round. To change them, set <code>--ubc-bar-background</code> and <code>--ubc-bar-text</code> together.</p>
+<!-- live app/bar.html wide | A count in a filled shape, before the person -->
+<h2 id="menu">The menu on a phone</h2>
+<p>Write <code>menu</code> to choose how the menu of a phone opens. All three close with Escape, and after a person follows a link.</p>
+<ul>
+<li><code>over</code>, the default: it opens over the page, with the person last. Use it for most apps.</li>
+<li><code>push</code>: it moves the page down, with the person first and the links in two columns. Use it for many links with short names.</li>
+<li><code>full</code>: it fills the screen, with large links, “You are here” and the person at the bottom. Use it for apps that people use on phones.</li>
+</ul>
+<p>The button of <code>push</code> says how many links there are. A link with a long word has a line of its own.</p>
+<p><code>menu</code> changes only the menu of a phone. On a laptop, many links open a list from the Menu button.</p>
+<!-- live app/menus.html phone | Twelve links in a menu that moves the page down -->
+<h2 id="phone">On a phone</h2>
+<p>The bar of a phone is one line: the name, your thing and Menu. The links, the person, and “Sign in” or “Sign out” are in the menu.</p>
+<ul>
+<li>A window under 30rem, which is 480 px at the usual text size, always has this bar.</li>
+<li>A window from 30rem to 48rem has it when the parts of the bar do not fit on one line.</li>
+<li>With <code>layout="side"</code> and links, a window under 48rem has it when there is no room for the column.</li>
+<li>Larger text counts, so a person who makes text large can get this bar in a wider window.</li>
+</ul>
+<p>A long name is cut when there is a Menu, and the open menu then starts with the full name. A screen reader always says the full name.</p>
+<p>With no links and nobody signed in, there is no Menu, and “Sign in” is in the bar. A signed-in person with no links has a Menu, with the name and “Sign out”.</p>
+<p>When your thing is so wide that little room is left for the name, it goes to a second line. The console then warns you.</p>
+<p>The bar scrolls away with the page. Its least height is <code>--ubc-header-height</code>: 4rem, and 3.5rem for the bar of a phone.</p>
+<p>To change your own thing on a phone only, write <code>ubc-app:state(phone) > [slot="bar"]</code> in your stylesheet.</p>
+<h2 id="bands">Parts that run from edge to edge</h2>
+<p>A band is a part of your content whose colour reaches both edges. There are two kinds, and a page can have both.</p>
+<ul>
+<li><code>data-ubc-band</code>: the words stay in the column. Use it for a title, or to set one part of a page apart.</li>
+<li><code>data-ubc-band="wide"</code>: the content uses the full width too. Use it for a wide table, a chart or a picture.</li>
+</ul>
+<p>Without a change, a band has the quiet colour of the page. To change it, set <code>--ubc-band-background</code> and <code>--ubc-band-text</code> together, on a class of your own.</p>
+<p>Choose two colours that are easy to read together, in light and in dark. Headings, words and links in the band have the colour of the words. <code>check-theme</code> reports a value on a class as not checked, so look at those colours yourself.</p>
+<!-- part app/bands.css | .deep { | } -->
+<ul>
+<li><code>--ubc-band-padding</code> is the space above and below. <code>--ubc-band-inset</code> is the space at the sides of a wide band.</li>
+<li>Put a band directly in the content, or in your own <code>main</code>. In another part, such as a form or a grid, it is a plain box.</li>
+<li>Do not make your own <code>main</code> a grid or a row with bands side by side: one band covers the other. Put them in a part inside it.</li>
+<li>Your own <code>margin</code> on a band moves it only up and down. You cannot make a band narrower or centre it: put your own box inside it.</li>
+<li>With <code>layout="side"</code>, a band goes from the links to the edge of the window.</li>
+<li>With an aside, a band stays inside the content.</li>
+<li>A band that is first touches the header. A band that is last touches the footer, or the end of the content.</li>
+<li>On a phone, a band still reaches both edges.</li>
+</ul>
+<!-- live app/bands.html laptop | A home page with two bands and no links -->
+<!-- live app/run.html laptop | A presenter page with a block in the bar, a wide band and a full-screen menu -->
+<h2 id="without">A page without ubc-app</h2>
+<p>A page can use <code>theme.css</code> and our elements with no frame. Then the page does what the frame did:</p>
+<ol>
+<li>Write a skip link as the first thing in <code>body</code>.</li>
+<li>Put the content in <code>&lt;main id="content"&gt;</code>.</li>
+<li>Hide the skip link until it has the focus, as <code>no-frame.css</code> does.</li>
+<li>Load <code>ubc.js</code> when the page has one of our elements.</li>
+</ol>
+<!-- live app/no-frame.html wide | A page with its own header, skip link and main part -->
 <h2 id="aside">Things beside the content</h2>
 <p>Put <code>slot="aside"</code> on what helps with the page, but is not the main thing. When there is little room, it goes below the content.</p>
 <ul>
