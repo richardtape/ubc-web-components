@@ -87,6 +87,7 @@
 <ol>
 <li>Set <code>text</code> to the Markdown.</li>
 <li>For a text that arrives in pieces, set <code>writing</code> first. Call <code>add(words)</code> for each piece. Remove <code>writing</code> at the end.</li>
+<li>Do not call <code>add</code> on a text that the server wrote. The first call removes that text. Set <code>text</code> to all of it first.</li>
 </ol>
 <section class="example">
 <h3>Markdown from a script</h3>
