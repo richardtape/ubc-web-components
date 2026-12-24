@@ -30,7 +30,7 @@ function sourceAt(source: Sources[number], time: number): Sources[number] {
 }
 /** The options as they are at each reading. An app that changes a source between two readings gets the one or the other, and never a mixture. */
 export const eachReading = (options: Options): Options[] =>
-  Array.from({ length: mostTimes }, (_, at) => (options.sources ? { ...options, sources: options.sources.map((source) => sourceAt(source, at + 1)) } : options))
+  Array.from({ length: mostTimes }, (_, at) => (Array.isArray(options.sources) ? { ...options, sources: options.sources.map((source) => sourceAt(source, at + 1)) } : options))
 
 /** Sources of which each property is another one each time that it is read. So one that is read again INSIDE a reading does not fit the others:
  * an address that was allowed when it was checked is another one when it is written. */

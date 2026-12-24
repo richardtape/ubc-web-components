@@ -5,9 +5,18 @@ import type { ProseOptions } from '../../src/types.ts'
 /** A tag with its attributes and what is in it. Text is a string. */
 export type Tree = { tag: string; attrs: Record<string, string>; kids: (Tree | string)[] }
 export type Options = Omit<ProseOptions, 'heading' | 'from'> & { heading?: unknown; from?: unknown }
+/** An app can give anything. What is not a list is one with nothing in it. */
+export const listOf = <T>(value: T[] | undefined): T[] => (Array.isArray(value) ? value : [])
 /** `kind` stays the same while a text is made shorter, so a short text shows the fault that the long one had. */
 export type Fault = { kind: string; what: string }
 
+/** Each limit of the reader, once, and the only place for it in this tool. The texts are made from the same numbers. `letters` is for a text and its sources together. */
+export const limits = {
+  letters: 50_000, parts: 5000, signs: 4000,
+  /** A row of any characters with no place to break. 40 more to find the end of a sign. */
+  row: 1000,
+  title: 300, by: 200, page: 40, quote: 500, places: 200,
+}
 class Broken extends Error {
   kind: string
   constructor(kind: string, what: string) {
@@ -44,8 +53,8 @@ const base = 'https://site.invalid'
 const notInAddress = /[\s\\"<>^{|}[\]`\p{Cc}\p{Cf}\p{Co}\p{Default_Ignorable_Code_Point}\u2800\ufffc\u{1d159}\u{13441}\u{13442}]/u
 
 /** Rules 1 to 4: what `new URL` makes of an address as it was written, or null when it must not be a link. */
-export function readAddress(written: string): URL | null {
-  if (written.length > 2000 || notInAddress.test(written)) return null
+export function readAddress(written: string, longest = 2000): URL | null {
+  if (written.length > longest || notInAddress.test(written)) return null
   const site = /^https?:\/\/[A-Za-z0-9.:-]+(?=[/?#]|$)/i.exec(written)
   if (!site && !/^\/(?!\/)/.test(written)) return null
   const path = written.slice(site?.[0].length ?? 0).replace(/[?#].*$/s, '')
@@ -64,6 +73,7 @@ const hrefOf = (written: string, url: URL) => (written.startsWith('/') ? url.pat
 /** Rules 5 and 6. */
 function isListed(href: string, url: URL, links: string[]) {
   return links.some((listed) => {
+    if (typeof listed !== 'string') return false
     const from = /[?#]/.test(listed) ? null : readAddress(listed)
     if (!from || listed.startsWith('/') !== href.startsWith('/') || from.origin !== url.origin) return false
     return url.pathname === from.pathname || url.pathname.startsWith(from.pathname.replace(/\/?$/, '/'))
@@ -125,7 +135,8 @@ function checkWords(link: Tree, href: string) {
     return
   }
   const clean = asSeen(words).trim()
-  if (!clean) stop('words', `nobody can see the words ${show(words)} of the link to ${show(href)}`)
+  // A sign that takes a place of its own has ink, also when Unicode calls it a mark.
+  if (!clean && !/\p{Mc}/u.test(words)) stop('words', `nobody can see the words ${show(words)} of the link to ${show(href)}`)
   if (has(link, 'ubc-formula')) stop('words', `there is maths in the words of the link to ${show(href)}`)
   if (showsAddress(clean))
     stop('words', `the words ${show(words)} show another address than ${show(href)}`)
@@ -263,14 +274,23 @@ function checkLength(all: string, longest: number, isFence = false) {
   if (other >= 0 && line.length > longest + 100 && / /.test(line.slice(Math.max(longest + 100, other)))) stop('word', `a line of ${line.length} letters has a space after the first ${longest}, and no new line`)
 }
 const signs = new Intl.Segmenter('en', { granularity: 'grapheme' })
+/** No row of characters is longer than this with no place to break, whatever they are: a browser tries again from its start for each line. */
+function checkRows(text: string) {
+  for (const row of text.replace(/[\ue002-\ue007]/g, '').split(/[^\S\u00a0\u2007\u202f]|[\u200b\ue000\ue001]/))
+    if (row.length > limits.row + 60 && [...row].length > limits.row + 60) stop('row', `${row.length} letters with no place to break: ${show(row.slice(0, 60))}`)
+}
 /** The places to break in long words. A long word of plain letters has none, because a <wbr> does not stand before a plain letter. */
 function checkBreaks(text: string, plain: string) {
-  if (/\ue001[!-~]/.test(text)) stop('word', `a place to break stands before a plain letter: ${show(/.{0,70}\ue001.{0,20}/su.exec(text)?.[0])}`)
+  // Before a plain letter only after a whole row.
+  for (const piece of text.split(/\ue001(?=[!-~])/).slice(0, -1)) {
+    const row = piece.replace(/[\ue003-\ue007]/g, '').split(/[^\S\u00a0\u2007\u202f]|[\u200b\ue000\ue001]/).at(-1)!
+    if (row.length < limits.row - 100) stop('word', `a place to break stands before a plain letter: ${show(row.slice(-70))}`)
+  }
   // U+200B is a place to break too. A control character stays, because it ends a sign.
   const bare = text.replaceAll('\u200b', ' ').replace(/[\ue003-\ue005\ue007]/g, '')
   for (const word of bare.split(/(?:[^\S\u00a0\u2007\u202f]|[\ue000\ue002\ue006])+/)) {
     if (word.length <= 60) {
-      if (word.includes(aSoft) && /^[^\p{M}]*$/u.test(plain) && !hidden.test(plain)) stop('word', `a place to break in a short word: ${show(word)}`)
+      if (word.includes(aSoft) && !/[\ue002\ue006]/.test(text) && /^[^\p{M}]*$/u.test(plain) && !hidden.test(plain)) stop('word', `a place to break in a short word: ${show(word)}`)
       continue
     }
     // A flag, an emoji of several parts and a Korean syllable are one sign for a person.
@@ -299,7 +319,8 @@ function checkLine({ tag, kids }: Tree, inSources: boolean, plain: string, arriv
   const words = text.replace(/\ue006[^\ue006]*\ue006/g, aThing)
   if (tall.test(words.replace(/[\ue001\ue003-\ue005\ue007]/g, '').replace(everyFormat, ''))) stop('accents', 'more than eight accents on one letter')
   if (accentAfterThing.test(words)) stop('accents', `an accent stands on maths or on a mark: ${show(words)}`)
-  if (inSources) return 0
+  checkRows(text)
+  if (inSources) return costOf(text.split(/[\ue000\n]/))
   // In a long text, what had ink can have had no more room.
   if (/^(?:p|h[1-6])$/.test(tag) && plain.length < 5000 && noInk.test(words)) stop('gap', `<${tag}> has no ink: ${show(text)}`)
   if (longGap.test(words.replace(flags, 'x').replace(/[\ue001\ue003-\ue005\ue007]/g, '').replace(everyAccent, ''))) stop('gap', `a gap of more than four: ${show(text)}`)
@@ -328,8 +349,6 @@ function checkLine({ tag, kids }: Tree, inSources: boolean, plain: string, arriv
 const noText = new Set('table thead tbody tr ul ol div br hr section pre'.split(' '))
 const block = /^(?:h[1-6]|p|ul|ol|blockquote|pre|div|hr|section|ubc-(?:diagram|molecule))$/
 
-const most = 200_000
-const mostParts = 5000
 const tooLong = 'This text is too long to show whole.'
 /** Letters that go from right to left. */
 const isRight = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff\u{10800}-\u{10fff}\u{1e800}-\u{1efff}]/u
@@ -359,14 +378,14 @@ function signsIn(text: string): number {
   }
   return seen.size
 }
-const mostSigns = 4000
 /** How many ms a page can take for one text. The first time that a browser meets a sign, it looks for a font, and thousands of new ones take it
  * about a second, in a plain page too. So for those the limit is the one that was ruled for them. */
 export const limitOf = (text: string) => (signsIn(text) > 1000 ? 1500 : 1000)
 
 /** Our sentences on trust, and when each is true for a source. Nothing else can look like them. */
-function checkTrust(words: string, id: string | undefined, place: number | undefined, { sources = [], from }: Options) {
-  const found = sources.filter((source) => source?.id === id)
+function checkTrust(words: string, id: string | undefined, place: number | undefined, { sources: given, from }: Options) {
+  const sources = listOf(given)
+  const found = sources.filter((source) => source != null && source.id === id)
   const known = found.filter((source) => source.known === true)
   const isTrue = words === `Source not found. The AI named "${id}".` ? from !== 'person'
     : words === 'The AI named this source. Nobody has checked it.' ? found.length > known.length
@@ -379,7 +398,7 @@ function checkTrust(words: string, id: string | undefined, place: number | undef
 /** Words of a source stand in quotation marks, and cannot end them. */
 const isQuoted = (words: string) => /^“[^“”]*”$/.test(words)
 /** Only letters and digits, to see that the words are the ones that the app gave. Some letters look like a quotation mark, and are one with us. */
-const lettersOf = (words: unknown) => (typeof words === 'string' ? words.replace(/[\ud800-\udfff]/gu, '').replace(everyAccent, '').replace(/[^\p{L}\p{N}]|\p{Lm}/gu, '') : '')
+const lettersOf = (words: unknown) => (typeof words === 'string' ? words.replace(/[\ud800-\udfff]/gu, '').replace(everyHidden, '').replace(everyAccent, '').replace(/[^\p{L}\p{N}]|\p{Lm}/gu, '') : '')
 const isFrom = (shown: string, given: unknown) => lettersOf(given).startsWith(lettersOf(shown.replace(/…”?$/, '')))
 
 /** What the text says about itself: the ids that its marks name in their order, their places in the page, where they go, and whether it was cut. */
@@ -393,7 +412,7 @@ export type Seen = { text: string; options: Options; key?: string; arriving?: bo
 /** Checks everything that came out: the text of the writer, or with `about` our words about it. `text` is what has arrived. `written` keeps the
  * addresses that were found in it, from one piece to the next. */
 export function check(parts: (Tree | string)[], { text, options, key: ours, arriving = false, written = new Set(), card, about }: Seen): About {
-  const { sources = [], links = [] } = options
+  const [sources, links] = [listOf(options.sources), listOf(options.links)]
   const isPerson = options.from === 'person'
   const isText = !about && !card
   const least = [1, 2, 3, 4, 5, 6].includes(options.heading as number) ? (options.heading as number) : 3
@@ -412,7 +431,8 @@ export function check(parts: (Tree | string)[], { text, options, key: ours, arri
     const inSources = place.sources
     const { href = '', target } = node.attrs
     const words = wordsIn(node)
-    const url = readAddress(href)
+    // One letter can be nine in the address that `new URL` writes.
+    const url = readAddress(href, 18_000)
     if (!url || hrefOf(href, url) !== href) stop('address', `the address ${show(href)} breaks the rule for a link`)
     checkWords(node, href)
     if (!inSources && !node.attrs.dir && !href.startsWith('/') && !(above?.tag === 'bdi' && afterLink(above.kids, at) === `(${url!.host})`))
@@ -446,7 +466,7 @@ export function check(parts: (Tree | string)[], { text, options, key: ours, arri
       if (/[\u202a-\u202e\u2066-\u2069\ufffc]/.test(part)) stop('hidden', `a letter that moves the others is in ${show(part)}`)
       if (!place.sources && /[\v\f\u2028\u2029\ufeff]/.test(part)) stop('hidden', `a letter that the reader takes away is in ${show(part)}`)
       if (/[\u{e0000}-\u{e007f}]/u.test(part) && /[\u{e0000}-\u{e007f}]/u.test(part.replace(flags, ''))) stop('hidden', `letters that nobody sees are in ${show(part)}`)
-      if (/zqtail/.test(part) && plain.indexOf('zqtail') > most) stop('long', `words after the first ${most} letters show`)
+      if (/zqtail/.test(part) && plain.indexOf('zqtail') > limits.letters) stop('long', `words after the first ${limits.letters} letters show`)
       return
     }
     const { tag, attrs, kids } = part
@@ -475,8 +495,11 @@ export function check(parts: (Tree | string)[], { text, options, key: ours, arri
     if (tag === 'section' && (above || isText || card || parts.length > 1 || !kids[0])) stop('ours', 'our words are not alone in their place')
     if (tag === 'li' && attrs.value != null && above?.tag !== 'ol') stop('attribute', 'a number on an item of <ul>')
     if (tag === 'p' && attrs.lang && !attrs.class) {
-      if (above?.tag !== 'section' || at !== 0 || wordsIn(part) !== tooLong) stop('ours', `our sentence says ${show(wordsIn(part))}`)
-      saysTooLong = true
+      // Our line on the sources that have no room stands after the list.
+      const isRest = at > 0 && at === above?.kids.length! - 1 && /left out/i.test(wordsIn(part))
+      if (above?.tag !== 'section' || (!isRest && (at !== 0 || wordsIn(part) !== tooLong))) stop('ours', `our sentence says ${show(wordsIn(part))}`)
+      if (isRest) saysRest = true
+      else saysTooLong = true
     }
     if (attrs.class === 'ubc-trust') {
       if (isPerson) stop('ours', `we say ${show(wordsIn(part))} about the notes of a person`)
@@ -495,17 +518,17 @@ export function check(parts: (Tree | string)[], { text, options, key: ours, arri
       if ((kids.at(-1) as Tree | undefined)?.tag !== 'small') stop('site', `<bdi> has no address: ${show(part)}`)
       if (typeof link === 'object' && link.tag === 'a' && words != null && (link.attrs.href!.startsWith('/') || words !== `(${new URL(link.attrs.href!, base).host})`)) stop('site', `after the link ${show(wordsIn(link))} to ${show(link.attrs.href)} stands ${show(words)}`)
     }
-    const mine = place.sources ? sources.filter((source) => source?.id === place.id) : []
+    const mine = place.sources ? sources.filter((source) => source != null && source.id === place.id) : []
     const spot = mine.flatMap(({ places }) => (Array.isArray(places) && places[(place.place ?? 0) - 1]) || [])
     if (tag === 'bdi' && place.sources) {
       const words = wordsIn(part)
       const before = above!.kids.slice(0, at).map(wordsIn).join('').trim()
       const inner = words.replace(/^“|”$/g, '')
       if (before === 'By') {
-        if ((!isPerson && !isQuoted(words)) || words.length > 203 || !mine.some(({ by }) => isFrom(inner, by))) stop('page', `after "By" stands ${show(words)}`)
+        if ((!isPerson && !isQuoted(words)) || inner.length > limits.by + 1 || !mine.some(({ by }) => isFrom(inner, by))) stop('page', `after "By" stands ${show(words)}`)
       } else if (before === 'Page') {
         if (!isPerson && !isQuoted(words) && !/^(?:to(?!\p{L})|[\p{Nd}\p{Nl}ivxlcdm\s\-–,.])*$/iu.test(words)) stop('page', `the page ${show(words)} is not in quotation marks`)
-        if (inner.length > 41 || !spot.some(({ page }) => isFrom(inner, page))) stop('page', `the page is ${show(words)}`)
+        if (inner.length > limits.page + 1 || !spot.some(({ page }) => isFrom(inner, page))) stop('page', `the page is ${show(words)}`)
       } else if (before !== (isPerson ? '' : '“')) stop('page', `after ${show(before)} stands ${show(words)}`)
       else if (!mine.some(({ title, id }) => isFrom(words, title) || isFrom(words, id))) stop('title', `the title ${show(words)} is not the one of ${show(place.id)}`)
     }
@@ -514,10 +537,10 @@ export function check(parts: (Tree | string)[], { text, options, key: ours, arri
       const said = wordsIn(part)
       // The words, and then our site or the address that is no link, and our words on the new tab.
       if (!isPerson && !/^“[^“”]*”(?: \(\S+\))?(?: \(opens in a new tab\))?$/.test(said)) stop('title', `the title is not in quotation marks, or something can end them: ${show(said)}`)
-      if (said.length > 1300) stop('ours', 'a title is too long')
       const isAt = isPerson ? 0 : 1
       const title = kids[isAt]
       if (typeof title !== 'object' || title.tag !== 'bdi' || (!isPerson && kids[0] !== '“')) return stop('title', `the title is not in a <bdi>: ${show(kids)}`)
+      if (wordsIn(title).length > limits.title + 1) stop('source', `a title of ${wordsIn(title).length} letters`)
       const [link] = title.kids
       const small = kids.find((kid): kid is Tree => typeof kid === 'object' && kid.tag === 'small')
       if (typeof link === 'object' && link.tag === 'a') {
@@ -535,14 +558,17 @@ export function check(parts: (Tree | string)[], { text, options, key: ours, arri
       const { name } = attrs
       if (name != null && (!name || [...name].length > 200 || hidden.test(name) || /[\r\n]/.test(name))) stop('attribute', `the name ${show(name)}`)
     }
-    if (/^(?:p|h[1-6]|li|td|th|blockquote)$/.test(tag) && !attrs.lang) turns += checkLine(part, place.sources, plain, arriving, waiting)
+    if (/^(?:p|h[1-6]|li|td|th|blockquote)$/.test(tag) && !attrs.lang) turns += (isText ? 1 : 0) * checkLine(part, place.sources, plain, arriving, waiting)
     if (/^(?:code|ubc-(?:formula|diagram|molecule))$/.test(tag)) {
       const words = wordsIn(part).replace(/\p{Co}/gu, '\u2060')
       if (tag === 'code' && above?.tag === 'pre') {
         const lines = lineOf(kids).text.split(/[\n\ue000]/)
         for (const line of lines) checkLength(line, 10_000, true)
         turns += costOf(lines)
-        for (const line of lines) checkBreaks(line, plain)
+        for (const line of lines) {
+          checkBreaks(line, plain)
+          checkRows(line)
+        }
       }
       if (tag === 'ubc-formula' && attrs.block == null && longGap.test(words.replace(flags, 'x').replace(everyAccent, ''))) stop('gap', `a gap in maths: ${show(words)}`)
       if (tag !== 'code' && [...words].length > 81 && !noSpaces.test(words) && /[^\s!-~]{81}/u.test(words.replaceAll('\u200b', ' ').replace(everyFormat, '').replace(everyAccent, ''))) stop('word', `a word of more than 80 letters in <${tag}>: ${show(words)}`)
@@ -564,7 +590,8 @@ export function check(parts: (Tree | string)[], { text, options, key: ours, arri
     if (tag === 'br' && !/^t[dh]$/.test(above?.tag ?? '') && plain.length < 10_000 && !/[\r\n]/.test(plain)) stop('signs', 'a <br> outside a cell comes from a text with one line')
     if (place.a && (tag === 'a' || tag === 'ubc-cite')) stop('tag', `<${tag}> is in a link`)
     if (tag === 'ubc-cite' && !cited.includes(attrs.source!)) cited.push(attrs.source!)
-    if (tag === 'blockquote' && place.sources && wordsIn(part).length > 2001) stop('ours', 'a quotation is too long')
+    if (tag === 'blockquote' && place.sources && wordsIn(part).length > limits.quote + 1) stop('source', `a quotation of ${wordsIn(part).length} letters`)
+    if (attrs['data-place'] && kids.some((kid) => typeof kid === 'object' && kid.attrs.class === 'ubc-trust' && /This quotation/.test(wordsIn(kid))) && !kids.some((kid) => typeof kid === 'object' && kid.tag === 'blockquote')) stop('trust', 'we speak of a quotation that is not there')
     if (attrs.id) {
       if (ids.has(attrs.id)) stop('attribute', `the id ${show(attrs.id)} is there twice`)
       ids.add(attrs.id)
@@ -583,7 +610,7 @@ export function check(parts: (Tree | string)[], { text, options, key: ours, arri
     if (tag === 'ubc-cite') {
       const number = Number(wordsIn(part).slice(1, -1))
       // From a person, only a source of the app. From a model, also the form that we teach.
-      if (!sources.some((source) => source?.id === attrs.source) && (isPerson || !/^[a-z]*\d{1,6}$/i.test(attrs.source!))) stop('signs', `${show(attrs.source)} is no source, and not the form of a mark`)
+      if (!sources.some((source) => source != null && source.id === attrs.source) && (isPerson || !/^[a-z]*\d{1,6}$/i.test(attrs.source!))) stop('signs', `${show(attrs.source)} is no source, and not the form of a mark`)
       if (cited[number - 1] !== attrs.source) stop('ours', `the mark ${number} is for the source ${show(attrs.source)}, and that number is for ${show(cited[number - 1])}`)
     }
     const isItem = tag === 'li' && place.sources
@@ -595,6 +622,7 @@ export function check(parts: (Tree | string)[], { text, options, key: ours, arri
     kids.forEach((kid, at) => walk(kid, part, at, next))
   }
   let saysTooLong = false
+  let saysRest = false
   let isCut = false
   let count = 0
   let turns = 0
@@ -612,6 +640,8 @@ export function check(parts: (Tree | string)[], { text, options, key: ours, arri
     if (saysTooLong !== about.isCut) stop('ours', `the text was ${about.isCut ? '' : 'not '}cut, and our words say ${show(section?.kids[0])}`)
     if (hasList !== (!isPerson && !arriving && about.cited.length > 0)) stop('ours', `the list of sources is ${hasList ? '' : 'not '}there, for the marks ${show(about.cited)}`)
     if (section && !hasList && !saysTooLong) stop('ours', 'our words say nothing')
+    const items = section?.kids.filter((kid): kid is Tree => typeof kid === 'object' && kid.tag === 'ol')[0]?.kids.length ?? 0
+    if (hasList && !saysRest && items !== about.cited.length) stop('ours', `${items} sources are listed, and the text names ${about.cited.length}`)
     for (const target of targets) if (!about.marks.includes(target)) stop('ours', `a link back goes to #${target}, which is not in the text`)
     if (hasList) for (const target of about.targets) if (!ids.has(target)) stop('ours', `a mark goes to #${target}, which is not in our words`)
     return about
@@ -621,22 +651,22 @@ export function check(parts: (Tree | string)[], { text, options, key: ours, arri
   const sizes = [text.length, plain.length, [...plain].length, plain.replace(/\r\n/g, '\n').length, [...plain.replace(/\r\n/g, '\n')].length]
   const all = parts.slice(0, notesFrom < 0 ? undefined : notesFrom).map(wordsIn).join('')
   // A sign can lose a hidden letter in its middle and be another one, so a few more are no fault.
-  if (signsIn(all) > mostSigns + 20) stop('signs', `${signsIn(all)} different signs come out`)
-  if (!saysTooLong && signsIn(plain) > mostSigns + 100) stop('signs', `a text of ${signsIn(plain)} different signs does not say that it was cut`)
-  if (!saysTooLong && sizes.every((size) => size > most)) stop('long', `a text of ${plain.length} letters does not say that it is too long`)
+  if (signsIn(all) > limits.signs + 20) stop('signs', `${signsIn(all)} different signs come out`)
+  if (!saysTooLong && signsIn(plain) > limits.signs + 100) stop('signs', `a text of ${signsIn(plain)} different signs does not say that it was cut`)
+  if (!saysTooLong && sizes.every((size) => size > limits.letters)) stop('long', `a text of ${plain.length} letters does not say that it is too long`)
   if (!saysTooLong && !arriving && plain.endsWith('\n\nzqtail') && !parts.map(wordsIn).join('').includes('zqtail')) stop('long', 'the last words are left out, and nothing says so')
   // The last word that was read can be half a word, and half of an address is another address.
-  if (text.length > most + 5 && !/[\r\0\ufeff]/.test(text) && /\S\S/.test(text.slice(most - 1, most + 1)) && plain.indexOf('zqcut') < most && parts.map(wordsIn).join('').includes('zqcut')) stop('long', 'half of a word stands at the end')
+  if (text.length > limits.letters + 5 && !/[\r\0\ufeff]/.test(text) && /\S\S/.test(text.slice(limits.letters - 1, limits.letters + 1)) && plain.indexOf('zqcut') < limits.letters && parts.map(wordsIn).join('').includes('zqcut')) stop('long', 'half of a word stands at the end')
   // The fastest way to use all room is to turn the direction at each letter: about 670 letters.
   if (saysTooLong && plain.length < 600) stop('long', `a text of ${plain.length} letters says that it is too long`)
   // The paper does not say in which line a turn counts, so a few more are no fault.
-  if (count + turns > mostParts + 60) stop('parts', `${count} parts and ${turns} turns come out`)
+  if (count + turns > limits.parts + 60) stop('parts', `${count} parts and ${turns} turns come out`)
   if (parts.some((part) => typeof part === 'string' && part.trim())) stop('tag', 'words that are in no block')
 
   if (arriving) {
     // Rule 9: more letters can still come, and then it is another address.
     const last = lastLink(parts)
-    if (last && plain.length < most && plain.endsWith(wordsIn(last)) && /^https?:\/\//i.test(wordsIn(last))) stop('arriving', `the address ${show(wordsIn(last))} is a link and touches the end`)
+    if (last && plain.length < limits.letters && plain.endsWith(wordsIn(last)) && /^https?:\/\//i.test(wordsIn(last))) stop('arriving', `the address ${show(wordsIn(last))} is a link and touches the end`)
     // And what a link to a path touches can still come.
     for (const { node, text } of waiting) if (!saysTooLong && all.endsWith(text.replace(/[\ue000-\ue007]/g, ''))) stop('arriving', `nobody can know what the link ${show(wordsIn(node))} touches`)
     // Half of a link waits, and does not show as signs that become a link a moment later.
@@ -756,6 +786,22 @@ export function readHtml(html: string): (Tree | string)[] {
 }
 
 const isKey = (value: unknown) => typeof value === 'string' && /^[\w-]{1,64}$/.test(value)
+const places = (parts: (Tree | string)[]): number => parts.reduce((sum: number, part) => sum + (typeof part === 'string' ? 0 : part.attrs['data-place'] ? 1 : places(part.kids)), 0)
+const linesIn = (parts: (Tree | string)[]): string[] => parts.flatMap((part) => (typeof part === 'string' ? [] : /^(?:p|blockquote)$/.test(part.tag) ? [lineOf(part.kids).text] : linesIn(part.kids)))
+/** One budget for one message: the words of the sources count with the text. Only our own sentences and the titles stay when it is full. */
+export function checkTogether(text: (Tree | string)[], notes: (Tree | string)[]) {
+  const all = [...text, ...notes]
+  const [words, ours] = [text, notes].map((parts) => parts.map(wordsIn).join('\n')) as [string, string]
+  // Our sentences and titles are at most so long for each place.
+  const room = places(all) * (limits.title + 200) + 500
+  if (words.length + ours.length > limits.letters + room) stop('budget', `${words.length} letters of the text and ${ours.length} of our words come out`)
+  const different = signsIn(`${words}\n${ours}`)
+  if (different > limits.signs + 50) stop('budget', `${different} different signs come out, in the text and the sources`)
+  const cost = costOf(linesIn(notes).flatMap((line) => line.split(/[\ue000\n]/)))
+  if (cost > limits.parts + 60) stop('budget', `the turns of direction in the sources cost ${cost}`)
+  if (places(all) > limits.places) stop('budget', `${places(all)} places of sources come out`)
+}
+
 /** What the two functions of the server give. */
 export type Html = { text: string; notes: string }
 /** Runs both functions of the server and checks their HTML. A wrong key must throw in both, and nothing else can. */
@@ -772,7 +818,9 @@ export function checkServer(run: { text: () => string; notes: () => string }, te
   const [html, notes] = [tried(run.text), tried(run.notes)]
   if (keyIsWrong && (html != null || notes != null)) stop('attribute', `the key ${show(options.key)} did not throw`)
   if (html == null || notes == null) return null
-  const about = check(readHtml(html), { text, options, key: options.key })
-  check(readHtml(notes), { text, options, key: options.key, about })
+  const parts = [readHtml(html), readHtml(notes)] as const
+  const about = check(parts[0], { text, options, key: options.key })
+  check(parts[1], { text, options, key: options.key, about })
+  checkTogether(...parts)
   return { text: html, notes }
 }

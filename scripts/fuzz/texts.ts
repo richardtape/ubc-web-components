@@ -1,7 +1,10 @@
 // Makes random texts for the Markdown reader: pieces of Markdown, HTML and addresses, and attacks that are known, joined and cut at random.
 import type { Source } from '../../src/types.ts'
-import type { Options } from './rules.ts'
+import { limits, listOf, type Options } from './rules.ts'
 
+export const stepKinds = ['script', 'script', 'script', 'server', 'server', 'server text', 'add', 'empty words', 'empty words', 'empty text', 'remove text', 'put text back', 'move text', 'remove words', 'put words back', 'move words', 'for', 'no for', 'swap ids'] as const
+/** One thing that an app does: to the first or the second pair of elements, and with which text. */
+export type Step = { do: (typeof stepKinds)[number]; at: 0 | 1; text: number }
 /** One text, with everything that is needed to try it again. */
 export type Case = {
   text: string
@@ -16,6 +19,8 @@ export type Case = {
   /** What was different before the piece with the number `at`: other links or sources, or for a moment another text. */
   /** Other values for a moment, to see that nobody reads them: on `Object.prototype`, or the second time that an option is read. */
   trick?: 'prototype' | 'twice'
+  /** What an app does with the two elements after this text. */
+  steps?: Step[]
   change?: { at: number; links?: string[]; sources?: Source[]; text?: string }
 }
 export const textOf = ({ text, repeat }: Case) => (repeat ? text + repeat.unit.repeat(repeat.times) + repeat.after : text)
@@ -141,12 +146,30 @@ function change(random: Chance, text: string) {
   }
 }
 
+/** One sign or two of each class that Unicode has for the end of a line, and each plain sign: in a font, two that look alike are not alike. */
+export const lineClasses = [...Array.from({ length: 94 }, (_, at) => String.fromCharCode(33 + at)), '“', '”', '’', '«', '‐', '–', '´', '—', '」', '』', '。', '、', '！', '\u00a0', '\u202f', '\u2007', '\u2011', '日', '😀', '…', '‥', 'ー', '々', 'っ', '٣', '「', '（', '°', '%', '€', '₩', '\u2060', '\u200d', '\u0301', 'ก', '\u1980', 'ᄀ', '\u1161', '\u11a8', '가', '각', '🇨', '👋', '🏽', 'א', 'ᬅ', '\u1b44', '§', '\ufffc', '\ue000', '\u00ad', '\u200b', 'é', 'ع', 'я',
+  '".', '“”', '".,', '/-', '日。', 'א1', 'ع\u200d', '(“']
+/** The length of a long text: mostly around the most that is read, and sometimes far more, which must be cut fast. */
+const longText = (random: Chance) => (random.is(0.12) ? random.one([4, 10, 20]) * limits.letters : limits.letters + random.one([-1000, -100, -10, -10, 0, 1, 10, 1000]))
+/** Words that take a browser long: many turns of direction, many different signs, one sign again and again, or all kinds of pieces. */
+function longWords(random: Chance, most: number): string {
+  const size = Math.max(1, Math.floor(most * random.one([0.5, 0.99, 1, 1.01, 2, 5])))
+  const way = random.below(6)
+  const from = random.one([0x4e00, 0x3400, 0x20000, 0xac00, 0xa000, 0x12000, 0x13000]) + random.below(5000)
+  const all = way === 0 ? random.one(['\u05d0a', '\u06281a', '(\u05d0[a', '\u05d0 a ', 'a\u0628 ']).repeat(size)
+    : way === 1 ? Array.from({ length: Math.min(size, 3000) }, (_, at) => String.fromCodePoint(from + at)).join('')
+    : way === 2 ? random.one(lineClasses).repeat(size)
+    : way === 3 ? random.one(['word ', 'نص ', '**a** ', '[a](https://ubc.test) ', '\u00a0', 'a\n', '“a” ']).repeat(size)
+    : Array.from({ length: 1 + random.below(40) }, () => piece(random)).join(random.one(['', ' ']))
+  return all.slice(0, size)
+}
+
 function source(random: Chance): Source {
-  const said = () => random.is(0.2) ? random.one(plain) + random.one(quotes) + random.one(['', '. ', ' ']) + random.one([...hostile, ...plain, ...quotes]) : (random.is(0.5) ? random.one(plain) : random.one([...hostile, ...html]))
+  const said = (most = 300) => random.is(0.06) ? longWords(random, most) : random.is(0.2) ? random.one(plain) + random.one(quotes) + random.one(['', '. ', ' ']) + random.one([...hostile, ...plain, ...quotes]) : (random.is(0.5) ? random.one(plain) : random.one([...hostile, ...html]))
   return {
     id: random.one(['a', 'a', 'b', 'week3', 'x'.repeat(64), '__proto__', 'constructor', 'a b', '"', 'nope', 'a.b-c_d', '', 5 as never, null as never, 'x'.repeat(65)]), title: random.is(0.03) ? random.one([5, null, {}] as never[]) : said(),
-    ...(random.is(0.4) && { by: said() }), ...(random.is(0.6) && { href: address(random) }), ...(random.is(0.5) && { known: random.is(0.7) || random.one([false, false, 'true', 1, {}] as never[]) }),
-    ...(random.is(0.7) && { places: Array.from({ length: random.below(4) }, () => ({ ...(random.is(0.6) && { page: random.is(0.7) ? (random.one(pages) as string) : said() }), ...(random.is(0.7) && { quote: said() }), ...(random.is(0.5) && { checked: random.is(0.7) || random.one([false, false, 'true', 1] as never[]) }) })) }),
+    ...(random.is(0.4) && { by: said(200) }), ...(random.is(0.6) && { href: random.is(0.02) ? `https://ubc.test/${longWords(random, random.one([2000, 2000, 200_000]))}` : address(random) }), ...(random.is(0.5) && { known: random.is(0.7) || random.one([false, false, 'true', 1, {}] as never[]) }),
+    ...(random.is(0.7) && { places: Array.from({ length: random.below(4) }, () => ({ ...(random.is(0.6) && { page: random.is(0.7) ? (random.one(pages) as string) : said(40) }), ...(random.is(0.7) && { quote: said(500) }), ...(random.is(0.5) && { checked: random.is(0.7) || random.one([false, false, 'true', 1] as never[]) }) })) }),
   }
 }
 
@@ -161,6 +184,34 @@ export function makeCase(seed: number, index: number): Case {
       options: { links: ['/notes', 'https://ubc.test'], key: 'm1', sources: [source(random)] }, cuts: [random.below(1000), 1000 + random.below(9000)], by: 'add',
     }
   }
+  if (index % 150 === 131) {
+    // All the words that an app can give with a text, at full length: many places, many sources, and every mark that names them.
+    const [sources, places] = random.one([[1, 100], [1, 300], [100, 1], [220, 1], [20, 15], [3, 3], [600, 1]] as const)
+    const same = random.is(0.6) ? longWords(random, 500) : undefined
+    const quote = () => same ?? longWords(random, 500)
+    const all = Array.from({ length: sources }, (_, at): Source => ({
+      id: `s${at + 1}`, title: random.is(0.5) ? `Title ${at}` : longWords(random, 300), ...(random.is(0.5) && { by: longWords(random, 200) }), ...(random.is(0.3) && { href: 'https://ubc.test/a' }), known: random.is(0.8),
+      places: Array.from({ length: places }, () => ({ page: random.is(0.8) ? '14' : longWords(random, 40), quote: quote(), checked: random.is(0.5) })),
+    }))
+    const named = all.flatMap(({ id }) => Array.from({ length: places }, (_, at) => `[^${id}:${at + 1}]`)).join(' ')
+    // The text can use all of the budget first, and then nothing of the sources has room but our words.
+    const before = random.one(['', '', 'word '.repeat(1000), 'word '.repeat(limits.letters / 5 - 4000), '*a* '.repeat(4000)])
+    return { text: `${before}\n\n${named}`, options: { links: ['https://ubc.test'], ...(random.is(0.8) && { key: 'm1' }), ...(random.is(0.3) && { from: 'person' }), sources: all }, cuts: [random.below(1000)], by: 'text' }
+  }
+  if (index % 150 === 56) {
+    // A row of each kind of sign, as long as is read, one after the other: in the text, or in every quotation and title.
+    const unit = lineClasses[(seed + Math.floor(index / 150)) % lineClasses.length]!
+    if (random.is(0.5)) return { text: '', repeat: { unit, times: Math.ceil(longText(random) / unit.length), after: '\n\nzqtail' }, options: {}, cuts: [limits.letters / 2], by: 'add' }
+    const quote = unit.repeat(1000)
+    const places = Array.from({ length: 200 }, () => ({ quote, checked: true }))
+    return { text: places.map((_, at) => `[^a:${at + 1}]`).join(' '), options: { key: 'm1', sources: [{ id: 'a', title: quote, by: quote, known: true, places }] }, cuts: [random.below(1000)], by: 'text' }
+  }
+  if (index % 150 === 94) {
+    // Where the room ends: a mark, a link and an address around the last parts. What is left out has no source in the list.
+    const unit = random.one(['*a* ', '*a* ', '*a* ', 'a\n', '`a` '])
+    const last = random.one(['[x[^1]](http://evil.test/) end', '[x[^1]](http://evil.test/) end', '[^1]', '[x[^1]](/notes) end', '*[^1]*', '**[^1] [^2]**', '| [^1] | b |\n|-|-|\n', '> - [^1]\n', '[^1][a](https://ubc.test)', '$x$[^1]'])
+    return { text: '', repeat: { unit, times: limits.parts - 14 + random.below(16), after: `${random.is(0.5) ? '\n\n' : ''}${last}` }, options: { links: ['/notes', 'https://ubc.test'], ...(random.is(0.7) && { key: 'm1' }), ...(random.is(0.2) && { from: 'person' }), sources: [{ id: '1', title: 'One', known: true, places: [{ quote: 'q', checked: true }] }, { id: '2', title: 'Two' }] }, cuts: [random.below(1000)], by: 'add' }
+  }
   if (index % 150 === 19) {
     // Near the most different signs. Some come again and again, some have accents, and some are codes that Unicode gave to nothing.
     const from = random.one([0x4e00, 0x3400, 0x20000, 0xac00, 0xa000, 0x12000, 0x13000, 0x1200, 0x0400])
@@ -169,27 +220,27 @@ export function makeCase(seed: number, index: number): Case {
     const accents = ['\u0301', '\u0323', '\u0308', '\u0327', '\u20d0', '\u064e']
     const way = random.below(4)
     const all = way === 0 ? letters : way === 1 ? letters.slice(0, Math.ceil(many / 2)).map((letter) => letter + random.one(accents)) : way === 2 ? letters.slice(0, 700).flatMap((letter) => accents.map((accent) => letter + accent)) : letters.flatMap((letter, at) => (at % 9 ? [letter] : [letter, 'a\u0378 ']))
-    return { text: all.join(random.one(['', '', ' ', '\n\n', '[^1]'])).slice(0, 150_000) + random.one(['', '\n\nzqtail', ' [a](https://ubc.test/a)', '\n\n[^1] zqtail']), options: { links: ['https://ubc.test'], key: 'm1', ...(random.is(0.3) && { from: 'person' }), sources: [source(random), { id: '1', title: 'One' }] }, cuts: [random.below(1000), 3900 + random.below(300)], by: random.is(0.5) ? 'add' : 'text' }
+    return { text: all.join(random.one(['', '', ' ', '\n\n', '[^1]'])).slice(0, limits.letters - 100) + random.one(['', '\n\nzqtail', ' [a](https://ubc.test/a)', '\n\n[^1] zqtail']), options: { links: ['https://ubc.test'], key: 'm1', ...(random.is(0.3) && { from: 'person' }), sources: [source(random), { id: '1', title: 'One' }] }, cuts: [random.below(1000), 3900 + random.below(300)], by: random.is(0.5) ? 'add' : 'text' }
   }
   if (index % 150 === 112) {
     // Long lines: a space becomes a new line after 20,000 letters, and in a fence after 10,000. And maths of many lines.
     const [before, after] = random.one([['', ''], ['', ''], ['> ', ''], ['`', '`'], ['```\n', '\n```'], ['```js\n', ''], ['```math\n', '\n```'], ['```smiles\n', '\n```'], ['$$', '$$'], ['a $$', '$$'], ['\\(', '\\)'], ['# ', ''], ['|a|\n|-|\n|', '|'], ['**', '**']] as const)
     const unit = random.one(['ص ', 'نص ', 'word ', 'نص\u00a0', 'نص\u200b', 'я\u3000', '日 ', 'я  ', '\ufe7c ', '\u064e ', 'x\u0301 ', 'x\u200d ', '[a](https://ubc.test) ', 'я[^a] ', '日'])
     if (random.is(0.2)) return { text: '$$\n', repeat: { unit: 'x\n', times: 95 + random.below(10), after: '$$\n' }, options: {}, cuts: [100, 199], by: 'add' }
-    return { text: before, repeat: { unit, times: Math.floor(random.one([10_000, 20_000, 40_000, 100_000]) / unit.length) + random.below(20), after }, options: { links: ['https://ubc.test'] }, cuts: [random.below(1000), 9_000 + random.below(3000), 19_990 + random.below(30)], by: 'add' }
+    return { text: before, repeat: { unit, times: Math.floor(random.one([10_000, 20_000, 40_000, limits.letters - 100]) / unit.length) + random.below(20), after }, options: { links: ['https://ubc.test'] }, cuts: [random.below(1000), 9_000 + random.below(3000), 19_990 + random.below(30)], by: 'add' }
   }
   if (index % 150 === 37) {
     // Near the most letters that are read, with few parts: a word that nobody can miss stands across the end, or after it.
     const unit = random.one(['word ', 'word ', 'نص ', '日', 'some more words '])
-    const times = Math.floor((199_900 + random.below(120)) / unit.length)
-    return { text: '', repeat: { unit, times, after: random.is(0.5) ? ` ${'zqcut'.repeat(60)} zqtail` : ` ${'a '.repeat(random.below(100))}zqtail [a](https://ubc.test/a)` }, options: { links: ['https://ubc.test'] }, cuts: [random.below(1000), 199_990 + random.below(20)], by: 'add' }
+    const times = Math.floor((limits.letters - 100 + random.below(120)) / unit.length)
+    return { text: '', repeat: { unit, times, after: random.is(0.5) ? ` ${'zqcut'.repeat(60)} zqtail` : ` ${'a '.repeat(random.below(100))}zqtail [a](https://ubc.test/a)` }, options: { links: ['https://ubc.test'] }, cuts: [random.below(1000), limits.letters - 10 + random.below(20)], by: 'add' }
   }
   if (index % 150 === 149) {
     // Each sign many times, alone, after a letter and at the start of a line. They come one after the other, so that none waits for luck.
     const units = ['', '\n', ' ', 'a'].flatMap((before) => [...new Set(signs)].map((sign) => before + sign))
     const unit = units[(seed + Math.floor(index / 150)) % units.length]!
     // As many as are read, and with a sign of two letters or more some that are not.
-    return { text: '', repeat: { unit, times: Math.max(70_000, Math.ceil(199_000 / unit.length)), after: '\n\nzqtail' }, options: {}, cuts: [100_000], by: 'add' }
+    return { text: '', repeat: { unit, times: Math.ceil(longText(random) / unit.length), after: '\n\nzqtail' }, options: {}, cuts: [limits.letters / 2], by: 'add' }
   }
   const options: Options = {}
   if (random.is(0.85)) options.links = Array.from({ length: random.below(4) }, () => random.one(random.is(0.75) ? listed : wrong))
@@ -197,6 +248,10 @@ export function makeCase(seed: number, index: number): Case {
   if (random.is(0.4)) options.heading = random.is(0.7) ? 1 + random.below(6) : random.one([0, 7, -1, 1.5, NaN, Infinity, '"><b>', 'x', '', null, 1e9])
   if (random.is(0.4)) options.from = random.one(['person', 'person', 'model', 'Person', '', '"><b>', null])
   if (random.is(0.6)) options.sources = Array.from({ length: random.below(4) }, () => source(random))
+
+  // What an app gives by mistake, and very long lists.
+  if (random.is(0.02)) options.sources = random.one([null, 'abc', 5, { length: 3 }, [null], ['x', { id: 'a', title: 'T', places: 'x' }], [{ id: 'a', title: 'T', places: { length: 2 } }, 7]]) as never
+  if (random.is(0.02)) options.links = random.one([null, 'https://ubc.test', 5, [null, 7, {}, 'https://ubc.test'], [`https://ubc.test/${'a/'.repeat(5000)}`], Array.from({ length: 3000 }, (_, at) => `https://ubc.test/notes/${at}`)]) as never
 
   let text = ''
   let repeat: Case['repeat']
@@ -229,7 +284,7 @@ export function makeCase(seed: number, index: number): Case {
     // Many times the same. Most are short, for what grows by powers. Some are long, for what grows by squares.
     const some = () => (random.is(0.7) ? random.one(signs) : random.one([' ', 'a', 'a ', '[^a]', '[a](', 'https://', 'a.', '*a ', '`a', '<a ', '&', '.a', '-a', '/a', ...blocks]))
     const unit = Array.from({ length: random.one([1, 1, 2, 2, 3]) }, some).join('')
-    repeat = { unit, times: random.is(0.08) ? Math.ceil(random.one([100_000, 100_000, 199_990, 200_010, 260_000]) / unit.length) : 20 + random.below(180), after: random.is(0.6) ? '' : random.one([...signs, 'x', '\u0001', '\n\nzqtail [a](https://ubc.test/a) [^a]']) }
+    repeat = { unit, times: random.is(0.08) ? Math.ceil(longText(random) / unit.length) : 20 + random.below(180), after: random.is(0.6) ? '' : random.one([...signs, 'x', '\u0001', '\n\nzqtail [a](https://ubc.test/a) [^a]']) }
     text = random.is(0.6) ? '' : random.one([...signs, 'a', '[a](https://ubc.test/', 'https://ubc.test/', '```mermaid ', '[^', '|a|\n|-|\n|'])
   } else {
     const between = random.one(['', '', ' ', '\n', '\n\n'])
@@ -238,8 +293,8 @@ export function makeCase(seed: number, index: number): Case {
   if (!repeat) for (let times = random.one([0, 0, 0, 1, 1, 2, 4]); times > 0; times--) text = change(random, text)
 
   // Without this, few texts name a source that the app gave, and then our words have nothing of a source in them.
-  if (!repeat && options.sources?.[0]) for (let times = random.one([0, 1, 1, 2, 4]); times > 0; times--) {
-    const mark = `[^${random.one(options.sources)?.id}${random.one(['', '', ':1', ':2', ':3'])}]`
+  if (!repeat && listOf(options.sources)[0]) for (let times = random.one([0, 1, 1, 2, 4]); times > 0; times--) {
+    const mark = `[^${random.one(listOf(options.sources))?.id}${random.one(['', '', ':1', ':2', ':3'])}]`
     text = random.is(0.7) ? `${text}${random.one(['', ' ', '\n\n'])}${mark}` : mark + text
   }
 
@@ -258,6 +313,7 @@ export function makeCase(seed: number, index: number): Case {
       ...(what === 2 && { text: random.is(0.5) ? textOf(made).slice(0, random.below(300)) : piece(random) }),
     }
   }
+  if (random.is(0.12) && length < 20_000) made.steps = Array.from({ length: 2 + random.below(6) }, () => ({ do: random.one(stepKinds), at: random.is(0.7) ? 0 : 1, text: random.below(42) }))
   if (random.is(0.06)) made.trick = random.is(0.5) ? 'prototype' : 'twice'
   if (random.is(0.15)) made.old = random.is(0.5) ? textOf(made).slice(0, random.below(200)) + random.one(signs) : piece(random)
   return made

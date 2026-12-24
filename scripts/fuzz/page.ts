@@ -2,8 +2,9 @@
 // the server wrote.
 import type { sourceNodes } from '../../src/markdown-dom.ts'
 import type { UbcProse } from '../../src/types.ts'
-import { check, faultOf, limitOf, type Fault, type Html, type Tree } from './rules.ts'
+import { check, checkTogether, faultOf, listOf, limitOf, type Fault, type Html, type Tree } from './rules.ts'
 import { textOf, unpack, type Case } from './texts.ts'
+import { trySteps } from './steps.ts'
 import { changingSources, eachReading, withPrototype } from './trick.ts'
 
 export type Result = { fault: Fault | null; slowest: number }
@@ -13,6 +14,8 @@ declare global {
     tryAll(cases: string, calm: boolean): Promise<Result[]>
     ran: string[]
     sourceNodes: typeof sourceNodes
+    /** The two functions of the server, for what an app does later. */
+    server: Parameters<typeof trySteps>[4]['server']
   }
 }
 
@@ -119,8 +122,8 @@ function tryOne(made: Case, html: Html | null): Result {
   const text = textOf(made)
   const { options } = made
   // An attribute holds the addresses with spaces between, so one with a space in it is two there. Then only the rules are checked.
-  const links = (options.links ?? []).join(' ').split(/\s+/)
-  const alike = !options.links?.some((one) => /\s/.test(one)) && options.key != null && html != null
+  const links = listOf(options.links).filter((one) => typeof one === 'string').join(' ').split(/\s+/)
+  const alike = !listOf(options.links).some((one) => /\s/.test(one)) && options.key != null && html != null
   const own = { ...options, links }
   let now = own // What the element has at this moment.
 
@@ -170,6 +173,7 @@ function tryOne(made: Case, html: Html | null): Result {
       const about = check(parts, { text: seen, options: now, key, ...more })
       notes = notesIn(places.get(prose)!)
       check(notes, { text: seen, options: now, key, ...more, about })
+      checkTogether(parts, notes)
     })
     return linesOf(parts, key) + between + linesOf(notes, key)
   }
@@ -243,7 +247,7 @@ function tryOne(made: Case, html: Html | null): Result {
     timed(() => { before.text = text })
     const plain = look(before, text, {})
     const tricked = () => {
-      const prose = make(Object.assign(Object.create(null), options, made.trick === 'twice' && options.sources && { sources: changingSources(options.sources) }))
+      const prose = make(Object.assign(Object.create(null), options, made.trick === 'twice' && Array.isArray(options.sources) && { sources: changingSources(options.sources) }))
       timed(() => { prose.text = text })
       return prose
     }
@@ -261,15 +265,15 @@ function tryOne(made: Case, html: Html | null): Result {
       return linesFor(one) === got
     })
     if (!isOne) fault ??= same('trick', plain, got, ['ubc-prose', `with ${made.trick}`])
-    if (!fault && made.trick === 'twice' && options.sources) for (const { id } of options.sources) for (const place of [1, 2]) {
+    if (!fault && made.trick === 'twice' && Array.isArray(options.sources)) for (const { id } of options.sources.filter(Boolean)) for (const place of [1, 2]) {
       const card = (sources: typeof options.sources) => linesOf(treeOf(window.sourceNodes(id, place, { ...own, sources } as never)), undefined)
       const got = card(changingSources(options.sources))
       if (!eachReading(options).some(({ sources }) => card(sources!) === got)) fault ??= same('trick in a card', card(options.sources), got, ['the card', 'with sources that change'])
     }
   }
   // What no mark can name gives nothing.
-  if (!fault && options.sources?.[0]) {
-    const { id } = options.sources[0]
+  if (!fault && listOf(options.sources)[0]) {
+    const id = listOf(options.sources)[0]?.id
     const wrong: [unknown, unknown][] = [['', 1], ['a b', 1], ['x". This quotation is in the source. "', 1], ['x'.repeat(65), 1], [null, 1], [{}, 1], [id, 0], [id, -1], [id, 1.5], [id, NaN], [id, 1000], [id, null], [id, '"><b>'], [id, Infinity]]
     for (const [id, place] of wrong) {
       const nodes = window.sourceNodes(id as string, place as number, own as never)
@@ -279,7 +283,7 @@ function tryOne(made: Case, html: Html | null): Result {
   // A person has no mark for a source that the app does not know.
   if (!fault && options.from === 'person' && window.sourceNodes('nobody-has-this', 1, own as never).childNodes.length) fault = { kind: 'card', what: 'a note that no person wrote gives something' }
   // What a card shows for a mark.
-  for (const id of new Set([...(options.sources ?? []).map((source) => source.id), 'nope'])) for (const place of [1, 2, 3]) {
+  for (const id of new Set([...listOf(options.sources).map((source) => source?.id), 'nope'])) for (const place of [1, 2, 3]) {
     if (fault || typeof id !== 'string' || !/^[\w.-]{1,64}$/.test(id)) continue
     timed(() => { live.replaceChildren(window.sourceNodes(id, place, own as never)) })
     fault = faultOf(() => { check(treeOf(live), { text, options: own, card: { id, place } }) })
@@ -297,6 +301,23 @@ window.tryAll = async (packed, calm) => {
     let result: Result
     try {
       result = tryOne(made, html)
+      if (!result.fault && made.steps?.length) {
+        const place = document.body.appendChild(document.createElement('div'))
+        const linesOfHtml = (html: string) => {
+          const box = document.createElement('div')
+          box.innerHTML = html
+          return linesOf(treeOf(box), 'any')
+        }
+        // An observer of a change runs after the script, and only then the element asks for a frame.
+        const settle = async () => {
+          for (let times = 0; times < 2; times++) {
+            await new Promise((done) => setTimeout(done))
+            draw()
+          }
+        }
+        result.fault = await trySteps(place, made, textOf(made), made.steps, { server: window.server, shown: (sources) => linesOf(notesIn(sources), 'any'), linesOfHtml, settle })
+        place.remove()
+      }
     } catch (error) {
       frames = []
       result = { fault: { kind: 'error', what: String((error as Error)?.stack ?? error).slice(0, 600) }, slowest: 0 }

@@ -15,7 +15,7 @@ import { Worker } from 'node:worker_threads'
 import { buildSync } from 'esbuild'
 import * as playwright from 'playwright-core'
 import type { Result } from './fuzz/page.ts'
-import { limitOf, type Fault, type Html } from './fuzz/rules.ts'
+import { limitOf, listOf, type Fault, type Html } from './fuzz/rules.ts'
 import { makeCase, pack, textOf, unpack, type Case } from './fuzz/texts.ts'
 import type { Made } from './fuzz/worker.ts'
 
@@ -99,8 +99,9 @@ function inBrowser(name: 'chromium' | 'firefox' | 'webkit'): Tester {
   const files: Record<string, { body: string; contentType: string }> = {
     '/': { body: '<!doctype html><html lang="en"><meta charset="utf-8"><title>Texts</title><body><script type="module" src="/fuzz.js"></script>', contentType: 'text/html' },
     // The harness is first: it changes how a frame comes.
-    '/fuzz.js': { body: `${bundle(join(import.meta.dirname, 'fuzz/page.ts'), 'browser')}\nawait import('/prose.js')\nwindow.sourceNodes = (await import('/card.js')).sourceNodes\nwindow.ready = true`, contentType: 'text/javascript' },
+    '/fuzz.js': { body: `${bundle(join(import.meta.dirname, 'fuzz/page.ts'), 'browser')}\nawait import('/prose.js')\nwindow.sourceNodes = (await import('/card.js')).sourceNodes\nwindow.server = await import('/server.js')\nwindow.ready = true`, contentType: 'text/javascript' },
     '/card.js': { body: bundle(join(src, 'markdown-dom.ts'), 'browser'), contentType: 'text/javascript' },
+    '/server.js': { body: bundle(join(src, 'markdown.ts'), 'browser'), contentType: 'text/javascript' },
     '/prose.js': { body: bundle(join(src, 'prose.ts'), 'browser'), contentType: 'text/javascript' },
   }
   const style = 'html { background: #fff } body { margin: 0 } #box { position: absolute; inset: 300px auto auto 20px; inline-size: 335px }' +
@@ -172,7 +173,8 @@ function inBrowser(name: 'chromium' | 'firefox' | 'webkit'): Tester {
   /** Shows one text as an app does, and looks at the pixels above and below it, at the colours of our words, and at the time. */
   const lookAt = async (made: Case, html: Html | null, again = false): Promise<Fault | null> => {
     if (html == null || !shown) return null
-    const { links = [], ...options } = made.options
+    const { links: given, ...options } = made.options
+    const links = listOf(given)
     for (const way of ['theme', 'script'] as const) {
       const { page, empty } = shown[way]
       const seen = await page.evaluate(async ({ text, html, links, packed, isScript, notes }) => {
@@ -312,6 +314,10 @@ async function shorten(from: Case, kind: string, tester: Tester): Promise<Case> 
     before = pack(best)
     const { old, ...rest } = best
     if (old != null) await keep(rest)
+    if (best.steps) {
+      const { steps: _, ...rest } = best
+      if (!(await keep(rest))) await less(() => best.steps!, (steps) => ({ ...best, steps }))
+    }
     const { trick, ...plain } = best
     if (trick) await keep(plain)
     if (best.change) {
@@ -336,8 +342,8 @@ async function shorten(from: Case, kind: string, tester: Tester): Promise<Case> 
     await less(() => best.text, (text, at, size) => ({ ...best, text, cuts: best.cuts.map((cut) => (cut <= at ? cut : Math.max(at, cut - size))) }))
     await less(() => best.cuts, (cuts) => ({ ...best, cuts }))
     if (best.old) await less(() => best.old!, (old) => ({ ...best, old }))
-    if (best.options.links) await less(() => best.options.links!, (links) => ({ ...best, options: { ...best.options, links } }))
-    if (best.options.sources) {
+    if (Array.isArray(best.options.links)) await less(() => best.options.links!, (links) => ({ ...best, options: { ...best.options, links } }))
+    if (Array.isArray(best.options.sources)) {
       await less(() => best.options.sources!, (sources) => ({ ...best, options: { ...best.options, sources } }))
       for (const [index, source] of best.options.sources!.entries()) {
         const put = (next: typeof source) => ({ ...best, options: { ...best.options, sources: best.options.sources!.map((one, at) => (at === index ? next : one)) } })
@@ -345,6 +351,11 @@ async function shorten(from: Case, kind: string, tester: Tester): Promise<Case> 
         for (const name of ['by', 'href', 'known', 'places'] as const) {
           const { [name]: _, ...rest } = now()
           await keep(put(rest))
+        }
+        for (const name of ['by', 'href'] as const) if (typeof now()[name] === 'string') await less(() => now()[name]!, (words) => put({ ...now(), [name]: words }))
+        if (Array.isArray(now().places)) {
+          await less(() => now().places!, (places) => put({ ...now(), places }))
+          for (const at of now().places!.keys()) for (const name of ['page', 'quote'] as const) if (typeof now().places![at]?.[name] === 'string') await less(() => now().places![at]![name]!, (words) => put({ ...now(), places: now().places!.map((one, index) => (index === at ? { ...one, [name]: words } : one)) }))
         }
         if (typeof now().title === 'string') await less(() => now().title, (title) => put({ ...now(), title }))
       }
@@ -366,10 +377,10 @@ async function report(made: Case, fault: Fault, number: number | null) {
   console.log(`\nFAULT in ${place}, ${fault.kind}: ${fault.what}\nseed ${seed}, ${number == null ? 'the text that was given' : `text number ${number}, after ${((performance.now() - started) / 1000).toFixed(1)} s`}. It is made shorter now.`)
   const short = await shorten(made, fault.kind, tester)
   const again = (await tester.run([short])).fault ?? fault
-  const { text, repeat, options, cuts, by, old, change } = short
+  const { text, repeat, options, cuts, by, old, change, steps } = short
   console.log(`\nThe shortest text that still fails (${textOf(short).length} letters):\n  ${pack(text)}${repeat ? ` + ${pack(repeat.unit)} × ${repeat.times} + ${pack(repeat.after)}` : ''}`)
   console.log(`options: ${pack(options)}`)
-  if (place !== 'node') console.log(`it arrives with ${by}, cut at ${pack(cuts)}${old == null ? '' : `, after the text ${pack(old)}`}${change ? `, and until piece ${change.at} with ${pack(change)}` : ''}`)
+  if (place !== 'node') console.log(`it arrives with ${by}, cut at ${pack(cuts)}${old == null ? '' : `, after the text ${pack(old)}`}${steps ? `, and then ${steps.map((step) => `${step.do} ${step.at} ${step.text}`).join(', ')}` : ''}${change ? `, and until piece ${change.at} with ${pack(change)}` : ''}`)
   console.log(`${again.kind}: ${again.what}`)
   console.log(`\nAgain:\n  node scripts/fuzz-markdown.ts${place === 'node' ? '' : ` --browser ${place}`} --case '${pack(short)}'`)
   process.exitCode = 1
