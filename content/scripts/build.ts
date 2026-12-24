@@ -25,9 +25,55 @@ const browser: BuildOptions = {
 /** Parts of Temml that formula.ts refuses: CD diagrams, commands of an author's own, pictures, classes, links to another equation, and rows with a number. They are 2.6 KB that nobody uses. Temml imports them itself, so only the build can leave them out. */
 const refused = ['environments/cd', 'functions/def', 'functions/includegraphics', 'functions/html', 'functions/envTag', 'functions/ref', 'functions/label']
 const isRefused = /[\\/]temml[\\/]src[\\/](?:environments[\\/]cd|functions[\\/](?:def|includegraphics|html|envTag|ref|label))\.js$/
+/** Files of Temml that do more than we use, 0.8 KB: a mistake with a picture of its place, and lines that a browser can break, for maths with no annotation. */
+const shorter: Record<string, string> = {
+  ParseError: 'export default class ParseError extends Error {}',
+  linebreaking: `import { MathNode, newDocumentFragment } from './mathMLTree'
+    import { DocumentFragment } from './tree'
+    const open = (node) => (node instanceof DocumentFragment ? node.children.flatMap(open) : [node])
+    export default function setLineBreaks(expression, _, isDisplayMode) {
+      const rows = [[]]
+      let block = []
+      const end = () => { if (block.length) rows.at(-1).push(new MathNode('mrow', block)); block = [] }
+      for (const node of expression.flatMap(open)) {
+        if (node.attributes?.linebreak !== 'newline') { block.push(node); continue }
+        end()
+        rows.at(-1).push(node)
+        rows.push([])
+      }
+      end()
+      if (!rows[1]) return newDocumentFragment(rows[0])
+      const table = new MathNode('mtable', rows.map((row) => {
+        const cell = new MathNode('mtd', row)
+        cell.style.textAlign = 'left'
+        return new MathNode('mtr', [cell])
+      }))
+      if (!isDisplayMode) {
+        table.setAttribute('columnalign', 'left')
+        table.setAttribute('rowspacing', '0em')
+      }
+      return table
+    }`,
+}
+/** What to cut in the others. We write MathML as text, so nobody needs what makes parts of a page. And `\tag` never comes here, so nobody needs the table around it. */
+const cut: Record<string, [RegExp, string]> = {
+  mhchem: [/throw \[[^;]*;/g, 'throw 0;'], // its reasons are not in our words, so nobody sees them
+  Settings: [/\n  isTrusted\([^]*?\n  \}/, ''], // only commands that we refuse ask for it
+  buildMathML: [/const glue = [^]*?\n(?=\/\*\*\n \* Takes a full parse tree)/, 'const taggedExpression = (all) => all\n'],
+}
+const forPage: [RegExp, string] = [/\n  toNode\(\) \{[^]*?\n  \}/g, '']
 const withoutRefused: Plugin = {
   name: 'without-refused-parts',
-  setup: ({ onLoad }) => onLoad({ filter: isRefused }, () => ({ contents: "export function parseCD() { throw new Error('CD diagrams are left out') }" })),
+  setup: ({ onLoad }) => {
+    onLoad({ filter: isRefused }, () => ({ contents: "export function parseCD() { throw new Error('CD diagrams are left out') }" }))
+    onLoad({ filter: /[\\/]temml[\\/](?:src|contrib[\\/]mhchem)[\\/](?:mhchem|ParseError|linebreaking|buildMathML|Settings|tree|domTree|mathMLTree)\.js$/ }, ({ path }) => {
+      const name = basename(path, '.js')
+      const own = readFileSync(path, 'utf8')
+      const contents = shorter[name] ?? own.replace(...(cut[name] ?? forPage))
+      if (contents === own) throw new Error(`${path} has another form. Look at what to leave out.`)
+      return { contents, resolveDir: dirname(path) }
+    })
+  },
 }
 try {
   // One file for each kind. The name has a hash of what is in it, so an old copy in a browser never meets a new content.js.
@@ -38,7 +84,7 @@ try {
     })
     // Another version of Temml can have them in another place. Then they would come back, and nobody would know.
     const used = Object.keys(metafile.inputs).map((file) => file.replaceAll('\\', '/'))
-    if (used.some((file) => file.includes('/temml/'))) for (const each of refused) if (!used.some((file) => file.endsWith(`/temml/src/${each}.js`))) throw new Error(`Temml has no src/${each}.js to leave out. Look for its new place.`)
+    if (used.some((file) => file.includes('/temml/'))) for (const each of [...refused, ...Object.keys(shorter)]) if (!used.some((file) => file.endsWith(`/temml/src/${each}.js`))) throw new Error(`Temml has no src/${each}.js to change. Look for its new place.`)
     return basename(Object.entries(metafile.outputs).find(([, output]) => output.entryPoint)![0])
   }
   const names: Record<string, string> = {}

@@ -95,6 +95,8 @@
 
 <h2 id="chemistry">Chemistry</h2>
 <p>Write a formula or a reaction with <code>\ce{…}</code>. Write a unit with <code>\pu{…}</code>. In HTML, write <code>&amp;lt;=&amp;gt;</code> for <code>&lt;=&gt;</code>, and <code>-&amp;gt;</code> for <code>-&gt;</code>.</p>
+<p>Write a charge with <code>^</code>, and put a space at each side of a plus and of an arrow: <code>\ce{Zn + Cu^2+ -&gt; Zn^2+ + Cu}</code>. Without them, a source can have two meanings. When we can tell, we draw the right one. When we cannot, the reader sees a message with the right form.</p>
+<p>A formula does not work in <code>\pu{…}</code>. Write <code>\pu{5.0 g} \ce{H2O}</code>.</p>
 <!-- part formula/chemistry.html | number="4.1" | number="4.1" -->
 <p><a href="examples/formula/chemistry.html">Open a chemistry reading</a></p>
 
@@ -141,7 +143,9 @@
 <li>Without <code>await</code>, the page shows <code>[object Promise]</code>.</li>
 <li>When you escape the result, the page shows HTML as text.</li>
 <li>Do not draw in the browser what the server has. It costs a download, and the reader first sees the LaTeX.</li>
-<li>In LaTeX, <code>%</code> hides the rest of its line. Write <code>\%</code>.</li>
+<li>In LaTeX, <code>%</code> hides the rest of its line. Write <code>\%</code>. A comment works only on a line of its own, or after <code>\\</code> or <code>\tag{…}</code>.</li>
+<li>A power or an index of more than one sign needs braces. Write <code>x^{10}</code> and <code>e^{-x}</code>.</li>
+<li>The sign <code>√</code> does not say where a root ends. Write <code>\sqrt{…}</code>.</li>
 <li><code>\newcommand</code> and <code>\def</code> do not work. An equation cannot make commands of its own.</li>
 <li><code>\begin{CD}</code>, for diagrams of algebra, does not work.</li>
 <li>Each call of <code>formula</code> knows only its own equation. So two calls can give one number twice. Without a script, a link then goes to the first.</li>
