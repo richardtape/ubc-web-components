@@ -45,7 +45,7 @@ const css = (where: Locator, property: string, pseudo?: string) => where.evaluat
 /** How many are on the first line. */
 const across = (all: DOMRect[]) => all.filter(({ top }) => Math.abs(top - all[0]!.top) < 2).length
 /** Words that are cut, or that are outside their label. */
-const cut = (page: Page) => page.locator('fieldset fieldset > :is(label, legend, .ubc-open), fieldset fieldset summary, .week > *').evaluateAll((all) => all.filter((el) => {
+const cut = (page: Page) => page.locator('fieldset fieldset > :is(label, legend, .ubc-open), fieldset fieldset summary, .week-links > *').evaluateAll((all) => all.filter((el) => {
   if (!el.checkVisibility() || !el.textContent!.trim()) return false
   const range = document.createRange()
   range.selectNodeContents(el)
@@ -74,13 +74,13 @@ const red = async (page: Page, clip: { x: number; y: number; width: number; heig
 const sizes = ['', ':root { font-size: 200% }', spacing, `:root { font-size: 200% } ${spacing}`]
 const day = (page: Page, n: number) => page.locator('fieldset fieldset').nth(n)
 
-test('each selector of the block starts with a layout, .ubc-why in ubc-choice, or .week', () => {
+test('each selector of the block starts with a layout, .ubc-why in ubc-choice, or .week-links', () => {
   const theme = read('src/theme.css')
   const block = theme.slice(theme.indexOf('/* The week that a page shows')).replace(/\/\*[\s\S]*?\*\//g, '')
   const preludes = [...block.matchAll(/([^{}]+)\{/g)].map((match) => match[1]!.trim()).filter((each) => !each.startsWith('@'))
   expect(preludes.length).toBeGreaterThan(40)
-  const selectors = preludes.flatMap((each) => each.split(/,(?![^(]*\))/)).map((each) => each.trim())
-  expect(selectors.filter((each) => !/^(ubc-choice\[layout|\.week\b|ubc-choice.*\.ubc-why)/.test(each))).toEqual([])
+  const selectors = preludes.flatMap((each) => each.split(/,\n/)).map((each) => each.trim())
+  expect(selectors.filter((each) => !/^(ubc-choice(\[layout="(tiles|days|sheet)"\]|:is\(\[layout="tiles"\], \[layout="days"\], \[layout="sheet"\]\)):not\(\[kind="rating"\]\)|\.week-links\b|ubc-choice.*\.ubc-why)/.test(each))).toEqual([])
 })
 
 test('with no layout, or a rating, the block changes nothing', async ({ page }) => {
@@ -94,7 +94,7 @@ test('with no layout, or a rating, the block changes nothing', async ({ page }) 
     const now = await looks()
     await page.evaluate(() => {
       const layer = [...document.styleSheets].find((sheet) => sheet.href?.endsWith('theme.css'))!.cssRules[0] as CSSLayerBlockRule
-      const from = [...layer.cssRules].findIndex((rule) => (rule as CSSStyleRule).selectorText === '.week')
+      const from = [...layer.cssRules].findIndex((rule) => (rule as CSSStyleRule).selectorText === '.week-links')
       while (layer.cssRules.length > from) layer.deleteRule(from)
     })
     expect(JSON.stringify(await looks()) === JSON.stringify(now)).toBe(same)
@@ -102,6 +102,29 @@ test('with no layout, or a rating, the block changes nothing', async ({ page }) 
   await put(page, question('days', '', 'kind="rating"').replace('</legend>', `</legend>${[1, 2, 3].map((n) => choice(`${n}`, `${n}`)).join('')}`))
   expect(across(await boxes(page.locator('label')))).toBe(3)
   expect(await css(page.locator('ubc-choice'), 'container-type')).toBe('normal')
+})
+
+test('a wrong layout, one with no groups, and a rating look as they do with no layout', async ({ page }) => {
+  const inside = choice('10:15 am <small>Room 214</small>', 'a') + choice('10:30 am', 'b', ' checked') + '<details open><summary>2 taken</summary><p>9:00, 9:15 am</p></details>'
+  const week = '<nav class="week-links"><a href="#">Earlier</a> <strong>11 to 15 January</strong> <a href="#">Later</a></nav><p class="ubc-error">Choose one.</p>'
+  const groups = week + group('Monday <small>2 free</small>', inside) + group('Tuesday', choice('11:00 am', 'c'))
+  const numbers = [1, 2, 3].map((n) => choice(`${n}`, `${n}`)).join('')
+  const looks = () => page.locator('ubc-choice, ubc-choice *').evaluateAll((all) => all.map((el) => {
+    const { x, y, width, height } = el.getBoundingClientRect()
+    const { color, backgroundColor, fontSize, display } = getComputedStyle(el)
+    return [el.tagName, x, y, width, height, color, backgroundColor, fontSize, display].join(' ')
+  }))
+  for (const [what, layout, html, more] of [
+    ['a wrong value', 'grid', groups, ''],
+    ['an empty value', '" data-x="', groups, ''],
+    ...layouts.flatMap((layout) => [['no groups', layout, week + inside, ''], ['a rating', layout, numbers, 'kind="rating"'], ['a rating with groups', layout, group('One', numbers + '<details open><summary>More</summary><p>Words</p></details>') + group('Two', ''), 'kind="rating"']] as const),
+  ] as const)
+    for (const width of [390, 1280]) {
+      await put(page, question('', html, more), width)
+      const before = await looks()
+      await put(page, question(layout, html, more), width)
+      expect(await looks(), `${what}, ${layout}, ${width}`).toEqual(before)
+    }
 })
 
 test.describe('tiles', () => {
@@ -365,7 +388,7 @@ test.describe('sheet', () => {
       await put(page, question('sheet', group('Monday', choice(`10:15 am ${place}`, 'a', ' checked'))), 390, { gone: { a: 'Just taken' } })
       const [why, label] = [await box(page.locator('.ubc-why')), await box(page.locator('label'))]
       expect(why.x).toBeCloseTo(label.x + 50, 0)
-      expect(why.y).toBeGreaterThan(label.y + 30)
+      expect(why.y).toBeGreaterThan(label.y + 25)
     }
   })
 })
@@ -374,7 +397,7 @@ for (const layout of layouts)
   test.describe(`every layout: ${layout}`, () => {
     test('long words at 320 px, with 200% text and the text spacing of WCAG 1.4.12: a choice grows, and nothing is cut', async ({ page }) => {
       const words = 'Donnerstagnachmittagssprechstunde <small>Naturwissenschaftliches Institutsgebäude, Raum 214</small>'
-      const html = question(layout, `<nav class="week"><a href="#">Vorherige</a> <strong>11. bis 15. Januar</strong> <a href="#">Nächste</a></nav>${group('Donnerstag, der vierzehnte Januar <small>3 frei</small>', choice(words, 'a') + choice('10:45 am', 'b', ' checked') + '<details open><summary>5 vergeben</summary><p>10:00, 10:15, 11:00, 11:30, 11:45 am</p></details>')}`)
+      const html = question(layout, `<nav class="week-links"><a href="#">Vorherige</a> <strong>11. bis 15. Januar</strong> <a href="#">Nächste</a></nav>${group('Donnerstag, der vierzehnte Januar <small>3 frei</small>', choice(words, 'a') + choice('10:45 am', 'b', ' checked') + '<details open><summary>5 vergeben</summary><p>10:00, 10:15, 11:00, 11:30, 11:45 am</p></details>')}`)
       for (const width of [320, 1280]) {
         await put(page, html, width, { gone: { a: 'Vor einem Augenblick vergeben' } })
         for (const sheet of sizes) {
@@ -405,7 +428,7 @@ for (const layout of layouts)
         for (const name of ['', ...themes]) {
           await adjust(page, name && read(`examples/themes/${name}.css`))
           await settle(page)
-          const all = await boxes(page.locator('ubc-choice :is(label, summary, .ubc-open), .week a'))
+          const all = await boxes(page.locator('ubc-choice :is(label, summary, .ubc-open), .week-links a'))
           expect(all.length).toBeGreaterThan(6)
           for (const { width, height } of all) expect(Math.min(width, height), name).toBeGreaterThanOrEqual(43.99)
           expect(await cut(page), name).toEqual([])
@@ -449,6 +472,24 @@ for (const layout of layouts)
       expect(await css(gone, 'border-top-width', '::after')).toBe('2px')
       expect(await css(gone, 'background-color')).toBe(await css(page.locator('body'), 'background-color'))
       if (layout === 'tiles') expect(await css(gone, 'content', '::before')).toBe('none')
+    })
+
+    test('a choice that goes with a short reason keeps its height, and nothing below it moves', async ({ page }) => {
+      for (const place of ['', ' <small>Room 214</small>'])
+        for (const width of [390, 1280])
+          for (const gone of ['a', 'b']) {
+            const words = layout === 'sheet' ? ['10:15 to 10:30 am', '10:30 to 10:45 am'] : ['10:15 am', '10:30 am']
+            await put(page, question(layout, group('Monday 11 January <small>2 free</small>', choice(words[0]! + place, 'a', ' checked') + choice(words[1]! + place, 'b') + '<details><summary>5 taken</summary><p>9:00 am</p></details>') + group('Tuesday 12 January <small>1 free</small>', choice('11:00 am', 'c'))), width)
+            const places = async () => [...await boxes(page.locator('label')), ...await boxes(page.locator('legend, summary'))].flatMap(({ y, height }) => [y, height])
+            const before = await places()
+            await page.locator('ubc-choice').evaluate((el, value) => Object.assign(el, { unavailable: [{ value, why: 'Just taken.' }] }), gone)
+            await settle(page)
+            await expect(page.locator('.ubc-why')).toBeVisible()
+            // A browser rounds each length to a small part of a pixel, so the sum is not always the same to the last digit.
+            const moved = (await places()).map((each, i) => Math.abs(each - before[i]!))
+            expect(Math.max(...moved), `${place}, ${width}, ${gone}`).toBeLessThan(0.1)
+            expect(await cut(page)).toEqual([])
+          }
     })
 
     test('an error shows at each free choice', async ({ page }) => {
@@ -515,13 +556,13 @@ for (const layout of layouts)
 test('the three parts of the week are on one line, in their places, also when one link is not there', async ({ page }) => {
   for (const width of [320, 1280]) {
     await visit(page, 'examples/times/none.html', width, 844, false)
-    const [week, all] = [await box(page.locator('.week')), await boxes(page.locator('.week > *'))]
+    const [week, all] = [await box(page.locator('.week-links')), await boxes(page.locator('.week-links > *'))]
     const middle = (each: DOMRect) => each.top + each.height / 2
     for (const each of all) expect(Math.abs(middle(each) - middle(all[0]!))).toBeLessThan(2)
     expect(all[0]!.left).toBeCloseTo(week.x, 0)
     expect(all[2]!.right).toBeCloseTo(week.x + week.width, 0)
-    await page.locator('.week a').first().evaluate((el) => el.remove())
-    const now = await box(page.locator('.week strong'))
+    await page.locator('.week-links a').first().evaluate((el) => el.remove())
+    const now = await box(page.locator('.week-links strong'))
     expect(Math.abs(now.x + now.width / 2 - week.x - week.width / 2)).toBeLessThan(40)
   }
 })

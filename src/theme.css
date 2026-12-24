@@ -837,11 +837,11 @@ An element sets these values for the elements inside it. Read them, and do not s
     ubc-choice[kind="rating"] label > input:checked::before { content: "" !important; background: HighlightText }
   }
 
-  /* The week that a page shows, with a link to each side: <nav class="week"><a>Earlier</a> <strong>11 to 15 January</strong> <a>Later</a></nav> */
-  .week { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--ubc-space-3); margin-block: 0 1.25rem; padding-block: 0.25rem; border-block: 1px solid var(--ubc-color-line) }
-  .week > a { display: inline-flex; align-items: center; min-inline-size: 2.75rem; min-block-size: 2.75rem }
-  .week > a:last-child { justify-content: end }
-  .week > :not(a) { margin-inline: auto; text-align: center } /* in the middle, also when a link is not there */
+  /* The week that a page shows, with a link to each side: <nav class="week-links"><a>Earlier</a> <strong>11 to 15 January</strong> <a>Later</a></nav> */
+  .week-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--ubc-space-3); margin-block: 0 1.25rem; padding-block: 0.25rem; border-block: 1px solid var(--ubc-color-line) }
+  .week-links > a { display: inline-flex; align-items: center; min-inline-size: 2.75rem; min-block-size: 2.75rem }
+  .week-links > a:last-child { justify-content: end }
+  .week-links > :not(a) { margin-inline: auto; text-align: center } /* in the middle, also when a link is not there */
 
   /* A choice that is gone while a person looks. The script writes the reason. When the person had chosen it, it stays chosen, but it does not look right. */
   ubc-choice .ubc-why { font-weight: 700 }
@@ -849,17 +849,17 @@ An element sets these values for the elements inside it. Read them, and do not s
   ubc-choice:not([kind="rating"]) label:has(> input:checked):has(> .ubc-why)::after { border: 2px solid var(--ubc-color-bad) }
 
   /* ubc-choice with a layout: choices in groups, such as the times of each day. A group is a fieldset in the fieldset of the
-     question. The columns follow the room of the element, not the window. An element that is measured gives no width of its
+     question. With another value, with no groups, or for a rating, the look is as with no layout. The columns follow the room of the element, not the window. An element that is measured gives no width of its
      own to a flexible box around it, so it says one here. */
-  ubc-choice[layout]:not([kind="rating"]) { container: ubc-choice / inline-size; contain-intrinsic-inline-size: 60rem; min-inline-size: 0; max-inline-size: 100% }
-  ubc-choice[layout="sheet"]:not([kind="rating"]) { max-inline-size: min(100%, 52rem) }
-  ubc-choice[layout]:not([kind="rating"]) fieldset fieldset { margin: 0 }
-  ubc-choice[layout]:not([kind="rating"]) fieldset fieldset legend { font-size: calc(var(--ubc-text-m) * 1.125); line-height: 1.5 }
-  ubc-choice[layout]:not([kind="rating"]) fieldset fieldset legend > small { margin: 0 }
-  ubc-choice[layout]:not([kind="rating"]) fieldset fieldset > label:has(> input) { font-variant-numeric: tabular-nums }
+  ubc-choice:is([layout="tiles"], [layout="days"], [layout="sheet"]):not([kind="rating"]):has(fieldset fieldset) { container: ubc-choice / inline-size; contain-intrinsic-inline-size: 60rem; min-inline-size: 0; max-inline-size: 100% }
+  ubc-choice[layout="sheet"]:not([kind="rating"]):has(fieldset fieldset) { max-inline-size: min(100%, 52rem) }
+  ubc-choice:is([layout="tiles"], [layout="days"], [layout="sheet"]):not([kind="rating"]) fieldset fieldset { margin: 0 }
+  ubc-choice:is([layout="tiles"], [layout="days"], [layout="sheet"]):not([kind="rating"]) fieldset fieldset legend { font-size: calc(var(--ubc-text-m) * 1.125); line-height: 1.5 }
+  ubc-choice:is([layout="tiles"], [layout="days"], [layout="sheet"]):not([kind="rating"]) fieldset fieldset legend > small { margin: 0 }
+  ubc-choice:is([layout="tiles"], [layout="days"], [layout="sheet"]):not([kind="rating"]) fieldset fieldset > label:has(> input) { font-variant-numeric: tabular-nums }
 
   /* Words that fold, such as the times that are taken. */
-  ubc-choice[layout]:not([kind="rating"]) summary {
+  ubc-choice:is([layout="tiles"], [layout="days"], [layout="sheet"]):not([kind="rating"]) fieldset fieldset summary {
     display: block; /* not flex: that would split "CO₂" where its tag begins */
     align-content: center;
     inline-size: fit-content;
@@ -871,8 +871,8 @@ An element sets these values for the elements inside it. Read them, and do not s
     text-underline-offset: 0.2em;
     cursor: pointer;
   }
-  ubc-choice[layout]:not([kind="rating"]) summary::-webkit-details-marker { display: none }
-  ubc-choice[layout]:not([kind="rating"]) details > p { margin-block: 0 0.75rem; color: var(--ubc-color-muted) }
+  ubc-choice:is([layout="tiles"], [layout="days"], [layout="sheet"]):not([kind="rating"]) fieldset fieldset summary::-webkit-details-marker { display: none }
+  ubc-choice:is([layout="tiles"], [layout="days"], [layout="sheet"]):not([kind="rating"]) fieldset fieldset details > p { margin-block: 0 0.75rem; color: var(--ubc-color-muted) }
 
   /* tiles: every day is open. The whole tile is the input, and a tick shows the chosen one. The tick is in the space above the
      words, so it is never over them. A marked choice has only the sign of its mark. */
@@ -893,6 +893,7 @@ An element sets these values for the elements inside it. Read them, and do not s
   }
   ubc-choice[layout="tiles"]:not([kind="rating"]) fieldset fieldset > label > input { inset: 0; inline-size: 100%; block-size: 100%; opacity: 0 }
   ubc-choice[layout="tiles"]:not([kind="rating"]) fieldset fieldset > label > small { margin: 0; font-size: calc(var(--ubc-text-m) * 0.875); line-height: 1.3 }
+  ubc-choice[layout="tiles"]:not([kind="rating"]) fieldset fieldset > label:has(> .ubc-why) { padding-block: calc(0.75rem - var(--ubc-text-m) * 0.56875) } /* half a line of the reason less, so nothing below the choice moves under a finger */
   ubc-choice[layout="tiles"]:not([kind="rating"]) fieldset fieldset > label:has(> input:checked):not(:has(> :is(.ubc-why, [data-mark])))::before {
     content: "";
     position: absolute;
@@ -919,6 +920,8 @@ An element sets these values for the elements inside it. Read them, and do not s
   ubc-choice[layout="days"]:not([kind="rating"]):has(.ubc-open) fieldset fieldset { margin-block-end: 0 }
   ubc-choice[layout="days"]:not([kind="rating"]) fieldset fieldset > :not(label) { grid-column: 1 / -1 }
   ubc-choice[layout="days"]:not([kind="rating"]) fieldset fieldset > label:has(> input):nth-child(n) { align-content: center; margin-block-end: var(--ubc-choice-gap, 0.625rem) } /* :nth-child(n) makes it stronger than the rule for a last choice, so one line has one height */
+  ubc-choice[layout="days"]:not([kind="rating"]) fieldset fieldset > label:has(> .ubc-why) { padding-block: calc(1rem - var(--ubc-text-m) * 0.65) } /* as in tiles */
+  ubc-choice[layout="days"]:not([kind="rating"]) fieldset fieldset > label > .ubc-why { margin: 0; line-height: 1.3 }
   ubc-choice[layout="days"]:not([kind="rating"]):has(.ubc-open) fieldset fieldset > legend { align-content: center; inline-size: 100%; min-block-size: max(4.25rem, var(--ubc-text-m) * 3.1875 + 1.5rem); margin: 0; padding: 0.75rem 1rem }
   ubc-choice[layout="days"]:not([kind="rating"]):has(.ubc-open) fieldset fieldset:not(:has(input:enabled)) > legend { color: var(--ubc-color-muted); font-weight: 400 }
   ubc-choice[layout="days"]:not([kind="rating"]) fieldset fieldset:has(> .ubc-open) { clip-path: inset(0 -1rem -1rem) }
@@ -997,7 +1000,7 @@ An element sets these values for the elements inside it. Read them, and do not s
 
   /* sheet: a line for each time, in the order of the day. The first <small> is at the end of the line. A choice, folded words and
      a plain <p> have the same columns. */
-  ubc-choice[layout="sheet"]:not([kind="rating"]) .week { margin-block-end: 0 }
+  ubc-choice[layout="sheet"]:not([kind="rating"]):has(fieldset fieldset) .week-links { margin-block-end: 0 }
   ubc-choice[layout="sheet"]:not([kind="rating"]) fieldset fieldset { padding-block-end: 1rem; border-block-end: 1px solid var(--ubc-color-control) }
   ubc-choice[layout="sheet"]:not([kind="rating"]) fieldset fieldset > legend { padding-block-start: 1.25rem }
   ubc-choice[layout="sheet"]:not([kind="rating"]) fieldset fieldset > legend ~ * + :is(label, details, p) { border-block-start: 1px solid var(--ubc-color-line) }
@@ -1014,10 +1017,10 @@ An element sets these values for the elements inside it. Read them, and do not s
   ubc-choice[layout="sheet"]:not([kind="rating"]) fieldset fieldset > label:has(> input:not(:checked))::after { border-width: var(--ubc-choice-edge-width, 0px) }
   ubc-choice[layout="sheet"]:not([kind="rating"]) fieldset fieldset > label:has(> input:checked):not(:has(> .ubc-why))::after { border-width: var(--ubc-choice-chosen-edge-width, var(--ubc-choice-edge-width, 0px)) }
   ubc-choice[layout="sheet"]:not([kind="rating"]) fieldset fieldset > label:has(> input:checked):has(> .ubc-why)::after { inset-inline: min(0px, var(--ubc-choice-padding, 1rem) * 0.75 - 0.5rem) } /* the edge stays off the words when there is no padding */
-  ubc-choice[layout="sheet"]:not([kind="rating"]):has(.ubc-error) label > input:enabled { border-color: var(--ubc-color-bad) }
+  ubc-choice[layout="sheet"]:not([kind="rating"]):has(.ubc-error) fieldset fieldset > label > input:enabled { border-color: var(--ubc-color-bad) }
   ubc-choice[layout="sheet"]:not([kind="rating"]) fieldset fieldset > p:not(.ubc-error, [data-mark]),
-  ubc-choice[layout="sheet"]:not([kind="rating"]) summary,
-  ubc-choice[layout="sheet"]:not([kind="rating"]) details > p {
+  ubc-choice[layout="sheet"]:not([kind="rating"]) fieldset fieldset summary,
+  ubc-choice[layout="sheet"]:not([kind="rating"]) fieldset fieldset details > p {
     max-inline-size: none;
     margin-block: 0;
     padding-block: 0.5rem;
@@ -1026,12 +1029,14 @@ An element sets these values for the elements inside it. Read them, and do not s
     font-variant-numeric: tabular-nums;
   }
   ubc-choice[layout="sheet"]:not([kind="rating"]) fieldset fieldset > p:not(.ubc-error, [data-mark]),
-  ubc-choice[layout="sheet"]:not([kind="rating"]) summary { display: flow-root; align-content: center; inline-size: auto; min-block-size: 2.75rem }
-  ubc-choice[layout="sheet"]:not([kind="rating"]) summary:has(> small) { text-decoration: none }
-  ubc-choice[layout="sheet"]:not([kind="rating"]) summary > small { text-decoration: underline; text-underline-offset: 0.2em }
-  ubc-choice[layout="sheet"]:not([kind="rating"]) details > p { padding-block: 0 0.75rem }
+  ubc-choice[layout="sheet"]:not([kind="rating"]) fieldset fieldset summary { display: flow-root; align-content: center; inline-size: auto; min-block-size: 2.75rem }
+  ubc-choice[layout="sheet"]:not([kind="rating"]) fieldset fieldset summary:has(> small) { text-decoration: none }
+  ubc-choice[layout="sheet"]:not([kind="rating"]) fieldset fieldset summary > small { text-decoration: underline; text-underline-offset: 0.2em }
+  ubc-choice[layout="sheet"]:not([kind="rating"]) fieldset fieldset details > p { padding-block: 0 0.75rem }
   ubc-choice[layout="sheet"]:not([kind="rating"]) fieldset fieldset > :is(label, p, details) small { clear: both; margin: 0 }
   ubc-choice[layout="sheet"]:not([kind="rating"]) fieldset fieldset > :is(label, p, details) small:first-of-type:not(.ubc-why, [data-mark]) { float: inline-end; max-inline-size: 100%; margin-inline-start: var(--ubc-space-3); color: inherit; line-height: inherit }
+  ubc-choice[layout="sheet"]:not([kind="rating"]) fieldset fieldset > label:has(> .ubc-why) { padding-block: calc(0.75rem - var(--ubc-text-m) * 0.6) } /* as in tiles */
+  ubc-choice[layout="sheet"]:not([kind="rating"]) fieldset fieldset > label > .ubc-why { line-height: 1.2 }
   @container ubc-choice (width >= 48rem) {
     ubc-choice[layout="sheet"]:not([kind="rating"]) fieldset fieldset > :not(legend) { margin-inline-start: 12rem }
   }
@@ -1043,8 +1048,8 @@ An element sets these values for the elements inside it. Read them, and do not s
     ubc-choice[layout="days"]:not([kind="rating"]) .ubc-open:focus-visible::before { box-shadow: inset 3px -3px Highlight, inset -3px -3px Highlight }
     ubc-choice[layout="days"]:not([kind="rating"]) fieldset fieldset > .ubc-open[aria-expanded] { forced-color-adjust: none; background: none; color: CanvasText } /* the browser would put a background over the legend */
     ubc-choice[layout="days"]:not([kind="rating"]) .ubc-open::after { border-color: CanvasText }
-    ubc-choice[layout]:not([kind="rating"]) fieldset fieldset > label:has(> input:checked)::after { border: 4px solid Highlight }
+    ubc-choice:is([layout="tiles"], [layout="days"], [layout="sheet"]):not([kind="rating"]) fieldset fieldset > label:has(> input:checked)::after { border: 4px solid Highlight }
     ubc-choice[layout="sheet"]:not([kind="rating"]) fieldset fieldset > label:has(> input:checked):not(:has(> .ubc-why))::after { border-width: 4px }
-    ubc-choice[layout]:not([kind="rating"]) fieldset fieldset > label:has(> input:checked):has(> .ubc-why)::after { border-style: dashed }
+    ubc-choice:is([layout="tiles"], [layout="days"], [layout="sheet"]):not([kind="rating"]) fieldset fieldset > label:has(> input:checked):has(> .ubc-why)::after { border-style: dashed }
   }
 }
