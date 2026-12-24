@@ -84,6 +84,14 @@ A drawing in which nobody sees anything gives "There is nothing to draw."
 - `formula()` knows only its own equation, and `drawIn` only its own text. So the HTML of two calls can have the same `id` twice. In the page, the element takes the second one away. With no script it stays, and a link goes to the first. Give each equation of a page its own number.
 - When the address asks for an equation that the browser draws later, the page goes to it, unless the reader moved. An app that changes the address with `history.pushState` scrolls by itself, because the browser tells nobody.
 - `draw` does not know the look. Only the styles read it.
+- `src/look-styles.ts` has the three looks. A look is a set of private values, `--_formula-…`, and they inherit. So `look` on one equation and `data-formulas` around many use the same rules, and the nearest one wins.
+- `content.css` has all rules of maths, for the drawings of a server. A shadow root gets them in two parts: `mathStyles` with `formula-<hash>.js`, and the looks with `draw-<hash>.js`, because `content.js` must stay small.
+- On `ubc-stage` the maths is 1.75 times as large, but not in the aside. Maths that is too wide there gets a smaller size in px from `src/more.ts`, not under 24 px, or under the size of the words when they are smaller. After that it scrolls in its box, as on a page. With no script it only scrolls.
+
+## Maths in a label, a button, a link or a summary
+
+Chrome gives maths no words there, so a choice of a quiz would have no name for a screen reader. The element writes the LaTeX in `ubc-voice`, hides the maths from the screen reader, so that nothing is heard twice, and warns. Write `describe`: LaTeX is hard to listen to.
+With no script, or before it, nothing does this. So a server that writes maths in a label needs `describe`.
 
 ## The maths font
 

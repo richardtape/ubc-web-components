@@ -1,8 +1,12 @@
 // Draws a source: it asks a renderer, puts the words beside the drawing, and looks at the result before anyone gets it.
 // A server and a page use this same code. Only the way to load a renderer is different.
 import { clean, cleanSource, escape, inspect, kinds, limits, longestName, longestWords, mostParts, notAllowed, numberOf, partsOf, problem, sentence, textOf, type Kind } from './safe.ts'
+import { lookStyles } from './look-styles.ts'
 
 export type { Kind }
+
+/** The rules of the looks, for a shadow root. A wrong source needs them too, and then the renderer can be missing. So they come with this file. */
+export const styles = lookStyles.host + lookStyles.parts
 
 /** What a renderer makes. */
 export type Drawing = {

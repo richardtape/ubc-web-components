@@ -62,7 +62,6 @@ export const lookStyles: { host: string; parts: string; page: string } = {
 
   // The column of the maths is never under 4em. With 0 as the least, a table or a flex row could make the maths 0 px wide.
   parts: `
-    math { color: inherit; font-size: 1.08em }
     .ubc-line math { font-size: 1em }
     .ubc-equation {
       box-sizing: border-box; position: relative; display: grid; align-items: center;

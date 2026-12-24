@@ -248,7 +248,7 @@ for (const from of ['server', 'browser']) test(`a box that scrolls has the name 
 test('when the part that draws does not load, the number and the id are there', async ({ page }) => {
   await open(page, '<ubc-formula block number="2.2">x</ubc-formula>', { block: /\/draw-/ })
   await expect(page.locator('.ubc-equation > .ubc-number + .ubc-problem')).toBeVisible()
-  expect(await drawn(page)).toEqual([numbered('2.2', '<span class="ubc-problem" lang="en">We could not read this maths. The part that draws it did not load. Here is what was written: </span>')])
+  expect(await drawn(page)).toEqual([numbered('2.2', ' <span class="ubc-problem" lang="en">We could not read this maths. The part that draws it did not load. Here is what was written: </span>')])
   await expect.poll(() => ids(page)).toEqual(['equation-2.2'])
 })
 

@@ -2,6 +2,7 @@
 // a file of their own, which loads with the first source. A page with only drawings of the server never asks for it.
 import { UbcElement, define } from '../../src/base.ts'
 import type { Draw, Kind, makeDraw, Renderer } from './draw.ts'
+import { fit, isOnStage, markMore, sizesOf } from './more.ts'
 import { Place } from './numbers.ts'
 import { faultOfLook, lookOf, numberOf } from './settings.ts'
 import { blocks, mathsFont, shadowStyles } from './styles.ts'
@@ -13,14 +14,14 @@ declare const FONT: string
 
 const urlOf = (file: string) => new URL(file, import.meta.url).href
 
-/** The styles that came with a renderer, as text. */
-const stylesOf = new Map<Kind, string>()
-/** One sheet for all elements of a kind. A sheet works only in the document that made it, and an element can move to an iframe. */
-const sheets = new WeakMap<Document, Map<Kind, CSSStyleSheet>>()
-function sheetOf(kind: Kind, page: Document): CSSStyleSheet | undefined {
+/** The styles that came with a renderer, as text, and those of the looks, which come with draw.ts. */
+const stylesOf = new Map<Kind | 'look', string>()
+/** One sheet of each for all elements. A sheet works only in the document that made it, and an element can move to an iframe. */
+const sheets = new WeakMap<Document, Map<Kind | 'look', CSSStyleSheet>>()
+function sheetOf(kind: Kind | 'look', page: Document): CSSStyleSheet | undefined {
   const styles = stylesOf.get(kind)
   if (!styles || !page.defaultView) return
-  const own = sheets.get(page) ?? new Map<Kind, CSSStyleSheet>()
+  const own = sheets.get(page) ?? new Map<Kind | 'look', CSSStyleSheet>()
   sheets.set(page, own)
   let sheet = own.get(kind)
   if (!sheet) {
@@ -56,7 +57,10 @@ let drawing: Promise<Draw> | undefined
 function loadDraw(kind: Kind): Promise<Draw> {
   void loadRenderer(kind) // `draw` asks for it again, and says when it did not load
   if (!drawing) {
-    drawing = import(urlOf(DRAW)).then((file: { makeDraw: typeof makeDraw }) => file.makeDraw(loadRenderer))
+    drawing = import(urlOf(DRAW)).then((file: { makeDraw: typeof makeDraw; styles: string }) => {
+      stylesOf.set('look', file.styles)
+      return file.makeDraw(loadRenderer)
+    })
     drawing.catch(() => { drawing = undefined }) // so the next drawing tries again
   }
   return drawing
@@ -74,10 +78,12 @@ function facesOf(page: Document): FontFace[] {
 /** The faces that can still come. Nobody knows which one the browser takes, so it is each of them. */
 const lateFaces = (page: Document) => facesOf(page).filter((face) => face.status !== 'loaded')
 
+/** The elements that take their name from the words in them. */
+const names = 'label, button, a, summary'
 /** The element around `start` in which a list to open does not belong. It looks through shadow roots. */
 function holderOf(start: Element): Element | undefined {
   for (let each: Element | null = start; each; each = each.parentElement ?? each.assignedSlot ?? ((each.getRootNode() as ShadowRoot).host as Element | undefined) ?? null)
-    if (each !== start && each.matches('label, button, a, summary, ubc-stage')) return each
+    if (each !== start && each.matches(`${names}, ubc-stage`)) return each
   return
 }
 
@@ -220,9 +226,11 @@ abstract class UbcDrawing extends UbcElement {
   /** Gives it the rules of its renderer, and `root` the font of maths. A sheet or a font that fails never stops a drawing. */
   #dress(kind: Kind, root?: Element): void {
     try {
-      const sheet = sheetOf(kind, this.ownerDocument)
       const { adoptedStyleSheets } = this.shadowRoot
-      if (sheet && !adoptedStyleSheets.includes(sheet)) adoptedStyleSheets.push(sheet)
+      for (const name of kind === 'formula' && this.isOn('block') ? [kind, 'look'] as const : [kind]) {
+        const sheet = sheetOf(name, this.ownerDocument)
+        if (sheet && !adoptedStyleSheets.includes(sheet)) adoptedStyleSheets.push(sheet)
+      }
     } catch { /* the drawing shows without its rules */ }
     try {
       if (root?.querySelector('math')) this.#waitForFont()
@@ -258,7 +266,7 @@ abstract class UbcDrawing extends UbcElement {
     words.lang = 'en'
     const word = span('ubc-word', 'Equation ')
     word.lang = 'en'
-    this.#drawn.replaceChildren(isBlock ? span('ubc-equation', ...(number ? [span('ubc-number', word, number)] : []), words) : words)
+    this.#drawn.replaceChildren(isBlock ? span('ubc-equation', ...(number ? [span('ubc-number', word, number), ' '] : []), words) : words)
     this.#drawn.hidden = this.#slot.hidden = false
     this.#slot.classList.add('ubc-waiting')
     this.#place.drawn(number, true)
@@ -297,15 +305,41 @@ abstract class UbcDrawing extends UbcElement {
   #watch(root: Element): void {
     this.#sizes.disconnect()
     this.#boxes = [...root.querySelectorAll<HTMLElement>('.ubc-scroll')]
-    for (const box of this.#boxes) for (const each of [box, box.firstElementChild]) if (each) this.#sizes.observe(each)
-    this.#checkScroll()
+    for (const box of this.#boxes) {
+      for (const each of [box, box.firstElementChild, box.closest('.ubc-equation')]) if (each) this.#sizes.observe(each)
+      if (isOnStage(box)) this.#sizes.observe(this.ownerDocument.documentElement) // a wider window can change nothing else
+      box.addEventListener('scroll', this.#mark, { passive: true })
+    }
     this.#dress((this.constructor as typeof UbcDrawing).kind, root)
+    this.#sayInHolder(root)
+    this.#checkScroll()
   }
+
+  /** Chrome gives maths no words in the name of a label or a button, and other browsers read its signs one by one. So there a screen reader
+   * gets only words: the author's, or else the LaTeX. */
+  #sayInHolder(root: Element): void {
+    const holder = holderOf(this)
+    const math = root.querySelector('math')
+    if (!math || !holder?.matches(names)) return
+    if (!root.querySelector('.ubc-voice')) {
+      this.warn(`has no describe, and stands in a <${holder.localName}>. A screen reader then hears only the LaTeX. Write describe="…".`)
+      root.append(span('ubc-voice', math.querySelector('annotation')?.textContent || this.source))
+    }
+    math.setAttribute('aria-hidden', 'true')
+  }
+
+  #mark = ({ target }: Event) => void markMore(target as HTMLElement)
+  /** The sizes after the last fit. The same ones need no other. */
+  #fitted = ''
 
   /** A box that really scrolls is a stop for the keyboard, with a name. One that fits is not. In a label or a button there is no stop. */
   #checkScroll(): void {
     for (const box of this.#boxes) {
-      const scrolls = box.scrollWidth > box.clientWidth + 1 && !holderOf(this)?.matches('label, button, a, summary')
+      if (sizesOf(box) !== this.#fitted) {
+        fit(box, () => this.send('ubc-refit', null))
+        this.#fitted = sizesOf(box)
+      }
+      const scrolls = !!markMore(box) && !holderOf(this)?.matches(names)
       if (scrolls === box.hasAttribute('tabindex')) continue
       if (!scrolls) for (const each of ['tabindex', 'role', 'aria-label']) box.removeAttribute(each)
       else {

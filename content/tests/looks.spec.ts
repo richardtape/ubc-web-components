@@ -2,9 +2,11 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { buildSync } from 'esbuild'
 import { adjust, pageScroll, settle, spacing, wcag } from '../../tests/look.ts'
+import { formulaBlock } from '../src/formula-styles.ts'
 import { lookStyles } from '../src/look-styles.ts'
 import { moreOf } from '../src/more.ts'
-import { blocks, pageStyles, shadowStyles } from '../src/styles.ts'
+import { pageStyles } from '../src/page-styles.ts'
+import { shadowStyles } from '../src/styles.ts'
 import { open } from './open.ts'
 
 // The real element is not here: these tests are about the styles. Each runs on the same HTML in two places, as in an app: in the
@@ -13,9 +15,8 @@ const places = ['page', 'shadow'] as const
 type Place = (typeof places)[number]
 const looks = ['lines', 'textbook', 'board'] as const
 
-Object.assign(blocks, { formula: { host: lookStyles.host, parts: lookStyles.parts } })
-const inPage = `${pageStyles()}@layer ubc { ${lookStyles.page} }`
-const inShadow = shadowStyles('formula')
+const inPage = pageStyles('/no-font.woff2')
+const inShadow = shadowStyles(formulaBlock)
 /** more.ts as one script for the page. */
 const more = buildSync({ entryPoints: [new URL('../src/more.ts', import.meta.url).pathname], bundle: true, write: false, format: 'iife', globalName: 'more' }).outputFiles[0]!.text
 
@@ -388,7 +389,7 @@ for (const place of places) {
       for (const [name, put] of Object.entries(spots)) for (const is of ['wide', 'short'] as const) {
         const times = await showStage(page, look, put(equation({ is, number: '2.3' })))
         const what = `${name}, ${is}`
-        expect(times, `${what}: steps`).toBeLessThanOrEqual(2)
+        expect(times, `${what}: the start and two steps`).toBeLessThanOrEqual(3)
         expect(await pageScroll(page), what).toEqual([0, 0])
         // The line at the bottom has 40% of the height at most. A board with 2.3 can be taller. Then the stage scrolls, and says so.
         const isTall = look === 'board' && is === 'wide' && name.startsWith('aside')
