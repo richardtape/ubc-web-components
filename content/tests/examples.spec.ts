@@ -119,6 +119,14 @@ test.describe('with no script', () => {
       for (const each of await page.locator('ubc-formula:not(:has(.ubc-problem))').all()) await expect(each.locator('math')).toBeVisible()
     })
 
+  // The docs show it so, at 320 px, and a box that scrolls has no stop for the keyboard there.
+  test('the projector page in a small window has no maths that scrolls', async ({ page }) => {
+    await page.setViewportSize({ width: 286, height: 700 })
+    await open(page, 'projector')
+    const [box, line] = [await page.locator('.ubc-scroll').boundingBox(), await page.locator('.ubc-line').boundingBox()]
+    expect(line!.width).toBeLessThanOrEqual(box!.width + 0.5)
+  })
+
   test('tutor shows its source', async ({ page }) => {
     await open(page, 'tutor')
     await expect(page.locator('ubc-formula').first()).toContainText('n - 1')
