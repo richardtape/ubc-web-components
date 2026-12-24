@@ -1,3 +1,4 @@
+// These words are for an app in English. Write your own in the two texts after the number.
 // The wall. It shows how many have joined, and loads the page again when the presenter opens, starts or ends a class.
 const stage = document.querySelector('ubc-stage')
 

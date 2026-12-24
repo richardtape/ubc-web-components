@@ -251,8 +251,8 @@ test.describe('the server of the join code', () => {
     const { browser, openClass } = serve()
     const { host, code } = openClass()
     for (const typed of [code, code.toLowerCase(), ` ${code.slice(0, 2)} ${code.slice(2).toLowerCase()} `])
-      expect(browser().post('/join', { code: typed })).toMatchObject({ status: 303, headers: { location: '/in' } })
-    expect(browser().get(`/${code.toLowerCase()}`)).toMatchObject({ status: 303, headers: { location: '/in' } })
+      expect(browser().post('/join', { code: typed })).toMatchObject({ status: 303, headers: { location: '/in?new' } })
+    expect(browser().get(`/${code.toLowerCase()}`)).toMatchObject({ status: 303, headers: { location: '/in?new' } })
     expect(countOn(host)).toBe(4)
   })
 
@@ -300,7 +300,7 @@ test.describe('the server of the join code', () => {
     expect(JSON.parse(stranger.get('/question.json').body)).toEqual({ open: false, joined: false })
     expect(stranger.get('/question').status).toBe(303)
     stranger.post('/join', { code: otherThan(code) }) // now it has a cookie, and it has not joined
-    expect(stranger.get('/in').headers.location).toBe('/')
+    expect(stranger.get('/in').headers.location).toBe('/?ended')
     expect(host.get('/wall').body).toContain('slot="aside" class="join')
   })
 
@@ -377,7 +377,8 @@ test.describe('the server of the join code', () => {
     const second = openClass()
     second.host.post('/host/start')
     expect(JSON.parse(person.get('/question.json').body)).toEqual({ open: false, joined: false })
-    expect(person.get('/in').headers.location).toBe('/')
+    expect(person.get('/in').headers.location).toBe('/?ended')
+    expect(person.get('/?ended').body).toContain('>You are not in a class now. The class may have ended.</p>')
   })
 
   test('the example of the answer to /question.json has the same names as the answer', () => {
@@ -431,9 +432,10 @@ test.describe('the server of the join code', () => {
     const { browser, openClass } = serve()
     const { code } = openClass()
     const person = browser()
-    expect(person.post('/join', { code }).headers.location).toBe('/in')
+    expect(person.post('/join', { code }).headers.location).toBe('/in?new')
     person.cookies.clear() // the browser kept nothing
-    expect(person.get('/in').headers.location).toBe('/?again')
+    expect(person.get('/in?new').headers.location).toBe('/?again')
+    expect(person.get('/in').headers.location, 'a person who opens a link has done nothing wrong').toBe('/')
     const page = person.get('/?again').body
     expect(page).toContain('<p id="wrong" class="join-wrong">This browser did not keep your place. Allow cookies, then type the code again.</p>')
     expect(page).toContain('<title>Not joined, Join the poll</title>')

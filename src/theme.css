@@ -735,7 +735,7 @@ An element sets these values for the elements inside it. Read them, and do not s
        Six ordinary letters fit at the least size of the words. When there is room for larger words, the code grows 40 times as fast. */
     ubc-stage > .join[slot="side"] { block-size: 100cqh; gap: 0.5em }
     ubc-stage > .join[slot="side"] > svg { flex: 0 1 100cqi; grid-area: 1 / 2 / 3; inline-size: var(--_picture, auto); min-block-size: 15vw }
-    ubc-stage > .join[slot="side"] .join-address { display: block; font-size: var(--_address, max(24px, 12cqi)); letter-spacing: -0.03em }
+    ubc-stage > .join[slot="side"] .join-address { display: block; font-size: var(--_address, clamp(24px, 24px + 40 * (1em - 24px), 12cqi)); letter-spacing: -0.03em }
     ubc-stage > .join[slot="side"] .join-code { display: block; font-size: var(--_code, clamp(20cqi, 20cqi + 40 * (1em - 24px), 31cqi)); font-weight: var(--ubc-heading-weight, 800); letter-spacing: 0.04em }
     /* Below a clock the column is wide and low, so the picture stands beside the words. The sizes are values of the block, for
        WebKit: when the state of the stage changes, it gives the rules in @container to the block, and not to what is in it. */

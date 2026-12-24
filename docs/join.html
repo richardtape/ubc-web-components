@@ -350,7 +350,9 @@ const address = `&lt;strong class=&quot;join-address&quot;&gt;${escape(ADDRESS.h
 </section>
 
 <p>For a column at the side, put the same block in <code>slot="side"</code>. When there is no room, the picture goes and the words stay.</p>
-<p>Below a clock, the picture is beside the words, and smaller.</p>
+<p>Below a clock, the picture is beside the words, and smaller. A phone can read it from about 5 m.</p>
+<p>In this column, keep each part of the address to 15 letters. Below a clock, keep it to 10. A longer part breaks in the middle.</p>
+<p>These sizes are for the column as it is. With another <code>--ubc-stage-side-width</code>, the picture can go, so try your page.</p>
 <section class="example">
 <h3>A column at the side</h3>
 <div class="live stage"><iframe src="examples/join/side.html" title="Example: A column at the side" loading="lazy"></iframe></div>
@@ -551,7 +553,7 @@ box?.select()</code></pre>
 <figure class="code">
 <figcaption><span>in.js</span> <button type="button" class="quiet" data-copy="code-14" aria-label="Copy in.js" hidden>Copy</button></figcaption>
 <pre><code id="code-14">// Asks the app if the question is open. When it is, this page opens it. When the browser is no longer in the class, this
-// page opens `/`. An app that does not send `joined` keeps the page as it is.
+// page opens `/?ended`. An app that does not send `joined` keeps the page as it is.
 // It asks nothing while the page is hidden, and one thing at a time. When the page is shown again, it asks at once.
 // The page has a link to the question for when this script does not run. Here it runs, so the link goes.
 document.getElementById('now')?.setAttribute('hidden', '')
@@ -569,7 +571,7 @@ async function ask() {
     const answer = await fetch('question.json', { cache: 'no-store', signal: limit.signal })
     if (answer.ok) {
       const { open, joined = true } = await answer.json()
-      if (!joined) return location.assign('/')
+      if (!joined) return location.assign('/?ended')
       if (open) return location.assign('/question')
     }
   } catch {
@@ -659,7 +661,7 @@ ask()</code></pre>
 <figure class="code">
 <figcaption><span>in.js</span> <button type="button" class="quiet" data-copy="code-17" aria-label="Copy in.js" hidden>Copy</button></figcaption>
 <pre><code id="code-17">// Asks the app if the question is open. When it is, this page opens it. When the browser is no longer in the class, this
-// page opens `/`. An app that does not send `joined` keeps the page as it is.
+// page opens `/?ended`. An app that does not send `joined` keeps the page as it is.
 // It asks nothing while the page is hidden, and one thing at a time. When the page is shown again, it asks at once.
 // The page has a link to the question for when this script does not run. Here it runs, so the link goes.
 document.getElementById('now')?.setAttribute('hidden', '')
@@ -677,7 +679,7 @@ async function ask() {
     const answer = await fetch('question.json', { cache: 'no-store', signal: limit.signal })
     if (answer.ok) {
       const { open, joined = true } = await answer.json()
-      if (!joined) return location.assign('/')
+      if (!joined) return location.assign('/?ended')
       if (open) return location.assign('/question')
     }
   } catch {
@@ -815,13 +817,13 @@ function join(request, response, typed) {
   const code = String(typed ?? '').replace(/\s/g, '').toUpperCase()
   const shown = code.slice(0, 6)
   if (mustWait(id)) return response.status(429).send(typePage(shown, 'Too many wrong codes. Wait one minute, then try again.'))
-  if (!code) return response.status(422).send(typePage('', 'Type the code on the wall.'))
+  if (!code) return response.status(422).send(typePage('', 'Type the code on the wall.', false))
   if (code !== current()?.code) {
     countWrong(id)
     return response.status(422).send(typePage(shown, `No open poll has the code ${shown}. Check the letters on the wall. If they are right, the class may have ended.`))
   }
   room.people.add(id)
-  response.redirect(303, '/in')
+  response.redirect(303, '/in?new') // with no cookie there, the browser did not keep it
 }
 
 /** What the wall shows now. It changes when the presenter opens, starts or ends a class. */
@@ -863,18 +865,19 @@ app.use(express.urlencoded({ extended: false }))
 
 // The phone.
 app.get('/', (request, response) =&gt;
-  response.send(request.query.again === undefined ? typePage() : typePage('', 'This browser did not keep your place. Allow cookies, then type the code again.', false)))
+  response.send(typePage('', 'again' in request.query ? 'This browser did not keep your place. Allow cookies, then type the code again.'
+    : 'ended' in request.query ? 'You are not in a class now. The class may have ended.' : '', false)))
 app.post('/join', (request, response) =&gt; join(request, response, request.body?.code))
 app.get('/in', (request, response) =&gt; {
   // A browser that joined has the cookie. With no cookie here, it is most likely that the browser blocks cookies.
-  if (!hasJoined(request)) return response.redirect(303, cookie(request, 'browser') ? '/' : '/?again')
+  if (!hasJoined(request)) return response.redirect(303, cookie(request, 'browser') ? '/?ended' : 'new' in request.query ? '/?again' : '/')
   response.send(html('You are in', `&lt;main class=&quot;join-large join-in&quot;&gt;
   &lt;h1&gt;You are in&lt;/h1&gt;
   &lt;p&gt;Wait for the question. It appears here by itself.&lt;/p&gt;
   &lt;p id=&quot;now&quot;&gt;&lt;a href=&quot;/question&quot;&gt;Look for the question&lt;/a&gt;&lt;/p&gt;
 &lt;/main&gt;`, 'in.js'))
 })
-// `joined` is false when the class ended, a new class opened or the server started again. Then in.js goes to `/`.
+// `joined` is false when the class ended, a new class opened or the server started again. Then in.js goes to `/?ended`.
 app.get('/question.json', (request, response) =&gt; {
   const joined = hasJoined(request)
   response.json({ open: joined &amp;&amp; room.started, joined })
@@ -943,7 +946,8 @@ app.listen(process.env.PORT ?? 3000, () =&gt; console.log(`Presenter: ${new URL(
 
 <figure class="code">
 <figcaption><span>wall.js</span> <button type="button" class="quiet" data-copy="code-19" aria-label="Copy wall.js" hidden>Copy</button></figcaption>
-<pre><code id="code-19">// The wall. It shows how many have joined, and loads the page again when the presenter opens, starts or ends a class.
+<pre><code id="code-19">// These words are for an app in English. Write your own in the two texts after the number.
+// The wall. It shows how many have joined, and loads the page again when the presenter opens, starts or ends a class.
 const stage = document.querySelector('ubc-stage')
 
 async function ask() {

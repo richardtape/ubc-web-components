@@ -353,7 +353,7 @@ test.describe('in.js asks the app, politely', () => {
   test('a phone that is no longer in the class goes back to the box for the code', async ({ page }) => {
     await stopClock(page)
     const app = await wait(page, path)
-    await page.route('http://ubc.test/', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Join</title><h1>Join</h1>' }))
+    await page.route('http://ubc.test/?ended', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Join</title><h1>Join</h1>' }))
     await expect.poll(() => app.asked).toBe(1)
     app.joined = true
     await pass(page, 3000)
@@ -362,7 +362,7 @@ test.describe('in.js asks the app, politely', () => {
     app.joined = false
     await settle(page)
     await page.clock.runFor(3000) // the page goes away, so there are no frames to wait for
-    await page.waitForURL('http://ubc.test/')
+    await page.waitForURL('http://ubc.test/?ended')
   })
 
   test('it asks nothing while the page is hidden, and at once when it is shown', async ({ page }) => {

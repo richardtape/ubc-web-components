@@ -32,7 +32,7 @@ The documentation starts with this table, so that a developer or an agent choose
 
 ## Decided by Claude, and open to change
 - The count and the line for people with no phone are ordinary words in the page. An app leaves out what it does not want.
-- A code never breaks onto two lines. A long address breaks only after a dot or a hyphen.
+- A code never breaks onto two lines. A long address breaks only after a dot or a hyphen. In the narrow column at the side, a part of more than 15 letters breaks inside, and below a clock a part of more than 10.
 - The code is one input, not a box for each letter. That is easier with a screen reader, and for pasting.
 
 ## Different from the plan

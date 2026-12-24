@@ -286,7 +286,11 @@ test.describe('join-side: the code in the column at the side', () => {
         expect(await readCode(page), `${width}, ${scheme}`).toEqual({ jsqr: address, zxing: address })
         expect((await new AxeBuilder({ page }).withTags(wcag).analyze()).violations).toEqual([])
       }
-      const { picture } = await inside(page)
+      const { picture, size } = await inside(page)
+      if (width >= 1440) {
+        expect(size, 'the code grows with the window').toBeGreaterThan(0.055 * width)
+        expect(await page.locator('.join-address').evaluate((el) => parseFloat(getComputedStyle(el).fontSize)), 'the address too').toBeGreaterThan(0.022 * width)
+      }
       expect(picture && picture.width / width, 'the picture that was approved').toBeCloseTo(0.19, 2)
     }
   })
@@ -330,6 +334,28 @@ test.describe('join-side: the code in the column at the side', () => {
           expect((await readCode(page)).zxing, what).toBe(`https://${address}/${code}`)
         }
       }
+    }
+  })
+
+  test('with the text spacing of WCAG 1.4.12, below a clock, the code stays on the screen', async ({ page }) => {
+    for (const [width, height] of windows) {
+      await visit(page, side, width, height)
+      await page.locator('ubc-stage').evaluate((el) => el.insertAdjacentHTML('beforeend', '<ubc-timer slot="timer"><p>5 minutes</p></ubc-timer>'))
+      await adjust(page, spacing)
+      await put(page, 'climate-feedbacks.apps.example.ca', 'KMPTRW', 'join-side')
+      expect((await inside(page)).codeBottom, `${width}`).toBeLessThanOrEqual(height)
+    }
+  })
+
+  test('a part of the address of 15 letters stays whole alone, and one of 10 below a clock', async ({ page }) => {
+    for (const [width, height] of windows) {
+      await visit(page, side, width, height)
+      await put(page, 'climatefeedbac.example.ca', 'KMPT', 'join-side') // 14 letters and the dot
+      expect(await brokenParts(page), `${width}, alone`).toEqual([])
+      await page.locator('ubc-stage').evaluate((el) => el.insertAdjacentHTML('beforeend', '<ubc-timer slot="timer"><p>5 minutes</p></ubc-timer>'))
+      await put(page, 'feedbacks.example.ca', 'KMPT', 'join-side') // 9 letters and the dot
+      expect(await brokenParts(page), `${width}, below a clock`).toEqual([])
+      expect((await inside(page)).picture, `${width}, below a clock`).not.toBe(0)
     }
   })
 

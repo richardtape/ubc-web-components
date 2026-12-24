@@ -83,13 +83,13 @@ function join(request, response, typed) {
   const code = String(typed ?? '').replace(/\s/g, '').toUpperCase()
   const shown = code.slice(0, 6)
   if (mustWait(id)) return response.status(429).send(typePage(shown, 'Too many wrong codes. Wait one minute, then try again.'))
-  if (!code) return response.status(422).send(typePage('', 'Type the code on the wall.'))
+  if (!code) return response.status(422).send(typePage('', 'Type the code on the wall.', false))
   if (code !== current()?.code) {
     countWrong(id)
     return response.status(422).send(typePage(shown, `No open poll has the code ${shown}. Check the letters on the wall. If they are right, the class may have ended.`))
   }
   room.people.add(id)
-  response.redirect(303, '/in')
+  response.redirect(303, '/in?new') // with no cookie there, the browser did not keep it
 }
 
 /** What the wall shows now. It changes when the presenter opens, starts or ends a class. */
@@ -131,18 +131,19 @@ app.use(express.urlencoded({ extended: false }))
 
 // The phone.
 app.get('/', (request, response) =>
-  response.send(request.query.again === undefined ? typePage() : typePage('', 'This browser did not keep your place. Allow cookies, then type the code again.', false)))
+  response.send(typePage('', 'again' in request.query ? 'This browser did not keep your place. Allow cookies, then type the code again.'
+    : 'ended' in request.query ? 'You are not in a class now. The class may have ended.' : '', false)))
 app.post('/join', (request, response) => join(request, response, request.body?.code))
 app.get('/in', (request, response) => {
   // A browser that joined has the cookie. With no cookie here, it is most likely that the browser blocks cookies.
-  if (!hasJoined(request)) return response.redirect(303, cookie(request, 'browser') ? '/' : '/?again')
+  if (!hasJoined(request)) return response.redirect(303, cookie(request, 'browser') ? '/?ended' : 'new' in request.query ? '/?again' : '/')
   response.send(html('You are in', `<main class="join-large join-in">
   <h1>You are in</h1>
   <p>Wait for the question. It appears here by itself.</p>
   <p id="now"><a href="/question">Look for the question</a></p>
 </main>`, 'in.js'))
 })
-// `joined` is false when the class ended, a new class opened or the server started again. Then in.js goes to `/`.
+// `joined` is false when the class ended, a new class opened or the server started again. Then in.js goes to `/?ended`.
 app.get('/question.json', (request, response) => {
   const joined = hasJoined(request)
   response.json({ open: joined && room.started, joined })
