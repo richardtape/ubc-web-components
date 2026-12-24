@@ -163,3 +163,16 @@ test('it works under the strict policy, and a photo of 4000 × 3000 needs under 
   expect(got.bytes.includes(model)).toBe(false)
   expect(await page.evaluate(() => document.body.dataset.violation)).toBeUndefined()
 })
+
+test('a canvas that draws nothing gives the same File, and cleaned is false', async ({ page }) => {
+  const before = withDetails(await picture(page, 40, 20), 1)
+  // As Safari on a phone does over its limit: no error, and an empty canvas. Only for one call.
+  await page.evaluate(() => {
+    const real = CanvasRenderingContext2D.prototype.drawImage
+    CanvasRenderingContext2D.prototype.drawImage = function () {
+      CanvasRenderingContext2D.prototype.drawImage = real
+    }
+  })
+  expect(await clean(page, before, 'huge.jpg', 'image/jpeg')).toMatchObject({ cleaned: false, same: true })
+  expect(await clean(page, before, 'next.jpg', 'image/jpeg'), 'the next one').toMatchObject({ cleaned: true, same: false })
+})

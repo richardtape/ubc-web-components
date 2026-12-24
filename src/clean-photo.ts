@@ -21,8 +21,13 @@ export async function cleanPhoto(file: File): Promise<{ file: File; cleaned: boo
     try {
       canvas.width = photo.width
       canvas.height = photo.height
-      canvas.getContext('2d')!.drawImage(photo, 0, 0)
-      // A browser gives nothing when the picture is too large for it.
+      const paint = canvas.getContext('2d')
+      if (!paint) return { file, cleaned: false }
+      paint.drawImage(photo, 0, 0)
+      // Over its limit, a phone can draw nothing with no error, and then save a blank JPEG. A drawn photo is solid.
+      const blank = ([x, y]: [number, number]) => paint.getImageData(x, y, 1, 1).data[3] !== 255
+      if (blank([canvas.width >> 1, canvas.height >> 1]) || blank([canvas.width - 1, canvas.height - 1])) return { file, cleaned: false }
+      // A browser can also give nothing when the picture is too large for it.
       const saved = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.92))
       if (saved) return { file: new File([saved], file.name, { type: 'image/jpeg' }), cleaned: true }
     } finally {
