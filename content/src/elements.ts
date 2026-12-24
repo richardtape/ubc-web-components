@@ -134,8 +134,8 @@ abstract class UbcDrawing extends UbcElement {
     super()
     this.#drawn.hidden = true
     this.shadowRoot.append(this.#drawn, this.#slot) // the message of #sayProblem stands before the source
-    // A framework can change the text in place, so this looks at the characters too. An old drawing beside a new source is a wrong one.
     for (const root of [this, this.shadowRoot]) root.addEventListener('toggle', this.#hearList, true) // it does not bubble
+    // A framework can change the text in place, so this looks at the characters too. An old drawing beside a new source is a wrong one.
     new MutationObserver(() => this.changed()).observe(this, { childList: true, characterData: true, subtree: true })
   }
 
@@ -160,6 +160,8 @@ abstract class UbcDrawing extends UbcElement {
 
   /** The settings that only this kind has. */
   protected settings(): Options { return {} }
+  /** The source and the settings of the drawing that shows, without those that keep its form. */
+  #form = ''
   /** Whether the list is open when no person touched it. */
   protected wantsOpen(_list: Element): boolean { return false }
   /** The drawing is there, or has another size. */
@@ -167,7 +169,10 @@ abstract class UbcDrawing extends UbcElement {
 
   override attributeChangedCallback(name: string, before: string | null, after: string | null): void {
     // The app asks for it now, and that is newer than what the reader did. In a page that loads, the attribute is no news.
-    if (name === 'open' && before !== after && this.#hasEntered) this.#isTheirs = false
+    if (name === 'open' && before !== after && this.#hasEntered) {
+      this.#hearList() // its event can still come
+      this.#isTheirs = false
+    }
     super.attributeChangedCallback(name, before, after)
   }
 
@@ -184,11 +189,10 @@ abstract class UbcDrawing extends UbcElement {
     this.#list = list
     if (!list) return
     const wants = this.wantsOpen(list)
-    if (this.#isTheirs === undefined && root === this && list.open !== wants && (list.open || this.hasAttribute('open'))) {
-      this.#isTheirs = true
+    if (this.#isTheirs === undefined) {
       this.#isOpen = list.open
+      this.#isTheirs = root === this && list.open !== wants && (list.open || this.hasAttribute('open'))
     }
-    this.#isTheirs ??= false
     if (!this.#isTheirs) this.#isOpen = wants
     list.open = this.#isOpen
   }
@@ -232,8 +236,8 @@ abstract class UbcDrawing extends UbcElement {
     if (written) this.#place.set(written, true)
     if (key === this.#key) {
       if (!written && this.#done === this.#last) this.#place.set(this.#place.number, false)
-      this.#openList(this.#drawn) // a look can open it
-      return this.#dress(kind, this.#drawn) // it can be in another document now
+      this.#dress(kind, this.#drawn) // it can be in another document now, and the look of the list is in these rules
+      return this.#openList(this.#drawn)
     }
     this.#key = key
     if (!written) this.#place.isSure = false
@@ -256,8 +260,14 @@ abstract class UbcDrawing extends UbcElement {
       if (isLate) this.#key = '' // so it tries again when it is connected again, or gets its source again
       for (const each of warnings) this.warn(each)
       this.#dress(kind) // before the drawing, so nothing jumps
+      const form = JSON.stringify([source, { ...options, current: '', open: false }])
+      const box = () => this.#drawn.querySelector('.ubc-scroll')
+      const left = form === this.#form && box()?.scrollLeft
+      this.#form = form
       this.#put(html)
       this.#show(true)
+      const after = left && box()
+      if (after) after.scrollLeft = left // the reader keeps the place
       this.#watch(this.#drawn)
       this.#done = number
       this.#place.drawn(shown, !!written)
@@ -447,7 +457,7 @@ const wordsOfBoxes = 'svg text:not(.ubc-dia-number *, .ubc-dia-here *, .ubc-dia-
  * @attr {boolean} caption - `caption="false"` hides the name that people see. With `brief`, `caption` shows it.
  * @fires {CustomEvent<{ ok: boolean, message?: string }>} ubc-drawn - The drawing is there, or the message for a wrong source.
  * @fires {CustomEvent<null>} ubc-refit - It needs more or less space than before. `<ubc-stage>` uses this.
- * @slot - The Mermaid text, or what `diagram()` made on the server.
+ * @slot - The Mermaid text, or what `diagram()` made on the server. That drawing is finished: later, only `look`, `fit` and `open` change it.
  */
 export class UbcDiagram extends UbcDrawing {
   static tag = 'ubc-diagram'
@@ -469,7 +479,7 @@ export class UbcDiagram extends UbcDrawing {
     return {
       // `draw` warns for a wrong direction, so it gets what is written.
       direction: (this.getAttribute('direction') ?? '') as NonNullable<Options['direction']>, current: this.getAttribute('current') ?? '', wordsFirst: this.isOn('words-first'),
-      ...(this.open !== null && { open: this.open }), ...(this.caption !== null && { caption: this.caption }),
+      open: this.open!, caption: this.caption!, // `draw` reads null as not written
     }
   }
 
@@ -502,7 +512,7 @@ export class UbcDiagram extends UbcDrawing {
     const view = this.ownerDocument.defaultView
     // In a small window a stage is an ordinary page, with smaller words. The numbers are those of src/elements/stage.ts.
     if (!this.isConnected || !view || !holderOf(this)?.matches(':defined') || view.matchMedia('(width < 48rem) or (height < 30rem)').matches) return
-    for (const text of [...this.shadowRoot.querySelectorAll<SVGTextElement>(wordsOfBoxes), ...this.querySelectorAll<SVGTextElement>(wordsOfBoxes)]) {
+    for (const text of (this.source ? this.shadowRoot : this).querySelectorAll<SVGTextElement>(wordsOfBoxes)) {
       if (!text.getClientRects().length) continue // it is in a drawing for another width
       const { a = 0, b = 0 } = text.getScreenCTM() ?? {}
       if (parseFloat(getComputedStyle(text).fontSize) * Math.hypot(a, b) < leastOnStage) return this.warn('has too many boxes for a projector.')

@@ -47,7 +47,7 @@ export type Options = {
   direction?: Direction
   /** The box where the reader is, by its id in the source. */
   current?: string
-  /** Whether people see the name above the drawing. With `brief` they do not, unless this is on. */
+  /** Whether people see the name beside the drawing. With `brief` they do not, unless this is on. */
   caption?: boolean
   /** The list in words starts open. */
   open?: boolean
@@ -115,7 +115,7 @@ function assemble(kind: Kind, drawing: Drawing, options: Options, number: string
   if (options.brief && kind !== 'diagram') {
     return { html: `${picture}<div class="ubc-voice">${describe ? escape(describe) : words}</div>`, warnings }
   }
-  const list = words && `<details class="ubc-words"${options.open ? ' open=""' : ''}><summary><span lang="en">Read as text:</span> ${name}</summary>`
+  const list = words && `<details class="ubc-words"${kind === 'diagram' && options.open ? ' open=""' : ''}><summary><span lang="en">Read as text:</span> ${name}</summary>`
     + `<p class="ubc-made" lang="en">${escape("This text was made from the drawing's source. No person has checked it.")}</p>${words}</details>`
   if (kind === 'diagram') {
     const note = escape(clean(drawing.note, longestWords))
@@ -167,7 +167,7 @@ export function makeDraw(load: (kind: Kind) => Promise<Renderer>): Draw {
     if (kind === 'diagram') notes.push(...[faultOfDiagram('direction', options.direction)].filter(Boolean))
     const failed = (reason: string, line?: number): Result => {
       const html = problem(kind, all, reason, { line, isInLine: !block })
-      return { html: isEquation ? equation(number, html) : html, ok: false, message: sentence(reason, line), warnings: [...notes], ...(number && { number }) }
+      return { html: isEquation ? equation(number, html) : html, ok: false, message: sentence(reason, line), warnings: notes.map((each) => clean(each, longestWords)), ...(number && { number }) }
     }
     // Before anything else reads it, so a very long text costs nothing.
     if (all.length > limits[kind]) return failed(`it is longer than ${limits[kind].toLocaleString('en')} characters`)

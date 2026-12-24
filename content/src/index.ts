@@ -24,7 +24,7 @@ const said = new Set<string>()
 /** Writes a warning to the console, once. A server runs for a long time, so it does not remember more than some hundred. */
 function warn(kind: Kind, warnings: string[]): void {
   for (const each of warnings) {
-    const message = `<ubc-${kind}> ${each}`
+    const message = `<ubc-${kind}> ${clean(each, longestWords)}` // it can have words of a person, who could write a line of a log
     if (said.has(message)) continue
     if (said.size > 500) said.clear()
     said.add(message)

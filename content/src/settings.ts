@@ -56,6 +56,16 @@ export function diagramChoiceOf<Name extends keyof Choices>(name: Name, value: u
 export const diagramLookOf = (value: unknown): DiagramLook | '' => diagramChoiceOf('look', value)
 export const directionOf = (value: unknown): Direction | '' => diagramChoiceOf('direction', value)
 
+/** The attributes of `<ubc-diagram>`, for a server. The class has the same list. */
+export const diagramAttributes = ['name', 'describe', 'brief', 'look', 'current', 'direction', 'fit', 'open', 'words-first', 'caption'] as const
+/** Gives each choice its exact name, in the attributes that were read. A wrong one stays, so that the author finds it. */
+export function exactDiagram(attributes: Map<string, string>): void {
+  for (const name of Object.keys(choices) as (keyof Choices)[]) {
+    const exact = diagramChoiceOf(name, attributes.get(name))
+    if (exact) attributes.set(name, exact)
+  }
+}
+
 /** What the author should know about a choice, or ''. */
 export const faultOfDiagram = (name: keyof Choices, value: unknown): string =>
   !text(value) || diagramChoiceOf(name, value) ? '' : `has ${name}="${text(value).slice(0, 40)}". Write ${choices[name].join(', ').replace(/, (\w+)$/, ' or $1')}.`

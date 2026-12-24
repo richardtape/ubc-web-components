@@ -1,7 +1,8 @@
+import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import type * as Content from '../src/index.ts'
 import { notAllowed } from '../src/safe.ts'
-import { diagramChoiceOf, diagramLookOf, directionOf, faultOfDiagram, writtenSwitch } from '../src/settings.ts'
+import { diagramAttributes, diagramChoiceOf, diagramLookOf, exactDiagram, directionOf, faultOfDiagram, writtenSwitch } from '../src/settings.ts'
 import { open } from './open.ts'
 
 const { diagram, draw, drawIn, formula, molecule }: typeof Content = await import(new URL('./dist/index.js', import.meta.url).href)
@@ -82,7 +83,9 @@ test.describe('on a server', () => {
   })
 
   test('maths and molecules have the same HTML as before', async () => {
-    const more = { describe: 'd', wordsFirst: true, caption: true, direction: 'up', current: 'A' } as const
+    const more = { describe: 'd', wordsFirst: true, caption: true, direction: 'up', current: 'A', open: true } as const
+    expect((await draw('molecule', 'C', { name: 'n', open: true })).html).toBe((await draw('molecule', 'C', { name: 'n' })).html)
+    expect((await draw('formula', 'x', { block: true, open: true })).html).toBe((await draw('formula', 'x', { block: true })).html)
     expect((await draw('molecule', 'C', { name: 'n', ...more })).html).toMatch(/^<div class="ubc-scroll"><div class="ubc-drawing" role="img" aria-label="n"><svg .*<\/svg><\/div><\/div><p class="ubc-describe">d<\/p><details class="ubc-words"><summary>/)
     expect((await draw('molecule', 'C', { name: 'n', brief: true, ...more })).html).toMatch(/^<div class="ubc-drawing" role="img" aria-label="n"><svg .*<\/svg><\/div><div class="ubc-voice">d<\/div>$/)
     expect((await draw('formula', 'x', { block: true, ...more })).html).toBe('<span class="ubc-equation"><span class="ubc-scroll"><span class="ubc-line"><math display="block"><semantics><mrow><mtext>x</mtext></mrow></semantics></math></span></span></span><span class="ubc-voice">d</span>')
@@ -147,6 +150,29 @@ test.describe('on a server', () => {
     expect(wrong).toMatch(/^<ubc-diagram name="n" look="nice" fit="big" direction="TB"><div/)
     expect(said).toEqual(['has direction="TB". Write down, up, right or left.', 'has look="nice". Write figure, key or board.', 'has fit="big". Write turn or scroll.'].map((each) => `<ubc-diagram> ${each}`))
   })
+  test('a wrong setting cannot write a new line or a code of colour in the console', async () => {
+    const bad = 'x\n[ERROR] \x1b[31mgone'
+    await diagram('!bad', { ...named, look: bad, fit: bad, direction: bad } as never)
+    await diagram('!fixed', { ...named, look: bad, fit: bad, direction: bad } as never)
+    await formula('x', { block: true, look: bad as never })
+    await drawIn(`<ubc-diagram name="n" look="${bad}" fit="${bad}" direction="${bad}">!bad</ubc-diagram>`)
+    expect((await draw('diagram', '!bad', { ...named, direction: bad as never })).warnings.join()).not.toMatch(/[\n\x1b]/)
+    expect(said.length).toBeGreaterThan(3)
+    expect(said.join('')).not.toMatch(/[\n\r\x1b]/)
+  })
+  test('what drawIn needs of a diagram: the names of its attributes, and the exact values', () => {
+    const source = readFileSync(new URL('../src/elements.ts', import.meta.url), 'utf8')
+    const ofClass = /class UbcDiagram .*?static observedAttributes = \[(.*?)\]/s.exec(source)![1]!.match(/[\w-]+/g)
+    expect([...diagramAttributes]).toEqual(ofClass)
+    expect([.../@element ubc-diagram\n(.*?)\*\//s.exec(source)![1]!.matchAll(/@attr \{\w+\} ([\w-]+)/g)].map(([, name]) => name)).toEqual(ofClass)
+    const settings = new Map([['look', ' KEY'], ['fit', 'Scroll'], ['direction', 'sideways'], ['name', 'look="x"'], ['current', 'Board'], ['open', 'false']])
+    exactDiagram(settings)
+    expect([...settings]).toEqual([['look', 'key'], ['fit', 'scroll'], ['direction', 'sideways'], ['name', 'look="x"'], ['current', 'Board'], ['open', 'false']])
+    const none = new Map<string, string>()
+    exactDiagram(none)
+    expect(none.size).toBe(0)
+  })
+
   test('drawIn opens the list with open, and with the look key', async () => {
     for (const each of ['open', 'open=""', 'look="key"', 'look="KEY" open']) expect(await drawIn(`<ubc-diagram name="A &amp; B" ${each}>!fixed</ubc-diagram>`), each).toContain(words(' open=""'))
   })
@@ -342,12 +368,91 @@ test('a list that a reader closed before the script came stays closed', async ({
 })
 
 test('a molecule that a reader opened stays open, and the look of a diagram does not touch it', async ({ page }) => {
-  await open(page, '<ubc-molecule name="One">C</ubc-molecule>')
+  await open(page, '<div data-diagrams="key"><ubc-molecule name="One">C</ubc-molecule></div>')
+  await addRules(page)
+  await page.locator('ubc-molecule').evaluate((each: Drawn) => { each.source = 'CCC' })
+  await expect(page.locator('li')).toHaveText('CCC')
   await expect(page.locator('ubc-molecule details')).not.toHaveAttribute('open')
   await page.locator('summary').click()
   await page.locator('ubc-molecule').evaluate((each: Drawn) => { each.source = 'CC' })
   await expect(page.locator('li')).toHaveText('CC')
   await expect(page.locator('ubc-molecule details')).toHaveAttribute('open')
+})
+
+test('a list that the look opened stays open in another document', async ({ page }) => {
+  await open(page, one('look="key"'))
+  await expect(page.locator('ubc-diagram details')).toHaveAttribute('open')
+  const seen = await element(page).evaluate(async (each) => {
+    const frame = document.body.appendChild(document.createElement('iframe'))
+    frame.contentDocument!.body.append(each)
+    for (let i = 0; i < 5; i++) await new Promise(requestAnimationFrame)
+    await new Promise((done) => setTimeout(done, 100))
+    return each.shadowRoot!.querySelector('details')!.open
+  })
+  expect(seen).toBe(true)
+})
+
+test('of fast changes only the last one draws', async ({ page }) => {
+  await open(page, one('', 'first'))
+  await expect(page.locator('li')).toHaveText('first')
+  await count(page)
+  await element(page).evaluate(async (each: Drawn) => {
+    const frame = () => new Promise(requestAnimationFrame)
+    each.source = '!slow 400 a'
+    await frame()
+    each.current = 'A'
+    each.direction = 'up'
+    await frame()
+    each.current = null
+    each.direction = 'left'
+    each.source = '!asked'
+  })
+  await expect(page.locator('li')).toHaveText('left none')
+  await page.waitForTimeout(1000)
+  await expect(page.locator('li')).toHaveText('left none')
+  expect((await sent(page)).drawn).toBe(1)
+})
+
+test('on a drawing of the server, the settings change nothing but the list, and load nothing', async ({ page }) => {
+  const { asked } = await open(page, await diagram('!fixed', named))
+  await frames(page)
+  const html = () => element(page).evaluate((each) => each.innerHTML)
+  const before = await html()
+  for (const [name, value] of [['current', 'A'], ['direction', 'up'], ['caption', false], ['wordsFirst', true], ['name', 'x'], ['describe', 'x'], ['brief', true], ['look', 'board'], ['fit', 'scroll'], ['open', true]] as const) {
+    await element(page).evaluate((each: Drawn, [name, value]) => { each[name] = value }, [name, value] as const)
+    await frames(page)
+    expect(await html(), name).toBe(name === 'open' ? before.replace('<details class="ubc-words">', '<details class="ubc-words" open="">') : before)
+  }
+  expect(asked.filter((each) => /\/(diagram|draw)-/.test(each))).toEqual([])
+})
+
+test('a new box for the reader keeps the place of the scroll, and a new form does not', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 })
+  await open(page, one('', '!wide'))
+  const box = page.locator('ubc-diagram .ubc-scroll')
+  await expect(box).toHaveAttribute('tabindex', '0')
+  const place = () => box.evaluate((each) => each.scrollLeft)
+  await box.evaluate((each) => { each.scrollLeft = 200 })
+  await count(page)
+  for (const [i, [name, value]] of ([['current', 'B'], ['open', false]] as const).entries()) {
+    await element(page).evaluate((each: Drawn, [name, value]) => { each[name] = value }, [name, value] as const)
+    await expect.poll(async () => (await sent(page)).drawn).toBe(i + 1)
+    expect(await place()).toBe(200)
+  }
+  await element(page).evaluate((each: Drawn) => { each.direction = 'up' })
+  await expect.poll(async () => (await sent(page)).drawn).toBe(3)
+  expect(await place()).toBe(0)
+})
+
+test('open of the app wins, also when the reader has just pressed', async ({ page }) => {
+  await open(page, one())
+  await expect(page.locator('ubc-diagram details')).toBeAttached()
+  await element(page).evaluate((each: Drawn) => {
+    each.shadowRoot!.querySelector('summary')!.click() // its event comes later
+    each.open = false
+  })
+  await frames(page)
+  expect(await isOpen(page)).toBe(false)
 })
 
 test('on a stage, words under 24 px warn once, and larger ones do not', async ({ page }) => {
