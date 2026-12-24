@@ -107,6 +107,20 @@ A drawing in which nobody sees anything gives "There is nothing to draw."
 - When the address asks for an equation that the browser draws later, the page goes to it, unless the reader moved. An app that changes the address with `history.pushState` scrolls by itself, because the browser tells nobody.
 - `draw` does not know the look. Only the styles read it.
 
+## How a diagram is made
+
+| File | What it does |
+|---|---|
+| `src/mermaid.ts` | Starts Mermaid. Takes settings, colours, links and pictures out of a source. Says a mistake in our words |
+| `src/mermaid-svg.ts` | Reads the SVG of Mermaid. Gives each colour a role, such as `var(--_dia-box)` |
+| `src/diagram-marks.ts` | Finds a free place for the number of a box, "Here" and "!" |
+| `src/diagram.ts` | Makes up to three drawings, and the classes that show one of them at each width |
+| `src/words.ts` | Writes the list |
+
+- 16 units of a drawing are 1em. The styles must draw words in Arimo, Arial, Liberation Sans or Helvetica at 16 units, because Mermaid measures those.
+- Each line has room for the text spacing of WCAG 1.4.12.
+- **After an update of Mermaid:** run `node content/tests/mermaid-output.ts`, and read what changed in `tests/mermaid-output/`. A colour with no role fails a test.
+
 ## The maths font
 
 `fonts/stix-two-math.woff2` is a cut copy of STIX Two Math. `fonts/README.md` has its licence and the command that made it. `content.css` declares it. On a page without `content.css`, `content.js` adds it when it first shows maths. A browser asks for the file only when maths uses it. Until it comes, the maths shows in the browser's own font. When it changes the size of the maths, the element sends `ubc-refit` again.

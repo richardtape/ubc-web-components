@@ -32,7 +32,8 @@ try {
     const { metafile } = buildSync({
       ...browser, external: unused, entryPoints: [from], outdir: join(fresh, 'content'), entryNames: '[name]-[hash]', chunkNames, splitting: true, metafile: true,
     })
-    return basename(Object.entries(metafile.outputs).find(([, output]) => output.entryPoint)![0])
+    // Each part that comes with import() has an entryPoint too.
+    return basename(Object.entries(metafile.outputs).find(([, output]) => output.entryPoint && resolve(output.entryPoint) === from)![0])
   }
   const names: Record<string, string> = {}
   for (const kind of kinds) {

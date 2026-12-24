@@ -18,6 +18,9 @@ const mostParts = 9000
 /** `notAllowed` refuses a drawing with a side of 1,250em. */
 const largest = 19_990
 
+/** The widest drawing of another type that gets a narrow one. */
+const widest = 4000
+
 /** For a narrow place. The padding is small, because the measurer gives each line room already. 20 boxes in groups are 340 units wide. */
 const narrow = { flowchart: { nodeSpacing: 16, rankSpacing: 28, padding: 3, wrappingWidth: 88, minNodeWidth: 40 } }
 const narrowSequence = (width: number) => ({ sequence: { showSequenceNumbers: true, mirrorActors: false, actorMargin: 14, width, messageMargin: 26, wrap: true } })
@@ -51,6 +54,8 @@ async function drawings({ type, own, model }: Read, boxes: Marked[], way: Way | 
     return isGood
   }
   if (written.width <= steps[0]! * 16) return { all, warnings: notes }
+  // Only a flowchart becomes much narrower. A very wide one of another type costs time, and is still too wide.
+  if (type !== 'flowchart' && written.width > widest) return { all, warnings: notes }
   if (type === 'sequence') {
     for (const width of [84, 100, 120, 140]) if (take(await one('narrow', { config: narrowSequence(width) }))) break
   } else {
@@ -69,7 +74,6 @@ export function write(given: readonly One[]): string {
   let all = [...given]
   // A drawing needs a step of its own, or it never shows.
   all = all.filter((each, at) => at === 0 || at === all.length - 1 || (stepOf(each) && stepOf(each) !== stepOf(all[at - 1]!)))
-  if (all.length > 2 && stepOf(all[1]!) === undefined) all.splice(1, 1)
   while (all.length > 1 && all.reduce((sum, each) => sum + each.parts, 0) > mostParts) all.splice(all.length > 2 ? 1 : 0, 1)
   const isTooWide = all.length > 1 && !stepOf(all[0]!)
   return all.map((each, at) => {

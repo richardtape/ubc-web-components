@@ -429,6 +429,19 @@ test.describe('what this version of Mermaid gives', () => {
   for (const file of files) test(file, async () => { expect(await outputOf(file)).toBe(await readFile(placeOf(file), 'utf8')) })
 })
 
+test('the package draws it, with a name and a list', async ({ browserName }) => {
+  test.skip(browserName !== 'chromium', 'no page')
+  const { draw: whole } = await import(new URL('./real/dist/index.js', import.meta.url).href) as typeof import('../src/index.ts')
+  for (const [each, { source }] of Object.entries(sources)) {
+    const { ok, html, warnings } = await whole('diagram', source, { name: 'A name' })
+    expect(ok, `${each}: ${warnings}`).toBe(true)
+    expect(html).toContain('aria-label="A name"')
+    expect(html).toContain('ubc-dia-list')
+  }
+  expect(await whole('diagram', 'flowchart TD\n  A[Start --> B[End]')).toMatchObject({ ok: false, message: 'Line 2: a box has no closing bracket.' })
+  expect(await whole('diagram', 'gantt\n  title x')).toMatchObject({ ok: false, message: 'We draw five kinds of diagram: flowchart, sequence, state, class and entity relationship.' })
+})
+
 // ---- Where the marks stand
 
 type Places = { words: { says: string; rect: Rect }[]; marks: { kind: string; box: number; rect: Rect }[]; view: Rect }
