@@ -1,5 +1,4 @@
-// The look of ubc-choice with a layout. The buttons of the days and the words of a time that is gone are written here by hand,
-// as the script makes them, so this file tests theme.css alone.
+// The look of ubc-choice with a layout, with the real script: it makes the button of each day, and the words of a time that is gone.
 import { readFileSync } from 'node:fs'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { contrast, spacing } from './look.ts'
@@ -12,25 +11,32 @@ const read = (path: string) => readFileSync(new URL(path, root), 'utf8')
 const themes = ['back-row', 'department', 'lab-bench', 'language-class', 'quiet-page']
 
 const choice = (words: string, value: string, more = '') => `<label><input type="radio" name="slot" value="${value}"${more}> ${words}</label>`
-const group = (legend: string, inside: string, state?: 'open' | 'closed', chosen = '') =>
-  `<fieldset><legend id="day">${legend}</legend>${state ? `<button type="button" class="ubc-open" id="open" aria-expanded="${state === 'open'}" aria-labelledby="day open">${chosen}</button>` : ''}${inside}</fieldset>`
+const group = (legend: string, inside: string) => `<fieldset><legend>${legend}</legend>${inside}</fieldset>`
 const question = (layout: string, groups: string, more = '') =>
   `<ubc-choice name="slot" ${layout && `layout="${layout}"`} ${more}><fieldset><legend>Which time?</legend>${groups}</fieldset></ubc-choice>`
+/** The same question with checkboxes, so that more than one can be chosen. */
+const many = (html: string) => html.replace('<ubc-choice', '<ubc-choice kind="many"').replaceAll('type="radio"', 'type="checkbox"')
 
-/** Puts HTML in the page, with theme.css and no script of ours. */
-const put = async (page: Page, html: string, width = 1280) => {
-  await visit(page, 'examples/times/none.html', width, 844, false)
+/** Puts HTML in the page. Each value in `gone` is taken while the person looks. */
+const put = async (page: Page, html: string, width = 1280, { gone = {}, script = true }: { gone?: Record<string, string>; script?: boolean } = {}) => {
+  await visit(page, 'examples/times/none.html', width, 844, script)
   await page.evaluate((html) => { document.body.innerHTML = `<main>${html}</main>` }, html)
   await settle(page)
+  if (!Object.keys(gone).length) return
+  await page.locator('ubc-choice').evaluate((el, list) => Object.assign(el, { unavailable: list }), Object.entries(gone).map(([value, why]) => ({ value, why })))
+  await settle(page)
 }
-/** An example, with the button of each day where the layout is days. The day of `open` is open. */
+/** An example. Where the layout is days, only the day of `open` is open. */
 const example = async (page: Page, layout: Layout, width: number, open = 1) => {
-  await visit(page, `examples/times/${layout}.html`, width, 844, false)
-  if (layout === 'days') await page.evaluate((open) => document.querySelectorAll('fieldset fieldset').forEach((day, i) => {
-    if (!day.querySelector('input') || day.querySelector('.ubc-open')) return
-    day.querySelector('legend')!.id = `day-${i}`
-    day.querySelector('legend')!.insertAdjacentHTML('afterend', `<button type="button" class="ubc-open" id="open-${i}" aria-expanded="${i === open}" aria-labelledby="day-${i} open-${i}"></button>`)
-  }), open)
+  await visit(page, `examples/times/${layout}.html`, width)
+  if (layout === 'days') await toggle(page, open, true)
+}
+/** Opens or closes the line of a day, as a press does. */
+const toggle = async (page: Page, n: number, open: boolean) => {
+  const button = page.locator('fieldset fieldset').nth(n).locator('.ubc-open')
+  if (await button.getAttribute('aria-expanded') !== String(open)) await button.evaluate((el: HTMLElement) => el.click())
+  await expect(button).toHaveAttribute('aria-expanded', String(open))
+  await page.mouse.move(0, 0)
   await settle(page)
 }
 const box = async (where: Locator) => (await where.boundingBox())!
@@ -47,6 +53,25 @@ const cut = (page: Page) => page.locator('fieldset fieldset > :is(label, legend,
   return el.scrollWidth > el.clientWidth + 1 || words.top < own.top - 2 || words.bottom > own.bottom + 2 || own.right > innerWidth
 }).map((el) => el.textContent))
 
+/** The red pixels of a part of the page: their edges, and all of them. */
+const red = async (page: Page, clip: { x: number; y: number; width: number; height: number }) => {
+  const picture = (await page.screenshot({ clip, fullPage: true })).toString('base64')
+  return page.evaluate(async ([picture, wide]) => {
+    const bytes = Uint8Array.from(atob(picture as string), (each) => each.charCodeAt(0))
+    const image = await createImageBitmap(new Blob([bytes], { type: 'image/png' }))
+    const context = new OffscreenCanvas(image.width, image.height).getContext('2d')!
+    context.drawImage(image, 0, 0)
+    const { data, width, height } = context.getImageData(0, 0, image.width, image.height)
+    const scale = width / Math.ceil(wide as number)
+    const found: [number, number][] = []
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+      const at = (y * width + x) * 4
+      if (data[at]! > 200 && data[at + 1]! < 60 && data[at + 2]! < 60) found.push([x / scale, y / scale])
+    }
+    return found
+  }, [picture, clip.width] as const)
+}
+const sizes = ['', ':root { font-size: 200% }', spacing, `:root { font-size: 200% } ${spacing}`]
 const day = (page: Page, n: number) => page.locator('fieldset fieldset').nth(n)
 
 test('each selector of the block starts with a layout, .ubc-why in ubc-choice, or .week', () => {
@@ -117,8 +142,40 @@ test.describe('tiles', () => {
     }
   })
 
+  test('the tick is never over a word', async ({ page }) => {
+    for (const words of ['10:45 am', '10:30 to 10:45 am', 'Buchanan D 217', 'Donnerstagnachmittag', '10:45 am <small>Naturwissenschaftliches Institut</small>'])
+      for (const width of [320, 390, 1280]) {
+        await put(page, question('tiles', group('Monday', choice(words, 'a', ' checked') + choice(words, 'b') + choice(words, 'c'))), width)
+        for (const sheet of sizes) {
+          await adjust(page, `${sheet} label::before { border-color: rgb(255, 0, 0) !important }`)
+          await settle(page)
+          const label = page.locator('label').first()
+          const { x, y, width: wide, height } = await label.evaluate((el) => { const { left, top, width, height } = el.getBoundingClientRect(); return { x: left + scrollX, y: top + scrollY, width, height } })
+          const lines = await label.evaluate((el) => {
+            const range = document.createRange()
+            range.selectNodeContents(el)
+            const own = el.getBoundingClientRect()
+            const input = el.querySelector('input')!.getBoundingClientRect()
+            return [...range.getClientRects()].filter((each) => each.height !== input.height).map((each) => ({ left: each.left - own.left, right: each.right - own.left, top: each.top - own.top, bottom: each.bottom - own.top }))
+          })
+          const tick = await red(page, { x, y, width: wide, height })
+          expect(lines.length).toBeGreaterThan(0)
+          expect(tick.length, 'there is a tick').toBeGreaterThan(10)
+          expect(tick.filter(([x, y]) => lines.some((each) => x + 1 > each.left && x < each.right && y + 1 > each.top + 1 && y < each.bottom)), `${words}, ${width}, ${sheet}`).toEqual([])
+        }
+      }
+  })
+
+  test('a marked choice has only the sign of its mark', async ({ page }) => {
+    const marked = question('tiles', group('Monday', choice('10:15 am <small data-mark="wrong">You chose this. It is not right.</small>', 'a', ' checked') + choice('10:30 am <small data-mark="right">Right.</small>', 'b')))
+      .replace('<fieldset><legend>Which time?</legend>', '<fieldset disabled><legend>Which time?</legend><p data-mark="wrong">Not right.</p>')
+    await put(page, marked, 390)
+    for (const label of await page.locator('label').all()) expect(await css(label, 'content', '::before')).toBe('none')
+    await expect(page.locator('label').first().locator('input')).toBeChecked()
+  })
+
   test('more than one small stacks, below the time', async ({ page }) => {
-    await put(page, question('tiles', group('Monday', choice('10:15 am <small>Room 214</small> <small class="ubc-why">Just taken</small>', 'a'))), 390)
+    await put(page, question('tiles', group('Monday', choice('10:15 am <small>Room 214</small>', 'a'))), 390, { gone: { a: 'Just taken' } })
     const [first, second] = await boxes(page.locator('label small')) as [DOMRect, DOMRect]
     expect(second.top).toBeGreaterThanOrEqual(first.bottom - 1)
   })
@@ -143,29 +200,89 @@ test.describe('days', () => {
   })
 
   test('the chosen words are below the words of the day, also when both need more lines', async ({ page }) => {
-    const long = question('days', group('Wednesday the twenty-third of September <small>12 free, 10:00 am to 12:45 pm, in the Buchanan building</small>', choice('10:15 am', 'a', ' checked'), 'closed', 'Chosen: 10:15 to 10:30 am in Buchanan D 217'))
+    const long = question('days', group('Tuesday', choice('9:00 am', 'z')) + group('Wednesday the twenty-third of September <small>12 free, 10:00 am to 12:45 pm, in the Buchanan building</small>', choice('10:15 to 10:30 am in Buchanan D 217', 'a', ' checked')))
     for (const width of [320, 1280]) {
       await put(page, long, width)
-      for (const sheet of ['', ':root { font-size: 200% }', spacing]) {
+      await toggle(page, 1, false)
+      for (const sheet of sizes) {
         await adjust(page, sheet)
         await settle(page)
         const [small, words, button, line] = await page.evaluate(() => {
           const range = document.createRange()
-          range.selectNodeContents(document.querySelector('.ubc-open')!)
-          return [document.querySelector('legend small')!, range, document.querySelector('.ubc-open')!, document.querySelector('fieldset fieldset')!].map((each) => each.getBoundingClientRect().toJSON() as DOMRect)
+          const day = document.querySelectorAll('fieldset fieldset')[1]!
+          range.selectNodeContents(day.querySelector('.ubc-open')!)
+          return [day.querySelector('legend small')!, range, day.querySelector('.ubc-open')!, day].map((each) => each.getBoundingClientRect().toJSON() as DOMRect)
         }) as [DOMRect, DOMRect, DOMRect, DOMRect]
         expect(words.top).toBeGreaterThanOrEqual(small.bottom - 2)
         expect(button.bottom).toBeGreaterThanOrEqual(words.bottom)
         expect(line.bottom).toBeGreaterThanOrEqual(button.bottom - 1)
         expect(await sideways(page)).toBe(0)
         // The first line of a long legend is part of the button too, and the day above it is not.
-        const at = (y: number) => page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)?.className, [line.left + 30, y] as const)
+        const at = async (y: number) => page.evaluate(([x, y]) => { scrollTo(0, y! - 200); return [...document.querySelectorAll('.ubc-open')].indexOf(document.elementFromPoint(x!, y! - scrollY)!) }, [line.left + 30, y] as const)
         await page.evaluate(() => scrollTo(0, 0))
-        const top = (await box(page.locator('fieldset fieldset'))).y
-        expect(await at(top + 9)).toBe('ubc-open')
-        expect(await at(top - 2)).not.toBe('ubc-open')
+        const top = (await box(day(page, 1))).y
+        expect(await at(top + 9)).toBe(1)
+        expect(await at(top - 10)).toBe(0) // on a laptop, 7 px between the two lines are a part of the lower one
       }
     }
+  })
+
+  test('the focus ring goes around the whole line, and is not over its words', async ({ page }) => {
+    test.setTimeout(60_000)
+    const html = question('days', group('Tuesday', choice('9:00 am', 'z')) + group('Monday the first day of the last week <small>12 free, 10:00 am to 12:45 pm, in the Buchanan building</small>', choice('10:15 am', 'a', ' checked')) + group('Friday 15 January <small>1 free</small>', choice('9:15 am', 'y')))
+    for (const width of [320, 1280]) {
+      await put(page, html, width)
+      await page.keyboard.press('Tab')
+      for (const [n, open] of [[1, true], [1, false], [2, false], [2, true]] as const) {
+        await toggle(page, n, open)
+        await page.keyboard.press('Shift')
+        for (const sheet of sizes) {
+          await adjust(page, `:root { --ubc-color-focus: rgb(255, 0, 0) } ${sheet}`)
+          await day(page, n).locator('.ubc-open').evaluate((el: HTMLElement) => { el.blur(); el.focus() })
+          await settle(page)
+          const [clip, line] = await day(page, n).evaluate((el) => {
+            const [legend, button] = [el.querySelector('legend')!, el.querySelector('.ubc-open')!].map((each) => each.getBoundingClientRect()) as [DOMRect, DOMRect]
+            const [x, y] = [Math.floor(legend.left + scrollX) - 6, Math.floor(legend.top + scrollY) - 6]
+            const at = { left: legend.left + scrollX - x, top: legend.top + scrollY - y, right: legend.right + scrollX - x, bottom: button.bottom + scrollY - y }
+            return [{ x, y, width: Math.ceil(at.right) + 6, height: Math.ceil(at.bottom) + 6 }, at] as const
+          })
+          const what = `${width}, ${n}, ${open}, ${sheet}`
+          const ring = await red(page, clip)
+          const [xs, ys] = [ring.map(([x]) => x), ring.map(([, y]) => y)]
+          const edges = [Math.min(...xs) - line.left, Math.min(...ys) - line.top, Math.max(...xs) + 1 - line.right, Math.max(...ys) + 1 - line.bottom]
+          for (const each of edges) expect(Math.abs(each), `${what}: ${edges}`).toBeLessThan(1.5)
+          const inside = ring.filter(([x, y]) => x > line.left + 6 && x < line.right - 7 && y > line.top + 6 && y < line.bottom - 7)
+          expect(inside.length, `${what}: over the words`).toBe(0)
+          // Both sides are there all the way down.
+          for (let y = Math.ceil(line.top) + 6; y < line.bottom - 7; y++) {
+            const row = ring.filter((each) => each[1] === y)
+            expect(row.some(([x]) => x < line.left + 4) && row.some(([x]) => x > line.right - 5), `${what}: a side at ${y}`).toBe(true)
+          }
+        }
+      }
+    }
+  })
+
+  test('the times on one line have one height, and there is room before the next day, with and without the script', async ({ page }) => {
+    const times = (n: number) => choice('10:15 am', `a${n}`) + choice('10:30 am', `b${n}`)
+    for (const script of [true, false])
+      for (const width of [390, 1280]) {
+        await put(page, question('days', group('Monday', times(1)) + group('Tuesday', times(2))), width, { script })
+        const [first, last] = await boxes(day(page, 0).locator('label')) as [DOMRect, DOMRect]
+        expect(last.height).toBe(first.height)
+        const next = await box(day(page, 1).locator('legend'))
+        expect(next.y - last.bottom, `${script}, ${width}`).toBeGreaterThan(script ? 14 : 24)
+      }
+  })
+
+  test('the line of a day says that its chosen time is gone, in the colour for what failed', async ({ page }) => {
+    await put(page, question('days', group('Monday', choice('10:15 am', 'a', ' checked')) + group('Tuesday', choice('11:00 am', 'b'))), 390)
+    const button = day(page, 0).locator('.ubc-open')
+    const before = await css(button, 'color')
+    await page.locator('ubc-choice').evaluate((el) => Object.assign(el, { unavailable: [{ value: 'a', why: 'Just taken' }] }))
+    await settle(page)
+    expect(await css(button, 'color')).toBe(await css(page.locator('.ubc-why'), 'color'))
+    expect(await css(button, 'color')).not.toBe(before)
   })
 
   test('no background covers the words of a line, also when it is open, has the mouse, or is in forced colours', async ({ page }) => {
@@ -173,7 +290,8 @@ test.describe('days', () => {
       for (const width of [390, 1280])
         for (const state of ['open', 'closed'] as const) {
           await page.emulateMedia({ forcedColors, colorScheme: 'light', reducedMotion: 'reduce' })
-          await put(page, question('days', group('Monday 11 January <small>2 free, 10:15 to 11:30 am</small>', choice('10:15 am', 'a', ' checked'), state, 'Chosen: 10:15 am')), width)
+          await put(page, question('days', group('Monday 11 January <small>2 free, 10:15 to 11:30 am</small>', choice('10:15 am', 'a', ' checked'))), width)
+          await toggle(page, 0, state === 'open')
           await page.locator('.ubc-open').hover()
           // Every background has the colour of the page, so a line looks the same without them, unless one is over a word.
           const same = '.ubc-open:hover, .ubc-open, legend { --ubc-color-surface: var(--ubc-color-page) } label { visibility: hidden }'
@@ -198,6 +316,19 @@ test.describe('days', () => {
     for (const { left } of times) expect(left).toBeGreaterThan(button.x + button.width + 20)
     expect(Math.abs(times[0]!.top - button.y)).toBeLessThan(1)
     for (const { width } of times) expect(width).toBeGreaterThanOrEqual(152)
+  })
+
+  test('the focus ring of a time beside the line is not cut off', async ({ page }) => {
+    await example(page, 'days', 1280)
+    await page.keyboard.press('Tab')
+    await adjust(page, ':root { --ubc-color-focus: rgb(255, 0, 0) }')
+    const label = day(page, 1).locator('label').first()
+    await label.locator('input').focus()
+    await settle(page)
+    const { x, y, width } = await box(label)
+    const scrolled = await page.evaluate(() => scrollY)
+    const ring = await red(page, { x, y: y + scrolled - 8, width, height: 8 })
+    expect(ring.length).toBeGreaterThan(width * 2.5)
   })
 
   test('with no button every day is open', async ({ page }) => {
@@ -230,8 +361,8 @@ test.describe('sheet', () => {
   })
 
   test('why a time is gone is below the time, not at the end of the line', async ({ page }) => {
-    for (const place of ['<small>Room 214</small> ', '']) {
-      await put(page, question('sheet', group('Monday', choice(`10:15 am ${place}<small class="ubc-why">Just taken</small>`, 'a', ' checked'))), 390)
+    for (const place of ['<small>Room 214</small>', '']) {
+      await put(page, question('sheet', group('Monday', choice(`10:15 am ${place}`, 'a', ' checked'))), 390, { gone: { a: 'Just taken' } })
       const [why, label] = [await box(page.locator('.ubc-why')), await box(page.locator('label'))]
       expect(why.x).toBeCloseTo(label.x + 50, 0)
       expect(why.y).toBeGreaterThan(label.y + 30)
@@ -242,11 +373,11 @@ test.describe('sheet', () => {
 for (const layout of layouts)
   test.describe(`every layout: ${layout}`, () => {
     test('long words at 320 px, with 200% text and the text spacing of WCAG 1.4.12: a choice grows, and nothing is cut', async ({ page }) => {
-      const words = 'Donnerstagnachmittagssprechstunde <small>Naturwissenschaftliches Institutsgebäude, Raum 214</small> <small class="ubc-why">Vor einem Augenblick vergeben</small>'
-      const html = question(layout, `<nav class="week"><a href="#">Vorherige</a> <strong>11. bis 15. Januar</strong> <a href="#">Nächste</a></nav>${group('Donnerstag, der vierzehnte Januar <small>3 frei</small>', choice(words, 'a') + choice('10:45 am', 'b', ' checked') + '<details open><summary>5 vergeben</summary><p>10:00, 10:15, 11:00, 11:30, 11:45 am</p></details>', layout === 'days' ? 'open' : undefined, layout === 'days' ? 'Chosen: 10:45 am' : '')}`)
+      const words = 'Donnerstagnachmittagssprechstunde <small>Naturwissenschaftliches Institutsgebäude, Raum 214</small>'
+      const html = question(layout, `<nav class="week"><a href="#">Vorherige</a> <strong>11. bis 15. Januar</strong> <a href="#">Nächste</a></nav>${group('Donnerstag, der vierzehnte Januar <small>3 frei</small>', choice(words, 'a') + choice('10:45 am', 'b', ' checked') + '<details open><summary>5 vergeben</summary><p>10:00, 10:15, 11:00, 11:30, 11:45 am</p></details>')}`)
       for (const width of [320, 1280]) {
-        await put(page, html, width)
-        for (const sheet of ['', ':root { font-size: 200% }', spacing, `:root { font-size: 200% } ${spacing}`]) {
+        await put(page, html, width, { gone: { a: 'Vor einem Augenblick vergeben' } })
+        for (const sheet of sizes) {
           await adjust(page, sheet)
           await settle(page)
           expect(await cut(page), `${width} ${sheet}`).toEqual([])
@@ -257,7 +388,7 @@ for (const layout of layouts)
 
     test('40 times fit 320 px, and none covers another', async ({ page }) => {
       const times = Array.from({ length: 40 }, (_, i) => choice(`${9 + Math.floor(i / 4)}:${String((i % 4) * 15).padStart(2, '0')} am <small>Room 214</small>`, `${i}`)).join('')
-      await put(page, question(layout, group('Monday', times, layout === 'days' ? 'open' : undefined)), 320)
+      await put(page, question(layout, group('Monday', times)), 320)
       for (const width of [320, 1280]) {
         await page.setViewportSize({ width, height: 640 })
         await settle(page)
@@ -289,13 +420,12 @@ for (const layout of layouts)
         test.setTimeout(90_000)
         await page.emulateMedia({ colorScheme })
         await example(page, layout, 1280)
-        await page.evaluate(() => {
-          const [, , , chosen, gone, off] = document.querySelectorAll<HTMLInputElement>('ubc-choice input')
-          for (const input of [chosen!, gone!]) { input.type = 'checkbox'; input.checked = true }
-          off!.disabled = true
-          for (const input of [gone!, off!]) input.parentElement!.insertAdjacentHTML('beforeend', '<small class="ubc-why">Just taken</small>')
-          const button = chosen!.closest('fieldset')!.querySelector('.ubc-open')
-          if (button) button.textContent = 'Chosen: 2:15 pm'
+        await page.locator('ubc-choice').evaluate((el) => {
+          el.setAttribute('kind', 'many')
+          const [, , , chosen, gone, off, other] = el.querySelectorAll<HTMLInputElement>('input')
+          for (const input of el.querySelectorAll('input')) input.type = 'checkbox'
+          for (const input of [chosen!, gone!, other!]) input.checked = true
+          Object.assign(el, { unavailable: [gone!, off!].map(({ value }) => ({ value, why: 'Just taken' })) })
         })
         for (const name of ['', ...themes]) {
           await adjust(page, name && read(`examples/themes/${name}.css`))
@@ -310,7 +440,7 @@ for (const layout of layouts)
       })
 
     test('a chosen time that is gone does not look chosen, and has an edge', async ({ page }) => {
-      await put(page, question(layout, group('Monday', choice('10:15 am', 'a', ' checked') + choice('10:30 am <small class="ubc-why">Just taken</small>', 'b').replaceAll('slot', 'other').replace('value', 'checked value'))))
+      await put(page, many(question(layout, group('Monday', choice('10:15 am', 'a', ' checked') + choice('10:30 am', 'b', ' checked')))), 1280, { gone: { b: 'Just taken' } })
       const [chosen, gone] = [page.locator('label').first(), page.locator('label').nth(1)]
       const bad = await css(gone, 'color')
       expect(bad).not.toBe(await css(chosen, 'color'))
@@ -331,8 +461,9 @@ for (const layout of layouts)
 
     test('forced colours show the chosen one', async ({ page }) => {
       await page.emulateMedia({ forcedColors: 'active' })
-      for (const why of ['', ' <small class="ubc-why">Just taken</small>']) {
-        await put(page, question(layout, group('Monday', choice('10:15 am', 'a') + choice(`10:30 am${why}`, 'b', ' checked'))))
+      for (const gone of [{}, { b: 'Just taken' }] as Record<string, string>[]) {
+        await put(page, question(layout, group('Monday', choice('10:15 am', 'a') + choice('10:30 am', 'b', ' checked'))), 1280, { gone })
+        expect(await css(page.locator('label').nth(1), 'border-top-style', '::after')).toBe(gone.b ? 'dashed' : 'solid')
         expect(await css(page.locator('label').nth(1), 'border-top-width', '::after')).toBe('4px')
         expect(await css(page.locator('label').first(), 'border-top-width', '::after')).not.toBe('4px')
       }
@@ -350,7 +481,7 @@ for (const layout of layouts)
     })
 
     test('each --ubc-choice value still works', async ({ page }) => {
-      await put(page, question(layout, group('Monday', choice('10:15 am', 'a') + choice('10:30 am', 'b') + choice('10:45 am', 'c', ' checked') + choice('11:00 am', 'd'), layout === 'days' ? 'open' : undefined)), 390)
+      await put(page, question(layout, group('Monday', choice('10:15 am', 'a') + choice('10:30 am', 'b') + choice('10:45 am', 'c', ' checked') + choice('11:00 am', 'd'))), 390)
       const [plain, chosen] = [page.locator('label').first(), page.locator('label').nth(2)]
       const space = async () => { const [a, , c] = await boxes(page.locator('label')); return layout === 'days' ? c!.top - a!.bottom : (await boxes(page.locator('label')))[3]!.top - a!.bottom }
       const wide = async () => parseFloat(await css(plain, 'padding-right'))
