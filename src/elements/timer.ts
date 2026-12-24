@@ -335,13 +335,14 @@ export class UbcTimer extends UbcElement {
       : page?.localName === 'ubc-app' && !page.querySelector(':scope > [slot="aside"]') && page.shadowRoot?.querySelector('[part="content"]')) || this.#below
     const root = document.documentElement
     const [strip, inner] = [this.#strip, this.#below.getBoundingClientRect()]
-    strip.className = 'strip'
-    strip.style.margin = ''
     const outer = area.getBoundingClientRect()
     const above = parseFloat(getComputedStyle(area).paddingTop)
     const [left, right] = [inner.left - outer.left, outer.right - inner.right]
+    // Where the strip starts with no margin, also while it stays at the top. A margin that goes for a moment would scroll the page in Safari.
+    const { marginTop, marginBottom } = getComputedStyle(strip)
+    const start = inner.top - parseFloat(marginBottom) - strip.getBoundingClientRect().height - parseFloat(marginTop)
     // With nothing above it, it goes up to the header.
-    const top = strip.getBoundingClientRect().top - outer.top - above < 1 ? above : 0
+    const top = start - outer.top - above < 1 ? above : 0
     strip.style.margin = `${-top}px ${-right}px 0.75rem ${-left}px`
     this.#inStrip.style.padding = `0 ${right}px 0 ${left}px`
     const height = strip.offsetHeight
