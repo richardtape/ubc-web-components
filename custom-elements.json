@@ -801,7 +801,7 @@
               "type": {
                 "text": "{ value: string; why: string }[]"
               },
-              "description": "The choices that are gone while the page is open. A choice that nobody chose is disabled and says why. A choice that\nthe person chose stays, says why, and is announced once. Give the whole list each time. An empty list makes all of them free again."
+              "description": "The choices that are gone while the page is open. A choice that nobody chose is disabled and says why. A choice that\nthe person chose stays, says why, and is announced once. Write `why` as a whole sentence that ends with a full stop,\nbecause other words can come after it. Give the whole list each time. An empty list makes all of them free again."
             }
           ],
           "events": [],
