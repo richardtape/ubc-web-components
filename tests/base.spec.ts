@@ -501,7 +501,7 @@ test('a build with no tsc says so', async ({ browserName }, info) => {
   test.skip(browserName !== 'chromium', 'it opens no page')
   const copy = info.outputPath('repository')
   await mkdir(join(copy, 'node_modules/@esbuild'), { recursive: true })
-  await cp(join(root, 'scripts/build.ts'), join(copy, 'scripts/build.ts'))
+  for (const folder of ['scripts', 'src']) await cp(join(root, folder), join(copy, folder), { recursive: true }) // the build imports from both
   await symlink(join(root, 'node_modules/esbuild'), join(copy, 'node_modules/esbuild'))
   const { status, stderr } = spawnSync(process.execPath, ['scripts/build.ts'], { cwd: copy, encoding: 'utf8' })
   expect(status).toBe(1)

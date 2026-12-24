@@ -21,7 +21,7 @@ app.use('/ui', express.static(assetsDir))
 | Choose; marked answers | `ubc-choice kind="one\|many\|rating"`. Marks: in the guide |
 | Write an answer | `ubc-writing name="…" max="500"` around `<label>` and `<textarea>` |
 
-`GUIDE.md` has a section on each. For another need, read `EXTRAS.md`.
+`GUIDE.md` has a section on each.
 
 Phone:
 ```html

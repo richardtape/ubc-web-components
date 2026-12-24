@@ -178,9 +178,24 @@ test('the built core loads a built extra, from its own folder and with its own v
   const server = await startClass({ routes })
   try {
     page.on('console', (message) => said.push(message.text()))
+    await page.addInitScript(() => {
+      const gone: string[] = []
+      Object.assign(window, { gone })
+      new MutationObserver((records) => {
+        for (const { removedNodes } of records) for (const node of removedNodes) if (node instanceof Element && node.id.startsWith('ubc-note-')) gone.push(node.id)
+      }).observe(document, { childList: true, subtree: true })
+    })
     await page.goto(server.url)
     await expect(page.locator('arts-why:defined')).toHaveCount(1)
     expect(asked.sort()).toEqual(['/static/set/theme.css', '/static/set/ubc.js?v=2', '/static/set/why.js?v=2'])
+    // The app moves the extra, with the ubc-writing and its note in it. The note would come back, but a person could be hearing it.
+    await expect(page.locator('arts-why ubc-writing [id^="ubc-note-"]')).toHaveCount(1)
+    await page.evaluate(() => {
+      const extra = document.querySelector('arts-why')!
+      extra.parentElement!.append(extra)
+      return new Promise(requestAnimationFrame)
+    })
+    expect(await page.evaluate(() => (window as unknown as { gone: string[] }).gone), 'the extra takes no note of another script').toEqual([])
 
     for (const name of ['a', 'c']) await page.locator(`#${name}`).fill('x'.repeat(60)) // too long, so each has a problem
     await page.getByRole('button', { name: 'Send' }).click()
