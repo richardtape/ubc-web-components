@@ -354,8 +354,11 @@ class Walk {
         const size = emOf(each.slice(13)) * place.size
         // After one move too many, no other counts: words between them could carry it on.
         if (this.back + size > farthest) this.isFull = true
-        if (this.isFull) { this.warnings.add(ignoredMove); continue }
-        if (size - this.x > this.edge) continue
+        if (this.isFull || size - this.x > this.edge) {
+          // Before the first sign, nobody sees a difference.
+          if (this.x) this.warnings.add(ignoredMove)
+          continue
+        }
         this.back += size
         this.moves.push({ right: this.x, size, undo: () => { node.classes = [] } })
         this.x -= size
