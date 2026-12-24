@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { copyFileSync, globSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { build, buildSync, type Plugin } from 'esbuild'
+import { extras } from '../src/extras.ts'
 
 const root = join(import.meta.dirname, '..')
 const dist = join(root, 'dist')
@@ -28,8 +29,8 @@ try {
   for (const config of [['-p', 'tsconfig.build.json'], ['-p', 'tsconfig.src.json']])
     execFileSync(join(root, 'node_modules/.bin/tsc'), [...config, '--outDir', fresh], { cwd: root, stdio: 'inherit' })
   // Each script of a page holds everything that it needs, so an old copy in a browser never asks for a file that is gone.
-  // To add one, write [its file in src/, its name in dist/]. The oldest browsers here are the ones that the README promises, or older.
-  for (const [from, to] of [['index', 'ubc']] as const)
+  // Each extra has one too: extras.ts has the list. The oldest browsers here are the ones that the README promises, or older.
+  for (const [from, to] of [['index', 'ubc'], ...[...new Set(Object.values(extras))].map((file) => [file, file])])
     await build({
       plugins: [smallStyles],
       entryPoints: [join(root, `src/${from}.ts`)], outfile: join(fresh, `${to}.js`), bundle: true, minify: true, format: 'esm', charset: 'utf8',

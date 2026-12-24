@@ -78,6 +78,8 @@ Layer 3: one element
   --ubc-stage-title-background | transparent | A band behind the question, from the top of the window to 2.5vh below the words. Use it with one column, and with a gap of 4vh or more.
   --ubc-stage-title-text | var(--ubc-color-text) | The words of the question.
   --ubc-stage-note-text | var(--ubc-color-muted) | The smaller line below the question.
+  --ubc-stage-side-width | 23% | The width of the column at the side of ubc-stage, as a part of the window. With a clock in it, the column is 33% until you set this.
+  --ubc-stage-side-background | var(--ubc-color-surface) | The background of that column.
   --ubc-stage-aside-align | space-between | Where the parts of the line at the bottom are. Use start to put them together.
   --ubc-join-panel-background | light-dark(var(--ubc-color-text), var(--ubc-color-page)) | The panel behind the words of join-picture, on ubc-stage.
   --ubc-join-panel-text | light-dark(var(--ubc-color-page), var(--ubc-color-text)) | The words on that panel.
@@ -607,6 +609,10 @@ An element sets these values for the elements inside it. Read them, and do not s
   :is(ubc-stage > [slot="aside"] :is(code, .join-code), ubc-stage > .join-code[slot="aside"]) { font: inherit; font-size: 1.5em; font-weight: var(--ubc-heading-weight, 800); letter-spacing: 0.06em; margin-inline-start: 0.1em }
   :is(ubc-app, ubc-stage) > [slot="aside"] .join-code code, :is(ubc-app, ubc-stage) > .join-code[slot="aside"] code { margin: 0; font: inherit }
   ubc-stage > :not([slot]):not(:has(~ :not([slot]))) { margin-block-end: 0 }
+
+  /* What is beside the question. A timer fills its place to the edges, so its words get their space here until it is defined. */
+  ubc-stage > [slot="side"], ubc-stage > [slot="side"] > :last-child { margin-block-end: 0 }
+  ubc-stage:defined > [slot="timer"]:not(:defined) { display: block; padding: 3vh 2vw }
 
   /* A table on a stage, alone or in a chart whose script did not load: large rows. In a row with a name and one more
      cell, that cell keeps a word whole up to its greatest width. A longer word breaks. The two widths together fit a

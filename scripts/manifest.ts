@@ -4,6 +4,7 @@
 import { globSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
+import { extras } from '../src/extras.ts'
 
 /** `fieldName` is the property of an attribute, and `attribute` is the attribute of a property. */
 export type Entry = { name: string; fieldName?: string; description?: string; type?: { text: string }; default?: string }
@@ -113,15 +114,19 @@ export async function makeManifest() {
     }
     return element
   })
-  const path = 'dist/ubc.js'
+  /** The script that defines an element: the core, or the one of an extra. */
+  const scriptOf = (tagName: string) => `dist/${extras[tagName] ?? 'ubc'}.js`
   return {
     schemaVersion: '1.0.0',
     readme: 'README.md',
-    // The page loads this one file, and it defines all the elements. It exports nothing to import.
-    modules: [{
-      kind: 'javascript-module', path, declarations: elements,
-      exports: elements.map(({ name, tagName }) => ({ kind: 'custom-element-definition', name: tagName, declaration: { name, module: path } })),
-    }],
+    // The page loads ubc.js, which defines most elements, and loads the script of an extra by itself. They export nothing to import.
+    modules: [...new Set(['dist/ubc.js', ...elements.map(({ tagName }) => scriptOf(tagName))])].map((path) => {
+      const own = elements.filter(({ tagName }) => scriptOf(tagName) === path)
+      return {
+        kind: 'javascript-module', path, declarations: own,
+        exports: own.map(({ name, tagName }) => ({ kind: 'custom-element-definition', name: tagName, declaration: { name, module: path } })),
+      }
+    }),
   }
 }
 
