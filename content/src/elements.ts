@@ -2,7 +2,8 @@
 // a file of their own, which loads with the first source. A page with only drawings of the server never asks for it.
 import { UbcElement, define } from '../../src/base.ts'
 import type { Draw, Kind, makeDraw, Renderer } from './draw.ts'
-import { faultOfLook, idOf, lookOf, numberOf } from './settings.ts'
+import { Place } from './numbers.ts'
+import { faultOfLook, lookOf, numberOf } from './settings.ts'
 import { blocks, mathsFont, shadowStyles } from './styles.ts'
 
 /** The build writes the names of the files here: draw.ts, each renderer, and the maths font. They stand beside content.js, wherever an app serves them. */
@@ -66,13 +67,6 @@ function holderOf(start: Element): Element | undefined {
   return
 }
 
-/** Whether the reader moved, or did something, since the page came or its address changed. Then no drawing that comes late moves the page. */
-let hasMoved = scrollY > 0
-for (const name of ['scroll', 'wheel', 'pointerdown', 'keydown']) addEventListener(name, ({ target }) => {
-  if (name !== 'scroll' || target === document) hasMoved = true // a box that scrolls, such as a chat, is not the page
-}, { capture: true, passive: true })
-addEventListener('hashchange', () => { hasMoved = false })
-
 const span = (name: string, ...inside: (string | Node)[]) => {
   const made = document.createElement('span')
   made.className = name
@@ -93,8 +87,7 @@ abstract class UbcDrawing extends UbcElement {
   #sizes = new ResizeObserver(() => this.#checkScroll())
   #boxes: HTMLElement[] = []
   #waitsForFont = false
-  /** The `id` that came from the number. Any other is the author's, and stays. */
-  #ownId = ''
+  #place = new Place(this, (message) => this.warn(message))
 
   constructor() {
     super()
@@ -103,6 +96,13 @@ abstract class UbcDrawing extends UbcElement {
     // A framework can change the text in place, so this looks at the characters too. An old drawing beside a new source is a wrong one.
     new MutationObserver(() => this.changed()).observe(this, { childList: true, characterData: true, subtree: true })
   }
+
+  override connectedCallback(): void {
+    super.connectedCallback()
+    this.#place.enter()
+  }
+
+  disconnectedCallback(): void { this.#place.leave() }
 
   /** The text to draw. A new one draws again. It is empty when the server made the drawing. */
   get source(): string { return this.firstElementChild ? '' : this.textContent ?? '' }
@@ -120,7 +120,8 @@ abstract class UbcDrawing extends UbcElement {
       this.#last++
       this.#show(false)
       this.#watch(this)
-      this.#link(numberOf(this.querySelector('.ubc-number')?.lastChild?.textContent))
+      const shown = numberOf(this.querySelector('.ubc-number')?.lastChild?.textContent)
+      this.#place.drawn(shown, shown === numberOf(this.getAttribute('number')))
       return
     }
     void this.#drawSource()
@@ -137,6 +138,10 @@ abstract class UbcDrawing extends UbcElement {
     const key = JSON.stringify([source, options])
     if (key === this.#key) return
     this.#key = key
+    // The number of the attribute counts now. The one of a \tag comes with the drawing.
+    const written = options.block ? numberOf(options.number) : ''
+    if (written) this.#place.set(written, true)
+    else this.#place.isSure = false
     this.#slot.classList.toggle('ubc-waiting', !this.#slot.hidden)
     const number = ++this.#last
     // An old drawing beside a new source looks like the answer to it. A short wait shows nothing, so nothing jumps.
@@ -150,8 +155,8 @@ abstract class UbcDrawing extends UbcElement {
     const result = number === this.#last ? await draw?.(kind, source, options) : undefined
     clearTimeout(slow)
     if (number !== this.#last) return // a newer source came
-    if (!result) return this.#sayNotLoaded(kind, options.block, numberOf(options.number))
-    const { html, ok, message, warnings, isLate, number: shown } = result
+    if (!result) return this.#sayNotLoaded(kind, options.block, written)
+    const { html, ok, message, warnings, isLate, number: shown = '' } = result
     if (isLate) this.#key = '' // so it tries again when it is connected again, or gets its source again
     for (const each of warnings) this.warn(each)
     // The rules are there before the drawing, so nothing jumps.
@@ -161,7 +166,7 @@ abstract class UbcDrawing extends UbcElement {
     this.#put(html)
     this.#show(true)
     this.#watch(this.#drawn)
-    this.#link(shown)
+    this.#place.drawn(shown, !!written)
     this.send('ubc-drawn', ok ? { ok } : { ok, message })
     this.send('ubc-refit', null)
   }
@@ -177,28 +182,9 @@ abstract class UbcDrawing extends UbcElement {
     word.lang = 'en'
     this.#drawn.replaceChildren(isBlock ? span('ubc-equation', ...(number ? [span('ubc-number', word, number)] : []), words) : words)
     this.#drawn.hidden = false
-    if (isBlock) this.#link(number)
+    this.#place.drawn(number, true)
     this.send('ubc-drawn', { ok: false, message })
     this.send('ubc-refit', null)
-  }
-
-  /** Makes a place to link to from the number of the equation. The first element with a number has it. */
-  #link(number: string | undefined): void {
-    let id = idOf(number)
-    if (this.id && this.id !== this.#ownId && this.id !== id) return
-    const first = id && (this.getRootNode() as Document).getElementById?.(id)
-    if (first && first !== this) {
-      this.warn(`has the number ${number}, but id="${id}" is there already. So a link does not find this one.`)
-      id = ''
-    }
-    this.#ownId = id
-    if (id === this.id) return
-    if (!id) return this.removeAttribute('id')
-    this.id = id
-    // The browser looked for this id before it was there. `URL` writes it as the address does.
-    if (hasMoved || new URL(`#${id}`, location.href).hash !== location.hash || document.getElementById(id) !== this) return
-    hasMoved = true
-    this.scrollIntoView()
   }
 
   #isHeld(): boolean {

@@ -2,7 +2,7 @@
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { isOn, makeDraw, ownOf, type Draw, type Kind, type Options, type Renderer, type Result } from './draw.ts'
-import { faultOfLook, idOf, lookOf, numberOf, type Look } from './settings.ts'
+import { faultOfLook, faultOfNumber, idOf, lookOf, numberOf, type Look } from './settings.ts'
 import { clean, escape, longestName, longestWords, partsOf, textOf, unescape } from './safe.ts'
 
 export type { Draw, Kind, Look, Options, Result }
@@ -32,6 +32,9 @@ function warn(kind: Kind, warnings: string[]): void {
   }
 }
 
+/** The `id` of an equation, and the mark that says that we made it. src/numbers.ts reads both. */
+const idAttributes = (number: string) => ` id="${escape(idOf(number))}" data-ubc-id="${escape(idOf(number))}"`
+
 type Settings = Options & { look?: Look }
 async function element(kind: Kind, source: string, options: Settings | undefined, names: (keyof Settings)[]): Promise<string> {
   const own = ownOf(options)
@@ -45,7 +48,7 @@ async function element(kind: Kind, source: string, options: Settings | undefined
       : clean(own[name], name === 'name' ? longestName : longestWords)
     return words ? ` ${name}="${escape(words)}"` : ''
   })
-  return `<ubc-${kind}${settings.join('')}${number ? ` id="${escape(idOf(number))}"` : ''}>${html}</ubc-${kind}>`
+  return `<ubc-${kind}${settings.join('')}${number ? idAttributes(number) : ''}>${html}</ubc-${kind}>`
 }
 
 /** Maths in LaTeX, as HTML. Put it in the page as it is. With `number: '2.2'`, a link to `#equation-2.2` finds it. Use each number once on a page. */
@@ -69,8 +72,11 @@ export async function drawIn(html: string): Promise<string> {
   const done: string[] = []
   let at = 0
   let parts = 0
-  /** The places to link to that the text has already. An id is there once. */
-  const ids = new Set([...text.matchAll(/ id="(equation-[^"<>]*)"/g)].map(([, id = '']) => unescape(id)))
+  /** The ids that the text has already. They stay. */
+  const ids = new Set<string>()
+  const findIds = (html: string) => { for (const [, id = ''] of html.matchAll(/ id="(equation-[^"<>]*)"/g)) ids.add(unescape(id)) }
+  /** The equations that need an id, and the place in `done` for it. */
+  const places: { number: string; isWritten: boolean; at: number }[] = []
   for (const found of text.matchAll(elements)) {
     const [all, name, attributes = '', source = ''] = found
     if (!source.trim()) continue
@@ -85,21 +91,29 @@ export async function drawIn(html: string): Promise<string> {
       name: settings.get('name') ?? '', describe: settings.get('describe') ?? '', brief: isOn(settings.get('brief') ?? false), block: isBlock, number: settings.get('number') ?? '',
     })
     let written = attributes
+    const before = text.slice(at, found.index)
+    findIds(before)
     if (kind === 'formula') {
       const look = lookOf(settings.get('look'))
       if (look) written = written.replace(/ look="[^"]*"/, ` look="${look}"`)
       warnings.push(...[faultOfLook(settings.get('look'), isBlock)].filter(Boolean))
-      const id = idOf(number)
-      if (id && !settings.has('id')) {
-        if (ids.has(id)) warnings.push(`has the number ${number}, but id="${id}" is there already. So a link does not find this one.`)
-        else written += ` id="${escape(id)}"`
-        ids.add(id)
-      }
+      // An element that was in a page can have an id of ours from there.
+      const isOurs = settings.has('id') && settings.get('id') === settings.get('data-ubc-id')
+      if (isOurs) written = written.replace(/ (?:id|data-ubc-id)="[^"]*"/g, '')
+      else findIds(attributes)
+      if (number && (isOurs || !settings.has('id'))) places.push({ number, isWritten: !!numberOf(settings.get('number')), at: done.length + 2 })
     }
     warn(kind, warnings)
     parts += partsOf(drawing)
-    done.push(text.slice(at, found.index), `<ubc-${kind}${written}>`, drawing, `</ubc-${kind}>`)
+    done.push(before, `<ubc-${kind}${written}`, '', '>', drawing, `</ubc-${kind}>`)
     at = found.index + all.length
+  }
+  findIds(text.slice(at))
+  // The same rule as in src/numbers.ts: the attribute `number` before a \tag, then the first.
+  for (const { number, at } of places.sort((a, b) => Number(b.isWritten) - Number(a.isWritten))) {
+    if (ids.has(idOf(number))) warn('formula', [faultOfNumber(number)])
+    else done[at] = idAttributes(number)
+    ids.add(idOf(number))
   }
   return done.join('') + text.slice(at)
 }

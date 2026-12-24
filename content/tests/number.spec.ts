@@ -12,6 +12,9 @@ type Drawn = HTMLElement & { source: string }
 const numbered = (number: string, inside: string) => `<span class="ubc-equation"><span class="ubc-number"><span class="ubc-word" lang="en">Equation </span>${number}</span>${inside}</span>`
 const line = (math: string) => `<span class="ubc-scroll"><span class="ubc-line">${math}</span></span>`
 const x = line('<math display="block"><mrow><mtext>x</mtext></mrow></math>')
+/** An `id` that we made has a mark, so a clone and a saved page know it as ours. */
+const made = (number: string) => ` id="equation-${number}" data-ubc-id="equation-${number}"`
+const f = (number: string, source = 'x', more = '') => `<ubc-formula block number="${number}"${more}>${source}</ubc-formula>`
 const tall = '<p class="tall">Words</p>'.repeat(60)
 
 /** What each shadow root shows, as HTML. */
@@ -29,7 +32,7 @@ test.describe('on a server', () => {
   test.afterEach(() => { console.warn = warn })
 
   test('formula writes the id, the number, the look and the HTML of an equation', async () => {
-    expect(await formula('x', { block: true, number: '2.2', look: 'board' })).toBe(`<ubc-formula block="" number="2.2" look="board" id="equation-2.2">${numbered('2.2', x)}</ubc-formula>`)
+    expect(await formula('x', { block: true, number: '2.2', look: 'board' })).toBe(`<ubc-formula block="" number="2.2" look="board"${made('2.2')}>${numbered('2.2', x)}</ubc-formula>`)
     expect(await formula('x', { block: true })).toBe(`<ubc-formula block=""><span class="ubc-equation">${x}</span></ubc-formula>`)
     expect(await formula('x')).toBe('<ubc-formula><math><mrow><mtext>x</mtext></mrow></math></ubc-formula>')
     expect(said).toEqual([])
@@ -54,7 +57,7 @@ test.describe('on a server', () => {
     const tagged = await draw('formula', '!tagged 2.2', { block: true })
     expect(tagged.html).toBe(numbered('2.2', line('<math><mi>t</mi></math>')))
     expect(tagged.number).toBe('2.2')
-    expect(await formula('!tagged 2.2', { block: true })).toBe(`<ubc-formula block="" id="equation-2.2">${tagged.html}</ubc-formula>`)
+    expect(await formula('!tagged 2.2', { block: true })).toBe(`<ubc-formula block=""${made('2.2')}>${tagged.html}</ubc-formula>`)
     expect(await draw('formula', '!tagged 9', { block: true, number: '2.2' })).toEqual(tagged)
     expect((await draw('formula', '!bad-tagged 2.2', { block: true })).number).toBe('2.2')
   })
@@ -104,9 +107,9 @@ test.describe('on a server', () => {
   })
 
   test('drawIn keeps the number and the look, and writes the number and the id', async () => {
-    expect(await drawIn('<p>a</p><ubc-formula block number="2.2" look="board">x</ubc-formula>')).toBe(`<p>a</p><ubc-formula block number="2.2" look="board" id="equation-2.2">${numbered('2.2', x)}</ubc-formula>`)
+    expect(await drawIn('<p>a</p><ubc-formula block number="2.2" look="board">x</ubc-formula>')).toBe(`<p>a</p><ubc-formula block number="2.2" look="board"${made('2.2')}>${numbered('2.2', x)}</ubc-formula>`)
     expect(await drawIn('<ubc-formula block look="Board " id="mine" number="2.2">x</ubc-formula>')).toMatch(/^<ubc-formula block look="board" id="mine" number="2.2"><span/)
-    expect(await drawIn('<ubc-formula block>!tagged 7</ubc-formula>')).toMatch(/^<ubc-formula block id="equation-7"><span/)
+    expect(await drawIn('<ubc-formula block>!tagged 7</ubc-formula>')).toMatch(/^<ubc-formula block id="equation-7" data-ubc-id="equation-7"><span/)
     expect(await drawIn('<ubc-formula number="7">x</ubc-formula>')).toMatch(/^<ubc-formula number="7"><math/)
     const once = await drawIn('<ubc-formula block number="2.2">x</ubc-formula>')
     expect(await drawIn(once)).toBe(once)
@@ -114,9 +117,28 @@ test.describe('on a server', () => {
 
   test('drawIn gives an id once in a text, and warns', async () => {
     const one = '<ubc-formula block number="4.4">x</ubc-formula>'
-    expect((await drawIn(one + one)).match(/id="equation-4.4"/g)).toHaveLength(1)
+    expect((await drawIn(one + one)).match(/ id="equation-4.4"/g)).toHaveLength(1)
     expect(said).toEqual([expect.stringMatching(/4\.4/)])
-    expect((await drawIn(`${one}<h2 id="equation-4.4">b</h2>`)).match(/id="equation-4.4"/g)).toHaveLength(1)
+    expect((await drawIn(`${one}<h2 id="equation-4.4">b</h2>`)).match(/ id="equation-4.4"/g)).toHaveLength(1)
+  })
+
+  test('drawIn looks at all numbers first: the attribute, then the first, and an id of the author stays', async () => {
+    const idsIn = async (html: string) => [...(await drawIn(html)).matchAll(/<(?:ubc-formula|h2)([^>]*)>/g)].map(([, all = '']) => / id="([^"]*)"/.exec(all)?.[1] ?? '')
+    const tagged = '<ubc-formula block>!tagged 1</ubc-formula>'
+    expect(await idsIn(tagged + f('1') + f('1'))).toEqual(['', 'equation-1', ''])
+    expect(await idsIn(tagged + tagged)).toEqual(['equation-1', ''])
+    expect(await idsIn(`<ubc-formula number="1">x</ubc-formula>${f('&lt;b&gt;')}${tagged}`)).toEqual(['', '', 'equation-1'])
+    expect(await idsIn(f('1') + f('2', 'x', ' id="equation-1"') + '<h2 id="equation-3">a</h2>' + f('3'))).toEqual(['', 'equation-1', 'equation-3', ''])
+    // It was in a page, and has an id of ours from there.
+    expect(await idsIn(f('2', 'x', made('1')) + f('1'))).toEqual(['equation-2', 'equation-1'])
+    const once = await drawIn(f('1'))
+    expect(await idsIn(f('1') + once)).toEqual(['', 'equation-1'])
+  })
+
+  test('an element that stays as source holds no id', async () => {
+    const many = '<ubc-diagram name="n">!raw ' + '&lt;b&gt;a&lt;/b&gt;'.repeat(700) + '</ubc-diagram>'
+    const html = await drawIn(many.repeat(31) + f('1'))
+    expect(html.endsWith(f('1'))).toBe(true)
   })
 
   test('drawIn warns about a wrong look', async () => {
@@ -134,7 +156,7 @@ test.describe('on a server', () => {
 test('the browser makes the HTML of the server, and the element gets the id', async ({ page }) => {
   const { said } = await open(page, `<ubc-formula block number="2.2">x</ubc-formula><ubc-formula block>!tagged 2.3</ubc-formula><ubc-formula block number="2.4">!bad</ubc-formula><ubc-formula block id="mine" number="2.5">x</ubc-formula><ubc-formula block>x</ubc-formula>`)
   await allDrawn(page, 5)
-  expect(await ids(page)).toEqual(['equation-2.2', 'equation-2.3', 'equation-2.4', 'mine', null])
+  await expect.poll(() => ids(page)).toEqual(['equation-2.2', 'equation-2.3', 'equation-2.4', 'mine', null])
   const { html: wrong } = await draw('formula', '!bad', { block: true, number: '2.4' })
   expect(await drawn(page)).toEqual([numbered('2.2', x), numbered('2.3', line('<math><mi>t</mi></math>')), wrong, numbered('2.5', x), `<span class="ubc-equation">${x}</span>`])
   expect(said).toEqual([])
@@ -143,14 +165,14 @@ test('the browser makes the HTML of the server, and the element gets the id', as
 test('the second element with a number gets no id, and warns', async ({ page }) => {
   const { said } = await open(page, `<h2 id="equation-1">One</h2>${'<ubc-formula block number="2.2">x</ubc-formula>'.repeat(2)}<ubc-formula block>!tagged 1</ubc-formula>`)
   await allDrawn(page, 3)
-  expect(await ids(page)).toEqual(['equation-2.2', null, null])
+  await expect.poll(() => ids(page)).toEqual(['equation-2.2', null, null])
   expect(said).toEqual([expect.stringContaining('equation-2.2'), expect.stringContaining('equation-1')])
 })
 
 test('the same from the server: the second loses its id, and warns', async ({ page }) => {
   const { said } = await open(page, (await formula('x', { block: true, number: '2.2' })).repeat(2))
   await expect.poll(() => said.length).toBe(1)
-  expect(await ids(page)).toEqual(['equation-2.2', null])
+  await expect.poll(() => ids(page)).toEqual(['equation-2.2', null])
   await expect(page.locator('math')).toHaveCount(2)
 })
 
@@ -168,7 +190,7 @@ test('a wrong number or look, or one without block, warns in the page', async ({
   const { said } = await open(page, `<ubc-formula block number="&lt;b&gt;">x</ubc-formula><ubc-formula block number="1234567890123">x</ubc-formula><ubc-formula number="2.2">x</ubc-formula><ubc-formula look="board">x</ubc-formula><ubc-formula block look="center">x</ubc-formula>`)
   await allDrawn(page, 5)
   await expect(page.locator('.ubc-number, b')).toHaveCount(0)
-  expect(await ids(page)).toEqual([null, null, null, null, null])
+  await expect.poll(() => ids(page)).toEqual([null, null, null, null, null])
   expect(said.filter((each) => each.includes('cannot show'))).toHaveLength(2)
   expect(said.filter((each) => each.includes('but no block'))).toHaveLength(2)
   expect(said.filter((each) => each.includes('lines, textbook or board'))).toHaveLength(1)
@@ -226,8 +248,8 @@ for (const from of ['server', 'browser']) test(`a box that scrolls has the name 
 test('when the part that draws does not load, the number and the id are there', async ({ page }) => {
   await open(page, '<ubc-formula block number="2.2">x</ubc-formula>', { block: /\/draw-/ })
   await expect(page.locator('.ubc-equation > .ubc-number + .ubc-problem')).toBeVisible()
-  await expect(page.locator('.ubc-number')).toHaveText('Equation 2.2')
-  expect(await ids(page)).toEqual(['equation-2.2'])
+  expect(await drawn(page)).toEqual([numbered('2.2', '<span class="ubc-problem" lang="en">We could not read this maths. The part that draws it did not load. Here is what was written: </span>')])
+  await expect.poll(() => ids(page)).toEqual(['equation-2.2'])
 })
 
 // ---- The address asks for an equation
@@ -285,10 +307,132 @@ test('it goes there once, and an address of something else moves nothing', async
 })
 
 test('a link that a reader follows before the drawing is there works too', async ({ page }) => {
-  await open(page, `<a href="#equation-2.2">equation 2.2</a>${tall}<ubc-formula block number="2.2">!slow 1500 x</ubc-formula>${tall}`)
+  await open(page, `<a href="#equation-2.2">equation 2.2</a>${tall}<div id="late"></div>${tall}`)
   await page.locator('a').click()
   expect(await page.evaluate(() => scrollY)).toBe(0)
+  await page.locator('#late').evaluate((late) => { late.innerHTML = '<ubc-formula block>!tagged 2.2</ubc-formula>' })
   await expect.poll(() => top(page)).toBeLessThan(30)
+})
+
+test('an address with codes for its letters is the same address', async ({ page }) => {
+  await open(page, `${tall}<ubc-formula block number="2.2">!slow 700 x</ubc-formula>${tall}`, { hash: '#%65quation-2%2E2' })
+  await expect.poll(() => top(page)).toBeLessThan(30)
+})
+
+for (const hasMoved of [false, true]) test(`when the id goes from a \\tag to the reading, the page follows once${hasMoved ? ', but not after the reader did something' : ''}`, async ({ page }) => {
+  await open(page, `<div id="early"></div>${tall}<ubc-formula block>!tagged 2.2</ubc-formula>${tall}<div id="late"></div>${tall}`, { hash: '#equation-2.2' })
+  await expect.poll(() => top(page)).toBeLessThan(30)
+  await page.waitForTimeout(100)
+  const before = await page.evaluate(() => scrollY)
+  if (hasMoved) await page.keyboard.press('a')
+  await page.locator('#late').evaluate((late, html) => { late.innerHTML = html }, f('2.2'))
+  await expect.poll(() => ids(page)).toEqual([null, 'equation-2.2'])
+  await page.waitForTimeout(100)
+  const after = await page.evaluate(() => scrollY)
+  if (hasMoved) return expect(after).toBe(before)
+  expect(Math.abs(await top(page))).toBeLessThan(30)
+  await page.locator('#early').evaluate((early, html) => { early.style.position = 'absolute'; early.innerHTML = html }, f('2.2'))
+  await expect.poll(() => ids(page)).toEqual(['equation-2.2', null, null])
+  await page.waitForTimeout(100)
+  expect(await page.evaluate(() => scrollY)).toBe(after)
+})
+
+test('back and forward leave the reader where the browser puts them', async ({ page }) => {
+  await open(page, `<a href="#equation-2.2">equation 2.2</a>${tall}${f('2.2')}${tall}`)
+  await expect.poll(() => ids(page)).toEqual(['equation-2.2'])
+  await page.locator('a').click()
+  await expect.poll(() => top(page)).toBeLessThan(30)
+  await page.evaluate(() => scrollBy(0, 300))
+  await page.waitForTimeout(100)
+  await page.evaluate(() => history.back())
+  await expect.poll(() => page.evaluate(() => location.hash)).toBe('')
+  await page.waitForTimeout(200)
+  await page.evaluate(() => history.forward())
+  await expect.poll(() => page.evaluate(() => location.hash)).toBe('#equation-2.2')
+  await page.waitForTimeout(200)
+  const place = await page.evaluate(() => scrollY)
+  for (const number of ['3', '2.2']) {
+    await page.locator('ubc-formula').evaluate((element, number) => element.setAttribute('number', number), number)
+    await expect.poll(() => ids(page)).toEqual([`equation-${number}`])
+  }
+  await page.waitForTimeout(100)
+  expect(await page.evaluate(() => scrollY)).toBe(place)
+})
+
+// ---- A page that changes: all ids are decided together
+
+type Change = (all: Drawn[], main: HTMLElement) => unknown
+const changes: Record<string, { body: string; change: Change; want: (string | null)[]; warns?: number }> = {
+  'three get the next number': { body: f('1') + f('2') + f('3'), change: (all) => all.forEach((each, i) => each.setAttribute('number', `${i + 2}`)), want: ['equation-2', 'equation-3', 'equation-4'] },
+  'three \\tags get the next number': { body: ['1', '2', '3'].map((n) => `<ubc-formula block>!tagged ${n}</ubc-formula>`).join(''), change: (all) => all.forEach((each, i) => { each.source = `!tagged ${i + 2}` }), want: ['equation-2', 'equation-3', 'equation-4'] },
+  'two change places': { body: f('1') + f('2'), change: (all) => all.forEach((each, i) => each.setAttribute('number', `${2 - i}`)), want: ['equation-2', 'equation-1'] },
+  'a clone gets a new number': { body: f('1'), change: ([one], main) => { const two = one!.cloneNode(true) as Drawn; two.setAttribute('number', '2'); main.append(two) }, want: ['equation-1', 'equation-2'] },
+  'a clone has the same number': { body: f('1'), change: ([one], main) => main.append(one!.cloneNode(true)), want: ['equation-1', null], warns: 1 },
+  'a clone gets no number': { body: f('1'), change: ([one], main) => { const two = one!.cloneNode(true) as Drawn; two.removeAttribute('number'); main.append(two) }, want: ['equation-1', null] },
+  'one goes out, another takes its number, and it comes back': { body: f('1'), change: async ([one], main) => {
+    one!.remove()
+    main.innerHTML = '<ubc-formula block number="1">x</ubc-formula>'
+    await new Promise((done) => setTimeout(done, 200))
+    main.append(one!)
+  }, want: ['equation-1', null], warns: 1 },
+  'one moves to the end': { body: f('1') + f('2'), change: ([one], main) => main.append(one!), want: ['equation-2', 'equation-1'] },
+  'the first of two goes': { body: f('1') + f('1'), change: ([one]) => one!.remove(), want: ['equation-1'], warns: 1 },
+  'the new one comes before the old one goes': { body: f('1'), change: async ([one]) => {
+    one!.insertAdjacentHTML('beforebegin', '<ubc-formula block number="1">x</ubc-formula>')
+    await new Promise((done) => setTimeout(done, 200))
+    one!.remove()
+  }, want: ['equation-1'], warns: 1 },
+  'an id of the author stays when the number changes': { body: f('1', 'x', ' id="equation-1"') + f('1'), change: ([one]) => one!.setAttribute('number', '2'), want: ['equation-1', null], warns: 1 },
+  'an app writes its own id': { body: f('1'), change: ([one]) => { one!.id = 'mine'; one!.setAttribute('number', '2') }, want: ['mine'] },
+  'a \\tag comes first, then the attribute': { body: `<ubc-formula block>!tagged 1</ubc-formula>${f('1')}`, change: () => {}, want: [null, 'equation-1'], warns: 1 },
+  'the first one is slow': { body: f('1', '!slow 300 x') + f('1'), change: () => {}, want: ['equation-1', null], warns: 1 },
+}
+for (const [what, { body, change, want, warns = 0 }] of Object.entries(changes)) test(`ids: ${what}`, async ({ page }) => {
+  const { said } = await open(page, body)
+  await page.waitForTimeout(250)
+  await page.evaluate(`(${change})([...document.querySelectorAll('ubc-formula')], document.querySelector('main'))`)
+  await expect.poll(() => ids(page)).toEqual(want)
+  await page.waitForTimeout(400)
+  expect(await ids(page)).toEqual(want)
+  expect(said.filter((each) => each.includes('is there already'))).toHaveLength(warns)
+  expect(said).toHaveLength(warns)
+})
+
+test('ids: a clone of a drawing of the server gets another number', async ({ page }) => {
+  await open(page, await formula('x', { block: true, number: '1' }))
+  await page.locator('ubc-formula').evaluate((one) => {
+    const two = one.cloneNode() as Drawn
+    two.setAttribute('number', '2')
+    two.textContent = 'x'
+    one.after(two)
+  })
+  await expect.poll(() => ids(page)).toEqual(['equation-1', 'equation-2'])
+})
+
+test('ids: 1,000 elements decide once', async ({ page }) => {
+  await open(page, '')
+  const { count, time, all } = await page.evaluate(async (html) => {
+    let count = 0
+    let time = 0
+    const find = document.querySelectorAll
+    document.querySelectorAll = function (this: Document, names: string) {
+      if (names.includes('equation-')) {
+        count++
+        const start = performance.now()
+        queueMicrotask(() => { time += performance.now() - start }) // all of one decision, because it is one step
+      }
+      return find.call(this, names)
+    } as typeof find
+    const main = document.querySelector('main')!
+    main.innerHTML = html
+    while (main.querySelectorAll('[id]').length < 1000) await new Promise((done) => setTimeout(done, 20))
+    await new Promise((done) => setTimeout(done, 500))
+    return { count, time, all: main.lastElementChild!.id }
+  }, Array.from({ length: 1000 }, (_, i) => f(`${i + 1}`)).join(''))
+  test.info().annotations.push({ type: 'time', description: `${time} ms` })
+  console.log(`1,000 numbers: ${count} decision, ${time.toFixed(1)} ms`)
+  expect([count, all]).toEqual([1, 'equation-1000'])
+  expect(time).toBeLessThan(200)
 })
 
 test('the address with a broken code, and an id that another element has, move nothing', async ({ page }) => {

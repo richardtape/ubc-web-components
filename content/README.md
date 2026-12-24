@@ -72,7 +72,10 @@ A drawing in which nobody sees anything gives "There is nothing to draw."
 
 - The number is the attribute `number`, or the `number` that the renderer returns for a `\tag`. It can stand beside a `mistake` too. The attribute wins.
 - A number has at most 12 letters and digits, with `.`, `-` and `′` after the first one. Any other shows nothing, and warns.
-- `formula()`, `drawIn` and the element write `id="equation-2.2"`. An `id` of the author stays. The second equation with the same number gets none, and warns. `formula()` knows only its own equation, so there the element finds it.
+- `formula()`, `drawIn` and the element write `id="equation-2.2"`, and `data-ubc-id` with the same words beside it. That mark says that we made the `id`. An `id` with no mark is the author's: it stays, and no other equation gets it.
+- Two equations can have one number. The one with the attribute `number` gets the `id` before one with a `\tag`, and then the first in the page. The other one gets none, and warns. `src/numbers.ts` decides this again after each change of the page.
+- `formula()` knows only its own equation, and `drawIn` only its own text. So the HTML of two calls can have the same `id` twice. In the page, the element takes the second one away. With no script it stays, and a link goes to the first. Give each equation of a page its own number.
+- When the address asks for an equation that the browser draws later, the page goes to it, unless the reader moved. An app that changes the address with `history.pushState` scrolls by itself, because the browser tells nobody.
 - `draw` does not know the look. Only the styles read it.
 
 ## The maths font

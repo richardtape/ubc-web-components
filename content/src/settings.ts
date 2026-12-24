@@ -6,8 +6,10 @@ const looks: readonly string[] = ['lines', 'textbook', 'board'] satisfies Look[]
 
 const text = (value: unknown) => (typeof value === 'string' || Number.isFinite(value) ? String(value).trim() : '')
 
-/** Letters that nobody can see, or that a browser draws over the letter before: Arabic, Thai, Lao and Korean. */
-const odd = /[\p{Default_Ignorable_Code_Point}\u0e33\u0eb3\u1160-\u11ff\ufe70\ufe72\ufe74\ufe76\ufe78\ufe7a\ufe7c\ufe7e]/u
+/** Letters that a browser draws over or under the letter before: Arabic, Thai, Lao and Korean. safe.ts reads them too. */
+export const lettersOverOthers = '\\u0e33\\u0eb3\\u1160-\\u11ff\\ufe70\\ufe72\\ufe74\\ufe76\\ufe78\\ufe7a\\ufe7c\\ufe7e'
+/** Those, and letters that nobody can see. */
+const odd = new RegExp(`[\\p{Default_Ignorable_Code_Point}${lettersOverOthers}]`, 'u')
 
 /** The number of an equation, or '' for anything that is not one. A student or a model can write it, in a `\tag`. So it has only letters, digits, `.`, `-` and `′`. */
 export function numberOf(value: unknown): string {
@@ -17,6 +19,8 @@ export function numberOf(value: unknown): string {
 
 /** The `id` of the element with this number, and '' with no number. */
 export const idOf = (number: string | undefined): string => (number ? `equation-${number}` : '')
+/** What the author should know when another part of the page has the `id`. */
+export const faultOfNumber = (number: string): string => `has the number ${number}, but id="${idOf(number)}" is there already. So a link does not find this one.`
 
 /** The exact name of a look, or ''. The styles know only the exact name. */
 export function lookOf(value: unknown): Look | '' {

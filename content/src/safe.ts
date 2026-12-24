@@ -4,6 +4,7 @@
 // through `escape`. The second is `notAllowed`: it reads the finished HTML of a renderer, and `draw` shows the source when it finds
 // anything. After any change here, a reviewer who did not write it must try to break it.
 
+import { lettersOverOthers } from './settings.ts'
 export { numberOf } from './settings.ts'
 
 export type Kind = 'formula' | 'molecule' | 'diagram'
@@ -40,7 +41,7 @@ const harmful = /[\0-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u061c\u200e\u200f\u202a-\u20
 const tagLetters = /(\u{1f3f4}[\u{e0030}-\u{e0039}\u{e0061}-\u{e007a}]{3,6}\u{e007f})|[\u{e0000}-\u{e007f}]/gu
 const unseen = '\\p{Cf}\\p{Default_Ignorable_Code_Point}\\u2800'
 /** Unicode calls all but the first ones letters, but a browser draws them over or under the letter before: Arabic, Thai, Lao and Korean. */
-const accent = '\\p{M}\\u0e33\\u0eb3\\u1160-\\u11ff\\ufe70\\ufe72\\ufe74\\ufe76\\ufe78\\ufe7a\\ufe7c\\ufe7e'
+const accent = `\\p{M}${lettersOverOthers}`
 /** Accents, and what nobody can see between them. An invisible one, such as the mark that chooses the form of an emoji, does not count. */
 const pile = new RegExp(`[${accent}][${accent}${unseen}]*`, 'gu')
 const hasInk = new RegExp(`(?![${unseen}])[${accent}]`, 'u')
