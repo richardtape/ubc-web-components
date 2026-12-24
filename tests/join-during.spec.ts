@@ -41,9 +41,14 @@ const expectApart = async (page: Page, what: string) => {
     return { question: of(document.querySelector('h1')!), chart: of(document.querySelector('ubc-chart')!), picture: of(document.querySelector('.join > svg')!), address: lines('.join-address'), code: lines('.join-code') }
   })
   const all = Object.entries(boxes)
-  const over = all.flatMap(([a, one], i) => all.slice(i + 1).filter(([, two]) => one.left < two.right - 1 && two.left < one.right - 1 && one.top < two.bottom - 1 && two.top < one.bottom - 1).map(([b]) => `${a} and ${b}`))
-  // The box of the letters is taller than the letters, so two lines of words can touch.
-  expect(over.filter((each) => each !== 'address and code'), what).toEqual([])
+  // The box of the letters is taller than the letters. So the lines of the address and of the code, one above the other,
+  // can share a little of their height.
+  const slack = 0.25 * Math.min(boxes.address.bottom - boxes.address.top, boxes.code.bottom - boxes.code.top)
+  const over = all.flatMap(([a, one], i) => all.slice(i + 1).filter(([b, two]) => {
+    const room = a === 'address' && b === 'code' ? slack : 1
+    return one.left < two.right - 1 && two.left < one.right - 1 && one.top < two.bottom - room && two.top < one.bottom - room
+  }).map(([b]) => `${a} and ${b}`))
+  expect(over, what).toEqual([])
 }
 
 const oneLine = (page: Page) => page.locator('.join-code').evaluate((el) => {

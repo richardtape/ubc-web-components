@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { themes } from '../examples/themes/build.ts'
 import { open } from './open.ts'
+import { contrast } from './look.ts'
 import { adjust, axe, background, checkExamples, listen, pass, settle, sideways, stopClock, visit, words } from './pages.ts'
 
 const folder = 'examples/join'
@@ -83,6 +84,9 @@ const fit = (page: Page) =>
     return { wide, room: input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight), size: parseFloat(style.fontSize) }
   })
 
+const sizeOf = (page: Page, size: number | null) =>
+  page.locator('input').evaluate((input: HTMLInputElement, size) => (size ? (input.size = size) : input.removeAttribute('size')), size)
+
 const box = (page: Page, selector: string) => page.locator(selector).evaluate((el) => {
   const { left, right, top, bottom, width, height } = el.getBoundingClientRect()
   return { left, right, top, bottom, width, height }
@@ -101,8 +105,10 @@ test.describe('the box for the code', () => {
     await expect(page.locator('input')).toHaveCSS('text-align', 'center')
     await page.locator('input').fill('kmpt')
     expect((await fit(page)).size, 'as large as the approved picture, about').toBeGreaterThanOrEqual(72)
-    await page.locator('input').evaluate((el: HTMLInputElement) => (el.maxLength = 6))
+    const large = (await fit(page)).size
+    await sizeOf(page, 6)
     expect((await fit(page)).size).toBeGreaterThanOrEqual(48)
+    expect((await fit(page)).size).toBeLessThan(large)
   })
 
   test('on a laptop it is a narrow column in the middle', async ({ page }) => {
@@ -113,18 +119,43 @@ test.describe('the box for the code', () => {
     expect(Math.abs((input.left + input.right) / 2 - 640)).toBeLessThan(2)
   })
 
-  for (const [letters, width] of [4, 6].flatMap((letters) => [320, 390, 1280].map((width) => [letters, width] as const)))
-    test(`holds ${letters} of the widest letter at ${width} px, also with text spacing, large text and each theme`, async ({ page }) => {
+  // The size of the box, not its most letters, chooses the size of the letters. Spaces also count as letters for `maxlength`.
+  for (const [letters, size, width] of ([[4, 4], [5, 5], [6, 6], [6, null]] as const).flatMap(([letters, size]) => [320, 390, 1280].map((width) => [letters, size, width] as const)))
+    test(`holds ${letters} of the widest letter at ${width} px with ${size ? `size="${size}"` : 'no size'}, also with text spacing, large text and each theme`, async ({ page }) => {
       await visit(page, type, width, 844)
-      await expect(page.locator('input')).toHaveAttribute('maxlength', '4') // the codes of the examples
-      await page.locator('input').evaluate((el: HTMLInputElement, letters) => (el.maxLength = letters), letters)
+      await sizeOf(page, size)
       await page.locator('input').fill('w'.repeat(letters))
+      await expect(page.locator('input')).toHaveValue('w'.repeat(letters)) // none is cut
       for (const css of ['', spacing, ':root { font-size: 200% }', ...themes.map(theme)]) {
         await adjust(page, css)
         await settle(page)
         const { wide, room } = await fit(page)
         expect(wide, css.slice(0, 60)).toBeLessThanOrEqual(room)
         expect(await sideways(page), css.slice(0, 60)).toBe(0)
+      }
+    })
+
+  for (const path of [type, wrong, plain])
+    test(`${path} keeps all the letters of a code with spaces, typed or pasted`, async ({ page }) => {
+      await visit(page, path, 390, 844)
+      const input = page.locator('input')
+      await expect(input).toHaveAttribute('maxlength', '12')
+      if (path !== plain) await expect(input).toHaveAttribute('size', '4') // the codes of the examples have 4 letters
+      for (const code of [' KMPT', 'KM PT']) {
+        await input.fill('')
+        await input.pressSequentially(code)
+        await expect(input, 'typed').toHaveValue(code)
+        await page.evaluate((code) => {
+          const from = document.body.appendChild(document.createElement('textarea'))
+          from.value = code
+          from.select()
+        }, code)
+        await page.keyboard.press('ControlOrMeta+c')
+        await page.evaluate(() => document.querySelector('textarea')!.remove())
+        await input.fill('')
+        await input.focus()
+        await page.keyboard.press('ControlOrMeta+v')
+        await expect(input, 'pasted').toHaveValue(code)
       }
     })
 
@@ -223,6 +254,32 @@ test.describe('You are in', () => {
       }
     })
 
+  test('on paper the words are dark, with backgrounds printed and without them', async ({ page }) => {
+    await page.emulateMedia({ media: 'print', colorScheme: 'light' })
+    for (const css of ['', ...themes.map(theme)]) {
+      await wait(page, inPages[0]!)
+      await adjust(page, css)
+      // With backgrounds printed, the words are on the first one behind them. Without, they are on the white paper.
+      const { color, behind } = await page.locator('h1').evaluate((el) => {
+        let behind = 'rgb(255, 255, 255)'
+        for (let at: Element | null = el; at; at = at.parentElement) {
+          const { backgroundColor } = getComputedStyle(at)
+          if (backgroundColor !== 'rgba(0, 0, 0, 0)' && backgroundColor !== 'transparent') { behind = backgroundColor; break }
+        }
+        return { color: getComputedStyle(el).color, behind }
+      })
+      for (const paper of [behind, 'rgb(255, 255, 255)']) expect(contrast(color, paper), css.slice(0, 60)).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
+  test("an app's own background of the body does not take the background from the words", async ({ page }) => {
+    await wait(page, inPages[0]!)
+    const main = page.locator('main')
+    const before = await main.evaluate((el) => getComputedStyle(el).backgroundColor)
+    await adjust(page, 'body { background: rgb(255, 255, 255) }')
+    await expect(main).toHaveCSS('background-color', before)
+  })
+
   test('fills the window, with very large words', async ({ page }) => {
     for (const [width, height] of [[390, 844], [320, 568], [1280, 800]] as const) {
       await wait(page, inPages[0]!, { width, height })
@@ -267,6 +324,9 @@ test.describe('the link for a page whose script did not run', () => {
         expect((await box(page, '#now > a')).height, css.slice(0, 60)).toBeGreaterThanOrEqual(44)
         expect(await sideways(page)).toBe(0)
       }
+      // The size of the link does not come from the id, which is only for the script.
+      await page.locator('#now').evaluate((el) => el.removeAttribute('id'))
+      expect((await box(page, 'main p > a')).height).toBeGreaterThanOrEqual(44)
     }
   })
 })
