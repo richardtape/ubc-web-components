@@ -141,9 +141,10 @@ const plainValue = /^[\w#%.,()+/ \n-]*$/
 /** The functions of a colour, and of `transform`. Another one can ask for a file. */
 const functions = /^(?:(?:var|calc|rgba?|hsla?|light-dark|color-mix|translate|scale|rotate|matrix|skew[XY])\(|[^(])*$/
 
-/** The deepest that tags can stand in each other, and fractions. Safari needs twice the time for each fraction in a fraction. */
-const deepest = 60
-const deepestFraction = 12
+/** The deepest that tags can stand in each other, and fractions. Safari needs twice the time for each fraction in a fraction: 20 equations
+ * took 28 ms with 8, 391 ms with 12, and 6.4 s with 16. Firefox is slow with brackets in brackets: 0.8 s with 38, and 1.8 s with 58 (2026-12-23). */
+const deepest = 40
+const deepestFraction = 8
 /** The most that maths can move up or down, and go back, in em. Or it paints over the words around it. A move in a move is higher, so those
  * count together. Each step back takes the maths after it along, so all of a drawing count together. */
 const farthest = 2

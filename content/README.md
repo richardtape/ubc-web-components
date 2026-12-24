@@ -51,7 +51,7 @@ Each kind has four places. Change only the ones of your kind.
 
 **MathML**: the tags and attributes that Temml writes, as `math`, `ofMath` and the limits below them say. A class begins with `ubc-` or `tml-`. `mi`, `mo`, `mn`, `ms` and `mtext` hold only words.
 
-**Limits:** 60 tags in each other, and 12 fractions in each other. Safari needs twice the time for each fraction in a fraction.
+**Limits:** 40 tags in each other, and 8 fractions in each other. Safari needs twice the time for each fraction in a fraction.
 
 **Characters.** The words of your drawing can have characters that the source did not have, as `\char"202E` does. So `notAllowed` looks at the words too, and refuses what `clean` takes out.
 

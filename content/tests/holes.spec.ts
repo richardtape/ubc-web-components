@@ -15,7 +15,7 @@ const refused: Record<string, string[]> = {
     math('<mphantom><mtext><mi/></mtext></mphantom>'), math('<mtext><mi>a</mi></mtext>'), math('<mi><mn>1</mn></mi>'), math('<mtext/>'),
     '<ol><li><div><li>a</li></div></li></ol>', '<ol><li><div>a</div></li></ol>', '<li>a</li>', '<dt>a</dt>', '<div><dd>a</dd></div>', '<summary>a</summary>',
     '<h3><h4>a</h4></h3>', '<p><p>a</p></p>', '<p><ol><li>a</li></ol></p>', '<span><p>a</p></span>', '<ol><p>a</p></ol>', '<pre>\na</pre>', '<br/>'],
-  '3. too deep': [math(nest('<mfrac>', '<mi>y</mi></mfrac>', 13)), math(nest('<mrow>', '</mrow>', 61)), nest('<span>', '</span>', 61, 'x'), svg(nest('<g>', '</g>', 61, '<text>x</text>'))],
+  '3. too deep': [math(nest('<mfrac>', '<mi>y</mi></mfrac>', 9)), math(nest('<mrow>', '</mrow>', 41)), nest('<span>', '</span>', 41, 'x'), svg(nest('<g>', '</g>', 41, '<text>x</text>'))],
   '3. a chain of references': [
     svg('<defs><marker id="ubc-a"><path d="M0 0" marker-end="url(#ubc-b)"/></marker></defs><path d="M0 0"/>'),
     svg('<defs><pattern id="ubc-a"><rect width="1" height="1"/></pattern></defs><path d="M0 0"/>'), svg('<mask id="ubc-a"><rect width="1" height="1"/></mask>'), svg('<filter id="ubc-f"></filter>')],
@@ -49,7 +49,7 @@ test('maths is only spans and math, so it can stand in a paragraph', async () =>
 
 test('what common maths needs is allowed', () => {
   for (const inside of [
-    nest('<mfrac>', '<mi>y</mi></mfrac>', 12), '<mspace mathbackground="black" width="1em" height="2em"></mspace>', '<mpadded height="0px" depth="0px"><mfrac><mi>a</mi><mi>b</mi></mfrac></mpadded>',
+    nest('<mfrac>', '<mi>y</mi></mfrac>', 8), '<mspace mathbackground="black" width="1em" height="2em"></mspace>', '<mpadded height="0px" depth="0px"><mfrac><mi>a</mi><mi>b</mi></mfrac></mpadded>',
     '<mpadded voffset="1em"><mi>x</mi></mpadded>', '<mpadded width="0.1px" lspace="-1width"><mn>227</mn></mpadded>', '<munder><mo movablelimits="false">∑</mo><mpadded lspace="-0.5width" width="0"><mrow><mn>1</mn><mo>≤</mo><mi>i</mi><mo>&lt;</mo><mi>n</mi></mrow></mpadded></munder>',
     '<mpadded width="0.1px"><mpadded voffset="0.125em"><mspace mathbackground="black" width="0.672em" height="0.06em"></mspace></mpadded></mpadded>'.repeat(20),
     '<mover accent="true"><mi>a</mi><mo stretchy="false" class="tml-vec">\u20d7</mo></mover>', '<mstyle mathsize="2.4883em"><mi>x</mi></mstyle>', '<mstyle scriptlevel="0" displaystyle="true"><mi>x</mi></mstyle>'])
