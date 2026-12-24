@@ -2,7 +2,7 @@
 // For a person it is the notes of that person, at the end of the text, with no word of ours on trust.
 import { link, listedAddress, readAddress, readLinks, small } from './address.ts'
 import type { Mark, ProseOptions } from './markdown.ts'
-import { clean, directionOf, el, isBlank, ownOf, push, tidy, withoutHidden, type Part } from './part.ts'
+import { clean, directionOf, el, finish, isBlank, ownOf, push, tidy, withoutHidden, type Part } from './part.ts'
 import { readSource, type Source } from './source.ts'
 
 const ordinals = 'first second third fourth fifth sixth seventh eighth ninth tenth'.split(' ')
@@ -46,7 +46,7 @@ function headOf({ id, title, by, href, known }: Source, options: ProseOptions): 
   push(line, [isPerson ? '' : '“', el('bdi', parts, { dir: directionOf([words]) }), isPerson ? '' : '”'])
   if (shown && (isLink || isShown(address))) push(line, [' ', small(shown)])
   if (isLink && !isPerson) push(line, [' ', ours('(opens in a new tab)')])
-  const head = [el('p', line, { dir: directionOf([words]) })]
+  const head = [el('p', finish(line), { dir: directionOf([words]) })]
   if (writer) head.push(el('p', [ours('By'), ' ', apart(isPerson ? writer : quoted(writer))]))
   return head
 }
@@ -66,7 +66,7 @@ function placeOf(id: string, source: Source | undefined, number: number, { from 
   const kids: Part[] = []
   // A page has no quotation marks only when it is numbers, such as "14 to 16" or "iv".
   if (page) kids.push(el('p', [ours('Page'), ' ', apart(isPerson || /^(?:[\p{Nd}ivxlcdm\s\-–,.]|\bto\b)+$/iu.test(page) ? page : quoted(page))]))
-  if (quote) kids.push(el('blockquote', [quote], { dir: directionOf([quote]) }))
+  if (quote) kids.push(el('blockquote', finish([quote]), { dir: directionOf([quote]) }))
   if (trust) kids.push(el('p', [trust], { class: 'ubc-trust', lang: 'en' }))
   if (ways[0]) kids.push(el('p', ways))
   return el('div', kids, { class: 'ubc-place', 'data-place': `${number}` })
