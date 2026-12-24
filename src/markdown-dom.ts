@@ -1,6 +1,6 @@
 // Puts the tree of markdown.ts in a page, as nodes. Words are text nodes, and never HTML.
 import { longest, nothingYet, readBlocks, readEnd, specialFences, type ProseOptions, type Progress } from './markdown.ts'
-import { cut, ownOf, tidy, withoutLastWord, type Part } from './part.ts'
+import { cut, cutDifferent, noSigns, ownOf, tidy, withoutLastWord, type Part } from './part.ts'
 import { sourceParts } from './source-list.ts'
 
 /** These read their source once, when they come into the page. So new words make a new element. */
@@ -26,7 +26,7 @@ function toNodes(parts: Part[]): DocumentFragment {
 export const sourceNodes = (id: string, place: number, options: ProseOptions): DocumentFragment => toNodes(sourceParts(id, place, ownOf(options)))
 
 /** Changes the children of `parent` from `before` to `after`, from the child at `from` on. It keeps each node that it can, so a selection stays. */
-function change(parent: Node, before: Part[], after: Part[], from = 0): void {
+export function change(parent: Node, before: Part[], after: Part[], from = 0): void {
   let node = parent.childNodes[from] ?? null
   let i = 0
   for (; node && i < after.length; i++) {
@@ -69,6 +69,9 @@ export class GrowingProse {
   #options: ProseOptions
   /** How many characters came. Only the first ones, up to `longest`, are read. */
   #size = 0
+  #signs = noSigns()
+  /** The text was too long, so nothing more is read. */
+  #isCut = false
   /** The text from the first block that is not finished on, how much came before it, and the number of finished blocks. */
   #text = ''
   #before = nothingYet()
@@ -77,6 +80,8 @@ export class GrowingProse {
   #half = ''
   /** What is in the page after the finished blocks. */
   #parts: Part[] = []
+  /** Our own words about the text, after the last drawing. They are never in `into`: put them outside the text. */
+  notes: Part[] = []
 
   constructor(into: Element, options: ProseOptions) {
     this.#into = into
@@ -84,16 +89,18 @@ export class GrowingProse {
   }
 
   add(words: string): void {
-    const room = longest - this.#size
-    if (room < 0) return
+    if (this.#isCut) return
+    const all = this.#half + cut(words, longest - this.#size)
     this.#size += words.length
-    const all = this.#half + (words.length > room ? cut(words, Math.max(0, room)) : words)
     const size = all.length - (/[\r\ud800-\udbff]$/.test(all) ? 1 : 0)
-    this.#text += tidy(all.slice(0, size))
+    const now = tidy(all.slice(0, size))
+    const kept = cutDifferent(now, this.#signs)
+    this.#text += kept
     this.#half = all.slice(size)
-    if (this.#size <= longest) return
+    this.#isCut = this.#size > longest || kept.length < now.length
+    if (!this.#isCut) return
     // This is the end of what we read. The other half of the last character is past it, and the last word is not whole.
-    this.#text = withoutLastWord(this.#text + (this.#half === '\r' ? '\n' : ''))
+    this.#text = withoutLastWord(this.#text + (this.#half === '\r' && kept.length === now.length ? '\n' : ''))
     this.#half = ''
   }
 
@@ -102,7 +109,9 @@ export class GrowingProse {
     const options = ownOf(this.#options)
     const progress: Progress = { marks: [...this.#before.marks], size: { ...this.#before.size } }
     const blocks = readBlocks(open ? this.#text : this.#text + tidy(this.#half), options, open, progress)
-    const parts = [...blocks.map(({ part }) => part), ...readEnd(progress, options, this.#size > longest, open)]
+    const { text, notes } = readEnd(progress, options, this.#isCut, open)
+    const parts = [...blocks.map(({ part }) => part), ...text]
+    this.notes = notes
     change(this.#into, this.#parts, parts, this.#finished)
     // A complete text can still get more words, and then a line that shows as words can become a table. So only an open one is finished.
     const lines = this.#text.split('\n')

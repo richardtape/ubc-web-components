@@ -1,5 +1,5 @@
 // What a TypeScript app writes. A test compiles this file against the built types, by the name of the package.
-import { assetsDir, markdownToHtml, type CardItem, type ChartRow, type Place, type ProseOptions, type Source, type TableColumn, type TableRow, type UbcChart } from 'ubc-web-components'
+import { assetsDir, markdownToHtml, notesToHtml, type CardItem, type ChartRow, type Place, type ProseOptions, type Source, type TableColumn, type TableRow, type UbcChart } from 'ubc-web-components'
 
 const folder: string = assetsDir
 const rows: ChartRow[] = [{ label: folder, count: 1 }]
@@ -23,7 +23,8 @@ const place: Place = { page: '14', quote: 'Ice reflects sunlight.', checked: tru
 const sources: Source[] = [{ id: 'week3', title: 'Week 3 notes', known: true, places: [place] }]
 const options: ProseOptions = { links: ['/notes'], heading: 4, sources, key: 'm12', from: 'model' }
 const html: string = markdownToHtml('Ice.[^week3]', options)
-document.title = html
+document.title = html + notesToHtml('Ice.[^week3]', options)
+document.querySelector('ubc-sources')!.for = 'answer'
 const prose = document.querySelector('ubc-prose')!
 prose.sources = sources
 prose.writing = true

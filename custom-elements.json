@@ -1094,7 +1094,7 @@
           "customElement": true,
           "name": "UbcStage",
           "tagName": "ubc-stage",
-          "description": "A page for a projector. It fits its window with no scrolling, and makes its words as large as the space allows.\n\nIt is a whole page, so it does not work inside `<ubc-app>`.\n\nIt gives its size to its content as `--ubc-stage-size`. An element with parts in its own shadow root reads\n`var(--ubc-stage-size, var(--ubc-text-m))`. When that element needs more or less space than before, it sends the event `ubc-refit`.",
+          "description": "A page for a projector. It fits its window with no scrolling, and makes its words as large as the space allows.\n\nIt is a whole page, so it does not work inside `<ubc-app>`.\n\nIt gives its size to its content as `--ubc-stage-size`. An element with parts in its own shadow root reads\n`var(--ubc-stage-size, var(--ubc-text-m))`. When that element needs more or less space than before, it sends the event `ubc-refit`.\nA timer sends it too when it needs another place, and not when only its figures change.\n\nThe words in `side` become smaller when they do not fit, to 24 px and no less. Then the stage has the state `side-full`, so a page can hide a picture there:\n`ubc-stage:state(side-full) .picture { display: none }`. If the rest does not fit then, the column scrolls. Its content can read its room as `100cqh`.",
           "attributes": [
             {
               "name": "scheme",
@@ -1127,6 +1127,14 @@
               "description": "The answers. A chart or a table fills the space."
             },
             {
+              "name": "side",
+              "description": "What is beside the question, such as how to join late. It stands in a column at the side, over the whole height of the window."
+            },
+            {
+              "name": "timer",
+              "description": "One `<ubc-timer>`. A clock is in the column at the side, above what is in `side`. A line is at the top, and a sentence is below the question."
+            },
+            {
               "name": "aside",
               "description": "A line at the bottom, such as how to join. Put a code in `<code>`, or in an element with `class=\"join-code\"`, as in the aside of ubc-app."
             }
@@ -1139,6 +1147,10 @@
             {
               "name": "content",
               "description": "The area of the answers."
+            },
+            {
+              "name": "side",
+              "description": "The column at the side."
             },
             {
               "name": "aside",
@@ -1170,6 +1182,11 @@
               "name": "--ubc-color-page",
               "description": "The background of the page. We make it from `--ubc-color-brand`.",
               "default": "light-dark(#ffffff, #002145)"
+            },
+            {
+              "name": "--ubc-color-surface",
+              "description": "A quiet area on the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#e6edf5, #0c3059)"
             },
             {
               "name": "--ubc-color-text",
@@ -1225,6 +1242,16 @@
               "name": "--ubc-stage-note-text",
               "description": "The smaller line below the question.",
               "default": "var(--ubc-color-muted)"
+            },
+            {
+              "name": "--ubc-stage-side-width",
+              "description": "The width of the column at the side of ubc-stage, as a part of the window. With a clock in it, the column is 33% until you set this.",
+              "default": "23%"
+            },
+            {
+              "name": "--ubc-stage-side-background",
+              "description": "The background of that column.",
+              "default": "var(--ubc-color-surface)"
             },
             {
               "name": "--ubc-stage-aside-align",
@@ -1821,7 +1848,7 @@
           "customElement": true,
           "name": "UbcProse",
           "tagName": "ubc-prose",
-          "description": "Shows long text from an AI or from a person. The text is Markdown, and it is never read as HTML.\n\nThe server can write the finished text with `markdownToHtml`. The element leaves it as it is, until a script sets `text` or calls `add`.\nA script can also give the Markdown to the element. Both ways make the same page from the same text.\n\nIt reads paragraphs, headings with `#`, lists, quotes, code, **strong**, *emphasis*, deleted words, links, tables, rules, maths and\nsource marks. HTML shows as words, and a picture shows as its description. Nothing in the text loads anything.\n\nIt shows at most 200,000 characters and 5,000 elements. After a longer text stands “This text is too long to show whole.”",
+          "description": "Shows long text from an AI or from a person. The text is Markdown, and it is never read as HTML.\n\nThe server can write the finished text with `markdownToHtml`. The element leaves it as it is, until a script sets `text` or calls `add`.\nA script can also give the Markdown to the element. Both ways make the same page from the same text.\n\nIt reads paragraphs, headings with `#`, lists, quotes, code, **strong**, *emphasis*, deleted words, links, tables, rules, maths and\nsource marks. HTML shows as words, and a picture shows as its description. Nothing in the text loads anything.\n\nAll in it is the text of the writer. What your app says about the text is in `ubc-sources`, after it: the list of sources with what your app\nchecked. Write both.\n\nIt shows at most 200,000 characters, with 4,000 different ones, and 5,000 elements. A longer text ends with “…”, and `ubc-sources` says so.",
           "attributes": [
             {
               "name": "links",
@@ -1844,7 +1871,7 @@
               "type": {
                 "text": "\"model\" | \"person\""
               },
-              "description": "Who wrote the text. For \"person\", the list of sources has no words on trust. The default is \"model\".",
+              "description": "Who wrote the text. For \"person\", the sources are the notes of the writer: they stand at the end of the text, and nothing says what was checked. The default is \"model\".",
               "fieldName": "from"
             },
             {
@@ -1882,7 +1909,7 @@
               "type": {
                 "text": "\"model\" | \"person\" | null"
               },
-              "description": "Who wrote the text. For \"person\", the list of sources has no words on trust. The default is \"model\"."
+              "description": "Who wrote the text. For \"person\", the sources are the notes of the writer: they stand at the end of the text, and nothing says what was checked. The default is \"model\"."
             },
             {
               "kind": "field",
@@ -1935,6 +1962,104 @@
               "default": "68ch"
             }
           ]
+        },
+        {
+          "kind": "class",
+          "customElement": true,
+          "name": "UbcSources",
+          "tagName": "ubc-sources",
+          "description": "What your app says about the text of a `ubc-prose`. It is the list of sources with what your app checked. It also says when a text is too long\nto show whole.\n\nIt stands after the text and never in it. So a text that copies these words has them in the wrong place. The words are in the shadow root,\nwhere no text and no stylesheet of your app reaches them.\n\nThe server can write the words with `notesToHtml`. When a script gives the text to `ubc-prose`, they come by themselves.\nWith nothing to say, it shows nothing.",
+          "attributes": [
+            {
+              "name": "for",
+              "type": {
+                "text": "string"
+              },
+              "description": "The id of the `ubc-prose` that it is about. Without it, that is the last `ubc-prose` before it in the same parent.",
+              "fieldName": "for"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "for",
+              "attribute": "for",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The id of the `ubc-prose` that it is about. Without it, that is the last `ubc-prose` before it in the same parent."
+            }
+          ],
+          "events": [],
+          "slots": [
+            {
+              "name": "",
+              "description": "The words, as the HTML that `notesToHtml` made."
+            }
+          ],
+          "cssParts": [],
+          "cssProperties": [
+            {
+              "name": "--ubc-space-1",
+              "description": "Between a label and its input.",
+              "default": "0.25rem"
+            },
+            {
+              "name": "--ubc-space-2",
+              "description": "Between two buttons.",
+              "default": "0.5rem"
+            },
+            {
+              "name": "--ubc-space-3",
+              "description": "Between two paragraphs.",
+              "default": "1rem"
+            },
+            {
+              "name": "--ubc-space-4",
+              "description": "Between two parts of a page.",
+              "default": "1.5rem"
+            },
+            {
+              "name": "--ubc-radius",
+              "description": "The corners of controls and surfaces.",
+              "default": "0.25rem"
+            },
+            {
+              "name": "--ubc-color-surface",
+              "description": "A quiet area on the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#e6edf5, #0c3059)"
+            },
+            {
+              "name": "--ubc-color-text",
+              "description": "Words, and the background of the header on a light page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#002145, #ffffff)"
+            },
+            {
+              "name": "--ubc-color-line",
+              "description": "A line between things, never the only sign of a control. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#c5d1df, #2f5078)"
+            },
+            {
+              "name": "--ubc-color-action",
+              "description": "Things to press, and links. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#0055b7, #8cc2ff)"
+            },
+            {
+              "name": "--ubc-color-focus",
+              "description": "The ring around the thing that has the focus.",
+              "default": "var(--ubc-color-action)"
+            },
+            {
+              "name": "--ubc-prose-width",
+              "description": "The widest that a line of text becomes: a paragraph, an item of a list, a quotation or code.",
+              "default": "68ch"
+            },
+            {
+              "name": "--ubc-surface-radius",
+              "description": "The corners of a dialog or a surface.",
+              "default": "var(--ubc-radius)"
+            }
+          ]
         }
       ],
       "exports": [
@@ -1943,6 +2068,14 @@
           "name": "ubc-prose",
           "declaration": {
             "name": "UbcProse",
+            "module": "dist/prose.js"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ubc-sources",
+          "declaration": {
+            "name": "UbcSources",
             "module": "dist/prose.js"
           }
         }

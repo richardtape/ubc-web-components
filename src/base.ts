@@ -71,6 +71,15 @@ export abstract class UbcElement extends HTMLElement {
     this.attachShadow({ mode: 'open' }).adoptedStyleSheets = [sheetOf(this.constructor as typeof UbcElement)]
   }
 
+  /** The element moved to the document of a frame. A sheet belongs to one document, so the browser took it away. */
+  adoptedCallback(): void {
+    const view = this.ownerDocument.defaultView
+    if (!view) return
+    const sheet = new view.CSSStyleSheet()
+    sheet.replaceSync(sharedStyles + (this.constructor as typeof UbcElement).styles)
+    this.shadowRoot.adoptedStyleSheets = [sheet]
+  }
+
   /** An element with its own `connectedCallback` calls this one first. */
   connectedCallback(): void {
     this.#takeEarlyProperties()
@@ -107,8 +116,8 @@ export abstract class UbcElement extends HTMLElement {
     return false
   }
 
-  /** Sends an event to the page. It returns false when a listener called `preventDefault`. */
-  protected send<T>(name: `ubc-${string}`, detail: T): boolean {
+  /** Sends an event to the page. It returns false when a listener called `preventDefault`. The name has the prefix of the tag. */
+  protected send<T>(name: `${string}-${string}`, detail: T): boolean {
     return this.dispatchEvent(new CustomEvent<T>(name, { detail, bubbles: true, composed: true, cancelable: true }))
   }
 

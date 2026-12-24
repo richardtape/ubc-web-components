@@ -1,5 +1,9 @@
 // What a text can cite. The reader, ubc-cite and startReply share these types.
 
+/** The form of an id that we teach to a model: a number, or letters and then a number, such as `1` or `week3`. A mark of a model with such an id is
+ * a mark also when the app does not know it. Any other one is words, because `[^a-z]` is a part of a program. */
+export const isTaught = (id: string) => /^[a-z]*\d{1,6}$/i.test(id)
+
 /** One place in a source. */
 export type Place = {
   /** The page, as words: "14" or "14 to 16". */

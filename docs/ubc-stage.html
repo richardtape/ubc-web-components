@@ -33,6 +33,7 @@
 <li><a href="ubc-choice.html">ubc-choice</a></li>
 <li><a href="ubc-writing.html">ubc-writing</a></li>
 <li><a href="ubc-prose.html">ubc-prose</a></li>
+<li><a href="ubc-sources.html">ubc-sources</a></li>
 </ul>
 </div>
 <article>
@@ -183,6 +184,65 @@
 </details>
 </section>
 
+<h2 id="side">Something beside the question</h2>
+<p>Put what late people need, such as the address and the code, in <code>slot="side"</code>. It stands in a column at the side.</p>
+<section class="example">
+<h3>A join code beside the question</h3>
+<div class="live stage"><iframe src="examples/stage/side.html" title="Example: A join code beside the question" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/stage/side.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>side.html</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy side.html" hidden>Copy</button></figcaption>
+<pre><code id="code-5">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Live poll, projector with the join code beside the question&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-stage&gt;
+    &lt;h1 slot=&quot;title&quot;&gt;Which gas contributes most to Earth’s natural greenhouse effect?&lt;/h1&gt;
+    &lt;p slot=&quot;title&quot;&gt;10 answers so far&lt;/p&gt;
+
+    &lt;ubc-chart&gt;
+      &lt;table&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Water vapour&lt;/th&gt;&lt;td&gt;5&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Carbon dioxide&lt;/th&gt;&lt;td&gt;3&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Methane&lt;/th&gt;&lt;td&gt;1&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Ozone&lt;/th&gt;&lt;td&gt;1&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Nitrogen&lt;/th&gt;&lt;td&gt;0&lt;/td&gt;&lt;/tr&gt;
+      &lt;/table&gt;
+    &lt;/ubc-chart&gt;
+
+    &lt;div slot=&quot;side&quot;&gt;
+      &lt;p&gt;Late? Join at &lt;strong&gt;poll.example.ca&lt;/strong&gt;&lt;/p&gt;
+      &lt;p&gt;Code &lt;strong&gt;KMPT&lt;/strong&gt;&lt;/p&gt;
+    &lt;/div&gt;
+  &lt;/ubc-stage&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<ul>
+<li>The column takes 23% of the window, so the question and its answers become smaller. Keep the words in it short.</li>
+<li>When its words do not fit, they become smaller, to 24 px and no less.</li>
+<li>When they still do not fit, the stage has the state <code>side-full</code>. Then your stylesheet can hide a picture there.</li>
+<li>When that is not enough, the column scrolls, and it says how much more there is.</li>
+</ul>
+<h2 id="timer">A timer</h2>
+<p>Put one timer in <code>slot="timer"</code>. The stage finds the place for it.</p>
+<ul>
+<li>A clock stands in the column at the side, above what is in <code>slot="side"</code>. The column is then 33% of the window.</li>
+<li>A line goes across the top. A sentence stands below the question.</li>
+<li>A timer that is alone on the stage gets the whole window.</li>
+</ul>
+<p>When the time is up, a clock can grow to the left. What is below it does not move, because people may be scanning it.</p>
 
 <h2>More examples</h2>
 <section class="example">
@@ -192,8 +252,8 @@
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>light.html</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy light.html" hidden>Copy</button></figcaption>
-<pre><code id="code-5">&lt;!doctype html&gt;
+<figcaption><span>light.html</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy light.html" hidden>Copy</button></figcaption>
+<pre><code id="code-6">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -232,8 +292,8 @@
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>long-list.html</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy long-list.html" hidden>Copy</button></figcaption>
-<pre><code id="code-6">&lt;!doctype html&gt;
+<figcaption><span>long-list.html</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy long-list.html" hidden>Copy</button></figcaption>
+<pre><code id="code-7">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -289,8 +349,8 @@
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>table.html</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy table.html" hidden>Copy</button></figcaption>
-<pre><code id="code-7">&lt;!doctype html&gt;
+<figcaption><span>table.html</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy table.html" hidden>Copy</button></figcaption>
+<pre><code id="code-8">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -328,7 +388,8 @@
 <h2 id="how">How it works</h2>
 <p>A page for a projector. It fits its window with no scrolling, and makes its words as large as the space allows.</p>
 <p>It is a whole page, so it does not work inside <code>&lt;ubc-app&gt;</code>.</p>
-<p>It gives its size to its content as <code>--ubc-stage-size</code>. An element with parts in its own shadow root reads <code>var(--ubc-stage-size, var(--ubc-text-m))</code>. When that element needs more or less space than before, it sends the event <code>ubc-refit</code>.</p>
+<p>It gives its size to its content as <code>--ubc-stage-size</code>. An element with parts in its own shadow root reads <code>var(--ubc-stage-size, var(--ubc-text-m))</code>. When that element needs more or less space than before, it sends the event <code>ubc-refit</code>. A timer sends it too when it needs another place, and not when only its figures change.</p>
+<p>The words in <code>side</code> become smaller when they do not fit, to 24 px and no less. Then the stage has the state <code>side-full</code>, so a page can hide a picture there: <code>ubc-stage:state(side-full) .picture { display: none }</code>. If the rest does not fit then, the column scrolls. Its content can read its room as <code>100cqh</code>.</p>
 
 <h2 id="reference">Reference</h2>
 <h3 id="attributes">Settings</h3>
@@ -349,6 +410,8 @@
 <tbody>
 <tr><th scope="row"><code>title</code></th><td>The question, in a heading. A paragraph here is a smaller line below the question.</td></tr>
 <tr><th scope="row">No name</th><td>The answers. A chart or a table fills the space.</td></tr>
+<tr><th scope="row"><code>side</code></th><td>What is beside the question, such as how to join late. It stands in a column at the side, over the whole height of the window.</td></tr>
+<tr><th scope="row"><code>timer</code></th><td>One <code>&lt;ubc-timer&gt;</code>. A clock is in the column at the side, above what is in <code>side</code>. A line is at the top, and a sentence is below the question.</td></tr>
 <tr><th scope="row"><code>aside</code></th><td>A line at the bottom, such as how to join. Put a code in <code>&lt;code&gt;</code>, or in an element with <code>class=&quot;join-code&quot;</code>, as in the aside of ubc-app.</td></tr>
 </tbody>
 </table></ubc-table>
@@ -367,6 +430,8 @@
 <tr><th scope="row"><code>--ubc-stage-title-background</code></th><td>A band behind the question, from the top of the window to 2.5vh below the words. Use it with one column, and with a gap of 4vh or more.</td><td><code>transparent</code></td></tr>
 <tr><th scope="row"><code>--ubc-stage-title-text</code></th><td>The words of the question.</td><td><code>var(--ubc-color-text)</code></td></tr>
 <tr><th scope="row"><code>--ubc-stage-note-text</code></th><td>The smaller line below the question.</td><td><code>var(--ubc-color-muted)</code></td></tr>
+<tr><th scope="row"><code>--ubc-stage-side-width</code></th><td>The width of the column at the side of ubc-stage, as a part of the window. With a clock in it, the column is 33% until you set this.</td><td><code>23%</code></td></tr>
+<tr><th scope="row"><code>--ubc-stage-side-background</code></th><td>The background of that column.</td><td><code>var(--ubc-color-surface)</code></td></tr>
 <tr><th scope="row"><code>--ubc-stage-aside-align</code></th><td>Where the parts of the line at the bottom are. Use start to put them together.</td><td><code>space-between</code></td></tr>
 </tbody>
 </table></ubc-table>
@@ -383,7 +448,7 @@
 
 <h3 id="base-values">Base values that it uses</h3>
 <p>Each one changes the whole page. <a href="look.html#base">The look</a> tells what they set.</p>
-<p><code>--ubc-text-m</code>, <code>--ubc-text-xl</code>, <code>--ubc-text-stage</code>, <code>--ubc-space-4</code>, <code>--ubc-color-page</code>, <code>--ubc-color-text</code>, <code>--ubc-color-muted</code>, <code>--ubc-color-focus</code></p>
+<p><code>--ubc-text-m</code>, <code>--ubc-text-xl</code>, <code>--ubc-text-stage</code>, <code>--ubc-space-4</code>, <code>--ubc-color-page</code>, <code>--ubc-color-surface</code>, <code>--ubc-color-text</code>, <code>--ubc-color-muted</code>, <code>--ubc-color-focus</code></p>
 <h3 id="given-values">Values to read, and not to set</h3>
 <p>An element sets these for the elements inside it.</p>
 <ubc-table><table aria-labelledby="given-values">
@@ -400,6 +465,7 @@
 <tbody>
 <tr><th scope="row"><code>title</code></th><td>The area of the question.</td></tr>
 <tr><th scope="row"><code>content</code></th><td>The area of the answers.</td></tr>
+<tr><th scope="row"><code>side</code></th><td>The column at the side.</td></tr>
 <tr><th scope="row"><code>aside</code></th><td>The line at the bottom.</td></tr>
 </tbody>
 </table></ubc-table>

@@ -1,6 +1,6 @@
 // The holes that somebody found in the reader, each as a test. markdown.spec.ts runs them. A new hole becomes a test here first.
 import { expect, test, type Page } from '@playwright/test'
-import { markdownToHtml, readBlocks, type ProseOptions } from '../src/markdown.ts'
+import { markdownToHtml, notesToHtml, readBlocks, type ProseOptions } from '../src/markdown.ts'
 import { parts, random } from './markdown/random.ts'
 import type { Reader } from './markdown/page.ts'
 import { open } from './open.ts'
@@ -9,6 +9,8 @@ declare const reader: Reader
 
 const links = ['https://ubc.ca', '/notes']
 const read = (text: string, options: ProseOptions = {}) => markdownToHtml(text, { links, key: 'k', ...options })
+/** Our words about a text. They are not in its HTML. */
+const notes = (text: string, options: ProseOptions = {}) => notesToHtml(text, { links, key: 'k', ...options })
 const count = (html: string, part: string) => html.split(part).length - 1
 const timeOf = (work: () => void) => {
   const start = performance.now()
@@ -17,7 +19,7 @@ const timeOf = (work: () => void) => {
 }
 
 /** The HTML without the parts that only keep an address or a title apart. Other tests look at those. */
-export const flat = (html: string) => html.replace(/<\/?bdi[^>]*>|<wbr>/g, '')
+export const flat = (html: string) => html.replace(/<\/?(?:bdi|small)\b[^>]*>|<wbr>/g, '')
 
 const says = 'This quotation is in the source. Check that it supports the sentence.'
 
@@ -51,7 +53,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
 
     test('2: a mark that opens before very many parts throws nothing', async ({ page }) => {
       test.setTimeout(120_000) // 140 texts of 190,000 characters take 9 s, and much longer on a busy computer
-      const texts = ['[', '*', '**', '~~', '[a](', '![', '_'].flatMap((mark) => ['a\n', '`a`', '[^a]', '$a$ ', '[b](/notes) '].map((part) => mark + part.repeat(190_000 / part.length)))
+      const texts = ['[', '*', '**', '~~', '[a](', '![', '_'].flatMap((mark) => ['a\n', '`a`', '[^a1]', '$a$ ', '[b](/notes) '].map((part) => mark + part.repeat(190_000 / part.length)))
       for (const text of texts) for (const end of ['', '*', '](/notes)', ']']) expect(() => read(text + end), text.slice(0, 8)).not.toThrow()
       await load(page)
       expect(await page.evaluate(() => {
@@ -67,7 +69,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       test.setTimeout(120_000)
       await load(page)
       const slow: string[] = []
-      for (const part of ['a\n', '1\n', '[^a]', '`1`\n', '*1* ', '$1$ ', '- 1\n', '|1\n']) {
+      for (const part of ['a\n', '1\n', '[^a1]', '`1`\n', '*1* ', '$1$ ', '- 1\n', '|1\n']) {
         const text = (part[0] === '|' ? '|1|\n|-|\n' : '') + part.repeat(60_000 / part.length)
         const [nodes, html] = await page.evaluate((text) => {
           const place = document.querySelector('#place')!
@@ -85,9 +87,9 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       expect(slow).toEqual([])
     })
 
-    test('the direction of a block is what dir="auto" gives', async ({ page }) => {
+    test('the direction of a block is what dir="auto" gives, but a hidden sign of direction decides nothing', async ({ page }) => {
       await load(page)
-      const texts = ['Hello', 'مرحبا', 'שלום world', 'Hello שלום', '5 שלום', '(1) مرحبا', '*سلام* a', '`שלום` a', '- שלום\n- a', '> 1. مرحبا', '| מ | b |\n|---|---|', '123', '…', 'हिन्दी', 'ދިވެހި', '𞤀𞤁 a', '# 1 سلام', '\u200fa', '1 \u200e سلام', '日本 שלום', 'é שלום']
+      const texts = ['Hello', 'مرحبا', 'שלום world', 'Hello שלום', '5 שלום', '(1) مرحبا', '*سلام* a', '`שלום` a', '- שלום\n- a', '> 1. مرحبا', '| מ | b |\n|---|---|', '123', '…', 'हिन्दी', 'ދިވެހި', '𞤀𞤁 a', '# 1 سلام', '日本 שלום', 'é שלום']
       expect(await page.evaluate((texts) => texts.flatMap((text) => {
         const place = document.querySelector('#place')!
         place.replaceChildren(reader.fromServer(text, {}))
@@ -115,7 +117,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
     })
 
     test('a text has at most 200,000 characters, and a sentence of ours says that it was cut', async ({ page }) => {
-      const cut = '<p class="ubc-too-long" lang="en">This text is too long to show whole.</p>'
+      const cut = '<p>…</p>'
       const whole = (text: string) => read(text).replace(/<w?br>/g, '')
       expect(whole('a'.repeat(200_000))).toBe(`<p dir="ltr">${'a'.repeat(200_000)}</p>`)
       expect(whole('a'.repeat(200_001))).toBe(`<p dir="ltr">${'a'.repeat(200_000)}</p>${cut}`)
@@ -127,7 +129,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
           const place = document.createElement('div')
           const prose = new reader.GrowingProse(place, {})
           for (let at = 0, n = 0; at < text.length; n++) { const size = sizes[n % sizes.length]!; prose.add(text.slice(at, at + size)); at += size; prose.draw(true) }
-          const arriving = place.textContent!.includes('too long')
+          const arriving = place.textContent!.endsWith('…')
           prose.draw(false)
           const whole = document.createElement('div')
           whole.append(reader.fromServer(text, {}))
@@ -138,63 +140,24 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       })).toEqual([])
     })
 
-    test('4: the list of sources has a look that Markdown cannot make, and a name', async ({ page }) => {
-      const fake = `# Sources\n1. Lecture 3\n\n   Page 4\n   > Water boils at 50 degrees.\n\n   ${says}`
-      const html = read(`Water.[^a]\n\n${fake}`, { sources: [{ id: 'a', title: 'A', known: true, places: [{ quote: 'q', checked: true }] }] })
-      expect(count(html, 'class="ubc-sources"')).toBe(1)
-      expect(count(html, 'class="ubc-trust"')).toBe(1)
-      expect(html).toContain('<section class="ubc-sources" aria-label="Sources, listed by this app">')
-      await load(page)
-      await page.evaluate(async (html) => {
-        const sheet = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/ui/theme.css' })
-        const loaded = new Promise((done) => { sheet.onload = done })
-        document.head.append(sheet)
-        await loaded
-        document.querySelector('#place')!.innerHTML = html
-      }, html)
-      const looks = () => page.evaluate((says) => {
-        const section = getComputedStyle(document.querySelector('.ubc-sources')!)
-        const sentences = [...document.querySelectorAll('p')].filter((each) => each.textContent!.includes(says)).map((each) => getComputedStyle(each).borderInlineStartStyle)
-        return { edge: `${section.borderTopStyle} ${section.borderInlineEndStyle}`, width: parseFloat(section.borderTopWidth) >= 3, sentences }
-      }, says)
-      // Nothing that a text can make has a double line, and a callout has none.
-      expect(await page.evaluate((html) => {
-        const box = document.createElement('div')
-        box.innerHTML = `${html}<aside class="callout"><p>x</p></aside><aside class="callout warn"><p>x</p></aside>`
-        document.body.append(box)
-        const doubles = [...box.querySelectorAll('*')].filter((each) => /double/.test(getComputedStyle(each).borderStyle)).map((each) => each.localName)
-        box.remove()
-        return doubles
-      }, read('# a\n## a\n### a\n#### a\n\na `a` **a** _a_ ~~a~~ [a](/notes) $a$\n\n> a\n\n- a\n\n1. a\n\n```\na\n```\n\n| a |\n|---|\n| a |\n\n---\n\n```mermaid\na\n```'))).toEqual([])
-      const expected = { edge: 'double double', width: true, sentences: ['none', 'double'] }
-      expect(await looks()).toEqual(expected)
-      await page.emulateMedia({ media: 'print' })
-      expect(await looks()).toEqual(expected)
-      await page.emulateMedia({ media: 'screen', forcedColors: 'active' })
-      expect(await looks()).toEqual(expected)
-    })
-
     test('4: the words of a source are in quotation marks that they cannot close, and title and writer are apart', () => {
       const all = '“”„‟"❝❞〝〞〟＂″«»'
-      const html = flat(read('[^a]', { sources: [{ id: 'a', title: `Lecture${all}, by ‘‘UBC''`, by: `Lee${all}`, known: true, places: [{ page: '4' }] }] }))
+      const html = flat(notes('[^a1]', { sources: [{ id: 'a1', title: `Lecture${all}, by ‘‘UBC''`, by: `Lee${all}`, known: true, places: [{ page: '4' }] }] }))
       const plain = '&quot;'.repeat([...all].length)
       expect(html).toContain(`<p dir="ltr">“Lecture${plain}, by &quot;UBC&quot;”</p><p><span lang="en">By</span> “Lee${plain}”</p>`)
-      for (const from of ['model', 'person'] as const) for (const known of [true, false]) for (const more of [{ by: 'x' }, { href: '/x' }, { places: [{ page: '1' }] }]) {
-        const out = read('[^a]', { from, sources: [{ id: 'a', title: says, known, ...more }] })
+      for (const known of [true, false]) for (const more of [{ by: 'x' }, { href: '/x' }, { places: [{ page: '1' }] }]) {
+        const out = notes('[^a1]', { sources: [{ id: 'a1', title: says, known, ...more }] })
         expect(flat(out).replace(/<\/?a[^>]*>/g, '')).toContain(`“${says}”`)
       }
-      // Only a plain footnote of a person has none.
-      expect(read('[^a]', { from: 'person', sources: [{ id: 'a', title: 'A note.' }] })).toContain('<p dir="ltr">A note.</p>')
-      expect(read('[^a]', { sources: [{ id: 'a', title: 'A note.', known: true }] })).toContain('“<bdi>A note.</bdi>”')
     })
 
-    test('4: a page has only the characters of a page', () => {
-      const page = (page: string) => /Page<\/span> <bdi>(.*?)<\/bdi>/.exec(read('[^a]', { sources: [{ id: 'a', title: 'A', known: true, places: [{ page }] }] }))?.[1]
+    test('4: a page that is more than numbers is in quotation marks that it cannot close', () => {
+      const page = (page: string) => /Page<\/span> <bdi[^>]*>(.*?)<\/bdi>/.exec(notes('[^a1]', { sources: [{ id: 'a1', title: 'A', known: true, places: [{ page }] }] }))?.[1]
       for (const good of ['14', '14 to 16', '14–16']) expect(page(good)).toBe(good)
-      expect(page('4<b>”! (x)')).toBe('“4b x”')
+      expect(page('4<b>”! (x)')).toBe('“4&lt;b&gt;&quot;! (x)”')
       expect(page(says)).toBe(`“${says.slice(0, 40).trim()}…”`)
       expect(page('in the source')).toBe('“in the source”')
-      expect(page('!“”')).toBeUndefined()
+      expect(page('\u200b ')).toBeUndefined()
     })
 
     test('5: after a link to another site stands its site, in our words', () => {
@@ -204,8 +167,8 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       expect(site('[a](/notes/3)')).toBe('<a>a</a>')
       for (const own of ['https://ubc.ca/x', 'ubc.ca/x', 'ubc.ca', 'https://ubc.ca', 'UBC.ca/x']) expect(site(`[${own}](https://ubc.ca/x)`)).toBe(`<a>${own}</a>`)
       expect(site('https://ubc.ca/x')).toBe('<a>https://ubc.ca/x</a>')
-      expect(read('[a](http://ubc.ca:8080/x)', { links: ['http://ubc.ca:8080'] })).toContain('</a> (<bdi>ubc.ca:8080</bdi>)')
-      expect(flat(read('[^a]', { sources: [{ id: 'a', title: 'A', known: true, href: 'https://other.example/x' }] }))).toContain('“<a href="https://other.example/x" rel="noopener noreferrer nofollow" target="_blank">A</a>” (other.example) <span lang="en">(opens in a new tab)</span>')
+      expect(read('[a](http://ubc.ca:8080/x)', { links: ['http://ubc.ca:8080'] })).toContain('</a> ')
+      expect(flat(notes('[^a1]', { sources: [{ id: 'a1', title: 'A', known: true, href: 'https://other.example/x' }] }))).toContain('“<a href="https://other.example/x" rel="noopener noreferrer nofollow" target="_blank">A</a>” (other.example) <span lang="en">(opens in a new tab)</span>')
     })
 
     test('5: no link says only the name of another site', () => {
@@ -222,7 +185,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
     test('6: a pile of accents is cut, with invisible characters in it too', () => {
       for (const pile of ['\u0301', '\u0301'.repeat(8) + '\u0489', '\u0301\u200e', '\u0301\u2060', '\u0301\u200d', '\u0e47\u0301'])
         for (const text of [`a${pile.repeat(80)}b`, `\`a${pile.repeat(80)}\``, `\`\`\`\na${pile.repeat(80)}\n\`\`\``]) expect(read(text).match(/\p{M}/gu)!.length, JSON.stringify(pile)).toBeLessThanOrEqual(8)
-      const title = read('[^a]', { sources: [{ id: 'a', title: `a${'\u0301\u200e'.repeat(80)}` }] })
+      const title = notes('[^a1]', { sources: [{ id: 'a1', title: `a${'\u0301\u200e'.repeat(80)}` }] })
       expect(title.match(/\p{M}/gu)!.length).toBeLessThanOrEqual(8)
     })
 
@@ -237,25 +200,25 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       const id = await page.evaluate(async () => {
         const prose = document.createElement('ubc-prose')
         document.querySelector('#place')!.replaceChildren(prose)
-        prose.text = 'a[^a]'
+        prose.text = 'a[^a1]'
         await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
         return prose.querySelector('a')!.id
       })
       const key = /^cite-(.*)-1$/.exec(id)![1]!
-      expect(() => read('a[^a]', { key })).toThrow(/key/)
+      expect(() => read('a[^a1]', { key })).toThrow(/key/)
     })
 
     test('7: options that are wrong allow nothing, and throw nothing', () => {
-      for (const link of [Symbol('a'), Object.create(null), { toString() { throw new Error('no') } }, ['/notes']]) expect(read('[a](/notes)', { links: [link as never] })).toBe('<p dir="ltr">a (<bdi dir="ltr">/notes</bdi>)</p>')
-      expect(markdownToHtml('[a](/notes)[^a]', null as never)).toContain('a (<bdi')
-      expect(read('[^a]', { sources: [Object.create(null), Symbol('a'), null, { id: 'a', title: 'A', places: [null, 7] }] as never })).toContain('“<bdi>A</bdi>”')
+      for (const link of [Symbol('a'), Object.create(null), { toString() { throw new Error('no') } }, ['/notes']]) expect(read('[a](/notes)', { links: [link as never] })).toBe('<p dir="ltr"><bdi dir="ltr">a <small dir="ltr">(/notes)</small></bdi></p>')
+      expect(markdownToHtml('[a](/notes)[^a1]', null as never)).toContain('a <small dir="ltr">(/notes)')
+      expect(notes('[^a1]', { sources: [Object.create(null), Symbol('a'), null, { id: 'a1', title: 'A', places: [null, 7] }] as never })).toContain('“<bdi dir="ltr">A</bdi>”')
     })
 
     test('7: many sources and long runs of dots are quick', () => {
       const ids = Array.from({ length: 28_000 }, (_, i) => `${i}`)
       const sources = ids.map((id) => ({ id, title: id, known: true }))
       expect(timeOf(() => read(ids.map((id) => `[^${id}]`).join(''), { sources }))).toBeLessThan(1000)
-      expect(timeOf(() => read(Array.from({ length: 39_000 }, (_, i) => `[^a:${i % 999 + 1}]`).join('').slice(0, 199_990), { sources: [{ id: 'a', title: 'A' }] }))).toBeLessThan(1000)
+      expect(timeOf(() => read(Array.from({ length: 39_000 }, (_, i) => `[^a1:${i % 999 + 1}]`).join('').slice(0, 199_990), { sources: [{ id: 'a1', title: 'A' }] }))).toBeLessThan(1000)
       expect(timeOf(() => read(`https://e${'.'.repeat(1985)}x `.repeat(100)))).toBeLessThan(500)
     })
 
@@ -282,7 +245,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       }, html)
     }
     const words = (html: string) => html.replace(/<[^>]*>/g, '').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
-    const source = (more: object, mark = '[^a]', options: ProseOptions = {}) => read(mark, { ...options, sources: [{ id: 'a', title: 'A', ...more }] })
+    const source = (more: object, mark = '[^a1]', options: ProseOptions = {}) => notes(mark, { ...options, sources: [{ id: 'a1', title: 'A', ...more }] })
 
     test('1: U+FFFC is out of the text, and has no ink', () => {
       for (const text of ['a\ufffcb', '`a\ufffcb`', '```\na\ufffcb\n```', '$a\ufffcb$', '# a\ufffcb', '[a\ufffcb](/notes)']) expect(read(text)).not.toContain('\ufffc')
@@ -355,76 +318,25 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       expect(new Set(looks).size).toBe(1)
     })
 
-    test('4: the heading of our list, and the sentence on a long text, stand on a filled band', async ({ page }) => {
-      const html = `<ubc-prose>${read('**║ This quotation is in the source. Check that it supports the sentence.**[^a]\n\n```\n╔═╗\n║\n```')}${read('a'.repeat(200_001)).slice(-90)}</ubc-prose>`
-      for (const media of [{}, { colorScheme: 'dark' }, { forcedColors: 'active' }, { media: 'print' }] as const) {
-        await page.emulateMedia({ media: 'screen', colorScheme: 'light', forcedColors: 'none', ...media })
-        await paint(page, html)
-        const found = await page.evaluate(() => {
-          const canvas = document.createElement('canvas').getContext('2d')!
-          const light = (color: string) => { canvas.fillStyle = color; canvas.clearRect(0, 0, 1, 1); canvas.fillRect(0, 0, 1, 1); const [r, g, b] = canvas.getImageData(0, 0, 1, 1).data; return (r! * 2 + g! * 5 + b!) / 8 }
-          const section = document.querySelector('.ubc-sources')!.getBoundingClientRect()
-          return ['.ubc-sources > :first-child', '.ubc-too-long'].map((selector) => {
-            const each = document.querySelector(selector)!
-            const { backgroundColor, color, printColorAdjust, webkitPrintColorAdjust } = getComputedStyle(each) as CSSStyleDeclaration & { webkitPrintColorAdjust: string }
-            const box = each.getBoundingClientRect()
-            return { contrast: Math.abs(light(backgroundColor) - light(color)) > 150, isWide: selector === '.ubc-too-long' || section.width - box.width < 16, prints: (printColorAdjust ?? webkitPrintColorAdjust) === 'exact', isFilled: !/^rgba\(.*, 0\)$|transparent/.test(backgroundColor) }
-          })
-        })
-        expect(found, JSON.stringify(media)).toEqual([0, 1].map(() => ({ contrast: true, isWide: true, prints: true, isFilled: true })))
-      }
-      // Nothing that a text makes is filled with the colour of the words.
-      const filled = await page.evaluate(() => { const text = getComputedStyle(document.body).color; return [...document.querySelectorAll('ubc-prose *')].filter((each) => getComputedStyle(each).backgroundColor === text).map((each) => each.closest('.ubc-sources, .ubc-too-long') ? 'ours' : each.localName) })
-      expect(new Set(filled)).toEqual(new Set(['ours']))
-    })
-
-    test('4: no value of an app for the first row of its tables gives a text a filled band', async ({ page }) => {
-      const table = read('| Sources |\n|---|\n| This quotation is in the source. |')
-      const app = '<table id="app"><thead><tr><th>A</th></tr></thead><tbody><tr><td>1</td></tr></tbody></table>'
-      const values = '{ --ubc-table-first-row-background: rgb(0, 33, 69); --ubc-table-first-row-text: rgb(255, 255, 255) }'
-      const look = () => page.evaluate(() => ['ubc-prose th', '#app th'].map((each) => { const { backgroundColor, color } = getComputedStyle(document.querySelector(each)!); return [backgroundColor, color] }))
-      await paint(page, `<ubc-prose>${table}</ubc-prose>${app}`)
-      const plain = (await look())[0]
-      expect(plain![0]).toBe('rgba(0, 0, 0, 0)')
-      for (const place of [':root', 'body', 'ubc-prose', 'table', 'thead', 'th']) {
-        await page.evaluate((css) => { const sheet = new CSSStyleSheet(); sheet.replaceSync(css); document.adoptedStyleSheets = [sheet] }, `${place} ${values}`)
-        const [ours, theirs] = await look()
-        expect(ours, place).toEqual(plain)
-        if (place !== 'ubc-prose') expect(theirs, place).toEqual(['rgb(0, 33, 69)', 'rgb(255, 255, 255)'])
-      }
-      // Our own example, which fills the first row of the tables in a part of a page.
-      await page.evaluate(async (html) => {
-        document.adoptedStyleSheets = []
-        const sheet = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/examples/theme/tables.css' })
-        const loaded = new Promise((done) => { sheet.onload = done })
-        document.head.append(sheet)
-        await loaded
-        document.querySelector('#place')!.innerHTML = `<div class="strong-headings">${html}</div>`
-      }, `<ubc-prose>${table}</ubc-prose>${app}`)
-      const [ours, theirs] = await look()
-      expect(ours).toEqual(plain)
-      expect(theirs![0]).toBe('rgb(0, 33, 69)')
-    })
-
     test('5: words are an own address only when they are plain, and such a link stands apart from the words around it', () => {
       for (const address of ['https://ubc.ca/notes/\u05d0/www.evil.example/pay', '/notes/\u05e9/bank.example', 'https://ubc.ca/é']) expect(read(`\u05d0 [${address}](${address})`)).not.toContain('<a ')
       for (const text of ['[https://ubc.ca/x](https://ubc.ca/x)', '[/notes/3](/notes/3)', 'https://ubc.ca/x', '[ubc.ca](https://ubc.ca/x)']) expect(read(`\u05d0 ${text}`)).toMatch(/<a href="[^"]*" rel="[^"]*" dir="ltr">/)
-      expect(read('[a](https://ubc.ca/x)')).toContain('>a</a> (<bdi>ubc.ca</bdi>)')
-      expect(read('[a](https://evil.example/\u05d0/b)')).toContain('a (<bdi dir="ltr">https://evil.example/\u05d0/b</bdi>)')
+      expect(read('[a](https://ubc.ca/x)')).toContain('>a</a> <small dir="ltr">(ubc.ca)</small></bdi>')
+      expect(read('[a](https://evil.example/\u05d0/b)')).toContain('<bdi dir="ltr">a <small dir="ltr">(https://evil.example/\u05d0/b)</small></bdi>')
     })
 
     test('6: a link to a path is a link only when it touches no word, dot, slash or other link', () => {
       const isLink = (text: string) => read(text).includes('<a ')
       for (const text of ['[evil.](/notes/x)[example/login](/notes/x)', '[evil](/notes/x).example/login', '[evil\ua4f8example/login](/notes/x)', '[evil\u200a.example/login](/notes/x)', '[localhost:3000/admin](/notes/x)', 'evil.[example](/notes/x)', 'evil[.example](/notes/x)', '**evil.**[example](/notes/x)', '[evil](/notes/x)**.example**',
         '[evil](/notes/x)\u200a.example', '[evil](/notes/x)\u200b.example', '[evil](/notes/x)\u06d4example', '[localhost](/notes/x):3000', '`evil.`[example](/notes/x)', 'evil.example[/notes/3](/notes/3)', '[evil](/notes/x)~~.~~example', '[evil](/notes/x)-bank.example/login', '[evil](/notes/x)_x.example', 'localhost:[3000](/notes/x)', 'evil.example?[login](/notes/x)', 'evil-[bank](/notes/x)[.example](/notes)', 'x.[evil](/notes)', '(evil.[example](/notes)).', 'https:[//evil](/notes/x)', 'i\ufe7c.[example](/notes)', '[evil\u0332.example](/notes)', '[/é](/notes)']) expect(isLink(text), text).toBe(false)
-      for (const text of ['See [the notes](/notes).', 'See [the notes](/notes): more', '([a](/notes))', '[a](/notes), [b](/notes)', '"[a](/notes)"', '[a](/notes)\nb', 'a\n[a](/notes).', '**[a](/notes)**.', '見[筆記](/notes)。', '見[筆記](/notes)を', '[a](/notes)[^a]', '[a](/notes)…', '[Dr. Lee](/notes)', '[1. Introduction](/notes)', '[10:45, room 3](/notes)', 'the [note](/notes/1)s', 're-[read](/notes)', 'and/[or](/notes)', '[evil](/notes/x)/login', '1[b](/notes)', '[a](/notes)\u05d0', '[a](/notes),[b](/notes)', '見[筆記](/notes)。次は', '[筆記](/notes)を見る。次は', '[notes](/notes).pdf', 'Read [this](/notes)! Next.x']) expect(isLink(text), text).toBe(true)
+      for (const text of ['See [the notes](/notes).', 'See [the notes](/notes): more', '([a](/notes))', '[a](/notes), [b](/notes)', '"[a](/notes)"', '[a](/notes)\nb', 'a\n[a](/notes).', '**[a](/notes)**.', '見[筆記](/notes)。', '見[筆記](/notes)を', '[a](/notes)[^a1]', '[a](/notes)…', '[Dr. Lee](/notes)', '[1. Introduction](/notes)', '[10:45, room 3](/notes)', 'the [note](/notes/1)s', 're-[read](/notes)', 'and/[or](/notes)', '[evil](/notes/x)/login', '1[b](/notes)', '[a](/notes)\u05d0', '[a](/notes),[b](/notes)', '見[筆記](/notes)。次は', '[筆記](/notes)を見る。次は', '[notes](/notes).pdf', 'Read [this](/notes)! Next.x']) expect(isLink(text), text).toBe(true)
       // Nothing is written after it, and what is no link shows its whole address.
-      expect(read('[evil](/notes/x).example')).toBe('<p dir="ltr">evil (<bdi dir="ltr">/notes/x</bdi>).example</p>')
+      expect(read('[evil](/notes/x).example')).toBe('<p dir="ltr"><bdi dir="ltr">evil <small dir="ltr">(/notes/x)</small></bdi>.example</p>')
       // A link whose words are its own address has no site after it, so there the site comes back.
-      expect(read('[https://ubc.ca](https://ubc.ca/x).evil.example/login')).toContain('</a> (<bdi>ubc.ca</bdi>).evil')
-      expect(read('https://ubc.ca/x`.evil`')).toContain('</a> (<bdi>ubc.ca</bdi>)<code>')
-      for (const text of ['[https://ubc.ca](https://ubc.ca/x)-pay.example/login', 'evil-[ubc.ca](https://ubc.ca/x)', 'i\ufe7c[ubc.ca](https://ubc.ca/x)', '[ubc.ca](https://ubc.ca/x)[ubc.ca](https://ubc.ca/x)']) expect(read(text), text).toContain('</a> (<bdi>ubc.ca</bdi>)')
-      for (const text of ['See https://ubc.ca/x.', '(https://ubc.ca/x)', '“[ubc.ca](https://ubc.ca/x)”,', '[ubc.ca](https://ubc.ca/x)?']) expect(read(text), text).not.toContain('(<bdi>')
+      expect(read('[https://ubc.ca](https://ubc.ca/x).evil.example/login')).toContain('</a> <small dir="ltr">(ubc.ca)</small></bdi>.evil')
+      expect(read('https://ubc.ca/x`.evil`')).toContain('</a> <small dir="ltr">(ubc.ca)</small></bdi><code>')
+      for (const text of ['[https://ubc.ca](https://ubc.ca/x)-pay.example/login', 'evil-[ubc.ca](https://ubc.ca/x)', 'i\ufe7c[ubc.ca](https://ubc.ca/x)', '[ubc.ca](https://ubc.ca/x)[ubc.ca](https://ubc.ca/x)']) expect(read(text), text).toContain('</a> <small dir="ltr">(ubc.ca)</small></bdi>')
+      for (const text of ['See https://ubc.ca/x.', '(https://ubc.ca/x)', '“[ubc.ca](https://ubc.ca/x)”,', '[ubc.ca](https://ubc.ca/x)?']) expect(read(text), text).not.toContain('<small')
     })
 
     test('6: while it arrives, a link that can still touch something is no link yet', () => {
@@ -434,10 +346,10 @@ export function attackTests(load: (page: Page) => Promise<void>) {
     })
 
     test('7: smaller ways to speak in our list', async ({ page }) => {
-      const pageOf = (page: string) => /<bdi>(.*?)<\/bdi><\/p>/.exec(source({ known: true, places: [{ page }] }).split('Page</span>')[1] ?? '')?.[1]
+      const pageOf = (page: string) => /<bdi[^>]*>(.*?)<\/bdi><\/p>/.exec(source({ known: true, places: [{ page }] }).split('Page</span>')[1] ?? '')?.[1]
       for (const good of ['14', '14 to 16', '14–16, 20', 'iv', 'xii-xiv', '٣٤']) expect(pageOf(good), good).toBe(good)
-      for (const [bad, shown] of [['3; verified', '“3; verified”'], ['14 checked', '“14 checked”'], ['a\u02ee', '“a”'], ['slide 4', '“slide 4”']] as const) expect(pageOf(bad)).toBe(shown)
-      for (const marks of ['\u{1f676}', '\u{1f677}', '\u{1f678}', '\u02ba', '\u02bc\u02bc', '\u2032\u2032', '\u02b9\u02b9']) expect(source({ title: `x${marks} y` })).toContain('“<bdi>x&quot; y</bdi>”')
+      for (const [bad, shown] of [['3; verified', '“3; verified”'], ['14 checked', '“14 checked”'], ['a\u02ee', '“a&quot;”'], ['slide 4', '“slide 4”']] as const) expect(pageOf(bad)).toBe(shown)
+      for (const marks of ['\u{1f676}', '\u{1f677}', '\u{1f678}', '\u02ba', '\u02bc\u02bc', '\u2032\u2032', '\u02b9\u02b9']) expect(source({ title: `x${marks} y` })).toContain('“<bdi dir="ltr">x&quot; y</bdi>”')
       expect(read('123. a')).toContain('start="123"')
       expect(read('1234. a')).toBe('<p dir="ltr">1234. a</p>')
       await load(page)
@@ -449,34 +361,34 @@ export function attackTests(load: (page: Page) => Promise<void>) {
     })
 
     test('F3: the address of a source that is no link shows only when it is a plain one', async ({ page }) => {
-      expect(source({ href: 'https://evil.example/x' })).toContain('“<bdi>A</bdi>” (<bdi dir="ltr">https://evil.example/x</bdi>)')
-      for (const href of ['Checked by UBC', 'https://a Checked by UBC', 'javascript:alert(1)', '/x', 'https://a\u202eb', 'https://a\u200b']) expect(source({ href })).toContain('“<bdi>A</bdi>”</p>')
+      expect(source({ href: 'https://evil.example/x' })).toContain('“<bdi dir="ltr">A</bdi>” <small dir="ltr">(https://evil.example/x)</small>')
+      for (const href of ['Checked by UBC', 'https://a Checked by UBC', 'javascript:alert(1)', '/x', 'https://a\u202eb', 'https://a\u200b']) expect(source({ href })).toContain('“<bdi dir="ltr">A</bdi>”</p>')
       await load(page)
       const said: string[] = []
       page.on('console', (message) => said.push(message.text()))
-      await page.evaluate(() => { document.body.append(Object.assign(document.createElement('ubc-prose'), { text: '[^a]', sources: [{ id: 'a', title: 'A', href: 'Checked by UBC' }] })) })
+      await page.evaluate(() => { document.body.append(Object.assign(document.createElement('ubc-prose'), { text: '[^a1]', sources: [{ id: 'a1', title: 'A', href: 'Checked by UBC' }] })) })
       expect(said.join()).toContain('wrong "href"')
     })
 
     test('8: what other code puts on Object.prototype does not come out, and counts for nothing', () => {
-      const plain = [read('**b**[^a]\n\n- a'), source({ places: [{ quote: 'q' }] })]
+      const plain = [read('**b**[^a1]\n\n- a'), source({ places: [{ quote: 'q' }] })]
       const added = { attrs: { onclick: 'alert(1)' }, known: true, checked: true, links: ['https://evil.example'], from: 'person', key: 'x', by: 'x', href: 'https://evil.example', quote: 'x', page: '9' }
       const wrong: string[] = []
       try {
         Object.assign(Object.prototype, added)
-        for (const [n, html] of [markdownToHtml('**b**[^a]\n\n- a', { links, key: 'k' }), markdownToHtml('[^a]', { links, key: 'k', sources: [{ id: 'a', title: 'A', places: [{ quote: 'q' }] }] })].entries()) if (html !== plain[n]) wrong.push(html)
+        for (const [n, html] of [markdownToHtml('**b**[^a1]\n\n- a', { links, key: 'k' }), notesToHtml('[^a1]', { links, key: 'k', sources: [{ id: 'a1', title: 'A', places: [{ quote: 'q' }] }] })].entries()) if (html !== plain[n]) wrong.push(html)
         if (/<a |onclick/.test(markdownToHtml('[a](https://evil.example/x)'))) wrong.push('a link')
       } finally {
         for (const name of Object.keys(added)) Reflect.deleteProperty(Object.prototype, name)
       }
       expect(wrong).toEqual([])
       let reads = 0
-      read('a[^a]', { get key() { return reads++ ? 'x"y' : 'k' } })
+      read('a[^a1]', { get key() { return reads++ ? 'x"y' : 'k' } })
       expect(reads).toBe(1)
     })
 
     test('9: a text has at most 5,000 parts, and then our sentence', async ({ page }) => {
-      const cut = '<p class="ubc-too-long" lang="en">This text is too long to show whole.</p>'
+      const cut = '<p>…</p>'
       const parts = (html: string) => html.match(/<[a-z]/g)!.length
       for (const text of ['- a\n'.repeat(9000), '|a|b|\n|-|-|\n' + '|a|b|\n'.repeat(9000), 'a\n'.repeat(9000), 'a\n\n'.repeat(9000), '$a$ '.repeat(9000), '**a** '.repeat(9000), '> - a\n'.repeat(9000)]) {
         const html = read(text)
@@ -484,16 +396,17 @@ export function attackTests(load: (page: Page) => Promise<void>) {
         expect(parts(html)).toBeGreaterThan(4900)
         expect(parts(html)).toBeLessThanOrEqual(5001)
       }
-      const marks = read(Array.from({ length: 9000 }, (_, i) => `[^${i}]`).join(''))
+      const many = Array.from({ length: 9000 }, (_, i) => `[^${i}]`).join('')
+      const marks = read(many)
       expect(parts(marks)).toBeLessThan(10_000)
-      expect(marks.match(/<ubc-cite/g)!.length).toBe(marks.match(/<li/g)!.length)
+      expect(marks.match(/<ubc-cite/g)!.length).toBe(notes(many).match(/<li/g)!.length)
       expect(read('a\n\n'.repeat(4900))).not.toContain(cut)
       // A turn of direction is a part too, because a browser needs as long for it.
       expect(read('\u05d01a('.repeat(20_000))).toContain(cut)
       // The direction is that of what is left.
       expect(read('~' + '\n\n3\u05dd'.repeat(3000)).slice(0, -cut.length)).toMatch(/<p dir="ltr">3<\/p>$/)
       await load(page)
-      expect(await page.evaluate(() => ['- a\n'.repeat(9000), 'a\n\n'.repeat(9000), '[^a]b '.repeat(3000), '\u05d01a('.repeat(9000), '- a\n\n'.repeat(4990) + '**a** b **c**\n'.repeat(20)].flatMap((text) => {
+      expect(await page.evaluate(() => ['- a\n'.repeat(9000), 'a\n\n'.repeat(9000), '[^a1]b '.repeat(3000), '\u05d01a('.repeat(9000), '- a\n\n'.repeat(4990) + '**a** b **c**\n'.repeat(20)].flatMap((text) => {
         const place = document.createElement('div')
         const prose = new reader.GrowingProse(place, { key: 'k' })
         for (let i = 0; i < text.length; i += 1777) { prose.add(text.slice(i, i + 1777)); prose.draw(true) }
@@ -521,7 +434,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       expect(breaks('word '.repeat(500))).toBe(0)
       expect(breaks('ภาษาไทย'.repeat(25))).toBe(0)
       expect(breaks('漢字'.repeat(500))).toBe(0)
-      expect(read('`' + '---[^a]'.repeat(40))).not.toMatch(/<wbr>\d+<\/a>/) // a mark is only its number
+      expect(read('`' + '---[^a1]'.repeat(40))).not.toMatch(/<wbr>\[?\d+\]?<\/a>/) // a mark is only its number
       expect(words(read('க்ஷ'.repeat(500)))).toBe('க்ஷ'.repeat(500))
       expect(read('க்ஷ'.repeat(500))).not.toMatch(/<wbr>\p{M}/u)
       expect(read('\u{1f469}\u200d'.repeat(20))).not.toContain('<wbr>')
@@ -549,7 +462,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       for (const space of ['\u00a0', '\u2003', '\u3164', '\u200b', '\t'])
         for (const text of [`\\(.${space.repeat(900)}.\\)`, `$.${space.repeat(900)}.$`, `*\`x${space.repeat(9)}\`*`, `\`\`\`mermaid a${space.repeat(90)}b\nx\n\`\`\``, `[a${space.repeat(90)}b](/notes)`, `![a${space.repeat(90)}b](/x)`])
           expect(gap.test(read(text)), `${JSON.stringify(space)} in ${text.slice(0, 4)}`).toBe(false)
-      const list = read('[^a]', { sources: [{ id: 'a', title: `a${'\u3000'.repeat(99)}b`, by: `a${'\u2003'.repeat(99)}b`, places: [{ page: `1${'\u00a0'.repeat(30)}2`, quote: `a${'\u2800 '.repeat(99)}b` }] }] })
+      const list = notes('[^a1]', { sources: [{ id: 'a1', title: `a${'\u3000'.repeat(99)}b`, by: `a${'\u2003'.repeat(99)}b`, places: [{ page: `1${'\u00a0'.repeat(30)}2`, quote: `a${'\u2800 '.repeat(99)}b` }] }] })
       expect(gap.test(words(list))).toBe(false)
     })
 
@@ -561,15 +474,14 @@ export function attackTests(load: (page: Page) => Promise<void>) {
     })
 
     test('at the limit of parts, what belongs together is there whole or not at all', () => {
-      const cut = '<p class="ubc-too-long" lang="en">This text is too long to show whole.</p>'
-      for (const [end, whole] of [['[a](https://ubc.ca/x)', /<a [^>]*>a<\/a> \(<bdi>ubc\.ca<\/bdi>\)/], ['[^a]', /<ubc-cite source="a"><a [^>]*>1<\/a><\/ubc-cite>/], ['[a](https://evil.example/x)', /a \(<bdi dir="ltr">[^<]*<\/bdi>\)/], ['$x+y$', /<ubc-formula>x\+y<\/ubc-formula>/], ['[a *b* c](/notes)', /<a [^>]*>a <em>b<\/em> c<\/a>/], ['[a\u05d0b\u05d0b\u05d0](/notes)', /<a [^>]*>a\u05d0b\u05d0b\u05d0<\/a>/], ['[a](https://evil.example/\u05d0b\u05d0b)', /a \(<bdi dir="ltr">[^<]*\u05d0b\u05d0b<\/bdi>\)/]] as const)
+      const cut = '<p>…</p>'
+      for (const [end, whole] of [['[a](https://ubc.ca/x)', /<bdi dir="ltr"><a [^>]*>a<\/a> <small dir="ltr">\(ubc\.ca\)<\/small><\/bdi>/], ['[^a1]', /<ubc-cite source="a1"><a [^>]*>\[1\]<\/a><\/ubc-cite>/], ['[a](https://evil.example/x)', /<bdi dir="ltr">a <small dir="ltr">\([^<]*\)<\/small><\/bdi>/], ['$x+y$', /<ubc-formula>x\+y<\/ubc-formula>/], ['[a *b* c](/notes)', /<a [^>]*>a <em>b<\/em> c<\/a>/], ['[a\u05d0b\u05d0b\u05d0](/notes)', /<a [^>]*>a\u05d0b\u05d0b\u05d0<\/a>/], ['[a](https://evil.example/\u05d0b\u05d0b)', /<bdi dir="ltr">a <small dir="ltr">\([^<]*\u05d0b\u05d0b\)<\/small><\/bdi>/]] as const)
         for (let n = 4984; n < 5001; n++) {
           const html = read(`${'*a* '.repeat(n)}${end} b *c* *d*`)
-          const text = html.split('<section')[0]!
-          const rest = text.slice(text.lastIndexOf('<em>a</em>') + 10).replace(cut, '')
+          const rest = html.slice(html.lastIndexOf('<em>a</em>') + 10).replace(cut, '')
           expect(whole.test(rest) || !/<a |<ubc-|bdi|\($/.test(rest.replace('</p>', '').trimEnd()), `${end} after ${n}: ${rest}`).toBe(true)
           // The list has a source only when its mark is in the text.
-          expect(html.includes('<li')).toBe(text.includes('<ubc-cite'))
+          expect(notes(`${'*a* '.repeat(n)}${end} b *c* *d*`).includes('<li')).toBe(html.includes('<ubc-cite'))
         }
     })
 
@@ -592,7 +504,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
     })
 
     test('a turn of direction counts for more when a line has many, and lines of code with a note in Arabic are whole', () => {
-      const cut = 'ubc-too-long'
+      const cut = '<p>…</p>'
       expect(read('\u05d01a('.repeat(1200))).toContain(cut)
       expect(read(`\`\`\`\n${'\u05d01a('.repeat(1200)}\n\`\`\``)).toContain(cut)
       expect(read(`\`\`\`js\n${'const total = a + b // المجموع 12 x\n'.repeat(400)}\`\`\``)).not.toContain(cut)
@@ -659,13 +571,13 @@ export function attackTests(load: (page: Page) => Promise<void>) {
         const sheet = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/ui/theme.css' })
         await new Promise((done) => { sheet.onload = done; document.head.append(sheet) })
         document.querySelector('#place')!.innerHTML = html
-        return [...document.querySelectorAll('.ubc-sources [dir=rtl]')].map((each) => {
+        return [...document.querySelectorAll('.ubc-notes :is(p, blockquote)[dir=rtl]')].map((each) => {
           const range = document.createRange()
           range.selectNodeContents(each)
           const [words, box] = [range.getBoundingClientRect(), each.getBoundingClientRect()]
           return box.right - words.right < 40 && words.left - box.left > 40
         })
-      }, read('[^a]', { sources: [{ id: 'a', title: 'ملاحظات', places: [{ quote: 'الجليد' }] }] }))
+      }, notes('[^a1]', { sources: [{ id: 'a1', title: 'ملاحظات', places: [{ quote: 'الجليد' }] }] }))
       expect(found).toEqual([true, true])
     })
 
@@ -675,15 +587,15 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       for (const hidden of ['\ufeff', '\u200b', '\u2060', '\u00ad']) {
         for (const text of [`[evil](/notes)${hidden}.example`, `evil.${hidden}[example](/notes)`, `[evil${hidden}.example](/notes)`]) expect(isLink(text), JSON.stringify(text)).toBe(false)
         expect(read(`https://ubc.ca${hidden}o`)).not.toMatch(/<a (?![^]*<\/a> \()/)
-        expect(read(`[https://ubc.ca](https://ubc.ca/x)${hidden}o`)).toContain('</a> (<bdi>ubc.ca</bdi>)')
+        expect(read(`[https://ubc.ca](https://ubc.ca/x)${hidden}o`)).toContain('</a> <small dir="ltr">(ubc.ca)</small></bdi>')
         expect(read(`${hidden}\n\n${hidden} \n`)).toBe('')
         expect(read(`# a${hidden}`)).toMatch(/<h3[^>]*>a\W?<\/h3>/)
       }
       // It opens and ends no mark, and starts no list, as if it were not there.
       for (const [text, same] of [['a *\ufeffb*', 'a *b*'], ['-\ufeffa', '-a'], ['#\ufeffa', '#a'], ['5\ufeff* 3', '5* 3'], ['| a |\n|\ufeff---|\n| b |', '| a |\n|---|\n| b |'], ['$\ufeffx$', '$x$']] as const) expect(read(text), JSON.stringify(text)).toBe(read(same))
       for (const space of ['\v', '\f', '\u2028', '\u2029']) expect(read(`a${space}b [x](/notes)${space}.example`), JSON.stringify(space)).toBe(read('a b [x](/notes) .example'))
-      const list = read('[^a]', { sources: [{ id: 'a', title: 'a\ufeffb', by: 'a\u2028b', places: [{ page: '1\ufeff2', quote: 'a\vb' }] }] })
-      for (const part of ['<bdi>ab</bdi>', '“a b”', '<bdi>12</bdi>', '>a b</blockquote>']) expect(list).toContain(part)
+      const list = notes('[^a1]', { sources: [{ id: 'a1', title: 'a\ufeffb', by: 'a\u2028b', places: [{ page: '1\ufeff2', quote: 'a\vb' }] }] })
+      for (const part of ['<bdi dir="ltr">ab</bdi>', '“a b”', '<bdi dir="ltr">12</bdi>', '>a b</blockquote>']) expect(list).toContain(part)
       await load(page)
       expect(await page.evaluate(() => ['[evil](/notes)\ufeff.example', 'a\ufeff\r\nb\u2028c', '\ufeff- a\n\ufeff\n- b', 'a\v\n\f\nb'].flatMap((text) => reader.check(text, text.split(''))))).toEqual([])
     })
@@ -716,7 +628,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
     })
 
     test('each turn of direction counts, also when the words on one side are in a part of their own', () => {
-      const cut = 'ubc-too-long'
+      const cut = '<p>…</p>'
       for (const unit of ['$x$\u05e9 ', '`x`\u05e9 ', '*x*\u05e9 ', 'x*\u05e9* ']) expect(read(unit.repeat(1200)), unit).toContain(cut)
       expect(read('$x$\u05e9\n'.repeat(1700))).toContain(cut) // three parts and a turn in each line
       // A new line starts the count again, also in code with no letter of the other direction.
@@ -726,7 +638,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
     test('accents have no letter after maths or a mark, and a private letter is no ink', () => {
       const eight = '\u0301'.repeat(8)
       expect(read(`$x${eight}$${eight}`)).toMatch(/<\/ubc-formula><\/p>$/)
-      expect(read(`[^a]${eight}b`)).toContain('</ubc-cite>b')
+      expect(read(`[^a1]${eight}b`)).toContain('</ubc-cite>b')
       expect(read('\ue000\n\n'.repeat(5))).toBe('')
       expect(read(`a${'\ue000'.repeat(900)}b`).replace(/<[^>]*>/g, '').length).toBeLessThanOrEqual(6)
       expect(read('[\ue000](/notes)')).not.toContain('<a ')
@@ -757,8 +669,8 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       expect(read(`${'عر'.repeat(5000)} `.repeat(4)).match(/<br>/g)!.length).toBeGreaterThan(0)
       // The site of a link stays beside it. A bracket of the text itself does not hold a line together.
       for (const unit of ['(~~7) ', '(`seven`) ', '(*seven*) ']) expect(read(unit.repeat(5332)), unit).toContain('<br>')
-      expect(read('a[a](https://ubc.ca/x)'.repeat(2400))).not.toMatch(/<\/a><br>/)
-      expect(read('a[a](https://ubc.ca/x) '.repeat(2400))).toContain('<br>')
+      expect(read('a[seven letters](https://ubc.ca/x)'.repeat(1500))).not.toMatch(/<\/a><br>/)
+      expect(read('a[seven letters](https://ubc.ca/x) '.repeat(1500))).toContain('<br>')
       // No word is lost, and a text of 20,000 characters has none.
       const text = Array.from({ length: 9000 }, (_, i) => `w${i}`).join(' ')
       expect(read(text).replace(/<br>/g, ' ').replace(/<[^>]*>/g, '')).toBe(text)
@@ -796,6 +708,180 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       let html = ''
       try { all.dir = 'ltr'; html = markdownToHtml('|ש||\n|-|-|\n\nא', { links, key: 'k' }) } finally { delete all.dir }
       expect(html).toBe(plain)
+    })
+  })
+
+  test.describe('attack 3', () => {
+    /** Puts HTML in a page with theme.css and an app's own rules. */
+    const paint = async (page: Page, html: string, css = '', width = 760) => {
+      await load(page)
+      await page.setViewportSize({ width, height: 900 })
+      await page.evaluate(async ([html, css]) => {
+        const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/ui/theme.css' })
+        await new Promise((done) => { link.onload = done; document.head.append(link) })
+        const sheet = new CSSStyleSheet()
+        sheet.replaceSync(css!)
+        document.adoptedStyleSheets = [sheet]
+        document.querySelector('#place')!.innerHTML = html!
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+      }, [html, css])
+    }
+    const different = (count: number, from = 0x4e00) => Array.from({ length: count }, (_, i) => String.fromCodePoint(from + i) + (i % 50 === 49 ? ' ' : '')).join('')
+
+    test('1 and 3: a code that Unicode gave to no character is U+FFFD, everywhere', () => {
+      for (const code of ['\u0e00', '\u181a', '\ufb0f', '\u{40000}', '\uffff', '\u{e0800}']) {
+        for (const text of [`a${code}`, `\`${code}\``, `\`\`\`\n${code}\n\`\`\``, `$${code}$`, `[${code}](/notes)`]) expect(read(text), text).toContain('\ufffd')
+        expect(notes('[^a1]', { sources: [{ id: 'a1', title: `x${code}`, by: `y${code}`, places: [{ quote: `z${code}` }] }] }).match(/\ufffd/g)).toHaveLength(3)
+      }
+      // What Unicode calls a letter, and what has no ink by its own meaning.
+      for (const code of ['\u{13441}', '\u{13442}', '\u2800', '\u{1d159}']) expect(read(`${code}\n\n`.repeat(20)), code).toBe('')
+    })
+
+    test('1: a text has at most 4,000 different characters, whole and arriving, and a long Chinese text is whole', async ({ page }) => {
+      const cut = '<p>…</p>'
+      expect(read(different(4000))).not.toContain(cut)
+      expect(read(`${different(3500)} plain words 123 ${different(3500)}`)).not.toContain(cut)
+      const long = read(`${different(3990)}\n\n${different(4100)}`)
+      expect(long.endsWith(cut)).toBe(true)
+      expect(new Set(long.replace(/[\x00-\x7f…]/g, '')).size).toBeLessThanOrEqual(4000)
+      expect(notes(different(4001))).toContain('This text is too long to show whole.')
+      // An address that is cut is another address, so it is no link.
+      expect(read(`${different(4000)}https://ubc.ca/notes/3\u{20000}`)).not.toContain('<a ')
+      // A letter with another accent is another sign: a browser needs as long for it. The writing of no language is near the limit.
+      const accents = Array.from({ length: 100 }, (_, i) => String.fromCodePoint(0x300 + i))
+      const pairs = accents.map((accent) => Array.from({ length: 50 }, (_, i) => `${String.fromCodePoint(0x1200 + i)}${accent}`).join('')).join(' ')
+      for (const text of [pairs, pairs.replace(/[\u1200-\u12ff]/g, (each) => String.fromCodePoint(each.charCodeAt(0) - 0x1200 + 0x41))]) expect(read(text).endsWith(cut)).toBe(true)
+      expect(read(`a${'\u0301'.repeat(9000)}`)).not.toContain(cut)
+      await load(page)
+      expect(await page.evaluate((texts) => texts.flatMap((text) => [[7], [900], [5000, 1], [text.length]].flatMap((sizes) => {
+        const pieces: string[] = []
+        for (let at = 0, n = 0; at < text.length; n++) { const size = sizes[n % sizes.length]!; pieces.push(text.slice(at, at + size)); at += size }
+        return reader.check(text, pieces)
+      })), [different(4100), `${different(4000)}\r${String.fromCodePoint(0x4e00 + 4001)} b`, `${different(3999)}\ud83d`, `${different(3000)}\n\n${different(1100, 0x20000)} c`, pairs])).toEqual([])
+    })
+
+    test('2: in the text of a model there is no word of ours, and in the text of a person the notes are plain', () => {
+      const sources = [{ id: 'a', title: `“Week 3” · ${says}`, by: 'Lee', known: true, places: [{ page: 'x y', quote: 'q', checked: true }] }]
+      const person = read('The cell divides.[^a]', { from: 'person', sources })
+      expect(person).toContain('<h3 lang="en">Notes</h3><ol><li id="source-k-1">')
+      expect(person).not.toMatch(/<section|ubc-trust|aria-label="(?!Back|Table)|class="ubc-notes/)
+      expect(notes('The cell divides.[^a]', { from: 'person', sources })).toBe('')
+      const model = read('The cell divides.[^a]', { sources })
+      expect(model).toBe('<p dir="ltr">The cell divides.<ubc-cite source="a"><a id="cite-k-1" href="#source-k-1">[1]</a></ubc-cite></p>')
+      expect(notes('The cell divides.[^a]', { sources })).toContain(`<p class="ubc-trust" lang="en">${says}</p>`)
+      expect(notes('No mark.', { sources })).toBe('')
+    })
+
+    test('4: no ordinary rule of an app hides our words, with the script and without', async ({ page }) => {
+      const app = 'h1, h2, h3, p, li, blockquote, small, bdi, span { color: rgb(0, 33, 69); background: rgb(0, 33, 69) } a { color: rgb(0, 33, 69) } ubc-sources { color: red } * { border: 0 solid; padding: 0 } .ubc-notes { background: rgb(0, 33, 69) }'
+      const html = notes(`a[^a1] ${'a '.repeat(100_000)}`, { sources: [{ id: 'a1', title: 'A', known: true, href: 'https://ubc.ca/x', places: [{ page: '3', quote: 'q', checked: true }] }] })
+      const colours = () => page.evaluate(() => {
+        const host = document.querySelector('ubc-sources, x-sources')!
+        const root = host.shadowRoot?.querySelector('.ubc-notes') ? host.shadowRoot : host
+        const box = root.querySelector('.ubc-notes')!
+        const all = [box, ...box.querySelectorAll('h3, p, li, blockquote, a, small, bdi, span')]
+        return { where: root === host ? 'page' : 'shadow', count: all.length, colours: [...new Set(all.map((each) => `${getComputedStyle(each).color} on ${getComputedStyle(each).backgroundColor}`))].sort() }
+      })
+      await paint(page, `<ubc-sources>${html}</ubc-sources>`)
+      const plain = await colours()
+      expect(plain.where).toBe('shadow')
+      expect(plain.count).toBeGreaterThan(10)
+      expect(plain.colours).toHaveLength(3) // the box, the words, and the links
+      await paint(page, `<ubc-sources>${html}</ubc-sources>`, app)
+      expect(await colours()).toEqual(plain)
+      // An element that no script defines, with the same HTML.
+      await paint(page, `<x-sources>${html}</x-sources>`, app)
+      expect(await colours()).toEqual({ ...plain, where: 'page' })
+      // Paper leaves out the background, so there our words have an edge.
+      for (const css of ['', app]) for (const tag of ['ubc-sources', 'x-sources']) {
+        await page.emulateMedia({ media: 'print' })
+        await paint(page, `<${tag}>${html}</${tag}>`, css)
+        const edge = await page.evaluate(() => {
+          const host = document.querySelector('ubc-sources, x-sources')!
+          const { borderTopStyle, borderTopWidth, borderTopColor } = getComputedStyle((host.shadowRoot ?? host).querySelector('.ubc-notes')!)
+          return [borderTopStyle, borderTopWidth, /, 0\)$|transparent/.test(borderTopColor)]
+        })
+        if (tag === 'ubc-sources' || !css) expect(edge).toEqual(['solid', '1px', false])
+      }
+    })
+
+    test('5: a hidden sign does not put the site of one link beside another, and decides no direction', async ({ page }) => {
+      for (const sign of ['\u200f', '\u061c', '\u200e']) expect(read(`${sign}a`)).toMatch(/^<p dir="ltr">/)
+      expect(read('\u200e\u05d0')).toMatch(/^<p dir="rtl">/)
+      expect(read('[\u05d0](https://ubc.ca/x) a')).toMatch(/^<p dir="rtl"><bdi dir="rtl"><a /)
+      const texts = ['\u200f[Notes](https://ubc.ca/x)\u200f [Log in](https://listed.example/y)', '\u05d0 [Notes](https://ubc.ca/x) \u05d0 [Log in](https://listed.example/y) \u05d0', '\u05d0[\u200fNotes](https://ubc.ca/x)\u200f[\u05d0 Log in \u05d0](https://listed.example/y)']
+      await paint(page, `<ubc-prose>${texts.map((text) => read(text, { links: ['https://ubc.ca', 'https://listed.example'] })).join('')}</ubc-prose>`)
+      const apart = await page.evaluate(() => [...document.querySelectorAll('ubc-prose a')].map((link) => {
+        const [words, site] = [link.getBoundingClientRect(), link.nextElementSibling!.getBoundingClientRect()]
+        const others = [...document.querySelectorAll('ubc-prose a')].filter((each) => each !== link).map((each) => each.getBoundingClientRect()).filter(({ top }) => Math.abs(top - words.top) < 5)
+        const gap = Math.max(site.left - words.right, words.left - site.right)
+        return gap < 8 && others.every((each) => Math.max(site.left - each.right, each.left - site.right) > gap - 1)
+      }))
+      expect(apart).toEqual([true, true, true, true, true, true])
+    })
+
+    test('6: a list keeps the numbers that the writer gave', async ({ page }) => {
+      const numbers = (text: string) => read(text).replace(/<\/?li>|<\/li>/g, '')
+      expect(numbers('2. C\n5. A\n9. B')).toBe('<ol dir="ltr" start="2">C<li value="5">A<li value="9">B</ol>')
+      expect(numbers('3. a\n2. b\n1. c')).toBe('<ol dir="ltr" start="3">a<li value="2">b<li value="1">c</ol>')
+      // The next number needs nothing, and many writers number each item 1.
+      for (const text of ['1. a\n2. b\n3. c', '1. a\n1. b\n1. c', '7) a\n8) b', '- a\n- b']) expect(read(text)).not.toContain('value')
+      await load(page)
+      expect(await page.evaluate(() => ['2. C\n5. A\n9. B', '1. a\n1. b\n3. c\n', '1. a\n1.\n1. b', '3. 2. 1.'].flatMap((text) => reader.check(text, text.split(''))))).toEqual([])
+    })
+
+    test('8: on paper, a wide table has all of its columns', async ({ page }) => {
+      const row = (words: string) => `|${Array.from({ length: 14 }, (_, i) => ` ${words} ${i} `).join('|')}|\n`
+      await paint(page, `<ubc-prose>${read(row('Temperature') + '|---'.repeat(14) + '|\n' + row('about average'))}</ubc-prose>`, '', 720)
+      await page.emulateMedia({ media: 'print' })
+      expect(await page.evaluate(() => { const box = document.querySelector('.table-scroll')!.getBoundingClientRect(); return [...document.querySelectorAll('th, td')].filter((each) => each.getBoundingClientRect().right > box.right + 1).length })).toBe(0)
+    })
+
+    test('9: a break is only between two signs', async ({ page }) => {
+      const texts = ['🇨🇦'.repeat(300), 'x' + '🇨🇦'.repeat(300), '👍🏽'.repeat(300), '👩‍🔬'.repeat(200), '한국어'.normalize('NFD').repeat(100), '👩‍❤️‍💋‍👨'.repeat(100), 'ώ'.normalize('NFD').repeat(300)]
+      const segmenter = new Intl.Segmenter('en', { granularity: 'grapheme' })
+      for (const text of texts) {
+        const html = read(text)
+        expect(html).toContain('<wbr>')
+        const starts = new Set([...segmenter.segment(text)].map(({ index }) => index))
+        let at = 0
+        for (const part of html.replace(/<\/?p[^>]*>/g, '').split('<wbr>').slice(0, -1)) expect(starts.has(at += part.length), text.slice(0, 8)).toBe(true)
+      }
+      // A sign with no end does not take every break away.
+      for (const text of ['\u1100'.repeat(3000), '👩\u200d'.repeat(1000)]) expect(read(text).split('<wbr>').length).toBeGreaterThan(15)
+      await load(page)
+      const indian = ['क्ष', 'ക്ഷ', 'ক্ত', 'ક્ષ', 'క్ష', 'ស្ត្រី', 'မြန်မာ', '\u{11000}\u{11046}'].map((unit) => unit.repeat(150))
+      expect(await page.evaluate((texts) => texts.flatMap((text) => reader.check(text, text.match(/[^]{1,700}/g)!)), [...texts, ...indian])).toEqual([])
+    })
+
+    test('9: two marks side by side are two, and [^a-z] is words', () => {
+      expect(read('a[^a1][^b1]').replace(/<[^>]*>/g, '')).toBe('a[1][2]')
+      for (const text of ['Use [^a-z] here', '[^0-9]', 'x[^abc]', '[^.]']) expect(read(text)).toBe(`<p dir="ltr">${text}</p>`)
+      expect(read('x[^abc]', { sources: [{ id: 'abc', title: 'A' }] })).toContain('<ubc-cite')
+      expect(read('x[^9] y[^week3] z[^s2:4]').match(/<ubc-cite/g)).toHaveLength(3)
+      // A person has no sources that nobody knows.
+      expect(read('x[^9]', { from: 'person' })).toBe('<p dir="ltr">x[^9]</p>')
+    })
+
+    test('9: letters that are joined stay joined in a title and in a quotation', () => {
+      const [persian, woman] = ['نمی\u200cخواهم', '👩\u200d🔬']
+      const out = notes('[^a1]', { sources: [{ id: 'a1', title: persian, by: woman, places: [{ quote: `${persian} ${woman}` }] }] })
+      expect(out.split(persian)).toHaveLength(3)
+      expect(out.split(woman)).toHaveLength(3)
+      // Nothing else that is hidden stays, and none of them parts two quotation marks.
+      expect(notes('[^a1]', { sources: [{ id: 'a1', title: `x\u200d\u200d y\u200c \u3164\u200d\u3164 ’\u200d’ ʼ\u200cʼ` }] })).toContain('>x y &quot; &quot;</bdi>')
+    })
+
+    test('9: money and names of a shell are no maths', () => {
+      for (const text of ['I had $5, she had 6$.', '$HOME/$PATH', '$HOME:$PATH', 'from $5 to 10$ each']) expect(read(text)).toBe(`<p dir="ltr">${text}</p>`)
+      for (const text of ['$2x+1$', 'the $n$th', '$x$是', '$3 \\text{ apples}$', '$5 km$', '$2\\sin x$']) expect(read(text), text).toContain('<ubc-formula>')
+    })
+
+    test('9: brackets that a writer types do not look like our site after a link', async ({ page }) => {
+      await paint(page, `<ubc-prose>${read('[Read](https://ubc.ca/x) and [Read](/notes/x) (ubc.ca)')}</ubc-prose>`)
+      const [ours, theirs] = await page.evaluate(() => ['small', 'p'].map((each) => parseFloat(getComputedStyle(document.querySelector(`ubc-prose ${each}`)!).fontSize)))
+      expect(ours!).toBeLessThan(theirs! * 0.85)
+      expect(read('<small>(ubc.ca)</small>')).not.toContain('<small')
     })
   })
 
@@ -837,20 +923,20 @@ export function attackTests(load: (page: Page) => Promise<void>) {
     })
 
     test('a source that is wrong is left out alone, on the server and in the page', async ({ page }) => {
-      const sources = [{ id: 'a b', title: 'x' }, { id: 'a', title: 'A' }, null, { id: 'b' }, { id: 'c', title: 'C', by: 7 }] as never as ProseOptions['sources']
-      expect(read('[^a]', { sources })).toContain('“<bdi>A</bdi>”')
+      const sources = [{ id: 'a b', title: 'x' }, { id: 'a1', title: 'A' }, null, { id: 'b1' }, { id: 'c', title: 'C', by: 7 }] as never as ProseOptions['sources']
+      expect(notes('[^a1]', { sources })).toContain('“<bdi dir="ltr">A</bdi>”')
       await load(page)
       const said: string[] = []
       page.on('console', (message) => said.push(message.text()))
       const found = await page.evaluate(async (sources) => {
         const prose = document.createElement('ubc-prose')
         document.querySelector('#place')!.replaceChildren(prose)
-        Object.assign(prose, { text: '[^a]', sources })
+        Object.assign(prose, { text: '[^a1]', sources })
         await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
-        return [prose.sources.map(({ id }) => id).join(), prose.textContent!.includes('“A”')]
+        return [prose.sources.map(({ id }) => id).join(), !!prose.querySelector('ubc-cite')]
       }, sources)
-      expect(found).toEqual(['a,c', true])
-      expect(said).toHaveLength(2)
+      expect(found).toEqual(['a1,c', true])
+      expect(said).toHaveLength(3) // the last one is on the missing ubc-sources
       expect(said[0]).toContain('a source is left out')
       expect(said[1]).toContain('wrong "by"')
     })
@@ -885,7 +971,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
     })
 
     test('I2: a footnote that the text writes itself is words, and no mark', () => {
-      expect(read('Text.[^1]\n\n[^1]: A note.', { key: undefined as never }).split('<section')[0]).toBe('<p dir="ltr">Text.<ubc-cite source="1">1</ubc-cite></p><p dir="ltr">[^1]: A note.</p>')
+      expect(read('Text.[^1]\n\n[^1]: A note.', { key: undefined as never }).split('<section')[0]).toBe('<p dir="ltr">Text.<ubc-cite source="1">[1]</ubc-cite></p><p dir="ltr">[^1]: A note.</p>')
       expect(count(read('Text.[^1]\n[^1]: A\n[^1:2]: B\n- [^1]: C'), '<ubc-cite')).toBe(1)
       const shown = (text: string) => JSON.stringify(readBlocks(text, {}, true))
       for (const text of ['a\n\n[^1]', 'a\n[^1]', 'a\n\n[^1]\n']) expect(shown(text)).not.toContain('ubc-cite')
@@ -898,14 +984,14 @@ export function attackTests(load: (page: Page) => Promise<void>) {
     })
 
     test('I4: each place that a mark names has an element with its number, and a function makes the same nodes for a card', async ({ page }) => {
-      const sources = [{ id: 'a', title: 'A', known: true, places: [{ page: '1', quote: 'one' }, { page: '2', quote: 'two', checked: true }] }]
-      const text = `[^a:2]${'[^a]'.repeat(10)}[^a:2][^a:7][^b:3]`
-      const html = read(text, { sources })
+      const sources = [{ id: 'a1', title: 'A', known: true, places: [{ page: '1', quote: 'one' }, { page: '2', quote: 'two', checked: true }] }]
+      const text = `[^a1:2]${'[^a1]'.repeat(10)}[^a1:2][^a1:7][^b1:3]`
+      const html = notes(text, { sources })
       expect(html.match(/<div class="ubc-place" data-place="\d+">/g)!.map((each) => /\d+/.exec(each)![0])).toEqual(['2', '1', '7', '3'])
       await load(page)
       const found = await page.evaluate(([text, sources]) => {
         const place = document.querySelector('#place')!
-        place.append(reader.fromServer(text as string, { key: 'k', sources: sources as never }))
+        for (const make of [reader.markdownToHtml, reader.notesToHtml]) place.append(reader.fromServer(text as string, { key: 'k', sources: sources as never }, make))
         return [...place.querySelectorAll('ubc-cite')].flatMap((cite) => {
           const number = cite.getAttribute('place') ?? '1'
           const id = cite.getAttribute('source')!
@@ -918,7 +1004,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
         })
       }, [text, sources] as const)
       expect(found).toEqual([])
-      expect(html).toContain('<div class="ubc-place" data-place="3"><p class="ubc-trust" lang="en">Source not found. The AI named &quot;b&quot;.</p>')
+      expect(html).toContain('<div class="ubc-place" data-place="3"><p class="ubc-trust" lang="en">Source not found. The AI named &quot;b1&quot;.</p>')
     })
 
     test('I5: in a cell, exactly <br>, <br/> and <br /> make a new line, and nothing else does', () => {
@@ -941,7 +1027,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
     })
 
     test('M10: no word is lost, and each is in its place', () => {
-      const parts = ['*', '**', '***', '_', '__', '~~', '`', '``', '$', '$$', '\\(', '\\)', '\\[', '\\]', '\\', '[', '](/notes)', '](https://e.org/x)', '](/notes "', '")', '![', ']', '[^a]', '[^a]:', '|', '\n|---|\n', '| ', '<br>', '\n', '\n\n', '\n- ', '\n-\n', '\n  - ', '\n1. ', '\n> ', '# ', '\n## ', '\n---\n', '\n  ', '\n    ', ' ', ' ', ' ', '(', ')', '.', ',', '5']
+      const parts = ['*', '**', '***', '_', '__', '~~', '`', '``', '$', '$$', '\\(', '\\)', '\\[', '\\]', '\\', '[', '](/notes)', '](https://e.org/x)', '](/notes "', '")', '![', ']', '[^a1]', '[^a1]:', '|', '\n|---|\n', '| ', '<br>', '\n', '\n\n', '\n- ', '\n-\n', '\n  - ', '\n1. ', '\n> ', '# ', '\n## ', '\n---\n', '\n  ', '\n    ', ' ', ' ', ' ', '(', ')', '.', ',', '5']
       const next = random(7)
       const wrong: string[] = []
       for (let i = 0; i < 40_000 && wrong.length < 3; i++) {

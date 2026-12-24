@@ -6,17 +6,18 @@ import type { UbcChart } from './elements/chart.ts'
 import type { UbcChoice } from './elements/choice.ts'
 import type { UbcMessage } from './elements/message.ts'
 import type { UbcProse } from './elements/prose.ts'
+import type { UbcSources } from './elements/sources.ts'
 import type { UbcStage } from './elements/stage.ts'
 import type { UbcTable } from './elements/table.ts'
 import type { UbcWriting } from './elements/writing.ts'
 
-export { assetsDir, markdownToHtml } from './node.ts'
+export { assetsDir, markdownToHtml, notesToHtml } from './node.ts'
 export type { CardItem } from './elements/cards.ts'
 export type { ChartRow } from './elements/chart.ts'
 export type { ProseOptions } from './markdown.ts'
 export type { Place, Source } from './source.ts'
 export type { TableColumn, TableRow } from './elements/table.ts'
-export type { UbcApp, UbcCards, UbcChart, UbcChoice, UbcMessage, UbcProse, UbcStage, UbcTable, UbcWriting }
+export type { UbcApp, UbcCards, UbcChart, UbcChoice, UbcMessage, UbcProse, UbcSources, UbcStage, UbcTable, UbcWriting }
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -26,6 +27,7 @@ declare global {
     'ubc-choice': UbcChoice
     'ubc-message': UbcMessage
     'ubc-prose': UbcProse
+    'ubc-sources': UbcSources
     'ubc-stage': UbcStage
     'ubc-table': UbcTable
     'ubc-writing': UbcWriting

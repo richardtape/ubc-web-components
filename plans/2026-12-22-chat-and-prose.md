@@ -152,7 +152,7 @@ src/elements/prose.ts     ubc-prose          src/elements/cite.ts   ubc-cite
 src/elements/turn.ts      ubc-turn           src/elements/chat.ts   ubc-chat
 src/prose.ts              built as prose.js: defines ubc-prose and ubc-cite
 src/chat.ts               built as chat.js: imports prose.js, defines ubc-turn and ubc-chat
-src/node.ts               was node.js. Also exports markdownToHtml, startReply, quoteIsIn
+src/node.ts               was node.js. Also exports markdownToHtml, notesToHtml, startReply, quoteIsIn
 src/shapes.ts             the shapes of ubc-message, for ubc-turn too
 src/theme.css             prose styles, and what shows without the scripts
 examples/prose/  examples/cite/  examples/chat/
@@ -271,10 +271,20 @@ export type ProseOptions = {
   key?: string                 // makes ids unique on a page: /^[\w-]{1,64}$/, else it throws. Without it, a mark has no link
   from?: 'model' | 'person'    // who wrote the text. The default is 'model', the careful one
 }
-export function markdownToHtml(text: string, options?: ProseOptions): string     // from 'ubc-web-components'
+export function markdownToHtml(text: string, options?: ProseOptions): string     // from 'ubc-web-components'. The text of the writer, and nothing of ours
+export function notesToHtml(text: string, options?: ProseOptions): string        // the same. Our words about the text, for outside it. '' when there are none
 export function readBlocks(text: string, options: ProseOptions, open: boolean): { at: number; part: Part }[]
-export class GrowingProse { constructor(into: Element, options: ProseOptions); add(words: string): void; draw(open: boolean): void }
+export class GrowingProse { constructor(into: Element, options: ProseOptions); add(words: string): void; draw(open: boolean): void; notes: Part[] }   // notes: our words, after the last draw
 ```
+**Two things in place of one** (Rich, 2026-12-23, after the third attack). What a text holds is from its writer. What we say about it stands outside it:
+
+| | Holds | Who says it |
+|---|---|---|
+| `markdownToHtml`, and what `ubc-prose` draws | The text, with marks as numbers `[1]`. For `from: 'person'` also the notes of that person, under a plain heading "Notes". A text that was cut ends with "…" | The writer. Nothing in it is ours but the address after a link, in a `small` |
+| `notesToHtml`, and `<ubc-sources for="…">` in `prose.js` | The list of sources with page, quotation and our words on trust, and "This text is too long to show whole." | The app |
+
+`ubc-sources` belongs to the `ubc-prose` that `for` names, or to the last one before it in the same parent. The two meet in `src/notes.ts`. With the script, the words are in its shadow root, and an empty `span` with the id of each source stays outside, in a slot at its item, so a link to it works. Without the script, `theme.css` holds the colours with `!important`. What makes our words safe is the place and not the look, so a text may copy each of them.
+
 **`<ubc-prose>`** draws in its own light DOM, so `theme.css` styles it and links inside a page work. `UbcElement` always makes a shadow root. The one of `ubc-prose` holds a slot with no name, and `:host { display: block }`. Its content stays in the page: in the three browsers, `theme.css`, `hidden`, find in page and a link to an `id` inside it all work.
 
 The element makes its own `key` when it draws, from a count, such as `prose.3`. An app cannot give a key with a dot. A server gives another one, such as the id of the message.
@@ -294,7 +304,7 @@ document.querySelector('ubc-prose').text = feedback   // or in the browser, from
 ```
 Without the script: the server's HTML, complete and styled. Until something sets `text` or calls `add`, the element changes nothing inside it.
 
-**The list of what can come out:** `h1` to `h6`, `p`, `br`, `hr`, `strong`, `em`, `del`, `code`, `pre`, `ul`, `ol`, `li`, `blockquote`, `div.table-scroll`, `table` and its parts, `a`, `ubc-cite`, `ubc-formula`, `ubc-diagram`, `ubc-molecule`, and the list of sources, which also has `section`, `div.ubc-place`, `span` and `bdi`. A `wbr` is in a word of more than 60 letters that are not all plain, also in code. Maths or a drawing with such a word is code, because its element holds one text. **Attributes:** `lang="en"` on our own words, `data-place`, `target` on the link of a source, `name` on `ubc-diagram` and `ubc-molecule` alone, `href`, `rel`, `scope`, `start`, `data-language`, `block`, `source`, `place`, `dir`, and the fixed `class`, `role`, `tabindex` and `aria-label` of a table's box. An `id` comes only from `key` and a number.
+**The list of what can come out:** `h1` to `h6`, `p`, `br`, `hr`, `strong`, `em`, `del`, `code`, `pre`, `ul`, `ol`, `li`, `blockquote`, `div.table-scroll`, `table` and its parts, `a`, `ubc-cite`, `ubc-formula`, `ubc-diagram`, `ubc-molecule`, `bdi` around a link with its address, and `small` around that address. The notes of a person also have `div.ubc-place` and `span`. Our words outside the text have a `section.ubc-notes`. A `wbr` is in a word of more than 60 letters that are not all plain, also in code. Maths or a drawing with such a word is code, because its element holds one text. **Attributes:** `lang="en"` on our own words, `data-place`, `target` on the link of a source, `name` on `ubc-diagram` and `ubc-molecule` alone, `href`, `rel`, `scope`, `start`, `value`, `data-language`, `block`, `source`, `place`, `dir`, and the fixed `class`, `role`, `tabindex` and `aria-label` of a table's box. An `id` comes only from `key` and a number.
 
 **Links.** `new URL` reads the address. It is a link only if the scheme is `https:` or `http:`, there is no name or password in it, there is no space, control character, invisible or direction character, backslash, `%2f` or `%5c` in the path, the scheme, name and port are the same as a listed one, and the path is the listed path or below it. The site's own pages also need listing, because `/auth/logout` is an address too. Links get `rel="noopener noreferrer nofollow"`. A title in a link is left out. **After a link to another site stands its site, in our words: `Read the paper (ubc.ca)`**, unless the words are its own address, in plain characters. A link to a path has nothing after it. So we read the whole run of words around it, from space to space, with the links in it: when that run shows an address, it is words. When the run around a link whose words are its own address is more than that address, its site stands after it. A link whose words plainly show another address, or have maths or no ink in them, is not a link. **Any other link becomes its words and then the whole address in brackets, as words**: what a person sees is where it goes. An address over 200 characters is cut with "…", and an invisible or direction character in it shows as its code, such as `U+202E`. The address is read against an invented site name, so the server and the browser agree, and a link to this site comes out as a path.
 **Pictures** become the words `[Picture: its description]`. Nothing is loaded, from any site, this one included.
@@ -302,7 +312,7 @@ Without the script: the server's HTML, complete and styled. Until something sets
 **While words arrive** (`open`): emphasis, strong and code that opened are shown as if they closed at the end. What cannot be judged yet is held back until more arrives: a run of marks at the very end, an open link or source mark, a line that is only a list, heading or fence sign, and a table until its second line is whole. `draw(false)` ends this, and what was held shows as words.
 **Finished blocks:** only the last block is read again. A block is finished when the block after it has one whole line. Changing a text node that grew uses `appendData`, which keeps a selection. Numbers of marks in the open block come from a copy of the map.
 
-**Limits:** 200,000 characters and 5,000 elements, where a turn of direction and a place to break in a long word count too, and for more when one line has many: after a longer text stands "This text is too long to show whole." Eight levels of nesting, 30 columns, at most two new lines side by side, and at most four spaces outside a fence. A number of a list has at most three digits. Nothing in the text paints more than 8 px above or below `ubc-prose`. At the limit, a link and its site, a mark or a formula is there whole or not at all, and the last word before the limit of characters is left out. Each search for a closing mark that failed is remembered, so the time grows with the length and not with its square.
+**Limits:** 200,000 characters, 4,000 different characters besides the plain ones (a letter with another accent is another one), and 5,000 elements, where a turn of direction and a place to break in a long word count too, and for more when one line has many: a longer text ends with "…", and our words outside it say "This text is too long to show whole." Eight levels of nesting, 30 columns, at most two new lines side by side, and at most four spaces outside a fence. A number of a list has at most three digits. Nothing in the text paints more than 8 px above or below `ubc-prose`. At the limit, a link and its site, a mark or a formula is there whole or not at all, and the last word before the limit of characters is left out. Each search for a closing mark that failed is remembered, so the time grows with the length and not with its square.
 
 - [ ] **Step 1: Failing tests, the attacks.** Each runs through `markdownToHtml` and through `ubc-prose`, whole and in pieces of one character, and expects only the list above and **no request**:
 ```ts
@@ -386,16 +396,16 @@ export function quoteIsIn(quote: string, sourceText: string): boolean      // fo
 
 What the server writes, and what shows without the script:
 ```html
-<p>Ice reflects sunlight.<ubc-cite source="week3" place="2"><a id="cite-m12-1" href="#source-m12-1">1</a></ubc-cite></p>
-<section class="ubc-sources" aria-label="Sources, listed by this app">
-  <h3>Sources</h3>
+<ubc-prose><p dir="ltr">Ice reflects sunlight.<ubc-cite source="week3" place="2"><a id="cite-m12-1" href="#source-m12-1">[1]</a></ubc-cite></p></ubc-prose>
+<ubc-sources><section class="ubc-notes" aria-label="About this text, from this app">
+  <h3 lang="en">Sources</h3>
   <ol><li id="source-m12-1">…title, writer
-    <div class="ubc-place" data-place="2">…page, quotation, <p class="ubc-trust">what we checked</p> <a href="#cite-m12-1" aria-label="Back to mark 1">Back</a></div></li></ol>
-</section>
+    <div class="ubc-place" data-place="2">…page, quotation, <p class="ubc-trust" lang="en">what we checked</p> <a href="#cite-m12-1" aria-label="Back to mark 1">Back</a></div></li></ol>
+</section></ubc-sources>
 ```
-Each place that a mark names has its own element, with its number. `sourceNodes(id, place, options)` in `src/markdown-dom.ts` makes the same nodes for a card, also while the list is not there yet. The heading of the list stands on a filled band, in the colour of the page on the colour of the text: a text can copy the words and draw lines, and cannot fill a band. Our words on trust count only in this list.
+Each place that a mark names has its own element, with its number. `sourceNodes(id, place, options)` in `src/markdown-dom.ts` makes the same nodes for a card, also while the list is not there yet. The list stands outside the text, in `ubc-sources`. A text can copy the words, and then they stand in the wrong place.
 
-**`<ubc-cite>`**: settings `source: Setting` and `place: Setting<number>`, each an attribute and a property. No data, events or slots of its own. Part `mark`, part `card`. Named values `--ubc-cite-text` (`var(--ubc-color-action)`) and `--ubc-cite-edge` (`var(--ubc-color-control)`). With the script, the link becomes a button that opens a card with the same content, with the same content. When the list is in the page, the card copies the title, the writer and `[data-place="N"]` from its item, without *Back*: on a page from the server, `ubc-prose` has no `sources`. Without a `key` there is no id, so the item is found by the number of the mark. While a reply arrives there is no list, and `sourceNodes` makes the nodes. For that, `ubc-prose` must give its options to `ubc-cite`: they are private now.
+**`<ubc-cite>`**: settings `source: Setting` and `place: Setting<number>`, each an attribute and a property. No data, events or slots of its own. Part `mark`, part `card`. Named values `--ubc-cite-text` (`var(--ubc-color-action)`) and `--ubc-cite-edge` (`var(--ubc-color-control)`). With the script, the link becomes a button that opens a card with the same content, with the same content. When the list is in the page, the card copies the title, the writer and `[data-place="N"]` from its item, without *Back*. The item is in the shadow root of `ubc-sources`, which is open, or in its HTML before the script, or in the notes of a person in the text itself: on a page from the server, `ubc-prose` has no `sources`. Without a `key` there is no id, so the item is found by the number of the mark. While a reply arrives there is no list, and `sourceNodes` makes the nodes. For that, `ubc-prose` must give its options to `ubc-cite`: they are private now.
 
 **It opens on a press only, never on hover or focus.** So 1.4.13 does not apply, it works the same on a phone, and nothing covers the text by accident.
 
@@ -415,7 +425,7 @@ Each place that a mark names has its own element, with its number. `sourceNodes(
 | `known` | *From this app's own sources. We have not checked that it says this.* |
 | `known`, and this place is `checked` | *This quotation is in the source. Check that it supports the sentence.* |
 | The mark names no source that we have | *Source not found. The AI named "week9".* |
-| The text has `from="person"` | No words on trust: a person wrote the note |
+| The text has `from="person"` | No words on trust. The notes are a part of the text, and `ubc-sources` has no list. A mark is one only when the person has a note for it |
 
 `checked` without `known`, or without `quote`, warns and counts as not checked. The `href` of a source that is not `known` follows the rule for links in Task 2. The words come from our code and stand outside the reply's text, in the card and the list.
 
@@ -430,7 +440,7 @@ test('hover and focus alone open nothing')
 test('the name of a mark begins with its number: "1, source: Week 3 notes, page 14", with expanded true or false')
 test('three marks to one source: one number, one item, three ways back')
 test('each row of the trust table shows its words, and only the third contains "is in the source"')
-test('a reply whose text says "This quotation is in the source" gets no such words in its card or its list')
+test('a reply whose text says "This quotation is in the source" gets no such words in its card or in ubc-sources')
 test('a known source that arrives 2 s after its mark: the number stays and no line moves')
 test('a source with checked and no quote warns, and is not checked')
 test('two replies on one page with the same source ids do not mix')
@@ -458,8 +468,9 @@ test('quoteIsIn: curly quotes, a line break and two spaces are the same; one wor
 
 ```html
 <ubc-turn id="m11" from="me"><p>Why does the sea warm faster?</p></ubc-turn>
-<ubc-turn id="m12" from="model" by="Climate tutor"><ubc-prose><!-- markdownToHtml(…) --></ubc-prose></ubc-turn>
+<ubc-turn id="m12" from="model" by="Climate tutor"><ubc-prose><!-- markdownToHtml(…) --></ubc-prose><ubc-sources><!-- notesToHtml(…) --></ubc-sources></ubc-turn>
 ```
+- **The text and our words about it are in one frame.** `ubc-prose` has an edge around it, in our shadow root, so a text cannot draw past it: a gap or a drawn box in the text always ends at that edge. `ubc-sources` stands below the edge, inside the frame of the message. When a page gives no `ubc-sources`, `ubc-turn` makes one. Without the script, `theme.css` draws the same edge. Tests: a text that ends with a copy of our list has the edge below that copy, in light, dark, forced colours and print; 20 empty lines and a false name of another person are inside the edge.
 - **Who wrote it** is a visible heading: *You*, *Priya*, or *Climate tutor, AI*. The element adds *AI*. No attribute, part or value of ours removes it. The `by` of a person that says "AI", and a missing `from`, each warn. A missing `from` shows *We do not know who wrote this*.
 - A person's words are plain text with their line breaks, never Markdown. A person's message is on a quiet surface, and a model's is on the page. The heading says the same in words.
 - **The language of a name.** `lang` on the message is the language of its words, and it reaches the shadow root too. So the name is `{ theirs: by, lang: languageOf(the parent of the message) }`, and *AI* is ours, in English.
@@ -620,7 +631,7 @@ export interface Reply {
 **On the wire:** one JSON object a line, `application/x-ndjson`, with `cache-control: no-store, no-transform`. The lines are `{"ids":…}`, `{"lang":…}`, `{"source":…}`, `{"add":"…"}`, `{}` every 15 s to keep the line open, and last `{"end":"done"}`, `{"end":"cut"}` or `{"end":"failed","say":"…"}`. **A stream without its last line was cut.** The browser reads it from the `fetch` response and not with `EventSource`, because a question is a `POST`, and because `EventSource` asks again by itself.
 
 ```js
-import { startReply, markdownToHtml } from 'ubc-web-components'
+import { startReply, markdownToHtml, notesToHtml } from 'ubc-web-components'
 
 app.post('/chat', async (req, res) => {
   const question = String(req.body.message ?? '').slice(0, 4000)

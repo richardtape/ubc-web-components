@@ -2,10 +2,10 @@ export type Use = { name: string; fallback: string | undefined }
 
 const tidy = (css: string) => css.replace(/\s+/g, ' ').trim()
 
-/** Every `var(--ubc-…)` in the text, the ones inside a fallback included. */
+/** Every `var(--ubc-…)`, or with the prefix of an extra, in the text, the ones inside a fallback included. */
 export function uses(text: string): Use[] {
   const found: Use[] = []
-  for (const match of text.matchAll(/var\(\s*(--ubc-[\w-]+)\s*/g)) {
+  for (const match of text.matchAll(/var\(\s*(--[a-z]+-[\w-]+)\s*/g)) {
     const start = match.index + match[0].length
     let depth = 1
     let end = start
@@ -30,4 +30,4 @@ export const declared = (css: string) =>
 
 /** The list of values in the comment of theme.css: `--ubc-name | fallback | what it is`. */
 export const documented = (css: string) =>
-  new Map([...css.matchAll(/^\s*(--ubc-[\w-]+) \| (.+?) \| (.+)$/gm)].map((m) => [m[1]!, tidy(m[2]!)]))
+  new Map([...css.matchAll(/^\s*(--[a-z]+-[\w-]+) \| (.+?) \| (.+)$/gm)].map((m) => [m[1]!, tidy(m[2]!)]))

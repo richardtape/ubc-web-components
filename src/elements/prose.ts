@@ -2,8 +2,9 @@ import { readAddress, readLinks } from '../address.ts'
 import { UbcElement, type Setting } from '../base.ts'
 import { GrowingProse } from '../markdown-dom.ts'
 import type { ProseOptions } from '../markdown.ts'
+import { tell } from '../notes.ts'
 import { isShown } from '../source-list.ts'
-import { readSource, type Source } from '../source.ts'
+import { isTaught, readSource, type Source } from '../source.ts'
 
 let count = 0
 
@@ -16,12 +17,15 @@ let count = 0
  * It reads paragraphs, headings with `#`, lists, quotes, code, **strong**, *emphasis*, deleted words, links, tables, rules, maths and
  * source marks. HTML shows as words, and a picture shows as its description. Nothing in the text loads anything.
  *
- * It shows at most 200,000 characters and 5,000 elements. After a longer text stands “This text is too long to show whole.”
+ * All in it is the text of the writer. What your app says about the text is in `ubc-sources`, after it: the list of sources with what your app
+ * checked. Write both.
+ *
+ * It shows at most 200,000 characters, with 4,000 different ones, and 5,000 elements. A longer text ends with “…”, and `ubc-sources` says so.
  *
  * @element ubc-prose
  * @attr {string} links - The addresses that a link in the text can start with, with a space between two: "https://ubc.ca/notes /files". The pages of your own app also need it. The default is none. Any other link shows as its words and its address. After a link to another site stands the name of that site.
  * @attr {number} heading - The level of the heading that `#` makes, from 1 to 6. The default is 3.
- * @attr {"model" | "person"} from - Who wrote the text. For "person", the list of sources has no words on trust. The default is "model".
+ * @attr {"model" | "person"} from - Who wrote the text. For "person", the sources are the notes of the writer: they stand at the end of the text, and nothing says what was checked. The default is "model".
  * @attr {boolean} writing - More words will come. What the element cannot judge yet, such as half of a link, waits. Turn it off at the end of the text.
  * @slot - The text, as the HTML that `markdownToHtml` made.
  */
@@ -100,8 +104,10 @@ export class UbcProse extends UbcElement {
     const from = this.getAttribute('from') === 'person' ? 'person' : 'model'
     if (readLinks(links).length < links.length) this.warn('links has an address that lets nothing through. Write it as "https://ubc.ca/notes" or "/notes".')
     const isWriting = this.isOn('writing')
-    if (!this.#hasText) return
-    const settings = JSON.stringify([links, heading, from])
+    if (!this.#hasText) return void tell(this)
+    // These ids decide whether a mark is one, so the text is read again when they change.
+    const ids = this.#sources.map(({ id }) => id).filter((id) => from === 'person' || !isTaught(id))
+    const settings = JSON.stringify([links, heading, from, ids])
     if (!this.#prose || settings !== this.#settings) {
       this.#settings = settings
       this.#prose = new GrowingProse(this, Object.assign(this.#options, { links, heading, from }))
@@ -112,5 +118,8 @@ export class UbcProse extends UbcElement {
     this.#prose.add(this.#text.slice(this.#drawn))
     this.#drawn = this.#text.length
     this.#prose.draw(isWriting)
+    const hasPlace = tell(this, this.#prose.notes)
+    if (!hasPlace && !isWriting && from === 'model' && this.#sources[0] && this.querySelector('ubc-cite'))
+      this.warn('its marks lead nowhere. Write <ubc-sources></ubc-sources> after it, for the list of sources.')
   }
 }
