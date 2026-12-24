@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ubc-upload, UBC Web Components</title>
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<ubc-app layout="side" name="UBC Web Components">
+<div slot="nav">
+<h2>Guides</h2>
+<ul>
+<li><a href="index.html">Start</a></li>
+<li><a href="app.html">A whole app</a></li>
+<li><a href="join.html">Join code</a></li>
+<li><a href="look.html">The look</a></li>
+<li><a href="times.html">Times to book</a></li>
+<li><a href="themes.html">Your own colours</a></li>
+<li><a href="accessibility.html">Accessibility</a></li>
+</ul>
+</div>
+<div slot="nav">
+<h2>Elements</h2>
+<ul>
+<li><a href="ubc-app.html">ubc-app</a></li>
+<li><a href="ubc-stage.html">ubc-stage</a></li>
+<li><a href="ubc-chart.html">ubc-chart</a></li>
+<li><a href="ubc-cards.html">ubc-cards</a></li>
+<li><a href="ubc-table.html">ubc-table</a></li>
+<li><a href="ubc-message.html">ubc-message</a></li>
+<li><a href="ubc-choice.html">ubc-choice</a></li>
+<li><a href="ubc-writing.html">ubc-writing</a></li>
+<li><a href="ubc-upload.html">ubc-upload</a></li>
+</ul>
+</div>
+<article>
+<h1>ubc-upload</h1>
+<p class="lead">Takes files from people, and sends them over a bad connection. A person always knows which files are stored.</p>
+<h2 id="not">When not to use it</h2>
+<ul>
+<li>Do not use it when words would do. Use <a href="ubc-writing.html">ubc-writing</a>.</li>
+</ul>
+<h2 id="smallest">The smallest example</h2>
+<section class="example">
+<h3>Files for a lab report</h3>
+<div class="live wide"><iframe src="examples/upload/smallest.html" title="Example: Files for a lab report" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/upload/smallest.html">Open this example alone</a></p>
+<figure class="code">
+<figcaption><span>smallest.html</span> <button type="button" class="quiet" data-copy="code-1" aria-label="Copy smallest.html" hidden>Copy</button></figcaption>
+<pre><code id="code-1">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Lab 3, Lab reports&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Lab reports&quot;&gt;
+    &lt;h1&gt;Lab 3: sea ice&lt;/h1&gt;
+    &lt;form method=&quot;post&quot; action=&quot;/files&quot; enctype=&quot;multipart/form-data&quot;&gt;
+      &lt;ubc-upload max-files=&quot;5&quot; max-mb=&quot;9&quot; next=&quot;stored.html&quot;&gt;
+        &lt;label&gt;Your files &lt;small&gt;PDF, photos or CSV. Up to 5 files, each at most 9 MB.&lt;/small&gt;
+          &lt;input type=&quot;file&quot; name=&quot;file&quot; accept=&quot;.pdf,.csv,image/*&quot; multiple&gt;&lt;/label&gt;
+      &lt;/ubc-upload&gt;
+      &lt;button&gt;Send files&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</section>
+
+
+<h2>More examples</h2>
+<section class="example">
+<h3>Handed in, Lab reports</h3>
+<div class="live wide"><iframe src="examples/upload/handed-in.html" title="Example: Handed in, Lab reports" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/upload/handed-in.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>handed-in.html</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy handed-in.html" hidden>Copy</button></figcaption>
+<pre><code id="code-2">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Handed in, Lab reports&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Lab reports&quot;&gt;
+    &lt;h1&gt;Handed in&lt;/h1&gt;
+    &lt;p&gt;Thursday 14 January 2027 at 4:52 pm.&lt;br&gt;Lab 3: sea ice, 3 files.&lt;/p&gt;
+    &lt;ubc-upload&gt;
+      &lt;ul&gt;
+        &lt;li data-file=&quot;a81f&quot;&gt;Sea-ice-report.pdf &lt;small&gt;2.1 MB&lt;/small&gt;&lt;/li&gt;
+        &lt;li data-file=&quot;b27c&quot;&gt;IMG_4127.jpg &lt;small&gt;4.3 MB&lt;/small&gt;&lt;/li&gt;
+        &lt;li data-file=&quot;c90e&quot;&gt;measurements.csv &lt;small&gt;18 KB&lt;/small&gt;&lt;/li&gt;
+      &lt;/ul&gt;
+    &lt;/ubc-upload&gt;
+    &lt;p&gt;Your receipt is &lt;strong&gt;7F3K-22&lt;/strong&gt;. You can come back to this page at any time.&lt;/p&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+<section class="example">
+<h3>Week 3, Lab reports</h3>
+<div class="live wide"><iframe src="examples/upload/in-a-form.html" title="Example: Week 3, Lab reports" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/upload/in-a-form.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>in-a-form.html</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy in-a-form.html" hidden>Copy</button></figcaption>
+<pre><code id="code-3">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Week 3, Lab reports&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Lab reports&quot;&gt;
+    &lt;h1&gt;Week 3: ice and heat&lt;/h1&gt;
+    &lt;form method=&quot;post&quot; action=&quot;/answer&quot; enctype=&quot;multipart/form-data&quot;&gt;
+      &lt;ubc-writing name=&quot;answer&quot; max=&quot;800&quot;&gt;
+        &lt;label for=&quot;answer&quot;&gt;What did your measurement show?&lt;/label&gt;
+        &lt;textarea id=&quot;answer&quot; name=&quot;answer&quot;&gt;&lt;/textarea&gt;
+      &lt;/ubc-writing&gt;
+      &lt;ubc-upload to=&quot;/files&quot; at-once layout=&quot;line&quot; max-files=&quot;5&quot; max-mb=&quot;9&quot;&gt;
+        &lt;label&gt;Photos of your work &lt;small&gt;Up to 5, each at most 9 MB. Each photo is sent when you choose it.&lt;/small&gt;
+          &lt;input type=&quot;file&quot; name=&quot;photo&quot; accept=&quot;image/*&quot; multiple&gt;&lt;/label&gt;
+        &lt;ul&gt;
+          &lt;li data-file=&quot;b27c&quot;&gt;IMG_4127.jpg &lt;small&gt;4.3 MB&lt;/small&gt; &lt;button name=&quot;remove&quot; value=&quot;b27c&quot; formaction=&quot;/files&quot; formnovalidate&gt;Remove&lt;/button&gt;&lt;/li&gt;
+        &lt;/ul&gt;
+      &lt;/ubc-upload&gt;
+      &lt;button&gt;Send answer&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+<section class="example">
+<h3>Lab 3 on one line, Lab reports</h3>
+<div class="live wide"><iframe src="examples/upload/line.html" title="Example: Lab 3 on one line, Lab reports" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/upload/line.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>line.html</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy line.html" hidden>Copy</button></figcaption>
+<pre><code id="code-4">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Lab 3 on one line, Lab reports&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Lab reports&quot;&gt;
+    &lt;h1&gt;Lab 3: sea ice&lt;/h1&gt;
+    &lt;form method=&quot;post&quot; action=&quot;/files&quot; enctype=&quot;multipart/form-data&quot;&gt;
+      &lt;ubc-upload layout=&quot;line&quot; max-files=&quot;5&quot; max-mb=&quot;9&quot; next=&quot;handed-in.html&quot;&gt;
+        &lt;label&gt;Your files &lt;small&gt;PDF, photos or CSV. Up to 5 files, each at most 9 MB.&lt;/small&gt;
+          &lt;input type=&quot;file&quot; name=&quot;file&quot; accept=&quot;.pdf,.csv,image/*&quot; multiple&gt;&lt;/label&gt;
+        &lt;ul&gt;
+          &lt;li data-file=&quot;a81f&quot;&gt;Sea-ice-report.pdf &lt;small&gt;2.1 MB&lt;/small&gt; &lt;button name=&quot;remove&quot; value=&quot;a81f&quot; formnovalidate&gt;Remove&lt;/button&gt;&lt;/li&gt;
+          &lt;li data-file=&quot;b27c&quot;&gt;IMG_4127.jpg &lt;small&gt;4.3 MB&lt;/small&gt; &lt;button name=&quot;remove&quot; value=&quot;b27c&quot; formnovalidate&gt;Remove&lt;/button&gt;&lt;/li&gt;
+        &lt;/ul&gt;
+      &lt;/ubc-upload&gt;
+      &lt;button&gt;Send files&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+<section class="example">
+<h3>Lab 3 with a place for each file, Lab reports</h3>
+<div class="live wide"><iframe src="examples/upload/places.html" title="Example: Lab 3 with a place for each file, Lab reports" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/upload/places.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>places.html</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy places.html" hidden>Copy</button></figcaption>
+<pre><code id="code-5">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Lab 3 with a place for each file, Lab reports&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Lab reports&quot;&gt;
+    &lt;h1&gt;Lab 3: sea ice&lt;/h1&gt;
+    &lt;p&gt;Each file can have at most 9 MB.&lt;/p&gt;
+    &lt;form method=&quot;post&quot; action=&quot;/files&quot; enctype=&quot;multipart/form-data&quot;&gt;
+      &lt;ubc-upload layout=&quot;places&quot; max-mb=&quot;9&quot; next=&quot;handed-in.html&quot;&gt;
+        &lt;div&gt;
+          &lt;label&gt;Your report &lt;small&gt;One PDF.&lt;/small&gt;
+            &lt;input type=&quot;file&quot; name=&quot;report&quot; accept=&quot;.pdf&quot;&gt;&lt;/label&gt;
+          &lt;ul&gt;
+            &lt;li data-file=&quot;a81f&quot;&gt;Sea-ice-report.pdf &lt;small&gt;2.1 MB&lt;/small&gt; &lt;button name=&quot;remove&quot; value=&quot;a81f&quot; formnovalidate&gt;Remove&lt;/button&gt;&lt;/li&gt;
+          &lt;/ul&gt;
+        &lt;/div&gt;
+        &lt;div&gt;
+          &lt;label&gt;Photos of your calculations &lt;small&gt;Up to 3 photos.&lt;/small&gt;
+            &lt;input type=&quot;file&quot; name=&quot;photo&quot; accept=&quot;image/*&quot; multiple data-max-files=&quot;3&quot;&gt;&lt;/label&gt;
+          &lt;ul&gt;
+            &lt;li data-file=&quot;b27c&quot;&gt;IMG_4127.jpg &lt;small&gt;4.3 MB&lt;/small&gt; &lt;button name=&quot;remove&quot; value=&quot;b27c&quot; formnovalidate&gt;Remove&lt;/button&gt;&lt;/li&gt;
+          &lt;/ul&gt;
+        &lt;/div&gt;
+        &lt;div&gt;
+          &lt;label&gt;Your measurements &lt;small&gt;One CSV file.&lt;/small&gt;
+            &lt;input type=&quot;file&quot; name=&quot;measurements&quot; accept=&quot;.csv&quot;&gt;&lt;/label&gt;
+        &lt;/div&gt;
+      &lt;/ubc-upload&gt;
+      &lt;button&gt;Send files&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+<section class="example">
+<h3>Lab 3 with sheets, Lab reports</h3>
+<div class="live wide"><iframe src="examples/upload/sheets.html" title="Example: Lab 3 with sheets, Lab reports" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/upload/sheets.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>sheets.html</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy sheets.html" hidden>Copy</button></figcaption>
+<pre><code id="code-6">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Lab 3 with sheets, Lab reports&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Lab reports&quot;&gt;
+    &lt;h1&gt;Lab 3: sea ice&lt;/h1&gt;
+    &lt;form method=&quot;post&quot; action=&quot;/files&quot; enctype=&quot;multipart/form-data&quot;&gt;
+      &lt;ubc-upload layout=&quot;sheets&quot; max-files=&quot;5&quot; max-mb=&quot;9&quot; next=&quot;handed-in.html&quot;&gt;
+        &lt;label&gt;Your files &lt;small&gt;PDF, photos or CSV. Up to 5 files, each at most 9 MB.&lt;/small&gt;
+          &lt;input type=&quot;file&quot; name=&quot;file&quot; accept=&quot;.pdf,.csv,image/*&quot; multiple&gt;&lt;/label&gt;
+        &lt;ul&gt;
+          &lt;li data-file=&quot;a81f&quot;&gt;Sea-ice-report.pdf &lt;small&gt;2.1 MB&lt;/small&gt; &lt;button name=&quot;remove&quot; value=&quot;a81f&quot; formnovalidate&gt;Remove&lt;/button&gt;&lt;/li&gt;
+          &lt;li data-file=&quot;b27c&quot;&gt;IMG_4127.jpg &lt;small&gt;4.3 MB&lt;/small&gt; &lt;button name=&quot;remove&quot; value=&quot;b27c&quot; formnovalidate&gt;Remove&lt;/button&gt;&lt;/li&gt;
+        &lt;/ul&gt;
+      &lt;/ubc-upload&gt;
+      &lt;button&gt;Send files&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+<section class="example">
+<h3>Your stored files, Lab reports</h3>
+<div class="live wide"><iframe src="examples/upload/stored.html" title="Example: Your stored files, Lab reports" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/upload/stored.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>stored.html</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy stored.html" hidden>Copy</button></figcaption>
+<pre><code id="code-7">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Your stored files, Lab reports&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Lab reports&quot;&gt;
+    &lt;h1&gt;Lab 3: sea ice&lt;/h1&gt;
+    &lt;form method=&quot;post&quot; action=&quot;/files&quot; enctype=&quot;multipart/form-data&quot;&gt;
+      &lt;ubc-upload max-files=&quot;5&quot; max-mb=&quot;9&quot; next=&quot;handed-in.html&quot;&gt;
+        &lt;label&gt;Your files &lt;small&gt;PDF, photos or CSV. Up to 5 files, each at most 9 MB.&lt;/small&gt;
+          &lt;input type=&quot;file&quot; name=&quot;file&quot; accept=&quot;.pdf,.csv,image/*&quot; multiple&gt;&lt;/label&gt;
+        &lt;ul&gt;
+          &lt;li data-file=&quot;a81f&quot;&gt;Sea-ice-report.pdf &lt;small&gt;2.1 MB&lt;/small&gt; &lt;button name=&quot;remove&quot; value=&quot;a81f&quot; formnovalidate&gt;Remove&lt;/button&gt;&lt;/li&gt;
+          &lt;li data-file=&quot;b27c&quot;&gt;IMG_4127.jpg &lt;small&gt;4.3 MB&lt;/small&gt; &lt;button name=&quot;remove&quot; value=&quot;b27c&quot; formnovalidate&gt;Remove&lt;/button&gt;&lt;/li&gt;
+          &lt;li data-file=&quot;c90e&quot;&gt;measurements.csv &lt;small&gt;18 KB&lt;/small&gt; &lt;button name=&quot;remove&quot; value=&quot;c90e&quot; formnovalidate&gt;Remove&lt;/button&gt;&lt;/li&gt;
+        &lt;/ul&gt;
+      &lt;/ubc-upload&gt;
+      &lt;button&gt;Send files&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<h2 id="how">How it works</h2>
+<p>Takes files from people, and sends them over a bad connection. A person always knows which files the server has.</p>
+<p>Put a label with its <code>&lt;input type=&quot;file&quot;&gt;</code> in it, and a <code>&lt;ul&gt;</code> of the files that the server has. Both work without the script. The element shows one list, of the stored files and the new ones.</p>
+<p><strong>How it sends.</strong> A press of the form's button sends each file in a post of its own, one after another: the other fields of the form, then <code>upload-id</code>, then the file. Only status 201 means stored. When all files are stored, the page goes to <code>next</code>. The form itself is not posted, and a <code>submit</code> listener of the app hears nothing. A <code>formnovalidate</code> button posts the form as usual.</p>
+<p><strong>The app's list.</strong> Each <code>&lt;li&gt;</code> has the id of its file in <code>data-file</code>: that is the <code>upload-id</code> it came with. The list can change at any time. A file in it is stored. <em>Remove</em> posts <code>remove</code> with the id, and only status 204 means removed.</p>
+
+<h2 id="reference">Reference</h2>
+<h3 id="attributes">Settings</h3>
+<p>Write these in the HTML, as attributes. In a script, each one is also a property: <code>element.atOnce = true</code>. The value <code>null</code> removes it. For a <code>boolean</code>, write the name alone in the HTML. To turn it off, remove it. The texts <code>"false"</code> and <code>"0"</code> are off too, and the console says so.</p>
+<ubc-table><table aria-labelledby="attributes">
+<thead><tr><th scope="col">Name</th><th scope="col">Value</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>layout</code></th><td><code>string</code></td><td>The look. The default is &quot;list&quot;.</td></tr>
+<tr><th scope="row"><code>max-files</code>, in a script <code>maxFiles</code></th><td><code>number</code></td><td>The most files, with the stored ones. With a limit of one, a new file replaces the old one.</td></tr>
+<tr><th scope="row"><code>max-mb</code>, in a script <code>maxMb</code></th><td><code>number</code></td><td>The largest size of one file. 1 MB is 1,024 × 1,024 bytes.</td></tr>
+<tr><th scope="row"><code>next</code></th><td><code>string</code></td><td>Where the page goes when all files are stored. The default is this page again.</td></tr>
+<tr><th scope="row"><code>to</code></th><td><code>string</code></td><td>The files go to this address, and not to that of the form. It is on this site.</td></tr>
+<tr><th scope="row"><code>at-once</code>, in a script <code>atOnce</code></th><td><code>boolean</code></td><td>Sends each file when a person chooses it.</td></tr>
+<tr><th scope="row"><code>clean-photos</code>, in a script <code>cleanPhotos</code></th><td><code>boolean</code></td><td>Takes the hidden details out of each JPEG, such as the place, before it is sent.</td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="properties">Data</h3>
+<p>Set these in a script. They are not attributes.</p>
+<ubc-table><table aria-labelledby="properties">
+<thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>files</code></th><td><code>readonly File[]</code></td><td><p>The files that are chosen and not stored. A refused file is not in it.</p>
+</td></tr>
+<tr><th scope="row"><code>words</code></th><td><code>Partial&lt;Record&lt;WordName, string&gt;&gt;</code></td><td><p>The app's own words, by name. Without a name, the English words stay.</p>
+</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+<h3 id="events">Events</h3>
+<p>Each event bubbles. Its data is in <code>event.detail</code>.</p>
+<ubc-table><table aria-labelledby="events">
+<thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">When it happens</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>ubc-files</code></th><td><code>CustomEvent&lt;{ files: File[] }&gt;</code></td><td>A person changed the list, or a file is stored. <code>files</code> are those that are chosen, not refused, and not stored.</td></tr>
+<tr><th scope="row"><code>ubc-uploaded</code></th><td><code>CustomEvent&lt;{ stored: number }&gt;</code></td><td>All files are stored. <code>preventDefault()</code> stops the move to <code>next</code>.</td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="slots">Slots</h3>
+<ubc-table><table aria-labelledby="slots">
+<thead><tr><th scope="col">Slot</th><th scope="col">What goes in it</th></tr></thead>
+<tbody>
+<tr><th scope="row">No name</th><td>The label with its input, and the list of stored files.</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+<h2 id="look">Change its look</h2>
+<p>Set a named value in your own stylesheet. <a href="look.html">The look</a> shows how, with an example.</p>
+<h3 id="own-values">Values of ubc-upload</h3>
+<p>Each one changes only this element.</p>
+<ubc-table><table aria-labelledby="own-values">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-upload-width</code></th><td>The widest that ubc-upload becomes. layout=&quot;sheets&quot; takes all the width.</td><td><code>46rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-upload-line</code></th><td>The thin lines above and below each file.</td><td><code>var(--ubc-color-line)</code></td></tr>
+<tr><th scope="row"><code>--ubc-upload-name-weight</code></th><td>The weight of the name of a file.</td><td><code>650</code></td></tr>
+</tbody>
+</table></ubc-table>
+
+
+<h3 id="base-values">Base values that it uses</h3>
+<p>Each one changes the whole page. <a href="look.html#base">The look</a> tells what they set.</p>
+<p><code>--ubc-color-good</code>, <code>--ubc-color-bad</code>, <code>--ubc-text-s</code>, <code>--ubc-text-m</code>, <code>--ubc-space-3</code>, <code>--ubc-space-4</code>, <code>--ubc-space-5</code>, <code>--ubc-color-page</code>, <code>--ubc-color-text</code>, <code>--ubc-color-muted</code>, <code>--ubc-color-line</code>, <code>--ubc-color-control</code>, <code>--ubc-color-action</code>, <code>--ubc-color-focus</code></p>
+
+<h3 id="parts">Parts</h3>
+<p>Use a part only when no named value does what you need. Write <code>ubc-upload::part(place)</code> in your stylesheet.</p>
+<ubc-table><table aria-labelledby="parts">
+<thead><tr><th scope="col">Part</th><th scope="col">What it is</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>place</code></th><td>An input with its files.</td></tr>
+<tr><th scope="row"><code>choose</code></th><td>The button that opens the input.</td></tr>
+<tr><th scope="row"><code>list</code></th><td>The files.</td></tr>
+<tr><th scope="row"><code>file</code></th><td>One file.</td></tr>
+<tr><th scope="row"><code>bar</code></th><td>How much of a file is sent.</td></tr>
+</tbody>
+</table></ubc-table>
+</article>
+</ubc-app>
+</body>
+</html>

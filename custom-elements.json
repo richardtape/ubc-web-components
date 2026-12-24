@@ -1915,6 +1915,299 @@
           }
         }
       ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "dist/upload.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "name": "UbcUpload",
+          "tagName": "ubc-upload",
+          "description": "Takes files from people, and sends them over a bad connection. A person always knows which files the server has.\n\nPut a label with its `<input type=\"file\">` in it, and a `<ul>` of the files that the server has. Both work without the script.\nThe element shows one list, of the stored files and the new ones.\n\n**How it sends.** A press of the form's button sends each file in a post of its own, one after another: the other fields of\nthe form, then `upload-id`, then the file. Only status 201 means stored. When all files are stored, the page goes to `next`.\nThe form itself is not posted, and a `submit` listener of the app hears nothing. A `formnovalidate` button posts the form as usual.\n\n**The app's list.** Each `<li>` has the id of its file in `data-file`: that is the `upload-id` it came with. The list can\nchange at any time. A file in it is stored. *Remove* posts `remove` with the id, and only status 204 means removed.",
+          "attributes": [
+            {
+              "name": "layout",
+              "type": {
+                "text": "string"
+              },
+              "description": "The look. The default is \"list\".",
+              "fieldName": "layout"
+            },
+            {
+              "name": "max-files",
+              "type": {
+                "text": "number"
+              },
+              "description": "The most files, with the stored ones. With a limit of one, a new file replaces the old one.",
+              "fieldName": "maxFiles"
+            },
+            {
+              "name": "max-mb",
+              "type": {
+                "text": "number"
+              },
+              "description": "The largest size of one file. 1 MB is 1,024 × 1,024 bytes.",
+              "fieldName": "maxMb"
+            },
+            {
+              "name": "next",
+              "type": {
+                "text": "string"
+              },
+              "description": "Where the page goes when all files are stored. The default is this page again.",
+              "fieldName": "next"
+            },
+            {
+              "name": "to",
+              "type": {
+                "text": "string"
+              },
+              "description": "The files go to this address, and not to that of the form. It is on this site.",
+              "fieldName": "to"
+            },
+            {
+              "name": "at-once",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Sends each file when a person chooses it.",
+              "fieldName": "atOnce"
+            },
+            {
+              "name": "clean-photos",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Takes the hidden details out of each JPEG, such as the place, before it is sent.",
+              "fieldName": "cleanPhotos"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "layout",
+              "attribute": "layout",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The look. The default is \"list\"."
+            },
+            {
+              "kind": "field",
+              "name": "maxFiles",
+              "attribute": "max-files",
+              "type": {
+                "text": "number | null"
+              },
+              "description": "The most files, with the stored ones. With a limit of one, a new file replaces the old one."
+            },
+            {
+              "kind": "field",
+              "name": "maxMb",
+              "attribute": "max-mb",
+              "type": {
+                "text": "number | null"
+              },
+              "description": "The largest size of one file. 1 MB is 1,024 × 1,024 bytes."
+            },
+            {
+              "kind": "field",
+              "name": "next",
+              "attribute": "next",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "Where the page goes when all files are stored. The default is this page again."
+            },
+            {
+              "kind": "field",
+              "name": "to",
+              "attribute": "to",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The files go to this address, and not to that of the form. It is on this site."
+            },
+            {
+              "kind": "field",
+              "name": "atOnce",
+              "attribute": "at-once",
+              "type": {
+                "text": "boolean | null"
+              },
+              "description": "Sends each file when a person chooses it."
+            },
+            {
+              "kind": "field",
+              "name": "cleanPhotos",
+              "attribute": "clean-photos",
+              "type": {
+                "text": "boolean | null"
+              },
+              "description": "Takes the hidden details out of each JPEG, such as the place, before it is sent."
+            },
+            {
+              "kind": "field",
+              "name": "files",
+              "type": {
+                "text": "readonly File[]"
+              },
+              "description": "The files that are chosen and not stored. A refused file is not in it."
+            },
+            {
+              "kind": "field",
+              "name": "words",
+              "type": {
+                "text": "Partial<Record<WordName, string>>"
+              },
+              "description": "The app's own words, by name. Without a name, the English words stay."
+            }
+          ],
+          "events": [
+            {
+              "name": "ubc-files",
+              "type": {
+                "text": "CustomEvent<{ files: File[] }>"
+              },
+              "description": "A person changed the list, or a file is stored. `files` are those that are chosen, not refused, and not stored."
+            },
+            {
+              "name": "ubc-uploaded",
+              "type": {
+                "text": "CustomEvent<{ stored: number }>"
+              },
+              "description": "All files are stored. `preventDefault()` stops the move to `next`."
+            }
+          ],
+          "slots": [
+            {
+              "name": "",
+              "description": "The label with its input, and the list of stored files."
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "place",
+              "description": "An input with its files."
+            },
+            {
+              "name": "choose",
+              "description": "The button that opens the input."
+            },
+            {
+              "name": "list",
+              "description": "The files."
+            },
+            {
+              "name": "file",
+              "description": "One file."
+            },
+            {
+              "name": "bar",
+              "description": "How much of a file is sent."
+            }
+          ],
+          "cssProperties": [
+            {
+              "name": "--ubc-color-good",
+              "description": "What is right or saved.",
+              "default": "light-dark(#0b6b3a, #7fdba6)"
+            },
+            {
+              "name": "--ubc-color-bad",
+              "description": "What failed, and a danger button.",
+              "default": "light-dark(#b3261e, #ffb0a8)"
+            },
+            {
+              "name": "--ubc-text-s",
+              "description": "Small words, such as a count.",
+              "default": "0.875rem"
+            },
+            {
+              "name": "--ubc-text-m",
+              "description": "Ordinary words.",
+              "default": "1rem"
+            },
+            {
+              "name": "--ubc-space-3",
+              "description": "Between two paragraphs.",
+              "default": "1rem"
+            },
+            {
+              "name": "--ubc-space-4",
+              "description": "Between two parts of a page.",
+              "default": "1.5rem"
+            },
+            {
+              "name": "--ubc-space-5",
+              "description": "Above h2.",
+              "default": "2.5rem"
+            },
+            {
+              "name": "--ubc-color-page",
+              "description": "The background of the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#ffffff, #002145)"
+            },
+            {
+              "name": "--ubc-color-text",
+              "description": "Words, and the background of the header on a light page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#002145, #ffffff)"
+            },
+            {
+              "name": "--ubc-color-muted",
+              "description": "Words that matter less. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#47586e, #b9cbe0)"
+            },
+            {
+              "name": "--ubc-color-line",
+              "description": "A line between things, never the only sign of a control. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#c5d1df, #2f5078)"
+            },
+            {
+              "name": "--ubc-color-control",
+              "description": "The edge of an input. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#5f7690, #8aa5c4)"
+            },
+            {
+              "name": "--ubc-color-action",
+              "description": "Things to press, and links. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#0055b7, #8cc2ff)"
+            },
+            {
+              "name": "--ubc-color-focus",
+              "description": "The ring around the thing that has the focus.",
+              "default": "var(--ubc-color-action)"
+            },
+            {
+              "name": "--ubc-upload-width",
+              "description": "The widest that ubc-upload becomes. layout=\"sheets\" takes all the width.",
+              "default": "46rem"
+            },
+            {
+              "name": "--ubc-upload-line",
+              "description": "The thin lines above and below each file.",
+              "default": "var(--ubc-color-line)"
+            },
+            {
+              "name": "--ubc-upload-name-weight",
+              "description": "The weight of the name of a file.",
+              "default": "650"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "custom-element-definition",
+          "name": "ubc-upload",
+          "declaration": {
+            "name": "UbcUpload",
+            "module": "dist/upload.js"
+          }
+        }
+      ]
     }
   ]
 }

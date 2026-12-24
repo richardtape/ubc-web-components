@@ -2,7 +2,7 @@ import { UbcElement, arrange, drawEach, setText, type Setting } from '../base.ts
 import { makeVoice } from '../announce.ts'
 import { cleanPhoto } from '../clean-photo.ts'
 import { plain, setWords, type Theirs, type Words } from '../language.ts'
-import { isOurs, makeId, removeFile, sendFile } from '../send-file.ts'
+import { isOurs, makeId, removeFile, sendFile, type Sent } from '../send-file.ts'
 import { everyLook, list } from '../upload-looks.ts'
 
 /** Our words. A second one is for one file, or for a limit of one. A name in `{}` is filled in. */
@@ -20,7 +20,7 @@ const defaults = {
   empty: 'This file is empty.',
   folder: 'This is a folder. Choose the files in it.',
   tooMany: ['You can add at most {max} files. Remove one first.', 'You can add only one file here.'],
-  lost: 'The connection is slow or lost. Your file is still here.',
+  lost: 'The connection is slow or lost, or you are signed out. Your file is still here.',
   server: 'We could not store this file. You may need to sign in again, in a new tab. Then try again.',
   large: 'This file is too large.',
   notRemoved: 'Not removed. Try again.',
@@ -52,13 +52,14 @@ type Row = {
   said?: string | undefined
   /** The person asked to send it. Nothing else is ever sent. */
   asked: boolean
-  /** It was sent once, so the server can have it, whatever the answer was. */
+  /** It was sent, and no answer said that it is refused. So the server can have it. */
   tried: boolean
   /** With a limit of one: the files that this one replaces, by id. They go when this one is stored. */
   replaces: string[]
   /** The address of its own Remove button. */
   from?: string | null
 }
+type Answer = Sent | { ok: false; why: 'tooLarge'; words?: undefined }
 type Chosen = { name: string; file: File | null; isFolder?: boolean }
 type Parts = { all: HTMLElement; choose: HTMLButtonElement; words: HTMLElement; what: HTMLElement; error: HTMLElement; list: HTMLUListElement }
 type Line = HTMLLIElement & { parts: { name: HTMLElement; state: HTMLElement; why: HTMLElement; note: HTMLElement; size: HTMLElement; again: Named; remove: Named; bar: HTMLProgressElement } }
@@ -133,6 +134,9 @@ let lines = 0
  * @csspart list - The files.
  * @csspart file - One file.
  * @csspart bar - How much of a file is sent.
+ * @cssprop [--ubc-upload-width=46rem] - The widest that the element becomes. `layout="sheets"` takes all the width.
+ * @cssprop [--ubc-upload-line=var(--ubc-color-line)] - The thin lines above and below each file.
+ * @cssprop [--ubc-upload-name-weight=650] - The weight of the name of a file.
  */
 export class UbcUpload extends UbcElement {
   static tag = 'ubc-upload'
@@ -159,10 +163,14 @@ export class UbcUpload extends UbcElement {
   #removed = new Set<string>()
   /** The ids that the server was asked to remove, with no answer yet. */
   #removing = new Set<string>()
+  #removals = new Set<Promise<boolean>>()
   /** The inputs that were required. The browser cannot show its message at an input that nobody sees, so the element asks. */
   #required = new WeakSet<HTMLInputElement>()
   /** The places where the person must choose a file first. */
   #missing = new Set<Place>()
+
+  /** The id that a file was sent with. An input can go and come back with its files, and a new id would make a second copy. */
+  #ids = new WeakMap<File, string>()
 
   /** The sending that goes on now. */
   #run: Promise<boolean> | undefined
@@ -203,14 +211,18 @@ export class UbcUpload extends UbcElement {
         return { name: entry?.name ?? file?.name ?? '', file, isFolder: entry?.isDirectory ?? false }
       }))
     })
-    new MutationObserver(() => this.changed()).observe(this, {
+    new MutationObserver(() => {
+      this.#keepFromEnter()
+      this.changed()
+    }).observe(this, {
       subtree: true, childList: true, characterData: true,
-      attributeFilter: ['data-file', 'data-max-files', 'accept', 'multiple', 'required', 'disabled', 'name', 'formaction'],
+      attributeFilter: ['data-file', 'data-max-files', 'accept', 'multiple', 'required', 'disabled', 'name', 'formaction', 'type'],
     })
   }
 
   connectedCallback(): void {
     super.connectedCallback()
+    this.#keepFromEnter()
     this.#root = this.getRootNode()
     this.#listen('addEventListener')
   }
@@ -224,6 +236,14 @@ export class UbcUpload extends UbcElement {
     const first = this.#root === document ? window : this.#root // first in line, so no script can hide the event from us
     first?.[how]('submit', this.#onSubmit as EventListener, true)
     window[how]('online', this.#onOnline)
+  }
+
+  /**
+   * Enter in a text field presses the first submit button of the form, also one that nobody sees. That can be the app's
+   * Remove, and a file would be gone. So these buttons submit nothing now. With `disabled`, Enter would do nothing at all.
+   */
+  #keepFromEnter(): void {
+    for (const button of this.querySelectorAll<HTMLButtonElement>('ul button')) if (button.type === 'submit') button.type = 'button'
   }
 
   /** The element is out of the page. Its files stay, and wait for a new press. The same id goes with each, so there is no second copy. */
@@ -245,7 +265,7 @@ export class UbcUpload extends UbcElement {
   set words(words: UploadWords | null | undefined) {
     const now: UploadWords = {}
     for (const [name, text] of Object.entries(words ?? {})) {
-      if (!(name in defaults)) this.warn(`has no words with the name "${name}". It has: ${Object.keys(defaults).join(', ')}.`)
+      if (!Object.hasOwn(defaults, name)) this.warn(`has no words with the name "${name}". It has: ${Object.keys(defaults).join(', ')}.`)
       else if (typeof text !== 'string') this.warn(`has words.${name}, and it is not text.`)
       else now[name as WordName] = text
     }
@@ -367,7 +387,10 @@ export class UbcUpload extends UbcElement {
     for (const place of this.#places) {
       const { files } = place.input
       if (before.includes(place) || !files?.length) continue
-      this.#take(place, [...files].map((file) => ({ name: file.name, file })))
+      for (const row of this.#take(place, [...files].map((file) => ({ name: file.name, file })))) {
+        const id = this.#ids.get(row.file!)
+        if (id && !this.#rows.some((each) => each.id === id)) Object.assign(row, { id, key: id, tried: true })
+      }
       queueMicrotask(() => this.#tell())
     }
     this.#checkLimits()
@@ -379,7 +402,7 @@ export class UbcUpload extends UbcElement {
 
   // ---- Files that come and go ----
 
-  #waits({ file, state }: Row): boolean { return Boolean(file) && state !== 'stored' && state !== 'refused' }
+  #waits({ id, file, state }: Row): boolean { return Boolean(file) && state !== 'stored' && state !== 'refused' && !this.#removing.has(id) }
 
   #dropPlace({ dataTransfer }: DragEvent): Place | undefined {
     return dataTransfer?.types.includes('Files') ? this.#places.find(({ input }) => input.isConnected && !input.matches(':disabled')) : undefined
@@ -440,26 +463,32 @@ export class UbcUpload extends UbcElement {
     if (this.#now?.row === row) this.#now.stop.abort()
   }
 
+  /** The person removes a file. One that the server can have stays in the list until the server says that it is gone. */
   async #remove(row: Row): Promise<void> {
-    if (row.state !== 'stored') {
+    if (this.#removing.has(row.id)) return
+    if (row.state !== 'stored' && !row.tried) {
       this.#drop(row)
       this.#refresh()
-      this.#tell()
-      // The server can have it, if only its answer was lost. If the server does not, it says so, and nothing is wrong.
-      if (row.tried) void this.#askToRemove(row.id)
-      return
+      return this.#tell()
     }
-    if (this.#removing.has(row.id)) return
     row.note = ''
-    const asked = this.#askToRemove(row.id, row.from)
-    this.#draw()
-    const isRemoved = await asked
-    if (!isRemoved) {
-      row.note = 'notRemoved'
-      if (this.isConnected) this.#alert.say(() => [{ theirs: row.name.slice(0, 80) }, '. ', this.#word('notRemoved')])
+    const removal = this.#askToRemove(row.id, row.from)
+    this.#removals.add(removal)
+    if (row.state === 'sending') {
+      Object.assign(row, { state: 'ready', percent: 0, asked: false })
+      this.#now?.stop.abort()
     }
     this.#refresh()
+    const isRemoved = await removal
+    this.#removals.delete(removal)
+    if (!isRemoved) this.#sayNotRemoved(row)
+    this.#refresh()
     if (isRemoved) this.#tell()
+  }
+
+  #sayNotRemoved(row: Row): void {
+    row.note = 'notRemoved'
+    if (this.isConnected) this.#alert.say(() => [{ theirs: row.name.slice(0, 80) }, '. ', this.#word('notRemoved')])
   }
 
   /**
@@ -506,9 +535,15 @@ export class UbcUpload extends UbcElement {
     if (row.state === 'failed') Object.assign(row, { state: 'ready', why: '', said: undefined })
   }
 
-  /** Sends what the person asked for, one file after another. A second call waits for the same sending. */
+  /** Sends what the person asked for, one file after another. A second call waits for the same sending. It never rejects. */
   #goThrough(): Promise<boolean> {
-    return this.#run ??= this.#sendEach().finally(() => { this.#run = undefined })
+    return this.#run ??= this.#sendEach().catch((error: unknown) => {
+      console.error(error) // a mistake of ours must not keep the form for ever, or leave a file that is "Sending"
+      this.#now = undefined
+      for (const row of this.#rows) if (row.state === 'sending') Object.assign(row, { state: 'failed', why: 'server' })
+      this.changed()
+      return false
+    }).finally(() => { this.#run = undefined })
   }
 
   async #sendEach(): Promise<boolean> {
@@ -524,7 +559,8 @@ export class UbcUpload extends UbcElement {
         this.#progress.stop()
       }
     }
-    if (!this.isConnected || !await this.#removeReplaced()) return false
+    // A file that the person removed must not go on with the others. So the last step waits for that answer.
+    if (!this.isConnected || (await Promise.all(this.#removals)).includes(false) || !await this.#removeReplaced()) return false
     this.#refresh()
     const stored = this.#rows.filter(({ state }) => state === 'stored').length
     const isDone = stored === this.#rows.length
@@ -536,16 +572,24 @@ export class UbcUpload extends UbcElement {
   async #sendOne(row: Row): Promise<boolean> {
     const stop = new AbortController()
     this.#now = { row, stop }
-    Object.assign(row, { state: 'sending', percent: 0, tried: true })
+    Object.assign(row, { state: 'sending', percent: 0 })
     this.#draw()
     let file = row.file!
     if (this.isOn('clean-photos')) {
-      const photo = await cleanPhoto(file).catch(() => ({ file, cleaned: false }))
+      const same = { file, cleaned: false }
+      const stopped = new Promise<typeof same>((done) => stop.signal.addEventListener('abort', () => done(same)))
+      const photo = await Promise.race([cleanPhoto(file), stopped])
       file = photo.file
       row.note = photo.cleaned ? '' : 'detailsKept'
       this.#draw()
     }
-    const sent = await sendFile({
+    if (!stop.signal.aborted) {
+      row.tried = true
+      this.#ids.set(row.file!, row.id)
+    }
+    // A photo that is saved again can be larger than it was.
+    const isTooLarge = !stop.signal.aborted && file.size > this.#limit('max-mb') * megabyte
+    const sent: Answer = isTooLarge ? { ok: false, why: 'tooLarge' } : await sendFile({
       to: this.#address, fields: this.#fields(this.#submitter), name: row.place.input.name || 'file', file, id: row.id, signal: stop.signal,
       onProgress: (percent) => {
         if (row.state !== 'sending') return
@@ -564,12 +608,14 @@ export class UbcUpload extends UbcElement {
       this.#tell()
       return true
     }
-    if (stop.signal.aborted) return false // it left the page and came back
-    Object.assign(row, { state: sent.why === 'large' ? 'refused' : 'failed', why: sent.why, said: sent.words })
+    if (stop.signal.aborted) return true // the person removes it, or the element left the page and came back
+    const isAboutSize = sent.why === 'large' || sent.why === 'tooLarge'
+    const isAnswered = isAboutSize || sent.words !== undefined
+    Object.assign(row, { state: isAboutSize ? 'refused' : 'failed', why: sent.why, said: sent.words, tried: !isAnswered })
     this.#progress.stop()
     this.#alert.say(() => [{ theirs: row.name.slice(0, 80) }, '. ', ...this.#state(row), ' ', ...this.#why(row)])
     this.#refresh()
-    return sent.why === 'large' || sent.words !== undefined
+    return isAnswered
   }
 
   /** With a limit of one, the old file goes when the new one is stored. If it does not go, the server has two. */
@@ -582,8 +628,7 @@ export class UbcUpload extends UbcElement {
         const isRemoved = await this.#askToRemove(id, old?.from)
         if (!this.isConnected) return false
         if (!isRemoved && old && this.#rows.includes(old)) {
-          old.note = 'notRemoved'
-          this.#alert.say(() => [{ theirs: old.name.slice(0, 80) }, '. ', this.#word('notRemoved')])
+          this.#sayNotRemoved(old)
           isDone = false
         } else row.replaces = row.replaces.filter((each) => each !== id)
       }
@@ -635,6 +680,7 @@ export class UbcUpload extends UbcElement {
   }
 
   #tryAgain(row: Row): void {
+    if (this.#removing.has(row.id)) return
     this.#mayTryAlone = true
     this.#ask(row)
     void this.#goOn(this.#goThrough(), document.activeElement)
@@ -660,7 +706,7 @@ export class UbcUpload extends UbcElement {
     if (!mayGo) return
     const next = this.getAttribute('next')
     if (next !== null && isOurs(next)) location.assign(new URL(next, document.baseURI))
-    else location.reload()
+    else location.replace(document.URL.split('#')[0]!) // a reload could post a form again
   }
 
   /** The focus goes to the first file that stops the last step. */

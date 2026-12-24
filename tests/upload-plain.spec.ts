@@ -139,8 +139,7 @@ test('in forced colours the focus is visible on Remove, and nothing is in the co
   expect(said).toEqual([])
 })
 
-// The element is not there yet. The task that makes it (Task 4 of plans/build-upload.md) takes this skip away.
-test.skip('the room before the script is the room of the button, within 2 px', async ({ page }) => {
+test('the room before the script is the room of the button, within 2 px', async ({ page }) => {
   for (const name of ['smallest', 'stored'])
     for (const width of [1440, 390]) {
       const room = async (script: boolean) => {
