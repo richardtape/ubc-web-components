@@ -243,3 +243,97 @@ test('a pile of accents does not paint over the words above', async ({ page }) =
   const text = (await inside(page, 'ubc-diagram'))!
   expect(text).not.toMatch(/[\p{M}\ufe7c]{9}/u)
 })
+
+// ---- What a reviewer found
+
+test('after a renderer did not load, the same element tries again', async ({ page }) => {
+  let isBroken = true
+  await open(page, '<ubc-diagram name="n">A</ubc-diagram><ubc-diagram name="n">A</ubc-diagram>', { block: { test: (path: string) => isBroken && path.includes('/diagram-') } as RegExp })
+  await expect(page.locator('ubc-diagram .ubc-problem')).toHaveCount(2)
+  isBroken = false
+  await page.evaluate(() => {
+    const [first, second] = document.querySelectorAll<Drawn>('ubc-diagram')
+    first!.parentNode!.append(first!) // it is connected again
+    second!.source = 'A' // the same source
+  })
+  await expect(page.locator('ubc-diagram svg')).toHaveCount(2)
+})
+
+test('while a new drawing takes long, the old one does not look like the answer', async ({ page }) => {
+  await open(page, '<ubc-diagram name="old">first</ubc-diagram>')
+  await expect(page.locator('svg')).toHaveText('first')
+  const seen = await page.locator('ubc-diagram').evaluate(async (element: Drawn) => {
+    const wait = (time: number) => new Promise((done) => setTimeout(done, time))
+    const now = () => [element.shadowRoot!.querySelector('svg')?.checkVisibility() ?? false, element.shadowRoot!.querySelector('slot')!.matches('.ubc-waiting') && element.shadowRoot!.querySelector('slot')!.checkVisibility({ visibilityProperty: true }) || !element.shadowRoot!.querySelector('slot')!.hidden]
+    element.source = '!slow 1200 new'
+    await wait(120)
+    const soon = now()
+    await wait(600)
+    return { soon, late: now() }
+  })
+  expect(seen).toEqual({ soon: [true, false], late: [false, true] })
+  await expect(page.locator('svg')).toHaveText(/slow 1200/)
+  await expect(page.locator('svg')).toBeVisible()
+  expect(await page.locator('ubc-diagram').evaluate((element) => element.shadowRoot!.querySelector('slot')!.hidden)).toBe(true)
+})
+
+test('a drawing under 300 ms never hides the old one', async ({ page }) => {
+  await open(page, '<ubc-diagram name="old">first</ubc-diagram>')
+  await expect(page.locator('svg')).toHaveText('first')
+  const hidden = await page.locator('ubc-diagram').evaluate(async (element: Drawn) => {
+    let hidden = 0
+    element.source = '!slow 100 new'
+    while (!element.shadowRoot!.querySelector('svg')?.textContent?.includes('new')) {
+      if (!element.shadowRoot!.querySelector('slot')!.hidden) hidden++
+      await new Promise(requestAnimationFrame)
+    }
+    return hidden
+  })
+  expect(hidden).toBe(0)
+})
+
+test('X, Y and X again draws the last one once', async ({ page }) => {
+  await open(page, '<ubc-diagram name="n">first</ubc-diagram>')
+  await expect(page.locator('svg')).toHaveText('first')
+  const drawn = await page.locator('ubc-diagram').evaluate(async (element: Drawn) => {
+    let count = 0
+    element.addEventListener('ubc-drawn', () => count++)
+    for (const each of ['!slow 200 X', 'Y', '!slow 200 X']) { element.source = each; await new Promise((done) => setTimeout(done, 50)) }
+    await new Promise((done) => setTimeout(done, 600))
+    return [count - (element.shadowRoot!.querySelector('svg')!.textContent!.includes('slow 200') ? 0 : 9)]
+  })
+  // Y can finish before the last X starts. The first X never counts.
+  expect(drawn[0]).toBeLessThanOrEqual(2)
+  expect(drawn[0]).toBeGreaterThanOrEqual(1)
+})
+
+for (const from of ['server', 'browser']) test(`a drawing never paints over, or takes a click from, what is above it: ${from}`, async ({ page }) => {
+  await page.setViewportSize({ width: 500, height: 500 })
+  const big = '!raw <svg width="1" height="1"><rect x="-5000" y="-5000" width="10000" height="10000" fill="red"/></svg>'
+  const moved = '!raw <math><mpadded voffset="9em"><mspace mathbackground="black" width="20em" height="12em"></mspace></mpadded></math>'
+  const flat = '!raw <math><mpadded height="0px" depth="0px"><mspace mathbackground="black" width="20em" height="12em"></mspace></mpadded></math>'
+  const all = from === 'server' ? [await molecule(big, { name: 'n', brief: true, describe: 'd' }), await molecule(big, { name: 'n' }), `<p>${await formula(moved)}</p>`, `<p>${await formula(flat)}</p>`]
+    : [`<ubc-molecule brief describe="d" name="n">${big.replaceAll('<', '&lt;')}</ubc-molecule>`, `<ubc-molecule name="n">${big.replaceAll('<', '&lt;')}</ubc-molecule>`, `<ubc-formula>${moved.replaceAll('<', '&lt;')}</ubc-formula>`, `<ubc-formula>${flat.replaceAll('<', '&lt;')}</ubc-formula>`]
+  await open(page, `<p><button id="note">Note</button></p>${all.map((each) => `<div class="one">${each}</div>`).join('')}`)
+  await expect(page.locator('.ubc-problem')).toHaveCount(2)
+  await expect(page.locator('svg')).toHaveCount(2)
+  const { x, y, width, height } = (await page.locator('#note').boundingBox())!
+  expect(await page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)?.id, [x + 5, y + 5])).toBe('note')
+  const before = await page.screenshot({ clip: { x, y, width, height } })
+  await page.locator('.one').evaluateAll((all) => { for (const each of all) each.remove() })
+  expect((await page.screenshot({ clip: { x, y, width, height } })).equals(before)).toBe(true)
+})
+
+test('no name, description or source makes the page wider than a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 600 })
+  await open(page, '')
+  for (const each of ['\u0e33', 'ก\u0e33', '\u0eb3', '\u1112\u1161\u11ab', '\u1161', 'x', 'ع', 'क्ष', '\u00a0', '█', '\u0e33 ', '👩‍🔬', '\u2060x']) {
+    const words = each.repeat(600)
+    const html = await diagram('A', { name: words, describe: words }) + await molecule(`!mistake ${words.slice(0, 280)}`, { name: words }) + `<p>${await formula(`!mistake ${words}`)}</p>` + await diagram('A', { name: words, describe: words, brief: true })
+    expect(await page.evaluate((html) => {
+      document.querySelector('main')!.innerHTML = html
+      for (const each of document.querySelectorAll('details')) each.open = true
+      return document.documentElement.scrollWidth
+    }, html), JSON.stringify(each)).toBe(320)
+  }
+})

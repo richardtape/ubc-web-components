@@ -15,9 +15,9 @@ test.describe('escape', () => {
 test.describe('notAllowed', () => {
   const good = [
     '<math class="tml-display" display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mfrac><mn>1</mn><mi>x</mi></mfrac></math>',
-    '<svg viewBox="0 0 10 10" xmlns="http://www.w3.org/2000/svg"><defs><marker id="m1"><path d="M0 0L1 1"/></marker></defs><path fill="var(--ubc-diagram-box, #fff)" marker-end="url(#m1)" d="M0,0"/><text>a &lt; b</text></svg>',
+    '<svg viewBox="0 0 10 10" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ubc-m1"><path d="M0 0L1 1"/></marker></defs><path fill="var(--ubc-diagram-box, #fff)" marker-end="url(#ubc-m1)" d="M0,0"/><text>a &lt; b</text></svg>',
     '<ol class="ubc-list"><li>Ask: goes to <b>Answer</b>.</li></ol><br><p lang="en">Words with http://example.org in them.</p>',
-    '<div role="img" aria-label="See https://ubc.ca/x">1 &amp; 2 &#39;</div>',
+    '<div class="ubc-drawing" role="img" aria-label="See https://ubc.ca/x">1 &amp; 2 &#39;</div>',
   ]
   for (const html of good) test(`accepts ${html.slice(0, 40)}`, () => { expect(notAllowed(html)).toEqual([]) })
 

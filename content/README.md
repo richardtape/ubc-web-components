@@ -31,9 +31,34 @@ Each kind has four places. Change only the ones of your kind.
 - Every word of the source that you put in HTML goes through `escape`. A word from inside the library is a word of the source too.
 - `name`, `describe` and `madeName` are plain text. `draw` escapes them.
 - `words` is the list, as an `<ol>` or `<ul>`. `draw` puts it in *Read as text*.
-- An `id` must be different for each drawing on a page.
-- `notAllowed` knows a short list of tags. If your library needs one more, add it with a reason and a test, and tell the reviewer. Never add a tag that can hold HTML, ask for a file, run or move.
+- `notAllowed` knows a short list of tags, attributes and classes. The section below says which. If your library needs one more, add it with a reason and a test, and tell the reviewer. Never add a tag that can hold HTML, ask for a file, run or move.
 - Maths has only parts that can stand in a paragraph: no `<div>`, `<p>` or `<pre>`.
+
+## What `notAllowed` accepts
+
+`src/safe.ts` holds lists of what is allowed. Everything else is a fault, and then the reader sees the source. So change what your library writes, before you return it. The lists are short on purpose. Ask for a name that you need, with a reason and a test. The author of a list does not guess.
+
+**The form.** Write one plain space before each attribute, and a value between double quotes: `<path d="M0 0" fill="none"/>`. There is no space before `>` or `/>`. In words, write only the five codes of `escape`. Write `&#39;`, not `&#x27;`.
+
+**HTML around a drawing, and the list of words**
+- Tags: `b bdi br code dd details div dl dt em h3 h4 h5 h6 i li ol p small span strong sub summary sup ul`. Each stands only where HTML allows it: an `li` in a list, no `p` in a `p`, no `div` in an `li`. Maths has only `span` around `math`.
+- Attributes: `class`, `lang`, and `dir` with `ltr` or `auto`. Only `draw` writes `role` and `aria-label`.
+
+**SVG** (molecules and diagrams)
+- Tags: `circle defs desc ellipse g line marker path polygon polyline rect svg text title tspan`. There is no `style`, `use`, `foreignObject`, `pattern`, `mask`, `filter`, `clipPath` or gradient.
+- Attributes: the place, the size and the paint of a shape. The list is `ofSvg`. Take out `role`, `aria-*`, `data-*`, `style`, `version`, `overflow` and `font-family`.
+- **Each class begins with `ubc-`.** Rename the classes of your library, or take them out.
+- **Each `id` begins with `ubc-`**, and `url(#…)` points only to such an `id`. Two drawings on a page must not share one, so put something of the drawing in it: `ubc-3f9a-arrow`.
+- A marker holds no `url()`, and all markers together hold at most 50 tags.
+- `width` and `height` of `svg` are numbers under 10,000, or `100%`. Shapes outside the `svg` are cut off.
+
+**MathML**: the tags and attributes that Temml writes, as `math`, `ofMath` and the limits below them say. A class begins with `ubc-` or `tml-`. `mi`, `mo`, `mn`, `ms` and `mtext` hold only words.
+
+**Limits:** 40 tags in each other, and 8 fractions in each other. Safari needs twice the time for each fraction in a fraction.
+
+**Characters.** The words of your drawing can have characters that the source did not have, as `\char"202E` does. So `notAllowed` looks at the words too, and refuses what `clean` takes out.
+
+A drawing in which nobody sees anything gives "There is nothing to draw."
 
 ## The maths font
 

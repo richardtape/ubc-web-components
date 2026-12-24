@@ -34,7 +34,7 @@ for (const kind of all) test.describe(kind, () => {
   })
 
   for (const [source, reason] of [['!bad', 'Line 2: a box has no closing bracket.'], ['!throw', 'It has a mistake.'], ['!deep', 'It has a mistake.'],
-    ['!style', 'It has a mistake.'], ['!script', 'It has a mistake.'], ['!many', 'It makes too many parts.'], ['!nothing', 'It has a mistake.'], ['!wrong', 'It has a mistake.'], ['!bad-html', '&lt;img src=x']] as const)
+    ['!style', 'It has a mistake.'], ['!script', 'It has a mistake.'], ['!many', 'It makes too many parts.'], ['!nothing', 'There is nothing to draw.'], ['!wrong', 'It has a mistake.'], ['!bad-html', '&lt;img src=x']] as const)
     test(`${source} shows the source and one message`, async () => {
       const { html, ok, message } = await draw(kind, source, { name: 'n', block: true })
       expect(ok).toBe(false)

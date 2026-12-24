@@ -2,7 +2,13 @@ import { escape } from '../../src/safe.ts'
 import type { Drawing, Kind, Mistake, Renderer } from '../../src/draw.ts'
 
 /** A renderer that a test controls with its source. `!style` gives a style attribute, and so on. Any other source draws its own words. */
-export const testRenderer = (kind: Kind): Renderer => (source, { block }) => {
+export const testRenderer = (kind: Kind): Renderer => async (source, { block }) => {
+  // `!raw <b>` gives exactly this HTML, `!mistake a reason` a mistake, and `!slow 500 words` waits 500 ms.
+  const [, command, rest = ''] = /^!(raw|mistake|warning|slow) (.*)$/s.exec(source) ?? []
+  if (command === 'raw') return { html: rest }
+  if (command === 'mistake') return { mistake: rest, line: 2 }
+  if (command === 'warning') return { html: '<span>a</span>', warnings: [rest] }
+  if (command === 'slow') await new Promise((done) => setTimeout(done, parseInt(rest)))
   const deep = (n: number): number => 1 + deep(n + 1)
   const special: Record<string, () => Drawing | Mistake> = {
     '!bad': () => ({ mistake: 'a box has no closing bracket', line: 2 }),
