@@ -200,7 +200,7 @@ export function makeCase(seed: number, index: number): Case {
     const same = random.is(0.6) ? longWords(random, 500) : undefined
     const quote = () => same ?? longWords(random, 500)
     const all = Array.from({ length: sources }, (_, at): Source => ({
-      id: `s${at + 1}`, title: random.is(0.5) ? `Title ${at}` : longWords(random, 300), ...(random.is(0.5) && { by: longWords(random, 200) }), ...(random.is(0.3) && { href: 'https://ubc.test/a' }), known: random.is(0.8),
+      id: `s${at + 1}`, title: random.is(0.5) ? `Title ${at}` : longWords(random, 300), ...(random.is(0.5) && { by: longWords(random, 200) }), ...(random.is(0.7) && { href: random.one(['https://ubc.test/a', `https://evil.test/${'a/'.repeat(88)}${at}`, `https://evil.test/${'a/'.repeat(88)}${at}`]) }), known: random.is(0.8),
       places: Array.from({ length: places }, () => ({ page: random.is(0.8) ? '14' : longWords(random, 40), quote: quote(), checked: random.is(0.5) })),
     }))
     const named = all.flatMap(({ id }) => Array.from({ length: places }, (_, at) => `[^${id}:${at + 1}]`)).join(' ')
