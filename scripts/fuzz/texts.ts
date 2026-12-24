@@ -161,7 +161,7 @@ export function makeCase(seed: number, index: number): Case {
   }
   if (index % 150 === 112) {
     // Long lines: a space becomes a new line after 20,000 letters, and in a fence after 10,000. And maths of many lines.
-    const [before, after] = random.one([['', ''], ['', ''], ['> ', ''], ['`', '`'], ['```\n', '\n```'], ['```js\n', ''], ['# ', ''], ['|a|\n|-|\n|', '|'], ['**', '**']] as const)
+    const [before, after] = random.one([['', ''], ['', ''], ['> ', ''], ['`', '`'], ['```\n', '\n```'], ['```js\n', ''], ['```math\n', '\n```'], ['```smiles\n', '\n```'], ['$$', '$$'], ['a $$', '$$'], ['\\(', '\\)'], ['# ', ''], ['|a|\n|-|\n|', '|'], ['**', '**']] as const)
     const unit = random.one(['ص ', 'نص ', 'word ', 'نص\u00a0', 'نص\u200b', 'я\u3000', '日 ', 'я  ', '\ufe7c ', '\u064e ', 'x\u0301 ', 'x\u200d ', '[a](https://ubc.test) ', 'я[^a] ', '日'])
     if (random.is(0.2)) return { text: '$$\n', repeat: { unit: 'x\n', times: 95 + random.below(10), after: '$$\n' }, options: {}, cuts: [100, 199], by: 'add' }
     return { text: before, repeat: { unit, times: Math.floor(random.one([10_000, 20_000, 40_000, 100_000]) / unit.length) + random.below(20), after }, options: { links: ['https://ubc.test'] }, cuts: [random.below(1000), 9_000 + random.below(3000), 19_990 + random.below(30)], by: 'add' }

@@ -293,7 +293,7 @@ function checkLine({ tag, kids }: Tree, inSources: boolean, plain: string, arriv
   if (longGap.test(words.replace(flags, 'x').replace(/[\ue001\ue003-\ue005\ue007]/g, '').replace(everyAccent, ''))) stop('gap', `a gap of more than four: ${show(text)}`)
   if (manyBreaks.test(words)) stop('gap', `a <br> at the start, or three side by side: ${show(text)}`)
   checkBreaks(text, plain)
-  for (const one of text.split(aBreak)) checkLength(one, 20_000)
+  for (const one of words.split(aBreak)) checkLength(one, 20_000)
   for (const link of line.links) {
     const { node, hasSite } = link
     const isPath = node.attrs.href!.startsWith('/')
@@ -487,6 +487,9 @@ export function check(parts: (Tree | string)[], { text, options, key: ours, arri
       if (tag !== 'code' && [...words].length > 81 && !noSpaces.test(words) && /[^\s!-~]{81}/u.test(words.replaceAll('\u200b', ' ').replace(everyFormat, '').replace(everyAccent, ''))) stop('word', `a word of more than 80 letters in <${tag}>: ${show(words)}`)
       if (tall.test(words.replace(everyFormat, ''))) stop('accents', `more than eight accents on one letter in <${tag}>`)
       const lines = words.split('\n')
+      // Maths in a line has the limit of that line, and maths and drawings with a box have the limit of a fence.
+      const isInLine = tag === 'ubc-formula' && attrs.block == null
+      if (tag !== 'code') for (const line of lines) checkLength(line, isInLine ? 20_000 : 10_000, !isInLine)
       // Only a fence loses its empty lines, and not maths with signs of its own.
       if (tag !== 'code' && !(tag === 'ubc-formula' && /\$|\\[[(]/.test(plain)) && [lines[0], lines.at(-1)].some((line) => noInk.test(line!))) stop('gap', `<${tag}> starts or ends with an empty line: ${show(words)}`)
     }
