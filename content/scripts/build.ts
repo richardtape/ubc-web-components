@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto'
 import { copyFileSync, existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
-import { buildSync, type BuildOptions } from 'esbuild'
+import { build, buildSync, type BuildOptions, type Plugin } from 'esbuild'
 import { pageStyles } from '../src/page-styles.ts'
 import { kinds } from '../src/safe.ts'
 
@@ -22,23 +22,32 @@ const browser: BuildOptions = {
   bundle: true, minify: true, format: 'esm', charset: 'utf8', legalComments: 'none', logLevel: 'error',
   target: ['chrome140', 'edge140', 'firefox140', 'safari18'],
 }
+/** Temml's code for CD diagrams, which formula.ts refuses: 0.8 KB that nobody uses. Temml imports it itself, so only the build can leave it out. */
+const diagrams = /[\\/]temml[\\/]src[\\/]environments[\\/]cd\.js$/
+const withoutDiagrams: Plugin = {
+  name: 'without-cd-diagrams',
+  setup: ({ onLoad }) => onLoad({ filter: diagrams }, () => ({ contents: "export function parseCD() { throw new Error('CD diagrams are left out') }" })),
+}
 try {
   // One file for each kind. The name has a hash of what is in it, so an old copy in a browser never meets a new content.js.
   // The server loads the same files. A big renderer can load parts of itself with import(), and each part is a file too.
-  const hashed = (from: string, chunkNames: string) => {
-    const { metafile } = buildSync({
-      ...browser, entryPoints: [from], outdir: join(fresh, 'content'), entryNames: '[name]-[hash]', chunkNames, splitting: true, metafile: true,
+  const hashed = async (from: string, chunkNames: string) => {
+    const { metafile } = await build({
+      ...browser, entryPoints: [from], outdir: join(fresh, 'content'), entryNames: '[name]-[hash]', chunkNames, splitting: true, metafile: true, plugins: [withoutDiagrams],
     })
+    // Another version of Temml can have it in another place. Then it would come back, and nobody would know.
+    const used = Object.keys(metafile.inputs)
+    if (used.some((file) => /[\\/]temml[\\/]/.test(file)) && !used.some((file) => diagrams.test(file))) throw new Error('Temml has no src/environments/cd.js to leave out. Look for its new place.')
     return basename(Object.entries(metafile.outputs).find(([, output]) => output.entryPoint)![0])
   }
   const names: Record<string, string> = {}
   for (const kind of kinds) {
     const from = join(renderers, `${kind}.ts`)
     if (!existsSync(from)) continue
-    names[kind] = hashed(from, `${kind}-part-[hash]`)
+    names[kind] = await hashed(from, `${kind}-part-[hash]`)
   }
   // draw.ts and safe.ts, for the browser. content.js loads this file with the first renderer. A server has the same code in index.js.
-  const drawFile = hashed(join(root, 'src/draw.ts'), 'draw-part-[hash]')
+  const drawFile = await hashed(join(root, 'src/draw.ts'), 'draw-part-[hash]')
   // The maths font has a hash in its name too. Its licence says that it goes with each copy.
   const fonts = join(root, 'fonts')
   const hash = createHash('sha256').update(readFileSync(join(fonts, 'stix-two-math.woff2'))).digest('hex').slice(0, 8).toUpperCase()
