@@ -286,8 +286,7 @@ test.describe('a link with no script', () => {
   })
 })
 
-// formula-pages has no styles for the looks yet.
-test.fixme('lines, textbook and board each have their own size and place', async ({ page }) => {
+test('lines, textbook and board each have their own size and place', async ({ page }) => {
   await page.setViewportSize(laptop)
   await open(page, 'looks')
   await drawn(page)
@@ -299,8 +298,7 @@ test.fixme('lines, textbook and board each have their own size and place', async
   expect(await left('[id="textbook-2.2"] .ubc-number')).toBeGreaterThan(await left('[id="textbook-2.2"] math'))
 })
 
-// formula-pages has no styles for the looks yet.
-test.fixme('the board equation stands out in the reading and on the projector, and the chemistry is in the middle', async ({ page }) => {
+test('the board equation stands out in the reading and on the projector, and the chemistry is in the middle', async ({ page }) => {
   await open(page, 'reading')
   await drawn(page)
   expect(await sizeOf(page, '[number="2.2"]')).toBeGreaterThan(await sizeOf(page, '[number="2.1"]'))

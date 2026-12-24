@@ -177,7 +177,7 @@ test('each line of a fraction shows, also a small one on an ordinary screen', as
   const all = (await Promise.all(sources.flatMap((source) => [true, false].map(async (block) => (await draw('formula', source.replace(/\\frac.*/, letters), { block })).html)))).join(' ')
   const font = (await readFile(new URL('../fonts/stix-two-math.woff2', import.meta.url))).toString('base64')
   await page.setViewportSize({ width: 1200, height: 1500 })
-  await page.setContent(`<!doctype html><meta charset="utf-8"><style>${pageStyles('none.woff2').replace('url("none.woff2")', `url(data:font/woff2;base64,${font})`)} ubc-formula { ${mathStyles} } body { background: #fff; color: #000 }</style>
+  await page.setContent(`<!doctype html><meta charset="utf-8"><style>${pageStyles('none.woff2').replace('url("none.woff2")', `url(data:font/woff2;base64,${font})`)} body { background: #fff; color: #000 }</style>
     ${[15, 16, 17, 18, 20, 24].map((size) => `<div style="font-size: ${size}px"><ubc-formula>${all}</ubc-formula></div>`).join('')}`)
   await page.evaluate(() => document.fonts.load('17px "STIX Two Math"').then(() => new Promise((done) => setTimeout(done, 100))))
   const shot = (await page.screenshot({ scale: 'css' })).toString('base64')
