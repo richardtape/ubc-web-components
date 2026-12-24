@@ -1,0 +1,137 @@
+// Draws a source: it asks a renderer, puts the words beside the drawing, and looks at the result before anyone gets it.
+// A server and a page use this same code. Only the way to load a renderer is different.
+import { clean, cleanSource, escape, kinds, limits, longestName, longestWords, mostParts, notAllowed, partsOf, problem, sentence, type Kind } from './safe.ts'
+
+export type { Kind }
+
+/** What a renderer makes. */
+export type Drawing = {
+  /** The drawing. `notAllowed` in safe.ts says what it can hold. Every word of the source in it went through `escape`. */
+  html: string
+  /** The same facts as a list, in HTML. Molecules and diagrams have it. */
+  words?: string
+  /** A name that we made from the drawing, such as "Flowchart, 4 steps". It is plain text. */
+  madeName?: string
+  /** The name and the description that the author wrote in the source, as plain text. */
+  name?: string
+  describe?: string
+  /** What the author should know, each a sentence that starts after the tag: "has a colour that we ignore." */
+  warnings?: string[]
+}
+/** A source that is wrong. `mistake` is a sentence in our words, as plain text, with no full stop. An empty one says "It has a mistake." */
+export type Mistake = { mistake: string; line?: number }
+/** `src/<kind>.ts` has one as its default export. The source is clean, not empty, and inside the limit of its kind. It can throw: then the reader sees "It has a mistake." */
+export type Renderer = (source: string, options: { block: boolean; brief: boolean }) => Drawing | Mistake | Promise<Drawing | Mistake>
+
+export type Options = {
+  /** What a person calls this drawing. Molecules and diagrams need it. */
+  name?: string
+  /** What the drawing means, in the author's words. */
+  describe?: string
+  /** The drawing is in a label, a button or a projector page: it has no list to open. */
+  brief?: boolean
+  /** Maths on a line of its own. */
+  block?: boolean
+}
+export type Result = {
+  html: string
+  ok: boolean
+  /** Why it could not draw. It is there when `ok` is false. */
+  message?: string
+  /** For the developer, not for the reader. */
+  warnings: string[]
+}
+export type Draw = (kind: Kind, source: string, options?: Options) => Promise<Result>
+
+/** A renderer that did not load. Another try can work. */
+const notLoaded = 'the part that draws it did not load'
+
+/** Only the own values, each read once. What other code put on every object does not count. */
+export const ownOf = <T extends object>(data: T | null | undefined): Partial<T> => Object.assign(Object.create(null), typeof data === 'object' ? data : undefined)
+
+const pause = () => new Promise<void>((done) => {
+  if (typeof setImmediate === 'function') return void setImmediate(done)
+  const { port1, port2 } = new MessageChannel()
+  port1.onmessage = () => { port1.close(); done() }
+  port2.postMessage(0)
+})
+let lastPause = 0
+let queue = Promise.resolve()
+/** Waits for the drawings that asked before. After 12 ms of work, everything else on the page or the server gets a turn. */
+const turn = () => (queue = queue.then(async () => {
+  if (performance.now() - lastPause < 12) return
+  await pause()
+  lastPause = performance.now()
+}))
+
+const span = (name: string, html: string) => `<span class="${name}">${html}</span>`
+
+function assemble(kind: Kind, drawing: Drawing, options: Options): { html: string; warnings: string[] } {
+  const warnings = [...(drawing.warnings ?? [])]
+  const describe = clean(options.describe ?? drawing.describe, longestWords)
+  if (kind === 'formula') {
+    // The MathML is the content, so there is no name. It has only spans, because it can stand in a paragraph.
+    const html = options.block ? span('ubc-scroll', drawing.html) : drawing.html
+    return { html: html + (describe && span('ubc-voice', escape(describe))), warnings }
+  }
+  const given = clean(options.name, longestName) || clean(drawing.name, longestName)
+  if (!given) warnings.push(`has no name. Write <ubc-${kind} name="…"> with a name that a person knows.`)
+  const name = escape(given || clean(drawing.madeName, longestName) || `A ${kind}`)
+  const picture = `<div class="ubc-drawing" role="img" aria-label="${name}">${drawing.html}</div>`
+  const words = drawing.words ?? ''
+  if (options.brief) {
+    if (!describe) warnings.push('has no describe, so a screen reader reads the whole list. Write a short describe="…".')
+    return { html: `${picture}<div class="ubc-voice">${describe ? escape(describe) : words}</div>`, warnings }
+  }
+  const list = words && `<details class="ubc-words"><summary><span lang="en">Read as text:</span> ${name}</summary>`
+    + `<p class="ubc-made" lang="en">${escape("This text was made from the drawing's source. No person has checked it.")}</p>${words}</details>`
+  return { html: `<div class="ubc-scroll">${picture}</div>${describe && `<p class="ubc-describe">${escape(describe)}</p>`}${list}`, warnings }
+}
+
+/** Makes `draw`. `load` gets the renderer of a kind. */
+export function makeDraw(load: (kind: Kind) => Promise<Renderer>): Draw {
+  const loaded = new Map<Kind, Promise<Renderer>>()
+  const rendererOf = (kind: Kind) => {
+    let renderer = loaded.get(kind)
+    if (!renderer) {
+      renderer = load(kind)
+      loaded.set(kind, renderer)
+      renderer.catch(() => loaded.delete(kind)) // so the next drawing tries again
+    }
+    return renderer
+  }
+
+  return async (kind, source, given) => {
+    if (!kinds.includes(kind)) throw new TypeError('draw needs formula, molecule or diagram as its first value')
+    const options = ownOf(given)
+    const block = !!options.block
+    const all = String(source ?? '')
+    const failed = (reason: string, line?: number): Result => ({
+      html: problem(kind, all, reason, { line, isInLine: !block }), ok: false, message: sentence(reason, line), warnings: [],
+    })
+    // Before anything else reads it, so a very long text costs nothing.
+    if (all.length > limits[kind]) return failed(`it is longer than ${limits[kind].toLocaleString('en')} characters`)
+    const own = cleanSource(all)
+    if (!own || !clean(own.replace(/[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu, ''))) return failed('there is nothing to draw')
+
+    let render: Renderer
+    try { render = await rendererOf(kind) } catch { return failed(notLoaded) }
+    await turn()
+    try {
+      const drawing = ownOf<Partial<Drawing & Mistake>>(await render(own, { block, brief: !!options.brief }))
+      if (drawing.mistake !== undefined) return failed(clean(drawing.mistake, longestName).replace(/\.$/, ''), drawing.line)
+      if (!drawing.html) return failed('')
+      const { html, warnings } = assemble(kind, drawing as Drawing, options)
+      if (partsOf(html) > mostParts[kind]) return failed('it makes too many parts')
+      const faults = notAllowed(html)
+      if (faults.length) return { ...failed(''), warnings: [`has a drawing that is not safe to show: ${faults.join('; ')}.`] }
+      return { html, ok: true, warnings }
+    } catch {
+      // A library can throw anything here, also "too much recursion". Its words are for its developers.
+      return failed('')
+    }
+  }
+}
+
+/** Whether a setting that is only on or off is on. `block="false"` is off, as in the elements. */
+export const isOn = (value: string | null | undefined): boolean => value != null && !/^\s*(false|0)\s*$/i.test(value)
