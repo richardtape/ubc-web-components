@@ -35,6 +35,8 @@ A page for a projector. It makes its words as large as the window allows. Put it
 - `scheme="dark"`: for a dark room.
 - `slot="title"`: the question, in a heading.
 - `slot="aside"`: a line at the bottom, such as how to join.
+- `slot="side"`: what stands beside the question, such as a join code.
+- `slot="timer"`: a timer. The stage puts it where its look needs to be.
 - With no slot: one main thing, such as a chart. Set its `rows` in a script: `[{ label: 'Practice', count: 2 }]`.
 
 Do not set a height or a font size. Write the public join address, not `location`. If the data changes by itself, put a Pause button in the aside. Put other controls on another page.
