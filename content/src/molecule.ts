@@ -5,6 +5,7 @@
 // drawing with it: each atom, hydrogen, charge, bond, letter, wedge, and side of a double bond. When one is not the same, there is no
 // drawing. After any change here, or a new version of the library, look at each molecule of the tests.
 import { Molecule } from 'openchemlib'
+export { styles } from './molecule-styles.ts'
 import type { Drawing, Mistake, Renderer } from './draw.ts'
 import { formulaOf, noteOf, wordsOf, type Joined, type Place, type Shown } from './molecule-words.ts'
 import { calledOf, isAbove, own, readSmiles, type Smiles } from './smiles.ts'

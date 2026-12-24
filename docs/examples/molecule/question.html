@@ -1,0 +1,43 @@
+<!doctype html>
+<!-- Made by scripts/examples.ts from source/question.html. Do not edit it. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Functional groups, Weekly quiz</title>
+  <!-- These addresses are for this folder only. This folder has no content.js. In your app, write /ui/theme.css, /ui/ubc.js, /ui/content/content.css and /ui/content/content.js. -->
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <link rel="stylesheet" href="../../content/content.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Weekly quiz" person="Ada Lee">
+    <h1>Functional groups</h1>
+    <p>Answer both questions.</p>
+    <form method="post" action="sent.html">
+      <ubc-choice name="group" required>
+        <fieldset>
+          <legend><h2>Water slowly breaks aspirin apart at the marked group. What is this group called?</h2></legend>
+          <ubc-molecule name="Aspirin" mark="2-4"><div class="ubc-molecule-all"><div class="ubc-scroll"><div class="ubc-drawing" role="img" aria-label="Aspirin"><svg xmlns="http://www.w3.org/2000/svg" class="ubc-mol-pic" viewBox="9950 9931 116 139" width="4.83em" height="5.79em"><path class="ubc-mol-edge" d="M10020.78 9958L10000 9946M10020.78 9958L10020.78 9982M10020.78 9958L10020.79 9958M10000 9946L10000.01 9946M10020.78 9982L10020.79 9982" fill="none" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/><path class="ubc-mol-mark" d="M10020.78 9958L10000 9946M10020.78 9958L10020.78 9982M10020.78 9958L10020.79 9958M10000 9946L10000.01 9946M10020.78 9982L10020.79 9982" fill="none" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/><g class="ubc-mol-lines"><line x1="10022.58" y1="9956.96" x2="10007.35" y2="9948.16"/><line x1="10020.78" y1="9960.08" x2="10005.55" y2="9951.28"/><line x1="10000" y1="9994" x2="9979.22" y2="9982"/><line x1="9995.98" y1="9995.84" x2="9979.63" y2="9986.4"/><line x1="9958.43" y1="9994" x2="9958.43" y2="10018"/><line x1="9962.03" y1="9996.56" x2="9962.03" y2="10015.44"/><line x1="9979.22" y1="10030" x2="10000" y2="10018"/><line x1="9979.63" y1="10025.6" x2="9995.98" y2="10016.16"/><line x1="10018.98" y1="10028.96" x2="10018.98" y2="10047"/><line x1="10022.58" y1="10028.96" x2="10022.58" y2="10047"/><line x1="10041.57" y1="9946" x2="10020.78" y2="9958"/><line x1="10020.78" y1="9958" x2="10020.78" y2="9975"/><line x1="10014.34" y1="9985.72" x2="10000" y2="9994"/><line x1="9979.22" y1="9982" x2="9958.43" y2="9994"/><line x1="9958.43" y1="10018" x2="9979.22" y2="10030"/><line x1="10000" y1="9994" x2="10000" y2="10018"/><line x1="10000" y1="10018" x2="10020.78" y2="10030"/><line x1="10020.78" y1="10030" x2="10035.12" y2="10021.72"/></g><g class="ubc-mol-letters"><text x="9994.55" y="9950.67" font-size="14">O</text><text x="10015.34" y="9986.67" font-size="14">O</text><text x="10015.34" y="10058.67" font-size="14">O</text><text x="10036.12" y="10022.67" font-size="14">O</text><text x="10047.02" y="10022.67" font-size="14">H</text></g></svg></div></div><div class="ubc-side"><p class="ubc-caption"><b class="ubc-name">Aspirin</b> <span class="ubc-sum">C<sub>9</sub>H<sub>8</sub>O<sub>4</sub></span></p><details class="ubc-words"><summary><span lang="en">Read as text:</span> Aspirin</summary><p class="ubc-made" lang="en">This text was made from the drawing&#39;s source. No person has checked it.</p><ol lang="en"><li>Carbon, with 3 hydrogens: single bond to carbon 2.</li><li>Carbon, <strong>marked</strong>: single bond to carbon 1, double bond to oxygen 3, single bond to oxygen 4.</li><li>Oxygen, <strong>marked</strong>: double bond to carbon 2.</li><li>Oxygen, <strong>marked</strong>: single bond to carbon 2, single bond to carbon 5.</li><li>Carbon: single bond to oxygen 4, aromatic bond to carbon 6, aromatic bond to carbon 10.</li><li>Carbon, with 1 hydrogen: aromatic bond to carbon 5, aromatic bond to carbon 7.</li><li>Carbon, with 1 hydrogen: aromatic bond to carbon 6, aromatic bond to carbon 8.</li><li>Carbon, with 1 hydrogen: aromatic bond to carbon 7, aromatic bond to carbon 9.</li><li>Carbon, with 1 hydrogen: aromatic bond to carbon 8, aromatic bond to carbon 10.</li><li>Carbon: aromatic bond to carbon 9, aromatic bond to carbon 5, single bond to carbon 11.</li><li>Carbon: single bond to carbon 10, double bond to oxygen 12, single bond to oxygen 13.</li><li>Oxygen: double bond to carbon 11.</li><li>Oxygen, with 1 hydrogen: single bond to carbon 11.</li></ol><p lang="en">The drawing shows aromatic bonds as single and double lines in turn. 1 ring: 6 atoms (5 to 10).</p></details></div></div></ubc-molecule>
+          <label><input type="radio" name="group" value="ether"> Ether</label>
+          <label><input type="radio" name="group" value="ester"> Ester</label>
+          <label><input type="radio" name="group" value="ketone"> Ketone</label>
+          <label><input type="radio" name="group" value="acid"> Carboxylic acid</label>
+        </fieldset>
+      </ubc-choice>
+      <ubc-choice name="formula" required>
+        <fieldset>
+          <legend><h2>What is the molecular formula of this molecule?</h2></legend>
+          <!-- brief takes away the formula and the list, because both would give the answer. describe says what the drawing shows. -->
+          <ubc-molecule name="The molecule of question 2" brief describe="A benzene ring. At position 1 it has a carbon with a double bond to an oxygen. At position 3 it has an oxygen, and then one more carbon. At position 4 it has an OH. No other hydrogen is drawn."><div class="ubc-molecule-all"><div class="ubc-scroll"><div class="ubc-drawing" role="img" aria-label="The molecule of question 2"><svg xmlns="http://www.w3.org/2000/svg" class="ubc-mol-pic" viewBox="9923 9961 148 79" width="6.17em" height="3.29em"><g class="ubc-mol-lines"><line x1="10020.78" y1="9988" x2="10000" y2="9976"/><line x1="10016.77" y1="9989.84" x2="10000.42" y2="9980.4"/><line x1="9957.53" y1="9974.44" x2="9943.19" y2="9982.72"/><line x1="9957.11" y1="9978.84" x2="9944.99" y2="9985.84"/><line x1="9979.22" y1="9988" x2="9979.22" y2="10012"/><line x1="9982.82" y1="9990.56" x2="9982.82" y2="10009.44"/><line x1="10000" y1="10024" x2="10020.78" y2="10012"/><line x1="10000.42" y1="10019.6" x2="10016.77" y2="10010.16"/><line x1="10062.35" y1="9988" x2="10048.02" y2="9979.72"/><line x1="10035.12" y1="9979.72" x2="10020.78" y2="9988"/><line x1="10000" y1="9976" x2="9979.22" y2="9988"/><line x1="9979.22" y1="9988" x2="9957.53" y2="9974.44"/><line x1="9979.22" y1="10012" x2="10000" y2="10024"/><line x1="10020.78" y1="9988" x2="10020.78" y2="10012"/><line x1="10020.78" y1="10012" x2="10035.12" y2="10020.28"/></g><g class="ubc-mol-letters"><text x="10036.12" y="9980.67" font-size="14">O</text><text x="9932.2" y="9992.67" font-size="14">O</text><text x="10036.12" y="10028.67" font-size="14">O</text><text x="10047.02" y="10028.67" font-size="14">H</text></g></svg></div></div><div class="ubc-voice">A benzene ring. At position 1 it has a carbon with a double bond to an oxygen. At position 3 it has an oxygen, and then one more carbon. At position 4 it has an OH. No other hydrogen is drawn.</div></div></ubc-molecule>
+          <label><input type="radio" name="formula" value="a"> C<sub>8</sub>H<sub>6</sub>O<sub>3</sub></label>
+          <label><input type="radio" name="formula" value="b"> C<sub>7</sub>H<sub>8</sub>O<sub>3</sub></label>
+          <label><input type="radio" name="formula" value="c"> C<sub>8</sub>H<sub>8</sub>O<sub>3</sub></label>
+          <label><input type="radio" name="formula" value="d"> C<sub>8</sub>H<sub>10</sub>O<sub>3</sub></label>
+        </fieldset>
+      </ubc-choice>
+      <button>Send answers</button>
+    </form>
+  </ubc-app>
+</body>
+</html>
