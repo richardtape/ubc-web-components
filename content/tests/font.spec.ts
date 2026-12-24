@@ -82,10 +82,11 @@ test('without content.css, the script brings the font', async ({ page }) => {
 })
 
 test('with the font blocked, the maths shows in another one', async ({ page }) => {
-  const { said } = await open(page, `<p>${await formula('x')} <ubc-formula>y</ubc-formula></p>`, { block: /woff2/ })
+  const { said, errors } = await open(page, `<p>${await formula('x')} <ubc-formula>y</ubc-formula></p>`, { block: /woff2/ })
   await expect(page.locator('math')).toHaveCount(2)
   await expect.poll(() => faces(page)).toEqual(['error'])
   for (const math of await page.locator('math').all()) expect((await math.boundingBox())!.width).toBeGreaterThan(4)
+  expect(errors).toEqual([])
   expect(said.filter((each) => !/404|woff2|font/i.test(each))).toEqual([])
 })
 
@@ -106,13 +107,76 @@ for (const from of ['server', 'browser']) test(`a late font says that the size i
   await page.waitForTimeout(100)
   const before = await page.locator('math').evaluate((math) => math.getBoundingClientRect().width)
   release()
-  await expect.poll(async () => (await heard(page)).map(([name]) => name)).toEqual([...first, 'ubc-refit'])
+  await expect.poll(() => faces(page)).toEqual(['loaded'])
+  await page.waitForTimeout(200)
   const after = await page.locator('math').evaluate((math) => math.getBoundingClientRect().width)
-  // While it waits, WebKit takes a font of the computer with the same name, and a Mac has one.
+  // While it waits, WebKit takes a font of the computer with the same name, and a Mac has one. Then the size is the same, and nobody says anything.
+  expect((await heard(page)).map(([name]) => name)).toEqual(before === after ? first : [...first, 'ubc-refit'])
   if (browserName !== 'webkit') expect(Math.abs(after - before)).toBeGreaterThan(2)
-  expect((await heard(page)).at(-1)![1]).toBe(after)
+  if (before !== after) expect((await heard(page)).at(-1)![1]).toBe(after)
+})
+
+test('a page can have another face with our name, and the maths hears when that one comes', async ({ page, browserName }) => {
+  await open(page, '<p>Words</p>')
+  const file = `/ui/content/${readdirSync(dist).find((each) => each.endsWith('.woff2'))!}`
+  // The face of the page never comes. The one of the app comes late.
+  let release = () => {}
+  const held = new Promise<void>((done) => { release = done })
+  await page.route('**/*.woff2*', async (route) => { if (!route.request().url().endsWith('?app')) return; await held; await route.fallback() })
+  await page.evaluate((file) => { document.fonts.add(new FontFace('STIX Two Math', `url("${file}?app")`, { display: 'swap' })) }, file)
+  await listen(page)
+  await add(page, await formula('wide words'))
+  await page.evaluate(() => { for (const face of document.fonts) void face.load() })
   await page.waitForTimeout(100)
-  expect(await heard(page)).toHaveLength(first.length + 1)
+  const width = () => page.locator('math').evaluate((math) => math.getBoundingClientRect().width)
+  const before = await width()
+  release()
+  await expect.poll(() => faces(page)).toContain('loaded')
+  await page.waitForTimeout(200)
+  const after = await width()
+  if (browserName !== 'webkit') expect(after).not.toBe(before)
+  expect(await heard(page)).toEqual(before === after ? [] : [['ubc-refit', after]])
+})
+
+test('a font that changes no size says nothing', async ({ page }) => {
+  await open(page, '<p>Words</p>')
+  const { release } = await holdFont(page)
+  await listen(page)
+  await page.evaluate(() => {
+    const sheet = new CSSStyleSheet()
+    sheet.replaceSync('math { font-family: serif !important }')
+    document.adoptedStyleSheets = [sheet]
+  })
+  await page.locator('main').evaluate((main, html) => { main.innerHTML = html }, await formula('wide words'))
+  await page.waitForTimeout(100)
+  release()
+  await page.evaluate(() => Promise.all([...document.fonts].map((face) => face.load())))
+  await page.waitForTimeout(200)
+  expect(await heard(page)).toEqual([])
+})
+
+test('an element that is gone is not held by a font that never comes', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'only Chromium lets a test clear the memory')
+  await open(page, '')
+  await page.evaluate(async (html) => {
+    const sheet = new CSSStyleSheet()
+    sheet.replaceSync('math { font-family: serif !important }')
+    document.adoptedStyleSheets = [sheet]
+    const main = document.querySelector('main')!
+    const gone: WeakRef<Element>[] = []
+    for (let i = 0; i < 50; i++) {
+      main.innerHTML = html
+      gone.push(new WeakRef(main.firstElementChild!))
+      await new Promise(requestAnimationFrame)
+    }
+    main.innerHTML = ''
+    Object.assign(window, { gone })
+  }, await formula('x'))
+  const session = await page.context().newCDPSession(page)
+  await expect.poll(async () => {
+    await session.send('HeapProfiler.collectGarbage')
+    return page.evaluate(() => (window as unknown as { gone: WeakRef<Element>[] }).gone.filter((each) => each.deref()).length)
+  }).toBeLessThan(5)
 })
 
 test('maths that comes after the font says it once', async ({ page }) => {

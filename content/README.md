@@ -14,6 +14,13 @@ A server uses `src/index.ts`. A page uses `src/elements.ts`, which is built as `
 
 `content.js` is small, because each page loads it. `draw.ts` and `safe.ts` are a file of their own, `draw-<hash>.js`. `content.js` loads it together with the first renderer, when an element holds a source. So `elements.ts` and `styles.ts` import only types from them.
 
+## How an app serves the files
+
+| File | Header |
+|---|---|
+| `content.js`, `content.css` | `Cache-Control: no-cache`. Their names never change, and they name the other files. An update removes the old ones, so an old copy asks for files that are gone |
+| All others, with a hash in the name | `Cache-Control: public, max-age=31536000, immutable` |
+
 ## How to add a renderer
 
 Each kind has four places. Change only the ones of your kind.
@@ -62,7 +69,7 @@ A drawing in which nobody sees anything gives "There is nothing to draw."
 
 ## The maths font
 
-`fonts/stix-two-math.woff2` is a cut copy of STIX Two Math. `fonts/README.md` has its licence and the command that made it. `content.css` declares it. On a page without `content.css`, `content.js` adds it when it first shows maths. A browser asks for the file only when maths uses it. Until it comes, the maths shows in the browser's own font, and then the element sends `ubc-refit` again.
+`fonts/stix-two-math.woff2` is a cut copy of STIX Two Math. `fonts/README.md` has its licence and the command that made it. `content.css` declares it. On a page without `content.css`, `content.js` adds it when it first shows maths. A browser asks for the file only when maths uses it. Until it comes, the maths shows in the browser's own font. When it changes the size of the maths, the element sends `ubc-refit` again.
 
 ## Tests
 
