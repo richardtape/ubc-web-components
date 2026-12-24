@@ -135,8 +135,8 @@ test('a hidden part, a script or a dialog at the start or the end changes nothin
 
 /** After each frame in which the page changed its size, it looks whether a band is at both edges. The message comes after the browser
  * drew that frame, and before the app can draw the next one. So it sees what a person sees. */
-const watch = (page: Page) =>
-  page.evaluate(() => {
+const watch = async (page: Page) => {
+  await page.evaluate(() => {
     const state = Object.assign(window, { wrong: [] as string[], looked: 0 })
     const look = () => {
       const app = document.querySelector('ubc-app')!
@@ -150,6 +150,8 @@ const watch = (page: Page) =>
     port1.onmessage = look
     new ResizeObserver(() => port2.postMessage(0)).observe(document.documentElement)
   })
+  await settle(page) // the first look is over before the window changes
+}
 const watched = (page: Page) => page.evaluate(() => { const { wrong, looked } = window as unknown as { wrong: string[]; looked: number }; return { wrong, looked } })
 
 for (const path of [top, side])
@@ -195,6 +197,17 @@ test('a scrollbar that takes room: at rest, when it comes and goes, and while th
       }, i % 2 === 0)
       await settle(page)
       bars.add((await seen(page)).bar)
+    }
+    // The column of links gets wider and narrower in a page that is exactly as high as the window.
+    for (const css of [':root { --ubc-side-width: 22rem }', '']) {
+      await adjust(page, css)
+      await settle(page)
+      const { area, bands, sideways, bar } = await seen(page)
+      for (const { left, right } of [bands[0]!, bands[3]!]) {
+        near(left, area[0]!, `${path} ${css}, left`)
+        near(right, area[1]!, `${path} ${css}, right`)
+      }
+      expect([sideways, bar]).toEqual([0, 0])
     }
     expect(bars.size, 'windows with and without a scrollbar were seen').toBe(2)
     expect((await watched(page)).wrong).toEqual([])
