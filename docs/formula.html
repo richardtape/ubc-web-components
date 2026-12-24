@@ -406,7 +406,7 @@ answer.append(equation)</code></pre>
 <li>Without <code>await</code>, the page shows <code>[object Promise]</code>.</li>
 <li>When you escape the result, the page shows HTML as text.</li>
 <li>Do not draw in the browser what the server has. It costs a download, and the reader first sees the LaTeX.</li>
-<li>In LaTeX, <code>%</code> hides the rest of its line. Write <code>\%</code>. A comment works only on a line of its own.</li>
+<li>In LaTeX, <code>%</code> hides the rest of its line. Write <code>\%</code>. A comment works only on a line of its own, or after <code>\\</code> or <code>\tag{…}</code>.</li>
 <li>A power or an index of more than one sign needs braces. Write <code>x^{10}</code> and <code>e^{-x}</code>.</li>
 <li>The sign <code>√</code> does not say where a root ends. Write <code>\sqrt{…}</code>.</li>
 <li><code>\newcommand</code> and <code>\def</code> do not work. An equation cannot make commands of its own.</li>
