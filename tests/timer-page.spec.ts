@@ -190,10 +190,11 @@ function checkLook(look: string) {
   const three = 'Your time ends at 11:24 am, and this quiz has one limit for all of its questions. Send your answers before that, or ask for more time with the button below.'
   const all: [string, string, string?][] = [...Object.entries(places) as [string, string][],
     ['with three lines', places['first in ubc-app'].replace('Your time ends at 11:24 am.', three)],
-    ['with margins of the app', places['below a heading'], 'p, form { margin: 1em 0 }']]
+    ['with margins of the app', places['below a heading'], 'p, form { margin: 1em 0 }'],
+    ['with the buttons of a presenter', `<ubc-app name="Poll"><h1>Week 3</h1>${inside.replace(/<form[\s\S]*<\/form>/, '<form method="post"><button>Pause</button> <button class="quiet">Add a minute</button> <button class="quiet">End now</button></form>')}<p id="next">Questions</p></ubc-app>`]]
   for (const [name, html, css = ''] of all)
     test(`the page does not jump when the script arrives: ${name}`, async ({ page }) => {
-      for (const size of [phone, laptop]) {
+      for (const size of name.includes('presenter') ? [[320, 844] as const, phone, laptop] : [phone, laptop]) {
         const arrive = await openLate(page, html, size)
         await adjust(page, css)
         await settle(page)
@@ -567,6 +568,50 @@ test.describe('the sentence on a page', () => {
     await expect(first).toBeHidden()
   })
 
+  test('a link that comes into the paragraph while it is paused can be seen and used', async ({ page }) => {
+    await openQuiz(page, 'sentence', paused(252, 300))
+    const words = page.locator('ubc-timer > p').first()
+    await expect(words).toBeHidden()
+    await words.evaluate((el) => {
+      const link = Object.assign(document.createElement('a'), { href: '#rules', textContent: 'The rules' })
+      el.append(' ', link)
+    })
+    await pass(page, 200) // no tick comes now
+    const link = page.getByRole('link', { name: 'The rules' })
+    await expect(link).toBeVisible()
+    await link.focus()
+    await expect(link).toBeFocused()
+  })
+
+  test('a hidden paragraph and a list do not change the sentence', async ({ page }) => {
+    await openQuiz(page, 'sentence', runs(1458), laptop)
+    const words = page.locator('ubc-timer > p').first()
+    await words.evaluate((el) => el.insertAdjacentHTML('afterend', '<p hidden>No end mark</p>'))
+    await pass(page, second)
+    expect((await box(page, 'ubc-timer .figures')).bottom).toBeCloseTo((await box(page, 'ubc-timer > p')).bottom, 0)
+    await expect(page.getByText('No end mark')).toBeHidden()
+    await words.evaluate((el) => el.insertAdjacentHTML('beforebegin', '<ul><li>One.</li><li>Two.</li></ul>'))
+    await pass(page, second)
+    expect(await page.locator('ubc-timer > ul').evaluate((el) => getComputedStyle(el).display)).toBe('block')
+  })
+
+  for (const size of [phone, laptop])
+    test(`the end does not move the page for a person who reads below it, ${size[0]}`, async ({ page }) => {
+      // The browser keeps the page in its place only between two real frames, so this clock runs.
+      await visit(page, quiz, ...size)
+      await timer(page).evaluate((el) => el.setAttribute('look', 'sentence'))
+      await set(page, runs(30))
+      await settle(page)
+      await page.evaluate(() => scrollTo({ top: 700, behavior: 'instant' }))
+      for (let i = 0; i < 3; i++) await settle(page)
+      const top = async () => (await box(page, 'textarea')).top
+      const before = await top()
+      await set(page, runs(0, 1800, 40))
+      await expect(shown(page)).toHaveText('Time is up.')
+      for (let i = 0; i < 4; i++) await settle(page)
+      expect(Math.abs(await top() - before), 'Safari scrolls by whole pixels').toBeLessThanOrEqual(1)
+    })
+
   test('a screen reader finds the words of the app, then the time, then the buttons', async ({ page }) => {
     await openQuiz(page, 'sentence')
     const snapshot = await timer(page).ariaSnapshot()
@@ -845,6 +890,21 @@ test.describe('in a small window the words stay, and the buttons only when there
           }), 'nothing is over it').toBe(true)
         })
       }
+
+  for (const [name, size, left] of [['the last minute', [320, 568], 50], ['the end', [320, 640], 0]] as const)
+    test(`a person on a button of the large clock can scroll past it: ${name}, ${size.join(' × ')}`, async ({ page }) => {
+      await openSmall(page, 'clock', forms['one button'], size)
+      await set(page, runs(left, 1800, 100))
+      await pass(page, 200)
+      const button = page.locator('ubc-timer [data-ubc-more]')
+      await button.focus()
+      await scroll(page, 700)
+      for (let i = 0; i < 5; i++) {
+        await pass(page, 200)
+        expect(Math.abs(await page.evaluate(() => scrollY) - 700), `drawing ${i}`).toBeLessThanOrEqual(1)
+      }
+      await expect(button).toBeFocused()
+    })
 
   test('nothing stays when the words alone are too high', async ({ page }) => {
     await openSmall(page, 'sentence', forms['one button'], [320, 640])

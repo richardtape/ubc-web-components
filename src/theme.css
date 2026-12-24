@@ -677,8 +677,8 @@ An element sets these values for the elements inside it. Read them, and do not s
   }
   ubc-timer :is(a, button, input, select, textarea, summary) { scroll-margin-block-start: var(--_ubc-in-strip, 0) } /* the strip sets it for what is in it */
   /* A sentence is one line of words: the paragraphs of the app and then ours. This is also so before its script. */
-  ubc-timer[look="sentence"] > :is([slot="words"], p:not([slot])) { display: inline }
-  ubc-timer[look="sentence"] > :is([slot="words"], p:not([slot]))::after { content: " " }
+  ubc-timer[look="sentence"] > p:is([slot="words"], :not([slot])):not([hidden]) { display: inline }
+  ubc-timer[look="sentence"] > p:is([slot="words"], :not([slot]))::after { content: " " }
 
   /* ubc-timer look="clock" and look="sentence" on a page, before the script: the room that they need after it. An app can have margins of its own
      for p and form, and they count neither before nor after. "Hide the time" is beside a button, or on its own line. */
@@ -691,8 +691,11 @@ An element sets these values for the elements inside it. Read them, and do not s
   ubc-timer[look="clock"]:not(:defined, ubc-stage *) > p { margin-block: 0 0.5rem !important }
   /* This one reaches the edges of the window. */
   :is(body, ubc-app:not(:has(> [slot="aside"])), :is(body, ubc-app:not(:has(> [slot="aside"]))) > form) > ubc-timer[look="clock"]:not(:defined) { padding-inline: 0 }
+  /* On a phone there is no room for "Hide the time" beside three buttons, or beside one in a very small window. */
+  @media (width < 34rem) { ubc-timer:is([look="clock"], [look="sentence"]):not(:defined, ubc-stage *):has(button ~ button) { padding-block-end: 3rem } }
+  @media (width < 23.5rem) { ubc-timer:is([look="clock"], [look="sentence"]):not(:defined, ubc-stage *):has(button, form) { padding-block-end: 3rem } }
   /* The words that the script adds have their room after the last paragraph. */
-  ubc-timer[look="sentence"]:not(:defined) > p:not([slot], :has(~ p:not([slot])))::after { content: " 00:00 left."; visibility: hidden }
+  ubc-timer[look="sentence"]:not(:defined) > p:not([slot], [hidden], :has(~ p:not([slot], [hidden])))::after { content: " 00:00 left."; visibility: hidden }
   ubc-timer[look="sentence"]:not(:defined, ubc-stage *) > p { font-size: calc(var(--ubc-timer-size, 1.875rem) * 11 / 15); line-height: 1.35 }
   ubc-timer[look="sentence"]:not(:defined, ubc-stage *) > :is(form, button) { display: block; margin-block-start: 0.5rem !important }
   ubc-timer[look="sentence"]:not(:defined, ubc-stage *, :has(button, form)) { padding-block-end: 3.5rem }
