@@ -132,7 +132,9 @@ export const lookStyles: { host: string; parts: string; page: string } = {
   // Before the script runs, content.css gives an element with a drawing the colour around it. The last rule is stronger, for the ground of `board`.
   page: `
     ${each.map(([name, values]) => `[data-formulas~="${name}" i] { ${values} }`).join('\n    ')}
-    ubc-stage { --_formula-scale: 1.75; --_formula-most: none }
+    /* In a small window ubc-stage shows its page as on a phone, so its maths is not larger there. These are the sizes of stage.ts. */
+    ubc-stage { --_formula-scale: 1; --_formula-most: none }
+    @media (width >= 48rem) and (height >= 30rem) { ubc-stage { --_formula-scale: 1.75 } }
     :where(ubc-stage) > [slot="aside"] { --_formula-scale: 1; --_formula-around: 0px } /* a line at the bottom, and the stage gives it little height */
     ubc-formula[block]:not([block="false" i], [block="0"]):not(:defined):has(*) { color: ${words} }
   `,
