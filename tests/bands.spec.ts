@@ -1,4 +1,5 @@
 // Bands: parts of the content of ubc-app that run from edge to edge.
+import { globSync, readFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { adjust, contrast, pageScroll, settle, spacing, visit, wcag, words } from './look.ts'
@@ -209,8 +210,34 @@ test('a scrollbar that takes room: at rest, when it comes and goes, and while th
       }
       expect([sideways, bar]).toEqual([0, 0])
     }
-    expect(bars.size, 'windows with and without a scrollbar were seen').toBe(2)
     expect((await watched(page)).wrong).toEqual([])
+    expect(said).toEqual([])
+    // A picture in a wide band needs the scrollbar only at the greater of two widths. No width is right, so the band can be a little
+    // short, but it is the same after each update, and nothing scrolls sideways.
+    await adjust(page, ':root { --ubc-band-inset: 0px } .tall { aspect-ratio: 2 } #wide { padding-block: 0 }')
+    await page.evaluate(() => {
+      document.querySelector<HTMLElement>('#wide')!.hidden = false
+      document.querySelector('#wide')!.insertAdjacentHTML('beforeend', '<div class="tall"></div>')
+    })
+    await resize(page, 1300, 900)
+    const height = await page.evaluate(() => document.documentElement.scrollHeight)
+    let short = 0
+    for (let less = -2; less < 14; less++) {
+      await resize(page, 1300, height + less)
+      const states = new Set<string>()
+      for (let i = 0; i < 4; i++) {
+        await page.locator('ubc-app').evaluate((app, name) => app.setAttribute('name', `Live poll ${name}`), i)
+        await settle(page)
+        const { bands, sideways } = await seen(page)
+        expect(sideways, `${path} ${height + less}`).toBe(0)
+        states.add(`${bands[1]!.left} ${bands[1]!.right}`)
+        if (bands[1]!.right < 1299 && i === 0) short++
+      }
+      expect(states.size, `${path} ${height + less}`).toBe(1)
+    }
+    expect(short, 'the two widths were seen').toBeGreaterThan(0)
+    expect(bars.size, 'windows with and without a scrollbar were seen').toBe(2)
+    said = [] // while a page changes to such a picture, the browser can say once that the size changed again
   }
   await browser.close()
 })
@@ -291,23 +318,138 @@ test('the colours of a band do not reach past our elements, or into a part aroun
   expect(await color('#ours ubc-message a')).not.toBe('rgb(255, 255, 255)')
 })
 
-test('our elements have the colour of the page behind them only when an app sets the words, and a table always', async ({ page }) => {
-  await adjustOn(page, top, '')
-  const behind = (part: string) => page.locator(part).first().evaluate((el) => getComputedStyle(el).backgroundColor)
-  const [none, white] = ['rgba(0, 0, 0, 0)', 'rgb(255, 255, 255)']
-  for (const [css, expected] of [['', none], [deep, white]] as const) {
-    await adjust(page, css)
-    for (const part of ['chart', 'cards', 'choice', 'writing', 'message[kind]']) expect((await behind(`#ours ubc-${part}`)).replace('color(srgb 1 1 1)', white), part).toBe(expected)
-    expect(await behind('#ours ubc-table')).toBe(white)
-  }
+test('our elements and a table have the colour of the page behind them, and each element is in the two lists', async ({ page }) => {
+  await adjustOn(page, top, deep)
+  for (const part of ['ubc-chart', 'ubc-cards', 'ubc-choice', 'ubc-writing', 'ubc-message', 'ubc-table', 'table'])
+    expect(await page.locator(`#ours ${part}`).first().evaluate((el) => getComputedStyle(el).backgroundColor), part).toBe('rgb(255, 255, 255)')
+  const css = readFileSync(new URL('../src/theme.css', import.meta.url), 'utf8').split('/* The words of a band.')[1]!
+  const tags = globSync('*.ts', { cwd: new URL('../src/elements/', import.meta.url) }).map((file) => `ubc-${file.slice(0, -3)}`)
+  expect(tags.length).toBeGreaterThan(5)
+  for (const tag of tags.filter((each) => !['ubc-app', 'ubc-stage'].includes(each))) expect(css.split(`${tag},`).length - 1, tag).toBe(2)
 })
 
-/** The colours at the left edge, the right edge and in the middle of the space above the words of a band. */
-const edges = async (page: Page, id: string, width: number) => {
+test('a page with no band pays nothing, and a page scrolled sideways keeps its place', async ({ page }) => {
+  await visit(page, 'examples/app/signed-in.html', 1000)
+  await page.evaluate(() => {
+    const wide = Object.assign(document.createElement('div'), { id: 'far', textContent: 'Far' })
+    document.querySelector('ubc-app')!.append(wide)
+  })
+  await adjust(page, '#far { inline-size: 3000px }')
+  await page.evaluate(() => {
+    scrollTo(500, 0)
+    const written = Object.assign(window, { written: [] as string[] }).written
+    const { shadowRoot } = document.querySelector('ubc-app')!
+    new MutationObserver((all) => { for (const { target } of all) written.push(`${(target as Element).className} ${(target as Element).getAttribute('style')}`) })
+      .observe(shadowRoot!, { subtree: true, attributeFilter: ['style'] })
+  })
+  await resize(page, 900)
+  await resize(page, 1100)
+  expect(await page.evaluate(() => scrollX)).toBe(500)
+  expect(await page.evaluate(() => {
+    const { shadowRoot } = document.querySelector('ubc-app')!
+    return [shadowRoot!.querySelector<HTMLElement>('.content')!.style.length, (window as unknown as { written: string[] }).written.filter((each) => /band|overflow|content|page/.test(each))]
+  })).toEqual([0, []])
+})
+
+/** Where one band is, and its words, against the edges of the window and the words of the column. */
+const one = (page: Page, id = 'late') =>
+  page.evaluate((name) => {
+    const range = document.createRange()
+    range.selectNodeContents(document.querySelector(`#${name} p`)!)
+    const { left, right, top } = document.getElementById(name)!.getBoundingClientRect()
+    return { left, right, top, words: range.getBoundingClientRect().left, width: document.documentElement.clientWidth, sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth }
+  }, id)
+
+test('a band that arrives late reaches the edges: in the content, in a main, in a form and with a new attribute', async ({ page }) => {
+  const [start0, close] = ['<section data-ubc-band id="late"><p>Late</p>', '</section>']
+  for (const [before, html] of [['', start0 + close], ['', `<main>${start0}${close}</main>`], ['<main id="here"></main>', start0 + close]] as const) {
+    await visit(page, 'examples/app/signed-in.html', 1280)
+    await page.evaluate(([first, second]) => {
+      const app = document.querySelector('ubc-app')!
+      app.insertAdjacentHTML('beforeend', first!)
+      return new Promise<void>((done) => setTimeout(() => { (app.querySelector('#here') ?? app).insertAdjacentHTML('beforeend', second!); done() }, 100))
+    }, [before, html])
+    await settle(page)
+    const { left, right, words: start, width, sideways } = await one(page)
+    expect([left, right, start, sideways], html).toEqual([0, width, 128, 0])
+  }
+  await visit(page, 'examples/app/signed-in.html', 1280)
+  await page.locator('ubc-app').evaluate((app) => app.insertAdjacentHTML('beforeend', '<section id="late"><p>Late</p></section>'))
+  await settle(page)
+  await page.locator('#late').evaluate((el) => el.setAttribute('data-ubc-band', ''))
+  await settle(page)
+  expect(await one(page)).toMatchObject({ left: 0, right: 1280, words: 128 })
+  // In a form nobody measures: the box stays in the column, and the colour is painted to the edges.
+  await visit(page, 'examples/app/signed-in.html', 1280)
+  await adjust(page, deep)
+  await page.locator('ubc-app').evaluate((app) => app.insertAdjacentHTML('beforeend', '<form><section data-ubc-band id="late"><p>Late</p></section></form>'))
+  await settle(page)
+  expect((await one(page)).words).toBe(128)
+  for (const color of await edges(page, '#late', 1280)) expect(Math.max(...color.map((part, i) => Math.abs(part - [0, 33, 69][i]!)))).toBeLessThanOrEqual(1)
+})
+
+test('an own margin moves a band up and down, and never its sides or its words', async ({ page }) => {
+  for (const path of [top, side, main])
+    for (const css of ['.mine { margin: 2rem 0 }', '.mine { margin: 2rem }', '.mine { margin: 2rem auto }']) {
+      await visit(page, path)
+      await page.evaluate(() => { for (const each of document.querySelectorAll('[data-ubc-band]')) each.className = 'mine' })
+      await adjust(page, css)
+      for (const width of widths) {
+        await resize(page, width)
+        const what = `${path} ${css} ${width}`
+        const now = await seen(page)
+        for (const { left, right } of now.bands) {
+          near(left, now.area[0]!, what)
+          near(right, now.area[1]!, what)
+        }
+        for (const each of now.words) near(each, now.column, what)
+        expect(now.sideways, what).toBe(0)
+        near(now.bands[0]!.top - now.header!, 2.5 * 16 + 32, `${what}, down`)
+      }
+    }
+})
+
+test('a wrapper with padding at one side, and a grid, never make the page scroll sideways', async ({ page }) => {
+  for (const path of [top, side])
+    for (const dir of ['ltr', 'rtl']) {
+      await visit(page, path)
+      await adjust(page, `${deep} .pad { padding-inline-start: 3rem } .grid { display: grid; grid-template-columns: 1fr 1fr }`)
+      await page.evaluate((value) => {
+        document.documentElement.dir = value
+        document.querySelector('#words')!.insertAdjacentHTML('afterend', `<div class="pad"><section data-ubc-band id="late"><p>In a wrapper</p></section><section data-ubc-band="wide"><p>Wide</p></section></div>
+          <div class="pad"><div class="grid"><div><section data-ubc-band><p>One</p></section></div><div><section data-ubc-band><p>Two</p></section></div></div></div>`)
+      }, dir)
+      for (const width of widths) {
+        await resize(page, width)
+        expect((await one(page)).sideways, `${path} ${dir} ${width}`).toBe(0)
+      }
+      // The colour does not cover the column of links.
+      if (path !== side) continue
+      const nav = await page.locator('ubc-app nav').boundingBox()
+      const [x, color] = await pixel(page, '#late', dir === 'ltr' ? nav!.x + nav!.width - 4 : nav!.x + 4)
+      expect(color, `${dir}, at ${x}`).toEqual([230, 237, 245])
+    }
+})
+
+test('a style, a link or a noscript before the first band changes nothing', async ({ page }) => {
+  await visit(page, top)
+  await page.locator('ubc-app').evaluate((app) => app.prepend(document.createElement('style'), document.createElement('link'), document.createElement('noscript')))
+  await settle(page)
+  said = [] // the policy blocks the style, as it must
+  await check(page, 'parts that do not show')
+})
+
+/** The colour at one place in the space above the words of a band. */
+const pixel = async (page: Page, id: string, x: number): Promise<[number, number[]]> => {
   await page.locator(id).scrollIntoViewIfNeeded()
   const y = await page.locator(id).evaluate((el) => el.getBoundingClientRect().top + 8)
+  return [x, (await colours(page, { x, y, width: 4, height: 1 }))[1]!]
+}
+
+/** The first, the middle and the last colour of a line of the window. */
+const colours = async (page: Page, clip: { x: number; y: number; width: number; height: 1 }) => {
   const before = said.length
-  const picture = (await page.screenshot({ clip: { x: 0, y, width, height: 1 } })).toString('base64')
+  const picture = (await page.screenshot({ clip })).toString('base64')
   said.splice(before) // Playwright adds a style for a picture, and WebKit reports that the policy blocks it
   return page.evaluate(async (data) => {
     const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], { type: 'image/png' }))
@@ -315,6 +457,12 @@ const edges = async (page: Page, id: string, width: number) => {
     canvas.drawImage(bitmap, 0, 0)
     return [1, bitmap.width >> 1, bitmap.width - 2].map((x) => [...canvas.getImageData(x, 0, 1, 1).data.slice(0, 3)])
   }, picture)
+}
+/** The colours at the left edge, in the middle and at the right edge of the space above the words of a band. */
+const edges = async (page: Page, id: string, width: number) => {
+  await page.locator(id).scrollIntoViewIfNeeded()
+  const y = await page.locator(id).evaluate((el) => el.getBoundingClientRect().top + 8)
+  return colours(page, { x: 0, y, width, height: 1 })
 }
 
 test('without the script, and on a page without ubc-app, a band is readable and reaches the edges', async ({ page }) => {
@@ -349,6 +497,8 @@ test('paper has dark words and no wide parts, and forced colours have no picture
     return { color, backgroundColor, marginLeft, quiet: getComputedStyle(el.querySelector('.quiet')!).color, link: getComputedStyle(el.querySelector('a')!).color, text: getComputedStyle(document.body).color }
   })
   expect(print).toEqual({ color: print.text, quiet: print.text, link: print.text, text: print.text, backgroundColor: 'rgba(0, 0, 0, 0)', marginLeft: '0px' })
+  await adjust(page, '.x { padding-inline: 9px; background: rgb(1, 2, 3) }')
+  expect(await page.locator('#first').evaluate((el) => [getComputedStyle(el).paddingLeft, getComputedStyle(el).backgroundColor]), 'a rule of an app wins on paper').toEqual(['9px', 'rgb(1, 2, 3)'])
   await page.emulateMedia({ media: 'screen' })
   if (browserName === 'webkit') return // Safari has no forced colours
   await page.emulateMedia({ forcedColors: 'active' })

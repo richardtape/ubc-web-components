@@ -20,10 +20,9 @@ export function uses(text: string): Use[] {
   return found
 }
 
-/** The names that are used but can end with no value. An empty fallback, `var(--ubc-x, )`, is a question and not a value: the
- * declaration applies only when an app sets the value. `uses` also returns the ones inside a fallback, so each is checked. */
+/** The names that are used but can end with no value. `uses` also returns the ones inside a fallback, so each is checked. */
 export const undefinedUses = (text: string, base: Set<string>) =>
-  uses(text).filter((use) => !base.has(use.name) && use.fallback === undefined).map((use) => use.name)
+  uses(text).filter((use) => !base.has(use.name) && !use.fallback).map((use) => use.name)
 
 /** The names that a stylesheet declares. */
 export const declared = (css: string) =>
