@@ -82,15 +82,20 @@ function notesIn(sources: Element): (Tree | string)[] {
   const box = Array.from(sources.shadowRoot!.children).find((one) => one.localName === 'div')
   const notes = box ? treeOf(box) : []
   const ids: string[] = []
+  let item = { id: '', slots: 0 }
   const withoutSlots = (part: Tree | string): Tree | string => {
     if (typeof part === 'string') return part
     let { kids } = part
     if (part.tag === 'li' && part.attrs.id) {
       ids.push(part.attrs.id)
-      const [slot] = kids
-      if (typeof slot !== 'object' || slot.tag !== 'slot' || slot.attrs.name !== part.attrs.id || slot.kids[0]) throw new Error(`the item ${part.attrs.id} has no slot of its own`)
-      kids = kids.slice(1)
+      item = { id: part.attrs.id, slots: 0 }
+      kids = kids.map(withoutSlots)
+      if (item.slots !== 1) throw new Error(`the item ${part.attrs.id} has ${item.slots} slots of its own, and not one before its words`)
+      return { ...part, kids }
     }
+    // The slot is empty and stands before all words of the item, in its first line or before it.
+    const [slot] = kids
+    if (typeof slot === 'object' && slot.tag === 'slot' && slot.attrs.name === item.id && !slot.kids[0] && !item.slots++) kids = kids.slice(1)
     return { ...part, kids: kids.map(withoutSlots) }
   }
   const clean = notes.map(withoutSlots)
@@ -254,6 +259,8 @@ function tryOne(made: Case, html: Html | null): Result {
       if (nodes.childNodes.length) fault ??= { kind: 'card', what: `the id ${JSON.stringify(id)} and the place ${String(place)} give ${JSON.stringify(treeOf(nodes)).slice(0, 300)}` }
     }
   }
+  // A person has no mark for a source that the app does not know.
+  if (!fault && options.from === 'person' && window.sourceNodes('nobody-has-this', 1, own as never).childNodes.length) fault = { kind: 'card', what: 'a note that no person wrote gives something' }
   // What a card shows for a mark.
   for (const id of new Set([...(options.sources ?? []).map((source) => source.id), 'nope'])) for (const place of [1, 2, 3]) {
     if (fault || typeof id !== 'string' || !/^[\w.-]{1,64}$/.test(id)) continue
