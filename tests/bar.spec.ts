@@ -151,6 +151,7 @@ test.describe('which bar', () => {
           }
         }
       }
+      for (let i = 0; i < 3; i++) await drawn() // the first drawing
       await look('up')
       await look('down')
       return boxes.map(({ up, down }) => ({ up, down: down.reverse() }))
@@ -317,37 +318,36 @@ test.describe('on a laptop', () => {
     expect(await bar(page)).toEqual(before)
   })
 
-  for (const colorScheme of ['light', 'dark'] as const)
-    test(`bar-look: each look has clear words, a clear focus ring and 44 px to press, ${colorScheme}`, async ({ page }) => {
+  for (const [look, colorScheme] of ['plain', 'filled', 'block'].flatMap((look) => [[look, 'light'], [look, 'dark']] as [string, 'light' | 'dark'][]))
+    test(`bar-look="${look}" has clear words, a clear focus ring and 44 px to press, ${colorScheme}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme })
-      for (const look of ['plain', 'filled', 'block'])
-        for (const width of [1280, 390])
-          for (const [kind, thing] of Object.entries(things)) {
-            await show(page, width, { person: 'Ada Lee', thing, settings: `bar-look="${look}"` })
-            const what = `${look} ${kind} ${width}`
-            expect((await new AxeBuilder({ page }).withTags(wcag).analyze()).violations, what).toEqual([])
-            const colours = await app(page).evaluate((el) => {
-              const thing = el.querySelector('[slot="bar"]')!
-              const button = thing.matches('a, button') ? thing : thing.querySelector('a, button')
-              const own = getComputedStyle(thing).backgroundColor
-              return { own, header: getComputedStyle(el.shadowRoot!.querySelector('header')!).backgroundColor, words: getComputedStyle(button ?? thing).color, isPressed: Boolean(button) }
-            })
-            const back = look === 'plain' ? colours.header : colours.own
-            if (look !== 'plain') expect(contrast(back, colours.header), what).toBeGreaterThan(4.5)
-            expect(contrast(colours.words, back), what).toBeGreaterThan(4.5)
-            const box = (await page.locator('[slot="bar"]').boundingBox())!
-            if (look === 'block') expect([box.y, box.height], what).toEqual([0, width === 1280 ? 64 : 56])
-            else expect(box.height, what).toBeLessThanOrEqual(56)
-            if (!colours.isPressed) continue
-            const press = page.locator(':is(a, button)[slot="bar"], [slot="bar"] :is(a, button)')
-            expect((await press.boundingBox())!.height, what).toBeGreaterThanOrEqual(44)
-            await page.keyboard.press('Shift')
-            await press.focus()
-            const ring = await press.evaluate((el) => { const { outlineStyle, outlineWidth, outlineColor, outlineOffset } = getComputedStyle(el); return { line: `${outlineStyle} ${outlineWidth}`, outlineColor, offset: parseFloat(outlineOffset) } })
-            expect(ring.line, what).toBe('solid 3px')
-            if (look !== 'plain') expect(ring.offset, 'the ring is inside').toBeLessThanOrEqual(-3)
-            expect(contrast(ring.outlineColor, back), what).toBeGreaterThanOrEqual(3)
-          }
+      for (const width of [1280, 390])
+        for (const [kind, thing] of Object.entries(things)) {
+          await show(page, width, { person: 'Ada Lee', thing, settings: `bar-look="${look}"` })
+          const what = `${look} ${kind} ${width}`
+          expect((await new AxeBuilder({ page }).withTags(wcag).analyze()).violations, what).toEqual([])
+          const colours = await app(page).evaluate((el) => {
+            const thing = el.querySelector('[slot="bar"]')!
+            const button = thing.matches('a, button') ? thing : thing.querySelector('a, button')
+            const own = getComputedStyle(thing).backgroundColor
+            return { own, header: getComputedStyle(el.shadowRoot!.querySelector('header')!).backgroundColor, words: getComputedStyle(button ?? thing).color, isPressed: Boolean(button) }
+          })
+          const back = look === 'plain' ? colours.header : colours.own
+          if (look !== 'plain') expect(contrast(back, colours.header), what).toBeGreaterThan(4.5)
+          expect(contrast(colours.words, back), what).toBeGreaterThan(4.5)
+          const box = (await page.locator('[slot="bar"]').boundingBox())!
+          if (look === 'block') expect([box.y, box.height], what).toEqual([0, width === 1280 ? 64 : 56])
+          else expect(box.height, what).toBeLessThanOrEqual(56)
+          if (!colours.isPressed) continue
+          const press = page.locator(':is(a, button)[slot="bar"], [slot="bar"] :is(a, button)')
+          expect((await press.boundingBox())!.height, what).toBeGreaterThanOrEqual(44)
+          await page.keyboard.press('Shift')
+          await press.focus()
+          const ring = await press.evaluate((el) => { const { outlineStyle, outlineWidth, outlineColor, outlineOffset } = getComputedStyle(el); return { line: `${outlineStyle} ${outlineWidth}`, outlineColor, offset: parseFloat(outlineOffset) } })
+          expect(ring.line, what).toBe('solid 3px')
+          if (look !== 'plain') expect(ring.offset, 'the ring is inside').toBeLessThanOrEqual(-3)
+          expect(contrast(ring.outlineColor, back), what).toBeGreaterThanOrEqual(3)
+        }
     })
 
   test('an app sets the two colours, and its own rule of one class wins', async ({ page }) => {
