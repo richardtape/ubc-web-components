@@ -2,9 +2,10 @@
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { isOn, makeDraw, ownOf, type Draw, type Kind, type Options, type Renderer, type Result } from './draw.ts'
-import { escape, partsOf } from './safe.ts'
+import { faultOfLook, faultOfNumber, idOf, lookOf, numberOf, type Look } from './settings.ts'
+import { clean, escape, longestName, longestWords, partsOf, textOf, unescape } from './safe.ts'
 
-export type { Draw, Kind, Options, Result }
+export type { Draw, Kind, Look, Options, Result }
 
 /** The build writes the file of each renderer here. */
 declare const RENDERERS: Partial<Record<Kind, string>>
@@ -31,19 +32,27 @@ function warn(kind: Kind, warnings: string[]): void {
   }
 }
 
-async function element(kind: Kind, source: string, options: Options | undefined, names: (keyof Options)[]): Promise<string> {
+/** The `id` of an equation, and the mark that says that we made it. src/numbers.ts reads both. */
+const idAttributes = (number: string) => ` id="${escape(idOf(number))}" data-ubc-id="${escape(idOf(number))}"`
+
+type Settings = Options & { look?: Look }
+async function element(kind: Kind, source: string, options: Settings | undefined, names: (keyof Settings)[]): Promise<string> {
   const own = ownOf(options)
-  const { html, warnings } = await draw(kind, source, own)
+  const { html, warnings, number } = await draw(kind, source, own)
+  const isBlock = isOn(own.block)
+  if (kind === 'formula') warnings.push(...[faultOfLook(own.look, isBlock)].filter(Boolean))
   warn(kind, warnings)
   const settings = names.map((name) => {
-    const value = own[name]
-    return value === true ? ` ${name}=""` : value ? ` ${name}="${escape(String(value))}"` : ''
+    if (name === 'block' || name === 'brief') return isOn(own[name]) ? ` ${name}=""` : ''
+    const words = name === 'number' ? isBlock && numberOf(own.number) : name === 'look' ? isBlock && lookOf(own.look)
+      : clean(own[name], name === 'name' ? longestName : longestWords)
+    return words ? ` ${name}="${escape(words)}"` : ''
   })
-  return `<ubc-${kind}${settings.join('')}>${html}</ubc-${kind}>`
+  return `<ubc-${kind}${settings.join('')}${number ? idAttributes(number) : ''}>${html}</ubc-${kind}>`
 }
 
-/** Maths in LaTeX, as HTML. Put it in the page as it is. */
-export const formula = (source: string, options?: { block?: boolean; describe?: string }): Promise<string> => element('formula', source, options, ['block', 'describe'])
+/** Maths in LaTeX, as HTML. Put it in the page as it is. With `number: '2.2'`, a link to `#equation-2.2` finds it. Use each number once on a page. */
+export const formula = (source: string, options?: { block?: boolean; describe?: string; number?: string; look?: Look }): Promise<string> => element('formula', source, options, ['block', 'describe', 'number', 'look'])
 /** A molecule in SMILES, as HTML. Put it in the page as it is. */
 export const molecule = (source: string, options: { name: string; describe?: string; brief?: boolean }): Promise<string> => element('molecule', source, options, ['name', 'describe', 'brief'])
 /** A diagram in Mermaid, as HTML. Put it in the page as it is. */
@@ -53,19 +62,21 @@ export const diagram = (source: string, options: { name: string; describe?: stri
 const mostPartsInText = 20_000
 /** One of our elements, as `markdownToHtml` writes it: the tag, one escaped text, the end tag. An element that holds a drawing is not this. */
 const elements = /<ubc-(formula|molecule|diagram)((?: [a-z-]+(?:="[^"<>]*")?)*)>([^<]*)<\/ubc-\1>/g
-const marks: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }
-/** The opposite of `escape`. It reads each code once, so `&amp;lt;` is the four characters `&lt;`. */
-const unescape = (html: string) => html.replace(/&(amp|lt|gt|quot|#39);/g, (_, code: string) => marks[code]!)
 
 /**
- * Draws each of our three elements in a text, and changes nothing else.
+ * Draws each of our three elements in a text, and changes nothing else. An equation with a number gets its `id`, and a look its exact name.
  * It takes the output of `markdownToHtml`. It is not a reader of any HTML: it also finds an element in a comment or a script.
  */
 export async function drawIn(html: string): Promise<string> {
-  const text = String(html ?? '')
+  const text = textOf(html)
   const done: string[] = []
   let at = 0
   let parts = 0
+  /** The ids that the text has already. They stay. */
+  const ids = new Set<string>()
+  const findIds = (html: string) => { for (const [, id = ''] of html.matchAll(/ id="(equation-[^"<>]*)"/g)) ids.add(unescape(id)) }
+  /** The equations that need an id, and the place in `done` for it. */
+  const places: { number: string; isWritten: boolean; at: number }[] = []
   for (const found of text.matchAll(elements)) {
     const [all, name, attributes = '', source = ''] = found
     if (!source.trim()) continue
@@ -75,13 +86,34 @@ export async function drawIn(html: string): Promise<string> {
       break
     }
     const settings = new Map([...attributes.matchAll(/ ([a-z-]+)(?:="([^"]*)")?/g)].map(([, each = '', value = '']) => [each, unescape(value)]))
-    const { html: drawing, warnings } = await draw(kind, unescape(source), {
-      name: settings.get('name') ?? '', describe: settings.get('describe') ?? '', brief: isOn(settings.get('brief')), block: isOn(settings.get('block')),
+    const isBlock = isOn(settings.get('block') ?? false)
+    const { html: drawing, warnings, number } = await draw(kind, unescape(source), {
+      name: settings.get('name') ?? '', describe: settings.get('describe') ?? '', brief: isOn(settings.get('brief') ?? false), block: isBlock, number: settings.get('number') ?? '',
     })
+    let written = attributes
+    const before = text.slice(at, found.index)
+    findIds(before)
+    if (kind === 'formula') {
+      const look = lookOf(settings.get('look'))
+      if (look) written = written.replace(/ look="[^"]*"/, ` look="${look}"`)
+      warnings.push(...[faultOfLook(settings.get('look'), isBlock)].filter(Boolean))
+      // An element that was in a page can have an id of ours from there.
+      const isOurs = settings.has('id') && settings.get('id') === settings.get('data-ubc-id')
+      if (isOurs) written = written.replace(/ (?:id|data-ubc-id)="[^"]*"/g, '')
+      else findIds(attributes)
+      if (number && (isOurs || !settings.has('id'))) places.push({ number, isWritten: !!numberOf(settings.get('number')), at: done.length + 2 })
+    }
     warn(kind, warnings)
     parts += partsOf(drawing)
-    done.push(text.slice(at, found.index), `<ubc-${kind}${attributes}>`, drawing, `</ubc-${kind}>`)
+    done.push(before, `<ubc-${kind}${written}`, '', '>', drawing, `</ubc-${kind}>`)
     at = found.index + all.length
+  }
+  findIds(text.slice(at))
+  // The same rule as in src/numbers.ts: the attribute `number` before a \tag, then the first.
+  for (const { number, at } of places.sort((a, b) => Number(b.isWritten) - Number(a.isWritten))) {
+    if (ids.has(idOf(number))) warn('formula', [faultOfNumber(number)])
+    else done[at] = idAttributes(number)
+    ids.add(idOf(number))
   }
   return done.join('') + text.slice(at)
 }
