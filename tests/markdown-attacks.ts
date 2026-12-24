@@ -1185,6 +1185,32 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       }
     })
 
+    test('ordinary writing with no attack in it is whole: Thai, Khmer, Burmese, Chinese, emoji, numbers, addresses and code', () => {
+      const fill = (words: string, size: number) => words.repeat(Math.ceil(size / words.length)).slice(0, size).trim()
+      const all: Record<string, string> = {
+        Thai: fill('หิมะใหม่สะท้อนแสงอาทิตย์ได้ประมาณ 85% ส่วนน้ำทะเลที่เปิดโล่ง (open water) สะท้อนได้เพียง 6% เท่านั้น นักวิจัยเรียกค่านี้ว่า “อัลเบโด” ในปี 2562 มีการวัดอุณหภูมิ 12 แห่ง: เชียงใหม่, ภูเก็ต และกรุงเทพฯ ', 10_000),
+        Khmer: fill('ព្រិលថ្មីចាំងពន្លឺព្រះអាទិត្យប្រហែល 85% ប៉ុន្តែទឹកសមុទ្រ (open water) ចាំងតែ 6% ប៉ុណ្ណោះ។ អ្នកស្រាវជ្រាវហៅតម្លៃនេះថា «អាល់បេដូ»។ ', 10_000),
+        Burmese: fill('နှင်းအသစ်သည် နေရောင်ခြည်၏ 85% ကို ပြန်ဟပ်သည်၊ ပင်လယ်ရေ (open water) သည် 6% ကိုသာ ပြန်ဟပ်သည်။ သုတေသီများက ဤတန်ဖိုးကို albedo ဟု ခေါ်ကြသည်။ ', 10_000),
+        Chinese: fill('新雪能反射约85%的阳光，而开阔的水面（open water）只能反射6%。研究人员把这个数值叫作“反照率”（albedo）。2019年，他们在12个地点测量了温度：北京、上海、广州等。', 10_000),
+        emoji: fill('Great work 👍🏽 see you at 3 🇨🇦 👩‍🔬👩🏿‍🎓 😂😂😂 ok ❤️ 🏳️‍🌈!! ', 300 * 9),
+        address: `See https://ubc.ca/notes/${'week-3/ice_and_light/'.repeat(30)}index.html?q=a%20b&page=2#top for more.`,
+      }
+      for (const [name, text] of Object.entries(all)) for (const words of [text, `> ${text}`, `- ${text}`]) {
+        const html = read(words)
+        expect(html, name).not.toContain('…')
+        expect(html.replace(/<[^>]*>/g, '').replaceAll('&amp;', '&'), name).toBe(text)
+      }
+      const rows = Array.from({ length: 300 }, (_, i) => `| ${i} | −${i}.5 ± 0.${i} °C | +${i * 7}% | $1,${100 + i}.00 | ${i}/300 (${i}×10⁻³) |`)
+      const table = read(`| # | t | Δ | Cost | Part |\n|---|---|---|---|---|\n${rows.join('\n')}`)
+      expect(table).not.toContain('…')
+      expect(table.match(/<tr>/g)).toHaveLength(301)
+      expect(table.replace(/<[^>]*>/g, ' ')).toContain('+2093%')
+      const code = Array.from({ length: 60 }, (_, i) => `const row${i} = data.filter((x) => x.id !== ${i}).map((x) => ({ ...x, t: x.t * 1.8 + 32 })).reduce((a, b) => a + b.t, 0); // ${'long '.repeat(30)}\nvar a=[1,2,3],b={"k${i}":"${'YWJj/+9='.repeat(20)}"};`).join('\n')
+      const shown = read(`\`\`\`js\n${code}\n\`\`\``)
+      expect(shown).not.toContain('<p>…</p>')
+      expect(shown.replace(/<[^>]*>/g, '').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&amp;', '&')).toBe(code)
+    })
+
     test('1 and 2: the words of 200 places are quick on the page', async ({ page }) => {
       test.setTimeout(120_000)
       await load(page)
