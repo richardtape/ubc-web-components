@@ -411,13 +411,13 @@ export class UbcApp extends UbcElement {
   }
 
   /** Tells theme.css how wide a band can be: a part of the content knows only the width of its column. A page with no band pays
-   * nothing. While this measures, bands of the old width cannot make a scrollbar. A tall picture in a band can need a scrollbar
+   * nothing. While this measures, bands of the old width cannot make a scrollbar. It clips only the sides, because an open menu can go below the frame. A tall picture in a band can need a scrollbar
    * only at the greater of two widths. Then the smaller one stays, so nothing scrolls sideways. */
   #fitBands(): void {
     const room = () => this.#content.parentElement!.getBoundingClientRect().width
     if (this.querySelector('[data-ubc-band]') && this.#bandRoom !== room()) {
       this.#bandRoom = Infinity
-      for (this.#frame.style.overflow of ['hidden', '']) this.#content.style.setProperty('--ubc-band-room', `${this.#bandRoom = Math.min(this.#bandRoom, room())}px`)
+      for (this.#frame.style.overflowX of ['clip', '']) this.#content.style.setProperty('--ubc-band-room', `${this.#bandRoom = Math.min(this.#bandRoom, room())}px`)
     }
   }
 
