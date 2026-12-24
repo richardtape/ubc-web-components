@@ -22,22 +22,23 @@ const browser: BuildOptions = {
   bundle: true, minify: true, format: 'esm', charset: 'utf8', legalComments: 'none', logLevel: 'error',
   target: ['chrome140', 'edge140', 'firefox140', 'safari18'],
 }
-/** Temml's code for CD diagrams, which formula.ts refuses: 0.8 KB that nobody uses. Temml imports it itself, so only the build can leave it out. */
-const diagrams = /[\\/]temml[\\/]src[\\/]environments[\\/]cd\.js$/
-const withoutDiagrams: Plugin = {
-  name: 'without-cd-diagrams',
-  setup: ({ onLoad }) => onLoad({ filter: diagrams }, () => ({ contents: "export function parseCD() { throw new Error('CD diagrams are left out') }" })),
+/** Parts of Temml that formula.ts refuses: CD diagrams, commands of an author's own, pictures, classes, links to another equation, and rows with a number. They are 2.6 KB that nobody uses. Temml imports them itself, so only the build can leave them out. */
+const refused = ['environments/cd', 'functions/def', 'functions/includegraphics', 'functions/html', 'functions/envTag', 'functions/ref', 'functions/label']
+const isRefused = /[\\/]temml[\\/]src[\\/](?:environments[\\/]cd|functions[\\/](?:def|includegraphics|html|envTag|ref|label))\.js$/
+const withoutRefused: Plugin = {
+  name: 'without-refused-parts',
+  setup: ({ onLoad }) => onLoad({ filter: isRefused }, () => ({ contents: "export function parseCD() { throw new Error('CD diagrams are left out') }" })),
 }
 try {
   // One file for each kind. The name has a hash of what is in it, so an old copy in a browser never meets a new content.js.
   // The server loads the same files. A big renderer can load parts of itself with import(), and each part is a file too.
   const hashed = async (from: string, chunkNames: string) => {
     const { metafile } = await build({
-      ...browser, entryPoints: [from], outdir: join(fresh, 'content'), entryNames: '[name]-[hash]', chunkNames, splitting: true, metafile: true, plugins: [withoutDiagrams],
+      ...browser, entryPoints: [from], outdir: join(fresh, 'content'), entryNames: '[name]-[hash]', chunkNames, splitting: true, metafile: true, plugins: [withoutRefused],
     })
-    // Another version of Temml can have it in another place. Then it would come back, and nobody would know.
-    const used = Object.keys(metafile.inputs)
-    if (used.some((file) => /[\\/]temml[\\/]/.test(file)) && !used.some((file) => diagrams.test(file))) throw new Error('Temml has no src/environments/cd.js to leave out. Look for its new place.')
+    // Another version of Temml can have them in another place. Then they would come back, and nobody would know.
+    const used = Object.keys(metafile.inputs).map((file) => file.replaceAll('\\', '/'))
+    if (used.some((file) => file.includes('/temml/'))) for (const each of refused) if (!used.some((file) => file.endsWith(`/temml/src/${each}.js`))) throw new Error(`Temml has no src/${each}.js to leave out. Look for its new place.`)
     return basename(Object.entries(metafile.outputs).find(([, output]) => output.entryPoint)![0])
   }
   const names: Record<string, string> = {}

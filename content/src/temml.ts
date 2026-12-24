@@ -1,9 +1,8 @@
-// The parts of Temml that we need, from its source files: the reader, the writer, and its three additions: chemistry, physics and
-// the short names of Wikipedia, such as `\R`. Its published file also has what writes in a page, counts equations and looks
+// The parts of Temml that we need, from its source files: the reader, the writer, and two of its additions: chemistry and
+// the short names of Wikipedia, such as `\R`. The one for physics draws wrong equations, and physics.ts is there for it. Its published file also has what writes in a page, counts equations and looks
 // for maths in a text, and those cost 3 KB. A build takes this file; Node alone cannot.
 import { before } from './temml-global.ts' // first: the additions need it
 import 'temml/contrib/mhchem/mhchem.js'
-import 'temml/contrib/physics/physics.js'
 import 'temml/contrib/texvc/texvc.js'
 import buildMathML from 'temml/src/buildMathML.js'
 import { StyleLevel } from 'temml/src/constants.js'

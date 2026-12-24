@@ -87,7 +87,14 @@ A+\raise0.3em{\begin{matrix}1&2&3\end{matrix}}-B
 x=\mathrlap{\begin{matrix}a\\b\end{matrix}}+c
 \ce{A <=>> B <<=> C}
 \ce{A\bond{~-}B\bond{~=}C\bond{-~-}D\bond{~}}
-x\!\!\!\!\!\!\!\!aaaa\!\!\!\!\!\!aaaa\!\!\!\!\!\!i`.split('\n')
+x\!\!\!\!\!\!\!\!aaaa\!\!\!\!\!\!aaaa\!\!\!\!\!\!i
+f=\frac{1}{2}\\j\\\sum_{i=1}^nf_j
+\dv[2]{f}{x}+\pdv{f}{x}{y}\ev{\hat A}{\psi}
+\braket{f|j}\ket{\frac12}\qty(\frac ab)^2\comm{f}{j}
+\va{F}=\vu{f}\cross\vb{j}
+\pu{1,234.5 kJ//mol}
+\ce{N2+3H2->[1. Fe]2NH3^}
+\mathrm{f j^{-2}}`.split('\n')
 const all = [...new Set([...equations.map(({ tex }) => tex), ...good, ...own])]
 /** What we refuse, each for a reason that the reader sees. Another one here is a good equation that we lost. */
 const refused = String.raw`\begin{align}a&=b\tag{2}\\c&=d\end{align}
@@ -170,32 +177,44 @@ test('the wall cuts nothing of any equation, in a line and alone', async ({ page
   expect(cut).toEqual([])
 })
 
-test('each line of a fraction shows, also a small one on an ordinary screen', async ({ page }) => {
-  // The letters are there, and nobody sees them. So all ink in a fraction is its line.
-  const letters = (tex: string) => tex.replace(/[a-d]/g, String.raw`{\phantom{xx}}`)
-  const sources = [String.raw`1\frac{a}{b}`, String.raw`1\frac{a}{\frac{b}{c}}`, String.raw`1\frac{a}{\frac{b}{\frac{c}{d}}}`, String.raw`1^{\frac{a}{b}}`, String.raw`1^{1^{\frac{a}{b}}}`, String.raw`1\tfrac{a}{b}`]
-  const all = (await Promise.all(sources.flatMap((source) => [true, false].map(async (block) => (await draw('formula', source.replace(/\\frac.*/, letters), { block })).html)))).join(' ')
-  const font = (await readFile(new URL('../fonts/stix-two-math.woff2', import.meta.url))).toString('base64')
-  await page.setViewportSize({ width: 1200, height: 1500 })
-  await page.setContent(`<!doctype html><meta charset="utf-8"><style>${pageStyles('none.woff2').replace('url("none.woff2")', `url(data:font/woff2;base64,${font})`)} body { background: #fff; color: #000 }</style>
-    ${[15, 16, 17, 18, 20, 24].map((size) => `<div style="font-size: ${size}px"><ubc-formula>${all}</ubc-formula></div>`).join('')}`)
-  await page.evaluate(() => document.fonts.load('17px "STIX Two Math"').then(() => new Promise((done) => setTimeout(done, 100))))
-  const shot = (await page.screenshot({ scale: 'css' })).toString('base64')
-  expect(await page.evaluate(async (shot) => {
-    const image = new Image()
-    image.src = `data:image/png;base64,${shot}`
-    await image.decode()
-    const context = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }).getContext('2d')!
-    context.drawImage(image, 0, 0)
-    const { data } = context.getImageData(0, 0, image.width, image.height)
-    const fractions = [...document.querySelectorAll('mfrac')]
-    const missing = fractions.filter((each) => {
-      const { left, right } = each.getBoundingClientRect()
-      const [over, under] = [...each.children].map((part) => part.getBoundingClientRect())
-      const x = Math.round((left + right) / 2)
-      for (let y = Math.floor(over!.bottom) - 2; y <= under!.top + 2; y++) if (data[(y * image.width + x) * 4]! < 190) return false
-      return true
-    })
-    return { some: fractions.length > 90, missing: missing.map((each) => `${getComputedStyle(each.closest('div')!).fontSize}: ${each.closest('math')!.querySelector('annotation')!.textContent}`) }
-  }, shot)).toEqual({ some: true, missing: [] })
+test.describe('on an ordinary screen', () => {
+  // WebKit loses thin lines only there, and Playwright gives it a screen with two pixels for one.
+  test.use({ deviceScaleFactor: 1 })
+  test('each line of a fraction shows, also a small one', async ({ page }) => {
+    // The letters keep their place, and nobody sees them. So all ink in a fraction is its line.
+    const letters = (tex: string) => tex.replace(/\{([a-d])\}/g, String.raw`{\phantom{xx}}`)
+    const sources = [String.raw`1\frac{a}{b}`, String.raw`1\frac{a}{\frac{b}{c}}`, String.raw`1\frac{a}{\frac{b}{\frac{c}{d}}}`, String.raw`1^{\frac{a}{b}}`, String.raw`1^{1^{\frac{a}{b}}}`, String.raw`1\tfrac{a}{b}`]
+    const all = (await Promise.all(sources.flatMap((source) => [true, false].map(async (block) => (await draw('formula', letters(source), { block })).html)))).join(' ')
+    const font = (await readFile(new URL('../fonts/stix-two-math.woff2', import.meta.url))).toString('base64')
+    await page.setViewportSize({ width: 1200, height: 1500 })
+    await page.setContent(`<!doctype html><meta charset="utf-8"><style>${pageStyles('none.woff2').replace('url("none.woff2")', `url(data:font/woff2;base64,${font})`)} body { background: #fff; color: #000 }</style>
+      ${[15, 16, 17, 18, 20, 24].map((size) => `<div style="font-size: ${size}px"><ubc-formula>${all}</ubc-formula></div>`).join('')}`)
+    /** The fractions with no line, and how many fractions there are. */
+    const look = async () => {
+      await page.evaluate(() => document.fonts.load('17px "STIX Two Math"').then(() => new Promise((done) => setTimeout(done, 100))))
+      const shot = (await page.screenshot({ fullPage: true })).toString('base64')
+      return page.evaluate(async (shot) => {
+        const image = new Image()
+        image.src = `data:image/png;base64,${shot}`
+        await image.decode()
+        const context = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }).getContext('2d')!
+        context.drawImage(image, 0, 0)
+        const { data } = context.getImageData(0, 0, image.width, image.height)
+        const fractions = [...document.querySelectorAll('mfrac')]
+        const missing = fractions.filter((each) => {
+          const { left, right } = each.getBoundingClientRect()
+          const [over, under] = [...each.children].map((part) => part.getBoundingClientRect())
+          const x = Math.round((left + right) / 2)
+          for (let y = Math.floor(over!.bottom) - 2; y <= under!.top + 2; y++) if (data[(y * image.width + x) * 4]! < 190) return false
+          return true
+        })
+        return { count: fractions.length, missing: missing.map((each) => `${getComputedStyle(each.closest('div')!).fontSize}: ${each.closest('math')!.querySelector('annotation')!.textContent}`) }
+      }, shot)
+    }
+    // Nine fractions in the six sources, alone and in a line, in six sizes.
+    expect(await look()).toEqual({ count: 108, missing: [] })
+    // The same look finds each line that is not there.
+    await page.addStyleTag({ content: 'mfrac { color: #fff !important }' })
+    expect((await look()).missing.length).toBe(108)
+  })
 })
