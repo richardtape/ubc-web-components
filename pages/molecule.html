@@ -108,7 +108,7 @@
 <h3 id="caption">What people see beside it</h3>
 <p>Write any of <code>name</code>, <code>formula</code> and <code>describe</code> in <code>caption</code>, with a space between them, or <code>none</code>. Without it, all three show. With <code>brief</code>, none of them shows.</p>
 <!-- part molecule/projector.html | <ubc-molecule | </ubc-molecule> -->
-<p>A <code>caption</code> only changes what people see. A screen reader still gets the <code>name</code>.</p>
+<p>A <code>caption</code> only changes what people see. A screen reader still gets the <code>name</code> and <code>describe</code>.</p>
 
 <h2 id="describe">For people who cannot see it</h2>
 <ul>
@@ -119,7 +119,7 @@
 
 <h2 id="wrong">Wrong SMILES</h2>
 <p>The reader sees one sentence with a reason, and then what was written. The rest of the page stays as it is. The event <code>ubc-drawn</code> then has <code>ok: false</code>, and the reason in <code>message</code>.</p>
-<p>An atom with too many bonds is not a mistake of the form. So the drawing shows, and a sentence under it says which atom is not usual.</p>
+<p>An atom with too many bonds is not a mistake of the form. So the drawing shows, and a sentence under it says which atom is not usual. With <code>brief</code>, only the console says it, because it could give an answer away.</p>
 <!-- live molecule/wrong.html wide | Two mistakes, and a carbon with five bonds -->
 
 <h2 id="reference">Reference</h2>
