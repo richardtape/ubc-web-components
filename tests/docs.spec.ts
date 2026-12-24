@@ -249,12 +249,14 @@ test.describe('the files', () => {
     /** The data of another element, or ordinary HTML, in a section that shows it. */
     const joinClasses = [...read('src/theme.css').matchAll(/\.(join[\w-]*)/g)].map(([, name]) => name!)
     const ofAnother: Record<string, string[]> = { 'ubc-stage': ['rows', 'label', 'count', 'svg', 'div', 'main', 'joinCode', 'address', 'ubc-web-components', ...joinClasses], 'ubc-choice': ['details'] }
+    /** Our own attributes for ordinary HTML, such as a part of the content that is a band. theme.css has them. */
+    const ourData = read('src/theme.css').match(/data-ubc-[a-z-]+/g)!
     const tags = elements().map(({ tagName }) => tagName)
     for (const element of coreElements()) {
       const { tagName } = element
       const section = sections().get(tagName)!
       expect(notNamed(section, element).filter((name) => !(name in leftOut)), `${tagName}: the section does not name these`).toEqual([])
-      expect(notThere(section, element, [...tags, ...ofAnother[tagName] ?? [], 'writing']), `${tagName}: these do not exist`).toEqual([])
+      expect(notThere(section, element, [...tags, ...ourData, ...ofAnother[tagName] ?? [], 'writing']), `${tagName}: these do not exist`).toEqual([])
     }
     const real = [...namedValues(), ...elements(), ...elements().flatMap(({ events }) => events)].map((each) => ('tagName' in each ? each.tagName : each.name))
     for (const file of forAgents)

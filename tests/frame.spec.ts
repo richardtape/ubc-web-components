@@ -95,6 +95,7 @@ for (const path of examples)
       for (const css of ['', ':root { font-size: 200% }', spacing]) {
         await visit(page, path)
         const inTable = css.includes('200%') ? await page.locator('.table-scroll :is(th, td)').allTextContents() : [] // it scrolls in its own box
+        const name = (await page.locator('ubc-app').getAttribute('name'))! // on a phone it can be cut, and then the menu has all of it
         await adjust(page, css)
         for (const width of [1440, 1024, 768, 390, 320]) {
           await resize(page, width)
@@ -103,7 +104,7 @@ for (const path of examples)
             if (isOpen) await menuButton(page).click()
             const what = `${width}, ${css.slice(0, 30)}, ${isOpen ? 'open' : 'closed'}`
             expect((await pageScroll(page))[0], what).toBe(0)
-            expect((await words(page)).filter(({ left, right, text }) => (left < 0 || right > width) && !inTable.includes(text)), what).toEqual([])
+            expect((await words(page)).filter(({ left, right, text }) => (left < 0 || right > width) && !inTable.includes(text) && !(text === name && width < 480)), what).toEqual([])
             if (isOpen) await page.keyboard.press('Escape')
           }
         }
@@ -232,13 +233,13 @@ test.describe('the column', () => {
     await expect(menuButton(page)).toHaveCount(0)
   })
 
-  test('with no links there is no column and no menu', async ({ page }) => {
+  test('with no links there is no column, and a menu only on a phone', async ({ page }) => {
     await visit(page, course)
     await page.locator('[slot="nav"]').evaluateAll((all) => all.forEach((el) => el.remove()))
     for (const width of [1440, 390]) {
       await resize(page, width)
       await expect(page.getByRole('navigation')).toHaveCount(0)
-      await expect(menuButton(page)).toHaveCount(0)
+      await expect(menuButton(page)).toHaveCount(width === 390 ? 1 : 0) // on a phone it holds the person and Sign out
     }
   })
 })
@@ -250,14 +251,16 @@ test.describe('the menu', () => {
     return new Set([app.shadowRoot!.querySelector('.name')!, ...[...app.querySelectorAll(':scope > a[slot="nav"]')].filter((el) => el.checkVisibility())].map(middle)).size
   })
 
-  test('two or three links stay along the top on a phone, and eight go behind a button', async ({ page }) => {
+  test('two or three links go behind a button on a phone, and so do eight', async ({ page }) => {
     await visit(page, signedIn, 390, 844)
+    await expect(menuButton(page)).toBeVisible()
+    await resize(page, 600)
     await expect(menuButton(page)).toHaveCount(0)
     await page.locator('ubc-app').evaluate((el) => { el.append(Object.assign(document.createElement('a'), { slot: 'nav', href: '/help', textContent: 'Help' })) })
     await settle(page)
     await expect(menuButton(page)).toHaveCount(0)
     await resize(page, 320)
-    await expect(menuButton(page)).toHaveCount(0)
+    await expect(menuButton(page)).toBeVisible()
     for (const [width, isMenu] of [[1440, false], [1024, false], [768, false], [390, true], [320, true]] as const) {
       await visit(page, manyLinks, width)
       await expect(menuButton(page)).toHaveCount(isMenu ? 1 : 0)
@@ -296,7 +299,7 @@ test.describe('the menu', () => {
   })
 
   test('links that the app hides, or shows again, count again', async ({ page }) => {
-    await visit(page, manyLinks, 390)
+    await visit(page, manyLinks, 600)
     const hide = async (from: number, hidden: boolean) => {
       await navLinks(page).evaluateAll((all, [from, hidden]) => all.slice(from as number).forEach((el) => { (el as HTMLElement).hidden = hidden as boolean }), [from, hidden])
       await settle(page)
@@ -414,8 +417,8 @@ test.describe('the menu', () => {
         await expect.poll(() => focused(page)).toMatchObject({ clear: true, ring: 'solid 3px' }) // the browser can still be scrolling to it
         order.push((await focused(page)).name)
       }
-      for (let i = 0; i < 3; i++) await step()
-      expect(order).toEqual(['Skip to the content', 'Sign out', 'Menu'])
+      for (let i = 0; i < 2; i++) await step()
+      expect(order).toEqual(['Skip to the content', 'Menu'])
       await page.keyboard.press('Enter')
       const names = await navLinks(page).allTextContents()
       for (const name of names) {
@@ -438,7 +441,7 @@ test.describe('the menu', () => {
     await visit(page, manyLinks, 390, 844)
     await page.locator('h1').evaluate((el) => { el.innerHTML = '<a href="#x">In the content</a>' })
     await menuButton(page).click()
-    await page.getByRole('link', { name: 'Help' }).focus()
+    await page.getByRole('link', { name: 'Sign out' }).focus()
     await page.keyboard.press(tabKey(browserName))
     expect(await focused(page)).toMatchObject({ name: 'In the content', clear: true })
     await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'false')

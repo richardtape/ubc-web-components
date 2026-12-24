@@ -159,6 +159,7 @@ cards.addEventListener('ubc-moderate', ({ detail }) =&gt; {
 <ul>
 <li>Never send a hidden card to the projector page. Remove it on the server, because people can read the data of a page.</li>
 <li>Leave out <code>by</code>, unless the class expects to see names.</li>
+<li>Refuse very long answers on the server. For a card, 500 characters is enough. A very long text of strange signs can stop the page of everyone who sees it.</li>
 <li>Send about six to eight short cards, with the newest first. More cards do not fit, and nobody can scroll a projector from a seat.</li>
 <li>Say in the aside how many answers there are, so that people know that theirs arrived.</li>
 </ul>
@@ -429,7 +430,7 @@ pause.addEventListener('click', () =&gt; {
 
 <h3 id="base-values">Base values that it uses</h3>
 <p>Each one changes the whole page. <a href="look.html#base">The look</a> tells what they set.</p>
-<p><code>--ubc-text-m</code>, <code>--ubc-space-4</code>, <code>--ubc-radius</code>, <code>--ubc-color-text</code>, <code>--ubc-color-muted</code>, <code>--ubc-color-line</code>, <code>--ubc-color-action</code>, <code>--ubc-color-focus</code></p>
+<p><code>--ubc-text-m</code>, <code>--ubc-space-4</code>, <code>--ubc-radius</code>, <code>--ubc-color-page</code>, <code>--ubc-color-text</code>, <code>--ubc-color-muted</code>, <code>--ubc-color-line</code>, <code>--ubc-color-action</code>, <code>--ubc-color-focus</code></p>
 <h3 id="given-values">Values to read, and not to set</h3>
 <p>An element sets these for the elements inside it.</p>
 <ubc-table><table aria-labelledby="given-values">
