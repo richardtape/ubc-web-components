@@ -1,6 +1,6 @@
 # Design: `ubc-upload`
 
-> **Status: waits for Rich's yes.** It changes Task 3 of `2026-12-22-running-a-class.md`. Where the two differ, this page wins. The rules there for safety, retry and access still stand.
+> **Status: Rich said yes on 2026-12-24, to the build, and to a merge without another look if it is like the drawings and all tests pass.** More bytes are allowed: agree them with the coordinator. It changes Task 3 of `2026-12-22-running-a-class.md`. Where the two differ, this page wins. The rules there for safety, retry and access still stand.
 > The drawings: https://claude.ai/artifact/Wx1aCwnGdksrqFkCRGaFyX
 
 ## What it is for
