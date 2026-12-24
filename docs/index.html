@@ -108,7 +108,7 @@ app.use('/ui', express.static(assetsDir))</code></pre>
 <div><dt><a href="ubc-message.html">ubc-message</a></dt><dd>What the page says to a person: it is saved, it failed, or there is nothing here yet.</dd></div>
 <div><dt><a href="ubc-choice.html">ubc-choice</a></dt><dd>A question that a person answers with a choice: one answer, more than one, or a rating.</dd></div>
 <div><dt><a href="ubc-writing.html">ubc-writing</a></dt><dd>An answer in the words of the person.</dd></div>
-<div><dt><a href="ubc-upload.html">ubc-upload</a></dt><dd>Takes files from people, and sends them over a bad connection.</dd></div>
+<div><dt><a href="ubc-upload.html">ubc-upload</a></dt><dd>Takes files from people, also from a phone with a bad connection.</dd></div>
 </dl>
 <h3 id="parts">Parts of a class app</h3>
 <p>Some jobs need a setting of an element, and some HTML around it. Each has a page of its own.</p>
@@ -120,6 +120,9 @@ app.use('/ui', express.static(assetsDir))</code></pre>
 
 <h2 id="extras">Elements that few pages need</h2>
 <p>An extra is an element with a script of its own. Write its tag, and <code>ubc.js</code> loads that script. The guide for AI agents, <code>EXTRAS.md</code>, lists the extras of this version.</p>
+<ul>
+<li><a href="ubc-upload.html">ubc-upload</a>: people hand in files, also over a bad connection.</li>
+</ul>
 <ul>
 <li>Serve the whole folder, because each script is in it.</li>
 <li>Set its data and add listeners at any time. The element keeps them until its script is there.</li>
