@@ -53,8 +53,8 @@ ${failed ? `<ubc-message kind="failed">
 </ubc-message>` : ''}
 ${mine ? `<ubc-message>
   <p><strong>You have ${words(mine)}.</strong> ${escape(mine.place)}. You keep this time until you move.</p>
-</ubc-message>
-<form method="post" action="/bookings/cancel"><button class="quiet" name="slot" value="${escape(mine.id)}">Cancel this booking</button></form>` : ''}
+  <form method="post" action="/bookings/cancel"><button class="quiet" name="slot" value="${escape(mine.id)}">Cancel this booking</button></form>
+</ubc-message>` : ''}
 ${held && !mine ? `<ubc-message>
   <p><strong>You had ${words(held)}.</strong> ${escape(held.place)}. That time has started.</p>
 </ubc-message>` : ''}
