@@ -24,8 +24,8 @@ class Wrong {
 // ---- Before Temml
 
 const tagPlace = 'a number goes at the end, as \\tag{2.2}'
-/** A comment, `\verb`, the start and end of what has a number by itself, the place of the lines of `aligned`, a number, and each other sign after a backslash. */
-const parts = /(%[^\n]*)|\\verb\*?([^*a-zA-Z\s]).*?\2|\\(begin|end)\s*\{\s*(equation|align|gather|alignat|multline)\s*\}|(\\begin\s*\{\s*(?:aligned|gathered|alignedat)\s*\})\[[tbc]\]|\\tag(?![a-zA-Z@])\s*\*?\s*\{((?:[^{}\\]|\\[^]|\{[^{}]*\})*)\}|\\[^]/g
+/** A comment, `\verb`, the start and end of what has a number by itself, the place of the lines of `aligned` and `array`, a number, and each other sign after a backslash. */
+const parts = /(%[^\n]*)|\\verb\*?([^*a-zA-Z\s]).*?\2|\\(begin|end)\s*\{\s*(equation|align|gather|alignat|multline)\s*\}|(\\begin\s*\{\s*(?:aligned|gathered|alignedat|d?array)\s*\})\[[tbc]\]|\\tag(?![a-zA-Z@])\s*\*?\s*\{((?:[^{}\\]|\\[^]|\{[^{}]*\})*)\}|\\[^]/g
 /** What can stand after the number: a space, a new line, a label, a comment, and the end of what it is in. */
 const last = /^(?:\s|~|\\[\\ ,;:]|\\q?quad(?![a-zA-Z@])|\\label\s*\{[^{}]*\}|%[^\n]*(?:\n|$))*(\\end\s*\{(?:equation|align|gather|alignat|multline)\*?\}(?:\s|%[^\n]*(?:\n|$))*)?$/
 const hides = 'has a "%" that hides the rest of its line. Write \\% for a per cent sign.'
@@ -185,7 +185,7 @@ const ignoredMove = 'has a move that we ignore, because it can put a part over o
 const farthest = 1
 /** What safe.ts takes out of a source, or most of it. notAllowed looks for all of it. This one is here only for a clear message: the
  * whole of safe.ts would cost 1 KB. */
-const harmful = /[\0-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069\ufff9-\ufffc]|\p{M}{9}/u
+const harmful = /[\0-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069\ufff9-\ufffc\p{Cs}\u{1d159}\u{1d173}-\u{1d17a}]|\p{M}{9}/u
 /** Signs that take a place in the line. */
 const wide = /(?!\p{Default_Ignorable_Code_Point})[\p{L}\p{N}\p{P}\p{S}]/gu
 
@@ -246,6 +246,8 @@ class Walk {
     // A link to another equation. Nothing here knows the other one.
     if (node.href !== undefined) throw new Wrong('it has a link, and an equation cannot hold one')
     if (node.text !== undefined) {
+      // Temml puts the line of `\not` in the middle of a letter that has two halves, such as `\varGamma`.
+      node.text = node.text.replace(/([\ud800-\udbff])\u0338([\udc00-\udfff])/g, '$1$2\u0338')
       // `\char` can write what cleanSource takes out of a source: a sign that turns the words round, or a pile of accents.
       if (harmful.test(node.text)) throw new Wrong('it has a character that we do not show')
       if (!place.isHidden) this.back = Math.max(0, this.back - (node.text.match(wide)?.length ?? 0) * 0.25 * place.size)
@@ -315,15 +317,17 @@ function reasonOf(error: unknown, source: string): string {
 
 const render: Renderer = (source, { block }): Drawing | Mistake => {
   const { own, number, hasHidden } = prepare(source)
+  const itsNumber = number ? { number } : {}
+  const wrong = (mistake: string): Mistake => ({ mistake, ...itsNumber })
   const options = () => ({
     displayMode: block, throwOnError: true, annotate: true, trust: false, strict: false, maxExpand: 1000, maxSize: [20, 20], macros: commands(),
   })
   let math: Node
   try {
-    if (costOf(read(own, options())) > most) return { mistake: tooMany }
+    if (costOf(read(own, options())) > most) return wrong(tooMany)
     math = make(own, options()) as Node
   } catch (error) {
-    return { mistake: reasonOf(error, own) }
+    return wrong(reasonOf(error, own))
   }
   const walk = new Walk()
   if (hasHidden) walk.warnings.add(hides)
@@ -331,11 +335,11 @@ const render: Renderer = (source, { block }): Drawing | Mistake => {
     walk.make(math, { depth: 0, fractions: 0, size: 1, raised: 0, isHidden: false, isFree: false })
   } catch (error) {
     // Any other one is a mistake of ours. `draw` keeps it from the reader, and a test must see it.
-    if (error instanceof Wrong) return { mistake: error.mistake }
+    if (error instanceof Wrong) return wrong(error.mistake)
     throw error
   }
-  if (!hasInk(math)) return { mistake: 'there is nothing to draw' }
+  if (!hasInk(math)) return wrong('there is nothing to draw')
   // notAllowed knows one code for each sign, and Temml writes another one for this.
-  return { html: math.toMarkup().replaceAll('&#x27;', '&#39;'), warnings: [...walk.warnings], ...(number && { number }) }
+  return { html: math.toMarkup().replaceAll('&#x27;', '&#39;'), warnings: [...walk.warnings], ...itsNumber }
 }
 export default render

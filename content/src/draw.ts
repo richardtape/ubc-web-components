@@ -15,13 +15,14 @@ export type Drawing = {
   /** The name and the description that the author wrote in the source, as plain text. */
   name?: string
   describe?: string
-  /** The number that the author wrote in the source, such as 2.2 from `\tag{2.2}`. Only maths has it. It is plain text. */
+  /** The text of a \tag, as plain text. Maths has it. */
   number?: string
   /** What the author should know, each a sentence that starts after the tag: "has a colour that we ignore." */
   warnings?: string[]
 }
-/** A source that is wrong. `mistake` is a sentence in our words, as plain text, with no full stop. An empty one says "It has a mistake." */
-export type Mistake = { mistake: string; line?: number }
+/** A source that is wrong. `mistake` is a sentence in our words, as plain text, with no full stop. An empty one says "It has a mistake."
+ * `number` is the text of a \tag, so that a link to wrong maths works too. */
+export type Mistake = { mistake: string; line?: number; number?: string }
 /** `src/<kind>.ts` has one as its default export. The source is clean, not empty, and inside the limit of its kind. It can throw: then the reader sees "It has a mistake." */
 export type Renderer = (source: string, options: { block: boolean; brief: boolean }) => Drawing | Mistake | Promise<Drawing | Mistake>
 

@@ -2,7 +2,7 @@ import { readFile, readdir } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import type * as Content from '../src/index.ts'
 import { mathStyles } from '../src/math-styles.ts'
-import { notAllowed } from '../src/safe.ts'
+import * as safe from '../src/safe.ts'
 import { equations } from './formula-list.ts'
 import { open } from './open.ts'
 
@@ -14,6 +14,7 @@ const file = (await readdir(new URL('content/', real))).find((name) => /^formula
 type Render = (source: string, options: { block: boolean; brief: boolean }) => Content.Result & { number?: string; mistake?: string }
 const render = async (source: string, block = true) => ((await import(new URL(`content/${file}`, real).href)) as { default: Render }).default(source, { block, brief: false })
 
+const { notAllowed } = safe
 const block = { block: true }
 const tex = String.raw
 const html = async (source: string, options = block) => {
@@ -170,9 +171,33 @@ test.describe('on a server', () => {
 
   test('a character that a source cannot have does not come back through a command', async () => {
     const wrong = 'It has a character that we do not show.'
-    for (const source of [tex`\text{pay at \char"202E moc.elpmaxe}`, tex`a\char"2066 b`, tex`\char"200F`, tex`\text{a${tex`\char"301`.repeat(20)}}`, tex`\text{\char"FFFC}`, tex`\char8238 x`])
+    for (const source of [tex`\text{pay at \char"202E moc.elpmaxe}`, tex`a\char"2066 b`, tex`\char"200F`, tex`\text{a${tex`\char"301`.repeat(20)}}`, tex`\text{\char"FFFC}`, tex`\char"D835`, tex`\char"1D159`, tex`\char8238 x`])
       expect(await message(source)).toBe(wrong)
     for (const source of [tex`\char"41`, tex`\text{\'e and \char"E9}`, tex`\hat{x}`]) await html(source)
+  })
+
+  test('a line through a letter of two halves goes over the whole letter', async () => {
+    expect(seen(await html(tex`\not\varGamma`))).toContain('<mi>\u{1d6e4}\u0338</mi>')
+    expect(textsOf(await html(tex`\not a \not=`), 'mi|mo').map((each) => each.normalize())).toEqual(['a\u0338', '≠'])
+  })
+
+  test('each character that cleanSource removes is refused when a command writes it', async () => {
+    // `formula.ts` has a short list of its own, and notAllowed finds what is not in it. Before notAllowed reads words, there is nothing to find.
+    test.skip(!('inspect' in safe), 'notAllowed does not read words yet')
+    const isRefused = async (source: string) => {
+      const { html, mistake } = await render(source)
+      return mistake !== undefined || notAllowed(html).length > 0
+    }
+    const removed: string[] = []
+    for (const [from, to] of [[0, 0x1ffff], [0xe0000, 0xe0fff]] as const) for (let code = from; code <= to; code++) {
+      const isHalf = code >= 0xd800 && code <= 0xdfff
+      if (isHalf ? code % 0x100 === 0 : safe.cleanSource(`a${String.fromCodePoint(code)}b`) === 'ab') removed.push(code.toString(16).toUpperCase())
+    }
+    expect(removed.length).toBeGreaterThan(200)
+    const passed: string[] = []
+    for (const code of removed) if (!await isRefused(`\\text{a\\char"${code} b}`) || !await isRefused(`a\\char"${code} b`)) passed.push(code)
+    expect(passed).toEqual([])
+    for (const pile of [tex`\char"301`, tex`\char"301\char"200D`, tex`\char"301\char"FE0F`]) expect({ pile, isRefused: await isRefused(`\\text{a${pile.repeat(20)}}`) }).toEqual({ pile, isRefused: true })
   })
 
   test('a part cannot stand far from its place, over other words', async () => {
@@ -276,7 +301,7 @@ test.describe('on a server', () => {
   })
 
   test('where to put the lines of aligned is not maths', async () => {
-    for (const place of 'tbc') for (const [name, count] of [['aligned', ''], ['gathered', ''], ['alignedat', '{1}']])
+    for (const place of 'tbc') for (const [name, count] of [['aligned', ''], ['gathered', ''], ['alignedat', '{1}'], ['array', '{c}']])
       expect(textsOf(await html(`\\begin{${name}}[${place}]${count}a\\end{${name}}`), 'mi|mo').join('')).toBe('a')
     expect(textsOf(await html(tex`\begin{matrix}[t]\end{matrix}`), 'mi|mo').join('')).toBe('[t]')
     expect(await html(tex`\verb|\begin{aligned}[t]|`)).toContain(tex`\begin{aligned}[t]</mtext>`)
@@ -290,6 +315,12 @@ test.describe('on a server', () => {
     await same(tex`\begin{align}a&=b \tag{1} \\ \end{align}`, '1', tex`\begin{align}a&=b \end{align}`)
     for (const [tag, number] of [['(1)-(2)', '(1)-(2)'], ['(2.2)', '2.2'], ['(2(a))', '2(a)'], ['2(a)', '2(a)']]) expect((await render(`a \\tag{${tag}}`)).number).toBe(number)
     expect(await message(tex`a \tag{1} \quad b`)).toBe(tex`A number goes at the end, as \tag{2.2}.`)
+  })
+
+  test('wrong maths keeps its number, so a link to it arrives', async () => {
+    for (const [source, mistake] of [[tex`\frac{1}{2 \tag{2.2}`, 'a { has no closing }'], [tex`x + \foo{a} \tag{2.2}`, tex`it has \foo, a command that we do not know`]])
+      expect(await render(source!)).toEqual({ mistake, number: '2.2' })
+    expect(await render(tex`\frac{1}{2`)).toEqual({ mistake: 'a { has no closing }' })
   })
 
   test('a % that hides words gives a warning', async () => {
