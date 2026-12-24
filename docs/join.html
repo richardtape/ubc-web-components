@@ -391,6 +391,7 @@ const address = `&lt;strong class=&quot;join-address&quot;&gt;${escape(ADDRESS.h
 
 <h2 id="phone">The phone</h2>
 <p>The form posts the field <code>code</code> to <code>/join</code>. It is one box, so a person can paste the code.</p>
+<p>Set <code>maxlength</code> to the length of your codes. With <code>maxlength="4"</code> the letters are larger.</p>
 <section class="example">
 <h3>Type the code</h3>
 <div class="live phone"><iframe src="examples/join/type.html" title="Example: Type the code" loading="lazy"></iframe></div>
@@ -412,7 +413,7 @@ const address = `&lt;strong class=&quot;join-address&quot;&gt;${escape(ADDRESS.h
   &lt;main class=&quot;join-large&quot;&gt;
     &lt;form method=&quot;post&quot; action=&quot;/join&quot;&gt;
       &lt;h1&gt;&lt;label for=&quot;code&quot;&gt;Type the code on the wall&lt;/label&gt;&lt;/h1&gt;
-      &lt;input id=&quot;code&quot; name=&quot;code&quot; autocomplete=&quot;off&quot; autocapitalize=&quot;characters&quot; spellcheck=&quot;false&quot; maxlength=&quot;6&quot; required&gt;
+      &lt;input id=&quot;code&quot; name=&quot;code&quot; autocomplete=&quot;off&quot; autocapitalize=&quot;characters&quot; spellcheck=&quot;false&quot; maxlength=&quot;4&quot; required&gt;
       &lt;button&gt;Join&lt;/button&gt;
     &lt;/form&gt;
   &lt;/main&gt;
@@ -438,18 +439,28 @@ const address = `&lt;strong class=&quot;join-address&quot;&gt;${escape(ADDRESS.h
   &lt;title&gt;Wrong code, Join the poll&lt;/title&gt;
   &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
   &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;wrong.js&quot;&gt;&lt;/script&gt;
 &lt;/head&gt;
 &lt;body&gt;
   &lt;main class=&quot;join-large&quot;&gt;
     &lt;form method=&quot;post&quot; action=&quot;/join&quot;&gt;
       &lt;h1&gt;&lt;label for=&quot;code&quot;&gt;Type the code on the wall&lt;/label&gt;&lt;/h1&gt;
       &lt;p id=&quot;wrong&quot; class=&quot;join-wrong&quot;&gt;No open poll has the code KMPF. Check the letters on the wall. If they are right, the class may have ended.&lt;/p&gt;
-      &lt;input id=&quot;code&quot; name=&quot;code&quot; value=&quot;KMPF&quot; autocomplete=&quot;off&quot; autocapitalize=&quot;characters&quot; spellcheck=&quot;false&quot; maxlength=&quot;6&quot; required aria-invalid=&quot;true&quot; aria-describedby=&quot;wrong&quot;&gt;
+      &lt;input id=&quot;code&quot; name=&quot;code&quot; value=&quot;KMPF&quot; autocomplete=&quot;off&quot; autocapitalize=&quot;characters&quot; spellcheck=&quot;false&quot; maxlength=&quot;4&quot; required aria-invalid=&quot;true&quot; aria-describedby=&quot;wrong&quot;&gt;
       &lt;button&gt;Join&lt;/button&gt;
     &lt;/form&gt;
   &lt;/main&gt;
 &lt;/body&gt;
 &lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>wrong.js</span> <button type="button" class="quiet" data-copy="code-11" aria-label="Copy wrong.js" hidden>Copy</button></figcaption>
+<pre><code id="code-11">// After a wrong code, the box has the focus, so that a screen reader says what was wrong. The letters are selected: the
+// next letter replaces them, and they stay until then. The attribute autofocus puts the cursor before them instead.
+// Without this script the box has no focus, and the title of the page says that the code was wrong.
+const box = document.querySelector('input[aria-invalid=&quot;true&quot;]')
+box?.focus()
+box?.select()</code></pre>
 </figure>
 </details>
 </section>
@@ -463,8 +474,8 @@ const address = `&lt;strong class=&quot;join-address&quot;&gt;${escape(ADDRESS.h
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>in.html</span> <button type="button" class="quiet" data-copy="code-11" aria-label="Copy in.html" hidden>Copy</button></figcaption>
-<pre><code id="code-11">&lt;!doctype html&gt;
+<figcaption><span>in.html</span> <button type="button" class="quiet" data-copy="code-12" aria-label="Copy in.html" hidden>Copy</button></figcaption>
+<pre><code id="code-12">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -478,22 +489,46 @@ const address = `&lt;strong class=&quot;join-address&quot;&gt;${escape(ADDRESS.h
   &lt;main class=&quot;join-large join-in&quot;&gt;
     &lt;h1&gt;You are in&lt;/h1&gt;
     &lt;p&gt;Wait for the question. It appears here by itself.&lt;/p&gt;
+    &lt;p id=&quot;now&quot;&gt;&lt;a href=&quot;/question&quot;&gt;Look for the question&lt;/a&gt;&lt;/p&gt;
   &lt;/main&gt;
 &lt;/body&gt;
 &lt;/html&gt;</code></pre>
 </figure>
 <figure class="code">
-<figcaption><span>in.js</span> <button type="button" class="quiet" data-copy="code-12" aria-label="Copy in.js" hidden>Copy</button></figcaption>
-<pre><code id="code-12">// Asks the app if the question is open. When it is, this page opens it.
-const ask = async () =&gt; {
+<figcaption><span>in.js</span> <button type="button" class="quiet" data-copy="code-13" aria-label="Copy in.js" hidden>Copy</button></figcaption>
+<pre><code id="code-13">// Asks the app if the question is open. When it is, this page opens it.
+// It asks nothing while the page is hidden, and one thing at a time. When the page is shown again, it asks at once.
+// The page has a link to the question for when this script does not run. Here it runs, so the link goes.
+document.getElementById('now')?.setAttribute('hidden', '')
+
+let next
+let isAsking = false
+
+async function ask() {
+  clearTimeout(next)
+  if (isAsking || document.hidden) return
+  isAsking = true
+  const limit = new AbortController()
+  const late = setTimeout(() =&gt; limit.abort(), 10_000) // a request with no answer must not stop the next one
   try {
-    const answer = await fetch('/question.json')
+    const answer = await fetch('question.json', { cache: 'no-store', signal: limit.signal })
     if (answer.ok &amp;&amp; (await answer.json()).open) return location.assign('/question')
   } catch {
     // The connection is gone for a moment. Ask again.
+  } finally {
+    clearTimeout(late)
   }
-  setTimeout(ask, 3000)
+  isAsking = false
+  if (!document.hidden) next = setTimeout(ask, 3000)
 }
+
+document.addEventListener('visibilitychange', () =&gt; (document.hidden ? clearTimeout(next) : ask()))
+// A person who comes back with the Back button can get this page as it was, with nothing running.
+addEventListener('pageshow', (event) =&gt; {
+  if (!event.persisted) return
+  isAsking = false
+  ask()
+})
 ask()</code></pre>
 </figure>
 </details>
@@ -508,8 +543,8 @@ ask()</code></pre>
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>plain.html</span> <button type="button" class="quiet" data-copy="code-13" aria-label="Copy plain.html" hidden>Copy</button></figcaption>
-<pre><code id="code-13">&lt;!doctype html&gt;
+<figcaption><span>plain.html</span> <button type="button" class="quiet" data-copy="code-14" aria-label="Copy plain.html" hidden>Copy</button></figcaption>
+<pre><code id="code-14">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -541,8 +576,8 @@ ask()</code></pre>
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>plain-in.html</span> <button type="button" class="quiet" data-copy="code-14" aria-label="Copy plain-in.html" hidden>Copy</button></figcaption>
-<pre><code id="code-14">&lt;!doctype html&gt;
+<figcaption><span>plain-in.html</span> <button type="button" class="quiet" data-copy="code-15" aria-label="Copy plain-in.html" hidden>Copy</button></figcaption>
+<pre><code id="code-15">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -557,22 +592,46 @@ ask()</code></pre>
     &lt;h1&gt;You are in&lt;/h1&gt;
     &lt;p&gt;Wait for the question. It appears here when your instructor starts.&lt;/p&gt;
     &lt;p&gt;Keep this page open. If your phone goes to sleep, open it again: you are still in.&lt;/p&gt;
+    &lt;p id=&quot;now&quot;&gt;&lt;a href=&quot;/question&quot;&gt;Look for the question&lt;/a&gt;&lt;/p&gt;
   &lt;/ubc-app&gt;
 &lt;/body&gt;
 &lt;/html&gt;</code></pre>
 </figure>
 <figure class="code">
-<figcaption><span>in.js</span> <button type="button" class="quiet" data-copy="code-15" aria-label="Copy in.js" hidden>Copy</button></figcaption>
-<pre><code id="code-15">// Asks the app if the question is open. When it is, this page opens it.
-const ask = async () =&gt; {
+<figcaption><span>in.js</span> <button type="button" class="quiet" data-copy="code-16" aria-label="Copy in.js" hidden>Copy</button></figcaption>
+<pre><code id="code-16">// Asks the app if the question is open. When it is, this page opens it.
+// It asks nothing while the page is hidden, and one thing at a time. When the page is shown again, it asks at once.
+// The page has a link to the question for when this script does not run. Here it runs, so the link goes.
+document.getElementById('now')?.setAttribute('hidden', '')
+
+let next
+let isAsking = false
+
+async function ask() {
+  clearTimeout(next)
+  if (isAsking || document.hidden) return
+  isAsking = true
+  const limit = new AbortController()
+  const late = setTimeout(() =&gt; limit.abort(), 10_000) // a request with no answer must not stop the next one
   try {
-    const answer = await fetch('/question.json')
+    const answer = await fetch('question.json', { cache: 'no-store', signal: limit.signal })
     if (answer.ok &amp;&amp; (await answer.json()).open) return location.assign('/question')
   } catch {
     // The connection is gone for a moment. Ask again.
+  } finally {
+    clearTimeout(late)
   }
-  setTimeout(ask, 3000)
+  isAsking = false
+  if (!document.hidden) next = setTimeout(ask, 3000)
 }
+
+document.addEventListener('visibilitychange', () =&gt; (document.hidden ? clearTimeout(next) : ask()))
+// A person who comes back with the Back button can get this page as it was, with nothing running.
+addEventListener('pageshow', (event) =&gt; {
+  if (!event.persisted) return
+  isAsking = false
+  ask()
+})
 ask()</code></pre>
 </figure>
 </details>
@@ -603,8 +662,8 @@ ask()</code></pre>
 <li>Open that link before you connect the projector. Then open a class and its wall page.</li>
 </ol>
 <figure class="code">
-<figcaption><span>server.js</span> <button type="button" class="quiet" data-copy="code-16" aria-label="Copy server.js" hidden>Copy</button></figcaption>
-<pre><code id="code-16">// The server of &quot;Join code&quot;. A room joins from their phones with a QR picture, an address and a short code.
+<figcaption><span>server.js</span> <button type="button" class="quiet" data-copy="code-17" aria-label="Copy server.js" hidden>Copy</button></figcaption>
+<pre><code id="code-17">// The server of &quot;Join code&quot;. A room joins from their phones with a QR picture, an address and a short code.
 // It keeps everything in memory, so all of it is gone when the server starts again.
 import { randomInt, randomUUID } from 'node:crypto'
 import express from 'express'
@@ -671,7 +730,7 @@ ${body}
 const typePage = (typed = '', message = '') =&gt; html(message ? 'Wrong code, Join the poll' : 'Join the poll', `&lt;main class=&quot;join-large&quot;&gt;
   &lt;form method=&quot;post&quot; action=&quot;/join&quot;&gt;
     &lt;h1&gt;&lt;label for=&quot;code&quot;&gt;Type the code on the wall&lt;/label&gt;&lt;/h1&gt;${message ? `\n    &lt;p id=&quot;wrong&quot; class=&quot;join-wrong&quot;&gt;${escape(message)}&lt;/p&gt;` : ''}
-    &lt;input id=&quot;code&quot; name=&quot;code&quot; value=&quot;${escape(typed)}&quot; autocomplete=&quot;off&quot; autocapitalize=&quot;characters&quot; spellcheck=&quot;false&quot; maxlength=&quot;6&quot; required${message ? ' aria-invalid=&quot;true&quot; aria-describedby=&quot;wrong&quot;' : ''}&gt;
+    &lt;input id=&quot;code&quot; name=&quot;code&quot; value=&quot;${escape(typed)}&quot; autocomplete=&quot;off&quot; autocapitalize=&quot;characters&quot; spellcheck=&quot;false&quot; maxlength=&quot;${CODE_LENGTH}&quot; required${message ? ' aria-invalid=&quot;true&quot; aria-describedby=&quot;wrong&quot;' : ''}&gt;
     &lt;button&gt;Join&lt;/button&gt;
   &lt;/form&gt;
 &lt;/main&gt;`, message &amp;&amp; 'wrong.js')
@@ -734,6 +793,7 @@ app.get('/in', (request, response) =&gt; {
   response.send(html('You are in', `&lt;main class=&quot;join-large join-in&quot;&gt;
   &lt;h1&gt;You are in&lt;/h1&gt;
   &lt;p&gt;Wait for the question. It appears here by itself.&lt;/p&gt;
+  &lt;p id=&quot;now&quot;&gt;&lt;a href=&quot;/question&quot;&gt;Look for the question&lt;/a&gt;&lt;/p&gt;
 &lt;/main&gt;`, 'in.js'))
 })
 app.get('/question.json', (request, response) =&gt; response.json({ open: hasJoined(request) &amp;&amp; room.started }))
@@ -788,8 +848,8 @@ app.listen(process.env.PORT ?? 3000, () =&gt; console.log(`Presenter: ${new URL(
 </figure>
 
 <figure class="code">
-<figcaption><span>wall.js</span> <button type="button" class="quiet" data-copy="code-17" aria-label="Copy wall.js" hidden>Copy</button></figcaption>
-<pre><code id="code-17">// The wall. It shows how many have joined, and loads the page again when the presenter opens, starts or ends a class.
+<figcaption><span>wall.js</span> <button type="button" class="quiet" data-copy="code-18" aria-label="Copy wall.js" hidden>Copy</button></figcaption>
+<pre><code id="code-18">// The wall. It shows how many have joined, and loads the page again when the presenter opens, starts or ends a class.
 const stage = document.querySelector('ubc-stage')
 
 async function ask() {

@@ -13,7 +13,7 @@ async function ask() {
   const limit = new AbortController()
   const late = setTimeout(() => limit.abort(), 10_000) // a request with no answer must not stop the next one
   try {
-    const answer = await fetch('/question.json', { cache: 'no-store', signal: limit.signal })
+    const answer = await fetch('question.json', { cache: 'no-store', signal: limit.signal })
     if (answer.ok && (await answer.json()).open) return location.assign('/question')
   } catch {
     // The connection is gone for a moment. Ask again.

@@ -65,7 +65,7 @@ ${body}
 const typePage = (typed = '', message = '') => html(message ? 'Wrong code, Join the poll' : 'Join the poll', `<main class="join-large">
   <form method="post" action="/join">
     <h1><label for="code">Type the code on the wall</label></h1>${message ? `\n    <p id="wrong" class="join-wrong">${escape(message)}</p>` : ''}
-    <input id="code" name="code" value="${escape(typed)}" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="6" required${message ? ' aria-invalid="true" aria-describedby="wrong"' : ''}>
+    <input id="code" name="code" value="${escape(typed)}" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="${CODE_LENGTH}" required${message ? ' aria-invalid="true" aria-describedby="wrong"' : ''}>
     <button>Join</button>
   </form>
 </main>`, message && 'wrong.js')
@@ -128,6 +128,7 @@ app.get('/in', (request, response) => {
   response.send(html('You are in', `<main class="join-large join-in">
   <h1>You are in</h1>
   <p>Wait for the question. It appears here by itself.</p>
+  <p id="now"><a href="/question">Look for the question</a></p>
 </main>`, 'in.js'))
 })
 app.get('/question.json', (request, response) => response.json({ open: hasJoined(request) && room.started }))

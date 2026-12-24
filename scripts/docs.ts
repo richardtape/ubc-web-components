@@ -209,8 +209,7 @@ export async function build(): Promise<Map<string, string>> {
   // The examples in docs/ are the same pages, but they find theme.css and ubc.js with no server of their own.
   for (const path of examples) {
     if (path.endsWith('/server.js')) continue
-    // docs/ has no server. So the page that waits for a question reads the file beside it.
-    const text = read(`examples/${path}`).replace("'/question.json'", "'question.json'")
+    const text = read(`examples/${path}`)
     const dist = `${'../'.repeat(path.split('/').length + 1)}dist/`
     const note = text.includes('src="/ui/ubc.js"') ? 'These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js.' : 'This address is for this folder only. In your app, write /ui/theme.css.'
     files.set(`docs/examples/${path}`, text.replaceAll('="/ui/', `="${dist}`).replace(/^( *)(?=<link rel="stylesheet" href="\.\.\/)/m, `$1<!-- ${note} -->\n$1`))

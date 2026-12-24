@@ -19,7 +19,7 @@ async function wait(page: Page, path: string, { open: isOpen = false, width = 39
   await page.setViewportSize({ width, height })
   // `open` serves the files, and a route that comes later goes first. So it opens one page before the app is there.
   await open(page, type, { script })
-  await page.route('http://ubc.test/question.json', async (route) => {
+  await page.route('**/question.json', async (route) => {
     app.asked++
     await app.hold
     await route.fulfill({ json: { open: app.open } })
@@ -330,7 +330,7 @@ test.describe('in.js asks the app, politely', () => {
     const app = await wait(page, path)
     await expect.poll(() => app.asked).toBe(1)
     let failed = 0
-    await page.route('http://ubc.test/question.json', (route) => (failed++ ? route.fallback() : route.abort()))
+    await page.route('**/question.json', (route) => (failed++ ? route.fallback() : route.abort()))
     await pass(page, 3000)
     await expect.poll(() => failed).toBe(1)
     await settle(page)

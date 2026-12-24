@@ -645,6 +645,7 @@ An element sets these values for the elements inside it. Read them, and do not s
     background: var(--ubc-join-line-background, light-dark(var(--ubc-color-text), var(--ubc-color-surface))) border-box;
     box-shadow: 0 0 0 100vmax var(--ubc-join-line-background, light-dark(var(--ubc-color-text), var(--ubc-color-surface)));
     clip-path: inset(0 -100vmax -100vmax);
+    print-color-adjust: exact; /* paper keeps the band, so its light words stay readable */
   }
 
   @media (width >= 48rem) and (height >= 30rem) {
