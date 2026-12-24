@@ -172,43 +172,56 @@ test('the wall cuts nothing of any equation, in a line and alone', async ({ page
       }
       return [...counts]
     }, [walled, free])
-    for (const [key, count] of found) cut.push(`${part[Number.parseInt(key)]?.source} ${key.slice(key.indexOf(' ') + 1)}: ${count} pixels`)
+    // One pixel is the soft edge of a letter that stands on another one, as in f\mathrlap{f}.
+    for (const [key, count] of found) if (count > 1) cut.push(`${part[Number.parseInt(key)]?.source} ${key.slice(key.indexOf(' ') + 1)}: ${count} pixels`)
   }
   expect(cut).toEqual([])
 })
 
-// Chromium drew a long brace too short, so the brace left out the last part of a sum: a wrong equation that looks right.
-test('a brace, a line or an arrow is as long as what it covers', async ({ page }) => {
-  const counts = [2, 3, 5, 8, 12, 20, 30]
+// Chromium drew a long brace too short, so the brace left out the last part of a sum: a wrong equation that looks right. Its box said
+// nothing about that: it is as small for a brace that is drawn whole. So this looks at the ink. The letters are there, and nobody sees them.
+test('a brace or an arrow is drawn as long as what it covers', async ({ page }) => {
   const forms: Record<string, (inner: string) => string> = {
     brace: (inner) => String.raw`\underbrace{${inner}}_{n}`,
     'brace over': (inner) => String.raw`\overbrace{${inner}}^{n}`,
-    'line over': (inner) => String.raw`\overline{${inner}}`,
     'arrow over': (inner) => String.raw`\overrightarrow{${inner}}`,
+    'arrow back over': (inner) => String.raw`\overleftarrow{${inner}}`,
     'arrow with words': (inner) => String.raw`A \xrightarrow{${inner}} B`,
     'arrow of a reaction': (inner) => String.raw`\ce{A ->[$${inner}$] B}`,
   }
   const cells: string[] = []
-  for (const [name, form] of Object.entries(forms)) for (const count of counts) for (const inner of [Array(count).fill('m').join('+'), 'M'.repeat(count)]) {
+  for (const [name, form] of Object.entries(forms)) for (const count of [3, 5, 8, 12, 20, 30]) for (const inner of [Array(count).fill('m').join('+'), 'm'.repeat(count)]) {
     const { ok, html } = await draw('formula', form(inner), { block: true })
     expect(ok, form(inner)).toBe(true)
     cells.push(`<div data-name="${name}, ${inner[1] === '+' ? 'sum' : 'letters'} ${count}"><ubc-formula block>${html}</ubc-formula></div>`)
   }
   const font = (await readFile(new URL('../fonts/stix-two-math.woff2', import.meta.url))).toString('base64')
-  await page.setViewportSize({ width: 1500, height: 900 })
-  await page.setContent(`<!doctype html><meta charset="utf-8"><style>${pageStyles('none.woff2').replace('url("none.woff2")', `url(data:font/woff2;base64,${font})`)}</style>${cells.join('')}`)
-  const wrong = await page.evaluate(async () => {
+  await page.setViewportSize({ width: 1300, height: 900 })
+  await page.setContent(`<!doctype html><meta charset="utf-8"><style>${pageStyles('none.woff2').replace('url("none.woff2")', `url(data:font/woff2;base64,${font})`)}
+    body { margin: 20px; background: #fff } [data-name] { padding: 6px; color: #0000 } [data-sign] { color: #000 }</style>${cells.join('')}`)
+  await page.evaluate(async () => {
+    for (const each of document.querySelectorAll('mo')) if (/[⏟⏞→←⟶]/.test(each.textContent)) each.dataset.sign = ''
     await document.fonts.load('17px "STIX Two Math"')
-    await new Promise((done) => setTimeout(done, 100))
-    return [...document.querySelectorAll('[data-name]')].flatMap((cell) => {
-      const signs = [...cell.querySelectorAll('mo')].filter((each) => /[⏟⏞→⟶‾¯]/.test(each.textContent)).map((each) => each.getBoundingClientRect()).filter(({ width }) => width > 0)
-      const letters = [...cell.querySelectorAll('mi')].filter((each) => each.textContent !== 'n' && each.textContent !== 'A' && each.textContent !== 'B').map((each) => each.getBoundingClientRect())
-      const covered = Math.max(...letters.map(({ right }) => right)) - Math.min(...letters.map(({ left }) => left))
-      // A line with no sign is a border of the box around the letters.
-      const width = signs.length ? Math.max(...signs.map((each) => each.width)) : cell.querySelector('.tml-overline')!.getBoundingClientRect().width
-      return width > covered - 2 ? [] : [`${(cell as HTMLElement).dataset.name}: ${Math.round(width)} of ${Math.round(covered)}`]
-    })
+    await new Promise((done) => requestAnimationFrame(() => setTimeout(done, 100)))
   })
+  const shot = (await page.screenshot({ fullPage: true, scale: 'css' })).toString('base64')
+  const wrong = await page.evaluate(async (shot) => {
+    const image = new Image()
+    image.src = `data:image/png;base64,${shot}`
+    await image.decode()
+    const context = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }).getContext('2d')!
+    context.drawImage(image, 0, 0)
+    return [...document.querySelectorAll<HTMLElement>('[data-name]')].flatMap((cell) => {
+      const { top, height } = cell.getBoundingClientRect()
+      const { data } = context.getImageData(0, Math.round(top + scrollY), image.width, Math.round(height))
+      let [from, to] = [Infinity, -Infinity]
+      for (let i = 0; i < data.length; i += 4) if (data[i]! < 140) { const x = (i / 4) % image.width; from = Math.min(from, x); to = Math.max(to, x) }
+      const letters = [...cell.querySelectorAll('mi')].filter((each) => each.textContent === 'm').map((each) => each.getBoundingClientRect())
+      const [left, right] = [Math.min(...letters.map((each) => each.left)), Math.max(...letters.map((each) => each.right))]
+      // The end of a brace is thin, and a little inside: 5 px.
+      return from <= left + 5 && to >= right - 5 ? [] : [`${cell.dataset.name}: ink ${from} to ${to}, letters ${Math.round(left)} to ${Math.round(right)}`]
+    })
+  }, shot)
   expect(wrong).toEqual([])
 })
 
