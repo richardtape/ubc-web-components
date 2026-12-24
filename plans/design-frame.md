@@ -30,11 +30,17 @@ Named values set the colours of the app's thing and the space at the sides of a 
 - `menu` changes only the phone's menu. On a laptop, many links open the list of 0.1.0.
 - **The name gives way first.** When it is shortened, the open menu starts with the full name. With no Menu, the name goes to more lines and is never cut, because nothing else could show all of it. A screen reader always gets the full name.
 - **Too much in the bar:** the bar gets a second line, nothing is cut, and the console warns the developer.
-- `menu="full"` holds the focus until it closes. All three close with Escape and give the focus back.
+- When a window changes size or a tablet turns, the focus stays on the same link or button, and an open menu stays open while there is still a menu. This is tested for each of the three.
+- `menu="full"` holds the focus until it closes, and the page behind is not read. The browser does this, with a real dialog, if it can be done. All three close with Escape and give the focus back.
 - `layout="side"`: a band goes from the links to the edge of the window.
+- **Colours of a band:** two named values, the background and the words, which a developer sets together. Headings and links in the band take the colour of the words. The docs say so, with an example that is easy to read in light and dark.
 - With an aside, a band stays inside the content, because the aside is beside it.
 - With no script, everything is there, in the order of the page.
 - **For ubc-timer:** the height of the bar is a named value. The bar scrolls away with the page, as now.
+
+## Size and proof
+- At most 2,200 bytes more in `ubc.js` (the coordinator, 2026-12-23). If the menus do not fit, Rich decides which one waits. The bands are in `theme.css`.
+- Every present example is compared with 0.1.0, before and after, in every theme on a laptop, and with text at 200%.
 
 ## Words in this release
 - In the docs: the smallest page without `ubc-app`, with its own `<main>` and skip link, and a check of `theme.css` on it.
