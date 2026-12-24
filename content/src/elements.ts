@@ -13,18 +13,29 @@ declare const FONT: string
 
 const urlOf = (file: string) => new URL(file, import.meta.url).href
 
-/** The styles that came with a renderer: one sheet for all elements of its kind. */
-const sheets = new Map<Kind, CSSStyleSheet>()
+/** The styles that came with a renderer, as text. */
+const stylesOf = new Map<Kind, string>()
+/** One sheet for all elements of a kind. A sheet works only in the document that made it, and an element can move to an iframe. */
+const sheets = new WeakMap<Document, Map<Kind, CSSStyleSheet>>()
+function sheetOf(kind: Kind, page: Document): CSSStyleSheet | undefined {
+  const styles = stylesOf.get(kind)
+  if (!styles || !page.defaultView) return
+  const own = sheets.get(page) ?? new Map<Kind, CSSStyleSheet>()
+  sheets.set(page, own)
+  let sheet = own.get(kind)
+  if (!sheet) {
+    sheet = new page.defaultView.CSSStyleSheet()
+    sheet.replaceSync(styles)
+    own.set(kind, sheet)
+  }
+  return sheet
+}
 
 async function importRenderer(kind: Kind): Promise<Renderer> {
   const file = RENDERERS[kind]
   if (!file) throw new Error(`This version has no ${kind}`)
   const { default: renderer, styles } = (await import(urlOf(file))) as { default: Renderer; styles?: string }
-  if (styles) {
-    const sheet = new CSSStyleSheet()
-    sheet.replaceSync(styles)
-    sheets.set(kind, sheet)
-  }
+  if (styles) stylesOf.set(kind, styles)
   return renderer
 }
 
@@ -41,24 +52,27 @@ function loadRenderer(kind: Kind): Promise<Renderer> {
 }
 
 let drawing: Promise<Draw> | undefined
-/** Loads draw.ts, once. The first renderer loads at the same time, and does not wait for it. */
+/** Loads draw.ts, once. A renderer loads at the same time, and does not wait for it. */
 function loadDraw(kind: Kind): Promise<Draw> {
+  void loadRenderer(kind) // `draw` asks for it again, and says when it did not load
   if (!drawing) {
-    void loadRenderer(kind) // `draw` asks for it again, and says when it did not load
     drawing = import(urlOf(DRAW)).then((file: { makeDraw: typeof makeDraw }) => file.makeDraw(loadRenderer))
     drawing.catch(() => { drawing = undefined }) // so the next drawing tries again
   }
   return drawing
 }
 
-/** The maths font. A shadow root cannot declare one, so it belongs to the page. It is there already when the page has content.css.
- * The browser asks for the file when maths uses it, and until then the maths shows in another font. */
-function fontOfMaths(): FontFace {
-  for (const face of document.fonts) if (face.family.replace(/["']/g, '') === mathsFont) return face
-  const face = new FontFace(mathsFont, `url("${urlOf(FONT)}")`, { display: 'swap' })
-  document.fonts.add(face)
-  return face
+/** The faces of the maths font that a page has. A shadow root cannot declare one, so they belong to the page: content.css has one, and an app
+ * can have its own. When there is none, this adds ours. The browser asks for the file when maths uses it. */
+function facesOf(page: Document): FontFace[] {
+  const faces = [...page.fonts].filter((face) => face.family.replace(/["']/g, '') === mathsFont)
+  if (faces.length || !page.defaultView) return faces
+  const face = new page.defaultView.FontFace(mathsFont, `url("${urlOf(FONT)}")`, { display: 'swap' })
+  page.fonts.add(face)
+  return [face]
 }
+/** The faces that can still come. Nobody knows which one the browser takes, so it is each of them. */
+const lateFaces = (page: Document) => facesOf(page).filter((face) => face.status !== 'loaded')
 
 /** The element around `start` in which a list to open does not belong. It looks through shadow roots. */
 function holderOf(start: Element): Element | undefined {
@@ -86,13 +100,38 @@ abstract class UbcDrawing extends UbcElement {
   /** The boxes that can scroll, and what is in them. */
   #sizes = new ResizeObserver(() => this.#checkScroll())
   #boxes: HTMLElement[] = []
-  #waitsForFont = false
   #place = new Place(this, (message) => this.warn(message))
+
+  /** The maths that shows before its font, with its size then. The size is empty until the next frame. An element that goes leaves this list. */
+  static #waiting = new Map<UbcDrawing, string>()
+  static #heard = new WeakSet<FontFace>()
+  static #frame = 0
+  static #hasFontCome = false
+  /** Measures, once in a frame: the new ones, and all of them after a font came. It reads every size first, so there is one layout. */
+  static #measure(): void {
+    UbcDrawing.#frame ||= requestAnimationFrame(() => {
+      const hasCome = UbcDrawing.#hasFontCome
+      UbcDrawing.#hasFontCome = false
+      UbcDrawing.#frame = 0
+      UbcDrawing.#forgetGone()
+      const all = [...UbcDrawing.#waiting].filter(([, before]) => hasCome || !before).map(([element, before]) => ({ element, before, now: element.#sizeOfMaths() }))
+      for (const { element, before, now } of all) {
+        if (lateFaces(element.ownerDocument).length) UbcDrawing.#waiting.set(element, now)
+        else if (hasCome) UbcDrawing.#waiting.delete(element) // without `hasCome` the font is there, and we hear it next
+        if (hasCome && before !== now) element.send('ubc-refit', null)
+      }
+    })
+  }
+
+  /** An iframe that is gone tells its elements nothing. Its document has no window then. */
+  static #forgetGone(): void {
+    for (const element of UbcDrawing.#waiting.keys()) if (!element.ownerDocument.defaultView) UbcDrawing.#waiting.delete(element)
+  }
 
   constructor() {
     super()
     this.#drawn.hidden = true
-    this.shadowRoot.append(this.#drawn, this.#slot) // the message of #sayNotLoaded stands before the source
+    this.shadowRoot.append(this.#drawn, this.#slot) // the message of #sayProblem stands before the source
     // A framework can change the text in place, so this looks at the characters too. An old drawing beside a new source is a wrong one.
     new MutationObserver(() => this.changed()).observe(this, { childList: true, characterData: true, subtree: true })
   }
@@ -102,7 +141,10 @@ abstract class UbcDrawing extends UbcElement {
     this.#place.enter()
   }
 
-  disconnectedCallback(): void { this.#place.leave() }
+  disconnectedCallback(): void {
+    this.#place.leave()
+    UbcDrawing.#waiting.delete(this)
+  }
 
   /** The text to draw. A new one draws again. It is empty when the server made the drawing. */
   get source(): string { return this.firstElementChild ? '' : this.textContent ?? '' }
@@ -136,7 +178,7 @@ abstract class UbcDrawing extends UbcElement {
       number: kind === 'formula' ? this.getAttribute('number') ?? '' : '',
     }
     const key = JSON.stringify([source, options])
-    if (key === this.#key) return
+    if (key === this.#key) return this.#dress(kind, this.#drawn) // it can be in another document now
     this.#key = key
     // The number of the attribute counts now. The one of a \tag comes with the drawing.
     const written = options.block ? numberOf(options.number) : ''
@@ -151,37 +193,74 @@ abstract class UbcDrawing extends UbcElement {
       this.#slot.hidden = !(this.#drawn.hidden = true)
       this.send('ubc-refit', null)
     }, 300)
-    const draw = await loadDraw(kind).catch(() => undefined)
-    const result = number === this.#last ? await draw?.(kind, source, options) : undefined
-    clearTimeout(slow)
-    if (number !== this.#last) return // a newer source came
-    if (!result) return this.#sayNotLoaded(kind, options.block, written)
-    const { html, ok, message, warnings, isLate, number: shown = '' } = result
-    if (isLate) this.#key = '' // so it tries again when it is connected again, or gets its source again
-    for (const each of warnings) this.warn(each)
-    // The rules are there before the drawing, so nothing jumps.
-    const sheet = sheets.get(kind)
-    const { adoptedStyleSheets } = this.shadowRoot
-    if (sheet && !adoptedStyleSheets.includes(sheet)) adoptedStyleSheets.push(sheet)
-    this.#put(html)
-    this.#show(true)
-    this.#watch(this.#drawn)
-    this.#place.drawn(shown, !!written)
-    this.send('ubc-drawn', ok ? { ok } : { ok, message })
-    this.send('ubc-refit', null)
+    let reason = 'The part that draws it did not load.'
+    try {
+      const draw = await loadDraw(kind)
+      reason = 'It has a mistake.' // `draw` says the same when a renderer throws
+      if (number !== this.#last) return // a newer source came
+      const { html, ok, message, warnings, isLate, number: shown = '' } = await draw(kind, source, options)
+      if (number !== this.#last) return
+      if (isLate) this.#key = '' // so it tries again when it is connected again, or gets its source again
+      for (const each of warnings) this.warn(each)
+      this.#dress(kind) // before the drawing, so nothing jumps
+      this.#put(html)
+      this.#show(true)
+      this.#watch(this.#drawn)
+      this.#place.drawn(shown, !!written)
+      this.send('ubc-drawn', ok ? { ok } : { ok, message })
+      this.send('ubc-refit', null)
+    } catch {
+      // Whatever it was, an old drawing never stays beside a new source.
+      if (number === this.#last) this.#sayProblem(kind, options.block, written, reason)
+    } finally {
+      clearTimeout(slow)
+    }
   }
 
-  /** Without draw.ts nothing here can clean a source or make a message of HTML. So the source stays as it is, with our words before it. */
-  #sayNotLoaded(kind: Kind, isBlock: boolean, number: string): void {
+  /** Gives it the rules of its renderer, and `root` the font of maths. A sheet or a font that fails never stops a drawing. */
+  #dress(kind: Kind, root?: Element): void {
+    try {
+      const sheet = sheetOf(kind, this.ownerDocument)
+      const { adoptedStyleSheets } = this.shadowRoot
+      if (sheet && !adoptedStyleSheets.includes(sheet)) adoptedStyleSheets.push(sheet)
+    } catch { /* the drawing shows without its rules */ }
+    try {
+      if (root?.querySelector('math')) this.#waitForFont()
+    } catch { /* the maths shows in another font */ }
+  }
+
+  /** Maths can have another size when its font comes. */
+  #waitForFont(): void {
+    UbcDrawing.#forgetGone()
+    if (!this.isConnected || !this.ownerDocument.defaultView) return // it asks again when it is back
+    const faces = lateFaces(this.ownerDocument)
+    if (!faces.length) return
+    for (const face of faces) {
+      if (UbcDrawing.#heard.has(face)) continue
+      UbcDrawing.#heard.add(face)
+      face.loaded.then(() => { UbcDrawing.#hasFontCome = true; UbcDrawing.#measure() }, () => {}) // without the font, the maths stays as it is
+    }
+    UbcDrawing.#waiting.set(this, '')
+    UbcDrawing.#measure()
+  }
+
+  #sizeOfMaths(): string {
+    const { width, height } = (this.#drawn.querySelector('math') ?? this.querySelector('math') ?? this).getBoundingClientRect()
+    return `${width} ${height}`
+  }
+
+  /** For what `draw` could not say itself. Nothing here can clean a source or make a message of HTML. So the source shows as it is, with our words before it.
+   * The words are a copy of those of `problem` in safe.ts, and a test compares them. */
+  #sayProblem(kind: Kind, isBlock: boolean, number: string, message: string): void {
     this.#key = '' // the next change tries again
-    const message = 'The part that draws it did not load.'
     const words = span('ubc-problem', kind === 'formula' && !isBlock ? 'We could not read this maths: '
       : `We could not ${kind === 'formula' ? 'read this maths' : `draw this ${kind}`}. ${message} Here is what was written: `)
     words.lang = 'en'
     const word = span('ubc-word', 'Equation ')
     word.lang = 'en'
     this.#drawn.replaceChildren(isBlock ? span('ubc-equation', ...(number ? [span('ubc-number', word, number)] : []), words) : words)
-    this.#drawn.hidden = false
+    this.#drawn.hidden = this.#slot.hidden = false
+    this.#slot.classList.add('ubc-waiting')
     this.#place.drawn(number, true)
     this.send('ubc-drawn', { ok: false, message })
     this.send('ubc-refit', null)
@@ -220,15 +299,7 @@ abstract class UbcDrawing extends UbcElement {
     this.#boxes = [...root.querySelectorAll<HTMLElement>('.ubc-scroll')]
     for (const box of this.#boxes) for (const each of [box, box.firstElementChild]) if (each) this.#sizes.observe(each)
     this.#checkScroll()
-    if (root.querySelector('math')) this.#useFont()
-  }
-
-  /** Maths has another size when its font comes. */
-  #useFont(): void {
-    const face = fontOfMaths()
-    if (face.status === 'loaded' || this.#waitsForFont) return
-    this.#waitsForFont = true
-    face.loaded.then(() => { if (this.isConnected) this.send('ubc-refit', null) }, () => {}) // without the font, the maths stays as it is
+    this.#dress((this.constructor as typeof UbcDrawing).kind, root)
   }
 
   /** A box that really scrolls is a stop for the keyboard, with a name. One that fits is not. In a label or a button there is no stop. */
