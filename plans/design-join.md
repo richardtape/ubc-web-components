@@ -1,6 +1,6 @@
 # Join code: the design
 
-**Status: Rich said yes on 2026-12-23, to these defaults too. `join-side` comes after the rest: see below.**
+**Status: Rich said yes on 2026-12-23, to these defaults too. All of it is built.**
 Pictures of all the designs: https://claude.ai/artifact/Bu8UAN9XNoUXLZaDg4CQbL (Rich's page).
 
 ## What Rich chose (2026-12-23)
@@ -38,7 +38,7 @@ The documentation starts with this table, so that a developer or an agent choose
 ## Different from the plan
 - The join page can show the picture at the full height of the wall, not 62vh. By the plan's own sum, that reads from about 21 m and not 13 m. **Not measured.**
 - There are three layouts for each projector place, where the plan had one. That is more styles to test: each in light and dark, at each window size, with a short and a long address.
-- `join-side` waits for a real column at the side of `ubc-stage`, in a slot named `side`. The coordinator decided this, and the timer's branch builds it, because a clock needs the same place.
+- `join-side` stands in a real column of `ubc-stage`, in its slot `side`, which it shares with a clock. Below a clock the picture is beside the words and smaller. When there is no room, the picture goes and the words stay.
 
 ## Left out
 A code that grows on request, a start at a set time, answers on paper, and any control that lets a presenter change the layout during a class.

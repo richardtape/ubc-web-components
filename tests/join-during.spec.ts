@@ -1,4 +1,4 @@
-// The join code that stays on a stage during a question: join-line, which is the default, and join-corner.
+// The join code that stays on a stage during a question: join-line, which is the default, join-corner and join-side.
 import { readFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
@@ -261,4 +261,97 @@ test('a code in an aside with no class="join" looks as before', async ({ page })
   await page.locator('ubc-app').evaluate((el) => el.insertAdjacentHTML('beforeend', '<p slot="aside" id="here">Code <strong class="join-code">KMPT</strong></p>'))
   await settle(page)
   expect(await look('#here .join-code')).toMatchObject({ display: 'block', fontSize: '52px', marginInlineStart: '0px' })
+})
+
+test.describe('join-side: the code in the column at the side', () => {
+  const side = 'examples/join/side.html'
+  /** The box of the picture, or null when it is hidden, and the place where the words end. */
+  const inside = (page: Page) => page.evaluate(() => {
+    const picture = document.querySelector('.join > svg')!.getBoundingClientRect()
+    const code = document.querySelector('.join-code')!
+    const range = document.createRange()
+    range.selectNodeContents(code)
+    return { picture: picture.width && { width: picture.width, height: picture.height }, codeRight: range.getBoundingClientRect().right, codeBottom: code.getBoundingClientRect().bottom, size: parseFloat(getComputedStyle(code).fontSize) }
+  })
+
+  test('it fits, both decoders read it, and axe finds nothing, at each window size, in light and dark', async ({ page }) => {
+    test.setTimeout(90_000)
+    const address = 'https://poll.example.ca/KMPT'
+    for (const [width, height] of windows) {
+      await visit(page, side, width, height)
+      for (const scheme of schemes) {
+        await setScheme(page, scheme)
+        await expectFitted(page, `${width}, ${scheme}`)
+        await expectApart(page, `${width}, ${scheme}`)
+        expect(await readCode(page), `${width}, ${scheme}`).toEqual({ jsqr: address, zxing: address })
+        expect((await new AxeBuilder({ page }).withTags(wcag).analyze()).violations).toEqual([])
+      }
+      const { picture } = await inside(page)
+      expect(picture && picture.width / width, 'the picture that was approved').toBeCloseTo(0.19, 2)
+    }
+  })
+
+  test('long addresses and wide codes: the words stay whole in the column, in each theme', async ({ page }) => {
+    test.setTimeout(240_000)
+    for (const [width, height] of windows) {
+      await visit(page, side, width, height)
+      for (const theme of ['', ...themes]) {
+        await adjust(page, theme && read(`examples/themes/${theme}.css`))
+        for (const address of addresses) for (const code of ['KMPT', 'KMPTRW', 'WWWWWW']) {
+          await put(page, address, code, 'join-side')
+          const what = `${width}, ${theme}, ${address}, ${code}`
+          const { picture, codeRight, codeBottom, size } = await inside(page)
+          expect(await oneLine(page), what).toBe(1)
+          expect(codeRight, what).toBeLessThanOrEqual(width)
+          expect(codeBottom, what).toBeLessThanOrEqual(height)
+          expect(size, what).toBeGreaterThanOrEqual(24)
+          await expect(page.locator('ubc-stage .more:visible'), what).toHaveCount(0)
+          if (code !== 'WWWWWW') expect(picture && Math.min(picture.width, picture.height) / width, what).toBeGreaterThan(0.149)
+        }
+      }
+    }
+  })
+
+  test('below a clock, the words stay whole at each window size, and an ordinary address keeps its picture', async ({ page }) => {
+    for (const [width, height] of windows) {
+      await visit(page, side, width, height)
+      await page.locator('ubc-stage').evaluate((el) => el.insertAdjacentHTML('beforeend', '<ubc-timer slot="timer"><p>5 minutes</p></ubc-timer>'))
+      for (const [address, code] of [['poll.example.ca', 'KMPT'], ['climate-feedbacks.apps.example.ca', 'KMPTRW'], ['participation-tool.geography.example.edu', 'WWWWWW']] as const) {
+        await put(page, address, code, 'join-side')
+        const what = `${width}, ${address}`
+        const { picture, codeRight, codeBottom } = await inside(page)
+        expect(await oneLine(page), what).toBe(1)
+        expect(await brokenParts(page), what).toEqual([])
+        expect(codeRight, what).toBeLessThanOrEqual(width)
+        expect(codeBottom, what).toBeLessThanOrEqual(height)
+        await expect(page.locator('ubc-stage .more:visible'), what).toHaveCount(0)
+        if (code !== 'WWWWWW') {
+          expect(picture && Math.min(picture.width, picture.height) / width, what).toBeGreaterThan(0.149)
+          expect((await readCode(page)).zxing, what).toBe(`https://${address}/${code}`)
+        }
+      }
+    }
+  })
+
+  test('when the side is too full, the picture goes and the words stay', async ({ page }) => {
+    await visit(page, side, 1280, 500)
+    expect((await inside(page)).picture).not.toBe(0)
+    await page.locator('.join').evaluate((el) => el.insertAdjacentHTML('beforeend', '<p>The class ends at 11:20, and the poll stays open until noon for people who need more time.</p>'))
+    await settle(page)
+    const { picture, codeBottom } = await inside(page)
+    expect(picture).toBe(0)
+    expect(codeBottom).toBeLessThan(500)
+  })
+
+  test('320 px, with the text spacing of WCAG 1.4.12, and without the script: nothing scrolls sideways', async ({ page }) => {
+    for (const script of [true, false]) {
+      await visit(page, side, 320, 640, script)
+      await put(page, 'participation-tool.geography.example.edu', 'KMPTRW', 'join-side')
+      expect((await pageScroll(page))[0]).toBe(0)
+      await adjust(page, spacing)
+      await settle(page)
+      expect((await pageScroll(page))[0]).toBe(0)
+      await expect(page.locator('.join > svg')).toBeVisible()
+    }
+  })
 })

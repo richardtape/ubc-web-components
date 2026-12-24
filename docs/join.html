@@ -50,6 +50,7 @@
 <tr><th scope="row"><code>class="join join-both"</code></th><td>The wall, before the activity</td><td>A classroom of up to about 80 people, or a topic that must be on the wall.</td></tr>
 <tr><th scope="row"><code>slot="aside" class="join"</code></th><td>The wall, during the question</td><td>The usual choice: one line across the bottom. Its other name is <code>join-line</code>.</td></tr>
 <tr><th scope="row"><code>slot="aside" class="join join-corner"</code></th><td>The wall, during the question</td><td>The quietest choice: a small picture and two lines of words.</td></tr>
+<tr><th scope="row"><code>slot="side" class="join join-side"</code></th><td>The wall, during the question</td><td>Late people must scan from farther away. The question has about a quarter less width.</td></tr>
 <tr><th scope="row"><code>main class="join-large"</code></th><td>The phone</td><td>A page with one very large box for the code. Use it in most apps.</td></tr>
 <tr><th scope="row">No class</th><td>The phone</td><td>An ordinary page in <a href="ubc-app.html">ubc-app</a>, when the person needs help beside the box.</td></tr>
 </tbody>
@@ -348,6 +349,52 @@ const address = `&lt;strong class=&quot;join-address&quot;&gt;${escape(ADDRESS.h
 </details>
 </section>
 
+<p>For a column at the side, put the same block in <code>slot="side"</code>. When there is no room, the picture goes and the words stay.</p>
+<p>Below a clock, the picture is beside the words, and smaller.</p>
+<section class="example">
+<h3>A column at the side</h3>
+<div class="live stage"><iframe src="examples/join/side.html" title="Example: A column at the side" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/join/side.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>side.html</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy side.html" hidden>Copy</button></figcaption>
+<pre><code id="code-8">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;A question, with the code at its side&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-stage&gt;
+    &lt;h1 slot=&quot;title&quot;&gt;Which gas contributes most to Earth’s natural greenhouse effect?&lt;/h1&gt;
+    &lt;p slot=&quot;title&quot;&gt;43 answers so far&lt;/p&gt;
+
+    &lt;ubc-chart&gt;
+      &lt;table&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Water vapour&lt;/th&gt;&lt;td&gt;22&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Carbon dioxide&lt;/th&gt;&lt;td&gt;13&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Methane&lt;/th&gt;&lt;td&gt;5&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Ozone&lt;/th&gt;&lt;td&gt;2&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Nitrogen&lt;/th&gt;&lt;td&gt;1&lt;/td&gt;&lt;/tr&gt;
+      &lt;/table&gt;
+    &lt;/ubc-chart&gt;
+
+    &lt;div slot=&quot;side&quot; class=&quot;join join-side&quot;&gt;
+      &lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 37 37&quot; role=&quot;img&quot; aria-label=&quot;QR code for poll.example.ca, code KMPT&quot; shape-rendering=&quot;crispEdges&quot;&gt;&lt;path fill=&quot;#fff&quot; d=&quot;M0 0h37v37H0z&quot;/&gt;&lt;path fill=&quot;#000&quot; d=&quot;M4 4h7v1h-7zM16 4h4v1h-4zM22 4h3v1h-3zM26 4h7v1h-7zM4 5h1v1h-1zM10 5h1v1h-1zM13 5h1v1h-1zM15 5h1v1h-1zM17 5h4v1h-4zM22 5h1v1h-1zM24 5h1v1h-1zM26 5h1v1h-1zM32 5h1v1h-1zM4 6h1v1h-1zM6 6h3v1h-3zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h2v1h-2zM17 6h1v1h-1zM19 6h1v1h-1zM23 6h1v1h-1zM26 6h1v1h-1zM28 6h3v1h-3zM32 6h1v1h-1zM4 7h1v1h-1zM6 7h3v1h-3zM10 7h1v1h-1zM12 7h1v1h-1zM14 7h1v1h-1zM18 7h2v1h-2zM21 7h2v1h-2zM26 7h1v1h-1zM28 7h3v1h-3zM32 7h1v1h-1zM4 8h1v1h-1zM6 8h3v1h-3zM10 8h1v1h-1zM12 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM19 8h6v1h-6zM26 8h1v1h-1zM28 8h3v1h-3zM32 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM12 9h2v1h-2zM16 9h1v1h-1zM21 9h1v1h-1zM26 9h1v1h-1zM32 9h1v1h-1zM4 10h7v1h-7zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h7v1h-7zM12 11h5v1h-5zM18 11h1v1h-1zM20 11h1v1h-1zM23 11h2v1h-2zM4 12h1v1h-1zM6 12h5v1h-5zM13 12h1v1h-1zM15 12h1v1h-1zM20 12h1v1h-1zM23 12h1v1h-1zM26 12h5v1h-5zM5 13h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM11 13h2v1h-2zM15 13h5v1h-5zM21 13h3v1h-3zM25 13h2v1h-2zM28 13h1v1h-1zM32 13h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM10 14h1v1h-1zM12 14h1v1h-1zM14 14h1v1h-1zM16 14h7v1h-7zM24 14h1v1h-1zM26 14h1v1h-1zM28 14h1v1h-1zM4 15h1v1h-1zM7 15h2v1h-2zM11 15h5v1h-5zM17 15h1v1h-1zM19 15h1v1h-1zM24 15h4v1h-4zM29 15h1v1h-1zM31 15h1v1h-1zM10 16h2v1h-2zM16 16h1v1h-1zM18 16h2v1h-2zM29 16h2v1h-2zM4 17h1v1h-1zM6 17h2v1h-2zM11 17h1v1h-1zM13 17h1v1h-1zM16 17h1v1h-1zM19 17h10v1h-10zM32 17h1v1h-1zM4 18h4v1h-4zM10 18h2v1h-2zM16 18h1v1h-1zM28 18h3v1h-3zM4 19h1v1h-1zM7 19h1v1h-1zM9 19h1v1h-1zM13 19h2v1h-2zM18 19h1v1h-1zM20 19h1v1h-1zM24 19h1v1h-1zM27 19h1v1h-1zM31 19h1v1h-1zM10 20h1v1h-1zM12 20h5v1h-5zM20 20h1v1h-1zM23 20h1v1h-1zM29 20h2v1h-2zM4 21h4v1h-4zM11 21h1v1h-1zM13 21h1v1h-1zM16 21h4v1h-4zM23 21h2v1h-2zM26 21h3v1h-3zM30 21h1v1h-1zM32 21h1v1h-1zM4 22h1v1h-1zM6 22h1v1h-1zM8 22h7v1h-7zM16 22h5v1h-5zM22 22h1v1h-1zM25 22h3v1h-3zM30 22h1v1h-1zM4 23h1v1h-1zM7 23h2v1h-2zM12 23h2v1h-2zM15 23h3v1h-3zM19 23h1v1h-1zM22 23h1v1h-1zM25 23h1v1h-1zM27 23h1v1h-1zM31 23h1v1h-1zM4 24h1v1h-1zM6 24h1v1h-1zM8 24h8v1h-8zM18 24h2v1h-2zM24 24h5v1h-5zM30 24h3v1h-3zM12 25h3v1h-3zM16 25h1v1h-1zM19 25h2v1h-2zM23 25h2v1h-2zM28 25h5v1h-5zM4 26h7v1h-7zM13 26h1v1h-1zM16 26h1v1h-1zM23 26h2v1h-2zM26 26h1v1h-1zM28 26h3v1h-3zM4 27h1v1h-1zM10 27h1v1h-1zM12 27h1v1h-1zM15 27h1v1h-1zM18 27h1v1h-1zM20 27h1v1h-1zM22 27h3v1h-3zM28 27h1v1h-1zM31 27h1v1h-1zM4 28h1v1h-1zM6 28h3v1h-3zM10 28h1v1h-1zM12 28h5v1h-5zM20 28h1v1h-1zM22 28h1v1h-1zM24 28h5v1h-5zM30 28h1v1h-1zM32 28h1v1h-1zM4 29h1v1h-1zM6 29h3v1h-3zM10 29h1v1h-1zM12 29h1v1h-1zM15 29h1v1h-1zM18 29h2v1h-2zM21 29h3v1h-3zM29 29h2v1h-2zM4 30h1v1h-1zM6 30h3v1h-3zM10 30h1v1h-1zM12 30h1v1h-1zM14 30h1v1h-1zM18 30h4v1h-4zM23 30h9v1h-9zM4 31h1v1h-1zM10 31h1v1h-1zM14 31h2v1h-2zM19 31h1v1h-1zM21 31h2v1h-2zM24 31h2v1h-2zM28 31h2v1h-2zM31 31h1v1h-1zM4 32h7v1h-7zM12 32h1v1h-1zM14 32h2v1h-2zM17 32h3v1h-3zM23 32h1v1h-1zM28 32h3v1h-3z&quot;/&gt;&lt;/svg&gt;
+      &lt;p&gt;Join at &lt;strong class=&quot;join-address&quot;&gt;poll.&lt;wbr&gt;example.&lt;wbr&gt;ca&lt;/strong&gt;&lt;/p&gt;
+      &lt;p&gt;Code &lt;strong class=&quot;join-code&quot;&gt;KMPT&lt;/strong&gt;&lt;/p&gt;
+    &lt;/div&gt;
+  &lt;/ubc-stage&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
 <section class="example">
 <h3>A long address in a dark room</h3>
 <div class="live stage"><iframe src="examples/join/during-long.html" title="Example: A long address in a dark room" loading="lazy"></iframe></div>
@@ -355,8 +402,8 @@ const address = `&lt;strong class=&quot;join-address&quot;&gt;${escape(ADDRESS.h
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>during-long.html</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy during-long.html" hidden>Copy</button></figcaption>
-<pre><code id="code-8">&lt;!doctype html&gt;
+<figcaption><span>during-long.html</span> <button type="button" class="quiet" data-copy="code-9" aria-label="Copy during-long.html" hidden>Copy</button></figcaption>
+<pre><code id="code-9">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -404,8 +451,8 @@ const address = `&lt;strong class=&quot;join-address&quot;&gt;${escape(ADDRESS.h
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>type.html</span> <button type="button" class="quiet" data-copy="code-9" aria-label="Copy type.html" hidden>Copy</button></figcaption>
-<pre><code id="code-9">&lt;!doctype html&gt;
+<figcaption><span>type.html</span> <button type="button" class="quiet" data-copy="code-10" aria-label="Copy type.html" hidden>Copy</button></figcaption>
+<pre><code id="code-10">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -435,8 +482,8 @@ const address = `&lt;strong class=&quot;join-address&quot;&gt;${escape(ADDRESS.h
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>wrong.html</span> <button type="button" class="quiet" data-copy="code-10" aria-label="Copy wrong.html" hidden>Copy</button></figcaption>
-<pre><code id="code-10">&lt;!doctype html&gt;
+<figcaption><span>wrong.html</span> <button type="button" class="quiet" data-copy="code-11" aria-label="Copy wrong.html" hidden>Copy</button></figcaption>
+<pre><code id="code-11">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -459,8 +506,8 @@ const address = `&lt;strong class=&quot;join-address&quot;&gt;${escape(ADDRESS.h
 &lt;/html&gt;</code></pre>
 </figure>
 <figure class="code">
-<figcaption><span>wrong.js</span> <button type="button" class="quiet" data-copy="code-11" aria-label="Copy wrong.js" hidden>Copy</button></figcaption>
-<pre><code id="code-11">// After a wrong code, the box has the focus, so that a screen reader says what was wrong. The letters are selected: the
+<figcaption><span>wrong.js</span> <button type="button" class="quiet" data-copy="code-12" aria-label="Copy wrong.js" hidden>Copy</button></figcaption>
+<pre><code id="code-12">// After a wrong code, the box has the focus, so that a screen reader says what was wrong. The letters are selected: the
 // next letter replaces them, and they stay until then. The attribute autofocus puts the cursor before them instead.
 // Without this script the box has no focus, and the title of the page says that the code was wrong.
 const box = document.querySelector('input[aria-invalid=&quot;true&quot;]')
@@ -481,8 +528,8 @@ box?.select()</code></pre>
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>in.html</span> <button type="button" class="quiet" data-copy="code-12" aria-label="Copy in.html" hidden>Copy</button></figcaption>
-<pre><code id="code-12">&lt;!doctype html&gt;
+<figcaption><span>in.html</span> <button type="button" class="quiet" data-copy="code-13" aria-label="Copy in.html" hidden>Copy</button></figcaption>
+<pre><code id="code-13">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -502,8 +549,8 @@ box?.select()</code></pre>
 &lt;/html&gt;</code></pre>
 </figure>
 <figure class="code">
-<figcaption><span>in.js</span> <button type="button" class="quiet" data-copy="code-13" aria-label="Copy in.js" hidden>Copy</button></figcaption>
-<pre><code id="code-13">// Asks the app if the question is open. When it is, this page opens it. When the browser is no longer in the class, this
+<figcaption><span>in.js</span> <button type="button" class="quiet" data-copy="code-14" aria-label="Copy in.js" hidden>Copy</button></figcaption>
+<pre><code id="code-14">// Asks the app if the question is open. When it is, this page opens it. When the browser is no longer in the class, this
 // page opens `/`. An app that does not send `joined` keeps the page as it is.
 // It asks nothing while the page is hidden, and one thing at a time. When the page is shown again, it asks at once.
 // The page has a link to the question for when this script does not run. Here it runs, so the link goes.
@@ -555,8 +602,8 @@ ask()</code></pre>
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>plain.html</span> <button type="button" class="quiet" data-copy="code-14" aria-label="Copy plain.html" hidden>Copy</button></figcaption>
-<pre><code id="code-14">&lt;!doctype html&gt;
+<figcaption><span>plain.html</span> <button type="button" class="quiet" data-copy="code-15" aria-label="Copy plain.html" hidden>Copy</button></figcaption>
+<pre><code id="code-15">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -588,8 +635,8 @@ ask()</code></pre>
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>plain-in.html</span> <button type="button" class="quiet" data-copy="code-15" aria-label="Copy plain-in.html" hidden>Copy</button></figcaption>
-<pre><code id="code-15">&lt;!doctype html&gt;
+<figcaption><span>plain-in.html</span> <button type="button" class="quiet" data-copy="code-16" aria-label="Copy plain-in.html" hidden>Copy</button></figcaption>
+<pre><code id="code-16">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -610,8 +657,8 @@ ask()</code></pre>
 &lt;/html&gt;</code></pre>
 </figure>
 <figure class="code">
-<figcaption><span>in.js</span> <button type="button" class="quiet" data-copy="code-16" aria-label="Copy in.js" hidden>Copy</button></figcaption>
-<pre><code id="code-16">// Asks the app if the question is open. When it is, this page opens it. When the browser is no longer in the class, this
+<figcaption><span>in.js</span> <button type="button" class="quiet" data-copy="code-17" aria-label="Copy in.js" hidden>Copy</button></figcaption>
+<pre><code id="code-17">// Asks the app if the question is open. When it is, this page opens it. When the browser is no longer in the class, this
 // page opens `/`. An app that does not send `joined` keeps the page as it is.
 // It asks nothing while the page is hidden, and one thing at a time. When the page is shown again, it asks at once.
 // The page has a link to the question for when this script does not run. Here it runs, so the link goes.
@@ -682,8 +729,8 @@ ask()</code></pre>
 <li>Open that link before you connect the projector. Then open a class and its wall page.</li>
 </ol>
 <figure class="code">
-<figcaption><span>server.js</span> <button type="button" class="quiet" data-copy="code-17" aria-label="Copy server.js" hidden>Copy</button></figcaption>
-<pre><code id="code-17">// The server of &quot;Join code&quot;. A room joins from their phones with a QR picture, an address and a short code.
+<figcaption><span>server.js</span> <button type="button" class="quiet" data-copy="code-18" aria-label="Copy server.js" hidden>Copy</button></figcaption>
+<pre><code id="code-18">// The server of &quot;Join code&quot;. A room joins from their phones with a QR picture, an address and a short code.
 // It keeps everything in memory, so all of it is gone when the server starts again.
 import { randomInt, randomUUID } from 'node:crypto'
 import express from 'express'
@@ -895,8 +942,8 @@ app.listen(process.env.PORT ?? 3000, () =&gt; console.log(`Presenter: ${new URL(
 </figure>
 
 <figure class="code">
-<figcaption><span>wall.js</span> <button type="button" class="quiet" data-copy="code-18" aria-label="Copy wall.js" hidden>Copy</button></figcaption>
-<pre><code id="code-18">// The wall. It shows how many have joined, and loads the page again when the presenter opens, starts or ends a class.
+<figcaption><span>wall.js</span> <button type="button" class="quiet" data-copy="code-19" aria-label="Copy wall.js" hidden>Copy</button></figcaption>
+<pre><code id="code-19">// The wall. It shows how many have joined, and loads the page again when the presenter opens, starts or ends a class.
 const stage = document.querySelector('ubc-stage')
 
 async function ask() {
@@ -980,6 +1027,7 @@ ask()</code></pre>
 <tr><th scope="row"><code>join-picture</code></th><td>All of it</td><td>21 m, or farther when the phone zooms</td></tr>
 <tr><th scope="row"><code>join-both</code></th><td>57%</td><td>12 m</td></tr>
 <tr><th scope="row"><code>join-letters</code></th><td>33%</td><td>7 m</td></tr>
+<tr><th scope="row"><code>join-side</code></th><td>34%</td><td>7 m</td></tr>
 <tr><th scope="row"><code>join-corner</code></th><td>About 20%</td><td>4 m</td></tr>
 <tr><th scope="row"><code>join-line</code></th><td>About 15%</td><td>3 m</td></tr>
 </tbody>

@@ -695,11 +695,11 @@ An element sets these values for the elements inside it. Read them, and do not s
   /* join: the end of the page before the activity */
   /* join: the code during a question */
   /* In a small window the parts are one below the other. */
-  ubc-stage > .join[slot="aside"] { display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; inline-size: 100% }
-  ubc-stage > .join[slot="aside"] > svg { flex: none; inline-size: min(100%, 14rem); aspect-ratio: 1 }
-  ubc-stage > .join[slot="aside"] > p { max-inline-size: 100%; margin: 0; text-wrap: balance }
-  ubc-stage > .join[slot="aside"] .join-address { font-size: 1.25em; font-weight: var(--ubc-heading-weight, 800); letter-spacing: -0.02em; line-height: 1.05 }
-  ubc-stage > .join[slot="aside"] .join-code { margin: 0; line-height: 1 }
+  ubc-stage > .join:is([slot="aside"], [slot="side"]) { display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; inline-size: 100% }
+  ubc-stage > .join:is([slot="aside"], [slot="side"]) > svg { flex: none; inline-size: min(100%, 14rem); aspect-ratio: 1 }
+  ubc-stage > .join:is([slot="aside"], [slot="side"]) > p { max-inline-size: 100%; margin: 0; text-wrap: balance }
+  ubc-stage > .join:is([slot="aside"], [slot="side"]) .join-address { font-size: 1.25em; font-weight: var(--ubc-heading-weight, 800); letter-spacing: -0.02em; line-height: 1.05 }
+  ubc-stage > .join:is([slot="aside"], [slot="side"]) .join-code { margin: 0; line-height: 1 }
 
   /* join-line, the default: a band. As behind the title of a stage, a shadow reaches the edges of the window and makes nothing scroll. */
   ubc-stage > .join[slot="aside"]:not(.join-corner) { position: relative; isolation: isolate; padding-block-start: 1.25rem; color: var(--ubc-join-line-text, light-dark(var(--ubc-color-page), var(--ubc-color-text))) }
@@ -730,6 +730,20 @@ An element sets these values for the elements inside it. Read them, and do not s
     /* More squares in the picture mean a longer address. The three sizes here are the short ones. */
     ubc-stage > .join[slot="aside"]:not(.join-corner):has(> svg:not([viewBox="0 0 29 29"], [viewBox="0 0 33 33"], [viewBox="0 0 37 37"])) .join-address { font-size: max(28px, min(5.4vh, 2.8vw)) }
     ubc-stage > .join[slot="aside"]:not(.join-corner):has(> svg:not([viewBox="0 0 29 29"], [viewBox="0 0 33 33"], [viewBox="0 0 37 37"])) .join-code { font-size: max(32px, min(7.6vh, 4vw)) }
+
+    /* join-side: a column. The picture shrinks to 15vw before the stage says that the side is full. Then it goes, and the words stay.
+       Six ordinary letters fit at the least size of the words. When there is room for larger words, the code grows 40 times as fast. */
+    ubc-stage > .join[slot="side"] { block-size: 100cqh; gap: 0.5em }
+    ubc-stage > .join[slot="side"] > svg { flex: 0 1 100cqi; grid-area: 1 / 2 / 3; inline-size: var(--_picture, auto); min-block-size: 15vw }
+    ubc-stage > .join[slot="side"] .join-address { display: block; font-size: var(--_address, max(24px, 12cqi)); letter-spacing: -0.03em }
+    ubc-stage > .join[slot="side"] .join-code { display: block; font-size: var(--_code, clamp(20cqi, 20cqi + 40 * (1em - 24px), 31cqi)); font-weight: var(--ubc-heading-weight, 800); letter-spacing: 0.04em }
+    /* Below a clock the column is wide and low, so the picture stands beside the words. The sizes are values of the block, for
+       WebKit: when the state of the stage changes, it gives the rules in @container to the block, and not to what is in it. */
+    @container (aspect-ratio > 0.8) {
+      ubc-stage > .join[slot="side"] { display: grid; grid-template: auto 1fr / 1fr 15vw; column-gap: 1vw; --_picture: 15vw; --_address: max(24px, 1.7vw); --_code: clamp(2.6vw, 2.6vw + 40 * (1em - 24px), 4vw) }
+    }
+    ubc-stage:state(side-full) > .join[slot="side"] { display: flex; --_address: initial; --_code: 15cqi }
+    ubc-stage:state(side-full) > .join[slot="side"] > svg { display: none }
   }
   /* join: the end of the code during a question */
   /* join: the phone */

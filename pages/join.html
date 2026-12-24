@@ -12,6 +12,7 @@
 <tr><th scope="row"><code>class="join join-both"</code></th><td>The wall, before the activity</td><td>A classroom of up to about 80 people, or a topic that must be on the wall.</td></tr>
 <tr><th scope="row"><code>slot="aside" class="join"</code></th><td>The wall, during the question</td><td>The usual choice: one line across the bottom. Its other name is <code>join-line</code>.</td></tr>
 <tr><th scope="row"><code>slot="aside" class="join join-corner"</code></th><td>The wall, during the question</td><td>The quietest choice: a small picture and two lines of words.</td></tr>
+<tr><th scope="row"><code>slot="side" class="join join-side"</code></th><td>The wall, during the question</td><td>Late people must scan from farther away. The question has about a quarter less width.</td></tr>
 <tr><th scope="row"><code>main class="join-large"</code></th><td>The phone</td><td>A page with one very large box for the code. Use it in most apps.</td></tr>
 <tr><th scope="row">No class</th><td>The phone</td><td>An ordinary page in <a href="ubc-app.html">ubc-app</a>, when the person needs help beside the box.</td></tr>
 </tbody>
@@ -50,6 +51,9 @@
 <p>Put the block in <code>slot="aside"</code> of a <a href="ubc-stage.html">ubc-stage</a>. It has the picture, then two paragraphs.</p>
 <!-- live join/during.html stage | One line across the bottom -->
 <!-- live join/corner.html stage | A small picture in the corner -->
+<p>For a column at the side, put the same block in <code>slot="side"</code>. When there is no room, the picture goes and the words stay.</p>
+<p>Below a clock, the picture is beside the words, and smaller.</p>
+<!-- live join/side.html stage | A column at the side -->
 <!-- live join/during-long.html stage | A long address in a dark room -->
 
 <h2 id="phone">The phone</h2>
@@ -141,6 +145,7 @@
 <tr><th scope="row"><code>join-picture</code></th><td>All of it</td><td>21 m, or farther when the phone zooms</td></tr>
 <tr><th scope="row"><code>join-both</code></th><td>57%</td><td>12 m</td></tr>
 <tr><th scope="row"><code>join-letters</code></th><td>33%</td><td>7 m</td></tr>
+<tr><th scope="row"><code>join-side</code></th><td>34%</td><td>7 m</td></tr>
 <tr><th scope="row"><code>join-corner</code></th><td>About 20%</td><td>4 m</td></tr>
 <tr><th scope="row"><code>join-line</code></th><td>About 15%</td><td>3 m</td></tr>
 </tbody>
