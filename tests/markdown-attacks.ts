@@ -668,6 +668,30 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       expect(found).toEqual([true, true])
     })
 
+    test('a space is only what a person sees as one', async ({ page }) => {
+      const isLink = (text: string) => read(text).includes('<a ')
+      // JavaScript takes U+FEFF for a space, and nobody sees it. The other three are spaces of a kind that no browser shows as one.
+      for (const hidden of ['\ufeff', '\u200b', '\u2060', '\u00ad']) {
+        for (const text of [`[evil](/notes)${hidden}.example`, `evil.${hidden}[example](/notes)`, `[evil${hidden}.example](/notes)`]) expect(isLink(text), JSON.stringify(text)).toBe(false)
+        expect(read(`https://ubc.ca${hidden}o`)).not.toMatch(/<a (?![^]*<\/a> \()/)
+        expect(read(`[https://ubc.ca](https://ubc.ca/x)${hidden}o`)).toContain('</a> (<bdi>ubc.ca</bdi>)')
+        expect(read(`${hidden}\n\n${hidden} \n`)).toBe('')
+        expect(read(`# a${hidden}`)).toMatch(/<h3[^>]*>a\W?<\/h3>/)
+      }
+      // It opens and ends no mark, and starts no list, as if it were not there.
+      for (const [text, same] of [['a *\ufeffb*', 'a *b*'], ['-\ufeffa', '-a'], ['#\ufeffa', '#a'], ['5\ufeff* 3', '5* 3'], ['| a |\n|\ufeff---|\n| b |', '| a |\n|---|\n| b |'], ['$\ufeffx$', '$x$']] as const) expect(read(text), JSON.stringify(text)).toBe(read(same))
+      for (const space of ['\v', '\f', '\u2028', '\u2029']) expect(read(`a${space}b [x](/notes)${space}.example`), JSON.stringify(space)).toBe(read('a b [x](/notes) .example'))
+      const list = read('[^a]', { sources: [{ id: 'a', title: 'a\ufeffb', by: 'a\u2028b', places: [{ page: '1\ufeff2', quote: 'a\vb' }] }] })
+      for (const part of ['<bdi>ab</bdi>', '“a b”', '<bdi>12</bdi>', '>a b</blockquote>']) expect(list).toContain(part)
+      await load(page)
+      expect(await page.evaluate(() => ['[evil](/notes)\ufeff.example', 'a\ufeff\r\nb\u2028c', '\ufeff- a\n\ufeff\n- b', 'a\v\n\f\nb'].flatMap((text) => reader.check(text, text.split(''))))).toEqual([])
+    })
+
+    test('a run that starts as a path is read as one, as the words of a link are', () => {
+      for (const text of ['/not[es](/notes/3)/7', '/[notes/7](/notes/3)', '(/not[es](/notes/3)/7)', '“/not[es](/notes/3)”', '/notes[](/notes/3)', '[(/notes/7](/notes/3)']) expect(read(text), text).not.toContain('<a ')
+      for (const text of ['and/or [x](/notes)', 'and/[x](/notes)', 'and/or[x](/notes)', '/ [x](/notes)', '[/notes](/notes/3)', '(/x) [y](/notes)']) expect(read(text), text).toContain('<a ')
+    })
+
     test('a direction on Object.prototype changes nothing', () => {
       const plain = read('|ש||\n|-|-|\n\nא')
       const all = Object.prototype as { dir?: string }
