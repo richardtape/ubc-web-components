@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Functional groups, Weekly quiz</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <link rel="stylesheet" href="/ui/content/content.css">
+  <script type="module" src="/ui/ubc.js"></script>
+  <script type="module" src="/ui/content/content.js"></script>
+</head>
+<body>
+  <ubc-app name="Weekly quiz" person="Ada Lee">
+    <h1>Functional groups</h1>
+    <p>Answer both questions.</p>
+    <form method="post" action="sent.html">
+      <ubc-choice name="group" required>
+        <fieldset>
+          <legend><h2>Water slowly breaks aspirin apart at the marked group. What is this group called?</h2></legend>
+          <ubc-molecule name="Aspirin" mark="2-4">CC(=O)Oc1ccccc1C(=O)O</ubc-molecule>
+          <label><input type="radio" name="group" value="ether"> Ether</label>
+          <label><input type="radio" name="group" value="ester"> Ester</label>
+          <label><input type="radio" name="group" value="ketone"> Ketone</label>
+          <label><input type="radio" name="group" value="acid"> Carboxylic acid</label>
+        </fieldset>
+      </ubc-choice>
+      <ubc-choice name="formula" required>
+        <fieldset>
+          <legend><h2>What is the molecular formula of this molecule?</h2></legend>
+          <!-- brief takes away the formula and the list, because both would give the answer. describe says what the drawing shows. -->
+          <ubc-molecule name="The molecule of question 2" brief describe="A benzene ring. At position 1 it has a carbon with a double bond to an oxygen. At position 3 it has an oxygen, and then one more carbon. At position 4 it has an OH. No other hydrogen is drawn.">COc1cc(C=O)ccc1O</ubc-molecule>
+          <label><input type="radio" name="formula" value="a"> C<sub>8</sub>H<sub>6</sub>O<sub>3</sub></label>
+          <label><input type="radio" name="formula" value="b"> C<sub>7</sub>H<sub>8</sub>O<sub>3</sub></label>
+          <label><input type="radio" name="formula" value="c"> C<sub>8</sub>H<sub>8</sub>O<sub>3</sub></label>
+          <label><input type="radio" name="formula" value="d"> C<sub>8</sub>H<sub>10</sub>O<sub>3</sub></label>
+        </fieldset>
+      </ubc-choice>
+      <button>Send answers</button>
+    </form>
+  </ubc-app>
+</body>
+</html>

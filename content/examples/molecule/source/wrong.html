@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wrong SMILES, Chemistry 1</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <link rel="stylesheet" href="/ui/content/content.css">
+  <script type="module" src="/ui/ubc.js"></script>
+  <script type="module" src="/ui/content/content.js"></script>
+</head>
+<body>
+  <ubc-app name="Chemistry 1" person="Ada Lee">
+    <h1>Two mistakes, and one odd molecule</h1>
+    <h2>A name in place of SMILES</h2>
+    <ubc-molecule name="Aspirin">aspirin</ubc-molecule>
+    <h2>A ring that is not closed</h2>
+    <ubc-molecule name="Aspirin">CC(=O)Oc1ccccC(=O)O</ubc-molecule>
+    <h2>A carbon with five bonds</h2>
+    <ubc-molecule name="A carbon with one bond too many">CC(C)(C)(C)C</ubc-molecule>
+  </ubc-app>
+</body>
+</html>
