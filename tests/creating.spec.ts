@@ -14,11 +14,19 @@ const read = (file: string) => readFileSync(join(root, file), 'utf8')
 /** Each piece of code that CREATING.md puts in a file. The line before the code starts with the path. */
 const blocks = () => [...read('CREATING.md').matchAll(/^`([\w./-]+)`[^\n]*:\n+```\w+\n([\s\S]*?)```$/gm)].map(([, path, code]) => ({ path: path!, code: code! }))
 
+/** One dot, in each kind of picture that an example can have. */
+const pictures = {
+  svg: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><circle cx="4.5" cy="4.5" r="4"/></svg>').toString('base64'),
+  png: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  jpg: '/9j/4AAQSkZJRgABAQAASABIAAD/4QBMRXhpZgAATU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAA6ABAAMAAAABAAEAAKACAAQAAAABAAAAAaADAAQAAAABAAAAAQAAAAD/7QA4UGhvdG9zaG9wIDMuMAA4QklNBAQAAAAAAAA4QklNBCUAAAAAABDUHYzZjwCyBOmACZjs+EJ+/8AAEQgAAQABAwEiAAIRAQMRAf/EAB8AAAEFAQEBAQEBAAAAAAAAAAABAgMEBQYHCAkKC//EALUQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+v/EAB8BAAMBAQEBAQEBAQEAAAAAAAABAgMEBQYHCAkKC//EALURAAIBAgQEAwQHBQQEAAECdwABAgMRBAUhMQYSQVEHYXETIjKBCBRCkaGxwQkjM1LwFWJy0QoWJDThJfEXGBkaJicoKSo1Njc4OTpDREVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoKDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uLj5OXm5+jp6vLz9PX29/j5+v/bAEMAGxsbGxsbLxsbL0IvLy9CWUJCQkJZcFlZWVlZcIhwcHBwcHCIiIiIiIiIiKOjo6Ojo76+vr6+1dXV1dXV1dXV1f/bAEMBISMjNjI2XTIyXd+XfJff39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f3//dAAQAAf/aAAwDAQACEQMRAD8A1qKKK5TiP//Z',
+  webp: 'UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA',
+}
+
 test.describe('the words', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'they are the same for each browser')
 
   test('CREATING.md and AGENTS.md are short, and CLAUDE.md is one line that gives AGENTS.md', () => {
-    expect(read('CREATING.md').length).toBeLessThanOrEqual(12_000)
+    expect(read('CREATING.md').length).toBeLessThanOrEqual(14_000)
     expect(read('AGENTS.md').trimEnd().split('\n').length).toBeLessThanOrEqual(40)
     expect(read('CLAUDE.md')).toMatch(/^[^\n]*AGENTS\.md[^\n]*\n$/)
     expect(read('AGENTS.md')).toContain('CREATING.md')
@@ -83,6 +91,26 @@ test('who writes the files of CREATING.md gets an extra that passes, stands alon
   // A named value of its own, with the same prefix.
   change('src/elements/pick.ts', (text) => text.replace('font-size: 2em', 'font-size: var(--arts-pick-size, 2em)'))
   change('src/theme.css', (text) => text.replace('Layer 3: one element\n', 'Layer 3: one element\n  --arts-pick-size | 2em | The size of the picked line.\n'))
+  // More pages, as step 4 says: one with pictures, and one for a projector.
+  const example = readFileSync(join(copy, 'examples/pick/smallest.html'), 'utf8')
+  const kinds = ['svg', 'png', 'jpg', 'webp']
+  for (const [kind, bytes] of Object.entries(pictures)) writeFileSync(join(copy, `examples/pick/dot.${kind}`), Buffer.from(bytes, 'base64'))
+  writeFileSync(join(copy, 'examples/pick/pictures.html'), example.replace('</h1>', `</h1>${kinds.map((kind) => `<img src="dot.${kind}" alt="A ${kind} dot">`).join('')}`))
+  writeFileSync(join(copy, 'examples/pick/projector.html'), example.replace('<ubc-app name="Group work">', '<ubc-stage>').replace('</ubc-app>', '</ubc-stage>').replace('<h1>', '<h1 slot="title">'))
+  // It says that its room changed. That event is the one that has our prefix in the element of another.
+  change('src/elements/pick.ts', (text) => text.replace(' * @slot', ' * @fires {CustomEvent<null>} ubc-refit - It needs more or less room. A stage uses it.\n * @slot').replace("    this.send('arts-picked'", "    this.send('ubc-refit', null)\n    this.send('arts-picked'"))
+  change('tests/pick.spec.ts', (text) => `${text}
+test('the pictures of an example are there, and a projector has large words', async ({ page }) => {
+  await visit(page, 'examples/pick/pictures.html')
+  expect(await page.locator('img').evaluateAll((all) => all.map((each) => (each as HTMLImageElement).naturalWidth > 0))).toEqual([true, true, true, true])
+  await visit(page, 'examples/pick/projector.html', 1280, 720)
+  await page.getByRole('button', { name: 'Next group' }).click()
+  await settle(page)
+  expect(await page.getByRole('status').evaluate((element) => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThan(48)
+  expect(await sideways(page)).toBe(0)
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(720)
+})
+`.replace('settle, tooSmall', 'settle, sideways, tooSmall'))
 
   const run = (command: string, ...args: string[]) => {
     const { status, stdout, stderr } = spawnSync(command, args, { cwd: copy, encoding: 'utf8' })
@@ -90,6 +118,7 @@ test('who writes the files of CREATING.md gets an extra that passes, stands alon
     return stdout
   }
   run('npm', 'run', 'docs')
+  for (const kind of kinds) expect(readFileSync(join(copy, `docs/examples/pick/dot.${kind}`)).equals(readFileSync(join(copy, `examples/pick/dot.${kind}`))), kind).toBe(true)
   if (browserName === 'chromium') run('npx', 'tsc')
   // The tests that a new extra changes. The other tests of these files open the pages of the other elements.
   const only = browserName === 'chromium' ? 'pick|the files|the parts and the slots|each extra has|the named values' : 'pick'

@@ -1,13 +1,13 @@
 // What the tests of cards and messages share.
 import { readFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Frame, type Page } from '@playwright/test'
 import { extrasReady, open } from './open.ts'
 
 const wcag = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 /** Two real frames, also when the test controls the clock. */
-export const settle = (page: Page) =>
+export const settle = (page: Page | Frame) =>
   page.evaluate(() => {
     const real = (window as unknown as { realFrame?: typeof requestAnimationFrame }).realFrame ?? requestAnimationFrame
     return new Promise<void>((done) => real(() => real(() => done())))

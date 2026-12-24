@@ -199,13 +199,13 @@ ${content.trim()}
 export const order = ['app', 'stage', 'chart', 'cards', 'table', 'message', 'choice', 'writing']
 
 /** Every file that this script makes, by its path. A test compares them with the files on the disk. */
-export async function build(): Promise<Map<string, string>> {
-  const files = new Map<string, string>()
+export async function build(): Promise<Map<string, string | Buffer>> {
+  const files = new Map<string, string | Buffer>()
   const manifest = await makeManifest()
   const place = ({ tagName }: ElementDoc) => (order.indexOf(nameOf(tagName)) + 1) || Infinity
   const elements = elementsOf(manifest).sort((a, b) => place(a) - place(b) || a.tagName.localeCompare(b.tagName))
   const values = namedValues()
-  const examples = globSync('**/*.{html,js,css,json}', { cwd: join(root, 'examples') }).filter((path) => !path.startsWith('look/')).sort()
+  const examples = globSync('**/*.{html,js,css,json,svg}', { cwd: join(root, 'examples') }).filter((path) => !path.startsWith('look/')).sort()
   files.set('custom-elements.json', `${JSON.stringify(manifest, null, 2)}\n`)
 
   // The examples in docs/ are the same pages, but they find theme.css and ubc.js with no server of their own.
@@ -216,6 +216,7 @@ export async function build(): Promise<Map<string, string>> {
     const note = text.includes('src="/ui/ubc.js"') ? 'These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js.' : 'This address is for this folder only. In your app, write /ui/theme.css.'
     files.set(`docs/examples/${path}`, text.replaceAll('="/ui/', `="${dist}`).replace(/^( *)(?=<link rel="stylesheet" href="\.\.\/)/m, `$1<!-- ${note} -->\n$1`))
   }
+  for (const path of globSync('**/*.{png,jpg,webp}', { cwd: join(root, 'examples') })) if (!path.startsWith('look/')) files.set(`docs/examples/${path}`, readFileSync(join(root, 'examples', path)))
   for (const name of ['docs.css', 'docs.js']) files.set(`docs/${name}`, read(`pages/${name}`))
 
   const tags = Object.keys(extras).sort().map((tag) => `\`${tag}\``).join(', ')

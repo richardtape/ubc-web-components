@@ -544,3 +544,18 @@ test('a server can serve the built files from assetsDir, and ubc.js loads alone'
     server.close()
   }
 })
+
+test('an element that moves to the document of a frame keeps its look', async ({ page }) => {
+  await open(page, 'examples/app/smallest.html')
+  const look = await page.evaluate(async () => {
+    const frame = document.body.appendChild(document.createElement('iframe'))
+    const message = document.createElement('ubc-message')
+    message.textContent = 'Saved'
+    document.body.append(message)
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+    frame.contentDocument!.body.append(message)
+    const voice = message.shadowRoot!.querySelector('.voice')!
+    return { sheets: message.shadowRoot!.adoptedStyleSheets.length, position: frame.contentWindow!.getComputedStyle(voice).position }
+  })
+  expect(look).toEqual({ sheets: 1, position: 'absolute' })
+})
