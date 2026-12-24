@@ -11,7 +11,7 @@ type Drawn = HTMLElement & { source: string }
 /** The HTML that a look needs, exactly. */
 const numbered = (number: string, inside: string) => `<span class="ubc-equation"><span class="ubc-number"><span class="ubc-word" lang="en">Equation </span>${number}</span>${inside}</span>`
 const line = (math: string) => `<span class="ubc-scroll"><span class="ubc-line">${math}</span></span>`
-const x = line('<math display="block"><mrow><mtext>x</mtext></mrow></math>')
+const x = line('<math display="block"><semantics><mrow><mtext>x</mtext></mrow></semantics></math>')
 /** An `id` that we made has a mark, so a clone and a saved page know it as ours. */
 const made = (number: string) => ` id="equation-${number}" data-ubc-id="equation-${number}"`
 const f = (number: string, source = 'x', more = '') => `<ubc-formula block number="${number}"${more}>${source}</ubc-formula>`
@@ -34,7 +34,7 @@ test.describe('on a server', () => {
   test('formula writes the id, the number, the look and the HTML of an equation', async () => {
     expect(await formula('x', { block: true, number: '2.2', look: 'board' })).toBe(`<ubc-formula block="" number="2.2" look="board"${made('2.2')}>${numbered('2.2', x)}</ubc-formula>`)
     expect(await formula('x', { block: true })).toBe(`<ubc-formula block=""><span class="ubc-equation">${x}</span></ubc-formula>`)
-    expect(await formula('x')).toBe('<ubc-formula><math><mrow><mtext>x</mtext></mrow></math></ubc-formula>')
+    expect(await formula('x')).toBe('<ubc-formula><math><semantics><mrow><mtext>x</mtext></mrow></semantics></math></ubc-formula>')
     expect(said).toEqual([])
   })
 
@@ -55,7 +55,7 @@ test.describe('on a server', () => {
 
   test('a \\tag gives the same HTML and the same id, and the attribute wins', async () => {
     const tagged = await draw('formula', '!tagged 2.2', { block: true })
-    expect(tagged.html).toBe(numbered('2.2', line('<math><mi>t</mi></math>')))
+    expect(tagged.html).toBe(numbered('2.2', line('<math><semantics><mi>t</mi></semantics></math>')))
     expect(tagged.number).toBe('2.2')
     expect(await formula('!tagged 2.2', { block: true })).toBe(`<ubc-formula block=""${made('2.2')}>${tagged.html}</ubc-formula>`)
     expect(await draw('formula', '!tagged 9', { block: true, number: '2.2' })).toEqual(tagged)
@@ -89,7 +89,7 @@ test.describe('on a server', () => {
   test('a number or a look without block does nothing, and warns', async () => {
     expect(await formula('x', { number: '3.1', look: 'board' })).toBe(await formula('x'))
     expect(said).toEqual([expect.stringMatching(/has a number, but no block/), expect.stringMatching(/has a look, but no block/)])
-    expect((await draw('formula', '!tagged 2.2')).html).toBe('<math><mi>t</mi></math>')
+    expect((await draw('formula', '!tagged 2.2')).html).toBe('<math><semantics><mi>t</mi></semantics></math>')
   })
 
   test('a look is one of three names, in any case', async () => {
@@ -159,7 +159,7 @@ test('the browser makes the HTML of the server, and the element gets the id', as
   await allDrawn(page, 5)
   await expect.poll(() => ids(page)).toEqual(['equation-2.2', 'equation-2.3', 'equation-2.4', 'mine', null])
   const { html: wrong } = await draw('formula', '!bad', { block: true, number: '2.4' })
-  expect(await drawn(page)).toEqual([numbered('2.2', x), numbered('2.3', line('<math><mi>t</mi></math>')), wrong, numbered('2.5', x), `<span class="ubc-equation">${x}</span>`])
+  expect(await drawn(page)).toEqual([numbered('2.2', x), numbered('2.3', line('<math><semantics><mi>t</mi></semantics></math>')), wrong, numbered('2.5', x), `<span class="ubc-equation">${x}</span>`])
   expect(said).toEqual([])
 })
 

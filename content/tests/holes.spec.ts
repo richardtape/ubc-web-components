@@ -6,7 +6,7 @@ import { clean, cleanSource, notAllowed, problem } from '../src/safe.ts'
 const { diagram, draw, drawIn, formula, molecule }: typeof Content = await import(new URL('./dist/index.js', import.meta.url).href)
 test.beforeEach(({ browserName }) => { test.skip(browserName !== 'chromium', 'no page') })
 const nest = (open: string, close: string, count: number, inside = '<mi>x</mi>') => open.repeat(count) + inside + close.repeat(count)
-const math = (inside: string) => `<math>${inside}</math>`
+const math = (inside: string) => `<math>${inside.startsWith('<semantics>') ? inside : `<semantics>${inside}</semantics>`}</math>`
 const svg = (inside: string) => `<svg width="10" height="10">${inside}</svg>`
 
 const refused: Record<string, string[]> = {
@@ -44,7 +44,7 @@ for (const [what, all] of Object.entries(refused)) for (const html of all) test(
 
 test('maths is only spans and math, so it can stand in a paragraph', async () => {
   for (const html of ['<div>a</div>', '<svg width="1" height="1"><path d="M0 0"/></svg>', '<b>a</b>', '<ol><li>a</li></ol>']) expect((await draw('formula', `!raw ${html}`)).ok, html).toBe(false)
-  expect((await draw('formula', '!raw <span class="ubc-m-line"><math><mi>x</mi></math></span>')).ok).toBe(true)
+  expect((await draw('formula', '!raw <span class="ubc-m-line"><math><semantics><mi>x</mi></semantics></math></span>')).ok).toBe(true)
 })
 
 test('what common maths needs is allowed', () => {
