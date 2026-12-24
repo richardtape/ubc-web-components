@@ -1,6 +1,6 @@
 # Design: Steps
 
-> **Status: waiting for Rich's yes.** It changes Task 5 of `2026-12-22-running-a-class.md`. Where the two differ, this page wins.
+> **Status: Rich said yes on 2026-12-23.** It changes Task 5 of `2026-12-22-running-a-class.md`. Where the two differ, this page wins.
 > The drawings: https://claude.ai/artifact/LkAizNJc9f5wKz9Ukn2UVt
 
 ## What it is for
