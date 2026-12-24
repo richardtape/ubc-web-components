@@ -255,7 +255,7 @@ const costOf = (lines: string[]) => lines.reduce((sum, line) => {
 function checkLength(all: string, longest: number, isFence = false) {
   // The space before the site of a link stays.
   const line = all.replace(/ (?=\(\ue007)/g, '_').replace(/[\ue001-\ue007]/g, '')
-  const other = isFence ? line.search(/[^\t -~]/) : 0
+  const other = isFence ? line.search(/(?![\p{M}\p{Cf}])[^\t -~]/u) : 0
   if (other >= 0 && line.length > longest + 100 && / /.test(line.slice(Math.max(longest + 100, other)))) stop('word', `a line of ${line.length} letters has a space after the first ${longest}, and no new line`)
 }
 /** The places to break in long words. A long word of plain letters has none, because a <wbr> does not stand before a plain letter. */
