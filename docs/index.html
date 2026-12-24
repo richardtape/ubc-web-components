@@ -93,6 +93,7 @@ app.use('/ui', express.static(assetsDir))</code></pre>
 </ol>
 <pre><code>&lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
 &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;</code></pre>
+<p>Keep <code>type="module"</code>. Without it, the browser stops the script, and no element works.</p>
 <p>Now ordinary headings, buttons, forms and tables have the look, and the elements work. <a href="app.html">A whole app</a> has every file of a small class poll.</p>
 
 <h2 id="elements">Which element</h2>
@@ -108,6 +109,17 @@ app.use('/ui', express.static(assetsDir))</code></pre>
 <div><dt><a href="ubc-prose.html">ubc-prose</a></dt><dd>Long text that an AI or a person wrote in Markdown, made safe to show.</dd></div>
 </dl>
 <p>For other things, use ordinary HTML. <a href="look.html#html">Buttons, forms, tables and dialogs</a> already have the look.</p>
+
+<h2 id="extras">Elements that few pages need</h2>
+<p>An extra is an element with a script of its own. Write its tag, and <code>ubc.js</code> loads that script. The guide for AI agents, <code>EXTRAS.md</code>, lists the extras of this version.</p>
+<ul>
+<li>Serve the whole folder, because each script is in it.</li>
+<li>Set its data and add listeners at any time. The element keeps them until its script is there.</li>
+<li>Before you call a method, write <code>await customElements.whenDefined('…')</code>, with the tag. If the script does not load, that line waits for ever.</li>
+<li>When a tag is in the shadow root of an element of your own, load the script yourself. <code>ubc.js</code> does not look there.</li>
+<li>After an update, a browser can still have the old <code>ubc.js</code>. Then only the words inside a new extra show. Load the page again.</li>
+<li>To make an update sure, change the address: <code>ubc.js?v=2</code>. The scripts of the extras get the same ending.</li>
+</ul>
 
 <h2 id="colours">Your own colours</h2>
 <p>One value gives an app the colours of your department. <a href="themes.html">Your own colours</a> tells how, and shows four themes to copy.</p>

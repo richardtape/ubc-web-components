@@ -23,14 +23,16 @@ function coverOf(part: Element): number {
   return 0
 }
 
+// An extra has its own copy of this file, in the same page. So each copy gives ids of its own, and all copies share one list of notes.
+const own = Math.random().toString(36).slice(2, 8)
 let notes = 0
-/** The notes that an element here made. A copy of an element, as `cloneNode` makes it, has copies of its notes, and those are not in this set. */
-const made = new WeakSet<Element>()
+/** The notes that our elements made. A copy of an element, as `cloneNode` makes it, has copies of its notes, and those are not in this set. */
+const made: WeakSet<Element> = (globalThis as unknown as Record<symbol, WeakSet<Element>>)[Symbol.for('ubc-notes')] ??= new WeakSet()
 
 /** A note in the page, not in the shadow root: `aria-describedby` cannot point into a shadow root. */
 export function makeNote(tag: string, className = ''): HTMLElement {
   const note = document.createElement(tag)
-  note.id = `ubc-note-${++notes}`
+  note.id = `ubc-note-${own}-${++notes}`
   if (className) note.className = className
   made.add(note)
   return note

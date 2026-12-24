@@ -7,7 +7,7 @@ Web components for class apps at a university: a live poll, a weekly quiz, offic
 - There is no framework, no dependency and nothing to build.
 - Each page works on a phone, a laptop and a projector, in light and dark, and with a keyboard.
 
-The documentation is in `docs/`. An AI agent starts with [SKILL.md](SKILL.md), and [GUIDE.md](GUIDE.md) has a section for each element.
+The documentation is in `docs/`. An AI agent starts with [SKILL.md](SKILL.md), and [GUIDE.md](GUIDE.md) has a section for each element. [EXTRAS.md](EXTRAS.md) has the extras: elements that few pages need.
 
 ## Install and serve
 
@@ -25,7 +25,7 @@ import { assetsDir } from 'ubc-web-components'
 app.use('/ui', express.static(assetsDir))
 ```
 
-3. Put the stylesheet and the script in the `head` of each page, as the example does.
+3. Put the stylesheet and the script in the `head` of each page, as the example does. Keep `type="module"`: without it, no element works.
 
 ## An example
 
@@ -107,6 +107,10 @@ We test against WCAG 2.2 A and AA, and we do not claim conformance. No person ha
 ## Browsers
 
 Current Chrome, Edge, Firefox and Safari, and the two versions of Safari before it. The words that the elements add are in English in this version.
+
+## Make an element
+
+Your faculty can make an extra component. In the repository, `CREATING.md` has the steps.
 
 ## Not an official site
 

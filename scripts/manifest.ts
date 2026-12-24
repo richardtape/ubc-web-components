@@ -4,6 +4,7 @@
 import { globSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
+import { extras } from '../src/extras.ts'
 
 /** `fieldName` is the property of an attribute, and `attribute` is the attribute of a property. */
 export type Entry = { name: string; fieldName?: string; description?: string; type?: { text: string }; default?: string }
@@ -21,6 +22,11 @@ export type ElementDoc = {
 }
 export type Value = { name: string; default: string; description: string; layer: 'base' | 'shared' | 'element' | 'given' }
 type Module = { path: string; declarations: (Partial<ElementDoc> & { members?: Member[] })[] }
+
+/** A tag is a prefix, a hyphen and a name of one word. `ubc-` is for the elements that we adopted. Until then, an extra has the prefix of the faculty that made it. */
+export const tagShape = /^[a-z]+-[a-z]+$/
+/** The name of an element without its prefix. Its files have this name. */
+export const nameOf = (tagName: string): string => tagName.slice(tagName.indexOf('-') + 1)
 
 const root = join(import.meta.dirname, '..')
 const read = (file: string) => readFileSync(join(root, file), 'utf8')
@@ -42,12 +48,12 @@ export function namedValues(): Value[] {
     })
   const list = css.slice(0, css.indexOf('*/'))
   const parts = ([['shared', 'Layer 2:'], ['element', 'Layer 3:'], ['given', 'An element sets these']] as const).map(([layer, start]) => ({ layer, at: list.indexOf(start) }))
-  const listed = [...list.matchAll(/^\s*(--ubc-[\w-]+) \| (.+?) \| (.+)$/gm)]
+  const listed = [...list.matchAll(/^\s*(--[a-z]+-[\w-]+) \| (.+?) \| (.+)$/gm)]
     .map((match): Value => ({ name: match[1]!, default: match[2]!, description: match[3]!, layer: parts.findLast(({ at }) => at < match.index)!.layer }))
   return [...base, ...listed]
 }
 
-const valuesIn = (css: string) => [...css.matchAll(/var\(\s*(--ubc-[\w-]+)/g)].map((match) => match[1]!)
+const valuesIn = (css: string) => [...css.matchAll(/var\(\s*(--[a-z]+-[\w-]+)/g)].map((match) => match[1]!)
 
 /** The named values that an element uses: in its own styles, in the files that it imports, and in the rules of theme.css for it. */
 function valuesOf(tag: string, source: string, all: Value[]): Entry[] {
@@ -70,12 +76,6 @@ function spellOut(type: string, source: string): string {
   const lines = shape.replace(/\/\*[^]*?\*\/|\/\/.*/g, '').split('\n').slice(1, -1).map((line) => line.trim()).filter(Boolean)
   return `{ ${lines.map((line) => line.replace(/: (\w+(?:\[\])?)$/, (_, inner: string) => `: ${spellOut(inner, files.join('\n'))}`)).join('; ')} }${list}`
 }
-
-/** The scripts of a page, and the elements that each defines. */
-const scripts = ['ubc', 'prose'].map((name) => ({
-  path: `dist/${name}.js`,
-  elements: [...read(`src/${name === 'ubc' ? 'index' : name}.ts`).matchAll(/from '\.\/(elements\/[\w-]+\.ts)'/g)].map((match) => `src/${match[1]}`),
-}))
 
 /** The members of each class that a page can use. The analyser also gives private parts, and properties of other objects. */
 function publicMembers(ts: any, file: any): Set<string> {
@@ -124,15 +124,17 @@ export async function makeManifest() {
     }
     return element
   })
+  /** The script that defines an element: the core, or the one of an extra. */
+  const scriptOf = (tagName: string) => `dist/${extras[tagName] ?? 'ubc'}.js`
   return {
     schemaVersion: '1.0.0',
     readme: 'README.md',
-    // A page loads these files, and each defines its elements. An app imports nothing from them.
-    modules: scripts.map(({ path, elements: own }) => {
-      const declarations = elements.filter((_, i) => own.includes(paths[i]!))
+    // The page loads ubc.js, which defines most elements, and loads the script of an extra by itself. They export nothing to import.
+    modules: [...new Set(['dist/ubc.js', ...elements.map(({ tagName }) => scriptOf(tagName))])].map((path) => {
+      const own = elements.filter(({ tagName }) => scriptOf(tagName) === path)
       return {
-        kind: 'javascript-module', path, declarations,
-        exports: declarations.map(({ name, tagName }) => ({ kind: 'custom-element-definition', name: tagName, declaration: { name, module: path } })),
+        kind: 'javascript-module', path, declarations: own,
+        exports: own.map(({ name, tagName }) => ({ kind: 'custom-element-definition', name: tagName, declaration: { name, module: path } })),
       }
     }),
   }

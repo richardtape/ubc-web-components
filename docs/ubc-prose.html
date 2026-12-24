@@ -44,10 +44,6 @@
 <li>Do not use it for short answers from many people. Use <a href="ubc-cards.html">ubc-cards</a>.</li>
 <li>Do not use another Markdown package for the words of an AI or of a person. Many of them let HTML, pictures and links through.</li>
 </ul>
-<h2 id="script">Add its script</h2>
-<p>This element is in a file of its own. A page that uses it has one more line in its <code>head</code>.</p>
-<pre><code>&lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
-&lt;script type=&quot;module&quot; src=&quot;/ui/prose.js&quot;&gt;&lt;/script&gt;</code></pre>
 <h2 id="smallest">The server writes the text</h2>
 <p>Use this way for text that is complete. It works when the script does not load.</p>
 <ol>
@@ -69,7 +65,6 @@
   &lt;title&gt;Feedback on your essay, Writing course&lt;/title&gt;
   &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
   &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
-  &lt;script type=&quot;module&quot; src=&quot;/ui/prose.js&quot;&gt;&lt;/script&gt;
 &lt;/head&gt;
 &lt;body&gt;
   &lt;ubc-app name=&quot;Writing course&quot;&gt;
@@ -105,7 +100,6 @@
   &lt;title&gt;An answer, Climate course&lt;/title&gt;
   &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
   &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
-  &lt;script type=&quot;module&quot; src=&quot;/ui/prose.js&quot;&gt;&lt;/script&gt;
   &lt;script type=&quot;module&quot; src=&quot;from-markdown.js&quot;&gt;&lt;/script&gt;
 &lt;/head&gt;
 &lt;body&gt;
