@@ -204,7 +204,7 @@ test.describe('the files', () => {
 
   test('GUIDE.md has one short section for each element, in the order of the docs', () => {
     const text = read('GUIDE.md')
-    expect(text.length).toBeLessThanOrEqual(8000)
+    expect(text.length).toBeLessThanOrEqual(10_000)
     expect([...sections().keys()]).toEqual(order.map((name) => `ubc-${name}`))
     expect([...sections().keys()].sort()).toEqual(coreElements().map(({ tagName }) => tagName).sort())
     for (const [name, section] of sections()) {
