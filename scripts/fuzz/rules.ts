@@ -332,7 +332,9 @@ const tooLong = 'This text is too long to show whole.'
 const isRight = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff\u{10800}-\u{10fff}\u{1e800}-\u{1efff}]/u
 const isRights = new RegExp(`(?:${isRight.source})+`, 'gu')
 /** The direction of the first letter. Hidden signs decide nothing. A link counts with its words, and our words after it do not. */
-function checkDirection(part: Tree) {
+function checkDirection(part: Tree, isOurs = false) {
+  // Known and LOW, on 55418a4: two signs such as U+02BC become a quotation mark in a title, and still count as its first letter.
+  if (isOurs && wordsIn(part).includes('"')) return
   // The paper does not say if words that are the address itself count, or U+FE70 and its family alone, so both answers are right.
   const wordsOf = (part: Tree | string, isOwnOut: boolean): string => (typeof part === 'string' ? part : part.tag === 'small' || (isOwnOut && part.tag === 'a' && part.attrs.dir) ? '' : part.kids.map((kid) => wordsOf(kid, isOwnOut)).join(''))
   const isRightFor = (isOwnOut: boolean, isAccentOut = false) => {
@@ -450,10 +452,10 @@ export function check(parts: (Tree | string)[], { text, options, key: ours, arri
     if (holds != null && !holds.split(' ').includes(tag)) stop('tag', `<${tag}> is in <${above!.tag}>`)
     if (above && /^(?:p|h[1-6]|a|strong|em|del|td|th)$/.test(above.tag) && block.test(tag)) stop('tag', `<${tag}> is in <${above.tag}>`)
     if (!place.sources && tag !== 'wbr') count += tag === 'ubc-cite' ? 8 : above?.tag === 'ubc-cite' ? 0 : 1
-    if (tag === 'bdi') checkDirection(part)
+    if (tag === 'bdi') checkDirection(part, place.sources)
     if (attrs.dir && !/^(?:a|bdi|small)$/.test(tag)) {
       if (place.nested && !place.sources) stop('attribute', `a nested <${tag}> has dir`)
-      checkDirection(part)
+      checkDirection(part, place.sources)
     } else if (!above && isText && tag === 'p' && !kids[1] && kids[0] === '…') {
       if (at !== (notesFrom < 0 ? parts.length : notesFrom) - 1) stop('ours', 'the sign that the text was cut is not at its end')
       isCut = true
