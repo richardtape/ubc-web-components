@@ -39,7 +39,8 @@ const tags: Record<string, [html: string, plain: string]> = {
 const [supStart, supEnd, subStart, subEnd] = Object.keys(tags) as [string, string, string, string]
 const tagMarks = /[\u{1fffe}\u{1ffff}\u{2fffe}\u{2ffff}]/gu
 
-/** The words of a label, read by the code of Mermaid that reads them for the drawing. So `<br>`, `**` and `&lt;` mean the same in both. */
+/** The words of a label, read by the code of Mermaid that reads them for the drawing. So `<br>`, `**` and `&lt;` mean the same in both.
+ * That is true only when the renderer sets `markdownAlwaysOn: false`: the packages of states and entities turn it on by themselves. */
 function read(label: string, isMarkdown = false): string {
   const source = labelSource(label.replace(tagMarks, ''), { markdown: isMarkdown })
   const { lines } = layoutLabel(source.text, font, Infinity, noSizes, { markup: source.markup, inline: inlineSpans([], () => {}) })
@@ -75,6 +76,8 @@ const item = (words: string, number?: number) => (number === undefined ? `<li cl
 const listOf = (items: string[]) => (!items.length ? '' : items.some((each) => each.startsWith('<li value')) ? `<ol class="ubc-dia-list">${items.join('')}</ol>` : `<ul class="ubc-dia-list">${items.join('')}</ul>`)
 /** A sentence that ends in the words of the author has no second full stop. */
 const stop = (words: string) => (/[.!?…。！？؟]$/.test(words) ? words : `${words}.`)
+/** What a person wrote, after a colon, or nothing. */
+const after = (words: string) => (words ? `: ${stop(words)}` : '.')
 const listed = (all: string[]) => (all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')}, and ${all.at(-1)}`)
 const heading = (words: string, depth: number) => `<h${Math.min(4 + depth, 6)}>${words}</h${Math.min(4 + depth, 6)}>`
 
@@ -83,26 +86,49 @@ const marksOf = (classes: readonly string[]) => allMarks.filter((each) => classe
 const markWords = (classes: readonly string[]) => marksOf(classes).map(mark).join('')
 
 type Named = Box & { words: string }
-const number = (all: { id: string; words: string; classes: readonly string[] }[]): Named[] =>
-  all.map(({ id, words, classes }, i) => ({ id, name: toPlain(words), number: i + 1, marks: marksOf(classes), words: toHtml(words) }))
+const ordinals = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth']
+/** "Sam (the first of 2)", when two things have the same words. The drawing tells them apart by their place. */
+function distinct(all: string[]): string[] {
+  const totals = new Map<string, number>()
+  for (const each of all) totals.set(each, (totals.get(each) ?? 0) + 1)
+  const met = new Map<string, number>()
+  return all.map((each) => {
+    const total = totals.get(each)!
+    const at = met.get(each) ?? 0
+    met.set(each, at + 1)
+    return total === 1 ? each : `${each} (${ordinals[at] ? `the ${ordinals[at]}` : `number ${at + 1}`} of ${total})`
+  })
+}
+/** The words of groups or participants by their id. */
+const namesOf = (all: { id: string; words: string }[]) => {
+  const names = distinct(all.map(({ words }) => words))
+  return new Map(all.map(({ id }, i) => [id, names[i]!]))
+}
+const number = (all: { id: string; words: string; classes: readonly string[] }[]): Named[] => {
+  const names = distinct(all.map(({ words }) => toHtml(words)))
+  return all.map(({ id, words, classes }, i) => ({ id, name: toPlain(words), number: i + 1, marks: marksOf(classes), words: names[i]! }))
+}
 const start = (box: Named, current: string) => bold(box.words) + (box.id === current ? mark('you are here') : '') + box.marks.map(mark).join('')
 
 type Clause = { verb: string; rest: string }
 /** "goes to B, and to C": the same verb stands there once. */
 const sentenceOf = (clauses: Clause[]) => (!clauses.length ? 'nothing follows' : listed(clauses.map(({ verb, rest }, i) => (clauses[i - 1]?.verb === verb ? rest : `${verb} ${rest}`))))
+/** Words that cannot follow "if". */
+const noCase = /^(?:else|otherwise|then|when|while|until|unless|after|before|because|default|is|are|was|were|has|have)\b/i
+const withoutIf = (words: string) => words.replace(/^if\b\s*/i, '')
 /** The words on an arrow. "if yes" is only for a short answer to a question. */
 function answer(words: string, isQuestion: boolean): string {
   if (!words) return ''
-  return isQuestion && !/[,;:.()?]/.test(words.replace(/&#?\w+;/g, '')) ? ` ${/^if\b/i.test(words) ? '' : 'if '}${words}` : ` (${words})`
+  return isQuestion && !/[,;:.()?]/.test(words.replace(/&#?\w+;/g, '')) && !noCase.test(words) ? ` if ${withoutIf(words)}` : ` (${words})`
 }
 
 /** Groups with their own things, and groups in them. `parent` is empty for a group on the outside. */
-type Group = { id: string; words: string; parent: string | undefined; before: string; items: string[]; isEmptyGood?: boolean }
+type Group = { id: string; words: string; parent: string | undefined; before: string; items: string[]; isEmptyGood?: boolean; isPart?: boolean }
 function inGroups(groups: Group[], outside: string[]): string {
   const under = (parent: string | undefined, depth: number): string => groups.filter((each) => each.parent === parent).map((group) => {
     const inside = under(group.id, depth + 1)
     const isEmpty = !inside && !group.items.length && !group.isEmptyGood
-    const place = depth > 2 ? groups.find(({ id }) => id === parent)?.words : ''
+    const place = depth > 2 && !group.isPart ? groups.find(({ id }) => id === parent)?.words : ''
     return heading(group.words + (place && `, in ${place}`), depth) + group.before + (isEmpty ? '<p>Nothing is in this group.</p>' : '') + listOf(group.items) + inside
   }).join('')
   return under(undefined, 0) + (groups.length && outside.length ? heading('Outside the groups', 0) : '') + listOf(outside)
@@ -126,7 +152,8 @@ function flowBoxes(model: Flow): Named[] {
   return number(model.vertices.filter(({ id }) => !groups.has(id)).map((each) => {
     const words = read(each.text, each.labelType === 'markdown')
     const sign = each.type && Object.hasOwn(signs, each.type) ? signs[each.type] : undefined
-    return { id: each.id, words: sign && (!words || each.text === each.id) ? sign : words || 'A box with no words', classes: each.classes }
+    const both = sign && `${words} (${sign[0]!.toLowerCase()}${sign.slice(1)})`
+    return { id: each.id, words: sign && (!words || each.text === each.id) ? sign : both || words || 'A box with no words', classes: each.classes }
   }))
 }
 
@@ -154,7 +181,7 @@ function flowWords(model: Flow, current: string): string {
   const boxes = flowBoxes(model)
   const byId = new Map(boxes.map((each) => [each.id, each]))
   const vertices = new Map(model.vertices.map((each) => [each.id, each]))
-  const groups = new Map(model.subgraphs.map((each) => [each.id, html(each.title, each.labelType === 'markdown') || noGroupName]))
+  const groups = namesOf(model.subgraphs.map((each) => ({ id: each.id, words: html(each.title, each.labelType === 'markdown') || noGroupName })))
   const target = (id: string, from: string) => {
     const box = byId.get(id)
     return id === from ? 'itself' : box ? box.words + ref(box.number) : `the group ${groups.get(id) ?? missing('an arrow to something that is not there')}`
@@ -222,7 +249,7 @@ function* messagesIn(statements: readonly Statement[]): Generator<Message> {
 }
 
 function sequenceWords(model: Sequence): string {
-  const people = new Map(model.participants.map((each) => [each.id, html(each.label) || 'Somebody with no name']))
+  const people = namesOf(model.participants.map((each) => ({ id: each.id, words: html(each.label) || 'Somebody with no name' })))
   const name = (id: string) => bold(people.get(id) ?? toHtml(read(id)))
   const taking = (box: number | undefined) => model.participants.filter((each) => each.box === box).map((each) => {
     const kind = Object.hasOwn(kinds, each.kind) ? kinds[each.kind]! : missing('a kind of participant')
@@ -241,7 +268,7 @@ function sequenceWords(model: Sequence): string {
   let step = 1
   const say = (statements: readonly Statement[]): string => listOf(statements.flatMap((each) => {
     if (each.kind === 'message') return message(each)
-    if (each.kind === 'note') return item(`Note on ${listed(each.participants.map(name)).replace(', and ', ' and ')}: ${stop(html(each.text))}`)
+    if (each.kind === 'note') return item(`Note on ${listed(each.participants.map(name)).replace(', and ', ' and ')}${after(html(each.text))}`)
     if (each.kind === 'activation') return item(`${name(each.participant)} ${each.active ? 'starts' : 'stops'} work.`)
     if (each.kind === 'rect') return item(`In a coloured area:${say(each.statements) || ' nothing.'}`)
     if (each.kind === 'fragment') return fragment(each)
@@ -256,27 +283,31 @@ function sequenceWords(model: Sequence): string {
     const circles = each.central && { to: [each.to], from: [each.from], both: [each.from, each.to] }[each.central]
     const looks = [look, circles && `with a circle at ${circles.map(name).join(' and at ')}`].filter(Boolean).join(', ')
     const text = html(each.text)
-    const words = `${name(from)} to ${from === to ? 'itself' : name(to)}${isBoth ? ' and back' : ''}${looks && ` (${looks})`}${text ? `: ${stop(text)}` : '.'}`
+    const words = `${name(from)} to ${from === to ? 'itself' : name(to)}${isBoth ? ' and back' : ''}${looks && ` (${looks})`}${after(text)}`
     const isPlain = Number.isInteger(next) && next >= 0 && next <= 9999
     const items = [isPlain ? item(words, next) : item(`Message ${next}: ${words}`)]
     next = Math.round((next + step) * 100) / 100
     for (const one of model.participants) if (one.createdBy === each.ast) items.push(item(`${name(one.id)} joins here.`))
     if (each.activation === 'deactivate') items.push(item(`${name(each.from)} stops work.`))
-    for (const id of [...(each.activation === 'activate' ? [each.to] : []), ...(circles || [])]) items.push(item(`${name(id)} starts work.`))
+    // Mermaid also starts work for a circle, inside its layout, but the source does not say it and the drawing does not show it.
+    if (each.activation === 'activate') items.push(item(`${name(each.to)} starts work.`))
     for (const one of model.participants) if (one.destroyedBy === each.ast) items.push(item(`${name(one.id)} leaves here.`))
     return items
   }
   const fragment = ({ fragment: kind, sections }: Extract<Statement, { kind: 'fragment' }>): string[] => sections.map(({ label, statements }, i) => {
     const words = html(label)
-    const after = words && `, ${words}`
-    const when = words && (/^if\b/i.test(words) ? words.slice(2).trim() : words)
+    const more = words && `, ${words}`
+    const isCase = noCase.test(words)
+    const when = withoutIf(words)
+    /** "If ok", or "In this case, is sick". */
+    const given = (yes: string, no: string, none: string) => (!when ? none : isCase ? `${no}, ${when}` : `${yes} ${when}`)
     let begin: string
-    if (kind === 'loop') begin = `Repeat${after}`
-    else if (kind === 'alt') begin = i ? `Otherwise${after}` : when ? `If ${when}` : 'In one case'
-    else if (kind === 'opt') begin = when ? `Only if ${when}` : 'Only in some cases'
-    else if (kind === 'par' || kind === 'par_over') begin = `${i ? 'And at' : 'At'} the same time${after}`
-    else if (kind === 'critical') begin = i ? `But ${when ? `if ${when}` : 'in another case'}` : `This must happen${after}`
-    else if (kind === 'break') begin = `${when ? `If ${when}` : 'In some cases'}, this happens and then it stops`
+    if (kind === 'loop') begin = `Repeat${more}`
+    else if (kind === 'alt') begin = i ? `Otherwise${more}` : given('If', 'In this case', 'In one case')
+    else if (kind === 'opt') begin = given('Only if', 'Only in this case', 'Only in some cases')
+    else if (kind === 'par' || kind === 'par_over') begin = `${i ? 'And at' : 'At'} the same time${more}`
+    else if (kind === 'critical') begin = i ? given('But if', 'But in this case', 'But in another case') : `This must happen${more}`
+    else if (kind === 'break') begin = `${given('If', 'In this case', 'In some cases')}, this happens and then it stops`
     else return missing('a kind of frame')
     return item(`${begin}:${say(statements) || ' nothing.'}`)
   })
@@ -296,7 +327,7 @@ function stateWords(model: State, current: string): string {
   for (const { kind } of model.states) if (!/^(?:plain|choice|fork|join|start|end|composite)$/.test(kind)) missing(kind === 'embed' ? 'a diagram in a box' : 'a kind of state')
   const boxes = new Map(stateBoxes(model).map((each) => [each.id, each]))
   const states = new Map(model.states.map((each) => [each.id, each]))
-  const groupNames = new Map(model.states.filter(({ kind }) => kind === 'composite').map((each) => [each.id, toHtml(stateName(each))]))
+  const groupNames = namesOf(model.states.filter(({ kind }) => kind === 'composite').map((each) => ({ id: each.id, words: toHtml(stateName(each)) })))
   const parts = new Map<string, number>()
   for (const { id, parent } of model.regions) {
     const count = (parts.get(parent) ?? 0) + 1
@@ -316,7 +347,7 @@ function stateWords(model: State, current: string): string {
     clauses.get(from)?.push(clause) ?? clauses.set(from, [clause])
     nameOf(from)
   }
-  const notesOf = (id: string) => model.notes.filter((each) => each.target === id).map((each) => item(`Note on ${nameOf(id)}: ${stop(html(each.text))}`))
+  const notesOf = (id: string) => model.notes.filter((each) => each.target === id).map((each) => item(`Note on ${nameOf(id)}${after(html(each.text))}`))
   for (const { target } of model.notes) nameOf(target)
 
   // The start stands first, also when Mermaid met another state before it.
@@ -341,7 +372,7 @@ function stateWords(model: State, current: string): string {
       before: (own ? `<p>The group ${bold(groupNames.get(each.id)!)}: ${sentenceOf(own)}.</p>` : '') + (count ? `<p>It has ${count} ${count > 1 ? 'parts, at the same time' : 'part'}.</p>` : ''),
     }
   })
-  for (const { id, parent } of model.regions) groups.push({ id, words: groupNames.get(id)!.replace('part', 'Part'), parent, before: '', items: itemsOf(id) })
+  for (const { id, parent } of model.regions) groups.push({ id, words: groupNames.get(id)!.replace('part', 'Part'), parent, before: '', items: itemsOf(id), isPart: true })
   return titleOf(model) + inGroups(groups, itemsOf(undefined))
 }
 
@@ -357,6 +388,9 @@ const classBoxes = (model: Class) => number(model.classes.map((each) => ({
 
 function memberWords(each: Member): string {
   const notes = [visibilities[each.visibility] ?? missing('a kind of member'), classifiers[each.classifier] ?? missing('a kind of member')].filter(Boolean).join(', ')
+  // A whole method can be one markdown string, with its brackets and its type inside the ticks.
+  const whole = each.kind === 'method' && /^"`([^`]*)`"$/.exec(`${each.name}(${each.parameters})${each.returnType}`)
+  if (whole) return toHtml(read(parseGenericTypes(whole[1]!, REFERENCES), true)) + (notes && ` (${notes})`)
   const type = generic(each.returnType)
   return toHtml(generic(each.name) + (each.kind === 'method' ? `(${generic(each.parameters)})${type && `: ${type}`}` : '')) + (notes && ` (${notes})`)
 }
@@ -371,7 +405,7 @@ function classWords(model: Class, current: string): string {
   })
   const notes = (parent: string | undefined) => model.notes.filter((each) => each.parent === parent).map((each) => {
     const box = each.class === undefined ? undefined : boxes.get(each.class)
-    return item(`Note${each.class === undefined ? '' : ` on ${box ? box.words + ref(box.number) : html(each.class)}`}: ${stop(toHtml(inTicks(each.text, each.markdown)))}`)
+    return item(`Note${each.class === undefined ? '' : ` on ${box ? box.words + ref(box.number) : html(each.class)}`}${after(toHtml(inTicks(each.text, each.markdown)))}`)
   })
   const relations = model.relations.map((each) => item(relationWords(model, boxes, each)))
   const links = [...relations, ...notes(undefined)]
@@ -385,13 +419,14 @@ function relationWords(model: Class, boxes: Map<string, Named>, { start: a, end:
   type End = typeof a
   const offers = (end: End, other: End) => (end.type === 'lollipop' && other.type === 'none' ? model.interfaces.find(({ id }) => id === end.id) : undefined)
   const text = label === undefined ? '' : html(label)
+  // Mermaid does not draw the word "none" at an end.
+  const manyOf = (end: End) => (end.multiplicity === undefined || end.multiplicity === 'none' ? '' : html(end.multiplicity))
   const name = (end: End) => {
     const box = boxes.get(end.id) ?? missing('a link to something that is not there')
-    // Mermaid does not draw the word "none" at an end.
-    const many = end.multiplicity === undefined || end.multiplicity === 'none' ? '' : html(end.multiplicity)
+    const many = manyOf(end)
     return `${many && `${many} `}${box.words}${ref(box.number)}`
   }
-  const isDotted = line === 'dotted'
+  const isDotted = line === 'dotted' || (line !== 'solid' && missing('a kind of line'))
   let isSaid = false
   /** The sign at `end` says what the other one is to it. */
   const say = (end: End, other: End): string[] => {
@@ -406,13 +441,16 @@ function relationWords(model: Class, boxes: Map<string, Named>, { start: a, end:
   const dots = isDotted ? ' by a dotted line' : ''
   let words: string
   const [first, second] = [offers(a, b), offers(b, a)]
-  if (first || second) words = `${name(first ? b : a)} offers the interface ${html((first ?? second)!.label)}${dots && `,${dots}`}`
+  if (first || second) {
+    const many = manyOf(first ? a : b)
+    words = `${name(first ? b : a)} offers ${many && `${many} of `}the interface ${html((first ?? second)!.label)}${dots && `,${dots}`}`
+  }
   else if (a.type === 'none' && b.type === 'none') words = `${name(a)} is linked${dots} to ${name(b)}`
   else {
     words = [...say(a, b), ...say(b, a)].join(', and ')
     if (dots && !isSaid) words += `,${dots}`
   }
-  return words + (text ? `: ${stop(text)}` : '.')
+  return words + after(text)
 }
 
 // ---- Entity relationship
@@ -427,8 +465,10 @@ const erBoxes = (model: Er) => number(model.entities.map((each) => ({
 function erWords(model: Er, current: string): string {
   const boxes = erBoxes(model)
   const byName = new Map(boxes.map((each) => [each.id, each]))
-  const titles = new Map(model.subgraphs.map((each) => [each.name, toHtml(inTicks(each.title, each.titleMarkdown)) || noGroupName]))
-  // A name can open two groups. Mermaid puts a thing in the first group that names it, and never makes a circle.
+  const titles = namesOf(model.subgraphs.map((each) => ({ id: each.id, words: toHtml(inTicks(each.title, each.titleMarkdown)) || noGroupName })))
+  // A name can open two groups. A link goes to the last one.
+  const groupIds = new Map(model.subgraphs.map((each) => [each.name, each.id]))
+  // Mermaid puts a thing in the first group that names it, and never makes a circle.
   const parents = new Map<string, string>()
   const isInside = (id: string, of: string) => {
     for (let at: string | undefined = of; at !== undefined; at = parents.get(at)) if (at === id) return true
@@ -452,44 +492,46 @@ function erWords(model: Er, current: string): string {
   const amount = (cardinality: string) => (Object.hasOwn(amounts, cardinality) ? amounts[cardinality]! : missing('a kind of end'))
   const name = (id: string) => {
     const box = byName.get(id)
-    return box ? box.words + ref(box.number) : `group ${titles.get(id) ?? missing('a link to something that is not there')}`
+    return box ? box.words + ref(box.number) : `group ${titles.get(groupIds.get(id) ?? '') ?? missing('a link to something that is not there')}`
   }
   const links = model.relationships.map(({ from, to, label, labelMarkdown, identifying }) => {
     const first = amount(from.cardinality)
     return item(`${first[0]!.toUpperCase()}${first.slice(1)} ${name(from.name)} ${toHtml(inTicks(label, labelMarkdown)) || 'is linked to'} ${amount(to.cardinality)} ${name(to.name)}${identifying ? '' : ', by a dotted line'}.`)
   })
   const groups = model.subgraphs.map((each) => ({
-    id: each.id, words: (toHtml(inTicks(each.title, each.titleMarkdown)) || noGroupName) + markWords(each.classes), parent: parents.get(each.id), before: '', items: itemsOf(each.id),
+    id: each.id, words: titles.get(each.id)! + markWords(each.classes), parent: parents.get(each.id), before: '', items: itemsOf(each.id),
   }))
   return titleOf(model) + inGroups(groups, itemsOf(undefined)) + (groups.length && links.length ? heading('Links', 0) : '') + listOf(links)
 }
 
 // ---- What the renderer calls. `model` is `(await mermaid.prepare(source)).parse.model`, and it is never changed.
 
-/** The boxes with a number, in the order of the model, from 1. Not the start or the end of states, and not a group. A sequence has none: Mermaid numbers its messages. */
-export function boxesOf(type: Type, model: unknown): Box[] {
-  const all = type === 'flowchart' ? flowBoxes(model as Flow) : type === 'state' ? stateBoxes(model as State) : type === 'class' ? classBoxes(model as Class) : type === 'er' ? erBoxes(model as Er) : []
-  return all.map(({ id, name, number, marks }) => ({ id, name, number, marks }))
+type Reader = { name: string; one: string; many: string; boxes: (model: any) => Named[]; words: (model: any, current: string) => string }
+const readers: Record<Type, Reader> = {
+  flowchart: { name: 'Flowchart', one: 'box', many: 'boxes', boxes: flowBoxes, words: flowWords },
+  sequence: { name: 'Sequence diagram', one: 'message', many: 'messages', boxes: () => [], words: sequenceWords },
+  state: { name: 'State diagram', one: 'state', many: 'states', boxes: stateBoxes, words: stateWords },
+  class: { name: 'Class diagram', one: 'class', many: 'classes', boxes: classBoxes, words: classWords },
+  er: { name: 'Entity relationship diagram', one: 'entity', many: 'entities', boxes: erBoxes, words: erWords },
 }
+
+/** The boxes with a number, in the order of the model, from 1. Not the start or the end of states, and not a group. A sequence has none: Mermaid numbers its messages.
+ * `id` is what the author wrote, also for an entity: `CUSTOMER`, where the model has `n:CUSTOMER`. */
+export const boxesOf = (type: Type, model: unknown): Box[] => readers[type].boxes(model).map(({ id, name, number, marks }) => ({ id, name, number, marks }))
 
 /** The list in words, or what has no form in words. Then the reader gets the source and not a list with a hole. */
 export function wordsOf(type: Type, model: unknown, { current }: { current: string }): { html: string } | { missing: string } {
   try {
-    return { html: type === 'flowchart' ? flowWords(model as Flow, current) : type === 'sequence' ? sequenceWords(model as Sequence) : type === 'state' ? stateWords(model as State, current)
-      : type === 'class' ? classWords(model as Class, current) : type === 'er' ? erWords(model as Er, current) : missing('a kind of diagram') }
+    return { html: readers[type].words(model, current) }
   } catch (error) {
     if (error instanceof Missing) return { missing: error.message }
     throw error
   }
 }
 
-const counted: Record<Type, [name: string, one: string, many: string]> = {
-  flowchart: ['Flowchart', 'box', 'boxes'], sequence: ['Sequence diagram', 'message', 'messages'], state: ['State diagram', 'state', 'states'],
-  class: ['Class diagram', 'class', 'classes'], er: ['Entity relationship diagram', 'entity', 'entities'],
-}
 /** A name for a diagram that has none: "Flowchart, 6 boxes". */
 export function madeNameOf(type: Type, model: unknown): string {
-  const [name, one, many] = counted[type]
+  const { name, one, many } = readers[type]
   const count = type === 'sequence' ? [...messagesIn((model as Sequence).statements)].length : boxesOf(type, model).length
   return `${name}, ${count} ${count === 1 ? one : many}`
 }
