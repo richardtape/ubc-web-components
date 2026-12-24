@@ -1,8 +1,9 @@
-import { UbcAnswer, setProblem } from '../answer.ts'
+import { UbcAnswer, makeNote, setProblem } from '../answer.ts'
 import { setText, type Setting } from '../base.ts'
 import { languageOf, setLanguage } from '../language.ts'
 
 const kinds = ['one', 'many', 'rating']
+const layouts = ['tiles', 'days', 'sheet']
 const results = ['right', 'partly', 'wrong']
 
 /** The words for a mark that has none: of the whole question, of a choice that the person chose, and of one that they did not. */
@@ -10,6 +11,19 @@ const words: Record<string, [string, string, string]> = {
   right: ['Right.', 'You chose this. It is right.', 'Right, and you did not choose it.'],
   partly: ['Partly right.', 'You chose this. It is partly right.', 'Partly right, and you did not choose it.'],
   wrong: ['Not right.', 'You chose this. It is not right.', 'Not right, and you did not choose it.'],
+}
+
+/** Writes an attribute only when it is new. */
+const put = (part: Element, name: string, value: string) => { if (part.getAttribute(name) !== value) part.setAttribute(name, value) }
+
+/** What a choice posts. It is the same when the app writes the choice again. */
+const keyOf = (input: HTMLInputElement) => `${input.name}\n${input.value}`
+
+/** The words of a choice, with no `<small>`. */
+function wordsOf(input: HTMLInputElement): string {
+  const label = input.labels?.[0]?.cloneNode(true) as Element | undefined
+  label?.querySelectorAll('small').forEach((small) => small.remove())
+  return label?.textContent!.replace(/\s+/g, ' ').trim() ?? ''
 }
 
 /**
@@ -26,6 +40,15 @@ const words: Record<string, [string, string, string]> = {
  * To group the choices, such as times by day, put a fieldset with its own legend around each group, inside the first one.
  * For a choice that is not available, put `disabled` on its input, and say why in `<small>` in its label. For a group,
  * put `disabled` on its fieldset, and say why in its legend.
+ *
+ * **Times to book, and other choices in groups.** `layout` shows the groups in one of three ways. It needs the groups:
+ * a fieldset with a legend around each day, inside the first fieldset. With no groups it warns. The HTML is the same for
+ * each layout, and with no script the form works in each one.
+ * - `tiles`: each day is open, in small tiles. Try this one first, because people can compare the days.
+ * - `days`: one line for each day. A press opens its times and closes the other day. Use it for very many times. At first
+ *   the day with the chosen time is open, or the first day with a free time. The line says what is chosen in its day. A
+ *   day opens by itself when the person must see something in it. A day with nothing to choose has no button, and is open.
+ * - `sheet`: one line for each time. Use it when each time has its own place, person or number of places.
  *
  * In a rating, put the words of an end in `<small>` in its label: `<label><input …> 1 <small>Not sure</small></label>`.
  *
@@ -49,16 +72,18 @@ const words: Record<string, [string, string, string]> = {
  * @attr {string} name - The name that the form posts. Give each input the same name. If one is different, the element changes it and warns.
  * @attr {"one" | "many" | "rating"} kind - `one` and `rating` need radio buttons, and `many` needs checkboxes. A rating has at most ten numbers, on one line. The default is `one`.
  * @attr {boolean} required - The form needs an answer. For `many`, that is at least one.
+ * @attr {"tiles" | "days" | "sheet"} layout - How to show choices in groups, such as times by day. It needs a fieldset with a legend around each group. It is not for a rating.
  * @slot - A fieldset with a legend, and one `<label><input> words</label>` for each choice.
  */
 export class UbcChoice extends UbcAnswer {
   static tag = 'ubc-choice'
-  static observedAttributes = ['name', 'kind', 'required']
+  static observedAttributes = ['name', 'kind', 'required', 'layout']
   static switches = ['required']
   // The settings, as properties. `define` makes them from the attributes.
   declare name: Setting
   declare kind: 'one' | 'many' | 'rating' | null | undefined
   declare required: boolean | null | undefined
+  declare layout: 'tiles' | 'days' | 'sheet' | null | undefined
   static styles = ':host { display: block; position: relative }'
   /** The inputs that this element made required. */
   #required = new WeakSet<HTMLInputElement>()
@@ -69,6 +94,10 @@ export class UbcChoice extends UbcAnswer {
   /** The page is open, so a new result is news. */
   #isOpen = false
   #hasFocus = false
+  /** The choices that are chosen, by `keyOf`, in the order in which the person chose them. */
+  #chosen: string[] = []
+  /** The open days, and what is in them. So a day stays open when the app writes it again. Before the first drawing of days, there is none. */
+  #open: Set<unknown> | undefined
 
   constructor() {
     super()
@@ -80,6 +109,24 @@ export class UbcChoice extends UbcAnswer {
     this.addEventListener('focusout', ({ target }) => queueMicrotask(() => {
       if ((target as Element).isConnected && !(target as Element).matches(':disabled')) this.#hasFocus = false
     }))
+    this.addEventListener('click', ({ target }) => {
+      const button = (target as Element).closest<HTMLElement>('.ubc-open')
+      if (button) this.#press(button)
+    })
+    // While a radio button in a closed day is chosen, Safari finds no radio button for the Tab key.
+    this.addEventListener('keydown', (event) => {
+      const button = event.target as Element
+      if (event.key !== 'Tab' || event.shiftKey || !button.matches('.ubc-open') || !this.controls().some((input) => input.checked && !input.checkVisibility())) return
+      const next = button.parentElement!.querySelector<HTMLElement>('input:enabled')
+      if (!next?.checkVisibility()) return
+      event.preventDefault()
+      next.focus()
+    })
+    // The browser moves the focus to a wrong choice after this event, but only to one that a person can see.
+    this.addEventListener('invalid', ({ target }) => {
+      if ([target as HTMLInputElement, ...this.controls()].some((input) => !input.validity.valid && input.checkVisibility())) return
+      this.#show((target as Element).closest('fieldset'))
+    }, true)
   }
 
   connectedCallback(): void {
@@ -116,7 +163,83 @@ export class UbcChoice extends UbcAnswer {
       } else if (!need && this.#required.delete(input)) input.required = false
     }
     this.#checkMarks(inputs)
+    this.#checkLayout(inputs)
     this.refresh()
+  }
+
+  protected override refresh(): void {
+    const inputs = this.controls()
+    const before = this.#chosen
+    const now = inputs.filter((input) => input.checked)
+    const keys = now.map(keyOf)
+    this.#chosen = [...new Set([...before.filter((key) => keys.includes(key)), ...keys])]
+    super.refresh()
+    this.#drawDays(inputs, now.find((input) => !before.includes(keyOf(input))))
+  }
+
+  #checkLayout(inputs: HTMLInputElement[]): void {
+    const layout = this.getAttribute('layout')
+    if (layout === null) return
+    if (!layouts.includes(layout)) this.warn(`has layout="${layout}". Write tiles, days or sheet.`)
+    else if (this.#kind === 'rating') this.warn('has a layout, but a rating has none. Remove layout.')
+    else if (inputs.length && !this.#groups.length) this.warn(`has layout="${layout}", but its choices are not in groups. Put a <fieldset> with a <legend> around each day, inside the first <fieldset>.`)
+  }
+
+  /** The groups inside the question, such as days. A group inside a group is a part of it. */
+  get #groups(): HTMLFieldSetElement[] {
+    const question = this.querySelector('fieldset')
+    return [...question?.querySelectorAll('fieldset') ?? []].filter((group) => group.parentElement!.closest('fieldset') === question && group.querySelector(':scope > legend'))
+  }
+
+  /**
+   * Draws the button of each day, and opens the day of a choice that is new. A day with nothing to choose has no button,
+   * so it stays open. A day with the focus in it stays open too, or the focus is lost.
+   */
+  #drawDays(inputs: HTMLInputElement[], fresh: HTMLInputElement | undefined): void {
+    const { focused } = this
+    const inside = (day: Element) => inputs.filter((input) => day.contains(input))
+    const isDays = this.getAttribute('layout') === 'days' && this.#kind !== 'rating'
+    const days = isDays ? this.#groups.filter((day) => inside(day).some((input) => !input.matches(':disabled'))) : []
+    for (const button of this.querySelectorAll('.ubc-open')) if (!days.includes(button.parentElement as HTMLFieldSetElement)) button.remove()
+
+    const isOpen = (day: Element) => [day, ...inside(day).map(keyOf)].some((each) => this.#open?.has(each))
+    let open = days.filter((day) => day.contains(fresh ?? null))
+    if (!open.length) open = days.filter(isOpen)
+    // The first drawing, or the app replaced the open day with other times.
+    if (!open.length && this.#open?.size !== 0) open = [days.find((day) => inside(day).some((input) => input.checked)) ?? days[0]!]
+
+    for (const day of days) {
+      const legend = day.querySelector(':scope > legend')!
+      let button = day.querySelector(':scope > .ubc-open')
+      if (!button) {
+        button = makeNote('button', 'ubc-open')
+        button.setAttribute('type', 'button')
+      }
+      if (legend.nextElementSibling !== button) legend.after(button)
+      if (day.contains(focused) && focused !== button && !open.includes(day)) open.push(day)
+      // A copy of an element has copies of these ids. Its buttons are new, so its legends get new ones too.
+      if (/^(ubc-of-|$)/.test(legend.id)) put(legend, 'id', `ubc-of-${button.id}`)
+      put(button, 'aria-labelledby', `${legend.id} ${button.id}`)
+      put(button, 'aria-expanded', String(open.includes(day)))
+      const words = inside(day).filter((input) => input.checked).map(wordsOf).join(', ')
+      if (button.textContent !== (words && `Chosen: ${words}`))
+        button.replaceChildren(...words ? [Object.assign(document.createElement('span'), { lang: 'en', textContent: 'Chosen:' }), ` ${words}`] : [])
+    }
+    this.#open = days.length ? new Set(open.flatMap((day) => [day, ...inside(day).map(keyOf)])) : undefined
+  }
+
+  #show(day: Element | null): void {
+    this.#open = new Set(day ? [day] : [])
+    this.refresh()
+  }
+
+  /** A day above can close, so the page scrolls by the same amount. The pressed line stays under the finger. */
+  #press(button: HTMLElement): void {
+    const top = () => button.getBoundingClientRect().top
+    const before = top()
+    button.focus({ preventScroll: true }) // Safari does not do it, and the day with the focus stays open
+    this.#show(button.ariaExpanded === 'true' ? null : button.parentElement)
+    for (let part = button.parentElement; part; part = part.parentElement) part.scrollBy({ top: top() - before, behavior: 'instant' })
   }
 
   get #kind(): string {
