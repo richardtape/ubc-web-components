@@ -1,0 +1,36 @@
+{
+  "name": "ubc-web-components-content",
+  "version": "0.1.0",
+  "description": "Maths, molecules and diagrams for a class app that uses UBC Web Components.",
+  "license": "MIT",
+  "homepage": "https://github.com/richardtape/ubc-web-components",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/richardtape/ubc-web-components.git",
+    "directory": "content"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node scripts/build.ts",
+    "types": "tsc -p .",
+    "test": "tsc -p . && playwright test -c ."
+  },
+  "devDependencies": {
+    "@fontsource/stix-two-math": "5.3.1",
+    "temml": "0.14.1"
+  }
+}

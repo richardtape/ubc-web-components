@@ -1,0 +1,165 @@
+import { expect, test } from '@playwright/test'
+import { clean, cleanSource, escape, limits, notAllowed, problem } from '../src/safe.ts'
+
+// These need no page, so they run once.
+test.beforeEach(({ browserName }) => { test.skip(browserName !== 'chromium', 'no page') })
+
+const tower = 'a' + ('\u0301'.repeat(8) + '\u0489').repeat(40)
+
+test.describe('escape', () => {
+  test('makes words of every character that HTML reads', () => {
+    expect(escape(`<img src=x onerror="a('b')">&amp;`)).toBe('&lt;img src=x onerror=&quot;a(&#39;b&#39;)&quot;&gt;&amp;amp;')
+  })
+})
+
+test.describe('notAllowed', () => {
+  const good = [
+    '<math class="tml-display" display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mfrac><mn>1</mn><mi>x</mi></mfrac></math>',
+    '<svg viewBox="0 0 10 10" xmlns="http://www.w3.org/2000/svg"><defs><marker id="m1"><path d="M0 0L1 1"/></marker></defs><path fill="var(--ubc-diagram-box, #fff)" marker-end="url(#m1)" d="M0,0"/><text>a &lt; b</text></svg>',
+    '<ol class="ubc-list"><li>Ask: goes to <b>Answer</b>.</li></ol><br><p lang="en">Words with http://example.org in them.</p>',
+    '<div role="img" aria-label="See https://ubc.ca/x">1 &amp; 2 &#39;</div>',
+  ]
+  for (const html of good) test(`accepts ${html.slice(0, 40)}`, () => { expect(notAllowed(html)).toEqual([]) })
+
+  const bad: Record<string, string> = {
+    'a style attribute': '<p style="color:red">a</p>',
+    'a style attribute in capitals': '<p STYLE="color:red">a</p>',
+    'a style tag': '<svg><style>a{}</style></svg>',
+    'a script': '<script>alert(1)</script>',
+    'a script in a drawing': '<svg><script>alert(1)</script></svg>',
+    'a script in capitals': '<SCRIPT>alert(1)</SCRIPT>',
+    'an on… attribute': '<p onclick="a()">a</p>',
+    'an on… attribute in a drawing': '<svg><path onload="a()" d="M0 0"/></svg>',
+    'a link': '<a href="/x">a</a>',
+    'a link in a drawing': '<svg><path xlink:href="/x"/></svg>',
+    'a link in maths': '<math><mi href="/x">a</mi></math>',
+    'an address in an attribute': '<svg><path fill="http://evil.example/x"/></svg>',
+    'an address with https': '<svg><path fill="HTTPS://evil.example/x"/></svg>',
+    'an address in url()': '<svg><path fill="url(//evil.example/x)"/></svg>',
+    'an own file in url()': '<svg><path fill="url(/logout)"/></svg>',
+    'url() that is not closed': '<svg><path fill="url(#a"/></svg>',
+    'image-set()': `<svg><path fill="image-set('/logout' 1x)"/></svg>`,
+    'url() behind CSS escapes': '<svg><path fill="u\\72l(//evil.example/x)"/></svg>',
+    'url() behind HTML escapes': '<svg><path fill="&#117;rl(//evil.example/x)"/></svg>',
+    'url() behind a CSS comment': '<svg><path fill="url(/**///evil.example)"/></svg>',
+    'a javascript: value': '<svg><path fill="java\tscript:alert(1)"/></svg>',
+    'another namespace': '<math xmlns="http://evil.example/x"><mi>x</mi></math>',
+    'a picture': '<img src="/x">',
+    'HTML in a drawing': '<svg><foreignObject><p>a</p></foreignObject></svg>',
+    'an animation': '<svg><set attributeName="href" to="x"/></svg>',
+    'a frame': '<iframe srcdoc="a"></iframe>',
+    'a control': '<button>a</button>',
+    'another of our elements': '<ubc-formula>x</ubc-formula>',
+    'a comment': '<!-- a --><p>a</p>',
+    'a tag that never ends': '<p class="a',
+    'a bare <': '<p>a < b</p>',
+    'a value with no quotes': '<p class=a>a</p>',
+    'a value with a < in it': '<p class="<img>">a</p>',
+    'an attribute twice': '<p class="a" class="b">a</p>',
+    'a tag that nobody closed': '<div><p>a</p>',
+    'an end that closes more than it opened': '<p>a</p></div>',
+    'ends in the wrong order': '<b><i>a</i></b></p>',
+    'HTML that breaks out of a drawing': '<svg><p>a</p></svg>',
+    'a shape with no drawing around it': '<path d="M0 0"/>',
+    'HTML that closes itself': '<div/><p>a</p>',
+    'annotation-xml, which can hold HTML': '<math><annotation-xml encoding="text/html"><p>a</p></annotation-xml></math>',
+    'an attribute that moves it to another slot': '<p slot="nav">a</p>',
+    'a tag where a browser reads only words': '<svg><title><g></g></title></svg>',
+    'a part of a table, which a browser moves': '<tr>a</tr>',
+    'a zero byte': '<p>a\0b</p>',
+  }
+  for (const [what, html] of Object.entries(bad)) test(`finds ${what}`, () => { expect(notAllowed(html)).not.toEqual([]) })
+
+  test('says what it found', () => {
+    expect(notAllowed('<p style="a">a</p><script>x</script>').join(' ')).toMatch(/style.*script/s)
+  })
+
+  test('is quick with long input that never matches', () => {
+    for (const piece of ['<', '<p ', '<p a="', '<p a="b" ', '<p>', '</p>', '&', '"', '<p>a', 'url(']) {
+      const start = performance.now()
+      notAllowed(piece.repeat(200_000 / piece.length))
+      expect(performance.now() - start, piece).toBeLessThan(500)
+    }
+  })
+})
+
+test.describe('words that people wrote', () => {
+  test('no character can turn a line round, paint back over other words, or hide a message', () => {
+    for (const each of ['\u202e', '\u202d', '\u2066', '\u2069', '\ufffc', '\u{e0041}', '\0', '\u{1d159}']) {
+      expect(clean(`a${each}b`), each).toBe('ab')
+      expect(cleanSource(`a${each}b`), each).toBe('ab')
+    }
+  })
+  test('joined letters and emoji stay', () => {
+    for (const text of ['👩‍🔬', 'क्ष', 'می‌خواهم', '🏴󠁧󠁢󠁳󠁣󠁴󠁿', 'é']) {
+      expect(clean(text)).toBe(text)
+      expect(cleanSource(text)).toBe(text)
+    }
+  })
+  test('a letter has at most eight accents, also when an invisible character stands between them', () => {
+    for (const each of ['\u0301'.repeat(500), '\u0301\u200d'.repeat(500), '\u0301\u0489\u2060'.repeat(500), '\ufe7c'.repeat(500), '\ufe7c\u200e'.repeat(500)])
+      for (const make of [clean, cleanSource]) expect([...make(`i${each}`).matchAll(/[\p{M}\ufe70-\ufe7e]/gu)].length, JSON.stringify(each.slice(0, 4))).toBeLessThanOrEqual(8)
+    expect(clean(tower).length).toBeLessThan(20)
+  })
+  test('a long gap is short', () => {
+    for (const each of [' ', '\n', '\u00a0', '\u2003', '\u2800', '\u3164', '\u00a0\u200b'])
+      expect(clean(`a${each.repeat(900)}b`), JSON.stringify(each)).toBe('a b')
+    expect(cleanSource(`a${'\n'.repeat(900)}b`)).toBe('a\n\nb')
+    expect(cleanSource(`a${'\n \u2800\u3164'.repeat(900)}b`).split('\n').length).toBeLessThanOrEqual(3)
+    expect(cleanSource(`a${'\u00a0'.repeat(900)}b`).length).toBeLessThan(60)
+  })
+  test('the source keeps its lines and the space at their start', () => {
+    expect(cleanSource('flowchart LR\r\n    A --> B\r\n')).toBe('flowchart LR\n    A --> B')
+  })
+  test('half of a character does not stay, because a server cannot send it', () => {
+    expect(cleanSource('a\ud800b')).toBe('a\ufffdb')
+  })
+  test('words are cut between characters, and say so', () => {
+    expect(clean('ab👩‍🔬', 3)).toBe('ab…')
+    expect(clean('x'.repeat(500), 200)).toHaveLength(201)
+  })
+  test('any value becomes words', () => {
+    expect(clean(null)).toBe('')
+    expect(cleanSource(undefined)).toBe('')
+    expect(cleanSource(12 as never)).toBe('12')
+  })
+  test('it is quick for a long text', () => {
+    for (const piece of ['\u0301', '\ufe7c\u200d', ' ', '\n', '\u00a0\n', 'a ', '\u{e0041}', '🏴', '\ud800', 'ع', 'a\u200b']) {
+      const text = piece.repeat(200_000 / piece.length)
+      const start = performance.now()
+      clean(text)
+      cleanSource(text)
+      expect(performance.now() - start, JSON.stringify(piece)).toBeLessThan(600)
+    }
+  })
+})
+
+test.describe('problem', () => {
+  test('says one sentence, the line, and what was written', () => {
+    const html = problem('diagram', 'A[Ask', 'a box has no closing bracket', { line: 2 })
+    expect(html).toContain('We could not draw this diagram.')
+    expect(html).toContain('Line 2: a box has no closing bracket.')
+    expect(html).toContain('Here is what was written:')
+    expect(html).toContain('A[Ask')
+    expect(notAllowed(html)).toEqual([])
+  })
+  test('with no reason, it says that there is a mistake', () => {
+    expect(problem('molecule', 'C1', '')).toContain('It has a mistake.')
+  })
+  test('HTML in the source and in the reason stays words', () => {
+    for (const isInLine of [true, false]) {
+      const html = problem('formula', '<img src=x onerror=a()>', '<b>no</b>', { isInLine })
+      expect(html).toContain('&lt;img src=x onerror=a()&gt;')
+      expect(html).not.toMatch(/<(img|b)\b/)
+      expect(notAllowed(html)).toEqual([])
+    }
+  })
+  test('maths uses only parts that can stand in a paragraph', () => {
+    for (const isInLine of [true, false]) expect(problem('formula', 'x', 'a reason', { isInLine })).not.toMatch(/<(p|div|pre|details|ol|ul)\b/)
+  })
+  test('a source that is too long is cut, and the words say so', () => {
+    const html = problem('formula', 'x'.repeat(100_000), 'it is too long')
+    expect(html.length).toBeLessThan(limits.formula + 600)
+    expect(html).toContain('Here is how it starts:')
+  })
+})
