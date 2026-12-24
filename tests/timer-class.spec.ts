@@ -522,8 +522,6 @@ test.describe('the examples’ own scripts', () => {
 })
 
 test.describe('with the element', () => {
-  test.skip(true, 'needs ubc-timer')
-
   const isIn = (page: Page, state: string) => page.waitForFunction((state) => document.querySelector('ubc-timer')!.matches(`:state(${state})`), state)
 
   test('ten presses with the script move the end, and keep the words', async ({ page }) => {

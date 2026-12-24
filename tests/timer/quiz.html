@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Weekly quiz</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <script type="module" src="/ui/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Weekly quiz" person="Sam Ortiz" sign-in="#in" sign-out="#out">
+    <a slot="nav" href="#quizzes">Quizzes</a>
+    <a slot="nav" href="#marks">Marks</a>
+    <ubc-timer ends="2027-01-14T19:24:18Z" now="2027-01-14T19:00:00Z" total="1800">
+      <p>Your time ends at 11:24 am.</p>
+      <form method="post" action="/quiz/3/more-time"><button class="quiet" data-ubc-more>Get 10 more minutes</button></form>
+      <p slot="up" hidden>Send your answers now. Everything you wrote is still here.</p>
+    </ubc-timer>
+    <h1>Week 3: Climate feedbacks</h1>
+    <form id="answers" method="post" action="/quiz/3">
+      <ubc-choice name="gas"><fieldset>
+        <legend>Which gas contributes most to Earth’s natural greenhouse effect?</legend>
+        <label><input type="radio" name="gas" value="water" checked> Water vapour</label>
+        <label><input type="radio" name="gas" value="co2"> Carbon dioxide</label>
+        <label><input type="radio" name="gas" value="methane"> Methane</label>
+        <label><input type="radio" name="gas" value="ozone"> Ozone</label>
+      </fieldset></ubc-choice>
+      <ubc-choice name="signs" kind="many"><fieldset>
+        <legend>Which of these make a warm planet warmer?</legend>
+        <label><input type="checkbox" name="signs" value="ice"> Sea ice melts</label>
+        <label><input type="checkbox" name="signs" value="vapour"> The air holds more water vapour</label>
+        <label><input type="checkbox" name="signs" value="frozen"> Frozen ground lets out methane</label>
+        <label><input type="checkbox" name="signs" value="heat"> A warmer surface gives off more heat</label>
+      </fieldset></ubc-choice>
+      <p><a href="#notes">Read the notes of week 3</a></p>
+      <ubc-choice name="ice"><fieldset>
+        <legend>What happens when sea ice melts?</legend>
+        <label><input type="radio" name="ice" value="more"> The sea takes in more sunlight</label>
+        <label><input type="radio" name="ice" value="less"> The sea takes in less sunlight</label>
+        <label><input type="radio" name="ice" value="none"> Nothing changes</label>
+      </fieldset></ubc-choice>
+      <ubc-writing name="example" max="300"><label>Describe one feedback that you can see in British Columbia. <textarea name="example">Less snow on the mountains in spring means that the ground is darker</textarea></label></ubc-writing>
+      <p><label>Your student number <input name="number" inputmode="numeric"></label></p>
+      <p><a href="#help">Get help</a></p>
+      <button>Send answers</button>
+    </form>
+  </ubc-app>
+</body>
+</html>

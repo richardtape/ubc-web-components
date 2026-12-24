@@ -1,7 +1,7 @@
 // Extras are elements that few pages use, so each has a script of its own. The core loads one when a page has its tag.
 
 /** The script of each extra, by its tag. `timer` is `src/timer.ts`, built as `timer.js` beside `ubc.js`. Two tags can have one script. */
-export const extras: Record<string, string> = {}
+export const extras: Record<string, string> = { 'ubc-timer': 'timer' }
 
 /**
  * Loads the script of each tag that the page has, or gets later. A page asks only for what it uses, and once.
