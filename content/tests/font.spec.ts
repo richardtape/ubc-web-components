@@ -1,0 +1,167 @@
+import { readFileSync, readdirSync } from 'node:fs'
+import { gzipSync } from 'node:zlib'
+import { expect, test, type Page } from '@playwright/test'
+import type * as Content from '../src/index.ts'
+import { open } from './open.ts'
+
+const { formula }: typeof Content = await import(new URL('./dist/index.js', import.meta.url).href)
+type Drawn = HTMLElement & { source: string }
+
+const dist = new URL('./dist/content/', import.meta.url)
+const fontsOf = (asked: string[]) => asked.filter((each) => each.endsWith('.woff2'))
+const renderersOf = (asked: string[]) => asked.filter((each) => /\/formula-/.test(each))
+/** The state of each face with our name. `document.fonts.check` also says yes when there is no such face. */
+const faces = (page: Page) => page.evaluate(() => [...document.fonts].filter((face) => face.family.includes('STIX Two Math')).map((face) => face.status))
+const isReady = (page: Page) => page.evaluate(() => document.fonts.check('16px "STIX Two Math"'))
+/** Counts the events of the page, with the width of the maths at that moment. */
+const listen = (page: Page) => page.evaluate(() => {
+  const heard: [string, number][] = []
+  for (const name of ['ubc-drawn', 'ubc-refit']) document.addEventListener(name, (event) => {
+    const element = event.target as HTMLElement
+    heard.push([name, (element.shadowRoot!.querySelector('math') ?? element.querySelector('math'))!.getBoundingClientRect().width])
+  })
+  Object.assign(window, { heard })
+})
+const heard = (page: Page) => page.evaluate(() => (window as unknown as { heard: [string, number][] }).heard)
+/** Holds the font back until the test calls `release`. `asks` counts the requests. */
+async function holdFont(page: Page) {
+  let release = () => {}
+  let count = 0
+  const held = new Promise<void>((done) => { release = done })
+  await page.route('**/*.woff2', async (route) => { count++; await held; await route.fallback() })
+  return { release, asks: () => count }
+}
+/** Maths that shows in another typeface while the font is on its way, so the width changes on every computer. */
+const add = (page: Page, html: string) => page.evaluate((html) => {
+  const sheet = new CSSStyleSheet()
+  sheet.replaceSync('math { font-family: "STIX Two Math", monospace !important }')
+  document.adoptedStyleSheets = [sheet]
+  document.querySelector('main')!.innerHTML = html
+  for (const each of document.querySelectorAll('ubc-formula')) each.shadowRoot!.adoptedStyleSheets.push(sheet)
+}, html)
+
+test('a page with no maths asks for no font', async ({ page }) => {
+  const { asked, said } = await open(page, '<p>Words</p><ubc-formula></ubc-formula><ubc-molecule name="Ethanol">CCO</ubc-molecule>')
+  await expect(page.locator('ubc-molecule svg')).toBeVisible()
+  await page.waitForTimeout(200)
+  expect([...fontsOf(asked), ...renderersOf(asked)]).toEqual([])
+  expect(said).toEqual([])
+})
+
+test('maths that the page draws asks for the font once, and uses it in the shadow root', async ({ page }) => {
+  const { asked, said } = await open(page, '<p><ubc-formula>x</ubc-formula></p>'.repeat(10))
+  await expect(page.locator('ubc-formula math')).toHaveCount(10)
+  await expect.poll(() => faces(page)).toEqual(['loaded'])
+  expect(await isReady(page)).toBe(true)
+  expect(fontsOf(asked)).toHaveLength(1)
+  expect(renderersOf(asked)).toHaveLength(1)
+  expect(said).toEqual([])
+})
+
+test('a drawing of the server gets the font with no script', async ({ page }) => {
+  const { asked, said } = await open(page, `<p>${await formula('x')}</p>`, { script: false })
+  await expect.poll(() => fontsOf(asked)).toHaveLength(1)
+  await expect.poll(() => faces(page)).toEqual(['loaded'])
+  expect(said).toEqual([])
+})
+
+test('a page with both kinds of drawing asks for the font once', async ({ page }) => {
+  const { asked, said } = await open(page, `<p>${await formula('x')} <ubc-formula>y</ubc-formula></p>`)
+  await expect(page.locator('math')).toHaveCount(2)
+  await expect.poll(() => faces(page)).toEqual(['loaded'])
+  await page.waitForTimeout(200)
+  expect(fontsOf(asked)).toHaveLength(1)
+  expect(said).toEqual([])
+})
+
+test('without content.css, the script brings the font', async ({ page }) => {
+  const { asked } = await open(page, '<p><ubc-formula>x</ubc-formula> <ubc-formula>y</ubc-formula></p>', { block: /content\.css/ })
+  await expect(page.locator('math')).toHaveCount(2)
+  await expect.poll(() => faces(page)).toEqual(['loaded'])
+  expect(fontsOf(asked)).toHaveLength(1)
+})
+
+test('with the font blocked, the maths shows in another one', async ({ page }) => {
+  const { said } = await open(page, `<p>${await formula('x')} <ubc-formula>y</ubc-formula></p>`, { block: /woff2/ })
+  await expect(page.locator('math')).toHaveCount(2)
+  await expect.poll(() => faces(page)).toEqual(['error'])
+  for (const math of await page.locator('math').all()) expect((await math.boundingBox())!.width).toBeGreaterThan(4)
+  expect(said.filter((each) => !/404|woff2|font/i.test(each))).toEqual([])
+})
+
+for (const from of ['server', 'browser']) test(`a late font says that the size is new, once: ${from}`, async ({ page, browserName }) => {
+  await open(page, '<p>Words</p>')
+  const { release, asks } = await holdFont(page)
+  await listen(page)
+  await add(page, from === 'server' ? await formula('wide words') : '<ubc-formula>x</ubc-formula>')
+  const first = from === 'server' ? [] : ['ubc-drawn', 'ubc-refit']
+  if (from === 'browser') {
+    await expect.poll(async () => (await heard(page)).map(([name]) => name)).toEqual(first)
+    // A second drawing before the font comes. The font still says it once.
+    await page.locator('ubc-formula').evaluate((element: Drawn) => { element.source = 'wide words' })
+    first.push('ubc-drawn', 'ubc-refit')
+    await expect.poll(async () => (await heard(page)).length).toBe(4)
+  }
+  await expect.poll(asks).toBe(1) // WebKit says "error" while a font with `swap` is on its way, so this does not look at the state
+  await page.waitForTimeout(100)
+  const before = await page.locator('math').evaluate((math) => math.getBoundingClientRect().width)
+  release()
+  await expect.poll(async () => (await heard(page)).map(([name]) => name)).toEqual([...first, 'ubc-refit'])
+  const after = await page.locator('math').evaluate((math) => math.getBoundingClientRect().width)
+  // While it waits, WebKit takes a font of the computer with the same name, and a Mac has one.
+  if (browserName !== 'webkit') expect(Math.abs(after - before)).toBeGreaterThan(2)
+  expect((await heard(page)).at(-1)![1]).toBe(after)
+  await page.waitForTimeout(100)
+  expect(await heard(page)).toHaveLength(first.length + 1)
+})
+
+test('maths that comes after the font says it once', async ({ page }) => {
+  await open(page, '<ubc-formula>x</ubc-formula>')
+  await expect.poll(() => faces(page)).toEqual(['loaded'])
+  await listen(page)
+  await page.locator('main').evaluate((main) => { main.innerHTML = '<ubc-formula>y</ubc-formula>' })
+  await expect(page.locator('math')).toHaveText('y')
+  await page.waitForTimeout(100)
+  expect((await heard(page)).map(([name]) => name)).toEqual(['ubc-drawn', 'ubc-refit'])
+})
+
+test('the elements of one kind share one sheet of their renderer, also those that come later', async ({ page }) => {
+  await open(page, '<ubc-formula>x</ubc-formula>'.repeat(10) + '<ubc-molecule name="Ethanol">CCO</ubc-molecule>')
+  await expect(page.locator('ubc-formula math')).toHaveCount(10)
+  await expect(page.locator('ubc-molecule svg')).toBeVisible()
+  await page.locator('main').evaluate((main) => main.insertAdjacentHTML('beforeend', '<ubc-formula>late</ubc-formula>'))
+  await expect(page.locator('ubc-formula math')).toHaveCount(11)
+  await page.locator('ubc-formula').first().evaluate((element: Drawn) => { element.source = 'again' })
+  await expect(page.locator('ubc-formula math').first()).toHaveText('again')
+  expect(await page.evaluate(() => {
+    const all = [...document.querySelectorAll('ubc-formula')].map((element) => element.shadowRoot!.adoptedStyleSheets)
+    const [molecule] = [...document.querySelectorAll('ubc-molecule')].map((element) => element.shadowRoot!.adoptedStyleSheets)
+    return { counts: [...new Set(all.map((each) => each.length))], different: new Set(all.map((each) => each[1])).size, molecule: molecule!.length, isShared: molecule!.includes(all[0]![1]!) }
+  })).toEqual({ counts: [2], different: 1, molecule: 1, isShared: false })
+})
+
+test('the rules are there when the drawing comes', async ({ page }) => {
+  await open(page, '<p>Words</p>')
+  expect(await page.evaluate(() => new Promise((done) => {
+    const element = document.createElement('ubc-formula')
+    element.setAttribute('block', '')
+    element.textContent = 'x'
+    new MutationObserver(() => {
+      const math = element.shadowRoot!.querySelector('math')
+      if (math) done(getComputedStyle(math).fontFamily.includes('STIX Two Math'))
+    }).observe(element.shadowRoot!, { childList: true, subtree: true })
+    document.querySelector('main')!.append(element)
+  }))).toBe(true)
+})
+
+test('content.js is small and holds no rule for maths, and the font has its licence beside it', () => {
+  const script = readFileSync(new URL('content.js', dist))
+  expect(gzipSync(script, { level: 9 }).length).toBeLessThanOrEqual(8000)
+  expect(script.toString()).not.toMatch(/math\s*\{|ubc-m-/)
+  const [font, ...others] = readdirSync(dist).filter((file) => file.endsWith('.woff2'))
+  expect(others).toEqual([])
+  expect(font).toMatch(/^stix-two-math-[0-9A-Z]{8}\.woff2$/)
+  expect(readFileSync(new URL(font!, dist)).length).toBeLessThanOrEqual(260_000)
+  expect(readFileSync(new URL('content.css', dist), 'utf8')).toContain(`url("${font}")`)
+  expect(readFileSync(new URL('stix-two-math-OFL.txt', dist), 'utf8')).toContain('SIL OPEN FONT LICENSE Version 1.1')
+})

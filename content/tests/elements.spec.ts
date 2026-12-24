@@ -109,7 +109,7 @@ test('words that a framework changes in place draw again', async ({ page }) => {
 })
 
 test('the event says whether it is good, and a stage hears that the size is new', async ({ page }) => {
-  await open(page, '<p>Words</p>')
+  await open(page, '<p>Words</p>', { block: /woff2/ }) // a font that comes sends one more
   const heard = await page.evaluate(async () => {
     const all: unknown[] = []
     document.addEventListener('ubc-refit', () => all.push('refit'))

@@ -22,6 +22,7 @@
   "types": "./dist/index.d.ts",
   "files": [
     "dist",
+    "fonts",
     "README.md"
   ],
   "scripts": {
