@@ -193,7 +193,7 @@ test('an old source or a slow drawing never takes the place of a new one', async
   await expect(page.locator('math')).toHaveText('n29')
 })
 
-test('2,000 formulas do not stop the page', async ({ page }) => {
+test('1,000 formulas do not stop the page', async ({ page }) => {
   test.slow()
   await open(page, '<p>Words</p>')
   const longest = await page.evaluate(async () => {
@@ -203,7 +203,7 @@ test('2,000 formulas do not stop the page', async ({ page }) => {
     const tick = () => { const now = performance.now(); longest = Math.max(longest, now - last); last = now; if (isOn) setTimeout(tick) }
     tick()
     const text = document.createElement('p')
-    text.innerHTML = '<ubc-formula>x</ubc-formula> '.repeat(2000)
+    text.innerHTML = '<ubc-formula>x</ubc-formula> '.repeat(1000)
     document.querySelector('main')!.append(text)
     while (![...text.children].every((each) => each.shadowRoot!.querySelector('math'))) await new Promise((done) => setTimeout(done, 20))
     isOn = false

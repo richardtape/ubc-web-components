@@ -1,7 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 import type * as Content from '../src/index.ts'
-import { mathStyles } from '../src/math-styles.ts'
 import { pageStyles } from '../src/page-styles.ts'
 import { equations } from './formula-list.ts'
 import { equations as good } from './good-list.ts'
@@ -112,21 +111,17 @@ test('the wall cuts nothing of any equation, in a line and alone', async ({ page
   const font = (await readFile(new URL('../fonts/stix-two-math.woff2', import.meta.url))).toString('base64')
   await page.setViewportSize({ width: 1500, height: 900 })
   await page.setContent(`<!doctype html><meta charset="utf-8"><style>${pageStyles('none.woff2').replace('url("none.woff2")', `url(data:font/woff2;base64,${font})`)}
-    ubc-formula { ${mathStyles} }
     body { margin: 0; background: #fff; color: #000; font: 17px/1.5 Arial }
     section { display: grid; grid-template-columns: 700px max-content; padding: 45px 60px }
     /* An equation alone at the left edge, in a box that is as wide as the equation: the hardest place. */
     .alone { inline-size: fit-content }
-    /* Firefox and Safari say that maths with a stretched sign is a little narrower than they draw it: 0.13em to 0.2em for each sum with
-       limits, each long arrow and each wide accent. So the box of a line needs some room at its end. */
-    .ubc-line { display: block; inline-size: max-content; padding-inline-end: 0.75em }
     .ubc-scroll { scrollbar-width: none }</style><main></main>`)
   const rows: { source: string; html: string }[] = []
   const skipped: string[] = []
   for (const source of all) {
     const [line, alone] = [await draw('formula', source), await draw('formula', source, { block: true })]
     if (!line.ok && !alone.ok) skipped.push(source)
-    else rows.push({ source, html: `<div>${line.ok ? `ab <ubc-formula>${line.html}</ubc-formula>, cd` : ''}</div><div class="alone">${alone.ok ? `<ubc-formula block>${alone.html}</ubc-formula>` : ''}</div>` })
+    else rows.push({ source, html: `<div>${line.ok ? `ab <ubc-formula>${line.html}</ubc-formula>, cd` : ''}</div><div class="alone" data-formulas="${['lines', 'textbook', 'board'][rows.length % 3]}">${alone.ok ? `<ubc-formula block>${alone.html}</ubc-formula>` : ''}</div>` })
   }
   expect(skipped).toEqual(refused)
   const settle = () => page.evaluate(async () => {

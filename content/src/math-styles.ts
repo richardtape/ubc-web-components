@@ -45,7 +45,7 @@ const own = [
 export const mathStyles: string = `
 math {
   font-family: var(--ubc-formula-font, "STIX Two Math", math);
-  font-style: normal; font-weight: normal; line-height: normal; font-size-adjust: none; text-indent: 0; text-transform: none;
+  color: inherit; font-size: 1.08em; font-style: normal; font-weight: normal; line-height: normal; font-size-adjust: none; text-indent: 0; text-transform: none;
   letter-spacing: normal; word-spacing: normal; overflow-wrap: normal; direction: ltr;
 ` +
 // Firefox leaves out the dot of an i with an accent.

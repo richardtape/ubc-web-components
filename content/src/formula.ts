@@ -3,6 +3,9 @@
 // a lost sign gives a wrong equation that looks right.
 import type { Drawing, Mistake, Renderer } from './draw.ts'
 import { classes, colours } from './math-styles.ts'
+
+/** content.js gives these to each shadow root with maths. */
+export { mathStyles as styles } from './math-styles.ts'
 import { make, read } from './temml.ts'
 
 /** What Temml makes. A text has only `text`. */
