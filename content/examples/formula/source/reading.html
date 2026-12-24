@@ -16,9 +16,9 @@
     <h2>The spread of the sample</h2>
     <p>First find the mean, <ubc-formula>\bar{x}</ubc-formula>. Then measure how far each value <ubc-formula>x_i</ubc-formula> is from it.</p>
     <ubc-formula block number="2.1">s = \sqrt{\frac{1}{n-1} \sum_{i=1}^{n} (x_i - \bar{x})^2}</ubc-formula>
-    <p>The sample has <ubc-formula>n</ubc-formula> values, but <a href="#equation-2.1">equation 2.1</a> divides by <ubc-formula>n - 1</ubc-formula>. The distances from <ubc-formula>\bar{x}</ubc-formula> always add up to zero:</p>
+    <p>The sample has <ubc-formula>n</ubc-formula> values, but <a href="#equation-2.1">equation 2.1</a> divides by <ubc-formula>n - 1</ubc-formula>. The differences <ubc-formula>x_i - \bar{x}</ubc-formula> always add up to zero:</p>
     <ubc-formula block>\begin{aligned} \sum_{i=1}^{n} (x_i - \bar{x}) &amp;= \sum_{i=1}^{n} x_i - n\bar{x} \\ &amp;= n\bar{x} - n\bar{x} \\ &amp;= 0 \end{aligned}</ubc-formula>
-    <p>So when you know <ubc-formula>n - 1</ubc-formula> of the distances, you also know the last one.</p>
+    <p>So when you know <ubc-formula>n - 1</ubc-formula> of the differences, you also know the last one.</p>
     <h2>The interval</h2>
     <p>For 95% confidence and <ubc-formula>n - 1 = 24</ubc-formula> degrees of freedom, a table gives <ubc-formula>t^{*} = 2.064</ubc-formula>.</p>
     <ubc-formula block number="2.2" look="board" describe="The mean, plus or minus t star times s divided by the square root of n.">\bar{x} \pm t^{*} \frac{s}{\sqrt{n}}</ubc-formula>
