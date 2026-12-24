@@ -38,6 +38,10 @@ export const isReplaced = ({ replacedBy }: Row, rows: readonly Row[]): boolean =
 /** The person removed it, and the server did not say that it is gone. */
 export const isKept = ({ note }: Row): boolean => note === 'notRemoved' || note === 'mayStay'
 
+/** Something is wrong, or a person tried again and waits. A closed list never hides such a file. */
+export const isInSight = ({ state, note, leaving, retried }: Row): boolean =>
+  state === 'refused' || state === 'failed' || note !== '' || Boolean(leaving) || (Boolean(retried) && state !== 'stored')
+
 /** It is chosen, and can be sent. */
 export const waits = (row: Row, rows: readonly Row[]): boolean =>
   Boolean(row.file) && row.state !== 'stored' && row.state !== 'refused' && !row.leaving && !isReplaced(row, rows)
@@ -92,6 +96,20 @@ export const megabyte = 1024 * 1024
 /** It rounds up, so a file that is a little too large does not show the size of the limit. */
 export const sizeOf = (bytes: number): string =>
   bytes <= 1023 * 1024 ? `${Math.ceil(bytes / 1024)} KB` : `${(Math.ceil((bytes / megabyte) * 10) / 10).toLocaleString('en')} MB`
+
+/** All sizes together. The app can write the size of a stored file in its own way, and then there is no total. */
+export function totalOf(rows: readonly Pick<Row, 'size'>[]): string {
+  let all = 0
+  for (const { size } of rows) {
+    const [, number, unit] = size.match(/^(\d+(?:\.\d+)?) ([KM])B$/) ?? []
+    if (!number) return ''
+    all += Number(number) * (unit === 'M' ? 1024 : 1)
+  }
+  return all < 1023.5 ? `${Math.round(all)} KB` : `${Math.round(all / 102.4) / 10} MB`
+}
+
+/** The end of a name, for the picture of a sheet. */
+export const endOf = (name: string): string => name.match(/\.([^.\s]{1,5})$/)?.[1]!.toUpperCase() ?? 'FILE'
 
 /**
  * Whether `accept` takes the file. A browser can leave out the type or not know it, and a phone the end of the name. Then the

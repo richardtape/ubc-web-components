@@ -46,18 +46,18 @@ const everyStyles = `
     ::-webkit-progress-bar { background: transparent }
     ::-webkit-progress-value { background: var(--ubc-color-action) }
     ::-moz-progress-bar { background: var(--ubc-color-action) }
+    /* A person holds files over it. */
+    .over [part="drop"] { outline: 3px dashed var(--ubc-color-action); outline-offset: 4px }
     @media (forced-colors: active) {
       ::-webkit-progress-value { background: Highlight }
       ::-moz-progress-bar { background: Highlight }
     }
 `
 
-/** A button, and one line for each file. */
-const listStyles = `
-    :host(:state(list)) [part="choose"] { margin-block-start: 0.75rem }
-    :host(:state(list)) [part="list"] { margin-block-start: 1rem; border-block-start: 1px solid var(--ubc-upload-line, var(--ubc-color-line)) }
+/** One line for each file, in every layout but `sheets`. */
+const rowStyles = `
     /* The state and the size are on one line. The words of a problem need all of it. */
-    :host(:state(list)) [part="file"] {
+    .rows [part="file"] {
       display: grid;
       grid-template-columns: auto minmax(0, 1fr) auto;
       align-content: center;
@@ -66,19 +66,99 @@ const listStyles = `
       padding-block: 0.625rem;
       border-block-end: 1px solid var(--ubc-upload-line, var(--ubc-color-line));
     }
-    :host(:state(list)) .name { grid-column: 1 / 3 }
-    :host(:state(list)) .state { grid-column: 1; margin-inline-end: 0.3em }
-    :host(:state(list)) .state:has(span:not(:empty)) { grid-column: 1 / 3; margin-inline-end: 0 }
-    :host(:state(list)) .acts { grid-area: 1 / 3 / span 2; align-self: center; margin-inline-start: 1rem }
-    :host(:state(list)) [part="bar"] { grid-column: 1 / -1; margin-block: 0.375rem 0.25rem }
-    @container (width < 30em) {
-      :host(:state(list)) [part="choose"] { inline-size: 100% }
-    }
+    .rows .name { grid-column: 1 / 3 }
+    .rows .state { grid-column: 1; margin-inline-end: 0.3em }
+    .rows .state:has(span:not(:empty)) { grid-column: 1 / 3; margin-inline-end: 0 }
+    .rows .acts { grid-area: 1 / 3 / span 2; align-self: center; margin-inline-start: 1rem }
+    .rows [part="bar"] { grid-column: 1 / -1; margin-block: 0.375rem 0.25rem }
     /* A small phone, or large words: the buttons go below the words. */
     @container (width < 18em) {
-      :host(:state(list)) :is(.name, .state:has(span:not(:empty))) { grid-column: 1 / -1 }
-      :host(:state(list)) .acts { grid-area: auto / 1 / auto / -1; margin-inline-start: -0.5rem; white-space: normal }
+      .rows :is(.name, .state:has(span:not(:empty))) { grid-column: 1 / -1 }
+      .rows .acts { grid-area: auto / 1 / auto / -1; margin-inline-start: -0.5rem; white-space: normal }
     }
 `
 
-export { everyStyles as everyLook, listStyles as list }
+/** A button, and then the files. */
+const listStyles = `
+    .list [part="choose"] { margin-block-start: 0.75rem }
+    .list [part="list"] { margin-block-start: 1rem; border-block-start: 1px solid var(--ubc-upload-line, var(--ubc-color-line)) }
+    @container (width < 30em) {
+      .list [part="choose"] { inline-size: 100% }
+    }
+`
+
+/** A large place to drop files. Each file is a sheet of paper that fills. On a phone, the words are beside a small sheet. */
+const sheetStyles = `
+    .sheets [part="drop"] {
+      margin-block-start: 0.75rem;
+      padding: clamp(1rem, 3cqi, 1.75rem);
+      border: 2px dashed var(--ubc-color-control);
+      border-radius: calc(var(--ubc-radius) * 2);
+      background: var(--ubc-color-surface);
+    }
+    /* A page that only shows files. */
+    .sheets .still { border: 2px solid var(--ubc-color-line) }
+    .sheets .empty { display: grid; place-content: center; justify-items: center; gap: 0.75rem; min-block-size: 22.5rem }
+    :host([to]) .empty { min-block-size: 12rem }
+    strong { font-size: var(--ubc-text-l); text-align: center }
+    .sheets [part="list"] { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(9.25rem, 100%), 1fr)); gap: 1.5rem 1.25rem }
+    .sheets [part="list"]:not([hidden]) ~ [part="choose"] { margin-block-start: 1.25rem }
+    .sheets [part="file"] { display: flex; flex-direction: column; align-items: flex-start; font-size: 0.9375rem; line-height: 1.35 }
+    .sheets :is(.size, [part="bar"]) { display: none }
+    .sheets .acts { margin-inline-start: -0.5rem; white-space: normal }
+    /* The edge is the colour of the whole sheet, and the paper lies on it. The corner is cut from both. */
+    .sheets .paper {
+      display: block;
+      position: relative;
+      flex: none;
+      inline-size: 5.5rem;
+      block-size: 7rem;
+      margin-block-end: 0.625rem;
+      background: var(--ubc-color-control);
+      clip-path: polygon(0 0, 72% 0, 100% 22%, 100% 100%, 0 100%);
+    }
+    .paper * { position: absolute; inset: auto 2px 2px }
+    .paper::before { content: ""; position: absolute; inset: 2px; background: var(--ubc-color-page); clip-path: inherit }
+    .paper i { max-block-size: calc(100% - 4px); background: var(--ubc-color-action) }
+    .paper b { inset: auto auto 0.5rem 0.5rem; padding: 0.0625rem 0.375rem; border-radius: 2px; background: var(--ubc-color-page); font-size: 0.875rem }
+    .sheets [data-state="stored"] .paper { background: var(--ubc-color-good) }
+    .sheets :is([data-state="refused"], [data-state="failed"]) .paper { background: var(--ubc-color-bad) }
+    /* A line across it, so the colour is not the only sign. */
+    :is([data-state="refused"], [data-state="failed"]) .paper::after { content: ""; position: absolute; inset: 45% 22% auto; border-block-start: 4px solid var(--ubc-color-bad) }
+    @container (width < 30em) {
+      .sheets .empty { min-block-size: 15rem }
+      .sheets [part="choose"] { inline-size: 100% }
+      .sheets [part="list"] { grid-template-columns: minmax(0, 1fr); gap: 1rem }
+      .sheets [part="file"] { display: grid; grid-template: auto auto 1fr / 3.5rem minmax(0, 1fr); column-gap: 0.875rem }
+      .sheets .paper { grid-row: 1 / 4; inline-size: 3.5rem; block-size: 4.5rem; margin: 0 }
+      .paper b { inset: auto auto 0.375rem 0.25rem; font-size: 0.75rem }
+    }
+    /* The browser takes the backgrounds away, so the sheet has a real edge. */
+    @media (forced-colors: active) {
+      .sheets .paper { border: 2px solid; clip-path: none }
+      .paper i { background: Highlight }
+    }
+`
+
+/** One box: a sentence for all files, a bar with a part for each, the files with a problem, and the list on request. */
+const lineStyles = `
+    .line [part="drop"] { display: flex; flex-wrap: wrap; align-items: center; margin-block-start: 0.5rem; border: 2px solid var(--ubc-color-control); border-radius: var(--ubc-radius) }
+    .line [part="drop"] > * { flex: 0 0 100%; min-inline-size: 0 }
+    .line [part="summary"] { flex: 1 1 14rem; margin: 0; padding: 0.5rem 0.875rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere }
+    [part="summary"] span span { unicode-bidi: isolate }
+    .done { color: var(--ubc-color-good); font-weight: 650 }
+    .line [part="choose"] { flex: none; margin: 0.5rem }
+    .line .error { margin: 0; padding: 0 0.875rem 0.75rem }
+    .bars { display: flex; gap: 3px; padding: 0 0.875rem 0.75rem; overflow: hidden }
+    .bars * { min-inline-size: 0; border-radius: 2px }
+    .bars .not { border: 2px dashed var(--ubc-color-bad) }
+    .trouble, details { border-block-start: 1px solid var(--ubc-color-line) }
+    .trouble { display: grid; gap: 0.625rem; padding: 0.625rem 0.5rem 0.625rem 0.875rem }
+    .trouble [part="file"] { min-block-size: 0; padding: 0 }
+    summary { min-block-size: 2.75rem; padding: 0.625rem 0.875rem; color: var(--ubc-color-action); font-weight: 650; cursor: pointer }
+    details [part="list"] { padding-inline: 0.875rem 0.5rem }
+    .line [part="file"]:last-child, .trouble [part="file"] { border: 0 }
+`
+
+const listLook = rowStyles + listStyles
+export { everyStyles as everyLook, listLook as list, sheetStyles as sheets, lineStyles as line }
