@@ -87,6 +87,10 @@ There are two walls. The styles cut everything that a drawing paints outside its
 
 A drawing in which nobody sees anything gives "There is nothing to draw."
 
+## The tag that `drawIn` writes
+
+`drawIn` reads the attributes of a tag, and writes the tag new: only the names in `kept` of `src/index.ts`, each value through `escape`. A new setting of your kind needs its name there. Never use `replace` on HTML that is written. A value can look like an attribute, and then the words of a person become `onclick`.
+
 ## The number and the look of an equation
 
 `src/settings.ts` has the rules for `number`, `look` and the `id`. `content.js` has it too, so it imports nothing.
