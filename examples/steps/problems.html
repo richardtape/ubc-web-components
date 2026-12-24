@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2 problems, Step 2 of 6: Your courses, Bamfield field school</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <script type="module" src="/ui/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Bamfield field school" person="Ada Lee" sign-out="#signed-out">
+    <div class="steps-page">
+      <nav aria-label="Steps">
+        <ol class="steps">
+          <li><a href="side.html">About you</a> <small>Done</small></li>
+          <li aria-current="step">Your courses <strong>2 problems</strong></li>
+          <li><a href="side.html">Why you want to come</a> <small>Done</small></li>
+          <li><a href="six.html">Health and safety</a></li>
+          <li>Money</li>
+          <li>Check and send</li>
+        </ol>
+      </nav>
+      <div>
+        <h1>Step 2 of 6: Your courses</h1>
+        <ubc-message kind="failed">
+          <p>2 answers need a change: <a href="#biology">your biology course</a> and <a href="#grade">your grade in it</a>.</p>
+        </ubc-message>
+        <form method="post" action="six.html">
+          <label for="biology">Your biology course</label>
+          <input id="biology" name="biology" required aria-invalid="true" aria-describedby="biology-problem">
+          <p id="biology-problem"><strong>Write the number of a course, such as BIOL 230.</strong></p>
+          <label for="grade">Your grade in it, in percent</label>
+          <input id="grade" name="grade" value="A lot" required aria-invalid="true" aria-describedby="grade-problem">
+          <p id="grade-problem"><strong>Write a number from 0 to 100.</strong></p>
+          <label>Other courses that help <input name="others" value="EOSC 210"></label>
+          <button name="go" value="next">Next</button>
+          <button class="quiet" name="go" value="back" formnovalidate>Back</button>
+        </form>
+      </div>
+    </div>
+  </ubc-app>
+</body>
+</html>

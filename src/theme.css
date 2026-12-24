@@ -1201,3 +1201,121 @@ An element sets these values for the elements inside it. Read them, and do not s
     ubc-choice:is([layout="tiles"], [layout="days"], [layout="sheet"]):not([kind="rating"]) fieldset fieldset > label:has(> input:checked):has(> .ubc-why)::after { border-style: dashed }
   }
 }
+
+/* Steps. BEGIN steps */
+@layer ubc {
+  :where(nav:has(> .steps)) { container: steps / inline-size }
+  :where(.steps-page) { container: steps-page / inline-size }
+  .steps { list-style: none; margin: 0; padding: 0; counter-reset: step; line-height: 1.3 }
+  .steps > li { counter-increment: step; min-inline-size: 0; color: var(--ubc-color-muted) }
+  .steps > li:has(> a) { color: var(--ubc-color-text) }
+  .steps > li[aria-current] { color: var(--ubc-color-text); font-weight: 800 }
+  .steps > li > a { font-weight: 600 }
+  .steps > li > a::before, .steps > li:not(:has(> a))::before { content: counter(step) "\2002"; font-variant-numeric: tabular-nums; display: inline-block; text-decoration: none }
+  .steps > li > small, .steps > li > strong { display: block; font-size: var(--ubc-text-s); font-weight: 400; color: var(--ubc-color-muted) }
+  .steps > li > strong { color: var(--ubc-color-bad); font-weight: 700 }
+  nav:has(> .steps) { margin-block-end: var(--ubc-space-5) }
+
+  /* 1. line: across the top */
+  .steps:not([data-ubc-layout]) { display: flex; gap: 0.375rem }
+  .steps:not([data-ubc-layout]) > li { flex: 1 1 0; border-block-start: 2px solid var(--ubc-color-line); padding: 0.625rem 0.75rem 0 0; margin-block-start: 4px }
+  .steps:not([data-ubc-layout]) > li:is(:has(> a), :has(~ [aria-current])) { border-color: var(--ubc-color-text) }
+  .steps:not([data-ubc-layout]) > li[aria-current] { border-block-start: 6px solid var(--ubc-color-text); margin-block-start: 0 }
+  .steps:not([data-ubc-layout]) > li > a { display: block; margin-block-start: -1.25rem; padding-block: 1.25rem 0.125rem; min-block-size: 2.75rem }
+  @container steps (max-width: 30rem) {
+    .steps:not([data-ubc-layout]) > li { font-size: 0.9375rem; padding-inline-end: 0.25rem }
+    /* four or more: figures only, and the heading has the name */
+    .steps:not([data-ubc-layout]):has(> :nth-child(4)):not([data-ubc-names="all"]) {
+      gap: 0.25rem;
+      > li { flex: 1 1 2rem; padding: 0; text-align: center }
+      > li:not(:has(> a, > strong)), > li[aria-current] { block-size: 2.75rem; overflow: hidden }
+      > li > a { block-size: 2.75rem; min-block-size: 0; margin: 0; padding: 0; overflow: hidden }
+      > li > a::before, > li:not(:has(> a))::before { content: counter(step); display: block; block-size: 2.75rem; line-height: 2.75rem; text-decoration: underline }
+      > li:not(:has(> a))::before { text-decoration: none }
+      > li > small { display: none }
+      > li:has(> strong):not([aria-current]) { flex: 1 0 min-content }
+      > li > strong { overflow-wrap: normal; line-height: 1.15 }
+    }
+    .steps:not([data-ubc-layout])[data-ubc-names="all"] { display: block }
+    .steps:not([data-ubc-layout])[data-ubc-names="all"] > li { padding: 0.5rem 0 0.5rem; font-size: 1rem }
+    .steps:not([data-ubc-layout])[data-ubc-names="all"] > li > a { margin-block: -0.5rem 0; padding-block: 0.75rem 0.25rem }
+    .steps:not([data-ubc-layout])[data-ubc-names="all"] > li { display: flex; align-items: baseline }
+    .steps:not([data-ubc-layout])[data-ubc-names="all"] > li > :is(small, strong) { margin-inline-start: auto; padding-inline-start: 1rem }
+    .steps:not([data-ubc-layout])[data-ubc-names="all"] > li::before { white-space: pre }
+  }
+
+  /* 2. side: a column beside the page */
+  .steps-page > div { display: grid; grid-template-columns: 15rem minmax(0, 1fr); column-gap: 4rem; align-items: start }
+  .steps[data-ubc-layout="side"] > li { position: relative; padding: 0.625rem 0 0.75rem 2.75rem; border-inline-start: 2px solid var(--ubc-color-line); margin-inline-start: 2px }
+  .steps[data-ubc-layout="side"] > li:is(:has(> a), :has(~ [aria-current])) { border-color: var(--ubc-color-text) }
+  .steps[data-ubc-layout="side"] > li[aria-current] { border-inline-start: 6px solid var(--ubc-color-text); margin-inline-start: 0; padding-inline-start: 2.625rem }
+  .steps[data-ubc-layout="side"] > li > a { display: block; margin: -0.625rem 0 0 -2.75rem; padding: 0.625rem 0 0.125rem 2.75rem; min-block-size: 2.625rem }
+  .steps[data-ubc-layout="side"] > li > a::before, .steps[data-ubc-layout="side"] > li:not(:has(> a))::before { content: counter(step); position: absolute; inset-inline-start: 1.125rem }
+  .steps[data-ubc-layout="side"] > li[aria-current]::before { inset-inline-start: 1rem }
+  @container steps-page (max-width: 46rem) {
+    .steps-page > div { display: block }
+    .steps-page nav { margin-block-end: var(--ubc-space-4) }
+    .steps[data-ubc-layout="side"] > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 1rem; min-block-size: 2.75rem; padding-block: 0.25rem }
+    .steps[data-ubc-layout="side"] > li > a { flex: 1; min-block-size: 2.75rem; margin-block: -0.25rem; padding-block: 0.6875rem }
+    .steps[data-ubc-layout="side"] > li > :is(small, strong) { align-self: center }
+  }
+
+  /* 3. fold: one sentence, and a list that opens */
+  .steps-fold { margin-block: -0.25rem var(--ubc-space-4) }
+  .steps-fold > summary { display: flex; flex-wrap: wrap; align-items: center; column-gap: 1rem; min-block-size: 2.75rem; cursor: pointer; list-style: none; color: var(--ubc-color-muted) }
+  .steps-fold > summary::-webkit-details-marker { display: none }
+  .steps-fold > summary b { color: var(--ubc-color-text); font-weight: 650 }
+  .steps-fold > summary strong { color: var(--ubc-color-bad) }
+  .steps-fold > summary u { color: var(--ubc-color-action); text-underline-offset: 0.2em; font-weight: 600 }
+  .steps-fold > summary u::after { content: ""; display: inline-block; inline-size: 0.6em; block-size: 0.4em; margin-inline-start: 0.4em; background: currentColor; clip-path: polygon(0 0, 100% 0, 50% 100%) }
+  .steps-fold[open] > summary u::after { transform: rotate(180deg) }
+  .steps-fold nav { max-inline-size: 34rem; margin-block: 0.25rem 0 }
+  .steps[data-ubc-layout="sentence"] > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 1rem; min-block-size: 2.75rem; border-block-start: 1px solid var(--ubc-color-line) }
+  .steps[data-ubc-layout="sentence"] > li:not(:has(> a))::before { flex: none; inline-size: 1.75rem; margin-inline-end: -1rem }
+  .steps[data-ubc-layout="sentence"] > li > a { flex: 1; padding-block: 0.6875rem; padding-inline-start: 1.75rem }
+  .steps[data-ubc-layout="sentence"] > li > span { padding-block: 0.625rem }
+  .steps[data-ubc-layout="sentence"] > li > a::before { inline-size: 1.75rem; margin-inline-start: -1.75rem }
+  .steps[data-ubc-layout="sentence"] > li > span { flex: 1 }
+  .steps[data-ubc-layout="sentence"] > li[aria-current] { border-block-start: 4px solid var(--ubc-color-text) }
+
+  /* 4. place: the page is the list, and the step opens in its place */
+  .steps[data-ubc-layout="place"] { margin-block-start: var(--ubc-space-4) }
+  .steps[data-ubc-layout="place"] > li { display: grid; grid-template-columns: 2rem 14rem minmax(0, 1fr); column-gap: 1rem; padding-block: 1rem; border-block-start: 1px solid var(--ubc-color-line); font-weight: 400 }
+  .steps[data-ubc-layout="place"] > li::before, .steps[data-ubc-layout="place"] > li:not(:has(> a))::before { content: counter(step); font-size: var(--ubc-text-l); font-weight: 400; line-height: 1.3 }
+  .steps[data-ubc-layout="place"] > li > h2 { margin: 0; font-size: 1.125rem; line-height: 1.6 }
+  .steps[data-ubc-layout="place"] > li:not([aria-current], [data-done]) > h2 { font-weight: 500 }
+  .steps[data-ubc-layout="place"] > li[data-done] { color: var(--ubc-color-text) }
+  .steps[data-ubc-layout="place"] > li[aria-current] { border-block-start: 6px solid var(--ubc-color-text); padding-block: 1.25rem 2rem }
+  .steps[data-ubc-layout="place"] > li[aria-current] > h2 { font-size: var(--ubc-text-l); line-height: 1.25 }
+  .steps[data-ubc-layout="place"] > li[aria-current]::before { content: none }
+  .steps[data-ubc-layout="place"] > li[aria-current] > h2 { grid-column: 1 / span 2 }
+  .steps[data-ubc-layout="place"] > li[aria-current] > div { grid-column: 3 }
+  .steps[data-ubc-layout="place"] .brief { display: flex; justify-content: space-between; column-gap: 1.5rem; line-height: 1.6 }
+  .steps[data-ubc-layout="place"] .brief p { margin: 0 }
+  .steps[data-ubc-layout="place"] .brief strong { color: var(--ubc-color-bad) }
+  .steps[data-ubc-layout="place"] .brief a { flex: none; display: inline-flex; align-items: center; min-block-size: 2.75rem; margin-block: -0.6rem }
+  @media (max-width: 48rem) {
+    .steps[data-ubc-layout="place"] > li { grid-template-columns: 1.5rem minmax(0, 1fr); column-gap: 0.5rem; padding-block: 0.75rem }
+    .steps[data-ubc-layout="place"] > li > div { grid-column: 2 }
+    .steps[data-ubc-layout="place"] > li[aria-current] > div { grid-column: 1 / -1; margin-block-start: 1rem }
+    .steps[data-ubc-layout="place"] > li[aria-current] { padding-block-end: 1.5rem }
+  }
+}
+/* END steps */
+
+/* BEGIN answers */
+@layer ubc {
+  /* The list of answers */
+  .answers { margin: 0 0 var(--ubc-space-4); border-block-end: 1px solid var(--ubc-color-line) }
+  .answers > div { display: grid; grid-template-columns: minmax(0, 12rem) minmax(0, 1fr) auto; column-gap: 1.5rem; padding-block: 0.75rem; border-block-start: 1px solid var(--ubc-color-line) }
+  .answers dt { color: var(--ubc-color-muted) }
+  .answers dd { margin: 0; font-weight: 600; white-space: pre-line }
+  .answers dd:last-child { font-weight: 400 }
+  .answers a { display: inline-flex; align-items: center; min-block-size: 2.75rem; margin-block: -0.625rem }
+  @media (max-width: 40rem) {
+    .answers > div { grid-template-columns: minmax(0, 1fr) auto }
+    .answers dt { grid-column: 1 } .answers dd { grid-column: 1 }
+    .answers dd:last-child:not(:nth-child(2)) { grid-column: 2; grid-row: 1 / span 2 }
+  }
+}
+/* END answers */

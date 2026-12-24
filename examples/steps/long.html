@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Step 3 of 7: Permissions and research ethics, Community project</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <script type="module" src="/ui/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Community project" person="Ada Lee" sign-out="#signed-out">
+    <div class="steps-page">
+      <nav aria-label="Steps">
+        <ol class="steps">
+          <li><a href="long.html">The people and organizations you work with</a> <small>Done</small></li>
+          <li><a href="long.html">What the community asked for</a> <small>Done</small></li>
+          <li aria-current="step">Permissions and research ethics</li>
+          <li>Equipment and transportation</li>
+          <li>Accessibility and accommodation needs</li>
+          <li>Budget and other sources of money</li>
+          <li>Check your proposal and send it</li>
+        </ol>
+      </nav>
+      <div>
+        <h1>Step 3 of 7: Permissions and research ethics</h1>
+        <form method="post" action="check.html">
+          <label>Your ethics application number <input name="ethics" required></label>
+          <label>Who gave you permission to work there? <textarea name="permission" required></textarea></label>
+          <button name="go" value="next">Next</button>
+          <button class="quiet" name="go" value="back" formnovalidate>Back</button>
+        </form>
+      </div>
+    </div>
+  </ubc-app>
+</body>
+</html>
