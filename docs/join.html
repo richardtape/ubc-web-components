@@ -111,6 +111,7 @@ const address = `&lt;strong class=&quot;join-address&quot;&gt;${escape(ADDRESS.h
 <h2 id="wall">The wall before the activity</h2>
 <p>Put the picture first, then <code>.join-words</code>. In it are <code>.join-address</code> and <code>.join-code</code>.</p>
 <p>The count in <code>.join-count</code> and the help in <code>.join-note</code> are ordinary words. Leave out what you do not want.</p>
+<p>With <code>class="join"</code> alone, the page covers the whole window. A title or an <code>aside</code> in the same stage does not show. For a title, use <code>join-both</code>.</p>
 <p>The wall shows how many have joined, and never names. The presenter starts the first question.</p>
 <section class="example">
 <h3>Very large letters, for people who type</h3>
@@ -645,6 +646,9 @@ ask()</code></pre>
 <ubc-table><table aria-labelledby="look">
 <thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
 <tbody>
+<tr><th scope="row"><code>--ubc-join-panel-background</code></th><td>The panel behind the words of join-picture, on ubc-stage.</td><td><code>light-dark(var(--ubc-color-text), var(--ubc-color-page))</code></td></tr>
+<tr><th scope="row"><code>--ubc-join-panel-text</code></th><td>The words on that panel.</td><td><code>light-dark(var(--ubc-color-page), var(--ubc-color-text))</code></td></tr>
+<tr><th scope="row"><code>--ubc-join-code-text</code></th><td>The large code of join-letters, on ubc-stage.</td><td><code>light-dark(var(--ubc-color-action), var(--ubc-color-text))</code></td></tr>
 <tr><th scope="row"><code>--ubc-join-line-background</code></th><td>The band of join-line, the code at the bottom of a question. It reaches the edges of the window.</td><td><code>light-dark(var(--ubc-color-text), var(--ubc-color-surface))</code></td></tr>
 <tr><th scope="row"><code>--ubc-join-line-text</code></th><td>The words on that band.</td><td><code>light-dark(var(--ubc-color-page), var(--ubc-color-text))</code></td></tr>
 </tbody>
@@ -916,7 +920,8 @@ ask()</code></pre>
 <ubc-table><table aria-labelledby="not-measured">
 <thead><tr><th scope="col">Layout</th><th scope="col">Height of the picture</th><th scope="col">A phone can read it from about</th></tr></thead>
 <tbody>
-<tr><th scope="row"><code>join-picture</code></th><td>85% of the wall or more</td><td>18 m, or farther when the phone zooms</td></tr>
+<tr><th scope="row"><code>join-picture</code></th><td>All of it</td><td>21 m, or farther when the phone zooms</td></tr>
+<tr><th scope="row"><code>join-both</code></th><td>57%</td><td>12 m</td></tr>
 <tr><th scope="row"><code>join-letters</code></th><td>33%</td><td>7 m</td></tr>
 <tr><th scope="row"><code>join-corner</code></th><td>About 20%</td><td>4 m</td></tr>
 <tr><th scope="row"><code>join-line</code></th><td>About 15%</td><td>3 m</td></tr>
