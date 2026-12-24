@@ -1,6 +1,6 @@
 # Design: `ubc-timer`
 
-> **Status: written 2026-12-23. It waits for Rich's yes. Nothing is built.** It changes Task 4 of `2026-12-22-running-a-class.md`. Where the two differ, this page wins. The rules of fairness there still stand.
+> **Status: Rich said yes on 2026-12-23: *"yes, please build with sub agents, parallelizing as much as you can"*.** It changes Task 4 of `2026-12-22-running-a-class.md`. Where the two differ, this page wins. The rules of fairness there still stand.
 > The drawings: https://claude.ai/artifact/8Ufd7pPvAUXEbKbfM3XkSN
 
 ## What it is for
@@ -49,10 +49,11 @@ A clock for a class activity or a quiz, fair to everyone. The moment that matter
 | `total` **(new)** | The whole time, in seconds. The line needs it. Without it, `line` shows figures and no line |
 | `look` **(new)** | `clock`, `line` or `sentence` |
 | `finish` **(new)** | `large` or `quiet`, on a stage. The default is `large` |
-| `exception` | As in Task 4 |
+| `exception` | As in Task 4, and `open` **(new)**: nothing closes at the end. Without a form or this attribute, a timer that is not on a stage warns the developer. A timer on a stage never warns: the room's clock closes nothing |
 
 - **`time`** (property) sets `now`, `ends` or `left`, and `total` together. When the new end is later, the timer says *1 minute added* (or the true number) for 4 seconds.
 - **Inside it:** a paragraph with the end in words, and any form: *Get 10 more minutes*, or the presenter's *Pause* and *Add a minute*. They are the app's buttons, and they post to the app.
+- **`data-ubc-more` (new)**, on the app's button for more time: the warnings then name that button, and it becomes the main button in the last minute.
 - **`slot="up"` (new):** words for after the end, such as *Send your answers now.* They show only then.
 - The paragraph shows while the time runs, and not in the last minute, when paused or at the end. **A form always stays**, because a person can be on its button. The drawings took *Get 10 more minutes* away at the end: the app now decides that.
 - Named values: `--ubc-timer-size`, `--ubc-timer-weight`, `--ubc-timer-background`, `--ubc-timer-text`, `--ubc-timer-line`, `--ubc-timer-line-size` (`0px` gives a strip with only figures).
