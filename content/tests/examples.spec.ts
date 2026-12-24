@@ -16,7 +16,7 @@ const pages = ['arrives', 'chemistry', 'looks', 'projector', 'quiz', 'reading', 
 const phone = { width: 390, height: 844 }
 const laptop = { width: 1280, height: 720 }
 
-/** Firefox says this of each \bar, because the MathML of formula.ts has no `accent` on its <mover>. Take this out when it has. */
+/** Firefox says this of each \bar, because Temml writes no `accent` on its <mover>: it takes away a space in other browsers. */
 const ofAccent = /Inferring the accent property from the core operator is deprecated/
 
 /** Opens one example. It returns what the console and the policy said, what did not load, and what the page posted. */

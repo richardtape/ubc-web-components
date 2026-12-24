@@ -354,7 +354,7 @@ test.describe('each example', () => {
         await visit(page, path)
         expect(await axe(page), colorScheme).toEqual([])
       }
-      expect(said).toEqual([])
+      expect(said.filter((each) => !(path.endsWith('formula.html') && ofAccent.test(each)))).toEqual([])
     })
 })
 
@@ -391,6 +391,9 @@ for (const name of ['projector', 'laptop'])
     if (name === 'laptop') await expect(page.getByText('No results. Load the page again.')).toBeVisible()
     expect(said).toEqual([])
   })
+
+/** Firefox says this of maths with a bar or another accent. Temml leaves the attribute out, because it takes away a space in other browsers. */
+const ofAccent = /Inferring the accent property from the core operator is deprecated/
 
 /** Shows every example of the page, because a browser loads one only when it is near. */
 const showAll = async (page: Page) => {
