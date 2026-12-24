@@ -122,8 +122,8 @@ export class UbcTimer extends UbcElement {
     :host(:state(tall):state(clock):state(last)) .figures { font-weight: 800 }
     :host(:state(tall):state(clock):state(paused)) .figures { color: color-mix(in srgb, currentColor 75%, transparent) }
     :host(:state(tall)) .words { margin-block-start: 1.5vh; min-block-size: 1lh; font-size: clamp(24px, 10.4cqi, 4vw); line-height: 1.25 }
-    :host(:state(tall)) :is(.below, .in > slot) { display: block; padding-block-start: 0.5rem }
-    :host(:state(tall)) :is(.below, .in > slot:not([name])) { order: 1; flex: 1 1 0 }
+    :host(:state(tall)) :is(.below, .in > slot:not([name])) { display: block; order: 1; flex: 1 1 0; padding-block-start: 0.5rem }
+    :host(:state(tall):state(up)) .in > slot[name] { display: block; padding-block-start: 0.5rem }
     :host(:state(tall)) .below:empty { display: none }
     :host(:state(tall)) button { order: 2; align-self: start }
     :host(:state(tall):state(clock)) .line { display: none }
@@ -155,12 +155,12 @@ export class UbcTimer extends UbcElement {
 
       /* The figures and the words end at the right edge of the page, and the box of the words is so wide that the word "left" ends where
          the line ends. With 84% left, the line ends 16vw from the edge of the window, and that is 12vw from the edge of the page. So the
-         box is 12vw and the 1.7em of "left". It is never under 5.6em, the room for "Last minute". So other words do not move the figures.
+         box is 12vw and the 1.5em of "left". It is never under 5.6em, the room for "Last minute". So other words do not move the figures.
          Near the start of the line the box gets smaller, and the figures stop at the edge of the page. */
       :host(:state(across)) .row { display: contents }
       :host(:state(across)) .time { display: flex; align-items: baseline; justify-content: end; gap: 1.6vw; grid-area: 1 / 1 / -1 / -1; align-self: end; white-space: nowrap }
       :host(:state(across)) .figures { font-size: var(--_ubc-size); line-height: 1.05; letter-spacing: -0.03em }
-      :host(:state(across)) .words { flex: 0 1 max(5.6em, (1 - var(--_ubc-share)) * 100vw - 4vw + 1.7em); font-size: max(24px, min(2.6vw, 4.6vh)) }
+      :host(:state(across)) .words { flex: 0 1 max(5.6em, (1 - var(--_ubc-share)) * 100vw - 4vw + 1.5em); font-size: max(24px, min(2.6vw, 4.6vh)) }
       :host(:state(across):state(up)) .words { font-size: min(5.2vw, 9.2vh); line-height: 1.2 }
 
       /* The parts of the app and Hide the time are at the right. While the line ends in the right half, they are at the left. */

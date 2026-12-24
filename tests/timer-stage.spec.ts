@@ -72,6 +72,13 @@ async function putMoment(page: Page, each: Look, moment: Moment, options: Option
   await settle(page)
 }
 
+/** The clock of the server goes on to the moment with this much time left. An answer from an earlier moment does not count, so go down.
+ * The end is at `end`: put the timer with the same end, or it says "1 minute added". */
+const goTo = async (page: Page, left: number, end: number, total = end) => {
+  await timer(page).evaluate((el: UbcTimer, time) => { el.time = time }, { now: at(end - left), ends: at(end), total })
+  await pass(page, 40)
+}
+
 /** The page does not scroll, all the words are in the window and large enough, and no part is on another one. */
 async function expectClear(page: Page, what: string) {
   expect(await pageScroll(page), `${what}: the page scrolls`).toEqual([0, 0])
@@ -129,10 +136,9 @@ for (const each of looks)
     test('the figures stay in their part, from 60 minutes to the last second, and an hour too', async ({ page }) => {
       for (const [width, height] of projectors)
         for (const below of ['', join]) {
-          await put(page, timerTag(each) + below, { width, height })
+          await put(page, timerTag(each).replace(at(252), at(36000)) + below, { width, height })
           for (const left of [36000, 3849, 3600, 3599, 1448, 600, 599, 248, 61, 60, 48, 10, 1]) {
-            await timer(page).evaluate((el: UbcTimer, time) => { el.time = time }, { now: at(-left), ends: at(0), total: Math.max(3600, left) })
-            await pass(page, 40)
+            await goTo(page, left, 36000, Math.max(3600, left))
             await expectClear(page, `${width}, ${left} s${below && ', with a side'}`)
           }
         }
@@ -353,12 +359,6 @@ const timerParts = (page: Page) => timer(page).evaluate((el) => Object.fromEntri
   const { x, y, right, bottom } = range.getBoundingClientRect()
   return [part, { x, y, right, bottom }]
 }))) as Promise<Record<string, { x: number; y: number; right: number; bottom: number }>>
-/** The clock of the server goes to this moment, with this much time left. */
-const goTo = async (page: Page, left: number, total: number) => {
-  await timer(page).evaluate((el: UbcTimer, time) => { el.time = time }, { now: at(total - left), ends: at(total), total })
-  await pass(page, 40)
-}
-
 test.describe('much from the app', () => {
   for (const each of looks)
     for (const [width, height] of projectors)
@@ -395,7 +395,7 @@ test('the words of the clock stay where they are when a figure goes away', async
   for (const [width, height] of [...projectors, [390, 844]] as const)
     for (const below of ['', join]) {
       await put(page, timerTag('clock').replace(at(252), at(40000)) + below, { width, height })
-      for (const [before, after] of [[3600, 3599], [600, 599], [36000, 35999]] as const) {
+      for (const [before, after] of [[36000, 35999], [3600, 3599], [600, 599]] as const) {
         await goTo(page, before, 40000)
         const words = (await timerParts(page))['.words']
         await goTo(page, after, 40000)
@@ -434,9 +434,9 @@ test.describe('the figures of the line', () => {
 })
 
 const themes = ['back-row', 'department', 'lab-bench', 'language-class', 'quiet-page']
-test('Time is up fits on one line in each theme and in a very wide font, and is large in all of them', async ({ page }) => {
-  for (const each of looks)
-    for (const [width, height] of projectors)
+for (const each of looks)
+  for (const [width, height] of projectors)
+    test(`${each}, ${width} x ${height}: Time is up fits on one line in each theme and in a very wide font, and is large in all of them`, async ({ page }) => {
       for (const [name, css] of [...themes.map((name) => [name, readFileSync(new URL(`../examples/themes/${name}.css`, import.meta.url), 'utf8')]), ['wide', ':root { --ubc-font: "Arial Black", "Verdana", sans-serif }']] as [string, string][])
         for (const moment of ['running', 'last', 'large', 'quiet'] as const) {
           await put(page, timerTag(each).replace(at(252), at(300)).replace(' >', moment === 'quiet' ? ' finish="quiet">' : ' >'), { width, height, inside: pairs })
@@ -454,7 +454,7 @@ test('Time is up fits on one line in each theme and in a very wide font, and is 
           expect(lines.count, `${each}, ${name}, ${moment}`).toBe(1)
           if (moment === 'large' && each === 'clock') expect(lines.share, name).toBeGreaterThan(0.8)
         }
-})
+    })
 
 test('the focus ring of a button of the app can be seen in each part', async ({ page }) => {
   for (const dark of [false, true])
@@ -491,7 +491,7 @@ test('a line takes the colours and the weight of the page. The sizes of a page c
   const values = ':root { --ubc-timer-size: 20px; --ubc-timer-line-size: 1px; --ubc-timer-weight: 400; --ubc-timer-background: rgb(1, 2, 3); --ubc-timer-text: rgb(250, 251, 252); --ubc-timer-line: rgb(9, 200, 9) }'
   const read = () => timer(page).evaluate((el) => {
     const [figures, words, line] = ['.figures', '.words', '.line'].map((each) => getComputedStyle(el.shadowRoot!.querySelector(each)!))
-    return { sizes: [figures!.fontSize, line!.blockSize], colours: [getComputedStyle(el).backgroundColor, words!.color, line!.borderTopColor], weight: figures!.fontWeight }
+    return { sizes: [figures!.fontSize, line!.display !== 'none' && line!.blockSize], colours: [getComputedStyle(el).backgroundColor, words!.color, line!.borderTopColor], weight: figures!.fontWeight }
   })
   for (const each of looks) {
     await put(page, timerTag(each))
@@ -513,12 +513,11 @@ test.describe('the look line, its own', () => {
 
   test('the line is at the very top, and the figures are at its end and never off the screen or under Hide the time', async ({ page }) => {
     for (const [width, height] of projectors) {
-      await put(page, timerTag('line'), { width, height })
+      await put(page, timerTag('line').replace(at(252), at(300)), { width, height })
       expect(await box(page, 'ubc-timer .line')).toMatchObject({ x: 0, y: 0 })
       const margin = 0.04 * width
       for (let left = 300; left > 0; left -= 20) {
-        await timer(page).evaluate((el: UbcTimer, time) => { el.time = time }, { now: at(-left), ends: at(0), total: 300 })
-        await pass(page, 40)
+        await goTo(page, left, 300)
         const { line, button } = await ends(page)
         const parts = await timerParts(page)
         const [from, right] = [parts['.figures']!.x, parts['.words']!.right]
