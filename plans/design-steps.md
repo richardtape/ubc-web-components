@@ -25,18 +25,19 @@ Steps shows where a person is in something with three or more pages, such as an 
 
 | Layout | On a laptop | In a small space | HTML |
 |---|---|---|---|
-| `line` | Across the top | Three steps stay across, with names. Four or more show figures only: the heading has the name | The list in a `nav` |
-| `side` | A column beside the page | Up to four steps: a short list above the page. Five or more: the figures of `line` | The same list, and a wrapper around it and the page |
+| `line` | Across the top | Three steps stay across, with names. Four or five show figures only under 30rem, six under 49rem, seven or more under 58rem: the heading has the name | The list in a `nav` |
+| `side` | A column beside the page | Under 46rem, up to four steps: a short list above the page. Five or more: `line` | The same list, and a wrapper around it and the page |
 | `sentence` | *Next: Money. See all 6 steps.* The list opens | The same | The same list, in a `<details>`. The app writes the sentence |
-| `place` | The page is the list. The step opens in it | One column: the name, then what was written, then *Change* | Its own: the form is inside the current step |
+| `place` | The page is the list. The step opens in it | One column under 46rem: the name, then what was written, with *Change* beside it | Its own: the form is inside the current step |
 
 Our decisions for a small space:
 - **Small is the room that the steps have**, not the window. So steps in a narrow part of a wide page are right too.
+- **Six or seven names need more room**, about 8rem each. With less, long words broke in the middle. Our decision after we looked at pictures.
 - **No problem is hidden.** *2 problems* stays below its figure. The page of a step with problems says them in its message.
 - **A date is never without its name.** If a step without a link has a note, all the names show, as a list. This is what something already sent needs.
 - `data-ubc-names="all"` always shows all the names.
 - When only figures show, a screen reader still hears each name and note.
-- In an app whose own links are in a column (`ubc-app layout="side"`), `side` becomes `line`. There are never two columns of links.
+- In an app whose own links are in a column (`ubc-app layout="side"`), `side` becomes `line` while that column shows. There are never two columns of links.
 - The wrapper of `side` changes nothing in `line`. An app that always writes it changes between the two with one word.
 
 ## How a developer uses it
@@ -58,14 +59,16 @@ Our decisions for a small space:
 - `sentence`: `<details class="steps-fold"><summary>Next: Check and send. <u>See all 4 steps</u></summary>`, then the same `nav`. The sentence names a problem in another step.
 - `place`: each `li` has an `h2`. A finished step has a short line and *Change*. The current step holds its heading, *Step 2 of 3: Your files*, and the form. The `h1` names the whole task.
 - `data-ubc-figures="none"` turns the figures off. In a small space the names then show, because nothing else would.
-- **The list of answers**: `<dl class="answers">`, one `div` for each answer, with `dt`, `dd` and a `dd` for *Change*. Without *Change*, the list is only for reading.
+- The classes work only on `ol.steps` and `dl.answers`, because an app can use the same words for something else.
+- The figures are in the name of a link, so a person who sees only *1* can say *1*. A browser leaves a counter out of the name, so 1 to 9 are strings.
+- **The list of answers**: `<dl class="answers">`, one `div` for each answer, with `dt`, `dd` and a `dd` for *Change*. The app writes `<br>` for a line break of a person. Without *Change*, the list is only for reading.
 - Named values: the line, the current line, its thickness, the width of the side column, the space beside it, and the line between two answers. Each has a fallback to a base value.
 
 ## What the documentation says, and we do not enforce
 Which layout for which need. Going back loses nothing. The last step shows every answer before *Hand in*. The server checks again. More than seven steps: join some. `place`: three to five steps.
 
 ## What is different from Task 5
-Four layouts, not one. The list of answers is a class. Following something sent is a use of it. In a small space, `line` with four or more steps is figures, not a column. Whether a person can open step 3 first is the app's rule.
+Four layouts, not one. The list of answers is a class. Following something sent is a use of it. With little room, `line` with four or more steps is figures, not a column. Whether a person can open step 3 first is the app's rule.
 
 ## Left out
 A projector. A script of any kind. Saving, the order of steps and dates in words: the app does these.

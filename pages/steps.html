@@ -10,6 +10,7 @@
 <li>The links are the sections of a site. Put them in <a href="ubc-app.html">ubc-app</a>.</li>
 <li>It is decoration, and no person can act on it or wait for it.</li>
 <li>The page is for a projector. No layout is made for <a href="ubc-stage.html">ubc-stage</a>.</li>
+<li>The list tells a person how to do something. Write an ordinary <code>ol</code>: the class <code>steps</code> breaks sentences apart.</li>
 </ul>
 
 <h2 id="layout">Choose a layout</h2>
@@ -17,7 +18,7 @@
 <ubc-table><table aria-labelledby="layout">
 <thead><tr><th scope="col">Layout</th><th scope="col">Best for</th><th scope="col">What it costs</th></tr></thead>
 <tbody>
-<tr><th scope="row"><code>line</code>, across the top</th><td>Three to five steps with short names. Try this one first.</td><td>In a small space, four or more steps show figures only.</td></tr>
+<tr><th scope="row"><code>line</code>, across the top</th><td>Three to five steps with short names. Try this one first.</td><td>With little room, four or more steps show figures only.</td></tr>
 <tr><th scope="row"><code>side</code>, a column beside the page</th><td>More steps or long names, for people who move between steps.</td><td>It takes a part of the width from the page. It needs a wrapper.</td></tr>
 <tr><th scope="row"><code>sentence</code>, one line that opens</th><td>A page where the form matters most, and people go in order.</td><td>The list is closed. Your app writes the sentence.</td></tr>
 <tr><th scope="row"><code>place</code>, the steps are the page</th><td>Three to five steps, when people want to see what they wrote.</td><td>Its own HTML, and a short line for each finished step.</td></tr>
@@ -32,7 +33,7 @@
 <h3 id="side">side</h3>
 <p>The steps make a column beside the page. All the names and notes stay in sight.</p>
 <!-- live steps/side.html laptop | A column beside the page -->
-<p>In an app with <code>layout="side"</code> on <code>ubc-app</code>, <code>side</code> becomes <code>line</code>. There are never two columns of links.</p>
+<p>An app with <code>layout="side"</code> on <code>ubc-app</code> can show its own links in a column. Then <code>side</code> becomes <code>line</code>. There are never two columns of links.</p>
 
 <h3 id="sentence">sentence</h3>
 <p>The page shows one line, such as “Next: Money. See all 6 steps.” A press opens the list.</p>
@@ -47,10 +48,10 @@
 <ubc-table><table aria-labelledby="small">
 <thead><tr><th scope="col">Layout</th><th scope="col">What happens</th></tr></thead>
 <tbody>
-<tr><th scope="row"><code>line</code></th><td>Three steps stay across, with names. Four or more show figures only, and the heading has the name.</td></tr>
-<tr><th scope="row"><code>side</code></th><td>Up to four steps make a short list above the page. Five or more show the figures of <code>line</code>.</td></tr>
+<tr><th scope="row"><code>line</code></th><td>Three steps stay across, with names. Four or five show figures only under 30rem, six under 49rem, and seven or more under 58rem. The heading has the name.</td></tr>
+<tr><th scope="row"><code>side</code></th><td>The column needs a page of 46rem. Under that, up to four steps make a short list above the page. Five or more become <code>line</code>.</td></tr>
 <tr><th scope="row"><code>sentence</code></th><td>It stays the same.</td></tr>
-<tr><th scope="row"><code>place</code></th><td>One column: the name, then what was written, then <em>Change</em>.</td></tr>
+<tr><th scope="row"><code>place</code></th><td>One column under 46rem: the name, then what was written, with <em>Change</em> beside it.</td></tr>
 </tbody>
 </table></ubc-table>
 <ul>
@@ -75,6 +76,7 @@
 <li>A step that a person can open is a link. A step that they cannot open has no link.</li>
 <li>Write <code>aria-current="step"</code> on the step of this page, with no link.</li>
 <li>Write any note in <code>&lt;small&gt;</code>, such as “Done”, “Optional” or a date.</li>
+<li>Write “Done” on each finished step. The dark line only says that a step has a link, or is before this one.</li>
 <li>Write a note that needs care in <code>&lt;strong&gt;</code>, such as “2 problems”.</li>
 <li>Say each state in words. Colour is never the only sign.</li>
 <li>Say “Step 2 of 3” and the name of the step in the heading and in the <code>&lt;title&gt;</code>.</li>
@@ -94,6 +96,7 @@
 <li>The <code>h1</code> names the whole task.</li>
 <li>A finished step has its <code>h2</code>, a short line about what was written, and a link “Change”.</li>
 <li>Give each “Change” link an <code>aria-label</code> that says what it changes.</li>
+<li>Write a problem as <code>&lt;p&gt;&lt;strong&gt;2 problems&lt;/strong&gt;&lt;/p&gt;</code>, in the place of the short line.</li>
 <li>The current step has <code>aria-current="step"</code>, and an <code>h2</code> such as “Step 2 of 3: Your files”.</li>
 <li>Put the form of the current step in a <code>div</code>. A step to come has its <code>h2</code> only.</li>
 </ul>
@@ -124,8 +127,12 @@
 <!-- part steps/check.html | <dl class="answers"> | </dl> -->
 <ul>
 <li>Write one <code>div</code> for each answer, with a <code>dt</code>, a <code>dd</code>, and a <code>dd</code> for the link.</li>
-<li>Give each link an <code>aria-label</code> that starts with “Change”, such as “Change title”.</li>
-<li>Without the second <code>dd</code>, the list is only for reading.</li>
+<li>Give each link an <code>aria-label</code> that starts with “Change”, such as “Change title”. Without it, the link looks like an answer.</li>
+<li>Change can also be a <code>button</code>, or a <code>form</code> with one button. Write it alone in the last <code>dd</code>.</li>
+<li>One question can have more than one answer. Write a <code>dd</code> for each, before the one with Change.</li>
+<li>Write a problem with an answer in <code>&lt;strong&gt;</code>.</li>
+<li>Write <code>&lt;br&gt;</code> for each line break that a person wrote. Escape their words first, and then add it.</li>
+<li>Without Change, the list is only for reading.</li>
 </ul>
 <!-- live steps/check.html laptop | Check every answer, then hand in -->
 <!-- live steps/booking.html phone | One page, checked before it is sent -->
