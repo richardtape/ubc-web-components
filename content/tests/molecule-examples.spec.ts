@@ -5,7 +5,7 @@ import { globSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Molecule } from 'openchemlib'
-import { make as makePaper, folder as paperFolder } from '../designs/for-a-chemist/make.ts'
+import { make as makePaper, folder as paperFolder } from '../review/for-a-chemist/make.ts'
 import { folderOf, make } from '../scripts/examples.ts'
 import { answer } from '../scripts/preview.ts'
 import type * as Content from '../src/index.ts'
@@ -81,7 +81,7 @@ test('the page for a chemist has ten drawings, and each has its SMILES, its form
 test('the page for a chemist is one file, with no script and no request, and is made from its source as it is now', async () => {
   const { drawIn }: typeof Content = await import(new URL('./real/dist/index.js', import.meta.url).href)
   const text = await makePaper(drawIn, fileURLToPath(new URL('./real/dist/content/content.css', import.meta.url)))
-  expect(readFileSync(join(paperFolder, 'for-a-chemist.html'), 'utf8'), 'It is old. Run node content/designs/for-a-chemist/make.ts').toBe(text)
+  expect(readFileSync(join(paperFolder, 'for-a-chemist.html'), 'utf8'), 'It is old. Run node content/review/for-a-chemist/make.ts').toBe(text)
   expect(text).not.toMatch(/<script|<link|<img|<iframe|@import|@font-face|url\(|\s(?:src|href|action)=|\son\w+=|class="ubc-problem/)
   expect(text.match(/<\/style>/g)).toHaveLength(1)
   expect(text.match(/<svg /g)).toHaveLength(10)

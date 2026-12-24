@@ -1,6 +1,6 @@
 // Makes for-a-chemist.html from source.html: one file that opens with a double-click, with no server, no network and no script.
 // It is for a person who checks our drawings, so it is in no package and not in docs/, and the strict policy does not bind it.
-// Build first: `npm run build`, then `node content/scripts/build.ts`. Then run `node content/designs/for-a-chemist/make.ts`.
+// Build first: `npm run build`, then `node content/scripts/build.ts`. Then run `node content/review/for-a-chemist/make.ts`.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { drawIn as DrawIn } from '../../src/index.ts'
