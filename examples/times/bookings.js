@@ -15,9 +15,10 @@ export function makeSheet(times) {
   const words = (slot) => escape(`${slot.day}, ${slot.time}`)
 
   /** The page of one person. It never has the name of another person, or what that person wrote. */
-  function page(person, now, { failed, about = booked.get(person)?.about ?? '' } = {}) {
+  function page(person, now, { failed, about } = {}) {
     const held = slotOf(person)
-    const mine = held && !isOver(held, now) ? held : undefined // a time that is over is not one to keep or cancel
+    const mine = held && !isOver(held, now) ? held : undefined // a time that has started is not one to keep or cancel
+    about ??= mine ? booked.get(person).about : '' // a new booking starts with an empty box
     let canPick = false
     const open = times.filter((slot) => !isOver(slot, now))
     const days = [...new Set(open.map((slot) => slot.day))].map((day) => {
@@ -54,6 +55,9 @@ ${mine ? `<ubc-message>
   <p><strong>You have ${words(mine)}.</strong> ${escape(mine.place)}. You keep this time until you move.</p>
 </ubc-message>
 <form method="post" action="/bookings/cancel"><button class="quiet" name="slot" value="${escape(mine.id)}">Cancel this booking</button></form>` : ''}
+${held && !mine ? `<ubc-message>
+  <p><strong>You had ${words(held)}.</strong> ${escape(held.place)}. That time has started.</p>
+</ubc-message>` : ''}
 ${days.length ? `<form method="post" action="/bookings">
 <ubc-choice name="slot" layout="tiles" required>
 <fieldset>
@@ -95,10 +99,11 @@ ${canPick ? `<ubc-writing name="about" max="200">
       return { status: 303 }
     },
 
-    cancel(person, fields) {
-      // An old tab can ask to cancel a time that the person left. Then the booking of now stays.
+    cancel(person, fields, now) {
+      // An old tab can ask to cancel a time that the person left, or one that has started. Then nothing changes.
       // In a database, this is one delete that matches both `_id` and `slot`. A read and then a delete can remove a new booking.
-      if (booked.get(person)?.id === fields.slot) booked.delete(person)
+      const held = slotOf(person)
+      if (held?.id === fields.slot && !isOver(held, now)) booked.delete(person)
       return { status: 303 }
     },
   }

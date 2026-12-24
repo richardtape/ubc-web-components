@@ -155,15 +155,30 @@ test('a person with a booking keeps the new words when no other time is free', a
   } finally { await server.close() }
 })
 
-test('a time that is over is not a booking to keep or to cancel', async () => {
+test('a booking whose time has started still shows, with nothing to keep or cancel, and another time can be booked', async () => {
+  const server = await start()
+  try {
+    await server.post('Ada', { slot: 'thu-1030', about: 'Old note' })
+    server.setNow(new Date('2027-01-14T17:31:00Z')) // one minute after the start
+    const page = await server.get('Ada')
+    expect(page).toMatch(/<ubc-message>\s*<p><strong>You had Thursday 14 January, 10:30 am\.<\/strong> Room 214\. That time has started\.<\/p>/)
+    expect(page).not.toMatch(/You have|You keep|Cancel this booking|Move to/)
+    expect(page.indexOf('You had')).toBeLessThan(page.indexOf('<ubc-choice'))
+    expect(choices(page)).toEqual(['thu-1045', 'fri-1300'])
+    expect(page).toContain('rows="2"></textarea>') // the box for the new booking does not have the old note
+    expect((await server.post('Ada', { slot: 'thu-1045' })).status).toBe(303)
+    expect(server.sheet.held('Ada').id).toBe('thu-1045')
+  } finally { await server.close() }
+})
+
+test('a cancel from an old tab, after the start, changes nothing', async () => {
   const server = await start()
   try {
     await server.post('Ada', { slot: 'thu-1030' })
-    server.setNow(new Date('2027-01-14T17:35:00Z')) // Thursday 10:35 am in Vancouver
-    const page = await server.get('Ada')
-    expect(page).not.toMatch(/You have|Cancel this booking|Move to/)
-    expect((await server.post('Ada', { slot: 'thu-1045' })).status).toBe(303)
-    expect(server.sheet.held('Ada').id).toBe('thu-1045')
+    server.setNow(new Date('2027-01-14T17:31:00Z'))
+    expect((await server.post('Ada', { slot: 'thu-1030' }, '/bookings/cancel')).status).toBe(303)
+    expect(server.sheet.held('Ada')?.id).toBe('thu-1030')
+    expect(await server.get('Ada')).toContain('You had Thursday 14 January, 10:30 am')
   } finally { await server.close() }
 })
 
