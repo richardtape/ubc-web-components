@@ -89,6 +89,14 @@ test.describe('on a server', () => {
     expect(await drawIn(`<ubc-molecule name="n"${attributes}>!options</ubc-molecule>`)).toContain('mark 2-4, hydrogens true, stereo false, colors true, brief false')
   })
 
+  test('of two equal attributes, drawIn takes the first, as a browser does', async () => {
+    const html = await drawIn('<ubc-molecule name="One" name="Two" mark="2" mark="3" look="Board" look="beside">!options</ubc-molecule>')
+    expect(html).toContain('aria-label="One"')
+    expect(html).toContain('mark 2,')
+    expect(html).toMatch(/^<ubc-molecule name="One" name="Two" mark="2" mark="3" look="board" look="beside">/)
+    expect(await drawIn('<ubc-formula describe="one" describe="two">x</ubc-formula>')).toContain('<span class="ubc-voice">one</span>')
+  })
+
   test('hostile settings and facts stay words, or show no drawing', async () => {
     const bad = '"><script>a()</script>'
     const { html, ok } = await draw('molecule', facts({ note: bad }), { name: bad, mark: bad, caption: bad, look: bad as never })
@@ -153,16 +161,18 @@ test.describe('on a server', () => {
 
 test.describe('in a page', () => {
   const one = (attributes = '', source = facts(all)) => `<ubc-molecule name="Ethanol" describe="In wine."${attributes}>${escape(source)}</ubc-molecule>`
-  /** Opens a page in which the styles say that the list of `beside` is open, as those of the package do. */
-  const start = async (page: Page, body: string, visible = 'ubc-molecule svg') => {
+  /** Opens a page in which the styles say that the list of `beside` is open, as those of the package do. With `toggle`, a reader uses the list before the script sees it. */
+  const start = async (page: Page, body: string, { toggle = false } = {}) => {
     const opened = await open(page, '')
-    await page.evaluate((body) => {
+    await page.evaluate(([body, toggle]) => {
       const sheet = new CSSStyleSheet()
       sheet.replaceSync('ubc-molecule[look="beside"], [data-molecules="beside"] { --_ubc-mol-open: 1 } ubc-molecule:is([look="figure"], [look="board"]) { --_ubc-mol-open: 0 }')
       document.adoptedStyleSheets = [sheet]
       document.querySelector('main')!.innerHTML = body
-    }, body)
-    await expect(page.locator(visible).first()).toBeVisible()
+      const list = document.querySelector('details')
+      if (toggle) list!.open = !list!.open
+    }, [body, toggle] as const)
+    await expect(page.locator('ubc-molecule svg').first()).toBeVisible()
     return opened
   }
   /** Sets these properties, waits, and says how often the element drew and asked for another size. */
@@ -281,5 +291,56 @@ test.describe('in a page', () => {
     await start(page, `<div data-molecules="beside">${await molecule(facts(all), { name: 'Ethanol', open: false })}</div>`)
     await page.waitForTimeout(200)
     expect(await isOpen(page)).toBe(false)
+  })
+
+  /** What a server makes. The list is open in the HTML, also while safe.ts does not allow that. */
+  const served = async (attributes: string, isOpen = false) => {
+    const html = (await molecule(facts(all), { name: 'Ethanol' })).replace('<ubc-molecule', `<ubc-molecule ${attributes}`)
+    return isOpen ? html.replace('ubc-short"', 'ubc-short" open=""') : html
+  }
+  const soon = (page: Page) => page.waitForTimeout(200)
+
+  test('before the script, a reader opens the list of open="false": it stays open', async ({ page }) => {
+    await start(page, await served('open="false"'), { toggle: true })
+    await soon(page)
+    expect(await isOpen(page)).toBe(true)
+  })
+  test('before the script, a reader opens a list: it stays open with the next source', async ({ page }) => {
+    await start(page, await served(''), { toggle: true })
+    await soon(page)
+    expect(await isOpen(page)).toBe(true)
+    await set(page, { source: facts({ atoms: 40 }) })
+    expect(await isOpen(page)).toBe(true)
+  })
+  test('before the script, a reader closes the list of beside: it stays closed', async ({ page }) => {
+    await start(page, await served('look="beside"', true), { toggle: true })
+    await soon(page)
+    expect(await isOpen(page)).toBe(false)
+    await set(page, { source: facts({ atoms: 4 }) })
+    expect(await isOpen(page)).toBe(false)
+  })
+  test('a list that the server opened for beside closes with another look', async ({ page }) => {
+    await start(page, await served('look="beside"', true))
+    await soon(page)
+    expect(await isOpen(page)).toBe(true)
+    await set(page, { look: 'figure' })
+    expect(await isOpen(page)).toBe(false)
+  })
+  test('a list that the server opened for open closes when open goes', async ({ page }) => {
+    await start(page, await served('open=""', true))
+    await soon(page)
+    expect(await isOpen(page)).toBe(true)
+    await set(page, { open: null })
+    expect(await isOpen(page)).toBe(false)
+  })
+
+  test('the property open writes only what is new', async ({ page }) => {
+    await start(page, one(' open="FALSE"'))
+    expect(await page.locator('ubc-molecule').evaluate((element) => {
+      const watcher = new MutationObserver(() => {})
+      watcher.observe(element, { attributes: true })
+      for (const value of [false, 'false', 0, true, '', 'true', null, undefined]) (element as Drawn).open = value
+      return watcher.takeRecords().length
+    })).toBe(2)
   })
 })
