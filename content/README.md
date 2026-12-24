@@ -43,25 +43,40 @@ Each kind has four places. Change only the ones of your kind.
 
 ## What `notAllowed` accepts
 
-`src/safe.ts` holds lists of what is allowed. Everything else is a fault, and then the reader sees the source. So change what your library writes, before you return it. The lists are short on purpose. Ask for a name that you need, with a reason and a test. The author of a list does not guess.
+There are two walls. The styles cut everything that a drawing paints outside its own box. `src/safe.ts` holds lists of what is allowed. Everything else is a fault, and then the reader sees the source. So change what your library writes, before you return it. The lists are short on purpose. Ask for a name that you need, with a reason and a test.
 
 **The form.** Write one plain space before each attribute, and a value between double quotes: `<path d="M0 0" fill="none"/>`. There is no space before `>` or `/>`. In words, write only the five codes of `escape`. Write `&#39;`, not `&#x27;`.
 
-**HTML around a drawing, and the list of words**
+**Names.** Each class and each `id` that you write begins with the prefix of your kind: `ubc-m-` or `tml-` for maths, `ubc-mol-` for a molecule, `ubc-dia-` for a diagram. The other `ubc-` names are of our own parts: `ubc-voice` hides words, and `ubc-problem` looks like our message. Two drawings on a page must not share an `id`, so put something of the drawing in it: `ubc-dia-3f9a-arrow`. `url(#…)` points only to such an `id`.
+
+**HTML in the list of words, and around maths**
 - Tags: `b bdi br code dd details div dl dt em h3 h4 h5 h6 i li ol p small span strong sub summary sup ul`. Each stands only where HTML allows it: an `li` in a list, no `p` in a `p`, no `div` in an `li`. Maths has only `span` around `math`.
-- Attributes: `class`, `lang`, and `dir` with `ltr` or `auto`. Only `draw` writes `role` and `aria-label`.
+- Attributes: `class`, `lang`, and `dir` with `ltr` or `auto`. Only `draw` writes `role`, `aria-label` and `ubc-drawing`.
+- `draw` looks at your drawing alone and at your words alone, so each closes every tag that it opens.
 
 **SVG** (molecules and diagrams)
-- Tags: `circle defs desc ellipse g line marker path polygon polyline rect svg text title tspan`. There is no `style`, `use`, `foreignObject`, `pattern`, `mask`, `filter`, `clipPath` or gradient.
-- Attributes: the place, the size and the paint of a shape. The list is `ofSvg`. Take out `role`, `aria-*`, `data-*`, `style`, `version`, `overflow` and `font-family`.
-- **Each class begins with `ubc-`.** Rename the classes of your library, or take them out.
-- **Each `id` begins with `ubc-`**, and `url(#…)` points only to such an `id`. Two drawings on a page must not share one, so put something of the drawing in it: `ubc-3f9a-arrow`.
-- A marker holds no `url()`, and all markers together hold at most 50 tags.
-- `width` and `height` of `svg` are numbers under 10,000, or `100%`. Shapes outside the `svg` are cut off.
+- Tags: `circle defs desc ellipse g line marker path polygon polyline rect svg text title tspan`.
+- The `svg` itself has only `xmlns`, `viewBox`, `width`, `height`, `preserveAspectRatio`, `fill` and `class`. Put a `<g>` inside it for everything else, such as `transform` or `stroke`.
+- Other attributes: the place, the size and the paint of a shape. The list is `ofSvg`.
+- `width` and `height` of `svg` are numbers up to 20,000, or `100%`. The drawing is at most 20,000 px tall.
+- A `marker` stands in a `defs` directly in the `svg`. `marker-start`, `marker-mid` and `marker-end` stand on `path`, `line` and `polyline`, not on a group, and not in a marker. The length of all markers times their uses is at most a million characters.
+- One number in `x`, `y`, `dx` and `dy`. Numbers have at most five digits before the point. Dashes and gaps together are at least 1 long.
 
-**MathML**: the tags and attributes that Temml writes, as `math`, `ofMath` and the limits below them say. A class begins with `ubc-` or `tml-`. `mi`, `mo`, `mn`, `ms` and `mtext` hold only words.
+| Not allowed | Write in its place |
+|---|---|
+| `style`, a `<style>` | An attribute, or a class with a rule in `src/styles.ts` |
+| `font-family` | A rule in `src/styles.ts` |
+| `role`, `aria-*`, `data-*`, `version`, `overflow` | Nothing. `draw` writes the name |
+| `<use>`, `<symbol>` | The shape again |
+| `<foreignObject>` | `<text>` and `<tspan>` |
+| `<clipPath>`, `<mask>`, `<pattern>`, `<filter>`, a gradient | A plain shape with one colour |
+| `12em`, `1e2` as a size of `svg` | A number of pixels |
+| `oklch()` | A named value, `color-mix()` or a hex colour |
+| `<table>` in the words | A list |
 
-**Limits:** 40 tags in each other, and 8 fractions in each other. Safari needs twice the time for each fraction in a fraction.
+**MathML**: the tags and attributes that Temml writes, as `math`, `ofMath` and the limits below them say. `mi`, `mo`, `mn`, `ms` and `mtext` hold only words. `mathsize` is in `em` or `%`.
+
+**Limits:** 40 tags in each other, and 8 fractions and roots with an index in each other. A drawing is at most a million characters, and a value 20,000.
 
 **Characters.** The words of your drawing can have characters that the source did not have, as `\char"202E` does. So `notAllowed` looks at the words too, and refuses what `clean` takes out.
 

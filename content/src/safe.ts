@@ -40,7 +40,7 @@ const harmful = /[\0-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u061c\u200e\u200f\u202a-\u20
 /** Letters that only a machine reads. After a black flag they are the flag of a country. */
 const tagLetters = /(\u{1f3f4}[\u{e0030}-\u{e0039}\u{e0061}-\u{e007a}]{3,6}\u{e007f})|[\u{e0000}-\u{e007f}]/gu
 const unseen = '\\p{Cf}\\p{Default_Ignorable_Code_Point}\\u2800'
-/** Unicode calls all but the first ones letters, but a browser draws them over or under the letter before: Arabic, Thai, Lao and Korean. */
+/** Unicode calls all but the first ones letters, but a browser draws them with the letter before, and no line can end between them. */
 const accent = `\\p{M}${lettersOverOthers}`
 /** Accents, and what nobody can see between them. An invisible one, such as the mark that chooses the form of an emoji, does not count. */
 const pile = new RegExp(`[${accent}][${accent}${unseen}]*`, 'gu')
@@ -52,8 +52,14 @@ function lowerPile(all: string): string {
   for (const each of all) if (!hasInk.test(each) || ++count <= mostAccents) kept += each
   return kept
 }
+/** The first letters of Korean. Many in a row are one letter for a browser. */
+const starts = /([\u1100-\u115f\ua960-\ua97f]{8})[\u1100-\u115f\ua960-\ua97f]+/g
+/** The signs that join a letter to the next one, in the languages of India and South-East Asia, and in emoji. */
+const joint = '\\u094d\\u09cd\\u0a4d\\u0acd\\u0b4d\\u0bcd\\u0c4d\\u0ccd\\u0d4d\\u0dca\\u0f84\\u1039\\u103a\\u17d2\\u1a60\\u1b44\\u1baa\\ua806\\ua8c4\\ua953\\ua9c0\\uabed\\u200d'
+/** Ten letters joined to each other. No word has so many, and no line can end between them, so a space comes after. */
+const joined = new RegExp(`(?:[^\\s\\p{M}${joint}](?:(?![${joint}])[\\p{M}\\u{1f3fb}-\\u{1f3ff}])*[${joint}]+){10}(?=[^\\s${joint}])`, 'gu')
 const withoutHarm = (text: string) => text.replace(/[\ud800-\udfff]/gu, '\ufffd').replace(/\r\n?/g, '\n')
-  .replace(harmful, '').replace(tagLetters, '$1').replace(pile, lowerPile)
+  .replace(harmful, '').replace(tagLetters, '$1').replace(starts, '$1').replace(pile, lowerPile).replace(joined, '$& ')
 
 const harm = 'characters that turn words round, or a pile of accents'
 
@@ -130,9 +136,13 @@ const onlyWords = list('annotation title desc mi mo mn ms mtext')
 const ofMath = list(`accent accentunder columnalign depth display displaystyle encoding fence form height largeop linebreak linethickness lspace
   mathbackground mathsize mathvariant maxsize minsize movablelimits notation rowspacing rspace scriptlevel separator stretchy symmetric voffset width`)
 /** The place, the size and the paint of a shape. A name of another library, such as `hx-get`, is in none of these lists. */
-const ofSvg = list(`cx cy d dominant-baseline dx dy fill fill-opacity fill-rule font-size font-style font-weight height id marker-end marker-start
-  markerHeight markerUnits markerWidth opacity orient points preserveAspectRatio r refX refY rx ry stroke stroke-dasharray stroke-linecap
-  stroke-linejoin stroke-opacity stroke-width text-anchor transform viewBox width x x1 x2 y y1 y2`)
+const ofSvg = list(`class cx cy d dominant-baseline dx dy fill fill-opacity fill-rule font-size font-style font-weight height id marker-end marker-mid marker-start
+  markerHeight markerUnits markerWidth opacity orient paint-order points preserveAspectRatio r refX refY rx ry stroke stroke-dasharray stroke-linecap
+  stroke-linejoin stroke-miterlimit stroke-opacity stroke-width text-anchor transform vector-effect viewBox width x x1 x2 y y1 y2`)
+/** The `svg` itself is a box of the page: a `transform` there covers the page. */
+const ofSvgRoot = list('class fill height preserveAspectRatio viewBox width')
+/** Only the renderer of its kind writes these names. So a drawing cannot take the name of a part of ours, which hides or looks like our words. */
+const prefixes: Record<Kind, RegExp> = { formula: /^(?:ubc-m|tml)-[\w-]+$/, molecule: /^ubc-mol-[\w-]+$/, diagram: /^ubc-dia-[\w-]+$/ }
 const namespaces: Record<string, string> = { math: 'http://www.w3.org/1998/Math/MathML', svg: 'http://www.w3.org/2000/svg' }
 const shapes = list('circle ellipse line path polygon polyline rect menclose mfrac mroot msqrt')
 
@@ -144,42 +154,70 @@ const plainValue = /^[\w#%.,()+/ \n-]*$/
 /** The functions of a colour, and of `transform`. Another one can ask for a file. */
 const functions = /^(?:(?:var|calc|rgba?|hsla?|light-dark|color-mix|translate|scale|rotate|matrix|skew[XY])\(|[^(])*$/
 
-/** The deepest that tags can stand in each other, and fractions. Safari needs twice the time for each fraction in a fraction: 20 equations
- * took 28 ms with 8, 391 ms with 12, and 6.4 s with 16. Firefox is slow with brackets in brackets: 0.8 s with 38, and 1.8 s with 58 (2026-12-23). */
+/** The deepest that tags can stand in each other, and fractions and roots. Safari needs twice the time for each fraction in a fraction:
+ * 20 equations took 28 ms with 8, 391 ms with 12, and 6.4 s with 16. Firefox is slow with brackets in brackets: 0.8 s with 38, and 1.8 s
+ * with 58 (2026-12-23). */
 const deepest = 40
 const deepestFraction = 8
-/** The most that maths can move up or down, and go back, in em. Or it paints over the words around it. A move in a move is higher, so those
- * count together. Each step back takes the maths after it along, so all of a drawing count together. */
-const farthest = 2
-const em: Record<string, number> = { em: 1, ex: 0.5, px: 1 / 16, pt: 1 / 12, mu: 1 / 18, cm: 2.4, mm: 0.24, in: 6, pc: 1, bp: 1 / 12 }
+/** The longest HTML of a drawing, and the longest value in it. */
+const longest = 1_000_000
+const longestValue = 20_000
+/** The characters of all markers, times the number of places that draw one. */
+const mostMarks = 1_000_000
+/** How far maths can go up or down, or back, in em of the words around it. The styles cut what is outside its box, so this and the rules for
+ * `mpadded` below only keep a wrong equation from a place where nobody can read it. */
+const farthest = 3
+const em: Record<string, number> = { '': 1, em: 1, ex: 0.5, px: 1 / 16, pt: 1 / 12, mu: 1 / 18, cm: 2.4, mm: 0.24, in: 6, pc: 1, bp: 1 / 12, '%': 0.01, width: 0 }
 const lengths = list('depth height linethickness lspace mathsize maxsize minsize rowspacing rspace voffset width')
 
 type Open = {
   name: string
-  /** What is around it, itself too. */
+  /** What is around it, itself too. `size` is the size of its letters. */
   fractions: number; size: number; raised: number
   /** Nobody sees what is in it. */
   isHidden: boolean
-  /** Its height or its width can be less than what is in it, so that can stand over the words around it. `stacked` counts what makes it higher. */
-  isFlat: boolean; isNarrow: boolean; stacked: number
+  /** Its size does not grow with what is in it, so that can stand over the words around it. */
+  isFlat: boolean; narrow: { count: number } | undefined
   isMarker: boolean
+  fill: string; stroke: string
 }
-const outside: Open = { name: '', fractions: 0, size: 1, raised: 0, isHidden: false, isFlat: false, isNarrow: false, stacked: 0, isMarker: false }
+const outside: Open = { name: '', fractions: 0, size: 1, raised: 0, isHidden: false, isFlat: false, narrow: undefined, isMarker: false, fill: '', stroke: 'none' }
+
+/** What is wrong with the values of a shape: what is slow to draw, or makes a page very tall. */
+function faultOfShape(name: string, values: Map<string, string>): string | undefined {
+  const of = (each: string) => values.get(each) ?? ''
+  for (const [each, value] of values) {
+    if (/^(?:fill|stroke|id|class)$/.test(each)) continue
+    if (/(?:^|[^.\d])\d{6}|e\+?(?:[5-9]|\d\d)/i.test(value)) return `a very large number in ${each}`
+    if (/^(?:dx|dy|x|y)$/.test(each) && /[ ,]/.test(value.trim())) return `a list in ${each}`
+  }
+  if (values.has('stroke-dasharray') && of('stroke-dasharray') !== 'none' && (of('stroke-dasharray').match(/[\d.]+/g) ?? []).reduce((sum, each) => sum + Number(each), 0) < 1) return 'very short dashes'
+  const [, , wide = 1, tall = 1] = values.has('viewBox') ? of('viewBox').trim().split(/[ ,]+/).map(Number) : []
+  if (values.has('viewBox') && !(of('viewBox').trim().split(/[ ,]+/).length === 4 && wide > 0 && tall > 0)) return 'a wrong viewBox'
+  if (name !== 'svg') return
+  for (const each of ['width', 'height']) if (!/^(?:\d+(?:\.\d+)?(?:px)?|100%|)$/.test(of(each)) || parseFloat(of(each)) > 20_000) return `the ${each} of svg`
+  // A browser takes the height from the width and the viewBox.
+  if (values.has('viewBox') && ((of('width').includes('%') ? 1000 : parseFloat(of('width')) || 1000) * tall) / wide > 20_000) return 'a drawing that is too tall'
+  return
+}
 
 /**
  * Reads the HTML of a drawing. `faults` says what is not allowed in it, and `isEmpty` that nobody would see anything.
  * It is not a reader of any HTML. It knows the small and strict form that our renderers write, and everything else is a fault. So a
- * browser cannot read the HTML in another way than this function does.
+ * browser cannot read the HTML in another way than this function does. With `isPiece`, it is what a renderer returned, before `draw` puts
+ * its own box, role and names around it.
  */
-export function inspect(text: string, kind?: Kind): { faults: string[]; isEmpty: boolean } {
+export function inspect(text: string, kind?: Kind, isPiece = false): { faults: string[]; isEmpty: boolean } {
+  if (text.length > longest) return { faults: ['very long HTML'], isEmpty: false }
   const faults = new Set<string>()
   const open: Open[] = [outside]
   /** The `svg` or `math` that the reader is in, and the number of tags that were open before it. */
   let drawing: { tags: Set<string>; attributes: Set<string>; before: number } | undefined
+  const isName = (name: string) => (isPiece && kind ? prefixes[kind].test(name) : /^ubc-[\w-]+$/.test(name) || (drawing?.tags === math && /^tml-[\w-]+$/.test(name)))
   let isEmpty = true
   let back = 0
-  let inNarrow = 0
   let inMarkers = 0
+  let marks = 0
   /** All words in a row: accents of one tag stand on the letter in the tag before. */
   let row = ''
   const checkWords = (html: string, isAlone: boolean) => {
@@ -199,7 +237,7 @@ export function inspect(text: string, kind?: Kind): { faults: string[]; isEmpty:
       const words = checkWords(between, isAlone)
       if (!isAlone) row += words
       if (!inside.isHidden && hasLetter.test(words)) isEmpty = false
-      if (inside.isNarrow && (inNarrow += words.length) > 40) faults.add('long words with no width')
+      if (inside.narrow && !inside.isHidden && (inside.narrow.count += words.length) > 40) faults.add('long words with no width')
     }
     if (next < 0) break
     tag.lastIndex = next
@@ -227,55 +265,72 @@ export function inspect(text: string, kind?: Kind): { faults: string[]; isEmpty:
       values.set(each, value)
       const isOurs = !drawing && name !== 'br' && (each === 'lang' ? /^[\w-]*$/.test(value) : each === 'dir' ? /^(?:ltr|auto)$/.test(value)
         // `draw` gives a drawing its name. Nothing else has a role or a name for a screen reader.
-        : name === 'div' && values.get('class') === 'ubc-drawing' && (each === 'aria-label' || (each === 'role' && value === 'img')))
+        : !isPiece && name === 'div' && values.get('class') === 'ubc-drawing' && (each === 'aria-label' || (each === 'role' && value === 'img')))
       if (each === 'aria-label') checkWords(value, true)
-      const isGood = each === 'class' ? value.split(' ').every((one) => /^ubc-[\w-]+$/.test(one) || (drawing?.tags === math && /^tml-[\w-]+$/.test(one)))
+      const isKnown = !!(name === 'svg' ? ofSvgRoot : drawing?.attributes)?.has(each)
+      const isGood = value.length <= longestValue && (each === 'class' ? value.split(' ').every(isName)
         : each === 'xmlns' ? isRoot && value === namespaces[name]
         : each === 'encoding' ? value === 'application/x-tex'
-        : each === 'id' ? !!drawing?.attributes.has(each) && /^ubc-[\w-]+$/.test(value)
-        : isOurs || (!!drawing?.attributes.has(each) && plainValue.test(value) && functions.test(value.replace(/url\(#ubc-[\w-]+\)/g, '')))
+        : each === 'id' ? isKnown && isName(value)
+        : isOurs || (isKnown && plainValue.test(value) && functions.test(value.replace(/url\(#ubc-[\w-]+\)/g, ''))))
       if (!isGood) faults.add(`the attribute ${each}="${value.slice(0, 40)}"`)
-      if (inside.isMarker && value.includes('url(')) faults.add('a marker in a marker')
+      if (!each.startsWith('marker-')) continue
+      // On a group, a marker inside the group would have it too, and so on without an end.
+      if (!/^(?:path|line|polyline)$/.test(name) || inside.isMarker) faults.add('a marker in a wrong place')
+      marks += each === 'marker-mid' ? 1 + (values.get('d') ?? values.get('points') ?? written).length / 4 : 1
     }
 
     const isInk = /(?:^| )ubc-m-ink(?: |$)/.test(values.get('class') ?? '') || (name === 'mspace' && values.has('mathbackground'))
     const own: Open = { ...inside, name }
-    if (name === 'mfrac') own.fractions++
+    if (/^(?:mfrac|mroot)$/.test(name)) own.fractions++
     if (/^(?:mphantom|annotation|title|desc|defs|marker)$/.test(name)) own.isHidden = true
-    if (name === 'marker') own.isMarker = true
-    if (inside.isMarker && ++inMarkers > 50) faults.add('markers with too many parts')
-    if (name === 'svg') for (const each of ['width', 'height']) if (!/^(?:\d{1,4}(?:\.\d+)?(?:px)?|100%|)$/.test(values.get(each) ?? '')) faults.add(`the ${each} of svg`)
+    if (drawing?.tags === svg) {
+      const fault = faultOfShape(name, values)
+      if (fault) faults.add(fault)
+      if (name === 'marker') {
+        if (inside.name !== 'defs' || open.at(-2)!.name !== 'svg') faults.add('a marker in a wrong place')
+        own.isMarker = true
+      }
+      if (own.isMarker) inMarkers += all.length
+      // A class can give a shape its paint.
+      own.fill = values.get('fill') ?? (values.has('class') ? '' : own.fill)
+      own.stroke = values.get('stroke') ?? (values.has('class') ? '' : own.stroke)
+      if (Number(values.get('opacity') ?? 1) === 0 || (name === 'svg' && (parseFloat(values.get('width') ?? '1') === 0 || parseFloat(values.get('height') ?? '1') === 0))) own.isHidden = true
+      if (shapes.has(name) && !own.isHidden && !(own.fill === 'none' && own.stroke === 'none')) isEmpty = false
+    }
     if (drawing?.tags === math) {
       /** A line of a chemical bond stands in a box with no width. A thin one hides nothing. */
       let isThin = values.has('width') && values.has('height')
       for (const [each, value] of values) {
         if (!lengths.has(each)) continue
         const [, count = '', unit = ''] = /^([+-]?(?:\d+\.?\d*|\.\d+))([a-z%]*)$/.exec(value) ?? []
-        const size = Number(count) * (em[unit] ?? 1)
-        if (!count || (unit && !(unit in em) && unit !== '%' && !(unit === 'width' && Math.abs(size) <= 1)) || Math.abs(size) > (unit === '%' ? 100 : 20)) faults.add(`the size ${each}="${value.slice(0, 40)}"`)
-        if (each === 'voffset') own.raised += Math.abs(size)
-        else if (size < 0 && unit !== 'width') back -= size
-        if (Math.abs(size) > (each === 'width' ? 1 : 0.1)) isThin = false
-        if (each === 'mathsize') own.size *= unit === '%' ? size / 100 : size
-        if (name === 'mspace' && each === 'width' && own.isNarrow && (inNarrow += 2 * size) > 40) faults.add('long words with no width')
-        if (name !== 'mpadded') continue
-        // With a + it is larger than what is in it. Without, it can be smaller.
-        if (size < 3 && !value.startsWith('+') && (each === 'height' || each === 'depth')) own.isFlat = true
-        if (unit === 'width' || (size < 3 && !value.startsWith('+') && each === 'width')) own.isNarrow = true
+        const size = Number(count) * (em[unit] ?? NaN)
+        if (!count || !(Math.abs(size) <= 20) || (unit === 'width' && Math.abs(Number(count)) > 1)) faults.add(`the size ${each}="${value.slice(0, 40)}"`)
+        if (each === 'mathsize') {
+          own.size *= size
+          if (!/^(?:em|%)$/.test(unit)) faults.add('letters with a fixed size')
+        } else if (each === 'voffset') own.raised += Math.abs(size) * own.size
+        else if (size < 0) back -= size * own.size
+        if (Math.abs(size) * own.size > (each === 'width' ? 1 : 0.1)) isThin = false
+        // With a + it is larger than what is in it. Without, nobody knows.
+        if (name === 'mspace' && each === 'width' && own.narrow && (own.narrow.count += 2 * size) > 40) faults.add('long words with no width')
+        if (name !== 'mpadded' || value.startsWith('+')) continue
+        if (each === 'height' || each === 'depth') own.isFlat = true
+        if (each === 'width' || unit === 'width') own.narrow ??= { count: 0 }
       }
       if (own.raised > farthest || back > farthest) faults.add('maths that moves too far')
       if (own.size > 5) faults.add('maths that is too large')
       if (values.has('mathbackground') && name !== 'mspace') faults.add('a ground behind maths')
       if (!/^[0-3]?$/.test(values.get('scriptlevel') ?? '')) faults.add('a wrong scriptlevel')
-      if (/^(?:mfrac|m(?:under|over|underover|sub|sup|subsup|multiscripts))$/.test(name) && own.isFlat) own.stacked++
-      if (!own.isHidden && (((own.isFlat || own.isNarrow) && isInk && !isThin) || (own.isFlat && (name === 'mtable' || own.stacked > 4)))) faults.add('paint in a box with no size')
+      if (!own.isHidden && (((own.isFlat || own.narrow) && isInk && !isThin) || (own.isFlat && name === 'mtable'))) faults.add('paint in a box with no size')
+      if (!own.isHidden && (isInk || shapes.has(name))) isEmpty = false
     }
-    if (!own.isHidden && (isInk || shapes.has(name))) isEmpty = false
     if (open.length > deepest || own.fractions > deepestFraction) faults.add('too many tags in each other')
     if (!closed && name !== 'br') open.push(own)
   }
   if (open.length > 1) faults.add(`a tag that is not closed: ${open.at(-1)!.name}`)
   if (withoutHarm(row) !== row) faults.add(harm)
+  if (marks * inMarkers > mostMarks) faults.add('markers with too many parts')
   return { faults: [...faults], isEmpty }
 }
 
