@@ -22,9 +22,9 @@ const browser: BuildOptions = {
   bundle: true, minify: true, format: 'esm', charset: 'utf8', legalComments: 'none', logLevel: 'error',
   target: ['chrome140', 'edge140', 'firefox140', 'safari18'],
 }
-/** Parts of Temml that formula.ts refuses: CD diagrams, commands of an author's own, pictures, and classes. They are 2.6 KB that nobody uses. Temml imports them itself, so only the build can leave them out. */
-const refused = ['environments/cd', 'functions/def', 'functions/includegraphics', 'functions/html']
-const isRefused = /[\\/]temml[\\/]src[\\/](?:environments[\\/]cd|functions[\\/](?:def|includegraphics|html))\.js$/
+/** Parts of Temml that formula.ts refuses: CD diagrams, commands of an author's own, pictures, classes, and rows with a number. They are 2.6 KB that nobody uses. Temml imports them itself, so only the build can leave them out. */
+const refused = ['environments/cd', 'functions/def', 'functions/includegraphics', 'functions/html', 'functions/envTag']
+const isRefused = /[\\/]temml[\\/]src[\\/](?:environments[\\/]cd|functions[\\/](?:def|includegraphics|html|envTag))\.js$/
 const withoutRefused: Plugin = {
   name: 'without-refused-parts',
   setup: ({ onLoad }) => onLoad({ filter: isRefused }, () => ({ contents: "export function parseCD() { throw new Error('CD diagrams are left out') }" })),

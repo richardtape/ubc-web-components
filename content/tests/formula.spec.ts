@@ -73,6 +73,20 @@ test.describe('on a server', () => {
     expect(textsOf((await render('a % \\tag{1} \\begin{align}\n+ b')).html, 'mi|mo').join('')).toBe('a+b')
   })
 
+  test('an environment that stands alone also draws in a line of words', async () => {
+    for (const [source, places] of [[tex`\begin{align} a &= b \\ c &= d \end{align}`, '[a=b; c=d]'], [tex`\begin{equation} a = b \end{equation}`, '[a=b]'], [tex`\begin{gather*} a \\ b \end{gather*}`, '[a; b]'], [tex`\begin{alignat}{1} a &= b \end{alignat}`, '[a=b]'], [tex`\begin{multline} a \\ b \end{multline}`, '[a; b]']]) {
+      const all = await html(source!, { block: false })
+      expect({ source, places: placesOf(all), isWide: /ubc-m-width-100|<math[^>]*display=/.test(all) }).toEqual({ source, places, isWide: false })
+    }
+    expect(await message(tex`\begin{equation}a \\ b\end{equation}`, { block: false })).toBe('A new line works only in aligned, cases or a matrix.')
+  })
+
+  test('a bar over a letter has a class of its own, because WebKit draws the sign too high', async () => {
+    for (const source of [tex`\bar{x}`, tex`(x_i-\bar x)^2`, tex`\bar{X}_n`]) expect(await html(source)).toContain('<mover class="ubc-m-bar">')
+    for (const source of [tex`\hat{x}`, tex`\overline{x}`, tex`\vec{x}`]) expect(await html(source)).not.toContain('ubc-m-bar')
+    expect(mathStyles).toContain('.ubc-m-bar {')
+  })
+
   test('a tag gives the number, and is not drawn', async () => {
     const plain = await render('a=b')
     for (const source of [tex`a=b \tag{2.2}`, tex`a=b\tag*{(2.2)}`, tex`a=b \tag {2.2} \label{eq:mean}`, tex`a=b \label{x} \tag{2.2} % the mean`])

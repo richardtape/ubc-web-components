@@ -425,6 +425,8 @@ class Walk {
       else this.warnings.add(`has a size or a space that we ignore: ${each}.`)
     }
     if (attributes.mathcolor) colour(attributes.mathcolor)
+    const sign = inside(node).at(-1)
+    if (type === 'mover' && sign?.attributes?.stretchy === 'false' && textOf(sign) === '‾') names.push('ubc-m-bar')
     // A rule is ink. All others are a ground behind the maths.
     if (attributes.mathbackground && type === 'mspace') names.push('ubc-m-ink')
     else if (attributes.mathbackground) this.warnings.add(ignoredColour)
@@ -465,7 +467,8 @@ const render: Renderer = (source, { block }): Drawing | Mistake => {
   if (mistake) return wrong(mistake)
   let math: Node
   try {
-    const found = read(own, options) as Part[]
+    // Temml refuses `align` in a line of words, and it can draw it.
+    const found = read(own, { ...options, displayMode: true }) as Part[]
     // A new line makes a row here, and nowhere else.
     const rows: Part[][] = [[]]
     for (const part of found) if (isNewLine(part)) rows.push([])
@@ -473,7 +476,9 @@ const render: Renderer = (source, { block }): Drawing | Mistake => {
     const full = rows.filter((row) => row.length)
     if (costOf(full) > most) return wrong(tooMany)
     math = make(full.flatMap((row, i) => (i ? [{ type: 'cr', newLine: true }, ...row] : row)), own, options) as Node
-    if (block && full.length > 1) Object.assign(math.children![0]!.children![0]!, { attributes: { displaystyle: 'true' }, classes: ['jot'] })
+    const table = math.children?.[0]?.children?.[0]
+    if (!block && table?.style) delete table.style.width // `multline` is as wide as its page
+    if (block && full.length > 1) Object.assign(table!, { attributes: { displaystyle: 'true' }, classes: ['jot'] })
   } catch (error) {
     const reason = reasonOf(error, own)
     return wrong(hasHidden && /^(?:a .* has no .*)?$/.test(reason) ? `it ${hides}` : reason)

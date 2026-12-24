@@ -103,6 +103,10 @@ menclose, .tml-cancelto, .ubc-m-ink { -webkit-print-color-adjust: exact; print-c
 `@supports (-webkit-backdrop-filter: blur(1px)) {
   .ubc-m-justify-content-center > * { transform: translateX(-50%) }
 ` +
+// Its bar of `\bar` is still too high, and a power beside it goes up too. So a border is the bar, as in `\overline`.
+`  .ubc-m-bar { padding: 0.1em 0 0; border-top: 0.065em solid }
+  .ubc-m-bar > mo:last-child { display: none }
+` +
 // Its line of a small fraction is thinner than a pixel of an ordinary screen, and then it draws none: a over b, and no line.
 `  @media (resolution < 1.5dppx) { mfrac { font-size: max(1em, 15px) } }
   .tml-wbk-acc { transform: translate(0, 0.431em) }
