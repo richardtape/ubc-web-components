@@ -90,7 +90,7 @@ abstract class UbcDrawing extends UbcElement {
   /** The text to draw. A new one draws again. It is empty when the server made the drawing. */
   get source(): string { return this.firstElementChild ? '' : this.textContent ?? '' }
   set source(value: string) {
-    const text = String(value ?? '')
+    const text = typeof value === 'string' || typeof value === 'number' ? `${value}` : ''
     if (this.firstElementChild || this.textContent !== text) this.replaceChildren(text)
     else this.changed() // the same source again can be another try
   }
