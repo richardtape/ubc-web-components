@@ -36,8 +36,11 @@
 <h2 id="wall">The wall before the activity</h2>
 <p>Put the picture first, then <code>.join-words</code>. In it are <code>.join-address</code> and <code>.join-code</code>.</p>
 <p>The count in <code>.join-count</code> and the help in <code>.join-note</code> are ordinary words. Leave out what you do not want.</p>
-<p>With <code>class="join"</code> alone, the page covers the whole window. A title or an <code>aside</code> in the same stage does not show. For a title, use <code>join-both</code>.</p>
+<p>With <code>class="join"</code> alone, the page covers the whole window. Do not put a title or an <code>aside</code> in the same stage.</p>
+<p>The page covers them, but the keyboard and a screen reader still reach them. For a title, use <code>join-both</code>.</p>
 <p>The wall shows how many have joined, and never names. The presenter starts the first question.</p>
+<p>Use a window of at least 1024 × 768 that is wider than it is high. Keep each part of the address to 25 letters.</p>
+<p>A part ends at a dot or a hyphen. In a smaller or upright window, or with a longer part, the page can need a scroll.</p>
 <!-- live join/letters.html stage | Very large letters, for people who type -->
 <!-- live join/both.html stage | A classroom, with a title -->
 <!-- live join/dark.html stage | A dark room -->
@@ -51,11 +54,14 @@
 
 <h2 id="phone">The phone</h2>
 <p>The form posts the field <code>code</code> to <code>/join</code>. It is one box, so a person can paste the code.</p>
-<p>Set <code>maxlength</code> to the length of your codes. With <code>maxlength="4"</code> the letters are larger.</p>
+<p>Set <code>size</code> to the length of your codes. With <code>size="4"</code> the letters are larger.</p>
+<p>Let <code>maxlength</code> be more, such as <code>12</code>, so that a code with spaces still fits.</p>
 <!-- live join/type.html phone | Type the code -->
 <!-- live join/wrong.html phone | A wrong code -->
 <p>The message of a wrong code is tied to the box with <code>aria-describedby</code>. The letters that the person typed stay.</p>
-<p>After joining, the page asks <code>/question.json</code>. The answer is <code>{ "open": false }</code> until the presenter starts. Then the page opens <code>/question</code>.</p>
+<p>After joining, the page asks <code>/question.json</code>. The answer is <code>{ "open": false, "joined": true }</code> until the presenter starts.</p>
+<p>Then <code>open</code> is <code>true</code>, and the page opens <code>/question</code>.</p>
+<p>When <code>joined</code> is <code>false</code>, the browser is no longer in the class, and the page opens <code>/</code>. With no <code>joined</code>, the page stays.</p>
 <!-- live join/in.html phone | After joining -->
 <h3 id="plain">An ordinary page</h3>
 <p>With no class, the two pages are ordinary pages of your app, with room for help.</p>
@@ -87,6 +93,8 @@
 <li>Capital and small letters both work, and spaces do not count.</li>
 <li>The code is open. It ends when the presenter ends the class, or after 3 hours. Each app decides this time.</li>
 <li>One browser has 8 wrong codes in one minute. Then it waits, also with a right code.</li>
+<li>The browser sends its own id in a cookie. The server keeps only an id with the form of a UUID.</li>
+<li>A browser that blocks cookies is told to allow them. Each right code from it still adds one to the count.</li>
 <li>Only staff see the wall page, because it shows the code.</li>
 <li>Words from a person go through <code>escape</code> in HTML. Cookies are <code>HttpOnly</code> and <code>SameSite=Lax</code>.</li>
 </ul>
@@ -99,6 +107,8 @@
 <li>4 letters give 279,841 codes. At 100 tries each second, half of them take 23 minutes.</li>
 <li>6 letters give about 148 million codes, so the same search takes much longer.</li>
 <li>Such a script can also join many times, so the count on the wall can be wrong.</li>
+<li>A request with <code>HEAD</code>, as some link previews send, does not join. A request with <code>GET</code> does.</li>
+<li>A script with new cookies makes the server keep more in memory. This server has no limit on that.</li>
 </ul>
 <p>A code is not a secret. Anyone who sees a photo of the wall has it. Do not give anything private for a code alone.</p>
 <p>When it matters who joins, ask each person to sign in.</p>
@@ -106,6 +116,7 @@
 <h3 id="yours">What your app must add</h3>
 <ul>
 <li>Use your sign-in for the presenter. The printed link is only for this example.</li>
+<li>A public app needs a limit on requests in front of it, such as in a proxy. A whole room can share one network address.</li>
 <li><code>SameSite=Lax</code> does not stop a form from another app on a related domain. Check where each presenter form comes from.</li>
 <li>The count on the wall changes by itself, with no Pause button. If that is a problem, leave out the count.</li>
 </ul>

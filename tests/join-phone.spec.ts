@@ -15,14 +15,14 @@ checkExamples([type, wrong, plain])
 
 /** Opens a page of the waiting room with an app behind it, which says if the question is open. */
 async function wait(page: Page, path: string, { open: isOpen = false, width = 390, height = 844, script = true } = {}) {
-  const app = { open: isOpen, asked: 0, hold: undefined as undefined | Promise<void> }
+  const app = { open: isOpen, joined: undefined as undefined | boolean, asked: 0, hold: undefined as undefined | Promise<void> }
   await page.setViewportSize({ width, height })
   // `open` serves the files, and a route that comes later goes first. So it opens one page before the app is there.
   await open(page, type, { script })
   await page.route('**/question.json', async (route) => {
     app.asked++
     await app.hold
-    await route.fulfill({ json: { open: app.open } })
+    await route.fulfill({ json: { open: app.open, joined: app.joined } })
   })
   await page.route('http://ubc.test/question', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Question</title><h1>Question</h1>' }))
   await page.goto(`http://ubc.test/${path}`)
@@ -288,6 +288,21 @@ test.describe('in.js asks the app, politely', () => {
     await page.clock.runFor(3000) // the page goes away, so there are no frames to wait for
     await page.waitForURL('http://ubc.test/question')
     expect(app.asked).toBe(4)
+  })
+
+  test('a phone that is no longer in the class goes back to the box for the code', async ({ page }) => {
+    await stopClock(page)
+    const app = await wait(page, path)
+    await page.route('http://ubc.test/', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Join</title><h1>Join</h1>' }))
+    await expect.poll(() => app.asked).toBe(1)
+    app.joined = true
+    await pass(page, 3000)
+    await expect.poll(() => app.asked).toBe(2)
+    expect(page.url()).toContain(path)
+    app.joined = false
+    await settle(page)
+    await page.clock.runFor(3000) // the page goes away, so there are no frames to wait for
+    await page.waitForURL('http://ubc.test/')
   })
 
   test('it asks nothing while the page is hidden, and at once when it is shown', async ({ page }) => {

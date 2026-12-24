@@ -111,8 +111,11 @@ const address = `&lt;strong class=&quot;join-address&quot;&gt;${escape(ADDRESS.h
 <h2 id="wall">The wall before the activity</h2>
 <p>Put the picture first, then <code>.join-words</code>. In it are <code>.join-address</code> and <code>.join-code</code>.</p>
 <p>The count in <code>.join-count</code> and the help in <code>.join-note</code> are ordinary words. Leave out what you do not want.</p>
-<p>With <code>class="join"</code> alone, the page covers the whole window. A title or an <code>aside</code> in the same stage does not show. For a title, use <code>join-both</code>.</p>
+<p>With <code>class="join"</code> alone, the page covers the whole window. Do not put a title or an <code>aside</code> in the same stage.</p>
+<p>The page covers them, but the keyboard and a screen reader still reach them. For a title, use <code>join-both</code>.</p>
 <p>The wall shows how many have joined, and never names. The presenter starts the first question.</p>
+<p>Use a window of at least 1024 × 768 that is wider than it is high. Keep each part of the address to 25 letters.</p>
+<p>A part ends at a dot or a hyphen. In a smaller or upright window, or with a longer part, the page can need a scroll.</p>
 <section class="example">
 <h3>Very large letters, for people who type</h3>
 <div class="live stage"><iframe src="examples/join/letters.html" title="Example: Very large letters, for people who type" loading="lazy"></iframe></div>
@@ -392,7 +395,8 @@ const address = `&lt;strong class=&quot;join-address&quot;&gt;${escape(ADDRESS.h
 
 <h2 id="phone">The phone</h2>
 <p>The form posts the field <code>code</code> to <code>/join</code>. It is one box, so a person can paste the code.</p>
-<p>Set <code>maxlength</code> to the length of your codes. With <code>maxlength="4"</code> the letters are larger.</p>
+<p>Set <code>size</code> to the length of your codes. With <code>size="4"</code> the letters are larger.</p>
+<p>Let <code>maxlength</code> be more, such as <code>12</code>, so that a code with spaces still fits.</p>
 <section class="example">
 <h3>Type the code</h3>
 <div class="live phone"><iframe src="examples/join/type.html" title="Example: Type the code" loading="lazy"></iframe></div>
@@ -467,7 +471,9 @@ box?.select()</code></pre>
 </section>
 
 <p>The message of a wrong code is tied to the box with <code>aria-describedby</code>. The letters that the person typed stay.</p>
-<p>After joining, the page asks <code>/question.json</code>. The answer is <code>{ "open": false }</code> until the presenter starts. Then the page opens <code>/question</code>.</p>
+<p>After joining, the page asks <code>/question.json</code>. The answer is <code>{ "open": false, "joined": true }</code> until the presenter starts.</p>
+<p>Then <code>open</code> is <code>true</code>, and the page opens <code>/question</code>.</p>
+<p>When <code>joined</code> is <code>false</code>, the browser is no longer in the class, and the page opens <code>/</code>. With no <code>joined</code>, the page stays.</p>
 <section class="example">
 <h3>After joining</h3>
 <div class="live phone"><iframe src="examples/join/in.html" title="Example: After joining" loading="lazy"></iframe></div>
@@ -497,7 +503,8 @@ box?.select()</code></pre>
 </figure>
 <figure class="code">
 <figcaption><span>in.js</span> <button type="button" class="quiet" data-copy="code-13" aria-label="Copy in.js" hidden>Copy</button></figcaption>
-<pre><code id="code-13">// Asks the app if the question is open. When it is, this page opens it.
+<pre><code id="code-13">// Asks the app if the question is open. When it is, this page opens it. When the browser is no longer in the class, this
+// page opens `/`. An app that does not send `joined` keeps the page as it is.
 // It asks nothing while the page is hidden, and one thing at a time. When the page is shown again, it asks at once.
 // The page has a link to the question for when this script does not run. Here it runs, so the link goes.
 document.getElementById('now')?.setAttribute('hidden', '')
@@ -513,7 +520,11 @@ async function ask() {
   const late = setTimeout(() =&gt; limit.abort(), 10_000) // a request with no answer must not stop the next one
   try {
     const answer = await fetch('question.json', { cache: 'no-store', signal: limit.signal })
-    if (answer.ok &amp;&amp; (await answer.json()).open) return location.assign('/question')
+    if (answer.ok) {
+      const { open, joined = true } = await answer.json()
+      if (!joined) return location.assign('/')
+      if (open) return location.assign('/question')
+    }
   } catch {
     // The connection is gone for a moment. Ask again.
   } finally {
@@ -600,7 +611,8 @@ ask()</code></pre>
 </figure>
 <figure class="code">
 <figcaption><span>in.js</span> <button type="button" class="quiet" data-copy="code-16" aria-label="Copy in.js" hidden>Copy</button></figcaption>
-<pre><code id="code-16">// Asks the app if the question is open. When it is, this page opens it.
+<pre><code id="code-16">// Asks the app if the question is open. When it is, this page opens it. When the browser is no longer in the class, this
+// page opens `/`. An app that does not send `joined` keeps the page as it is.
 // It asks nothing while the page is hidden, and one thing at a time. When the page is shown again, it asks at once.
 // The page has a link to the question for when this script does not run. Here it runs, so the link goes.
 document.getElementById('now')?.setAttribute('hidden', '')
@@ -616,7 +628,11 @@ async function ask() {
   const late = setTimeout(() =&gt; limit.abort(), 10_000) // a request with no answer must not stop the next one
   try {
     const answer = await fetch('question.json', { cache: 'no-store', signal: limit.signal })
-    if (answer.ok &amp;&amp; (await answer.json()).open) return location.assign('/question')
+    if (answer.ok) {
+      const { open, joined = true } = await answer.json()
+      if (!joined) return location.assign('/')
+      if (open) return location.assign('/question')
+    }
   } catch {
     // The connection is gone for a moment. Ask again.
   } finally {
@@ -694,9 +710,11 @@ const newCode = () =&gt; Array.from({ length: CODE_LENGTH }, () =&gt; LETTERS[ra
 
 const COOKIE = { httpOnly: true, sameSite: 'lax', secure: ADDRESS.protocol === 'https:' }
 const cookie = (request, name) =&gt; new RegExp(`(?:^|; *)${name}=([^;]*)`).exec(request.headers.cookie ?? '')?.[1]
+// The browser sends this id back, so it can write anything there. Only the form of a UUID is kept.
+const UUID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/
 function browserOf(request, response) {
   let id = cookie(request, 'browser')
-  if (!id) response.cookie('browser', (id = randomUUID()), COOKIE)
+  if (!UUID.test(id ?? '')) response.cookie('browser', (id = randomUUID()), COOKIE)
   return id
 }
 const hasJoined = (request) =&gt; current()?.people.has(cookie(request, 'browser')) === true
@@ -711,8 +729,14 @@ const staff = (request, response, next) =&gt;
 const wrong = new Map()
 const mustWait = (id) =&gt; wrong.get(id)?.count &gt;= MOST_WRONG &amp;&amp; Date.now() &lt; wrong.get(id).until
 function countWrong(id) {
+  const now = Date.now()
+  // The counts are in the order in which their minute started, so those that are over come first.
+  for (const [other, { until }] of wrong) {
+    if (now &lt; until) break
+    wrong.delete(other)
+  }
   let each = wrong.get(id)
-  if (!each || Date.now() &gt;= each.until) wrong.set(id, (each = { count: 0, until: Date.now() + 60_000 }))
+  if (!each) wrong.set(id, (each = { count: 0, until: now + 60_000 }))
   each.count++
 }
 
@@ -730,20 +754,21 @@ ${body}
 &lt;/body&gt;
 &lt;/html&gt;`
 
-/** The phone page where a person types the code, with a message after a code that did not work. */
-const typePage = (typed = '', message = '') =&gt; html(message ? 'Wrong code, Join the poll' : 'Join the poll', `&lt;main class=&quot;join-large&quot;&gt;
+/** The phone page where a person types the code. It can have a message, and `isWrong` says that the code did not work. */
+const typePage = (typed = '', message = '', isWrong = message !== '') =&gt; html(`${message ? (isWrong ? 'Wrong code, ' : 'Not joined, ') : ''}Join the poll`, `&lt;main class=&quot;join-large&quot;&gt;
   &lt;form method=&quot;post&quot; action=&quot;/join&quot;&gt;
     &lt;h1&gt;&lt;label for=&quot;code&quot;&gt;Type the code on the wall&lt;/label&gt;&lt;/h1&gt;${message ? `\n    &lt;p id=&quot;wrong&quot; class=&quot;join-wrong&quot;&gt;${escape(message)}&lt;/p&gt;` : ''}
-    &lt;input id=&quot;code&quot; name=&quot;code&quot; value=&quot;${escape(typed)}&quot; autocomplete=&quot;off&quot; autocapitalize=&quot;characters&quot; spellcheck=&quot;false&quot; maxlength=&quot;${CODE_LENGTH}&quot; required${message ? ' aria-invalid=&quot;true&quot; aria-describedby=&quot;wrong&quot;' : ''}&gt;
+    &lt;input id=&quot;code&quot; name=&quot;code&quot;${typed ? ` value=&quot;${escape(typed)}&quot;` : ''} autocomplete=&quot;off&quot; autocapitalize=&quot;characters&quot; spellcheck=&quot;false&quot; size=&quot;${CODE_LENGTH}&quot; maxlength=&quot;12&quot; required${isWrong ? ' aria-invalid=&quot;true&quot;' : ''}${message ? ' aria-describedby=&quot;wrong&quot;' : ''}&gt;
     &lt;button&gt;Join&lt;/button&gt;
   &lt;/form&gt;
-&lt;/main&gt;`, message &amp;&amp; 'wrong.js')
+&lt;/main&gt;`, isWrong ? 'wrong.js' : '')
 
 function join(request, response, typed) {
   const id = browserOf(request, response)
   const code = String(typed ?? '').replace(/\s/g, '').toUpperCase()
   const shown = code.slice(0, 6)
   if (mustWait(id)) return response.status(429).send(typePage(shown, 'Too many wrong codes. Wait one minute, then try again.'))
+  if (!code) return response.status(422).send(typePage('', 'Type the code on the wall.'))
   if (code !== current()?.code) {
     countWrong(id)
     return response.status(422).send(typePage(shown, `No open poll has the code ${shown}. Check the letters on the wall. If they are right, the class may have ended.`))
@@ -773,7 +798,7 @@ function wall() {
   &lt;div class=&quot;join-words&quot;&gt;
     &lt;h1&gt;Scan, or go to ${address}&lt;/h1&gt;
     &lt;p&gt;and type the code &lt;strong class=&quot;join-code&quot;&gt;${code}&lt;/strong&gt;&lt;/p&gt;
-    &lt;p class=&quot;join-count&quot;&gt;&lt;strong&gt;${people.size}&lt;/strong&gt; have joined&lt;/p&gt;
+    &lt;p class=&quot;join-count&quot;&gt;&lt;strong&gt;${people.size}&lt;/strong&gt; ${people.size === 1 ? 'has' : 'have'} joined&lt;/p&gt;
     &lt;p class=&quot;join-note&quot;&gt;No phone? Use a laptop, or answer with a neighbour.&lt;/p&gt;
   &lt;/div&gt;
 &lt;/div&gt;`
@@ -790,17 +815,23 @@ app.use(express.static('pages'))
 app.use(express.urlencoded({ extended: false }))
 
 // The phone.
-app.get('/', (request, response) =&gt; response.send(typePage()))
+app.get('/', (request, response) =&gt;
+  response.send(request.query.again === undefined ? typePage() : typePage('', 'This browser did not keep your place. Allow cookies, then type the code again.', false)))
 app.post('/join', (request, response) =&gt; join(request, response, request.body?.code))
 app.get('/in', (request, response) =&gt; {
-  if (!hasJoined(request)) return response.redirect(303, '/')
+  // A browser that joined has the cookie. With no cookie here, it is most likely that the browser blocks cookies.
+  if (!hasJoined(request)) return response.redirect(303, cookie(request, 'browser') ? '/' : '/?again')
   response.send(html('You are in', `&lt;main class=&quot;join-large join-in&quot;&gt;
   &lt;h1&gt;You are in&lt;/h1&gt;
   &lt;p&gt;Wait for the question. It appears here by itself.&lt;/p&gt;
   &lt;p id=&quot;now&quot;&gt;&lt;a href=&quot;/question&quot;&gt;Look for the question&lt;/a&gt;&lt;/p&gt;
 &lt;/main&gt;`, 'in.js'))
 })
-app.get('/question.json', (request, response) =&gt; response.json({ open: hasJoined(request) &amp;&amp; room.started }))
+// `joined` is false when the class ended, a new class opened or the server started again. Then in.js goes to `/`.
+app.get('/question.json', (request, response) =&gt; {
+  const joined = hasJoined(request)
+  response.json({ open: joined &amp;&amp; room.started, joined })
+})
 app.get('/question', (request, response) =&gt; {
   if (!hasJoined(request) || !room.started) return response.redirect(303, '/in')
   // Put the form of your question here.
@@ -845,8 +876,20 @@ app.get('/wall', staff, (request, response) =&gt;
 app.get('/wall.json', staff, (request, response) =&gt; response.json({ count: current()?.people.size ?? 0, page: stateOfWall() }))
 
 // The address in the picture, such as /KMPT. It is last, so that no other page is read as a code.
-app.get('/:code', (request, response, next) =&gt;
-  /^[a-z]{4,6}$/i.test(request.params.code) ? join(request, response, request.params.code) : next())
+app.get('/:code', (request, response, next) =&gt; {
+  if (!/^[a-z]{4,6}$/i.test(request.params.code)) return next()
+  // HEAD only looks, as a link preview can. It does not join, and it is not a guess.
+  if (request.method === 'HEAD') return response.end()
+  join(request, response, request.params.code)
+})
+
+// The error page of express shows folders of the server. This one shows no paths.
+app.use((error, request, response, next) =&gt; {
+  if (response.headersSent) return next(error)
+  const status = error.status ?? 500
+  if (status &gt;= 500) console.error(error)
+  response.status(status).send(html('This did not work', '&lt;main class=&quot;join-large&quot;&gt;\n  &lt;h1&gt;This did not work&lt;/h1&gt;\n  &lt;p&gt;&lt;a href=&quot;/&quot;&gt;Type the code on the wall&lt;/a&gt;&lt;/p&gt;\n&lt;/main&gt;'))
+})
 
 app.listen(process.env.PORT ?? 3000, () =&gt; console.log(`Presenter: ${new URL(`/host?key=${staffKey}`, ADDRESS)}`))</code></pre>
 </figure>
@@ -857,16 +900,25 @@ app.listen(process.env.PORT ?? 3000, () =&gt; console.log(`Presenter: ${new URL(
 const stage = document.querySelector('ubc-stage')
 
 async function ask() {
+  const limit = new AbortController()
+  const late = setTimeout(() =&gt; limit.abort(), 10_000) // a request with no answer must not stop the next one
   try {
-    const answer = await fetch('/wall.json')
+    const answer = await fetch('/wall.json', { signal: limit.signal })
+    // The sign-in ended, or the server started again. The page that loads then says so, in place of an old code.
+    if (answer.status === 403) return location.reload()
     if (answer.ok) {
       const { count, page } = await answer.json()
       if (page !== stage.dataset.page) return location.reload()
       const shown = stage.querySelector('.join-count strong')
-      if (shown) shown.textContent = count
+      if (shown) {
+        shown.textContent = count
+        shown.parentElement.replaceChildren(shown, count === 1 ? ' has joined' : ' have joined')
+      }
     }
   } catch {
     // The connection is gone for a moment. Ask again.
+  } finally {
+    clearTimeout(late)
   }
   setTimeout(ask, 3000)
 }
@@ -880,6 +932,8 @@ ask()</code></pre>
 <li>Capital and small letters both work, and spaces do not count.</li>
 <li>The code is open. It ends when the presenter ends the class, or after 3 hours. Each app decides this time.</li>
 <li>One browser has 8 wrong codes in one minute. Then it waits, also with a right code.</li>
+<li>The browser sends its own id in a cookie. The server keeps only an id with the form of a UUID.</li>
+<li>A browser that blocks cookies is told to allow them. Each right code from it still adds one to the count.</li>
 <li>Only staff see the wall page, because it shows the code.</li>
 <li>Words from a person go through <code>escape</code> in HTML. Cookies are <code>HttpOnly</code> and <code>SameSite=Lax</code>.</li>
 </ul>
@@ -892,6 +946,8 @@ ask()</code></pre>
 <li>4 letters give 279,841 codes. At 100 tries each second, half of them take 23 minutes.</li>
 <li>6 letters give about 148 million codes, so the same search takes much longer.</li>
 <li>Such a script can also join many times, so the count on the wall can be wrong.</li>
+<li>A request with <code>HEAD</code>, as some link previews send, does not join. A request with <code>GET</code> does.</li>
+<li>A script with new cookies makes the server keep more in memory. This server has no limit on that.</li>
 </ul>
 <p>A code is not a secret. Anyone who sees a photo of the wall has it. Do not give anything private for a code alone.</p>
 <p>When it matters who joins, ask each person to sign in.</p>
@@ -899,6 +955,7 @@ ask()</code></pre>
 <h3 id="yours">What your app must add</h3>
 <ul>
 <li>Use your sign-in for the presenter. The printed link is only for this example.</li>
+<li>A public app needs a limit on requests in front of it, such as in a proxy. A whole room can share one network address.</li>
 <li><code>SameSite=Lax</code> does not stop a form from another app on a related domain. Check where each presenter form comes from.</li>
 <li>The count on the wall changes by itself, with no Pause button. If that is a problem, leave out the count.</li>
 </ul>
