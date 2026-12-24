@@ -114,8 +114,8 @@ function isOwnAddress(words: string, href: string) {
 const asSeen = (words: string) => words.replaceAll('\u200a', '').normalize('NFKD').replace(everyHidden, '').replace(everyAccent, '')
   .replace(/[ꓸ꘎܁܂\u{10a50}]|(?<=[A-Za-z])。(?=[A-Za-z])/gu, '.')
 /** Rule 7, second half. */
-const showsAddress = (seen: string) => /:\/\/|www\.|\p{L}:\p{Nd}|^\/[\p{L}\p{N}]/iu.test(seen) || /(?<!\d)\d{1,3}(?:\.\d{1,3}){3}(?!\d)/.test(seen)
-  || (seen.match(/[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)+/gu) ?? []).some(isName)
+const showsAddress = (seen: string) => /:\/\/|www\.|\p{L}:\p{Nd}|^[("'“‘«[<*_~]*\/[\p{L}\p{N}]/iu.test(seen) || /(?<!\d)\d{1,3}(?:\.\d{1,3}){3}(?!\d)/.test(seen)
+  || (seen.match(/(?<![\p{L}\p{N}_-])[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)+/gu) ?? []).some(isName)
 /** Rule 7. A link that says that its words are its own address must be right. All other words must not show an address. */
 function checkWords(link: Tree, href: string) {
   const words = wordsIn(link)
@@ -167,13 +167,13 @@ const inside: Record<string, string> = {
   code: 'wbr', wbr: '', 'ubc-formula': '', 'ubc-diagram': '', 'ubc-molecule': '', br: '', hr: '', 'ubc-cite': 'a', span: '', bdi: 'a wbr br',
 }
 /** Hidden characters between two accents do not make them two piles. A tab and a new line are spaces that a person sees. */
-const everyFormat = /(?!\p{M})[\p{Cf}\p{Default_Ignorable_Code_Point}\u2800\ufffc]/gu
+const everyFormat = /(?!\p{M})[\p{Cf}\p{Default_Ignorable_Code_Point}\u2800\ufffc\u{1d159}]/gu
 // One line of text as the eye reads it, with one sign of our own for each thing that is not a letter.
-const [aBreak, aSoft, aThing, aCode, aLink, aLinkEnd, aMaths] = ['\ue000', '\ue001', '\ue002', '\ue003', '\ue004', '\ue005', '\ue006']
+const [aBreak, aSoft, aThing, aCode, aLink, aLinkEnd, aMaths, ourWords] = ['\ue000', '\ue001', '\ue002', '\ue003', '\ue004', '\ue005', '\ue006', '\ue007']
 type Line = { text: string; links: { node: Tree; from: number; to: number; hasSite: boolean }[] }
 function lineOf(kids: (Tree | string)[], line: Line = { text: '', links: [] }): Line {
   for (const [at, kid] of kids.entries()) {
-    if (typeof kid === 'string') line.text += kid.replace(/[\ue000-\ue006]/g, '?')
+    if (typeof kid === 'string') line.text += kid.replace(/[\ue000-\ue007]/g, '?')
     else if (kid.tag === 'br') line.text += aBreak
     else if (kid.tag === 'wbr') line.text += aSoft
     else if (kid.tag === 'code') {
@@ -183,6 +183,12 @@ function lineOf(kids: (Tree | string)[], line: Line = { text: '', links: [] }): 
     }
     else if (kid.tag === 'ubc-formula') line.text += aMaths + wordsIn(kid) + aMaths
     else if (/^ubc-/.test(kid.tag)) line.text += aThing
+    else if (kid.tag === 'bdi') {
+      // Our own words after a link. No run goes through them.
+      line.text += ourWords
+      lineOf(kid.kids, line)
+      line.text += ourWords
+    }
     else if (block.test(kid.tag)) break // The first words of an item. What is after them is a block with lines of its own.
     else if (kid.tag === 'a' && kid.attrs.rel) {
       const from = line.text.length
@@ -212,9 +218,9 @@ const noSpaces = /[\p{Script_Extensions=Han}\p{Script_Extensions=Hiragana}\p{Scr
 function runAround({ text }: Line, { from, to }: Line['links'][number]) {
   const clean = (words: string) => words.replaceAll('\u200a', '').replace(everyFormat, '').replace(/[\ue001\ue003\ue006]/g, '')
   // The words of another link can have spaces in them. They are in the run too, so its marks go last.
-  const before = /(?:\ue004[^\ue004\ue005]*\ue005|[^\s\ue000\ue002\ue005])*$/u.exec(clean(text.slice(Math.max(0, from - 3000), from)))![0]
+  const before = /(?:\ue004[^\ue004\ue005]*\ue005|[^\s\ue000\ue002\ue005\ue007])*$/u.exec(clean(text.slice(Math.max(0, from - 3000), from)))![0]
   const rest = clean(text.slice(to, to + 3000))
-  const after = /^(?:\ue004[^\ue004\ue005]*\ue005|[^\s\ue000\ue002\ue004])*/u.exec(rest)![0]
+  const after = /^(?:\ue004[^\ue004\ue005]*\ue005|[^\s\ue000\ue002\ue004\ue007])*/u.exec(rest)![0]
   return { before, after, isOpen: after.length === rest.length, hasLink: /[\ue004\ue005]/.test(before + after) }
 }
 const blank = String.raw`[\s\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\u2800\ufffc\u{1d159}]`
@@ -236,7 +242,7 @@ const costOf = (lines: string[]) => lines.reduce((sum, line) => {
 function checkBreaks(text: string, plain: string) {
   if (/\ue001[!-~]/.test(text)) stop('word', `a place to break stands before a plain letter: ${show(/.{0,70}\ue001.{0,20}/su.exec(text)?.[0])}`)
   // U+200B is a place to break too.
-  const bare = text.replaceAll('\u200b', ' ').replace(/[\ue003-\ue005]/g, '').replace(everyFormat, '').replace(everyAccent, '').replace(/(?!\s)\p{Cc}/gu, '')
+  const bare = text.replaceAll('\u200b', ' ').replace(/[\ue003-\ue005\ue007]/g, '').replace(everyFormat, '').replace(everyAccent, '').replace(/(?!\s)\p{Cc}/gu, '')
   for (const word of bare.split(/[\s\ue000\ue002\ue006]+/)) {
     if (word.length <= 60) {
       if (word.includes(aSoft) && /^[^\p{M}]*$/u.test(plain) && !hidden.test(plain)) stop('word', `a place to break in a short word: ${show(word)}`)
@@ -257,11 +263,11 @@ function checkLine({ tag, kids }: Tree, inSources: boolean, plain: string, arriv
   const { text } = line
   /** Maths has its own checks. Here it is one thing. */
   const words = text.replace(/\ue006[^\ue006]*\ue006/g, aThing)
-  if (tall.test(words.replace(/[\ue001\ue003-\ue005]/g, '').replace(everyFormat, ''))) stop('accents', 'more than eight accents on one letter')
+  if (tall.test(words.replace(/[\ue001\ue003-\ue005\ue007]/g, '').replace(everyFormat, ''))) stop('accents', 'more than eight accents on one letter')
   if (inSources) return 0
   // In a long text, what had ink can have had no more room.
   if (/^(?:p|h[1-6])$/.test(tag) && plain.length < 5000 && noInk.test(words)) stop('gap', `<${tag}> has no ink: ${show(text)}`)
-  if (longGap.test(words.replace(flags, 'x').replace(/[\ue001\ue003-\ue005]/g, '').replace(everyAccent, ''))) stop('gap', `a gap of more than four: ${show(text)}`)
+  if (longGap.test(words.replace(flags, 'x').replace(/[\ue001\ue003-\ue005\ue007]/g, '').replace(everyAccent, ''))) stop('gap', `a gap of more than four: ${show(text)}`)
   if (manyBreaks.test(words)) stop('gap', `a <br> at the start, or three side by side: ${show(text)}`)
   checkBreaks(text, plain)
   for (const link of line.links) {
@@ -330,8 +336,8 @@ export function check(parts: (Tree | string)[], { text, options, key: ours, arri
   const targets: string[] = []
   /** The ids that the marks name, in the order of their first mark. The list has them in this order. */
   const cited: string[] = []
-  // The reader takes a zero byte away before it reads.
-  const plain = text.replaceAll('\0', '')
+  // What the reader takes away, or makes a space of, before it reads.
+  const plain = text.replace(/[\0\ufeff]/g, '').replace(/[\v\f\u2028\u2029]/g, ' ')
 
   const link = (node: Tree, above: Tree | null, at: number, place: Place) => {
     const inSources = place.sources
@@ -366,6 +372,7 @@ export function check(parts: (Tree | string)[], { text, options, key: ours, arri
     if (typeof part === 'string') {
       if (above && noText.has(above.tag)) stop('tag', `words ${show(part)} directly in <${above.tag}>`)
       if (/[\u202a-\u202e\u2066-\u2069\ufffc]/.test(part)) stop('hidden', `a letter that moves the others is in ${show(part)}`)
+      if (!place.sources && /[\v\f\u2028\u2029\ufeff]/.test(part)) stop('hidden', `a letter that the reader takes away is in ${show(part)}`)
       if (/[\u{e0000}-\u{e007f}]/u.test(part) && /[\u{e0000}-\u{e007f}]/u.test(part.replace(flags, ''))) stop('hidden', `letters that nobody sees are in ${show(part)}`)
       if (/zqtail/.test(part) && plain.indexOf('zqtail') > most) stop('long', `words after the first ${most} letters show`)
       return
@@ -505,7 +512,7 @@ export function check(parts: (Tree | string)[], { text, options, key: ours, arri
     return
   }
   // The rule does not say if a letter in two parts, or the two signs at the end of a line, count as one.
-  const sizes = [plain.length, [...plain].length, plain.replace(/\r\n/g, '\n').length, [...plain.replace(/\r\n/g, '\n')].length]
+  const sizes = [text.length, plain.length, [...plain].length, plain.replace(/\r\n/g, '\n').length, [...plain.replace(/\r\n/g, '\n')].length]
   if (!saysTooLong && sizes.every((size) => size > most)) stop('long', `a text of ${plain.length} letters does not say that it is too long`)
   if (!saysTooLong && !arriving && plain.endsWith('\n\nzqtail') && !parts.map(wordsIn).join('').includes('zqtail')) stop('long', 'the last words are left out, and nothing says so')
   // The fastest way to use all room is to turn the direction at each letter: about 670 letters.
@@ -520,7 +527,7 @@ export function check(parts: (Tree | string)[], { text, options, key: ours, arri
     if (last && plain.length < most && plain.endsWith(wordsIn(last)) && /^https?:\/\//i.test(wordsIn(last))) stop('arriving', `the address ${show(wordsIn(last))} is a link and touches the end`)
     // And what a link to a path touches can still come.
     const all = parts.map(wordsIn).join('')
-    for (const { node, text } of waiting) if (!saysTooLong && all.endsWith(text.replace(/[\ue000-\ue006]/g, ''))) stop('arriving', `nobody can know what the link ${show(wordsIn(node))} touches`)
+    for (const { node, text } of waiting) if (!saysTooLong && all.endsWith(text.replace(/[\ue000-\ue007]/g, ''))) stop('arriving', `nobody can know what the link ${show(wordsIn(node))} touches`)
     // Half of a link waits, and does not show as signs that become a link a moment later.
     const [half] = /(?<!\S)\[[a-z]+\]\((?:https?:\/\/[a-z./]{0,99})?$/.exec(plain) ?? []
     if (half && plain.indexOf('[') === plain.length - half.length && !/[`~$\\]/.test(plain) && parts.map(wordsIn).join('').endsWith(half)) stop('arriving', `half of a link shows: ${show(half)}`)
