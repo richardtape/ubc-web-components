@@ -215,7 +215,10 @@ export class UbcApp extends UbcElement {
   /** The address of the marked link that the column showed last. */
   #shown: string | undefined
   #again = () => this.changed()
-  #sizes = new ResizeObserver(this.#again)
+  #sizes = new ResizeObserver(() => {
+    this.#fitBands() // now, because a scrollbar that comes or goes changes the room, and the next frame is too late
+    this.changed()
+  })
 
   constructor() {
     super()
@@ -323,7 +326,19 @@ export class UbcApp extends UbcElement {
     }
     this.#put(seen.length === 0 ? 'bar' : layout === 'side' ? this.#sideOrMenu() : this.#barOrMenu(seen), seen, focus)
     this.#frame.style.minBlockSize = ''
+    this.#fitBands()
     this.#showMarkInColumn(links)
+  }
+
+  /** Tells theme.css how wide a band can be: a part of the content knows only the width of its column. While this measures, bands
+   * of the old width cannot make a scrollbar. Without a change it does nothing, so the page never loses its place. */
+  #fitBands(): void {
+    const { style, parentElement } = this.#content
+    const room = () => `${parentElement!.getBoundingClientRect().width}px`
+    if (style.getPropertyValue('--ubc-band-room') === room()) return
+    parentElement!.style.overflowX = 'clip'
+    style.setProperty('--ubc-band-room', room())
+    parentElement!.style.overflowX = ''
   }
 
   // The two methods below decide by the room and the words only, never by where the links are now. So the layout cannot

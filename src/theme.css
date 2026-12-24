@@ -72,6 +72,10 @@ Layer 3: one element
   --ubc-footer-background | var(--ubc-color-page) | The footer of ubc-app.
   --ubc-footer-text | var(--ubc-color-muted) | The words, links and focus ring in the footer.
   --ubc-footer-edge | var(--ubc-color-line) | The thin line above the footer.
+  --ubc-band-background | var(--ubc-color-surface) | The background of a band: a part of the content with data-ubc-band. Set the words with it.
+  --ubc-band-text | var(--ubc-color-text) | The words, headings, links, quiet buttons and focus ring in a band.
+  --ubc-band-padding | 2.5rem | The space above and below the content of a band.
+  --ubc-band-inset | 1.25rem | The space at the two sides of data-ubc-band="wide". With 0px, a picture touches both edges. Write the unit.
   --ubc-stage-columns | minmax(0, 1fr) | The columns of ubc-stage. One column puts the question above its answers. Two put it beside them.
   --ubc-stage-padding | 4.5vh 4vw 0 | The space around the page of ubc-stage. In a small window it is always 1.5rem 1.25rem 0.
   --ubc-stage-gap | 3.5vh 5vw | The space between the question and its answers: first when it is above them, then when it is beside them.
@@ -116,6 +120,7 @@ Layer 3: one element
 
 An element sets these values for the elements inside it. Read them, and do not set them.
   --ubc-stage-size | var(--ubc-text-m) | Read only. The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies.
+  --ubc-band-room | 100% | Read only. The width of the page of ubc-app, from edge to edge. A band uses it.
   --ubc-table-name-size | none | Read only. The greatest width of the names of the rows in ubc-table with the attribute wide.
   --ubc-table-box-size | 100% | Read only. The width of the box that a table scrolls in, for its caption.
 */
@@ -830,4 +835,48 @@ An element sets these values for the elements inside it. Read them, and do not s
     ubc-choice[kind="rating"] label > input:checked { border-color: Highlight; background: Highlight }
     ubc-choice[kind="rating"] label > input:checked::before { content: "" !important; background: HighlightText }
   }
+
+  /* A band: a part of the content with data-ubc-band. Its colour goes to both edges of the page, and its words stay in the
+     column. With data-ubc-band="wide", its content uses the full width too. Beside an aside it stays inside the content. */
+  [data-ubc-band] {
+    max-inline-size: none;
+    margin-block: var(--ubc-space-5);
+    padding: var(--ubc-band-padding, 2.5rem) 1.25rem;
+    background: var(--ubc-band-background, var(--ubc-color-surface));
+    color: var(--ubc-band-text, var(--ubc-color-text));
+  }
+  [data-ubc-band] + [data-ubc-band] { margin-block-start: 0 }
+  [data-ubc-band]:has(+ [data-ubc-band]) { margin-block-end: 0 }
+  [data-ubc-band="wide"] { padding-inline: var(--ubc-band-inset, 1.25rem) }
+  :where([data-ubc-band]) > :first-child { margin-block-start: 0 }
+  :where([data-ubc-band]) > :last-child { margin-block-end: 0 }
+
+  /* 100% is the width of the column. ubc-app measures the room around it. The column is in the middle of that room. */
+  ubc-app:defined:not(:has(> [slot="aside"])) [data-ubc-band] { margin-inline: calc((100% - var(--ubc-band-room, 100%)) / 2) }
+  ubc-app:defined:not(:has(> [slot="aside"])) [data-ubc-band]:not([data-ubc-band="wide"]) { padding-inline: calc((var(--ubc-band-room, 100%) - 100%) / 2) }
+  /* Beside a column of links, the content starts at the start of the room. The first length is the padding there. */
+  ubc-app:defined:not(:has(> [slot="aside"])):state(column) [data-ubc-band] { margin-inline: calc(-1 * clamp(1.25rem, 0.04 * var(--ubc-band-room, 100%), 3rem)) calc(100% + clamp(1.25rem, 0.04 * var(--ubc-band-room, 100%), 3rem) - var(--ubc-band-room, 100%)) }
+  ubc-app:defined:not(:has(> [slot="aside"])):state(column) [data-ubc-band]:not([data-ubc-band="wide"]) { padding-inline: clamp(1.25rem, 0.04 * var(--ubc-band-room, 100%), 3rem) calc(var(--ubc-band-room, 100%) - 100% - clamp(1.25rem, 0.04 * var(--ubc-band-room, 100%), 3rem)) }
+  /* The first band touches the header, and the last one touches the footer. The page can have its own main. Beside an aside
+     they start and end with the content. */
+  ubc-app:defined > [data-ubc-band]:not(:not([slot], [hidden], script, template, dialog) ~ *), ubc-app:defined > main:not(:not([slot], [hidden], script, template, dialog) ~ *) > [data-ubc-band]:not(:not([slot], [hidden], script, template, dialog) ~ *) { margin-block-start: 0 }
+  ubc-app:defined > [data-ubc-band]:not(:has(~ :not([slot], [hidden], script, template, dialog))), ubc-app:defined > main:not(:has(~ :not([slot], [hidden], script, template, dialog))) > [data-ubc-band]:not(:has(~ :not([slot], [hidden], script, template, dialog))) { margin-block-end: 0 }
+  ubc-app:defined:not(:has(> [slot="aside"])) > [data-ubc-band]:not(:not([slot], [hidden], script, template, dialog) ~ *), ubc-app:defined:not(:has(> [slot="aside"])) > main:not(:not([slot], [hidden], script, template, dialog) ~ *) > [data-ubc-band]:not(:not([slot], [hidden], script, template, dialog) ~ *) { margin-block-start: calc(-1 * var(--ubc-space-5)) }
+  ubc-app:defined:not(:has(> [slot="aside"])) > [data-ubc-band]:not(:has(~ :not([slot], [hidden], script, template, dialog))), ubc-app:defined:not(:has(> [slot="aside"])) > main:not(:has(~ :not([slot], [hidden], script, template, dialog))) > [data-ubc-band]:not(:has(~ :not([slot], [hidden], script, template, dialog))) { margin-block-end: calc(-1 * var(--ubc-space-6)) }
+
+  /* With no script or no ubc-app, nothing measures the room. So the colour is painted past the box, which cannot make the page
+     scroll, and the content stays in the column. */
+  :is(ubc-app:not(:defined), body, ubc-app:not(:defined) > main, body > main) > [data-ubc-band] {
+    padding-inline: 0;
+    border-image: conic-gradient(var(--ubc-band-background, var(--ubc-color-surface)) 0 0) fill 0 / 0 / 0 100vmax;
+  }
+
+  /* The words of a band. Our elements and a table have colours for the page, so each keeps the colour of the page behind it. */
+  [data-ubc-band] :is(a, .quiet):not([data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-writing, ubc-message, table, .table-scroll, dialog, [data-ubc-brand]) *) { border-color: currentColor; color: inherit }
+  [data-ubc-band] :focus-visible:not([data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-writing, ubc-message, table, .table-scroll, dialog, [data-ubc-brand]), [data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-writing, ubc-message, table, .table-scroll, dialog, [data-ubc-brand]) *) { outline-color: var(--ubc-band-text, var(--ubc-color-text)) }
+  [data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-writing, ubc-message, table, .table-scroll, dialog, [data-ubc-brand]) { color: var(--ubc-color-text) }
+  [data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-writing, ubc-message[kind="empty"], table, .table-scroll):not([data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-writing, ubc-message, table, .table-scroll, dialog, [data-ubc-brand]) *) { background: var(--ubc-color-page); box-shadow: 0 0 0 0.75rem var(--ubc-color-page) }
+
+  @media print { [data-ubc-band] { margin-inline: 0 !important; padding-inline: 0 !important; border-image: none !important; background: none !important; color: var(--ubc-color-text) !important } }
+  @media (forced-colors: active) { [data-ubc-band] { border-image: none !important } }
 }
