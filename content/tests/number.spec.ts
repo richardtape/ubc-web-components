@@ -561,7 +561,7 @@ function attributesOf(html: string): [string, string][] {
   }
   return found
 }
-const allowed = ['name', 'describe', 'id', 'class', 'lang', 'dir', 'title', 'block', 'number', 'look', 'data-formulas', 'brief', 'data-ubc-id']
+const allowed = ['name', 'describe', 'id', 'class', 'lang', 'dir', 'title', 'slot', 'hidden', 'block', 'number', 'look', 'data-formulas', 'brief', 'data-ubc-id']
 const attack = 'x onclick=alert(1) y'
 
 test.describe('drawIn writes each tag new, so a value never becomes an attribute', () => {
@@ -581,7 +581,7 @@ test.describe('drawIn writes each tag new, so a value never becomes an attribute
   })
   test('a name that is not in the list goes, and of two with one name the first stays', async () => {
     for (const kind of ['formula', 'molecule', 'diagram'])
-      expect(attributesOf(await drawIn(`<ubc-${kind} onclick="a()" style="color:red" hx-get="/a" slot="a" name="A" name="B">x</ubc-${kind}>`))).toEqual([['name', 'A']])
+      expect(attributesOf(await drawIn(`<ubc-${kind} onclick="a()" style="color:red" hx-get="/a" slot="aside" hidden name="A" name="B">x</ubc-${kind}>`))).toEqual([['slot', 'aside'], ['hidden', ''], ['name', 'A']])
   })
   test('20,000 random tags have only names of the list, and their own values', async () => {
     const { warn } = console

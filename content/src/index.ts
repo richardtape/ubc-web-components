@@ -65,7 +65,7 @@ const elements = /<ubc-(formula|molecule|diagram)((?: [a-z-]+(?:="[^"<>]*")?)*)>
 
 /** The attributes that `drawIn` keeps: those that any element of ours can have, and then those of its kind. Every other one goes.
  * `id` can come back beside them: see `places` below. */
-const common = ['name', 'describe', 'id', 'class', 'lang', 'dir', 'title']
+const common = ['name', 'describe', 'id', 'class', 'lang', 'dir', 'title', 'slot', 'hidden']
 const kept: Record<Kind, readonly string[]> = {
   formula: [...common, 'block', 'number', 'look', 'data-formulas'],
   molecule: [...common, 'brief'],
