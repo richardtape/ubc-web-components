@@ -30,14 +30,18 @@ const maths = {
   /** Equation 2.3 of the design page. It is wider than a phone. */
   wide: `<mi>ν</mi><mo>≈</mo>${half(sub('s', '<mn>1</mn>'), '<msub><mi>n</mi><mn>1</mn></msub>', sub('s', '<mn>2</mn>'), '<msub><mi>n</mi><mn>2</mn></msub>')}<mo>=</mo>${half('<msup><mn>1.2</mn><mn>2</mn></msup>', '<mn>25</mn>', '<msup><mn>0.9</mn><mn>2</mn></msup>', '<mn>30</mn>')}<mo>≈</mo><mn>43.8</mn>`,
 }
-type Settings = { id?: string; number?: string; look?: string; is?: keyof typeof maths; wrong?: boolean }
+/** It is too wide for every projector. */
+const endless = Array(4).fill(maths.wide).join('<mo>=</mo>')
+/** One long line of a fraction, so there is ink at each edge of the box. */
+const fraction = over(endless, endless)
+type Settings = { id?: string; number?: string; look?: string; is?: keyof typeof maths | 'endless' | 'fraction'; wrong?: boolean }
 
 /** The exact HTML of an equation. */
 function equation({ id = 'a', number = '', look, is = 'short', wrong = false }: Settings = {}): string {
   const count = number && `<span class="ubc-number"><span class="ubc-word" lang="en">Equation </span>${number}</span>`
   const inside = wrong
     ? '<span class="ubc-problem"><span lang="en"><strong>We could not read this maths.</strong> A bracket is not closed. Here is what was written:</span> <code class="ubc-source ubc-alone" dir="ltr">\\frac{1}{2</code></span>'
-    : `<span class="ubc-scroll"><span class="ubc-line"><math display="block"><mrow>${maths[is]}</mrow></math></span></span>`
+    : `<span class="ubc-scroll"><span class="ubc-line"><math display="block"><mrow>${is === 'endless' ? endless : is === 'fraction' ? fraction : maths[is]}</mrow></math></span></span>`
   return `<ubc-formula block id="${id}"${look === undefined ? '' : ` look="${look}"`}><span class="ubc-equation">${count}${inside}</span></ubc-formula>`
 }
 
@@ -69,7 +73,7 @@ const at = (page: Page, id: string, part = ''): Promise<Box> => page.locator(`#$
 })
 const styleOf = (page: Page, id: string, part: string, name: string, pseudo?: string): Promise<string> =>
   page.locator(`#${id} ${part}`.trim()).evaluate((element, [name, pseudo]) => getComputedStyle(element, pseudo).getPropertyValue(name!), [name, pseudo])
-const sizeOf = async (page: Page, id: string, part = '.ubc-line') => parseFloat(await styleOf(page, id, part, 'font-size'))
+const sizeOf = async (page: Page, id: string, part = 'math') => parseFloat(await styleOf(page, id, part, 'font-size'))
 /** Which look an equation has, by what a person sees. */
 async function lookOf(page: Page, id: string): Promise<string> {
   const [number, line] = [await at(page, id, '.ubc-number'), await at(page, id, 'math')]
@@ -83,11 +87,24 @@ const painted = (page: Page, ...colors: string[]): Promise<number[][]> => page.e
   return [...canvas.getImageData(0, 0, 1, 1).data]
 }), colors)
 async function contrastOf(page: Page, a: string, b: string): Promise<number> {
-  const light = (await painted(page, a, b)).map((all) => {
+  const [front, back] = await painted(page, a, b)
+  const over = front!.map((part, i) => (part * front![3]! + back![i]! * (255 - front![3]!)) / 255) // some words let the ground through
+  const light = [over, back!].map((all) => {
     const [red, green, blue] = all.map((part) => part / 255).map((part) => (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4))
     return 0.2126 * red! + 0.7152 * green! + 0.0722 * blue! + 0.05
   })
   return Math.max(...light) / Math.min(...light)
+}
+/** The pixels of a part of the window, each as red, green and blue. */
+async function pixels(page: Page, clip: { x: number; y: number; width: number; height: number }): Promise<number[][]> {
+  const picture = (await page.screenshot({ clip })).toString('base64')
+  return page.evaluate(async (picture) => {
+    const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(picture), (each) => each.charCodeAt(0))], { type: 'image/png' }))
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')!
+    canvas.drawImage(bitmap, 0, 0)
+    const { data } = canvas.getImageData(0, 0, bitmap.width, bitmap.height)
+    return Array.from({ length: data.length / 4 }, (_, i) => [...data.slice(i * 4, i * 4 + 3)])
+  }, picture)
 }
 const valueOf = (page: Page, name: string) => page.evaluate((name) => {
   const probe = document.body.appendChild(document.createElement('i'))
@@ -320,7 +337,7 @@ for (const place of places) {
       expect((await at(page, 'textbook', '.ubc-number')).right).toBeLessThanOrEqual((await at(page, 'textbook', '.ubc-line')).left)
       expect((await at(page, 'board', '.ubc-line')).right).toBeCloseTo((await at(page, 'board', '.ubc-number')).right, 0)
       // The number is at the right side of the column of `lines`, and short maths is beside it.
-      expect((await at(page, 'lines', '.ubc-line')).right).toBeCloseTo((await at(page, 'lines')).right - 36, 0)
+      expect((await at(page, 'lines', '.ubc-line')).right).toBeCloseTo((await at(page, 'lines')).right - 48, 0)
       for (const look of looks) {
         const [first, last] = await page.locator(`#${look}2 math`).evaluate((math) => [...math.querySelectorAll('mi, mn')].filter((_, i, all) => !i || i === all.length - 1).map((each) => each.getBoundingClientRect().left))
         expect(first).toBeLessThan(last!)
@@ -330,26 +347,130 @@ for (const place of places) {
       }
     })
 
-    for (const [width, height] of [[1024, 768], [1920, 1080]] as const) test(`on a ubc-stage at ${width} × ${height}, each look fits, and the number is at least 24 px`, async ({ page }) => {
-      await page.setViewportSize({ width, height })
-      for (const look of looks) for (const is of ['short', 'wide'] as const) {
-        await page.unrouteAll()
-        await show(page, place, `<ubc-stage data-formulas="${look}"><h1 slot="title">You ask four times as many students. What happens?</h1>${equation({ is, number: '2.2' })}<p slot="aside">Join at poll.example.ca</p></ubc-stage>`)
-        await page.evaluate(() => document.querySelector('#a')!.dispatchEvent(new CustomEvent('ubc-refit', { bubbles: true, composed: true })))
-        expect(await pageScroll(page), look).toEqual([0, 0])
-        expect(await sizeOf(page, 'a', '.ubc-number')).toBeGreaterThanOrEqual(24)
-        expect(await sizeOf(page, 'a') / await sizeOf(page, 'a', '')).toBeCloseTo({ lines: 1.08, textbook: 1.2, board: 1.5 }[look] * 1.75, 2)
-        // Equation 2.3 is wider than the smallest projector, also with words of 24 px. Then the stage itself scrolls, and says so.
-        if (is === 'wide' && width === 1024) {
-          await expect(page.locator('ubc-stage .more:visible')).toContainText('There is more to the right')
-          continue
-        }
-        expect(await page.locator('ubc-stage .more:visible').count(), `${look} ${is}`).toBe(0)
-        const [line, box, ground] = [await at(page, 'a', '.ubc-line'), await at(page, 'a', '.ubc-scroll'), await at(page, 'a', '.ubc-equation')]
-        expect(line.width, `${look} ${is}: a part of the maths is hidden`).toBeLessThanOrEqual(box.width + 1)
-        expect(ground.right).toBeLessThanOrEqual(width)
-        expect(ground.left).toBeGreaterThanOrEqual(0)
+    /** A projector with one equation, after the stage found its size. */
+    async function showStage(page: Page, look: string, is: Settings['is'], title = 'How many degrees of freedom?', more = '') {
+      await page.unrouteAll()
+      await show(page, place, `<ubc-stage data-formulas="${look}"><h1 slot="title">${title}</h1><div>${equation({ is: is!, number: '2.3' })}${more}</div><p slot="aside">Join at poll.example.ca</p></ubc-stage>`)
+      await page.evaluate(() => document.querySelector('#a')!.dispatchEvent(new CustomEvent('ubc-refit', { bubbles: true, composed: true })))
+      expect(await pageScroll(page), look).toEqual([0, 0])
+      expect(await page.locator('ubc-stage .more:visible').count(), `${look} ${is}: the stage scrolls`).toBe(0)
+      expect(await sizeOf(page, 'a', '.ubc-number')).toBeGreaterThanOrEqual(24)
+      const [number, ground] = [await at(page, 'a', '.ubc-number'), await at(page, 'a', '.ubc-equation')]
+      for (const each of [number, ground]) {
+        expect(each.left, look).toBeGreaterThanOrEqual(0)
+        expect(each.right, look).toBeLessThanOrEqual(page.viewportSize()!.width)
+        expect(each.bottom, look).toBeLessThanOrEqual(page.viewportSize()!.height)
       }
+    }
+
+    for (const [width, height] of [[1024, 768], [1280, 720], [1920, 1080]] as const) test(`on a ubc-stage at ${width} × ${height}, each look fits whole, and one that is too wide scrolls in its box`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      for (const look of looks) {
+        for (const is of ['short', 'wide'] as const) {
+          await showStage(page, look, is)
+          const [maths, box] = [await at(page, 'a', 'math'), await at(page, 'a', '.ubc-scroll')]
+          expect(maths.width, `${look} ${is}: a part of the maths is hidden`).toBeLessThanOrEqual(box.width + 0.5)
+          expect(await markMore(page, 'a')).toBe('')
+          expect(await sizeOf(page, 'a')).toBeGreaterThan(25)
+        }
+        await showStage(page, look, 'endless')
+        expect(await markMore(page, 'a'), look).toBe('end')
+        expect(await styleOf(page, 'a', '.ubc-scroll', 'mask-image')).toContain('gradient')
+        expect((await at(page, 'a', '.ubc-scroll')).width).toBeGreaterThan(width / 2)
+      }
+    })
+
+    test('a short equation on a projector is 1.75 times as large as on a page', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 720 })
+      for (const look of looks) {
+        await showStage(page, look, 'short', 'You ask four times as many students. What happens to the interval?', '<p>Talk to the person next to you. What does it do?</p>')
+        expect(await sizeOf(page, 'a') / await sizeOf(page, 'a', ''), look).toBeCloseTo({ lines: 1.08, textbook: 1.2, board: 1.5 }[look] * 1.75, 2)
+      }
+    })
+
+    for (const width of [390, 1000]) test(`at ${width} px, lines has one edge for 2.1, 2.13, 10.12 and no number, and textbook has one middle`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 })
+      const numbers = ['2.1', '2.13', '10.12', '']
+      await show(page, place, numbers.map((number, i) => equation({ id: `l${i}`, number }) + equation({ id: `t${i}`, number, look: 'textbook' })).join(''))
+      const edges: number[] = []
+      for (const i of numbers.keys()) edges.push((await at(page, `l${i}`, 'math')).left)
+      expect(Math.max(...edges) - Math.min(...edges), `${edges}`).toBeLessThan(0.1)
+      for (const i of width === 390 ? [3] : numbers.keys()) expect(Math.abs((await at(page, `t${i}`, 'math')).middle - (await at(page, `t${i}`, '.ubc-equation')).middle), `textbook ${numbers[i]}`).toBeLessThan(1)
+    })
+
+    /** How much of the ink there is in a strip of the page, from 0 to 1: the strongest pixel, beside the colour at its first corner. */
+    const inkIn = async (page: Page, clip: { x: number; y: number; width: number; height: number }) => {
+      const all = await pixels(page, clip)
+      return Math.max(...all.map((each) => Math.abs(each[0]! - all[0]![0]!))) / 255
+    }
+
+    test('the pixels fade at the side that hides more, and only there', async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 400 })
+      for (const look of looks) {
+        await page.unrouteAll()
+        await show(page, place, equation({ look, number: '2.3', is: 'fraction' }))
+        const { left, right, top, bottom } = await at(page, 'a', '.ubc-scroll')
+        const strip = (x: number) => ({ x: Math.round(x), y: Math.ceil(top), width: 4, height: Math.floor(bottom - top) - 1 })
+        const number = await at(page, 'a', '.ubc-number')
+        const onNumber = { x: Math.floor(number.left), y: Math.floor(number.top), width: Math.ceil(number.width), height: Math.ceil(number.bottom - number.top) }
+        const box = page.locator('#a .ubc-scroll')
+        await box.evaluate((each) => { each.scrollLeft = 45 })
+        const [start, end, count] = [await inkIn(page, strip(left + 1)), await inkIn(page, strip(right - 5)), await pixels(page, onNumber)]
+        expect(Math.min(start, end), look).toBeGreaterThan(0.3)
+        expect(await markMore(page, 'a')).toBe('both')
+        expect(await inkIn(page, strip(left + 1)), look).toBeLessThan(start / 2)
+        expect(await inkIn(page, strip(right - 5)), look).toBeLessThan(end / 2)
+        expect(await pixels(page, onNumber)).toEqual(count)
+        await box.evaluate((each) => { each.scrollLeft = 9999 })
+        expect(await markMore(page, 'a')).toBe('start')
+        const last = strip(right - 24)
+        last.width = 23 // at the end nothing fades
+        const shown = await inkIn(page, last)
+        await box.evaluate((each) => { delete each.dataset.more })
+        expect(shown, look).toBeCloseTo(await inkIn(page, last), 2)
+      }
+    })
+
+    test('the pixels of the ring are there at all four sides', async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 400 })
+      for (const look of looks) {
+        await page.unrouteAll()
+        await show(page, place, `<p>Words</p>${equation({ look, number: '2.3', is: 'wide' })}`)
+        await page.locator('#a .ubc-scroll').evaluate((box) => { box.tabIndex = 0; box.focus({ focusVisible: true } as FocusOptions) })
+        await markMore(page, 'a')
+        const { left, right, top, bottom, middle } = await at(page, 'a', '.ubc-equation')
+        const [ring] = await painted(page, await valueOf(page, '--ubc-color-focus'))
+        for (const [x, y] of [[left - 4.5, (top + bottom) / 2], [right + 4.5, (top + bottom) / 2], [middle, top - 4.5], [middle, bottom + 4.5]] as const) {
+          const near = await pixels(page, { x: Math.floor(x) - 1, y: Math.floor(y) - 1, width: 3, height: 3 })
+          expect(near.some((each) => each.every((part, i) => Math.abs(part - ring![i]!) < 6)), `${look} ${x} ${y}`).toBe(true)
+        }
+      }
+    })
+
+    test('print has no fade', async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 800 })
+      await show(page, place, looks.map((look) => equation({ id: look, look, number: '2.3', is: 'wide' })).join(''))
+      for (const look of looks) await markMore(page, look)
+      await page.emulateMedia({ media: 'print' })
+      for (const look of looks) expect(await styleOf(page, look, '.ubc-scroll', 'mask-image')).toBe('none')
+    })
+
+    test('board brings the colour of its words with its ground, and the other looks keep the colour around them', async ({ page }) => {
+      const css = '.own { background: rgb(0, 60, 120); color: rgb(255, 250, 200) } .mine { color: rgb(120, 0, 0) }'
+      const [mine, link] = ['<ubc-formula class="mine"', '<a href="#a">equation 1</a>']
+      await show(page, place, `<div class="own">${looks.map((look) => equation({ id: look, look, number: '1' })).join('')}${link}${equation({ id: 'app', look: 'board', number: '2' }).replace('<ubc-formula', mine)}${equation({ id: 'bad', look: 'board', number: '3', wrong: true })}</div>`, { css })
+      const [around, own, text] = await painted(page, 'rgb(255, 250, 200)', 'rgb(120, 0, 0)', await valueOf(page, '--ubc-color-text'))
+      const of = async (id: string, part = 'math') => (await painted(page, await styleOf(page, id, part, 'color')))[0]
+      const near = (color: number[]) => color.map((part) => expect.closeTo(part, -0.5))
+      expect(await of('lines')).toEqual(near(around!))
+      expect(await of('textbook')).toEqual(near(around!))
+      expect(await of('board')).toEqual(near(text!))
+      expect(await of('bad', '.ubc-problem')).toEqual(near(text!))
+      expect(await of('app')).toEqual(near(own!))
+      for (const part of ['math', '.ubc-number']) expect(await contrastOf(page, await styleOf(page, 'board', part, 'color'), await styleOf(page, 'board', '.ubc-equation', 'background-color'))).toBeGreaterThanOrEqual(4.5)
+      // White on our blue is 7 to 1. The number is quieter than the words, and still readable.
+      await page.evaluate(() => document.adoptedStyleSheets[1]!.replaceSync('.own { background: #0055b7; color: #fff }'))
+      for (const look of ['lines', 'textbook']) expect(await contrastOf(page, await styleOf(page, look, '.ubc-number', 'color'), '#0055b7'), look).toBeGreaterThanOrEqual(4.5)
     })
   })
 }
