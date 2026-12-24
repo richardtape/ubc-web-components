@@ -1,5 +1,5 @@
 // The script of ubc-choice for times to book: `layout`, `max` and `unavailable`. How they look is in times-look.spec.ts.
-import { globSync } from 'node:fs'
+import { globSync, readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { open } from './open.ts'
 import { checkExamples } from './pages.ts'
@@ -341,11 +341,16 @@ test.describe('layout="days"', () => {
     expect(await opened(page)).toEqual(['Tuesday'])
   })
 
-  test('back in the history, the day of the choice is open', async ({ page }) => {
-    await visit(page, 'examples/times/days.html')
+  test('back in the history, the day of a choice that the browser restores is open', async ({ page }) => {
+    const days = 'examples/times/days.html'
+    await visit(page, days)
+    // An app can leave out autocomplete="off". Then the browser restores the choice.
+    const body = readFileSync(new URL(`../${days}`, import.meta.url), 'utf8').replaceAll(' autocomplete="off"', '')
+    await page.route(`**/${days}`, (route) => route.fulfill({ body, contentType: 'text/html' }))
+    await page.reload()
     await page.locator('fieldset fieldset').nth(2).locator('.ubc-open').click()
     await input(page, '14-1045').check()
-    await visit(page, 'examples/times/none.html')
+    await page.goto('http://ubc.test/examples/times/none.html')
     await page.goBack()
     await expect(input(page, '14-1045')).toBeChecked()
     await expect(input(page, '14-1045')).toBeVisible()
