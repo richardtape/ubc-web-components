@@ -72,10 +72,6 @@ const refit = async (page: Page) => {
 for (const path of every)
   test(`${path}: two decoders read it, and it fits, at each size, light and dark`, async ({ page }) => {
     test.setTimeout(90_000)
-    const said: string[] = []
-    page.on('console', (message) => said.push(message.text()))
-    page.on('pageerror', (error) => said.push(error.message))
-    page.on('request', (request) => { if (!request.url().startsWith('http://ubc.test/')) said.push(request.url()) })
     await visit(page, path)
     const [, host, code] = (await page.locator('.join > svg').getAttribute('aria-label'))!.match(/^QR code for (\S+), code (\w+)$/)!
     await expect(page.locator('.join-address')).toHaveText(host!)
@@ -89,6 +85,23 @@ for (const path of every)
         expect(await readCode(page), what).toEqual({ jsqr: `https://${host}/${code}`, zxing: `https://${host}/${code}` })
         await expectFitted(page, what)
         expect(await lines(page, '.join-code'), what).toBe(1)
+      }
+    }
+  })
+
+// This takes no screenshot: for one, Playwright adds a style of its own in WebKit, and the policy says so in the console.
+for (const path of every)
+  test(`${path}: no console message, and no request to another site`, async ({ page }) => {
+    const said: string[] = []
+    page.on('console', (message) => said.push(message.text()))
+    page.on('pageerror', (error) => said.push(error.message))
+    page.on('request', (request) => { if (!request.url().startsWith('http://ubc.test/')) said.push(request.url()) })
+    await visit(page, path)
+    for (const scheme of schemes) {
+      await setScheme(page, scheme)
+      for (const [width, height] of [...windows, [320, 640]] as const) {
+        await page.setViewportSize({ width, height })
+        await settle(page)
       }
     }
     expect(said).toEqual([])
@@ -298,5 +311,18 @@ test('200% text at 1440 px still fits, and the rule of an app wins', async ({ pa
     await adjust(page, '.join-code { color: rgb(1, 2, 3); font-size: 60px }')
     expect(await style(page, '.join-code', 'color')).toBe('rgb(1, 2, 3)')
     expect(await style(page, '.join-code', 'font-size')).toBe('60px')
+  }
+})
+
+test('no rule for this page reaches a join code in the line at the bottom', async ({ page }) => {
+  const block = read('src/theme.css').split('/* join: the page before the activity */')[1]!.split('/* join: the end of the page before')[0]!
+  const selectors = [...block.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(?<=^|[{};])\s*(ubc-stage[^{}]+?)\s*\{/g)].map((found) => found[1]!.replace(/::before/g, ''))
+  expect(selectors.length).toBeGreaterThan(30)
+  for (const name of ['join', 'join join-line', 'join join-corner', 'join join-side']) {
+    await visit(page, picture)
+    expect(await page.locator('.join').evaluate((el, [name, selectors]) => {
+      Object.assign(el, { className: name, slot: 'aside' })
+      return [el.parentElement!, el, ...el.querySelectorAll('*')].flatMap((each) => selectors.filter((selector) => each.matches(selector)))
+    }, [name, selectors] as const), name).toEqual([])
   }
 })
