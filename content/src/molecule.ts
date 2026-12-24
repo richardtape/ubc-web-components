@@ -5,13 +5,12 @@
 // drawing with it: each atom, hydrogen, charge, bond, letter, wedge, and side of a double bond. When one is not the same, there is no
 // drawing. After any change here, or a new version of the library, look at each molecule of the tests.
 import { Molecule } from 'openchemlib'
-import type { Drawing, Mistake } from './draw.ts'
+import type { Drawing, Mistake, Renderer } from './draw.ts'
 import { formulaOf, noteOf, wordsOf, type Joined, type Place, type Shown } from './molecule-words.ts'
 import { calledOf, isAbove, own, readSmiles, type Smiles } from './smiles.ts'
 
-// Task 2 puts these in draw.ts. Until then they are here.
-type Options = { mark?: string; hydrogens?: boolean; stereo?: boolean; colors?: boolean }
-type MoleculeDrawing = Drawing & { formula?: string; note?: string; atoms?: number }
+/** What this renderer reads of the settings that `draw` gives. */
+type Options = Partial<Pick<Parameters<Renderer>[1], 'mark' | 'hydrogens' | 'stereo' | 'colors'>>
 
 /** The library or our own code made something else than the source says. */
 class Different {
@@ -33,7 +32,7 @@ const depiction = {
   noColorOnESRAndCIP: true, noStereoProblem: true, strokeWidth: 1.3,
 }
 
-export default function render(source: string, options: Options = {}): MoleculeDrawing | Mistake {
+export default function render(source: string, options: Options = {}): Drawing | Mistake {
   const smiles = readSmiles(source)
   if ('mistake' in smiles) return smiles
   try { return draw(source, smiles, options) } catch (error) {
@@ -42,7 +41,7 @@ export default function render(source: string, options: Options = {}): MoleculeD
   }
 }
 
-function draw(source: string, smiles: Smiles, { mark = '', hydrogens = false, stereo = false, colors = false }: Options): MoleculeDrawing {
+function draw(source: string, smiles: Smiles, { mark = '', hydrogens = false, stereo = false, colors = false }: Options): Drawing {
   const { atoms } = smiles
   const warnings: string[] = []
   const molecule = parse(source)
