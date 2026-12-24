@@ -28,10 +28,10 @@ const box = (page: Page, id: string) => page.locator(`#${id} .ubc-scroll`)
 /** The sizes of an equation, and whether all of its maths is in sight. */
 const sizes = (page: Page, id: string) => box(page, id).evaluate((box) => {
   const equation = box.closest('.ubc-equation')!
-  const [room, maths, all] = [box, box.querySelector('math')!, equation].map((each) => each.getBoundingClientRect()) as [DOMRect, DOMRect, DOMRect]
+  const [room, maths, line, all] = [box, box.querySelector('math')!, box.querySelector('.ubc-line')!, equation].map((each) => each.getBoundingClientRect()) as [DOMRect, DOMRect, DOMRect, DOMRect]
   return {
     words: parseFloat(getComputedStyle(equation).fontSize), maths: Math.round(parseFloat(getComputedStyle(box.querySelector('math')!).fontSize) * 10) / 10,
-    isWhole: maths.width <= room.width + 0.5, isIn: all.left >= 0 && all.right <= innerWidth, width: Math.round(maths.width), more: (box as HTMLElement).dataset.more ?? '',
+    isWhole: line.width <= room.width + 0.5, isIn: all.left >= 0 && all.right <= innerWidth, width: Math.round(maths.width), more: (box as HTMLElement).dataset.more ?? '',
   }
 })
 
@@ -98,7 +98,8 @@ for (const from of froms) {
         await rest(page)
         await page.waitForTimeout(150)
         expect(await refits(page), 'it rests').toBe(before)
-        expect(before, 'how often it asked').toBeLessThan(60)
+        // One after the drawing, one after the font, and at most five for each fit: at the start, after the font, and in each of the three windows.
+        expect(before, 'how often it asked').toBeLessThanOrEqual(27)
         expect(errors).toEqual([])
       }
     })
@@ -155,6 +156,60 @@ for (const from of froms) {
       expect(await refits(page)).toBeGreaterThan(between)
     })
 
+    test('on a projector, one that is hidden and one in a closed list fit when they show', async ({ page }) => {
+      await page.setViewportSize({ width: 1024, height: 768 })
+      await show(page, from, `<ubc-stage data-formulas="board"><h1 slot="title">One</h1><div><div id="late" hidden>${f(wide, ' id="a" number="2.3"')}</div><details><summary>More</summary>${f(wide, ' id="b" number="2.4"')}</details></div></ubc-stage>`)
+      await page.locator('#late').evaluate((each) => { (each as HTMLElement).hidden = false })
+      await rest(page)
+      expect(await sizes(page, 'a')).toMatchObject({ isWhole: true, isIn: true, more: '' })
+      await page.locator('#late').evaluate((each) => { (each as HTMLElement).hidden = true })
+      await page.locator('summary').click()
+      await rest(page)
+      expect(await sizes(page, 'b')).toMatchObject({ isWhole: true, isIn: true, more: '' })
+      const before = await refits(page)
+      await page.waitForTimeout(200)
+      expect(await refits(page), 'it rests').toBe(before)
+    })
+
+    test('an equation that moves to a projector fits there, and has its own size again on a page', async ({ page }) => {
+      await page.setViewportSize({ width: 1024, height: 768 })
+      await show(page, from, `<ubc-stage><h1 slot="title">One</h1><div id="there"><p>Words</p></div></ubc-stage><div id="here">${f(wide, ' id="a" number="2.3"')}</div>`)
+      const move = (to: string) => page.locator('#a').evaluate((each, to) => document.querySelector(to)!.append(each), to)
+      const before = await sizes(page, 'a')
+      await move('#there')
+      await rest(page)
+      const there = await sizes(page, 'a')
+      expect(there).toMatchObject({ isWhole: true, isIn: true, more: '' })
+      expect(there.maths).toBeGreaterThan(before.maths)
+      await move('#here')
+      await rest(page)
+      expect((await sizes(page, 'a')).maths).toBe(before.maths)
+      expect(await box(page, 'a').getAttribute('style') || null).toBeNull()
+    })
+
+    test('the words of maths in a label change with the source, with describe and with the place', async ({ page }) => {
+      const { said } = await show(page, from, `<label><input type="radio" name="q"> <ubc-formula id="a">a &lt; b</ubc-formula></label><p id="out">Out: </p>`)
+      const words = () => page.locator('#a').evaluate((each) => {
+        const root = each.shadowRoot!.querySelector('math') ? each.shadowRoot! : each
+        return [...root.querySelectorAll('.ubc-voice')].map((voice) => voice.textContent).concat(root.querySelector('math')!.getAttribute('aria-hidden') ?? 'heard')
+      })
+      const set = (describe: string | null) => page.locator('#a').evaluate((each, describe) => { if (describe === null) each.removeAttribute('describe'); else each.setAttribute('describe', describe) }, describe)
+      expect(await words()).toEqual(['a < b', 'true'])
+      await expect(page.getByRole('radio', { name: 'a < b', exact: true })).toBeVisible()
+      await set('a is less than b')
+      await expect.poll(words).toEqual(['a is less than b', 'true'])
+      await expect(page.getByRole('radio', { name: 'a is less than b', exact: true })).toBeVisible()
+      await set(null)
+      await expect.poll(words).toEqual(['a < b', 'true'])
+      await page.locator('#a').evaluate((each) => { (each as HTMLElement & { source: string }).source = 'c > d' })
+      await expect.poll(words).toEqual(['c > d', 'true'])
+      await page.locator('#a').evaluate((each) => document.querySelector('#out')!.append(each))
+      await expect.poll(words).toEqual(['heard'])
+      await page.locator('#a').evaluate((each) => document.querySelector('label')!.append(each))
+      await expect.poll(words).toEqual(['c > d', 'true'])
+      expect(said.filter((each) => !each.includes('has no describe'))).toEqual([])
+    })
+
     test('maths in a label, a button, a link or a summary has words, once', async ({ page, browserName }) => {
       const x = '<ubc-formula>x^2</ubc-formula>'
       const y = '<ubc-formula describe="y squared">y^2</ubc-formula>'
@@ -178,6 +233,29 @@ for (const from of froms) {
     })
   })
 }
+
+test('an equation that is gone from a projector is not held', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'only Chromium lets a test clear the memory')
+  await show(page, 'browser', '<ubc-stage><h1 slot="title">One</h1><div id="there"></div></ubc-stage>')
+  const html = await drawIn(f(short))
+  await page.evaluate(async (html) => {
+    const there = document.querySelector('#there')!
+    const gone: WeakRef<Element>[] = []
+    for (let i = 0; i < 50; i++) {
+      there.innerHTML = html
+      gone.push(new WeakRef(there.firstElementChild!))
+      await new Promise(requestAnimationFrame)
+      await new Promise(requestAnimationFrame)
+    }
+    there.innerHTML = ''
+    Object.assign(window, { gone })
+  }, html)
+  const session = await page.context().newCDPSession(page)
+  await expect.poll(async () => {
+    await session.send('HeapProfiler.collectGarbage')
+    return page.evaluate(() => (window as unknown as { gone: WeakRef<Element>[] }).gone.filter((each) => each.deref()).length)
+  }).toBeLessThan(5)
+})
 
 test('when the draw file does not load, a block equation shows its number and the message', async ({ page }) => {
   await show(page, 'browser', f('x', ' id="a" number="2.2"'), { block: /\/draw-/ })

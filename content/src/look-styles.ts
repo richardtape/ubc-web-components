@@ -84,7 +84,7 @@ export const lookStyles: { host: string; parts: string; page: string } = {
       display: flex;
     }
     /* The room before the maths. It goes away first, when there is little. */
-    .ubc-equation > .ubc-scroll::before { content: ""; flex: 0 1 calc(${of('room')} * ${size('')}) }
+    .ubc-equation > .ubc-scroll::before { content: ""; flex: 0 1 auto; inline-size: calc(${of('room')} * ${size('')}) }
     /* Firefox and Safari draw a sum with limits, a long arrow or a wide accent up to 0.62em wider than they say. So a line has room at its end. */
     .ubc-line { display: block; flex: none; inline-size: max-content; padding: 0.35em 0.75em 0.35em 0; font-size: ${size('')} }
     .ubc-equation > .ubc-problem { grid-area: eq; min-inline-size: 0; text-align: start }
@@ -93,7 +93,7 @@ export const lookStyles: { host: string; parts: string; page: string } = {
       .ubc-equation { grid-template-columns: ${of('columns-small')}; padding: ${of('padding-small')} }
       .ubc-equation:not(:has(> .ubc-number)) { grid-template-columns: ${of('columns-bare')} }
       .ubc-number { padding-inline: ${of('number-gap-small')} }
-      .ubc-equation > .ubc-scroll::before { flex-basis: calc(${of('room')} * ${size('-small')}) }
+      .ubc-equation > .ubc-scroll::before { inline-size: calc(${of('room')} * ${size('-small')}) }
       .ubc-line { font-size: ${size('-small')} }
     }
 

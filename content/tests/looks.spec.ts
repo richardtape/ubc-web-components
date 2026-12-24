@@ -6,7 +6,7 @@ import { formulaBlock } from '../src/formula-styles.ts'
 import { lookStyles } from '../src/look-styles.ts'
 import { moreOf } from '../src/more.ts'
 import { pageStyles } from '../src/page-styles.ts'
-import { shadowStyles } from '../src/styles.ts'
+import { firstStyles, shared } from '../src/styles.ts'
 import { open } from './open.ts'
 
 // The real element is not here: these tests are about the styles. Each runs on the same HTML in two places, as in an app: in the
@@ -16,9 +16,9 @@ type Place = (typeof places)[number]
 const looks = ['lines', 'textbook', 'board'] as const
 
 const inPage = pageStyles('/no-font.woff2')
-const inShadow = shadowStyles(formulaBlock)
-/** more.ts as one script for the page. */
-const more = buildSync({ entryPoints: [new URL('../src/more.ts', import.meta.url).pathname], bundle: true, write: false, format: 'iife', globalName: 'more' }).outputFiles[0]!.text
+const inShadow = firstStyles(formulaBlock) + shared.parts + formulaBlock.parts
+/** fit.ts as one script for the page. */
+const more = buildSync({ entryPoints: [new URL('../src/fit.ts', import.meta.url).pathname], bundle: true, write: false, format: 'iife', globalName: 'more' }).outputFiles[0]!.text
 
 const sub = (base: string, under: string, over = '<mn>2</mn>') => `<msubsup><mi>${base}</mi>${under}${over}</msubsup>`
 const over = (top: string, bottom: string) => `<mfrac><mrow>${top}</mrow><mrow>${bottom}</mrow></mfrac>`
@@ -372,24 +372,26 @@ for (const place of places) {
     const fitAll = async (page: Page) => {
       const times = await page.evaluate(() => {
         let times = 0
-        for (const host of document.querySelectorAll('ubc-formula')) for (const box of (host.shadowRoot ?? host).querySelectorAll('.ubc-scroll'))
-          (globalThis as unknown as { more: { fit(box: Element, refit: () => void): void } }).more.fit(box, () => {
-            times++
-            host.dispatchEvent(new CustomEvent('ubc-refit', { bubbles: true, composed: true }))
-          })
+        const host = document.querySelector('ubc-formula')!
+        const boxes = [...document.querySelectorAll('ubc-formula')].flatMap((each) => [...(each.shadowRoot ?? each).querySelectorAll('.ubc-scroll')])
+        const { more } = globalThis as unknown as { more: { fitOnStage(stage: Element, boxes: Element[], refit: () => void): void } }
+        more.fitOnStage(document.querySelector('ubc-stage')!, boxes, () => {
+          times++
+          host.dispatchEvent(new CustomEvent('ubc-refit', { bubbles: true, composed: true }))
+        })
         return times
       })
       await settle(page)
       return times
     }
-    const isWhole = async (page: Page) => (await at(page, 'a', 'math')).width <= (await at(page, 'a', '.ubc-scroll')).width + 0.5
+    const isWhole = async (page: Page) => (await at(page, 'a', '.ubc-line')).width <= (await at(page, 'a', '.ubc-scroll')).width + 0.5
 
     for (const [width, height] of [[1024, 768], [1280, 720], [1920, 1080]] as const) for (const look of looks) test(`${look} on a ubc-stage at ${width} × ${height}: 2.3 is whole in each place, and a short one is not smaller than the words`, async ({ page }) => {
       await page.setViewportSize({ width, height })
       for (const [name, put] of Object.entries(spots)) for (const is of ['wide', 'short'] as const) {
         const times = await showStage(page, look, put(equation({ is, number: '2.3' })))
         const what = `${name}, ${is}`
-        expect(times, `${what}: the start and two steps`).toBeLessThanOrEqual(3)
+        expect(times, `${what}: the start and four steps`).toBeLessThanOrEqual(5)
         expect(await pageScroll(page), what).toEqual([0, 0])
         // The line at the bottom has 40% of the height at most. A board with 2.3 can be taller. Then the stage scrolls, and says so.
         const isTall = look === 'board' && is === 'wide' && name.startsWith('aside')
@@ -462,12 +464,11 @@ for (const place of places) {
       expect(await sizeOf(page, 'a') / await sizeOf(page, 'a', '')).toBeCloseTo(3.5, 1)
     })
 
-    test('on an ordinary page nothing shrinks', async ({ page }) => {
+    test('on an ordinary page, maths that is too wide has no other size', async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 800 })
       await show(page, place, equation({ is: 'wide', number: '2.3' }))
       await page.evaluate(`${more}; globalThis.more = more`)
-      expect(await fitAll(page)).toBe(0)
-      expect(await sizeOf(page, 'a')).toBeCloseTo(17.28, 1)
+      expect(await page.locator('#a .ubc-scroll').evaluate((box) => (globalThis as unknown as { more: { fitOf(box: Element): number } }).more.fitOf(box))).toBe(0)
       expect(await isWhole(page)).toBe(false)
     })
 

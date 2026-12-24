@@ -1,6 +1,6 @@
 // The looks of the elements, written once. A drawing from the server stands in the page, and a drawing made in the browser
-// stands in a shadow root. page-styles.ts makes content.css from these rules for the page, and content.js puts them in the shadow roots.
-// So each rule here is in content.js. The rules of maths are long, so they are in formula-styles.ts and come with their renderer.
+// stands in a shadow root. page-styles.ts makes content.css from these rules for the page. For the shadow roots, only `host` is in
+// content.js, which must stay small. `parts` comes with draw.ts, before the first drawing. The rules of maths are in formula-styles.ts.
 
 /**
  * One block for each kind. `host` has the rules of the element itself: write `:host`, or `:host([block])`. `parts` has the rules of
@@ -64,7 +64,8 @@ export const shared: Block = {
   `,
 }
 
-/** The rules for the shadow root of one kind. Those that come with a renderer are not here. */
-export const shadowStyles = (block: Block = { host: '', parts: '' }): string => shared.host + block.host + shared.parts + block.parts + `
+/** The rules that a shadow root has from the start: for a source that waits, and for our message when draw.ts does not load. */
+export const firstStyles = (block?: Block): string => shared.host + (block?.host ?? '') + `
+    .ubc-problem { overflow-wrap: anywhere }
     .ubc-waiting { font-family: var(--ubc-code-font, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace); overflow-wrap: anywhere }
   `

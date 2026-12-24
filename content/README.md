@@ -28,7 +28,7 @@ Each kind has four places. Change only the ones of your kind.
 | Place | What to put there |
 |---|---|
 | `src/<kind>.ts` | `export default` a `Renderer`. The type is in `src/draw.ts`. The build finds the file by its name |
-| `src/styles.ts` | The block `molecule` or `diagram`. These rules are in `content.js`, so keep them short. Maths has `src/formula-styles.ts` |
+| `src/styles.ts` | The block `molecule` or `diagram`. `host` is in `content.js`, so keep it short. `parts` comes with `draw-<hash>.js`. Maths has `src/formula-styles.ts` |
 | `tests/<kind>.spec.ts` | Your tests |
 | `package.json` | The library, with its exact version, in `devDependencies` |
 
@@ -108,12 +108,12 @@ A drawing in which nobody sees anything gives "There is nothing to draw."
 - `draw` does not know the look. Only the styles read it.
 - A page takes about 1 ms for each equation that the browser draws. So a very long page should come in parts.
 - `src/look-styles.ts` has the three looks. A look is a set of private values, `--_formula-…`, and they inherit. So `look` on one equation and `data-formulas` around many use the same rules, and the nearest one wins.
-- `content.css` has all rules of maths, for the drawings of a server. A shadow root gets them in two parts: `mathStyles` with `formula-<hash>.js`, and the looks with `draw-<hash>.js`, because `content.js` must stay small.
-- On `ubc-stage` the maths is 1.75 times as large, but not in the aside. Maths that is too wide there gets a smaller size in px from `src/more.ts`, not under 24 px, or under the size of the words when they are smaller. After that it scrolls in its box, as on a page. With no script it only scrolls.
+- `content.css` has all rules of maths, for the drawings of a server. A shadow root gets them in two parts: `mathStyles` with `formula-<hash>.js`, and the looks and the rules that all kinds share with `draw-<hash>.js`, because `content.js` must stay small.
+- On `ubc-stage` the maths is 1.75 times as large, but not in the aside. Maths that is too wide there gets a smaller size in px from `src/fit.ts`, which comes with `draw-<hash>.js`, not under 24 px, or under the size of the words when they are smaller. After that it scrolls in its box, as on a page. With no script it only scrolls.
 
 ## Maths in a label, a button, a link or a summary
 
-Chrome gives maths no words there, so a choice of a quiz would have no name for a screen reader. The element writes the LaTeX in `ubc-voice`, hides the maths from the screen reader, so that nothing is heard twice, and warns. Write `describe`: LaTeX is hard to listen to.
+Chrome gives maths no words there, so a choice of a quiz would have no name for a screen reader. The element writes the LaTeX in `ubc-voice`, hides the maths from the screen reader, so that nothing is heard twice, and warns. Write `describe`: LaTeX is hard to listen to. When the maths leaves the label, it takes both away. Its own words have the mark `data-ubc-voice`.
 With no script, or before it, nothing does this. So a server that writes maths in a label needs `describe`.
 
 ## The maths font
