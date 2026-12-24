@@ -49,7 +49,7 @@ const notes: Record<string, Rules> = {
   div: { class: fixed('ubc-place'), 'data-place': like(/^[1-9]\d{0,2}$/) },
   a: { ...back, target: fixed('_blank') },
   p: { ...block, lang: fixed('en'), class: fixed('ubc-trust') },
-  ol: {}, blockquote: block, bdi: block, small: { dir: fixed('ltr') },
+  ol: {}, wbr: {}, blockquote: block, bdi: block, small: { dir: fixed('ltr') },
 }
 const lists = { model, person, notes }
 

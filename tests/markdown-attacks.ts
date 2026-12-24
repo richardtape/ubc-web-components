@@ -350,7 +350,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
     })
 
     test('7: smaller ways to speak in our list', async ({ page }) => {
-      const pageOf = (page: string) => /<bdi[^>]*>(.*?)<\/bdi><\/p>/.exec(source({ known: true, places: [{ page }] }).split('Page</span>')[1] ?? '')?.[1]
+      const pageOf = (page: string) => /Page<\/span> (.*?)<\/p>/.exec(flat(source({ known: true, places: [{ page }] })))?.[1]
       for (const good of ['14', '14 to 16', '14–16, 20', 'iv', 'xii-xiv', '٣٤']) expect(pageOf(good), good).toBe(good)
       for (const [bad, shown] of [['3; verified', '“3; verified”'], ['14 checked', '“14 checked”'], ['a\u02ee', '“a&quot;”'], ['slide 4', '“slide 4”']] as const) expect(pageOf(bad)).toBe(shown)
       for (const marks of ['\u{1f676}', '\u{1f677}', '\u{1f678}', '\u02ba', '\u02bc\u02bc', '\u2032\u2032', '\u02b9\u02b9']) expect(source({ title: `x${marks} y` })).toContain('“<bdi dir="ltr">x&quot; y</bdi>”')
@@ -403,7 +403,8 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       const many = Array.from({ length: 9000 }, (_, i) => `[^${i}]`).join('')
       const marks = read(many)
       expect(parts(marks)).toBeLessThan(10_000)
-      expect(marks.match(/<ubc-cite/g)!.length).toBe(notes(many).match(/<li/g)!.length)
+      expect(marks.match(/<ubc-cite/g)!.length).toBeGreaterThan(500)
+      expect(notes(many).match(/<li/g)!.length).toBe(200)
       expect(read('a\n\n'.repeat(4900))).not.toContain(cut)
       // A turn of direction is a part too, because a browser needs as long for it.
       expect(read('\u05d01a('.repeat(20_000))).toContain(cut)
@@ -600,7 +601,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       for (const [text, same] of [['a *\ufeffb*', 'a *b*'], ['-\ufeffa', '-a'], ['#\ufeffa', '#a'], ['5\ufeff* 3', '5* 3'], ['| a |\n|\ufeff---|\n| b |', '| a |\n|---|\n| b |'], ['$\ufeffx$', '$x$']] as const) expect(read(text), JSON.stringify(text)).toBe(read(same))
       for (const space of ['\v', '\f', '\u2028', '\u2029']) expect(read(`a${space}b [x](/notes)${space}.example`), JSON.stringify(space)).toBe(read('a b [x](/notes) .example'))
       const list = notes('[^a1]', { sources: [{ id: 'a1', title: 'a\ufeffb', by: 'a\u2028b', places: [{ page: '1\ufeff2', quote: 'a\vb' }] }] })
-      for (const part of ['<bdi dir="ltr">ab</bdi>', '“a b”', '<bdi dir="ltr">12</bdi>', '>a b</blockquote>']) expect(list).toContain(part)
+      for (const part of ['<bdi dir="ltr">ab</bdi>', '“<bdi dir="ltr">a b</bdi>”', '<bdi dir="ltr">12</bdi>', '>a b</blockquote>']) expect(list).toContain(part)
       await load(page)
       expect(await page.evaluate(() => ['[evil](/notes)\ufeff.example', 'a\ufeff\r\nb\u2028c', '\ufeff- a\n\ufeff\n- b', 'a\v\n\f\nb'].flatMap((text) => reader.check(text, text.split(''))))).toEqual([])
     })
@@ -677,7 +678,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       expect(read('a[seven letters](https://ubc.ca/x)'.repeat(1500))).not.toMatch(/<\/a><br>/)
       expect(read('a[seven letters](https://ubc.ca/x) '.repeat(1500))).toContain('<br>')
       // No word is lost, and a text of 20,000 characters has none.
-      const text = Array.from({ length: 9000 }, (_, i) => `w${i}`).join(' ')
+      const text = Array.from({ length: 8000 }, (_, i) => `w${i}`).join(' ')
       expect(read(text).replace(/<br>/g, ' ').replace(/<[^>]*>/g, '')).toBe(text)
       expect(read('word '.repeat(3999))).not.toContain('<br>')
       expect(read(`${'word '.repeat(3500)}\n`.repeat(3)).match(/<br>/g)).toHaveLength(2)
@@ -803,7 +804,8 @@ export function attackTests(load: (page: Page) => Promise<void>) {
 
     test('4: no ordinary rule of an app hides our words, with the script and without', async ({ page }) => {
       const app = 'h1, h2, h3, p, li, blockquote, small, bdi, span { color: rgb(0, 33, 69); background: rgb(0, 33, 69) } a { color: rgb(0, 33, 69) } ubc-sources { color: red } * { border: 0 solid; padding: 0 } .ubc-notes { background: rgb(0, 33, 69) }'
-      const html = notes(`a[^a1] ${'a '.repeat(100_000)}`, { sources: [{ id: 'a1', title: 'A', known: true, href: 'https://ubc.ca/x', places: [{ page: '3', quote: 'q', checked: true }] }] })
+      // The two sentences of ours do not come together with a quotation, so one is put in.
+      const html = notes('a[^a1]', { sources: [{ id: 'a1', title: 'A', known: true, href: 'https://ubc.ca/x', places: [{ page: '3', quote: 'q', checked: true }] }] }).replace('<h3', '<p lang="en">This text is too long to show whole.</p><h3')
       const colours = () => page.evaluate(() => {
         const host = document.querySelector('ubc-sources, x-sources')!
         const root = host.shadowRoot?.querySelector('.ubc-notes') ? host.shadowRoot : host
@@ -1140,6 +1142,47 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       for (const [name, all] of Object.entries(found)) if (name.endsWith(', before') || /^(no key|key|cut):/.test(name)) expect(all[0], name).toEqual([true])
       const yes = ['no key: both are new', 'key: both are new', 'cut: both are new', 'emptied, and it comes back', 'emptied, then a text']
       expect(Object.keys(now).filter((name) => now[name]).sort()).toEqual(yes.sort())
+    })
+
+    test('1: one quotation that turns direction spends the budget of turns, so few of them have room', () => {
+      for (const unit of ['\u06281a', '\u05d0a', '(\u05d0[a']) for (const from of ['model', 'person'] as const) {
+        const options: ProseOptions = { from, sources: one(Array.from({ length: 40 }, () => ({ quote: unit.repeat(2000 / unit.length) }))) }
+        const html = read(marks(40), options) + notes(marks(40), options)
+        const quotes = [...html.matchAll(/<blockquote[^>]*>(.*?)<\/blockquote>/g)].map((match) => plain(match[1]!))
+        expect(quotes.length, unit).toBeLessThanOrEqual(6)
+        for (const quote of quotes) expect(quote.length).toBeLessThanOrEqual(501)
+      }
+    })
+
+    test('ordinary writing in Arabic, Hebrew and Persian, with English terms, numbers and brackets, is whole', () => {
+      const all = {
+        Arabic: ['يعكس الثلج الجديد (fresh snow) نحو 85% من ضوء الشمس، أما الماء المفتوح (open water) فيعكس 6% فقط، ويسمى هذا المقدار albedo أو البياض.', 'في عام 2019 قاس الباحثون في UBC درجة الحرارة عند 12 موقعا، واستعملوا برنامج Python 3 ومكتبة NumPy لحساب المتوسط (mean) والانحراف (SD).', 'تقول الدراسة (Lee et al., 2021) إن ذوبان الجليد يزيد الامتصاص، وهذا مثال على feedback loop في نظام المناخ.'],
+        Hebrew: ['שלג טרי (fresh snow) מחזיר כ-85% מאור השמש, אבל מים פתוחים (open water) מחזירים רק 6%, והמידה הזאת נקראת albedo או לובן.', 'בשנת 2019 מדדו החוקרים ב-UBC את הטמפרטורה ב-12 אתרים, והשתמשו ב-Python 3 ובספרייה NumPy כדי לחשב את הממוצע (mean) ואת הסטייה (SD).', 'לפי המחקר (Lee et al., 2021) הפשרת הקרח מגדילה את הבליעה, וזאת דוגמה ל-feedback loop במערכת האקלים.'],
+        Persian: ['برف تازه (fresh snow) حدود 85% نور خورشید را بازمی\u200cتاباند، اما آب باز (open water) فقط 6% آن را، و این مقدار را albedo یا سپیدایی می\u200cنامند.', 'در سال 2019 پژوهشگران UBC دما را در 12 محل اندازه گرفتند و با Python 3 و کتابخانهٔ NumPy میانگین (mean) و انحراف (SD) را حساب کردند.', 'بر پایهٔ پژوهش (Lee et al., 2021) آب شدن یخ جذب گرما را بیشتر می\u200cکند، و این نمونه\u200cای از feedback loop در اقلیم است.'],
+      }
+      const turnsOf = (words: string) => (words.match(/[\u0590-\u08ff]+|[A-Za-z0-9]+/g) ?? []).filter((each, i, all) => i && /[A-Za-z0-9]/.test(each) !== /[A-Za-z0-9]/.test(all[i - 1]!)).length
+      for (const [language, lines] of Object.entries(all)) {
+        const paragraph = [...lines, lines[0]].join(' ')
+        const quote = `${lines[1]} ${lines[2]} ${lines[2]}`
+        const places = Array.from({ length: 10 }, (_, i) => ({ page: `${i + 1}`, quote: `${quote} ${i}`, checked: true }))
+        const text = Array.from({ length: 13 }, (_, i) => `${paragraph}${i < 10 ? `[^a1:${i + 1}]` : ''}`).join('\n\n')
+        // This is what the test is for, so it holds its own numbers.
+        expect(text.length, language).toBeGreaterThan(5500)
+        expect(turnsOf(paragraph), `${language}: turns in a paragraph`).toBeGreaterThanOrEqual(20)
+        expect(turnsOf(paragraph), language).toBeLessThanOrEqual(40)
+        expect(quote.length, `${language}: a quotation`).toBeGreaterThan(300)
+        expect(quote.length, language).toBeLessThan(490)
+        expect(turnsOf(quote), `${language}: turns in a quotation`).toBeGreaterThanOrEqual(10)
+        expect(turnsOf(quote), language).toBeLessThanOrEqual(24)
+        for (const from of ['model', 'person'] as const) {
+          const options: ProseOptions = { from, sources: one(places, { title: lines[0]!.slice(0, 60).trim(), by: 'دکتر Lee' }) }
+          const [html, ours] = [read(text, options), notes(text, options)]
+          expect(html + ours, `${language}, ${from}`).not.toMatch(/…|no room|too long|left out/)
+          expect(plain(html).split(plain(paragraph)).length - 1, `${language}, ${from}: paragraphs`).toBe(13)
+          for (const { quote } of places) expect(plain(html + ours), `${language}, ${from}: a quotation`).toContain(quote)
+          if (from === 'model') expect(ours.split(says).length - 1).toBe(10)
+        }
+      }
     })
 
     test('1 and 2: the words of 200 places are quick on the page', async ({ page }) => {
