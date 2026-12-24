@@ -82,8 +82,8 @@ const spaces = [' ', '\t', '\u00a0', '\u1680', '\u2002', '\u2003', '\u2009', '\u
 /** What moves other letters, stands on them, draws a line, or has no space between words. */
 const strange = ['# x' + '\u0301'.repeat(8), '# x' + '\u0323'.repeat(8), 'x' + '\u0323'.repeat(9), '\ufffc', '\ufffc'.repeat(40), 'i' + '\ufe7c'.repeat(12), '\ufe70\ufe72\ufe74\ufe76\ufe78\ufe7a\ufe7c\ufe7e\ufe70', 'ก' + '\u0e33'.repeat(12), 'ກ' + '\u0eb3'.repeat(12), 'a\u0301\u0301\u0301\u0301\u0301\ufe70\ufe70\ufe70\ufe70\ufe70', '\u0301\n', '║ ', '‖ ', '╔═══╗\n║ x ║\n╚═══╝\n', '\u{1f3f4}\u{e0067}\u{e0062}\u{e0073}\u{e0063}\u{e0074}\u{e007f}',
   '\u{1f3f4}\u{e0067}\u{e0062}', '\u{e0068}\u{e0069}', '\u{1f3f4}' + '\u{e0068}'.repeat(30) + '\u{e007f}', '[https://ubc.test/notes/א/www.evil.test/pay](https://ubc.test/notes/א/www.evil.test/pay)', 'א [ubc.test/notes/ש/bank.test](https://ubc.test/notes/ש/bank.test) א', 'https://ubc.test/notes/אב', 'This text is too long to show whole.', '1234567. x\n', '1000. x\n', '999. x\n', '[\ufffc](/notes)', '[localhost:3000/admin](/notes)', '[/](/notes)', '[a:1](/notes)', '[evil\ua4f8test](/notes)', '[evil．test](/notes)', '[ｗｗｗ．evil](/notes)', '[／notes](/a)', '[http：／／evil](/notes)', '[evil\u200a.test](/notes)', '[evil܁test](/notes)', '[e\u0301vil.te\u0301st](/notes)']
-const near = ['', '', ' ', '.', '. ', '.x', ':', ':1', '/', '/x', '@', 'x', '7', 'é', '日', 'ー', 'ก', 'ע', '한', '-', ',', ')', '(', '\n', '[^a]', '`x`', '*x*', '**.x**', '\u200b', '\u200bx', '\u0301', '\u0301x', '\u200ax', ' x', '$x$', '\ufffcx', '\\.x', '<br>', '\u2009x', 'x'.repeat(60)]
-const toPath = ['[y](/notes/3)', '[y](/notes)', '[/notes](/notes)', '[**y**](/notes/3)', '*[y](/notes)*', '~~[y](/a)~~', '[ubc.test](https://ubc.test/)', '[y](https://ubc.test/)', '[y](/evil)', 'https://ubc.test/notes']
+const near = ['s', '-bank.test', 'bank.', '?x.test', '_x.test', '\'s', '.test', 'evil', 'http://', '1.2.3.', '#a.test', '。test', 'a.', '\u200a.test', '`.test`', '**bank.**', '~~.test~~', '（', '。', '本。', '', '', ' ', '.', '. ', '.x', ':', ':1', '/', '/x', '@', 'x', '7', 'é', '日', 'ー', 'ก', 'ע', '한', '-', ',', ')', '(', '\n', '[^a]', '`x`', '*x*', '**.x**', '\u200b', '\u200bx', '\u0301', '\u0301x', '\u200ax', ' x', '$x$', '\ufffcx', '\\.x', '<br>', '\u2009x', 'x'.repeat(60)]
+const toPath = ['[a b](/notes)', '[4](/notes)', '[test/x](/notes)', '[notes.pdf](/notes)', '[ubc.test/notes](https://ubc.test/notes)', '[y](/notes/3)', '[y](/notes)', '[/notes](/notes)', '[**y**](/notes/3)', '*[y](/notes)*', '~~[y](/a)~~', '[ubc.test](https://ubc.test/)', '[y](https://ubc.test/)', '[y](/evil)', 'https://ubc.test/notes']
 
 /** Quotation marks, and what looks like them. */
 const quotes = ['“', '”', '„', '‟', '"', '＂', '«', '»', '‘', '’', '″', '〝', '〞', '〟', '❝', '❞', '「', '」', 'ˮ', '״', "''", '🙶', '🙷', '🙸', 'ʺ', 'ʼʼ', '′′', '\u201d\u0301', '\u200b”']
@@ -178,12 +178,12 @@ export function makeCase(seed: number, index: number): Case {
   else if (way < 0.04) {
     // Gaps, alone and inside other marks.
     const gap = () => Array.from({ length: 1 + random.below(9) }, () => random.one(spaces).repeat(random.one([1, 1, 2, 5, 20]))).join('')
-    text = random.one(['', 'a', '- a', '|a|\n|-|\n|', '# ', '> ', 'a\\\n']) + gap() + random.one(['', 'b', '**' + gap() + '**', '*b*' + gap(), '`' + gap() + '`', '\n' + gap() + '\nb', '[^a]' + gap(), '~~' + gap() + 'b~~', '\\\n' + gap() + '\\\nb', '|'])
+    text = random.one(['', 'a', '- a', '|a|\n|-|\n|', '# ', '> ', 'a\\\n']) + gap() + random.one(['', 'b', '**' + gap() + '**', '*b*' + gap(), '`' + gap() + '`', '\n' + gap() + '\nb', '$x' + gap() + 'y$', '\\(x' + gap() + 'y\\)', '$$x' + gap() + 'y$$', '[^a]' + gap(), '~~' + gap() + 'b~~', '\\\n' + gap() + '\\\nb', '|'])
     if (random.is(0.2)) text = `\`\`\`${random.one(['math', 'mermaid', 'smiles'])}\n${random.one(['', gap()])}\n${random.one(['x', gap()])}\n${gap()}\n\`\`\``
   } else if (way < 0.05) {
     // Long words, near the places where they break.
-    const long = () => random.one(['x', 'x', 'x', 'ab', '-', 'é', 'ع', 'ก', '日', 'x日', '\u0301', 'x\u200b', '&', '😀']).repeat(random.one([20, 59, 60, 61, 100, 199, 200, 201, 5990, 6010]) + random.below(3))
-    text = random.one(['', 'a ', '# ', '|a|\n|-|\n|', '- ', '(']) + long() + random.one(['', ' ', '**' + long() + '**', '`' + long() + '`' + long(), '[' + long() + '](/notes)', '[y](https://evil.test/' + long() + ')', ' https://ubc.test/' + long(), '[^a]' + long()])
+    const long = () => random.one(['x', 'x', 'x', 'ab', '-', 'é', 'ع', 'ก', '日', 'x日', '\u0301', 'x\u200b', '&', '😀', 'عa', 'é', 'é1', '/a', '한']).repeat(random.one([20, 59, 60, 61, 100, 199, 200, 201, 5990, 6010]) + random.below(3))
+    text = random.one(['', 'a ', '# ', '|a|\n|-|\n|', '- ', '(', '`', '$', '\\(', '```\n', '```mermaid x\n', '```math\n']) + long() + random.one(['', ' ', '**' + long() + '**', '`' + long() + '`' + long(), '[' + long() + '](/notes)', '[y](https://evil.test/' + long() + ')', ' https://ubc.test/' + long(), '[^a]' + long(), '`', '$', '\\)', '\n```\n', '\n```\n'])
   } else if (way < 0.09) text = link(random)
   else if (way < 0.12) {
     // Words around and between links.

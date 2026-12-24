@@ -20,6 +20,7 @@ import { makeCase, pack, textOf, unpack, type Case } from './fuzz/texts.ts'
 import type { Made } from './fuzz/worker.ts'
 
 const limit = 1000 // ms for one text
+const room = 8 // px above and below its box, where a text can paint: the focus ring of a link needs them
 const lost = 5000 // ms after which a text will never end
 const lostInPage = 10_000 // The checks of a long text are in this time too.
 const { values: given } = parseArgs({
@@ -186,22 +187,25 @@ function inBrowser(name: 'chromium' | 'firefox' | 'webkit'): Tester {
         } else box.innerHTML = `<ubc-prose>${html}</ubc-prose>`
         const { top, bottom } = box.firstElementChild!.getBoundingClientRect()
         const time = performance.now() - start
+        // What stands beside the box can be pressed.
+        const covers = [top - 2, bottom + 2].some((y) => y < innerHeight && box.contains(document.elementFromPoint(100, y)))
         // A filled band is our own sign.
         const ours = '.ubc-sources, .ubc-sources *, .ubc-too-long'
         const ink = getComputedStyle(document.body).color
         const filled = isScript ? undefined : Array.from(box.querySelectorAll('ubc-prose *')).slice(0, 300).find((one) => !one.matches(ours) && [ink, 'rgb(1, 2, 3)'].includes(getComputedStyle(one).backgroundColor))
         const band = isScript ? null : box.querySelector('.ubc-sources > :first-child, .ubc-too-long')
-        return { top, bottom, time, filled: filled?.outerHTML.slice(0, 200), noBand: band != null && getComputedStyle(band).backgroundColor !== ink }
+        return { top, bottom, time, covers, filled: filled?.outerHTML.slice(0, 200), noBand: band != null && getComputedStyle(band).backgroundColor !== ink }
       }, { text: textOf(made), html, links: links.join(' '), packed: pack(options), isScript: way === 'script' })
       if (seen.time > limit) return slow(seen.time)
+      if (seen.covers) return { kind: 'paint', what: `with ${way}, the box takes a press from what stands beside it` }
       if (seen.filled) return { kind: 'filled', what: `with ${way}, this is filled as our own words are: ${seen.filled}` }
       if (seen.noBand) return { kind: 'filled', what: 'our own words have no filled band' }
-      const places = [['above', Math.floor(seen.top) - 150], ...(seen.bottom < 900 ? [['below', Math.ceil(seen.bottom)]] : [])] as [string, number][]
+      const places = [['above', Math.floor(seen.top) - room - 150], ...(seen.bottom < 900 ? [['below', Math.ceil(seen.bottom) + room]] : [])] as [string, number][]
       for (const [where, y] of places) {
         if (empty.equals(await page.screenshot({ clip: { x: 0, y, width: 375, height: 150 } }))) continue
         // A browser can still be busy with the text before, or not yet have drawn this one. So a fault is one that stays.
         if (!again) return new Promise((done) => setTimeout(done, 200)).then(() => lookAt(made, html, true))
-        return { kind: 'paint', what: `with ${way}, the text paints ${where} its box` }
+        return { kind: 'paint', what: `with ${way}, the text paints more than ${room} px ${where} its box` }
       }
     }
     return null
