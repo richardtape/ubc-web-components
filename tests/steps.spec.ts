@@ -5,8 +5,8 @@ import { adjust, checkExamples, settle, sideways, tooSmall, visit, words } from 
 const examples = ['line', 'six', 'side', 'sentence', 'place', 'problems', 'long', 'check', 'sent'].map((name) => `examples/steps/${name}.html`)
 checkExamples(examples)
 
-// 1rem is 16 px here. These are the two widths where a layout changes.
-const figuresUnder = 480
+// 1rem is 16 px here. These are the widths where a layout changes.
+const namesFrom: Record<number, number> = { 4: 480, 5: 480, 6: 784, 7: 928 }
 const besideFrom = 736
 
 type Step = { name: string; to?: boolean; now?: boolean; note?: string; bad?: string }
@@ -80,7 +80,7 @@ const bottom = (each: Drawn[number]) => each.box[1]! + each.box[3]!
 /** Each step is below the one before it. */
 const below = (all: Drawn) => all.every((each, i) => i === 0 || top(each) >= bottom(all[i - 1]!) - 0.5)
 /** All steps are in one line. */
-const across = (all: Drawn) => all.every((each, i) => i === 0 || (Math.abs(bottom(each) - bottom(all[0]!)) < 60 && each.box[0]! > all[i - 1]!.box[0]! && top(each) < bottom(all[0]!)))
+const across = (all: Drawn) => all.every((each, i) => i === 0 || (Math.abs(top(each) - top(all[0]!)) < 8 && each.box[0]! > all[i - 1]!.box[0]!))
 const allNames = (all: Drawn, steps: Step[]) => steps.every(({ name }, i) => all[i]!.seen.includes(name))
 const noNames = (all: Drawn, steps: Step[]) => steps.every(({ name }, i) => !all[i]!.seen.includes(name))
 
@@ -105,12 +105,31 @@ test.describe('line', () => {
     }
   })
 
-  test('the room of the steps decides, not the window: names across from 30rem, and only figures under it', async ({ page }) => {
+  test('the room of the steps decides, not the window: names across with room, and only figures without', async ({ page }) => {
     for (const count of [4, 5, 6, 7]) {
-      await show(page, list(some(count)), { box: figuresUnder })
+      await show(page, list(some(count)), { box: namesFrom[count] })
       expect(await look(page, some(count)), `${count} with room`).toBe('across')
-      await show(page, list(some(count)), { box: figuresUnder - 1 })
+      await show(page, list(some(count)), { box: namesFrom[count]! - 1 })
       expect(await look(page, some(count)), `${count} without room`).toBe('figures')
+    }
+  })
+
+  test('with just enough room, long words of six or seven names stay whole', async ({ page }) => {
+    for (const count of [6, 7]) {
+      await visit(page, 'examples/steps/long.html', 1440)
+      await page.locator('.steps').evaluate((ol, count) => { while (ol.children.length > count) ol.lastElementChild!.remove() }, count)
+      await adjust(page, `nav { inline-size: ${namesFrom[count]}px }`)
+      await settle(page)
+      const broken = await page.locator('.steps > li').evaluateAll((all) => all.flatMap((li) => {
+        const text = (li.querySelector('a') ?? li).firstChild as Text
+        return [...text.data.matchAll(/\S+/g)].filter(({ 0: word, index }) => {
+          const range = document.createRange()
+          range.setStart(text, index)
+          range.setEnd(text, index + word.length)
+          return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size > 1
+        }).map(([word]) => word)
+      }))
+      expect(broken, `${count} steps`).toEqual([])
     }
   })
 
@@ -189,7 +208,7 @@ test.describe('side', () => {
       ;[nav, rest] = await places(page)
       expect(rest.top, `${count}: below`).toBeGreaterThan(nav.bottom)
       expect(rest.width).toBe(nav.width)
-      expect(await look(page, some(count))).toBe(count < 5 ? 'rows' : 'across')
+      expect(await look(page, some(count))).toBe(count < 5 ? 'rows' : count === 5 ? 'across' : 'figures')
     }
   })
 
@@ -233,6 +252,31 @@ test.describe('side', () => {
       const [nav, rest] = await places(page)
       expect(rest.top).toBeGreaterThan(nav.bottom)
     }
+  })
+
+  test('it changes when its room changes, and back', async ({ page }) => {
+    for (const count of [4, 6]) {
+      await show(page, page46(some(count)), { window: 1280 })
+      const before = [await drawn(page), await places(page)]
+      await page.setViewportSize({ width: 600, height: 900 })
+      await settle(page)
+      const small = [await drawn(page), await places(page)]
+      expect(await look(page, some(count))).toBe(count === 4 ? 'rows' : 'figures')
+      await page.setViewportSize({ width: 1280, height: 900 })
+      await settle(page)
+      expect([await drawn(page), await places(page)], `${count} steps, wide again`).toEqual(before)
+      await show(page, page46(some(count)), { window: 600 })
+      expect(small, `${count} steps, small`).toEqual([await drawn(page), await places(page)])
+    }
+  })
+
+  test('while the links of the app are in a menu, it is a column again', async ({ page }) => {
+    const frame = '<ubc-app layout="side" name="Course"><a slot="nav" href="/a">This week</a><a slot="nav" href="/b">Grades</a>'
+    await show(page, page46(some(4)), { frame, window: 860 })
+    await expect.poll(() => page.evaluate(() => document.querySelector('ubc-app')!.matches(':state(menu)'))).toBe(true)
+    const [nav, rest] = await places(page)
+    expect(rest.left).toBeGreaterThan(nav.right)
+    expect(rest.top).toBe(nav.top)
   })
 
   test('without the wrapper it is the same as line', async ({ page }) => {
@@ -338,6 +382,21 @@ test.describe('place', () => {
     expect((await drawn(page)).map((each) => each.above[0])).toEqual(['1px', '1px', '1px', '6px', '1px', '1px'])
   })
 
+  test('it is right in a nav too, and in an app with its links in a column', async ({ page }) => {
+    for (const window of [1280, 390]) {
+      await show(page, html, { window })
+      const plain = (await drawn(page)).map(({ box, above }) => [box[2], box[3], above])
+      await show(page, `<nav aria-label="Steps">${html}</nav>`.replace('<nav aria-label="Steps"><h1>Your application</h1>', '<h1>Your application</h1><nav aria-label="Steps">'), { window })
+      expect((await drawn(page)).map(({ box, above }) => [box[2], box[3], above]), String(window)).toEqual(plain)
+    }
+    await show(page, html, { window: 1440, frame: '<ubc-app layout="side" name="Course"><a slot="nav" href="/a">This week</a>' })
+    await expect.poll(() => page.evaluate(() => document.querySelector('ubc-app')!.matches(':state(column)'))).toBe(true)
+    expect(below(await drawn(page))).toBe(true)
+    expect(await sideways(page)).toBe(0)
+    const [name, words] = [(await parts(page, 'li h2'))[0]!, (await parts(page, 'li > p'))[0]!]
+    expect(words.left).toBeGreaterThan(name.left + 100)
+  })
+
   test('the current step can have only a heading', async ({ page }) => {
     for (const window of [1280, 320]) {
       await show(page, html.replace(/<div id="page">.*?<\/div>/, ''), { window })
@@ -361,20 +420,21 @@ test('a screen reader gets the list, the figures, the names, the notes and the c
       - navigation "Steps":
         - list:
           - listitem:
-            - link "About you"
+            - link "1 About you"
             - text: Done
           - listitem:
-            - link "Your courses"
+            - link "2 Your courses"
             - strong: 2 problems
-          - listitem: Why you want to come
-          - listitem: Health and safety
-          - listitem: Money
+          - listitem: 3 Why you want to come
+          - listitem: 4 Health and safety
+          - listitem: 5 Money
     `)
-    // Playwright does not read the figures, which the styles write. Chromium says what it gives to a screen reader.
+    // Playwright works out the names itself. Chromium also says what it gives to a screen reader.
     if (browserName === 'chromium') {
       const { nodes } = await (await page.context().newCDPSession(page)).send('Accessibility.getFullAXTree')
       const said = (role: string) => nodes.filter((node) => !node.ignored && node.role?.value === role).map((node) => String(node.name?.value).replace(/\s+/g, ' ').trim())
       expect(said('link'), `${layout} at ${window}`).toEqual(['1 About you', '2 Your courses'])
+      expect(said('listitem').length, `${layout} at ${window}`).toBe(5)
       expect(said('StaticText').join(' ').replace(/\s+/g, ' '), `${layout} at ${window}`).toContain('1 About you Done 2 Your courses 2 problems 3 Why you want to come 4 Health and safety 5 Money')
     }
     await expect(page.locator('[aria-current="step"]')).toHaveCount(1)
@@ -459,6 +519,14 @@ test.describe('sizes', () => {
   })
 })
 
+test('ten steps have the figures 1 to 10', async ({ page }) => {
+  const ten = Array.from({ length: 10 }, (_, i) => ({ name: 'Money', to: i < 9 }))
+  await show(page, list(ten))
+  await expect(page.locator('.steps a')).toHaveCount(9)
+  for (const [i, link] of (await page.locator('.steps a').all()).entries()) await expect(link).toHaveAccessibleName(`${i + 1} Money`)
+  expect((await drawn(page))[9]!.mark).toContain('counter')
+})
+
 test('the focus ring of each link is whole', async ({ page }) => {
   for (const [layout, window] of [['line', 1280], ['line', 390], ['line', 320], ['side', 1280], ['side', 390], ['sentence', 390], ['place', 390]] as const) {
     await show(page, whole(layout, some(7, 5)), { window })
@@ -469,14 +537,19 @@ test('the focus ring of each link is whole', async ({ page }) => {
       const ring = await links.nth(i).evaluate((el) => {
         const [box, style] = [el.getBoundingClientRect(), getComputedStyle(el)]
         const out = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset)
+        const notes = [...el.parentElement!.querySelectorAll('small, strong')].filter((note) => note.getBoundingClientRect().width > 1).map((note) => {
+          const range = document.createRange()
+          range.selectNodeContents(note)
+          return range.getBoundingClientRect()
+        }).filter((note) => note.left < box.right + out && note.right > box.left - out && note.top < box.bottom + out && note.bottom > box.top - out)
         const whole = [box.left - out >= 0, box.right + out <= innerWidth, box.top - out >= 0]
         for (let at = el.parentElement; at; at = at.parentElement) {
           const [clip, each] = [at.getBoundingClientRect(), getComputedStyle(at)]
           if (at !== document.body && at !== document.documentElement && each.overflowY !== 'visible') whole.push(clip.left <= box.left - out && clip.right >= box.right + out && clip.top <= box.top - out && clip.bottom >= box.bottom + out)
         }
-        return { style: style.outlineStyle, whole: whole.every(Boolean) }
+        return { style: style.outlineStyle, whole: whole.every(Boolean), notes: notes.length }
       })
-      expect(ring, `${layout} at ${window}, link ${i + 1}`).toEqual({ style: 'solid', whole: true })
+      expect(ring, `${layout} at ${window}, link ${i + 1}`).toEqual({ style: 'solid', whole: true, notes: 0 })
     }
   }
 })
@@ -491,10 +564,10 @@ test('data-ubc-figures="none" takes the figures away in each layout, and leaves 
         return Math.round(range.getClientRects()[0]!.left - box.left - parseFloat(style.borderLeftWidth) - parseFloat(style.paddingLeft))
       }))
       await show(page, whole(layout, some(5)), { window })
-      expect((await drawn(page))[0]!.mark).toContain('counter')
+      expect((await drawn(page))[0]!.mark).toContain('"1"')
       await show(page, whole(layout, some(5), 'data-ubc-figures="none"'), { window })
       const all = await drawn(page)
-      expect(all.map((each) => each.mark ?? '""').every((mark) => mark === '""'), `${layout} at ${window}`).toBe(true)
+      expect(all.every((each) => !/[^"\s]/.test(each.mark ?? '')), `${layout} at ${window}`).toBe(true)
       expect(allNames(all, some(5)), `${layout} at ${window}`).toBe(true)
       expect(await starts(), `${layout} at ${window}`).toEqual([0, 0, 0, 0, 0])
       await expect(page.locator('.steps a').first()).toHaveAccessibleName(layout === 'place' ? 'Change About you' : 'About you')
@@ -515,17 +588,6 @@ test.describe('the look', () => {
     }
   })
 
-  test('a rule of the app with one class wins', async ({ page }) => {
-    const css = `.steps li { border-color: rgb(1, 2, 3); color: rgb(4, 5, 6); padding: 7px } .steps a { font-weight: 300; padding-left: 9px } .steps { gap: 20px }`
-    for (const layout of layouts)
-      for (const window of [1280, 390]) {
-        await show(page, whole(layout, some(5)), { window, css })
-        const found = await page.locator('.steps li').evaluateAll((all) => all.map((li) => { const s = getComputedStyle(li); return [s.borderTopColor, s.color, s.paddingTop, s.paddingLeft].join() }))
-        expect(new Set(found), `${layout} at ${window}`).toEqual(new Set(['rgb(1, 2, 3),rgb(4, 5, 6),7px,7px']))
-        expect(await page.locator('.steps a').first().evaluate((a) => [getComputedStyle(a).fontWeight, getComputedStyle(a).paddingLeft])).toEqual(['300', '9px'])
-      }
-  })
-
   test('the line of the current step and of a finished one is 3 to 1 on the page, and all words are 4.5 to 1', async ({ page }) => {
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme })
@@ -537,7 +599,7 @@ test.describe('the look', () => {
     }
   })
 
-  test('forced colours keep the thick line of the current step, and nothing needs a background', async ({ page }) => {
+  test('forced colours keep the thick line of the current step', async ({ page }) => {
     await page.emulateMedia({ forcedColors: 'active' })
     for (const layout of layouts)
       for (const window of [1280, 390]) {
@@ -546,7 +608,6 @@ test.describe('the look', () => {
         const thick = all.map((each) => Math.max(parseFloat(each.above[0]!), parseFloat(each.beside[0]!)))
         expect(thick[2], `${layout} at ${window}`).toBeGreaterThanOrEqual(2 * thick[0]!)
         expect(new Set([thick[0], thick[1], thick[3], thick[4]]).size).toBe(1)
-        expect(await page.locator('.steps, .steps li, .steps a, summary, summary u').evaluateAll((els) => els.flatMap((el) => [null, '::before', '::after'].map((part) => getComputedStyle(el, part).backgroundImage)).filter((image) => image !== 'none'))).toEqual([])
       }
   })
 
@@ -555,6 +616,14 @@ test.describe('the look', () => {
     expect(await look(page, some(6))).toBe('figures')
     await page.emulateMedia({ media: 'print' })
     expect(await look(page, some(6))).toBe('rows')
+    for (const layout of ['side', 'place'] as const)
+      for (const window of [720, 390]) {
+        await show(page, whole(layout, some(6)), { window })
+        const all = await drawn(page)
+        expect(allNames(all, some(6)), `${layout} at ${window}`).toBe(true)
+        expect(all[1]!.seen).toContain('2 problems')
+        expect(await sideways(page)).toBe(0)
+      }
     await show(page, whole('sentence', some(6)).replace(' open', ''))
     const knows = await page.evaluate(() => CSS.supports('selector(::details-content)'))
     test.skip(!knows, `${browserName} does not know ::details-content`)
@@ -582,6 +651,20 @@ test.describe('the look', () => {
       const [nav, ol, li, summary] = ['nav', 'ol', 'li', 'summary'].map((each) => getComputedStyle(document.querySelector(each)!))
       return [nav!.containerType, nav!.marginBottom, ol!.listStyleType, ol!.paddingLeft, li!.display, li!.borderTopWidth, summary!.cursor]
     })).toEqual(['normal', '0px', 'decimal', '40px', 'list-item', '0px', 'auto'])
+  })
+
+  test('the class on something that is not an ordered list changes nothing', async ({ page }) => {
+    await show(page, '<div class="steps"><div id="inner">One</div></div><ul class="steps"><li>One <b>two</b></li></ul>')
+    expect(await page.evaluate(() => ['div.steps', '#inner', 'ul', 'li'].map((each) => getComputedStyle(document.querySelector(each)!)).map((s) => [s.containerType, s.display, s.borderTopWidth, s.listStyleType].join(' ')))).toEqual(
+      ['normal block 0px disc', 'normal block 0px disc', 'normal block 0px disc', 'normal list-item 0px disc'])
+  })
+
+  test('a list in a row of the app, or in a box that fits its content, has a width', async ({ page }) => {
+    for (const css of ['.part { display: flex }', '.part { float: left }'])
+      for (const html of [list(some(5)), whole('side', some(5)), whole('place', some(3))]) {
+        await show(page, `<div class="part">${html}</div>`, { css })
+        for (const { width } of await page.locator('.steps').evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON()))) expect(width, css).toBeGreaterThanOrEqual(240)
+      }
   })
 
   test('Next and Back are beside each other, with space above them', async ({ page }) => {

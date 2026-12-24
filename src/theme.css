@@ -122,8 +122,8 @@ Layer 3: one element
   --ubc-choice-chosen-weight | var(--ubc-choice-weight, 600) | The weight of the words of the chosen choice.
   --ubc-answers-line | var(--ubc-color-line) | The line between two answers of a list with the class "answers", and above and below the list.
   --ubc-answers-question-width | 12rem | The width of the questions, when the list has room for them beside the answers.
-  --ubc-steps-line | var(--ubc-color-line) | The line of a step that is not finished.
-  --ubc-steps-done-line | var(--ubc-color-text) | The line of a finished step. The layouts "sentence" and "place" do not use it.
+  --ubc-steps-line | var(--ubc-color-line) | The line of each other step.
+  --ubc-steps-done-line | var(--ubc-color-text) | The line of a step with a link, and of each step before the current one. The layouts "sentence" and "place" do not use it.
   --ubc-steps-current-line | var(--ubc-color-text) | The line of the current step.
   --ubc-steps-line-width | 2px | The thickness of the line of a step. The layouts "sentence" and "place" use half of it. Write the unit.
   --ubc-steps-current-line-width | 6px | The thickness of the line of the current step. Keep it thicker than the others, because colour alone is not a sign. Write the unit.
@@ -1218,11 +1218,12 @@ An element sets these values for the elements inside it. Read them, and do not s
      A list is rows, one below the other: the figure, the name, and the note at the end. A layout changes the rows.
      Small is the room that the steps have, never the window. The width of the nav decides, and a container name says which look the list gets.
      A name that begins with --_ is only for this block: the line of a step, its thickness, the figure and the width of its column. */
-  .steps { container-type: inline-size; margin: 0; padding: 0; list-style: none; counter-reset: ubc-step }
-  .steps > li {
+  ol.steps { container-type: inline-size; contain-intrinsic-inline-size: 16rem; margin: 0; padding: 0; list-style: none; counter-reset: ubc-step }
+  ol.steps > li {
     --_line: var(--ubc-steps-line, var(--ubc-color-line));
     --_width: var(--ubc-steps-line-width, 2px);
-    --_mark: counter(ubc-step) "\2002";
+    --_mark: counter(ubc-step);
+    --_space: "\2002";
     --_figure: 1.5rem;
     counter-increment: ubc-step;
     display: grid;
@@ -1231,25 +1232,35 @@ An element sets these values for the elements inside it. Read them, and do not s
     border-block-start: var(--_width) solid var(--_line);
     color: var(--ubc-color-muted);
   }
-  /* A finished step has a link, or it is before the current step. */
-  .steps > li:is(:has(> a), :has(~ [aria-current="step"])) { --_line: var(--ubc-steps-done-line, var(--ubc-color-text)) }
-  .steps > li[aria-current="step"] {
+  /* A step with a link, and each step before the current one. */
+  ol.steps > li:is(:has(> a), :has(~ [aria-current="step"])) { --_line: var(--ubc-steps-done-line, var(--ubc-color-text)) }
+  ol.steps > li[aria-current="step"] {
     --_line: var(--ubc-steps-current-line, var(--ubc-color-text));
     --_width: var(--ubc-steps-current-line-width, 6px);
     color: var(--ubc-color-text);
   }
-  .steps:is([data-ubc-layout="sentence"], [data-ubc-layout="place"]) > li:not([aria-current="step"]) {
+  ol.steps:is([data-ubc-layout="sentence"], [data-ubc-layout="place"]) > li:not([aria-current="step"]) {
     --_line: var(--ubc-steps-line, var(--ubc-color-line));
     --_width: calc(var(--ubc-steps-line-width, 2px) / 2);
   }
+  /* A browser leaves a counter out of the name of a link, but not a string. A person who sees "1" can then say "1". */
+  ol.steps > li:nth-child(1) { --_mark: "1" }
+  ol.steps > li:nth-child(2) { --_mark: "2" }
+  ol.steps > li:nth-child(3) { --_mark: "3" }
+  ol.steps > li:nth-child(4) { --_mark: "4" }
+  ol.steps > li:nth-child(5) { --_mark: "5" }
+  ol.steps > li:nth-child(6) { --_mark: "6" }
+  ol.steps > li:nth-child(7) { --_mark: "7" }
+  ol.steps > li:nth-child(8) { --_mark: "8" }
+  ol.steps > li:nth-child(9) { --_mark: "9" }
   /* The figure of a link is in the link, so a person can press it. */
-  :where(.steps[data-ubc-layout="place"] > li, .steps > li:not(:has(> a)), .steps:not([data-ubc-layout="place"]) > li > a)::before {
-    content: var(--_mark);
+  :where(ol.steps[data-ubc-layout="place"] > li, ol.steps > li:not(:has(> a)), ol.steps:not([data-ubc-layout="place"]) > li > a)::before {
+    content: var(--_mark) var(--_space);
     font-variant-numeric: tabular-nums;
   }
 
   /* The rows. A step without a link is as high as a link. */
-  :where(.steps:not([data-ubc-layout="place"])) {
+  :where(ol.steps:not([data-ubc-layout="place"])) {
     > li { min-block-size: 2.75rem; padding-block: 0.7rem; line-height: 1.3 }
     > li:has(> a) { padding-block: 0 }
     > li[aria-current="step"] { font-weight: 800 }
@@ -1259,35 +1270,37 @@ An element sets these values for the elements inside it. Read them, and do not s
     > li > strong { color: var(--ubc-color-bad); font-weight: 700 }
   }
 
-  .steps > li > a { outline-offset: 0 } /* the ring does not touch the note */
+  ol.steps > li > a { outline-offset: 0 } /* the ring does not touch the note */
 
   /* Which look the list in a nav gets. These rules are all as strong as each other, so the last one wins. */
-  :where(nav:has(> .steps)) { container: ubc-steps-line / inline-size; margin-block-end: var(--ubc-space-5) }
-  :where(nav:has(> .steps[data-ubc-layout="sentence"])) { container-name: ubc-steps-sentence }
+  :where(nav:has(> ol.steps)) { margin-block-end: var(--ubc-space-5) }
+  /* A container has no width of its own. In a box that fits its content, it asks for the second width. */
+  :where(nav:has(> ol.steps:not([data-ubc-layout="sentence"], [data-ubc-layout="place"]))) { container: ubc-steps-line / inline-size; contain-intrinsic-inline-size: 16rem }
 
   /* side: <div class="steps-page"> holds the nav, then one div with the page. Around another layout it changes nothing. */
-  :where(.steps-page:has(> nav > .steps[data-ubc-layout="side"])) {
+  :where(.steps-page:has(> nav > ol.steps[data-ubc-layout="side"])) {
     container: ubc-steps-page / inline-size;
+    contain-intrinsic-inline-size: 16rem;
     display: flex;
     flex-wrap: wrap;
     align-items: start;
     column-gap: var(--ubc-steps-side-gap, var(--ubc-space-6));
   }
   :where(.steps-page > *) { flex: 0 0 100%; min-inline-size: 0 }
-  :where(.steps-page > nav:has(> .steps[data-ubc-layout="side"])) { container-name: ubc-steps-side; margin-block-end: var(--ubc-space-4) }
+  :where(.steps-page > nav:has(> ol.steps[data-ubc-layout="side"])) { container-name: ubc-steps-side; margin-block-end: var(--ubc-space-4) }
   @container ubc-steps-page (width >= 46rem) {
     :where(.steps-page > *) { flex: 1 1 0 }
     :where(.steps-page > nav) { container-name: ubc-steps-side ubc-steps-column; flex: 0 0 var(--ubc-steps-side-width, 15rem); margin-block-end: 0 }
   }
   @container ubc-steps-page (width < 46rem) {
-    :where(.steps-page > nav:has(> .steps > :nth-child(5))) { container-name: ubc-steps-line; margin-block-end: var(--ubc-space-5) }
+    :where(.steps-page > nav:has(> ol.steps > :nth-child(5))) { container-name: ubc-steps-line; margin-block-end: var(--ubc-space-5) }
   }
   /* The links of the app are already in a column. A second column of links would look like more of them. */
-  :where(ubc-app:state(column) .steps-page:has(> nav > .steps[data-ubc-layout="side"])) { display: block }
-  :where(ubc-app:state(column) .steps-page > nav:has(> .steps[data-ubc-layout="side"])) { container-name: ubc-steps-line; margin-block-end: var(--ubc-space-5) }
+  :where(ubc-app:state(column) .steps-page:has(> nav > ol.steps[data-ubc-layout="side"])) { display: block }
+  :where(ubc-app:state(column) .steps-page > nav:has(> ol.steps[data-ubc-layout="side"])) { container-name: ubc-steps-line; margin-block-end: var(--ubc-space-5) }
 
   @container ubc-steps-side (width > 0) {
-    .steps > li {
+    ol.steps > li {
       --_beside: calc((var(--ubc-steps-current-line-width, 6px) - var(--_width)) / 2); /* the middle of each line is at the same place */
       margin-inline-start: var(--_beside);
       padding-inline-start: calc(1.125rem + var(--_beside));
@@ -1296,31 +1309,43 @@ An element sets these values for the elements inside it. Read them, and do not s
     }
   }
   @container ubc-steps-column (width > 0) {
-    .steps > li { grid-template-columns: var(--_figure) minmax(0, 1fr) }
-    .steps > li > :is(small, strong) { padding-inline-start: 0; text-align: start }
-    .steps > li > a ~ :last-child { padding-block-end: 0.625rem }
+    ol.steps > li { grid-template-columns: var(--_figure) minmax(0, 1fr) }
+    ol.steps > li > :is(small, strong) { padding-inline-start: 0; text-align: start }
+    ol.steps > li > a ~ :last-child { padding-block-end: 0.625rem }
   }
 
-  /* line: across the top. In a small space, four or more steps are rows, or only figures. */
+  /* line: across the top. Without room for the names, four or more steps are only figures, because the heading of the page has the name.
+     But a date must keep its name, so a note without a link gives rows. Paper has rows too. The room is about 8rem for each of
+     six or seven names, so that a long word stays whole. These rules are all as strong as each other, so the last one wins. */
   @container ubc-steps-line (width > 0) {
-    .steps { container-name: ubc-steps-across; display: flex; flex-wrap: wrap; gap: 0.75rem 0.375rem }
-  }
-  @container ubc-steps-line (width < 30rem) {
-    .steps:has(> :nth-child(4)) { container-name: none; display: block }
+    :where(ol.steps) { max-inline-size: 34rem }
   }
   @media not print {
-    @container ubc-steps-line (width < 30rem) {
-      /* Only figures: the heading of the page has the name. But a date must keep its name, so a note without a link gives rows. */
-      .steps:has(> :nth-child(4)):not([data-ubc-names="all"], [data-ubc-figures="none"], :has(> li > small:not(a ~ small))) {
+    @container ubc-steps-line (width > 0) {
+      :where(ol.steps:not([data-ubc-names="all"], [data-ubc-figures="none"], :has(> li > small:not(a ~ small)))) {
         container-name: ubc-steps-figures;
         display: flex;
+        flex-wrap: wrap;
         align-items: start; /* a step is only as high as its own words, so its hidden name stays cut off */
         gap: 0.25rem;
+        max-inline-size: none;
       }
     }
   }
+  @container ubc-steps-line (width > 0) {
+    :where(ol.steps:not(:has(> :nth-child(4)))) { container-name: ubc-steps-across; display: flex; flex-wrap: wrap; gap: 0.75rem 0.375rem; max-inline-size: none }
+  }
+  @container ubc-steps-line (width >= 30rem) {
+    :where(ol.steps:not(:has(> :nth-child(6)))) { container-name: ubc-steps-across; display: flex; flex-wrap: wrap; gap: 0.75rem 0.375rem; max-inline-size: none }
+  }
+  @container ubc-steps-line (width >= 49rem) {
+    :where(ol.steps:not(:has(> :nth-child(7)))) { container-name: ubc-steps-across; display: flex; flex-wrap: wrap; gap: 0.75rem 0.375rem; max-inline-size: none }
+  }
+  @container ubc-steps-line (width >= 58rem) {
+    :where(ol.steps) { container-name: ubc-steps-across; display: flex; flex-wrap: wrap; gap: 0.75rem 0.375rem; max-inline-size: none }
+  }
   @container ubc-steps-across (width > 0) {
-    .steps > li {
+    ol.steps > li {
       display: block;
       flex: 1 1 0;
       min-inline-size: 0;
@@ -1329,22 +1354,22 @@ An element sets these values for the elements inside it. Read them, and do not s
       padding-block: 0.625rem 0;
       padding-inline-end: 0.5rem;
     }
-    .steps > li > a { margin-block-start: -1.25rem; padding-block: 1.25rem 0.25rem; padding-inline-start: 0 } /* it starts above the line, to be 44 px high */
-    .steps > li > a::before { inline-size: auto; margin: 0 }
-    .steps > li > :is(small, strong) { display: block; padding: 0; text-align: start }
+    ol.steps > li > a { margin-block-start: -1.25rem; padding-block: 1.25rem 0.25rem; padding-inline-start: 0 } /* it starts above the line, to be 44 px high */
+    ol.steps > li > a::before { inline-size: auto; margin: 0 }
+    ol.steps > li > :is(small, strong) { display: block; padding: 0; text-align: start }
   }
   @container ubc-steps-line (width < 46rem) {
     /* Here a column can be narrower than a long word. */
-    .steps > li { hyphens: auto; hyphenate-limit-chars: 6 3 3 }
+    ol.steps > li { hyphens: auto; hyphenate-limit-chars: 6 3 3 }
   }
   @container ubc-steps-line (width < 30rem) {
     /* Three steps stay across. With large text there is no room, and they go below each other. */
-    .steps:not(:has(> :nth-child(4))) > li { flex-basis: 5rem; font-size: 0.9375rem }
+    ol.steps:not(:has(> :nth-child(4))) > li { flex-basis: 5rem; font-size: 0.9375rem }
   }
   @container ubc-steps-figures (width > 0) {
     /* The first row of the grid has the figure. The name goes in a row with no height, and is cut off there. So a screen reader still says it. */
-    .steps > li {
-      --_mark: counter(ubc-step);
+    ol.steps > li {
+      --_space: " ";
       flex: 1 1 24px;
       grid-template: 2.75rem / auto;
       grid-auto-rows: 0;
@@ -1357,13 +1382,13 @@ An element sets these values for the elements inside it. Read them, and do not s
       overflow: clip;
       text-align: center;
     }
-    .steps > li:has(> a) { overflow: visible } /* the link cuts off its own name */
-    .steps > li > a { grid-column: auto; block-size: 2.75rem; padding: 0; overflow: clip; outline-offset: -3px }
-    .steps > li:not(:has(> a))::before, .steps > li > a::before { display: block; inline-size: auto; block-size: 2.75rem; margin: 0; line-height: 2.75rem }
-    .steps > li > :is(small, strong) { position: absolute; inline-size: 1px; block-size: 1px; padding: 0; overflow: clip; clip-path: inset(50%); white-space: nowrap }
+    ol.steps > li:has(> a) { overflow: visible } /* the link cuts off its own name */
+    ol.steps > li > a { grid-column: auto; block-size: 2.75rem; padding: 0; overflow: clip; outline-offset: -3px }
+    ol.steps > li:not(:has(> a))::before, ol.steps > li > a::before { display: block; inline-size: auto; block-size: 2.75rem; margin: 0; line-height: 2.75rem }
+    ol.steps > li > :is(small, strong) { position: absolute; inline-size: 1px; block-size: 1px; padding: 0; overflow: clip; clip-path: inset(50%); white-space: nowrap }
     /* The words of a problem stay. The page of the current step says its own problems. */
-    .steps > li:has(> strong):not([aria-current="step"]) { flex: 1 0 min-content; max-inline-size: 100%; grid-template-rows: 2.75rem auto }
-    .steps > li:not([aria-current="step"]) > strong { position: static; grid-area: 2 / 1; inline-size: auto; block-size: auto; clip-path: none; line-height: 1.15; overflow-wrap: break-word; text-align: center; white-space: normal }
+    ol.steps > li:has(> strong):not([aria-current="step"]) { flex: 1 0 min-content; max-inline-size: 100%; grid-template-rows: 2.75rem auto }
+    ol.steps > li:not([aria-current="step"]) > strong { position: static; grid-area: 2 / 1; inline-size: auto; block-size: auto; clip-path: none; line-height: 1.15; overflow-wrap: break-word; text-align: center; white-space: normal }
   }
 
   /* sentence: <details class="steps-fold"> with a sentence as its summary, and the list */
@@ -1383,7 +1408,7 @@ An element sets these values for the elements inside it. Read them, and do not s
   }
 
   /* place: the page is the list. Each step has an h2. A finished one has a p and a link, and the current one has the form. */
-  .steps[data-ubc-layout="place"] {
+  ol.steps[data-ubc-layout="place"] {
     container-name: ubc-steps-place;
     margin-block-start: var(--ubc-space-4);
 
@@ -1401,7 +1426,7 @@ An element sets these values for the elements inside it. Read them, and do not s
     > li[aria-current="step"] > h2 { grid-column: 1 / 3; font-size: var(--ubc-text-l); line-height: 1.25 }
   }
   @container ubc-steps-place (width < 46rem) {
-    .steps[data-ubc-layout="place"] {
+    ol.steps[data-ubc-layout="place"] {
       > li { --_figure: 2rem; grid-template-columns: var(--_figure) minmax(0, 1fr) auto; padding-block: 0.75rem }
       > li > h2 { grid-column: 2 / -1; padding: 0 }
       > li:not([aria-current="step"]) > p { grid-column: 2 }
@@ -1412,21 +1437,21 @@ An element sets these values for the elements inside it. Read them, and do not s
     }
   }
 
-  .steps[data-ubc-figures="none"] > li { --_mark: ""; --_figure: 0px }
+  ol.steps[data-ubc-figures="none"] > li { --_mark: ""; --_space: ""; --_figure: 0px }
 }
 /* END steps */
 
 /* BEGIN answers */
 @layer ubc {
   /* What a person answered: <dl class="answers">, one div for each answer. A last dd with a Change link or button is the way to change it. */
-  .answers {
+  dl.answers {
     /* Its form follows its own width. In a box that fits its content, it asks for the second width. */
-    container: answers / inline-size;
+    container: ubc-answers / inline-size;
     contain-intrinsic-inline-size: 16rem;
     margin: 0 0 var(--ubc-space-4);
     border-block-end: 1px solid var(--ubc-answers-line, var(--ubc-color-line));
   }
-  .answers > div {
+  dl.answers > div {
     display: grid;
     grid-template-columns: minmax(0, var(--ubc-answers-question-width, 12rem)) minmax(0, 1fr) auto;
     /* A tall question or Change takes the last row, so the answers stay together. */
@@ -1435,43 +1460,41 @@ An element sets these values for the elements inside it. Read them, and do not s
     padding-block: 0.75rem;
     border-block-start: 1px solid var(--ubc-answers-line, var(--ubc-color-line));
   }
-  .answers > div > dt { grid-area: 1 / 1 / -1; color: var(--ubc-color-muted) }
-  .answers > div > dd { grid-column: 2; margin: 0; white-space: pre-line }
-  .answers > div > dd strong { color: var(--ubc-color-bad); font-weight: 700 }
+  dl.answers > div > dt { grid-area: 1 / 1 / -1; color: var(--ubc-color-muted) }
+  dl.answers > div > dd { grid-column: 2; margin: 0 }
+  dl.answers > div > dd strong { color: var(--ubc-color-bad); font-weight: 700 }
   /* Change is the last dd, after an answer. It holds only a link with a label, a button or a form. */
-  .answers > div > dd ~ dd:last-child:has(> :is(a[aria-label], button, form):only-child) { grid-area: 1 / 3 / -1; white-space: normal }
+  dl.answers > div > dd ~ dd:last-child:has(> :is(a[aria-label], button, form):only-child) { grid-area: 1 / 3 / -1 }
   /* In a list that a person can change, the answers are bold. */
-  .answers:has(dd ~ dd:last-child > :is(a[aria-label], button, form):only-child) dd { font-weight: 600 }
-  .answers > div > dd ~ dd:last-child > :is(a[aria-label], button):only-child,
-  .answers > div > dd ~ dd:last-child > form:only-child > button {
+  dl.answers:has(dd ~ dd:last-child > :is(a[aria-label], button, form):only-child) dd { font-weight: 600 }
+  /* A button for Change looks like the link. */
+  dl.answers > div > dd ~ dd:last-child > :is(a[aria-label], button):only-child,
+  dl.answers > div > dd ~ dd:last-child > form:only-child > button {
     display: flex;
     align-items: center;
     inline-size: fit-content;
     min-block-size: 2.75rem;
     margin: -0.625rem 0;
-    font-weight: 400;
-  }
-  /* A button for Change looks like the link. */
-  .answers > div > dd ~ dd:last-child button {
     padding: 0;
     border: 0;
     background: none;
     color: var(--ubc-color-action);
     font: inherit;
-    text-decoration: underline;
+    font-weight: 400;
+    text-decoration-line: underline;
     text-underline-offset: 0.2em;
   }
-  @container answers (width < 34rem) {
-    .answers > div { grid-template-columns: minmax(0, 1fr) auto }
-    .answers > div > dt { grid-row: 1 }
-    .answers > div > dd { grid-column: 1 }
-    .answers > div > dd ~ dd:last-child:has(> :is(a[aria-label], button, form):only-child) { grid-column: 2 }
+  @container ubc-answers (width < 34rem) {
+    dl.answers > div { grid-template-columns: minmax(0, 1fr) auto }
+    dl.answers > div > dt { grid-row: 1 }
+    dl.answers > div > dd { grid-column: 1 }
+    dl.answers > div > dd ~ dd:last-child:has(> :is(a[aria-label], button, form):only-child) { grid-column: 2 }
   }
   /* Very little room for the words, as with text at 200% on a phone: Change goes below the answer. */
-  @container answers (width < 14rem) {
-    .answers > div { display: block }
-    .answers > div > dd ~ dd:last-child > :is(a[aria-label], button):only-child,
-    .answers > div > dd ~ dd:last-child > form:only-child > button { margin-block: 0 }
+  @container ubc-answers (width < 14rem) {
+    dl.answers > div { display: block }
+    dl.answers > div > dd ~ dd:last-child > :is(a[aria-label], button):only-child,
+    dl.answers > div > dd ~ dd:last-child > form:only-child > button { margin-block: 0 }
   }
 }
 /* END answers */

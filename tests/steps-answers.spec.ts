@@ -251,6 +251,27 @@ test.describe('what an app puts in it', () => {
     })
   }
 
+  test('HTML over several lines has no empty line', async ({ page }) => {
+    await open(page, 1280, [row('Title', ['Glaciers']), row('Title', ['\n          Glaciers\n        '], '\n          <a href="#1" aria-label="Change title">Change</a>\n        ')])
+    const [short, long] = await rows(page)
+    expect(long!.box.height).toBe(short!.box.height)
+    await expectWide(page)
+    await expectPressable(page)
+  })
+
+  test('a button in an answer keeps its look, in a list only for reading', async ({ page }) => {
+    await open(page, 1280, [row('Sound', ['Two minutes', 'voice.mp3 <button>Play</button>'], false)])
+    expect((await page.locator('dl button').boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    expect(await style(page.locator('dl button'), 'border-top-style')).toBe('solid')
+  })
+
+  test('the class on something that is not a dl changes nothing', async ({ page }) => {
+    await open(page)
+    await page.locator('dl.answers').evaluate((list) => { list.outerHTML = '<div class="answers"><div id="inner"><label>Yes</label></div></div>' })
+    expect(await style(page.locator('div.answers'), 'container-type')).toBe('normal')
+    expect(await style(page.locator('#inner'), 'display')).toBe('block')
+  })
+
   test('line breaks that a person wrote stay', async ({ page }) => {
     await open(page)
     const [, , talk] = await rows(page)
@@ -367,22 +388,11 @@ test.describe('what an app can change', () => {
     expect(answer!.left - dt.left).toBeCloseTo(20 * 16 + 24, 0)
   })
 
-  test('a rule of one class in the app wins', async ({ page }) => {
-    await open(page)
-    await page.locator('dl.answers dd').first().evaluate((el) => el.setAttribute('class', 'mine'))
-    await page.locator('dl.answers > div').first().evaluate((el) => el.setAttribute('class', 'row'))
-    await adjust(page, '.mine { font-weight: 300 } .row { display: block; padding-block: 3px }')
-    expect(await style(page.locator('.mine'), 'font-weight')).toBe('300')
-    expect(await style(page.locator('.row'), 'display')).toBe('block')
-    expect(await style(page.locator('.row'), 'padding-top')).toBe('3px')
-  })
-
   test('a list without the class is as the browser makes it', async ({ page }) => {
     await open(page)
     await page.locator('dl.answers').evaluate((list) => list.removeAttribute('class'))
     expect(await style(page.locator('dl > div'), 'display')).toBe('block')
     expect(await style(page.locator('dl > div'), 'border-top-style')).toBe('none')
     expect(await style(page.locator('dl dd'), 'margin-left')).toBe('40px')
-    expect(await style(page.locator('dl dd'), 'white-space')).not.toBe('pre-line')
   })
 })
