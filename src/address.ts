@@ -1,5 +1,5 @@
 // The rule for a link. An address that is not a link is words.
-import { el, hidden, isBlank, kidsOf, tagOf, withoutHidden, wordsOf, type Part } from './part.ts'
+import { el, hidden, isBlank, kidsOf, tagOf, withoutAccents, withoutHidden, wordsOf, type Part } from './part.ts'
 
 export type Address = { site: string; path: string; href: string }
 
@@ -54,13 +54,21 @@ const hasMaths = (kids: Part[]): boolean => kids.some((kid) => tagOf(kid) === 'u
 
 /** Spaces that are so thin that the words beside them look like one, and characters of other alphabets that look like a dot. */
 const thin = /[\u2004-\u200a\u202f\u205f]/g
-const dots = /[\u0660\u06d4\u06f0\u0701\u0702\ua4f8\ua60e\u{10a50}。]/gu
+const dots = /[\u0660\u06d4\u06f0\u0701\u0702\ua4f8\ua60e\u{10a50}]/gu
 
-/** Whether these words can be a link: they have ink, no maths, and they do not plainly show an address or a path. A name of a file is not an address. */
+/** Words as a person reads an address in them: no hidden character, no accent (also none that NFKD would make a space), no thin space, and one dot for all that look like it. The
+ * full stop of Chinese and Japanese is a dot only between plain letters, because no space stands after it in ordinary text. */
+const plainly = (text: string) =>
+  withoutAccents(withoutAccents(withoutHidden(text).replace(thin, '')).normalize('NFKD')).replace(dots, '.').replace(/(?<=[a-z\d])。(?=[a-z\d])/gi, '.')
+
+/** Whether words show an address: a scheme, a name with a dot or with a port, or a number with dots. A name of a file is not an address. */
+const showsAddress = (plain: string) =>
+  /:\/\/|www\.|\p{L}:\d|\d(\.\d+){3}|[\p{L}\p{N}-]\.(?!(?:pdf|docx?|pptx?|xlsx?|csv|txt|html?|js|json|ipynb)(?![\p{L}\p{N}.-]))\p{L}{2}/iu.test(plain)
+
+/** Whether these words can be a link: they have ink, no maths, and they do not plainly show an address or a path. */
 function canBeLink(words: Part[]): boolean {
-  const said = withoutHidden(wordsOf(words)).replace(thin, '').normalize('NFKD').replace(/\p{M}/gu, '').replace(dots, '.').toLowerCase()
-  return !isBlank(wordsOf(words)) && !hasMaths(words)
-    && !/^\s*\/\S|:\/\/|www\.|\p{L}:\d|\d(\.\d+){3}|[\p{L}\p{N}-]\.(?!(?:pdf|docx?|pptx?|xlsx?|csv|txt|html?|js|json|ipynb)(?![\p{L}\p{N}.-]))\p{L}{2}/u.test(said)
+  const said = plainly(wordsOf(words))
+  return !isBlank(wordsOf(words)) && !hasMaths(words) && !/^\s*\/\S/.test(said) && !showsAddress(said)
 }
 
 export const anchor = (href: string, kids: Part[], attrs?: Record<string, string>) => el('a', kids, { href, rel: 'noopener noreferrer nofollow', ...attrs })
@@ -87,50 +95,53 @@ export function link(words: Part[], address: string, href: string | undefined, a
 
 // ---- What stands beside a link
 
-/** A link with no words of ours after it. `touched` shows when it touches a word, and `waiting` while nobody can know. */
-export type Bare = { touched: Part[]; waiting: Part[] }
-
-/** A letter that a word of a language with spaces is made of. In Chinese, Japanese and Thai, a link stands between letters in ordinary text. */
-const letter = '(?![\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Thai}\\p{Script=Lao}\\p{Script=Khmer}\\p{Script=Myanmar}])[\\p{L}\\p{N}]'
-const touchesBefore = new RegExp(`(?:[./@]|${letter})$`, 'u')
-const touchesAfter = new RegExp(`^(?:/|[.:]?${letter})`, 'u')
+/** A link with no words of ours after it. `touched` shows when it is a part of another address, and `waiting` while nobody can know.
+ * `address` is the address that its words show, when they are its own. */
+export type Bare = { touched: Part[]; waiting: Part[]; address: string | undefined }
 
 /**
- * The links that show other parts, because they touch something. `[evil](/a).example` and `[evil.](/a)[example](/b)` read as another
- * address, and a link to a path of this app has nothing after it that says where it goes. With `open`, more words will come.
+ * The links that show other parts, because a person reads another address there. `[evil](/a).example` and `[evil.](/a)[example](/b)` read as
+ * one, and nothing after a link to a path of this app says where it goes. So we read the whole run of words around a link, from space to
+ * space. Links that touch are in one run. A run that shows an address other than the one of its link makes it no link. With `open`, more
+ * words will come, so a run at the end waits, but not when it is very long: some languages have no spaces.
  */
 export function linksInstead(kids: Part[], bare: Map<Part, Bare>, open: boolean): Map<Part, Part[]> {
   const instead = new Map<Part, Part[]>()
   if (!bare.size) return instead
-  /** Words and links in their order. A person sees no hidden character and no thin space, so they are out. */
-  const row: (string | { link: Part; words: string })[] = []
-  const plain = (text: string) => withoutHidden(text).replace(thin, '').normalize('NFKC').replace(/\p{M}/gu, '').replace(dots, '.')
+  type Run = { words: string; links: Part[]; size: number }
+  const runs: Run[] = [{ words: '', links: [], size: 0 }]
   const walk = (parts: Part[]) => {
     for (const part of parts) {
-      if (typeof part === 'string') row.push(plain(part))
-      else if (part.tag === 'a') row.push({ link: part, words: plain(wordsOf(part.kids)) })
-      else if (part.tag === 'br' || part.tag === 'ubc-cite') row.push('\n')
+      if (typeof part === 'string')
+        // A thin space does not show, so it does not end a run.
+        part.replace(thin, '').split(/\s+/).forEach((words, n) => {
+          if (n) runs.push({ words, links: [], size: 0 })
+          else runs.at(-1)!.words += words
+          if (runs.at(-1)!.links[0]) runs.at(-1)!.size += words.length
+        })
+      else if (part.tag === 'a') {
+        // The words of a link can have spaces in them. They are one thing.
+        runs.at(-1)!.words += wordsOf(part.kids)
+        runs.at(-1)!.links.push(part)
+      } else if (part.tag === 'br' || part.tag === 'ubc-cite') runs.push({ words: '', links: [], size: 0 })
       else walk(part.kids)
     }
   }
   walk(kids)
-  row.forEach((each, n) => {
-    const other = typeof each === 'object' && bare.get(each.link)
-    if (!other) return
-    let left = n - 1
-    while (row[left] === '') left--
-    let right = n + 1
-    while (row[right] === '') right++
-    const [before, next] = [row[left], row[right]]
-    let words = typeof next === 'string' ? next : ''
-    // After one dot, what comes next decides.
-    if (/^[.:]$/.test(words)) {
-      for (right++; row[right] === '';) right++
-      const more = row[right]
-      words += typeof more === 'object' ? 'a' : more ?? ''
+  runs.forEach(({ words, links, size }, n) => {
+    if (!links[0]) return
+    const all = plainly(words)
+    const isAddress = showsAddress(all)
+    const isWaiting = open && n === runs.length - 1 && size < 100
+    for (const link of links) {
+      const other = bare.get(link)
+      if (!other) continue
+      const { address, touched, waiting } = other
+      // Marks around an address belong to the sentence.
+      const isOwn = address !== undefined && !links[1] && all.replace(/^[("'“‘«[<*_~]+|[.,;:!?"'”’»)\]…>*_~]+$/g, '') === address.replace(/[.,;:!?"')\]>*_~]+$/, '')
+      if (address === undefined ? isAddress : !isOwn) instead.set(link, touched)
+      else if (isWaiting) instead.set(link, waiting)
     }
-    if (typeof before === 'object' || typeof next === 'object' || touchesBefore.test(before ?? '') || touchesAfter.test(words)) instead.set(each.link, other.touched)
-    else if (open && /^[.:]?$/.test(words) && right >= row.length) instead.set(each.link, other.waiting)
   })
   return instead
 }

@@ -29,6 +29,8 @@ const accentLetters = '\\ufe70\\ufe72\\ufe74\\ufe76\\ufe78\\ufe7a\\ufe7c\\ufe7e\
 export const hidden = new RegExp(`[${unseen}]`, 'gu')
 export const withoutHidden = (text: string) => text.replace(hidden, '')
 const ink = new RegExp(`[^\\s${unseen}${accentLetters}\\p{Mn}\\p{Me}]`, 'u')
+const accents = new RegExp(`[\\p{M}${accentLetters}]`, 'gu')
+export const withoutAccents = (text: string) => text.replace(accents, '')
 /** Whether there is nothing to see: only spaces, hidden characters, and accents with no letter. */
 export const isBlank = (text: string) => !ink.test(text)
 
@@ -37,6 +39,13 @@ export const tidy = (text: string) => text.replace(/[\ud800-\udfff]/gu, '\ufffd'
 
 /** The first characters of a text. It never cuts a character in two. */
 export const cut = (text: string, most: number) => (text.length > most ? text.slice(0, most).replace(/[\ud800-\udbff]$/, '') : text)
+
+/** A text that was cut, without the word at its end: half of an address is another address. A longer row of letters is no address. */
+export function withoutLastWord(text: string): string {
+  let size = text.length
+  while (size && /\S/.test(text[size - 1]!) && text.length - size <= 2000) size--
+  return text.length - size > 2000 ? text : text.slice(0, size)
+}
 
 /** Plain words in one line, for a name or a source. */
 export function clean(text: string, most: number, end = ''): string {
@@ -47,13 +56,13 @@ export function clean(text: string, most: number, end = ''): string {
 // ---- Words as they show
 
 /** What was last seen in a paragraph. The counts go on from one element to the next, or `~~` could start each of them again. */
-type Seen = { breaks: number; spaces: number; accents: number; letters: number; pieces: number; isJoined: boolean }
+type Seen = { breaks: number; spaces: number; accents: number; letters: number; noSpaces: number; isJoined: boolean }
 
 /** Spaces and hidden characters, or accents, or all other characters. */
 const pieces = new RegExp(`(?:(?!\\p{M})[\\s${unseen}])+|[\\p{M}${accentLetters}]+|(?:(?!\\p{M})[^\\s${unseen}${accentLetters}])+`, 'gu')
 const isAccent = new RegExp(`^[\\p{M}${accentLetters}]`, 'u')
 const isSpace = new RegExp(`^[\\s${unseen}]`, 'u')
-/** Chinese and Japanese letters. A line can break after each, so a long row of them is no work for a browser. */
+/** Chinese and Japanese letters. A line can break after each, so a row of them is no work for a browser. */
 const noSpaces = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u
 /** Languages that write spaces only between phrases. A browser knows their words, so we put a break only in a very long row. */
 const phrases = /[\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u
@@ -66,10 +75,11 @@ const mostLetters = 60
 
 /**
  * Words with the characters out that do harm on the screen. Characters that turn a line round could make an address look like another one.
- * A letter has at most eight accents, or a pile of them covers the lines above. A gap has at most four spaces of any kind, but in a block of
- * code it stays. With `canBreak`, a line can break in a word of more than 60 letters, because a very long word takes a browser very long.
+ * A letter has at most eight accents, or a pile of them covers the lines above. A gap has at most four spaces of any kind, but in a block,
+ * which has a box, it stays. A line can break in a word of more than 60 letters, because a very long word of another alphabet than ours
+ * takes a browser very long. Copying the words gives them without the breaks. Only what is kept starts a count again.
  */
-function show(text: string, seen: Seen, isBlock: boolean, canBreak: boolean): Part[] {
+function show(text: string, seen: Seen, isBlock: boolean): Part[] {
   const done: Part[] = []
   let last = ''
   for (let [piece] of text.replace(/[\u202a-\u202e\u2066-\u2069\ufffc]/g, '').matchAll(pieces)) {
@@ -81,16 +91,17 @@ function show(text: string, seen: Seen, isBlock: boolean, canBreak: boolean): Pa
       // The hidden signs after a black flag make it the flag of a country. All others of their kind are words that only a machine reads.
       const country = last.endsWith('\u{1f3f4}') ? flag.exec(piece)?.[0] ?? '' : ''
       const rest = piece.slice(country.length).replace(/[\u{e0000}-\u{e007f}]/gu, '')
-      const spaces = rest.replace(hidden, '')
-      if (spaces) seen.accents = 0
-      if (spaces || rest.includes('\u200b')) seen.letters = seen.pieces = 0
-      const room = Math.max(0, mostSpaces - seen.spaces)
+      const spaces = rest.replace(/[^\s]|\ufeff/gu, '')
+      const room = isBlock ? rest.length : Math.max(0, mostSpaces - seen.spaces)
+      const kept = rest.length <= room ? rest : (spaces || rest).slice(0, room)
       seen.spaces += rest.length
-      piece = country + (isBlock || rest.length <= room ? rest : (spaces || rest).slice(0, room))
-      seen.isJoined = !spaces && rest !== ''
+      if (spaces && kept) seen.accents = 0
+      if (kept && (spaces || kept.includes('\u200b'))) seen.letters = 0
+      seen.isJoined = !spaces && kept !== ''
+      piece = country + kept
     } else {
       Object.assign(seen, { breaks: 0, spaces: 0, accents: 0 })
-      if (canBreak) piece = breakWord(piece, seen, done)
+      piece = breakWord(piece, seen, done)
       seen.isJoined = false
     }
     last = piece || last
@@ -99,18 +110,20 @@ function show(text: string, seen: Seen, isBlock: boolean, canBreak: boolean): Pa
   return done
 }
 
-/** Puts places to break in a very long word. It puts all but the last piece in `done`, and gives that one back. */
+/** Puts places to break in a very long word. It puts all but the last piece in `done`, and gives that one back. A break is never before a
+ * plain letter: a long word of only those, such as a code or an address, is no work for a browser. */
 function breakWord(word: string, seen: Seen, done: Part[]): string {
-  if (seen.letters + word.length <= mostLetters && !noSpaces.test(word)) {
+  if (/^[\x00-\x7f]*$/.test(word)) {
     seen.letters += word.length
+    seen.noSpaces = 0
     return word
   }
   let rest = ''
   for (const letter of word) {
-    if (noSpaces.test(letter)) seen.letters = 0
-    else if (++seen.letters > mostLetters && !seen.isJoined && (seen.letters > 200 || !phrases.test(letter))) {
-      // Firefox is slow with thousands of places to break in one line. So in a word that nobody writes, each hundredth is a new line.
-      push(done, [rest, el(++seen.pieces % 100 ? 'wbr' : 'br')])
+    seen.noSpaces = noSpaces.test(letter) ? seen.noSpaces + 1 : 0
+    if (seen.noSpaces > 3) seen.letters = 0
+    else if (++seen.letters > mostLetters && letter > '\x7f' && !seen.isJoined && (seen.letters > 200 || !phrases.test(letter))) {
+      push(done, [rest, el('wbr')])
       rest = ''
       seen.letters = 1
     }
@@ -120,31 +133,37 @@ function breakWord(word: string, seen: Seen, done: Part[]): string {
   return rest
 }
 
-const nothingSeen = (): Seen => ({ breaks: 2, spaces: 0, accents: 0, letters: 0, pieces: 0, isJoined: false })
+const nothingSeen = (): Seen => ({ breaks: 2, spaces: 0, accents: 0, letters: 0, noSpaces: 0, isJoined: false })
 
 /** Words of one line, with at most eight accents on a letter. */
-const limitAccents = (text: string) => wordsOf(show(text, nothingSeen(), true, false))
-/** A block of code, or the source of maths or a drawing. */
-export const showCode = limitAccents
+const limitAccents = (text: string) => wordsOf(show(text, nothingSeen(), true))
+/** A block of code. */
+export const showCode = (text: string) => show(text, nothingSeen(), true)
+/** The source of maths or of a drawing, or nothing. Such an element holds one text, so a source with a very long word in it is code. */
+export function sourceOf(text: string, isBlock: boolean): string | undefined {
+  const parts = show(text, nothingSeen(), isBlock)
+  return !parts[1] && typeof parts[0] === 'string' && !isBlank(parts[0]) ? parts[0] : undefined
+}
 
 /**
  * The parts of a paragraph as they show. `instead` has other parts for some links. At most two new lines stand side by side, and none at the
  * start: after a long gap, words look like the message of another person.
  */
-export function finish(kids: Part[], instead?: Map<Part, Part[]>, seen = nothingSeen(), isCode = false): Part[] {
+export function finish(kids: Part[], instead?: Map<Part, Part[]>, seen = nothingSeen()): Part[] {
   const done: Part[] = []
   for (const kid of kids) {
     const other = instead?.get(kid)
     if (other) push(done, finish(other, undefined, seen))
-    else if (typeof kid === 'string') push(done, show(kid, seen, false, !isCode))
+    else if (typeof kid === 'string') push(done, show(kid, seen, false))
     else if (kid.tag === 'br') {
-      if (++seen.breaks <= 2) done.push(kid)
+      if (++seen.breaks > 2) continue
+      done.push(kid)
       Object.assign(seen, { accents: 0, letters: 0 })
     } else if (kid.tag === 'ubc-formula' || kid.tag === 'ubc-cite') {
       done.push(kid)
       Object.assign(seen, nothingSeen(), { breaks: 0 })
     } else {
-      const inside = finish(kid.kids, instead, seen, kid.tag === 'code')
+      const inside = finish(kid.kids, instead, seen)
       if (inside[0]) done.push({ ...kid, kids: inside })
     }
   }
@@ -158,7 +177,7 @@ const isRtl = new RegExp(`[${rtl}]`, 'u')
 /** The direction of the first letter that has one, or nothing. A part with a direction of its own does not count. */
 function firstDirection(kids: Part[]): string | undefined {
   for (const kid of kids) {
-    if (typeof kid === 'object' && (kid.tag === 'bdi' || kid.attrs?.dir)) continue
+    if (typeof kid === 'object' && (kid.tag === 'bdi' || kid.attrs && Object.hasOwn(kid.attrs, 'dir'))) continue
     const [letter] = typeof kid === 'string' ? /[\p{L}\u200e\u200f\u061c]/u.exec(kid) ?? [] : []
     const found = letter ? (isRtl.test(letter) ? 'rtl' : 'ltr') : firstDirection(kidsOf(kid))
     if (found) return found
@@ -170,40 +189,60 @@ export const directionOf = (kids: Part[]) => firstDirection(kids) ?? 'ltr'
 
 // ---- The most parts of a text
 
-/** The most parts of a text. A browser needs a time for each, and for each turn of direction in a line about as long. */
+/** The most parts of a text. A browser needs a time for each. It needs about as long for each turn of direction in a line and for each place
+ * to break in a long word, and longer when one line has many: they count for more and more. */
 export const mostParts = 5000
 /** A mark brings its source into the list, so it counts for more. */
 const markSize = 8
 /** How much of a text is there: its parts, its marks, and whether something was left out. */
 export type Size = { parts: number; marks: number; isCut: boolean }
-const turns = new RegExp(`[${rtl}]+|(?:(?![${rtl}])[\\p{L}\\p{N}])+`, 'gu')
+type Line = { side: string; turns: number }
+const turns = new RegExp(`\n|[${rtl}]+|(?:(?![${rtl}])[\\p{L}\\p{N}])+`, 'gu')
+
+/** Counts one part, or nothing when there is no room. */
+function count(size: Size, parts = 1): boolean {
+  size.isCut ||= (size.parts += parts) > mostParts
+  return !size.isCut
+}
+const countTurn = (size: Size, line: Line) => count(size, 1 + Math.floor(line.turns++ / 50))
+
+/** A block with lines of its own. */
+const isBlockTag = /^(p|h\d|li|t[hd]|pre|blockquote|div)$/
+/** What is there whole or not at all. Half of an address, of maths or of a mark is wrong, and not only short. */
+const isOneThing = /^(a|bdi|ubc-.*)$/
 
 /** The part as far as there is room, or nothing. After the first thing that is left out, everything is. */
-export function fit(part: Part, size: Size, line = { side: '' }): Part | undefined {
+export function fit(part: Part, size: Size, line: Line = { side: '', turns: 0 }): Part | undefined {
   if (size.isCut) return
   if (typeof part === 'string') {
     if (!isRtl.test(part) && line.side !== 'rtl') return part
     for (const { 0: word, index } of part.matchAll(turns)) {
-      const side = isRtl.test(word) ? 'rtl' : 'ltr'
-      if (line.side && side !== line.side && ++size.parts > mostParts) {
-        size.isCut = true
-        return part.slice(0, index) || undefined
-      }
+      const side = word === '\n' ? '' : isRtl.test(word) ? 'rtl' : 'ltr'
+      if (!side) line.turns = 0
+      else if (line.side && side !== line.side && !countTurn(size, line)) return part.slice(0, index) || undefined
       line.side = side
     }
     return part
   }
-  size.parts += part.tag === 'ubc-cite' ? markSize : 1
-  if (size.parts > mostParts) {
-    size.isCut = true
-    return
-  }
-  if (part.tag === 'ubc-cite') size.marks++
+  if (part.tag === 'wbr' ? !countTurn(size, line) : !count(size, part.tag === 'ubc-cite' ? markSize : 1)) return
+  if (part.tag === 'br') Object.assign(line, { side: '', turns: 0 })
+  if (isBlockTag.test(part.tag)) line = { side: '', turns: 0 }
   const kids: Part[] = []
   for (const kid of part.kids) {
     const fits = fit(kid, size, line)
     if (fits) kids.push(fits)
-    if (size.isCut) break
+    if (size.isCut) {
+      // The address or the site after a link had no room. Then the link has none too.
+      const last = kids.at(-1)
+      if (tagOf(kid) === 'bdi' && typeof last === 'string' && last.endsWith(' (')) {
+        kids[kids.length - 1] = last.slice(0, -2)
+        if (!kids.at(-1)) kids.pop()
+        if (last === ' (' && tagOf(kids.at(-1)) === 'a') kids.pop()
+      }
+      break
+    }
   }
+  if (size.isCut && isOneThing.test(part.tag)) return
+  if (part.tag === 'ubc-cite') size.marks++
   return kids[0] || !part.kids[0] ? { ...part, kids } : undefined
 }
