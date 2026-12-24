@@ -139,3 +139,26 @@ test('accept: by name, by type, and what a browser does not know is left to the 
 test('sizes round up', () => {
   expect([1, 1024, 1025, 1023 * 1024 + 1, 1024 * 1024, 9 * 1024 * 1024, 9 * 1024 * 1024 + 1].map(sizeOf)).toEqual(['1 KB', '1 KB', '2 KB', '1 MB', '1 MB', '9 MB', '9.1 MB'])
 })
+
+test('with places, each has its own limit, and max-files counts all of them, in the order that they came', () => {
+  const [report, photos] = [place(1), place(3)]
+  const inPlace = (each: Place, state: Row['state'] = 'ready') => row(state, { place: each })
+  const four = [inPlace(photos), inPlace(photos), inPlace(photos), inPlace(photos), inPlace(report)]
+  limitRows([report, photos], four)
+  expect(four.map(({ state }) => state)).toEqual(['ready', 'ready', 'ready', 'refused', 'ready'])
+  expect(four[3]).toMatchObject({ why: 'tooMany', limit: 3 })
+
+  // A file that its own place refuses takes no room from the others.
+  limitRows([report, photos], four, 4)
+  expect(four.map(({ state }) => state)).toEqual(['ready', 'ready', 'ready', 'refused', 'ready'])
+  limitRows([report, photos], four, 3)
+  expect(four[4]).toMatchObject({ state: 'refused', why: 'tooMany', limit: 3 }) // the report came last
+  four.shift()
+  limitRows([report, photos], four, 3)
+  expect(four.map(({ state }) => state)).toEqual(['ready', 'ready', 'ready', 'refused'])
+
+  const stored = [inPlace(photos, 'stored'), inPlace(report), inPlace(photos)]
+  limitRows([report, photos], stored, 2)
+  expect(stored.map(({ state }) => state)).toEqual(['stored', 'ready', 'refused'])
+  expect(stored[2]).toMatchObject({ limit: 2 })
+})

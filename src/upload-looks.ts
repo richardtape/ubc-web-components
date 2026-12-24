@@ -81,4 +81,22 @@ const listStyles = `
     }
 `
 
-export { everyStyles as everyLook, listStyles as list }
+/** A place for each thing that the app asks for: its words, then its files, then its button. It changes the look of `list`. */
+const placesStyles = `
+    :host(:state(places)) [part="place"] { display: grid; grid-template-columns: minmax(0, 1fr); padding-block: 1.125rem; border-block-start: 2px solid var(--ubc-color-text) }
+    :host(:state(places)) [part="place"]:last-child { border-block-end: 2px solid var(--ubc-color-text) }
+    :host(:state(places)) [part="place"] > slot { display: block; margin-block-end: 0.5rem }
+    :host(:state(places)) [part="list"] { margin: 0; border: 0 }
+    :host(:state(places)) [part="file"] { min-block-size: 0; padding-block: 0 0.5rem; border: 0 }
+    :host(:state(places)) [part="file"] + [part="file"] { border-block-start: 1px solid var(--ubc-upload-line, var(--ubc-color-line)); padding-block-start: 0.5rem }
+    :host(:state(places)) [part="choose"] { justify-self: start; margin: 0 }
+    .none { margin: 0 0 0.5rem; color: var(--ubc-color-muted) }
+    /* The last row takes the height that long words on the left need. So the parts on the right stay together. */
+    @container (width >= 40rem) {
+      :host(:state(places)) [part="place"] { grid-template: repeat(4, auto) 1fr / minmax(0, 15rem) minmax(0, 1fr); column-gap: 2rem }
+      :host(:state(places)) [part="place"] > * { grid-column: 2 }
+      :host(:state(places)) [part="place"] > slot { grid-area: 1 / 1 / span 5; margin: 0 }
+    }
+`
+
+export { everyStyles as everyLook, listStyles as list, placesStyles as places }
