@@ -284,7 +284,7 @@ test.describe('the files', () => {
       for (const [, list] of html.matchAll(/<ol.*?>([\s\S]*?)<\/ol>/g)) for (const [, step] of list!.matchAll(/<li>([\s\S]*?)<\/li>/g)) check(path, asWords(step!), 20)
       for (const [, , part] of html.matchAll(/<(p|li|td|dd|h\d)\b[^>]*>([\s\S]*?)<\/\1>/g)) check(path, asWords(part!), 25)
     }
-    for (const path of words)
+    for (const path of [...words, 'CREATING.md', 'AGENTS.md'])
       for (const line of read(path).replace(/^---[\s\S]*?---|```[\s\S]*?```/g, '').split(/\n\n|\n(?=[-|\d#])/))
         for (const cell of line.split('|')) check(path, cell.replace(/`[^`]+`/g, 'CODE').replace(/\]\([^)]*\)/g, ']'), /^\s*\d+\. /.test(line) ? 20 : 25)
     expect(long).toEqual([])

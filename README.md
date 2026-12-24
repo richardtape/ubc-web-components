@@ -108,6 +108,10 @@ We test against WCAG 2.2 A and AA, and we do not claim conformance. No person ha
 
 Current Chrome, Edge, Firefox and Safari, and the two versions of Safari before it. The words that the elements add are in English in this version.
 
+## Make an element
+
+Your faculty can make an extra component. In the repository, `CREATING.md` has the steps.
+
 ## Not an official site
 
 The look uses the colours of UBC. It has no logo, because a class app must not say that it is an official UBC site.
