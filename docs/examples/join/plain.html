@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Join your class, Class poll</title>
+  <!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Class poll">
+    <h1>Join your class</h1>
+    <p>The code is on the wall, near the address. Capital and small letters both work.</p>
+    <form method="post" action="/join">
+      <label for="code">Code from the wall</label>
+      <input id="code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" required>
+      <button>Join</button>
+    </form>
+  </ubc-app>
+</body>
+</html>

@@ -41,6 +41,12 @@ A page for a projector. It makes its words as large as the window allows. Put it
 
 Do not set a height or a font size. Write the public join address, not `location`. If the data changes by itself, put a Pause button in the aside. Put other controls on another page.
 
+A join code: your server draws `joinCode(address, label)`, from `ubc-web-components`. Put that `<svg>` in `<div class="join">`, then `<div class="join-words">` with the address in `.join-address` and the code in `.join-code`.
+- Add `join-letters` when people type, or `join-both` in a small room.
+- During a question: `<div slot="side" class="join join-side">`, with the picture and two paragraphs.
+- Phone: `<main class="join-large">`, with a form that posts `code`.
+- A code is not a secret. The server checks that it is open, and limits wrong codes for each browser.
+
 ## ubc-chart
 Bars that compare how many people gave each answer. The server can write a table in it:
 

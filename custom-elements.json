@@ -1246,6 +1246,11 @@
               "default": "light-dark(#47586e, #b9cbe0)"
             },
             {
+              "name": "--ubc-color-action",
+              "description": "Things to press, and links. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#0055b7, #8cc2ff)"
+            },
+            {
               "name": "--ubc-color-focus",
               "description": "The ring around the thing that has the focus.",
               "default": "var(--ubc-color-action)"
@@ -1304,6 +1309,31 @@
               "name": "--ubc-stage-aside-align",
               "description": "Where the parts of the line at the bottom are. Use start to put them together.",
               "default": "space-between"
+            },
+            {
+              "name": "--ubc-join-panel-background",
+              "description": "The panel behind the words of join-picture, on ubc-stage.",
+              "default": "light-dark(var(--ubc-color-text), var(--ubc-color-page))"
+            },
+            {
+              "name": "--ubc-join-panel-text",
+              "description": "The words on that panel.",
+              "default": "light-dark(var(--ubc-color-page), var(--ubc-color-text))"
+            },
+            {
+              "name": "--ubc-join-code-text",
+              "description": "The large code of join-letters, on ubc-stage.",
+              "default": "light-dark(var(--ubc-color-action), var(--ubc-color-text))"
+            },
+            {
+              "name": "--ubc-join-line-background",
+              "description": "The band of join-line, the code at the bottom of a question. It reaches the edges of the window.",
+              "default": "light-dark(var(--ubc-color-text), var(--ubc-color-surface))"
+            },
+            {
+              "name": "--ubc-join-line-text",
+              "description": "The words on that band.",
+              "default": "light-dark(var(--ubc-color-page), var(--ubc-color-text))"
             },
             {
               "name": "--ubc-stage-size",

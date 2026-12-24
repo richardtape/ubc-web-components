@@ -81,6 +81,11 @@ Layer 3: one element
   --ubc-stage-side-width | 23% | The width of the column at the side of ubc-stage, as a part of the window. With a clock in it, the column is 33% until you set this.
   --ubc-stage-side-background | var(--ubc-color-surface) | The background of that column.
   --ubc-stage-aside-align | space-between | Where the parts of the line at the bottom are. Use start to put them together.
+  --ubc-join-panel-background | light-dark(var(--ubc-color-text), var(--ubc-color-page)) | The panel behind the words of join-picture, on ubc-stage.
+  --ubc-join-panel-text | light-dark(var(--ubc-color-page), var(--ubc-color-text)) | The words on that panel.
+  --ubc-join-code-text | light-dark(var(--ubc-color-action), var(--ubc-color-text)) | The large code of join-letters, on ubc-stage.
+  --ubc-join-line-background | light-dark(var(--ubc-color-text), var(--ubc-color-surface)) | The band of join-line, the code at the bottom of a question. It reaches the edges of the window.
+  --ubc-join-line-text | light-dark(var(--ubc-color-page), var(--ubc-color-text)) | The words on that band.
   --ubc-chart-bar | light-dark(color(from oklch(from var(--ubc-color-action) 0.65 min(c * 0.85, 0.145) h) xyz-d65 calc(x * 0.2723 / y) 0.2723 calc(z * 0.2723 / y)), color(from oklch(from var(--ubc-color-action) 0.55 min(c * 1.5, 0.156) h) xyz-d65 calc(x * 0.164 / y) 0.164 calc(z * 0.164 / y))) | The drawn part of a bar. It has the hue of the action colour, at a brightness that words are easy to read on. In xyz-d65, y is that brightness, so every hue is safe.
   --ubc-chart-track | var(--ubc-color-page) | The full length behind a bar.
   --ubc-chart-edge | var(--ubc-color-line) | The thin edge of the track.
@@ -624,6 +629,149 @@ An element sets these values for the elements inside it. Read them, and do not s
   ubc-stage:not(:defined) > :is(h1, h2, h3)[slot="title"] { font-size: var(--ubc-text-xl) }
   ubc-chart:not(:defined) { display: block }
   ubc-stage:not(:defined) > :not([slot]) { margin-block: var(--ubc-space-4) }
+
+  /* Joining by a code: the picture and its words, on a stage. */
+  .join > svg { forced-color-adjust: none }
+  .join .join-code { white-space: nowrap }
+  /* join: the page before the activity */
+  /* A phone or a small window: one column, which scrolls. The words have the size of the stage. */
+  ubc-stage > .join:where(:not([slot])) { flex: 1 0 auto; display: flex; flex-direction: column; gap: 1.25rem; isolation: isolate }
+  ubc-stage > .join:where(:not([slot])) > svg { inline-size: min(100%, 20rem); margin-inline: auto }
+  ubc-stage > .join:where(:not([slot])) :is(h1, p) { max-inline-size: none; margin: 0; font-size: 1em; font-weight: 600; letter-spacing: normal; line-height: 1.2 }
+  ubc-stage > .join:where(:not([slot])) :is(.join-count, .join-note) { margin-block-start: 0.6em; font-weight: 400 }
+  ubc-stage > .join:where(:not([slot])) :is(.join-address, .join-code) { display: block; font-size: 1.2em; font-weight: var(--ubc-heading-weight, 800); letter-spacing: -0.02em; line-height: 1.05; margin-block: 0.25em 0.9em }
+  ubc-stage > .join:where(:not([slot])) .join-code { font-size: 2em; letter-spacing: 0.04em; line-height: 1; margin-block: 0.1em 0 }
+  ubc-stage > .join-letters > svg { order: 1 }
+  ubc-stage > .join-letters .join-code { color: var(--ubc-join-code-text, light-dark(var(--ubc-color-action), var(--ubc-color-text))) }
+  ubc-stage > .join-both::before, ubc-stage > .join-both > .join-words { content: ""; border-block-start: solid }
+  ubc-stage > .join-both > .join-words { padding-block-start: 1.25rem }
+  ubc-stage > .join-count[slot="title"] { font-size: max(24px, min(5vh, 0.7em)); color: inherit }
+  ubc-stage:has(> .join:not([slot])) { overflow: clip } /* the band of a title beside the content reaches below the window */
+
+  /* join-picture: the panel fills the window, and the picture is on it. */
+  ubc-stage > .join:not([slot], .join-letters, .join-both)::before { content: ""; position: fixed; z-index: -1; inset: 0 }
+  ubc-stage > .join:not([slot], .join-letters, .join-both)::before, ubc-stage > .join:not([slot], .join-letters, .join-both) > .join-words {
+    background: var(--ubc-join-panel-background, light-dark(var(--ubc-color-text), var(--ubc-color-page)));
+    color: var(--ubc-join-panel-text, light-dark(var(--ubc-color-page), var(--ubc-color-text)));
+    print-color-adjust: exact; /* paper keeps the panel, so its light words stay readable */
+  }
+
+  /* A projector. The stage makes its size smaller, from --ubc-text-stage / 1.6 to 24px, until all fits. For each pixel below
+     the largest, the code loses 8 and the address 2: so a long one fits, and the other words stay large. At 24px, each has its
+     least size. */
+  @media (width >= 48rem) and (height >= 30rem) {
+    ubc-stage > .join:where(:not([slot])) { display: grid; gap: 0; min-inline-size: min-content; padding-block-end: 4vh; overflow-wrap: normal }
+    ubc-stage > .join:where(:not([slot])) .join-address { font-size: clamp(24px, min(4.3vw, 9vh) + 2 * (var(--ubc-stage-size, var(--ubc-text-m)) + 1px - var(--ubc-text-stage) / 1.6), 24px + 40 * (var(--ubc-stage-size, var(--ubc-text-m)) - 24px)) }
+    ubc-stage > .join:where(:not([slot])) .join-code { font-size: clamp(5vw, min(10.6vw, 22vh) + 8 * (var(--ubc-stage-size, var(--ubc-text-m)) + 1px - var(--ubc-text-stage) / 1.6), 5vw + 40 * (var(--ubc-stage-size, var(--ubc-text-m)) - 24px)) }
+    ubc-stage > .join:where(:not([slot])) :is(h1, p) { font-size: max(24px, 4.2vh) }
+    ubc-stage > .join:where(:not([slot])) .join-count { font-size: max(24px, 5.4vh) }
+    ubc-stage > .join:where(:not([slot])) .join-note { font-size: max(24px, 3.4vh) }
+
+    ubc-stage > .join:not([slot], .join-letters, .join-both) > svg { position: fixed; inset: 0 auto 0 0; inline-size: min(100dvh, 57vw); block-size: 100dvh; background: #fff }
+    ubc-stage > .join:not([slot], .join-letters, .join-both) > .join-words { display: flex; flex-direction: column; inline-size: calc(92vw - min(100dvh, 57vw)); margin-inline-start: auto }
+    ubc-stage > .join:not([slot], .join-letters, .join-both) p:has(.join-code) { margin-block-end: auto }
+
+    ubc-stage > .join-letters > .join-words { grid-area: 1 / 1; display: grid; grid-template: auto 1fr minmax(28vh, auto) minmax(5vh, auto) / auto minmax(min(9em, 20vw), 1fr); align-items: baseline; column-gap: 0.25em; font-size: max(24px, min(4.2vw, 1.1em)) }
+    ubc-stage > .join-letters h1 { font-size: 1em; font-weight: 400; white-space: nowrap }
+    ubc-stage > .join-letters p:has(.join-code) { display: contents; font-size: 1em; font-weight: 400 }
+    ubc-stage > .join-letters .join-address { display: inline; font-size: 1em }
+    ubc-stage > .join-letters wbr { display: none }
+    ubc-stage > .join-letters .join-code { grid-area: 2 / 1 / auto / -1; align-self: center; margin: 0 0 0 -0.05em; font-size: clamp(13vw, min(31vw, 54vh) + 14 * (var(--ubc-stage-size, var(--ubc-text-m)) + 1px - var(--ubc-text-stage) / 1.6), 13vw + 40 * (var(--ubc-stage-size, var(--ubc-text-m)) - 24px)); letter-spacing: 0.08em; line-height: 0.85 }
+    ubc-stage > .join-letters :is(.join-count, .join-note) { grid-column: 1 / -1; margin-inline-end: calc(33vh + 3vw) }
+    ubc-stage > .join-letters .join-count { grid-row: 3; align-self: end; font-size: max(24px, 7vh) }
+    ubc-stage > .join-letters .join-note { color: var(--ubc-color-muted) }
+    ubc-stage > .join-letters > svg { grid-area: 1 / 1; place-self: end; inline-size: 33vh; margin: 0 }
+
+    /* A theme can put the title beside its content. Then there is one column here, with the picture above the words. */
+    ubc-stage > .join-both { position: relative; grid-template: minmax(38vh, 1fr) / repeat(auto-fit, minmax(min(100%, 38vw), 1fr)); gap: 2vh 5vw; padding-block-end: 12vh }
+    ubc-stage > .join-count[slot="title"] { margin-block-end: 1.5vh }
+    ubc-stage > .join-both::before { position: absolute; inset: 0 calc(50% + 2.5vw) auto 0 }
+    ubc-stage > .join-both > svg { contain: size; aspect-ratio: 1; inline-size: auto; max-inline-size: 100%; block-size: calc(100% - 2vh); margin: 2vh 0 0 }
+    ubc-stage > .join-both > .join-words { padding-block-start: 2vh }
+    ubc-stage > .join-both .join-note { position: absolute; inset: calc(100% - 10.5vh) 0 auto; margin: 0 }
+    ubc-stage > .join-both .join-address { font-size: clamp(24px, min(5vw, 10vh) + 2 * (var(--ubc-stage-size, var(--ubc-text-m)) + 1px - var(--ubc-text-stage) / 1.6), 24px + 40 * (var(--ubc-stage-size, var(--ubc-text-m)) - 24px)) }
+    ubc-stage > .join-both .join-code { font-size: clamp(6vw, min(13vw, 24vh) + 8 * (var(--ubc-stage-size, var(--ubc-text-m)) + 1px - var(--ubc-text-stage) / 1.6), 6vw + 40 * (var(--ubc-stage-size, var(--ubc-text-m)) - 24px)) }
+  }
+  /* join: the end of the page before the activity */
+  /* join: the code during a question */
+  /* In a small window the parts are one below the other. */
+  ubc-stage > .join:is([slot="aside"], [slot="side"]) { display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; inline-size: 100% }
+  ubc-stage > .join:is([slot="aside"], [slot="side"]) > svg { flex: none; inline-size: min(100%, 14rem); aspect-ratio: 1 }
+  ubc-stage > .join:is([slot="aside"], [slot="side"]) > p { max-inline-size: 100%; margin: 0; text-wrap: balance }
+  ubc-stage > .join:is([slot="aside"], [slot="side"]) .join-address { font-size: 1.25em; font-weight: var(--ubc-heading-weight, 800); letter-spacing: -0.02em; line-height: 1.05 }
+  ubc-stage > .join:is([slot="aside"], [slot="side"]) .join-code { margin: 0; line-height: 1 }
+
+  /* join-line, the default: a band. As behind the title of a stage, a shadow reaches the edges of the window and makes nothing scroll. */
+  ubc-stage > .join[slot="aside"]:not(.join-corner) { position: relative; isolation: isolate; padding-block-start: 1.25rem; color: var(--ubc-join-line-text, light-dark(var(--ubc-color-page), var(--ubc-color-text))) }
+  ubc-stage > .join[slot="aside"]:not(.join-corner)::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-block-start: 2px solid transparent; /* forced colours show this line in place of the band */
+    background: var(--ubc-join-line-background, light-dark(var(--ubc-color-text), var(--ubc-color-surface))) border-box;
+    box-shadow: 0 0 0 100vmax var(--ubc-join-line-background, light-dark(var(--ubc-color-text), var(--ubc-color-surface)));
+    clip-path: inset(0 -100vmax -100vmax);
+    print-color-adjust: exact; /* paper keeps the band, so its light words stay readable */
+  }
+
+  @media (width >= 48rem) and (height >= 30rem) {
+    ubc-stage > .join-corner[slot="aside"] { display: grid; grid-template: auto auto / auto 1fr; align-items: start; gap: 0.1em 1.6vw; font-size: max(24px, 4.4vh) }
+    ubc-stage > .join-corner[slot="aside"] > svg { grid-row: span 2; inline-size: 20vh; margin-inline-start: -1vh }
+    ubc-stage > .join-corner[slot="aside"] > svg + p { align-self: end }
+
+    /* An address that does not fit beside the code goes to a second line. */
+    ubc-stage > .join[slot="aside"]:not(.join-corner) { flex-direction: row; align-items: center; justify-content: var(--ubc-stage-aside-align, space-between); gap: 3vw; padding-block-start: 1.6vh; font-size: max(24px, min(1.8vw, 3vh)) }
+    ubc-stage > .join[slot="aside"]:not(.join-corner) > svg { order: 1; inline-size: 15vh }
+    ubc-stage > .join[slot="aside"]:not(.join-corner) > p { display: flex; align-items: baseline; gap: 0.5em; white-space: nowrap }
+    ubc-stage > .join[slot="aside"]:not(.join-corner) > p:has(.join-code) { flex: none }
+    ubc-stage > .join[slot="aside"]:not(.join-corner) .join-address { padding-block: 0.27em 0.12em; font-size: max(28px, min(8vh, 6.2vw - 3vh)); white-space: normal }
+    ubc-stage > .join[slot="aside"]:not(.join-corner) .join-code { padding-block-end: 0.12em; font-size: max(32px, min(12vh, 8.8vw - 4.2vh)) } /* the spaces put both on one line */
+    /* More squares in the picture mean a longer address. The three sizes here are the short ones. */
+    ubc-stage > .join[slot="aside"]:not(.join-corner):has(> svg:not([viewBox="0 0 29 29"], [viewBox="0 0 33 33"], [viewBox="0 0 37 37"])) .join-address { font-size: max(28px, min(5.4vh, 2.8vw)) }
+    ubc-stage > .join[slot="aside"]:not(.join-corner):has(> svg:not([viewBox="0 0 29 29"], [viewBox="0 0 33 33"], [viewBox="0 0 37 37"])) .join-code { font-size: max(32px, min(7.6vh, 4vw)) }
+
+    /* join-side: a column. The picture shrinks to 15vw before the stage says that the side is full. Then it goes, and the words stay.
+       Six ordinary letters fit at the least size of the words. When there is room for larger words, the code grows 40 times as fast. */
+    ubc-stage > .join[slot="side"] { block-size: 100cqh; gap: 0.5em }
+    ubc-stage > .join[slot="side"] > svg { flex: 0 1 100cqi; grid-area: 1 / 2 / 3; inline-size: var(--_picture, auto); min-block-size: 15vw }
+    ubc-stage > .join[slot="side"] .join-address { display: block; font-size: var(--_address, clamp(24px, 24px + 40 * (1em - 24px), 12cqi)); letter-spacing: -0.03em }
+    ubc-stage > .join[slot="side"] .join-code { display: block; font-size: var(--_code, clamp(20cqi, 20cqi + 40 * (1em - 24px), 31cqi)); font-weight: var(--ubc-heading-weight, 800); letter-spacing: 0.04em }
+    /* Below a clock the column is wide and low, so the picture stands beside the words. The sizes are values of the block, for
+       WebKit: when the state of the stage changes, it gives the rules in @container to the block, and not to what is in it. */
+    @container (aspect-ratio > 0.8) {
+      ubc-stage > .join[slot="side"] { display: grid; grid-template: auto 1fr / 1fr 15vw; column-gap: 1vw; --_picture: 15vw; --_address: max(24px, 1.7vw); --_code: clamp(2.6vw, 2.6vw + 40 * (1em - 24px), 4vw) }
+    }
+    ubc-stage:state(side-full) > .join[slot="side"] { display: flex; --_address: initial; --_code: 15cqi }
+    ubc-stage:state(side-full) > .join[slot="side"] > svg { display: none }
+  }
+  /* join: the end of the code during a question */
+  /* join: the phone */
+  /* <main class="join-large">: one very large box for the code, in the middle of the screen. On a laptop it is a narrow
+     column. With join-in it is the screen after joining, in the colours of the header of ubc-app. */
+  body:has(> .join-large) { padding: 0 }
+  .join-large { display: flex; flex-direction: column; justify-content: center; min-block-size: 100dvh; padding-block: var(--ubc-space-4); padding-inline: max(min(1.25rem, 6vw), (100% - 32rem) / 2) }
+  .join-large > form { container-type: inline-size } /* the letters in the box follow its width */
+  .join-large h1 { max-inline-size: none; font-size: 2.5rem }
+  .join-large h1 > label { font-weight: inherit }
+  .join-large .join-wrong { color: var(--ubc-color-bad); font-weight: 600 }
+  /* Six of the widest letter fit the box: 6.6 times the size of a letter is less than the width of the form. */
+  .join-large input { max-inline-size: none; min-block-size: 8rem; padding-inline: 0.08em 0 /* as wide as the space after the last letter */; font-size: min(6rem, max(14.2cqi, 1.25rem)); font-weight: var(--ubc-heading-weight, 800); letter-spacing: 0.08em; text-align: center; text-transform: uppercase }
+  /* size="4" says that the code has 4 letters, and then they are larger. 4.5 times their size is less than the width of the form.
+     `maxlength` is more, so that a code with spaces is not cut. */
+  .join-large input[size="4"] { font-size: min(6rem, max(21cqi, 1.25rem)) }
+  .join-large button { inline-size: 100%; min-block-size: 3.5rem; margin: 0; font-size: 1.125rem }
+  /* The body covers what is past the page. The page has the colour too, for an app that colours its body itself. */
+  body:has(> .join-in), .join-in { background: var(--ubc-header-background, light-dark(var(--ubc-color-text), var(--ubc-color-surface))) }
+  .join-in { color: var(--ubc-header-text, light-dark(var(--ubc-color-page), var(--ubc-color-text))) }
+  .join-in h1 { font-size: min(19vw, 6rem); line-height: 0.95 }
+  .join-in p { font-size: 1.375rem }
+  .join-in a { color: inherit }
+  .join-in p > a { display: inline-flex; align-items: center; min-block-size: 2.75rem }
+  .join-in :focus-visible { outline-color: var(--ubc-header-text, light-dark(var(--ubc-color-page), var(--ubc-color-text))) }
+  /* Paper leaves out the background, and light words would be lost. */
+  @media print { body:has(> .join-in), .join-in { background: none } .join-in { color: var(--ubc-color-text) } }
+  /* join: the end of the phone */
 
   /* ubc-cards: a list that the server writes looks like the cards that the script draws. */
   ubc-cards, ubc-message { margin-block-end: var(--ubc-space-4) }

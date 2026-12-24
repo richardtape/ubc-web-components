@@ -13,7 +13,7 @@ app.use('/ui', express.static(assetsDir))
 | Need | Element |
 |---|---|
 | Phone, laptop | `ubc-app`; many pages: `layout="side"` |
-| Projector | `ubc-stage` |
+| Projector; join code | `ubc-stage` |
 | Counts | `ubc-chart`: `rows` = `[{label, count}]` |
 | What people wrote | `ubc-cards`: `items` = `[{id, text, by, lang, hidden}]`. Projector: newest 8 |
 | Records | `ubc-table` around a `<table>`. No links in cells: `columns`, `rows` |

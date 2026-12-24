@@ -232,7 +232,8 @@ test.describe('the files', () => {
     /** What an app does not need, and why. */
     const leftOut: Record<string, string> = { 'ubc-refit': 'The elements send it to ubc-stage. An app does not listen for it.' }
     /** The data of another element, or ordinary HTML, in a section that shows it. */
-    const ofAnother: Record<string, string[]> = { 'ubc-stage': ['rows', 'label', 'count'], 'ubc-choice': ['details'] }
+    const joinClasses = [...read('src/theme.css').matchAll(/\.(join[\w-]*)/g)].map(([, name]) => name!)
+    const ofAnother: Record<string, string[]> = { 'ubc-stage': ['rows', 'label', 'count', 'svg', 'div', 'main', 'joinCode', 'address', 'ubc-web-components', ...joinClasses], 'ubc-choice': ['details'] }
     const tags = elements().map(({ tagName }) => tagName)
     for (const element of coreElements()) {
       const { tagName } = element
