@@ -10,6 +10,7 @@ import { elementsOf, nameOf, namedValues, type ElementDoc, type Manifest } from 
 import { faultsOfExtras, faultsOfSkill, notNamed, notThere, sectionsOf } from './guides.ts'
 import { axe, listen, settle, sideways, visit } from './pages.ts'
 import { spacing } from './look.ts'
+import { extrasReady } from './open.ts'
 
 const root = join(import.meta.dirname, '..')
 const read = (file: string) => readFileSync(join(root, file), 'utf8')
@@ -39,7 +40,7 @@ test.describe('the files', () => {
 
   test('custom-elements.json and docs/ are what `npm run docs` makes now', async () => {
     const built = await build()
-    const old = [...built].filter(([path, text]) => !existsSync(join(root, path)) || read(path) !== text).map(([path]) => path)
+    const old = [...built].filter(([path, text]) => !existsSync(join(root, path)) || !readFileSync(join(root, path)).equals(Buffer.from(text))).map(([path]) => path)
     expect(old, 'run `npm run docs`').toEqual([])
     const all = find('docs/**/*').filter((path) => /\.\w+$/.test(path))
     expect(all.filter((path) => !built.has(path)), 'nothing makes these').toEqual([])
@@ -63,7 +64,8 @@ test.describe('the files', () => {
       // Each attribute and its property point to each other.
       expect(members.filter((member) => member.attribute).map(({ name, attribute }) => [attribute, name]), `${tagName}: settings`).toEqual(attributes.map(({ name, fieldName }) => [name, fieldName]))
       expect(events.map(({ name }) => name).sort(), `${tagName}: events`).toEqual([...new Set([...source.matchAll(/\.send(?:<.*?>)?\('([a-z]+-\w+)'/g)].map((match) => match[1]!))].sort())
-      for (const { name } of events) expect(name.split('-')[0], `${name}: an event has the prefix of its element`).toBe(tagName.split('-')[0])
+      // An element of anyone can tell the stage that its room changed.
+      for (const { name } of events) if (name !== 'ubc-refit') expect(name.split('-')[0], `${name}: an event has the prefix of its element`).toBe(tagName.split('-')[0])
     }
   })
 
@@ -159,7 +161,7 @@ test.describe('the files', () => {
     for (const path of all) {
       const html = read(path)
       expect(html, path).not.toContain('"/ui/')
-      const loaded = [...html.matchAll(/<(?:link|script|iframe)\b[^>]*?\s(?:href|src)="([^"]*)"/g), ...(path.endsWith('themes/index.html') ? html.matchAll(/<a\b[^>]*?\shref="([^"]*)"/g) : [])]
+      const loaded = [...html.matchAll(/<(?:link|script|iframe|img)\b[^>]*?\s(?:href|src)="([^"]*)"/g), ...(path.endsWith('themes/index.html') ? html.matchAll(/<a\b[^>]*?\shref="([^"]*)"/g) : [])]
       expect(loaded.length, path).toBeGreaterThan(0)
       for (const [, address] of loaded) expect(existsSync(join(root, new URL(address!, `http://x/${path}`).pathname)), `${path} → ${address}`).toBe(true)
     }
@@ -370,6 +372,13 @@ const showAll = async (page: Page) => {
   await page.evaluate(() => { for (const frame of document.querySelectorAll('iframe')) frame.loading = 'eager' })
   await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('iframe')].every((frame) =>
     frame.contentDocument?.readyState === 'complete' && frame.contentWindow!.location.href !== 'about:blank'))).toBe(true)
+  // WebKit gives no frame to an example that is off the screen, so an extra in it draws when a person comes there.
+  for (const frame of page.mainFrame().childFrames()) {
+    if (!(await extrasReady(frame))) continue
+    await (await frame.frameElement()).scrollIntoViewIfNeeded()
+    await settle(frame)
+  }
+  await page.evaluate(() => scrollTo(0, 0))
   await settle(page)
 }
 
