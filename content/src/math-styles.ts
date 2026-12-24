@@ -21,7 +21,7 @@ const declarations = [
   ...sides.flatMap((side) => each(`border-${side}`, '0.06em solid, 0.06em dashed, 0.15em double')),
   ...each('border', '1px solid, 0.0667em solid'),
   ...each('position', 'relative, absolute'), 'right:0', 'bottom:0', 'left:0.1em',
-  ...each('width', '100%, 90%, 50%'), 'height:1em', 'display:flex', 'justify-content:center',
+  ...each('width', '100%, 90%, 50%'), 'display:flex', 'justify-content:center',
   ...each('math-depth', '0, 2'), 'text-align:left', 'transform:scaleX(-1)',
   ...each('font-weight', 'bold, normal'), 'font-style:italic', "font-family:Cambria, 'Times New Roman', serif",
 ]
@@ -78,7 +78,6 @@ menclose, .tml-cancelto, .ubc-m-ink { -webkit-print-color-adjust: exact; print-c
   .tml-vec { transform: scale(0.75) }
   .tml-ff-narrow { width: 0 }
   .tml-ff-nudge-left { margin-left: -0.2em }
-  munder.ubc-m-height-1em { margin-bottom: 0.6em }
   .tml-ff-squash mtd { display: block; height: 0 }
   mtd, mtable.tml-small mtd { padding-top: 0; padding-bottom: 0 }
   mtable.tml-jot > mtr > mtd { padding-top: 0.2ex; padding-bottom: 0.2ex }
@@ -103,6 +102,9 @@ menclose, .tml-cancelto, .ubc-m-ink { -webkit-print-color-adjust: exact; print-c
 // WebKit puts an accent too high, and too far to the left. It begins `\mathclap` in the middle.
 `@supports (-webkit-backdrop-filter: blur(1px)) {
   .ubc-m-justify-content-center > * { transform: translateX(-50%) }
+` +
+// Its line of a small fraction is thinner than a pixel of an ordinary screen, and then it draws none: a over b, and no line.
+`  @media (resolution < 1.5dppx) { mfrac { font-size: max(1em, 15px) } }
   .tml-wbk-acc { transform: translate(0, 0.431em) }
   .tml-wbk-sml { transform: translate(0.07em, 0) }
   .tml-wbk-sml-acc { transform: translate(0.07em, 0.431em) }
