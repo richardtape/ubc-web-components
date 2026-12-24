@@ -74,8 +74,11 @@ The coordinator decided this on 2026-12-23, because Rich chose a layout for `ubc
 - At a large end, the clock's part grows to the left. A join code below it keeps its size and its place, because people may be scanning it.
 - Tests: only `side`, only `timer`, and both, at 1024 × 768 and 1920 × 1080, with a long question and with a chart of eight bars. Nothing is under 24 px.
 
-## Size
-**At most 4,450 bytes, with the side of the stage in it, and all three looks.** The coordinator agreed to this on 2026-12-23, after the behaviour and the first look were measured: 3,642 bytes. The build now takes the comments and line ends out of the elements' styles, which gives the whole script about 1,300 bytes back.
+## Its own file
+**Rich decided on 2026-12-23 that the timer is not in `ubc.js`.** It is an extra, `dist/timer.js`. The core loads it by itself when a page has a `<ubc-timer>`, from its own folder. An app writes nothing more than before. The side of the stage stays in the core, because it is a part of `ubc-stage`.
+- `timer.js` may have 8,000 bytes, with its own copy of the base.
+- It arrives a moment after the core. Until then the words inside the timer show. **The page must not jump when the timer draws**, on a stage above all. If the file cannot load, the words with the end still stand.
+- What an app set in `time` before that is kept.
 
 ## Steps
 Each is test first, and one commit.
