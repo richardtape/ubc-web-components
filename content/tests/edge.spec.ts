@@ -192,7 +192,7 @@ test.describe('on an ordinary screen', () => {
     /** The fractions with no line, and how many fractions there are. */
     const look = async () => {
       await page.evaluate(() => document.fonts.load('17px "STIX Two Math"').then(() => new Promise((done) => setTimeout(done, 100))))
-      const shot = (await page.screenshot()).toString('base64')
+      const shot = (await page.screenshot({ fullPage: true })).toString('base64')
       return page.evaluate(async (shot) => {
         const image = new Image()
         image.src = `data:image/png;base64,${shot}`
