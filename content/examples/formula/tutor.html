@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- Made by scripts/examples.ts from source/tutor.html. Do not edit it. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ask about this week, Statistics 1</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <link rel="stylesheet" href="/ui/content/content.css">
+  <script type="module" src="/ui/ubc.js"></script>
+  <script type="module" src="/ui/content/content.js"></script>
+</head>
+<body>
+  <ubc-app name="Statistics 1" person="Ada Lee">
+    <h1>Ask about this week</h1>
+    <h2>Your question</h2>
+    <p>Why do we divide by <ubc-formula>n - 1</ubc-formula> and not by <ubc-formula>n</ubc-formula>?</p>
+    <h2>Answer</h2>
+    <div id="answer" data-formulas="lines">
+      <p>Because the sample mean <ubc-formula>\bar{x}</ubc-formula> sits in the middle of your own sample. Your values are closer to <ubc-formula>\bar{x}</ubc-formula> than to the true mean <ubc-formula>\mu</ubc-formula>. So the sum of squares is a little too small.</p>
+      <ubc-formula block>\sum_{i=1}^{n} (x_i - \bar{x})^2 \le \sum_{i=1}^{n} (x_i - \mu)^2</ubc-formula>
+      <p>On average it is too small by exactly one variance, <ubc-formula>\sigma^2</ubc-formula>:</p>
+      <ubc-formula block>\operatorname{E}\!\left[ \sum_{i=1}^{n} (x_i - \bar{x})^2 \right] = (n - 1)\,\sigma^2</ubc-formula>
+      <p>When you divide by <ubc-formula>n - 1</ubc-formula>, the average of</p>
+    </div>
+    <p><small>The answer is still arriving.</small></p>
+  </ubc-app>
+</body>
+</html>

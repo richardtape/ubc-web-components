@@ -3,8 +3,10 @@
 import { UbcElement, define } from '../../src/base.ts'
 import type { Draw, Kind, makeDraw, Renderer } from './draw.ts'
 import { Place } from './numbers.ts'
-import { faultOfLook, lookOf, numberOf } from './settings.ts'
+import { faultOfLook, faultOfMoleculeLook, isOn, lookOf, moleculeLookOf, numberOf } from './settings.ts'
 import { blocks, mathsFont, shadowStyles } from './styles.ts'
+
+type Options = NonNullable<Parameters<Draw>[2]>
 
 /** The build writes the names of the files here: draw.ts, each renderer, and the maths font. They stand beside content.js, wherever an app serves them. */
 declare const DRAW: string
@@ -163,6 +165,7 @@ abstract class UbcDrawing extends UbcElement {
       this.#key = ''
       this.#last++
       this.#show(false)
+      this.#openList(this)
       this.#watch(this)
       const shown = numberOf(this.querySelector('.ubc-number')?.lastChild?.textContent)
       this.#place.drawn(shown, shown === numberOf(this.getAttribute('number')))
@@ -178,6 +181,7 @@ abstract class UbcDrawing extends UbcElement {
       name: this.getAttribute('name') ?? '', describe: this.getAttribute('describe') ?? '',
       block: kind === 'formula' && this.isOn('block'), brief: kind !== 'formula' && (this.isOn('brief') || this.#isHeld()),
       number: kind === 'formula' ? this.getAttribute('number') ?? '' : '',
+      ...this.settings(),
     }
     const key = JSON.stringify([source, options])
     // The number of the attribute counts now. The one of a \tag comes with the drawing.
@@ -185,6 +189,7 @@ abstract class UbcDrawing extends UbcElement {
     if (written) this.#place.set(written, true)
     if (key === this.#key) {
       if (!written && this.#done === this.#last) this.#place.set(this.#place.number, false)
+      this.#openList(this.#drawn) // the look can be new
       return this.#dress(kind, this.#drawn) // it can be in another document now
     }
     this.#key = key
@@ -278,14 +283,37 @@ abstract class UbcDrawing extends UbcElement {
     return !!holder
   }
 
+  /** The settings that only this kind has. */
+  protected settings(): Options { return {} }
+
+  /** The list in words, and how we left it. */
+  #list: { part: HTMLDetailsElement; left: boolean } | undefined
+  /** What the reader did with it. That stays for the next drawings, until the author writes another `open`. */
+  #choice: boolean | undefined
+  #written: string | null = null
+
+  /** Opens or closes the list in `root`. First counts the reader, then `open`, and then the look, which opens a short list. */
+  #openList(root: Element): void {
+    const written = this.getAttribute('open')
+    if (this.#list && this.#list.part.open !== this.#list.left) this.#choice = this.#list.part.open
+    if (written !== this.#written) this.#choice = undefined
+    this.#written = written
+    const part = root.querySelector<HTMLDetailsElement>('.ubc-words')
+    if (!part) return void (this.#list = undefined)
+    const isShort = part.matches('.ubc-short')
+    // A list of the server that we see for the first time. When it is not as the server left it, a reader used it before the script ran.
+    if (root === this && part !== this.#list?.part && part.open !== (written !== null ? isOn(written) : isShort && moleculeLookOf(this.getAttribute('look')) === 'beside'))
+      this.#choice = part.open
+    part.open = this.#choice ?? (written !== null ? isOn(written) : isShort && getComputedStyle(part).getPropertyValue('--_ubc-mol-open').trim() === '1')
+    this.#list = { part, left: part.open }
+  }
+
   /** `html` is what `draw` made, and `notAllowed` looked at it. No other HTML ever comes here. */
   #put(html: string): void {
     const parsed = new DOMParser().parseFromString(html, 'text/html')
-    const before = this.#drawn.querySelector('details')
     const focused = this.shadowRoot.activeElement?.matches('summary') ? 'summary' : this.shadowRoot.activeElement?.matches('.ubc-scroll') ? '.ubc-scroll' : ''
     this.#drawn.replaceChildren(...parsed.body.childNodes)
-    const after = this.#drawn.querySelector('details')
-    if (before && after) after.open = before.open
+    this.#openList(this.#drawn)
     if (!focused) return
     if (focused === '.ubc-scroll') this.#watch(this.#drawn)
     this.#drawn.querySelector<HTMLElement>(focused)?.focus({ preventScroll: true })
@@ -359,8 +387,15 @@ export class UbcFormula extends UbcDrawing {
  * A molecule, written in SMILES.
  * @element ubc-molecule
  * @attr {string} name - What a person calls it. Every molecule needs one.
- * @attr {string} describe - What the drawing means, in words.
+ * @attr {string} describe - What the drawing means, in words. A screen reader always says it, also when `caption` leaves it out. So do not write the answer of a question in it.
  * @attr {boolean} brief - It has no list to open: for a label, a button or a projector.
+ * @attr {string} look - Write `figure`, `board` or `beside`. With no look, it has the one of `data-molecules` around it, or `figure`. When only `data-molecules` changes, the list in words opens or closes at the next change of the molecule.
+ * @attr {string} mark - The atoms with a band around them, such as `2-4 7`. The numbers are those of the list in words.
+ * @attr {boolean} hydrogens - It draws every hydrogen.
+ * @attr {boolean} stereo - It writes (R), (S), (E) and (Z), on the drawing and in the words. They can be the answer to a question.
+ * @attr {boolean} colors - Oxygen, nitrogen and other elements have a colour. The letters stay.
+ * @attr {string} caption - What people see beside the drawing: any of `name formula describe`, or `none`. It is all three, and `none` with `brief`.
+ * @attr {string} open - The list in words starts open. Write `open="false"` to keep it closed in `beside`.
  * @fires {CustomEvent<{ ok: boolean, message?: string }>} ubc-drawn - The drawing is there, or the message for a wrong source.
  * @fires {CustomEvent<null>} ubc-refit - It needs more or less space than before. `<ubc-stage>` uses this.
  * @slot - The SMILES as text, or what `molecule()` made on the server.
@@ -368,9 +403,40 @@ export class UbcFormula extends UbcDrawing {
 export class UbcMolecule extends UbcDrawing {
   static tag = 'ubc-molecule'
   static kind = 'molecule' as const
-  static observedAttributes = ['name', 'describe', 'brief']
-  static switches = ['brief']
+  static observedAttributes = ['name', 'describe', 'brief', 'look', 'mark', 'hydrogens', 'stereo', 'colors', 'caption', 'open']
+  static switches = ['brief', 'hydrogens', 'stereo', 'colors']
   static styles = shadowStyles(blocks.molecule)
+  #look: string | undefined
+
+  /** `false` is not the same as nothing: it keeps the list closed in `beside`. So this property writes it. */
+  get open(): boolean | null {
+    const value = this.getAttribute('open')
+    return value === null ? null : isOn(value)
+  }
+  set open(value: unknown) {
+    if (value == null) this.removeAttribute('open')
+    else if (this.open !== isOn(value)) this.setAttribute('open', isOn(value) ? '' : 'false')
+  }
+
+  protected override settings(): Options {
+    return {
+      mark: this.getAttribute('mark') ?? '', caption: this.getAttribute('caption') ?? '',
+      hydrogens: this.isOn('hydrogens'), stereo: this.isOn('stereo'), colors: this.isOn('colors'),
+      ...(this.open !== null && { open: this.open }),
+    }
+  }
+
+  /** A look is only for the styles, so a new one draws nothing again. */
+  protected override render(): void {
+    const written = this.getAttribute('look')
+    const look = moleculeLookOf(written)
+    const fault = faultOfMoleculeLook(written)
+    if (fault) this.warn(fault)
+    if (look && look !== written) this.setAttribute('look', look)
+    super.render()
+    if (this.#look !== undefined && this.#look !== look) this.send('ubc-refit', null)
+    this.#look = look
+  }
 }
 
 /**

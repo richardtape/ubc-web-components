@@ -1,0 +1,21 @@
+<!doctype html>
+<!-- Made by scripts/examples.ts from source/wrong.html. Do not edit it. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wrong LaTeX, Statistics 1</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <link rel="stylesheet" href="/ui/content/content.css">
+  <script type="module" src="/ui/ubc.js"></script>
+  <script type="module" src="/ui/content/content.js"></script>
+</head>
+<body>
+  <ubc-app name="Statistics 1">
+    <h1>Two mistakes in the LaTeX</h1>
+    <p>The standard error is <ubc-formula><span class="ubc-problem"><span lang="en">We could not read this maths:</span> <code class="ubc-source" dir="ltr">\frac{s}{\sqrt{n}</code></span></ubc-formula>, and it becomes smaller when the sample grows.</p>
+    <ubc-formula block number="2.5" id="equation-2.5" data-ubc-id="equation-2.5"><span class="ubc-equation"><span class="ubc-number"><span class="ubc-word" lang="en">Equation </span>2.5</span><span class="ubc-problem"><span lang="en"><strong>We could not read this maths.</strong> A { has no closing }. Here is what was written:</span> <code class="ubc-source ubc-alone" dir="ltr">\bar{x} \pm t^{*} \frac{s}{\sqrt{n}</code></span></span></ubc-formula>
+    <p>See <a href="#equation-2.5">equation 2.5</a>.</p>
+  </ubc-app>
+</body>
+</html>

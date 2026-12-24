@@ -1,0 +1,178 @@
+<h1>Molecules</h1>
+<p class="lead">The element <code>ubc-molecule</code> draws a molecule from SMILES. SMILES is a line of text that says which atoms join. The page shows the drawing, its name and formula, and a list of the same facts in words.</p>
+<p>Molecules need a second package, <code>ubc-web-components-content</code>. It is not on npm yet. <a href="#serve">Install and serve</a> says what to do.</p>
+<p><strong>No chemist has checked these drawings yet.</strong> <a href="#limits">What is not tested</a> has the rest.</p>
+
+<h2 id="not">When not to use it</h2>
+<ul>
+<li>Do not use it for a reaction. Write that with <code>\ce{…}</code> in <a href="formula.html#chemistry">ubc-formula</a>.</li>
+<li>Do not use it for a formula in a sentence, such as H<sub>2</sub>O. Write that in HTML with <code>&lt;sub&gt;</code>.</li>
+<li>Do not use it to let a student draw a molecule, or press an atom. It only shows molecules.</li>
+<li>Do not use it for a protein or a shape in three dimensions. A molecule has at most 150 atoms.</li>
+</ul>
+
+<h2 id="serve">Install and serve</h2>
+<p>The package is not on npm yet, so <code>npm</code> cannot install it by its name. Its source is in the folder <code>content/</code> of the repository.</p>
+<ol>
+<li>In a copy of the repository, run <code>npm ci</code>.</li>
+<li>Run <code>node content/scripts/build.ts</code>. It makes the folder <code>content/dist/</code>.</li>
+<li>Serve the core at <code>/ui</code>, and this package at <code>/ui/content</code>. This is for an Express server.</li>
+</ol>
+<!-- part molecule/server.js | const app | '/ui/content' -->
+<ol start="4">
+<li>Put these lines in the <code>head</code> of each page that has a molecule.</li>
+</ol>
+<!-- part molecule/smallest.html | <link | /ui/content/content.js -->
+<p>Always load <code>content.css</code>. Without it, a drawing has no styles, and words for a screen reader show on the page.</p>
+
+<h2 id="smallest">The smallest example</h2>
+<p>Write SMILES in the element, and always write <code>name</code>. A screen reader says the name in place of the drawing.</p>
+<!-- part molecule/smallest.html | <ubc-molecule | </ubc-molecule> -->
+<!-- live molecule/smallest.html wide | One molecule -->
+<p>Never put it in a <code>&lt;p&gt;</code>. The browser ends the paragraph there, and the drawing loses its styles. Use a <code>&lt;div&gt;</code>, a <code>&lt;figure&gt;</code>, an <code>&lt;li&gt;</code> or a <code>&lt;label&gt;</code>.</p>
+<p>Do not write SMILES from memory, and do not let a model write them alone. Copy them from a database, such as PubChem. A wrong SMILES can draw a real molecule that is not yours.</p>
+
+<h2 id="draw">Where the molecule is drawn</h2>
+<p>Draw on the server when the server has the text. The page then shows the molecule without a script.</p>
+<ul>
+<li><code>await molecule(smiles, options)</code> gives the HTML of one molecule. The options have the names of the <a href="#attributes">attributes</a>, and <code>name</code> is required.</li>
+<li><code>await drawIn(html)</code> draws each <code>ubc-molecule</code> in a text. It draws <code>ubc-formula</code> too, and changes nothing else.</li>
+</ul>
+<p>Always write <code>await</code>. Put the HTML in the page as it is. Do not escape it.</p>
+<!-- part molecule/server.js | // Always write | const reading -->
+<p>Draw in the browser only for text that arrives later, such as the answer of a tutor. The browser then loads a script of about 340 KB, one time.</p>
+<!-- code molecule/arrives.js -->
+
+<h2 id="looks">The three looks</h2>
+<p>A look changes the lines, the size, and where the words stand. The molecule stays the same. The default is <code>figure</code>.</p>
+<ubc-table><table aria-labelledby="looks">
+<thead><tr><th scope="col">Look</th><th scope="col">What it is</th><th scope="col">In a <code>ubc-choice</code></th><th scope="col">Use it for</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>figure</code></th><td>Thin lines, with the name below. All molecules have one scale, so a large one looks larger.</td><td>Two in a row</td><td>Readings, long quizzes, pages with many molecules</td></tr>
+<tr><th scope="row"><code>board</code></th><td>Bold lines in the middle of a quiet ground, with the name above.</td><td>Four in a row, and two on a phone</td><td>A projector, one key molecule, comparing four</td></tr>
+<tr><th scope="row"><code>beside</code></th><td>The words stand beside the drawing, and below it when there is no room. The list of a molecule with fewer than 12 atoms is open.</td><td>One in a row</td><td>Teaching how to read a structure</td></tr>
+</tbody>
+</table></ubc-table>
+<p>Choose a look for one molecule with the attribute <code>look</code>. Choose a look for a page, or a part of it, with <code>data-molecules</code> on any element around the molecules. The nearest one wins.</p>
+<!-- part molecule/looks.html | <section data-molecules="beside"> | <section data-molecules="beside"> -->
+<!-- live molecule/looks.html wide | One molecule in the three looks -->
+<!-- live molecule/reading.html wide | A reading -->
+<p>On a projector, write <code>brief</code>. The drawing then takes the free room of the <a href="ubc-stage.html">stage</a>.</p>
+<!-- live molecule/projector.html stage | A projector page -->
+
+<h2 id="choices">Molecules in a question</h2>
+<p>Put a molecule in each <code>&lt;label&gt;</code> of a <a href="ubc-choice.html">ubc-choice</a>. You add no class and no styles.</p>
+<ul>
+<li>Write <code>brief</code>. Without it, the label holds a list to open, and a press on that list is not an answer.</li>
+<li>Write a letter in <code>&lt;b&gt;</code> before the molecule. Then people can talk about “B”.</li>
+<li>Write <code>data-molecules</code> on the <code>ubc-choice</code> to change the look of all choices.</li>
+</ul>
+<!-- part molecule/choices.html | name="ketone" value="b" | name="ketone" value="b" -->
+<!-- live molecule/choices.html phone | Molecules in the choices of a quiz -->
+<!-- live molecule/marked.html phone | After the answer is marked -->
+
+<h2 id="secret">Keep an answer secret</h2>
+<p>The element shows many facts by itself, and each one can be the answer of your question. Before you send the page, look at each of these:</p>
+<ubc-table><table aria-labelledby="secret">
+<thead><tr><th scope="col">What tells it</th><th scope="col">When it gives the answer</th><th scope="col">What to do</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>name</code></th><td>“Which of these is acetone?”</td><td>Write <code>name="Molecule B"</code>. A screen reader says the name, also when nobody sees it.</td></tr>
+<tr><th scope="row">The formula</th><td>“What is the formula?”</td><td>Write <code>caption="name"</code>, or <code>brief</code>.</td></tr>
+<tr><th scope="row">The list in words</th><td>“How many hydrogens does it have?”</td><td>Write <code>brief</code> and <code>describe</code>. Without <code>describe</code>, a screen reader still gets the list.</td></tr>
+<tr><th scope="row"><code>stereo</code></th><td>“Is this (R) or (S)?”</td><td>Leave it out. The drawing still has its wedges.</td></tr>
+<tr><th scope="row"><code>mark</code></th><td>“Which group makes it an acid?”</td><td>Leave it out, and show it after the answer.</td></tr>
+<tr><th scope="row"><code>describe</code></th><td>“What is the marked group called?”</td><td>Say what the drawing shows: “a double bond to an oxygen”, not “a ketone”.</td></tr>
+<tr><th scope="row">The SMILES</th><td>A student can search for it</td><td>Draw on the server. Then the SMILES is not in the page, unless it has a mistake.</td></tr>
+</tbody>
+</table></ubc-table>
+<p>Give the same facts to each person. When <code>describe</code> takes the place of the list, it must say all that the drawing shows and the question needs.</p>
+<!-- part molecule/question.html | name="The molecule of question 2" | name="The molecule of question 2" -->
+<!-- live molecule/question.html phone | A marked group, and a formula that stays secret -->
+<p>Keep the right answer itself on the server. <a href="ubc-choice.html#secret">ubc-choice</a> says why.</p>
+
+<h2 id="settings">The settings</h2>
+<!-- live molecule/settings.html wide | Each setting -->
+<h3 id="mark">Mark a part</h3>
+<p>Write <code>mark</code> with the numbers of the atoms. <code>mark="2-4 7"</code> puts a band around atoms 2, 3, 4 and 7. The list says “marked” beside each of them.</p>
+<ul>
+<li>The numbers are those of the list in words. Open <em>Read as text</em> under the drawing to see them.</li>
+<li>They follow the SMILES from left to right. Count each atom, and not the hydrogens inside a bracket.</li>
+<li>In <code>CC(=O)Oc1ccccc1C(=O)O</code>, atoms 2, 3 and 4 are <code>C(=O)O</code>, the first group with two oxygens.</li>
+<li>When you write the same molecule with another SMILES, the numbers change.</li>
+</ul>
+<!-- part molecule/question.html | mark="2-4" | mark="2-4" -->
+<h3 id="stereo">(R), (S), (E) and (Z)</h3>
+<p>The drawing always has its wedges and its dashed bonds, and the list names them. Write <code>stereo</code> to add the letters too, on the drawing and in the list. They are off, because they can be the answer of a question.</p>
+<h3 id="colors">Colours</h3>
+<p>With <code>colors</code>, oxygen, nitrogen and other elements have a colour. The letters stay, so nobody needs the colour.</p>
+<h3 id="caption">What people see beside it</h3>
+<p>Write any of <code>name</code>, <code>formula</code> and <code>describe</code> in <code>caption</code>, with a space between them, or <code>none</code>. Without it, all three show. With <code>brief</code>, none of them shows.</p>
+<!-- part molecule/projector.html | <ubc-molecule | </ubc-molecule> -->
+<p>A <code>caption</code> only changes what people see. A screen reader still gets the <code>name</code> and <code>describe</code>.</p>
+
+<h2 id="describe">For people who cannot see it</h2>
+<ul>
+<li>The list names each atom, its hydrogens, its charge and the atoms that it joins. A program makes it from the SMILES, and the page says so.</li>
+<li>Write <code>describe</code> to say what matters in the drawing. Everybody sees it, unless you write <code>brief</code> or <code>caption</code>.</li>
+<li>With <code>brief</code>, a screen reader gets <code>describe</code>. Without <code>describe</code>, it gets the whole list, which is long in a choice.</li>
+</ul>
+
+<h2 id="wrong">Wrong SMILES</h2>
+<p>The reader sees one sentence with a reason, and then what was written. The rest of the page stays as it is. The event <code>ubc-drawn</code> then has <code>ok: false</code>, and the reason in <code>message</code>.</p>
+<p>An atom with too many bonds is not a mistake of the form. So the drawing shows, and a sentence under it says which atom is not usual. With <code>brief</code>, only the console says it, because it could give an answer away.</p>
+<!-- live molecule/wrong.html wide | Two mistakes, and a carbon with five bonds -->
+
+<h2 id="reference">Reference</h2>
+<h3 id="attributes">Attributes</h3>
+<p>For an attribute that is on or off, write the name alone.</p>
+<ubc-table><table aria-labelledby="attributes">
+<thead><tr><th scope="col">Name</th><th scope="col">Value</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>name</code></th><td>text</td><td>What a person calls it. Every molecule needs one.</td></tr>
+<tr><th scope="row"><code>describe</code></th><td>text</td><td>What the drawing means, in words.</td></tr>
+<tr><th scope="row"><code>brief</code></th><td>on or off</td><td>There is no list to open, and no caption. It is for a label, a button or a projector.</td></tr>
+<tr><th scope="row"><code>look</code></th><td><code>figure</code>, <code>board</code> or <code>beside</code></td><td>With no look, it has the one of <code>data-molecules</code> around it, or <code>figure</code>.</td></tr>
+<tr><th scope="row"><code>mark</code></th><td>numbers, such as <code>2-4 7</code></td><td>Puts a band around these atoms.</td></tr>
+<tr><th scope="row"><code>hydrogens</code></th><td>on or off</td><td>Draws every hydrogen.</td></tr>
+<tr><th scope="row"><code>stereo</code></th><td>on or off</td><td>Writes (R), (S), (E) and (Z).</td></tr>
+<tr><th scope="row"><code>colors</code></th><td>on or off</td><td>Gives elements such as oxygen a colour.</td></tr>
+<tr><th scope="row"><code>caption</code></th><td>any of <code>name formula describe</code>, or <code>none</code></td><td>What people see beside the drawing. The default is all three, and <code>none</code> with <code>brief</code>.</td></tr>
+<tr><th scope="row"><code>open</code></th><td>on, or <code>open="false"</code></td><td>The list in words starts open. <code>open="false"</code> keeps it closed in <code>beside</code>.</td></tr>
+</tbody>
+</table></ubc-table>
+<h3 id="properties">Property</h3>
+<p><code>source</code> is the SMILES as text. Set it in a script, and the element draws again. It is empty when the server made the drawing.</p>
+<h3 id="events">Events</h3>
+<p>Each event bubbles. Its data is in <code>event.detail</code>.</p>
+<ubc-table><table aria-labelledby="events">
+<thead><tr><th scope="col">Name</th><th scope="col">Data</th><th scope="col">When it happens</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>ubc-drawn</code></th><td><code>{ ok, message }</code></td><td>The browser drew the molecule, or the message for a wrong source. A drawing of the server sends none.</td></tr>
+<tr><th scope="row"><code>ubc-refit</code></th><td><code>null</code></td><td>It needs more or less space than before. <a href="ubc-stage.html">ubc-stage</a> uses this.</td></tr>
+</tbody>
+</table></ubc-table>
+<h3 id="values">Named values</h3>
+<p>Set them in your own stylesheet, on <code>:root</code> or on any element around the molecules. Without a change, each one follows the look and the colours of the page.</p>
+<ubc-table><table aria-labelledby="values">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-molecule-size</code></th><td>The length of one bond. The whole drawing follows it.</td></tr>
+<tr><th scope="row"><code>--ubc-molecule-line</code></th><td>The colour of the bonds</td></tr>
+<tr><th scope="row"><code>--ubc-molecule-line-width</code></th><td>The thickness of the bonds</td></tr>
+<tr><th scope="row"><code>--ubc-molecule-label</code></th><td>The colour of the letters</td></tr>
+<tr><th scope="row"><code>--ubc-molecule-ground</code></th><td>The colour behind the drawing</td></tr>
+<tr><th scope="row"><code>--ubc-molecule-mark</code></th><td>The colour of the band around marked atoms</td></tr>
+<tr><th scope="row"><code>--ubc-molecule-mark-edge</code></th><td>The colour of the edge of that band</td></tr>
+</tbody>
+</table></ubc-table>
+<p>When you change a colour, keep the letters at 4.5 to 1 against what is behind them, and the lines at 3 to 1.</p>
+
+<h2 id="limits">Limits, and what is not tested</h2>
+<ul>
+<li>No chemist has looked at the drawings yet. <a href="examples/molecule/for-a-chemist.html">Ten drawings for a chemist</a> asks for a yes or no on each one.</li>
+<li>No person has tried them with a real screen reader yet, and nobody has seen them on a real projector.</li>
+<li>A SMILES has at most 300 characters, and a molecule at most 150 atoms.</li>
+<li>It does not draw reactions, a circle in benzene, or groups written as CH<sub>3</sub>.</li>
+<li>It does not know a name. <code>aspirin</code> in place of SMILES is a mistake.</li>
+<li>Without <code>await</code>, the page shows <code>[object Promise]</code>. When you escape the result, the page shows HTML as text.</li>
+</ul>

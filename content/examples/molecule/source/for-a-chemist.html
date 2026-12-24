@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ten drawings for a chemist to check</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <link rel="stylesheet" href="/ui/content/content.css">
+  <script type="module" src="/ui/ubc.js"></script>
+  <script type="module" src="/ui/content/content.js"></script>
+  <link rel="stylesheet" href="for-a-chemist.css">
+</head>
+<body>
+  <ubc-app name="Drawings to check">
+    <h1>Ten drawings for a chemist to check</h1>
+    <p>A computer made each drawing and each list from the SMILES. No chemist has checked them yet. Please look at each one, and say whether a student can trust it.</p>
+    <ol>
+      <li>Look at the drawing. Check the bonds, the letters, the hydrogens, the charges, and the wedges.</li>
+      <li>Read the list in words. Check that it says the same as the drawing.</li>
+      <li>Choose yes or no. When it is no, say what is wrong.</li>
+      <li>Print this page, or save it as a PDF. Then give it to the person who asked you.</li>
+      <li>On a phone, you can send a message in its place: the number of each molecule, yes or no, and what is wrong.</li>
+    </ol>
+    <p>This page sends and keeps nothing. When you close it, your answers are gone.</p>
+
+    <section aria-labelledby="molecule-1">
+      <h2 id="molecule-1">1. Sodium acetate</h2>
+      <p>A salt. It has two parts, and a charge on each.</p>
+      <ubc-molecule name="Sodium acetate" stereo open>CC(=O)[O-].[Na+]</ubc-molecule>
+      <dl>
+        <dt>SMILES</dt><dd><code>CC(=O)[O-].[Na+]</code></dd>
+        <dt>Formula that we expect</dt><dd>C<sub>2</sub>H<sub>3</sub>NaO<sub>2</sub></dd>
+        <dt>Letters that we expect</dt><dd>None</dd>
+      </dl>
+      <ubc-choice name="right-1">
+        <fieldset>
+          <legend>Are the drawing and the list of Sodium acetate right?</legend>
+          <label><input type="radio" name="right-1" value="yes"> Yes</label>
+          <label><input type="radio" name="right-1" value="no"> No</label>
+        </fieldset>
+      </ubc-choice>
+      <ubc-writing name="wrong-1">
+        <label>What is wrong with Sodium acetate? <textarea name="wrong-1"></textarea></label>
+      </ubc-writing>
+    </section>
+
+    <section aria-labelledby="molecule-2">
+      <h2 id="molecule-2">2. Morphine</h2>
+      <p>Five joined rings, and one of them makes a bridge.</p>
+      <ubc-molecule name="Morphine" stereo open>CN1CC[C@]23[C@@H]4[C@H]1CC5=C2C(=C(C=C5)O)O[C@H]3[C@H](C=C4)O</ubc-molecule>
+      <dl>
+        <dt>SMILES</dt><dd><code>CN1CC[C@]23[C@@H]4[C@H]1CC5=C2C(=C(C=C5)O)O[C@H]3[C@H](C=C4)O</code></dd>
+        <dt>Formula that we expect</dt><dd>C<sub>17</sub>H<sub>19</sub>NO<sub>3</sub></dd>
+        <dt>Letters that we expect</dt><dd>4R, 4aR, 7S, 7aR, 12bS</dd>
+      </dl>
+      <ubc-choice name="right-2">
+        <fieldset>
+          <legend>Are the drawing and the list of Morphine right?</legend>
+          <label><input type="radio" name="right-2" value="yes"> Yes</label>
+          <label><input type="radio" name="right-2" value="no"> No</label>
+        </fieldset>
+      </ubc-choice>
+      <ubc-writing name="wrong-2">
+        <label>What is wrong with Morphine? <textarea name="wrong-2"></textarea></label>
+      </ubc-writing>
+    </section>
+
+    <section aria-labelledby="molecule-3">
+      <h2 id="molecule-3">3. L-Alanine</h2>
+      <p>One centre, drawn with no charges.</p>
+      <ubc-molecule name="L-Alanine" stereo open>C[C@H](N)C(=O)O</ubc-molecule>
+      <dl>
+        <dt>SMILES</dt><dd><code>C[C@H](N)C(=O)O</code></dd>
+        <dt>Formula that we expect</dt><dd>C<sub>3</sub>H<sub>7</sub>NO<sub>2</sub></dd>
+        <dt>Letters that we expect</dt><dd>S</dd>
+      </dl>
+      <ubc-choice name="right-3">
+        <fieldset>
+          <legend>Are the drawing and the list of L-Alanine right?</legend>
+          <label><input type="radio" name="right-3" value="yes"> Yes</label>
+          <label><input type="radio" name="right-3" value="no"> No</label>
+        </fieldset>
+      </ubc-choice>
+      <ubc-writing name="wrong-3">
+        <label>What is wrong with L-Alanine? <textarea name="wrong-3"></textarea></label>
+      </ubc-writing>
+    </section>
+
+    <section aria-labelledby="molecule-4">
+      <h2 id="molecule-4">4. (R)-Carvone</h2>
+      <p>One centre, in a ring.</p>
+      <ubc-molecule name="(R)-Carvone" stereo open>CC1=CC[C@H](CC1=O)C(C)=C</ubc-molecule>
+      <dl>
+        <dt>SMILES</dt><dd><code>CC1=CC[C@H](CC1=O)C(C)=C</code></dd>
+        <dt>Formula that we expect</dt><dd>C<sub>10</sub>H<sub>14</sub>O</dd>
+        <dt>Letters that we expect</dt><dd>R</dd>
+      </dl>
+      <ubc-choice name="right-4">
+        <fieldset>
+          <legend>Are the drawing and the list of (R)-Carvone right?</legend>
+          <label><input type="radio" name="right-4" value="yes"> Yes</label>
+          <label><input type="radio" name="right-4" value="no"> No</label>
+        </fieldset>
+      </ubc-choice>
+      <ubc-writing name="wrong-4">
+        <label>What is wrong with (R)-Carvone? <textarea name="wrong-4"></textarea></label>
+      </ubc-writing>
+    </section>
+
+    <section aria-labelledby="molecule-5">
+      <h2 id="molecule-5">5. (E)-Cinnamaldehyde</h2>
+      <p>A double bond with its parts on opposite sides.</p>
+      <ubc-molecule name="(E)-Cinnamaldehyde" stereo open>O=C/C=C/c1ccccc1</ubc-molecule>
+      <dl>
+        <dt>SMILES</dt><dd><code>O=C/C=C/c1ccccc1</code></dd>
+        <dt>Formula that we expect</dt><dd>C<sub>9</sub>H<sub>8</sub>O</dd>
+        <dt>Letters that we expect</dt><dd>E</dd>
+      </dl>
+      <ubc-choice name="right-5">
+        <fieldset>
+          <legend>Are the drawing and the list of (E)-Cinnamaldehyde right?</legend>
+          <label><input type="radio" name="right-5" value="yes"> Yes</label>
+          <label><input type="radio" name="right-5" value="no"> No</label>
+        </fieldset>
+      </ubc-choice>
+      <ubc-writing name="wrong-5">
+        <label>What is wrong with (E)-Cinnamaldehyde? <textarea name="wrong-5"></textarea></label>
+      </ubc-writing>
+    </section>
+
+    <section aria-labelledby="molecule-6">
+      <h2 id="molecule-6">6. Oleic acid</h2>
+      <p>A long chain, and a double bond with its parts on the same side.</p>
+      <ubc-molecule name="Oleic acid" stereo open>CCCCCCCC/C=C\CCCCCCCC(=O)O</ubc-molecule>
+      <dl>
+        <dt>SMILES</dt><dd><code>CCCCCCCC/C=C\CCCCCCCC(=O)O</code></dd>
+        <dt>Formula that we expect</dt><dd>C<sub>18</sub>H<sub>34</sub>O<sub>2</sub></dd>
+        <dt>Letters that we expect</dt><dd>Z</dd>
+      </dl>
+      <ubc-choice name="right-6">
+        <fieldset>
+          <legend>Are the drawing and the list of Oleic acid right?</legend>
+          <label><input type="radio" name="right-6" value="yes"> Yes</label>
+          <label><input type="radio" name="right-6" value="no"> No</label>
+        </fieldset>
+      </ubc-choice>
+      <ubc-writing name="wrong-6">
+        <label>What is wrong with Oleic acid? <textarea name="wrong-6"></textarea></label>
+      </ubc-writing>
+    </section>
+
+    <section aria-labelledby="molecule-7">
+      <h2 id="molecule-7">7. Acetylcholine</h2>
+      <p>A nitrogen with four bonds and a charge. The other ion is not there.</p>
+      <ubc-molecule name="Acetylcholine" stereo open>CC(=O)OCC[N+](C)(C)C</ubc-molecule>
+      <dl>
+        <dt>SMILES</dt><dd><code>CC(=O)OCC[N+](C)(C)C</code></dd>
+        <dt>Formula that we expect</dt><dd>C<sub>7</sub>H<sub>16</sub>NO<sub>2</sub><sup>+</sup></dd>
+        <dt>Letters that we expect</dt><dd>None</dd>
+      </dl>
+      <ubc-choice name="right-7">
+        <fieldset>
+          <legend>Are the drawing and the list of Acetylcholine right?</legend>
+          <label><input type="radio" name="right-7" value="yes"> Yes</label>
+          <label><input type="radio" name="right-7" value="no"> No</label>
+        </fieldset>
+      </ubc-choice>
+      <ubc-writing name="wrong-7">
+        <label>What is wrong with Acetylcholine? <textarea name="wrong-7"></textarea></label>
+      </ubc-writing>
+    </section>
+
+    <section aria-labelledby="molecule-8">
+      <h2 id="molecule-8">8. (1R,4R)-Camphor</h2>
+      <p>A ring with a bridge.</p>
+      <ubc-molecule name="(1R,4R)-Camphor" stereo open>C[C@@]12CC[C@@H](C1(C)C)CC2=O</ubc-molecule>
+      <dl>
+        <dt>SMILES</dt><dd><code>C[C@@]12CC[C@@H](C1(C)C)CC2=O</code></dd>
+        <dt>Formula that we expect</dt><dd>C<sub>10</sub>H<sub>16</sub>O</dd>
+        <dt>Letters that we expect</dt><dd>1R, 4R</dd>
+      </dl>
+      <ubc-choice name="right-8">
+        <fieldset>
+          <legend>Are the drawing and the list of (1R,4R)-Camphor right?</legend>
+          <label><input type="radio" name="right-8" value="yes"> Yes</label>
+          <label><input type="radio" name="right-8" value="no"> No</label>
+        </fieldset>
+      </ubc-choice>
+      <ubc-writing name="wrong-8">
+        <label>What is wrong with (1R,4R)-Camphor? <textarea name="wrong-8"></textarea></label>
+      </ubc-writing>
+    </section>
+
+    <section aria-labelledby="molecule-9">
+      <h2 id="molecule-9">9. Cholesterol</h2>
+      <p>Four joined rings and eight centres.</p>
+      <ubc-molecule name="Cholesterol" stereo open>C[C@H](CCCC(C)C)[C@H]1CC[C@@H]2[C@@]1(CC[C@H]3[C@H]2CC=C4[C@@]3(CC[C@@H](C4)O)C)C</ubc-molecule>
+      <dl>
+        <dt>SMILES</dt><dd><code>C[C@H](CCCC(C)C)[C@H]1CC[C@@H]2[C@@]1(CC[C@H]3[C@H]2CC=C4[C@@]3(CC[C@@H](C4)O)C)C</code></dd>
+        <dt>Formula that we expect</dt><dd>C<sub>27</sub>H<sub>46</sub>O</dd>
+        <dt>Letters that we expect</dt><dd>3S, 8S, 9S, 10R, 13R, 14S, 17R, 20R</dd>
+      </dl>
+      <ubc-choice name="right-9">
+        <fieldset>
+          <legend>Are the drawing and the list of Cholesterol right?</legend>
+          <label><input type="radio" name="right-9" value="yes"> Yes</label>
+          <label><input type="radio" name="right-9" value="no"> No</label>
+        </fieldset>
+      </ubc-choice>
+      <ubc-writing name="wrong-9">
+        <label>What is wrong with Cholesterol? <textarea name="wrong-9"></textarea></label>
+      </ubc-writing>
+    </section>
+
+    <section aria-labelledby="molecule-10">
+      <h2 id="molecule-10">10. Zidovudine</h2>
+      <p>An azide, two rings and three centres.</p>
+      <ubc-molecule name="Zidovudine" stereo open>CC1=CN(C(=O)NC1=O)[C@H]2C[C@@H]([C@H](O2)CO)N=[N+]=[N-]</ubc-molecule>
+      <dl>
+        <dt>SMILES</dt><dd><code>CC1=CN(C(=O)NC1=O)[C@H]2C[C@@H]([C@H](O2)CO)N=[N+]=[N-]</code></dd>
+        <dt>Formula that we expect</dt><dd>C<sub>10</sub>H<sub>13</sub>N<sub>5</sub>O<sub>4</sub></dd>
+        <dt>Letters that we expect</dt><dd>2R, 4S, 5S</dd>
+      </dl>
+      <ubc-choice name="right-10">
+        <fieldset>
+          <legend>Are the drawing and the list of Zidovudine right?</legend>
+          <label><input type="radio" name="right-10" value="yes"> Yes</label>
+          <label><input type="radio" name="right-10" value="no"> No</label>
+        </fieldset>
+      </ubc-choice>
+      <ubc-writing name="wrong-10">
+        <label>What is wrong with Zidovudine? <textarea name="wrong-10"></textarea></label>
+      </ubc-writing>
+    </section>
+  </ubc-app>
+</body>
+</html>
