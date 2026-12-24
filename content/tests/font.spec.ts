@@ -165,3 +165,32 @@ test('content.js is small and holds no rule for maths, and the font has its lice
   expect(readFileSync(new URL('content.css', dist), 'utf8')).toContain(`url("${font}")`)
   expect(readFileSync(new URL('stix-two-math-OFL.txt', dist), 'utf8')).toContain('SIL OPEN FONT LICENSE Version 1.1')
 })
+
+test('the prime of a derivative is easy to see: tall, and beside the top of the letter', async ({ page }) => {
+  await open(page, '<ubc-formula><math><msup><mi>f</mi><mo class="tml-prime" lspace="0em" rspace="0em">′</mo></msup><mo>(</mo><mi>x</mi><mo>)</mo></math></ubc-formula>')
+  await page.evaluate(() => {
+    const sheet = new CSSStyleSheet()
+    // The letter is blue and the prime is red, so their ink can be measured. `ss04` is the rule of math-styles.ts.
+    sheet.replaceSync('main { background: white; padding: 40px } math { font-size: 100px; color: white } mi:first-child { color: blue } .tml-prime { color: red; font-feature-settings: "ss04" }')
+    document.adoptedStyleSheets = [sheet]
+  })
+  await expect.poll(() => faces(page)).toEqual(['loaded'])
+  const picture = [...await page.locator('main').screenshot()]
+  const { letter, prime } = await page.evaluate(async (picture) => {
+    const image = await createImageBitmap(new Blob([new Uint8Array(picture)]))
+    const context = new OffscreenCanvas(image.width, image.height).getContext('2d')!
+    context.drawImage(image, 0, 0)
+    const { data } = context.getImageData(0, 0, image.width, image.height)
+    const rows = (isInk: (red: number, blue: number) => boolean) => {
+      const found = Array.from({ length: image.height }, (_, y) => y).filter((y) => {
+        for (let x = 0; x < image.width; x++) if (isInk(data[(y * image.width + x) * 4]!, data[(y * image.width + x) * 4 + 2]!)) return true
+        return false
+      })
+      return { top: found[0]!, bottom: found.at(-1)!, height: found.length }
+    }
+    return { letter: rows((red, blue) => blue - red > 128), prime: rows((red, blue) => red - blue > 128) }
+  }, picture)
+  // It is 0.33 in Firefox and 0.41 in the others. In the font of @fontsource it is 0.23, and higher up.
+  expect(prime.height / letter.height).toBeGreaterThan(0.28)
+  expect((prime.bottom - letter.top) / letter.height).toBeGreaterThan(0.15)
+})
