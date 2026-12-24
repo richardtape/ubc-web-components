@@ -14,6 +14,8 @@ export const kinds: readonly Kind[] = ['formula', 'molecule', 'diagram']
 export const limits: Readonly<Record<Kind, number>> = { formula: 2000, molecule: 300, diagram: 10_000 }
 /** The most tags that a drawing can have. A short source can make many, and a browser needs a time for each. */
 export const mostParts: Readonly<Record<Kind, number>> = { formula: 5000, molecule: 5000, diagram: 10_000 }
+/** The largest width and height of an `svg` in em: a drawing in em grows with the text of the page. 1250em is 20,000 px. Maths has no `svg`. */
+export const mostEm: Readonly<Record<Kind, number>> = { formula: 0, molecule: 200, diagram: 1250 }
 /** The most characters of a name, and of an author's words about a drawing. */
 export const longestName = 200
 export const longestWords = 2000
@@ -195,7 +197,7 @@ const reachOf = (values: Map<string, string>) => [...values].filter(([each]) => 
   .flatMap(([, value]) => value.match(/(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?/gi) ?? []).reduce((sum, each) => sum + Number(each), 0)
 
 /** What is wrong with the values of a shape: what is slow to draw, or makes a page very tall. */
-function faultOfShape(name: string, values: Map<string, string>): string | undefined {
+function faultOfShape(name: string, values: Map<string, string>, kind?: Kind): string | undefined {
   const of = (each: string) => values.get(each) ?? ''
   for (const [each, value] of values) {
     if (/^(?:fill|stroke|id|class)$/.test(each)) continue
@@ -205,9 +207,11 @@ function faultOfShape(name: string, values: Map<string, string>): string | undef
   const [, , wide = 1, tall = 1] = values.has('viewBox') ? of('viewBox').trim().split(/[ ,]+/).map(Number) : []
   if (values.has('viewBox') && !(of('viewBox').trim().split(/[ ,]+/).length === 4 && wide > 0 && tall > 0)) return 'a wrong viewBox'
   if (name !== 'svg') return
-  for (const each of ['width', 'height']) if (!/^(?:\d+(?:\.\d+)?(?:px)?|100%|)$/.test(of(each)) || parseFloat(of(each)) > 20_000) return `the ${each} of svg`
+  for (const each of ['width', 'height']) {
+    if (!/^(?:\d+(?:\.\d+)?(?:px|em)?|100%|)$/.test(of(each)) || parseFloat(of(each)) > (of(each).endsWith('em') ? (kind ? mostEm[kind] : 0) : 20_000)) return `the ${each} of svg`
+  }
   // A browser takes the height from the width and the viewBox.
-  if (values.has('viewBox') && ((of('width').includes('%') ? 1000 : parseFloat(of('width')) || 1000) * tall) / wide > 20_000) return 'a drawing that is too tall'
+  if (values.has('viewBox') && ((of('width').includes('%') ? 1000 : parseFloat(of('width')) * (of('width').endsWith('em') ? 16 : 1) || 1000) * tall) / wide > 20_000) return 'a drawing that is too tall'
   return
 }
 
@@ -279,6 +283,10 @@ export function inspect(text: string, kind?: Kind, isPiece = false): { faults: s
       if (values.has(each)) faults.add(`the attribute ${each} twice`)
       values.set(each, value)
       const isOurs = !drawing && name !== 'br' && (each === 'lang' ? /^[\w-]*$/.test(value) : each === 'dir' ? /^(?:ltr|auto)$/.test(value)
+        // The number of a box or a message, in the list of a diagram.
+        : name === 'li' && each === 'value' ? /^\d{1,4}$/.test(value)
+        // Only `draw` decides that a list starts open.
+        : name === 'details' && each === 'open' ? !isPiece && value === ''
         // `draw` gives a drawing its name. Nothing else has a role or a name for a screen reader.
         : !isPiece && name === 'div' && values.get('class') === 'ubc-drawing' && (each === 'aria-label' || (each === 'role' && value === 'img')))
       if (each === 'aria-label') checkWords(value, true)
@@ -300,7 +308,7 @@ export function inspect(text: string, kind?: Kind, isPiece = false): { faults: s
     if (/^(?:mfrac|mroot)$/.test(name)) own.fractions++
     if (/^(?:mphantom|annotation|title|desc|defs|marker)$/.test(name)) own.isHidden = true
     if (drawing?.tags === svg) {
-      const fault = faultOfShape(name, values)
+      const fault = faultOfShape(name, values, kind)
       if (fault) faults.add(fault)
       if (name === 'marker') {
         if (inside.name !== 'defs' || open.at(-2)!.name !== 'svg') faults.add('a marker in a wrong place')

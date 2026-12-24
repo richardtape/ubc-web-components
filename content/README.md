@@ -56,14 +56,14 @@ There are two walls. The styles cut everything that a drawing paints outside its
 
 **HTML in the list of words, and around maths**
 - Tags: `b bdi br code dd details div dl dt em h3 h4 h5 h6 i li ol p small span strong sub summary sup ul`. Each stands only where HTML allows it: an `li` in a list, no `p` in a `p`, no `div` in an `li`. Maths has only `span` around `math`.
-- Attributes: `class`, `lang`, and `dir` with `ltr` or `auto`. Only `draw` writes `role`, `aria-label` and `ubc-drawing`.
+- Attributes: `class`, `lang`, and `dir` with `ltr` or `auto`. An `li` can have a `value` with one to four digits. Only `draw` writes `role`, `aria-label`, `ubc-drawing`, and `open=""` on a `details`.
 - `draw` looks at your drawing alone and at your words alone, so each closes every tag that it opens.
 
 **SVG** (molecules and diagrams)
 - Tags: `circle defs desc ellipse g line marker path polygon polyline rect svg text title tspan`.
 - The `svg` itself has only `xmlns`, `viewBox`, `width`, `height`, `preserveAspectRatio`, `fill` and `class`. Put a `<g>` inside it for everything else, such as `transform` or `stroke`.
 - Other attributes: the place, the size and the paint of a shape. The list is `ofSvg`.
-- `width` and `height` of `svg` are numbers up to 20,000, or `100%`. The drawing is at most 20,000 px tall.
+- `width` and `height` of `svg` are numbers up to 20,000, or `100%`, or a size in `em`: up to 200em for a molecule, and 1250em for a diagram. A drawing in `em` grows with the text of the page. The drawing is at most 20,000 px tall.
 - A `marker` stands in a `defs` directly in the `svg`. `marker-start`, `marker-mid` and `marker-end` stand on `path`, `line` and `polyline`, not on a group, and not in a marker. The length of all markers times their uses is at most a million characters.
 - One number in `x`, `y`, `dx` and `dy`. Numbers have at most five digits before the point. `stroke-dasharray` has only plain numbers, together at least 1, and not on `text` or in a marker. Very long lines with short dashes are refused. At most 200 groups have `opacity`.
 
@@ -75,7 +75,7 @@ There are two walls. The styles cut everything that a drawing paints outside its
 | `<use>`, `<symbol>` | The shape again |
 | `<foreignObject>` | `<text>` and `<tspan>` |
 | `<clipPath>`, `<mask>`, `<pattern>`, `<filter>`, a gradient | A plain shape with one colour |
-| `12em`, `1e2` as a size of `svg` | A number of pixels |
+| `1e2`, `12rem` as a size of `svg` | A plain number, or a size in `em` |
 | `oklch()` | A named value, `color-mix()` or a hex colour |
 | `<table>` in the words | A list |
 
