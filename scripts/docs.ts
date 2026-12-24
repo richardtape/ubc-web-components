@@ -5,6 +5,7 @@
 //   <!-- code whole/server.js -->                              the code of one file of examples/
 //   <!-- part app/smallest.html | <link | <script -->        some lines of a file: from the first text to the last. Four texts give two parts.
 //   <!-- values shared -->                                     the named values of one layer
+//   <!-- values --ubc-join- -->                                the named values that begin with these words, when there are any
 //   <!-- elements -->                                          the list of the elements
 // pages/GUIDE.md is the guide for AI agents, and pages/EXTRAS.md is the one for the extras. They take only `part`, and EXTRAS.md takes
 // <!-- extras -->, the list of them. Change them there, and not in the files that this makes.
@@ -184,7 +185,9 @@ const page = (file: string, title: string, content: string, elements: ElementDoc
 <ul>
 ${link('index.html', 'Start')}
 ${link('app.html', 'A whole app')}
+${link('join.html', 'Join code')}
 ${link('look.html', 'The look')}
+${link('times.html', 'Times to book')}
 ${link('themes.html', 'Your own colours')}
 ${link('accessibility.html', 'Accessibility')}
 ${link('formula.html', 'Maths and chemical equations')}
@@ -220,7 +223,7 @@ export async function build(): Promise<Map<string, string | Buffer>> {
 
   // The examples in docs/ are the same pages, but they find theme.css and ubc.js with no server of their own.
   for (const path of examples) {
-    if (path === 'whole/server.js') continue
+    if (path.endsWith('/server.js')) continue
     const text = read(`examples/${path}`)
     const dist = `${'../'.repeat(path.split('/').length + 1)}dist/`
     const note = text.includes('src="/ui/ubc.js"') ? 'These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js.' : 'This address is for this folder only. In your app, write /ui/theme.css.'
@@ -272,7 +275,10 @@ export async function build(): Promise<Map<string, string | Buffer>> {
       }
       if (what === 'code') return codeOf(path)
       if (what === 'part') return `<pre><code>${escape(linesOf(rest))}</code></pre>`
-      if (what === 'values') return valueTable(path, values.filter(({ layer }) => layer === path))
+      if (what === 'values') {
+        const some = values.filter(({ layer, name }) => layer === path || path.startsWith('--') && name.startsWith(path))
+        return some.length ? valueTable(path.startsWith('--') ? 'look' : path, some) : ''
+      }
       if (what === 'elements') return `<dl class="elements">\n${elements.map(({ tagName }) =>
         `<div><dt><a href="${tagName}.html">${tagName}</a></dt><dd>${leadOf(tagName)}</dd></div>`).join('\n')}\n</dl>`
       throw new Error(`${source}: there is no <!-- ${what} -->`)
