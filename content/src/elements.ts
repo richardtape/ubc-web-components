@@ -26,6 +26,8 @@ abstract class UbcDrawing extends UbcElement {
   #drawn = document.createElement('span')
   /** The source and the settings of the drawing that shows, or that comes next. */
   #key = ''
+  /** The number of the last drawing that began. An older one that ends later does not count, also when its source is the same. */
+  #last = 0
   /** The boxes that can scroll, and what is in them. */
   #sizes = new ResizeObserver(() => this.#checkScroll())
   #boxes: HTMLElement[] = []
@@ -43,6 +45,7 @@ abstract class UbcDrawing extends UbcElement {
   set source(value: string) {
     const text = String(value ?? '')
     if (this.firstElementChild || this.textContent !== text) this.replaceChildren(text)
+    else this.changed() // the same source again can be another try
   }
 
   protected render(): void {
@@ -50,6 +53,7 @@ abstract class UbcDrawing extends UbcElement {
     if (document.readyState === 'loading') return void document.addEventListener('DOMContentLoaded', () => this.changed(), { once: true })
     if (!this.source.trim()) {
       this.#key = ''
+      this.#last++
       this.#show(false)
       this.#watch(this)
       return
@@ -68,8 +72,18 @@ abstract class UbcDrawing extends UbcElement {
     if (key === this.#key) return
     this.#key = key
     this.#slot.classList.toggle('ubc-waiting', !this.#slot.hidden)
-    const { html, ok, message, warnings } = await draw(kind, source, options)
-    if (key !== this.#key) return // a newer source came
+    const number = ++this.#last
+    // An old drawing beside a new source looks like the answer to it. A short wait shows nothing, so nothing jumps.
+    const slow = setTimeout(() => {
+      if (number !== this.#last || this.#drawn.hidden) return
+      this.#slot.classList.add('ubc-waiting')
+      this.#slot.hidden = !(this.#drawn.hidden = true)
+      this.send('ubc-refit', null)
+    }, 300)
+    const { html, ok, message, warnings, isLate } = await draw(kind, source, options)
+    clearTimeout(slow)
+    if (number !== this.#last) return // a newer source came
+    if (isLate) this.#key = '' // so it tries again when it is connected again, or gets its source again
     for (const each of warnings) this.warn(each)
     this.#put(html)
     this.#show(true)
