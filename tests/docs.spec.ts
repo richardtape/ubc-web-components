@@ -167,12 +167,6 @@ test.describe('the files', () => {
     }
   })
 
-  test('the start page links to every other page of docs/ in its own text, so nothing new is only in the menu', () => {
-    const text = read('docs/index.html').split('<article>')[1]!
-    const others = pages.map((path) => path.replace('docs/', '')).filter((path) => path !== 'index.html')
-    expect(others.filter((path) => !text.includes(`href="${path}`))).toEqual([])
-  })
-
   test('docs/ has the drawn examples of content/, with its styles and its font once, and no script of content/', () => {
     const [{ files }] = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: root, encoding: 'utf8' })) as [{ files: { path: string }[] }]
     const inside = files.map(({ path }) => path)
@@ -188,6 +182,12 @@ test.describe('the files', () => {
     for (const path of [...shared, ...copies]) expect(inside, path).toContain(path)
     expect(copies.filter((path) => path.endsWith('.js'))).toEqual([])
     for (const path of copies.filter((each) => each.endsWith('.html'))) expect(read(path), path).not.toMatch(/src="[^"]*content\.js"|<ubc-(?:formula|molecule)\b[^>]*>[^<]/)
+  })
+
+  test('the start page links to every other page of docs/ in its own text, so nothing new is only in the menu', () => {
+    const text = read('docs/index.html').split('<article>')[1]!
+    const others = pages.map((path) => path.replace('docs/', '')).filter((path) => path !== 'index.html')
+    expect(others.filter((path) => !text.includes(`href="${path}`))).toEqual([])
   })
 
   test('the package holds SKILL.md, GUIDE.md, EXTRAS.md and what README.md points to, and nothing that is for us', () => {
