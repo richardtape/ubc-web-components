@@ -74,7 +74,7 @@ export const sources: Record<string, Source> = {
   f --> g@{ shape: brace, label: "Comment" } --> h@{ shape: brace-r, label: "On the right" }
   h --> i@{ shape: braces, label: "Both sides" } --> j@{ shape: bolt, label: "Link" }
   j --> k@{ shape: doc, label: "Document" } --> l@{ shape: delay, label: "Delay" }
-  l --> m@{ shape: das, label: "Direct access" } --> n@{ shape: lin-cyl, label: "Disk" }` },
+  l --> m@{ shape: das, label: "Direct access" } --> n@{ shape: lin-cyl, label: "Disk" }`, warns: [/shows no words/] },
   'new shapes three': { type: 'flowchart', source: `flowchart TD
   a@{ shape: curv-trap, label: "Display" } --> b@{ shape: div-rect, label: "Divided" }
   b --> c@{ shape: tri, label: "Extract" } --> d@{ shape: win-pane, label: "Internal" }
@@ -84,7 +84,7 @@ export const sources: Record<string, Source> = {
   j --> k@{ shape: st-rect, label: "Processes" } --> l@{ shape: flag, label: "Paper tape" }
   l --> m@{ shape: bow-rect, label: "Stored" } --> n@{ shape: cross-circ, label: "s" }
   n --> o@{ shape: tag-doc, label: "Tagged document" } --> p@{ shape: tag-rect, label: "Tagged" }
-  p --> q@{ shape: text, label: "Only words" }` },
+  p --> q@{ shape: text, label: "Only words" }`, warns: [/shows no words/] },
   'every arrow': { type: 'flowchart', source: `flowchart LR
   A --> B
   A --- C

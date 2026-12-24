@@ -189,7 +189,7 @@ function withoutSettings(source: string): { own: string; found: LeftOut[]; title
   for (let tries = 0; tries < 20; tries++) {
     const { frontMatter, directives, diagnostics } = preprocess(own)
     const open = diagnostics.find((each) => /^UNCLOSED_/.test(each.code))
-    if (open) return { mistake: open.code === 'UNCLOSED_DIRECTIVE' ? 'a setting that starts with %%{ has no }%% at its end' : 'the lines after --- have no second ---', line: lineOf(own, open.range.start) }
+    if (open) return { mistake: open.code === 'UNCLOSED_DIRECTIVE' ? 'a setting that starts with %%{ has no }%% at its end' : 'the lines after --- have no second ---', line: lineOf(own, open.code === 'UNCLOSED_DIRECTIVE' ? open.range.start : own.indexOf('---')) }
     const ranges = directives.map((each) => each.range)
     if (directives.length) found.add('settings')
     if (frontMatter) {
