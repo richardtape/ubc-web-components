@@ -1,0 +1,272 @@
+What Mermaid 13.0.0 gives. tests/mermaid-output.ts says why this file is here, and how to approve a change.
+
+stateDiagram-v2
+  [*] --> Open
+  state Open {
+    [*] --> Draft
+    Draft --> Review: hand in
+    state Review {
+      [*] --> First
+      First --> Second
+    }
+  }
+  Open --> Closed: deadline
+  Closed --> [*]
+
+{
+ "direction": "TB",
+ "states": [
+  {
+   "id": "root_start",
+   "ast": "n:[*]start",
+   "kind": "start",
+   "descriptions": [],
+   "classes": [],
+   "styles": []
+  },
+  {
+   "id": "Open",
+   "ast": "s:Open",
+   "kind": "composite",
+   "descriptions": [],
+   "classes": [],
+   "styles": []
+  },
+  {
+   "id": "Open_start",
+   "ast": "n:Open/[*]start",
+   "kind": "start",
+   "descriptions": [],
+   "classes": [],
+   "styles": [],
+   "parent": "Open"
+  },
+  {
+   "id": "Draft",
+   "ast": "n:Draft",
+   "kind": "plain",
+   "descriptions": [],
+   "classes": [],
+   "styles": [],
+   "parent": "Open"
+  },
+  {
+   "id": "Review",
+   "ast": "s:Review",
+   "kind": "composite",
+   "descriptions": [],
+   "classes": [],
+   "styles": [],
+   "parent": "Open"
+  },
+  {
+   "id": "Review_start",
+   "ast": "n:Review/[*]start",
+   "kind": "start",
+   "descriptions": [],
+   "classes": [],
+   "styles": [],
+   "parent": "Review"
+  },
+  {
+   "id": "First",
+   "ast": "n:First",
+   "kind": "plain",
+   "descriptions": [],
+   "classes": [],
+   "styles": [],
+   "parent": "Review"
+  },
+  {
+   "id": "Second",
+   "ast": "n:Second",
+   "kind": "plain",
+   "descriptions": [],
+   "classes": [],
+   "styles": [],
+   "parent": "Review"
+  },
+  {
+   "id": "Closed",
+   "ast": "n:Closed",
+   "kind": "plain",
+   "descriptions": [],
+   "classes": [],
+   "styles": []
+  },
+  {
+   "id": "root_end",
+   "ast": "n:[*]end",
+   "kind": "end",
+   "descriptions": [],
+   "classes": [],
+   "styles": []
+  }
+ ],
+ "regions": [],
+ "transitions": [
+  {
+   "id": "edge0",
+   "ast": "e:[*]start>Open",
+   "from": "root_start",
+   "to": "Open",
+   "label": ""
+  },
+  {
+   "id": "edge1",
+   "ast": "e:Open/[*]start>Draft",
+   "from": "Open_start",
+   "to": "Draft",
+   "label": ""
+  },
+  {
+   "id": "edge2",
+   "ast": "e:Draft>Review",
+   "from": "Draft",
+   "to": "Review",
+   "label": "hand in"
+  },
+  {
+   "id": "edge3",
+   "ast": "e:Review/[*]start>First",
+   "from": "Review_start",
+   "to": "First",
+   "label": ""
+  },
+  {
+   "id": "edge4",
+   "ast": "e:First>Second",
+   "from": "First",
+   "to": "Second",
+   "label": ""
+  },
+  {
+   "id": "edge5",
+   "ast": "e:Open>Closed",
+   "from": "Open",
+   "to": "Closed",
+   "label": "deadline"
+  },
+  {
+   "id": "edge6",
+   "ast": "e:Closed>[*]end",
+   "from": "Closed",
+   "to": "root_end",
+   "label": ""
+  }
+ ],
+ "notes": [],
+ "classes": [],
+ "links": [],
+ "accTitle": "",
+ "accDescr": "",
+ "warnings": []
+}
+
+<svg xmlns="http://www.w3.org/2000/svg" class="mermaid mermaid-state statediagram" viewBox="0 0 232 754" width="100%" role="img" aria-roledescription="stateDiagram" data-mermaid-version="13.0.0" style="max-width:232px;
+--_ff:var(--mermaid-fontFamily,Arimo, Arial, &quot;Liberation Sans&quot;, Helvetica, sans-serif);
+--_fs:var(--mermaid-fontSize,16px);
+--_sw:var(--mermaid-strokeWidth,1px);
+--_sbg:var(--mermaid-stateBkg,var(--_mb));
+--_mb:var(--mermaid-mainBkg,#eeeeee);
+--_nb:var(--mermaid-nodeBorder,#999999);
+--_stx:var(--mermaid-stateLabelColor,var(--_pt));
+--_pt:var(--mermaid-primaryTextColor,#111111);
+--_trc:var(--mermaid-transitionColor,var(--_l));
+--_l:var(--mermaid-lineColor,#666666);
+--_ah:var(--mermaid-arrowheadColor,var(--_l));
+--_ctb:var(--mermaid-compositeTitleBackground,var(--_cvn));
+--_cvn:var(--mermaid-canvasNodeBkg,var(--_mb));
+--_cbg:var(--mermaid-compositeBackground,var(--_cvb));
+--_cvb:var(--mermaid-canvasBkg,var(--_bg));
+--_bg:var(--mermaid-background,#ffffff);
+--_alb:var(--mermaid-altBackground,#f4f4f4);
+--_ctc:var(--mermaid-compositeTitleColor,var(--_stx));
+--_seb:var(--mermaid-stateEdgeLabelBackground,var(--_el));
+--_el:var(--mermaid-edgeLabelBackground,var(--_bg));
+--_tlc:var(--mermaid-transitionLabelColor,var(--_sel));
+--_sel:var(--mermaid-stateEdgeLabelColor,color(from color(from var(--_seb) srgb-linear clamp(0,((0.2126*r + 0.7152*g + 0.0722*b) - 0.175)*1e9,1) 0 0 / 1) srgb calc(1 + -1*r) calc(1 + -1*r) calc(1 + -1*r)))" font-family="var(--_ff)" font-size="var(--_fs)">
+<g class="clusters">
+<g class="statediagram-state statediagram-cluster" data-id="Open" data-ast="s:Open">
+<rect class="outer" x="8" y="72" width="216" height="498.4" rx="5" fill="var(--_ctb)" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<rect class="inner" x="8" y="102.4" width="216" height="468" fill="var(--_cbg)" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<text class="cluster-label" fill="var(--_ctc)" x="116" y="94.48" text-anchor="middle">Open</text>
+</g>
+<g class="statediagram-state statediagram-cluster statediagram-cluster-alt" data-id="Review" data-ast="s:Review">
+<rect class="outer" x="28" y="297.2" width="176" height="253.2" rx="5" fill="var(--_ctb)" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<rect class="inner" x="28" y="327.6" width="176" height="222.8" fill="var(--_alb)" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<text class="cluster-label" fill="var(--_ctc)" x="116" y="319.68" text-anchor="middle">Review</text>
+</g>
+</g>
+<g class="edgePaths" fill="none" stroke="var(--_trc)" stroke-width="var(--_sw)" stroke-linecap="round">
+<g class="transition edge-thickness-normal edge-pattern-solid" data-id="edge0" data-ast="e:[*]start&gt;Open">
+<path d="M116,22L116,65"/>
+<path class="marker" d="M116,72L112,64L120,64Z" fill="var(--_ah)" stroke="none"/>
+</g>
+<g class="transition edge-thickness-normal edge-pattern-solid" data-id="edge1" data-ast="e:Open/[*]start&gt;Draft">
+<path d="M116,136.4L116,179.4"/>
+<path class="marker" d="M116,186.4L112,178.4L120,178.4Z" fill="var(--_ah)" stroke="none"/>
+</g>
+<g class="transition edge-thickness-normal edge-pattern-solid" data-id="edge2" data-ast="e:Draft&gt;Review">
+<path d="M116,220.8L116,290.2"/>
+<path class="marker" d="M116,297.2L112,289.2L120,289.2Z" fill="var(--_ah)" stroke="none"/>
+</g>
+<g class="transition edge-thickness-normal edge-pattern-solid" data-id="edge3" data-ast="e:Review/[*]start&gt;First">
+<path d="M116,361.6L116,404.6"/>
+<path class="marker" d="M116,411.6L112,403.6L120,403.6Z" fill="var(--_ah)" stroke="none"/>
+</g>
+<g class="transition edge-thickness-normal edge-pattern-solid" data-id="edge4" data-ast="e:First&gt;Second">
+<path d="M116,446L116,489"/>
+<path class="marker" d="M116,496L112,488L120,488Z" fill="var(--_ah)" stroke="none"/>
+</g>
+<g class="transition edge-thickness-normal edge-pattern-solid" data-id="edge5" data-ast="e:Open&gt;Closed">
+<path d="M116,570.4L116,639.8"/>
+<path class="marker" d="M116,646.8L112,638.8L120,638.8Z" fill="var(--_ah)" stroke="none"/>
+</g>
+<g class="transition edge-thickness-normal edge-pattern-solid" data-id="edge6" data-ast="e:Closed&gt;[*]end">
+<path d="M116,681.2L116,724.2"/>
+<path class="marker" d="M116,731.2L112,723.2L120,723.2Z" fill="var(--_ah)" stroke="none"/>
+</g>
+</g>
+<g class="edgeLabels">
+<g class="edgeLabel" data-id="edge2">
+<rect x="73.76" y="242.3" width="84.48" height="26.4" rx="6" fill="var(--_seb)" stroke="var(--_trc)" stroke-width="1"/>
+<text fill="var(--_tlc)" x="116" y="260.78" text-anchor="middle">hand in</text>
+</g>
+<g class="edgeLabel" data-id="edge5">
+<rect x="70.08" y="591.9" width="91.84" height="26.4" rx="6" fill="var(--_seb)" stroke="var(--_trc)" stroke-width="1"/>
+<text fill="var(--_tlc)" x="116" y="610.38" text-anchor="middle">deadline</text>
+</g>
+</g>
+<g class="nodes" fill="var(--_stx)">
+<g class="node default" data-id="root_start" data-ast="n:[*]start" transform="translate(116,15)">
+<circle class="state-start" cx="0" cy="0" r="7" fill="var(--_l)" stroke="var(--_l)"/>
+</g>
+<g class="node default" data-id="Open_start" data-ast="n:Open/[*]start" transform="translate(116,129.4)">
+<circle class="state-start" cx="0" cy="0" r="7" fill="var(--_l)" stroke="var(--_l)"/>
+</g>
+<g class="node statediagram-state" data-id="Draft" data-ast="n:Draft" transform="translate(116,203.6)">
+<rect x="-68" y="-17.2" width="136" height="34.4" rx="5" fill="var(--_sbg)" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<text x="0" y="5.28" text-anchor="middle">Draft</text>
+</g>
+<g class="node default" data-id="Review_start" data-ast="n:Review/[*]start" transform="translate(116,354.6)">
+<circle class="state-start" cx="0" cy="0" r="7" fill="var(--_l)" stroke="var(--_l)"/>
+</g>
+<g class="node statediagram-state" data-id="First" data-ast="n:First" transform="translate(116,428.8)">
+<rect x="-68" y="-17.2" width="136" height="34.4" rx="5" fill="var(--_sbg)" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<text x="0" y="5.28" text-anchor="middle">First</text>
+</g>
+<g class="node statediagram-state" data-id="Second" data-ast="n:Second" transform="translate(116,513.2)">
+<rect x="-68" y="-17.2" width="136" height="34.4" rx="5" fill="var(--_sbg)" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<text x="0" y="5.28" text-anchor="middle">Second</text>
+</g>
+<g class="node statediagram-state" data-id="Closed" data-ast="n:Closed" transform="translate(116,664)">
+<rect x="-68" y="-17.2" width="136" height="34.4" rx="5" fill="var(--_sbg)" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<text x="0" y="5.28" text-anchor="middle">Closed</text>
+</g>
+<g class="node default" data-id="root_end" data-ast="n:[*]end" transform="translate(116,738.2)">
+<circle class="state-end" cx="0" cy="0" r="7" fill="var(--_sbg)" stroke="var(--_l)" stroke-width="2"/>
+<circle class="end-state-inner" cx="0" cy="0" r="2.5" fill="var(--_nb)" stroke="var(--_nb)" stroke-width="2"/>
+</g>
+</g>
+</svg>

@@ -55,15 +55,15 @@ There are two walls. The styles cut everything that a drawing paints outside its
 **Names.** Each class and each `id` that you write begins with the prefix of your kind: `ubc-m-` or `tml-` for maths, `ubc-mol-` for a molecule, `ubc-dia-` for a diagram. The other `ubc-` names are of our own parts: `ubc-voice` hides words, and `ubc-problem` looks like our message. Two drawings on a page must not share an `id`, so put something of the drawing in it: `ubc-dia-3f9a-arrow`. `url(#…)` points only to such an `id`.
 
 **HTML in the list of words, and around maths**
-- Tags: `b bdi br code dd details div dl dt em h3 h4 h5 h6 i li ol p small span strong sub summary sup ul`. Each stands only where HTML allows it: an `li` in a list, no `p` in a `p`, no `div` in an `li`. Maths has only `span` around `math`.
-- Attributes: `class`, `lang`, and `dir` with `ltr` or `auto`. Only `draw` writes `role`, `aria-label` and `ubc-drawing`.
+- Tags: `b bdi br code dd details div dl dt em h3 h4 h5 h6 i li ol p small span strong sub summary sup ul`. Each stands only where HTML allows it: an `li` in a list, no `p` in a `p`, no `div` in an `li`. A `details` can hold `h4`, `h5` and `h6`. Maths has only `span` around `math`.
+- Attributes: `class`, `lang`, and `dir` with `ltr` or `auto`. An `li` can have a `value` with one to four digits. Only `draw` writes `role`, `aria-label`, `ubc-drawing`, and `open=""` on a `details`.
 - `draw` looks at your drawing alone and at your words alone, so each closes every tag that it opens.
 
 **SVG** (molecules and diagrams)
 - Tags: `circle defs desc ellipse g line marker path polygon polyline rect svg text title tspan`.
 - The `svg` itself has only `xmlns`, `viewBox`, `width`, `height`, `preserveAspectRatio`, `fill` and `class`. Put a `<g>` inside it for everything else, such as `transform` or `stroke`.
 - Other attributes: the place, the size and the paint of a shape. The list is `ofSvg`.
-- `width` and `height` of `svg` are numbers up to 20,000, or `100%`. The drawing is at most 20,000 px tall.
+- `width` and `height` of `svg` are numbers up to 20,000, or `100%`, or a size in `em`: up to 200em for a molecule, and 1250em for a diagram. A drawing in `em` grows with the text of the page. The drawing is at most 20,000 px tall.
 - A `marker` stands in a `defs` directly in the `svg`. `marker-start`, `marker-mid` and `marker-end` stand on `path`, `line` and `polyline`, not on a group, and not in a marker. The length of all markers times their uses is at most a million characters.
 - One number in `x`, `y`, `dx` and `dy`. Numbers have at most five digits before the point. `stroke-dasharray` has only plain numbers, together at least 1, and not on `text` or in a marker. Very long lines with short dashes are refused. At most 200 groups have `opacity`.
 
@@ -75,7 +75,7 @@ There are two walls. The styles cut everything that a drawing paints outside its
 | `<use>`, `<symbol>` | The shape again |
 | `<foreignObject>` | `<text>` and `<tspan>` |
 | `<clipPath>`, `<mask>`, `<pattern>`, `<filter>`, a gradient | A plain shape with one colour |
-| `12em`, `1e2` as a size of `svg` | A number of pixels |
+| `1e2`, `12rem` as a size of `svg` | A plain number, or a size in `em` |
 | `oklch()` | A named value, `color-mix()` or a hex colour |
 | `<table>` in the words | A list |
 
@@ -110,6 +110,20 @@ A drawing in which nobody sees anything gives "There is nothing to draw."
 - `formula()` knows only its own equation, and `drawIn` only its own text. So the HTML of two calls can have the same `id` twice. In the page, the element takes the second one away. With no script it stays, and a link goes to the first. Give each equation of a page its own number.
 - When the address asks for an equation that the browser draws later, the page goes to it, unless the reader moved. An app that changes the address with `history.pushState` scrolls by itself, because the browser tells nobody.
 - `draw` does not know the look. Only the styles read it.
+
+## How a diagram is made
+
+| File | What it does |
+|---|---|
+| `src/mermaid.ts` | Starts Mermaid. Takes settings, colours, links and pictures out of a source. Says a mistake in our words |
+| `src/mermaid-svg.ts` | Reads the SVG of Mermaid. Gives each colour a role, such as `var(--_dia-box)` |
+| `src/diagram-marks.ts` | Finds a free place for the number of a box, "Here" and "!" |
+| `src/diagram.ts` | Makes up to three drawings, and the classes that show one of them at each width |
+| `src/words.ts` | Writes the list |
+
+- 16 units of a drawing are 1em. The styles must draw words in Arimo, Arial, Liberation Sans or Helvetica at 16 units, because Mermaid measures those.
+- Each line has room for the text spacing of WCAG 1.4.12.
+- **After an update of Mermaid:** run `node content/tests/mermaid-output.ts`, and read what changed in `tests/mermaid-output/`. A colour with no role fails a test.
 
 ## The maths font
 

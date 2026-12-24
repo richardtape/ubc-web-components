@@ -27,8 +27,7 @@ const htmlOf = async (source: string, current = ''): Promise<string> => {
   const words = wordsOf(typeOf(source), model, { current })
   expect(JSON.stringify(model), 'the model is not changed').toBe(before)
   if ('missing' in words) throw new Error(`missing: ${words.missing}`)
-  // Task 1 allows `value` on li. Until that is merged here, it is taken out first.
-  expect(notAllowed(words.html.replace(/<li value="\d{1,4}"/g, '<li'), 'diagram')).toEqual([])
+  expect(notAllowed(words.html, 'diagram')).toEqual([])
   return words.html
 }
 /** The list as lines of plain text: headings with #, and items with their number or -. */

@@ -1,0 +1,361 @@
+What Mermaid 13.0.0 gives. tests/mermaid-output.ts says why this file is here, and how to approve a change.
+
+erDiagram
+  A ||--|| B : "one for one"
+  C |o--o| D : maybe
+  E }o--o{ F : "many to many"
+  G }|--|{ H : some
+  I ||..o{ J : "does not need"
+  K one to many L : words
+
+{
+ "direction": "TB",
+ "entities": [
+  {
+   "id": "n:A",
+   "name": "A",
+   "alias": "",
+   "attributes": [],
+   "classes": [],
+   "styles": []
+  },
+  {
+   "id": "n:B",
+   "name": "B",
+   "alias": "",
+   "attributes": [],
+   "classes": [],
+   "styles": []
+  },
+  {
+   "id": "n:C",
+   "name": "C",
+   "alias": "",
+   "attributes": [],
+   "classes": [],
+   "styles": []
+  },
+  {
+   "id": "n:D",
+   "name": "D",
+   "alias": "",
+   "attributes": [],
+   "classes": [],
+   "styles": []
+  },
+  {
+   "id": "n:E",
+   "name": "E",
+   "alias": "",
+   "attributes": [],
+   "classes": [],
+   "styles": []
+  },
+  {
+   "id": "n:F",
+   "name": "F",
+   "alias": "",
+   "attributes": [],
+   "classes": [],
+   "styles": []
+  },
+  {
+   "id": "n:G",
+   "name": "G",
+   "alias": "",
+   "attributes": [],
+   "classes": [],
+   "styles": []
+  },
+  {
+   "id": "n:H",
+   "name": "H",
+   "alias": "",
+   "attributes": [],
+   "classes": [],
+   "styles": []
+  },
+  {
+   "id": "n:I",
+   "name": "I",
+   "alias": "",
+   "attributes": [],
+   "classes": [],
+   "styles": []
+  },
+  {
+   "id": "n:J",
+   "name": "J",
+   "alias": "",
+   "attributes": [],
+   "classes": [],
+   "styles": []
+  },
+  {
+   "id": "n:K",
+   "name": "K",
+   "alias": "",
+   "attributes": [],
+   "classes": [],
+   "styles": []
+  },
+  {
+   "id": "n:L",
+   "name": "L",
+   "alias": "",
+   "attributes": [],
+   "classes": [],
+   "styles": []
+  }
+ ],
+ "relationships": [
+  {
+   "id": "e:A>B",
+   "from": {
+    "name": "A",
+    "subgraph": false,
+    "cardinality": "onlyOne"
+   },
+   "to": {
+    "name": "B",
+    "subgraph": false,
+    "cardinality": "onlyOne"
+   },
+   "identifying": true,
+   "label": "one for one"
+  },
+  {
+   "id": "e:C>D",
+   "from": {
+    "name": "C",
+    "subgraph": false,
+    "cardinality": "zeroOrOne"
+   },
+   "to": {
+    "name": "D",
+    "subgraph": false,
+    "cardinality": "zeroOrOne"
+   },
+   "identifying": true,
+   "label": "maybe"
+  },
+  {
+   "id": "e:E>F",
+   "from": {
+    "name": "E",
+    "subgraph": false,
+    "cardinality": "zeroOrMore"
+   },
+   "to": {
+    "name": "F",
+    "subgraph": false,
+    "cardinality": "zeroOrMore"
+   },
+   "identifying": true,
+   "label": "many to many"
+  },
+  {
+   "id": "e:G>H",
+   "from": {
+    "name": "G",
+    "subgraph": false,
+    "cardinality": "oneOrMore"
+   },
+   "to": {
+    "name": "H",
+    "subgraph": false,
+    "cardinality": "oneOrMore"
+   },
+   "identifying": true,
+   "label": "some"
+  },
+  {
+   "id": "e:I>J",
+   "from": {
+    "name": "I",
+    "subgraph": false,
+    "cardinality": "onlyOne"
+   },
+   "to": {
+    "name": "J",
+    "subgraph": false,
+    "cardinality": "zeroOrMore"
+   },
+   "identifying": false,
+   "label": "does not need"
+  },
+  {
+   "id": "e:K>L",
+   "from": {
+    "name": "K",
+    "subgraph": false,
+    "cardinality": "onlyOne"
+   },
+   "to": {
+    "name": "L",
+    "subgraph": false,
+    "cardinality": "zeroOrMore"
+   },
+   "identifying": true,
+   "label": "words"
+  }
+ ],
+ "subgraphs": [],
+ "classes": [],
+ "accTitle": "",
+ "accDescr": "",
+ "warnings": []
+}
+
+<svg xmlns="http://www.w3.org/2000/svg" class="mermaid mermaid-er erDiagram" viewBox="0 0 852 244" width="100%" role="img" aria-roledescription="er" data-mermaid-version="13.0.0" style="max-width:852px;
+--_mb:var(--mermaid-mainBkg,#eeeeee);
+--_nb:var(--mermaid-nodeBorder,#999999);
+--_sw:var(--mermaid-strokeWidth,1px);
+--_nt:var(--mermaid-nodeTextColor,color(from color(from var(--_mb) srgb-linear clamp(0,((0.2126*r + 0.7152*g + 0.0722*b) - 0.175)*1e9,1) 0 0 / 1) srgb calc(1 + -1*r) calc(1 + -1*r) calc(1 + -1*r)));
+--_l:var(--mermaid-lineColor,#666666);
+--_emf:var(--mermaid-erMarkerFill,#ffffff);
+--_eel:var(--mermaid-erEdgeLabelBackground,var(--_el));
+--_el:var(--mermaid-edgeLabelBackground,var(--_bg));
+--_bg:var(--mermaid-background,#ffffff);
+--_eec:var(--mermaid-erEdgeLabelColor,color(from color(from var(--_eel) srgb-linear clamp(0,((0.2126*r + 0.7152*g + 0.0722*b) - 0.175)*1e9,1) 0 0 / 1) srgb calc(1 + -1*r) calc(1 + -1*r) calc(1 + -1*r)));
+--_ff:var(--mermaid-fontFamily,Arimo, Arial, &quot;Liberation Sans&quot;, Helvetica, sans-serif);
+--_fs:var(--mermaid-fontSize,16px)" font-family="var(--_ff)" font-size="var(--_fs)">
+<g class="edgePaths" fill="none">
+<g class="edge relationshipLine edge-thickness-normal edge-pattern-solid" data-id="id_A_B_0" data-ast="e:A&gt;B">
+<path d="M81.59,68.4L81.59,174.8" stroke="var(--_l)" stroke-width="var(--_sw)"/>
+<g class="marker onlyOne">
+<path d="M90.59,77.4L72.59,77.4M90.59,83.4L72.59,83.4" fill="none" stroke="var(--_l)" stroke-width="var(--_sw)"/>
+</g>
+<g class="marker onlyOne">
+<path d="M72.59,165.8L90.59,165.8M72.59,159.8L90.59,159.8" fill="none" stroke="var(--_l)" stroke-width="var(--_sw)"/>
+</g>
+</g>
+<g class="edge relationshipLine edge-thickness-normal edge-pattern-solid" data-id="id_C_D_1" data-ast="e:C&gt;D">
+<path d="M221.59,68.4L221.59,174.8" stroke="var(--_l)" stroke-width="var(--_sw)"/>
+<g class="marker zeroOrOne">
+<path d="M230.59,77.4L212.59,77.4" fill="none" stroke="var(--_l)" stroke-width="var(--_sw)"/>
+<circle cx="221.59" cy="89.4" r="6" fill="var(--_emf)" stroke="var(--_l)" stroke-width="var(--_sw)"/>
+</g>
+<g class="marker zeroOrOne">
+<path d="M212.59,165.8L230.59,165.8" fill="none" stroke="var(--_l)" stroke-width="var(--_sw)"/>
+<circle cx="221.59" cy="153.8" r="6" fill="var(--_emf)" stroke="var(--_l)" stroke-width="var(--_sw)"/>
+</g>
+</g>
+<g class="edge relationshipLine edge-thickness-normal edge-pattern-solid" data-id="id_E_F_2" data-ast="e:E&gt;F">
+<path d="M361.59,68.4L361.59,174.8" stroke="var(--_l)" stroke-width="var(--_sw)"/>
+<g class="marker zeroOrMore">
+<path d="M370.59,68.4Q370.59,77.4 361.59,86.4M352.59,68.4Q352.59,77.4 361.59,86.4" fill="none" stroke="var(--_l)" stroke-width="var(--_sw)"/>
+<circle cx="361.59" cy="98.4" r="6" fill="var(--_emf)" stroke="var(--_l)" stroke-width="var(--_sw)"/>
+</g>
+<g class="marker zeroOrMore">
+<path d="M352.59,174.8Q352.59,165.8 361.59,156.8M370.59,174.8Q370.59,165.8 361.59,156.8" fill="none" stroke="var(--_l)" stroke-width="var(--_sw)"/>
+<circle cx="361.59" cy="144.8" r="6" fill="var(--_emf)" stroke="var(--_l)" stroke-width="var(--_sw)"/>
+</g>
+</g>
+<g class="edge relationshipLine edge-thickness-normal edge-pattern-solid" data-id="id_G_H_3" data-ast="e:G&gt;H">
+<path d="M501.59,68.4L501.59,174.8" stroke="var(--_l)" stroke-width="var(--_sw)"/>
+<g class="marker oneOrMore">
+<path d="M510.59,68.4Q510.59,77.4 501.59,86.4M492.59,68.4Q492.59,77.4 501.59,86.4M510.59,92.4L492.59,92.4" fill="none" stroke="var(--_l)" stroke-width="var(--_sw)"/>
+</g>
+<g class="marker oneOrMore">
+<path d="M492.59,174.8Q492.59,165.8 501.59,156.8M510.59,174.8Q510.59,165.8 501.59,156.8M492.59,150.8L510.59,150.8" fill="none" stroke="var(--_l)" stroke-width="var(--_sw)"/>
+</g>
+</g>
+<g class="edge relationshipLine edge-thickness-normal edge-pattern-dashed" data-id="id_I_J_4" data-ast="e:I&gt;J">
+<path d="M641.59,68.4L641.59,174.8" stroke="var(--_l)" stroke-width="var(--_sw)" stroke-dasharray="8,8"/>
+<g class="marker onlyOne">
+<path d="M650.59,77.4L632.59,77.4M650.59,83.4L632.59,83.4" fill="none" stroke="var(--_l)" stroke-width="var(--_sw)"/>
+</g>
+<g class="marker zeroOrMore">
+<path d="M632.59,174.8Q632.59,165.8 641.59,156.8M650.59,174.8Q650.59,165.8 641.59,156.8" fill="none" stroke="var(--_l)" stroke-width="var(--_sw)"/>
+<circle cx="641.59" cy="144.8" r="6" fill="var(--_emf)" stroke="var(--_l)" stroke-width="var(--_sw)"/>
+</g>
+</g>
+<g class="edge relationshipLine edge-thickness-normal edge-pattern-solid" data-id="id_K_L_5" data-ast="e:K&gt;L">
+<path d="M781.59,68.4L781.59,174.8" stroke="var(--_l)" stroke-width="var(--_sw)"/>
+<g class="marker onlyOne">
+<path d="M790.59,77.4L772.59,77.4M790.59,83.4L772.59,83.4" fill="none" stroke="var(--_l)" stroke-width="var(--_sw)"/>
+</g>
+<g class="marker zeroOrMore">
+<path d="M772.59,174.8Q772.59,165.8 781.59,156.8M790.59,174.8Q790.59,165.8 781.59,156.8" fill="none" stroke="var(--_l)" stroke-width="var(--_sw)"/>
+<circle cx="781.59" cy="144.8" r="6" fill="var(--_emf)" stroke="var(--_l)" stroke-width="var(--_sw)"/>
+</g>
+</g>
+</g>
+<g class="edgeLabels">
+<g class="edgeLabel" data-id="id_A_B_0">
+<rect x="20" y="108.4" width="123.18" height="26.4" rx="6" fill="var(--_eel)" stroke="var(--_l)" stroke-width="1"/>
+<text fill="var(--_eec)" x="81.59" y="126.88" text-anchor="middle">one for one</text>
+</g>
+<g class="edgeLabel" data-id="id_C_D_1">
+<rect x="184.78" y="108.4" width="73.62" height="26.4" rx="6" fill="var(--_eel)" stroke="var(--_l)" stroke-width="1"/>
+<text fill="var(--_eec)" x="221.59" y="126.88" text-anchor="middle">maybe</text>
+</g>
+<g class="edgeLabel" data-id="id_E_F_2">
+<rect x="289.27" y="108.4" width="144.64" height="26.4" rx="6" fill="var(--_eel)" stroke="var(--_l)" stroke-width="1"/>
+<text fill="var(--_eec)" x="361.59" y="126.88" text-anchor="middle">many to many</text>
+</g>
+<g class="edgeLabel" data-id="id_G_H_3">
+<rect x="470.19" y="108.4" width="62.8" height="26.4" rx="6" fill="var(--_eel)" stroke="var(--_l)" stroke-width="1"/>
+<text fill="var(--_eec)" x="501.59" y="126.88" text-anchor="middle">some</text>
+</g>
+<g class="edgeLabel" data-id="id_I_J_4">
+<rect x="567.85" y="108.4" width="147.49" height="26.4" rx="6" fill="var(--_eel)" stroke="var(--_l)" stroke-width="1"/>
+<text fill="var(--_eec)" x="641.59" y="126.88" text-anchor="middle">does not need</text>
+</g>
+<g class="edgeLabel" data-id="id_K_L_5">
+<rect x="747.46" y="108.4" width="68.27" height="26.4" rx="6" fill="var(--_eel)" stroke="var(--_l)" stroke-width="1"/>
+<text fill="var(--_eec)" x="781.59" y="126.88" text-anchor="middle">words</text>
+</g>
+</g>
+<g class="nodes" fill="var(--_nt)">
+<g class="node default" data-id="A" data-ast="n:A" transform="translate(81.59,44.2)">
+<rect class="outer-path" x="-50" y="-24.2" width="100" height="48.4" fill="var(--_mb)" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<text class="name" x="0" y="5.28" text-anchor="middle">A</text>
+</g>
+<g class="node default" data-id="B" data-ast="n:B" transform="translate(81.59,199)">
+<rect class="outer-path" x="-50" y="-24.2" width="100" height="48.4" fill="var(--_mb)" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<text class="name" x="0" y="5.28" text-anchor="middle">B</text>
+</g>
+<g class="node default" data-id="C" data-ast="n:C" transform="translate(221.59,44.2)">
+<rect class="outer-path" x="-50" y="-24.2" width="100" height="48.4" fill="var(--_mb)" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<text class="name" x="0" y="5.28" text-anchor="middle">C</text>
+</g>
+<g class="node default" data-id="D" data-ast="n:D" transform="translate(221.59,199)">
+<rect class="outer-path" x="-50" y="-24.2" width="100" height="48.4" fill="var(--_mb)" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<text class="name" x="0" y="5.28" text-anchor="middle">D</text>
+</g>
+<g class="node default" data-id="E" data-ast="n:E" transform="translate(361.59,44.2)">
+<rect class="outer-path" x="-50" y="-24.2" width="100" height="48.4" fill="var(--_mb)" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<text class="name" x="0" y="5.28" text-anchor="middle">E</text>
+</g>
+<g class="node default" data-id="F" data-ast="n:F" transform="translate(361.59,199)">
+<rect class="outer-path" x="-50" y="-24.2" width="100" height="48.4" fill="var(--_mb)" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<text class="name" x="0" y="5.28" text-anchor="middle">F</text>
+</g>
+<g class="node default" data-id="G" data-ast="n:G" transform="translate(501.59,44.2)">
+<rect class="outer-path" x="-50" y="-24.2" width="100" height="48.4" fill="var(--_mb)" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<text class="name" x="0" y="5.28" text-anchor="middle">G</text>
+</g>
+<g class="node default" data-id="H" data-ast="n:H" transform="translate(501.59,199)">
+<rect class="outer-path" x="-50" y="-24.2" width="100" height="48.4" fill="var(--_mb)" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<text class="name" x="0" y="5.28" text-anchor="middle">H</text>
+</g>
+<g class="node default" data-id="I" data-ast="n:I" transform="translate(641.59,44.2)">
+<rect class="outer-path" x="-50" y="-24.2" width="100" height="48.4" fill="var(--_mb)" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<text class="name" x="0" y="5.28" text-anchor="middle">I</text>
+</g>
+<g class="node default" data-id="J" data-ast="n:J" transform="translate(641.59,199)">
+<rect class="outer-path" x="-50" y="-24.2" width="100" height="48.4" fill="var(--_mb)" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<text class="name" x="0" y="5.28" text-anchor="middle">J</text>
+</g>
+<g class="node default" data-id="K" data-ast="n:K" transform="translate(781.59,44.2)">
+<rect class="outer-path" x="-50" y="-24.2" width="100" height="48.4" fill="var(--_mb)" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<text class="name" x="0" y="5.28" text-anchor="middle">K</text>
+</g>
+<g class="node default" data-id="L" data-ast="n:L" transform="translate(781.59,199)">
+<rect class="outer-path" x="-50" y="-24.2" width="100" height="48.4" fill="var(--_mb)" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<text class="name" x="0" y="5.28" text-anchor="middle">L</text>
+</g>
+</g>
+</svg>

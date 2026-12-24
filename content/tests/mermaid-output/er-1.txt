@@ -1,0 +1,209 @@
+What Mermaid 13.0.0 gives. tests/mermaid-output.ts says why this file is here, and how to approve a change.
+
+erDiagram
+  CUSTOMER ||--o{ ORDER : places
+  ORDER ||--|{ LINE : contains
+  CUSTOMER {
+    int id PK
+    string email UK "work address"
+  }
+  ORDER {
+    int id PK
+    int customer_id FK
+  }
+
+{
+ "direction": "TB",
+ "entities": [
+  {
+   "id": "n:CUSTOMER",
+   "name": "CUSTOMER",
+   "alias": "",
+   "attributes": [
+    {
+     "id": "a:CUSTOMER.id",
+     "type": "int",
+     "name": "id",
+     "keys": [
+      "PK"
+     ],
+     "comment": ""
+    },
+    {
+     "id": "a:CUSTOMER.email",
+     "type": "string",
+     "name": "email",
+     "keys": [
+      "UK"
+     ],
+     "comment": "work address"
+    }
+   ],
+   "classes": [],
+   "styles": []
+  },
+  {
+   "id": "n:ORDER",
+   "name": "ORDER",
+   "alias": "",
+   "attributes": [
+    {
+     "id": "a:ORDER.id",
+     "type": "int",
+     "name": "id",
+     "keys": [
+      "PK"
+     ],
+     "comment": ""
+    },
+    {
+     "id": "a:ORDER.customer_id",
+     "type": "int",
+     "name": "customer_id",
+     "keys": [
+      "FK"
+     ],
+     "comment": ""
+    }
+   ],
+   "classes": [],
+   "styles": []
+  },
+  {
+   "id": "n:LINE",
+   "name": "LINE",
+   "alias": "",
+   "attributes": [],
+   "classes": [],
+   "styles": []
+  }
+ ],
+ "relationships": [
+  {
+   "id": "e:CUSTOMER>ORDER",
+   "from": {
+    "name": "CUSTOMER",
+    "subgraph": false,
+    "cardinality": "onlyOne"
+   },
+   "to": {
+    "name": "ORDER",
+    "subgraph": false,
+    "cardinality": "zeroOrMore"
+   },
+   "identifying": true,
+   "label": "places"
+  },
+  {
+   "id": "e:ORDER>LINE",
+   "from": {
+    "name": "ORDER",
+    "subgraph": false,
+    "cardinality": "onlyOne"
+   },
+   "to": {
+    "name": "LINE",
+    "subgraph": false,
+    "cardinality": "oneOrMore"
+   },
+   "identifying": true,
+   "label": "contains"
+  }
+ ],
+ "subgraphs": [],
+ "classes": [],
+ "accTitle": "",
+ "accDescr": "",
+ "warnings": []
+}
+
+<svg xmlns="http://www.w3.org/2000/svg" class="mermaid mermaid-er erDiagram" viewBox="0 0 406 592" width="100%" role="img" aria-roledescription="er" data-mermaid-version="13.0.0" style="max-width:406px;
+--_mb:var(--mermaid-mainBkg,#eeeeee);
+--_nb:var(--mermaid-nodeBorder,#999999);
+--_sw:var(--mermaid-strokeWidth,1px);
+--_nt:var(--mermaid-nodeTextColor,color(from color(from var(--_mb) srgb-linear clamp(0,((0.2126*r + 0.7152*g + 0.0722*b) - 0.175)*1e9,1) 0 0 / 1) srgb calc(1 + -1*r) calc(1 + -1*r) calc(1 + -1*r)));
+--_ro:var(--mermaid-rowOdd,#ffffff);
+--_re:var(--mermaid-rowEven,#f4f4f4);
+--_eot:var(--mermaid-erRowOddTextColor,color(from color(from var(--_ro) srgb-linear clamp(0,((0.2126*r + 0.7152*g + 0.0722*b) - 0.175)*1e9,1) 0 0 / 1) srgb calc(1 + -1*r) calc(1 + -1*r) calc(1 + -1*r)));
+--_eet:var(--mermaid-erRowEvenTextColor,color(from color(from var(--_re) srgb-linear clamp(0,((0.2126*r + 0.7152*g + 0.0722*b) - 0.175)*1e9,1) 0 0 / 1) srgb calc(1 + -1*r) calc(1 + -1*r) calc(1 + -1*r)));
+--_l:var(--mermaid-lineColor,#666666);
+--_emf:var(--mermaid-erMarkerFill,#ffffff);
+--_eel:var(--mermaid-erEdgeLabelBackground,var(--_el));
+--_el:var(--mermaid-edgeLabelBackground,var(--_bg));
+--_bg:var(--mermaid-background,#ffffff);
+--_eec:var(--mermaid-erEdgeLabelColor,color(from color(from var(--_eel) srgb-linear clamp(0,((0.2126*r + 0.7152*g + 0.0722*b) - 0.175)*1e9,1) 0 0 / 1) srgb calc(1 + -1*r) calc(1 + -1*r) calc(1 + -1*r)));
+--_ff:var(--mermaid-fontFamily,Arimo, Arial, &quot;Liberation Sans&quot;, Helvetica, sans-serif);
+--_fs:var(--mermaid-fontSize,16px)" font-family="var(--_ff)" font-size="var(--_fs)">
+<g class="edgePaths" fill="none">
+<g class="edge relationshipLine edge-thickness-normal edge-pattern-solid" data-id="id_CUSTOMER_ORDER_0" data-ast="e:CUSTOMER&gt;ORDER">
+<path d="M202.63,165.2L202.63,271.6" stroke="var(--_l)" stroke-width="var(--_sw)"/>
+<g class="marker onlyOne">
+<path d="M211.63,174.2L193.63,174.2M211.63,180.2L193.63,180.2" fill="none" stroke="var(--_l)" stroke-width="var(--_sw)"/>
+</g>
+<g class="marker zeroOrMore">
+<path d="M193.63,271.6Q193.63,262.6 202.63,253.6M211.63,271.6Q211.63,262.6 202.63,253.6" fill="none" stroke="var(--_l)" stroke-width="var(--_sw)"/>
+<circle cx="202.63" cy="241.6" r="6" fill="var(--_emf)" stroke="var(--_l)" stroke-width="var(--_sw)"/>
+</g>
+</g>
+<g class="edge relationshipLine edge-thickness-normal edge-pattern-solid" data-id="id_ORDER_LINE_1" data-ast="e:ORDER&gt;LINE">
+<path d="M202.63,416.8L202.63,523.2" stroke="var(--_l)" stroke-width="var(--_sw)"/>
+<g class="marker onlyOne">
+<path d="M211.63,425.8L193.63,425.8M211.63,431.8L193.63,431.8" fill="none" stroke="var(--_l)" stroke-width="var(--_sw)"/>
+</g>
+<g class="marker oneOrMore">
+<path d="M193.63,523.2Q193.63,514.2 202.63,505.2M211.63,523.2Q211.63,514.2 202.63,505.2M193.63,499.2L211.63,499.2" fill="none" stroke="var(--_l)" stroke-width="var(--_sw)"/>
+</g>
+</g>
+</g>
+<g class="edgeLabels">
+<g class="edgeLabel" data-id="id_CUSTOMER_ORDER_0">
+<rect x="165.75" y="205.2" width="73.76" height="26.4" rx="6" fill="var(--_eel)" stroke="var(--_l)" stroke-width="1"/>
+<text fill="var(--_eec)" x="202.63" y="223.68" text-anchor="middle">places</text>
+</g>
+<g class="edgeLabel" data-id="id_ORDER_LINE_1">
+<rect x="157.16" y="456.8" width="90.94" height="26.4" rx="6" fill="var(--_eel)" stroke="var(--_l)" stroke-width="1"/>
+<text fill="var(--_eec)" x="202.63" y="475.28" text-anchor="middle">contains</text>
+</g>
+</g>
+<g class="nodes" fill="var(--_nt)">
+<g class="node default" data-id="CUSTOMER" data-ast="n:CUSTOMER" transform="translate(202.63,92.6)">
+<rect class="outer-path" x="-182.63" y="-72.6" width="365.26" height="145.2" fill="var(--_mb)" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<g class="row-rect-odd" data-id="id" data-ast="a:CUSTOMER.id" fill="var(--_eot)">
+<rect x="-182.63" y="-24.2" width="365.26" height="48.4" fill="var(--_ro)" stroke="none"/>
+<text class="attribute-type" x="-156.3" y="5.28" text-anchor="middle">int</text>
+<text class="attribute-name" x="-78.85" y="5.28" text-anchor="middle">id</text>
+<text class="attribute-keys" x="3.42" y="5.28" text-anchor="middle">PK</text>
+</g>
+<g class="row-rect-even" data-id="email" data-ast="a:CUSTOMER.email" fill="var(--_eet)">
+<rect x="-182.63" y="24.2" width="365.26" height="48.4" fill="var(--_re)" stroke="none"/>
+<text class="attribute-type" x="-142.31" y="53.68" text-anchor="middle">string</text>
+<text class="attribute-name" x="-63.08" y="53.68" text-anchor="middle">email</text>
+<text class="attribute-keys" x="3.86" y="53.68" text-anchor="middle">UK</text>
+<text class="attribute-comment" x="107.26" y="53.68" text-anchor="middle">work address</text>
+</g>
+<path class="divider" d="M-182.63,-72.6L182.63,-72.6L182.63,72.6L-182.63,72.6ZM-182.63,-24.2L182.63,-24.2M-182.63,24.2L182.63,24.2M-101.99,-24.2L-101.99,72.6M-24.17,-24.2L-24.17,72.6M31.9,-24.2L31.9,72.6" fill="none" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<text class="name" x="0" y="-43.12" text-anchor="middle">CUSTOMER</text>
+</g>
+<g class="node default" data-id="ORDER" data-ast="n:ORDER" transform="translate(202.63,344.2)">
+<rect class="outer-path" x="-123.05" y="-72.6" width="246.1" height="145.2" fill="var(--_mb)" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<g class="row-rect-odd" data-id="id" data-ast="a:ORDER.id" fill="var(--_eot)">
+<rect x="-123.05" y="-24.2" width="246.1" height="48.4" fill="var(--_ro)" stroke="none"/>
+<text class="attribute-type" x="-96.72" y="5.28" text-anchor="middle">int</text>
+<text class="attribute-name" x="-47.25" y="5.28" text-anchor="middle">id</text>
+<text class="attribute-keys" x="95.46" y="5.28" text-anchor="middle">PK</text>
+</g>
+<g class="row-rect-even" data-id="customer_id" data-ast="a:ORDER.customer_id" fill="var(--_eet)">
+<rect x="-123.05" y="24.2" width="246.1" height="48.4" fill="var(--_re)" stroke="none"/>
+<text class="attribute-type" x="-96.72" y="53.68" text-anchor="middle">int</text>
+<text class="attribute-name" x="-1.26" y="53.68" text-anchor="middle">customer_id</text>
+<text class="attribute-keys" x="95.01" y="53.68" text-anchor="middle">FK</text>
+</g>
+<path class="divider" d="M-123.05,-72.6L123.05,-72.6L123.05,72.6L-123.05,72.6ZM-123.05,-24.2L123.05,-24.2M-123.05,24.2L123.05,24.2M-70.39,-24.2L-70.39,72.6M67.86,-24.2L67.86,72.6" fill="none" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<text class="name" x="0" y="-43.12" text-anchor="middle">ORDER</text>
+</g>
+<g class="node default" data-id="LINE" data-ast="n:LINE" transform="translate(202.63,547.4)">
+<rect class="outer-path" x="-50" y="-24.2" width="100" height="48.4" fill="var(--_mb)" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<text class="name" x="0" y="5.28" text-anchor="middle">LINE</text>
+</g>
+</g>
+</svg>

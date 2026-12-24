@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { clean, cleanSource, escape, limits, notAllowed, problem } from '../src/safe.ts'
+import { clean, cleanSource, escape, inspect, limits, notAllowed, problem } from '../src/safe.ts'
 
 // These need no page, so they run once.
 test.beforeEach(({ browserName }) => { test.skip(browserName !== 'chromium', 'no page') })
@@ -69,6 +69,42 @@ test.describe('notAllowed', () => {
     'a zero byte': '<p>a\0b</p>',
   }
   for (const [what, html] of Object.entries(bad)) test(`finds ${what}`, () => { expect(notAllowed(html)).not.toEqual([]) })
+
+  test('a drawing can have its size in em, up to the largest of its kind', () => {
+    const drawing = (width: string, height: string) => `<svg viewBox="0 0 10 10" width="${width}" height="${height}"><path d="M0 0H9"/></svg>`
+    for (const size of ['1em', '26.63em', '1250em']) expect(notAllowed(drawing(size, size), 'diagram'), size).toEqual([])
+    for (const size of ['1250.1em', '99999em', '-1em', '1e2em', '1 em', 'em', '1rem', '1EM', 'calc(1em)']) expect(notAllowed(drawing(size, '1em'), 'diagram'), size).not.toEqual([])
+    expect(notAllowed(drawing('200em', '200em'), 'molecule')).toEqual([])
+    expect(notAllowed(drawing('201em', '9em'), 'molecule')).not.toEqual([])
+    expect(notAllowed(drawing('9em', '201em'), 'molecule')).not.toEqual([])
+    expect(notAllowed(drawing('9em', '9em'), 'formula')).not.toEqual([])
+    expect(notAllowed(drawing('9em', '9em'))).not.toEqual([])
+    // A browser takes the height from the width, when there is no height.
+    expect(notAllowed('<svg viewBox="0 0 1 100" width="100em"><path d="M0 0H9"/></svg>', 'diagram')).not.toEqual([])
+  })
+  test('an item of a list can have its number, and nothing else can', () => {
+    for (const value of ['0', '2', '9999']) expect(notAllowed(`<ol><li value="${value}">a</li></ol>`), value).toEqual([])
+    for (const value of ['', '-1', '1.5', '10000', 'a', ' 1']) expect(notAllowed(`<ol><li value="${value}">a</li></ol>`), value).not.toEqual([])
+    expect(notAllowed('<p value="2">a</p>')).not.toEqual([])
+    expect(inspect('<ol class="ubc-dia-list"><li value="2">a</li></ol>', 'diagram', true).faults).toEqual([])
+  })
+  test('words of a drawing can be underlined: a static member of a class is', () => {
+    expect(notAllowed('<svg width="9" height="9"><text text-decoration="underline">a</text></svg>')).toEqual([])
+    expect(notAllowed('<svg width="9" height="9"><text text-decoration="url(/x)">a</text></svg>')).not.toEqual([])
+  })
+  test('a list in groups has their headings', () => {
+    for (const each of ['h4', 'h5', 'h6']) expect(notAllowed(`<details><summary>a</summary><${each}>Server</${each}><ol><li>b</li></ol></details>`), each).toEqual([])
+    for (const each of ['h1', 'h2', 'h3']) expect(notAllowed(`<details><summary>a</summary><${each}>Server</${each}></details>`), each).not.toEqual([])
+    expect(notAllowed('<details><summary><h4>a</h4></summary></details>')).not.toEqual([])
+  })
+  test('a list can start open, but only draw can say so', () => {
+    const list = (open: string) => `<details${open}><summary>a</summary><p>b</p></details>`
+    expect(notAllowed(list(' open=""'))).toEqual([])
+    expect(notAllowed(list(' open="open"'))).not.toEqual([])
+    expect(notAllowed('<div open="">a</div>')).not.toEqual([])
+    expect(inspect(list(''), 'diagram', true).faults).toEqual([])
+    expect(inspect(list(' open=""'), 'diagram', true).faults).not.toEqual([])
+  })
 
   test('says what it found', () => {
     expect(notAllowed('<p style="a">a</p><script>x</script>').join(' ')).toMatch(/style.*script/s)

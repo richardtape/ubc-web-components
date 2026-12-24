@@ -1,0 +1,321 @@
+// Mermaid, and all that we know of it: how to start it, what it must not take from a source, its mistakes in our words, and what it
+// writes. `diagram.ts` asks it for a drawing. `tests/mermaid-output/` has what this version writes, so an update of Mermaid shows there first.
+//
+// A source can change the look, the limits and the links of a drawing in Mermaid. Here it cannot, and there are two reasons for that.
+// `withoutSettings` makes blanks of the settings. `tidy` takes the colours, links and pictures out of the model, before Mermaid
+// measures anything. So a source with them gives the same drawing as one without.
+import { createMermaid } from '@mermaid-js/mermaid-base'
+import { preprocess } from '@mermaid-js/core/preprocess'
+import { markMonotone, tableMeasurer } from '@mermaid-js/core/text/runtime'
+import type { Mistake } from './draw.ts'
+import { clean } from './safe.ts'
+import type { Type } from './words.ts'
+
+/** The most boxes, arrows, and groups in each other. */
+export const most = { boxes: 200, arrows: 300, levels: 10 }
+
+// ---- What Mermaid must not take from a source
+
+type Any = Record<string, any>
+/** The fixed names of a mark. An author writes `:::warning` after a box. */
+export const marks = ['important', 'warning', 'quiet']
+const without = (object: Any, names: string): Any => {
+  const own = { ...object }
+  for (const each of names.split(' ')) delete own[each]
+  return own
+}
+
+/** What we do not draw, in the words of a warning. Each comes once. */
+const leftOut = {
+  settings: 'has settings of Mermaid in %%{…}%%. We ignore them. Write look, direction or fit on the element.',
+  head: 'has settings between two lines of ---. We read only a title there.',
+  classDef: 'has classDef. We ignore its colours, so that people can read each box in light and dark. Write :::important, :::warning or :::quiet after a box.',
+  style: 'has style. We ignore its colours, so that people can read each box in light and dark. Write :::important, :::warning or :::quiet after a box.',
+  linkStyle: 'has linkStyle. We ignore the colours and curves of arrows.',
+  class: 'has a class that we do not know. The marks are :::important, :::warning and :::quiet.',
+  click: 'has a link or a click on a box. We leave them out. Write the link beside the diagram.',
+  colour: 'has a colour behind a part of a sequence. We ignore it.',
+  motion: 'has an arrow that moves. We draw it still.',
+  picture: 'has a picture or an icon in a box. We draw only its words.',
+  place: 'has a size or a place for a box. We ignore it.',
+  count: 'counts its messages in its own way. We count them from 1.',
+} as const
+type LeftOut = keyof typeof leftOut
+
+/** What `tidy` found in a source. */
+type Found = { left: Set<LeftOut>; name: string; describe: string }
+const foundIn = new WeakMap<object, Found>()
+
+function tidy(type: Type, given: Any, problems: { code: string; message: string }[]): Any {
+  const left = new Set<LeftOut>()
+  const known = new Set((given.classes ?? []).concat(given.styleClasses ?? []).map((each: Any) => each.id ?? each.name))
+  /** Keeps only our marks. */
+  const classes = (own: string[] = []) => own.filter((each) => {
+    if (!marks.includes(each) && !known.has(each) && each !== 'default' && each !== 'clickable') left.add('class')
+    return marks.includes(each)
+  })
+  const has = (value: unknown) => (Array.isArray(value) ? value.length > 0 : value !== undefined && value !== '')
+  const see = (what: LeftOut, ...values: unknown[]) => { if (values.some(has)) left.add(what) }
+  const model = without(given, 'title defaultStyle defaultInterpolate')
+  const found: Found = { left, name: given.accTitle || given.title || '', describe: given.accDescr || '' }
+  model.accTitle = model.accDescr = ''
+  if (type === 'flowchart') {
+    see('classDef', given.classes)
+    see('linkStyle', given.defaultStyle, given.defaultInterpolate)
+    see('click', given.links, given.callbacks, given.tooltips)
+    Object.assign(model, { classes: [], links: [], callbacks: [], tooltips: [] })
+    // `style X` makes a box X when there is none.
+    const made = new Set(problems.flatMap(({ code, message }) => (code === 'STYLE_UNKNOWN_NODE' ? [/unknown node "(.*?)"\./s.exec(message)?.[1]] : [])))
+    const used = new Set(given.edges.flatMap((each: Any) => [each.start, each.end]).concat(given.subgraphs.flatMap((each: Any) => each.nodes)))
+    model.vertices = given.vertices.flatMap((each: Any) => {
+      see('style', each.styles)
+      see('picture', each.img, each.icon)
+      see('place', each.pin, each.assetWidth, each.assetHeight)
+      if (made.has(each.id) && !used.has(each.id)) return []
+      return [{ ...without(each, 'link linkTarget img icon form pos constraint pin assetWidth assetHeight metadata'), styles: [], classes: classes(each.classes) }]
+    })
+    model.edges = given.edges.map((each: Any) => {
+      see('linkStyle', each.style, each.interpolate)
+      see('motion', each.animate, each.animation, each.step)
+      return { ...without(each, 'style interpolate animate animation step'), classes: [] }
+    })
+    // A group that somebody folded is open here, so that the drawing and the list say the same.
+    model.subgraphs = given.subgraphs.map((each: Any) => ({ ...without(each, 'metadata'), classes: classes(each.classes) }))
+  } else if (type === 'sequence') {
+    model.participants = given.participants.map((each: Any) => { see('click', each.links); return without(each, 'links properties') })
+    model.boxes = given.boxes.map((each: Any) => { see('colour', each.color); return without(each, 'color') })
+    const own = (list: Any[]): Any[] => list.flatMap((each) => {
+      if (each.kind === 'autonumber') { see('count', each.start, each.step); return [] }
+      if (each.kind === 'rect') { see('colour', each.color); return [{ ...each, color: '', statements: own(each.statements) }] }
+      if (each.kind === 'fragment') return [{ ...each, sections: each.sections.map((part: Any) => ({ ...part, statements: own(part.statements) })) }]
+      return [each]
+    })
+    model.statements = own(given.statements)
+  } else {
+    see('classDef', type === 'class' ? given.styleClasses : given.classes)
+    see('click', given.links, given.callbacks)
+    const one = (each: Any) => {
+      see('style', each.styles)
+      see('click', each.link, each.tooltip, each.haveCallback)
+      return { ...without(each, 'link linkTarget tooltip haveCallback'), styles: [], classes: classes(each.classes) }
+    }
+    if (type === 'class') Object.assign(model, { classes: given.classes.map(one), styleClasses: [], callbacks: [], namespaces: given.namespaces.map((each: Any) => ({ ...each, classes: classes(each.classes) })) })
+    else if (type === 'state') Object.assign(model, { states: given.states.map(one), classes: [], links: [] })
+    else Object.assign(model, { entities: given.entities.map(one), subgraphs: given.subgraphs.map(one), classes: [] })
+  }
+  foundIn.set(model, found)
+  return model
+}
+
+// ---- Mermaid
+
+export type Way = 'TB' | 'BT' | 'LR' | 'RL'
+/** How to draw it. `isDown` is for a narrow place: each group in it runs downwards too. */
+export type Form = { way?: Way | undefined; isDown?: boolean; width?: number; config?: object }
+
+/** The form of the drawing that runs now. Mermaid draws in one go, so there is never a second one. */
+let form: Form = {}
+let last: { given: unknown; form: Form; model: Any } | undefined
+/** The model with another direction. The same model gives the same object, because Mermaid asks twice. */
+function turned(given: Any): Any {
+  if (!form.way && !form.isDown) return given
+  if (last?.given === given && last.form === form) return last.model
+  const calm = (list?: Any[]) => (form.isDown ? list?.map((each) => without(each, 'dir direction')) : list)
+  const model: Any = { ...given, direction: form.way ?? given.direction }
+  for (const each of ['subgraphs', 'states', 'regions']) if (given[each]) model[each] = calm(given[each])
+  last = { given, form, model }
+  return model
+}
+
+const wrap = (type: Type, plugin: Any): Any => ({
+  ...plugin,
+  parse(text: string, context: unknown) {
+    const parsed = plugin.parse(text, context)
+    return parsed.model ? { ...parsed, model: tidy(type, parsed.model, parsed.diagnostics) } : parsed
+  },
+  layout: (model: Any, context: unknown) => plugin.layout(turned(model), context),
+  render: (model: Any, ...rest: unknown[]) => plugin.render(turned(model), ...rest),
+})
+
+/** Each type is a file of its own, and comes when a page has a diagram of that type. */
+const load: Record<Type, () => Promise<Any>> = {
+  flowchart: () => import('@mermaid-js/diagram-flowchart'),
+  sequence: () => import('@mermaid-js/diagram-sequence'),
+  state: () => import('@mermaid-js/diagram-state'),
+  class: () => import('@mermaid-js/diagram-class'),
+  er: () => import('@mermaid-js/diagram-er'),
+}
+const typeOf: Record<string, Type> = { 'flowchart-v2': 'flowchart', 'flowchart-elk': 'flowchart', sequence: 'sequence', stateDiagram: 'state', classDiagram: 'class', er: 'er' }
+
+/** A person can set more space between letters and words (WCAG 1.4.12), and the words must still be inside their box. Mermaid cannot
+ * draw again then, so each box has room for it from the start. The tables of letters are Mermaid's own, and the same everywhere. */
+const roomy = markMonotone({
+  id: 'ubc-roomy',
+  width: (text, font, style) => tableMeasurer.width(text, font, style) + font.size * (0.12 * [...text].length + 0.16 * (text.match(/\s/g)?.length ?? 0)),
+  metrics: (font) => tableMeasurer.metrics(font),
+})
+/** The width of a line in a box. It is a quarter more than in Mermaid, because of that room. So the lines end where people expect. */
+const line = 150
+/** Mermaid takes our tables only when it is not `deterministic`. That is for a drawing only: for a source, it would wait for the fonts of the page. */
+const drawing = { deterministic: false, measurer: roomy }
+
+let started: Promise<ReturnType<typeof createMermaid>> | undefined
+const start = () => (started ??= (async () => {
+  const mermaid = createMermaid()
+  const plugins = (Object.keys(load) as Type[]).map((id) => ({ id, loader: async () => ({ default: wrap(id, (await load[id]()).default) }) }))
+  await mermaid.registerPlugins(plugins as never)
+  mermaid.initialize({
+    // Its own tables of letters, not the canvas of a browser. So a server and each browser give the same drawing.
+    deterministic: true,
+    theme: 'neutral', layout: 'layered', securityLevel: 'strict', startOnLoad: false,
+    limits: { maxSourceLength: 20_000, maxNodes: most.boxes, maxEdges: most.arrows, maxDepth: most.levels, maxLayoutWork: 500_000 },
+    themeVariables: { classTerminalFontSize: '14px' },
+    // Two of the packages read ** and * in every label. The list of words does not, and x*2*y is maths. Only "`**x**`" is markdown.
+    markdownAlwaysOn: false, class: { markdownAlwaysOn: false },
+    flowchart: { markdownAlwaysOn: false, wrappingWidth: line }, state: { markdownAlwaysOn: false, wrappingWidth: line }, er: { markdownAlwaysOn: false, wrappingWidth: line },
+    sequence: { showSequenceNumbers: true, mirrorActors: false, messageMargin: 30, markdownAlwaysOn: false },
+  } as never)
+  return mermaid
+})())
+
+// ---- Reading a source
+
+/** Settings that stand in a source, as blanks. Each line stays, so the number of a line in a message is right. */
+function withoutSettings(source: string): { own: string; found: LeftOut[]; title: string } | Mistake {
+  let own = source
+  let title = ''
+  const found = new Set<LeftOut>()
+  // What stands behind a blank can be a setting too.
+  for (let tries = 0; tries < 20; tries++) {
+    const { frontMatter, directives, diagnostics } = preprocess(own)
+    const open = diagnostics.find((each) => /^UNCLOSED_/.test(each.code))
+    if (open) return { mistake: open.code === 'UNCLOSED_DIRECTIVE' ? 'a setting that starts with %%{ has no }%% at its end' : 'the lines after --- have no second ---', line: lineOf(own, open.code === 'UNCLOSED_DIRECTIVE' ? open.range.start : own.indexOf('---')) }
+    const ranges = directives.map((each) => each.range)
+    if (directives.length) found.add('settings')
+    if (frontMatter) {
+      ranges.push(frontMatter.range)
+      title ||= frontMatter.title ?? ''
+      if (Object.keys(frontMatter.data ?? { config: 1 }).some((each) => each !== 'title')) found.add('head')
+    }
+    if (!ranges.length) return { own, found: [...found], title }
+    for (const { start, end } of ranges) own = own.slice(0, start) + own.slice(start, end).replace(/[^\n]/g, ' ') + own.slice(end)
+  }
+  return { mistake: 'it has too many settings' }
+}
+const lineOf = (source: string, at: number) => source.slice(0, at).split('\n').length
+
+export type Read = { type: Type; own: string; model: Any; name: string; describe: string; warnings: string[] }
+const five = 'we draw five kinds of diagram: flowchart, sequence, state, class and entity relationship'
+const first = /^(?:flowchart|graph|sequenceDiagram|stateDiagram(?:-v2)?|classDiagram|erDiagram)\b/i
+
+/** Reads a source. It loads the file of its type. */
+export async function read(source: string): Promise<Read | Mistake> {
+  const settled = withoutSettings(source)
+  if ('mistake' in settled) return settled
+  const { found, title } = settled
+  // A code such as #8238; gives a character that turns a line round. `draw` cleans the source, but it does not know these codes.
+  const own = settled.own.replace(/[&#]#?(?:x([\da-f]{1,6})|(\d{1,7}));/gi, (all, hex?: string, ten?: string) => {
+    const code = hex ? parseInt(hex, 16) : Number(ten)
+    const letter = code > 0 && code < 0x110000 ? String.fromCodePoint(code) : ''
+    return letter && (/\s/.test(letter) || clean(letter)) ? all : ''
+  })
+  if (/^\s*(?:```|~~~)/.test(own)) return { mistake: 'take away the marks ``` around the diagram', line: lineOf(own, own.search(/\S/)) }
+  if (/^(?:\s|%%.*\n)*(?:(?:flowchart|graph)(?:[ \t]+\w\w)?|sequenceDiagram|stateDiagram(?:-v2)?|classDiagram|erDiagram)[\s;]*$/.test(own)) return { mistake: 'there is nothing to draw' }
+  const mermaid = await start()
+  let type: Type | undefined
+  try { type = typeOf[mermaid.detectType(own)] } catch { /* no type */ }
+  if (!type) {
+    const begin = own.replace(/^(?:\s*%%.*\n)*\s*/, '')
+    const name = first.exec(begin)?.[0]
+    const right = name && ['flowchart', 'graph', 'sequenceDiagram', 'stateDiagram-v2', 'stateDiagram', 'classDiagram', 'erDiagram'].find((each) => each.toLowerCase() === name.toLowerCase())
+    return { mistake: right && right !== name ? `the first word is ${right}, with exactly these letters` : five }
+  }
+  try {
+    const { parse, warnings } = await mermaid.prepare(own)
+    if ((parse as Any).embeds?.length) return { mistake: 'a box holds another diagram. Write it as a diagram of its own' }
+    const model = parse.model as Any
+    const { left, name, describe } = foundIn.get(model)!
+    for (const each of found) left.add(each)
+    return { type, own, model, name: name || title, describe, warnings: [...(Object.keys(leftOut) as LeftOut[]).filter((each) => left.has(each)).map((each) => leftOut[each]), ...warningsOf(warnings)] }
+  } catch (error) {
+    return mistakeOf(type, own, error as Any)
+  }
+}
+
+/** One drawing, as Mermaid writes it. */
+export async function draw(source: string, how: Form = {}): Promise<{ svg: string; warnings: string[] }> {
+  const mermaid = await start()
+  form = how
+  try {
+    const { svg, warnings } = mermaid.renderSync(source, { config: { ...drawing, ...how.config }, ...(how.width && { availableWidth: how.width }) } as never) as Any
+    return { svg, warnings: warningsOf(warnings) }
+  } finally { form = {} }
+}
+
+// ---- What Mermaid says, in our words
+
+const saysAsWritten = (what: string) => `has ${what} in a label. We show it as it is written.`
+const warnings: Record<string, string> = {
+  HTML_NOT_RENDERED: saysAsWritten('HTML'),
+  MATH_NOT_RENDERED: saysAsWritten('maths'),
+  ICON_NOT_RENDERED: saysAsWritten('the name of an icon'),
+  FLOATING_NOTE: 'has a note that stands beside nothing. We do not draw it. Write "note right of" and a state.',
+  STATE_NOT_DRAWN: 'has a state that nothing goes to and that has no words. We do not draw it.',
+  SEQUENCE_UNKNOWN_PARTICIPANT: 'has a line with a name that nobody has. We do not draw that line.',
+}
+const warningsOf = (list: readonly { code: string }[]) => [...new Set(list.flatMap(({ code }) => warnings[code] ?? []))]
+
+const tooMany: Record<string, string> = {
+  maxNodes: `it has more than ${most.boxes} boxes. Make two diagrams of it`,
+  maxEdges: `it has more than ${most.arrows} arrows. Make two diagrams of it`,
+  maxDepth: `it has more than ${most.levels} groups in each other`,
+}
+/** What a person sees for a mistake: a reason that we know, and the line. */
+function mistakeOf(type: Type, source: string, error: Any): Mistake {
+  if (error.code === 'LIMIT') return { mistake: tooMany[error.limit] ?? 'it is too large to draw' }
+  const problem = error.diagnostics?.[0] as { code: string; range: { start: number; end: number }; expected?: string[] } | undefined
+  if (!problem) return { mistake: '' }
+  return { mistake: reasonOf(type, source, problem.code, problem.range.start, problem.expected?.join(' ') ?? ''), line: error.line as number }
+}
+const arrow = /--|==|-\.|~~~/
+function reasonOf(type: Type, source: string, code: string, at: number, wanted: string): string {
+  const here = source.slice(at)
+  const before = source.slice(source.lastIndexOf('\n', at - 1) + 1, at)
+  if (code === 'UNCLOSED_STRING' || code === 'UNCLOSED_MD_STRING') return 'a quotation mark has no second one'
+  if (code === 'UNCLOSED' && /^\s*(?:\||--|==|-\.)/.test(here)) return 'the words of an arrow have no end'
+  if (code === 'UNCLOSED' || code === 'UNCLOSED_SHAPE') return 'a box has no closing bracket'
+  if (code === 'UNCLOSED_SUBGRAPH') return 'a group has no "end"'
+  if (/^UNCLOSED_(?:BODY|COMPOSITE|NAMESPACE|SHAPE_DATA)$/.test(code) || (code === 'UNCLOSED_BLOCK' && type === 'er')) return 'a { has no }'
+  if (code === 'UNCLOSED_BLOCK') return `"${/^\s*(\w+)/.exec(here)?.[1] ?? 'loop'}" has no "end"`
+  if (code === 'UNCLOSED_NOTE') return 'a note has no end'
+  if (code === 'UNEXPECTED_END') return 'this "end" closes nothing'
+  if (code === 'UNEXPECTED_CHARACTER' && here.startsWith('}')) return 'this } closes nothing'
+  if (code === 'UNEXPECTED_SECTION') return '"else", "and" and "option" stand only in their own blocks'
+  if (code === 'UNKNOWN_DIRECTION') return 'a direction is TD, BT, LR or RL'
+  if (code === 'UNKNOWN_SHAPE') return 'there is no such shape'
+  if (code === 'LINK_STYLE_INDEX') return 'linkStyle names an arrow that is not there'
+  if (code === 'SEQUENCE_INACTIVE') return 'something stops its work here, and it did not start'
+  if (code === 'MULTI_WORD_STATE') return 'the name of a state is one word'
+  if (/^%%/.test(here)) return 'a comment stands on a line of its own'
+  if (type === 'flowchart') {
+    if (/label text/.test(wanted) && /^[[({]/.test(here)) return arrow.test(before.slice(before.search(/[[({]/))) ? 'a box has no closing bracket' : 'words with brackets stand between quotation marks, as in A["a (b)"]'
+    if (/a node id/.test(wanted)) return /^end\b/.test(here) ? 'a box cannot have the name end. Write End' : /^\s*(?:$|\n|;)/.test(here) ? 'an arrow goes to nothing' : 'an arrow goes to something that is not a box'
+    if (/^[\])}]/.test(here)) return /label text/.test(wanted) ? 'a box opens and closes with different brackets' : 'this bracket closes nothing'
+    if (/^[-=.<>]/.test(here)) return 'an arrow is written as -->'
+    if (/`graph` or `flowchart`/.test(wanted)) return 'a flowchart starts with flowchart TD or flowchart LR'
+    if (/a line break/.test(wanted)) return 'after a box comes an arrow or a new line'
+  }
+  if (type === 'sequence') {
+    if (/a message text/.test(wanted)) return 'a message has no words. Write a colon and the words after it'
+    if (/an arrow/.test(wanted)) return 'a message is written as A->>B: words'
+  }
+  if (type === 'state' && /^-/.test(here)) return 'an arrow is written as -->'
+  if (type === 'class' && /a relationship/.test(wanted)) return 'there is no such arrow between classes. Write <|-- or -->'
+  if (type === 'er') {
+    if (/a label/.test(wanted)) return 'a line between two entities needs words, as in A ||--o{ B : has'
+    if (/attribute type or name/.test(wanted)) return 'an attribute is a type and then a name'
+    if (/^[|o}{]/.test(here)) return 'there is no such line between entities. Write one such as ||--o{'
+    if (/:/.test(before)) return 'words with a space stand between quotation marks'
+  }
+  return ''
+}

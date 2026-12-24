@@ -1,0 +1,194 @@
+What Mermaid 13.0.0 gives. tests/mermaid-output.ts says why this file is here, and how to approve a change.
+
+classDiagram
+  class Animal {
+    +int age
+    -String name
+    +move(distance) bool
+  }
+  class Dog {
+    +bark()
+  }
+  Animal <|-- Dog
+  Dog "1" --> "0..*" Toy : owns
+
+{
+ "direction": "TB",
+ "accTitle": "",
+ "accDescr": "",
+ "classes": [
+  {
+   "id": "Animal",
+   "ast": "n:Animal",
+   "label": "Animal",
+   "type": "",
+   "classes": [],
+   "styles": [],
+   "annotations": [],
+   "attributes": [
+    {
+     "kind": "attribute",
+     "visibility": "+",
+     "name": "int age",
+     "parameters": "",
+     "returnType": "",
+     "classifier": "",
+     "ast": "m:Animal#1"
+    },
+    {
+     "kind": "attribute",
+     "visibility": "-",
+     "name": "String name",
+     "parameters": "",
+     "returnType": "",
+     "classifier": "",
+     "ast": "m:Animal#2"
+    }
+   ],
+   "methods": [
+    {
+     "kind": "method",
+     "visibility": "+",
+     "name": "move",
+     "parameters": "distance",
+     "returnType": "bool",
+     "classifier": "",
+     "ast": "m:Animal#3"
+    }
+   ]
+  },
+  {
+   "id": "Dog",
+   "ast": "n:Dog",
+   "label": "Dog",
+   "type": "",
+   "classes": [],
+   "styles": [],
+   "annotations": [],
+   "attributes": [],
+   "methods": [
+    {
+     "kind": "method",
+     "visibility": "+",
+     "name": "bark",
+     "parameters": "",
+     "returnType": "",
+     "classifier": "",
+     "ast": "m:Dog#1"
+    }
+   ]
+  },
+  {
+   "id": "Toy",
+   "ast": "n:Toy",
+   "label": "Toy",
+   "type": "",
+   "classes": [],
+   "styles": [],
+   "annotations": [],
+   "attributes": [],
+   "methods": []
+  }
+ ],
+ "relations": [
+  {
+   "ast": "e:Animal>Dog",
+   "start": {
+    "id": "Animal",
+    "type": "extension"
+   },
+   "end": {
+    "id": "Dog",
+    "type": "none"
+   },
+   "line": "solid"
+  },
+  {
+   "ast": "e:Dog>Toy",
+   "start": {
+    "id": "Dog",
+    "type": "none",
+    "multiplicity": "1"
+   },
+   "end": {
+    "id": "Toy",
+    "type": "dependency",
+    "multiplicity": "0..*"
+   },
+   "line": "solid",
+   "label": "owns"
+  }
+ ],
+ "namespaces": [],
+ "notes": [],
+ "interfaces": [],
+ "styleClasses": [],
+ "callbacks": [],
+ "warnings": []
+}
+
+<svg xmlns="http://www.w3.org/2000/svg" class="mermaid mermaid-class" viewBox="0 0 250 490" width="100%" role="img" aria-roledescription="classDiagram" data-mermaid-version="13.0.0" style="max-width:250px;
+--_sw:var(--mermaid-strokeWidth,1px);
+--_l:var(--mermaid-lineColor,#666666);
+--_mb:var(--mermaid-mainBkg,#eeeeee);
+--_nb:var(--mermaid-nodeBorder,#999999);
+--_ct:var(--mermaid-classText,var(--_pt));
+--_pt:var(--mermaid-primaryTextColor,#111111);
+--_ctf:var(--mermaid-classTerminalFontSize,14px);
+--_ceb:var(--mermaid-classEdgeLabelBackground,var(--_el));
+--_el:var(--mermaid-edgeLabelBackground,var(--_bg));
+--_bg:var(--mermaid-background,#ffffff);
+--_cel:var(--mermaid-classEdgeLabelColor,color(from color(from var(--_ceb) srgb-linear clamp(0,((0.2126*r + 0.7152*g + 0.0722*b) - 0.175)*1e9,1) 0 0 / 1) srgb calc(1 + -1*r) calc(1 + -1*r) calc(1 + -1*r)));
+--_ff:var(--mermaid-fontFamily,Arimo, Arial, &quot;Liberation Sans&quot;, Helvetica, sans-serif);
+--_fs:var(--mermaid-fontSize,16px)" font-family="var(--_ff)" font-size="var(--_fs)">
+<g class="edgePaths" fill="none" stroke="var(--_l)" stroke-width="var(--_sw)" stroke-linecap="round">
+<g class="edge relation edge-thickness-normal edge-pattern-solid" data-id="id_Animal_Dog_1" data-ast="e:Animal&gt;Dog">
+<path d="M124.82,173.85L124.82,206.6"/>
+<path class="marker extension" d="M124.82,157.35L130.32,173.85L119.32,173.85Z" fill="none" stroke="var(--_l)" stroke-width="1" stroke-linejoin="miter"/>
+</g>
+<g class="edge relation edge-thickness-normal edge-pattern-solid" data-id="id_Dog_Toy_2" data-ast="e:Dog&gt;Toy">
+<path d="M124.82,315.4L124.82,398"/>
+<path class="marker dependency" d="M124.82,401.5L119.32,393L124.82,398L130.32,393Z" fill="var(--_l)" stroke="var(--_l)" stroke-width="1" stroke-linejoin="miter"/>
+</g>
+</g>
+<g class="edgeLabels">
+<g class="edgeLabel" data-id="id_Dog_Toy_2">
+<rect x="94.31" y="339.5" width="61.02" height="26.4" rx="6" fill="var(--_ceb)" stroke="var(--_l)" stroke-width="1"/>
+<text fill="var(--_cel)" x="124.82" y="357.98" text-anchor="middle">owns</text>
+</g>
+<g class="edgeTerminals" data-id="id_Dog_Toy_2" fill="var(--_ct)" font-size="var(--_ctf)">
+<text x="135.56" y="332.07" text-anchor="middle">1</text>
+<text x="144.69" y="382.57" text-anchor="middle">0..*</text>
+</g>
+</g>
+<g class="nodes" fill="var(--_ct)">
+<g class="node" data-id="Animal" data-ast="n:Animal" transform="translate(8,8)">
+<rect class="outer-path" x="0" y="0" width="233.65" height="148.6" fill="var(--_mb)" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<path class="divider" d="M0,42.4L233.65,42.4" fill="none" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<path class="divider" d="M0,106.2L233.65,106.2" fill="none" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<text class="title" text-anchor="middle" xml:space="preserve">
+<tspan x="116.82" y="26.48" font-weight="bold">Animal</tspan>
+</text>
+<text class="member attribute" data-id="Animal#1" data-ast="m:Animal#1" x="12" y="68.88" text-anchor="start">+int age</text>
+<text class="member attribute" data-id="Animal#2" data-ast="m:Animal#2" x="12" y="90.28" text-anchor="start">-String name</text>
+<text class="member method" data-id="Animal#3" data-ast="m:Animal#3" x="12" y="132.68" text-anchor="start">+move(distance) : bool</text>
+</g>
+<g class="node" data-id="Dog" data-ast="n:Dog" transform="translate(80.54,206.6)">
+<rect class="outer-path" x="0" y="0" width="88.56" height="108.8" fill="var(--_mb)" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<path class="divider" d="M0,42.4L88.56,42.4" fill="none" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<path class="divider" d="M0,66.4L88.56,66.4" fill="none" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<text class="title" text-anchor="middle" xml:space="preserve">
+<tspan x="44.28" y="26.48" font-weight="bold">Dog</tspan>
+</text>
+<text class="member method" data-id="Dog#1" data-ast="m:Dog#1" x="12" y="92.88" text-anchor="start">+bark()</text>
+</g>
+<g class="node" data-id="Toy" data-ast="n:Toy" transform="translate(95.72,403)">
+<rect class="outer-path" x="0" y="0" width="58.21" height="78.4" fill="var(--_mb)" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<path class="divider" d="M0,42.4L58.21,42.4" fill="none" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<path class="divider" d="M0,60.4L58.21,60.4" fill="none" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<text class="title" text-anchor="middle" xml:space="preserve">
+<tspan x="29.1" y="26.48" font-weight="bold">Toy</tspan>
+</text>
+</g>
+</g>
+</svg>
