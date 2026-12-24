@@ -6,7 +6,7 @@ import { quietButton } from '../quiet.ts'
 
 export type TimerTime = { now: string; ends: string; total?: number } | { now: string; left: number; total?: number }
 
-type FocusBelow = { part: Element; distance: number }
+type FocusBelow = { part: Element; distance: number; stripBottom: number }
 
 const minute = 60_000
 const timeSettings = ['ends', 'now', 'left', 'total']
@@ -189,7 +189,9 @@ export class UbcTimer extends UbcElement {
   #time: TimerTime | undefined
   /** The time settings changed, so the next drawing reads the attributes. */
   #hasNewAttributes = true
-  /** What was left at the server's `now`, in ms. */
+  /** The latest `now` of the server, in ms. */
+  #now = -Infinity
+  /** What was left then, in ms. */
   #atNow = 0
   #isRunning = false
   /** The whole time in ms, as well as we know it. `#total` is the one that the app gave. */
@@ -266,7 +268,7 @@ export class UbcTimer extends UbcElement {
     super.attributeChangedCallback(name, before, after)
   }
 
-  /** Sets `now`, `ends` or `left`, and `total` together. An end that is later says "1 minute added". */
+  /** Sets `now`, `ends` or `left`, and `total` together. An end that is later says "1 minute added", when there was still time left, or in a pause. */
   get time(): TimerTime | undefined { return this.#time }
   set time(value: TimerTime) {
     if (this.#take(value ?? {})) this.#hasNewAttributes = false
@@ -275,7 +277,7 @@ export class UbcTimer extends UbcElement {
 
   /** The timers of the page, in order. */
   #all(): UbcTimer[] {
-    return [...document.querySelectorAll<UbcTimer>(UbcTimer.tag)]
+    return [...document.querySelectorAll(UbcTimer.tag)].filter((each) => each instanceof UbcTimer) // one can come before it is ready
   }
 
   #left(): number {
@@ -290,24 +292,30 @@ export class UbcTimer extends UbcElement {
       this.warn(read ?? 'has no time: give now and ends, or left.')
       return false
     }
+    const end = (each: TimerTime) => Date.parse((each as { ends: string }).ends)
     const old = this.#time
     const before = this.#left()
     const wasRunning = this.#isRunning
-    if (!old || time.now !== old.now) this.#sinceNow.set(long, true)
+    // The server's clock never goes back. An older `now` is an attribute that did not change, or a late answer: its end still counts.
+    const now = Date.parse(time.now)
+    if (now > this.#now) {
+      this.#now = now
+      this.#sinceNow.set(long, true)
+    }
     this.#time = time
-    this.#atNow = read.left
+    this.#atNow = read.isRunning ? end(time) - this.#now : read.left
     this.#isRunning = read.isRunning
     this.#total = read.total ?? this.#total
     const left = this.#left()
     this.#whole = Math.max(this.#total ?? (before ? this.#whole : 0), left)
 
     // The server gives both ends, so what is added is exact. A pause has no end, but then the time that is left is exact.
-    const end = (each: TimerTime) => Date.parse((each as { ends: string }).ends)
     const moved = old ? end(time) - end(old) : 0
     const added = Number.isNaN(moved) ? left - before : moved
     const isMore = before > 0 && added >= 5000 && wasRunning === this.#isRunning
     if (isMore) {
       this.#news = `${inWords(added)} added`
+      this.#isMoved = true // these words can need another line
       const said = [`${this.#news}.`]
       this.#voice.say(() => said)
       clearTimeout(this.#newsTimer)
@@ -339,7 +347,6 @@ export class UbcTimer extends UbcElement {
 
   protected render(): void {
     clearTimeout(this.#tick)
-    const focus = this.#focusBelow()
     if (this.#hasNewAttributes) {
       this.#hasNewAttributes = false
       this.#take({ now: this.now, ends: this.ends, left: this.left, total: this.total } as TimerTime)
@@ -372,6 +379,7 @@ export class UbcTimer extends UbcElement {
     }
 
     const states = { clock: look === 'clock', line: look === 'line', sentence: look === 'sentence', last: isLast, paused: !isUp && !isRunning, up: isUp, hid: isHid, large: isUp && isOnStage && finish !== 'quiet' }
+    const focus = this.#isMoved || !this.#needs.startsWith(`${Object.values(states)}`) ? this.#focusBelow() : undefined // before anything changes
     for (const [state, isOn] of Object.entries(states)) this.#states[isOn ? 'add' : 'delete'](state)
 
     this.#figures.hidden = isUp || isHid
@@ -416,8 +424,7 @@ export class UbcTimer extends UbcElement {
       : page?.localName === 'ubc-app' && !page.querySelector(':scope > [slot="aside"]') && page.shadowRoot?.querySelector('[part="content"]')) || this.#below
     const root = document.documentElement
     const [strip, inner] = [this.#strip, this.#below.getBoundingClientRect()]
-    strip.className = 'strip'
-    strip.style.margin = this.#inStrip.style.padding = ''
+    strip.classList.remove('placed', 'tall', 'across')
     // On a stage the stage gives it its place. When there is no question and no content, that is nearly the whole window.
     // A tall part fills its place, so it shows how large the place is. It is a grid, but not in the small window in the styles.
     const isPlaced = isOnStage && this.slot === 'timer' && !this.#states.has('sentence')
@@ -426,12 +433,19 @@ export class UbcTimer extends UbcElement {
     const isTall = isPlaced && (isAlone || this.#states.has('clock'))
     for (const [state, isOn] of Object.entries({ tall: isTall, across: isPlaced && !isTall, alone: isAlone })) this.#states[isOn ? 'add' : 'delete'](state)
     if (isPlaced) strip.classList.add('placed', isTall ? 'tall' : 'across')
-    if (isOnStage) return
+    if (isOnStage) {
+      strip.classList.remove('stays')
+      strip.style.margin = this.#inStrip.style.padding = ''
+      return
+    }
     const outer = area.getBoundingClientRect()
     const above = parseFloat(getComputedStyle(area).paddingTop)
     const [left, right] = [inner.left - outer.left, outer.right - inner.right]
+    // Where the strip starts with no margin, also while it stays at the top. A margin that goes for a moment would scroll the page in Safari.
+    const { marginTop, marginBottom } = getComputedStyle(strip)
+    const start = inner.top - parseFloat(marginBottom) - strip.getBoundingClientRect().height - parseFloat(marginTop)
     // With nothing above it, it goes up to the header.
-    const top = strip.getBoundingClientRect().top - outer.top - above < 1 ? above : 0
+    const top = start - outer.top - above < 1 ? above : 0
     strip.style.margin = `${-top}px ${-right}px 0.75rem ${-left}px`
     this.#inStrip.style.padding = `0 ${right}px 0 ${left}px`
     const height = strip.offsetHeight
@@ -452,18 +466,20 @@ export class UbcTimer extends UbcElement {
   /** The part of the page with the focus, when it is not wholly under the strip, and how far below the strip it starts. */
   #focusBelow(): FocusBelow | undefined {
     const part = document.activeElement
-    if (!part || part === document.body || this.contains(part)) return undefined
+    if (!part || part === document.body || this.contains(part) || part.closest('dialog[open]')) return undefined
     const { bottom } = this.#strip.getBoundingClientRect()
     const box = part.getBoundingClientRect()
-    return box.bottom > bottom ? { part, distance: box.top - bottom } : undefined
+    return box.bottom > bottom ? { part, distance: box.top - bottom, stripBottom: bottom } : undefined
   }
 
-  /** The strip grew. The page scrolls by as much as the strip came over the part with the focus. The browser would do this
-   * only when the focus moves. In a tall field, the line that a person writes in stays in sight too. */
-  #uncover({ part, distance }: FocusBelow): void {
+  /** The page scrolls by as much as the strip came over the part with the focus, and by no more than the strip grew: the rest is
+   * the person, who scrolls. The browser would do this only when the focus moves. In a tall field, the line that a person writes in
+   * stays in sight too. */
+  #uncover({ part, distance, stripBottom }: FocusBelow): void {
     if (part !== document.activeElement) return
-    const now = part.getBoundingClientRect().top - this.#strip.getBoundingClientRect().bottom
-    const hidden = Math.min(distance, extra) - now
+    const [box, strip] = [part.getBoundingClientRect(), this.#strip.getBoundingClientRect()]
+    if (box.right <= strip.left || box.left >= strip.right) return
+    const hidden = Math.min(Math.min(distance, extra) - (box.top - strip.bottom), strip.bottom - stripBottom)
     if (hidden > 0) scrollBy({ top: -hidden, behavior: 'instant' })
   }
 
