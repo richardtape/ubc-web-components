@@ -6,6 +6,7 @@
 // measures anything. So a source with them gives the same drawing as one without.
 import { createMermaid } from '@mermaid-js/mermaid-base'
 import { preprocess } from '@mermaid-js/core/preprocess'
+import { markMonotone, tableMeasurer } from '@mermaid-js/core/text/runtime'
 import type { Mistake } from './draw.ts'
 import { clean } from './safe.ts'
 import type { Type } from './words.ts'
@@ -146,6 +147,18 @@ const load: Record<Type, () => Promise<Any>> = {
 }
 const typeOf: Record<string, Type> = { 'flowchart-v2': 'flowchart', 'flowchart-elk': 'flowchart', sequence: 'sequence', stateDiagram: 'state', classDiagram: 'class', er: 'er' }
 
+/** A person can set more space between letters and words (WCAG 1.4.12), and the words must still be inside their box. Mermaid cannot
+ * draw again then, so each box has room for it from the start. The tables of letters are Mermaid's own, and the same everywhere. */
+const roomy = markMonotone({
+  id: 'ubc-roomy',
+  width: (text, font, style) => tableMeasurer.width(text, font, style) + font.size * (0.12 * [...text].length + 0.16 * (text.match(/\s/g)?.length ?? 0)),
+  metrics: (font) => tableMeasurer.metrics(font),
+})
+/** The width of a line in a box. It is a quarter more than in Mermaid, because of that room. So the lines end where people expect. */
+const line = 150
+/** Mermaid takes our tables only when it is not `deterministic`. That is for a drawing only: for a source, it would wait for the fonts of the page. */
+const drawing = { deterministic: false, measurer: roomy }
+
 let started: Promise<ReturnType<typeof createMermaid>> | undefined
 const start = () => (started ??= (async () => {
   const mermaid = createMermaid()
@@ -158,7 +171,8 @@ const start = () => (started ??= (async () => {
     limits: { maxSourceLength: 20_000, maxNodes: most.boxes, maxEdges: most.arrows, maxDepth: most.levels, maxLayoutWork: 500_000 },
     themeVariables: { classTerminalFontSize: '14px' },
     // Two of the packages read ** and * in every label. The list of words does not, and x*2*y is maths. Only "`**x**`" is markdown.
-    markdownAlwaysOn: false, flowchart: { markdownAlwaysOn: false }, state: { markdownAlwaysOn: false }, class: { markdownAlwaysOn: false }, er: { markdownAlwaysOn: false },
+    markdownAlwaysOn: false, class: { markdownAlwaysOn: false },
+    flowchart: { markdownAlwaysOn: false, wrappingWidth: line }, state: { markdownAlwaysOn: false, wrappingWidth: line }, er: { markdownAlwaysOn: false, wrappingWidth: line },
     sequence: { showSequenceNumbers: true, mirrorActors: false, messageMargin: 30, markdownAlwaysOn: false },
   } as never)
   return mermaid
@@ -233,7 +247,7 @@ export async function draw(source: string, how: Form = {}): Promise<{ svg: strin
   const mermaid = await start()
   form = how
   try {
-    const { svg, warnings } = mermaid.renderSync(source, { ...(how.config && { config: how.config }), ...(how.width && { availableWidth: how.width }) } as never) as Any
+    const { svg, warnings } = mermaid.renderSync(source, { config: { ...drawing, ...how.config }, ...(how.width && { availableWidth: how.width }) } as never) as Any
     return { svg, warnings: warningsOf(warnings) }
   } finally { form = {} }
 }

@@ -18,8 +18,8 @@ const mostParts = 9000
 /** `notAllowed` refuses a drawing with a side of 1,250em. */
 const largest = 19_990
 
-/** For a narrow place. The boxes have room between them for a number and the tag "Here". */
-const narrow = { flowchart: { nodeSpacing: 20, rankSpacing: 28, padding: 7, wrappingWidth: 70, minNodeWidth: 40 } }
+/** For a narrow place. The padding is small, because the measurer gives each line room already. 20 boxes in groups are 340 units wide. */
+const narrow = { flowchart: { nodeSpacing: 16, rankSpacing: 28, padding: 3, wrappingWidth: 88, minNodeWidth: 40 } }
 const narrowSequence = (width: number) => ({ sequence: { showSequenceNumbers: true, mirrorActors: false, actorMargin: 14, width, messageMargin: 26, wrap: true } })
 /** The width of most phones, less the room around a drawing. */
 const phone = 340
