@@ -1,11 +1,11 @@
 // What a server imports from the package.
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { isOn, makeDraw, ownOf, type Draw, type Kind, type Options, type Renderer, type Result } from './draw.ts'
-import { faultOfLook, faultOfNumber, idOf, lookOf, numberOf, type Look } from './settings.ts'
+import { makeDraw, ownOf, type Draw, type Kind, type MoleculeOptions, type Options, type Renderer, type Result } from './draw.ts'
+import { faultOfLook, faultOfNumber, idOf, isOn, lookOf, moleculeLookOf, numberOf, type Look, type MoleculeLook } from './settings.ts'
 import { clean, escape, longestName, longestWords, partsOf, textOf, unescape } from './safe.ts'
 
-export type { Draw, Kind, Look, Options, Result }
+export type { Draw, Kind, Look, MoleculeLook, Options, Result }
 
 /** The build writes the file of each renderer here. */
 declare const RENDERERS: Partial<Record<Kind, string>>
@@ -35,16 +35,18 @@ function warn(kind: Kind, warnings: string[]): void {
 /** The `id` of an equation, and the mark that says that we made it. src/numbers.ts reads both. */
 const idAttributes = (number: string) => ` id="${escape(idOf(number))}" data-ubc-id="${escape(idOf(number))}"`
 
-type Settings = Options & { look?: Look }
-async function element(kind: Kind, source: string, options: Settings | undefined, names: (keyof Settings)[]): Promise<string> {
+/** The settings that are only on or off. */
+const switches: readonly string[] = ['block', 'brief', 'hydrogens', 'stereo', 'colors'] satisfies (keyof Options)[]
+async function element(kind: Kind, source: string, options: Options | undefined, names: (keyof Options)[]): Promise<string> {
   const own = ownOf(options)
   const { html, warnings, number } = await draw(kind, source, own)
   const isBlock = isOn(own.block)
   if (kind === 'formula') warnings.push(...[faultOfLook(own.look, isBlock)].filter(Boolean))
   warn(kind, warnings)
   const settings = names.map((name) => {
-    if (name === 'block' || name === 'brief') return isOn(own[name]) ? ` ${name}=""` : ''
-    const words = name === 'number' ? isBlock && numberOf(own.number) : name === 'look' ? isBlock && lookOf(own.look)
+    if (switches.includes(name)) return isOn(own[name]) ? ` ${name}=""` : ''
+    if (name === 'open') return own.open == null ? '' : ` open="${isOn(own.open) ? '' : 'false'}"`
+    const words = name === 'number' ? isBlock && numberOf(own.number) : name === 'look' ? (kind === 'molecule' ? moleculeLookOf(own.look) : isBlock && lookOf(own.look))
       : clean(own[name], name === 'name' ? longestName : longestWords)
     return words ? ` ${name}="${escape(words)}"` : ''
   })
@@ -53,8 +55,9 @@ async function element(kind: Kind, source: string, options: Settings | undefined
 
 /** Maths in LaTeX, as HTML. Put it in the page as it is. With `number: '2.2'`, a link to `#equation-2.2` finds it. Use each number once on a page. */
 export const formula = (source: string, options?: { block?: boolean; describe?: string; number?: string; look?: Look }): Promise<string> => element('formula', source, options, ['block', 'describe', 'number', 'look'])
-/** A molecule in SMILES, as HTML. Put it in the page as it is. */
-export const molecule = (source: string, options: { name: string; describe?: string; brief?: boolean }): Promise<string> => element('molecule', source, options, ['name', 'describe', 'brief'])
+/** A molecule in SMILES, as HTML. Put it in the page as it is. Each setting is the attribute of `<ubc-molecule>` with its name. A screen reader always says `describe`, so do not write the answer of a question in it. */
+export const molecule = (source: string, options: { name: string; describe?: string; brief?: boolean; look?: MoleculeLook } & Omit<MoleculeOptions, 'look'>): Promise<string> =>
+  element('molecule', source, options, ['name', 'describe', 'brief', 'look', 'mark', 'hydrogens', 'stereo', 'colors', 'caption', 'open'])
 /** A diagram in Mermaid, as HTML. Put it in the page as it is. */
 export const diagram = (source: string, options: { name: string; describe?: string; brief?: boolean }): Promise<string> => element('diagram', source, options, ['name', 'describe', 'brief'])
 
@@ -85,9 +88,10 @@ export async function drawIn(html: string): Promise<string> {
       warn(kind, ['is in a text with too many drawings, so the last ones stay as source.'])
       break
     }
-    const settings = new Map([...attributes.matchAll(/ ([a-z-]+)(?:="([^"]*)")?/g)].map(([, each = '', value = '']) => [each, unescape(value)]))
+    const settings = new Map([...attributes.matchAll(/ ([a-z-]+)(?:="([^"]*)")?/g)].reverse().map(([, each = '', value = '']) => [each, unescape(value)])) // of two equal ones the first counts, as in a browser
     const isBlock = isOn(settings.get('block') ?? false)
     const { html: drawing, warnings, number } = await draw(kind, unescape(source), {
+      ...(kind === 'molecule' && Object.fromEntries(settings)),
       name: settings.get('name') ?? '', describe: settings.get('describe') ?? '', brief: isOn(settings.get('brief') ?? false), block: isBlock, number: settings.get('number') ?? '',
     })
     let written = attributes
@@ -97,9 +101,9 @@ export async function drawIn(html: string): Promise<string> {
     const isOurs = kind === 'formula' && settings.has('id') && settings.get('id') === settings.get('data-ubc-id')
     if (isOurs) written = written.replace(/ (?:id|data-ubc-id)="[^"]*"/g, '')
     else findIds(attributes)
+    const look = kind === 'formula' ? lookOf(settings.get('look')) : kind === 'molecule' && moleculeLookOf(settings.get('look'))
+    if (look) written = written.replace(/ look="[^"]*"/, ` look="${look}"`)
     if (kind === 'formula') {
-      const look = lookOf(settings.get('look'))
-      if (look) written = written.replace(/ look="[^"]*"/, ` look="${look}"`)
       warnings.push(...[faultOfLook(settings.get('look'), isBlock)].filter(Boolean))
       if (number && (isOurs || !settings.has('id'))) places.push({ number, isWritten: !!numberOf(settings.get('number')), at: done.length + 2 })
     }

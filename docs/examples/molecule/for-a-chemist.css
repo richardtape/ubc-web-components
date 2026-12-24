@@ -1,0 +1,5 @@
+/* Long SMILES go to a new line. On paper, a molecule and its questions stay on one page. */
+dt { font-weight: 700 }
+dd { margin-inline-start: 0; margin-block-end: var(--ubc-space-2) }
+dd code { overflow-wrap: anywhere }
+@media print { section { break-inside: avoid } }
