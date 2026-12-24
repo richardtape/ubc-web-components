@@ -295,7 +295,7 @@
             },
             {
               "name": "--ubc-header-text",
-              "description": "The words, links and focus ring in the header.",
+              "description": "The words, links and focus ring in the header. The links of the phone's menu have it too, but not in the menu \"full\".",
               "default": "light-dark(var(--ubc-color-page), var(--ubc-color-text))"
             },
             {
@@ -392,6 +392,11 @@
               "name": "--ubc-band-room",
               "description": "Read only. The width of the page of ubc-app, from edge to edge. A band uses it.",
               "default": "100%"
+            },
+            {
+              "name": "--ubc-bar-line",
+              "description": "Read only. It is 0 when the app's thing is on the second line of a phone's bar. Then it has no thin line before it.",
+              "default": "1"
             }
           ]
         },
