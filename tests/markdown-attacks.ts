@@ -792,6 +792,17 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       // An element that no script defines, with the same HTML.
       await paint(page, `<x-sources>${html}</x-sources>`, app)
       expect(await colours()).toEqual({ ...plain, where: 'page' })
+      // Paper leaves out the background, so there our words have an edge.
+      for (const css of ['', app]) for (const tag of ['ubc-sources', 'x-sources']) {
+        await page.emulateMedia({ media: 'print' })
+        await paint(page, `<${tag}>${html}</${tag}>`, css)
+        const edge = await page.evaluate(() => {
+          const host = document.querySelector('ubc-sources, x-sources')!
+          const { borderTopStyle, borderTopWidth, borderTopColor } = getComputedStyle((host.shadowRoot ?? host).querySelector('.ubc-notes')!)
+          return [borderTopStyle, borderTopWidth, /, 0\)$|transparent/.test(borderTopColor)]
+        })
+        if (tag === 'ubc-sources' || !css) expect(edge).toEqual(['solid', '1px', false])
+      }
     })
 
     test('5: a hidden sign does not put the site of one link beside another, and decides no direction', async ({ page }) => {

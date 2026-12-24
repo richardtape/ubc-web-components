@@ -52,6 +52,7 @@ export class UbcSources extends UbcElement {
     .ubc-trust, .ubc-notes > p { font-weight: 650 }
     a { color: var(--ubc-color-action, LinkText); text-underline-offset: 0.2em }
     small { font-size: 0.8em }
+    @media print { .ubc-notes { border-color: var(--ubc-color-line, currentColor) } } /* paper leaves out the background */
   `
 
   declare for: Setting

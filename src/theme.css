@@ -914,13 +914,6 @@ An element sets these values for the elements inside it. Read them, and do not s
     ubc-choice[kind="rating"] label > input:checked::before { content: "" !important; background: HighlightText }
   }
 
-  /* On paper nothing scrolls, so a wide table gets smaller words, and a new line can start in each of them. */
-  @media print {
-    :where(.table-scroll) { overflow: visible }
-    :where(.ubc-simple) :where(table) { font-size: 0.75em }
-    :where(.ubc-simple) :where(th, td) { padding: 0.25rem; overflow-wrap: anywhere }
-  }
-
   /* What an app says about a text: ubc-sources before its script loads. With the script, the words are in its shadow root, with the same look.
      The colours are important, so an app's own rule for h3 or p cannot hide these words. */
   ubc-sources:not(:defined) { display: block }
@@ -950,6 +943,14 @@ An element sets these values for the elements inside it. Read them, and do not s
   :where(ubc-prose, .ubc-notes) small { font-size: 0.8em; font-weight: 400; font-style: normal }
   /* A number of three digits needs more room. */
   :where(ubc-prose ol:is([start], :has(> li[value]))) { padding-inline-start: 2.5em }
+
+  /* On paper nothing scrolls, so a wide table gets smaller words, and a new line can start in each of them. And no background is there. */
+  @media print {
+    :where(.ubc-notes) { border-color: var(--ubc-color-line) }
+    :where(.table-scroll) { overflow: visible }
+    :where(.ubc-simple) :where(table) { font-size: 0.75em }
+    :where(.ubc-simple) :where(th, td) { padding: 0.25rem; overflow-wrap: anywhere }
+  }
 
   /* Text from ubc-prose, before its script loads, and with no add-on for maths and drawings: then the source shows in the code font.
      Nothing in the text paints above or below ubc-prose. ubc-prose itself has the same rule for when its script is there. */
