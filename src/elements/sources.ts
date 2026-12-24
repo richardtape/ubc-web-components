@@ -92,7 +92,7 @@ export class UbcSources extends UbcElement {
   #setTargets(): void {
     const ids = [...this.#box.querySelectorAll('li[id]')].map(({ id }) => id)
     if (!ids[0] && this.#box.firstChild) ids.push('')
-    if (this.#isWhole() && ids.join() === this.#targets.map(({ slot }) => slot).join()) return
+    if (this.#isWhole() && ids.length === this.#targets.length && ids.every((id, n) => id === this.#targets[n]!.slot)) return
     this.#targets = ids.map((id) => make('span', id ? { id, slot: id } : { hidden: true }))
     this.replaceChildren(...this.#targets)
   }
