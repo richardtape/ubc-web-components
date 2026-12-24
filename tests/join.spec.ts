@@ -3,6 +3,7 @@ import { createRequire } from 'node:module'
 import * as crypto from 'node:crypto'
 import { expect, test } from '@playwright/test'
 import jsqr from 'jsqr'
+import * as ubc from 'ubc-web-components'
 import { encode } from 'uqr'
 import { prepareZXingModule, readBarcodes } from 'zxing-wasm/reader'
 import { withPictures } from '../examples/join/build.ts'
@@ -133,8 +134,8 @@ test('each example with a picture shows the address and the code as text', () =>
   }
 })
 
-// The rules of examples/join/server.js. The package does not export joinCode yet, and express is not installed.
-// So the test gives the file its imports: joinCode from src/, and a small stand-in for express, with no network.
+// The rules of examples/join/server.js. express is not installed, so the test gives the file its imports:
+// the package itself, and a small stand-in for express, with no network.
 
 type Reply = { status: number; headers: Record<string, string>; body: string }
 type Handler = (request: any, response: any, next: () => void) => unknown
@@ -151,7 +152,7 @@ function serve(env: Record<string, string> = {}) {
     listen: (_port: unknown, ready?: () => void) => ready?.(),
   }
   const express = Object.assign(() => app, { static: () => through, urlencoded: () => through })
-  const modules: Record<string, unknown> = { express, 'node:crypto': crypto, 'ubc-web-components': { assetsDir: '/nowhere', joinCode } }
+  const modules: Record<string, unknown> = { express, 'node:crypto': crypto, 'ubc-web-components': ubc }
   const source = read('examples/join/server.js').replace(/^import (\{[^}]*\}|\w+) from '(.*?)'$/gm, "const $1 = modules['$2']")
   new Function('modules', 'process', 'console', source)(modules, { env }, { log: (words: string) => printed.push(words), warn: (words: string) => printed.push(words) })
 
@@ -220,7 +221,7 @@ test.describe('the server of the join code', () => {
     const { openClass } = serve({ PUBLIC_ADDRESS: 'https://poll.example.ca' })
     const { host, code } = openClass()
     const wall = host.get('/wall').body
-    expect(wall).toContain(joinCode(`https://poll.example.ca/${code}`, `QR code for poll.example.ca, code ${code}`))
+    expect(wall).toContain(ubc.joinCode(`https://poll.example.ca/${code}`, `QR code for poll.example.ca, code ${code}`))
     expect(wall).toContain('<strong class="join-address">poll.<wbr>example.<wbr>ca</strong>')
   })
 
