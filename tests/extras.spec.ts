@@ -1,5 +1,6 @@
 // The core loads the script of an extra when a page has its tag.
 import { expect, test, type Page } from '@playwright/test'
+import { tagShape } from '../scripts/manifest.ts'
 import { extras } from '../src/extras.ts'
 import { open } from './open.ts'
 
@@ -66,9 +67,26 @@ test('a script that does not load gives one warning that says what to do, and th
   await expect(page.getByText('Ends at 11:05')).toBeVisible()
 })
 
-test('each extra has a tag of ours', () => {
+test('each extra has a tag with a prefix, and a file', () => {
   for (const [tag, file] of Object.entries(extras)) {
-    expect(tag).toMatch(/^ubc-[a-z]+$/)
+    expect(tag).toMatch(tagShape)
     expect(file).toMatch(/^[a-z]+$/)
   }
+})
+
+test('a tag with the prefix of a faculty loads its script too', async ({ page }) => {
+  const { said } = await start(page, '<h1>Notes</h1>')
+  await page.route('**/src/pick.js', (route) => route.fulfill({ body: "customElements.define('arts-pick', class extends HTMLElement { connectedCallback() { this.dataset.drawn = '' } })", contentType: 'text/javascript' }))
+  await page.evaluate(async () => {
+    const { loadExtras } = await import('/src/extras.ts' as string)
+    loadExtras({ 'arts-pick': 'pick' })
+    document.body.append(document.createElement('arts-pick'))
+  })
+  await expect(page.locator('arts-pick[data-drawn]')).toHaveCount(1)
+  expect(said).toEqual([])
+})
+
+test('the shape of a tag: a prefix, a hyphen and a name, in small letters', () => {
+  for (const tag of ['ubc-timer', 'arts-pick']) expect(tag).toMatch(tagShape)
+  for (const tag of ['timer', 'Arts-pick', 'arts-', '-pick', 'arts-pick-one', 'arts_pick', 'arts-pick2']) expect(tag).not.toMatch(tagShape)
 })
