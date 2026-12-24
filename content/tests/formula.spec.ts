@@ -410,9 +410,9 @@ test.describe('on a server', () => {
       for (const isBlock of [true, false]) expect(await message(source, { block: isBlock })).toBe('A new line works only in aligned, cases or a matrix.')
     expect(await message(tex`\begin{equation}a=1 \\ b=2\end{equation}`)).toBe('A new line works only in aligned, cases or a matrix.')
     expect(placesOf(await html(tex`\begin{equation} a=1 \\ \end{equation}`))).toBe('[a=1]')
-    // Tables of other kinds, and a link, stay as they were.
+    // A table of another kind has no such row to look at.
     expect(placesOf((await render(tex`\bordermatrix{& a \cr b & 1 \cr}`)).html)).toContain('[; 1]')
-    expect(await message(tex`\ref{x}`)).toBe('It has a link, and an equation cannot hold one.')
+    expect(await message(tex`\ref{x}`)).toBe(tex`It has \ref, a command that we do not know.`)
   })
 
   test('a comma stands in a number only before three digits', async () => {
@@ -431,9 +431,20 @@ test.describe('on a server', () => {
     for (const [source, mark] of [[tex`\(x\) and \(y\)`, tex`\)`], [tex`a \(x\)`, tex`\(`], [tex`a \[x\]`, tex`\[`]]) expect(await message(source!)).toBe(`Leave out the ${mark}.`)
   })
 
-  test('a power of more signs than one needs braces', async () => {
-    for (const source of [tex`10^-3`, tex`6.022 \times 10^23`, tex`x^-1`, 'x^−1', tex`\log_10 x`]) expect(await message(source)).toBe('A power or an index of more than one sign needs braces, as 10^{23}.')
-    for (const [source, places] of [[tex`e^-e^+`, 'power(e, −)power(e, +)'], [tex`\int_0^12x`, 'both(∫, 0, 1)2x'], [tex`10^2 3`, 'power(10, 2)3'], [tex`10^{23}`, 'power(10, 23)'], [tex`\log_2 8`, 'index(log, 2)8'], [tex`\int_{0^-}1`, 'index(∫, power(0, −))1']]) expect(placesOf(await html(source!))).toBe(places)
+  test('a power or an index of more signs than one needs braces', async () => {
+    for (const [source, right] of [['x^10', 'x^{10}'], ['a_12', 'x_{12}'], ['2^32', 'x^{32}'], [tex`6.022 \times 10^23`, 'x^{23}'], [tex`\log_10 x`, 'x_{10}'], ["f'^12", 'x^{12}'], ['x_1^23', 'x^{23}'], [tex`\int_0^12x`, 'x^{12}'], [tex`\frac{x^10}{2}`, 'x^{10}'], ['x^ 10', 'x^{10}'],
+      ['10^-3', 'x^{-3}'], ['x^-12', 'x^{-12}'], ['x^−1', 'x^{−1}'], ['e^-x', 'x^{-x}'], [tex`e^-\lambda t`, tex`x^{-\lambda}`], ['e^-e^+', 'x^{-e}']]) for (const isBlock of [true, false])
+      expect({ source, message: await message(source!, { block: isBlock }) }).toEqual({ source, message: `More than one sign after ${right!.slice(1, 2)} needs braces: write ${right}.` })
+    for (const [source, places] of [['e^- + x', 'power(e, −)+x'], ['e^-', 'power(e, −)'], ['e^- e^+', 'power(e, −)power(e, +)'], [tex`\frac{e^-}{2}`, 'frac(power(e, −), 2)'], [tex`\int_{0^-}1`, 'index(∫, power(0, −))1'], ['10^2 3', 'power(10, 2)3'], ['x^2y', 'power(x, 2)y'], ['x_1^2', 'both(x, 1, 2)'],
+      ['x^{10}', 'power(x, 10)'], [tex`\log_2 8`, 'index(log, 2)8'], [tex`\ce{e^- + SO4^2-}`, 'epower(, −)+SOindex(, 4)power(, 2−)'], [tex`\pu{10^-3 m}`, 'power(10, −3)m'], [tex`\ce{^14_6C}`, 'both(, , )both(, 6, 14)C']]) expect(placesOf((await render(source!)).html)).toBe(places)
+  })
+
+  test('a charge with no ^ is drawn as a charge only when it can be nothing else, and the developer hears it', async () => {
+    for (const [source, charge, places] of [[tex`\ce{Ca2+}`, '2+', 'Capower(, 2+)'], [tex`\ce{Hg2+}`, '2+', 'Hgpower(, 2+)'], [tex`\ce{[Fe(CN)6]4-}`, '4-', '[Fe(CN)index(, 6)]power(, 4−)'], [tex`\ce{Ca+2}`, '+2', 'Capower(, +2)'], [tex`\ce{SO4-2}`, '-2', 'SOindex(, 4)power(, −2)']]) {
+      const { html, warnings } = await render(source!)
+      expect({ source, places: placesOf(html), warnings }).toEqual({ source, places, warnings: [`has the charge ${charge} with no ^. Write it as in \\ce{Ca^2+}.`] })
+    }
+    for (const [source, places] of [[tex`\ce{O2-}`, 'Oindex(, 2)power(, −)'], [tex`\ce{S2-}`, 'Sindex(, 2)power(, −)'], [tex`\ce{Na2+}`, 'Naindex(, 2)power(, +)'], [tex`\ce{Hg2^2+}`, 'Hgindex(, 2)power(, 2+)']]) expect(placesOf(await html(source!))).toBe(places)
   })
 
   // Units and chemistry, by hand. A reader must see each sign, at its place.

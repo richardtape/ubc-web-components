@@ -6,16 +6,18 @@ type Token = { text: string; loc?: { start: number } }
 
 /** The end of a formula, or of its charge. */
 const end = String.raw`(?=$|[\s,;)\]}|/]|->|<|\([a-z])`
-const metals = 'Li|Na|K|Mg|Ca|Sr|Ba|Al|Zn|Fe|Cu|Ni|Co|Mn|Cr|Ag|Pb|Sn|Cd'
-const inChemistry: [RegExp, string][] = [
+/** Metals with no ion of two atoms, so `Ca2+` is Ca²⁺. `O2-`, `S2-` and `Na2+` stay as mhchem reads them. */
+const metals = 'Mg|Ca|Sr|Ba|Al|Zn|Fe|Cu|Ni|Co|Mn|Cr|Pb|Sn|Cd|Hg'
+/** The third one says that it is a charge, and the developer hears about it. */
+const inChemistry: [RegExp, string, true?][] = [
   // In `OH-->H2O` the first one is the charge.
   [/(?<=\s|^)(?:--+|=+)>/g, '->'], [/(?<=[^\s<]-)(?=->|<[-=])/g, ' '],
   // A sum with no spaces: `N2+3H2->2NH3`, but not `Na+Cl-`.
   [/(?<=\+|\([a-z]{1,3}\))\+(?=[\dA-Z[])|(?<=[\w)\]])(?<!\^\d*)\+(?=\d+\s?(?:[A-Z[]|\([A-Z])|[A-Z][\w()]*(?:$|[\s+<]|->|\^(?!\d*-)))/g, ' + '],
   // A charge: `Ca+2`, `SO4-2`, `Ca2+` and `[Fe(CN)6]4-`. `U-235` and `O2-` stay.
-  [new RegExp(String.raw`(?<=[A-Z][a-z]?\d?|[)\]]\d?)\+(\d)${end}`, 'g'), '^{+$1}'],
-  [new RegExp(String.raw`(?<=[A-Z][a-z]?\d|[)\]]\d?)-(\d)${end}`, 'g'), '^{-$1}'],
-  [new RegExp(String.raw`((?<![A-Za-z])(?:${metals})(?=\d\+)|\])([2-6][+-])${end}`, 'g'), '$1^{$2}'],
+  [new RegExp(String.raw`(?<=[A-Z][a-z]?\d?|[)\]]\d?)\+(\d)${end}`, 'g'), '^{+$1}', true],
+  [new RegExp(String.raw`(?<=[A-Z][a-z]?\d|[)\]]\d?)-(\d)${end}`, 'g'), '^{-$1}', true],
+  [new RegExp(String.raw`((?<![A-Za-z])(?:${metals})(?=\d\+)|\])([2-6][+-])${end}`, 'g'), '$1^{$2}', true],
   [/\^([+-]\d+|[IVX]{2,})/g, '^{$1}'],
   // The arrow of a gas, with no space before it.
   [/(\S)\^(?=$|[\s,;)\]])/g, '$1 ^'],
@@ -27,7 +29,7 @@ const inChemistry: [RegExp, string][] = [
   // The number of a step over an arrow.
   [/\[(\d)\. /g, '[\\text{$1. }'],
 ]
-const inUnits: [RegExp, string][] = [[/±/g, '\\pm '], [/(\d)\s+[eE](?=[+-]?\d)/g, '$1e'], [/(\d)\s*--\s*(?=\d)/g, '$1-'], [/([x×*]\s*10)(?=[+-]\d)/g, '$1^']]
+const inUnits: typeof inChemistry = [[/±/g, '\\pm '], [/(\d)\s+[eE](?=[+-]?\d)/g, '$1e'], [/(\d)\s*--\s*(?=\d)/g, '$1-'], [/([x×*]\s*10)(?=[+-]\d)/g, '$1^']]
 /** A power on a sign that is no unit: mhchem did not see that a number goes on. */
 const lost = /(?:[/:,;=±]|\\\$)\^\{/
 
@@ -44,11 +46,15 @@ export function wordsOf(tokens: Token[]): string {
 }
 
 /** Gives `read`, which is mhchem, words that it reads as people do. */
-export function chemistry(name: string, words: string, read: (words: string) => string): string {
+export function chemistry(name: string, words: string, read: (words: string) => string, warn: (warning: string) => void): string {
   const isUnit = name === '\\pu'
   const commas: string[] = []
   // mhchem knows only a comma for a decimal point. The commas of thousands come back after it.
-  const text = (isUnit ? inUnits : inChemistry).reduce((all, [from, to]) => all.replace(from, to), words)
+  const text = (isUnit ? inUnits : inChemistry).reduce((all, [from, to, isCharge]) => {
+    const charge = isCharge && all.match(from)?.[0].replace(/^[^+-]*?(?=[\d+-]+$)/, '')
+    if (charge) warn(`has the charge ${charge} with no ^. Write it as in \\ce{Ca^2+}.`)
+    return all.replace(from, to)
+  }, words)
     .replace(isUnit ? /(?<![\d.,])[1-9]\d{0,2}(?:(?:,| |\\,)\d{3})+(?!\d)/g : /(?<![\d.,])[1-9]\d{0,2}(?:,\d{3})+(?!\d)/g, (all) => {
       if (all.includes(',') && !all.includes('\\')) commas.push(all)
       return all.replace(/\D+/g, '')

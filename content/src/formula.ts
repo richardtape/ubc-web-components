@@ -89,7 +89,7 @@ function placeLabels(group: { stack?: boolean; base?: { type?: string } }): void
 }
 
 /** What Temml reads: a sign, or a command with its parts. */
-type Part = { type?: string; text?: string; name?: string; family?: string; base?: Part; sup?: Part; sub?: Part; body?: unknown; loc?: { start: number; end: number } }
+type Part = { type?: string; text?: string; name?: string; family?: string; base?: Part; sup?: Part; sub?: Part; body?: unknown; loc?: { start: number; end: number; lexer: { input: string } } }
 const isDigit = (part?: Part) => part?.type === 'textord' && /^\d$/.test(part.text!)
 const touch = (a?: Part, b?: Part) => !!a?.loc && a.loc.end === b?.loc?.start
 const isNewLine = (part?: Part) => part?.type === 'cr'
@@ -101,9 +101,12 @@ function checkSigns(all: Part[]): void {
   for (let i = 0; i <= all.length; i++) {
     const part = all[i]
     const { base, sup, sub } = part ?? {}
-    // `10^23` is 10²3 in LaTeX, and `x^-1` is x⁻1. Nobody means that. `e^-e^+` and the limits of `\int_0^12x` are right.
-    if (isDigit(all[i + 1]) && ((touch(sup, all[i + 1]) && !sub && (/^[-−]$/.test(sup!.text ?? '') || (isDigit(sup) && base?.text === '0' && all[i - 1]?.text === '1')))
-      || (touch(sub, all[i + 1]) && isDigit(sub) && base?.name === '\\log'))) throw new Wrong('a power or an index of more than one sign needs braces, as 10^{23}')
+    // `x^10` is x¹0 in LaTeX, and `e^-x` is e⁻x. Nobody means that. `e^-` before a space or a sign is an electron.
+    for (const [mark, script] of [['^', sup], ['_', sub]] as const) {
+      const sign = script?.type === 'ordgroup' && !script.loc ? (script.body as Part[]).at(-1) : script // after a prime
+      const more = sign?.loc && (isDigit(sign) ? /^\d+/ : /^[-−]$/.test(sign.text ?? '') ? /^(?:\d+|[a-zA-Z]|\\[a-zA-Z]+)/ : null)?.exec(sign.loc.lexer.input.slice(sign.loc.end))
+      if (more) throw new Wrong(`more than one sign after ${mark} needs braces: write x${mark}{${sign.text}${more[0]}}`)
+    }
     // In the physics package, `\div` is a divergence.
     if (part?.text === '\\div' && part.family === 'open') throw new Wrong('a \\div needs something before it. For a divergence, write \\nabla\\cdot')
     const sign = isDigit(part) || (part && !part.base && /^[,.]$/.test(part.text ?? '')) ? part!.text! : isDigit(base) ? base!.text! : ''
@@ -139,7 +142,7 @@ function costOf(found: unknown): number {
 }
 
 /** Commands that work in another way here. They are new for each drawing, because Temml changes the object. */
-function commands(): Record<string, unknown> {
+function commands(warnings: Set<string>): Record<string, unknown> {
   const made: Record<string, unknown> = {
     // Each equation has its number in one way only. A label has no use without a link to it.
     '\\tag': () => { throw new Wrong(tagPlace) },
@@ -166,7 +169,7 @@ function commands(): Record<string, unknown> {
       const words = wordsOf(reader.consumeArgs(1)[0]!)
       // Each `//` doubles the text. Two are enough for each unit that we know.
       if (words.split('//').length > 3) throw new Wrong(tooMany)
-      const text = chemistry(name, words, (text) => reader.macros.builtins[name]!({ consumeArgs: () => [[{ text, loc: { start: 0 } }]] }))
+      const text = chemistry(name, words, (text) => reader.macros.builtins[name]!({ consumeArgs: () => [[{ text, loc: { start: 0 } }]] }), (warning) => warnings.add(warning))
       count(text.length)
       return text
     }
@@ -461,8 +464,9 @@ const render: Renderer = (source, { block }): Drawing | Mistake => {
   const { own, number, hasHidden, mistake } = prepare(source)
   const itsNumber = number ? { number } : {}
   const wrong = (mistake: string): Mistake => ({ mistake, ...itsNumber })
+  const warnings = new Set<string>()
   const options = {
-    displayMode: block, throwOnError: true, annotate: true, trust: false, strict: false, maxExpand: 1000, maxSize: [20, 20], macros: commands(),
+    displayMode: block, throwOnError: true, annotate: true, trust: false, strict: false, maxExpand: 1000, maxSize: [20, 20], macros: commands(warnings),
   }
   if (mistake) return wrong(mistake)
   let math: Node
@@ -484,6 +488,7 @@ const render: Renderer = (source, { block }): Drawing | Mistake => {
     return wrong(hasHidden && /^(?:a .* has no .*)?$/.test(reason) ? `it ${hides}` : reason)
   }
   const walk = new Walk(block ? 0 : margin)
+  walk.warnings = warnings
   if (hasHidden) walk.warnings.add(`${hides}.`)
   try {
     walk.makeAlone(math, { depth: 0, fractions: 0, size: 1, raised: 0, isHidden: false, parent: '', isNarrow: false })
