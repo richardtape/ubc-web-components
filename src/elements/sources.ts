@@ -44,6 +44,7 @@ export class UbcSources extends UbcElement {
     :is(h1, h2, h3, h4, h5, h6) { margin: 0 0 var(--ubc-space-2, 0.5rem); font-size: 1em; font-weight: 700; line-height: inherit }
     ol { margin: 0; padding-inline-start: 1.5em }
     li + li { margin-block-start: var(--ubc-space-3, 1rem) }
+    .ubc-place + .ubc-place { margin-block-start: var(--ubc-space-2, 0.5rem) }
     /* An accent in the title or the quotation of a source paints on nothing of ours. The room is for the focus ring. */
     p, blockquote { margin: 0 0 var(--ubc-space-1, 0.25rem); clip-path: inset(-0.375rem -100vmax) }
     blockquote { padding-inline-start: 1em; border-inline-start: 0.25rem solid var(--ubc-color-line, currentColor) }

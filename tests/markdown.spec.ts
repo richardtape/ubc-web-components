@@ -786,10 +786,11 @@ test.describe('ubc-prose', () => {
       const look = () => page.evaluate(() => {
         const host = document.querySelector('ubc-sources')!
         const box = (host.shadowRoot?.querySelector('.ubc-notes') ?? host.querySelector('.ubc-notes'))!
+        const end = document.querySelector('ubc-prose')!.lastElementChild!.getBoundingClientRect().bottom
         return [box, ...box.querySelectorAll('h2, ol, li, p, blockquote, a, small, bdi')].map((each) => {
           const { x, y, width, height } = each.getBoundingClientRect()
           const { color, fontSize, fontWeight, fontFamily, lineHeight } = getComputedStyle(each)
-          return [each.localName, ...[x, y, width, height].map(Math.round), color, fontSize, fontWeight, fontFamily, lineHeight].join(' ')
+          return [each.localName, ...[x, y - end, width, height].map(Math.round), color, fontSize, fontWeight, fontFamily, lineHeight].join(' ')
         })
       })
       await open(page, 'examples/prose/sources.html', { script: false })

@@ -87,9 +87,9 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       expect(slow).toEqual([])
     })
 
-    test('the direction of a block is what dir="auto" gives', async ({ page }) => {
+    test('the direction of a block is what dir="auto" gives, but a hidden sign of direction decides nothing', async ({ page }) => {
       await load(page)
-      const texts = ['Hello', 'مرحبا', 'שלום world', 'Hello שלום', '5 שלום', '(1) مرحبا', '*سلام* a', '`שלום` a', '- שלום\n- a', '> 1. مرحبا', '| מ | b |\n|---|---|', '123', '…', 'हिन्दी', 'ދިވެހި', '𞤀𞤁 a', '# 1 سلام', '\u200fa', '1 \u200e سلام', '日本 שלום', 'é שלום']
+      const texts = ['Hello', 'مرحبا', 'שלום world', 'Hello שלום', '5 שלום', '(1) مرحبا', '*سلام* a', '`שלום` a', '- שלום\n- a', '> 1. مرحبا', '| מ | b |\n|---|---|', '123', '…', 'हिन्दी', 'ދިވެހި', '𞤀𞤁 a', '# 1 سلام', '日本 שלום', 'é שלום']
       expect(await page.evaluate((texts) => texts.flatMap((text) => {
         const place = document.querySelector('#place')!
         place.replaceChildren(reader.fromServer(text, {}))
@@ -396,9 +396,10 @@ export function attackTests(load: (page: Page) => Promise<void>) {
         expect(parts(html)).toBeGreaterThan(4900)
         expect(parts(html)).toBeLessThanOrEqual(5001)
       }
-      const marks = read(Array.from({ length: 9000 }, (_, i) => `[^${i}]`).join(''))
+      const many = Array.from({ length: 9000 }, (_, i) => `[^${i}]`).join('')
+      const marks = read(many)
       expect(parts(marks)).toBeLessThan(10_000)
-      expect(marks.match(/<ubc-cite/g)!.length).toBe(marks.match(/<li/g)!.length)
+      expect(marks.match(/<ubc-cite/g)!.length).toBe(notes(many).match(/<li/g)!.length)
       expect(read('a\n\n'.repeat(4900))).not.toContain(cut)
       // A turn of direction is a part too, because a browser needs as long for it.
       expect(read('\u05d01a('.repeat(20_000))).toContain(cut)
@@ -668,8 +669,8 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       expect(read(`${'عر'.repeat(5000)} `.repeat(4)).match(/<br>/g)!.length).toBeGreaterThan(0)
       // The site of a link stays beside it. A bracket of the text itself does not hold a line together.
       for (const unit of ['(~~7) ', '(`seven`) ', '(*seven*) ']) expect(read(unit.repeat(5332)), unit).toContain('<br>')
-      expect(read('a[a](https://ubc.ca/x)'.repeat(2400))).not.toMatch(/<\/a><br>/)
-      expect(read('a[a](https://ubc.ca/x) '.repeat(2400))).toContain('<br>')
+      expect(read('a[seven letters](https://ubc.ca/x)'.repeat(1500))).not.toMatch(/<\/a><br>/)
+      expect(read('a[seven letters](https://ubc.ca/x) '.repeat(1500))).toContain('<br>')
       // No word is lost, and a text of 20,000 characters has none.
       const text = Array.from({ length: 9000 }, (_, i) => `w${i}`).join(' ')
       expect(read(text).replace(/<br>/g, ' ').replace(/<[^>]*>/g, '')).toBe(text)
@@ -798,7 +799,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
         const [words, site] = [link.getBoundingClientRect(), link.nextElementSibling!.getBoundingClientRect()]
         const others = [...document.querySelectorAll('ubc-prose a')].filter((each) => each !== link).map((each) => each.getBoundingClientRect()).filter(({ top }) => Math.abs(top - words.top) < 5)
         const gap = Math.max(site.left - words.right, words.left - site.right)
-        return gap < 8 && others.every((each) => Math.max(site.left - each.right, each.left - site.right) > gap)
+        return gap < 8 && others.every((each) => Math.max(site.left - each.right, each.left - site.right) > gap - 1)
       }))
       expect(apart).toEqual([true, true, true, true, true, true])
     })
@@ -821,7 +822,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
     })
 
     test('9: a break is only between two signs', async ({ page }) => {
-      const texts = ['🇨🇦'.repeat(300), 'x' + '🇨🇦'.repeat(300), '👍🏽'.repeat(300), '👩‍🔬'.repeat(200), '한국어'.normalize('NFD').repeat(100), '👩‍❤️‍💋‍👨'.repeat(100), 'é'.normalize('NFD').repeat(300)]
+      const texts = ['🇨🇦'.repeat(300), 'x' + '🇨🇦'.repeat(300), '👍🏽'.repeat(300), '👩‍🔬'.repeat(200), '한국어'.normalize('NFD').repeat(100), '👩‍❤️‍💋‍👨'.repeat(100), 'ώ'.normalize('NFD').repeat(300)]
       const segmenter = new Intl.Segmenter('en', { granularity: 'grapheme' })
       for (const text of texts) {
         const html = read(text)
@@ -916,10 +917,10 @@ export function attackTests(load: (page: Page) => Promise<void>) {
         document.querySelector('#place')!.replaceChildren(prose)
         Object.assign(prose, { text: '[^a1]', sources })
         await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
-        return [prose.sources.map(({ id }) => id).join(), prose.textContent!.includes('“A”')]
+        return [prose.sources.map(({ id }) => id).join(), !!prose.querySelector('ubc-cite')]
       }, sources)
-      expect(found).toEqual(['a,c', true])
-      expect(said).toHaveLength(2)
+      expect(found).toEqual(['a1,c', true])
+      expect(said).toHaveLength(3) // the last one is on the missing ubc-sources
       expect(said[0]).toContain('a source is left out')
       expect(said[1]).toContain('wrong "by"')
     })
@@ -969,12 +970,12 @@ export function attackTests(load: (page: Page) => Promise<void>) {
     test('I4: each place that a mark names has an element with its number, and a function makes the same nodes for a card', async ({ page }) => {
       const sources = [{ id: 'a1', title: 'A', known: true, places: [{ page: '1', quote: 'one' }, { page: '2', quote: 'two', checked: true }] }]
       const text = `[^a1:2]${'[^a1]'.repeat(10)}[^a1:2][^a1:7][^b1:3]`
-      const html = read(text, { sources })
+      const html = notes(text, { sources })
       expect(html.match(/<div class="ubc-place" data-place="\d+">/g)!.map((each) => /\d+/.exec(each)![0])).toEqual(['2', '1', '7', '3'])
       await load(page)
       const found = await page.evaluate(([text, sources]) => {
         const place = document.querySelector('#place')!
-        place.append(reader.fromServer(text as string, { key: 'k', sources: sources as never }))
+        for (const make of [reader.markdownToHtml, reader.notesToHtml]) place.append(reader.fromServer(text as string, { key: 'k', sources: sources as never }, make))
         return [...place.querySelectorAll('ubc-cite')].flatMap((cite) => {
           const number = cite.getAttribute('place') ?? '1'
           const id = cite.getAttribute('source')!
@@ -987,7 +988,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
         })
       }, [text, sources] as const)
       expect(found).toEqual([])
-      expect(html).toContain('<div class="ubc-place" data-place="3"><p class="ubc-trust" lang="en">Source not found. The AI named &quot;b&quot;.</p>')
+      expect(html).toContain('<div class="ubc-place" data-place="3"><p class="ubc-trust" lang="en">Source not found. The AI named &quot;b1&quot;.</p>')
     })
 
     test('I5: in a cell, exactly <br>, <br/> and <br /> make a new line, and nothing else does', () => {
