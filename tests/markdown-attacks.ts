@@ -910,6 +910,54 @@ export function attackTests(load: (page: Page) => Promise<void>) {
     })
   })
 
+  test.describe('random tool 2', () => {
+    /** One sign or two for each class of line breaking of Unicode that has a rule of its own. */
+    const units = ['"', "'", '“', '«', '(', '[', '「', ')', '}', '!', '?', ',', ':', '/', '-', '‐', '|', '$', '+', '\\\\', '%', '°', '1.', '-1', '=', '_', '#', '&', 'é', 'ع', 'א', 'x\u00a0', '漢', 'ゃ', 'ー', 'ก', 'ម', '가', '\u1100', '👩', '🇨', '…', '—', '①', 'x\u0301', '"(', '")', '"x', '"1', '"漢', '"é', '"\u00a0', '/-', '(「', '漢「', '…"']
+    const longest = (html: string) => Math.max(...html.replace(/<wbr>|<br>/g, ' ').replace(/<[^>]*>/g, '').replace(/&(?:\w+|#\d+);/g, 'x').split(/[ \n]/).map((each) => each.length))
+
+    test('no text has more than about 1,000 characters with no place to break, but a word of plain letters and digits', () => {
+      const size = 20_000
+      for (const unit of units) {
+        const word = unit.repeat(size / unit.length)
+        for (const text of [word, `\`x${word}\``, `\`\`\`\nx${word}\n\`\`\``, `**${word}**`, `[x${word}](/notes)`, `| ${word} |\n|---|`, `xé${word}`, `${'x'.repeat(999)}${word}`])
+          expect(longest(read(text)), JSON.stringify(text.slice(0, 12))).toBeLessThanOrEqual(1050)
+        expect(longest(notes('[^a1]', { sources: [{ id: 'a1', title: word, places: [{ quote: word }] }] })), unit).toBeLessThanOrEqual(1050)
+      }
+      // Marks and maths beside a word are a part of it.
+      for (const text of [`$x${'"'.repeat(890)}$`.repeat(20), `${'"'.repeat(990)}[^a1]`.repeat(20), `**${'"'.repeat(700)}**`.repeat(20)]) expect(longest(read(text)), text.slice(0, 5)).toBeLessThanOrEqual(1050)
+      expect(longest(read(`\`\`\`\nx${'\u00a0'.repeat(size)}\n\`\`\``))).toBeLessThanOrEqual(1050)
+      // A word of plain letters is whole, and so are a long address, a formula and a molecule.
+      expect(read('ACGT'.repeat(20_000))).not.toContain('<wbr>')
+      const address = `https://ubc.ca/${'a-b/'.repeat(200)}x`
+      for (const text of [address, 'a'.repeat(5000), `$${'\\frac{a}{b}+'.repeat(60)}$`, `\`\`\`smiles\n${'CC(=O)O'.repeat(130)}\n\`\`\``]) expect(read(text), text.slice(0, 9)).not.toContain('<wbr>')
+      expect(read(`\`\`\`smiles\n${'CC(=O)O'.repeat(130)}\n\`\`\``)).toContain('<ubc-molecule>')
+      expect(read(`$$x${'"'.repeat(1100)}$$`)).toContain('<pre><code>')
+    })
+
+    test('200,000 characters with no space are quick on the page, whatever they are', async ({ page }) => {
+      test.setTimeout(180_000)
+      await load(page)
+      const slow = await page.evaluate(async (units) => {
+        const sheet = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/ui/theme.css' })
+        await new Promise((done) => { sheet.onload = done; document.head.append(sheet) })
+        const place = document.querySelector<HTMLElement>('#place')!
+        const slow: string[] = []
+        for (const unit of units) for (const [before, after] of [['', ''], ['```\nx', '\n```']]) {
+          const nodes = reader.fromServer(before + unit.repeat(199_000 / unit.length) + after, {})
+          place.replaceChildren()
+          void place.offsetHeight
+          const start = performance.now()
+          place.append(nodes)
+          void place.offsetHeight
+          const time = performance.now() - start
+          if (time > 1000) slow.push(`${before}${unit}: ${Math.round(time)} ms`)
+        }
+        return slow
+      }, ['"', '(', '/', '-', '!', '$', '1.', '「', 'ー', '"x', '"漢', '"é', 'x\u0301'])
+      expect(slow).toEqual([])
+    })
+  })
+
   test.describe('review 2', () => {
     test('R1: _ beside * or ~~', async ({ page }) => {
       const p = (html: string) => `<p dir="ltr">${html}</p>`
