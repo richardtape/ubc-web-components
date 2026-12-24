@@ -354,22 +354,29 @@ test.describe('place', () => {
   })
 })
 
-test('a screen reader gets the list, the figures, the names, the notes and the current step, also when only figures show', async ({ page }) => {
+test('a screen reader gets the list, the figures, the names, the notes and the current step, also when only figures show', async ({ page, browserName }) => {
   for (const [layout, window] of [['line', 1280], ['line', 390], ['side', 1280], ['side', 390], ['sentence', 390]] as const) {
     await show(page, whole(layout, some(5)), { window })
     await expect(page.getByRole('navigation', { name: 'Steps' }), `${layout} at ${window}`).toMatchAriaSnapshot(`
       - navigation "Steps":
         - list:
           - listitem:
-            - link "1 About you"
+            - link "About you"
             - text: Done
           - listitem:
-            - link "2 Your courses"
+            - link "Your courses"
             - strong: 2 problems
-          - listitem: /3\\s*Why you want to come/
-          - listitem: /4\\s*Health and safety/
-          - listitem: /5\\s*Money/
+          - listitem: Why you want to come
+          - listitem: Health and safety
+          - listitem: Money
     `)
+    // Playwright does not read the figures, which the styles write. Chromium says what it gives to a screen reader.
+    if (browserName === 'chromium') {
+      const { nodes } = await (await page.context().newCDPSession(page)).send('Accessibility.getFullAXTree')
+      const said = (role: string) => nodes.filter((node) => !node.ignored && node.role?.value === role).map((node) => String(node.name?.value).replace(/\s+/g, ' ').trim())
+      expect(said('link'), `${layout} at ${window}`).toEqual(['1 About you', '2 Your courses'])
+      expect(said('StaticText').join(' ').replace(/\s+/g, ' '), `${layout} at ${window}`).toContain('1 About you Done 2 Your courses 2 problems 3 Why you want to come 4 Health and safety 5 Money')
+    }
     await expect(page.locator('[aria-current="step"]')).toHaveCount(1)
     await expect(page.getByRole('listitem').nth(2)).toHaveAttribute('aria-current', 'step')
   }
@@ -393,7 +400,11 @@ test.describe('sizes', () => {
         ...boxes.slice(i + 1).filter((b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5).map(() => `${i} is on another`),
       ])
     })
-  const cut = async (page: Page, window: number) => (await words(page)).filter(({ left, right }) => left < 0 || right > window + 0.5).map(({ text }) => text.slice(0, 40))
+  const cut = async (page: Page, window: number) => {
+    // A note that only a screen reader gets is in a box of 1 px.
+    const hidden = await page.locator('.steps small').evaluateAll((notes) => notes.filter((note) => note.getBoundingClientRect().width <= 1).map((note) => note.textContent))
+    return (await words(page)).filter(({ text, left, right }) => !hidden.includes(text) && (left < 0 || right > window + 0.5)).map(({ text }) => text.slice(0, 40))
+  }
   const spacing = '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important } p { margin-block-end: 2em !important }'
 
   for (const layout of layouts)
@@ -581,9 +592,11 @@ test.describe('the look', () => {
           const [next, back] = [...document.querySelectorAll('form > button')]
           return { next: next!.getBoundingClientRect().toJSON(), back: back!.getBoundingClientRect().toJSON(), before: (next!.previousElementSibling!.querySelector('input, textarea') ?? next!.previousElementSibling!).getBoundingClientRect().bottom }
         })
-        expect(back.top).toBe(next.top)
-        expect(back.left - next.right).toBeGreaterThanOrEqual(8)
-        expect(back.left - next.right).toBeLessThanOrEqual(16)
+        // On a phone, a form with ubc-choice has buttons as wide as the page. That is a rule of the choice.
+        const space = back.width === next.width && back.left === next.left ? back.top - next.bottom : back.left - next.right
+        if (back.left !== next.left) expect(back.top).toBe(next.top)
+        expect(space, `${path} at ${width}`).toBeGreaterThanOrEqual(8)
+        expect(space, `${path} at ${width}`).toBeLessThanOrEqual(16)
         expect(next.top - before).toBeGreaterThanOrEqual(16)
       }
   })
