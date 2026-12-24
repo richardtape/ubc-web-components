@@ -38,7 +38,7 @@ A clock for a class activity or a quiz, fair to everyone. The moment that matter
 ## How a developer uses it
 ```html
 <ubc-stage>
-  <ubc-timer slot="timer" ends="2027-01-14T19:05:00Z" now="2027-01-14T19:00:00Z" total="300"><p>Talk until 11:05.</p></ubc-timer>
+  <ubc-timer slot="timer" ends="2027-01-14T18:05:00Z" now="2027-01-14T18:00:00Z" total="300"><p>Talk until 11:05.</p></ubc-timer>
   <h1 slot="title">Why can a warmer ocean hold less carbon dioxide?</h1>
 </ubc-stage>
 ```
@@ -69,8 +69,9 @@ The coordinator decided this on 2026-12-23, because Rich chose a layout for `ubc
 - **Slot `side`**: anything that an app puts beside the question, such as the join code.
 - **Slot `timer`**: with `clock` it stands in that same column, above what is in `side`. With `line` it is at the top. With `sentence` it is below the question.
 - With both slots empty, nothing changes, not by one pixel.
-- At a large end the column grows, and what is in `side` stays in it, below *Time is up*.
-- **Proposed to ubc-join, not agreed yet:** the column is a third of the window (`--ubc-stage-side-width`). When it is too full, its words get smaller, to 24 px and no less. Then it scrolls alone and says how much more there is, as the other parts of the stage do.
+- **Agreed with ubc-join:** the column is 23% of the window with a join code alone, as Rich approved there, and 33% with a clock in it (`--ubc-stage-side-width`). Its background is `--ubc-color-surface`, to the edges of the window.
+- When it is too full, its words get smaller, to 24 px and no less. Then a page can hide a picture there (`ubc-stage:state(side-full)`). Only after that does it scroll.
+- At a large end, the clock's part grows to the left. A join code below it keeps its size and its place, because people may be scanning it.
 - Tests: only `side`, only `timer`, and both, at 1024 × 768 and 1920 × 1080, with a long question and with a chart of eight bars. Nothing is under 24 px.
 
 ## Size

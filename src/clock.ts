@@ -51,20 +51,17 @@ const ms = (value: unknown) => {
 /** Reads the settings. A string is what is wrong, for warn(). undefined is no time at all. */
 export function readTime(time: { now?: unknown; ends?: unknown; left?: unknown; total?: unknown }): { left: number; isRunning: boolean; total: number | undefined } | string | undefined {
   const { now, ends, left, total } = time
-  const has = (value: unknown) => value !== undefined && value !== null
   const wrong = (name: string, kind: string, example: unknown) => `has a wrong ${name}: give ${kind}, such as ${name}="${example}".`
-  const notSeconds = (name: string, example: number) => wrong(name, 'seconds, 0 or more', example)
-  const notTime = (name: string) => wrong(name, 'a time with a zone', '2026-03-02T10:55:00-08:00')
-  if (has(ends) && has(left)) return 'has both ends and left: give only left while paused.'
-  const whole = has(total) ? ms(total) : undefined
-  if (Number.isNaN(whole)) return notSeconds('total', 300)
-  if (has(left)) return Number.isNaN(ms(left)) ? notSeconds('left', 252) : { left: ms(left), isRunning: false, total: whole }
-  if (!has(ends)) return undefined
-  if (!has(now)) return 'has ends and no now: give the time of the server as now="…".'
+  if (ends != null && left != null) return 'has both ends and left: ends is for a time that runs, left for a pause.'
+  const whole = total != null ? ms(total) : undefined
+  if (Number.isNaN(whole)) return wrong('total', 'seconds, 0 or more', 300)
+  if (left != null) return Number.isNaN(ms(left)) ? wrong('left', 'seconds, 0 or more', 252) : { left: ms(left), isRunning: false, total: whole }
+  if (ends == null) return undefined
+  if (now == null) return 'has ends and no now: give the time of the server as now="…".'
   const from = instant(now)
   const to = instant(ends)
-  if (Number.isNaN(from)) return notTime('now')
-  if (Number.isNaN(to)) return notTime('ends')
+  if (Number.isNaN(from)) return wrong('now', 'a time with a zone', '2026-03-02T10:55Z')
+  if (Number.isNaN(to)) return wrong('ends', 'a time with a zone', '2026-03-02T11:05Z')
   return { left: Math.max(0, to - from), isRunning: true, total: whole }
 }
 
@@ -81,12 +78,14 @@ export const figures = (ms: number): string => {
 }
 
 export const inWords = (ms: number): string => split(ms)
-  .map((part, i) => part && `${part} ${['hour', 'minute', 'second'][i]}${part > 1 ? 's' : ''}`)
-  .filter(Boolean).join(' ') || '0 seconds'
+  .flatMap((part, i) => part ? `${part} ${['hour', 'minute', 'second'][i]}${part > 1 ? 's' : ''}` : [])
+  .join(' ') || '0 seconds'
 
 /** The times left at which the timer speaks before the end, in ms, longest first.
- * A short time has one warning, at half time, with never less than 20 s to act (WCAG 2.2.1). */
+ * A short time has one warning, at half time, with never less than 20 s to act (WCAG 2.2.1).
+ * A time of 20 s or less has none. */
 export const warningsFor = (whole: number): number[] => {
   const usual = [300_000, 60_000].filter((warning) => warning < whole)
-  return usual.length ? usual : [Math.max(20_000, whole / 2)]
+  if (usual.length) return usual
+  return whole > 20_000 ? [Math.max(20_000, whole / 2)] : []
 }
