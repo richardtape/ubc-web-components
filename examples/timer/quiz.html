@@ -6,14 +6,16 @@
   <title>Week 3, Weekly quiz with a time limit</title>
   <link rel="stylesheet" href="/ui/theme.css">
   <script type="module" src="/ui/ubc.js"></script>
+  <script type="module" src="ask.js"></script>
 </head>
 <body>
   <ubc-app name="Weekly quiz" person="Sam Ortiz">
     <h1>Week 3: Climate feedbacks</h1>
+    <!-- In your app, post the answers to /quiz/3, and the button for more time to /quiz/3/more-time. -->
     <form method="post" action="quiz.html">
       <!-- Enter in a field presses the first button of the form. This one sends the answers, and not “more time”. -->
       <button hidden></button>
-      <ubc-timer now="2027-01-14T17:35:00Z" ends="2027-01-14T18:05:00Z" total="1800">
+      <ubc-timer data-time="/quiz/3/time" now="2027-01-14T17:35:00Z" ends="2027-01-14T18:05:00Z" total="1800">
         <p>Your time ends at 11:05 am.</p>
         <!-- The button is in the form of the answers, so the words that the person wrote go with it. -->
         <button class="quiet" formaction="quiz.html" formnovalidate data-ubc-more>Get 10 more minutes</button>

@@ -10,6 +10,7 @@ const rest = () => left ?? Math.max(0, end - Date.now())
 
 function show() {
   pause.textContent = left === undefined ? 'Pause' : 'Go on'
+  pause.value = left === undefined ? 'pause' : 'go'
   total = Math.max(total, rest())
   timer.time = {
     now: new Date().toISOString(),
@@ -39,7 +40,7 @@ timer.addEventListener('submit', (event) => {
   } else if (action === 'end') {
     end = Date.now()
     left = undefined
-  } else if (left !== undefined) {
+  } else if (action === 'go') {
     end = Date.now() + left
     left = undefined
   } else if (rest()) {
