@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import type * as Content from '../src/index.ts'
-import { notAllowed } from '../src/safe.ts'
+import { escape, notAllowed, unescape } from '../src/safe.ts'
 import { diagramAttributes, diagramChoiceOf, diagramLookOf, exactDiagram, directionOf, faultOfDiagram, writtenSwitch } from '../src/settings.ts'
 import { open } from './open.ts'
 
@@ -23,6 +23,35 @@ const words = (open = '', name = 'A &amp; B') => `<details class="ubc-words"${op
 const voice = (...parts: string[]) => `<div class="ubc-voice">${parts.join('')}</div>`
 const named = { name: 'A & B' }
 const noted = '!noted One <line> is long.'
+
+/** The attributes of the first tag, as a browser reads them: the rules of the HTML standard for a start tag. The first of two with one name wins. */
+function attributesOf(html: string): { names: string[]; values: Record<string, string>; rest: string } {
+  const names: string[] = []
+  const values: Record<string, string> = {}
+  let at = html.indexOf('<ubc-') + /<[a-z-]+/.exec(html.slice(html.indexOf('<ubc-')))![0].length
+  const is = (letters: RegExp) => at < html.length && letters.test(html[at]!)
+  for (;;) {
+    while (is(/[ \t\n\f\r/]/)) at++
+    if (at >= html.length || html[at] === '>') break
+    const from = at++ // also a "=" can start a name
+    while (is(/[^ \t\n\f\r/>=]/)) at++
+    const name = html.slice(from, at).toLowerCase()
+    while (is(/[ \t\n\f\r]/)) at++
+    let value = ''
+    if (html[at] === '=') {
+      at++
+      while (is(/[ \t\n\f\r]/)) at++
+      const quote = is(/["']/) ? html[at++]! : ''
+      const start = at
+      while (at < html.length && (quote ? html[at] !== quote : is(/[^ \t\n\f\r>]/))) at++
+      value = html.slice(start, at)
+      if (quote) at++
+    }
+    names.push(name)
+    values[name] ??= unescape(value)
+  }
+  return { names, values, rest: html.slice(at + 1) }
+}
 
 test.describe('on a server', () => {
   test.beforeEach(({ browserName }) => { test.skip(browserName !== 'chromium', 'no page') })
@@ -139,15 +168,70 @@ test.describe('on a server', () => {
     expect(html.split('>')[0]).toContain('current="&quot;')
   })
 
+  // Each value is written correctly. A careless change of the tag makes attributes of the text in them. The order of the attributes is free.
+  const click = 'x onclick=alert(1) tabindex=0 y'
+  const ofId = (number: string) => ({ id: `equation-${number}`, 'data-ubc-id': `equation-${number}` })
+  const tags: [string, string, Record<string, string>][] = [
+    ['diagram', ` name="my look=" current="${click}" look="Board"`, { name: 'my look=', current: click, look: 'board' }],
+    ['diagram', ` describe="a fit=" name="${click}" fit="turn"`, { describe: 'a fit=', name: click, fit: 'turn' }],
+    ['diagram', ` look="KEY" name="x look=" describe="${click}" fit=" Scroll" words-first`, { look: 'key', name: 'x look=', describe: click, fit: 'scroll', 'words-first': '' }],
+    ['diagram', ` name="a direction=" current="${click}" direction="Up" open="false" caption="false" brief`, { name: 'a direction=', current: click, direction: 'up', open: 'false', caption: 'false', brief: '' }],
+    ['diagram', ' look="KEY" look="board" name="n"', { look: 'key', name: 'n' }],
+    ['diagram', ' name="&quot; onclick=&quot;a()" look="KEY"', { name: '" onclick="a()', look: 'key' }],
+    ['molecule', ` name="my describe=" title="${click}" describe="d"`, { name: 'my describe=', title: click, describe: 'd' }],
+    ['formula', ` block describe="my look=" number="${click}" look="Board"`, { block: '', describe: 'my look=', number: click, look: 'board' }],
+    ['formula', ` block describe="my id=" title="${click}" id="equation-1" data-ubc-id="equation-1" number="2"`, { block: '', describe: 'my id=', title: click, number: '2', ...ofId('2') }],
+    ['formula', ` block describe="my data-ubc-id=" title="${click}" data-ubc-id="equation-1" id="equation-1" number="2"`, { block: '', describe: 'my data-ubc-id=', title: click, number: '2', ...ofId('2') }],
+    ['formula', ' block describe="my id=" id="mine" number="2"', { block: '', describe: 'my id=', id: 'mine', number: '2' }],
+  ]
+  for (const [kind, before, after] of tags) test(`drawIn never makes an attribute from the text of another one: ${kind}${before}`, async () => {
+    const { names, values, rest } = attributesOf(await drawIn(`<ubc-${kind}${before}>C</ubc-${kind}>`))
+    expect(values).toEqual(after)
+    expect(names).toHaveLength(Object.keys(after).length)
+    expect(rest).toMatch(/^<(?:div|span)/) // the tag ends where it should
+  })
+  test('drawIn keeps the names and the values of the attributes, for some thousand random mixes', async () => {
+    // A copy of its own: each says a warning once, and other tests listen for the same ones.
+    const { drawIn }: typeof Content = await import(new URL('./dist/index.js?random', import.meta.url).href)
+    let seed = 7
+    const random = (most: number) => { seed = (seed * 48271) % 2147483647; return seed % most }
+    const pick = <T>(all: readonly T[]) => all[random(all.length)]!
+    const names = { formula: ['describe', 'block', 'number', 'look'], molecule: ['name', 'describe', 'brief'], diagram: diagramAttributes }
+    const pieces = [' look=', ' fit=', ' direction=', ' id=', ' data-ubc-id=', 'look="', '"', "'", ' onclick=a() ', ' onfocus=a() tabindex=0 ', '$&', '$1', "$'", '>', '<b>', '&quot;', '&', '=', '/', 'x', ' ', 'equation-1', 'Board', 'turn', 'key', 'lines', '2.2', 'false']
+    const isOfId = (name: string) => name === 'id' || name === 'data-ubc-id'
+    for (let i = 0; i < 4000; i++) {
+      const kind = pick(['formula', 'molecule', 'diagram'] as const)
+      const all = [...names[kind], 'id', 'data-ubc-id', 'class', 'title'].filter(() => random(3) === 0).map((name) => ({ name, at: random(1000) })).sort((a, b) => a.at - b.at)
+        .map(({ name }) => [name, random(3) ? Array.from({ length: 1 + random(5) }, () => pick(pieces)).join('') : pick(['Board', ' TURN ', 'KEY', 'lines', 'equation-1', '2'])] as const)
+      const before = Object.fromEntries(all) as Record<string, string>
+      const html = await drawIn(`<ubc-${kind}${all.map(([name, value]) => ` ${name}="${escape(value)}"`).join('')}>C</ubc-${kind}>`)
+      const { names: after, values } = attributesOf(html)
+      expect(new Set(after).size, html).toBe(after.length)
+      expect(after.filter((each) => !isOfId(each)).sort(), html).toEqual(Object.keys(before).filter((each) => !isOfId(each)).sort())
+      if (kind !== 'formula') expect(values.id, html).toBe(before.id)
+      for (const name of after) {
+        if (isOfId(name)) continue
+        const isChoice = /^(?:look|fit|direction)$/.test(name) && values[name] !== before[name]
+        expect(values[name], html).toBe(isChoice ? before[name]!.trim().toLowerCase() : before[name])
+      }
+    }
+  })
+  test('the text of an attribute does not take the id of an equation', async () => {
+    expect(await drawIn('<ubc-diagram name="see id=equation-1 there">C</ubc-diagram><ubc-formula block number="1">x</ubc-formula>')).toContain(' id="equation-1"')
+  })
+
   test('drawIn takes each setting, and writes the exact name of a look and a fit', async () => {
     const html = await drawIn('<p>a</p><ubc-diagram name="A &amp; B" look="Board" fit=" SCROLL" words-first caption="false" direction="up" current="A">!fixed</ubc-diagram>')
-    expect(html).toBe(`<p>a</p><ubc-diagram name="A &amp; B" look="board" fit="scroll" words-first caption="false" direction="up" current="A">${all(side(words()), scroll()).replace(pictures(), pictures(' ubc-dia-current'))}</ubc-diagram>`)
+    const { values, rest } = attributesOf(html)
+    expect(values).toEqual({ name: 'A & B', look: 'board', fit: 'scroll', 'words-first': '', caption: 'false', direction: 'up', current: 'A' })
+    expect(html.startsWith('<p>a</p><ubc-diagram ')).toBe(true)
+    expect(rest).toBe(`${all(side(words()), scroll()).replace(pictures(), pictures(' ubc-dia-current'))}</ubc-diagram>`)
     expect(await drawIn('<ubc-diagram name="A &amp; B" open="false" look="key">!fixed</ubc-diagram>')).toContain(all(caption, scroll(), side(words())))
     expect(await drawIn('<ubc-diagram name="A &amp; B" brief caption describe="d">!fixed</ubc-diagram>')).toContain(all(caption, scroll(), voice('d')))
     expect(await drawIn('<ubc-diagram name="A &amp; B" words-first="0">!fixed</ubc-diagram>')).toContain(all(caption, scroll(), side(words())))
     expect(said).toEqual([])
     const wrong = await drawIn('<ubc-diagram name="n" look="nice" fit="big" direction="TB">!fixed</ubc-diagram>')
-    expect(wrong).toMatch(/^<ubc-diagram name="n" look="nice" fit="big" direction="TB"><div/)
+    expect(attributesOf(wrong).values).toEqual({ name: 'n', look: 'nice', fit: 'big', direction: 'TB' })
     expect(said).toEqual(['has direction="TB". Write down, up, right or left.', 'has look="nice". Write figure, key or board.', 'has fit="big". Write turn or scroll.'].map((each) => `<ubc-diagram> ${each}`))
   })
   test('a wrong setting cannot write a new line or a code of colour in the console', async () => {
@@ -390,6 +474,11 @@ test('a list that the look opened stays open in another document', async ({ page
     return each.shadowRoot!.querySelector('details')!.open
   })
   expect(seen).toBe(true)
+})
+
+test('what drawIn wrote gives the element no attribute of an attacker', async ({ page }) => {
+  await open(page, await drawIn('<ubc-diagram name="my look=" current="x onclick=alert(1) y" look="Board">!fixed</ubc-diagram>'))
+  expect(await element(page).evaluate((each) => each.getAttributeNames().sort())).toEqual(['current', 'look', 'name'])
 })
 
 test('of fast changes only the last one draws', async ({ page }) => {
