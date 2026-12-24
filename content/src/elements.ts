@@ -2,7 +2,7 @@
 // a file of their own, which loads with the first source. A page with only drawings of the server never asks for it.
 import { UbcElement, define } from '../../src/base.ts'
 import type { Draw, Kind, Renderer } from './draw.ts'
-import { moreOf, setMore, unfit } from './more.ts'
+import { fitPaper, moreOf, paperName, setMore, unfit } from './more.ts'
 import { Place } from './numbers.ts'
 import { faultOfLook, lookOf, numberOf } from './settings.ts'
 import { blocks, firstStyles, mathsFont } from './styles.ts'
@@ -86,8 +86,12 @@ function facesOf(page: Document): FontFace[] {
 /** The faces that can still come. Nobody knows which one the browser takes, so it is each of them. */
 const lateFaces = (page: Document) => facesOf(page).filter((face) => face.status !== 'loaded')
 
-/** The elements that take their name from the words in them. */
-const names = 'label, button, a, summary'
+/** What a person presses or chooses. Each takes its name from the words in it. */
+const controls = `label, button, a, summary, [role^=menuitem i], ${'button,tab,radio,checkbox,switch,option,treeitem,link'.replace(/\w+/g, '[role=$& i]')}`
+/** And what names another thing: a group of choices, or the cells of a table. */
+const names = `${controls}, legend, th, [role$=header i]`
+/** How the author wrote it, for a warning. */
+const tagOf = (holder: Element) => `<${holder.localName}${holder.role ? ` role="${holder.role}"` : ''}>`
 /** The nearest element around `start` that `which` matches. It looks through shadow roots. */
 function holderOf(start: Element, which: string): Element | undefined {
   for (let each: Element | null = start; each; each = each.parentElement ?? each.assignedSlot ?? ((each.getRootNode() as ShadowRoot).host as Element | undefined) ?? null)
@@ -141,7 +145,7 @@ abstract class UbcDrawing extends UbcElement {
 
   /** An iframe that is gone tells its elements nothing. Its document has no window then. */
   static #forgetGone(): void {
-    for (const list of [UbcDrawing.#waiting, UbcDrawing.#stages])
+    for (const list of [UbcDrawing.#waiting, UbcDrawing.#stages, UbcDrawing.#all])
       for (const element of list.keys()) if (!element.ownerDocument.defaultView) list.delete(element)
   }
 
@@ -155,6 +159,7 @@ abstract class UbcDrawing extends UbcElement {
 
   override connectedCallback(): void {
     super.connectedCallback()
+    UbcDrawing.#all.add(this)
     this.#place.enter()
   }
 
@@ -162,6 +167,7 @@ abstract class UbcDrawing extends UbcElement {
     this.#place.leave()
     UbcDrawing.#waiting.delete(this)
     UbcDrawing.#stages.delete(this)
+    UbcDrawing.#all.delete(this)
     this.#sizes.disconnect() // or a page would hold it. #watch begins again when it is back
   }
 
@@ -176,6 +182,9 @@ abstract class UbcDrawing extends UbcElement {
   protected render(): void {
     // The browser is still reading the page, so the source can be half there.
     if (document.readyState === 'loading') return void document.addEventListener('DOMContentLoaded', () => this.changed(), { once: true })
+    // What a server drew begins with one of these. Any other tag comes from LaTeX such as `x<y`, and the browser made an element of it.
+    const first = this.firstElementChild
+    if (first && !first.matches('span, div, math')) return this.#sayHolds(first.localName)
     if (!this.source.trim()) {
       this.#key = ''
       this.#last++
@@ -285,15 +294,30 @@ abstract class UbcDrawing extends UbcElement {
     word.lang = 'en'
     this.#drawn.replaceChildren(isBlock ? span('ubc-equation', ...(number ? [span('ubc-number', word, number), ' '] : []), words) : words)
     this.#drawn.hidden = this.#slot.hidden = false
-    this.#slot.classList.add('ubc-waiting')
+    this.#slot.classList.toggle('ubc-waiting', !this.firstElementChild)
     this.#place.drawn(number, true)
     this.send('ubc-drawn', { ok: false, message })
     this.send('ubc-refit', null)
   }
 
+  /** The browser read a `<` of the source as a tag. That tag has no end, so it can hold all that comes after it in the page. So nothing in it
+   * is hidden or moved: it shows after our message, and a link or a form in it still works. */
+  #sayHolds(tag: string): void {
+    const { kind } = this.constructor as typeof UbcDrawing
+    const isBlock = kind === 'formula' && this.isOn('block')
+    const number = isBlock ? numberOf(this.getAttribute('number')) : ''
+    const key = `<${tag} ${number}`
+    if (key === this.#key) return // something in it changed
+    this.warn(`holds <${tag.split(/[^\w-]/)[0]}>. In its text, write &lt; for <.`)
+    this.#last++
+    this.#sayProblem(kind, isBlock, number, 'It has a mistake.')
+    this.#watch(this.#drawn)
+    this.#key = key
+  }
+
   #isHeld(): boolean {
-    const holder = holderOf(this, `${names}, ubc-stage`)
-    if (holder) this.warn(`is in <${holder.localName}>, where a list to open does not belong. So it is brief here: write brief.`)
+    const holder = holderOf(this, `${controls}, ubc-stage`)
+    if (holder) this.warn(`is in ${tagOf(holder)}, where a list to open does not belong. So it is brief here: write brief.`)
     return !!holder
   }
 
@@ -342,18 +366,18 @@ abstract class UbcDrawing extends UbcElement {
     if (stage && !drawFile) loadDrawFile().then(() => this.#checkSoon(), () => {}) // without it, wide maths only scrolls
     this.#dress(kind, root)
     if (kind === 'formula') this.#sayInHolder(root)
-    else this.#isInName = !!holderOf(this, names)
+    else this.#isInControl = !!holderOf(this, controls)
     this.#checkSoon()
   }
 
-  /** It is in an element that takes its name from the words in it. */
-  #isInName = false
+  /** It is in an element that a person presses, so nothing in it is a stop for the keyboard. */
+  #isInControl = false
   #described: string | undefined
-  /** Chrome gives maths no words in the name of a label or a button, and other browsers read its signs one by one. So there a screen reader
+  /** Chrome gives maths no words in the name of a label, a button or the head of a column, and other browsers read its signs one by one. So there a screen reader
    * gets only words: the author's, or else the LaTeX. A new `describe` also comes to a drawing of the server, which nobody draws again. */
   #sayInHolder(root: Element): void {
     const holder = holderOf(this, names)
-    this.#isInName = !!holder
+    this.#isInControl = !!holder?.matches(controls)
     const describe = this.getAttribute('describe')?.trim() ?? ''
     const isNew = root === this && this.#described !== undefined && this.#described !== describe
     this.#described = describe
@@ -364,7 +388,7 @@ abstract class UbcDrawing extends UbcElement {
     const voice = root.querySelector('.ubc-voice')
     if (!voice || voice.hasAttribute(mark) || isNew) {
       const words = describe || (holder ? math.querySelector('annotation')?.textContent || this.source : '')
-      if (holder && !describe) this.warn(`has no describe, and stands in a <${holder.localName}>. A screen reader then hears only the LaTeX. Write describe="…".`)
+      if (holder && !describe) this.warn(`has no describe, and stands in a ${tagOf(holder)}. A screen reader then hears only the LaTeX. Write describe="…".`)
       // It changes only what is wrong. In a drawing of the server, each change of the content calls this again.
       if (!words) voice?.remove()
       else if (voice?.textContent !== words) {
@@ -379,6 +403,14 @@ abstract class UbcDrawing extends UbcElement {
   }
 
   #mark = ({ target }: Event) => setMore(target as HTMLElement, moreOf(target as HTMLElement))
+
+  /** All that are in a page. */
+  static #all = new Set<UbcDrawing>()
+  static {
+    const boxes = () => [...UbcDrawing.#all].flatMap((each) => each.#boxes)
+    addEventListener('beforeprint', () => fitPaper(boxes()))
+    addEventListener('afterprint', () => boxes().forEach((box) => box.style.removeProperty(paperName)))
+  }
 
   /** The equations on a projector, each with its stage. */
   static #stages = new Map<UbcDrawing, Element>()
@@ -401,7 +433,7 @@ abstract class UbcDrawing extends UbcElement {
       drawFile?.fitOnStage(stage, own.flatMap((each) => each.#boxes), () => own[0]!.send('ubc-refit', null))
       all.push(...own)
     }
-    const found = [...new Set(all)].flatMap((element) => element.#boxes.map((box) => ({ box, more: moreOf(box), scrolls: !element.#isInName })))
+    const found = [...new Set(all)].flatMap((element) => element.#boxes.map((box) => ({ box, more: moreOf(box), scrolls: !element.#isInControl })))
     for (const { box, more, scrolls } of found) {
       setMore(box, more)
       if ((scrolls && !!more) === box.hasAttribute('tabindex')) continue

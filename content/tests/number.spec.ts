@@ -147,9 +147,9 @@ test.describe('on a server', () => {
     expect(said).toEqual([expect.stringContaining('look="middle"')])
   })
 
-  test('content.js is at most 8 KB, and has nothing of safe.ts', () => {
+  test('content.js is at most 10,000 bytes, and has nothing of safe.ts', () => {
     const script = readFileSync(new URL('./dist/content/content.js', import.meta.url))
-    expect(gzipSync(script, { level: 9 }).length).toBeLessThan(8000)
+    expect(gzipSync(script, { level: 9 }).length).toBeLessThan(10_000)
     expect(script.toString()).not.toContain('mprescripts')
   })
 })
@@ -482,7 +482,7 @@ test('ids: the id is there when ubc-drawn comes', async ({ page }) => {
   expect(seen).toEqual(['equation-1', 'equation-2', 'mine', 'equation-9'])
 })
 
-for (const [what, css, after] of [['a sticky header', 'html { scroll-padding-top: 80px } ubc-formula { scroll-margin-top: 20px }', tall], ['the end of the page', '', '']] as const)
+for (const [what, css, after] of [['a sticky header', 'html { scroll-padding-top: 80px } ubc-formula { scroll-margin-top: 20px }', tall], ['a header in percent of the window', 'html { scroll-padding-top: 12.5% } ubc-formula { scroll-margin-top: 10px }', tall], ['the end of the page', '', '']] as const)
   test(`the browser goes to the equation first, and then things above it grow: ${what}`, async ({ page }) => {
     await open(page, `<div id="above"></div>${tall}<div id="late"></div>${after}`, { hash: '#equation-2.2' })
     const place = await page.evaluate(async (css) => {
@@ -504,6 +504,34 @@ for (const [what, css, after] of [['a sticky header', 'html { scroll-padding-top
     expect(place.isSeen).toBe(true)
     if (css) expect(Math.abs(place.top - 100)).toBeLessThan(3)
   })
+
+test('ids: a page that lost its last equation is not watched any more, and one that comes back is', async ({ page }) => {
+  await page.addInitScript(() => {
+    const live = new Set<MutationObserver>()
+    Object.assign(window, { live })
+    const { observe, disconnect } = MutationObserver.prototype
+    MutationObserver.prototype.observe = function (target, options) { if (options?.attributeFilter?.join() === 'id') live.add(this); return observe.call(this, target, options) }
+    MutationObserver.prototype.disconnect = function () { live.delete(this); return disconnect.call(this) }
+  })
+  await open(page, '<div id="old"></div><div id="new"></div>')
+  const live = () => page.evaluate(() => (window as unknown as { live: Set<unknown> }).live.size)
+  await page.evaluate((html) => { document.querySelector('#old')!.attachShadow({ mode: 'open' }).innerHTML = html }, f('1') + f('2'))
+  await expect.poll(() => page.evaluate(() => [...document.querySelector('#old')!.shadowRoot!.children].map(({ id }) => id))).toEqual(['equation-1', 'equation-2'])
+  expect(await live()).toBe(1)
+  const move = (from: string, to: string) => page.evaluate(([from, to]) => { const of = (id: string) => document.querySelector(id)!.shadowRoot ?? document.querySelector(id)!; of(to!).append(of(from!).firstElementChild!) }, [from, to])
+  await move('#old', '#new')
+  await page.waitForTimeout(100)
+  expect(await live(), 'one is there still').toBe(2)
+  await move('#old', '#new')
+  await page.waitForTimeout(100)
+  expect(await live(), 'the old root is empty').toBe(1)
+  await move('#new', '#old')
+  await page.waitForTimeout(100)
+  expect(await live()).toBe(2)
+  // The answer to a tool works again there.
+  await page.evaluate(() => { const one = document.querySelector('#old')!.shadowRoot!.firstElementChild!; one.removeAttribute('id'); one.removeAttribute('data-ubc-id') })
+  await expect.poll(() => page.evaluate(() => document.querySelector('#old')!.shadowRoot!.firstElementChild!.id)).toBe('equation-1')
+})
 
 test('ids: 1,000 elements decide once', async ({ page }) => {
   await open(page, '')

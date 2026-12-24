@@ -29,6 +29,33 @@ test('an element that holds a drawing loads no renderer, and shows it', async ({
   expect(said).toEqual([])
 })
 
+test('a raw < in a source makes a tag of the browser: the reader sees our message and the words, and the page stays', async ({ page }) => {
+  const { said, asked, errors } = await open(page, `<p>LT: <ubc-formula id="a">x<y + 1</ubc-formula> and more</p>
+    <ubc-diagram id="d" name="Two steps">A<br>B</ubc-diagram>
+    <ubc-formula id="b" block number="2.2">x<b + 1</ubc-formula><p>After it, <a href="#there">a link</a>.</p><h2 id="there">There</h2>`)
+  /** Our message in the shadow root, and then the words that the page shows in the element. */
+  const words = (id: string) => page.locator(id).evaluate((each) => `${each.shadowRoot!.querySelector('.ubc-equation, .ubc-problem')?.textContent} ${(each as HTMLElement).innerText}`.replace(/\s+/g, ' ').trim())
+  await expect(page.locator('#a')).toContainText('We could not read this maths:')
+  expect(await words('#a')).toBe('We could not read this maths: x and more')
+  expect(await words('#d')).toBe('We could not draw this diagram. It has a mistake. Here is what was written: A B')
+  expect(await words('#b')).toContain('Equation 2.2 We could not read this maths. It has a mistake. Here is what was written: x')
+  for (const [kind, tag] of [['formula', 'y'], ['formula', 'b'], ['diagram', 'br']]) expect(said.join('\n')).toContain(`<ubc-${kind}> holds <${tag}>. In its text, write &lt; for <.`)
+  // The tag of the browser holds the rest of the page. That still works.
+  await page.getByRole('link', { name: 'a link' }).click()
+  expect(new URL(page.url()).hash).toBe('#there')
+  expect(await page.locator('#there').evaluate((each) => getComputedStyle(each).fontFamily)).not.toContain('mono')
+  expect(drawings(asked)).toEqual([])
+  // A change in it says nothing again, and a good source draws.
+  await page.evaluate(() => { Object.assign(window, { times: 0 }); document.addEventListener('ubc-drawn', () => { (window as unknown as { times: number }).times++ }) })
+  await page.locator('#there').evaluate((each) => { each.textContent = 'Here' })
+  await page.waitForTimeout(100)
+  expect(await page.evaluate(() => (window as unknown as { times: number }).times)).toBe(0)
+  await page.locator('#a').evaluate((each) => { (each as Drawn).source = 'x < y' })
+  await expect(page.locator('#a math')).toBeVisible()
+  await expect(page.locator('#a .ubc-problem')).toHaveCount(0)
+  expect(errors).toEqual([])
+})
+
 test('ten elements of one kind load it once', async ({ page }) => {
   const { asked } = await open(page, '<p><ubc-formula>x</ubc-formula></p>'.repeat(10))
   await expect(page.locator('ubc-formula math')).toHaveCount(10)

@@ -106,7 +106,9 @@ export class Place {
   leave(): void {
     this.isSure = false
     if (!this.#root) return
-    recordOf(this.#root).places.delete(this.element)
+    const { places, ids } = recordOf(this.#root)
+    places.delete(this.element)
+    if (!places.size) ids.disconnect() // it still sees each element that was ever there, also in its new page
     decideSoon(this.#root)
     this.#root = undefined
   }
@@ -152,7 +154,8 @@ function isThere(): boolean {
   const target = asked()
   if (scrollY === ours || !target) return scrollY === ours
   const page = document.documentElement
-  const top = target.getBoundingClientRect().top - (parseFloat(getComputedStyle(page).scrollPaddingTop) || 0) - parseFloat(getComputedStyle(target).scrollMarginTop)
+  const padding = getComputedStyle(page).scrollPaddingTop // in px, or in percent of the window
+  const top = target.getBoundingClientRect().top - (parseFloat(padding) || 0) * (padding.endsWith('%') ? page.clientHeight / 100 : 1) - parseFloat(getComputedStyle(target).scrollMarginTop)
   return Math.abs(top) < 2 || (top > 0 && scrollY + innerHeight > page.scrollHeight - 2) // the page can end before
 }
 /** Whether the reader moved, or did something, since the page came or its address changed. Then no drawing that comes late moves the page. */
