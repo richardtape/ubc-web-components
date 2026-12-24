@@ -23,8 +23,10 @@ app.use('/ui', express.static(assetsDir))
 app.use(express.urlencoded({ extended: false }))
 
 // Put the sign-in of your app here. This stand-in gives each browser a random name, and proves nothing.
-// `SameSite=Lax` stops a form on another site from posting as the person. Keep that with your sign-in.
+// `SameSite=Lax` stops a form on another site from posting as the person, but not one on another `ubc.ca` address.
+// So a real app also checks that each post came from its own page.
 app.use((request, response, next) => {
+  response.set('Cache-Control', 'private, no-cache') // the page is for one person, and the list must be fresh
   request.person = request.get('cookie')?.match(/(?:^|; )person=([^;]+)/)?.[1]
   if (!request.person) {
     request.person = crypto.randomUUID()

@@ -105,7 +105,7 @@ test('a change that works frees the old time, and a late cancel of the old one d
 test('a past time, and one that is not offered, are refused', async () => {
   const server = await start(times(), new Date('2027-01-14T17:35:00Z')) // Thursday 10:35 am in Vancouver
   try {
-    for (const fields of [{ slot: 'thu-1030' }, { slot: 'thu-0900' }, { slot: '' }, {} as Record<string, string>])
+    for (const fields of [{ slot: 'thu-1030' }, { slot: 'thu-0900' }])
       expect((await server.post('Ada', fields)).status, JSON.stringify(fields)).toBe(409)
     expect(server.sheet.held('Ada')).toBeUndefined()
     const page = await server.get('Ada')
@@ -113,6 +113,57 @@ test('a past time, and one that is not offered, are refused', async () => {
     expect(page).not.toContain('10:30 am')
     server.setNow(new Date('2027-01-16T17:00:00Z'))
     expect(await server.get('Ada')).toContain('<ubc-message kind="empty">')
+  } finally { await server.close() }
+})
+
+const failure = (html: string) => html.match(/<ubc-message kind="failed">([\s\S]*?)<\/ubc-message>/)?.[1]?.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
+
+test('a post with no choice answers 400 and asks for one', async () => {
+  const server = await start()
+  try {
+    for (const fields of [{ about: 'The lab' }, { slot: '', about: 'The lab' }]) {
+      const answer = await server.post('Ada', fields as Record<string, string>)
+      expect(answer.status).toBe(400)
+      expect(failure(answer.html)).toBe('Choose a time.')
+      expect(answer.html).toContain('>The lab</textarea>')
+    }
+    await server.post('Ada', { slot: 'thu-1030' })
+    expect(failure((await server.post('Ada', {})).html)).toBe('Choose a time. You still have Thursday 14 January, 10:30 am.')
+  } finally { await server.close() }
+})
+
+test('when the last free time goes, the page does not ask for another, and shows the words of the person', async () => {
+  const server = await start([slot('a', '2027-01-14T10:30', 'Thursday', '10:30 am')])
+  try {
+    await server.post('Bo', { slot: 'a' })
+    for (const [fields, status, problem] of [[{ slot: 'a' }, 409, 'That time is not free now. '], [{}, 400, '']] as const) {
+      const answer = await server.post('Ada', { ...fields, about: 'The <lab>' })
+      expect(answer.status).toBe(status)
+      expect(failure(answer.html)).toBe(`${problem}No time is free now. You wrote: The &#60;lab&#62;`)
+    }
+    expect(await server.get('Ada')).not.toContain('The &#60;lab&#62;')
+  } finally { await server.close() }
+})
+
+test('a person with a booking keeps the new words when no other time is free', async () => {
+  const server = await start(times().slice(0, 2))
+  try {
+    await server.post('Ada', { slot: 'thu-1030' })
+    await server.post('Bo', { slot: 'thu-1045' })
+    const answer = await server.post('Ada', { slot: 'thu-1045', about: 'New words' })
+    expect(failure(answer.html)).toBe('That time is not free now. You still have Thursday 14 January, 10:30 am. You wrote: New words')
+  } finally { await server.close() }
+})
+
+test('a time that is over is not a booking to keep or to cancel', async () => {
+  const server = await start()
+  try {
+    await server.post('Ada', { slot: 'thu-1030' })
+    server.setNow(new Date('2027-01-14T17:35:00Z')) // Thursday 10:35 am in Vancouver
+    const page = await server.get('Ada')
+    expect(page).not.toMatch(/You have|Cancel this booking|Move to/)
+    expect((await server.post('Ada', { slot: 'thu-1045' })).status).toBe(303)
+    expect(server.sheet.held('Ada').id).toBe('thu-1045')
   } finally { await server.close() }
 })
 

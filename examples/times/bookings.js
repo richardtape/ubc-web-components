@@ -15,8 +15,9 @@ export function makeSheet(times) {
   const words = (slot) => escape(`${slot.day}, ${slot.time}`)
 
   /** The page of one person. It never has the name of another person, or what that person wrote. */
-  function page(person, now, { failed = false, about = booked.get(person)?.about ?? '' } = {}) {
-    const mine = slotOf(person)
+  function page(person, now, { failed, about = booked.get(person)?.about ?? '' } = {}) {
+    const held = slotOf(person)
+    const mine = held && !isOver(held, now) ? held : undefined // a time that is over is not one to keep or cancel
     let canPick = false
     const open = times.filter((slot) => !isOver(slot, now))
     const days = [...new Set(open.map((slot) => slot.day))].map((day) => {
@@ -33,6 +34,10 @@ export function makeSheet(times) {
 </fieldset>`
     })
 
+    // Why a post was refused, and what the person can do now.
+    const next = mine ? `You still have ${words(mine)}.` : !canPick ? 'No time is free now.' : failed === 409 ? 'Choose another time.' : ''
+    const problem = failed === 409 ? 'That time is not free now.' : canPick ? 'Choose a time.' : ''
+
     const title = mine ? 'Move to another time' : 'Book a time with Dr. Lee'
     return `<!doctype html>
 <html lang="en">
@@ -43,7 +48,7 @@ export function makeSheet(times) {
 <script type="module" src="/ui/ubc.js"></script>
 <ubc-app name="BIOL 112 office hours">
 ${failed ? `<ubc-message kind="failed">
-  <p>That time is not free now. ${mine ? `You still have ${words(mine)}.` : 'Choose another time.'}</p>
+  <p>${`${problem} ${next}`.trim()}</p>${!canPick && about ? `\n  <p>You wrote: ${escape(about)}</p>` : ''}
 </ubc-message>` : ''}
 ${mine ? `<ubc-message>
   <p><strong>You have ${words(mine)}.</strong> ${escape(mine.place)}. You keep this time until you move.</p>
@@ -77,19 +82,22 @@ ${canPick ? `<ubc-writing name="about" max="200">
       const about = String(fields.about ?? '').replace(/\r\n/g, '\n').slice(0, 200)
       // There is no `await` from this check to the write, so no other request can come between them.
       // In a database, the same rule is one write. Keep one document for each person and sheet:
-      //   { _id: "<sheet>:<person>", slot: "<slot>", place: "<slot>:<n>" }, with a unique index on `place`.
+      //   { _id: "<sheet>:<person>", slot: "<slot>", place: "<sheet>:<slot>:<n>", about }, with a unique index on `place`.
       // For n = 1 to `places`, write that document: replace it, or insert it when there is none.
-      // A duplicate key means that the place is gone, so try the next. A write that fails changes nothing,
+      // A duplicate `place` means that the place is gone, so try the next n. A duplicate `_id` means that the
+      // person wrote at the same moment, so try the same n again. A write that fails changes nothing,
       // so the old booking stays. After the last one, read the document: if it has this slot, the person has it.
       const canHave = slot && !isOver(slot, now) && (slotOf(person) === slot || left(slot) > 0)
       // The same post twice is not an error. The person has the time, so both answers show it.
-      if (!canHave) return { status: 409, html: page(person, now, { failed: true, about }) }
+      const status = fields.slot ? 409 : 400 // 400: the form came with no choice, as it can without the script
+      if (!canHave) return { status, html: page(person, now, { failed: status, about }) }
       booked.set(person, { id: slot.id, about })
       return { status: 303 }
     },
 
     cancel(person, fields) {
       // An old tab can ask to cancel a time that the person left. Then the booking of now stays.
+      // In a database, this is one delete that matches both `_id` and `slot`. A read and then a delete can remove a new booking.
       if (booked.get(person)?.id === fields.slot) booked.delete(person)
       return { status: 303 }
     },
