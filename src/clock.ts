@@ -55,12 +55,13 @@ export function readTime(time: { now?: unknown; ends?: unknown; left?: unknown; 
   if (ends != null && left != null) return 'has both ends and left: ends is for a time that runs, left for a pause.'
   const whole = total != null ? ms(total) : undefined
   if (Number.isNaN(whole)) return wrong('total', 'seconds, 0 or more', 300)
+  const from = instant(now)
+  // Also in a pause: the next time is compared with it. A pause needs no now.
+  if (now != null && Number.isNaN(from)) return wrong('now', 'a time with a zone', '2026-03-02T10:55Z')
   if (left != null) return Number.isNaN(ms(left)) ? wrong('left', 'seconds, 0 or more', 252) : { left: ms(left), isRunning: false, total: whole }
   if (ends == null) return undefined
   if (now == null) return 'has ends and no now: give the time of the server as now="…".'
-  const from = instant(now)
   const to = instant(ends)
-  if (Number.isNaN(from)) return wrong('now', 'a time with a zone', '2026-03-02T10:55Z')
   if (Number.isNaN(to)) return wrong('ends', 'a time with a zone', '2026-03-02T11:05Z')
   return { left: Math.max(0, to - from), isRunning: true, total: whole }
 }

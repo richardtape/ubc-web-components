@@ -662,7 +662,7 @@ An element sets these values for the elements inside it. Read them, and do not s
   :root { scroll-padding-block-start: var(--ubc-timer-room, auto) }
   /* Its script comes a moment after the page. Until then this is the room of its strip, so the page does not jump: the line, the row,
      the space below it, and the thin line. A timer that is first on the page goes up to the header, so it needs less. */
-  ubc-timer:not(:defined) { display: block; margin-block-end: var(--ubc-space-4) }
+  ubc-timer:not(:defined) { display: flow-root; margin-block-end: var(--ubc-space-3) }
   ubc-timer:not(:defined, [look="sentence"], ubc-stage *) { padding-block-start: calc(4.5rem + 1px) }
   ubc-timer[total]:not(:defined, [look="sentence"], ubc-stage *)::before { content: ""; display: block; block-size: var(--ubc-timer-line-size, 0.5rem) }
   :is(body, ubc-app:not(:has(> [slot="aside"])), :is(body, ubc-app:not(:has(> [slot="aside"]))) > form:not(:not([slot], [hidden]) ~ *)) >
@@ -682,7 +682,7 @@ An element sets these values for the elements inside it. Read them, and do not s
 
   /* ubc-timer look="clock" and look="sentence" on a page, before the script: the room that they need after it. An app can have margins of its own
      for p and form, and they count neither before nor after. "Hide the time" is beside a button, or on its own line. */
-  ubc-timer:is([look="clock"], [look="sentence"]):not(:defined, ubc-stage *) { display: flow-root; margin-block-end: 1.75rem }
+  ubc-timer:is([look="clock"], [look="sentence"]):not(:defined, ubc-stage *) { margin-block-end: 1.75rem }
   ubc-timer:is([look="clock"], [look="sentence"]):not(:defined, ubc-stage *) > form { margin-block: 0 !important }
   ubc-timer:is([look="clock"], [look="sentence"]):not(:defined, ubc-stage *, :has(button, form)) { padding-block-end: 3rem }
   /* The figures. 27% is of the width of the content, as in the clock. */

@@ -126,6 +126,7 @@ test.describe('the settings', () => {
 
   test('takes seconds as a number or as text, and gives ms', async ({ page }) => {
     expect(await read(page, { left: '252', total: 300 })).toEqual({ left: 252_000, isRunning: false, total: 300_000 })
+    expect(await read(page, { now: thirty.now, left: 252 })).toEqual({ left: 252_000, isRunning: false, total: undefined })
     expect(await read(page, { left: 0, total: '90.5' })).toEqual({ left: 0, isRunning: false, total: 90_500 })
     expect(await read(page, { ...thirty, total: '1800' })).toEqual({ left: 30 * minute, isRunning: true, total: 30 * minute })
   })
@@ -147,6 +148,7 @@ test.describe('the settings', () => {
     ['an end that is only a date', { now: thirty.now, ends: '2026-03-02' }, /^has a wrong ends: /],
     ['an end that is no date', { now: thirty.now, ends: '2026-13-02T19:25:00Z' }, /^has a wrong ends: /],
     ['an end that is a number', { now: thirty.now, ends: 1_800_000_000 }, /^has a wrong ends: /],
+    ['a pause with a now that has no zone', { now: '2026-03-02T19:05:00', left: 1000 }, /^has a wrong now: .*now="2026/],
     ['a negative left', { left: -1 }, /^has a wrong left: .*left="252"/],
     ['a left of words', { left: '4:12' }, /^has a wrong left: /],
     ['an empty left', { left: '' }, /^has a wrong left: /],
