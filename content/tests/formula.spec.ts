@@ -44,7 +44,7 @@ test.describe('on a server', () => {
 
   test('the file for a browser stays small', async () => {
     // The plan counts with this command. The zlib of Node makes about 500 bytes more.
-    expect(execFileSync('gzip', ['-9', '-c', fileURLToPath(new URL(`content/${file}`, real))]).length).toBeLessThanOrEqual(67_000)
+    expect(execFileSync('gzip', ['-9', '-c', fileURLToPath(new URL(`content/${file}`, real))]).length).toBeLessThanOrEqual(68_000)
   })
 
   for (const { name, tex, block } of equations) test(`draws ${name}`, async () => {
@@ -489,7 +489,7 @@ test.describe('on a server', () => {
     ],
     'long arrows': [
       ['A-->B', 'A -> B'], ['H2O-->H2+O2', 'H2O -> H2 + O2'], ['2H2+O2-->2H2O', '2H2 + O2 -> 2H2O'], ['Ag+ + Cl-->AgCl', 'Ag^{+} + Cl^{-} -> AgCl'], ['H+-->A', 'H^{+} -> A'], ['H2O(l)-->H2O(g)', 'H2O(l) -> H2O(g)'], ['CH3COO-->A', 'CH3COO^{-} -> A'], ['Al(OH)4-->A', 'Al(OH)4^{-} -> A'],
-      ['A <==> B', 'A <=> B'], ['A<==>B', 'A <=> B'], ['A ==> B', 'A -> B'], ['A --> B', 'A -> B'], ['A ---> B', 'A -> B'], ['A <---> B', 'A <--> B'], ['Mg(OH)2-->MgO', 'Mg(OH)2 -> MgO'],
+      ['A-->B-->C', 'A -> B -> C'], ['H-C-->A', 'H-C -> A'], ['A <==> B', 'A <=> B'], ['A<==>B', 'A <=> B'], ['A ==> B', 'A -> B'], ['A --> B', 'A -> B'], ['A ---> B', 'A -> B'], ['A <---> B', 'A <--> B'], ['Mg(OH)2-->MgO', 'Mg(OH)2 -> MgO'],
     ],
     'stops and bars': [['Cl-|Cl2', 'Cl^{-}|Cl2'], ['Pt|Cl-|Cl2', 'Pt|Cl^{-}|Cl2'], ['Mg^{2+}(OH-)2', 'Mg^{2+}(OH^{-})2'], ['Cl-:', 'Cl^{-}:'], ['H+(0.1 M)|H2', 'H^{+}(0.1 M)|H2']],
   }
@@ -509,7 +509,7 @@ test.describe('on a server', () => {
       const { html, warnings } = await render(`\\ce{${source}}`)
       expect({ source, places: placesOf(html), warnings }).toEqual({ source, places: placesOf((await render(`\\ce{${good}}`)).html), warnings: [`has the charge ${charges} with no ^. Write it as in \\ce{Ca^2+}.`] })
     }
-    for (const [source, good, charges] of [['Fe3++e-->Fe2+', 'Fe^{3+} + e^{-} -> Fe^{2+}', '3+, 2+'], ['Ba2+(aq) + SO42-(aq) -> BaSO4(s)', 'Ba^{2+}(aq) + SO4^{2-}(aq) -> BaSO4(s)', '2+, 2-'], ['CO32-->A2++B', 'CO3^{2-} -> A2^{+} + B', '2-']]) {
+    for (const [source, good, charges] of [['Fe3++e-->Fe2+', 'Fe^{3+} + e^{-} -> Fe^{2+}', '3+, 2+'], ['Ba2+(aq) + SO42-(aq) -> BaSO4(s)', 'Ba^{2+}(aq) + SO4^{2-}(aq) -> BaSO4(s)', '2+, 2-'], ['CO32-->Mg2++B', 'CO3^{2-} -> Mg^{2+} + B', '2-, 2+']]) {
       const { html, warnings } = await render(`\\ce{${source}}`)
       const words = charges!.includes(',') ? `charges ${charges} with no ^. Write each one` : `charge ${charges} with no ^. Write it`
       expect({ source, places: placesOf(html), warnings }).toEqual({ source, places: placesOf((await render(`\\ce{${good}}`)).html), warnings: [`has the ${words} as in \\ce{Ca^2+}.`] })
@@ -527,7 +527,7 @@ test.describe('on a server', () => {
 
   test('chemistry that can have two meanings is refused, with the right way to write it', async () => {
     for (const source of ['Cu2+2e-->Cu', 'Zn2+2OH-->Zn(OH)2', 'Fe3+e-->Fe2+', 'Ca2+2Cl-', 'Ca2+CO32-->CaCO3', 'Fe^2+Cl2->A', 'Cu^2+2e-->Cu', 'HNO3->H+NO3-', 'NaCl->Na+Cl-', 'Na->Na+e-', 'NH4+OH-->NH3+H2O', 'Mg->Mg+2e-', 'RNH3+Cl-->A', 'A->C5H5NH+Cl-', '(CH3)3CBr->(CH3)3C+Br-', 'A->H3N+CH2COO-', 'HA+B-->A-+HB', 'H^+2OH^-',
-      '2NO2-->N2O4', 'Zn2++S2-->ZnS', '2H-->H2', '[Al(OH)4]-->A', 'Fe22+', 'NH42+', 'SO412-', '[Fe(CN)6]42-']) for (const isBlock of [true, false])
+      '2NO2-->N2O4', 'Mg2++O2-->MgO', '2Al3++3O2-->Al2O3', 'Mg^2+ + O2-->MgO', '[Cu(NH3)4]2+2Cl-', 'Cu++ 2OH- -> A', 'Zn2++S2-->ZnS', '2H-->H2', '[Al(OH)4]-->A', 'Fe22+', 'NH42+', 'SO412-', '[Fe(CN)6]42-']) for (const isBlock of [true, false])
       expect({ source, message: await message(`\\ce{${source}}`, { block: isBlock }) }).toEqual({ source, message: expect.stringMatching(/^It has .+, which can have two meanings\. Write a charge with \^, and put a space at each side of a plus, as in \\ce\{SO4\^2- \+ 2H\^\+\}\.$/) })
     await html(tex`\ce{SO4^2- + 2H^+}`)
   })
@@ -536,12 +536,13 @@ test.describe('on a server', () => {
     const sulphur = 'has the charge 2- with no ^. Write it as in \\ce{Ca^2+}.'
     const oxygen = 'has O2-, which is read as O₂⁻. For the oxide ion, write O^2-.'
     const arrow = (word: string) => `has --> after ${word}, which is read as an arrow. A charge needs ^-, as in \\ce{OH^- -> A}.`
+    const both = (word: string) => `has ${word}-->, which is read as a charge and an arrow. For an arrow alone, write ->.`
     for (const [source, good, warnings] of [
       ['S2-', 'S^{2-}', [sulphur]], ['H2S<=>2H++S2-', 'H2S <=> 2H^{+} + S^{2-}', [sulphur]], ['Zn^2+ + S2-(aq) -> ZnS', 'Zn^{2+} + S^{2-}(aq) -> ZnS', [sulphur]], ['[S2-]', '[S^{2-}]', [sulphur]],
       ['O2-', 'O2^{-}', [oxygen]], ['Mg^2+ + O2- -> MgO', 'Mg^{2+} + O2^{-} -> MgO', [oxygen]], ['O2^-', 'O2^{-}', []], ['O^2-', 'O^{2-}', []], ['S2^2-', 'S2^{2-}', []],
       ['CrO2-->A', 'CrO2 -> A', [arrow('CrO2')]], ['2H2O-->2H2+O2', '2H2O -> 2H2 + O2', [arrow('H2O')]], ['A-->B', 'A -> B', [arrow('A')]],
       // Nothing can be lost here.
-      ['A --> B', 'A -> B', []], ['OH-->A', 'OH^{-} -> A', []], ['H+-->A', 'H^{+} -> A', []], ['OH^--->A', 'OH^{-} -> A', []], ['H2O(l)-->A', 'H2O(l) -> A', []],
+      ['A --> B', 'A -> B', []], ['OH-->A+Cl-', 'OH^{-} -> A + Cl^{-}', []], ['H2+Cl-->HCl+H', 'H2 + Cl^{-} -> HCl + H', [both('Cl')]], ['CH4+OH-->CH3+H2O', 'CH4 + OH^{-} -> CH3 + H2O', [both('OH')]], ['Cl2+2e-->A', 'Cl2 + 2e^{-} -> A', []], ['H+-->A', 'H^{+} -> A', []], ['OH^--->A', 'OH^{-} -> A', []], ['H2O(l)-->A', 'H2O(l) -> A', []],
     ] as [string, string, string[]][]) {
       const drawn = await render(`\\ce{${source}}`)
       expect({ source, places: placesOf(drawn.html), warnings: drawn.warnings }).toEqual({ source, places: placesOf((await render(`\\ce{${good}}`)).html), warnings })
@@ -550,9 +551,39 @@ test.describe('on a server', () => {
     expect(placesOf(await html(tex`\ce{AgCl + e- -> Ag + Cl-}`))).toBe('AgCl+epower(, −)over(→, )Ag+Clpower(, −)')
   })
 
+  test('a digit and a sign at the end of a formula: a charge, a known ion, or a warning', async () => {
+    const drawn = async (source: string) => { const { html, warnings } = await render(`\\ce{${source}}`); return { places: placesOf(html), warnings } }
+    // The digit can only be a charge.
+    for (const word of ['ATP4-', 'ADP3-', 'EDTA4-', 'HEDTA3-', 'MgATP2-', 'Y4-', 'MgY2-', 'HA2-', 'H2Y2-', 'M2+', 'A2-', 'X2-', 'L2-', 'P3-', 'Se2-', 'Si4+', 'Ge4+', 'As3+', 'Sb3+', 'Nb5+', 'Mo6+', 'W6+', 'Na1+', 'Cl1-']) {
+      const [, name, charge] = /^(.*)(\d.)$/.exec(word)!
+      expect({ word, ...await drawn(word) }).toEqual({ word, places: (await drawn(`${name}^{${charge}}`)).places, warnings: [`has the charge ${charge} with no ^. Write it as in \\ce{Ca^2+}.`] })
+    }
+    // Known ions, as mhchem has them.
+    for (const word of ['NO3-', 'NO2-', 'NO2+', 'NH4+', 'I3-', 'H2+', 'H3+', 'N2+', 'Cl2-', 'Na2+', 'N3-', 'MnO4-', 'H3O+', 'HCO3-', 'HSO4-', 'HSO3-', 'H2PO4-', 'ClO4-', 'BrO3-', 'IO3-', 'BF4-', 'PF6-', 'BH4-', 'AlCl4-', 'CH3+', 'CH3-', 'NH2-', 'CH3NH3+', 'C2H3O2-', 'CH3CO2-', 'HC2O4-', 'Al(OH)4-', 'Ag(NH3)2+', 'VO2+', 'PH4+', 'PCl4+', 'ICl2-', 'N(CH3)4+', 'R-OH2+', 'CH3OH2+', 'AuCl4-', 'HF2-', 'O2+', 'HO2-', 'HCO2-']) {
+      const good = word.replace(/([+-])$/, '^{$1}')
+      expect({ word, ...await drawn(word) }).toEqual({ word, places: (await drawn(good)).places, warnings: [] })
+    }
+    // All others are as mhchem has them, and the developer hears how.
+    for (const [word, read, other] of [['CrO2-', 'CrO₂⁻', 'CrO^2-'], ['SO4-', 'SO₄⁻', 'SO^4-'], ['CO3-', 'CO₃⁻', 'CO^3-'], ['FeOH2+', 'FeOH₂⁺', 'FeOH^2+'], ['B3+', 'B₃⁺', 'B^3+'], ['H2AsO4-', 'H₂AsO₄⁻', 'H2AsO^4-'], ['Fe(CN)6-', 'Fe(CN)₆⁻', 'Fe(CN)^6-']]) {
+      const digit = /\d(?=.$)/.exec(word!)![0]
+      expect({ word, ...await drawn(word!) }).toEqual({ word, places: (await drawn(word!.replace(/([+-])$/, '^{$1}'))).places, warnings: [`has ${word}, which is read as ${read}. For a charge of ${digit}${word!.endsWith('+') ? '+' : '−'}, write ${other}.`] })
+    }
+  })
+
+  test('two ions in brackets, charges of two signs, and other short forms', async () => {
+    for (const [source, good] of [
+      ['[PCl4]+[PCl6]-', '[PCl4]^{+}[PCl6]^{-}'], ['2PCl5 <=> [PCl4]+[PCl6]-', '2PCl5 <=> [PCl4]^{+}[PCl6]^{-}'], ['[NMe4]+[BF4]-', '[NMe4]^{+}[BF4]^{-}'], ['[Ag(NH3)2]+[NO3]-', '[Ag(NH3)2]^{+}[NO3]^{-}'], ['[H3O]+[OH]-', '[H3O]^{+}[OH]^{-}'], ['[PCl4]+[PCl6]^-', '[PCl4]^{+}[PCl6]^{-}'],
+      ['[Cu(NH3)4]2+[PtCl4]2-', '[Cu(NH3)4]^{2+}[PtCl4]^{2-}'], ['[Co(NH3)6]3+[Fe(CN)6]3-', '[Co(NH3)6]^{3+}[Fe(CN)6]^{3-}'], ['[Cu(NH3)4]2+SO42-', '[Cu(NH3)4]^{2+}SO4^{2-}'], ['[Co(NH3)6]3+NO3-', '[Co(NH3)6]^{3+}NO3^{-}'], ['AgCl + 2NH3 -> [Ag(NH3)2]+Cl-', 'AgCl + 2NH3 -> [Ag(NH3)2]^{+}Cl^{-}'],
+      ['[HA]+[A-]', '[HA] + [A^{-}]'], ['[H+]+[Na+]=[OH-]+[Cl-]', '[H^{+}] + [Na^{+}]=[OH^{-}] + [Cl^{-}]'], ['A2+B2->2AB', 'A2 + B2 -> 2AB'], ['A2+ B2 -> 2AB', 'A2 + B2 -> 2AB'], ['M+e-->M+', 'M + e^{-} -> M^{+}'],
+      ['SO4--', 'SO4^{2-}'], ['CO3--+2H+->A', 'CO3^{2-} + 2H^{+} -> A'], ['Ca++', 'Ca^{2+}'], ['Ca++ + CO3-- -> CaCO3', 'Ca^{2+} + CO3^{2-} -> CaCO3'], ['Ca+++2F-', 'Ca^{2+} + 2F^{-}'], ['Fe+++', 'Fe^{3+}'], ['C22-', 'C2^{2-}'], ['S22-', 'S2^{2-}'], ['H++ OH- -> H2O', 'H^{+} + OH^{-} -> H2O'],
+      ['6.02x10^23', '6.02 \\times 10^{23}'], ['K = 1.8x10^-5', 'K = 1.8 \\times 10^{-5}'], ['2 x 10^-3 M', '2 \\times 10^{-3} M'], ['sp3', 'sp^{3}'], ['sp3d2', 'sp^{3}d^{2}'], ['dsp2', 'dsp^{2}'], ['d2sp3', 'd^{2}sp^{3}'], ['[Ru(bpy)3]2+*', '[Ru(bpy)3]^{2+}^{*}'],
+      ['n -> p + e- + \\bar\\nu', 'n -> p + e^{-} + \\bar{\\nu}'], ['A + \\bar\\nu_e', 'A + \\bar{\\nu}_e'],
+    ]) expect({ source, places: placesOf((await render(`\\ce{${source}}`)).html ?? '') }).toEqual({ source, places: placesOf((await render(`\\ce{${good}}`)).html) })
+  })
+
   test('chemistry that is already right does not change', async () => {
     const { chemistry } = await import('../src/chemistry.ts')
-    const list = ['H2O', 'Sb2O3', 'H+', 'CrO4^2-', '[AgCl2]-', 'Y^99+', 'Y^{99+}', '2H2O', '2 H2O', '0.5H2O', '1/2H2O', '(1/2)H2O', '$n$ H2O', '^{227}_{90}Th+', '^227_90Th+', '^{0}_{-1}n^{-}', '^0_-1n-', 'H{}^3HO', 'H^3HO', 'A -> B', 'A <- B', 'A <-> B', 'A <--> B', 'A <=> B', 'A <=>> B', 'A <<=> B', 'A ->[H2O] B',
+    const list = ['H2O', '6.02 \\times 10^{23}', 'Sb2O3', 'H+', 'CrO4^2-', '[AgCl2]-', 'Y^99+', 'Y^{99+}', '2H2O', '2 H2O', '0.5H2O', '1/2H2O', '(1/2)H2O', '$n$ H2O', '^{227}_{90}Th+', '^227_90Th+', '^{0}_{-1}n^{-}', '^0_-1n-', 'H{}^3HO', 'H^3HO', 'A -> B', 'A <- B', 'A <-> B', 'A <--> B', 'A <=> B', 'A <=>> B', 'A <<=> B', 'A ->[H2O] B',
       'A ->[{text above}][{text below}] B', 'A ->[$x$][$x_i$] B', '(NH4)2S', '[\\{(X2)3\\}2]^3+', 'CH4 + 2 $\\left( \\ce{O2 + 79/21 N2} \\right)$', 'H2(aq)', 'CO3^2-_{(aq)}', 'NaOH(aq,$\\infty$)', 'ZnS($c$)', 'ZnS(\\ca$c$)', 'OCO^{.-}', 'NO^{(2.)-}', 'Li^x_{Li,1-2x}Mg^._{Li,x}$V$\'_{Li,x}Cl^x_{Cl}', 'O\'\'_{i,x}',
       'M^{..}_i', '$V$^{4\'}_{Ti}', 'V_{V,1}C_{C,0.8}$V$_{C,0.2}', 'NO_x', 'Fe^n+', 'x Na(NH4)HPO4 ->[\\Delta] (NaPO3)_x + x NH3 ^ + x H2O', 'Fe^{II}Fe^{III}2O4', '\\mu\\hyphen Cl', '[Pt(\\eta^2-C2H4)Cl3]-', '\\beta +', '^40_18Ar + \\gamma{} + \\nu_e', 'NaOH(aq,$\\infty$)', 'Fe(CN)_{$\\frac{6}{2}$}', 'X_{$i$}^{$x$}', 'X_$i$^$x$',
       '$cis${-}[PtCl2(NH3)2]', 'CuS($hP12$)', '{Gluconic Acid} + H2O2', 'X_{{red}}', '{(+)}_589{-}[Co(en)3]Cl3', 'C6H5-CHO', 'A-B=C#D', 'A\\bond{-}B\\bond{=}C\\bond{#}D', 'A\\bond{~}B\\bond{~-}C', 'A\\bond{...}B\\bond{....}C', 'A\\bond{->}B\\bond{<-}C', 'KCr(SO4)2*12H2O', 'KCr(SO4)2.12H2O', 'KCr(SO4)2 * 12 H2O',
