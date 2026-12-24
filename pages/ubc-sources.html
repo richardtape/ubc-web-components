@@ -28,5 +28,13 @@
 </table>
 <p>Set <code>known</code> only for a source that your app found itself, and never from what the AI wrote. Set <code>checked</code> only when your server found the quotation in the source.</p>
 <p>When the address of a source is not a link, it shows only if it is a whole address, such as <code>https://ubc.ca/notes</code>. Else it is left out, and the console says so.</p>
+<h2 id="room">When there is little room</h2>
+<p>The text and its sources have one limit: 50,000 characters. The text comes first, then the titles, then writers and pages, then the quotations.</p>
+<ul>
+<li>A quotation shows at most 500 characters, a title 300, a writer 200 and a page 40.</li>
+<li>When a quotation has no room, the list says: “From this app's own sources. There is no room for the quotation.”</li>
+<li>The list has at most 200 places. After that, it says that the rest is left out.</li>
+<li>When you replace the text, replace the list too, in the same task. An old list goes away with its text.</li>
+</ul>
 <h2 id="look">Its look</h2>
 <p>With the script, the words are in a shadow root. Your stylesheet does not reach them. Without the script, your rules can change their size and their place, and not their colours.</p>

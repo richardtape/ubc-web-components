@@ -1,8 +1,11 @@
 // The holes that somebody found in the reader, each as a test. markdown.spec.ts runs them. A new hole becomes a test here first.
 import { expect, test, type Page } from '@playwright/test'
 import { markdownToHtml, notesToHtml, readBlocks, readEnd, type ProseOptions } from '../src/markdown.ts'
+import { Intake, longest as most, type Passed } from '../src/budget.ts'
+import type { Source } from '../src/source.ts'
 import { sourceParts } from '../src/source-list.ts'
 import { parts, random } from './markdown/random.ts'
+import type { UbcProse } from '../src/elements/prose.ts'
 import type { Reader } from './markdown/page.ts'
 import { open } from './open.ts'
 
@@ -117,16 +120,16 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       })).toEqual(['ltr', 'rtl', true])
     })
 
-    test('a text has at most 200,000 characters, and a sentence of ours says that it was cut', async ({ page }) => {
+    test('a text has at most the characters of `longest`, and a sentence of ours says that it was cut', async ({ page }) => {
       const cut = '<p>…</p>'
       const whole = (text: string) => read(text).replace(/<w?br>/g, '')
-      expect(whole('a'.repeat(200_000))).toBe(`<p dir="ltr">${'a'.repeat(200_000)}</p>`)
-      expect(whole('a'.repeat(200_001))).toBe(`<p dir="ltr">${'a'.repeat(200_000)}</p>${cut}`)
-      expect(whole('a'.repeat(199_999) + '\u{1f600}')).toBe(`<p dir="ltr">${'a'.repeat(199_999)}</p>${cut}`)
+      expect(whole('a'.repeat(most))).toBe(`<p dir="ltr">${'a'.repeat(most)}</p>`)
+      expect(whole('a'.repeat(most + 1))).toBe(`<p dir="ltr">${'a'.repeat(most)}</p>${cut}`)
+      expect(whole('a'.repeat(most - 1) + '\u{1f600}')).toBe(`<p dir="ltr">${'a'.repeat(most - 1)}</p>${cut}`)
       await load(page)
-      expect(await page.evaluate(() => {
+      expect(await page.evaluate((most) => {
         const wrong: string[] = []
-        for (const [text, sizes] of [['a\n\n'.repeat(66_700), [70_000]], ['a'.repeat(199_999) + '\u{1f600}b', [200_000, 1, 1]], ['a'.repeat(199_999) + '\r\nb', [200_000, 1, 1]], ['b'.repeat(200_000), [99_999]]] as const) {
+        for (const [text, sizes] of [['a\n\n'.repeat(most / 3 + 40), [most / 3]], ['a'.repeat(most - 1) + '\u{1f600}b', [most, 1, 1]], ['a'.repeat(most - 1) + '\r\nb', [most, 1, 1]], ['b'.repeat(most), [most / 2]]] as const) {
           const place = document.createElement('div')
           const prose = new reader.GrowingProse(place, {})
           for (let at = 0, n = 0; at < text.length; n++) { const size = sizes[n % sizes.length]!; prose.add(text.slice(at, at + size)); at += size; prose.draw(true) }
@@ -135,10 +138,10 @@ export function attackTests(load: (page: Page) => Promise<void>) {
           const whole = document.createElement('div')
           whole.append(reader.fromServer(text, {}))
           whole.normalize() // WebKit reads HTML as texts of 65,536 characters
-          if (!whole.isEqualNode(place) || arriving !== text.length > 200_000) wrong.push(text.slice(-5))
+          if (!whole.isEqualNode(place) || arriving !== text.length > most) wrong.push(text.slice(-5))
         }
         return wrong
-      })).toEqual([])
+      }, most)).toEqual([])
     })
 
     test('4: the words of a source are in quotation marks that they cannot close, and title and writer are apart', () => {
@@ -153,7 +156,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
     })
 
     test('4: a page that is more than numbers is in quotation marks that it cannot close', () => {
-      const page = (page: string) => /Page<\/span> <bdi[^>]*>(.*?)<\/bdi>/.exec(notes('[^a1]', { sources: [{ id: 'a1', title: 'A', known: true, places: [{ page }] }] }))?.[1]
+      const page = (page: string) => /Page<\/span> (.*?)<\/p>/.exec(flat(notes('[^a1]', { sources: [{ id: 'a1', title: 'A', known: true, places: [{ page }] }] })))?.[1]
       for (const good of ['14', '14 to 16', '14–16']) expect(page(good)).toBe(good)
       expect(page('4<b>”! (x)')).toBe('“4&lt;b&gt;&quot;! (x)”')
       expect(page(says)).toBe(`“${says.slice(0, 40).trim()}…”`)
@@ -488,11 +491,11 @@ export function attackTests(load: (page: Page) => Promise<void>) {
     })
 
     test('at the limit of characters, an address that is cut is no link', async ({ page }) => {
-      const text = `${'word '.repeat(39_996)}https://ubc.ca/notes/3 more`
-      expect(text.indexOf(' more')).toBeGreaterThan(200_000)
+      const text = `${'word '.repeat(most / 5 - 4)}https://ubc.ca/notes/3 more`
+      expect(text.indexOf(' more')).toBeGreaterThan(most)
       expect(read(text)).not.toContain('<a ')
       await load(page)
-      expect(await page.evaluate((text) => [[199_990, 5, 30], [200_000, 1], [200_001], [70_000]].flatMap((sizes) => {
+      expect(await page.evaluate(([text, most]) => [[most - 10, 5, 30], [most, 1], [most + 1], [17_000]].flatMap((sizes) => {
         const place = document.createElement('div')
         const prose = new reader.GrowingProse(place, { links: ['https://ubc.ca'] })
         const seen: string[] = []
@@ -502,7 +505,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
         whole.append(reader.fromServer(text, { links: ['https://ubc.ca'] }))
         whole.normalize()
         return whole.isEqualNode(place) ? seen : [sizes.join()]
-      }), text)).toEqual([])
+      }), [text, most] as const)).toEqual([])
     })
 
     test('a turn of direction counts for more when a line has many, and lines of code with a note in Arabic are whole', () => {
@@ -634,7 +637,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       for (const unit of ['$x$\u05e9 ', '`x`\u05e9 ', '*x*\u05e9 ', 'x*\u05e9* ']) expect(read(unit.repeat(1200)), unit).toContain(cut)
       expect(read('$x$\u05e9\n'.repeat(1700))).toContain(cut) // three parts and a turn in each line
       // A new line starts the count again, also in code with no letter of the other direction.
-      expect(read(`\`\`\`\n${`${'é'.repeat(200)}\n`.repeat(400)}\`\`\``)).not.toContain(cut)
+      expect(read(`\`\`\`\n${`${'é'.repeat(200)}\n`.repeat(200)}\`\`\``)).not.toContain(cut)
     })
 
     test('accents have no letter after maths or a mark, and a private letter is no ink', () => {
@@ -788,7 +791,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
           expect(notes(`x[^${id}:${n}]`, options)).toBe('')
           // A page takes its notes from here, whatever marks came before.
           for (const open of [true, false]) {
-            const { text, notes } = readEnd({ marks: [{ source: id, place: n }], size: { parts: 1, marks: 1, isCut: false } }, options, false, open)
+            const { text, notes } = readEnd({ marks: [{ source: id, place: n }], size: { parts: 1, marks: 1, isCut: false } }, options, new Intake(), open)
             expect(JSON.stringify(text)).not.toMatch(ours)
             expect(notes).toEqual([])
           }
@@ -954,6 +957,207 @@ export function attackTests(load: (page: Page) => Promise<void>) {
         }
         return slow
       }, ['7', 's', '^', '“', '"', '(', '/', '-', '!', '$', '1.', '「', 'ー', '"x', '"漢', '"é', 'x\u0301'])
+      expect(slow).toEqual([])
+    })
+  })
+
+  test.describe('attack 4', () => {
+    const marks = (places: number) => Array.from({ length: places }, (_, i) => `[^a1:${i + 1}]`).join(' ')
+    const one = (places: object[], more: object = {}) => [{ id: 'a1', title: 'T', known: true, places, ...more }] as Source[]
+    const plain = (html: string) => html.replace(/<[^>]*>/g, '').replace(/&(?:\w+|#\d+);/g, 'x')
+    /** Each way that the words of a source can come: outside the text of a model, in the text of a person, and in a card. */
+    const ways = (text: string, sources: Source[]) => [read(text, { sources }) + notes(text, { sources }), read(text, { sources, from: 'person' }) + notes(text, { sources, from: 'person' })]
+    const rare = (at: number, size: number) => Array.from({ length: size }, (_, i) => String.fromCodePoint(0x20000 + at * size + i)).join('')
+
+    test('1 and 2: no source brings more characters, signs or turns than the budget of its text', () => {
+      const kinds: Record<string, (i: number) => string> = { turns: () => '\u05d0a'.repeat(1000), brackets: () => '(\u05d0[a'.repeat(500), arabic: () => '\u06281a'.repeat(666), signs: (i) => rare(i, 1000), row: () => '7'.repeat(2000), words: () => 'word '.repeat(400) }
+      for (const [kind, words] of Object.entries(kinds)) for (const part of ['quote', 'page', 'title', 'by'] as const) for (const text of [marks(300), `${marks(100)} ${'word '.repeat(9000)}`]) {
+        const isPlace = part === 'quote' || part === 'page'
+        const sources = isPlace ? one(Array.from({ length: 300 }, (_, i) => ({ [part]: words(i), checked: true })))
+          : Array.from({ length: 300 }, (_, i) => ({ id: `a${i}`, title: part === 'title' ? words(i) : 'T', by: part === 'by' ? words(i) : 'B', known: true }))
+        const cites = isPlace ? text : `${sources.map(({ id }) => `[^${id}]`).join(' ')} ${text.slice(marks(300).length)}`
+        for (const html of ways(cites, sources)) {
+          const seen = plain(html), name = `${kind} in ${part}`
+          expect(new Set(seen.match(/[^\x00-\x7f]\p{M}*/gu)).size, `${name}: signs`).toBeLessThanOrEqual(4010)
+          // The words of a writer, without ours. A title that has no room is at most 40 characters.
+          const theirs = [...html.matchAll(/<blockquote[^>]*>(.*?)<\/blockquote>|<bdi[^>]*>(.*?)<\/bdi>/g)].map((match) => plain(match[1] ?? match[2]!)).join('')
+          expect(theirs.length, `${name}: characters`).toBeLessThanOrEqual(most + 200 * 41)
+          expect((seen.match(/[\u0590-\u06ff]+/g) ?? []).length, `${name}: turns`).toBeLessThanOrEqual(5000 + 200 * 40)
+          expect(Math.max(...html.replace(/<wbr>/g, ' ').replace(/<[^>]*>/g, ' ').split(/\s+/).map((each) => each.length)), `${name}: a row`).toBeLessThanOrEqual(1050)
+        }
+      }
+    })
+
+    test('the text comes first, then titles, then writers and pages, then quotations, and our sentence is always there', () => {
+      const place = { page: '7', quote: 'q'.repeat(400), checked: true }
+      const sources = Array.from({ length: 20 }, (_, i) => ({ id: `a${i}`, title: `Title ${i} ${'t'.repeat(90)}`, by: `W${'w'.repeat(99)}`, known: true, places: [place] }))
+      const cites = sources.map(({ id }) => `[^${id}]`).join(' ')
+      const shown = (room: number) => {
+        const html = notes(`${cites}${' a'.repeat((most - cites.length - room) / 2)}`, { sources })
+        const count = (rule: RegExp) => html.match(rule)?.length ?? 0
+        return { titles: count(/Title \d+ t{90}</g), writers: count(/>Ww{99}</g), quotes: count(/<blockquote/g), checked: count(/This quotation is/g), noRoom: count(/There is no room for the quotation\./g), trust: count(/class="ubc-trust"/g), long: count(/too long/g) }
+      }
+      expect(shown(20_000)).toEqual({ titles: 20, writers: 20, quotes: 20, checked: 20, noRoom: 0, trust: 20, long: 0 })
+      const middle = shown(5000)
+      expect(middle).toMatchObject({ titles: 20, writers: 20, trust: 20 })
+      expect(middle.quotes).toBeGreaterThan(0)
+      expect(middle.quotes).toBeLessThan(20)
+      expect(middle.checked).toBe(middle.quotes)
+      expect(middle.noRoom).toBe(20 - middle.quotes)
+      expect(shown(2200)).toMatchObject({ titles: 20, quotes: 0, checked: 0, noRoom: 20, trust: 20 })
+      const none = notes(`${cites}${' a'.repeat(most)}`, { sources })
+      expect(none).toContain('This text is too long to show whole.')
+      expect(none.match(/Title \d+ t+…</g)).toHaveLength(20)
+      // A source with no quotation says what it said before.
+      expect(notes(`[^a1]${' a'.repeat(most)}`, { sources: [{ id: 'a1', title: 'T', known: true }] })).toContain('We have not checked that it says this.')
+    })
+
+    test('a title always shows something, and a link never stands without its site', () => {
+      const long = `[^a1]${' a'.repeat(most)}`
+      const signs = `${Array.from({ length: 4000 }, (_, i) => String.fromCodePoint(0x4e00 + i)).join('')} [^a1]`
+      expect(notes(signs, { sources: [{ id: 'a1', title: rare(0, 50) }] })).toContain('>a1</bdi>')
+      expect(notes(signs, { sources: [{ id: 'a1', title: `Notes ${rare(0, 50)}` }] })).toContain('>Notes…</bdi>')
+      for (const text of [long, `[^a1]${' a'.repeat((most - 14) / 2)}`]) for (const from of ['model', 'person'] as const) {
+        const options: ProseOptions = { from, sources: [{ id: 'a1', title: 'Paper', known: true, href: 'https://somewhere.example/x' }] }
+        const html = read(text, options) + notes(text, options)
+        expect(html).toContain('Paper')
+        expect(html.includes('href="https://somewhere')).toBe(html.includes('(somewhere.example)'))
+      }
+    })
+
+    test('a quotation has at most 500 characters, a title 300, a writer 200 and a page 40', () => {
+      const html = notes('[^a1]', { sources: one([{ quote: 'q '.repeat(900), page: 'p '.repeat(90) }], { title: 't '.repeat(900), by: 'b '.repeat(900) }) })
+      for (const [letter, size] of [['q', 500], ['t', 300], ['b', 200], ['p', 40]] as const) expect(new RegExp(`(?:${letter} ?)+…`).exec(html)![0].length, letter).toBeLessThanOrEqual(size + 1)
+    })
+
+    test('after 200 places, one line of ours says that the rest is left out', () => {
+      const line = 'The rest of the list is left out, because it is too long.'
+      const places = Array.from({ length: 300 }, () => ({ page: '1' }))
+      expect(notes(marks(200), { sources: one(places) })).not.toContain(line)
+      for (const text of [marks(201), `${marks(200)} [^b2]`]) {
+        const html = notes(text, { sources: one(places) })
+        expect(count(html, 'class="ubc-place"')).toBe(200)
+        expect(count(html, line)).toBe(1)
+      }
+      const person = read(marks(201), { sources: one(places), from: 'person' })
+      expect(person).not.toContain(line)
+      expect(person).toMatch(/<\/ol><p>…<\/p>$/)
+    })
+
+    test('both calls, and the page, come to the same cut at the limit, one over it, and in pieces that pass it', async ({ page }) => {
+      const sources = one([{ quote: 'q'.repeat(400), checked: true }, { quote: '\u05d0a'.repeat(200) }], { by: 'Lee' })
+      const cites = '[^a1] [^a1:2]'
+      const texts = [0, 1, -1, -300, -900, 500].map((more) => `${cites}${'b '.repeat(most)}`.slice(0, most + more))
+      for (const [n, text] of texts.entries()) expect(notes(text, { sources }).includes('This text is too long to show whole.'), `${n}`).toBe(text.length > most)
+      await load(page)
+      expect(await page.evaluate(([texts, sources]) => texts.flatMap((text, n) => [[text.length], [49_000, 700, 1, 1], [16_384]].flatMap((sizes) => {
+        const pieces: string[] = []
+        for (let at = 0, i = 0; at < text.length; i++) { const size = sizes[i % sizes.length]!; pieces.push(text.slice(at, at + size)); at += size }
+        return (['model', 'person'] as const).flatMap((from) => reader.check(text, pieces, { key: 'k', sources, from })).map((each) => `${n}, ${sizes}: ${each.slice(0, 300)}`)
+      })), [texts, sources] as const)).toEqual([])
+    })
+
+    test('raw words do not compile as words that passed the gate', () => {
+      // @ts-expect-error A string did not pass.
+      const words: Passed = 'This quotation is in the source.'
+      expect(words).toBeTruthy()
+    })
+
+    test('5: a mark that has no room is in no list', () => {
+      for (let n = 4960; n < 5000; n++) for (const end of ['[x[^1]](http://evil.example/) end', '**a [^1]** b', '[^1]', '`a` [^1] [^2]']) {
+        const text = `${'*a* '.repeat(n)}${end}`
+        expect(count(notes(text), '<li '), `${end} after ${n}`).toBe(new Set(read(text).match(/ubc-cite source="\d"/g)).size)
+      }
+    })
+
+    test('6: a very long title or quotation is cut before it is read, and a text of any length is quick', () => {
+      for (const letter of ['\u1100', '\u0628', '\u0301', ' ', '\u200b', 'a']) {
+        const words = letter.repeat(8_000_000)
+        expect(timeOf(() => notes('[^a1]', { sources: one([{ quote: words, page: words }], { title: `T${words}`, by: words, href: `https://x.example/${words}` }) })), JSON.stringify(letter)).toBeLessThan(1000)
+        expect(timeOf(() => { read(words); notes(words) }), JSON.stringify(letter)).toBeLessThan(1500)
+      }
+    })
+
+    test('8: near the end of a long text, a piece does not take long to read', () => {
+      for (const unit of ['\u1100', '\\[\n', 'word ', '"', 'ص ', 'ภาษาไทย', '漢字，', '- a b c d\n', '*word* ', 'x\u0301', 'word word\n']) {
+        const text = unit.repeat(most / unit.length)
+        const best = Math.min(...Array.from({ length: 4 }, () => timeOf(() => readBlocks(text, { links }, true))))
+        expect(best, JSON.stringify(unit)).toBeLessThan(150) // about 20 ms, and more on a busy computer
+      }
+    })
+
+    test('3 and 4: our words go when the app takes them away, and when their text goes', async ({ page }) => {
+      const options = { sources: one([{ quote: 'Ice is bright.', checked: true }]) }
+      await load(page)
+      const old = [read('Old[^a1].', { ...options, key: undefined as never }), notes('Old[^a1].', { ...options, key: undefined as never })] as const
+      const keyed = [read('Old[^a1].', options), notes('Old[^a1].', options)] as const
+      const cut = [read('a '.repeat(most)), notes('a '.repeat(most))] as const
+      const found = await page.evaluate(async ([old, keyed, cut, sources, next]) => {
+        const place = document.querySelector('#place')!
+        const wait = () => new Promise((done) => setTimeout(done, 80))
+        const said = () => [...document.querySelectorAll('ubc-sources')].map((each) => each.shadowRoot.textContent!.replace(/\s+/g, ' ').includes('T”') || each.shadowRoot.textContent!.includes('too long'))
+        const out: Record<string, boolean[][]> = {}
+        const run = async (name: string, html: string, act: () => void | Promise<void>) => {
+          place.innerHTML = html
+          await wait()
+          const before = said()
+          await act()
+          await wait()
+          out[name] = [before, said()]
+        }
+        const both = ([text, notes]: readonly [string, string]) => `<ubc-prose>${text}</ubc-prose><ubc-sources>${notes}</ubc-sources>`
+        const prose = (id = 'ubc-prose') => document.querySelector<UbcProse>(id)!
+        const list = () => document.querySelector('ubc-sources')!
+        const text = (id: string) => Object.assign(prose(id), { sources, text: 'A[^a1]' })
+        for (const [name, html] of [['no key', old], ['key', keyed], ['cut', cut]] as const) {
+          await run(`${name}: other words`, both(html), () => { prose().innerHTML = next; list().innerHTML = '' })
+          await run(`${name}: emptied`, both(html), () => list().replaceChildren())
+          await run(`${name}: only the text is replaced`, both(html), () => { const other = document.createElement('ubc-prose'); other.innerHTML = next; prose().replaceWith(other) })
+          await run(`${name}: other HTML in the same text`, both(html), () => { prose().innerHTML = next })
+          await run(`${name}: both are new`, both(html), () => { prose().innerHTML = keyed[0]; list().innerHTML = keyed[1] })
+        }
+        const two = '<ubc-prose id="z"><p>Z</p></ubc-prose><ubc-prose id="a"></ubc-prose><ubc-sources></ubc-sources><div id="e"></div>'
+        const start = async () => { text('#a'); await wait() }
+        const after = async (name: string, act: () => void) => run(name, two, async () => { await start(); out[`${name}, before`] = [said()]; act() })
+        await after('removed', () => prose('#a').remove())
+        await after('moved', () => document.querySelector('#e')!.append(prose('#a')))
+        await after('HTML over a text', () => { prose('#a').innerHTML = next })
+        await after('emptied, and it comes back', () => list().replaceChildren())
+        await after('for', () => { list().setAttribute('for', 'z') })
+        await after('id', () => { list().setAttribute('for', 'a'); prose('#a').id = 'q' })
+        await after('emptied, then a text', () => { prose('#a').innerHTML = ''; prose('#a').text = 'B[^a1]' })
+        await after('then other words', () => { prose('#a').text = 'No mark.' })
+        return out
+      }, [old, keyed, cut, options.sources, read('The moon is cheese.')] as const)
+      const now = Object.fromEntries(Object.entries(found).filter(([name]) => !name.endsWith(', before')).map(([name, all]) => [name, all.at(-1)![0]]))
+      for (const [name, all] of Object.entries(found)) if (name.endsWith(', before') || /^(no key|key|cut):/.test(name)) expect(all[0], name).toEqual([true])
+      const yes = ['no key: both are new', 'key: both are new', 'cut: both are new', 'emptied, and it comes back', 'emptied, then a text']
+      expect(Object.keys(now).filter((name) => now[name]).sort()).toEqual(yes.sort())
+    })
+
+    test('1 and 2: the words of 200 places are quick on the page', async ({ page }) => {
+      test.setTimeout(120_000)
+      await load(page)
+      const kinds: [string, string[]][] = [['\u05d0a', ['\u05d0a'.repeat(250)]], ['(\u05d0[a', ['(\u05d0[a'.repeat(125)]], ['\u06281a', ['\u06281a'.repeat(166)]], ['signs', Array.from({ length: 200 }, (_, i) => rare(i, 250))], ...['7', 's', '^', '“', '"'].map((sign): [string, string[]] => [sign, [sign.repeat(500)]])]
+      const slow = await page.evaluate(async ([kinds, marks]) => {
+        const sheet = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/ui/theme.css' })
+        await new Promise((done) => { sheet.onload = done; document.head.append(sheet) })
+        const place = document.querySelector<HTMLElement>('#place')!
+        const slow: string[] = []
+        for (const [name, quotes] of kinds) for (const from of ['model', 'person'] as const) {
+          const places = Array.from({ length: 200 }, (_, i) => ({ quote: quotes[i % quotes.length]! }))
+          const options = { from, sources: [{ id: 'a1', title: 'T', places }] }
+          const nodes = [reader.fromServer(marks, options), reader.fromServer(marks, options, reader.notesToHtml)]
+          place.replaceChildren()
+          void place.offsetHeight
+          const start = performance.now()
+          place.append(...nodes)
+          void place.offsetHeight
+          const time = performance.now() - start
+          if (time > 1000) slow.push(`${name} ${from}: ${Math.round(time)} ms`)
+        }
+        return slow
+      }, [kinds, marks(200)] as const)
       expect(slow).toEqual([])
     })
   })

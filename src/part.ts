@@ -1,9 +1,15 @@
 // The tree that the reader makes, and the characters in it.
+import type { Passed } from './budget.ts'
 
 export type Part = string | { tag: string; attrs?: Record<string, string> | undefined; kids: Part[] }
 
-/** It always writes `attrs`. Without it, an `attrs` that other code put on every object would count. */
-export const el = (tag: string, kids: Part[] = [], attrs?: Record<string, string>) => ({ tag, attrs, kids })
+/** It always writes `attrs`. Without it, an `attrs` that other code put on every object would count.
+ * An element passed the gate of budget.ts when all of its children did. */
+export function el(tag: string, kids: Passed[], attrs?: Record<string, string>): Passed
+export function el(tag: string, kids?: Part[], attrs?: Record<string, string>): Exclude<Part, string>
+export function el(tag: string, kids: Part[] = [], attrs?: Record<string, string>): Part {
+  return { tag, attrs, kids }
+}
 
 /** The name of an element, and nothing for words. */
 export const tagOf = (part: Part | undefined) => (typeof part === 'object' ? part.tag : undefined)
@@ -12,10 +18,11 @@ export const wordsOf = (kids: Part[]): string => kids.map((kid) => (typeof kid =
 
 /** Adds parts. Two texts side by side become one, because a browser that reads HTML makes one of them.
  * It takes a list, and never one argument for each part: a text can make a list that is longer than the most arguments of a function. */
-export function push(kids: Part[], parts: Part[]): void {
+export function push<P extends Part>(kids: P[], parts: P[]): P[] {
   for (const part of parts)
-    if (typeof part === 'string' && typeof kids.at(-1) === 'string') kids[kids.length - 1] += part
+    if (typeof part === 'string' && typeof kids.at(-1) === 'string') kids[kids.length - 1] = `${kids.at(-1)}${part}` as P
     else if (part) kids.push(part)
+  return kids
 }
 
 /** The own values of an object that we do not trust. What other code put on every object does not count, and each value is read once. */
@@ -48,44 +55,17 @@ export const tidy = (text: string) =>
 /** The first characters of a text. It never cuts a character in two. */
 export const cut = (text: string, most: number) => (text.length > most ? text.slice(0, most).replace(/[\ud800-\udbff]$/, '') : text)
 
-/** The most different signs of a text, without the plain letters. A letter with other accents is another sign. A browser looks for a font for
- * each new one, in one stop. A Chinese novel of 200,000 characters has 3,500. */
-const mostDifferent = 4000
-/** The signs that a text had until now, and its last one, which can still get an accent. */
-export type Signs = { seen: Set<string>; last: string }
-export const noSigns = (): Signs => ({ seen: new Set(), last: '' })
-/** The text before the character that makes one sign too many. */
-export function cutDifferent(text: string, signs: Signs): string {
-  let at = 0
-  for (const letter of text) {
-    // A pile of accents is cut later, so it need not be a new sign each time.
-    if (!/\p{M}/u.test(letter)) signs.last = letter
-    else if (signs.last.length < 20) signs.last += letter
-    if (letter > '\x7f' && letter !== '\ufffd' && !signs.seen.has(signs.last)) {
-      if (signs.seen.size >= mostDifferent) return text.slice(0, at)
-      signs.seen.add(signs.last)
-    }
-    at += letter.length
-  }
-  return text
-}
-
-/** A text that was cut, without the word at its end: half of an address is another address. A longer row of letters is no address. */
-export function withoutLastWord(text: string): string {
-  let size = text.length
-  while (size && /\S/.test(text[size - 1]!) && text.length - size <= 2000) size--
-  return text.length - size > 2000 ? text : text.slice(0, size)
-}
-
 const joiner = /^[\u200c\u200d\ufe0f]$/
 /** A hidden sign that joins nothing: U+200C or U+200D with no letter or sign on both sides, and U+FE0F with no sign before it. */
 const joinsNothing = /(?<![\p{L}\p{M}\p{S}\ufe0f])[\u200c\u200d]|[\u200c\u200d](?![\p{L}\p{M}\p{S}])|(?<!\p{S})\ufe0f/gu
 
 /** Plain words in one line, for a name or a source. With `joins`, the hidden signs that Persian, Hindi and emoji need stay between their letters. */
 export function clean(text: string, most: number, end = '', joins = false): string {
-  const seen = tidy(text).replace(/\s+/g, ' ').replace(hidden, (each) => (joins && joiner.test(each) ? each : '')).replace(joinsNothing, '')
+  // A small multiple is enough: only spaces and hidden characters go.
+  const start = cut(text, most * 4)
+  const seen = tidy(start).replace(/\s+/g, ' ').replace(hidden, (each) => (joins && joiner.test(each) ? each : '')).replace(joinsNothing, '')
   const words = limitAccents(seen).replace(/ +/g, ' ').trim()
-  return words.length > most ? cut(words, most).trim() + end : words
+  return words.length > most || start !== text ? cut(words, most).trim() + end : words
 }
 
 // ---- Words as they show
@@ -115,7 +95,7 @@ const mostLetters = 60
 /** How many letters more we wait for a good place to break, and then for the end of a sign. No real sign is as long as that. Without an end,
  * a hidden letter after each letter would take every break away. */
 const mostWait = 10
-const mostSign = 40
+const mostSign = 16
 /** The most characters with no place to break, whatever they are. A browser tries again from the start of such a row for each line: 200,000
  * quotation marks took Chromium 10 s, and 50,000 of the digit 7 took 2.7 s. Which signs are slow depends on the font, so none is left out. Longer than any formula or molecule that a person writes with no space, because those must stay whole. */
 const mostRun = 1000
@@ -266,8 +246,8 @@ export function finish(kids: Part[], instead?: Map<Part, Part[]>, seen = nothing
 
 // ---- Direction
 
-const rtl = '\\u0590-\\u08ff\\u200f\\ufb1d-\\ufdff\\ufe70-\\ufeff\\u{10800}-\\u{10fff}\\u{1e800}-\\u{1efff}'
-const isRtl = new RegExp(`[${rtl}]`, 'u')
+export const rtl = '\\u0590-\\u08ff\\u200f\\ufb1d-\\ufdff\\ufe70-\\ufeff\\u{10800}-\\u{10fff}\\u{1e800}-\\u{1efff}'
+export const isRtl = new RegExp(`[${rtl}]`, 'u')
 /** A letter that a person sees. A hidden sign of direction decides nothing: nobody would know why the line turned round. */
 const letterWithInk = new RegExp(`(?![${unseen}])\\p{L}`, 'u')
 /** The direction of the first letter with ink, or nothing. An address does not count: it always goes from left to right. */
@@ -282,60 +262,3 @@ function firstDirection(kids: Part[]): string | undefined {
 }
 /** Nearly what `dir="auto"` gives. We do not write "auto", because a browser then looks through a block again for each part that it adds. */
 export const directionOf = (kids: Part[]) => firstDirection(kids) ?? 'ltr'
-
-// ---- The most parts of a text
-
-/** The most parts of a text. A browser needs a time for each. It needs about as long for each turn of direction in a line and for each place
- * to break in a long word, and longer when one line has many: they count for more and more. */
-export const mostParts = 5000
-/** A mark brings its source into the list, so it counts for more. */
-const markSize = 8
-/** How much of a text is there: its parts, its marks, and whether something was left out. */
-export type Size = { parts: number; marks: number; isCut: boolean }
-type Line = { side: string; turns: number }
-const turns = new RegExp(`\n|[${rtl}]+|(?:(?![${rtl}])[\\p{L}\\p{N}])+`, 'gu')
-
-/** Counts one part, or nothing when there is no room. */
-function count(size: Size, parts = 1): boolean {
-  size.isCut ||= (size.parts += parts) > mostParts
-  return !size.isCut
-}
-const countTurn = (size: Size, line: Line) => count(size, 1 + Math.floor(line.turns++ / 50))
-
-/** A block with lines of its own. */
-const isBlockTag = /^(p|h\d|li|t[hd]|pre|blockquote|div)$/
-/** What is there whole or not at all. Half of an address, of maths or of a mark is wrong, and not only short. */
-const isOneThing = /^(a|bdi|ubc-.*)$/
-
-/** The part as far as there is room, or nothing. After the first thing that is left out, everything is. */
-export function fit(part: Part, size: Size, line: Line = { side: '', turns: 0 }): Part | undefined {
-  if (size.isCut) return
-  if (typeof part === 'string') {
-    if (!isRtl.test(part) && line.side !== 'rtl') {
-      // There is no turn here. But the next part can turn from what this one ends with.
-      const end = part.lastIndexOf('\n')
-      if (end >= 0) Object.assign(line, { side: '', turns: 0 })
-      if (/[\p{L}\p{N}]/u.test(part.slice(end + 1))) line.side = 'ltr'
-      return part
-    }
-    for (const { 0: word, index } of part.matchAll(turns)) {
-      const side = word === '\n' ? '' : isRtl.test(word) ? 'rtl' : 'ltr'
-      if (!side) line.turns = 0
-      else if (line.side && side !== line.side && !countTurn(size, line)) return part.slice(0, index) || undefined
-      line.side = side
-    }
-    return part
-  }
-  if (part.tag === 'wbr' ? !countTurn(size, line) : !count(size, part.tag === 'ubc-cite' ? markSize : 1)) return
-  if (part.tag === 'br') Object.assign(line, { side: '', turns: 0 })
-  if (isBlockTag.test(part.tag)) line = { side: '', turns: 0 }
-  const kids: Part[] = []
-  for (const kid of part.kids) {
-    const fits = fit(kid, size, line)
-    if (fits) kids.push(fits)
-    if (size.isCut) break
-  }
-  if (size.isCut && isOneThing.test(part.tag)) return
-  if (part.tag === 'ubc-cite') size.marks++
-  return kids[0] || !part.kids[0] ? { ...part, kids } : undefined
-}

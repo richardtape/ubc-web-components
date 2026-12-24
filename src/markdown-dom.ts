@@ -1,6 +1,7 @@
 // Puts the tree of markdown.ts in a page, as nodes. Words are text nodes, and never HTML.
-import { longest, nothingYet, readBlocks, readEnd, specialFences, type ProseOptions, type Progress } from './markdown.ts'
-import { cut, cutDifferent, noSigns, ownOf, tidy, withoutLastWord, type Part } from './part.ts'
+import { Intake, type Passed } from './budget.ts'
+import { nothingYet, readBlocks, readEnd, specialFences, type ProseOptions, type Progress } from './markdown.ts'
+import { ownOf, tidy, type Part } from './part.ts'
 import { sourceParts } from './source-list.ts'
 
 /** These read their source once, when they come into the page. So new words make a new element. */
@@ -23,10 +24,17 @@ function toNodes(parts: Part[]): DocumentFragment {
 
 /** The nodes that a card shows for one mark: the source, and the place that the mark names. They have no ids.
  * An id or a place that no mark can have gives nothing. */
-export const sourceNodes = (id: string, place: number, options: ProseOptions): DocumentFragment => toNodes(sourceParts(id, place, ownOf(options)))
+export const sourceNodes = (id: string, place: number, options: ProseOptions): DocumentFragment => {
+  const nodes = document.createDocumentFragment()
+  change(nodes, [], sourceParts(id, place, ownOf(options)))
+  return nodes
+}
 
-/** Changes the children of `parent` from `before` to `after`, from the child at `from` on. It keeps each node that it can, so a selection stays. */
-export function change(parent: Node, before: Part[], after: Part[], from = 0): void {
+/** Changes the children of `parent` from `before` to `after`, from the child at `from` on. It keeps each node that it can, so a selection stays.
+ * Only what passed the gate becomes a node. */
+export const change = (parent: Node, before: Passed[], after: Passed[], from = 0): void => changeIn(parent, before, after, from)
+
+function changeIn(parent: Node, before: Part[], after: Part[], from = 0): void {
   let node = parent.childNodes[from] ?? null
   let i = 0
   for (; node && i < after.length; i++) {
@@ -56,7 +64,7 @@ function keep(node: ChildNode, before: Part | undefined, after: Part): boolean {
   }
   if (typeof before !== 'object' || node.nodeName.toLowerCase() !== after.tag || nameOf(before) !== nameOf(after)) return false
   if (isWhole(after.tag)) return before.kids[0] === after.kids[0]
-  change(node, before.kids, after.kids)
+  changeIn(node, before.kids, after.kids)
   // The first letter that arrives can turn a block round.
   const { dir } = after.attrs ?? {}
   if (dir && dir !== before.attrs!.dir) (node as Element).setAttribute('dir', dir)
@@ -67,21 +75,16 @@ function keep(node: ChildNode, before: Part | undefined, after: Part): boolean {
 export class GrowingProse {
   #into: Element
   #options: ProseOptions
-  /** How many characters came. Only the first ones, up to `longest`, are read. */
-  #size = 0
-  #signs = noSigns()
-  /** The text was too long, so nothing more is read. */
-  #isCut = false
+  /** It counts what comes. */
+  #intake = new Intake()
   /** The text from the first block that is not finished on, how much came before it, and the number of finished blocks. */
   #text = ''
   #before = nothingYet()
   #finished = 0
-  /** Half of a two-part character, or of the end of a line. */
-  #half = ''
   /** What is in the page after the finished blocks. */
-  #parts: Part[] = []
+  #parts: Passed[] = []
   /** Our own words about the text, after the last drawing. They are never in `into`: put them outside the text. */
-  notes: Part[] = []
+  notes: Passed[] = []
 
   constructor(into: Element, options: ProseOptions) {
     this.#into = into
@@ -89,27 +92,15 @@ export class GrowingProse {
   }
 
   add(words: string): void {
-    if (this.#isCut) return
-    const all = this.#half + cut(words, longest - this.#size)
-    this.#size += words.length
-    const size = all.length - (/[\r\ud800-\udbff]$/.test(all) ? 1 : 0)
-    const now = tidy(all.slice(0, size))
-    const kept = cutDifferent(now, this.#signs)
-    this.#text += kept
-    this.#half = all.slice(size)
-    this.#isCut = this.#size > longest || kept.length < now.length
-    if (!this.#isCut) return
-    // This is the end of what we read. The other half of the last character is past it, and the last word is not whole.
-    this.#text = withoutLastWord(this.#text + (this.#half === '\r' && kept.length === now.length ? '\n' : ''))
-    this.#half = ''
+    this.#text = this.#intake.add(this.#text, words)
   }
 
   /** Brings the page up to date. With `open`, more words will come. */
   draw(open: boolean): void {
     const options = ownOf(this.#options)
     const progress: Progress = { marks: [...this.#before.marks], size: { ...this.#before.size } }
-    const blocks = readBlocks(open ? this.#text : this.#text + tidy(this.#half), options, open, progress)
-    const { text, notes } = readEnd(progress, options, this.#isCut, open)
+    const blocks = readBlocks(open ? this.#text : this.#text + tidy(this.#intake.half), options, open, progress)
+    const { text, notes } = readEnd(progress, options, this.#intake, open)
     const parts = [...blocks.map(({ part }) => part), ...text]
     this.notes = notes
     change(this.#into, this.#parts, parts, this.#finished)

@@ -1,19 +1,21 @@
 import { UbcElement, type Setting } from '../base.ts'
+import type { Passed } from '../budget.ts'
 import { change } from '../markdown-dom.ts'
-import { addPlace, notesOf, proseOf, removePlace } from '../notes.ts'
+import { addPlace, notesOf, proseOf, removePlace, versionOf } from '../notes.ts'
 import { el, kidsOf, type Part } from '../part.ts'
 
+const make = (tag: string, properties = {}) => Object.assign(document.createElement(tag), properties)
 /** The part with a slot at the start of its first line of words. Before the line, Firefox would give the empty slot a line of its own. */
-const withSlot = (part: Part, name: string): Part => {
+const withSlot = <P extends Part>(part: P, name: string): P => {
   if (typeof part === 'string') return part
   const [first, ...rest] = part.kids
-  return { ...part, kids: part.tag === 'p' || !first ? [el('slot', [], { name }), ...part.kids] : [withSlot(first, name), ...rest] }
+  return { ...part as object, kids: part.tag === 'p' || !first ? [el('slot', [], { name }), ...part.kids] : [withSlot(first, name), ...rest] } as P
 }
 /** The same parts, with a slot in each item that has an id. */
-const withSlots = (parts: Part[]): Part[] => parts.map((part) => {
+const withSlots = <P extends Part>(parts: P[]): P[] => parts.map((part) => {
   if (typeof part === 'string') return part
   const { id } = part.attrs ?? {}
-  return part.tag === 'li' && id ? withSlot(part, id) : { ...part, kids: withSlots(kidsOf(part)) }
+  return part.tag === 'li' && id ? withSlot(part, id) : { ...part as object, kids: withSlots(kidsOf(part)) } as P
 })
 
 /**
@@ -44,7 +46,6 @@ export class UbcSources extends UbcElement {
       background: var(--ubc-color-surface);
       color: var(--ubc-color-text);
       font-size: 0.875em;
-      font-style: normal;
       text-align: start;
       overflow-wrap: anywhere;
     }
@@ -64,16 +65,18 @@ export class UbcSources extends UbcElement {
 
   declare for: Setting
 
-  #box = document.createElement('div')
-  /** What `#box` shows, when it came from a ubc-prose, and which one. */
-  #parts: Part[] | undefined
-  #from: Element | undefined
-  /** A link to an id finds nothing in a shadow root. So an empty part for each source stays outside, and a slot shows it at its item. */
+  #box = make('div')
+  /** What `#box` shows, when a ubc-prose gave it. */
+  #parts: Passed[] | undefined
+  /** The text that the words in `#box` are about, and its version. */
+  #about: { prose: Element | undefined; version: number } | undefined
+  /** A link to an id finds nothing in a shadow root. So an empty part for each source stays outside, and a slot shows it at its item.
+   * There is always one while `#box` has words, so we see when the app takes them away. */
   #targets: Element[] = []
 
   constructor() {
     super()
-    this.shadowRoot.append(this.#box, document.createElement('slot'))
+    this.shadowRoot.append(this.#box, make('slot'))
     new MutationObserver(() => this.changed()).observe(this, { childList: true })
   }
 
@@ -86,44 +89,45 @@ export class UbcSources extends UbcElement {
     removePlace(this)
   }
 
-  #setTargets(ids: string[]): void {
-    this.#targets = ids.map((id) => Object.assign(document.createElement('span'), { id, slot: id }))
+  #setTargets(): void {
+    const ids = [...this.#box.querySelectorAll('li[id]')].map(({ id }) => id)
+    if (!ids[0] && this.#box.firstChild) ids.push('')
+    if (this.#isWhole() && ids.join() === this.#targets.map(({ slot }) => slot).join()) return
+    this.#targets = ids.map((id) => make('span', id ? { id, slot: id } : { hidden: true }))
     this.replaceChildren(...this.#targets)
   }
 
-  /** Takes what the server wrote into the shadow root. */
-  #takeContent(): void {
-    const content = [...this.childNodes].filter((each) => !this.#targets.includes(each as Element))
-    if (content.some((each) => each.nodeType === 1 || each.textContent!.trim())) {
-      this.#parts = undefined
-      this.#box.replaceChildren(...content)
-      const items = [...this.#box.querySelectorAll('li[id]')]
-      for (const item of items) (item.querySelector('p') ?? item).prepend(Object.assign(document.createElement('slot'), { name: item.id }))
-      this.#setTargets(items.map(({ id }) => id))
-    } else if (this.#targets[0] && !this.contains(this.#targets[0])) {
-      // The app made it empty.
-      this.#box.replaceChildren()
-      this.#targets = []
-    }
+  /** Whether our empty parts, and nothing else, are inside. */
+  #isWhole = () => this.childNodes.length === this.#targets.length && this.#targets.every((each) => each.parentNode === this)
+
+  #clear(): void {
+    this.#box.replaceChildren()
+    this.#parts = undefined
+    this.#about = undefined
   }
 
   protected render(): void {
     const prose = proseOf(this)
     if (this.hasAttribute('for') && !prose) this.warn('for must be the id of a <ubc-prose>.')
     const notes = notesOf(prose)
-    // The words were about another text.
-    if (this.#parts && this.#from !== prose) {
-      this.#parts = undefined
-      this.#box.replaceChildren()
-      this.#setTargets([])
+    const about = this.#about
+    // The words were about another text, or about one that is not there any more. A text that comes later than our words is the one of them.
+    if (about && (about.prose ? about.prose !== prose || about.version !== versionOf(prose) : this.#parts)) this.#clear()
+    if (notes) {
+      const parts = withSlots(notes)
+      if (!this.#parts) this.#box.replaceChildren()
+      change(this.#box, this.#parts ?? [], parts)
+      this.#parts = parts
+    } else {
+      const content = [...this.childNodes].filter((each) => !this.#targets.includes(each as Element))
+      // The app made it empty, or gave it other words.
+      if (this.#parts || !this.#isWhole()) this.#clear()
+      if (content.some((each) => each.nodeType === 1 || each.textContent!.trim())) {
+        this.#box.replaceChildren(...content)
+        for (const item of this.#box.querySelectorAll('li[id]')) (item.querySelector('p') ?? item).prepend(make('slot', { name: item.id }))
+      }
     }
-    if (!notes) return this.#takeContent()
-    const parts = withSlots(notes)
-    if (!this.#parts) this.#box.replaceChildren()
-    change(this.#box, this.#parts ?? [], parts)
-    this.#parts = parts
-    this.#from = prose
-    const ids = [...this.#box.querySelectorAll('li[id]')].map(({ id }) => id)
-    if (ids.join() !== [...this.childNodes].map((each) => (this.#targets.includes(each as Element) ? (each as Element).id : '?')).join()) this.#setTargets(ids)
+    this.#about = this.#box.firstChild ? { prose, version: versionOf(prose) } : undefined
+    this.#setTargets()
   }
 }
