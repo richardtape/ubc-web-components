@@ -1,6 +1,6 @@
 // What the tests of more than one element use to open a page and look at it.
 import { expect, type Page } from '@playwright/test'
-import { open } from './open.ts'
+import { extrasReady, open } from './open.ts'
 
 export const windows = [[1024, 768], [1440, 900], [1920, 1080]] as const
 export const wcag = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
@@ -17,6 +17,7 @@ export const visit = async (page: Page, path: string, width = 1440, height = 900
   await open(page, path, { script })
   const defined = await page.evaluate(() => Boolean(document.querySelector('ubc-app, ubc-stage, ubc-chart, ubc-table')!.shadowRoot))
   if (defined !== script) throw new Error(`The script ${script ? 'did not run' : 'ran'}`)
+  if (script) await extrasReady(page)
   await settle(page)
 }
 

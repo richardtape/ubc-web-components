@@ -74,7 +74,7 @@ export async function drawIn(html: string): Promise<string> {
   let parts = 0
   /** The ids that the text has already. They stay. */
   const ids = new Set<string>()
-  const findIds = (html: string) => { for (const [, id = ''] of html.matchAll(/ id="(equation-[^"<>]*)"/g)) ids.add(unescape(id)) }
+  const findIds = (html: string) => { for (const [, , id = ''] of html.matchAll(/\sid\s*=\s*(["']?)(equation-[^"'<>\s]*)\1/gi)) ids.add(unescape(id)) }
   /** The equations that need an id, and the place in `done` for it. */
   const places: { number: string; isWritten: boolean; at: number }[] = []
   for (const found of text.matchAll(elements)) {
@@ -93,14 +93,14 @@ export async function drawIn(html: string): Promise<string> {
     let written = attributes
     const before = text.slice(at, found.index)
     findIds(before)
+    // An element that was in a page can have an id of ours from there.
+    const isOurs = kind === 'formula' && settings.has('id') && settings.get('id') === settings.get('data-ubc-id')
+    if (isOurs) written = written.replace(/ (?:id|data-ubc-id)="[^"]*"/g, '')
+    else findIds(attributes)
     if (kind === 'formula') {
       const look = lookOf(settings.get('look'))
       if (look) written = written.replace(/ look="[^"]*"/, ` look="${look}"`)
       warnings.push(...[faultOfLook(settings.get('look'), isBlock)].filter(Boolean))
-      // An element that was in a page can have an id of ours from there.
-      const isOurs = settings.has('id') && settings.get('id') === settings.get('data-ubc-id')
-      if (isOurs) written = written.replace(/ (?:id|data-ubc-id)="[^"]*"/g, '')
-      else findIds(attributes)
       if (number && (isOurs || !settings.has('id'))) places.push({ number, isWritten: !!numberOf(settings.get('number')), at: done.length + 2 })
     }
     warn(kind, warnings)

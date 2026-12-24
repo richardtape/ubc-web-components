@@ -337,3 +337,14 @@ test('no name, description or source makes the page wider than a phone', async (
     }, html), JSON.stringify(each)).toBe(320)
   }
 })
+
+test('source takes a text or a number, and any other value is empty', async ({ page }) => {
+  await open(page, '<ubc-diagram name="n">A</ubc-diagram>')
+  await expect(page.locator('svg')).toBeVisible()
+  const seen = await page.locator('ubc-diagram').evaluate((element: Drawn) => [Object.create(null), Symbol('a'), {}, null, undefined, 3, 'B'].map((value) => {
+    try { element.source = value as string } catch { return 'throws' }
+    return element.source
+  }))
+  expect(seen).toEqual(['', '', '', '', '', '3', 'B'])
+  await expect(page.locator('svg')).toHaveText('B')
+})

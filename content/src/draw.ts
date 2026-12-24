@@ -61,9 +61,13 @@ export type Draw = (kind: Kind, source: string, options?: Options) => Promise<Re
 
 const notLoaded = 'the part that draws it did not load'
 const nothing = 'there is nothing to draw'
+/** How long a renderer can wait for its own files, in ms. A drawing that has begun cannot be stopped. */
+const longestWait = 10_000
 
 /** Only the own values, each read once. What other code put on every object does not count. */
-export const ownOf = <T extends object>(data: T | null | undefined): Partial<T> => Object.assign(Object.create(null), typeof data === 'object' ? data : undefined)
+export function ownOf<T extends object>(data: T | null | undefined): Partial<T> {
+  try { return Object.assign(Object.create(null), typeof data === 'object' ? data : undefined) } catch { return Object.create(null) } // a value can throw when it is read
+}
 
 const pause = () => new Promise<void>((done) => {
   if (typeof setImmediate === 'function') return void setImmediate(done)
@@ -152,14 +156,20 @@ export function makeDraw(load: (kind: Kind) => Promise<Renderer>): Draw {
     let render: Renderer
     try { render = await rendererOf(kind) } catch { return { ...failed(notLoaded), isLate: true } }
     try {
-      const drawing = ownOf<Partial<Drawing & Mistake>>(await render(own, { block, brief }))
+      const begun = render(own, { block, brief }) // before the timer, because it can throw at once
+      let timer: unknown
+      const late = new Promise<undefined>((done) => { timer = setTimeout(done, longestWait) })
+      const made = await Promise.race([begun, late]).finally(() => clearTimeout(timer as number))
+      if (made === undefined) return { ...failed(notLoaded), isLate: true }
+      const drawing = ownOf<Partial<Drawing & Mistake>>(made)
       take(drawing.number)
       if (drawing.mistake !== undefined) return failed(clean(drawing.mistake, longestName).replace(/\.$/, ''), drawing.line)
       if (typeof drawing.html !== 'string') return failed('')
       const { html, warnings } = assemble(kind, drawing as Drawing, Object.assign(options, { block, brief }), number)
       if (partsOf(html) > mostParts[kind]) return failed('it makes too many parts')
       // The drawing alone, so it cannot close a tag of ours. Then all of it, with the words.
-      const { faults, isEmpty } = inspect(drawing.html, kind)
+      const { faults, isEmpty } = inspect(drawing.html, kind, true)
+      if (kind !== 'formula') faults.push(...inspect(drawing.words ?? '', kind, true).faults)
       faults.push(...notAllowed(html, kind))
       if (faults.length) return { ...failed(''), warnings: [...notes, clean(`has a drawing that is not safe to show: ${[...new Set(faults)].join('; ')}.`, longestWords)] }
       if (isEmpty) return failed(nothing)

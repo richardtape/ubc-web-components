@@ -6,8 +6,8 @@ const looks: readonly string[] = ['lines', 'textbook', 'board'] satisfies Look[]
 
 const text = (value: unknown) => (typeof value === 'string' || Number.isFinite(value) ? String(value).trim() : '')
 
-/** Letters that a browser draws over or under the letter before: Arabic, Thai, Lao and Korean. safe.ts reads them too. */
-export const lettersOverOthers = '\\u0e33\\u0eb3\\u1160-\\u11ff\\ufe70\\ufe72\\ufe74\\ufe76\\ufe78\\ufe7a\\ufe7c\\ufe7e'
+/** Letters that a browser draws with the letter before: Arabic, Thai, Lao, Korean, Japanese, and the colours of skin. safe.ts reads them too. */
+export const lettersOverOthers = '\\u0e33\\u0eb3\\u1160-\\u11ff\\ud7b0-\\ud7ff\\uff9e\\uff9f\\u{1f3fb}-\\u{1f3ff}\\ufe70\\ufe72\\ufe74\\ufe76\\ufe78\\ufe7a\\ufe7c\\ufe7e'
 /** Those, and letters that nobody can see. */
 const odd = new RegExp(`[\\p{Default_Ignorable_Code_Point}${lettersOverOthers}]`, 'u')
 
