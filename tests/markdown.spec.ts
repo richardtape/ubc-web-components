@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { markdownToHtml, notesToHtml, readBlocks, type ProseOptions } from '../src/markdown.ts'
 import type { UbcProse } from '../src/elements/prose.ts'
+import type { Part } from '../src/part.ts'
 import type { Source } from '../src/source.ts'
 import type { Reader } from './markdown/page.ts'
 import { attackTests, flat } from './markdown-attacks.ts'
@@ -429,7 +430,7 @@ test.describe('sources', () => {
 test.describe('growing', () => {
   test('while words arrive, what cannot be judged yet is held back, and marks that opened show as closed', () => {
     const shown = (text: string) => readBlocks(text, { links }, true).map(({ part }) => markdownOf(part)).join('')
-    const markdownOf = (part: ReturnType<typeof readBlocks>[number]['part']): string => typeof part === 'string' ? part : `<${part.tag}>${part.kids.map(markdownOf).join('')}</>`
+    const markdownOf = (part: Part): string => typeof part === 'string' ? part : `<${part.tag}>${part.kids.map(markdownOf).join('')}</>`
     for (const [text, expected] of [
       ['a **b', '<p>a <strong>b</></>'], ['a *b', '<p>a <em>b</></>'], ['a `b', '<p>a <code>b</></>'], ['a ~~b', '<p>a <del>b</></>'], ['a **', '<p>a </>'.replace(' <', ' <')], ['**a*', '<p><strong>a</></>'], ['a [b', '<p>a </>'], ['a [b](https://ubc', '<p>a </>'], ['a [b]', '<p>a </>'], ['a ![b', '<p>a </>'], ['a [^b', '<p>a </>'],
       ['a $x', '<p>a </>'], ['a $5 b', '<p>a $5 b</>'], ['a \\(x', '<p>a </>'], ['a\n-', '<p>a</>'], ['a\n1', '<p>a</>'], ['a\n1.', '<p>a</>'], ['a\n##', '<p>a</>'], ['a\n``', '<p>a</>'], ['a\n```j', '<p>a</>'], ['a\n| b |', '<p>a</>'], ['a\n| b |\n|--', '<p>a</>'], ['a\n$$x', '<p>a</>'],
@@ -689,7 +690,7 @@ test.describe('ubc-prose', () => {
       '<ubc-prose> text must be text.',
       '<ubc-prose> sources must be a list of { id, title }.',
       '<ubc-prose> a place is checked only when it has a quote and its source is known.',
-      '<ubc-prose> links has an address that lets nothing through. Write it as "https://ubc.ca/notes" or "/notes".',
+      '<ubc-prose> links has a wrong address. Write it as "https://ubc.ca/notes" or "/notes".',
     ])
   })
 
@@ -778,7 +779,7 @@ test.describe('ubc-prose', () => {
       await make(page, { text: 'x[^a1]', sources, from: 'person' })
       expect(said).toEqual([])
       await make(page, { text: 'x[^a1]', sources })
-      expect(said.join()).toContain('Write <ubc-sources></ubc-sources> after it')
+      expect(said.join()).toContain('Write <ubc-sources> after it')
     })
 
     test('what the server wrote moves into the shadow root, and the marks still lead to it', async ({ page }) => {

@@ -2,7 +2,7 @@ import { readAddress, readLinks } from '../address.ts'
 import { UbcElement, type Setting } from '../base.ts'
 import { GrowingProse } from '../markdown-dom.ts'
 import type { ProseOptions } from '../markdown.ts'
-import { tell } from '../notes.ts'
+import { drawPlaces, forget, tell } from '../notes.ts'
 import { isShown } from '../source-list.ts'
 import { isTaught, readSource, type Source } from '../source.ts'
 
@@ -20,7 +20,8 @@ let count = 0
  * All in it is the text of the writer. What your app says about the text is in `ubc-sources`, after it: the list of sources with what your app
  * checked. Write both.
  *
- * It shows at most 200,000 characters, with 4,000 different ones, and 5,000 elements. A longer text ends with “…”, and `ubc-sources` says so.
+ * It shows at most 50,000 characters, about 8,000 words of English, with 4,000 different ones, and 5,000 elements. The sources count in it. A
+ * longer text ends with “…”, and `ubc-sources` says so. Put a longer reading in an ordinary page.
  *
  * @element ubc-prose
  * @attr {string} links - The addresses that a link in the text can start with, with a space between two: "https://ubc.ca/notes /files". The pages of your own app also need it. The default is none. Any other link shows as its words and its address. After a link to another site stands the name of that site.
@@ -55,11 +56,39 @@ export class UbcProse extends UbcElement {
   constructor() {
     super()
     this.shadowRoot.append(document.createElement('slot'))
+    this.#watcher.observe(this, { childList: true, attributes: true, attributeFilter: ['id'] })
+  }
+
+  /** It sees when somebody else changes what is inside, or the id that a ubc-sources names. */
+  #watcher = new MutationObserver((records) => this.#look(records))
+  /** The first node of our last drawing. */
+  #first: Node | null = null
+  #look(records: MutationRecord[]): void {
+    if (records.some(({ type }) => type === 'attributes')) drawPlaces()
+    // Words that are only added are the page that still arrives from the server.
+    if (this.#prose ? this.firstChild === this.#first : !records.some(({ removedNodes }) => removedNodes.length)) return
+    // The app wrote the HTML of the server over our drawing or over the last HTML. That is another text.
+    if (this.#prose) {
+      this.#text = ''
+      this.#hasText = false
+      this.#prose = undefined
+    }
+    forget(this)
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback()
+    drawPlaces()
+  }
+
+  disconnectedCallback(): void {
+    drawPlaces()
   }
 
   /** The whole text, as Markdown. When the new text starts with the old one, only the end is new, and a selection stays. */
   get text(): string { return this.#text }
   set text(value: string) {
+    this.#look(this.#watcher.takeRecords())
     if (typeof value === 'string' && !value.startsWith(this.#text)) this.#prose = undefined
     this.#take(value)
   }
@@ -74,7 +103,7 @@ export class UbcProse extends UbcElement {
       return
     }
     const sources = value.flatMap((source) => readSource(source, (part) => wrong.push(part)) ?? [])
-    if (sources.length < value.length) this.warn('a source is left out. Each one needs an id and a title. An id has only letters, digits, "_", "." and "-", and at most 64.')
+    if (sources.length < value.length) this.warn('a source is left out. Each one needs a title, and an id of at most 64 letters, digits, "_", "." and "-".')
     for (const part of wrong) if (part !== 'id' && part !== 'title') this.warn(`a source has a wrong "${part}". That part is left out.`)
     if (sources.some(({ href }) => href && !readAddress(href) && !isShown(href))) this.warn('a source has a wrong "href". Write a whole address, such as "https://ubc.ca/notes", or a path.')
     if (sources.some(({ known, places = [] }) => places.some(({ checked, quote }) => checked && !(known && quote))))
@@ -85,6 +114,7 @@ export class UbcProse extends UbcElement {
 
   /** Adds words at the end of the text. Call it for each piece of a reply that arrives. */
   add(words: string): void {
+    this.#look(this.#watcher.takeRecords())
     this.#take(typeof words === 'string' ? this.#text + words : words)
   }
 
@@ -102,9 +132,10 @@ export class UbcProse extends UbcElement {
     const links = this.getAttribute('links')?.match(/\S+/g) ?? []
     const heading = Number(this.getAttribute('heading') || 3) as 3
     const from = this.getAttribute('from') === 'person' ? 'person' : 'model'
-    if (readLinks(links).length < links.length) this.warn('links has an address that lets nothing through. Write it as "https://ubc.ca/notes" or "/notes".')
+    if (readLinks(links).length < links.length) this.warn('links has a wrong address. Write it as "https://ubc.ca/notes" or "/notes".')
     const isWriting = this.isOn('writing')
-    if (!this.#hasText) return void tell(this)
+    this.#look(this.#watcher.takeRecords())
+    if (!this.#hasText) return
     // These ids decide whether a mark is one, so the text is read again when they change.
     const ids = this.#sources.map(({ id }) => id).filter((id) => from === 'person' || !isTaught(id))
     const settings = JSON.stringify([links, heading, from, ids])
@@ -118,8 +149,10 @@ export class UbcProse extends UbcElement {
     this.#prose.add(this.#text.slice(this.#drawn))
     this.#drawn = this.#text.length
     this.#prose.draw(isWriting)
+    this.#first = this.firstChild
+    this.#watcher.takeRecords() // those are ours
     const hasPlace = tell(this, this.#prose.notes)
     if (!hasPlace && !isWriting && from === 'model' && this.#sources[0] && this.querySelector('ubc-cite'))
-      this.warn('its marks lead nowhere. Write <ubc-sources></ubc-sources> after it, for the list of sources.')
+      this.warn('its marks lead nowhere. Write <ubc-sources> after it.')
   }
 }

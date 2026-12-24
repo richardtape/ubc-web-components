@@ -7,4 +7,3 @@ define(UbcProse, UbcSources)
 
 // chat.js imports these from here, so do not take a name away.
 export { UbcElement, arrange, childrenFor, define, setText } from './base.ts'
-export { languageOf, plain, setLanguage, setWords } from './language.ts'

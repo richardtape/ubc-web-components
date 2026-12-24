@@ -72,15 +72,15 @@ function canBeLink(words: Part[]): boolean {
   return !isBlank(wordsOf(words)) && !hasMaths(words) && !showsAddress(said)
 }
 
-export const anchor = (href: string, kids: Part[], attrs?: Record<string, string>) => el('a', kids, { href, rel: 'noopener noreferrer nofollow', ...attrs })
+export const linkAttrs = (href: string, attrs?: Record<string, string>) => ({ href, rel: 'noopener noreferrer nofollow', ...attrs })
+export const anchor = (href: string, kids: Part[], attrs?: Record<string, string>) => el('a', kids, linkAttrs(href, attrs))
 
 /**
  * Words, and our address in brackets after them. Both are in one part with its own direction, so nothing around it can put the address beside
  * other words. The address is in a `small`, which a text cannot make: brackets that a writer types look different.
  */
 export const beside = (words: Part[], address: string): Part[] =>
-  address ? [el('bdi', [...words, ' ', small(address)], { dir: directionOf(words) })] : words
-export const small = (address: string) => el('small', [`(${address})`], { dir: 'ltr' })
+  address ? [el('bdi', [...words, ' ', el('small', [`(${address})`], { dir: 'ltr' })], { dir: directionOf(words) })] : words
 
 /** The site of a link, or nothing for a path of this app. */
 export const siteOf = (href: string) => /^https?:\/\/([^/]+)/.exec(href)?.[1] ?? ''
@@ -89,10 +89,10 @@ export const siteOf = (href: string) => /^https?:\/\/([^/]+)/.exec(href)?.[1] ??
  * The parts for a link, and the address that stands after it. After a link to another site stands its site, so a person sees where it goes,
  * whatever its words say. When it cannot be a link, its words stay, and its whole address stands after them.
  */
-export function link(words: Part[], address: string, href: string | undefined, attrs?: Record<string, string>): { parts: Part[]; shown: string; isOwn: boolean } {
+export function link(words: Part[], address: string, href: string | undefined): { parts: Part[]; shown: string; isOwn: boolean } {
   const isOwn = isOwnAddress(words, address)
   if (!href || !isOwn && !canBeLink(words)) return { parts: words, shown: shownAddress(address), isOwn: false }
-  return { parts: [anchor(href, words, { ...attrs, ...(isOwn && { dir: 'ltr' }) })], shown: isOwn ? '' : siteOf(href), isOwn }
+  return { parts: [anchor(href, words, isOwn ? { dir: 'ltr' } : undefined)], shown: isOwn ? '' : siteOf(href), isOwn }
 }
 
 // ---- What stands beside a link

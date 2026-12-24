@@ -4,7 +4,8 @@
 // can only be words, or the value of one of these: `name` of a drawing, `href`, `data-language`, `start`, and `source` and `place` of a mark.
 // Each of them has its own rule below. After any change here, a reviewer who did not write it must try to break it.
 import { anchor, beside, link, linksInstead, listedAddress, readLinks, shownAddress, siteOf, type Address, type Bare } from './address.ts'
-import { clean, cut, cutDifferent, directionOf, el, finish, fit, isBlank, kidsOf, noSigns, ownOf, push, showCode, sourceOf, tagOf, tidy, withoutLastWord, wordsOf, type Part, type Size } from './part.ts'
+import { fit, Intake, ours, type Passed, type Size } from './budget.ts'
+import { clean, directionOf, el, finish, isBlank, kidsOf, ownOf, push, showCode, sourceOf, tagOf, tidy, wordsOf, type Part } from './part.ts'
 import { isTaught, type Source } from './source.ts'
 import { sourceList, sourcesById } from './source-list.ts'
 
@@ -26,7 +27,7 @@ export type ProseOptions = {
 /** One source mark in the text. The marks before a block give the numbers in it. */
 export type Mark = { source: string; place: number }
 /** `at` is the line where the block starts. `size` is how much of the text there is up to its end. */
-export type Block = { at: number; part: Part; size: Size }
+export type Block = { at: number; part: Passed; size: Size }
 /** How much of a text was read before, and after the next blocks. */
 export type Progress = { marks: Mark[]; size: Size }
 export const nothingYet = (): Progress => ({ marks: [], size: { parts: 0, marks: 0, isCut: false } })
@@ -40,9 +41,6 @@ export const specialFences = new Map([
   ['mermaid', 'ubc-diagram'],
   ['smiles', 'ubc-molecule'],
 ])
-
-/** The most characters that we read. A text can be long to stop a page or a server. */
-export const longest = 200_000
 
 const levels = 8
 const columns = 30
@@ -310,9 +308,11 @@ type Kind = (() => Part) | 'wait' | undefined
  * Reads the blocks of a text, line by line. `i` is the first line that no block has. The loop at the end moves it past the first line of a
  * block. Then only the function for that kind of block moves it, past the rest. `kindOf` and `endOfMaths` only look, and move nothing.
  */
-function read(text: string, reading: Reading, open: boolean, depth: number): Block[] {
+function read(text: string, reading: Reading, open: boolean, depth: number): { blocks: Block[]; inner: Part[] } {
   const lines = text.split('\n')
   const blocks: Block[] = []
+  /** The parts inside another block. That block goes through the gate with all that is in it. */
+  const inner: Part[] = []
   /** The last line when it can still change, and the end of the lines that we can judge. A line of only marks can still become many things. */
   const growing = open ? lines.length - 1 : -1
   const end = open && /^[\s>*+\-_#`~|:$\\[\]().\d=!]*$/.test(lines[growing]!) ? growing : lines.length
@@ -321,22 +321,29 @@ function read(text: string, reading: Reading, open: boolean, depth: number): Blo
   /** Reads the words of a block that ends before line `i`. */
   const words = (words: string) => inline(words, reading, open && i === end)
   /** Reads the lines inside a block that ends before line `i`. */
-  const inside = (inner: string[], isLast = true) => read(inner.join('\n'), reading, open && isLast && i === end, depth + 1).map(({ part }) => part)
+  const inside = (lines: string[], isLast = true) => read(lines.join('\n'), reading, open && isLast && i === end, depth + 1).inner
 
-  /** For each end of maths, the last answer. It is the same for each line from `from` to before `to`, because nothing between them ends maths. */
-  const answers = new Map<string, { from: number; to: number; answer: number | undefined }>()
+  /** For each end of maths, the last answer. It is the same for each line from `from` to before `to`, because nothing between them ends maths.
+   * With "more", nobody looked further, so the next look goes on from there. */
+  const answers = new Map<string, { from: number; to: number; answer: number | undefined | 'more' }>()
   /** The line after the maths that starts here, or 0 when it is only words. Nothing when the end can still come. Maths has no empty line in it,
    * and at most 100 lines. */
   const endOfMaths = (from: number): number | undefined => {
     const mark = lines[from]!.trim().slice(0, 2)
     const last = maths[mark]!
     const known = answers.get(last)
-    if (known && from >= known.from && from < known.to) return known.answer
     let to = from
+    if (known && from >= known.from && from < known.to) {
+      if (known.answer !== 'more') return known.answer
+      to = known.to
+    }
     let answer: number | undefined = 0
     for (; to < lines.length; to++) {
       // Without this, a mark that never ends holds back all that arrives after it.
-      if (to - from > 100) return 0
+      if (to - from > 100) {
+        answers.set(last, { from, to, answer: 'more' })
+        return 0
+      }
       const at = lines[to]!.indexOf(last, to === from ? lines[to]!.indexOf(mark) + 2 : 0)
       if (to === growing) answer = undefined
       else if (at >= 0 && isBlank(lines[to]!.slice(at + 2))) answer = to + 1
@@ -448,19 +455,19 @@ function read(text: string, reading: Reading, open: boolean, depth: number): Blo
     if (isBlank(lines[from]!)) continue
     const kind = kindOf(from, false)
     if (kind === 'wait') break
-    let part: Part | undefined = kind ? kind() : paragraph(from)
+    const part = kind ? kind() : paragraph(from)
     // A paragraph or a heading that nobody can see is a gap.
     if (typeof part === 'string' || part.tag !== 'hr' && (!part.kids[0] || /^(p|h\d)$/.test(part.tag) && isBlank(wordsOf(part.kids)))) continue
     if (!depth) {
-      part = fit(part, reading.size)
+      const passed = fit(part, reading.size)
       reading.marks.length = reading.size.marks
       // Only the outer blocks have a direction. What is inside has the same one.
-      if (typeof part === 'object' && /^(p|h\d|[uo]l|blockquote|div)$/.test(part.tag)) part.attrs = { dir: directionOf(part.kids), ...part.attrs }
-    }
-    if (part) blocks.push({ at: from, part, size: { ...reading.size } })
+      if (typeof passed === 'object' && /^(p|h\d|[uo]l|blockquote|div)$/.test(passed.tag)) passed.attrs = { dir: directionOf(passed.kids), ...passed.attrs }
+      if (passed) blocks.push({ at: from, part: passed, size: { ...reading.size } })
+    } else inner.push(part)
     if (reading.size.isCut) break
   }
-  return blocks
+  return { blocks, inner }
 }
 
 // ---- The whole text
@@ -476,7 +483,7 @@ export function readBlocks(text: string, options: ProseOptions, open: boolean, {
   for (const { source } of marks) if (!numbers.has(source)) numbers.set(source, numbers.size + 1)
   let ids: Map<string, Source> | undefined
   const isSource = (id: string) => options.from !== 'person' && isTaught(id) || (ids ??= sourcesById(options)).has(id)
-  return read(text, { links: readLinks(options.links), heading: headingOf(options), key: options.key, marks, numbers, size, isSource }, open, 0)
+  return read(text, { links: readLinks(options.links), heading: headingOf(options), key: options.key, marks, numbers, size, isSource }, open, 0).blocks
 }
 
 /**
@@ -484,24 +491,27 @@ export function readBlocks(text: string, options: ProseOptions, open: boolean, {
  * words, for a place outside the text: that something was left out, and the list of sources of a model, with what the app checked.
  * A list comes when the text is complete.
  */
-export function readEnd({ marks, size }: Progress, options: ProseOptions, isCut: boolean, open: boolean): { text: Part[]; notes: Part[] } {
-  isCut ||= size.isCut
+export function readEnd({ marks, size }: Progress, options: ProseOptions, intake: Intake, open: boolean): { text: Passed[]; notes: Passed[] } {
+  const isCut = intake.isCut || size.isCut
   const isPerson = options.from === 'person'
-  const list = open ? [] : sourceList(marks, options, headingOf(options), options.key)
-  const ours = [...(isCut ? [el('p', ['This text is too long to show whole.'], { lang: 'en' })] : []), ...(isPerson ? [] : list)]
+  const list = open ? [] : sourceList(marks, options, headingOf(options), intake.rest(size))
+  const notes = [...(isCut ? [el('p', [ours('This text is too long to show whole.')], { lang: 'en' })] : []), ...(isPerson ? [] : list)]
   return {
-    text: [...(isCut ? [el('p', ['…'])] : []), ...(isPerson ? list : [])],
-    notes: ours[0] ? [el('section', ours, { class: 'ubc-notes', 'aria-label': 'About this text, from this app' })] : [],
+    text: [...(isCut ? [el('p', [ours('…')])] : []), ...(isPerson ? list : [])],
+    notes: notes[0] ? [el('section', notes, { class: 'ubc-notes', 'aria-label': 'About this text, from this app' })] : [],
   }
 }
 
 const codes: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
 const escape = (text: string) => text.replace(/[&<>"']/g, (each) => codes[each]!)
 
-function toHtml(part: Part): string {
+/** Only what passed the gate becomes HTML. */
+const toHtml = (parts: Passed[]) => parts.map(htmlOf).join('')
+
+function htmlOf(part: Part): string {
   if (typeof part === 'string') return escape(part)
   const attrs = Object.entries(part.attrs ?? {}).map(([name, value]) => (value ? ` ${name}="${escape(value)}"` : ` ${name}`)).join('')
-  return `<${part.tag}${attrs}>${/^([bh]r|wbr)$/.test(part.tag) ? '' : `${part.kids.map(toHtml).join('')}</${part.tag}>`}`
+  return `<${part.tag}${attrs}>${/^([bh]r|wbr)$/.test(part.tag) ? '' : `${part.kids.map(htmlOf).join('')}</${part.tag}>`}`
 }
 
 /** Reads a whole text on the server. */
@@ -512,21 +522,21 @@ function readAll(text: string, options: ProseOptions | undefined): { blocks: Blo
   // ubc-prose makes keys with a dot in them, so a key of an app is never the same as one of those.
   if (key !== undefined && !(typeof key === 'string' && /^[\w-]{1,64}$/.test(key))) throw new Error('key must have 1 to 64 letters, digits, "_" or "-"')
   const progress = nothingYet()
-  const start = tidy(cut(all, longest))
-  const kept = cutDifferent(start, noSigns())
-  const isCut = all.length > longest || kept.length < start.length
-  const blocks = readBlocks(isCut ? withoutLastWord(kept) : kept, own, false, progress)
-  return { blocks, end: readEnd(progress, own, isCut, false) }
+  const intake = new Intake()
+  const start = intake.add('', all)
+  const blocks = readBlocks(start + tidy(intake.half), own, false, progress)
+  return { blocks, end: readEnd(progress, own, intake, false) }
 }
 
 /**
  * Turns Markdown from a model or a person into HTML that is safe to put in a page, inside `ubc-prose`. It reads no HTML: a tag in the text
  * shows as words. All of it is the text of the writer. What your app says about the text comes from `notesToHtml`: always write both.
- * It reads at most 200,000 characters, with 4,000 different ones, and makes at most 5,000 elements. A longer text ends with "…".
+ * It reads at most 50,000 characters, about 8,000 words, with 4,000 different ones, and makes at most 5,000 elements. A longer text ends
+ * with "…". The sources count in it: a long text leaves less room for quotations.
  */
 export function markdownToHtml(text: string, options?: ProseOptions): string {
   const { blocks, end } = readAll(text, options)
-  return [...blocks.map(({ part }) => part), ...end.text].map(toHtml).join('')
+  return toHtml([...blocks.map(({ part }) => part), ...end.text])
 }
 
 /**
@@ -534,4 +544,4 @@ export function markdownToHtml(text: string, options?: ProseOptions): string {
  * when there is nothing to say. Give it the same text and the same options as `markdownToHtml`, and write it inside `ubc-sources`, after
  * `ubc-prose` and never in it. So a text can copy our words, and they still stand in the wrong place.
  */
-export const notesToHtml = (text: string, options?: ProseOptions): string => readAll(text, options).end.notes.map(toHtml).join('')
+export const notesToHtml = (text: string, options?: ProseOptions): string => toHtml(readAll(text, options).end.notes)

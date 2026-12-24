@@ -167,7 +167,7 @@ pages/                    ubc-prose, ubc-cite, ubc-turn, ubc-chat and safe-text;
 | File | From | Holds |
 |---|---|---|
 | `dist/ubc.js` | `src/index.ts` | As now. Nothing of this plan |
-| `dist/prose.js` | `src/prose.ts` | `ubc-prose`, `ubc-cite`, the reader, and its own copy of the base. It exports, by name, what `chat.js` needs from `base.ts`, `language.ts`, `announce.ts` and `quiet.ts` |
+| `dist/prose.js` | `src/prose.ts` | `ubc-prose`, `ubc-cite`, the reader, and its own copy of the base. It exports, by name, what `chat.js` needs from `base.ts`. `chat.js` has its own copy of `language.ts`, `announce.ts` and `quiet.ts`: `prose.js` does not need them, and it is at its limit |
 | `dist/chat.js` | `src/chat.ts` | `ubc-turn` and `ubc-chat`. The build turns each import of those four files, and of `prose.ts`, into `./prose.js` |
 | `dist/node.js` | `src/node.ts` | One file for the server, not minified: `platform: 'node'`, `target: 'node20.11'` |
 
@@ -285,6 +285,8 @@ export class GrowingProse { constructor(into: Element, options: ProseOptions); a
 
 `ubc-sources` belongs to the `ubc-prose` that `for` names, or to the last one before it in the same parent. The two meet in `src/notes.ts`. With the script, the words are in its shadow root, and an empty `span` with the id of each source stays outside, in a slot at its item, so a link to it works. Without the script, `theme.css` holds the colours with `!important`. What makes our words safe is the place and not the look, so a text may copy each of them.
 
+The text spends the budget first, then the titles, then writers and pages, then the quotations (at most 500 characters each, 200 places). A quotation with no room makes our sentence say so. No row of characters is longer than 1,000 with no place to break.
+
 **`<ubc-prose>`** draws in its own light DOM, so `theme.css` styles it and links inside a page work. `UbcElement` always makes a shadow root. The one of `ubc-prose` holds a slot with no name, and `:host { display: block }`. Its content stays in the page: in the three browsers, `theme.css`, `hidden`, find in page and a link to an `id` inside it all work.
 
 The element makes its own `key` when it draws, from a count, such as `prose.3`. An app cannot give a key with a dot. A server gives another one, such as the id of the message.
@@ -312,7 +314,7 @@ Without the script: the server's HTML, complete and styled. Until something sets
 **While words arrive** (`open`): emphasis, strong and code that opened are shown as if they closed at the end. What cannot be judged yet is held back until more arrives: a run of marks at the very end, an open link or source mark, a line that is only a list, heading or fence sign, and a table until its second line is whole. `draw(false)` ends this, and what was held shows as words.
 **Finished blocks:** only the last block is read again. A block is finished when the block after it has one whole line. Changing a text node that grew uses `appendData`, which keeps a selection. Numbers of marks in the open block come from a copy of the map.
 
-**Limits:** 200,000 characters, 4,000 different characters besides the plain ones (a letter with another accent is another one), and 5,000 elements, where a turn of direction and a place to break in a long word count too, and for more when one line has many: a longer text ends with "…", and our words outside it say "This text is too long to show whole." Eight levels of nesting, 30 columns, at most two new lines side by side, and at most four spaces outside a fence. A number of a list has at most three digits. Nothing in the text paints more than 8 px above or below `ubc-prose`. At the limit, a link and its site, a mark or a formula is there whole or not at all, and the last word before the limit of characters is left out. Each search for a closing mark that failed is remembered, so the time grows with the length and not with its square.
+**Limits:** one budget for a message with its sources (`src/budget.ts`, the one gate for all words): 50,000 characters, about 8,000 words of English, 4,000 different characters besides the plain ones (a letter with another accent is another one), and 5,000 elements, where a turn of direction and a place to break in a long word count too, and for more when one line has many: a longer text ends with "…", and our words outside it say "This text is too long to show whole." Eight levels of nesting, 30 columns, at most two new lines side by side, and at most four spaces outside a fence. A number of a list has at most three digits. Nothing in the text paints more than 8 px above or below `ubc-prose`. At the limit, a link and its site, a mark or a formula is there whole or not at all, and the last word before the limit of characters is left out. Each search for a closing mark that failed is remembered, so the time grows with the length and not with its square.
 
 - [ ] **Step 1: Failing tests, the attacks.** Each runs through `markdownToHtml` and through `ubc-prose`, whole and in pieces of one character, and expects only the list above and **no request**:
 ```ts
@@ -423,6 +425,7 @@ Each place that a mark names has its own element, with its number. `sourceNodes(
 |---|---|
 | Nothing | *The AI named this source. Nobody has checked it.* |
 | `known` | *From this app's own sources. We have not checked that it says this.* |
+| `known`, and the quotation has no room | *From this app's own sources. There is no room for the quotation.* |
 | `known`, and this place is `checked` | *This quotation is in the source. Check that it supports the sentence.* |
 | The mark names no source that we have | *Source not found. The AI named "week9".* |
 | The text has `from="person"` | No words on trust. The notes are a part of the text, and `ubc-sources` has no list. A mark is one only when the person has a note for it |

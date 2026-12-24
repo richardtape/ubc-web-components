@@ -1,8 +1,9 @@
 // The list of what a text cites. For a model it is ours, with our words on what the app checked, and it stands outside the text.
 // For a person it is the notes of that person, at the end of the text, with no word of ours on trust.
-import { link, listedAddress, readAddress, readLinks, small } from './address.ts'
+import { link, linkAttrs, listedAddress, readAddress, readLinks } from './address.ts'
+import { admit, Intake, ours, type Budget, type Passed } from './budget.ts'
 import type { Mark, ProseOptions } from './markdown.ts'
-import { clean, directionOf, el, finish, isBlank, ownOf, push, tidy, withoutHidden, type Part } from './part.ts'
+import { clean, cut, directionOf, el, isBlank, ownOf, push, tidy, withoutHidden } from './part.ts'
 import { readSource, type Source } from './source.ts'
 
 const ordinals = 'first second third fourth fifth sixth seventh eighth ninth tenth'.split(' ')
@@ -20,91 +21,133 @@ export function sourcesById({ sources }: ProseOptions): Map<string, Source> {
 /** Words of a source, with nothing in them that could seem to end the quotation marks around them. An AI can write them, and they stand beside our words. */
 const quotes = /['‘’‚‛′ˊˋʹʼʽ´׳＇](?:[\u200c\u200d]*['‘’‚‛′ˊˋʹʼʽ´׳＇])+|[“”„‟"«»❝❞❠〝〞〟〃＂″‶ˮʺ˝˶״\u{1f676}-\u{1f678}]/gu
 const inQuotes = (words: string) => words.replace(quotes, '"')
-const quoted = (words: string) => `“${inQuotes(words)}”`
 /** A title, a writer or a quotation. */
 const wordsFrom = (words: string | undefined, most: number) => {
   const all = clean(words ?? '', most, '…', true)
   return isBlank(all) ? '' : all
 }
-const apart = (words: string) => el('bdi', [words], { dir: directionOf([words]) })
-const ours = (words: string) => el('span', [words], { lang: 'en' })
+const label = (words: 'By' | 'Page' | '(opens in a new tab)') => el('span', [ours(words)], { lang: 'en' })
+/** Children with no two texts side by side. */
+const joined = (parts: Passed[]): Passed[] => push([], parts)
 
 /** Whether the address of a source that is no link shows. An AI can write any words in it, so only a plain address does. */
 export const isShown = (address: string) => /^https?:\/\/\S+$/i.test(address) && address === withoutHidden(address)
 
-/** The title of a source, which can be a link, and its writer. */
-function headOf({ id, title, by, href, known }: Source, options: ProseOptions): Part[] {
-  const isPerson = options.from === 'person'
-  const words = wordsFrom(title, 1000) || id
-  const writer = wordsFrom(by, 200)
-  const address = tidy(href ?? '')
-  const to = known ? readAddress(address)?.href : listedAddress(address, readLinks(options.links))
-  const { parts, shown } = link([isPerson ? words : inQuotes(words)], address, to, isPerson ? undefined : { target: '_blank' })
-  const isLink = typeof parts[0] === 'object'
-  const line: Part[] = []
-  // The title stands apart, so its letters do not turn our marks and our words round.
-  push(line, [isPerson ? '' : '“', el('bdi', parts, { dir: directionOf([words]) }), isPerson ? '' : '”'])
-  if (shown && (isLink || isShown(address))) push(line, [' ', small(shown)])
-  if (isLink && !isPerson) push(line, [' ', ours('(opens in a new tab)')])
-  const head = [el('p', finish(line), { dir: directionOf([words]) })]
-  if (writer) head.push(el('p', [ours('By'), ' ', apart(isPerson ? writer : quoted(writer))]))
-  return head
-}
+/** The most characters of each part of a source. */
+const most = { title: 300, by: 200, page: 40, quote: 500 }
+/** The most places in one list. */
+const mostPlaces = 200
 
-/** One place in a source: its page, its quotation, and what the app checked. `ways` are the links back to the marks that name it. */
-function placeOf(id: string, source: Source | undefined, number: number, { from }: ProseOptions, ways: Part[] = []): Part {
-  const place = ownOf(source?.places?.[number - 1])
-  const page = wordsFrom(place.page, 40)
-  const quote = wordsFrom(place.quote, 2000)
-  const isPerson = from === 'person'
-  // Nothing of ours on trust ever stands in the words of a person, so this comes first.
-  const trust = isPerson ? ''
-    : !source ? `Source not found. The AI named "${id}".`
-    : !source.known ? 'The AI named this source. Nobody has checked it.'
-    : quote && place.checked ? 'This quotation is in the source. Check that it supports the sentence.'
-    : 'From this app\'s own sources. We have not checked that it says this.'
-  const kids: Part[] = []
-  // A page has no quotation marks only when it is numbers, such as "14 to 16" or "iv".
-  if (page) kids.push(el('p', [ours('Page'), ' ', apart(isPerson || /^(?:[\p{Nd}ivxlcdm\s\-–,.]|\bto\b)+$/iu.test(page) ? page : quoted(page))]))
-  if (quote) kids.push(el('blockquote', finish([quote]), { dir: directionOf([quote]) }))
-  if (trust) kids.push(el('p', [trust], { class: 'ubc-trust', lang: 'en' }))
-  if (ways[0]) kids.push(el('p', ways))
-  return el('div', kids, { class: 'ubc-place', 'data-place': `${number}` })
+/** A source that the text names, the places in it that the marks name, and the links back to those marks. */
+type Entry = { id: string; places: { number: number; ways: Passed[] }[] }
+
+/**
+ * The parts of these sources, for a list or for a card. All words of a writer pass `admit`. The titles come first, then writers and pages, and
+ * then the quotations with the room that is left. Our own sentences have their place always, and do not count.
+ */
+function partsOf(entries: Entry[], options: ProseOptions, budget: Budget): Passed[][] {
+  const isPerson = options.from === 'person'
+  const links = readLinks(options.links)
+  const sources = sourcesById(options)
+  /** Only the words of a person have no quotation marks: they stand in the text of that person. */
+  const words = (text: string | undefined, name: keyof typeof most) => (isPerson ? wordsFrom(text, most[name]) : inQuotes(wordsFrom(text, most[name])))
+  const line = (name: 'By' | 'Page', kids: Passed[], isPlain: boolean) =>
+    el('p', [label(name), ours(isPlain ? ' ' : ' “'), el('bdi', kids, { dir: directionOf(kids) }), ...(isPlain ? [] : [ours('”')])])
+
+  const titles = entries.map(({ id }) => {
+    const source = sources.get(id)
+    if (!source) return []
+    const kids = admit(words(source.title, 'title') || id, budget, true)
+    // With no room at all, the item keeps its number, our sentence and its way back.
+    if (!kids) return []
+    const address = tidy(cut(source.href ?? '', 2100))
+    const to = source.known ? readAddress(address)?.href : listedAddress(address, links)
+    const { parts, shown, isOwn } = link(kids, address, to)
+    const isLink = to !== undefined && parts !== kids
+    const place = shown && (isLink || isShown(address)) ? admit(shown, budget) : undefined
+    // A link never stands without its site.
+    const hasLink = isLink && (!shown || !!place)
+    const title = hasLink ? [el('a', kids, linkAttrs(to, { ...(!isPerson && { target: '_blank' }), ...(isOwn && { dir: 'ltr' }) }))] : kids
+    const dir = directionOf(kids)
+    // The title stands apart, so its letters do not turn our marks and our words round.
+    return [el('p', joined([
+      ...(isPerson ? [] : [ours('“')]), el('bdi', title, { dir }), ...(isPerson ? [] : [ours('”')]),
+      ...(place ? [ours(' '), el('small', joined([ours('('), ...place, ours(')')]), { dir: 'ltr' })] : []),
+      ...(hasLink && !isPerson ? [ours(' '), label('(opens in a new tab)')] : []),
+    ]), { dir })]
+  })
+  const writers = entries.map(({ id, places }) => {
+    const source = sources.get(id)
+    const by = admit(words(source?.by, 'by'), budget)
+    return { by, pages: places.map(({ number }) => {
+      const page = words(ownOf(source?.places?.[number - 1]).page, 'page')
+      const kids = admit(page, budget)
+      // A page has no quotation marks only when it is numbers, such as "14 to 16" or "iv".
+      return kids && line('Page', kids, isPerson || /^(?:[\p{Nd}ivxlcdm\s\-–,.]|\bto\b)+$/iu.test(page))
+    }) }
+  })
+  return entries.map(({ id, places }, n) => {
+    const source = sources.get(id)
+    const { by, pages } = writers[n]!
+    return [...titles[n]!, ...(by ? [line('By', by, isPerson)] : []), ...places.map(({ number, ways }, m) => {
+      const place = ownOf(source?.places?.[number - 1])
+      const quote = words(place.quote, 'quote')
+      const kids = admit(quote, budget)
+      const trust = !source ? ours(`Source not found. The AI named "${id}".`)
+        : !source.known ? ours('The AI named this source. Nobody has checked it.')
+        : quote && !kids ? ours('From this app\'s own sources. There is no room for the quotation.')
+        : quote && place.checked ? ours('This quotation is in the source. Check that it supports the sentence.')
+        : ours('From this app\'s own sources. We have not checked that it says this.')
+      return el('div', [
+        ...(pages[m] ? [pages[m]] : []),
+        ...(kids ? [el('blockquote', kids, { dir: directionOf(kids) })] : []),
+        // Nothing of ours on trust ever stands in the words of a person.
+        ...(isPerson ? [] : [el('p', [trust], { class: 'ubc-trust', lang: 'en' })]),
+        ...(ways[0] ? [el('p', ways)] : []),
+      ], { class: 'ubc-place', 'data-place': `${number}` })
+    })]
+  })
 }
 
 /** What a card shows for one mark: the source, and the one place that the mark names. An id or a place that no mark can have gives nothing, and so does a note that a person did not write. It has the same parts as the list, but no ids and no links back. */
-export function sourceParts(id: string, place: number, options: ProseOptions): Part[] {
+export function sourceParts(id: string, place: number, options: ProseOptions): Passed[] {
   if (typeof id !== 'string' || !/^[\w.-]{1,64}$/.test(id) || !Number.isInteger(place) || place < 1 || place > 999) return []
-  const source = sourcesById(options).get(id)
-  if (!source && options.from === 'person') return []
-  return [...(source ? headOf(source, options) : []), placeOf(id, source, place, options)]
+  if (options.from === 'person' && !sourcesById(options).has(id)) return []
+  return partsOf([{ id, places: [{ number: place, ways: [] }] }], options, new Intake().rest({ parts: 0, marks: 0, isCut: false }))[0]!
 }
 
 /**
  * The list of what these marks name, with its heading, or nothing. Each place that a mark names has its own element, with its number, so our
- * words on trust are always about that place.
+ * words on trust are always about that place. `budget` is what the text left.
  */
-export function sourceList(marks: Mark[], options: ProseOptions, heading: number, key: string | undefined): Part[] {
+export function sourceList(marks: Mark[], options: ProseOptions, heading: number, budget: Budget): Passed[] {
   if (!marks[0]) return []
-  const sources = sourcesById(options)
+  const isPerson = options.from === 'person'
+  const { key } = options
   const cited = new Map<string, { number: number; place: number }[]>()
   marks.forEach(({ source, place }, n) => {
     const all = cited.get(source)
     if (all) all.push({ place, number: n + 1 })
     else cited.set(source, [{ place, number: n + 1 }])
   })
-  const items = [...cited].map(([id, all], n) => {
+  let room = mostPlaces
+  let isWhole = true
+  const entries: Entry[] = []
+  for (const [id, all] of cited) {
     /** For each place, the links back. The first ten marks of a source have one. */
-    const places = new Map<number, Part[]>()
+    const places = new Map<number, Passed[]>()
     all.forEach(({ number, place }, nth) => {
+      if (!places.has(place) && !room) return void (isWhole = false)
       const ways = places.get(place) ?? []
+      if (!places.has(place)) room--
       places.set(place, ways)
       if (!key || !ordinals[nth]) return
-      if (ways[0]) ways.push(' ')
-      ways.push(el('a', ['Back'], { href: `#cite-${key}-${number}`, 'aria-label': `Back to mark ${n + 1}${all[1] ? `, ${ordinals[nth]}` : ''}`, lang: 'en' }))
+      if (ways[0]) ways.push(ours(' '))
+      ways.push(el('a', [ours('Back')], { href: `#cite-${key}-${number}`, 'aria-label': `Back to mark ${entries.length + 1}${all[1] ? `, ${ordinals[nth]}` : ''}`, lang: 'en' }))
     })
-    const source = sources.get(id)
-    return el('li', [...(source ? headOf(source, options) : []), ...[...places].map(([place, ways]) => placeOf(id, source, place, options, ways))], key ? { id: `source-${key}-${n + 1}` } : undefined)
-  })
-  return [el(`h${heading}`, [options.from === 'person' ? 'Notes' : 'Sources'], { lang: 'en' }), el('ol', items)]
+    if (places.size) entries.push({ id, places: [...places].map(([number, ways]) => ({ number, ways })) })
+  }
+  const items = partsOf(entries, options, budget).map((parts, n) => el('li', parts, key ? { id: `source-${key}-${n + 1}` } : undefined))
+  const rest = isPerson ? el('p', [ours('…')]) : el('p', [ours('The rest of the list is left out, because it is too long.')], { lang: 'en' })
+  return [el(`h${heading}`, [ours(isPerson ? 'Notes' : 'Sources')], { lang: 'en' }), el('ol', items), ...(isWhole ? [] : [rest])]
 }
