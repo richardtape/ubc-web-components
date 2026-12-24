@@ -86,11 +86,11 @@ export class UbcTimer extends UbcElement {
     :focus-visible { outline-color: currentColor }
     .in { --ubc-button-quiet-text: currentColor }
     @media print { .strip, .in { position: static; margin: 0 !important; padding: 0 !important } }
-    .time { display: contents }
+    .time, .figures-box, .words-box { display: contents }
 
-    /* The looks "clock" and "line" on a stage. A "tall" part is a clock, or a timer alone in the window. "across" is a line at the top.
-       Their sizes follow the window, so --ubc-timer-size and --ubc-timer-line-size are for a page only.
-       The first rules are also for a small window, where a stage is an ordinary page. */
+    /* The looks "clock" and "line" on a stage: see #place. "tall" is a column, with the figures over the words. "across" is a line at the top.
+       Sizes follow the window here, so --ubc-timer-size and --ubc-timer-line-size are for a page only.
+       The first rules are also for a small window, where a stage is an ordinary page. theme.css has the colours of a clock. */
     :host(:is(:state(tall), :state(across))) {
       display: block;
       position: relative;
@@ -102,40 +102,46 @@ export class UbcTimer extends UbcElement {
       outline: 2px solid transparent; /* an edge, in forced colours only */
       outline-offset: -2px;
     }
-    /* The colours of the page change places, and in the dark it is a surface. So both have contrast in each theme. */
-    :host(:state(tall):state(clock)) {
-      background: light-dark(var(--ubc-color-text), var(--ubc-color-surface));
-      color: light-dark(var(--ubc-color-page), var(--ubc-color-text));
-    }
-    :host(:state(tall):state(clock)) :is(.strip, .below) { color-scheme: dark } /* for the buttons of the app */
-    :host(:state(line):state(large)) { background: var(--ubc-color-action); color: var(--ubc-color-on-action) }
-    .placed { position: static; margin: 0; border: 0; background: none; color: inherit }
-    .placed ~ .below { margin: 0; --ubc-button-quiet-text: currentColor }
-    .placed button { max-inline-size: none; min-block-size: 44px; margin: 0 -0.5rem; padding-block: 0; font-size: max(20px, 1.5vw); white-space: nowrap }
-    .placed .line { position: absolute; z-index: -1; inset: 0 auto auto 0 }
+    :host(:state(line):state(large)) { background: var(--ubc-color-action); color: var(--ubc-color-on-action); --ubc-color-focus: var(--ubc-color-on-action) }
+    /* The room of a paragraph stays when it goes in the last minute, so nothing moves. theme.css reads this. */
+    :host(:state(tall):not(:state(up))), :host(:state(across)) { --_ubc-gone: block }
+    :host(:is(:state(tall), :state(across))) :is(.strip, .in) { display: contents; color: inherit }
+    :host(:is(:state(tall), :state(across))) .line { position: absolute; z-index: -1; inset: 0 auto auto 0 }
+    :host(:is(:state(tall), :state(across))) .below { margin: 0; --ubc-button-quiet-text: currentColor }
+    :host(:is(:state(tall), :state(across))) button { max-inline-size: none; min-block-size: 44px; margin: 0 -0.5rem; padding-block: 0; font-size: max(20px, 1.5vw); white-space: nowrap }
+    :host(:is(:state(tall), :state(across)):state(up)) .words { font-weight: 800; line-height: 1; letter-spacing: -0.03em; white-space: nowrap }
 
-    .tall .row { display: block; min-block-size: 0 }
-    .tall :is(.figures, .words) { display: block }
-    :host(:state(clock)) .tall .line { display: none }
-    /* As wide as its part, for any number of figures. In a part that is low, there is room for the words below. */
-    :host .tall .figures { font-size: min(172cqi / var(--_ubc-count), 90cqh - 26vh); line-height: 0.95; letter-spacing: -0.03em; white-space: nowrap }
-    :host(:state(clock)) .tall .figures { font-weight: 500 }
-    :host(:state(clock):state(last)) .tall .figures { font-weight: 800 }
-    :host(:state(clock):state(paused)) .tall .figures { color: color-mix(in srgb, currentColor 75%, transparent) }
-    .tall .words { margin-block-start: 1.5vh; font-size: clamp(24px, 10.4cqi, 4vw); line-height: 1.25 }
-    :host(:state(up)) .tall .words { margin: 0; font-size: max(24px, min(18cqi, 45cqh)); font-weight: 800; line-height: 1; letter-spacing: -0.03em }
-    :host(:state(large)) .tall .words { font-size: max(24px, min(21cqi, 45cqh)) }
+    /* A column: the figures, the words, the parts of the app, and Hide the time at the bottom. The figures are the only part that gives
+       up height, so the app can put more in it. Their box is as high for 10:00 as for 9:59, so the words below it stay. */
+    :host(:state(tall)) { display: flex; flex-direction: column }
+    :host(:state(tall)) :is(.row, .time) { display: contents }
+    :host(:state(tall)) .figures-box { flex: 0 1 calc(0.95 * min(43cqi, 90cqh - 24vh)); container-type: size; display: grid; align-content: end }
+    :host(:state(tall)) .figures-box:has([hidden]) { display: none }
+    :host(:state(tall)) .figures { font-size: min(172cqi / var(--_ubc-count), 105cqh); line-height: 0.95; letter-spacing: -0.03em; white-space: nowrap }
+    :host(:state(tall):state(clock)) .figures { font-weight: 500 }
+    :host(:state(tall):state(clock):state(last)) .figures { font-weight: 800 }
+    :host(:state(tall):state(clock):state(paused)) .figures { color: color-mix(in srgb, currentColor 75%, transparent) }
+    :host(:state(tall)) .words { margin-block-start: 1.5vh; min-block-size: 1lh; font-size: clamp(24px, 10.4cqi, 4vw); line-height: 1.25 }
+    :host(:state(tall)) :is(.below, .in > slot) { display: block; padding-block-start: 0.5rem }
+    :host(:state(tall)) :is(.below, .in > slot:not([name])) { order: 1; flex: 1 1 0 }
+    :host(:state(tall)) .below:empty { display: none }
+    :host(:state(tall)) button { order: 2; align-self: start }
+    :host(:state(tall):state(clock)) .line { display: none }
+    :host(:state(tall):state(clock)) :is(.in, .below) { color-scheme: dark; --ubc-color-focus: var(--ubc-color-text) } /* for the buttons of the app */
+    /* "Time is up" is as wide as its part in any font: --_ubc-wide is how wide it is, in em. */
+    :host(:state(tall):state(up)) .words-box { --_ubc-up: min(18cqi, 95cqi / var(--_ubc-wide, 6)); flex: 0 1 min(var(--_ubc-up), 72cqh); container-type: size; display: block }
+    :host(:state(tall):state(large)) .words-box { --_ubc-up: 95cqi / var(--_ubc-wide, 6) }
+    :host(:state(tall):state(up)) .words { display: block; inline-size: max-content; margin: 0; font-size: min(var(--_ubc-up), 100cqh); line-height: 1 }
 
     @media (width >= 48rem) and (height >= 30rem) {
-      /* The figures are in the middle, and one line of the app below them does not move them. Hide the time is at the bottom. */
-      :host(:state(tall)) { --_ubc-foot: calc(2.4vh + 44px); display: grid; grid-template: 1fr auto 1fr / minmax(0, 1fr); container-type: size; padding: 0 2.5vw }
+      :host(:state(tall)) { container-type: size; padding: 1.5vh 2.5vw 2.4vh }
       :host(:state(alone)) { padding-inline: 6vw }
-      .tall { grid-row: 2 }
-      .tall ~ .below { grid-row: 3; min-block-size: calc(1.25em + 1rem + var(--_ubc-foot)); padding-block: 0.5rem var(--_ubc-foot) }
-      .tall button { position: absolute; inset-block-end: 2.4vh }
+      :host(:state(line):state(large):not(:state(alone))) { block-size: 50vh; padding-inline: 4vw }
+      /* With the space above it, as high as Hide the time and the space below it. So the figures are in the middle, until the app puts much below them. */
+      :host(:state(tall))::before { content: ""; flex: 1 1000 calc(44px + 0.9vh) }
 
-      /* The line has its place at the top, also when it is thicker. The figures go with its end, and Hide the time is at the other side.
-         If there is no room for both, the figures go farther to the right. */
+      /* The strip has one height, also when the line is thicker. theme.css has the same height, for the time before the script comes.
+         What the app puts in it can make it higher. */
       :host(:state(across)) {
         --_ubc-size: min(6.2vw, 11vh);
         display: grid;
@@ -143,35 +149,40 @@ export class UbcTimer extends UbcElement {
         min-block-size: calc(4.8vh + 1.05 * var(--_ubc-size));
         padding: 4.8vh 4vw 0;
       }
-      .across, .across :is(.in, .row) { display: contents }
-      .across .line { --size: 3.2vh }
-      :host(:state(last)) .across .line { --size: 4.8vh }
-      :host(:state(paused)) .across .line { border-width: min(0.5vh, var(--size) / 2) }
-      .across .time { display: flex; align-items: baseline; gap: 1.6vw; grid-area: 1 / 2 / -1 / 4; place-self: end safe end; margin-inline: 2vw max(0px, (1 - var(--_ubc-share)) * 100vw - 4vw); white-space: nowrap }
-      .across.near .time { grid-column: 1 / 3; justify-self: start; justify-content: end; min-inline-size: calc(var(--_ubc-share) * 100vw - 4vw); margin-inline: 0 2vw }
-      .across .figures { font-size: var(--_ubc-size); line-height: 1.05; letter-spacing: -0.03em }
-      .across .words { font-size: max(24px, min(2.6vw, 4.6vh)) }
-      :host(:state(up)) .across .words { font-size: min(5.2vw, 9.2vh); font-weight: 800; letter-spacing: -0.03em }
-      .across :is(button, slot), .across ~ .below { display: block; grid-area: 1 / 1; align-self: end }
-      .across slot[name] { grid-row: 2 }
-      .across button { grid-row: 3; justify-self: start; margin-block-start: -1.1rem }
-      .across.near :is(button, slot), .across.near ~ .below { grid-column: 3; justify-self: end; text-align: end }
+      :host(:state(across)) .line { --size: 3.2vh }
+      :host(:state(across):state(last)) .line { --size: 4.8vh }
+      :host(:state(across):state(paused)) .line { border-width: min(0.5vh, var(--size) / 2) }
 
-      /* The large end is a band. */
-      :host(:state(across):state(large)) { grid-template: none / minmax(0, 1fr); align-content: center; block-size: 50vh; padding-block: 0 }
-      :host(:state(large)) .across :is(.time, button, slot), :host(:state(large)) .across ~ .below { grid-area: auto / 1; justify-self: start; text-align: start }
-      :host(:state(large)) .across .words { font-size: min(20vw, 36vh); line-height: 1; letter-spacing: -0.04em }
+      /* The figures and the words end at the right edge of the page, and the box of the words is so wide that the word "left" ends where
+         the line ends. With 84% left, the line ends 16vw from the edge of the window, and that is 12vw from the edge of the page. So the
+         box is 12vw and the 1.7em of "left". It is never under 5.6em, the room for "Last minute". So other words do not move the figures.
+         Near the start of the line the box gets smaller, and the figures stop at the edge of the page. */
+      :host(:state(across)) .row { display: contents }
+      :host(:state(across)) .time { display: flex; align-items: baseline; justify-content: end; gap: 1.6vw; grid-area: 1 / 1 / -1 / -1; align-self: end; white-space: nowrap }
+      :host(:state(across)) .figures { font-size: var(--_ubc-size); line-height: 1.05; letter-spacing: -0.03em }
+      :host(:state(across)) .words { flex: 0 1 max(5.6em, (1 - var(--_ubc-share)) * 100vw - 4vw + 1.7em); font-size: max(24px, min(2.6vw, 4.6vh)) }
+      :host(:state(across):state(up)) .words { font-size: min(5.2vw, 9.2vh); line-height: 1.2 }
 
-      /* Alone, the whole window is the line. */
-      .tall .line { --size: 0.7vw; block-size: 100%; border-width: 0 var(--size) 0 0; background: var(--ubc-color-surface) }
-      :host(:state(paused)) .tall .line { border-width: var(--size) var(--size) var(--size) 0; background: none }
-      /* Its end goes behind these words, so they have an edge in the colour of the page. */
-      :host(:state(line):not(:state(up))) .tall :is(.words, button), :host(:state(line):not(:state(up))) .tall ~ .below { text-shadow: 0 0 3px var(--ubc-color-page), 0 0 3px var(--ubc-color-page), 0 0 6px var(--ubc-color-page) }
+      /* The parts of the app and Hide the time are at the right. While the line ends in the right half, they are at the left. */
+      :host(:state(across)) :is(.below, .in > slot) { display: block; max-inline-size: 28vw; text-align: end }
+      :host(:state(across)) :is(.below, .in > slot, button) { grid-column: 3; place-self: end }
+      :host(:state(across)) :is(.below, .in > slot:not([name])) { grid-row: 1 }
+      :host(:state(across)) .in > slot[name] { grid-row: 2 }
+      :host(:state(across)) button { grid-row: 3; margin-block-start: -1.1rem }
+      :host(:state(across)) .far :is(.in > slot, button), :host(:state(across)) .far ~ .below { grid-column: 1; justify-self: start; text-align: start }
+      :host(:state(across)) .far .time { grid-column: 2 / -1; margin-inline-start: 2vw }
+
+      /* A line alone: the whole window is the line. Its end goes behind the words, so they have an edge in the colour of the page. */
+      :host(:state(alone)) .line { --size: 0.7vw; block-size: 100%; border-width: 0 var(--size) 0 0; background: var(--ubc-color-surface) }
+      :host(:state(alone):state(paused)) .line { border-width: var(--size) var(--size) var(--size) 0; background: none }
+      :host(:state(alone):state(line):not(:state(up))) { text-shadow: 0 0 3px var(--ubc-color-page), 0 0 3px var(--ubc-color-page), 0 0 6px var(--ubc-color-page) }
     }
   `
   #line = make('div', 'line')
-  /** The figures and the words. */
+  /** The figures and the words. On a stage, each has a box that says how large it can be. */
   #timeLeft = make('span', 'time')
+  #figuresBox = make('span', 'figures-box')
+  #wordsBox = make('span', 'words-box')
   #figures = make('span', 'figures')
   #words = make('span', 'words')
   #button = make('button', '')
@@ -226,7 +237,9 @@ export class UbcTimer extends UbcElement {
       for (const each of this.#all()) each.changed()
       this.changed()
     })
-    this.#timeLeft.append(this.#figures, this.#words)
+    this.#figuresBox.append(this.#figures)
+    this.#wordsBox.append(this.#words)
+    this.#timeLeft.append(this.#figuresBox, this.#wordsBox)
     row.append(this.#timeLeft, this.#button)
     this.#inStrip.append(row, this.#atEnd)
     this.#strip.append(this.#line, this.#inStrip, this.#voice.region)
@@ -359,8 +372,20 @@ export class UbcTimer extends UbcElement {
       return null
     })
     const look = chosenLook ?? (isOnStage ? 'clock' : 'line')
-    this.#strip.hidden = !this.#time
-    if (!this.#time) return
+    const looks = { clock: look === 'clock', line: look === 'line', sentence: look === 'sentence' }
+    // On a stage it takes its place before it has a time, so nothing moves when the time comes.
+    this.#strip.hidden = !this.#time && !isOnStage
+    this.#strip.style.visibility = this.#time ? '' : 'hidden'
+    if (!this.#time) {
+      const isOther = look !== this.#needs
+      if (isOnStage && (isOther || this.#isMoved)) {
+        this.#needs = look
+        this.#set(looks)
+        this.#put(isOnStage, undefined)
+        if (isOther) this.send('ubc-refit', null)
+      }
+      return
+    }
     if (!isOnStage && this.#whole < 20 * 60 * minute && !this.exception && !this.querySelector('form, [data-ubc-more]'))
       this.warn('has no form for more time (WCAG 2.2.1). Add one, or exception="open" when nothing closes at the end. "live" and "essential" are only for the two exceptions there.')
 
@@ -378,18 +403,19 @@ export class UbcTimer extends UbcElement {
       this.#voice.say(() => this.#warning(due.at(-1)!))
     }
 
-    const states = { clock: look === 'clock', line: look === 'line', sentence: look === 'sentence', last: isLast, paused: !isUp && !isRunning, up: isUp, hid: isHid, large: isUp && isOnStage && finish !== 'quiet' }
+    const states = { ...looks, last: isLast, paused: !isUp && !isRunning, up: isUp, hid: isHid, large: isUp && isOnStage && finish !== 'quiet' }
     const focus = this.#isMoved || !this.#needs.startsWith(`${Object.values(states)}`) ? this.#focusBelow() : undefined // before anything changes
-    for (const [state, isOn] of Object.entries(states)) this.#states[isOn ? 'add' : 'delete'](state)
+    this.#set(states)
 
     this.#figures.hidden = isUp || isHid
     setText(this.#figures, figures(left))
     this.#figures.ariaLabel = `${inWords(left)} left`
     this.#line.hidden = this.#figures.hidden || !this.#total
     this.#line.style.inlineSize = `${left / this.#whole * 100}%`
-    // On a stage the figures go with the end of the line. Without a line they are at the start, so hidden time does not tell where it is.
+    // The styles of a stage read these. Without a line there is no share, so hidden time does not tell how much is left.
     const share = this.#line.hidden ? 0 : left / this.#whole
     if (isOnStage) for (const [name, value] of Object.entries({ share, count: this.#figures.textContent!.length })) this.#strip.style.setProperty(`--_ubc-${name}`, String(value))
+    this.#strip.classList.toggle('far', isOnStage && share >= 0.5)
     setText(this.#words, isUp ? 'Time is up' : this.#news || (isLast ? 'Last minute' : isHid ? 'Time hidden' : isRunning ? 'left' : 'Paused'))
     setText(this.#button, isHid ? 'Show the time' : 'Hide the time')
 
@@ -403,9 +429,12 @@ export class UbcTimer extends UbcElement {
     const isOther = needs !== this.#needs
     this.#needs = needs
     if (isOther || this.#isMoved) this.#put(isOnStage, focus)
-    this.#strip.classList.toggle('near', isOnStage && share < 0.5) // Hide the time goes to the other side
     if (isOther) this.send('ubc-refit', null)
     if (isNewlyUp) this.send('ubc-time-up', {})
+  }
+
+  #set(states: Record<string, boolean>): void {
+    for (const [state, isOn] of Object.entries(states)) this.#states[isOn ? 'add' : 'delete'](state)
   }
 
   #move(): void {
@@ -417,27 +446,15 @@ export class UbcTimer extends UbcElement {
    * scrollbar. Then it finds whether the strip can stay: it must leave three quarters of the window, and 30rem, for the page. */
   #put(isOnStage: boolean, focus: FocusBelow | undefined): void {
     this.#isMoved = false
+    this.#place(isOnStage)
+    if (isOnStage) return
     const parent = this.parentElement
     // A timer can be in the form of the answers. Then its button for more time sends them too.
     const page = parent?.localName === 'form' ? parent.parentElement : parent
-    const area = !isOnStage && (page === document.body ? page
+    const area = (page === document.body ? page
       : page?.localName === 'ubc-app' && !page.querySelector(':scope > [slot="aside"]') && page.shadowRoot?.querySelector('[part="content"]')) || this.#below
     const root = document.documentElement
     const [strip, inner] = [this.#strip, this.#below.getBoundingClientRect()]
-    strip.classList.remove('placed', 'tall', 'across')
-    // On a stage the stage gives it its place. When there is no question and no content, that is nearly the whole window.
-    // A tall part fills its place, so it shows how large the place is. It is a grid, but not in the small window in the styles.
-    const isPlaced = isOnStage && this.slot === 'timer' && !this.#states.has('sentence')
-    if (isPlaced) this.#states.add('tall')
-    const isAlone = isPlaced && getComputedStyle(this).display === 'grid' && this.clientWidth > 0.7 * innerWidth && this.clientHeight > 0.55 * innerHeight
-    const isTall = isPlaced && (isAlone || this.#states.has('clock'))
-    for (const [state, isOn] of Object.entries({ tall: isTall, across: isPlaced && !isTall, alone: isAlone })) this.#states[isOn ? 'add' : 'delete'](state)
-    if (isPlaced) strip.classList.add('placed', isTall ? 'tall' : 'across')
-    if (isOnStage) {
-      strip.classList.remove('stays')
-      strip.style.margin = this.#inStrip.style.padding = ''
-      return
-    }
     const outer = area.getBoundingClientRect()
     const above = parseFloat(getComputedStyle(area).paddingTop)
     const [left, right] = [inner.left - outer.left, outer.right - inner.right]
@@ -461,6 +478,24 @@ export class UbcTimer extends UbcElement {
     }
     // A browser can move the page itself when something in it grows, and it does that after this frame.
     if (stays && focus) requestAnimationFrame(() => this.#uncover(focus))
+  }
+
+  /** Chooses the layout of a "clock" and a "line" in the slot of a stage. The stage gives the timer its place, so the styles do the rest.
+   * The states `tall`, `across` and `alone` are only for the styles above, and not for a page: they can change. */
+  #place(isOnStage: boolean): void {
+    const isPlaced = isOnStage && this.slot === 'timer' && !this.#states.has('sentence')
+    // A tall part fills its place, so it shows how large the place is.
+    this.#set({ tall: isPlaced, across: false, alone: isPlaced })
+    if (!isOnStage) return
+    this.#strip.classList.remove('stays')
+    this.#strip.style.margin = this.#inStrip.style.padding = ''
+    // A clock beside a question is at most 64% of the window wide, and a line at most 50% high. With no question it is larger than both,
+    // also with a line below it or a side. In a small window it is only as high as its words, and never alone.
+    const isAlone = isPlaced && getComputedStyle(this).containerType === 'size' && this.clientWidth > 0.7 * innerWidth && this.clientHeight > 0.55 * innerHeight
+    const isTall = isPlaced && (isAlone || this.#states.has('clock') || this.#states.has('large'))
+    this.#set({ tall: isTall, across: isPlaced && !isTall, alone: isAlone })
+    // A width in em is the same at each size.
+    if (isTall && this.#isUp && this.#words.offsetWidth) this.#strip.style.setProperty('--_ubc-wide', String(this.#words.offsetWidth / parseFloat(getComputedStyle(this.#words).fontSize)))
   }
 
   /** The part of the page with the focus, when it is not wholly under the strip, and how far below the strip it starts. */

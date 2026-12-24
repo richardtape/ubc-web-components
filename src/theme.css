@@ -669,22 +669,28 @@ An element sets these values for the elements inside it. Read them, and do not s
     ubc-timer:not(:defined, :not([slot], [hidden]) ~ *) { padding-block-start: calc(4.5rem + 1px - var(--ubc-space-5)) }
   /* The words of the app, such as "Your time ends at 11:05 am.", show while the time runs. A part with a control in it always shows. */
   ubc-timer:is(:state(last), :state(paused), :state(up)):not(:state(hid)) > :not([slot], :focus-within, form, a, button, input, select, textarea, summary, iframe, [tabindex], [contenteditable], [controls],
-    :has(form, a, button, input, select, textarea, summary, iframe, [tabindex], [contenteditable], [controls])) { display: none }
+    :has(form, a, button, input, select, textarea, summary, iframe, [tabindex], [contenteditable], [controls])) { display: var(--_ubc-gone, none); visibility: hidden } /* on a stage its room stays */
   ubc-timer > * { margin-block: 0 var(--ubc-space-2) }
   @media not print {
     ubc-timer:state(last) [data-ubc-more] { border-color: var(--ubc-button-background, var(--ubc-color-action)); background: var(--ubc-button-background, var(--ubc-color-action)); color: var(--ubc-button-text, var(--ubc-color-on-action)) }
   }
 
-  /* The looks "clock" and "line" of ubc-timer on a stage, before its script comes: the colours of the part, and the height of the line. */
-  ubc-stage:defined > ubc-timer:not(:defined, [look="line"], [look="sentence"]) {
+  /* ubc-timer on a stage. A clock has the colours of the page the other way round, and in the dark a surface. So they have contrast in each theme. */
+  ubc-stage:defined > ubc-timer[slot="timer"]:is(:state(clock), :not(:defined, [look="line"], [look="sentence"])) {
     background: light-dark(var(--ubc-color-text), var(--ubc-color-surface));
     color: light-dark(var(--ubc-color-page), var(--ubc-color-text));
   }
+  /* Before its script comes, a "line" is as high as after it, and in a small window a "clock" too. So the question does not move.
+     These are the sizes of the styles in timer.ts: change them there too. A test compares the two. */
   @media (width >= 48rem) and (height >= 30rem) {
-    ubc-stage:defined > ubc-timer[look="line"]:not(:defined) {
-      min-block-size: calc(4.8vh + 1.05 * min(6.2vw, 11vh));
-      padding: 4.8vh 4vw calc(44px - 1.1rem); /* below: Hide the time */
-    }
+    /* Above: the line. At the side: the parts of the app get 28vw. Below: Hide the time. */
+    ubc-stage:defined > ubc-timer[look="line"]:not(:defined) { min-block-size: calc(4.8vh + 1.05 * min(6.2vw, 11vh)); padding: 4.8vh 68vw calc(44px - 1.1rem) 4vw }
+  }
+  @media (width < 48rem) or (height < 30rem) {
+    /* Above: the box of the figures, and "left". Below: Hide the time. */
+    ubc-stage:defined > ubc-timer[slot="timer"]:not(:defined, [look="line"], [look="sentence"]) { padding: calc(1.75rem + 0.95 * min(0.43 * (100vw - 2.5rem), 66vh) + 1.5vh + 1.25 * max(24px, 4vw)) 1.25rem calc(1.25rem + 44px) }
+    /* Above: the row of the figures. */
+    ubc-stage:defined > ubc-timer[look="line"]:not(:defined) { padding: 5rem 1.25rem 1.25rem }
   }
 
   /* ubc-choice and ubc-writing. Their inputs belong to the page, so all of their look is here, and it is the same when
