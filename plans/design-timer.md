@@ -75,7 +75,7 @@ The coordinator decided this on 2026-12-23, because Rich chose a layout for `ubc
 - Tests: only `side`, only `timer`, and both, at 1024 × 768 and 1920 × 1080, with a long question and with a chart of eight bars. Nothing is under 24 px.
 
 ## Size
-**At most 3,000 bytes, with the change to the stage in it.** The coordinator agreed to this on 2026-12-23. Task 4 gave 2 KB. Our size is a guess until we measure. If it does not fit, `sentence` comes later, and no app has to change.
+**At most 4,450 bytes, with the side of the stage in it, and all three looks.** The coordinator agreed to this on 2026-12-23, after the behaviour and the first look were measured: 3,642 bytes. The build now takes the comments and line ends out of the elements' styles, which gives the whole script about 1,300 bytes back.
 
 ## Steps
 Each is test first, and one commit.
@@ -83,7 +83,7 @@ Each is test first, and one commit.
 2. **The clock's sums**, with no drawing: time left, a computer that slept, a wrong clock, pause, `time`, `ubc-time-ask`, `ubc-time-up`. Measure.
 3. **`line` on a page**: figures, *Hide the time*, the slots, the last minute, the end, words for a screen reader. Then the quiz examples: one limit, and one for each question without the button.
 4. **The strip that stays**, alone, because it needs the most care: focus is never under it, also with a phone's keyboard open and in a `ubc-app` with its own header.
-5. **`clock` on a stage**: beside a question, beside a chart, alone, with a join code, both ends, dark. 60 ticks fit the stage no more than once. Measure. **Stop here and ask if the size is over 2.5 KB.**
+5. **`clock` on a stage**: beside a question, beside a chart, alone, with a join code, both ends, dark. 60 ticks fit the stage no more than once. Measure.
 6. **`line` on a stage, `clock` on a page, then `sentence`** in both places.
 7. **The presenter's example**, on a laptop and a phone: start, pause, add a minute, choose the end. With real posts to `tests/class-server.ts`, whose clock goes on by itself. Then ten times *More time*, with the script and without it.
 8. **Fairness and access**, each look in light and dark: axe, 320 px, 200% text, text spacing, forced colours, keyboard, contrast at each moment, the four themes.
