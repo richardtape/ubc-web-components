@@ -2,6 +2,7 @@ node_modules/
 dist/
 .superpowers/
 test-results/
+designs/
 playwright-report/
 *.tgz
 .DS_Store

@@ -1,13 +1,22 @@
 // Builds dist/. It builds in a folder of its own, then moves each file into place, then removes the old files.
 // So dist/ holds only this build, and a test or a server that reads dist/ at the same time always finds each file.
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, globSync, mkdirSync, mkdtempSync, renameSync, rmSync } from 'node:fs'
+import { copyFileSync, globSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { buildSync } from 'esbuild'
+import { build, buildSync, type Plugin } from 'esbuild'
+import { extras } from '../src/extras.ts'
+import { smallStyles } from './styles.ts'
 
 const root = join(import.meta.dirname, '..')
 const dist = join(root, 'dist')
 const files = (folder: string) => globSync('**/*', { cwd: folder, withFileTypes: true }).filter((entry) => entry.isFile()).map((entry) => join(entry.parentPath, entry.name).slice(folder.length + 1))
+
+const small: Plugin = {
+  name: 'small styles',
+  setup(build) {
+    build.onLoad({ filter: /\/src\/.*\.ts$/ }, ({ path }) => ({ loader: 'ts', contents: smallStyles(readFileSync(path, 'utf8'), path) }))
+  },
+}
 
 // This folder is on the same disk as dist/, so a move is one step.
 const fresh = mkdtempSync(join(root, 'node_modules', '.build-'))
@@ -15,12 +24,19 @@ try {
   // The types keep the documentation comments. They are for an editor, and no page loads them.
   for (const config of [['-p', 'tsconfig.build.json'], ['-p', 'tsconfig.src.json']])
     execFileSync(join(root, 'node_modules/.bin/tsc'), [...config, '--outDir', fresh], { cwd: root, stdio: 'inherit' })
-  // A page loads one script with everything in it. The oldest browsers here are the ones that the README promises, or older.
+  // Each script of a page holds everything that it needs, so an old copy in a browser never asks for a file that is gone.
+  // Each extra has one too: extras.ts has the list. The oldest browsers here are the ones that the README promises, or older.
+  for (const [from, to] of [['index', 'ubc'], ...[...new Set(Object.values(extras))].map((file) => [file, file])])
+    await build({
+      plugins: [small],
+      entryPoints: [join(root, `src/${from}.ts`)], outfile: join(fresh, `${to}.js`), bundle: true, minify: true, format: 'esm', charset: 'utf8',
+      target: ['chrome140', 'edge140', 'firefox140', 'safari18'], logLevel: 'error',
+    })
+  // The server gets one file that a person can read.
   buildSync({
-    entryPoints: [join(root, 'src/index.ts')], outfile: join(fresh, 'ubc.js'), bundle: true, minify: true, format: 'esm', charset: 'utf8',
-    target: ['chrome140', 'edge140', 'firefox140', 'safari18'], logLevel: 'error',
+    entryPoints: [join(root, 'src/node.ts')], outfile: join(fresh, 'node.js'), bundle: true, format: 'esm', charset: 'utf8',
+    platform: 'node', target: 'node20.11', logLevel: 'error',
   })
-  copyFileSync(join(root, 'src/node.js'), join(fresh, 'node.js'))
   copyFileSync(join(root, 'src/theme.css'), join(fresh, 'theme.css'))
 
   const built = files(fresh)
