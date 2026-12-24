@@ -34,8 +34,13 @@ export const withoutAccents = (text: string) => text.replace(accents, '')
 /** Whether there is nothing to see: only spaces, hidden characters, and accents with no letter. */
 export const isBlank = (text: string) => !ink.test(text)
 
-/** The server and the browser must see the same characters. A browser drops a zero byte in HTML, and half of a two-part character cannot be sent. */
-export const tidy = (text: string) => text.replace(/[\ud800-\udfff]/gu, '\ufffd').replace(/\r\n?/g, '\n').replaceAll('\0', '')
+/**
+ * Each text goes through this before we read it. The server and the browser must see the same characters. A browser drops a zero byte in
+ * HTML, and half of a two-part character cannot be sent. After this, a space for JavaScript (`\s`, `trim`) is a space for a person too:
+ * nobody sees U+FEFF, so it goes, and the four rare ends of a line become a space.
+ */
+export const tidy = (text: string) =>
+  text.replace(/[\ud800-\udfff]/gu, '\ufffd').replace(/\r\n?/g, '\n').replace(/[\0\ufeff]/g, '').replace(/[\v\f\u2028\u2029]/g, ' ')
 
 /** The first characters of a text. It never cuts a character in two. */
 export const cut = (text: string, most: number) => (text.length > most ? text.slice(0, most).replace(/[\ud800-\udbff]$/, '') : text)
@@ -91,7 +96,7 @@ function show(text: string, seen: Seen, isBlock: boolean): Part[] {
       // The hidden signs after a black flag make it the flag of a country. All others of their kind are words that only a machine reads.
       const country = last.endsWith('\u{1f3f4}') ? flag.exec(piece)?.[0] ?? '' : ''
       const rest = piece.slice(country.length).replace(/[\u{e0000}-\u{e007f}]/gu, '')
-      const spaces = rest.replace(/[^\s]|\ufeff/gu, '')
+      const spaces = rest.replace(/\S/gu, '')
       const room = isBlock ? rest.length : Math.max(0, mostSpaces - seen.spaces)
       const kept = rest.length <= room ? rest : (spaces || rest).slice(0, room)
       seen.spaces += rest.length

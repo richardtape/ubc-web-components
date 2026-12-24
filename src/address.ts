@@ -61,14 +61,15 @@ const dots = /[\u0660\u06d4\u06f0\u0701\u0702\ua4f8\ua60e\u{10a50}]/gu
 const plainly = (text: string) =>
   withoutAccents(withoutAccents(withoutHidden(text).replace(thin, '')).normalize('NFKD')).replace(dots, '.').replace(/(?<=[a-z\d])。(?=[a-z\d])/gi, '.')
 
-/** Whether words show an address: a scheme, a name with a dot or with a port, or a number with dots. A name of a file is not an address. */
+/** Whether words show an address: a path at their start, a scheme, a name with a dot or with a port, or a number with dots. A name of a file
+ * is not an address. The words of a link and the run around it have this one test. */
 const showsAddress = (plain: string) =>
-  /:\/\/|www\.|\p{L}:\d|\d(\.\d+){3}|[\p{L}\p{N}-]\.(?!(?:pdf|docx?|pptx?|xlsx?|csv|txt|html?|js|json|ipynb)(?![\p{L}\p{N}.-]))\p{L}{2}/iu.test(plain)
+  /^[\s("'“‘«[<*_~]*\/\S|:\/\/|www\.|\p{L}:\d|\d(\.\d+){3}|[\p{L}\p{N}-]\.(?!(?:pdf|docx?|pptx?|xlsx?|csv|txt|html?|js|json|ipynb)(?![\p{L}\p{N}.-]))\p{L}{2}/iu.test(plain)
 
-/** Whether these words can be a link: they have ink, no maths, and they do not plainly show an address or a path. */
+/** Whether these words can be a link: they have ink, no maths, and they do not plainly show an address. */
 function canBeLink(words: Part[]): boolean {
   const said = plainly(wordsOf(words))
-  return !isBlank(wordsOf(words)) && !hasMaths(words) && !/^\s*\/\S/.test(said) && !showsAddress(said)
+  return !isBlank(wordsOf(words)) && !hasMaths(words) && !showsAddress(said)
 }
 
 export const anchor = (href: string, kids: Part[], attrs?: Record<string, string>) => el('a', kids, { href, rel: 'noopener noreferrer nofollow', ...attrs })
