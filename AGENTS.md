@@ -23,7 +23,7 @@ You need Node 24.
 
 ## Never
 - Do not edit `docs/`, `GUIDE.md`, `EXTRAS.md` or `custom-elements.json` by hand. Change `src/`, `examples/` or `pages/`, then run `npm run docs`.
-- Do not use `git add -A`. Add each file by its name.
+- Do not use `git add -A`. Add each file or folder by its name. `git add docs` is right after `npm run docs`.
 - Do not publish the package. Do not push to a branch that is not yours.
 - Do not use `innerHTML` for words that come from people.
 - Do not add a dependency at run time, a logo, or a request to another site.
