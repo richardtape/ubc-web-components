@@ -255,7 +255,8 @@ function inBrowser(name: 'chromium' | 'firefox' | 'webkit'): Tester {
         const sizes = good.map(({ made }) => textOf(made).length)
         const longest = sizes.indexOf(Math.max(...sizes))
         // What could paint out of the box is a pile of accents.
-        const tall = good.findIndex(({ made }, index) => sizes[index]! < 2000 && /\p{M}{8}/u.test(textOf(made)))
+        const isTall = (most: number) => good.findIndex(({ made }, index) => sizes[index]! < most && /\p{M}{8}/u.test(textOf(made)))
+        const tall = isTall(20) < 0 ? isTall(2000) : isTall(20)
         const isTime = cases.length === 1 ? !kind || /^(?:paint|filled|slow)$/.test(kind) : performance.now() - looked > 2000
         // One sign again and again can stop the layout and not the reader, so each of those is shown.
         const rows = kind ? [] : good.flatMap(({ made }, index) => (made.repeat && !made.text && sizes[index]! > 100_000 && made.repeat.unit.length < 6 ? [index] : []))
