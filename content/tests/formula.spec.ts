@@ -1,9 +1,12 @@
+import { execFileSync } from 'node:child_process'
 import { readFile, readdir } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
 import { expect, test, type Page } from '@playwright/test'
 import type * as Content from '../src/index.ts'
 import { mathStyles } from '../src/math-styles.ts'
 import * as safe from '../src/safe.ts'
 import { equations } from './formula-list.ts'
+import { equations as good } from './good-list.ts'
 import { open } from './open.ts'
 
 // The built package with the real renderer.
@@ -39,6 +42,11 @@ const textsOf = (all: string, tags = 'mo|mn') => [...seen(all).matchAll(new RegE
 test.describe('on a server', () => {
   test.beforeEach(({ browserName }) => { test.skip(browserName !== 'chromium', 'no page') })
 
+  test('the file for a browser stays small', async () => {
+    // The plan counts with this command. The zlib of Node makes about 500 bytes more.
+    expect(execFileSync('gzip', ['-9', '-c', fileURLToPath(new URL(`content/${file}`, real))]).length).toBeLessThanOrEqual(67_000)
+  })
+
   for (const { name, tex, block } of equations) test(`draws ${name}`, async () => {
     const { html, ok, warnings } = await draw('formula', tex, { block })
     expect({ ok, warnings, faults: notAllowed(html), styles: / style=/.test(html) }).toEqual({ ok: true, warnings: [], faults: [], styles: false })
@@ -70,7 +78,7 @@ test.describe('on a server', () => {
     expect(textsOf(await html(tex`\begin{align} a &= b \nonumber \\ c &= d \notag \label{eq:x} \end{align}`), 'mi|mo|mn|mtext').join('')).toBe('a=bc=d')
     // Not an environment: a new line, and words after a %.
     expect(textsOf(await html(tex`a \\begin{align}`), 'mi').join('')).toBe('abeginalign')
-    expect(textsOf((await render('a % \\tag{1} \\begin{align}\n+ b')).html, 'mi|mo').join('')).toBe('a+b')
+    expect(textsOf((await render('a\n% \\tag{1} \\begin{align}\n+ b')).html, 'mi|mo').join('')).toBe('a+b')
   })
 
   test('an environment that stands alone also draws in a line of words', async () => {
@@ -89,7 +97,7 @@ test.describe('on a server', () => {
 
   test('a tag gives the number, and is not drawn', async () => {
     const plain = await render('a=b')
-    for (const source of [tex`a=b \tag{2.2}`, tex`a=b\tag*{(2.2)}`, tex`a=b \tag {2.2} \label{eq:mean}`, tex`a=b \label{x} \tag{2.2} % the mean`])
+    for (const source of [tex`a=b \tag{2.2}`, tex`a=b\tag*{(2.2)}`, tex`a=b \tag {2.2} \label{eq:mean}`, 'a=b \\label{x} \\tag{2.2}\n% the mean'])
       expect({ source, number: (await render(source)).number, html: seen((await render(source)).html) }).toEqual({ source, number: '2.2', html: seen(plain.html) })
     // The same as an equation whose number is in an attribute.
     expect(await render(tex`a=b \tag{2.2}`)).toEqual({ ...plain, number: '2.2' })
@@ -432,24 +440,132 @@ test.describe('on a server', () => {
   })
 
   test('a power or an index of more signs than one needs braces', async () => {
-    for (const [source, right] of [['x^10', 'x^{10}'], ['a_12', 'x_{12}'], ['2^32', 'x^{32}'], [tex`6.022 \times 10^23`, 'x^{23}'], [tex`\log_10 x`, 'x_{10}'], ["f'^12", 'x^{12}'], ['x_1^23', 'x^{23}'], [tex`\int_0^12x`, 'x^{12}'], [tex`\frac{x^10}{2}`, 'x^{10}'], ['x^ 10', 'x^{10}'],
-      ['10^-3', 'x^{-3}'], ['x^-12', 'x^{-12}'], ['x^−1', 'x^{−1}'], ['e^-x', 'x^{-x}'], [tex`e^-\lambda t`, tex`x^{-\lambda}`], ['e^-e^+', 'x^{-e}']]) for (const isBlock of [true, false])
-      expect({ source, message: await message(source!, { block: isBlock }) }).toEqual({ source, message: `More than one sign after ${right!.slice(1, 2)} needs braces: write ${right}.` })
+    for (const [source, right] of [['x^10', 'x^{10}, or x^1 0'], ['a_12', 'x_{12}, or x_1 2'], ['2^32', 'x^{32}, or x^3 2'], [tex`6.022 \times 10^23`, 'x^{23}, or x^2 3'], [tex`\log_10 x`, 'x_{10}, or x_1 0'], ["f'^12", 'x^{12}, or x^1 2'], ['x_1^23', 'x^{23}, or x^2 3'], [tex`\int_0^12x\,dx`, 'x^{12}, or x^1 2'], [tex`\frac{x^10}{2}`, 'x^{10}, or x^1 0'], ['x^ 10', 'x^{10}, or x^1 0'],
+      ['360=2^33^25', 'x^{33}, or x^3 3'], [tex`\sin^23x`, 'x^{23}, or x^2 3'], ['3d^104s^2', 'x^{104}, or x^1 04'], ['10^-3', 'x^{-3}'], ['x^-12', 'x^{-12}'], ['x^−1', 'x^{−1}'], ['x^-1', 'x^{-1}'], ['10^–3', 'x^{-3}'], ['10^+3', 'x^{+3}'], ['e^-x', 'x^{-x}'], [tex`e^-\lambda t`, tex`x^{-\lambda}`], [tex`e^-\frac{x}{2}`, tex`x^{-\frac}`], ['e^-e^+', 'x^{-e}']]) for (const isBlock of [true, false])
+      expect({ source, message: await message(source!, { block: isBlock }) }).toEqual({ source, message: `More than one sign after ${right!.slice(1, 2)} needs braces: write ${right}${right!.includes(' or ') ? ' with a space' : ''}.` })
     for (const [source, places] of [['e^- + x', 'power(e, −)+x'], ['e^-', 'power(e, −)'], ['e^- e^+', 'power(e, −)power(e, +)'], [tex`\frac{e^-}{2}`, 'frac(power(e, −), 2)'], [tex`\int_{0^-}1`, 'index(∫, power(0, −))1'], ['10^2 3', 'power(10, 2)3'], ['x^2y', 'power(x, 2)y'], ['x_1^2', 'both(x, 1, 2)'],
-      ['x^{10}', 'power(x, 10)'], [tex`\log_2 8`, 'index(log, 2)8'], [tex`\ce{e^- + SO4^2-}`, 'epower(, −)+SOindex(, 4)power(, 2−)'], [tex`\pu{10^-3 m}`, 'power(10, −3)m'], [tex`\ce{^14_6C}`, 'both(, , )both(, 6, 14)C']]) expect(placesOf((await render(source!)).html)).toBe(places)
+      ['x^{10}', 'power(x, 10)'], [tex`\log_2 8`, 'index(log, 2)8'], [tex`\ce{e^- + SO4^2-}`, 'epower(, −)+SOindex(, 4)power(, 2−)'], [tex`\pu{10^-3 m}`, 'power(10, −3)m'], [tex`\ce{^14_6C}`, 'both(, , )both(, 6, 14)C'],
+      // The second way of the message, and a sign alone before what begins something new.
+      ['x^1 2', 'power(x, 1)2'], ['2^3 3^2 5', 'power(2, 3)power(3, 2)5'], [tex`\int_0^1 2x\,dx`, 'both(∫, 0, 1)2xdx'], [tex`\sin^2 3x`, 'power(sin, 2)3x'], ['x_1 2', 'index(x, 1)2'], ['1s^22s^22p^6', '1power(s, 2)2power(s, 2)2power(p, 6)'],
+      [tex`Fe^{3+}+e^-\rightarrow Fe^{2+}`, 'Fpower(e, 3+)+power(e, −)→Fpower(e, 2+)'], [tex`\pi^-\pi^+`, 'power(π, −)power(π, +)'], [tex`\mu^-\to e^-\bar\nu_e\nu_\mu`, 'power(μ, −)→power(e, −)index(over(ν, ‾), e)index(ν, μ)'], [tex`f\left(0^-\right)`, 'f(power(0, −))'],
+      [tex`\text{OH}^-\text{(aq)}`, 'power(OH, −)(aq)'], [tex`\begin{aligned}2H^+ + 2e^-\end{aligned}`, '[2power(H, +)+2power(e, −)]'], ['H^+OH^-', 'power(H, +)Opower(H, −)'], ['(e^-)', '(power(e, −))'], ['f^*(x)', 'power(f, *)(x)']]) expect({ source, places: placesOf((await render(source!)).html).replaceAll('∗', '*') }).toEqual({ source, places })
+  })
+
+  test('a power that is an open bracket needs braces', async () => {
+    for (const [source, mark] of [['e^(-kt)', '^'], ['x^(n+1)', '^'], ['x_(n+1)', '_'], ['x^[2]', '^']]) expect(await message(source!)).toBe(`A bracket after ${mark} needs braces: write e${mark}{(…)} or e${mark}{…}.`)
+    for (const source of ['f^{(n)}(x)', tex`\bigl(x+1\bigr)^2`, tex`\left(x\right)^2`, 'x^{2}(a)']) await html(source)
+  })
+
+  test('a line over a letter in another code, and a root with no end', async () => {
+    expect(placesOf(await html('x\u0305'))).toBe('over(x, ‾)')
+    for (const source of ['√2', '√25', '√(x+1)', 'y = √x']) expect(await message(source)).toBe(tex`A √ does not say where it ends. Write \sqrt{…}.`)
+    await html(tex`\text{√2}`)
   })
 
   test('a charge with no ^ is drawn as a charge only when it can be nothing else, and the developer hears it', async () => {
-    for (const [source, charge, places] of [[tex`\ce{Ca2+}`, '2+', 'Capower(, 2+)'], [tex`\ce{Hg2+}`, '2+', 'Hgpower(, 2+)'], [tex`\ce{[Fe(CN)6]4-}`, '4-', '[Fe(CN)index(, 6)]power(, 4−)'], [tex`\ce{Ca+2}`, '+2', 'Capower(, +2)'], [tex`\ce{SO4-2}`, '-2', 'SOindex(, 4)power(, −2)']]) {
+    for (const [source, charge, places] of [[tex`\ce{Ca2+}`, '2+', 'Capower(, 2+)'], [tex`\ce{Hg2+}`, '2+', 'Hgpower(, 2+)'], [tex`\ce{[Fe(CN)6]4-}`, '4-', '[Fe(CN)index(, 6)]power(, 4−)'], [tex`\ce{SO4 2-}`, '2-', 'SOindex(, 4)power(, 2−)'], [tex`\ce{Ca+2}`, '+2', 'Capower(, +2)'], [tex`\ce{SO4-2}`, '-2', 'SOindex(, 4)power(, −2)']]) {
       const { html, warnings } = await render(source!)
       expect({ source, places: placesOf(html), warnings }).toEqual({ source, places, warnings: [`has the charge ${charge} with no ^. Write it as in \\ce{Ca^2+}.`] })
     }
     for (const [source, places] of [[tex`\ce{O2-}`, 'Oindex(, 2)power(, −)'], [tex`\ce{S2-}`, 'Sindex(, 2)power(, −)'], [tex`\ce{Na2+}`, 'Naindex(, 2)power(, +)'], [tex`\ce{Hg2^2+}`, 'Hgindex(, 2)power(, 2+)']]) expect(placesOf(await html(source!))).toBe(places)
   })
 
+  // What people write with no space or with no `^`, and the good form of the same equation, written by hand. Both must draw the same signs in the same places.
+  // The good forms have places by hand below, and in the lists of the other tests.
+  const goodForms: Record<string, [string, string][]> = {
+    'electrons': [
+      ['[Ar]3d^{10}4s^2', '[Ar] 3d^{10} 4s^{2}'], ['1s^{2}2s^{2}2p^{6}', '1s^{2} 2s^{2} 2p^{6}'], ['1s^22s^22p^6', '1s^{2} 2s^{2} 2p^{6}'], ['1s22s22p6', '1s^{2} 2s^{2} 2p^{6}'], ['[Ar]3d10 4s1', '[Ar] 3d^{10} 4s^{1}'],
+      ['[Ne] 3s^2 3p^4', '[Ne] 3s^{2} 3p^{4}'], ['[Ar]3d104s2', '[Ar] 3d^{10} 4s^{2}'], ['[Ar]4s13d10', '[Ar] 4s^{1} 3d^{10}'], ['[Ar]4s^23d^5', '[Ar] 4s^{2} 3d^{5}'], ['[Xe]4f145d106s2', '[Xe] 4f^{14} 5d^{10} 6s^{2}'], ['Cu: [Ar]3d104s1', 'Cu: [Ar] 3d^{10} 4s^{1}'], ['[He]2s2', '[He] 2s^{2}'],
+    ],
+    'sums': [
+      ['2H2O+2e-->H2+2OH-', '2H2O + 2e^{-} -> H2 + 2OH^{-}'], ['O2+2H2O+4e-->4OH-', 'O2 + 2H2O + 4e^{-} -> 4OH^{-}'], ['Cl2+2e-->2Cl-', 'Cl2 + 2e^{-} -> 2Cl^{-}'], ['Na(g)->Na+(g)+e-', 'Na(g) -> Na^{+}(g) + e^{-}'],
+      ['HA+OH- -> A- + H2O', 'HA + OH^{-} -> A^{-} + H2O'], ['HA+OH-->A-+H2O', 'HA + OH^{-} -> A^{-} + H2O'], ['CH3Br+OH-->CH3OH+Br-', 'CH3Br + OH^{-} -> CH3OH + Br^{-}'], ['^{238}U->^{234}Th+^4He', '^{238}U -> ^{234}Th + ^{4}He'],
+      ['^{238}_{92}U->^{234}_{90}Th+^4_2He', '^{238}_{92}U -> ^{234}_{90}Th + ^{4}_{2}He'], ['H2+Cl2=2HCl', 'H2 + Cl2=2HCl'], ['aA+bB<=>cC+dD', 'aA + bB <=> cC + dD'], ['Cu^{2+}+2e-->Cu', 'Cu^{2+} + 2e^{-} -> Cu'],
+      ['CH3COOH+H2O<=>CH3COO-+H3O+', 'CH3COOH + H2O <=> CH3COO^{-} + H3O^{+}'], ['HCO3-+H+', 'HCO3^{-} + H^{+}'], ['MnO4-+8H+', 'MnO4^{-} + 8H^{+}'], ['H2+1/2O2->H2O', 'H2 + 1/2O2 -> H2O'], ['C4H10+13/2O2->4CO2+5H2O', 'C4H10 + 13/2O2 -> 4CO2 + 5H2O'],
+      ['HF+OH-', 'HF + OH^{-}'], ['CH3Br+CN-', 'CH3Br + CN^{-}'], ['H2O+CO2', 'H2O + CO2'], ['A-+B+', 'A^{-} + B^{+}'], ['Ca^{2+}+2Cl-', 'Ca^{2+} + 2Cl^{-}'], ['Cu+NO3-+H+->Cu2++NO+H2O', 'Cu + NO3^{-} + H^{+} -> Cu^{2+} + NO + H2O'],
+      ['C2H6+7/2O2->A', 'C2H6 + 7/2O2 -> A'], ['HCl+H2O-->H3O++Cl-', 'HCl + H2O -> H3O^{+} + Cl^{-}'], ['AgCl+2NH3->[Ag(NH3)2]++Cl-', 'AgCl + 2NH3 -> [Ag(NH3)2]^{+} + Cl^{-}'], ['A->[Al(OH)4]-', 'A -> [Al(OH)4]^{-}'], ['A->[H+]B', 'A ->[H^{+}] B'], ['CH3CO2-->A', 'CH3CO2^{-} -> A'],
+      ['CO3^{2-}+2H+->H2O+CO2', 'CO3^{2-} + 2H^{+} -> H2O + CO2'], ['Zn+Cu^{2+}->Zn^{2+}+Cu', 'Zn + Cu^{2+} -> Zn^{2+} + Cu'], ['A ->[HNO3+H2SO4] B', 'A ->[HNO3 + H2SO4] B'], ['Ca²⁺+SO₄²⁻→CaSO₄', 'Ca²⁺ + SO₄²⁻ → CaSO₄'], ['A+$x$ B->C', 'A + $x$ B -> C'], ['CO+heat->C', 'CO + heat -> C'],
+      ['N2+ 3H2 -> 2NH3', 'N2 + 3H2 -> 2NH3'], ['2Al+2OH-+6H2O->2[Al(OH)4]-+3H2', '2Al + 2OH^{-} + 6H2O -> 2[Al(OH)4]^{-} + 3H2'], ['[M+Na]+', '[M + Na]^{+}'], ['K=[H+]+[OH-]', 'K=[H^{+}] + [OH^{-}]'],
+    ],
+    'long arrows': [
+      ['A-->B', 'A -> B'], ['H2O-->H2+O2', 'H2O -> H2 + O2'], ['2H2+O2-->2H2O', '2H2 + O2 -> 2H2O'], ['Ag+ + Cl-->AgCl', 'Ag^{+} + Cl^{-} -> AgCl'], ['H+-->A', 'H^{+} -> A'], ['H2O(l)-->H2O(g)', 'H2O(l) -> H2O(g)'], ['CH3COO-->A', 'CH3COO^{-} -> A'], ['Al(OH)4-->A', 'Al(OH)4^{-} -> A'],
+      ['A <==> B', 'A <=> B'], ['A<==>B', 'A <=> B'], ['A ==> B', 'A -> B'], ['A --> B', 'A -> B'], ['A ---> B', 'A -> B'], ['A <---> B', 'A <--> B'], ['Mg(OH)2-->MgO', 'Mg(OH)2 -> MgO'],
+    ],
+    'stops and bars': [['Cl-|Cl2', 'Cl^{-}|Cl2'], ['Pt|Cl-|Cl2', 'Pt|Cl^{-}|Cl2'], ['Mg^{2+}(OH-)2', 'Mg^{2+}(OH^{-})2'], ['Cl-:', 'Cl^{-}:'], ['H+(0.1 M)|H2', 'H^{+}(0.1 M)|H2']],
+  }
+  for (const [kind, all] of Object.entries(goodForms)) test(`lazy chemistry draws the same as its good form: ${kind}`, async () => {
+    for (const [source, good] of all) for (const isBlock of [true, false]) {
+      const drawn = await render(`\\ce{${source}}`, isBlock)
+      expect({ source, places: drawn.html && placesOf(drawn.html), mistake: drawn.mistake }).toEqual({ source, places: placesOf((await render(`\\ce{${good}}`, isBlock)).html), mistake: undefined })
+    }
+  })
+
+  test('a charge with no ^ of a usual ion is right, and the developer hears each one', async () => {
+    for (const [source, good, charges] of [
+      ['SO42-', 'SO4^{2-}', '2-'], ['CO32-', 'CO3^{2-}', '2-'], ['PO43-', 'PO4^{3-}', '3-'], ['HPO42-', 'HPO4^{2-}', '2-'], ['SO32-', 'SO3^{2-}', '2-'], ['CrO42-', 'CrO4^{2-}', '2-'], ['Cr2O72-', 'Cr2O7^{2-}', '2-'], ['C2O42-', 'C2O4^{2-}', '2-'], ['S2O32-', 'S2O3^{2-}', '2-'],
+      ['[Cu(NH3)4]2+', '[Cu(NH3)4]^{2+}', '2+'], ['Cu(NH3)42+', 'Cu(NH3)4^{2+}', '2+'], ['Fe(CN)63-', 'Fe(CN)6^{3-}', '3-'], ['FeSCN2+', 'FeSCN^{2+}', '2+'], ['Ti3+', 'Ti^{3+}', '3+'], ['Ce4+', 'Ce^{4+}', '4+'], ['Ag2+', 'Ag^{2+}', '2+'], ['Pt2+', 'Pt^{2+}', '2+'], ['Bi3+', 'Bi^{3+}', '3+'], ['La3+', 'La^{3+}', '3+'], ['Au3+', 'Au^{3+}', '3+'], ['V2+', 'V^{2+}', '2+'],
+      ['Fe3+.', 'Fe^{3+}\\text{.}', '3+'], ['Zn2+(1.0 M)|Zn', 'Zn^{2+}(1.0 M)|Zn', '2+'], ['Cu2++4NH3<=>[Cu(NH3)4]2+', 'Cu^{2+} + 4NH3 <=> [Cu(NH3)4]^{2+}', '2+'], ['Fe2+:', 'Fe^{2+}:', '2+'], ['Ca2+-ATPase', 'Ca^{2+}-ATPase', '2+'], ['Cu2+SO4^2-', 'Cu^{2+}SO4^{2-}', '2+'],
+    ]) {
+      const { html, warnings } = await render(`\\ce{${source}}`)
+      expect({ source, places: placesOf(html), warnings }).toEqual({ source, places: placesOf((await render(`\\ce{${good}}`)).html), warnings: [`has the charge ${charges} with no ^. Write it as in \\ce{Ca^2+}.`] })
+    }
+    for (const [source, good, charges] of [['Fe3++e-->Fe2+', 'Fe^{3+} + e^{-} -> Fe^{2+}', '3+, 2+'], ['Ba2+(aq) + SO42-(aq) -> BaSO4(s)', 'Ba^{2+}(aq) + SO4^{2-}(aq) -> BaSO4(s)', '2+, 2-'], ['CO32-->A2++B', 'CO3^{2-} -> A2^{+} + B', '2-']]) {
+      const { html, warnings } = await render(`\\ce{${source}}`)
+      const words = charges!.includes(',') ? `charges ${charges} with no ^. Write each one` : `charge ${charges} with no ^. Write it`
+      expect({ source, places: placesOf(html), warnings }).toEqual({ source, places: placesOf((await render(`\\ce{${good}}`)).html), warnings: [`has the ${words} as in \\ce{Ca^2+}.`] })
+    }
+  })
+
+  test('the good forms of chemistry, by hand', async () => {
+    for (const [source, places] of [
+      [tex`\ce{[Ar] 3d^{10} 4s^{2}}`, '[Ar]3dpower(, 10)4spower(, 2)'], [tex`\ce{1s^{2} 2s^{2} 2p^{6}}`, '1spower(, 2)2spower(, 2)2ppower(, 6)'], [tex`\ce{1s^22s^22p^6}`, '1spower(, 2)2spower(, 2)2ppower(, 6)'], [tex`\ce{[Ar]3d104s2}`, '[Ar]3dpower(, 10)4spower(, 2)'],
+      [tex`\ce{Fe^{3+} + e^{-} -> Fe^{2+}}`, 'Fepower(, 3+)+epower(, −)over(→, )Fepower(, 2+)'], [tex`\ce{2H2O+2e-->H2+2OH-}`, '2Hindex(, 2)O+2epower(, −)over(→, )Hindex(, 2)+2OHpower(, −)'], [tex`\ce{[M+H]+}`, '[M+H]power(, +)'],
+      [tex`\ce{A-->B}`, 'Aover(→, )B'], [tex`\ce{A <==> B}`, 'Aover(⇌, )B'], [tex`\ce{SO42-}`, 'SOindex(, 4)power(, 2−)'], [tex`\ce{H2+1/2O2->H2O}`, 'Hindex(, 2)+frac(1, 2)Oindex(, 2)over(→, )Hindex(, 2)O'], [tex`\ce{Na+Cl-}`, 'Napower(, +)Clpower(, −)'],
+      [tex`\ce{^{238}U->^{234}Th+^4He}`, 'both(, , )both(, , 238)Uover(→, )both(, , )both(, , 234)Th+both(, , )both(, , 4)He'],
+    ]) for (const isBlock of [true, false]) expect(placesOf((await render(source!, isBlock)).html)).toBe(places)
+  })
+
+  test('chemistry that can have two meanings is refused, with the right way to write it', async () => {
+    for (const source of ['Cu2+2e-->Cu', 'Zn2+2OH-->Zn(OH)2', 'Fe3+e-->Fe2+', 'Ca2+2Cl-', 'Ca2+CO32-->CaCO3', 'Fe^2+Cl2->A', 'Cu^2+2e-->Cu', 'HNO3->H+NO3-', 'NaCl->Na+Cl-', 'Na->Na+e-', 'NH4+OH-->NH3+H2O', 'Mg->Mg+2e-', 'RNH3+Cl-->A', 'A->H3N+CH2COO-', 'HA+B-->A-+HB', 'H^+2OH^-',
+      '2NO2-->N2O4', 'Zn2++S2-->ZnS', '2H-->H2', '[Al(OH)4]-->A', 'Fe22+', 'NH42+', 'SO412-', '[Fe(CN)6]42-']) for (const isBlock of [true, false])
+      expect({ source, message: await message(`\\ce{${source}}`, { block: isBlock }) }).toEqual({ source, message: expect.stringMatching(/^It has .+, which can have two meanings\. Write a charge with \^ and a sum with spaces, as in \\ce\{SO4\^2- \+ 2H\^\+\}\.$/) })
+    await html(tex`\ce{SO4^2- + 2H^+}`)
+  })
+
+  test('chemistry that is already right does not change', async () => {
+    const { chemistry } = await import('../src/chemistry.ts')
+    const list = ['H2O', 'Sb2O3', 'H+', 'CrO4^2-', '[AgCl2]-', 'Y^99+', 'Y^{99+}', '2H2O', '2 H2O', '0.5H2O', '1/2H2O', '(1/2)H2O', '$n$ H2O', '^{227}_{90}Th+', '^227_90Th+', '^{0}_{-1}n^{-}', '^0_-1n-', 'H{}^3HO', 'H^3HO', 'A -> B', 'A <- B', 'A <-> B', 'A <--> B', 'A <=> B', 'A <=>> B', 'A <<=> B', 'A ->[H2O] B',
+      'A ->[{text above}][{text below}] B', 'A ->[$x$][$x_i$] B', '(NH4)2S', '[\\{(X2)3\\}2]^3+', 'CH4 + 2 $\\left( \\ce{O2 + 79/21 N2} \\right)$', 'H2(aq)', 'CO3^2-_{(aq)}', 'NaOH(aq,$\\infty$)', 'ZnS($c$)', 'ZnS(\\ca$c$)', 'OCO^{.-}', 'NO^{(2.)-}', 'Li^x_{Li,1-2x}Mg^._{Li,x}$V$\'_{Li,x}Cl^x_{Cl}', 'O\'\'_{i,x}',
+      'M^{..}_i', '$V$^{4\'}_{Ti}', 'V_{V,1}C_{C,0.8}$V$_{C,0.2}', 'NO_x', 'Fe^n+', 'x Na(NH4)HPO4 ->[\\Delta] (NaPO3)_x + x NH3 ^ + x H2O', 'Fe^{II}Fe^{III}2O4', '\\mu\\hyphen Cl', '[Pt(\\eta^2-C2H4)Cl3]-', '\\beta +', '^40_18Ar + \\gamma{} + \\nu_e', 'NaOH(aq,$\\infty$)', 'Fe(CN)_{$\\frac{6}{2}$}', 'X_{$i$}^{$x$}', 'X_$i$^$x$',
+      '$cis${-}[PtCl2(NH3)2]', 'CuS($hP12$)', '{Gluconic Acid} + H2O2', 'X_{{red}}', '{(+)}_589{-}[Co(en)3]Cl3', 'C6H5-CHO', 'A-B=C#D', 'A\\bond{-}B\\bond{=}C\\bond{#}D', 'A\\bond{~}B\\bond{~-}C', 'A\\bond{...}B\\bond{....}C', 'A\\bond{->}B\\bond{<-}C', 'KCr(SO4)2*12H2O', 'KCr(SO4)2.12H2O', 'KCr(SO4)2 * 12 H2O',
+      'Fe^{VI}O_4^{2-}', 'SO4^2- + Ba^2+ -> BaSO4 v', 'A v B (v) -> B ^ B (^)', 'NO^*', '1s^2-N', 'n-Pr', 'iPr', '\\ca Fe', 'A, B, C; F', '{and others}', 'Zn^2+ <=>[+ 2OH-][+ 2H+] $\\underset{\\text{amphoteres Hydroxid}}{\\ce{Zn(OH)2 v}}$ <=>[+ 2OH-][+ 2H+] $\\underset{\\text{Hydroxozikat}}{\\ce{[Zn(OH)4]^2-}}$',
+      'NO3-', 'NH4+ + OH- -> NH3 + H2O', 'Ag+ + Cl- -> AgCl v', '2Na + Cl2 -> 2NaCl', 'Na+Cl-', 'CH3COO-', 'CH3COO- + H2O <=> CH3COOH + OH-', 'CH3-CH2-OH', 'HO-CH2-CH2-OH', 'CH2=CH-CH3', 'H-C#C-H', 'O2-', 'S2-', 'I3-', 'Na2+', 'H2+', 'N2+', 'He2+', 'Hg2^2+', 'Hg2Cl2', 'R-NH2', 'R\'OH', 'sp^3', 'sp^3d^2', '1s', '2p_x', 'U-235', 'C-14',
+      'H2SO4 + 2NaOH -> Na2SO4 + 2H2O', 'Fe^3+ + SCN- <=> FeSCN^2+', '4Fe + 3O2 -> 2Fe2O3', 'HCl(aq) + NaOH(aq) -> NaCl(aq) + H2O(l)', '2 e-', 'e- + H+', 'C12H22O11', 'C4H10+', '[Cu(H2O)6]^2+', '[Fe(CN)6]^4-', 'CaCO3 ->[\\Delta] CaO + CO2 ^', 'Cu^2+|Cu', 'Fe^3+/Fe^2+', '^14_6C', '^{131}_{53}I -> ^{131}_{54}Xe + ^{0}_{-1}e', 'H3N^+-CH2-COO^-',
+      '(-CH2-CH2-)_n', '\\text{Fe}^{2+}', 'A + B ->[k_1] C', 'A ->T[heat] B', 'A ->C[H2O] B', 'A ->[25 °C, 1 atm] B', 'A + B', 'A = B', 'pH = 7', '\\Delta H', 'Li+ + e- -> Li', '2H+ + 2e- -> H2', 'CuSO4.5H2O', 'CuSO4 * 5H2O']
+    const inLists = [...good, ...equations.map(({ tex }) => tex)].flatMap((each) => [...each.matchAll(/\\ce\{((?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*)\}/g)].map(([, words]) => words!))
+    expect(list.length + inLists.length).toBeGreaterThan(150)
+    for (const words of [...list, ...inLists]) {
+      let read = ''
+      const warnings: string[] = []
+      chemistry('\\ce', words, (all) => (read = all), (warning) => warnings.push(warning))
+      const isSame = read === words || placesOf((await render(`\\ce{${read}}`)).html) === placesOf((await render(`\\ce{${words}}`)).html)
+      expect({ words, read: isSame ? words : read, warnings }).toEqual({ words, read: words, warnings: [] })
+    }
+  })
+
+  test('a long source of chemistry takes no more than its length', async () => {
+    const { chemistry } = await import('../src/chemistry.ts')
+    for (const name of ['\\ce', '\\pu']) for (const part of ['+', '-', '1', '1s', '1s2', '1s^2', '^', '_', '(', ')', '[', ']', '{}', 'H', 'H+', 'H-', 'OH-', '(a', '(aq)', '(aq,', '$', '$x$', ' ', '->', '-->', '->[', '->[a]', '<', '=', '.', '1.', '1,', '1,111', '1 111', ' 111', '1n', '1n+', '1e', '1e-', 'a', '\\a', '\\', '/', '+(', '+[', 'Fe3+', 'SO42-', '^{', '\'', '~', '±', '1.111 ', 'C', 'C1', 'COO', 'Al(OH)4', '²', '₂', 'NH3', '-)', '+-']) {
+      const words = part.repeat(Math.floor(2000 / part.length))
+      const begin = performance.now()
+      try { chemistry(name, words, (all) => all, () => {}) } catch (error) { if (!(error as { mistake?: string }).mistake) throw error }
+      expect({ name, part, isFast: performance.now() - begin < 50 }).toEqual({ name, part, isFast: true })
+    }
+  })
+
   // Units and chemistry, by hand. A reader must see each sign, at its place.
   for (const [source, places] of [
-    [tex`\pu{1,234.5 kg}`, '1,234.5kg'], [tex`\pu{12,345.6 kg}`, '12,345.6kg'], [tex`\pu{1,000,000 Pa}`, '1,000,000Pa'], [tex`\pu{1 000 000 Pa}`, '1000000Pa'], [tex`\pu{1,234 kg}`, '1,234kg'], [tex`\pu{0,5 L}`, '0,5L'], [tex`\pu{1,234.5e3 J}`, '1,234.5⋅power(10, 3)J'],
+    [tex`\pu{1,234.5 kg}`, '1,234.5kg'], [tex`\pu{12,345.6 kg}`, '12,345.6kg'], [tex`\pu{1,000,000 Pa}`, '1,000,000Pa'], [tex`\pu{1 000 000 Pa}`, '1000000Pa'], [tex`\pu{1,234 kg}`, '1,234kg'], [tex`\pu{1.602 176 634e-19 C}`, '1.602176634⋅power(10, −19)C'], [tex`\pu{6.022 140 76e23 mol-1}`, '6.02214076⋅power(10, 23)mopower(l, −1)'], [tex`\pu{≈5 kg}`, '≈5kg'], [tex`\pu{~5 kg}`, '∼5kg'], [tex`\pu{8.314 J K-1 mol-1}`, '8.314Jpower(K, −1)mopower(l, −1)'], [tex`\pu{5.67e-8 W m-2 K-4}`, '5.67⋅power(10, −8)Wpower(m, −2)power(K, −4)'], [tex`\pu{0,5 L}`, '0,5L'], [tex`\pu{1,234.5e3 J}`, '1,234.5⋅power(10, 3)J'],
     [tex`\ce{1,234.5 H2O}`, '1,234.5Hindex(, 2)O'], [tex`\pu{1.5e3 J}`, '1.5⋅power(10, 3)J'], [tex`\pu{1.5 e-3 J}`, '1.5⋅power(10, −3)J'], [tex`\pu{10^-3 m}`, 'power(10, −3)m'], [tex`\pu{1.0 x 10-3 m}`, '1.0×power(10, −3)m'], [tex`\pu{5--10 kg}`, '5−10kg'], [tex`\pu{5±1 V}`, '5±1V'], [tex`\pu{5 ± 1 V}`, '5±1V'],
     [tex`\pu{25 °C}`, '25power(, ∘)C'], [tex`\pu{9.8 m/s^2}`, '9.8m/power(s, 2)'], [tex`\pu{m s^-1}`, 'mpower(s, −1)'], [tex`\pu{8.314 J//mol K}`, '8.314frac(J, molK)'],
     [tex`\ce{SO4^-2}`, 'SOindex(, 4)power(, −2)'], [tex`\ce{SO4-2}`, 'SOindex(, 4)power(, −2)'], [tex`\ce{Ca+2}`, 'Capower(, +2)'], [tex`\ce{Mg+2(aq) + 2OH-}`, 'Mgpower(, +2)(aq)+2OHpower(, −)'], [tex`\ce{Ca2+}`, 'Capower(, 2+)'], [tex`\ce{Fe3+(aq)}`, 'Fepower(, 3+)(aq)'], [tex`\ce{[Fe(CN)6]4-}`, '[Fe(CN)index(, 6)]power(, 4−)'],
@@ -466,6 +582,11 @@ test.describe('on a server', () => {
 
   test('a number of a unit that we cannot read has a message', async () => {
     for (const source of [tex`\pu{1/2 kg}`, tex`\pu{12:30 h}`, tex`\pu{\$5}`]) expect(await message(source)).toBe(tex`It has a number that \pu does not know. Write the number before it.`)
+  })
+
+  test('a formula in a unit has a message', async () => {
+    for (const source of [tex`\pu{5.0 g H2O}`, tex`\pu{2 mol H2}`, tex`\pu{5 g CO2/km}`, tex`\pu{3 mol Al(OH)3}`]) expect(await message(source)).toBe(tex`It has a formula in \pu. Write \pu{5.0 g} \ce{H2O}.`)
+    for (const source of [tex`\pu{5 N m2 C-2}`, tex`\pu{5 MPa2}`, tex`\pu{5 V2}`, tex`\pu{5.0 g} \ce{H2O}`]) await html(source)
   })
 
   test('units with a space between them stay apart', async () => {
@@ -546,9 +667,9 @@ test.describe('on a server', () => {
 
   test('a % that hides words gives a warning', async () => {
     const hides = 'has a "%" that hides the rest of its line. Write \\% for a per cent sign.'
-    for (const source of ['a % words\n+ b', '% words\na', 'P = 5 % words', tex`a \tag{1} % words`]) expect({ source, warnings: (await render(source)).warnings }).toEqual({ source, warnings: [hides] })
-    // Directly after a digit it is a per cent sign that has lost its backslash.
-    for (const source of ['P = 50% - 3', '5% + 3', tex`95% CI: \bar{x}`, tex`\text{50% off` + '\n}', 'x = 50%', 'x = 50% \n', tex`\ce{NaCl 5%}`]) expect(await message(source)).toBe(`It ${hides}`)
+    for (const source of ['% words\na', '  % words\na', 'a\n% words\n+ b']) expect({ source, warnings: (await render(source)).warnings }).toEqual({ source, warnings: [hides] })
+    // After maths on its line it is a per cent sign that has lost its backslash.
+    for (const source of ['a % words\n+ b', 'P = 5 % words', '5 % + 3', 'x% of 80', tex`a \tag{1} % words`, 'P = 50% - 3', '5% + 3', tex`95% CI: \bar{x}`, tex`\text{50% off` + '\n}', 'x = 50%', 'x = 50% \n', tex`\ce{NaCl 5%}`]) expect(await message(source)).toBe(`It ${hides}`)
     for (const source of [tex`P = 50\% - 3`, 'a %\n + b', 'a_1%\n + b', 'a %', tex`\verb|50% a|`]) await html(source)
   })
 

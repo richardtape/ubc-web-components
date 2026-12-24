@@ -13,7 +13,7 @@ import { make, read } from './temml.ts'
 
 /** What Temml makes. A text has only `text`. */
 type Node = { type?: string; children?: Node[]; attributes?: Record<string, string>; classes?: string[]; style?: Record<string, unknown>; text?: string; href?: string; toMarkup(): string }
-type Reader = Tokens & { macros: { builtins: Record<string, (reader: { consumeArgs(): object[][] }) => string>; set(name: string, value: string): void } }
+type Reader = Tokens & { mode: string; macros: { builtins: Record<string, (reader: { consumeArgs(): object[][] }) => string>; set(name: string, value: string): void } }
 
 // ---- Before Temml
 
@@ -41,8 +41,8 @@ function prepare(all: string): { own: string; number: string; hasHidden: boolean
     if (comment) {
       const isHiding = !!comment.slice(1).trim()
       if (isHiding) hasHidden = true
-      // `50%` has lost its backslash. A line of maths can end in a bare one, but not the last line.
-      if (/\d/.test(source[at - 1] ?? '') && (isHiding || !source.slice(at + all.length).trim())) mistake = `it ${hides}`
+      // `x% of 80` has lost its backslash. Only at the start of a line are the words a comment. A line of maths can end in a bare one, but not after the last digit.
+      if (isHiding ? source.slice(source.lastIndexOf('\n', at) + 1, at).trim() : /\d/.test(source[at - 1] ?? '') && !source.slice(at + all.length).trim()) mistake = `it ${hides}`
     }
     if (tag !== undefined && ++tags > 1) mistake = 'one equation has one number'
     if (at >= end) return all
@@ -61,6 +61,8 @@ function prepare(all: string): { own: string; number: string; hasHidden: boolean
     end = at
     return `\0${after[1]?.replace(/\*?\}/, '*}') ?? ''}\0`
   }).replace(/\0([^]*?)\0[^]*/, '$1')
+    // The other line over a letter
+    .replaceAll('\u0305', '\u0304')
     // Temml loses the prime of `f'²`.
     .replace(/'([⁰¹²³⁴-⁹⁺⁻ⁿ]+)/g, (_, power: string) => `'^{${power.normalize('NFKD')}}`)
   // The space of `\ ` is maths. The end of a source can have lost it.
@@ -101,11 +103,16 @@ function checkSigns(all: Part[]): void {
   for (let i = 0; i <= all.length; i++) {
     const part = all[i]
     const { base, sup, sub } = part ?? {}
-    // `x^10` is x¹0 in LaTeX, and `e^-x` is e⁻x. Nobody means that. `e^-` before a space or a sign is an electron.
+    // `x^10` is x¹0 in LaTeX, `e^-x` is e⁻x, and `e^(x)` has only a bracket up. Nobody means that. `e^-` before a space, a sign or
+    // most commands is an electron. In `1s^22s^2`, the second 2 begins a shell.
     for (const [mark, script] of [['^', sup], ['_', sub]] as const) {
       const sign = script?.type === 'ordgroup' && !script.loc ? (script.body as Part[]).at(-1) : script // after a prime
-      const more = sign?.loc && (isDigit(sign) ? /^\d+/ : /^[-−]$/.test(sign.text ?? '') ? /^(?:\d+|[a-zA-Z]|\\[a-zA-Z]+)/ : null)?.exec(sign.loc.lexer.input.slice(sign.loc.end))
-      if (more) throw new Wrong(`more than one sign after ${mark} needs braces: write x${mark}{${sign.text}${more[0]}}`)
+      const { text = '', loc } = sign ?? {}
+      const after = loc?.lexer.input.slice(loc.end) ?? ''
+      if (loc && /^[([]$/.test(text)) throw new Wrong(`a bracket after ${mark} needs braces: write e${mark}{(…)} or e${mark}{…}`)
+      const isShell = isDigit(sign) && /^[spdf]$/.test(base?.text ?? '') && isDigit(all[i - 1]) && /^\d[spdf](?![a-zA-Z])/.test(after)
+      const more = isShell ? null : (isDigit(sign) ? /^\d+/ : /^[-−–]$/.test(text) ? /^(?:\d+|[a-zA-Z]|\\(?:lambda|alpha|beta|omega|Delta|[dt]?frac|sqrt)(?![a-zA-Z]))/ : text === '+' && isDigit(base) ? /^\d+/ : null)?.exec(after)
+      if (loc && more) throw new Wrong(`more than one sign after ${mark} needs braces: write x${mark}{${text.replace('–', '-')}${more[0]}}${isDigit(sign) ? `, or x${mark}${text} ${more[0]} with a space` : ''}`)
     }
     // In the physics package, `\div` is a divergence.
     if (part?.text === '\\div' && part.family === 'open') throw new Wrong('a \\div needs something before it. For a divergence, write \\nabla\\cdot')
@@ -151,6 +158,11 @@ function commands(warnings: Set<string>): Record<string, unknown> {
     '\\label': (reader: Reader) => { reader.consumeArgs(1); return '' },
     // It hides the next command from this list.
     '\\noexpand': '',
+    // `√25` has no line, so nobody knows where the root ends.
+    '√': ({ mode }: Reader) => {
+      if (mode === 'math') throw new Wrong('a √ does not say where it ends. Write \\sqrt{…}')
+      return { tokens: [{ text: '√', noexpand: true }], numArgs: 0 }
+    },
   }
   // With a command of its own, a short source can grow without an end. Only the space between rows can change.
   for (const name of ['\\def', '\\gdef', '\\edef', '\\xdef', '\\let', '\\futurelet', '\\global', '\\long', '\\newcommand', '\\renewcommand', '\\providecommand'])
