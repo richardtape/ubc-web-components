@@ -187,7 +187,7 @@
 <li>No chemist has looked at the drawings yet.</li>
 <li>No person has tried them with a real screen reader yet, and nobody has seen them on a real projector.</li>
 <li>A SMILES has at most 300 characters, and a molecule at most 150 atoms.</li>
-<li>In a cell of a table, a wide molecule needs a box that scrolls around the table. <a href="ubc-table.html">ubc-table</a> has one.</li>
+<li>In a cell of a table, a wide molecule needs a box that scrolls around the table. <a href="ubc-table.html">ubc-table</a> has one. A long molecule in a CSS grid needs columns of <code>minmax(0, 1fr)</code>, because <code>1fr</code> alone grows with it.</li>
 <li>It does not draw reactions, a circle in benzene, or groups written as CH<sub>3</sub>.</li>
 <li>It does not know a name. <code>aspirin</code> in place of SMILES is a mistake.</li>
 <li>Without <code>await</code>, the page shows <code>[object Promise]</code>. When you escape the result, the page shows HTML as text.</li>
