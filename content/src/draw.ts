@@ -100,7 +100,7 @@ const equation = (number: string, html: string) =>
 
 function assemble(kind: Kind, drawing: Drawing, options: Options, number: string): { html: string; warnings: string[] } {
   const warnings = [...(drawing.warnings ?? [])]
-  const describe = clean(options.describe ?? drawing.describe, longestWords)
+  const describe = clean(options.describe, longestWords) || clean(drawing.describe, longestWords)
   if (kind === 'formula') {
     // The MathML is the content, so there is no name. It has only spans, because it can stand in a paragraph.
     const html = options.block ? equation(number, span('ubc-scroll', span('ubc-line', drawing.html))) : drawing.html

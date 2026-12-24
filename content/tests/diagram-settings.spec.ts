@@ -63,6 +63,24 @@ test.describe('on a server', () => {
     expect((await draw('diagram', '!named')).html).toContain('<div class="ubc-diagram-all"><p class="ubc-caption">From &lt;b&gt;the source&lt;/b&gt;</p>')
   })
 
+  test('an empty name or description takes the one of the source, on each way, and a written one wins', async () => {
+    const own = all('<p class="ubc-caption">From &lt;b&gt;the source&lt;/b&gt;</p>', '<div class="ubc-scroll"><div class="ubc-drawing" role="img" aria-label="From &lt;b&gt;the source&lt;/b&gt;"><span>a</span></div></div>', '<div class="ubc-side"><p class="ubc-describe">Words in the source</p>')
+    const start = own.slice(0, -'</div>'.length)
+    for (const nothing of ['', ' ', null, undefined]) {
+      const options = { name: nothing, describe: nothing } as never
+      expect((await draw('diagram', '!named', options)).html.startsWith(start)).toBe(true)
+      expect(await diagram('!named', options)).toContain(`<ubc-diagram>${start}`)
+    }
+    expect(await drawIn('<ubc-diagram>!named</ubc-diagram>')).toContain(start)
+    expect(await drawIn('<ubc-diagram name="" describe="">!named</ubc-diagram>')).toContain(start)
+    expect((await draw('diagram', '!named', { describe: '', brief: true })).html).toContain(voice('Words in the source'))
+    const mine = await drawIn('<ubc-diagram name="Mine" describe="My words">!named</ubc-diagram>')
+    expect(mine).toContain('<p class="ubc-caption">Mine</p>')
+    expect(mine).toContain('<p class="ubc-describe">My words</p>')
+    expect(mine).not.toContain('the source<')
+    expect(said).toEqual([])
+  })
+
   test('maths and molecules have the same HTML as before', async () => {
     const more = { describe: 'd', wordsFirst: true, caption: true, direction: 'up', current: 'A' } as const
     expect((await draw('molecule', 'C', { name: 'n', ...more })).html).toMatch(/^<div class="ubc-scroll"><div class="ubc-drawing" role="img" aria-label="n"><svg .*<\/svg><\/div><\/div><p class="ubc-describe">d<\/p><details class="ubc-words"><summary>/)
@@ -178,6 +196,15 @@ for (const [settings, options] of [['', {}], ['words-first caption="false" descr
     await expect(page.locator('ubc-diagram svg').first()).toBeAttached()
     expect(await inside(page)).toBe(await asBrowser(page, (await draw('diagram', '!fixed', { ...named, ...options })).html))
   })
+
+test('the element takes the name and the description of the source, and an attribute wins', async ({ page }) => {
+  await open(page, '<ubc-diagram>!named</ubc-diagram>')
+  await expect(page.locator('.ubc-describe')).toHaveText('Words in the source')
+  await expect(page.locator('.ubc-caption')).toHaveText('From <b>the source</b>')
+  await element(page).evaluate((each: Drawn) => { each.name = 'Mine'; each.describe = 'My words' })
+  await expect(page.locator('.ubc-describe')).toHaveText('My words')
+  await expect(page.locator('.ubc-caption')).toHaveText('Mine')
+})
 
 test('look and fit draw nothing again, and send ubc-refit', async ({ page }) => {
   const { said } = await open(page, one())
