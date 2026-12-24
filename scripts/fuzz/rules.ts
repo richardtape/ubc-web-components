@@ -485,8 +485,8 @@ export function check(parts: (Tree | string)[], { text, options, key: ours, arri
       if (tag !== 'code' && [...words].length > 81 && !noSpaces.test(words) && /[^\s!-~]{81}/u.test(words.replaceAll('\u200b', ' ').replace(everyFormat, '').replace(everyAccent, ''))) stop('word', `a word of more than 80 letters in <${tag}>: ${show(words)}`)
       if (tall.test(words.replace(everyFormat, ''))) stop('accents', `more than eight accents on one letter in <${tag}>`)
       const lines = words.split('\n')
-      // Only a fence loses its empty lines, and not maths between $$ and $$.
-      if (tag !== 'code' && !(tag === 'ubc-formula' && /\$\$|\\\[/.test(plain)) && [lines[0], lines.at(-1)].some((line) => noInk.test(line!))) stop('gap', `<${tag}> starts or ends with an empty line: ${show(words)}`)
+      // Only a fence loses its empty lines, and not maths with signs of its own.
+      if (tag !== 'code' && !(tag === 'ubc-formula' && /\$|\\[[(]/.test(plain)) && [lines[0], lines.at(-1)].some((line) => noInk.test(line!))) stop('gap', `<${tag}> starts or ends with an empty line: ${show(words)}`)
     }
     if (tag === 'tr' && kids.length > 30) stop('long', `a table has ${kids.length} columns`)
     const levels = place.levels + (/^(?:ul|ol|blockquote)$/.test(tag) ? 1 : 0)
