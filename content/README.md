@@ -41,6 +41,11 @@ Each kind has four places. Change only the ones of your kind.
 - `notAllowed` knows a short list of tags, attributes and classes. The section below says which. If your library needs one more, add it with a reason and a test, and tell the reviewer. Never add a tag that can hold HTML, ask for a file, run or move.
 - Maths has only parts that can stand in a paragraph: no `<div>`, `<p>` or `<pre>`.
 
+## What a page must do
+
+- **Load `content.css`. It is not optional.** A drawing of the server has no other styles. Without them, nothing cuts what a drawing paints outside its box, and the words for a screen reader stand on the page.
+- **Never put a molecule or a diagram in a `<p>`.** The browser ends the `<p>` before the `<div>` of the drawing. Then the drawing stands outside the element, and its styles do not reach it. Use a `<div>`, a `<figure>` or an `<li>`. Maths can stand in a `<p>`.
+
 ## What `notAllowed` accepts
 
 There are two walls. The styles cut everything that a drawing paints outside its own box. `src/safe.ts` holds lists of what is allowed. Everything else is a fault, and then the reader sees the source. So change what your library writes, before you return it. The lists are short on purpose. Ask for a name that you need, with a reason and a test.
@@ -60,7 +65,7 @@ There are two walls. The styles cut everything that a drawing paints outside its
 - Other attributes: the place, the size and the paint of a shape. The list is `ofSvg`.
 - `width` and `height` of `svg` are numbers up to 20,000, or `100%`. The drawing is at most 20,000 px tall.
 - A `marker` stands in a `defs` directly in the `svg`. `marker-start`, `marker-mid` and `marker-end` stand on `path`, `line` and `polyline`, not on a group, and not in a marker. The length of all markers times their uses is at most a million characters.
-- One number in `x`, `y`, `dx` and `dy`. Numbers have at most five digits before the point. Dashes and gaps together are at least 1 long.
+- One number in `x`, `y`, `dx` and `dy`. Numbers have at most five digits before the point. `stroke-dasharray` has only plain numbers, together at least 1, and not on `text` or in a marker. Very long lines with short dashes are refused. At most 200 groups have `opacity`.
 
 | Not allowed | Write in its place |
 |---|---|
@@ -74,7 +79,7 @@ There are two walls. The styles cut everything that a drawing paints outside its
 | `oklch()` | A named value, `color-mix()` or a hex colour |
 | `<table>` in the words | A list |
 
-**MathML**: the tags and attributes that Temml writes, as `math`, `ofMath` and the limits below them say. `mi`, `mo`, `mn`, `ms` and `mtext` hold only words. `mathsize` is in `em` or `%`.
+**MathML**: `math` has one child, `semantics`, and all maths stands in it. Neither has a `mathsize`. The other rules: the tags and attributes that Temml writes, as `math`, `ofMath` and the limits below them say. `mi`, `mo`, `mn`, `ms` and `mtext` hold only words. `mathsize` is in `em` or `%`.
 
 **Limits:** 40 tags in each other, and 8 fractions and roots with an index in each other. A drawing is at most a million characters, and a value 20,000.
 
