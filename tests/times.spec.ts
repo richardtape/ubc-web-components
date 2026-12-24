@@ -199,6 +199,28 @@ test.describe('layout="days"', () => {
       await expect(input(page, '10:15')).toBeFocused()
     })
 
+  test('Send opens a day when only choices that nobody can make are in sight', async ({ page }) => {
+    const right = async (value: string, name: string) => {
+      await page.getByRole('button', { name: 'Send' }).click()
+      await expect(input(page, value)).toBeFocused()
+      await expect(page.locator('.ubc-error')).toBeVisible()
+      await expect(line(page, name)).toHaveAttribute('aria-expanded', 'true')
+    }
+    // All times of the open day go.
+    await put(page, choice('layout="days" required'))
+    await page.evaluate(() => {
+      Object.assign(document.querySelector('ubc-choice')!, { unavailable: ['10:15', '10:30'].map((value) => ({ value, why: 'Taken.' })) })
+    })
+    await settle(page)
+    await expect(input(page, '10:15')).toBeDisabled()
+    await right('11:00', 'Tuesday')
+    // A day has only disabled times from the start, so it is always open. The person closes the other one.
+    await put(page, choice('layout="days" required', day('Sunday', time('9:00', 'disabled')) + week))
+    await line(page, 'Monday').click()
+    expect(await opened(page)).toEqual([])
+    await right('10:15', 'Monday')
+  })
+
   test('Send opens the day of the wrong choice, also when it is in a group inside that day', async ({ page }) => {
     const inner = `<fieldset><legend>Morning</legend>${time('11:00', '', 'checkbox')}</fieldset>`
     await put(page, choice('layout="days" kind="many" max="1"', day('Monday', time('10:15', '', 'checkbox')) + day('Tuesday', inner)))
@@ -406,16 +428,13 @@ test.describe('max', () => {
     expect(await heard(page)).toEqual(['Choose at most 2.', 'Choose at most 2.'])
   })
 
-  test('after Send, the choice that is one too many is in sight, also in a long list', async ({ page }) => {
-    const many = Array.from({ length: 30 }, (_, i) => time(`t${i}`, '', 'checkbox')).join('')
-    await put(page, choice('kind="many" max="1"', many))
-    await input(page, 't0').check()
-    await input(page, 't29').check()
+  test('after Send, the error is in sight, also when the first choice that a person can make is far down', async ({ page }) => {
+    const all = Array.from({ length: 20 }, (_, i) => time(`t${i}`, i < 12 ? 'disabled' : '')).join('')
+    await put(page, choice('required', all))
     await page.getByRole('button', { name: 'Send' }).click()
-    await expect(input(page, 't29')).toBeFocused()
+    await expect(input(page, 't12')).toBeFocused()
     await settle(page)
-    await expect(input(page, 't29')).toBeInViewport()
-    await expect(input(page, 't29')).toHaveAccessibleDescription('Choose at most 1.')
+    await expect(error(page)).toBeInViewport()
   })
 
   test('with none chosen, a required question still asks for one', async ({ page }) => {

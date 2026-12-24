@@ -129,13 +129,10 @@ export abstract class UbcAnswer extends UbcElement {
     if (this.focused !== control) return // a script checked the form, and the person is somewhere else
     this.scrollIntoView({ behavior: 'instant' })
     const cover = coverOf(this)
-    if (cover > 0) {
-      this.style.scrollMarginBlockStart = `calc(${cover}px + ${getComputedStyle(this).scrollMarginBlockStart})`
-      this.scrollIntoView({ behavior: 'instant' })
-      this.style.scrollMarginBlockStart = ''
-    }
-    // In a long list, the control with the focus matters more than the question. It has the error as its description.
-    if (control.getBoundingClientRect().top > innerHeight) control.scrollIntoView({ block: 'center', behavior: 'instant' })
+    if (cover <= 0) return
+    this.style.scrollMarginBlockStart = `calc(${cover}px + ${getComputedStyle(this).scrollMarginBlockStart})`
+    this.scrollIntoView({ behavior: 'instant' })
+    this.style.scrollMarginBlockStart = ''
   }
 
   /** Nothing changes the notes of another element, so an old error in a copy would stay for ever. */

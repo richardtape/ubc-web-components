@@ -154,9 +154,10 @@ export class UbcChoice extends UbcAnswer {
       event.preventDefault()
       next.focus()
     })
-    // The browser moves the focus to a wrong choice after this event, but only to one that a person can see.
+    // The browser moves the focus to a wrong choice after this event, but only to one that a person can see and choose.
+    // A disabled radio button of a required question is not valid either, so it does not count.
     this.addEventListener('invalid', ({ target }) => {
-      if ([target as HTMLInputElement, ...this.controls()].some((input) => !input.validity.valid && input.checkVisibility())) return
+      if ([target as HTMLInputElement, ...this.controls()].some((input) => input.matches(':enabled:invalid') && input.checkVisibility())) return
       this.refresh(target as Element)
     }, true)
   }
@@ -168,7 +169,8 @@ export class UbcChoice extends UbcAnswer {
 
   /**
    * The choices that are gone while the page is open. A choice that nobody chose is disabled and says why. A choice that
-   * the person chose stays, says why, and is announced once. Give the whole list each time. An empty list makes all of them free again.
+   * the person chose stays, says why, and is announced once. Write `why` as a whole sentence that ends with a full stop,
+   * because other words can come after it. Give the whole list each time. An empty list makes all of them free again.
    */
   get unavailable(): UnavailableChoice[] { return this.#unavailable.map((each) => ({ ...each })) }
   set unavailable(value: UnavailableChoice[]) {
@@ -285,7 +287,7 @@ export class UbcChoice extends UbcAnswer {
     const { focused } = this
     const inside = (day: Element) => inputs.filter((input) => day.contains(input))
     const groups = this.getAttribute('layout') === 'days' ? this.#groups : []
-    const days = groups.filter((day) => inside(day).some(isOpen) || day.querySelector('.ubc-open:focus'))
+    const days = groups.filter((day) => inside(day).some(isOpen) || (focused && focused === day.querySelector('.ubc-open')))
     for (const button of this.querySelectorAll('.ubc-open')) if (!days.includes(button.parentElement!)) button.remove()
 
     const marksOf = (day: Element) => [day, ...inside(day).map(keyOf)]
