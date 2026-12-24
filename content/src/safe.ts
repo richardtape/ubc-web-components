@@ -4,6 +4,8 @@
 // through `escape`. The second is `notAllowed`: it reads the finished HTML of a renderer, and `draw` shows the source when it finds
 // anything. After any change here, a reviewer who did not write it must try to break it.
 
+export { numberOf } from './settings.ts'
+
 export type Kind = 'formula' | 'molecule' | 'diagram'
 export const kinds: readonly Kind[] = ['formula', 'molecule', 'diagram']
 

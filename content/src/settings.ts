@@ -1,0 +1,31 @@
+// The settings of an equation. A server, draw.ts and content.js all read them here, so this file is small and imports nothing.
+
+/** Where an equation stands, and how large it is. */
+export type Look = 'lines' | 'textbook' | 'board'
+const looks: readonly string[] = ['lines', 'textbook', 'board'] satisfies Look[]
+
+const text = (value: unknown) => (typeof value === 'string' || Number.isFinite(value) ? String(value).trim() : '')
+
+/** Letters that nobody can see, or that a browser draws over the letter before: Arabic, Thai, Lao and Korean. */
+const odd = /[\p{Default_Ignorable_Code_Point}\u0e33\u0eb3\u1160-\u11ff\ufe70\ufe72\ufe74\ufe76\ufe78\ufe7a\ufe7c\ufe7e]/u
+
+/** The number of an equation, or '' for anything that is not one. A student or a model can write it, in a `\tag`. So it has only letters, digits, `.`, `-` and `′`. */
+export function numberOf(value: unknown): string {
+  const number = text(value)
+  return /^[\p{L}\p{N}][\p{L}\p{N}.\-′]{0,11}$/u.test(number) && !odd.test(number) ? number : ''
+}
+
+/** The `id` of the element with this number, and '' with no number. */
+export const idOf = (number: string | undefined): string => (number ? `equation-${number}` : '')
+
+/** The exact name of a look, or ''. The styles know only the exact name. */
+export function lookOf(value: unknown): Look | '' {
+  const name = text(value).toLowerCase()
+  return looks.includes(name) ? (name as Look) : ''
+}
+
+/** What the author should know about a look, or ''. */
+export const faultOfLook = (value: unknown, isBlock: boolean): string =>
+  !text(value) ? ''
+    : !isBlock ? 'has a look, but no block, so the look does nothing. Write block.'
+    : lookOf(value) ? '' : `has look="${text(value).slice(0, 40)}". Write lines, textbook or board.`

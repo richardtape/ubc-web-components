@@ -2,9 +2,10 @@
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { isOn, makeDraw, ownOf, type Draw, type Kind, type Options, type Renderer, type Result } from './draw.ts'
+import { faultOfLook, idOf, lookOf, numberOf, type Look } from './settings.ts'
 import { clean, escape, longestName, longestWords, partsOf, textOf, unescape } from './safe.ts'
 
-export type { Draw, Kind, Options, Result }
+export type { Draw, Kind, Look, Options, Result }
 
 /** The build writes the file of each renderer here. */
 declare const RENDERERS: Partial<Record<Kind, string>>
@@ -31,20 +32,24 @@ function warn(kind: Kind, warnings: string[]): void {
   }
 }
 
-async function element(kind: Kind, source: string, options: Options | undefined, names: (keyof Options)[]): Promise<string> {
+type Settings = Options & { look?: Look }
+async function element(kind: Kind, source: string, options: Settings | undefined, names: (keyof Settings)[]): Promise<string> {
   const own = ownOf(options)
-  const { html, warnings } = await draw(kind, source, own)
+  const { html, warnings, number } = await draw(kind, source, own)
+  const isBlock = isOn(own.block)
+  if (kind === 'formula') warnings.push(...[faultOfLook(own.look, isBlock)].filter(Boolean))
   warn(kind, warnings)
   const settings = names.map((name) => {
     if (name === 'block' || name === 'brief') return isOn(own[name]) ? ` ${name}=""` : ''
-    const words = clean(own[name], name === 'name' ? longestName : longestWords)
-    return words && ` ${name}="${escape(words)}"`
+    const words = name === 'number' ? isBlock && numberOf(own.number) : name === 'look' ? isBlock && lookOf(own.look)
+      : clean(own[name], name === 'name' ? longestName : longestWords)
+    return words ? ` ${name}="${escape(words)}"` : ''
   })
-  return `<ubc-${kind}${settings.join('')}>${html}</ubc-${kind}>`
+  return `<ubc-${kind}${settings.join('')}${number ? ` id="${escape(idOf(number))}"` : ''}>${html}</ubc-${kind}>`
 }
 
-/** Maths in LaTeX, as HTML. Put it in the page as it is. */
-export const formula = (source: string, options?: { block?: boolean; describe?: string }): Promise<string> => element('formula', source, options, ['block', 'describe'])
+/** Maths in LaTeX, as HTML. Put it in the page as it is. With `number: '2.2'`, a link to `#equation-2.2` finds it. Use each number once on a page. */
+export const formula = (source: string, options?: { block?: boolean; describe?: string; number?: string; look?: Look }): Promise<string> => element('formula', source, options, ['block', 'describe', 'number', 'look'])
 /** A molecule in SMILES, as HTML. Put it in the page as it is. */
 export const molecule = (source: string, options: { name: string; describe?: string; brief?: boolean }): Promise<string> => element('molecule', source, options, ['name', 'describe', 'brief'])
 /** A diagram in Mermaid, as HTML. Put it in the page as it is. */
@@ -56,7 +61,7 @@ const mostPartsInText = 20_000
 const elements = /<ubc-(formula|molecule|diagram)((?: [a-z-]+(?:="[^"<>]*")?)*)>([^<]*)<\/ubc-\1>/g
 
 /**
- * Draws each of our three elements in a text, and changes nothing else.
+ * Draws each of our three elements in a text, and changes nothing else. An equation with a number gets its `id`, and a look its exact name.
  * It takes the output of `markdownToHtml`. It is not a reader of any HTML: it also finds an element in a comment or a script.
  */
 export async function drawIn(html: string): Promise<string> {
@@ -64,6 +69,8 @@ export async function drawIn(html: string): Promise<string> {
   const done: string[] = []
   let at = 0
   let parts = 0
+  /** The places to link to that the text has already. An id is there once. */
+  const ids = new Set([...text.matchAll(/ id="(equation-[^"<>]*)"/g)].map(([, id = '']) => unescape(id)))
   for (const found of text.matchAll(elements)) {
     const [all, name, attributes = '', source = ''] = found
     if (!source.trim()) continue
@@ -73,12 +80,25 @@ export async function drawIn(html: string): Promise<string> {
       break
     }
     const settings = new Map([...attributes.matchAll(/ ([a-z-]+)(?:="([^"]*)")?/g)].map(([, each = '', value = '']) => [each, unescape(value)]))
-    const { html: drawing, warnings } = await draw(kind, unescape(source), {
-      name: settings.get('name') ?? '', describe: settings.get('describe') ?? '', brief: isOn(settings.get('brief') ?? false), block: isOn(settings.get('block') ?? false),
+    const isBlock = isOn(settings.get('block') ?? false)
+    const { html: drawing, warnings, number } = await draw(kind, unescape(source), {
+      name: settings.get('name') ?? '', describe: settings.get('describe') ?? '', brief: isOn(settings.get('brief') ?? false), block: isBlock, number: settings.get('number') ?? '',
     })
+    let written = attributes
+    if (kind === 'formula') {
+      const look = lookOf(settings.get('look'))
+      if (look) written = written.replace(/ look="[^"]*"/, ` look="${look}"`)
+      warnings.push(...[faultOfLook(settings.get('look'), isBlock)].filter(Boolean))
+      const id = idOf(number)
+      if (id && !settings.has('id')) {
+        if (ids.has(id)) warnings.push(`has the number ${number}, but id="${id}" is there already. So a link does not find this one.`)
+        else written += ` id="${escape(id)}"`
+        ids.add(id)
+      }
+    }
     warn(kind, warnings)
     parts += partsOf(drawing)
-    done.push(text.slice(at, found.index), `<ubc-${kind}${attributes}>`, drawing, `</ubc-${kind}>`)
+    done.push(text.slice(at, found.index), `<ubc-${kind}${written}>`, drawing, `</ubc-${kind}>`)
     at = found.index + all.length
   }
   return done.join('') + text.slice(at)

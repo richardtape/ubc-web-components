@@ -60,6 +60,21 @@ Each kind has four places. Change only the ones of your kind.
 
 A drawing in which nobody sees anything gives "There is nothing to draw."
 
+## The number and the look of an equation
+
+`src/settings.ts` has the rules for `number`, `look` and the `id`. `content.js` has it too, so it imports nothing.
+
+`draw` writes this around all maths with `block`. The styles of the looks need exactly this. With no number, `ubc-number` is not there. For wrong LaTeX, `ubc-problem` stands in the place of `ubc-scroll`.
+
+```html
+<span class="ubc-equation"><span class="ubc-number"><span class="ubc-word" lang="en">Equation </span>2.2</span><span class="ubc-scroll"><span class="ubc-line">MathML</span></span></span>
+```
+
+- The number is the attribute `number`, or the `number` that the renderer returns for a `\tag`. It can stand beside a `mistake` too. The attribute wins.
+- A number has at most 12 letters and digits, with `.`, `-` and `′` after the first one. Any other shows nothing, and warns.
+- `formula()`, `drawIn` and the element write `id="equation-2.2"`. An `id` of the author stays. The second equation with the same number gets none, and warns. `formula()` knows only its own equation, so there the element finds it.
+- `draw` does not know the look. Only the styles read it.
+
 ## The maths font
 
 `fonts/stix-two-math.woff2` is a cut copy of STIX Two Math. `fonts/README.md` has its licence and the command that made it. `content.css` declares it. On a page without `content.css`, `content.js` adds it when it first shows maths. A browser asks for the file only when maths uses it. Until it comes, the maths shows in the browser's own font, and then the element sends `ubc-refit` again.
