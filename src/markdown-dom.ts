@@ -1,6 +1,6 @@
 // Puts the tree of markdown.ts in a page, as nodes. Words are text nodes, and never HTML.
 import { longest, nothingYet, readBlocks, readEnd, specialFences, type ProseOptions, type Progress } from './markdown.ts'
-import { cut, ownOf, tidy, type Part } from './part.ts'
+import { cut, ownOf, tidy, withoutLastWord, type Part } from './part.ts'
 import { sourceParts } from './source-list.ts'
 
 /** These read their source once, when they come into the page. So new words make a new element. */
@@ -85,13 +85,16 @@ export class GrowingProse {
 
   add(words: string): void {
     const room = longest - this.#size
+    if (room < 0) return
     this.#size += words.length
     const all = this.#half + (words.length > room ? cut(words, Math.max(0, room)) : words)
     const size = all.length - (/[\r\ud800-\udbff]$/.test(all) ? 1 : 0)
     this.#text += tidy(all.slice(0, size))
     this.#half = all.slice(size)
-    // The other half of the last character is past the end.
-    if (this.#size > longest && this.#half !== '\r') this.#half = ''
+    if (this.#size <= longest) return
+    // This is the end of what we read. The other half of the last character is past it, and the last word is not whole.
+    this.#text = withoutLastWord(this.#text + (this.#half === '\r' ? '\n' : ''))
+    this.#half = ''
   }
 
   /** Brings the page up to date. With `open`, more words will come. */

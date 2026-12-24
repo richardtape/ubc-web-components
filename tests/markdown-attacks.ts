@@ -309,19 +309,19 @@ export function attackTests(load: (page: Page) => Promise<void>) {
         return (await page.screenshot({ clip: { x: 0, y: Math.max(0, box.y), width: 800, height: box.height } })).toString('base64')
       }
       expect(await shot(tower)).toBe(await shot('i'))
-      // A ring of 3 px that stands 3 px outside a link in the first line, and one in the last, are inside the box.
+      // A ring of 3 px that stands 3 px outside a link in the first line, and one in the last, are inside the clip, which is 8 px outside the box.
       const room = await page.evaluate(() => {
         document.querySelector('#place')!.innerHTML = '<ubc-prose><p><a href="#a">first</a></p><p><a href="#b">last</a></p></ubc-prose>'
         const box = document.querySelector('ubc-prose')!.getBoundingClientRect()
         const [first, last] = [...document.querySelectorAll('ubc-prose a')].map((each) => each.getBoundingClientRect())
-        return [first!.top - box.top, box.bottom - last!.bottom, getComputedStyle(document.querySelector('ubc-prose')!).overflowY]
+        return [first!.top - box.top + 8, box.bottom - last!.bottom + 8, getComputedStyle(document.querySelector('ubc-prose')!).clipPath]
       })
       expect(room[0]).toBeGreaterThanOrEqual(6)
       expect(room[1]).toBeGreaterThanOrEqual(6)
-      expect(room[2]).toBe('clip')
+      expect(room[2]).toMatch(/^inset\(-(8px|0.5rem) /)
       await page.unroute('http://ubc.test/**')
       await open(page, 'examples/prose/smallest.html', { script: false })
-      expect(await page.evaluate(() => getComputedStyle(document.querySelector('ubc-prose')!).overflowY)).toBe('clip')
+      expect(await page.evaluate(() => getComputedStyle(document.querySelector('ubc-prose')!).clipPath)).toMatch(/^inset\(-(8px|0.5rem) /)
     })
 
     test('3: no run of spaces, of any kind and across elements, makes a gap', () => {
@@ -415,19 +415,21 @@ export function attackTests(load: (page: Page) => Promise<void>) {
     test('6: a link to a path is a link only when it touches no word, dot, slash or other link', () => {
       const isLink = (text: string) => read(text).includes('<a ')
       for (const text of ['[evil.](/notes/x)[example/login](/notes/x)', '[evil](/notes/x).example/login', '[evil\ua4f8example/login](/notes/x)', '[evil\u200a.example/login](/notes/x)', '[localhost:3000/admin](/notes/x)', 'evil.[example](/notes/x)', 'evil[.example](/notes/x)', '**evil.**[example](/notes/x)', '[evil](/notes/x)**.example**',
-        '[evil](/notes/x)\u200a.example', '[evil](/notes/x)\u200b.example', '[evil](/notes/x)\u06d4example', '[evil](/notes/x)/login', '[localhost](/notes/x):3000', 'a[b](/notes)', '[b](/notes)a', '1[b](/notes)', '`evil.`[example](/notes/x)', 'evil.example[/notes/3](/notes/3)', '[evil](/notes/x)~~.~~example', '[a](/notes)\u05d0', '[evil\u0332.example](/notes)', '[/é](/notes)']) expect(isLink(text), text).toBe(false)
-      for (const text of ['See [the notes](/notes).', 'See [the notes](/notes): more', '([a](/notes))', '[a](/notes), [b](/notes)', '"[a](/notes)"', '[a](/notes)\nb', 'a\n[a](/notes).', '**[a](/notes)**.', '見[筆記](/notes)。', '見[筆記](/notes)を', '[a](/notes)[^a]', '[a](/notes)…', '[Dr. Lee](/notes)', '[1. Introduction](/notes)', '[10:45, room 3](/notes)']) expect(isLink(text), text).toBe(true)
+        '[evil](/notes/x)\u200a.example', '[evil](/notes/x)\u200b.example', '[evil](/notes/x)\u06d4example', '[localhost](/notes/x):3000', '`evil.`[example](/notes/x)', 'evil.example[/notes/3](/notes/3)', '[evil](/notes/x)~~.~~example', '[evil](/notes/x)-bank.example/login', '[evil](/notes/x)_x.example', 'localhost:[3000](/notes/x)', 'evil.example?[login](/notes/x)', 'evil-[bank](/notes/x)[.example](/notes)', 'x.[evil](/notes)', '(evil.[example](/notes)).', 'https:[//evil](/notes/x)', 'i\ufe7c.[example](/notes)', '[evil\u0332.example](/notes)', '[/é](/notes)']) expect(isLink(text), text).toBe(false)
+      for (const text of ['See [the notes](/notes).', 'See [the notes](/notes): more', '([a](/notes))', '[a](/notes), [b](/notes)', '"[a](/notes)"', '[a](/notes)\nb', 'a\n[a](/notes).', '**[a](/notes)**.', '見[筆記](/notes)。', '見[筆記](/notes)を', '[a](/notes)[^a]', '[a](/notes)…', '[Dr. Lee](/notes)', '[1. Introduction](/notes)', '[10:45, room 3](/notes)', 'the [note](/notes/1)s', 're-[read](/notes)', 'and/[or](/notes)', '[evil](/notes/x)/login', '1[b](/notes)', '[a](/notes)\u05d0', '[a](/notes),[b](/notes)', '見[筆記](/notes)。次は', '[筆記](/notes)を見る。次は', '[notes](/notes).pdf', 'Read [this](/notes)! Next.x']) expect(isLink(text), text).toBe(true)
       // Nothing is written after it, and what is no link shows its whole address.
       expect(read('[evil](/notes/x).example')).toBe('<p dir="ltr">evil (<bdi dir="ltr">/notes/x</bdi>).example</p>')
       // A link whose words are its own address has no site after it, so there the site comes back.
       expect(read('[https://ubc.ca](https://ubc.ca/x).evil.example/login')).toContain('</a> (<bdi>ubc.ca</bdi>).evil')
       expect(read('https://ubc.ca/x`.evil`')).toContain('</a> (<bdi>ubc.ca</bdi>)<code>')
+      for (const text of ['[https://ubc.ca](https://ubc.ca/x)-pay.example/login', 'evil-[ubc.ca](https://ubc.ca/x)', 'i\ufe7c[ubc.ca](https://ubc.ca/x)', '[ubc.ca](https://ubc.ca/x)[ubc.ca](https://ubc.ca/x)']) expect(read(text), text).toContain('</a> (<bdi>ubc.ca</bdi>)')
+      for (const text of ['See https://ubc.ca/x.', '(https://ubc.ca/x)', '“[ubc.ca](https://ubc.ca/x)”,', '[ubc.ca](https://ubc.ca/x)?']) expect(read(text), text).not.toContain('(<bdi>')
     })
 
     test('6: while it arrives, a link that can still touch something is no link yet', () => {
       const has = (text: string) => JSON.stringify(readBlocks(text, { links }, true)).includes('"a"')
-      for (const text of ['[evil](/notes/x)', '[evil](/notes/x).', '[evil](/notes/x)\u200a', '**[evil](/notes/x)', '[evil](/notes/x):']) expect(has(text), text).toBe(false)
-      for (const text of ['[evil](/notes/x) ', '[evil](/notes/x),', '[evil](/notes/x). ', '[evil](/notes/x)\nb']) expect(has(`${text}b`), text).toBe(true)
+      for (const text of ['[evil](/notes/x)', '[evil](/notes/x).', '[evil](/notes/x)\u200a', '**[evil](/notes/x)', '[evil](/notes/x):', '[evil](/notes/x)-', '[evil](/notes/x),']) expect(has(text), text).toBe(false)
+      for (const text of ['[evil](/notes/x) ', '[evil](/notes/x), ', '[evil](/notes/x). ', '[evil](/notes/x)\nb']) expect(has(`${text}b`), text).toBe(true)
     })
 
     test('7: smaller ways to speak in our list', async ({ page }) => {
@@ -501,12 +503,20 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       }))).toEqual([])
     })
 
-    test('9: a very long word can break, but not in code, and not in the middle of a letter', () => {
+    test('9: a very long word can break, and not in the middle of a letter', () => {
       const breaks = (text: string) => read(text).split('<wbr>').length - 1
       expect(breaks('عر'.repeat(500))).toBeGreaterThan(3)
       expect(breaks(`**${'عر'.repeat(80)}**${'عر'.repeat(80)}`)).toBeGreaterThan(0)
-      expect(breaks('\`' + 'عر'.repeat(500) + '\`')).toBe(0)
-      expect(breaks('```\n' + 'عر'.repeat(500) + '\n```')).toBe(0)
+      expect(breaks('\`' + 'عر'.repeat(500) + '\`')).toBeGreaterThan(3)
+      expect(breaks('```\n' + 'عر'.repeat(500) + '\n```')).toBeGreaterThan(3)
+      expect(breaks('a中'.repeat(500))).toBeGreaterThan(3)
+      expect(breaks('ACGT'.repeat(500))).toBe(0)
+      expect(breaks('ab\t'.repeat(500))).toBe(0)
+      // Maths and drawings hold one text. With such a word in them, nothing can be drawn, so they are code.
+      for (const text of [`$${'عر'.repeat(200)}$`, `$$${'عر'.repeat(200)}$$`, `\`\`\`math\n${'عر'.repeat(200)}\n\`\`\``, `\`\`\`mermaid x\n${'عر'.repeat(200)}\n\`\`\``]) {
+        expect(read(text)).not.toMatch(/<ubc-/)
+        expect(read(text)).toContain('<code>')
+      }
       expect(breaks('word '.repeat(500))).toBe(0)
       expect(breaks('ภาษาไทย'.repeat(25))).toBe(0)
       expect(breaks('漢字'.repeat(500))).toBe(0)
@@ -527,6 +537,143 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       await paint(page, `<ubc-prose>${read('| a |\n|---|\n| 1 |\n| 2 |\n| 3 |\n| 4 |')}</ubc-prose>${app}`)
       const colours = await page.evaluate(() => [...document.querySelectorAll('ubc-prose tbody tr, #app')].map((each) => getComputedStyle(each).backgroundColor !== 'rgba(0, 0, 0, 0)'))
       expect(colours).toEqual([false, true, false, true, true])
+    })
+  })
+
+  test.describe('check of round 2', () => {
+    const words = (html: string) => html.replace(/<[^>]*>/g, '').replace(/&quot;/g, '"').replace(/&amp;/g, '&')
+
+    test('spaces have their limit everywhere but in a fence', () => {
+      const gap = /[\s\u2800\u3164\u200b]{5,}/u
+      for (const space of ['\u00a0', '\u2003', '\u3164', '\u200b', '\t'])
+        for (const text of [`\\(.${space.repeat(900)}.\\)`, `$.${space.repeat(900)}.$`, `*\`x${space.repeat(9)}\`*`, `\`\`\`mermaid a${space.repeat(90)}b\nx\n\`\`\``, `[a${space.repeat(90)}b](/notes)`, `![a${space.repeat(90)}b](/x)`])
+          expect(gap.test(read(text)), `${JSON.stringify(space)} in ${text.slice(0, 4)}`).toBe(false)
+      const list = read('[^a]', { sources: [{ id: 'a', title: `a${'\u3000'.repeat(99)}b`, by: `a${'\u2003'.repeat(99)}b`, places: [{ page: `1${'\u00a0'.repeat(30)}2`, quote: `a${'\u2800 '.repeat(99)}b` }] }] })
+      expect(gap.test(words(list))).toBe(false)
+    })
+
+    test('accents are counted on, when what stood between them is left out', () => {
+      const pile = /[\p{M}\ufe7c]{9,}/u
+      const eight = '\u0301'.repeat(8)
+      for (const text of [`a${'\u00a0'.repeat(4)}${`${eight} `.repeat(50)}`, `a${'\u00a0'.repeat(4)}${`${eight}\u200b`.repeat(50)}`, `a${`${eight}\\\n`.repeat(9)}b`, `a${`${eight}\u{e0061}`.repeat(9)}`, `a${`${eight}\ufffc`.repeat(9)}`, `$a${'\u00a0'.repeat(4)}${`${eight} `.repeat(9)}b$`])
+        expect(pile.test(words(read(text).replaceAll('<br>', '|')).replace(/\u200b/g, '')), JSON.stringify(text.slice(0, 8))).toBe(false)
+    })
+
+    test('at the limit of parts, what belongs together is there whole or not at all', () => {
+      const cut = '<p class="ubc-too-long" lang="en">This text is too long to show whole.</p>'
+      for (const [end, whole] of [['[a](https://ubc.ca/x)', /<a [^>]*>a<\/a> \(<bdi>ubc\.ca<\/bdi>\)/], ['[^a]', /<ubc-cite source="a"><a [^>]*>1<\/a><\/ubc-cite>/], ['[a](https://evil.example/x)', /a \(<bdi dir="ltr">[^<]*<\/bdi>\)/], ['$x+y$', /<ubc-formula>x\+y<\/ubc-formula>/], ['[a *b* c](/notes)', /<a [^>]*>a <em>b<\/em> c<\/a>/], ['[a\u05d0b\u05d0b\u05d0](/notes)', /<a [^>]*>a\u05d0b\u05d0b\u05d0<\/a>/], ['[a](https://evil.example/\u05d0b\u05d0b)', /a \(<bdi dir="ltr">[^<]*\u05d0b\u05d0b<\/bdi>\)/]] as const)
+        for (let n = 4984; n < 5001; n++) {
+          const html = read(`${'*a* '.repeat(n)}${end} b *c* *d*`)
+          const text = html.split('<section')[0]!
+          const rest = text.slice(text.lastIndexOf('<em>a</em>') + 10).replace(cut, '')
+          expect(whole.test(rest) || !/<a |<ubc-|bdi|\($/.test(rest.replace('</p>', '').trimEnd()), `${end} after ${n}: ${rest}`).toBe(true)
+          // The list has a source only when its mark is in the text.
+          expect(html.includes('<li')).toBe(text.includes('<ubc-cite'))
+        }
+    })
+
+    test('at the limit of characters, an address that is cut is no link', async ({ page }) => {
+      const text = `${'word '.repeat(39_996)}https://ubc.ca/notes/3 more`
+      expect(text.indexOf(' more')).toBeGreaterThan(200_000)
+      expect(read(text)).not.toContain('<a ')
+      await load(page)
+      expect(await page.evaluate((text) => [[199_990, 5, 30], [200_000, 1], [200_001], [70_000]].flatMap((sizes) => {
+        const place = document.createElement('div')
+        const prose = new reader.GrowingProse(place, { links: ['https://ubc.ca'] })
+        const seen: string[] = []
+        for (let at = 0, n = 0; at < text.length; n++) { const size = sizes[n % sizes.length]!; prose.add(text.slice(at, at + size)); at += size; prose.draw(true) }
+        prose.draw(false)
+        const whole = document.createElement('div')
+        whole.append(reader.fromServer(text, { links: ['https://ubc.ca'] }))
+        whole.normalize()
+        return whole.isEqualNode(place) ? seen : [sizes.join()]
+      }), text)).toEqual([])
+    })
+
+    test('a turn of direction counts for more when a line has many, and lines of code with a note in Arabic are whole', () => {
+      const cut = 'ubc-too-long'
+      expect(read('\u05d01a('.repeat(1200))).toContain(cut)
+      expect(read(`\`\`\`\n${'\u05d01a('.repeat(1200)}\n\`\`\``)).toContain(cut)
+      expect(read(`\`\`\`js\n${'const total = a + b // المجموع 12 x\n'.repeat(400)}\`\`\``)).not.toContain(cut)
+      expect(read('العربية 12 و Python و 14.\n\n'.repeat(500))).not.toContain(cut)
+      expect(read('عر'.repeat(5000))).not.toContain(cut)
+    })
+
+    test('copying code with a very long word gives the same words', async ({ page }) => {
+      await load(page)
+      const long = 'عر'.repeat(300)
+      expect(await page.evaluate((html) => {
+        document.querySelector('#place')!.innerHTML = html
+        return ['p', 'p code', 'pre'].map((each) => { getSelection()!.selectAllChildren(document.querySelector(`#place ${each}`)!); return String(getSelection()).trim() })
+      }, read(`${long}\n\n\`${long}\`\n\n\`\`\`\n${long}\n\`\`\``).replace('</p><p', '</p>\n<p'))).toEqual([long, long, long].map((each) => each))
+    })
+
+    test('long words that arrive are quick, also in code', async ({ page }) => {
+      test.setTimeout(120_000)
+      await load(page)
+      const slow = await page.evaluate(async () => {
+        const sheet = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/ui/theme.css' })
+        await new Promise((done) => { sheet.onload = done; document.head.append(sheet) })
+        const slow: string[] = []
+        for (const unit of ['க்ஷ', 'عر', '\u05d01a(', 'a中', 'aกα中я😀க', '😀'])
+          for (const [before, after] of [['', ''], ['`', '`'], ['```\n', '\n```'], ['$', '$'], ['```math\n', '\n```']]) {
+            const text = before + unit.repeat(3000 / unit.length) + after
+            const place = document.querySelector<HTMLElement>('#place')!
+            place.replaceChildren()
+            const prose = new reader.GrowingProse(place, {})
+            const start = performance.now()
+            for (let i = 0; i < text.length; i += 50) { prose.add(text.slice(i, i + 50)); prose.draw(true); void place.offsetHeight }
+            if (performance.now() - start > 1000) slow.push(`${before}${unit}: ${Math.round(performance.now() - start)} ms`)
+          }
+        return slow
+      })
+      expect(slow).toEqual([])
+    })
+
+    test('the clip takes no press from what stands beside it, and is there for a text higher than the window', async ({ page }) => {
+      await load(page)
+      const html = (middle: string) => `<button id="above">Above</button><ubc-prose>${middle}</ubc-prose><button id="below">Below</button>`
+      const found = await page.evaluate(async (html) => {
+        const sheet = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/ui/theme.css' })
+        await new Promise((done) => { sheet.onload = done; document.head.append(sheet) })
+        document.querySelector('#place')!.innerHTML = html
+        for (const each of document.querySelectorAll('button')) each.style.display = 'block'
+        return ['above', 'below'].flatMap((id) => {
+          const box = document.getElementById(id)!.getBoundingClientRect()
+          return [box.top + 1, box.bottom - 1].map((y) => document.elementFromPoint(box.left + 20, y)?.id)
+        })
+      }, html('<p>i</p>'))
+      expect(found).toEqual(['above', 'above', 'below', 'below'])
+      const seen = await page.evaluate((html) => {
+        document.querySelector('#place')!.innerHTML = html
+        const all = [...document.querySelectorAll('ubc-prose p')]
+        return [0, 150, 299].map((n) => { all[n]!.scrollIntoView({ block: 'center' }); const box = all[n]!.getBoundingClientRect(); return document.elementFromPoint(box.left + 5, box.top + box.height / 2) === all[n] })
+      }, html('<p>line</p>'.repeat(300)))
+      expect(seen).toEqual([true, true, true])
+    })
+
+    test('a title and a quotation from right to left stand on the right in our list', async ({ page }) => {
+      await load(page)
+      const found = await page.evaluate(async (html) => {
+        const sheet = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/ui/theme.css' })
+        await new Promise((done) => { sheet.onload = done; document.head.append(sheet) })
+        document.querySelector('#place')!.innerHTML = html
+        return [...document.querySelectorAll('.ubc-sources [dir=rtl]')].map((each) => {
+          const range = document.createRange()
+          range.selectNodeContents(each)
+          const [words, box] = [range.getBoundingClientRect(), each.getBoundingClientRect()]
+          return box.right - words.right < 40 && words.left - box.left > 40
+        })
+      }, read('[^a]', { sources: [{ id: 'a', title: 'ملاحظات', places: [{ quote: 'الجليد' }] }] }))
+      expect(found).toEqual([true, true])
+    })
+
+    test('a direction on Object.prototype changes nothing', () => {
+      const plain = read('|ש||\n|-|-|\n\nא')
+      const all = Object.prototype as { dir?: string }
+      let html = ''
+      try { all.dir = 'ltr'; html = markdownToHtml('|ש||\n|-|-|\n\nא', { links, key: 'k' }) } finally { delete all.dir }
+      expect(html).toBe(plain)
     })
   })
 

@@ -29,8 +29,9 @@ export class UbcProse extends UbcElement {
   static tag = 'ubc-prose'
   static observedAttributes = ['links', 'heading', 'from', 'writing']
   static switches = ['writing']
-  /** Nothing in the text paints above or below this box. The room inside it is for the focus ring of a link in the first or the last line. */
-  static styles = ':host { display: block; margin-block: -0.5rem; padding-block: 0.5rem; overflow-y: clip }'
+  /** Nothing in the text paints above or below this box, but for the focus ring of a link in the first or the last line. The clip covers
+   * nothing of what stands beside it. */
+  static styles = ':host { display: block; clip-path: inset(-0.5rem -100vmax) }'
 
   declare links: Setting
   declare heading: Setting<number>

@@ -4,7 +4,7 @@
 // can only be words, or the value of one of these: `name` of a drawing, `href`, `data-language`, `start`, and `source` and `place` of a mark.
 // Each of them has its own rule below. After any change here, a reviewer who did not write it must try to break it.
 import { anchor, link, linksInstead, listedAddress, readLinks, shownAddress, siteAfter, written, type Address, type Bare } from './address.ts'
-import { clean, cut, directionOf, el, finish, fit, isBlank, kidsOf, ownOf, push, showCode, tagOf, tidy, wordsOf, type Part, type Size } from './part.ts'
+import { clean, cut, directionOf, el, finish, fit, isBlank, kidsOf, ownOf, push, showCode, sourceOf, tagOf, tidy, withoutLastWord, wordsOf, type Part, type Size } from './part.ts'
 import type { Source } from './source.ts'
 import { sourceList } from './source-list.ts'
 
@@ -50,7 +50,12 @@ const columns = 30
 
 // ---- Words in a line
 
-const formula = (source: string, isBlock: boolean) => isBlank(source) ? '' : el('ubc-formula', [showCode(source)], isBlock ? { block: '' } : undefined)
+/** Maths, or code when nobody can draw it. */
+const formula = (source: string, isBlock: boolean) => {
+  const shown = sourceOf(source, isBlock)
+  return isBlank(source) ? '' : shown ? el('ubc-formula', [shown], isBlock ? { block: '' } : undefined) : el('code', [source])
+}
+const codeBlock = (text: string, language = '') => el('pre', [el('code', showCode(text))], /^[\w+#.-]{1,40}$/.test(language) ? { 'data-language': language } : undefined)
 
 const tags: Record<string, string> = { '*': 'em', _: 'em', '**': 'strong', '~~': 'del' }
 const maths: Record<string, string> = { __proto__: null as never, '\\(': '\\)', '\\[': '\\]', $$: '$$' }
@@ -203,10 +208,11 @@ function inline(all: string, reading: Reading, open: boolean, isCell = false): P
     const address = found[1]!
     const words = isAlone ? kidsOf(kids[0]) : kids
     const href = hasLink && !isAlone ? undefined : listedAddress(address, reading.links)
-    const { parts, after } = link(words, address, href)
+    const { parts, after, isOwn } = link(words, address, href)
     if (parts !== words && !after[0]) {
       const site = siteAfter(href!)
-      bare.set(parts[0]!, site[0] ? { touched: [parts[0]!, ...site], waiting: parts } : { touched: [...words, ...written(address)], waiting: words })
+      const own = isOwn ? wordsOf(words).trim() : undefined
+      bare.set(parts[0]!, { address: own, ...(site[0] ? { touched: [parts[0]!, ...site], waiting: parts } : { touched: [...words, ...written(address)], waiting: words }) })
     }
     say(parts)
     say(after)
@@ -226,7 +232,7 @@ function inline(all: string, reading: Reading, open: boolean, isCell = false): P
     if (!href) return take(whole.length, shownAddress(whole))
     linked()
     const part = anchor(href, [address], { dir: 'ltr' })
-    bare.set(part, { touched: [part, ...siteAfter(href)], waiting: [part] })
+    bare.set(part, { address, touched: [part, ...siteAfter(href)], waiting: [part] })
     return take(size, part)
   }
 
@@ -347,7 +353,7 @@ function read(text: string, reading: Reading, open: boolean, depth: number): Blo
       const source = to ? lines.slice(from, to).join('\n').trim().slice(2, -2).trim() : ''
       if (!isBlank(source)) return () => {
         i = to
-        return formula(source, true)
+        return sourceOf(source, true) ? formula(source, true) : codeBlock(source)
       }
     }
     const [, hashes, title] = /^(#{1,6})[ \t]+(\S[^]*)/.exec(line) ?? []
@@ -376,11 +382,10 @@ function read(text: string, reading: Reading, open: boolean, depth: number): Blo
     // The last line can still become the end of the fence.
     if (!isClosed && (open ? /^(`*|~*)$/ : /^$/).test(code.at(-1)?.trim() ?? 'a')) code.pop()
     const tag = isClosed && !isBlank(code.join('\n')) && specialFences.get(language!.toLowerCase())
-    const all = showCode(code.join('\n'))
-    if (!tag) return el('pre', [el('code', all ? [all] : [])], /^[\w+#.-]{1,40}$/.test(language!) ? { 'data-language': language! } : undefined)
     // Empty lines at the ends of a drawing would be a gap.
     const hasInk = (line: string) => !isBlank(line)
-    const source = showCode(code.slice(code.findIndex(hasInk), code.findLastIndex(hasInk) + 1).join('\n'))
+    const source = tag && sourceOf(code.slice(code.findIndex(hasInk), code.findLastIndex(hasInk) + 1).join('\n'), true)
+    if (!tag || !source) return codeBlock(code.join('\n'), language)
     if (tag === 'ubc-formula') return formula(source.trim(), true)
     const title = clean(name!, 200)
     return el(tag, [source], title ? { name: title } : undefined)
@@ -489,6 +494,7 @@ export function markdownToHtml(text: string, options?: ProseOptions): string {
   // ubc-prose makes keys with a dot in them, so a key of an app is never the same as one of those.
   if (key !== undefined && !(typeof key === 'string' && /^[\w-]{1,64}$/.test(key))) throw new Error('key must have 1 to 64 letters, digits, "_" or "-"')
   const progress = nothingYet()
-  const blocks = readBlocks(tidy(cut(all, longest)), own, false, progress)
+  const start = tidy(cut(all, longest))
+  const blocks = readBlocks(all.length > longest ? withoutLastWord(start) : start, own, false, progress)
   return [...blocks.map(({ part }) => part), ...readEnd(progress, own, all.length > longest, false)].map(toHtml).join('')
 }
