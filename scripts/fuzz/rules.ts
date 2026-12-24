@@ -468,6 +468,7 @@ export function check(parts: (Tree | string)[], { text, options, key: ours, arri
   // The rule does not say if a letter in two parts, or the two signs at the end of a line, count as one.
   const sizes = [plain.length, [...plain].length, plain.replace(/\r\n/g, '\n').length, [...plain.replace(/\r\n/g, '\n')].length]
   if (!saysTooLong && sizes.every((size) => size > most)) stop('long', `a text of ${plain.length} letters does not say that it is too long`)
+  if (!saysTooLong && !arriving && plain.endsWith('\n\nzqtail') && !parts.map(wordsIn).join('').includes('zqtail')) stop('long', 'the last words are left out, and nothing says so')
   // No sign makes more than a few parts, so a short text always has room.
   if (saysTooLong && plain.length < 1200) stop('long', `a text of ${plain.length} letters says that it is too long`)
   // The paper does not say in which line a turn counts, so a few more are no fault.

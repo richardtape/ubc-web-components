@@ -166,7 +166,7 @@ function inBrowser(name: 'chromium' | 'firefox' | 'webkit'): Tester {
     }
   }
   /** Shows one text as an app does, and looks at the pixels above and below it, at the colours in it, and at the time. */
-  const lookAt = async (made: Case, html: string | null): Promise<Fault | null> => {
+  const lookAt = async (made: Case, html: string | null, again = false): Promise<Fault | null> => {
     if (html == null || !shown) return null
     const { links = [], ...options } = made.options
     for (const way of ['theme', 'script'] as const) {
@@ -182,7 +182,7 @@ function inBrowser(name: 'chromium' | 'firefox' | 'webkit'): Tester {
           prose.sources = options.sources ?? []
           prose.text = text
           box.replaceChildren(prose)
-          await new Promise((done) => requestAnimationFrame(() => setTimeout(done)))
+          for (let frames = 0; frames < 3; frames++) await new Promise((done) => requestAnimationFrame(() => setTimeout(done)))
         } else box.innerHTML = `<ubc-prose>${html}</ubc-prose>`
         const { top, bottom } = box.firstElementChild!.getBoundingClientRect()
         const time = performance.now() - start
@@ -198,9 +198,10 @@ function inBrowser(name: 'chromium' | 'firefox' | 'webkit'): Tester {
       if (seen.noBand) return { kind: 'filled', what: 'our own words have no filled band' }
       const places = [['above', Math.floor(seen.top) - 150], ...(seen.bottom < 900 ? [['below', Math.ceil(seen.bottom)]] : [])] as [string, number][]
       for (const [where, y] of places) {
-        const isEmpty = async () => empty.equals(await page.screenshot({ clip: { x: 0, y, width: 375, height: 150 } }))
-        // A browser can still be painting the text before. So a fault is one that stays.
-        if (!(await isEmpty()) && !(await new Promise((done) => setTimeout(done, 200)).then(isEmpty))) return { kind: 'paint', what: `with ${way}, the text paints ${where} its box` }
+        if (empty.equals(await page.screenshot({ clip: { x: 0, y, width: 375, height: 150 } }))) continue
+        // A browser can still be busy with the text before, or not yet have drawn this one. So a fault is one that stays.
+        if (!again) return new Promise((done) => setTimeout(done, 200)).then(() => lookAt(made, html, true))
+        return { kind: 'paint', what: `with ${way}, the text paints ${where} its box` }
       }
     }
     return null
@@ -240,11 +241,21 @@ function inBrowser(name: 'chromium' | 'firefox' | 'webkit'): Tester {
         // To show a text takes long, so this is for the longest of a list, and for two others that can be seen at once.
         const sizes = good.map(({ made }) => textOf(made).length)
         const longest = sizes.indexOf(Math.max(...sizes))
+        // What could paint out of the box is a pile of accents.
+        const tall = good.findIndex(({ made }, index) => sizes[index]! < 2000 && /\p{M}{8}/u.test(textOf(made)))
         const isTime = cases.length === 1 ? !kind || /^(?:paint|filled|slow)$/.test(kind) : performance.now() - looked > 2000
-        for (const index of isTime ? new Set([longest, good.length >> 1, good.length - 1]) : []) {
+        for (const index of isTime ? new Set([longest, tall < 0 ? good.length >> 1 : tall, good.length - 1]) : []) {
           const { made, html } = good[index]!
           let late: NodeJS.Timeout | undefined
-          const seen = await Promise.race([lookAt(made, html), new Promise<Fault>((done) => { late = setTimeout(() => done(slow(lostInPage)), lostInPage) })])
+          const look = async () => {
+            const seen = await lookAt(made, html)
+            if (seen?.kind !== 'paint' || kind) return seen
+            // After thousands of texts a page can show an old one. A new page decides.
+            await forget()
+            page = await open()
+            return lookAt(made, html)
+          }
+          const seen = await Promise.race([look(), new Promise<Fault>((done) => { late = setTimeout(() => done(slow(lostInPage)), lostInPage) })])
             .catch((error: Error): Fault => ({ kind: 'request', what: `the page is gone: ${error.message}` }))
           clearTimeout(late)
           looked = performance.now()
