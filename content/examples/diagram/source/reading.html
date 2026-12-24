@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A quiz on a course site, Web systems</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <link rel="stylesheet" href="/ui/content/content.css">
+  <script type="module" src="/ui/ubc.js"></script>
+  <script type="module" src="/ui/content/content.js"></script>
+</head>
+<body>
+  <ubc-app name="Web systems">
+    <h1>A quiz on a course site</h1>
+    <p>A small course site has to know who you are, and it has to keep your answers. This reading shows both.</p>
+
+    <h2>Sign in</h2>
+    <p>The course site never gets your password. The sign-in service of the university checks it, and gives the site a code.</p>
+    <ubc-diagram name="Sign in with the university service">
+sequenceDiagram
+  participant B as Browser
+  participant C as Course site
+  participant I as Sign-in service
+  B->>C: Ask for the quiz
+  C-->>B: Go to the sign-in service
+  B->>I: Name and password
+  I-->>B: Go back with a code
+  B->>C: Bring the code
+  C->>I: Exchange the code
+  I-->>C: Who the person is
+  C-->>B: Session cookie and the quiz
+    </ubc-diagram>
+
+    <h2>The classes</h2>
+    <p>The program has a class for each thing that it works with. Two kinds of person use it.</p>
+    <ubc-diagram name="The classes of the quiz program" words-first>
+classDiagram
+  class Person {
+    +String name
+    +String email
+  }
+  class Student {
+    +int studentNumber
+    +answer(question) void
+  }
+  class Instructor {
+    +publish(quiz) void
+  }
+  class Quiz {
+    +String title
+    +Date closes
+    +isOpen() bool
+  }
+  class Question {
+    +String text
+  }
+  Person &lt;|-- Student
+  Person &lt;|-- Instructor
+  Instructor "1" --> "0..*" Quiz : writes
+  Quiz "1" *-- "1..*" Question : has
+    </ubc-diagram>
+
+    <h2>The database</h2>
+    <p>The database has one table for each kind of record. A foreign key points to a record in another table.</p>
+    <ubc-diagram name="The tables of the quiz database">
+erDiagram
+  QUIZ ||--|{ QUESTION : contains
+  QUESTION ||--o{ ANSWER : gets
+  STUDENT ||--o{ ANSWER : writes
+  QUIZ {
+    int id PK
+    string title
+  }
+  QUESTION {
+    int id PK
+    int quiz_id FK
+    string text
+  }
+  STUDENT {
+    int id PK
+    string email UK "university address"
+  }
+  ANSWER {
+    int id PK
+    int question_id FK
+    int student_id FK
+    string text
+  }
+    </ubc-diagram>
+  </ubc-app>
+</body>
+</html>

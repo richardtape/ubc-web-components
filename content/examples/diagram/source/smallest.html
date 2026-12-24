@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How a request is answered, Web systems</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <link rel="stylesheet" href="/ui/content/content.css">
+  <script type="module" src="/ui/ubc.js"></script>
+  <script type="module" src="/ui/content/content.js"></script>
+</head>
+<body>
+  <ubc-app name="Web systems">
+    <h1>How a request is answered</h1>
+    <ubc-diagram name="How a request is answered">
+flowchart TD
+  A([Request arrives]) --> B{Token valid?}
+  B -->|yes| C[Read the class list]
+  B -->|no| D[Send 401]
+  C --> E[(Database)]
+  E --> F[Send the page]
+    </ubc-diagram>
+  </ubc-app>
+</body>
+</html>
