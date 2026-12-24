@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lab 3, Lab reports</title>
+  <!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Lab reports">
+    <h1>Lab 3: sea ice</h1>
+    <form method="post" action="/files" enctype="multipart/form-data">
+      <ubc-upload max-files="5" max-mb="9" next="stored.html">
+        <label>Your files <small>PDF, photos or CSV. Up to 5 files, each at most 9 MB.</small>
+          <input type="file" name="file" accept=".pdf,.csv,image/*" multiple></label>
+      </ubc-upload>
+      <button>Send files</button>
+    </form>
+  </ubc-app>
+</body>
+</html>
