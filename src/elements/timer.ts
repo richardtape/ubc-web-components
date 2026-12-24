@@ -62,7 +62,7 @@ export class UbcTimer extends UbcElement {
   // The forms and paragraphs belong to the page, so theme.css styles them.
   // The element has no box of its own, so the strip can stay at the top of the whole page. An open menu of ubc-app goes over it.
   // A quiet button of the app takes the colour of the strip while it is in it. The line is a border, which forced colours keep.
-  // The looks "clock" and "sentence" have no styles yet: they draw as "line".
+  // The look "sentence" has no styles yet: it draws as "line".
   static styles = `
     :host { display: contents }
     .strip {
@@ -73,6 +73,7 @@ export class UbcTimer extends UbcElement {
       color: var(--ubc-timer-text, var(--ubc-color-text));
     }
     .stays { position: sticky; z-index: 5; inset-block-start: 0 }
+    .stays button { scroll-margin-block-start: calc(-1 * var(--ubc-timer-room, auto)) } /* it is in the room that the page keeps free, so the page need not move. With no room, this is 0 */
     .below { margin-block-end: var(--ubc-space-4) }
     .line { --size: var(--ubc-timer-line-size, 0.5rem); block-size: var(--size); border: solid var(--ubc-timer-line, var(--ubc-color-action)); border-width: var(--size) 0 0 }
     :host(:state(last)) .line { --size: calc(1.5 * var(--ubc-timer-line-size, 0.5rem)) }
@@ -86,6 +87,39 @@ export class UbcTimer extends UbcElement {
     :focus-visible { outline-color: currentColor }
     .in { --ubc-button-quiet-text: currentColor }
     @media print { .strip, .in { position: static; margin: 0 !important; padding: 0 !important } }
+
+    /* "clock" on a page: large, with the parts of the app. When the page scrolls past it, it is the strip above, and .below keeps its room. */
+    .clock-on-page { margin-block-end: 0; border-color: transparent }
+    .clock-on-page, .clock-on-page ~ .below { overflow-anchor: none } /* the browser keeps the page in its place by what is after them */
+    .clock-on-page .line { display: none }
+    .clock-on-page .in { container-type: inline-size; padding-inline: 1.5rem }
+    .clock-on-page ~ .below { margin-block-end: 1.75rem; overflow: clip }
+    /* The colours of the header. The words of the app in it are light in the light scheme too. */
+    @media not print {
+      :host(:state(clock)) { --_ubc-back: light-dark(var(--ubc-color-text), var(--ubc-color-surface)); --_ubc-ink: light-dark(var(--ubc-color-page), var(--ubc-color-text)) }
+      .clock-on-page { --ubc-color-page: var(--_ubc-back); --ubc-color-text: var(--_ubc-ink) }
+      .clock-on-page .in {
+        color-scheme: dark;
+        --ubc-color-action: currentColor;
+        --ubc-color-focus: var(--ubc-timer-text, var(--ubc-color-text));
+        --ubc-control-edge: currentColor;
+        --ubc-button-background: var(--ubc-timer-text, var(--ubc-color-text));
+        --ubc-button-text: var(--ubc-timer-background, var(--ubc-color-page));
+      }
+    }
+    @media print { .clock-on-page ~ .below { block-size: auto !important } }
+    .face .in { padding-block: 1rem }
+    .face .row { column-gap: 0.5rem }
+    .face .figures { flex-basis: 100%; font-size: min(4.8 * var(--ubc-timer-size, 1.875rem), 27cqi); font-weight: calc(var(--ubc-timer-weight, 750) - 250); letter-spacing: -0.03em; line-height: 1; white-space: nowrap }
+    .face .long { font-size: min(4.8 * var(--ubc-timer-size, 1.875rem), 21cqi) }
+    :host(:state(last)) .face .figures { font-weight: calc(var(--ubc-timer-weight, 750) + 50) }
+    :host(:state(paused)) .face .figures { opacity: 0.72 }
+    .face .words { flex-basis: 100%; margin-block: 0.25rem 0.75rem; font-size: 1.25rem; line-height: 1.1 }
+    :host(:state(up)) .face .words { margin-block-end: 0.5rem; font-size: calc(1.6 * var(--ubc-timer-size, 1.875rem)); letter-spacing: -0.02em }
+    .face ::slotted(*) { font-weight: 400 }
+    .face ::slotted(form) { margin-block-end: 0 !important } /* its buttons have their own space */
+    .face ::slotted(:not(form, button)) { min-inline-size: 100% }
+    .face button { margin-inline: -0.5rem 0 }
   `
   #line = make('div', 'line')
   #figures = make('span', 'figures')
@@ -94,6 +128,7 @@ export class UbcTimer extends UbcElement {
   /** It stays at the top of the page. The line is as wide as the strip, and the rest is as wide as the content of the page. */
   #strip = make('div', 'strip')
   #inStrip = make('div', 'in')
+  #row = make('div', 'row')
   #below = make('div', 'below')
   #parts = document.createElement('slot')
   #atEnd = Object.assign(document.createElement('slot'), { name: 'up' })
@@ -124,12 +159,19 @@ export class UbcTimer extends UbcElement {
   /** The page around the timer is new, or has another size. */
   #isMoved = true
   #stays = false
+  /** Not the large clock. */
+  #isStrip = true
+  /** The page scrolled past the large clock, so its strip shows. */
+  #isPast = false
+  #scrolled: IntersectionObserver | undefined
+  /** The height of the large clock, also while its strip shows. */
+  #tall = 0
   #sizes = new ResizeObserver(() => this.#move())
   #listening: AbortController | undefined
 
   constructor() {
     super()
-    const row = make('div', 'row')
+    const row = this.#row
     row.lang = 'en'
     this.#figures.role = 'timer'
     this.#figures.ariaLive = 'off'
@@ -171,7 +213,8 @@ export class UbcTimer extends UbcElement {
     this.#news = ''
     this.#voice.stop()
     this.#sizes.disconnect()
-    this.#stays = false
+    this.#scrolled?.disconnect()
+    this.#stays = this.#isPast = false
     document.documentElement.style.setProperty(room, '')
     for (const each of this.#all()) each.#move() // the next one can stay now
   }
@@ -298,15 +341,14 @@ export class UbcTimer extends UbcElement {
     setText(this.#button, isHid ? 'Show the time' : 'Hide the time')
 
     for (const part of this.#atEnd.assignedElements() as HTMLElement[]) if (isUp || !part.matches(':focus-within')) part.hidden = !isUp
-    // The button for more time is in the strip when it matters, and it does not leave under a person who is on it.
-    const place = this.querySelector('[data-ubc-more]') && (isLast || isUp || (this.#parts.parentElement === this.#inStrip && this.querySelector(':focus'))) ? this.#inStrip : this.#below
-    if (this.#parts.parentElement !== place) place.append(this.#parts)
+    this.#figures.classList.toggle('long', this.#figures.textContent!.length > 5)
+    this.#putParts()
 
     if (isRunning && !isUp) this.#tick = setTimeout(() => this.changed(), left % 1000 || 1000)
     const needs = `${Object.values(states)}${this.#words.textContent}${this.#figures.textContent!.length}`
     const isOther = needs !== this.#needs
     this.#needs = needs
-    if (isOther || this.#isMoved) this.#put(isOnStage, focus)
+    if (isOther || this.#isMoved) this.#put(look, isOnStage, focus)
     if (isOther) this.send('ubc-refit', null)
     if (isNewlyUp) this.send('ubc-time-up', {})
   }
@@ -316,9 +358,19 @@ export class UbcTimer extends UbcElement {
     this.changed()
   }
 
+  /** Puts the parts of the app in their place. When the timer is not a strip, that is the row, before "Hide the time". */
+  #putParts(isStrip = this.#isStrip): void {
+    this.#isStrip = isStrip
+    const has = (state: string) => this.matches(`:state(${state})`)
+    // The button for more time is in the strip when it matters, and it does not leave under a person who is on it.
+    const isInStrip = this.querySelector('[data-ubc-more]') && (has('last') || has('up') || (this.#parts.parentElement === this.#inStrip && this.querySelector(':focus')))
+    const place = isStrip ? isInStrip ? this.#inStrip : this.#below : has('up') ? this.#inStrip : this.#row
+    if (this.#parts.parentElement !== place) place.insertBefore(this.#parts, place === this.#row ? this.#button : null)
+  }
+
   /** Puts the strip at the edges of the window, when nothing of the page is beside it. A width of 100vw would be too wide by a
    * scrollbar. Then it finds whether the strip can stay: it must leave three quarters of the window, and 30rem, for the page. */
-  #put(isOnStage: boolean, focus: FocusBelow | undefined): void {
+  #put(look: string, isOnStage: boolean, focus: FocusBelow | undefined): void {
     this.#isMoved = false
     const parent = this.parentElement
     // A timer can be in the form of the answers. Then its button for more time sends them too.
@@ -326,23 +378,38 @@ export class UbcTimer extends UbcElement {
     const area = !isOnStage && (page === document.body ? page
       : page?.localName === 'ubc-app' && !page.querySelector(':scope > [slot="aside"]') && page.shadowRoot?.querySelector('[part="content"]')) || this.#below
     const root = document.documentElement
-    const [strip, inner] = [this.#strip, this.#below.getBoundingClientRect()]
-    strip.className = 'strip'
-    strip.style.margin = ''
+    const [strip, below] = [this.#strip, this.#below]
+    const inner = below.getBoundingClientRect()
+    const isClock = look === 'clock' && !isOnStage
+    strip.className = `strip look-${look} ${look}-on-${isOnStage ? 'stage' : 'page'}`
+    strip.style.blockSize = below.style.blockSize = ''
+    if (!isClock) this.#tall = 0
+    else if (this.#tall) {
+      // It measures the clock large and thin. So the page does not move, the two have no height, and .below has all of it.
+      strip.style.blockSize = '0'
+      below.style.blockSize = `${this.#tall}px`
+    }
+    this.#putParts(true)
     const outer = area.getBoundingClientRect()
     const above = parseFloat(getComputedStyle(area).paddingTop)
     const [left, right] = [inner.left - outer.left, outer.right - inner.right]
     // With nothing above it, it goes up to the header.
-    const top = strip.getBoundingClientRect().top - outer.top - above < 1 ? above : 0
-    strip.style.margin = `${-top}px ${-right}px 0.75rem ${-left}px`
-    this.#inStrip.style.padding = `0 ${right}px 0 ${left}px`
-    const height = strip.offsetHeight
+    const was = parseFloat(strip.style.marginTop) || 0
+    const top = strip.getBoundingClientRect().top - was - outer.top - above < 1 ? above : 0
+    strip.style.marginTop = top ? `${-top}px` : ''
+    strip.style.marginRight = `${-right}px`
+    strip.style.marginLeft = `${-left}px`
+    // A strip that is only as wide as the content brings its own space.
+    this.#inStrip.style.paddingInline = area === below ? '' : `${left}px ${right}px`
     const windowHeight = visualViewport!.height
     // Two strips would cover each other, so only the first timer that shows can stay.
     const first = this.#all().find((each) => !each.closest('ubc-stage') && each.#strip.getClientRects().length > 0)
+    const { height } = isClock ? this.#inStrip.getBoundingClientRect() : strip.getBoundingClientRect()
     const stays = first === this && windowHeight >= Math.max(4 * height, 30 * parseFloat(getComputedStyle(root).fontSize))
     strip.classList.toggle('stays', stays)
     if (!first || first === this) root.style.setProperty(room, stays ? `${height + extra}px` : '')
+    this.#scrolled?.disconnect()
+    if (isClock) this.#showClock(stays, height)
     if (stays !== this.#stays) {
       this.#stays = stays
       for (const each of this.#all()) if (each !== this) each.#move()
@@ -351,11 +418,39 @@ export class UbcTimer extends UbcElement {
     if (stays && focus) requestAnimationFrame(() => this.#uncover(focus))
   }
 
+  /** Shows the large clock, or its strip of this height when the page scrolled past it. Together with .below, the two have the
+   * same height, so the page does not move, and the one starts where the other ends. */
+  #showClock(stays: boolean, height: number): void {
+    const { classList, style } = this.#strip
+    const below = this.#below.style
+    const isPast = stays && this.#isPast
+    classList.add('face')
+    this.#putParts(false)
+    const tall = this.#inStrip.getBoundingClientRect().height
+    style.blockSize = below.blockSize = ''
+    if (isPast) {
+      classList.remove('face')
+      this.#putParts(true)
+      below.blockSize = `${tall - height}px`
+    } else classList.remove('stays')
+    // The large clock changed above what the person reads. Safari does not keep the page in its place.
+    if (isPast && !CSS.supports('overflow-anchor', 'auto')) scrollBy({ top: tall - this.#tall, behavior: 'instant' })
+    this.#tall = tall
+    if (!stays) return
+    // It looks at the end of the clock, and at all of the page below: a page can go from the top to the end in one step.
+    this.#scrolled = new IntersectionObserver(([entry]) => {
+      if (this.#isPast === !entry!.isIntersecting) return
+      this.#isPast = !this.#isPast
+      this.#move()
+    }, { rootMargin: `${-Math.floor(height)}px 0px 1000000px` })
+    this.#scrolled.observe(this.#below)
+  }
+
   /** The part of the page with the focus, when it is not wholly under the strip, and how far below the strip it starts. */
   #focusBelow(): FocusBelow | undefined {
     const part = document.activeElement
     if (!part || part === document.body || this.contains(part)) return undefined
-    const { bottom } = this.#strip.getBoundingClientRect()
+    const bottom = Math.max(0, this.#strip.getBoundingClientRect().bottom)
     const box = part.getBoundingClientRect()
     return box.bottom > bottom ? { part, distance: box.top - bottom } : undefined
   }

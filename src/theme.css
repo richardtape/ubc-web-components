@@ -94,10 +94,10 @@ Layer 3: one element
   --ubc-chart-words-inset | max(0.8em, 1rem) | The space between the words and each end of the track.
   --ubc-chart-label-weight | 650 | The weight of a label.
   --ubc-chart-count-weight | 800 | The weight of a number.
-  --ubc-timer-size | 1.875rem | The size of the figures of ubc-timer, and of "Time is up".
-  --ubc-timer-weight | 750 | The weight of the figures, as a number. In the last minute it is 100 more.
-  --ubc-timer-background | var(--ubc-color-page) | The background of the strip.
-  --ubc-timer-text | var(--ubc-color-text) | The figures, the words, the button and the focus ring in the strip.
+  --ubc-timer-size | 1.875rem | The size of the figures of ubc-timer, and of "Time is up". With the look clock, the large figures on a page are 4.8 times this.
+  --ubc-timer-weight | 750 | The weight of the figures, as a number. In the last minute it is 100 more. The large figures of the look clock are lighter until then.
+  --ubc-timer-background | var(--ubc-color-page) | The background of the strip. With the look clock on a page it is the colour of the header, until you set this.
+  --ubc-timer-text | var(--ubc-color-text) | The figures, the words, the button and the focus ring in the strip. With the look clock on a page they are light, until you set this.
   --ubc-timer-line | var(--ubc-color-action) | The line that is as long as the time that is left.
   --ubc-timer-line-size | 0.5rem | The thickness of that line. In the last minute it is 1.5 times this. Use 0px for no line. Write the unit.
   --ubc-choice-background | var(--ubc-color-surface) | The background of a choice.
@@ -674,6 +674,14 @@ An element sets these values for the elements inside it. Read them, and do not s
   @media not print {
     ubc-timer:state(last) [data-ubc-more] { border-color: var(--ubc-button-background, var(--ubc-color-action)); background: var(--ubc-button-background, var(--ubc-color-action)); color: var(--ubc-button-text, var(--ubc-color-on-action)) }
   }
+  ubc-timer:is(:state(last), :state(up)) [data-ubc-more] { scroll-margin-block-start: calc(-1 * var(--ubc-timer-room, auto)) } /* it can be in the strip, in the room that is kept free */
+  /* ubc-timer look="clock" on a page, before its script: the room of the large clock, more than the room of the strip above. */
+  ubc-timer[look="clock"]:not(:defined, ubc-stage *) { display: flow-root; margin-block-end: 1.75rem }
+  ubc-timer[look="clock"]:not(:defined, ubc-stage *) > form { margin-block-end: 0 }
+  ubc-timer[look="clock"]:not(:defined, ubc-stage *, :has(button, form)) { padding-block-end: 3rem } /* "Hide the time" is beside a button, or on its own line */
+  ubc-timer[look="clock"]:not(:defined, ubc-stage *)::before { content: ""; display: block; block-size: calc(min(4.8 * var(--ubc-timer-size, 1.875rem), 0.27 * (100vw - 5.5rem)) - 0.125rem) }
+  /* This one reaches the edges of the window, so its figures are larger on a phone. */
+  :is(body, ubc-app:not(:has(> [slot="aside"])), :is(body, ubc-app:not(:has(> [slot="aside"]))) > form) > ubc-timer[look="clock"]:not(:defined)::before { block-size: calc(min(4.8 * var(--ubc-timer-size, 1.875rem), 0.27 * (100vw - 2.5rem)) - 0.125rem) }
 
   /* ubc-choice and ubc-writing. Their inputs belong to the page, so all of their look is here, and it is the same when
      the script did not load. An edge is drawn over its part, so a thicker one moves nothing. */
