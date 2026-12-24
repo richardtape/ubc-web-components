@@ -41,8 +41,8 @@ function prepare(all: string): { own: string; number: string; hasHidden: boolean
     if (comment) {
       const isHiding = !!comment.slice(1).trim()
       if (isHiding) hasHidden = true
-      // `x% of 80` has lost its backslash. Only at the start of a line are the words a comment. A line of maths can end in a bare one, but not after the last digit.
-      if (isHiding ? source.slice(source.lastIndexOf('\n', at) + 1, at).trim() : /\d/.test(source[at - 1] ?? '') && !source.slice(at + all.length).trim()) mistake = `it ${hides}`
+      // `x% of 80` has lost its backslash. The words are a comment only at the start of a line, and after the end of a row or a number. A line of maths can end in a bare one, but not after the last digit.
+      if (isHiding ? !/(?:^|\\\\(?:\[[^\]]*\])?|\\(?:tag|label)\s*\*?\s*\{[^{}]*\})\s*$/.test(source.slice(source.lastIndexOf('\n', at) + 1, at)) : /\d/.test(source[at - 1] ?? '') && !source.slice(at + all.length).trim()) mistake = `it ${hides}`
     }
     if (tag !== undefined && ++tags > 1) mistake = 'one equation has one number'
     if (at >= end) return all

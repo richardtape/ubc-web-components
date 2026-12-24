@@ -2,11 +2,12 @@
 // and `\pu{1,234.5 kg}` was 1,234 times 5 kg. So this changes the words before mhchem reads them.
 import { Wrong } from './physics.ts'
 
+type Warn = (warning: string) => void
 type Token = { text: string; loc?: { start: number } }
 
 // ---- What a chemist knows
 
-/** Metals with no ion of two atoms, so `Ca2+` is Ca²⁺. `O2-`, `S2-` and `Na2+` stay as mhchem reads them. */
+/** Metals with no ion of two atoms, so `Ca2+` is Ca²⁺. `Na2+` stays as mhchem reads it. */
 const metal = /^(?:A[glu]|B[aei]|C[adeoru]|Eu|Fe(?:SCN|NCS)?|G[ad]|Hg|I[nr]|La|M[gn]|N[di]|P[bdt]|R[ahu]|S[cmnr]|T[hil]|[UVY]|Z[nr])$/
 /** What loses one electron, and what always has a plus. After them, `+Cl-` can be an ion or a sum. */
 const cation = /^(?:H|Li|Na|K|Rb|Cs|Ag)$/
@@ -35,22 +36,24 @@ const shell = /\d[spdf](?![a-zA-Z])/y
 const ofShell = /[spdf](?![a-zA-Z])/y
 
 const refuse = (part: string): never => {
-  throw new Wrong(`it has ${part.slice(-20)}, which can have two meanings. Write a charge with ^ and a sum with spaces, as in \\ce{SO4^2- + 2H^+}`)
+  throw new Wrong(`it has ${part.slice(-20)}, which can have two meanings. Write a charge with ^, and put a space at each side of a plus, as in \\ce{SO4^2- + 2H^+}`)
 }
 
 /** Reads each `-->`. The first sign can be a charge, and the others are an arrow that somebody typed with more signs. */
-const readArrows = (words: string) => words.replace(/(\^\d*|(?<![\w()[\]])[\w()[\]]+|(?<![\w()[\]<-]))--+>/g, (_, before: string) => {
+const readArrows = (words: string, warn: Warn) => words.replace(/(\^\d*|(?<![\w()[\]])[\w()[\]]+|(?<![\w()[\]<-]))--+>/g, (_, before: string) => {
   const word = before.replace(/^\d+/, '')
   if (/^\^|\]\d$/.test(before) || anion.test(word) || twoDigits.test(`${word}-`)) return `${before}- ->`
   // `HA+B-->A-+HB` has another charge.
   if (unsure.test(word) || (/^(?:[A-Z]|Nu)$/.test(word) && /[^\s-]-(?:[\s+]|$)/.test(words))) refuse(`${word}-`)
+  // After a state, such as `(l)`, there is no charge.
+  if (word && !/\([a-z]+\)$/.test(word)) warn(`has --> after ${word.slice(-20)}, which is read as an arrow. A charge needs ^-, as in \\ce{OH^- -> A}.`)
   return `${before}->`
 })
 
 type Last = 'start' | 'atom' | 'digits' | 'close' | 'charge' | 'state'
 
 /** Reads the words of `\ce` from the first to the last, and writes them so that mhchem reads them right. `charges` gets each charge that had no `^`. */
-function reactions(words: string, charges: string[], hasSides: boolean): string {
+function reactions(words: string, charges: string[], hasSides: boolean, warn: Warn): string {
   let made = ''
   let at = 0
   /** The formula up to here, with no number before it, and what its last part is. */
@@ -101,7 +104,7 @@ function reactions(words: string, charges: string[], hasSides: boolean): string 
       else while (is(/[CTM]?\[/y)) {
         const [kind] = take(/[CTM]?/y)!
         const label = group(']')
-        made += kind + (/[TM]/.test(kind) || !label.endsWith(']') ? label : `[${reactions(label.slice(1, -1), charges, false).replace(/^(\d)\. /, '\\text{$1. }')}]`)
+        made += kind + (/[TM]/.test(kind) || !label.endsWith(']') ? label : `[${reactions(label.slice(1, -1), charges, false, warn).replace(/^(\d)\. /, '\\text{$1. }')}]`)
       }
       continue
     }
@@ -168,7 +171,10 @@ function reactions(words: string, charges: string[], hasSides: boolean): string 
       const sign = words[at]!
       const isMetal = isOne && sign === '+' && metal.test(word)
       if (/[+-]/.test(sign) && is(end, at + 1)) {
-        const atoms = isOne ? (isMetal || word.endsWith(']') ? '' : null) : count.length === 2 && twoDigits.test(word + count + sign) ? count[0]! : null
+        const all = word + count + sign
+        // Superoxide is real, and the author can mean the oxide ion.
+        if (all === 'O2-') warn('has O2-, which is read as O₂⁻. For the oxide ion, write O^2-.')
+        const atoms = isOne ? (isMetal || word.endsWith(']') || all === 'S2-' ? '' : null) : count.length === 2 && twoDigits.test(all) ? count[0]! : null
         if (atoms !== null) {
           at++
           if (atoms) add(mark + atoms, 'digits', atoms)
@@ -262,7 +268,7 @@ export function wordsOf(tokens: Token[]): string {
 }
 
 /** Gives `read`, which is mhchem, words that it reads as people do. */
-export function chemistry(name: string, words: string, read: (words: string) => string, warn: (warning: string) => void): string {
+export function chemistry(name: string, words: string, read: (words: string) => string, warn: Warn): string {
   const isUnit = name === '\\pu'
   const commas: string[] = []
   const charges: string[] = []
@@ -274,7 +280,7 @@ export function chemistry(name: string, words: string, read: (words: string) => 
       // The groups of `1.602 176 634e-19`. mhchem makes them again.
       .replace(/\.\d{3}(?: \d{3})* \d{1,3}(?=[eE\s]|$)/g, (all) => all.replaceAll(' ', ''))
     for (const [from, to] of inUnits) own = own.replace(from, to)
-  } else own = reactions(readArrows(own), charges, sides.test(own))
+  } else own = reactions(readArrows(own, warn), charges, sides.test(own), warn)
   const all = [...new Set(charges)]
   if (all.length) warn(`has the charge${all[1] ? 's' : ''} ${all.join(', ')} with no ^. Write ${all[1] ? 'each one' : 'it'} as in \\ce{Ca^2+}.`)
   // mhchem knows only a comma for a decimal point. The commas of thousands come back after it.

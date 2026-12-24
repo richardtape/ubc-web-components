@@ -58,6 +58,7 @@ const shorter: Record<string, string> = {
 /** What to cut in the others. We write MathML as text, so nobody needs what makes parts of a page. And `\tag` never comes here, so nobody needs the table around it. */
 const cut: Record<string, [RegExp, string]> = {
   mhchem: [/throw \[[^;]*;/g, 'throw 0;'], // its reasons are not in our words, so nobody sees them
+  Settings: [/\n  isTrusted\([^]*?\n  \}/, ''], // only commands that we refuse ask for it
   buildMathML: [/const glue = [^]*?\n(?=\/\*\*\n \* Takes a full parse tree)/, 'const taggedExpression = (all) => all\n'],
 }
 const forPage: [RegExp, string] = [/\n  toNode\(\) \{[^]*?\n  \}/g, '']
@@ -65,7 +66,7 @@ const withoutRefused: Plugin = {
   name: 'without-refused-parts',
   setup: ({ onLoad }) => {
     onLoad({ filter: isRefused }, () => ({ contents: "export function parseCD() { throw new Error('CD diagrams are left out') }" }))
-    onLoad({ filter: /[\\/]temml[\\/](?:src|contrib[\\/]mhchem)[\\/](?:mhchem|ParseError|linebreaking|buildMathML|tree|domTree|mathMLTree)\.js$/ }, ({ path }) => {
+    onLoad({ filter: /[\\/]temml[\\/](?:src|contrib[\\/]mhchem)[\\/](?:mhchem|ParseError|linebreaking|buildMathML|Settings|tree|domTree|mathMLTree)\.js$/ }, ({ path }) => {
       const name = basename(path, '.js')
       const own = readFileSync(path, 'utf8')
       const contents = shorter[name] ?? own.replace(...(cut[name] ?? forPage))

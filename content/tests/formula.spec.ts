@@ -467,7 +467,7 @@ test.describe('on a server', () => {
       const { html, warnings } = await render(source!)
       expect({ source, places: placesOf(html), warnings }).toEqual({ source, places, warnings: [`has the charge ${charge} with no ^. Write it as in \\ce{Ca^2+}.`] })
     }
-    for (const [source, places] of [[tex`\ce{O2-}`, 'Oindex(, 2)power(, −)'], [tex`\ce{S2-}`, 'Sindex(, 2)power(, −)'], [tex`\ce{Na2+}`, 'Naindex(, 2)power(, +)'], [tex`\ce{Hg2^2+}`, 'Hgindex(, 2)power(, 2+)']]) expect(placesOf(await html(source!))).toBe(places)
+    for (const [source, places] of [[tex`\ce{Na2+}`, 'Naindex(, 2)power(, +)'], [tex`\ce{Hg2^2+}`, 'Hgindex(, 2)power(, 2+)']]) expect(placesOf(await html(source!))).toBe(places)
   })
 
   // What people write with no space or with no `^`, and the good form of the same equation, written by hand. Both must draw the same signs in the same places.
@@ -528,8 +528,26 @@ test.describe('on a server', () => {
   test('chemistry that can have two meanings is refused, with the right way to write it', async () => {
     for (const source of ['Cu2+2e-->Cu', 'Zn2+2OH-->Zn(OH)2', 'Fe3+e-->Fe2+', 'Ca2+2Cl-', 'Ca2+CO32-->CaCO3', 'Fe^2+Cl2->A', 'Cu^2+2e-->Cu', 'HNO3->H+NO3-', 'NaCl->Na+Cl-', 'Na->Na+e-', 'NH4+OH-->NH3+H2O', 'Mg->Mg+2e-', 'RNH3+Cl-->A', 'A->C5H5NH+Cl-', '(CH3)3CBr->(CH3)3C+Br-', 'A->H3N+CH2COO-', 'HA+B-->A-+HB', 'H^+2OH^-',
       '2NO2-->N2O4', 'Zn2++S2-->ZnS', '2H-->H2', '[Al(OH)4]-->A', 'Fe22+', 'NH42+', 'SO412-', '[Fe(CN)6]42-']) for (const isBlock of [true, false])
-      expect({ source, message: await message(`\\ce{${source}}`, { block: isBlock }) }).toEqual({ source, message: expect.stringMatching(/^It has .+, which can have two meanings\. Write a charge with \^ and a sum with spaces, as in \\ce\{SO4\^2- \+ 2H\^\+\}\.$/) })
+      expect({ source, message: await message(`\\ce{${source}}`, { block: isBlock }) }).toEqual({ source, message: expect.stringMatching(/^It has .+, which can have two meanings\. Write a charge with \^, and put a space at each side of a plus, as in \\ce\{SO4\^2- \+ 2H\^\+\}\.$/) })
     await html(tex`\ce{SO4^2- + 2H^+}`)
+  })
+
+  test('the ion of sulphur is S²⁻, and what mhchem reads in its own way has a warning', async () => {
+    const sulphur = 'has the charge 2- with no ^. Write it as in \\ce{Ca^2+}.'
+    const oxygen = 'has O2-, which is read as O₂⁻. For the oxide ion, write O^2-.'
+    const arrow = (word: string) => `has --> after ${word}, which is read as an arrow. A charge needs ^-, as in \\ce{OH^- -> A}.`
+    for (const [source, good, warnings] of [
+      ['S2-', 'S^{2-}', [sulphur]], ['H2S<=>2H++S2-', 'H2S <=> 2H^{+} + S^{2-}', [sulphur]], ['Zn^2+ + S2-(aq) -> ZnS', 'Zn^{2+} + S^{2-}(aq) -> ZnS', [sulphur]], ['[S2-]', '[S^{2-}]', [sulphur]],
+      ['O2-', 'O2^{-}', [oxygen]], ['Mg^2+ + O2- -> MgO', 'Mg^{2+} + O2^{-} -> MgO', [oxygen]], ['O2^-', 'O2^{-}', []], ['O^2-', 'O^{2-}', []], ['S2^2-', 'S2^{2-}', []],
+      ['CrO2-->A', 'CrO2 -> A', [arrow('CrO2')]], ['2H2O-->2H2+O2', '2H2O -> 2H2 + O2', [arrow('H2O')]], ['A-->B', 'A -> B', [arrow('A')]],
+      // Nothing can be lost here.
+      ['A --> B', 'A -> B', []], ['OH-->A', 'OH^{-} -> A', []], ['H+-->A', 'H^{+} -> A', []], ['OH^--->A', 'OH^{-} -> A', []], ['H2O(l)-->A', 'H2O(l) -> A', []],
+    ] as [string, string, string[]][]) {
+      const drawn = await render(`\\ce{${source}}`)
+      expect({ source, places: placesOf(drawn.html), warnings: drawn.warnings }).toEqual({ source, places: placesOf((await render(`\\ce{${good}}`)).html), warnings })
+    }
+    expect(await message(tex`\ce{AgCl+e-->Ag+Cl-}`)).toBe(tex`It has Ag+Cl-, which can have two meanings. Write a charge with ^, and put a space at each side of a plus, as in \ce{SO4^2- + 2H^+}.`)
+    expect(placesOf(await html(tex`\ce{AgCl + e- -> Ag + Cl-}`))).toBe('AgCl+epower(, −)over(→, )Ag+Clpower(, −)')
   })
 
   test('chemistry that is already right does not change', async () => {
@@ -539,7 +557,7 @@ test.describe('on a server', () => {
       'M^{..}_i', '$V$^{4\'}_{Ti}', 'V_{V,1}C_{C,0.8}$V$_{C,0.2}', 'NO_x', 'Fe^n+', 'x Na(NH4)HPO4 ->[\\Delta] (NaPO3)_x + x NH3 ^ + x H2O', 'Fe^{II}Fe^{III}2O4', '\\mu\\hyphen Cl', '[Pt(\\eta^2-C2H4)Cl3]-', '\\beta +', '^40_18Ar + \\gamma{} + \\nu_e', 'NaOH(aq,$\\infty$)', 'Fe(CN)_{$\\frac{6}{2}$}', 'X_{$i$}^{$x$}', 'X_$i$^$x$',
       '$cis${-}[PtCl2(NH3)2]', 'CuS($hP12$)', '{Gluconic Acid} + H2O2', 'X_{{red}}', '{(+)}_589{-}[Co(en)3]Cl3', 'C6H5-CHO', 'A-B=C#D', 'A\\bond{-}B\\bond{=}C\\bond{#}D', 'A\\bond{~}B\\bond{~-}C', 'A\\bond{...}B\\bond{....}C', 'A\\bond{->}B\\bond{<-}C', 'KCr(SO4)2*12H2O', 'KCr(SO4)2.12H2O', 'KCr(SO4)2 * 12 H2O',
       'Fe^{VI}O_4^{2-}', 'SO4^2- + Ba^2+ -> BaSO4 v', 'A v B (v) -> B ^ B (^)', 'NO^*', '1s^2-N', 'n-Pr', 'iPr', '\\ca Fe', 'A, B, C; F', '{and others}', 'Zn^2+ <=>[+ 2OH-][+ 2H+] $\\underset{\\text{amphoteres Hydroxid}}{\\ce{Zn(OH)2 v}}$ <=>[+ 2OH-][+ 2H+] $\\underset{\\text{Hydroxozikat}}{\\ce{[Zn(OH)4]^2-}}$',
-      'NO3-', 'NH4+ + OH- -> NH3 + H2O', 'Ag+ + Cl- -> AgCl v', '2Na + Cl2 -> 2NaCl', 'Na+Cl-', 'CH3COO-', 'CH3COO- + H2O <=> CH3COOH + OH-', 'CH3-CH2-OH', 'HO-CH2-CH2-OH', 'CH2=CH-CH3', 'H-C#C-H', 'O2-', 'S2-', 'I3-', 'Na2+', 'H2+', 'N2+', 'He2+', 'Hg2^2+', 'Hg2Cl2', 'R-NH2', 'R\'OH', 'sp^3', 'sp^3d^2', '1s', '2p_x', 'U-235', 'C-14',
+      'NO3-', 'NH4+ + OH- -> NH3 + H2O', 'Ag+ + Cl- -> AgCl v', '2Na + Cl2 -> 2NaCl', 'Na+Cl-', 'CH3COO-', 'CH3COO- + H2O <=> CH3COOH + OH-', 'CH3-CH2-OH', 'HO-CH2-CH2-OH', 'CH2=CH-CH3', 'H-C#C-H', 'O2^-', 'S^2-', 'I3-', 'Na2+', 'H2+', 'N2+', 'He2+', 'Hg2^2+', 'Hg2Cl2', 'R-NH2', 'R\'OH', 'sp^3', 'sp^3d^2', '1s', '2p_x', 'U-235', 'C-14',
       'H2SO4 + 2NaOH -> Na2SO4 + 2H2O', 'Fe^3+ + SCN- <=> FeSCN^2+', '4Fe + 3O2 -> 2Fe2O3', 'HCl(aq) + NaOH(aq) -> NaCl(aq) + H2O(l)', '2 e-', 'e- + H+', 'C12H22O11', 'C4H10+', '[Cu(H2O)6]^2+', '[Fe(CN)6]^4-', 'CaCO3 ->[\\Delta] CaO + CO2 ^', 'Cu^2+|Cu', 'Fe^3+/Fe^2+', '^14_6C', '^{131}_{53}I -> ^{131}_{54}Xe + ^{0}_{-1}e', 'H3N^+-CH2-COO^-',
       '(-CH2-CH2-)_n', '\\text{Fe}^{2+}', 'A + B ->[k_1] C', 'A ->T[heat] B', 'A ->C[H2O] B', 'A ->[25 °C, 1 atm] B', 'A + B', 'A = B', 'pH = 7', '\\Delta H', 'Li+ + e- -> Li', '2H+ + 2e- -> H2', 'CuSO4.5H2O', 'CuSO4 * 5H2O']
     const inLists = [...good, ...equations.map(({ tex }) => tex)].flatMap((each) => [...each.matchAll(/\\ce\{((?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*)\}/g)].map(([, words]) => words!))
@@ -668,8 +686,13 @@ test.describe('on a server', () => {
   test('a % that hides words gives a warning', async () => {
     const hides = 'has a "%" that hides the rest of its line. Write \\% for a per cent sign.'
     for (const source of ['% words\na', '  % words\na', 'a\n% words\n+ b']) expect({ source, warnings: (await render(source)).warnings }).toEqual({ source, warnings: [hides] })
+    // After the end of a row or a number, nobody writes a per cent.
+    for (const [source, places, number] of [[tex`a \tag{1} % words`, 'a', '1'], [tex`a \tag{1}% words`, 'a', '1'], [tex`a \tag{1} \label{x} % words`, 'a', '1'], ['a \\\\ % words\nb', '[a; b]'], ['a \\\\[4pt] % words\nb', '[a; b]'], ['\\begin{aligned}a&=b \\\\ % words\nc&=d\\end{aligned}', '[a=b; c=d]']]) {
+      const drawn = await render(source!)
+      expect({ source, places: placesOf(drawn.html), number: drawn.number }).toEqual({ source, places, number })
+    }
     // After maths on its line it is a per cent sign that has lost its backslash.
-    for (const source of ['a % words\n+ b', 'P = 5 % words', '5 % + 3', 'x% of 80', tex`a \tag{1} % words`, 'P = 50% - 3', '5% + 3', tex`95% CI: \bar{x}`, tex`\text{50% off` + '\n}', 'x = 50%', 'x = 50% \n', tex`\ce{NaCl 5%}`]) expect(await message(source)).toBe(`It ${hides}`)
+    for (const source of ['a % words\n+ b', 'P = 5 % words', '5 % + 3', 'x% of 80', tex`a \tag{1} b % words`, tex`a \\ b % words`, 'P = 50% - 3', '5% + 3', tex`95% CI: \bar{x}`, tex`\text{50% off` + '\n}', 'x = 50%', 'x = 50% \n', tex`\ce{NaCl 5%}`]) expect(await message(source)).toBe(`It ${hides}`)
     for (const source of [tex`P = 50\% - 3`, 'a %\n + b', 'a_1%\n + b', 'a %', tex`\verb|50% a|`]) await html(source)
   })
 
