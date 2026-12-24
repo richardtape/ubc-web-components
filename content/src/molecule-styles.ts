@@ -75,8 +75,13 @@ const write = (set: Record<string, string>, prefix = '') => Object.entries(set).
 const each = ([['figure', figure, pair], ['board', board, four], ['beside', beside, rows]] as const)
   .map(([name, look, answers]) => ({ name, look: write(look), answers: write(answers, 'answer-') }))
 
+/** What no place changes. */
+const fixed: (keyof Look)[] = ['line', 'weight', 'letters', 'tint', 'name-order', 'name-weight', 'name-line', 'sum', 'sum-space', 'describe-space', 'list-size', 'list-line', 'list-edge', 'list-space', 'open']
 /** Reads a value of the look. A place, such as a label or a stage, can write its own value over it. With no look anywhere, it is `figure`. */
-const of = (part: keyof Look) => `var(--_ubc-mol-in-${part}, var(--_ubc-mol-${part}, ${figure[part]}))`
+const of = (part: keyof Look) => {
+  const value = `var(--_ubc-mol-${part}, ${figure[part]})`
+  return fixed.includes(part) ? value : `var(--_ubc-mol-in-${part}, ${value})`
+}
 /** Reads a value for an answer. With no look anywhere, and with `initial`, it is `other`. */
 const answer = (part: keyof Answers, other = pair[part]) => `var(--_ubc-mol-answer-${part}, ${other})`
 
