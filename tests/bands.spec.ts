@@ -379,13 +379,13 @@ test('a band that arrives late reaches the edges: in the content, in a main, in 
   await page.locator('#late').evaluate((el) => el.setAttribute('data-ubc-band', ''))
   await settle(page)
   expect(await one(page)).toMatchObject({ left: 0, right: 1280, words: 128 })
-  // In a form nobody measures: the box stays in the column, and the colour is painted to the edges.
+  // In a form it is a plain box in the column, and there is space after it.
   await visit(page, 'examples/app/signed-in.html', 1280)
-  await adjust(page, deep)
-  await page.locator('ubc-app').evaluate((app) => app.insertAdjacentHTML('beforeend', '<form><section data-ubc-band id="late"><p>Late</p></section></form>'))
+  await page.locator('ubc-app').evaluate((app) => app.insertAdjacentHTML('beforeend', '<form><section data-ubc-band id="late"><p>Late</p></section></form><div id="after">After</div>'))
   await settle(page)
-  expect((await one(page)).words).toBe(128)
-  for (const color of await edges(page, '#late', 1280)) expect(Math.max(...color.map((part, i) => Math.abs(part - [0, 33, 69][i]!)))).toBeLessThanOrEqual(1)
+  expect(await one(page)).toMatchObject({ left: 128, right: 1152, words: 148 })
+  const [box, after] = [(await page.locator('#late').boundingBox())!, (await page.locator('#after').boundingBox())!]
+  near(after.y - box.y - box.height, 40, 'the space after it')
 })
 
 test('an own margin moves a band up and down, and never its sides or its words', async ({ page }) => {
@@ -446,17 +446,17 @@ const pixel = async (page: Page, id: string, x: number): Promise<[number, number
   return [x, (await colours(page, { x, y, width: 4, height: 1 }))[1]!]
 }
 
-/** The first, the middle and the last colour of a line of the window. */
-const colours = async (page: Page, clip: { x: number; y: number; width: number; height: 1 }) => {
+/** The first, the middle and the last colour of a line of the window, or every one. */
+const colours = async (page: Page, clip: { x: number; y: number; width: number; height: 1 }, all = false) => {
   const before = said.length
   const picture = (await page.screenshot({ clip })).toString('base64')
   said.splice(before) // Playwright adds a style for a picture, and WebKit reports that the policy blocks it
-  return page.evaluate(async (data) => {
-    const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], { type: 'image/png' }))
+  return page.evaluate(async ([data, isAll]) => {
+    const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(data as string), (c) => c.charCodeAt(0))], { type: 'image/png' }))
     const canvas = Object.assign(document.createElement('canvas'), { width: bitmap.width, height: 1 }).getContext('2d', { willReadFrequently: true })!
     canvas.drawImage(bitmap, 0, 0)
-    return [1, bitmap.width >> 1, bitmap.width - 2].map((x) => [...canvas.getImageData(x, 0, 1, 1).data.slice(0, 3)])
-  }, picture)
+    return (isAll ? Array.from({ length: bitmap.width }, (_, x) => x) : [1, bitmap.width >> 1, bitmap.width - 2]).map((x) => [...canvas.getImageData(x, 0, 1, 1).data.slice(0, 3)])
+  }, [picture, all] as const)
 }
 /** The colours at the left edge, in the middle and at the right edge of the space above the words of a band. */
 const edges = async (page: Page, id: string, width: number) => {
@@ -497,8 +497,8 @@ test('paper has dark words and no wide parts, and forced colours have no picture
     return { color, backgroundColor, marginLeft, quiet: getComputedStyle(el.querySelector('.quiet')!).color, link: getComputedStyle(el.querySelector('a')!).color, text: getComputedStyle(document.body).color }
   })
   expect(print).toEqual({ color: print.text, quiet: print.text, link: print.text, text: print.text, backgroundColor: 'rgba(0, 0, 0, 0)', marginLeft: '0px' })
-  await adjust(page, '.x { padding-inline: 9px; background: rgb(1, 2, 3) }')
-  expect(await page.locator('#first').evaluate((el) => [getComputedStyle(el).paddingLeft, getComputedStyle(el).backgroundColor]), 'a rule of an app wins on paper').toEqual(['9px', 'rgb(1, 2, 3)'])
+  await adjust(page, '.x { padding-inline: 9px; color: white; background: rgb(1, 2, 3) }')
+  expect(await page.locator('#first').evaluate((el) => [getComputedStyle(el).paddingLeft, getComputedStyle(el).backgroundColor, getComputedStyle(el).color]), 'its white words are dark on paper').toEqual(['9px', 'rgba(0, 0, 0, 0)', print.text])
   await page.emulateMedia({ media: 'screen' })
   if (browserName === 'webkit') return // Safari has no forced colours
   await page.emulateMedia({ forcedColors: 'active' })
@@ -523,4 +523,58 @@ test('the two examples do not scroll sideways, also with 200% text, and their bu
   await visit(page, 'examples/app/run.html', 1280)
   const last = (await page.locator('.next button').last().boundingBox())!
   near(last.x + last.width, 1152, 'the last button ends with the column')
+})
+
+test('two bands side by side, in a grid or a row, do not cover each other', async ({ page }) => {
+  for (const path of [top, side])
+    for (const dir of ['ltr', 'rtl'])
+      for (const [tag, css] of [['div', 'display: grid; grid-template-columns: 1fr 1fr'], ['form', 'display: flex'], ['form', 'display: grid; grid-template-columns: 1fr 1fr']] as const) {
+        await visit(page, path, 1280)
+        await adjust(page, `${deep} .cells { ${css} } .cells > * { flex: 1 }`)
+        await page.evaluate(([name, value]) => {
+          document.documentElement.dir = value!
+          document.querySelector('#words')!.insertAdjacentHTML('afterend', `<${name} class="cells"><p id="plain">Plain</p><section data-ubc-band id="late"><p>One</p></section><section data-ubc-band id="right"><p>Two</p></section></${name}>`)
+        }, [tag, dir])
+        await settle(page)
+        // The colour that a band paints past its box is not a part of its box. So this looks at the sizes, and at what is painted.
+        const boxes = await Promise.all(['#plain', '#late', '#right'].map(async (id) => (await page.locator(id).boundingBox())!))
+        const what = `${path} ${dir} ${tag} ${css}`
+        for (const [a, b] of [[0, 1], [1, 2]] as const) expect(Math.max(boxes[a]!.x, boxes[b]!.x) + 0.6, what).toBeGreaterThanOrEqual(Math.min(boxes[a]!.x + boxes[a]!.width, boxes[b]!.x + boxes[b]!.width))
+        for (const id of ['#late', '#right']) expect(await page.locator(id).evaluate((el) => getComputedStyle(el).borderImageSource), what).toBe('none')
+        // White words are on the first band, and the plain words are on the page.
+        const seenWords = async (id: string) => {
+          await page.locator(id).scrollIntoViewIfNeeded()
+          const box = (await page.locator(id).boundingBox())!
+          const found = new Set<string>()
+          for (let y = Math.ceil(box.y); y < box.y + box.height; y += 3)
+            for (const color of await colours(page, { x: box.x, y, width: Math.ceil(box.width), height: 1 }, true)) found.add(color.join())
+          return found
+        }
+        if (dir === 'ltr') {
+          expect((await seenWords('#late p')).size, `${what}: the words of the first band show`).toBeGreaterThan(1)
+          expect((await seenWords('#plain')).size, `${what}: the words beside it show`).toBeGreaterThan(1)
+        }
+        await settle(page)
+      }
+})
+
+test('an open menu that is longer than the page keeps its place when the width changes', async ({ page }) => {
+  for (const html of ['<p>Short</p>', '<section data-ubc-band><p>Short</p></section>']) {
+    await visit(page, 'examples/app/many-links.html', 400, 300)
+    await page.evaluate((content) => {
+      const app = document.querySelector('ubc-app')!
+      for (const each of [...app.children]) if (each.slot !== 'nav') each.remove()
+      app.insertAdjacentHTML('beforeend', content)
+    }, html)
+    await settle(page)
+    await page.locator('ubc-app').getByRole('button', { name: /Menu/ }).click()
+    await page.evaluate(() => scrollTo(0, 9999))
+    await settle(page)
+    const before = await page.evaluate(() => scrollY)
+    expect(before).toBeGreaterThan(100)
+    for (const width of [420, 390, 400]) {
+      await resize(page, width, 300)
+      near(await page.evaluate(() => scrollY), before, `${html} ${width}`)
+    }
+  }
 })

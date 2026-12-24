@@ -897,7 +897,7 @@ An element sets these values for the elements inside it. Read them, and do not s
      column. With data-ubc-band="wide", its content uses the full width too. Beside an aside it stays inside the content. */
   :where(ubc-app, body) [data-ubc-band] { /* its values are in the reference of ubc-app */
     max-inline-size: none;
-    margin-block: 0;
+    margin-block: 0 var(--ubc-space-5);
     padding: var(--ubc-band-padding, 2.5rem) 1.25rem;
     background: var(--ubc-band-background, var(--ubc-color-surface));
     color: var(--ubc-band-text, var(--ubc-color-text));
@@ -906,6 +906,7 @@ An element sets these values for the elements inside it. Read them, and do not s
   :where([data-ubc-band]) > :first-child { margin-block-start: 0 }
   :where([data-ubc-band]) > :last-child { margin-block-end: 0 }
 
+  :where(ubc-app, body, ubc-app > main, body > main) > [data-ubc-band] { margin-block-end: 0 }
   /* The first band touches the header, and the last one touches the footer. There is space between a band and any other part, but
      not between two bands. The page can have its own main. */
   :where(ubc-app:defined:not(:has(> [slot="aside"])), ubc-app:defined:not(:has(> [slot="aside"])) > main) > [data-ubc-band] { margin-block: calc(-1 * var(--ubc-space-5)) calc(-1 * var(--ubc-space-6)) }
@@ -922,17 +923,16 @@ An element sets these values for the elements inside it. Read them, and do not s
     /* Beside a column of links, the content starts at the start of the room. The first length is the padding there. */
     :is(ubc-app:defined:not(:has(> [slot="aside"])):state(column), ubc-app:defined:not(:has(> [slot="aside"])):state(column) > main) > [data-ubc-band] { margin-inline: calc(-1 * clamp(1.25rem, 0.04 * var(--ubc-band-room, 100%), 3rem)) calc(100% + clamp(1.25rem, 0.04 * var(--ubc-band-room, 100%), 3rem) - var(--ubc-band-room, 100%)) !important }
     :is(ubc-app:defined:not(:has(> [slot="aside"])):state(column), ubc-app:defined:not(:has(> [slot="aside"])):state(column) > main) > [data-ubc-band]:not([data-ubc-band="wide"]) { padding-inline: clamp(1.25rem, 0.04 * var(--ubc-band-room, 100%), 3rem) calc(var(--ubc-band-room, 100%) - 100% - clamp(1.25rem, 0.04 * var(--ubc-band-room, 100%), 3rem)) }
-    /* Nobody measures the room with no script, with no ubc-app, or in another part of the content, such as a form. So the colour is
-       painted past the box, which cannot make the page scroll, and the content stays in the column. */
-    :where(ubc-app:not(:defined), body, ubc-app:not(:defined) > main, body > main, :is(ubc-app:defined:not(:has(> [slot="aside"])), ubc-app:defined:not(:has(> [slot="aside"])) > main) > :not(main, [slot])) > [data-ubc-band] {
+    /* Nobody measures the room with no script or with no ubc-app. So the colour is painted past the box, which cannot make the page
+       scroll, and the content stays in the column. In another part, such as a form or a grid, a band is a plain box: that part can
+       be a row, and the colour would cover what is beside the band. */
+    :where(ubc-app:not(:defined), body, ubc-app:not(:defined) > main, body > main) > [data-ubc-band] {
       padding-inline: 0;
       border-image: conic-gradient(var(--ubc-band-background, var(--ubc-color-surface)) 0 0) fill 0 / 0 / 0 100vmax;
     }
-    /* Beside a column of links, that colour stops at the links. */
-    :where(ubc-app:defined:not(:has(> [slot="aside"])):state(column), ubc-app:defined:not(:has(> [slot="aside"])):state(column) > main) > :not(main, [slot]) > [data-ubc-band] { border-image-outset: 0 100vmax 0 clamp(1.25rem, 0.04 * var(--ubc-band-room, 100%), 3rem) }
-    :where(ubc-app:defined:not(:has(> [slot="aside"])):state(column), ubc-app:defined:not(:has(> [slot="aside"])):state(column) > main) > :not(main, [slot]) > [data-ubc-band]:dir(rtl) { border-image-outset: 0 clamp(1.25rem, 0.04 * var(--ubc-band-room, 100%), 3rem) 0 100vmax }
   }
-  @media print { [data-ubc-band] { padding-inline: 0; background: none; color: var(--ubc-color-text) } }
+  /* Paper leaves out the background, and white words would be lost. So an app cannot set these two there. */
+  @media print { [data-ubc-band] { padding-inline: 0; background: none !important; color: var(--ubc-color-text) !important } }
   @media (forced-colors: active) { [data-ubc-band] { border-image: none } }
 
   /* The words of a band. Our elements and a table have colours for the page, so the colour of the page is behind them. The second
