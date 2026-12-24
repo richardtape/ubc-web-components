@@ -2,7 +2,7 @@
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { isOn, makeDraw, ownOf, type Draw, type Kind, type Options, type Renderer, type Result } from './draw.ts'
-import { escape, partsOf } from './safe.ts'
+import { clean, escape, longestName, longestWords, partsOf, textOf, unescape } from './safe.ts'
 
 export type { Draw, Kind, Options, Result }
 
@@ -36,8 +36,9 @@ async function element(kind: Kind, source: string, options: Options | undefined,
   const { html, warnings } = await draw(kind, source, own)
   warn(kind, warnings)
   const settings = names.map((name) => {
-    const value = own[name]
-    return value === true ? ` ${name}=""` : value ? ` ${name}="${escape(String(value))}"` : ''
+    if (name === 'block' || name === 'brief') return isOn(own[name]) ? ` ${name}=""` : ''
+    const words = clean(own[name], name === 'name' ? longestName : longestWords)
+    return words && ` ${name}="${escape(words)}"`
   })
   return `<ubc-${kind}${settings.join('')}>${html}</ubc-${kind}>`
 }
@@ -53,16 +54,13 @@ export const diagram = (source: string, options: { name: string; describe?: stri
 const mostPartsInText = 20_000
 /** One of our elements, as `markdownToHtml` writes it: the tag, one escaped text, the end tag. An element that holds a drawing is not this. */
 const elements = /<ubc-(formula|molecule|diagram)((?: [a-z-]+(?:="[^"<>]*")?)*)>([^<]*)<\/ubc-\1>/g
-const marks: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }
-/** The opposite of `escape`. It reads each code once, so `&amp;lt;` is the four characters `&lt;`. */
-const unescape = (html: string) => html.replace(/&(amp|lt|gt|quot|#39);/g, (_, code: string) => marks[code]!)
 
 /**
  * Draws each of our three elements in a text, and changes nothing else.
  * It takes the output of `markdownToHtml`. It is not a reader of any HTML: it also finds an element in a comment or a script.
  */
 export async function drawIn(html: string): Promise<string> {
-  const text = String(html ?? '')
+  const text = textOf(html)
   const done: string[] = []
   let at = 0
   let parts = 0
@@ -76,7 +74,7 @@ export async function drawIn(html: string): Promise<string> {
     }
     const settings = new Map([...attributes.matchAll(/ ([a-z-]+)(?:="([^"]*)")?/g)].map(([, each = '', value = '']) => [each, unescape(value)]))
     const { html: drawing, warnings } = await draw(kind, unescape(source), {
-      name: settings.get('name') ?? '', describe: settings.get('describe') ?? '', brief: isOn(settings.get('brief')), block: isOn(settings.get('block')),
+      name: settings.get('name') ?? '', describe: settings.get('describe') ?? '', brief: isOn(settings.get('brief') ?? false), block: isOn(settings.get('block') ?? false),
     })
     warn(kind, warnings)
     parts += partsOf(drawing)
