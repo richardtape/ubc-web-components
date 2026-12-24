@@ -22,6 +22,8 @@ All are optional. The defaults are direction A. The names are my call.
 | `menu` | `over`: a sheet over the page, with the person last. `push`: the page moves down, the person is first, the links are in two columns, and the button says how many there are. `full`: it fills the screen, with *You are here* and the person at the bottom | `over` |
 | `data-ubc-band` | On a part of the page. Empty: the colour reaches the edges and the words stay in the column. `wide`: the content uses the full width too | Stays in the column |
 
+**Rich chose this on 2026-12-24:** `menu="full"` has only the large name. The small name beside Close is gone. The whole large name always shows, also when it is short, beside Close.
+
 Named values set the colours of the app's thing and the space at the sides of a wide band. The header's present values keep their names.
 
 ## How it behaves

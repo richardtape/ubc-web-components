@@ -68,6 +68,15 @@ export class UbcApp extends UbcElement {
   declare menu: 'over' | 'push' | 'full' | null | undefined
   declare asideName: Setting
   // The links in `nav` and the thing in `bar` belong to the page, so theme.css styles them.
+  // A comment inside the styles goes to every page, so the ones about the phone are here:
+  // - The list behind Menu opens over the page, so the page does not move. It has no scrollbar of its own: in a window of 320 px
+  //   with large text, that would leave two links in view. The page scrolls to the last one.
+  // - `.two`: the thing is on a second line, because the name had no room. Nothing is before it there, so theme.css leaves out
+  //   its thin line.
+  // - "push": the bar grows, and the page moves down. A link has a half of the line, or all of it when a word needs that.
+  // - "full" has the colours of the page. The name is beside Close, and goes below it when it would have less than 9rem. The
+  //   person stays at the bottom (`.pin`) while the links scroll, but not when that takes more than a quarter of the screen
+  //   below the name. The space at the bottom is a part of that line, because a browser keeps the padding of the dialog free.
   static styles = `
     :host { display: block }
     .frame { --page: var(--ubc-page-width, 64rem); display: flex; flex-direction: column }
@@ -89,7 +98,7 @@ export class UbcApp extends UbcElement {
     }
     header > *, header .links, .thing, .person { min-inline-size: 0; max-inline-size: 100%; overflow-wrap: anywhere }
     nav:has(.thing) { display: contents } /* so the thing is a part of the line */
-    .name, .title, .full { font-size: 1.25rem; font-weight: var(--ubc-heading-weight, 800); letter-spacing: var(--ubc-subheading-letter-spacing, -0.01em) }
+    .name, .full { font-size: 1.25rem; font-weight: var(--ubc-heading-weight, 800); letter-spacing: var(--ubc-subheading-letter-spacing, -0.01em) }
     .links, .who { display: flex; flex-wrap: wrap; align-items: center; column-gap: 1.5rem }
     .who { margin-inline-start: auto }
     .thing { display: flex; align-items: center; align-self: stretch; gap: 0.5rem }
@@ -157,8 +166,7 @@ export class UbcApp extends UbcElement {
     :host(:state(column)) .content { max-inline-size: var(--ubc-page-width, 64rem) }
     :host(:state(column)) footer { padding-inline: clamp(1.25rem, 4%, 3rem) }
 
-    /* Behind the button. The links open over the page, so the page does not move. They have no scrollbar of their own:
-       in a window of 320 px with large text, that would leave two links in view. The page scrolls to the last one. */
+    /* Behind the button. */
     :host(:state(menu)) header { position: relative }
     :host(:state(menu)) .links {
       display: block;
@@ -199,13 +207,12 @@ export class UbcApp extends UbcElement {
     /* The phone's bar: one line, with the name, the thing and the button. The name gives way first. */
     :host(:state(phone)) header { display: grid; grid-template: minmax(calc(var(--ubc-header-height, 3.5rem) - 0.75rem), auto) / minmax(0, max-content) max-content 1fr; column-gap: 0; min-block-size: 0; padding-block: 0.375rem }
     :host(:state(phone)) nav { display: contents }
-    :host(:state(phone)) :is(.name, .title) { font-size: 1.125rem }
+    :host(:state(phone)) .name { font-size: 1.125rem }
     :host(:state(phone)) :is(.thing, header > .who, nav > button) { margin-inline-start: 1rem }
     :host(:state(phone)) :is(header > .who, nav > button) { grid-area: 1 / 3; justify-self: end; min-inline-size: auto; white-space: nowrap }
     :host(:state(phone)) .thing { grid-area: 1 / 2 }
-    :host(:state(phone):state(menu)) .name, .title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-    /* The thing is on a second line, because the name had no room. */
-    :host(:state(phone)) .two .thing { grid-area: 2 / 1 / auto / -1; margin: 0 }
+    :host(:state(phone):state(menu)) .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+    :host(:state(phone)) .two .thing { --ubc-bar-line: 0; grid-area: 2 / 1 / auto / -1; margin: 0 }
 
     /* The phone's menus. Each holds the full name, the links and the person. */
     :host(:state(phone)) .links { inline-size: 100%; border: solid color-mix(in srgb, currentColor 35%, transparent); border-width: 1px 0; box-shadow: 0 1rem 1rem #0004 }
@@ -214,16 +221,18 @@ export class UbcApp extends UbcElement {
     :host(:state(phone)) slot:not([hidden]) + .who { margin-block-start: 0.5rem; padding-block-start: 0.5rem; border-block-start-width: 1px }
     .count { font-weight: 400 }
     button span { pointer-events: none }
-    /* The bar grows, and the page moves down. A link has a half of the line, or all of it when a word needs that. */
     :host(:state(phone)) .is-push { grid-column: 1 / -1; position: static; border: 0; padding: 0; box-shadow: none }
     :host(:state(phone)) .is-push slot { display: flex; flex-wrap: wrap; column-gap: 1.25rem; overflow-wrap: break-word }
     :host(:state(phone)) .is-push .who { margin-block-end: 0.5rem; padding-block-end: 0.25rem; border-block-end-width: 1px }
-    /* The full screen, in the colours of the page. */
-    dialog { box-sizing: border-box; inline-size: 100%; max-inline-size: 100%; block-size: 100%; max-block-size: 100%; margin: 0; padding: 0.375rem 1.25rem 1rem; border: 0; background: var(--ubc-color-page); color: var(--ubc-color-text) }
-    dialog[open] { display: grid; grid-template: auto 1fr / minmax(0, 1fr) auto; column-gap: 1rem; align-items: center }
-    :host(:state(phone)) dialog .links { grid-column: 1 / -1; align-self: stretch; display: flex; flex-flow: column; align-items: stretch; position: static; border: 0; padding: 0; box-shadow: none }
-    dialog .full { font-size: 1.75rem }
-    :host(:state(phone)) dialog .links > .who { margin: auto 0 0 }
+    dialog { box-sizing: border-box; inline-size: 100%; max-inline-size: 100%; block-size: 100%; max-block-size: 100%; margin: 0; padding: 0.375rem 1.25rem 0; border: 0; scroll-padding: 0.5rem; background: var(--ubc-color-page); color: var(--ubc-color-text) }
+    dialog[open] { display: flex; flex-direction: column }
+    dialog > :first-child { display: flex; flex-wrap: wrap-reverse; align-items: flex-end; column-gap: 1rem }
+    dialog button { margin-inline-start: auto }
+    :host(:state(phone)) dialog .links { flex: 1 0 auto; display: flex; flex-flow: column; align-items: stretch; position: static; border: 0; padding: 0; background: none; box-shadow: none }
+    dialog .full { flex: 1 9rem; padding-block: 0.25rem 0.5rem; font-size: 1.75rem }
+    :host(:state(phone)) dialog .links > .who { inset-block-end: 0; margin: auto 0 0; padding-block-end: 1rem; background: var(--ubc-color-page) }
+    :host(:state(phone)) dialog slot { display: flex; flex-direction: column; padding-block-end: 0.5rem } /* room for the ring of the last link */
+    .pin .who { position: sticky }
 
     /* Paper leaves out the background, and light words would be a pale grey. */
     @media print { header { border-block-end: 1px solid var(--ubc-color-line); background: none; color: var(--ubc-color-text) } }
@@ -240,10 +249,11 @@ export class UbcApp extends UbcElement {
   /** The part that opens. On a phone it holds the full name, the links and the person, in this order. */
   #list = document.createElement('div')
   #links = Object.assign(document.createElement('slot'), { name: 'nav' })
-  #full = Object.assign(document.createElement('div'), { className: 'full', ariaHidden: 'true' }) // the name in the bar has all its words for a screen reader
+  #full = Object.assign(document.createElement('div'), { className: 'full' })
   /** The menu that fills the screen. It holds `#list` only when menu="full", on a phone. */
   #dialog = document.createElement('dialog')
-  #title = Object.assign(document.createElement('span'), { className: 'title' })
+  /** The first part of the dialog: the name and Close. */
+  #top = document.createElement('div')
   #close = Object.assign(document.createElement('button'), { type: 'button', lang: 'en' })
   #count = Object.assign(document.createElement('span'), { className: 'count' })
   #person = document.createElement('span')
@@ -300,7 +310,7 @@ export class UbcApp extends UbcElement {
     this.#close.append(lines(), 'Close')
     this.#close.addEventListener('click', () => this.#closeAndFocusButton())
     this.#dialog.ariaLabel = 'Menu'
-    this.#dialog.append(this.#title, this.#close)
+    this.#dialog.append(this.#top)
     this.#dialog.addEventListener('cancel', (event) => { // the Back button of a phone
       event.preventDefault()
       this.#closeAndFocusButton()
@@ -345,7 +355,7 @@ export class UbcApp extends UbcElement {
     window.navigation?.addEventListener('currententrychange', this.#again)
     addEventListener('popstate', this.#again) // for a browser without the Navigation API
     addEventListener('resize', this.#again) // it comes before the browser draws the new size
-    for (const each of [this.#header, this.#room]) this.#sizes.observe(each, { box: 'border-box' }) // for every other reason, such as larger text. In a wide window only the padding of the header changes
+    for (const each of [this.#header, this.#room, this.#who]) this.#sizes.observe(each, { box: 'border-box' }) // for every other reason, such as larger text. In a wide window only the padding of the header changes
   }
 
   disconnectedCallback(): void {
@@ -519,7 +529,7 @@ export class UbcApp extends UbcElement {
     setText(this.#count, inPhone === 'push' && links.length ? ` (${links.length})` : '')
     this.#nav.style.inlineSize = ''
     this.#putWho(inPhone ? this.#list : this.#header)
-    if (inPhone) arrange(this.#list, inPhone === 'push' ? [this.#full, this.#who, this.#links] : [this.#full, this.#links, this.#who])
+    if (inPhone) arrange(this.#list, inPhone === 'push' ? [this.#full, this.#who, this.#links] : isFull ? [this.#links, this.#who] : [this.#full, this.#links, this.#who])
 
     let isLast = isAtEnd
     if (isPhone) {
@@ -538,8 +548,11 @@ export class UbcApp extends UbcElement {
     const isInNav = isMenu && isLast && !isFull
     const rest = place === 'column' ? [who] : !isMenu ? [nav, who] : isPhone ? [nav] : [who, nav]
     if (!isInNav) rest.splice(isLast ? rest.length : thing.classList.contains('at-person') ? rest.indexOf(who) : 0, 0, thing)
-    setText(this.#title, isFull ? this.#name.textContent : '')
-    if (isFull) arrange(this.#dialog, [this.#title, this.#close, this.#list])
+    this.#full.ariaHidden = isFull ? null : 'true' // the name in the bar has all its words for a screen reader, but nobody reads the bar behind the dialog
+    if (isFull) {
+      arrange(this.#top, [this.#full, this.#close])
+      arrange(this.#dialog, [this.#top, this.#list])
+    }
     arrange(nav, isFull ? [this.#button, this.#dialog] : isInNav ? [this.#button, thing, this.#list] : [this.#button, this.#list])
     arrange(this.#header, [this.#name, ...rest])
     if (place === 'column') arrange(this.#body, [nav, this.#body.lastElementChild!])
@@ -553,9 +566,15 @@ export class UbcApp extends UbcElement {
     this.#list.hidden = isMenu && !this.#open
     const isModal = Boolean(this.#open) && this.#list.parentElement === this.#dialog
     this.#states[isModal ? 'add' : 'delete']('full')
-    if (isModal && this.#dialog.matches(':modal')) return
-    this.#dialog.close()
-    if (isModal) this.#dialog.showModal()
+    if (!isModal || !this.#dialog.matches(':modal')) {
+      this.#dialog.close()
+      if (isModal) this.#dialog.showModal()
+    }
+    // The browser scrolls a link that gets the focus to above the line of the person, with room for the ring.
+    const line = this.#who.offsetHeight
+    const isPinned = isModal && line * 4 < innerHeight - this.#top.offsetHeight
+    this.#dialog.className = isPinned ? 'pin' : ''
+    this.#dialog.style.scrollPaddingBlockEnd = isPinned ? `${line + 8}px` : ''
   }
 
   #isNameCut(): boolean {
@@ -585,12 +604,15 @@ export class UbcApp extends UbcElement {
     // A finger that scrolls the page sends no pointerup and no click, so the menu stays open then.
     const closeOutside = (event: Event) => {
       const isTab = (event as KeyboardEvent).key === 'Tab'
+      const part = event.composedPath()[0] as Element
       if (event.type === 'keyup' && !isTab) return
       const isLate = isTab || event.type === 'click'
       if (!this.#isMovingFocus && !this.#dialog.open && isLate === this.#list.matches('.is-push') && !event.composedPath().includes(this.#nav)) {
         this.#openMenu(false)
-        if (isTab) (event.composedPath()[0] as Element).scrollIntoView({ block: 'nearest' }) // the page moved up
+        if (isTab) part.scrollIntoView({ block: 'nearest' }) // the page moved up
       }
+      // Firefox does not scroll to a link that is only in part under the line of the person. A press must not move what it presses.
+      if (event.type === 'focusin' && this.#dialog.open && part.matches(':focus-visible')) part.scrollIntoView({ block: 'nearest' })
     }
     for (const name of ['pointerup', 'click', 'keyup']) document.addEventListener(name, closeOutside, listening)
     // A move inside this element shows only at its root.

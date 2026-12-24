@@ -60,7 +60,7 @@ Layer 2: shared parts
 
 Layer 3: one element
   --ubc-header-background | light-dark(var(--ubc-color-text), var(--ubc-color-surface)) | The header of ubc-app.
-  --ubc-header-text | light-dark(var(--ubc-color-page), var(--ubc-color-text)) | The words, links and focus ring in the header.
+  --ubc-header-text | light-dark(var(--ubc-color-page), var(--ubc-color-text)) | The words, links and focus ring in the header. The links of the phone's menu have it too, but not in the menu "full".
   --ubc-header-height | 4rem | The least height of the header. On a phone the default is 3.5rem. The header grows when its words need more.
   --ubc-bar-background | var(--ubc-header-text, light-dark(var(--ubc-color-page), var(--ubc-color-text))) | The app's own thing in the header, with bar-look="filled" or "block".
   --ubc-bar-text | var(--ubc-header-background, light-dark(var(--ubc-color-text), var(--ubc-color-surface))) | The words and the focus ring of that thing.
@@ -124,6 +124,7 @@ Layer 3: one element
 An element sets these values for the elements inside it. Read them, and do not set them.
   --ubc-stage-size | var(--ubc-text-m) | Read only. The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies.
   --ubc-band-room | 100% | Read only. The width of the page of ubc-app, from edge to edge. A band uses it.
+  --ubc-bar-line | 1 | Read only. It is 0 when the app's thing is on the second line of a phone's bar. Then it has no thin line before it.
   --ubc-table-name-size | none | Read only. The greatest width of the names of the rows in ubc-table with the attribute wide.
   --ubc-table-box-size | 100% | Read only. The width of the box that a table scrolls in, for its caption.
 */
@@ -574,9 +575,9 @@ An element sets these values for the elements inside it. Read them, and do not s
   :is(ubc-app:defined > [slot="bar"], ubc-app:defined > [slot="bar"] *):focus-visible { outline-color: var(--ubc-header-text, light-dark(var(--ubc-color-page), var(--ubc-color-text))) }
   ubc-app:defined:not([bar-look="filled"], [bar-look="block"]) > [slot="bar"]:not(button, :has(button)) {
     padding-inline-start: 1.25rem;
-    border-inline-start: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+    border-inline-start: calc(var(--ubc-bar-line, 1) * 1px) solid color-mix(in srgb, currentColor 45%, transparent);
   }
-  ubc-app:state(phone):not([bar-look="filled"], [bar-look="block"]) > [slot="bar"]:not(button, :has(button)) { padding-inline-start: 0.75rem }
+  ubc-app:state(phone):not([bar-look="filled"], [bar-look="block"]) > [slot="bar"]:not(button, :has(button)) { padding-inline-start: calc(var(--ubc-bar-line, 1) * 0.75rem) } /* 0 on a second line */
   ubc-app:defined:is([bar-look="filled"], [bar-look="block"]) > [slot="bar"] {
     display: inline-flex;
     align-items: center;
@@ -591,6 +592,14 @@ An element sets these values for the elements inside it. Read them, and do not s
   ubc-app:state(phone)[bar-look="block"] > [slot="bar"] { margin-block: -0.375rem; padding-inline: 0.75rem }
   :is(ubc-app:defined:is([bar-look="filled"], [bar-look="block"]) > [slot="bar"], ubc-app:defined:is([bar-look="filled"], [bar-look="block"]) > [slot="bar"] *):focus-visible { outline-color: currentColor; outline-offset: -5px }
   @media print { ubc-app:defined > [slot="bar"][slot] { background: none; color: inherit } }
+  /* The links in the phone's bar and in its menus "over" and "push". The rule is !important, because on a phone links that a
+     person can read go before an app's own rule or class: a page's colour for all links was dark on the dark header.
+     --ubc-header-text sets the colour, and --ubc-bar-text the one of a link in a filled shape or a block. The menu "full" has
+     the colours of the page, so it is not here. On paper the header has no background, so the rule is not for paper. */
+  @media not print {
+    :is(ubc-app:state(phone):not([menu="full"]) > a[slot="nav"], ubc-app:state(phone):not([menu="full"]) > [slot="nav"] a, ubc-app:state(phone) > a[slot="bar"], ubc-app:state(phone) > [slot="bar"] a) { color: var(--ubc-header-text, light-dark(var(--ubc-color-page), var(--ubc-color-text))) !important }
+    :is(ubc-app:state(phone):is([bar-look="filled"], [bar-look="block"]) > a[slot="bar"], ubc-app:state(phone):is([bar-look="filled"], [bar-look="block"]) > [slot="bar"] a) { color: var(--ubc-bar-text, var(--ubc-header-background, light-dark(var(--ubc-color-text), var(--ubc-color-surface)))) !important }
+  }
 
   /* A group of links in ubc-app: an element that holds a heading and links. */
   ubc-app > :is(ul, ol)[slot="nav"], ubc-app > :is([slot="nav"], nav[slot]) :is(ul, ol) { margin: 0; padding: 0; list-style: none }

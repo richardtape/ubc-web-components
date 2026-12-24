@@ -461,7 +461,7 @@
 <thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
 <tbody>
 <tr><th scope="row"><code>--ubc-header-background</code></th><td>The header of ubc-app.</td><td><code>light-dark(var(--ubc-color-text), var(--ubc-color-surface))</code></td></tr>
-<tr><th scope="row"><code>--ubc-header-text</code></th><td>The words, links and focus ring in the header.</td><td><code>light-dark(var(--ubc-color-page), var(--ubc-color-text))</code></td></tr>
+<tr><th scope="row"><code>--ubc-header-text</code></th><td>The words, links and focus ring in the header. The links of the phone's menu have it too, but not in the menu &quot;full&quot;.</td><td><code>light-dark(var(--ubc-color-page), var(--ubc-color-text))</code></td></tr>
 <tr><th scope="row"><code>--ubc-header-height</code></th><td>The least height of the header. On a phone the default is 3.5rem. The header grows when its words need more.</td><td><code>4rem</code></td></tr>
 <tr><th scope="row"><code>--ubc-bar-background</code></th><td>The app's own thing in the header, with bar-look=&quot;filled&quot; or &quot;block&quot;.</td><td><code>var(--ubc-header-text, light-dark(var(--ubc-color-page), var(--ubc-color-text)))</code></td></tr>
 <tr><th scope="row"><code>--ubc-bar-text</code></th><td>The words and the focus ring of that thing.</td><td><code>var(--ubc-header-background, light-dark(var(--ubc-color-text), var(--ubc-color-surface)))</code></td></tr>
@@ -531,6 +531,7 @@
 <tbody>
 <tr><th scope="row"><code>--ubc-stage-size</code></th><td>Read only. The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies.</td><td><code>var(--ubc-text-m)</code></td></tr>
 <tr><th scope="row"><code>--ubc-band-room</code></th><td>Read only. The width of the page of ubc-app, from edge to edge. A band uses it.</td><td><code>100%</code></td></tr>
+<tr><th scope="row"><code>--ubc-bar-line</code></th><td>Read only. It is 0 when the app's thing is on the second line of a phone's bar. Then it has no thin line before it.</td><td><code>1</code></td></tr>
 <tr><th scope="row"><code>--ubc-table-name-size</code></th><td>Read only. The greatest width of the names of the rows in ubc-table with the attribute wide.</td><td><code>none</code></td></tr>
 <tr><th scope="row"><code>--ubc-table-box-size</code></th><td>Read only. The width of the box that a table scrolls in, for its caption.</td><td><code>100%</code></td></tr>
 </tbody>
