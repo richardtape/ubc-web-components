@@ -25,9 +25,11 @@ const newCode = () => Array.from({ length: CODE_LENGTH }, () => LETTERS[randomIn
 
 const COOKIE = { httpOnly: true, sameSite: 'lax', secure: ADDRESS.protocol === 'https:' }
 const cookie = (request, name) => new RegExp(`(?:^|; *)${name}=([^;]*)`).exec(request.headers.cookie ?? '')?.[1]
+// The browser sends this id back, so it can write anything there. Only the form of a UUID is kept.
+const UUID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/
 function browserOf(request, response) {
   let id = cookie(request, 'browser')
-  if (!id) response.cookie('browser', (id = randomUUID()), COOKIE)
+  if (!UUID.test(id ?? '')) response.cookie('browser', (id = randomUUID()), COOKIE)
   return id
 }
 const hasJoined = (request) => current()?.people.has(cookie(request, 'browser')) === true
@@ -42,8 +44,14 @@ const staff = (request, response, next) =>
 const wrong = new Map()
 const mustWait = (id) => wrong.get(id)?.count >= MOST_WRONG && Date.now() < wrong.get(id).until
 function countWrong(id) {
+  const now = Date.now()
+  // The counts are in the order in which their minute started, so those that are over come first.
+  for (const [other, { until }] of wrong) {
+    if (now < until) break
+    wrong.delete(other)
+  }
   let each = wrong.get(id)
-  if (!each || Date.now() >= each.until) wrong.set(id, (each = { count: 0, until: Date.now() + 60_000 }))
+  if (!each) wrong.set(id, (each = { count: 0, until: now + 60_000 }))
   each.count++
 }
 
@@ -61,20 +69,21 @@ ${body}
 </body>
 </html>`
 
-/** The phone page where a person types the code, with a message after a code that did not work. */
-const typePage = (typed = '', message = '') => html(message ? 'Wrong code, Join the poll' : 'Join the poll', `<main class="join-large">
+/** The phone page where a person types the code. It can have a message, and `isWrong` says that the code did not work. */
+const typePage = (typed = '', message = '', isWrong = message !== '') => html(`${message ? (isWrong ? 'Wrong code, ' : 'Not joined, ') : ''}Join the poll`, `<main class="join-large">
   <form method="post" action="/join">
     <h1><label for="code">Type the code on the wall</label></h1>${message ? `\n    <p id="wrong" class="join-wrong">${escape(message)}</p>` : ''}
-    <input id="code" name="code" value="${escape(typed)}" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="${CODE_LENGTH}" required${message ? ' aria-invalid="true" aria-describedby="wrong"' : ''}>
+    <input id="code" name="code"${typed ? ` value="${escape(typed)}"` : ''} autocomplete="off" autocapitalize="characters" spellcheck="false" size="${CODE_LENGTH}" maxlength="12" required${isWrong ? ' aria-invalid="true"' : ''}${message ? ' aria-describedby="wrong"' : ''}>
     <button>Join</button>
   </form>
-</main>`, message && 'wrong.js')
+</main>`, isWrong ? 'wrong.js' : '')
 
 function join(request, response, typed) {
   const id = browserOf(request, response)
   const code = String(typed ?? '').replace(/\s/g, '').toUpperCase()
   const shown = code.slice(0, 6)
   if (mustWait(id)) return response.status(429).send(typePage(shown, 'Too many wrong codes. Wait one minute, then try again.'))
+  if (!code) return response.status(422).send(typePage('', 'Type the code on the wall.'))
   if (code !== current()?.code) {
     countWrong(id)
     return response.status(422).send(typePage(shown, `No open poll has the code ${shown}. Check the letters on the wall. If they are right, the class may have ended.`))
@@ -104,7 +113,7 @@ function wall() {
   <div class="join-words">
     <h1>Scan, or go to ${address}</h1>
     <p>and type the code <strong class="join-code">${code}</strong></p>
-    <p class="join-count"><strong>${people.size}</strong> have joined</p>
+    <p class="join-count"><strong>${people.size}</strong> ${people.size === 1 ? 'has' : 'have'} joined</p>
     <p class="join-note">No phone? Use a laptop, or answer with a neighbour.</p>
   </div>
 </div>`
@@ -121,17 +130,23 @@ app.use(express.static('pages'))
 app.use(express.urlencoded({ extended: false }))
 
 // The phone.
-app.get('/', (request, response) => response.send(typePage()))
+app.get('/', (request, response) =>
+  response.send(request.query.again === undefined ? typePage() : typePage('', 'This browser did not keep your place. Allow cookies, then type the code again.', false)))
 app.post('/join', (request, response) => join(request, response, request.body?.code))
 app.get('/in', (request, response) => {
-  if (!hasJoined(request)) return response.redirect(303, '/')
+  // A browser that joined has the cookie. With no cookie here, it is most likely that the browser blocks cookies.
+  if (!hasJoined(request)) return response.redirect(303, cookie(request, 'browser') ? '/' : '/?again')
   response.send(html('You are in', `<main class="join-large join-in">
   <h1>You are in</h1>
   <p>Wait for the question. It appears here by itself.</p>
   <p id="now"><a href="/question">Look for the question</a></p>
 </main>`, 'in.js'))
 })
-app.get('/question.json', (request, response) => response.json({ open: hasJoined(request) && room.started }))
+// `joined` is false when the class ended, a new class opened or the server started again. Then in.js goes to `/`.
+app.get('/question.json', (request, response) => {
+  const joined = hasJoined(request)
+  response.json({ open: joined && room.started, joined })
+})
 app.get('/question', (request, response) => {
   if (!hasJoined(request) || !room.started) return response.redirect(303, '/in')
   // Put the form of your question here.
@@ -176,7 +191,19 @@ app.get('/wall', staff, (request, response) =>
 app.get('/wall.json', staff, (request, response) => response.json({ count: current()?.people.size ?? 0, page: stateOfWall() }))
 
 // The address in the picture, such as /KMPT. It is last, so that no other page is read as a code.
-app.get('/:code', (request, response, next) =>
-  /^[a-z]{4,6}$/i.test(request.params.code) ? join(request, response, request.params.code) : next())
+app.get('/:code', (request, response, next) => {
+  if (!/^[a-z]{4,6}$/i.test(request.params.code)) return next()
+  // HEAD only looks, as a link preview can. It does not join, and it is not a guess.
+  if (request.method === 'HEAD') return response.end()
+  join(request, response, request.params.code)
+})
+
+// The error page of express shows folders of the server. This one shows no paths.
+app.use((error, request, response, next) => {
+  if (response.headersSent) return next(error)
+  const status = error.status ?? 500
+  if (status >= 500) console.error(error)
+  response.status(status).send(html('This did not work', '<main class="join-large">\n  <h1>This did not work</h1>\n  <p><a href="/">Type the code on the wall</a></p>\n</main>'))
+})
 
 app.listen(process.env.PORT ?? 3000, () => console.log(`Presenter: ${new URL(`/host?key=${staffKey}`, ADDRESS)}`))
