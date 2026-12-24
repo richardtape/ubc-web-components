@@ -84,7 +84,8 @@
 <li>Set <code>request.person</code> from your sign-in, with <code>id</code>, <code>name</code> and <code>isStaff</code>.</li>
 <li>Keep what you save by <code>id</code>, because two people can have one name.</li>
 <li>Give the routes <code>isStudent(id)</code>, so extra time goes to a real person. It can be async.</li>
-<li>Give them <code>fields</code>, the names of the quiz’s own fields. Only those are saved.</li>
+<li>Give them <code>fields</code>. The list must hold each field of the quiz.</li>
+<li>A field that is not in the list is not saved, and the console names it.</li>
 <li>Where a quiz has a fixed time, give them <code>moreTime: false</code>.</li>
 <li>Write the views <code>quiz</code>, <code>projector</code> and <code>presenter</code>.</li>
 <li>In each view, escape the words of people.</li>
@@ -97,6 +98,7 @@
 <li>Answers that arrive up to 15 seconds late are on time. Later ones are kept and marked late.</li>
 <li>A post with no words never replaces saved words. Each version is kept, and staff see words that were never sent.</li>
 <li>Staff also see that a blank quiz was sent.</li>
+<li>The person’s page says what arrived on time, and that a later send is marked late.</li>
 <li>Whether this app gives more time. Two presses in one second count once.</li>
 <li>A press that changes nothing says why.</li>
 <li>Extra time goes only to a student who exists. A clock for the class takes 1 to 600 minutes.</li>

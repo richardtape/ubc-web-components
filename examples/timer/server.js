@@ -1,7 +1,7 @@
 // The server's part of a timed quiz and of a clock for the class, for Express. Use `express.urlencoded({ extended: false })`
 // before these routes, and set `request.person` from your sign-in: { id, name, isStaff }. All that is kept has the `id` as
 // its key, as text, because two people can have one name. `isStudent(id)` gets the id as text, and it can be async. It says
-// whether your app has a student with that id. `fields` are the names of the quiz's own fields. Only those are saved.
+// whether your app has a student with that id. `fields` must hold the name of each field of the quiz. Only those are saved.
 // It keeps everything in memory. Keep it in your database, and make each change there one atomic update.
 
 const minute = 60_000
@@ -13,7 +13,12 @@ const clockTime = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Vancouve
 const timeInWords = (ms) => clockTime.format(ms).replace(/\s?([AP])M/, (_, half) => ` ${half.toLowerCase()}m`)
 const iso = (ms) => new Date(ms).toISOString()
 
-export function timerRoutes(app, { isStudent, fields = ['gas', 'ice', 'example'], limit = 30 * minute, moreTime = true, clock = Date.now }) {
+export function timerRoutes(app, { isStudent, fields, limit = 30 * minute, moreTime = true, clock = Date.now }) {
+  if (!Array.isArray(fields) || !fields.length) {
+    throw new Error('timerRoutes needs `fields`, the names of your quiz\u2019s own fields, such as [\'gas\', \'ice\', \'example\'].')
+  }
+  /** Fields that came in a post and are not in `fields`. Each is said once, so that you see it at the first try. */
+  const unknown = new Set()
   /** The quiz of each person, by id. */
   const quizzes = new Map()
   /** The extra time of each person: 1.5 or 2 times the limit, or 0 for no limit. It is never sent to another person. */
@@ -40,6 +45,11 @@ export function timerRoutes(app, { isStudent, fields = ['gas', 'ice', 'example']
   /** Each version with words is kept, and each quiz that is sent, also a blank one. A blank one takes no words away.
    *  `late` is fixed when the words are saved: extra time that is given later does not change it. */
   const save = (quiz, body, sent, late) => {
+    for (const name of Object.keys(body)) {
+      if (fields.includes(name) || unknown.has(name) || unknown.size >= 20) continue
+      unknown.add(name)
+      console.error(`timerRoutes: a post has the field ${JSON.stringify(name)}, which is not in \`fields\`. It is not saved.`)
+    }
     const answers = Object.fromEntries(fields.filter((name) => Object.hasOwn(body, name)).map((name) => [name, body[name]]))
     if (sent || hasWords({ answers })) quiz.saved.push({ answers, sent, late })
   }
@@ -59,15 +69,18 @@ export function timerRoutes(app, { isStudent, fields = ['gas', 'ice', 'example']
   const fresh = (response) => response.set('Cache-Control', 'no-store')
   const json = (response, data) => fresh(response).json(data)
 
-  /** `why` says why a press changed nothing. */
+  /** The view gets `onTime`, the last answers that arrived on time, and `late`, true when a send was late.
+   *  `why` says why a press changed nothing. */
   const showQuiz = (request, response, why) => {
     const time = timeOf(request.person)
     const { saved } = quizOf(request.person)
+    const onTime = saved.filter((version) => version.sent && !version.late)
     fresh(response).render('quiz', {
       why,
       moreTime,
       answers: saved.findLast(hasWords)?.answers ?? {},
-      sent: saved.filter((version) => version.sent),
+      onTime: (onTime.findLast(hasWords) ?? onTime.at(-1))?.answers,
+      late: saved.some((version) => version.sent && version.late),
       ...(time && { ...ownTime(time), endsAt: timeInWords(time.end) }),
     })
   }
@@ -119,14 +132,19 @@ export function timerRoutes(app, { isStudent, fields = ['gas', 'ice', 'example']
   })
 
   // Rule: only staff give extra time, on a page that is never on the projector.
-  app.post('/quiz/3/extra-time', async (request, response) => {
+  app.post('/quiz/3/extra-time', async (request, response, next) => {
     if (!staff(request, response)) return
     const factor = new Map([['1', 1], ['1.5', 1.5], ['2', 2], ['none', 0]]).get(request.body.time)
     if (factor === undefined) return response.sendStatus(400)
     const person = String(request.body.person)
-    if (!await isStudent(person)) return response.status(400).send('There is no student with that id. Nothing changed.')
-    factors.set(person, factor)
-    response.redirect(303, '/presenter')
+    // Express 4 does not catch a rejected promise, and Node then stops the whole app.
+    try {
+      if (!await isStudent(person)) return response.status(400).send('There is no student with that id. Nothing changed.')
+      factors.set(person, factor)
+      response.redirect(303, '/presenter')
+    } catch (error) {
+      next(error)
+    }
   })
 
   // The projector and the presenter see the class's time only: nothing about any one person.

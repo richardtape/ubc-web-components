@@ -18,7 +18,7 @@ const people: Record<string, Person> = {
 }
 
 type Clock = { now: string; ends?: string; left?: number; total: number }
-type Quiz = Clock & { endsAt: string; answers: Record<string, string>; sent: { late: boolean }[]; moreTime: boolean; why?: string }
+type Quiz = Clock & { endsAt: string; answers: Record<string, string>; onTime?: Record<string, string>; late: boolean; moreTime: boolean; why?: string }
 type Room = Clock & { endsAt?: string; finish: string }
 
 const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')
@@ -26,12 +26,18 @@ const settings = ({ now, ends, left, total }: Clock) => `now="${now}" ${ends ? `
 const whole = (title: string, body: string, script = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title}</title>
 <link rel="stylesheet" href="/ui/theme.css"><script type="module" src="/ui/ubc.js"></script>${script}</head><body>${body}</body></html>`
 const ask = '<script type="module" src="/examples/timer/ask.js"></script>'
+/** What the server has of the sends: the words that were on time, and whether a send was late. */
+function received({ onTime, late }: Quiz) {
+  if (!onTime) return late ? '<p>Your answers are saved, and marked late.</p>' : ''
+  const words = Object.values(onTime).filter((each) => each.trim()).join(', ') || 'a blank quiz'
+  return `<p>Your answers are saved. Received on time: ${escape(words)}.</p>${late ? '<p>A later send is marked late.</p>' : ''}`
+}
 const gases = [['water', 'Water vapour'], ['ozone', 'Ozone']] as const
 
 /** The pages of the app. Its rules are in examples/timer/server.js. */
 const views: Record<string, (data: any) => string> = {
   quiz: (quiz: Quiz) => whole('Weekly quiz', `<ubc-app name="Weekly quiz"><h1>Week 3: Climate feedbacks</h1>
-    ${quiz.sent.length ? `<p>Your answers are saved${quiz.sent.at(-1)!.late ? ', and marked late' : ''}.</p>` : ''}
+    ${received(quiz)}
     ${quiz.why ? `<p role="status">${quiz.why}</p>` : ''}
     <form method="post" action="/quiz/3">
       <button hidden></button>
@@ -56,36 +62,42 @@ const views: Record<string, (data: any) => string> = {
     </ubc-timer></ubc-app>`),
 }
 
-type Handler = (request: { person?: Person; body: Record<string, string> }, response: unknown) => unknown
+type Handler = (request: { person?: Person; body: Record<string, string> }, response: unknown, next: (error: unknown) => void) => unknown
 
 /** As much of Express as examples/timer/server.js uses, on the routes of the class server. */
-function likeExpress(routes: Record<string, Route>, clock: { now: Date }) {
+function likeExpress(routes: Record<string, Route>, clock: { now: Date }, passedOn: unknown[]) {
   const route = (method: string) => (path: string, handler: Handler) => {
     routes[`${method} ${path}`] = async ({ person, now, form, send }: Visit) => {
       const body = method === 'POST' ? Object.fromEntries(await form()) : {}
       const headers: Record<string, string> = {}
       let status = 200
       clock.now = now
-      await handler({ person: person ? people[person] : undefined, body }, {
-        set(name: string, value: string) { headers[name.toLowerCase()] = value; return this },
-        status(code: number) { status = code; return this },
-        render(view: string, data: unknown) { send(status, views[view]!(data), headers) },
-        json(data: unknown) { send(status, JSON.stringify(data), { ...headers, 'content-type': 'application/json' }) },
-        send(html: string) { send(status, html, headers) },
-        sendStatus(code: number) { send(code, '', headers) },
-        redirect(code: number, location: string) { send(code, '', { ...headers, location }) },
+      // As Express 4: what the handler returns is not looked at, so a rejected promise is caught by nobody.
+      await new Promise<void>((done) => {
+        const reply: Visit['send'] = (...answer) => { send(...answer); done() }
+        handler({ person: person ? people[person] : undefined, body }, {
+          set(name: string, value: string) { headers[name.toLowerCase()] = value; return this },
+          status(code: number) { status = code; return this },
+          render(view: string, data: unknown) { reply(status, views[view]!(data), headers) },
+          json(data: unknown) { reply(status, JSON.stringify(data), { ...headers, 'content-type': 'application/json' }) },
+          send(html: string) { reply(status, html, headers) },
+          sendStatus(code: number) { reply(code, '', headers) },
+          redirect(code: number, location: string) { reply(code, '', { ...headers, location }) },
+        }, (error) => { passedOn.push(error); reply(500, '') })
       })
     }
   }
   return { get: route('GET'), post: route('POST') }
 }
 
-async function startApp(options: { moreTime?: boolean } = {}) {
+async function startApp(options: { moreTime?: boolean; isStudent?: (id: string) => Promise<boolean> } = {}) {
   const routes: Record<string, Route> = {}
   const clock = { now: opening }
   // As a database answers: later, and with the id that the form gave as text.
   const isStudent = async (id: string) => Object.values(people).some((each) => each.id !== undefined && !each.isStaff && String(each.id) === id)
-  timerRoutes(likeExpress(routes, clock), { ...options, isStudent, clock: () => clock.now.getTime() })
+  /** The errors that a route gave to Express. */
+  const passedOn: unknown[] = []
+  timerRoutes(likeExpress(routes, clock, passedOn), { fields: ['gas', 'example'], isStudent, ...options, clock: () => clock.now.getTime() })
   const server = await startClass({ now: opening, routes })
   const as = (person: string) => ({ cookie: `person=${encodeURIComponent(person)}` })
   const read = async (path: string, person = 'Sam Ortiz') => (await fetch(server.url + path, { headers: as(person) })).text()
@@ -95,7 +107,7 @@ async function startApp(options: { moreTime?: boolean } = {}) {
   /** What staff see of one person's answers: each version, the first one first. */
   const savedOf = async (id = '101') => (JSON.parse(await read('/quiz/3/answers', 'Ada Lee'))[id]?.saved ?? [])
     .map(({ answers, sent, late }: { answers: { example: string }; sent: boolean; late: boolean }) => [answers.example, sent, late])
-  return { ...server, read, post, endOf, savedOf }
+  return { ...server, read, post, endOf, savedOf, passedOn }
 }
 let app: Awaited<ReturnType<typeof startApp>>
 test.beforeEach(async () => { app = await startApp() })
@@ -199,7 +211,9 @@ test.describe('the server’s rules, and the page without the script', () => {
     expect(await app.read('/quiz/3')).toContain('Your answers are saved.')
     app.setNow(at('18:05:30'))
     await app.post('/quiz/3', { example: 'second' })
-    expect(await app.read('/quiz/3')).toContain('Your answers are saved, and marked late.')
+    const page = await app.read('/quiz/3')
+    expect(page).toContain('Received on time: first.')
+    expect(page).toContain('A later send is marked late.')
     expect(await app.savedOf()).toEqual([['first', true, false], ['second', true, true]])
     expect((await fetch(`${app.url}/quiz/3/answers`, { headers: { cookie: 'person=Sam%20Ortiz' } })).status).toBe(403)
   })
@@ -256,6 +270,55 @@ test.describe('the server’s rules, and the page without the script', () => {
     await app.post('/quiz/3', { example: '' })
     expect(await app.savedOf()).toEqual([['', true, false]])
     expect(await app.read('/quiz/3')).toContain('Your answers are saved.')
+  })
+
+  test('a late blank send does not hide what was received on time', async () => {
+    await app.endOf()
+    await app.post('/quiz/3', { example: 'on time' })
+    app.setNow(at('18:06:00'))
+    await app.post('/quiz/3', { example: '' })
+    const page = await app.read('/quiz/3')
+    expect(page).toContain('Received on time: on time.')
+    expect(page).toContain('A later send is marked late.')
+    expect(page).not.toContain('saved, and marked late')
+  })
+
+  test('a quiz that was sent only after the end says that it is late', async () => {
+    await app.endOf()
+    app.setNow(at('18:06:00'))
+    await app.post('/quiz/3', { example: 'late' })
+    const page = await app.read('/quiz/3')
+    expect(page).toContain('Your answers are saved, and marked late.')
+    expect(page).not.toContain('on time')
+  })
+
+  test('the routes do not start without the names of the quiz’s fields', () => {
+    const app = { get() {}, post() {} }
+    for (const fields of [undefined, [], 'gas'])
+      expect(() => timerRoutes(app, { fields, isStudent: () => true }), String(fields)).toThrow('timerRoutes needs `fields`')
+  })
+
+  test('a field that is not in the list is not saved, and the console names it once', async () => {
+    const said: string[] = []
+    const { error } = console
+    console.error = (...words: unknown[]) => { said.push(words.join(' ')) }
+    try {
+      await app.endOf()
+      for (let i = 0; i < 2; i++) await app.post('/quiz/3/more-time', { example: 'mine', forgotten: 'words' })
+      await app.post('/quiz/3', { example: 'mine' })
+    } finally { console.error = error }
+    expect(said).toHaveLength(1)
+    expect(said[0]).toContain('"forgotten"')
+    expect(said[0]).not.toContain('words')
+  })
+
+  test('when isStudent fails, Express gets the error, and the next request is answered', async () => {
+    await app.close()
+    app = await startApp({ isStudent: async () => { throw new Error('the database is away') } })
+    const failed = await app.post('/quiz/3/extra-time', { person: '101', time: '2' }, 'Ada Lee')
+    expect(failed.status).toBe(500)
+    expect(app.passedOn.map(String)).toEqual(['Error: the database is away'])
+    expect(await app.endOf()).toBe('11:05 am')
   })
 
   test('only the quiz’s own fields are saved', async () => {
