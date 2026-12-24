@@ -1,9 +1,10 @@
 // CREATING.md and AGENTS.md: what they name is there, and who follows CREATING.md gets an extra that works.
 import { spawnSync } from 'node:child_process'
-import { cpSync, existsSync, globSync, mkdirSync, readFileSync, readdirSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, globSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { extras } from '../src/extras.ts'
+import { copyTo } from './copy.ts'
 import { policy } from './open.ts'
 import { listen } from './pages.ts'
 
@@ -65,9 +66,7 @@ test.describe('the words', () => {
 test('who writes the files of CREATING.md gets an extra that passes, stands alone, and works beside the released core', async ({ page, browserName }, info) => {
   test.setTimeout(300_000)
   const copy = info.outputPath('copy')
-  mkdirSync(copy, { recursive: true })
-  for (const name of readdirSync(root)) if (/^(?:docs|examples|pages|scripts|src|tests)$|\.(?:json|ts|md)$|^LICENSE$/.test(name)) cpSync(join(root, name), join(copy, name), { recursive: true })
-  symlinkSync(realpathSync(join(root, 'node_modules')), join(copy, 'node_modules'))
+  copyTo(copy)
 
   const change = (path: string, edit: (text: string) => string) => writeFileSync(join(copy, path), edit(readFileSync(join(copy, path), 'utf8')))
   const all = blocks()
