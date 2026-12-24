@@ -296,6 +296,8 @@ A formula in a line says it in the line: *We could not read this maths:* and the
 
 ### Task 2: Maths
 
+> **Replaced on 2026-12-23** by `plans/2026-12-23-formula.md`, after Rich saw the designs. The design is in `plans/design-formula.md`. The steps below stay for their facts: the new plan names the ones that it still uses.
+
 **Files:** Create `content/src/formula.ts`, `examples/formula/{reading,line,tutor,chemistry}.html`; Test `content/tests/formula.spec.ts`, and `tests/formula-list.ts`: 60 equations from first-year statistics, calculus, linear algebra, physics and chemistry
 
 - [ ] **Step 1: Failing tests:** all 60 pass `notAllowed` with no warning; Node and the browser give the same text; each picture matches the one approved for that browser; matrix rules, `\cancel`, `\boxed`, `\ce{A <=> B}` and `\ce{^{227}_{90}Th+}` are looked at by eye once; `\href`, `\includegraphics`, `\class`, `\style` and a macro that calls itself give the message; 240 nested `\frac1{…}`, which is inside the limit, give maths or the message and never a crash; a wide equation scrolls in its own box at 320 px and by keyboard; the page asks for no font when it has no maths; the MathML keeps its LaTeX in `annotation`; `\textcolor{red}{x}` passes contrast in dark; a `block` equation starts at the same edge in three browsers.
