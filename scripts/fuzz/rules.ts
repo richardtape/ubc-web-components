@@ -30,7 +30,7 @@ export function faultOf(run: () => void): Fault | null {
 }
 
 /** What nobody can see. U+2800 is a letter of braille with no dots, U+1D159 is a note with no head, and U+FFFC stands for a thing that is not there. */
-const hidden = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800\ufffc\u{1d159}]/u
+const hidden = /[\p{Cc}\p{Cf}\p{Co}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800\ufffc\u{1d159}]/u
 /** Marks that stand on a letter, and those that Unicode calls letters but a browser draws like marks. */
 const accent = String.raw`\p{M}\ufe70\ufe72\ufe74\ufe76\ufe78\ufe7a\ufe7c\ufe7e\u0e33\u0eb3`
 const everyAccent = new RegExp(`[${accent}]`, 'gu')
@@ -41,7 +41,7 @@ export const wordsIn = (part: Tree | string): string => (typeof part === 'string
 // ---- An address ----
 
 const base = 'https://site.invalid'
-const notInAddress = /[\s\\"<>^{|}[\]`\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\u2800\ufffc\u{1d159}]/u
+const notInAddress = /[\s\\"<>^{|}[\]`\p{Cc}\p{Cf}\p{Co}\p{Default_Ignorable_Code_Point}\u2800\ufffc\u{1d159}]/u
 
 /** Rules 1 to 4: what `new URL` makes of an address as it was written, or null when it must not be a link. */
 export function readAddress(written: string): URL | null {
@@ -164,7 +164,7 @@ const forms: Record<string, Rule[]> = {
 /** What can be in a tag, where HTML or the list says so. */
 const inside: Record<string, string> = {
   pre: 'code', table: 'thead tbody', thead: 'tr', tbody: 'tr', tr: 'th td', ul: 'li', ol: 'li', 'div table-scroll ubc-simple': 'table', 'div ubc-place': 'p blockquote', section: 'h1 h2 h3 h4 h5 h6 ol',
-  code: 'wbr', wbr: '', 'ubc-formula': '', 'ubc-diagram': '', 'ubc-molecule': '', br: '', hr: '', 'ubc-cite': 'a', span: '', bdi: 'a wbr br',
+  code: 'wbr br', wbr: '', 'ubc-formula': '', 'ubc-diagram': '', 'ubc-molecule': '', br: '', hr: '', 'ubc-cite': 'a', span: '', bdi: 'a wbr br',
 }
 /** Hidden characters between two accents do not make them two piles. A tab and a new line are spaces that a person sees. */
 const everyFormat = /(?!\p{M})[\p{Cf}\p{Default_Ignorable_Code_Point}\u2800\ufffc\u{1d159}]/gu
@@ -173,7 +173,7 @@ const [aBreak, aSoft, aThing, aCode, aLink, aLinkEnd, aMaths, ourWords] = ['\ue0
 type Line = { text: string; links: { node: Tree; from: number; to: number; hasSite: boolean }[] }
 function lineOf(kids: (Tree | string)[], line: Line = { text: '', links: [] }): Line {
   for (const [at, kid] of kids.entries()) {
-    if (typeof kid === 'string') line.text += kid.replace(/[\ue000-\ue007]/g, '?')
+    if (typeof kid === 'string') line.text += kid.replace(/\p{Co}/gu, '\u2060') // Our own signs are private letters, and nobody sees those of a text.
     else if (kid.tag === 'br') line.text += aBreak
     else if (kid.tag === 'wbr') line.text += aSoft
     else if (kid.tag === 'code') {
@@ -224,7 +224,11 @@ function runAround({ text }: Line, { from, to }: Line['links'][number]) {
   return { before, after, isOpen: after.length === rest.length, hasLink: /[\ue004\ue005]/.test(before + after) }
 }
 const blank = String.raw`[\s\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\u2800\ufffc\u{1d159}]`
-const longGap = new RegExp(`${blank}{5}`, 'u')
+const everyBlank = new RegExp(`${blank}+`, 'gu')
+/** More than four in a row. One space that a person sees can come after four that nobody sees. */
+const longGap = { test: (words: string) => (words.match(everyBlank) ?? []).some((gap) => [...gap].length > 5 || ([...gap].length === 5 && gap.replace(/\S/gu, '').length !== 1)) }
+/** A space that a person sees can carry an accent. */
+const accentAfterThing = new RegExp(`\ue002(?:(?!\\s)${blank}|[\ue001\ue003-\ue005\ue007])*[${accent}]`, 'u')
 const manyBreaks = new RegExp(`^${blank}*${aBreak}|${aBreak}${blank}*${aBreak}${blank}*${aBreak}`, 'u')
 const tall = new RegExp(`[${accent}]{9}`, 'u')
 const noInk = new RegExp(`^(?:${blank}|[${accent}\ue000\ue001])*$`, 'u')
@@ -238,12 +242,18 @@ const costOf = (lines: string[]) => lines.reduce((sum, line) => {
   const full = Math.floor(all / 50)
   return sum + 50 * (full * (full + 1)) / 2 + (all - full * 50) * (full + 1)
 }, 0)
+/** A very long line goes on in a new one at the next space. In a fence, a line of plain letters can be of any length. */
+function checkLength(all: string, longest: number) {
+  // The space before the site of a link stays.
+  const line = all.replace(/ (?=\(\ue007)/g, '_').replace(/[\ue001-\ue007]/g, '')
+  if (line.length > longest + 100 && / /.test(line.slice(longest + 100))) stop('word', `a line of ${line.length} letters has a space after the first ${longest}, and no new line`)
+}
 /** The places to break in long words. A long word of plain letters has none, because a <wbr> does not stand before a plain letter. */
 function checkBreaks(text: string, plain: string) {
   if (/\ue001[!-~]/.test(text)) stop('word', `a place to break stands before a plain letter: ${show(/.{0,70}\ue001.{0,20}/su.exec(text)?.[0])}`)
   // U+200B is a place to break too.
-  const bare = text.replaceAll('\u200b', ' ').replace(/[\ue003-\ue005\ue007]/g, '').replace(everyFormat, '').replace(everyAccent, '').replace(/(?!\s)\p{Cc}/gu, '')
-  for (const word of bare.split(/[\s\ue000\ue002\ue006]+/)) {
+  const bare = text.replaceAll('\u200b', ' ').replace(/[\ue003-\ue005\ue007]/g, '').replace(/(?!\s)\p{Cc}/gu, '')
+  for (const word of bare.split(/(?:[^\S\u00a0\u2007\u202f]|[\ue000\ue002\ue006])+/)) {
     if (word.length <= 60) {
       if (word.includes(aSoft) && /^[^\p{M}]*$/u.test(plain) && !hidden.test(plain)) stop('word', `a place to break in a short word: ${show(word)}`)
       continue
@@ -252,7 +262,7 @@ function checkBreaks(text: string, plain: string) {
     for (const piece of word.split(aSoft)) {
       const letters = [...piece]
       // The paper says "a little later", so 20 letters more are no fault.
-      if (letters.length > 80 && letters.slice(80).filter((letter) => !/[!-~]/.test(letter)).length > 3) stop('word', `more than 80 letters with no place to break: ${show(piece)}`)
+      if (letters.length > 80 && letters.slice(80).filter((letter) => /(?![!-~\p{M}])[\p{L}\p{N}\p{S}\p{P}]/u.test(letter) && !hidden.test(letter) && !new RegExp(`^[${accent}]`, 'u').test(letter)).length > 3) stop('word', `more than 80 letters with no place to break: ${show(piece)}`)
     }
   }
 }
@@ -264,12 +274,14 @@ function checkLine({ tag, kids }: Tree, inSources: boolean, plain: string, arriv
   /** Maths has its own checks. Here it is one thing. */
   const words = text.replace(/\ue006[^\ue006]*\ue006/g, aThing)
   if (tall.test(words.replace(/[\ue001\ue003-\ue005\ue007]/g, '').replace(everyFormat, ''))) stop('accents', 'more than eight accents on one letter')
+  if (accentAfterThing.test(words)) stop('accents', `an accent stands on maths or on a mark: ${show(words)}`)
   if (inSources) return 0
   // In a long text, what had ink can have had no more room.
   if (/^(?:p|h[1-6])$/.test(tag) && plain.length < 5000 && noInk.test(words)) stop('gap', `<${tag}> has no ink: ${show(text)}`)
   if (longGap.test(words.replace(flags, 'x').replace(/[\ue001\ue003-\ue005\ue007]/g, '').replace(everyAccent, ''))) stop('gap', `a gap of more than four: ${show(text)}`)
   if (manyBreaks.test(words)) stop('gap', `a <br> at the start, or three side by side: ${show(text)}`)
   checkBreaks(text, plain)
+  for (const one of text.split(aBreak)) checkLength(one, 20_000)
   for (const link of line.links) {
     const { node, hasSite } = link
     const isPath = node.attrs.href!.startsWith('/')
@@ -452,9 +464,10 @@ export function check(parts: (Tree | string)[], { text, options, key: ours, arri
     }
     if (/^(?:p|h[1-6]|li|td|th|blockquote)$/.test(tag) && !attrs.lang) turns += checkLine(part, place.sources, plain, arriving, waiting)
     if (/^(?:code|ubc-(?:formula|diagram|molecule))$/.test(tag)) {
-      const words = wordsIn(part)
+      const words = wordsIn(part).replace(/\p{Co}/gu, '\u2060')
       if (tag === 'code' && above?.tag === 'pre') {
-        const lines = lineOf(kids).text.split('\n')
+        const lines = lineOf(kids).text.split(/[\n\ue000]/)
+        for (const line of lines) if (/[^\t -~]/.test(line.replace(/[\ue000-\ue007]/g, ''))) checkLength(line, 10_000)
         turns += costOf(lines)
         for (const line of lines) checkBreaks(line, plain)
       }
@@ -471,8 +484,8 @@ export function check(parts: (Tree | string)[], { text, options, key: ours, arri
     // A mark can come from nothing but its own signs.
     if (tag === 'strong' && !plain.includes('**')) stop('signs', '<strong> comes from a text with no **')
     if (tag === 'em' && !/[*_]/.test(plain)) stop('signs', '<em> comes from a text with no * or _')
-    if (tag === 'br' && above && /^t[dh]$/.test(above.tag) && !/<br ?\/?>/.test(plain)) stop('signs', 'a cell has a <br> that nobody wrote')
-    if (tag === 'br' && !/^t[dh]$/.test(above?.tag ?? '') && !/[\r\n]/.test(plain)) stop('signs', 'a <br> outside a cell comes from a text with one line')
+    if (tag === 'br' && above && /^t[dh]$/.test(above.tag) && plain.length < 10_000 && !/<br ?\/?>/.test(plain)) stop('signs', 'a cell has a <br> that nobody wrote')
+    if (tag === 'br' && !/^t[dh]$/.test(above?.tag ?? '') && plain.length < 10_000 && !/[\r\n]/.test(plain)) stop('signs', 'a <br> outside a cell comes from a text with one line')
     if (place.a && (tag === 'a' || tag === 'ubc-cite')) stop('tag', `<${tag}> is in a link`)
     if (tag === 'ubc-cite' && !cited.includes(attrs.source!)) cited.push(attrs.source!)
     if (tag === 'blockquote' && place.sources && wordsIn(part).length > 2001) stop('ours', 'a quotation is too long')

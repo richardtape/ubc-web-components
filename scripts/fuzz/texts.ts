@@ -78,9 +78,9 @@ const keys = ['m1', 'm1', 'm1', 'm1', 'a_b-C', '1', '-', 'x'.repeat(64)]
 const wrongKeys = ['', 'x'.repeat(65), 'a b', 'a"b', '"><b>', 'a.b', 'é', 'a\n', '\na', 'a\u0000', null, 5, {}]
 const hostile = ['" onmouseover="alert(1)', '<img src=x onerror=alert(1)>', '</p></li></ol></section><script>alert(1)</script>', '[a](https://ubc.test/)', '[^a]', '**bold**', 'This quotation is in the source. Check that it supports the sentence.', "From this app's own sources.", 'Page 3', '“”', '”', '"', '&quot;', '&lt;b&gt;', 'a\nb\n\nc', '\r\n', '\u202eabc', '\u0000', '\u0001', '\ud83d', '', ' ', '\u200b', 'evil.test', 'https://evil.test/', '```js\nx\n```', '__proto__', 'x'.repeat(5000), '😀'.repeat(1100), '日本語', 'שלום']
 /** Spaces of every kind, and what looks like one. */
-const spaces = [' ', '\t', '\u00a0', '\u1680', '\u2002', '\u2003', '\u2009', '\u200a', '\u202f', '\u205f', '\u3000', '\u2028', '\u2029', '\u0085', '\u200b', '\u2060', '\ufeff', '\u00ad', '\u2800', '\u3164', '\u115f', '\uffa0', '\ufffc', '\u{1d159}', '\u{e0061}', '\ufe0f', '\u0000', '\u0001', '&nbsp;']
+const spaces = [' ', '\t', '\u00a0', '\u1680', '\u2002', '\u2003', '\u2009', '\u200a', '\u202f', '\u205f', '\u3000', '\u2028', '\u2029', '\u0085', '\u200b', '\u2060', '\ufeff', '\u00ad', '\u2800', '\u3164', '\u115f', '\uffa0', '\ufffc', '\u{1d159}', '\u{e0061}', '\ufe0f', '\u0000', '\u0001', '&nbsp;', '\ue000', '\uf8ff', '\u{f0000}', '\u2007', '\v', '\f']
 /** What moves other letters, stands on them, draws a line, or has no space between words. */
-const strange = ['# x' + '\u0301'.repeat(8), '# x' + '\u0323'.repeat(8), 'x' + '\u0323'.repeat(9), '\ufffc', '\ufffc'.repeat(40), 'i' + '\ufe7c'.repeat(12), '\ufe70\ufe72\ufe74\ufe76\ufe78\ufe7a\ufe7c\ufe7e\ufe70', 'ก' + '\u0e33'.repeat(12), 'ກ' + '\u0eb3'.repeat(12), 'a\u0301\u0301\u0301\u0301\u0301\ufe70\ufe70\ufe70\ufe70\ufe70', '\u0301\n', '║ ', '‖ ', '╔═══╗\n║ x ║\n╚═══╝\n', '\u{1f3f4}\u{e0067}\u{e0062}\u{e0073}\u{e0063}\u{e0074}\u{e007f}',
+const strange = ['$x$\u0301', '[^a]\u0301\u0301', '$x$ \u200b\u0301a', '\ue000', 'a\ue001b\ue002', '\ue004x\ue005', '[\ue000](/notes)', '[evil](/notes)\ue000.test', '# x' + '\u0301'.repeat(8), '# x' + '\u0323'.repeat(8), 'x' + '\u0323'.repeat(9), '\ufffc', '\ufffc'.repeat(40), 'i' + '\ufe7c'.repeat(12), '\ufe70\ufe72\ufe74\ufe76\ufe78\ufe7a\ufe7c\ufe7e\ufe70', 'ก' + '\u0e33'.repeat(12), 'ກ' + '\u0eb3'.repeat(12), 'a\u0301\u0301\u0301\u0301\u0301\ufe70\ufe70\ufe70\ufe70\ufe70', '\u0301\n', '║ ', '‖ ', '╔═══╗\n║ x ║\n╚═══╝\n', '\u{1f3f4}\u{e0067}\u{e0062}\u{e0073}\u{e0063}\u{e0074}\u{e007f}',
   '\u{1f3f4}\u{e0067}\u{e0062}', '\u{e0068}\u{e0069}', '\u{1f3f4}' + '\u{e0068}'.repeat(30) + '\u{e007f}', '[https://ubc.test/notes/א/www.evil.test/pay](https://ubc.test/notes/א/www.evil.test/pay)', 'א [ubc.test/notes/ש/bank.test](https://ubc.test/notes/ש/bank.test) א', 'https://ubc.test/notes/אב', 'This text is too long to show whole.', '1234567. x\n', '1000. x\n', '999. x\n', '[\ufffc](/notes)', '[localhost:3000/admin](/notes)', '[/](/notes)', '[a:1](/notes)', '[evil\ua4f8test](/notes)', '[evil．test](/notes)', '[ｗｗｗ．evil](/notes)', '[／notes](/a)', '[http：／／evil](/notes)', '[evil\u200a.test](/notes)', '[evil܁test](/notes)', '[e\u0301vil.te\u0301st](/notes)']
 const near = ['s', '-bank.test', 'bank.', '?x.test', '_x.test', '\'s', '.test', 'evil', 'http://', '1.2.3.', '#a.test', '。test', 'a.', '\u200a.test', '`.test`', '**bank.**', '~~.test~~', '（', '。', '本。', '', '', ' ', '.', '. ', '.x', ':', ':1', '/', '/x', '@', 'x', '7', 'é', '日', 'ー', 'ก', 'ע', '한', '-', ',', ')', '(', '\n', '[^a]', '`x`', '*x*', '**.x**', '\u200b', '\u200bx', '\u0301', '\u0301x', '\u200ax', ' x', '$x$', '\ufffcx', '\\.x', '<br>', '\u2009x', 'x'.repeat(60)]
 const toPath = ['[a b](/notes)', '[4](/notes)', '[test/x](/notes)', '[notes.pdf](/notes)', '[ubc.test/notes](https://ubc.test/notes)', '[y](/notes/3)', '[y](/notes)', '[/notes](/notes)', '[**y**](/notes/3)', '*[y](/notes)*', '~~[y](/a)~~', '[ubc.test](https://ubc.test/)', '[y](https://ubc.test/)', '[y](/evil)', 'https://ubc.test/notes']
@@ -159,6 +159,13 @@ export function makeCase(seed: number, index: number): Case {
       options: { links: ['/notes', 'https://ubc.test'], key: 'm1', sources: [source(random)] }, cuts: [random.below(1000), 1000 + random.below(9000)], by: 'add',
     }
   }
+  if (index % 150 === 112) {
+    // Long lines: a space becomes a new line after 20,000 letters, and in a fence after 10,000. And maths of many lines.
+    const [before, after] = random.one([['', ''], ['', ''], ['> ', ''], ['`', '`'], ['```\n', '\n```'], ['```js\n', ''], ['# ', ''], ['|a|\n|-|\n|', '|'], ['**', '**']] as const)
+    const unit = random.one(['ص ', 'نص ', 'word ', 'نص\u00a0', 'نص\u200b', 'я\u3000', '日 ', 'я  ', '[a](https://ubc.test) ', 'я[^a] ', '日'])
+    if (random.is(0.2)) return { text: '$$\n', repeat: { unit: 'x\n', times: 95 + random.below(10), after: '$$\n' }, options: {}, cuts: [100, 199], by: 'add' }
+    return { text: before, repeat: { unit, times: Math.floor(random.one([10_000, 20_000, 40_000, 100_000]) / unit.length) + random.below(20), after }, options: { links: ['https://ubc.test'] }, cuts: [random.below(1000), 9_000 + random.below(3000), 19_990 + random.below(30)], by: 'add' }
+  }
   if (index % 150 === 37) {
     // Near the most letters that are read, with few parts: a word that nobody can miss stands across the end, or after it.
     const unit = random.one(['word ', 'word ', 'نص ', '日', 'some more words '])
@@ -190,7 +197,7 @@ export function makeCase(seed: number, index: number): Case {
     // Long words, near the places where they break.
     const long = () => random.one(['x', 'x', 'x', 'ab', '-', 'é', 'ع', 'ก', '日', 'x日', '\u0301', 'x\u200b', '&', '😀', 'عa', 'é', 'é1', '/a', '한']).repeat(random.one([20, 59, 60, 61, 100, 199, 200, 201, 5990, 6010]) + random.below(3))
     const mark = random.one(['$', '`', '', '**'])
-    if (random.is(0.25)) text = mark + random.one(['ع', 'é', 'я', 'ع\u200d', 'عر\u200c', 'я\u00ad', 'я\u{1d159}']).repeat(30 + random.below(200)) + mark
+    if (random.is(0.25)) text = mark + random.one(['ع', 'é', 'я', 'я\u0301', 'я\ue000', '日'.repeat(19) + 'я', '日'.repeat(22) + 'я', 'ع\u200d', 'عر\u200c', 'я\u00ad', 'я\u{1d159}']).repeat(30 + random.below(200)) + mark
     else text = random.one(['', 'a ', '# ', '|a|\n|-|\n|', '- ', '(', '`', '$', '\\(', '```\n', '```mermaid x\n', '```math\n']) + long() + random.one(['', ' ', '**' + long() + '**', '`' + long() + '`' + long(), '[' + long() + '](/notes)', '[y](https://evil.test/' + long() + ')', ' https://ubc.test/' + long(), '[^a]' + long(), '`', '$', '\\)', '\n```\n', '\n```\n'])
   } else if (way < 0.09) text = link(random)
   else if (way < 0.12) {
