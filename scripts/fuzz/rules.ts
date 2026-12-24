@@ -266,8 +266,8 @@ const signs = new Intl.Segmenter('en', { granularity: 'grapheme' })
 /** The places to break in long words. A long word of plain letters has none, because a <wbr> does not stand before a plain letter. */
 function checkBreaks(text: string, plain: string) {
   if (/\ue001[!-~]/.test(text)) stop('word', `a place to break stands before a plain letter: ${show(/.{0,70}\ue001.{0,20}/su.exec(text)?.[0])}`)
-  // U+200B is a place to break too.
-  const bare = text.replaceAll('\u200b', ' ').replace(/[\ue003-\ue005\ue007]/g, '').replace(/(?!\s)\p{Cc}/gu, '')
+  // U+200B is a place to break too. A control character stays, because it ends a sign.
+  const bare = text.replaceAll('\u200b', ' ').replace(/[\ue003-\ue005\ue007]/g, '')
   for (const word of bare.split(/(?:[^\S\u00a0\u2007\u202f]|[\ue000\ue002\ue006])+/)) {
     if (word.length <= 60) {
       if (word.includes(aSoft) && /^[^\p{M}]*$/u.test(plain) && !hidden.test(plain)) stop('word', `a place to break in a short word: ${show(word)}`)
