@@ -70,7 +70,7 @@ mtable.tml-small mtd { padding-top: 0.35ex; padding-bottom: 0.35ex }
   display: inline-block; position: absolute; top: 0; left: 0; padding: 0.5ex 0; background: currentColor;
   clip-path: polygon(0 calc(100% - 0.05em), calc(100% - 0.05em) 0, 100% 0, calc(100% - 0.1em) 0.4em, calc(100% - 0.4em) 0.1em, 100% 0, 100% 0.05em, 0.05em 100%);
 }
-menclose, .tml-cancelto, .ubc-m-ink { -webkit-print-color-adjust: exact; print-color-adjust: exact }
+menclose, .tml-cancelto, .ubc-m-bar, .ubc-m-ink { -webkit-print-color-adjust: exact; print-color-adjust: exact }
 
 ` +
 // Firefox
@@ -87,7 +87,11 @@ menclose, .tml-cancelto, .ubc-m-ink { -webkit-print-color-adjust: exact; print-c
 `@supports (not (-moz-appearance: none)) {
   .tml-overline { padding: 0.1em 0 0; border-top: 0.065em solid }
   .tml-underline { padding: 0 0 0.1em; border-bottom: 0.065em solid }
-  .tml-overline > mo:last-child, .tml-underline > mo:last-child { display: none }
+  .tml-overline > mo:last-child, .tml-underline > mo:last-child, .ubc-m-bar > mo:last-child { display: none }
+` +
+// WebKit puts the sign of `\bar` too high, and a power beside it goes up too. So a ground is the bar. It is a little shorter than its letter:
+// the mean of x times the mean of y must not look like the mean of xy.
+`  .ubc-m-bar { padding: 0.17em 0 0; background: linear-gradient(currentColor 0 0) 50% 0 / calc(100% - 0.12em) max(0.065em, 1px) no-repeat }
 ` +
 // \phase: an angle. WebKit does not know it, and gives the empty part inside it no size. So the slope is a ground.
 `  .tml-phasor-bottom {
@@ -102,10 +106,6 @@ menclose, .tml-cancelto, .ubc-m-ink { -webkit-print-color-adjust: exact; print-c
 // WebKit puts an accent too high, and too far to the left. It begins `\mathclap` in the middle.
 `@supports (-webkit-backdrop-filter: blur(1px)) {
   .ubc-m-justify-content-center > * { transform: translateX(-50%) }
-` +
-// Its bar of `\bar` is still too high, and a power beside it goes up too. So a border is the bar, as in `\overline`.
-`  .ubc-m-bar { padding: 0.1em 0 0; border-top: 0.065em solid }
-  .ubc-m-bar > mo:last-child { display: none }
 ` +
 // Its line of a small fraction is thinner than a pixel of an ordinary screen, and then it draws none: a over b, and no line.
 `  @media (resolution < 1.5dppx) { mfrac { font-size: max(1em, 15px) } }
