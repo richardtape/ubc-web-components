@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { open } from './open.ts'
+import { extrasReady, open } from './open.ts'
 
 const wcag = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
@@ -42,6 +42,7 @@ export async function pass(page: Page, ms: number) {
 export async function visit(page: Page, path: string, width = 1440, height = 900, script = true) {
   await page.setViewportSize({ width, height })
   await open(page, path, { script })
+  if (script) await extrasReady(page)
   await settle(page)
 }
 
@@ -61,6 +62,11 @@ export const adjust = (page: Page, css: string) =>
   }, css)
 
 export const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+
+/** What a person presses or types in, and that is less than 44 px high, in the page and inside its elements. */
+export const tooSmall = (page: Page) =>
+  page.locator('button:visible, select:visible, textarea:visible, summary:visible, input:visible:not([type=radio], [type=checkbox])')
+    .evaluateAll((all) => all.filter((each) => each.getBoundingClientRect().height < 44).map((each) => each.outerHTML))
 
 export const axe = async (page: Page) => (await new AxeBuilder({ page }).withTags(wcag).analyze()).violations
 

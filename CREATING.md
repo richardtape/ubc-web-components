@@ -1,0 +1,265 @@
+# Make an extra component
+
+An extra is an element that few pages need. It has a script of its own, and only a page with its tag loads that. This text is for an agent or a person who makes one, in any faculty. Do the steps in order. When a step names a file, read it there.
+
+**The name.** Until we adopt your extra, its tag has the prefix of your faculty, such as `arts-`, and never `ubc-`. A tag must not say that it is ours when nobody here has read it. Its events and its own named values have the same prefix: `arts-picked`, `--arts-pick-size`. When we adopt it, the prefix becomes `ubc-`, and each app that uses it changes that one word. After the prefix comes one word in small letters.
+
+The example here is `arts-pick`. Its files have the name `pick`.
+
+## 1. Decide if it is an extra
+Look for what is there, in this order. Stop when one is enough.
+
+1. Ordinary HTML. `src/theme.css` gives headings, forms, tables and dialogs their look. `docs/look.html` lists them.
+2. A few lines of CSS in the app, or a named value from `docs/look.html`. The steps of a long form need no more.
+3. An element of the core, in `GUIDE.md`.
+4. An extra, in `EXTRAS.md`.
+
+Make an extra for one clear need of many classes. What only one app needs belongs in that app.
+
+## 2. Get the repository
+You need git and Node 24. Make a fork of the repository that `package.json` names.
+
+```sh
+git clone <address of your fork> ubc-web-components
+cd ubc-web-components
+git switch -c pick
+npm ci
+npx playwright install chromium firefox webkit
+npx playwright test tests/extras.spec.ts --project=chromium
+```
+
+The last lines say how many tests passed. None failed.
+
+## 3. Ask, then show designs
+Do not build yet.
+
+1. Say what you understand. Ask the person who wants it: who uses it, when, and on which screens. Ask at most four questions at a time, with choices and your advice.
+2. Make at least three designs that differ in layout and character, not only in colour. Use the same true content in each.
+3. Make each one a page in a folder `designs/`, with `../dist/theme.css` and `../dist/ubc.js`. Do not commit that folder.
+4. Show each state: nothing yet, a lot, wrong, finished. Show a laptop, a phone of 390 px, dark, and 1280 × 720 for a projector.
+5. Look at each page yourself first. Then say who each design is best for, what it costs, and which one you recommend.
+6. Wait until the person chooses.
+
+If nobody can answer, take the simplest design, and say so in step 8.
+
+To show a page, run `npm run docs`, then `python3 -m http.server 8000 --bind 127.0.0.1`. The pages are at `http://127.0.0.1:8000/designs/`.
+
+## 4. Write it
+The files, in order:
+
+| File | What you write |
+|---|---|
+| `examples/<name>/smallest.html` | A whole page with the smallest use. Add a page for each other use |
+| `tests/<name>.spec.ts` | The tests. See them fail before you write the element |
+| `src/elements/<name>.ts` | The element |
+| `src/<name>.ts` | The script of the extra. It defines the element |
+| `src/extras.ts` | One line: the tag, and the name of the script. The name must be free in `src/` |
+| `src/types.ts` | The class of the element, in the same three places as the others |
+| `src/theme.css` | What the page needs before the script is there, at the end of the file |
+| `pages/<tag>.html` | The page for people. The first comment of `scripts/docs.ts` lists its marks, such as `live` |
+| `pages/EXTRAS.md` | A section for agents, who know only what it says. It names each setting, property, method, event and slot, and says “Do not use it” for what |
+
+Then run `npm run docs`. It makes `dist/`, `docs/`, `EXTRAS.md` and `custom-elements.json`. Commit the last three, and never edit them. Then `npx tsc` must print nothing. A test measures your sentences: keep them under 20 words.
+
+This is a whole extra.
+
+`examples/pick/smallest.html`:
+```html
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Who speaks next, Group work</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <script type="module" src="/ui/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Group work">
+    <h1>Who speaks next?</h1>
+    <arts-pick unit="group">
+      <ul>
+        <li>Clouds</li>
+        <li>Oceans</li>
+        <li>Forests</li>
+      </ul>
+    </arts-pick>
+  </ubc-app>
+</body>
+</html>
+```
+
+`tests/pick.spec.ts`:
+```ts
+import { expect, test } from '@playwright/test'
+import { checkExamples, settle, tooSmall, visit } from './pages.ts'
+
+const path = 'examples/pick/smallest.html'
+checkExamples([path])
+
+test('each line has one turn, and the page does not jump', async ({ page }) => {
+  const height = () => page.locator('arts-pick').evaluate((element) => element.getBoundingClientRect().height)
+  await visit(page, path, 390, 844, false) // without the script
+  const before = await height()
+  await visit(page, path, 390, 844)
+  await page.getByRole('button', { name: 'Next group' }).focus()
+  const picked: (string | null)[] = []
+  for (let turn = 0; turn < 3; turn++) {
+    await page.keyboard.press('Enter')
+    await settle(page)
+    picked.push(await page.getByRole('status').textContent())
+  }
+  expect(picked.sort()).toEqual(['Clouds', 'Forests', 'Oceans'])
+  expect(Math.abs(await height() - before)).toBeLessThan(2)
+  expect(await tooSmall(page)).toEqual([])
+})
+```
+
+`src/elements/pick.ts`:
+```ts
+import { UbcElement, setText, type Setting } from '../base.ts'
+import { setWords } from '../language.ts'
+import { quietButton } from '../quiet.ts'
+
+/**
+ * Picks one line of the list inside it. Each line has one turn before a line has a second one.
+ * @element arts-pick
+ * @attr {string} unit - What a line is, in the singular. The default is "name".
+ * @fires {CustomEvent<{ text: string }>} arts-picked - A person pressed the button.
+ * @slot - The list.
+ */
+export class ArtsPick extends UbcElement {
+  static tag = 'arts-pick'
+  static observedAttributes = ['unit']
+  static styles = `
+    :host { display: block }
+    p { min-block-size: 1.5em; margin: 0; font-size: 2em; font-weight: 700; line-height: 1.5; overflow-wrap: anywhere }
+    ${quietButton}
+  `
+  declare unit: Setting
+  #picked = document.createElement('p')
+  #button = document.createElement('button')
+  #had = new Set<Element>()
+  #text = ''
+
+  constructor() {
+    super()
+    this.#picked.role = 'status' // a screen reader says it
+    this.#button.addEventListener('click', () => this.#pick())
+    this.shadowRoot.append(this.#picked, this.#button, document.createElement('slot'))
+  }
+
+  #pick(): void {
+    const all = [...this.querySelectorAll('li')]
+    if (all.every((line) => this.#had.has(line))) this.#had.clear()
+    const left = all.filter((line) => !this.#had.has(line))
+    const line = left[Math.floor(Math.random() * left.length)]
+    if (!line) return this.warn('has no <li> to pick.')
+    this.#had.add(line)
+    this.#text = line.textContent.trim()
+    this.changed()
+    this.send('arts-picked', { text: this.#text })
+  }
+
+  protected render(): void {
+    const unit = this.getAttribute('unit')
+    setText(this.#picked, this.#text)
+    setWords(this.#button, ['Next ', unit ? { theirs: unit } : 'name'])
+  }
+}
+```
+
+`src/pick.ts`:
+```ts
+import { define } from './base.ts'
+import { ArtsPick } from './elements/pick.ts'
+
+define(ArtsPick)
+```
+
+`src/extras.ts`, inside the braces of `extras`:
+```ts
+  'arts-pick': 'pick',
+```
+
+`src/theme.css`, so that the page does not jump:
+```css
+@layer ubc {
+  arts-pick:not(:defined) { display: block; padding-block-start: calc(3em + var(--ubc-control-height, 3rem)) }
+}
+```
+
+`pages/arts-pick.html`:
+```html
+<h1>arts-pick</h1>
+<p class="lead">Picks one line of a list, such as the group that speaks next.</p>
+<h2 id="not">When not to use it</h2>
+<ul>
+<li>Do not use it when a person must choose. Use <a href="ubc-choice.html">ubc-choice</a>.</li>
+</ul>
+<h2 id="smallest">The smallest example</h2>
+<!-- live pick/smallest.html wide | The group that speaks next -->
+```
+
+`pages/EXTRAS.md`, at the end:
+```md
+## arts-pick
+Picks one line of the list inside it. Each line has one turn before a line has a second one. Do not use it when a person must choose: use `ubc-choice`.
+
+<!-- part pick/smallest.html | <arts-pick | </arts-pick> -->
+
+- `unit`: what a line is, in the singular. The default is "name".
+- `arts-picked`: the event after each press. Its `event.detail` is `{ text }`.
+```
+
+For more than this example has:
+
+- `UbcElement` in `src/base.ts` says how settings and drawing work. Make the parts once, in the constructor. `render` only changes them.
+- Data is a property with a setter. When it is wrong, call `warn` and keep the last good data, as `rows` in `src/elements/chart.ts`.
+- For a list, use `drawEach` in `src/base.ts`.
+- For words that a screen reader says later, use `makeVoice` in `src/announce.ts`.
+- When you write `connectedCallback`, call the one of `super` first. Stop your timers and observers in `disconnectedCallback`.
+- For a named value of its own, read `var(--arts-pick-size, 2em)`. Add it to the list in the first comment of `src/theme.css`, under Layer 3, with the same fallback.
+
+## 5. What always holds
+| Rule | How to check it |
+|---|---|
+| It works before the script and without it. At 320 px and with wide text spacing, nothing is cut. axe finds nothing, in light and dark | `checkExamples` in `tests/pages.ts`, for each example |
+| The strict policy: no inline style or script | `open` in `tests/open.ts` sends it, and `listen` in `tests/pages.ts` hears what the browser refuses |
+| Words from people go in with `textContent` | Try `<img src=x onerror=alert(1)>`, Arabic, no words, and 2,000 letters with no space |
+| A keyboard is enough, and the focus shows | the test “the keyboard focus is always visible” in `tests/theme.spec.ts` |
+| Each control has a name, and is 44 px high | `getByRole` with a name, and `tooSmall` in `tests/pages.ts` |
+| Text of 200% fits | `adjust` in `tests/pages.ts` with `:root { font-size: 200% }`, then `sideways` in `tests/pages.ts` |
+| Words are 4.5 to 1, and edges 3 to 1 | `contrast` in `tests/look.ts` |
+| Colour is never the only sign, and there is no logo. Forced colours and less motion work | `page.emulateMedia` with `forcedColors: 'active'`, then with `reducedMotion: 'reduce'` |
+| It asks the network for nothing that the person did not ask for | `page.on('request')` |
+| Nobody sees the data of another person | `startClass` in `tests/class-server.ts`, with two people |
+
+## 6. Test it, and break it
+```sh
+npx playwright test tests/pick.spec.ts tests/extras.spec.ts tests/docs.spec.ts tests/theme.spec.ts tests/themes.spec.ts
+```
+
+This uses three browsers. Add `--project=chromium` for one. Read how many tests failed.
+
+1. Take out one part of your element at a time. When no test fails, write the test that is missing.
+2. Ask a new agent or person to read the change. Give the files, and not your reasons. Mend what they find.
+
+## 7. Use it before we adopt it
+`dist/pick.js` stands alone. So an app can use it beside our package.
+
+1. Copy `dist/pick.js` into a folder that your app serves, such as `/arts`.
+2. After `ubc.js`, add `<script type="module" src="/arts/pick.js"></script>` to each page that has the tag.
+3. Copy your rules from `src/theme.css` into the stylesheet of the app.
+
+Or use your fork as the package. Run `npm pack` in it, then `npm install <path of the .tgz file>` in the app. Then the tag alone is enough.
+
+## 8. Give it to us
+Commit each file by its name. Push the branch to your fork, and open a pull request. Say what the person chose, which apps use it, and what you did not test. We look at this:
+
+- It has one clear need, and nothing there does it.
+- Each rule of step 5 has a test, and the tests pass in three browsers.
+- It is small. `tests/docs.spec.ts` has the limits.
+- It has no dependency, and we may use everything in it.
+
+We can say no: we must look after each element for years. So we say no when it is for one app, or when something there does it. Your apps can still use it.

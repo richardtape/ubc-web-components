@@ -1,4 +1,4 @@
-// Builds custom-elements.json, GUIDE.md and docs/ from the source, the examples and pages/. Run `npm run docs`.
+// Builds custom-elements.json, GUIDE.md, EXTRAS.md and docs/ from the source, the examples and pages/. Run `npm run docs`.
 //
 // A file in pages/ is the words of one page. In it, a comment puts something in its place:
 //   <!-- live chart/live.html stage | New answers arrive -->   an example that runs, with its code. Its place is wide, phone, laptop or stage.
@@ -6,11 +6,13 @@
 //   <!-- part app/smallest.html | <link | <script -->        some lines of a file: from the first text to the last. Four texts give two parts.
 //   <!-- values shared -->                                     the named values of one layer
 //   <!-- elements -->                                          the list of the elements
-// pages/GUIDE.md is the guide for AI agents. It takes only `part`. Change it there, and not in the GUIDE.md that this makes.
+// pages/GUIDE.md is the guide for AI agents, and pages/EXTRAS.md is the one for the extras. They take only `part`, and EXTRAS.md takes
+// <!-- extras -->, the list of them. Change them there, and not in the files that this makes.
 // The page of an element also gets its other examples, its documentation comment and its reference.
 import { globSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, posix } from 'node:path'
-import { elementsOf, makeManifest, namedValues, type ElementDoc, type Entry, type Value } from './manifest.ts'
+import { extras } from '../src/extras.ts'
+import { elementsOf, makeManifest, nameOf, namedValues, type ElementDoc, type Entry, type Value } from './manifest.ts'
 
 const root = join(import.meta.dirname, '..')
 const read = (file: string) => readFileSync(join(root, file), 'utf8')
@@ -115,7 +117,7 @@ function reference(element: ElementDoc): string {
   const properties = element.members.filter(({ kind, attribute }) => kind === 'field' && attribute === undefined)
   const methods = element.members.filter(({ kind }) => kind === 'method')
   const hasSwitch = element.attributes.some((entry) => entry.type?.text === 'boolean')
-  const example = hasSwitch ? `${element.attributes.find((entry) => entry.type?.text === 'boolean')!.fieldName} = true` : `${element.attributes[0]!.fieldName} = ${element.attributes[0]!.type!.text === 'number' ? '24' : "'…'"}`
+  const example = !element.attributes.length ? '' : hasSwitch ? `${element.attributes.find((entry) => entry.type?.text === 'boolean')!.fieldName} = true` : `${element.attributes[0]!.fieldName} = ${element.attributes[0]!.type!.text === 'number' ? '24' : "'…'"}`
   return `<h2 id="reference">Reference</h2>
 ${part('attributes', 'Settings', `Write these in the HTML, as attributes. In a script, each one is also a property: <code>element.${example}</code>. The value <code>null</code> removes it.${hasSwitch ? ' For a <code>boolean</code>, write the name alone in the HTML. To turn it off, remove it. The texts <code>"false"</code> and <code>"0"</code> are off too, and the console says so.' : ''}`,
     ['Name', 'Value', 'What it does'], element.attributes, (entry) => [`${code(entry.name)}${entry.fieldName === entry.name ? '' : `, in a script ${code(entry.fieldName!)}`}`, type(entry), inline(entry.description!)])}
@@ -191,14 +193,14 @@ ${content.trim()}
 `
 }
 
-/** The order of the elements in the docs: the page, what it shows, and what people send. A new element is last until it is here. */
+/** The order of the elements in the docs: the page, what it shows, and what people send. A new element is last until it is here. An extra is never here: the extras are last. */
 export const order = ['app', 'stage', 'chart', 'cards', 'table', 'message', 'choice', 'writing']
 
 /** Every file that this script makes, by its path. A test compares them with the files on the disk. */
 export async function build(): Promise<Map<string, string>> {
   const files = new Map<string, string>()
   const manifest = await makeManifest()
-  const place = ({ tagName }: ElementDoc) => (order.indexOf(tagName.replace('ubc-', '')) + 1) || Infinity
+  const place = ({ tagName }: ElementDoc) => (order.indexOf(nameOf(tagName)) + 1) || Infinity
   const elements = elementsOf(manifest).sort((a, b) => place(a) - place(b) || a.tagName.localeCompare(b.tagName))
   const values = namedValues()
   const examples = globSync('**/*.{html,js,css,json}', { cwd: join(root, 'examples') }).filter((path) => !path.startsWith('look/')).sort()
@@ -214,7 +216,11 @@ export async function build(): Promise<Map<string, string>> {
   }
   for (const name of ['docs.css', 'docs.js']) files.set(`docs/${name}`, read(`pages/${name}`))
 
-  files.set('GUIDE.md', read('pages/GUIDE.md').replace(/^<!-- part (.*?) -->$/gm, (_, rest: string) => `\`\`\`${/\.(\w+) /.exec(rest)![1]}\n${linesOf(rest)}\n\`\`\``))
+  const tags = Object.keys(extras).sort().map((tag) => `\`${tag}\``).join(', ')
+  for (const guide of ['GUIDE.md', 'EXTRAS.md'])
+    files.set(guide, read(`pages/${guide}`)
+      .replace(/^<!-- part (.*?) -->$/gm, (_, rest: string) => `\`\`\`${/\.(\w+) /.exec(rest)![1]}\n${linesOf(rest)}\n\`\`\``)
+      .replace(/^<!-- extras -->$/m, tags ? `This version has ${tags}.` : 'This version has no extras.'))
 
   for (const source of globSync('pages/*.html', { cwd: root }).sort()) {
     const file = source.split('/').at(-1)!
@@ -239,7 +245,7 @@ export async function build(): Promise<Map<string, string>> {
     })
     let content = fill(words)
     if (element) {
-      const name = element.tagName.replace('ubc-', '')
+      const name = nameOf(element.tagName)
       const others = examples.filter((path) => path.startsWith(`${name}/`) && path.endsWith('.html') && !seen.has(path))
       const titleOf = (path: string) => /<title>(.*?)<\/title>/.exec(read(`examples/${path}`))![1]!
       const isStage = (path: string) => read(`examples/${path}`).includes('<ubc-stage')
