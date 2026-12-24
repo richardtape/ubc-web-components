@@ -231,7 +231,7 @@ export class UbcApp extends UbcElement {
     :host(:state(phone)) dialog .links { flex: 1 0 auto; display: flex; flex-flow: column; align-items: stretch; position: static; border: 0; padding: 0; background: none; box-shadow: none }
     dialog .full { flex: 1 9rem; padding-block: 0.25rem 0.5rem; font-size: 1.75rem }
     :host(:state(phone)) dialog .links > .who { inset-block-end: 0; margin: auto 0 0; padding-block-end: 1rem; background: var(--ubc-color-page) }
-    dialog slot { display: flex; flex-direction: column; padding-block-end: 0.5rem } /* room for the ring of the last link */
+    :host(:state(phone)) dialog slot { display: flex; flex-direction: column; padding-block-end: 0.5rem } /* room for the ring of the last link */
     .pin .who { position: sticky }
 
     /* Paper leaves out the background, and light words would be a pale grey. */
