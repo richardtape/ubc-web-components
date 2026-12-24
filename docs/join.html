@@ -418,7 +418,7 @@ const address = `&lt;strong class=&quot;join-address&quot;&gt;${escape(ADDRESS.h
   &lt;main class=&quot;join-large&quot;&gt;
     &lt;form method=&quot;post&quot; action=&quot;/join&quot;&gt;
       &lt;h1&gt;&lt;label for=&quot;code&quot;&gt;Type the code on the wall&lt;/label&gt;&lt;/h1&gt;
-      &lt;input id=&quot;code&quot; name=&quot;code&quot; autocomplete=&quot;off&quot; autocapitalize=&quot;characters&quot; spellcheck=&quot;false&quot; maxlength=&quot;4&quot; required&gt;
+      &lt;input id=&quot;code&quot; name=&quot;code&quot; autocomplete=&quot;off&quot; autocapitalize=&quot;characters&quot; spellcheck=&quot;false&quot; size=&quot;4&quot; maxlength=&quot;12&quot; required&gt;
       &lt;button&gt;Join&lt;/button&gt;
     &lt;/form&gt;
   &lt;/main&gt;
@@ -451,7 +451,7 @@ const address = `&lt;strong class=&quot;join-address&quot;&gt;${escape(ADDRESS.h
     &lt;form method=&quot;post&quot; action=&quot;/join&quot;&gt;
       &lt;h1&gt;&lt;label for=&quot;code&quot;&gt;Type the code on the wall&lt;/label&gt;&lt;/h1&gt;
       &lt;p id=&quot;wrong&quot; class=&quot;join-wrong&quot;&gt;No open poll has the code KMPF. Check the letters on the wall. If they are right, the class may have ended.&lt;/p&gt;
-      &lt;input id=&quot;code&quot; name=&quot;code&quot; value=&quot;KMPF&quot; autocomplete=&quot;off&quot; autocapitalize=&quot;characters&quot; spellcheck=&quot;false&quot; maxlength=&quot;4&quot; required aria-invalid=&quot;true&quot; aria-describedby=&quot;wrong&quot;&gt;
+      &lt;input id=&quot;code&quot; name=&quot;code&quot; value=&quot;KMPF&quot; autocomplete=&quot;off&quot; autocapitalize=&quot;characters&quot; spellcheck=&quot;false&quot; size=&quot;4&quot; maxlength=&quot;12&quot; required aria-invalid=&quot;true&quot; aria-describedby=&quot;wrong&quot;&gt;
       &lt;button&gt;Join&lt;/button&gt;
     &lt;/form&gt;
   &lt;/main&gt;
@@ -571,7 +571,7 @@ ask()</code></pre>
     &lt;p&gt;The code is on the wall, near the address. Capital and small letters both work.&lt;/p&gt;
     &lt;form method=&quot;post&quot; action=&quot;/join&quot;&gt;
       &lt;label for=&quot;code&quot;&gt;Code from the wall&lt;/label&gt;
-      &lt;input id=&quot;code&quot; name=&quot;code&quot; autocomplete=&quot;off&quot; autocapitalize=&quot;characters&quot; spellcheck=&quot;false&quot; maxlength=&quot;6&quot; required&gt;
+      &lt;input id=&quot;code&quot; name=&quot;code&quot; autocomplete=&quot;off&quot; autocapitalize=&quot;characters&quot; spellcheck=&quot;false&quot; maxlength=&quot;12&quot; required&gt;
       &lt;button&gt;Join&lt;/button&gt;
     &lt;/form&gt;
   &lt;/ubc-app&gt;
