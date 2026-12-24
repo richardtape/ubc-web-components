@@ -58,6 +58,10 @@ test.describe('the clock', () => {
     expect(await clocked(page, 'pass(1000, 3100)')).toMatchObject({ left: 30 * minute - 3100, woken: 1 })
   })
 
+  test('takes exactly 2 s ahead for no sleep', async ({ page }) => {
+    expect(await clocked(page, 'pass(1000, 3000)')).toMatchObject({ left: 30 * minute - 1000, woken: 0 })
+  })
+
   test('does not add up small drifts to a sleep', async ({ page }) => {
     expect(await clocked(page, 'for (let i = 0; i < 10; i++) { pass(1000, 2900); clock.left() }')).toMatchObject({ left: 30 * minute - 10_000, woken: 0 })
   })
@@ -136,7 +140,7 @@ test.describe('the settings', () => {
   })
 
   const wrong: [name: string, time: Record<string, unknown>, message: RegExp][] = [
-    ['both ends and left', { ...thirty, left: 60 }, /^has both ends and left: .*only left/],
+    ['both ends and left', { ...thirty, left: 60 }, /^has both ends and left: .*ends is for a time that runs.*left for a pause/],
     ['ends without now', { ends: thirty.ends }, /^has ends and no now: .*now="/],
     ['an end with no zone', { now: thirty.now, ends: '2026-03-02T19:25:00' }, /^has a wrong ends: .*ends="2026/],
     ['a now with no zone', { now: '2026-03-02T18:55:00', ends: thirty.ends }, /^has a wrong now: .*now="2026/],
@@ -189,8 +193,8 @@ test.describe('the warnings', () => {
     ['90 seconds', 90, [60]],
     ['60 seconds', 60, [30]],
     ['30 seconds', 30, [20]],
-    ['20 seconds', 20, [20]],
-    ['10 seconds', 10, [20]],
+    ['20 seconds', 20, []],
+    ['10 seconds', 10, []],
   ] as const) {
     test(`for ${name}`, async ({ page }) => {
       expect(await page.evaluate((ms) => window.sums.warningsFor(ms), whole * 1000)).toEqual(warnings.map((s) => s * 1000))
