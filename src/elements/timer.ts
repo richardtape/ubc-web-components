@@ -108,6 +108,7 @@ export class UbcTimer extends UbcElement {
       color: light-dark(var(--ubc-color-page), var(--ubc-color-text));
     }
     :host(:state(tall):state(clock)) :is(.strip, .below) { color-scheme: dark } /* for the buttons of the app */
+    :host(:state(line):state(large)) { background: var(--ubc-color-action); color: var(--ubc-color-on-action) }
     .placed { position: static; margin: 0; border: 0; background: none; color: inherit }
     .placed ~ .below { margin: 0; --ubc-button-quiet-text: currentColor }
     .placed button { max-inline-size: none; min-block-size: 44px; margin: 0 -0.5rem; padding-block: 0; font-size: max(20px, 1.5vw); white-space: nowrap }
@@ -132,6 +133,40 @@ export class UbcTimer extends UbcElement {
       .tall { grid-row: 2 }
       .tall ~ .below { grid-row: 3; min-block-size: calc(1.25em + 1rem + var(--_ubc-foot)); padding-block: 0.5rem var(--_ubc-foot) }
       .tall button { position: absolute; inset-block-end: 2.4vh }
+
+      /* The line has its place at the top, also when it is thicker. The figures go with its end, and Hide the time is at the other side.
+         If there is no room for both, the figures go farther to the right. */
+      :host(:state(across)) {
+        --_ubc-size: min(6.2vw, 11vh);
+        display: grid;
+        grid-template: 1fr auto auto / auto minmax(0, 1fr) auto;
+        min-block-size: calc(4.8vh + 1.05 * var(--_ubc-size));
+        padding: 4.8vh 4vw 0;
+      }
+      .across, .across :is(.in, .row) { display: contents }
+      .across .line { --size: 3.2vh }
+      :host(:state(last)) .across .line { --size: 4.8vh }
+      :host(:state(paused)) .across .line { border-width: min(0.5vh, var(--size) / 2) }
+      .across .time { display: flex; align-items: baseline; gap: 1.6vw; grid-area: 1 / 2 / -1 / 4; place-self: end safe end; margin-inline: 2vw max(0px, (1 - var(--_ubc-share)) * 100vw - 4vw); white-space: nowrap }
+      .across.near .time { grid-column: 1 / 3; justify-self: start; justify-content: end; min-inline-size: calc(var(--_ubc-share) * 100vw - 4vw); margin-inline: 0 2vw }
+      .across .figures { font-size: var(--_ubc-size); line-height: 1.05; letter-spacing: -0.03em }
+      .across .words { font-size: max(24px, min(2.6vw, 4.6vh)) }
+      :host(:state(up)) .across .words { font-size: min(5.2vw, 9.2vh); font-weight: 800; letter-spacing: -0.03em }
+      .across :is(button, slot), .across ~ .below { display: block; grid-area: 1 / 1; align-self: end }
+      .across slot[name] { grid-row: 2 }
+      .across button { grid-row: 3; justify-self: start; margin-block-start: -1.1rem }
+      .across.near :is(button, slot), .across.near ~ .below { grid-column: 3; justify-self: end; text-align: end }
+
+      /* The large end is a band. */
+      :host(:state(across):state(large)) { grid-template: none / minmax(0, 1fr); align-content: center; block-size: 50vh; padding-block: 0 }
+      :host(:state(large)) .across :is(.time, button, slot), :host(:state(large)) .across ~ .below { grid-area: auto / 1; justify-self: start; text-align: start }
+      :host(:state(large)) .across .words { font-size: min(20vw, 36vh); line-height: 1; letter-spacing: -0.04em }
+
+      /* Alone, the whole window is the line. */
+      .tall .line { --size: 0.7vw; block-size: 100%; border-width: 0 var(--size) 0 0; background: var(--ubc-color-surface) }
+      :host(:state(paused)) .tall .line { border-width: var(--size) var(--size) var(--size) 0; background: none }
+      /* Its end goes behind these words, so they have an edge in the colour of the page. */
+      :host(:state(line):not(:state(up))) .tall :is(.words, button), :host(:state(line):not(:state(up))) .tall ~ .below { text-shadow: 0 0 3px var(--ubc-color-page), 0 0 3px var(--ubc-color-page), 0 0 6px var(--ubc-color-page) }
     }
   `
   #line = make('div', 'line')
@@ -344,7 +379,9 @@ export class UbcTimer extends UbcElement {
     this.#figures.ariaLabel = `${inWords(left)} left`
     this.#line.hidden = this.#figures.hidden || !this.#total
     this.#line.style.inlineSize = `${left / this.#whole * 100}%`
-    if (isOnStage) this.#strip.style.setProperty('--_ubc-count', String(this.#figures.textContent!.length))
+    // On a stage the figures go with the end of the line. Without a line they are at the start, so hidden time does not tell where it is.
+    const share = this.#line.hidden ? 0 : left / this.#whole
+    if (isOnStage) for (const [name, value] of Object.entries({ share, count: this.#figures.textContent!.length })) this.#strip.style.setProperty(`--_ubc-${name}`, String(value))
     setText(this.#words, isUp ? 'Time is up' : this.#news || (isLast ? 'Last minute' : isHid ? 'Time hidden' : isRunning ? 'left' : 'Paused'))
     setText(this.#button, isHid ? 'Show the time' : 'Hide the time')
 
@@ -358,6 +395,7 @@ export class UbcTimer extends UbcElement {
     const isOther = needs !== this.#needs
     this.#needs = needs
     if (isOther || this.#isMoved) this.#put(isOnStage, focus)
+    this.#strip.classList.toggle('near', isOnStage && share < 0.5) // Hide the time goes to the other side
     if (isOther) this.send('ubc-refit', null)
     if (isNewlyUp) this.send('ubc-time-up', {})
   }

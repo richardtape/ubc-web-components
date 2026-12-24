@@ -10,8 +10,8 @@ const minute = 60 * second
 const start = Date.parse('2027-01-14T19:00:00Z')
 const at = (seconds: number) => new Date(start + seconds * second).toISOString()
 
-type Look = 'clock' | 'line'
-const looks: Look[] = ['clock']
+const looks = ['clock', 'line'] as const
+type Look = typeof looks[number]
 const projectors = [[1024, 768], [1280, 720], [1920, 1080]] as const
 /** The seconds that are left, and the other attributes. */
 const moments = {
@@ -358,4 +358,84 @@ test('a line takes the colours and the weight of the page. The sizes of a page c
     if (each === 'line') expect([...after.colours, after.weight]).toEqual(['rgb(1, 2, 3)', 'rgb(250, 251, 252)', 'rgb(9, 200, 9)', '400'])
     else expect([...after.colours.slice(0, 2), after.weight]).toEqual([...before.colours.slice(0, 2), before.weight])
   }
+})
+
+test.describe('the look line, its own', () => {
+  const ends = async (page: Page) => {
+    const [line, time, button] = [await box(page, 'ubc-timer .line'), await box(page, 'ubc-timer .time'), await box(page, '.row button')]
+    return { line: line.x + line.width, left: time.x, right: time.x + time.width, button }
+  }
+
+  test('the line is at the very top, and the figures are at its end and never off the screen or under Hide the time', async ({ page }) => {
+    for (const [width, height] of projectors) {
+      await put(page, timerTag('line'), { width, height })
+      expect(await box(page, 'ubc-timer .line')).toMatchObject({ x: 0, y: 0 })
+      const margin = 0.04 * width
+      for (let left = 300; left > 0; left -= 20) {
+        await timer(page).evaluate((el: UbcTimer, time) => { el.time = time }, { now: at(-left), ends: at(0), total: 300 })
+        await pass(page, 40)
+        const { line, left: from, right, button } = await ends(page)
+        const what = `${width}, ${left} s`
+        expect(line, what).toBeCloseTo(left / 300 * width, 0)
+        expect(from, what).toBeGreaterThanOrEqual(margin - 1)
+        expect(right, what).toBeLessThanOrEqual(width - margin + 1)
+        // At the end of the line, or as near as the edges of the page let it.
+        const words = right - from
+        expect(Math.abs(right - Math.min(width - margin, Math.max(line, margin + words))), what).toBeLessThanOrEqual(width * 0.06)
+        expect(button.x + button.width <= from || button.x >= right, what).toBe(true)
+      }
+    }
+  })
+
+  test('without total there is no line, and hidden time does not say where it is', async ({ page }) => {
+    await put(page, timerTag('line').replace('total="300"', ''))
+    await expect(timer(page).locator('.line')).toBeHidden()
+    expect((await box(page, 'ubc-timer .time')).x).toBeCloseTo(51, 0)
+    const places = []
+    for (const left of [280, 40]) {
+      await put(page, timerTag('line').replace(at(252), at(left)).replace(until, ''))
+      if (left === 280) await hide(page).click()
+      await pass(page, 40)
+      places.push(await boxes(page, 'ubc-timer .time', '.row button'))
+    }
+    expect((places[0]!['ubc-timer .time'] as Box).x).toBe((places[1]!['ubc-timer .time'] as Box).x)
+    expect(places[0]!['.row button']).toEqual(places[1]!['.row button'])
+  })
+
+  test('it is thicker in the last minute, and hollow when paused', async ({ page }) => {
+    const height = async (moment: Moment) => { await putMoment(page, 'line', moment); return (await box(page, 'ubc-timer .line')).height }
+    const running = await height('running')
+    expect(running / 7.2).toBeCloseTo(3.2, 0)
+    expect(await height('paused')).toBe(running)
+    expect(parseFloat(await look(page, '.line', 'border-top-width'))).toBeLessThan(running / 4)
+    expect(await height('last')).toBeGreaterThan(1.3 * running)
+  })
+
+  test('at a large end it is a band of the action colour over half of the window, with words as large as fit', async ({ page }) => {
+    await put(page, timerTag('line', 'large'))
+    expect(await box(page, 'ubc-timer')).toEqual({ x: 0, y: 0, width: 1280, height: 360 })
+    const action = await page.locator('ubc-stage').evaluate((el) => {
+      const probe = el.appendChild(document.createElement('i'))
+      const sheet = new CSSStyleSheet()
+      sheet.replaceSync('i { color: var(--ubc-color-action) }')
+      document.adoptedStyleSheets = [sheet]
+      const { color } = getComputedStyle(probe)
+      probe.remove()
+      return color
+    })
+    expect(await timer(page).evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(action)
+    expect(parseFloat(await look(page, '.words', 'font-size'))).toBeGreaterThan(0.15 * 1280)
+  })
+
+  test('alone, the whole window is the line', async ({ page }) => {
+    await put(page, timerTag('line'), { alone: true })
+    const line = await box(page, 'ubc-timer .line')
+    expect([line.x, line.y, line.height]).toEqual([0, 0, 720])
+    expect(line.width / 1280).toBeCloseTo(0.84, 1)
+    // The question comes: it is a line at the top again.
+    await page.locator('ubc-stage').evaluate((el) => el.insertAdjacentHTML('afterbegin', '<h1 slot="title">Why?</h1>'))
+    await pass(page, 40)
+    await pass(page, 40)
+    expect((await box(page, 'ubc-timer .line')).height).toBeLessThan(40)
+  })
 })
