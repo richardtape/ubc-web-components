@@ -109,7 +109,13 @@ export async function trySteps(live: Element, made: Case, text: string, steps: S
       const now = shown(place)
       const text = about && content.get(about)
       const own = wrote.get(place)
-      const isOwn = own != null && own.about === about && (text?.since ?? 0) <= own.since
+      // The app wrote these words where no text was. They belong to the first text that they stand with, which only the app can choose. When a
+      // script gave that text, its own words come in their place.
+      if (own && !own.about && about) {
+        if (text?.text) wrote.delete(place)
+        else Object.assign(own, { about, since: time })
+      }
+      const isOwn = own != null && wrote.has(place) && own.about === about && (text?.since ?? 0) <= own.since
       const isTrue = now === '' || (text != null && now === text.true) || (isOwn && now === own.words)
       const end = `after the steps ${done.join(', ')}, the words of ubc-sources ${at}`
       if (!isTrue) return { kind: 'steps', what: `${end} are not about the text above them: ${JSON.stringify(now.slice(0, 500))}` }

@@ -16,7 +16,7 @@ import { Worker } from 'node:worker_threads'
 import { buildSync } from 'esbuild'
 import * as playwright from 'playwright-core'
 import type { Result } from './fuzz/page.ts'
-import { limitOf, listOf, type Fault, type Html } from './fuzz/rules.ts'
+import { limitOf, limits, listOf, type Fault, type Html } from './fuzz/rules.ts'
 import { makeCase, makeSteps, pack, textOf, unpack, type Case } from './fuzz/texts.ts'
 import type { Made } from './fuzz/worker.ts'
 
@@ -263,8 +263,10 @@ function inBrowser(name: 'chromium' | 'firefox' | 'webkit'): Tester {
         const isTall = (most: number) => good.findIndex(({ made }, index) => sizes[index]! < most && /\p{M}{8}/u.test(textOf(made)))
         const tall = isTall(20) < 0 ? isTall(2000) : isTall(20)
         const isTime = cases.length === 1 ? !kind || /^(?:paint|filled|slow)$/.test(kind) : performance.now() - looked > 2000
-        // One sign again and again can stop the layout and not the reader, so each of those is shown.
-        const rows = kind ? [] : good.flatMap(({ made }, index) => (made.repeat && !made.text && sizes[index]! > 100_000 && made.repeat.unit.length < 6 ? [index] : []))
+        // One sign again and again can stop the layout and not the reader, and so can the words of the sources. So each of those is shown.
+        const isRow = (made: Case, size: number) => made.repeat && !made.text && size > limits.letters / 2 && made.repeat.unit.length < 6
+        const hasLongSources = (made: Case) => listOf(made.options.sources).reduce((sum: number, one) => sum + (JSON.stringify(one) ?? '').length, 0) > 20_000
+        const rows = kind ? [] : good.flatMap(({ made }, index) => (isRow(made, sizes[index]!) || hasLongSources(made) ? [index] : []))
         for (const index of new Set([...rows, ...(isTime ? [longest, tall < 0 ? good.length >> 1 : tall, good.length - 1] : [])])) {
           const { made, html } = good[index]!
           let late: NodeJS.Timeout | undefined
