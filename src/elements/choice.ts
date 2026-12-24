@@ -1,7 +1,7 @@
 import { makeVoice } from '../announce.ts'
 import { UbcAnswer, makeNote, setProblem } from '../answer.ts'
 import { setText, type Setting } from '../base.ts'
-import { languageOf } from '../language.ts'
+import { languageOf, type Theirs } from '../language.ts'
 
 const kinds = ['one', 'many', 'rating']
 const layouts = ['tiles', 'days', 'sheet']
@@ -27,8 +27,8 @@ const keyOf = (input: HTMLInputElement) => `${input.name}\n${input.value}`
 /** A choice that is gone: the `value` of its input, and why, in words for the person. */
 export type UnavailableChoice = { value: string; why: string }
 
-/** Something that a person hears once, for as long as it is so. */
-type News = { words: string; input: HTMLInputElement }
+/** Something that a person hears once, for as long as it is so. Two days can have a time with the same words, so `key` tells them apart. */
+type News = { key: string; words: string | Theirs; input: HTMLInputElement; isSaid?: boolean }
 
 /** The words of a choice, with no `<small>`. */
 function wordsOf(input: HTMLInputElement): string {
@@ -69,6 +69,7 @@ function wordsOf(input: HTMLInputElement): string {
  * `choice.unavailable = [{ value: '14-1045', why: 'Just taken. Choose another.' }]`. The choice shows `why`. If the person did
  * not choose it, it is disabled. If they did, it stays chosen, and a screen reader says it once. The form can still
  * post it, so the server must refuse it. Give the whole list each time: a choice that is not in it is free again.
+ * A copy of the HTML, as `cloneNode` or a history snapshot makes, keeps `disabled`, so write the HTML of the choices again.
  *
  * In a rating, put the words of an end in `<small>` in its label: `<label><input …> 1 <small>Not sure</small></label>`.
  *
@@ -120,10 +121,8 @@ export class UbcChoice extends UbcAnswer {
   #chosen: string[] = []
   /** The open days, and what is in them. So a day stays open when the app writes it again. Before the first drawing of days, there is none. */
   #open: Set<unknown> | undefined
-  /** What the status said, and is still so. */
-  #news: string[] = []
-  /** The choice that is one too many, and the words of its error. */
-  #tooMany: News | undefined
+  /** What is so now. */
+  #news: News[] = []
   #unavailable: UnavailableChoice[] = []
   /** The reason in the label of each choice that is gone. */
   #whys = new WeakMap<HTMLInputElement, HTMLElement>()
@@ -137,7 +136,6 @@ export class UbcChoice extends UbcAnswer {
     // An input that is disabled or removed loses the focus too, but the person did not leave. Look when that is done.
     this.addEventListener('focusout', ({ target }) => queueMicrotask(() => {
       if ((target as Element).isConnected && isOpen(target as Element)) this.#hasFocus = false
-      if (this.#unavailable.length) this.refresh() // a choice that is gone waited for this
     }))
     this.addEventListener('click', ({ target }) => {
       const button = (target as Element).closest<HTMLElement>('.ubc-open')
@@ -155,7 +153,7 @@ export class UbcChoice extends UbcAnswer {
     // The browser moves the focus to a wrong choice after this event, but only to one that a person can see.
     this.addEventListener('invalid', ({ target }) => {
       if ([target as HTMLInputElement, ...this.controls()].some((input) => !input.validity.valid && input.checkVisibility())) return
-      this.#show((target as Element).closest('fieldset'))
+      this.refresh(target as Element)
     }, true)
   }
 
@@ -188,10 +186,13 @@ export class UbcChoice extends UbcAnswer {
     const max = this.#max
     // The one after the last that fits, in the order in which the person chose them.
     const extra = chosen[max]
-    this.#tooMany = extra && { words: `Choose at most ${max}.`, input: extra }
-    if (extra) this.asked = true
+    const words = `Choose at most ${max}.`
+    if (extra) {
+      this.asked = true
+      this.#news.push({ key: '', words, input: extra })
+    }
     for (const input of this.controls())
-      setProblem(input, input === extra ? this.#tooMany!.words : missing && input === open[0] ? 'Choose at least one answer.' : '')
+      setProblem(input, input === extra ? words : missing && input === open[0] ? 'Choose at least one answer.' : '')
   }
 
   protected place(error: HTMLElement): void {
@@ -212,33 +213,37 @@ export class UbcChoice extends UbcAnswer {
         input.required = true
       } else if (!need && this.#required.delete(input)) input.required = false
     }
-    this.#checkMarks(inputs)
+    const whole = this.#checkMarks(inputs)
     this.#checkLayout(inputs)
     const max = this.getAttribute('max')
     if (max !== null && !this.#max) this.warn(`has max="${max}". It needs kind="many" and a whole number of 1 or more.`)
     this.refresh()
+    this.#tell(whole) // last, because the end of other news empties the status
   }
 
-  protected override refresh(): void {
+  /** `shown` is a part that the person must see now, so its day opens. */
+  protected override refresh(shown?: Element): void {
     const inputs = this.controls()
     const before = this.#chosen
     const now = inputs.filter(isChosen)
     const keys = now.map(keyOf)
     this.#chosen = [...new Set([...before, ...keys])].filter((key) => keys.includes(key))
-    const gone = this.#markGone(inputs)
-    super.refresh()
-    const tooMany = this.#tooMany
-    const news = tooMany ? [tooMany, ...gone] : gone
-    const fresh = news.filter(({ words }) => !this.#news.includes(words))
-    if (!news.length && this.#news.length) this.#voice.stop()
-    if (fresh.length) this.#voice.say(() => fresh.flatMap((each) => [each === tooMany ? each.words : { theirs: each.words }, ' ']))
-    this.#news = news.map(({ words }) => words)
-    this.#drawDays(inputs, now.find((input) => !this.#open || !before.includes(keyOf(input))), fresh)
+    const old = this.#news
+    this.#news = []
+    this.#markGone(inputs)
+    super.refresh() // `check` can add to the news too
+    this.#news = this.#news.map((each) => old.find(({ key }) => key === each.key) ?? each)
+    const fresh = this.#news.filter((each) => !old.includes(each))
+    if (fresh.length || old.some((each) => !this.#news.includes(each))) {
+      this.#voice.stop() // the same words again are news only in an empty status
+      // Asked when it is time to speak. Until then more news can come, and old news can end.
+      this.#voice.say(() => this.#news.filter((each) => !each.isSaid && (each.isSaid = true)).flatMap(({ words }) => [words, ' ']))
+    }
+    this.#drawDays(inputs, shown ?? now.find((input) => !this.#open || !before.includes(keyOf(input))), fresh)
   }
 
-  /** Marks the choices that are gone. It returns the ones that are still chosen. */
-  #markGone(inputs: HTMLInputElement[]): News[] {
-    const gone: News[] = []
+  /** Marks the choices that are gone. The ones that are still chosen are news. */
+  #markGone(inputs: HTMLInputElement[]): void {
     for (const input of inputs) {
       const why = this.#unavailable.find(({ value }) => value === input.value)?.why
       const label = input.labels?.[0]
@@ -248,13 +253,13 @@ export class UbcChoice extends UbcAnswer {
         if (!small) this.#whys.set(input, small = makeNote('small', 'ubc-why'))
         setText(small, why)
         if (!label.contains(small)) label.append(' ', small)
-        if (input.checked && isOpen(input)) gone.push({ words: `${wordsOf(input)}. ${why}`, input })
+        if (input.checked && isOpen(input)) this.#news.push({ key: keyOf(input) + why, words: { theirs: `${wordsOf(input)}. ${why}` }, input })
       }
-      // A disabled input loses the focus, so one that has the focus waits until the person leaves it.
+      // A disabled input loses the focus, so one that has the focus waits until the first press or key after the person leaves it.
+      // To do it at `focusout` moves the lines while a mouse button is down, and then the click is lost.
       const isShut = why !== undefined && !input.checked && input !== this.focused
       if (input.disabled ? !isShut && this.#disabled.delete(input) : isShut && this.#disabled.add(input)) input.disabled = isShut
     }
-    return gone
   }
 
   #checkLayout(inputs: HTMLInputElement[]): void {
@@ -273,23 +278,25 @@ export class UbcChoice extends UbcAnswer {
    * Draws the button of each day, and opens the day of a choice that is new. A day with nothing to choose has no button,
    * so it stays open. A day with the focus in it stays open too, or the focus is lost.
    */
-  #drawDays(inputs: HTMLInputElement[], fresh: HTMLInputElement | undefined, news: News[]): void {
+  #drawDays(inputs: HTMLInputElement[], shown: Element | undefined, news: News[]): void {
     const { focused } = this
     const inside = (day: Element) => inputs.filter((input) => day.contains(input))
-    const days = this.getAttribute('layout') === 'days' ? this.#groups.filter((day) => inside(day).some(isOpen) || (focused?.parentElement === day && focused.matches('.ubc-open'))) : []
+    const groups = this.getAttribute('layout') === 'days' ? this.#groups : []
+    const days = groups.filter((day) => inside(day).some(isOpen) || day.querySelector('.ubc-open:focus'))
     for (const button of this.querySelectorAll('.ubc-open')) if (!days.includes(button.parentElement!)) button.remove()
 
     const marksOf = (day: Element) => [day, ...inside(day).map(keyOf)]
-    let open = fresh ? days.filter((day) => day.contains(fresh)) : []
-    if (!open.length) open = days.filter((day) => marksOf(day).some((each) => this.#open?.has(each)))
+    let open = groups.filter((day) => day.contains(shown ?? null))
+    // An open day can lose its last free time, and so its button. It still counts, or another day opens by itself.
+    if (!open.length) open = groups.filter((day) => marksOf(day).some((each) => this.#open?.has(each)))
     // The first drawing, or the app replaced the open day with other times.
     if (!open.length && this.#open?.size !== 0) open = days.slice(0, 1)
 
     for (const day of days) {
       const legend = day.querySelector(':scope > legend')!
-      const button = day.querySelector(':scope > .ubc-open') ?? makeNote('button', 'ubc-open')
+      const button = day.querySelector('.ubc-open') ?? makeNote('button', 'ubc-open')
       put(button, 'type', 'button')
-      if (legend.nextElementSibling !== button) legend.after(button)
+      if (button.parentElement !== day) legend.after(button) // one that moves loses the focus
       // The person did not press anything for this news, so the other day stays open too.
       if ((day.contains(focused) && focused !== button) || news.some(({ input }) => day.contains(input))) open.push(day)
       // A copy of an element has copies of these ids. Its buttons are new, so its legends get new ones too.
@@ -303,17 +310,13 @@ export class UbcChoice extends UbcAnswer {
     this.#open = days.length ? new Set(open.flatMap(marksOf)) : undefined
   }
 
-  #show(day: Element | null): void {
-    this.#open = new Set(day && [day])
-    this.refresh()
-  }
-
   /** A day above can close, so the page scrolls by the same amount. The pressed line stays under the finger. */
   #press(button: HTMLElement): void {
     const top = () => button.getBoundingClientRect().top
     const before = top()
     button.focus() // Safari does not do it, and the day with the focus stays open
-    this.#show(button.ariaExpanded === 'true' ? null : button.parentElement)
+    this.#open = new Set()
+    this.refresh(button.ariaExpanded === 'true' ? undefined : button)
     for (let part = button.parentElement; part; part = part.parentElement) part.scrollBy({ top: top() - before, behavior: 'instant' })
   }
 
@@ -339,7 +342,7 @@ export class UbcChoice extends UbcAnswer {
       this.warn('has no question. Write <fieldset><legend>The question</legend> … </fieldset> around the choices.')
   }
 
-  #checkMarks(inputs: HTMLInputElement[]): void {
+  #checkMarks(inputs: HTMLInputElement[]): HTMLElement | undefined {
     const marks = [...this.querySelectorAll<HTMLElement>('[data-mark]')]
     const whole = marks.find((mark) => !mark.closest('label'))
     this.#checkWords(marks)
@@ -358,7 +361,7 @@ export class UbcChoice extends UbcAnswer {
     if (this.#kind === 'rating' && marks.some((mark) => mark.closest('label'))) this.warn('has a mark on a number, but a rating has no right number. Write kind="one", or remove the mark.')
     else if (marks.length && !(whole && inputs[0] && whole.compareDocumentPosition(inputs[0]) & Node.DOCUMENT_POSITION_FOLLOWING))
       this.warn('has marks, but no result before the choices. Write <p data-mark="right">Right.</p> after the <legend>.')
-    this.#tell(whole)
+    return whole
   }
 
   #checkWords(marks: HTMLElement[]): void {
@@ -382,14 +385,11 @@ export class UbcChoice extends UbcAnswer {
     this.#result = result
     this.#isOpen = true
     if (!isNews) return
-    const { activeElement } = this.getRootNode() as Document | ShadowRoot
-    if (this.#hasFocus && (!activeElement || activeElement === document.body || !isOpen(activeElement))) {
+    const { focused } = this
+    if (this.#hasFocus && (!focused || focused === document.body || !isOpen(focused))) {
       whole!.tabIndex = -1
       whole!.focus()
-    } else {
-      const lang = languageOf(whole!)
-      this.#voice.say(() => [{ theirs: result, lang }])
-    }
+    } else this.#voice.say(() => [{ theirs: result, lang: languageOf(whole!) }])
   }
 
   /** Makes the inputs post what the element says. */

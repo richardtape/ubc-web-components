@@ -3,16 +3,10 @@ import { expect, test, type Page } from '@playwright/test'
 import { open } from './open.ts'
 
 let said: string[]
-test.beforeEach(async ({ page }) => {
+test.beforeEach(({ page }) => {
   said = []
   page.on('console', (message) => said.push(message.text()))
   page.on('pageerror', (error) => said.push(error.message))
-  // The one rule of the look that the script needs: a closed day shows its line only.
-  await page.addInitScript(() => {
-    const sheet = new CSSStyleSheet()
-    sheet.replaceSync('fieldset:has(> .ubc-open[aria-expanded="false"]) > :not(legend, .ubc-open) { display: none }')
-    document.adoptedStyleSheets = [sheet]
-  })
 })
 
 const settle = (page: Page) =>
@@ -201,6 +195,39 @@ test.describe('layout="days"', () => {
       await expect(input(page, '10:15')).toBeFocused()
     })
 
+  test('Send opens the day of the wrong choice, also when it is in a group inside that day', async ({ page }) => {
+    const inner = `<fieldset><legend>Morning</legend>${time('11:00', '', 'checkbox')}</fieldset>`
+    await put(page, choice('layout="days" kind="many" max="1"', day('Monday', time('10:15', '', 'checkbox')) + day('Tuesday', inner)))
+    await expect(page.locator('.ubc-open')).toHaveCount(2)
+    await input(page, '10:15').check()
+    await line(page, 'Tuesday').click()
+    await input(page, '11:00').check()
+    await line(page, 'Monday').click()
+    await page.getByRole('button', { name: 'Send' }).click()
+    await expect(input(page, '11:00')).toBeFocused()
+    expect(await opened(page)).toEqual(['Tuesday'])
+    expect(said).toEqual([])
+  })
+
+  test('an app that puts something after the legend: the button keeps the focus, and still covers its line', async ({ page }) => {
+    await put(page, choice('layout="days"'))
+    await line(page, 'Tuesday').focus()
+    const box = () => line(page, 'Tuesday').evaluate((el) => {
+      const [a, b] = [el, el.parentElement!.querySelector('legend')!].map((each) => each.getBoundingClientRect())
+      return [a!.top - b!.top, a!.left - b!.left, a!.width - b!.width, a!.height - b!.height].map(Math.round)
+    })
+    const before = await box()
+    await page.locator('#Tuesday > legend').evaluate((el) => el.insertAdjacentHTML('afterend', '<p>Bring your notes.</p>'))
+    await settle(page)
+    await expect(line(page, 'Tuesday')).toBeFocused()
+    await expect(page.getByText('Bring your notes.')).toBeHidden()
+    expect(await box()).toEqual(before)
+    await page.keyboard.press('Enter')
+    expect(await opened(page)).toEqual(['Tuesday'])
+    await expect(page.getByText('Bring your notes.')).toBeVisible()
+    expect(await box()).toEqual(before)
+  })
+
   test('a required question with a later day open: that day stays, and gets the focus', async ({ page }) => {
     await put(page, `<div>${'<p>Words</p>'.repeat(40)}</div>${choice('layout="days" required')}<div>${'<p>Words</p>'.repeat(40)}</div>`)
     await line(page, 'Tuesday').click()
@@ -375,6 +402,18 @@ test.describe('max', () => {
     expect(await heard(page)).toEqual(['Choose at most 2.', 'Choose at most 2.'])
   })
 
+  test('after Send, the choice that is one too many is in sight, also in a long list', async ({ page }) => {
+    const many = Array.from({ length: 30 }, (_, i) => time(`t${i}`, '', 'checkbox')).join('')
+    await put(page, choice('kind="many" max="1"', many))
+    await input(page, 't0').check()
+    await input(page, 't29').check()
+    await page.getByRole('button', { name: 'Send' }).click()
+    await expect(input(page, 't29')).toBeFocused()
+    await settle(page)
+    await expect(input(page, 't29')).toBeInViewport()
+    await expect(input(page, 't29')).toHaveAccessibleDescription('Choose at most 1.')
+  })
+
   test('with none chosen, a required question still asks for one', async ({ page }) => {
     await put(page, topics('kind="many" max="2" required'))
     await page.getByRole('button', { name: 'Send' }).click()
@@ -464,7 +503,6 @@ test.describe('unavailable', () => {
   })
 
   test('two days with the same words: both are said, and both days open', async ({ page }) => {
-    const same = (value: string) => `<label><input type="checkbox" name="slot" value="${value}" checked> 10:15 am</label>`
     await put(page, choice('kind="many" layout="days"', day('Monday', same('m')) + day('Tuesday', same('t'))))
     await listen(page)
     await line(page, 'Monday').click()
@@ -473,15 +511,94 @@ test.describe('unavailable', () => {
     expect(await opened(page)).toEqual(['Monday', 'Tuesday'])
   })
 
+  const same = (value: string) => `<label><input type="checkbox" name="slot" value="${value}" checked> 10:15 am</label>`
+  const gone = (...values: string[]) => values.map((value) => ({ value, why: 'Taken.' }))
+
+  test('the same words in two days, one after the other: each is said, and each day opens', async ({ page }) => {
+    await put(page, choice('kind="many" layout="days"', day('Monday', same('m')) + day('Tuesday', same('t'))))
+    await listen(page)
+    await set(page, gone('m'))
+    expect(await heard(page)).toEqual(['10:15 am. Taken.'])
+    expect(await opened(page)).toEqual(['Monday'])
+    await set(page, gone('m', 't'))
+    expect(await opened(page)).toEqual(['Monday', 'Tuesday'])
+    expect(await heard(page)).toEqual(['10:15 am. Taken.', '10:15 am. Taken.'])
+  })
+
+  test('two lists before the first is spoken: both are said', async ({ page }) => {
+    await put(page, choice('kind="many"', week.replaceAll('radio', 'checkbox')))
+    for (const value of ['10:15', '10:30']) await input(page, value).check()
+    await listen(page)
+    await page.evaluate(async (lists) => {
+      for (const unavailable of lists) {
+        Object.assign(document.querySelector('ubc-choice')!, { unavailable })
+        await new Promise((done) => requestAnimationFrame(() => setTimeout(done)))
+      }
+    }, [gone('10:15'), gone('10:15', '10:30')])
+    expect(await heard(page)).toEqual(['10:15 am. Taken. 10:30 am. Taken.'])
+  })
+
+  test('a tab in the background: on the way back, a person hears each choice that is still gone', async ({ page }) => {
+    await put(page, choice('kind="many"', week.replaceAll('radio', 'checkbox')))
+    for (const value of ['10:15', '10:30', '11:00']) await input(page, value).check()
+    await listen(page)
+    const hide = (hidden: boolean) => page.evaluate((hidden) => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: hidden })
+      document.dispatchEvent(new Event('visibilitychange'))
+    }, hidden)
+    await hide(true)
+    for (const list of [gone('10:15'), gone('10:15', '10:30'), gone('10:30', '11:00')]) {
+      await set(page, list)
+      await page.waitForTimeout(150)
+    }
+    expect(await heard(page)).toEqual([])
+    await hide(false)
+    expect(await heard(page)).toEqual(['10:30 am. Taken. 11:00 am. Taken.'])
+  })
+
+  test('the result of a question is said, also when a chosen choice was gone', async ({ page }) => {
+    await put(page, choice(''))
+    await input(page, '10:15').check()
+    await page.getByRole('button', { name: 'Send' }).focus()
+    await set(page, gone('10:15'))
+    await listen(page)
+    await heard(page)
+    await page.evaluate(() => {
+      const group = document.querySelector('fieldset')!
+      group.disabled = true
+      group.querySelector('legend')!.insertAdjacentHTML('afterend', '<p data-mark="wrong">Someone else has it.</p>')
+    })
+    await settle(page)
+    expect((await heard(page)).at(-1)).toBe('Someone else has it.')
+  })
+
+  test('days: all times of the open day go, and one press opens the day that the person presses', async ({ page }) => {
+    await put(page, choice('layout="days"', week + day('Wednesday', time('1:00'))))
+    await line(page, 'Monday').focus()
+    await set(page, gone('10:15', '10:30'))
+    await line(page, 'Wednesday').click()
+    expect(await opened(page)).toEqual(['Wednesday'])
+    await expect(line(page, 'Monday')).toHaveCount(0)
+
+    // The same for a press outside the question, while a choice that is gone has the focus.
+    await put(page, choice('layout="days"', week))
+    await page.evaluate(() => { document.forms[0]!.addEventListener('submit', (event) => { event.preventDefault(); document.title = 'sent' }) })
+    await input(page, '10:30').focus()
+    await set(page, gone('10:15', '10:30'))
+    await page.getByRole('button', { name: 'Send' }).click()
+    await expect(page).toHaveTitle('sent')
+    await expect(input(page, '10:30')).toBeDisabled()
+  })
+
   test('the focus on a choice that nobody chose stays, and the choice is disabled when the person leaves it', async ({ page }) => {
     await put(page, choice(''))
     await input(page, '10:15').focus()
     await set(page, [{ value: '10:15', why: taken }])
     await expect(input(page, '10:15')).toBeFocused()
     await expect(why(page, '10:15')).toHaveText(taken)
-    await input(page, '11:00').focus()
+    await page.keyboard.press('Tab')
+    await expect(input(page, '10:15')).not.toBeFocused()
     await expect(input(page, '10:15')).toBeDisabled()
-    await expect(input(page, '11:00')).toBeFocused()
   })
 
   test('days: the day of a chosen one that is gone opens, and the focus stays', async ({ page }) => {
@@ -503,7 +620,7 @@ test.describe('unavailable', () => {
     await line(page, 'Tuesday').focus()
     await set(page, [{ value: '11:00', why: taken }, { value: '11:15', why: taken }])
     await expect(line(page, 'Tuesday')).toBeFocused()
-    await input(page, '10:15').focus()
+    await page.keyboard.press('Tab')
     await expect(line(page, 'Tuesday')).toHaveCount(0)
     await expect(input(page, '11:00')).toBeVisible()
   })

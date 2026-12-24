@@ -104,16 +104,19 @@ export abstract class UbcAnswer extends UbcElement {
     super.connectedCallback()
     this.#removeCopies()
     this.#root = this.getRootNode()
-    // A script can change an answer with no event. A press on the button comes before the browser's check.
-    this.#root.addEventListener('click', this.#again, true)
-    this.#root.addEventListener('reset', this.#afterReset)
-    addEventListener('pageshow', this.#again) // the back button can put answers in with no event
+    this.#listen('addEventListener')
   }
 
   disconnectedCallback(): void {
-    this.#root?.removeEventListener('click', this.#again, true)
-    this.#root?.removeEventListener('reset', this.#afterReset)
-    removeEventListener('pageshow', this.#again)
+    this.#listen('removeEventListener')
+  }
+
+  #listen(how: 'addEventListener' | 'removeEventListener'): void {
+    // A script can change an answer with no event. A press on the button comes before the browser's check.
+    // A key can move the focus, and ubc-choice waits for that.
+    for (const name of ['click', 'keyup']) this.#root?.[how](name, this.#again, true)
+    this.#root?.[how]('reset', this.#afterReset)
+    window[how]('pageshow', this.#again) // the back button can put answers in with no event
   }
 
   protected get focused(): Element | null { return (this.getRootNode() as Document | ShadowRoot).activeElement }
@@ -126,10 +129,13 @@ export abstract class UbcAnswer extends UbcElement {
     if (this.focused !== control) return // a script checked the form, and the person is somewhere else
     this.scrollIntoView({ behavior: 'instant' })
     const cover = coverOf(this)
-    if (cover <= 0) return
-    this.style.scrollMarginBlockStart = `calc(${cover}px + ${getComputedStyle(this).scrollMarginBlockStart})`
-    this.scrollIntoView({ behavior: 'instant' })
-    this.style.scrollMarginBlockStart = ''
+    if (cover > 0) {
+      this.style.scrollMarginBlockStart = `calc(${cover}px + ${getComputedStyle(this).scrollMarginBlockStart})`
+      this.scrollIntoView({ behavior: 'instant' })
+      this.style.scrollMarginBlockStart = ''
+    }
+    // In a long list, the control with the focus matters more than the question. It has the error as its description.
+    if (control.getBoundingClientRect().top > innerHeight) control.scrollIntoView({ block: 'center', behavior: 'instant' })
   }
 
   /** Nothing changes the notes of another element, so an old error in a copy would stay for ever. */
