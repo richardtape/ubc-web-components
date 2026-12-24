@@ -103,7 +103,7 @@ ${canPick ? `<ubc-writing name="about" max="200">
       // An old tab can ask to cancel a time that the person left, or one that has started. Then nothing changes.
       // In a database, this is one delete that matches both `_id` and `slot`. A read and then a delete can remove a new booking.
       const held = slotOf(person)
-      if (held?.id === fields.slot && !isOver(held, now)) booked.delete(person)
+      if (held && held.id === fields.slot && !isOver(held, now)) booked.delete(person)
       return { status: 303 }
     },
   }

@@ -182,6 +182,13 @@ test('a cancel from an old tab, after the start, changes nothing', async () => {
   } finally { await server.close() }
 })
 
+test('a cancel with no slot, from a person with no booking, changes nothing', async () => {
+  const server = await start()
+  try {
+    expect((await server.post('Ada', {}, '/bookings/cancel')).status).toBe(303)
+  } finally { await server.close() }
+})
+
 test('no page for a student holds the name of another person', async () => {
   const server = await start()
   try {
