@@ -13,14 +13,23 @@ const ratio = 1.6
 
 type Part = { label: string; area: HTMLElement; scroller: HTMLElement; slot: HTMLSlotElement; more: HTMLElement }
 
+/** The largest whole number from `low` to `high` that fits. `low` is the answer when nothing fits. */
+function largestThat(fits: (size: number) => boolean, low: number, high: number): number {
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2)
+    if (fits(middle)) low = middle
+    else high = middle - 1
+  }
+  return low
+}
+
+const makeBox = (name: string, tag = 'div') => Object.assign(document.createElement(tag), { className: name })
+
 /** A part of the page that can scroll, with the words that say how much more there is. */
-function makePart(name: string, label: string, slotName: string, tag = 'div'): Part {
-  const [area, scroller, slot, more] = [document.createElement(tag), document.createElement('div'), document.createElement('slot'), document.createElement('p')]
-  area.className = name
+function makePart(name: string, label: string, slotName = name, tag?: string): Part {
+  const [area, scroller, slot, more] = [makeBox(name, tag), makeBox('scroller'), document.createElement('slot'), makeBox('more', 'p')]
   area.part.add(name)
-  scroller.className = 'scroller'
   slot.name = slotName
-  more.className = 'more'
   more.lang = 'en'
   more.id = `${name}-more`
   more.hidden = true
@@ -33,8 +42,9 @@ function makePart(name: string, label: string, slotName: string, tag = 'div'): P
 const contentOf = (slot: HTMLSlotElement) =>
   slot.assignedNodes().filter((node) => (node instanceof HTMLElement ? !node.hidden : node.textContent!.trim() !== ''))
 
+const sizeOf = ({ area }: Part) => parseFloat(getComputedStyle(area).fontSize)
 const isTooTall = ({ scroller }: Part) => scroller.scrollHeight > scroller.clientHeight + 1
-const isTooWide = ({ scroller }: Part) => scroller.scrollWidth > scroller.clientWidth + 1
+const isWhole = (part: Part) => !isTooTall(part) && part.scroller.scrollWidth <= part.scroller.clientWidth + 1
 
 const tableIn = (part: HTMLElement) => part instanceof HTMLTableElement ? part : part.localName === 'ubc-table' ? part.querySelector('table') : null
 
@@ -67,13 +77,20 @@ function whatIsLeft({ scroller, slot }: Part): string {
  *
  * It gives its size to its content as `--ubc-stage-size`. An element with parts in its own shadow root reads
  * `var(--ubc-stage-size, var(--ubc-text-m))`. When that element needs more or less space than before, it sends the event `ubc-refit`.
+ * A timer sends it too when it needs another place, and not when only its figures change.
+ *
+ * The words in `side` become smaller when they do not fit, to 24 px and no less. Then the stage has the state `side-full`, so a page can hide a picture there:
+ * `ubc-stage:state(side-full) .picture { display: none }`. If the rest does not fit then, the column scrolls. Its content can read its room as `100cqh`.
  * @element ubc-stage
  * @attr {"light"|"dark"} scheme - The colours. The default is "light", also when the computer uses dark colours.
  * @slot title - The question, in a heading. A paragraph here is a smaller line below the question.
  * @slot - The answers. A chart or a table fills the space.
+ * @slot side - What is beside the question, such as how to join late. It stands in a column at the side, over the whole height of the window.
+ * @slot timer - One `<ubc-timer>`. A clock is in the column at the side, above what is in `side`. A line is at the top, and a sentence is below the question.
  * @slot aside - A line at the bottom, such as how to join. Put a code in `<code>`, or in an element with `class="join-code"`, as in the aside of ubc-app.
  * @csspart title - The area of the question.
  * @csspart content - The area of the answers.
+ * @csspart side - The column at the side.
  * @csspart aside - The line at the bottom.
  */
 export class UbcStage extends UbcElement {
@@ -82,9 +99,19 @@ export class UbcStage extends UbcElement {
   // The settings, as properties. `define` makes them from the attributes.
   declare scheme: 'light' | 'dark' | null | undefined
   // The elements in the slots belong to the page, so theme.css styles them. It also sets the colours of the page.
+  // A page loads each word in this text, so what it needs to say is here:
+  // - A part that scrolls has room for the ring of what is inside. The other small spaces are for the tail of a letter, such as g.
+  // - `.title::before` is the band. A shadow takes no space, so it reaches the edges of the window and makes nothing scroll.
+  // - The column at the side is not in the flow, so a large clock grows to the left and moves nothing below it.
+  // - The timer fills its place, to the edges, so it brings its own space around its words. What is below it in the column always gets one half, so no word of the timer moves it.
+  // - The media query is for a phone, a small window, or a person who zooms in: an ordinary page, which scrolls.
   static styles = `
     :host { display: block }
-    .page { display: flex; flex-direction: column; block-size: 100dvh; padding: var(--ubc-stage-padding, 4.5vh 4vw 0) }
+    .all { display: flex; flex-direction: column; block-size: 100dvh }
+    .rest { flex: auto; min-block-size: 0 }
+    .rest, .timer { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); position: relative }
+    .page:has(.side > .timer) { --side: 33% }
+    .page { --side: 23%; display: flex; flex-direction: column; padding: var(--ubc-stage-padding, 4.5vh 4vw 0) }
     .body {
       flex: 1;
       display: grid;
@@ -96,11 +123,10 @@ export class UbcStage extends UbcElement {
     .body.one-part { grid-template-columns: minmax(0, 1fr) }
     .body.too-full:not(.one-row) { grid-template-rows: fit-content(60%) minmax(0, 1fr) }
 
-    .title, .content, .aside { display: flex; flex-direction: column; min-inline-size: 0; min-block-size: 0 }
+    .title, .content, .side, .aside { display: flex; flex-direction: column; min-inline-size: 0; min-block-size: 0 }
     .scroller { flex: 1 1 auto; min-block-size: 0; display: flex; flex-direction: column }
-    .scrolls > .scroller { margin: -0.375rem; padding: 0.375rem; overflow: auto; outline-offset: 0 } /* room for the ring of what is inside */
+    .scrolls > .scroller { margin: -0.375rem; padding: 0.375rem; overflow: auto; outline-offset: 0 }
     .title { position: relative; isolation: isolate; font-size: var(--ubc-text-stage); line-height: 1.12; color: var(--ubc-stage-title-text, var(--ubc-color-text)) }
-    /* The band. A shadow takes no space, so it reaches the edges of the window and makes nothing scroll. */
     .title::before {
       content: "";
       position: absolute;
@@ -110,47 +136,67 @@ export class UbcStage extends UbcElement {
       background: var(--ubc-stage-title-background, transparent);
       clip-path: inset(-200vmax -200vmax 0);
     }
-    .title .scroller { justify-content: space-between; padding-block-end: 0.08em } /* room for the tail of a g */
+    .title .scroller { justify-content: space-between; padding-block-end: 0.08em }
     .content { font-size: var(--ubc-stage-size, var(--ubc-text-m)); line-height: 1.25 }
     .content .scroller.has-loose-words { display: block }
     .content ::slotted(:is(table, ubc-cards, ubc-chart, ubc-table)) { flex: 1 0 auto }
     .more { flex: none; min-block-size: calc(1.25em + 0.5rem + 2px); margin: 0.75rem 0 0; padding-block-start: 0.5rem; border-block-start: 2px solid var(--ubc-color-text); font-size: max(24px, 1.5rem); line-height: 1.25; font-weight: 700 }
 
-    .aside {
-      flex: none;
-      max-block-size: 40%;
-      padding-block: 2.2vh 2.6vh;
-      font-size: max(24px, min(2vw, 3.5vh));
-      line-height: 1.25;
-    }
-    .aside .scroller { flex-flow: row wrap; align-items: baseline; justify-content: var(--ubc-stage-aside-align, space-between); gap: 0 5vw; margin-block-end: -0.2em; padding-block-end: 0.2em } /* room for the tail of a letter in a typeface that is tall */
+    .aside, .side, .timer { flex: none; font-size: max(24px, min(2vw, 3.5vh)); line-height: 1.25 }
+    .aside { max-block-size: 40%; padding-block: 2.2vh 2.6vh }
+    .aside .scroller { flex-flow: row wrap; align-items: baseline; justify-content: var(--ubc-stage-aside-align, space-between); gap: 0 5vw; margin-block-end: -0.2em; padding-block-end: 0.2em }
 
-    /* A phone, a small window, or a person who zooms in: an ordinary page, which scrolls. */
+    .side { position: absolute; inset-block: 0; inset-inline-end: 0; inline-size: var(--ubc-stage-side-width, var(--side)); background: var(--ubc-stage-side-background, var(--ubc-color-surface)) }
+    .page:has(.side:not([hidden])) { margin-inline-end: var(--ubc-stage-side-width, var(--side)) }
+    .page:has(.side:not([hidden]) + [hidden]) { padding-block-end: 3vh }
+    .side > .scroller { display: block; flex: 1; margin: 0; padding: 3vh 2vw; container-type: size; outline-offset: -3px }
+    .side > .more { margin: 0 2vw 3vh }
+
+    .timer { z-index: 1; min-block-size: 0 }
+    .all > .large::slotted(*) { max-block-size: 50dvh }
+    .side > .timer { flex: 0 1 100% }
+    .side > .timer + .scroller { flex: 0 0 50% }
+    .side > .large { inline-size: 64vw; align-self: end }
+    .page:has(.side > .large) { margin-inline-end: 64vw }
+    .page:has(.body > .timer) { padding: 0 !important }
+    .page:has(.body > .timer) > .aside { padding-inline: 4vw }
+
     @media (width < 48rem) or (height < 30rem) {
-      .page { block-size: auto; min-block-size: 100dvh; padding: 1.5rem 1.25rem 0 }
+      .all { block-size: auto; min-block-size: 100dvh }
+      .page { margin: 0 !important; padding: 1.5rem 1.25rem 0 !important }
+      .side { position: static; inline-size: auto; margin: 1.5rem -1.25rem 0 }
+      .side > .scroller { padding: 1.25rem; container-type: inline-size }
       .body { display: flex; flex-direction: column; gap: 1.5rem }
       .title { font-size: max(var(--ubc-text-xl), 1.6 * var(--ubc-stage-size, var(--ubc-text-m))) }
       .title::before { inset-block-end: -0.75rem }
       .aside { max-block-size: none; padding-block: 1.25rem }
     }
   `
-  #page = document.createElement('div')
-  #body = document.createElement('div')
-  #title = makePart('title', 'Question', 'title')
+  #all = makeBox('all')
+  #page = makeBox('page')
+  #body = makeBox('body')
+  #title = makePart('title', 'Question')
   #content = makePart('content', 'Content', '')
+  #side = makePart('side', 'Beside the question')
   #aside = makePart('aside', 'Details', 'aside', 'aside')
+  #timer = makeBox('timer', 'slot') as HTMLSlotElement
+  #states = this.attachInternals().states
+  /** All of them, in the order of the page. */
+  #parts = [this.#title, this.#content, this.#side, this.#aside]
   #again = () => this.changed()
   /** This finds what the page does not say, such as a picture that arrives. */
   #sizes = new ResizeObserver(this.#again)
 
   constructor() {
     super()
-    this.#page.className = 'page'
-    this.#body.className = 'body'
+    const rest = makeBox('rest')
+    this.#timer.name = 'timer'
     this.#body.append(this.#title.area, this.#content.area)
-    this.#page.append(this.#body, this.#aside.area)
-    this.shadowRoot.append(this.#page)
-    for (const part of [this.#title, this.#content, this.#aside]) part.scroller.addEventListener('scroll', () => setText(part.more, whatIsLeft(part)))
+    this.#page.append(this.#body, this.#side.area, this.#aside.area)
+    rest.append(this.#page)
+    this.#all.append(this.#timer, rest)
+    this.shadowRoot.append(this.#all)
+    for (const part of this.#parts) part.scroller.addEventListener('scroll', () => setText(part.more, whatIsLeft(part)))
     this.shadowRoot.addEventListener('slotchange', () => {
       this.#sizes.disconnect()
       for (const child of this.children) this.#sizes.observe(child)
@@ -178,71 +224,90 @@ export class UbcStage extends UbcElement {
       this.#body.removeAttribute('role')
     } else mainUnlessThePageHasOne(this.#body)
 
-    const content = contentOf(this.#content.slot)
-    const hasTitle = contentOf(this.#title.slot).length > 0
-    this.#title.area.hidden = !hasTitle
-    this.#content.area.hidden = content.length === 0
-    this.#aside.area.hidden = contentOf(this.#aside.slot).length === 0
-    this.#content.scroller.classList.toggle('has-loose-words', content.some((node) => node instanceof Text))
-    this.#fit(hasTitle && content.length > 0)
+    this.#arrange()
+    this.#content.scroller.classList.toggle('has-loose-words', contentOf(this.#content.slot).some((node) => node instanceof Text))
+    this.#fit()
+  }
+
+  /** Shows the parts that have content, and puts the timer where its look needs it. */
+  #arrange(): void {
+    // In the small window in the styles, the timer is always at the top.
+    const [timer] = getComputedStyle(this.#body).display === 'grid' ? contentOf(this.#timer) as HTMLElement[] : []
+    const is = (state: string) => !!timer?.matches(`:state(${state}), :not(:defined)[look=${state}]`)
+    const isLarge = is('large')
+    for (const { area, slot } of this.#parts) area.hidden = !contentOf(slot).length
+    this.#side.scroller.hidden = this.#side.area.hidden
+    const isAlone = this.#title.area.hidden && this.#content.area.hidden
+    const place = !timer ? this.#all : isAlone ? this.#body : is('line') ? this.#all : is('sentence') ? this.#title.area : this.#side.area
+    const isBelow = place === this.#title.area && !isLarge
+    this.#timer.classList.toggle('large', isLarge)
+    place.hidden = false
+    // Only when it is not there: each move sends a slotchange, and that asks for a new fit.
+    if (place[isBelow ? 'lastChild' : 'firstChild'] !== this.#timer) place[isBelow ? 'append' : 'prepend'](this.#timer)
   }
 
   /**
    * Finds the largest size that fits. It starts from nothing each time, so the same window and content always give the
    * same size, and a fit that starts another fit ends there. All of it is in one frame, so no other size is ever seen.
    */
-  #fit(hasBoth: boolean): void {
+  #fit(): void {
     const parts = [this.#title, this.#content].filter(({ area }) => !area.hidden)
-    const all = [...parts, this.#aside]
-    const places = all.map(({ scroller }) => [scroller.scrollLeft, scroller.scrollTop] as const)
-    for (const { area } of all) area.classList.remove('scrolls')
+    const hasBoth = parts.length > 1
+    const places = this.#parts.map(({ scroller }) => [scroller.scrollLeft, scroller.scrollTop] as const)
+    for (const { area, more } of this.#parts) {
+      area.classList.remove('scrolls')
+      area.style.removeProperty('font-size')
+      more.hidden = true // or its own height counts, and the same content does not give the same size
+    }
     const body = this.#body.classList
     const title = this.#title.area.style
     body.remove('too-full', 'one-row')
     body.toggle('one-part', !hasBoth)
-    title.removeProperty('font-size')
 
     const look = getComputedStyle(this.#body)
     const scrolls = look.display !== 'grid' // the small window in the styles
     let full = false
-    if (scrolls) this.#page.style.setProperty('--ubc-stage-size', small)
+    this.#states.delete('side-full')
+    if (scrolls) this.#size(small)
     else {
-      const columns = look.gridTemplateColumns.match(/[\d.]+px/g)?.length ?? 1
-      body.toggle('one-row', !hasBoth || columns > 1)
-      const largest = parseFloat(getComputedStyle(this.#title.area).fontSize)
+      const columns = look.gridTemplateColumns.split('px').length - 1 // each column has its width in px here
+      body.toggle('one-row', columns > 1 || !hasBoth)
+      const largest = sizeOf(this.#title)
       // From step 0 up, both grow. Below step 0 the answers stay at the least size, and only the question becomes smaller.
       const fits = (step: number) => {
-        this.#size(least + Math.max(0, step))
+        this.#size(`${least + Math.max(0, step)}px`)
         title.fontSize = `${Math.max(least, Math.min(largest, least * ratio + step * (step > 0 ? ratio : 1)))}px`
-        return !parts.some((part) => isTooTall(part) || isTooWide(part))
+        return parts.every(isWhole)
       }
-      let low = Math.floor(least - least * ratio)
-      let high = Math.max(0, Math.floor(largest / ratio) - least)
+      const low = Math.floor(least - least * ratio)
       full = !fits(low)
-      while (!full && low < high) {
-        const middle = Math.ceil((low + high) / 2)
-        if (fits(middle)) low = middle
-        else high = middle - 1
-      }
-      fits(low)
       if (full) {
         // A smaller question does not help now. So it becomes smaller only when it does not fit in its own area.
         body.add('too-full')
         fits(0)
         if (isTooTall(this.#title)) fits(low)
+      } else fits(largestThat(fits, low, Math.max(0, Math.floor(largest / ratio) - least)))
+
+      // The column has a size of its own: the question does not wait for it.
+      const most = Math.floor(sizeOf(this.#side))
+      const fitsSide = (size: number) => {
+        this.#side.area.style.fontSize = `${size}px`
+        return isWhole(this.#side)
       }
+      if (!fitsSide(least)) this.#states.add('side-full') // now a page can hide a picture, so the next line measures again
+      fitsSide(largestThat(fitsSide, least, most))
     }
 
-    all.forEach((part, i) => {
-      // The size of the aside does not depend on the fit, so it can scroll when the rest fits.
-      this.#scroll(part, !scrolls && (full || part === this.#aside) && (isTooTall(part) || isTooWide(part)))
+    this.#parts.forEach((part, i) => {
+      // The side and the aside do not depend on this fit, so each can scroll when the rest fits.
+      this.#scroll(part, !scrolls && (full || !parts.includes(part)) && !isWhole(part))
       part.scroller.scrollTo(...places[i]!)
       if (!part.more.hidden) setText(part.more, whatIsLeft(part))
     })
   }
 
-  #size(size: number): void {
-    this.#page.style.setProperty('--ubc-stage-size', `${size}px`)
+  #size(size: string): void {
+    this.#page.style.setProperty('--ubc-stage-size', size)
   }
 
   /** Only a part that scrolls is a stop for the keyboard. */
