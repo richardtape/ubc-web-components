@@ -280,7 +280,8 @@ class Walk {
         if (this.isFull) { this.warnings.add(ignoredMove); continue }
         this.back = back
       }
-      const name = classes.get(frame ?? each)
+      // The room of a part that is raised, up to the next tenth.
+      const name = classes.get(frame ?? each.replace(/^(padding:.*?)(0?\.\d+)em/, (_, before: string, room: string) => `${before}${Math.ceil(Number(room) * 10 - 0.001) / 10}em`)) ?? classes.get(each)
       if (name) names.push(name)
       else this.warnings.add(`has a size or a space that we ignore: ${each}.`)
     }

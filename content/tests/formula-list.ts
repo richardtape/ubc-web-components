@@ -1,5 +1,5 @@
 // The equations that every test and every picture of maths uses: twelve each from first-year statistics, calculus, linear algebra,
-// physics and chemistry. The last ones are the small ones of the design page, which stand in a line.
+// physics and chemistry, and two that a review found. The last ones are the small ones of the design page, which stand in a line.
 export type Equation = { name: string; tex: string; block: boolean }
 
 const block = (subject: string, all: Record<string, string>): Equation[] =>
@@ -80,6 +80,12 @@ const chemistry = block('chemistry', {
   'beta decay': String.raw`\ce{^{14}_{6}C -> ^{14}_{7}N + ^{0}_{-1}e- + \bar{\nu}_e}`,
 })
 
+/** What a review found: ordinary, and hard to draw. */
+const more = block('more chemistry', {
+  'fission': String.raw`\ce{^{235}_{92}U + ^{1}_{0}n -> ^{141}_{56}Ba + ^{92}_{36}Kr + 3^{1}_{0}n}`,
+  'decay chain': String.raw`\ce{^{238}_{92}U ->[\alpha] ^{234}_{90}Th ->[\beta^-] ^{234}_{91}Pa ->[\beta^-] ^{234}_{92}U}`,
+})
+
 const inLine = Object.entries({
   'mean': String.raw`\bar{x} = 12`, 'square root': String.raw`\sqrt{4n}`, 'last value': String.raw`x_i`,
   'choice 1': String.raw`12 \pm 2.02 \times \dfrac{3}{40}`, 'choice 2': String.raw`12 \pm 2.02 \times \dfrac{3}{\sqrt{40}}`,
@@ -87,4 +93,4 @@ const inLine = Object.entries({
   'permanganate ion': String.raw`\ce{MnO4-}`, 'iron ion': String.raw`\ce{Fe^2+}`, 'arrow alone': String.raw`\ce{->[\Delta]}`,
 }).map(([name, tex]) => ({ name: `in a line: ${name}`, tex, block: false }))
 
-export const equations: Equation[] = [...statistics, ...calculus, ...algebra, ...physics, ...chemistry, ...inLine]
+export const equations: Equation[] = [...statistics, ...calculus, ...algebra, ...physics, ...chemistry, ...more, ...inLine]

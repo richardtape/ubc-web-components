@@ -127,9 +127,10 @@ test.describe('on a server', () => {
     expect(await html(tex`\begin{matrix}a\\b\end{matrix}`)).not.toContain('padding-top')
   })
 
-  test('a nuclear reaction with five isotopes is common, and draws', async () => {
-    const all = await html(tex`\ce{^{235}_{92}U + ^{1}_{0}n -> ^{141}_{56}Ba + ^{92}_{36}Kr + 3^{1}_{0}n}`)
-    expect(textsOf(all, 'mn').join(' ')).toBe('92 235 0 1 56 141 36 92 3 0 1')
+  test('each number of each isotope is there', async () => {
+    const numbers = async (name: string) => textsOf(await html(equations.find((each) => each.name.endsWith(name))!.tex), 'mn').join(' ')
+    expect(await numbers('fission')).toBe('92 235 0 1 56 141 36 92 3 0 1')
+    expect(await numbers('decay chain')).toBe('92 238 90 234 91 234 92 234')
   })
 
   test('240 fractions in each other, and what makes much from little, end in under 250 ms', async () => {
@@ -239,9 +240,21 @@ test.describe('on a server', () => {
     expect(back(await html(tex`a\!b\!c\!d\!e\!f\!g\!h\!i\!j`))).toBeCloseTo(1.5, 1)
   })
 
+  test('many small negative spaces, spread over an equation, are ordinary', async () => {
+    for (const each of [tex`\operatorname{E}\!\left[X\right] + `, tex`f\!(x) - `, tex`\frac{a\!b}{c} + `, tex`\int\!\!\!\int x\,dy = `, tex`\Gamma\!\left(\tfrac12\right)`]) await html(each.repeat(20))
+  })
+
+  test('a part that is raised keeps room above or below it', async () => {
+    for (const [source, name] of [[tex`\raisebox{0.3em}{x}`, '0-3em-0-0-0'], [tex`\raisebox{0.32em}{x}`, '0-4em-0-0-0'], [tex`\raisebox{-0.5ex}{x}`, '0-0-0-3em-0'], [tex`\raise1em{x}`, '1em-0-0-0']]) {
+      const all = await html(source!)
+      expect(all).toContain(`ubc-m-padding-${name}`)
+      expect(mathStyles).toContain(`.ubc-m-padding-${name} {`)
+    }
+  })
+
   test('large letters make a move larger', async () => {
     const moved = 'has a move that we ignore, because it can put a part over other words.'
-    for (const source of [tex`\mathrlap{\Huge{\Huge{\Huge{\text{EXAM}}}}}`, tex`\smash{\Huge A}`, tex`\smash{\Huge{\Huge{\Huge A}}}`, tex`\raisebox{1em}{\Huge{\Huge{A}}}`, tex`\Huge{\Huge{\Huge{\raisebox{1em}{A}}}}`, tex`\Huge \smash{A}`, tex`\smash{\Huge\big(}`])
+    for (const source of [tex`\mathrlap{\Huge{\Huge{\Huge{\text{EXAM}}}}}`, tex`\smash{\Huge A}`, tex`\smash{\Huge{\Huge{\Huge A}}}`, tex`\raisebox{1em}{\Huge{\Huge{A}}}`, tex`\Huge{\Huge{\Huge{\raisebox{1em}{A}}}}`, tex`\Huge \smash{A}`, tex`\Huge\rule[2em]{20em}{5em}`, tex`\Huge\raisebox{2em}{\rule{20em}{5em}}`, tex`\Huge\raisebox{2em}{The exam is cancelled}`, tex`\smash{\Huge\big(}`])
       expect({ source, warnings: (await draw('formula', source, block)).warnings.filter((each) => !each.startsWith('has a size')) }).toEqual({ source, warnings: [moved] })
   })
 

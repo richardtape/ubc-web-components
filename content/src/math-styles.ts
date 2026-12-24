@@ -12,8 +12,8 @@ const each = (name: string, values: string) => values.split(', ').map((value) =>
 /** Every inline style that becomes a class. All others are removed, with a warning. */
 const declarations = [
   ...each('padding', '0, 3pt, 0.3em, 0.5ex 0.1em 0 0'),
-  // A raised part: the colon of `:=`, and the broken bonds of chemistry.
-  ...each('padding', '0.035em 0 0 0, 0.05em 0 0 0, 0.125em 0 0 0, 0.25em 0 0 0, 0.27em 0 0 0, 0.34em 0 0 0, 0.48em 0 0 0'),
+  // The room above or below a part that is raised, in steps of a tenth: `\raisebox`, the colon of `:=`, the broken bonds of chemistry.
+  ...Array.from({ length: 10 }, (_, i) => `${(i + 1) / 10}em`).flatMap((room) => [`padding:${room} 0 0 0`, `padding:0 0 ${room} 0`]),
   ...['left', 'right'].flatMap((side) => each(`padding-${side}`, '0em, 0pt, 0.1389em, 0.2em, 0.25em, 0.4em, 1em, 5.9776pt')),
   ...['top', 'bottom'].flatMap((side) => each(`padding-${side}`, ['0', ...stretches].join(', '))),
   // The small negative spaces, `\!` and its two larger sisters. The line of `\not` goes back over the sign with the last one.
