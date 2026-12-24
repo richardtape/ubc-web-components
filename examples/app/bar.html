@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Question 2, Live poll</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <script type="module" src="/ui/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Live poll" person="Ada Lee" sign-in="signed-out.html" sign-out="signed-out.html" bar-place="person" bar-look="filled">
+    <span slot="bar">Question 2 of 5</span>
+    <a slot="nav" href="bar.html">Live now</a>
+    <a slot="nav" href="bar.html?page=past">Past sessions</a>
+
+    <h1>What would help you most this week?</h1>
+    <p>Choose one answer. You can change it until the presenter closes the question.</p>
+
+    <form action="bar.html">
+      <ubc-choice name="help" required>
+        <fieldset>
+          <legend>Your answer</legend>
+          <label><input type="radio" name="help" value="examples"> More worked examples</label>
+          <label><input type="radio" name="help" value="pace"> A slower pace</label>
+          <label><input type="radio" name="help" value="groups"> Smaller lab groups</label>
+        </fieldset>
+      </ubc-choice>
+      <button>Send my answer</button>
+    </form>
+  </ubc-app>
+</body>
+</html>

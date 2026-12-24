@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Question 2, Live poll</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <link rel="stylesheet" href="bands.css">
+  <script type="module" src="/ui/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Live poll" person="Ada Lee" sign-in="signed-out.html" sign-out="signed-out.html" bar-place="end" bar-look="block" menu="full">
+    <span slot="bar">Code <strong>87DDD381</strong></span>
+    <a slot="nav" href="run.html">Live now</a>
+    <a slot="nav" href="run.html?page=sessions">Sessions</a>
+
+    <section data-ubc-band class="deep">
+      <p>Question 2 of 5</p>
+      <h1>What would help you most this week?</h1>
+      <p>63 of 104 people have answered.</p>
+    </section>
+
+    <section data-ubc-band="wide" class="answers">
+      <div class="columns">
+        <div>
+          <h2 id="answers">Answers, newest first</h2>
+          <ubc-table>
+            <table aria-labelledby="answers">
+              <thead>
+                <tr><th scope="col">Answer</th><th scope="col">Theme</th><th scope="col">Sent</th><th scope="col">From</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">More worked examples, step by step</th><td>More worked examples</td><td>10:42</td><td>Person 63</td></tr>
+                <tr><th scope="row">Going slower through the proofs</th><td>A slower pace</td><td>10:42</td><td>Person 62</td></tr>
+                <tr><th scope="row">Smaller groups in the labs</th><td>Smaller lab groups</td><td>10:41</td><td>Person 61</td></tr>
+                <tr><th scope="row">Recordings, so I can watch it again</th><td>No theme</td><td>10:41</td><td>Person 59</td></tr>
+                <tr><th scope="row">A practice midterm</th><td>More worked examples</td><td>10:40</td><td>Person 58</td></tr>
+              </tbody>
+            </table>
+          </ubc-table>
+        </div>
+        <div>
+          <h2>What the room is saying</h2>
+          <ubc-chart total="63">
+            <table>
+              <tr><th scope="row">More worked examples</th><td>29</td></tr>
+              <tr><th scope="row">A slower pace</th><td>18</td></tr>
+              <tr><th scope="row">Smaller lab groups</th><td>11</td></tr>
+              <tr><th scope="row">No theme</th><td>5</td></tr>
+            </table>
+          </ubc-chart>
+        </div>
+      </div>
+    </section>
+
+    <section data-ubc-band class="next">
+      <p>Next: <strong>Which topic needs another look?</strong></p>
+      <p><button>Next question</button> <button class="quiet">End session</button></p>
+    </section>
+  </ubc-app>
+</body>
+</html>
