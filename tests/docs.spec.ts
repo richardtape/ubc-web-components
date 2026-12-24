@@ -248,7 +248,7 @@ test.describe('the files', () => {
     }
   })
 
-  test('dist/ has one script for a page, under 40 KB compressed, with no comments', () => {
+  test('dist/ has one script for a page, under 40 KB compressed, with no comments, and one file for a server', () => {
     const files = find('dist/**/*').filter((path) => /\.\w+$/.test(path))
     // The test of the build puts removed-element.js there for a moment.
     expect(files.filter((path) => !path.endsWith('.d.ts') && path !== 'dist/removed-element.js')).toEqual(['dist/node.js', 'dist/scripts/check-theme.js', 'dist/theme.css', 'dist/ubc.js'])
@@ -256,6 +256,7 @@ test.describe('the files', () => {
     expect(gzipSync(script).length).toBeLessThan(40_000)
     expect(script).not.toMatch(/\/\*\*|\bimport\b[^(]/)
     expect(read('dist/elements/chart.d.ts')).toContain('Bars that compare')
+    expect(read('dist/node.js')).not.toMatch(/^import\b/m)
   })
 
   test('a TypeScript app imports the types from the name of the package', () => {

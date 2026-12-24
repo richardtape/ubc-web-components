@@ -13,6 +13,8 @@ Rich approved the design on 2026-12-23 and asked for sub-agents in parallel. So 
 - Do not touch `src/elements/`, `src/node.js`, `src/index.ts`, `scripts/build.ts`, `SKILL.md`, `GUIDE.md`, `pages/GUIDE.md`, `package.json`.
 - Words in the manner of Simplified Technical English: at most 20 words in a step, 25 in other sentences. "In the manner of", never "conforms to".
 
+> **Changed while it ran, 2026-12-23:** `join-side` is not in these lanes. It is built later on the slot `side` of `ubc-stage`, which the timer's branch makes. All join styles together stay under 1.5 KB compressed.
+
 ## The markup, fixed for every lane
 The pages in `examples/join/` are the contract. One markup serves the three join pages, and one serves the three codes during a question: a developer changes the second class only.
 - `class="join"` in the content of a stage is `join-picture`. `join-letters` and `join-both` change it. Inside: the svg, then `.join-words` with `.join-address`, `.join-code`, `.join-count`, `.join-note`. The count and the note can be absent.

@@ -9,8 +9,7 @@ import type { UbcStage } from './elements/stage.ts'
 import type { UbcTable } from './elements/table.ts'
 import type { UbcWriting } from './elements/writing.ts'
 
-/** The folder to serve. It holds theme.css and ubc.js. */
-export declare const assetsDir: string
+export { assetsDir, joinCode } from './node.ts'
 export type { CardItem } from './elements/cards.ts'
 export type { ChartRow } from './elements/chart.ts'
 export type { TableColumn, TableRow } from './elements/table.ts'
