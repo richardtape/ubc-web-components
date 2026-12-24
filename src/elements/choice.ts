@@ -70,7 +70,7 @@ function wordsOf(input: HTMLInputElement): string {
  * limit before the first choice, so write it in the legend: `<small>Choose one or two.</small>`. The server checks it too.
  *
  * **A choice that is gone while a person looks.** Set the property `unavailable`, a list of `{ value, why }`:
- * `choice.unavailable = [{ value: '14-1045', why: 'Just taken. Choose another.' }]`. The choice shows `why`. If the person did
+ * `choice.unavailable = [{ value: '14-1045', why: 'Just taken.' }]`. The choice shows `why`. If the person did
  * not choose it, it is disabled. If they did, it stays chosen, and a screen reader says it once. The form can still
  * post it, so the server must refuse it. Give the whole list each time: a choice that is not in it is free again.
  * A copy of the HTML, as `cloneNode` or a history snapshot makes, keeps `disabled`, so write the HTML of the choices again.

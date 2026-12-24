@@ -190,7 +190,7 @@
 </section>
 
 <h2 id="times">Choices in groups, and choices that are not available</h2>
-<p>Write <code>disabled</code> on the input, and the reason in <code>&lt;small&gt;</code> in its label. Do not remove the choice.</p>
+<p>Write <code>disabled</code> on the input, and the reason in <code>&lt;small&gt;</code> in its label. Do not remove the choice. For times to book, fold the taken times: <a href="times.html#taken">Taken times</a> shows how.</p>
 <section class="example">
 <h3>A time to meet</h3>
 <div class="live phone"><iframe src="examples/choice/times.html" title="Example: A time to meet" loading="lazy"></iframe></div>
@@ -683,7 +683,7 @@
 <li><code>sheet</code>: one line for each time. Use it when each time has its own place, person or number of places.</li>
 </ul>
 <p><strong>At most so many.</strong> <code>max=&quot;2&quot;</code> with <code>kind=&quot;many&quot;</code> lets a person choose two. Nothing is disabled, because a person can change their mind. One more shows the error &quot;Choose at most 2.&quot; at once, and the form waits. The person must know the limit before the first choice, so write it in the legend: <code>&lt;small&gt;Choose one or two.&lt;/small&gt;</code>. The server checks it too.</p>
-<p><strong>A choice that is gone while a person looks.</strong> Set the property <code>unavailable</code>, a list of <code>{ value, why }</code>: <code>choice.unavailable = [{ value: '14-1045', why: 'Just taken. Choose another.' }]</code>. The choice shows <code>why</code>. If the person did not choose it, it is disabled. If they did, it stays chosen, and a screen reader says it once. The form can still post it, so the server must refuse it. Give the whole list each time: a choice that is not in it is free again. A copy of the HTML, as <code>cloneNode</code> or a history snapshot makes, keeps <code>disabled</code>, so write the HTML of the choices again.</p>
+<p><strong>A choice that is gone while a person looks.</strong> Set the property <code>unavailable</code>, a list of <code>{ value, why }</code>: <code>choice.unavailable = [{ value: '14-1045', why: 'Just taken.' }]</code>. The choice shows <code>why</code>. If the person did not choose it, it is disabled. If they did, it stays chosen, and a screen reader says it once. The form can still post it, so the server must refuse it. Give the whole list each time: a choice that is not in it is free again. A copy of the HTML, as <code>cloneNode</code> or a history snapshot makes, keeps <code>disabled</code>, so write the HTML of the choices again.</p>
 <p>In a rating, put the words of an end in <code>&lt;small&gt;</code> in its label: <code>&lt;label&gt;&lt;input …&gt; 1 &lt;small&gt;Not sure&lt;/small&gt;&lt;/label&gt;</code>.</p>
 <p><strong>After the answer is marked</strong>, the server sends the question again, with the result in the HTML:</p>
 <ul>

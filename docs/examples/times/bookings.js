@@ -27,10 +27,10 @@ export function makeSheet(times) {
       const shown = slots.filter((slot) => !taken.includes(slot))
       const free = shown.filter((slot) => slot !== mine).length
       canPick ||= free > 0
-      // A taken time is words, not a choice.
+      // A taken time is words, not a choice. `autocomplete="off"`: the list changes, and a browser that goes back can choose by place.
       return `<fieldset>
   <legend>${escape(day)} <small>${free ? `${free} free` : taken.length === slots.length ? `All ${taken.length} taken` : 'No other time free'}</small></legend>
-  ${shown.map((slot) => `<label><input type="radio" name="slot" value="${escape(slot.id)}"${slot === mine ? ' disabled' : ''}> ${escape(slot.time)} <small>${slot === mine ? 'Your time' : escape(slot.place)}</small></label>`).join('\n  ')}
+  ${shown.map((slot) => `<label><input type="radio" name="slot" autocomplete="off" value="${escape(slot.id)}"${slot === mine ? ' disabled' : ''}> ${escape(slot.time)} <small>${slot === mine ? 'Your time' : escape(slot.place)}</small></label>`).join('\n  ')}
   ${taken.length ? `<details><summary>${taken.length} taken</summary> <p>${taken.map((slot) => escape(slot.time)).join(', ')}</p></details>` : ''}
 </fieldset>`
     })
@@ -59,20 +59,20 @@ ${mine ? `<ubc-message>
 ${held && !mine ? `<ubc-message>
   <p><strong>You had ${words(held)}.</strong> ${escape(held.place)}. That time has started.</p>
 </ubc-message>` : ''}
-${days.length ? `<form method="post" action="/bookings">
+${canPick ? `<form method="post" action="/bookings">
 <ubc-choice name="slot" layout="tiles" required>
 <fieldset>
 <legend><h1>${title}</h1> <small>All times are Vancouver time.</small></legend>
 ${days.join('\n')}
 </fieldset>
 </ubc-choice>
-${canPick ? `<ubc-writing name="about" max="200">
+<ubc-writing name="about" max="200">
   <label for="about">What would you like to talk about? <small>You can leave this empty.</small></label>
   <textarea id="about" name="about" rows="2">${escape(about)}</textarea>
 </ubc-writing>
-<button>${mine ? 'Move to this time' : 'Book this time'}</button>` : ''}
-</form>` : `<ubc-message kind="empty">
-  <h2>No more times</h2>
+<button>${mine ? 'Move to this time' : 'Book this time'}</button>
+</form>` : `${mine ? '' : `<h1>${title}</h1>\n`}<ubc-message kind="empty">
+  <h2>${mine ? 'No other time is free' : 'No time is free'}</h2>
   <p>Ask in class for a new time.</p>
 </ubc-message>`}
 </ubc-app>`

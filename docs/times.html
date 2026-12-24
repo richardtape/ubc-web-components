@@ -44,9 +44,10 @@
 <ul>
 <li><code>layout="tiles"</code>: every day is open, in small tiles. Use it to compare days. Try this one first.</li>
 <li><code>layout="days"</code>: one line for each day, and a press opens its times. Use it for very many times, or when people know the day.</li>
-<li><code>layout="sheet"</code>: one line for each time, in the order of the day. Use it when each time has its own place or person.</li>
+<li><code>layout="sheet"</code>: one line for each time, in the order of the day. Use it when each time has its own place, person or number of places.</li>
 </ul>
 <p>On a wide screen, <code>tiles</code> puts the days side by side, and <code>days</code> puts the open times beside the days.</p>
+<p>If the script loads late, <code>days</code> shows every day first. Then it closes days, and the page gets shorter. <code>tiles</code> does not do this.</p>
 <p>This <code>layout</code> is for choices in groups. It is not the <code>layout</code> of <a href="ubc-app.html">ubc-app</a>, which places the links.</p>
 <p>With no groups, or with <code>kind="rating"</code>, <code>ubc-choice</code> ignores <code>layout</code> and the console says why.</p>
 <section class="example">
@@ -72,27 +73,27 @@
       &lt;ubc-choice name=&quot;slot&quot; layout=&quot;tiles&quot; required&gt;
         &lt;fieldset&gt;
         &lt;legend&gt;&lt;h1&gt;Book a time with Dr. Lee&lt;/h1&gt; &lt;small&gt;Each meeting is 15 minutes. All times are Vancouver time.&lt;/small&gt;&lt;/legend&gt;
-        &lt;nav class=&quot;week&quot; aria-label=&quot;Week&quot;&gt;&lt;a href=&quot;none.html&quot;&gt;Earlier&lt;/a&gt; &lt;strong&gt;11 to 15 January&lt;/strong&gt; &lt;a href=&quot;none.html&quot;&gt;Later&lt;/a&gt;&lt;/nav&gt;
+        &lt;nav class=&quot;week-links&quot; aria-label=&quot;Week&quot;&gt;&lt;a href=&quot;none.html&quot;&gt;Earlier&lt;/a&gt; &lt;strong&gt;11 to 15 January&lt;/strong&gt; &lt;a href=&quot;none.html&quot;&gt;Later&lt;/a&gt;&lt;/nav&gt;
         &lt;fieldset&gt;
           &lt;legend&gt;Monday 11 January &lt;small&gt;2 free, 10:15 to 11:30 am&lt;/small&gt;&lt;/legend&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;11-1015&quot;&gt; 10:15 am&lt;/label&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;11-1130&quot;&gt; 11:30 am&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;11-1015&quot;&gt; 10:15 am&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;11-1130&quot;&gt; 11:30 am&lt;/label&gt;
           &lt;details&gt;&lt;summary&gt;6 taken&lt;/summary&gt; &lt;p&gt;10:00, 10:30, 10:45, 11:00, 11:15, 11:45 am&lt;/p&gt;&lt;/details&gt;
         &lt;/fieldset&gt;
         &lt;fieldset&gt;
           &lt;legend&gt;Tuesday 12 January &lt;small&gt;5 free, 2:00 to 3:45 pm&lt;/small&gt;&lt;/legend&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;12-1400&quot;&gt; 2:00 pm&lt;/label&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;12-1415&quot;&gt; 2:15 pm&lt;/label&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;12-1500&quot;&gt; 3:00 pm&lt;/label&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;12-1530&quot;&gt; 3:30 pm&lt;/label&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;12-1545&quot;&gt; 3:45 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1400&quot;&gt; 2:00 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1415&quot;&gt; 2:15 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1500&quot;&gt; 3:00 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1530&quot;&gt; 3:30 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1545&quot;&gt; 3:45 pm&lt;/label&gt;
           &lt;details&gt;&lt;summary&gt;3 taken&lt;/summary&gt; &lt;p&gt;2:30, 2:45, 3:15 pm&lt;/p&gt;&lt;/details&gt;
         &lt;/fieldset&gt;
         &lt;fieldset&gt;
           &lt;legend&gt;Thursday 14 January &lt;small&gt;3 free, 10:30 to 11:15 am&lt;/small&gt;&lt;/legend&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;14-1030&quot;&gt; 10:30 am&lt;/label&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;14-1045&quot;&gt; 10:45 am&lt;/label&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;14-1115&quot;&gt; 11:15 am&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;14-1030&quot;&gt; 10:30 am&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;14-1045&quot;&gt; 10:45 am&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;14-1115&quot;&gt; 11:15 am&lt;/label&gt;
           &lt;details&gt;&lt;summary&gt;5 taken&lt;/summary&gt; &lt;p&gt;10:00, 10:15, 11:00, 11:30, 11:45 am&lt;/p&gt;&lt;/details&gt;
         &lt;/fieldset&gt;
         &lt;fieldset&gt;
@@ -136,27 +137,27 @@
       &lt;ubc-choice name=&quot;slot&quot; layout=&quot;days&quot; required&gt;
         &lt;fieldset&gt;
         &lt;legend&gt;&lt;h1&gt;Book a time with Dr. Lee&lt;/h1&gt; &lt;small&gt;Each meeting is 15 minutes. All times are Vancouver time.&lt;/small&gt;&lt;/legend&gt;
-        &lt;nav class=&quot;week&quot; aria-label=&quot;Week&quot;&gt;&lt;a href=&quot;none.html&quot;&gt;Earlier&lt;/a&gt; &lt;strong&gt;11 to 15 January&lt;/strong&gt; &lt;a href=&quot;none.html&quot;&gt;Later&lt;/a&gt;&lt;/nav&gt;
+        &lt;nav class=&quot;week-links&quot; aria-label=&quot;Week&quot;&gt;&lt;a href=&quot;none.html&quot;&gt;Earlier&lt;/a&gt; &lt;strong&gt;11 to 15 January&lt;/strong&gt; &lt;a href=&quot;none.html&quot;&gt;Later&lt;/a&gt;&lt;/nav&gt;
         &lt;fieldset&gt;
           &lt;legend&gt;Monday 11 January &lt;small&gt;2 free, 10:15 to 11:30 am&lt;/small&gt;&lt;/legend&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;11-1015&quot;&gt; 10:15 am&lt;/label&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;11-1130&quot;&gt; 11:30 am&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;11-1015&quot;&gt; 10:15 am&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;11-1130&quot;&gt; 11:30 am&lt;/label&gt;
           &lt;details&gt;&lt;summary&gt;6 taken&lt;/summary&gt; &lt;p&gt;10:00, 10:30, 10:45, 11:00, 11:15, 11:45 am&lt;/p&gt;&lt;/details&gt;
         &lt;/fieldset&gt;
         &lt;fieldset&gt;
           &lt;legend&gt;Tuesday 12 January &lt;small&gt;5 free, 2:00 to 3:45 pm&lt;/small&gt;&lt;/legend&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;12-1400&quot;&gt; 2:00 pm&lt;/label&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;12-1415&quot;&gt; 2:15 pm&lt;/label&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;12-1500&quot;&gt; 3:00 pm&lt;/label&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;12-1530&quot;&gt; 3:30 pm&lt;/label&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;12-1545&quot;&gt; 3:45 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1400&quot;&gt; 2:00 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1415&quot;&gt; 2:15 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1500&quot;&gt; 3:00 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1530&quot;&gt; 3:30 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1545&quot;&gt; 3:45 pm&lt;/label&gt;
           &lt;details&gt;&lt;summary&gt;3 taken&lt;/summary&gt; &lt;p&gt;2:30, 2:45, 3:15 pm&lt;/p&gt;&lt;/details&gt;
         &lt;/fieldset&gt;
         &lt;fieldset&gt;
           &lt;legend&gt;Thursday 14 January &lt;small&gt;3 free, 10:30 to 11:15 am&lt;/small&gt;&lt;/legend&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;14-1030&quot;&gt; 10:30 am&lt;/label&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;14-1045&quot;&gt; 10:45 am&lt;/label&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;14-1115&quot;&gt; 11:15 am&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;14-1030&quot;&gt; 10:30 am&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;14-1045&quot;&gt; 10:45 am&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;14-1115&quot;&gt; 11:15 am&lt;/label&gt;
           &lt;details&gt;&lt;summary&gt;5 taken&lt;/summary&gt; &lt;p&gt;10:00, 10:15, 11:00, 11:30, 11:45 am&lt;/p&gt;&lt;/details&gt;
         &lt;/fieldset&gt;
         &lt;fieldset&gt;
@@ -200,32 +201,32 @@
       &lt;ubc-choice name=&quot;slot&quot; layout=&quot;sheet&quot; required&gt;
         &lt;fieldset&gt;
         &lt;legend&gt;&lt;h1&gt;Book a time with Dr. Lee&lt;/h1&gt; &lt;small&gt;Each meeting is 15 minutes. All times are Vancouver time.&lt;/small&gt;&lt;/legend&gt;
-        &lt;nav class=&quot;week&quot; aria-label=&quot;Week&quot;&gt;&lt;a href=&quot;none.html&quot;&gt;Earlier&lt;/a&gt; &lt;strong&gt;11 to 15 January&lt;/strong&gt; &lt;a href=&quot;none.html&quot;&gt;Later&lt;/a&gt;&lt;/nav&gt;
+        &lt;nav class=&quot;week-links&quot; aria-label=&quot;Week&quot;&gt;&lt;a href=&quot;none.html&quot;&gt;Earlier&lt;/a&gt; &lt;strong&gt;11 to 15 January&lt;/strong&gt; &lt;a href=&quot;none.html&quot;&gt;Later&lt;/a&gt;&lt;/nav&gt;
         &lt;fieldset&gt;
           &lt;legend&gt;Monday 11 January &lt;small&gt;2 free, 10:15 to 11:30 am&lt;/small&gt;&lt;/legend&gt;
           &lt;p&gt;10:00 to 10:15 am &lt;small&gt;Taken&lt;/small&gt;&lt;/p&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;11-1015&quot;&gt; 10:15 to 10:30 am &lt;small&gt;Room 214&lt;/small&gt;&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;11-1015&quot;&gt; 10:15 to 10:30 am &lt;small&gt;Room 214&lt;/small&gt;&lt;/label&gt;
           &lt;details&gt;&lt;summary&gt;10:30 to 11:30 am &lt;small&gt;4 taken&lt;/small&gt;&lt;/summary&gt; &lt;p&gt;10:30, 10:45, 11:00, 11:15 am&lt;/p&gt;&lt;/details&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;11-1130&quot;&gt; 11:30 to 11:45 am &lt;small&gt;Room 214&lt;/small&gt;&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;11-1130&quot;&gt; 11:30 to 11:45 am &lt;small&gt;Room 214&lt;/small&gt;&lt;/label&gt;
           &lt;p&gt;11:45 am to 12:00 pm &lt;small&gt;Taken&lt;/small&gt;&lt;/p&gt;
         &lt;/fieldset&gt;
         &lt;fieldset&gt;
           &lt;legend&gt;Tuesday 12 January &lt;small&gt;5 free, 2:00 to 3:45 pm&lt;/small&gt;&lt;/legend&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;12-1400&quot;&gt; 2:00 to 2:15 pm &lt;small&gt;Online&lt;/small&gt;&lt;/label&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;12-1415&quot;&gt; 2:15 to 2:30 pm &lt;small&gt;Online&lt;/small&gt;&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1400&quot;&gt; 2:00 to 2:15 pm &lt;small&gt;2 places left&lt;/small&gt; &lt;small&gt;Online&lt;/small&gt;&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1415&quot;&gt; 2:15 to 2:30 pm &lt;small&gt;2 places left&lt;/small&gt; &lt;small&gt;Online&lt;/small&gt;&lt;/label&gt;
           &lt;details&gt;&lt;summary&gt;2:30 to 3:00 pm &lt;small&gt;2 taken&lt;/small&gt;&lt;/summary&gt; &lt;p&gt;2:30, 2:45 pm&lt;/p&gt;&lt;/details&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;12-1500&quot;&gt; 3:00 to 3:15 pm &lt;small&gt;Online&lt;/small&gt;&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1500&quot;&gt; 3:00 to 3:15 pm &lt;small&gt;Online&lt;/small&gt;&lt;/label&gt;
           &lt;p&gt;3:15 to 3:30 pm &lt;small&gt;Taken&lt;/small&gt;&lt;/p&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;12-1530&quot;&gt; 3:30 to 3:45 pm &lt;small&gt;Online&lt;/small&gt;&lt;/label&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;12-1545&quot;&gt; 3:45 to 4:00 pm &lt;small&gt;Online&lt;/small&gt;&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1530&quot;&gt; 3:30 to 3:45 pm &lt;small&gt;Online&lt;/small&gt;&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1545&quot;&gt; 3:45 to 4:00 pm &lt;small&gt;Online&lt;/small&gt;&lt;/label&gt;
         &lt;/fieldset&gt;
         &lt;fieldset&gt;
           &lt;legend&gt;Thursday 14 January &lt;small&gt;3 free, 10:30 to 11:15 am&lt;/small&gt;&lt;/legend&gt;
           &lt;details&gt;&lt;summary&gt;10:00 to 10:30 am &lt;small&gt;2 taken&lt;/small&gt;&lt;/summary&gt; &lt;p&gt;10:00, 10:15 am&lt;/p&gt;&lt;/details&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;14-1030&quot;&gt; 10:30 to 10:45 am &lt;small&gt;Room 214&lt;/small&gt;&lt;/label&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;14-1045&quot;&gt; 10:45 to 11:00 am &lt;small&gt;Room 214&lt;/small&gt;&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;14-1030&quot;&gt; 10:30 to 10:45 am &lt;small&gt;Room 214&lt;/small&gt;&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;14-1045&quot;&gt; 10:45 to 11:00 am &lt;small&gt;Room 214&lt;/small&gt;&lt;/label&gt;
           &lt;p&gt;11:00 to 11:15 am &lt;small&gt;Taken&lt;/small&gt;&lt;/p&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;14-1115&quot;&gt; 11:15 to 11:30 am &lt;small&gt;Room 214&lt;/small&gt;&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;14-1115&quot;&gt; 11:15 to 11:30 am &lt;small&gt;Room 214&lt;/small&gt;&lt;/label&gt;
           &lt;details&gt;&lt;summary&gt;11:30 am to 12:00 pm &lt;small&gt;2 taken&lt;/small&gt;&lt;/summary&gt; &lt;p&gt;11:30, 11:45 am&lt;/p&gt;&lt;/details&gt;
         &lt;/fieldset&gt;
         &lt;fieldset&gt;
@@ -252,21 +253,22 @@
 <pre><code>&lt;ubc-choice name=&quot;slot&quot; layout=&quot;tiles&quot; required&gt;
 &lt;fieldset&gt;
 &lt;legend&gt;&lt;h1&gt;Book a time with Dr. Lee&lt;/h1&gt; &lt;small&gt;Each meeting is 15 minutes. All times are Vancouver time.&lt;/small&gt;&lt;/legend&gt;
-&lt;nav class=&quot;week&quot; aria-label=&quot;Week&quot;&gt;&lt;a href=&quot;none.html&quot;&gt;Earlier&lt;/a&gt; &lt;strong&gt;11 to 15 January&lt;/strong&gt; &lt;a href=&quot;none.html&quot;&gt;Later&lt;/a&gt;&lt;/nav&gt;
+&lt;nav class=&quot;week-links&quot; aria-label=&quot;Week&quot;&gt;&lt;a href=&quot;none.html&quot;&gt;Earlier&lt;/a&gt; &lt;strong&gt;11 to 15 January&lt;/strong&gt; &lt;a href=&quot;none.html&quot;&gt;Later&lt;/a&gt;&lt;/nav&gt;
 &lt;fieldset&gt;
 &lt;legend&gt;Monday 11 January &lt;small&gt;2 free, 10:15 to 11:30 am&lt;/small&gt;&lt;/legend&gt;
-&lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;11-1015&quot;&gt; 10:15 am&lt;/label&gt;
-&lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;11-1130&quot;&gt; 11:30 am&lt;/label&gt;
+&lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;11-1015&quot;&gt; 10:15 am&lt;/label&gt;
+&lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;11-1130&quot;&gt; 11:30 am&lt;/label&gt;
 &lt;details&gt;&lt;summary&gt;6 taken&lt;/summary&gt; &lt;p&gt;10:00, 10:30, 10:45, 11:00, 11:15, 11:45 am&lt;/p&gt;&lt;/details&gt;
 &lt;/fieldset&gt;</code></pre>
 <ul>
 <li>Write one <code>&lt;fieldset&gt;</code> for the question. Its <code>&lt;legend&gt;</code> says what a person books.</li>
 <li>Inside it, write one <code>&lt;fieldset&gt;</code> with a <code>&lt;legend&gt;</code> for each day.</li>
 <li>Give each input the same <code>name</code>. Its <code>value</code> is the name of the time in your app.</li>
+<li>Write <code>autocomplete="off"</code> on each input. Without it, a browser can choose a different time when a person goes back.</li>
 <li>Write the time zone in words, such as “All times are Vancouver time.”</li>
 <li>Write every day, time and count yourself. The element does not format a time, and it does not count.</li>
 <li>Write a place or a person in <code>&lt;small&gt;</code> in the label.</li>
-<li>Links to other weeks are yours. Write them in <code>&lt;nav class="week"&gt;</code>.</li>
+<li>Links to other weeks are yours. Write them in <code>&lt;nav class="week-links"&gt;</code>.</li>
 </ul>
 <p>With no script, the form works in every layout. Every day is then open.</p>
 
@@ -275,7 +277,7 @@
 <pre><code>&lt;details&gt;&lt;summary&gt;6 taken&lt;/summary&gt; &lt;p&gt;10:00, 10:30, 10:45, 11:00, 11:15, 11:45 am&lt;/p&gt;&lt;/details&gt;</code></pre>
 <p>In <code>sheet</code>, you can put a line where each taken time falls. Use <code>&lt;p&gt;</code> for one time, and <code>&lt;details&gt;</code> for more.</p>
 <pre><code>&lt;p&gt;10:00 to 10:15 am &lt;small&gt;Taken&lt;/small&gt;&lt;/p&gt;
-&lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;11-1015&quot;&gt; 10:15 to 10:30 am &lt;small&gt;Room 214&lt;/small&gt;&lt;/label&gt;
+&lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;11-1015&quot;&gt; 10:15 to 10:30 am &lt;small&gt;Room 214&lt;/small&gt;&lt;/label&gt;
 &lt;details&gt;&lt;summary&gt;10:30 to 11:30 am &lt;small&gt;4 taken&lt;/small&gt;&lt;/summary&gt; &lt;p&gt;10:30, 10:45, 11:00, 11:15 am&lt;/p&gt;&lt;/details&gt;</code></pre>
 <p>A day with no free time keeps its <code>&lt;legend&gt;</code>, such as “Friday 15 January, All 4 taken”.</p>
 <p>A choice with <code>disabled</code> also works. Use it when a person must see the time in its place, with the reason.</p>
@@ -310,27 +312,27 @@
       &lt;ubc-choice name=&quot;slot&quot; layout=&quot;tiles&quot; required&gt;
         &lt;fieldset&gt;
         &lt;legend&gt;&lt;h1&gt;Move to another time&lt;/h1&gt; &lt;small&gt;Each meeting is 15 minutes. All times are Vancouver time.&lt;/small&gt;&lt;/legend&gt;
-        &lt;nav class=&quot;week&quot; aria-label=&quot;Week&quot;&gt;&lt;a href=&quot;none.html&quot;&gt;Earlier&lt;/a&gt; &lt;strong&gt;11 to 15 January&lt;/strong&gt; &lt;a href=&quot;none.html&quot;&gt;Later&lt;/a&gt;&lt;/nav&gt;
+        &lt;nav class=&quot;week-links&quot; aria-label=&quot;Week&quot;&gt;&lt;a href=&quot;none.html&quot;&gt;Earlier&lt;/a&gt; &lt;strong&gt;11 to 15 January&lt;/strong&gt; &lt;a href=&quot;none.html&quot;&gt;Later&lt;/a&gt;&lt;/nav&gt;
         &lt;fieldset&gt;
           &lt;legend&gt;Monday 11 January &lt;small&gt;2 free, 10:15 to 11:30 am&lt;/small&gt;&lt;/legend&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;11-1015&quot;&gt; 10:15 am&lt;/label&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;11-1130&quot;&gt; 11:30 am&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;11-1015&quot;&gt; 10:15 am&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;11-1130&quot;&gt; 11:30 am&lt;/label&gt;
           &lt;details&gt;&lt;summary&gt;6 taken&lt;/summary&gt; &lt;p&gt;10:00, 10:30, 10:45, 11:00, 11:15, 11:45 am&lt;/p&gt;&lt;/details&gt;
         &lt;/fieldset&gt;
         &lt;fieldset&gt;
           &lt;legend&gt;Tuesday 12 January &lt;small&gt;5 free, 2:00 to 3:45 pm&lt;/small&gt;&lt;/legend&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;12-1400&quot;&gt; 2:00 pm&lt;/label&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;12-1415&quot;&gt; 2:15 pm&lt;/label&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;12-1500&quot;&gt; 3:00 pm&lt;/label&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;12-1530&quot;&gt; 3:30 pm&lt;/label&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;12-1545&quot;&gt; 3:45 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1400&quot;&gt; 2:00 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1415&quot;&gt; 2:15 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1500&quot;&gt; 3:00 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1530&quot;&gt; 3:30 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1545&quot;&gt; 3:45 pm&lt;/label&gt;
           &lt;details&gt;&lt;summary&gt;3 taken&lt;/summary&gt; &lt;p&gt;2:30, 2:45, 3:15 pm&lt;/p&gt;&lt;/details&gt;
         &lt;/fieldset&gt;
         &lt;fieldset&gt;
           &lt;legend&gt;Thursday 14 January &lt;small&gt;2 free, 10:45 to 11:15 am&lt;/small&gt;&lt;/legend&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;14-1030&quot; disabled&gt; 10:30 am &lt;small&gt;Your time&lt;/small&gt;&lt;/label&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;14-1045&quot;&gt; 10:45 am&lt;/label&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;14-1115&quot;&gt; 11:15 am&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;14-1030&quot; disabled&gt; 10:30 am &lt;small&gt;Your time&lt;/small&gt;&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;14-1045&quot;&gt; 10:45 am&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;14-1115&quot;&gt; 11:15 am&lt;/label&gt;
           &lt;details&gt;&lt;summary&gt;5 taken&lt;/summary&gt; &lt;p&gt;10:00, 10:15, 11:00, 11:30, 11:45 am&lt;/p&gt;&lt;/details&gt;
         &lt;/fieldset&gt;
         &lt;fieldset&gt;
@@ -409,7 +411,7 @@
 
 
 <h2 id="none">A week with no times</h2>
-<p>Do not write an empty <code>ubc-choice</code>. Write <a href="ubc-message.html">ubc-message</a> with <code>kind="empty"</code>, and say when the next free time is.</p>
+<p>Do not write an empty <code>ubc-choice</code>, also when every time is taken. Write <a href="ubc-message.html">ubc-message</a> with <code>kind="empty"</code>, and say when the next free time is.</p>
 <section class="example">
 <h3>No times this week</h3>
 <div class="live phone"><iframe src="examples/times/none.html" title="Example: No times this week" loading="lazy"></iframe></div>
@@ -430,7 +432,7 @@
 &lt;body&gt;
   &lt;ubc-app name=&quot;BIOL 112 office hours&quot;&gt;
     &lt;h1&gt;Book a time with Dr. Lee&lt;/h1&gt;
-    &lt;nav class=&quot;week&quot; aria-label=&quot;Week&quot;&gt;&lt;a href=&quot;tiles.html&quot;&gt;Earlier&lt;/a&gt; &lt;strong&gt;15 to 19 February&lt;/strong&gt; &lt;a href=&quot;tiles.html&quot;&gt;Later&lt;/a&gt;&lt;/nav&gt;
+    &lt;nav class=&quot;week-links&quot; aria-label=&quot;Week&quot;&gt;&lt;a href=&quot;tiles.html&quot;&gt;Earlier&lt;/a&gt; &lt;strong&gt;15 to 19 February&lt;/strong&gt; &lt;a href=&quot;tiles.html&quot;&gt;Later&lt;/a&gt;&lt;/nav&gt;
     &lt;ubc-message kind=&quot;empty&quot;&gt;
       &lt;h2&gt;No times this week&lt;/h2&gt;
       &lt;p&gt;The next free time is Tuesday 23 February, 2:00 pm.&lt;/p&gt;
@@ -446,6 +448,7 @@
 
 <h2 id="two">More than one time</h2>
 <p>Write <code>kind="many"</code>, checkboxes and <code>max</code>. Say the limit in words before the first choice. <a href="ubc-choice.html#max">ubc-choice</a> says more.</p>
+<p>Your server must count the times too. The server example below gives each person one booking only.</p>
 <section class="example">
 <h3>Two meetings</h3>
 <div class="live phone"><iframe src="examples/times/two.html" title="Example: Two meetings" loading="lazy"></iframe></div>
@@ -469,27 +472,27 @@
       &lt;ubc-choice name=&quot;slot&quot; layout=&quot;tiles&quot; kind=&quot;many&quot; max=&quot;2&quot; required&gt;
         &lt;fieldset&gt;
         &lt;legend&gt;&lt;h1&gt;Book your two meetings&lt;/h1&gt; &lt;small&gt;Choose at most 2 times. All times are Vancouver time.&lt;/small&gt;&lt;/legend&gt;
-        &lt;nav class=&quot;week&quot; aria-label=&quot;Week&quot;&gt;&lt;a href=&quot;none.html&quot;&gt;Earlier&lt;/a&gt; &lt;strong&gt;11 to 15 January&lt;/strong&gt; &lt;a href=&quot;none.html&quot;&gt;Later&lt;/a&gt;&lt;/nav&gt;
+        &lt;nav class=&quot;week-links&quot; aria-label=&quot;Week&quot;&gt;&lt;a href=&quot;none.html&quot;&gt;Earlier&lt;/a&gt; &lt;strong&gt;11 to 15 January&lt;/strong&gt; &lt;a href=&quot;none.html&quot;&gt;Later&lt;/a&gt;&lt;/nav&gt;
         &lt;fieldset&gt;
           &lt;legend&gt;Monday 11 January &lt;small&gt;2 free, 10:15 to 11:30 am&lt;/small&gt;&lt;/legend&gt;
-          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;slot&quot; value=&quot;11-1015&quot;&gt; 10:15 am&lt;/label&gt;
-          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;slot&quot; value=&quot;11-1130&quot;&gt; 11:30 am&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;11-1015&quot;&gt; 10:15 am&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;11-1130&quot;&gt; 11:30 am&lt;/label&gt;
           &lt;details&gt;&lt;summary&gt;6 taken&lt;/summary&gt; &lt;p&gt;10:00, 10:30, 10:45, 11:00, 11:15, 11:45 am&lt;/p&gt;&lt;/details&gt;
         &lt;/fieldset&gt;
         &lt;fieldset&gt;
           &lt;legend&gt;Tuesday 12 January &lt;small&gt;5 free, 2:00 to 3:45 pm&lt;/small&gt;&lt;/legend&gt;
-          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;slot&quot; value=&quot;12-1400&quot;&gt; 2:00 pm&lt;/label&gt;
-          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;slot&quot; value=&quot;12-1415&quot;&gt; 2:15 pm&lt;/label&gt;
-          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;slot&quot; value=&quot;12-1500&quot;&gt; 3:00 pm&lt;/label&gt;
-          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;slot&quot; value=&quot;12-1530&quot;&gt; 3:30 pm&lt;/label&gt;
-          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;slot&quot; value=&quot;12-1545&quot;&gt; 3:45 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1400&quot;&gt; 2:00 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1415&quot;&gt; 2:15 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1500&quot;&gt; 3:00 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1530&quot;&gt; 3:30 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1545&quot;&gt; 3:45 pm&lt;/label&gt;
           &lt;details&gt;&lt;summary&gt;3 taken&lt;/summary&gt; &lt;p&gt;2:30, 2:45, 3:15 pm&lt;/p&gt;&lt;/details&gt;
         &lt;/fieldset&gt;
         &lt;fieldset&gt;
           &lt;legend&gt;Thursday 14 January &lt;small&gt;3 free, 10:30 to 11:15 am&lt;/small&gt;&lt;/legend&gt;
-          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;slot&quot; value=&quot;14-1030&quot;&gt; 10:30 am&lt;/label&gt;
-          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;slot&quot; value=&quot;14-1045&quot;&gt; 10:45 am&lt;/label&gt;
-          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;slot&quot; value=&quot;14-1115&quot;&gt; 11:15 am&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;14-1030&quot;&gt; 10:30 am&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;14-1045&quot;&gt; 10:45 am&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;14-1115&quot;&gt; 11:15 am&lt;/label&gt;
           &lt;details&gt;&lt;summary&gt;5 taken&lt;/summary&gt; &lt;p&gt;10:00, 10:15, 11:00, 11:30, 11:45 am&lt;/p&gt;&lt;/details&gt;
         &lt;/fieldset&gt;
         &lt;fieldset&gt;
@@ -543,11 +546,15 @@
 <p>Set <code>unavailable</code> to the list of times that are gone, each with a <code>value</code> and a <code>why</code>.</p>
 <ul>
 <li>Each new list replaces the last one. An empty list makes all the times free again.</li>
+<li>Write <code>why</code> as a sentence that ends with a full stop, such as “Just taken.”</li>
+<li>Do not put the time that the person has in the list.</li>
 <li>A time that is gone shows <code>why</code>, and a person cannot choose it.</li>
 <li>A time that the person already chose stays chosen. It shows <code>why</code>, and a screen reader is told one time.</li>
-<li>Nothing moves, and the focus stays.</li>
+<li>The focus stays. A choice with a short reason, such as “Just taken.”, keeps its size. Long words make it taller.</li>
+<li>With <code>max</code>, a chosen time that is gone still counts. For <code>kind="many"</code>, write “Just taken. Clear it, then choose another.”</li>
+<li>The words of a day, such as “3 free”, do not change. Your script must keep them right.</li>
 </ul>
-<p>The element does not ask your server. Your script does that, and then sets the list. In this example, a timer takes the place of the server.</p>
+<p>The element does not ask your server. Your script does that, and then sets the list. Ask now and then. Ask again when the page shows again, with the <code>visibilitychange</code> event. In this example, a timer takes the place of the server.</p>
 <section class="example">
 <h3>A time that somebody just took</h3>
 <div class="live phone"><iframe src="examples/times/taken.html" title="Example: A time that somebody just took" loading="lazy"></iframe></div>
@@ -572,27 +579,27 @@
       &lt;ubc-choice name=&quot;slot&quot; layout=&quot;tiles&quot; required&gt;
         &lt;fieldset&gt;
         &lt;legend&gt;&lt;h1&gt;Book a time with Dr. Lee&lt;/h1&gt; &lt;small&gt;Each meeting is 15 minutes. All times are Vancouver time.&lt;/small&gt;&lt;/legend&gt;
-        &lt;nav class=&quot;week&quot; aria-label=&quot;Week&quot;&gt;&lt;a href=&quot;none.html&quot;&gt;Earlier&lt;/a&gt; &lt;strong&gt;11 to 15 January&lt;/strong&gt; &lt;a href=&quot;none.html&quot;&gt;Later&lt;/a&gt;&lt;/nav&gt;
+        &lt;nav class=&quot;week-links&quot; aria-label=&quot;Week&quot;&gt;&lt;a href=&quot;none.html&quot;&gt;Earlier&lt;/a&gt; &lt;strong&gt;11 to 15 January&lt;/strong&gt; &lt;a href=&quot;none.html&quot;&gt;Later&lt;/a&gt;&lt;/nav&gt;
         &lt;fieldset&gt;
           &lt;legend&gt;Monday 11 January &lt;small&gt;2 free, 10:15 to 11:30 am&lt;/small&gt;&lt;/legend&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;11-1015&quot;&gt; 10:15 am&lt;/label&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;11-1130&quot;&gt; 11:30 am&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;11-1015&quot;&gt; 10:15 am&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;11-1130&quot;&gt; 11:30 am&lt;/label&gt;
           &lt;details&gt;&lt;summary&gt;6 taken&lt;/summary&gt; &lt;p&gt;10:00, 10:30, 10:45, 11:00, 11:15, 11:45 am&lt;/p&gt;&lt;/details&gt;
         &lt;/fieldset&gt;
         &lt;fieldset&gt;
           &lt;legend&gt;Tuesday 12 January &lt;small&gt;5 free, 2:00 to 3:45 pm&lt;/small&gt;&lt;/legend&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;12-1400&quot;&gt; 2:00 pm&lt;/label&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;12-1415&quot;&gt; 2:15 pm&lt;/label&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;12-1500&quot;&gt; 3:00 pm&lt;/label&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;12-1530&quot;&gt; 3:30 pm&lt;/label&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;12-1545&quot;&gt; 3:45 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1400&quot;&gt; 2:00 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1415&quot;&gt; 2:15 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1500&quot;&gt; 3:00 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1530&quot;&gt; 3:30 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1545&quot;&gt; 3:45 pm&lt;/label&gt;
           &lt;details&gt;&lt;summary&gt;3 taken&lt;/summary&gt; &lt;p&gt;2:30, 2:45, 3:15 pm&lt;/p&gt;&lt;/details&gt;
         &lt;/fieldset&gt;
         &lt;fieldset&gt;
           &lt;legend&gt;Thursday 14 January &lt;small&gt;3 free, 10:30 to 11:15 am&lt;/small&gt;&lt;/legend&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;14-1030&quot;&gt; 10:30 am&lt;/label&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;14-1045&quot; checked&gt; 10:45 am&lt;/label&gt;
-          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;14-1115&quot;&gt; 11:15 am&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;14-1030&quot;&gt; 10:30 am&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;14-1045&quot; checked&gt; 10:45 am&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;14-1115&quot;&gt; 11:15 am&lt;/label&gt;
           &lt;details&gt;&lt;summary&gt;5 taken&lt;/summary&gt; &lt;p&gt;10:00, 10:15, 11:00, 11:30, 11:45 am&lt;/p&gt;&lt;/details&gt;
         &lt;/fieldset&gt;
         &lt;fieldset&gt;
@@ -615,7 +622,7 @@
 <pre><code id="code-11">// A real app hears this from its server, while the page is open.
 const times = document.querySelector('ubc-choice')
 setTimeout(() =&gt; {
-  times.unavailable = [{ value: '14-1045', why: 'Just taken. Choose another.' }]
+  times.unavailable = [{ value: '14-1045', why: 'Just taken.' }]
 }, 3000)</code></pre>
 </figure>
 </details>
@@ -643,7 +650,7 @@ setTimeout(() =&gt; {
 <li>With <code>max</code>, count the times on the server too.</li>
 </ul>
 <p>In a database, make the step one write. A unique index on the place lets only one write succeed.</p>
-<p>Your server writes the words of each time. Old time zone data in Node can make each time one hour wrong. The example stops if its data is old.</p>
+<p>Your server writes the words of each time. Old time zone data in Node can make each time one hour wrong. The example stops if its data is old. When you make the words of a time, give <code>timeZone: 'America/Vancouver'</code>.</p>
 <p>This example holds the times in memory. Its rules are in <code>bookings.js</code>, and you can test them without a server.</p>
 <figure class="code">
 <figcaption><span>server.js</span> <button type="button" class="quiet" data-copy="code-12" aria-label="Copy server.js" hidden>Copy</button></figcaption>
@@ -654,7 +661,8 @@ import { makeSheet } from './bookings.js'
 // Old time zone data gives wrong words. British Columbia stays 7 hours behind UTC all year from 2026. So this must be 11 am.
 if (new Intl.DateTimeFormat('en-US', { timeZone: 'America/Vancouver', hour: 'numeric', hourCycle: 'h23' }).format(Date.parse('2027-01-15T18:00Z')) !== '11') throw new Error('The time zone data is old. Update Node.js.')
 
-// Your app writes each word that a person reads. `starts` says when a time is over.
+// Your app writes each word that a person reads. `starts` says when a time is over. To make `time` from `starts`:
+// new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Vancouver' }).format(Date.parse(starts))
 const slot = (id, starts, day, time, places = 1, place = 'Room 214') =&gt; ({ id, starts, day, time, place, places })
 const sheet = makeSheet([
   slot('thu-1030', '2027-01-14T10:30-07:00', 'Thursday 14 January', '10:30 am'),
@@ -725,10 +733,10 @@ export function makeSheet(times) {
       const shown = slots.filter((slot) =&gt; !taken.includes(slot))
       const free = shown.filter((slot) =&gt; slot !== mine).length
       canPick ||= free &gt; 0
-      // A taken time is words, not a choice.
+      // A taken time is words, not a choice. `autocomplete=&quot;off&quot;`: the list changes, and a browser that goes back can choose by place.
       return `&lt;fieldset&gt;
   &lt;legend&gt;${escape(day)} &lt;small&gt;${free ? `${free} free` : taken.length === slots.length ? `All ${taken.length} taken` : 'No other time free'}&lt;/small&gt;&lt;/legend&gt;
-  ${shown.map((slot) =&gt; `&lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; value=&quot;${escape(slot.id)}&quot;${slot === mine ? ' disabled' : ''}&gt; ${escape(slot.time)} &lt;small&gt;${slot === mine ? 'Your time' : escape(slot.place)}&lt;/small&gt;&lt;/label&gt;`).join('\n  ')}
+  ${shown.map((slot) =&gt; `&lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;${escape(slot.id)}&quot;${slot === mine ? ' disabled' : ''}&gt; ${escape(slot.time)} &lt;small&gt;${slot === mine ? 'Your time' : escape(slot.place)}&lt;/small&gt;&lt;/label&gt;`).join('\n  ')}
   ${taken.length ? `&lt;details&gt;&lt;summary&gt;${taken.length} taken&lt;/summary&gt; &lt;p&gt;${taken.map((slot) =&gt; escape(slot.time)).join(', ')}&lt;/p&gt;&lt;/details&gt;` : ''}
 &lt;/fieldset&gt;`
     })
@@ -756,20 +764,20 @@ ${mine ? `&lt;ubc-message&gt;
 ${held &amp;&amp; !mine ? `&lt;ubc-message&gt;
   &lt;p&gt;&lt;strong&gt;You had ${words(held)}.&lt;/strong&gt; ${escape(held.place)}. That time has started.&lt;/p&gt;
 &lt;/ubc-message&gt;` : ''}
-${days.length ? `&lt;form method=&quot;post&quot; action=&quot;/bookings&quot;&gt;
+${canPick ? `&lt;form method=&quot;post&quot; action=&quot;/bookings&quot;&gt;
 &lt;ubc-choice name=&quot;slot&quot; layout=&quot;tiles&quot; required&gt;
 &lt;fieldset&gt;
 &lt;legend&gt;&lt;h1&gt;${title}&lt;/h1&gt; &lt;small&gt;All times are Vancouver time.&lt;/small&gt;&lt;/legend&gt;
 ${days.join('\n')}
 &lt;/fieldset&gt;
 &lt;/ubc-choice&gt;
-${canPick ? `&lt;ubc-writing name=&quot;about&quot; max=&quot;200&quot;&gt;
+&lt;ubc-writing name=&quot;about&quot; max=&quot;200&quot;&gt;
   &lt;label for=&quot;about&quot;&gt;What would you like to talk about? &lt;small&gt;You can leave this empty.&lt;/small&gt;&lt;/label&gt;
   &lt;textarea id=&quot;about&quot; name=&quot;about&quot; rows=&quot;2&quot;&gt;${escape(about)}&lt;/textarea&gt;
 &lt;/ubc-writing&gt;
-&lt;button&gt;${mine ? 'Move to this time' : 'Book this time'}&lt;/button&gt;` : ''}
-&lt;/form&gt;` : `&lt;ubc-message kind=&quot;empty&quot;&gt;
-  &lt;h2&gt;No more times&lt;/h2&gt;
+&lt;button&gt;${mine ? 'Move to this time' : 'Book this time'}&lt;/button&gt;
+&lt;/form&gt;` : `${mine ? '' : `&lt;h1&gt;${title}&lt;/h1&gt;\n`}&lt;ubc-message kind=&quot;empty&quot;&gt;
+  &lt;h2&gt;${mine ? 'No other time is free' : 'No time is free'}&lt;/h2&gt;
   &lt;p&gt;Ask in class for a new time.&lt;/p&gt;
 &lt;/ubc-message&gt;`}
 &lt;/ubc-app&gt;`

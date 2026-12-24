@@ -40,7 +40,7 @@ With no `layout`, `ubc-choice` looks as it does in 0.1.0.
 
 - **`layout`**, as above.
 - **`max="2"`**, with `kind="many"`: how many a person may hold. One more shows *"Choose at most 2."* and the form does not send. Nothing is disabled, because a person must be able to change their mind. It is for any question, such as *choose two topics*. The app says the limit in words before the first choice.
-- **`unavailable = [{ value, why }]`**, for a page that is open while places fill. The time shows the reason. A time that the person already chose stays chosen, says why beside it, and is announced once. Nothing moves, and the focus stays.
+- **`unavailable = [{ value, why }]`**, for a page that is open while places fill. The time shows the reason. A time that the person already chose stays chosen, says why beside it, and is announced once. A choice with a short reason keeps its size, and the focus stays.
 - **`layout` is for choices in groups.** With no groups, or with `kind="rating"`, it warns and shows the choices as before.
 - In `days`, a closed day says what is chosen in it. A day opens by itself when the person must see something in it.
 
