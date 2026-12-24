@@ -34,7 +34,8 @@ const sideways = (page: Page) =>
 
 test.describe('the named values', () => {
   test('theme.css declares each base value and no other', () => {
-    expect([...new Set(declared(theme))].sort()).toEqual([...names].sort())
+    // A name that begins with --_ is for one rule and the elements inside it. An app does not read it or set it.
+    expect([...new Set(declared(theme))].filter((name) => !name.startsWith('--_')).sort()).toEqual([...names].sort())
   })
 
   test('every value used anywhere is defined', () => {
