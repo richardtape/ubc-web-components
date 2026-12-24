@@ -236,8 +236,7 @@ async function visit(browser: Browser, url: string, options: BrowserContextOptio
   const page = await context.newPage()
   const wrong: string[] = []
   page.on('pageerror', (error) => wrong.push(error.message))
-  // TODO at the merge: remove the second condition. It is for a build of ubc-choice that does not have `layout` yet.
-  page.on('console', (message) => { if (['error', 'warning'].includes(message.type()) && !message.text().includes('no attribute "layout"')) wrong.push(message.text()) })
+  page.on('console', (message) => { if (['error', 'warning'].includes(message.type())) wrong.push(message.text()) })
   await page.goto(`${url}/times`)
   return { context, page, wrong }
 }

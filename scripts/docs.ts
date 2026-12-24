@@ -172,6 +172,7 @@ const page = (file: string, title: string, content: string, elements: ElementDoc
 ${link('index.html', 'Start')}
 ${link('app.html', 'A whole app')}
 ${link('look.html', 'The look')}
+${link('times.html', 'Times to book')}
 ${link('themes.html', 'Your own colours')}
 ${link('accessibility.html', 'Accessibility')}
 </ul>
