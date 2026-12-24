@@ -7,7 +7,7 @@ Web components for class apps at a university: a live poll, a weekly quiz, offic
 - There is no framework, no dependency and nothing to build.
 - Each page works on a phone, a laptop and a projector, in light and dark, and with a keyboard.
 
-The documentation is in `docs/`. An AI agent starts with [SKILL.md](SKILL.md), and [GUIDE.md](GUIDE.md) has a section for each element.
+The documentation is in `docs/`. An AI agent starts with [SKILL.md](SKILL.md), and [GUIDE.md](GUIDE.md) has a section for each element. [EXTRAS.md](EXTRAS.md) has the extras: elements that few pages need.
 
 ## Install and serve
 
