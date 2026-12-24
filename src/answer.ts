@@ -64,7 +64,8 @@ export function setProblem(control: Control, message: string): void {
  */
 export abstract class UbcAnswer extends UbcElement {
   #error = makeNote('p', 'ubc-error')
-  #asked = false
+  /** The error shows now. `check` can set it, to show an error before the person sends the form. */
+  protected asked = false
   #root: Node | undefined
   /** Not for a press on a button of this element. That button looks for itself, and it must do what its words say. */
   #again = (event: Event) => {
@@ -76,7 +77,7 @@ export abstract class UbcAnswer extends UbcElement {
     if (!this.controls().some((control) => control.form === event.target)) return
     setTimeout(() => {
       if (event.defaultPrevented) return
-      this.#asked = false
+      this.asked = false
       this.wasReset()
     })
   }
@@ -88,8 +89,8 @@ export abstract class UbcAnswer extends UbcElement {
       const control = event.target as Control
       if (!this.controls().includes(control)) return
       // A script can check the form at each key too. Then the person is in this control already, and the page must not move.
-      const isNews = !this.#asked || this.focused !== control
-      this.#asked = true
+      const isNews = !this.asked || this.focused !== control
+      this.asked = true
       this.refresh()
       // In the next frame, because ubc-choice can open a closed day for this event.
       if (isNews) requestAnimationFrame(() => { if (control === firstWrong(control.form)) this.#show(control) })
@@ -153,14 +154,14 @@ export abstract class UbcAnswer extends UbcElement {
     this.check()
     const controls = this.controls()
     const wrong = controls.filter((control) => control.willValidate && !control.validity.valid)
-    if (!wrong.length) this.#asked = false
-    if (this.#asked) {
+    if (!wrong.length) this.asked = false
+    if (this.asked) {
       const [first] = wrong as [Control]
       setText(this.#error, first.validationMessage)
       // These are our words, words of the page, or words of the browser.
       setLanguage(this.#error, first.validationMessage === ours.get(first) ? 'en' : first.validity.customError ? undefined : navigator.language)
       if (!this.contains(this.#error)) this.place(this.#error)
     } else this.#error.remove()
-    for (const control of controls) describe(control, this.#error, this.#asked && wrong.includes(control))
+    for (const control of controls) describe(control, this.#error, this.asked && wrong.includes(control))
   }
 }

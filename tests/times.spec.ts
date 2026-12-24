@@ -324,3 +324,78 @@ test.describe('layout="days"', () => {
     for (const each of await page.locator('input').all()) await expect(each).toBeVisible()
   })
 })
+
+/** Everything that the status of the element said, in order, from now on. */
+const listen = (page: Page) => page.evaluate(() => {
+  const status = document.querySelector('ubc-choice')!.shadowRoot!.querySelector('[role="status"]')!
+  const heard: string[] = []
+  new MutationObserver(() => { if (status.textContent) heard.push(status.textContent) }).observe(status, { childList: true, characterData: true, subtree: true })
+  Object.assign(window, { heard })
+})
+/** An announcement waits a moment, so this waits longer. */
+const heard = async (page: Page) => {
+  await page.waitForTimeout(250)
+  return page.evaluate(() => (window as unknown as { heard: string[] }).heard)
+}
+
+test.describe('max', () => {
+  const topics = (attributes: string, more = '') => choice(attributes, ['a', 'b', 'c', 'd'].map((each) => time(each, more, 'checkbox')).join(''))
+  const error = (page: Page) => page.locator('.ubc-error')
+
+  test('one too many shows the error at once, says it once, and disables nothing', async ({ page }) => {
+    await put(page, topics('kind="many" max="2" required'))
+    await listen(page)
+    await input(page, 'c').check()
+    await input(page, 'b').check()
+    await expect(error(page)).toHaveCount(0)
+    await input(page, 'a').check()
+    await expect(error(page)).toHaveText('Choose at most 2.')
+    await expect(error(page)).toHaveAttribute('lang', 'en')
+    await expect(input(page, 'a')).toHaveAccessibleDescription('Choose at most 2.')
+    await expect(input(page, 'c')).toHaveAccessibleDescription('')
+    expect(await heard(page)).toEqual(['Choose at most 2.'])
+    await input(page, 'd').check()
+    await expect(page.locator('input:disabled')).toHaveCount(0)
+    expect(await heard(page)).toEqual(['Choose at most 2.'])
+
+    const posted = page.waitForRequest((request) => request.method() === 'POST', { timeout: 1000 }).catch(() => undefined)
+    await page.getByRole('button', { name: 'Send' }).click()
+    expect(await posted).toBeUndefined()
+    await expect(input(page, 'a')).toBeFocused()
+
+    await input(page, 'c').uncheck()
+    await expect(error(page)).toHaveText('Choose at most 2.')
+    await input(page, 'b').uncheck()
+    await expect(error(page)).toHaveCount(0)
+    await expect(input(page, 'a')).toHaveAccessibleDescription('')
+    await expect(page.locator('ubc-choice').getByRole('status')).toHaveText('')
+    expect(await page.evaluate(() => document.forms[0]!.checkValidity())).toBe(true)
+
+    await input(page, 'b').check()
+    expect(await heard(page)).toEqual(['Choose at most 2.', 'Choose at most 2.'])
+  })
+
+  test('with none chosen, a required question still asks for one', async ({ page }) => {
+    await put(page, topics('kind="many" max="2" required'))
+    await page.getByRole('button', { name: 'Send' }).click()
+    await expect(error(page)).toHaveText('Choose at least one answer.')
+    await input(page, 'a').check()
+    await expect(error(page)).toHaveCount(0)
+  })
+
+  test('a page that opens with too many shows the error, and a reset takes it away', async ({ page }) => {
+    await put(page, topics('kind="many" max="1"', 'checked'))
+    await expect(error(page)).toHaveText('Choose at most 1.')
+    await page.evaluate(() => { for (const each of document.querySelectorAll('input')) each.defaultChecked = false })
+    await page.getByRole('button', { name: 'Reset' }).click()
+    await expect(error(page)).toHaveCount(0)
+  })
+
+  for (const [attributes, type] of [['max="2"', 'radio'], ['max="2" kind="rating"', 'radio'], ...['0', '1.5', '-1', 'two', ''].map((max) => [`kind="many" max="${max}"`, 'checkbox'])] as [string, string][])
+    test(`${attributes} warns and does nothing`, async ({ page }) => {
+      await put(page, choice(attributes, ['a', 'b', 'c'].map((each) => time(each, 'checked', type)).join('')))
+      expect(said).toEqual([expect.stringMatching(/max=.*kind="many".*whole number/)])
+      await expect(error(page)).toHaveCount(0)
+      expect(await page.evaluate(() => document.forms[0]!.checkValidity())).toBe(true)
+    })
+})

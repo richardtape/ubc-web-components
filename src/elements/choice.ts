@@ -50,6 +50,10 @@ function wordsOf(input: HTMLInputElement): string {
  *   day opens by itself when the person must see something in it. A day with nothing to choose has no button, and is open.
  * - `sheet`: one line for each time. Use it when each time has its own place, person or number of places.
  *
+ * **At most so many.** `max="2"` with `kind="many"` lets a person choose two. Nothing is disabled, because a person can
+ * change their mind. One more shows the error "Choose at most 2." at once, and the form waits. The person must know the
+ * limit before the first choice, so write it in the legend: `<small>Choose one or two.</small>`. The server checks it too.
+ *
  * In a rating, put the words of an end in `<small>` in its label: `<label><input …> 1 <small>Not sure</small></label>`.
  *
  * **After the answer is marked**, the server sends the question again, with the result in the HTML:
@@ -73,17 +77,19 @@ function wordsOf(input: HTMLInputElement): string {
  * @attr {"one" | "many" | "rating"} kind - `one` and `rating` need radio buttons, and `many` needs checkboxes. A rating has at most ten numbers, on one line. The default is `one`.
  * @attr {boolean} required - The form needs an answer. For `many`, that is at least one.
  * @attr {"tiles" | "days" | "sheet"} layout - How to show choices in groups, such as times by day. It needs a fieldset with a legend around each group. It is not for a rating.
+ * @attr {number} max - The most choices that a person can make, for `many`. Write the limit in words in the legend too.
  * @slot - A fieldset with a legend, and one `<label><input> words</label>` for each choice.
  */
 export class UbcChoice extends UbcAnswer {
   static tag = 'ubc-choice'
-  static observedAttributes = ['name', 'kind', 'required', 'layout']
+  static observedAttributes = ['name', 'kind', 'required', 'layout', 'max']
   static switches = ['required']
   // The settings, as properties. `define` makes them from the attributes.
   declare name: Setting
   declare kind: 'one' | 'many' | 'rating' | null | undefined
   declare required: boolean | null | undefined
   declare layout: 'tiles' | 'days' | 'sheet' | null | undefined
+  declare max: Setting<number>
   static styles = ':host { display: block; position: relative }'
   /** The inputs that this element made required. */
   #required = new WeakSet<HTMLInputElement>()
@@ -98,6 +104,11 @@ export class UbcChoice extends UbcAnswer {
   #chosen: string[] = []
   /** The open days, and what is in them. So a day stays open when the app writes it again. Before the first drawing of days, there is none. */
   #open: Set<unknown> | undefined
+  /** What the status said, and is still so. */
+  #news: string[] = []
+  /** The status says these words in a moment. */
+  #next = ''
+  #tooMany: string | undefined
 
   constructor() {
     super()
@@ -141,7 +152,13 @@ export class UbcChoice extends UbcAnswer {
   protected check(): void {
     const open = this.controls().filter((input) => !input.matches(':disabled'))
     const missing = this.#kind === 'many' && this.isOn('required') && !open.some((input) => input.checked)
-    for (const input of this.controls()) setProblem(input, missing && input === open[0] ? 'Choose at least one answer.' : '')
+    const chosen = open.filter((input) => input.checked).map(keyOf)
+    // The one that is too many is the one after the last that fits, in the order in which the person chose them.
+    const extra = this.#chosen.filter((key) => chosen.includes(key))[this.#max]
+    this.#tooMany = extra && `Choose at most ${this.#max}.`
+    if (extra) this.asked = true
+    for (const input of this.controls())
+      setProblem(input, extra && keyOf(input) === extra ? this.#tooMany! : missing && input === open[0] ? 'Choose at least one answer.' : '')
   }
 
   protected place(error: HTMLElement): void {
@@ -164,6 +181,8 @@ export class UbcChoice extends UbcAnswer {
     }
     this.#checkMarks(inputs)
     this.#checkLayout(inputs)
+    const max = this.getAttribute('max')
+    if (max !== null && !this.#max) this.warn(`has max="${max}". It needs kind="many", and a whole number of 1 or more.`)
     this.refresh()
   }
 
@@ -174,6 +193,10 @@ export class UbcChoice extends UbcAnswer {
     const keys = now.map(keyOf)
     this.#chosen = [...new Set([...before.filter((key) => keys.includes(key)), ...keys])]
     super.refresh()
+    const news = this.#tooMany ? [this.#tooMany] : []
+    const fresh = news.filter((each) => !this.#news.includes(each))
+    if (fresh.length || (this.#news.length && !news.length)) this.#say(fresh.join(' '), 'en')
+    this.#news = news
     this.#drawDays(inputs, now.find((input) => !before.includes(keyOf(input))))
   }
 
@@ -242,6 +265,12 @@ export class UbcChoice extends UbcAnswer {
     for (let part = button.parentElement; part; part = part.parentElement) part.scrollBy({ top: top() - before, behavior: 'instant' })
   }
 
+  /** `NaN` when there is no limit. */
+  get #max(): number {
+    const max = this.getAttribute('max') ?? ''
+    return this.#kind === 'many' && /^[1-9]\d*$/.test(max) ? Number(max) : NaN
+  }
+
   get #kind(): string {
     const kind = this.getAttribute('kind')
     return kind && kinds.includes(kind) ? kind : 'one'
@@ -296,18 +325,25 @@ export class UbcChoice extends UbcAnswer {
   /** Tells a person about a result that arrives in an open page. The focus does it, or an announcement, but not both. */
   #tell(whole: HTMLElement | undefined): void {
     const result = whole?.textContent!.trim() ?? ''
+    if (!result && this.#result) this.#say('')
     const isNews = this.#isOpen && result !== '' && result !== this.#result
     this.#result = result
     this.#isOpen = true
-    if (!result) setText(this.#said, '')
     if (!isNews) return
     const { activeElement } = this.getRootNode() as Document | ShadowRoot
     if (this.#hasFocus && (!activeElement || activeElement === document.body || activeElement.matches(':disabled'))) {
       whole!.tabIndex = -1
       whole!.focus()
-    } else setTimeout(() => {
-      setLanguage(this.#said, languageOf(whole!))
-      setText(this.#said, this.#result)
+    } else this.#say(result, languageOf(whole!))
+  }
+
+  /** Says these words once. It empties the status first, so it can say the same words again later. */
+  #say(words: string, language?: string): void {
+    this.#next = words
+    setText(this.#said, '')
+    setTimeout(() => {
+      setLanguage(this.#said, language)
+      setText(this.#said, this.#next)
     }, 100) // a new live region needs a moment before it speaks
   }
 
