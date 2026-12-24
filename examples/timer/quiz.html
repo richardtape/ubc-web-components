@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Week 3, Weekly quiz with a time limit</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <script type="module" src="/ui/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Weekly quiz" person="Sam Ortiz">
+    <h1>Week 3: Climate feedbacks</h1>
+    <form method="post" action="quiz.html">
+      <!-- Enter in a field presses the first button of the form. This one sends the answers, and not “more time”. -->
+      <button hidden></button>
+      <ubc-timer now="2027-01-14T17:35:00Z" ends="2027-01-14T18:05:00Z" total="1800">
+        <p>Your time ends at 11:05 am.</p>
+        <!-- The button is in the form of the answers, so the words that the person wrote go with it. -->
+        <button class="quiet" formaction="quiz.html" formnovalidate data-ubc-more>Get 10 more minutes</button>
+        <p slot="up" hidden>Send your answers now. Everything you wrote is still here.</p>
+      </ubc-timer>
+      <ubc-choice name="gas" required>
+        <fieldset>
+          <legend>Which gas contributes most to Earth’s natural greenhouse effect?</legend>
+          <label><input type="radio" name="gas" value="water"> Water vapour</label>
+          <label><input type="radio" name="gas" value="carbon-dioxide"> Carbon dioxide</label>
+          <label><input type="radio" name="gas" value="methane"> Methane</label>
+          <label><input type="radio" name="gas" value="ozone"> Ozone</label>
+        </fieldset>
+      </ubc-choice>
+      <ubc-choice name="ice" required>
+        <fieldset>
+          <legend>What happens when sea ice melts?</legend>
+          <label><input type="radio" name="ice" value="more"> The sea takes in more sunlight</label>
+          <label><input type="radio" name="ice" value="less"> The sea takes in less sunlight</label>
+          <label><input type="radio" name="ice" value="same"> Nothing changes</label>
+        </fieldset>
+      </ubc-choice>
+      <ubc-writing name="example" max="300">
+        <label>
+          Describe one feedback that you can see in British Columbia.
+          <textarea name="example" required></textarea>
+        </label>
+      </ubc-writing>
+      <button>Send answers</button>
+    </form>
+  </ubc-app>
+</body>
+</html>
