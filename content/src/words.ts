@@ -10,7 +10,7 @@ import type sequenceDiagram from '@mermaid-js/diagram-sequence'
 import type stateDiagram from '@mermaid-js/diagram-state'
 import { inlineSpans, labelSource, layoutLabel, Style, type Measurer } from '@mermaid-js/core/text'
 import { parseGenericTypes, REFERENCES } from '@mermaid-js/shared/parser/generic-types'
-import { clean, escape } from './safe.ts'
+import { clean, escape, partsOf } from './safe.ts'
 
 export type Type = 'flowchart' | 'sequence' | 'state' | 'class' | 'er'
 export type Mark = 'important' | 'warning' | 'quiet'
@@ -58,7 +58,13 @@ function read(label: string, isMarkdown = false): string {
   }
   return clean(all)
 }
-const toHtml = (words: string) => escape(words).replace(tagMarks, (each) => tags[each]![0])
+/** Words of a person, each in its own `<bdi>`: a name in Arabic or Hebrew then moves nothing that stands beside it, such as its number. */
+const toHtml = (words: string) => words && `<bdi>${escape(words).replace(tagMarks, (each) => tags[each]![0])}</bdi>`
+/** `draw` allows 10,000 tags, and the drawings can have 9,000 of them. */
+const mostTags = 900
+const isRightToLeft = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff\u{10800}-\u{10fff}\u{1e800}-\u{1efff}]/u
+/** A large list has `<bdi>` only where it changes something. */
+const fitting = (list: string) => (partsOf(list) <= mostTags ? list : list.replace(/<bdi>([^]*?)<\/bdi>/g, (all, words: string) => (isRightToLeft.test(words) ? all : words)))
 const toPlain = (words: string) => words.replace(tagMarks, (each) => tags[each]![1])
 const html = (label: string, isMarkdown?: boolean) => toHtml(read(label, isMarkdown))
 /** Mermaid keeps the backticks of some labels, and says beside them that they are markdown. */
@@ -75,7 +81,7 @@ const mark = (words: string) => ` <span class="ubc-dia-mark">(${words})</span>`
 const item = (words: string, number?: number) => (number === undefined ? `<li class="ubc-dia-plain">${words}</li>` : `<li value="${number}">${words}</li>`)
 const listOf = (items: string[]) => (!items.length ? '' : items.some((each) => each.startsWith('<li value')) ? `<ol class="ubc-dia-list">${items.join('')}</ol>` : `<ul class="ubc-dia-list">${items.join('')}</ul>`)
 /** A sentence that ends in the words of the author has no second full stop. */
-const stop = (words: string) => (/[.!?…。！？؟]$/.test(words) ? words : `${words}.`)
+const stop = (words: string) => (/[.!?…。！？؟](?:<\/bdi>)?$/.test(words) ? words : `${words}.`)
 /** What a person wrote, after a colon, or nothing. */
 const after = (words: string) => (words ? `: ${stop(words)}` : '.')
 const listed = (all: string[]) => (all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')}, and ${all.at(-1)}`)
@@ -101,6 +107,11 @@ function distinct(all: string[]): string[] {
     return total === 1 ? each : `${each} (${ordinals[at] ? `the ${ordinals[at]}` : `number ${at + 1}`} of ${total})`
   }))
 }
+/** The names as HTML. Only what the author wrote is in the `<bdi>`, and "(the first of 2)" is ours. `sign` is what the drawing shows in place of the words. */
+function namesIn(all: { words: string; sign?: string | undefined }[]): string[] {
+  const names = distinct(all.map(({ words, sign }) => words + (sign ? ` (${sign[0]!.toLowerCase()}${sign.slice(1)})` : '')))
+  return all.map(({ words }, i) => toHtml(words) + names[i]!.slice(words.length))
+}
 /** Groups in the order of their headings. Mermaid can list a group before the one around it. */
 function byHeading<T extends { id: string }>(all: T[], parents: Map<string, string>): T[] {
   const under = (parent: string | undefined): T[] => all.filter(({ id }) => parents.get(id) === parent).flatMap((each) => [each, ...under(each.id)])
@@ -108,12 +119,12 @@ function byHeading<T extends { id: string }>(all: T[], parents: Map<string, stri
 }
 /** The words of groups or participants by their id. */
 const namesOf = (all: { id: string; words: string }[]) => {
-  const names = distinct(all.map(({ words }) => words))
+  const names = namesIn(all.map(({ words }) => ({ words })))
   return new Map(all.map(({ id }, i) => [id, names[i]!]))
 }
-/** `sign` is what the drawing shows in place of the words. The list says it, and the plain name does not. */
+/** The list says `sign`, and the plain name does not. */
 const number = (all: { id: string; words: string; classes: readonly string[]; sign?: string | undefined }[]): Named[] => {
-  const names = distinct(all.map(({ words, sign }) => toHtml(words) + (sign ? ` (${sign[0]!.toLowerCase()}${sign.slice(1)})` : '')))
+  const names = namesIn(all)
   return all.map(({ id, words, classes }, i) => ({ id, name: toPlain(words), number: i + 1, marks: marksOf(classes), words: names[i]! }))
 }
 const start = (box: Named, current: string) => bold(box.words) + (box.id === current ? mark('you are here') : '') + box.marks.map(mark).join('')
@@ -127,7 +138,7 @@ const withoutIf = (words: string) => words.replace(/^if\b\s*/i, '')
 /** The words on an arrow. "if yes" is only for a short answer to a question. */
 function answer(words: string, isQuestion: boolean): string {
   if (!words) return ''
-  return isQuestion && !/[,;:.()?]/.test(words.replace(/&#?\w+;/g, '')) && !noCase.test(words) && withoutIf(words) ? ` if ${withoutIf(words)}` : ` (${words})`
+  return isQuestion && !/[,;:.()?]/.test(words) && !noCase.test(words) && withoutIf(words) ? ` if ${toHtml(withoutIf(words))}` : ` (${toHtml(words)})`
 }
 
 /** Groups with their own things, and groups in them. `parent` is empty for a group on the outside. */
@@ -190,7 +201,7 @@ function flowWords(model: Flow, current: string): string {
   const byId = new Map(boxes.map((each) => [each.id, each]))
   const vertices = new Map(model.vertices.map((each) => [each.id, each]))
   const parents = flowParents(model)
-  const groups = namesOf(byHeading(model.subgraphs, parents).map((each) => ({ id: each.id, words: html(each.title, each.labelType === 'markdown') || noGroupName })))
+  const groups = namesOf(byHeading(model.subgraphs, parents).map((each) => ({ id: each.id, words: read(each.title, each.labelType === 'markdown') || noGroupName })))
   const target = (id: string, from: string) => {
     const box = byId.get(id)
     return id === from ? 'itself' : box ? box.words + ref(box.number) : `the group ${groups.get(id) ?? missing('an arrow to something that is not there')}`
@@ -205,7 +216,7 @@ function flowWords(model: Flow, current: string): string {
     const head = Object.hasOwn(heads, name) ? heads[name] : undefined
     if (!head || !/^(?:normal|dotted|thick)$/.test(stroke)) missing('a kind of arrow')
     const vertex = vertices.get(from)
-    const words = html(text, labelType === 'markdown')
+    const words = read(text, labelType === 'markdown')
     const look = isMixed && stroke !== 'normal' ? `${stroke} ` : ''
     const after = answer(words, questions.test(vertex?.type ?? '') || /[?？؟]$/.test(byId.get(from)?.name ?? '')) + (step === undefined ? '' : `, as step ${step}`)
     const there = target(to, from)
@@ -257,7 +268,7 @@ function* messagesIn(statements: readonly Statement[]): Generator<Message> {
 }
 
 function sequenceWords(model: Sequence): string {
-  const people = namesOf(model.participants.map((each) => ({ id: each.id, words: html(each.label) || 'Somebody with no name' })))
+  const people = namesOf(model.participants.map((each) => ({ id: each.id, words: read(each.label) || 'Somebody with no name' })))
   const name = (id: string) => bold(people.get(id) ?? toHtml(read(id)))
   const taking = (box: number | undefined) => model.participants.filter((each) => each.box === box).map((each) => {
     const kind = Object.hasOwn(kinds, each.kind) ? kinds[each.kind]! : missing('a kind of participant')
@@ -303,10 +314,10 @@ function sequenceWords(model: Sequence): string {
     return items
   }
   const fragment = ({ fragment: kind, sections }: Extract<Statement, { kind: 'fragment' }>): string[] => sections.map(({ label, statements }, i) => {
-    const words = html(label)
-    const more = words && `, ${words}`
+    const words = read(label)
+    const more = words && `, ${toHtml(words)}`
     const isCase = noCase.test(words)
-    const when = withoutIf(words)
+    const when = toHtml(withoutIf(words))
     /** "If ok", or "In this case, is sick". */
     const given = (yes: string, no: string, none: string) => (!when ? none : isCase ? `${no}, ${when}` : `${yes} ${when}`)
     let begin: string
@@ -339,7 +350,7 @@ function stateWords(model: State, current: string): string {
   const isGroup = new Set([...composites, ...model.regions].map(({ id }) => id))
   const parents = new Map([...composites, ...model.regions].flatMap(({ id, parent }) => (parent !== undefined && isGroup.has(parent) ? [[id, parent] as const] : [])))
   const inOrder = byHeading<{ id: string }>([...composites, ...model.regions], parents).flatMap(({ id }) => composites.filter((each) => each.id === id))
-  const groupNames = namesOf(inOrder.map((each) => ({ id: each.id, words: toHtml(stateName(each)) })))
+  const groupNames = namesOf(inOrder.map((each) => ({ id: each.id, words: stateName(each) })))
   const parts = new Map<string, number>()
   for (const { id, parent } of model.regions) {
     const count = (parts.get(parent) ?? 0) + 1
@@ -355,7 +366,7 @@ function stateWords(model: State, current: string): string {
   }
   const clauses = new Map<string, Clause[]>()
   for (const { from, to, label } of model.transitions) {
-    const clause = { verb: 'goes', rest: `to ${from === to ? 'itself' : nameOf(to)}${answer(html(label), states.get(from)?.kind === 'choice')}` }
+    const clause = { verb: 'goes', rest: `to ${from === to ? 'itself' : nameOf(to)}${answer(read(label), states.get(from)?.kind === 'choice')}` }
     clauses.get(from)?.push(clause) ?? clauses.set(from, [clause])
     nameOf(from)
   }
@@ -407,7 +418,7 @@ function memberWords(each: Member): string {
     if (!whole.includes('`')) return toHtml(read(parseGenericTypes(whole, REFERENCES), true)) + (notes && ` (${notes})`)
   }
   const type = generic(each.returnType)
-  return toHtml(generic(each.name) + (each.kind === 'method' ? `(${generic(each.parameters)})${type && `: ${type}`}` : '')) + (notes && ` (${notes})`)
+  return toHtml(generic(each.name)) + (each.kind === 'method' ? `(${toHtml(generic(each.parameters))})${type && `: ${toHtml(type)}`}` : '') + (notes && ` (${notes})`)
 }
 
 function classWords(model: Class, current: string): string {
@@ -494,7 +505,7 @@ function erWords(model: Er, current: string): string {
       for (const each of all) if (!parents.has(each) && !isInside(each, id)) parents.set(each, id)
     }
   }
-  const titles = namesOf(byHeading(model.subgraphs, parents).map((each) => ({ id: each.id, words: toHtml(inTicks(each.title, each.titleMarkdown)) || noGroupName })))
+  const titles = namesOf(byHeading(model.subgraphs, parents).map((each) => ({ id: each.id, words: inTicks(each.title, each.titleMarkdown) || noGroupName })))
   const itemsOf = (group: string | undefined) => model.entities.flatMap((each, i) => {
     if (parents.get(`n ${each.name}`) !== group) return []
     const rows = each.attributes.map((row) => {
@@ -537,7 +548,7 @@ export const boxesOf = (type: Type, model: unknown): Box[] => readers[type].boxe
 /** The list in words, or what has no form in words. Then the reader gets the source and not a list with a hole. */
 export function wordsOf(type: Type, model: unknown, { current }: { current: string }): { html: string } | { missing: string } {
   try {
-    return { html: readers[type].words(model, current) }
+    return { html: fitting(readers[type].words(model, current)) }
   } catch (error) {
     if (error instanceof Missing) return { missing: error.message }
     throw error
