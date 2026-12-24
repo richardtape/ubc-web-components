@@ -342,6 +342,7 @@ test.describe('the server of the join code', () => {
       expect(reply.status).toBe(422)
       expect(reply.body).not.toMatch(/<img|<b>|<i>/i)
       expect(reply.body).toContain('aria-invalid="true" aria-describedby="wrong"')
+      expect(reply.body, 'it puts the focus in the box').toContain('<script type="module" src="wrong.js"></script>')
     }
     expect(browser().get('/%3Cimg%3E').body).not.toContain('<img')
   })

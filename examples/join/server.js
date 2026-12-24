@@ -68,7 +68,7 @@ const typePage = (typed = '', message = '') => html(message ? 'Wrong code, Join 
     <input id="code" name="code" value="${escape(typed)}" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="6" required${message ? ' aria-invalid="true" aria-describedby="wrong"' : ''}>
     <button>Join</button>
   </form>
-</main>`)
+</main>`, message && 'wrong.js')
 
 function join(request, response, typed) {
   const id = browserOf(request, response)
