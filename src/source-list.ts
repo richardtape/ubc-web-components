@@ -1,7 +1,7 @@
 // The list of what a text cites. For a model it is ours, with our words on what the app checked, and it stands outside the text.
 // For a person it is the notes of that person, at the end of the text, with no word of ours on trust.
 import { link, linkAttrs, listedAddress, readAddress, readLinks } from './address.ts'
-import { admit, admitTitle, Intake, ours, type Budget, type Passed } from './budget.ts'
+import { admit, Intake, ours, type Budget, type Passed } from './budget.ts'
 import type { Mark, ProseOptions } from './markdown.ts'
 import { clean, cut, directionOf, el, isBlank, ownOf, push, tidy, withoutHidden } from './part.ts'
 import { readSource, type Source } from './source.ts'
@@ -43,7 +43,7 @@ type Entry = { id: string; places: { number: number; ways: Passed[] }[] }
 
 /**
  * The parts of these sources, for a list or for a card. All words of a writer pass `admit`. The titles come first, then writers and pages, and
- * then the quotations with the room that is left. Our own sentences have their place always.
+ * then the quotations with the room that is left. Our own sentences have their place always, and do not count.
  */
 function partsOf(entries: Entry[], options: ProseOptions, budget: Budget): Passed[][] {
   const isPerson = options.from === 'person'
@@ -57,7 +57,9 @@ function partsOf(entries: Entry[], options: ProseOptions, budget: Budget): Passe
   const titles = entries.map(({ id }) => {
     const source = sources.get(id)
     if (!source) return []
-    const kids = admitTitle(words(source.title, 'title'), id, budget)
+    const kids = admit(words(source.title, 'title') || id, budget, true)
+    // With no room at all, the item keeps its number, our sentence and its way back.
+    if (!kids) return []
     const address = tidy(cut(source.href ?? '', 2100))
     const to = source.known ? readAddress(address)?.href : listedAddress(address, links)
     const { parts, shown, isOwn } = link(kids, address, to)

@@ -1,6 +1,6 @@
 // The one gate for the words of a message. Each limit on its size is here, and the text and its sources spend one budget.
 // Nothing reaches a page around it: only this file makes a `Passed`, and the functions that write HTML or nodes take nothing else.
-import { cut, el, finish, isRtl, kidsOf, rtl, tidy, type Part } from './part.ts'
+import { cut, el, finish, isRtl, kidsOf, push, rtl, tidy, type Part } from './part.ts'
 
 declare const passed: unique symbol
 /** A part whose words are counted, or are ours. `el` makes one from others. */
@@ -19,14 +19,14 @@ const mostDifferent = 4000
 type Signs = { seen: Set<string>; last: string }
 const noSigns = (): Signs => ({ seen: new Set(), last: '' })
 /** The text before the character that makes one sign too many. */
-function cutDifferent(text: string, signs: Signs, most = mostDifferent): string {
+function cutDifferent(text: string, signs: Signs): string {
   let at = 0
   for (const letter of text) {
     // A pile of accents is cut later, so it need not be a new sign each time.
     if (!/\p{M}/u.test(letter)) signs.last = letter
     else if (signs.last.length < 20) signs.last += letter
     if (letter > '\x7f' && letter !== '\ufffd' && !signs.seen.has(signs.last)) {
-      if (signs.seen.size >= most) return text.slice(0, at)
+      if (signs.seen.size >= mostDifferent) return text.slice(0, at)
       signs.seen.add(signs.last)
     }
     at += letter.length
@@ -76,32 +76,29 @@ export class Intake {
   }
 }
 
-/** The words of a source, whole, or nothing when there is no room for them. They get places to break. */
-export function admit(words: string, budget: Budget): Passed[] | undefined {
-  const { signs, size } = budget
-  if (!words || budget.characters + words.length > longest) return
+/**
+ * The words of a source, whole, or nothing when there is no room for them. They get places to break. With `canCut`, for a title, they end with
+ * "…" where the budget ends, and then it is full.
+ */
+export function admit(words: string, budget: Budget, canCut = false): Passed[] | undefined {
+  const { signs } = budget
+  const room = longest - budget.characters
+  if (!words || !canCut && words.length > room) return
   const count = signs.seen.size
   signs.last = ''
-  const after = { ...size }
-  const part = cutDifferent(words, signs) === words ? fit(el('p', finish([words])), after) : undefined
-  if (!part || after.isCut) {
+  const size = { ...budget.size }
+  const start = cutDifferent(cut(words, room), signs)
+  const isCut = start !== words
+  const kids = isCut && !canCut ? [] : kidsOf(fit(el('p', finish([start])), size)) as Passed[]
+  if (!kids[0] || (isCut || size.isCut) && !canCut) {
     // They are not there, so they count for nothing.
     if (signs.seen.size > count) for (const sign of [...signs.seen].slice(count)) signs.seen.delete(sign)
     return
   }
-  budget.characters += words.length
-  budget.size = after
-  return kidsOf(part) as Passed[]
-}
-
-/** The title of a source. There is always one: with no room, it is the start of it, at most 40 characters and with no new sign, or else the id,
- * which is at most 64 plain characters. */
-export function admitTitle(words: string, id: string, budget: Budget): Passed[] {
-  const whole = admit(words, budget)
-  if (whole) return whole
-  budget.signs.last = ''
-  const start = cutDifferent(cut(words, 40), budget.signs, 0).trim()
-  return finish([start ? `${start}…` : id]) as Passed[]
+  if (isCut || size.isCut) push(kids, [ours('…')])
+  budget.characters = isCut || size.isCut ? longest : budget.characters + words.length
+  budget.size = size
+  return kids
 }
 
 type Sentence = 'This text is too long to show whole.' | 'The rest of the list is left out, because it is too long.'

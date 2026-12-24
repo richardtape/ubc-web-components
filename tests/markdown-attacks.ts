@@ -979,10 +979,10 @@ export function attackTests(load: (page: Page) => Promise<void>) {
         for (const html of ways(cites, sources)) {
           const seen = plain(html), name = `${kind} in ${part}`
           expect(new Set(seen.match(/[^\x00-\x7f]\p{M}*/gu)).size, `${name}: signs`).toBeLessThanOrEqual(4010)
-          // The words of a writer, without ours. A title that has no room is at most 40 characters.
+          // The words of a writer, without ours.
           const theirs = [...html.matchAll(/<blockquote[^>]*>(.*?)<\/blockquote>|<bdi[^>]*>(.*?)<\/bdi>/g)].map((match) => plain(match[1] ?? match[2]!)).join('')
-          expect(theirs.length, `${name}: characters`).toBeLessThanOrEqual(most + 200 * 41)
-          expect((seen.match(/[\u0590-\u06ff]+/g) ?? []).length, `${name}: turns`).toBeLessThanOrEqual(5000 + 200 * 40)
+          expect(theirs.length, `${name}: characters`).toBeLessThanOrEqual(most + 200)
+          expect((seen.match(/[\u0590-\u06ff]+/g) ?? []).length, `${name}: turns`).toBeLessThanOrEqual(5001)
           expect(Math.max(...html.replace(/<wbr>/g, ' ').replace(/<[^>]*>/g, ' ').split(/\s+/).map((each) => each.length)), `${name}: a row`).toBeLessThanOrEqual(1050)
         }
       }
@@ -1007,20 +1007,27 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       expect(shown(2200)).toMatchObject({ titles: 20, quotes: 0, checked: 0, noRoom: 20, trust: 20 })
       const none = notes(`${cites}${' a'.repeat(most)}`, { sources })
       expect(none).toContain('This text is too long to show whole.')
-      expect(none.match(/Title \d+ t+…</g)).toHaveLength(20)
+      // With no room at all, there is no title, and each item keeps its number, our sentence and its way back.
+      expect(none).not.toContain('Title')
+      expect([none.match(/<li id="source-k-\d+"/g)!.length, none.match(/class="ubc-trust"/g)!.length, none.match(/>Back</g)!.length]).toEqual([20, 20, 20])
+      // Between the two, one title is cut where the budget ends, and none comes after it.
+      const some = notes(`${cites}${' a'.repeat((most - cites.length - 1000) / 2)}`, { sources })
+      expect(some.match(/Title \d+ t{90}</g)).toHaveLength(10)
+      expect(some.match(/Title \d+[ t]*…</g) ?? []).toHaveLength(1)
+      expect(some.match(/class="ubc-trust"/g)).toHaveLength(20)
       // A source with no quotation says what it said before.
       expect(notes(`[^a1]${' a'.repeat(most)}`, { sources: [{ id: 'a1', title: 'T', known: true }] })).toContain('We have not checked that it says this.')
     })
 
-    test('a title always shows something, and a link never stands without its site', () => {
+    test('a title is cut where the budget ends, and a link never stands without its site', () => {
       const long = `[^a1]${' a'.repeat(most)}`
       const signs = `${Array.from({ length: 4000 }, (_, i) => String.fromCodePoint(0x4e00 + i)).join('')} [^a1]`
-      expect(notes(signs, { sources: [{ id: 'a1', title: rare(0, 50) }] })).toContain('>a1</bdi>')
-      expect(notes(signs, { sources: [{ id: 'a1', title: `Notes ${rare(0, 50)}` }] })).toContain('>Notes…</bdi>')
+      expect(notes(signs, { sources: [{ id: 'a1', title: rare(0, 50) }] })).not.toContain('<bdi')
+      expect(notes(signs, { sources: [{ id: 'a1', title: `Notes ${rare(0, 50)}` }] })).toContain('>Notes …</bdi>')
       for (const text of [long, `[^a1]${' a'.repeat((most - 14) / 2)}`]) for (const from of ['model', 'person'] as const) {
         const options: ProseOptions = { from, sources: [{ id: 'a1', title: 'Paper', known: true, href: 'https://somewhere.example/x' }] }
         const html = read(text, options) + notes(text, options)
-        expect(html).toContain('Paper')
+        expect(html.includes('Paper')).toBe(text !== long)
         expect(html.includes('href="https://somewhere')).toBe(html.includes('(somewhere.example)'))
       }
     })
