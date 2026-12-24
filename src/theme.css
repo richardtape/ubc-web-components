@@ -656,7 +656,7 @@ An element sets these values for the elements inside it. Read them, and do not s
   :root { scroll-padding-block-start: var(--ubc-timer-room, auto) }
   /* The words of the app, such as "Your time ends at 11:05 am.", show while the time runs. A part with a control in it always shows. */
   ubc-timer:not(:defined) { display: block }
-  ubc-timer:is(:state(last), :state(paused), :state(up)):not(:state(hid)) > :not([slot], :focus-within, form, a, button, input, select, textarea,
+  ubc-timer:is(:state(last), :state(paused), :state(up)):not(:state(hid)) > :not([slot], :focus-within, form, a, button, input, select, textarea, summary, iframe, [tabindex], [contenteditable], [controls],
     :has(form, a, button, input, select, textarea, summary, iframe, [tabindex], [contenteditable], [controls])) { display: none }
   ubc-timer > * { margin-block: 0 var(--ubc-space-2) }
   @media not print {

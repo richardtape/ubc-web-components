@@ -186,6 +186,67 @@ test.describe('the settings', () => {
     await expect(shown(page)).toHaveText('Paused')
   })
 
+  test('an end that changes alone counts from the same now', async ({ page }) => {
+    await put(page, runs(1500, 1800))
+    await pass(page, 5 * minute)
+    const setting = async (name: string, value: string) => {
+      await timer(page).evaluate((el: UbcTimer, [name, value]) => el.setAttribute(name!, value!), [name, value])
+      await pass(page, 200)
+    }
+    await setting('total', '2000')
+    await expect(figures(page)).toHaveText('20:00')
+    await expect(shown(page)).toHaveText('left')
+    await setting('ends', at(1560))
+    await expect(figures(page)).toHaveText('21:00')
+    await expect(shown(page)).toHaveText('1 minute added')
+    // After a sleep, and after the end.
+    await moveOrdinaryClock(page, 10 * minute)
+    await pass(page, 2 * second)
+    await setting('total', '2100')
+    await expect(figures(page)).toHaveText(/^10:5\d$/)
+    await pass(page, 11 * minute)
+    await expect(shown(page)).toHaveText('Time is up')
+    await setting('total', '2200')
+    await expect(shown(page)).toHaveText('Time is up')
+    await setting('ends', at(1860))
+    await expect(figures(page)).toHaveText(/^4:5\d$/)
+  })
+
+  test('wrong time before the first drawing keeps the good attributes', async ({ page }) => {
+    await stopClock(page)
+    await visit(page, blank)
+    await page.evaluate((good) => {
+      const el = document.createElement('ubc-timer')
+      for (const [name, value] of Object.entries(good)) el.setAttribute(name, value as string)
+      el.setAttribute('exception', 'open')
+      document.querySelector('main')!.prepend(el)
+      el.time = { ends: 'soon' } as unknown as TimerTime
+    }, runs(300))
+    await pass(page, 20)
+    await expect(figures(page)).toHaveText('5:00')
+  })
+
+  test('time that is set before the script arrives is kept, and until then the parts of the app show', async ({ page }) => {
+    await stopClock(page)
+    await visit(page, quiz, 1280, 800, false)
+    const button = page.getByRole('button', { name: 'Get 10' })
+    await page.evaluate((time) => { document.querySelector('ubc-timer')!.time = time }, runs(200, 400))
+    for (const part of [page.getByText('Your time ends at'), button]) await expect(part).toBeVisible()
+    await expect(page.getByText('Send your answers now.')).toBeHidden()
+    await page.route('**/ui/ubc.js?late', (route) => route.fulfill({ path: 'dist/ubc.js', contentType: 'text/javascript' }))
+    await page.evaluate(() => new Promise((done) => document.head.append(Object.assign(document.createElement('script'), { type: 'module', src: '/ui/ubc.js?late', onload: done }))))
+    await pass(page, 20)
+    await expect(figures(page)).toHaveText('3:20')
+    await expect(button).toBeVisible()
+  })
+
+  test('a later time without total keeps the total', async ({ page }) => {
+    await put(page, runs(200, 400))
+    await set(page, runs(100, undefined, 50))
+    await pass(page, 20)
+    expect(await timer(page).locator('.line').evaluate((el) => parseFloat((el as HTMLElement).style.inlineSize))).toBeCloseTo(25, 0)
+  })
+
   test('a look or a finish that changes does not start the clock again', async ({ page }) => {
     await put(page, runs(300))
     await pass(page, 30 * second)
@@ -226,7 +287,7 @@ test.describe('the settings', () => {
     await expect(figures(page)).toHaveText('4:12')
     await expect(shown(page)).toHaveText('Paused')
     expect(await page.evaluate(() => (window as unknown as { draws: number }).draws)).toBe(0)
-    await set(page, runs(252))
+    await set(page, runs(252, undefined, 348))
     await pass(page, 2 * second + 20)
     await expect(figures(page)).toHaveText('4:10')
   })
@@ -328,7 +389,7 @@ test.describe('it asks for the time', () => {
 
   test('the answer can come at once, in the event', async ({ page }) => {
     await put(page, runs(1800))
-    await page.evaluate((time) => document.addEventListener('ubc-time-ask', (event) => { (event.target as UbcTimer).time = time }), runs(90))
+    await page.evaluate((time) => document.addEventListener('ubc-time-ask', (event) => { (event.target as UbcTimer).time = time }), runs(90, undefined, 600))
     await moveOrdinaryClock(page, 10 * minute)
     await pass(page, 1100)
     await expect(figures(page)).toHaveText(/^1:(30|29)$/)
@@ -416,18 +477,18 @@ test.describe('more time', () => {
       await expect(shown(page)).toHaveText(said)
     })
 
-  test('after the end, when the server counts from the old end, or from now', async ({ page }) => {
-    await put(page, runs(2))
-    await pass(page, 27 * second)
-    await set(page, { now: at(27), ends: at(602) })
-    await pass(page, 200)
-    await expect(shown(page)).toHaveText('10 minutes added')
-    await expect(figures(page)).toHaveText('9:35')
-    await pass(page, 10 * minute)
-    await expect(shown(page)).toHaveText('Time is up')
-    await set(page, { now: at(700), ends: at(1300) })
-    await pass(page, 200)
-    await expect(shown(page)).toHaveText('10 minutes added')
+  test('after the end it does not say how much, because it cannot know: it says what is left', async ({ page }) => {
+    await put(page, runs(2), '')
+    await pass(page, 600 * second)
+    // The new end is counted from now, or from the old end.
+    for (const [now, ends, words] of [[600, 1200, '10 minutes left.'], [1230, 1800, '9 minutes 30 seconds left.'], [1900, 1930, '30 seconds left.']] as const) {
+      await set(page, { now: at(now), ends: at(ends) })
+      await pass(page, 200)
+      await expect(shown(page)).toHaveText('left')
+      expect((await heard(page)).said.at(-1)).toBe(words)
+      await pass(page, (ends - now) * second)
+      await expect(shown(page)).toHaveText('Time is up')
+    }
   })
 
   test('while it is paused', async ({ page }) => {
@@ -514,7 +575,7 @@ test.describe('what a screen reader hears', () => {
   test('Paused, once, and not on a page that opens paused', async ({ page }) => {
     await put(page, paused(100))
     await pass(page, 5 * second)
-    await set(page, runs(100))
+    await set(page, runs(100, undefined, 5))
     await pass(page, 5 * second)
     expect((await heard(page)).said).toEqual([])
     for (let i = 0; i < 3; i++) {
@@ -522,6 +583,18 @@ test.describe('what a screen reader hears', () => {
       await pass(page, second)
     }
     expect((await heard(page)).said).toEqual(['Paused.'])
+  })
+
+  test('not Paused, when the time runs again before it is said', async ({ page }) => {
+    await put(page, runs(300))
+    await background(page, true)
+    await set(page, paused(290))
+    await pass(page, 5 * second)
+    await set(page, runs(290, undefined, 20))
+    await pass(page, second)
+    await background(page, false)
+    await pass(page, 200)
+    expect((await heard(page)).said).toEqual([])
   })
 })
 
@@ -577,28 +650,28 @@ test.describe('Hide the time', () => {
 })
 
 test.describe('the parts of the app', () => {
-  const inside = `<p id="ends">Your time ends at 11:05 am.</p><p id="link">Read <a href="#rules">the rules</a>.</p>${more}<p slot="up" hidden>Send your answers now.</p>`
+  const inside = `<p id="ends">Your time ends at 11:05 am.</p><p id="link">Read <a href="#rules">the rules</a>.</p><p tabindex="0">Notes</p>${more}<p slot="up" hidden>Send your answers now.</p>`
   const seen = async (page: Page) => {
     const found = []
-    for (const [name, text] of [['ends', 'Your time ends'], ['link', 'Read the rules'], ['form', 'Get 10'], ['up', 'Send your answers']] as const)
+    for (const [name, text] of [['ends', 'Your time ends'], ['link', 'Read the rules'], ['notes', 'Notes'], ['form', 'Get 10'], ['up', 'Send your answers']] as const)
       if (await page.locator('ubc-timer > :is(p, form)', { hasText: text }).isVisible()) found.push(name)
     return found
   }
 
   test('each shows at its own time', async ({ page }) => {
     await put(page, runs(90), inside)
-    expect(await seen(page)).toEqual(['ends', 'link', 'form'])
+    expect(await seen(page)).toEqual(['ends', 'link', 'notes', 'form'])
     await pass(page, 31 * second)
-    expect(await seen(page)).toEqual(['link', 'form'])
+    expect(await seen(page)).toEqual(['link', 'notes', 'form'])
     await set(page, paused(80))
     await pass(page, 20)
-    expect(await seen(page)).toEqual(['link', 'form'])
-    await set(page, runs(1))
+    expect(await seen(page)).toEqual(['link', 'notes', 'form'])
+    await set(page, runs(1, undefined, 40))
     await pass(page, 1100)
-    expect(await seen(page)).toEqual(['link', 'form', 'up'])
+    expect(await seen(page)).toEqual(['link', 'notes', 'form', 'up'])
     await set(page, runs(600, undefined, 30))
     await pass(page, 20)
-    expect(await seen(page)).toEqual(['ends', 'link', 'form'])
+    expect(await seen(page)).toEqual(['ends', 'link', 'notes', 'form'])
   })
 
   test('the focus stays on a button when its part goes to another place', async ({ page }) => {
@@ -917,6 +990,78 @@ test.describe('the strip', () => {
     expect(await stays()).toBe(false)
   })
 
+  for (const [width, height] of [[390, 844], [1280, 800]] as const)
+    for (const [moment, left] of [['the last minute', 61], ['the end', 1]] as const)
+      for (const part of ['input[value="more"]', 'textarea'])
+        test(`it does not grow over the focus: ${moment}, ${part}, ${width} × ${height}`, async ({ page }) => {
+          // The browser keeps the page in its place only between two real frames, so this clock runs.
+          await visit(page, quiz, width, height)
+          await set(page, runs(left > 60 ? 900 : 30, 1800))
+          await adjust(page, '#answers { padding-block-end: 100vh }') // room to scroll
+          await settle(page)
+          await page.locator(part).evaluate((el) => {
+            (el as HTMLElement).focus({ preventScroll: true })
+            const strip = document.querySelector('ubc-timer')!.shadowRoot.querySelector('.strip')!
+            // Just below the strip. A tall field is partly under it, and its cursor is in the first line that shows.
+            const from = el.localName === 'textarea' ? -40 : 30
+            // Twice, because the header goes away first.
+            for (let i = 0; i < 2; i++) scrollBy(0, el.getBoundingClientRect().top - strip.getBoundingClientRect().bottom - from)
+          })
+          await settle(page)
+          const gap = () => page.locator(part).evaluate((el) => el.getBoundingClientRect().top - document.querySelector('ubc-timer')!.shadowRoot.querySelector('.strip')!.getBoundingClientRect().bottom)
+          const before = [await gap(), (await box(page, '.strip')).height] as const
+          expect(before[0]).toBeCloseTo(part === 'textarea' ? -40 : 30, 0)
+          await set(page, runs(left, 1800, 9))
+          await expect(shown(page)).toHaveText(left > 60 ? 'Last minute' : 'Time is up')
+          await settle(page)
+          expect((await box(page, '.strip')).height).toBeGreaterThan(before[1] + 10)
+          await settle(page)
+          await settle(page)
+          expect((await box(page, '.strip')).top).toBe(0)
+          expect(await gap()).toBeGreaterThanOrEqual(before[0] - 1)
+        })
+
+  test('only the first timer on the page stays, and the next one when it goes', async ({ page }) => {
+    await openQuiz(page)
+    await page.evaluate((time) => {
+      const next = document.createElement('ubc-timer')
+      Object.assign(next, { id: 'next', exception: 'open', time })
+      document.querySelector('h1')!.after(next)
+    }, runs(900))
+    await pass(page, 100)
+    /** The timers that stay, and whether there is room for one. */
+    const stay = async () => {
+      await change(page, () => scrollTo(0, 700))
+      await pass(page, 100)
+      return timer(page).evaluateAll((all) => [
+        ...all.map((el) => el.shadowRoot!.querySelector('.strip')!.getClientRects()[0]?.top === 0),
+        parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) > 100])
+    }
+    expect(await stay()).toEqual([true, false, true])
+    await change(page, () => { document.querySelector('ubc-timer')!.hidden = true })
+    expect(await stay()).toEqual([false, true, true])
+    await change(page, () => { document.querySelector('ubc-timer')!.hidden = false })
+    expect(await stay()).toEqual([true, false, true])
+    await change(page, () => document.querySelector('ubc-timer')!.remove())
+    expect(await stay()).toEqual([true, true])
+  })
+
+  test('a hidden timer keeps no room', async ({ page }) => {
+    await openQuiz(page)
+    await change(page, () => { document.querySelector('ubc-timer')!.hidden = true })
+    await pass(page, 100)
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollPaddingTop)).toBe('auto')
+  })
+
+  test('on paper it is an ordinary part of the page', async ({ page }) => {
+    await openQuiz(page)
+    await page.emulateMedia({ media: 'print' })
+    expect(await look(page, '.strip', 'position')).not.toBe('sticky')
+    expect(await look(page, '.strip', 'margin-top')).toBe('0px')
+    const below = await box(page, '.below')
+    for (const part of ['.strip', '.figures']) expect((await box(page, part)).left, part).toBe(below.left)
+  })
+
   test('the room at the top of the page goes with the timer', async ({ page }) => {
     await openQuiz(page)
     const room = () => page.evaluate(() => getComputedStyle(document.documentElement).scrollPaddingTop)
@@ -946,6 +1091,9 @@ test.describe('the strip', () => {
     await change(page, () => scrollTo(0, 0))
     await page.getByRole('button', { name: 'Menu' }).click()
     await pass(page, 100)
+    const strip = await box(page, '.strip')
+    const link = (await page.getByRole('link', { name: 'Quizzes' }).boundingBox())!
+    expect(link.y < strip.bottom && link.y + link.height > strip.top, 'the menu lies over the strip').toBe(true)
     for (const name of ['Quizzes', 'Marks'])
       expect(await page.getByRole('link', { name }).evaluate((el) => {
         const { left, top, height } = el.getBoundingClientRect()
@@ -1036,5 +1184,10 @@ test.describe('for everyone', () => {
     expect(await look(page, '.strip', 'background-color')).toBe('rgb(1, 2, 3)')
     for (const part of ['.words', '.row button']) expect(await look(page, part, 'color')).toBe('rgb(250, 251, 252)')
     expect(await look(page, '.line', 'border-top-color')).toBe('rgb(9, 200, 9)')
+    const color = () => page.getByRole('button', { name: 'Get 10' }).evaluate((el) => getComputedStyle(el).color)
+    expect(await color()).not.toBe('rgb(250, 251, 252)')
+    await set(page, { now: at(1), ends: at(1) })
+    await pass(page, 20)
+    expect(await color()).toBe('rgb(250, 251, 252)')
   })
 })
