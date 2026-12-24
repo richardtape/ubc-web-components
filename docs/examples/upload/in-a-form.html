@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Week 3, Lab reports</title>
+  <!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Lab reports">
+    <h1>Week 3: ice and heat</h1>
+    <form method="post" action="/answer" enctype="multipart/form-data">
+      <ubc-writing name="answer" max="800">
+        <label for="answer">What did your measurement show?</label>
+        <textarea id="answer" name="answer"></textarea>
+      </ubc-writing>
+      <ubc-upload to="/files" at-once layout="line" max-files="5" max-mb="9">
+        <label>Photos of your work <small>Up to 5, each at most 9 MB. Each photo is sent when you choose it.</small>
+          <input type="file" name="photo" accept="image/*" multiple></label>
+        <ul>
+          <li data-file="b27c">IMG_4127.jpg <small>4.3 MB</small> <button name="remove" value="b27c" formaction="/files" formnovalidate>Remove</button></li>
+        </ul>
+      </ubc-upload>
+      <button>Send answer</button>
+    </form>
+  </ubc-app>
+</body>
+</html>

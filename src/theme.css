@@ -120,6 +120,9 @@ Layer 3: one element
   --ubc-choice-gap | 0.625rem | The space between two choices. In layout="tiles" the space is 0.8 of it. In layout="sheet" the fallback is 0px.
   --ubc-choice-weight | 600 | The weight of the words of a choice.
   --ubc-choice-chosen-weight | var(--ubc-choice-weight, 600) | The weight of the words of the chosen choice.
+  --ubc-upload-width | 46rem | The widest that ubc-upload becomes. layout="sheets" takes all the width.
+  --ubc-upload-line | var(--ubc-color-line) | The thin lines above and below each file.
+  --ubc-upload-name-weight | 650 | The weight of the name of a file.
 
 An element sets these values for the elements inside it. Read them, and do not set them.
   --ubc-stage-size | var(--ubc-text-m) | Read only. The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies.
@@ -1200,4 +1203,56 @@ An element sets these values for the elements inside it. Read them, and do not s
     ubc-choice[layout="sheet"]:not([kind="rating"]) fieldset fieldset > label:has(> input:checked):not(:has(> .ubc-why))::after { border-width: 4px }
     ubc-choice:is([layout="tiles"], [layout="days"], [layout="sheet"]):not([kind="rating"]) fieldset fieldset > label:has(> input:checked):has(> .ubc-why)::after { border-style: dashed }
   }
+
+  /* ubc-upload: the input, the list of the app and its Remove buttons, before the script comes and without it. The name of a
+     file is only words in its line, so the line has the weight of the name. */
+  ubc-upload { display: block; container: ubc-upload / inline-size; contain-intrinsic-inline-size: 30rem; min-inline-size: 0; max-inline-size: var(--ubc-upload-width, 46rem); margin-block-end: var(--ubc-space-4) }
+  ubc-upload[layout="sheets"] { max-inline-size: none }
+  :is(ubc-choice, ubc-writing) + ubc-upload { margin-block-start: var(--ubc-space-5) }
+  ubc-upload label > small { display: block; color: var(--ubc-color-muted); font-size: var(--ubc-text-s); font-weight: 400 }
+  ubc-upload input[type="file"] { margin-block: 0.75rem 0 }
+  ubc-upload ul { margin: var(--ubc-space-3) 0 0; padding: 0; border-block-start: 1px solid var(--ubc-upload-line, var(--ubc-color-line)); list-style: none }
+  ubc-upload > ul:first-child { margin-block-start: 0 }
+  ubc-upload li {
+    display: flex;
+    align-items: center;
+    column-gap: var(--ubc-space-3);
+    min-block-size: 4rem;
+    padding-block: 0.625rem;
+    border-block-end: 1px solid var(--ubc-upload-line, var(--ubc-color-line));
+    font-weight: var(--ubc-upload-name-weight, 650);
+  }
+  ubc-upload li > small { flex: none; max-inline-size: 40%; color: var(--ubc-color-muted); font-size: var(--ubc-text-s); font-weight: 400 }
+  ubc-upload li > button {
+    flex: none;
+    min-block-size: 2.75rem;
+    margin-inline-start: auto;
+    padding: 0.25rem 0.5rem;
+    border: 0;
+    background: none;
+    color: var(--ubc-color-action);
+    font-weight: 650;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  ubc-upload li > button:hover { text-decoration-thickness: 2px }
+  /* With no file yet, the script says so in a line below its button. This keeps the room of that line. */
+  ubc-upload:not(:defined, :has(li), :has(> div)) { padding-block-end: calc(0.75rem + 1.5 * var(--ubc-text-m)) }
+  /* A place for each file: a <div> with a label, an input and a list. */
+  ubc-upload:not(:defined) > div { padding-block: 1.125rem; border-block-start: 2px solid var(--ubc-color-text) }
+  ubc-upload:not(:defined) > div:last-child { border-block-end: 2px solid var(--ubc-color-text) }
+  @container ubc-upload (width < 30rem) {
+    /* The size goes below the name, so a long name has more room. */
+    ubc-upload li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center }
+    ubc-upload li > small { grid-column: 1; max-inline-size: none }
+    ubc-upload li > button { grid-area: 1 / 2 / span 2 }
+  }
+  @container ubc-upload (width >= 40rem) {
+    ubc-upload:not(:defined) > div { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); column-gap: 2rem }
+    ubc-upload:not(:defined) > div > label { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; grid-template-rows: auto 1fr }
+    ubc-upload:not(:defined) > div > label > small { grid-column: 1 }
+    ubc-upload:not(:defined) > div > label > input { grid-area: 1 / 2 / span 2; margin-block-start: 0 }
+    ubc-upload:not(:defined) > div > ul { grid-column: 2 }
+  }
+  @media (width < 30rem) { form:has(ubc-upload) > button { inline-size: 100%; min-block-size: 3.5rem } }
 }
