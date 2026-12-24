@@ -82,6 +82,7 @@ function commands(): Record<string, unknown> {
     // Each equation has its number in one way only. A label has no use without a link to it.
     '\\tag': () => { throw new Wrong(tagPlace) },
     '\\nonumber': '',
+    '\\mbox': '\\text{#1}',
     '\\label': (reader: Reader) => { reader.consumeArgs(1); return '' },
     // It hides the next command from this list.
     '\\noexpand': '',
@@ -140,6 +141,22 @@ function fillRows(table: Node): void {
   }
 }
 
+/** The labels beside an arrow of a diagram get their real room, and each a copy on the other side that nobody sees. So the arrow stays in the middle. */
+function makeEven(node: Node): void {
+  const labels = inside(node).filter((child) => child.type === 'mpadded' && inside(child)[0]?.type === 'mtable')
+  const all = inside(node)
+  const arrow = all.findIndex((child) => child.type === 'mo')
+  if (arrow < 0) return
+  const Part = node.constructor as new (type: string, children: Node[]) => Node
+  node.children = [...all]
+  for (const label of labels) {
+    delete label.attributes!.width
+    const hidden = new Part('mphantom', [copyOf(label)])
+    if (all.indexOf(label) < arrow) node.children.push(hidden)
+    else node.children.unshift(hidden)
+  }
+}
+
 /** A length in em, or more than any that we accept. */
 const emOf = (value = '0'): number => {
   const [, size, unit] = /^([+-]?[\d.]+)(em|ex|pt|px|%)$/.exec(value) ?? []
@@ -151,94 +168,147 @@ const indexes = /^(?:msub|msup|msubsup|mmultiscripts|munder|mover|munderover)$/
 /** The size of the letters in a part, beside the letters around it. An index is smaller. */
 const sizeIn = (node: Node, i: number): number => emOf(node.attributes?.mathsize ?? '1em')
   * (node.attributes?.scriptlevel === '1' || (i > 0 && indexes.test(node.type ?? '')) ? 0.71 : 1)
-/** About how wide a part is, in em. */
-const widthOf = (node: Node): number => (node.type === 'mspace' ? emOf(node.attributes?.width) : node.text !== undefined ? [...node.text].length * 0.5
-  : inside(node).reduce((sum, child, i) => sum + widthOf(child) * sizeIn(node, i), 0))
-/** About how far a part goes above and below its line, in em. */
-function heightOf(node: Node): [number, number] {
-  const { type, attributes = {} } = node
-  if (type === 'mphantom') return [0, 0]
-  if (node.text !== undefined) return [0.8, 0.25]
-  if (type === 'mspace') return [emOf(attributes.height), 0]
-  let [up, down, sum] = [0, 0, 0]
-  const all = inside(node).map((child, i) => {
-    const own = heightOf(child).map((each) => each * sizeIn(node, i)) as [number, number]
-    up = Math.max(up, own[0])
-    down = Math.max(down, own[1])
-    sum += own[0] + own[1]
-    return own
-  })
-  const [first = [0, 0], second = [0, 0]] = all
-  if (type === 'mfrac') return [first[0] + first[1] + 0.3, second[0] + second[1] - 0.2]
-  if (type === 'mtable') return [sum / 2 + 0.25, sum / 2 - 0.25]
-  if (/^m(?:under|over)/.test(type ?? '')) return [/over/.test(type!) ? sum - first[1] : first[0], /under/.test(type!) ? sum - first[0] : first[1]]
-  if (type?.startsWith('msu')) return [up + 0.4, down + 0.2]
-  const large = emOf(attributes.minsize) / 2
-  const raise = Math.abs(emOf(attributes.voffset))
-  return [Math.max(up, large + 0.25) + raise, Math.max(down, large - 0.25) + raise]
+/** The width of a sign in the maths font, in em. The groups are not wrong by more than a tenth. */
+const widthOfSign = (sign: string): number => (/[\p{M}\p{Default_Ignorable_Code_Point}]/u.test(sign) ? 0 : /[\s.,:;!|'`ijlI∣⋅′]/.test(sign) ? 0.27 : /[()[\]{}/ftrsJ]/.test(sign) ? 0.36
+  : /[mwMW…⋯∑∏∞←-⇿]/.test(sign) ? 0.92 : /[\p{Lu}\p{Sm}]/u.test(sign) ? 0.7 : 0.51)
+const stacks = /^(?:mfrac|mover|munder|munderover|mtable)$/
+/** About how wide a part is, in em. Of parts above each other, the widest counts. */
+function widthOf(node: Node): number {
+  if (node.text !== undefined) return [...node.text].reduce((sum, sign) => sum + widthOfSign(sign), 0)
+  if (node.type === 'mspace') return emOf(node.attributes?.width)
+  if (node.attributes?.width === noWidth || node.type === 'annotation') return 0
+  const all = inside(node).map((child, i) => widthOf(child) * sizeIn(node, i))
+  if (stacks.test(node.type ?? '')) return Math.max(0, ...all)
+  if (node.type === 'msubsup') return (all[0] ?? 0) + Math.max(all[1] ?? 0, all[2] ?? 0)
+  return all.reduce((sum, each) => sum + each, 0)
 }
 /** How much larger than the letters around it the largest letters in a part are. */
 const largestIn = (node: Node): number => Math.max(1, ...inside(node).map((child, i) => largestIn(child) * sizeIn(node, i)))
 
 const ignoredMove = 'has a move that we ignore, because it can put a part over other words.'
-/** How far maths can stand away from its own place, in em. Two parts can meet, but no words around them. */
+/** How far a part can be raised, and how far maths can go back over itself, in em. */
 const farthest = 1
+/** The styles cut what is outside the box of the maths: 0.5em in a line, and nothing at the sides on a line of its own. So no part of ours
+ * goes further than this. It stays under the wall, because the sizes here are a guess. */
+const margin = 0.4
+/** Temml writes this for a part that has no width. */
+const noWidth = '0.1px'
+const textOf = (node: Node): string => node.text ?? inside(node).map(textOf).join('')
+const copyOf = (node: Node): Node => Object.assign(Object.create(Object.getPrototypeOf(node)), node, { children: inside(node).map(copyOf), attributes: { ...node.attributes }, style: { ...node.style } })
+
 /** What safe.ts takes out of a source, or most of it. notAllowed looks for all of it. This one is here only for a clear message: the
  * whole of safe.ts would cost 1 KB. */
 const harmful = /[\0-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069\ufff9-\ufffc\p{Cs}\u{1d159}\u{1d173}-\u{1d17a}]|\p{M}{9}/u
-/** Signs that take a place in the line. */
-const wide = /(?!\p{Default_Ignorable_Code_Point})[\p{L}\p{N}\p{P}\p{S}]/gu
 
-/** What the walk knows: the levels around a part, the size of its letters, how far it is raised, whether nobody sees it, and whether its label lost its place. */
-type Place = { depth: number; fractions: number; size: number; raised: number; isHidden: boolean; isFree: boolean }
+/** What the walk knows: the levels around a part, the size of its letters, how far it is raised, whether nobody sees it, and the tag around it. */
+type Place = { depth: number; fractions: number; size: number; raised: number; isHidden: boolean; parent: string }
+/** A part that can go outside the box of the maths, and what gives it its real room. `right` is where its ink ends. */
+type Move = { right: number; size: number; undo: () => void }
 class Walk {
   warnings = new Set<string>()
   /** How far the maths before went back, in em. */
   back = 0
   isFull = false
+  /** Where the next sign stands, in em from the start of the maths or of its cell. */
+  x = 0
+  moves: Move[] = []
+  /** The numbers of an isotope: chemistry keeps their room with a copy that nobody sees. */
+  kept: string[] = []
 
-  /** Takes away a move that is too large. The part then stands in the line. */
-  move(node: Node, place: Place): Place {
-    const { attributes = {} } = node
-    const children = inside(node)
-    const { size } = place
-    const ignore = (...names: string[]) => { for (const name of names) delete attributes[name]; this.warnings.add(ignoredMove) }
-    const raise = Math.abs(emOf(attributes.voffset))
-    const raised = place.raised + raise * size
-    if (raise && place.raised + raise * size * largestIn(node) > farthest) { ignore('voffset', 'height', 'depth'); node.style = {} } else place = { ...place, raised }
-    // `\smash` says that a part has no height. A line has 0.8em above and 0.25em below.
-    const [up, down] = heightOf({ ...node, attributes: {} })
-    const isFlat = (value?: string) => value === '0px' || value === '0.1px'
-    if ((isFlat(attributes.height) && place.raised + up * size - 0.8 > farthest) || (isFlat(attributes.depth) && place.raised + down * size - 0.25 > farthest)) ignore('height', 'depth')
-    // `\llap` and its sisters say that a part has no width. Its own copy, that nobody sees, is first. A label of a diagram has the space of an arrow.
-    const seen = children.filter((child) => !(child.type === 'mpadded' && child.children?.[0]?.type === 'mphantom'))
-    const most = attributes.lspace === '-0.5width' || children[0]?.type === 'mtable' ? 4 * farthest : 2 * farthest
-    if (attributes.width === '0.1px' && children[0]?.type !== 'mphantom' && seen.reduce((sum, child) => sum + widthOf(child), 0) * size > most) {
-      ignore('width', 'lspace')
-      node.style = {}
-      place = { ...place, isFree: true }
-      for (const child of seen) for (const name of ['position', 'right', 'bottom']) delete child.style?.[name]
+  /** What can stand outside at the left, and at the right. */
+  edge: number
+  constructor(edge: number) { this.edge = edge }
+
+  /** A part of its own: the whole maths, or a cell. What follows a part in it must reach as far as its ink. */
+  makeAlone(node: Node, place: Place): void {
+    const { x, moves, edge, back } = this
+    this.x = this.back = 0
+    this.moves = []
+    if (place.depth) this.edge = 0
+    this.make(node, place)
+    for (const { right, size, undo } of this.moves.reverse()) if (right - this.x > this.edge + 0.05) {
+      undo()
+      this.x += size
     }
-    return place
+    Object.assign(this, { x: x + this.x, moves, edge, back })
   }
 
-  /** Walks through what is in a part. Parts above each other begin at the same place, and what follows them counts the one that went back most. */
+  /** Takes away a raise that is too large, and each height that is not the real one. */
+  checkHeight(node: Node, place: Place): Place {
+    const { attributes = {} } = node
+    const isMoved = !!attributes.voffset
+    const raise = emOf(attributes.voffset)
+    // Safari shows nothing of a part with no height, and the styles cut what is above the maths. So `\smash` does nothing. An isotope keeps
+    // the room of its numbers in such a part, with nothing to see.
+    if (isMoved || hasInk(node)) for (const name of ['height', 'depth']) if (attributes[name]) {
+      if (attributes[name] === '0px') this.warnings.add(ignoredMove)
+      delete attributes[name]
+    }
+    if (!isMoved) return place
+    if (place.raised + Math.abs(raise) * place.size * largestIn(node) > farthest) {
+      delete attributes.voffset
+      node.style = {}
+      this.warnings.add(ignoredMove)
+      return place
+    }
+    // Only a space at its side gives a raised part its room in each browser. Temml does not write one for a rule.
+    node.style = { padding: raise > 0 ? `${raise}em 0 0 0` : `0 0 ${-raise}em 0` }
+    return { ...place, raised: place.raised + Math.abs(raise) * place.size }
+  }
+
+  /** Looks at a part with no width: `\llap` and its sisters, and the value of `\cancelto`. It begins at `start`, and its ink is `size` wide. */
+  checkWidth(node: Node, start: number, size: number, parent: string): void {
+    const { attributes = {} } = node
+    const ink = /\S/.test(textOf(node)) ? size * 1.1 + 0.05 : size
+    const left = attributes.lspace === '-1width' ? 1 : attributes.lspace === '-0.5width' ? 0.5 : 0
+    const undo = () => {
+      delete attributes.width
+      delete attributes.lspace
+      for (const each of [node, ...inside(node)]) each.classes = each.classes?.filter((name) => !/^ubc-m-(?:display|justify|position|right|bottom)-/.test(name))
+      // Nobody notices when the value of `\cancelto` gets its room.
+      if (left || parent !== 'mover') this.warnings.add(ignoredMove)
+    }
+    const kept = left ? this.kept.indexOf(textOf(inside(node).at(-1)!)) : -1
+    if (kept >= 0) this.kept.splice(kept, 1)
+    // Beside a sign, and not under it, the middle of a part is on other maths.
+    else if (ink * left - start > this.edge || (left === 0.5 && !stacks.test(parent))) {
+      undo()
+      this.x = start + size
+    } else this.moves.push({ right: start + ink * (1 - left), size, undo })
+  }
+
+  /** Walks through what is in a part. Parts above each other begin at the same place, and the widest one says where the next part is. */
   makeInside(node: Node, place: Place): void {
     const { type = '', attributes = {} } = node
-    const isIndexed = /^(?:msubsup|mmultiscripts)$/.test(type)
-    const isStacked = isIndexed || /^(?:mfrac|mroot|mover|munder|munderover|mtable)$/.test(type)
-    const start = this.back
-    let from = start
+    const all = inside(node)
+    const isStacked = stacks.test(type)
+    const isIndexed = type === 'msubsup'
+    const { x, back } = this
+    const width = isStacked ? widthOf(node) * place.size : 0
+    let from = x
+    let fromBack = back
+    let end = x + width
     let most = 0
-    for (const [i, child] of inside(node).entries()) {
-      if (isStacked) this.back = from
-      this.make(child, { ...place, size: place.size * sizeIn(node, i) })
-      if (isIndexed && i === 0) from = this.back
+    for (const [i, child] of all.entries()) {
+      const size = place.size * sizeIn(node, i)
+      if (isStacked) from = x + Math.max(0, width - widthOf(child) * size) / 2
+      if (isStacked || (isIndexed && i)) { this.x = from; this.back = fromBack }
+      const inner = { ...place, size, parent: type }
+      if (/^(?:mmultiscripts|mroot|mtr)$/.test(type)) this.makeAlone(child, inner)
+      else this.make(child, inner)
+      if (isIndexed && !i) { from = this.x; fromBack = this.back }
       else most = Math.max(most, this.back)
+      end = Math.max(end, this.x)
     }
-    if (isStacked) this.back = Math.max(most, isIndexed ? from : 0)
+    if (isStacked || isIndexed) { this.x = end; this.back = most > fromBack ? most : Math.max(0, fromBack - (end - from) / 2) }
+    // The arrow of `\cancelto` stands over its maths.
+    if (node.classes?.includes('tml-cancelto')) this.x = x
+    if (attributes.height === '0px' && all[0]?.type === 'mphantom') this.kept.push(textOf(node))
+    if (attributes.width !== noWidth) return
     // A part with no width does not move what follows.
-    if (attributes.width === '0.1px') this.back = start
+    const size = this.x - x
+    Object.assign(this, { x, back })
+    if (size > 0 && !place.isHidden && hasInk(node)) this.checkWidth(node, x, size, place.parent)
   }
 
   /** Changes what Temml made to what a page can have: no inline style, no fixed colour, no `id`, and nothing far from its place. */
@@ -250,19 +320,24 @@ class Walk {
       node.text = node.text.replace(/([\ud800-\udbff])\u0338([\udc00-\udfff])/g, '$1$2\u0338')
       // `\char` can write what cleanSource takes out of a source: a sign that turns the words round, or a pile of accents.
       if (harmful.test(node.text)) throw new Wrong('it has a character that we do not show')
-      if (!place.isHidden) this.back = Math.max(0, this.back - (node.text.match(wide)?.length ?? 0) * 0.25 * place.size)
+      if (node.text === '\u0338') throw new Wrong('a \\not goes before one sign')
+      const width = widthOf(node) * place.size
+      this.x += width
+      if (!place.isHidden) this.back = Math.max(0, this.back - width / 2)
       return
     }
     // Only text can be in these. Temml puts whole parts in the `mo` of `\mathop{ab}` and `\stackrel`.
     if (/^m[inos]$|^mtext$/.test(node.type ?? '') && inside(node).some((child) => child.text === undefined)) { node.type = 'mrow'; node.attributes = {} }
     const { type, attributes = {} } = node
     if (type === 'annotation') return
-    if (type) place = { ...place, depth: place.depth + 1, fractions: place.fractions + (type === 'mfrac' ? 1 : 0), isHidden: place.isHidden || type === 'mphantom' }
+    if (type) place = { ...place, depth: place.depth + 1, fractions: place.fractions + (type === 'mfrac' || type === 'mroot' ? 1 : 0), isHidden: place.isHidden || type === 'mphantom' }
     if (place.depth > deepest || place.fractions > mostFractions) throw new Wrong(tooDeep)
     if (type === 'mtable') fillRows(node)
-    if (type === 'mpadded') place = this.move(node, place)
+    if (type === 'mspace') this.x += widthOf(node) * place.size
+    if (type === 'mpadded') place = this.checkHeight(node, place)
+    makeEven(node)
     const names = (node.classes ?? []).filter(Boolean).map((name) => (name.startsWith('tml-') ? name : `tml-${name}`))
-      .filter((name) => !(place.isFree && name === 'tml-shift-left'))
+      .filter((name) => name !== 'tml-shift-left')
     const colour = (value: string) => {
       const name = colourOf[value.toLowerCase()]
       if (name) names.push(`ubc-m-${name}`)
@@ -276,11 +351,13 @@ class Walk {
       const frame = /^(border:0\.0667em solid) /.exec(each)?.[1]
       if (frame) this.warnings.add(ignoredColour)
       if (each.startsWith('margin-left:-')) {
-        const back = this.back + emOf(each.slice(13)) * place.size
+        const size = emOf(each.slice(13)) * place.size
         // After one move too many, no other counts: words between them could carry it on.
-        if (back > farthest) this.isFull = true
-        if (this.isFull) { this.warnings.add(ignoredMove); continue }
-        this.back = back
+        if (this.back + size > farthest) this.isFull = true
+        if (this.isFull || size - this.x > this.edge) { this.warnings.add(ignoredMove); continue }
+        this.back += size
+        this.moves.push({ right: this.x, size, undo: () => { node.classes = []; this.warnings.add(ignoredMove) } })
+        this.x -= size
       }
       // The room of a part that is raised, up to the next tenth.
       const name = classes.get(frame ?? each.replace(/^(padding:.*?)(0?\.\d+)em/, (_, before: string, room: string) => `${before}${Math.ceil(Number(room) * 10 - 0.001) / 10}em`)) ?? classes.get(each)
@@ -299,7 +376,7 @@ class Walk {
 
 /** Whether there is anything to see. */
 const hasInk = (node: Node): boolean => node.type !== 'mphantom' && node.type !== 'annotation'
-  && (!!node.classes?.includes('ubc-m-ink') || (node.text !== undefined ? /[^\s\u2061-\u2064]/.test(node.text) : inside(node).some(hasInk)))
+  && (!!node.classes?.includes('ubc-m-ink') || (node.type === 'mspace' && !!node.attributes?.mathbackground) || (node.text !== undefined ? /[^\s\u2061-\u2064]/.test(node.text) : inside(node).some(hasInk)))
 
 // ---- The reasons
 
@@ -329,10 +406,10 @@ const render: Renderer = (source, { block }): Drawing | Mistake => {
   } catch (error) {
     return wrong(reasonOf(error, own))
   }
-  const walk = new Walk()
+  const walk = new Walk(block ? 0 : margin)
   if (hasHidden) walk.warnings.add(hides)
   try {
-    walk.make(math, { depth: 0, fractions: 0, size: 1, raised: 0, isHidden: false, isFree: false })
+    walk.makeAlone(math, { depth: 0, fractions: 0, size: 1, raised: 0, isHidden: false, parent: '' })
   } catch (error) {
     // Any other one is a mistake of ours. `draw` keeps it from the reader, and a test must see it.
     if (error instanceof Wrong) return wrong(error.mistake)

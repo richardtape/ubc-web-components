@@ -16,8 +16,8 @@ const declarations = [
   ...Array.from({ length: 10 }, (_, i) => `${(i + 1) / 10}em`).flatMap((room) => [`padding:${room} 0 0 0`, `padding:0 0 ${room} 0`]),
   ...['left', 'right'].flatMap((side) => each(`padding-${side}`, '0em, 0pt, 0.1389em, 0.2em, 0.25em, 0.4em, 1em, 5.9776pt')),
   ...['top', 'bottom'].flatMap((side) => each(`padding-${side}`, ['0', ...stretches].join(', '))),
-  // The small negative spaces, `\!` and its two larger sisters. The line of `\not` goes back over the sign with the last one.
-  ...each('margin-left', '-0.1667em, -0.2222em, -0.2778em, -0.6em, -0.8571em, -1.2em'),
+  // The small negative spaces: `\!` and its two larger sisters.
+  ...each('margin-left', '-0.1667em, -0.2222em, -0.2778em'),
   ...sides.flatMap((side) => each(`border-${side}`, '0.06em solid, 0.06em dashed, 0.15em double')),
   ...each('border', '1px solid, 0.0667em solid'),
   ...each('position', 'relative, absolute'), 'right:0', 'bottom:0', 'left:0.1em',
@@ -54,15 +54,12 @@ math {
 ` +
 // Chromium needs the second display, and the others do not know it.
 // A sign can stand a little outside the box of its maths, and a box that scrolls would cut it.
-`math.tml-display { display: block; display: block math; inline-size: 100%; padding-block: 0.5ex }
+`math.tml-display { display: block; display: block math; box-sizing: border-box; inline-size: 100%; padding: 0.5ex 0.1em }
 .tml-mathscr { font-feature-settings: "ss01" }
 mo.tml-prime { font-feature-settings: "ss04" }
 mfrac > :nth-child(2), msqrt, mover > :first-child { math-shift: compact }
 .tml-right { text-align: right }
 .tml-left { text-align: left }
-` +
-// A label on the left of an arrow, in a diagram.
-`.tml-shift-left { margin-left: -200% }
 mtable.tml-jot > mtr > mtd { padding-top: 0.7ex; padding-bottom: 0.7ex }
 mtable.tml-small mtd { padding-top: 0.35ex; padding-bottom: 0.35ex }
 
@@ -103,8 +100,9 @@ menclose, .tml-cancelto, .ubc-m-ink { -webkit-print-color-adjust: exact; print-c
   .tml-lrg-pad { padding-left: 0.15em }
 }
 ` +
-// WebKit puts an accent too high, and too far to the left.
+// WebKit puts an accent too high, and too far to the left. It begins `\mathclap` in the middle.
 `@supports (-webkit-backdrop-filter: blur(1px)) {
+  .ubc-m-justify-content-center > * { transform: translateX(-50%) }
   .tml-wbk-acc { transform: translate(0, 0.431em) }
   .tml-wbk-sml { transform: translate(0.07em, 0) }
   .tml-wbk-sml-acc { transform: translate(0.07em, 0.431em) }
@@ -119,7 +117,6 @@ menclose, .tml-cancelto, .ubc-m-ink { -webkit-print-color-adjust: exact; print-c
 ` +
 // Chromium draws no menclose, and does not stretch a wide accent.
 `@supports (not (-webkit-backdrop-filter: blur(1px))) and (not (-moz-appearance: none)) {
-  .tml-shift-left { margin-left: -100% }
   .tml-chr-sml { transform: translate(0.07em, 0) }
   .tml-chr-med { transform: translate(0.14em, 0) }
   .tml-chr-lrg { transform: translate(0.21em, 0) }
