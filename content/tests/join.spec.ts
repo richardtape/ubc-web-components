@@ -4,7 +4,7 @@ import type * as Content from '../src/index.ts'
 import { open } from './open.ts'
 
 // The looks on the real element, with real LaTeX: drawn by the server, and in the browser. looks.spec.ts tests the rules alone.
-const { drawIn }: typeof Content = await import(new URL('./real/dist/index.js', import.meta.url).href)
+const { draw, drawIn }: typeof Content = await import(new URL('./real/dist/index.js', import.meta.url).href)
 const looks = ['lines', 'textbook', 'board'] as const
 const wide = String.raw`\nu \approx \frac{\left(\frac{s_1^2}{n_1} + \frac{s_2^2}{n_2}\right)^2}{\frac{(s_1^2/n_1)^2}{n_1-1} + \frac{(s_2^2/n_2)^2}{n_2-1}} = \frac{\left(\frac{1.2^2}{25} + \frac{0.9^2}{30}\right)^2}{\frac{(1.2^2/25)^2}{24} + \frac{(0.9^2/30)^2}{29}} \approx 43.8`
 const short = String.raw`\bar{x} \pm t^* \frac{s}{\sqrt{n}}`
@@ -276,6 +276,19 @@ for (const from of froms) {
       await page.locator('#a').evaluate((each) => document.querySelector('label')!.append(each))
       await expect.poll(words).toEqual(['c > d', 'true'])
       expect(said.filter((each) => !each.includes('has no describe'))).toEqual([])
+    })
+
+    test('two elements in each other in a label come to rest', async ({ page }) => {
+      const { html } = await draw('formula', 'x^2')
+      await show(page, from, `<label id="a"><ubc-formula describe="one"><ubc-formula describe="two">${html}</ubc-formula></ubc-formula></label>`)
+      await page.waitForTimeout(200)
+      const changes = await page.locator('#a').evaluate(async (label) => {
+        let count = 0
+        new MutationObserver((all) => { count += all.length }).observe(label, { childList: true, subtree: true, attributes: true })
+        await new Promise((done) => setTimeout(done, 500))
+        return count
+      })
+      expect(changes).toBe(0)
     })
 
     test('maths in a label, a button, a link or a summary has words, once', async ({ page, browserName }) => {

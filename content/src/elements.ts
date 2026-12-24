@@ -381,21 +381,23 @@ abstract class UbcDrawing extends UbcElement {
     const describe = this.getAttribute('describe')?.trim() ?? ''
     const isNew = root === this && this.#described !== undefined && this.#described !== describe
     this.#described = describe
-    const math = root.querySelector('math')
+    // What stands in another element of ours, inside this one, is its own. Two would change it in turn, for ever.
+    const own = (what: string) => [...root.querySelectorAll(what)].find((each) => (each.closest('ubc-formula') ?? this) === this)
+    const math = own('math')
     if (!math) return
     // Our own words have a mark. Others are those of draw.ts.
     const mark = 'data-ubc-voice'
-    const voice = root.querySelector('.ubc-voice')
+    const voice = own('.ubc-voice')
     if (!voice || voice.hasAttribute(mark) || isNew) {
       const words = describe || (holder ? math.querySelector('annotation')?.textContent || this.source : '')
       if (holder && !describe) this.warn(`has no describe, and stands in a ${tagOf(holder)}. A screen reader then hears only the LaTeX. Write describe="…".`)
       // It changes only what is wrong. In a drawing of the server, each change of the content calls this again.
       if (!words) voice?.remove()
       else if (voice?.textContent !== words) {
-        const own = span('ubc-voice', words)
-        own.setAttribute(mark, '')
-        if (voice) voice.replaceWith(own)
-        else root.append(own)
+        const made = span('ubc-voice', words)
+        made.setAttribute(mark, '')
+        if (voice) voice.replaceWith(made)
+        else root.append(made)
       }
     }
     if (holder) math.setAttribute('aria-hidden', 'true')

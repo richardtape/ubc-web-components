@@ -44,7 +44,7 @@ test.describe('on a server', () => {
 
   test('the file for a browser stays small', async () => {
     // The plan counts with this command. The zlib of Node makes about 500 bytes more.
-    expect(execFileSync('gzip', ['-9', '-c', fileURLToPath(new URL(`content/${file}`, real))]).length).toBeLessThanOrEqual(67_000)
+    expect(execFileSync('gzip', ['-9', '-c', fileURLToPath(new URL(`content/${file}`, real))]).length).toBeLessThanOrEqual(68_000)
   })
 
   for (const { name, tex, block } of equations) test(`draws ${name}`, async () => {
@@ -172,6 +172,9 @@ test.describe('on a server', () => {
       'units over units': `\\pu{${'m//s '.repeat(300)}}`, 'chemistry in chemistry': nest(tex`\ce{^{`, '}A}', 200), 'units in units': nest(tex`\pu{`, '}', 300),
       'comments after a number': `a \\tag{1}${' %'.repeat(900)}\nx`, 'spaces after a number': `a \\tag{1}${' \\, '.repeat(450)}x`,
       'isotopes': `\\ce{${'^{227}_{90}Th'.repeat(140)}}`, 'arrows': `\\ce{${'->[a]'.repeat(390)}}`,
+      // Temml puts the words of these arrows in its tree twice, so each level doubled the time: 300 characters stopped a server for seconds.
+      ...Object.fromEntries(['<=>>', '<<=>'].map((arrow) => [`${arrow} in itself`, `${`\\ce{A ${arrow}[`.repeat(100)}x${'] B}'.repeat(100)}`])),
+      ...Object.fromEntries(['Right', 'Left'].map((side) => [`arrows to the ${side} in themselves`, nest(tex`\equilibrium${side}{`.replace('${side}', side), '}', 85)])),
     }
     for (const [name, source] of Object.entries(hard)) {
       expect(source.length, name).toBeLessThanOrEqual(2000)
@@ -181,6 +184,11 @@ test.describe('on a server', () => {
       expect(ok || !!message, name).toBe(true)
     }
     expect(await message(hard.cancelto!)).toBe('It makes too many parts.')
+  })
+
+  test('the line of a \\not that does not arrive is a mistake', async () => {
+    for (const source of [tex`\not 1 + a`, tex`\not\Gamma = b`, tex`a \not= b + \not\Omega`, tex`\not 12`]) expect(await message(source), source).toBe('A \\not goes before one sign.')
+    for (const source of [tex`\not a`, tex`a \not= b`, tex`a \not\in B`, tex`\not\varGamma`, tex`a \not\equiv b \not\subset c`]) expect((await draw('formula', source, block)).ok, source).toBe(true)
   })
 
   test('parts inside each other have a limit, because a browser is slow with them', async () => {

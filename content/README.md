@@ -50,6 +50,7 @@ Each kind has these places. Change only the ones of your kind.
 ## What a page must do
 
 - **Load `content.css`. It is not optional.** A drawing of the server has no other styles. Without them, nothing cuts what a drawing paints outside its box, and the words for a screen reader stand on the page.
+- An app that lets Vue or Angular compile the HTML of its server must keep them out of these elements, as with `v-pre`. `{{x}}` is good LaTeX, and it stays in the page as text. They would run it.
 - **Never put a molecule or a diagram in a `<p>`.** The browser ends the `<p>` before the `<div>` of the drawing. Then the drawing stands outside the element, and its styles do not reach it. Use a `<div>`, a `<figure>` or an `<li>`. Maths can stand in a `<p>`.
 
 ## What `notAllowed` accepts

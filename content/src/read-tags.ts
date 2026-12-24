@@ -95,7 +95,10 @@ export function readTags(html: string, isUnsure = false): { tags: Tag[]; stop?: 
     const { name, isEnd, isClosed } = tag
     tags.push({ start, end: tag.end, name, isEnd, attributes: tag.attributes, inside })
     at = tag.end
-    if (name in open && !(isClosed && name !== 'select')) open[name as keyof typeof open] = Math.max(0, open[name as keyof typeof open] + (isEnd ? -1 : 1))
+    // Outside a picture this one is nothing special, and an app that writes it there has an odd page.
+    const isLoose = name === 'foreignobject' && !open.svg
+    if (isLoose) isLost = true
+    else if (name in open && !(isClosed && name !== 'select')) open[name as keyof typeof open] = Math.max(0, open[name as keyof typeof open] + (isEnd ? -1 : 1))
     // Most pictures have a title with only words, and that is clear.
     if (isIn && holders.has(name) && name !== 'title') isLost = true
     if (isEnd) continue

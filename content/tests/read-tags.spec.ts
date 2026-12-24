@@ -32,6 +32,8 @@ test.describe('the words of a person stay words', () => {
     'where noscript leaves SVG open': `<head><noscript><svg></noscript><style><p title="</style>${one}<img src=x onerror=alert(1)>">`,
     ...Object.fromEntries(['<math><mtext><div></math></div></mtext>', '<svg><title><div></title></svg></div></title>', '<foreignObject><svg><desc><div></foreignObject></svg></div></desc>', '<select><template></select></template>', '<svg><noscript>']
       .map((start) => [`after ${start}`, `${start}<style><p title="</style>${one}<img src=x onerror=alert(1)>">`])),
+    'after a foreignObject with no picture around it': `<foreignObject><svg><![CDATA[ ><!-- ]]></svg></foreignObject><p title="-->${one}<img src=x onerror=alert(1)>">a</p>`,
+    'in maths after a foreignObject with no picture': `<foreignObject><math>${one}</math>`,
     'in a script that holds a script': `<script>q="<!--<script>"</script>${one}</script>`,
     'directly in SVG': `<svg><text>${one}</text></svg>`, 'directly in maths': `<math>${one}</math>`, 'in a list of choices': `<select><option>${one}</option></select>`,
     'where noscript reads tags or words': `<noscript><p title="</noscript>${one}<img src=x onerror=alert(1)>">a</p>`,

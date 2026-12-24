@@ -129,23 +129,25 @@ function checkSigns(all: Part[]): void {
   }
 }
 
-/** The number of parts that Temml will make from what it read. On its way, it puts each label in its place, and refuses what would be another equation. */
-function costOf(found: unknown): number {
-  if (typeof found !== 'object' || !found) return 0
+/** Counts the parts that Temml will make from what it read, and stops at the limit. Temml can hold one part in two places, and then the
+ * work doubles at each level, so the count must not wait for its end. `times` says how often Temml makes this part. On its way, it puts each
+ * label in its place, and refuses what would be another equation. */
+function countParts(found: unknown, count: { left: number }, times = 1): void {
+  if (typeof found !== 'object' || !found) return
   if (Array.isArray(found)) {
     checkSigns(found)
-    return found.reduce((sum: number, each) => sum + costOf(each), 0)
+    for (const each of found) countParts(each, count, times)
+    return
   }
   const { type, body } = found as Part
   if (type === 'cr') throw new Wrong('a new line works only in aligned, cases or a matrix')
   // The last one in `equation` does nothing.
   if (type === 'array') for (const { body: cell } of (body as Part[][]).flat()) while (Array.isArray(cell) && isNewLine(cell.at(-1))) cell.pop()
-  let cost = 0
-  for (const [name, value] of Object.entries(found)) if (name !== 'loc' && name !== 'token') cost += costOf(value)
-  if (type === 'supsub') placeLabels(found)
   // Each short row becomes as long as the longest.
-  if (type === 'array' && Array.isArray(body)) cost += body.length * Math.max(0, ...body.map((row: unknown[]) => row.length))
-  return 1 + cost * (repeats[type ?? ''] ?? 1)
+  count.left -= times * (1 + (type === 'array' && Array.isArray(body) ? body.length * Math.max(0, ...body.map((row: unknown[]) => row.length)) : 0))
+  if (count.left < 0) throw new Wrong(tooMany)
+  for (const [name, value] of Object.entries(found)) if (name !== 'loc' && name !== 'token') countParts(value, count, times * (repeats[type ?? ''] ?? 1))
+  if (type === 'supsub') placeLabels(found)
 }
 
 /** Commands that work in another way here. They are new for each drawing, because Temml changes the object. */
@@ -263,6 +265,8 @@ const farthest = 1
 const margin = 0.4
 /** Temml writes this for a part that has no width. */
 const noWidth = '0.1px'
+const oneSign = 'a \\not goes before one sign'
+const count = (text: string, what: RegExp) => text.match(what)?.length ?? 0
 const textOf = (node: Node): string => node.text ?? inside(node).map(textOf).join('')
 
 /** What safe.ts takes out of a source, or most of it. notAllowed looks for all of it. This one is here only for a clear message: the
@@ -390,7 +394,7 @@ class Walk {
       node.text = node.text.replace(/([\ud800-\udbff])\u0338([\udc00-\udfff])/g, '$1$2\u0338')
       // `\char` can write what cleanSource takes out of a source: a sign that turns the words round, or a pile of accents.
       if (harmful.test(node.text)) throw new Wrong('it has a character that we do not show')
-      if (node.text === '\u0338') throw new Wrong('a \\not goes before one sign')
+      if (node.text === '\u0338') throw new Wrong(oneSign)
       const width = widthOf(node) * place.size
       this.x += width
       if (!place.isHidden) this.back = Math.max(0, this.back - width / 2)
@@ -490,7 +494,7 @@ const render: Renderer = (source, { block }): Drawing | Mistake => {
     for (const part of found) if (isNewLine(part)) rows.push([])
       else rows.at(-1)!.push(part)
     const full = rows.filter((row) => row.length)
-    if (costOf(full) > most) return wrong(tooMany)
+    countParts(full, { left: most })
     math = make(full.flatMap((row, i) => (i ? [{ type: 'cr', newLine: true }, ...row] : row)), own, options) as Node
     const table = math.children?.[0]?.children?.[0]
     if (!block && table?.style) delete table.style.width // `multline` is as wide as its page
@@ -510,6 +514,8 @@ const render: Renderer = (source, { block }): Drawing | Mistake => {
     throw error
   }
   if (!hasInk(math)) return wrong('there is nothing to draw')
+  // Temml loses the line of `\not` before a digit and before some letters.
+  if (count(own, /\\not(?![a-zA-Z])/g) > count(textOf(math), /[\u0338\u2204\u2209\u220c\u2224\u2226\u2241-\u22ed]/g)) return wrong(oneSign)
   // notAllowed knows one code for each sign, and Temml writes another one for this.
   return { html: math.toMarkup().replaceAll('&#x27;', '&#39;'), warnings: [...walk.warnings], ...itsNumber }
 }
