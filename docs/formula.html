@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Maths and chemical equations, UBC Web Components</title>
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<ubc-app layout="side" name="UBC Web Components">
+<div slot="nav">
+<h2>Guides</h2>
+<ul>
+<li><a href="index.html">Start</a></li>
+<li><a href="app.html">A whole app</a></li>
+<li><a href="look.html">The look</a></li>
+<li><a href="themes.html">Your own colours</a></li>
+<li><a href="accessibility.html">Accessibility</a></li>
+<li><a href="formula.html">Maths and chemical equations</a></li>
+</ul>
+</div>
+<div slot="nav">
+<h2>Elements</h2>
+<ul>
+<li><a href="ubc-app.html">ubc-app</a></li>
+<li><a href="ubc-stage.html">ubc-stage</a></li>
+<li><a href="ubc-chart.html">ubc-chart</a></li>
+<li><a href="ubc-cards.html">ubc-cards</a></li>
+<li><a href="ubc-table.html">ubc-table</a></li>
+<li><a href="ubc-message.html">ubc-message</a></li>
+<li><a href="ubc-choice.html">ubc-choice</a></li>
+<li><a href="ubc-writing.html">ubc-writing</a></li>
+</ul>
+</div>
+<article>
+<h1>Maths and chemical equations</h1>
+<p class="lead">The element <code>ubc-formula</code> shows maths and chemical equations that are written in LaTeX. A screen reader gets the maths, and not a picture of it.</p>
+<p>Maths needs a second package, <code>ubc-web-components-content</code>. It is not on npm yet. <a href="#serve">Install and serve</a> says what to do.</p>
+
+<h2 id="not">When not to use it</h2>
+<ul>
+<li>Do not use it to compare numbers, such as the answers of a class. Use <a href="ubc-chart.html">ubc-chart</a>.</li>
+<li>Do not use it to show a photo of handwriting. Use a picture, with words in <code>alt</code>.</li>
+<li>Do not use it to let a student write maths. It only shows maths.</li>
+</ul>
+
+<h2 id="serve">Install and serve</h2>
+<p>The package is not on npm yet, so <code>npm</code> cannot install it by its name. Its source is in the folder <code>content/</code> of the repository.</p>
+<ol>
+<li>In a copy of the repository, run <code>npm ci</code>.</li>
+<li>Run <code>node content/scripts/build.ts</code>. It makes the folder <code>content/dist/</code>.</li>
+<li>Serve the core at <code>/ui</code>, and this package at <code>/ui/content</code>. This is for an Express server.</li>
+</ol>
+<pre><code>const app = express()
+app.use('/ui', express.static(assetsDir))
+app.use('/ui/content', express.static(contentDir))</code></pre>
+<ol start="4">
+<li>Put these lines in the <code>head</code> of each page that has maths.</li>
+</ol>
+<pre><code>&lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+&lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/content/content.css&quot;&gt;
+&lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;script type=&quot;module&quot; src=&quot;/ui/content/content.js&quot;&gt;&lt;/script&gt;</code></pre>
+<p>Always load <code>content.css</code>. Without it, maths has no styles, and words for a screen reader show on the page.</p>
+<p>Load <code>content.js</code> also when your server draws all of the maths. It lets a keyboard scroll a wide equation. It also keeps the <code>id</code> of each number right.</p>
+
+<h2 id="smallest">The smallest example</h2>
+<p>Write LaTeX in the element. In a line of words, write nothing more. For maths on a line of its own, write <code>block</code>.</p>
+<pre><code>&lt;p&gt;The mean is &lt;ubc-formula&gt;\bar{x} = 6.8&lt;/ubc-formula&gt; hours.&lt;/p&gt;
+&lt;ubc-formula block&gt;\bar{x} = \frac{1}{n} \sum_{i=1}^{n} x_i&lt;/ubc-formula&gt;</code></pre>
+<section class="example">
+<h3>In a line, and on a line of its own</h3>
+<div class="live wide"><iframe src="examples/formula/smallest.html" title="Example: In a line, and on a line of its own" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/formula/smallest.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>smallest.html</span> <button type="button" class="quiet" data-copy="code-1" aria-label="Copy smallest.html" hidden>Copy</button></figcaption>
+<pre><code id="code-1">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;The mean of a sample, Statistics 1&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/content/content.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/content/content.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Statistics 1&quot;&gt;
+    &lt;h1&gt;The mean of a sample&lt;/h1&gt;
+    &lt;p&gt;The mean is &lt;ubc-formula&gt;\bar{x} = 6.8&lt;/ubc-formula&gt; hours.&lt;/p&gt;
+    &lt;ubc-formula block&gt;\bar{x} = \frac{1}{n} \sum_{i=1}^{n} x_i&lt;/ubc-formula&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2 id="draw">Where the maths is drawn</h2>
+<p>Draw on the server when the server has the text. The page then shows the maths without a script.</p>
+<ul>
+<li><code>await formula(latex, options)</code> gives the HTML of one equation. The options are <code>block</code>, <code>number</code>, <code>describe</code> and <code>look</code>.</li>
+<li><code>await drawIn(html)</code> draws each <code>ubc-formula</code> in a text. It changes nothing else.</li>
+</ul>
+<p>Always write <code>await</code>. Put the HTML in the page as it is. Do not escape it.</p>
+<pre><code>// Always write `await`. Put the HTML in the page as it is, and do not escape it.
+const interval = await formula('\\bar{x} \\pm t^{*} \\frac{s}{\\sqrt{n}}', { block: true, number: '2.2' })
+// drawIn() draws each element in a text, such as the HTML that your Markdown reader makes.
+const reading = await drawIn('&lt;p&gt;The mean is &lt;ubc-formula&gt;\\bar{x} = 6.8&lt;/ubc-formula&gt; hours.&lt;/p&gt;')</code></pre>
+<p>For <code>drawIn</code>, escape the LaTeX inside each element, as for any HTML. Write <code>&amp;amp;</code> for <code>&amp;</code>, and <code>&amp;lt;</code> for <code>&lt;</code>. Each element must hold only text.</p>
+<p>Draw in the browser only for text that arrives later, such as the answer of a tutor. The browser then loads a large script to draw it.</p>
+<figure class="code">
+<figcaption><span>arrives.js</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy arrives.js" hidden>Copy</button></figcaption>
+<pre><code id="code-2">// Text that arrives later, such as the answer of a tutor. The browser draws it.
+await customElements.whenDefined('ubc-formula')
+const answer = document.querySelector('#answer')
+
+answer.addEventListener('ubc-drawn', (event) =&gt; {
+  if (!event.detail.ok) console.warn(event.detail.message)
+})
+
+const equation = document.createElement('ubc-formula')
+equation.setAttribute('block', '')
+equation.source = String.raw`E = mc^2 \tag{1}`
+answer.append(equation)</code></pre>
+</figure>
+
+
+<h2 id="looks">The three looks</h2>
+<p>A look changes where an equation stands, and how large it is. The maths stays the same. The default is <code>lines</code>.</p>
+<ubc-table><table aria-labelledby="looks">
+<thead><tr><th scope="col">Look</th><th scope="col">Where it stands</th><th scope="col">Use it for</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>lines</code></th><td>At the left edge, at the size of the words. The number is in front: 2.2</td><td>Worked examples, long calculations, phones, the answer of a tutor</td></tr>
+<tr><th scope="row"><code>textbook</code></th><td>In the middle, a little larger. The number is at the right: (2.2)</td><td>A reading with one important equation at a time</td></tr>
+<tr><th scope="row"><code>board</code></th><td>Large, on a quiet ground, with “Equation 2.2” above it</td><td>A key formula, a projector</td></tr>
+</tbody>
+</table></ubc-table>
+<p>Choose a look for one equation with the attribute <code>look</code>.</p>
+<pre><code>&lt;ubc-formula block number=&quot;2.2&quot; look=&quot;board&quot; describe=&quot;The mean, plus or minus t star times s divided by the square root of n.&quot;&gt;\bar{x} \pm t^{*} \frac{s}{\sqrt{n}}&lt;/ubc-formula&gt;</code></pre>
+<p>Choose a look for a page, or a part of it, with <code>data-formulas</code> on any element around the equations. This also reaches equations that a model writes.</p>
+<pre><code>&lt;section data-formulas=&quot;textbook&quot;&gt;</code></pre>
+<p>The nearest one wins. So a page can be <code>lines</code>, and its key formula <code>board</code>.</p>
+<section class="example">
+<h3>One equation in the three looks</h3>
+<div class="live wide"><iframe src="examples/formula/looks.html" title="Example: One equation in the three looks" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/formula/looks.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>looks.html</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy looks.html" hidden>Copy</button></figcaption>
+<pre><code id="code-3">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Three looks of one equation, Statistics 1&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/content/content.css&quot;&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;looks.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/content/content.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Statistics 1&quot; person=&quot;Ada Lee&quot;&gt;
+    &lt;h1&gt;Three looks of one equation&lt;/h1&gt;
+    &lt;div class=&quot;looks&quot;&gt;
+      &lt;section data-formulas=&quot;lines&quot;&gt;
+        &lt;h2&gt;Lines&lt;/h2&gt;
+        &lt;p&gt;At the left edge, at the size of the words. The number is in front.&lt;/p&gt;
+        &lt;p&gt;For a sample of &lt;ubc-formula&gt;n&lt;/ubc-formula&gt; values, the interval around the mean &lt;ubc-formula&gt;\bar{x}&lt;/ubc-formula&gt; is&lt;/p&gt;
+        &lt;ubc-formula block number=&quot;2.2&quot; id=&quot;lines-2.2&quot;&gt;\bar{x} \pm t^{*} \frac{s}{\sqrt{n}}&lt;/ubc-formula&gt;
+        &lt;p&gt;and &lt;a href=&quot;#lines-2.2&quot;&gt;equation 2.2&lt;/a&gt; becomes shorter when &lt;ubc-formula&gt;n&lt;/ubc-formula&gt; grows.&lt;/p&gt;
+      &lt;/section&gt;
+      &lt;section data-formulas=&quot;textbook&quot;&gt;
+        &lt;h2&gt;Textbook&lt;/h2&gt;
+        &lt;p&gt;In the middle, a little larger. The number is at the right.&lt;/p&gt;
+        &lt;p&gt;For a sample of &lt;ubc-formula&gt;n&lt;/ubc-formula&gt; values, the interval around the mean &lt;ubc-formula&gt;\bar{x}&lt;/ubc-formula&gt; is&lt;/p&gt;
+        &lt;ubc-formula block number=&quot;2.2&quot; id=&quot;textbook-2.2&quot;&gt;\bar{x} \pm t^{*} \frac{s}{\sqrt{n}}&lt;/ubc-formula&gt;
+        &lt;p&gt;and &lt;a href=&quot;#textbook-2.2&quot;&gt;equation 2.2&lt;/a&gt; becomes shorter when &lt;ubc-formula&gt;n&lt;/ubc-formula&gt; grows.&lt;/p&gt;
+      &lt;/section&gt;
+      &lt;section data-formulas=&quot;board&quot;&gt;
+        &lt;h2&gt;Board&lt;/h2&gt;
+        &lt;p&gt;Large, on a quiet ground. The number is above.&lt;/p&gt;
+        &lt;p&gt;For a sample of &lt;ubc-formula&gt;n&lt;/ubc-formula&gt; values, the interval around the mean &lt;ubc-formula&gt;\bar{x}&lt;/ubc-formula&gt; is&lt;/p&gt;
+        &lt;ubc-formula block number=&quot;2.2&quot; id=&quot;board-2.2&quot;&gt;\bar{x} \pm t^{*} \frac{s}{\sqrt{n}}&lt;/ubc-formula&gt;
+        &lt;p&gt;and &lt;a href=&quot;#board-2.2&quot;&gt;equation 2.2&lt;/a&gt; becomes shorter when &lt;ubc-formula&gt;n&lt;/ubc-formula&gt; grows.&lt;/p&gt;
+      &lt;/section&gt;
+    &lt;/div&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>looks.css</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy looks.css" hidden>Copy</button></figcaption>
+<pre><code id="code-4">/* The three looks: one below the other on a phone, and beside each other on a laptop. */
+:root { --ubc-page-width: 78rem }
+.looks { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ubc-space-5) }
+.looks &gt; section { min-inline-size: 0 }
+@media (width &gt;= 64rem) { .looks { grid-template-columns: repeat(3, minmax(0, 1fr)) } }</code></pre>
+</figure>
+</details>
+</section>
+
+<p><a href="examples/formula/reading.html">Open a reading with one key formula</a></p>
+<section class="example">
+<h3>A projector page</h3>
+<div class="live stage"><iframe src="examples/formula/projector.html" title="Example: A projector page" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/formula/projector.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>projector.html</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy projector.html" hidden>Copy</button></figcaption>
+<pre><code id="code-5">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;You ask four times as many students, projector&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/content/content.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/content/content.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-stage&gt;
+    &lt;h1 slot=&quot;title&quot;&gt;You ask four times as many students. What happens to the interval?&lt;/h1&gt;
+
+    &lt;ubc-formula block number=&quot;2.2&quot; look=&quot;board&quot;&gt;\bar{x} \pm t^{*} \frac{s}{\sqrt{n}}&lt;/ubc-formula&gt;
+    &lt;p&gt;Talk to the person next to you. What does &lt;ubc-formula&gt;\sqrt{4n}&lt;/ubc-formula&gt; do to it?&lt;/p&gt;
+
+    &lt;p slot=&quot;aside&quot;&gt;Join at &lt;strong&gt;poll.example.ca&lt;/strong&gt;&lt;/p&gt;
+    &lt;p slot=&quot;aside&quot;&gt;Code &lt;code&gt;KMPT&lt;/code&gt;&lt;/p&gt;
+  &lt;/ubc-stage&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2 id="numbers">Numbers and links</h2>
+<p>An equation has a number only when you write one. Write <code>block</code> and <code>number</code>. The equation then gets an <code>id</code>, and a link can go to it.</p>
+<pre><code>&lt;ubc-formula block number=&quot;2.2&quot; look=&quot;board&quot; describe=&quot;The mean, plus or minus t star times s divided by the square root of n.&quot;&gt;\bar{x} \pm t^{*} \frac{s}{\sqrt{n}}&lt;/ubc-formula&gt;
+
+&lt;p&gt;Put the numbers from the sleep survey into &lt;a href=&quot;#equation-2.2&quot;&gt;equation 2.2&lt;/a&gt;:&lt;/p&gt;</code></pre>
+<p>With <code>number="2.2"</code>, the <code>id</code> is <code>equation-2.2</code>. A <code>\tag{2.2}</code> at the end of the LaTeX does the same. When there are both, the attribute wins.</p>
+<p>A number has at most 12 letters and digits. After the first one, it can also have <code>.</code>, <code>-</code> and <code>′</code>. Use each number once on a page.</p>
+
+<h2 id="describe">For people who cannot see it</h2>
+<p>A screen reader gets the maths itself. Each screen reader says maths in its own way. With <code>describe</code>, you add your own words after the maths. Only a screen reader gets them.</p>
+<p>Always write <code>describe</code> for maths in a choice, a button or a link. In Chrome, a choice with only maths had no name. A person with a screen reader could not tell the choices apart.</p>
+<pre><code>&lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;q&quot; value=&quot;b&quot;&gt; &lt;ubc-formula describe=&quot;12 plus or minus 2.02 times 3 divided by the square root of 40&quot;&gt;12 \pm 2.02 \times \dfrac{3}{\sqrt{40}}&lt;/ubc-formula&gt;&lt;/label&gt;</code></pre>
+<section class="example">
+<h3>Maths in the choices of a quiz</h3>
+<div class="live phone"><iframe src="examples/formula/quiz.html" title="Example: Maths in the choices of a quiz" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/formula/quiz.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>quiz.html</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy quiz.html" hidden>Copy</button></figcaption>
+<pre><code id="code-6">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Which line gives the 95% confidence interval?, Weekly quiz&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/content/content.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/content/content.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Weekly quiz&quot; person=&quot;Ada Lee&quot;&gt;
+    &lt;form method=&quot;post&quot; action=&quot;sent.html&quot;&gt;
+      &lt;ubc-choice name=&quot;q&quot; required&gt;
+        &lt;!-- Each choice has describe. Without it, Chrome gives a choice of maths no name for a screen reader. --&gt;
+    &lt;fieldset&gt;
+          &lt;legend&gt;&lt;h1&gt;Which line gives the 95% confidence interval?&lt;/h1&gt;&lt;/legend&gt;
+          &lt;p&gt;A sample of &lt;ubc-formula&gt;n = 40&lt;/ubc-formula&gt; has the mean &lt;ubc-formula&gt;\bar{x} = 12&lt;/ubc-formula&gt; and the standard deviation &lt;ubc-formula&gt;s = 3&lt;/ubc-formula&gt;. Use this form:&lt;/p&gt;
+          &lt;ubc-formula block&gt;\bar{x} \pm 2.02 \, \frac{s}{\sqrt{n}}&lt;/ubc-formula&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;q&quot; value=&quot;a&quot;&gt; &lt;ubc-formula describe=&quot;12 plus or minus 2.02 times 3 divided by 40&quot;&gt;12 \pm 2.02 \times \dfrac{3}{40}&lt;/ubc-formula&gt;&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;q&quot; value=&quot;b&quot;&gt; &lt;ubc-formula describe=&quot;12 plus or minus 2.02 times 3 divided by the square root of 40&quot;&gt;12 \pm 2.02 \times \dfrac{3}{\sqrt{40}}&lt;/ubc-formula&gt;&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;q&quot; value=&quot;c&quot;&gt; &lt;ubc-formula describe=&quot;12 plus or minus 2.02 times 3&quot;&gt;12 \pm 2.02 \times 3&lt;/ubc-formula&gt;&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;q&quot; value=&quot;d&quot;&gt; &lt;ubc-formula describe=&quot;12 plus or minus 3 divided by the square root of 40&quot;&gt;12 \pm \dfrac{3}{\sqrt{40}}&lt;/ubc-formula&gt;&lt;/label&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-choice&gt;
+      &lt;button&gt;Send answer&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<p>A wide equation scrolls in its own box. A keyboard can reach that box, and its name is its number.</p>
+<p>No person has tried these elements with a real screen reader yet.</p>
+
+<h2 id="chemistry">Chemistry</h2>
+<p>Write a formula or a reaction with <code>\ce{…}</code>. Write a unit with <code>\pu{…}</code>. In HTML, write <code>&amp;lt;=&amp;gt;</code> for <code>&lt;=&gt;</code>, and <code>-&amp;gt;</code> for <code>-&gt;</code>.</p>
+<pre><code>&lt;ubc-formula block number=&quot;4.1&quot;&gt;\ce{CH3COOH(aq) + H2O(l) &amp;lt;=&amp;gt; CH3COO^-(aq) + H3O+(aq)}&lt;/ubc-formula&gt;</code></pre>
+<p><a href="examples/formula/chemistry.html">Open a chemistry reading</a></p>
+
+<h2 id="wrong">Wrong LaTeX</h2>
+<p>The reader sees one sentence, and then what was written. The rest of the page stays as it is. With <code>block</code>, the sentence also gives a reason, and a link to the number still works.</p>
+<p>The event <code>ubc-drawn</code> then has <code>ok: false</code> and the reason in <code>message</code>.</p>
+<section class="example">
+<h3>A mistake in a line, and one with a number</h3>
+<div class="live wide"><iframe src="examples/formula/wrong.html" title="Example: A mistake in a line, and one with a number" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/formula/wrong.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>wrong.html</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy wrong.html" hidden>Copy</button></figcaption>
+<pre><code id="code-7">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Wrong LaTeX, Statistics 1&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/content/content.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/content/content.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Statistics 1&quot;&gt;
+    &lt;h1&gt;Two mistakes in the LaTeX&lt;/h1&gt;
+    &lt;p&gt;The standard error is &lt;ubc-formula&gt;\frac{s}{\sqrt{n}&lt;/ubc-formula&gt;, and it becomes smaller when the sample grows.&lt;/p&gt;
+    &lt;ubc-formula block number=&quot;2.5&quot;&gt;\bar{x} \pm t^{*} \frac{s}{\sqrt{n}&lt;/ubc-formula&gt;
+    &lt;p&gt;See &lt;a href=&quot;#equation-2.5&quot;&gt;equation 2.5&lt;/a&gt;.&lt;/p&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2 id="reference">Reference</h2>
+<h3 id="attributes">Attributes</h3>
+<ubc-table><table aria-labelledby="attributes">
+<thead><tr><th scope="col">Name</th><th scope="col">Value</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>block</code></th><td>on or off</td><td>The maths is on a line of its own.</td></tr>
+<tr><th scope="row"><code>describe</code></th><td>text</td><td>What the maths says, in words.</td></tr>
+<tr><th scope="row"><code>number</code></th><td>text, such as <code>2.2</code></td><td>The number of the equation. Write <code>block</code> too.</td></tr>
+<tr><th scope="row"><code>look</code></th><td><code>lines</code>, <code>textbook</code> or <code>board</code></td><td>Write <code>block</code> too. With no look, it has the one of <code>data-formulas</code> around it, or <code>lines</code>.</td></tr>
+</tbody>
+</table></ubc-table>
+<h3 id="properties">Property</h3>
+<p><code>source</code> is the LaTeX as text. Set it in a script, and the element draws again. It is empty when the server made the drawing.</p>
+<h3 id="events">Events</h3>
+<p>Each event bubbles. Its data is in <code>event.detail</code>.</p>
+<ubc-table><table aria-labelledby="events">
+<thead><tr><th scope="col">Name</th><th scope="col">Data</th><th scope="col">When it happens</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>ubc-drawn</code></th><td><code>{ ok, message }</code></td><td>The browser drew the maths, or the message for a wrong source. A drawing of the server sends none.</td></tr>
+<tr><th scope="row"><code>ubc-refit</code></th><td><code>null</code></td><td>It needs more or less space than before. <a href="ubc-stage.html">ubc-stage</a> uses this.</td></tr>
+</tbody>
+</table></ubc-table>
+<h3 id="values">Named values</h3>
+<p>Set them in your own stylesheet. Each one changes only maths on a line of its own, except the font.</p>
+<ubc-table><table aria-labelledby="values">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-formula-font</code></th><td>The font of all maths</td><td>STIX Two Math, which comes with the package</td></tr>
+<tr><th scope="row"><code>--ubc-formula-size</code></th><td>The size of an equation</td><td>The size of its look</td></tr>
+<tr><th scope="row"><code>--ubc-formula-ground</code></th><td>The colour behind an equation</td><td>The ground of its look</td></tr>
+</tbody>
+</table></ubc-table>
+
+<h2 id="limits">Mistakes and limits</h2>
+<ul>
+<li>Without <code>await</code>, the page shows <code>[object Promise]</code>.</li>
+<li>When you escape the result, the page shows HTML as text.</li>
+<li>Do not draw in the browser what the server has. It costs a download, and the reader first sees the LaTeX.</li>
+<li>In LaTeX, <code>%</code> hides the rest of its line. Write <code>\%</code>.</li>
+<li><code>\newcommand</code> and <code>\def</code> do not work. An equation cannot make commands of its own.</li>
+<li>Each call of <code>formula</code> knows only its own equation. So two calls can give one number twice. Without a script, a link then goes to the first.</li>
+<li>Without <code>content.css</code>, maths has no styles, and nothing cuts what it draws outside its box.</li>
+<li>A source has at most 2,000 characters. A colour can only be red, green, blue or orange.</li>
+</ul>
+</article>
+</ubc-app>
+</body>
+</html>

@@ -120,7 +120,7 @@ test.describe('the files', () => {
     // The page that shows the themes has all of their pages. It and each theme have a link.
     for (const path of examples) if (!path.startsWith('examples/themes/')) expect(all).toContain(`src="${path}"`)
     for (const path of ['examples/themes/index.html', ...themes.map((name) => `examples/themes/${name}.css`)]) expect(read('docs/themes.html')).toContain(`href="${path}"`)
-    const files = find('examples/**/*.{html,js,css}').map((path) => tidy(read(path)))
+    const files = [...find('examples/**/*.{html,js,css}'), ...find('content/examples/**/*.{html,js,css}')].map((path) => tidy(read(path)))
     const code = [
       ...pages.flatMap((path) => [...read(path).matchAll(/<pre><code.*?>([\s\S]*?)<\/code><\/pre>/g)].map((match) => ({ path, text: plain(match[1]!) }))),
       ...words.flatMap((path) => [...read(path).matchAll(/```(\w+)\n([\s\S]*?)```/g)].filter((match) => match[1] !== 'sh').map((match) => ({ path, text: match[2]! }))),
@@ -171,6 +171,21 @@ test.describe('the files', () => {
     const text = read('docs/index.html').split('<article>')[1]!
     const others = pages.map((path) => path.replace('docs/', '')).filter((path) => path !== 'index.html')
     expect(others.filter((path) => !text.includes(`href="${path}`))).toEqual([])
+  })
+
+  test('docs/ has the drawn examples of content/, with its styles and its font once, and no script of content/', () => {
+    const [{ files }] = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: root, encoding: 'utf8' })) as [{ files: { path: string }[] }]
+    const inside = files.map(({ path }) => path)
+    const shared = find('docs/content/*')
+    expect(shared.map((path) => path.replace(/-[0-9A-F]{8}(?=\.woff2)/, '')).sort()).toEqual(['docs/content/content.css', 'docs/content/stix-two-math-OFL.txt', 'docs/content/stix-two-math.woff2'])
+    const font = shared.find((path) => path.endsWith('.woff2'))!
+    expect(read('docs/content/content.css')).toContain(`url("${font.split('/').at(-1)}")`)
+    expect(readFileSync(join(root, font)).equals(readFileSync(join(root, 'content/fonts/stix-two-math.woff2')))).toBe(true)
+    const copies = find('docs/examples/formula/*')
+    expect(copies.length).toBeGreaterThan(5)
+    for (const path of [...shared, ...copies]) expect(inside, path).toContain(path)
+    expect(copies.filter((path) => path.endsWith('.js'))).toEqual([])
+    for (const path of copies.filter((each) => each.endsWith('.html'))) expect(read(path), path).not.toMatch(/src="[^"]*content\.js"|<ubc-formula\b[^>]*>[^<]/)
   })
 
   test('the package holds SKILL.md, GUIDE.md, EXTRAS.md and what README.md points to, and nothing that is for us', () => {
