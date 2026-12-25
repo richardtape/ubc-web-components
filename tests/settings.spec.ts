@@ -4,7 +4,7 @@ import { listen, settle, visit } from './pages.ts'
 
 /** Each setting, with a value that is good for it. */
 const settings: Record<string, Record<string, unknown>> = {
-  'ubc-app': { name: 'Quiz', person: 'Ada', 'sign-in': '/in', 'sign-out': '/out', layout: 'side', 'aside-name': 'Help' },
+  'ubc-app': { name: 'Quiz', person: 'Ada', 'sign-in': '/in', 'sign-out': '/out', layout: 'side', 'bar-place': 'end', 'bar-look': 'filled', menu: 'over', 'aside-name': 'Help' },
   'ubc-stage': { scheme: 'dark' },
   'ubc-chart': { total: 40, unit: 'votes' },
   'ubc-cards': { moderate: true, unit: 'questions' },

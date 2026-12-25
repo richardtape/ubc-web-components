@@ -60,7 +60,10 @@ Layer 2: shared parts
 
 Layer 3: one element
   --ubc-header-background | light-dark(var(--ubc-color-text), var(--ubc-color-surface)) | The header of ubc-app.
-  --ubc-header-text | light-dark(var(--ubc-color-page), var(--ubc-color-text)) | The words, links and focus ring in the header.
+  --ubc-header-text | light-dark(var(--ubc-color-page), var(--ubc-color-text)) | The words, links and focus ring in the header. The links of the phone's menu have it too, but not in the menu "full".
+  --ubc-header-height | 4rem | The least height of the header. On a phone the default is 3.5rem. The header grows when its words need more.
+  --ubc-bar-background | var(--ubc-header-text, light-dark(var(--ubc-color-page), var(--ubc-color-text))) | The app's own thing in the header, with bar-look="filled" or "block".
+  --ubc-bar-text | var(--ubc-header-background, light-dark(var(--ubc-color-text), var(--ubc-color-surface))) | The words and the focus ring of that thing.
   --ubc-side-width | 16rem | The width of the column of ubc-app layout="side".
   --ubc-side-background | var(--ubc-color-surface) | The background of the column.
   --ubc-side-text | var(--ubc-color-text) | The words, links and focus ring in the column.
@@ -72,6 +75,10 @@ Layer 3: one element
   --ubc-footer-background | var(--ubc-color-page) | The footer of ubc-app.
   --ubc-footer-text | var(--ubc-color-muted) | The words, links and focus ring in the footer.
   --ubc-footer-edge | var(--ubc-color-line) | The thin line above the footer.
+  --ubc-band-background | var(--ubc-color-surface) | The background of a band: a part of the content with data-ubc-band. Set the words with it.
+  --ubc-band-text | var(--ubc-color-text) | The words, headings, links, quiet buttons and focus ring in a band.
+  --ubc-band-padding | 2.5rem | The space above and below the content of a band.
+  --ubc-band-inset | 1.25rem | The space at the two sides of data-ubc-band="wide". With 0px, a picture touches both edges. Write the unit.
   --ubc-stage-columns | minmax(0, 1fr) | The columns of ubc-stage. One column puts the question above its answers. Two put it beside them.
   --ubc-stage-padding | 4.5vh 4vw 0 | The space around the page of ubc-stage. In a small window it is always 1.5rem 1.25rem 0.
   --ubc-stage-gap | 3.5vh 5vw | The space between the question and its answers: first when it is above them, then when it is beside them.
@@ -126,6 +133,8 @@ Layer 3: one element
 
 An element sets these values for the elements inside it. Read them, and do not set them.
   --ubc-stage-size | var(--ubc-text-m) | Read only. The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies.
+  --ubc-band-room | 100% | Read only. The width of the page of ubc-app, from edge to edge. A band uses it.
+  --ubc-bar-line | 1 | Read only. It is 0 when the app's thing is on the second line of a phone's bar. Then it has no thin line before it.
   --ubc-table-name-size | none | Read only. The greatest width of the names of the rows in ubc-table with the attribute wide.
   --ubc-table-box-size | 100% | Read only. The width of the box that a table scrolls in, for its caption.
 */
@@ -536,6 +545,72 @@ An element sets these values for the elements inside it. Read them, and do not s
   :is(ubc-app:defined > a[slot="nav"], ubc-app:defined > [slot="nav"] a):focus-visible { outline-color: var(--ubc-header-text, light-dark(var(--ubc-color-page), var(--ubc-color-text))) }
   :is(ubc-app > a[slot="nav"], ubc-app > [slot] a)[aria-current]:not([aria-current="false"]) { font-weight: 800; text-decoration-thickness: 4px }
 
+  /* The links in the phone's menu. "push": each has a half of the line, or all of it when a word needs that. */
+  :is(ubc-app[menu="push"]:state(phone) > a[slot="nav"], ubc-app[menu="push"]:state(phone) > [slot="nav"] :is(a, li)) { flex: 1 1 calc(50% - 0.625rem) }
+  :is(ubc-app[menu="push"]:state(phone) > a[slot="nav"], ubc-app[menu="push"]:state(phone) > [slot="nav"] a) { display: block; padding-block: calc(1.375rem - 0.625em) } /* a block breaks a word only when it is longer than a line */
+  ubc-app[menu="push"]:state(phone) > [slot="nav"]:not(a), ubc-app[menu="push"]:state(phone) > [slot="nav"] :is(ul, ol) { flex: 1 1 100%; display: flex; flex-wrap: wrap; column-gap: 1.25rem }
+  ubc-app[menu="push"]:state(phone) > [slot="nav"] :is(h2, h3) { flex: 1 1 100% }
+  ubc-app[menu="push"]:state(phone) :focus-visible { scroll-margin-block: 0.5rem } /* room for the ring, when Tab closes the menu and the page moves */
+  /* "full": large links in the colours of the page, with a line below each. */
+  :is(ubc-app[menu="full"]:state(phone) > a[slot="nav"], ubc-app[menu="full"]:state(phone) > [slot="nav"] a) {
+    flex-wrap: wrap;
+    min-block-size: 3rem;
+    border-block-end: 1px solid var(--ubc-color-line);
+    font-size: 1.25rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  :is(ubc-app[menu="full"]:state(phone) > a[slot="nav"], ubc-app[menu="full"]:state(phone) > [slot="nav"] a)[aria-current]:not([aria-current="false"])::after {
+    content: "You are here" / ""; /* a screen reader says "current page" */
+    margin-inline-start: auto;
+    padding-inline-start: 1rem;
+    font-size: 1rem;
+    font-weight: 400;
+    white-space: nowrap;
+  }
+  :root:has(ubc-app:state(full)) { overflow: hidden } /* the page behind the open menu stays where it is */
+  :is(ubc-app[menu="full"]:state(phone) > a[slot="nav"], ubc-app[menu="full"]:state(phone) > [slot="nav"] a):focus-visible { outline-color: currentColor }
+
+  /* The app's own thing in the header of ubc-app: words, a link or a button. */
+  ubc-app:defined > [slot="bar"] { max-inline-size: 100%; margin: 0; font-weight: 700 }
+  ubc-app:defined > :is(a, button)[slot="bar"], ubc-app:defined > [slot="bar"] :is(a, button) {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+    margin: 0;
+    color: inherit;
+    text-underline-offset: 0.3em;
+  }
+  ubc-app:defined > button[slot="bar"], ubc-app:defined > [slot="bar"] button { padding: 0 0.875rem; border: 2px solid; background: none }
+  :is(ubc-app:defined > [slot="bar"], ubc-app:defined > [slot="bar"] *):focus-visible { outline-color: var(--ubc-header-text, light-dark(var(--ubc-color-page), var(--ubc-color-text))) }
+  ubc-app:defined:not([bar-look="filled"], [bar-look="block"]) > [slot="bar"]:not(button, :has(button)) {
+    padding-inline-start: 1.25rem;
+    border-inline-start: calc(var(--ubc-bar-line, 1) * 1px) solid color-mix(in srgb, currentColor 45%, transparent);
+  }
+  ubc-app:state(phone):not([bar-look="filled"], [bar-look="block"]) > [slot="bar"]:not(button, :has(button)) { padding-inline-start: calc(var(--ubc-bar-line, 1) * 0.75rem) } /* 0 on a second line */
+  ubc-app:defined:is([bar-look="filled"], [bar-look="block"]) > [slot="bar"] {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.375rem 0.875rem;
+    border: 1px solid transparent; /* forced colours show it */
+    border-radius: 99rem;
+    background: var(--ubc-bar-background, var(--ubc-header-text, light-dark(var(--ubc-color-page), var(--ubc-color-text))));
+    color: var(--ubc-bar-text, var(--ubc-header-background, light-dark(var(--ubc-color-text), var(--ubc-color-surface))));
+  }
+  ubc-app:defined:is([bar-look="filled"], [bar-look="block"]) > [slot="bar"] :is(a, button) { margin-block: calc(-0.375rem - 1px); padding: 0; border: 0 } /* it is as high as the shape */
+  ubc-app:defined[bar-look="block"] > [slot="bar"] { align-self: stretch; margin-block: calc(-1 * var(--ubc-space-2)); padding: 0 1.25rem; border-radius: 0 }
+  ubc-app:state(phone)[bar-look="block"] > [slot="bar"] { margin-block: -0.375rem; padding-inline: 0.75rem }
+  :is(ubc-app:defined:is([bar-look="filled"], [bar-look="block"]) > [slot="bar"], ubc-app:defined:is([bar-look="filled"], [bar-look="block"]) > [slot="bar"] *):focus-visible { outline-color: currentColor; outline-offset: -5px }
+  @media print { ubc-app:defined > [slot="bar"][slot] { background: none; color: inherit } }
+  /* The links in the phone's bar and in its menus "over" and "push". The rule is !important, because on a phone links that a
+     person can read go before an app's own rule or class: a page's colour for all links was dark on the dark header.
+     --ubc-header-text sets the colour, and --ubc-bar-text the one of a link in a filled shape or a block. The menu "full" has
+     the colours of the page, so it is not here. On paper the header has no background, so the rule is not for paper. */
+  @media not print {
+    :is(ubc-app:state(phone):not([menu="full"]) > a[slot="nav"], ubc-app:state(phone):not([menu="full"]) > [slot="nav"] a, ubc-app:state(phone) > a[slot="bar"], ubc-app:state(phone) > [slot="bar"] a) { color: var(--ubc-header-text, light-dark(var(--ubc-color-page), var(--ubc-color-text))) !important }
+    :is(ubc-app:state(phone):is([bar-look="filled"], [bar-look="block"]) > a[slot="bar"], ubc-app:state(phone):is([bar-look="filled"], [bar-look="block"]) > [slot="bar"] a) { color: var(--ubc-bar-text, var(--ubc-header-background, light-dark(var(--ubc-color-text), var(--ubc-color-surface)))) !important }
+  }
+
   /* A group of links in ubc-app: an element that holds a heading and links. */
   ubc-app > :is(ul, ol)[slot="nav"], ubc-app > :is([slot="nav"], nav[slot]) :is(ul, ol) { margin: 0; padding: 0; list-style: none }
   ubc-app > [slot="nav"] :is(h2, h3) { margin: 0; font-size: var(--ubc-text-s); letter-spacing: normal; line-height: 1.25 }
@@ -587,7 +662,7 @@ An element sets these values for the elements inside it. Read them, and do not s
     line-height: 1.2;
   }
   @media print { ubc-app:not(:defined)::before { border-block-end: 1px solid var(--ubc-color-line); background: none; box-shadow: none; color: var(--ubc-color-text) } }
-  ubc-app:not(:defined) > a[slot="nav"] { margin-inline-end: var(--ubc-space-4) }
+  ubc-app:not(:defined) > :is(a[slot="nav"], [slot="bar"]) { margin-inline-end: var(--ubc-space-4) }
   ubc-app:not(:defined) > [slot="nav"] + :not([slot]) { margin-block-start: var(--ubc-space-4) }
   ubc-app:not(:defined) > :is([slot="nav"]:not(a), [slot="aside"]) { margin-block-start: var(--ubc-space-4) }
   ubc-app:not(:defined) > :not([slot="footer"]) + [slot="footer"] { margin-block-start: var(--ubc-space-5) }
@@ -988,6 +1063,110 @@ An element sets these values for the elements inside it. Read them, and do not s
     ubc-choice[kind="rating"] label > input:checked::before { content: "" !important; background: HighlightText }
   }
 
+  /* ubc-upload: the input, the list of the app and its Remove buttons, before the script comes and without it. The name of a
+     file is only words in its line, so the line has the weight of the name. */
+  ubc-upload { display: block; container: ubc-upload / inline-size; contain-intrinsic-inline-size: 30rem; min-inline-size: 0; max-inline-size: var(--ubc-upload-width, 46rem); margin-block-end: var(--ubc-space-4) }
+  ubc-upload[layout="sheets"] { max-inline-size: none }
+  :is(ubc-choice, ubc-writing) + ubc-upload { margin-block-start: var(--ubc-space-5) }
+  ubc-upload label > small { display: block; color: var(--ubc-color-muted); font-size: var(--ubc-text-s); font-weight: 400 }
+  ubc-upload input[type="file"] { margin-block: 0.75rem 0 }
+  ubc-upload ul { margin: var(--ubc-space-3) 0 0; padding: 0; border-block-start: 1px solid var(--ubc-upload-line, var(--ubc-color-line)); list-style: none }
+  ubc-upload > ul:first-child { margin-block-start: 0 }
+  ubc-upload li {
+    display: flex;
+    align-items: center;
+    column-gap: var(--ubc-space-3);
+    min-block-size: calc(1.25rem + 2lh + 1px); /* the script shows the state below the name */
+    padding-block: 0.625rem;
+    border-block-end: 1px solid var(--ubc-upload-line, var(--ubc-color-line));
+    font-weight: var(--ubc-upload-name-weight, 650);
+  }
+  ubc-upload li > small { flex: none; max-inline-size: 40%; color: var(--ubc-color-muted); font-size: var(--ubc-text-s); font-weight: 400 }
+  ubc-upload li > button {
+    flex: none;
+    min-block-size: 2.75rem;
+    margin-inline-start: auto;
+    padding: 0.25rem 0.5rem;
+    border: 0;
+    background: none;
+    color: var(--ubc-color-action);
+    font-weight: 650;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  ubc-upload li > button:hover { text-decoration-thickness: 2px }
+  /* With no file yet, the script says so in a line below its button. This keeps the room of that line. */
+  ubc-upload:not(:defined, :has(li), :has(> div)) { padding-block-end: calc(0.75rem + 1.5 * var(--ubc-text-m)) }
+  /* A place for each file: a <div> with a label, an input and a list. Without an input it has a heading and a list. */
+  ubc-upload > div > :first-child { margin-block-start: 0 }
+  ubc-upload:not(:defined) > div { padding-block: 1.125rem; border-block-start: 2px solid var(--ubc-color-text) }
+  ubc-upload:not(:defined) > div:last-child { border-block-end: 2px solid var(--ubc-color-text) }
+  @container ubc-upload (width < 30rem) {
+    /* The size goes below the name, so a long name has more room. */
+    ubc-upload li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center }
+    ubc-upload li > small { grid-column: 1; max-inline-size: none }
+    ubc-upload li > button { grid-area: 1 / 2 / span 2 }
+  }
+  @container ubc-upload (width >= 40rem) {
+    ubc-upload:not(:defined) > div { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); column-gap: 2rem }
+    ubc-upload:not(:defined) > div > label { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; grid-template-rows: auto 1fr }
+    ubc-upload:not(:defined) > div > label > small { grid-column: 1 }
+    ubc-upload:not(:defined) > div > label > input { grid-area: 1 / 2 / span 2; margin-block-start: 0 }
+    ubc-upload:not(:defined) > div > ul { grid-column: 2 }
+  }
+  @media (width < 30rem) { form:has(ubc-upload) > button { inline-size: 100%; min-block-size: 3.5rem } }
+
+  /* A band: a part of the content with data-ubc-band. Its colour goes to both edges of the page, and its words stay in the
+     column. With data-ubc-band="wide", its content uses the full width too. Beside an aside it stays inside the content. */
+  :where(ubc-app, body) [data-ubc-band] { /* its values are in the reference of ubc-app */
+    max-inline-size: none;
+    margin-block: 0 var(--ubc-space-5);
+    padding: var(--ubc-band-padding, 2.5rem) 1.25rem;
+    background: var(--ubc-band-background, var(--ubc-color-surface));
+    color: var(--ubc-band-text, var(--ubc-color-text));
+  }
+  :where(ubc-app, body) [data-ubc-band="wide"] { padding-inline: var(--ubc-band-inset, 1.25rem) }
+  :where([data-ubc-band]) > :first-child { margin-block-start: 0 }
+  :where([data-ubc-band]) > :last-child { margin-block-end: 0 }
+
+  :where(ubc-app, body, ubc-app > main, body > main) > [data-ubc-band] { margin-block-end: 0 }
+  /* The first band touches the header, and the last one touches the footer. There is space between a band and any other part, but
+     not between two bands. The page can have its own main. */
+  :where(ubc-app:defined:not(:has(> [slot="aside"])), ubc-app:defined:not(:has(> [slot="aside"])) > main) > [data-ubc-band] { margin-block: calc(-1 * var(--ubc-space-5)) calc(-1 * var(--ubc-space-6)) }
+  :where(:not([slot], [hidden], script, style, link, noscript, template, dialog)) ~ [data-ubc-band], :where(:where(:not([slot], [hidden], script, style, link, noscript, template, dialog)) ~ main) > [data-ubc-band] { margin-block-start: var(--ubc-space-5) }
+  [data-ubc-band]:has(~ :where(:not([slot], [hidden], script, style, link, noscript, template, dialog))), :where(main:has(~ :where(:not([slot], [hidden], script, style, link, noscript, template, dialog)))) > [data-ubc-band] { margin-block-end: var(--ubc-space-5) }
+  /* Two bands touch, also with one or two hidden parts between them. A hidden band is nobody's neighbour. */
+  :is([data-ubc-band]:not([hidden]), [data-ubc-band]:not([hidden]) + [hidden], [data-ubc-band]:not([hidden]) + [hidden] + [hidden]) + [data-ubc-band] { margin-block-start: 0 }
+  [data-ubc-band]:has(+ [data-ubc-band]:not([hidden]), + [hidden] + [data-ubc-band]:not([hidden]), + [hidden] + [hidden] + [data-ubc-band]:not([hidden])) { margin-block-end: 0 }
+
+  @media not print {
+    /* 100% is the width of the column, in the middle of the room that ubc-app measures. The side margins make the band as wide as
+       the room, so they are important: an app that writes "margin: 2rem 0" moves the band only up and down. */
+    :is(ubc-app:defined:not(:has(> [slot="aside"])), ubc-app:defined:not(:has(> [slot="aside"])) > main) > [data-ubc-band] { margin-inline: calc((100% - var(--ubc-band-room, 100%)) / 2) !important }
+    :is(ubc-app:defined:not(:has(> [slot="aside"])), ubc-app:defined:not(:has(> [slot="aside"])) > main) > [data-ubc-band]:not([data-ubc-band="wide"]) { padding-inline: calc((var(--ubc-band-room, 100%) - 100%) / 2) }
+    /* Beside a column of links, the content starts at the start of the room. The first length is the padding there. */
+    :is(ubc-app:defined:not(:has(> [slot="aside"])):state(column), ubc-app:defined:not(:has(> [slot="aside"])):state(column) > main) > [data-ubc-band] { margin-inline: calc(-1 * clamp(1.25rem, 0.04 * var(--ubc-band-room, 100%), 3rem)) calc(100% + clamp(1.25rem, 0.04 * var(--ubc-band-room, 100%), 3rem) - var(--ubc-band-room, 100%)) !important }
+    :is(ubc-app:defined:not(:has(> [slot="aside"])):state(column), ubc-app:defined:not(:has(> [slot="aside"])):state(column) > main) > [data-ubc-band]:not([data-ubc-band="wide"]) { padding-inline: clamp(1.25rem, 0.04 * var(--ubc-band-room, 100%), 3rem) calc(var(--ubc-band-room, 100%) - 100% - clamp(1.25rem, 0.04 * var(--ubc-band-room, 100%), 3rem)) }
+    /* Nobody measures the room with no script or with no ubc-app. So the colour is painted past the box, which cannot make the page
+       scroll, and the content stays in the column. In another part, such as a form or a grid, a band is a plain box: that part can
+       be a row, and the colour would cover what is beside the band. */
+    :where(ubc-app:not(:defined), body, ubc-app:not(:defined) > main, body > main) > [data-ubc-band] {
+      padding-inline: 0;
+      border-image: conic-gradient(var(--ubc-band-background, var(--ubc-color-surface)) 0 0) fill 0 / 0 / 0 100vmax;
+    }
+  }
+  /* Paper leaves out the background, and white words would be lost. So an app cannot set these two there. */
+  @media print { [data-ubc-band] { padding-inline: 0; background: none !important; color: var(--ubc-color-text) !important } }
+  @media (forced-colors: active) { [data-ubc-band] { border-image: none } }
+
+  /* The words of a band. Our elements and a table have colours for the page, so the colour of the page is behind them. The second
+     list has the parts that keep their own links and focus ring. A new element belongs in both. */
+  [data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-writing, ubc-message, ubc-upload, table, .table-scroll) { border-radius: var(--ubc-radius); outline-color: var(--ubc-color-focus); background: var(--ubc-color-page); box-shadow: 0 0 0 0.5rem var(--ubc-color-page); color: var(--ubc-color-text) }
+  [data-ubc-band] :not(:where([data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-writing, ubc-message, ubc-upload, table, .table-scroll, dialog, [data-ubc-brand]) *)) {
+    outline-color: var(--ubc-band-text, var(--ubc-color-text));
+    &:is(a, .quiet) { border-color: currentColor; color: inherit }
+  }
+
   /* The week that a page shows, with a link to each side: <nav class="week-links"><a>Earlier</a> <strong>11 to 15 January</strong> <a>Later</a></nav> */
   .week-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--ubc-space-3); margin-block: 0 1.25rem; padding-block: 0.25rem; border-block: 1px solid var(--ubc-color-line) }
   .week-links > a { display: inline-flex; align-items: center; min-inline-size: 2.75rem; min-block-size: 2.75rem }
@@ -1203,56 +1382,4 @@ An element sets these values for the elements inside it. Read them, and do not s
     ubc-choice[layout="sheet"]:not([kind="rating"]) fieldset fieldset > label:has(> input:checked):not(:has(> .ubc-why))::after { border-width: 4px }
     ubc-choice:is([layout="tiles"], [layout="days"], [layout="sheet"]):not([kind="rating"]) fieldset fieldset > label:has(> input:checked):has(> .ubc-why)::after { border-style: dashed }
   }
-
-  /* ubc-upload: the input, the list of the app and its Remove buttons, before the script comes and without it. The name of a
-     file is only words in its line, so the line has the weight of the name. */
-  ubc-upload { display: block; container: ubc-upload / inline-size; contain-intrinsic-inline-size: 30rem; min-inline-size: 0; max-inline-size: var(--ubc-upload-width, 46rem); margin-block-end: var(--ubc-space-4) }
-  ubc-upload[layout="sheets"] { max-inline-size: none }
-  :is(ubc-choice, ubc-writing) + ubc-upload { margin-block-start: var(--ubc-space-5) }
-  ubc-upload label > small { display: block; color: var(--ubc-color-muted); font-size: var(--ubc-text-s); font-weight: 400 }
-  ubc-upload input[type="file"] { margin-block: 0.75rem 0 }
-  ubc-upload ul { margin: var(--ubc-space-3) 0 0; padding: 0; border-block-start: 1px solid var(--ubc-upload-line, var(--ubc-color-line)); list-style: none }
-  ubc-upload > ul:first-child { margin-block-start: 0 }
-  ubc-upload li {
-    display: flex;
-    align-items: center;
-    column-gap: var(--ubc-space-3);
-    min-block-size: 4rem;
-    padding-block: 0.625rem;
-    border-block-end: 1px solid var(--ubc-upload-line, var(--ubc-color-line));
-    font-weight: var(--ubc-upload-name-weight, 650);
-  }
-  ubc-upload li > small { flex: none; max-inline-size: 40%; color: var(--ubc-color-muted); font-size: var(--ubc-text-s); font-weight: 400 }
-  ubc-upload li > button {
-    flex: none;
-    min-block-size: 2.75rem;
-    margin-inline-start: auto;
-    padding: 0.25rem 0.5rem;
-    border: 0;
-    background: none;
-    color: var(--ubc-color-action);
-    font-weight: 650;
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
-  }
-  ubc-upload li > button:hover { text-decoration-thickness: 2px }
-  /* With no file yet, the script says so in a line below its button. This keeps the room of that line. */
-  ubc-upload:not(:defined, :has(li), :has(> div)) { padding-block-end: calc(0.75rem + 1.5 * var(--ubc-text-m)) }
-  /* A place for each file: a <div> with a label, an input and a list. */
-  ubc-upload:not(:defined) > div { padding-block: 1.125rem; border-block-start: 2px solid var(--ubc-color-text) }
-  ubc-upload:not(:defined) > div:last-child { border-block-end: 2px solid var(--ubc-color-text) }
-  @container ubc-upload (width < 30rem) {
-    /* The size goes below the name, so a long name has more room. */
-    ubc-upload li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center }
-    ubc-upload li > small { grid-column: 1; max-inline-size: none }
-    ubc-upload li > button { grid-area: 1 / 2 / span 2 }
-  }
-  @container ubc-upload (width >= 40rem) {
-    ubc-upload:not(:defined) > div { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); column-gap: 2rem }
-    ubc-upload:not(:defined) > div > label { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; grid-template-rows: auto 1fr }
-    ubc-upload:not(:defined) > div > label > small { grid-column: 1 }
-    ubc-upload:not(:defined) > div > label > input { grid-area: 1 / 2 / span 2; margin-block-start: 0 }
-    ubc-upload:not(:defined) > div > ul { grid-column: 2 }
-  }
-  @media (width < 30rem) { form:has(ubc-upload) > button { inline-size: 100%; min-block-size: 3.5rem } }
 }

@@ -8,6 +8,8 @@ export type Press = {
   button?: Button | null
   /** Where the focus was at the last press. It is undefined when the element tries by itself. */
   from?: Element | null | undefined
+  /** The last step: the submit that went on, or the move to `next`. */
+  last?: { defaultPrevented?: boolean }
 }
 const presses = new WeakMap<Element, Press>()
 

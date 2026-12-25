@@ -128,15 +128,17 @@ test('without the script a place has its words beside its input when there is ro
 })
 
 test('in forced colours the focus is visible on Remove, and nothing is in the console', async ({ page }) => {
-  const said = listen(page)
   await page.emulateMedia({ forcedColors: 'active' })
-  await visit(page, example('stored'))
-  await page.locator('ubc-upload input').focus()
-  await page.keyboard.press('Tab')
-  const remove = page.getByRole('button', { name: 'Remove' }).first()
-  await expect(remove).toBeFocused()
-  expect(await remove.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid')
-  expect(said).toEqual([])
+  for (const script of [false, true]) {
+    const said = listen(page)
+    await visit(page, example('stored'), 1440, 900, script)
+    await (script ? page.getByRole('button', { name: 'Choose' }) : page.locator('ubc-upload input')).focus()
+    await page.keyboard.press('Tab')
+    const remove = page.getByRole('button', { name: 'Remove' }).first()
+    await expect(remove).toBeFocused()
+    expect(await remove.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid')
+    if (script) expect(said).toEqual([]) // without it, the browser says that the script is blocked
+  }
 })
 
 test('the room before the script is the room of the button, within 2 px', async ({ page }) => {

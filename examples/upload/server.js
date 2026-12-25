@@ -14,11 +14,12 @@ const ui = new Map(readdirSync(assetsDir).filter((name) => extname(name) in kind
 
 const server = createServer((request, response) => {
   // The browser loads files from this app only, runs no script that is written in the HTML, and sends to this app only.
-  response.setHeader('content-security-policy', "default-src 'self'; form-action 'self'")
+  // No page of another address can show this one in a frame. If your app opens inside Canvas, add its address to frame-ancestors.
+  response.setHeader('content-security-policy', "default-src 'self'; form-action 'self'; frame-ancestors 'self'; base-uri 'none'")
   const path = request.url.split('?')[0]
   if (ui.has(path)) return response.writeHead(200, { 'content-type': `${kinds[extname(path)]}; charset=utf-8` }).end(ui.get(path))
 
-  // Put the sign-in of your app here. This stand-in gives each browser a random name, and proves nothing.
+  // Put the sign-in of your app here, and check that the person is in this class. This stand-in believes any name, and proves nothing.
   // Only a page makes a new person. A post with no person is refused, so no file goes to the wrong one.
   let person = /(?:^|; )person=([\w-]+)/.exec(request.headers.cookie ?? '')?.[1]
   if (!person && request.method === 'GET') {
@@ -32,7 +33,7 @@ const server = createServer((request, response) => {
 server.requestTimeout = 30 * 60_000
 server.setTimeout(2 * 60_000)
 
-// Files can arrive from a person who never presses the last button. Remove them after a day.
+// Files can arrive from a person who never presses the last button. Remove them after a day, as the page says.
 setInterval(() => files.clear(new Date(Date.now() - day)), 60 * 60_000).unref()
 
 server.listen(process.env.PORT ?? 3000, () => console.log(`http://localhost:${server.address().port}/week-3`))

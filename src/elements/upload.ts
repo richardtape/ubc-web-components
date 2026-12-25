@@ -1,13 +1,13 @@
-import { UbcElement, arrange, drawEach, setText, type Setting } from '../base.ts'
-import { makeVoice } from '../announce.ts'
+import { UbcElement, arrange, childrenFor, drawEach, setText, type Setting } from '../base.ts'
+import { makeVoice, type Voice } from '../announce.ts'
 import { cleanPhoto } from '../clean-photo.ts'
 import { plain, setWords, type Theirs, type Words } from '../language.ts'
 import { isOurs, makeId, removeFile, sendFile } from '../send-file.ts'
 import { changePost, pressOf, runAll, submitAgain, type Press } from '../upload-form.ts'
-import { everyLook, list } from '../upload-looks.ts'
-import { canLeave, isAllStored, isKept, isReplaced, limitRows, megabyte, nextStep, settle, sizeOf, takes, waits, type Answer, type Place, type Row } from '../upload-rows.ts'
+import { everyLook, line, list, places, sheets } from '../upload-looks.ts'
+import { canLeave, endOf, isAllStored, isInSight, isKept, isReplaced, limitRows, megabyte, nextStep, settle, sizeOf, takes, totalOf, waits, type Answer, type Place, type Row } from '../upload-rows.ts'
 
-/** Our words. A second one is for one file, or for a limit of one. A name in `{}` is filled in. */
+/** Our words. A second one is for one file, for a limit of one, or for a place. A name in `{}` is filled in. */
 const defaults = {
   choose: ['Choose files', 'Choose a file'],
   more: ['Choose more files', 'Choose another file'],
@@ -18,7 +18,7 @@ const defaults = {
   stored: 'Stored',
   notStored: 'Not stored.',
   tooLarge: 'This file is too large. It can have at most {max} MB.',
-  wrongKind: 'This page does not take this kind of file.',
+  wrongKind: ['This page does not take this kind of file.', 'This place does not take this kind of file.'],
   empty: 'This file is empty.',
   folder: 'This is a folder. Choose the files in it.',
   tooMany: ['You can add at most {max} files. Remove one first.', 'You can add only one file here.'],
@@ -26,22 +26,42 @@ const defaults = {
   server: 'We could not store this file. You may need to sign in again, in a new tab. Then try again.',
   large: 'This file is too large.',
   notRemoved: 'Not removed. Try again.',
-  mayStay: 'We could not reach the server. It may have this file. To take it off this list, choose Remove again.',
+  mayStay: 'The server did not confirm this. It may have this file. To take it off this list, choose Remove again.',
   detailsKept: 'Hidden details were not removed.',
   keepOpen: 'Keep this page open until your files are stored.',
   none: 'No file chosen yet.',
+  nothing: 'Nothing yet.',
+  missed: 'Nothing was added. Drop each file on its own place.',
   full: '{count} of {max} files stored. To add another, remove one first.',
   missing: 'Choose a file first.',
   start: ['Sending {count} files.', 'Sending 1 file.'],
   progress: '{stored} of {count} stored.',
   allStored: ['{count} files stored', '1 file stored'],
+  // The layouts "sheets" and "line".
+  drop: ['Drop your files here', 'Drop your file here'],
+  photos: ['Photos or files', 'A photo or a file'],
+  orChoose: ['Or choose files', 'Or choose a file'],
+  add: 'Add',
+  files: ['{count} files', '1 file'],
+  sendingFile: 'Sending {name}, {percent}%',
+  stopped: 'Sending has stopped.',
 } as const
 export type WordName = keyof typeof defaults
 export type UploadWords = Partial<Record<WordName, string>>
 
 type Chosen = { name: string; file: File | null; isFolder?: boolean }
-type Parts = { all: HTMLElement; choose: HTMLButtonElement; words: HTMLElement; what: HTMLElement; error: HTMLElement; list: HTMLUListElement }
-type Line = HTMLLIElement & { parts: { name: HTMLElement; state: HTMLElement; why: HTMLElement; note: HTMLElement; size: HTMLElement; again: Named; remove: Named; bar: HTMLProgressElement } }
+type Layout = 'list' | 'sheets' | 'line' | 'places'
+type Parts = { all: HTMLElement; slot: HTMLSlotElement; choose: HTMLButtonElement; words: HTMLElement; what: HTMLElement; error: HTMLElement; list: HTMLUListElement
+  /** What the layout puts in order: the button, the files, and the parts below. */
+  box: HTMLElement
+  /** `sheets` and `places`, with no file yet. */
+  none: HTMLElement
+  /** `line`: how many are stored, and what is sent now. Then a bar for each file, the files with a problem, and all others. */
+  summary: HTMLElement; count: HTMLElement; now: HTMLElement; bars: HTMLElement; trouble: HTMLUListElement; more: HTMLDetailsElement; files: HTMLElement
+  /** The person opened or closed the list, so it stays as it is. */
+  isTheirs: boolean
+}
+type Line = HTMLLIElement & { parts: { name: HTMLElement; state: HTMLElement; why: HTMLElement; note: HTMLElement; size: HTMLElement; again: Named; remove: Named; bar: HTMLProgressElement; end: HTMLElement; fill: HTMLElement } }
 type Named = { button: HTMLButtonElement; words: HTMLElement; file: HTMLElement }
 
 /** The words of a part, without the parts in it that are something else. */
@@ -103,7 +123,14 @@ function takeRequired(input: HTMLInputElement): void {
   })
 }
 
-const isSeen = (part: Element | null | undefined): part is HTMLElement => Boolean(part?.getClientRects().length)
+const fileInput = 'input[type="file"]'
+
+/** Parts in a closed `<details>` have a place too, but nobody sees them, and they cannot have the focus. */
+const isSeen = (part: Element | null | undefined): part is HTMLElement =>
+  Boolean(part?.getClientRects().length) && !part!.matches('details:not([open]) > ul, details:not([open]) > ul *')
+
+/** A person drops files with a mouse. With a finger, there is nothing to drop. */
+const canDrop = matchMedia('(hover: hover) and (pointer: fine)')
 
 let lines = 0
 
@@ -113,8 +140,8 @@ let lines = 0
  * Put a label with its `<input type="file">` in it, and a `<ul>` of the files that the server has. Both work without the script.
  * The element shows one list, of the stored files and the new ones.
  *
- * **How it sends.** A press of the form's button sends each file in a post of its own, one after another: the other fields of
- * the form, then `upload-id`, then the file. Only status 201 means stored. When all files are stored, the page goes to `next`.
+ * **How it sends.** A press of the form's button sends the files one after another, each in a post of its own. A post has the
+ * other fields of the form, then `upload-id`, then the file. Only status 201 means stored. When all files are stored, the page goes to `next`.
  * The form itself is not posted, and a `submit` listener of the app hears nothing. A `formnovalidate` button posts the form as usual.
  *
  * **In a larger form**, with `to`, only the hidden fields go with each file. When all files are stored, the form is submitted once,
@@ -123,8 +150,11 @@ let lines = 0
  *
  * **The app's list.** Each `<li>` has the id of its file in `data-file`: that is the `upload-id` it came with. The list can
  * change at any time. A file in it is stored. *Remove* posts `remove` with the id, and only status 204 means removed.
+ *
+ * **Places.** For a report, photos and data, write one `<div>` for each, with its own label, input and list. Each file goes
+ * with the name of its input. `data-max-files` on an input is its limit, and `max-files` is the limit of all together.
  * @element ubc-upload
- * @attr {string} layout - The look. The default is "list".
+ * @attr {string} layout - The look: "list", "sheets", "line" or "places". The default is "list".
  * @attr {number} max-files - The most files, with the stored ones. With a limit of one, a new file replaces the old one.
  * @attr {number} max-mb - The largest size of one file. 1 MB is 1,024 × 1,024 bytes.
  * @attr {string} next - Where the page goes when all files are stored. The default is this page again.
@@ -135,6 +165,8 @@ let lines = 0
  * @fires {CustomEvent<{ stored: number }>} ubc-uploaded - All files are stored. `preventDefault()` stops the last step: the move to `next`, or the larger form.
  * @slot - The label with its input, and the list of stored files.
  * @csspart place - An input with its files.
+ * @csspart drop - The box with the button and the files. It has an edge in the layouts "sheets" and "line".
+ * @csspart summary - How many files are stored, in the layout "line".
  * @csspart choose - The button that opens the input.
  * @csspart list - The files.
  * @csspart file - One file.
@@ -147,7 +179,7 @@ export class UbcUpload extends UbcElement {
   static tag = 'ubc-upload'
   static observedAttributes = ['layout', 'max-files', 'max-mb', 'next', 'to', 'at-once', 'clean-photos']
   static switches = ['at-once', 'clean-photos']
-  static styles = everyLook + list
+  static styles = everyLook + list + sheets + line + places // `places` changes the lines of `list`, so it is last
   // The settings, as properties. `define` makes them from the attributes.
   declare layout: Setting
   declare maxFiles: Setting<number>
@@ -158,8 +190,10 @@ export class UbcUpload extends UbcElement {
   declare cleanPhotos: boolean | null | undefined
 
   #words: UploadWords = {}
-  #states = this.attachInternals().states as CustomStateSet | undefined // Safari before 17.4 has none
   #places: Place[] = []
+  #layout: Layout = 'list'
+  /** The last files were dropped where no place takes them. */
+  #isMissed = false
   /** The stored files of the app, then the others in the order that they came. */
   #rows: Row[] = []
   /** The ids that were in the app's list the last time. */
@@ -186,6 +220,8 @@ export class UbcUpload extends UbcElement {
   #isBack = false
 
   #all = make('div')
+  /** What the app wrote outside its places. */
+  #rest = make('slot')
   #parts = new Map<Place, Parts>()
   #summary = make('p', 'summary')
   /** At most one line in 10 s while files are sent, what is new, and what is wrong. */
@@ -211,10 +247,22 @@ export class UbcUpload extends UbcElement {
       if (isFiles) event.preventDefault()
       return isFiles
     }
-    this.addEventListener('dragover', holdsFiles)
+    this.addEventListener('dragover', (event) => {
+      if (!holdsFiles(event)) return
+      const place = this.#placeAt(event)
+      this.#showOver(place && !this.#isFull(place) ? place : undefined)
+    })
+    this.addEventListener('dragleave', ({ relatedTarget }) => { if (!this.contains(relatedTarget as Node | null)) this.#showOver() })
     this.addEventListener('drop', (event) => {
-      const place = holdsFiles(event) && this.#places.find(({ input }) => input.isConnected && !input.matches(':disabled'))
-      if (!place) return
+      if (!holdsFiles(event)) return
+      this.#showOver()
+      const place = this.#placeAt(event)
+      if (!place) {
+        if (!this.#openPlaces.length) return
+        this.#isMissed = true
+        this.#sayWrong([this.#word('missed'), ' '])
+        return this.#drawSummary()
+      }
       this.#add(place, [...event.dataTransfer!.items].filter(({ kind }) => kind === 'file').map((item) => {
         const file = item.getAsFile()
         const entry = item.webkitGetAsEntry()
@@ -226,7 +274,7 @@ export class UbcUpload extends UbcElement {
       this.changed()
     }).observe(this, {
       subtree: true, childList: true, characterData: true,
-      attributeFilter: ['data-file', 'data-max-files', 'accept', 'multiple', 'required', 'disabled', 'name', 'formaction', 'type'],
+      attributeFilter: ['data-file', 'data-max-files', 'accept', 'multiple', 'required', 'disabled', 'name', 'formaction', 'type', 'hidden', 'slot'],
     })
   }
 
@@ -248,6 +296,7 @@ export class UbcUpload extends UbcElement {
     first?.[how]('formdata', this.#onFormData as EventListener, true)
     first?.[how]('reset', this.#onReset, true)
     window[how]('online', this.#onOnline)
+    window[how]('pageshow', this.#onReturn as EventListener)
   }
 
   /**
@@ -262,7 +311,7 @@ export class UbcUpload extends UbcElement {
   #leave(): void {
     this.#now?.stop.abort()
     for (const row of this.#rows) {
-      row.asked = false
+      row.asked = row.retried = false
       if (row.state === 'sending') Object.assign(row, { state: 'ready', percent: 0 })
     }
     this.#press.isOn = this.#mayTryAlone = this.#isHeld = this.#isBack = false
@@ -290,7 +339,7 @@ export class UbcUpload extends UbcElement {
     const to = this.#address
     if (this.hasAttribute('to') || this.#form) {
       if (!isOurs(to)) this.warn(`sends files only to this site, so it sends nothing to "${to}".`)
-    } else if (this.querySelector('input[type="file"]')) this.warn('is not in a form, so nothing sends the files. Put it in a <form>.')
+    } else if (this.querySelector(fileInput)) this.warn('is not in a form, so nothing sends the files. Put it in a <form>.')
     if (this.#isPart && !this.hasAttribute('to')) this.warn('has no to, and another one in its form has. Write to="…" on each.')
     this.#limit('max-mb') // it warns before a person chooses a file
     const next = this.getAttribute('next')
@@ -308,10 +357,10 @@ export class UbcUpload extends UbcElement {
   }
 
   /** What is wrong with a file, without *Not stored*. */
-  #why({ why, said, place }: Row): Words {
+  #why({ why, said, place, limit = place.max }: Row): Words {
     if (said) return [{ theirs: said }]
     if (!why) return []
-    return [this.#word(why, { max: why === 'tooLarge' ? this.#limit('max-mb') : place.max }, place.max === 1)]
+    return [this.#word(why, { max: why === 'tooLarge' ? this.#limit('max-mb') : limit }, why === 'wrongKind' ? this.#isPlaces : limit === 1)]
   }
 
   #state({ state, percent }: Row): Words {
@@ -321,8 +370,8 @@ export class UbcUpload extends UbcElement {
   // ---- What the page says: places, limits and stored files ----
 
   /** A limit, or no limit. */
-  #limit(name: 'max-files' | 'max-mb'): number {
-    const text = this.getAttribute(name)
+  #limit(name: 'max-files' | 'max-mb' | 'data-max-files', from: Element = this): number {
+    const text = from.getAttribute(name)
     if (text === null) return Infinity
     const limit = Number(text)
     if (limit > 0 && (name === 'max-mb' || Number.isInteger(limit))) return limit
@@ -336,32 +385,48 @@ export class UbcUpload extends UbcElement {
   get #address(): string { return this.getAttribute('to') ?? (this.#form?.getAttribute('action') || document.URL) }
 
   #findPlaces(): Place[] {
-    const inputs = [...this.querySelectorAll<HTMLInputElement>('input[type="file"]')]
-    if (!inputs.length) {
-      const [old] = this.#places
-      const input = old && !old.input.isConnected && !old.max ? old.input : document.createElement('input')
-      return [Object.assign(old?.input === input ? old : { input, label: this }, { list: this.querySelector('ul'), max: 0 })]
-    }
-    const most = this.#limit('max-files')
+    const inputs = [...this.querySelectorAll<HTMLInputElement>(fileInput)]
+    const holds = (holder: Element) => inputs.filter((input) => holder.contains(input))
+    const children = [...this.children] as HTMLElement[]
+    const divs = children.filter((child) => child.matches('div') && child.querySelector(`ul, ${fileInput}`)).length
+    const layout = this.getAttribute('layout')
+    const isMany = inputs.length > 1 || divs > (layout === 'places' ? 0 : 1)
+    const layouts = ['list', 'sheets', 'line', 'places']
+    this.#layout = isMany ? 'places' : layouts.includes(layout ?? '') ? layout as Layout : 'list'
+    if (layout && !layouts.includes(layout)) this.warn(`has no layout "${layout}". It has: ${layouts.join(', ')}.`)
+    else if (isMany && layout && layout !== 'places') this.warn(`has layout="${layout}" and more than one place, so it shows places. Write layout="places".`)
+    // A <div> with no input is a place too: one that is closed, or handed in.
+    const holders = isMany ? children.filter((child) => child.matches('div') || holds(child).length) : [this]
     // An app that draws again can make a new input. Then the files stay in the place of the old one.
     const free = this.#places.filter(({ input }) => !inputs.includes(input))
-    return inputs.map((input) => {
-      if (inputs.length === 1 && most < Infinity && input.multiple !== most > 1) {
-        input.multiple = most > 1
-        this.warn(`has max-files="${most}", so it ${most > 1 ? 'added multiple to' : 'took multiple away from'} its input. Write that in the HTML too: without the script, only the input counts.`)
-      }
-      if (!input.name) this.warn('has an input with no name, so the form does not post its files. Write name="file".')
-      takeRequired(input)
-      input.hidden = true
-      input.autocomplete = 'off' // the back button would put files in that we do not show, or that are gone
-      const label = input.labels?.[0]
-      if (!label) this.warn('has an input with no label. Put the input in a <label>.')
-      const at = free.findIndex((place) => place.input.name === input.name)
-      const place = this.#places.find((each) => each.input === input) ?? free.splice(at, at < 0 ? 0 : 1)[0]
-      const holder = inputs.length === 1 ? this : [...this.children].find((child) => child.contains(input))!
-      const now = { input, label: label ?? this, list: holder.querySelector('ul'), max: input.multiple ? most : 1 }
-      return place ? Object.assign(place, now) : now
+    return holders.flatMap((holder) => {
+      const list = holder.querySelector('ul')
+      if (list && !list.hidden) list.hidden = true // its files are in the list here
+      const own = holds(holder)
+      if (own.length) return own.map((input) => this.#findPlace(input, holder, list, free))
+      const old = free.find((place) => !place.max && (place.holder === holder || !place.holder.isConnected))
+      return [Object.assign(old ?? { input: make('input'), max: 0 }, { label: holder, list, holder })]
     })
+  }
+
+  #findPlace(input: HTMLInputElement, holder: HTMLElement, list: HTMLUListElement | null, free: Place[]): Place {
+    const name = holder === this && !input.hasAttribute('data-max-files') ? 'max-files' : 'data-max-files'
+    const most = this.#limit(name, name === 'max-files' ? this : input)
+    if (most < Infinity && input.multiple !== most > 1) {
+      input.multiple = most > 1
+      this.warn(`has ${name}="${most}", so it ${most > 1 ? 'added multiple to' : 'took multiple away from'} its input. Write that in the HTML too: without the script, only the input counts.`)
+    }
+    if (!input.name) this.warn('has an input with no name, so the form does not post its files. Write name="file".')
+    takeRequired(input)
+    if (!input.hidden) input.hidden = true
+    input.autocomplete = 'off' // the back button would put files in that we do not show, or that are gone
+    const label = input.labels?.[0]
+    if (!label) this.warn('has an input with no label. Put the input in a <label>.')
+    if (holder !== this && ((label && !holder.contains(label)) || holder.querySelectorAll(fileInput).length > 1)) this.warn('has more than one input, and no <div> for each. Write one <div> for each place, with its label, its input and its list.')
+    const at = free.findIndex((place) => place.max && place.input.name === input.name)
+    const place = this.#places.find((each) => each.input === input) ?? free.splice(at, at < 0 ? 0 : 1)[0]
+    const now = { input, label: label ?? holder, list, holder, max: input.multiple ? most : 1 }
+    return place ? Object.assign(place, now) : now
   }
 
   /** Reads the places and the app's list. A file in that list is stored, whatever we thought of it. */
@@ -411,7 +476,7 @@ export class UbcUpload extends UbcElement {
         this.#start(fresh)
       })
     }
-    limitRows(this.#places, this.#rows)
+    limitRows(this.#places, this.#rows, this.#limit('max-files'))
   }
 
   #makeRow(place: Place, id = makeId()): Row {
@@ -427,10 +492,10 @@ export class UbcUpload extends UbcElement {
     if (!fresh.length) return
     // The person goes on with the list, so the page waits for a new press.
     if (!this.#isSending) this.#press.isOn = false
-    const say = (rows: Row[]): Words => rows.flatMap((row) => [{ theirs: row.name.slice(0, 80) }, ', ', ...this.#state(row), ' ', ...this.#why(row), ' '])
+    const say = (rows: Row[]): Words => rows.flatMap((row) => [{ theirs: row.name.slice(0, 80) }, ', ', ...[this.#state(row), this.#why(row)].flatMap((words) => words.length ? [...words, ' '] : [])])
     const [bad, good] = [fresh.filter(({ state }) => state === 'refused'), fresh.filter(({ state }) => state === 'ready')]
     if (bad.length) this.#sayWrong(say(bad))
-    if (good.length) this.#news.say(() => say(good))
+    if (good.length) this.#say(this.#news, () => say(good))
     this.#tell()
     this.#start(good)
   }
@@ -455,6 +520,7 @@ export class UbcUpload extends UbcElement {
     })
     if (!fresh.length) return fresh
     this.#missing.delete(place)
+    this.#isMissed = false
     if (place.max === 1) this.#replace(place, fresh.find(({ state }) => state === 'ready'))
     this.#rows.push(...fresh)
     return fresh
@@ -489,6 +555,7 @@ export class UbcUpload extends UbcElement {
     if (row.leaving) return
     if (canLeave(row)) {
       this.#drop(row)
+      if (row.tried) void this.#postRemove(row) // the second Remove waits for nothing, and the server can answer again by now
       this.#refresh()
       return this.#tell()
     }
@@ -509,7 +576,7 @@ export class UbcUpload extends UbcElement {
   async #askToRemove(row: Row, sent: Promise<void> | undefined): Promise<void> {
     await sent
     const { id } = row
-    const isRemoved = await removeFile({ to: row.from ?? this.#address, fields: this.#fields(), id, signal: new AbortController().signal })
+    const isRemoved = await this.#postRemove(row)
     row.leaving = false
     if (isRemoved) {
       this.#removed.add(id)
@@ -522,10 +589,20 @@ export class UbcUpload extends UbcElement {
     if (isRemoved) this.#tell()
   }
 
+  #postRemove({ id, from }: Row): Promise<boolean> {
+    return removeFile({ to: from ?? this.#address, fields: this.#fields(), id, signal: new AbortController().signal })
+  }
+
+  /** A voice says nothing when its words are there already, as after a second failure like the first. So it is emptied before. */
+  #say(voice: Voice, words: () => Words): void {
+    voice.region.textContent = ''
+    voice.say(words)
+  }
+
   #sayWrong(words: Words): void {
     if (!this.isConnected) return
     this.#unsaid.push(...words)
-    this.#alert.say(() => this.#unsaid.splice(0))
+    this.#say(this.#alert, () => this.#unsaid.splice(0))
   }
 
   /** Tells the app that the list is another one. */
@@ -596,15 +673,16 @@ export class UbcUpload extends UbcElement {
       pause()
     }
     if (!this.isConnected) return false
+    for (const row of this.#rows) row.retried = false
     this.#refresh()
     const isDone = isAllStored(this.#rows)
-    if (didSend && isDone && this.#rows.length) this.#news.say(() => [this.#word('allStored', { count: this.#rows.length }, this.#rows.length === 1), '.'])
+    if (didSend && isDone && this.#rows.length) this.#say(this.#news, () => [this.#word('allStored', { count: this.#rows.length }, this.#rows.length === 1), '.'])
     return isDone
   }
 
   #sayStart(): void {
     const count = this.#rows.filter((row) => row.state === 'ready' && row.asked && waits(row, this.#rows)).length
-    this.#news.say(() => [this.#word('start', { count }, count === 1)])
+    this.#say(this.#news, () => [this.#word('start', { count }, count === 1)])
     this.#progressFrom = Date.now() + 10_000
   }
 
@@ -629,7 +707,7 @@ export class UbcUpload extends UbcElement {
     if (!isStored && !row.leaving) this.#sayWrong([{ theirs: row.name.slice(0, 80) }, '. ', ...this.#state(row), ' ', ...this.#why(row), ' '])
     this.#refresh()
     if (isStored) this.#tell()
-    return goesOn
+    return goesOn || Boolean(row.leaving) // nobody hears about a file that leaves, so the next one finds out
   }
 
   async #post(row: Row, chosen: File, signal: AbortSignal): Promise<Answer> {
@@ -686,8 +764,6 @@ export class UbcUpload extends UbcElement {
   /** The uploads are a part of a larger form, and that form is posted at the end. */
   get #isPart(): boolean { return this.#group.some((each) => each.hasAttribute('to')) }
 
-  get #open(): Place[] { return this.#places.filter(({ input }) => input.isConnected && !input.matches(':disabled')) }
-
   #onSubmit = (event: SubmitEvent) => {
     this.#refresh() // the app can have changed its page in this task
     const form = this.#form
@@ -698,9 +774,10 @@ export class UbcUpload extends UbcElement {
     for (const each of all) each.#refresh()
     const press = this.#press
     const isPart = this.#isPart
-    const mustWait = isPart ? this.#findMissing().length || !all.every((each) => isAllStored(each.#rows)) : all.some((each) => each.#open.length || each.files.length)
+    const mustWait = isPart ? this.#findMissing().length || !all.every((each) => isAllStored(each.#rows)) : all.some((each) => each.#openPlaces.length || each.files.length)
     if (!mustWait) { // our own second submit comes here too
       press.isOn = false
+      press.last = event
       return
     }
     event.preventDefault()
@@ -719,6 +796,14 @@ export class UbcUpload extends UbcElement {
     changePost(event.formData, this.#places.map(({ input }) => input), this.#rows.flatMap(({ state, leaving, id }) => state === 'stored' && !leaving ? [id] : []))
   }
 
+  /** The browser kept the page, and shows it again after its form went. What was sent from here must not look handed in: only the app's list says so. */
+  #onReturn = ({ persisted }: PageTransitionEvent) => {
+    const { last } = this.#press
+    if (!persisted || !last || last.defaultPrevented) return
+    this.#rows = this.#rows.filter(({ state, id }) => state !== 'stored' || this.#listed.has(id))
+    this.#refresh()
+  }
+
   /** Takes away what is chosen. What the server has stays. */
   #onReset = (event: Event) => {
     if (event.target !== this.#form) return
@@ -734,7 +819,7 @@ export class UbcUpload extends UbcElement {
   /** The places that need a file, in all uploads of the form. A form of its own is there for its files, so an empty list is never enough. */
   #findMissing(): (readonly [UbcUpload, Place])[] {
     const all = this.#group
-    const open = all.flatMap((each) => each.#open.map((place) => [each, place] as const))
+    const open = all.flatMap((each) => each.#openPlaces.map((place) => [each, place] as const))
     const missing = open.filter(([each, place]) => required.has(place.input) && !each.#rows.some((row) => row.place === place))
     return missing.length || this.#isPart || all.some((each) => each.#rows.length) ? missing : open.slice(0, 1)
   }
@@ -749,7 +834,9 @@ export class UbcUpload extends UbcElement {
       each.#missing = new Set(missing.flatMap(([owner, place]) => owner === each ? [place] : []))
       each.#draw()
     }
-    if (movesFocus) first[0].#parts.get(first[1])!.choose.focus()
+    const choose = first[0].#parts.get(first[1])!.choose
+    if (movesFocus && this.#focused !== choose) choose.focus()
+    else this.#sayWrong([this.#word('missing'), ' ']) // a button that has the focus already is not read again
     return true
   }
 
@@ -815,6 +902,7 @@ export class UbcUpload extends UbcElement {
     press.isOn = false
     if (!mayGo) return
     if (isPart) return submitAgain(form!, press.button)
+    press.last = {}
     const next = uploads.map((each) => each.getAttribute('next')).find((each) => each !== null && isOurs(each))
     if (next != null) location.assign(new URL(next, document.baseURI))
     else location.replace(document.URL.split('#')[0]!) // a reload could post a form again
@@ -822,14 +910,35 @@ export class UbcUpload extends UbcElement {
 
   /** The focus goes to the first file that stops the last step. */
   #showProblem(): void {
-    const all = this.#group.flatMap((each) => each.#rows.map((row) => ({ each, row })))
+    // In the order that a person sees.
+    const all = this.#group.flatMap((each) => each.#places.flatMap((place) => each.#rows.flatMap((row) => row.place === place ? [{ each, row }] : [])))
     const problem = all.find(({ row: { state, note } }) => state === 'refused' || state === 'failed' || note === 'notRemoved' || note === 'mayStay') ?? all.find(({ row }) => row.state !== 'stored')
     if (!problem) return
-    const { again, remove } = problem.each.#lines.get(problem.row.id)!.parts;
+    const { each, row } = problem
+    const line = each.#lines.get(row.id)!
+    if (line.closest('details:not([open])')) { // the focus cannot go into a closed list
+      const parts = each.#parts.get(row.place)!
+      parts.more.open = parts.isTheirs = true
+    }
+    const { again, remove } = line.parts;
     (isSeen(again.button) ? again : remove).button.focus()
   }
 
   // ---- Drawing ----
+
+  get #isPlaces(): boolean { return this.#layout === 'places' }
+
+  get #openPlaces(): Place[] { return this.#places.filter(({ input }) => input.isConnected && !input.matches(':disabled')) }
+
+  /** The place that takes what is dropped here. */
+  #placeAt(event: DragEvent): Place | undefined {
+    const path = event.composedPath()
+    return this.#openPlaces.find((each) => each.holder === this || path.includes(this.#parts.get(each)!.all))
+  }
+
+  #showOver(over?: Place): void {
+    for (const [place, { box }] of this.#parts) box.classList.toggle('over', place === over)
+  }
 
   #lines = new Map<string, Line>()
 
@@ -856,62 +965,139 @@ export class UbcUpload extends UbcElement {
   #draw(): void {
     const from = this.shadowRoot.activeElement
     const line = from?.closest('li')
+    const own = from?.closest('[part="place"]')
     const after: Element[] = []
     for (let each = line; each; each = each.nextElementSibling as HTMLLIElement | null) after.push(each)
 
-    this.#states?.clear()
-    this.#states?.add('list')
+    this.#all.className = this.#layout === 'sheets' ? 'sheets' : `rows ${this.#layout}`
     for (const place of this.#parts.keys()) {
       if (this.#places.includes(place)) continue
       this.#parts.get(place)!.all.remove()
       this.#parts.delete(place)
     }
     for (const place of this.#places) this.#drawPlace(place)
-    arrange(this.#all, this.#places.map((place) => this.#parts.get(place)!.all))
+    const all: HTMLElement[] = this.#places.map((place) => this.#parts.get(place)!.all)
+    if (this.#places[0]!.holder === this) this.#rest.remove()
+    else all.unshift(this.#rest)
+    arrange(this.#all, all)
+    for (const child of this.children) {
+      const place = this.#places.find(({ holder }) => holder === child)
+      const name = place ? this.#parts.get(place)!.slot.name : ''
+      if (child.slot !== name) child.slot = name
+    }
     for (const id of this.#lines.keys()) if (!this.#rows.some((row) => row.id === id)) this.#lines.delete(id)
     this.#drawSummary()
 
+    // A part that moves loses the focus. That is so when the layout changes, or the list of "line" opens or closes.
+    if (isSeen(from) && this.shadowRoot.activeElement !== from) from.focus({ preventScroll: true })
     // The button with the focus is gone. The line itself comes next: *Remove* there would take away a file that the person wants.
-    // When the line is gone too, it is the next Remove, then the button that chooses files.
+    // In a closed list, it is the button that opens it.
+    // When the line is gone too, it is the next Remove, then the button that chooses files. The same place comes first.
     if (!from || isSeen(from)) return
-    const next = [line, ...after.map((each) => each.querySelector('.remove')), ...this.shadowRoot.querySelectorAll('[part="choose"], .remove')].find(isSeen) as HTMLElement | undefined
+    const next = [line, line?.closest('details')?.firstElementChild, ...after.map((each) => each.querySelector('.remove')), own?.querySelector('[part="choose"]'), own?.querySelector('.remove'), ...this.shadowRoot.querySelectorAll('[part="choose"], .remove, summary')].find(isSeen) as HTMLElement | undefined
     if (this.#press.from === from) this.#press.from = next
     next?.focus()
   }
 
   #makePlace(): Parts {
-    const parts: Parts = { all: make('div', '', 'place'), choose: makeButton('', () => this.#places.find((place) => this.#parts.get(place) === parts)?.input.click(), 'choose'), words: make('span'), what: make('span', 'voice'), error: make('p', 'error'), list: make('ul', '', 'list') }
-    const { all, choose, words, what, error, list } = parts
+    const parts: Parts = { all: make('div', '', 'place'), slot: make('slot'), choose: makeButton('', () => this.#places.find((place) => this.#parts.get(place) === parts)?.input.click(), 'choose'), words: make('span'), what: make('span', 'voice'), error: make('p', 'error'), list: make('ul', '', 'list'),
+      box: make('div', '', 'drop'), none: make('p', 'none'), summary: make('p', '', 'summary'), count: make('b'), now: make('span'), bars: make('div', 'bars'), trouble: make('ul', 'trouble', 'list'), more: make('details'), files: make('summary'), isTheirs: false }
+    const { all, slot, choose, words, what, error, list, box, summary, count, now, bars, trouble, more, files } = parts
     choose.append(words, ' ', what)
     error.id = `error-${++lines}`
     choose.setAttribute('aria-describedby', error.id)
-    list.role = 'list' // Safari takes the role away from a list with no marks
-    all.append(document.createElement('slot'), choose, error, list)
+    list.role = trouble.role = 'list' // Safari takes the role away from a list with no marks
+    bars.ariaHidden = 'true' // the words beside it say the same
+    summary.append(count, now)
+    more.append(files)
+    more.addEventListener('toggle', () => this.#draw())
+    files.addEventListener('click', () => { parts.isTheirs = true })
+    all.append(slot, box)
     return parts
   }
 
   #drawPlace(place: Place): void {
     let parts = this.#parts.get(place)
+    const isNew = !parts
     if (!parts) this.#parts.set(place, parts = this.#makePlace())
-    const { all, choose, words, what, error, list } = parts
+    const { all, slot, choose, words, what, error, list, box, none, trouble, more } = parts
     if (!all.isConnected) this.#all.append(all) // words look at the page for their language
+    all.hidden = place.holder !== this && place.holder.hidden // the app hides a place with its <div>
     const rows = this.#rows.filter((row) => row.place === place)
     const isOne = place.max === 1
-    choose.hidden = !place.input.isConnected || this.#isFull(place)
+    const layout = this.#layout
+    const [isLine, isPlaces] = [layout === 'line', layout === 'places']
+    const isFull = this.#isFull(place)
+    const isStored = rows.length > 0 && rows.every(({ state }) => state === 'stored')
+    slot.name = place.holder === this ? '' : error.id // any name that no other place has
+    // The list of "line" is open at the start, so that a person can check what is stored. It closes when they choose more.
+    if (isNew) more.open = isStored && (!isFull || !place.input.isConnected)
+    else if (!isStored && !parts.isTheirs) more.open = false
+    // The same parts, in the order of the layout. A line of a file is never made again.
+    if (isLine && list.parentElement !== more) {
+      if (list.contains(this.shadowRoot.activeElement)) more.open = parts.isTheirs = true
+      more.append(list)
+    }
+    const order = isLine ? [parts.summary, choose, error, parts.bars, trouble, more] : layout === 'list' ? [choose, error, list] : [none, list, choose, error]
+    arrange(box, order)
+    // In "places", a place for one file has no button when its file is stored, as in the drawing. A dropped file still replaces it.
+    choose.hidden = !place.input.isConnected || isFull || (isPlaces && isOne && rows.some(({ state }) => state === 'stored'))
     choose.disabled = place.input.matches(':disabled')
-    setWords(words, [this.#word(rows.length ? 'more' : 'choose', {}, isOne)])
+    const isForDrop = canDrop.matches && !choose.disabled
+    setWords(words, [this.#word(rows.length ? isLine && !isOne ? 'add' : 'more' : layout === 'sheets' && isForDrop ? 'orChoose' : 'choose', {}, isOne)])
+    none.hidden = rows.length > 0
+    setWords(none, [this.#word(isPlaces ? 'nothing' : isForDrop ? 'drop' : takes(place.input.accept, { name: 'a.jpg', type: 'image/jpeg' }) ? 'photos' : 'none', {}, isOne)])
+    box.hidden = !rows.length && !place.input.isConnected && !isPlaces
+    box.classList.toggle('empty', !rows.length)
+    box.classList.toggle('still', !place.input.isConnected)
     setWords(what, [{ theirs: wordsOf(place.label, 'small, input, ul') }])
     error.hidden = !this.#missing.has(place) || rows.length > 0
     setWords(error, error.hidden ? [] : [this.#word('missing')])
     list.hidden = !rows.length
-    drawEach(list, rows, ({ key }) => key, (key) => this.#makeLine(list, key), (each, row) => this.#drawLine(each, row))
+    const lines = childrenFor(list, rows, ({ key }) => key, (key) => this.#makeLine(list, key), (each, row) => this.#drawLine(each, row))
+    // A closed list hides no problem. The line of that file is outside it then, so there is one line and one Remove for each file.
+    const isOut = (_: Line, at: number) => isLine && !more.open && isInSight(rows[at]!)
+    arrange(trouble, lines.filter(isOut))
+    arrange(list, lines.filter((each, at) => !isOut(each, at)))
+    trouble.hidden = !lines.some(isOut)
+    if (isLine) this.#drawSentence(parts, rows)
+    for (const child of [...box.children]) if (!order.includes(child as HTMLElement)) child.remove()
+  }
+
+  /** The layout "line": what a person reads while the list is closed. */
+  #drawSentence({ count, now, bars, more, files }: Parts, rows: Row[]): void {
+    const all = rows.length
+    const stored = rows.filter(({ state }) => state === 'stored').length
+    const isDone = stored === all
+    const total = totalOf(rows)
+    const sending = rows.find(({ state }) => state === 'sending')
+    count.className = isDone ? 'done' : ''
+    setWords(count, !all ? [] : [isDone ? this.#word('allStored', { count: all }, all === 1) : this.#word('progress', { stored, count: all })])
+    setWords(now, !all ? [this.#word('none')] : isDone ? [total ? `, ${total}` : '']
+      : sending ? [' ', ...this.#sendingWords(sending)] : rows.some(({ state }) => state === 'failed') ? [' ', this.#word('stopped')] : [])
+    bars.hidden = isDone
+    drawEach(bars, rows, ({ key }) => key, () => Object.assign(make('progress'), { max: 100 }), (bar, { state, percent }) => {
+      bar.value = state === 'stored' ? 100 : state === 'sending' ? percent : 0
+      bar.className = state === 'refused' || state === 'failed' ? 'not' : ''
+    })
+    more.hidden = !all
+    setWords(files, [this.#word('files', { count: all }, all === 1)])
+  }
+
+  /** The name of a file is not our word, and has a direction of its own. */
+  #sendingWords({ name, percent }: Row): Words {
+    const word = this.#word('sendingFile', { percent })
+    const isOurWord = typeof word === 'string'
+    return (isOurWord ? word : word.theirs).split(/(\{name\})/).map((part) => part === '{name}' ? { theirs: name } : isOurWord ? part : { theirs: part })
   }
 
   /** The server has as many files as it takes. With a limit of one, a new file replaces the old one. */
   #isFull(place: Place): boolean {
     const stored = this.#rows.filter((row) => row.place === place && row.state === 'stored')
-    return stored.length >= place.max && (place.max > 1 || stored.every(({ canRemove }) => !canRemove))
+    return (this.#isPlaces && this.#areAllFull) || (stored.length >= place.max && (place.max > 1 || stored.every(({ canRemove }) => !canRemove)))
   }
+
+  get #areAllFull(): boolean { return this.#rows.filter(({ state }) => state === 'stored').length >= this.#limit('max-files') }
 
   #makeLine(list: HTMLUListElement, key: string): Line {
     const act = (what: (row: Row) => void) => (event: Event) => {
@@ -924,22 +1110,24 @@ export class UbcUpload extends UbcElement {
     const line = make('li', '', 'file') as Line
     line.tabIndex = -1 // for the focus, when its button is gone
     const [paper, name, state, size, acts, bar] = [make('div', 'paper'), make('span', 'name'), make('span', 'state'), make('span', 'size'), make('span', 'acts'), make('progress', '', 'bar')]
+    const [fill, end] = [make('i'), make('b')]
     paper.ariaHidden = 'true'
+    paper.append(fill, end)
     bar.max = 100
     const [words, why, note, file] = [make('b'), make('span'), make('span', 'note'), make('bdi')]
     state.id = `state-${++lines}`
     state.append(words, ' ', why, ' ', note)
     name.append(file)
-    acts.append(again.button, ' ', remove.button)
+    acts.append(again.button, remove.button)
     line.append(paper, name, ' ', state, ' ', size, ' ', acts, bar)
-    line.parts = { name: file, state: words, why, note, size, again, remove, bar }
+    line.parts = { name: file, state: words, why, note, size, again, remove, bar, end, fill }
     list.append(line) // words look at the page for their language
     this.#lines.set(key, line)
     return line
   }
 
   #drawLine(line: Line, row: Row): void {
-    const { name, state, why, note, size, again, remove, bar } = line.parts
+    const { name, state, why, note, size, again, remove, bar, end, fill } = line.parts
     const isWrong = row.state === 'refused' || row.state === 'failed'
     line.dataset.state = row.state
     setText(name, row.name)
@@ -961,6 +1149,8 @@ export class UbcUpload extends UbcElement {
     bar.hidden = row.state !== 'sending'
     bar.value = row.percent
     bar.ariaLabel = row.name
+    setText(end, endOf(row.name))
+    fill.style.blockSize = `${bar.hidden ? 0 : row.percent}%`
   }
 
   /** One line for the whole element. */
@@ -968,12 +1158,13 @@ export class UbcUpload extends UbcElement {
     const stored = this.#rows.filter(({ state }) => state === 'stored').length
     const takesFiles = this.#places.some(({ input }) => input.isConnected)
     const [first] = this.#places
-    const isFull = this.#places.length === 1 && this.#isFull(first!) && first!.max > 1 && this.#rows.some(({ canRemove }) => canRemove)
-    const words = !takesFiles || (this.#missing.size && !this.#rows.length) ? []
-      : !this.#rows.length ? [this.#word('none')]
+    const isFull = (this.#isPlaces ? this.#areAllFull : this.#isFull(first!) && first!.max > 1) && this.#rows.some(({ canRemove }) => canRemove)
+    const words: (string | Theirs)[] = !takesFiles || (this.#missing.size && !this.#rows.length) ? []
+      : !this.#rows.length ? this.#layout === 'list' ? [this.#word('none')] : []
       : this.#now ? [this.#word('keepOpen')]
-      : isFull ? [this.#word('full', { count: stored, max: first!.max })] : []
-    this.#summary.classList.toggle('full', isFull && !this.#now)
+      : isFull ? [this.#word('full', { count: stored, max: this.#isPlaces ? this.#limit('max-files') : first!.max })] : []
+    if (this.#isMissed) words.unshift(this.#word('missed'), ' ')
+    this.#summary.classList.toggle('full', this.#isMissed || (isFull && !this.#now))
     this.#summary.hidden = !plain(words)
     setWords(this.#summary, words)
   }

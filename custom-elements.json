@@ -11,7 +11,7 @@
           "customElement": true,
           "name": "UbcApp",
           "tagName": "ubc-app",
-          "description": "The frame of an app: a header, a link that skips it, links to the main pages, and the content of the page.\nWhen the links do not fit, they go behind a button with the word \"Menu\".",
+          "description": "The frame of an app: a header, a link that skips it, links to the main pages, and the content of the page.\nWhen the links do not fit, they go behind a button with the word \"Menu\".\nOn a phone, the header is one line: the name, the app's own thing and Menu. The links and the person are in the menu.",
           "attributes": [
             {
               "name": "name",
@@ -52,6 +52,30 @@
               },
               "description": "Where the links are. \"side\" puts them in a column on the left. The default is \"top\".",
               "fieldName": "layout"
+            },
+            {
+              "name": "bar-place",
+              "type": {
+                "text": "\"name\" | \"person\" | \"end\""
+              },
+              "description": "Where the app's own thing is: beside the name, before the person, or last. On a phone it is always between the name and Menu. The default is \"name\".",
+              "fieldName": "barPlace"
+            },
+            {
+              "name": "bar-look",
+              "type": {
+                "text": "\"plain\" | \"filled\" | \"block\""
+              },
+              "description": "How the app's own thing looks: words after a thin line, a rounded shape, or a block as high as the bar. The default is \"plain\".",
+              "fieldName": "barLook"
+            },
+            {
+              "name": "menu",
+              "type": {
+                "text": "\"over\" | \"push\" | \"full\""
+              },
+              "description": "How the menu opens on a phone. \"over\" opens it over the page, with the person last. \"push\" moves the page down, with the person first and the links in two columns. \"full\" fills the screen. The default is \"over\".",
+              "fieldName": "menu"
             },
             {
               "name": "aside-name",
@@ -110,6 +134,33 @@
             },
             {
               "kind": "field",
+              "name": "barPlace",
+              "attribute": "bar-place",
+              "type": {
+                "text": "\"name\" | \"person\" | \"end\" | null"
+              },
+              "description": "Where the app's own thing is: beside the name, before the person, or last. On a phone it is always between the name and Menu. The default is \"name\"."
+            },
+            {
+              "kind": "field",
+              "name": "barLook",
+              "attribute": "bar-look",
+              "type": {
+                "text": "\"plain\" | \"filled\" | \"block\" | null"
+              },
+              "description": "How the app's own thing looks: words after a thin line, a rounded shape, or a block as high as the bar. The default is \"plain\"."
+            },
+            {
+              "kind": "field",
+              "name": "menu",
+              "attribute": "menu",
+              "type": {
+                "text": "\"over\" | \"push\" | \"full\" | null"
+              },
+              "description": "How the menu opens on a phone. \"over\" opens it over the page, with the person last. \"push\" moves the page down, with the person first and the links in two columns. \"full\" fills the screen. The default is \"over\"."
+            },
+            {
+              "kind": "field",
               "name": "asideName",
               "attribute": "aside-name",
               "type": {
@@ -127,6 +178,10 @@
             {
               "name": "nav",
               "description": "Links to the main pages: `<a slot=\"nav\" href=\"…\">`. A group of links is one element that holds a heading and links: `<div slot=\"nav\"><h2>…</h2><ul>…</ul></div>`. The link to this page gets `aria-current=\"page\"`, unless the app sets `aria-current` on a link itself. A link with a hash, such as `/#grades`, never gets it: the app sets it."
+            },
+            {
+              "name": "bar",
+              "description": "One short thing of the app in the header: words, a link or a button, such as `<span slot=\"bar\">87DDD381</span>`."
             },
             {
               "name": "aside",
@@ -240,8 +295,23 @@
             },
             {
               "name": "--ubc-header-text",
-              "description": "The words, links and focus ring in the header.",
+              "description": "The words, links and focus ring in the header. The links of the phone's menu have it too, but not in the menu \"full\".",
               "default": "light-dark(var(--ubc-color-page), var(--ubc-color-text))"
+            },
+            {
+              "name": "--ubc-header-height",
+              "description": "The least height of the header. On a phone the default is 3.5rem. The header grows when its words need more.",
+              "default": "4rem"
+            },
+            {
+              "name": "--ubc-bar-background",
+              "description": "The app's own thing in the header, with bar-look=\"filled\" or \"block\".",
+              "default": "var(--ubc-header-text, light-dark(var(--ubc-color-page), var(--ubc-color-text)))"
+            },
+            {
+              "name": "--ubc-bar-text",
+              "description": "The words and the focus ring of that thing.",
+              "default": "var(--ubc-header-background, light-dark(var(--ubc-color-text), var(--ubc-color-surface)))"
             },
             {
               "name": "--ubc-side-width",
@@ -297,6 +367,36 @@
               "name": "--ubc-footer-edge",
               "description": "The thin line above the footer.",
               "default": "var(--ubc-color-line)"
+            },
+            {
+              "name": "--ubc-band-background",
+              "description": "The background of a band: a part of the content with data-ubc-band. Set the words with it.",
+              "default": "var(--ubc-color-surface)"
+            },
+            {
+              "name": "--ubc-band-text",
+              "description": "The words, headings, links, quiet buttons and focus ring in a band.",
+              "default": "var(--ubc-color-text)"
+            },
+            {
+              "name": "--ubc-band-padding",
+              "description": "The space above and below the content of a band.",
+              "default": "2.5rem"
+            },
+            {
+              "name": "--ubc-band-inset",
+              "description": "The space at the two sides of data-ubc-band=\"wide\". With 0px, a picture touches both edges. Write the unit.",
+              "default": "1.25rem"
+            },
+            {
+              "name": "--ubc-band-room",
+              "description": "Read only. The width of the page of ubc-app, from edge to edge. A band uses it.",
+              "default": "100%"
+            },
+            {
+              "name": "--ubc-bar-line",
+              "description": "Read only. It is 0 when the app's thing is on the second line of a phone's bar. Then it has no thin line before it.",
+              "default": "1"
             }
           ]
         },
@@ -403,6 +503,11 @@
               "name": "--ubc-radius",
               "description": "The corners of controls and surfaces.",
               "default": "0.25rem"
+            },
+            {
+              "name": "--ubc-color-page",
+              "description": "The background of the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#ffffff, #002145)"
             },
             {
               "name": "--ubc-color-text",
@@ -608,6 +713,11 @@
               "name": "--ubc-color-page",
               "description": "The background of the page. We make it from `--ubc-color-brand`.",
               "default": "light-dark(#ffffff, #002145)"
+            },
+            {
+              "name": "--ubc-color-text",
+              "description": "Words, and the background of the header on a light page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#002145, #ffffff)"
             },
             {
               "name": "--ubc-color-muted",
@@ -1782,6 +1892,11 @@
               "default": "0.25rem"
             },
             {
+              "name": "--ubc-color-page",
+              "description": "The background of the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#ffffff, #002145)"
+            },
+            {
               "name": "--ubc-color-text",
               "description": "Words, and the background of the header on a light page. We make it from `--ubc-color-brand`.",
               "default": "light-dark(#002145, #ffffff)"
@@ -1925,7 +2040,7 @@
           "customElement": true,
           "name": "UbcUpload",
           "tagName": "ubc-upload",
-          "description": "Takes files from people, and sends them over a bad connection. A person always knows which files the server has.\n\nPut a label with its `<input type=\"file\">` in it, and a `<ul>` of the files that the server has. Both work without the script.\nThe element shows one list, of the stored files and the new ones.\n\n**How it sends.** A press of the form's button sends each file in a post of its own, one after another: the other fields of\nthe form, then `upload-id`, then the file. Only status 201 means stored. When all files are stored, the page goes to `next`.\nThe form itself is not posted, and a `submit` listener of the app hears nothing. A `formnovalidate` button posts the form as usual.\n\n**The app's list.** Each `<li>` has the id of its file in `data-file`: that is the `upload-id` it came with. The list can\nchange at any time. A file in it is stored. *Remove* posts `remove` with the id, and only status 204 means removed.",
+          "description": "Takes files from people, and sends them over a bad connection. A person always knows which files the server has.\n\nPut a label with its `<input type=\"file\">` in it, and a `<ul>` of the files that the server has. Both work without the script.\nThe element shows one list, of the stored files and the new ones.\n\n**How it sends.** A press of the form's button sends the files one after another, each in a post of its own. A post has the\nother fields of the form, then `upload-id`, then the file. Only status 201 means stored. When all files are stored, the page goes to `next`.\nThe form itself is not posted, and a `submit` listener of the app hears nothing. A `formnovalidate` button posts the form as usual.\n\n**The app's list.** Each `<li>` has the id of its file in `data-file`: that is the `upload-id` it came with. The list can\nchange at any time. A file in it is stored. *Remove* posts `remove` with the id, and only status 204 means removed.",
           "attributes": [
             {
               "name": "layout",
@@ -2144,6 +2259,11 @@
               "name": "--ubc-space-5",
               "description": "Above h2.",
               "default": "2.5rem"
+            },
+            {
+              "name": "--ubc-radius",
+              "description": "The corners of controls and surfaces.",
+              "default": "0.25rem"
             },
             {
               "name": "--ubc-color-page",

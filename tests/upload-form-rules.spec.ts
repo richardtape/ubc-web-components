@@ -16,7 +16,7 @@ const code = stripTypeScriptTypes(readFileSync(new URL('../src/elements/upload.t
   .replace(/^import .*$/gm, '').replace(/^export (type .*)?/gm, '')
   .replace(/\n {2}#draw\(\)[^{]*{[^]*?\n {2}}\n/, '\n  #draw() {}\n') // no looks
   .replace(/\n {2}#showProblem\(\)[^{]*{[^]*?\n {2}}\n/, '\n  #showProblem() { this.problems++ }\n')
-  .replace(/movesFocus\) first\[0\].*$/m, 'movesFocus) first[0].asked++')
+  .replace(/ {4}const choose = first[^]*? {4}return true/, '    first[0].asked++\n    return true')
 
 /** Turns of the event loop, so that all that can go on goes on. */
 const turns = async () => { for (let turn = 0; turn < 20; turn++) await new Promise((done) => setImmediate(done)) }
@@ -65,7 +65,7 @@ class Form {
   /** The browser's own order: our listeners in the capture phase, the app's listener, then the entries of the post. */
   press(button: Button | null = null) {
     let [isStopped, isPrevented] = [false, this.prevents]
-    const event = { target: this, submitter: button, preventDefault: () => { isPrevented = true }, stopImmediatePropagation: () => { isStopped = true } }
+    const event = { target: this, submitter: button, get defaultPrevented() { return isPrevented }, preventDefault: () => { isPrevented = true }, stopImmediatePropagation: () => { isStopped = true } }
     for (const each of this.uploads) if (!isStopped) each.hear('submit', event)
     if (isStopped) return
     this.heard++
@@ -98,7 +98,7 @@ function open(...settings: Record<string, string>[]) {
   const asks: Ask[] = []
   const removals: Removal[] = []
   const moves: string[] = []
-  const listeners = new Map<string, () => void>()
+  const listeners = new Map<string, (event?: object) => void>()
   const form = new Form()
   const page = { URL: 'http://class.test/lab', baseURI: 'http://class.test/lab', activeElement: null as unknown, body: {}, createElement: () => part() }
   const part = (): object => ({ append() {}, setAttribute() {}, classList: { toggle() {} } })
@@ -121,6 +121,7 @@ function open(...settings: Record<string, string>[]) {
     getAttribute(name: string) { return this.attributes.get(name) ?? null }
     hasAttribute(name: string) { return this.attributes.has(name) }
     isOn(name: string) { return this.attributes.has(name) }
+    children = []
     closest() { return form }
     querySelector() { return null }
     querySelectorAll(what: string) { return what.startsWith('input') && this.input ? [this.input] : [] }
@@ -143,9 +144,9 @@ function open(...settings: Record<string, string>[]) {
     Element: { prototype: { removeAttribute(this: Input, name: string) { this.attributes.delete(name) } } },
     MutationObserver: class { observe() {} }, DataTransfer: class { files: File[] = []; items = { add: (file: File) => this.files.push(file) } },
     FormData: class extends FormData { constructor() { super() } }, // the fields of a form need a browser
-    HTMLInputElement: class {}, addEventListener() {}, removeEventListener() {},
+    HTMLInputElement: class {}, matchMedia: () => ({ matches: true, addEventListener() {}, removeEventListener() {} }), addEventListener() {}, removeEventListener() {},
     location: { assign: (to: URL) => moves.push(to.pathname), replace: (to: string) => moves.push(to) },
-    makeVoice: () => ({ region: {}, say() {}, stop() {} }), makeId: () => `id${++ids}`, isOurs: () => true, everyLook: '', list: '', plain: () => '', setWords() {}, setText() {}, arrange() {}, drawEach() {},
+    makeVoice: () => ({ region: {}, say() {}, stop() {} }), makeId: () => `id${++ids}`, isOurs: () => true, everyLook: '', list: '', line: '', places: '', sheets: '', plain: () => '', setWords() {}, setText() {}, arrange() {}, drawEach() {},
     cleanPhoto: async (file: File) => ({ file, cleaned: true }),
     sendFile: ({ id, file, to, fields, signal, onProgress }: { id: string; file: File; to: string; fields: [string, string][]; signal: AbortSignal; onProgress(percent: number): void }) => new Promise<Answer>((done) => {
       signal.addEventListener('abort', () => done({ ok: false, why: 'lost' }))
@@ -184,7 +185,7 @@ function open(...settings: Record<string, string>[]) {
     await turns()
   }
   const uploaded = (each: Upload) => each.events.filter(({ name }) => name === 'ubc-uploaded').map(({ detail }) => detail.stored)
-  return { form, asks, removals, moves, uploads, one: uploads[0]!, two: uploads[1]!, send, answer, uploaded, online: () => listeners.get('online')!() }
+  return { form, asks, removals, moves, uploads, one: uploads[0]!, two: uploads[1]!, send, answer, uploaded, online: () => listeners.get('online')!(), back: () => listeners.get('pageshow')!({ persisted: true }) }
 }
 const to = { to: '/files' }
 const lost: Answer = { ok: false, why: 'lost' }
@@ -480,6 +481,28 @@ test('at-once after a lost connection: a new file starts the others again, and o
   online()
   await answer('1')
   expect(one.state()).toEqual(['1 stored', '2 stored', '3 stored'])
+})
+
+test('Back to a page that the browser kept: what was sent before the form went is gone; without that, it stays', async () => {
+  for (const settings of [to, { next: '/next' }]) {
+    const { form, one, send, answer, back } = open(settings)
+    one.choose('1')
+    back()
+    form.press(send)
+    await answer('1')
+    back()
+    expect(one.state()).toEqual([])
+  }
+  // The person only looked at another page, or a script of the app sends the form.
+  const { form, one, send, answer, back } = open({ ...to, 'at-once': '' })
+  one.choose('1')
+  await answer('1')
+  back()
+  expect(one.state()).toEqual(['1 stored'])
+  form.prevents = true
+  form.press(send)
+  back()
+  expect(one.state()).toEqual(['1 stored'])
 })
 
 test('reset takes away what is chosen and keeps what is stored; it stops a press; a stopped reset does nothing', async () => {
