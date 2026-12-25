@@ -52,6 +52,9 @@ export async function trySteps(live: Element, made: Case, text: string, steps: S
     prose.setAttribute('from', String(from ?? 'model'))
     prose.sources = listOf(sources)
   }
+  const readable = (options: Options): Options => ({ ...options, links: listOf(options.links).filter((one) => typeof one === 'string' && !/\s/.test(one)), key: 'k' })
+  /** Words that a script gave while the element was not in the page. It draws them when it comes back, also over HTML that the app put in after them. */
+  const waiting = new Map<Element, Text>()
   const trueFor = ({ text, options }: Text, isScript: boolean) => linesOfHtml(server.notesToHtml(text, { ...options, links: listOf(options.links).filter((one) => typeof one === 'string' && !/\s/.test(one)), ...(isScript && { key: 'k' }) }))
   const done: string[] = []
 
@@ -67,17 +70,22 @@ export async function trySteps(live: Element, made: Case, text: string, steps: S
       give(prose, one)
       prose.text = one.text
       content.set(prose, { true: trueFor(one, true), since: time, text: one })
+      if (!live.contains(prose)) waiting.set(prose, one)
       must = prose
     } else if (step.do === 'add') {
-      const before = content.get(prose)?.text
+      const late = waiting.get(prose)
+      const before = content.get(prose)?.text ?? (late && prose.text === late.text ? late : undefined)
       const more = { text: `${before?.text ?? ''} And more[^1].`, options: before?.options ?? {} }
       if (!before) give(prose, more)
       prose.add(' And more[^1].')
       content.set(prose, { true: trueFor(more, true), since: time, text: more })
+      if (!live.contains(prose)) waiting.set(prose, more)
       must = prose
     } else if (step.do === 'server' || step.do === 'server text') {
+      // The first words in an empty element are the page that arrives. What the app wrote in ubc-sources before them can be about them.
+      const since = prose.firstChild ? time : content.get(prose)?.since ?? 0
       prose.innerHTML = server.markdownToHtml(one.text, one.options)
-      content.set(prose, { true: linesOfHtml(server.notesToHtml(one.text, one.options)), since: time })
+      content.set(prose, { true: linesOfHtml(server.notesToHtml(one.text, one.options)), since })
       if (step.do === 'server') {
         place.innerHTML = server.notesToHtml(one.text, one.options)
         wrote.set(place, { words: linesOfHtml(place.innerHTML), since: ++time, about: aboutOf(place) })
@@ -102,6 +110,12 @@ export async function trySteps(live: Element, made: Case, text: string, steps: S
     else [proses[0]!.id, proses[1]!.id] = [proses[1]!.id, proses[0]!.id]
     done.push(`${step.do} ${step.at} ${step.text % all.length}`)
     await settle()
+    for (const [prose, late] of waiting) {
+      if (!live.contains(prose)) continue
+      waiting.delete(prose)
+      // What a person sees decides which text it is.
+      if (!content.get(prose)?.text && linesOfHtml(prose.innerHTML) === linesOfHtml(server.markdownToHtml(late.text, readable(late.options)))) content.set(prose, { true: trueFor(late, true), since: time, text: late })
+    }
 
     for (const [at, place] of places.entries()) {
       if (!live.contains(place)) continue
