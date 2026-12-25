@@ -456,8 +456,8 @@ function checkTrust(words: string, id: string | undefined, place: number | undef
     : words === "From this app's own sources. There is no room for the quotation." ? known.some(({ places }) => Array.isArray(places) && places[place! - 1]?.quote)
     : words === "From this app's own sources. We have not checked that it says this." ? known.length > 0
     : false
-  // What has only dots and quotation marks is no quotation.
-  if (words.startsWith('This quotation') && !known.some(({ places }) => /(?![.…"'“”‘’\p{M}])[\p{L}\p{N}\p{S}\p{P}\p{Co}]|\p{Mc}/u.test(String(places?.[place! - 1]?.quote)))) stop('trust', 'we speak of a quotation that has no words')
+  // What has only dots and quotation marks is no quotation. Half of a character shows as U+FFFD, and the app said that it checked it.
+  if (words.startsWith('This quotation') && !known.some(({ places }) => /(?![.…"'“”‘’\p{M}])[\p{L}\p{N}\p{S}\p{P}]|[\p{Mc}\p{Co}\p{Cs}\p{Cn}]/u.test(String(places?.[place! - 1]?.quote)))) stop('trust', 'we speak of a quotation that has no words')
   if (!isTrue) stop('trust', `we say ${show(words)} for the source ${show(id)}, place ${place}, and it is not true, or not our sentence`)
   if (words.startsWith('Source not found') && found.some((source) => typeof source.title === 'string' && /[\p{L}\p{N}]/u.test(source.title) && /^[\w.-]{1,64}$/.test(source.id))) stop('ours', `we say ${show(words)}, and the app gave the source ${show(id)}`)
 }
