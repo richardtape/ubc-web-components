@@ -17,8 +17,8 @@ const adjust = (page: Page, css: string) => page.evaluate((css) => {
 }, css)
 /** Only the open menu: axe does not know that a popover is over the page, and mixes the colours of the rows behind it with its own. */
 const axe = async (page: Page) => (await new AxeBuilder({ page }).include('ubc-menu:has(:popover-open)').withTags(wcag).analyze()).violations
-/** The time in which a second press is a slip. */
-const read = (page: Page) => page.waitForTimeout(550)
+/** Until a mouse press on yes counts. */
+const read = (page: Page) => expect(page.locator('.ubc-menu-ask [data-waits]')).toHaveCount(0)
 const box = async (part: Locator) => {
   const { x, y, width, height } = (await part.boundingBox())!
   return { left: x, top: y, right: x + width, bottom: y + height, width, height }
@@ -51,7 +51,7 @@ const faults = (page: Page) => page.evaluate(() => {
   const found: string[] = []
   if (at.left < 7 || at.top < 7 || at.right > document.documentElement.clientWidth - 7 || at.bottom > innerHeight - 7) found.push(`out of the window: ${JSON.stringify(at)}`)
   // Only a question that has no room beside the button may cover it, so that the person sees all of it.
-  const isInMiddle = panel.querySelector('.ubc-menu-ask') && getComputedStyle(panel).position === 'fixed'
+  const isInMiddle = panel.querySelector('.ubc-menu-ask') && panel.hasAttribute('data-middle')
   if (!isInMiddle && at.left < from.right && at.right > from.left && at.top < from.bottom && at.bottom > from.top) found.push('over its button')
   if (panel.scrollWidth > panel.clientWidth) found.push('it scrolls sideways')
   const sign = (part: string) => getComputedStyle(panel, part).content !== 'none'
@@ -204,6 +204,7 @@ test('320 px, 200% text, wide spacing, forced colours, dark, right to left: noth
 })
 
 test('on 320 x 568, Delete is never half hidden with no sign that more follows', async ({ page, browserName }) => {
+  const said = listen(page)
   await start(page, 'smallest', 320, 568)
   await write(page, `<div id="at">${one}</div>`)
   let clipped = 0
@@ -242,50 +243,124 @@ test('on 320 x 568, Delete is never half hidden with no sign that more follows',
   await page.setViewportSize({ width: 320, height: 260 })
   await expect.poll(() => faults(page)).toEqual([])
   expect(await card(page).evaluate((panel) => panel.scrollHeight > panel.clientHeight + 1)).toBe(true)
+  await page.setViewportSize({ width: 320, height: 600 })
   await danger(page).evaluate((line: HTMLElement) => line.click())
-  await expect.poll(() => faults(page)).toEqual([])
+  for (const height of [420, 300, 240, 200]) {
+    await page.setViewportSize({ width: 320, height })
+    await settle(page)
+    await expect.poll(() => faults(page), `the question, ${height}`).toEqual([])
+    await expect(keep(page)).toBeInViewport({ ratio: 0.95 })
+  }
+  expect(said).toEqual([])
 })
 
-test('the yes is never where Delete was, so a second press there does not meet it', async ({ page }) => {
+test('a double press, and a quick second press at the same spot, delete nothing', async ({ page }) => {
   test.setTimeout(60_000)
-  const met: string[] = []
-  const press = async (where: string) => {
-    const line = await box(danger(page).first())
-    await danger(page).first().click()
-    await settle(page)
-    expect(await faults(page), where).toEqual([])
-    const yes = await box(card(page).locator('.danger'))
-    if (yes.left < line.right && yes.right > line.left && yes.top < line.bottom - 0.5 && yes.bottom > line.top + 0.5) met.push(where)
-    await page.keyboard.press('Escape')
-  }
+  const sent: string[] = []
   for (const width of [390, 1280])
-    for (const name of ['card', 'dots', 'post', 'booking']) {
+    for (const name of ['card', 'post', 'booking']) {
       await start(page, name, width, 760)
+      await page.route(/\/(files|posts|bookings)\//, (route) => { sent.push(route.request().url()); return route.fulfill({ status: 204 }) })
       const last = page.locator('ubc-menu > .ubc-menu-button').last()
-      for (const side of ['below', 'above']) {
-        await last.evaluate((each, side) => {
-          document.body.style.paddingBlock = '100vh'
-          scrollTo(0, scrollY + each.getBoundingClientRect().top - (side === 'below' ? 80 : innerHeight - 60))
-        }, side)
-        await settle(page)
-        await last.click()
-        await expect(card(page)).toHaveAttribute('data-side', side)
-        await press(`${name}, ${width}, ${side}`)
-      }
+      for (const side of ['below', 'above'])
+        for (const kind of ['double', 'second']) {
+          await last.evaluate((each, side) => {
+            document.body.style.paddingBlock = '100vh'
+            scrollTo(0, scrollY + each.getBoundingClientRect().top - (side === 'below' ? 80 : innerHeight - 60))
+          }, side)
+          await settle(page)
+          await last.click()
+          await expect(card(page)).toHaveAttribute('data-side', side)
+          const at = await box(danger(page))
+          const [x, y] = [(at.left + at.right) / 2, (at.top + at.bottom) / 2]
+          if (kind === 'double') await page.mouse.dblclick(x, y)
+          else {
+            await page.mouse.click(x, y)
+            await page.mouse.click(x, y)
+          }
+          await page.waitForTimeout(150)
+          expect(sent, `${name}, ${width}, ${side}, ${kind}`).toEqual([])
+          await page.keyboard.press('Escape')
+          await expect(card(page)).toHaveCount(0)
+        }
     }
-  // Two dangerous actions: the first one is not the last line. And a window with no room for the question beside the button.
-  for (const [width, height, size] of [[390, 760, '100%'], [320, 640, '200%'], [320, 568, '200%']] as const) {
+})
+
+test('the question stays on the side of its list when it fits there, and all of it is in sight', async ({ page }) => {
+  test.setTimeout(60_000)
+  const seen = new Set<string>()
+  for (const [width, height, size, about] of [[320, 568, '100%', 'Ice core data'], [900, 420, '100%', 'Ice core data'], [900, 420, '100%', 'Ice core data of the long winter in the north '.repeat(4)], [320, 568, '200%', 'Ice core data']] as const) {
     await start(page, 'smallest', width, height)
-    await write(page, `<div id="at">${one.replace('</ul>', '<li><button name="action" value="empty" data-asks="Empty it?">Empty the folder</button></li></ul>')}</div>`)
+    await write(page, `<div id="at">${one.replace(/Delete “[^”]*”/, `Delete “${about}”`)}</div>`)
     await adjust(page, `:root { font-size: ${size} }`)
-    for (const top of [20, height / 2 - 40, height - 120]) {
+    for (let top = 0; top <= height - 44; top += 25) {
+      const where = `${width} x ${height}, ${size}, ${about.length}, ${top}`
       await page.locator('#at').evaluate((at, top) => { Object.assign(at.style, { position: 'fixed', left: '16px', top: `${top}px` }) }, top)
       await button(page).click()
-      await danger(page).first().scrollIntoViewIfNeeded()
-      await press(`two, ${width} x ${height}, ${size}, ${top}`)
+      await settle(page)
+      const list = { ...await box(card(page)), side: await card(page).getAttribute('data-side') }
+      await danger(page).evaluate((line: HTMLElement) => line.click())
+      await settle(page)
+      expect(await faults(page), where).toEqual([])
+      const asks = { ...await box(card(page)), side: await card(page).getAttribute('data-side') }
+      const from = await box(button(page))
+      const { needs, hidden, isMiddle } = await card(page).evaluate((panel) => {
+        const ask = panel.querySelector<HTMLElement>('.ubc-menu-ask')!
+        const hidden = panel.scrollHeight - panel.clientHeight
+        const old = ask.style.minHeight
+        ask.style.minHeight = ''
+        const needs = ask.offsetHeight + 14 // the padding and the edge of the card
+        ask.style.minHeight = old
+        return { needs, hidden, isMiddle: panel.hasAttribute('data-middle') }
+      })
+      if (needs <= height - 16) expect(hidden, `${where}: all of it is in sight`).toBeLessThanOrEqual(1)
+      const room = { below: height - 16 - from.bottom, above: from.top - 16, beside: height - 16 }[list.side!]!
+      if (needs < room - 1) {
+        expect([asks.side, isMiddle], where).toEqual([list.side, false])
+        if (needs <= list.height) for (const side of ['left', 'top', 'width', 'height'] as const) expect(Math.abs(asks[side] - list[side]), `${where}, ${side}`).toBeLessThan(1.5)
+      }
+      seen.add(isMiddle ? 'middle' : asks.side!)
+      await page.keyboard.press('Escape')
     }
   }
-  expect(met).toEqual([])
+  expect([...seen].sort()).toEqual(['above', 'below', 'beside', 'middle'])
+})
+
+test('a press on a bar with an arrow scrolls the list, and runs nothing', async ({ page }) => {
+  await start(page, 'smallest', 320, 400)
+  const many = Array.from({ length: 15 }, (_, i) => `<li><button name="action" value="a${i}">Action ${i}</button></li>`).join('')
+  await write(page, `<div id="at">${one.replace(/<ul>.*<\/ul>/s, `<ul>${many}</ul>`)}</div>`)
+  await page.evaluate(() => addEventListener('submit', (event) => { event.preventDefault(); document.title = 'It ran' }))
+  await button(page).click()
+  /** The lines that are whole, and not behind a bar. */
+  const whole = () => card(page).evaluate((panel) => {
+    const { top, bottom } = panel.getBoundingClientRect()
+    const bar = (part: string) => getComputedStyle(panel, part).content === 'none' ? 0 : parseFloat(getComputedStyle(panel, part).height)
+    return [...panel.querySelectorAll('li')].flatMap((line, i) => {
+      const at = line.getBoundingClientRect()
+      return at.top >= top + bar('::before') - 1 && at.bottom <= bottom - bar('::after') + 1 ? [i] : []
+    })
+  })
+  for (const [end, part] of [['bottom', '::after'], ['top', '::before']] as const) {
+    const seen = new Set(await whole())
+    let presses = 0
+    while (await card(page).evaluate((panel, part) => getComputedStyle(panel, part).content !== 'none', part)) {
+      const at = await box(card(page))
+      const before = await card(page).evaluate((panel) => panel.scrollTop)
+      for (const y of [3, 12, 20]) {
+        const [x, down] = [(at.left + at.right) / 2, end === 'bottom' ? at.bottom - y : at.top + y]
+        expect(await page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)!.className, [x, down]), `${end}, ${y}`).toBe('ubc-menu-panel')
+      }
+      await page.mouse.click(at.left + 40, end === 'bottom' ? at.bottom - 12 : at.top + 12)
+      await settle(page)
+      expect(await card(page).evaluate((panel) => panel.scrollTop)).not.toBe(before)
+      for (const line of await whole()) seen.add(line)
+      expect(++presses).toBeLessThan(12)
+    }
+    expect(seen.size, `each line was whole once, to the ${end}`).toBe(15)
+  }
+  await expect(page).not.toHaveTitle('It ran')
+  await expect(card(page)).toBeVisible()
 })
 
 test('it stays in the window at each edge, over a header that stays, and in a wide table', async ({ page }) => {
@@ -338,6 +413,22 @@ test('it closes when its button scrolls away', async ({ page }) => {
   await expect(card(page)).toBeVisible()
   await page.locator('#box').evaluate((each) => each.scrollTo(0, 400))
   await expect(card(page)).toHaveCount(0)
+  // With the question in the middle of the window.
+  await start(page, 'smallest', 320, 568)
+  await write(page, `<p id="before"></p>${one}<p id="long"></p>`)
+  await adjust(page, ':root { font-size: 200% } #before { block-size: 100px } #long { block-size: 3000px }')
+  await button(page).click()
+  await danger(page).evaluate((line: HTMLElement) => line.click())
+  await expect(card(page)).toHaveAttribute('data-middle')
+  await page.evaluate(() => scrollTo(0, 20))
+  await settle(page)
+  await expect(card(page)).toBeVisible()
+  await page.evaluate(() => scrollTo(0, 1500))
+  await expect(card(page)).toHaveCount(0)
+  // The next opening is beside the button again.
+  await page.evaluate(() => scrollTo(0, 0))
+  await button(page).click()
+  expect(await faults(page)).toEqual([])
 })
 
 test('it works in a dialog, in a box that scrolls, and in the shadow root of an app', async ({ page }) => {
@@ -381,4 +472,17 @@ test('less motion: nothing moves', async ({ page }) => {
   expect(await moves()).toBe(0)
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   expect(await moves()).toBe(1)
+  // It comes from its button.
+  for (const [top, side, from] of [[20, 'below', '0px -4px'], [600, 'above', '0px 4px']] as const) {
+    await write(page, `<div id="at">${one}</div>`)
+    expect(await page.evaluate((top) => {
+      Object.assign(document.querySelector<HTMLElement>('#at')!.style, { position: 'fixed', top: `${top}px` })
+      document.querySelector<HTMLElement>('.ubc-menu-button')!.click()
+      const panel = document.querySelector<HTMLElement>('.ubc-menu-panel')!
+      const [animation] = panel.getAnimations()
+      animation!.pause()
+      animation!.currentTime = 0
+      return [panel.dataset.side, getComputedStyle(panel).translate]
+    }, top)).toEqual([side, from])
+  }
 })
