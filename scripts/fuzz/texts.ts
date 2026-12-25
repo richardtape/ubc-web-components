@@ -271,7 +271,7 @@ export function makeCase(seed: number, index: number): Case {
   let repeat: Case['repeat']
   const way = random.next()
   // A pile of accents in the first or the last line is what can paint out of the box.
-  if (way < 0.004) text = random.one(['', '# ', '- ', '**', '`']) + 'x' + random.one(['\u0301', '\u0323', '\u0331', '\u0302', '\ufe7c', '\u20d0']).repeat(8 + random.below(4))
+  if (way < 0.004) text = random.one(['', '# ', '- ', '**', '`']) + 'x' + random.one(['\u0301', '\u0323', '\u0331', '\u0302', '\ufe7c', '\ufe7c', '\ufe7c', '\u20d0']).repeat(8 + random.below(4))
   else if (way < 0.008) text = Array.from({ length: 1 + random.below(6) }, () => `${random.is(0.4) ? 1 : random.one([0, 1, 2, 3, 4, 9, 10, 99, 100, 998, 999])}. ${random.one(['a', 'b'])}`).join('\n')
   else if (way < 0.014) text = `$${random.one(['x', 'a', 'home/', 'path:', 'x^a', 'a=b', 'a+b', '/x', '5', '5 or 6', 'x '])}$${random.one(['', '', 'a', 'B', '7', '$', ' ', 'HOME'])}`
   else if (way < 0.025) text = Array.from({ length: 1 + random.below(3) }, () => random.one(near) + random.one(toPath)).join(random.is(0.5) ? '' : random.one(near)) + random.one(near)

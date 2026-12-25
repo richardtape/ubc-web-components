@@ -13,8 +13,8 @@ export type Fault = { kind: string; what: string }
 /** Each limit of the reader, once, and the only place for it in this tool. The texts are made from the same numbers. `letters` is for a text and its sources together. */
 export const limits = {
   letters: 50_000, parts: 5000, signs: 4000,
-  /** A row of any characters with no place to break. 40 more to find the end of a sign. */
-  row: 1000,
+  /** A row of any characters with no place to break. Rows of one writing only can be longer, and so can a plain formula. */
+  row: 64, phrases: 200, noSpaces: 1000, formula: 1000,
   title: 300, by: 200, page: 40, quote: 500, places: 200,
 }
 class Broken extends Error {
@@ -227,8 +227,6 @@ function afterLink(kids: (Tree | string)[], at: number): string | null {
   const ours = gap === ' ' ? next : gap
   return typeof ours === 'object' && ours.tag === 'small' ? wordsIn(ours) : null
 }
-/** Writings that have no space between two words, or only a few. */
-const noSpaces = /[\p{Script_Extensions=Han}\p{Script_Extensions=Hiragana}\p{Script_Extensions=Katakana}\p{Script_Extensions=Bopomofo}\p{Script_Extensions=Thai}\p{Script_Extensions=Lao}\p{Script_Extensions=Khmer}\p{Script_Extensions=Myanmar}]/u
 /** The run of words around a link, from space to space: what stands before it, after it, and whether it goes on to the end of the line. */
 function runAround({ text }: Line, { from, to }: Line['links'][number]) {
   const clean = (words: string) => words.replaceAll('\u200a', '').replace(everyFormat, '').replace(/[\ue001\ue003\ue006]/g, '')
@@ -259,12 +257,13 @@ const noInk = new RegExp(`^(?:${blank}|[${accent}\ue000\ue001])*$`, 'u')
 /** The flag of a country is a black flag, a few letters that nobody sees, and an end. */
 const flags = /\u{1f3f4}[\u{e0030}-\u{e0039}\u{e0061}-\u{e007a}]{3,6}\u{e007f}/gu
 
-/** What the turns and the places to break in a line cost: 1 for each of the first 50, 2 for each of the next 50, and so on. */
+/** Half a flag, or a colour of skin with no emoji before it. */
+const brokenIn = (words: string) => words.split(/[\ue000-\ue007]/).reduce((sum, one) => sum + (one.replace(/\p{RI}{2}|\p{Emoji_Modifier_Base}\p{EMod}/gu, '').match(/[\p{RI}\p{EMod}]/gu)?.length ?? 0), 0)
+/** What a line costs: 1 for each of the first 50 turns, 2 for each of the next 50, and so on, 1 for a place to break, and 3 for a broken emoji. */
 const costOf = (lines: string[]) => lines.reduce((sum, line) => {
   const turns = isRight.test(line) ? Math.max(0, line.replace(/[^\p{L}]+/gu, '').replace(isRights, '0').replace(/[^0]+/g, '1').length - 1) : 0
-  const all = turns + line.split(aSoft).length - 1
-  const full = Math.floor(all / 50)
-  return sum + 50 * (full * (full + 1)) / 2 + (all - full * 50) * (full + 1)
+  const full = Math.floor(turns / 50)
+  return sum + 50 * (full * (full + 1)) / 2 + (turns - full * 50) * (full + 1) + line.split(aSoft).length - 1 + 3 * brokenIn(line)
 }, 0)
 /** A very long line goes on in a new one at the next space. In a fence, that is so only after a letter that is not plain. */
 function checkLength(all: string, longest: number, isFence = false) {
@@ -274,39 +273,39 @@ function checkLength(all: string, longest: number, isFence = false) {
   if (other >= 0 && line.length > longest + 100 && / /.test(line.slice(Math.max(longest + 100, other)))) stop('word', `a line of ${line.length} letters has a space after the first ${longest}, and no new line`)
 }
 const signs = new Intl.Segmenter('en', { granularity: 'grapheme' })
+const onlyPhrases = /^[\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]+$/u
+const onlyNoSpaces = /^[\p{Script_Extensions=Han}\p{Script_Extensions=Hiragana}\p{Script_Extensions=Katakana}\uff01-\uff60]+$/u
+/** How long a row of these characters can be. */
+const mostOf = (row: string) => (onlyPhrases.test(row) ? limits.phrases : onlyNoSpaces.test(row) ? limits.noSpaces : limits.row)
+const rowEnd = /[^\S\u00a0\u2007\u202f]|[\u200b\ue000\ue001]/
 /** No row of characters is longer than this with no place to break, whatever they are: a browser tries again from its start for each line. */
 function checkRows(text: string) {
-  for (const row of text.replace(/[\ue002-\ue007]/g, '').split(/[^\S\u00a0\u2007\u202f]|[\u200b\ue000\ue001]/))
-    if (row.length > limits.row + 60 && [...row].length > limits.row + 60) stop('row', `${row.length} letters with no place to break: ${show(row.slice(0, 60))}`)
-}
-/** The places to break in long words. A long word of plain letters has none, because a <wbr> does not stand before a plain letter. */
-function checkBreaks(text: string, plain: string) {
-  // Before a plain letter only after a whole row.
-  for (const piece of text.split(/\ue001(?=[!-~])/).slice(0, -1)) {
-    const row = piece.replace(/[\ue003-\ue007]/g, '').split(/[^\S\u00a0\u2007\u202f]|[\u200b\ue000\ue001]/).at(-1)!
-    if (row.length < limits.row - 100) stop('word', `a place to break stands before a plain letter: ${show(row.slice(-70))}`)
+  for (const row of text.replace(/[\ue003-\ue005\ue007]/g, '').split(rowEnd)) {
+    const length = row.replaceAll(aMaths, '').length
+    if (length <= limits.row || length <= mostOf(row)) continue
+    // A formula is one thing with its own limit, and 18 characters have room after it.
+    const longest = Math.max(0, ...row.split(aMaths).filter((_, at) => at % 2).map((one) => one.length))
+    if (length > Math.max(limits.row, longest + 18)) stop('row', `${length} letters with no place to break: ${show(row.slice(0, 60))}`)
   }
-  // U+200B is a place to break too. A control character stays, because it ends a sign.
-  const bare = text.replaceAll('\u200b', ' ').replace(/[\ue003-\ue005\ue007]/g, '')
-  for (const word of bare.split(/(?:[^\S\u00a0\u2007\u202f]|[\ue000\ue002\ue006])+/)) {
-    if (word.length <= 60) {
-      if (word.includes(aSoft) && !/[\ue002\ue006]/.test(text) && /^[^\p{M}]*$/u.test(plain) && !hidden.test(plain)) stop('word', `a place to break in a short word: ${show(word)}`)
-      continue
-    }
-    // A flag, an emoji of several parts and a Korean syllable are one sign for a person.
+}
+/** The source of maths or of a drawing is one text with no place to break in it. */
+function checkSource(text: string) {
+  for (const row of text.split(rowEnd)) if (row.length > (/^[\x00-\x7f]*$/.test(row) ? limits.formula : mostOf(row))) stop('row', `maths or a drawing has ${row.length} letters with no place to break: ${show(row.slice(0, 60))}`)
+}
+/** The places to break in long words: not too early, and not inside of a sign. */
+function checkBreaks(text: string, plain: string) {
+  // A formula and a mark count too, and their words are not here. And hidden letters count, but a person does not see why.
+  const isSimple = !/[\ue002\ue006]/.test(text) && /^[^\p{M}]*$/u.test(plain) && !hidden.test(plain)
+  for (const word of text.replace(/[\ue003-\ue005\ue007]/g, '').split(/(?:[^\S\u00a0\u2007\u202f]|[\u200b\ue000\ue002\ue006])+/)) {
     const pieces = word.split(aSoft)
     for (const [at, piece] of pieces.slice(0, -1).entries()) {
-      // After 16 letters more it breaks anywhere. And where a text was cut, nothing stands after the last place to break.
-      if ([...piece].length >= 74 || !pieces[at + 1]) continue
-      const isEnd = [...signs.segment(piece + pieces[at + 1]!.slice(0, 40))].some(({ index }) => index === piece.length)
-      if (!isEnd) stop('sign', `a place to break stands inside of a sign: ${show(piece.slice(-12))} and ${show(pieces[at + 1]!.slice(0, 12))}`)
-    }
-    if (noSpaces.test(word)) continue // They have other numbers.
-    for (const piece of word.split(aSoft)) {
-      const letters = [...piece]
-      // The reader waits for a good place, and then for the next sign that a person sees, but not more than 16 letters.
-      const longest = /[\p{M}\p{Cf}\p{So}\p{Sk}\p{Default_Ignorable_Code_Point}\u1100-\u11ff]/u.test(piece) ? 90 : 80
-      if (letters.length > longest && letters.slice(longest).filter((letter) => /(?![!-~\p{M}])[\p{L}\p{N}\p{S}\p{P}]/u.test(letter) && !hidden.test(letter) && !new RegExp(`^[${accent}]`, 'u').test(letter)).length > 3) stop('word', `more than ${longest} letters with no place to break: ${show(piece)}`)
+      const next = pieces[at + 1]!
+      if (!next) continue // Where a text was cut, nothing stands after the last place to break.
+      const most = mostOf(piece + String.fromCodePoint(next.codePointAt(0)!))
+      if (isSimple && piece.length < most - 18) stop('word', `a place to break after only ${piece.length} letters: ${show(piece)}`)
+      // A flag, an emoji of several parts and a Korean syllable are one sign for a person. Only a sign that is longer than any real one breaks.
+      const sign = [...signs.segment(piece.slice(-200) + next.slice(0, 200))].find(({ index, segment }) => index < Math.min(200, piece.length) && index + segment.length > Math.min(200, piece.length))
+      if (sign && (sign.segment.length <= 5 || (isSimple && piece.length < limits.row - 10))) stop('sign', `a place to break stands inside of a sign: ${show(piece.slice(-12))} and ${show(next.slice(0, 12))}`)
     }
   }
 }
@@ -319,7 +318,8 @@ function checkLine({ tag, kids }: Tree, inSources: boolean, plain: string, arriv
   const words = text.replace(/\ue006[^\ue006]*\ue006/g, aThing)
   if (tall.test(words.replace(/[\ue001\ue003-\ue005\ue007]/g, '').replace(everyFormat, ''))) stop('accents', 'more than eight accents on one letter')
   if (accentAfterThing.test(words)) stop('accents', `an accent stands on maths or on a mark: ${show(words)}`)
-  checkRows(text)
+  // The quotation marks and the "…" are ours there.
+  checkRows(inSources ? text.replace(/[“”…]/g, '') : text)
   if (inSources) return costOf(text.split(/[\ue000\n]/))
   // In a long text, what had ink can have had no more room.
   if (/^(?:p|h[1-6])$/.test(tag) && plain.length < 5000 && noInk.test(words)) stop('gap', `<${tag}> has no ink: ${show(text)}`)
@@ -576,7 +576,7 @@ export function check(parts: (Tree | string)[], { text, options, key: ours, arri
         }
       }
       if (tag === 'ubc-formula' && attrs.block == null && longGap.test(words.replace(flags, 'x').replace(everyAccent, ''))) stop('gap', `a gap in maths: ${show(words)}`)
-      if (tag !== 'code' && [...words].length > 81 && !noSpaces.test(words) && /[^\s!-~]{81}/u.test(words.replaceAll('\u200b', ' ').replace(everyFormat, '').replace(everyAccent, ''))) stop('word', `a word of more than 80 letters in <${tag}>: ${show(words)}`)
+      if (tag !== 'code') checkSource(words)
       if (tall.test(words.replace(everyFormat, ''))) stop('accents', `more than eight accents on one letter in <${tag}>`)
       const lines = words.split('\n')
       // Maths in a line has the limit of that line, and maths and drawings with a box have the limit of a fence.
