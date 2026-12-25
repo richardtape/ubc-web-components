@@ -1322,6 +1322,7 @@ test.describe('the strip', () => {
       aside.textContent = 'Ask for help at the front.'
       document.querySelector('ubc-app')!.append(aside)
     })
+    await pass(page, 100) // ubc-app drew its column in the last frame, and the timer hears of its new size after that
     const strip = await box(page, '.strip')
     const aside = await page.getByText('Ask for help').evaluate((el) => el.getBoundingClientRect().left)
     expect(strip.right).toBeLessThan(aside)
