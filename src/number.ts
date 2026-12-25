@@ -8,7 +8,9 @@ const tidy = (typed: string) => typed.trim()
   .replace(/[\u00a0\u202f]/g, ' ')
   // NFKC lowers the raised signs. Only those of a power of ten: "3⁸" stays, and is not a number.
   .replace(/10([⁻⁺]?[⁰¹²³⁴-⁹]+)$/, (_, power: string) => '10^' + power.normalize('NFKC'))
-  .replace(/−/g, '-')
+  // Phones and word processors write an en dash for a minus.
+  .replace(/[−–]/g, '-')
+  .replace(/ *\^ */, '^')
   .replace(/ *[x×X*·⋅] *10\^/, 'e')
 
 /** The sign, then a power of ten on its own, or a number that can have a power of ten. */
@@ -23,14 +25,15 @@ export function readNumber(typed: string): Reading {
   // No number of a person is this long. The check is first, because the patterns are slow on very long words.
   const found = typed.trim().length <= 100 && parts.exec(tidy(typed))
   if (!found) return no
-  const [, sign, alone, mantissa = '1', power = alone ?? '0'] = found
+  const [, sign, alone, mantissa = '1', power] = found
   const [all, whole = '', mark = '', rest = ''] = digitsOf.exec(mantissa) ?? []
   // The decimal mark is never the separator of the groups.
   if (all === undefined || rest[0] === mark) return no
   // "1,000" is a thousand in English and one in French. "0,125" can only be a decimal.
-  if (!mark && rest[0] === ',' && rest.length === 4 && whole && whole.length < 4 && whole !== '0') return { problem: 'unclear' }
+  // Before a power of ten, people write one digit before the mark, so "1,602e-19" is a decimal too.
+  if (!mark && rest[0] === ',' && rest.length === 4 && whole.length > (power ? 1 : 0) && whole.length < 4 && whole !== '0') return { problem: 'unclear' }
   const digits = whole.replace(/\D/g, '') + rest.replace(',', '.')
-  const number = Number(`${sign}${digits}e${power}`)
+  const number = Number(`${sign}${digits}e${power ?? alone ?? 0}`)
   // Too big is Infinity and too small is 0. Both would be another number than the typed one.
   return Number.isFinite(number) && (number || !/[1-9]/.test(digits)) ? { number } : no
 }
