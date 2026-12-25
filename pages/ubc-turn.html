@@ -1,0 +1,18 @@
+<h1>ubc-turn</h1>
+<p class="lead">One message of a conversation, with the name of its writer.</p>
+<h2 id="not">When not to use it</h2>
+<ul>
+<li>Do not use it alone. It is a part of <a href="ubc-chat.html">ubc-chat</a>.</li>
+<li>Do not write it by hand from the words of people. <code>turnsToHtml</code> does that on your server, and makes the words safe.</li>
+</ul>
+<h2 id="smallest">Messages that the server wrote</h2>
+<!-- live chat/finished.html laptop | Eight messages -->
+<h2 id="server">On your server</h2>
+<ol>
+<li>Write <code>import { turnsToHtml } from 'ubc-web-components'</code>.</li>
+<li>Put <code>turnsToHtml(turns, { by, links, heading })</code> inside <code>ubc-chat</code>. Do not escape the HTML again.</li>
+<li>Give it the same <code>by</code>, <code>links</code> and <code>heading</code> as the element. In the options, <code>links</code> is a list.</li>
+</ol>
+<p>Each message is <code>{ id, from, by, text, lang, state, sources }</code>. The text of an AI is Markdown. The text of a person is plain words, and its lines stay.</p>
+<h2 id="actions">A button of your own</h2>
+<p>Put a button with <code>slot="actions"</code> in a message, such as “Report this answer”. Your script listens for its press.</p>

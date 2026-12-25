@@ -223,6 +223,9 @@ export function drawEach<T, E extends HTMLElement>(
   arrange(parent, childrenFor(parent, items, keyOf, make, update))
 }
 
+/** Children that are in the page already, such as those that the server wrote, by their key. Call it once, before the first drawing. */
+export const adopt = (parent: Element, children: ReadonlyMap<string, HTMLElement>): void => void drawn.set(parent, new Map(children))
+
 /** The first half of `drawEach`: it makes and updates the children, and removes the old ones. It returns them, and `arrange` puts them in place. */
 export function childrenFor<T, E extends HTMLElement>(
   parent: Element, items: readonly T[], keyOf: (item: T, index: number) => string, make: (key: string) => E, update: (child: E, item: T) => void,
@@ -242,11 +245,11 @@ export function childrenFor<T, E extends HTMLElement>(
   return [...now.values()]
 }
 
-/** The second half of `drawEach`: it puts these children in this order. `parent` must have no other children. */
-export function arrange(parent: Element, children: readonly Element[]): void {
+/** The second half of `drawEach`: it puts these children in this order. Other children of `parent` stay where they are, and these come before `end`. */
+export function arrange(parent: Element, children: readonly Element[], end: Element | null = null): void {
   const focused = (parent.getRootNode() as Document | ShadowRoot).activeElement
   const still = inOrder(children, [...parent.children], children.find((child) => child.contains(focused)))
-  let next: Element | null = null
+  let next = end
   for (const child of [...children].reverse()) {
     if (!still.has(child)) parent.insertBefore(child, next)
     next = child

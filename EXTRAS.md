@@ -5,7 +5,7 @@ What not each page needs. Read this after `SKILL.md`. There are two kinds:
 - **Extras:** elements with a script of their own, so other pages do not load it.
 - **Patterns**, at the end: only HTML, and `theme.css` gives it the look.
 
-This version has `ubc-cite`, `ubc-prose`, `ubc-sources`.
+This version has `ubc-chat`, `ubc-cite`, `ubc-prose`, `ubc-sources`, `ubc-turn`.
 
 When nothing here is right for your need, use ordinary HTML. `theme.css` gives it the look.
 
@@ -56,6 +56,36 @@ The number of a source in a text. A press opens a card with the source and what 
 - `source`: the id. `place`: which place in the source, from 1. The text sets both.
 - Send `sources` before the text. Until a source is there, its mark is a plain number.
 - On your server, `quoteIsIn(quote, sourceText)` says whether a quotation is in the source. Set `checked` only then.
+
+## ubc-chat
+A conversation with an AI or between people. Do not use it for one text: use `ubc-prose`.
+
+```html
+<form slot="box" method="post" action="/chat">
+<ubc-writing name="message" keep="chat">
+<label for="message">Your question</label>
+<textarea id="message" name="message" rows="1" autocomplete="off" required></textarea>
+</ubc-writing>
+<button>Send</button>
+</form>
+```
+
+- In `<ubc-chat name="…" by="Climate tutor">`: messages, and the slots `top` (heading), `starters`, `box` (forms), `note` (who reads it), `earlier` (link).
+- `layout`: "transcript", "study", "round" or "facing". `sources="open"`, `history="last"`, `enter="line"`, `start`, `links`, `heading`.
+- `ubc-send`: at once, call `detail.answer(fetch('/chat', detail.request))`, or the form posts.
+- Server: save, then `startReply(res, { ids: { sent, reply } })`; `source`, `add`, `end`. Between people: 204.
+- `turns` = `[{ id, from, by, text, lang, state, sources }]`: the whole list. `stop()`; `ubc-stop` has `{ id, text }`.
+
+## ubc-turn
+One message of `ubc-chat`. On your server, `turnsToHtml(turns, { by, links })` writes it, and makes the words safe. Do not use it alone.
+
+```html
+<ubc-turn id="m1" from="me"><p>What is albedo?</p></ubc-turn>
+```
+
+- `from`: "me", "person" or "model". `by`: the name. After an AI stands “AI”. `heading`: the level.
+- `state`: "done", "writing", "stopped", "cut" or "failed". `ubc-chat` listens for `ubc-again`.
+- `prose` is its `ubc-prose`, or `null`. The slot `sources` fills itself. Put your buttons in `slot="actions"`.
 
 ## Join code
 A room joins from phones. Your server draws `joinCode(address, label)`, from `ubc-web-components`. In `<div class="join">`, put that `<svg>`, then `<div class="join-words">` with the address in `.join-address` and the code in `.join-code`.

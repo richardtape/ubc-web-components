@@ -33,6 +33,7 @@ const tidy = (text: string) => text.split('\n').map((line) => line.trim()).filte
 /** The most bytes of a script, compressed. An extra may have 8,000, with its own copy of the base, about 2 KB. One that needs more is here, with the reason. */
 const limits: Record<string, number> = {
   ubc: 50_000, // the core, which every page loads
+  chat: 17_000, // four layouts, the reader of a reply that arrives, and its own copy of the base. Only pages with a conversation load it
   prose: 19_000, // it reads Markdown that nobody trusts, and each wall takes some bytes. ubc-cite is in it. Only pages with the text of an AI load it
 }
 
@@ -73,6 +74,7 @@ test.describe('the files', () => {
   test('the reference has each element in the module of the script that defines it, and spells out the types that it names', () => {
     const { modules } = JSON.parse(read('custom-elements.json')) as Manifest
     const tags = Object.fromEntries(modules.map(({ path, declarations }) => [path, declarations.map(({ tagName }) => tagName)]))
+    expect(tags['dist/chat.js']).toEqual(['ubc-chat', 'ubc-turn'])
     expect(tags['dist/prose.js']).toEqual(['ubc-cite', 'ubc-prose', 'ubc-sources'])
     expect(tags['dist/ubc.js']).toHaveLength(8)
     for (const [path, all] of Object.entries(tags)) for (const tag of all) expect(read(path)).toContain(`"${tag}"`)
@@ -256,7 +258,7 @@ test.describe('the files', () => {
 
   test('each section of GUIDE.md names all that its element has, and nothing that does not exist', () => {
     /** What an app does not need, and why. */
-    const leftOut: Record<string, string> = { 'ubc-refit': 'The elements send it to ubc-stage. An app does not listen for it.' }
+    const leftOut: Record<string, string> = { 'ubc-refit': 'The elements send it to ubc-stage. An app does not listen for it.', take: 'ubc-chat calls it. Its page says it, for an app with a chat of its own.' }
     /** The data of another element, or ordinary HTML, in a section that shows it. */
     const ofAnother: Record<string, string[]> = { 'ubc-stage': ['EXTRAS', 'md'], 'ubc-choice': ['details'] }
     /** Our own attributes for ordinary HTML, such as a part of the content that is a band. theme.css has them. */
