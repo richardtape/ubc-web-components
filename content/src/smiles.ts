@@ -178,6 +178,10 @@ function read(source: string): Smiles {
   if (before < 0) wrong('a dot has nothing after it')
 
   checkSmallLetters(atoms, bonds)
+  for (const { from, to, order } of bonds) for (const [at, other] of [[from, to], [to, from]] as const) {
+    const { symbol, isAromatic, charge } = atoms[at]!
+    if (order === 2 && symbol === 'N' && isAromatic && !charge && !atoms[other]!.isAromatic) wrong(`${calledOf(atoms, at)} has a double bond out of its ring. Write charges, as in [O-][n+]1ccccc1`)
+  }
   for (const [each, atom] of atoms.entries()) if (!atom.isBracket) atom.hydrogens = freeOf(atom, bonds.filter(({ from, to }) => from === each || to === each))
   const smiles = fold(atoms, bonds)
   for (const [each, atom] of smiles.atoms.entries()) if (atom.turn) checkTurn(smiles.atoms, each, atom)

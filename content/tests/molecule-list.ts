@@ -129,6 +129,15 @@ tetramethylammonium | C[N+](C)(C)C | C4H12N+ | | 0
 isopropyl cation | C[CH+]C | C3H7+ | | 0
 benzyl anion | [CH2-]c1ccccc1 | C7H7− | | 1
 methyl radical | [CH3] | CH3 | | 0
+trimethylamine N-oxide | C[N+](C)(C)[O-] | C3H9NO | | 0
+pyridine N-oxide | [O-][n+]1ccccc1 | C5H5NO | | 1
+nitrate | [O-][N+](=O)[O-] | NO3− | | 0
+sulfite | [O-]S(=O)[O-] | SO32− | | 0
+phosphate | [O-]P(=O)([O-])[O-] | PO43− | | 0
+carbonate | [O-]C(=O)[O-] | CO32− | | 0
+dimethyl sulfoxide, with charges | C[S+](C)[O-] | C2H6OS | | 0
+ammonia borane | [NH3+][BH3-] | BNH6 | | 0
+hydrogen deuteride | [1H][2H] | 1H2H | | 0
 TEMPO | CC1(C)CCCC(C)(C)N1[O] | C9H18NO | | 1
 carbon-13 methane | [13CH4] | 13CH4 | | 0
 uranium-235 | [235U] | 235U | | 0
@@ -188,6 +197,11 @@ export const wrong: [string, string | RegExp][] = [
   ['n1cccc1', 'the small letters do not make an aromatic ring. A nitrogen with a hydrogen is [nH]'],
   ['C[C@](N)O', 'carbon 2 has @, but it does not have four neighbours. A hydrogen counts, as in [C@H]'],
   ['CC=[C@]=CC', 'carbon 3 has @, but it does not have four neighbours. A hydrogen counts, as in [C@H]'],
+  ['C/C=C=C=C\\C', 'we cannot draw the sides of the double bonds from carbon 2 to carbon 5'],
+  ['C1CC/C=C/CC1', 'the double bond of carbon 4 and carbon 5 is trans in a ring of 7 atoms, and we cannot draw that'],
+  ['C1C/C=C/CC1', 'the double bond of carbon 3 and carbon 4 is trans in a ring of 6 atoms, and we cannot draw that'],
+  ['F[C@@]12CC(\\CC\\C=C/SCC1)=C\\OCC[C@]2(Br)OS', 'the drawing does not agree with the source, so we do not show it'],
+  ['O=n1ccccc1', 'nitrogen 2 has a double bond out of its ring. Write charges, as in [O-][n+]1ccccc1'],
   ['[H]/C(C)=C/C', 'a / or \\ stands beside [H]. Write it beside another atom of the double bond'],
   ['C/C(\\C)=C/C', 'the / and \\ around a double bond do not agree'],
 ]
