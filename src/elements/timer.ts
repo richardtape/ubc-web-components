@@ -7,9 +7,9 @@ import { quietButton } from '../quiet.ts'
 export type TimerTime = { now: string; ends: string; total?: number } | { now: string; left: number; total?: number }
 
 type FocusBelow = { part: Element; distance: number; stripBottom: number }
-/** The page before a drawing: the focus, where the timer ends when that is above what the person reads, and whether the buttons of the app
+/** The page before a drawing: how far it is scrolled, the focus, where the timer ends when that is above what the person reads, and whether the buttons of the app
  * are in a strip that stays. */
-type Before = { focus: FocusBelow | undefined; end: number | undefined; isInStrip: boolean }
+type Before = { focus: FocusBelow | undefined; end: number | undefined; isInStrip: boolean; y: number }
 
 const minute = 60_000
 const key = 'ubc-timer-hidden'
@@ -568,6 +568,7 @@ export class UbcTimer extends UbcElement {
     // The page as it is before anything changes. A tick measures nothing.
     const isChange = this.#isMoved || !this.#needs.startsWith(`${Object.values(states)}`)
     const before: Before = {
+      y: scrollY,
       focus: isChange ? this.#focusBelow() : undefined,
       end: isChange && !isOnStage ? this.#endAbove() : undefined,
       isInStrip: this.#strip.classList.contains('stays') && this.#strip.contains(this.#controls),
@@ -699,9 +700,6 @@ export class UbcTimer extends UbcElement {
     const { fontSize } = getComputedStyle(root)
     let bar = this.#thin || 3.75 * parseFloat(fontSize)
     strip.classList.toggle('face', isFace)
-    // A browser can keep the page in its place itself. Here it must not: the strip and .below only share
-    // their height in another way, and Chrome then scrolled the page to its top.
-    if (isClock) root.style.overflowAnchor = 'none'
     // The strip and .below are together as high as the large clock, so the page does not move.
     const keepRoom = () => { below.style.blockSize = isClock && !isFace ? `${this.#tall - bar}px` : '' }
     keepRoom()
@@ -750,7 +748,6 @@ export class UbcTimer extends UbcElement {
     strip.style.insetBlockStart = stays && empty ? `${-empty}px` : ''
     strip.classList.toggle('stays', stays && !isFace)
     if (!first || first === this) root.style.setProperty(room, stays ? `${bar + extra}px` : '')
-    root.style.overflowAnchor = ''
     if (isClock) this.#watchScroll(stays, bar)
     if (stays !== this.#stays) {
       this.#stays = stays
@@ -758,8 +755,10 @@ export class UbcTimer extends UbcElement {
     }
     // A browser can move the page itself when something in it grows, and it does that after this frame.
     if (stays && before?.focus) requestAnimationFrame(() => this.#uncover(before.focus!))
-    // The timer changed above what the person reads. Safari does not keep the page in its place.
-    if (before?.end !== undefined && !CSS.supports('overflow-anchor', 'auto')) scrollBy({ top: below.getBoundingClientRect().bottom - before.end, behavior: 'instant' })
+    // The page stays in its place. Safari does nothing for this. Chrome does, but with a clock it goes wrong: the parts change places, the
+    // height stays the same, and Chrome scrolled the page to its top.
+    const moved = !before ? 0 : before.end === undefined ? before.y - scrollY : below.getBoundingClientRect().bottom - before.end
+    if (moved && (isClock || !CSS.supports('overflow-anchor', 'auto'))) scrollBy({ top: moved, behavior: 'instant' })
     // The buttons left the strip that stays, under a person who is on one. A person who scrolls does not cause this.
     if (before?.isInStrip && !strip.contains(this.#controls)) this.querySelector(':focus')?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
   }

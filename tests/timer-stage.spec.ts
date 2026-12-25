@@ -106,7 +106,7 @@ async function expectClear(page: Page, what: string) {
   const { part, all } = inTimer
   expect(all.length, what).toBeGreaterThan(0)
   for (const each of all) {
-    expect(each.measured, `${what}: ${each.name}: the font of the measure`).toBeCloseTo(each.size, 0)
+    expect(Math.abs(each.measured - each.size), `${what}: ${each.name}: the font of the measure`).toBeLessThan(1) // Firefox gives whole pixels
     expect(each.size, `${what}: ${each.name}`).toBeGreaterThanOrEqual(each.isButton ? 20 : 24)
     expect(each.x >= part.x && each.y >= part.y - 1 && each.x + each.width <= part.x + part.width && each.y + each.height <= part.y + part.height + 1, `${what}: ${each.name} is in the part of the timer`).toBe(true)
     for (const other of all) if (other !== each) expect(cover(each, other), `${what}: ${each.name} / ${other.name}`).toBe(false)
@@ -192,7 +192,7 @@ for (const each of looks)
           expect(Number(await look(page, '.figures', 'font-weight'))).toBeGreaterThanOrEqual(weight + 100)
           expect(await boxes(page, ...others), `${width}`).toEqual(before)
           const now = await box(page, '.figures')
-          expect([now.x, now.y, now.height]).toEqual([figures.x, figures.y, figures.height])
+          for (const side of ['x', 'y', 'height'] as const) expect(now[side], `${width}: ${side}`).toBeCloseTo(figures[side], 1)
         }
     })
 

@@ -260,7 +260,7 @@ test.describe('the clock', () => {
         const place = async () => (await box(page, '#answers')).top + await page.evaluate(() => scrollY)
         const [form, whole] = [await place(), await page.evaluate(() => document.documentElement.scrollHeight)]
         const isThin = []
-        const tops = [60, 700, 20, height - 60, height + 60, 700, height + 60, 60, 0]
+        const tops = [60, height - 60, height + 60, 700, height + 60, 60, 0, 700, 20]
         for (const top of tops) {
           await scroll(page, top)
           expect(Math.abs(await page.evaluate(() => scrollY) - top), 'a browser scrolls by whole pixels').toBeLessThanOrEqual(1)
@@ -270,7 +270,7 @@ test.describe('the clock', () => {
           isThin.push(now.height < height - 60 && now.top === 0)
           expect(await sideways(page)).toBe(0)
         }
-        expect(isThin).toEqual([false, true, false, false, true, true, true, false, false])
+        expect(isThin).toEqual([false, false, true, true, true, false, false, true, false])
         await scroll(page, 700)
         await expect(more(page).and(page.locator(':visible'))).toHaveCount(1)
         const [bar, button] = [await box(page, strip), await box(page, '[data-ubc-more]')]
