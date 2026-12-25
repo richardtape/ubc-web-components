@@ -295,6 +295,8 @@ test('a piece that is a formula or a picture has the name of data-name')
 ### Task 8: Attack, and the whole
 
 - [ ] **Step 1:** A fresh reviewer attacks: finds a right answer in a page that asks, posts what the page never offers, writes hostile words, and takes parts out one at a time to see that a test fails.
+- [ ] **Step 1b: A slow connection** (the coordinator asks for it), in each look, at 390 and 1280 px, with `question.js` 3 s late: the page is a complete form and stands still while it waits. A person has chosen two places and typed half a number, and is in a field when the script comes. Then nothing that they did is lost, the focus is in the same part, and the page moves no more than the docs say. Also when they have sent the form before the script came.
+- [ ] **Step 1c:** The table of bytes by part, for the handover. The limit is at most 23,000. Over that, write to the coordinator.
 - [ ] **Step 2:** Mend. Somebody new looks at only the mends.
 - [ ] **Step 3:** In Chromium, Firefox and WebKit, one turn each: all `question*` and `number` specs, `docs`, `guides`, `extras`, `creating`, `bands`, `theme`, `themes`, `page`, `answers`. For WebKit first run `node .superpowers/tools/checks/webkit-press.mjs`.
 - [ ] **Step 4:** Rich sees the real pages. Then the handover to the coordinator.
