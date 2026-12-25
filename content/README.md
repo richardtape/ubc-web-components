@@ -68,7 +68,6 @@ The documentation is in `ubc-web-components`: `docs/formula.html`, `docs/molecul
 
 ## What is not tested
 
-- **No chemist has checked the drawings of molecules yet.** A program compared them with their SMILES. Look at each molecule before you use it in a class.
 - No person has tried this package with a real screen reader yet. We do not claim that it conforms to WCAG.
 
 ## Licence

@@ -1,7 +1,7 @@
 <h1>Molecules</h1>
 <p class="lead">The element <code>ubc-molecule</code> draws a molecule from SMILES. SMILES is a line of text that says which atoms join. The page shows the drawing, its name and formula, and a list of the same facts in words.</p>
 <p>Molecules need a second package, <code>ubc-web-components-content</code>. <a href="#serve">Install and serve</a> says what to do.</p>
-<p><strong>No chemist has checked these drawings yet.</strong> <a href="#limits">What is not tested</a> has the rest.</p>
+<p><a href="#limits">Limits, and what is not tested</a> says what it cannot draw.</p>
 
 <h2 id="not">When not to use it</h2>
 <ul>
@@ -178,7 +178,6 @@
 
 <h2 id="limits">Limits, and what is not tested</h2>
 <ul>
-<li>No chemist has looked at the drawings yet.</li>
 <li>No person has tried them with a real screen reader yet, and nobody has seen them on a real projector.</li>
 <li>A SMILES has at most 300 characters, and a molecule at most 150 atoms.</li>
 <li>In a cell of a table, a wide molecule needs a box that scrolls around the table. <a href="ubc-table.html">ubc-table</a> has one. A long molecule in a CSS grid needs columns of <code>minmax(0, 1fr)</code>, because <code>1fr</code> alone grows with it.</li>
