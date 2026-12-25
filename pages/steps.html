@@ -1,0 +1,172 @@
+<h1>Steps</h1>
+<p class="lead">Steps shows where a person is in a task of three or more pages, such as an application or a hand-in.</p>
+<p>It is not an element. Your server writes an ordinary list with the class <code>steps</code>. It needs <code>theme.css</code>, and no script.</p>
+
+<h2 id="when">When to use it</h2>
+<p>Use it for pages that a person fills in, one after another. Use it also to follow something already sent, with dates.</p>
+<p>Do not use it in these cases:</p>
+<ul>
+<li>The task is one page. Write the page, with its headings.</li>
+<li>The links are the sections of a site. Put them in <a href="ubc-app.html">ubc-app</a>.</li>
+<li>It is decoration, and no person can act on it or wait for it.</li>
+<li>The page is for a projector. No layout is made for <a href="ubc-stage.html">ubc-stage</a>.</li>
+<li>The list tells a person how to do something. Write an ordinary <code>ol</code>: the class <code>steps</code> breaks sentences apart.</li>
+</ul>
+
+<h2 id="layout">Choose a layout</h2>
+<p>Write <code>data-ubc-layout</code> on the list. Without it, the layout is <code>line</code>.</p>
+<ubc-table><table aria-labelledby="layout">
+<thead><tr><th scope="col">Layout</th><th scope="col">Best for</th><th scope="col">What it costs</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>line</code>, across the top</th><td>Three to five steps with short names. Try this one first.</td><td>With little room, four or more steps show figures only.</td></tr>
+<tr><th scope="row"><code>side</code>, a column beside the page</th><td>More steps or long names, for people who move between steps.</td><td>It takes a part of the width from the page. It needs a wrapper.</td></tr>
+<tr><th scope="row"><code>sentence</code>, one line that opens</th><td>A page where the form matters most, and people go in order.</td><td>The list is closed. Your app writes the sentence.</td></tr>
+<tr><th scope="row"><code>place</code>, the steps are the page</th><td>Three to five steps, when people want to see what they wrote.</td><td>Its own HTML, and a short line for each finished step.</td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="line">line</h3>
+<p>The steps go across the top of the page. Each has its name, and its note below.</p>
+<!-- live steps/line.html laptop | Three steps across the top -->
+<!-- live steps/six.html phone | Six steps in a small space -->
+
+<h3 id="side">side</h3>
+<p>The steps make a column beside the page. All the names and notes stay in sight.</p>
+<!-- live steps/side.html laptop | A column beside the page -->
+<p>An app with <code>layout="side"</code> on <code>ubc-app</code> can show its own links in a column. Then <code>side</code> becomes <code>line</code>. There are never two columns of links.</p>
+
+<h3 id="sentence">sentence</h3>
+<p>The page shows one line, such as “Next: Money. See all 6 steps.” A press opens the list.</p>
+<!-- live steps/sentence.html laptop | One line that opens the list -->
+
+<h3 id="place">place</h3>
+<p>The page is the list. A finished step shows what was written, and the current step opens with its form.</p>
+<!-- live steps/place.html laptop | The form is inside the current step -->
+
+<h2 id="small">In a small space</h2>
+<p>Small is the room that the steps have, not the window. So steps in a narrow part of a wide page change too.</p>
+<ubc-table><table aria-labelledby="small">
+<thead><tr><th scope="col">Layout</th><th scope="col">What happens</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>line</code></th><td>Three steps stay across, with names. Four or five show figures only under 30rem, six under 49rem, and seven or more under 58rem. The heading has the name.</td></tr>
+<tr><th scope="row"><code>side</code></th><td>The column needs a page of 46rem. Under that, up to four steps make a short list above the page. Five or more become <code>line</code>.</td></tr>
+<tr><th scope="row"><code>sentence</code></th><td>It stays the same.</td></tr>
+<tr><th scope="row"><code>place</code></th><td>One column under 46rem: the name, then what was written, with <em>Change</em> beside it.</td></tr>
+</tbody>
+</table></ubc-table>
+<ul>
+<li>No problem is hidden. “2 problems” stays below its figure. The page of a step with problems says them in its message.</li>
+<li>A date is never without its name. If a step without a link has a note, all the names show. Four or more steps then make a list.</li>
+<li>When the date of a step with a link must always show, write <code>data-ubc-names="all"</code>.</li>
+<li>When only figures show, a screen reader still hears each name and note.</li>
+<li>With <code>data-ubc-figures="none"</code>, the names show, because nothing else would.</li>
+</ul>
+<!-- live steps/long.html phone | Seven steps with long names -->
+<!-- live steps/side.html phone | side, with six steps -->
+<!-- live steps/sentence.html phone | sentence, on a phone -->
+<!-- live steps/place.html phone | place, in one column -->
+
+<h2 id="html">Write the HTML</h2>
+<p><code>line</code> and <code>side</code> use the same HTML. This is the title, the list and the heading of one page.</p>
+<!-- part steps/side.html | <title> | </title> | <div class="steps-page"> | </h1> -->
+<p>After the heading comes the form. Then close the two <code>div</code> elements.</p>
+<ul>
+<li>Write the list as <code>&lt;ol class="steps"&gt;</code>, directly in a <code>&lt;nav aria-label="Steps"&gt;</code>.</li>
+<li>Put the <code>nav</code> and then the page in <code>&lt;div class="steps-page"&gt;</code>.</li>
+<li>Write that wrapper always, also for <code>line</code>. Then <code>line</code> and <code>side</code> change with one word.</li>
+<li>In a flex row of your own, give the wrapper <code>flex: 1</code>. Without it, <code>side</code> is narrow there.</li>
+<li>A step that a person can open is a link. A step that they cannot open has no link.</li>
+<li>Write <code>aria-current="step"</code> on the step of this page, with no link.</li>
+<li>Write any note in <code>&lt;small&gt;</code>, such as “Done”, “Optional” or a date.</li>
+<li>Write “Done” on each finished step. The dark line only says that a step has a link, or is before this one.</li>
+<li>Write a note that needs care in <code>&lt;strong&gt;</code>, such as “2 problems”.</li>
+<li>Say each state in words. Colour is never the only sign.</li>
+<li>Say “Step 2 of 3” and the name of the step in the heading and in the <code>&lt;title&gt;</code>.</li>
+</ul>
+
+<h3 id="html-sentence">The HTML of sentence</h3>
+<p>Put the same <code>nav</code> in a <code>&lt;details class="steps-fold"&gt;</code>, below the heading. It needs no wrapper.</p>
+<!-- part steps/sentence.html | <h1> | </details> -->
+<p>Your app writes the <code>&lt;summary&gt;</code>: the next step, and “See all 6 steps” in <code>&lt;u&gt;</code>.</p>
+<p>When another step has a problem, name it in the summary, in <code>&lt;strong&gt;</code>. The list is closed, so nothing else shows it.</p>
+
+<h3 id="html-place">The HTML of place</h3>
+<p>There is no <code>nav</code> and no wrapper. Each <code>li</code> has an <code>h2</code>, and the form is inside the current step.</p>
+<!-- part steps/place.html | <ol class="steps" | </ol> -->
+<ul>
+<li>Write <code>role="list"</code> on the list. Without it, Safari does not tell a screen reader that it is a list.</li>
+<li>The <code>h1</code> names the whole task.</li>
+<li>A finished step has its <code>h2</code>, a short line about what was written, and a link “Change”.</li>
+<li>Give each “Change” link an <code>aria-label</code> that says what it changes.</li>
+<li>Write a problem as <code>&lt;p&gt;&lt;strong&gt;2 problems&lt;/strong&gt;&lt;/p&gt;</code>, in the place of the short line.</li>
+<li>The current step has <code>aria-current="step"</code>, and an <code>h2</code> such as “Step 2 of 3: Your files”.</li>
+<li>Put the form of the current step in a <code>div</code>. A step to come has its <code>h2</code> only.</li>
+</ul>
+
+<h2 id="settings">Settings</h2>
+<p>Write these on the list. They are attributes in your HTML.</p>
+<ubc-table><table aria-labelledby="settings">
+<thead><tr><th scope="col">Write</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>data-ubc-layout="line"</code></th><td>The other values are <code>side</code>, <code>sentence</code> and <code>place</code>. Without the attribute, you get <code>line</code>.</td></tr>
+<tr><th scope="row"><code>data-ubc-names="all"</code></th><td>All the names always show, also where only figures would show.</td></tr>
+<tr><th scope="row"><code>data-ubc-figures="none"</code></th><td>No figures. In a small space, the names then show.</td></tr>
+</tbody>
+</table></ubc-table>
+
+<h2 id="problems">Problems</h2>
+<p>When an answer is wrong, send the same step again, and keep what the person wrote.</p>
+<ul>
+<li>Write the number of problems in <code>&lt;strong&gt;</code> in that step.</li>
+<li>Write it first in the <code>&lt;title&gt;</code> too, such as “2 problems, Step 2 of 6: Your courses”.</li>
+<li>Above the form, write a <a href="ubc-message.html">ubc-message</a> with <code>kind="failed"</code>, and a link to each wrong field.</li>
+<li>Mark each wrong field with <code>aria-invalid="true"</code>. Write what is wrong in <code>&lt;p class="ubc-error"&gt;</code>, and tie it to the field with <code>aria-describedby</code>.</li>
+<li>That class is for an ordinary <code>input</code>, <code>select</code> or <code>textarea</code>. <a href="ubc-choice.html">ubc-choice</a> and <a href="ubc-writing.html">ubc-writing</a> write their own words when an answer is missing. When only your server finds the mistake, say it in the ubc-message.</li>
+<li>In a band with your own colours, give that class a <code>color</code> that is easy to read there.</li>
+</ul>
+<!-- live steps/problems.html laptop | A step with 2 problems -->
+
+<h2 id="answers">The list of answers</h2>
+<p>A list with the class <code>answers</code> shows what a person wrote, with a way to change each answer. It works alone, on any page.</p>
+<!-- part steps/check.html | <dl class="answers"> | </dl> -->
+<ul>
+<li>Write one <code>div</code> for each answer, with a <code>dt</code>, a <code>dd</code>, and a <code>dd</code> for the link.</li>
+<li>Give each link or button an <code>aria-label</code> that starts with “Change”, such as “Change title”. Without it, it looks like a part of the answer.</li>
+<li>Change can also be a <code>button</code>, or a <code>form</code> with one button. Write it alone in the last <code>dd</code>.</li>
+<li>One question can have more than one answer. Write a <code>dd</code> for each, before the one with Change.</li>
+<li>Write a problem with an answer in <code>&lt;strong&gt;</code>.</li>
+<li>Write <code>&lt;br&gt;</code> for each line break that a person wrote. Escape their words first, and then add it.</li>
+<li>Without Change, the list is only for reading.</li>
+</ul>
+<!-- live steps/check.html laptop | Check every answer, then hand in -->
+<!-- live steps/booking.html phone | One page, checked before it is sent -->
+
+<h2 id="sent">Something already sent</h2>
+<p>Steps can show how far an application or a hand-in has come. Put a date or a few words in <code>&lt;small&gt;</code>.</p>
+<p>These steps have no links, because there is nothing to open. In a small space, all the names and dates show.</p>
+<!-- live steps/sent.html laptop | Where an application is now -->
+<!-- live steps/sent.html phone | The same, in a small space -->
+
+<h2 id="app">What your app does</h2>
+<p>The list only shows the steps. Your app does everything else:</p>
+<ul>
+<li>It saves what a person writes, at each step.</li>
+<li>It decides the order of the steps.</li>
+<li>It decides who may open which step, and so which steps are links.</li>
+<li>It writes each date and note in words.</li>
+</ul>
+<p>Make “Back” a submit button with <code>formnovalidate</code>, after “Next”. The browser then sends the form, also when a field is empty.</p>
+<!-- part steps/line.html | <button name="go" value="next"> | value="back" formnovalidate> -->
+<p>Your server saves what it gets before it shows the step before. Then going back loses nothing.</p>
+<p>A browser cannot put a file back into its field. Keep the file on the server, say its name, and do not require it again.</p>
+<ul>
+<li>Show every answer at the last step, before it is sent.</li>
+<li>Check everything again on the server when it arrives. A person can change what a page sends.</li>
+<li>Use at most seven steps. When you have more, join some.</li>
+<li>For <code>place</code>, use three to five steps.</li>
+</ul>
+
+<h2 id="look">Change the look</h2>
+<p>Set a named value in your own stylesheet. <a href="look.html">The look</a> tells how.</p>
+<!-- values --ubc-steps- -->
+<!-- values --ubc-answers- -->

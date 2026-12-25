@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Check your booking, office hours for EOSC 340</title>
+  <!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="EOSC 340 office hours" person="Ada Lee" sign-out="#signed-out">
+    <h1>Check your booking</h1>
+    <p>You meet with Dr. Maya Chen for 20 minutes. The time is not yours until you book it.</p>
+    <dl class="answers">
+      <div>
+        <dt>Day and time</dt>
+        <dd>Thursday, January 14, from 14:30 to 14:50</dd>
+        <dd><a href="booking.html" aria-label="Change day and time">Change</a></dd>
+      </div>
+      <div>
+        <dt>Place</dt>
+        <dd>Earth Sciences Building, room 4021</dd>
+        <dd><a href="booking.html" aria-label="Change place">Change</a></dd>
+      </div>
+      <div>
+        <dt>What you want to talk about</dt>
+        <dd>How to show the error in my glacier measurements.<br>
+          Whether EOSC 372 is a good course to take next.</dd>
+        <dd><a href="booking.html" aria-label="Change what you want to talk about">Change</a></dd>
+      </div>
+      <div>
+        <dt>Phone number</dt>
+        <dd>No answer</dd>
+        <dd><a href="booking.html" aria-label="Change phone number">Change</a></dd>
+      </div>
+    </dl>
+    <form method="post" action="sent.html">
+      <p>You can cancel until the day before the meeting.</p>
+      <button>Book this time</button>
+    </form>
+  </ubc-app>
+</body>
+</html>

@@ -5,6 +5,7 @@ export const extras: Record<string, string> = {
   'ubc-upload': 'upload',
   'ubc-prose': 'prose',
   'ubc-sources': 'prose',
+  'ubc-cite': 'prose',
 }
 
 /**

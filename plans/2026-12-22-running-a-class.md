@@ -367,6 +367,8 @@ test('no colour or shape changes more than once a second, and the pair at one mi
 
 ### Task 5: Steps
 
+> **Changed 2026-12-23.** Rich chose four layouts and a class for the list of answers: see `design-steps.md`. Where the two differ, that page wins.
+
 **Files:** Modify `src/theme.css`; Create `examples/steps/{second,problems,check}.html`; Test `tests/steps.spec.ts`
 
 ```html

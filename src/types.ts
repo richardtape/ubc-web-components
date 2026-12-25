@@ -4,6 +4,7 @@ import type { UbcApp } from './elements/app.ts'
 import type { UbcCards } from './elements/cards.ts'
 import type { UbcChart } from './elements/chart.ts'
 import type { UbcChoice } from './elements/choice.ts'
+import type { UbcCite } from './elements/cite.ts'
 import type { UbcMessage } from './elements/message.ts'
 import type { UbcProse } from './elements/prose.ts'
 import type { UbcSources } from './elements/sources.ts'
@@ -12,7 +13,7 @@ import type { UbcTable } from './elements/table.ts'
 import type { UbcUpload } from './elements/upload.ts'
 import type { UbcWriting } from './elements/writing.ts'
 
-export { assetsDir, joinCode, markdownToHtml, notesToHtml } from './node.ts'
+export { assetsDir, joinCode, markdownToHtml, notesToHtml, quoteIsIn } from './node.ts'
 export type { CardItem } from './elements/cards.ts'
 export type { ChartRow } from './elements/chart.ts'
 export type { UnavailableChoice } from './elements/choice.ts'
@@ -20,7 +21,7 @@ export type { ProseOptions } from './markdown.ts'
 export type { Place, Source } from './source.ts'
 export type { TableColumn, TableRow } from './elements/table.ts'
 export type { UploadWords } from './elements/upload.ts'
-export type { UbcApp, UbcCards, UbcChart, UbcChoice, UbcMessage, UbcProse, UbcSources, UbcStage, UbcTable, UbcUpload, UbcWriting }
+export type { UbcApp, UbcCards, UbcChart, UbcChoice, UbcCite, UbcMessage, UbcProse, UbcSources, UbcStage, UbcTable, UbcUpload, UbcWriting }
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -28,6 +29,7 @@ declare global {
     'ubc-cards': UbcCards
     'ubc-chart': UbcChart
     'ubc-choice': UbcChoice
+    'ubc-cite': UbcCite
     'ubc-message': UbcMessage
     'ubc-prose': UbcProse
     'ubc-sources': UbcSources
