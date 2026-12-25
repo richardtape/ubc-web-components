@@ -3,7 +3,11 @@ import type { WordName } from './elements/upload.ts'
 import type { Sent } from './send-file.ts'
 
 /** An input of the app, with its label and the list of what the server has. On a page that only shows files, the input is one that is not in the page. */
-export type Place = { input: HTMLInputElement; label: HTMLElement; list: HTMLUListElement | null; max: number }
+export type Place = {
+  input: HTMLInputElement; label: HTMLElement; list: HTMLUListElement | null; max: number
+  /** What the app wrote for it: a child of the element, or the element itself when there are no places. */
+  holder: HTMLElement
+}
 export type Row = {
   key: string; place: Place; name: string; size: string; file?: File | undefined
   /** The server knows the file by this name: `upload-id` when it is sent, and `data-file` in the app's list. */
@@ -13,6 +17,8 @@ export type Row = {
   percent: number
   /** Why it is not stored, and what else to say about it. */
   why: WordName | ''; note: WordName | ''
+  /** The limit that it is over: that of its place, or of all places together. */
+  limit?: number
   canRemove: boolean
   /** The server's own words, in place of those of `why`. */
   said?: string | undefined
@@ -76,18 +82,23 @@ export function settle(row: Row, sent: Answer, wasTried: boolean): boolean {
   return isAnswered
 }
 
-/** The files that are too many wait as refused, and are ready when there is room. */
-export function limitRows(places: readonly Place[], rows: readonly Row[]): void {
-  for (const place of places) {
-    const own = rows.filter((row) => row.place === place && !isReplaced(row, rows))
-    let room = place.max - own.filter(({ state }) => state === 'stored').length
-    for (const row of own) {
-      if (row.state === 'stored' || (row.state === 'refused' && row.why !== 'tooMany')) continue
-      const fits = room-- > 0
-      if (row.state === 'sending') continue
-      if (!fits) Object.assign(row, { state: 'refused', why: 'tooMany', said: undefined })
-      else if (row.why === 'tooMany') Object.assign(row, { state: 'ready', why: '' })
+/** The files that are too many wait as refused, and are ready when there is room. `most` is the limit of all places together. */
+export function limitRows(places: readonly Place[], rows: readonly Row[], most = Infinity): void {
+  const own = rows.filter((row) => !isReplaced(row, rows))
+  const stored = own.filter(({ state }) => state === 'stored')
+  const room = new Map(places.map((place) => [place, place.max - stored.filter((row) => row.place === place).length]))
+  let all = most - stored.length
+  for (const row of own) {
+    if (row.state === 'stored' || (row.state === 'refused' && row.why !== 'tooMany')) continue
+    const here = room.get(row.place)!
+    const fits = here > 0 && all > 0
+    if (fits) {
+      room.set(row.place, here - 1)
+      all--
     }
+    if (row.state === 'sending') continue
+    if (!fits) Object.assign(row, { state: 'refused', why: 'tooMany', said: undefined, limit: here > 0 ? most : row.place.max })
+    else if (row.why === 'tooMany') Object.assign(row, { state: 'ready', why: '' })
   }
 }
 

@@ -47,7 +47,7 @@ const everyStyles = `
     ::-webkit-progress-value { background: var(--ubc-color-action) }
     ::-moz-progress-bar { background: var(--ubc-color-action) }
     /* A person holds files over it. */
-    .over [part="drop"] { outline: 3px dashed var(--ubc-color-action); outline-offset: 4px }
+    .over { outline: 3px dashed var(--ubc-color-action); outline-offset: 4px }
     @media (forced-colors: active) {
       ::-webkit-progress-value { background: Highlight }
       ::-moz-progress-bar { background: Highlight }
@@ -100,7 +100,8 @@ const sheetStyles = `
     .sheets .still { border: 2px solid var(--ubc-color-line) }
     .sheets .empty { display: grid; place-content: center; justify-items: center; gap: 0.75rem; min-block-size: 22.5rem }
     :host([to]) .empty { min-block-size: 12rem }
-    strong { font-size: var(--ubc-text-l); text-align: center }
+    .none { margin: 0 0 0.5rem }
+    .sheets .none { margin: 0; font-size: var(--ubc-text-l); font-weight: 700; text-align: center }
     .sheets [part="list"] { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(9.25rem, 100%), 1fr)); gap: 1.5rem 1.25rem }
     .sheets [part="list"]:not([hidden]) ~ [part="choose"] { margin-block-start: 1.25rem }
     .sheets [part="file"] { display: flex; flex-direction: column; align-items: flex-start; font-size: 0.9375rem; line-height: 1.35 }
@@ -160,5 +161,22 @@ const lineStyles = `
     .line [part="file"]:last-child, .trouble [part="file"] { border: 0 }
 `
 
+/** A place for each thing that the app asks for: its words, then its files, then its button. It changes the lines of `list`. */
+const placesStyles = `
+    .places [part="place"] { padding-block: 1.125rem; border-block-start: 2px solid var(--ubc-color-text) }
+    .places [part="place"]:last-child { border-block-end: 2px solid var(--ubc-color-text) }
+    .places slot { display: block; margin-block-end: 0.5rem }
+    .places [part="file"] { min-block-size: 0; padding-block: 0 0.5rem; border: 0 }
+    .places [part="file"] + [part="file"] { border-block-start: 1px solid var(--ubc-upload-line, var(--ubc-color-line)); padding-block-start: 0.5rem }
+    .places .none { color: var(--ubc-color-muted) }
+    @container (width < 30em) {
+      .places [part="choose"] { inline-size: 100% }
+    }
+    @container (width >= 40rem) {
+      .places [part="place"] { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); column-gap: 2rem }
+      .places [part="place"] > slot { margin: 0 }
+    }
+`
+
 const listLook = rowStyles + listStyles
-export { everyStyles as everyLook, listLook as list, sheetStyles as sheets, lineStyles as line }
+export { everyStyles as everyLook, listLook as list, sheetStyles as sheets, lineStyles as line, placesStyles as places }
