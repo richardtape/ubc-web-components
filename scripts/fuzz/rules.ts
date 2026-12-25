@@ -234,7 +234,8 @@ function afterLink(kids: (Tree | string)[], at: number): string | null {
 }
 /** The run of words around a link, from space to space: what stands before it, after it, and whether it goes on to the end of the line. */
 function runAround({ text }: Line, { from, to }: Line['links'][number]) {
-  const clean = (words: string) => words.replaceAll('\u200a', '').replace(everyFormat, '').replace(/[\ue001\ue003\ue006]/g, '')
+  // A very thin space does not end a run, so `a` and `/b` with one between them read as `a/b` (Low, written down).
+  const clean = (words: string) => words.replace(/[\u2004-\u200a\u202f\u205f]/g, '').replace(everyFormat, '').replace(/[\ue001\ue003\ue006]/g, '')
   // The words of another link can have spaces in them. They are in the run too, so its marks go last. It goes back letter by letter, because
   // a regular expression would start again at each letter.
   const all = clean(text.slice(Math.max(0, from - 1000), from))
