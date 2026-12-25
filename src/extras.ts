@@ -3,6 +3,8 @@
 /** The script of each extra, by its tag. `timer` is `src/timer.ts`, built as `timer.js` beside `ubc.js`. Two tags can have one script. */
 export const extras: Record<string, string> = {
   'ubc-upload': 'upload',
+  'ubc-prose': 'prose',
+  'ubc-sources': 'prose',
 }
 
 /**
