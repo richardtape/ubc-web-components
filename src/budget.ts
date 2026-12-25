@@ -124,7 +124,7 @@ export const ours = (words: Sentence | Label): Passed => words as Part as Passed
 // ---- Parts, and turns of direction
 
 /** The most parts of a text. It is one sum for all that takes a browser time, so a text that has a little of everything is not slower than one
- * that is full of one thing. A part of 1 stands for at most 0.5 ms in the slowest browser. An element is 1. So is a turn of direction in a line,
+ * that is full of one thing. An element is 1. So is a turn of direction in a line,
  * and more when one line has many: they count for more and more. */
 const mostParts = 5000
 /** A mark brings its source into the list, so it counts for more. */
@@ -158,26 +158,8 @@ const brokenSize = 3
  * an ordinary long text has very many. */
 const signSize = 0.5
 const quickSize = 0.125
-/** What an accent costs each time when the font of its letter does not have it. Safari looks for a font for each of them again, also when the same
- * pair stood there before: up to 1.9 ms in a heading, and 4 ms with turns of direction and many other fonts beside it. */
-const strangeSize = 8
-/** Letters that take any accent in no time, but for the ones below. */
-const takesAll = /^[\x00-\x7f\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}]/u
-/** Signs that choose a picture. */
-const picture = /[\ufe00-\ufe0f]/
-/** Accents that belong to no writing, or are so new that the fonts do not have them. */
-const inNoFont = /[\u20d0-\u20ff\u302a-\u302f\ufe20-\ufe2f\u09fe\u0afa-\u0aff\u0b55\u0c04\u0c3c\u0cf3\u0d00\u0d01\u0d3b\u0d3c\u0d81]/
-/** The part of Unicode that a letter or an accent is in: one for Arabic, and for most other writings one of 128 or of 256 places. */
-function blockOf(letter: string): number {
-  const at = letter.codePointAt(0)!
-  if (at >= 0x3000 && at < 0x3040) return 1 // the marks 、 and 。 are no Japanese letters
-  return at >= 0x600 && at < 0x700 || at >= 0x880 && at < 0x900 ? 0 : at >= 0x700 && at < 0xe00 ? -(at >> 7) : at >> 8
-}
-/** An accent of another writing than its letter, such as U+0301 on a Chinese letter, or one that no font has. No language needs many. */
-const isStrange = (letter: string, accent: string) =>
-  inNoFont.test(accent) || !takesAll.test(letter) && !picture.test(accent) && blockOf(letter) !== blockOf(accent)
-
-/** The signs that need a font. */
+/** The signs that need a font. A letter with other accents is another sign. Accents on letters that never have them can still take a browser many
+ * seconds, because it looks for their font each time. A price for that would cut real writing, such as Coptic and Syriac. */
 function signsIn(text: string, seen: Set<string>, style: string): Costs {
   const costs: Costs = []
   let at = 0
@@ -187,8 +169,7 @@ function signsIn(text: string, seen: Set<string>, style: string): Costs {
     last = isAccent ? last + letter : letter
     if (letter > '\x7f') {
       const sign = style + last
-      if (isAccent && isStrange(last, letter)) costs.push([at, strangeSize])
-      else if (!seen.has(sign)) costs.push([at, !isAccent && noSpaces.test(letter) ? quickSize : signSize])
+      if (!seen.has(sign)) costs.push([at, !isAccent && noSpaces.test(letter) ? quickSize : signSize])
       seen.add(sign)
     }
     at += letter.length

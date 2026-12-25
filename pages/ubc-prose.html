@@ -47,6 +47,7 @@
 <p>For <code>from="person"</code>, the sources are the notes of that person. They stand at the end of the text, under “Notes”, and nothing says what your app checked.</p>
 <h2 id="limits">Limits</h2>
 <ul>
+<li>A person can still write a text that stops a page for many seconds: thousands of pairs of characters that no language uses. Nothing leaks, and then the page works again. If strangers can write in your app, limit the length of a text on your server, and let a presenter remove a message.</li>
 <li>A page in XHTML is not supported. The HTML from <code>markdownToHtml</code> is for an ordinary HTML page.</li>
 <li>Do not use <code>&lt;base href&gt;</code> for another site in a page with this text. It sends the links to your own pages, and the source marks, to that site.</li>
 </ul>
