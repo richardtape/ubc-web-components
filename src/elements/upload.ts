@@ -551,7 +551,7 @@ export class UbcUpload extends UbcElement {
 
   /** Sends files that wait for no press. */
   #start(): void {
-    if (!this.#counted.some(({ state, asked }) => state === 'ready' && asked)) return
+    if (!this.#counted.some((row) => row.state === 'ready' && row.asked)) return
     this.#isHeld = false
     this.#mayTryAlone = true
     void this.#goOn()
@@ -681,6 +681,7 @@ export class UbcUpload extends UbcElement {
       if (isKept(row)) row.note = ''
       if (waits(row, this.#rows)) this.#ask(row)
     }
+    this.#draw() // while another file is on its way, nothing else draws, and the press would seem to do nothing
     return this.#goThrough()
   }
 
@@ -751,6 +752,7 @@ export class UbcUpload extends UbcElement {
     this.#draw()
     const sent = await this.#post(row, row.file!, stop.signal).finally(() => {
       this.#now = undefined
+      this.#draw() // when the person removed the file, nothing else draws until the server answers
       end()
     })
     if (!this.isConnected) return false
@@ -901,17 +903,17 @@ export class UbcUpload extends UbcElement {
     return missing.length || rows.length || this.#isPart ? missing : open.slice(0, 1)
   }
 
-  /** Says at each place that needs a file that there is none. */
+  /** Says at each place that needs a file that there is none, and takes these words away where they are no longer true. */
   #showMissing(movesFocus: boolean): boolean {
     const missing = this.#findMissing()
-    if (!missing.length) return false
-    this.#press.isOn = false
     let choose: HTMLElement | undefined
     for (const each of this.#group) {
       each.#missing = new Set(missing.filter((place) => each.#places.includes(place)))
-      each.#draw()
+      each.#refresh() // one that is new in the page has not read its places yet
       choose ??= each.#parts.get(missing[0]!)?.choose
     }
+    if (!missing.length) return false
+    this.#press.isOn = false
     const hadFocus = this.#focused === choose
     if (movesFocus) choose!.focus()
     // A button that has the focus already is not read again. One that is hidden, because there is no room, cannot have it.
@@ -948,6 +950,8 @@ export class UbcUpload extends UbcElement {
     if (row.state !== 'failed' || !waits(row, this.#counted) || !this.#counted.includes(row)) return
     this.#mayTryAlone = row.retried = true
     this.#ask(row)
+    this.#draw() // as in #sendAll
+    this.#sayStart() // it can wait for a long time
     this.#press.from = this.#focused
     void this.#goOn()
     this.#keepInSight() // the line is not as high while its file is sent
@@ -1004,7 +1008,7 @@ export class UbcUpload extends UbcElement {
   #showProblem(): void {
     // In the order that a person sees.
     const rows = this.#group.flatMap((each) => each.#places.flatMap((place) => each.#counted.filter((row) => row.place === place)))
-    const row = rows.find((each) => isWrong(each.state) || isKept(each)) ?? rows.find(({ state }) => state !== 'stored')
+    const row = rows.find((each) => isWrong(each.state) || isKept(each)) ?? rows.find((each) => each.state !== 'stored')
     if (!row) return
     const each = this.#group.find((one) => one.#rows.includes(row))!
     const line = each.#lines.get(row.id)!
