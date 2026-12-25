@@ -131,6 +131,8 @@ test('accept: by name, by type, and what a browser does not know is left to the 
     ['.jpg', 'a.jpeg', 'image/jpeg', true],
     ['image/jpeg', 'a.JPG', 'application/x-photo', true],
     ['application/zip', 'a.zip', 'application/x-zip-compressed', true],
+    ['*/*', 'a.txt', 'text/plain', true],
+    ['*', 'a.txt', 'text/plain', true],
     ['.pdf', 'a.bin', 'application/octet-stream', true],
   ]
   for (const [accept, name, type, isTaken] of all) expect(takes(accept, { name, type }), `${accept} ${name} ${type}`).toBe(isTaken)

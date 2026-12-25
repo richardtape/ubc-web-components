@@ -46,6 +46,19 @@ const test = base.extend<{ lab: Lab }>({
           held.push(`stored ${id}`)
           send(201, '{}')
         },
+        // The first file waits, then its line breaks. The others are stored.
+        'POST /hold-cut': async ({ request, send }) => {
+          const { socket } = request
+          let body = ''
+          for await (const part of request) body += part
+          if (body.includes('name="remove"')) return send(204, '')
+          held.push('came')
+          if (held.length > 1) return send(201, '{}')
+          await gate
+          socket.destroy()
+        },
+        'POST /moved': async ({ request, send }) => { for await (const _ of request); send(303, '', { location: '/gone' }) },
+        'GET /gone': ({ response }) => void response.writeHead(204).end(),
         'POST /late': async ({ request, send }) => { for await (const _ of request); await new Promise((done) => setTimeout(done, 1000)); send(204, '') },
         'POST /late-refuse': async ({ request, send }) => { for await (const _ of request); await new Promise((done) => setTimeout(done, 1000)); send(500, 'No') },
         'POST /refuse': async ({ request, send }) => { for await (const _ of request); send(500, 'No') } },
@@ -92,7 +105,7 @@ const drop = (page: Page, ...all: { name: string; type?: string; isFolder?: bool
   return !el.dispatchEvent(event)
 }, all)
 const connection = 'Not stored. The connection is slow or lost, or you are signed out. Your file is still here.'
-const mayStay = 'We could not reach the server. It may have this file. To take it off this list, choose Remove again.'
+const mayStay = 'The server did not confirm this. It may have this file. To take it off this list, choose Remove again.'
 const signIn = 'Not stored. We could not store this file. You may need to sign in again, in a new tab. Then try again.'
 
 test('one file and three files arrive whole, each in a post of its own, and the page goes to next', async ({ page, lab }) => {
@@ -133,6 +146,21 @@ test('without next, the page opens again', async ({ page, lab }) => {
   await send(page)
   await expect(page).toHaveTitle('Lab 3')
   expect(names(lab)).toEqual(['one.pdf'])
+})
+
+test('a submit listener of the app hears only a button that posts the form as usual', async ({ page, lab }) => {
+  await lab.open()
+  await stay(page)
+  await page.evaluate(() => {
+    const heard: (string | undefined)[] = []
+    Object.assign(window, { heard })
+    document.querySelector('form')!.addEventListener('submit', (event) => { event.preventDefault(); heard.push(event.submitter?.textContent) })
+  })
+  await choose(page, file('one.pdf'))
+  await send(page)
+  await shows(page, ['one.pdf', 'Stored'])
+  await button(page, 'Save').click()
+  expect(await page.evaluate(() => (window as unknown as { heard: string[] }).heard)).toEqual(['Save'])
 })
 
 test('a formnovalidate button posts the form as usual, with the files that wait', async ({ page, lab }) => {
@@ -234,7 +262,7 @@ test('too large, empty, the wrong kind and a dropped folder are said beside the 
 test('cut at 90%, then Try again: one copy, and the others are not sent again', async ({ page, lab }) => {
   await lab.open()
   await choose(page, file('1.pdf'), file('2.pdf', 2_000_000), file('3.pdf'))
-  lab.next('lose-answer', 'cut')
+  lab.next('lose-answer', undefined!, 'cut') // the second post of 1.pdf goes well
   await send(page)
   await shows(page, ['1.pdf', connection], ['2.pdf', 'Ready'], ['3.pdf', 'Ready'])
   await button(page, 'Try again 1.pdf').click()
@@ -294,7 +322,9 @@ test('a file that is not known as stored can always leave the list: the second R
   await button(page, 'Remove 1.pdf').click()
   await shows(page, ['1.pdf', `${signIn} ${mayStay}`])
   await expect(button(page, 'Remove 1.pdf')).toBeFocused()
+  const asked = page.waitForRequest('**/refuse') // the server can answer again by now, so it is asked once more
   await page.keyboard.press('Enter')
+  await asked
   await shows(page)
   await expect(button(page, 'Choose files')).toBeFocused()
 
@@ -338,7 +368,7 @@ test('an empty list never goes to next: Remove during sending, Remove before Sen
   const isEmpty = async () => {
     await shows(page)
     await expect(button(page, 'Choose files')).toBeFocused()
-    await expect(page.getByText('Choose a file first.')).toBeVisible()
+    await expect(page.locator('ubc-upload .error')).toHaveText('Choose a file first.')
     await page.waitForTimeout(300)
     expect(page.url()).toContain('/lab')
   }
@@ -350,6 +380,7 @@ test('an empty list never goes to next: Remove during sending, Remove before Sen
     await expect.poll(async () => (await lines(page))[0]![1]).toMatch(/^Sending/)
     await button(page, 'Remove 1.pdf').click()
     await isEmpty()
+    await expect(page.locator('ubc-upload').getByRole('alert')).toHaveText('Choose a file first.') // the focus was there already
     lab.slow()
   }
 
@@ -680,7 +711,7 @@ test('the element leaves the page while a file is sent: the request stops, with 
   const said = listen(page)
   await lab.open()
   lab.slow(300_000)
-  await choose(page, file('1.pdf', 3_000_000), file('2.pdf'))
+  await choose(page, file('1.pdf', 8_000_000), file('2.pdf')) // much more than the computer keeps on the way
   await send(page)
   await expect.poll(async () => (await lines(page))[0]![1]).toMatch(/^Sending/)
   // An app that moves the element puts it back at once, and nothing stops.
@@ -688,9 +719,8 @@ test('the element leaves the page while a file is sent: the request stops, with 
   await settle(page)
   expect((await lines(page))[0]![1]).toMatch(/^Sending/)
   await page.locator('ubc-upload').evaluate((el) => { Object.assign(window, { kept: el }); el.remove() })
+  lab.slow() // a slow server first reads what is on the way, and then finds that the line is gone
   await expect.poll(() => lab.posts.length).toBe(1)
-  lab.slow()
-  await settle(page)
   expect(lab.stored).toEqual([])
   expect(await page.evaluate(() => dispatchEvent(new Event('beforeunload', { cancelable: true })))).toBe(true)
 
@@ -808,6 +838,7 @@ test('words: the app’s words show, {percent} is filled in, and an unknown name
 test('spoken lines: at most one in 10 s, and a failure at once', async ({ page, lab }) => {
   await stopClock(page)
   await lab.open()
+  await pass(page, 100) // the first drawing
   await page.locator('ubc-upload').evaluate((el) => {
     const heard: [number, string][] = []
     Object.assign(window, { heard })
@@ -826,6 +857,13 @@ test('spoken lines: at most one in 10 s, and a failure at once', async ({ page, 
   await expect.poll(async () => (await lines(page))[0]![1]).toBe(signIn)
   await pass(page, 200)
   expect((await heard()).at(-1)![1].trim()).toBe(`1.pdf. ${signIn}`)
+  // The same words again are said again.
+  lab.next('error')
+  const count = (await heard()).length
+  await button(page, 'Try again 1.pdf').click()
+  await expect.poll(async () => (await lines(page))[0]![1]).toBe(signIn)
+  await pass(page, 200)
+  expect((await heard()).slice(count).map(([, text]) => text.trim())).toContain(`1.pdf. ${signIn}`)
 
   await button(page, 'Try again 1.pdf').click()
   await expect.poll(async () => (await lines(page))[1]![1]).toMatch(/^Sending, [1-9]/)
@@ -971,8 +1009,8 @@ test('Enter in a text field sends the files, and never presses a Remove of the a
 })
 
 test('a cleaned photo that is larger than max-mb is refused, and the others go on', async ({ page, lab }) => {
-  await lab.open(form({ settings: 'clean-photos max-mb="0.03"' }))
-  const small = Buffer.from(await page.evaluate(async () => {
+  await lab.open()
+  const [bytes, saved] = await page.evaluate(async () => {
     const canvas = Object.assign(document.createElement('canvas'), { width: 300, height: 300 })
     const paint = canvas.getContext('2d')!
     let seed = 1
@@ -981,14 +1019,19 @@ test('a cleaned photo that is larger than max-mb is refused, and the others go o
       paint.fillStyle = `rgb(${seed % 256} ${(seed >> 8) % 256} ${(seed >> 16) % 256})`
       paint.fillRect(at % 300, Math.floor(at / 300), 4, 1)
     }
-    const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.05))
-    return [...new Uint8Array(await blob!.arrayBuffer())]
-  }))
-  expect(small.length).toBeLessThan(0.03 * 1024 * 1024)
+    const save = (quality: number) => new Promise<Blob>((done) => canvas.toBlob((blob) => done(blob!), 'image/jpeg', quality))
+    const small = await save(0.3)
+    paint.drawImage(await createImageBitmap(small), 0, 0)
+    return [[...new Uint8Array(await small.arrayBuffer())], (await save(0.92)).size] as const
+  })
+  const small = Buffer.from(bytes)
+  expect(saved).toBeGreaterThan(small.length * 1.2)
+  const limit = ((small.length + saved) / 2 / 1024 / 1024).toFixed(4)
+  await lab.open(form({ settings: `clean-photos max-mb="${limit}"` }))
   await choose(page, { name: 'photo.jpg', mimeType: 'image/jpeg', buffer: small }, file('one.pdf'))
   await shows(page, ['photo.jpg', 'Ready'], ['one.pdf', 'Ready'])
   await send(page)
-  await shows(page, ['photo.jpg', 'Not stored. This file is too large. It can have at most 0.03 MB.'], ['one.pdf', 'Stored'])
+  await shows(page, ['photo.jpg', `Not stored. This file is too large. It can have at most ${limit} MB.`], ['one.pdf', 'Stored'])
   expect(lab.posts.map(({ files }) => files)).toEqual([['one.pdf']])
   await expect(button(page, 'Remove photo.jpg')).toBeFocused()
 })
@@ -1010,18 +1053,18 @@ test('an input that goes and comes back keeps the id of its file, so there is no
 })
 
 test('two failures at almost the same time are both said', async ({ page, lab }) => {
+  await stopClock(page)
   await lab.open()
+  await pass(page, 100) // the first drawing
   await choose(page, file('1.pdf'), file('2.pdf'))
+  await pass(page, 200)
   lab.next('words', 'large')
-  await page.locator('ubc-upload').evaluate((el) => {
-    const region = el.shadowRoot!.querySelector('[role="alert"]')!
-    Object.assign(window, { heard: '' })
-    new MutationObserver(() => { (window as unknown as { heard: string }).heard += region.textContent }).observe(region, { childList: true, characterData: true, subtree: true })
-  })
   await send(page)
-  const heard = () => page.evaluate(() => (window as unknown as { heard: string }).heard)
-  await expect.poll(heard).toContain('2.pdf. Not stored. This file is too large.')
-  expect(await heard()).toContain(`1.pdf. Not stored. ${refusal.words}`)
+  await shows(page, ['1.pdf', `Not stored. ${refusal.words}`], ['2.pdf', 'Not stored. This file is too large.'])
+  const alert = page.locator('ubc-upload').getByRole('alert')
+  await expect(alert).toBeEmpty() // no time has passed
+  await pass(page, 200)
+  await expect(alert).toHaveText(`1.pdf. Not stored. ${refusal.words} 2.pdf. Not stored. This file is too large.`)
 })
 
 test('a redirect or a page is no answer to Remove', async ({ page, lab }) => {
@@ -1029,6 +1072,54 @@ test('a redirect or a page is no answer to Remove', async ({ page, lab }) => {
   await lab.open(form({ list: line('a1', 'a.pdf', true, '/page') }))
   await button(page, 'Remove a.pdf').click()
   await shows(page, ['a.pdf', 'Stored Not removed. Try again.'])
+  await lab.open(form({ list: line('a1', 'a.pdf', true, '/moved') }))
+  await button(page, 'Remove a.pdf').click()
+  await shows(page, ['a.pdf', 'Stored Not removed. Try again.'])
+})
+
+test('a file that leaves at 100% with no answer does not stop the others', async ({ page, lab }) => {
+  await lab.open(form({ action: '/hold-cut' }))
+  await choose(page, file('1.pdf'), file('2.pdf'))
+  await send(page)
+  await shows(page, ['1.pdf', 'Sending, 100%'], ['2.pdf', 'Ready'])
+  await button(page, 'Remove 1.pdf').click()
+  lab.let()
+  await page.waitForURL('**/next')
+})
+
+test('Try again has no grey button when nothing is sent', async ({ page, lab }) => {
+  await lab.open()
+  lab.next('words')
+  lab.slow(700_000)
+  await choose(page, file('1.pdf'), file('2.pdf', 3_000_000))
+  await send(page)
+  await expect.poll(async () => (await lines(page))[1]![1]).toMatch(/^Sending/)
+  lab.next()
+  await page.route('**/files', (route) => route.abort())
+  await button(page, 'Try again 1.pdf').click()
+  await expect(button(page, 'Try again 1.pdf')).toHaveAttribute('aria-disabled', 'true')
+  await page.locator('ubc-upload').evaluate((el) => { const { parentElement } = el; el.remove(); setTimeout(() => parentElement!.prepend(el), 50) })
+  await shows(page, ['1.pdf', 'Ready'], ['2.pdf', 'Ready'])
+  await expect(button(page, 'Try again')).toHaveCount(0)
+})
+
+test('with a limit of one, an old file that the server does not confirm as gone holds the page, and can leave', async ({ page, lab }) => {
+  await lab.open(form({ settings: 'next="/next"', field: '<input type="file" name="file">' }))
+  await choose(page, file('old.pdf'))
+  lab.next('lose-answer')
+  await send(page)
+  await shows(page, ['old.pdf', connection])
+  await choose(page, file('new.pdf'))
+  await page.route('**/files', (route) => (route.request().postDataBuffer()?.includes('name="remove"') ? route.abort() : route.fallback()))
+  await send(page)
+  await shows(page, ['old.pdf', `${connection} ${mayStay}`], ['new.pdf', 'Stored'])
+  const remove = button(page, 'Remove old.pdf')
+  await expect(remove).toBeFocused()
+  expect(page.url()).toContain('/lab')
+  await remove.click()
+  await shows(page, ['new.pdf', 'Stored'])
+  await send(page)
+  await page.waitForURL('**/next')
 })
 
 test('a Remove button for another site warns, and asks nothing', async ({ page, lab }) => {

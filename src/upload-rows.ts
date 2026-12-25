@@ -119,6 +119,6 @@ export function takes(accept: string, file: { name: string; type: string }): boo
   const same = (text: string) => text.trim().toLowerCase().replace(/\bjpeg$/, 'jpg')
   const kinds = accept.split(',').map(same).filter(Boolean)
   const [name, type] = [same(file.name), same(file.type)]
-  return !kinds.length || !type || type === 'application/octet-stream' || !name.includes('.') || kinds.some((kind) =>
+  return !kinds.length || kinds.some((kind) => /^(\*\/)?\*$/.test(kind)) || !type || type === 'application/octet-stream' || !name.includes('.') || kinds.some((kind) =>
     kind.startsWith('.') ? name.endsWith(kind) : kind.endsWith('/*') ? type.startsWith(kind.slice(0, -1)) : type === kind || name.endsWith(`.${kind.split('/').pop()}`))
 }
