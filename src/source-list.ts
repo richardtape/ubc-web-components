@@ -21,10 +21,10 @@ export function sourcesById({ sources }: ProseOptions): Map<string, Source> {
 /** Words of a source, with nothing in them that could seem to end the quotation marks around them. An AI can write them, and they stand beside our words. */
 const quotes = /['‘’‚‛′ˊˋʹʼʽ´׳＇](?:[\u200c\u200d]*['‘’‚‛′ˊˋʹʼʽ´׳＇])+|[“”„‟"«»❝❞❠〝〞〟〃＂″‶ˮʺ˝˶״\u{1f676}-\u{1f678}]/gu
 const inQuotes = (words: string) => words.replace(quotes, '"')
-/** A title, a writer or a quotation. Only "…", or marks around it, is what stays of hidden characters before a cut, and says nothing. */
+/** A title, a writer, a page or a quotation. One with no letter and no digit, such as "-…", says nothing, so it is none. */
 const wordsFrom = (words: string | undefined, most: number) => {
   const all = clean(words ?? '', most, '…', true)
-  return isBlank(all.replace(quotes, '').replace(/[….'‘’]/g, '')) ? '' : all
+  return isBlank(all) || !/[\p{L}\p{N}]/u.test(all) ? '' : all
 }
 const label = (words: 'By' | 'Page' | '(opens in a new tab)') => el('span', [ours(words)], { lang: 'en' })
 /** Children with no two texts side by side. */
