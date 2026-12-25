@@ -1074,6 +1074,7 @@ An element sets these values for the elements inside it. Read them, and do not s
      A list is rows, one below the other: the figure, the name, and the note at the end. A layout changes the rows.
      Small is the room that the steps have, never the window. The width of the nav decides, and a container name says which look the list gets.
      A name that begins with --_ is only for this block: the line of a step, its thickness, the figure and the width of its column. */
+  :where(ol.steps) { min-inline-size: 0; max-inline-size: 100% } /* weak, because a look sets another width */
   ol.steps { container-type: inline-size; contain-intrinsic-inline-size: 16rem; margin: 0; padding: 0; list-style: none; counter-reset: ubc-step }
   ol.steps > li {
     --_line: var(--ubc-steps-line, var(--ubc-color-line));
@@ -1131,12 +1132,14 @@ An element sets these values for the elements inside it. Read them, and do not s
   /* Which look the list in a nav gets. These rules are all as strong as each other, so the last one wins. */
   :where(nav:has(> ol.steps)) { margin-block-end: var(--ubc-space-5) }
   /* A container has no width of its own. In a box that fits its content, it asks for the second width. */
-  :where(nav:has(> ol.steps:not([data-ubc-layout="sentence"], [data-ubc-layout="place"]))) { container: ubc-steps-line / inline-size; contain-intrinsic-inline-size: 16rem }
+  :where(nav:has(> ol.steps:not([data-ubc-layout="sentence"], [data-ubc-layout="place"]))) { container: ubc-steps-line / inline-size; contain-intrinsic-inline-size: 16rem; min-inline-size: 0; max-inline-size: 100% }
 
   /* side: <div class="steps-page"> holds the nav, then one div with the page. Around another layout it changes nothing. */
   :where(.steps-page:has(> nav > ol.steps[data-ubc-layout="side"])) {
     container: ubc-steps-page / inline-size;
     contain-intrinsic-inline-size: 16rem;
+    min-inline-size: 0;
+    max-inline-size: 100%;
     display: flex;
     flex-wrap: wrap;
     align-items: start;
@@ -1166,7 +1169,7 @@ An element sets these values for the elements inside it. Read them, and do not s
   }
   @container ubc-steps-column (width > 0) {
     ol.steps > li { grid-template-columns: var(--_figure) minmax(0, 1fr) }
-    ol.steps > li > :is(small, strong) { padding-inline-start: 0; text-align: start }
+    ol.steps > li > :is(small, strong) { padding-block-start: 0.1875rem; padding-inline-start: 0; text-align: start } /* room for the focus ring */
     ol.steps > li > a ~ :last-child { padding-block-end: 0.625rem }
   }
 
@@ -1212,7 +1215,7 @@ An element sets these values for the elements inside it. Read them, and do not s
     }
     ol.steps > li > a { margin-block-start: -1.25rem; padding-block: 1.25rem 0.25rem; padding-inline-start: 0 } /* it starts above the line, to be 44 px high */
     ol.steps > li > a::before { inline-size: auto; margin: 0 }
-    ol.steps > li > :is(small, strong) { display: block; padding: 0; text-align: start }
+    ol.steps > li > :is(small, strong) { display: block; padding: 0.1875rem 0 0; text-align: start }
   }
   @container ubc-steps-line (width < 46rem) {
     /* Here a column can be narrower than a long word. */
@@ -1300,6 +1303,8 @@ An element sets these values for the elements inside it. Read them, and do not s
     /* Its form follows its own width. In a box that fits its content, it asks for the second width. */
     container: ubc-answers / inline-size;
     contain-intrinsic-inline-size: 16rem;
+    min-inline-size: 0;
+    max-inline-size: 100%;
     margin: 0 0 var(--ubc-space-4);
     border-block-end: 1px solid var(--ubc-answers-line, var(--ubc-color-line));
   }
@@ -1315,12 +1320,12 @@ An element sets these values for the elements inside it. Read them, and do not s
   dl.answers > div > dt { grid-area: 1 / 1 / -1; color: var(--ubc-color-muted) }
   dl.answers > div > dd { grid-column: 2; margin: 0 }
   dl.answers > div > dd strong { color: var(--ubc-color-bad); font-weight: 700 }
-  /* Change is the last dd, after an answer. It holds only a link with a label, a button or a form. */
-  dl.answers > div > dd ~ dd:last-child:has(> :is(a[aria-label], button, form):only-child) { grid-area: 1 / 3 / -1 }
+  /* Change is the last dd, after an answer. It holds only a link or a button with a label, or a form. */
+  dl.answers > div > dd ~ dd:last-child:has(> :is(:is(a, button)[aria-label], form):only-child) { grid-area: 1 / 3 / -1 }
   /* In a list that a person can change, the answers are bold. */
-  dl.answers:has(dd ~ dd:last-child > :is(a[aria-label], button, form):only-child) dd { font-weight: 600 }
+  dl.answers:has(dd ~ dd:last-child > :is(:is(a, button)[aria-label], form):only-child) dd { font-weight: 600 }
   /* A button for Change looks like the link. */
-  dl.answers > div > dd ~ dd:last-child > :is(a[aria-label], button):only-child,
+  dl.answers > div > dd ~ dd:last-child > :is(a, button)[aria-label]:only-child,
   dl.answers > div > dd ~ dd:last-child > form:only-child > button {
     display: flex;
     align-items: center;
@@ -1340,12 +1345,12 @@ An element sets these values for the elements inside it. Read them, and do not s
     dl.answers > div { grid-template-columns: minmax(0, 1fr) auto }
     dl.answers > div > dt { grid-row: 1 }
     dl.answers > div > dd { grid-column: 1 }
-    dl.answers > div > dd ~ dd:last-child:has(> :is(a[aria-label], button, form):only-child) { grid-column: 2 }
+    dl.answers > div > dd ~ dd:last-child:has(> :is(:is(a, button)[aria-label], form):only-child) { grid-column: 2 }
   }
   /* Very little room for the words, as with text at 200% on a phone: Change goes below the answer. */
   @container ubc-answers (width < 14rem) {
     dl.answers > div { display: block }
-    dl.answers > div > dd ~ dd:last-child > :is(a[aria-label], button):only-child,
+    dl.answers > div > dd ~ dd:last-child > :is(a, button)[aria-label]:only-child,
     dl.answers > div > dd ~ dd:last-child > form:only-child > button { margin-block: 0 }
   }
 
@@ -1394,8 +1399,8 @@ An element sets these values for the elements inside it. Read them, and do not s
 
   /* The words of a band. Our elements and a table have colours for the page, so the colour of the page is behind them. The second
      list has the parts that keep their own links and focus ring. A new element belongs in both. */
-  [data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-writing, ubc-message, table, .table-scroll) { border-radius: var(--ubc-radius); outline-color: var(--ubc-color-focus); background: var(--ubc-color-page); box-shadow: 0 0 0 0.5rem var(--ubc-color-page); color: var(--ubc-color-text) }
-  [data-ubc-band] :not(:where([data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-writing, ubc-message, table, .table-scroll, dialog, [data-ubc-brand]) *)) {
+  [data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-writing, ubc-message, table, .table-scroll, :where(ol.steps, .steps-fold, dl.answers)) { border-radius: var(--ubc-radius); outline-color: var(--ubc-color-focus); background: var(--ubc-color-page); box-shadow: 0 0 0 0.5rem var(--ubc-color-page); color: var(--ubc-color-text) }
+  [data-ubc-band] :not(:where([data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-writing, ubc-message, table, .table-scroll, ol.steps, .steps-fold, dl.answers, dialog, [data-ubc-brand]) *)) {
     outline-color: var(--ubc-band-text, var(--ubc-color-text));
     &:is(a, .quiet) { border-color: currentColor; color: inherit }
   }

@@ -348,7 +348,8 @@
 </table></ubc-table>
 <ul>
 <li>No problem is hidden. “2 problems” stays below its figure. The page of a step with problems says them in its message.</li>
-<li>A date is never without its name. If a step without a link has a note, all the names show, as a list.</li>
+<li>A date is never without its name. If a step without a link has a note, all the names show. Four or more steps then make a list.</li>
+<li>When the date of a step with a link must always show, write <code>data-ubc-names="all"</code>.</li>
 <li>When only figures show, a screen reader still hears each name and note.</li>
 <li>With <code>data-ubc-figures="none"</code>, the names show, because nothing else would.</li>
 </ul>
@@ -580,6 +581,7 @@
 <li>Write the list as <code>&lt;ol class="steps"&gt;</code>, directly in a <code>&lt;nav aria-label="Steps"&gt;</code>.</li>
 <li>Put the <code>nav</code> and then the page in <code>&lt;div class="steps-page"&gt;</code>.</li>
 <li>Write that wrapper always, also for <code>line</code>. Then <code>line</code> and <code>side</code> change with one word.</li>
+<li>In a flex row of your own, give the wrapper <code>flex: 1</code>. Without it, <code>side</code> is narrow there.</li>
 <li>A step that a person can open is a link. A step that they cannot open has no link.</li>
 <li>Write <code>aria-current="step"</code> on the step of this page, with no link.</li>
 <li>Write any note in <code>&lt;small&gt;</code>, such as “Done”, “Optional” or a date.</li>
@@ -732,7 +734,7 @@
 &lt;/dl&gt;</code></pre>
 <ul>
 <li>Write one <code>div</code> for each answer, with a <code>dt</code>, a <code>dd</code>, and a <code>dd</code> for the link.</li>
-<li>Give each link an <code>aria-label</code> that starts with “Change”, such as “Change title”. Without it, the link looks like an answer.</li>
+<li>Give each link or button an <code>aria-label</code> that starts with “Change”, such as “Change title”. Without it, it looks like a part of the answer.</li>
 <li>Change can also be a <code>button</code>, or a <code>form</code> with one button. Write it alone in the last <code>dd</code>.</li>
 <li>One question can have more than one answer. Write a <code>dd</code> for each, before the one with Change.</li>
 <li>Write a problem with an answer in <code>&lt;strong&gt;</code>.</li>

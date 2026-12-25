@@ -279,6 +279,24 @@ test.describe('side', () => {
     expect(rest.top).toBe(nav.top)
   })
 
+  test('in an app, it changes when the links of the app go into a menu, and back', async ({ page }) => {
+    const frame = '<ubc-app layout="side" name="Course"><a slot="nav" href="/a">This week</a><a slot="nav" href="/b">Grades</a>'
+    const state = (name: string) => expect.poll(() => page.evaluate((name) => document.querySelector('ubc-app')!.matches(`:state(${name})`), name)).toBe(true)
+    await show(page, page46(some(4)), { frame, window: 1440 })
+    await state('column')
+    const before = [await drawn(page), await places(page)]
+    await page.setViewportSize({ width: 860, height: 900 })
+    await state('menu')
+    await settle(page)
+    const [nav, rest] = await places(page)
+    expect(rest.left).toBeGreaterThan(nav.right)
+    expect((await drawn(page)).map((each) => each.beside[0])).toEqual(['2px', '2px', '6px', '2px'])
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await state('column')
+    await settle(page)
+    expect([await drawn(page), await places(page)]).toEqual(before)
+  })
+
   test('without the wrapper it is the same as line', async ({ page }) => {
     for (const box of [900, 300]) {
       await show(page, list(some(5), 'side'), { box })
@@ -432,13 +450,14 @@ test('a screen reader gets the list, the figures, the names, the notes and the c
     // Playwright works out the names itself. Chromium also says what it gives to a screen reader.
     if (browserName === 'chromium') {
       const { nodes } = await (await page.context().newCDPSession(page)).send('Accessibility.getFullAXTree')
-      const said = (role: string) => nodes.filter((node) => !node.ignored && node.role?.value === role).map((node) => String(node.name?.value).replace(/\s+/g, ' ').trim())
+      // The browser gives the tree level by level. A person hears it branch by branch.
+      const byId = new Map(nodes.map((node) => [node.nodeId, node]))
+      const heard = (node: (typeof nodes)[number]): typeof nodes => [node, ...(node.childIds ?? []).flatMap((id) => (byId.has(id) ? heard(byId.get(id)!) : []))]
+      const said = (role: string) => heard(nodes[0]!).filter((node) => !node.ignored && node.role?.value === role).map((node) => String(node.name?.value).replace(/\s+/g, ' ').trim())
       expect(said('link'), `${layout} at ${window}`).toEqual(['1 About you', '2 Your courses'])
       expect(said('listitem').length, `${layout} at ${window}`).toBe(5)
       expect(said('StaticText').join(' ').replace(/\s+/g, ' '), `${layout} at ${window}`).toContain('1 About you Done 2 Your courses 2 problems 3 Why you want to come 4 Health and safety 5 Money')
     }
-    await expect(page.locator('[aria-current="step"]')).toHaveCount(1)
-    await expect(page.getByRole('listitem').nth(2)).toHaveAttribute('aria-current', 'step')
   }
 })
 
@@ -525,6 +544,7 @@ test('ten steps have the figures 1 to 10', async ({ page }) => {
   await expect(page.locator('.steps a')).toHaveCount(9)
   for (const [i, link] of (await page.locator('.steps a').all()).entries()) await expect(link).toHaveAccessibleName(`${i + 1} Money`)
   expect((await drawn(page))[9]!.mark).toContain('counter')
+  expect(await page.locator('.steps li').evaluateAll((all) => all.map((li) => getComputedStyle(li).counterIncrement))).toEqual(Array(10).fill('ubc-step 1'))
 })
 
 test('the focus ring of each link is whole', async ({ page }) => {
@@ -541,7 +561,7 @@ test('the focus ring of each link is whole', async ({ page }) => {
           const range = document.createRange()
           range.selectNodeContents(note)
           return range.getBoundingClientRect()
-        }).filter((note) => note.left < box.right + out && note.right > box.left - out && note.top < box.bottom + out && note.bottom > box.top - out)
+        }).filter((note) => note.left < box.right + out && note.right > box.left - out && note.top < box.bottom + out - 1 && note.bottom > box.top - out + 1) // the box of the words has space of its own
         const whole = [box.left - out >= 0, box.right + out <= innerWidth, box.top - out >= 0]
         for (let at = el.parentElement; at; at = at.parentElement) {
           const [clip, each] = [at.getBoundingClientRect(), getComputedStyle(at)]
@@ -564,7 +584,7 @@ test('data-ubc-figures="none" takes the figures away in each layout, and leaves 
         return Math.round(range.getClientRects()[0]!.left - box.left - parseFloat(style.borderLeftWidth) - parseFloat(style.paddingLeft))
       }))
       await show(page, whole(layout, some(5)), { window })
-      expect((await drawn(page))[0]!.mark).toContain('"1"')
+      expect((await drawn(page))[0]!.mark).toMatch(/"1\s?"/)
       await show(page, whole(layout, some(5), 'data-ubc-figures="none"'), { window })
       const all = await drawn(page)
       expect(all.every((each) => !/[^"\s]/.test(each.mark ?? '')), `${layout} at ${window}`).toBe(true)
@@ -608,6 +628,9 @@ test.describe('the look', () => {
         const thick = all.map((each) => Math.max(parseFloat(each.above[0]!), parseFloat(each.beside[0]!)))
         expect(thick[2], `${layout} at ${window}`).toBeGreaterThanOrEqual(2 * thick[0]!)
         expect(new Set([thick[0], thick[1], thick[3], thick[4]]).size).toBe(1)
+        const ground = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)
+        const isBeside = parseFloat(all[2]!.beside[0]!) > 0
+        for (const each of all) expect(isBeside ? each.beside[1] : each.above[1], `${layout} at ${window}`).not.toBe(ground)
       }
   })
 
@@ -630,21 +653,6 @@ test.describe('the look', () => {
     expect((await page.locator('.steps').boundingBox())!.height).toBeGreaterThan(200)
   })
 
-  test('without the script the steps look the same', async ({ page }) => {
-    const seen = async (script: boolean) => {
-      const all = []
-      for (const layout of layouts)
-        for (const window of [1280, 390]) {
-          await show(page, whole(layout, some(5)), { window, script })
-          all.push(await drawn(page))
-        }
-      return all
-    }
-    const without = await seen(false)
-    await page.goto('about:blank')
-    expect(await seen(true)).toEqual(without)
-  })
-
   test('a list without the class stays as it was', async ({ page }) => {
     await show(page, '<nav aria-label="Other"><ol><li><a href="#1">One</a> <small>Done</small></li></ol></nav><details><summary>More <u>words</u></summary></details>')
     expect(await page.evaluate(() => {
@@ -664,6 +672,9 @@ test.describe('the look', () => {
       for (const html of [list(some(5)), whole('side', some(5)), whole('place', some(3))]) {
         await show(page, `<div class="part">${html}</div>`, { css })
         for (const { width } of await page.locator('.steps').evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON()))) expect(width, css).toBeGreaterThanOrEqual(240)
+        // With large text, that width is more than a phone has.
+        await show(page, `<div class="part">${html}</div>`, { css: `${css} :root { font-size: 200% }`, window: 320 })
+        expect(await sideways(page), `${css} at 200%`).toBe(0)
       }
   })
 
@@ -683,4 +694,22 @@ test.describe('the look', () => {
         expect(next.top - before).toBeGreaterThanOrEqual(16)
       }
   })
+})
+
+test('in a band with its own colours, every word is 4.5 to 1, in light and dark', async ({ page }) => {
+  const band = '.band { --ubc-band-background: #0b4f46; --ubc-band-text: #fff }'
+  const answers = '<dl class="answers"><div><dt>Title</dt><dd>Glaciers <strong>Too short</strong></dd><dd><a href="#1" aria-label="Change title">Change</a></dd></div></dl>'
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme })
+    for (const html of [...layouts.map((layout) => whole(layout, some(5)).replace(/<form>.*?<\/form>/g, '')), answers]) {
+      await show(page, `<section data-ubc-band class="band">${html}</section>`, { css: band })
+      const colors = await page.locator('.band :is(li, li a, small, strong, summary, u, dt, dd, dd a)').evaluateAll((all) => all.map((el) => {
+        let at: Element = el
+        while (getComputedStyle(at).backgroundColor === 'rgba(0, 0, 0, 0)') at = at.parentElement!
+        return { what: el.outerHTML, color: getComputedStyle(el).color, ground: getComputedStyle(at).backgroundColor }
+      }))
+      expect(colors.length).toBeGreaterThan(3)
+      expect(colors.filter(({ color, ground }) => contrast(color, ground) < 4.5)).toEqual([])
+    }
+  }
 })

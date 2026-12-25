@@ -34,7 +34,7 @@ Our decisions for a small space:
 - **Small is the room that the steps have**, not the window. So steps in a narrow part of a wide page are right too.
 - **Six or seven names need more room**, about 8rem each. With less, long words broke in the middle. Our decision after we looked at pictures.
 - **No problem is hidden.** *2 problems* stays below its figure. The page of a step with problems says them in its message.
-- **A date is never without its name.** If a step without a link has a note, all the names show, as a list. This is what something already sent needs.
+- **A date is never without its name.** If a step without a link has a note, all the names show. Four or more steps then make a list. This is what something already sent needs.
 - `data-ubc-names="all"` always shows all the names.
 - When only figures show, a screen reader still hears each name and note.
 - In an app whose own links are in a column (`ubc-app layout="side"`), `side` becomes `line` while that column shows. There are never two columns of links.
