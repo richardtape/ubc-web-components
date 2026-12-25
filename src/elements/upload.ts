@@ -493,6 +493,7 @@ export class UbcUpload extends UbcElement {
     const fresh = this.#take(place, chosen)
     this.#refresh()
     if (!fresh.length) return
+    this.shadowRoot.activeElement?.scrollIntoView({ block: 'nearest' }) // the new lines can push the button out of the window
     // The person goes on with the list, so the page waits for a new press.
     if (!this.#isSending) this.#press.isOn = false
     const say = (rows: Row[]): Words => rows.flatMap((row) => [shortName(row), ', ', ...[this.#state(row), this.#why(row)].flatMap((words) => words.length ? [...words, ' '] : [])])

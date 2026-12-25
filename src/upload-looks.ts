@@ -9,6 +9,8 @@ const everyStyles = `
     ${quietButton}
     button:hover:enabled { border-color: var(--ubc-color-text) }
     button:disabled { opacity: 0.55; cursor: not-allowed }
+    /* The ring of the focus stays in the window too, when the page scrolls to it. */
+    button, summary, li { scroll-margin-block: 0.75rem }
     .text {
       min-block-size: 2.75rem;
       padding: 0.25rem 0.5rem;
@@ -80,6 +82,7 @@ const rowStyles = `
 
 /** A button, and then the files. */
 const listStyles = `
+    .list .still [part="list"] { margin-block-start: 0 }
     .list [part="choose"] { margin-block-start: 0.75rem }
     .list [part="list"] { margin-block-start: 1rem; border-block-start: 1px solid var(--ubc-upload-line, var(--ubc-color-line)) }
     @container (width < 30em) {
@@ -165,7 +168,7 @@ const lineStyles = `
 const placesStyles = `
     .places [part="place"] { padding-block: 1.125rem; border-block-start: 2px solid var(--ubc-color-text) }
     .places [part="place"]:last-child { border-block-end: 2px solid var(--ubc-color-text) }
-    .places slot { display: block; margin-block-end: 0.5rem }
+    .places [part="place"] > slot { display: block; margin-block-end: 0.5rem }
     .places [part="file"] { min-block-size: 0; padding-block: 0 0.5rem; border: 0 }
     .places [part="file"] + [part="file"] { border-block-start: 1px solid var(--ubc-upload-line, var(--ubc-color-line)); padding-block-start: 0.5rem }
     .places .none { color: var(--ubc-color-muted) }

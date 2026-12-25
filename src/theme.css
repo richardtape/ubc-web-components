@@ -1158,6 +1158,7 @@ An element sets these values for the elements inside it. Read them, and do not s
     border-block-end: 1px solid var(--ubc-upload-line, var(--ubc-color-line));
     font-weight: var(--ubc-upload-name-weight, 650);
   }
+  ubc-upload li { max-inline-size: none; margin: 0 } /* the rules for a list of text are not for this one */
   ubc-upload li > small { flex: none; max-inline-size: 40%; color: var(--ubc-color-muted); font-size: var(--ubc-text-s); font-weight: 400 }
   ubc-upload li > button {
     flex: none;
@@ -1191,6 +1192,12 @@ An element sets these values for the elements inside it. Read them, and do not s
     ubc-upload:not(:defined) > div > label > input { grid-area: 1 / 2 / span 2; margin-block-start: 0 }
     ubc-upload:not(:defined) > div > ul { grid-column: 2 }
   }
+  /* The room of a place with the script: a line has less, and "Nothing yet." is above the button. */
+  ubc-upload:not(:defined) > div > ul { margin: 0; border: 0 }
+  ubc-upload:not(:defined) > div li { min-block-size: calc(2lh + 0.5rem); padding-block: 0 0.5rem; border: 0 }
+  ubc-upload:not(:defined) > div li + li { min-block-size: calc(2lh + 1rem + 1px); padding-block-start: 0.5rem; border-block-start: 1px solid var(--ubc-upload-line, var(--ubc-color-line)) }
+  ubc-upload:not(:defined) > div:has(input, ul):not(:has(li)) { padding-block-end: 3.125rem }
+  @container ubc-upload (width < 40rem) { ubc-upload:not(:defined) > div > label > input { margin-block-start: 0.5rem } }
   @media (width < 30rem) { form:has(ubc-upload) > button { inline-size: 100%; min-block-size: 3.5rem } }
 
   /* What an app says about a text: ubc-sources before its script loads. With the script, the words are in its shadow root, with the same look.
