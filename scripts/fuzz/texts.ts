@@ -183,6 +183,12 @@ export function makeSteps(seed: number, index: number): Case {
   return { text: random.one(['One[^1].', 'One[^1:2] and[^week7].', 'None.', '[^1] [^1]', `x${piece(random)}[^1]`]), options, cuts: [], by: 'add', steps: stepsOf(random) }
 }
 
+/** The start of each address, mark, fence and tag. */
+const openings = ['http://', 'https://', 'HTTP://', 'https://a', 'http:', 'www.', '//', '/notes/', '[', '[^', '[^1', '[^1:', '[^1]:', '[a](', '[a](/', '[a](/notes', '[a](https://ubc.test', '[a](/notes "', '](', '[](', '![', '![a](', '(', '((', '\\(', '\\[', '\\',
+  '$', '$$', '$x', '$ ', '`', '``', '` ', '```\n', '```math\n', '```mermaid ', '~~~\n', '~~~', '*', '**', '***', '* ', '_', '__', '_a', '~~', '~~a', '<', '<b', '<br', '<br ', '<br/', '<!--', '</', '<a href="', '&', '&amp', '&#', '|', '|-', '|a|\n|-', '- ', '-', '1. ', '1', '> ', '>', '#', '# ',
+  ' ', '\t', '\n', '\n\n', '\r', '\u00a0', '\u200b', '\u200d', '\u0301', '\u{1f3f4}\u{e0067}', '🇨', 'x', 'a.', 'a@', '"', '\'', '“', '—', '\0', '\ud83d', 'א', 'אa']
+const oddEnds = ['', '<'.repeat(100), '<', '>', ')', '(', ']', '[', '*', '_', '~', '`', '$', '"', '|', '\\', ' ', ' x', '\n', '\n\nx', '\u00a0', '…', '!', '\u0301', 'א', ' "x', '\ud83d']
+
 /** The text with this number, from this seed. */
 export function makeCase(seed: number, index: number): Case {
   const random = chance(seed, index)
@@ -215,6 +221,35 @@ export function makeCase(seed: number, index: number): Case {
     const quote = unit.repeat(1000)
     const places = Array.from({ length: 200 }, () => ({ quote, checked: true }))
     return { text: places.map((_, at) => `[^a:${at + 1}]`).join(' '), options: { key: 'm1', sources: [{ id: 'a', title: quote, by: quote, known: true, places }] }, cuts: [random.below(1000)], by: 'text' }
+  }
+  if (index % 150 === 110) {
+    // One row of rare signs again and again, each time in another style: a browser can look for a font again for each weight, slant and size.
+    const from = random.one([0x4e00, 0x4e00, 0x3400, 0xac00, 0xa000, 0x1200, 0x1400, 0x0400]) + random.below(4000)
+    const accents = Array.from({ length: random.one([0, 1, 1, 1, 2, 3]) }, () => random.one(['\u0301', '\u0323', '\u0308', '\u0327', '\u0331', '\u0302', '\u0336']))
+    const pairs = random.one([250, 500, 660, 995, 1330, 1990, 1990])
+    const row = Array.from({ length: pairs }, (_, at) => String.fromCodePoint(from + at) + (accents[0] ? accents[at % accents.length]! : '')).join('').replace(/\p{Cn}/gu, '')
+    const styles = [(r: string) => r, ...['**', '*', '***', '~~', '`'].map((mark) => (r: string) => mark + r + mark), ...[1, 2, 3, 4, 5, 6].map((level) => (r: string) => `${'#'.repeat(level)} ${r}`),
+      (r: string) => `# *${r}*`, (r: string) => `## \`${r}\``, (r: string) => `**\`${r}\`**`, (r: string) => `*\`${r}\`*`, (r: string) => `- ${r}`, (r: string) => `1. **${r}**`, (r: string) => `> *${r}*`,
+      (r: string) => `|${r}|\n|-|\n|a|`, (r: string) => `|a|\n|-|\n|${r}|`, (r: string) => `|a|\n|-|\n|*${r}*|`, (r: string) => `\`\`\`\n${r}\n\`\`\``, (r: string) => `[${r}](/notes)`]
+    const order = styles.map((style) => ({ style, at: random.next() })).sort((a, b) => a.at - b.at)
+    const some = order.slice(0, random.one([2, 3, 6, 12, 24])).map(({ style }) => style(row))
+    let text = ''
+    for (const one of some) if (text.length + one.length + 2 < limits.letters - 100) text += `${one}\n\n`
+    const isQuote = random.is(0.3) // The same row in our words, which have a size and a weight of their own.
+    return { text: isQuote ? `[^a]\n\n${text.slice(0, limits.letters - 2000)}` : text, options: { links: ['/notes'], ...(isQuote && { key: 'm1', sources: [{ id: 'a', title: row, by: row, known: true, places: [{ quote: row, checked: true }] }] }) }, cuts: [], by: 'text' }
+  }
+  if (index % 25 === 12) {
+    // The start of a thing thousands of times, and an end that does not fit: an expression that tries again from each start needs the square of it.
+    // Each start with each end in turn, or the one pair that is slow never comes.
+    const all = openings.length * oddEnds.length
+    const pair = ((seed % 1000) + Math.floor(index / 25)) * 997 % all
+    const unit = openings[pair % openings.length]!
+    const end = oddEnds[Math.floor(pair / openings.length)]!
+    // One sign outside of Latin-1 makes each letter of the text twice as large, and some expressions much slower.
+    const front = random.one(['', '—', '—', '—', '“', 'x —'])
+    // Most often the end stands over the last letter that is read, so it is seen and the text is cut there.
+    const [size, after] = random.one([[limits.letters - 200, end], [limits.letters - 20, end.repeat(Math.ceil(100 / (end.length || 100)))], [limits.letters - 20, end.repeat(Math.ceil(100 / (end.length || 100)))], [1_000_000, end]] as const)
+    return { text: front, repeat: { unit, times: Math.floor((size - front.length) / unit.length), after }, options: { links: ['https://ubc.test', '/notes'], ...(random.is(0.2) && { from: 'person' }), sources: [{ id: '1', title: 'One' }] }, cuts: [limits.letters / 2], by: 'text' }
   }
   if (index % 50 === 33) {
     // Addresses just under, at and far over the most letters, with codes that the reader takes away or changes.

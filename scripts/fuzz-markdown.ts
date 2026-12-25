@@ -35,8 +35,11 @@ if (!(minutes > 0) || !Number.isSafeInteger(seed) || !['node', 'chromium', 'fire
   process.exit(2)
 }
 const src = resolve(given.src)
-/** `--only steps` makes only what an app does with the two elements. It needs a browser. */
-const make = given.only === 'steps' ? makeSteps : makeCase
+/** `--only steps` makes only what an app does with the two elements. It needs a browser. `--only starts` makes only the starts of things thousands
+ * of times, and `--only styles` only one row of rare signs in many styles, which needs WebKit. */
+const make = given.only === 'steps' ? makeSteps
+  : given.only === 'starts' ? (seed: number, index: number) => makeCase(seed, index * 25 + 12)
+  : given.only === 'styles' ? (seed: number, index: number) => makeCase(seed, index * 150 + 110) : makeCase
 
 const bundle = (file: string, platform: 'node' | 'browser') => buildSync({
   entryPoints: [file], bundle: true, write: false, format: 'esm', charset: 'utf8', logLevel: 'error', platform,
@@ -47,8 +50,11 @@ const bundle = (file: string, platform: 'node' | 'browser') => buildSync({
 /** What a tester found in a list of texts: how many it finished, and the fault in the next one. */
 type Found = { good: number; fault: Fault | null }
 /** With a `kind`, only that kind of fault is wanted, and what cannot find it is left out. */
-type Tester = { run(cases: Case[], kind?: string): Promise<Found>; close(): Promise<unknown> }
-const slow = (time: number): Fault => ({ kind: 'slow', what: `one text took ${time === lost || time === lostInPage ? 'more than ' : ''}${Math.round(time)} ms, by the clock in a browser (High over ${limits.timeOther}, else Medium)` })
+type Tester = { run(cases: Case[], kind?: string): Promise<Found>; close(): Promise<unknown>; fresh?(): Promise<unknown> }
+/** In Node: what took more than this is no fault, and it is shown at the end, because a square is easy to see before it is a fault. */
+const worthSeeing = 150
+const seenSlow: { time: number; made: Case }[] = []
+const slow = (time: number): Fault => ({ kind: 'slow', what: `one text took ${time === lost || time === lostInPage ? 'more than ' : ''}${Math.round(time)} ms${place === 'node' ? ' of work' : ', by the clock'} (High over ${limits.timeOther}, else Medium)` })
 
 /** The server's function, in a thread. */
 function inNode() {
@@ -85,8 +91,13 @@ function inNode() {
     })
   }
   const tester: Tester = {
-    async run(cases) {
+    async run(cases, kind) {
       const made = await make(cases)
+      for (const [index, { time, fault }] of made.entries()) if (time > worthSeeing && time <= limit && !fault && place === 'node' && !kind && seenSlow.length < 200) {
+        // Once can be the collector of the engine or the first time. The shorter of two counts.
+        const again = (await make([cases[index]!]))[0]?.time ?? 0
+        if (Math.min(time, again) > worthSeeing) seenSlow.push({ time: Math.min(time, again), made: cases[index]! })
+      }
       const last = made.at(-1)
       const fault = last && (last.fault ?? (last.time > limit ? slow(last.time) : null))
       return { good: made.length - (fault ? 1 : 0), fault: fault ?? null }
@@ -290,6 +301,7 @@ function inBrowser(name: 'chromium' | 'firefox' | 'webkit'): Tester {
       }
       return { good: good.length, fault: bad ?? null }
     },
+    fresh: forget,
     async close() { await Promise.all([forget(), server.close()]) },
   }
 }
@@ -302,6 +314,7 @@ async function shorten(from: Case, kind: string, tester: Tester): Promise<Case> 
     if (performance.now() > end) return false
     const { length } = textOf(next)
     next = { ...next, cuts: [...new Set(next.cuts)].filter((at) => at > 0 && at < length) }
+    if (kind === 'slow') await tester.fresh?.()
     if (pack(next) === pack(best) || (await tester.run([next], kind)).fault?.kind !== kind) return false
     best = next
     return true
@@ -374,10 +387,14 @@ async function shorten(from: Case, kind: string, tester: Tester): Promise<Case> 
 const tester: Tester = place === 'node' ? inNode() : inBrowser(place as 'chromium')
 let count = 0
 let started = 0
-/** A busy computer can make any text slow once. A text is slow when it is slow three times. */
+/** A busy computer can make any text slow once. A text is slow when it is slow three times. Each time in a new browser: this one knows the fonts
+ * of the text now, and WebKit is quick the second time. */
 const stays = async (made: Case, fault: Fault) => {
   if (fault.kind !== 'slow') return true
-  for (let times = 0; times < 2; times++) if ((await tester.run([made])).fault?.kind !== 'slow') return false
+  for (let times = 0; times < 2; times++) {
+    await tester.fresh?.()
+    if ((await tester.run([made])).fault?.kind !== 'slow') return false
+  }
   return true
 }
 async function report(made: Case, fault: Fault, number: number | null) {
@@ -421,6 +438,13 @@ try {
     }
     console.log(`\nseed ${seed}, ${place}: ${count.toLocaleString('en')} texts in ${((performance.now() - started) / 1000).toFixed(0)} s. ${process.exitCode ? 'It stopped at a fault.' : 'Nothing wrong.'}`)
   }
+  const units = new Map<string, { time: number; made: Case }>()
+  for (const one of seenSlow.sort((a, b) => b.time - a.time)) {
+    const name = one.made.repeat?.unit ?? one.made.text.slice(0, 20)
+    if (!units.has(name)) units.set(name, one)
+  }
+  if (units.size) console.log(`\nOver ${worthSeeing} ms of work in Node, no fault, the slowest of each kind:`)
+  for (const { time, made } of [...units.values()].slice(0, 10)) console.log(`  ${Math.round(time)} ms: ${textOf(made).length} letters, ${pack(made.text.slice(0, 20))}${made.repeat ? ` + ${pack(made.repeat.unit.slice(0, 40))} × ${made.repeat.times} + ${pack(made.repeat.after.slice(0, 40))}` : ''}`)
 } finally {
   await tester.close()
 }

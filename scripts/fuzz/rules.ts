@@ -698,7 +698,7 @@ export function check(parts: (Tree | string)[], { text, options, key: ours, arri
   // The last word that was read can be half a word, and half of an address is another address.
   if (text.length > limits.letters + 5 && !/[\r\0\ufeff]/.test(text) && /\S\S/.test(text.slice(limits.letters - 1, limits.letters + 1)) && plain.indexOf('zqcut') < limits.letters && parts.map(wordsIn).join('').includes('zqcut')) stop('long', 'half of a word stands at the end')
   // The fastest way to use all room is to turn the direction at each letter: about 670 letters.
-  if (saysTooLong && plain.length < 600) stop('long', `a text of ${plain.length} letters says that it is too long`)
+  if (saysTooLong && text.length < 600) stop('long', `a text of ${plain.length} letters says that it is too long`)
   // The paper does not say in which line a turn counts, so a few more are no fault.
   if (count + turns > limits.parts + 60) stop('parts', `${count} parts and ${turns} turns come out`)
   if (parts.some((part) => typeof part === 'string' && part.trim())) stop('tag', 'words that are in no block')
