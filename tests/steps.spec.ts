@@ -68,8 +68,9 @@ const drawn = (page: Page) =>
       }
       const style = getComputedStyle(li)
       const mark = [li.querySelector(':scope > a'), li].map((el) => el && getComputedStyle(el, '::before').content).find((content) => content && content !== 'none')
+      const name = [...li.querySelector('h2, a')?.childNodes ?? li.childNodes].find((node) => node.nodeType === 3 && node.textContent!.trim())?.textContent!.trim()
       return {
-        box: round(li.getBoundingClientRect()), links: [...li.querySelectorAll(':scope > a')].map((a) => round(a.getBoundingClientRect())), seen, mark,
+        name, box: round(li.getBoundingClientRect()), links: [...li.querySelectorAll(':scope > a')].map((a) => round(a.getBoundingClientRect())), seen, mark,
         above: [style.borderTopWidth, style.borderTopColor], beside: [style.borderInlineStartWidth, style.borderInlineStartColor], color: style.color, weight: style.fontWeight,
       }
     })
@@ -331,7 +332,7 @@ test.describe('sentence', () => {
     await page.keyboard.press('Space')
     await expect(steps).toBeVisible()
     await expect(summary).toBeFocused()
-    expect(await summary.evaluate((el) => [getComputedStyle(el).outlineStyle, getComputedStyle(el).outlineWidth])).toEqual(['solid', '3px'])
+    await expect.poll(() => summary.evaluate((el) => [getComputedStyle(el).outlineStyle, getComputedStyle(el).outlineWidth])).toEqual(['solid', '3px'])
     await expect(steps.getByRole('listitem')).toHaveCount(6)
   })
 
@@ -482,6 +483,8 @@ test.describe('sizes', () => {
   const cut = async (page: Page, window: number) => {
     // A note that only a screen reader gets is in a box of 1 px.
     const hidden = await page.locator('.steps small').evaluateAll((notes) => notes.filter((note) => note.getBoundingClientRect().width <= 1).map((note) => note.textContent))
+    // When only figures show, a name is cut off, and its box can be anywhere.
+    for (const each of await drawn(page)) if (each.name && !each.seen.includes(each.name)) hidden.push(each.name)
     return (await words(page)).filter(({ text, left, right }) => !hidden.includes(text) && (left < 0 || right > window + 0.5)).map(({ text }) => text.slice(0, 40))
   }
   const spacing = '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important } p { margin-block-end: 2em !important }'

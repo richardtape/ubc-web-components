@@ -1075,7 +1075,7 @@ An element sets these values for the elements inside it. Read them, and do not s
      Small is the room that the steps have, never the window. The width of the nav decides, and a container name says which look the list gets.
      A name that begins with --_ is only for this block: the line of a step, its thickness, the figure and the width of its column. */
   :where(ol.steps) { min-inline-size: 0; max-inline-size: 100% } /* weak, because a look sets another width */
-  ol.steps { container-type: inline-size; contain-intrinsic-inline-size: 16rem; margin: 0; padding: 0; list-style: none; counter-reset: ubc-step }
+  ol.steps { container-type: inline-size; contain-intrinsic-inline-size: min(16rem, 80vw); margin: 0; padding: 0; list-style: none; counter-reset: ubc-step }
   ol.steps > li {
     --_line: var(--ubc-steps-line, var(--ubc-color-line));
     --_width: var(--ubc-steps-line-width, 2px);
@@ -1129,15 +1129,17 @@ An element sets these values for the elements inside it. Read them, and do not s
 
   ol.steps > li > a { outline-offset: 0 } /* the ring does not touch the note */
 
-  /* Which look the list in a nav gets. These rules are all as strong as each other, so the last one wins. */
+  /* Which look the list in a nav gets. These rules are all as strong as each other, so the last one wins.
+     Nothing reads --_in and --_as. When a container gets another name, WebKit does not look again at the parts inside it. But a
+     value that they inherit changes at the same time, and then it does. */
   :where(nav:has(> ol.steps)) { margin-block-end: var(--ubc-space-5) }
   /* A container has no width of its own. In a box that fits its content, it asks for the second width. */
-  :where(nav:has(> ol.steps:not([data-ubc-layout="sentence"], [data-ubc-layout="place"]))) { container: ubc-steps-line / inline-size; contain-intrinsic-inline-size: 16rem; min-inline-size: 0; max-inline-size: 100% }
+  :where(nav:has(> ol.steps:not([data-ubc-layout="sentence"], [data-ubc-layout="place"]))) { container: ubc-steps-line / inline-size; contain-intrinsic-inline-size: min(16rem, 80vw); min-inline-size: 0; max-inline-size: 100% }
 
   /* side: <div class="steps-page"> holds the nav, then one div with the page. Around another layout it changes nothing. */
   :where(.steps-page:has(> nav > ol.steps[data-ubc-layout="side"])) {
     container: ubc-steps-page / inline-size;
-    contain-intrinsic-inline-size: 16rem;
+    contain-intrinsic-inline-size: min(16rem, 80vw);
     min-inline-size: 0;
     max-inline-size: 100%;
     display: flex;
@@ -1146,17 +1148,17 @@ An element sets these values for the elements inside it. Read them, and do not s
     column-gap: var(--ubc-steps-side-gap, var(--ubc-space-6));
   }
   :where(.steps-page > *) { flex: 0 0 100%; min-inline-size: 0 }
-  :where(.steps-page > nav:has(> ol.steps[data-ubc-layout="side"])) { container-name: ubc-steps-side; margin-block-end: var(--ubc-space-4) }
+  :where(.steps-page > nav:has(> ol.steps[data-ubc-layout="side"])) { container-name: ubc-steps-side; --_in: side; margin-block-end: var(--ubc-space-4) }
   @container ubc-steps-page (width >= 46rem) {
     :where(.steps-page > *) { flex: 1 1 0 }
-    :where(.steps-page > nav) { container-name: ubc-steps-side ubc-steps-column; flex: 0 0 var(--ubc-steps-side-width, 15rem); margin-block-end: 0 }
+    :where(.steps-page > nav) { container-name: ubc-steps-side ubc-steps-column; --_in: column; flex: 0 0 var(--ubc-steps-side-width, 15rem); margin-block-end: 0 }
   }
   @container ubc-steps-page (width < 46rem) {
-    :where(.steps-page > nav:has(> ol.steps > :nth-child(5))) { container-name: ubc-steps-line; margin-block-end: var(--ubc-space-5) }
+    :where(.steps-page > nav:has(> ol.steps > :nth-child(5))) { container-name: ubc-steps-line; --_in: line; margin-block-end: var(--ubc-space-5) }
   }
   /* The links of the app are already in a column. A second column of links would look like more of them. */
   :where(ubc-app:state(column) .steps-page:has(> nav > ol.steps[data-ubc-layout="side"])) { display: block }
-  :where(ubc-app:state(column) .steps-page > nav:has(> ol.steps[data-ubc-layout="side"])) { container-name: ubc-steps-line; margin-block-end: var(--ubc-space-5) }
+  :where(ubc-app:state(column) .steps-page > nav:has(> ol.steps[data-ubc-layout="side"])) { container-name: ubc-steps-line; --_in: line; margin-block-end: var(--ubc-space-5) }
 
   @container ubc-steps-side (width > 0) {
     ol.steps > li {
@@ -1183,6 +1185,7 @@ An element sets these values for the elements inside it. Read them, and do not s
     @container ubc-steps-line (width > 0) {
       :where(ol.steps:not([data-ubc-names="all"], [data-ubc-figures="none"], :has(> li > small:not(a ~ small)))) {
         container-name: ubc-steps-figures;
+        --_as: figures;
         display: flex;
         flex-wrap: wrap;
         align-items: start; /* a step is only as high as its own words, so its hidden name stays cut off */
@@ -1192,16 +1195,16 @@ An element sets these values for the elements inside it. Read them, and do not s
     }
   }
   @container ubc-steps-line (width > 0) {
-    :where(ol.steps:not(:has(> :nth-child(4)))) { container-name: ubc-steps-across; display: flex; flex-wrap: wrap; gap: 0.75rem 0.375rem; max-inline-size: none }
+    :where(ol.steps:not(:has(> :nth-child(4)))) { container-name: ubc-steps-across; --_as: across; display: flex; flex-wrap: wrap; gap: 0.75rem 0.375rem; max-inline-size: none }
   }
   @container ubc-steps-line (width >= 30rem) {
-    :where(ol.steps:not(:has(> :nth-child(6)))) { container-name: ubc-steps-across; display: flex; flex-wrap: wrap; gap: 0.75rem 0.375rem; max-inline-size: none }
+    :where(ol.steps:not(:has(> :nth-child(6)))) { container-name: ubc-steps-across; --_as: across; display: flex; flex-wrap: wrap; gap: 0.75rem 0.375rem; max-inline-size: none }
   }
   @container ubc-steps-line (width >= 49rem) {
-    :where(ol.steps:not(:has(> :nth-child(7)))) { container-name: ubc-steps-across; display: flex; flex-wrap: wrap; gap: 0.75rem 0.375rem; max-inline-size: none }
+    :where(ol.steps:not(:has(> :nth-child(7)))) { container-name: ubc-steps-across; --_as: across; display: flex; flex-wrap: wrap; gap: 0.75rem 0.375rem; max-inline-size: none }
   }
   @container ubc-steps-line (width >= 58rem) {
-    :where(ol.steps) { container-name: ubc-steps-across; display: flex; flex-wrap: wrap; gap: 0.75rem 0.375rem; max-inline-size: none }
+    :where(ol.steps) { container-name: ubc-steps-across; --_as: across; display: flex; flex-wrap: wrap; gap: 0.75rem 0.375rem; max-inline-size: none }
   }
   @container ubc-steps-across (width > 0) {
     ol.steps > li {
@@ -1302,7 +1305,7 @@ An element sets these values for the elements inside it. Read them, and do not s
   dl.answers {
     /* Its form follows its own width. In a box that fits its content, it asks for the second width. */
     container: ubc-answers / inline-size;
-    contain-intrinsic-inline-size: 16rem;
+    contain-intrinsic-inline-size: min(16rem, 80vw);
     min-inline-size: 0;
     max-inline-size: 100%;
     margin: 0 0 var(--ubc-space-4);
