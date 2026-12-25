@@ -46,6 +46,14 @@ const test = base.extend<{ lab: Lab }>({
           held.push(`stored ${id}`)
           send(201, '{}')
         },
+        // The first file is refused, and the others wait.
+        'POST /refuse-then-hold': async ({ request, send }) => {
+          for await (const _ of request);
+          held.push('came')
+          if (held.length === 1) return send(422, JSON.stringify({ error: refusal.words }))
+          await gate
+          send(201, '{}')
+        },
         // The first file waits, then its line breaks. The others are stored.
         'POST /hold-cut': async ({ request, send }) => {
           const { socket } = request
@@ -1088,20 +1096,16 @@ test('a file that leaves at 100% with no answer does not stop the others', async
 })
 
 test('Try again has no grey button when nothing is sent', async ({ page, lab }) => {
-  await lab.open()
-  lab.next('words')
-  lab.slow(700_000)
-  await choose(page, file('1.pdf'), file('2.pdf', 3_000_000))
-  let posts = 0
-  const second = page.waitForRequest((request) => request.url().endsWith('/files') && ++posts === 2) // "Sending" shows a moment before its post
+  await lab.open(form({ action: '/refuse-then-hold' }))
+  await choose(page, file('1.pdf'), file('2.pdf'))
   await send(page)
-  await second
-  await page.route('**/files', (route) => route.abort())
+  await shows(page, ['1.pdf', `Not stored. ${refusal.words}`], ['2.pdf', 'Sending, 100%']) // the server holds it, as long as the test wants
   await button(page, 'Try again 1.pdf').click()
   await expect(button(page, 'Try again 1.pdf')).toHaveAttribute('aria-disabled', 'true')
   await page.locator('ubc-upload').evaluate((el) => { const { parentElement } = el; el.remove(); setTimeout(() => parentElement!.prepend(el), 50) })
   await shows(page, ['1.pdf', 'Ready'], ['2.pdf', 'Ready'])
   await expect(button(page, 'Try again')).toHaveCount(0)
+  expect(lab.held).toEqual(['came', 'came'])
 })
 
 test('with a limit of one, an old file that the server does not confirm as gone holds the page, and can leave', async ({ page, lab }) => {
@@ -1177,7 +1181,7 @@ test('next on another origin, or a script: it warns, and this page opens again',
     await send(page)
     await expect(page).toHaveTitle('Lab 3')
     expect(page.url()).toMatch(/\/lab$/)
-    expect(said.join()).toContain(`has next="${next}", and it goes only to a page of this site.`)
+    expect(said.join()).toContain(`has next="${next}", and goes only to this site, so it shows this page again.`)
   }
   expect(asked.filter((url) => url.includes('example.com'))).toEqual([])
 })

@@ -139,6 +139,8 @@ const shortName = ({ name }: Row): Theirs => ({ theirs: name.slice(0, 80) })
 /** Safari makes a new `File` each time that it reads an input. */
 const isSame = (a: File, b: File): boolean => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified
 
+const chosenIn = ({ files }: HTMLInputElement): Chosen[] => [...files!].map((file) => ({ name: file.name, file }))
+
 let lines = 0
 
 /**
@@ -264,7 +266,7 @@ export class UbcUpload extends UbcElement {
     this.shadowRoot.append(this.#all, this.#summary, this.#progress.region, this.#news.region, this.#alert.region)
     this.addEventListener('change', (event) => { // before the listeners of the app, so they see all files in the input
       const place = this.#places.find(({ input }) => input === event.target)
-      if (place) this.#add(place, [...place.input.files!].map((file) => ({ name: file.name, file })))
+      if (place) this.#add(place, chosenIn(place.input))
     }, true)
     // The browser would open a file that nobody takes, and leave the page. So every drop is held.
     const holdsFiles = (event: DragEvent) => {
@@ -373,7 +375,7 @@ export class UbcUpload extends UbcElement {
     } else if (this.querySelector(fileInput)) this.warn('is not in a form, so nothing sends the files. Put it in a <form>.')
     if (this.#isPart && !this.hasAttribute('to')) this.warn('has no to, and another one in its form has. Write to="…" on each.')
     const next = this.getAttribute('next')
-    if (next !== null && !isOurs(next)) this.warn(`has next="${next}", and it goes only to a page of this site. It shows this page again.`)
+    if (next !== null && !isOurs(next)) this.warn(`has next="${next}", and goes only to this site, so it shows this page again.`)
     // A limit is higher, or a fieldset is enabled again.
     if (this.isOn('at-once') && !this.#run && !this.#isHeld) this.#start()
   }
@@ -446,7 +448,7 @@ export class UbcUpload extends UbcElement {
     const most = this.#limit(name, name === 'max-files' ? this : input)
     if (most < Infinity && input.multiple !== most > 1) {
       input.multiple = most > 1
-      this.warn(`has ${name}="${most}", so it ${most > 1 ? 'added multiple to' : 'took multiple away from'} its input. Write that in the HTML too: without the script, only the input counts.`)
+      this.warn(`has ${name}="${most}", so it ${most > 1 ? 'added multiple to' : 'took multiple away from'} its input. Write that in the HTML too, for a page without the script.`)
     }
     if (!input.name) this.warn('has an input with no name, so the form does not post its files. Write name="file".')
     takeRequired(input)
@@ -454,7 +456,7 @@ export class UbcUpload extends UbcElement {
     input.autocomplete = 'off' // the back button would put files in that we do not show, or that are gone
     const label = input.labels?.[0]
     if (!label) this.warn('has an input with no label. Put the input in a <label>.')
-    if (holder !== this && ((label && !holder.contains(label)) || holder.querySelectorAll(fileInput).length > 1)) this.warn('has more than one input, and no <div> for each. Write a <div> for each place, with its label, input and list.')
+    if (holder !== this && ((label && !holder.contains(label)) || holder.querySelectorAll(fileInput).length > 1)) this.warn('has more than one input, and no <div> for each. Write one for each, with its label, input and list.')
     const at = free.findIndex((place) => place.max && place.input.name === input.name)
     const place = this.#places.find((each) => each.input === input) ?? free.splice(at, at < 0 ? 0 : 1)[0]
     const now = { input, label: label ?? holder, list, holder, max: input.multiple ? most : 1 }
@@ -474,14 +476,14 @@ export class UbcUpload extends UbcElement {
         const button = line.querySelector<HTMLButtonElement>('button[name="remove"]')
         const id = line.dataset.file ?? button?.value
         if (!id) {
-          this.warn('has a line in its list with no data-file, so it does not show that line. Write data-file="…" with the id of the file.')
+          this.warn('has a line in its list with no data-file, so it does not show it. Write data-file="…" with the id of the file.')
           continue
         }
         if (seen.has(id)) continue
         seen.add(id)
         if (this.#removed.has(id)) continue
         const from = button?.getAttribute('formaction') ?? null
-        if (from && !isOurs(from)) this.warn(`has a Remove button with formaction="${from}", and it asks only this site. So it removes nothing.`)
+        if (from && !isOurs(from)) this.warn(`has a Remove button with formaction="${from}", and asks only this site, so it removes nothing.`)
         const row = this.#rows.find((each) => each.id === id) ?? this.#makeRow(place, id)
         inList.push(Object.assign(row, {
           place, name: wordsOf(line, 'small, button'), size: line.querySelector('small')?.textContent.trim() ?? '', canRemove: Boolean(button),
@@ -501,7 +503,7 @@ export class UbcUpload extends UbcElement {
     for (const place of this.#places) {
       const { files } = place.input
       if (before.includes(place) || !files?.length) continue
-      const fresh = this.#take(place, [...files].map((file) => ({ name: file.name, file })))
+      const fresh = this.#take(place, chosenIn(place.input))
       for (const row of fresh) {
         const at = this.#away.findIndex((each) => isSame(each.file!, row.file!))
         if (at < 0) continue
@@ -545,7 +547,7 @@ export class UbcUpload extends UbcElement {
   }
 
   /** Whether files are sent, here or for a press of the form. A new file goes with them. */
-  get #isSending(): boolean { return Boolean(this.#run) || (this.#press.isOn && this.#group.some((each) => each.#run)) }
+  get #isSending(): boolean { return (this.#press.isOn ? this.#group : [this]).some((each) => each.#run) }
 
   /** Sends files that wait for no press. */
   #start(): void {
@@ -828,7 +830,6 @@ export class UbcUpload extends UbcElement {
     this.#refresh() // the app can have changed its page in this task
     const form = this.#form
     const button = event.submitter as HTMLButtonElement | null
-    // A button that only closes a dialog is Cancel.
     if (!form || event.target !== form) return
     const press = this.#press
     // A button that only closes a dialog is Cancel.
@@ -848,7 +849,7 @@ export class UbcUpload extends UbcElement {
     event.preventDefault()
     event.stopImmediatePropagation()
 
-    if (!isPart && button?.hasAttribute('formaction')) this.warn('has a button with formaction in its form, and sends no files there. Write formnovalidate on a button that must post the form as usual.')
+    if (!isPart && button?.hasAttribute('formaction')) this.warn('has a button with formaction in its form, and sends no files there. Write formnovalidate on a button that must post it as usual.')
     if (this.#showMissing(true)) return
     Object.assign(this.#mine = press, { isOn: true, isPart, owner: this, button, from: this.#focused })
     for (const each of all) void each.#sendAll()
@@ -1091,8 +1092,8 @@ export class UbcUpload extends UbcElement {
     next?.focus()
   }
 
-  #makePlace(): Parts {
-    const parts: Parts = { all: make('div', '', 'place'), slot: make('slot'), choose: makeButton('', () => this.#places.find((place) => this.#parts.get(place) === parts)?.input.click(), 'choose'), words: make('span'), what: make('span', 'voice'), error: make('p', 'error'), list: make('ul', '', 'list'),
+  #makePlace(place: Place): Parts {
+    const parts: Parts = { all: make('div', '', 'place'), slot: make('slot'), choose: makeButton('', () => place.input.click(), 'choose'), words: make('span'), what: make('span', 'voice'), error: make('p', 'error'), list: make('ul', '', 'list'),
       box: make('div', '', 'drop'), none: make('p', 'none'), summary: make('p', '', 'summary'), count: make('b'), now: make('span'), bars: make('div', 'bars'), trouble: make('ul', 'trouble', 'list'), more: make('details'), files: make('summary'), isTheirs: false }
     const { all, slot, choose, words, what, error, list, box, summary, count, now, bars, trouble, more, files } = parts
     choose.append(words, ' ', what)
@@ -1111,7 +1112,7 @@ export class UbcUpload extends UbcElement {
   #drawPlace(place: Place): void {
     let parts = this.#parts.get(place)
     const isNew = !parts
-    if (!parts) this.#parts.set(place, parts = this.#makePlace())
+    if (!parts) this.#parts.set(place, parts = this.#makePlace(place))
     const { all, slot, choose, words, what, error, list, box, none, trouble, more } = parts
     if (!all.isConnected) this.#all.append(all) // words look at the page for their language
     all.hidden = place.holder !== this && place.holder.hidden // the app hides a place with its <div>
@@ -1224,13 +1225,14 @@ export class UbcUpload extends UbcElement {
     const { name, state, why, note, size, again, remove, bar, end, fill } = line.parts
     const isBad = isWrong(row.state)
     line.dataset.state = row.state
+    line.className = isBad ? 'bad' : ''
     setText(name, row.name)
     setWords(state, this.#state(row))
     setWords(why, this.#why(row))
     setWords(note, row.note ? [this.#word(row.note)] : [])
     setText(size, isBad ? '' : row.size)
     // During a new try the button stays, so that a second press does not reach Remove.
-    again.button.hidden = isReplaced(row, this.#rows) || !(row.state === 'failed' || (row.retried && row.state !== 'stored' && row.state !== 'refused'))
+    again.button.hidden = isReplaced(row, this.#rows) || !(row.state === 'failed' || (row.retried && row.state !== 'stored' && !isBad))
     allow(again.button, row.state === 'failed' && !row.leaving && this.#counted.includes(row))
     remove.button.hidden = !row.canRemove
     allow(remove.button, !row.leaving)

@@ -24,12 +24,12 @@ const everyStyles = `
     ul { margin: 0; padding: 0; list-style: none }
     .rows .paper { display: none }
     .name { font-weight: var(--ubc-upload-name-weight, 650); overflow-wrap: anywhere }
-    .state { font-variant-numeric: tabular-nums; overflow-wrap: anywhere }
+    .state, [part="summary"] { font-variant-numeric: tabular-nums; overflow-wrap: anywhere }
     .state b { font-weight: inherit }
-    [data-state="stored"] .state b { color: var(--ubc-color-good); font-weight: 650 }
+    [data-state="stored"] .state b, .done { color: var(--ubc-color-good); font-weight: 650 }
     [data-state="stored"] .state span, .state .note { display: block }
-    :is([data-state="refused"], [data-state="failed"]) .state { color: var(--ubc-color-bad) }
-    :is([data-state="refused"], [data-state="failed"]) .state b { font-weight: 700 }
+    .bad .state { color: var(--ubc-color-bad) }
+    .bad .state b { font-weight: 700 }
     .size { color: var(--ubc-color-muted); font-size: var(--ubc-text-s) }
     /* On a phone, the button is as wide as the element. */
     @container (width < 30em) {
@@ -110,7 +110,6 @@ const sheetStyles = `
     .sheets .still { border: 2px solid var(--ubc-color-line) }
     .sheets .empty { display: grid; place-content: center; justify-items: center; gap: 0.75rem; min-block-size: 22.5rem }
     :host([to]) .sheets .empty { min-block-size: 12rem }
-    .none { margin: 0 0 0.5rem }
     .sheets .none { margin: 0; font-size: var(--ubc-text-l); font-weight: 700; text-align: center }
     .sheets [part="list"] { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(9.25rem, 100%), 1fr)); gap: 1.5rem 1.25rem }
     .sheets [part="list"]:not([hidden]) ~ [part="choose"] { margin-block-start: 1.25rem }
@@ -132,9 +131,9 @@ const sheetStyles = `
     .paper i { max-block-size: calc(100% - 4px); background: var(--ubc-color-action) }
     .paper b { inset: auto auto 0.5rem 0.5rem; padding: 0.0625rem 0.375rem; border-radius: 2px; background: var(--ubc-color-page); font-size: 0.875rem }
     [data-state="stored"] .paper { background: var(--ubc-color-good) }
-    :is([data-state="refused"], [data-state="failed"]) .paper { background: var(--ubc-color-bad) }
+    .bad .paper { background: var(--ubc-color-bad) }
     /* A line across it, so the colour is not the only sign. */
-    :is([data-state="refused"], [data-state="failed"]) .paper::after { content: ""; position: absolute; inset: 45% 22% auto; border-block-start: 4px solid var(--ubc-color-bad) }
+    .bad .paper::after { content: ""; position: absolute; inset: 45% 22% auto; border-block-start: 4px solid var(--ubc-color-bad) }
     @container (width < 30em) {
       .sheets .empty { min-block-size: 15rem }
       .sheets [part="list"] { grid-template-columns: minmax(0, 1fr); gap: 1rem }
@@ -154,9 +153,8 @@ const sheetStyles = `
 const lineStyles = `
     .line [part="drop"] { display: flex; flex-wrap: wrap; align-items: center; margin-block-start: 0.5rem; border: 2px solid var(--ubc-color-control); border-radius: var(--ubc-radius) }
     .line [part="drop"] > * { flex: 0 0 100%; min-inline-size: 0 }
-    .line [part="summary"] { flex: 1 1 14rem; margin: 0; padding: 0.5rem 0 0.5rem 0.875rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere }
+    .line [part="summary"] { flex: 1 1 14rem; margin: 0; padding: 0.5rem 0 0.5rem 0.875rem }
     [part="summary"] span span { unicode-bidi: plaintext }
-    .done { color: var(--ubc-color-good); font-weight: 650 }
     .line [part="choose"] { flex: none; inline-size: auto; margin: 0.5rem 0.5rem 0.5rem 0.875rem }
     .line .error { margin: 0; padding: 0 0.875rem 0.75rem }
     .bars { display: flex; gap: 3px; padding: 0 0.875rem 0.75rem; overflow: hidden }
@@ -177,7 +175,7 @@ const placesStyles = `
     .places [part="place"] > slot { display: block; margin-block-end: 0.5rem }
     .places [part="file"] { min-block-size: 0; padding-block: 0 0.5rem; border: 0 }
     .places [part="file"] + [part="file"] { border-block-start: 1px solid var(--ubc-upload-line, var(--ubc-color-line)); padding-block-start: 0.5rem }
-    .places .none { color: var(--ubc-color-muted) }
+    .places .none { margin: 0 0 0.5rem; color: var(--ubc-color-muted) }
     @container (width >= 40rem) {
       .places [part="place"] { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); column-gap: 2rem }
       .places [part="place"] > slot { margin: 0 }
