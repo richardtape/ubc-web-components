@@ -265,8 +265,9 @@ function inBrowser(name: 'chromium' | 'firefox' | 'webkit'): Tester {
         const isTime = cases.length === 1 ? !kind || /^(?:paint|filled|slow)$/.test(kind) : performance.now() - looked > 2000
         // One sign again and again can stop the layout and not the reader, and so can the words of the sources. So each of those is shown.
         const isRow = (made: Case, size: number) => made.repeat && !made.text && size > limits.letters / 2 && made.repeat.unit.length < 6
+        const isPile = (made: Case) => textOf(made).length < 20 && /[\ufe70-\ufe7f]{8}/.test(textOf(made)) // paints highest
         const hasLongSources = (made: Case) => listOf(made.options.sources).reduce((sum: number, one) => sum + (JSON.stringify(one) ?? '').length, 0) > 20_000
-        const rows = kind ? [] : good.flatMap(({ made }, index) => (isRow(made, sizes[index]!) || hasLongSources(made) ? [index] : []))
+        const rows = kind ? [] : good.flatMap(({ made }, index) => (isRow(made, sizes[index]!) || hasLongSources(made) || isPile(made) ? [index] : []))
         for (const index of new Set([...rows, ...(isTime ? [longest, tall < 0 ? good.length >> 1 : tall, good.length - 1] : [])])) {
           const { made, html } = good[index]!
           let late: NodeJS.Timeout | undefined
