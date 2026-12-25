@@ -20,6 +20,7 @@ const defaults = {
   tooLarge: 'This file is too large. It can have at most {max} MB.',
   wrongKind: ['This page does not take this kind of file.', 'This place does not take this kind of file.'],
   empty: 'This file is empty.',
+  changed: 'This file changed, or cannot be read. Remove it, and choose it again.',
   folder: 'This is a folder. Choose the files in it.',
   tooMany: ['You can add at most {max} files. Remove one first.', 'You can add only one file here.'],
   lost: 'The connection is slow or lost, or you are signed out. Your file is still here.',
@@ -215,6 +216,18 @@ export class UbcUpload extends UbcElement {
   /** Files that were sent, and whose input went away. When it comes back with them, a new id would make a second copy. */
   #away: Row[] = []
 
+  /*
+   * One press, from start to end:
+   * 1. `#onSubmit` hears it. When nothing waits, the browser posts the form itself. Else the event stops here, and `#press.isOn`
+   *    is true. All uploads of the form share that press.
+   * 2. `#sendAll` marks each file as `asked`. With `at-once`, `#take` does that, and there is no press.
+   * 3. `#goOn` waits for all of them. `#run` is the sending of this element: `#sendEach` asks `nextStep` what comes next, again
+   *    and again. It sends one file (`#now`), or waits for a Remove.
+   * 4. `settle` puts each answer in its row. Without a clear answer, `#isHeld` stops the others.
+   * 5. When all is stored, `#goOn` opens `next`, or submits the larger form again. That submit comes to `#onSubmit` too, and goes.
+   * 6. When something is wrong, the focus goes to that file. In a larger form, the press ends there: an answer never goes by itself.
+   * A lost connection gets one more try by itself: `#mayTryAlone`, and `#isBack` when `online` came too early.
+   */
   /** The sending that goes on now. */
   #run: Promise<boolean> | undefined
   #now: { row: Row; stop: AbortController; ended: Promise<void> } | undefined
@@ -343,15 +356,15 @@ export class UbcUpload extends UbcElement {
   }
 
   protected render(): void {
+    this.#refresh() // first, because it finds the form
     const to = this.#address
-    if (this.hasAttribute('to') || this.#form) {
+    if (this.#form || (this.hasAttribute('to') && this.isOn('at-once'))) {
       if (!isOurs(to)) this.warn(`sends files only to this site, so it sends nothing to "${to}".`)
     } else if (this.querySelector(fileInput)) this.warn('is not in a form, so nothing sends the files. Put it in a <form>.')
     if (this.#isPart && !this.hasAttribute('to')) this.warn('has no to, and another one in its form has. Write to="…" on each.')
     this.#limit('max-mb') // it warns before a person chooses a file
     const next = this.getAttribute('next')
     if (next !== null && !isOurs(next)) this.warn(`has next="${next}", and it goes only to a page of this site. It shows this page again.`)
-    this.#refresh()
   }
 
   // ---- Words ----
@@ -359,7 +372,7 @@ export class UbcUpload extends UbcElement {
   #word(name: WordName, values: Record<string, string | number> = {}, isOne = false): string | Theirs {
     const own = this.#words[name]
     const ours = defaults[name]
-    const text = (own ?? (typeof ours === 'string' ? ours : ours[isOne ? 1 : 0])).replace(/\{(\w+)\}/g, (all, key: string) => String(values[key] ?? all))
+    const text = (own ?? (typeof ours === 'string' ? ours : ours[isOne ? 1 : 0])).replace(/\{(\w+)\}/g, (all, key: string) => String(Object.hasOwn(values, key) ? values[key] : all))
     return own === undefined ? text : { theirs: text }
   }
 
@@ -570,7 +583,7 @@ export class UbcUpload extends UbcElement {
       this.#drop(row)
       if (row.tried) void this.#postRemove(row) // the second Remove waits for nothing, and the server can answer again by now
       this.#refresh()
-      return this.#tell()
+      return this.#goOnWithout()
     }
     Object.assign(row, { leaving: true, note: '' })
     const now = this.#now?.row === row ? this.#now : undefined
@@ -599,7 +612,13 @@ export class UbcUpload extends UbcElement {
       this.#sayWrong([shortName(row), '. ', this.#word(row.note), ' '])
     }
     this.#refresh()
-    if (isRemoved) this.#tell()
+    if (isRemoved) this.#goOnWithout()
+  }
+
+  /** A file is gone. With `at-once`, one that waited for its room, or behind it, goes now. */
+  #goOnWithout(): void {
+    this.#tell()
+    if (this.isOn('at-once')) this.#start(this.#counted)
   }
 
   #postRemove({ id, from }: Row): Promise<boolean> {
@@ -637,7 +656,7 @@ export class UbcUpload extends UbcElement {
   #sendAll(): Promise<boolean> {
     this.#refresh()
     this.#mayTryAlone = true
-    for (const row of this.#rows) {
+    for (const row of this.#counted) {
       if (isKept(row)) row.note = ''
       if (waits(row, this.#rows)) this.#ask(row)
     }
@@ -669,7 +688,7 @@ export class UbcUpload extends UbcElement {
     }
     try {
       while (this.isConnected) { // a press can come at any time, so it looks again after each step
-        const step = nextStep(this.#rows, this.#removals, this.#isHeld)
+        const step = nextStep(this.#counted, this.#removals, this.#isHeld)
         if (step?.send) {
           if (isStart) this.#sayStart()
           addEventListener('beforeunload', this.#askFirst)
@@ -688,8 +707,9 @@ export class UbcUpload extends UbcElement {
     if (!this.isConnected) return false
     for (const row of this.#rows) row.retried = false
     this.#refresh()
-    const isDone = isAllStored(this.#rows)
-    if (didSend && isDone && this.#rows.length) this.#say(this.#news, () => [this.#word('allStored', { count: this.#rows.length }, this.#rows.length === 1), '.'])
+    const rows = this.#counted
+    const isDone = isAllStored(rows)
+    if (didSend && isDone && rows.length) this.#say(this.#news, () => [this.#word('allStored', { count: rows.length }, rows.length === 1), '.'])
     return isDone
   }
 
@@ -725,11 +745,15 @@ export class UbcUpload extends UbcElement {
 
   async #post(row: Row, chosen: File, signal: AbortSignal): Promise<Answer> {
     let file = chosen
+    const stopped = new Promise<undefined>((done) => signal.addEventListener('abort', () => done(undefined)))
+    const isOver = () => signal.aborted || row.state !== 'sending' // stopped, or in the app's list by now
+    // The browser gives no file that changed after it was chosen, and says only that the request failed. So we look first.
+    const canRead = await Promise.race([chosen.slice(0, 1).arrayBuffer().then(() => true, () => false), stopped])
+    if (isOver()) return { ok: false, why: 'lost' }
+    if (!canRead) return { ok: false, why: 'changed' }
     if (this.isOn('clean-photos')) {
-      const same = { file, cleaned: false }
-      const stopped = new Promise<typeof same>((done) => signal.addEventListener('abort', () => done(same)))
       const photo = await Promise.race([cleanPhoto(file), stopped])
-      if (signal.aborted || row.state !== 'sending') return { ok: false, why: 'lost' } // stopped, or in the app's list by now
+      if (!photo || isOver()) return { ok: false, why: 'lost' }
       file = photo.file
       row.note = photo.cleaned ? '' : 'detailsKept'
       this.#draw()
@@ -772,7 +796,12 @@ export class UbcUpload extends UbcElement {
   }
 
   /** The uploads are a part of a larger form, and that form is posted at the end. */
-  get #isPart(): boolean { return this.#group.some((each) => each.hasAttribute('to')) }
+  get #isPart(): boolean { return this.#press.isPart || this.#group.some((each) => each.hasAttribute('to')) }
+
+  /** The files that count in the form. As with every field, a disabled input sends nothing. */
+  get #counted(): Row[] {
+    return this.#rows.filter(({ place: { input, holder } }) => !(input.isConnected ? input.matches(':disabled') : holder.closest('fieldset:disabled')))
+  }
 
   #onSubmit = (event: SubmitEvent) => {
     this.#refresh() // the app can have changed its page in this task
@@ -784,10 +813,11 @@ export class UbcUpload extends UbcElement {
     for (const each of all) each.#refresh()
     const press = this.#press
     const isPart = this.#isPart
-    const mustWait = isPart ? this.#findMissing().length || !isAllStored(this.#allRows) : all.some((each) => each.#openPlaces.length || each.files.length)
+    const mustWait = isPart ? this.#findMissing().length || !isAllStored(this.#allRows) : all.some((each) => each.#openPlaces.length)
     if (!mustWait) { // our own second submit comes here too
       press.isOn = false
       press.last = event
+      this.#markGone()
       return
     }
     event.preventDefault()
@@ -795,7 +825,7 @@ export class UbcUpload extends UbcElement {
 
     if (!isPart && button?.hasAttribute('formaction')) this.warn('has a button with formaction in its form, and sends the files to the address of the form. Write formnovalidate on a button that must post the form as usual.')
     if (this.#showMissing(true)) return
-    Object.assign(press, { isOn: true, button, from: this.#focused })
+    Object.assign(press, { isOn: true, isPart, owner: this, button, from: this.#focused })
     for (const each of all) void each.#sendAll()
     void this.#goOn()
   }
@@ -803,31 +833,38 @@ export class UbcUpload extends UbcElement {
   /** It comes for each post of the form, also when the app makes `new FormData(form)`. */
   #onFormData = (event: FormDataEvent) => {
     if (event.target !== this.#form || !this.#isPart) return
-    changePost(event.formData, this.#places.map(({ input }) => input), this.#rows.flatMap(({ state, leaving, id }) => state === 'stored' && !leaving ? [id] : []))
+    changePost(event.formData, this.#places.map(({ input }) => input), this.#counted.flatMap(({ state, leaving, id }) => state === 'stored' && !leaving ? [id] : []))
   }
 
   /** The browser kept the page, and shows it again after its form went. What was sent from here must not look handed in: only the app's list says so. */
   #onReturn = ({ persisted }: PageTransitionEvent) => {
     const { last } = this.#press
     if (!persisted || !last || last.defaultPrevented) return
-    this.#rows = this.#rows.filter(({ state, id }) => state !== 'stored' || this.#listed.has(id))
+    this.#forgetGone()
     this.#refresh()
   }
 
-  /** Takes away what is chosen. What the server has stays. */
+  #markGone(): void { for (const row of this.#allRows) row.gone = row.state === 'stored' }
+
+  /** Takes away the files whose form went. Those in the app's list stay. */
+  #forgetGone(): void { this.#rows = this.#rows.filter(({ gone, id }) => !gone || this.#listed.has(id)) }
+
+  /** Takes away what is chosen. What the server has stays, until its form went: then the page is there for the next answer. */
   #onReset = (event: Event) => {
     if (event.target !== this.#form) return
     setTimeout(() => { // a listener of the app can still stop it
       if (event.defaultPrevented) return
       this.#press.isOn = false
       this.#missing.clear()
+      this.#forgetGone()
+      for (const row of this.#rows) row.asked = false // so that nothing goes while they leave
       for (const row of this.#rows) if (row.state !== 'stored') void this.#remove(row)
       this.#refresh()
     })
   }
 
   /** The files of all uploads in the form. */
-  get #allRows(): Row[] { return this.#group.flatMap((each) => each.#rows) }
+  get #allRows(): Row[] { return this.#group.flatMap((each) => each.#counted) }
 
   /** The places that need a file, in all uploads of the form. A form of its own is there for its files, so an empty list is never enough. */
   #findMissing(): Place[] {
@@ -848,8 +885,10 @@ export class UbcUpload extends UbcElement {
       each.#draw()
       choose ??= each.#parts.get(missing[0]!)?.choose
     }
-    if (movesFocus && this.#focused !== choose) choose!.focus()
-    else this.#sayWrong([this.#word('missing'), ' ']) // a button that has the focus already is not read again
+    const hadFocus = this.#focused === choose
+    if (movesFocus) choose!.focus()
+    // A button that has the focus already is not read again. One that is hidden, because there is no room, cannot have it.
+    if (hadFocus || this.#focused !== choose) this.#sayWrong([this.#word('missing'), ' '])
     return true
   }
 
@@ -871,7 +910,7 @@ export class UbcUpload extends UbcElement {
   /** The one try by itself. It says whether there is something to send. */
   #tryAlone(): boolean {
     this.#isBack = false
-    const lost = this.#rows.filter((row) => row.state === 'failed' && row.why === 'lost' && waits(row, this.#rows))
+    const lost = this.#counted.filter((row) => row.state === 'failed' && row.why === 'lost' && waits(row, this.#rows))
     if (!this.#mayTryAlone || !lost.length) return false
     this.#mayTryAlone = false
     for (const row of lost) this.#ask(row)
@@ -879,7 +918,7 @@ export class UbcUpload extends UbcElement {
   }
 
   #tryAgain(row: Row): void {
-    if (row.state !== 'failed' || !waits(row, this.#rows)) return
+    if (row.state !== 'failed' || !waits(row, this.#counted) || !this.#counted.includes(row)) return
     this.#mayTryAlone = row.retried = true
     this.#ask(row)
     this.#press.from = this.#focused
@@ -894,10 +933,23 @@ export class UbcUpload extends UbcElement {
     const press = this.#press
     let isPressed = press.isOn
     const all = () => (isPressed = press.isOn) ? this.#group : [this]
-    const went = await runAll<UbcUpload>(all, (each) => each.#goThrough(), (each) => Boolean(each.#run), (each) => isAllStored(each.#rows))
+    const went = await runAll<UbcUpload>(all, (each) => each.#goThrough(), (each) => Boolean(each.#run), (each) => isAllStored(each.#counted))
     this.#isGoingOn = false
+    try {
+      this.#finish(press, isPressed, went)
+    } finally {
+      press.isPart = false
+    }
+  }
+
+  /** The last step, or what is wrong. */
+  #finish(press: Press, isPressed: boolean, went: boolean): void {
+    if (!this.isConnected && press.owner === this) press.isOn = false // or the form could go by itself later
     if (!this.isConnected || isPressed !== press.isOn) return // another upload of the form did the rest
-    const tell = (each: UbcUpload) => !each.#rows.length || each.send('ubc-uploaded', { stored: each.#rows.length })
+    const tell = (each: UbcUpload) => {
+      const stored = each.#counted.length
+      return !stored || each.send('ubc-uploaded', { stored })
+    }
     if (!isPressed) return void (went && tell(this))
     // An app can take the only input away, and then nothing is missing and nothing is stored.
     const isEmpty = !this.#allRows.length
@@ -911,13 +963,14 @@ export class UbcUpload extends UbcElement {
       return
     }
     const form = this.#form
-    const uploads = all()
+    const uploads = this.#group
     const mayGo = uploads.map(tell).every(Boolean)
     if (!press.isOn) return // the app submitted the form itself
     press.isOn = false
     if (!mayGo) return
     if (isPart) return submitAgain(form!, press.button)
     press.last = {}
+    this.#markGone()
     const next = uploads.map((each) => each.getAttribute('next')).find((each) => each !== null && isOurs(each))
     if (next != null) location.assign(new URL(next, document.baseURI))
     else location.replace(document.URL.split('#')[0]!) // a reload could post a form again
@@ -926,7 +979,7 @@ export class UbcUpload extends UbcElement {
   /** The focus goes to the first file that stops the last step. */
   #showProblem(): void {
     // In the order that a person sees.
-    const rows = this.#group.flatMap((each) => each.#places.flatMap((place) => each.#rows.filter((row) => row.place === place)))
+    const rows = this.#group.flatMap((each) => each.#places.flatMap((place) => each.#counted.filter((row) => row.place === place)))
     const row = rows.find((each) => isWrong(each.state) || isKept(each)) ?? rows.find(({ state }) => state !== 'stored')
     if (!row) return
     const each = this.#group.find((one) => one.#rows.includes(row))!
@@ -1153,7 +1206,7 @@ export class UbcUpload extends UbcElement {
     setText(size, isBad ? '' : row.size)
     // During a new try the button stays, so that a second press does not reach Remove.
     again.button.hidden = isReplaced(row, this.#rows) || !(row.state === 'failed' || (row.retried && (row.state === 'ready' || row.state === 'sending')))
-    allow(again.button, row.state === 'failed' && !row.leaving)
+    allow(again.button, row.state === 'failed' && !row.leaving && this.#counted.includes(row))
     remove.button.hidden = !row.canRemove
     allow(remove.button, !row.leaving)
     for (const [{ button, words, file }, what] of [[again, 'again'], [remove, 'remove']] as const) {

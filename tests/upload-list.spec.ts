@@ -1164,3 +1164,80 @@ test('the list of the app has the file while its photo is cleaned for a second t
   expect(lab.posts.length).toBe(1)
   expect(said.filter((each) => /Error/.test(each))).toEqual([])
 })
+
+test('next on another origin, or a script: it warns, and this page opens again', async ({ page, lab }) => {
+  const said = listen(page)
+  const asked: string[] = []
+  page.on('request', (request) => asked.push(request.url()))
+  for (const next of ['https://example.com/check', '//example.com/check', 'javascript:document.title=1']) {
+    said.length = 0
+    await lab.open(form({ settings: `next="${next}"` }))
+    await page.evaluate(() => { document.title = 'Old' })
+    await choose(page, file('one.pdf'))
+    await send(page)
+    await expect(page).toHaveTitle('Lab 3')
+    expect(page.url()).toMatch(/\/lab$/)
+    expect(said[0]).toContain(`has next="${next}", and it goes only to a page of this site.`)
+  }
+  expect(asked.filter((url) => url.includes('example.com'))).toEqual([])
+})
+
+test('the answer is lost, and the list of the app has the file by then: nobody hears that it failed', async ({ page, lab }) => {
+  await lab.open()
+  lab.slow(1_000_000)
+  await choose(page, file('1.pdf', 3_000_000))
+  await page.locator('ubc-upload').evaluate((el) => {
+    const heard: string[] = []
+    Object.assign(window, { heard })
+    const append = FormData.prototype.append
+    Object.assign(FormData.prototype, { append(this: FormData, ...all: unknown[]) {
+      if (all[0] === 'upload-id') Object.assign(window, { id: all[1] })
+      Reflect.apply(append, this, all)
+    } })
+    new MutationObserver(() => heard.push(el.shadowRoot!.querySelector('[role="alert"]')!.textContent!)).observe(el.shadowRoot!.querySelector('[role="alert"]')!, { childList: true, subtree: true, characterData: true })
+  })
+  await stay(page)
+  lab.next('lose-answer')
+  await send(page)
+  const id = await (await page.waitForFunction(() => (window as unknown as { id?: string }).id)).jsonValue()
+  await page.locator('ubc-upload ul').first().evaluate((ul, html) => { ul.innerHTML = html }, line(id!, '1.pdf'))
+  await shows(page, ['1.pdf', 'Stored'])
+  await expect.poll(() => lab.posts.length).toBe(1)
+  await page.waitForTimeout(500)
+  await shows(page, ['1.pdf', 'Stored'])
+  expect(await page.evaluate(() => (window as unknown as { heard: string[] }).heard.join(''))).toBe('')
+})
+
+test('a word of the app with {constructor} shows it as it is', async ({ page, lab }) => {
+  await lab.open(form({ settings: '' }))
+  await page.locator('ubc-upload').evaluate((el) => { (el as unknown as { words: object }).words = { choose: 'Choose {constructor}' } })
+  await expect(button(page, 'Choose {constructor}')).toBeVisible()
+})
+
+test('a required place that has no button, because the others are full, is said', async ({ page, lab }) => {
+  const place = (id: string, more: string, list = '') => `<div><label>${id} <input type="file" name="${id}" ${more}></label><ul>${list}</ul></div>`
+  await lab.open(whole(`<form method="post" action="/files" enctype="multipart/form-data"><ubc-upload layout="places" max-files="1">
+    ${place('report', '', line('a1', 'a.pdf'))}${place('data', 'required')}</ubc-upload><button>Send files</button></form>`))
+  await send(page)
+  await expect(page.locator('ubc-upload').getByRole('alert')).toContainText('Choose a file first.')
+})
+
+for (const layout of ['list', 'line', 'places']) test(`${layout}: on a phone, the two buttons of a failed file are below its words`, async ({ page, lab }) => {
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 800 })
+    await lab.open(layout === 'places' ? form({ settings: 'layout="places" next="/next"' }).replace('<label>', '<div><label>').replace('</ul>', '</ul></div>') : form({ settings: `layout="${layout}" next="/next"` }))
+    await choose(page, file('measurements.csv'))
+    lab.next('error')
+    await send(page)
+    await expect(button(page, 'Try again measurements.csv')).toBeFocused()
+    const { name, state, acts, line } = await page.locator('ubc-upload').evaluate((el) => {
+      const li = el.shadowRoot!.querySelector('li')!
+      const box = (part: Element) => { const { top, bottom, width, height } = part.getBoundingClientRect(); return { top, bottom, width, height } }
+      return { name: box(li.querySelector('.name bdi')!), state: box(li.querySelector('.state')!), acts: box(li.querySelector('.acts')!), line: box(li) }
+    })
+    expect(name.height).toBeLessThan(30) // one line
+    expect(acts.top).toBeGreaterThanOrEqual(state.bottom - 1)
+    expect(state.width).toBeGreaterThan(line.width * 0.6)
+    expect(await sideways(page)).toBe(0)
+  }
+})

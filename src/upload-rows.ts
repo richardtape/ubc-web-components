@@ -22,12 +22,14 @@ export type Row = {
   canRemove: boolean
   /** The server's own words, in place of those of `why`. */
   said?: string | undefined
-  /** The person asked to send it. Nothing else is ever sent. */
+  /** The person asked to send this file. Nothing else is ever sent. For the form, `isOn` of the press says that it goes on. */
   asked: boolean
   /** It is sent by *Try again*, so that button keeps its place. */
   retried?: boolean
   /** The server can have it, and nobody knows. */
   tried: boolean
+  /** Its form went, with its id. So it is not for the next answer. */
+  gone?: boolean
   /** The server was asked to remove it, with no answer yet. */
   leaving?: boolean
   /** With a limit of one: the file that takes its place. This one is never sent, and goes when that one is stored. */
@@ -35,8 +37,8 @@ export type Row = {
   /** The address of its own Remove button. */
   from?: string | null
 }
-/** What came of one file. A photo can be too large after its details are taken out. */
-export type Answer = Sent | { ok: false; why: 'tooLarge'; words?: undefined }
+/** What came of one file. A photo can be too large after its details are taken out, and a file can change on the disk. */
+export type Answer = Sent | { ok: false; why: 'tooLarge' | 'changed'; words?: undefined }
 
 /** When the new file leaves the list, the old one counts again. */
 export const isReplaced = ({ replacedBy }: Row, rows: readonly Row[]): boolean => replacedBy !== undefined && rows.includes(replacedBy)
@@ -81,10 +83,10 @@ export function settle(row: Row, sent: Answer, wasTried: boolean): boolean {
     Object.assign(row, { state: 'stored', percent: 100, why: '', said: undefined, file: undefined })
     return true
   }
-  const isTooLarge = sent.why === 'large' || sent.why === 'tooLarge'
-  const isAnswered = isTooLarge || sent.words !== undefined
+  const isRefused = sent.why === 'large' || sent.why === 'tooLarge' || sent.why === 'changed'
+  const isAnswered = isRefused || sent.words !== undefined
   // A clear "no" is about this try. The server can have the file from an earlier one.
-  Object.assign(row, { state: isTooLarge ? 'refused' : 'failed', why: sent.why, said: sent.words, tried: isAnswered ? wasTried : row.tried })
+  Object.assign(row, { state: isRefused ? 'refused' : 'failed', why: sent.why, said: sent.words, tried: isAnswered ? wasTried : row.tried })
   return isAnswered
 }
 

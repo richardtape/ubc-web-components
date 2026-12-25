@@ -3,8 +3,12 @@
 type Button = HTMLButtonElement | HTMLInputElement
 /** What a person asked of a form. All uploads in it share this. */
 export type Press = {
-  /** The person pressed a button of the form, so it goes on when all files are stored. */
+  /** The person pressed a button of the form, so the form goes on when all files are stored. For one file, `asked` in its row says that it goes. */
   isOn: boolean
+  /** The upload that heard the press. It ends the press when it leaves the page. */
+  owner?: object
+  /** The form is a larger one, also when the app takes `to` away before the end. */
+  isPart?: boolean
   button?: Button | null
   /** Where the focus was at the last press. It is undefined when the element tries by itself. */
   from?: Element | null | undefined

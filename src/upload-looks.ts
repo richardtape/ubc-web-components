@@ -74,7 +74,12 @@ const rowStyles = `
     .rows .state:has(span:not(:empty)) { grid-column: 1 / 3; margin-inline-end: 0 }
     .rows .acts { grid-area: 1 / 3 / span 2; align-self: center; margin-inline-start: 1rem; white-space: nowrap }
     .rows [part="bar"] { grid-column: 1 / -1; margin-block: 0.375rem 0.25rem }
-    /* A small phone, or large words: the buttons go below the words. */
+    /* On a phone, two buttons leave too little room beside them. So they go below the words. */
+    @container (width < 30em) {
+      .rows [part="file"]:has(.again:not([hidden])) :is(.name, .state) { grid-column: 1 / -1 }
+      .rows .acts:has(.again:not([hidden])) { grid-area: auto / 1 / auto / -1; margin-inline-start: -0.5rem; white-space: normal }
+    }
+    /* A small phone, or large words: one button goes below them too. */
     @container (width < 18em) {
       .rows :is(.name, .state:has(span:not(:empty))) { grid-column: 1 / -1 }
       .rows .acts { grid-area: auto / 1 / auto / -1; margin-inline-start: -0.5rem; white-space: normal }

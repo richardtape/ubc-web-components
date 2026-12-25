@@ -41,7 +41,7 @@ test('while it is held nothing is sent, and a Remove is still waited for', async
 })
 
 test('the server speaks about one file, and then the others go on; without words they wait', () => {
-  expect([ok, words, large, { ok: false, why: 'tooLarge' } as Answer, lost, server].map((answer) => send(row(), answer))).toEqual([true, true, true, true, false, false])
+  expect([ok, words, large, { ok: false, why: 'tooLarge' } as Answer, { ok: false, why: 'changed' } as Answer, lost, server].map((answer) => send(row(), answer))).toEqual([true, true, true, true, true, false, false])
 })
 
 test('only a 201 is stored; what can never pass is refused, and the rest can be sent again', () => {

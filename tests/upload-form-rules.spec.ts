@@ -179,6 +179,7 @@ function open(...settings: Record<string, string>[]) {
   const send = new Button(form, 'send')
   /** The server answers the oldest post of each file with that name. */
   const answer = async (name: string, what: Answer = { ok: true }) => {
+    await turns() // it reads the file first
     const at = asks.findIndex((ask) => ask.name === name)
     if (at < 0) throw new Error(`Nothing asks for ${name}`)
     asks.splice(at, 1)[0]!.answer(what)
@@ -194,6 +195,7 @@ test('`to`: one press sends the files, then the form once, with the ids in the o
   const { form, one, send, asks, answer, uploaded } = open(to)
   one.choose('1', '2')
   form.press(send)
+  await turns()
   expect(asks.map(({ name, to }) => [name, to])).toEqual([['1', '/files']])
   await answer('1')
   expect([form.heard, form.posts.length]).toEqual([0, 0])
@@ -464,6 +466,7 @@ test('at-once in one of two: the other sends nothing before a press', async () =
   const { one, two, asks, answer, uploaded } = open({ ...to, 'at-once': '' }, to)
   one.choose('1')
   two.choose('2')
+  await turns()
   expect(asks.map(({ name }) => name)).toEqual(['1'])
   await answer('1')
   expect([asks.length, two.state(), uploaded(one), uploaded(two)]).toEqual([0, ['2 ready'], [1], []])

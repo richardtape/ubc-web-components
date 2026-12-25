@@ -66,8 +66,13 @@
 <li>With more than one <code>ubc-upload</code> in a form, write <code>to</code> on each. The form goes once, when all of them are ready.</li>
 <li><code>ubc-uploaded</code> comes before the form goes. <code>preventDefault()</code> holds the form.</li>
 <li>Hidden fields go with each file, so a security token arrives. The words that the person wrote do not go with the files.</li>
+<li>If a script submits the form, use <code>requestSubmit()</code>. <code>form.submit()</code> tells nobody, so the chosen files stay behind.</li>
+<li>A disabled input or fieldset sends no file, and posts no <code>upload-id</code>.</li>
 <li>Write <code>formaction</code> on each <em>Remove</em> button, with the same address as <code>to</code>.</li>
 </ul>
+<h3 id="script">When your script posts the form</h3>
+<p>Listen for <code>submit</code>, call <code>preventDefault()</code>, and send <code>new FormData(form)</code>. It has each <code>upload-id</code>, and no file.</p>
+<p>If the page stays for the next answer, call <code>form.reset()</code> after your server has the first one. That takes away the files that went with it. Without it, the next post has their ids too.</p>
 <h3 id="back">After Back</h3>
 <p>A person can send the form, and then go back. The page then shows only the files in your list. A file that the person stored from there before is not in it, when your list does not have it.</p>
 <p>So a second post can have fewer <code>upload-id</code> than the first one. <strong>Never read that as a wish to remove files.</strong> Only a post with <code>remove</code> removes a file.</p>
@@ -105,7 +110,7 @@
 <li><code>ready</code>, <code>sending</code>, <code>stored</code> and <code>notStored</code> say where a file is.</li>
 <li><code>none</code> and <code>nothing</code> say that there is no file yet. In <code>sheets</code> it is <code>drop</code>, or <code>photos</code> on a phone.</li>
 <li><code>missing</code> asks for a file before the form can go. <code>full</code> says that there is no room for another.</li>
-<li><code>tooLarge</code>, <code>wrongKind</code>, <code>empty</code>, <code>folder</code> and <code>tooMany</code> say why a file is refused. <code>missed</code> is for a file that was dropped between two places.</li>
+<li><code>tooLarge</code>, <code>wrongKind</code>, <code>empty</code>, <code>folder</code>, <code>changed</code> and <code>tooMany</code> say why a file is refused. <code>missed</code> is for a file that was dropped between two places.</li>
 <li><code>lost</code> and <code>server</code> say that sending failed. <code>large</code> is for the answer 413.</li>
 <li><code>notRemoved</code> is for a stored file that the server did not remove.</li>
 <li><code>mayStay</code> is for a file that may be on the server, when the server does not answer a <em>Remove</em>. It asks the person to press again.</li>
@@ -200,6 +205,7 @@
 <ul>
 <li><strong>Too large, empty, or the wrong kind.</strong> The page says so beside the file at once, and does not send it.</li>
 <li><strong>The connection breaks.</strong> The file stays in the page, with <em>Try again</em>. When the browser is online again, the page tries once by itself.</li>
+<li><strong>The file changes</strong> on the disk after a person chose it. The page says so, and asks the person to choose it again.</li>
 <li><strong>The answer gets lost.</strong> The next try has the same <code>upload-id</code>, so there is one copy.</li>
 <li><strong>One file fails.</strong> The files that are stored stay stored, and do not go again. The page does not go to <code>next</code>, and a larger form does not go.</li>
 <li><strong>The person leaves</strong> while a file is on its way. The browser asks first.</li>
