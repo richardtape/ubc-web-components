@@ -61,7 +61,7 @@ test.describe('the files', () => {
 
   test('quoteIsIn: curly quotes, a line break and two spaces are the same; one word less is not; an empty quote is not', () => {
     const source = 'The lake’s ice  is “bright”,\r\nand the sea is dark. She cannot see it. 雪は光を反射する。 หิมะสะท้อนแสงอาทิตย์ Été'
-    for (const quote of ['the lake\'s ice is "bright", and THE sea', ' ice is\n«bright»', 'dark.', '光を反射', 'สะท้อนแสง', 'e\u0301te\u0301'])
+    for (const quote of ['the lake\'s ice is "bright", and the sea', ' ice is\n«bright»', 'dark.', '光を反射', 'สะท้อนแสง', 'e\u0301te\u0301'])
       expect(quoteIsIn(quote, source), quote).toBe(true)
     for (const quote of ['the ice is "bright"', 'lake’s ice "bright"', 'She can', 'annot see', 'ice is bright', '', '  ', '“”', '…'])
       expect(quoteIsIn(quote, source), quote).toBe(false)
@@ -81,12 +81,19 @@ test.describe('the files', () => {
       ['It was 5', 'It was 5° warm'], ['It was 5', 'It was 5km away'], ['5 km', '5 km/h'], ['a user', 'a user_name'], ['write to me', 'write to me@ubc.ca'],
       ['10', '10⁶ cells'], ['102', '10²'], ['cafe', 'cafe\u0301 x'], ['снег', 'снегопад'], ['at 10', 'at 10:30'], ['30%', '百分之30%'], ['增加了三', '增加了三十'], ['アイス', 'アイスクリーム'],
       ['reflection of light', 'reflec-\ntion of light'],
+      // Capitals count, but for the first letter.
+      ['It gives 5 MW', 'It gives 5 mW'], ['5 MW', '5 mW'], ['MW of light', '5 mW of light'], ['US', 'It helps us'], ['the us', 'the US'], ['Snow Is white', 'Snow is white'], ['SNOW', 'snow'],
+      // A minus is a dash only before a number, and "…" hides no cut.
+      ['snow - ice', 'snow − ice'], ['It costs 3…', 'It costs 3.5 million'], ['The model can...', 'The model can’t'], ['…renewable energy', 'non-renewable energy'], ['5 degrees', 'It was –5 degrees'], ['Snow … white', 'Snow is white'], ['…', 'a … b'],
     ] as const) expect(quoteIsIn(quote!, source!), `${quote} in ${source}`).toBe(false)
     for (const [quote, source] of [
       ['Snow is white.', 'Snow is white. It'], ['Snow is white', 'Snow is white, and'], ['snow is white', '“Snow is white”, she said'], ['snow is white', "'Snow is white'"], ['snow is white', '(Snow is white)'],
       ['The model can’t predict', 'The model can\'t predict rain'], ['non-renewable energy', 'Non-renewable energy is'], ['0.5% of the light', 'takes 0.5% of the light'], ['$5', 'It costs $5.'], ['-5 degrees', 'It was -5 degrees'],
       ['in 2019', 'It melted in 2019. Then'], ['reflects light', 'reflects light[14].'], ['12,000 students', 'the 12,000 students came'], ['ice', 'snow - ice'],
-      ['efficient', 'The e\ufb03cient way'], ['ﬁre', 'a fire'], ['reflects light', 're\u00adflects\u2060 light'], ['re\u200bflects light', 'reflects light'], ['ΟΔΟΣ', 'η οδος'], ['冰反射', '新的冰反射阳光'],
+      ['efficient', 'The e\ufb03cient way'], ['ﬁre', 'a fire'], ['reflects light', 're\u00adflects\u2060 light'], ['re\u200bflects light', 'reflects light'], ['οδος', 'η οδος'], ['冰反射', '新的冰反射阳光'],
+      ['The ice is bright', 'So the ice is bright.'], ['snow is white', 'Snow is white.'], ['“The ice', 'He said “the ice is'], ['A model', 'It is a model.'], ['Élan', 'son élan'],
+      ['snow - ice', 'snow – ice'], ['snow—ice', 'snow-ice'], ['non‑renewable', 'non-renewable'], ['-5 degrees', 'It was −5 degrees'], ['1990–2000', 'in 1990-2000'],
+      ['Snow reflects light…', 'Snow reflects light well'], ['... reflects light ...', 'Snow reflects light well'], ['…the ice', 'on the ice'],
     ] as const) expect(quoteIsIn(quote, source), `${quote} in ${source}`).toBe(true)
   })
 
