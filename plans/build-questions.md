@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- The script `question.js`: under 17,000 bytes (`gzipSync`, as `tests/docs.spec.ts` measures). Shared part with the base: at most 7,000. Each look, with its styles: at most 3,300.
+- The script `question.js`: Rich, 2026-12-25: *"increasing the limit is fine. Get it right."* The limit in `tests/docs.spec.ts` stands just above the real size, with the reason. No behaviour goes to save bytes.
 - No run-time dependency, no request, no inline style or script. The policy is `default-src 'self'; style-src 'self'; script-src 'self'`.
 - Words from people go in with `textContent` or as cloned nodes, never `innerHTML`.
 - **The right answer is never in a page that still asks.** A mark or a `data-answer` in an open question closes it and warns.
@@ -49,7 +49,7 @@
 
 Tasks 1, 2 and 3 run at the same time, each in its own worktree. Then 4, 5 and 6 at the same time. Then 7 and 8. Two failures are expected until Task 7: `docs.spec` asks for a page and for the made files.
 
-All three looks are built at once, because Rich asked for as much at the same time as possible. The third look is merged only after the bytes of the shared part and of each look are in a table. If the sum is over 17,000, that table goes to the coordinator first.
+All three looks are built at once, because Rich asked for as much at the same time as possible.
 
 ---
 
