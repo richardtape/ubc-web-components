@@ -24,6 +24,7 @@ export type Question = {
   fieldset: HTMLElement
   /** The <ol>, <ul> or <p> that holds the fields. */
   source: HTMLElement
+  /** In the order of the page. Only in a number, the field for the number is first, also when its unit stands before it. */
   parts: Part[]
   shared: boolean
   /** Sent, marked or too late. Nobody can answer, so the look calls `drawClosed`, or draws its own view. */
@@ -32,7 +33,7 @@ export type Question = {
   isAsked: boolean
   /** The words of the error, while it shows. A control that stands for a hidden field has its id in `aria-describedby`. */
   error: HTMLElement | undefined
-  /** The parts with no answer. */
+  /** The parts with no answer. In an open question, a disabled field does not count. */
   left(): Part[]
   /** Writes values and sends `input` and `change` once for each field that changed. Then the look is drawn already. */
   set(values: ReadonlyMap<Part, string>): void
@@ -54,18 +55,36 @@ export type Look = (question: Question, face: HTMLElement) => { draw(): void; fo
 export const fieldsIn = (part: ParentNode): Field[] => [...part.querySelectorAll<Field>('input, select')]
   .filter((field) => /^(text|number|search|tel|select-one)$/.test(field.type) && !field.matches('[form=""], .ubc-face *'))
 
-/** A copy with no id, because an id is for one element of a page. */
+let copies = 0
+/** A copy with new ids, because an id is for one element of a page. What points to them in the copy, such as `fill="url(#sky)"`, points to the new ones. */
 export function copyOf<T extends Element>(part: T): T {
-  const copy = part.cloneNode(true) as T
-  for (const each of [copy, ...copy.querySelectorAll('[id]')]) each.removeAttribute('id')
+  const copy = part.cloneNode(true) as T, all = [copy, ...copy.querySelectorAll('*')]
+  const ids = new Map(all.filter(({ id }) => id).map(({ id }) => [id, `${id}-ubc-${++copies}`]))
+  if (ids.size) for (const each of all) for (const { name, value } of [...each.attributes]) {
+    const now = /^(id|for|headers|aria-.*)$/.test(name) ? value.replace(/\S+/g, (id) => ids.get(id) ?? id)
+      : value.replace(/^#(.+)$|(url\(["']?#)([^"')]+)/g, (all, link: string, url: string, id: string) => ids.has(link ?? id) ? `${url ?? '#'}${ids.get(link ?? id)}` : all)
+    if (now === value) continue
+    if (name === 'style') (each as Element as HTMLElement).style.cssText = now // a strict policy stops setAttribute here
+    else each.setAttribute(name, now)
+  }
   return copy
+}
+
+/** Our face is outside the source. So nodes from there need the language that the page gave to a part around them. */
+export function inLanguage(nodes: Node[], from: Element): Node[] {
+  const holder = from.closest<HTMLElement>('[lang]')
+  if (!holder || holder.querySelector('fieldset')) return nodes
+  const box = document.createElement('span')
+  box.lang = holder.lang
+  box.append(...nodes)
+  return [box]
 }
 
 /** New copies of the words in a part, with no field, mark or part of ours. */
 function wordsIn(part: Element): Node[] {
   const copy = copyOf(part)
   copy.querySelectorAll('input, select, [data-mark], [data-answer], .ubc-own').forEach((each) => each.remove())
-  return [...copy.childNodes]
+  return inLanguage([...copy.childNodes], part)
 }
 
 /** The words as text, without these parts. */
@@ -112,6 +131,8 @@ export function readQuestion(host: HTMLElement, kind: Kind, shared: boolean, its
     its.warn(`needs its fields in one ${isList ? 'list' : '<p>'} in a <fieldset>.`)
     return
   }
+  const number = kind === 'number' && fields.find((field) => field.localName === 'input')
+  if (number) fields.sort((a, b) => +(b === number) - +(a === number))
   const partners = kind === 'match' ? [...host.querySelectorAll<HTMLElement>('[data-partners] > [data-value]')] : []
 
   const parts = fields.map((field, i): Part => {
@@ -120,6 +141,7 @@ export function readQuestion(host: HTMLElement, kind: Kind, shared: boolean, its
     // A formula alone gives no name: its text, such as "x2", says little.
     const words = given || (label && textIn(label, 'svg, math') && textIn(label, 'svg'))
     if (holder && !words) its.warn('has a line with no words. Write its name: <li data-name="Graph A">.')
+    if (holder && fieldsIn(holder).length > 1) its.warn('has a line with two fields. Write one <select> in each <li>.')
     const options = 'options' in field ? [...field.options] : []
     if (!field.matches(':disabled') && options.length && !options.some(({ value }) => !value))
       its.warn('has a <select> with an answer already. Write <option value="">Choose</option> first.')
@@ -129,24 +151,25 @@ export function readQuestion(host: HTMLElement, kind: Kind, shared: boolean, its
       words: () => holder ? wordsIn(label!) : [],
       choices: options.filter(({ value }) => value).map(({ value, text }) => {
         const drawing = partners.find((each) => each.dataset.value === value)
-        return { value, name: text, words: () => drawing ? wordsIn(drawing) : [document.createTextNode(text)] }
+        return { value, name: text, words: () => drawing ? wordsIn(drawing) : inLanguage([document.createTextNode(text)], field) }
       }),
     }
   })
-  // A mark stands after its field. A hidden one was in a question that was still open, so nobody sees it.
-  let part: Part | undefined
+  // The line says to which field a mark belongs. In a sentence, it stands after its field. A hidden one was in a question that was still open, so nobody sees it.
+  let part = parts[0]!
   for (const each of source.querySelectorAll<HTMLElement>('input, select, [data-mark]:not([hidden]), [data-answer]:not([hidden])')) {
-    part = parts.find(({ field }) => field === each as Element) ?? part
-    if (part && each.dataset.mark !== undefined) part.mark = each
-    else if (part && each.dataset.answer !== undefined) part.answer = each
+    const line = isList && each.closest('li')
+    part = parts.find(({ field }) => line ? line.contains(field) : field === each as Element) ?? part
+    if (each.dataset.mark !== undefined) part.mark = each
+    else if (each.dataset.answer !== undefined) part.answer = each
   }
 
+  const isClosed = fields.every((field) => field.matches(':disabled'))
   return {
-    kind, host, fieldset, source, parts, shared,
-    isClosed: fields.every((field) => field.matches(':disabled')),
+    kind, host, fieldset, source, parts, shared, isClosed,
     get isAsked() { return !!its.error() },
     get error() { return its.error() },
-    left: () => parts.filter(({ field }) => !field.value.trim()),
+    left: () => parts.filter(({ field }) => !field.value.trim() && (isClosed || !field.matches(':disabled'))),
     placed: () => parts.filter(({ field }) => field.value).sort((a, b) => +a.field.value - +b.field.value),
     set(values) {
       const changed = [...values].filter(([{ field }, value]) => field.value !== value)
