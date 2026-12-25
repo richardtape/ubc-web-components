@@ -48,6 +48,37 @@ The number of a source in a text. A press opens a card with the source and what 
 - Send `sources` before the text. Until a source is there, its mark is a plain number.
 - On your server, `quoteIsIn(quote, sourceText)` says whether a quotation is in the source. Set `checked` only then.
 
+## ubc-chat
+A conversation with an AI or between people. Do not use it for one text: use `ubc-prose`.
+
+<!-- part chat/smallest.html | <form slot="box" | </form> -->
+
+- In `<ubc-chat name="…" by="Climate tutor">`: messages, and the slots `top` (heading), `starters`, `box` (forms), `note` (who reads it), `earlier` (link).
+- `layout`: "transcript" (numbers), "study" (question as heading, long answers), "round" (group), "facing" (one exchange, large words). `sources="open"`, `history="last"`, `enter="line"`, `start`, `links`, `heading`.
+- `ubc-send`: at once, `detail.answer(fetch('/chat', detail.request))`. Else the form posts.
+- Stop and Try again are there. Read Chat server.
+- `turns` = `[{ id, from, by, text, lang, state, sources }]`: all of them. `stop()`; `ubc-stop`.
+
+## ubc-turn
+One message of `ubc-chat`. On your server, `turnsToHtml(turns, { by, links })` writes it, and makes the words safe. Do not use it alone.
+
+<!-- part chat/problems.html | <ubc-turn id="m1" | <ubc-turn id="m1" -->
+
+- `from`: "me", "person" or "model". `by`: the name. After an AI stands “AI”. `heading`: the level.
+- `state`: "done", "writing", "stopped", "cut" or "failed". `ubc-chat` listens for `ubc-again`.
+- `prose` is its `ubc-prose`, or `null`. The slot `sources` fills itself. Put your buttons in `slot="actions"`.
+
+## Chat server
+What your server does for `ubc-chat`. Import `startReply`, `turnsToHtml` and `quoteIsIn` from the package.
+
+<!-- part chat/server.js | const isPage = | const reply = -->
+
+- The body is an ordinary form: `message`, and after Try again `again`, the `id` of the question that you have. Keep one question, and replace its reply.
+- Save the message first. With no `accept: application/x-ndjson`, the script did not run: answer with a whole page.
+- `reply.source(source)`, then `reply.add('words')` for each piece, then `reply.end()`, or `reply.end('cut')` at a limit. `reply.fail('Words for the person')` when it goes wrong. At Stop, `reply.signal` aborts and `add` throws.
+- 401, 403, 413 and 429 have words of ours. Between people, answer 204 and set `turns` on each page.
+- Put `turnsToHtml(turns, { by, links })` in `ubc-chat`. It writes `ubc-sources` too.
+
 ## Join code
 A room joins from phones. Your server draws `joinCode(address, label)`, from `ubc-web-components`. In `<div class="join">`, put that `<svg>`, then `<div class="join-words">` with the address in `.join-address` and the code in `.join-code`.
 - Add `join-letters` when people type, or `join-both` in a small room.

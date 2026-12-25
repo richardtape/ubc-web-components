@@ -1827,6 +1827,11 @@
             },
             {
               "kind": "method",
+              "name": "take",
+              "description": "Takes the words out of the box, for a script that sends them, such as `ubc-chat`. The person can write the next words at once.\nIt returns a function. Call that when your server has the words. Until then, `keep` keeps them in this tab for one hour, so a\nperson who loads the page again can put them back. This page does not offer them, because your script has them."
+            },
+            {
+              "kind": "method",
               "name": "clearAll",
               "static": true,
               "description": "Removes every draft and every copy of this site from this browser. Call it when a person signs out, on any page.\nWords stay in a box that is open. An app that signs a person out without loading a page must empty its boxes too."
@@ -2027,6 +2032,617 @@
           "declaration": {
             "name": "UbcWriting",
             "module": "dist/ubc.js"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "dist/chat.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "name": "UbcChat",
+          "tagName": "ubc-chat",
+          "description": "A conversation: with an AI, between people, or both. The messages, the box to write in, and the reply that arrives.\n\nThe page works before the script. Your server writes the messages with `turnsToHtml`, and the forms post. With the script, a press on Send\ngives your app the event `ubc-send`. Call `detail.answer(fetch('/chat', detail.request))` in its listener at once. When nobody\ncalls `answer`, the form posts as usual. The box must have the name `message`.\n\n**The layouts.** The HTML is the same in each one, so you can change the layout at any time.\n\n| `layout` | What it looks like | Use it for |\n|---|---|---|\n| `transcript` | A number, a name in the margin, the words | Most conversations, and a talk that the class discusses later |\n| `study` | The question is a large heading, and the sources stand beside the answer | A tutor with long answers |\n| `round` | Each person has a soft shape, and the AI has a sheet across the page | A seminar with many people |\n| `facing` | One exchange at a time, in large words | A role-play, and a projector |\n\n**What stays in its place.** After Send, the message goes to the top of the window and the reply grows below it. Then nothing moves by\nitself. When something above the reader changes its height, the words that the reader looks at stay where they are.\n\n**What a screen reader hears.** The reply is in no live region. A person hears that the message is sent, that the reply is still coming, and\nhow it ended. A reply of 40 words or fewer is read out. For a longer one, the person hears its length.",
+          "attributes": [
+            {
+              "name": "name",
+              "type": {
+                "text": "string"
+              },
+              "description": "What the conversation is about. A screen reader says it.",
+              "fieldName": "name"
+            },
+            {
+              "name": "layout",
+              "type": {
+                "text": "\"transcript\" | \"study\" | \"round\" | \"facing\""
+              },
+              "description": "How it looks. The default is \"transcript\".",
+              "fieldName": "layout"
+            },
+            {
+              "name": "by",
+              "type": {
+                "text": "string"
+              },
+              "description": "The name of the AI that answers. The default is \"Assistant\".",
+              "fieldName": "by"
+            },
+            {
+              "name": "links",
+              "type": {
+                "text": "string"
+              },
+              "description": "The addresses that a link in a reply can start with, as in `ubc-prose`. The default is none.",
+              "fieldName": "links"
+            },
+            {
+              "name": "heading",
+              "type": {
+                "text": "number"
+              },
+              "description": "The level of the heading of each message, from 1 to 5. The default is 2.",
+              "fieldName": "heading"
+            },
+            {
+              "name": "enter",
+              "type": {
+                "text": "\"send\" | \"line\""
+              },
+              "description": "What Enter does in the box. With \"send\", Shift and Enter makes a new line. On a phone, Enter always makes a new line. The default is \"send\".",
+              "fieldName": "enter"
+            },
+            {
+              "name": "sources",
+              "type": {
+                "text": "\"open\" | \"folded\""
+              },
+              "description": "Whether the sources of a reply show. A folded line says how many are not checked. The default is \"open\" in the layout \"study\", and \"folded\" in the others.",
+              "fieldName": "sources"
+            },
+            {
+              "name": "history",
+              "type": {
+                "text": "\"all\" | \"last\""
+              },
+              "description": "With \"last\", only the last exchange shows, and one button shows the others. The default is \"last\" in the layout \"facing\", and \"all\" in the others.",
+              "fieldName": "history"
+            },
+            {
+              "name": "start",
+              "type": {
+                "text": "number"
+              },
+              "description": "The number of the first message, when a link leads to older ones. The default is 1.",
+              "fieldName": "start"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "name",
+              "attribute": "name",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "What the conversation is about. A screen reader says it."
+            },
+            {
+              "kind": "field",
+              "name": "layout",
+              "attribute": "layout",
+              "type": {
+                "text": "\"transcript\" | \"study\" | \"round\" | \"facing\" | null"
+              },
+              "description": "How it looks. The default is \"transcript\"."
+            },
+            {
+              "kind": "field",
+              "name": "by",
+              "attribute": "by",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The name of the AI that answers. The default is \"Assistant\"."
+            },
+            {
+              "kind": "field",
+              "name": "links",
+              "attribute": "links",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The addresses that a link in a reply can start with, as in `ubc-prose`. The default is none."
+            },
+            {
+              "kind": "field",
+              "name": "heading",
+              "attribute": "heading",
+              "type": {
+                "text": "number | null"
+              },
+              "description": "The level of the heading of each message, from 1 to 5. The default is 2."
+            },
+            {
+              "kind": "field",
+              "name": "enter",
+              "attribute": "enter",
+              "type": {
+                "text": "\"send\" | \"line\" | null"
+              },
+              "description": "What Enter does in the box. With \"send\", Shift and Enter makes a new line. On a phone, Enter always makes a new line. The default is \"send\"."
+            },
+            {
+              "kind": "field",
+              "name": "sources",
+              "attribute": "sources",
+              "type": {
+                "text": "\"open\" | \"folded\" | null"
+              },
+              "description": "Whether the sources of a reply show. A folded line says how many are not checked. The default is \"open\" in the layout \"study\", and \"folded\" in the others."
+            },
+            {
+              "kind": "field",
+              "name": "history",
+              "attribute": "history",
+              "type": {
+                "text": "\"all\" | \"last\" | null"
+              },
+              "description": "With \"last\", only the last exchange shows, and one button shows the others. The default is \"last\" in the layout \"facing\", and \"all\" in the others."
+            },
+            {
+              "kind": "field",
+              "name": "start",
+              "attribute": "start",
+              "type": {
+                "text": "number | null"
+              },
+              "description": "The number of the first message, when a link leads to older ones. The default is 1."
+            },
+            {
+              "kind": "field",
+              "name": "turns",
+              "type": {
+                "text": "{ id: string; from: 'me' | 'person' | 'model'; by?: string; text: string; lang?: string; state?: 'done' | 'writing' | 'stopped' | 'cut' | 'failed'; sources?: { id: string; title: string; by?: string; href?: string; known?: boolean; places?: { page?: string; quote?: string; checked?: boolean }[] }[] }[]"
+              },
+              "description": "All messages, in order. Set the whole list again when something changes, such as after a live update. Only what is new is drawn, and\nthe reader keeps the place. A message that is not in the list goes. A message on its way, and a reply that arrives, stay."
+            },
+            {
+              "kind": "method",
+              "name": "stop",
+              "description": "Stops the reply that arrives, or the message that is on its way. The words that came stay."
+            }
+          ],
+          "events": [
+            {
+              "name": "ubc-send",
+              "type": {
+                "text": "CustomEvent<Send>"
+              },
+              "description": "A person sends a message. `text` is the message. `again` is true after “Try again”. Give `request` to `fetch`, and give the result to `answer`."
+            },
+            {
+              "name": "ubc-stop",
+              "type": {
+                "text": "CustomEvent<{ id: string, text: string }>"
+              },
+              "description": "A person stopped a reply. `text` has the words that came."
+            }
+          ],
+          "slots": [
+            {
+              "name": "",
+              "description": "The messages, each a `ubc-turn` with an `id`."
+            },
+            {
+              "name": "top",
+              "description": "The heading of the page and a sentence, in line with the messages."
+            },
+            {
+              "name": "earlier",
+              "description": "A link to older messages."
+            },
+            {
+              "name": "starters",
+              "description": "A form with first questions, each a button with the name `message`. It goes when there is a message."
+            },
+            {
+              "name": "box",
+              "description": "The form to write in. Without it, the conversation is only for reading."
+            },
+            {
+              "name": "note",
+              "description": "Your words below the box, such as who can read the conversation. They replace “AI can be wrong. Check what matters.”"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "bar",
+              "description": "The part at the bottom of the window, with the box."
+            },
+            {
+              "name": "note",
+              "description": "The line below the box."
+            },
+            {
+              "name": "stop",
+              "description": "The button “Stop”."
+            },
+            {
+              "name": "latest",
+              "description": "The button that goes to the newest message."
+            },
+            {
+              "name": "history",
+              "description": "The button that shows or hides the earlier messages."
+            }
+          ],
+          "cssProperties": [
+            {
+              "name": "--ubc-space-1",
+              "description": "Between a label and its input.",
+              "default": "0.25rem"
+            },
+            {
+              "name": "--ubc-space-2",
+              "description": "Between two buttons.",
+              "default": "0.5rem"
+            },
+            {
+              "name": "--ubc-space-3",
+              "description": "Between two paragraphs.",
+              "default": "1rem"
+            },
+            {
+              "name": "--ubc-space-4",
+              "description": "Between two parts of a page.",
+              "default": "1.5rem"
+            },
+            {
+              "name": "--ubc-space-6",
+              "description": "At the end of the page.",
+              "default": "4rem"
+            },
+            {
+              "name": "--ubc-radius",
+              "description": "The corners of controls and surfaces.",
+              "default": "0.25rem"
+            },
+            {
+              "name": "--ubc-color-page",
+              "description": "The background of the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#ffffff, #002145)"
+            },
+            {
+              "name": "--ubc-color-text",
+              "description": "Words, and the background of the header on a light page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#002145, #ffffff)"
+            },
+            {
+              "name": "--ubc-color-muted",
+              "description": "Words that matter less. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#47586e, #b9cbe0)"
+            },
+            {
+              "name": "--ubc-color-line",
+              "description": "A line between things, never the only sign of a control. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#c5d1df, #2f5078)"
+            },
+            {
+              "name": "--ubc-color-control",
+              "description": "The edge of an input. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#5f7690, #8aa5c4)"
+            },
+            {
+              "name": "--ubc-color-action",
+              "description": "Things to press, and links. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#0055b7, #8cc2ff)"
+            },
+            {
+              "name": "--ubc-color-focus",
+              "description": "The ring around the thing that has the focus.",
+              "default": "var(--ubc-color-action)"
+            },
+            {
+              "name": "--ubc-control-edge",
+              "description": "The edge of an input and of a quiet button.",
+              "default": "var(--ubc-color-control)"
+            },
+            {
+              "name": "--ubc-control-edge-width",
+              "description": "The thickness of that edge.",
+              "default": "2px"
+            },
+            {
+              "name": "--ubc-control-height",
+              "description": "The least height of a button and of an input. Keep it at 44 px or more.",
+              "default": "3rem"
+            },
+            {
+              "name": "--ubc-control-radius",
+              "description": "The corners of a button and of an input.",
+              "default": "var(--ubc-radius)"
+            },
+            {
+              "name": "--ubc-button-weight",
+              "description": "The weight of the words on a button.",
+              "default": "700"
+            },
+            {
+              "name": "--ubc-button-quiet-text",
+              "description": "The words on a quiet button.",
+              "default": "var(--ubc-color-text)"
+            },
+            {
+              "name": "--ubc-chat-width",
+              "description": "The widest that ubc-chat becomes. Without it, that is 60rem, 46rem for \"round\" and 64rem for \"facing\".",
+              "default": "var(--_chat-width, 60rem)"
+            },
+            {
+              "name": "--ubc-chat-height",
+              "description": "The least height of ubc-chat with a box, so that the box is at the bottom of the window. Use 0px when it is one part of a page. Write the unit.",
+              "default": "calc(100dvh - 6.5rem)"
+            },
+            {
+              "name": "--ubc-chat-bar-background",
+              "description": "The background of the bar with the box. Words of the page are on it.",
+              "default": "var(--ubc-color-page)"
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "customElement": true,
+          "name": "UbcTurn",
+          "tagName": "ubc-turn",
+          "description": "One message of a conversation, with the name of its writer. Put it in `ubc-chat`.\n\nOn your server, `turnsToHtml` writes it. In a browser, `ubc-chat` makes it from its data. So you seldom write this tag.\n\nThe writer is always in words. After the name of an AI stands “AI”, and no setting takes it away. The words of an AI are inside a line.\nWhat your app says stands outside that line: the sources, or that a reply is not complete.\n\n| `state` | What the message says |\n|---|---|\n| `writing` | Climate tutor is writing. |\n| `stopped` | This reply was stopped. It is not complete. |\n| `cut` | This reply was cut off. It is not complete. |\n| `failed` | We could not get a reply. Your message is still here. |\n\nThe last three also have the button “Try again”, when the `ubc-chat` has a box and the person wrote the message before the reply.",
+          "attributes": [
+            {
+              "name": "from",
+              "type": {
+                "text": "\"me\" | \"person\" | \"model\""
+              },
+              "description": "Who wrote it: the person who looks at the page, another person, or an AI.",
+              "fieldName": "from"
+            },
+            {
+              "name": "by",
+              "type": {
+                "text": "string"
+              },
+              "description": "The name of the writer. A message from \"me\" says “You”.",
+              "fieldName": "by"
+            },
+            {
+              "name": "state",
+              "type": {
+                "text": "\"done\" | \"writing\" | \"stopped\" | \"cut\" | \"failed\""
+              },
+              "description": "Whether the message is complete. The default is \"done\".",
+              "fieldName": "state"
+            },
+            {
+              "name": "heading",
+              "type": {
+                "text": "number"
+              },
+              "description": "The level of the heading with the name, from 1 to 5. The default is 2.",
+              "fieldName": "heading"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "from",
+              "attribute": "from",
+              "type": {
+                "text": "\"me\" | \"person\" | \"model\" | null"
+              },
+              "description": "Who wrote it: the person who looks at the page, another person, or an AI."
+            },
+            {
+              "kind": "field",
+              "name": "by",
+              "attribute": "by",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The name of the writer. A message from \"me\" says “You”."
+            },
+            {
+              "kind": "field",
+              "name": "state",
+              "attribute": "state",
+              "type": {
+                "text": "\"done\" | \"writing\" | \"stopped\" | \"cut\" | \"failed\" | null"
+              },
+              "description": "Whether the message is complete. The default is \"done\"."
+            },
+            {
+              "kind": "field",
+              "name": "heading",
+              "attribute": "heading",
+              "type": {
+                "text": "number | null"
+              },
+              "description": "The level of the heading with the name, from 1 to 5. The default is 2."
+            },
+            {
+              "kind": "field",
+              "name": "prose",
+              "type": {
+                "text": "UbcProse | null"
+              },
+              "description": "The `ubc-prose` with the words of an AI, or `null`."
+            }
+          ],
+          "events": [
+            {
+              "name": "ubc-again",
+              "type": {
+                "text": "CustomEvent<{ id: string }>"
+              },
+              "description": "A person pressed “Try again”. `ubc-chat` listens, and sends the message again."
+            }
+          ],
+          "slots": [
+            {
+              "name": "",
+              "description": "The words. For an AI, a `ubc-prose`. For a person, a paragraph."
+            },
+            {
+              "name": "sources",
+              "description": "The `ubc-sources` of the message. The element puts it there by itself."
+            },
+            {
+              "name": "actions",
+              "description": "Buttons of your app for this message, such as “Report this answer”."
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "number",
+              "description": "The number of the message, in the layout \"transcript\"."
+            },
+            {
+              "name": "name",
+              "description": "The heading with the name of the writer."
+            },
+            {
+              "name": "words",
+              "description": "The box around the words."
+            },
+            {
+              "name": "state",
+              "description": "The sentence that says that a reply is not complete."
+            },
+            {
+              "name": "again",
+              "description": "The button “Try again”."
+            }
+          ],
+          "cssProperties": [
+            {
+              "name": "--ubc-space-1",
+              "description": "Between a label and its input.",
+              "default": "0.25rem"
+            },
+            {
+              "name": "--ubc-space-2",
+              "description": "Between two buttons.",
+              "default": "0.5rem"
+            },
+            {
+              "name": "--ubc-space-3",
+              "description": "Between two paragraphs.",
+              "default": "1rem"
+            },
+            {
+              "name": "--ubc-space-4",
+              "description": "Between two parts of a page.",
+              "default": "1.5rem"
+            },
+            {
+              "name": "--ubc-radius",
+              "description": "The corners of controls and surfaces.",
+              "default": "0.25rem"
+            },
+            {
+              "name": "--ubc-color-page",
+              "description": "The background of the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#ffffff, #002145)"
+            },
+            {
+              "name": "--ubc-color-surface",
+              "description": "A quiet area on the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#e6edf5, #0c3059)"
+            },
+            {
+              "name": "--ubc-color-text",
+              "description": "Words, and the background of the header on a light page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#002145, #ffffff)"
+            },
+            {
+              "name": "--ubc-color-muted",
+              "description": "Words that matter less. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#47586e, #b9cbe0)"
+            },
+            {
+              "name": "--ubc-color-line",
+              "description": "A line between things, never the only sign of a control. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#c5d1df, #2f5078)"
+            },
+            {
+              "name": "--ubc-color-control",
+              "description": "The edge of an input. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#5f7690, #8aa5c4)"
+            },
+            {
+              "name": "--ubc-color-action",
+              "description": "Things to press, and links. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#0055b7, #8cc2ff)"
+            },
+            {
+              "name": "--ubc-color-focus",
+              "description": "The ring around the thing that has the focus.",
+              "default": "var(--ubc-color-action)"
+            },
+            {
+              "name": "--ubc-control-edge",
+              "description": "The edge of an input and of a quiet button.",
+              "default": "var(--ubc-color-control)"
+            },
+            {
+              "name": "--ubc-control-edge-width",
+              "description": "The thickness of that edge.",
+              "default": "2px"
+            },
+            {
+              "name": "--ubc-control-height",
+              "description": "The least height of a button and of an input. Keep it at 44 px or more.",
+              "default": "3rem"
+            },
+            {
+              "name": "--ubc-control-radius",
+              "description": "The corners of a button and of an input.",
+              "default": "var(--ubc-radius)"
+            },
+            {
+              "name": "--ubc-button-weight",
+              "description": "The weight of the words on a button.",
+              "default": "700"
+            },
+            {
+              "name": "--ubc-button-quiet-text",
+              "description": "The words on a quiet button.",
+              "default": "var(--ubc-color-text)"
+            },
+            {
+              "name": "--ubc-turn-me-background",
+              "description": "The background of the messages of the person who looks at the page. Without it, that is a shade of --ubc-color-action for \"round\".",
+              "default": "var(--_turn-me, var(--ubc-color-surface))"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "custom-element-definition",
+          "name": "ubc-chat",
+          "declaration": {
+            "name": "UbcChat",
+            "module": "dist/chat.js"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ubc-turn",
+          "declaration": {
+            "name": "UbcTurn",
+            "module": "dist/chat.js"
           }
         }
       ]
@@ -2296,6 +2912,11 @@
               "name": "--ubc-color-text",
               "description": "Words, and the background of the header on a light page. We make it from `--ubc-color-brand`.",
               "default": "light-dark(#002145, #ffffff)"
+            },
+            {
+              "name": "--ubc-color-control",
+              "description": "The edge of an input. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#5f7690, #8aa5c4)"
             },
             {
               "name": "--ubc-color-focus",

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Interview with Harold Bell, Nursing practice</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <script type="module" src="/ui/ubc.js"></script>
+  <script type="module" src="ask.js"></script>
+</head>
+<body>
+<ubc-app name="Nursing practice" person="Sam Rivera">
+<ubc-chat name="Interview with Harold Bell" by="Harold Bell" layout="facing">
+<div slot="top">
+<h1>Interview with Harold Bell</h1>
+<p>He is 68. His daughter brought him in this morning. Find out why, and what changed at home.</p>
+</div>
+<ubc-turn id="m1" from="me"><p>Good morning, Mr. Bell. I’m Sam, a student nurse. What brought you in today?</p></ubc-turn>
+<ubc-turn id="m2" from="model" by="Harold Bell"><ubc-prose heading="3"><p dir="ltr">My breathing. I get to the top of the stairs and I have to sit down. My daughter made me come.</p></ubc-prose><ubc-sources></ubc-sources></ubc-turn>
+<ubc-turn id="m3" from="me"><p>When did that start?</p></ubc-turn>
+<ubc-turn id="m4" from="model" by="Harold Bell"><ubc-prose heading="3"><p dir="ltr">Last week, maybe. No, before that. On Sunday I slept in my chair, because I couldn’t lie flat.</p></ubc-prose><ubc-sources></ubc-sources></ubc-turn>
+<ubc-turn id="m5" from="me"><p>Are you taking your medicines as usual?</p></ubc-turn>
+<ubc-turn id="m6" from="model" by="Harold Bell"><ubc-prose heading="3"><p dir="ltr">Most of them. I stopped the water pill. It had me up all night, and I was tired of it.</p></ubc-prose><ubc-sources></ubc-sources></ubc-turn>
+<ubc-turn id="m7" from="me"><p>I understand. What time of day did you take it?</p></ubc-turn>
+<ubc-turn id="m8" from="model" by="Harold Bell"><ubc-prose heading="3"><p dir="ltr">After supper. Nobody ever told me when.</p></ubc-prose><ubc-sources></ubc-sources></ubc-turn>
+<form slot="box" method="post" action="/chat">
+<ubc-writing name="message" keep="chat">
+<label for="message">What you say</label>
+<textarea id="message" name="message" rows="1" autocomplete="off" required></textarea>
+</ubc-writing>
+<button>Send</button>
+</form>
+<span slot="note">AI can be wrong. Check what matters. Harold Bell is not a real person. Dr. Osei can read this talk.</span>
+</ubc-chat>
+</ubc-app>
+</body>
+</html>

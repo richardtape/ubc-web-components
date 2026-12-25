@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Safe text, UBC Web Components</title>
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<ubc-app layout="side" name="UBC Web Components">
+<div slot="nav">
+<h2>Guides</h2>
+<ul>
+<li><a href="index.html">Start</a></li>
+<li><a href="app.html">A whole app</a></li>
+<li><a href="chat.html">Conversations</a></li>
+<li><a href="safe-text.html">Safe text</a></li>
+<li><a href="join.html">Join code</a></li>
+<li><a href="steps.html">Steps</a></li>
+<li><a href="look.html">The look</a></li>
+<li><a href="times.html">Times to book</a></li>
+<li><a href="themes.html">Your own colours</a></li>
+<li><a href="accessibility.html">Accessibility</a></li>
+<li><a href="formula.html">Maths and chemical equations</a></li>
+</ul>
+</div>
+<div slot="nav">
+<h2>Elements</h2>
+<ul>
+<li><a href="ubc-app.html">ubc-app</a></li>
+<li><a href="ubc-stage.html">ubc-stage</a></li>
+<li><a href="ubc-chart.html">ubc-chart</a></li>
+<li><a href="ubc-cards.html">ubc-cards</a></li>
+<li><a href="ubc-table.html">ubc-table</a></li>
+<li><a href="ubc-message.html">ubc-message</a></li>
+<li><a href="ubc-choice.html">ubc-choice</a></li>
+<li><a href="ubc-writing.html">ubc-writing</a></li>
+<li><a href="ubc-chat.html">ubc-chat</a></li>
+<li><a href="ubc-cite.html">ubc-cite</a></li>
+<li><a href="ubc-prose.html">ubc-prose</a></li>
+<li><a href="ubc-sources.html">ubc-sources</a></li>
+<li><a href="ubc-turn.html">ubc-turn</a></li>
+</ul>
+</div>
+<article>
+<h1>Safe text</h1>
+<p class="lead">How to show words that an AI or a student wrote, so that they cannot harm the page.</p>
+<h2 id="do">What to do</h2>
+<ol>
+<li>For a conversation, use <a href="ubc-chat.html">ubc-chat</a>. On the server, write its messages with <code>turnsToHtml</code>.</li>
+<li>For a long text in Markdown, use <a href="ubc-prose.html">ubc-prose</a>. On the server, write it with <code>markdownToHtml</code>.</li>
+<li>For short answers, use <a href="ubc-cards.html">ubc-cards</a> or <a href="ubc-table.html">ubc-table</a>, and give them data.</li>
+<li>For your own HTML on a server, <a href="app.html#escape">escape the words</a> first.</li>
+</ol>
+<h2 id="not">What not to do</h2>
+<ul>
+<li>Do not use another Markdown package for these words. Many of them let HTML, pictures and links through.</li>
+<li>Do not write the words into HTML yourself, and do not use <code>innerHTML</code> for them.</li>
+<li>Do not list a site in <code>links</code> that sends people on to other sites.</li>
+</ul>
+<h2 id="links">Say where a link can go</h2>
+<p>An AI can write a link that takes the words of a person to another site. So a link works only when its address starts with one that you list. <a href="ubc-prose.html#links">See the rules for links</a>.</p>
+<h2 id="drawings">Maths</h2>
+<p>For finished text with maths, write <code>await drawIn(markdownToHtml(text))</code> on the server. <code>drawIn</code> is in a second package. <a href="formula.html">Maths and chemical equations</a> says how to install it.</p>
+<h2 id="limits">What we do not do</h2>
+<ul>
+<li>We cannot say if a text is true.</li>
+<li>Our words on a source say what your app checked, and only that.</li>
+<li>Limit the length of a text on your server, and let a teacher remove a message.</li>
+</ul>
+</article>
+</ubc-app>
+</body>
+</html>

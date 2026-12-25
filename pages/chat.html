@@ -1,0 +1,52 @@
+<h1>Conversations</h1>
+<p class="lead">A tutor that answers from the course notes, from the page to the server.</p>
+<!-- live chat/tutor.html laptop | The tutor. There is no AI behind it here -->
+
+<h2 id="page">1. The page</h2>
+<ol>
+<li>Copy the example above, or one of the <a href="ubc-chat.html#layouts">other layouts</a>.</li>
+<li>Keep the name <code>message</code> on the box. Your server reads it.</li>
+<li>Change the words below the box. Say who can read the conversation.</li>
+</ol>
+
+<h2 id="script">2. The script of the page</h2>
+<p>Call <code>answer</code> at once in the listener. Do not write <code>await</code> before it.</p>
+<!-- code chat/ask.js -->
+<p>When this script does not load, the form posts, and your server answers with the whole page.</p>
+
+<h2 id="server">3. The server</h2>
+<p>The server saves the message, and then sends the reply piece by piece with <code>startReply</code>.</p>
+<!-- code chat/server.js -->
+<ul>
+<li>Save the message before <code>startReply</code>. The browser then forgets the draft of the person.</li>
+<li>Give the <code>ids</code>. Then a list from your server and the messages in the page are the same ones.</li>
+<li>Send the sources before the words.</li>
+<li>Set <code>known</code> only for a source that your app found itself. Set <code>checked</code> only when <code>quoteIsIn</code> says yes.</li>
+<li>Limit the length of a message on the server. A browser can send anything.</li>
+<li>Give each person only their own conversation. An <code>id</code> from the browser is not a proof.</li>
+</ul>
+
+<h2 id="ends">How a reply ends</h2>
+<ubc-table><table aria-labelledby="ends">
+<thead><tr><th scope="col">What happens</th><th scope="col">What the person reads</th></tr></thead>
+<tbody>
+<tr><th scope="row">The person presses Stop</th><td>This reply was stopped. It is not complete.</td></tr>
+<tr><th scope="row"><code>reply.end('cut')</code>, or the connection breaks</th><td>This reply was cut off. It is not complete.</td></tr>
+<tr><th scope="row"><code>reply.fail()</code>, status 500, or no network</th><td>We could not get a reply. Your message is still here.</td></tr>
+<tr><th scope="row">Status 401 or 403</th><td>You are signed out, or you may not use this. Sign in, and try again.</td></tr>
+<tr><th scope="row">Status 413</th><td>Your message is too long. Make it shorter.</td></tr>
+<tr><th scope="row">Status 429</th><td>Many people are asking now. Wait a minute, then try again.</td></tr>
+</tbody>
+</table></ubc-table>
+<p>After each of these stands “Try again”. It posts the message again. When your server has the message already, the form also has <code>again</code>, with the <code>id</code> of that message. Keep one question, and not two.</p>
+
+<h2 id="people">A conversation between people</h2>
+<p>When no AI answers, save the message and answer with status 204. Then give the new list to <code>turns</code>, on each page that shows the conversation.</p>
+<!-- code chat/seminar.js -->
+
+<h2 id="own">What we cannot do for you</h2>
+<ul>
+<li>We cannot say if a reply is true. Tell people to check what matters.</li>
+<li>A person who has heavy thoughts can write them to an AI. Decide with your faculty what the app says then.</li>
+<li>Nobody has tried a conversation with a real screen reader yet. <a href="accessibility.html">Accessibility</a> says what we tested.</li>
+</ul>
