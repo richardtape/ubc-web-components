@@ -1350,6 +1350,23 @@ export function attackTests(load: (page: Page) => Promise<void>) {
     })
   })
 
+  test.describe('attack 5', () => {
+    test('2: a cut text of many addresses takes a time that grows with its length', () => {
+      for (const unit of ['http://', 'https://', 'HTTP://', 'http:/', 'h', 'http://a']) for (const end of ['<', '>', '"', '`', '*', '[', ']', ' ', 'x']) {
+        const text = `—${unit.repeat(Math.ceil((most - 1) / unit.length))}`.slice(0, most - 60) + end.repeat(100)
+        expect(timeOf(() => read(text)), `${unit} ${end}`).toBeLessThan(300) // about 5 ms
+      }
+      // The same words are left out as before.
+      const long = 'x'.repeat(2100)
+      for (const [end, left] of [['http://a', ''], ['http://ahttp://b', ''], ['http://a<b', 'http://a<b'], ['“HTTPS://a', '“'], ['*https://a', '*'], ['b', 'b']] as const) {
+        const intake = new Intake()
+        const start = `${'w '.repeat((most - 2100 - end.length - (end.length % 2)) / 2)}`
+        const text = `${start}${long}${end}`.slice(-most)
+        expect(intake.add('', `${text}${'x'.repeat(most - text.length)} `).slice(text.length - end.length).replace(/x+$/, ''), end).toBe(left)
+      }
+    })
+  })
+
   test.describe('review 2', () => {
     test('R1: _ beside * or ~~', async ({ page }) => {
       const p = (html: string) => `<p dir="ltr">${html}</p>`

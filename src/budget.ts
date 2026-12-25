@@ -39,7 +39,12 @@ function cutDifferent(text: string, signs: Signs): string {
 function withoutLastWord(text: string): string {
   let size = text.length
   while (size && /\S/.test(text[size - 1]!) && text.length - size <= 2000) size--
-  return text.length - size > 2000 ? text.replace(/https?:\/\/[^\s<>"`*[\]]*$/i, '') : text.slice(0, size)
+  if (text.length - size <= 2000) return text.slice(0, size)
+  // One expression for both steps would read to the end again from each address.
+  let start = text.length
+  while (start && !/[\s<>"`*[\]]/.test(text[start - 1]!)) start--
+  const at = text.slice(start).search(/https?:\/\//i)
+  return at < 0 ? text : text.slice(0, start + at)
 }
 
 /**
