@@ -93,6 +93,9 @@ test.describe('what the server writes', () => {
     const html = turnsToHtml([{ id: bad, from: 'me', by: bad, text: bad, lang: bad }, { id: 'a', from: 'model', by: bad, text: bad }], { links: [bad] })
     expect(html).not.toMatch(/<img|"">|onerror=alert\(1\)>"/)
     expect(html.match(/<ubc-turn/g)).toHaveLength(2)
+    // What a database gives: a number as an id, and null for what is not there.
+    const row = { id: 7, from: 'model', by: null, text: 'Hello', lang: null, state: null, sources: null } as unknown as Turn
+    expect(turnsToHtml([row], { heading: '2' as never, links: null as never })).toBe(turnsToHtml([{ id: '7', from: 'model', text: 'Hello' }]))
     const link: Turn[] = [{ id: 'a', from: 'model', text: '[Notes](/notes/3) and [more](/files/1)' }]
     expect(turnsToHtml(link, { links: '/notes /files' })).toBe(turnsToHtml(link, { links: ['/notes', '/files'] }))
     expect(turnsToHtml(link, { links: '/notes' })).toContain('href="/notes/3"')
@@ -700,6 +703,17 @@ test.describe('turns', () => {
     await expect(page.locator('ubc-turn')).toHaveCount(1)
     await give(page, [])
     await expect(page.locator('ubc-turn')).toHaveCount(0)
+  })
+
+  test('a number as an id is the same as its text, as a database gives it', async ({ page }) => {
+    const said = listen(page)
+    await start(page)
+    await give(page, [{ id: 7 as never, from: 'person', by: 'Priya', text: 'Hello' }])
+    await page.evaluate(() => Object.assign(window, { first: document.querySelector('ubc-turn') }))
+    await give(page, [{ id: '7', from: 'person', by: 'Priya', text: 'Hello again' }])
+    await expect(page.locator('#\\37')).toHaveText(/Hello again/)
+    expect(await page.evaluate(() => (window as unknown as { first: Element }).first === document.querySelector('ubc-turn'))).toBe(true)
+    expect(said).toEqual([])
   })
 
   test('wrong data warns, and the last good list stays', async ({ page }) => {

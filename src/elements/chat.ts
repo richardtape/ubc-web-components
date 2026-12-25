@@ -308,7 +308,7 @@ export class UbcChat extends UbcElement {
       this.warn(`turns is wrong, so the old messages stay: ${problem}`)
       return
     }
-    const list = value.map(({ id, from, by, text, lang, state, sources }): Turn => ({ id, from, text: text ?? '', ...(by != null && { by }), ...(lang && { lang }), ...(state && state !== 'done' && { state }), ...(sources && { sources }) }))
+    const list = value.map(({ id, from, by, text, lang, state, sources }): Turn => ({ id: String(id), from, text: text ?? '', ...(by != null && { by }), ...(lang && { lang }), ...(state && state !== 'done' && { state }), ...(sources && { sources }) }))
     if (this.#hasPage) this.#findNews(list)
     this.#matchSent(list)
     const has = new Set(list.map(({ id }) => id))
@@ -356,9 +356,10 @@ export class UbcChat extends UbcElement {
     if (!Array.isArray(value)) return 'it must be a list of { id, from, text }.'
     const ids = new Set<string>()
     for (const turn of value as Partial<Turn>[]) {
-      if (typeof turn?.id !== 'string' || !turn.id || /\s/.test(turn.id)) return 'each message needs an id, as text with no spaces.'
-      if (ids.has(turn.id)) return `two messages have the id "${turn.id}".`
-      ids.add(turn.id)
+      const id = String(turn?.id ?? '') // a database can give a number
+      if (!id || /\s/.test(id)) return 'each message needs an id, as text with no spaces.'
+      if (ids.has(id)) return `two messages have the id "${id}".`
+      ids.add(id)
       if (turn.from !== 'me' && turn.from !== 'person' && turn.from !== 'model') return `"${turn.id}" needs from: "me", "person" or "model".`
       if (turn.text != null && typeof turn.text !== 'string') return `the text of "${turn.id}" must be text.`
       if (turn.state != null && !states.includes(turn.state)) return `"${turn.id}" has a state that ubc-chat does not know.`

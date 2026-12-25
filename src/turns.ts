@@ -20,10 +20,13 @@ const safe = (text: string) => text.replace(/[&<>"']/g, (sign) => `&#${sign.char
  * For the server: messages as HTML, to write inside `ubc-chat`. The words of people and of an AI are safe in it.
  * Give the same `links`, `heading` and `by` as the ones of the `ubc-chat`. `links` is a list, or text with spaces between, as on the element.
  */
-export function turnsToHtml(turns: readonly Turn[], { links: listed = [], heading = 2, by = 'Assistant' }: { links?: string[] | string; heading?: number; by?: string } = {}): string {
-  const links = typeof listed === 'string' ? listed.match(/\S+/g) ?? [] : listed
+export function turnsToHtml(turns: readonly Turn[], { links: listed, heading: level, by = 'Assistant' }: { links?: string[] | string; heading?: number; by?: string } = {}): string {
+  const links = typeof listed === 'string' ? listed.match(/\S+/g) ?? [] : listed ?? []
+  const heading = Number(level) || 2
   return turns.map((turn) => {
-    const { id, from, text = '', lang, state, sources = [] } = turn
+    const { from, lang, state } = turn
+    // A database can give a number as an id, and null for what is not there.
+    const [id, text, sources] = [String(turn.id), String(turn.text ?? ''), turn.sources ?? []]
     const name = turn.by ?? (from === 'model' ? by : undefined)
     const attributes = Object.entries({ id, from, by: name, lang, state: state === 'done' ? undefined : state, heading: heading === 2 ? undefined : heading })
       .filter(([, value]) => value !== undefined && value !== null).map(([key, value]) => ` ${key}="${safe(String(value))}"`).join('')
