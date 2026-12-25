@@ -904,7 +904,7 @@ server.listen(process.env.PORT ?? 3000, () =&gt; console.log(`http://localhost:$
 <h2 id="how">How it works</h2>
 <p>Takes files from people, and sends them over a bad connection. A person always knows which files the server has.</p>
 <p>Put a label with its <code>&lt;input type=&quot;file&quot;&gt;</code> in it, and a <code>&lt;ul&gt;</code> of the files that the server has. Both work without the script. The element shows one list, of the stored files and the new ones.</p>
-<p><strong>How it sends.</strong> A press of the form's button sends each file in a post of its own, one after another: the other fields of the form, then <code>upload-id</code>, then the file. Only status 201 means stored. When all files are stored, the page goes to <code>next</code>. The form itself is not posted, and a <code>submit</code> listener of the app hears nothing. A <code>formnovalidate</code> button posts the form as usual.</p>
+<p><strong>How it sends.</strong> A press of the form's button sends the files one after another, each in a post of its own. A post has the other fields of the form, then <code>upload-id</code>, then the file. Only status 201 means stored. When all files are stored, the page goes to <code>next</code>. The form itself is not posted, and a <code>submit</code> listener of the app hears nothing. A <code>formnovalidate</code> button posts the form as usual.</p>
 <p><strong>The app's list.</strong> Each <code>&lt;li&gt;</code> has the id of its file in <code>data-file</code>: that is the <code>upload-id</code> it came with. The list can change at any time. A file in it is stored. <em>Remove</em> posts <code>remove</code> with the id, and only status 204 means removed.</p>
 
 <h2 id="reference">Reference</h2>
