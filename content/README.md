@@ -164,6 +164,10 @@ The library gets a fixed seed, so one source gives one drawing. After a new vers
 
 `src/molecule-styles.ts` has the three looks: a set of private values, `--_ubc-mol-…`, as in maths. The rules for a choice, a label and a stage are only in `content.css`. They are in a function, `moleculePage`, so the build leaves them out of the file of the molecule, which has at most 352 KiB with `gzip -9`.
 
+## Licences
+
+The build writes `THIRD_PARTY_NOTICES.txt` beside the files that an app serves. It has the licence of each library that is in them. The build stops when a library has no entry in `scripts/notices.ts`. Read the licence of a new library, then add it there.
+
 ## The maths font
 
 `fonts/stix-two-math.woff2` is a cut copy of STIX Two Math. `fonts/README.md` has its licence and the command that made it. `content.css` declares it. On a page without `content.css`, `content.js` adds it when it first shows maths. A browser asks for the file only when maths uses it. Until it comes, the maths shows in the browser's own font. When it changes the size of the maths, the element sends `ubc-refit` again.
