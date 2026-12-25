@@ -87,6 +87,8 @@ interface Upload {
   remove(name: string): void
   state(): string[]
   attributes: Map<string, string>
+  /** One drawing. */
+  begin(): void
   connectedCallback(): void
   disconnectedCallback(): void
 }
@@ -161,7 +163,7 @@ function open(...settings: Record<string, string>[]) {
     begin() { this.render() }
   }`
   const all = { ...own, heardBy: (one: object) => heard.get(one) ?? new Map() }
-  const make = new Function(...Object.keys(all), `${code.trimEnd().replace(/}$/, inside)}\nreturn UbcUpload`)(...Object.values(all)) as new () => Upload & { begin(): void }
+  const make = new Function(...Object.keys(all), `${code.trimEnd().replace(/}$/, inside)}\nreturn UbcUpload`)(...Object.values(all)) as new () => Upload
   const uploads = settings.map((each) => {
     const upload = new make()
     upload.attributes = new Map(Object.entries(each).filter(([name]) => name !== 'required'))
@@ -172,7 +174,7 @@ function open(...settings: Record<string, string>[]) {
     upload.connectedCallback()
     return upload
   })
-  for (const each of uploads) (each as Upload & { begin(): void }).begin()
+  for (const each of uploads) each.begin()
   const send = new Button(form, 'send')
   /** The server answers the oldest post of each file with that name. */
   const answer = async (name: string, what: Answer = { ok: true }) => {
@@ -422,8 +424,7 @@ test('in a form of its own, an input that goes with its only file moves nothing'
   one.choose('1')
   form.press(send)
   one.input = undefined as unknown as Input
-  await turns()
-  form.press(send)
+  one.begin()
   await turns()
   expect([one.state(), moves]).toEqual([[], []])
 })
