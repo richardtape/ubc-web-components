@@ -10,7 +10,8 @@
 // pages/GUIDE.md is the guide for AI agents, and pages/EXTRAS.md is the one for the extras. They take only `part`, and EXTRAS.md takes
 // <!-- extras -->, the list of them. Change them there, and not in the files that this makes.
 // The page of an element also gets its other examples, its documentation comment and its reference.
-import { globSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { existsSync, globSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, posix } from 'node:path'
 import { extras } from '../src/extras.ts'
 import { elementsOf, makeManifest, nameOf, namedValues, type ElementDoc, type Entry, type Value } from './manifest.ts'
@@ -72,13 +73,23 @@ const leadOf = (tagName: string) => /<p class="lead">(.*?\.)(?=\s|<)/.exec(read(
 
 
 let count = 0
+/** The kinds of the second package, content/. Each has its drawn examples in content/examples/<kind>/, and what a developer writes in source/ there. */
+const ofContent = ['formula']
+/** The file that the path of an example is. For the second package, the code of a page is its source, and not the drawing. */
+function fileOf(path: string): string {
+  const [kind = '', name = ''] = path.split('/')
+  if (!ofContent.includes(kind)) return `examples/${path}`
+  const source = `content/examples/${kind}/source/${name}`
+  return existsSync(join(root, source)) ? source : `content/examples/${path}`
+}
+
 /** The code of one file, with a button that copies all of it. */
 function codeOf(path: string): string {
   const id = `code-${++count}`
   const name = path.split('/').at(-1)!
   return `<figure class="code">
 <figcaption><span>${name}</span> <button type="button" class="quiet" data-copy="${id}" aria-label="Copy ${name}" hidden>Copy</button></figcaption>
-<pre><code id="${id}">${escape(read(`examples/${path}`).trimEnd())}</code></pre>
+<pre><code id="${id}">${escape(read(fileOf(path)).trimEnd())}</code></pre>
 </figure>
 `
 }
@@ -86,7 +97,7 @@ function codeOf(path: string): string {
 /** Some lines of a file, with no spaces before them. `rest` is what a `part` comment says: the file, and the first and the last text of each part. */
 function linesOf(rest: string): string {
   const [path = '', ...ends] = rest.split(' | ')
-  const lines = read(`examples/${path}`).split('\n').map((line) => line.trim())
+  const lines = read(fileOf(path)).split('\n').map((line) => line.trim())
   return ends.filter((_, i) => i % 2 === 0).map((from, i) => {
     const start = lines.findIndex((line) => line.includes(from))
     const end = lines.findIndex((line, at) => at >= start && line.includes(ends[i * 2 + 1]!))
@@ -97,7 +108,7 @@ function linesOf(rest: string): string {
 
 /** The scripts and stylesheets of its own that an example needs. For a page in a theme, that is the theme. */
 const partsOf = (path: string) =>
-  [...read(`examples/${path}`).matchAll(/(?:src|href)="([\w-]+\.(?:js|css)|\.\.\/[\w-]+\.css)"/g)].map((match) => posix.join(posix.dirname(path), match[1]!))
+  [...read(fileOf(path)).matchAll(/(?:src|href)="([\w-]+\.(?:js|css)|\.\.\/[\w-]+\.css)"/g)].map((match) => posix.join(posix.dirname(path), match[1]!))
 
 function live(path: string, shape: string, words: string, isOpen: boolean): string {
   // The page is the same in each theme, so only the theme is worth reading.
@@ -179,6 +190,7 @@ ${link('look.html', 'The look')}
 ${link('times.html', 'Times to book')}
 ${link('themes.html', 'Your own colours')}
 ${link('accessibility.html', 'Accessibility')}
+${link('formula.html', 'Maths and chemical equations')}
 </ul>
 </div>
 <div slot="nav">
@@ -218,6 +230,27 @@ export async function build(): Promise<Map<string, string | Buffer>> {
     files.set(`docs/examples/${path}`, text.replaceAll('="/ui/', `="${dist}`).replace(/^( *)(?=<link rel="stylesheet" href="\.\.\/)/m, `$1<!-- ${note} -->\n$1`))
   }
   for (const path of globSync('**/*.{png,jpg,webp}', { cwd: join(root, 'examples') })) if (!path.startsWith('look/')) files.set(`docs/examples/${path}`, readFileSync(join(root, 'examples', path)))
+  // The second package. docs/ has only the pages that a server drew, so it has no script of content/. A page that draws in the browser is
+  // left out: it has one of the elements with only text, or a script of its own. content.css and the maths font are once, in docs/content/.
+  execFileSync(process.execPath, [join(root, 'content/scripts/build.ts')], { stdio: ['ignore', 'ignore', 'inherit'] })
+  const built = join(root, 'content/dist/content')
+  const styles = readFileSync(join(built, 'content.css'), 'utf8')
+  const font = /url\("([^"]+\.woff2)"\)/.exec(styles)![1]!
+  /** The font of docs/, under the name that content.css asks for. */
+  const fontOfDocs = join(built, font)
+  files.set('docs/content/content.css', styles)
+  files.set(`docs/content/${font}`, readFileSync(fontOfDocs))
+  files.set('docs/content/stix-two-math-OFL.txt', readFileSync(join(built, 'stix-two-math-OFL.txt')))
+  for (const kind of ofContent) for (const name of globSync('*.html', { cwd: join(root, 'content/examples', kind) }).sort()) {
+    const text = read(`content/examples/${kind}/${name}`)
+    if (/<ubc-(?:formula|molecule|diagram)\b[^>]*>[^<]|<script type="module" src="[\w-]+\.js"/.test(text)) continue
+    const note = 'These addresses are for this folder only. This folder has no content.js. In your app, write /ui/theme.css, /ui/ubc.js, /ui/content/content.css and /ui/content/content.js.'
+    files.set(`docs/examples/${kind}/${name}`, text.replace(/^ *<script type="module" src="\/ui\/content\/content\.js"><\/script>\n/m, '')
+      .replaceAll('="/ui/content/', '="../../content/').replaceAll('="/ui/', '="../../../dist/')
+      .replace(/^( *)(?=<link rel="stylesheet" href="\.\.\/)/m, `$1<!-- ${note} -->\n$1`))
+    for (const [, sheet] of text.matchAll(/href="([\w-]+\.css)"/g)) files.set(`docs/examples/${kind}/${sheet}`, read(`content/examples/${kind}/${sheet}`))
+  }
+
   for (const name of ['docs.css', 'docs.js']) files.set(`docs/${name}`, read(`pages/${name}`))
 
   const tags = Object.keys(extras).sort().map((tag) => `\`${tag}\``).join(', ')
