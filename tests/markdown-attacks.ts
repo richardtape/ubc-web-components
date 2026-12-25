@@ -1,7 +1,7 @@
 // The holes that somebody found in the reader, each as a test. markdown.spec.ts runs them. A new hole becomes a test here first.
 import { expect, test, type Page } from '@playwright/test'
 import { markdownToHtml, notesToHtml, readBlocks, readEnd, type ProseOptions } from '../src/markdown.ts'
-import { Intake, longest as most, type Passed } from '../src/budget.ts'
+import { Intake, longest as most, noSize, type Passed } from '../src/budget.ts'
 import type { Source } from '../src/source.ts'
 import { sourceParts } from '../src/source-list.ts'
 import { parts, random } from './markdown/random.ts'
@@ -410,8 +410,8 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       expect(read('a\n\n'.repeat(4900))).not.toContain(cut)
       // A turn of direction is a part too, because a browser needs as long for it.
       expect(read('\u05d01a('.repeat(20_000))).toContain(cut)
-      // The direction is that of what is left.
-      expect(read('~' + '\n\n3\u05dd'.repeat(3000)).slice(0, -cut.length)).toMatch(/<p dir="ltr">3<\/p>$/)
+      // The direction is that of what is left. The first é and the first Hebrew letter cost half a part each.
+      expect(read('~é\n\n~' + '\n\n3\u05dd'.repeat(3000)).slice(0, -cut.length)).toMatch(/<p dir="ltr">3<\/p>$/)
       await load(page)
       expect(await page.evaluate(() => ['- a\n'.repeat(9000), 'a\n\n'.repeat(9000), '[^a1]b '.repeat(3000), '\u05d01a('.repeat(9000), '- a\n\n'.repeat(4990) + '**a** b **c**\n'.repeat(20)].flatMap((text) => {
         const place = document.createElement('div')
@@ -794,7 +794,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
           expect(notes(`x[^${id}:${n}]`, options)).toBe('')
           // A page takes its notes from here, whatever marks came before.
           for (const open of [true, false]) {
-            const { text, notes } = readEnd({ marks: [{ source: id, place: n }], size: { parts: 1, marks: 1, isCut: false } }, options, new Intake(), open)
+            const { text, notes } = readEnd({ marks: [{ source: id, place: n }], size: { ...noSize(), parts: 1, marks: 1 } }, options, new Intake(), open)
             expect(JSON.stringify(text)).not.toMatch(ours)
             expect(notes).toEqual([])
           }
@@ -1043,7 +1043,8 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       const cut = '<p>…</p>'
       for (const whole of ['👍🏽', '🇨🇦', '👩🏿‍🎓', '🏳️‍🌈', '😀']) expect(read(whole.repeat(2000)), whole).not.toContain(cut)
       for (const half of ['🏽', '\u0301🏽', 'ع🇨', 'x🇨', '🇨 ']) {
-        expect(read(half.repeat(1500)), half).not.toContain(cut)
+        // An accent on an emoji costs more.
+        if (half[0] !== '\u0301') expect(read(half.repeat(1500)), half).not.toContain(cut)
         const html = read(half.repeat(6000))
         expect(html, half).toContain(cut)
         expect(html.match(/[\p{RI}\p{EMod}]/gu)!.length).toBeLessThanOrEqual(1667)
@@ -1351,6 +1352,116 @@ export function attackTests(load: (page: Page) => Promise<void>) {
   })
 
   test.describe('attack 5', () => {
+    /** Different Korean syllables. Each costs half a part in each style. */
+    const syllables = (size: number) => Array.from({ length: size }, (_, i) => String.fromCodePoint(0xac00 + i * 3) + (i % 50 === 49 ? ' ' : '')).join('').trim()
+    const styles: [string, string][] = [['', ''], ['**', '**'], ['*', '*'], ['***', '***'], ['`', '`'], ['**`', '`**'], ['***`', '`***'], ['# ', ''], ['## ', ''], ['#### *', '*'], ['# `', '`'], ['| ', ' |\n|-|'], ['| a |\n|-|\n| ', ' |'], ['```\n', '\n```']]
+    const inStyles = (words: string) => styles.map(([before, after]) => before + words + after).join('\n\n')
+    const cut = '<p>…</p>'
+
+    test('1: a sign costs something in each style', () => {
+      const words = syllables(3000)
+      const start = `${words}\n\n# *${words}*\n\n##### \`${words}\`\n\n`
+      expect(read(start)).not.toContain(cut)
+      for (const [before, after] of styles) if (before) {
+        expect(read(start + before + words + after).endsWith(cut), before).toBe(true)
+        expect(notes(start + before + words + after), before).toContain('This text is too long to show whole.')
+      }
+      // A quotation, deleted words and a list have the font of the text.
+      for (const [before, after] of [['> ', ''], ['~~', '~~'], ['- ', '']]) expect(read(start + before + words + after), before).not.toContain(cut)
+      // An address that is no link has small letters of its own.
+      const small = Array.from({ length: 40 }, (_, i) => `[a](/x${words.slice(i * 50, i * 50 + 50).replace(/ /g, '')})`).join(' ')
+      expect(read(small)).not.toContain(cut)
+      expect(read(start + small)).toContain(cut)
+    })
+
+    test('1: the list of sources has its own size, so the signs of the text cost again in it', () => {
+      const words = syllables(3000)
+      const start = `${words}\n\n**${words}**\n\n\`${words}\`\n\n`
+      const places = Array.from({ length: 20 }, (_, i) => ({ quote: words.slice(i * 100, i * 100 + 100), checked: true }))
+      const cites = places.map((_, i) => `[^a1:${i + 1}]`).join(' ')
+      for (const [text, least, most] of [[cites, 20, 20], [start + cites, 1, 10]] as const) {
+        const { length } = notes(text, { sources: one(places) }).match(/<blockquote/g) ?? []
+        expect(length).toBeGreaterThanOrEqual(least)
+        expect(length).toBeLessThanOrEqual(most)
+      }
+    })
+
+    test('1: an accent that the font of its letter does not have costs each time, and the accents of a language do not', () => {
+      const accents = Array.from({ length: 40 }, (_, i) => String.fromCodePoint(0x300 + i))
+      const strange = (html: string) => (html.match(/[^\x00-\x7f\u0300-\u036f…][\u0300-\u036f\u0afa]/g) ?? []).length
+      for (const [letters, marks] of [['漢字語', accents], ['かな', accents], ['、。', accents], ['कखग', accents], ['بتث', accents], ['한글', accents], ['કખગ', ['\u0afa']]] as const) {
+        const text = Array.from({ length: 12_000 }, (_, i) => letters[i % letters.length]! + marks[i % marks.length]! + (i % 50 ? '' : ' ')).join('')
+        for (const words of [text, `**\`${text}\`**`, `| ${text} |\n|-|`]) {
+          expect(strange(read(words)), letters).toBeGreaterThan(400)
+          expect(strange(read(words)), letters).toBeLessThanOrEqual(625)
+        }
+        const places = Array.from({ length: 200 }, (_, i) => ({ quote: text.slice(i * 100, i * 100 + 100) }))
+        const cites = places.map((_, i) => `[^a1:${i + 1}]`).join(' ')
+        expect(strange(notes(cites, { sources: one(places) })), letters).toBeLessThanOrEqual(625)
+      }
+      const real = ['が\u3099か\u3099は\u309a', 'e\u0301ẹ\u0301ŏ\u0323', 'बर्फ़ सूर्य की ', 'الثَّلْجُ يَعْكِسُ \u0628\u08f0', 'နှင်းအသစ်သည် ', 'ព្រិលថ្មី ', 'น้ำที่ ', 'בְּרֵאשִׁית ', '❤️☀️ ', 'α\u0301и\u0306', 'பனி சூரிய ', 'བོད་ཡིག་ ', 'બરફ સૂર્ય ']
+      for (const words of real) expect(read(words.repeat(Math.floor(40_000 / words.length))), words).not.toContain('…')
+    })
+
+    test('1: one sum counts everything, so a text with a little of each is cut too', () => {
+      const words = syllables(3000)
+      const some = [`${words}\n\n**${words}**\n\n`, `${'漢\u0301 '.repeat(200)}\n\n`, `${'\u05d0 a '.repeat(150)}\n\n`, `${'*a* '.repeat(1000)}\n\n`]
+      for (const each of some) expect(read(each)).not.toContain(cut)
+      expect(read(some.join('')).endsWith(cut)).toBe(true)
+    })
+
+    test('1: a text in many styles comes to the same cut on the server and in the page, whole and in pieces', async ({ page }) => {
+      const words = syllables(1100)
+      const sources = one([{ quote: words.slice(0, 400), checked: true }])
+      const texts = [inStyles(words), `${inStyles(syllables(500))} [^a1]`, `[^a1] ${syllables(3000)}\n\n**${syllables(3000)}** ${'漢\u0301 '.repeat(300)} after`, `${syllables(1000)}\n\n**${'漢\u0301 '.repeat(700)}`, `${syllables(1000)}\n\n**${'漢\u0301 '.repeat(700)}**`]
+      await load(page)
+      expect(await page.evaluate(([texts, sources]) => texts.flatMap((text, n) => [[text.length], [900, 1], [70]].flatMap((sizes) => {
+        const pieces: string[] = []
+        for (let at = 0, i = 0; at < text.length; i++) { const size = sizes[i % sizes.length]!; pieces.push(text.slice(at, at + size)); at += size }
+        return (['model', 'person'] as const).flatMap((from) => reader.check(text, pieces, { key: 'k', sources, from })).map((each) => `${n}, ${sizes}: ${each.slice(0, 200)}`)
+      })), [texts, sources] as const)).toEqual([])
+    })
+
+    test('1: the slowest mixes of styles, accents and turns are quick on the page', async ({ page }) => {
+      test.setTimeout(120_000)
+      await load(page)
+      const row = (letters: string, size: number) => Array.from({ length: size }, (_, i) => letters[(i * 7) % letters.length]! + String.fromCodePoint(0x300 + (i * 13) % 64) + (i % 30 ? '' : ' ')).join('').trim()
+      const han = Array.from({ length: 45 }, (_, i) => String.fromCodePoint(0x4e00 + i * 400)).join(''), hindi = 'कखगघचछजझटठडढतथदधनपफबभमयरलवशषसह'
+      const texts = [inStyles(row(han, 1300)), `**\`${row(han, 3900)}\`**\n\n`.repeat(5), `# ${row(hindi, 600)}`, `# ${row(hindi, 550)} ${'\u05d0 a '.repeat(10)}${'x '.repeat(20_000)}`, `# ${row('કખગઘચછજ', 600).replace(/[\u0300-\u036f]/g, '\u0afb')} ${'કા ખિ '.repeat(6000)}${'\u05d0 a '.repeat(100)}`]
+      const slow = await page.evaluate(async (texts) => {
+        const sheet = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/ui/theme.css' })
+        await new Promise((done) => { sheet.onload = done; document.head.append(sheet) })
+        const place = document.querySelector<HTMLElement>('#place')!
+        return texts.map((text) => {
+          const nodes = reader.fromServer(text, {})
+          place.replaceChildren()
+          void place.offsetHeight
+          const start = performance.now()
+          place.append(nodes)
+          void place.offsetHeight
+          return Math.round(performance.now() - start)
+        }).filter((time) => time > 3000)
+      }, texts)
+      expect(slow).toEqual([])
+    })
+
+    test('1: broken emoji late in a text do not end the count of its turns', () => {
+      const html = read(`${'\u05d0 a '.repeat(3700)}${'\u{1f1e8} '.repeat(1800)}`)
+      expect((html.match(/[\u05d0]/g) ?? []).length).toBeLessThan(3000)
+    })
+
+    test('1: an ordinary long answer in Chinese, with headings, bold words, a table and code, is whole', () => {
+      // As many different letters as a novel has: the letter at place n stands about 1 / n as often as the first.
+      const next = random(5)
+      const letter = () => String.fromCodePoint(0x4e00 + Math.floor(2600 ** next()) * 7)
+      const words = (size: number) => Array.from({ length: size }, letter).join('')
+      const part = (n: number) => `## ${n}. ${words(9)}\n\n${words(150)}，**${words(6)}**：${words(160)}。*${words(4)}*\n\n- **${words(4)}**：${words(40)}\n- ${words(40)}\n\n| ${words(3)} | ${words(4)} |\n|---|---|\n| ${words(6)} | ${words(8)} |\n\n\`\`\`js\nlet a = 1 // ${words(8)}\n\`\`\``
+      const text = Array.from({ length: 80 }, (_, n) => part(n)).join('\n\n')
+      expect(text.length).toBeGreaterThan(35_000)
+      expect(new Set(text.match(/\p{Script=Han}/gu)).size).toBeGreaterThan(2000)
+      expect(read(text)).not.toContain('…')
+    })
+
     test('2: a cut text of many addresses takes a time that grows with its length', () => {
       for (const unit of ['http://', 'https://', 'HTTP://', 'http:/', 'h', 'http://a']) for (const end of ['<', '>', '"', '`', '*', '[', ']', ' ', 'x']) {
         const text = `—${unit.repeat(Math.ceil((most - 1) / unit.length))}`.slice(0, most - 60) + end.repeat(100)

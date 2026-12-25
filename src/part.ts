@@ -80,7 +80,7 @@ const pieces = new RegExp(`(?:(?!\\p{M})[\\s${unseen}])+|[\\p{M}${accentLetters}
 const isAccent = new RegExp(`^[\\p{M}${accentLetters}]`, 'u')
 const isSpace = new RegExp(`^[\\s${unseen}]`, 'u')
 /** Chinese and Japanese letters and their marks. A line can break after nearly each, so a long row of them is no work for a browser. */
-const noSpaces = /[\p{Script_Extensions=Han}\p{Script_Extensions=Hiragana}\p{Script_Extensions=Katakana}\uff01-\uff60]/u
+export const noSpaces = /[\p{Script_Extensions=Han}\p{Script_Extensions=Hiragana}\p{Script_Extensions=Katakana}\uff01-\uff60]/u
 /** Languages that write spaces only between phrases. A browser knows their words, so we put a break only in a very long row. */
 const phrases = /[\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u
 /** The writing of a row: only plain (ASCII) characters, only one of the two above, or anything else. */
