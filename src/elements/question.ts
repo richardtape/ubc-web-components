@@ -51,16 +51,17 @@ function problemOf(question: Question, isRequired: boolean): [Part, string] | un
 /** A person sends a form now, so the focus may move. `invalid` also comes when a script only checks the form, and then the person must stay. */
 let isSending = false
 const onAct = (event: Event) => {
-  const { type, key, ctrlKey, metaKey } = event as KeyboardEvent
-  const isAct = /^(click|keydown|keypress)$/.test(type), [part] = event.composedPath() as [Element]
-  if (!event.isTrusted && isAct) return
-  // An app can check its form when words change, a key goes up or the focus leaves. A press in a look is an answer. Any other button can send the form with a script.
-  isSending = isAct && (type === 'click'
+  const { type, key, altKey, ctrlKey, metaKey } = event as KeyboardEvent
+  const isInput = type === 'input', [part] = event.composedPath() as [Element]
+  if (!event.isTrusted && !isInput) return
+  // Words that change are an answer, and so is a press in a look. Any other button can send the form with a script. A key on a button makes a click too.
+  // Enter sends from an <input> alone: in a textarea, the browser does not say if the app sends the form or only checks it.
+  isSending = !isInput && (type === 'click'
     ? !!part.closest('button, a, [role="button"], [type="submit"], [type="image"], [type="button"]') && !part.closest('.ubc-face, .ubc-own')
-    : key === 'Enter' || ctrlKey || metaKey)
+    : key === 'Enter' && !altKey && !ctrlKey && !metaKey && part.matches('input:not([form=""])'))
   if (isSending) setTimeout(() => { isSending = false }) // the browser sends the form before this
 }
-for (const type of ['keydown', 'keypress', 'click', 'input', 'keyup', 'focusout']) addEventListener(type, onAct, true)
+for (const type of ['keydown', 'keypress', 'click', 'input']) addEventListener(type, onAct, true)
 
 /**
  * **The right answer must never be in a page that is still asking.** A student can read the source of a page. So shuffle
@@ -124,6 +125,11 @@ export class UbcQuestion extends UbcAnswer {
   #styles = ''
   /** Hears what UbcAnswer does not: words that a script changes in place, these attributes, and a fieldset around the question that closes. */
   #watcher = new MutationObserver(() => this.changed())
+
+  /** A page can write a new list of sheets, and nobody hears it. But without its styles, the face has another size. */
+  #sizes = new ResizeObserver(() => this.changed())
+  /** The fieldset that this element closed, because the page showed an answer in it. */
+  #shut: HTMLElement | undefined
 
   constructor() {
     super()
@@ -245,13 +251,28 @@ export class UbcQuestion extends UbcAnswer {
     this.#seen = this.#signature()
   }
 
-  /** A mark, an answer or an explanation in a question that is still open closes it, and nobody sees them. One that the page hid is in its source too. */
+  /**
+   * A mark, an answer or an explanation in a question that is still open closes it. Each one is made empty, because hidden
+   * words can still be read by a screen reader, or show without our styles. More can come later in the same fieldset, as in
+   * a page that streams. So this goes on until the page sends another fieldset, or opens this one with nothing to hide.
+   */
   #keepClosed(): void {
-    const open = this.#open(), secrets = [...this.querySelectorAll<HTMLElement>('[data-mark], [data-answer], [data-explains]')].filter((each) => !each.closest('.ubc-face'))
-    if (!open.length || !secrets.length) return
+    const fieldset = this.querySelector('fieldset') ?? this, open = this.#open()
+    const secrets = [...this.querySelectorAll('[data-mark], [data-answer], [data-explains]')].filter((each) => !each.closest('.ubc-face'))
+    if (open.length) this.#shut = secrets.length ? fieldset : undefined
+    if (this.#shut !== fieldset) return
     this.warn('has a mark, an answer or an explanation in a question that is still open, so a student can read it. Send it later, with <fieldset disabled>.')
-    for (const each of secrets) each.hidden = true
-    for (const each of [this.querySelector('fieldset'), ...open]) if (each) each.disabled = true
+    for (const each of [fieldset, ...open] as Field[]) if (each !== this as Element) each.disabled = true
+    for (const each of secrets) {
+      // A whole line can have a mark. Its words and its field are the question, so only the mark goes.
+      const isLine = fieldsIn(each).length > 0
+      for (const name of each.getAttributeNames())
+        if (isLine ? /^data-(mark|answer|explains)$/.test(name) : !/^(id|class|hidden|data-(mark|answer|explains))$/.test(name)) each.removeAttribute(name)
+      if (isLine) continue
+      if (each.getAttribute('data-answer')) each.setAttribute('data-answer', '')
+      if (each.hasChildNodes()) each.replaceChildren()
+      if (!each.hasAttribute('hidden')) each.setAttribute('hidden', '') // SVG and MathML have no property for it
+    }
   }
 
   /** Makes the look when there is none, and draws it when the answer or the error is new. */
@@ -273,6 +294,8 @@ export class UbcQuestion extends UbcAnswer {
       this.#face = document.createElement('div')
       this.#face.className = 'ubc-face'
       question.source.after(this.#face)
+      this.#sizes.disconnect()
+      this.#sizes.observe(this.#face)
     }
     // Each time: the element can be in another root, and an app can write a new list of sheets.
     addSheet(this, closedStyles)

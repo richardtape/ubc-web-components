@@ -5,7 +5,7 @@ export const closedStyles = `
   ubc-question .ubc-rows { display: grid; gap: var(--ubc-space-2); margin-block: 0 var(--ubc-space-3); padding: 0; list-style: none }
   ubc-question .ubc-rows > li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--ubc-space-1) var(--ubc-space-3); margin: 0; padding: 0.75em 1em; border-radius: var(--ubc-radius); background: var(--ubc-color-surface); overflow-wrap: anywhere }
   ubc-question .ubc-rows > li > * { min-inline-size: 0 }
-  ubc-question p > [data-mark]:is(.ubc-given, .ubc-none) { margin-inline: 0.125em; padding-inline: 0.375em; border-block-end: 2px solid }
+  ubc-question .ubc-face [data-mark]:is(.ubc-given, .ubc-none) { margin-inline: 0.125em; padding-inline: 0.375em; border-block-end: 2px solid }
   ubc-question .ubc-none:not([data-mark]) { color: var(--ubc-color-muted) }
   ubc-question .ubc-none { font-style: italic }
 `

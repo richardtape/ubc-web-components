@@ -63,8 +63,10 @@ let copies = 0
 export function copyOf<T extends Element>(part: T): T {
   const copy = part.cloneNode(true) as T, all = [copy, ...copy.querySelectorAll('*')]
   const ids = new Map(all.filter(({ id }) => id).map(({ id }) => [id, `${id}-ubc-${++copies}`]))
+  // A picture can have a style of its own, with `fill: url(#sky)` or `#sky { … }`.
+  if (ids.size) for (const each of all) if (each.localName === 'style') each.textContent = each.textContent!.replace(/#([\w-]+)/g, (all, id: string) => ids.has(id) ? `#${ids.get(id)}` : all)
   if (ids.size) for (const each of all) for (const { name, value } of [...each.attributes]) {
-    const now = /^(id|for|headers|aria-.*)$/.test(name) ? value.replace(/\S+/g, (id) => ids.get(id) ?? id)
+    const now = /^(id|for|headers|aria-(labelledby|describedby|details|controls|owns|flowto|activedescendant|errormessage))$/.test(name) ? value.replace(/\S+/g, (id) => ids.get(id) ?? id)
       : value.replace(/^#(.+)$|(url\(["']?#)([^"')]+)/g, (all, link: string, url: string, id: string) => ids.has(link ?? id) ? `${url ?? '#'}${ids.get(link ?? id)}` : all)
     if (now === value) continue
     if (name === 'style') (each as Element as HTMLElement).style.cssText = now // a strict policy stops setAttribute here
