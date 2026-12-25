@@ -2261,6 +2261,11 @@
               "default": "2.5rem"
             },
             {
+              "name": "--ubc-radius",
+              "description": "The corners of controls and surfaces.",
+              "default": "0.25rem"
+            },
+            {
               "name": "--ubc-color-page",
               "description": "The background of the page. We make it from `--ubc-color-brand`.",
               "default": "light-dark(#ffffff, #002145)"
