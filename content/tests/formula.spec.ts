@@ -171,6 +171,7 @@ test.describe('on a server', () => {
       'a wide row and many rows': tex`\begin{matrix}` + '&'.repeat(900) + '\\\\'.repeat(500) + tex`\end{matrix}`,
       'units over units': `\\pu{${'m//s '.repeat(300)}}`, 'chemistry in chemistry': nest(tex`\ce{^{`, '}A}', 200), 'units in units': nest(tex`\pu{`, '}', 300),
       'comments after a number': `a \\tag{1}${' %'.repeat(900)}\nx`, 'spaces after a number': `a \\tag{1}${' \\, '.repeat(450)}x`,
+      'units under units': `\\pu{C${'/C'.repeat(970)}}`,
       'isotopes': `\\ce{${'^{227}_{90}Th'.repeat(140)}}`, 'arrows': `\\ce{${'->[a]'.repeat(390)}}`,
       // Temml puts the words of these arrows in its tree twice, so each level doubled the time: 300 characters stopped a server for seconds.
       ...Object.fromEntries(['<=>>', '<<=>'].map((arrow) => [`${arrow} in itself`, `${`\\ce{A ${arrow}[`.repeat(100)}x${'] B}'.repeat(100)}`])),
@@ -187,7 +188,7 @@ test.describe('on a server', () => {
   })
 
   test('the line of a \\not that does not arrive is a mistake', async () => {
-    for (const source of [tex`\not 1 + a`, tex`\not\Gamma = b`, tex`a \not= b + \not\Omega`, tex`\not 12`]) expect(await message(source), source).toBe('A \\not goes before one sign.')
+    for (const source of [tex`\not 1 + a`, tex`\not\Gamma = b`, tex`a \not= b + \not\Omega`, tex`\not 12`, tex`\not 1 \le 2`, tex`x \approx \not 5`, tex`\not\Delta \ne 0`]) expect(await message(source), source).toBe('A \\not goes before one sign.')
     for (const source of [tex`\not a`, tex`a \not= b`, tex`a \not\in B`, tex`\not\varGamma`, tex`a \not\equiv b \not\subset c`]) expect((await draw('formula', source, block)).ok, source).toBe(true)
   })
 

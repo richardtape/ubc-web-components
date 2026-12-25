@@ -515,7 +515,7 @@ const render: Renderer = (source, { block }): Drawing | Mistake => {
   }
   if (!hasInk(math)) return wrong('there is nothing to draw')
   // Temml loses the line of `\not` before a digit and before some letters.
-  if (count(own, /\\not(?![a-zA-Z])/g) > count(textOf(math), /[\u0338\u2204\u2209\u220c\u2224\u2226\u2241-\u22ed]/g)) return wrong(oneSign)
+  if (count(own, /\\not(?![a-zA-Z])/g) > count(textOf(math), /\u0338/g)) return wrong(oneSign)
   // notAllowed knows one code for each sign, and Temml writes another one for this.
   return { html: math.toMarkup().replaceAll('&#x27;', '&#39;'), warnings: [...walk.warnings], ...itsNumber }
 }

@@ -313,6 +313,8 @@ export function wordsOf(tokens: Token[]): string {
 /** Gives `read`, which is mhchem, words that it reads as people do. */
 export function chemistry(name: string, words: string, read: (words: string) => string, warn: Warn): string {
   const isUnit = name === '\\pu'
+  // mhchem reads the rest again after each one.
+  if (isUnit && words.split('/').length > 50) throw new Wrong('it has too many units under each other')
   const commas: string[] = []
   const charges: string[] = []
   let own = words.replace(/[−–—‐]/g, '-')
