@@ -61,9 +61,9 @@ test.describe('the files', () => {
 
   test('quoteIsIn: curly quotes, a line break and two spaces are the same; one word less is not; an empty quote is not', () => {
     const source = 'The lake’s ice  is “bright”,\r\nand the sea is dark. She cannot see it. 雪は光を反射する。 หิมะสะท้อนแสงอาทิตย์ Été'
-    for (const quote of ['the lake\'s ice is "bright", and the sea', ' ice is\n«bright»', 'dark.', '光を反射', 'สะท้อนแสง', 'e\u0301te\u0301'])
+    for (const quote of ['the lake\'s ice is "bright", and the sea', ' ice is\n«bright»', 'dark.', '雪は光を反射する', 'หิมะสะท้อนแสงอาทิตย์', 'e\u0301te\u0301'])
       expect(quoteIsIn(quote, source), quote).toBe(true)
-    for (const quote of ['the ice is "bright"', 'lake’s ice "bright"', 'She can', 'annot see', 'ice is bright', '', '  ', '“”', '…'])
+    for (const quote of ['the ice is "bright"', 'lake’s ice "bright"', 'She can', 'annot see', '光を反射', 'สะท้อนแสง', 'ice is bright', '', '  ', '“”', '…'])
       expect(quoteIsIn(quote, source), quote).toBe(false)
     expect(quoteIsIn('ice', 'nice ice')).toBe(true)
     for (const wrong of [undefined, null, 7, {}]) expect(quoteIsIn(wrong as never, 'a 7')).toBe(false)
@@ -85,15 +85,22 @@ test.describe('the files', () => {
       ['It gives 5 MW', 'It gives 5 mW'], ['5 MW', '5 mW'], ['MW of light', '5 mW of light'], ['US', 'It helps us'], ['the us', 'the US'], ['Snow Is white', 'Snow is white'], ['SNOW', 'snow'],
       // A minus is a dash only before a number, and "…" hides no cut.
       ['snow - ice', 'snow − ice'], ['It costs 3…', 'It costs 3.5 million'], ['The model can...', 'The model can’t'], ['…renewable energy', 'non-renewable energy'], ['5 degrees', 'It was –5 degrees'], ['Snow … white', 'Snow is white'], ['…', 'a … b'],
+      // A line of a PDF can end inside a word.
+      ['Renewable energy is cheap', 'Non-\nrenewable energy is cheap'], ['likely to melt', 'It is un-\nlikely to melt'], ['possible to cross', 'im-\npossible to cross'], ['The model can', 'The model can-\nnot predict'],
+      ['Renewable energy is cheap', '(Non-)renewable energy is cheap'], ['safe', 'It is safe(r)'], ['The grade is A', 'The grade is A-'], ['The grade is A', 'The grade is A+'], ['The model can', "The model can 't"],
+      // Beside a sign that it does not know, the answer is no.
+      ['x is positive', '-x is positive'], ['p is true', '¬p is true'], ['It costs 5', 'It costs 5％'], ['It rose by 5', 'It rose by 5 percentage points'], ['5 degrees', 'x ≠ 5 degrees'], ['We use C', 'We use C++'], ['We use C', 'We use C#'], ['5度', '－5度'], ['It is 3', 'It is 3 1/2 m'], ['1/2 cup', '3 1/2 cup'], ['5 degrees', 'It was - 5 degrees'],
+      ['可再生能源很便宜', '非可再生能源很便宜'], ['可再生能源很便宜', '非\n可再生能源很便宜'], ['冰反射', '新的冰反射阳光'],
     ] as const) expect(quoteIsIn(quote!, source!), `${quote} in ${source}`).toBe(false)
     for (const [quote, source] of [
       ['Snow is white.', 'Snow is white. It'], ['Snow is white', 'Snow is white, and'], ['snow is white', '“Snow is white”, she said'], ['snow is white', "'Snow is white'"], ['snow is white', '(Snow is white)'],
       ['The model can’t predict', 'The model can\'t predict rain'], ['non-renewable energy', 'Non-renewable energy is'], ['0.5% of the light', 'takes 0.5% of the light'], ['$5', 'It costs $5.'], ['-5 degrees', 'It was -5 degrees'],
       ['in 2019', 'It melted in 2019. Then'], ['reflects light', 'reflects light[14].'], ['12,000 students', 'the 12,000 students came'], ['ice', 'snow - ice'],
-      ['efficient', 'The e\ufb03cient way'], ['ﬁre', 'a fire'], ['reflects light', 're\u00adflects\u2060 light'], ['re\u200bflects light', 'reflects light'], ['οδος', 'η οδος'], ['冰反射', '新的冰反射阳光'],
+      ['efficient', 'The e\ufb03cient way'], ['ﬁre', 'a fire'], ['reflects light', 're\u00adflects\u2060 light'], ['re\u200bflects light', 'reflects light'], ['οδος', 'η οδος'],
       ['The ice is bright', 'So the ice is bright.'], ['snow is white', 'Snow is white.'], ['“The ice', 'He said “the ice is'], ['A model', 'It is a model.'], ['Élan', 'son élan'],
       ['snow - ice', 'snow – ice'], ['snow—ice', 'snow-ice'], ['non‑renewable', 'non-renewable'], ['-5 degrees', 'It was −5 degrees'], ['1990–2000', 'in 1990-2000'],
       ['Snow reflects light…', 'Snow reflects light well'], ['... reflects light ...', 'Snow reflects light well'], ['…the ice', 'on the ice'],
+      ['可再生能源很便宜', '可再生能源很便宜。风'], ['the sea', 'light - the sea - warms'], ['the sea', 'light – the sea'], ['Snow is white', '• Snow is white; ice'], ['Snow is white', 'Snow is white (see page 4)'],
     ] as const) expect(quoteIsIn(quote, source), `${quote} in ${source}`).toBe(true)
   })
 
@@ -486,6 +493,32 @@ test('a mark never takes the source of another text, with a key and with none', 
   await settle(page)
   await settle(page)
   expect((await marks(page)).slice(1)).toEqual(['link', 'link'])
+})
+
+test('two answers with one key by mistake: no mark opens the source of the other answer', async ({ page }) => {
+  await blank(page)
+  const [week, blog] = [['a[^week3]', [known]], ['b[^blog1]', [{ id: 'blog1', title: 'A blog' }]]] as const
+  const html = ([text, sources]: typeof week | typeof blog) => ({ text: markdownToHtml(text, { key: 'k', sources: [...sources] }), list: notesToHtml(text, { key: 'k', sources: [...sources] }) })
+  // The second answer is put behind the first one, and then an answer is made again and its list comes first.
+  await write(page, `<ubc-prose>${html(week).text}${html(blog).text}</ubc-prose><ubc-sources>${html(week).list}</ubc-sources>`)
+  expect((await marks(page))[1]).toBe('link')
+  await write(page, `<ubc-prose>${html(blog).text}</ubc-prose><ubc-sources>${html(week).list}</ubc-sources>`)
+  expect(await marks(page)).toEqual(['link'])
+})
+
+test('when a source goes and comes back, the focus stays at the number', async ({ page }) => {
+  await blank(page)
+  await give(page, { text: 'a[^week3] b', writing: true, sources: [known] })
+  await press(page)
+  const set = async (sources: Source[]) => {
+    await page.evaluate((sources) => { document.querySelector('ubc-prose')!.sources = sources }, sources)
+    await settle(page)
+    await settle(page)
+  }
+  await set([])
+  expect(await focusIn(page)).toBe('span [1]')
+  await set([known])
+  expect(await isOnMark(page)).toBe(true)
 })
 
 test('when its source goes, an open card closes, and the focus stays at the number', async ({ page }) => {

@@ -8,7 +8,7 @@ const unseen = /[\u00ad\u200b-\u200f\u2060-\u2064\ufeff]/g
 const same = (text: string) =>
   // A pile of accents takes `normalize` minutes. No letter has 30.
   text.replace(unseen, '').replace(/(\p{M}{30})\p{M}+/gu, '$1').normalize('NFC').replace(/[\ufb00-\ufb06]+/g, (letters) => letters.normalize('NFKC'))
-    .replace(/[‐-―]|−(?=\p{N})/gu, '-').replace(/[‘’‚‛`´′]/g, "'").replace(/[“”„‟«»″]/g, '"').replace(/\s+/g, ' ').trim()
+    .replace(/[‐-―﹣－]|−(?=\p{N})/gu, '-').replace(/[‘’‚‛`´′]/g, "'").replace(/[“”„‟«»″]/g, '"').replace(/\s+/g, ' ').trim()
 
 /** The quotation as it is, and with the other size of its first letter: many people begin a quotation with a capital. "MW" and "US" stay as they are. */
 function waysToWrite(quote: string): string[] {
@@ -22,29 +22,33 @@ function waysToWrite(quote: string): string[] {
 const inWord = String.raw`[\p{L}\p{M}\p{N}]`
 /** Signs that join two words or two numbers when no space is there: "can't", "non-renewable", "0.5", "km/h", "US$5". */
 const join = String.raw`['\-‐-―−_@.,:/&+*=~^٫٬．，：·×\p{Sc}]*`
-const wordBefore = new RegExp(`(${inWord})${join}$`, 'u')
-const wordAfter = new RegExp(`^${join}(${inWord})`, 'u')
+const wordBefore = new RegExp(`${inWord}${join}$`, 'u')
+const wordAfter = new RegExp(`^${join}${inWord}`, 'u')
 
-/** Writings with no space between two words: nobody can see here where a word ends. */
-const noSpaces = /[\p{Script_Extensions=Han}\p{Script_Extensions=Hiragana}\p{Script_Extensions=Katakana}\p{Script_Extensions=Thai}\p{Script_Extensions=Lao}\p{Script_Extensions=Khmer}\p{Script_Extensions=Myanmar}\p{Script_Extensions=Tibetan}]/u
-/** A number still goes on there, and so does a word in Katakana. */
-const goesOn = [/^[\p{N}〇零一二三四五六七八九十百千万萬亿億兆两兩点點]$/u, /^[\p{Script=Katakana}ー]$/u]
+/** Chinese and Japanese have no space between two words. A space there is the end of a line in a PDF, so the words go on after it. */
+const noSpaces = String.raw`[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー]`
+const goesOn = new RegExp(`${noSpaces} ?\u0000 ?${noSpaces}`, 'u')
+/** What can stand beside a whole sentence: a space, or a sign that ends or opens one. Beside any other sign, such as "¬" or "+", nobody knows. */
+const edgeBefore = /(?:^|[\s"'“([{«‹¿¡.,;:!?…)\]}>、。，；：！？「『（《】」』）》।·•|])$/u
+const edgeAfter = /^(?:$|[\s"'”)\]}»›.,;:!?…([{、。，；：！？」』）》「『（《।|])/u
 
 /** Before a number: what changes it. A sign with a space after it is a dash, or a new sentence, so only some of them count there. */
-const changesNext = /[-‐-―−+.,:/^负負]$|分之$|[−±<>≤≥~≈∼√×\p{Sc}] ?$|(?:^|[^\p{L}])(?:minus|negative) $/iu
+const changesNext = /[-‐-―−+.,:/^负負]$|分之$|[−±<>≤≥~≈∼√×\p{Sc}] ?$|[-\p{Sm}] $|(?:^|[^\p{L}])(?:minus|negative) $/iu
 /** After a number: what is a part of it. */
-const changesLast = /^ ?[%‰‱°℃℉±×^\p{Sc}\p{No}]|^\+|^ (?:hundred|thousand|million|billion|trillion|percent|per cent)(?!\p{L})/iu
+const changesLast = /^ ?[%‰‱°℃℉±×^\p{Sc}\p{No}]|^\+|^ ?[٪％]|^ x ?\p{N}|^ (?:hundred|thousand|million|billion|trillion|percent(?:age)?|per cent)(?!\p{L})/iu
 
-/** Whether something that belongs together is on both sides of this place. */
-function isCut(text: string, at: number): boolean {
+/** Whether something that belongs together is on both sides of this place. It is the start or the end of the quotation. When it is not sure, it is a cut. */
+function isCut(text: string, at: number, isStart: boolean): boolean {
   const before = text.slice(Math.max(0, at - 24), at)
   const after = text.slice(at, at + 24)
-  if (/^\p{M}/u.test(after) || /\p{L}[)\]]$/u.test(before) && /^\p{L}/u.test(after)) return true // the second is "(non)renewable"
-  const one = wordBefore.exec(before)?.[1]
-  const other = wordAfter.exec(after)?.[1]
-  if (one && other && (!noSpaces.test(one + other) || goesOn.some((each) => each.test(one) && each.test(other)))) return true
+  if (wordBefore.test(before) && wordAfter.test(after)) return true
+  if (goesOn.test(`${before.slice(-2)}\0${after.slice(0, 2)}`)) return true
+  // What stands beside the quotation. A line can end inside a word, "Non-" and then "renewable", so a hyphen that touches a word is a cut.
+  // A dash with a space on both sides is not. "(non)renewable" and "safe(r)" are cuts too.
+  if (isStart ? !edgeBefore.test(before) || /\S-["')\]]* ?$/u.test(before) || /\p{L}[)\]]$/u.test(before) && /^\p{L}/u.test(after)
+    : !edgeAfter.test(after) || /^["')\]]*-/u.test(after) || /^[([]\p{L}/u.test(after) || /^ '\p{L}{1,2}(?!\p{L})/u.test(after)) return true
   if (/^\p{N}/u.test(after) && changesNext.test(before) || /\p{N}$/u.test(before) && changesLast.test(after)) return true
-  return /\p{N} $/u.test(before) && /^\p{N}{3}(?!\p{N})/u.test(after) || /\p{N}$/u.test(before) && /^ \p{N}{3}(?!\p{N})/u.test(after) // "12 000"
+  return /\p{N} $/u.test(before) && /^\p{N}/u.test(after) || /\p{N}$/u.test(before) && /^ \p{N}/u.test(after) // "12 000" and "3 1/2"
 }
 
 /** The most characters of a quotation. */
@@ -59,7 +63,8 @@ const mostCuts = 1000
  *
  * The quotation must start and end where a word or a number starts and ends: "The model can" is not in "The model can't", and "5%" is not in
  * "0.5%". A quotation with no letter and no digit is in no source, and neither is one of more than 2,000 characters, or one that the source
- * splits with a hyphen at the end of a line.
+ * splits with a hyphen at the end of a line. In Chinese, Japanese, Thai, Lao, Khmer and Burmese nobody can see where a word ends. There, the
+ * quotation must start and end at a space or at a sign such as "。". When it is not sure, the answer is no.
  *
  * It does not know what the words mean. A "not" can stand just before or after the quotation. So ask the AI for whole sentences.
  *
@@ -85,7 +90,7 @@ function stands(words: string, all: string): boolean {
     while (size && all[i] !== words[size]) size = back[size - 1]!
     if (all[i] === words[size]) size++
     if (size < words.length) continue
-    if (!isCut(all, i + 1 - size) && !isCut(all, i + 1)) return true
+    if (!isCut(all, i + 1 - size, true) && !isCut(all, i + 1, false)) return true
     if (++cuts >= mostCuts) return false
     size = back[size - 1]!
   }

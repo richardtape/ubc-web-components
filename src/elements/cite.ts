@@ -194,7 +194,7 @@ export class UbcCite extends UbcElement {
     // The list can be about another text. So the item must be the one that the server or ubc-prose wrote for this mark.
     const to = this.firstElementChild?.getAttribute('href')
     const item = itemOf(prose, Number(this.#number()))
-    const found = item && (to ? to === `#${item.id}` : item.dataset.source === id) && item.querySelector(`[data-place="${place}"]`)
+    const found = item && item.dataset.source === id && (!to || to === `#${item.id}`) && item.querySelector(`[data-place="${place}"]`)
     if (found) return [...item.querySelectorAll(':scope > p'), found]
     const reading = readingOf(prose)
     if (!reading || !to?.startsWith(`#source-${reading.options.key}-`)) return []
@@ -225,7 +225,9 @@ export class UbcCite extends UbcElement {
     const last = parts?.at(-1)
     // With no source any more, the card goes, and the focus of the person stays at the number.
     if (!last && this.#open) this.#card.hidePopover()
-    const hadFocus = !last && this.shadowRoot.activeElement
+    const { activeElement } = this.shadowRoot
+    const hadFocus = !last && activeElement
+    const waited = last && (activeElement === this.#plain || (this.getRootNode() as Document | ShadowRoot).activeElement === this.firstElementChild)
     this.#mark.hidden = !last
     this.#plain.hidden = !!parts
     this.#slot.hidden = !parts || !!last
@@ -233,6 +235,7 @@ export class UbcCite extends UbcElement {
     setText(this.#mark, number)
     if (hadFocus) (parts ? this.firstElementChild as HTMLElement | null : this.#plain)?.focus()
     if (!last) return
+    if (waited) this.#mark.focus() // the source came back, and the person is still at its number
     const title = parts!.find((part) => part.matches('p[dir]'))?.querySelector('bdi')?.textContent
     const page = last.querySelector('p > bdi')?.parentElement!.textContent!.slice(5) // after "Page ", with the quotation marks of the card
     const trust = last.querySelector('.ubc-trust')?.textContent

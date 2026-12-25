@@ -5,10 +5,13 @@ import { expect, test, type Page } from '@playwright/test'
 import { smallStyles } from '../scripts/styles.ts'
 import { quietButton } from '../src/quiet.ts'
 
+/** The styles that a file has in one more place: the words of a source are in the list and in the card. */
+const sourceStyles = /sourceStyles = `([^`]*)`/.exec(readFileSync(join(import.meta.dirname, '../src/elements/sources.ts'), 'utf8'))![1]!
+
 const root = join(import.meta.dirname, '..')
 /** The styles in a file, as the script has them when it runs. */
 const stylesIn = (source: string) => [...source.matchAll(/(?:[sS]tyles|quietButton) = (`[^`]*`)/g)]
-  .map((match) => new Function('quietButton', `return ${match[1]}`)(quietButton) as string)
+  .map((match) => new Function('quietButton', 'sourceStyles', `return ${match[1]}`)(quietButton, sourceStyles) as string)
 /** What the browser reads. */
 const rules = (page: Page, css: string) => page.evaluate((css) => {
   const sheet = new CSSStyleSheet()
