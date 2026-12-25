@@ -1,5 +1,5 @@
 // A question that is closed: sent, marked or too late. It shows what the person answered, and only what the server sent about it.
-import { copyOf, fieldsIn, type Part, type Question } from './model.ts'
+import { copyOf, fieldsIn, inLanguage, type Part, type Question } from './model.ts'
 
 export const closedStyles = `
   ubc-question .ubc-rows { display: grid; gap: var(--ubc-space-2); margin-block: 0 var(--ubc-space-3); padding: 0; list-style: none }
@@ -24,7 +24,7 @@ function givenOf({ field, choices }: Part): HTMLElement {
   return none
 }
 
-const notesOf = ({ mark, answer }: Part) => [mark, answer].flatMap((each) => each ? [' ', copyOf(each)] : [])
+const notesOf = ({ mark, answer }: Part) => [mark, answer].flatMap((each) => each ? [' ', ...inLanguage([copyOf(each)], each)] : [])
 
 /** Draws a row for each line, with the answer of the person, its mark and its `data-answer`. A blank and a number show their sentence first. */
 export function drawClosed(question: Question, face: HTMLElement): void {
@@ -38,7 +38,8 @@ export function drawClosed(question: Question, face: HTMLElement): void {
   else {
     const sentence = copyOf(source)
     sentence.hidden = false
-    fieldsIn(sentence).forEach((field, i) => field.replaceWith(givenOf(parts[i]!)))
+    const fields = fieldsIn(source)
+    fieldsIn(sentence).forEach((field, i) => field.replaceWith(givenOf(parts.find((part) => part.field === fields[i])!)))
     for (const each of sentence.querySelectorAll('[data-mark], [data-answer]')) {
       const before = each.previousSibling // the space between the field and its mark goes too, or it stands before a full stop
       if (before?.nodeType === 3 && !before.textContent!.trim()) before.remove()

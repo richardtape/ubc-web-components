@@ -238,7 +238,8 @@ const marked = (result = '<p data-mark="partly">Partly right. 1 of 4 lines is ri
   `${result}${match(cell, jobs, 'c', [wrongMark(), '<small data-mark="right">Right.</small>', wrongMark(''), wrongMark('')]).replaceAll('value="1"', 'value="1" selected')}`
 
 test('a mark or data-answer in an open question closes it and warns', async ({ page }) => {
-  for (const body of [marked() + '<div data-explains="question">Secret too</div>', match(cell, jobs, 'c', ['<small data-answer="4">The answer is Secret.</small>'])]) {
+  for (const body of [match() + '<div data-explains="question">Secret</div>', match() + '<p hidden data-mark="right">Secret</p>', match() + '<p data-explains="question" hidden>Secret</p>', match(cell, jobs, 'c', ['<small data-answer="4" hidden>Secret</small>']),
+    marked() + '<div data-explains="question">Secret too</div>', match(cell, jobs, 'c', ['<small data-answer="4">The answer is Secret.</small>'])]) {
     const said = listen(page)
     await put(page, question('match', body))
     await expect(page.locator('fieldset')).toHaveAttribute('disabled')
@@ -500,8 +501,8 @@ test('data-partners pairs by data-value, not by place', async ({ page }) => {
   const { parts, warned } = await read(page, 'match', `<fieldset>${legend}${html}</fieldset>`)
   expect(warned).toEqual([])
   expect(parts!.map(({ name }) => name)).toEqual(['Graph A', 'Graph B'])
-  expect(parts![0]!.words).not.toContain('id=')
-  expect(parts![0]!.choices).toEqual([['1', 'y = x squared', '<math><mi>square</mi></math>'], ['2', 'y = sin x', '<math><mi>sin</mi></math>']])
+  expect(parts![0]!.words).not.toContain('id="s0"')
+  expect(parts![0]!.choices).toEqual([['1', 'y = x squared', '<math><mi>square</mi></math>'], ['2', 'y = sin x', expect.stringMatching(/^<math id="m-ubc-\d+"><mi>sin<\/mi><\/math>$/)]])
 })
 
 test('a line with a picture has the name of data-name, and one with neither warns', async ({ page }) => {
@@ -586,4 +587,255 @@ test('drawing does not cause drawing', async ({ page }) => {
     expect(renders, `${kind}, ${layout}`).toBeLessThanOrEqual(2)
   }
   expect(await count(() => send(page))).toBeLessThanOrEqual(2)
+})
+
+/** Counts how often a look is asked to show a part, with the fields hidden, while an app checks its form at these events. */
+const checksAt = async (page: Page, more: string, events: string[]) => {
+  await put(page, question('order', order()) + more)
+  await hideFields(page)
+  await page.evaluate((events) => { const form = document.querySelector('form')!; for (const type of events) form.addEventListener(type, () => { form.checkValidity() }) }, events)
+}
+
+test('a script that checks the form never moves the focus, whatever the person does', async ({ page }) => {
+  await checksAt(page, '<textarea aria-label="Notes"></textarea><div contenteditable="true" role="textbox" aria-label="Rich">Words</div><input name="who" aria-label="Who"><input type="checkbox" aria-label="Yes"><button type="button" class="add">Add</button>', ['input', 'focusout', 'keyup', 'click'])
+  for (const name of ['Notes', 'Rich', 'Who']) {
+    const box = page.getByRole('textbox', { name })
+    await box.click()
+    await page.keyboard.type('Ice')
+    if (name !== 'Who') await page.keyboard.press('Enter')
+    await page.keyboard.press('Control+b')
+    await settle(page)
+    await expect(box).toBeFocused()
+  }
+  await page.keyboard.press('Tab')
+  await page.getByRole('checkbox').check()
+  await settle(page)
+  expect(await asked(page)).toEqual([])
+  // At load, with the focus nowhere.
+  await page.evaluate(() => { (document.activeElement as HTMLElement).blur(); document.querySelector('form')!.checkValidity() })
+  await settle(page)
+  expect(await asked(page)).toEqual([])
+  // A press on a control of a look is a part of the answer, also when it changes no field yet.
+  for (const name of ['Pick', 'Open']) {
+    await page.evaluate((name) => {
+      const button = Object.assign(document.createElement('button'), { type: 'button', textContent: name })
+      if (name === 'Pick') button.addEventListener('click', () => { document.querySelector('[name="w1"]')!.dispatchEvent(new Event('input', { bubbles: true })) })
+      document.querySelector('.ubc-face')!.append(button)
+    }, name)
+    const button = page.getByRole('button', { name, exact: true })
+    await button.focus()
+    await button.click()
+    await page.keyboard.press('Enter')
+    await settle(page)
+    await expect(button).toBeFocused()
+  }
+})
+
+test('the focus moves when a person sends the form in any way', async ({ page }) => {
+  await checksAt(page, '<textarea aria-label="Notes"></textarea><button type="button" class="own">Go on</button>', [])
+  await page.evaluate(() => {
+    const form = document.querySelector('form')!
+    document.querySelector('.own')!.addEventListener('click', () => form.requestSubmit())
+    document.querySelector('textarea')!.addEventListener('keydown', (event) => { if (event.key === 'Enter' && event.ctrlKey) form.requestSubmit() })
+  })
+  await page.getByRole('button', { name: 'Go on' }).click()
+  await settle(page)
+  expect(await asked(page)).toEqual(['w1'])
+  await page.locator('textarea').focus()
+  await page.keyboard.press('Control+Enter')
+  await settle(page)
+  expect(await asked(page)).toEqual(['w1', 'w1'])
+  // Enter in a field that changed, in a form with no button that sends.
+  await put(page, question('order', order()) + '<input name="who" aria-label="Who">')
+  await hideFields(page)
+  await page.evaluate(() => document.querySelectorAll('form > button').forEach((each) => each.remove()))
+  await page.getByRole('textbox', { name: 'Who' }).fill('Ada')
+  await page.keyboard.press('Enter')
+  await settle(page)
+  expect(await asked(page)).toEqual(['w1'])
+})
+
+test('a button that sends can be inside the question', async ({ page }) => {
+  await put(page, question('order', `${order()}<button class="in">Check</button>`))
+  await hideFields(page)
+  await page.getByRole('button', { name: 'Check' }).click()
+  await settle(page)
+  expect(await asked(page)).toEqual(['w1'])
+})
+
+test('a question that nobody sees does not keep the focus from one that a person sees', async ({ page }) => {
+  await put(page, `<div hidden>${question('match', match())}</div>${question('order', order())}`)
+  await hideFields(page)
+  await send(page)
+  expect(await asked(page)).toEqual(['w1'])
+})
+
+test('the part that needs an answer comes into view, also far below the question', async ({ page }) => {
+  await put(page, question('order', order()))
+  await page.evaluate(() => {
+    const sheet = new CSSStyleSheet()
+    sheet.replaceSync('.far { display: block; margin-block-start: 2000px }')
+    document.adoptedStyleSheets.push(sheet)
+    const button = Object.assign(document.createElement('button'), { type: 'button', className: 'far', textContent: 'Far' })
+    document.querySelector('.ubc-face')!.append(button)
+    document.querySelector('ol')!.hidden = true
+    document.querySelector<HTMLElement>('[name="w1"]')!.focus = () => button.focus({ preventScroll: true })
+    document.querySelector('form')!.prepend(document.querySelector('form > button')!) // it is at the top, so the page is there
+  })
+  await send(page)
+  await expect(page.getByRole('button', { name: 'Far' })).toBeFocused()
+  await expect(page.getByRole('button', { name: 'Far' })).toBeInViewport()
+})
+
+test('the look has its styles in another root, and after the app writes a new list of sheets', async ({ page }) => {
+  await put(page, question('match', match(), '', 'disabled'))
+  const display = () => page.evaluate(() => {
+    const el = document.querySelector('ubc-question') ?? document.querySelector('.host')!.shadowRoot!.querySelector('ubc-question')!
+    return getComputedStyle(el.querySelector('.ubc-rows > li')!).display
+  })
+  expect(await display()).toBe('flex')
+  await page.evaluate(() => { document.adoptedStyleSheets = []; document.querySelector('ubc-question')!.append(document.createElement('p')) })
+  await settle(page)
+  expect(await display()).toBe('flex')
+  await page.evaluate(() => {
+    const host = Object.assign(document.createElement('div'), { className: 'host' })
+    document.body.append(host)
+    host.attachShadow({ mode: 'open' }).append(document.querySelector('ubc-question')!)
+  })
+  await settle(page)
+  expect(await display()).toBe('flex')
+})
+
+test('a copied picture has ids of its own, and its gradient, clip, link and name still work', async ({ page }) => {
+  const svg = `<svg viewBox="0 0 9 9" role="img" aria-labelledby="t"><title id="t">Rain</title><defs><linearGradient id="g"><stop stop-color="red"/></linearGradient><clipPath id="c"><rect width="9" height="9"/></clipPath><path id="p" d="M0 0H9"/></defs>
+    <rect width="9" height="9" fill="url(#g)" clip-path="url('#c')"/><use href="#p"/><a href="#elsewhere"></a></svg>`
+  await put(page, question('match', match([svg, 'Snow']).replace('<li>', '<li data-name="Rain">'), '', 'disabled'))
+  const found = await page.evaluate(() => {
+    const ids = [...document.querySelectorAll('ubc-question [id]')].map(({ id }) => id)
+    const copy = document.querySelector('.ubc-face svg')!
+    const has = (value: string | null) => { const id = /#([^'")]+)/.exec(value!)?.[1] ?? value!; return copy.contains(document.getElementById(id)) }
+    return {
+      twice: ids.filter((id, i) => ids.indexOf(id) !== i),
+      points: [has(copy.querySelector('rect[fill]')!.getAttribute('fill')), has(copy.querySelector('[clip-path]')!.getAttribute('clip-path')), has(copy.querySelector('use')!.getAttribute('href')), has(copy.getAttribute('aria-labelledby'))],
+      other: copy.querySelector('a')!.getAttribute('href'),
+    }
+  })
+  expect(found).toEqual({ twice: [], points: [true, true, true, true], other: '#elsewhere' })
+})
+
+test('words that a script changes in place show, and so does a new mark', async ({ page }) => {
+  await put(page, question('match', marked(), '', 'disabled'))
+  await page.evaluate(() => { document.querySelector('label')!.firstChild!.nodeValue = 'Vacuole' })
+  await settle(page)
+  await expect(face(page).getByRole('listitem').first()).toContainText('Vacuole')
+  await page.evaluate(() => { document.querySelector<HTMLElement>('li [data-mark]')!.dataset.mark = 'partly' })
+  await settle(page)
+  await expect(face(page).locator('[data-mark]').first()).toHaveAttribute('data-mark', 'partly')
+  await page.evaluate(() => { document.querySelector<HTMLElement>('[data-answer]')!.dataset.answer = '2' })
+  await settle(page)
+  await expect(face(page).locator('[data-answer]').first()).toHaveAttribute('data-answer', '2')
+})
+
+test('a mark belongs to its line, also before the field', async ({ page }) => {
+  await put(page, '')
+  const lines = ['Nucleus', 'Ribosome'].map((words, i) => `<li><small data-mark="wrong">Mark ${i + 1}</small> ${line(`c${i}`, words, jobs).slice(4)}`).join('')
+  const { parts } = await read(page, 'match', `<fieldset disabled>${legend}<ul>${lines}</ul></fieldset>`)
+  expect(parts!.map(({ server }) => server[0])).toEqual(['Mark 1', 'Mark 2'])
+})
+
+test('a unit can stand before its number', async ({ page }) => {
+  const money = `<p><select name="u" aria-label="Currency">${options(['CAD', 'USD'], 'Unit')}</select> <input name="n" aria-label="Your number"></p>`
+  await put(page, question('number', money))
+  await answer(page, { u: '1', n: '116' })
+  expect(await send(page)).toBe(1)
+  await answer(page, { n: '1,000' })
+  await send(page)
+  await expect(error(page)).toHaveText('Do you mean 1000 or 1? Write it without a comma.')
+  await answer(page, { u: '', n: '' })
+  await expect(error(page)).toHaveText('Choose a unit.')
+  await answer(page, { u: '1', n: '116' })
+  await page.evaluate(() => { document.querySelector('fieldset')!.disabled = true })
+  await settle(page)
+  await expect(face(page)).toHaveText('CAD 116')
+  const { parts } = await read(page, 'number', `<fieldset>${legend}${money.replace(/ aria-label="[^"]*"/g, '')}</fieldset>`)
+  expect(parts!.map(({ name }) => name), 'the number is always the first part').toEqual(['Your number', 'Unit'])
+})
+
+test('a fieldset around the question closes it at once, and opens it again', async ({ page }) => {
+  await put(page, `<fieldset id="all">${question('match', match())}</fieldset>`)
+  const all = (isShut: boolean) => page.evaluate((isShut) => { document.querySelector<HTMLFieldSetElement>('#all')!.disabled = isShut }, isShut)
+  await all(true)
+  await settle(page)
+  await expect(face(page).getByText('No answer')).toHaveCount(4)
+  await all(false)
+  await settle(page)
+  await expect(face(page).getByText('No answer')).toHaveCount(0)
+})
+
+test('a disabled field does not count', async ({ page }) => {
+  await put(page, question('match', match().replace('<select id="c1"', '<select disabled id="c1"')))
+  await answer(page, { c2: '1', c3: '5' })
+  expect(await send(page)).toBe(0)
+  await expect(error(page)).toHaveText('Choose an answer for each line. 1 is left.')
+  await answer(page, { c4: '2' })
+  expect(await send(page)).toBe(1)
+})
+
+test('reset makes a new look, also when the answer is the same', async ({ page }) => {
+  await put(page, question('order', order()))
+  await page.evaluate(() => { document.querySelector('.ubc-face')!.id = 'old' })
+  await page.getByRole('button', { name: 'Start again' }).click()
+  await settle(page)
+  await expect(face(page)).toHaveCount(1)
+  await expect(page.locator('#old')).toHaveCount(0)
+})
+
+test('a result that the app takes away is not said any more', async ({ page }) => {
+  await put(page, question('match', marked(), '', 'disabled'))
+  const status = page.locator('ubc-question [role="status"]')
+  await page.evaluate(() => { document.querySelector('fieldset > p')!.textContent = 'Right.' })
+  await expect(status).toHaveText('Right.')
+  await page.evaluate(() => { document.querySelector('fieldset > p')!.remove() })
+  await settle(page)
+  expect(await status.textContent()).toBe('')
+})
+
+test('new HTML does not take the focus back to a question that the person left', async ({ page }) => {
+  await put(page, question('match', match()))
+  await send(page)
+  await expect(page.locator('ubc-question :focus')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Send' }).focus()
+  await page.evaluate(() => { (document.activeElement as HTMLElement).blur() })
+  await page.evaluate((html) => { document.querySelector('fieldset')!.innerHTML = html }, `${legend}${match()}`)
+  await settle(page)
+  await expect(page.locator(':focus')).toHaveCount(0)
+})
+
+test('a stage hears when the size can change', async ({ page }) => {
+  await put(page, question('match', match()))
+  await page.evaluate(() => { Object.assign(window, { refits: 0 }); document.addEventListener('ubc-refit', () => { (window as unknown as { refits: number }).refits++ }) })
+  await answer(page, { c1: '1' })
+  expect(await page.evaluate(() => (window as unknown as { refits: number }).refits)).toBe(1)
+})
+
+test('a kind that has no look of its own takes the look that is the same', async ({ page }) => {
+  for (const [kind, body, look] of [['number', number, 'turns'], ['blank', blank, 'lines'], ['blank', `<p><select name="b" aria-label="Blank">${options(['less'])}</select></p>`, 'pieces'], ['match', match(), 'pieces']] as const) {
+    await put(page, question(kind, body, 'layout="pieces"'))
+    await expect(page.locator('ubc-question')).toHaveAttribute('data-look', look)
+  }
+})
+
+test('a hidden field and a checkbox of the app are not parts of the answer', async ({ page }) => {
+  await put(page, '')
+  const { parts } = await read(page, 'blank', `<fieldset>${legend}<p><input type="hidden" name="key" value="1"><input name="b" aria-label="Blank"> <input type="checkbox" name="sure"></p></fieldset>`)
+  expect(parts!.map(({ name }) => name)).toEqual(['Blank'])
+})
+
+test('words keep their language in a copy, and two fields in one line warn', async ({ page }) => {
+  await put(page, '')
+  const html = `<fieldset>${legend}${match(['Eau', 'Water']).replace('<label for="c1">', '<label for="c1" lang="fr">')}</fieldset>`
+  const { parts, warned } = await read(page, 'match', html)
+  expect(parts!.slice(0, 2).map(({ words }) => words)).toEqual(['<span lang="fr">Eau</span>', 'Water'])
+  expect(warned).toEqual([])
+  expect((await read(page, 'match', html.replace('</select></li>', '</select><input name="more"></li>'))).warned[0]).toContain('two fields')
 })
