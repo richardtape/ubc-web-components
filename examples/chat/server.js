@@ -27,7 +27,7 @@ app.post('/chat', async (request, response) => {
   if (text.length > 4000) return response.sendStatus(413)
 
   // After "Try again", the server has the question already. It keeps one question.
-  let mine = turns.find(({ id, from }) => from === 'me' && id === request.body.again)
+  let mine = turns.find(({ id, from }) => from === 'me' && String(id) === request.body.again)
   if (!mine) turns.push(mine = { id: crypto.randomUUID(), from: 'me', text })
   const id = crypto.randomUUID()
   mine.answer = id // the newest try
