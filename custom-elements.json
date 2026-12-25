@@ -285,7 +285,7 @@
             },
             {
               "name": "--ubc-subheading-letter-spacing",
-              "description": "The letter spacing of h2 and h3.",
+              "description": "The letter spacing of h2 to h6.",
               "default": "-0.01em"
             },
             {
@@ -1030,12 +1030,12 @@
             },
             {
               "name": "--ubc-subheading-weight",
-              "description": "The weight of h2 and h3.",
+              "description": "The weight of h2 to h6.",
               "default": "var(--ubc-heading-weight, 800)"
             },
             {
               "name": "--ubc-subheading-letter-spacing",
-              "description": "The letter spacing of h2 and h3.",
+              "description": "The letter spacing of h2 to h6.",
               "default": "-0.01em"
             },
             {
@@ -1923,12 +1923,12 @@
             },
             {
               "name": "--ubc-subheading-weight",
-              "description": "The weight of h2 and h3.",
+              "description": "The weight of h2 to h6.",
               "default": "var(--ubc-heading-weight, 800)"
             },
             {
               "name": "--ubc-subheading-letter-spacing",
-              "description": "The letter spacing of h2 and h3.",
+              "description": "The letter spacing of h2 to h6.",
               "default": "-0.01em"
             },
             {
@@ -2033,6 +2033,263 @@
     },
     {
       "kind": "javascript-module",
+      "path": "dist/prose.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "name": "UbcProse",
+          "tagName": "ubc-prose",
+          "description": "Shows long text from an AI or from a person. The text is Markdown, and it is never read as HTML.\n\nThe server can write the finished text with `markdownToHtml`. The element leaves it as it is, until a script sets `text` or calls `add`.\nA script can also give the Markdown to the element. Both ways make the same page from the same text.\n\nIt reads paragraphs, headings with `#`, lists, quotes, code, **strong**, *emphasis*, deleted words, links, tables, rules, maths and\nsource marks. HTML shows as words, and a picture shows as its description. Nothing in the text loads anything.\n\nAll in it is the text of the writer. What your app says about the text is in `ubc-sources`, after it: the list of sources with what your app\nchecked. Write both.\n\nIt shows at most 50,000 characters, about 8,000 words of English, with 4,000 different ones, and 5,000 elements. The sources count in it. A\nlonger text ends with “…”, and `ubc-sources` says so. Put a longer reading in an ordinary page.",
+          "attributes": [
+            {
+              "name": "links",
+              "type": {
+                "text": "string"
+              },
+              "description": "The addresses that a link in the text can start with, with a space between two: \"https://ubc.ca/notes /files\". The pages of your own app also need it. The default is none. Any other link shows as its words and its address. After a link to another site stands the name of that site.",
+              "fieldName": "links"
+            },
+            {
+              "name": "heading",
+              "type": {
+                "text": "number"
+              },
+              "description": "The level of the heading that `#` makes, from 1 to 6. The default is 3.",
+              "fieldName": "heading"
+            },
+            {
+              "name": "from",
+              "type": {
+                "text": "\"model\" | \"person\""
+              },
+              "description": "Who wrote the text. For \"person\", the sources are the notes of the writer: they stand at the end of the text, and nothing says what was checked. The default is \"model\".",
+              "fieldName": "from"
+            },
+            {
+              "name": "writing",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "More words will come. What the element cannot judge yet, such as half of a link, waits. Turn it off at the end of the text.",
+              "fieldName": "writing"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "links",
+              "attribute": "links",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The addresses that a link in the text can start with, with a space between two: \"https://ubc.ca/notes /files\". The pages of your own app also need it. The default is none. Any other link shows as its words and its address. After a link to another site stands the name of that site."
+            },
+            {
+              "kind": "field",
+              "name": "heading",
+              "attribute": "heading",
+              "type": {
+                "text": "number | null"
+              },
+              "description": "The level of the heading that `#` makes, from 1 to 6. The default is 3."
+            },
+            {
+              "kind": "field",
+              "name": "from",
+              "attribute": "from",
+              "type": {
+                "text": "\"model\" | \"person\" | null"
+              },
+              "description": "Who wrote the text. For \"person\", the sources are the notes of the writer: they stand at the end of the text, and nothing says what was checked. The default is \"model\"."
+            },
+            {
+              "kind": "field",
+              "name": "writing",
+              "attribute": "writing",
+              "type": {
+                "text": "boolean | null"
+              },
+              "description": "More words will come. What the element cannot judge yet, such as half of a link, waits. Turn it off at the end of the text."
+            },
+            {
+              "kind": "field",
+              "name": "text",
+              "type": {
+                "text": "string"
+              },
+              "description": "The whole text, as Markdown. When the new text starts with the old one, only the end is new, and a selection stays."
+            },
+            {
+              "kind": "field",
+              "name": "sources",
+              "type": {
+                "text": "{ id: string; title: string; by?: string; href?: string; known?: boolean; places?: { page?: string; quote?: string; checked?: boolean }[] }[]"
+              },
+              "description": "The sources that the text can cite with a mark, such as `[^week3]`. Set `known` only for a source that your app found itself."
+            },
+            {
+              "kind": "method",
+              "name": "add",
+              "description": "Adds words at the end of the text. Call it for each piece of a reply that arrives."
+            }
+          ],
+          "events": [],
+          "slots": [
+            {
+              "name": "",
+              "description": "The text, as the HTML that `markdownToHtml` made."
+            }
+          ],
+          "cssParts": [],
+          "cssProperties": [
+            {
+              "name": "--ubc-radius",
+              "description": "The corners of controls and surfaces.",
+              "default": "0.25rem"
+            },
+            {
+              "name": "--ubc-color-page",
+              "description": "The background of the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#ffffff, #002145)"
+            },
+            {
+              "name": "--ubc-color-text",
+              "description": "Words, and the background of the header on a light page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#002145, #ffffff)"
+            },
+            {
+              "name": "--ubc-color-focus",
+              "description": "The ring around the thing that has the focus.",
+              "default": "var(--ubc-color-action)"
+            },
+            {
+              "name": "--ubc-prose-width",
+              "description": "The widest that a line of text becomes: a paragraph, an item of a list, a quotation or code.",
+              "default": "68ch"
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "customElement": true,
+          "name": "UbcSources",
+          "tagName": "ubc-sources",
+          "description": "What your app says about the text of a `ubc-prose`. It is the list of sources with what your app checked. It also says when a text is too long\nto show whole.\n\nIt stands after the text and never in it. So a text that copies these words has them in the wrong place. The words are in the shadow root,\nwhere no text and no stylesheet of your app reaches them.\n\nThe server can write the words with `notesToHtml`. When a script gives the text to `ubc-prose`, they come by themselves.\nWith nothing to say, it shows nothing.",
+          "attributes": [
+            {
+              "name": "for",
+              "type": {
+                "text": "string"
+              },
+              "description": "The id of the `ubc-prose` that it is about. Without it, that is the last `ubc-prose` before it in the same parent.",
+              "fieldName": "for"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "for",
+              "attribute": "for",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The id of the `ubc-prose` that it is about. Without it, that is the last `ubc-prose` before it in the same parent."
+            }
+          ],
+          "events": [],
+          "slots": [
+            {
+              "name": "",
+              "description": "The words, as the HTML that `notesToHtml` made."
+            }
+          ],
+          "cssParts": [],
+          "cssProperties": [
+            {
+              "name": "--ubc-space-1",
+              "description": "Between a label and its input.",
+              "default": "0.25rem"
+            },
+            {
+              "name": "--ubc-space-2",
+              "description": "Between two buttons.",
+              "default": "0.5rem"
+            },
+            {
+              "name": "--ubc-space-3",
+              "description": "Between two paragraphs.",
+              "default": "1rem"
+            },
+            {
+              "name": "--ubc-space-4",
+              "description": "Between two parts of a page.",
+              "default": "1.5rem"
+            },
+            {
+              "name": "--ubc-radius",
+              "description": "The corners of controls and surfaces.",
+              "default": "0.25rem"
+            },
+            {
+              "name": "--ubc-color-surface",
+              "description": "A quiet area on the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#e6edf5, #0c3059)"
+            },
+            {
+              "name": "--ubc-color-text",
+              "description": "Words, and the background of the header on a light page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#002145, #ffffff)"
+            },
+            {
+              "name": "--ubc-color-line",
+              "description": "A line between things, never the only sign of a control. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#c5d1df, #2f5078)"
+            },
+            {
+              "name": "--ubc-color-action",
+              "description": "Things to press, and links. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#0055b7, #8cc2ff)"
+            },
+            {
+              "name": "--ubc-color-focus",
+              "description": "The ring around the thing that has the focus.",
+              "default": "var(--ubc-color-action)"
+            },
+            {
+              "name": "--ubc-prose-width",
+              "description": "The widest that a line of text becomes: a paragraph, an item of a list, a quotation or code.",
+              "default": "68ch"
+            },
+            {
+              "name": "--ubc-surface-radius",
+              "description": "The corners of a dialog or a surface.",
+              "default": "var(--ubc-radius)"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "custom-element-definition",
+          "name": "ubc-prose",
+          "declaration": {
+            "name": "UbcProse",
+            "module": "dist/prose.js"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ubc-sources",
+          "declaration": {
+            "name": "UbcSources",
+            "module": "dist/prose.js"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "dist/upload.js",
       "declarations": [
         {
@@ -2040,14 +2297,14 @@
           "customElement": true,
           "name": "UbcUpload",
           "tagName": "ubc-upload",
-          "description": "Takes files from people, and sends them over a bad connection. A person always knows which files the server has.\n\nPut a label with its `<input type=\"file\">` in it, and a `<ul>` of the files that the server has. Both work without the script.\nThe element shows one list, of the stored files and the new ones.\n\n**How it sends.** A press of the form's button sends the files one after another, each in a post of its own. A post has the\nother fields of the form, then `upload-id`, then the file. Only status 201 means stored. When all files are stored, the page goes to `next`.\nThe form itself is not posted, and a `submit` listener of the app hears nothing. A `formnovalidate` button posts the form as usual.\n\n**The app's list.** Each `<li>` has the id of its file in `data-file`: that is the `upload-id` it came with. The list can\nchange at any time. A file in it is stored. *Remove* posts `remove` with the id, and only status 204 means removed.",
+          "description": "Takes files from people, and sends them over a bad connection. A person always knows which files the server has.\n\nPut a label with its `<input type=\"file\">` in it, and a `<ul>` of the files that the server has. Both work without the script.\nThe element shows one list, of the stored files and the new ones.\n\n**How it sends.** A press of the form's button sends the files one after another, each in a post of its own. A post has the\nother fields of the form, then `upload-id`, then the file. Only status 201 means stored. When all files are stored, the page goes to `next`.\nThe form itself is not posted, and a `submit` listener of the app hears nothing. A `formnovalidate` button posts the form as usual.\n\n**In a larger form**, with `to`, only the hidden fields go with each file. When all files are stored, the form is submitted once,\nwith the same button. It has no file, and an `upload-id` for each stored file. A `submit` listener of the app hears only that.\nIf a file is not stored, the form waits for a new press. A `formnovalidate` button posts the form at once, with no new file.\n\n**The app's list.** Each `<li>` has the id of its file in `data-file`: that is the `upload-id` it came with. The list can\nchange at any time. A file in it is stored. *Remove* posts `remove` with the id, and only status 204 means removed.\n\n**Places.** For a report, photos and data, write one `<div>` for each, with its own label, input and list. Each file goes\nwith the name of its input. `data-max-files` on an input is its limit, and `max-files` is the limit of all together.",
           "attributes": [
             {
               "name": "layout",
               "type": {
                 "text": "string"
               },
-              "description": "The look. The default is \"list\".",
+              "description": "The look: \"list\", \"sheets\", \"line\" or \"places\". The default is \"list\".",
               "fieldName": "layout"
             },
             {
@@ -2107,7 +2364,7 @@
               "type": {
                 "text": "string | null"
               },
-              "description": "The look. The default is \"list\"."
+              "description": "The look: \"list\", \"sheets\", \"line\" or \"places\". The default is \"list\"."
             },
             {
               "kind": "field",
@@ -2193,7 +2450,7 @@
               "type": {
                 "text": "CustomEvent<{ stored: number }>"
               },
-              "description": "All files are stored. `preventDefault()` stops the move to `next`."
+              "description": "All files are stored. `preventDefault()` stops the last step: the move to `next`, or the larger form."
             }
           ],
           "slots": [
@@ -2206,6 +2463,14 @@
             {
               "name": "place",
               "description": "An input with its files."
+            },
+            {
+              "name": "drop",
+              "description": "The box with the button and the files. It has an edge in the layouts \"sheets\" and \"line\"."
+            },
+            {
+              "name": "summary",
+              "description": "How many files are stored, in the layout \"line\"."
             },
             {
               "name": "choose",
@@ -2246,6 +2511,11 @@
               "default": "1rem"
             },
             {
+              "name": "--ubc-text-l",
+              "description": "H2, and a question.",
+              "default": "1.375rem"
+            },
+            {
               "name": "--ubc-space-3",
               "description": "Between two paragraphs.",
               "default": "1rem"
@@ -2269,6 +2539,11 @@
               "name": "--ubc-color-page",
               "description": "The background of the page. We make it from `--ubc-color-brand`.",
               "default": "light-dark(#ffffff, #002145)"
+            },
+            {
+              "name": "--ubc-color-surface",
+              "description": "A quiet area on the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#e6edf5, #0c3059)"
             },
             {
               "name": "--ubc-color-text",

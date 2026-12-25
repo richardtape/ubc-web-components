@@ -223,7 +223,7 @@ test('a file dropped on a place with one stored file replaces it, after the new 
   expect(lab.stored.map(({ name }) => name)).toEqual(['new.pdf'])
 })
 
-test.skip('places in a larger form with `to`', async ({ page, lab }) => { // needs Task 5: a form that goes after its files
+test('places in a larger form with `to`', async ({ page, lab }) => {
   await lab.open(form(undefined, 'layout="places" to="/files"', '/answer'))
   await choose(page, 'measurements', 'c.csv')
   await choose(page, 'report', 'a.pdf')
