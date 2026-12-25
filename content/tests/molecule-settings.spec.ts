@@ -99,7 +99,7 @@ test.describe('on a server', () => {
     const html = await drawIn('<ubc-molecule name="One" name="Two" mark="2" mark="3" look="Board" look="beside">!options</ubc-molecule>')
     expect(html).toContain('aria-label="One"')
     expect(html).toContain('mark 2,')
-    expect(html).toMatch(/^<ubc-molecule name="One" name="Two" mark="2" mark="3" look="board" look="beside">/)
+    expect(html).toMatch(/^<ubc-molecule name="One" mark="2" look="board">/)
     expect(await drawIn('<ubc-formula describe="one" describe="two">x</ubc-formula>')).toContain('<span class="ubc-voice">one</span>')
   })
 

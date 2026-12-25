@@ -180,6 +180,7 @@ export function moleculePage(): string {
   /** All answers of a group that has a molecule, so one in words looks like its neighbours. Each of these is stronger than the rule of theme.css for the same thing, so the order of the two files does not count. */
   const answers = `${choice} fieldset:has(> label > ubc-molecule)`
   const label = `${answers} > label:has(> input:is([type="radio"], [type="checkbox"]))`
+  const letter = `${answers}:has(> label > :is(b, strong) + ubc-molecule) > label > input + :is(b, strong)`
   const chosenLabel = `${label}:has(> input:checked):not(:has(> :is([data-mark], .ubc-why)))`
   const width = 'var(--ubc-choice-edge-width, var(--ubc-control-edge-width, 2px))'
   const ground = `color-mix(in oklab, var(--ubc-choice-background, var(--ubc-color-surface)) ${answer('ground')}, transparent)`
@@ -228,12 +229,15 @@ export function moleculePage(): string {
     ${label}:not(:has(> ubc-molecule)) { text-align: ${answer('text')} }
     ${label} > :not(input, b, strong) { grid-column: -2 / -1; min-inline-size: 0 }
     ${label} > input { inset-block: ${answer('circle')} ${answer('circle-end')}; margin-block: ${answer('circle-side')} }
-    ${answers}:has(> label > :is(b, strong) + ubc-molecule) > label > input + :is(b, strong) { display: inline-block; position: ${answer('letter')}; inset-block-start: 0.75rem; inset-inline-end: 1rem; min-inline-size: 2rem; font-weight: 800; text-align: ${answer('letter-side')} }
+    ${letter} { display: inline-block; position: ${answer('letter')}; inset-block-start: 0.75rem; inset-inline-end: 1rem; min-inline-size: 2rem; font-weight: 800; text-align: ${answer('letter-side')} }
     ${label} > ubc-molecule {
       --_ubc-mol-in-wish: 1; --_ubc-mol-in-size: ${answer('size')}; --_ubc-mol-in-middle: ${answer('middle')};
       --_ubc-mol-in-picture: ${answer('picture')}; --_ubc-mol-in-words: ${answer('words')}; --_ubc-mol-in-align: ${answer('align')};
     }
-    @media (width < 40rem) { ${label} > ubc-molecule { --_ubc-mol-in-size: ${answer('size-small')} } }
+    @media (width < 40rem) {
+      ${label} > ubc-molecule { --_ubc-mol-in-size: ${answer('size-small')} }
+      ${letter} { min-inline-size: 1.25rem } /* or the letters of a drawing can be under 12px at 320px */
+    }
     /* A chosen answer. One with a mark, or one that is gone, keeps its own colours. */
     ${chosenLabel} {
       background: color-mix(in oklab, ${chosen} ${answer('fill')}, transparent);

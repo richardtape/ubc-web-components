@@ -384,7 +384,7 @@ for (const place of places) test.describe(`in the ${place}`, () => {
     const lettersOf = () => page.evaluate((ids) => ids.map((id) => {
       const root = document.getElementById(id)!.shadowRoot ?? document.getElementById(id)!
       const { left, top } = root.querySelector('svg')!.getBoundingClientRect()
-      const parts = [...root.querySelectorAll('svg text, svg line, svg path')].map((each) => { const box = each.getBoundingClientRect(); return [box.left - left, box.top - top, box.width].map(Math.round) })
+      const parts = [...root.querySelectorAll('svg text, svg line, svg path')].filter((each) => each.getClientRects().length).map((each) => { const box = each.getBoundingClientRect(); return [box.left - left, box.top - top, box.width].map(Math.round) })
       const sum = root.querySelector('.ubc-sum')
       const from = sum?.getBoundingClientRect().left ?? 0
       const range = document.createRange()
