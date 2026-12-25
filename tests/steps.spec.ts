@@ -560,21 +560,22 @@ test('the focus ring of each link is whole', async ({ page }) => {
     for (let i = 0; i < 4; i++) {
       await links.nth(i).focus()
       await page.keyboard.press('Shift')
-      const ring = await links.nth(i).evaluate((el) => {
+      const spare = layout === 'line' && window < 480 ? 1 : 0 // below a figure, the box of the words has space of its own
+      const ring = await links.nth(i).evaluate((el, spare) => {
         const [box, style] = [el.getBoundingClientRect(), getComputedStyle(el)]
         const out = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset)
         const notes = [...el.parentElement!.querySelectorAll('small, strong')].filter((note) => note.getBoundingClientRect().width > 1).map((note) => {
           const range = document.createRange()
           range.selectNodeContents(note)
           return range.getBoundingClientRect()
-        }).filter((note) => note.left < box.right + out && note.right > box.left - out && note.top < box.bottom + out - 1 && note.bottom > box.top - out + 1) // the box of the words has space of its own
+        }).filter((note) => note.left < box.right + out && note.right > box.left - out && note.top < box.bottom + out - spare && note.bottom > box.top - out + spare)
         const whole = [box.left - out >= 0, box.right + out <= innerWidth, box.top - out >= 0]
         for (let at = el.parentElement; at; at = at.parentElement) {
           const [clip, each] = [at.getBoundingClientRect(), getComputedStyle(at)]
           if (at !== document.body && at !== document.documentElement && each.overflowY !== 'visible') whole.push(clip.left <= box.left - out && clip.right >= box.right + out && clip.top <= box.top - out && clip.bottom >= box.bottom + out)
         }
         return { style: style.outlineStyle, whole: whole.every(Boolean), notes: notes.length }
-      })
+      }, spare)
       expect(ring, `${layout} at ${window}, link ${i + 1}`).toEqual({ style: 'solid', whole: true, notes: 0 })
     }
   }
@@ -634,7 +635,7 @@ test.describe('the look', () => {
         const thick = all.map((each) => Math.max(parseFloat(each.above[0]!), parseFloat(each.beside[0]!)))
         expect(thick[2], `${layout} at ${window}`).toBeGreaterThanOrEqual(2 * thick[0]!)
         expect(new Set([thick[0], thick[1], thick[3], thick[4]]).size).toBe(1)
-        const ground = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)
+        const ground = await page.evaluate(() => getComputedStyle(document.body).backgroundColor)
         const isBeside = parseFloat(all[2]!.beside[0]!) > 0
         for (const each of all) expect(isBeside ? each.beside[1] : each.above[1], `${layout} at ${window}`).not.toBe(ground)
       }

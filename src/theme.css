@@ -1398,7 +1398,7 @@ An element sets these values for the elements inside it. Read them, and do not s
     border-block-start: 1px solid var(--ubc-answers-line, var(--ubc-color-line));
   }
   dl.answers > div > dt { grid-area: 1 / 1 / -1; margin: 0; color: var(--ubc-color-muted); font-weight: 400 }
-  dl.answers > div > dd { grid-column: 2; margin: 0 }
+  dl.answers > div > dd { grid-column: 2; max-inline-size: none; margin: 0 }
   dl.answers > div > dd strong { color: var(--ubc-color-bad); font-weight: 700 }
   /* Change is the last dd, after an answer. It holds only a link or a button with a label, or a form. */
   dl.answers > div > dd ~ dd:last-child:has(> :is(:is(a, button)[aria-label], form):only-child) { grid-area: 1 / 3 / -1 }
@@ -1534,7 +1534,7 @@ An element sets these values for the elements inside it. Read them, and do not s
   /* The words of a band. Our elements and a table have colours for the page, so the colour of the page is behind them. The second
      list has the parts that keep their own links and focus ring. A new element belongs in both. ubc-sources is
      only in the second: its box has a colour of its own, and when it is empty, a colour behind it would cover the next line. */
-  [data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-writing, ubc-message, ubc-prose, table, .table-scroll, :where(ol.steps, .steps-fold, dl.answers)) { border-radius: var(--ubc-radius); outline-color: var(--ubc-color-focus); background: var(--ubc-color-page); box-shadow: 0 0 0 0.5rem var(--ubc-color-page); color: var(--ubc-color-text) }
+  [data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-writing, ubc-message, ubc-prose, table, .table-scroll, :where(ol.steps:not(.steps-fold *), .steps-fold, dl.answers)) { border-radius: var(--ubc-radius); outline-color: var(--ubc-color-focus); background: var(--ubc-color-page); box-shadow: 0 0 0 0.5rem var(--ubc-color-page); color: var(--ubc-color-text) }
   [data-ubc-band] :not(:where([data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-writing, ubc-message, ubc-prose, ubc-sources, table, .table-scroll, ol.steps, .steps-fold, dl.answers, dialog, [data-ubc-brand]) *)) {
     outline-color: var(--ubc-band-text, var(--ubc-color-text));
     &:is(a, .quiet) { border-color: currentColor; color: inherit }
