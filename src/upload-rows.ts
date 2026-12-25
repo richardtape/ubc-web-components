@@ -44,9 +44,15 @@ export const isReplaced = ({ replacedBy }: Row, rows: readonly Row[]): boolean =
 /** The person removed it, and the server did not say that it is gone. */
 export const isKept = ({ note }: Row): boolean => note === 'notRemoved' || note === 'mayStay'
 
+/** It is not stored, and does not go by itself. */
+export const isWrong = (state: Row['state']): state is 'refused' | 'failed' => state === 'refused' || state === 'failed'
+
+/** How many files the server has. */
+export const storedOf = (rows: readonly Row[]): number => rows.filter(({ state }) => state === 'stored').length
+
 /** Something is wrong, or a person tried again and waits. A closed list never hides such a file. */
 export const isInSight = ({ state, note, leaving, retried }: Row): boolean =>
-  state === 'refused' || state === 'failed' || note !== '' || Boolean(leaving) || (Boolean(retried) && state !== 'stored')
+  isWrong(state) || note !== '' || Boolean(leaving) || (Boolean(retried) && state !== 'stored')
 
 /** It is chosen, and can be sent. */
 export const waits = (row: Row, rows: readonly Row[]): boolean =>

@@ -16,7 +16,7 @@ const code = stripTypeScriptTypes(readFileSync(new URL('../src/elements/upload.t
   .replace(/^import .*$/gm, '').replace(/^export (type .*)?/gm, '')
   .replace(/\n {2}#draw\(\)[^{]*{[^]*?\n {2}}\n/, '\n  #draw() {}\n') // no looks
   .replace(/\n {2}#showProblem\(\)[^{]*{[^]*?\n {2}}\n/, '\n  #showProblem() { this.problems++ }\n')
-  .replace(/ {4}const choose = first[^]*? {4}return true/, '    first[0].asked++\n    return true')
+  .replace(/ {4}let choose\b[^]*? {4}return true/, '    this.#group.find((each) => each.#places.includes(missing[0])).asked++\n    return true')
 
 /** Turns of the event loop, so that all that can go on goes on. */
 const turns = async () => { for (let turn = 0; turn < 20; turn++) await new Promise((done) => setImmediate(done)) }
