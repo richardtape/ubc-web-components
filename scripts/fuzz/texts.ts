@@ -226,7 +226,8 @@ export function makeCase(seed: number, index: number): Case {
     // One row of rare signs again and again, each time in another style: a browser can look for a font again for each weight, slant and size.
     const from = random.one([0x4e00, 0x4e00, 0x3400, 0xac00, 0xa000, 0x1200, 0x1400, 0x0400]) + random.below(4000)
     const accents = Array.from({ length: random.one([0, 1, 1, 1, 2, 3]) }, () => random.one(['\u0301', '\u0323', '\u0308', '\u0327', '\u0331', '\u0302', '\u0336']))
-    const pairs = random.one([250, 500, 660, 995, 1330, 1990, 1990])
+    // A strange accent costs 8, so about 600 of them have room. Letters with no accent have room for thousands.
+    const pairs = accents[0] ? random.one([20, 50, 100, 200, 300, 560, 620, 1990]) : random.one([250, 500, 995, 1990, 3990])
     const row = Array.from({ length: pairs }, (_, at) => String.fromCodePoint(from + at) + (accents[0] ? accents[at % accents.length]! : '')).join('').replace(/\p{Cn}/gu, '')
     const styles = [(r: string) => r, ...['**', '*', '***', '~~', '`'].map((mark) => (r: string) => mark + r + mark), ...[1, 2, 3, 4, 5, 6].map((level) => (r: string) => `${'#'.repeat(level)} ${r}`),
       (r: string) => `# *${r}*`, (r: string) => `## \`${r}\``, (r: string) => `**\`${r}\`**`, (r: string) => `*\`${r}\`*`, (r: string) => `- ${r}`, (r: string) => `1. **${r}**`, (r: string) => `> *${r}*`,

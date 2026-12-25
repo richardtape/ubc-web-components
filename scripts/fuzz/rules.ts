@@ -16,6 +16,8 @@ export const limits = {
   /** A row of any characters with no place to break. Rows of one writing only can be longer, and so can a plain formula. */
   row: 64, phrases: 200, noSpaces: 1000, formula: 1000,
   time: 1500, timeOther: 3000,
+  /** What each thing costs of the parts. A sign and a Chinese or Japanese letter cost it once in each style, and a strange accent each time. */
+  price: { mark: 8, broken: 3, sign: 0.5, quick: 0.125, strange: 8 },
   title: 300, by: 200, page: 40, quote: 500, places: 200,
 }
 class Broken extends Error {
@@ -272,8 +274,37 @@ const brokenIn = (words: string) => words.split(/[\ue000-\ue007]/).reduce((sum, 
 const costOf = (lines: string[]) => lines.reduce((sum, line) => {
   const turns = isRight.test(line) ? Math.max(0, line.replace(/[^\p{L}]+/gu, '').replace(isRights, '0').replace(/[^0]+/g, '1').length - 1) : 0
   const full = Math.floor(turns / 50)
-  return sum + 50 * (full * (full + 1)) / 2 + (turns - full * 50) * (full + 1) + line.split(aSoft).length - 1 + 3 * brokenIn(line)
+  return sum + 50 * (full * (full + 1)) / 2 + (turns - full * 50) * (full + 1) + line.split(aSoft).length - 1 + limits.price.broken * brokenIn(line)
 }, 0)
+const takesAll = /^[\x00-\x7f\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}]/u
+const inNoFont = /[\u20d0-\u20ff\u302a-\u302f\ufe20-\ufe2f\u09fe\u0afa-\u0aff\u0b55\u0c04\u0c3c\u0cf3\u0d00\u0d01\u0d3b\u0d3c\u0d81]/
+function blockOf(letter: string): number {
+  const at = letter.codePointAt(0)!
+  if (at >= 0x3000 && at < 0x3040) return 1
+  if ((at >= 0x600 && at < 0x700) || (at >= 0x880 && at < 0x900)) return 0
+  return at >= 0x700 && at < 0xe00 ? -(at >> 7) : at >> 8
+}
+/** What the signs that need a font cost in these parts, from section 1 of task-2-round-6-report.md. A style is the row of tags that change the font. */
+function signsCost(parts: (Tree | string)[], style = '', seen = new Set<string>()): number {
+  let sum = 0
+  for (const part of parts) {
+    if (typeof part === 'object') {
+      sum += signsCost(part.kids, /^(?:strong|em|code|h\d|t[hd]|small|ubc-.*)$/.test(part.tag) ? style + part.tag : style, seen)
+      continue
+    }
+    let sign = ''
+    for (const letter of part) {
+      const isMark = /\p{M}/u.test(letter)
+      sign = isMark ? sign + letter : letter
+      if (letter <= '\x7f') continue
+      const isStrange = isMark && (inNoFont.test(letter) || (!takesAll.test(sign) && !/[\ufe00-\ufe0f]/.test(letter) && blockOf(sign) !== blockOf(letter)))
+      if (isStrange) sum += limits.price.strange
+      else if (!seen.has(style + sign)) sum += !isMark && onlyNoSpaces.test(letter) ? limits.price.quick : limits.price.sign
+      seen.add(style + sign)
+    }
+  }
+  return sum
+}
 /** A very long line goes on in a new one at the next space. In a fence, that is so only after a letter that is not plain. */
 function checkLength(all: string, longest: number, isFence = false) {
   // The space before the site of a link stays, and one at the end of a line needs no new line.
@@ -355,11 +386,8 @@ function checkLine({ tag, kids }: Tree, inSources: boolean, plain: string, arriv
     const isPath = node.attrs.href!.startsWith('/')
     if (hasSite || !(isPath || node.attrs.dir)) continue
     const { before, after, isOpen, hasLink } = runAround(line, link)
-    // Known, Low (00b99e0): the reader counts the letters behind the first link of a run, and not behind each.
-    const first = before.indexOf(aLinkEnd)
-    const behind = after.length + (first < 0 ? 0 : before.length - first)
     // A space or a new line after the link ends the run, also when what stands behind it does not show yet.
-    if (isOpen && arriving && /\]\([^\s()]*\)\S*$/.test(plain) && behind < 90) {
+    if (isOpen && arriving && /\]\([^\s()]*\)\S*$/.test(plain) && after.length < 90) {
       if (isPath) waiting.push({ node, text })
       continue
     }
@@ -423,6 +451,8 @@ function checkTrust(words: string, id: string | undefined, place: number | undef
     : words === "From this app's own sources. There is no room for the quotation." ? known.some(({ places }) => Array.isArray(places) && places[place! - 1]?.quote)
     : words === "From this app's own sources. We have not checked that it says this." ? known.length > 0
     : false
+  // What has only dots and quotation marks is no quotation.
+  if (words.startsWith('This quotation') && !known.some(({ places }) => /(?![.…"'“”‘’\p{M}])[\p{L}\p{N}\p{S}\p{P}\p{Co}]/u.test(String(places?.[place! - 1]?.quote)))) stop('trust', 'we speak of a quotation that has no words')
   if (!isTrue) stop('trust', `we say ${show(words)} for the source ${show(id)}, place ${place}, and it is not true, or not our sentence`)
   if (words.startsWith('Source not found') && found.some((source) => typeof source.title === 'string' && /[\p{L}\p{N}]/u.test(source.title) && /^[\w.-]{1,64}$/.test(source.id))) stop('ours', `we say ${show(words)}, and the app gave the source ${show(id)}`)
 }
@@ -431,7 +461,7 @@ const lettersOf = (words: unknown) => (typeof words === 'string' ? words.replace
 const isFrom = (shown: string, given: unknown) => lettersOf(given).startsWith(lettersOf(shown.replace(/…”?$/, '')))
 
 /** What the text says about itself: the ids that its marks name in their order, their places in the page, where they go, and whether it was cut. */
-export type About = { cited: string[]; marks: string[]; targets: string[]; isCut: boolean; places: number }
+export type About = { cited: string[]; marks: string[]; targets: string[]; isCut: boolean; places: number; cost: number }
 export type Seen = { text: string; options: Options; key?: string; arriving?: boolean; written?: Set<string>
   /** Our own words about the text, which come from another function and stand in another element. */
   about?: About
@@ -510,7 +540,7 @@ export function check(parts: (Tree | string)[], { text, options, key: ours, arri
     const holds = above && (inside[above.tag] ?? inside[`${above.tag} ${above.attrs.class}`])
     if (holds != null && !holds.split(' ').includes(tag)) stop('tag', `<${tag}> is in <${above!.tag}>`)
     if (above && /^(?:p|h[1-6]|a|strong|em|del|td|th)$/.test(above.tag) && block.test(tag)) stop('tag', `<${tag}> is in <${above.tag}>`)
-    if (!place.sources && tag !== 'wbr') count += tag === 'ubc-cite' ? 8 : above?.tag === 'ubc-cite' ? 0 : 1
+    if (!place.sources && tag !== 'wbr') count += tag === 'ubc-cite' ? limits.price.mark : above?.tag === 'ubc-cite' ? 0 : 1
     if (tag === 'bdi') checkDirection(part, place.sources)
     if (attrs.dir && !/^(?:a|bdi|small)$/.test(tag)) {
       if (place.nested && !place.sources) stop('attribute', `a nested <${tag}> has dir`)
@@ -670,7 +700,7 @@ export function check(parts: (Tree | string)[], { text, options, key: ours, arri
   parts.forEach((part, at) => walk(part, null, at, { a: false, sources: card != null || (notesFrom >= 0 && at >= notesFrom), nested: false, levels: 0, ...card }))
   if (card) {
     if (ids.size || targets.length) stop('ours', 'a card has ids')
-    return { cited, marks: [], targets, isCut, places: 0 }
+    return { cited, marks: [], targets, isCut, places: 0, cost: 0 }
   }
   if (about) {
     if (parts.some((part) => typeof part === 'string')) stop('ours', `words stand beside our own: ${show(parts)}`)
@@ -700,7 +730,8 @@ export function check(parts: (Tree | string)[], { text, options, key: ours, arri
   // The fastest way to use all room is to turn the direction at each letter: about 670 letters.
   if (saysTooLong && text.length < 600) stop('long', `a text of ${plain.length} letters says that it is too long`)
   // The paper does not say in which line a turn counts, so a few more are no fault.
-  if (count + turns > limits.parts + 60) stop('parts', `${count} parts and ${turns} turns come out`)
+  const fonts = isText ? signsCost(notesFrom < 0 ? parts : parts.slice(0, notesFrom)) : 0
+  if (count + turns + fonts > limits.parts + 60) stop('parts', `${count} parts, ${turns} for turns and ${fonts} for signs come out`)
   if (parts.some((part) => typeof part === 'string' && part.trim())) stop('tag', 'words that are in no block')
 
   if (arriving) {
@@ -728,7 +759,7 @@ export function check(parts: (Tree | string)[], { text, options, key: ours, arri
     checkNumbers(plain, parts)
     checkDollar(plain, parts)
   }
-  return { cited, marks, targets, isCut, places: named.size }
+  return { cited, marks, targets, isCut, places: named.size, cost: count + turns + fonts }
 }
 
 function lastLink(parts: (Tree | string)[]): Tree | null {
@@ -861,7 +892,9 @@ export function checkTogether(text: (Tree | string)[], notes: (Tree | string)[],
   const different = signsIn(`${own.map(wordsIn).join('\n')}\n${theirs.join('\n')}`)
   if (different > limits.signs + 50) stop('budget', `${different} different signs come out, in the text and the sources`)
   const cost = costOf(linesIn([list]).flatMap((line) => line.split(/[\ue000\n]/)))
-  if (cost > limits.parts + 60) stop('budget', `the turns of direction in the sources cost ${cost}`)
+  // Each group of words of a source is an element too. For a person, the elements and turns of the notes are in the first sum already.
+  const listed = signsCost(theirs, 'list') + (options.from === 'person' ? 0 : cost + theirs.filter(Boolean).length)
+  if (about.cost + listed > limits.parts + 60) stop('budget', `the text costs ${about.cost} and its sources ${listed}`)
   const shown = items.reduce((sum, item) => sum + item.places, 0)
   if (shown > limits.places) stop('budget', `${shown} places of sources come out`)
 
