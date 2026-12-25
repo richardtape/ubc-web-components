@@ -1,8 +1,9 @@
 // What a TypeScript app writes. A test compiles this file against the built types, by the name of the package.
-import { assetsDir, markdownToHtml, notesToHtml, type CardItem, type ChartRow, type Place, type ProseOptions, type Source, type TableColumn, type TableRow, type UbcChart } from 'ubc-web-components'
+import { assetsDir, joinCode, markdownToHtml, notesToHtml, type CardItem, type ChartRow, type Place, type ProseOptions, type Source, type TableColumn, type TableRow, type UbcChart } from 'ubc-web-components'
 
 const folder: string = assetsDir
-const rows: ChartRow[] = [{ label: folder, count: 1 }]
+const picture: string = joinCode('https://poll.example.ca/KMPT', 'QR code for poll.example.ca, code KMPT')
+const rows: ChartRow[] = [{ label: folder, count: picture.length }]
 const items: CardItem[] = [{ id: 'a', text: 'One' }]
 const columns: TableColumn[] = [{ key: 'who', label: 'Who' }]
 const people: TableRow[] = [{ who: 'Ada' }]

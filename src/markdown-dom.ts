@@ -1,5 +1,5 @@
 // Puts the tree of markdown.ts in a page, as nodes. Words are text nodes, and never HTML.
-import { Intake, type Passed } from './budget.ts'
+import { Intake, sizeAgain, type Passed } from './budget.ts'
 import { nothingYet, readBlocks, readEnd, specialFences, type ProseOptions, type Progress } from './markdown.ts'
 import { ownOf, tidy, type Part } from './part.ts'
 import { sourceParts } from './source-list.ts'
@@ -98,7 +98,7 @@ export class GrowingProse {
   /** Brings the page up to date. With `open`, more words will come. */
   draw(open: boolean): void {
     const options = ownOf(this.#options)
-    const progress: Progress = { marks: [...this.#before.marks], size: { ...this.#before.size } }
+    const progress: Progress = { marks: [...this.#before.marks], size: sizeAgain(this.#before.size) }
     const blocks = readBlocks(open ? this.#text : this.#text + tidy(this.#intake.half), options, open, progress)
     const { text, notes } = readEnd(progress, options, this.#intake, open)
     const parts = [...blocks.map(({ part }) => part), ...text]

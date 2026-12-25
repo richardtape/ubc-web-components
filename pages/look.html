@@ -13,6 +13,15 @@
 <p>Do not copy or edit <code>theme.css</code>. Your rules always win over it, because all of its rules are in the layer <code>ubc</code>.</p>
 <p>Do not write a colour in your own rules. Write a named value, such as <code>var(--ubc-color-action)</code>. Then light and dark both work.</p>
 
+<h2 id="inside">The inside of an element</h2>
+<p><strong>Never style the inside of an element. Set its <code>--ubc-</code> values.</strong></p>
+<p>An element draws its own parts, with care for keyboards, phones and large text. A rule of yours on them can undo that.</p>
+<p>This happened: an app wrote <code>display: flex</code> on <code>fieldset label</code>. The rule reached the labels of a rating, and moved its numbers out of place.</p>
+<ul>
+<li>To change how an element looks, set a value from its page, such as <code>--ubc-choice-radius</code>.</li>
+<li>To lay out your own labels, give them a class, and style the class.</li>
+<li>When no value does what you need, use a part. The page of the element lists its parts.</li>
+</ul>
 <h2 id="dark">Light and dark</h2>
 <p>A page follows the light or dark setting of the computer. A colour can have two parts: <code>light-dark(the light colour, the dark colour)</code>.</p>
 <ul>

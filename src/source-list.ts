@@ -1,7 +1,7 @@
 // The list of what a text cites. For a model it is ours, with our words on what the app checked, and it stands outside the text.
 // For a person it is the notes of that person, at the end of the text, with no word of ours on trust.
 import { link, linkAttrs, listedAddress, mostAddress, readAddress, readLinks } from './address.ts'
-import { admit, Intake, ours, type Budget, type Passed } from './budget.ts'
+import { admit, Intake, noSize, ours, type Budget, type Passed } from './budget.ts'
 import type { Mark, ProseOptions } from './markdown.ts'
 import { clean, cut, directionOf, el, isBlank, ownOf, push, tidy, withoutHidden } from './part.ts'
 import { readSource, type Source } from './source.ts'
@@ -21,10 +21,10 @@ export function sourcesById({ sources }: ProseOptions): Map<string, Source> {
 /** Words of a source, with nothing in them that could seem to end the quotation marks around them. An AI can write them, and they stand beside our words. */
 const quotes = /['‘’‚‛′ˊˋʹʼʽ´׳＇](?:[\u200c\u200d]*['‘’‚‛′ˊˋʹʼʽ´׳＇])+|[“”„‟"«»❝❞❠〝〞〟〃＂″‶ˮʺ˝˶״\u{1f676}-\u{1f678}]/gu
 const inQuotes = (words: string) => words.replace(quotes, '"')
-/** A title, a writer or a quotation. */
+/** A title, a writer or a quotation. Only "…", or marks around it, is what stays of hidden characters before a cut, and says nothing. */
 const wordsFrom = (words: string | undefined, most: number) => {
   const all = clean(words ?? '', most, '…', true)
-  return isBlank(all) ? '' : all
+  return isBlank(all.replace(quotes, '').replace(/[….'‘’]/g, '')) ? '' : all
 }
 const label = (words: 'By' | 'Page' | '(opens in a new tab)') => el('span', [ours(words)], { lang: 'en' })
 /** Children with no two texts side by side. */
@@ -65,7 +65,7 @@ function partsOf(entries: Entry[], options: ProseOptions, budget: Budget): Passe
     const to = (source.href ?? '').length > mostAddress ? undefined : source.known ? readAddress(address)?.href : listedAddress(address, links)
     const { parts, shown, isOwn } = link(kids, address, to)
     const isLink = to !== undefined && parts !== kids
-    const place = shown && (isLink || isShown(address)) ? admit(shown, budget) : undefined
+    const place = shown && (isLink || isShown(address)) ? admit(shown, budget, false, 'small') : undefined
     // A link never stands without its site.
     const hasLink = isLink && (!shown || !!place)
     const title = hasLink ? [el('a', kids, linkAttrs(to, { ...(!isPerson && { target: '_blank' }), ...(isOwn && { dir: 'ltr' }) }))] : kids
@@ -114,7 +114,7 @@ function partsOf(entries: Entry[], options: ProseOptions, budget: Budget): Passe
 export function sourceParts(id: string, place: number, options: ProseOptions): Passed[] {
   if (typeof id !== 'string' || !/^[\w.-]{1,64}$/.test(id) || !Number.isInteger(place) || place < 1 || place > 999) return []
   if (options.from === 'person' && !sourcesById(options).has(id)) return []
-  return partsOf([{ id, places: [{ number: place, ways: [] }] }], options, new Intake().rest({ parts: 0, marks: 0, isCut: false }))[0]!
+  return partsOf([{ id, places: [{ number: place, ways: [] }] }], options, new Intake().rest(noSize()))[0]!
 }
 
 /**

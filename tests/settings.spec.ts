@@ -4,13 +4,13 @@ import { listen, settle, visit } from './pages.ts'
 
 /** Each setting, with a value that is good for it. */
 const settings: Record<string, Record<string, unknown>> = {
-  'ubc-app': { name: 'Quiz', person: 'Ada', 'sign-in': '/in', 'sign-out': '/out', layout: 'side', 'aside-name': 'Help' },
+  'ubc-app': { name: 'Quiz', person: 'Ada', 'sign-in': '/in', 'sign-out': '/out', layout: 'side', 'bar-place': 'end', 'bar-look': 'filled', menu: 'over', 'aside-name': 'Help' },
   'ubc-stage': { scheme: 'dark' },
   'ubc-chart': { total: 40, unit: 'votes' },
   'ubc-cards': { moderate: true, unit: 'questions' },
   'ubc-table': { sortable: true, filter: true, download: '/all.csv', wide: true },
   'ubc-message': { kind: 'failed' },
-  'ubc-choice': { name: 'gas', kind: 'one', required: true },
+  'ubc-choice': { name: 'gas', kind: 'many', required: true, layout: 'tiles', max: 2 },
   'ubc-writing': { name: 'why', max: 90, keep: 'week-3' },
 }
 const camel = (name: string) => name.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase())
@@ -27,7 +27,7 @@ const inside: Record<string, string> = {
   'ubc-cards': '',
   'ubc-table': '<table><thead><tr><th>Name</th><th>Grade</th></tr></thead><tbody><tr><th>Ada</th><td>9</td></tr><tr><th>Bo</th><td>7</td></tr></tbody></table>',
   'ubc-message': 'We could not send it.',
-  'ubc-choice': '<fieldset><legend>Which gas?</legend><label><input type="radio" name="gas" value="ozone"> Ozone</label></fieldset>',
+  'ubc-choice': '<fieldset><legend>Which gas?</legend><fieldset><legend>In the air</legend><label><input type="checkbox" name="gas" value="ozone"> Ozone</label></fieldset></fieldset>',
   'ubc-writing': '<label>Why? <textarea name="why" autocomplete="off"></textarea></label>',
 }
 
@@ -58,13 +58,15 @@ for (const [tag, values] of Object.entries(settings))
       const read = (part: Element | ShadowRoot): unknown => part instanceof Element && part.matches('[role="status"], [role="alert"]') ? 'what it says' : [part instanceof Element ? [part.localName, ...[...part.attributes].filter(({ name }) => !['id', 'aria-describedby', 'style'].includes(name)).map(({ name, value }) => `${name}=${value}`).sort()] : 'root', part.childElementCount ? [...part.children].map(read) : part.textContent]
       return [read(el), read(el.shadowRoot!), el.getBoundingClientRect().height]
     })
+    // `max` is for checkboxes, and checkboxes need their kind from the start.
+    const first = tag === 'ubc-choice' ? 'ubc-choice kind="many"' : tag
     const twice = async () => { await settle(page); await settle(page) }
     await visit(page, blank)
     await put(page, `<${tag}${written}>${inside[tag]}</${tag}>`)
     await twice()
     const asAttributes = await look()
 
-    await put(page, `<${tag}>${inside[tag]}</${tag}>`)
+    await put(page, `<${first}>${inside[tag]}</${tag}>`)
     await page.locator(tag).evaluate((el, props) => Object.assign(el, props), props)
     await twice()
     expect(await look(), 'properties').toEqual(asAttributes)
@@ -76,7 +78,7 @@ for (const [tag, values] of Object.entries(settings))
         document.body.innerHTML = html
         Object.assign(document.querySelector(tag)!, props)
       })
-    }, [tag, `<${tag}>${inside[tag]}</${tag}>`, props] as const)
+    }, [tag, `<${first}>${inside[tag]}</${tag}>`, props] as const)
     await visit(page, blank)
     await twice()
     expect(await look(), 'before the script').toEqual(asAttributes)
@@ -87,7 +89,7 @@ test.describe('"false" on a setting that is on or off', () => {
   for (const value of [0, '0'])
     test(`${JSON.stringify(value)} from a database turns each one off, and total and max keep it`, async ({ page }) => {
       await visit(page, blank)
-      await put(page, `<ubc-cards moderate></ubc-cards><ubc-table sortable filter wide>${inside['ubc-table']}</ubc-table><form><ubc-choice name="gas" required>${inside['ubc-choice']}</ubc-choice></form><ubc-chart></ubc-chart><ubc-writing name="why">${inside['ubc-writing']}</ubc-writing>`)
+      await put(page, `<ubc-cards moderate></ubc-cards><ubc-table sortable filter wide>${inside['ubc-table']}</ubc-table><form><ubc-choice name="gas" kind="many" required>${inside['ubc-choice']}</ubc-choice></form><ubc-chart></ubc-chart><ubc-writing name="why">${inside['ubc-writing']}</ubc-writing>`)
       await page.evaluate((value) => {
         const set = (tag: string, props: object) => Object.assign(document.querySelector(tag)!, props)
         set('ubc-cards', { moderate: value, items: [{ id: 1, text: 'Hello' }, { id: 2, text: 'Secret', hidden: 1 }] })
@@ -121,7 +123,7 @@ test.describe('"false" on a setting that is on or off', () => {
   test('turns off sortable, filter, wide and required, with one warning each', async ({ page }) => {
     const said = listen(page)
     await visit(page, blank)
-    await put(page, `<ubc-table sortable="false" filter="false" wide="false">${inside['ubc-table']}</ubc-table><form><ubc-choice name="gas" required="false">${inside['ubc-choice']}</ubc-choice></form>`)
+    await put(page, `<ubc-table sortable="false" filter="false" wide="false">${inside['ubc-table']}</ubc-table><form><ubc-choice name="gas" kind="many" required="false">${inside['ubc-choice']}</ubc-choice></form>`)
     await page.setViewportSize({ width: 390, height: 800 })
     await settle(page)
     await expect(page.locator('ubc-table').getByRole('button')).toHaveCount(0)

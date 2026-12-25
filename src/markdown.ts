@@ -4,7 +4,7 @@
 // can only be words, or the value of one of these: `name` of a drawing, `href`, `data-language`, `start`, and `source` and `place` of a mark.
 // Each of them has its own rule below. After any change here, a reviewer who did not write it must try to break it.
 import { anchor, beside, link, linksInstead, listedAddress, readLinks, shownAddress, siteOf, type Address, type Bare } from './address.ts'
-import { fit, Intake, ours, type Passed, type Size } from './budget.ts'
+import { fit, Intake, noSize, ours, type Passed, type Size } from './budget.ts'
 import { clean, directionOf, el, finish, isBlank, kidsOf, ownOf, push, showCode, sourceOf, tagOf, tidy, wordsOf, type Part } from './part.ts'
 import { isTaught, type Source } from './source.ts'
 import { sourceList, sourcesById } from './source-list.ts'
@@ -30,7 +30,7 @@ export type Mark = { source: string; place: number }
 export type Block = { at: number; part: Passed; size: Size }
 /** How much of a text was read before, and after the next blocks. */
 export type Progress = { marks: Mark[]; size: Size }
-export const nothingYet = (): Progress => ({ marks: [], size: { parts: 0, marks: 0, isCut: false } })
+export const nothingYet = (): Progress => ({ marks: [], size: noSize() })
 
 type Reading = { links: Address[]; heading: number; key: string | undefined; marks: Mark[]; numbers: Map<string, number>; size: Size; isSource: (id: string) => boolean }
 type Frame = { mark: string; at: number; kids: Part[]; hasLink?: boolean }

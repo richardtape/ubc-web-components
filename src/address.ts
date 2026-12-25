@@ -136,6 +136,8 @@ export function linksInstead(kids: Part[], bare: Map<Part, Bare>, open: boolean)
         // The words of a link can have spaces in them. They are one thing.
         runs.at(-1)!.words += wordsOf(part.kids)
         runs.at(-1)!.links.push(part)
+        // The run waits for so many letters after its last link.
+        runs.at(-1)!.size = 0
       } else if (part.tag === 'br' || part.tag === 'ubc-cite') runs.push({ words: '', links: [], size: 0 })
       else walk(part.kids)
     }

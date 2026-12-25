@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Choose two topics</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <script type="module" src="/ui/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="BIOL 112 review">
+    <form method="post" action="topics-sent.html">
+      <ubc-choice name="topic" kind="many" max="2" required>
+        <fieldset>
+          <legend><h1>Which topics should we review?</h1> <small>Choose one or two.</small></legend>
+          <label><input type="checkbox" name="topic" value="enzymes"> Enzymes</label>
+          <label><input type="checkbox" name="topic" value="respiration"> Cellular respiration</label>
+          <label><input type="checkbox" name="topic" value="photosynthesis"> Photosynthesis</label>
+          <label><input type="checkbox" name="topic" value="division"> Cell division</label>
+        </fieldset>
+      </ubc-choice>
+      <button>Send my topics</button>
+    </form>
+  </ubc-app>
+</body>
+</html>
