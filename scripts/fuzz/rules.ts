@@ -93,7 +93,9 @@ function isWritten(href: string, text: string) {
       return url != null && hrefOf(written, url) === href && !/^[=&?#]*[a-z\d/%]/i.test(text.slice(index + written.length, index + written.length + 9))
     }
     // 2130706433 is 127.0.0.1, `:443` goes, and a `/` can come. So a long address can be a little longer or shorter than it was written.
-    for (let more = 0; more <= 12; more++) if (fits(href.length + more) || fits(href.length - more)) return true
+    // And one letter outside of plain ones is up to twelve in the address.
+    const letters = href.replace(/(?:%[89a-f][\da-f])+/gi, (codes) => { try { return decodeURIComponent(codes) } catch { return codes } }).length
+    for (const size of new Set([href.length, letters])) for (let more = 0; more <= 12; more++) if (fits(size + more) || fits(size - more)) return true
     if (run.slice(0, 5).toLowerCase() !== href.slice(0, 5).toLowerCase() && !href.startsWith('/')) continue
     for (let length = Math.min(run.length, 400); length > 0; length--) if (fits(length)) return true
   }
