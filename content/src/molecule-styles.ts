@@ -48,12 +48,13 @@ const pair = {
   most: 'initial', // the width of the question
   column: 'calc((100% - 0.625rem) / 2 - 0.1px)', gap: '0.625rem', // the least width of an answer. Two in a row
   least: '9rem', above: '2rem', below: '2rem', before: '2.375rem', // the height, and the space above, below, and for the circle
+  clear: '0.75rem + 1.4em', // the letter, on a stage
   place: 'block', letter: 'absolute', 'letter-side': 'end', // in one answer
   picture: 'none', words: 'none', align: 'stretch', middle: '0px', // in the molecule
   circle: '0px', 'circle-end': '0px', 'circle-side': 'auto', // where it stands: in the middle
   ground: '100%', // how much there is of the background of an answer
   fill: '100%', // how much there is of the colour of a chosen one
-  ink: 'currentColor', ring: 'inline', band: 'none', // on that, a drawing has one colour, and a mark is only a ring
+  ink: 'currentColor', hollow: 'none', dashes: '6 4', // on that, a drawing has one colour, and a mark is only a ring in dashes
   text: 'start', // an answer in words
   edge: 'initial', 'chosen-edge': 'initial', radius: 'initial',
 }
@@ -64,12 +65,12 @@ const four: Answers = {
   // Four in a row when the question is 38rem wide or more, and two when it is not
   column: 'clamp((100% - 2.25rem) / 4 - 0.1px, (38rem - 100%) * 999, (100% - 0.75rem) / 2 - 0.1px)',
   least: '12rem', above: '3rem', below: '1rem', before: '0rem', middle: 'auto', circle: '0.85rem', 'circle-end': 'auto', 'circle-side': '0px',
-  ground: '0%', fill: '0%', ink: 'initial', ring: 'initial', band: 'initial', text: 'center', 'chosen-edge': '5px',
+  ground: '0%', fill: '0%', ink: 'initial', hollow: 'initial', dashes: 'initial', text: 'center', 'chosen-edge': '5px',
 }
 
 const rows: Answers = {
   ...pair, size: '1.9rem', 'size-small': '1.9rem', column: '100%', gap: '0px', least: '6.5rem', above: '1rem', below: '1rem',
-  place: 'grid', letter: 'static', 'letter-side': 'start', picture: '0 1 auto', words: '1 1 8rem', align: 'center',
+  clear: '0rem', place: 'grid', letter: 'static', 'letter-side': 'start', picture: '0 1 auto', words: '1 1 8rem', align: 'center',
   ground: '0%', edge: '0 0 1px 0', 'chosen-edge': '0 0 1px 0', radius: '0px',
 }
 
@@ -96,6 +97,8 @@ const page = 'var(--ubc-color-page, Canvas)'
 const chosen = 'var(--ubc-choice-chosen-background, var(--ubc-color-action, Highlight))'
 /** On a chosen answer the drawing has one colour, whatever its own colours are. */
 const ink = (color: string) => `var(--_ubc-mol-ink, ${color})`
+/** Where the ring of a mark has the colour of the bonds, dashes say that it is no bond. A dashed bond has short lines side by side, and these stand one behind the other. */
+const dashes = '6 4'
 const line = ink('var(--ubc-molecule-line, currentColor)')
 /** Any other element than carbon, by the name of its colour. The letter is always there, so the colour says nothing new. */
 const elements = { bad: ['O'], action: ['N'], warn: ['S', 'P'], good: ['F', 'Cl', 'Br', 'I'] }
@@ -112,11 +115,13 @@ const drawing = `
     .ubc-mol-letters text { fill: ${ink('var(--ubc-molecule-label, currentColor)')}; font-weight: ${of('weight')}; transform-box: fill-box; transform-origin: center; scale: ${of('letters')} }
     .ubc-mol-letters .ubc-mol-stereo { font-weight: 400; scale: none }
     ${Object.entries(elements).map(([color, names]) => `.ubc-mol-letters :is(${names.map((name) => `.ubc-mol-${name}`).join(', ')}) { fill: ${ink(`var(--ubc-color-${color}, currentColor)`)} }`).join('\n    ')}
-    .ubc-mol-edge, .ubc-mol-ring { stroke: ${ink(`var(--ubc-molecule-mark-edge, color-mix(in oklab, ${warn} ${of('tint')}, var(--ubc-color-control, currentColor)))`)} }
-    .ubc-mol-mark { stroke: var(--ubc-molecule-mark, color-mix(in oklab, ${tint} ${of('tint')}, ${page})) }
-    /* The band is a wide line on a wider one, so it has a ground. Where we do not know the ground, there is only the ring around it. */
-    .ubc-mol-edge, .ubc-mol-mark { display: var(--_ubc-mol-band, inline) }
-    .ubc-mol-ring { display: var(--_ubc-mol-ring, none) }
+    /* A mark is one closed line around the band, and its ground is what is in that line. So there is no second line inside a ring of atoms,
+       where it looks like bonds. Nothing shows the two wide lines, edge and mark, so molecule.ts can leave them out. */
+    .ubc-mol-edge, .ubc-mol-mark { display: none }
+    .ubc-mol-ring {
+      fill: var(--_ubc-mol-hollow, var(--ubc-molecule-mark, color-mix(in oklab, ${tint} ${of('tint')}, ${page}))); stroke-dasharray: var(--_ubc-mol-dashes, none); stroke-linecap: butt;
+      stroke: ${ink(`var(--ubc-molecule-mark-edge, color-mix(in oklab, ${warn} ${of('tint')}, var(--ubc-color-control, currentColor)))`)};
+    }
 
     /* A drawing that is too wide shrinks, until its letters are 12px high. Then it scrolls. The width of the drawing in bonds is in its own
        attribute, such as width="8.17em". Above 28 bonds it has the least size from the start. */
@@ -170,8 +175,7 @@ ${drawing}
     @media (forced-colors: active) {
       .ubc-molecule-all { outline: ${of('outline')} solid CanvasText; outline-offset: -1px }
       .ubc-mol-lines, .ubc-mol-ring { stroke: currentColor }
-      .ubc-mol-edge, .ubc-mol-mark { display: none }
-      .ubc-mol-ring { display: inline }
+      .ubc-mol-ring { fill: none; stroke-dasharray: ${dashes} }
       .ubc-mol-lines :is(polygon, circle), .ubc-mol-pic .ubc-mol-letters text { fill: currentColor }
     }
   `,
@@ -179,7 +183,7 @@ ${drawing}
   page: `
     ${each.map(({ name, look, answers }) => `[data-molecules~="${name}" i] { ${look}; ${answers} }
     ubc-molecule[look~="${name}" i], ubc-choice:has(label > ubc-molecule[look~="${name}" i]) { ${answers} }`).join('\n    ')}
-    :where(:root) { --_ubc-mol-answer-ink: ${pair.ink}; --_ubc-mol-answer-ring: ${pair.ring}; --_ubc-mol-answer-band: ${pair.band} }
+    :where(:root) { --_ubc-mol-answer-ink: ${pair.ink}; --_ubc-mol-answer-hollow: ${pair.hollow}; --_ubc-mol-answer-dashes: ${pair.dashes} }
 
     /* Before the script runs, a rule of content.css gives an element with a drawing the colour around it. This one is stronger. */
     ubc-molecule:not(:defined):has(.ubc-molecule-all > .ubc-scroll) { color: color-mix(in oklab, var(--ubc-color-text, currentColor) ${of('ground')}, currentColor) }
@@ -191,13 +195,16 @@ ${drawing}
       --_ubc-mol-in-ground: 0%; --_ubc-mol-in-back: transparent; --_ubc-mol-in-most: 100%; --_ubc-mol-in-room: 0px;
     }
     /* A main button and a chosen answer have a ground of their own. */
-    button:not(.quiet) ubc-molecule, label:has(input:checked):not(:has([data-mark], .ubc-why)) ubc-molecule { --_ubc-mol-ink: currentColor; --_ubc-mol-ring: inline; --_ubc-mol-band: none }
+    button:not(.quiet) ubc-molecule, ubc-choice label:has(input:checked):not(:has([data-mark], .ubc-why)) ubc-molecule { --_ubc-mol-ink: currentColor; --_ubc-mol-hollow: none; --_ubc-mol-dashes: ${dashes} }
     ubc-choice fieldset > ubc-molecule { --_ubc-mol-in-around: 0px 1.25rem }
 
     /* The answers of a ubc-choice. The letter is a <b> before the molecule. */
     ${choice} { max-inline-size: ${answer('most', '40rem')} }
-    ${answers} { display: grid; grid-auto-flow: dense; /* so an explanation leaves no hole beside its answer */ grid-template-columns: repeat(auto-fit, minmax(${answer('column')}, 1fr)); gap: ${answer('gap')} }
+    ${answers} { display: grid; grid-template-columns: repeat(auto-fit, minmax(${answer('column')}, 1fr)); gap: ${answer('gap')} }
     ${answers} > :not(label) { grid-column: 1 / -1 }
+    /* With an explanation, each answer has a row of its own, or nobody knows which answer it explains. */
+    ${answers}:has(> [data-explains="choice"]) { grid-template-columns: minmax(0px, 1fr) }
+    ${choice}:has([data-explains="choice"]) { max-inline-size: 40rem }
     /* In a small window, an answer that needs more width takes a row of its own. */
     @media (width < 40rem) {
       ${answers} { display: flex; flex-wrap: wrap }
@@ -228,7 +235,7 @@ ${drawing}
       color: color-mix(in oklab, var(--ubc-choice-chosen-text, var(--ubc-color-on-action)) ${answer('fill')}, var(--ubc-color-text));
     }
     ${chosenLabel}::after { border-width: ${answer('chosen-edge', `var(--ubc-choice-chosen-edge-width, ${width})`)} }
-    ${chosenLabel} > ubc-molecule { --_ubc-mol-ink: var(--_ubc-mol-answer-ink); --_ubc-mol-ring: var(--_ubc-mol-answer-ring); --_ubc-mol-band: var(--_ubc-mol-answer-band) }
+    ${chosenLabel} > ubc-molecule { --_ubc-mol-ink: var(--_ubc-mol-answer-ink); --_ubc-mol-hollow: var(--_ubc-mol-answer-hollow); --_ubc-mol-dashes: var(--_ubc-mol-answer-dashes) }
     /* Our widths are stronger than the edge that theme.css gives a chosen answer there. */
     @media (forced-colors: active) { ${label}:has(> input:checked)::after, ${chosenLabel}::after { border-width: 4px } }
 
@@ -241,7 +248,7 @@ ${drawing}
     }
     /* Answers on a stage. The words are 24px or more, and so are the letters of a drawing, when it fits. */
     ubc-stage ${choice} { max-inline-size: none; margin-block-end: 0 }
-    ubc-stage ${label} { font-size: max(24px, 0.75 * ${words}) }
+    ubc-stage ${label} { font-size: max(24px, 0.75 * ${words}); padding-block-start: max(${answer('above')}, ${answer('clear')}) }
     ubc-stage ${label} > ubc-molecule { --_ubc-mol-in-size: max(42px, 1.75 * ${words}) }
     ubc-stage > [slot] ubc-molecule, ubc-stage > ubc-molecule[slot] { --_ubc-mol-in-size: 1.25em }
     ubc-stage > ubc-molecule:not([slot]) { flex: 1 0 auto; display: flex }
