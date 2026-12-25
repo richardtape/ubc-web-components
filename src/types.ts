@@ -8,6 +8,7 @@ import type { UbcChoice } from './elements/choice.ts'
 import type { UbcCite } from './elements/cite.ts'
 import type { UbcMessage } from './elements/message.ts'
 import type { UbcProse } from './elements/prose.ts'
+import type { UbcQuestion } from './elements/question.ts'
 import type { UbcSources } from './elements/sources.ts'
 import type { UbcStage } from './elements/stage.ts'
 import type { UbcTable } from './elements/table.ts'
@@ -29,7 +30,7 @@ export type { Turn } from './turns.ts'
 export type { TableColumn, TableRow } from './elements/table.ts'
 export type { TimerTime } from './elements/timer.ts'
 export type { UploadWords } from './elements/upload.ts'
-export type { UbcApp, UbcCards, UbcChart, UbcChat, UbcChoice, UbcCite, UbcMessage, UbcProse, UbcSources, UbcStage, UbcTable, UbcTimer, UbcTurn, UbcUpload, UbcWriting }
+export type { UbcApp, UbcCards, UbcChart, UbcChat, UbcChoice, UbcCite, UbcMessage, UbcProse, UbcQuestion, UbcSources, UbcStage, UbcTable, UbcTimer, UbcTurn, UbcUpload, UbcWriting }
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -41,6 +42,7 @@ declare global {
     'ubc-cite': UbcCite
     'ubc-message': UbcMessage
     'ubc-prose': UbcProse
+    'ubc-question': UbcQuestion
     'ubc-sources': UbcSources
     'ubc-stage': UbcStage
     'ubc-table': UbcTable
