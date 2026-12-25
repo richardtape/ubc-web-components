@@ -351,8 +351,11 @@ function checkLine({ tag, kids }: Tree, inSources: boolean, plain: string, arriv
     const isPath = node.attrs.href!.startsWith('/')
     if (hasSite || !(isPath || node.attrs.dir)) continue
     const { before, after, isOpen, hasLink } = runAround(line, link)
+    // Known, Low (00b99e0): the reader counts the letters behind the first link of a run, and not behind each.
+    const first = before.indexOf(aLinkEnd)
+    const behind = after.length + (first < 0 ? 0 : before.length - first)
     // A space or a new line after the link ends the run, also when what stands behind it does not show yet.
-    if (isOpen && arriving && /\]\([^\s()]*\)\S*$/.test(plain) && after.length < 90) {
+    if (isOpen && arriving && /\]\([^\s()]*\)\S*$/.test(plain) && behind < 90) {
       if (isPath) waiting.push({ node, text })
       continue
     }
