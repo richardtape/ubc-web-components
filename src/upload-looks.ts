@@ -177,8 +177,6 @@ const placesStyles = `
     .places [part="place"] > slot { display: block; margin-block-end: 0.5rem }
     .places [part="file"] { min-block-size: 0; padding-block: 0 0.5rem; border: 0 }
     .places [part="file"] + [part="file"] { border-block-start: 1px solid var(--ubc-upload-line, var(--ubc-color-line)); padding-block-start: 0.5rem }
-    /* One file is stored, so there is no button. Its room stays, so the page does not move when the script comes or the button goes. */
-    .places .kept { padding-block-end: var(--ubc-control-height, 3rem) }
     .places .none { color: var(--ubc-color-muted) }
     @container (width >= 40rem) {
       .places [part="place"] { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); column-gap: 2rem }

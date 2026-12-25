@@ -463,6 +463,7 @@ test('without at-once, a Remove sends nothing; and a reset with at-once sends no
     await choose(page, [file('1.pdf'), file('2.pdf'), file('3.pdf')])
     if (!settings.includes('at-once')) await send(page)
     await shows(page, [['1.pdf', /^Not stored/], ['2.pdf', 'Ready'], ['3.pdf', 'Ready']])
+    await page.waitForTimeout(200) // the start of the first sending is spoken a moment later
     await page.locator('ubc-upload').evaluate((el) => { // from here on
       const said: string[] = []
       Object.assign(window, { said })

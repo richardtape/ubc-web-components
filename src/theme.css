@@ -1224,6 +1224,19 @@ An element sets these values for the elements inside it. Read them, and do not s
     ubc-upload:not(:defined) > div:has(input, ul) > label > input { grid-area: 1 / 2 / span 2; margin-block-start: 0 }
     ubc-upload:not(:defined) > div:has(input, ul) > ul { grid-column: 2 }
   }
+  /* A place for one file that has one: the script shows no button there. If the script never comes, the input is back after Remove. */
+  @media (scripting: enabled) {
+    ubc-upload:is([layout="places"], :has(> div + div)):not(:defined) > div:has(li):has(input:not([multiple], [required])) {
+      input { display: none }
+      > ul { margin-block-start: 0.5rem }
+    }
+    @container ubc-upload (width >= 40rem) {
+      ubc-upload:is([layout="places"], :has(> div + div)):not(:defined) > div:has(li):has(input:not([multiple], [required])) {
+        > label { grid-column: 1 }
+        > ul { grid-row: 1; margin-block-start: 0 }
+      }
+    }
+  }
   /* The room of a place with the script: a line has less, and "Nothing yet." is above the button. */
   ubc-upload:not(:defined) > div > ul { margin: 0; border: 0 }
   ubc-upload:not(:defined) > div li { min-block-size: calc(2lh + 0.5rem); padding-block: 0 0.5rem; border: 0 }

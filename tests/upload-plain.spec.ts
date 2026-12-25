@@ -119,9 +119,10 @@ test('the handed-in page has no input and no button', async ({ page }) => {
 
 test('without the script a place has its words beside its input when there is room, and above it on a phone', async ({ page }) => {
   await visit(page, example('places'), 1440, 900, false)
-  const words = page.locator('ubc-upload small').first()
-  const input = page.locator('ubc-upload input').first()
-  const list = page.locator('ubc-upload ul').first()
+  const place = page.locator('ubc-upload > div').nth(1) // the first one has its one file, so its input is not in sight
+  const words = place.locator('label small')
+  const input = place.locator('input')
+  const list = place.locator('ul')
   expect((await box(words)).x + (await box(words)).width).toBeLessThan((await box(input)).x)
   expect(Math.abs((await box(list)).x - (await box(input)).x)).toBeLessThan(1)
   await page.setViewportSize({ width: 390, height: 844 })
@@ -157,4 +158,13 @@ test('the room before the script is the room after it, within 2 px, also with no
         const before = await room(false)
         expect.soft(Math.abs(await room(true) - before), `${name}, ${width} px, ${isEmpty ? 'no file' : 'files'}`).toBeLessThanOrEqual(2)
       }
+})
+
+test('a place for one file that has one: its input waits for the script, and is there after Remove when the script never comes', async ({ page }) => {
+  await visit(page, example('places'), 390, 900, false)
+  const inputs = page.locator('ubc-upload input')
+  const seen = () => inputs.evaluateAll((all) => all.map((each) => each.checkVisibility()))
+  expect(await seen()).toEqual([false, true, true])
+  await page.locator('ubc-upload li').first().evaluate((li) => li.remove())
+  expect(await seen()).toEqual([true, true, true])
 })
