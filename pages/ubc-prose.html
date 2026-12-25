@@ -1,0 +1,53 @@
+<h1>ubc-prose</h1>
+<p class="lead">Long text that an AI or a person wrote in Markdown, made safe to show. HTML in the text shows as words.</p>
+<h2 id="not">When not to use it</h2>
+<ul>
+<li>Do not use it for text that you wrote yourself. Write ordinary HTML.</li>
+<li>Do not use it for short answers from many people. Use <a href="ubc-cards.html">ubc-cards</a>.</li>
+<li>Do not use another Markdown package for the words of an AI or of a person. Many of them let HTML, pictures and links through.</li>
+</ul>
+<h2 id="smallest">The server writes the text</h2>
+<p>Use this way for text that is complete. It works when the script does not load.</p>
+<ol>
+<li>On the server, write <code>import { markdownToHtml, notesToHtml } from 'ubc-web-components'</code>.</li>
+<li>Put <code>markdownToHtml(text, options)</code> inside <code>ubc-prose</code>, and nowhere else. Do not escape the HTML again.</li>
+<li>Put <code>notesToHtml(text, options)</code> inside <code>ubc-sources</code>, after <code>ubc-prose</code>. Give it the same text and the same options.</li>
+<li>Give the sites and pages that a link can go to: <code>{ links: ['/notes'] }</code>.</li>
+</ol>
+<p>Do not put <code>ubc-prose</code> inside a <code>p</code>. The browser then moves the text out of it.</p>
+<!-- live prose/smallest.html wide | The server wrote it -->
+<p>The options of <code>markdownToHtml</code> are <code>links</code>, <code>heading</code>, <code>from</code>, <code>sources</code> and <code>key</code>. The first four are the same as below. In the options, <code>links</code> is a list.</p>
+<p>The <code>key</code> makes the ids unique on the page, such as the id of a message. It has at most 64 letters, digits, <code>_</code> and <code>-</code>. Without it, a source mark is a number with no link.</p>
+<h2 id="text">A script gives the text</h2>
+<ol>
+<li>Set <code>text</code> to the Markdown.</li>
+<li>For a text that arrives in pieces, set <code>writing</code> first. Call <code>add(words)</code> for each piece. Remove <code>writing</code> at the end.</li>
+<li>Do not call <code>add</code> on a text that the server wrote. The first call removes that text. Set <code>text</code> to all of it first.</li>
+</ol>
+<!-- live prose/from-markdown.html wide | Markdown from a script -->
+<h2 id="length">Long texts</h2>
+<p>Both ways show at most 50,000 characters, about 8,000 words of English. The words of the sources count in it. There are also at most 4,000 different characters and 5,000 elements.</p>
+<p>Put a longer reading in an ordinary page. A longer text ends with “…”. Then <a href="ubc-sources.html">ubc-sources</a> says that the text is too long to show whole.</p>
+<h2 id="links">Links and pictures</h2>
+<p>A person can press a link only when its address starts with one that you list. This is because an AI can write a link that takes the words of a person to another site.</p>
+<ul>
+<li>List a site, such as <code>https://ubc.ca</code>, or a part of it, such as <code>https://ubc.ca/notes</code>. This allows that page and the pages below it.</li>
+<li>List the pages of your own app too, such as <code>/notes</code>. Do not list <code>/</code> when one of your pages does something when it opens, such as <code>/auth/logout</code>.</li>
+<li>Any other link shows as its words, and then its whole address.</li>
+<li>After a link to another site stands the name of that site, such as “Read the paper (ubc.ca)”. So a person sees where it goes. It is smaller than brackets in the text.</li>
+<li>A link whose words show another address, or have maths in them, is not a link either.</li>
+<li>Sometimes a link to a page of your own app and the words that touch it read as another address. Then it is not a link.</li>
+<li>A picture shows as its description. It is never loaded.</li>
+</ul>
+<h2 id="sources">Sources</h2>
+<p>The text can cite a source with a mark: <code>[^week3]</code>, or <code>[^week3:2]</code> for the second place in it. The mark becomes a number, such as [1].</p>
+<p>Tell the AI to write each id as letters and then a number, or as a number alone. Another id is a mark only when <code>sources</code> has it. So <code>[^a-z]</code> in an answer about programs stays as it is.</p>
+<p>Everything in <code>ubc-prose</code> is from the writer. The list of sources, with what your app checked, is in <a href="ubc-sources.html">ubc-sources</a>. Write both, or the marks lead nowhere.</p>
+<!-- live prose/sources.html wide | An answer and its sources -->
+<p>For <code>from="person"</code>, the sources are the notes of that person. They stand at the end of the text, under “Notes”, and nothing says what your app checked.</p>
+<h2 id="limits">Limits</h2>
+<ul>
+<li>A person can still write a text that stops a page for many seconds: thousands of pairs of characters that no language uses. Nothing leaks, and then the page works again. If strangers can write in your app, limit the length of a text on your server, and let a presenter remove a message.</li>
+<li>A page in XHTML is not supported. The HTML from <code>markdownToHtml</code> is for an ordinary HTML page.</li>
+<li>Do not use <code>&lt;base href&gt;</code> for another site in a page with this text. It sends the links to your own pages, and the source marks, to that site.</li>
+</ul>

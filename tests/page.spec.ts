@@ -637,6 +637,7 @@ test.describe('ubc-stage', () => {
   test('content that is too tall and too wide says both, and a part that does not scroll has no name', async ({ page }) => {
     await visit(page, longList, 1024, 768)
     await expect(page.locator('ubc-stage .scroller[aria-label]')).toHaveCount(1)
+    await adjust(page, 'pre { max-inline-size: none; white-space: pre; overflow-wrap: normal }') // without this, code goes to a new line
     await page.locator('td').first().evaluate((td) => { td.replaceChildren(Object.assign(document.createElement('pre'), { textContent: 'w'.repeat(200) })) })
     const more = page.locator('ubc-stage .content .more')
     const scroller = page.locator('ubc-stage .content .scroller')

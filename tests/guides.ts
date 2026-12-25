@@ -5,12 +5,14 @@ import { tagShape, type ElementDoc, type Entry } from '../scripts/manifest.ts'
 const ofTheWeb = `code class input label legend slot table textarea th thead fieldset disabled checked value scope location autocomplete maxlength form method required
   data-mark data-sort right partly wrong id event customElements whenDefined then detail null true false Date`.split(/\s+/)
 /** For EXTRAS.md: each element of HTML, the attributes that any element can have, and a few names of JavaScript.
+ * The third last line has the functions of our server, and what they take.
  * Other attributes are not here, such as "size", because an extra can have a setting with that name. */
 const ofHtml = `a abbr address area article aside audio b base bdi bdo blockquote body br button canvas caption cite code col colgroup data datalist dd del details
   dfn dialog div dl dt em embed fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 head header hgroup hr html i iframe img input ins kbd label legend li link
   main map mark math menu meta meter nav noscript object ol optgroup option output p picture pre progress q rp rt ruby s samp script search section select slot small
   source span strong style sub summary sup svg table tbody td template textarea tfoot th thead time title tr track u ul var video wbr
   aria-label aria-labelledby aria-describedby aria-hidden autofocus class dir hidden id inert lang role tabindex translate
+  markdownToHtml notesToHtml options key
   src srcset alt href type datetime await document querySelector addEventListener`.split(/\s+/)
 
 const wordsOf = (code: string) => code.match(/(?<![\w-])[A-Za-z][\w-]*/g) ?? []
@@ -35,8 +37,8 @@ export function notThere(section: string, element: ElementDoc, others: readonly 
   const spans = spansOf(section)
   const types = [...attributes, ...members, ...events].flatMap((entry) => wordsOf(typeOf(entry)))
   const known = new Set([...ownOf(element), ...types, ...ofTheWeb, ...others, tagName, tagName.slice(tagName.indexOf('-') + 1)])
-  // The words in quotes are values, so only the names are left.
-  const names = spans.flatMap((span) => wordsOf(span.replace(/"[^"]*"|'[^']*'/g, ''))).filter((name) => !known.has(name))
+  // The words in quotes are values, and [^week3] is a mark in a text. So only the names are left.
+  const names = spans.flatMap((span) => wordsOf(span.replace(/"[^"]*"|'[^']*'|\[\^[^\]]*\]/g, ''))).filter((name) => !known.has(name))
   const values = [...spans.join(' ').matchAll(/([\w-]+)="([^"]*)"/g)].filter(([, name, value]) => {
     if (name === 'slot') return !slots.some((slot) => slot.name === value)
     const type = typeOf(attributes.find((each) => each.name === name) ?? { name: '' })
@@ -48,6 +50,9 @@ export function notThere(section: string, element: ElementDoc, others: readonly 
 /** The most characters of one section of EXTRAS.md. An agent reads one section, with SKILL.md. */
 const most = 1000
 const write = 'Write it in pages/EXTRAS.md, then run `npm run docs`.'
+
+/** The sections at the end of EXTRAS.md that are no element: HTML that theme.css gives a look. Add the heading of a new one here. */
+export const patterns = ['Join code']
 
 /** The most characters of EXTRAS.md. */
 const mostInAll = 10_000
@@ -62,8 +67,9 @@ export function faultsOfSkill(text: string, extras: Record<string, string>): str
   ]
 }
 
-/** What is wrong with EXTRAS.md. `elements` is the whole reference, and `extras` is the list of src/extras.ts. `others` are more names that exist. */
-export function faultsOfExtras(text: string, elements: readonly ElementDoc[], extras: Record<string, string>, others: readonly string[] = []): string[] {
+/** What is wrong with EXTRAS.md. `elements` is the whole reference, and `extras` is the list of src/extras.ts. `others` are more names that exist, and
+ * `ofHtmlOnly` are the headings of the patterns. */
+export function faultsOfExtras(text: string, elements: readonly ElementDoc[], extras: Record<string, string>, others: readonly string[] = [], ofHtmlOnly: readonly string[] = []): string[] {
   const faults: string[] = []
   if (text.length > mostInAll) faults.push(`EXTRAS.md has ${text.length} characters, and ${mostInAll} is the most. Make the longest sections of pages/EXTRAS.md shorter.`)
   const sections = sectionsOf(text)
@@ -88,7 +94,13 @@ export function faultsOfExtras(text: string, elements: readonly ElementDoc[], ex
     const wrong = notThere(section, element, [...tags, ...ofHtml])
     if (wrong.length) faults.push(`EXTRAS.md, ${tag}: the element does not have ${wrong.join(', ')}. Correct the name in pages/EXTRAS.md. If it is an attribute of HTML or a name of JavaScript, add it to ofHtml in tests/guides.ts.`)
   }
-  for (const name of sections.keys()) if (!(name in extras)) faults.push(`EXTRAS.md has a section "## ${name}", and src/extras.ts has no such extra. Add the line there, or remove the section from pages/EXTRAS.md.`)
+  for (const name of ofHtmlOnly) {
+    const section = sections.get(name)
+    if (!section) faults.push(`EXTRAS.md has no section "## ${name}", and \`patterns\` in tests/guides.ts has it. ${write}`)
+    else if (section.length > most) faults.push(`EXTRAS.md, ${name}: the section has ${section.length} characters, and ${most} is the most. Move words to its page in pages/.`)
+    else if (!section.includes('```')) faults.push(`EXTRAS.md, ${name}: there is no example. ${write}`)
+  }
+  for (const name of sections.keys()) if (!(name in extras) && !ofHtmlOnly.includes(name)) faults.push(`EXTRAS.md has a section "## ${name}", and src/extras.ts has no such extra. Add the line there, or remove the section from pages/EXTRAS.md. A pattern that is only HTML goes into \`patterns\` in tests/guides.ts.`)
 
   // A name with one of our prefixes, or with the prefix of an extra, is a tag, an event or a named value.
   const prefixes = new Set(['ubc', ...Object.keys(extras).map((tag) => tag.split('-')[0]!)])
