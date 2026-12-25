@@ -560,22 +560,21 @@ test('the focus ring of each link is whole', async ({ page }) => {
     for (let i = 0; i < 4; i++) {
       await links.nth(i).focus()
       await page.keyboard.press('Shift')
-      const spare = layout === 'line' && window < 480 ? 1 : 0 // below a figure, the box of the words has space of its own
-      const ring = await links.nth(i).evaluate((el, spare) => {
+      const ring = await links.nth(i).evaluate((el) => {
         const [box, style] = [el.getBoundingClientRect(), getComputedStyle(el)]
         const out = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset)
         const notes = [...el.parentElement!.querySelectorAll('small, strong')].filter((note) => note.getBoundingClientRect().width > 1).map((note) => {
           const range = document.createRange()
           range.selectNodeContents(note)
           return range.getBoundingClientRect()
-        }).filter((note) => note.left < box.right + out && note.right > box.left - out && note.top < box.bottom + out - spare && note.bottom > box.top - out + spare)
+        }).filter((note) => note.left < box.right + out && note.right > box.left - out && note.top < box.bottom + out && note.bottom > box.top - out)
         const whole = [box.left - out >= 0, box.right + out <= innerWidth, box.top - out >= 0]
         for (let at = el.parentElement; at; at = at.parentElement) {
           const [clip, each] = [at.getBoundingClientRect(), getComputedStyle(at)]
           if (at !== document.body && at !== document.documentElement && each.overflowY !== 'visible') whole.push(clip.left <= box.left - out && clip.right >= box.right + out && clip.top <= box.top - out && clip.bottom >= box.bottom + out)
         }
         return { style: style.outlineStyle, whole: whole.every(Boolean), notes: notes.length }
-      }, spare)
+      })
       expect(ring, `${layout} at ${window}, link ${i + 1}`).toEqual({ style: 'solid', whole: true, notes: 0 })
     }
   }
@@ -718,5 +717,14 @@ test('in a band with its own colours, every word is 4.5 to 1, in light and dark'
       expect(colors.length).toBeGreaterThan(3)
       expect(colors.filter(({ color, ground }) => contrast(color, ground) < 4.5)).toEqual([])
     }
+  }
+})
+
+test('the words below a wrong field have the bad colour, and the field says them', async ({ page }) => {
+  await visit(page, 'examples/steps/problems.html')
+  for (const [name, words] of [['Your biology course', 'Write the number of a course, such as BIOL 230.'], ['Your grade in it, in percent', 'Write a number from 0 to 100.']] as const) {
+    await expect(page.getByLabel(name)).toHaveAccessibleDescription(words)
+    const bad = await page.locator('.steps strong').first().evaluate((el) => getComputedStyle(el).color)
+    expect(await page.getByText(words).evaluate((el) => getComputedStyle(el).color)).toBe(bad)
   }
 })

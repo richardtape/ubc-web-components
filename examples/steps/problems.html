@@ -28,10 +28,10 @@
         <form method="post" action="six.html">
           <label for="biology">Your biology course</label>
           <input id="biology" name="biology" required aria-invalid="true" aria-describedby="biology-problem">
-          <p id="biology-problem"><strong>Write the number of a course, such as BIOL 230.</strong></p>
+          <p id="biology-problem" class="ubc-error">Write the number of a course, such as BIOL 230.</p>
           <label for="grade">Your grade in it, in percent</label>
           <input id="grade" name="grade" value="A lot" required aria-invalid="true" aria-describedby="grade-problem">
-          <p id="grade-problem"><strong>Write a number from 0 to 100.</strong></p>
+          <p id="grade-problem" class="ubc-error">Write a number from 0 to 100.</p>
           <label>Other courses that help <input name="others" value="EOSC 210"></label>
           <button name="go" value="next">Next</button>
           <button class="quiet" name="go" value="back" formnovalidate>Back</button>

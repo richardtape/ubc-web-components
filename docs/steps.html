@@ -662,7 +662,7 @@
 <li>Write the number of problems in <code>&lt;strong&gt;</code> in that step.</li>
 <li>Write it first in the <code>&lt;title&gt;</code> too, such as “2 problems, Step 2 of 6: Your courses”.</li>
 <li>Above the form, write a <a href="ubc-message.html">ubc-message</a> with <code>kind="failed"</code>, and a link to each wrong field.</li>
-<li>Mark each wrong field with <code>aria-invalid="true"</code>. Tie its words to it with <code>aria-describedby</code>.</li>
+<li>Mark each wrong field with <code>aria-invalid="true"</code>. Write what is wrong in <code>&lt;p class="ubc-error"&gt;</code>, and tie it to the field with <code>aria-describedby</code>.</li>
 </ul>
 <section class="example">
 <h3>A step with 2 problems</h3>
@@ -702,10 +702,10 @@
         &lt;form method=&quot;post&quot; action=&quot;six.html&quot;&gt;
           &lt;label for=&quot;biology&quot;&gt;Your biology course&lt;/label&gt;
           &lt;input id=&quot;biology&quot; name=&quot;biology&quot; required aria-invalid=&quot;true&quot; aria-describedby=&quot;biology-problem&quot;&gt;
-          &lt;p id=&quot;biology-problem&quot;&gt;&lt;strong&gt;Write the number of a course, such as BIOL 230.&lt;/strong&gt;&lt;/p&gt;
+          &lt;p id=&quot;biology-problem&quot; class=&quot;ubc-error&quot;&gt;Write the number of a course, such as BIOL 230.&lt;/p&gt;
           &lt;label for=&quot;grade&quot;&gt;Your grade in it, in percent&lt;/label&gt;
           &lt;input id=&quot;grade&quot; name=&quot;grade&quot; value=&quot;A lot&quot; required aria-invalid=&quot;true&quot; aria-describedby=&quot;grade-problem&quot;&gt;
-          &lt;p id=&quot;grade-problem&quot;&gt;&lt;strong&gt;Write a number from 0 to 100.&lt;/strong&gt;&lt;/p&gt;
+          &lt;p id=&quot;grade-problem&quot; class=&quot;ubc-error&quot;&gt;Write a number from 0 to 100.&lt;/p&gt;
           &lt;label&gt;Other courses that help &lt;input name=&quot;others&quot; value=&quot;EOSC 210&quot;&gt;&lt;/label&gt;
           &lt;button name=&quot;go&quot; value=&quot;next&quot;&gt;Next&lt;/button&gt;
           &lt;button class=&quot;quiet&quot; name=&quot;go&quot; value=&quot;back&quot; formnovalidate&gt;Back&lt;/button&gt;
