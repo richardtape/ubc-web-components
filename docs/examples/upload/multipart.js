@@ -16,8 +16,10 @@ export class Refused extends Error {
  */
 export async function* readParts(request, most) {
   const [, quoted, bare] = /^multipart\/form-data\s*;.*?\bboundary=(?:"([^"]+)"|([^\s;]+))/i.exec(request.headers['content-type'] ?? '') ?? []
-  if (!quoted && !bare) throw new Refused(400, 'The files did not arrive. Try again.')
-  const mark = `\r\n--${quoted ?? bare}` // it comes before each part, and after the last one
+  const boundary = quoted ?? bare ?? ''
+  // The web allows 70 letters. A long one makes each small piece take much memory.
+  if (!boundary || boundary.length > 70) throw new Refused(400, 'The files did not arrive. Try again.')
+  const mark = `\r\n--${boundary}` // it comes before each part, and after the last one
   const arriving = request.iterator({ destroyOnReturn: false }) // the line stays open, so that the person gets the answer
   let rest = Buffer.from('\r\n') // what arrived, and is not read yet
   let count = 0

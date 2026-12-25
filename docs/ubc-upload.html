@@ -21,6 +21,7 @@
 <li><a href="times.html">Times to book</a></li>
 <li><a href="themes.html">Your own colours</a></li>
 <li><a href="accessibility.html">Accessibility</a></li>
+<li><a href="formula.html">Maths and chemical equations</a></li>
 </ul>
 </div>
 <div slot="nav">
@@ -438,6 +439,7 @@ document.querySelector('ubc-upload').words = {
   stored: 'Enregistré',
   notStored: 'Non enregistré.',
   notRemoved: 'Non retiré. Réessayez.',
+  mayStay: 'Le serveur ne répond pas. Il a peut-être ce fichier. Pour l’enlever de cette liste, choisissez encore Retirer.',
   tooLarge: 'Ce fichier est trop gros. Le maximum est de {max} Mo.',
   tooMany: 'Vous pouvez ajouter au plus {max} fichiers. Retirez-en un d’abord.',
   wrongKind: 'Cette page n’accepte pas ce type de fichier.',
@@ -450,6 +452,17 @@ document.querySelector('ubc-upload').words = {
 </section>
 
 <p>A part in <code>{ }</code> is filled in, such as <code>{percent}</code> or <code>{max}</code>. A name that does not exist gives a warning in the console.</p>
+<p>The most important ones to change:</p>
+<ul>
+<li><code>choose</code>, <code>more</code>, <code>remove</code> and <code>again</code> are the buttons.</li>
+<li><code>ready</code>, <code>sending</code>, <code>stored</code> and <code>notStored</code> say where a file is.</li>
+<li><code>tooLarge</code>, <code>wrongKind</code>, <code>empty</code>, <code>folder</code> and <code>tooMany</code> say why a file is refused.</li>
+<li><code>lost</code> and <code>server</code> say that sending failed. <code>large</code> is for the answer 413.</li>
+<li><code>notRemoved</code> is for a stored file that the server did not remove.</li>
+<li><code>mayStay</code> is for a file that may be on the server, when the server does not answer a <em>Remove</em>. It asks the person to press again.</li>
+<li><code>start</code>, <code>progress</code> and <code>allStored</code> are what a screen reader hears while files are sent.</li>
+</ul>
+<p>One of your words replaces ours for one file and for many. So write words that are right for both.</p>
 
 <h2 id="server">What your server must do</h2>
 <p>The page helps the person. It protects nothing, because anyone can send a post without it. So the server checks again.</p>
@@ -469,32 +482,40 @@ document.querySelector('ubc-upload').words = {
 <li>The same person can send the same id again, because an answer can get lost. Answer 201 again, and store nothing.</li>
 <li>Always look for the person and the id together. An id from another person must not open their file, replace it, or say that it exists.</li>
 <li>In a database, put a unique index on the person and the id. Then two tries at the same moment make one copy.</li>
+<li>The index does not protect the number of files. Lock the row of the person first, such as with <code>select … for update</code>. Then check and write in that transaction, also for <em>Remove</em> and for the larger form. We did not test this advice: the example has no database.</li>
 <li>Without the script, a file has no id. Make one.</li>
 </ul>
 <h3 id="remove">Remove</h3>
 <p>The post has the field <code>remove</code>, with the id. Answer 204 when the file is removed.</p>
 <p>Answer 204 also when the id is gone, or is a file of another person. In that case, remove nothing. So a second try works after a lost answer, and nobody learns about the files of others.</p>
+<p>Remember each id that a person removed, with the time, also when you had no such file. The file can still be on its way when the <em>Remove</em> arrives. Do not store a file whose post started before its <em>Remove</em>. Else a file comes back after the page said that it is gone.</p>
 <h3 id="checks">The checks</h3>
 <ul>
-<li><strong>The person</strong> is signed in, and is in this class. Take the person from your sign-in, and never from a field.</li>
+<li><strong>The person</strong> is signed in, and is in this class. The example does not check the class. Take the person from your sign-in, and never from a field.</li>
 <li><strong>The page</strong> is yours. A page on another site can post a form as the person. Look at the header <code>Sec-Fetch-Site</code>: it must be <code>same-origin</code>.</li>
 <li>If a browser does not send that header, <code>Origin</code> must be your own address. A secret token in a hidden field also works, and the element sends it with each file.</li>
 <li><strong>The time.</strong> The clock of the server decides if the work is still open. Use the time when the post started, because a large file can take minutes.</li>
+<li>So a post that starts just before the end can finish after it. The longest time for a post, 30 minutes in the example, is then extra time, for the words too.</li>
 <li><strong>The size</strong>, while the file arrives. Stop at the limit, and do not wait for the end. Limit the whole post too.</li>
 <li><strong>The number</strong> of files, and their total size, for each person.</li>
+<li><strong>Posts at the same time.</strong> The example has no limit for them. Allow two or three open posts for each person, and answer 429 to more. Else one person can fill the memory or the database with files that never end.</li>
 <li><strong>The kind</strong>, from the first bytes of the file. The name and the type that arrive are only words. A CSV has no such bytes, so check that it is text.</li>
+<li>The first bytes do not prove that a file is harmless. A file can start as a PDF and hold something else.</li>
 </ul>
 <h3 id="give">Store a file, and give it back</h3>
 <ul>
 <li>Make your own name for the stored file. Never use the name from the person as a path or an address.</li>
-<li>Give a file only to its person and to staff. For all others, answer 404, as for a file that does not exist.</li>
+<li>Give a file only to its person and to the staff of this class. For all others, answer 404, as for a file that does not exist.</li>
 <li>Send <code>Content-Disposition: attachment</code> and <code>X-Content-Type-Options: nosniff</code>. Else a file can run as a page of your app, with a script in it.</li>
+<li>Staff open files from other people. So never show a file inside a page, and never give it back without those two headers.</li>
 <li>Escape the name of a file in your HTML. It can hold a tag.</li>
 </ul>
 <h3 id="sign-in">When the sign-in ends</h3>
 <p>For a post from the script, answer 401 with words. Do not send it to a sign-in page.</p>
 <p>A sign-in on another site looks like a lost connection, because the browser hides that answer from the page. So the words for a lost connection also speak of the sign-in. After a person signs in again in a new tab, <em>Try again</em> works.</p>
-<p>Send the policy <code>connect-src 'self'</code>, or <code>default-src 'self'</code>. Never answer 307 or 308 with an address on another site: they send the file there.</p>
+<p>The address that takes files must never answer 307 or 308 with an address on another site. The browser then sends the file there, and the element cannot stop it.</p>
+<p>The policy of your app can stop it. Send <code>Content-Security-Policy</code> with <code>connect-src 'self'</code>. <code>default-src 'self'</code> is enough, when there is no other <code>connect-src</code>.</p>
+<p>Add <code>frame-ancestors 'self'</code> too. Else a page of another address can show your page in a frame, and trick a person into a press. If your app opens inside Canvas, name the address of Canvas there.</p>
 <h3 id="no-script">Without the script</h3>
 <ul>
 <li>All files come in one post, together with the form. So a limit for the whole post is then a limit for all files together. Say that limit in a <code>&lt;noscript&gt;</code>.</li>
@@ -505,7 +526,11 @@ document.querySelector('ubc-upload').words = {
 <h3 id="example">A server to copy</h3>
 <p>This one needs only Node. <code>files.js</code> has the rules, <code>multipart.js</code> reads the post, and <code>server.js</code> starts it.</p>
 <p>Your framework can have a parser of its own for a post with files. Use that in place of <code>multipart.js</code>, and give it the same limits. Make sure that it gives you each file while it arrives.</p>
-<p>It keeps the files in memory, so change that first. Write each piece to your database as it arrives, and remove the pieces when the post fails.</p>
+<p>Change two things before you use it:</p>
+<ul>
+<li><strong>The sign-in.</strong> The example believes any name in a cookie. Put your own sign-in there, and check the class.</li>
+<li><strong>The memory.</strong> Write each piece to your database as it arrives, and remove the pieces when the post fails. If the server stops in the middle, pieces stay. So <code>clear</code> must remove those too.</li>
+</ul>
 <p>Node ends each request after five minutes. That is too short for a large file from a slow phone, so <code>server.js</code> gives more. Look at the same limit in your proxy.</p>
 <p>It takes PDF and photos. For another kind, add its first bytes to <code>kinds</code>.</p>
 <figure class="code">
@@ -518,6 +543,9 @@ import { Refused, readParts, textOf } from './multipart.js'
 const MB = 1024 * 1024
 /** `file` is the `max-mb` of the page, and `count` its `max-files`. With `max-files=&quot;1&quot;`, write 2 for `count`: the new file comes before the old one goes. */
 const most = { file: 9 * MB, post: 10 * MB, count: 5, person: 40 * MB }
+
+const tooMany = `You can add at most ${most.count} files. Remove one first.`
+const isId = /^[\w-]{8,64}$/
 
 /** What the first bytes say. The name and the type that a browser sends are only words, and anyone can write them. */
 const kinds = [
@@ -561,7 +589,7 @@ function kindOf(pieces) {
 
 /** Whether the post comes from a page of this app. Without this check, a page on another site can post as the person. */
 function isFromHere({ 'sec-fetch-site': site, origin, host }) {
-  return site ? site === 'same-origin' : origin?.replace(/^https?:\/\//, '') === host // behind a proxy, compare with the address of your app
+  return site ? site === 'same-origin' : !!origin &amp;&amp; origin.replace(/^https?:\/\//, '') === host // behind a proxy, compare with the address of your app
 }
 
 /** Reads what still arrives, because a browser reads the answer only after it has sent everything. False: that was too much. */
@@ -574,35 +602,42 @@ async function drain(request) {
 /** `closes` is an instant. `isStaff(person)` says who can open the files of everyone. */
 export function makeFiles({ closes, now = () =&gt; new Date(), isStaff = () =&gt; false }) {
   const stored = new Map() // our own name → { key, id, person, name, type, end, size, bytes, at, isTaken }
-  const work = new Map() // person → { words, isHandedIn }
+  const work = new Map() // person → { words, isHandedIn, removed }. `removed` has the time of each Remove, by the id of the file.
 
   const filesOf = (person) =&gt; [...stored.values()].filter((file) =&gt; file.person === person)
-  const workOf = (person) =&gt; work.get(person) ?? work.set(person, { words: '', isHandedIn: false }).get(person)
+  const workOf = (person) =&gt; work.get(person) ?? work.set(person, { words: '', isHandedIn: false, removed: new Map() }).get(person)
 
-  /** Reads the whole post, then checks and stores in one step. A post that fails stores nothing. */
+  /** Reads the whole post, then checks and stores in one step. A post that fails stores no file. */
   async function take(request, person, isForm) {
     const started = now()
     const mine = workOf(person)
     const ids = []
     const files = []
-    let remove
+    let remove, words
     for await (const { name, filename, data } of readParts(request, most.post)) {
+      if (ids.length + files.length &gt; most.count) throw new Refused(422, tooMany)
       if (filename) {
         // The id comes before its file. Without the script there is none, and all files come in one post.
-        const id = ids.pop() ?? randomUUID()
-        if (!/^[\w-]{8,64}$/.test(id)) throw new Refused(400, 'This file has no right id. Load the page again.')
+        // In the larger form, an id is that of a file that is stored, and never the name of a new one.
+        const id = (isForm ? undefined : ids.pop()) ?? randomUUID()
+        if (!isId.test(id)) throw new Refused(400, 'This file has no right id. Load the page again.')
         files.push({ id, ...(await readFile({ filename, data })) })
       } else {
         const value = await textOf(data)
         if (name === 'upload-id') ids.push(value)
         if (name === 'remove') remove = value
-        // A Remove without the script brings the words of the form too. Keep them, or the person loses them.
-        if (name === 'answer' &amp;&amp; !mine.isHandedIn) mine.words = value.replace(/\r\n/g, '\n').slice(0, 800)
+        if (name === 'answer') {
+          words = value.replace(/\r\n/g, '\n').slice(0, 800)
+          // A Remove without the script, or a post that is refused, brings the words too. Keep them as a draft, or the person loses them.
+          if (!mine.isHandedIn &amp;&amp; started &lt; closes) mine.words = words
+        }
       }
     }
 
     // There is no `await` from here on, so no other request can come between a check and its write.
-    // In a database, use a unique index on the person and the id, and count the files in the same transaction.
+    // In a database, start a transaction and lock the row of the person first (`select … for update`). Then check and write in it.
+    // Without the lock, two posts can both count 4 files, and both store. Also put a unique index on the person and the id.
+    // We did not test this advice with a database.
     const had = filesOf(person) // only the files of this person: an id of another person finds nothing
     const has = (id) =&gt; filesOf(person).some((file) =&gt; file.id === id)
     const why = mine.isHandedIn ? 'You already handed in this work.' : started &gt;= closes ? 'Week 3 is closed. Ask Dr. Lee.' : ''
@@ -611,26 +646,31 @@ export function makeFiles({ closes, now = () =&gt; new Date(), isStaff = () =&gt
       const file = had.find(({ id }) =&gt; id === remove)
       if (file &amp;&amp; why) throw new Refused(403, why)
       if (file) stored.delete(file.key)
+      if (isId.test(remove)) mine.removed.set(remove, now())
       return 204 // also when it is gone or not theirs, so a second try works, and it tells nothing
     }
 
-    const fresh = files.filter(({ id }) =&gt; !has(id)) // an id that is here is a second try: store nothing
+    // An id that is here is a second try: store nothing. An id twice in one post is one file.
+    const fresh = files.filter(({ id }, at) =&gt; !has(id) &amp;&amp; files.findIndex((file) =&gt; file.id === id) === at)
+    // The person removed it while it arrived. The page says that it is gone, so it must not come back.
+    if (fresh.some(({ id }) =&gt; mine.removed.get(id) &gt;= started)) throw new Refused(409, 'You removed this file.')
     if (fresh.length &amp;&amp; why) throw new Refused(403, why)
-    if (had.length + fresh.length &gt; most.count) throw new Refused(422, `You can add at most ${most.count} files. Remove one first.`)
+    if (had.length + fresh.length &gt; most.count) throw new Refused(422, tooMany)
     if ([...had, ...fresh].reduce((sum, { size }) =&gt; sum + size, 0) &gt; most.person) throw new Refused(422, `Your files can have at most ${most.person / MB} MB together. Remove one first.`)
-    if (!isForm &amp;&amp; !files.length) throw new Refused(422, 'Choose a file first.')
+    if (isForm) {
+      if (mine.isHandedIn) return 303 // the same post twice is not an error
+      if (why) throw new Refused(403, why)
+      if (!ids.every(has)) throw new Refused(422, 'One of your files is not here now. Look at your files, then send again.')
+    } else if (!files.length) throw new Refused(422, 'Choose a file first.')
     for (const file of fresh) {
       const key = randomUUID() // our own name: the name from the person is never an address or a path
       stored.set(key, { ...file, key, person, at: started, isTaken: false })
     }
     if (!isForm) return 201
 
-    // The larger form. The same post twice is not an error.
-    if (mine.isHandedIn) return 303
-    if (why) throw new Refused(403, why)
-    if (!ids.every(has)) throw new Refused(422, 'One of your files is not here now. Look at your files, then send again.')
-    // Without the script the form has no ids. Then it takes all the files that the page showed.
-    for (const file of filesOf(person)) file.isTaken = !ids.length || ids.includes(file.id)
+    // The larger form takes the files that it names, and those that came with it. Without the script it names none, and takes all.
+    for (const file of filesOf(person)) file.isTaken = !ids.length || ids.includes(file.id) || fresh.some(({ id }) =&gt; id === file.id)
+    mine.words = words ?? mine.words
     mine.isHandedIn = true
     return 303
   }
@@ -651,7 +691,7 @@ ${files.filter(({ isTaken }) =&gt; isTaken).map(({ key, name, size }) =&gt; `&lt
 ${escape(words)}&lt;/textarea&gt;
 &lt;/ubc-writing&gt;
 &lt;ubc-upload to=&quot;/files&quot; layout=&quot;line&quot; max-files=&quot;${most.count}&quot; max-mb=&quot;${most.file / MB}&quot;&gt;
-  &lt;label&gt;Your files &lt;small&gt;PDF or photos, up to ${most.count}, each at most ${most.file / MB} MB. Only you and the staff can open them.&lt;/small&gt;
+  &lt;label&gt;Your files &lt;small&gt;PDF or photos, up to ${most.count}, each at most ${most.file / MB} MB. Only you and the staff can open them. A file that you do not hand in is removed after one day.&lt;/small&gt;
     &lt;input type=&quot;file&quot; name=&quot;photo&quot; accept=&quot;.pdf,image/*&quot; multiple&gt;&lt;/label&gt;
   &lt;noscript&gt;&lt;p&gt;Send at most ${most.post / MB} MB at one time.&lt;/p&gt;&lt;/noscript&gt;
   &lt;ul&gt;
@@ -670,7 +710,7 @@ ${files.map(({ id, name, size }) =&gt; `&lt;li data-file=&quot;${id}&quot;&gt;${
     try {
       // Never answer the script with a sign-in page. It cannot show one.
       if (!person) throw new Refused(401, 'You are signed out. Sign in again in a new tab. Then try again.')
-      const { pathname } = new URL(request.url, 'http://localhost')
+      const [pathname] = request.url.split('?')
 
       if (request.method === 'POST' &amp;&amp; ['/files', '/answer'].includes(pathname)) {
         if (!isFromHere(request.headers)) throw new Refused(403, 'This did not come from our page. Load the page again.')
@@ -697,8 +737,9 @@ ${files.map(({ id, name, size }) =&gt; `&lt;li data-file=&quot;${id}&quot;&gt;${
 
   return {
     answer,
-    /** Removes the files that came before this time, and that no form took. */
+    /** Removes the files that came before this time, and that no form took. It also forgets each Remove from before it. */
     clear(time) {
+      for (const { removed } of work.values()) for (const [id, at] of removed) if (at &lt; time) removed.delete(id)
       for (const { key, at, isTaken } of stored.values()) if (!isTaken &amp;&amp; at &lt; time) stored.delete(key)
     },
   }
@@ -737,8 +778,10 @@ export class Refused extends Error {
  */
 export async function* readParts(request, most) {
   const [, quoted, bare] = /^multipart\/form-data\s*;.*?\bboundary=(?:&quot;([^&quot;]+)&quot;|([^\s;]+))/i.exec(request.headers['content-type'] ?? '') ?? []
-  if (!quoted &amp;&amp; !bare) throw new Refused(400, 'The files did not arrive. Try again.')
-  const mark = `\r\n--${quoted ?? bare}` // it comes before each part, and after the last one
+  const boundary = quoted ?? bare ?? ''
+  // The web allows 70 letters. A long one makes each small piece take much memory.
+  if (!boundary || boundary.length &gt; 70) throw new Refused(400, 'The files did not arrive. Try again.')
+  const mark = `\r\n--${boundary}` // it comes before each part, and after the last one
   const arriving = request.iterator({ destroyOnReturn: false }) // the line stays open, so that the person gets the answer
   let rest = Buffer.from('\r\n') // what arrived, and is not read yet
   let count = 0
@@ -809,11 +852,12 @@ const ui = new Map(readdirSync(assetsDir).filter((name) =&gt; extname(name) in k
 
 const server = createServer((request, response) =&gt; {
   // The browser loads files from this app only, runs no script that is written in the HTML, and sends to this app only.
-  response.setHeader('content-security-policy', &quot;default-src 'self'; form-action 'self'&quot;)
+  // No page of another address can show this one in a frame. If your app opens inside Canvas, add its address to frame-ancestors.
+  response.setHeader('content-security-policy', &quot;default-src 'self'; form-action 'self'; frame-ancestors 'self'; base-uri 'none'&quot;)
   const path = request.url.split('?')[0]
   if (ui.has(path)) return response.writeHead(200, { 'content-type': `${kinds[extname(path)]}; charset=utf-8` }).end(ui.get(path))
 
-  // Put the sign-in of your app here. This stand-in gives each browser a random name, and proves nothing.
+  // Put the sign-in of your app here, and check that the person is in this class. This stand-in believes any name, and proves nothing.
   // Only a page makes a new person. A post with no person is refused, so no file goes to the wrong one.
   let person = /(?:^|; )person=([\w-]+)/.exec(request.headers.cookie ?? '')?.[1]
   if (!person &amp;&amp; request.method === 'GET') {
@@ -827,7 +871,7 @@ const server = createServer((request, response) =&gt; {
 server.requestTimeout = 30 * 60_000
 server.setTimeout(2 * 60_000)
 
-// Files can arrive from a person who never presses the last button. Remove them after a day.
+// Files can arrive from a person who never presses the last button. Remove them after a day, as the page says.
 setInterval(() =&gt; files.clear(new Date(Date.now() - day)), 60 * 60_000).unref()
 
 server.listen(process.env.PORT ?? 3000, () =&gt; console.log(`http://localhost:${server.address().port}/week-3`))</code></pre>
@@ -850,6 +894,7 @@ server.listen(process.env.PORT ?? 3000, () =&gt; console.log(`http://localhost:$
 <li><strong>The answer gets lost.</strong> The next try has the same <code>upload-id</code>, so there is one copy.</li>
 <li><strong>One file fails.</strong> The files that are stored stay stored, and do not go again. The page does not go to <code>next</code>, and the form does not go.</li>
 <li><strong>The person leaves</strong> while a file is on its way. The browser asks first.</li>
+<li><strong>The server does not answer a <em>Remove</em>.</strong> For a file that may be stored, the page says so. A second press takes it off the list. The server can still have it, so your server must clear files that no form took.</li>
 <li><strong>The person closes the page.</strong> The files that are not stored are gone from the page. The stored ones are in your list the next time.</li>
 </ul>
 
@@ -926,7 +971,7 @@ server.listen(process.env.PORT ?? 3000, () =&gt; console.log(`http://localhost:$
 
 <h3 id="base-values">Base values that it uses</h3>
 <p>Each one changes the whole page. <a href="look.html#base">The look</a> tells what they set.</p>
-<p><code>--ubc-color-good</code>, <code>--ubc-color-bad</code>, <code>--ubc-text-s</code>, <code>--ubc-text-m</code>, <code>--ubc-space-3</code>, <code>--ubc-space-4</code>, <code>--ubc-space-5</code>, <code>--ubc-color-page</code>, <code>--ubc-color-text</code>, <code>--ubc-color-muted</code>, <code>--ubc-color-line</code>, <code>--ubc-color-control</code>, <code>--ubc-color-action</code>, <code>--ubc-color-focus</code></p>
+<p><code>--ubc-color-good</code>, <code>--ubc-color-bad</code>, <code>--ubc-text-s</code>, <code>--ubc-text-m</code>, <code>--ubc-space-3</code>, <code>--ubc-space-4</code>, <code>--ubc-space-5</code>, <code>--ubc-radius</code>, <code>--ubc-color-page</code>, <code>--ubc-color-text</code>, <code>--ubc-color-muted</code>, <code>--ubc-color-line</code>, <code>--ubc-color-control</code>, <code>--ubc-color-action</code>, <code>--ubc-color-focus</code></p>
 
 <h3 id="parts">Parts</h3>
 <p>Use a part only when no named value does what you need. Write <code>ubc-upload::part(place)</code> in your stylesheet.</p>

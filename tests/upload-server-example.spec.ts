@@ -50,8 +50,19 @@ async function start() {
   /** The ids of the files in the page of a person. */
   const held = async (person: string) => [...(await page(person)).matchAll(/data-file="([^"]*)"/g)].map((match) => match[1])
   const add = (person: string, name: string, bytes = pdf(), file = 'report.pdf') => post(person, [['upload-id', name], ['photo', bytes, file]])
+  /** A post that stops before its last bytes. `finish` sends them, and gives the status. */
+  async function slowly(person: string, fields: Field[], path = '/files') {
+    const whole = new Response(formOf(fields))
+    const type = whole.headers.get('content-type')!
+    const body = Buffer.from(await whole.arrayBuffer())
+    const request = ask(url + path, { method: 'POST', headers: headers(person, { accept: 'application/json', 'content-type': type, 'content-length': body.length }) })
+    const status = new Promise<number>((done, fail) => { request.on('error', fail).on('response', (response) => { response.resume(); done(response.statusCode!) }) })
+    request.write(body.subarray(0, -20))
+    await new Promise((done) => setTimeout(done, 100))
+    return { finish: () => { request.end(body.subarray(-20)); return status } }
+  }
   const close = () => new Promise<void>((done) => { server.close(() => done()); server.closeAllConnections() })
-  return { files, url, port, headers, post, plain, page, held, add, close, at: (now: Date) => { time = now } }
+  return { files, url, port, headers, post, plain, page, held, add, slowly, close, at: (now: Date) => { time = now } }
 }
 type Server = Awaited<ReturnType<typeof start>>
 const withServer = (run: (server: Server) => Promise<void>) => async () => {
@@ -261,6 +272,90 @@ test('the parser finds each part, however the bytes are cut', async () => {
   }
 })
 
+test('a boundary that is longer than the web allows is refused, so small pieces cannot fill the memory', async () => {
+  const read = async (length: number) => {
+    const boundary = 'b'.repeat(length)
+    const body = Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="a"\r\n\r\none\r\n--${boundary}--\r\n`)
+    const names: string[] = []
+    for await (const { name, data } of readParts({ headers: { 'content-type': `multipart/form-data; boundary=${boundary}` }, iterator: async function* () { yield body } }, 10_000)) {
+      for await (const _ of data);
+      names.push(name)
+    }
+    return names
+  }
+  expect(await read(70)).toEqual(['a'])
+  await expect(read(71)).rejects.toMatchObject({ status: 400 })
+})
+
+test('after the end, no post changes the written answer', withServer(async (server) => {
+  await server.post('ada', [['answer', 'In time'], ['remove', id('x')]])
+  const page = await server.page('ada')
+  expect(page).toContain('In time')
+  server.at(after)
+  expect((await server.post('ada', [['answer', 'Too late']], '/answer')).status).toBe(403)
+  expect((await server.post('ada', [['answer', 'Too late'], ['remove', id('x')]])).status).toBe(204)
+  expect(await server.page('ada')).toBe(page)
+}))
+
+test('what is handed in has its own words, also when another tab posts in the middle', withServer(async (server) => {
+  const last = await server.slowly('ada', [['answer', 'Final words'], ['photo', pdf(), 'a.pdf']], '/answer')
+  await server.post('ada', [['answer', 'Old words'], ['remove', id('x')]])
+  expect(await last.finish()).toBe(303)
+  expect(await server.page('ada')).toContain('<p>Final words</p>')
+}))
+
+test('a file that the person removed does not come back with a post that began before', withServer(async (server) => {
+  const first = await server.slowly('ada', [['upload-id', id('a')], ['photo', pdf(), 'a.pdf']])
+  expect((await server.post('ada', [['remove', id('a')]])).status).toBe(204)
+  expect(await first.finish()).toBe(409)
+  await server.add('ada', id('b'))
+  const again = await server.slowly('ada', [['upload-id', id('b')], ['photo', pdf(), 'b.pdf']])
+  expect((await server.post('ada', [['remove', id('b')]])).status).toBe(204)
+  expect(await again.finish()).toBe(409)
+  expect(await server.held('ada')).toEqual([])
+  // The Remove of another person stops nothing.
+  const own = await server.slowly('ada', [['upload-id', id('c')], ['photo', pdf(), 'c.pdf']])
+  await server.post('bo', [['remove', id('c')]])
+  expect(await own.finish()).toBe(201)
+  // `clear` forgets an old Remove, so the list of them does not grow for ever.
+  const late = await server.slowly('ada', [['upload-id', id('d')], ['photo', pdf(), 'd.pdf']])
+  await server.post('ada', [['remove', id('d')]])
+  server.files.clear(after)
+  expect(await late.finish()).toBe(201)
+}))
+
+test('a post with very many ids ends at the limit', withServer(async (server) => {
+  expect(await server.post('ada', Array.from({ length: 100 }, (_, n): Field => ['upload-id', `${n}`.padStart(32, '0')]), '/answer')).toMatchObject({ status: 422, error: 'You can add at most 5 files. Remove one first.' })
+}))
+
+test('one id on two files of one post is one file', withServer(async (server) => {
+  const file: Field[] = [['upload-id', id('a')], ['photo', pdf(), 'a.pdf']]
+  expect((await server.post('ada', [...file, ...file])).status).toBe(201)
+  expect(await server.held('ada')).toEqual([id('a')])
+}))
+
+test('in the larger form an id is never the name of a new file, and a refused form stores nothing', withServer(async (server) => {
+  await server.add('ada', id('a'), pdf(), 'old.pdf')
+  expect((await server.post('ada', [['upload-id', id('b')], ['photo', png, 'new.png']], '/answer')).status).toBe(422)
+  expect(await server.held('ada')).toEqual([id('a')])
+  expect((await server.post('ada', [['upload-id', id('a')], ['photo', png, 'new.png']], '/answer')).status).toBe(303)
+  for (const name of ['old.pdf', 'new.png']) expect(await server.page('ada')).toContain(name)
+}))
+
+test('a post with no Host, Origin or Sec-Fetch-Site is refused, and a strange address is 404', withServer(async (server) => {
+  const said = (words: string) => new Promise<string>((done) => {
+    let text = ''
+    connect(server.port, '127.0.0.1').on('data', (part) => { text += part }).on('close', () => done(text)).end(words)
+  })
+  const body = `--b\r\nContent-Disposition: form-data; name="remove"\r\n\r\n${id('a')}\r\n--b--\r\n`
+  expect(await said(`POST /files HTTP/1.0\r\nCookie: person=ada\r\nAccept: application/json\r\nContent-Type: multipart/form-data; boundary=b\r\nContent-Length: ${body.length}\r\n\r\n${body}`)).toMatch(/^HTTP\/1.1 403 /)
+  for (const address of ['//', 'http://[']) expect(await said(`GET ${address} HTTP/1.1\r\nHost: x\r\nCookie: person=ada\r\nConnection: close\r\n\r\n`), address).toMatch(/^HTTP\/1.1 404 /)
+}))
+
+test('the page says when files go that nobody handed in', withServer(async (server) => {
+  expect(await server.page('ada')).toContain('A file that you do not hand in is removed after one day.')
+}))
+
 test('server.js runs with Node alone: the page, the files of the elements, and a stored file', async () => {
   const server = spawn(process.execPath, ['examples/upload/server.js'], { env: { ...process.env, PORT: '0' }, stdio: ['ignore', 'pipe', 'inherit'] })
   try {
@@ -270,7 +365,7 @@ test('server.js runs with Node alone: the page, the files of the elements, and a
     })
     const site = new URL(url).origin
     const page = await fetch(url)
-    expect(page.headers.get('content-security-policy')).toContain("default-src 'self'")
+    expect(page.headers.get('content-security-policy')).toBe("default-src 'self'; form-action 'self'; frame-ancestors 'self'; base-uri 'none'")
     expect(await page.text()).toContain('<ubc-upload')
     const cookie = page.headers.get('set-cookie')!
     expect(cookie).toMatch(/HttpOnly/i)

@@ -7,6 +7,9 @@ const MB = 1024 * 1024
 /** `file` is the `max-mb` of the page, and `count` its `max-files`. With `max-files="1"`, write 2 for `count`: the new file comes before the old one goes. */
 const most = { file: 9 * MB, post: 10 * MB, count: 5, person: 40 * MB }
 
+const tooMany = `You can add at most ${most.count} files. Remove one first.`
+const isId = /^[\w-]{8,64}$/
+
 /** What the first bytes say. The name and the type that a browser sends are only words, and anyone can write them. */
 const kinds = [
   { type: 'application/pdf', ends: ['pdf'], is: (bytes) => bytes.toString('latin1', 0, 5) === '%PDF-' },
@@ -49,7 +52,7 @@ function kindOf(pieces) {
 
 /** Whether the post comes from a page of this app. Without this check, a page on another site can post as the person. */
 function isFromHere({ 'sec-fetch-site': site, origin, host }) {
-  return site ? site === 'same-origin' : origin?.replace(/^https?:\/\//, '') === host // behind a proxy, compare with the address of your app
+  return site ? site === 'same-origin' : !!origin && origin.replace(/^https?:\/\//, '') === host // behind a proxy, compare with the address of your app
 }
 
 /** Reads what still arrives, because a browser reads the answer only after it has sent everything. False: that was too much. */
@@ -62,35 +65,42 @@ async function drain(request) {
 /** `closes` is an instant. `isStaff(person)` says who can open the files of everyone. */
 export function makeFiles({ closes, now = () => new Date(), isStaff = () => false }) {
   const stored = new Map() // our own name → { key, id, person, name, type, end, size, bytes, at, isTaken }
-  const work = new Map() // person → { words, isHandedIn }
+  const work = new Map() // person → { words, isHandedIn, removed }. `removed` has the time of each Remove, by the id of the file.
 
   const filesOf = (person) => [...stored.values()].filter((file) => file.person === person)
-  const workOf = (person) => work.get(person) ?? work.set(person, { words: '', isHandedIn: false }).get(person)
+  const workOf = (person) => work.get(person) ?? work.set(person, { words: '', isHandedIn: false, removed: new Map() }).get(person)
 
-  /** Reads the whole post, then checks and stores in one step. A post that fails stores nothing. */
+  /** Reads the whole post, then checks and stores in one step. A post that fails stores no file. */
   async function take(request, person, isForm) {
     const started = now()
     const mine = workOf(person)
     const ids = []
     const files = []
-    let remove
+    let remove, words
     for await (const { name, filename, data } of readParts(request, most.post)) {
+      if (ids.length + files.length > most.count) throw new Refused(422, tooMany)
       if (filename) {
         // The id comes before its file. Without the script there is none, and all files come in one post.
-        const id = ids.pop() ?? randomUUID()
-        if (!/^[\w-]{8,64}$/.test(id)) throw new Refused(400, 'This file has no right id. Load the page again.')
+        // In the larger form, an id is that of a file that is stored, and never the name of a new one.
+        const id = (isForm ? undefined : ids.pop()) ?? randomUUID()
+        if (!isId.test(id)) throw new Refused(400, 'This file has no right id. Load the page again.')
         files.push({ id, ...(await readFile({ filename, data })) })
       } else {
         const value = await textOf(data)
         if (name === 'upload-id') ids.push(value)
         if (name === 'remove') remove = value
-        // A Remove without the script brings the words of the form too. Keep them, or the person loses them.
-        if (name === 'answer' && !mine.isHandedIn) mine.words = value.replace(/\r\n/g, '\n').slice(0, 800)
+        if (name === 'answer') {
+          words = value.replace(/\r\n/g, '\n').slice(0, 800)
+          // A Remove without the script, or a post that is refused, brings the words too. Keep them as a draft, or the person loses them.
+          if (!mine.isHandedIn && started < closes) mine.words = words
+        }
       }
     }
 
     // There is no `await` from here on, so no other request can come between a check and its write.
-    // In a database, use a unique index on the person and the id, and count the files in the same transaction.
+    // In a database, start a transaction and lock the row of the person first (`select … for update`). Then check and write in it.
+    // Without the lock, two posts can both count 4 files, and both store. Also put a unique index on the person and the id.
+    // We did not test this advice with a database.
     const had = filesOf(person) // only the files of this person: an id of another person finds nothing
     const has = (id) => filesOf(person).some((file) => file.id === id)
     const why = mine.isHandedIn ? 'You already handed in this work.' : started >= closes ? 'Week 3 is closed. Ask Dr. Lee.' : ''
@@ -99,26 +109,31 @@ export function makeFiles({ closes, now = () => new Date(), isStaff = () => fals
       const file = had.find(({ id }) => id === remove)
       if (file && why) throw new Refused(403, why)
       if (file) stored.delete(file.key)
+      if (isId.test(remove)) mine.removed.set(remove, now())
       return 204 // also when it is gone or not theirs, so a second try works, and it tells nothing
     }
 
-    const fresh = files.filter(({ id }) => !has(id)) // an id that is here is a second try: store nothing
+    // An id that is here is a second try: store nothing. An id twice in one post is one file.
+    const fresh = files.filter(({ id }, at) => !has(id) && files.findIndex((file) => file.id === id) === at)
+    // The person removed it while it arrived. The page says that it is gone, so it must not come back.
+    if (fresh.some(({ id }) => mine.removed.get(id) >= started)) throw new Refused(409, 'You removed this file.')
     if (fresh.length && why) throw new Refused(403, why)
-    if (had.length + fresh.length > most.count) throw new Refused(422, `You can add at most ${most.count} files. Remove one first.`)
+    if (had.length + fresh.length > most.count) throw new Refused(422, tooMany)
     if ([...had, ...fresh].reduce((sum, { size }) => sum + size, 0) > most.person) throw new Refused(422, `Your files can have at most ${most.person / MB} MB together. Remove one first.`)
-    if (!isForm && !files.length) throw new Refused(422, 'Choose a file first.')
+    if (isForm) {
+      if (mine.isHandedIn) return 303 // the same post twice is not an error
+      if (why) throw new Refused(403, why)
+      if (!ids.every(has)) throw new Refused(422, 'One of your files is not here now. Look at your files, then send again.')
+    } else if (!files.length) throw new Refused(422, 'Choose a file first.')
     for (const file of fresh) {
       const key = randomUUID() // our own name: the name from the person is never an address or a path
       stored.set(key, { ...file, key, person, at: started, isTaken: false })
     }
     if (!isForm) return 201
 
-    // The larger form. The same post twice is not an error.
-    if (mine.isHandedIn) return 303
-    if (why) throw new Refused(403, why)
-    if (!ids.every(has)) throw new Refused(422, 'One of your files is not here now. Look at your files, then send again.')
-    // Without the script the form has no ids. Then it takes all the files that the page showed.
-    for (const file of filesOf(person)) file.isTaken = !ids.length || ids.includes(file.id)
+    // The larger form takes the files that it names, and those that came with it. Without the script it names none, and takes all.
+    for (const file of filesOf(person)) file.isTaken = !ids.length || ids.includes(file.id) || fresh.some(({ id }) => id === file.id)
+    mine.words = words ?? mine.words
     mine.isHandedIn = true
     return 303
   }
@@ -139,7 +154,7 @@ ${files.filter(({ isTaken }) => isTaken).map(({ key, name, size }) => `<li><a hr
 ${escape(words)}</textarea>
 </ubc-writing>
 <ubc-upload to="/files" layout="line" max-files="${most.count}" max-mb="${most.file / MB}">
-  <label>Your files <small>PDF or photos, up to ${most.count}, each at most ${most.file / MB} MB. Only you and the staff can open them.</small>
+  <label>Your files <small>PDF or photos, up to ${most.count}, each at most ${most.file / MB} MB. Only you and the staff can open them. A file that you do not hand in is removed after one day.</small>
     <input type="file" name="photo" accept=".pdf,image/*" multiple></label>
   <noscript><p>Send at most ${most.post / MB} MB at one time.</p></noscript>
   <ul>
@@ -158,7 +173,7 @@ ${files.map(({ id, name, size }) => `<li data-file="${id}">${escape(name)} <smal
     try {
       // Never answer the script with a sign-in page. It cannot show one.
       if (!person) throw new Refused(401, 'You are signed out. Sign in again in a new tab. Then try again.')
-      const { pathname } = new URL(request.url, 'http://localhost')
+      const [pathname] = request.url.split('?')
 
       if (request.method === 'POST' && ['/files', '/answer'].includes(pathname)) {
         if (!isFromHere(request.headers)) throw new Refused(403, 'This did not come from our page. Load the page again.')
@@ -185,8 +200,9 @@ ${files.map(({ id, name, size }) => `<li data-file="${id}">${escape(name)} <smal
 
   return {
     answer,
-    /** Removes the files that came before this time, and that no form took. */
+    /** Removes the files that came before this time, and that no form took. It also forgets each Remove from before it. */
     clear(time) {
+      for (const { removed } of work.values()) for (const [id, at] of removed) if (at < time) removed.delete(id)
       for (const { key, at, isTaken } of stored.values()) if (!isTaken && at < time) stored.delete(key)
     },
   }
