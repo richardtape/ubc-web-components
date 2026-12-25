@@ -585,7 +585,8 @@ export function check(parts: (Tree | string)[], { text, options, key: ours, arri
       } else if (small) {
         const address = wordsIn(small).slice(1, -1)
         if (!/^https?:\/\/\S/i.test(address) || /\s/.test(address) || hidden.test(address)) stop('hides', `the address of a source shows as ${show(address)}`)
-        if (!mine.some(({ href }) => typeof href === 'string' && href.replace(/[\0\ufeff]/g, '').startsWith(address.replace(/…$/, '').split('\ufffd')[0]!))) stop('hides', `no source has the address ${show(address)}`)
+        // A letter keeps at most eight accents, so they are not compared.
+        if (!mine.some(({ href }) => typeof href === 'string' && href.replace(/[\0\ufeff]/g, '').replace(everyAccent, '').startsWith(address.replace(/…$/, '').split('\ufffd')[0]!.replace(everyAccent, '')))) stop('hides', `no source has the address ${show(address)}`)
       }
     }
     if (tag === 'li' && above?.tag === 'ol' && place.sources && !isPerson && !JSON.stringify(part).includes('"ubc-trust"')) stop('ours', `nothing says who checked the source ${show(wordsIn(part))}`)
