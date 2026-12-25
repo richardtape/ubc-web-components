@@ -94,14 +94,19 @@ const sharedStyles = `
   .ubc-menu-ask { display: grid; gap: 0.625rem; padding: 0.625rem }
   .ubc-menu-ask > * { margin: 0 }
   .ubc-menu-ask > p:first-child { font-weight: 650 }
+  .ubc-menu-ask > [data-waits] { background: none; color: var(--ubc-color-bad) }
 `
 const pageStyles = sharedStyles + Object.values(layouts).map(({ styles }) => styles).join('')
 
 /** The menu that is open. A page has one at most. */
 let current: UbcMenu | undefined
 
-/** A press this soon after the question came is the second press of a double press, in ms. A finger gives no other sign. */
+/** A press on yes that begins this soon after the question shows can be the second press of a double press, in ms. A finger gives no other sign. */
 const slip = 500
+/** And this soon after a press that did not count, it can be the next one of the same hurry. */
+const calm = 300
+/** What a person can press in the list. */
+const pressable = 'a, button, input:is([type="submit"], [type="image"])'
 const control = 'a, button, input, select, textarea, summary, label, [tabindex], [contenteditable]'
 
 function make<K extends keyof HTMLElementTagNameMap>(tag: K, name: string, ...inside: Node[]): HTMLElementTagNameMap[K] {
@@ -132,14 +137,19 @@ export class UbcMenu extends UbcElement {
 
   #button: HTMLButtonElement | undefined
   #panel!: HTMLElement
-  #list!: HTMLElement
   /** The name of the thing and a Close button, for a layout that shows them. It is made at the first opening. */
   #head: HTMLElement | undefined
   #ask: HTMLElement | undefined
+  #yes: HTMLElement | undefined
   #layout!: ReturnType<Layout>
   /** It ends what an open menu listens to. A closed menu has none, so 200 of them listen to nothing outside themselves. */
   #open: AbortController | undefined
-  #askedAt = -slip
+  /** From this time on, a press on yes counts. Before the browser painted the question, it is never. */
+  #waits = Infinity
+  /** When the last press began. A page that was busy hears a press late, but the time in the event is true. */
+  #began = 0
+  /** The presses that the browser counts now began on Delete, and not on the question. */
+  #isDouble = false
   /** The parts around the menu when it opened. When its row goes, the focus goes to the nearest one that is still there. */
   #around: HTMLElement[] = []
   /** An app can write new lines, or a new `<details>`, at any time. */
@@ -168,65 +178,90 @@ export class UbcMenu extends UbcElement {
     const layout = Object.hasOwn(layouts, wanted) ? wanted : 'sheet'
     if (layout !== wanted) this.warn(`has no layout "${wanted}". It has: ${Object.keys(layouts).join(', ')}.`)
     const details = this.querySelector<HTMLDetailsElement>(':scope > details')
-    if (details || this.#panel?.parentNode !== this || this.#panel.dataset.layout !== layout) this.#build(details, layout)
+    if (details || this.#button?.parentNode !== this || this.#panel.parentNode !== this || this.#panel.dataset.layout !== layout) this.#build(details, layout)
     if (!this.#button) return
     addSheet(this, pageStyles)
 
     const about = this.getAttribute('about') ?? ''
     if (!about.trim()) this.warn('needs about="…", the name of the thing. Without it, all menus sound the same.')
-    const [word, voice] = this.#button.children as unknown as [HTMLElement, HTMLElement]
+    let [word, voice] = this.#button.children as unknown as HTMLElement[]
+    if (!word?.matches('.ubc-menu-word') || !voice) { // it is new, or the app wrote other words in it
+      word = make('span', 'word', ...this.#button.childNodes)
+      voice = Object.assign(make('span', ''), { className: 'voice' })
+      this.#button.append(word, voice)
+    }
     if (!word.childElementCount && !word.textContent.trim()) setWords(word, ['Actions'])
     setWords(voice, about.trim() && !this.#button.ariaLabel ? [' for ', this.#theirs(about)] : [])
     this.#panel.ariaLabel = this.#button.ariaLabel ?? this.#button.textContent
     if (this.#head) this.#writeHead()
 
-    for (const line of this.#list.querySelectorAll<HTMLButtonElement>('button[disabled]')) {
+    for (const line of this.#panel.querySelectorAll<HTMLButtonElement>('li button:is([disabled], [aria-disabled="true"])')) {
       // A disabled button takes no focus, so a person with a keyboard would never meet the reason. It becomes a part of the name.
-      line.disabled = false
+      line.removeAttribute('disabled')
       line.ariaDisabled = 'true'
       const why = line.parentElement!.querySelector(':scope > small')
       if (why) line.append(' ', why)
+      // The attribute is gone, so the browser would not see that an app sets the property to false.
+      Object.defineProperty(line, 'disabled', {
+        configurable: true,
+        get: () => line.ariaDisabled === 'true',
+        set: (isOff: boolean) => { line.ariaDisabled = isOff ? 'true' : null },
+      })
     }
-    if (this.#list.querySelector('a[data-asks]')) this.warn('asks only for a button, and not for a link with data-asks.')
-    const lines = [...this.#list.children]
-    const last = lines.filter((line) => line.querySelector('button[data-asks]'))
-    if (last.some((line, i) => line !== lines.at(i - last.length))) this.#list.append(...last)
+    if (this.#panel.querySelector('a[data-asks]')) this.warn('asks only for a button, and not for a link with data-asks.')
+    const lists = this.#lists()
+    for (const list of lists) {
+      list.hidden = !!this.#ask
+      list.role = 'list' // Safari forgets it, because the list has no marks
+    }
+    const lines = lists.flatMap((list) => [...list.children])
+    const last = lines.filter((line) => line.querySelector('[data-asks]'))
+    if (last.some((line, i) => line !== lines.at(i - last.length))) lists.at(-1)!.append(...last)
     this.#changes.takeRecords() // these changes are ours
   }
 
-  /** Makes the button and the panel from `<details>`. Without it, this element is a clone, or has a new layout: then the old parts give the words and the list. */
+  /** The lists that are in the panel now. An app can write new ones at any time, so nothing remembers them. */
+  #lists = (from: Element = this.#panel) => [...from.querySelectorAll<HTMLElement>('ul, ol')].filter((list) => !list.parentElement!.closest('ul, ol'))
+
+  /** Makes the button and the panel from `<details>`. Without it, this element is a clone, or has a new layout: then the old parts give the words and the lists. */
   #build(details: HTMLDetailsElement | null, layout: string): void {
     this.#shut()
-    const list = (details ?? this).querySelector<HTMLElement>('ul, ol')
-    if (!list) {
+    const lists = this.#lists(details ?? this)
+    if (!lists.length) {
       if (document.readyState !== 'loading') this.warn('needs a <details> with a <summary> and a <ul> of links and buttons.')
+      this.#button = undefined
       return
     }
     const summary = details?.querySelector('summary')
     const old = this.querySelector<HTMLButtonElement>(':scope > .ubc-menu-button')
     const focused = this.#focused()
     const hadFocus = details?.contains(focused)
-    let button = old
-    if (details || !button) {
-      button = make('button', '', make('span', 'word', ...summary?.childNodes ?? []), Object.assign(make('span', ''), { className: 'voice' }))
+    const button = (!details && old) || make('button', '', ...summary?.childNodes ?? [])
+    if (button !== old) {
       for (const { name, value } of summary?.attributes ?? []) button.setAttribute(name, value)
       button.type = 'button'
       button.classList.add('quiet', 'ubc-menu-button')
     }
     button.ariaExpanded = 'false'
-    list.hidden = false
-    list.role = 'list' // Safari forgets it, because the list has no marks
-    const panel = make(layout === 'sheet' ? 'dialog' : 'div', 'panel', list)
+    const panel = make(layout === 'sheet' ? 'dialog' : 'div', 'panel', ...lists)
     panel.dataset.layout = layout
     panel.hidden = true
     if (layout !== 'sheet') panel.role = 'group'
+    if (details) {
+      // A hidden field with a token must post as before. So what is not a list stays in the form, out of sight.
+      summary?.remove()
+      const rest = make('div', 'rest', ...details.childNodes)
+      rest.hidden = true
+      if (rest.textContent.trim() || rest.querySelector('a, button, img, select, textarea, input:not([type="hidden"])')) this.warn('shows only lists of links and buttons. It hides the other words and fields in <details>.')
+      this.querySelector(':scope > .ubc-menu-rest')?.remove()
+      if (rest.childElementCount) this.prepend(rest)
+    }
     for (const part of this.querySelectorAll(':scope > :is(details, .ubc-menu-button, .ubc-menu-panel)')) if (part !== button) part.remove()
     if (button !== old) this.append(button)
     button.after(panel)
     this.#head = undefined
     this.#button = button
     this.#panel = panel
-    this.#list = list
     const self = this
     this.#layout = layouts[layout]!.layout({ host: this, button, panel, get about() { return self.getAttribute('about') ?? '' }, close: () => this.#shut() })
     if (details?.open) this.#show() // the person opened it before the script came
@@ -241,7 +276,7 @@ export class UbcMenu extends UbcElement {
   #theirs = (words: string): Theirs => ({ theirs: words, lang: languageOf(this) })
 
   #writeHead(): void {
-    if (!this.#head) {
+    if (this.#head?.parentNode !== this.#panel) {
       this.#head = make('div', 'head', make('h2', ''), Object.assign(make('button', 'close'), { type: 'button' }))
       this.#head.hidden = true
       this.#panel.prepend(this.#head)
@@ -259,7 +294,6 @@ export class UbcMenu extends UbcElement {
     current = this
     this.#open = new AbortController()
     const { signal } = this.#open
-    this.#askedAt = -slip
     this.#writeHead()
     this.#around = []
     for (let part = this.parentElement; part && part !== document.body; part = part.parentElement) this.#around.push(part)
@@ -269,6 +303,7 @@ export class UbcMenu extends UbcElement {
     this.#layout.open()
 
     const options = { signal, capture: true }
+    addEventListener('pointerdown', (event) => { this.#began = event.timeStamp }, options)
     for (const type of ['mousedown', 'click'] as const) addEventListener(type, (event) => this.#anywhere(event), options)
     addEventListener('keydown', (event) => {
       if (event.key !== 'Escape' || event.isComposing) return
@@ -285,6 +320,7 @@ export class UbcMenu extends UbcElement {
     const blocks = this.closest('[data-ubc-stacked]')
     const look = () => {
       if (signal.aborted) return
+      if (performance.now() >= this.#waits) this.#yes?.removeAttribute('data-waits')
       if (this.#button!.checkVisibility() && this.closest('[data-ubc-stacked]') === blocks) requestAnimationFrame(look)
       else this.#shut()
     }
@@ -301,16 +337,16 @@ export class UbcMenu extends UbcElement {
     this.#layout.close()
     this.#panel.hidden = true
     this.#ask?.remove()
-    this.#ask = undefined
-    this.#list.hidden = false
+    this.#ask = this.#yes = undefined
+    for (const list of this.#lists()) list.hidden = false
     if (!takeFocus) return
     /** Nothing has the focus, or a part of this element that nobody sees any more. */
-    const isLost = () => document.activeElement === document.body || (this.#isHere() && !(this.#button!.matches(':focus') && this.#button!.checkVisibility()))
+    const isLost = () => document.activeElement === document.body || (this.#isHere() && !this.#focused()!.checkVisibility())
     if (isLost()) this.#button!.focus({ preventScroll: true })
     // The button can be out of the page now, or hidden. The app may be about to put it back, or to move the focus itself.
     queueMicrotask(() => {
       for (const part of [this.#button!, ...this.#around]) {
-        if (!isLost()) return
+        if (this.#open || !isLost()) return // it can be open again, with the question
         if (!part.isConnected || !part.checkVisibility()) continue
         if (part !== this.#button && !part.hasAttribute('tabindex')) {
           part.tabIndex = -1
@@ -321,38 +357,44 @@ export class UbcMenu extends UbcElement {
     })
   }
 
-  /** Any press in the window while the menu is open. */
+  /** Any press in the window while the menu is open. A press with a key, or of a script, has the detail 0, and it always counts. */
   #anywhere(event: MouseEvent): void {
-    const isInside = event.composedPath().includes(this)
-    // The second press of a double press is not an answer to a question that nobody has read. The question can be smaller
-    // than the list, so that press can be on the page too. A keyboard has the detail 0, and it goes to "Keep it".
-    if (event.detail && (performance.now() - this.#askedAt < slip || (event.detail > 1 && isInside))) {
+    const path = event.composedPath()
+    let isSlip = event.detail > 1
+    if (event.type === 'click' && event.detail) {
+      const began = this.#began || event.timeStamp
+      this.#began = 0
+      if (!isSlip) this.#isDouble = false
+      // Only yes can do harm. All else that a person can press here is safe, so its first press counts at once.
+      if (this.#yes && path.includes(this.#yes)) isSlip = this.#isDouble || began < this.#waits
+      if (isSlip) this.#waits = Math.max(this.#waits, began + calm)
+    }
+    if (isSlip) { // the question can be smaller than the list, so the second press of a double press can be on the page too
       event.preventDefault()
       event.stopImmediatePropagation()
-    } else if (event.type === 'click' && !isInside) this.#shut(!(event.composedPath()[0] as Element).closest?.(control))
+    } else if (event.type === 'click' && !path.includes(this)) this.#shut(!(path[0] as Element).closest?.(control))
   }
 
   #press(event: MouseEvent): void {
-    const pressed = (event.target as Element).closest<HTMLElement>('a, button')
-    if (!pressed || !this.#button) return
+    const pressed = (event.target as Element).closest<HTMLButtonElement>(pressable)
+    if (!pressed) return
     if (pressed === this.#button) {
       if (event.detail > 1) return
       return this.#open ? this.#shut() : this.#show()
     }
-    if (pressed.matches('.ubc-menu-close')) return this.#shut()
-    if (!this.#list.contains(pressed)) return
-    const asks = pressed.matches('button[data-asks]')
+    // Only the button that was pressed says if it asks. The app can have written it a moment ago, and nothing has read it yet.
+    const asks = pressed.matches('[data-asks]:not(a)')
     if (asks || pressed.ariaDisabled === 'true') {
       event.preventDefault()
       event.stopPropagation()
-      if (pressed.ariaDisabled !== 'true') this.#choose(pressed as HTMLButtonElement)
-    } else this.#shut() // before the app hears it, so the app can move the focus
+      if (pressed.ariaDisabled !== 'true') this.#choose(pressed)
+    } else if (this.#panel?.contains(pressed) && !this.#ask?.contains(pressed)) this.#shut() // before the app hears it, so the app can move the focus
   }
 
   #key(event: KeyboardEvent): void {
     if (event.key === 'Enter' && event.repeat) return event.preventDefault() // a key that is held is one press
     if (!this.#open || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-    const lines = [...this.#panel.querySelectorAll<HTMLElement>('li > :is(a, button), .ubc-menu-ask button')].filter((line) => line.checkVisibility())
+    const lines = [...this.#panel.querySelectorAll<HTMLElement>(`li > :is(${pressable}), .ubc-menu-ask button`)].filter((line) => line.checkVisibility())
     const at = lines.indexOf(this.#focused()!)
     const to = { ArrowDown: at + 1, ArrowUp: at < 0 ? -1 : at - 1, Home: 0, End: -1 }[event.key]
     if (to === undefined) return
@@ -362,26 +404,39 @@ export class UbcMenu extends UbcElement {
 
   /** A dangerous action. The app can ask in its own dialog, or the element asks here. */
   #choose(line: HTMLButtonElement): void {
-    const about = this.getAttribute('about') ?? ''
-    /** What the person answers about. An app can use the same parts for another thing while the question shows. */
-    const thing = () => JSON.stringify([this.getAttribute('about'), line.value, line.dataset.asks, line.getAttribute('formaction'), line.form?.getAttribute('action')])
+    this.render() // it can be new
+    if (!this.#button) return
+    const { form } = line
+    /** All that names the thing and the action. An app can use the same parts for another thing while the question shows. */
+    const thing = () => JSON.stringify([
+      this.getAttribute('about'), line.matches(':disabled, [aria-disabled="true"]'),
+      ...['name', 'value', 'data-asks', 'formaction', 'formmethod'].map((name) => line.getAttribute(name)),
+      ...['action', 'method'].map((name) => form?.getAttribute(name)), // form.action can be a button with that name
+      ...[...form?.elements ?? []].flatMap((field) => field instanceof HTMLInputElement && field.type === 'hidden' ? [field.name, field.value, field.disabled] : []),
+    ])
     const before = thing()
     let isSent = false
     const go = () => {
       this.#shut()
-      if (isSent || !line.form?.isConnected || thing() !== before) return
+      if (isSent) return
+      if (!form?.isConnected || line.form !== form || thing() !== before) return this.warn('sent nothing, because the action went away or changed after the question.')
       isSent = true
-      this.#sendIt(line, line.form)
+      this.#sendIt(line, form)
     }
-    if (!line.form) this.warn('has no form around it, so a yes sends nothing.')
+    if (!form) this.warn('has no form around it, so a yes sends nothing.')
     // A dialog of the app gives the focus back to what had it. The line is hidden then, and the button is not.
     if (this.#open) this.#button!.focus({ preventScroll: true })
-    if (!this.send<MenuAsk>('ubc-menu-ask', { action: line.value, about, go })) return this.#shut()
+    if (!this.send<MenuAsk>('ubc-menu-ask', { action: line.value, about: this.getAttribute('about') ?? '', go })) return this.#shut()
     if (isSent) return
-    this.#show()
+    if (!this.#open) {
+      // Enter in a field of the form can press Delete, and the menu can be far away. Below the top edge, a bar of the app can cover it.
+      const { top, bottom } = this.#button.getBoundingClientRect()
+      this.#button.scrollIntoView({ block: top < 0 || bottom > innerHeight ? 'center' : 'nearest', behavior: 'instant' })
+      this.#show()
+    }
 
     const { asks, note, yes, no } = line.dataset
-    const words = [...line.childNodes].filter((part) => part.nodeName !== 'SMALL').map((part) => part.textContent).join('').trim()
+    const words = [...line.childNodes].filter((part) => part.nodeName !== 'SMALL').map((part) => part.textContent).join('').trim() || line.ariaLabel || line.value
     const [question, more, sure, keep] = [make('p', ''), make('p', ''), make('button', ''), make('button', '')]
     // Only one menu asks at a time, so one id is enough.
     question.id = 'ubc-menu-asks'
@@ -391,6 +446,7 @@ export class UbcMenu extends UbcElement {
     more.hidden = !note
     sure.type = keep.type = 'button'
     sure.className = 'danger'
+    sure.dataset.waits = '' // it looks paler. It is not disabled, because a key or a switch counts at once
     sure.textContent = yes || words
     keep.className = 'quiet'
     keep.setAttribute('aria-describedby', note ? 'ubc-menu-asks ubc-menu-note' : 'ubc-menu-asks')
@@ -398,10 +454,14 @@ export class UbcMenu extends UbcElement {
     keep.addEventListener('click', () => this.#shut())
     this.#ask?.remove()
     this.#ask = make('div', 'ask', question, more, sure, keep)
-    this.#list.hidden = true
+    this.#yes = sure
+    for (const list of this.#lists()) list.hidden = true
     this.#panel.append(this.#ask)
     setWords(keep, [no ? this.#theirs(no) : 'Keep it'])
-    this.#askedAt = performance.now()
+    this.#isDouble = true
+    this.#waits = Infinity
+    // The second frame comes after the browser painted the first one.
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (this.#yes === sure) this.#waits = performance.now() + slip }))
     keep.focus({ preventScroll: true })
     this.#layout.changed()
   }
