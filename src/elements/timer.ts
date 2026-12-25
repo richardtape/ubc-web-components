@@ -12,7 +12,6 @@ type FocusBelow = { part: Element; distance: number; stripBottom: number }
 type Before = { focus: FocusBelow | undefined; end: number | undefined; isInStrip: boolean }
 
 const minute = 60_000
-const timeSettings = ['ends', 'now', 'left', 'total']
 const key = 'ubc-timer-hidden'
 /** The height that the strip covers, and more. theme.css keeps it free for what gets the focus. A browser scrolls only to the small
  * input of a choice, so `extra` has room for a label of three lines and its ring. */
@@ -67,7 +66,7 @@ const make = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string) 
  */
 export class UbcTimer extends UbcElement {
   static tag = 'ubc-timer'
-  static observedAttributes = [...timeSettings, 'look', 'finish', 'exception']
+  static observedAttributes = ['ends', 'now', 'left', 'total', 'look', 'finish', 'exception']
   // The settings, as properties. `define` makes them from the attributes.
   declare ends: Setting
   declare now: Setting
@@ -106,17 +105,15 @@ export class UbcTimer extends UbcElement {
     :host(:state(up)) button:not(:focus) { display: none }
     :focus-visible { outline-color: currentColor }
     .in { --ubc-button-quiet-text: currentColor }
-    @media print { .strip, .in { position: static; margin: 0 !important; padding: 0 !important } }
+    @media print { .strip, .in { position: static; margin: 0 !important; padding: 0 !important } .below { block-size: auto !important } }
 
     /* "clock" on a page: large, with the parts of the app. When the page scrolls past it, it is the strip above, and .below keeps its room. */
     :host(:state(clock)) .on-page { margin-block-end: 0; border-color: transparent }
-    :host(:state(clock)) .on-page, :host(:state(clock)) .on-page ~ .below { overflow-anchor: none } /* the browser keeps the page in its place by what is after them */
     :host(:is(:state(clock), :state(sentence))) .line { display: none }
     :host(:state(clock)) .on-page .in { container-type: inline-size; padding-inline: 1.5rem }
     :host(:state(clock)) .on-page ~ .below { margin-block-end: 1.75rem; overflow: clip }
-    /* The colours of the header. The words of the app in it are light in the light scheme too. */
+    /* The colours of the header, from theme.css. The words of the app in it are light in the light scheme too. */
     @media not print {
-      :host(:state(clock)) { --_ubc-back: light-dark(var(--ubc-color-text), var(--ubc-color-surface)); --_ubc-ink: light-dark(var(--ubc-color-page), var(--ubc-color-text)) }
       :host(:state(clock)) .on-page { --ubc-color-page: var(--_ubc-back); --ubc-color-text: var(--_ubc-ink) }
       :host(:state(clock)) .on-page .in {
         color-scheme: dark;
@@ -127,7 +124,6 @@ export class UbcTimer extends UbcElement {
         --ubc-button-text: var(--ubc-timer-background, var(--ubc-color-page));
       }
     }
-    @media print { .on-page ~ .below { block-size: auto !important } }
     /* It has one height for all figures and words, so no button moves. The figures, or "Time is up" and the words for it, end just above the app's. */
     .face .in { --_ubc-big: min(4.8 * var(--ubc-timer-size, 1.875rem), 27cqi); padding-block: 1rem }
     .face .row { column-gap: 0.5rem }
@@ -160,7 +156,7 @@ export class UbcTimer extends UbcElement {
     .digits, :host(:state(sentence)) .figures, :host(:state(sentence):state(last)) :is(.time, .figures) { font-weight: var(--ubc-timer-weight, 750) }
     :host(:state(up)) .usual { display: none }
     :host(:state(sentence)) button { margin-inline: -0.5rem 0; font-weight: 600 }
-    :host(:state(sentence)) ::slotted([slot="up"]) { flex-basis: 100% }
+    :host(:state(sentence)) ::slotted([slot="up"]) { min-inline-size: 100% }
     :host(:state(sentence)) .on-page { --_ubc-after: 1.75rem; margin-block-end: var(--_ubc-after) }
     :host(:state(sentence)) .on-page.compact { --_ubc-after: 0.75rem }
     :host(:state(sentence)) .on-page.compact ~ .below { margin-block-end: 1rem }
@@ -431,7 +427,7 @@ export class UbcTimer extends UbcElement {
   }
 
   attributeChangedCallback(name: string, before: string | null, after: string | null): void {
-    if (before !== after && timeSettings.includes(name)) {
+    if (before !== after && !(name in choices)) {
       if (name === 'total' && this.#time) this.#hasNewTotal = true
       else this.#hasNewAttributes = true
     }
@@ -442,7 +438,7 @@ export class UbcTimer extends UbcElement {
   get time(): TimerTime | undefined { return this.#time }
   set time(value: TimerTime) {
     // A script can set `total` and then a time without one.
-    const total = value?.total ?? (this.#hasNewTotal || this.#hasNewAttributes ? this.total ?? undefined : undefined)
+    const total = value?.total ?? (this.#hasNewTotal || this.#hasNewAttributes ? this.total : undefined)
     if (this.#take({ ...value, total } as TimerTime, true)) this.#hasNewAttributes = this.#hasNewTotal = false
     this.changed()
   }
@@ -552,7 +548,7 @@ export class UbcTimer extends UbcElement {
       return
     }
     if (!isOnStage && this.#whole < 20 * 60 * minute && !this.exception && !this.querySelector('form, [data-ubc-more]'))
-      this.warn('has no form for more time (WCAG 2.2.1). Add one, or exception="open" when nothing closes at the end, or one of the two exceptions there: "live", "essential".')
+      this.warn('has no form for more time (WCAG 2.2.1). Add one, or exception="open" when nothing closes at the end. "live" and "essential" are the two exceptions there.')
 
     const left = this.#left()
     const isRunning = this.#isRunning
@@ -710,6 +706,9 @@ export class UbcTimer extends UbcElement {
     const { fontSize } = getComputedStyle(root)
     let bar = this.#thin || 3.75 * parseFloat(fontSize)
     strip.classList.toggle('face', isFace)
+    // A browser can keep the page in its place itself. Here it must not: the strip and .below only share
+    // their height in another way, and Chrome then scrolled the page to its top.
+    if (isClock) root.style.overflowAnchor = 'none'
     // The strip and .below are together as high as the large clock, so the page does not move.
     const keepRoom = () => { below.style.blockSize = isClock && !isFace ? `${this.#tall - bar}px` : '' }
     keepRoom()
@@ -724,8 +723,7 @@ export class UbcTimer extends UbcElement {
     // With nothing above it, it goes up to the header. A sentence is ordinary words of the page.
     const top = !isSentence && start - outer.top - above < 1 ? above : 0
     strip.style.marginTop = top ? `${-top}px` : ''
-    strip.style.marginRight = `${-right}px`
-    strip.style.marginLeft = `${-left}px`
+    strip.style.marginInline = `${-left}px ${-right}px`
     // A strip that is only as wide as the content brings its own space.
     this.#inStrip.style.paddingInline = area === below ? '' : `${left}px ${right}px`
 
@@ -759,6 +757,7 @@ export class UbcTimer extends UbcElement {
     strip.style.insetBlockStart = stays && empty ? `${-empty}px` : ''
     strip.classList.toggle('stays', stays && !isFace)
     if (!first || first === this) root.style.setProperty(room, stays ? `${bar + extra}px` : '')
+    root.style.overflowAnchor = ''
     if (isClock) this.#watchScroll(stays, bar)
     if (stays !== this.#stays) {
       this.#stays = stays

@@ -962,6 +962,8 @@ An element sets these values for the elements inside it. Read them, and do not s
   :root { scroll-padding-block-start: var(--ubc-timer-room, auto) }
   /* Its script comes a moment after the page. Until then this is the room of its strip, so the page does not jump: the line, the row,
      the space below it, and the thin line. A timer that is first on the page goes up to the header, so it needs less. */
+  /* A clock has the colours of the page the other way round, and in the dark a surface. So they have contrast in each theme. */
+  ubc-timer { --_ubc-back: light-dark(var(--ubc-color-text), var(--ubc-color-surface)); --_ubc-ink: light-dark(var(--ubc-color-page), var(--ubc-color-text)) }
   ubc-timer:not(:defined) { display: flow-root; margin-block-end: var(--ubc-space-3) }
   ubc-timer:not(:defined, [look="sentence"], ubc-stage *) { padding-block-start: calc(4.5rem + 1px) }
   ubc-timer[total]:not(:defined, [look="sentence"], ubc-stage *)::before { content: ""; display: block; block-size: var(--ubc-timer-line-size, 0.5rem) }
@@ -1004,10 +1006,10 @@ An element sets these values for the elements inside it. Read them, and do not s
   ubc-stage:defined > ubc-timer[look="sentence"]:not(:defined) > p { font-size: max(24px, 1.15 * var(--ubc-stage-size, var(--ubc-text-m))); line-height: 1.2 }
   @media (width < 48rem) or (height < 30rem) { ubc-stage:defined > ubc-timer[look="sentence"]:not(:defined) { padding: 1.5rem 1.25rem 2.75rem } }
 
-  /* ubc-timer on a stage. A clock has the colours of the page the other way round, and in the dark a surface. So they have contrast in each theme. */
+  /* ubc-timer on a stage. */
   ubc-stage:defined > ubc-timer[slot="timer"]:is(:state(clock), :not(:defined, [look="line"], [look="sentence"])) {
-    background: light-dark(var(--ubc-color-text), var(--ubc-color-surface));
-    color: light-dark(var(--ubc-color-page), var(--ubc-color-text));
+    background: var(--_ubc-back);
+    color: var(--_ubc-ink);
   }
   /* Before its script comes, a "line" is as high as after it, and in a small window a "clock" too. So the question does not move.
      These are the sizes of the styles in timer.ts: change them there too. A test compares the two. */

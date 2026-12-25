@@ -294,6 +294,16 @@ test.describe('the settings', () => {
     await expect(figures(page)).toHaveText(/^6:(40|39)$/)
   })
 
+  test('a new total and then a time without one, in the same task, keep the new total', async ({ page }) => {
+    await put(page, runs(900, 1800))
+    await timer(page).evaluate((el: UbcTimer, time) => {
+      el.total = 3600
+      el.time = time as TimerTime
+    }, runs(900, undefined, 1))
+    await pass(page, 100)
+    expect(await timer(page).evaluate((el) => parseFloat((el.shadowRoot!.querySelector('.line') as HTMLElement).style.inlineSize))).toBeCloseTo(25, 1)
+  })
+
   test('only another total changes only the whole time', async ({ page }) => {
     await put(page, runs(1500, 1800))
     await set(page, { now: at(300), ends: at(2100), total: 1800 })
@@ -914,8 +924,17 @@ test.describe('the line', () => {
     expect((await box(page, '.line')).width).toBeCloseTo(390, 0)
   })
 
-  test('is not there without total', async ({ page }) => {
+  test('a time that a script sets before the first drawing keeps the total of the page', async ({ page }) => {
     await openQuiz(page, runs(900))
+    expect((await box(page, '.line')).width).toBeCloseTo(195, 0)
+  })
+
+  test('is not there without total', async ({ page }) => {
+    await stopClock(page)
+    await visit(page, quiz, 390, 844)
+    await timer(page).evaluate((el) => el.removeAttribute('total'))
+    await set(page, runs(900))
+    await pass(page, 200)
     await expect(timer(page).locator('.line')).toBeHidden()
     await expect(figures(page)).toHaveText('15:00')
   })
@@ -1084,8 +1103,9 @@ test.describe('the strip', () => {
             const at = await stop()
             if (!at.name) continue
             names.add(at.name)
-            // With its ring, which is 6 px.
-            if (!at.isIn) expect(at.top - 6 < at.stripBottom && at.bottom + 6 > at.stripTop, `${press}: ${at.name}, ${at.top} to ${at.bottom}, and the strip ends at ${at.stripBottom}`).toBe(false)
+            // With its ring, which is 6 px. The ring of the skip link goes past the low header of a phone, also on a page with no timer.
+            const ring = at.name.includes('Skip to the content') ? 0 : 6
+            if (!at.isIn) expect(at.top - ring < at.stripBottom && at.bottom + ring > at.stripTop, `${press}: ${at.name}, ${at.top} to ${at.bottom}, and the strip ends at ${at.stripBottom}`).toBe(false)
             expect(at.bottom, `${press}: ${at.name}`).toBeGreaterThan(0)
             expect(at.top, `${press}: ${at.name}`).toBeLessThan(at.window)
           }

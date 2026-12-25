@@ -4,14 +4,14 @@ import { tagShape, type ElementDoc, type Entry } from '../scripts/manifest.ts'
 /** Names of HTML and of JavaScript, and not of an element. */
 const ofTheWeb = `code class input label legend slot table textarea th thead fieldset disabled checked value scope location autocomplete maxlength form method required
   data-mark data-sort right partly wrong id event customElements whenDefined then detail null true false Date`.split(/\s+/)
-/** For EXTRAS.md: each element of HTML, the attributes that any element can have, and a few names of JavaScript.
+/** For EXTRAS.md: each element of HTML, the attributes that any element can have, and a few names of JavaScript. An app writes data-ubc-more on its own button.
  * The third last line has the functions of our server, and what they take.
  * Other attributes are not here, such as "size", because an extra can have a setting with that name. */
 const ofHtml = `a abbr address area article aside audio b base bdi bdo blockquote body br button canvas caption cite code col colgroup data datalist dd del details
   dfn dialog div dl dt em embed fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 head header hgroup hr html i iframe img input ins kbd label legend li link
   main map mark math menu meta meter nav noscript object ol optgroup option output p picture pre progress q rp rt ruby s samp script search section select slot small
   source span strong style sub summary sup svg table tbody td template textarea tfoot th thead time title tr track u ul var video wbr
-  aria-label aria-labelledby aria-describedby aria-hidden autofocus class dir hidden id inert lang role tabindex translate
+  data-ubc-more aria-label aria-labelledby aria-describedby aria-hidden autofocus class dir hidden id inert lang role tabindex translate
   markdownToHtml notesToHtml options key
   src srcset alt href type datetime await document querySelector addEventListener`.split(/\s+/)
 

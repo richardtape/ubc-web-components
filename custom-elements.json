@@ -2310,30 +2310,6 @@
           "description": "The time that is left, for a class activity or a quiz. The clock of the server decides, so a wrong clock on the computer changes nothing.\n\nAt the end it only says so. It sends no form, and locks no field: the app decides what closes.\nA paragraph inside it, such as \"Your time ends at 11:05 am.\", shows while the time runs, and before the script loads. A form always shows.\nPut `data-ubc-more` on the button of the app for more time. The warnings then name it, and it becomes the main button in the last minute.",
           "attributes": [
             {
-              "name": "look",
-              "type": {
-                "text": "\"clock\"|\"line\"|\"sentence\""
-              },
-              "description": "The default is \"clock\" in a `<ubc-stage>`, and \"line\" on other pages.",
-              "fieldName": "look"
-            },
-            {
-              "name": "finish",
-              "type": {
-                "text": "\"large\"|\"quiet\""
-              },
-              "description": "How large \"Time is up\" is on a stage. The default is \"large\".",
-              "fieldName": "finish"
-            },
-            {
-              "name": "exception",
-              "type": {
-                "text": "\"live\"|\"essential\"|\"open\""
-              },
-              "description": "Why there is no form for more time. \"open\": nothing closes at the end. \"live\" and \"essential\" are the exceptions of WCAG 2.2.1: a real-time event, or a limit that the activity cannot be without.",
-              "fieldName": "exception"
-            },
-            {
               "name": "ends",
               "type": {
                 "text": "string"
@@ -2364,36 +2340,33 @@
               },
               "description": "The whole time, in seconds. The line needs it.",
               "fieldName": "total"
+            },
+            {
+              "name": "look",
+              "type": {
+                "text": "\"clock\"|\"line\"|\"sentence\""
+              },
+              "description": "The default is \"clock\" in a `<ubc-stage>`, and \"line\" on other pages.",
+              "fieldName": "look"
+            },
+            {
+              "name": "finish",
+              "type": {
+                "text": "\"large\"|\"quiet\""
+              },
+              "description": "How large \"Time is up\" is on a stage. The default is \"large\".",
+              "fieldName": "finish"
+            },
+            {
+              "name": "exception",
+              "type": {
+                "text": "\"live\"|\"essential\"|\"open\""
+              },
+              "description": "Why there is no form for more time. \"open\": nothing closes at the end. \"live\" and \"essential\" are the exceptions of WCAG 2.2.1: a real-time event, or a limit that the activity cannot be without.",
+              "fieldName": "exception"
             }
           ],
           "members": [
-            {
-              "kind": "field",
-              "name": "look",
-              "attribute": "look",
-              "type": {
-                "text": "\"clock\"|\"line\"|\"sentence\" | null"
-              },
-              "description": "The default is \"clock\" in a `<ubc-stage>`, and \"line\" on other pages."
-            },
-            {
-              "kind": "field",
-              "name": "finish",
-              "attribute": "finish",
-              "type": {
-                "text": "\"large\"|\"quiet\" | null"
-              },
-              "description": "How large \"Time is up\" is on a stage. The default is \"large\"."
-            },
-            {
-              "kind": "field",
-              "name": "exception",
-              "attribute": "exception",
-              "type": {
-                "text": "\"live\"|\"essential\"|\"open\" | null"
-              },
-              "description": "Why there is no form for more time. \"open\": nothing closes at the end. \"live\" and \"essential\" are the exceptions of WCAG 2.2.1: a real-time event, or a limit that the activity cannot be without."
-            },
             {
               "kind": "field",
               "name": "ends",
@@ -2429,6 +2402,33 @@
                 "text": "number | null"
               },
               "description": "The whole time, in seconds. The line needs it."
+            },
+            {
+              "kind": "field",
+              "name": "look",
+              "attribute": "look",
+              "type": {
+                "text": "\"clock\"|\"line\"|\"sentence\" | null"
+              },
+              "description": "The default is \"clock\" in a `<ubc-stage>`, and \"line\" on other pages."
+            },
+            {
+              "kind": "field",
+              "name": "finish",
+              "attribute": "finish",
+              "type": {
+                "text": "\"large\"|\"quiet\" | null"
+              },
+              "description": "How large \"Time is up\" is on a stage. The default is \"large\"."
+            },
+            {
+              "kind": "field",
+              "name": "exception",
+              "attribute": "exception",
+              "type": {
+                "text": "\"live\"|\"essential\"|\"open\" | null"
+              },
+              "description": "Why there is no form for more time. \"open\": nothing closes at the end. \"live\" and \"essential\" are the exceptions of WCAG 2.2.1: a real-time event, or a limit that the activity cannot be without."
             },
             {
               "kind": "field",

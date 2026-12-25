@@ -932,17 +932,17 @@ export function timerRoutes(app, { isStudent, fields, limit = 30 * minute, moreT
 
 <h2 id="reference">Reference</h2>
 <h3 id="attributes">Settings</h3>
-<p>Write these in the HTML, as attributes. In a script, each one is also a property: <code>element.look = '…'</code>. The value <code>null</code> removes it.</p>
+<p>Write these in the HTML, as attributes. In a script, each one is also a property: <code>element.ends = '…'</code>. The value <code>null</code> removes it.</p>
 <ubc-table><table aria-labelledby="attributes">
 <thead><tr><th scope="col">Name</th><th scope="col">Value</th><th scope="col">What it does</th></tr></thead>
 <tbody>
-<tr><th scope="row"><code>look</code></th><td><code>&quot;clock&quot; | &quot;line&quot; | &quot;sentence&quot;</code></td><td>The default is &quot;clock&quot; in a <code>&lt;ubc-stage&gt;</code>, and &quot;line&quot; on other pages.</td></tr>
-<tr><th scope="row"><code>finish</code></th><td><code>&quot;large&quot; | &quot;quiet&quot;</code></td><td>How large &quot;Time is up&quot; is on a stage. The default is &quot;large&quot;.</td></tr>
-<tr><th scope="row"><code>exception</code></th><td><code>&quot;live&quot; | &quot;essential&quot; | &quot;open&quot;</code></td><td>Why there is no form for more time. &quot;open&quot;: nothing closes at the end. &quot;live&quot; and &quot;essential&quot; are the exceptions of WCAG 2.2.1: a real-time event, or a limit that the activity cannot be without.</td></tr>
 <tr><th scope="row"><code>ends</code></th><td><code>string</code></td><td>When the time ends, with a zone: &quot;2027-01-14T19:05:00Z&quot;.</td></tr>
 <tr><th scope="row"><code>now</code></th><td><code>string</code></td><td>The time of the server when it made the page. Give it with <code>ends</code>.</td></tr>
 <tr><th scope="row"><code>left</code></th><td><code>number</code></td><td>The seconds that are left, for a timer that is paused. Then leave out <code>ends</code>.</td></tr>
 <tr><th scope="row"><code>total</code></th><td><code>number</code></td><td>The whole time, in seconds. The line needs it.</td></tr>
+<tr><th scope="row"><code>look</code></th><td><code>&quot;clock&quot; | &quot;line&quot; | &quot;sentence&quot;</code></td><td>The default is &quot;clock&quot; in a <code>&lt;ubc-stage&gt;</code>, and &quot;line&quot; on other pages.</td></tr>
+<tr><th scope="row"><code>finish</code></th><td><code>&quot;large&quot; | &quot;quiet&quot;</code></td><td>How large &quot;Time is up&quot; is on a stage. The default is &quot;large&quot;.</td></tr>
+<tr><th scope="row"><code>exception</code></th><td><code>&quot;live&quot; | &quot;essential&quot; | &quot;open&quot;</code></td><td>Why there is no form for more time. &quot;open&quot;: nothing closes at the end. &quot;live&quot; and &quot;essential&quot; are the exceptions of WCAG 2.2.1: a real-time event, or a limit that the activity cannot be without.</td></tr>
 </tbody>
 </table></ubc-table>
 

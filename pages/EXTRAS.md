@@ -45,7 +45,7 @@ Shows the time that is left. Do not use it to close work: your server's clock de
 <!-- part timer/smallest.html | <ubc-timer | </ubc-timer> -->
 
 - `now`: the server's time. `ends`: the end. `total`: the whole time in seconds. Paused: `left` in seconds, and no `ends`.
-- `look`: `"clock"`, `"line"` or `"sentence"`. On a stage add `slot="timer"`. `finish="quiet"`: small words at the end.
+- `look`: `"clock"`, `"line"` or `"sentence"`. On a stage it is in the slot `timer`. `finish="quiet"`: small words at the end.
 - A script sets `time`: `{ now, ends, total }`. On `ubc-time-ask`, get it from your server. `ubc-time-up`: the time ended.
 - Something closes? Put a button with `data-ubc-more` inside, for more time. `exception="open"`: nothing closes. `"live"` and `"essential"` are rare.
 - Inside: the end in words, and `slot="up" hidden` for words after it. Never write `slot="words"`.
