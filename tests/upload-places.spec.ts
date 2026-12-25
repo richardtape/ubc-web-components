@@ -61,6 +61,16 @@ const drop = (page: Page, on: string, ...names: string[]) => page.locator(on).fi
   })
 }, names)
 
+test('"Choose a file first." goes when a file in another place is sent', async ({ page, lab }) => {
+  await lab.open(form())
+  await send(page)
+  await shows(page, ['Your report', [], [...empty, 'Choose a file first.']], ['Photos of your work', [], ['Nothing yet.', 'Choose files']], ['Your measurements', [], empty])
+  await choose(page, 'measurements', 'm.csv')
+  await page.route('**/files', () => {}) // the server never answers
+  await send(page)
+  await shows(page, ['Your report', [], empty], ['Photos of your work', [], ['Nothing yet.', 'Choose files']], ['Your measurements', [expect.stringMatching(/^m\.csv: Sending/) as unknown as string], ['Choose another file']])
+})
+
 test('three places: each file has the name of its input, and each list is in its place', async ({ page, lab }) => {
   const said = listen(page)
   await lab.open(form())
