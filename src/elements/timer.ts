@@ -242,7 +242,7 @@ export class UbcTimer extends UbcElement {
     @media (width >= 48rem) and (height >= 30rem) {
       :host(:state(tall)) { container-type: size; padding: 1.5vh 2.5vw 2.4vh }
       :host(:state(alone)) { padding-inline: 6vw }
-      :host(:state(line):state(large):not(:state(alone))) { block-size: 50vh; padding-inline: 4vw }
+      :host(:state(half)) { block-size: 50vh; padding-inline: 4vw }
       /* With the space above it, as high as Hide the time and the space below it. So the time is in the middle, until the app puts much below it. */
       :host(:state(tall))::before { content: ""; flex: 1 1000 calc(44px + 0.9vh) }
       :host(:state(tall):state(large))::before { flex-basis: 0 }
@@ -334,7 +334,8 @@ export class UbcTimer extends UbcElement {
   // 3. The page can be older than this script. Then the clock has run since the page came: see `came` in extras.ts.
   // 4. The computer slept, or somebody set its clock: nobody can say which. The timer counts it as a sleep, so it shows less time, not more, and asks.
   // 5. That part and the one of 3 are a guess. Only an answer to our question can take it back: the server wrote its `now` after we asked, so
-  //    the server's clock is at most that `now` and the time since the question.
+  //    the server's clock is at most that `now` and the time since the question. When that time was long, much is still a guess, and it asks
+  //    again. Each question must make the guess smaller, so the questions end.
   /** The server's clock is here less what `#since` has, in ms. That counts down from `long`. */
   #from = -Infinity
   #since = makeClock((jump) => {
@@ -374,8 +375,8 @@ export class UbcTimer extends UbcElement {
   /** The button for more time went up or down: where it was, and when it went. */
   #wasAt!: DOMRect
   #movedAt = -Infinity
-  /** This press was meant for what was here before the button came. */
-  #isAstray = false
+  /** When a press began that was meant for what was here before the button came. */
+  #strayAt = -Infinity
   /** What decides how much room the timer needs. */
   #needs = ''
   /** The page around the timer is new, or has another size. */
@@ -438,16 +439,20 @@ export class UbcTimer extends UbcElement {
     // A sentence can stay at the top only because a person is on a button in it.
     this.addEventListener('focusout', () => { if (this.#stays && this.matches(':state(sentence)')) this.#move() }, { signal })
     addEventListener('pageshow', (event) => { if (event.persisted) wake() }, { signal })
-    addEventListener('online', wake, { signal }) // after a sleep the network can come later than the page
+    addEventListener('online', () => { // after a sleep the network can come later than the page
+      this.#asked = -Infinity // a question of a moment ago had no network
+      this.#ask()
+    }, { signal })
     // In the last minute the button for more time can come under a finger that goes to a question. So for a moment, a press counts only where
     // the button was. A keyboard and a screen reader have no such place: a click without a pointer, or on the button with the focus, always counts.
     this.addEventListener('pointerdown', ({ clientY: y, target }) => {
-      this.#isAstray = performance.now() - this.#movedAt < 500 && (y < this.#wasAt.top || y > this.#wasAt.bottom) && !!(target as Element).closest('[data-ubc-more]:not(:focus)')
+      const isStray = performance.now() - this.#movedAt < 500 && (y < this.#wasAt.top || y > this.#wasAt.bottom) && (target as Element).closest('[data-ubc-more]:not(:focus)')
+      this.#strayAt = isStray ? performance.now() : -Infinity
     }, { signal, capture: true })
+    this.addEventListener('pointercancel', () => { this.#strayAt = -Infinity }, { signal }) // it became a scroll, so no click comes
     this.addEventListener('click', (event) => {
-      if (!this.#isAstray) return
-      this.#isAstray = false
-      if (!event.detail) return
+      if (!event.detail || performance.now() - this.#strayAt > 500) return
+      this.#strayAt = -Infinity
       event.preventDefault()
       event.stopImmediatePropagation()
     }, { signal, capture: true })
@@ -504,7 +509,9 @@ export class UbcTimer extends UbcElement {
     const server = this.#server()
     const least = Math.max(server - this.#guess, now)
     const guess = Math.max(0, Math.min(server, now + wait) - least)
+    const isSmaller = guess < this.#guess - 1000
     this.#start(least + guess, guess)
+    if (guess > 2000 && isSmaller) this.#ask()
   }
 
   #left(): number { return this.#isRunning ? Math.max(0, this.#end - this.#server()) : this.#rest }
@@ -567,10 +574,10 @@ export class UbcTimer extends UbcElement {
         this.#saidPaused = !this.#isRunning
         return [this.#isRunning ? `The time goes on. ${inWords(this.#left())} left.` : 'Paused.']
       })
-    } else if ((isNew || (old && !before)) && Math.abs(left - before) >= 5000) {
+    } else if ((isNew && wasRunning !== this.#isRunning) || ((isNew || (old && !before)) && Math.abs(left - before) >= 5000)) {
       // After the end nobody can say how much was added: one server counts from the old end, and another from now.
       this.#news = ''
-      this.#voice.say(() => [`${inWords(this.#left())} left.`])
+      this.#voice.say(() => [`${this.#isRunning ? '' : 'Paused. '}${inWords(this.#left())} left.`])
     }
     // A correction does not say a warning again, and it does not lose one that the next drawing says.
     const isSame = before && !isMore && !isNew
@@ -642,7 +649,8 @@ export class UbcTimer extends UbcElement {
     const before: Before = {
       y: scrollY,
       focus: isChange ? this.#focusBelow() : undefined,
-      end: isChange && !isOnStage ? this.#endAbove() : undefined,
+      // Before the first drawing the strip has no place yet, so its end says nothing. The page has the same height as before the script.
+      end: isChange && this.#needs && !isOnStage ? this.#endAbove() : undefined,
       isInStrip: this.#strip.classList.contains('stays') && this.#strip.contains(this.#controls),
     }
     const more = this.querySelector('[data-ubc-more]')
@@ -843,18 +851,18 @@ export class UbcTimer extends UbcElement {
   }
 
   /** Chooses the layout of a "clock" and a "line" in the slot of a stage. The stage gives the timer its place, so the styles do the rest.
-   * The states `placed`, `tall`, `across` and `alone` are only for the styles above, and not for a page: they can change. */
+   * The states `placed`, `tall`, `across`, `alone` and `half` are only for the styles above, and not for a page: they can change. */
   #place(isOnStage: boolean): void {
     const isPlaced = isOnStage && this.slot === 'timer' && !this.#states.has('sentence')
     // A tall part fills its place, so it shows how large the place is. `alone` waits until that is known: it has a padding, and Firefox can
     // keep the container sizes of a padding that was there for a moment.
-    this.#set({ placed: isPlaced, tall: isPlaced, across: false })
+    this.#set({ placed: isPlaced, tall: isPlaced, across: false, half: false })
     if (!isPlaced) return this.#set({ alone: false })
     // A clock beside a question is at most 64% of the window wide, and a line at most 50% high. With no question it is larger than both,
     // also with a line below it or a side. In a small window it is only as high as its words, and never alone.
     const isAlone = getComputedStyle(this).containerType === 'size' && this.clientWidth > 0.7 * innerWidth && this.clientHeight > 0.55 * innerHeight
     const isTall = isAlone || this.#states.has('clock') || this.#states.has('large')
-    this.#set({ tall: isTall, across: !isTall, alone: isAlone })
+    this.#set({ tall: isTall, across: !isTall, alone: isAlone, half: isTall && !isAlone && this.#states.has('line') })
     // A width in em is the same at each size.
     if (isTall && this.#isUp && this.#words.offsetWidth) this.#strip.style.setProperty('--_ubc-wide', String(this.#words.offsetWidth / parseFloat(getComputedStyle(this.#words).fontSize)))
   }

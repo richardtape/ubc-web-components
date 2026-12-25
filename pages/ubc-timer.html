@@ -78,12 +78,14 @@
 <h2 id="open">Pages that are open</h2>
 <p>Your app must bring each change to the pages that are open: the projector, and the page of each student. The timer cannot know that you paused the clock or gave more time.</p>
 <p>You can set properties and add listeners at any time. Before you call a method, write <code>await customElements.whenDefined('ubc-timer')</code>.</p>
-<p>These lines ask your server every five seconds, while a person sees the page. If you have live updates, set <code>time</code> from them, and keep the rest.</p>
+<p>These lines ask your server every five seconds, while a person sees the page. When your server fails, they ask less and less often.</p>
 <p>With many students in a long quiz, ask less often: change <code>every</code>.</p>
 <!-- code timer/ask.js -->
 <p>The timer sends <code>ubc-time-ask</code> when the page shows again, the computer wakes, the network is back, or its script came late. With no answer, it goes on alone.</p>
 <p>Write the address in <code>data-time</code> on the timer. Without it, the lines ask nothing.</p>
 <p>The words with the end must change with the end. So the answer has them in <code>words</code>, and the lines write them in the part with <code>data-words</code>.</p>
+<p>If you have live updates, set <code>time</code> from them, and keep these lines. After a sleep, drop the messages that waited: they hold an old time.</p>
+<p>Load <code>ubc.js</code>, and not <code>timer.js</code> alone. Only <code>ubc.js</code> notes when the timer came into the page, so that a late script gives no time back.</p>
 <p>When a person has no limit now, answer <code>{ "limit": null }</code>. Then the lines take the timer away.</p>
 <p>The address must answer with the time that the timer shows. For a quiz, that is the person’s own end, such as <code>/quiz/3/time</code>.</p>
 <h2 id="more">A time limit, and more time</h2>
@@ -97,7 +99,7 @@
 <li>On the server, keep the answers from that post.</li>
 <li>Write them into the page again.</li>
 </ol>
-<p>The page loads again after the press. These lines bring the person back to where they were:</p>
+<p>The page loads again after the press. These lines bring the person back to where they were. When your server gives no time, write the reason in a part with <code>data-why</code>. Then the page stays at its top, where the reason is.</p>
 <!-- code timer/stay.js -->
 <p>Escape the words of people in the HTML that your server writes. <a href="app.html#escape">The server of the whole app</a> shows how.</p>
 <p>A paragraph in the timer shows while the time runs. After that it keeps its room, so no button moves. A part with a link, a button or a field always shows.</p>

@@ -371,6 +371,18 @@ test.describe('the settings', () => {
       }
     })
 
+  for (const look of ['line', 'clock', 'sentence'])
+    test(`a person who scrolled before the script came stays there: ${look}`, async ({ page }) => {
+      const arrive = await openLate(page, places['first in a form'].replace('<ubc-timer', `<h2>Rules</h2><ubc-timer look="${look}"`) + quizBody.slice(quizBody.indexOf('<h1>')), 390, 600)
+      await page.evaluate(() => scrollTo({ top: 420, behavior: 'instant' }))
+      await settle(page)
+      const place = () => page.locator('textarea').evaluate((el) => el.getBoundingClientRect().top)
+      const before = await place()
+      await arrive()
+      await settle(page)
+      expect(Math.abs(await place() - before)).toBeLessThanOrEqual(1)
+    })
+
   test('a later time without total keeps the total', async ({ page }) => {
     await put(page, runs(200, 400))
     await set(page, runs(100, undefined, 50))
@@ -520,9 +532,11 @@ test.describe('it asks for the time', () => {
 
   test('when the network is back', async ({ page }) => {
     await put(page, runs(300))
-    await page.evaluate(() => dispatchEvent(new Event('online')))
-    await pass(page, 20)
-    expect((await heard(page)).asked).toBe(1)
+    for (const times of [1, 2]) { // also a moment after another question, which had no network
+      await page.evaluate(() => dispatchEvent(new Event('online')))
+      await pass(page, 20)
+      expect((await heard(page)).asked).toBe(times)
+    }
   })
 
   test('the answer can come at once, in the event', async ({ page }) => {
@@ -545,7 +559,9 @@ test.describe('time that has passed does not come back', () => {
       await held
       await route.fulfill({ path: 'dist/timer.js', contentType: 'text/javascript' })
     })
-    await page.goto(`http://ubc.test/${path}`)
+    // Safari counts the script that is held back as a part of the load.
+    await page.goto(`http://ubc.test/${path}`, { waitUntil: 'domcontentloaded' })
+    await page.waitForFunction(() => customElements.get('ubc-app'))
     await page.evaluate(() => {
       const heard: Heard = { asked: 0, ended: 0, said: [] }
       Object.assign(window, { heard })
@@ -650,6 +666,33 @@ test.describe('time that has passed does not come back', () => {
     await set(page, { now: at(2), ends: at(1800) })
     await pass(page, 200)
     await expect(figures(page)).toHaveText(/^29:5[23]$/)
+  })
+
+  test('after a jump, an answer that comes much later makes it ask again, until little is a guess', async ({ page }) => {
+    await put(page, runs(1800))
+    await moveOrdinaryClock(page, 10 * minute)
+    await pass(page, second + 20)
+    await pass(page, 2 * minute)
+    expect((await heard(page)).asked).toBe(1) // and nobody answered
+    await set(page, { now: at(121), ends: at(1800) })
+    await pass(page, 100)
+    await expect(figures(page)).toHaveText(/^2[56]:\d\d$/)
+    expect((await heard(page)).asked).toBe(2)
+    await set(page, { now: at(121.1), ends: at(1800) })
+    await pass(page, 100)
+    await expect(figures(page)).toHaveText(/^27:5[789]$/)
+    expect((await heard(page)).asked).toBe(2)
+  })
+
+  test('a slow network after a jump does not make it ask without end', async ({ page }) => {
+    await put(page, runs(1800))
+    await moveOrdinaryClock(page, 10 * minute)
+    for (let i = 1; i <= 20; i++) {
+      await pass(page, 4 * second)
+      await set(page, { now: at(4 * i - 3), ends: at(1800) }) // 3 s for each answer
+      await pass(page, 20)
+    }
+    expect((await heard(page)).asked).toBeLessThanOrEqual(3)
   })
 
   test('an answer from before a sleep, that comes as the computer wakes, gives nothing back', async ({ page }) => {
@@ -796,6 +839,17 @@ test.describe('more time', () => {
     await pass(page, 200)
     await expect(shown(page)).toHaveText('left')
     expect((await heard(page)).said).toEqual(['Paused.', 'The time goes on. 4 minutes 59 seconds left.'])
+  })
+
+  test('another round that is paused, or goes on after a pause, says so', async ({ page }) => {
+    await put(page, { ...runs(300, 300) })
+    await set(page, { ...runs(300, 300), round: 1 })
+    await set(page, { now: at(1), left: 300, total: 300, round: 2 })
+    await pass(page, second)
+    expect((await heard(page)).said).toEqual(['Paused. 5 minutes left.'])
+    await set(page, { ...runs(300, 300, 3), round: 3 })
+    await pass(page, second)
+    expect((await heard(page)).said.at(-1)).toBe('5 minutes left.')
   })
 
   test('another round is a new time: nothing was added, and the warnings start again', async ({ page }) => {
@@ -1268,6 +1322,7 @@ test.describe('the strip', () => {
       aside.textContent = 'Ask for help at the front.'
       document.querySelector('ubc-app')!.append(aside)
     })
+    await pass(page, 100) // ubc-app drew its column in the last frame, and the timer hears of its new size after that
     const strip = await box(page, '.strip')
     const aside = await page.getByText('Ask for help').evaluate((el) => el.getBoundingClientRect().left)
     expect(strip.right).toBeLessThan(aside)
@@ -1313,6 +1368,17 @@ test.describe('the strip', () => {
         expect(await sent()).toBe(0)
         await pass(page, 500)
         await page.mouse.click(to.x + 30, to.y + 4)
+        expect(await sent()).toBe(1)
+      })
+
+    for (const [name, end] of [['became a scroll', 'pointercancel'], ['ended beside the button', '']] as const)
+      test(`after a press that ${name}, a later click is not lost`, async ({ page }) => {
+        const { button, to, sent } = await openPress(page, 300)
+        const press = (type: string) => button.evaluate((el, [type, y]) => el.dispatchEvent(new PointerEvent(type as string, { bubbles: true, clientY: y as number })), [type, to.y + 4])
+        await press('pointerdown')
+        if (end) await press(end)
+        else await pass(page, 600)
+        await button.evaluate((el) => el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 })))
         expect(await sent()).toBe(1)
       })
 

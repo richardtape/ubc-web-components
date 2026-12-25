@@ -246,29 +246,43 @@
 // It asks every few seconds while a person sees the page. So a pause or more time reaches each open page.
 // It also asks at the end, and when the timer asks: after a sleep, or when the network is back.
 const every = 5000
-const waits = [0, 1000, 3000] // before each try, in ms
+const most = 60_000 // between two questions, while your server gives no good answer
 
-/** The question of each timer that has no answer yet. */
-const open = new Map()
+/** For each timer: the question that is open, how many failed one after the other, how many found no such address, and when the next one goes. */
+const states = new WeakMap()
+function stateOf(timer) {
+  if (!states.has(timer)) states.set(timer, { open: undefined, failed: 0, missing: 0, next: performance.now() + every })
+  return states.get(timer)
+}
 
-async function ask(timer) {
-  const from = timer.dataset.time
-  if (!from) return
+/** `waits` has the time before each try, in ms. */
+async function ask(timer, waits) {
+  const state = stateOf(timer)
   // An answer to an older question can be from before a sleep.
-  open.get(timer)?.abort()
-  const question = new AbortController()
-  open.set(timer, question)
+  state.open?.abort()
+  const question = state.open = new AbortController()
+  let isRight = false
   for (const wait of waits) {
-    if (wait) await new Promise((done) =&gt; setTimeout(done, wait))
+    if (isRight) break
+    await new Promise((done) =&gt; setTimeout(done, wait))
     if (question.signal.aborted) return
+    const from = timer.dataset.time
+    // A page that nobody sees asks when it shows again. Five times 404: your app has no such address.
+    if (!from || !timer.isConnected || document.hidden || state.missing &gt;= 5) break
     try {
       const answer = await fetch(from, { cache: 'no-store', signal: AbortSignal.any([question.signal, AbortSignal.timeout(10_000)]) })
-      if (answer.status === 404) delete timer.dataset.time // your app has no such address, so do not ask again
-      if (answer.ok) show(timer, await answer.json())
-      if (answer.status &lt; 500) break
+      state.missing = answer.status === 404 ? state.missing + 1 : 0
+      if (answer.ok) {
+        show(timer, await answer.json())
+        isRight = true
+      }
     } catch {} // with no answer, the timer goes on alone
   }
-  if (open.get(timer) === question) open.delete(timer)
+  if (question.signal.aborted) return
+  state.open = undefined
+  // While your server fails, each page waits longer. No two pages wait equally long, so they do not all ask in one moment.
+  state.failed = isRight ? 0 : state.failed + 1
+  state.next = performance.now() + Math.min(most, every * 2 ** state.failed) * (0.9 + Math.random() / 5)
 }
 
 /** `words` is the end in words. `finish` is what the presenter chose. `limit: null` says that this person has no limit now. */
@@ -280,11 +294,16 @@ function show(timer, { words, finish, limit, ...time }) {
   timer.time = time
 }
 
-for (const name of ['ubc-time-ask', 'ubc-time-up']) addEventListener(name, ({ target }) =&gt; ask(target))
+addEventListener('ubc-time-ask', ({ target }) =&gt; ask(target, [0, 1000, 3000]))
+// The time of a whole class ends in one moment.
+addEventListener('ubc-time-up', ({ target }) =&gt; ask(target, [Math.random() * 2000, 1000, 3000]))
 setInterval(() =&gt; {
   if (document.hidden) return
-  for (const timer of document.querySelectorAll('ubc-timer[data-time]')) if (!open.has(timer)) ask(timer)
-}, every)</code></pre>
+  for (const timer of document.querySelectorAll('ubc-timer[data-time]')) {
+    const { open, next } = stateOf(timer)
+    if (!open &amp;&amp; performance.now() &gt;= next) ask(timer, [0])
+  }
+}, 1000)</code></pre>
 </figure>
 </details>
 </section>
@@ -379,29 +398,43 @@ setInterval(() =&gt; {
 // It asks every few seconds while a person sees the page. So a pause or more time reaches each open page.
 // It also asks at the end, and when the timer asks: after a sleep, or when the network is back.
 const every = 5000
-const waits = [0, 1000, 3000] // before each try, in ms
+const most = 60_000 // between two questions, while your server gives no good answer
 
-/** The question of each timer that has no answer yet. */
-const open = new Map()
+/** For each timer: the question that is open, how many failed one after the other, how many found no such address, and when the next one goes. */
+const states = new WeakMap()
+function stateOf(timer) {
+  if (!states.has(timer)) states.set(timer, { open: undefined, failed: 0, missing: 0, next: performance.now() + every })
+  return states.get(timer)
+}
 
-async function ask(timer) {
-  const from = timer.dataset.time
-  if (!from) return
+/** `waits` has the time before each try, in ms. */
+async function ask(timer, waits) {
+  const state = stateOf(timer)
   // An answer to an older question can be from before a sleep.
-  open.get(timer)?.abort()
-  const question = new AbortController()
-  open.set(timer, question)
+  state.open?.abort()
+  const question = state.open = new AbortController()
+  let isRight = false
   for (const wait of waits) {
-    if (wait) await new Promise((done) =&gt; setTimeout(done, wait))
+    if (isRight) break
+    await new Promise((done) =&gt; setTimeout(done, wait))
     if (question.signal.aborted) return
+    const from = timer.dataset.time
+    // A page that nobody sees asks when it shows again. Five times 404: your app has no such address.
+    if (!from || !timer.isConnected || document.hidden || state.missing &gt;= 5) break
     try {
       const answer = await fetch(from, { cache: 'no-store', signal: AbortSignal.any([question.signal, AbortSignal.timeout(10_000)]) })
-      if (answer.status === 404) delete timer.dataset.time // your app has no such address, so do not ask again
-      if (answer.ok) show(timer, await answer.json())
-      if (answer.status &lt; 500) break
+      state.missing = answer.status === 404 ? state.missing + 1 : 0
+      if (answer.ok) {
+        show(timer, await answer.json())
+        isRight = true
+      }
     } catch {} // with no answer, the timer goes on alone
   }
-  if (open.get(timer) === question) open.delete(timer)
+  if (question.signal.aborted) return
+  state.open = undefined
+  // While your server fails, each page waits longer. No two pages wait equally long, so they do not all ask in one moment.
+  state.failed = isRight ? 0 : state.failed + 1
+  state.next = performance.now() + Math.min(most, every * 2 ** state.failed) * (0.9 + Math.random() / 5)
 }
 
 /** `words` is the end in words. `finish` is what the presenter chose. `limit: null` says that this person has no limit now. */
@@ -413,11 +446,16 @@ function show(timer, { words, finish, limit, ...time }) {
   timer.time = time
 }
 
-for (const name of ['ubc-time-ask', 'ubc-time-up']) addEventListener(name, ({ target }) =&gt; ask(target))
+addEventListener('ubc-time-ask', ({ target }) =&gt; ask(target, [0, 1000, 3000]))
+// The time of a whole class ends in one moment.
+addEventListener('ubc-time-up', ({ target }) =&gt; ask(target, [Math.random() * 2000, 1000, 3000]))
 setInterval(() =&gt; {
   if (document.hidden) return
-  for (const timer of document.querySelectorAll('ubc-timer[data-time]')) if (!open.has(timer)) ask(timer)
-}, every)</code></pre>
+  for (const timer of document.querySelectorAll('ubc-timer[data-time]')) {
+    const { open, next } = stateOf(timer)
+    if (!open &amp;&amp; performance.now() &gt;= next) ask(timer, [0])
+  }
+}, 1000)</code></pre>
 </figure>
 </details>
 </section>
@@ -608,7 +646,7 @@ timer.addEventListener('submit', (event) =&gt; {
 <h2 id="open">Pages that are open</h2>
 <p>Your app must bring each change to the pages that are open: the projector, and the page of each student. The timer cannot know that you paused the clock or gave more time.</p>
 <p>You can set properties and add listeners at any time. Before you call a method, write <code>await customElements.whenDefined('ubc-timer')</code>.</p>
-<p>These lines ask your server every five seconds, while a person sees the page. If you have live updates, set <code>time</code> from them, and keep the rest.</p>
+<p>These lines ask your server every five seconds, while a person sees the page. When your server fails, they ask less and less often.</p>
 <p>With many students in a long quiz, ask less often: change <code>every</code>.</p>
 <figure class="code">
 <figcaption><span>ask.js</span> <button type="button" class="quiet" data-copy="code-13" aria-label="Copy ask.js" hidden>Copy</button></figcaption>
@@ -616,29 +654,43 @@ timer.addEventListener('submit', (event) =&gt; {
 // It asks every few seconds while a person sees the page. So a pause or more time reaches each open page.
 // It also asks at the end, and when the timer asks: after a sleep, or when the network is back.
 const every = 5000
-const waits = [0, 1000, 3000] // before each try, in ms
+const most = 60_000 // between two questions, while your server gives no good answer
 
-/** The question of each timer that has no answer yet. */
-const open = new Map()
+/** For each timer: the question that is open, how many failed one after the other, how many found no such address, and when the next one goes. */
+const states = new WeakMap()
+function stateOf(timer) {
+  if (!states.has(timer)) states.set(timer, { open: undefined, failed: 0, missing: 0, next: performance.now() + every })
+  return states.get(timer)
+}
 
-async function ask(timer) {
-  const from = timer.dataset.time
-  if (!from) return
+/** `waits` has the time before each try, in ms. */
+async function ask(timer, waits) {
+  const state = stateOf(timer)
   // An answer to an older question can be from before a sleep.
-  open.get(timer)?.abort()
-  const question = new AbortController()
-  open.set(timer, question)
+  state.open?.abort()
+  const question = state.open = new AbortController()
+  let isRight = false
   for (const wait of waits) {
-    if (wait) await new Promise((done) =&gt; setTimeout(done, wait))
+    if (isRight) break
+    await new Promise((done) =&gt; setTimeout(done, wait))
     if (question.signal.aborted) return
+    const from = timer.dataset.time
+    // A page that nobody sees asks when it shows again. Five times 404: your app has no such address.
+    if (!from || !timer.isConnected || document.hidden || state.missing &gt;= 5) break
     try {
       const answer = await fetch(from, { cache: 'no-store', signal: AbortSignal.any([question.signal, AbortSignal.timeout(10_000)]) })
-      if (answer.status === 404) delete timer.dataset.time // your app has no such address, so do not ask again
-      if (answer.ok) show(timer, await answer.json())
-      if (answer.status &lt; 500) break
+      state.missing = answer.status === 404 ? state.missing + 1 : 0
+      if (answer.ok) {
+        show(timer, await answer.json())
+        isRight = true
+      }
     } catch {} // with no answer, the timer goes on alone
   }
-  if (open.get(timer) === question) open.delete(timer)
+  if (question.signal.aborted) return
+  state.open = undefined
+  // While your server fails, each page waits longer. No two pages wait equally long, so they do not all ask in one moment.
+  state.failed = isRight ? 0 : state.failed + 1
+  state.next = performance.now() + Math.min(most, every * 2 ** state.failed) * (0.9 + Math.random() / 5)
 }
 
 /** `words` is the end in words. `finish` is what the presenter chose. `limit: null` says that this person has no limit now. */
@@ -650,16 +702,23 @@ function show(timer, { words, finish, limit, ...time }) {
   timer.time = time
 }
 
-for (const name of ['ubc-time-ask', 'ubc-time-up']) addEventListener(name, ({ target }) =&gt; ask(target))
+addEventListener('ubc-time-ask', ({ target }) =&gt; ask(target, [0, 1000, 3000]))
+// The time of a whole class ends in one moment.
+addEventListener('ubc-time-up', ({ target }) =&gt; ask(target, [Math.random() * 2000, 1000, 3000]))
 setInterval(() =&gt; {
   if (document.hidden) return
-  for (const timer of document.querySelectorAll('ubc-timer[data-time]')) if (!open.has(timer)) ask(timer)
-}, every)</code></pre>
+  for (const timer of document.querySelectorAll('ubc-timer[data-time]')) {
+    const { open, next } = stateOf(timer)
+    if (!open &amp;&amp; performance.now() &gt;= next) ask(timer, [0])
+  }
+}, 1000)</code></pre>
 </figure>
 
 <p>The timer sends <code>ubc-time-ask</code> when the page shows again, the computer wakes, the network is back, or its script came late. With no answer, it goes on alone.</p>
 <p>Write the address in <code>data-time</code> on the timer. Without it, the lines ask nothing.</p>
 <p>The words with the end must change with the end. So the answer has them in <code>words</code>, and the lines write them in the part with <code>data-words</code>.</p>
+<p>If you have live updates, set <code>time</code> from them, and keep these lines. After a sleep, drop the messages that waited: they hold an old time.</p>
+<p>Load <code>ubc.js</code>, and not <code>timer.js</code> alone. Only <code>ubc.js</code> notes when the timer came into the page, so that a late script gives no time back.</p>
 <p>When a person has no limit now, answer <code>{ "limit": null }</code>. Then the lines take the timer away.</p>
 <p>The address must answer with the time that the timer shows. For a quiz, that is the person’s own end, such as <code>/quiz/3/time</code>.</p>
 <h2 id="more">A time limit, and more time</h2>
@@ -673,10 +732,11 @@ setInterval(() =&gt; {
 <li>On the server, keep the answers from that post.</li>
 <li>Write them into the page again.</li>
 </ol>
-<p>The page loads again after the press. These lines bring the person back to where they were:</p>
+<p>The page loads again after the press. These lines bring the person back to where they were. When your server gives no time, write the reason in a part with <code>data-why</code>. Then the page stays at its top, where the reason is.</p>
 <figure class="code">
 <figcaption><span>stay.js</span> <button type="button" class="quiet" data-copy="code-14" aria-label="Copy stay.js" hidden>Copy</button></figcaption>
 <pre><code id="code-14">// A press for more time loads the page again. This brings the person back to where they were, and to the button.
+// When the server gave no time, the page says why at its top, in a part with data-why. Then the person stays there.
 const key = 'quiz-place'
 addEventListener('submit', ({ submitter }) =&gt; {
   if (submitter?.matches('[data-ubc-more]')) sessionStorage.setItem(key, scrollY)
@@ -684,8 +744,11 @@ addEventListener('submit', ({ submitter }) =&gt; {
 const place = sessionStorage.getItem(key)
 if (place !== null) {
   sessionStorage.removeItem(key)
-  document.querySelector('[data-ubc-more]')?.focus({ preventScroll: true })
-  scrollTo({ top: Number(place), behavior: 'instant' })
+  // The elements draw in the next frame, such as the header of ubc-app. Until then the page has another height.
+  if (!document.querySelector('[data-why]')) requestAnimationFrame(() =&gt; requestAnimationFrame(() =&gt; {
+    document.querySelector('[data-ubc-more]')?.focus({ preventScroll: true })
+    scrollTo({ top: Number(place), behavior: 'instant' })
+  }))
 }</code></pre>
 </figure>
 
@@ -760,29 +823,43 @@ if (place !== null) {
 // It asks every few seconds while a person sees the page. So a pause or more time reaches each open page.
 // It also asks at the end, and when the timer asks: after a sleep, or when the network is back.
 const every = 5000
-const waits = [0, 1000, 3000] // before each try, in ms
+const most = 60_000 // between two questions, while your server gives no good answer
 
-/** The question of each timer that has no answer yet. */
-const open = new Map()
+/** For each timer: the question that is open, how many failed one after the other, how many found no such address, and when the next one goes. */
+const states = new WeakMap()
+function stateOf(timer) {
+  if (!states.has(timer)) states.set(timer, { open: undefined, failed: 0, missing: 0, next: performance.now() + every })
+  return states.get(timer)
+}
 
-async function ask(timer) {
-  const from = timer.dataset.time
-  if (!from) return
+/** `waits` has the time before each try, in ms. */
+async function ask(timer, waits) {
+  const state = stateOf(timer)
   // An answer to an older question can be from before a sleep.
-  open.get(timer)?.abort()
-  const question = new AbortController()
-  open.set(timer, question)
+  state.open?.abort()
+  const question = state.open = new AbortController()
+  let isRight = false
   for (const wait of waits) {
-    if (wait) await new Promise((done) =&gt; setTimeout(done, wait))
+    if (isRight) break
+    await new Promise((done) =&gt; setTimeout(done, wait))
     if (question.signal.aborted) return
+    const from = timer.dataset.time
+    // A page that nobody sees asks when it shows again. Five times 404: your app has no such address.
+    if (!from || !timer.isConnected || document.hidden || state.missing &gt;= 5) break
     try {
       const answer = await fetch(from, { cache: 'no-store', signal: AbortSignal.any([question.signal, AbortSignal.timeout(10_000)]) })
-      if (answer.status === 404) delete timer.dataset.time // your app has no such address, so do not ask again
-      if (answer.ok) show(timer, await answer.json())
-      if (answer.status &lt; 500) break
+      state.missing = answer.status === 404 ? state.missing + 1 : 0
+      if (answer.ok) {
+        show(timer, await answer.json())
+        isRight = true
+      }
     } catch {} // with no answer, the timer goes on alone
   }
-  if (open.get(timer) === question) open.delete(timer)
+  if (question.signal.aborted) return
+  state.open = undefined
+  // While your server fails, each page waits longer. No two pages wait equally long, so they do not all ask in one moment.
+  state.failed = isRight ? 0 : state.failed + 1
+  state.next = performance.now() + Math.min(most, every * 2 ** state.failed) * (0.9 + Math.random() / 5)
 }
 
 /** `words` is the end in words. `finish` is what the presenter chose. `limit: null` says that this person has no limit now. */
@@ -794,15 +871,21 @@ function show(timer, { words, finish, limit, ...time }) {
   timer.time = time
 }
 
-for (const name of ['ubc-time-ask', 'ubc-time-up']) addEventListener(name, ({ target }) =&gt; ask(target))
+addEventListener('ubc-time-ask', ({ target }) =&gt; ask(target, [0, 1000, 3000]))
+// The time of a whole class ends in one moment.
+addEventListener('ubc-time-up', ({ target }) =&gt; ask(target, [Math.random() * 2000, 1000, 3000]))
 setInterval(() =&gt; {
   if (document.hidden) return
-  for (const timer of document.querySelectorAll('ubc-timer[data-time]')) if (!open.has(timer)) ask(timer)
-}, every)</code></pre>
+  for (const timer of document.querySelectorAll('ubc-timer[data-time]')) {
+    const { open, next } = stateOf(timer)
+    if (!open &amp;&amp; performance.now() &gt;= next) ask(timer, [0])
+  }
+}, 1000)</code></pre>
 </figure>
 <figure class="code">
 <figcaption><span>stay.js</span> <button type="button" class="quiet" data-copy="code-17" aria-label="Copy stay.js" hidden>Copy</button></figcaption>
 <pre><code id="code-17">// A press for more time loads the page again. This brings the person back to where they were, and to the button.
+// When the server gave no time, the page says why at its top, in a part with data-why. Then the person stays there.
 const key = 'quiz-place'
 addEventListener('submit', ({ submitter }) =&gt; {
   if (submitter?.matches('[data-ubc-more]')) sessionStorage.setItem(key, scrollY)
@@ -810,8 +893,11 @@ addEventListener('submit', ({ submitter }) =&gt; {
 const place = sessionStorage.getItem(key)
 if (place !== null) {
   sessionStorage.removeItem(key)
-  document.querySelector('[data-ubc-more]')?.focus({ preventScroll: true })
-  scrollTo({ top: Number(place), behavior: 'instant' })
+  // The elements draw in the next frame, such as the header of ubc-app. Until then the page has another height.
+  if (!document.querySelector('[data-why]')) requestAnimationFrame(() =&gt; requestAnimationFrame(() =&gt; {
+    document.querySelector('[data-ubc-more]')?.focus({ preventScroll: true })
+    scrollTo({ top: Number(place), behavior: 'instant' })
+  }))
 }</code></pre>
 </figure>
 </details>

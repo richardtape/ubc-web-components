@@ -135,9 +135,9 @@ function checkLook(look: string) {
     for (const size of [phone, laptop, [320, 640]] as const) {
       await openQuiz(page, look, runs(4000, 7200), size)
       for (const [i, left] of [3849, 3600, 3599, 1458, 600, 599, 61, 60, 59, 10, 1].entries()) {
-        await set(page, { ...runs(left, 7200), round: i })
+        await set(page, { ...runs(left, 7200, i + 1), round: i }) // the clock of the server goes on
         await pass(page, 100)
-        expect(await figures(page).evaluate((el) => el.textContent!.split(':').reduce((all, part) => all * 60 + Number(part), 0)), 'this time shows').toBeGreaterThan(left - 3)
+        expect(await figures(page).evaluate((el) => el.textContent!.split(':').reduce((all, part) => all * 60 + Number(part), 0)), 'this time shows').toBe(left)
         await expectApart(page, `${left} s, ${size[0]}`)
         const [part, all] = [await box(page, 'ubc-timer .figures'), await box(page, 'ubc-timer .in')]
         expect(part.left >= all.left && part.right <= all.right, `${left} s`).toBe(true)
@@ -714,8 +714,9 @@ test.describe('the sentence on a stage', () => {
   test('from 60 minutes to one second it fits', async ({ page }) => {
     await openStage(page, 'chart', runs(4000, 7200), projectors[0])
     for (const [i, left] of [3849, 3600, 3599, 600, 599, 61, 60, 59, 10, 1].entries()) {
-      await set(page, { ...runs(left, 7200), round: i })
+      await set(page, { ...runs(left, 7200, i + 1), round: i })
       await pass(page, 100)
+      await expect(figures(page)).toBeVisible()
       await expectFits(page, `${left} s`)
     }
   })
