@@ -110,7 +110,12 @@ export class UbcCite extends UbcElement {
   constructor() {
     super()
     this.#mark.popoverTargetElement = this.#card
-    this.#mark.onclick = () => this.#mark.focus() // Safari does not do it
+    // Safari gives no focus to a button that is pressed. It gives it to a part of the page around it, and that would close an open card.
+    this.#mark.onmousedown = (event) => {
+      event.preventDefault()
+      this.#mark.focus()
+    }
+    this.#mark.onclick = () => this.#mark.focus()
     this.#close.onclick = () => this.#shut()
     this.#card.addEventListener('beforetoggle', (event) => {
       const isOpen = (event as ToggleEvent).newState === 'open'

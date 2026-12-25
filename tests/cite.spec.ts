@@ -612,7 +612,9 @@ test('right to left: the card starts at the right side of its mark, and our Engl
   })
   expect(beforeStop).toBe(true)
   await expect(card(page).locator('blockquote')).toHaveAttribute('dir', 'rtl')
-  // All lines stand at the right side, in the card and in the list.
+  // In an Arabic page, all lines stand at the right side, in the card and in the list.
+  await page.evaluate(() => { document.documentElement.dir = 'rtl' })
+  await settle(page)
   for (const box of [card(page), page.locator('ubc-sources li')]) {
     const [side, ends] = await box.first().evaluate((el) => {
       const right = (node: Element) => { const range = document.createRange(); range.selectNodeContents(node); return Math.round(range.getBoundingClientRect().right) }

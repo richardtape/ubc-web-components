@@ -31,7 +31,7 @@ export const sourceStyles = `
     small { font-size: 0.8em }
     /* Our words are English. So in an Arabic page they go from left to right, and stand at the same side as the others. */
     span[lang] { unicode-bidi: isolate; direction: ltr }
-    p[lang], p:has(> [lang]):not([dir]) { direction: ltr; text-align: match-parent; text-align: -webkit-match-parent }
+    p[lang], p:has(> [lang]):not([dir]) { direction: ltr; text-align: left; &:dir(rtl) { text-align: right } }
 `
 
 /**
