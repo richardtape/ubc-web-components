@@ -73,7 +73,7 @@ function draw(source: string, smiles: Smiles, { mark = '', hydrogens = false, st
   return {
     html: svgOf(raw, labels, molecule, shown, lettered, marked, colors, atoms.length),
     words: wordsOf(smiles, shown, lettered, ringsOf(molecule, atoms.length)),
-    madeName: `Molecule, ${formula.replace(/<[^>]*>/g, '')}`,
+    madeName: `Molecule, ${formulaOf(smiles, true)}`,
     formula, atoms: atoms.length, ...(note && { note }), warnings,
   }
 }
@@ -453,10 +453,10 @@ const short = (value: number) => String(+value.toFixed(2))
 function readSvg(svg: string): Raw {
   const [, left = 0, top = 0, width = 0, height = 0] = (/viewBox="([\d.-]+) ([\d.-]+) ([\d.-]+) ([\d.-]+)"/.exec(svg) ?? different()).map(Number)
   const raw: Raw = { at: [], texts: [], lines: [], ink: [], dots: [], box: { left, top, right: left + width, bottom: top + height } }
-  for (const [, name = '', written = '', text = ''] of svg.replace(/<style>[^<]*<\/style>/g, '').matchAll(/<(\w+)([^>]*)>([^<]*)/g)) {
+  for (const [, name = '', written = '', text = ''] of svg.matchAll(/<(\w+)([^>]*)>([^<]*)/g)) {
     const of = (each: string) => new RegExp(` ${each}="([^"]*)"`).exec(written)?.[1] ?? different()
     const number = (each: string) => { const value = Number(of(each)); return Number.isFinite(value) ? value : different() }
-    if (name === 'svg') continue
+    if (name === 'svg' || name === 'style') continue
     if (written.includes('class="event"')) {
       const place = / id="x:Atom:(\d+)"/.exec(written)?.[1]
       if (place) raw.at[Number(place)] = [number('cx'), number('cy')]

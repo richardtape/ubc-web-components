@@ -1,10 +1,11 @@
 // The script of a page, built as content.js. It defines the three elements. It takes only types from draw.ts and safe.ts: they are
 // a file of their own, which loads with the first source. A page with only drawings of the server never asks for it.
 import { UbcElement, define } from '../../src/base.ts'
-import type { Draw, Kind, makeDraw, Renderer } from './draw.ts'
+import type { Draw, Kind, Renderer } from './draw.ts'
+import { fitPaper, moreOf, paperName, setMore, unfit } from './more.ts'
 import { Place } from './numbers.ts'
 import { faultOfLook, faultOfMoleculeLook, isOn, lookOf, moleculeLookOf, numberOf } from './settings.ts'
-import { blocks, mathsFont, shadowStyles } from './styles.ts'
+import { blocks, firstStyles, mathsFont } from './styles.ts'
 
 type Options = NonNullable<Parameters<Draw>[2]>
 
@@ -17,18 +18,22 @@ const urlOf = (file: string) => new URL(file, import.meta.url).href
 
 /** The styles that came with a renderer, as text. */
 const stylesOf = new Map<Kind, string>()
-/** One sheet for all elements of a kind. A sheet works only in the document that made it, and an element can move to an iframe. */
-const sheets = new WeakMap<Document, Map<Kind, CSSStyleSheet>>()
-function sheetOf(kind: Kind, page: Document): CSSStyleSheet | undefined {
-  const styles = stylesOf.get(kind)
-  if (!styles || !page.defaultView) return
-  const own = sheets.get(page) ?? new Map<Kind, CSSStyleSheet>()
+type DrawFile = typeof import('./draw.ts')
+/** What came with draw.ts. */
+let drawFile: DrawFile | undefined
+/** One sheet for all elements of a kind, and one for all equations on a line of their own. Another sheet costs each element time. A sheet works
+ * only in the document that made it, and an element can move to an iframe. */
+const sheets = new WeakMap<Document, Map<string, CSSStyleSheet>>()
+function sheetOf(kind: Kind, isBlock: boolean, page: Document): CSSStyleSheet | undefined {
+  if (!page.defaultView || !(drawFile || stylesOf.has(kind))) return
+  const own = sheets.get(page) ?? new Map<string, CSSStyleSheet>()
   sheets.set(page, own)
-  let sheet = own.get(kind)
+  const key = [kind, isBlock, !!drawFile, stylesOf.has(kind)].join() // the two files can come one after the other
+  let sheet = own.get(key)
   if (!sheet) {
     sheet = new page.defaultView.CSSStyleSheet()
-    sheet.replaceSync(styles)
-    own.set(kind, sheet)
+    sheet.replaceSync((drawFile?.styles[kind] ?? '') + (stylesOf.get(kind) ?? '') + (isBlock ? drawFile?.styles.look ?? '' : ''))
+    own.set(key, sheet)
   }
   return sheet
 }
@@ -54,14 +59,21 @@ function loadRenderer(kind: Kind): Promise<Renderer> {
 }
 
 let drawing: Promise<Draw> | undefined
-/** Loads draw.ts, once. A renderer loads at the same time, and does not wait for it. */
-function loadDraw(kind: Kind): Promise<Draw> {
-  void loadRenderer(kind) // `draw` asks for it again, and says when it did not load
+/** Loads draw.ts, once. */
+function loadDrawFile(): Promise<Draw> {
   if (!drawing) {
-    drawing = import(urlOf(DRAW)).then((file: { makeDraw: typeof makeDraw }) => file.makeDraw(loadRenderer))
+    drawing = import(urlOf(DRAW)).then((file: DrawFile) => {
+      drawFile = file
+      return file.makeDraw(loadRenderer)
+    })
     drawing.catch(() => { drawing = undefined }) // so the next drawing tries again
   }
   return drawing
+}
+/** A renderer loads at the same time, and does not wait for draw.ts. */
+function loadDraw(kind: Kind): Promise<Draw> {
+  void loadRenderer(kind) // `draw` asks for it again, and says when it did not load
+  return loadDrawFile()
 }
 
 /** The faces of the maths font that a page has. A shadow root cannot declare one, so they belong to the page: content.css has one, and an app
@@ -76,10 +88,16 @@ function facesOf(page: Document): FontFace[] {
 /** The faces that can still come. Nobody knows which one the browser takes, so it is each of them. */
 const lateFaces = (page: Document) => facesOf(page).filter((face) => face.status !== 'loaded')
 
-/** The element around `start` in which a list to open does not belong. It looks through shadow roots. */
-function holderOf(start: Element): Element | undefined {
+/** What a person presses or chooses. Each takes its name from the words in it. */
+const controls = `label, button, a, summary, [role^=menuitem i], ${'button,tab,radio,checkbox,switch,option,treeitem,link'.replace(/\w+/g, '[role=$& i]')}`
+/** And what names another thing: a group of choices, or the cells of a table. */
+const names = `${controls}, legend, th, [role$=header i]`
+/** How the author wrote it, for a warning. */
+const tagOf = (holder: Element) => `<${holder.localName}${holder.role ? ` role="${holder.role}"` : ''}>`
+/** The nearest element around `start` that `which` matches. It looks through shadow roots. */
+function holderOf(start: Element, which: string): Element | undefined {
   for (let each: Element | null = start; each; each = each.parentElement ?? each.assignedSlot ?? ((each.getRootNode() as ShadowRoot).host as Element | undefined) ?? null)
-    if (each !== start && each.matches('label, button, a, summary, ubc-stage')) return each
+    if (each !== start && each.matches(which)) return each
   return
 }
 
@@ -102,7 +120,7 @@ abstract class UbcDrawing extends UbcElement {
   /** The number of the last one that is there. */
   #done = 0
   /** The boxes that can scroll, and what is in them. */
-  #sizes = new ResizeObserver(() => this.#checkScroll())
+  #sizes = new ResizeObserver(() => this.#checkSoon())
   #boxes: HTMLElement[] = []
   #place = new Place(this, (message) => this.warn(message))
 
@@ -129,7 +147,8 @@ abstract class UbcDrawing extends UbcElement {
 
   /** An iframe that is gone tells its elements nothing. Its document has no window then. */
   static #forgetGone(): void {
-    for (const element of UbcDrawing.#waiting.keys()) if (!element.ownerDocument.defaultView) UbcDrawing.#waiting.delete(element)
+    for (const list of [UbcDrawing.#waiting, UbcDrawing.#stages, UbcDrawing.#all])
+      for (const element of list.keys()) if (!element.ownerDocument.defaultView) list.delete(element)
   }
 
   constructor() {
@@ -142,12 +161,16 @@ abstract class UbcDrawing extends UbcElement {
 
   override connectedCallback(): void {
     super.connectedCallback()
+    UbcDrawing.#all.add(this)
     this.#place.enter()
   }
 
   disconnectedCallback(): void {
     this.#place.leave()
     UbcDrawing.#waiting.delete(this)
+    UbcDrawing.#stages.delete(this)
+    UbcDrawing.#all.delete(this)
+    this.#sizes.disconnect() // or a page would hold it. #watch begins again when it is back
   }
 
   /** The text to draw. A new one draws again. It is empty when the server made the drawing. */
@@ -161,6 +184,9 @@ abstract class UbcDrawing extends UbcElement {
   protected render(): void {
     // The browser is still reading the page, so the source can be half there.
     if (document.readyState === 'loading') return void document.addEventListener('DOMContentLoaded', () => this.changed(), { once: true })
+    // What a server drew begins with one of these. Any other tag comes from LaTeX such as `x<y`, and the browser made an element of it.
+    const first = this.firstElementChild
+    if (first && !first.matches('span, div, math')) return this.#sayHolds(first.localName)
     if (!this.source.trim()) {
       this.#key = ''
       this.#last++
@@ -190,7 +216,7 @@ abstract class UbcDrawing extends UbcElement {
     if (key === this.#key) {
       if (!written && this.#done === this.#last) this.#place.set(this.#place.number, false)
       this.#openList(this.#drawn) // the look can be new
-      return this.#dress(kind, this.#drawn) // it can be in another document now
+      return this.#watch(this.#drawn) // it can be in another document now, or in a label or on a stage
     }
     this.#key = key
     if (!written) this.#place.isSure = false
@@ -228,12 +254,14 @@ abstract class UbcDrawing extends UbcElement {
     }
   }
 
-  /** Gives it the rules of its renderer, and `root` the font of maths. A sheet or a font that fails never stops a drawing. */
+  #sheet: CSSStyleSheet | undefined
+  /** Gives it the rules of its drawing, and `root` the font of maths. A sheet or a font that fails never stops a drawing. */
   #dress(kind: Kind, root?: Element): void {
     try {
-      const sheet = sheetOf(kind, this.ownerDocument)
-      const { adoptedStyleSheets } = this.shadowRoot
-      if (sheet && !adoptedStyleSheets.includes(sheet)) adoptedStyleSheets.push(sheet)
+      const sheet = sheetOf(kind, kind === 'formula' && this.isOn('block'), this.ownerDocument)
+      const all = [...this.shadowRoot.adoptedStyleSheets]
+      if (sheet && !all.includes(sheet)) this.shadowRoot.adoptedStyleSheets = [...all.filter((each) => each !== this.#sheet), sheet]
+      this.#sheet = sheet
     } catch { /* the drawing shows without its rules */ }
     try {
       if (root?.querySelector('math')) this.#waitForFont()
@@ -269,17 +297,32 @@ abstract class UbcDrawing extends UbcElement {
     words.lang = 'en'
     const word = span('ubc-word', 'Equation ')
     word.lang = 'en'
-    this.#drawn.replaceChildren(isBlock ? span('ubc-equation', ...(number ? [span('ubc-number', word, number)] : []), words) : words)
+    this.#drawn.replaceChildren(isBlock ? span('ubc-equation', ...(number ? [span('ubc-number', word, number), ' '] : []), words) : words)
     this.#drawn.hidden = this.#slot.hidden = false
-    this.#slot.classList.add('ubc-waiting')
+    this.#slot.classList.toggle('ubc-waiting', !this.firstElementChild)
     this.#place.drawn(number, true)
     this.send('ubc-drawn', { ok: false, message })
     this.send('ubc-refit', null)
   }
 
+  /** The browser read a `<` of the source as a tag. That tag has no end, so it can hold all that comes after it in the page. So nothing in it
+   * is hidden or moved: it shows after our message, and a link or a form in it still works. */
+  #sayHolds(tag: string): void {
+    const { kind } = this.constructor as typeof UbcDrawing
+    const isBlock = kind === 'formula' && this.isOn('block')
+    const number = isBlock ? numberOf(this.getAttribute('number')) : ''
+    const key = `<${tag} ${number}`
+    if (key === this.#key) return // something in it changed
+    this.warn(`holds <${tag.split(/[^\w-]/)[0]}>. In its text, write &lt; for <.`)
+    this.#last++
+    this.#sayProblem(kind, isBlock, number, 'It has a mistake.')
+    this.#watch(this.#drawn)
+    this.#key = key
+  }
+
   #isHeld(): boolean {
-    const holder = holderOf(this)
-    if (holder) this.warn(`is in <${holder.localName}>, where a list to open does not belong. So it is brief here: write brief.`)
+    const holder = holderOf(this, `${controls}, ubc-stage`)
+    if (holder) this.warn(`is in ${tagOf(holder)}, where a list to open does not belong. So it is brief here: write brief.`)
     return !!holder
   }
 
@@ -315,7 +358,10 @@ abstract class UbcDrawing extends UbcElement {
     this.#drawn.replaceChildren(...parsed.body.childNodes)
     this.#openList(this.#drawn)
     if (!focused) return
-    if (focused === '.ubc-scroll') this.#watch(this.#drawn)
+    if (focused === '.ubc-scroll') {
+      this.#watch(this.#drawn)
+      UbcDrawing.#check([this]) // now, because only a stop can have the focus
+    }
     this.#drawn.querySelector<HTMLElement>(focused)?.focus({ preventScroll: true })
   }
 
@@ -329,19 +375,99 @@ abstract class UbcDrawing extends UbcElement {
   }
 
   #watch(root: Element): void {
+    const { kind } = this.constructor as typeof UbcDrawing
     this.#sizes.disconnect()
     this.#boxes = [...root.querySelectorAll<HTMLElement>('.ubc-scroll')]
-    for (const box of this.#boxes) for (const each of [box, box.firstElementChild]) if (each) this.#sizes.observe(each)
-    this.#checkScroll()
-    this.#dress((this.constructor as typeof UbcDrawing).kind, root)
+    const stage = kind === 'formula' && this.#boxes.length && this.isConnected && holderOf(this, 'ubc-stage')
+    UbcDrawing.#forgetGone()
+    if (stage) UbcDrawing.#stages.set(this, stage)
+    else {
+      UbcDrawing.#stages.delete(this)
+      this.#boxes.forEach(unfit)
+    }
+    for (const box of this.#boxes) {
+      for (const each of [box, box.firstElementChild, box.closest('.ubc-equation')]) if (each) this.#sizes.observe(each)
+      box.addEventListener('scroll', this.#mark, { passive: true })
+    }
+    // In a wider window, maths that we made smaller keeps its size, and no size of ours changes.
+    if (stage) this.#sizes.observe(this.ownerDocument.documentElement)
+    if (stage && !drawFile) loadDrawFile().then(() => this.#checkSoon(), () => {}) // without it, wide maths only scrolls
+    this.#dress(kind, root)
+    if (kind === 'formula') this.#sayInHolder(root)
+    else this.#isInControl = !!holderOf(this, controls)
+    this.#checkSoon()
   }
 
-  /** A box that really scrolls is a stop for the keyboard, with a name. One that fits is not. In a label or a button there is no stop. */
-  #checkScroll(): void {
-    for (const box of this.#boxes) {
-      const scrolls = box.scrollWidth > box.clientWidth + 1 && !holderOf(this)?.matches('label, button, a, summary')
-      if (scrolls === box.hasAttribute('tabindex')) continue
-      if (!scrolls) for (const each of ['tabindex', 'role', 'aria-label']) box.removeAttribute(each)
+  /** It is in an element that a person presses, so nothing in it is a stop for the keyboard. */
+  #isInControl = false
+  #described: string | undefined
+  /** Chrome gives maths no words in the name of a label, a button or the head of a column, and other browsers read its signs one by one. So there a screen reader
+   * gets only words: the author's, or else the LaTeX. A new `describe` also comes to a drawing of the server, which nobody draws again. */
+  #sayInHolder(root: Element): void {
+    const holder = holderOf(this, names)
+    this.#isInControl = !!holder?.matches(controls)
+    const describe = this.getAttribute('describe')?.trim() ?? ''
+    const isNew = root === this && this.#described !== undefined && this.#described !== describe
+    this.#described = describe
+    // What stands in another element of ours, inside this one, is its own. Two would change it in turn, for ever.
+    const own = (what: string) => [...root.querySelectorAll(what)].find((each) => (each.closest('ubc-formula') ?? this) === this)
+    const math = own('math')
+    if (!math) return
+    // Our own words have a mark. Others are those of draw.ts.
+    const mark = 'data-ubc-voice'
+    const voice = own('.ubc-voice')
+    if (!voice || voice.hasAttribute(mark) || isNew) {
+      const words = describe || (holder ? math.querySelector('annotation')?.textContent || this.source : '')
+      if (holder && !describe) this.warn(`has no describe, and stands in a ${tagOf(holder)}. A screen reader then hears only the LaTeX. Write describe="…".`)
+      // It changes only what is wrong. In a drawing of the server, each change of the content calls this again.
+      if (!words) voice?.remove()
+      else if (voice?.textContent !== words) {
+        const made = span('ubc-voice', words)
+        made.setAttribute(mark, '')
+        if (voice) voice.replaceWith(made)
+        else root.append(made)
+      }
+    }
+    if (holder) math.setAttribute('aria-hidden', 'true')
+    else math.removeAttribute('aria-hidden')
+  }
+
+  #mark = ({ target }: Event) => setMore(target as HTMLElement, moreOf(target as HTMLElement))
+
+  /** All that are in a page. */
+  static #all = new Set<UbcDrawing>()
+  static {
+    const boxes = () => [...UbcDrawing.#all].flatMap((each) => each.#boxes)
+    addEventListener('beforeprint', () => fitPaper(boxes()))
+    addEventListener('afterprint', () => boxes().forEach((box) => box.style.removeProperty(paperName)))
+  }
+
+  /** The equations on a projector, each with its stage. */
+  static #stages = new Map<UbcDrawing, Element>()
+  static #toCheck = new Set<UbcDrawing>()
+  #checkSoon(): void {
+    if (!UbcDrawing.#toCheck.size) requestAnimationFrame(() => {
+      const all = [...UbcDrawing.#toCheck]
+      UbcDrawing.#toCheck.clear()
+      UbcDrawing.#check(all.filter((each) => each.isConnected))
+    })
+    UbcDrawing.#toCheck.add(this)
+  }
+
+  /** A box that really scrolls is a stop for the keyboard, with a name. One that fits is not. In a label or a button there is no stop.
+   * All elements of one frame come together. It reads every size first, and then it writes, so there is one layout. */
+  static #check(all: UbcDrawing[]): void {
+    for (const stage of new Set(all.map((each) => UbcDrawing.#stages.get(each)))) {
+      if (!stage) continue
+      const own = [...UbcDrawing.#stages].filter(([, each]) => each === stage).map(([element]) => element)
+      drawFile?.fitOnStage(stage, own.flatMap((each) => each.#boxes), () => own[0]!.send('ubc-refit', null))
+      all.push(...own)
+    }
+    const found = [...new Set(all)].flatMap((element) => element.#boxes.map((box) => ({ box, more: moreOf(box), scrolls: !element.#isInControl })))
+    for (const { box, more, scrolls } of found) {
+      setMore(box, more)
+      if ((scrolls && !!more) === box.hasAttribute('tabindex')) continue
+      if (!more || !scrolls) for (const each of ['tabindex', 'role', 'aria-label']) box.removeAttribute(each)
       else {
         box.tabIndex = 0
         box.setAttribute('role', 'region')
@@ -367,7 +493,7 @@ export class UbcFormula extends UbcDrawing {
   static kind = 'formula' as const
   static observedAttributes = ['block', 'describe', 'number', 'look']
   static switches = ['block']
-  static styles = shadowStyles()
+  static styles = firstStyles()
   #look: string | undefined
 
   /** A look is only for the styles, so a new one draws nothing again. */
@@ -405,7 +531,7 @@ export class UbcMolecule extends UbcDrawing {
   static kind = 'molecule' as const
   static observedAttributes = ['name', 'describe', 'brief', 'look', 'mark', 'hydrogens', 'stereo', 'colors', 'caption', 'open']
   static switches = ['brief', 'hydrogens', 'stereo', 'colors']
-  static styles = shadowStyles(blocks.molecule)
+  static styles = firstStyles(blocks.molecule)
   #look: string | undefined
 
   /** `false` is not the same as nothing: it keeps the list closed in `beside`. So this property writes it. */
@@ -454,7 +580,7 @@ export class UbcDiagram extends UbcDrawing {
   static kind = 'diagram' as const
   static observedAttributes = ['name', 'describe', 'brief']
   static switches = ['brief']
-  static styles = shadowStyles(blocks.diagram)
+  static styles = firstStyles(blocks.diagram)
 }
 
 define(UbcFormula, UbcMolecule, UbcDiagram)

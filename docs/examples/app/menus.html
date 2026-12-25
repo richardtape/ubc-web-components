@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live now, Live poll</title>
+  <!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Live poll" person="Ada Lee" sign-in="signed-out.html" sign-out="signed-out.html" menu="push">
+    <a slot="nav" href="menus.html">Live now</a>
+    <a slot="nav" href="menus.html?page=sessions">Sessions</a>
+    <a slot="nav" href="menus.html?page=past">Past sessions</a>
+    <a slot="nav" href="menus.html?page=question-sets">Question sets</a>
+    <a slot="nav" href="menus.html?page=students">Students</a>
+    <a slot="nav" href="menus.html?page=groups">Groups</a>
+    <a slot="nav" href="menus.html?page=grades">Grades</a>
+    <a slot="nav" href="menus.html?page=reports">Reports</a>
+    <a slot="nav" href="menus.html?page=messages">Messages</a>
+    <a slot="nav" href="menus.html?page=files">Files</a>
+    <a slot="nav" href="menus.html?page=settings">Settings</a>
+    <a slot="nav" href="menus.html?page=help">Help</a>
+
+    <h1>Live now</h1>
+    <p>Question 2 of 5 is open in Climate and society. 63 of 104 people have answered.</p>
+    <p><button>Show the answers</button></p>
+
+    <h2>Later today</h2>
+    <ul>
+      <li>Ocean currents at 13:00, with 4 questions</li>
+      <li>The tutorial review at 15:30, with 6 questions</li>
+    </ul>
+  </ubc-app>
+</body>
+</html>

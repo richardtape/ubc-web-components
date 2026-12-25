@@ -32,8 +32,8 @@ summary::before { content: ""; inline-size: 0.5em; block-size: 0.7em; background
 [open] > summary::before { rotate: 90deg }
 summary::-webkit-details-marker { display: none }
 
-.code { margin: 0 0 var(--ubc-space-3) }
-figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--ubc-space-3); min-block-size: 3.5rem; font-weight: 650 }
+.code { max-inline-size: none; margin: 0 0 var(--ubc-space-3) }
+figcaption { margin: 0; color: inherit; font-size: inherit; display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--ubc-space-3); min-block-size: 3.5rem; font-weight: 650 }
 figcaption [role="status"] { margin-inline-start: auto; font-weight: 400 }
-pre { margin: 0 0 var(--ubc-space-3); padding: var(--ubc-space-3); border-radius: var(--ubc-radius); background: var(--ubc-color-surface); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2 }
-pre code { font-size: 0.875rem }
+pre { max-inline-size: none; border: 0; font-family: monospace; margin: 0 0 var(--ubc-space-3); padding: var(--ubc-space-3); border-radius: var(--ubc-radius); background: var(--ubc-color-surface); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2 }
+pre code { display: inline; font-size: 0.875rem }

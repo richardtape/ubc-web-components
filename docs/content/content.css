@@ -1,12 +1,18 @@
 /* Made by scripts/build.ts, from src/page-styles.ts. Do not edit it. */
 @layer ubc {
   /* A browser asks for the file only when maths uses it. Until it comes, the maths shows in another font. */
-  @font-face { font-family: "STIX Two Math"; src: url("stix-two-math-0F3E3DFA.woff2") format("woff2"); font-display: swap }
+  @font-face { font-family: "STIX Two Math"; src: url("stix-two-math-290BFA1D.woff2") format("woff2"); font-display: swap }
   
     :where(ubc-formula, ubc-molecule, ubc-diagram) { position: relative }
   
   
-    ubc-formula[block]:not([block="false" i], [block="0"]) { display: block; margin-block: var(--ubc-space-4, 1rem) }
+    ubc-formula[block]:not([block="false" i], [block="0"]) {
+      display: block; margin-block: var(--_formula-around, var(--_formula-space, 0.85rem));
+      color: color-mix(in oklab, var(--ubc-color-text, currentColor) var(--_formula-ground, 0%), currentColor);
+    }
+    ubc-formula[look~="lines" i] { --_formula-areas: "n eq"; --_formula-columns: minmax(3.25em, max-content) minmax(4em, 1fr); --_formula-columns-small: minmax(3em, max-content) minmax(4em, 1fr); --_formula-columns-bare: minmax(3em, max-content) minmax(4em, 1fr); --_formula-columns-wrong: minmax(3.25em, max-content) minmax(4em, 1fr); --_formula-columns-paper: minmax(3.25em, max-content) minmax(4em, 1fr); --_formula-size: 1.08em; --_formula-size-small: 1.08em; --_formula-side: 0px; --_formula-room: 0; --_formula-width: none; --_formula-space: 0.85rem; --_formula-ground: 0%; --_formula-padding: 0px; --_formula-padding-small: 0px; --_formula-edge: 0px; --_formula-number-side: start; --_formula-number-width: 5em; --_formula-number-gap: 0px 0.25em; --_formula-number-gap-small: 0px 0.25em; --_formula-number-below: 0px; --_formula-open: ""; --_formula-close: ""; --_formula-word: absolute; --_formula-word-clip: inset(50%) }
+    ubc-formula[look~="textbook" i] { --_formula-areas: ". eq n"; --_formula-columns: minmax(0px, 1fr) minmax(4em, max-content) minmax(max-content, 1fr); --_formula-columns-small: 0px minmax(4em, 1fr) minmax(2.75em, max-content); --_formula-columns-bare: 0px minmax(4em, 1fr) 0px; --_formula-columns-wrong: 0px minmax(4em, 1fr) minmax(2.75em, max-content); --_formula-columns-paper: minmax(0px, 1fr) max-content minmax(max-content, 1fr); --_formula-size: 1.2em; --_formula-size-small: 1.1em; --_formula-side: auto; --_formula-room: 0.75; --_formula-width: 42.5rem; --_formula-space: 1.75rem; --_formula-ground: 0%; --_formula-padding: 0px; --_formula-padding-small: 0px; --_formula-edge: 0px; --_formula-number-side: end; --_formula-number-width: 5em; --_formula-number-gap: 1em 0px; --_formula-number-gap-small: 0.25em 0px; --_formula-number-below: 0px; --_formula-open: "("; --_formula-close: ")"; --_formula-word: absolute; --_formula-word-clip: inset(50%) }
+    ubc-formula[look~="board" i] { --_formula-areas: "n" "eq"; --_formula-columns: minmax(4em, 1fr); --_formula-columns-small: minmax(4em, 1fr); --_formula-columns-bare: minmax(4em, 1fr); --_formula-columns-wrong: minmax(4em, 1fr); --_formula-columns-paper: minmax(4em, 1fr); --_formula-size: 1.5em; --_formula-size-small: 1.3em; --_formula-side: 0px; --_formula-room: 0; --_formula-width: 48rem; --_formula-space: 1.75rem; --_formula-ground: 100%; --_formula-padding: 1.1em 1.5em 1.25em; --_formula-padding-small: 1em; --_formula-edge: 1px; --_formula-number-side: start; --_formula-number-width: none; --_formula-number-gap: 0px; --_formula-number-gap-small: 0px; --_formula-number-below: 0.25em; --_formula-open: ""; --_formula-close: ""; --_formula-word: static; --_formula-word-clip: none }
   
 
     ubc-molecule { display: block }
@@ -48,7 +54,262 @@
     @media (forced-colors: active) { .ubc-source.ubc-alone { border-color: CanvasText } }
    }
   :where(ubc-formula) { 
-    math { color: inherit; font-family: "STIX Two Math", math }
+math {
+  font-family: var(--ubc-formula-font, "STIX Two Math", math);
+  color: inherit; font-size: 1.08em; font-style: normal; font-weight: normal; line-height: normal; font-size-adjust: none; text-indent: 0; text-transform: none;
+  letter-spacing: normal; word-spacing: normal; overflow-wrap: normal; direction: ltr;
+  font-feature-settings: "dtls" off;
+}
+math.tml-display { display: block; display: block math; box-sizing: border-box; inline-size: 100%; padding: 0.5ex 0.1em }
+.tml-mathscr { font-feature-settings: "ss01" }
+mo.tml-prime { font-feature-settings: "ss04" }
+mfrac > :nth-child(2), msqrt, mover > :first-child { math-shift: compact }
+.tml-right { text-align: right }
+.tml-left { text-align: left }
+mtable.tml-jot > mtr > mtd { padding-top: 0.7ex; padding-bottom: 0.7ex }
+mtable.tml-small mtd { padding-top: 0.35ex; padding-bottom: 0.35ex }
+
+.tml-menclose { display: inline-block; position: relative; padding: 0.5ex 0 }
+.tml-cancelto {
+  display: inline-block; position: absolute; top: 0; left: 0; padding: 0.5ex 0; background: currentColor;
+  clip-path: polygon(0 calc(100% - 0.05em), calc(100% - 0.05em) 0, 100% 0, calc(100% - 0.1em) 0.4em, calc(100% - 0.4em) 0.1em, 100% 0, 100% 0.05em, 0.05em 100%);
+}
+menclose, .tml-cancelto, .ubc-m-bar, .ubc-m-ink { -webkit-print-color-adjust: exact; print-color-adjust: exact }
+
+@supports (-moz-appearance: none) {
+  .tml-vec { transform: scale(0.75) }
+  .tml-ff-narrow { width: 0 }
+  .tml-ff-nudge-left { margin-left: -0.2em }
+  .tml-ff-squash mtd { display: block; height: 0 }
+  mtd, mtable.tml-small mtd { padding-top: 0; padding-bottom: 0 }
+  mtable.tml-jot > mtr > mtd { padding-top: 0.2ex; padding-bottom: 0.2ex }
+}
+@supports (not (-moz-appearance: none)) {
+  .tml-overline { padding: 0.1em 0 0; border-top: 0.065em solid }
+  .tml-underline { padding: 0 0 0.1em; border-bottom: 0.065em solid }
+  .tml-overline > mo:last-child, .tml-underline > mo:last-child, .ubc-m-bar > mo:last-child { display: none }
+  .ubc-m-bar { padding: 0.17em 0 0; background: linear-gradient(currentColor 0 0) 50% 0 / calc(100% - 0.12em) max(0.065em, 1px) no-repeat }
+  .tml-phasor-bottom {
+    border-bottom: 0.067em solid; padding: 0.2em 0.2em 0.1em 0.6em;
+    background: linear-gradient(to bottom right, transparent calc(50% - 0.035em), currentColor 0 calc(50% + 0.035em), transparent 0) 0 0 / 0.5em 100% no-repeat;
+  }
+  .tml-sml-pad { padding-left: 0.05em }
+  .tml-med-pad { padding-left: 0.1em }
+  .tml-lrg-pad { padding-left: 0.15em }
+}
+@supports (-webkit-backdrop-filter: blur(1px)) {
+  .ubc-m-justify-content-center > * { transform: translateX(-50%) }
+  @media (resolution < 1.5dppx) { mfrac { font-size: max(1em, 15px) } }
+  .tml-wbk-acc { transform: translate(0, 0.431em) }
+  .tml-wbk-sml { transform: translate(0.07em, 0) }
+  .tml-wbk-sml-acc { transform: translate(0.07em, 0.431em) }
+  .tml-wbk-sml-vec { transform: scale(0.75) translate(0.07em, 0) }
+  .tml-wbk-med { transform: translate(0.14em, 0) }
+  .tml-wbk-med-acc { transform: translate(0.14em, 0.431em) }
+  .tml-wbk-med-vec { transform: scale(0.75) translate(0.14em, 0) }
+  .tml-wbk-lrg { transform: translate(0.21em, 0) }
+  .tml-wbk-lrg-acc { transform: translate(0.21em, 0.431em) }
+  .tml-wbk-lrg-vec { transform: scale(0.75) translate(0.21em, 0) }
+}
+@supports (not (-webkit-backdrop-filter: blur(1px))) and (not (-moz-appearance: none)) {
+  :is(munder, mover, munderover) > mo[stretchy="true"] { inline-size: 100% }
+  .tml-chr-sml { transform: translate(0.07em, 0) }
+  .tml-chr-med { transform: translate(0.14em, 0) }
+  .tml-chr-lrg { transform: translate(0.21em, 0) }
+  menclose { position: relative; padding: 0.5ex 0 }
+  .tml-cancel { display: inline-block; position: absolute; left: 0.5px; bottom: 0; width: 100%; height: 100%; background: currentColor }
+  .tml-upstrike { clip-path: polygon(0.05em 100%, 0 calc(100% - 0.05em), calc(100% - 0.05em) 0, 100% 0.05em) }
+  .tml-downstrike { clip-path: polygon(0 0.05em, 0.05em 0, 100% calc(100% - 0.05em), calc(100% - 0.05em) 100%) }
+  .tml-sout { clip-path: polygon(0 calc(55% + 0.0333em), 0 calc(55% - 0.0333em), 100% calc(55% - 0.0333em), 100% calc(55% + 0.0333em)) }
+  .tml-xcancel {
+    clip-path: polygon(0.05em 0, 0 0.05em, calc(50% - 0.05em) 50%, 0 calc(100% - 0.05em), 0.05em 100%, 50% calc(50% + 0.05em), calc(100% - 0.05em) 100%,
+      100% calc(100% - 0.05em), calc(50% + 0.05em) 50%, 100% 0.05em, calc(100% - 0.05em) 0, 50% calc(50% - 0.05em));
+  }
+  .tml-longdiv-top { border-top: 0.067em solid; padding: 0.1em 0.2em 0.2em 0.433em }
+  .tml-longdiv-arc {
+    position: absolute; top: 0; bottom: 0.1em; left: -0.4em; width: 0.7em; border: 0.067em solid; border-radius: 70%;
+    transform: translateY(-0.067em); clip-path: inset(0 0 0 0.4em); box-sizing: border-box;
+  }
+  .tml-fbox { padding: 3pt; border: 1px solid }
+  .tml-circle-pad { padding: 0.267em }
+  .tml-textcircle { position: absolute; inset: 0; border: 0.067em solid; border-radius: 50% }
+  .tml-actuarial { padding: 0.03889em 0.03889em 0; border-width: 0.08em 0.08em 0 0; border-style: solid; margin-right: 0.03889em }
+  .tml-tilde-2 { transform: scale(2, 1.1) }
+  .tml-tilde-3 { transform: scale(3, 1.1) }
+  .tml-tilde-4 { transform: scale(4, 1.1) }
+  .tml-hat-1 { transform: scale(1.9, 1) }
+  .tml-hat-2 { transform: scale(3.9, 1) }
+  .tml-hat-3 { transform: scale(5.8, 1.1) }
+  .tml-hat-4 { transform: scale(7.8, 1.1) }
+  .tml-right { text-align: -webkit-right }
+  .tml-left { text-align: -webkit-left }
+}
+math [class].ubc-m-padding-0 { padding: 0 }
+math [class].ubc-m-padding-3pt { padding: 3pt }
+math [class].ubc-m-padding-0-3em { padding: 0.3em }
+math [class].ubc-m-padding-0-5ex-0-1em-0-0 { padding: 0.5ex 0.1em 0 0 }
+math [class].ubc-m-padding-0-1em-0-0-0 { padding: 0.1em 0 0 0 }
+math [class].ubc-m-padding-0-0-0-1em-0 { padding: 0 0 0.1em 0 }
+math [class].ubc-m-padding-0-2em-0-0-0 { padding: 0.2em 0 0 0 }
+math [class].ubc-m-padding-0-0-0-2em-0 { padding: 0 0 0.2em 0 }
+math [class].ubc-m-padding-0-3em-0-0-0 { padding: 0.3em 0 0 0 }
+math [class].ubc-m-padding-0-0-0-3em-0 { padding: 0 0 0.3em 0 }
+math [class].ubc-m-padding-0-4em-0-0-0 { padding: 0.4em 0 0 0 }
+math [class].ubc-m-padding-0-0-0-4em-0 { padding: 0 0 0.4em 0 }
+math [class].ubc-m-padding-0-5em-0-0-0 { padding: 0.5em 0 0 0 }
+math [class].ubc-m-padding-0-0-0-5em-0 { padding: 0 0 0.5em 0 }
+math [class].ubc-m-padding-0-6em-0-0-0 { padding: 0.6em 0 0 0 }
+math [class].ubc-m-padding-0-0-0-6em-0 { padding: 0 0 0.6em 0 }
+math [class].ubc-m-padding-0-7em-0-0-0 { padding: 0.7em 0 0 0 }
+math [class].ubc-m-padding-0-0-0-7em-0 { padding: 0 0 0.7em 0 }
+math [class].ubc-m-padding-0-8em-0-0-0 { padding: 0.8em 0 0 0 }
+math [class].ubc-m-padding-0-0-0-8em-0 { padding: 0 0 0.8em 0 }
+math [class].ubc-m-padding-0-9em-0-0-0 { padding: 0.9em 0 0 0 }
+math [class].ubc-m-padding-0-0-0-9em-0 { padding: 0 0 0.9em 0 }
+math [class].ubc-m-padding-1em-0-0-0 { padding: 1em 0 0 0 }
+math [class].ubc-m-padding-0-0-1em-0 { padding: 0 0 1em 0 }
+math [class].ubc-m-padding-left-0em { padding-left: 0em }
+math [class].ubc-m-padding-left-0pt { padding-left: 0pt }
+math [class].ubc-m-padding-left-0-1389em { padding-left: 0.1389em }
+math [class].ubc-m-padding-left-0-2em { padding-left: 0.2em }
+math [class].ubc-m-padding-left-0-25em { padding-left: 0.25em }
+math [class].ubc-m-padding-left-0-4em { padding-left: 0.4em }
+math [class].ubc-m-padding-left-1em { padding-left: 1em }
+math [class].ubc-m-padding-left-5-9776pt { padding-left: 5.9776pt }
+math [class].ubc-m-padding-right-0em { padding-right: 0em }
+math [class].ubc-m-padding-right-0pt { padding-right: 0pt }
+math [class].ubc-m-padding-right-0-1389em { padding-right: 0.1389em }
+math [class].ubc-m-padding-right-0-2em { padding-right: 0.2em }
+math [class].ubc-m-padding-right-0-25em { padding-right: 0.25em }
+math [class].ubc-m-padding-right-0-4em { padding-right: 0.4em }
+math [class].ubc-m-padding-right-1em { padding-right: 1em }
+math [class].ubc-m-padding-right-5-9776pt { padding-right: 5.9776pt }
+math [class].ubc-m-padding-top-0 { padding-top: 0 }
+math [class].ubc-m-padding-top-0-74ex { padding-top: 0.74ex }
+math [class].ubc-m-padding-top-0-88ex { padding-top: 0.8799999999999999ex }
+math [class].ubc-m-padding-top-0-95ex { padding-top: 0.95ex }
+math [class].ubc-m-padding-top-1-02ex { padding-top: 1.0199999999999998ex }
+math [class].ubc-m-padding-top-1-16ex { padding-top: 1.1599999999999997ex }
+math [class].ubc-m-padding-top-1-3ex { padding-top: 1.2999999999999996ex }
+math [class].ubc-m-padding-top-1-44ex { padding-top: 1.4399999999999997ex }
+math [class].ubc-m-padding-top-1-65ex { padding-top: 1.6499999999999997ex }
+math [class].ubc-m-padding-top-1-72ex { padding-top: 1.72ex }
+math [class].ubc-m-padding-top-2ex { padding-top: 1.9999999999999998ex }
+math [class].ubc-m-padding-bottom-0 { padding-bottom: 0 }
+math [class].ubc-m-padding-bottom-0-74ex { padding-bottom: 0.74ex }
+math [class].ubc-m-padding-bottom-0-88ex { padding-bottom: 0.8799999999999999ex }
+math [class].ubc-m-padding-bottom-0-95ex { padding-bottom: 0.95ex }
+math [class].ubc-m-padding-bottom-1-02ex { padding-bottom: 1.0199999999999998ex }
+math [class].ubc-m-padding-bottom-1-16ex { padding-bottom: 1.1599999999999997ex }
+math [class].ubc-m-padding-bottom-1-3ex { padding-bottom: 1.2999999999999996ex }
+math [class].ubc-m-padding-bottom-1-44ex { padding-bottom: 1.4399999999999997ex }
+math [class].ubc-m-padding-bottom-1-65ex { padding-bottom: 1.6499999999999997ex }
+math [class].ubc-m-padding-bottom-1-72ex { padding-bottom: 1.72ex }
+math [class].ubc-m-padding-bottom-2ex { padding-bottom: 1.9999999999999998ex }
+math [class].ubc-m-margin-left-0-1667em { margin-left: -0.1667em }
+math [class].ubc-m-margin-left-0-2222em { margin-left: -0.2222em }
+math [class].ubc-m-margin-left-0-2778em { margin-left: -0.2778em }
+math [class].ubc-m-border-top-0-06em-solid { border-top: 0.06em solid }
+math [class].ubc-m-border-top-0-06em-dashed { border-top: 0.06em dashed }
+math [class].ubc-m-border-top-0-15em-double { border-top: max(0.15em, 3px) double }
+math [class].ubc-m-border-right-0-06em-solid { border-right: 0.06em solid }
+math [class].ubc-m-border-right-0-06em-dashed { border-right: 0.06em dashed }
+math [class].ubc-m-border-right-0-15em-double { border-right: max(0.15em, 3px) double }
+math [class].ubc-m-border-bottom-0-06em-solid { border-bottom: 0.06em solid }
+math [class].ubc-m-border-bottom-0-06em-dashed { border-bottom: 0.06em dashed }
+math [class].ubc-m-border-bottom-0-15em-double { border-bottom: max(0.15em, 3px) double }
+math [class].ubc-m-border-left-0-06em-solid { border-left: 0.06em solid }
+math [class].ubc-m-border-left-0-06em-dashed { border-left: 0.06em dashed }
+math [class].ubc-m-border-left-0-15em-double { border-left: max(0.15em, 3px) double }
+math [class].ubc-m-border-1px-solid { border: 1px solid }
+math [class].ubc-m-border-0-0667em-solid { border: 0.0667em solid }
+math [class].ubc-m-position-relative { position: relative }
+math [class].ubc-m-position-absolute { position: absolute }
+math [class].ubc-m-right-0 { right: 0 }
+math [class].ubc-m-bottom-0 { bottom: 0 }
+math [class].ubc-m-left-0-1em { left: 0.1em }
+math [class].ubc-m-width-100- { width: 100% }
+math [class].ubc-m-width-90- { width: 90% }
+math [class].ubc-m-width-50- { width: 50% }
+math [class].ubc-m-display-flex { display: flex }
+math [class].ubc-m-justify-content-center { justify-content: center }
+math [class].ubc-m-math-depth-0 { math-depth: 0 }
+math [class].ubc-m-math-depth-2 { math-depth: 2 }
+math [class].ubc-m-text-align-left { text-align: left }
+math [class].ubc-m-transform-scalex-1- { transform: scaleX(-1) }
+math [class].ubc-m-font-weight-bold { font-weight: bold }
+math [class].ubc-m-font-weight-normal { font-weight: normal }
+math [class].ubc-m-font-style-italic { font-style: italic }
+math [class].ubc-m-font-family-cambria-times-new-roman-serif { font-family: Cambria, 'Times New Roman', serif }
+math [class].ubc-m-red { color: var(--ubc-color-bad, currentColor) }
+math [class].ubc-m-green { color: var(--ubc-color-good, currentColor) }
+math [class].ubc-m-blue { color: var(--ubc-color-action, currentColor) }
+math [class].ubc-m-orange { color: var(--ubc-color-warn, currentColor) }
+math [class].ubc-m-ink { background: currentColor }
+
+    .ubc-line math { font-size: 1em }
+    .ubc-equation {
+      box-sizing: border-box; position: relative; display: grid; align-items: center;
+      grid-template-areas: var(--_formula-areas, "n eq"); grid-template-columns: var(--_formula-columns, minmax(3.25em, max-content) minmax(4em, 1fr));
+      max-inline-size: var(--_formula-most, var(--_formula-width, none)); padding: var(--_formula-padding, 0px);
+      border-radius: var(--ubc-radius, 0.25rem);
+      background: var(--ubc-formula-ground, color-mix(in oklab, var(--ubc-color-surface, transparent) var(--_formula-ground, 0%), transparent));
+    }
+    /* With no ground of its own, the number has the colour of the words around it, which can be any. */
+    .ubc-number {
+      box-sizing: content-box; grid-area: n; justify-self: var(--_formula-number-side, start); max-inline-size: var(--_formula-number-width, 5em);
+      margin-block-end: var(--_formula-number-below, 0px); padding-inline: var(--_formula-number-gap, 0px 0.25em);
+      color: color-mix(in oklab, var(--ubc-color-muted, currentColor) var(--_formula-ground, 0%), currentColor); font-variant-numeric: tabular-nums; line-height: 1.25; overflow-wrap: anywhere; unicode-bidi: plaintext;
+    }
+    .ubc-number::before { content: var(--_formula-open, "") / "" }
+    .ubc-number::after { content: var(--_formula-close, "") / "" }
+    .ubc-word { position: var(--_formula-word, absolute); inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: var(--_formula-word-clip, inset(50%)); white-space: pre }
+    .ubc-equation > .ubc-scroll {
+      grid-area: eq; justify-self: start; box-sizing: border-box; margin-inline: var(--_formula-side, 0px); overflow: auto hidden; direction: ltr;
+      display: flex;
+    }
+    /* The room before the maths. It goes away first, when there is little. */
+    .ubc-equation > .ubc-scroll::before { content: ""; flex: 0 1 auto; inline-size: calc(var(--_formula-room, 0) * min((var(--ubc-formula-size, var(--_formula-size, 1.08em))) * var(--_formula-scale, 1), var(--_formula-fit, 9999px))) }
+    /* Firefox and Safari draw a sum with limits, a long arrow or a wide accent up to 0.62em wider than they say. So a line has room at its end. */
+    .ubc-line { display: block; flex: none; inline-size: max-content; padding: 0.35em 0.75em 0.35em 0; font-size: min((var(--ubc-formula-size, var(--_formula-size, 1.08em))) * var(--_formula-scale, 1), var(--_formula-fit, 9999px)) }
+    .ubc-equation > .ubc-problem { grid-area: eq; min-inline-size: 0; text-align: start }
+    @media (width >= 40rem) { .ubc-equation:has(> .ubc-problem) { grid-template-columns: var(--_formula-columns-wrong, minmax(3.25em, max-content) minmax(4em, 1fr)) } }
+    @media (width < 40rem) {
+      .ubc-equation { grid-template-columns: var(--_formula-columns-small, minmax(3em, max-content) minmax(4em, 1fr)); padding: var(--_formula-padding-small, 0px) }
+      .ubc-equation:not(:has(> .ubc-number)) { grid-template-columns: var(--_formula-columns-bare, minmax(3em, max-content) minmax(4em, 1fr)) }
+      .ubc-number { padding-inline: var(--_formula-number-gap-small, 0px 0.25em) }
+      .ubc-equation > .ubc-scroll::before { inline-size: calc(var(--_formula-room, 0) * min((var(--ubc-formula-size, var(--_formula-size-small, 1.08em))) * var(--_formula-scale, 1), var(--_formula-fit, 9999px))) }
+      .ubc-line { font-size: min((var(--ubc-formula-size, var(--_formula-size-small, 1.08em))) * var(--_formula-scale, 1), var(--_formula-fit, 9999px)) }
+    }
+
+    /* The side that hides more fades. The box is always from left to right, as maths is, so its start is the left. */
+    .ubc-equation > .ubc-scroll[data-more] {
+      --_formula-fade: min(2.5rem, 25%);
+      mask-image: linear-gradient(to right, transparent, CanvasText var(--_formula-start, 0px), CanvasText calc(100% - var(--_formula-end, 0px)), transparent);
+    }
+    .ubc-equation > :is([data-more="start"], [data-more="both"]) { --_formula-start: var(--_formula-fade) }
+    .ubc-equation > :is([data-more="end"], [data-more="both"]) { --_formula-end: var(--_formula-fade) }
+
+    /* A mask would cut the ring, so the ring is around all of the equation. */
+    .ubc-equation > .ubc-scroll:focus-visible { outline: none }
+    .ubc-equation:has(> .ubc-scroll:focus-visible) { outline: 3px solid var(--ubc-color-focus, currentColor); outline-offset: 3px }
+    @media (forced-colors: active) {
+      .ubc-equation { border: var(--_formula-edge, 0px) solid CanvasText }
+    }
+    /* A fade is a change of colour, so in forced colours a line stands at the side that hides more. It is over the box and not in it: a
+       browser puts a ground behind words there, and that would cut a line under the maths. A box that scrolls is as wide as its column. */
+    @media screen and (forced-colors: active) {
+      .ubc-equation > .ubc-scroll[data-more] { mask-image: none }
+      .ubc-equation:has(> .ubc-scroll)::after { content: ""; grid-area: eq; align-self: stretch; position: relative; pointer-events: none; border: 0 solid CanvasText }
+      .ubc-equation:has(> :is([data-more="start"], [data-more="both"]))::after { border-left-width: 3px }
+      .ubc-equation:has(> :is([data-more="end"], [data-more="both"]))::after { border-right-width: 3px }
+    }
+    /* Paper cannot scroll. more.ts makes wide maths smaller there, and with no script it goes over the edge. Its own line is the wall then. */
+    @media print {
+      .ubc-equation:has(> .ubc-scroll) { grid-template-columns: var(--_formula-columns-paper, minmax(3.25em, max-content) minmax(4em, 1fr)) }
+      .ubc-equation > .ubc-scroll:is(*, [data-more]) { overflow: visible; mask-image: none }
+      .ubc-equation > .ubc-scroll > .ubc-line { --_formula-fit: var(--_formula-paper, 9999px); clip-path: inset(0) }
+    }
    }
 :where(ubc-molecule) { 
   
@@ -140,6 +401,14 @@
 :where(ubc-diagram) { 
    }
   
+    [data-formulas~="lines" i] { --_formula-areas: "n eq"; --_formula-columns: minmax(3.25em, max-content) minmax(4em, 1fr); --_formula-columns-small: minmax(3em, max-content) minmax(4em, 1fr); --_formula-columns-bare: minmax(3em, max-content) minmax(4em, 1fr); --_formula-columns-wrong: minmax(3.25em, max-content) minmax(4em, 1fr); --_formula-columns-paper: minmax(3.25em, max-content) minmax(4em, 1fr); --_formula-size: 1.08em; --_formula-size-small: 1.08em; --_formula-side: 0px; --_formula-room: 0; --_formula-width: none; --_formula-space: 0.85rem; --_formula-ground: 0%; --_formula-padding: 0px; --_formula-padding-small: 0px; --_formula-edge: 0px; --_formula-number-side: start; --_formula-number-width: 5em; --_formula-number-gap: 0px 0.25em; --_formula-number-gap-small: 0px 0.25em; --_formula-number-below: 0px; --_formula-open: ""; --_formula-close: ""; --_formula-word: absolute; --_formula-word-clip: inset(50%) }
+    [data-formulas~="textbook" i] { --_formula-areas: ". eq n"; --_formula-columns: minmax(0px, 1fr) minmax(4em, max-content) minmax(max-content, 1fr); --_formula-columns-small: 0px minmax(4em, 1fr) minmax(2.75em, max-content); --_formula-columns-bare: 0px minmax(4em, 1fr) 0px; --_formula-columns-wrong: 0px minmax(4em, 1fr) minmax(2.75em, max-content); --_formula-columns-paper: minmax(0px, 1fr) max-content minmax(max-content, 1fr); --_formula-size: 1.2em; --_formula-size-small: 1.1em; --_formula-side: auto; --_formula-room: 0.75; --_formula-width: 42.5rem; --_formula-space: 1.75rem; --_formula-ground: 0%; --_formula-padding: 0px; --_formula-padding-small: 0px; --_formula-edge: 0px; --_formula-number-side: end; --_formula-number-width: 5em; --_formula-number-gap: 1em 0px; --_formula-number-gap-small: 0.25em 0px; --_formula-number-below: 0px; --_formula-open: "("; --_formula-close: ")"; --_formula-word: absolute; --_formula-word-clip: inset(50%) }
+    [data-formulas~="board" i] { --_formula-areas: "n" "eq"; --_formula-columns: minmax(4em, 1fr); --_formula-columns-small: minmax(4em, 1fr); --_formula-columns-bare: minmax(4em, 1fr); --_formula-columns-wrong: minmax(4em, 1fr); --_formula-columns-paper: minmax(4em, 1fr); --_formula-size: 1.5em; --_formula-size-small: 1.3em; --_formula-side: 0px; --_formula-room: 0; --_formula-width: 48rem; --_formula-space: 1.75rem; --_formula-ground: 100%; --_formula-padding: 1.1em 1.5em 1.25em; --_formula-padding-small: 1em; --_formula-edge: 1px; --_formula-number-side: start; --_formula-number-width: none; --_formula-number-gap: 0px; --_formula-number-gap-small: 0px; --_formula-number-below: 0.25em; --_formula-open: ""; --_formula-close: ""; --_formula-word: static; --_formula-word-clip: none }
+    /* In a small window ubc-stage shows its page as on a phone, so its maths is not larger there. These are the sizes of stage.ts. */
+    ubc-stage { --_formula-scale: 1; --_formula-most: none }
+    @media (width >= 48rem) and (height >= 30rem) { ubc-stage { --_formula-scale: 1.75 } }
+    :where(ubc-stage) > [slot="aside"] { --_formula-scale: 1; --_formula-around: 0px } /* a line at the bottom, and the stage gives it little height */
+    ubc-formula[block]:not([block="false" i], [block="0"]):not(:defined):has(*) { color: color-mix(in oklab, var(--ubc-color-text, currentColor) var(--_formula-ground, 0%), currentColor) }
   
   
     [data-molecules~="figure" i] { --_ubc-mol-size: 1.7rem; --_ubc-mol-line: 1.25px; --_ubc-mol-weight: 400; --_ubc-mol-letters: 1; --_ubc-mol-tint: 0%; --_ubc-mol-flow: column nowrap; --_ubc-mol-align: stretch; --_ubc-mol-justify: flex-start; --_ubc-mol-gap: 0.75rem; --_ubc-mol-picture: none; --_ubc-mol-words: none; --_ubc-mol-words-most: none; --_ubc-mol-middle: 0px; --_ubc-mol-space: 0px; --_ubc-mol-around: 1.75rem; --_ubc-mol-ground: 0%; --_ubc-mol-padding: 0px; --_ubc-mol-edge: 0px; --_ubc-mol-side: block; --_ubc-mol-side-edge: 0px; --_ubc-mol-side-space: 0px; --_ubc-mol-radius: 0; --_ubc-mol-outline: 0px; --_ubc-mol-text: start; --_ubc-mol-text-side: 0px; --_ubc-mol-name-order: 0; --_ubc-mol-name-size: 1em; --_ubc-mol-name-weight: 700; --_ubc-mol-name-line: inherit; --_ubc-mol-sum: inline; --_ubc-mol-sum-size: 1em; --_ubc-mol-sum-space: 0px; --_ubc-mol-describe-space: 0px; --_ubc-mol-list-size: 1em; --_ubc-mol-list-line: inherit; --_ubc-mol-list-edge: 0px; --_ubc-mol-list-space: 0px; --_ubc-mol-open: 0; --_ubc-mol-stage-flow: row nowrap; --_ubc-mol-stage-justify: flex-start; --_ubc-mol-stage-edge: 0px; --_ubc-mol-stage-space: 0px; --_ubc-mol-stage-padding: 0px; --_ubc-mol-answer-size: 1.7rem; --_ubc-mol-answer-size-small: 1.36rem; --_ubc-mol-answer-most: initial; --_ubc-mol-answer-column: calc((100% - 0.625rem) / 2 - 0.1px); --_ubc-mol-answer-gap: 0.625rem; --_ubc-mol-answer-least: 9rem; --_ubc-mol-answer-above: 2rem; --_ubc-mol-answer-below: 2rem; --_ubc-mol-answer-before: 2.375rem; --_ubc-mol-answer-clear: 0.75rem + 1.4em; --_ubc-mol-answer-place: block; --_ubc-mol-answer-letter: absolute; --_ubc-mol-answer-letter-side: end; --_ubc-mol-answer-picture: none; --_ubc-mol-answer-words: none; --_ubc-mol-answer-align: stretch; --_ubc-mol-answer-middle: 0px; --_ubc-mol-answer-circle: 0px; --_ubc-mol-answer-circle-end: 0px; --_ubc-mol-answer-circle-side: auto; --_ubc-mol-answer-ground: 100%; --_ubc-mol-answer-fill: 100%; --_ubc-mol-answer-ink: currentColor; --_ubc-mol-answer-hollow: none; --_ubc-mol-answer-dashes: 6 4; --_ubc-mol-answer-text: start; --_ubc-mol-answer-edge: initial; --_ubc-mol-answer-chosen-edge: initial; --_ubc-mol-answer-radius: initial }

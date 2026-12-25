@@ -6,11 +6,11 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Molecule } from 'openchemlib'
 import { make as makePaper, folder as paperFolder } from '../review/for-a-chemist/make.ts'
-import { folderOf, make } from '../scripts/examples.ts'
+import { folder as examples, make } from '../scripts/examples.ts'
 import { answer } from '../scripts/preview.ts'
 import type * as Content from '../src/index.ts'
 
-const folder = folderOf('molecule')
+const folder = join(examples, 'molecule')
 const sources = globSync('*.html', { cwd: join(folder, 'source') }).sort()
 const read = (file: string) => readFileSync(join(folder, file), 'utf8')
 type Written = { file: string; smiles: string; settings: Map<string, string> }
@@ -133,10 +133,10 @@ test.describe('the drawn pages', () => {
       const { host, pathname } = new URL(route.request().url())
       if (host !== 'ubc.test') { said.push(`asks for ${route.request().url()}`); return route.abort() }
       if (pathname === '/favicon.ico') return route.fulfill({ status: 204 })
-      const { status, headers, body } = await answer(pathname, dist, 'molecule')
+      const { status, headers, body } = await answer(pathname, dist)
       return route.fulfill({ status, headers, body })
     })
-    await page.goto(`http://ubc.test/${file}`)
+    await page.goto(`http://ubc.test/molecule/${file}`)
     const count = file === 'arrives.html' ? 1 : written.filter((each) => each.file === file).length
     // In wrong.html, two of the three have a mistake.
     await expect(page.locator('ubc-molecule svg')).toHaveCount(file === 'wrong.html' ? 1 : count)
@@ -146,7 +146,7 @@ test.describe('the drawn pages', () => {
 
   test('each is as scripts/examples.ts makes it now', async () => {
     const { drawIn }: typeof Content = await import(new URL('./real/dist/index.js', import.meta.url).href)
-    const made = await make(drawIn, 'molecule')
+    const made = new Map([...await make(drawIn)].flatMap(([file, text]) => (file.startsWith('molecule/') ? [[file.slice(9), text] as const] : [])))
     expect(globSync('*.html', { cwd: folder }).sort(), 'a page with no source').toEqual([...made.keys()])
     for (const [file, text] of made) expect(read(file), `${file} is old. Run node content/scripts/examples.ts`).toBe(text)
   })

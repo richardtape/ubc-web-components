@@ -1,0 +1,10 @@
+/* A page that is only for reading: one column in the middle, larger words, and more space between the lines.
+   A line of 32em has about 68 letters. */
+:root {
+  --ubc-text-s: 1rem;
+  --ubc-text-m: 1.125rem;
+  --ubc-text-l: 1.625rem;
+  --ubc-line-height: 1.6;
+  --ubc-prose-width: 32em;
+  --ubc-page-width: 32em;
+}

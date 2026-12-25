@@ -1,6 +1,6 @@
 // Makes content.css, for the drawings of a server. Only the build uses this file.
 import { formulaBlock } from './formula-styles.ts'
-import { moleculeStyles } from './molecule-styles.ts'
+import { moleculePage, moleculeStyles } from './molecule-styles.ts'
 import type { Kind } from './safe.ts'
 import { blocks as others, mathsFont, shared, type Block } from './styles.ts'
 
@@ -20,7 +20,7 @@ export function pageStyles(font: string): string {
   ${all} { ${shared.parts} }
   ${kinds.map((kind) => `:where(ubc-${kind}) { ${blocks[kind].parts} }`).join('\n')}
   ${formulaBlock.page}
-  ${moleculeStyles.page}
+  ${moleculePage()}
   /* Before the script loads, and when it never does: a source is code. A drawing of the server is not, whatever theme.css says of a source. */
   ${all}:not(:defined) { font-family: var(--ubc-code-font, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace); overflow-wrap: anywhere; white-space: pre-wrap }
   :is(${kinds.map((kind) => `ubc-${kind}`).join(', ')}, ubc-formula[block]):not(:defined):has(*) {

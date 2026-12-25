@@ -14,9 +14,12 @@ export async function make(drawIn: typeof DrawIn, contentCss: string = join(root
   // There is no maths, so the page needs no maths font.
   const styles = [read(join(root, 'src/theme.css')), read(contentCss).replace(/@font-face\s*\{[^}]*\}/g, ''), read(join(folder, 'own.css'))].join('\n')
     .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\n\s*\n+/g, '\n')
-  const page = (await drawIn(read(join(folder, 'source.html')))).replace('/* styles */', () => `\n${styles}\n`)
+  // Everything else goes in before the drawings: nobody changes the text of a page that drawIn wrote.
+  const source = read(join(folder, 'source.html')).replace('/* styles */', () => `\n${styles}\n`)
+    .replace('\n', '\n<!-- Made by make.ts from source.html. Do not edit it. -->\n')
+  const page = await drawIn(source)
   if (page.includes('class="ubc-problem')) throw new Error('A molecule of source.html does not draw')
-  return page.replace('\n', '\n<!-- Made by make.ts from source.html. Do not edit it. -->\n')
+  return page
 }
 
 if (import.meta.main) {

@@ -250,7 +250,7 @@ for (const from of ['server', 'browser']) test(`a box that scrolls has the name 
 test('when the part that draws does not load, the number and the id are there', async ({ page }) => {
   await open(page, '<ubc-formula block number="2.2">x</ubc-formula>', { block: /\/draw-/ })
   await expect(page.locator('.ubc-equation > .ubc-number + .ubc-problem')).toBeVisible()
-  expect(await drawn(page)).toEqual([numbered('2.2', '<span class="ubc-problem" lang="en">We could not read this maths. The part that draws it did not load. Here is what was written: </span>')])
+  expect(await drawn(page)).toEqual([numbered('2.2', ' <span class="ubc-problem" lang="en">We could not read this maths. The part that draws it did not load. Here is what was written: </span>')])
   await expect.poll(() => ids(page)).toEqual(['equation-2.2'])
 })
 
@@ -483,7 +483,7 @@ test('ids: the id is there when ubc-drawn comes', async ({ page }) => {
   expect(seen).toEqual(['equation-1', 'equation-2', 'mine', 'equation-9'])
 })
 
-for (const [what, css, after] of [['a sticky header', 'html { scroll-padding-top: 80px } ubc-formula { scroll-margin-top: 20px }', tall], ['the end of the page', '', '']] as const)
+for (const [what, css, after] of [['a sticky header', 'html { scroll-padding-top: 80px } ubc-formula { scroll-margin-top: 20px }', tall], ['a header in percent of the window', 'html { scroll-padding-top: 12.5% } ubc-formula { scroll-margin-top: 10px }', tall], ['the end of the page', '', '']] as const)
   test(`the browser goes to the equation first, and then things above it grow: ${what}`, async ({ page }) => {
     await open(page, `<div id="above"></div>${tall}<div id="late"></div>${after}`, { hash: '#equation-2.2' })
     const place = await page.evaluate(async (css) => {
@@ -505,6 +505,34 @@ for (const [what, css, after] of [['a sticky header', 'html { scroll-padding-top
     expect(place.isSeen).toBe(true)
     if (css) expect(Math.abs(place.top - 100)).toBeLessThan(3)
   })
+
+test('ids: a page that lost its last equation is not watched any more, and one that comes back is', async ({ page }) => {
+  await page.addInitScript(() => {
+    const live = new Set<MutationObserver>()
+    Object.assign(window, { live })
+    const { observe, disconnect } = MutationObserver.prototype
+    MutationObserver.prototype.observe = function (target, options) { if (options?.attributeFilter?.join() === 'id') live.add(this); return observe.call(this, target, options) }
+    MutationObserver.prototype.disconnect = function () { live.delete(this); return disconnect.call(this) }
+  })
+  await open(page, '<div id="old"></div><div id="new"></div>')
+  const live = () => page.evaluate(() => (window as unknown as { live: Set<unknown> }).live.size)
+  await page.evaluate((html) => { document.querySelector('#old')!.attachShadow({ mode: 'open' }).innerHTML = html }, f('1') + f('2'))
+  await expect.poll(() => page.evaluate(() => [...document.querySelector('#old')!.shadowRoot!.children].map(({ id }) => id))).toEqual(['equation-1', 'equation-2'])
+  expect(await live()).toBe(1)
+  const move = (from: string, to: string) => page.evaluate(([from, to]) => { const of = (id: string) => document.querySelector(id)!.shadowRoot ?? document.querySelector(id)!; of(to!).append(of(from!).firstElementChild!) }, [from, to])
+  await move('#old', '#new')
+  await page.waitForTimeout(100)
+  expect(await live(), 'one is there still').toBe(2)
+  await move('#old', '#new')
+  await page.waitForTimeout(100)
+  expect(await live(), 'the old root is empty').toBe(1)
+  await move('#new', '#old')
+  await page.waitForTimeout(100)
+  expect(await live()).toBe(2)
+  // The answer to a tool works again there.
+  await page.evaluate(() => { const one = document.querySelector('#old')!.shadowRoot!.firstElementChild!; one.removeAttribute('id'); one.removeAttribute('data-ubc-id') })
+  await expect.poll(() => page.evaluate(() => document.querySelector('#old')!.shadowRoot!.firstElementChild!.id)).toBe('equation-1')
+})
 
 test('ids: 1,000 elements decide once', async ({ page }) => {
   await open(page, '')
@@ -539,4 +567,70 @@ test('the address with a broken code, and an id that another element has, move n
   await page.waitForTimeout(200)
   expect(await page.evaluate(() => scrollY)).toBeLessThan(100)
   expect(said).toEqual([expect.stringContaining('equation-2.2')])
+})
+
+/** The attributes of a start tag, read letter by letter as the HTML standard says, and not by our own expression. */
+function attributesOf(html: string): [string, string][] {
+  const found: [string, string][] = []
+  let at = html.search(/[\s>]/)
+  while (at < html.length && html[at] !== '>') {
+    if (/[\s/]/.test(html[at]!)) { at++; continue }
+    let name = html[at++]!
+    while (!/[\s/>=]/.test(html[at]!)) name += html[at++]
+    while (/\s/.test(html[at]!)) at++
+    let value = ''
+    if (html[at] === '=') {
+      at++
+      while (/\s/.test(html[at]!)) at++
+      const mark = /["']/.test(html[at]!) ? html[at++] : undefined
+      while (mark ? html[at] !== mark : !/[\s>]/.test(html[at]!)) value += html[at++]
+      if (mark) at++
+    }
+    found.push([name, value])
+  }
+  return found
+}
+const allowed = ['name', 'describe', 'id', 'class', 'lang', 'dir', 'title', 'slot', 'hidden', 'block', 'number', 'look', 'data-formulas', 'brief', 'data-ubc-id']
+const attack = 'x onclick=alert(1) y'
+
+test.describe('drawIn writes each tag new, so a value never becomes an attribute', () => {
+  test.beforeEach(({ browserName }) => { test.skip(browserName !== 'chromium', 'no page') })
+  const orders = <T>(all: T[]): T[][] => (all.length < 2 ? [all] : all.flatMap((each, i) => orders(all.filter((_, at) => at !== i)).map((rest) => [each, ...rest])))
+  for (const trap of ['look', 'id', 'data-ubc-id', 'number', 'class']) test(`a value that ends with ${trap}=, in each order`, async () => {
+    for (const order of orders([` describe="my ${trap}="`, ` title="${attack}"`, ' look="board"', ' id="equation-1" data-ubc-id="equation-1"', ' number="1"'])) {
+      const html = await drawIn(`<ubc-formula block${order.join('')}>x</ubc-formula>`)
+      const found = new Map(attributesOf(html))
+      expect([...found.keys()].sort(), html.slice(0, 200)).toEqual(['block', 'data-ubc-id', 'describe', 'id', 'look', 'number', 'title'])
+      expect([found.get('describe'), found.get('title'), found.get('look')]).toEqual([`my ${trap}=`, attack, 'board'])
+    }
+  })
+  test('the input that was reported', async () => {
+    const html = await drawIn(`<ubc-formula block describe="my look=" number="${attack}" look="board">x</ubc-formula>`)
+    expect(attributesOf(html)).toEqual([['block', ''], ['describe', 'my look='], ['number', attack], ['look', 'board']])
+  })
+  test('a name that is not in the list goes, and of two with one name the first stays', async () => {
+    for (const kind of ['formula', 'molecule', 'diagram'])
+      expect(attributesOf(await drawIn(`<ubc-${kind} onclick="a()" style="color:red" hx-get="/a" slot="aside" hidden name="A" name="B">x</ubc-${kind}>`))).toEqual([['slot', 'aside'], ['hidden', ''], ['name', 'A']])
+  })
+  test('20,000 random tags have only names of the list, and their own values', async () => {
+    const { warn } = console
+    console.warn = () => {} // it says something about most of these
+    let seed = 7
+    const next = (most: number) => (seed = (seed * 48271) % 2147483647) % most
+    const words = [...allowed, 'onclick', 'onfocus', 'style', 'autofocus', '=', ' ', "'", '&quot;', '&#39;', '&amp;quot;', '&lt;', '&gt;', 'x', '/', '`', '$1', '$&', 'equation-1', 'board', '1']
+    const value = () => Array.from({ length: next(7) }, () => words[next(words.length)]).join('')
+    const values = Array.from({ length: 20_000 }, () => Array.from({ length: 1 + next(6) }, () => [[...allowed, 'onclick', 'style'][next(allowed.length + 2)]!, value()] as const))
+    const wrong: string[] = []
+    for (const attributes of values) {
+      const kind = ['formula', 'molecule', 'diagram'][next(3)]
+      const html = await drawIn(`<ubc-${kind}${attributes.map(([name, text]) => ` ${name}="${text}"`).join('')}>x</ubc-${kind}>`)
+      const found = attributesOf(html)
+      const read = (text: string) => text.replace(/&(amp|lt|gt|quot|#39);/g, (_, code: string) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" })[code]!)
+      const isWrong = new Set(found.map(([name]) => name)).size < found.length || found.some(([name, text]) =>
+        !allowed.includes(name) || (!['id', 'data-ubc-id', 'look'].includes(name) && read(text) !== read(attributes.find(([each]) => each === name)?.[1] ?? '?')))
+      if (isWrong) wrong.push(html.slice(0, 300))
+    }
+    console.warn = warn
+    expect(wrong).toEqual([])
+  })
 })

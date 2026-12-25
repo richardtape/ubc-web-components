@@ -201,7 +201,7 @@ test('the elements of one kind share one sheet of their renderer, also those tha
     const all = [...document.querySelectorAll('ubc-formula')].map((element) => element.shadowRoot!.adoptedStyleSheets)
     const [molecule] = [...document.querySelectorAll('ubc-molecule')].map((element) => element.shadowRoot!.adoptedStyleSheets)
     return { counts: [...new Set(all.map((each) => each.length))], different: new Set(all.map((each) => each[1])).size, molecule: molecule!.length, isShared: molecule!.includes(all[0]![1]!) }
-  })).toEqual({ counts: [2], different: 1, molecule: 1, isShared: false })
+  })).toEqual({ counts: [2], different: 1, molecule: 2, isShared: false })
 })
 
 test('the rules are there when the drawing comes', async ({ page }) => {

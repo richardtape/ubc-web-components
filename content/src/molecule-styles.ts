@@ -60,23 +60,22 @@ const pair = {
 }
 type Answers = Record<keyof typeof pair, string>
 
-const four: Answers = {
+const four = (): Answers => ({
   ...pair, size: '2.125rem', 'size-small': '2rem', most: 'none', gap: '0.75rem',
   // Four in a row when the question is 38rem wide or more, and two when it is not
   column: 'clamp((100% - 2.25rem) / 4 - 0.1px, (38rem - 100%) * 999, (100% - 0.75rem) / 2 - 0.1px)',
   least: '12rem', above: '3rem', below: '1rem', before: '0rem', middle: 'auto', circle: '0.85rem', 'circle-end': 'auto', 'circle-side': '0px',
   ground: '0%', fill: '0%', ink: 'initial', hollow: 'initial', dashes: 'initial', text: 'center', 'chosen-edge': '5px',
-}
+})
 
-const rows: Answers = {
+const rows = (): Answers => ({
   ...pair, size: '1.9rem', 'size-small': '1.9rem', column: '100%', gap: '0px', least: '6.5rem', above: '1rem', below: '1rem',
   clear: '0rem', place: 'grid', letter: 'static', 'letter-side': 'start', picture: '0 1 auto', words: '1 1 8rem', align: 'center',
   ground: '0%', edge: '0 0 1px 0', 'chosen-edge': '0 0 1px 0', radius: '0px',
-}
+})
 
 const write = (set: Record<string, string>, prefix = '') => Object.entries(set).map(([part, value]) => `--_ubc-mol-${prefix}${part}: ${value}`).join('; ')
-const each = ([['figure', figure, pair], ['board', board, four], ['beside', beside, rows]] as const)
-  .map(([name, look, answers]) => ({ name, look: write(look), answers: write(answers, 'answer-') }))
+const each = Object.entries({ figure, board, beside }).map(([name, look]) => ({ name, look: write(look) }))
 
 /** What no place changes. */
 const fixed: (keyof Look)[] = ['line', 'weight', 'letters', 'tint', 'name-order', 'name-weight', 'name-line', 'sum', 'sum-space', 'describe-space', 'list-size', 'list-line', 'list-edge', 'list-space', 'open']
@@ -135,18 +134,7 @@ const drawing = `
     .ubc-drawing .ubc-mol-very-wide, .ubc-scroll .ubc-drawing .ubc-mol-very-wide { font-size: var(--_ubc-mol-in-wide, ${least}); max-inline-size: var(--_ubc-mol-in-most, none) }
 `
 
-/** The words of a stage. The stage writes this value for its content. */
-const words = 'var(--ubc-stage-size, var(--ubc-text-m, 1rem))'
-const onStage = `max(1.25 * ${words}, 14vmin - 4 * (var(--ubc-text-stage, 4.5rem) / 1.6 - ${words}))`
-const choice = 'ubc-choice:not([kind="rating"], [layout]):has(label > ubc-molecule)'
-/** All answers of a group that has a molecule, so one in words looks like its neighbours. Each of these is stronger than the rule of theme.css for the same thing, so the order of the two files does not count. */
-const answers = `${choice} fieldset:has(> label > ubc-molecule)`
-const label = `${answers} > label:has(> input:is([type="radio"], [type="checkbox"]))`
-const chosenLabel = `${label}:has(> input:checked):not(:has(> :is([data-mark], .ubc-why)))`
-const width = 'var(--ubc-choice-edge-width, var(--ubc-control-edge-width, 2px))'
-const ground = `color-mix(in oklab, var(--ubc-choice-background, var(--ubc-color-surface)) ${answer('ground')}, transparent)`
-
-export const moleculeStyles: { host: string; parts: string; page: string } = {
+export const moleculeStyles: Block = {
   // `~=` finds "Board " too. The colour of the words comes with the ground.
   host: `
     :host { min-inline-size: 0; margin-block: ${of('around')}; color: color-mix(in oklab, var(--ubc-color-text, currentColor) ${of('ground')}, currentColor) }
@@ -179,9 +167,24 @@ ${drawing}
       .ubc-mol-lines :is(polygon, circle), .ubc-mol-pic .ubc-mol-letters text { fill: currentColor }
     }
   `,
-  // These are only in content.css: they are for elements around the molecule.
-  page: `
-    ${each.map(({ name, look, answers }) => `[data-molecules~="${name}" i] { ${look}; ${answers} }
+}
+
+/** These are only in content.css: they are for elements around the molecule. It is a function, so the build leaves them out of molecule.js. */
+export function moleculePage(): string {
+  /** The words of a stage. The stage writes this value for its content. */
+  const words = 'var(--ubc-stage-size, var(--ubc-text-m, 1rem))'
+  const onStage = `max(1.25 * ${words}, 14vmin - 4 * (var(--ubc-text-stage, 4.5rem) / 1.6 - ${words}))`
+  const choice = 'ubc-choice:not([kind="rating"], [layout]):has(label > ubc-molecule)'
+  /** All answers of a group that has a molecule, so one in words looks like its neighbours. Each of these is stronger than the rule of theme.css for the same thing, so the order of the two files does not count. */
+  const answers = `${choice} fieldset:has(> label > ubc-molecule)`
+  const label = `${answers} > label:has(> input:is([type="radio"], [type="checkbox"]))`
+  const chosenLabel = `${label}:has(> input:checked):not(:has(> :is([data-mark], .ubc-why)))`
+  const width = 'var(--ubc-choice-edge-width, var(--ubc-control-edge-width, 2px))'
+  const ground = `color-mix(in oklab, var(--ubc-choice-background, var(--ubc-color-surface)) ${answer('ground')}, transparent)`
+  const all: Record<string, Answers> = { figure: pair, board: four(), beside: rows() }
+  const looks = each.map((one) => ({ ...one, answers: write(all[one.name]!, 'answer-') }))
+  return `
+    ${looks.map(({ name, look, answers }) => `[data-molecules~="${name}" i] { ${look}; ${answers} }
     ubc-molecule[look~="${name}" i], ubc-choice:has(label > ubc-molecule[look~="${name}" i]) { ${answers} }`).join('\n    ')}
     :where(:root) { --_ubc-mol-answer-ink: ${pair.ink}; --_ubc-mol-answer-hollow: ${pair.hollow}; --_ubc-mol-answer-dashes: ${pair.dashes} }
 
@@ -261,7 +264,7 @@ ${drawing}
         --_ubc-mol-in-around: 0px 4vh; --_ubc-mol-in-padding: var(--_ubc-mol-stage-padding, 0px); --_ubc-mol-in-space: 3vh;
       }
     }
-  `,
+  `
 }
 
 /** For the shadow root. It comes with the renderer: molecule.ts writes `export { styles } from './molecule-styles.ts'`. The span is the one that

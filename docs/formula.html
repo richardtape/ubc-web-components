@@ -36,6 +36,8 @@
 <li><a href="ubc-message.html">ubc-message</a></li>
 <li><a href="ubc-choice.html">ubc-choice</a></li>
 <li><a href="ubc-writing.html">ubc-writing</a></li>
+<li><a href="ubc-prose.html">ubc-prose</a></li>
+<li><a href="ubc-sources.html">ubc-sources</a></li>
 </ul>
 </div>
 <article>
@@ -55,12 +57,13 @@
 <ol>
 <li>In a copy of the repository, run <code>npm ci</code>.</li>
 <li>Run <code>node content/scripts/build.ts</code>. It makes the folder <code>content/dist/</code>.</li>
+<li>In the folder of your app, run <code>npm install &lt;path&gt;/content</code>. For <code>&lt;path&gt;</code>, write the folder of that copy. Then <code>ubc-web-components-content</code> works in your server. Keep the copy where it is, because npm only links to it.</li>
 <li>Serve the core at <code>/ui</code>, and this package at <code>/ui/content</code>. This is for an Express server.</li>
 </ol>
 <pre><code>const app = express()
 app.use('/ui', express.static(assetsDir))
 app.use('/ui/content', express.static(contentDir))</code></pre>
-<ol start="4">
+<ol start="5">
 <li>Put these lines in the <code>head</code> of each page that has maths.</li>
 </ol>
 <pre><code>&lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
@@ -72,6 +75,7 @@ app.use('/ui/content', express.static(contentDir))</code></pre>
 
 <h2 id="smallest">The smallest example</h2>
 <p>Write LaTeX in the element. In a line of words, write nothing more. For maths on a line of its own, write <code>block</code>.</p>
+<p>In HTML, write <code>&amp;lt;</code> for each <code>&lt;</code> in the LaTeX, such as <code>x &amp;lt; y</code>. A browser reads <code>x&lt;y</code> as the start of a tag. The reader then sees a message, and the console names the tag.</p>
 <pre><code>&lt;p&gt;The mean is &lt;ubc-formula&gt;\bar{x} = 6.8&lt;/ubc-formula&gt; hours.&lt;/p&gt;
 &lt;ubc-formula block&gt;\bar{x} = \frac{1}{n} \sum_{i=1}^{n} x_i&lt;/ubc-formula&gt;</code></pre>
 <section class="example">
@@ -110,7 +114,7 @@ app.use('/ui/content', express.static(contentDir))</code></pre>
 <p>Draw on the server when the server has the text. The page then shows the maths without a script.</p>
 <ul>
 <li><code>await formula(latex, options)</code> gives the HTML of one equation. The options are <code>block</code>, <code>number</code>, <code>describe</code> and <code>look</code>.</li>
-<li><code>await drawIn(html)</code> draws each <code>ubc-formula</code> in a text. It changes nothing else.</li>
+<li><code>await drawIn(html)</code> draws each <code>ubc-formula</code> in a text, and leaves the rest of the text as it is. On the element, it keeps the attributes that it knows, and the console names the others.</li>
 </ul>
 <p>Always write <code>await</code>. Put the HTML in the page as it is. Do not escape it.</p>
 <pre><code>// Always write `await`. Put the HTML in the page as it is, and do not escape it.
@@ -118,6 +122,7 @@ const interval = await formula('\\bar{x} \\pm t^{*} \\frac{s}{\\sqrt{n}}', { blo
 // drawIn() draws each element in a text, such as the HTML that your Markdown reader makes.
 const reading = await drawIn('&lt;p&gt;The mean is &lt;ubc-formula&gt;\\bar{x} = 6.8&lt;/ubc-formula&gt; hours.&lt;/p&gt;')</code></pre>
 <p>For <code>drawIn</code>, escape the LaTeX inside each element, as for any HTML. Write <code>&amp;amp;</code> for <code>&amp;</code>, and <code>&amp;lt;</code> for <code>&lt;</code>. Each element must hold only text.</p>
+<p>Give <code>drawIn</code> whole HTML that starts outside a tag. It draws nothing in a comment, in a script or in the value of an attribute.</p>
 <p>Draw in the browser only for text that arrives later, such as the answer of a tutor. The browser then loads a large script to draw it.</p>
 <figure class="code">
 <figcaption><span>arrives.js</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy arrives.js" hidden>Copy</button></figcaption>
@@ -304,11 +309,29 @@ answer.append(equation)</code></pre>
 </details>
 </section>
 
-<p>A wide equation scrolls in its own box. A keyboard can reach that box, and its name is its number.</p>
 <p>No person has tried these elements with a real screen reader yet.</p>
+<h3 id="names">Maths in a name</h3>
+<p>Some elements take their name from the words in them. Chrome leaves maths out of such a name. So this package adds words in some of them.</p>
+<ubc-table><table aria-labelledby="names">
+<thead><tr><th scope="col">Where the maths stands</th><th scope="col">What a screen reader gets</th><th scope="col">What to do</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>label</code>, <code>button</code>, <code>a</code>, <code>summary</code>, and an element with the role of a control, such as <code>tab</code>, <code>option</code> or <code>menuitem</code></th><td>The words of <code>describe</code>, or else the LaTeX. The maths itself is hidden from it, so nobody hears it twice.</td><td>Write <code>describe</code>. The console tells you when it is not there.</td></tr>
+<tr><th scope="row"><code>legend</code>, <code>th</code></th><td>The same</td><td>Write <code>describe</code>.</td></tr>
+<tr><th scope="row"><code>h1</code> to <code>h6</code>, <code>caption</code></th><td>The maths itself. The name of the heading or of the table has only the other words.</td><td>Write <code>describe</code> when the name needs the maths. The name then has your words, and a person who reads the heading hears them after the maths.</td></tr>
+<tr><th scope="row"><code>option</code> in a <code>select</code></th><td>Only loose letters, and no maths</td><td>Do not put maths there. Use <a href="ubc-choice.html">ubc-choice</a>.</td></tr>
+</tbody>
+</table></ubc-table>
+<p>This needs <code>content.js</code>. Without it, a name has only the words of <code>describe</code>, and the maths is not hidden.</p>
+
+<h2 id="wide">Wide equations</h2>
+<p>A wide equation scrolls in its own box. The side that hides more fades. In forced colours, a line stands there. A keyboard can reach that box, and its name is its number.</p>
+<p>Paper cannot scroll. So on paper, an equation that is wider than about 600 pixels becomes smaller, and all of it is there.</p>
+<p>The fade, the line and the size on paper need <code>content.js</code>. Without a script, wide maths goes over the edge of the paper.</p>
 
 <h2 id="chemistry">Chemistry</h2>
 <p>Write a formula or a reaction with <code>\ce{…}</code>. Write a unit with <code>\pu{…}</code>. In HTML, write <code>&amp;lt;=&amp;gt;</code> for <code>&lt;=&gt;</code>, and <code>-&amp;gt;</code> for <code>-&gt;</code>.</p>
+<p>Write a charge with <code>^</code>, and put a space at each side of a plus and of an arrow: <code>\ce{Zn + Cu^2+ -&gt; Zn^2+ + Cu}</code>. Without them, a source can have two meanings. When we can tell, we draw the right one. When we cannot, the reader sees a message with the right form.</p>
+<p>A formula does not work in <code>\pu{…}</code>. Write <code>\pu{5.0 g} \ce{H2O}</code>.</p>
 <pre><code>&lt;ubc-formula block number=&quot;4.1&quot;&gt;\ce{CH3COOH(aq) + H2O(l) &amp;lt;=&amp;gt; CH3COO^-(aq) + H3O+(aq)}&lt;/ubc-formula&gt;</code></pre>
 <p><a href="examples/formula/chemistry.html">Open a chemistry reading</a></p>
 
@@ -386,8 +409,11 @@ answer.append(equation)</code></pre>
 <li>Without <code>await</code>, the page shows <code>[object Promise]</code>.</li>
 <li>When you escape the result, the page shows HTML as text.</li>
 <li>Do not draw in the browser what the server has. It costs a download, and the reader first sees the LaTeX.</li>
-<li>In LaTeX, <code>%</code> hides the rest of its line. Write <code>\%</code>.</li>
+<li>In LaTeX, <code>%</code> hides the rest of its line. Write <code>\%</code>. A comment works only on a line of its own, or after <code>\\</code> or <code>\tag{…}</code>.</li>
+<li>A power or an index of more than one sign needs braces. Write <code>x^{10}</code> and <code>e^{-x}</code>.</li>
+<li>The sign <code>√</code> does not say where a root ends. Write <code>\sqrt{…}</code>.</li>
 <li><code>\newcommand</code> and <code>\def</code> do not work. An equation cannot make commands of its own.</li>
+<li><code>\begin{CD}</code>, for diagrams of algebra, does not work.</li>
 <li>Each call of <code>formula</code> knows only its own equation. So two calls can give one number twice. Without a script, a link then goes to the first.</li>
 <li>Without <code>content.css</code>, maths has no styles, and nothing cuts what it draws outside its box.</li>
 <li>A source has at most 2,000 characters. A colour can only be red, green, blue or orange.</li>

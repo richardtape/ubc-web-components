@@ -27,13 +27,14 @@ export const chargeOf = (charge: number): string => (charge ? `${Math.abs(charge
 
 // ---- The formula
 
-const count = (number: number) => (number > 1 ? `<sub>${number}</sub>` : '')
 /** Without carbon, chemists write HCl, NH3 and H2SO4, and not the order of the alphabet. What is not here is a metal, and comes first. */
 const withOxygen = 'H B Si C Sb As P N Te Se S At I Br Cl O F'.split(' ')
 const without = 'B Si C Sb As P N H Te Se S At I Br Cl O F'.split(' ')
 
-/** The formula in HTML, one for each part, in the order of the source: "Fe3+ · 3 Cl−". */
-export function formulaOf({ atoms }: Smiles): string {
+/** The formula, one for each part, in the order of the source: "Fe3+ · 3 Cl−". It is HTML, or plain text for a name. */
+export function formulaOf({ atoms }: Smiles, isPlain = false): string {
+  const small = (tag: 'sub' | 'sup', text: string | number) => (isPlain ? String(text) : `<${tag}>${text}</${tag}>`)
+  const count = (number: number) => (number > 1 ? small('sub', number) : '')
   const parts = new Map<string, number>()
   for (const part of partsOf(atoms)) {
     const counts = new Map<string, number>()
@@ -50,7 +51,7 @@ export function formulaOf({ atoms }: Smiles): string {
     const order = has('O') ? withOxygen : without
     const rank = (symbol: string) => (has('C') ? ['C', 'H'].indexOf(symbol) >>> 0 : order.indexOf(symbol))
     all.sort((a, b) => rank(a.symbol) - rank(b.symbol) || (a.symbol < b.symbol ? -1 : a.symbol > b.symbol ? 1 : a.mass - b.mass))
-    const html = all.map(({ symbol, mass }) => `${mass ? `<sup>${mass}</sup>` : ''}${symbol}${count(counts.get(`${symbol} ${mass}`)!)}`).join('') + (charge ? `<sup>${chargeOf(charge)}</sup>` : '')
+    const html = all.map(({ symbol, mass }) => `${mass ? small('sup', mass) : ''}${symbol}${count(counts.get(`${symbol} ${mass}`)!)}`).join('') + (charge ? small('sup', chargeOf(charge)) : '')
     parts.set(html, (parts.get(html) ?? 0) + 1)
   }
   return [...parts].map(([html, number]) => (number > 1 ? `${number} ${html}` : html)).join(' · ')

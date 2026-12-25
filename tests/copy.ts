@@ -8,6 +8,6 @@ const root = join(import.meta.dirname, '..')
 export function copyTo(folder: string): void {
   mkdirSync(folder, { recursive: true })
   for (const name of readdirSync(root))
-    if (/^(?:docs|examples|pages|scripts|src|tests)$|\.(?:json|ts|md)$|^LICENSE$/.test(name)) cpSync(join(root, name), join(folder, name), { recursive: true })
+    if (/^(?:content|docs|examples|pages|scripts|src|tests)$|\.(?:json|ts|md)$|^LICENSE$/.test(name)) cpSync(join(root, name), join(folder, name), { recursive: true })
   symlinkSync(realpathSync(join(root, 'node_modules')), join(folder, 'node_modules'))
 }

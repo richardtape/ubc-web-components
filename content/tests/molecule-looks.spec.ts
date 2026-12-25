@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { pageScroll, settle, spacing, wcag } from '../../tests/look.ts'
 import { styles } from '../src/molecule-styles.ts'
 import { pageStyles } from '../src/page-styles.ts'
-import { blocks, shadowStyles } from '../src/styles.ts'
+import { blocks, firstStyles, shared } from '../src/styles.ts'
 import { open } from './open.ts'
 
 // The real element is not here: these tests are about the styles. Each runs on the same HTML in two places, as in an app: in the
@@ -13,7 +13,7 @@ type Place = (typeof places)[number]
 const looks = ['figure', 'board', 'beside'] as const
 const inPage = pageStyles('/no-font.woff2')
 /** The two sheets of a shadow root, in their order: one from content.js, and one that comes with the renderer. */
-const inShadow = [shadowStyles(blocks.molecule), styles]
+const inShadow = [firstStyles(blocks.molecule), shared.parts + blocks.molecule.parts + styles]
 
 /** Drawings of OpenChemLib. */
 const drawings = {

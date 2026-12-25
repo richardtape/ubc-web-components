@@ -2,7 +2,7 @@
 name: ubc-web-components
 description: Use when you build or change a page of a class app, such as a poll, marked answers, records or projector page.
 ---
-`theme.css` styles ordinary HTML.
+`theme.css` styles HTML.
 
 ```js
 import { assetsDir } from 'ubc-web-components'
@@ -13,15 +13,15 @@ app.use('/ui', express.static(assetsDir))
 | Need | Element |
 |---|---|
 | Phone, laptop | `ubc-app`; many pages: `layout="side"` |
-| Projector; join code | `ubc-stage` |
+| Projector | `ubc-stage` |
 | Counts | `ubc-chart`: `rows` = `[{label, count}]` |
 | What people wrote | `ubc-cards`: `items` = `[{id, text, by, lang, hidden}]`. Projector: newest 8 |
 | Records | `ubc-table` around a `<table>`. No links in cells: `columns`, `rows` |
-| Saved, failed, nothing yet | `ubc-message kind="saved\|failed\|empty"` around the words. Set `hidden = true` before each try, `false` to show |
+| Saved, failed, empty | `ubc-message kind="saved\|failed\|empty"`. `hidden = true` before each try, `false` to show |
 | Choose; book a time; marked answers | `ubc-choice kind="one\|many\|rating"`. Marks: in the guide |
 | Write an answer | `ubc-writing name="…" max="500"` around `<label>` and `<textarea>` |
 
-`GUIDE.md` has a section on each.
+`GUIDE.md` has a section on each. `EXTRAS.md` has more: text of an AI (`ubc-prose`, `ubc-sources`), a join code.
 
 Phone:
 ```html
@@ -74,7 +74,7 @@ const rows = await fetch('results.json').then((r) => r.ok && r.json()).catch(() 
 if (rows) table.rows = rows
 else document.querySelector('ubc-message').hidden = false
 ```
-Projector, same head. Its script sets `rows` when there is new data:
+Projector, same head. Its script sets new `rows`:
 ```html
 <script type="module" src="projector.js"></script>
 <ubc-stage>
@@ -83,16 +83,17 @@ Projector, same head. Its script sets `rows` when there is new data:
   <p slot="aside">Join at <strong>poll.example.ca</strong></p>
 </ubc-stage>
 ```
-To hide cards: `<ubc-cards moderate>` on the presenter's page only. On `ubc-moderate`, save its `detail` (`{id, hidden}`), then set `items`.
+To hide cards: `<ubc-cards moderate>`, for the presenter only. See the guide.
 
-Colour: after `theme.css`, load `own.css` with `:root { --ubc-color-brand: #00703c }`. Alone, it keeps words readable for any sRGB colour.
+Colour: after `theme.css`, load `own.css` with `:root { --ubc-color-brand: #00703c }`. Alone, it keeps words readable.
 
 A page that updates by itself needs a Pause button (projector: `slot="aside"`).
 
 ## Mistakes
 1. A full bar is the sum. If each row has the same limit, set `total` to it. If people choose several: the number of people.
-2. Data as an attribute. Set the property: the whole list. A setting (`total`) is both.
+2. Data as an attribute. Set the property, the whole list.
 3. `ubc-stage` in `ubc-app`. Write the public join address, not `location`.
 4. Never send a right answer to a page that asks, or a hidden card to the class.
 5. On the server, escape people's words in HTML. Never write data in a `<script>`.
 6. New HTML around a form while a person types.
+7. CSS inside an element. Set its `--ubc-` values.

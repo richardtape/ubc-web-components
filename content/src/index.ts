@@ -3,7 +3,8 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { makeDraw, ownOf, type Draw, type Kind, type MoleculeOptions, type Options, type Renderer, type Result } from './draw.ts'
 import { faultOfLook, faultOfNumber, idOf, isOn, lookOf, moleculeLookOf, numberOf, type Look, type MoleculeLook } from './settings.ts'
-import { clean, escape, longestName, longestWords, partsOf, textOf, unescape } from './safe.ts'
+import { decode, readTags, unknownCode, wordsIn } from './read-tags.ts'
+import { clean, escape, kinds, longestName, longestWords, partsOf, textOf } from './safe.ts'
 
 export type { Draw, Kind, Look, MoleculeLook, Options, Result }
 
@@ -21,13 +22,18 @@ export const draw: Draw = makeDraw(async (kind) => {
 })
 
 const said = new Set<string>()
+/** The most warnings that one text gives. A person who writes many wrong numbers does not fill the log. */
+const mostWarnings = 20
 /** Writes a warning to the console, once. A server runs for a long time, so it does not remember more than some hundred. */
-function warn(kind: Kind, warnings: string[]): void {
+function warn(kind: Kind, warnings: string[], count = { left: mostWarnings }): void {
   for (const each of warnings) {
-    const message = `<ubc-${kind}> ${each}`
+    if (count.left <= 0) return
+    // One line, so nobody can write a false line in the log.
+    const message = `<ubc-${kind}> ${each}`.replace(/[\0-\x1f\x7f-\x9f\u2028\u2029]+/g, ' ').slice(0, 500)
     if (said.has(message)) continue
     if (said.size > 500) said.clear()
     said.add(message)
+    count.left--
     console.warn(message)
   }
 }
@@ -63,59 +69,98 @@ export const diagram = (source: string, options: { name: string; describe?: stri
 
 /** The most tags that `drawIn` adds to one text. */
 const mostPartsInText = 20_000
-/** One of our elements, as `markdownToHtml` writes it: the tag, one escaped text, the end tag. An element that holds a drawing is not this. */
-const elements = /<ubc-(formula|molecule|diagram)((?: [a-z-]+(?:="[^"<>]*")?)*)>([^<]*)<\/ubc-\1>/g
+/** A source that is wrong gives few tags, but it can take as long as a good one. So it counts as this many. Short maths is quick. */
+const partsOfFailure = (kind: Kind, source: string) => (kind === 'formula' ? Math.max(10, source.length / 10) : 1000)
+
+/** The attributes that `drawIn` keeps: those that any element of ours can have, and then those of its kind. Every other one goes, with a warning. */
+const common = ['name', 'describe', 'id', 'class', 'lang', 'dir', 'title', 'slot', 'hidden', 'inert', 'translate', 'aria-hidden', 'aria-describedby']
+const kept: Record<Kind, readonly string[]> = {
+  formula: [...common, 'block', 'number', 'look', 'data-formulas'],
+  molecule: [...common, 'brief', 'look', 'mark', 'hydrogens', 'stereo', 'colors', 'caption', 'open', 'data-molecules'],
+  diagram: [...common, 'brief'],
+}
+/** The settings that only a molecule has, from its attributes. `open` that is not there is not the same as `open="false"`. */
+const settingsOfMolecule = (settings: Map<string, string>, read: (name: string) => string, has: (name: string) => boolean): MoleculeOptions => ({
+  look: read('look') as MoleculeLook, mark: read('mark'), caption: read('caption'),
+  hydrogens: has('hydrogens'), stereo: has('stereo'), colors: has('colors'), ...(settings.has('open') && { open: has('open') }),
+})
+/** A value goes back as it was written, so a browser reads the same words. Only what could end it gets a code. */
+const quoted = (value: string) => value.replace(/["<>]/g, escape)
 
 /**
- * Draws each of our three elements in a text, and changes nothing else. An equation with a number gets its `id`, and a look its exact name.
- * It takes the output of `markdownToHtml`. It is not a reader of any HTML: it also finds an element in a comment or a script.
+ * Draws each of our three elements in a text. An equation with a number gets its `id`, and a look its exact name.
+ * The text is HTML that starts outside a tag. What is not one of our elements with only words in it stays as it is, and so does all that is
+ * in a comment, in a script, or in the value of an attribute. Of an element that it draws, it keeps the attributes in `kept`.
+ * A server that takes texts from people limits their length before this, and gives the text of each person in a call of its own: the limit of
+ * drawings is for one call.
  */
 export async function drawIn(html: string): Promise<string> {
   const text = textOf(html)
+  const { tags, stop } = readTags(text)
+  const rest = stop ? text.slice(stop.at) : ''
+  const count = { left: mostWarnings }
   const done: string[] = []
   let at = 0
   let parts = 0
   /** The ids that the text has already. They stay. */
   const ids = new Set<string>()
-  const findIds = (html: string) => { for (const [, , id = ''] of html.matchAll(/\sid\s*=\s*(["']?)(equation-[^"'<>\s]*)\1/gi)) ids.add(unescape(id)) }
   /** The equations that need an id, and the place in `done` for it. */
-  const places: { number: string; isWritten: boolean; at: number }[] = []
-  for (const found of text.matchAll(elements)) {
-    const [all, name, attributes = '', source = ''] = found
-    if (!source.trim()) continue
-    const kind = name as Kind
-    if (parts > mostPartsInText) {
-      warn(kind, ['is in a text with too many drawings, so the last ones stay as source.'])
-      break
+  const places: { number: string; rank: number; at: number }[] = []
+  for (const [i, tag] of tags.entries()) {
+    const kind = kinds.find((each) => tag.name === `ubc-${each}`)
+    const close = tags[i + 1]
+    const id = decode(tag.attributes.get('id') ?? '')
+    if (id && (!kind || tag.isEnd)) { if (!tag.isEnd) ids.add(id) }
+    if (!kind || tag.isEnd) continue
+    const isPair = !!close?.isEnd && close.name === tag.name
+    const written = isPair ? text.slice(tag.end, close.start) : ''
+    const source = wordsIn(written)
+    const fault = tag.inside ? `is directly in <${tag.inside}>, where a browser shows no drawing. Put it around the <${tag.inside}>, or after it.`
+      : close && close.isEnd && !isPair ? 'has no end tag, so drawIn leaves it as it is.'
+      // What a server drew begins with one of these. Any other tag comes from LaTeX such as `x<y`.
+      : close && !isPair && !['span', 'div', 'math'].includes(close.name) ? `holds <${/^[\w-]{1,20}/.exec(close.name)![0]}>, so drawIn leaves it as it is. In its text, write &lt; for <.`
+      : source.trim() && parts > mostPartsInText ? 'is in a text with too many drawings, so the last ones stay as source.' : ''
+    if (fault) warn(kind, [fault], count)
+    if (fault || !source.trim()) {
+      if (id) ids.add(id)
+      continue
     }
-    const settings = new Map([...attributes.matchAll(/ ([a-z-]+)(?:="([^"]*)")?/g)].reverse().map(([, each = '', value = '']) => [each, unescape(value)])) // of two equal ones the first counts, as in a browser
-    const isBlock = isOn(settings.get('block') ?? false)
-    const { html: drawing, warnings, number } = await draw(kind, unescape(source), {
-      ...(kind === 'molecule' && Object.fromEntries(settings)),
-      name: settings.get('name') ?? '', describe: settings.get('describe') ?? '', brief: isOn(settings.get('brief') ?? false), block: isBlock, number: settings.get('number') ?? '',
+    const settings = new Map(tag.attributes)
+    const read = (name: string) => decode(settings.get(name) ?? '')
+    const has = (name: string) => settings.has(name) && isOn(read(name))
+    const isBlock = has('block')
+    const { html: drawing, ok, warnings, number } = await draw(kind, source, {
+      name: read('name'), describe: read('describe'), brief: has('brief'), block: isBlock, number: read('number'), ...(kind === 'molecule' && settingsOfMolecule(settings, read, has)),
     })
-    let written = attributes
-    const before = text.slice(at, found.index)
-    findIds(before)
     // An element that was in a page can have an id of ours from there.
-    const isOurs = kind === 'formula' && settings.has('id') && settings.get('id') === settings.get('data-ubc-id')
-    if (isOurs) written = written.replace(/ (?:id|data-ubc-id)="[^"]*"/g, '')
-    else findIds(attributes)
-    const look = kind === 'formula' ? lookOf(settings.get('look')) : kind === 'molecule' && moleculeLookOf(settings.get('look'))
-    if (look) written = written.replace(/ look="[^"]*"/, ` look="${look}"`)
+    const isOurs = kind === 'formula' && !!id && id === read('data-ubc-id')
+    settings.delete('data-ubc-id')
+    if (isOurs) settings.delete('id')
+    else if (id) ids.add(id)
+    if (kind === 'molecule' && moleculeLookOf(read('look'))) settings.set('look', moleculeLookOf(read('look')))
     if (kind === 'formula') {
-      warnings.push(...[faultOfLook(settings.get('look'), isBlock)].filter(Boolean))
-      if (number && (isOurs || !settings.has('id'))) places.push({ number, isWritten: !!numberOf(settings.get('number')), at: done.length + 2 })
+      const written = settings.has('look') ? read('look') : undefined
+      const look = lookOf(written)
+      warnings.push(...[faultOfLook(written, isBlock)].filter(Boolean))
+      if (look) settings.set('look', look)
+      if (number && (isOurs || !settings.has('id'))) places.push({ number, rank: (tag.isInNoscript ? 2 : 0) + (numberOf(read('number')) ? 0 : 1), at: done.length + 2 })
     }
-    warn(kind, warnings)
-    parts += partsOf(drawing)
-    done.push(before, `<ubc-${kind}${written}`, '', '>', drawing, `</ubc-${kind}>`)
-    at = found.index + all.length
+    const code = unknownCode(written)
+    if (code) warnings.push(`has the code ${code}, which drawIn does not know. Write the character itself.`)
+    const gone = [...settings.keys()].filter((name) => !kept[kind].includes(name))
+    if (gone.length) warnings.push(`loses ${gone.slice(0, 5).join(', ')} in drawIn, which keeps only the attributes that it knows. Put it on an element around this one.`)
+    warn(kind, warnings, count)
+    parts += ok ? partsOf(drawing) : partsOfFailure(kind, source)
+    const attributes = [...settings].filter(([name]) => kept[kind].includes(name)).map(([name, value]) => ` ${name}${value && `="${quoted(value)}"`}`)
+    done.push(text.slice(at, tag.start), `<ubc-${kind}${attributes.join('')}`, '', '>', drawing, `</ubc-${kind}>`)
+    at = close!.end
   }
-  findIds(text.slice(at))
-  // The same rule as in src/numbers.ts: the attribute `number` before a \tag, then the first.
-  for (const { number, at } of places.sort((a, b) => Number(b.isWritten) - Number(a.isWritten))) {
-    if (ids.has(idOf(number))) warn('formula', [faultOfNumber(number)])
+  const missed = kinds.find((kind) => rest.toLowerCase().includes(`<ubc-${kind}`))
+  if (stop && missed) warn(missed, [`stays as source after "${rest.slice(0, 40)}", because ${stop.why}.`])
+  // The same rule as in src/numbers.ts: the attribute `number` before a \tag, then the first. One in a noscript comes last.
+  for (const { number, at } of places.sort((a, b) => a.rank - b.rank)) {
+    // After a stop, nobody knows which of the words is an id.
+    if (ids.has(idOf(number)) || rest.includes(idOf(number))) warn('formula', [faultOfNumber(number)], count)
     else done[at] = idAttributes(number)
     ids.add(idOf(number))
   }
