@@ -102,9 +102,9 @@ const mostAccents = 8
 const mostRun = 64
 const longRuns = { phrases: 200, noSpaces: 1000, plain: 1000 }
 /** So many characters before the end, a row breaks at a good place, and then between any two signs that a person sees. After the last letter,
- * there is still room for its accents. */
-const good = 24
-const any = 16
+ * there is still room for its accents. Not earlier than that: Firefox needs longer when there are more breaks. */
+const good = 18
+const any = 13
 /** The longest line. Chromium took 2.5 s for one line of 200,000 Arabic letters with spaces, and 0.3 s when a new line begins after each 20,000.
  * Code in a block takes twice as long, so there it is half. */
 const mostRow = 20_000
