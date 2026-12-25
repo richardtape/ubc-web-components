@@ -100,6 +100,7 @@ export const layout: Layout = ({ host, button, panel, close }) => {
     // The page keeps its width. A table that changes to blocks would close the menu.
     if (innerWidth > clientWidth) style.scrollbarGutter = 'stable'
     style.overflow = 'hidden'
+    stand() // before the browser gives it the focus: Firefox scrolls the page around a frame to that
     dialog.showModal()
     reveal()
     if (parent === window) return
