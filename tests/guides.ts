@@ -58,8 +58,8 @@ const write = 'Write it in pages/EXTRAS.md, then run `npm run docs`.'
 /** The sections at the end of EXTRAS.md that are no element: HTML that theme.css gives a look. Add the heading of a new one here. */
 export const patterns = ['Chat server', 'Join code', 'Steps']
 
-/** The most characters of EXTRAS.md. */
-const mostInAll = 10_000
+/** The most characters of EXTRAS.md. An agent needs one section of it, so it can be longer than GUIDE.md. A faculty needs room for an extra of its own. */
+const mostInAll = 12_000
 
 /** What is wrong with what SKILL.md says of the extras. An agent that does not see the name of an extra there makes its own. */
 export function faultsOfSkill(text: string, extras: Record<string, string>): string[] {

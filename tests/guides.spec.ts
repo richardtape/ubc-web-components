@@ -88,7 +88,7 @@ test('a pattern is a section with no element: it is there, short, and has an exa
 })
 
 test('EXTRAS.md as a whole has a limit', () => {
-  expect(faultsOfExtras(`${'Word. '.repeat(1700)}\n${good}`, all, list)).toEqual([expect.stringContaining('10000 is the most')])
+  expect(faultsOfExtras(`${'Word. '.repeat(2100)}\n${good}`, all, list)).toEqual([expect.stringContaining('12000 is the most')])
 })
 
 test('a tag of the wrong shape is a fault', () => {
