@@ -143,32 +143,29 @@ function show(text: string, seen: Seen, isBlock: boolean, isBeforeAddress = fals
       seen.isApart ||= spaces !== '' && kept !== ''
       if (spaces && kept) seen.accents = 0
       piece = country + kept
-      if (breaks.test(kept)) Object.assign(seen, { run: 0, tail: '', kind: undefined })
-      else if (piece) {
-        // Hidden signs can stand after the accents that had the last room.
-        if (seen.run + piece.length > mostRun && seen.run <= mostRun && !isBlock) {
-          push(done, [el('wbr')])
-          Object.assign(seen, { run: 0, tail: '' })
-        }
-        Object.assign(seen, { run: seen.run + piece.length, tail: seen.tail + piece, kind: 'mixed' })
-      }
       // In a block, a new line of its own starts the count again.
       const end = isBlock ? kept.lastIndexOf('\n') : -1
       if (end >= 0) Object.assign(seen, { row: kept.length - end - 1, isPlain: true })
       // Our address after a link stays beside it, so the space before it is no new line.
       else if (seen.row > (isBlock ? mostRow / 2 : mostRow) && breaks.test(kept) && !(isBlock && seen.isPlain) && !(isBeforeAddress && index + found.length === text.length)) {
         push(done, [country, el('br')])
-        Object.assign(seen, { breaks: 1, row: 0, isPlain: true })
+        Object.assign(seen, { breaks: 1, row: 0, isPlain: true, run: 0, tail: '', kind: undefined })
         piece = ''
       } else seen.row += piece.length
-      // In a block, spaces have no limit, and not all of them can break.
-      if (piece.length > mostRun) {
-        const parts = piece.match(/[^\S\u00a0\u2007\u202f]+|[\S\u00a0\u2007\u202f]{1,64}/gu)!
-        if (seen.run > piece.length) push(done, [el('wbr')]) // it does not join the word before it
-        for (const each of parts.slice(0, -1)) push(done, breaks.test(each) ? [each] : [each, el('wbr')])
-        piece = parts.at(-1)!
-        seen.run = breaks.test(piece) ? 0 : piece.length
+      // Only a space that a line can break at ends the row. All others, such as U+00A0, are a part of it, and in a block they have no other limit.
+      for (const [part] of piece.matchAll(/[^\S\u00a0\u2007\u202f]+|\u200b+|(?:(?!\u200b)[\S\u00a0\u2007\u202f]){1,64}/gu)) {
+        if (breaks.test(part)) Object.assign(seen, { run: 0, tail: '', kind: undefined })
+        else {
+          if (seen.run && seen.run + part.length > mostRun) {
+            push(done, [el('wbr')])
+            Object.assign(seen, { run: 0, tail: '' })
+          }
+          Object.assign(seen, { run: seen.run + part.length, tail: seen.tail + part, kind: 'mixed' })
+        }
+        push(done, [part])
       }
+      last = piece || last
+      continue
     } else {
       Object.assign(seen, { breaks: 0, spaces: 0, isApart: false, accents: 0 })
       seen.row += piece.length
@@ -218,7 +215,7 @@ function breakWord(word: string, seen: Seen, done: Part[]): string {
   return rest
 }
 
-const nothingSeen = (): Seen => ({ breaks: 2, spaces: 0, isApart: false, accents: 0, run: 0, tail: '', kind: undefined, isWhole: false, row: 0, isPlain: true })
+export const nothingSeen = (): Seen => ({ breaks: 2, spaces: 0, isApart: false, accents: 0, run: 0, tail: '', kind: undefined, isWhole: false, row: 0, isPlain: true })
 
 /** Words of one line, with at most eight accents on a letter. */
 const limitAccents = (text: string) => wordsOf(show(text, nothingSeen(), true))
@@ -246,14 +243,16 @@ export function finish(kids: Part[], instead?: Map<Part, Part[]>, seen = nothing
       Object.assign(seen, { accents: 0, run: 0, tail: '', kind: undefined, row: 0, isPlain: true })
     } else if (kid.tag === 'ubc-formula' || kid.tag === 'ubc-cite') {
       const size = wordsOf(kid.kids).length
-      // Nothing can break inside it, so it counts as a part of the word that it stands in.
+      // Nothing can break inside it, so it counts as a part of the row that it stands in, and only a real place to break starts the count again.
       if (seen.run && seen.run + size > mostRun) {
         done.push(el('wbr'))
         seen.run = 0
       }
       done.push(kid)
-      // An accent after it has no letter, and could go on the last one inside it. After a long formula, a comma still has room beside it.
-      Object.assign(seen, nothingSeen(), { breaks: 0, accents: mostAccents, row: seen.row + size, run: Math.min(seen.run + size, mostRun - good), kind: 'mixed', isPlain: false })
+      // A long one at the start of a row leaves room for a comma after it.
+      const run = seen.run ? seen.run + size : Math.min(size, mostRun - good)
+      // An accent after it has no letter, and could go on the last one inside it.
+      Object.assign(seen, nothingSeen(), { breaks: 0, accents: mostAccents, row: seen.row + size, run, kind: 'mixed', isPlain: false })
     } else {
       const inside = finish(kid.kids, instead, seen)
       if (inside[0]) done.push({ ...kid, kids: inside })
