@@ -18,9 +18,10 @@ const safe = (text: string) => text.replace(/[&<>"']/g, (sign) => `&#${sign.char
 
 /**
  * For the server: messages as HTML, to write inside `ubc-chat`. The words of people and of an AI are safe in it.
- * Give the same `links`, `heading` and `by` as the ones of the `ubc-chat`.
+ * Give the same `links`, `heading` and `by` as the ones of the `ubc-chat`. `links` is a list, or text with spaces between, as on the element.
  */
-export function turnsToHtml(turns: readonly Turn[], { links = [], heading = 2, by = 'Assistant' }: { links?: string[]; heading?: number; by?: string } = {}): string {
+export function turnsToHtml(turns: readonly Turn[], { links: listed = [], heading = 2, by = 'Assistant' }: { links?: string[] | string; heading?: number; by?: string } = {}): string {
+  const links = typeof listed === 'string' ? listed.match(/\S+/g) ?? [] : listed
   return turns.map((turn) => {
     const { id, from, text = '', lang, state, sources = [] } = turn
     const name = turn.by ?? (from === 'model' ? by : undefined)

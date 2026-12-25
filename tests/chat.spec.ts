@@ -93,6 +93,9 @@ test.describe('what the server writes', () => {
     const html = turnsToHtml([{ id: bad, from: 'me', by: bad, text: bad, lang: bad }, { id: 'a', from: 'model', by: bad, text: bad }], { links: [bad] })
     expect(html).not.toMatch(/<img|"">|onerror=alert\(1\)>"/)
     expect(html.match(/<ubc-turn/g)).toHaveLength(2)
+    const link: Turn[] = [{ id: 'a', from: 'model', text: '[Notes](/notes/3) and [more](/files/1)' }]
+    expect(turnsToHtml(link, { links: '/notes /files' })).toBe(turnsToHtml(link, { links: ['/notes', '/files'] }))
+    expect(turnsToHtml(link, { links: '/notes' })).toContain('href="/notes/3"')
   })
 })
 
