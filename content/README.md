@@ -138,6 +138,18 @@ Chrome gives maths no words there, so a choice of a quiz would have no name for 
 In `src/elements.ts`, `controls` has what a person presses or chooses: `label`, `button`, `a`, `summary`, and the roles of a control, such as `tab` and `option`. `names` has also `legend`, `th` and the roles of a head, which name another thing. In a heading the maths stays maths, because a person reads a heading as part of the page. Its name in a list of headings has no maths then, unless there is a `describe`.
 With no script, or before it, nothing does this. So a server that writes maths in a label needs `describe`.
 
+## A molecule
+
+`src/molecule.ts` draws with OpenChemLib. A wrong drawing that looks right is the worst fault, so three files watch it:
+
+- `src/smiles.ts` reads the source on its own, and refuses a wrong one in our words. The library takes some wrong ones in silence. It also refuses a dense net of rings: the library can take minutes for one, and nobody can stop it.
+- `molecule.ts` compares each atom, hydrogen, charge, bond, wedge and side of a double bond in the SVG of the library with that. When one is not the same, there is no drawing. **Never mend a line.** When letters cover a bond, it turns the places of all atoms, and the library draws again.
+- `src/molecule-words.ts` writes the list from what the drawing shows.
+
+The library gets a fixed seed, so one source gives one drawing. After a new version of the library, look at each molecule of `tests/molecule-list.ts` again. A chemist looks at `review/for-a-chemist/for-a-chemist.html` before a release. `make.ts` beside it makes that page.
+
+`src/molecule-styles.ts` has the three looks: a set of private values, `--_ubc-mol-…`, as in maths. The rules for a choice, a label and a stage are only in `content.css`. They are in a function, `moleculePage`, so the build leaves them out of the file of the molecule, which has at most 350 KiB with `gzip -9`.
+
 ## The maths font
 
 `fonts/stix-two-math.woff2` is a cut copy of STIX Two Math. `fonts/README.md` has its licence and the command that made it. `content.css` declares it. On a page without `content.css`, `content.js` adds it when it first shows maths. A browser asks for the file only when maths uses it. Until it comes, the maths shows in the browser's own font. When it changes the size of the maths, the element sends `ubc-refit` again.

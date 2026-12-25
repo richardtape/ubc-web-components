@@ -160,6 +160,8 @@ export const moleculeStyles: Block = {
     .ubc-made { margin: 0; color: var(--ubc-color-muted, currentColor); font-size: var(--ubc-text-s, 0.875rem) }
     .ubc-words ol { padding-inline-start: 1.75em; font-size: ${of('list-size')}; line-height: ${of('list-line')} }
 ${drawing}
+    /* Paper cannot scroll, so there a drawing always shrinks to fit. */
+    @media print { .ubc-molecule-all { --_ubc-mol-in-most: 100%; --_ubc-mol-in-room: 0px } }
     @media (forced-colors: active) {
       .ubc-molecule-all { outline: ${of('outline')} solid CanvasText; outline-offset: -1px }
       .ubc-mol-lines, .ubc-mol-ring { stroke: currentColor }

@@ -1441,6 +1441,7 @@ math [class].ubc-m-ink { background: currentColor }
     .ubc-drawing:has(> [width^="27."], > [width="28em"]) { --_ubc-mol-bonds: 28 }
     .ubc-scroll > .ubc-drawing:has(> .ubc-mol-very-wide) { min-inline-size: var(--_ubc-mol-in-room, max-content) }
     .ubc-drawing .ubc-mol-very-wide, .ubc-scroll .ubc-drawing .ubc-mol-very-wide { font-size: var(--_ubc-mol-in-wide, var(--_ubc-mol-least, max(20.6px, 1.2875rem))); max-inline-size: var(--_ubc-mol-in-most, none) }
+    @media print { .ubc-molecule-all { --_ubc-mol-in-most: 100%; --_ubc-mol-in-room: 0px } }
     @media (forced-colors: active) {
       .ubc-molecule-all { outline: var(--_ubc-mol-in-outline, var(--_ubc-mol-outline, 0px)) solid CanvasText; outline-offset: -1px }
       .ubc-mol-lines, .ubc-mol-ring { stroke: currentColor }

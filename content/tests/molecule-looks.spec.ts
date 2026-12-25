@@ -276,6 +276,17 @@ for (const place of places) test.describe(`in the ${place}`, () => {
     }
   })
 
+  test('on paper a long drawing shrinks to fit, because nobody scrolls there', async ({ page }) => {
+    await page.setViewportSize({ width: 700, height: 900 })
+    await show(page, place, looks.flatMap((look) => [20, 60, 120].map((bonds) => molecule({ id: `${look}${bonds}`, look, svg: chain(bonds) }))).join(''))
+    await page.emulateMedia({ media: 'print' })
+    for (const look of looks) for (const bonds of [20, 60, 120]) {
+      const [box, drawing] = [await at(page, `${look}${bonds}`, '.ubc-scroll'), await at(page, `${look}${bonds}`, '.ubc-mol-pic')]
+      expect(drawing.right, `${look} ${bonds}`).toBeLessThanOrEqual(box.right + 1)
+      expect(drawing.width, `${look} ${bonds}`).toBeGreaterThan(200)
+    }
+  })
+
   test('in a label, a button, a link and a stage a drawing always shrinks to fit: a keyboard could not scroll it', async ({ page }) => {
     test.slow()
     for (const width of [320, 390, 1280]) for (const look of looks) for (const bonds of [9.5, 20.02, 27.9, 40, 120]) {

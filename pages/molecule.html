@@ -23,7 +23,7 @@
 <li>Put these lines in the <code>head</code> of each page that has a molecule.</li>
 </ol>
 <!-- part molecule/smallest.html | <link | /ui/content/content.js -->
-<p>Compress the files that you serve. Express does not do it by itself. The package <code>compression</code> does it, or the server in front of your app. The file that draws molecules is 1.1 MB, and about 356 KB when it is compressed.</p>
+<p>Compress the files that you serve. Express does not do it by itself. The package <code>compression</code> does it, or the server in front of your app. The file that draws molecules is 1.1 MB, and about 360 KB when it is compressed.</p>
 <p>Always load <code>content.css</code>. Without it, a drawing has no styles, and words for a screen reader show on the page.</p>
 
 <h2 id="smallest">The smallest example</h2>
@@ -37,17 +37,11 @@
 <p>Draw on the server when the server has the text. The page then shows the molecule without a script.</p>
 <ul>
 <li><code>await molecule(smiles, options)</code> gives the HTML of one molecule. The options have the names of the <a href="#attributes">attributes</a>, and <code>name</code> is required.</li>
-<li><code>await drawIn(html)</code> draws the molecules in a text, when they have the form below. It draws <code>ubc-formula</code> too, and changes nothing else.</li>
+<li><code>await drawIn(html)</code> draws each <code>ubc-molecule</code> and each <code>ubc-formula</code> in a text, and leaves the rest of the text as it is. On the element, it keeps the attributes that it knows, and the console names the others.</li>
 </ul>
-<p>For <code>drawIn</code>, write each element in exactly this form:</p>
+<p>For <code>drawIn</code>, put only the SMILES between the tags. It can stand on a line of its own. A space inside the SMILES is a mistake.</p>
 <!-- part molecule/looks.html | look="beside" | look="beside" -->
-<ul>
-<li>Write the names of the tag and of the attributes in small letters.</li>
-<li>Write one space before each attribute, and no other space or new line in the tag. Put each value in double quotes.</li>
-<li>In a value, write <code>&amp;quot;</code>, <code>&amp;lt;</code> and <code>&amp;gt;</code> for <code>"</code>, <code>&lt;</code> and <code>&gt;</code>.</li>
-<li>Put only the SMILES between the tags. It can stand on a line of its own. A space inside the SMILES is a mistake.</li>
-</ul>
-<p>Any other form stays as SMILES in the page, and the console of your server tells you. The reader sees the SMILES until the script draws it, and without a script it stays.</p>
+<p>Give <code>drawIn</code> whole HTML that starts outside a tag. It draws nothing in a comment, in a script or in the value of an attribute.</p>
 <p>Always write <code>await</code>. Put the HTML in the page as it is. Do not escape it.</p>
 <!-- part molecule/server.js | // Always write | const reading -->
 <p>Draw in the browser only for text that arrives later, such as the answer of a tutor. The browser then loads the large file, one time. A page with only drawings of the server never loads it.</p>
@@ -146,7 +140,7 @@
 <tr><th scope="row"><code>brief</code></th><td>on or off</td><td>There is no list to open, and no caption. It is for a label, a button or a projector.</td></tr>
 <tr><th scope="row"><code>look</code></th><td><code>figure</code>, <code>board</code> or <code>beside</code></td><td>With no look, it has the one of <code>data-molecules</code> around it, or <code>figure</code>.</td></tr>
 <tr><th scope="row"><code>mark</code></th><td>numbers, such as <code>2-4 7</code></td><td>Puts a band around these atoms.</td></tr>
-<tr><th scope="row"><code>hydrogens</code></th><td>on or off</td><td>Draws every hydrogen.</td></tr>
+<tr><th scope="row"><code>hydrogens</code></th><td>on or off</td><td>Draws every hydrogen, when there is room for them.</td></tr>
 <tr><th scope="row"><code>stereo</code></th><td>on or off</td><td>Writes (R), (S), (E) and (Z).</td></tr>
 <tr><th scope="row"><code>colors</code></th><td>on or off</td><td>Gives elements such as oxygen a colour.</td></tr>
 <tr><th scope="row"><code>caption</code></th><td>any of <code>name formula describe</code>, or <code>none</code></td><td>What people see beside the drawing. The default is all three, and <code>none</code> with <code>brief</code>.</td></tr>
@@ -188,6 +182,9 @@
 <li>A SMILES has at most 300 characters, and a molecule at most 150 atoms.</li>
 <li>In a cell of a table, a wide molecule needs a box that scrolls around the table. <a href="ubc-table.html">ubc-table</a> has one. A long molecule in a CSS grid needs columns of <code>minmax(0, 1fr)</code>, because <code>1fr</code> alone grows with it.</li>
 <li>It does not draw reactions, a circle in benzene, or groups written as CH<sub>3</sub>.</li>
+<li>It refuses what it cannot draw right, and says why. Examples are a net of very many small rings, and a double bond with its ends on opposite sides in a ring of fewer than 8 atoms.</li>
+<li>It cannot show the turn of an allene, such as <code>CC=C=CC</code>. The list says that the turn is not known.</li>
+<li>When <code>hydrogens</code> would cover a part of the drawing or hide a wedge, it draws the molecule without them, and the console says so.</li>
 <li>It does not know a name. <code>aspirin</code> in place of SMILES is a mistake.</li>
 <li>Without <code>await</code>, the page shows <code>[object Promise]</code>. When you escape the result, the page shows HTML as text.</li>
 </ul>
