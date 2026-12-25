@@ -3,13 +3,16 @@ import { directionOf, el, hidden, isBlank, kidsOf, tagOf, withoutAccents, withou
 
 export type Address = { site: string; path: string; href: string }
 
+/** A longer address is no link. Nothing makes one shorter, because then it goes to a place that nobody wrote. */
+export const mostAddress = 2000
+
 /**
  * Reads an address that a link may have, or nothing. It must start with a site, `https://ubc.ca`, or with one `/`. The path has no step up,
  * no empty step, and no code for a character that a server could read as a part of a path. So the address that we compare is the one that
  * the browser asks for, and the one that the server gets.
  */
 export function readAddress(address: unknown): Address | undefined {
-  if (typeof address !== 'string' || address.length > 2000 || /[\s\\"<>^`{|}[\]]/.test(address) || address !== withoutHidden(address)) return
+  if (typeof address !== 'string' || address.length > mostAddress || /[\s\\"<>^`{|}[\]]/.test(address) || address !== withoutHidden(address)) return
   const [, site, path = ''] = /^(https?:\/\/[a-z\d.:-]+)?([^?#]*)/i.exec(address)!
   if (site ? path && path[0] !== '/' : path[0] !== '/') return
   if (/\/\/|\/\.{1,2}(?!\w)|%(?:[01]|2[ef5]|5c|7f)/i.test(path)) return

@@ -926,7 +926,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
     test('no row is longer than 64 characters with no place to break, whatever its signs', () => {
       const size = 5000
       const ofOne = /^(?:[\p{Script=Thai}\p{Script=Khmer}]+|[\p{Script_Extensions=Han}\p{Script_Extensions=Hiragana}\p{Script_Extensions=Katakana}]+)$/u
-      const more = [':ก', '(ម', 'xก', "\u0301'", '\u0301ម', 'ع🇨', '🏽', '\u0301🏽', '\u1100', '👩\u200d', 'é\u200d', 'x\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u200d\u200d\u200d', '漢'.repeat(30) + ':', 'ภาษา:', '，x', '\u2060x']
+      const more = [':ก', '(ម', 'xก', "\u0301'", '\u0301ម', 'ع🇨', '🏽', '\u0301🏽', '\u1100', '👩\u200d', 'é\u200d', 'x\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u200d\u200d\u200d', '漢'.repeat(30) + ':', 'ภาษา:', '，x', '\u2060x', '\u{1d159}', '\u{1d159}x', 'x' + '\u{1d165}'.repeat(8), '\u{13441}', '\u{f0000}', '\u{1f3fb}\u00a0', '\u{20000}"']
       for (const unit of [...units, ...more]) {
         const most = ofOne.test(unit) ? 1000 : 64
         const word = unit.repeat(size / unit.length)
@@ -957,6 +957,30 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       for (const block of [`x${'\u00a0'.repeat(63)}`, ` ${'\u00a0'.repeat(40)}${'"'.repeat(30)}`, `${'"'.repeat(30)}${'\u2007'.repeat(40)} `]) expect(longest(read(`\`\`\`\n${block.repeat(400)}\n\`\`\``)), JSON.stringify(block.slice(0, 9))).toBeLessThanOrEqual(64)
       // Ordinary maths has no break before the comma after it, also when it is long.
       for (const size of [3, 30, 60, 400]) expect(read(`So $x${'+y'.repeat(size)}$, and $z$. A mark[^a1].`, { sources })).not.toContain('<wbr>')
+    })
+
+    test('an address is never made shorter to become a link', () => {
+      const long = `https://ubc.ca/notes/${'a'.repeat(1970)}`
+      expect(long.length).toBeLessThanOrEqual(2000)
+      const hrefs = (html: string) => [...html.matchAll(/href="(?!#)([^"]*)"/g)].map((match) => match[1])
+      for (const known of [true, false]) for (const from of ['model', 'person'] as const) {
+        const list = (href: string) => { const options: ProseOptions = { from, sources: [{ id: 'a1', title: 'T', known, href }] }; return hrefs(read('[^a1]', options) + notes('[^a1]', options)) }
+        expect(list(long)).toEqual([long])
+        for (const hidden of ['\0', '\ufeff', '\u200b', 'a', '/x', '%41'])
+          for (const size of [30, 200, 5000]) for (const href of [long + hidden.repeat(size), long.slice(0, 40) + hidden.repeat(2000 + size) + 'end', hidden.repeat(size) + long]) if (href.length > 2000) expect(list(href), JSON.stringify([hidden, size])).toEqual([])
+      }
+      // In a text, whole and where the text ends.
+      for (const text of [`[x](${long}aaaaaaaaaaa)`, `${long}aaaaaaaaaaa b`]) expect(hrefs(read(text))).toEqual([])
+      for (const before of ['', ' ', '"', '“', '(', '*', 'x"', `${'x'.repeat(2500)}"`, `${'x'.repeat(2500)}(`, `${'x'.repeat(2500)}"https://ubc.ca/a?u=`]) for (const [open, close] of [['', ''], ['[x](', ')']]) for (let more = 0; more < 40; more += 3) {
+        const address = 'https://ubc.ca/notes/3456789/abcdefgh'
+        const start = `${'word '.repeat(12_000)}`.slice(0, most - more - before.length - open!.length)
+        const found = hrefs(read(`${start}${before}${open}${address}${close} end`))
+        // With a bracket after it, the writer ended the other address there.
+        for (const each of found) expect([address, `https://ubc.ca/a?u=${address}`, ...(open ? ['https://ubc.ca/a?u='] : [])], `${before.slice(-9)}${open} ${more}`).toContain(each)
+      }
+      // Nor an id: one that is too long names nothing.
+      expect(read(`x[^${'a'.repeat(63)}12]`, { sources: [{ id: `${'a'.repeat(63)}1`, title: 'A' }] })).not.toContain('<ubc-cite')
+      expect(read('x[^a1:1234]')).not.toContain('<ubc-cite')
     })
 
     test('a break adds no character, and stands at a good place of an address, a formula stays whole', () => {

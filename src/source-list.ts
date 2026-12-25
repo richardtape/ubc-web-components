@@ -1,6 +1,6 @@
 // The list of what a text cites. For a model it is ours, with our words on what the app checked, and it stands outside the text.
 // For a person it is the notes of that person, at the end of the text, with no word of ours on trust.
-import { link, linkAttrs, listedAddress, readAddress, readLinks } from './address.ts'
+import { link, linkAttrs, listedAddress, mostAddress, readAddress, readLinks } from './address.ts'
 import { admit, Intake, ours, type Budget, type Passed } from './budget.ts'
 import type { Mark, ProseOptions } from './markdown.ts'
 import { clean, cut, directionOf, el, isBlank, ownOf, push, tidy, withoutHidden } from './part.ts'
@@ -60,8 +60,9 @@ function partsOf(entries: Entry[], options: ProseOptions, budget: Budget): Passe
     const kids = admit(words(source.title, 'title') || id, budget, true)
     // With no room at all, the item keeps its number, our sentence and its way back.
     if (!kids) return []
-    const address = tidy(cut(source.href ?? '', 2100))
-    const to = source.known ? readAddress(address)?.href : listedAddress(address, links)
+    // Only the start of a long address is read, to show it as words. It is never a link: the start of an address is another address.
+    const address = tidy(cut(source.href ?? '', mostAddress + 1))
+    const to = (source.href ?? '').length > mostAddress ? undefined : source.known ? readAddress(address)?.href : listedAddress(address, links)
     const { parts, shown, isOwn } = link(kids, address, to)
     const isLink = to !== undefined && parts !== kids
     const place = shown && (isLink || isShown(address)) ? admit(shown, budget) : undefined

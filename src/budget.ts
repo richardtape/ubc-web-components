@@ -34,11 +34,12 @@ function cutDifferent(text: string, signs: Signs): string {
   return text
 }
 
-/** A text that was cut, without the word at its end: half of an address is another address. A longer row of letters is no address. */
-export function withoutLastWord(text: string): string {
+/** A text that was cut, without the word at its end: half of an address is another address. When that word is very long, only an address that
+ * goes to its end is left out, because an address can also start after a sign such as a quotation mark. */
+function withoutLastWord(text: string): string {
   let size = text.length
   while (size && /\S/.test(text[size - 1]!) && text.length - size <= 2000) size--
-  return text.length - size > 2000 ? text : text.slice(0, size)
+  return text.length - size > 2000 ? text.replace(/https?:\/\/[^\s<>"`*[\]]*$/i, '') : text.slice(0, size)
 }
 
 /**
