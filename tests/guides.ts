@@ -12,7 +12,7 @@ const ofHtml = `a abbr address area article aside audio b base bdi bdo blockquot
   main map mark math menu meta meter nav noscript object ol optgroup option output p picture pre progress q rp rt ruby s samp script search section select slot small
   source span strong style sub summary sup svg table tbody td template textarea tfoot th thead time title tr track u ul var video wbr
   aria-label aria-labelledby aria-describedby aria-hidden autofocus class dir hidden id inert lang role tabindex translate
-  markdownToHtml notesToHtml options key
+  markdownToHtml notesToHtml quoteIsIn quote sourceText sources checked options key
   src srcset alt href type datetime await document querySelector addEventListener`.split(/\s+/)
 
 const wordsOf = (code: string) => code.match(/(?<![\w-])[A-Za-z][\w-]*/g) ?? []

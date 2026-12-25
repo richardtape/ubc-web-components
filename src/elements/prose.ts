@@ -2,7 +2,7 @@ import { readAddress, readLinks } from '../address.ts'
 import { UbcElement, type Setting } from '../base.ts'
 import { GrowingProse } from '../markdown-dom.ts'
 import type { ProseOptions } from '../markdown.ts'
-import { drawPlaces, forget, tell } from '../notes.ts'
+import { drawMarks, drawPlaces, forget, tell } from '../notes.ts'
 import { isShown } from '../source-list.ts'
 import { isTaught, readSource, type Source } from '../source.ts'
 
@@ -65,7 +65,8 @@ export class UbcProse extends UbcElement {
   #first: Node | null = null
   #look(records: MutationRecord[]): void {
     if (records.some(({ type }) => type === 'attributes')) drawPlaces()
-    // Words that are only added are the page that still arrives from the server.
+    // Words that are only added are the page that still arrives from the server. The notes of a person can come after their marks.
+    if (!this.#prose) drawMarks(this)
     if (this.#prose ? this.firstChild === this.#first : !records.some(({ removedNodes }) => removedNodes.length)) return
     // The app wrote the HTML of the server over our drawing or over the last HTML. That is another text.
     if (this.#prose) {
@@ -151,7 +152,7 @@ export class UbcProse extends UbcElement {
     this.#prose.draw(isWriting)
     this.#first = this.firstChild
     this.#watcher.takeRecords() // those are ours
-    const hasPlace = tell(this, this.#prose.notes)
+    const hasPlace = tell(this, this.#prose.notes, this.#options, isWriting)
     if (!hasPlace && !isWriting && from === 'model' && this.#sources[0] && this.querySelector('ubc-cite'))
       this.warn('its marks lead nowhere. Write <ubc-sources> after it.')
   }

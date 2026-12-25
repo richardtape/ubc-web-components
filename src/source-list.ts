@@ -148,7 +148,9 @@ export function sourceList(marks: Mark[], options: ProseOptions, heading: number
     })
     if (places.size) entries.push({ id, places: [...places].map(([number, ways]) => ({ number, ways })) })
   }
-  const items = partsOf(entries, options, budget).map((parts, n) => el('li', parts, key ? { id: `source-${key}-${n + 1}` } : undefined))
+  const items = partsOf(entries, options, budget).map((parts, n) =>
+    // A mark opens only the item of its own source. Two answers of an app can have one key by mistake, so the id is not enough.
+    el('li', parts, { ...(key && { id: `source-${key}-${n + 1}` }), 'data-source': entries[n]!.id }))
   const rest = isPerson ? el('p', [ours('…')]) : el('p', [ours('The rest of the list is left out, because it is too long.')], { lang: 'en' })
   return [el(`h${heading}`, [ours(isPerson ? 'Notes' : 'Sources')], { lang: 'en' }), el('ol', items), ...(isWhole ? [] : [rest])]
 }
