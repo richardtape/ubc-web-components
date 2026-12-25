@@ -372,11 +372,11 @@ test.describe('sources', () => {
     const mark = (source: string, n: number, number: number, place = '') => `<ubc-cite source="${source}"${place}><a id="cite-m-${n}" href="#source-m-${number}">[${number}]</a></ubc-cite>`
     expect(read(text, { key: 'm', sources })).toBe(`<p dir="ltr">Ice.${mark('week3', 1, 1)} Snow.${mark('week3', 2, 1, ' place="2"')} So.${mark('blog', 3, 2)} No.${mark('week9', 4, 3)} Ice.${mark('week3', 5, 1, ' place="1"')}</p>`)
     expect(flat(notes(text, { key: 'm', sources }))).toBe('<section class="ubc-notes" aria-label="About this text, from this app"><h3 lang="en">Sources</h3><ol>'
-      + '<li id="source-m-1"><p dir="ltr">“<a href="/files/3" rel="noopener noreferrer nofollow" target="_blank">Week 3 notes</a>” <span lang="en">(opens in a new tab)</span></p><p><span lang="en">By</span> “Dr. Lee”</p>'
+      + '<li id="source-m-1" data-source="week3"><p dir="ltr">“<a href="/files/3" rel="noopener noreferrer nofollow" target="_blank">Week 3 notes</a>” <span lang="en">(opens in a new tab)</span></p><p><span lang="en">By</span> “Dr. Lee”</p>'
       + `<div class="ubc-place" data-place="1"><p><span lang="en">Page</span> 14</p><blockquote dir="ltr">Ice reflects.</blockquote><p class="ubc-trust" lang="en">This quotation is in the source. Check that it supports the sentence.</p><p>${back(1, '1, first')} ${back(5, '1, third')}</p></div>`
       + `<div class="ubc-place" data-place="2"><p><span lang="en">Page</span> 15</p><blockquote dir="ltr">Snow too.</blockquote><p class="ubc-trust" lang="en">From this app&#39;s own sources. We have not checked that it says this.</p><p>${back(2, '1, second')}</p></div></li>`
-      + `<li id="source-m-2"><p dir="ltr">“A blog” (https://evil.example/a)</p><div class="ubc-place" data-place="1"><blockquote dir="ltr">q</blockquote><p class="ubc-trust" lang="en">The AI named this source. Nobody has checked it.</p><p>${back(3, '2')}</p></div></li>`
-      + `<li id="source-m-3"><div class="ubc-place" data-place="1"><p class="ubc-trust" lang="en">Source not found. The AI named &quot;week9&quot;.</p><p>${back(4, '3')}</p></div></li></ol></section>`)
+      + `<li id="source-m-2" data-source="blog"><p dir="ltr">“A blog” (https://evil.example/a)</p><div class="ubc-place" data-place="1"><blockquote dir="ltr">q</blockquote><p class="ubc-trust" lang="en">The AI named this source. Nobody has checked it.</p><p>${back(3, '2')}</p></div></li>`
+      + `<li id="source-m-3" data-source="week9"><div class="ubc-place" data-place="1"><p class="ubc-trust" lang="en">Source not found. The AI named &quot;week9&quot;.</p><p>${back(4, '3')}</p></div></li></ol></section>`)
   })
 
   test('the words on trust: only a known source with a checked quotation is in the source', () => {
@@ -805,11 +805,12 @@ test.describe('ubc-prose', () => {
       expect(await look()).toEqual(before)
       await page.setViewportSize({ width: 900, height: 200 })
       const where = (item: number) => page.evaluate((item) => Math.round(document.querySelector('ubc-sources')!.shadowRoot.querySelectorAll('li')[item]!.getBoundingClientRect().top), item)
-      await page.locator('ubc-cite a').last().click()
+      // With the script, a mark opens a card (tests/cite.spec.ts). An address still leads to the item.
+      await page.evaluate(() => { location.hash = '#source-a12-2' })
       await expect.poll(() => where(1)).toBeLessThan(200)
       expect(await where(1)).toBeGreaterThanOrEqual(-2)
       await page.locator('ubc-sources').getByRole('link', { name: 'Back to mark 2' }).click()
-      await expect.poll(() => page.evaluate(() => { const { top, bottom } = document.querySelector('#cite-a12-3')!.getBoundingClientRect(); return top >= -2 && bottom <= 200 })).toBe(true)
+      await expect.poll(() => page.evaluate(() => { const { top, bottom } = document.querySelector('#cite-a12-3')!.parentElement!.getBoundingClientRect(); return top >= -2 && bottom <= 200 })).toBe(true)
       expect(await page.getByRole('region', { name: 'About this text, from this app' }).count()).toBe(1)
       expect(said).toEqual([])
     })

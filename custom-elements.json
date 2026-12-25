@@ -2048,6 +2048,145 @@
         {
           "kind": "class",
           "customElement": true,
+          "name": "UbcCite",
+          "tagName": "ubc-cite",
+          "description": "The mark of a source in a text. `ubc-prose` and `markdownToHtml` write it for `[^week3]`: do not write it yourself.\n\nA press opens a card beside the mark, with the source, the one place that the mark names, and what your app checked. The words are the same\nas in `ubc-sources`. Hover and focus open nothing. Escape, the Close button and the mark close the card.\n\nWhile a reply arrives, a mark whose source is not there yet is a plain number. Without the script, a mark is a link to the list.",
+          "attributes": [
+            {
+              "name": "source",
+              "type": {
+                "text": "string"
+              },
+              "description": "The id of the source, such as \"week3\".",
+              "fieldName": "source"
+            },
+            {
+              "name": "place",
+              "type": {
+                "text": "number"
+              },
+              "description": "Which place in the source, from 1. The default is 1.",
+              "fieldName": "place"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "source",
+              "attribute": "source",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The id of the source, such as \"week3\"."
+            },
+            {
+              "kind": "field",
+              "name": "place",
+              "attribute": "place",
+              "type": {
+                "text": "number | null"
+              },
+              "description": "Which place in the source, from 1. The default is 1."
+            }
+          ],
+          "events": [],
+          "slots": [
+            {
+              "name": "",
+              "description": "What `ubc-prose` or the server wrote: the number, as a link to the list. It shows when there is no source to open."
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "mark",
+              "description": "The button with the number."
+            },
+            {
+              "name": "card",
+              "description": "The card."
+            }
+          ],
+          "cssProperties": [
+            {
+              "name": "--ubc-font",
+              "description": "The typeface of everything.",
+              "default": "system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif"
+            },
+            {
+              "name": "--ubc-text-m",
+              "description": "Ordinary words.",
+              "default": "1rem"
+            },
+            {
+              "name": "--ubc-space-3",
+              "description": "Between two paragraphs.",
+              "default": "1rem"
+            },
+            {
+              "name": "--ubc-radius",
+              "description": "The corners of controls and surfaces.",
+              "default": "0.25rem"
+            },
+            {
+              "name": "--ubc-color-page",
+              "description": "The background of the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#ffffff, #002145)"
+            },
+            {
+              "name": "--ubc-color-surface",
+              "description": "A quiet area on the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#e6edf5, #0c3059)"
+            },
+            {
+              "name": "--ubc-color-text",
+              "description": "Words, and the background of the header on a light page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#002145, #ffffff)"
+            },
+            {
+              "name": "--ubc-color-control",
+              "description": "The edge of an input. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#5f7690, #8aa5c4)"
+            },
+            {
+              "name": "--ubc-color-action",
+              "description": "Things to press, and links. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#0055b7, #8cc2ff)"
+            },
+            {
+              "name": "--ubc-color-on-action",
+              "description": "Words on action, and on bad. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#ffffff, #002145)"
+            },
+            {
+              "name": "--ubc-color-focus",
+              "description": "The ring around the thing that has the focus.",
+              "default": "var(--ubc-color-action)"
+            },
+            {
+              "name": "--ubc-surface-radius",
+              "description": "The corners of a dialog or a surface.",
+              "default": "var(--ubc-radius)"
+            },
+            {
+              "name": "--ubc-cite-text",
+              "description": "The number in a source mark.",
+              "default": "var(--ubc-color-action)"
+            },
+            {
+              "name": "--ubc-cite-edge",
+              "description": "The edge of a source mark. Keep it 3 to 1 on the page.",
+              "default": "var(--ubc-color-control)"
+            },
+            {
+              "name": "--ubc-stage-size",
+              "description": "Read only. The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies.",
+              "default": "var(--ubc-text-m)"
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "customElement": true,
           "name": "UbcProse",
           "tagName": "ubc-prose",
           "description": "Shows long text from an AI or from a person. The text is Markdown, and it is never read as HTML.\n\nThe server can write the finished text with `markdownToHtml`. The element leaves it as it is, until a script sets `text` or calls `add`.\nA script can also give the Markdown to the element. Both ways make the same page from the same text.\n\nIt reads paragraphs, headings with `#`, lists, quotes, code, **strong**, *emphasis*, deleted words, links, tables, rules, maths and\nsource marks. HTML shows as words, and a picture shows as its description. Nothing in the text loads anything.\n\nAll in it is the text of the writer. What your app says about the text is in `ubc-sources`, after it: the list of sources with what your app\nchecked. Write both.\n\nIt shows at most 50,000 characters, about 8,000 words of English, with 4,000 different ones, and 5,000 elements. The sources count in it. A\nlonger text ends with “…”, and `ubc-sources` says so. Put a longer reading in an ordinary page.",
@@ -2280,6 +2419,14 @@
         }
       ],
       "exports": [
+        {
+          "kind": "custom-element-definition",
+          "name": "ubc-cite",
+          "declaration": {
+            "name": "UbcCite",
+            "module": "dist/prose.js"
+          }
+        },
         {
           "kind": "custom-element-definition",
           "name": "ubc-prose",

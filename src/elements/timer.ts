@@ -128,7 +128,7 @@ export class UbcTimer extends UbcElement {
     .face .in { --_ubc-big: min(4.8 * var(--ubc-timer-size, 1.875rem), 27cqi); padding-block: 1rem }
     .face .row { column-gap: 0.5rem }
     .face .time { flex-basis: 100%; display: flex; flex-direction: column; justify-content: end; min-block-size: calc(var(--_ubc-big) + 2.375rem) }
-    .face .figures { font-size: var(--_ubc-big); font-weight: calc(var(--ubc-timer-weight, 750) - 250); letter-spacing: -0.03em; line-height: 1; white-space: nowrap }
+    .face .figures { font-size: var(--_ubc-big); font-weight: calc(var(--ubc-timer-weight, 750) - 250); letter-spacing: -0.03em; line-height: 1 }
     .face .long { font-size: min(4.8 * var(--ubc-timer-size, 1.875rem), 21cqi) }
     :host(:state(last)) .face .figures { font-weight: calc(var(--ubc-timer-weight, 750) + 50) }
     :host(:state(paused)) .face .figures { opacity: 0.72 }
@@ -221,7 +221,7 @@ export class UbcTimer extends UbcElement {
     :host(:state(tall)) .row { display: contents }
     :host(:state(tall)) .time { display: flex; flex-direction: column; justify-content: center; flex: 0 1 calc(0.95 * min(43cqi, 90cqh - 24vh) + 1.5vh + 1.25 * var(--_ubc-word)) }
     :host(:state(tall)) .figures-box { flex: 1 1 0; container-type: size; display: grid; align-content: end }
-    :host(:state(tall)) .figures { font-size: min(172cqi / var(--_ubc-count), 105cqh); line-height: 0.95; letter-spacing: -0.03em; white-space: nowrap }
+    :host(:state(tall)) .figures { font-size: min(172cqi / var(--_ubc-count), 105cqh); line-height: 0.95; letter-spacing: -0.03em }
     :host(:state(tall):state(clock)) .figures { font-weight: 500 }
     :host(:state(tall):state(clock):state(last)) .figures { font-weight: 800 }
     :host(:state(tall):state(clock):state(paused)) .figures { color: color-mix(in srgb, currentColor 75%, transparent) }
@@ -278,7 +278,7 @@ export class UbcTimer extends UbcElement {
       :host(:state(across)) .time { display: flex; align-items: last baseline; gap: 1.6vw; grid-area: 1 / 1 / -1 / 3; align-self: end; margin-inline-end: 2vw }
       :host(:state(across)) .figures-box { display: block; flex: 0 1000 calc(var(--_ubc-share) * 100vw - 4vw - 1.6vw - 1.5 * var(--_ubc-word)); min-inline-size: max-content; text-align: end }
       :host(:state(across)) .figures-box:has([hidden]) { display: none }
-      :host(:state(across)) .figures { font-size: var(--_ubc-size); line-height: 1.05; letter-spacing: -0.03em; white-space: nowrap }
+      :host(:state(across)) .figures { font-size: var(--_ubc-size); line-height: 1.05; letter-spacing: -0.03em }
       :host(:state(across)) .words { flex: 0 1 calc(0.62em * var(--_ubc-letters)); font-size: var(--_ubc-word) }
       :host(:state(across)) :is(.far, .still) .time { grid-column: 2 / -1; justify-content: end; margin-inline: 2vw 0 }
       :host(:state(across)) :is(.far, .still) .figures-box { flex: none }

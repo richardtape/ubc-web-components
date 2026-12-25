@@ -34,7 +34,7 @@ const tidy = (text: string) => text.split('\n').map((line) => line.trim()).filte
 const limits: Record<string, number> = {
   ubc: 50_000, // the core, which every page loads
   timer: 11_000, // three looks, each on a page and on a stage, and what keeps the page still under it
-  prose: 17_500, // it reads Markdown that nobody trusts, and each wall takes some bytes; ubc-cite comes too
+  prose: 19_000, // it reads Markdown that nobody trusts, and each wall takes some bytes. ubc-cite is in it. Only pages with the text of an AI load it
 }
 
 test.describe('the files', () => {
@@ -74,7 +74,7 @@ test.describe('the files', () => {
   test('the reference has each element in the module of the script that defines it, and spells out the types that it names', () => {
     const { modules } = JSON.parse(read('custom-elements.json')) as Manifest
     const tags = Object.fromEntries(modules.map(({ path, declarations }) => [path, declarations.map(({ tagName }) => tagName)]))
-    expect(tags['dist/prose.js']).toEqual(['ubc-prose', 'ubc-sources'])
+    expect(tags['dist/prose.js']).toEqual(['ubc-cite', 'ubc-prose', 'ubc-sources'])
     expect(tags['dist/ubc.js']).toHaveLength(8)
     for (const [path, all] of Object.entries(tags)) for (const tag of all) expect(read(path)).toContain(`"${tag}"`)
     expect(elements().find(({ tagName }) => tagName === 'ubc-prose')!.members.find(({ name }) => name === 'sources')!.type!.text).toBe(
