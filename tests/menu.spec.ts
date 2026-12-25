@@ -174,12 +174,19 @@ test('Tab, arrow keys, Home and End go through the lines, and Escape goes back t
 
 test('Escape closes only the menu, and not the dialog of the app around it', async ({ page }) => {
   await start(page, `<dialog aria-label="A file">${menu('f2')}</dialog>`)
-  await page.locator('main > dialog').evaluate((el) => { (el as HTMLDialogElement).showModal() })
+  await page.locator('main > dialog').evaluate((el) => {
+    (el as HTMLDialogElement).showModal()
+    addEventListener('keydown', (event) => { if (event.key === 'Escape') console.log('the app hears Escape') })
+  })
   await button(page).click()
   await isOpen(page)
   await page.keyboard.press('Escape')
   await isClosed(page)
   await expect(button(page)).toBeFocused()
+  await expect(page.locator('main > dialog')).toHaveAttribute('open')
+  expect(said).toEqual([])
+  await page.keyboard.press('Escape') // the next one is for the app
+  await expect(page.locator('main > dialog')).not.toHaveAttribute('open')
 })
 
 test('a panel over the page closes when Tab goes on to the next thing, and the focus stays there', async ({ page }) => {
@@ -542,6 +549,15 @@ test('the menu closes when its row moves, is hidden or goes', async ({ page }) =
   await expect(page.locator(':popover-open')).toHaveCount(0)
 })
 
+test('the menu sees that its row is hidden, also when its layout does not look', async ({ page }) => {
+  await page.addInitScript(() => { window.IntersectionObserver = class { observe() {} disconnect() {} } as unknown as typeof IntersectionObserver })
+  await start(page, table('Climate', 'Ice'))
+  await button(page, 'Actions for Ice').click()
+  await isOpen(page, 'Actions for Ice')
+  await page.locator('tbody tr').last().evaluate((el) => { (el as HTMLElement).hidden = true })
+  await isClosed(page)
+})
+
 test('an app that takes the row away and moves the focus keeps that focus', async ({ page }) => {
   await start(page, table('Climate', 'Ice'))
   await button(page, 'Actions for Ice').click()
@@ -606,10 +622,13 @@ test('a list that a person opened before the script stays open', async ({ page }
     const old = document.querySelector('x-menu')!
     const fresh = document.createElement('div')
     fresh.innerHTML = old.outerHTML.replaceAll('x-menu', 'ubc-menu').replace('<details>', '<details open>')
+    fresh.innerHTML = fresh.innerHTML.replace('Ice core data', 'Another') + fresh.innerHTML // two are open, and one can be
     old.replaceWith(...fresh.childNodes)
   })
   await isOpen(page)
-  await expect(line(page, 'Rename')).toBeVisible()
+  await expect(line(page, 'Rename')).toHaveCount(1)
+  await isOpen(page)
+  await expect(page.locator('ubc-menu > [aria-expanded="true"]')).toHaveCount(1)
 })
 
 test('200 menus: the page is ready in under 300 ms more, and one listener on the window at most', async ({ page }) => {
