@@ -35,7 +35,7 @@ const back: Rules = {
 /** A list of what the text cites: a heading, items with an id, places, and ways back. */
 const list = {
   ...Object.fromEntries(['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].map((tag) => [tag, { ...block, lang: fixed('en') }])),
-  li: { id, value: like(/^\d{1,3}$/) },
+  li: { id, 'data-source': like(/^[\w.-]{1,64}$/), value: like(/^\d{1,3}$/) },
   div: { ...model['div'], class: fixed('table-scroll ubc-simple', 'ubc-place'), 'data-place': like(/^[1-9]\d{0,2}$/) },
   span: { lang: fixed('en') },
   a: back,

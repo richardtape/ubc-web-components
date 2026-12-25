@@ -34,7 +34,7 @@ export const addMark = (mark: Element, draw: () => void): void => void marks.set
 /** The ubc-sources that drew its words about each ubc-prose last. */
 const lists = new WeakMap<Element, Element>()
 
-const drawMarks = (prose: Element): void => { for (const mark of prose.querySelectorAll('ubc-cite')) marks.get(mark)?.() }
+export const drawMarks = (prose: Element): void => { for (const mark of prose.querySelectorAll('ubc-cite')) marks.get(mark)?.() }
 
 /** A ubc-sources drew its words, so the marks of its text look in them again. */
 export function drew(place: Element, prose: Element): void {
@@ -44,11 +44,11 @@ export function drew(place: Element, prose: Element): void {
 
 /** The item with this number: in the shadow root of ubc-sources, where no text can write. A person's notes are at the end of the text itself.
  * They count only when no script gave the text, and only after our own heading: no text can make a heading with a language. */
-export function itemOf(prose: Element, number: number): Element | undefined {
+export function itemOf(prose: Element, number: number): HTMLElement | undefined {
   const place = lists.get(prose)
   const list = (place && proseOf(place) === prose && place.shadowRoot!.querySelector('ol'))
     || (!readings.has(prose) && prose.querySelector(':scope > [lang="en"] + ol'))
-  return list ? list.children[number - 1] : undefined
+  return list ? list.children[number - 1] as HTMLElement | undefined : undefined
 }
 
 // ---- What changes them

@@ -54,7 +54,9 @@ export class UbcCite extends UbcElement {
       color: var(--ubc-color-text);
       font: 400 calc(0.9375 * var(--ubc-stage-size, var(--ubc-text-m)))/1.5 var(--ubc-font);
       letter-spacing: normal;
+      word-spacing: normal;
       text-align: start;
+      text-indent: 0;
       text-transform: none;
       white-space: normal;
       overflow: auto;
@@ -86,7 +88,7 @@ export class UbcCite extends UbcElement {
   /** What the server or ubc-prose wrote: a link to the list. */
   #slot = make('slot')
   /** The number, while the source can still come. */
-  #plain = make('span')
+  #plain = make('span', { tabIndex: -1 })
   #mark = make('button', { type: 'button', lang: 'en', part: 'mark', ariaExpanded: 'false' })
   #close = make('button', { type: 'button', lang: 'en', textContent: 'Close' })
   #words = make('div')
@@ -99,6 +101,7 @@ export class UbcCite extends UbcElement {
   static {
     // The link in a mark is not drawn, so a link back to it leads nowhere by itself.
     document.addEventListener('click', (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return // the person asked for a new tab, or a copy
       const path = event.composedPath() as { matches?: Element['matches']; getAttribute?: Element['getAttribute']; getElementById?: Document['getElementById'] }[]
       const back = path.find((each) => each.matches?.('a[href^="#cite-"]'))?.getAttribute?.('href')
       const mark = back && path.map((each) => each.getElementById?.(back.slice(1))?.parentElement).find((each): each is UbcCite => each instanceof UbcCite)
@@ -151,7 +154,9 @@ export class UbcCite extends UbcElement {
       event.stopPropagation()
       this.#shut()
     }, { signal, capture: true })
-    document.addEventListener('focusin', (event) => { if (!event.composedPath().includes(this)) this.#card.hidePopover() }, { signal })
+    // An event of the focus stays in the shadow root of an app, when it goes from one part of it to another. So each root around the mark listens.
+    for (let root: Node | undefined = this.getRootNode(); root; root = (root as Partial<ShadowRoot>).host?.getRootNode())
+      root.addEventListener('focusin', (event) => { if (!event.composedPath().includes(this)) this.#card.hidePopover() }, { signal })
     // The text above can still grow, and any box around the mark can scroll. So the card looks for its mark in each frame while it is open.
     let isBelow = true
     let size = ''
@@ -183,13 +188,16 @@ export class UbcCite extends UbcElement {
    * from other words in the page: a text can copy ours. `undefined` means that the source can still come. */
   #parts(): Element[] | undefined {
     const prose = this.closest('ubc-prose')
-    const place = Number(this.getAttribute('place') ?? 1)
-    const item = prose && itemOf(prose, Number(this.#number()))
-    const found = item?.querySelector(`[data-place="${place}"]`)
-    if (found) return [...item!.querySelectorAll(':scope > p'), found]
-    const reading = prose && readingOf(prose)
-    if (!reading) return []
+    if (!prose) return []
     const id = this.getAttribute('source')!
+    const place = Number(this.getAttribute('place') ?? 1)
+    // The list can be about another text. So the item must be the one that the server or ubc-prose wrote for this mark.
+    const to = this.firstElementChild?.getAttribute('href')
+    const item = itemOf(prose, Number(this.#number()))
+    const found = item && (to ? to === `#${item.id}` : item.dataset.source === id) && item.querySelector(`[data-place="${place}"]`)
+    if (found) return [...item.querySelectorAll(':scope > p'), found]
+    const reading = readingOf(prose)
+    if (!reading || !to?.startsWith(`#source-${reading.options.key}-`)) return []
     if (!reading.isOpen || reading.sources?.some((each) => each.id === id)) return [...sourceNodes(id, place, reading.options).children]
     return
   }
@@ -202,26 +210,36 @@ export class UbcCite extends UbcElement {
     // The way back is for the list, and so are its slots.
     for (const other of words.querySelectorAll('slot, p:has(> a[href^="#cite-"])')) other.remove()
     if (!parts[0] || words.isEqualNode(this.#words)) return
+    const focused = this.shadowRoot.activeElement as HTMLAnchorElement | null
+    const hadFocus = this.#words.contains(focused)
     this.#words.replaceWith(words)
     this.#words = words
+    if (!hadFocus) return
+    const link = words.querySelector('a')
+    ;(link?.href === focused!.href ? link : this.#close)!.focus()
   }
 
   protected render(): void {
     const parts = this.#parts()
     const number = this.#number()
     const last = parts?.at(-1)
+    // With no source any more, the card goes, and the focus of the person stays at the number.
+    if (!last && this.#open) this.#card.hidePopover()
+    const hadFocus = !last && this.shadowRoot.activeElement
     this.#mark.hidden = !last
     this.#plain.hidden = !!parts
     this.#slot.hidden = !parts || !!last
     setText(this.#plain, this.textContent!)
     setText(this.#mark, number)
+    if (hadFocus) (parts ? this.firstElementChild as HTMLElement | null : this.#plain)?.focus()
     if (!last) return
-    const wordsOf = (part: Element | undefined, selector: string) => part?.querySelector(selector)?.textContent
-    const title = wordsOf(parts!.find((part) => part.matches('p[dir]')), 'bdi')
-    const page = wordsOf(last, 'bdi')
-    const trust = wordsOf(last, '.ubc-trust')
+    const title = parts!.find((part) => part.matches('p[dir]'))?.querySelector('bdi')?.textContent
+    const page = last.querySelector('p > bdi')?.parentElement!.textContent!.slice(5) // after "Page ", with the quotation marks of the card
+    const trust = last.querySelector('.ubc-trust')?.textContent
     const kind = trust ? 'source' : 'note'
-    this.#mark.ariaLabel = `${number}, ${title ? `${kind}: ${title.length > 80 ? `${cut(title, 80)}…` : title}${page ? `, page ${page}` : ''}` : trust ?? kind}`
+    const short = title && title.length > 80 ? `${cut(title, 80)}…` : title
+    // The words of a writer stand in quotation marks beside ours. No title can end them: the reader took such marks out of it.
+    this.#mark.ariaLabel = `${number}, ${title ? `${kind}: ${trust ? `“${short}”` : short}${page ? `, page ${page}` : ''}` : trust ?? kind}`
     this.#card.ariaLabel = `${kind} ${number}`
     if (this.#open) this.#fill(parts)
   }

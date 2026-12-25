@@ -1,7 +1,7 @@
 import { UbcElement, type Setting } from '../base.ts'
 import type { Passed } from '../budget.ts'
 import { change } from '../markdown-dom.ts'
-import { addPlace, drew, notesOf, proseOf, removePlace, versionOf } from '../notes.ts'
+import { addPlace, drawMarks, drew, notesOf, proseOf, removePlace, versionOf } from '../notes.ts'
 import { el, kidsOf, type Part } from '../part.ts'
 
 /** An element of ours with these properties. */
@@ -79,6 +79,8 @@ export class UbcSources extends UbcElement {
   #parts: Passed[] | undefined
   /** The text that the words in `#box` are about, and its version. */
   #about: { prose: Element | undefined; version: number } | undefined
+  /** The text whose marks look in the list that is in `#box`. */
+  #told: Element | undefined
   /** A link to an id finds nothing in a shadow root. So an empty part for each source stays outside, and a slot shows it at its item.
    * There is always one while `#box` has words, so we see when the app takes them away. */
   #targets: Element[] = []
@@ -96,6 +98,7 @@ export class UbcSources extends UbcElement {
 
   disconnectedCallback(): void {
     removePlace(this)
+    if (this.#told) drawMarks(this.#told)
   }
 
   #setTargets(): void {
@@ -109,8 +112,6 @@ export class UbcSources extends UbcElement {
   /** Whether our empty parts, and nothing else, are inside. */
   #isWhole = () => this.childNodes.length === this.#targets.length && this.#targets.every((each) => each.parentNode === this)
 
-  #hasList = () => !!this.#box.querySelector('ol')
-
   #clear(): void {
     this.#box.replaceChildren()
     this.#parts = undefined
@@ -119,7 +120,6 @@ export class UbcSources extends UbcElement {
 
   protected render(): void {
     const prose = proseOf(this)
-    const hadList = this.#hasList()
     if (this.hasAttribute('for') && !prose) this.warn('for must be the id of a <ubc-prose>.')
     const notes = notesOf(prose)
     const about = this.#about
@@ -141,6 +141,9 @@ export class UbcSources extends UbcElement {
     }
     this.#about = this.#box.firstChild ? { prose, version: versionOf(prose) } : undefined
     this.#setTargets()
-    if (prose && (hadList || this.#hasList())) drew(this, prose)
+    const before = this.#told
+    this.#told = this.#box.querySelector('ol') ? prose : undefined
+    if (before && before !== this.#told) drawMarks(before)
+    if (this.#told) drew(this, this.#told)
   }
 }

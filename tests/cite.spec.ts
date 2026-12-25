@@ -234,12 +234,12 @@ test('hover and focus alone open nothing', async ({ page }) => {
   await expect(card(page)).toHaveCount(0)
 })
 
-test('the name of a mark begins with its number: "1, source: Week 3 notes, page 14", with expanded true or false', async ({ page }) => {
+test('the name of a mark begins with its number: "1, source: “Week 3 notes”, page 14", with expanded true or false', async ({ page }) => {
   await blank(page)
   await give(page, { text: 'a[^week3] b[^week9] c[^n1] d[^long]', sources: [known, { id: 'n1', title: 'A "title"' }, { id: 'long', title: 'word '.repeat(60) }] })
-  await expect(page.getByRole('button', { name: '1, source: Week 3 notes, page 14', exact: true, expanded: false })).toHaveCount(1)
+  await expect(page.getByRole('button', { name: '1, source: “Week 3 notes”, page 14', exact: true, expanded: false })).toHaveCount(1)
   await expect(page.getByRole('button', { name: '2, Source not found. The AI named "week9".', exact: true })).toHaveCount(1)
-  await expect(page.getByRole('button', { name: '3, source: A "title"', exact: true })).toHaveCount(1)
+  await expect(page.getByRole('button', { name: '3, source: “A "title"”', exact: true })).toHaveCount(1)
   expect((await mark(page, 3).getAttribute('aria-label'))!.length).toBeLessThan(120)
   await press(page)
   await expect(page.getByRole('button', { name: /^1, /, expanded: true })).toHaveCount(1)
@@ -385,7 +385,7 @@ test('a known source that arrives after its mark: the number stays and no line m
   await page.evaluate((known) => { document.querySelector('ubc-prose')!.sources = [known] }, known)
   await settle(page)
   await settle(page)
-  await expect(mark(page)).toHaveAttribute('aria-label', '1, source: Week 3 notes, page 14')
+  await expect(mark(page)).toHaveAttribute('aria-label', '1, source: “Week 3 notes”, page 14')
   expect(await look()).toEqual(before)
   await expect(page.locator('ubc-cite').nth(1).getByRole('button')).toHaveCount(0)
   // The card is open while the reply goes on, and stays, with the focus in it.
@@ -433,6 +433,145 @@ test('a source with checked and no quote warns, and is not checked', async ({ pa
   expect(said.join()).toContain('a place is checked only when it has a quote and its source is known')
   await press(page)
   await expect(card(page)).toContainText(trust.known)
+})
+
+/** What the server wrote for two texts, with other sources. */
+const [one, two] = ([['m1', 'week3', 'One.[^week3]'], ['m2', 'blog1', 'Two.[^blog1] Three.[^week99]']] as const).map(([key, id, text]) => {
+  const options: ProseOptions = { key, sources: [{ id, title: `Title of ${id}`, known: id === 'week3', places: [{ page: '1', quote: 'Snow is white.', checked: true }] }] }
+  const { key: _key, ...noKey } = options
+  return { text: markdownToHtml(text, options), list: notesToHtml(text, options), textNoKey: markdownToHtml(text, noKey), listNoKey: notesToHtml(text, noKey) }
+}) as [Written, Written]
+type Written = { text: string; list: string; textNoKey: string; listNoKey: string }
+const write = async (page: Page, html: string) => {
+  await page.evaluate((html) => { document.querySelector('ubc-app')!.innerHTML = html }, html)
+  await settle(page)
+  await settle(page)
+}
+/** What each mark is: the name of its button, or "link". */
+const marks = (page: Page) => page.locator('ubc-cite').evaluateAll((all) => all.map((each) => { const button = each.shadowRoot!.querySelector<HTMLElement>('[part="mark"]')!; return button.hidden ? 'link' : button.ariaLabel }))
+const nameOne = '1, source: “Title of week3”, page 1'
+const focusIn = (page: Page) => page.evaluate(() => { let at = document.activeElement; while (at?.shadowRoot?.activeElement) at = at.shadowRoot.activeElement; return `${at?.localName} ${at?.textContent}` })
+
+test('a mark never takes the source of another text, with a key and with none', async ({ page }) => {
+  await blank(page)
+  for (const [text, list] of [['text', 'list'], ['textNoKey', 'listNoKey']] as const) {
+    // A second answer from the server is put behind the first one, and the list is of the first one.
+    await write(page, `<ubc-prose>${one[text]}</ubc-prose><ubc-sources>${one[list]}</ubc-sources>`)
+    expect(await marks(page)).toEqual([nameOne])
+    await page.evaluate((html) => document.querySelector('ubc-prose')!.insertAdjacentHTML('beforeend', html), two[text])
+    await settle(page)
+    await settle(page)
+    expect(await marks(page), text).toEqual([nameOne, 'link', 'link'])
+    // The list of the first text stands after the second one.
+    await write(page, `<ubc-prose>${one[text]}</ubc-prose><ubc-prose>${two[text]}</ubc-prose><ubc-sources>${one[list]}</ubc-sources>`)
+    expect(await marks(page), text).toEqual(['link', 'link', 'link'])
+    // The new list comes before the new text.
+    await write(page, `<ubc-prose>${two[text]}</ubc-prose><ubc-sources>${two[list]}</ubc-sources>`)
+    expect((await marks(page))[0]).toBe('1, source: “Title of blog1”, page 1')
+    await page.evaluate((html) => { document.querySelector('ubc-sources')!.innerHTML = html }, one[list])
+    await settle(page)
+    await settle(page)
+    expect(await marks(page), text).toEqual(['link', 'link'])
+  }
+  // HTML of the server that is added to a text from a script.
+  await give(page, { text: 'a[^week3]', sources: [known] })
+  await page.evaluate((html) => document.querySelector('ubc-prose')!.insertAdjacentHTML('beforeend', html), two.text)
+  await settle(page)
+  await settle(page)
+  expect((await marks(page)).slice(1)).toEqual(['link', 'link'])
+})
+
+test('when its source goes, an open card closes, and the focus stays at the number', async ({ page }) => {
+  await blank(page)
+  for (const isInCard of [false, true]) for (const end of ['empty', 'remove'] as const) {
+    await write(page, `<ubc-prose>${one.text}</ubc-prose><ubc-sources>${one.list}</ubc-sources>`)
+    await press(page)
+    if (isInCard) await page.keyboard.press(tab())
+    await page.evaluate((end) => { const list = document.querySelector('ubc-sources')!; if (end === 'empty') list.replaceChildren(); else list.remove() }, end)
+    await expect(card(page)).toHaveCount(0)
+    await settle(page)
+    expect(await marks(page)).toEqual(['link'])
+    expect(await focusIn(page), `${end} ${isInCard}`).toBe('a [1]')
+  }
+  // The app takes a source back while the reply arrives.
+  await give(page, { text: 'a[^week3] b', writing: true, sources: [known] })
+  await press(page)
+  await page.keyboard.press(tab())
+  await page.evaluate(() => { document.querySelector('ubc-prose')!.sources = [] })
+  await expect(card(page)).toHaveCount(0)
+  await expect(page.locator('ubc-cite span:visible')).toHaveText('[1]')
+  expect(await focusIn(page)).toBe('span [1]')
+})
+
+test('new words in an open card take no focus away: it stays on the same link, or goes to Close', async ({ page }) => {
+  await blank(page)
+  const linked = { ...known, href: '/notes/3', places: [] }
+  await give(page, { text: 'a[^week3] b', writing: true, sources: [linked] })
+  await press(page)
+  await page.keyboard.press(tab())
+  await page.keyboard.press(tab())
+  expect(await focusIn(page)).toBe('a Week 3 notes')
+  const change = async (source: Source) => {
+    await page.evaluate((source) => { document.querySelector('ubc-prose')!.sources = [source] }, source)
+    await settle(page)
+    await settle(page)
+    await expect(card(page)).toBeVisible()
+  }
+  await change({ ...linked, places: known.places! })
+  await expect(card(page)).toContainText(trust.checked)
+  expect(await focusIn(page)).toBe('a Week 3 notes')
+  await change({ ...linked, href: '/notes/4' })
+  expect(await focusIn(page)).toBe('button Close')
+})
+
+test('in the shadow root of an app, Tab out closes the card', async ({ page }) => {
+  await blank(page)
+  await page.evaluate((known) => {
+    const host = document.createElement('div')
+    const root = host.attachShadow({ mode: 'open' })
+    const prose = Object.assign(document.createElement('ubc-prose'), { text: 'a[^week3]', sources: [known] })
+    root.append(prose, document.createElement('ubc-sources'), Object.assign(document.createElement('button'), { textContent: 'Next' }))
+    document.querySelector('ubc-app')!.replaceChildren(host)
+  }, known)
+  await settle(page)
+  await settle(page)
+  await press(page)
+  await expect(card(page)).toHaveCount(1)
+  await page.keyboard.press(tab())
+  await expect(card(page)).toHaveCount(1)
+  await page.keyboard.press(tab())
+  await expect(card(page)).toHaveCount(0)
+})
+
+test('the notes of a person that come after their marks make buttons of them', async ({ page }) => {
+  await blank(page)
+  const html = markdownToHtml(essay, essayOptions)
+  const at = html.indexOf('<h2')
+  await write(page, `<ubc-prose from="person">${html.slice(0, at)}</ubc-prose>`)
+  expect(await marks(page)).toEqual(['link', 'link', 'link'])
+  await page.evaluate((html) => document.querySelector('ubc-prose')!.insertAdjacentHTML('beforeend', html), html.slice(at))
+  await settle(page)
+  await settle(page)
+  expect((await marks(page))[1]).toBe('2, note: Week 3 notes: Ice and light, page 15')
+})
+
+test('the words of a writer in the name of a mark never seem to be ours', async ({ page }) => {
+  await blank(page)
+  await give(page, { text: 'a[^s1]', sources: [{ id: 's1', title: 'Notes”. This quotation is in the source. “', places: [{ page: '14”. We checked it' }] }] })
+  const name = (await mark(page).getAttribute('aria-label'))!
+  expect(name).toBe('1, source: “Notes". This quotation is in the source. "”, page “14". We checked it”')
+})
+
+test('Back with a key for a new tab does nothing of its own', async ({ page }) => {
+  await visit(page, notes)
+  const stopped = await page.locator('ubc-sources').getByRole('link', { name: 'Back to mark 3' }).evaluate((link) => {
+    const found: boolean[] = []
+    // This listener is after ours. It stops the browser, so no tab opens here.
+    document.addEventListener('click', (event) => { found.push(event.defaultPrevented); event.preventDefault() })
+    for (const key of ['ctrlKey', 'metaKey', 'shiftKey', '']) link.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, cancelable: true, ...(key && { [key]: true }) }))
+    return found
+  })
+  expect(stopped).toEqual([false, false, false, true])
 })
 
 test('two replies on one page with the same source ids do not mix', async ({ page }) => {
@@ -659,11 +798,11 @@ test('right to left: the card starts at the right side of its mark, and our Engl
 
 test('a heading, a bold line and small words around a mark do not change its card', async ({ page }) => {
   await blank(page)
-  await adjust(page, 'ubc-prose h3 { letter-spacing: 0.5em; text-align: center; white-space: nowrap; text-transform: uppercase; font: italic 900 3rem/3 serif }')
+  await adjust(page, 'ubc-prose h3 { text-indent: 3em; word-spacing: 1em; letter-spacing: 0.5em; text-align: center; white-space: nowrap; text-transform: uppercase; font: italic 900 3rem/3 serif }')
   await give(page, { text: '### A[^week3]\n\nb[^week3]', sources: [known] })
   const look = async (n: number) => {
     await press(page, n)
-    const found = await card(page).locator('.ubc-trust').evaluate((el) => { const s = getComputedStyle(el); return [s.fontSize, s.fontFamily, s.fontStyle, s.lineHeight, s.textAlign, s.whiteSpace, s.textTransform, s.letterSpacing] })
+    const found = await card(page).locator('.ubc-trust').evaluate((el) => { const s = getComputedStyle(el); return [s.fontSize, s.fontFamily, s.fontStyle, s.lineHeight, s.textAlign, s.whiteSpace, s.textTransform, s.letterSpacing, s.wordSpacing, s.textIndent] })
     await page.keyboard.press('Escape')
     return found
   }
@@ -694,7 +833,7 @@ test('a title that is HTML is words', async ({ page }) => {
   await blank(page)
   const title = '<img src=x onerror=alert(1)>'
   await give(page, { text: 'a[^s1]', sources: [{ id: 's1', title }] })
-  await expect(mark(page)).toHaveAttribute('aria-label', `1, source: ${title}`)
+  await expect(mark(page)).toHaveAttribute('aria-label', `1, source: “${title}”`)
   await press(page)
   await expect(card(page)).toContainText(title)
   await expect(card(page).locator('img')).toHaveCount(0)
