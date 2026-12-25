@@ -378,7 +378,8 @@ function checkLine({ tag, kids }: Tree, inSources: boolean, plain: string, arriv
   if (inSources) return costOf(text.split(/[\ue000\n]/))
   // In a long text, what had ink can have had no more room.
   if (/^(?:p|h[1-6])$/.test(tag) && kindOf(plain).isCheap && noInk.test(words)) stop('gap', `<${tag}> has no ink: ${show(text)}`)
-  if (longGap.test(words.replace(flags, 'x').replace(/[\ue001\ue003-\ue005\ue007]/g, '').replace(everyAccent, ''))) stop('gap', `a gap of more than four: ${show(text)}`)
+  // The new lines around a formula with a box are only in this check.
+  if (longGap.test(words.replace(/\n(?=\ue002)|(?<=\ue002)\n/g, '').replace(flags, 'x').replace(/[\ue001\ue003-\ue005\ue007]/g, '').replace(everyAccent, ''))) stop('gap', `a gap of more than four: ${show(text)}`)
   if (manyBreaks.test(words)) stop('gap', `a <br> at the start, or three side by side: ${show(text)}`)
   checkBreaks(text, plain)
   for (const one of words.split(aBreak)) checkLength(one, 20_000)
