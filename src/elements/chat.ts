@@ -226,7 +226,7 @@ export class UbcChat extends UbcElement {
   /** This message goes to the top of the window after the next drawing. */
   #goTo: Turn | undefined
   /** A part near the top of the window, and its place in the page. */
-  #anchor: { part: Element; top: number; scrolled: number } | undefined
+  #anchor: { part: Element; top: number; scrolled: number; height: number } | undefined
   #sizes = new ResizeObserver(() => {
     this.#hold()
     // The bar can change its size here, and it is measured itself. So that comes in the next frame.
@@ -312,11 +312,14 @@ export class UbcChat extends UbcElement {
     if (this.#hasPage) this.#findNews(list)
     this.#matchSent(list)
     const has = new Set(list.map(({ id }) => id))
-    this.#talks = this.#talks.filter(({ sent, reply, isOver, isTaken, hasIds, isListed }) => {
-      if (!isOver || !isTaken) return true
+    this.#talks = this.#talks.filter(({ sent, reply, old, isOver, isTaken, isKnown, hasIds, isListed }) => {
+      const isGone = (id = '') => this.#known.has(id) && !has.has(id)
+      if (!isOver) return true
+      // A message that did not arrive stays. But a new try of an old message goes when the app takes that one away.
+      if (!isTaken) return !(isKnown && (isGone(sent.id) || isGone(old)))
       if (!hasIds) return !isListed // a list from before the message must not take it away
       if (has.has(sent.id) && (!reply || has.has(reply.id))) return false
-      return ![sent.id, reply?.id ?? ''].some((id) => this.#known.has(id) && !has.has(id))
+      return !isGone(sent.id) && !isGone(reply?.id)
     })
     for (const id of has) this.#known.add(id)
     this.#list = list
@@ -328,15 +331,20 @@ export class UbcChat extends UbcElement {
 
   /** A server that gives no ids still has the message in its list. The new message of this person with the same words is that one. */
   #matchSent(list: Turn[]): void {
-    for (const talk of this.#talks) {
-      if (talk.hasIds || talk.isListed) continue
-      const mine = list.filter(({ id, from }) => from === 'me' && !this.#known.has(id))
-      // A server can change the words a little. So when it has the message, a new one of this person is that one too.
-      const same = mine.find(({ text }) => inOneLine(text) === inOneLine(talk.sent.text)) ?? (talk.isTaken ? mine[0] : undefined)
-      if (!same) continue
-      talk.isListed = true
-      this.#rename(talk.sent, same.id)
+    const taken = new Set(this.#talks.map(({ sent }) => sent.id))
+    const mine = list.filter(({ id, from }) => from === 'me' && !this.#known.has(id) && !taken.has(id))
+    const match = (isIt: (turn: Turn, talk: Talk) => boolean) => {
+      for (const talk of this.#talks) {
+        if (talk.hasIds || talk.isListed) continue
+        const at = mine.findIndex((turn) => isIt(turn, talk))
+        if (at < 0) continue
+        talk.isListed = true
+        this.#rename(talk.sent, mine.splice(at, 1)[0]!.id) // one message of the list is one message of ours
+      }
     }
+    match(({ text }, { sent }) => inOneLine(text) === inOneLine(sent.text))
+    // A server can change the words a little. So when it has the message, a new one of this person that is no other one is that one.
+    match((_, { isTaken }) => isTaken)
   }
 
   /** Stops the reply that arrives, or the message that is on its way. The words that came stay. */
@@ -820,7 +828,7 @@ export class UbcChat extends UbcElement {
       part = each
       if (top >= 0) break look
     }
-    if (part) this.#anchor = { part, top: part.getBoundingClientRect().top, scrolled: scrollY }
+    if (part) this.#anchor = { part, top: part.getBoundingClientRect().top, scrolled: scrollY, height: document.documentElement.scrollHeight }
   }
 
   /** When something above the reader changed its height, the page scrolls by the difference. Then the words stay in their place. */
@@ -829,7 +837,8 @@ export class UbcChat extends UbcElement {
     if (anchor?.part.isConnected && anchor.part.getClientRects().length && (scrollY > 0 || isAlsoAtTop)) {
       // The person scrolled since then, so the part may be somewhere else. But when the page got shorter, the browser itself cut the scroll
       // position at the new end, and that is nobody's wish.
-      const isCut = scrollY < anchor.scrolled && scrollY >= document.documentElement.scrollHeight - innerHeight - 1
+      const { scrollHeight } = document.documentElement
+      const isCut = scrollHeight < anchor.height && scrollY < anchor.scrolled && scrollY >= scrollHeight - innerHeight - 1
       const moved = anchor.part.getBoundingClientRect().top - anchor.top + (isCut ? 0 : scrollY - anchor.scrolled)
       if (Math.abs(moved) >= 1) scrollBy({ top: moved, behavior: 'instant' })
     }
@@ -858,7 +867,9 @@ export class UbcChat extends UbcElement {
   #fitBar(): void {
     const [form, field] = [this.#boxForm, this.#field]
     if (form && field) this.style.setProperty('--_chat-box', `${Math.max(0, Math.round(field.getBoundingClientRect().top - form.getBoundingClientRect().top))}px`)
-    this.#isHigh = this.#bar.offsetHeight > innerHeight / 2
+    // Not with the row of the link: that shows only when the bar stays at the bottom, so the two would change each other for ever.
+    const row = getComputedStyle(this.#latest).position === 'static' ? this.#latest.offsetHeight : 0
+    this.#isHigh = this.#bar.offsetHeight - row > innerHeight / 2
     this.#all.classList.toggle('high', this.#isHigh)
   }
   #isHigh = false

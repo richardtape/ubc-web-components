@@ -629,6 +629,33 @@ test.describe('turns', () => {
     await expect(page.locator('#s9')).toHaveCount(1)
   })
 
+  test('two messages without ids, and a list that has only the first: both stay', async ({ page }) => {
+    await start(page, 'seminar')
+    for (const text of ['One of mine', 'Two of mine']) {
+      await ask(page, text)
+      await rig(page, 'status', 204)
+      await expect(page.getByRole('button', { name: 'Send' })).not.toHaveAttribute('aria-disabled')
+    }
+    const first: Turn = { id: 's1', from: 'me', text: 'One of mine' }
+    for (const list of [[...street, first], [...street, first, { id: 's2', from: 'me', text: 'Two of mine' } as Turn]]) {
+      await give(page, list)
+      for (const text of ['One of mine', 'Two of mine']) await expect(page.locator('ubc-turn').filter({ hasText: text })).toHaveCount(1)
+    }
+  })
+
+  test('a reply whose new try failed goes when the app takes it away', async ({ page }) => {
+    await start(page)
+    const list: Turn[] = [{ id: 's1', from: 'me', text: 'Why?' }, { id: 'r1', from: 'model', text: 'Half', state: 'cut' }]
+    await give(page, list)
+    await page.locator('#r1').getByRole('button', { name: 'Try again' }).press('Enter')
+    await rig(page, 'status', 429)
+    await expect(page.locator('#r1 [part="state"]')).toContainText('Many people are asking now.')
+    await give(page, list.slice(0, 1))
+    await expect(page.locator('ubc-turn')).toHaveCount(1)
+    await give(page, [])
+    await expect(page.locator('ubc-turn')).toHaveCount(0)
+  })
+
   test('turns that come in the middle of a reply: the reply stays, once, and still grows', async ({ page }) => {
     await start(page)
     await ask(page)
@@ -734,6 +761,23 @@ test.describe('the person who reads', () => {
     await settle(page)
     await settle(page)
     expect(await page.locator('[part="bar"]').evaluate((each) => getComputedStyle(each).position)).toBe('static')
+  })
+
+  test('a long draft on a small phone: the bar comes to rest', async ({ page }) => {
+    await start(page, 'tutor', 360, 640)
+    await box(page).fill('A line of a long draft.\n'.repeat(20))
+    await page.evaluate(() => scrollTo(0, 200))
+    await settle(page)
+    await settle(page)
+    const changes = await page.evaluate(async () => {
+      const root = document.querySelector('ubc-chat')!.shadowRoot!
+      let count = 0
+      const watcher = new MutationObserver((all) => { count += all.length })
+      for (const part of ['.chat', '.latest']) watcher.observe(root.querySelector(part)!, { attributes: true, attributeFilter: ['class', 'hidden'] })
+      for (let n = 0; n < 20; n++) await new Promise(requestAnimationFrame)
+      return count
+    })
+    expect(changes).toBe(0)
   })
 
   test('a long label breaks, and Send stays in line with the box', async ({ page }) => {
