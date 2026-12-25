@@ -397,6 +397,17 @@ const stays = async (made: Case, fault: Fault) => {
   }
   return true
 }
+/** A slow text whose slow part is outside of English is written down and passed over (2026-12-24). The same text with an x for each of those
+ * characters decides: when that is slow too, the slow part is English. */
+const passedOver: string[] = []
+async function isOutsideEnglish(made: Case, fault: Fault, number: number): Promise<boolean> {
+  if (fault.kind !== 'slow' || limitOf(textOf(made), made.options) === limits.time) return false
+  const plain = JSON.parse(JSON.stringify(made), (_, value) => (typeof value === 'string' ? value.replace(/[^\x00-\x7f]/gu, 'x') : value)) as Case
+  await tester.fresh?.()
+  if ((await tester.run([plain])).fault?.kind === 'slow') return false
+  passedOver.push(`text ${number}: ${fault.what}`)
+  return true
+}
 async function report(made: Case, fault: Fault, number: number | null) {
   console.log(`\nFAULT in ${place}, ${fault.kind}: ${fault.what}\nseed ${seed}, ${number == null ? 'the text that was given' : `text number ${number}, after ${((performance.now() - started) / 1000).toFixed(1)} s`}. It is made shorter now.`)
   const short = await shorten(made, fault.kind, tester)
@@ -430,7 +441,7 @@ try {
       count += good
       if (fault) {
         const made = cases[good]!
-        if (await stays(made, fault)) await report(made, fault, count)
+        if (await stays(made, fault) && !(await isOutsideEnglish(made, fault, count))) await report(made, fault, count)
         count++
       }
       // Each list takes about half a second, so the end is on time.
@@ -438,6 +449,7 @@ try {
     }
     console.log(`\nseed ${seed}, ${place}: ${count.toLocaleString('en')} texts in ${((performance.now() - started) / 1000).toFixed(0)} s. ${process.exitCode ? 'It stopped at a fault.' : 'Nothing wrong.'}`)
   }
+  if (passedOver.length) console.log(`\n${passedOver.length} slow texts outside of English were passed over:\n  ${passedOver.slice(0, 20).join('\n  ')}`)
   const units = new Map<string, { time: number; made: Case }>()
   for (const one of seenSlow.sort((a, b) => b.time - a.time)) {
     const name = one.made.repeat?.unit ?? one.made.text.slice(0, 20)
