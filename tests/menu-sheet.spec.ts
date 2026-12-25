@@ -18,7 +18,7 @@ const yes = (page: Page) => panel(page).locator('.danger')
 const close = (page: Page) => panel(page).getByRole('button', { name: 'Close', exact: true })
 const isModal = (page: Page) => page.evaluate(() => document.querySelector('.ubc-menu-panel:modal') !== null)
 /** The time in which a second press is a slip, or in which a sheet comes up. */
-const wait = (page: Page) => page.waitForTimeout(550)
+const wait = (page: Page) => page.waitForTimeout(700)
 const box = async (part: ReturnType<typeof panel>) => {
   const { x, y, width, height } = (await part.boundingBox())!
   return { left: x, top: y, right: x + width, bottom: y + height, width, height }
@@ -250,8 +250,8 @@ test('less motion: nothing moves', async ({ page }) => {
     })
     await wait(page)
     const end = await page.evaluate(() => scrollY)
-    if (reducedMotion === 'reduce') expect(moves).toEqual({ animations: 0, first: end })
-    else expect(moves.animations).toBe(1)
+    expect(moves.animations).toBe(reducedMotion === 'reduce' ? 0 : 1)
+    if (reducedMotion === 'reduce') expect(Math.abs(moves.first - end)).toBeLessThanOrEqual(1) // Safari rounds later
     await line(page, 'Delete').click() // the question comes at once, in the same place
     expect(await panel(page).evaluate((el) => el.getAnimations().length)).toBe(0)
   }
@@ -360,6 +360,16 @@ test('with 200% text at 320 px the question and both buttons can be reached', as
   await wait(page)
   // An ordinary name: all of it is in sight at once.
   for (const part of [panel(page).locator('.ubc-menu-ask p').first(), yes(page), keep(page)]) await isIn(page, part)
+  await page.keyboard.press('Escape')
+  // No word is broken to stand beside Close.
+  await button(page, 'Climate feedbacks, chapter 7').click()
+  await line(page, 'Delete').click()
+  expect(await panel(page).locator('.ubc-menu-ask p').first().evaluate((el) => {
+    const range = document.createRange()
+    range.setStart(el.firstChild!, 8)
+    range.setEnd(el.firstChild!, 15)
+    return [range.toString(), range.getClientRects().length]
+  })).toEqual(['Climate', 1])
   await page.keyboard.press('Escape')
   // A very long one: the button with the focus is in sight, and the sheet scrolls to the rest.
   await button(page, long).click()
@@ -510,35 +520,44 @@ test('a double or held Enter on the button opens the sheet, and does not run the
   }
 })
 
-test('yes is never where Delete was', async ({ page }) => {
-  // Only Delete, two lines, two that ask, and the pages: below, above and beside the button, and at the bottom of a phone.
-  const more = (count: number, asks = 1) => [...Array.from({ length: count }, (_, i) => `<li><button name="action" value="a${i}">Action ${i}</button></li>`),
-    ...Array.from({ length: asks }, (_, i) => `<li><button name="action" value="d${i}" data-asks="Delete part ${i}?">Delete ${i}</button></li>`)].join('')
-  test.slow()
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  for (const [width, height] of [laptop, [1280, 500], phone, [320, 568], [844, 390]] as const) {
-    await openPage(page, 'smallest', [width, height])
-    await page.evaluate(() => { document.querySelector<HTMLElement>('ubc-app')!.style.paddingBlock = '900px' })
-    for (const [count, asks] of [[0, 1], [1, 1], [2, 1], [3, 1], [6, 1], [1, 2], [2, 3]] as const)
-      for (const block of ['start', 'end'] as const) {
-        await page.locator('ubc-menu').evaluate((el, lines) => { el.innerHTML = `<details><summary>Actions</summary><ul>${lines}</ul></details>` }, more(count, asks))
-        await settle(page)
-        await page.locator('ubc-menu').evaluate((el, block) => el.scrollIntoView({ block, behavior: 'instant' }), block)
-        await settle(page)
-        for (let i = 0; i < asks; i++) {
-          await button(page).click()
-          const one = panel(page).getByRole('button', { name: `Delete ${i}`, exact: true })
-          await one.scrollIntoViewIfNeeded()
-          const was = await box(one)
-          await one.click()
-          await settle(page)
-          const now = await box(yes(page))
-          const what = `${width} x ${height}, ${count} lines, ${i + 1} of ${asks} that ask, ${block}: ${JSON.stringify([was, now])}`
-          expect(now.bottom <= was.top || now.top >= was.bottom, what).toBe(true)
-          await isIn(page, panel(page), 0, what)
-          expect(await seenFocus(page), what).toBe('Keep it')
-          await page.keyboard.press('Escape')
-        }
-      }
-  }
+test('a double press on Delete, and a quick second press at the same spot, delete nothing', async ({ page }) => {
+  // With one line and with a long note, yes can come where Delete was.
+  for (const [size, note] of [[laptop, 'Short.'], [laptop, 'A long note. '.repeat(9)], [[1280, 500], 'Short.'], [phone, 'Short.'], [[844, 390], 'Short.']] as const)
+    for (const second of ['double', 'single'] as const) {
+      await openPage(page, 'smallest', size)
+      const sent: string[] = []
+      page.on('request', (request) => { if (request.method() === 'POST') sent.push(request.url()) })
+      await page.locator('ubc-menu [data-asks]').evaluate((el, note) => { (el as HTMLElement).dataset.note = note }, note)
+      await button(page).click()
+      await wait(page)
+      const { left, top, height } = await box(line(page, 'Delete'))
+      const spot = [left + 10, top + height / 2] as const
+      await page.mouse.click(...spot)
+      await page.mouse.click(...spot, { clickCount: second === 'double' ? 2 : 1 })
+      await wait(page)
+      expect(sent, `${size} ${second}`).toEqual([])
+      await expect(page.locator('ubc-menu > button')).toHaveCount(1)
+      page.removeAllListeners('request')
+    }
+})
+
+test('a press on a line that is half in sight counts', async ({ page }) => {
+  await openPage(page, 'smallest', [568, 320])
+  await page.evaluate(() => addEventListener('submit', (event) => { event.preventDefault(); document.title = 'Sent' }))
+  await page.locator('ubc-menu ul').evaluate((el) => {
+    for (let i = 0; i < 5; i++) el.insertAdjacentHTML('afterbegin', `<li><button name="action" value="n${i}">Number ${i}</button></li>`)
+  })
+  await button(page).click()
+  await wait(page)
+  const cut = await panel(page).evaluate((el) => {
+    const { bottom } = el.getBoundingClientRect()
+    const line = el.querySelectorAll('li > *')[3]!.getBoundingClientRect()
+    el.scrollTop += line.top + 20 - bottom // 20 px of it show
+    return { x: line.left + 60, y: bottom - 10 }
+  })
+  await page.mouse.move(cut.x, cut.y)
+  await page.mouse.down()
+  await page.waitForTimeout(100)
+  await page.mouse.up()
+  await expect(page).toHaveTitle('Sent')
 })

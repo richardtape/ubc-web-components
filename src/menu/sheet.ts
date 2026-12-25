@@ -15,7 +15,7 @@ export const styles = `
   .ubc-menu-head:has([hidden]) { float: inline-end; padding: 0 }
   [data-layout="sheet"] > .ubc-menu-ask { display: flex; flex-wrap: wrap; padding: 0.5rem 0.75rem }
   [data-layout="sheet"] > .ubc-menu-ask > p { flex: 1 0 100% }
-  [data-layout="sheet"] > .ubc-menu-ask > p:first-child { font-size: 1.125rem; line-height: 1.3; overflow-wrap: break-word }
+  [data-layout="sheet"] > .ubc-menu-ask > p:first-child { font-size: 1.125rem; line-height: 1.3 }
   [data-layout="sheet"] > .ubc-menu-ask > button { flex: 1 0 auto }
 
   .ubc-menu-panel:modal {
@@ -35,7 +35,8 @@ export const styles = `
   .ubc-menu-panel:modal .ubc-menu-head { padding-block: 0 0.5rem; padding-inline-end: 0 }
   .ubc-menu-panel:modal .ubc-menu-close { min-block-size: 44px; margin: 0 0 0 auto; padding: 0.25rem 0.75rem; border: 0; background: none; color: var(--ubc-color-action) }
   .ubc-menu-panel:modal li > :is(a, button) { min-block-size: 52px; padding-block: 0.75rem; font-size: 1.0625rem }
-  .ubc-menu-panel:modal .ubc-menu-ask { display: block; padding-block-start: 0 } /* so the words go around Close */
+  .ubc-menu-panel:modal .ubc-menu-ask { display: block; padding-block-start: 0 }
+  .ubc-menu-panel:modal .ubc-menu-ask > p:first-child { display: flow-root; min-inline-size: min(100%, 9em) } /* beside Close, or below it when the words are large */
   .ubc-menu-panel:modal .ubc-menu-ask > button { clear: both; inline-size: 100%; min-block-size: 52px; margin-block-start: 0.75rem }
 `
 
@@ -45,19 +46,28 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)')
 /** An Enter this soon after the opening is the second one of a double press, in ms. */
 const slip = 500
 
+/** The part of the window that a person sees, from its top edge. In a tall frame, as in Canvas, it is less than the window. */
+const inSight = () => ({ top: 0, bottom: innerHeight })
+
 export const layout: Layout = ({ host, button, panel, close }) => {
   const dialog = panel as HTMLDialogElement
-  const find = <T extends HTMLElement>(selector: string) => dialog.querySelector<T>(selector)!
+  const find = (selector: string) => dialog.querySelector<HTMLElement>(selector)!
   let following: ReturnType<typeof follow> | undefined
   let listening: AbortController
-  /** Where the line was that asks. */
-  let spot: DOMRect | undefined
   /** Puts the page back as it was before the modal sheet. */
   let back: (() => void) | undefined
   dialog.popover = 'manual'
 
+  /** In a frame that is higher than the part in sight, the sheet stands at the lower edge of that part. It says whether all is in sight. */
+  const stand = () => {
+    const { top, bottom } = inSight()
+    const isAll = bottom - top >= innerHeight
+    Object.assign(dialog.style, isAll ? { bottom: '', maxHeight: '' } : { bottom: `${innerHeight - bottom}px`, maxHeight: `${bottom - top - 44}px` })
+    return isAll
+  }
   /** The sheet can cover its row. So the page moves behind it until the row shows, or the button when the row is too high. */
   const reveal = () => {
+    if (!stand()) return // the page in such a frame does not scroll, and more space in it can make the frame higher
     const room = innerHeight - dialog.offsetHeight
     const at = [host.closest('tr, article') ?? button, button].map((part) => part.getBoundingClientRect()).find(({ height }) => height < room - 24)
     if (!at) return
@@ -78,7 +88,10 @@ export const layout: Layout = ({ host, button, panel, close }) => {
     const { body, documentElement: { style, clientWidth } } = document
     const { overflow, scrollbarGutter } = style
     const { paddingBlockEnd } = body.style
+    let frame = 0
     back = () => {
+      cancelAnimationFrame(frame)
+      dialog.removeAttribute('style')
       Object.assign(style, { overflow, scrollbarGutter })
       Object.assign(body.style, { paddingBlockEnd })
       scrollTo({ top: from, behavior: 'instant' })
@@ -89,6 +102,12 @@ export const layout: Layout = ({ host, button, panel, close }) => {
     style.overflow = 'hidden'
     dialog.showModal()
     reveal()
+    if (parent === window) return
+    const follows = () => { // no event says that the page around a frame scrolls
+      stand()
+      frame = requestAnimationFrame(follows)
+    }
+    follows()
   }
   const hide = () => {
     following?.stop()
@@ -108,14 +127,17 @@ export const layout: Layout = ({ host, button, panel, close }) => {
     look(part) // it can have the focus already, at another place
   }
 
-  // Firefox leaves a line that is half in sight where it is.
-  dialog.addEventListener('focusin', ({ target }) => look(target as HTMLElement))
+  // Firefox leaves a line that is half in sight where it is. A press must not move the line that it is on.
+  dialog.addEventListener('focusin', ({ target }) => {
+    if ((target as HTMLElement).matches(':not(dialog):focus-visible')) look(target as HTMLElement)
+  })
   dialog.addEventListener('cancel', (event) => { // the back button of Android
     event.preventDefault()
     close()
   })
   dialog.addEventListener('click', (event) => {
-    if (event.target === dialog && event.clientY < dialog.getBoundingClientRect().top) close()
+    const { top, bottom } = dialog.getBoundingClientRect()
+    if (event.target === dialog && (event.clientY < top || event.clientY > bottom)) close()
   })
 
   return {
@@ -123,7 +145,7 @@ export const layout: Layout = ({ host, button, panel, close }) => {
       find('.ubc-menu-head').hidden = find('h2').hidden = false
       show()
       if (back && !calm.matches) dialog.animate([{ translate: '0 2rem', opacity: 0 }, {}], { duration: 180, easing: 'ease-out' })
-      const first = find('li > :is(a, button)')
+      const first = find('li > :is(a, button, input)')
       if (first) focus(first)
       const openedAt = performance.now()
       listening = new AbortController()
@@ -131,9 +153,6 @@ export const layout: Layout = ({ host, button, panel, close }) => {
       addEventListener('keydown', (event) => {
         // The focus is on the first line now, and nobody chose that line yet.
         if (/^( |Enter)$/.test(event.key) && first?.matches(':focus') && performance.now() - openedAt < slip) event.preventDefault()
-      }, options)
-      addEventListener('click', (event) => {
-        spot = event.composedPath().find((part): part is HTMLElement => part instanceof HTMLElement && part.matches('[data-asks]'))?.getBoundingClientRect()
       }, options)
       // The app can open its own dialog now. While this one is modal, that has no focus, or cannot give it back to the button.
       addEventListener('ubc-menu-ask', () => { if (back) dialog.close() }, options)
@@ -146,24 +165,15 @@ export const layout: Layout = ({ host, button, panel, close }) => {
       }, options)
     },
     changed() {
-      const [name, question, yes] = [find('h2'), find('.ubc-menu-ask > p'), find('.ubc-menu-ask > .danger')]
+      const name = find('h2')
       // The question takes the place of the name, when it says the name.
-      name.hidden = question.textContent.includes(name.textContent)
-      if (back) dialog.showModal()
-      const place = () => {
-        following?.place()
-        if (back) reveal()
-        focus(find('.ubc-menu-ask > .quiet'))
+      name.hidden = find('.ubc-menu-ask > p').textContent.includes(name.textContent)
+      following?.place()
+      if (back) {
+        dialog.showModal()
+        reveal()
       }
-      place()
-      // A second press at the place of Delete must not meet yes. So yes gets a line of its own there, or moves away.
-      const isUp = back || dialog.dataset.side === 'above' // its lower edge stays in place
-      for (const property of ['flexBasis', isUp ? 'marginBottom' : 'marginTop'] as const) {
-        const { top, bottom } = yes.getBoundingClientRect()
-        if (!spot || bottom <= spot.top || top >= spot.bottom) break
-        yes.style[property] = property === 'flexBasis' ? '100%' : `${isUp ? bottom - spot.top + 12 : spot.bottom - top + 12}px`
-        place()
-      }
+      focus(find('.ubc-menu-ask > .quiet'))
     },
     close() {
       listening.abort()
