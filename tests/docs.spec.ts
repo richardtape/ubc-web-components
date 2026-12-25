@@ -344,6 +344,13 @@ test('the parts and the slots of each element are the ones in the reference', as
     const found = await page.evaluate(async (tag) => {
       const element = document.createElement(tag) as HTMLElement & { rows?: unknown }
       if (tag === 'ubc-chart') element.rows = [{ label: 'One', count: 1 }] // it makes the parts of a row only for a row
+      // It makes the line of a file only for a file, and says how many are stored only in the layout "line".
+      if (tag === 'ubc-upload') {
+        Object.assign(element, { layout: 'line' })
+        element.append(document.createElement('ul'))
+        element.firstElementChild!.append(Object.assign(document.createElement('li'), { textContent: 'One.pdf' }))
+        element.querySelector('li')!.dataset.file = '1'
+      }
       if (tag === 'ubc-cards') Object.assign(element, { items: [{ id: '1', text: 'One' }] })
       document.body.append(element)
       // The core now loads the script of an extra.
