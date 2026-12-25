@@ -26,6 +26,8 @@ const timeOf = (work: () => void) => {
 export const flat = (html: string) => html.replace(/<\/?(?:bdi|small)\b[^>]*>|<wbr>/g, '')
 
 const says = 'This quotation is in the source. Check that it supports the sentence.'
+/** A source that the app knows, with these places. */
+const one = (places: object[], more: object = {}) => [{ id: 'a1', title: 'T', known: true, places, ...more }] as Source[]
 
 export function attackTests(load: (page: Page) => Promise<void>) {
   test.describe('attack 1', () => {
@@ -919,7 +921,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
   test.describe('random tool 2', () => {
     /** One sign or two for each class of line breaking of Unicode that has a rule of its own. */
     const units = ['x', '7', 's', '^', 'ACGT', '"', "'", '“', '«', '(', '[', '「', ')', '}', '!', '?', ',', ':', '/', '-', '‐', '|', '$', '+', '\\\\', '%', '°', '1.', '-1', '=', '_', '#', '&', 'é', 'ع', 'א', 'x\u00a0', '漢', 'ゃ', 'ー', 'ก', 'ម', '가', '\u1100', '👩', '🇨', '…', '—', '①', 'x\u0301', '"(', '")', '"x', '"1', '"漢', '"é', '"\u00a0', '/-', '(「', '漢「', '…"']
-    const longest = (html: string) => Math.max(...html.replace(/<wbr>|<br>/g, ' ').replace(/<[^>]*>/g, '').replace(/&(?:\w+|#\d+);/g, 'x').split(/[ \n]/).map((each) => each.length))
+    const longest = (html: string) => Math.max(...html.replace(/<wbr>|<br>|<\/(?:p|li|div|blockquote|h\d|t[dh]|pre)>/g, ' ').replace(/<[^>]*>/g, '').replace(/&(?:\w+|#\d+);/g, 'x').split(/[ \n]/).map((each) => each.length))
 
     test('no row is longer than 64 characters with no place to break, whatever its signs', () => {
       const size = 5000
@@ -930,12 +932,31 @@ export function attackTests(load: (page: Page) => Promise<void>) {
         const word = unit.repeat(size / unit.length)
         for (const text of [word, `\`x${word}\``, `\`\`\`\nx${word}\n\`\`\``, `**${word}**`, `[x${word}](/notes)`, `| ${word} |\n|---|`, `xé${word}`, `${'x'.repeat(63)}${word}`, `a **${'x'.repeat(50)}**${word}`])
           expect(longest(read(text)), JSON.stringify(text.slice(0, 12))).toBeLessThanOrEqual(most)
-        expect(longest(notes('[^a1]', { sources: [{ id: 'a1', title: word, by: word, places: [{ quote: word }] }] }).replace(/[“”]/g, ' ')), unit).toBeLessThanOrEqual(most)
+        expect(longest(notes('[^a1]', { sources: [{ id: 'a1', title: word, by: word, places: [{ quote: word }] }] })), unit).toBeLessThanOrEqual(most)
       }
       // Marks and maths beside a word are a part of its row. A formula has at most 1,000 plain characters, and room for a comma.
       for (const text of [`$x${'"'.repeat(890)}$`.repeat(20), `$x${'"'.repeat(890)}$,`.repeat(20)]) expect(longest(read(text)), text.slice(-3)).toBeLessThanOrEqual(891 + 40)
       for (const text of [`${'"'.repeat(30)}[^a1]`.repeat(90), `**${'"'.repeat(39)}**`.repeat(90)]) expect(longest(read(text)), text.slice(-6)).toBeLessThanOrEqual(64)
       expect(longest(read(`\`\`\`\nx${'\u00a0'.repeat(size)}\n\`\`\``))).toBeLessThanOrEqual(64)
+    })
+
+    test('no element between two short rows starts the count again, in the text, in a quotation and in the notes of a person', () => {
+      const short = '"'.repeat(4)
+      const elements = { maths: '$x$', 'other maths': '\\(x\\)', 'block maths': '$$x$$', mark: '[^a1]', 'mark with a place': '[^a1:2]', code: '`x`', strong: '**x**', emphasis: '*"*', deleted: '~~x~~', link: '[x](/notes)', 'link to a site': '[x](https://ubc.ca/x)', 'no link': '[x](https://evil.example)', picture: '![x](/x)', nbsp: '\u00a0', hidden: '\u2060', accent: '\u0301', emoji: '👩‍🔬', flag: '🏴\u{e0067}\u{e0062}\u{e0073}\u{e0063}\u{e0074}\u{e007f}', many: '\u00a0\u2060\u00a0\u2060', escaped: '\\*' }
+      const all = Object.values(elements)
+      const mixed = Array.from({ length: 5000 }, (_, i) => `${all[i * 7 % all.length]}${short.slice(i % 4)}`).join('')
+      const sources = [{ id: 'a1', title: 'T' }]
+      for (const [name, element] of [...Object.entries(elements), ['mixed', '']] as const) {
+        const words = name === 'mixed' ? mixed : `${element}${short}`.repeat(5000)
+        // Our address after a link stands behind a space, and it has at most 200 characters.
+        for (const text of [words, `> ${words}`, `- ${words}`, `# ${words}`, `| ${words} |\n|---|`, `**${words}**`]) expect(longest(read(text, { sources })), `${name}: ${text.slice(0, 9)}`).toBeLessThanOrEqual(64)
+        const quoted = one(Array.from({ length: 90 }, () => ({ quote: words, page: words })), { title: words, by: words })
+        const cites = Array.from({ length: 90 }, (_, i) => `[^a1:${i + 1}]`).join(' ')
+        for (const html of [notes(cites, { sources: quoted }), read(cites, { sources: quoted, from: 'person' })]) expect(longest(html), `${name} in a source`).toBeLessThanOrEqual(64)
+      }
+      for (const block of [`x${'\u00a0'.repeat(63)}`, ` ${'\u00a0'.repeat(40)}${'"'.repeat(30)}`, `${'"'.repeat(30)}${'\u2007'.repeat(40)} `]) expect(longest(read(`\`\`\`\n${block.repeat(400)}\n\`\`\``)), JSON.stringify(block.slice(0, 9))).toBeLessThanOrEqual(64)
+      // Ordinary maths has no break before the comma after it, also when it is long.
+      for (const size of [3, 30, 60, 400]) expect(read(`So $x${'+y'.repeat(size)}$, and $z$. A mark[^a1].`, { sources })).not.toContain('<wbr>')
     })
 
     test('a break adds no character, and stands at a good place of an address, a formula stays whole', () => {
@@ -1032,7 +1053,6 @@ export function attackTests(load: (page: Page) => Promise<void>) {
 
   test.describe('attack 4', () => {
     const marks = (places: number) => Array.from({ length: places }, (_, i) => `[^a1:${i + 1}]`).join(' ')
-    const one = (places: object[], more: object = {}) => [{ id: 'a1', title: 'T', known: true, places, ...more }] as Source[]
     const plain = (html: string) => html.replace(/<[^>]*>/g, '').replace(/&(?:\w+|#\d+);/g, 'x')
     /** Each way that the words of a source can come: outside the text of a model, in the text of a person, and in a card. */
     const ways = (text: string, sources: Source[]) => [read(text, { sources }) + notes(text, { sources }), read(text, { sources, from: 'person' }) + notes(text, { sources, from: 'person' })]

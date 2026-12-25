@@ -1,6 +1,6 @@
 // The one gate for the words of a message. Each limit on its size is here, and the text and its sources spend one budget.
 // Nothing reaches a page around it: only this file makes a `Passed`, and the functions that write HTML or nodes take nothing else.
-import { cut, el, finish, isRtl, kidsOf, push, rtl, tidy, type Part } from './part.ts'
+import { cut, el, finish, isRtl, kidsOf, nothingSeen, push, rtl, tidy, type Part } from './part.ts'
 
 declare const passed: unique symbol
 /** A part whose words are counted, or are ours. `el` makes one from others. */
@@ -77,7 +77,7 @@ export class Intake {
 }
 
 /**
- * The words of a source, whole, or nothing when there is no room for them. They get places to break. With `canCut`, for a title, they end with
+ * The words of a source, whole, or nothing when there is no room for them. They get places to break, with room for our marks around them. With `canCut`, for a title, they end with
  * "…" where the budget ends, and then it is full.
  */
 export function admit(words: string, budget: Budget, canCut = false): Passed[] | undefined {
@@ -89,7 +89,7 @@ export function admit(words: string, budget: Budget, canCut = false): Passed[] |
   const size = { ...budget.size }
   const start = cutDifferent(cut(words, room), signs)
   const isCut = start !== words
-  const kids = isCut && !canCut ? [] : kidsOf(fit(el('p', finish([start])), size)) as Passed[]
+  const kids = isCut && !canCut ? [] : kidsOf(fit(el('p', finish([start], undefined, { ...nothingSeen(), run: 3 })), size)) as Passed[]
   if (!kids[0] || (isCut || size.isCut) && !canCut) {
     // They are not there, so they count for nothing.
     if (signs.seen.size > count) for (const sign of [...signs.seen].slice(count)) signs.seen.delete(sign)
