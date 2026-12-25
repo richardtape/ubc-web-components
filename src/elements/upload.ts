@@ -232,6 +232,8 @@ export class UbcUpload extends UbcElement {
   #run: Promise<boolean> | undefined
   #now: { row: Row; stop: AbortController; ended: Promise<void> } | undefined
   #isGoingOn = false
+  /** The `to` of the last press, for an app that takes it away before the end. */
+  #to: string | null = null
   /** After a lost connection it tries once by itself. A press gives it one more. */
   #mayTryAlone = false
   /** Sending stopped, and the others wait. */
@@ -356,13 +358,13 @@ export class UbcUpload extends UbcElement {
   }
 
   protected render(): void {
-    this.#refresh() // first, because it finds the form
+    this.#limit('max-mb') // it warns before a person chooses a file
+    this.#refresh() // it finds the form
     const to = this.#address
     if (this.#form || (this.hasAttribute('to') && this.isOn('at-once'))) {
       if (!isOurs(to)) this.warn(`sends files only to this site, so it sends nothing to "${to}".`)
     } else if (this.querySelector(fileInput)) this.warn('is not in a form, so nothing sends the files. Put it in a <form>.')
     if (this.#isPart && !this.hasAttribute('to')) this.warn('has no to, and another one in its form has. Write to="…" on each.')
-    this.#limit('max-mb') // it warns before a person chooses a file
     const next = this.getAttribute('next')
     if (next !== null && !isOurs(next)) this.warn(`has next="${next}", and it goes only to a page of this site. It shows this page again.`)
   }
@@ -402,7 +404,7 @@ export class UbcUpload extends UbcElement {
   get #form(): HTMLFormElement | null { return this.#places.find(({ input }) => input.form)?.input.form ?? this.closest('form') }
 
   /** Where the files go. A form with no `action` posts to its own page. `form.action` can be a field with that name. */
-  get #address(): string { return this.getAttribute('to') ?? (this.#form?.getAttribute('action') || document.URL) }
+  get #address(): string { return this.getAttribute('to') ?? ((this.#press.isPart && this.#to) || this.#form?.getAttribute('action') || document.URL) }
 
   #findPlaces(): Place[] {
     const inputs = [...this.querySelectorAll<HTMLInputElement>(fileInput)]
@@ -656,6 +658,7 @@ export class UbcUpload extends UbcElement {
   #sendAll(): Promise<boolean> {
     this.#refresh()
     this.#mayTryAlone = true
+    this.#to = this.getAttribute('to')
     for (const row of this.#counted) {
       if (isKept(row)) row.note = ''
       if (waits(row, this.#rows)) this.#ask(row)

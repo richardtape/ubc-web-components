@@ -1170,14 +1170,13 @@ test('next on another origin, or a script: it warns, and this page opens again',
   const asked: string[] = []
   page.on('request', (request) => asked.push(request.url()))
   for (const next of ['https://example.com/check', '//example.com/check', 'javascript:document.title=1']) {
-    said.length = 0
     await lab.open(form({ settings: `next="${next}"` }))
     await page.evaluate(() => { document.title = 'Old' })
     await choose(page, file('one.pdf'))
     await send(page)
     await expect(page).toHaveTitle('Lab 3')
     expect(page.url()).toMatch(/\/lab$/)
-    expect(said[0]).toContain(`has next="${next}", and it goes only to a page of this site.`)
+    expect(said.join()).toContain(`has next="${next}", and it goes only to a page of this site.`)
   }
   expect(asked.filter((url) => url.includes('example.com'))).toEqual([])
 })
