@@ -91,7 +91,7 @@ An unknown `layout` gives a warning, and the default. No look needs a drag. In `
 - Back, a reload and a refused form keep the answer, because the real fields keep it.
 
 ## The number
-The page never changes what a person typed, and posts it as it is. It shows how it reads `3e8` or `3 x 10^8`: *3 × 10⁸*. One function does this in the page and on the server: `readNumber`, from `ubc-web-components/node`. So both always agree. The app decides how near is right.
+The page never changes what a person typed, and posts it as it is. It shows how it reads `3e8` or `3 x 10^8`: *3 × 10⁸*. One function does this in the page and on the server: `readNumber`, from `ubc-web-components`. So both always agree. The app decides how near is right.
 
 | Typed | Read as |
 |---|---|

@@ -201,7 +201,7 @@ And `writeNumber`: `3e8` gives `3 × 10⁸`, `3.98e-19` gives `3.98 × 10⁻¹�
 
 **Interfaces:**
 - Consumes: the HTML of the design page. The content is `designs/content.js` in the worktree `questions` (the 14 questions, with the space after "log" and "sin" of `designs/site/designs/content.js`).
-- `examples/question/server.js` follows `examples/upload/server.js`: it shuffles lines and partners for each person, keeps that order, checks each value against what it offered, marks with `readNumber`, and sends marks only after the answer. It has a switch for an exam. Until Task 2 is merged, import `readNumber` from `ubc-web-components/node` all the same and leave its tests failing: say which.
+- `examples/question/server.js` follows `examples/upload/server.js`: it shuffles lines and partners for each person, keeps that order, checks each value against what it offered, marks with `readNumber`, and sends marks only after the answer. It has a switch for an exam. Until Task 2 is merged, import `readNumber` from `ubc-web-components` all the same and leave its tests failing: say which.
 
 - [ ] **Step 1: Write the failing tests:**
 
@@ -210,7 +210,7 @@ checkExamples([...])                                                    // all p
 test('with no script each kind can be answered and posts')              // open with script: false
 test('with no script nothing is cut at 320 px, and with 200% text')
 test('a blank never tells the length of its answer')                    // all typed blanks of one question have one width
-test('the server never sends the right answer before the question is sent') // read each response as text: no data-mark, data-answer, data-explains; the order of the lines is not the right one; no value gives it
+test('the server never sends the right answer before the question is sent') // read each response as text: no data-mark, data-answer, data-explains; no name, id, value or order goes with it; each order of the lines is as likely as the others, also the right one
 test('the server refuses a value that it did not offer, two lines with one place, and a second answer')
 test('two people get their own order, and see only their own answer')   // startClass
 test('in an exam the answer page has no result')
