@@ -203,8 +203,9 @@ function inBrowser(name: 'chromium' | 'firefox' | 'webkit'): Tester {
         }
         const { top, bottom } = box.firstElementChild!.getBoundingClientRect()
         const time = performance.now() - start
-        // What stands beside the box can be pressed.
-        const covers = [top - 2, bottom + 2].some((y) => y < innerHeight && box.firstElementChild!.contains(document.elementFromPoint(100, y)))
+        // What stands beside the box can be pressed. Not in the 8 px where a text can paint: there, a tall sign takes a press in Firefox, up to 4.5 px
+        // with an ordinary heading in Tibetan (Low, written down).
+        const covers = [top - 10, bottom + 10].some((y) => y < innerHeight && box.firstElementChild!.contains(document.elementFromPoint(100, y)))
         // No ordinary rule of an app reaches our words. A place to break has no ink, so its colour is nothing. With the script they are in the shadow root.
         const sources = ours.firstElementChild!
         const words = Array.from((sources.shadowRoot ?? sources).querySelectorAll('.ubc-notes, .ubc-notes *'))
