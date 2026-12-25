@@ -642,12 +642,14 @@ test.describe('in a browser', () => {
     expect(parts()).toBeGreaterThan(flowchart)
     expect(asked.filter((each) => /mermaid-js/.test(each))).toEqual([])
   })
-  test('after a part of a type did not load, a later try works', async ({ page }) => {
+  test('after a part of a type did not load, a later try works', async ({ page, browserName }) => {
     let isBroken = true
     const { errors } = await open(page, '<ubc-diagram name="n">flowchart LR\n a --&gt; b</ubc-diagram>', { real: true, block: { test: (each: string) => isBroken && each.includes('/diagram-part-') } as RegExp })
     const element = page.locator('ubc-diagram')
     await expect(page.locator('.ubc-problem')).toContainText('The part that draws it did not load.')
     isBroken = false
+    // Safari asks for such a file only once in a page: a plain import() of a small module does the same there, also with another address around it.
+    if (browserName === 'webkit') await page.reload()
     await element.evaluate((each: HTMLElement & { source: string }) => { each.source = 'flowchart LR\n a --> c' })
     await expect(element.locator('.ubc-dia-pic').first()).toBeAttached()
     await expect(page.locator('.ubc-problem')).toHaveCount(0)

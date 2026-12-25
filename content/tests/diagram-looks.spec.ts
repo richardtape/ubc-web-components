@@ -81,6 +81,8 @@ for (const place of places) test.describe(place, () => {
       const all = [...new Set([...Array.from({ length: 57 }, (_, i) => 280 + i * 20), ...edges])].filter((n) => n >= 240)
       for (const width of all) {
         for (const box of document.querySelectorAll<HTMLElement>('.box')) { box.style.width = `${width}px` }
+        // WebKit reads the size of a container for its rules in the next frame.
+        await new Promise(requestAnimationFrame)
         for (const kind of kinds) {
           const host = document.getElementById(kind)!
           const pics = [...(host.shadowRoot ?? host).querySelectorAll('.ubc-dia-pic')]
