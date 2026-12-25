@@ -259,8 +259,8 @@ function inBrowser(name: 'chromium' | 'firefox' | 'webkit'): Tester {
         // To show a text takes long, so this is for the longest of a list, and for two others that can be seen at once.
         const sizes = good.map(({ made }) => textOf(made).length)
         const longest = sizes.indexOf(Math.max(...sizes))
-        // What could paint out of the box is a pile of accents.
-        const isTall = (most: number) => good.findIndex(({ made }, index) => sizes[index]! < most && /\p{M}{8}/u.test(textOf(made)))
+        // What could paint out of the box is a pile of accents. U+FE70 to FE7F are letters for Unicode, and the tallest of all.
+        const isTall = (most: number) => good.findIndex(({ made }, index) => sizes[index]! < most && /[\p{M}\ufe70-\ufe7f]{8}/u.test(textOf(made)))
         const tall = isTall(20) < 0 ? isTall(2000) : isTall(20)
         const isTime = cases.length === 1 ? !kind || /^(?:paint|filled|slow)$/.test(kind) : performance.now() - looked > 2000
         // One sign again and again can stop the layout and not the reader, and so can the words of the sources. So each of those is shown.

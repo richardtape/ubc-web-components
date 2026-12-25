@@ -243,7 +243,8 @@ function runAround({ text }: Line, { from, to }: Line['links'][number]) {
     else if (letter === aLink) isInLink = false
     else if (!isInLink && /[\s\ue000\ue002\ue007]/.test(letter)) break
   }
-  const before = all.slice(start)
+  // The run began before these 1,000 letters, so what stands first here is not its start.
+  const before = (start === 0 && from > 1000 ? ')' : '') + all.slice(start)
   const rest = clean(text.slice(to, to + 1000))
   const after = /^(?:\ue004[^\ue004\ue005]*\ue005|[^\s\ue000\ue002\ue004\ue007])*/u.exec(rest)![0]
   return { before, after, isOpen: after.length === rest.length, hasLink: /[\ue004\ue005]/.test(before + after) }
