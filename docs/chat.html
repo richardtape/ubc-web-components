@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Conversations, UBC Web Components</title>
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<ubc-app layout="side" name="UBC Web Components">
+<div slot="nav">
+<h2>Guides</h2>
+<ul>
+<li><a href="index.html">Start</a></li>
+<li><a href="app.html">A whole app</a></li>
+<li><a href="chat.html">Conversations</a></li>
+<li><a href="safe-text.html">Safe text</a></li>
+<li><a href="join.html">Join code</a></li>
+<li><a href="steps.html">Steps</a></li>
+<li><a href="look.html">The look</a></li>
+<li><a href="times.html">Times to book</a></li>
+<li><a href="themes.html">Your own colours</a></li>
+<li><a href="accessibility.html">Accessibility</a></li>
+<li><a href="formula.html">Maths and chemical equations</a></li>
+</ul>
+</div>
+<div slot="nav">
+<h2>Elements</h2>
+<ul>
+<li><a href="ubc-app.html">ubc-app</a></li>
+<li><a href="ubc-stage.html">ubc-stage</a></li>
+<li><a href="ubc-chart.html">ubc-chart</a></li>
+<li><a href="ubc-cards.html">ubc-cards</a></li>
+<li><a href="ubc-table.html">ubc-table</a></li>
+<li><a href="ubc-message.html">ubc-message</a></li>
+<li><a href="ubc-choice.html">ubc-choice</a></li>
+<li><a href="ubc-writing.html">ubc-writing</a></li>
+<li><a href="ubc-chat.html">ubc-chat</a></li>
+<li><a href="ubc-cite.html">ubc-cite</a></li>
+<li><a href="ubc-prose.html">ubc-prose</a></li>
+<li><a href="ubc-sources.html">ubc-sources</a></li>
+<li><a href="ubc-turn.html">ubc-turn</a></li>
+<li><a href="ubc-upload.html">ubc-upload</a></li>
+</ul>
+</div>
+<article>
+<h1>Conversations</h1>
+<p class="lead">A tutor that answers from the course notes, from the page to the server.</p>
+<section class="example">
+<h3>The tutor. There is no AI behind it here</h3>
+<div class="live laptop"><iframe src="examples/chat/tutor.html" title="Example: The tutor. There is no AI behind it here" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/chat/tutor.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>tutor.html</span> <button type="button" class="quiet" data-copy="code-1" aria-label="Copy tutor.html" hidden>Copy</button></figcaption>
+<pre><code id="code-1">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Questions about climate, Climate course&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;ask.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;ubc-app name=&quot;Climate course&quot; person=&quot;Sam Rivera&quot;&gt;
+&lt;ubc-chat name=&quot;Questions about climate&quot; by=&quot;Climate tutor&quot;&gt;
+&lt;div slot=&quot;top&quot;&gt;
+&lt;h1&gt;Questions about climate&lt;/h1&gt;
+&lt;p&gt;Ask about weeks 1 to 4. The tutor answers from the course notes.&lt;/p&gt;
+&lt;/div&gt;
+&lt;ubc-turn id=&quot;m1&quot; from=&quot;me&quot;&gt;&lt;p&gt;Why does losing sea ice make the Arctic warm faster?&lt;/p&gt;&lt;/ubc-turn&gt;
+&lt;ubc-turn id=&quot;m2&quot; from=&quot;model&quot; by=&quot;Climate tutor&quot;&gt;&lt;ubc-prose heading=&quot;3&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;Ice is bright and the sea is dark. That difference starts a loop, and the loop has a name: the &lt;strong&gt;ice-albedo feedback&lt;/strong&gt;. &lt;em&gt;Albedo&lt;/em&gt; is the share of sunlight that a surface sends back.&lt;/p&gt;&lt;p dir=&quot;ltr&quot;&gt;It goes round like this:&lt;/p&gt;&lt;ol dir=&quot;ltr&quot;&gt;&lt;li&gt;Warm air melts some of the sea ice.&lt;/li&gt;&lt;li&gt;Dark water opens where the bright ice was.&lt;/li&gt;&lt;li&gt;The water takes in sunlight that the ice sent back.&lt;/li&gt;&lt;li&gt;The water warms, and more ice melts.&lt;/li&gt;&lt;/ol&gt;&lt;p dir=&quot;ltr&quot;&gt;The numbers show how large the difference is.&lt;ubc-cite source=&quot;week3&quot;&gt;&lt;a id=&quot;cite-m2-1&quot; href=&quot;#source-m2-1&quot;&gt;[1]&lt;/a&gt;&lt;/ubc-cite&gt;&lt;ubc-cite source=&quot;week3&quot; place=&quot;2&quot;&gt;&lt;a id=&quot;cite-m2-2&quot; href=&quot;#source-m2-1&quot;&gt;[1]&lt;/a&gt;&lt;/ubc-cite&gt;&lt;/p&gt;&lt;div dir=&quot;ltr&quot; class=&quot;table-scroll ubc-simple&quot; role=&quot;region&quot; tabindex=&quot;0&quot; aria-label=&quot;Table&quot;&gt;&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;Surface&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Sunlight sent back&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;&lt;tr&gt;&lt;td&gt;Fresh snow on ice&lt;/td&gt;&lt;td&gt;80 to 90%&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;Bare sea ice&lt;/td&gt;&lt;td&gt;50 to 70%&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;Open sea&lt;/td&gt;&lt;td&gt;about 6%&lt;/td&gt;&lt;/tr&gt;&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;&lt;p dir=&quot;ltr&quot;&gt;The loop needs sunlight. So it is strong in early summer, and weak in the dark winter.&lt;ubc-cite source=&quot;reading4&quot;&gt;&lt;a id=&quot;cite-m2-3&quot; href=&quot;#source-m2-2&quot;&gt;[2]&lt;/a&gt;&lt;/ubc-cite&gt; It is not the only reason that the Arctic warms fast. Since 1979 the Arctic has warmed nearly four times faster than the world as a whole.&lt;ubc-cite source=&quot;rantanen2022&quot;&gt;&lt;a id=&quot;cite-m2-4&quot; href=&quot;#source-m2-3&quot;&gt;[3]&lt;/a&gt;&lt;/ubc-cite&gt;&lt;/p&gt;&lt;/ubc-prose&gt;&lt;ubc-sources&gt;&lt;section class=&quot;ubc-notes&quot; aria-label=&quot;About this text, from this app&quot;&gt;&lt;h3 lang=&quot;en&quot;&gt;Sources&lt;/h3&gt;&lt;ol&gt;&lt;li id=&quot;source-m2-1&quot; data-source=&quot;week3&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;“&lt;bdi dir=&quot;ltr&quot;&gt;Week 3 notes: Ice and light&lt;/bdi&gt;”&lt;/p&gt;&lt;p&gt;&lt;span lang=&quot;en&quot;&gt;By&lt;/span&gt; “&lt;bdi dir=&quot;ltr&quot;&gt;Dr. Lee&lt;/bdi&gt;”&lt;/p&gt;&lt;div class=&quot;ubc-place&quot; data-place=&quot;1&quot;&gt;&lt;p&gt;&lt;span lang=&quot;en&quot;&gt;Page&lt;/span&gt; &lt;bdi dir=&quot;ltr&quot;&gt;14&lt;/bdi&gt;&lt;/p&gt;&lt;blockquote dir=&quot;ltr&quot;&gt;Fresh snow reflects 80 to 90% of the light that reaches it.&lt;/blockquote&gt;&lt;p class=&quot;ubc-trust&quot; lang=&quot;en&quot;&gt;This quotation is in the source. Check that it supports the sentence.&lt;/p&gt;&lt;p&gt;&lt;a href=&quot;#cite-m2-1&quot; aria-label=&quot;Back to mark 1, first&quot; lang=&quot;en&quot;&gt;Back&lt;/a&gt;&lt;/p&gt;&lt;/div&gt;&lt;div class=&quot;ubc-place&quot; data-place=&quot;2&quot;&gt;&lt;p&gt;&lt;span lang=&quot;en&quot;&gt;Page&lt;/span&gt; &lt;bdi dir=&quot;ltr&quot;&gt;15&lt;/bdi&gt;&lt;/p&gt;&lt;blockquote dir=&quot;ltr&quot;&gt;Open water reflects about 6% of sunlight, and takes in the rest.&lt;/blockquote&gt;&lt;p class=&quot;ubc-trust&quot; lang=&quot;en&quot;&gt;This quotation is in the source. Check that it supports the sentence.&lt;/p&gt;&lt;p&gt;&lt;a href=&quot;#cite-m2-2&quot; aria-label=&quot;Back to mark 1, second&quot; lang=&quot;en&quot;&gt;Back&lt;/a&gt;&lt;/p&gt;&lt;/div&gt;&lt;/li&gt;&lt;li id=&quot;source-m2-2&quot; data-source=&quot;reading4&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;“&lt;bdi dir=&quot;ltr&quot;&gt;Reading 4: Loops in the climate&lt;/bdi&gt;”&lt;/p&gt;&lt;p&gt;&lt;span lang=&quot;en&quot;&gt;By&lt;/span&gt; “&lt;bdi dir=&quot;ltr&quot;&gt;Mei Tanaka and Sam Okafor&lt;/bdi&gt;”&lt;/p&gt;&lt;div class=&quot;ubc-place&quot; data-place=&quot;1&quot;&gt;&lt;p&gt;&lt;span lang=&quot;en&quot;&gt;Page&lt;/span&gt; &lt;bdi dir=&quot;ltr&quot;&gt;2 to 3&lt;/bdi&gt;&lt;/p&gt;&lt;p class=&quot;ubc-trust&quot; lang=&quot;en&quot;&gt;From this app&amp;#39;s own sources. We have not checked that it says this.&lt;/p&gt;&lt;p&gt;&lt;a href=&quot;#cite-m2-3&quot; aria-label=&quot;Back to mark 2&quot; lang=&quot;en&quot;&gt;Back&lt;/a&gt;&lt;/p&gt;&lt;/div&gt;&lt;/li&gt;&lt;li id=&quot;source-m2-3&quot; data-source=&quot;rantanen2022&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;“&lt;bdi dir=&quot;ltr&quot;&gt;The Arctic has warmed nearly four times faster than the globe since 1979&lt;/bdi&gt;”&lt;/p&gt;&lt;p&gt;&lt;span lang=&quot;en&quot;&gt;By&lt;/span&gt; “&lt;bdi dir=&quot;ltr&quot;&gt;Mika Rantanen and others, 2022&lt;/bdi&gt;”&lt;/p&gt;&lt;div class=&quot;ubc-place&quot; data-place=&quot;1&quot;&gt;&lt;p class=&quot;ubc-trust&quot; lang=&quot;en&quot;&gt;The AI named this source. Nobody has checked it.&lt;/p&gt;&lt;p&gt;&lt;a href=&quot;#cite-m2-4&quot; aria-label=&quot;Back to mark 3&quot; lang=&quot;en&quot;&gt;Back&lt;/a&gt;&lt;/p&gt;&lt;/div&gt;&lt;/li&gt;&lt;/ol&gt;&lt;/section&gt;&lt;/ubc-sources&gt;&lt;/ubc-turn&gt;
+&lt;ubc-turn id=&quot;m3&quot; from=&quot;me&quot;&gt;&lt;p&gt;So is it the same as the greenhouse effect?&lt;/p&gt;&lt;/ubc-turn&gt;
+&lt;ubc-turn id=&quot;m4&quot; from=&quot;model&quot; by=&quot;Climate tutor&quot;&gt;&lt;ubc-prose heading=&quot;3&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;No. The greenhouse effect is about heat on its way &lt;strong&gt;out&lt;/strong&gt;: some gases hold it back. The ice-albedo feedback is about sunlight on its way &lt;strong&gt;in&lt;/strong&gt;: a darker surface keeps more of it.&lt;/p&gt;&lt;p dir=&quot;ltr&quot;&gt;They work together. Greenhouse gases start the warming, and the lost ice adds to it.&lt;ubc-cite source=&quot;week3&quot;&gt;&lt;a id=&quot;cite-m4-1&quot; href=&quot;#source-m4-1&quot;&gt;[1]&lt;/a&gt;&lt;/ubc-cite&gt;&lt;/p&gt;&lt;/ubc-prose&gt;&lt;ubc-sources&gt;&lt;section class=&quot;ubc-notes&quot; aria-label=&quot;About this text, from this app&quot;&gt;&lt;h3 lang=&quot;en&quot;&gt;Sources&lt;/h3&gt;&lt;ol&gt;&lt;li id=&quot;source-m4-1&quot; data-source=&quot;week3&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;“&lt;bdi dir=&quot;ltr&quot;&gt;Week 3 notes: Ice and light&lt;/bdi&gt;”&lt;/p&gt;&lt;p&gt;&lt;span lang=&quot;en&quot;&gt;By&lt;/span&gt; “&lt;bdi dir=&quot;ltr&quot;&gt;Dr. Lee&lt;/bdi&gt;”&lt;/p&gt;&lt;div class=&quot;ubc-place&quot; data-place=&quot;1&quot;&gt;&lt;p&gt;&lt;span lang=&quot;en&quot;&gt;Page&lt;/span&gt; &lt;bdi dir=&quot;ltr&quot;&gt;17&lt;/bdi&gt;&lt;/p&gt;&lt;p class=&quot;ubc-trust&quot; lang=&quot;en&quot;&gt;From this app&amp;#39;s own sources. We have not checked that it says this.&lt;/p&gt;&lt;p&gt;&lt;a href=&quot;#cite-m4-1&quot; aria-label=&quot;Back to mark 1&quot; lang=&quot;en&quot;&gt;Back&lt;/a&gt;&lt;/p&gt;&lt;/div&gt;&lt;/li&gt;&lt;/ol&gt;&lt;/section&gt;&lt;/ubc-sources&gt;&lt;/ubc-turn&gt;
+&lt;form slot=&quot;box&quot; method=&quot;post&quot; action=&quot;/chat&quot;&gt;
+&lt;ubc-writing name=&quot;message&quot; keep=&quot;chat&quot;&gt;
+&lt;label for=&quot;message&quot;&gt;Your question&lt;/label&gt;
+&lt;textarea id=&quot;message&quot; name=&quot;message&quot; rows=&quot;1&quot; autocomplete=&quot;off&quot; required&gt;&lt;/textarea&gt;
+&lt;/ubc-writing&gt;
+&lt;button&gt;Send&lt;/button&gt;
+&lt;/form&gt;
+&lt;span slot=&quot;note&quot;&gt;Climate tutor is an AI, and AI can be wrong. Check what matters. Dr. Lee can read this conversation.&lt;/span&gt;
+&lt;/ubc-chat&gt;
+&lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>ask.js</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy ask.js" hidden>Copy</button></figcaption>
+<pre><code id="code-2">const chat = document.querySelector('ubc-chat')
+chat.addEventListener('ubc-send', ({ detail }) =&gt; {
+  detail.answer(fetch('/chat', detail.request))
+})</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2 id="page">1. The page</h2>
+<ol>
+<li>Copy the example above, or one of the <a href="ubc-chat.html#layouts">other layouts</a>.</li>
+<li>Keep the name <code>message</code> on the box. Your server reads it.</li>
+<li>Change the words below the box. Say who can read the conversation.</li>
+</ol>
+
+<h2 id="script">2. The script of the page</h2>
+<p>Call <code>answer</code> at once in the listener. Do not write <code>await</code> before it.</p>
+<figure class="code">
+<figcaption><span>ask.js</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy ask.js" hidden>Copy</button></figcaption>
+<pre><code id="code-3">const chat = document.querySelector('ubc-chat')
+chat.addEventListener('ubc-send', ({ detail }) =&gt; {
+  detail.answer(fetch('/chat', detail.request))
+})</code></pre>
+</figure>
+
+<p>When this script does not load, the form posts, and your server answers with the whole page.</p>
+
+<h2 id="server">3. The server</h2>
+<p>The server saves the message, and then sends the reply piece by piece with <code>startReply</code>.</p>
+<figure class="code">
+<figcaption><span>server.js</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy server.js" hidden>Copy</button></figcaption>
+<pre><code id="code-4">import express from 'express'
+import { assetsDir, quoteIsIn, startReply, turnsToHtml } from 'ubc-web-components'
+import { askModel } from './model.js' // your own: it gives the words of the AI to a function, piece by piece
+import { findNotes } from './notes.js' // your own: it finds the pages of the course notes for a question
+import { page } from './page.js' // your own: the page around the messages
+
+const app = express()
+app.use((request, response, next) =&gt; {
+  response.set('Content-Security-Policy', &quot;default-src 'self'&quot;)
+  next()
+})
+app.use('/ui', express.static(assetsDir))
+app.use(express.static('pages'))
+app.use(express.urlencoded({ extended: false }))
+
+// Keep the messages of a real app in a database, and give each person only their own.
+const turns = []
+const settings = { by: 'Climate tutor', links: ['/notes'] }
+const show = (response) =&gt; response.send(page(turnsToHtml(turns, settings)))
+
+app.get('/chat', (request, response) =&gt; show(response))
+
+app.post('/chat', async (request, response) =&gt; {
+  // A browser can send anything, so the server checks the length too.
+  const text = String(request.body?.message ?? '').trim()
+  if (!text) return response.redirect(303, '/chat')
+  if (text.length &gt; 4000) return response.sendStatus(413)
+
+  // After &quot;Try again&quot;, the server has the question already. It keeps one question.
+  let mine = turns.find(({ id, from }) =&gt; from === 'me' &amp;&amp; String(id) === request.body.again)
+  if (!mine) turns.push(mine = { id: crypto.randomUUID(), from: 'me', text })
+  const id = crypto.randomUUID()
+  mine.answer = id // the newest try
+
+  // Without the script, the answer is a whole page.
+  const isPage = request.get('accept') !== 'application/x-ndjson'
+  const reply = isPage ? undefined : startReply(response, { ids: { sent: mine.id, reply: id } })
+  let words = ''
+  let state = 'done'
+  let sources = []
+  try {
+    // `known` is true because the app found these notes itself. Never take it from the words of the AI.
+    const notes = await findNotes(text)
+    sources = notes.map(({ id, title, page, quote, words }) =&gt;
+      ({ id, title, known: true, places: [{ page, quote, checked: quoteIsIn(quote, words) }] }))
+    for (const source of sources) reply?.source(source)
+    // When the person presses Stop or leaves, the signal stops the model, and reply.add throws.
+    const { isCut } = await askModel(text, notes, (piece) =&gt; { reply?.add(piece); words += piece }, reply?.signal)
+    state = !words.trim() ? 'failed' : isCut ? 'cut' : 'done'
+  } catch {
+    state = reply?.signal.aborted ? 'stopped' : 'failed'
+  }
+  if (state === 'failed') reply?.fail()
+  else if (state !== 'stopped') state = reply?.end(state) ?? state
+
+  // A newer try can be faster than this one. Only the newest reply counts, and it takes the place of the old one.
+  if (mine.answer === id) {
+    const at = turns.indexOf(mine) + 1
+    turns.splice(at, turns[at]?.from === 'model' ? 1 : 0, { id, from: 'model', by: settings.by, text: words, state, sources })
+  }
+  // The browser asks for the page again, so a person who loads it again sends nothing.
+  if (isPage) response.redirect(303, '/chat')
+})
+
+app.listen(process.env.PORT ?? 3000)</code></pre>
+</figure>
+
+<ul>
+<li>Save the message before <code>startReply</code>. The browser then forgets the draft of the person.</li>
+<li>Give the <code>ids</code>. Then a list from your server and the messages in the page are the same ones.</li>
+<li>Send the sources before the words.</li>
+<li>Set <code>known</code> only for a source that your app found itself. Set <code>checked</code> only when <code>quoteIsIn</code> says yes.</li>
+<li>Limit the length of a message on the server. A browser can send anything.</li>
+<li>Give each person only their own conversation. An <code>id</code> from the browser is not a proof.</li>
+</ul>
+
+<h2 id="ends">How a reply ends</h2>
+<ubc-table><table aria-labelledby="ends">
+<thead><tr><th scope="col">What happens</th><th scope="col">What the person reads</th></tr></thead>
+<tbody>
+<tr><th scope="row">The person presses Stop</th><td>This reply was stopped. It is not complete.</td></tr>
+<tr><th scope="row"><code>reply.end('cut')</code>, or the connection breaks</th><td>This reply was cut off. It is not complete.</td></tr>
+<tr><th scope="row"><code>reply.fail()</code>, status 500, or no network</th><td>We could not get a reply. Your message is still here.</td></tr>
+<tr><th scope="row">Status 401 or 403</th><td>You are signed out, or you may not use this. Sign in, and try again.</td></tr>
+<tr><th scope="row">Status 413</th><td>Your message is too long. Make it shorter.</td></tr>
+<tr><th scope="row">Status 429</th><td>Many people are asking now. Wait a minute, then try again.</td></tr>
+</tbody>
+</table></ubc-table>
+<p>After each of these stands “Try again”. It posts the message again. When your server has the message already, the form also has <code>again</code>, with the <code>id</code> of that message. Keep one question, and not two.</p>
+
+<h2 id="people">A conversation between people</h2>
+<p>When no AI answers, save the message and answer with status 204. Then give the new list to <code>turns</code>, on each page that shows the conversation.</p>
+<figure class="code">
+<figcaption><span>seminar.js</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy seminar.js" hidden>Copy</button></figcaption>
+<pre><code id="code-5">const chat = document.querySelector('ubc-chat')
+let latest = 0
+const load = async () =&gt; {
+  const number = ++latest
+  const answer = await fetch('turns.json').catch(() =&gt; {})
+  const turns = answer?.ok &amp;&amp; await answer.json()
+  // An older answer can come after a newer one. It does not count.
+  if (turns &amp;&amp; number === latest) chat.turns = turns
+}
+// The server answers 204: it has the message, and no AI answers it.
+chat.addEventListener('ubc-send', ({ detail }) =&gt; {
+  detail.answer(fetch('/messages', detail.request))
+})
+load()
+// Call load() again when your server says that there is something new.</code></pre>
+</figure>
+
+
+<h2 id="own">What we cannot do for you</h2>
+<ul>
+<li>We cannot say if a reply is true. Tell people to check what matters.</li>
+<li>A person who has heavy thoughts can write them to an AI. Decide with your faculty what the app says then.</li>
+<li>Nobody has tried a conversation with a real screen reader yet. <a href="accessibility.html">Accessibility</a> says what we tested.</li>
+</ul>
+</article>
+</ubc-app>
+</body>
+</html>

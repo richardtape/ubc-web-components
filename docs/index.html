@@ -16,6 +16,8 @@
 <ul>
 <li><a href="index.html">Start</a></li>
 <li><a href="app.html">A whole app</a></li>
+<li><a href="chat.html">Conversations</a></li>
+<li><a href="safe-text.html">Safe text</a></li>
 <li><a href="join.html">Join code</a></li>
 <li><a href="steps.html">Steps</a></li>
 <li><a href="look.html">The look</a></li>
@@ -36,9 +38,11 @@
 <li><a href="ubc-message.html">ubc-message</a></li>
 <li><a href="ubc-choice.html">ubc-choice</a></li>
 <li><a href="ubc-writing.html">ubc-writing</a></li>
+<li><a href="ubc-chat.html">ubc-chat</a></li>
 <li><a href="ubc-cite.html">ubc-cite</a></li>
 <li><a href="ubc-prose.html">ubc-prose</a></li>
 <li><a href="ubc-sources.html">ubc-sources</a></li>
+<li><a href="ubc-turn.html">ubc-turn</a></li>
 <li><a href="ubc-upload.html">ubc-upload</a></li>
 </ul>
 </div>
@@ -113,11 +117,14 @@ app.use('/ui', express.static(assetsDir))</code></pre>
 <div><dt><a href="ubc-message.html">ubc-message</a></dt><dd>What the page says to a person: it is saved, it failed, or there is nothing here yet.</dd></div>
 <div><dt><a href="ubc-choice.html">ubc-choice</a></dt><dd>A question that a person answers with a choice: one answer, more than one, or a rating.</dd></div>
 <div><dt><a href="ubc-writing.html">ubc-writing</a></dt><dd>An answer in the words of the person.</dd></div>
+<div><dt><a href="ubc-chat.html">ubc-chat</a></dt><dd>A conversation with an AI, between people, or both.</dd></div>
 <div><dt><a href="ubc-cite.html">ubc-cite</a></dt><dd>The number after a sentence that has a source.</dd></div>
 <div><dt><a href="ubc-prose.html">ubc-prose</a></dt><dd>Long text that an AI or a person wrote in Markdown, made safe to show.</dd></div>
 <div><dt><a href="ubc-sources.html">ubc-sources</a></dt><dd>What your app says about a text from an AI: its sources, what you checked, and that a long text was cut.</dd></div>
+<div><dt><a href="ubc-turn.html">ubc-turn</a></dt><dd>One message of a conversation, with the name of its writer.</dd></div>
 <div><dt><a href="ubc-upload.html">ubc-upload</a></dt><dd>Takes files from people, also from a phone with a bad connection.</dd></div>
 </dl>
+<p><a href="chat.html">Conversations</a> has every file of a chat with an AI. <a href="safe-text.html">Safe text</a> says how to show what an AI or a student wrote.</p>
 <h3 id="parts">Parts of a class app</h3>
 <p>Some jobs need a setting of an element, and some HTML around it. Each has a page of its own.</p>
 <ul>
@@ -152,6 +159,7 @@ app.use('/ui', express.static(assetsDir))</code></pre>
 <li><code>ubc-chart</code> has <code>rows</code>: a list of <code>{ label, count }</code>.</li>
 <li><code>ubc-cards</code> has <code>items</code>: a list of <code>{ id, text, by, lang, hidden }</code>.</li>
 <li><code>ubc-table</code> has <code>columns</code> and <code>rows</code>.</li>
+<li><code>ubc-chat</code> has <code>turns</code>: a list of <code>{ id, from, by, text, lang, state, sources }</code>.</li>
 </ul>
 <figure class="code">
 <figcaption><span>smallest.js</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy smallest.js" hidden>Copy</button></figcaption>

@@ -1,0 +1,43 @@
+[
+  {
+    "id": "m1",
+    "from": "person",
+    "by": "Priya",
+    "text": "My block has a hundred windows. At night nobody looks out of them."
+  },
+  {
+    "id": "m2",
+    "from": "person",
+    "by": "Tomás",
+    "text": "I don’t think she only means windows. She wants shops, and people who stay late. My street has neither after six."
+  },
+  {
+    "id": "m3",
+    "from": "me",
+    "text": "So is it the people, or the shops that bring them?"
+  },
+  {
+    "id": "m4",
+    "from": "person",
+    "by": "Aisha",
+    "text": "The shops. My aunt has a corner store in Surrey. She knows which child belongs to whom."
+  },
+  {
+    "id": "m5",
+    "from": "model",
+    "by": "Discussion guide",
+    "text": "Tomás and Aisha both name people with a reason to be there. Who is missing from that picture? Think of someone who is watched, but not looked after."
+  },
+  {
+    "id": "m6",
+    "from": "person",
+    "by": "Priya",
+    "text": "My cousin, when he waits for the bus. People look at him as if he doesn’t belong."
+  },
+  {
+    "id": "m7",
+    "from": "person",
+    "by": "Tomás",
+    "text": "That’s the part she leaves out. Being seen is not the same as being safe."
+  }
+]

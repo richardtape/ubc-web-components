@@ -3,6 +3,7 @@
 import type { UbcApp } from './elements/app.ts'
 import type { UbcCards } from './elements/cards.ts'
 import type { UbcChart } from './elements/chart.ts'
+import type { UbcChat } from './elements/chat.ts'
 import type { UbcChoice } from './elements/choice.ts'
 import type { UbcCite } from './elements/cite.ts'
 import type { UbcMessage } from './elements/message.ts'
@@ -10,24 +11,29 @@ import type { UbcProse } from './elements/prose.ts'
 import type { UbcSources } from './elements/sources.ts'
 import type { UbcStage } from './elements/stage.ts'
 import type { UbcTable } from './elements/table.ts'
+import type { UbcTurn } from './elements/turn.ts'
 import type { UbcUpload } from './elements/upload.ts'
 import type { UbcWriting } from './elements/writing.ts'
 
-export { assetsDir, joinCode, markdownToHtml, notesToHtml, quoteIsIn } from './node.ts'
+export { assetsDir, joinCode, markdownToHtml, notesToHtml, quoteIsIn, startReply, turnsToHtml } from './node.ts'
 export type { CardItem } from './elements/cards.ts'
+export type { Send } from './elements/chat.ts'
 export type { ChartRow } from './elements/chart.ts'
 export type { UnavailableChoice } from './elements/choice.ts'
 export type { ProseOptions } from './markdown.ts'
+export type { Reply, ReplyResponse } from './reply.ts'
 export type { Place, Source } from './source.ts'
+export type { Turn } from './turns.ts'
 export type { TableColumn, TableRow } from './elements/table.ts'
 export type { UploadWords } from './elements/upload.ts'
-export type { UbcApp, UbcCards, UbcChart, UbcChoice, UbcCite, UbcMessage, UbcProse, UbcSources, UbcStage, UbcTable, UbcUpload, UbcWriting }
+export type { UbcApp, UbcCards, UbcChart, UbcChat, UbcChoice, UbcCite, UbcMessage, UbcProse, UbcSources, UbcStage, UbcTable, UbcTurn, UbcUpload, UbcWriting }
 
 declare global {
   interface HTMLElementTagNameMap {
     'ubc-app': UbcApp
     'ubc-cards': UbcCards
     'ubc-chart': UbcChart
+    'ubc-chat': UbcChat
     'ubc-choice': UbcChoice
     'ubc-cite': UbcCite
     'ubc-message': UbcMessage
@@ -35,6 +41,7 @@ declare global {
     'ubc-sources': UbcSources
     'ubc-stage': UbcStage
     'ubc-table': UbcTable
+    'ubc-turn': UbcTurn
     'ubc-upload': UbcUpload
     'ubc-writing': UbcWriting
   }

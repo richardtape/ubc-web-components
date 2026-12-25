@@ -21,7 +21,7 @@ app.use('/ui', express.static(assetsDir))
 | Choose; book a time; marked answers | `ubc-choice kind="one\|many\|rating"`. Marks: in the guide |
 | Write an answer | `ubc-writing name="…" max="500"` around `<label>` and `<textarea>` |
 
-`GUIDE.md` has a section on each. `EXTRAS.md` has more: text of an AI (`ubc-prose`, `ubc-sources`, `ubc-cite`), a join code, steps.
+`GUIDE.md` has a section on each. `EXTRAS.md`: chat (`ubc-chat`, `ubc-turn`), AI text (`ubc-prose`, `ubc-sources`, `ubc-cite`), a join code, steps.
 
 Phone:
 ```html

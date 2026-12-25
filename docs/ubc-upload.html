@@ -16,6 +16,8 @@
 <ul>
 <li><a href="index.html">Start</a></li>
 <li><a href="app.html">A whole app</a></li>
+<li><a href="chat.html">Conversations</a></li>
+<li><a href="safe-text.html">Safe text</a></li>
 <li><a href="join.html">Join code</a></li>
 <li><a href="steps.html">Steps</a></li>
 <li><a href="look.html">The look</a></li>
@@ -36,9 +38,11 @@
 <li><a href="ubc-message.html">ubc-message</a></li>
 <li><a href="ubc-choice.html">ubc-choice</a></li>
 <li><a href="ubc-writing.html">ubc-writing</a></li>
+<li><a href="ubc-chat.html">ubc-chat</a></li>
 <li><a href="ubc-cite.html">ubc-cite</a></li>
 <li><a href="ubc-prose.html">ubc-prose</a></li>
 <li><a href="ubc-sources.html">ubc-sources</a></li>
+<li><a href="ubc-turn.html">ubc-turn</a></li>
 <li><a href="ubc-upload.html">ubc-upload</a></li>
 </ul>
 </div>
@@ -275,6 +279,7 @@
 </ul>
 <p>The element sends the files itself. So a <code>submit</code> listener of your own hears nothing in this kind of form. Listen for <code>ubc-uploaded</code>, and call <code>preventDefault()</code> on it to stay on the page.</p>
 <p>The other fields of this form go with each file, and also the name and value of the button.</p>
+<p>A button with <code>formnovalidate</code> posts this form as usual, and its files have no <code>upload-id</code>. So a file whose answer was lost can come twice.</p>
 
 <h2 id="stored">The files that the server has</h2>
 <p>Write them in a <code>&lt;ul&gt;</code> after the label, each time that you make the page.</p>
@@ -287,6 +292,7 @@
 <li>The button has the name <code>remove</code>, and the same id as its value. Write <code>formnovalidate</code> on it.</li>
 <li>A file with no button cannot be removed. So the element also shows what a person handed in.</li>
 <li>A script can change this list at any time. A file in the list is stored.</li>
+<li>If a script draws the input again, it must do so in one step. When the page has no input for a moment, the chosen files are gone.</li>
 </ul>
 <section class="example">
 <h3>After the files are handed in</h3>
@@ -380,10 +386,16 @@
 <li>A button with <code>formnovalidate</code>, such as <em>Save draft</em>, posts the form at once. The post has the ids of the stored files. The chosen files stay behind, and nothing tells the person. So say it near the button, or use <code>at-once</code>.</li>
 <li>In a dialog, write <code>formmethod="dialog"</code> or <code>formnovalidate</code> on <em>Cancel</em>. Else it sends the files.</li>
 <li>With more than one <code>ubc-upload</code> in a form, write <code>to</code> on each. The form goes once, when all of them are ready.</li>
+<li>If your script takes one of them away while files are sent, the form does not go. The person presses the button again.</li>
 <li><code>ubc-uploaded</code> comes before the form goes. <code>preventDefault()</code> holds the form.</li>
 <li>Hidden fields go with each file, so a security token arrives. The words that the person wrote do not go with the files.</li>
+<li>If a script submits the form, use <code>requestSubmit()</code>. <code>form.submit()</code> tells nobody, so the chosen files stay behind.</li>
+<li>A disabled input or fieldset sends no file, and posts no <code>upload-id</code>.</li>
 <li>Write <code>formaction</code> on each <em>Remove</em> button, with the same address as <code>to</code>.</li>
 </ul>
+<h3 id="script">When your script posts the form</h3>
+<p>Listen for <code>submit</code>, call <code>preventDefault()</code>, and send <code>new FormData(form)</code>. It has each <code>upload-id</code>, and no file.</p>
+<p>If the page stays for the next answer, call <code>form.reset()</code> after your server has the first one. That takes away the files that went with it. Without it, the next post has their ids too.</p>
 <h3 id="back">After Back</h3>
 <p>A person can send the form, and then go back. The page then shows only the files in your list. A file that the person stored from there before is not in it, when your list does not have it.</p>
 <p>So a second post can have fewer <code>upload-id</code> than the first one. <strong>Never read that as a wish to remove files.</strong> Only a post with <code>remove</code> removes a file.</p>
@@ -479,7 +491,7 @@ document.querySelector('ubc-upload').words = {
 <li><code>ready</code>, <code>sending</code>, <code>stored</code> and <code>notStored</code> say where a file is.</li>
 <li><code>none</code> and <code>nothing</code> say that there is no file yet. In <code>sheets</code> it is <code>drop</code>, or <code>photos</code> on a phone.</li>
 <li><code>missing</code> asks for a file before the form can go. <code>full</code> says that there is no room for another.</li>
-<li><code>tooLarge</code>, <code>wrongKind</code>, <code>empty</code>, <code>folder</code> and <code>tooMany</code> say why a file is refused. <code>missed</code> is for a file that was dropped between two places.</li>
+<li><code>tooLarge</code>, <code>wrongKind</code>, <code>empty</code>, <code>folder</code>, <code>changed</code> and <code>tooMany</code> say why a file is refused. <code>missed</code> is for a file that was dropped between two places.</li>
 <li><code>lost</code> and <code>server</code> say that sending failed. <code>large</code> is for the answer 413.</li>
 <li><code>notRemoved</code> is for a stored file that the server did not remove.</li>
 <li><code>mayStay</code> is for a file that may be on the server, when the server does not answer a <em>Remove</em>. It asks the person to press again.</li>
@@ -915,6 +927,7 @@ server.listen(process.env.PORT ?? 3000, () =&gt; console.log(`http://localhost:$
 <ul>
 <li><strong>Too large, empty, or the wrong kind.</strong> The page says so beside the file at once, and does not send it.</li>
 <li><strong>The connection breaks.</strong> The file stays in the page, with <em>Try again</em>. When the browser is online again, the page tries once by itself.</li>
+<li><strong>The file changes</strong> on the disk after a person chose it. The page asks the person to choose it again. In Firefox, a longer file comes in a post without its end. Never store a file from such a post.</li>
 <li><strong>The answer gets lost.</strong> The next try has the same <code>upload-id</code>, so there is one copy.</li>
 <li><strong>One file fails.</strong> The files that are stored stay stored, and do not go again. The page does not go to <code>next</code>, and a larger form does not go.</li>
 <li><strong>The person leaves</strong> while a file is on its way. The browser asks first.</li>
@@ -995,14 +1008,6 @@ server.listen(process.env.PORT ?? 3000, () =&gt; console.log(`http://localhost:$
 </tbody>
 </table></ubc-table>
 
-<h3 id="shared-values">Shared values that it uses</h3>
-<p>Each one also changes other parts of the page.</p>
-<ubc-table><table aria-labelledby="shared-values">
-<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
-<tbody>
-<tr><th scope="row"><code>--ubc-control-height</code></th><td>The least height of a button and of an input. Keep it at 44 px or more.</td><td><code>3rem</code></td></tr>
-</tbody>
-</table></ubc-table>
 
 <h3 id="base-values">Base values that it uses</h3>
 <p>Each one changes the whole page. <a href="look.html#base">The look</a> tells what they set.</p>

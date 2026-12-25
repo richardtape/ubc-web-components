@@ -72,7 +72,7 @@ export function startReply(res: ReplyResponse, o: { ids?: { sent: string; reply:
     // x-accel-buffering: without it, nginx keeps the words until the reply is complete.
     res.writeHead(200, { 'content-type': 'application/x-ndjson', 'cache-control': 'no-store, no-transform', 'x-accel-buffering': 'no' })
     // The first write also sends the headers, so there is always one.
-    const first = [...(o.ids ? [{ ids: o.ids }] : []), ...(o.lang ? [{ lang: o.lang }] : [])]
+    const first = [...(o.ids ? [{ ids: { sent: String(o.ids.sent), reply: String(o.ids.reply) } }] : []), ...(o.lang ? [{ lang: o.lang }] : [])]
     res.write((first.length ? first : [{}]).map(line).join(''))
     // After the first write, because writeHead throws if the app already started an answer of its own.
     timer = setInterval(() => send({}), beat)
