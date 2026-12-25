@@ -29,7 +29,7 @@ function fieldsOf(html: string): Field[] {
   })
 }
 
-type Options = { questions?: object[]; endsAt?: number | string; now?: () => number }
+type Options = { questions?: object[]; endsAt?: number | string | Date; now?: () => number; timeZone?: string }
 async function start(options: Options = {}) {
   const quiz = makeQuiz(options)
   const route: Route = ({ request, response, person }) => quiz.answer(request, response, person)
@@ -203,7 +203,7 @@ test('in an exam nobody sees a result before its end, and nobody sends after it'
     await server.send(await server.answers('ada', { Runoff: '3', Precipitation: '4', 'Your number': '77.7' }))
     // Bo wrote something and forgot a part. Cy only opened the page.
     expect((await server.send(await server.answers('bo', { Unit: '', 'Your number': '55.5' }), 'bo')).status).toBe(422)
-    const [late, cy] = [await server.answers('bo'), await server.answers('cy')]
+    const [late, cy] = [await server.answers('bo', { 'Your number': '66.6' }), await server.answers('cy')]
     time = ends - 1
     const html = await server.page()
     expect(html).toContain('We have your answers')
@@ -217,7 +217,9 @@ test('in an exam nobody sees a result before its end, and nobody sends after it'
     for (const [person, fields] of [['bo', late], ['cy', cy]] as const) {
       const answer = await server.send(fields, person)
       expect(answer.status, person).toBe(409)
-      expect(answer.html).toContain('The exam is closed.')
+      expect(answer.html).toContain('The exam is closed. Your answers came too late, and they were not sent. This page shows what you wrote.')
+      expect(answer.html, 'the words of this post').toContain(person === 'bo' ? 'value="66.6"' : 'value="3.2"')
+      expect(answer.html.match(/ selected/g)).toHaveLength(11)
       for (const page of [answer.html, await server.page(person)]) {
         expect(page).toContain('You did not send your answers')
         expect(page).not.toMatch(/<form|data-mark="|<fieldset>/)
@@ -225,8 +227,21 @@ test('in an exam nobody sees a result before its end, and nobody sends after it'
       }
     }
     expect(await server.page('bo'), 'what Bo wrote is there, and the late post changed nothing').toContain('value="55.5"')
-    expect((await server.send(late, 'new')).html, 'a person who comes after the end').toContain('The exam is closed.')
+    const stranger = await server.send(late, 'new')
+    expect(stranger.html, 'the page of another person: nothing of it shows').toContain('The exam is closed. Your answers came too late, and they were not sent.')
+    expect(stranger.html).not.toMatch(/what you wrote|66\.6/)
+    expect((await server.send(await server.answers())).html, 'Ada sent in time').toContain('The exam is closed. You sent your answers before.')
   } finally { await server.close() }
+})
+
+test('an open exam says that it is one, and when it ends, on the clock of the class', async () => {
+  const endsAt = '2027-04-12T22:00:00Z', now = () => Date.parse('2027-04-12T20:00:00Z')
+  for (const [timeZone, words] of [[undefined, 'Monday, April 12 at 3:00 pm, Vancouver time'], ['America/St_Johns', 'Monday, April 12 at 7:30 pm, St Johns time'], ['Asia/Tokyo', 'Tuesday, April 13 at 7:00 am, Tokyo time']] as const) {
+    const server = await start({ endsAt, now, ...(timeZone && { timeZone }) })
+    try { expect(await server.page()).toContain(`<p>This is an exam. It ends on <time datetime="2027-04-12T22:00:00.000Z">${words}</time>. Send your answers before that.</p>`) } finally { await server.close() }
+  }
+  const practice = await start()
+  try { expect(await practice.page()).not.toContain('exam') } finally { await practice.close() }
 })
 
 test('a post that starts before the end and arrives after it is late', async () => {
@@ -245,8 +260,8 @@ test('a post that starts before the end and arrives after it is late', async () 
 })
 
 test('an end that is not a full time stops the server at its start', () => {
-  for (const endsAt of ['', 'soon', '2027-04-12', '2027-04-12T15:00', Number.NaN]) expect(() => makeQuiz({ endsAt }), String(endsAt)).toThrow('needs a full time with its zone')
-  expect(() => makeQuiz({ endsAt: '2027-04-12T15:00:00-07:00' })).not.toThrow()
+  for (const endsAt of ['', 'soon', '2027-04-12', '2027-04-12T15:00', '2027-02-30T15:00Z', '2027-04-12T25:00Z', null, true, {}, Number.NaN, Infinity]) expect(() => makeQuiz({ endsAt }), String(endsAt)).toThrow('needs a full time with its zone')
+  for (const endsAt of ['2027-04-12T15:00:00-07:00', '2028-02-29T23:59Z', '2027-04-12T15:00:00.000Z', new Date(0)]) expect(() => makeQuiz({ endsAt }), String(endsAt)).not.toThrow()
 })
 
 /** Sends these values to a quiz of one question, in the order of its fields, and gives what the server says. */
@@ -273,6 +288,66 @@ test('a blank for words takes each right answer, and no care for capitals and sp
   expect(html, 'it shows the first right answer').toContain('<small data-answer="sommes allés">The answer is sommes allés.</small>')
 })
 
+test('typed words: the kind of apostrophe and more spaces do not count, and a raised digit does', async () => {
+  const is = async (right: string, typed: string) => (await tryOne({ kind: 'blank', text: ['', ''], blanks: [{ right }] }, [typed])).marks[0] === 'right'
+  for (const typed of ["l'eau", 'l‘eau', 'L’EAU', 'l`eau', 'l\u02bceau']) expect(await is('l’eau', typed), typed).toBe(true)
+  expect(await is("l'eau", 'l’eau')).toBe(true)
+  expect(await is('leau', 'l’eau')).toBe(false)
+  for (const typed of ['sommes  allés', 'sommes\u00a0allés', '\tsommes   allés ']) expect(await is('sommes allés', typed), typed).toBe(true)
+  expect(await is('sommes allés', 'sommesallés')).toBe(false)
+  for (const [right, typed] of [['10²', '102'], ['H₂O', 'H2O'], ['½', '1/2']] as const) expect(await is(right, typed), `${typed} for ${right}`).toBe(false)
+  expect(await is('10²', '10²')).toBe(true)
+})
+
+test('typed units: the ways to write one power or one dot are the same', async () => {
+  const is = async (right: string, typed: string) => (await tryOne({ kind: 'number', units: 'typed', right: [[1, right]] }, ['1', typed])).marks[1] === 'right'
+  for (const [right, ...all] of [['m²', 'm2', 'm^2', 'm ^ 2'], ['m s⁻¹', 'm s-1', 'm s^-1', 'm s−1', 'm  s⁻¹'], ['N·m', 'N⋅m', 'N • m', 'N*m', 'N · m'], ['m/s²', 'm/s^2', 'm / s2'], ['Ω', '\u2126'], ['µm', 'μm']] as const)
+    for (const typed of all) expect(await is(right, typed), `${typed} for ${right}`).toBe(true)
+  for (const [right, typed] of [['mW', 'MW'], ['m²', 'm3'], ['m s⁻¹', 'm s1'], ['m s⁻¹', 'ms-1'], ['N·m', 'Nm']] as const) expect(await is(right, typed), `${typed} for ${right}`).toBe(false)
+})
+
+test('a number at the edge of near is right, and one past it is not', async () => {
+  const is = async (question: object, typed: string) => (await tryOne({ kind: 'number', ...question }, [typed])).marks[0] === 'right'
+  for (const [typed, isRight] of [['3.232', true], ['3.168', true], ['3.23201', false], ['3.16799', false]] as const) expect(await is({ right: 3.2, near: 0.01 }, typed), typed).toBe(isRight)
+  for (const [typed, isRight] of [['-3.232', true], ['-3.23201', false], ['3.2', false]] as const) expect(await is({ right: -3.2, near: 0.01 }, typed), typed).toBe(isRight)
+  for (const [typed, isRight] of [['4.0097e-19', true], ['4.0098e-19', false]] as const) expect(await is({ right: '3.97e-19', near: 0.01 }, typed), typed).toBe(isRight)
+  for (const [typed, isRight] of [['3.2', true], ['3.2000001', false]] as const) expect(await is({ right: 3.2 }, typed), typed).toBe(isRight)
+  for (const [typed, isRight] of [['0', true], ['0.0000001', false]] as const) expect(await is({ right: 0, near: 0.01 }, typed), typed).toBe(isRight)
+})
+
+test('each true pair of a number and its unit is right', withServer(async (server) => {
+  const cases = [
+    ['3.2', 'km', 'right', 'right'], ['3200', 'm', 'right', 'right'], ['320000', 'cm', 'right', 'right'], ['3.2 x 10^5', 'cm', 'right', 'right'],
+    ['3.2', 'm', 'right', 'wrong', 'km'], ['3200', 'km', 'right', 'wrong', 'm'], // the number is right, so its own unit is the answer
+    ['5', 'm', 'wrong', 'right', '3200'], ['5', 'cm', 'wrong', 'right', '320000'], // no number is right, so the unit says which one it should be
+  ]
+  for (const [i, [number, unit, first, second, answer]] of cases.entries()) {
+    const person = `p${i}`
+    await server.send(await server.answers(person, { 'Your number': number!, Unit: unit! }), person)
+    const html = (await server.page(person)).split('id="path"')[1]!
+    expect([...html.matchAll(/<small data-mark="(\w+)"/g)].map(([, mark]) => mark), `${number} ${unit}`).toEqual([first, second])
+    expect(/data-answer="([^"]*)"/.exec(html)?.[1], `${number} ${unit}`).toBe(answer)
+  }
+}))
+
+test('a right answer that nobody can give stops the server at its start, with the question and the value', () => {
+  const number = (more: object) => ({ id: 'path', kind: 'number', ask: 'Which?', ...more })
+  const blank = (more: object) => ({ id: 'path', kind: 'blank', ask: 'Which?', text: ['', ''], blanks: [more] })
+  for (const [question, value] of [
+    [number({ right: '12,500' }), '"12,500"'], [number({ right: '3 × 10⁸ m' }), '"3 × 10⁸ m"'], [number({}), 'undefined'], [number({ right: [3, 'five'] }), '"five"'],
+    [number({ right: [] }), 'no right answer'], [number({ right: 3, near: '1%' }), '"1%"'], [number({ right: 3, near: -1 }), '-1'],
+    [number({ units: ['m', 'km'], right: [[3, 'miles']] }), '"miles"'], [number({ units: ['m', 'km'], right: [['3,200', 'm']] }), '"3,200"'],
+    [number({ units: ['m', 'km'], right: 3 }), '3'], [number({ units: 'typed', right: [[3, ' ']] }), '" "'], [number({ units: 'typed', right: [3, 'J'] }), '3'],
+    [blank({ from: ['less', 'more'], right: 'les' }), '"les"'], [blank({ right: '' }), '""'], [blank({ right: [null] }), 'null'], [blank({ right: [2, 'two'] }), '"two"'],
+  ] as const) {
+    let said = ''
+    try { makeQuiz({ questions: [question] }) } catch (error) { said = (error as Error).message }
+    expect(said, JSON.stringify(question)).toContain('The question "path"')
+    expect(said).toContain(value)
+  }
+  expect(() => makeQuiz()).not.toThrow()
+})
+
 test('a blank can be a number', async () => {
   const burn = { kind: 'blank', text: ['', ' H₂ + ', ' O₂'], blanks: [{ right: 2 }, { right: 1.5, near: 0.01 }] }
   expect((await tryOne(burn, ['2,0', '15e-1'])).marks).toEqual(['right', 'right'])
@@ -289,9 +364,9 @@ test('the unit of a number is given, chosen or typed', async () => {
   expect(given.marks).toEqual(['wrong'])
   expect(given.html).toContain('The answer is 19.6\u00a0m/s.')
   expect((await tryOne({ kind: 'number', right: 19.6, near: 0.03, unit: 'm/s' }, ['20'])).marks).toEqual(['right'])
-  expect((await tryOne({ kind: 'number', right: 3.2, units: ['m', 'km'], unit: 'km' }, ['3.2', 'm'])).marks).toEqual(['right', 'wrong'])
+  expect((await tryOne({ kind: 'number', right: [[3.2, 'km']], units: ['m', 'km'] }, ['3.2', 'm'])).marks).toEqual(['right', 'wrong'])
 
-  const photon = { kind: 'number', right: '3.97\u00a0×\u00a010⁻¹⁹', near: 0.01, typedUnit: ['J', 'joules'] }
+  const photon = { kind: 'number', right: [['3.97\u00a0×\u00a010⁻¹⁹', 'J'], ['3.97\u00a0×\u00a010⁻¹⁹', 'joules']], near: 0.01, units: 'typed' }
   expect((await tryOne(photon, ['3.97 × 10⁻¹⁹', ' J '])).marks).toEqual(['right', 'right'])
   expect((await tryOne(photon, ['3.97e-19', 'joules'])).marks).toEqual(['right', 'right'])
   expect((await tryOne(photon, ['3.97e-19', 'j'])).marks, 'in a unit a capital counts: mW is not MW').toEqual(['right', 'wrong'])
@@ -369,9 +444,11 @@ async function run(args: string[], env: Record<string, string> = {}) {
 const rightOf = ({ words }: Field) => right[words]!
 
 test('no request stops the server, also when the marking of an answer fails', async () => {
-  // The right answer of this blank is missing, as after a mistake in a database. The page can ask it, and only the marking fails.
+  // The right answer goes after the start, as after a mistake in a database. The page can ask it, and only the marking fails.
   const code = `import { serve } from './examples/question/server.js'
-    serve({ questions: [{ id: 'q', kind: 'blank', ask: 'Which?', text: ['It is ', '.'], blanks: [{ right: [null] }] }] })`
+    const right = ['ice']
+    serve({ questions: [{ id: 'q', kind: 'blank', ask: 'Which?', text: ['It is ', '.'], blanks: [{ right }] }] })
+    right[0] = null`
   const { url, server, log, get, send } = await run(['--input-type=module', '-e', code])
   try {
     expect((await send('ada', () => 'ice')).status).toBe(303)
@@ -394,6 +471,25 @@ test('no request stops the server, also when the marking of an answer fails', as
     expect(await page.text()).toContain('<form')
     expect(server.exitCode).toBe(null)
     expect(log.said, 'the log says what failed, and where').toMatch(/TypeError[\s\S]*server\.js/)
+    expect(log.said, 'a person who closes the page is no fault').not.toMatch(/ECONNRESET|aborted/)
+  } finally { server.kill() }
+})
+
+test('a sign-in that fails stops nothing, and is in the log, also with the code of a broken line', async () => {
+  const code = `import { serve } from './examples/question/server.js'
+    serve({ async signIn(request) {
+      const person = /person=(\\w+)/.exec(request.headers.cookie)[1]
+      if (person === 'ada') throw Object.assign(new Error('The database is gone'), { code: 'ECONNRESET' })
+      return person
+    } })`
+  const { server, log, get } = await run(['--input-type=module', '-e', code])
+  try {
+    const page = await get('ada')
+    expect(page.status).toBe(500)
+    expect(await page.text()).toContain('We could not do this. Try again.')
+    expect((await get('bo')).status).toBe(200)
+    expect(server.exitCode).toBe(null)
+    expect(log.said).toContain('The database is gone')
   } finally { server.kill() }
 })
 
