@@ -49,6 +49,10 @@ export function notThere(section: string, element: ElementDoc, others: readonly 
 
 /** The most characters of one section of EXTRAS.md. An agent reads one section, with SKILL.md. */
 const most = 1000
+/** An extra that needs more, and why. */
+const mostOf: Record<string, number> = {
+  'ubc-upload': 1300, // its server must be safe, also when an agent reads only this
+}
 const write = 'Write it in pages/EXTRAS.md, then run `npm run docs`.'
 
 /** The sections at the end of EXTRAS.md that are no element: HTML that theme.css gives a look. Add the heading of a new one here. */
@@ -86,7 +90,8 @@ export function faultsOfExtras(text: string, elements: readonly ElementDoc[], ex
       faults.push(`EXTRAS.md has no section "## ${tag}": what it is for, "Do not use it" for what, the smallest example, its settings, data and events. ${write}`)
       continue
     }
-    if (section.length > most) faults.push(`EXTRAS.md, ${tag}: the section has ${section.length} characters, and ${most} is the most. Move words to pages/${tag}.html.`)
+    const limit = mostOf[tag] ?? most
+    if (section.length > limit) faults.push(`EXTRAS.md, ${tag}: the section has ${section.length} characters, and ${limit} is the most. Move words to pages/${tag}.html.`)
     if (!section.includes('```')) faults.push(`EXTRAS.md, ${tag}: there is no example. Put <!-- part <file of examples/> | <first text> | <last text> --> in pages/EXTRAS.md.`)
     if (!/\bDo not use it\b/.test(section)) faults.push(`EXTRAS.md, ${tag}: nothing says when not to use it. Write a sentence that starts "Do not use it".`)
     const missing = notNamed(section, element).filter((name) => name !== 'ubc-refit') // the stage listens for it, and an app does not

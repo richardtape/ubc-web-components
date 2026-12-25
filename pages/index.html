@@ -31,6 +31,9 @@
 <h2 id="extras">Elements that few pages need</h2>
 <p>An extra is an element with a script of its own. Write its tag, and <code>ubc.js</code> loads that script. The guide for AI agents, <code>EXTRAS.md</code>, lists the extras of this version.</p>
 <ul>
+<li><a href="ubc-upload.html">ubc-upload</a>: people hand in files, also over a bad connection.</li>
+</ul>
+<ul>
 <li>Serve the whole folder, because each script is in it.</li>
 <li>Set its data and add listeners at any time. The element keeps them until its script is there.</li>
 <li>Before you call a method, write <code>await customElements.whenDefined('…')</code>, with the tag. If the script does not load, that line waits for ever.</li>

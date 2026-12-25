@@ -5,7 +5,7 @@ What not each page needs. Read this after `SKILL.md`. There are two kinds:
 - **Extras:** elements with a script of their own, so other pages do not load it.
 - **Patterns**, at the end: only HTML, and `theme.css` gives it the look.
 
-This version has `ubc-chat`, `ubc-cite`, `ubc-prose`, `ubc-sources`, `ubc-turn`.
+This version has `ubc-chat`, `ubc-cite`, `ubc-prose`, `ubc-sources`, `ubc-turn`, `ubc-upload`.
 
 When nothing here is right for your need, use ordinary HTML. `theme.css` gives it the look.
 
@@ -18,6 +18,30 @@ To use an extra, write its tag in the page. Write nothing more:
 - Before you call a method, write `await customElements.whenDefined(tag)`. If the script does not load, that line waits for ever. So do nothing after it that the page needs without the element.
 - `ubc.js` does not find a tag in the shadow root of an element that you made. Then your page loads that script itself.
 - After an update of the package, a browser can still have the old `ubc.js`. Then only the words inside a new extra show, until the person loads the page again.
+
+## ubc-upload
+Takes files. Do not use it for files that stay in the browser.
+
+```html
+<form method="post" action="/files" enctype="multipart/form-data">
+<ubc-upload max-files="5" max-mb="9" next="stored.html">
+<label>Your files <small>PDF, photos or CSV. Up to 5 files, each at most 9 MB.</small>
+<input type="file" name="file" accept=".pdf,.csv,image/*" multiple></label>
+</ubc-upload>
+<button>Send files</button>
+</form>
+```
+
+- Server: first read "What your server must do" in the docs. Person: from the sign-in. Refuse posts from other sites. Check time and number.
+- The server checks kind and size itself, and never uses the file's name as a path.
+- 201: stored. 204: removed. Else 4xx, `{ "error": "words" }`. Same upload-id from the same person: 201, no copy. Look up ids only in that person's files.
+- Give files only to their person and staff, as attachments, nosniff.
+- Stored: `<ul>` of `<li>`, data-file="upload-id", button named "remove".
+- `max-files`: stored ones count. `max-mb`: each. `next`: next page.
+- `layout`: "list", "sheets", "line", or "places" with a `<div>` per input.
+- `to`: files of a larger form. `at-once`: sends when chosen. `clean-photos`: no hidden details.
+- `files`: chosen, not stored. `words`: your own.
+- `ubc-files` `{ files }`, `ubc-uploaded` `{ stored }`.
 
 ## ubc-prose
 Shows Markdown from an AI or a person, safely. Do not use it for your own text: write HTML. Always put `ubc-sources` after it.

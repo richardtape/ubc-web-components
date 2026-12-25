@@ -148,6 +148,9 @@ Layer 3: one element
   --ubc-choice-gap | 0.625rem | The space between two choices. In layout="tiles" the space is 0.8 of it. In layout="sheet" the fallback is 0px.
   --ubc-choice-weight | 600 | The weight of the words of a choice.
   --ubc-choice-chosen-weight | var(--ubc-choice-weight, 600) | The weight of the words of the chosen choice.
+  --ubc-upload-width | 46rem | The widest that ubc-upload becomes. layout="sheets" takes all the width.
+  --ubc-upload-line | var(--ubc-color-line) | The thin lines above and below each file.
+  --ubc-upload-name-weight | 650 | The weight of the name of a file.
 
 An element sets these values for the elements inside it. Read them, and do not set them.
   --ubc-stage-size | var(--ubc-text-m) | Read only. The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies.
@@ -1153,6 +1156,99 @@ An element sets these values for the elements inside it. Read them, and do not s
     ubc-choice[kind="rating"] label > input:checked::before { content: "" !important; background: HighlightText }
   }
 
+  /* ubc-upload: the input, the list of the app and its Remove buttons, before the script comes and without it. The name of a
+     file is only words in its line, so the line has the weight of the name. */
+  ubc-upload { display: block; container: ubc-upload / inline-size; contain-intrinsic-inline-size: 30rem; min-inline-size: 0; max-inline-size: var(--ubc-upload-width, 46rem); margin-block-end: var(--ubc-space-4) }
+  ubc-upload[layout="sheets"] { max-inline-size: none }
+  :is(ubc-choice, ubc-writing) + ubc-upload { margin-block-start: var(--ubc-space-5) }
+  ubc-upload label > small { display: block; color: var(--ubc-color-muted); font-size: var(--ubc-text-s); font-weight: 400 }
+  ubc-upload input[type="file"] { margin-block: 0.75rem 0 }
+  ubc-upload ul { margin: var(--ubc-space-3) 0 0; padding: 0; border-block-start: 1px solid var(--ubc-upload-line, var(--ubc-color-line)); list-style: none }
+  ubc-upload ul:not(:has(li)) { display: none }
+  ubc-upload > ul:first-child { margin-block-start: 0 }
+  ubc-upload li {
+    display: flex;
+    max-inline-size: none;
+    margin: 0;
+    align-items: center;
+    column-gap: var(--ubc-space-3);
+    min-block-size: calc(1.25rem + 2lh + 1px); /* the script shows the state below the name */
+    max-inline-size: none; /* it is no list of long text */
+    margin: 0;
+    padding-block: 0.625rem;
+    border-block-end: 1px solid var(--ubc-upload-line, var(--ubc-color-line));
+    font-weight: var(--ubc-upload-name-weight, 650);
+  }
+  ubc-upload li > small { flex: none; max-inline-size: 40%; color: var(--ubc-color-muted); font-size: var(--ubc-text-s); font-weight: 400 }
+  ubc-upload li > button {
+    flex: none;
+    min-block-size: 2.75rem;
+    margin-inline-start: auto;
+    padding: 0.25rem 0.5rem;
+    border: 0;
+    background: none;
+    color: var(--ubc-color-action);
+    font-weight: 650;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  ubc-upload li > button:hover { text-decoration-thickness: 2px }
+  /* With no file yet, the script says so in a line below its button. This keeps the room of that line. */
+  ubc-upload:not(:defined, :has(li), :has(> div)) { padding-block-end: calc(0.75rem + 1.5 * var(--ubc-text-m)) }
+  /* The room of the box in the other layouts, for the usual few files. With no script there is no box. */
+  @media (scripting: enabled) {
+    ubc-upload:is([layout="sheets"], [layout="line"]):not(:defined, :has(li), :has(> div)) { padding-block-end: 1rem }
+    ubc-upload[layout="line"]:not(:defined, :has(> div)):has(li) > ul { padding-block-end: 2.6875rem }
+    ubc-upload[layout="sheets"]:not(:defined, :has(li), :has(> div)) > label { padding-block-end: 18.5rem }
+    ubc-upload[layout="sheets"]:not(:defined, :has(> div)):has(li) > ul { min-block-size: 16.90625rem }
+    @container ubc-upload (width < 30rem) {
+      ubc-upload[layout="sheets"]:not(:defined, :has(li), :has(> div)) > label { padding-block-end: 11rem }
+      ubc-upload[layout="sheets"]:not(:defined, :has(> div)):has(li) > ul { min-block-size: 0; padding-block-end: 1.4375rem }
+      ubc-upload[layout="sheets"]:not(:defined, :has(> div)) li { min-block-size: 6.28125rem }
+    }
+    @container ubc-upload (width < 24.5rem) {
+      ubc-upload[layout="line"]:not(:defined, :has(li), :has(> div)) > label { padding-block-end: 2.5rem }
+    }
+    ubc-upload[layout="sheets"][to]:not(:defined, :has(li), :has(> div)) > label { padding-block-end: 8rem }
+  }
+  /* A place for each file: a <div> with a label, an input and a list. Without an input it has a heading and a list. */
+  ubc-upload > div > :first-child { margin-block-start: 0 }
+  ubc-upload:not(:defined) > div:has(input, ul) { padding-block: 1.125rem; border-block-start: 2px solid var(--ubc-color-text) }
+  ubc-upload:not(:defined) > div:has(input, ul):last-child { border-block-end: 2px solid var(--ubc-color-text) }
+  @container ubc-upload (width < 30rem) {
+    /* The size goes below the name, so a long name has more room. */
+    ubc-upload li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center }
+    ubc-upload li > small { grid-column: 1; max-inline-size: none }
+    ubc-upload li > button { grid-area: 1 / 2 / span 2 }
+  }
+  @container ubc-upload (width >= 40rem) {
+    ubc-upload:not(:defined) > div:has(input, ul) { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); column-gap: 2rem }
+    ubc-upload:not(:defined) > div:has(input, ul) > label { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; grid-template-rows: auto 1fr }
+    ubc-upload:not(:defined) > div:has(input, ul) > label > small { grid-column: 1 }
+    ubc-upload:not(:defined) > div:has(input, ul) > label > input { grid-area: 1 / 2 / span 2; margin-block-start: 0 }
+    ubc-upload:not(:defined) > div:has(input, ul) > ul { grid-column: 2 }
+  }
+  /* A place for one file that has one: the script shows no button there. If the script never comes, the input is back after Remove. */
+  @media (scripting: enabled) {
+    ubc-upload:is([layout="places"], :has(> div + div)):not(:defined) > div:has(li):has(input:not([multiple], [required])) {
+      input { display: none }
+      > ul { margin-block-start: 0.5rem }
+    }
+    @container ubc-upload (width >= 40rem) {
+      ubc-upload:is([layout="places"], :has(> div + div)):not(:defined) > div:has(li):has(input:not([multiple], [required])) {
+        > label { grid-column: 1 }
+        > ul { grid-row: 1; margin-block-start: 0 }
+      }
+    }
+  }
+  /* The room of a place with the script: a line has less, and "Nothing yet." is above the button. */
+  ubc-upload:not(:defined) > div > ul { margin: 0; border: 0 }
+  ubc-upload:not(:defined) > div li { min-block-size: calc(2lh + 0.5rem); padding-block: 0 0.5rem; border: 0 }
+  ubc-upload:not(:defined) > div li + li { min-block-size: calc(2lh + 1rem + 1px); padding-block-start: 0.5rem; border-block-start: 1px solid var(--ubc-upload-line, var(--ubc-color-line)) }
+  ubc-upload:not(:defined) > div:has(input, ul):not(:has(li)) { padding-block-end: 3.125rem }
+  @container ubc-upload (width < 40rem) { ubc-upload:not(:defined) > div > label > input { margin-block-start: 0.5rem } }
+  @media (width < 30rem) { form:has(ubc-upload) > button { inline-size: 100%; min-block-size: 3.5rem } }
+
   /* <nav aria-label="Steps"><ol class="steps"> shows where a person is in something with more than one page. data-ubc-layout
      is line, side, sentence or place. Any other word gives line.
      A list is rows, one below the other: the figure, the name, and the note at the end. A layout changes the rows.
@@ -1620,8 +1716,8 @@ An element sets these values for the elements inside it. Read them, and do not s
      list has the parts that keep their own links and focus ring. A new element belongs in both. ubc-sources is
      only in the second: its box has a colour of its own, and when it is empty, a colour behind it would cover the next line. A mark
      stands in a line of a text, so it is only in the second too. */
-  [data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-writing, ubc-message, ubc-prose, ubc-chat, table, .table-scroll, :where(ol.steps:not(.steps-fold *), .steps-fold, dl.answers)) { border-radius: var(--ubc-radius); outline-color: var(--ubc-color-focus); background: var(--ubc-color-page); box-shadow: 0 0 0 0.5rem var(--ubc-color-page); color: var(--ubc-color-text) }
-  [data-ubc-band] :not(:where([data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-writing, ubc-message, ubc-prose, ubc-sources, ubc-cite, ubc-chat, ubc-turn, table, .table-scroll, ol.steps, .steps-fold, dl.answers, dialog, [data-ubc-brand]) *)) {
+  [data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-writing, ubc-message, ubc-upload, ubc-prose, ubc-chat, table, .table-scroll, :where(ol.steps:not(.steps-fold *), .steps-fold, dl.answers)) { border-radius: var(--ubc-radius); outline-color: var(--ubc-color-focus); background: var(--ubc-color-page); box-shadow: 0 0 0 0.5rem var(--ubc-color-page); color: var(--ubc-color-text) }
+  [data-ubc-band] :not(:where([data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-writing, ubc-message, ubc-upload, ubc-prose, ubc-sources, ubc-cite, ubc-chat, ubc-turn, table, .table-scroll, ol.steps, .steps-fold, dl.answers, dialog, [data-ubc-brand]) *)) {
     outline-color: var(--ubc-band-text, var(--ubc-color-text));
     &:is(a, .quiet) { border-color: currentColor; color: inherit }
   }

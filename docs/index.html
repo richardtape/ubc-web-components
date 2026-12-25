@@ -43,6 +43,7 @@
 <li><a href="ubc-prose.html">ubc-prose</a></li>
 <li><a href="ubc-sources.html">ubc-sources</a></li>
 <li><a href="ubc-turn.html">ubc-turn</a></li>
+<li><a href="ubc-upload.html">ubc-upload</a></li>
 </ul>
 </div>
 <article>
@@ -121,6 +122,7 @@ app.use('/ui', express.static(assetsDir))</code></pre>
 <div><dt><a href="ubc-prose.html">ubc-prose</a></dt><dd>Long text that an AI or a person wrote in Markdown, made safe to show.</dd></div>
 <div><dt><a href="ubc-sources.html">ubc-sources</a></dt><dd>What your app says about a text from an AI: its sources, what you checked, and that a long text was cut.</dd></div>
 <div><dt><a href="ubc-turn.html">ubc-turn</a></dt><dd>One message of a conversation, with the name of its writer.</dd></div>
+<div><dt><a href="ubc-upload.html">ubc-upload</a></dt><dd>Takes files from people, also from a phone with a bad connection.</dd></div>
 </dl>
 <p><a href="chat.html">Conversations</a> has every file of a chat with an AI. <a href="safe-text.html">Safe text</a> says how to show what an AI or a student wrote.</p>
 <h3 id="parts">Parts of a class app</h3>
@@ -135,6 +137,9 @@ app.use('/ui', express.static(assetsDir))</code></pre>
 
 <h2 id="extras">Elements that few pages need</h2>
 <p>An extra is an element with a script of its own. Write its tag, and <code>ubc.js</code> loads that script. The guide for AI agents, <code>EXTRAS.md</code>, lists the extras of this version.</p>
+<ul>
+<li><a href="ubc-upload.html">ubc-upload</a>: people hand in files, also over a bad connection.</li>
+</ul>
 <ul>
 <li>Serve the whole folder, because each script is in it.</li>
 <li>Set its data and add listeners at any time. The element keeps them until its script is there.</li>
