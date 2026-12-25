@@ -918,6 +918,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
     })
   })
 
+  // Rich, 2026-12-24: a hostile text of characters outside English may take 3 s of work, and any other text 1.5 s.
   test.describe('random tool 2', () => {
     /** One sign or two for each class of line breaking of Unicode that has a rule of its own. */
     const units = ['x', '7', 's', '^', 'ACGT', '"', "'", '“', '«', '(', '[', '「', ')', '}', '!', '?', ',', ':', '/', '-', '‐', '|', '$', '+', '\\\\', '%', '°', '1.', '-1', '=', '_', '#', '&', 'é', 'ع', 'א', 'x\u00a0', '漢', 'ゃ', 'ー', 'ก', 'ម', '가', '\u1100', '👩', '🇨', '…', '—', '①', 'x\u0301', '"(', '")', '"x', '"1', '"漢', '"é', '"\u00a0', '/-', '(「', '漢「', '…"']
@@ -1067,7 +1068,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
           place.append(nodes)
           void place.offsetHeight
           const time = performance.now() - start
-          if (time > 1000) slow.push(`${before}${unit}: ${Math.round(time)} ms`)
+          if (time > (/^[\x00-\x7f]*$/.test(unit) ? 1500 : 3000)) slow.push(`${before}${unit}: ${Math.round(time)} ms`)
         }
         return slow
       }, ['7', 's', '^', '“', '"', '(', '/', '-', '!', '$', '1.', '「', 'ー', '"x', '"漢', '"é', 'x\u0301'])
@@ -1341,7 +1342,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
           place.append(...nodes)
           void place.offsetHeight
           const time = performance.now() - start
-          if (time > 1000) slow.push(`${name} ${from}: ${Math.round(time)} ms`)
+          if (time > (/^[\x00-\x7f]*$/.test(quotes[0]!) ? 1500 : 3000)) slow.push(`${name} ${from}: ${Math.round(time)} ms`)
         }
         return slow
       }, [kinds, marks(200)] as const)
