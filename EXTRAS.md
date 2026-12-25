@@ -5,7 +5,7 @@ What not each page needs. Read this after `SKILL.md`. There are two kinds:
 - **Extras:** elements with a script of their own, so other pages do not load it.
 - **Patterns**, at the end: only HTML, and `theme.css` gives it the look.
 
-This version has `ubc-prose`, `ubc-sources`.
+This version has `ubc-cite`, `ubc-prose`, `ubc-sources`.
 
 When nothing here is right for your need, use ordinary HTML. `theme.css` gives it the look.
 
@@ -44,6 +44,18 @@ Shows what your app says about a text: its sources with what you checked, and th
 
 - It fills itself from the `ubc-prose` before it. When it stands elsewhere, `for` is the `id` of that `ubc-prose`.
 - On a server, `notesToHtml` gives what is inside. Give it the same text and options as `markdownToHtml`.
+
+## ubc-cite
+The number of a source in a text. A press opens a card with the source and what you checked. Do not use it by hand: `ubc-prose` and `markdownToHtml` write it for `[^week3]`.
+
+```html
+<ubc-prose links="/notes" heading="2"><p>The answer comes here. It needs JavaScript.</p></ubc-prose>
+<ubc-sources></ubc-sources>
+```
+
+- `source`: the id. `place`: which place in the source, from 1. The text sets both.
+- Send `sources` before the text. Until a source is there, its mark is a plain number.
+- On your server, `quoteIsIn(quote, sourceText)` says whether a quotation is in the source. Set `checked` only then.
 
 ## Join code
 A room joins from phones. Your server draws `joinCode(address, label)`, from `ubc-web-components`. In `<div class="join">`, put that `<svg>`, then `<div class="join-words">` with the address in `.join-address` and the code in `.join-code`.
