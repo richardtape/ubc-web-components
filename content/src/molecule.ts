@@ -7,8 +7,8 @@
 import { Molecule } from 'openchemlib'
 export { styles } from './molecule-styles.ts'
 import type { Drawing, Mistake, Renderer } from './draw.ts'
-import { formulaOf, noteOf, wordsOf, type Joined, type Place, type Shown } from './molecule-words.ts'
-import { calledOf, isAbove, own, readSmiles, type Smiles } from './smiles.ts'
+import { formulaOf, noteOf, wordsOf, type Joined, type Place, type Shown, type Sides } from './molecule-words.ts'
+import { calledOf, isAbove, isMetal, own, readSmiles, type Smiles } from './smiles.ts'
 
 /** What this renderer reads of the settings that `draw` gives. */
 type Options = Partial<Pick<Parameters<Renderer>[1], 'mark' | 'hydrogens' | 'stereo' | 'colors'>>
@@ -34,7 +34,8 @@ const depiction = {
 }
 
 export default function render(given: string, options: Options = {}): Drawing | Mistake {
-  const source = given.trim() // an indented line in the HTML
+  // An indented line in the HTML. And the library loses the plain hydrogen of HD, so that one gets its mass.
+  const source = given.trim().replace(/(^|\.)\[H\](-?\[[23]H\])(?=\.|$)/g, '$1[1H]$2').replace(/(^|\.)(\[[23]H\]-?)\[H\](?=\.|$)/g, '$1$2[1H]')
   const smiles = readSmiles(source)
   if ('mistake' in smiles) return smiles
   try { return draw(source, smiles, options) } catch (error) {
@@ -45,34 +46,17 @@ export default function render(given: string, options: Options = {}): Drawing | 
 
 function draw(source: string, smiles: Smiles, { mark = '', hydrogens = false, stereo = false, colors = false }: Options): Drawing {
   const { atoms } = smiles
-  const warnings: string[] = []
-  const molecule = parse(source)
-  const bonds = checkAtoms(smiles, molecule)
   const all = atoms.reduce((sum, each) => sum + each.hydrogens, atoms.length)
+  let layout = layOut(source, smiles)
+  const warnings: string[] = []
   if (hydrogens && all > mostDrawn) warnings.push(`has ${all} atoms with its hydrogens, and we draw at most ${mostDrawn}. So hydrogens does nothing.`)
-  const isFull = hydrogens && all <= mostDrawn
-  if (isFull) {
-    molecule.addImplicitHydrogens()
-    molecule.inventCoordinates({ keepHydrogens: true })
-  } else {
-    // The library writes a carbon with a charge as C+ with no hydrogens, which is a different ion. So it draws them as atoms.
-    const bare = atoms.flatMap(({ symbol, mass, charge, joins, hydrogens }, at) => (symbol === 'C' && !mass && charge && joins.length && hydrogens ? [at] : []))
-    for (const at of bare) molecule.addImplicitHydrogens(at)
-    // All places again, or a hydrogen can stand on the letter of its carbon.
-    if (bare.length) molecule.inventCoordinates({ keepHydrogens: true })
+  else if (hydrogens && all > atoms.length) {
+    const full = withAll(source, smiles, layout)
+    if (full) layout = full
+    else warnings.push('has hydrogens that we cannot all draw and keep the drawing right and clear. So hydrogens does nothing.')
   }
-  molecule.ensureHelperArrays(Molecule.cHelperCIP)
-
-  const raw = readSvg(molecule.toSVG(room, room, 'x', depiction))
-  if (raw.at.length !== molecule.getAllAtoms()) different()
-  const { labels, dots } = checkLetters(smiles, molecule, raw)
-  const joined = bonds.map((bond) => joinedOf(molecule, bond, raw.at, stereo))
-  const ownBonds = Array.from({ length: molecule.getAllBonds() }, (_, bond) => bond)
-  const hydrogenOf = (at: number) => ownBonds.filter((bond) => molecule.getBondAtom(0, bond) === at && molecule.getBondAtom(1, bond) >= atoms.length)
-  for (const at of atoms.keys()) checkTurn(smiles, molecule, at, raw.at, hydrogenOf(at), warnings)
-  for (const each of joined) checkSides(smiles, each, warnings)
-
-  const crowded = [...new Set(crowdedIn(molecule, raw.at, new Set(labels.map(({ atom }) => atom))).map((at) => (at < atoms.length ? at : molecule.getConnAtom(at, 0))))].sort((a, b) => a - b)
+  const { molecule, raw, labels, dots, joined, hydrogenOf, crowded } = layout
+  warnings.push(...layout.warnings)
   if (crowded.length) warnings.push(`has ${crowded.slice(0, 5).map((at) => calledOf(atoms, at)).join(', ')} on top of another part of the drawing. Look at it before you use it.`)
 
   const marked = markOf(mark, atoms.length, warnings)
@@ -83,14 +67,86 @@ function draw(source: string, smiles: Smiles, { mark = '', hydrogens = false, st
     dots: dots[at]!, letter: letters[at] ?? '', isMarked: marked.has(at),
     hydrogen: hydrogenOf(at).map((bond) => placeOf(molecule, bond)).find(Boolean) ?? '',
   }))
+  const lettered = stereo ? joined : joined.map((each) => ({ ...each, letter: '' }))
   const formula = formulaOf(smiles)
-  const note = noteOf(smiles, joined)
+  const note = noteOf(smiles, joined, dots)
   return {
-    html: svgOf(raw, labels, molecule, shown, joined, marked, colors, atoms.length),
-    words: wordsOf(smiles, shown, joined, ringsOf(molecule, atoms.length)),
+    html: svgOf(raw, labels, molecule, shown, lettered, marked, colors, atoms.length),
+    words: wordsOf(smiles, shown, lettered, ringsOf(molecule, atoms.length)),
     madeName: `Molecule, ${formula.replace(/<[^>]*>/g, '')}`,
     formula, atoms: atoms.length, ...(note && { note }), warnings,
   }
+}
+
+// ---- The places of the atoms
+
+type Layout = {
+  molecule: Molecule; raw: Raw; labels: Label[]; dots: number[]; joined: Joined[]; warnings: string[]
+  /** The bonds to the drawn hydrogens of an atom. */
+  hydrogenOf: (at: number) => number[]
+  /** Atoms on top of another part, and the number of pairs of bonds that cross. */
+  crowded: number[]; crossings: number
+}
+/** `again` finds a new place for each atom. `near` puts the hydrogens where there is room around the others. */
+const ways = ['again', 'near'] as const
+
+/** The drawing without all hydrogens. The library writes a carbon with a charge as C+ with no hydrogens, which is a different ion. So
+ * these hydrogens are atoms of the drawing. */
+function layOut(source: string, smiles: Smiles): Layout {
+  const bare = smiles.atoms.flatMap(({ symbol, mass, charge, joins, hydrogens }, at) => (symbol === 'C' && !mass && charge && joins.length && hydrogens ? [at] : []))
+  if (!bare.length) return tryOut(source, smiles, [], 'near')
+  return attempt(() => tryOut(source, smiles, bare, 'again')) ?? tryOut(source, smiles, bare, 'near')
+}
+
+/** The drawing with all hydrogens, when it is as right and as clear as the one without. */
+function withAll(source: string, smiles: Smiles, some: Layout): Layout | undefined {
+  const kindOf = ({ sides }: Joined) => (typeof sides === 'object' ? 'known' : sides)
+  for (const way of ways) {
+    const full = attempt(() => tryOut(source, smiles, [...smiles.atoms.keys()], way))
+    // A line to a hydrogen that crosses another bond looks like a ring.
+    if (full && full.joined.every((each, at) => kindOf(each) === kindOf(some.joined[at]!)) && full.crossings <= some.crossings && full.crowded.length <= some.crowded.length) return full
+  }
+  return undefined
+}
+
+function attempt<Made>(make: () => Made): Made | undefined {
+  try { return make() } catch (error) {
+    if (error instanceof Different) return undefined
+    throw error
+  }
+}
+
+function tryOut(source: string, smiles: Smiles, withHydrogens: number[], way: (typeof ways)[number]): Layout {
+  const { atoms } = smiles
+  const warnings: string[] = []
+  const molecule = parse(source)
+  const bonds = checkAtoms(smiles, molecule)
+  const isWedged = (at: number) => Array.from({ length: molecule.getAllConnAtoms(at) }, (_, i) => molecule.getConnBond(at, i)).some((bond) => molecule.getBondAtom(0, bond) === at && placeOf(molecule, bond))
+  const centres = [...atoms.keys()].filter(isWedged)
+  if (withHydrogens.length === atoms.length) molecule.addImplicitHydrogens()
+  else for (const at of withHydrogens) molecule.addImplicitHydrogens(at)
+  if (withHydrogens.length && way === 'again') molecule.inventCoordinates({ keepHydrogens: true })
+  // It gives a wedge to a hydrogen of an atom that has no shape, such as the middle of propane. That says nothing, so it is a plain line.
+  if (withHydrogens.length) for (const at of atoms.keys()) if (!atoms[at]!.turn) for (let bond = 0; bond < molecule.getAllBonds(); bond++) {
+    if (molecule.getBondAtom(0, bond) === at && placeOf(molecule, bond)) molecule.setBondType(bond, Molecule.cBondTypeSingle)
+  }
+  molecule.ensureHelperArrays(Molecule.cHelperCIP)
+  // The library can forget a shape when it finds the places again.
+  if (!centres.every(isWedged)) different()
+
+  const raw = readSvg(molecule.toSVG(room, room, 'x', depiction))
+  if (raw.at.length !== molecule.getAllAtoms()) different()
+  const { labels, dots } = checkLetters(smiles, molecule, raw)
+  const joined = bonds.map((bond) => joinedOf(molecule, bond, raw.at))
+  const every = Array.from({ length: molecule.getAllBonds() }, (_, bond) => bond)
+  const hydrogenOf = (at: number) => every.filter((bond) => molecule.getBondAtom(0, bond) === at && molecule.getBondAtom(1, bond) >= atoms.length)
+  for (const at of atoms.keys()) checkTurn(smiles, molecule, at, raw.at, hydrogenOf(at), warnings)
+  const chains = chainsOf(smiles, joined)
+  const inChain = new Set(chains.flatMap((chain) => chain.slice(1).map((at, i) => keyOf(at, chain[i]!))))
+  for (const each of joined) if (!inChain.has(keyOf(each.from, each.to))) checkSides(smiles, molecule, each, raw.at, warnings)
+  for (const chain of chains) checkChain(smiles, molecule, chain, joined, raw.at, warnings)
+  const crowded = [...new Set(crowdedIn(molecule, raw.at, new Set(labels.map(({ atom }) => atom))).map((at) => (at < atoms.length ? at : molecule.getConnAtom(at, 0))))].sort((a, b) => a - b)
+  return { molecule, raw, labels, dots, joined, warnings, hydrogenOf, crowded, crossings: crossingsOf(molecule, raw.at) }
 }
 
 function parse(source: string): Molecule {
@@ -133,7 +189,9 @@ function checkAtoms(smiles: Smiles, molecule: Molecule): number[] {
     while (last >= 0 && !isKept.has(order[last]!)) last--
     if (at < last && !isKept.has(order[at]!)) [order[at], order[last]] = [order[last]!, order[at]!]
   }
-  if (molecule.getAllAtoms() !== atoms.length || molecule.getAllBonds() !== bonds.length) different()
+  // Then it makes an atom of each hydrogen of a metal, and puts these last.
+  const extra = atoms.reduce((sum, { symbol, hydrogens }) => sum + (symbol !== 'Al' && isMetal(symbol) ? hydrogens : 0), 0)
+  if (molecule.getAllAtoms() !== atoms.length + extra || molecule.getAllBonds() !== bonds.length + extra) different()
   const now = order.slice(0, atoms.length).map((each) => keep.indexOf(each))
   for (let at = 0; at < now.length; at++) while (now[at] !== at) {
     const other = now[at]!
@@ -142,7 +200,7 @@ function checkAtoms(smiles: Smiles, molecule: Molecule): number[] {
   }
   molecule.ensureHelperArrays(Molecule.cHelperCIP)
 
-  const found = new Map(Array.from({ length: bonds.length }, (_, bond) => [keyOf(molecule.getBondAtom(0, bond), molecule.getBondAtom(1, bond)), bond]))
+  const found = new Map(Array.from({ length: bonds.length + extra }, (_, bond) => [keyOf(molecule.getBondAtom(0, bond), molecule.getBondAtom(1, bond)), bond]))
   const places = bonds.map(({ from, to }) => found.get(keyOf(from, to)) ?? different())
   const sums = atoms.map(({ hydrogens }) => hydrogens)
   for (const { from, to, order } of bonds) { sums[from]! += order || 1; sums[to]! += order || 1 }
@@ -158,15 +216,16 @@ function checkAtoms(smiles: Smiles, molecule: Molecule): number[] {
     atoms[other]!.charge = -1
   }
   for (const [at, atom] of atoms.entries()) {
+    const found = molecule.getImplicitHydrogens(at) + besideOf(molecule, at).filter((other) => other >= atoms.length && molecule.getAtomLabel(other) === 'H').length
     const isSame = molecule.getAtomLabel(at) === atom.symbol && molecule.getAtomMass(at) === atom.mass && molecule.getAtomCharge(at) === atom.charge
     if (!isSame) different()
     // A ring of small letters that is not aromatic gets a radical in silence.
     const isOdd = !!molecule.getAtomRadical(at) && (!atom.isBracket || (atom.isAromatic && sums[at] !== 2))
-    if (atom.isAromatic && (isOdd || molecule.getImplicitHydrogens(at) !== atom.hydrogens)) {
+    if (atom.isAromatic && (isOdd || found !== atom.hydrogens)) {
       const isShort = atoms.some(({ symbol, isBracket, isAromatic, joins }) => symbol === 'N' && !isBracket && isAromatic && joins.length === 2)
       different(`the small letters do not make an aromatic ring${isShort ? '. A nitrogen with a hydrogen is [nH]' : ''}`)
     }
-    if (isOdd || molecule.getImplicitHydrogens(at) !== atom.hydrogens) different(`the hydrogens of ${calledOf(atoms, at)} are not clear. Write it in square brackets with its hydrogens`)
+    if (isOdd || found !== atom.hydrogens) different(`the hydrogens of ${calledOf(atoms, at)} are not clear. Write it in square brackets with its hydrogens`)
   }
   return places
 }
@@ -202,19 +261,104 @@ function checkTurn({ atoms }: Smiles, molecule: Molecule, at: number, places: re
 type Point = [number, number]
 type Vector = [number, number, number]
 
+/** The bond with a sign / or \ at one end of a double bond. */
+const signAt = ({ bonds }: Smiles, end: number, next: number) => bonds.find((each) => each.side && keyOf(each.from, each.to) !== keyOf(end, next) && (each.from === end || each.to === end))
+/** Whether an atom at one end is above it, as the sign there says. The atom without a sign is on the other side. */
+const isGivenAbove = (sign: Smiles['bonds'][number], end: number, atom: number) => isAbove(sign, end) === (sign.from === atom || sign.to === atom)
+/** The atoms around one, the first in the list first. */
+const besideOf = (molecule: Molecule, at: number, not = -1) => Array.from({ length: molecule.getAllConnAtoms(at) }, (_, i) => molecule.getConnAtom(at, i)).filter((each) => each !== not).sort((a, b) => a - b)
+/** How far an atom is from the line through a and b. It is under 0 on one side. */
+const sideOf = (places: readonly Point[], a: number, b: number) => (at: number) => {
+  const [[ax, ay], [bx, by], [x, y]] = [places[a]!, places[b]!, places[at]!]
+  return ((bx - ax) * (y - ay) - (by - ay) * (x - ax)) / (Math.hypot(bx - ax, by - ay) || 1)
+}
+
+/** Whether the two parts at an end of a double bond are not the same, so that its sides mean something. */
+function isShapedAt({ atoms, bonds }: Smiles, ranks: readonly number[], end: number, next: number): boolean {
+  const { symbol, hydrogens, joins } = atoms[end]!
+  const others = joins.filter((each) => each !== own && each !== next)
+  if (others.length < 2) return others.length === 1 && (hydrogens === 1 || symbol !== 'C') // the other part can be a pair of electrons
+  if (others.length > 2 || ranks[others[0]!] !== ranks[others[1]!]) return true
+  // They have the same atoms and bonds. They are the same when nothing in them has a shape of its own.
+  const parts = new Set(others)
+  for (const at of parts) for (const other of atoms[at]!.joins) if (other !== own && other !== end) parts.add(other)
+  return [...parts].some((at) => atoms[at]!.turn || bonds.some(({ from, to, side }) => side && from !== end && to !== end && (from === at || to === at)))
+}
+
 /** What the signs / and \ say about a double bond, against the drawing. */
-function checkSides({ atoms, bonds }: Smiles, { from, to, order, sides }: Joined, warnings: string[]) {
-  if (order !== 2) return
-  const near = (end: number, other: number) => bonds.find((each) => each.side && keyOf(each.from, each.to) !== keyOf(end, other) && (each.from === end || each.to === end))
-  const [first, second] = [near(from, to), near(to, from)]
-  if (sides && sides !== 'unknown') {
+function checkSides(smiles: Smiles, molecule: Molecule, { from, to, order, isAromatic, sides }: Joined, places: readonly Point[], warnings: string[]) {
+  const [first, second] = [signAt(smiles, from, to), signAt(smiles, to, from)]
+  if (order !== 2 || (!first && !second && typeof sides !== 'object')) return
+  const called = `the double bond of ${calledOf(smiles.atoms, from)} and ${calledOf(smiles.atoms, to)}`
+  if (typeof sides === 'object') {
     if (!first || !second) return different()
-    const isAboveAt = (bond: typeof first, end: number, atom: number) => isAbove(bond, end) === (bond.from === atom || bond.to === atom)
-    if ((isAboveAt(first, from, sides.atoms[0]) === isAboveAt(second, to, sides.atoms[1])) !== sides.isSame) different()
+    if ((isGivenAbove(first, from, sides.atoms[0]) === isGivenAbove(second, to, sides.atoms[1])) !== sides.isSame) different()
   } else if (first && second) {
     if (sides) different()
-    warnings.push(`has / or \\ at the double bond of ${calledOf(atoms, from)} and ${calledOf(atoms, to)}, where they change nothing.`)
-  } else if (sides && (first || second)) warnings.push(`has / or \\ at only one end of the double bond of ${calledOf(atoms, from)} and ${calledOf(atoms, to)}, so its sides are not known.`)
+    const ranks = ranksOf(molecule)
+    if (!isAromatic && isShapedAt(smiles, ranks, from, to) && isShapedAt(smiles, ranks, to, from)) {
+      // The library does not look at the signs in a small ring.
+      const side = sideOf(places, from, to)
+      const [a, b] = [first.from === from ? first.to : first.from, second.from === to ? second.to : second.from]
+      const isSame = side(a) > 0 === side(b) > 0
+      const ring = ringAround(smiles, from, to)
+      if ((isAbove(first, from) === isAbove(second, to)) !== isSame) different(ring && ring < 8 ? `${called} is trans in a ring of ${ring} atoms, and we cannot draw that` : `we cannot draw the sides of ${called}`)
+    }
+    warnings.push(`has / or \\ at ${called}, where they change nothing.`)
+  } else if (sides) warnings.push(`has / or \\ at only one end of ${called}, so its sides are not known.`)
+}
+
+/** A number for each atom. Two atoms with the same number have the same atoms and bonds around them, all the way. */
+function ranksOf(molecule: Molecule): number[] {
+  const copy = molecule.getCompactCopy()
+  copy.ensureHelperArrays(Molecule.cHelperSymmetrySimple)
+  return Array.from({ length: molecule.getAllAtoms() }, (_, at) => copy.getSymmetryRank(at))
+}
+
+/** The number of atoms in the smallest ring with this bond. 0 when there is none. */
+function ringAround({ atoms }: Smiles, from: number, to: number): number {
+  const steps = new Map([[from, 1]])
+  for (const [at, far] of steps) for (const next of atoms[at]!.joins) if (next !== own && !steps.has(next) && !(at === from && next === to)) steps.set(next, far + 1)
+  return steps.get(to) ?? 0
+}
+
+/** Double bonds in a row, such as C=C=C=C, each as its atoms. */
+function chainsOf({ atoms }: Smiles, joined: readonly Joined[]): number[][] {
+  const doubles = atoms.map((): number[] => [])
+  for (const { from, to, order } of joined) if (order === 2) { doubles[from]!.push(to); doubles[to]!.push(from) }
+  const isInside = (at: number) => doubles[at]!.length === 2 && atoms[at]!.joins.length === 2
+  return atoms.flatMap((_, end) => (isInside(end) ? [] : doubles[end]!.filter(isInside)).flatMap((next) => {
+    const chain = [end, next]
+    while (isInside(chain.at(-1)!)) chain.push(doubles[chain.at(-1)!]!.find((each) => each !== chain.at(-2))!)
+    return end < chain.at(-1)! ? [chain] : []
+  }))
+}
+
+/**
+ * The library knows nothing about the ends of such a chain, and draws them in its own way. With an odd number of double bonds the ends
+ * have sides, as in one double bond. With an even number they have a turn, as in allene, and we cannot draw that.
+ */
+function checkChain(smiles: Smiles, molecule: Molecule, chain: number[], joined: Joined[], places: readonly Point[], warnings: string[]) {
+  const [from, next, before, to] = [chain[0]!, chain[1]!, chain.at(-2)!, chain.at(-1)!]
+  const isSigned = chain.slice(1).some((at, i) => signAt(smiles, at, chain[i]!) || signAt(smiles, chain[i]!, at))
+  const called = `the double bonds from ${calledOf(smiles.atoms, from)} to ${calledOf(smiles.atoms, to)}`
+  const ranks = ranksOf(molecule)
+  const isShaped = smiles.atoms[from]!.symbol === 'C' && smiles.atoms[to]!.symbol === 'C' && isShapedAt(smiles, ranks, from, next) && isShapedAt(smiles, ranks, to, before)
+  const first = joined.find((each) => keyOf(each.from, each.to) === keyOf(from, next))!
+  if (!isShaped || chain.length % 2) {
+    if (isSigned) warnings.push(`has / or \\ at ${called}, where they change nothing.`)
+    if (isShaped) first.chain = 'unknown turn'
+    return
+  }
+  const [one, two] = [signAt(smiles, from, next), signAt(smiles, to, before)]
+  if (!one || !two) {
+    if (isSigned) warnings.push(`has / or \\ at only one end of ${called}, so the sides are not known.`)
+    first.chain = 'unknown sides'
+    return
+  }
+  const known = sidesOf(molecule, places, from, next, to, before) ?? different()
+  if ((isGivenAbove(one, from, known.atoms[0]) === isGivenAbove(two, to, known.atoms[1])) !== known.isSame) different(`we cannot draw the sides of ${called}`)
+  first.chain = known
 }
 
 // ---- What the library decided
@@ -239,7 +383,7 @@ function lettersOf(source: string, { atoms }: Smiles, molecule: Molecule): strin
   return capitals(mirror).map((letter, at) => (letter === letters[at] ? letter.toLowerCase() : letters[at]!))
 }
 
-function joinedOf(molecule: Molecule, bond: number, places: readonly Point[], stereo: boolean): Joined {
+function joinedOf(molecule: Molecule, bond: number, places: readonly Point[]): Joined {
   const [from, to] = [molecule.getBondAtom(0, bond), molecule.getBondAtom(1, bond)]
   const joined: Joined = { from, to, order: molecule.getBondOrder(bond), isAromatic: molecule.isAromaticBond(bond), place: placeOf(molecule, bond), letter: '' }
   if (joined.order !== 2 || joined.isAromatic) return joined
@@ -247,15 +391,37 @@ function joinedOf(molecule: Molecule, bond: number, places: readonly Point[], st
   const ring = molecule.getBondRingSize(bond)
   const parity = molecule.getBondParity(bond)
   if ((parity !== Molecule.cBondParityEor1 && parity !== Molecule.cBondParityZor2) || (ring && ring < 8)) return joined
-  const beside = (end: number, other: number) => Array.from({ length: molecule.getAllConnAtoms(end) }, (_, i) => molecule.getConnAtom(end, i)).filter((each) => each !== other).sort((a, b) => a - b)[0]
-  const [first, second] = [beside(from, to), beside(to, from)]
-  if (first === undefined || second === undefined) return joined
-  const [[ax, ay], [bx, by]] = [places[from]!, places[to]!]
-  const sideOf = (at: number) => (bx - ax) * (places[at]![1] - ay) - (by - ay) * (places[at]![0] - ax)
-  // An angle under about 7 degrees is not a side that a person can see.
-  if (Math.abs(sideOf(first)) < 60 || Math.abs(sideOf(second)) < 60) different()
-  const letter = stereo ? { [Molecule.cBondCIPParityEorP]: 'E', [Molecule.cBondCIPParityZorM]: 'Z' }[molecule.getBondCIPParity(bond)] ?? '' : ''
-  return { ...joined, letter, sides: { atoms: [first, second], isSame: sideOf(first) > 0 === sideOf(second) > 0 } }
+  const sides = sidesOf(molecule, places, from, to, to, from)
+  const letter = { [Molecule.cBondCIPParityEorP]: 'E', [Molecule.cBondCIPParityZorM]: 'Z' }[molecule.getBondCIPParity(bond)] ?? ''
+  return sides ? { ...joined, letter, sides } : joined
+}
+
+/** The sides of the first atom at each end, as the drawing shows them. */
+function sidesOf(molecule: Molecule, places: readonly Point[], from: number, next: number, to: number, before: number): Sides | undefined {
+  const side = sideOf(places, from, to)
+  const ends = [besideOf(molecule, from, next), besideOf(molecule, to, before)]
+  const [first, second] = ends.map((each) => each[0])
+  if (first === undefined || second === undefined) return undefined
+  // Under a tenth of a bond, a person cannot see the side. And two parts on one side are not a drawing of a double bond.
+  for (const end of ends) if (end.some((at) => Math.abs(side(at)) < unit / 10) || (end.length > 1 && side(end[0]!) > 0 === side(end[1]!) > 0)) different()
+  return { atoms: [first, second], isSame: side(first) > 0 === side(second) > 0 }
+}
+
+/** The number of pairs of bonds that cross. */
+function crossingsOf(molecule: Molecule, places: readonly Point[]): number {
+  const bonds = Array.from({ length: molecule.getAllBonds() }, (_, bond) => [molecule.getBondAtom(0, bond), molecule.getBondAtom(1, bond)] as const)
+  const turn = (a: number, b: number, c: number) => (places[b]![0] - places[a]![0]) * (places[c]![1] - places[a]![1]) - (places[b]![1] - places[a]![1]) * (places[c]![0] - places[a]![0])
+  let count = 0
+  for (const [i, [a, b]] of bonds.entries()) for (const [c, d] of bonds.slice(0, i)) {
+    if (a !== c && a !== d && b !== c && b !== d && turn(a, b, c) * turn(a, b, d) < 0 && turn(c, d, a) * turn(c, d, b) < 0) count++
+  }
+  return count
+}
+
+/** From a point to the nearest place of a line. */
+function farFrom([x, y]: Point, [[ax, ay], [bx, by]]: readonly [Point, Point]): number {
+  const along = Math.min(1, Math.max(0, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2 || 1)))
+  return Math.hypot(ax + (bx - ax) * along - x, ay + (by - ay) * along - y)
 }
 
 /** Atoms that stand on another atom, or on a bond that is not theirs. There the drawing shows a bond that is not in the molecule. */
@@ -265,9 +431,7 @@ function crowdedIn(molecule: Molecule, places: readonly Point[], lettered: Reado
     if (places.some(([ox, oy], other) => other !== at && Math.hypot(x - ox, y - oy) < (lettered.has(at) && lettered.has(other) ? 10 : 5))) return [at]
     return bonds.some(([a, b]) => {
       if (a === at || b === at) return false
-      const [[ax, ay], [bx, by]] = [places[a]!, places[b]!]
-      const along = Math.min(1, Math.max(0, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2 || 1)))
-      return Math.hypot(ax + (bx - ax) * along - x, ay + (by - ay) * along - y) < 3
+      return farFrom([x, y], [places[a]!, places[b]!]) < (lettered.has(at) ? 6 : 3)
     }) ? [at] : []
   })
 }
@@ -355,10 +519,11 @@ const boxOf = ({ x, y, size, text, isCentred }: Text): Box => {
 }
 const touches = (a: Box, b: Box, room = 0.4) => a.left < b.right + room && b.left < a.right + room && a.top < b.bottom + room && b.top < a.bottom + room
 
-/** How much of the ink and of the letters a box covers. */
-function coverOf(box: Box, ink: readonly Point[][], letters: readonly Box[], dots: readonly Point[]): number {
+/** The space between a box and the nearest of some others. */
+const nearest = (box: Box, others: readonly Box[]) => others.reduce((least, each) => Math.min(least, Math.hypot(Math.max(0, box.left - each.right, each.left - box.right), Math.max(0, box.top - each.bottom, each.top - box.bottom))), Infinity)
+/** How much of the ink and of the letters a box covers. `room` is half a line, and a little. */
+function coverOf(box: Box, ink: readonly Point[][], letters: readonly Box[], dots: readonly Point[], room = 1.3): number {
   let cover = letters.filter((each) => touches(box, each)).length * 10
-  const room = 1.3 // half a line, and a little
   const isIn = (x: number, y: number) => x > box.left - room && x < box.right + room && y > box.top - room && y < box.bottom + room
   for (const points of ink) for (const [i, [x, y]] of points.entries()) {
     const [fromX, fromY] = points[i - 1] ?? [x, y]
@@ -425,49 +590,41 @@ function svgOf(raw: Raw, labels: Label[], molecule: Molecule, shown: Shown[], jo
   })
   const boxes = texts.map(boxOf)
   /** The first place that covers nothing, or the one that covers least. */
-  const best = (all: Text[], others: Box[]) => {
+  const best = (all: Text[], others: Box[], room?: number, isBad = (_: Box) => false) => {
     let found = all[0]!
     let least = Infinity
     for (const each of all) {
-      const cover = coverOf(boxOf(each), ink, others, dots)
+      let cover = coverOf(boxOf(each), ink, others, dots, room)
+      if (cover < least && isBad(boxOf(each))) cover += 3
       if (cover < least) { found = each; least = cover }
       if (!cover) break
     }
     return found
   }
-  // A plus on a line looks like another sign, and nobody sees a minus there. So it goes a little higher, or to the side.
-  for (const [i, { what }] of labels.entries()) if (what === 'charge') {
+  // A plus on a line looks like another sign, and nobody sees a minus there. Beside another atom, it is the charge of that one. So the
+  // sign goes to a place that is clear and near its own atom, on any side. It stays at the top right when it can.
+  const isLettered = new Set(labels.map(({ atom }) => atom))
+  const points = at.flatMap(([x, y], atom) => (isLettered.has(atom) ? [] : [{ left: x, right: x, top: y, bottom: y }]))
+  for (const [i, { what, atom }] of labels.entries()) if (what === 'charge') {
     const text = texts[i]!
-    const steps = [0, 1, 2, 3, 4, 5, 6, 7, 8]
-    const moves = steps.flatMap((right) => steps.map((higher) => [right, higher] as const)).sort((a, b) => Math.hypot(...a) - Math.hypot(...b))
-    texts[i] = best(moves.map(([right, higher]) => ({ ...text, x: text.x + right, y: text.y - higher })), boxes.filter((_, other) => other !== i))
+    const mine = boxes.filter((_, other) => labels[other]!.atom === atom && other !== i)
+    const others = [...boxes.filter((_, other) => labels[other]!.atom !== atom), ...points]
+    const places: { text: Text; cost: number }[] = []
+    for (let right = -26; right <= 26; right++) for (let lower = -20; lower <= 20; lower++) {
+      const moved = { ...text, x: text.x + right - 8, y: text.y + lower }
+      const gap = nearest(boxOf(moved), mine)
+      if (gap < 9 && gap + 2 < nearest(boxOf(moved), others)) places.push({ text: moved, cost: gap + Math.hypot(right - 8, lower) / 4 })
+    }
+    places.sort((a, b) => a.cost - b.cost)
+    texts[i] = best([...places.map((each) => each.text), text], boxes.filter((_, other) => other !== i), 2)
     boxes[i] = boxOf(texts[i]!)
   }
 
-  const letters: Text[] = []
-  const write = (text: string, places: Point[]) => {
-    const letter = best(places.map(([x, y]) => ({ x, y: y + 4, size: 11, text, isCentred: true })), boxes)
-    letters.push(letter)
-    boxes.push(boxOf(letter))
-  }
   const around = at.map((): number[] => [])
   for (let bond = 0; bond < molecule.getAllBonds(); bond++) {
     const [a, b] = [molecule.getBondAtom(0, bond), molecule.getBondAtom(1, bond)]
     around[a]!.push(b)
     around[b]!.push(a)
-  }
-  const step = (from: Point, angle: number, far: number): Point => [from[0] + Math.cos(angle) * far, from[1] + Math.sin(angle) * far]
-  for (const [atom, { letter }] of shown.entries()) if (letter) {
-    const angles = around[atom]!.map((other) => Math.atan2(at[other]![1] - at[atom]![1], at[other]![0] - at[atom]![0])).sort((a, b) => a - b)
-    // The middle of each gap between bonds, the widest first.
-    const gaps = angles.map((angle, i) => { const next = angles[i + 1] ?? angles[0]! + 2 * Math.PI; return { wide: next - angle, middle: (angle + next) / 2 } }).sort((a, b) => b.wide - a.wide)
-    write(`(${letter})`, [11, 13, 15, 17, 20].flatMap((far) => gaps.flatMap(({ wide, middle }) => [0, 0.15, -0.15].map((turn) => step(at[atom]!, middle + turn * wide, far)))))
-  }
-  for (const { from, to, letter } of joined) if (letter) {
-    const [a, b] = [at[from]!, at[to]!]
-    const middle: Point = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
-    const angle = Math.atan2(b[1] - a[1], b[0] - a[0]) + Math.PI / 2
-    write(`(${letter})`, [10, 12, 14, 17, 20].flatMap((far) => [angle, angle + Math.PI].map((each) => step(middle, each, far))))
   }
 
   // The band goes along the bonds between marked atoms, and to their hydrogens.
@@ -487,9 +644,42 @@ function svgOf(raw: Raw, labels: Label[], molecule: Molecule, shown: Shown[], jo
       go([at[atom]!, [(left + right) / 2, (top + bottom) / 2]])
     }
   }
+  const wide = 25
+  /** Whether the line around the band goes through a box: a part of the box is inside the band, and a part is outside. */
+  const isOnRing = ({ left, top, right, bottom }: Box) => {
+    const near = parts.filter((part) => farFrom([(left + right) / 2, (top + bottom) / 2], part) < wide)
+    if (!near.length) return false
+    const far = [left, (left + right) / 2, right].flatMap((x) => [top, (top + bottom) / 2, bottom].map((y) => Math.min(...near.map((part) => farFrom([x, y], part)))))
+    return Math.min(...far) < wide / 2 + 1 && Math.max(...far) > wide / 2 - 2.5
+  }
+
+  const letters: Text[] = []
+  // What can have a letter: an atom, or the middle of a double bond.
+  const middleOf = ({ from, to }: Joined): Point => [(at[from]![0] + at[to]![0]) / 2, (at[from]![1] + at[to]![1]) / 2]
+  const owners = [...shown.flatMap(({ letter }, atom) => (letter ? [at[atom]!] : [])), ...joined.filter(({ letter }) => letter).map(middleOf)]
+  /** The good directions first, then all others. A letter is nearer to its own place than to any other that has one. */
+  const write = (text: string, from: Point, angles: number[]) => {
+    const far = ([x, y]: Point, [ox, oy]: Point) => Math.hypot(x - ox, y - oy)
+    const round = Array.from({ length: 24 }, (_, i) => (i * Math.PI) / 12)
+    const places = [[12, 14, 16], angles, [12, 14, 16, 18, 20, 22], round].reduce<Point[]>((all, each, i, lists) => (i % 2 ? [...all, ...lists[i - 1]!.flatMap((long) => each.map((angle) => step(from, angle, long)))] : all), [])
+    const own = places.filter((place) => owners.every((other) => other === from || far(other, from) < 0.1 || far(place, from) + 4 < far(place, other)))
+    const letter = best((own.length ? own : places).map(([x, y]) => ({ x, y: y + 4, size: 11, text, isCentred: true })), boxes, undefined, isOnRing)
+    letters.push(letter)
+    boxes.push(boxOf(letter))
+  }
+  const step = (from: Point, angle: number, far: number): Point => [from[0] + Math.cos(angle) * far, from[1] + Math.sin(angle) * far]
+  for (const [atom, { letter }] of shown.entries()) if (letter) {
+    const angles = around[atom]!.map((other) => Math.atan2(at[other]![1] - at[atom]![1], at[other]![0] - at[atom]![0])).sort((a, b) => a - b)
+    // The middle of each gap between bonds, the widest first.
+    const gaps = angles.map((angle, i) => { const next = angles[i + 1] ?? angles[0]! + 2 * Math.PI; return { wide: next - angle, middle: (angle + next) / 2 } }).sort((a, b) => b.wide - a.wide)
+    write(`(${letter})`, at[atom]!, gaps.flatMap(({ wide, middle }) => [0, 0.15, -0.15].map((turn) => middle + turn * wide)))
+  }
+  for (const bond of joined) if (bond.letter) {
+    const angle = Math.atan2(at[bond.to]![1] - at[bond.from]![1], at[bond.to]![0] - at[bond.from]![0]) + Math.PI / 2
+    write(`(${bond.letter})`, middleOf(bond), [angle, angle + Math.PI])
+  }
 
   const { box } = raw
-  const wide = 25
   const all: Box[] = [box, ...boxes.map(({ left, top, right, bottom }) => ({ left: left - 3, top: top - 3, right: right + 3, bottom: bottom + 3 })),
     ...reach.map(([x, y]) => ({ left: x - wide / 2 - 1, right: x + wide / 2 + 1, top: y - wide / 2 - 1, bottom: y + wide / 2 + 1 }))]
   const left = Math.floor(Math.min(...all.map((each) => each.left)))

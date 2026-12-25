@@ -213,6 +213,92 @@ test.describe('what the drawing and the words say', () => {
       expect(timeOf(smiles, { mark: '1-150' })).toBeLessThan(250)
     }
   })
+  test('double bonds in a row: the drawing has the sides of the source, or the words say that nobody knows', () => {
+    const { words, warnings } = draw('C/C=C=C=C/C')
+    expect(words).toContain('double bond to carbon 3 (carbon 1 and carbon 6 are on opposite sides of these double bonds)')
+    expect(warnings).toEqual([])
+    expect(draw('CC=C=C=CC').words).toContain('double bond to carbon 3 (the sides of the ends of these double bonds are not known)')
+    expect(draw('C/C=C=C=CC').warnings.join()).toContain('at only one end')
+    expect(draw('CC=C=CC').words).toContain('(the turn of the ends of these double bonds is not known)')
+    for (const smiles of ['C=C=C', 'CC(C)=C=C', 'C=C=C=C', 'CC(C)=C=C=CC', 'O=C=O', 'CN=[N+]=[N-]', 'CN=C=NC']) expect(draw(smiles).words, smiles).not.toMatch(/not known|sides/)
+  })
+  test('a double bond in a small ring', () => {
+    for (const smiles of ['C1CC/C=C\\CC1', 'C1C/C=C\\CC1', 'C1CCCC/C=C/CCCC1']) expect(draw(smiles).html, smiles).toContain('<line')
+    for (const smiles of ['C/C=C(/C)C', 'C/C=C(\\C)C', 'C/C(C)=C(/C)C', 'C/C(C)=C(\\C)C']) expect(draw(smiles).warnings.join(), smiles).toContain('change nothing')
+  })
+  test('hydrogens never changes or hides a shape, and never makes a false ring', () => {
+    const wedgesOf = (words: string) => (words.match(/this atom is|: it is/g) ?? []).length
+    for (const smiles of ['CC[Se@](=O)C', 'CC[As@](C)CCC', 'C[C@H](N)C(=O)O', 'C1N2Cc3cc(C)ccc3[N@]1Cc1cc(C)ccc12', 'C[C@H]1C[C@@H](C)C1', 'O[C@H]1C[C@@H](O)C[C@@H](O)C1', 'CC(C)(C)C', 'CC(C)C(C)C', 'CN(C)C(=O)N(C)C', 'C1CC2CCC1C2']) {
+      const some = draw(smiles)
+      const all = draw(smiles, { hydrogens: true })
+      expect(all.warnings.join(), smiles).not.toContain('changes nothing')
+      if (wedgesOf(some.words)) expect(wedgesOf(all.words), smiles).toBeGreaterThan(0)
+      if (all.warnings.some((each) => each.includes('hydrogens does nothing'))) expect(all.html, smiles).toBe(some.html)
+      else {
+        const lines = [...all.html.matchAll(/<line x1="([\d.]+)" y1="([\d.]+)" x2="([\d.]+)" y2="([\d.]+)"/g)].map(([, ...each]) => each.map(Number) as [number, number, number, number])
+        const turn = (a: number, b: number, c: number, d: number, e: number, f: number) => (c - a) * (f - b) - (d - b) * (e - a)
+        for (const [i, [a, b, c, d]] of lines.entries()) for (const [e, f, g, h] of lines.slice(0, i)) {
+          // Lines that only touch do not cross.
+          const sides = [turn(a, b, c, d, e, f), turn(a, b, c, d, g, h), turn(e, f, g, h, a, b), turn(e, f, g, h, c, d)] as const
+          expect(sides.every((each) => Math.abs(each) > 25) && sides[0] * sides[1] < 0 && sides[2] * sides[3] < 0, smiles).toBe(false)
+        }
+      }
+    }
+    // These are clear.
+    for (const smiles of ['CC(C)C', 'CCO', 'C[C@H]1C[C@@H](C)C1', 'C([C@@H]1[C@H]([C@@H]([C@H]([C@@H](O1)O)O)O)O)O']) expect(draw(smiles, { hydrogens: true }).warnings, smiles).toEqual([])
+  })
+  test('the hydrogens of a metal are drawn and counted', () => {
+    for (const [smiles, formula, hydrogens] of [['[LiH]', 'LiH', 1], ['[NaH]', 'NaH', 1], ['[CaH2]', 'CaH2', 2], ['[GaH3]', 'GaH3', 3], ['[SnH4]', 'SnH4', 4], ['[SnH]', 'SnH', 1], ['C[SnH3]', 'CH6Sn', 3], ['[H]C([H])([H])[SnH3]', 'CH6Sn', 3], ['[AlH3]', 'AlH3', 1]] as const) for (const options of [{}, { hydrogens: true }]) {
+      const made = draw(smiles, options)
+      expect(plain(made.formula)).toBe(formula)
+      if (!('hydrogens' in options)) expect(textsOf(made.html).filter((each) => each === 'H'), smiles).toHaveLength(hydrogens)
+    }
+    expect(draw('CC[Sn@H](F)C').html).toContain('H')
+  })
+  test('hydrogen and deuterium together', () => {
+    for (const smiles of ['[H][2H]', '[2H][H]']) expect(plain(draw(smiles).formula)).toBe('1H2H')
+  })
+  test('no sign of a charge is nearer to another atom than to its own', () => {
+    for (const { smiles } of molecules) for (const options of [{}, { hydrogens: true }]) {
+      const { html, words } = draw(smiles, options)
+      const charges = [...words.matchAll(/<li>(\w+)[^:]*?, charge ([+\u2212])(\d+)/g)]
+      if (!charges.length) continue
+      const symbols = [...html.matchAll(/<text x="([\d.]+)" y="([\d.]+)" font-size="(\d+)">([^<]+)</g)].map(([, x, y, size, text = '']) => ({ x: Number(x) + (size === '14' ? 5 * Math.min(text.length, 1.6) : 2.6 * text.length), y: Number(y) - (size === '14' ? 5 : 3), size, text }))
+      // Each sign belongs to the atom that the library named just before it.
+      for (const [i, sign] of symbols.entries()) if (/[+\u2212]$/.test(sign.text)) {
+        const mine = symbols[i - 1]!
+        const far = (each: typeof mine) => Math.max(0, Math.abs(each.x - sign.x) - 5 * Math.min(each.text.length, 1.6) - 2.6) + Math.max(0, Math.abs(each.y - sign.y) - 7)
+        const rest = symbols.filter((each, at) => at !== i && at !== i - 1 && each.size === '14' && each.text !== 'H')
+        for (const other of rest) expect(far(mine), `${smiles} ${sign.text} ${other.text}`).toBeLessThan(far(other))
+      }
+    }
+  })
+  test('a letter of stereo is nearest to its own atom, and stands on nothing', () => {
+    for (const { smiles, name } of molecules.filter(({ letters }) => letters)) {
+      const { html } = draw(smiles, { stereo: true })
+      const lines = [...html.matchAll(/<line x1="([\d.]+)" y1="([\d.]+)" x2="([\d.]+)" y2="([\d.]+)"/g)].map(([, ...each]) => each.map(Number) as [number, number, number, number])
+      for (const [, x, y] of html.matchAll(/class="ubc-mol-stereo" x="([\d.]+)" y="([\d.]+)"/g)) for (const [a, b, c, d] of lines) for (let t = 0; t <= 1; t += 0.05) {
+        const [px, py] = [a + (c - a) * t, b + (d - b) * t]
+        expect(Math.abs(px - Number(x)) < 6.5 && py < Number(y) && py > Number(y) - 7.5, `${name}: a line through a letter`).toBe(false)
+      }
+    }
+  })
+  test('the line around a mark does not go through a letter of stereo', () => {
+    let count = 0
+    let bad = 0
+    for (const { smiles } of molecules.filter(({ letters }) => letters)) for (let at = 1; at <= draw(smiles).atoms!; at++) {
+      const { html } = draw(smiles, { stereo: true, mark: `${at}-${at + 1}` })
+      const points = [...html.matchAll(/ubc-mol-mark" d="([^"]+)"/g)].flatMap(([, d = '']) => [...d.matchAll(/M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)/g)].map(([, ...each]) => each.map(Number) as [number, number, number, number]))
+      const far = (x: number, y: number) => Math.min(...points.flatMap(([a, b, c, d]) => Array.from({ length: 21 }, (_, i) => Math.hypot(a + ((c - a) * i) / 20 - x, b + ((d - b) * i) / 20 - y))))
+      for (const [, x, y] of html.matchAll(/class="ubc-mol-stereo" x="([\d.]+)" y="([\d.]+)"/g)) {
+        count++
+        const all = [-5, 0, 5].flatMap((right) => [-1, -4, -7].map((lower) => far(Number(x) + right, Number(y) + lower)))
+        if (Math.min(...all) < 11.5 && Math.max(...all) > 12) bad++
+      }
+    }
+    expect(count).toBeGreaterThan(500)
+    expect(bad / count).toBeLessThan(0.02)
+  })
   test('mark', () => {
     const none = draw('CC(=O)Oc1ccccc1C(=O)O')
     expect(none.html).not.toContain('ubc-mol-edge')
@@ -256,6 +342,11 @@ test.describe('what the drawing and the words say', () => {
     expect(draw('C=C(=C)=C').note).toBe('Carbon 2 has 6 bonds. That is not usual.')
     expect(draw('CN(C)(C)C').note).toBe('Nitrogen 2 has 4 bonds. That is not usual.')
     expect(draw('[NH3][Pt]([NH3])(Cl)Cl').note).toBeUndefined()
+    for (const smiles of ['OCl=O', 'OCl(=O)=O', 'FS(F)(F)F', 'CS', 'O=S=O', 'F[Cl](F)F', 'C[CH2]', '[O]Cl', 'O=P(O)O']) expect(draw(smiles).note, smiles).toBeUndefined()
+    expect(draw('[SH4]').note).toBe('Sulfur 1 has 4 bonds. That is not usual.')
+    expect(draw('C[Br]C').note).toBe('Bromine 2 has 2 bonds. That is not usual.')
+    expect(draw('F[Cl]F').note).toBe('Chlorine 2 has 2 bonds. That is not usual.')
+    expect(draw('[C]').note).toBe('Carbon 1 has no bonds. That is not usual.')
     expect(draw('CO(C)C').note).toBe('Oxygen 2 has 3 bonds. That is not usual.')
     expect(draw('[CH5]').note).toBe('Carbon 1 has 5 bonds. That is not usual.')
   })
@@ -269,6 +360,7 @@ test.describe('what the drawing and the words say', () => {
     expect(items(draw('[CH3]').words)).toEqual(['Carbon, with 3 hydrogens, 1 unpaired electron: no bonds.'])
     expect(count(draw('[CH3]').html, 'circle')).toBe(1)
     for (const smiles of ['C[C](C)C', 'C[CH2]', 'C[O]', '[c]1ccccc1']) for (const hydrogens of [true, false]) expect(count(draw(smiles, { hydrogens }).html, 'circle'), smiles).toBe(1)
+    expect(items(draw('CN1C=CN(C)[C]1').words)[6]).toBe('Carbon, 2 electrons that are not in a bond: single bond to nitrogen 5, single bond to nitrogen 2.')
     expect(items(draw('[13CH4]').words)).toEqual(['Carbon-13, with 4 hydrogens: no bonds.'])
     expect(items(draw('[2H]O[2H]').words)[0]).toBe('Hydrogen-2: single bond to oxygen 2.')
   })
