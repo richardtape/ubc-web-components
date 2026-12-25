@@ -1,8 +1,11 @@
-// The part that runs in a browser. It gives a text to ubc-prose, whole and in pieces, and compares it with what the server wrote.
+// The part that runs in a browser. It gives a text to ubc-prose, whole and in pieces, and compares it, and our words in ubc-sources, with what
+// the server wrote.
 import type { sourceNodes } from '../../src/markdown-dom.ts'
 import type { UbcProse } from '../../src/types.ts'
-import { check, faultOf, type Fault, type Tree } from './rules.ts'
+import { check, checkTogether, faultOf, listOf, limitOf, type Fault, type Html, type Tree } from './rules.ts'
 import { textOf, unpack, type Case } from './texts.ts'
+import { trySteps } from './steps.ts'
+import { changingSources, eachReading, withPrototype } from './trick.ts'
 
 export type Result = { fault: Fault | null; slowest: number }
 declare global {
@@ -11,6 +14,8 @@ declare global {
     tryAll(cases: string, calm: boolean): Promise<Result[]>
     ran: string[]
     sourceNodes: typeof sourceNodes
+    /** The two functions of the server, for what an app does later. */
+    server: Parameters<typeof trySteps>[4]['server']
   }
 }
 
@@ -66,6 +71,7 @@ function keyIn(parts: (Tree | string)[]): string | undefined {
     if (found) return found
   }
 }
+const between = '-- our words --\n'
 function same(kind: string, one: string, other: string, names: [string, string]): Fault | null {
   if (one === other) return null
   const [left, right] = [one.split('\n'), other.split('\n')]
@@ -74,9 +80,38 @@ function same(kind: string, one: string, other: string, names: [string, string])
   return { kind, what: `${names[0]}: ${line(left)}\n${names[1]}: ${line(right)}` }
 }
 
+/** Our words, which ubc-sources has in its shadow root. A mark finds its source through an empty part outside, and a slot in the item. */
+function notesIn(sources: Element): (Tree | string)[] {
+  const box = Array.from(sources.shadowRoot!.children).find((one) => one.localName === 'div')
+  const notes = box ? treeOf(box) : []
+  const ids: string[] = []
+  let item = { id: '', slots: 0 }
+  const withoutSlots = (part: Tree | string): Tree | string => {
+    if (typeof part === 'string') return part
+    let { kids } = part
+    if (part.tag === 'li' && part.attrs.id) {
+      ids.push(part.attrs.id)
+      item = { id: part.attrs.id, slots: 0 }
+      kids = kids.map(withoutSlots)
+      if (item.slots !== 1) throw new Error(`the item ${part.attrs.id} has ${item.slots} slots of its own, and not one before its words`)
+      return { ...part, kids }
+    }
+    // The slot is empty and stands before all words of the item, in its first line or before it.
+    const [slot] = kids
+    if (typeof slot === 'object' && slot.tag === 'slot' && slot.attrs.name === item.id && !slot.kids[0] && !item.slots++) kids = kids.slice(1)
+    return { ...part, kids: kids.map(withoutSlots) }
+  }
+  const clean = notes.map(withoutSlots)
+  // Without an id there can be one empty hidden part, so that the element sees when the app empties it. It can also stay after the words.
+  const outside = linesOf(treeOf(sources), undefined).replace(/^<span hidden="">\n$/, () => (ids[0] ? 'a hidden part with no reason' : ''))
+  const wanted = linesOf(ids.map((id) => ({ tag: 'span', attrs: { id, slot: id }, kids: [] })), undefined)
+  if (outside !== wanted) throw new Error(`outside of the shadow root of ubc-sources stands ${outside.slice(0, 300)}, and not ${wanted.slice(0, 300)}`)
+  return clean
+}
+
 const live = document.body.appendChild(document.createElement('div'))
 
-function tryOne(made: Case, html: string | null): Result {
+function tryOne(made: Case, html: Html | null): Result {
   let slowest = 0
   const timed = (run: () => void) => {
     const start = performance.now()
@@ -88,37 +123,60 @@ function tryOne(made: Case, html: string | null): Result {
   const text = textOf(made)
   const { options } = made
   // An attribute holds the addresses with spaces between, so one with a space in it is two there. Then only the rules are checked.
-  const links = (options.links ?? []).join(' ').split(/\s+/)
-  const alike = !options.links?.some((one) => /\s/.test(one)) && options.key != null && html != null
+  const links = listOf(options.links).filter((one) => typeof one === 'string').join(' ').split(/\s+/)
+  const alike = !listOf(options.links).some((one) => /\s/.test(one)) && options.key != null && html != null
   const own = { ...options, links }
   let now = own // What the element has at this moment.
 
   // The server's HTML as a page, and as it is when a script puts it into a live page, where a picture starts to load. With a wrong key there is none.
   let serverLines = ''
   if (html != null) {
-    const page = treeOf(new DOMParser().parseFromString(`<!doctype html><html><head><title>x</title></head><body><ubc-prose>${html}</ubc-prose><i></i></body></html>`, 'text/html').body)
-    timed(() => { live.innerHTML = html })
+    const whole = `<ubc-prose>${html.text}</ubc-prose><ubc-sources>${html.notes}</ubc-sources>`
+    const page = treeOf(new DOMParser().parseFromString(`<!doctype html><html><head><title>x</title></head><body>${whole}<i></i></body></html>`, 'text/html').body)
+    timed(() => { live.innerHTML = html.text })
     const server = treeOf(live)
-    serverLines = linesOf(server, options.key)
-    fault = faultOf(() => check(server, { text, options, key: options.key }))
-      ?? same('page', linesOf(page, options.key), linesOf([{ tag: 'ubc-prose', attrs: {}, kids: server }, { tag: 'i', attrs: {}, kids: [] }], options.key), ['as a page', 'with innerHTML'])
+    live.innerHTML = html.notes
+    const notes = treeOf(live)
+    serverLines = linesOf(server, options.key) + between + linesOf(notes, options.key)
+    fault = faultOf(() => { check(notes, { text, options, key: options.key, about: check(server, { text, options, key: options.key }) }) })
+      ?? same('page', linesOf(page, options.key), linesOf([{ tag: 'ubc-prose', attrs: {}, kids: server }, { tag: 'ubc-sources', attrs: {}, kids: notes }, { tag: 'i', attrs: {}, kids: [] }], options.key), ['as a page', 'with innerHTML'])
+    // Both elements in a live page. They show what the server wrote, and ubc-sources takes it into its shadow root.
+    timed(() => { live.innerHTML = whole })
+    const [prose, sources] = live.children
+    fault ??= same('taken', serverLines, linesOf(treeOf(prose!), options.key) + between + linesOf(notesIn(sources!), options.key), ['the server', 'the elements around it'])
   }
 
-  const make = () => {
+  const places = new Map<Element, Element>()
+  const make = (options: Case['options'] = made.options) => {
     const prose = document.createElement('ubc-prose') as UbcProse
     if (options.links) prose.links = links.join(' ')
     if (options.heading !== undefined) prose.setAttribute('heading', String(options.heading))
     if (options.from !== undefined) prose.setAttribute('from', String(options.from))
     if (options.sources) prose.sources = options.sources
-    live.replaceChildren(prose)
+    // ubc-sources stands after its text, or anywhere with `for`, also before it.
+    const sources = document.createElement('ubc-sources')
+    const way = made.cuts.length % 3
+    if (way) {
+      prose.id = 'text'
+      sources.setAttribute('for', 'text')
+    }
+    live.replaceChildren(...(way === 1 ? [sources, prose] : [prose, sources]))
+    if (way === 2) live.appendChild(document.createElement('div')).append(sources)
+    places.set(prose, sources)
     return prose
   }
   const look = (prose: UbcProse, seen: string, more: { arriving?: boolean; written?: Set<string> }) => {
     const parts = treeOf(prose)
     const key = keyIn(parts)
     if (key != null && !/^prose\.[1-9]\d*$/.test(key)) fault ??= { kind: 'attribute', what: `ubc-prose made the key ${JSON.stringify(key)}` }
-    fault ??= faultOf(() => check(parts, { text: seen, options: now, key, ...more }))
-    return linesOf(parts, key)
+    let notes: (Tree | string)[] = []
+    fault ??= faultOf(() => {
+      const about = check(parts, { text: seen, options: now, key, ...more })
+      notes = notesIn(places.get(prose)!)
+      check(notes, { text: seen, options: now, key, ...more, about })
+      checkTogether(parts, notes, seen, about, now)
+    })
+    return linesOf(parts, key) + between + linesOf(notes, key)
   }
 
   if (!fault) {
@@ -184,11 +242,82 @@ function tryOne(made: Case, html: string | null): Result {
       }
     }
   }
+  // A long text in thousands of pieces. The checks see it now and then, and the time of the last pieces shows if each one costs more.
+  if (!fault && made.pieces) {
+    const prose = make()
+    prose.writing = true
+    const times: number[] = []
+    // Four seconds from the start on and four near the end are enough to see it. What is between comes at once.
+    const begin = performance.now()
+    let isNearEnd = false
+    for (let from = 0, to = 0; from < text.length && !fault; from = to) {
+      const spent = performance.now() - begin
+      to = from + made.pieces
+      if (!isNearEnd && (spent > 4000 || from >= text.length * 0.9)) {
+        isNearEnd = true
+        to = Math.max(to, Math.floor(text.length * 0.9))
+      } else if (spent > 8000) to = text.length
+      const start = performance.now()
+      prose.add(text.slice(from, to))
+      draw()
+      if (to - from <= made.pieces) times.push(performance.now() - start)
+      if (times.length % 500 === 0) look(prose, text.slice(0, to), { arriving: true })
+    }
+    timed(() => { prose.writing = false })
+    const whole = make()
+    whole.text = text
+    draw()
+    const lines = look(whole, text, {})
+    fault ??= same('streamed', lines, look(prose, text, {}), ['whole', `in pieces of ${made.pieces}`])
+    const last = times.slice(-100).sort((a, b) => a - b)[Math.min(50, times.length >> 1)] ?? 0
+    if (last > 100) fault ??= { kind: 'slow piece', what: `near the end, one piece of ${made.pieces} letters takes ${Math.round(last)} ms (the middle of the last 100, by the clock)` }
+  }
+  // The same, while every object seems to have other values, or when an option is read a second time.
+  if (!fault && made.trick) {
+    const before = make()
+    timed(() => { before.text = text })
+    const plain = look(before, text, {})
+    const tricked = () => {
+      const prose = make(Object.assign(Object.create(null), options, made.trick === 'twice' && Array.isArray(options.sources) && { sources: changingSources(options.sources) }))
+      timed(() => { prose.text = text })
+      return prose
+    }
+    const prose = made.trick === 'twice' ? tricked() : withPrototype(tricked)
+    const linesFor = (prose: UbcProse) => {
+      const parts = treeOf(prose)
+      return linesOf(parts, keyIn(parts)) + between + linesOf(notesIn(places.get(prose)!), keyIn(parts))
+    }
+    const got = linesFor(prose)
+    // A source that changes between two readings is as it was at one of them, whole.
+    const isOne = made.trick === 'twice' && eachReading(options).some((options) => {
+      const one = make(options)
+      one.text = text
+      draw()
+      return linesFor(one) === got
+    })
+    if (!isOne) fault ??= same('trick', plain, got, ['ubc-prose', `with ${made.trick}`])
+    if (!fault && made.trick === 'twice' && Array.isArray(options.sources)) for (const { id } of options.sources.filter(Boolean)) for (const place of [1, 2]) {
+      const card = (sources: typeof options.sources) => linesOf(treeOf(window.sourceNodes(id, place, { ...own, sources } as never)), undefined)
+      const got = card(changingSources(options.sources))
+      if (!eachReading(options).some(({ sources }) => card(sources!) === got)) fault ??= same('trick in a card', card(options.sources), got, ['the card', 'with sources that change'])
+    }
+  }
+  // What no mark can name gives nothing.
+  if (!fault && listOf(options.sources)[0]) {
+    const id = listOf(options.sources)[0]?.id
+    const wrong: [unknown, unknown][] = [['', 1], ['a b', 1], ['x". This quotation is in the source. "', 1], ['x'.repeat(65), 1], [null, 1], [{}, 1], [id, 0], [id, -1], [id, 1.5], [id, NaN], [id, 1000], [id, null], [id, '"><b>'], [id, Infinity]]
+    for (const [id, place] of wrong) {
+      const nodes = window.sourceNodes(id as string, place as number, own as never)
+      if (nodes.childNodes.length) fault ??= { kind: 'card', what: `the id ${JSON.stringify(id)} and the place ${String(place)} give ${JSON.stringify(treeOf(nodes)).slice(0, 300)}` }
+    }
+  }
+  // A person has no mark for a source that the app does not know.
+  if (!fault && options.from === 'person' && window.sourceNodes('nobody-has-this', 1, own as never).childNodes.length) fault = { kind: 'card', what: 'a note that no person wrote gives something' }
   // What a card shows for a mark.
-  for (const id of new Set([...(options.sources ?? []).map((source) => source.id), 'nope'])) for (const place of [1, 2, 3]) {
+  for (const id of new Set([...listOf(options.sources).map((source) => source?.id), 'nope'])) for (const place of [1, 2, 3]) {
     if (fault || typeof id !== 'string' || !/^[\w.-]{1,64}$/.test(id)) continue
     timed(() => { live.replaceChildren(window.sourceNodes(id, place, own as never)) })
-    fault = faultOf(() => check(treeOf(live), { text, options: own, card: { id, place } }))
+    fault = faultOf(() => { check(treeOf(live), { text, options: own, card: { id, place } }) })
     if (fault) fault = { kind: `${fault.kind} in a card`, what: `the source ${JSON.stringify(id)}, place ${place}: ${fault.what}` }
   }
   live.replaceChildren()
@@ -197,23 +326,40 @@ function tryOne(made: Case, html: string | null): Result {
 }
 
 window.tryAll = async (packed, calm) => {
-  const cases = unpack<{ made: Case; html: string | null }[]>(packed)
+  const cases = unpack<{ made: Case; html: Html | null }[]>(packed)
   const results: Result[] = []
   for (const { made, html } of cases) {
     let result: Result
     try {
       result = tryOne(made, html)
+      if (!result.fault && made.steps?.length) {
+        const place = document.body.appendChild(document.createElement('div'))
+        const linesOfHtml = (html: string) => {
+          const box = document.createElement('div')
+          box.innerHTML = html
+          return linesOf(treeOf(box), 'any')
+        }
+        // An observer of a change runs after the script, and only then the element asks for a frame.
+        const settle = async () => {
+          for (let times = 0; times < 2; times++) {
+            await new Promise((done) => setTimeout(done))
+            draw()
+          }
+        }
+        result.fault = await trySteps(place, made, textOf(made), made.steps, { server: window.server, shown: (sources) => linesOf(notesIn(sources), 'any'), linesOfHtml, settle })
+        place.remove()
+      }
     } catch (error) {
       frames = []
       result = { fault: { kind: 'error', what: String((error as Error)?.stack ?? error).slice(0, 600) }, slowest: 0 }
     }
     results.push(result)
-    if (result.fault || result.slowest > 1000) break
+    if (result.fault || result.slowest > limitOf(textOf(made), made.options)) break
   }
   // One real page for all of them, in a frame. A script, a picture or a refresh in it would show as a request.
   const frame = document.createElement('iframe')
   const loaded = new Promise((done) => { frame.onload = done })
-  frame.srcdoc = `<!doctype html><title>x</title>${cases.slice(0, results.length).map(({ html }) => `<ubc-prose>${html ?? ''}</ubc-prose>`).join('\n')}`
+  frame.srcdoc = `<!doctype html><title>x</title>${cases.slice(0, results.length).map(({ html }) => `<ubc-prose>${html?.text ?? ''}</ubc-prose><ubc-sources>${html?.notes ?? ''}</ubc-sources>`).join('\n')}`
   document.body.append(frame)
   await loaded
   // A request comes a moment after the picture that asks for it.
