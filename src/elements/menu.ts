@@ -246,6 +246,7 @@ export class UbcMenu extends UbcElement {
     const panel = make(layout === 'sheet' ? 'dialog' : 'div', 'panel', ...lists)
     panel.dataset.layout = layout
     panel.hidden = true
+    panel.tabIndex = -1 // Safari gives a pressed button no focus, and this part gets it then. Without it, the focus leaves the menu
     if (layout !== 'sheet') panel.role = 'group'
     if (details) {
       // A hidden field with a token must post as before. So what is not a list stays in the form, out of sight.
@@ -372,7 +373,11 @@ export class UbcMenu extends UbcElement {
     if (isSlip) { // the question can be smaller than the list, so the second press of a double press can be on the page too
       event.preventDefault()
       event.stopImmediatePropagation()
-    } else if (event.type === 'click' && !path.includes(this)) this.#shut(!(path[0] as Element).closest?.(control))
+    } else if (event.type === 'click' && !path.includes(this)) {
+      const isControl = !!(path[0] as Element).closest?.(control)
+      this.#shut(!isControl)
+      if (!isControl) this.#button!.focus({ preventScroll: true }) // ubc-app around it can have the focus from this press
+    }
   }
 
   #press(event: MouseEvent): void {

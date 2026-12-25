@@ -222,6 +222,30 @@ test('a press outside closes it, and the focus stays on the control that was pre
   await isClosed(page)
 })
 
+/** The menu in the frame of a page. ubc-app can have the focus, so a press on a part with none can go there. */
+const inApp = (html: string) => `<ubc-app name="Files"><h2>Week 3</h2>${html}<p id="blank">Words</p></ubc-app>`
+
+for (const layout of ['sheet', 'card', 'strip'])
+  test(`a mouse on yes: the app hears submit with the focus on the button of the menu, ${layout}`, async ({ page }) => {
+    await start(page, inApp(menu('f2', { attributes: `layout="${layout}"` })))
+    await page.evaluate(() => addEventListener('submit', (event) => { event.preventDefault(); console.log(document.activeElement!.className) }))
+    await button(page).click()
+    await line(page, 'Delete').click()
+    await read(page)
+    await yes(page).click() // Safari gives a pressed button no focus, but the nearest part around it that can have it
+    await expect.poll(() => said).toEqual([expect.stringContaining('ubc-menu-button')])
+  })
+
+test('in ubc-app, a press on an empty place gives the focus back to the button', async ({ page }) => {
+  await start(page, inApp(menu('f2')))
+  await page.locator('#blank').evaluate((el) => { el.style.marginTop = '400px' })
+  await button(page).click()
+  await isOpen(page)
+  await page.locator('#blank').click()
+  await isClosed(page)
+  await expect(button(page)).toBeFocused()
+})
+
 test('only one menu is open in a page', async ({ page }) => {
   await start(page, menu('f1', { about: 'One' }) + menu('f2', { about: 'Two' }))
   await button(page, 'Actions for One').evaluate((el) => { (el as HTMLElement).click() })
@@ -764,7 +788,7 @@ test('the menu closes when its row moves, is hidden or goes', async ({ page }) =
     await expect.poll(() => page.evaluate(() => document.activeElement!.closest('table') !== null), act).toBe(true)
     await page.evaluate(() => { for (const row of document.querySelectorAll('tr')) row.hidden = false })
     await page.locator('#field').focus() // the part of the table was only a place to be
-    await expect(page.locator('ubc-table [tabindex]'), act).toHaveCount(0)
+    await expect(page.locator('ubc-table [tabindex]:not(.ubc-menu-panel)'), act).toHaveCount(0)
   }
   await expect(page.locator(':popover-open')).toHaveCount(0)
 })
