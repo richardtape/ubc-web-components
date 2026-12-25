@@ -655,7 +655,7 @@ test('the app draws its list again while a file is sent: each file is there once
   await choose(page, file('b.pdf', 1_500_000), file('c.pdf', 1_500_000))
   await send(page)
   const draw = (html: string) => page.locator('ubc-upload ul').first().evaluate((ul, html) => { ul.innerHTML = html }, html)
-  await draw(line('a1', 'a.pdf') + line('z9', 'z.pdf'))
+  await draw(line('a1', 'a.pdf') + line('z9', 'z.pdf') + line('a1', 'a.pdf')) // one line comes twice by mistake
   await expect.poll(async () => (await lines(page)).map(([name]) => name)).toEqual(['a.pdf', 'z.pdf', 'b.pdf', 'c.pdf'])
   await expect.poll(() => lab.stored.length, { timeout: 15_000 }).toBe(1)
   await draw(line('a1', 'a.pdf') + line(lab.stored[0]!.id, 'b.pdf'))
