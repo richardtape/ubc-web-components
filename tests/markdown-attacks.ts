@@ -1352,6 +1352,33 @@ export function attackTests(load: (page: Page) => Promise<void>) {
   })
 
   test.describe('attack 5', () => {
+    // Rows of words that these languages use, and not sentences. Many have accents that few fonts have, so a limit for hostile texts can cut them.
+    test('the languages of British Columbia, and others with many accents, are whole up to the limit', () => {
+      const rows: Record<string, string> = {
+        Musqueam: 'hən̓q̓əmin̓əm̓ xʷməθkʷəy̓əm ʔəy̓ sq̓əq̓ip təməxʷ ',
+        Squamish: 'Sḵwx̱wú7mesh Úxwumixw ta na wa Yúus ',
+        Kwakwala: 'Kwak̓wala Kwakwa̱ka̱ʼwakw g̱ilakasʼla na̱gwa̱ ',
+        'Nuu-chah-nulth': 'nuučaan̓uɫ ƛ̓eekooʔič ḥaw̓iiḥ hišukʔiš c̓awaak ',
+        Nisgaa: 'Nisg̱a’a g̱alts’ap Gitx̱san hla’a’mhl ',
+        phonetics: 'ˈfənɛtɪks t̪ʰ d̥ ɛ̃ ɔ̃ n̩ l̩ tʃʼ kʷʼ ə̃ ɾ̃ ',
+        'Hebrew with points': 'בְּרֵאשִׁית בָּרָא אֱלֹהִים אֵת הַשָּׁמַיִם ',
+        'Arabic with marks': 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ ',
+        Vedic: 'अ॒ग्निमी॑ळे पु॒रोहि॑तं य॒ज्ञस्य॑ दे॒वमृ॒त्विज॑म् ',
+        Sanskrit: 'dharmakṣetre kurukṣetre pāṇḍavāś caiva '.normalize('NFD'),
+        Greek: 'μῆνιν ἄειδε θεὰ Πηληϊάδεω Ἀχιλῆος '.normalize('NFD'),
+        Vietnamese: 'Tất cả mọi người sinh ra đều được tự do '.normalize('NFD'),
+        Yoruba: 'Gbogbo ènìyàn ni a bí ní òmìnira ẹ̀tọ́ kọ̀ọ̀kan ',
+        Syriac: 'ܒܪܫܝܬ݂ ܐܝܬ݂ܘܗܝ ܗܘܐ ܡܠܬ݂ܐ ',
+      }
+      const isCut = (text: string) => notesToHtml(text, { from: 'person' }).includes('too long')
+      for (const [name, row] of Object.entries(rows)) for (const block of [`${row.repeat(12)}\n\n`, `## ${row}\n\n**${row.trim()}** ${row}\n\n- ${row}\n- *${row.trim()}*\n\n`]) {
+        const text = block.repeat(Math.floor(49_000 / block.length))
+        expect(isCut(text), name).toBe(false)
+      }
+      // The check sees a text that is cut.
+      expect(isCut('word '.repeat(10_001))).toBe(true)
+    })
+
     /** Different Korean syllables. Each costs half a part in each style. */
     const syllables = (size: number) => Array.from({ length: size }, (_, i) => String.fromCodePoint(0xac00 + i * 3) + (i % 50 === 49 ? ' ' : '')).join('').trim()
     const styles: [string, string][] = [['', ''], ['**', '**'], ['*', '*'], ['***', '***'], ['`', '`'], ['**`', '`**'], ['***`', '`***'], ['# ', ''], ['## ', ''], ['#### *', '*'], ['# `', '`'], ['| ', ' |\n|-|'], ['| a |\n|-|\n| ', ' |'], ['```\n', '\n```']]
