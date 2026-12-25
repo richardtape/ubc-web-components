@@ -37,15 +37,13 @@ const old = 'This page is not the one that we sent. Load the page again.'
 // A person can type a tag. Put each word through this before it goes in HTML.
 const escape = (text) => String(text).replace(/[&<>"']/g, (mark) => `&#${mark.charCodeAt()};`)
 
-/** A new order by chance. It tries again while `givesAway` says that this order is the answer. */
-function shuffle(list, givesAway) {
+/** A new order by chance. Each order is as likely as the others, also the right one. If that one never came, the page would say that the order in it is wrong. */
+function shuffle(list) {
   const all = [...list]
-  do {
-    for (let i = all.length - 1; i > 0; i--) {
-      const j = randomInt(i + 1)
-      ;[all[i], all[j]] = [all[j], all[i]]
-    }
-  } while (givesAway(all))
+  for (let i = all.length - 1; i > 0; i--) {
+    const j = randomInt(i + 1)
+    ;[all[i], all[j]] = [all[j], all[i]]
+  }
   return all
 }
 
@@ -56,22 +54,24 @@ function shuffle(list, givesAway) {
  */
 function partsOf({ id, kind, lines, others = [], blanks, right, units, unit }) {
   const name = () => `${id}-${randomUUID().slice(0, 8)}`
-  // In a list of two, the order that is not right gives the right one.
-  if (lines && lines.length < 3) throw new Error(`The question "${id}" needs at least 3 lines.`)
   if (kind === 'order') {
     const places = lines.map((_, i) => String(i + 1))
-    const parts = lines.map((words, i) => ({ name: name(), words, choices: places, right: places[i] }))
-    return shuffle(parts, (all) => all.every((part, i) => part === parts[i]))
+    return shuffle(lines.map((words, i) => ({ name: name(), words, choices: places, right: places[i] })))
   }
   if (kind === 'match') {
-    const parts = shuffle(lines.map(([words, right]) => ({ name: name(), words, right })), () => false)
     // Two lines can have one partner, when the question has `shared`. The list has it once.
-    const partners = shuffle(new Set([...lines.map(([, right]) => right), ...others]), (all) => parts.every(({ right }, i) => right === all[i]))
-    return parts.map((part) => ({ ...part, choices: partners }))
+    const partners = shuffle(new Set([...lines.map(([, right]) => right), ...others]))
+    return shuffle(lines.map(([words, right]) => ({ name: name(), words, choices: partners, right })))
   }
   // The choices of a blank and the units stay in the order that you wrote, for everyone. So do not always write the right one first.
   if (kind === 'blank') return blanks.map(({ from, right }, i) => ({ name: `${id}-${i + 1}`, words: `Blank ${i + 1} of ${blanks.length}`, choices: from, right }))
   return [{ name: id, words: 'Your number', right }, { name: `${id}-unit`, words: 'Unit', choices: units, right: unit }]
+}
+
+/** "12,500" can be two numbers. This asks with both: the comma taken out, and the comma as a point with no zeros at the end. */
+function askWhich(typed) {
+  const [, before, after, rest] = /^([^,]*),(\d+)(.*)$/.exec(typed)
+  return `Do you mean ${before}${after}${rest} or ${before}${`.${after}`.replace(/\.?0+$/, '')}${rest}? Write it without a comma.`
 }
 
 /** What stops the form, in the words of the element. Undefined when all is well. */
@@ -85,7 +85,7 @@ function problemOf({ kind, shared }, parts, answers) {
   if (kind === 'blank') return left ? `Fill each blank. ${more}` : undefined
   if (!given[0]) return 'Write a number.'
   const { problem } = readNumber(given[0])
-  if (problem) return problem === 'unclear' ? 'Write 1000 or 1.000, so that we read it right.' : 'Write only the number.'
+  if (problem) return problem === 'unclear' ? askWhich(given[0]) : 'Write only the number.'
   return given[1] ? undefined : 'Choose a unit.'
 }
 
@@ -142,7 +142,6 @@ async function readForm(request) {
 
 /** `isExam` is asked for each page. While it gives true, a page has no result. Give false when the exam is over for everyone. */
 export function makeQuiz({ questions = week3, isExam = () => false } = {}) {
-  questions.forEach(partsOf) // a question with a fault stops the server at its start, and not in the middle of the quiz
   const sheets = new Map() // person → { parts, answers, isSent }. The order stays the same after a reload.
   const sheetOf = (person) => {
     if (!sheets.has(person)) sheets.set(person, { parts: questions.map(partsOf), answers: {}, isSent: false })

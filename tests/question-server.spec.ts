@@ -50,35 +50,54 @@ const withServer = (run: (server: Server) => Promise<void>, options = {}) => asy
 
 test('the server never sends the right answer before the question is sent', withServer(async (server) => {
   const names = new Map<string, Set<string>>()
-  const orders = new Set<string>()
+  const fixed = new Set<string>()
   for (let i = 0; i < 300; i++) {
     const html = await server.page(`person-${i}`)
     expect(html).not.toMatch(secret)
     const fields = fieldsOf(html)
     expect(fields.map(({ words }) => words).sort()).toEqual(Object.keys(right).sort())
-    const shown = fields.filter(({ words }) => order.includes(words)).map(({ words }) => words)
-    orders.add(shown.join())
-    expect(shown, 'the order of the lines').not.toEqual(order)
     const rows = fields.filter(({ words }) => lines.includes(words))
     for (const { values } of rows) expect(values, 'each line has the same partners').toEqual(rows[0]!.values)
-    expect(rows.every(({ words, values }, at) => values[at] === right[words]), 'each line is beside its partner').toBe(false)
     for (const { words, values, name } of fields) {
       if (order.includes(words)) expect(values).toEqual(['1', '2', '3', '4'])
       if (order.includes(words) || lines.includes(words)) names.set(words, (names.get(words) ?? new Set()).add(name))
     }
+    fixed.add(JSON.stringify(fields.filter(({ words }) => !order.includes(words) && !lines.includes(words))))
   }
   // The name of a line is new for each person. So two people who compare learn nothing, and an old page never fills the wrong line.
   for (const [words, all] of names) expect(all.size, words).toBe(300)
-  expect(orders.size, 'each other order comes too').toBe(23)
+  expect(fixed.size, 'the blanks and the number are the same for everyone').toBe(1)
 }))
 
-test('the names of the lines, in the order of the alphabet, say nothing', withServer(async (server) => {
-  let same = 0
-  for (let i = 0; i < 300; i++) {
-    const fields = fieldsOf(await server.page(`person-${i}`)).filter(({ words }) => order.includes(words))
-    if (fields.sort((a, b) => (a.name < b.name ? -1 : 1)).map(({ words }) => words).join() === order.join()) same++
+test('each order is as likely as the others, and nothing in the page goes with the right answer', withServer(async (server) => {
+  test.slow()
+  const draws = 2400
+  const count = (all: Map<string, number>, key: string) => all.set(key, (all.get(key) ?? 0) + 1)
+  const shown = new Map<string, number>(), byName = new Map<string, number>(), partner = new Map<string, number>(), partnerByName = new Map<string, number>()
+  let beside = 0
+  const sorted = (fields: Field[]) => fields.toSorted((a, b) => (a.name < b.name ? -1 : 1))
+  for (let i = 0; i < draws; i++) {
+    const fields = fieldsOf(await server.page(`person-${i}`))
+    const steps = fields.filter(({ words }) => order.includes(words)), rows = fields.filter(({ words }) => lines.includes(words))
+    count(shown, steps.map(({ words }) => words).join())
+    count(byName, sorted(steps).map(({ words }) => words).join())
+    for (const [at, { words, values }] of rows.entries()) {
+      count(partner, `${words} ${values.indexOf(right[words]!)}`)
+      if (values[at] === right[words]) beside++
+    }
+    for (const [at, { words, values }] of sorted(rows).entries()) count(partnerByName, `${at} ${values.indexOf(right[words]!)}`)
   }
-  expect(same, 'by chance it is 12 or 13 of 300').toBeLessThan(40)
+  // More than 5 standard deviations on each side, so a fair shuffle does not fail by chance.
+  const isEven = (all: Map<string, number>, kinds: number, total: number, what: string) => {
+    expect(all.size, what).toBe(kinds)
+    const mean = total / kinds, room = 5.5 * Math.sqrt(mean)
+    for (const [key, times] of all) expect(Math.abs(times - mean), `${what}: ${key} came ${times} times`).toBeLessThan(room)
+  }
+  isEven(shown, 24, draws, 'the order of the lines, also the right one')
+  isEven(byName, 24, draws, 'the lines in the order of their names')
+  isEven(partner, 20, draws * 4, 'the place of the right partner in the list')
+  isEven(partnerByName, 20, draws * 4, 'the same, by the name of the line')
+  expect(Math.abs(beside - draws * 4 / 5), 'a line beside its partner').toBeLessThan(5.5 * Math.sqrt(draws * 4 / 5))
 }))
 
 test('a right answer goes to a page with its marks, and the page opens again after the post', withServer(async (server) => {
@@ -133,7 +152,8 @@ test('the server refuses a value that it did not offer, two lines with one place
   await refused(await server.answers('ada', { 'Blank 1 of 2': '' }), 422, 'Fill each blank. 1 is left.')
   await refused(await server.answers('ada', { 'Your number': ' ' }), 422, 'Write a number.')
   await refused(await server.answers('ada', { Unit: '' }), 422, 'Choose a unit.')
-  await refused(await server.answers('ada', { 'Your number': '3,200' }), 422, 'Write 1000 or 1.000, so that we read it right.')
+  for (const [typed, words] of [['3,200', '3200 or 3.2'], ['12,500', '12500 or 12.5'], ['1,000', '1000 or 1'], ['-3,142', '-3142 or -3.142'], ['1,602 × 10⁻¹⁹', '1602 × 10⁻¹⁹ or 1.602 × 10⁻¹⁹'], ['3,200e3', '3200e3 or 3.2e3']])
+    await refused(await server.answers('ada', { 'Your number': typed! }), 422, `Do you mean ${words}? Write it without a comma.`)
   await refused(await server.answers('ada', { 'Your number': '3.2 km' }), 422, 'Write only the number.')
   await refused(all.slice(1), 422, 'is left') // a field that did not come is a part with no answer
 
@@ -186,8 +206,14 @@ test('in an exam the answer page has no result', async () => {
   } finally { await server.close() }
 })
 
-test('a question with two lines is refused, because its other order is the answer', () => {
-  expect(() => makeQuiz({ questions: [{ id: 'two', kind: 'order', ask: 'Which is first?', lines: ['a', 'b'] }] })).toThrow('at least 3 lines')
+test('a question can have two lines', async () => {
+  const quiz = makeQuiz({ questions: [{ id: 'two', kind: 'order', ask: 'Which is first?', lines: ['a', 'b'] }] })
+  const orders = new Set<string>()
+  const server = await startClass({ routes: { 'GET /quiz': ({ request, response, person }) => quiz.answer(request, response, person) } })
+  try {
+    for (let i = 0; i < 40; i++) orders.add(fieldsOf(await (await fetch(`${server.url}/quiz`, { headers: { cookie: `person=p${i}` } })).text()).map(({ words }) => words).join())
+  } finally { await server.close() }
+  expect([...orders].sort()).toEqual(['a,b', 'b,a'])
 })
 
 test('a browser with no script answers, sends, and sees the marks', async ({ browser }) => {
