@@ -132,7 +132,7 @@ test('it posts the same fields with and without the script')            // FormD
 test('a half order says how many are left, and sends nothing')          // error: "Put all 4 lines in order. 2 are left."
 test('a half match, blank and number say what is missing')              // "Choose an answer for each line. 1 is left." / "Fill each blank. 1 is left." / "Write a number." / "Choose a unit."
 test('the focus goes to the first part with no answer')
-test('a number that is unclear or not a number stops the form')         // "Write 1000 or 1.000, so that we read it right." / "Write only the number."
+test('a number that is unclear or not a number stops the form')         // "Do you mean 12500 or 12.5? Write it without a comma." for `12,500` / "Write only the number."
 test('a question with no required can go with no answer')               // half an order still stops: the error is the same
 test('two lines with one partner stop the form, and with shared they do not') // "“Builds proteins” is the answer for two lines."
 test('a mark or data-answer in an open question closes it and warns')   // fieldset.disabled, and nothing of the answer shows
