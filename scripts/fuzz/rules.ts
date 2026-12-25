@@ -316,6 +316,8 @@ function checkRows(text: string, inSources = false) {
   for (const row of whole.split(rowEnd)) {
     const length = row.replaceAll(aMaths, '').length
     if (length <= limits.row) continue
+    // A hidden sign can fill the row, and the accents after it have no other place.
+    if (hidden.test(row) && row.replaceAll(aMaths, '').replace(lastAccents, '').length <= limits.row) continue
     // The quotation marks and the brackets around the words of a source are ours. They count too, but they are not the writing of the row.
     // The last letter has room for its accents.
     const theirs = (inSources ? row.replace(/^[“(]/, '').replace(/…?[”)]?$/, '') : row).replace(lastAccents, '')
