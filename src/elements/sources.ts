@@ -1,10 +1,11 @@
 import { UbcElement, type Setting } from '../base.ts'
 import type { Passed } from '../budget.ts'
 import { change } from '../markdown-dom.ts'
-import { addPlace, notesOf, proseOf, removePlace, versionOf } from '../notes.ts'
+import { addPlace, drawMarks, drew, notesOf, proseOf, removePlace, versionOf } from '../notes.ts'
 import { el, kidsOf, type Part } from '../part.ts'
 
-const make = (tag: string, properties = {}) => Object.assign(document.createElement(tag), properties)
+/** An element of ours with these properties. */
+export const make = <K extends keyof HTMLElementTagNameMap>(tag: K, properties = {}) => Object.assign(document.createElement(tag), properties) as HTMLElementTagNameMap[K]
 /** The part with a slot at the start of its first line of words. Before the line, Firefox would give the empty slot a line of its own. */
 const withSlot = <P extends Part>(part: P, name: string): P => {
   if (typeof part === 'string') return part
@@ -17,6 +18,21 @@ const withSlots = <P extends Part>(parts: P[]): P[] => parts.map((part) => {
   const { id } = part.attrs ?? {}
   return part.tag === 'li' && id ? withSlot(part, id) : { ...part as object, kids: withSlots(kidsOf(part)) } as P
 })
+
+/** The words of a source, in the list and in the card of a mark. */
+export const sourceStyles = `
+    .ubc-place + .ubc-place { margin-block-start: var(--ubc-space-2) }
+    /* An accent in the title or the quotation of a source paints on nothing of ours. The room is for the focus ring. */
+    p, blockquote { margin: 0 0 var(--ubc-space-1); clip-path: inset(-0.375rem -100vmax) }
+    blockquote { padding-inline-start: 1em; border-inline-start: 0.25rem solid var(--ubc-color-line) }
+    .ubc-place:last-child > :last-child, .ubc-notes > p:last-child { margin-block-end: 0 }
+    .ubc-trust, .ubc-notes > p { font-weight: 650 }
+    a { color: var(--ubc-color-action); text-underline-offset: 0.2em }
+    small { font-size: 0.8em }
+    /* Our words are English. So in an Arabic page they go from left to right, and stand at the same side as the others. */
+    span[lang] { unicode-bidi: isolate; direction: ltr }
+    p[lang], p:has(> [lang]):not([dir]) { direction: ltr; text-align: left; &:dir(rtl) { text-align: right } }
+`
 
 /**
  * What your app says about the text of a `ubc-prose`. It is the list of sources with what your app checked. It also says when a text is too long
@@ -52,14 +68,7 @@ export class UbcSources extends UbcElement {
     :is(h1, h2, h3, h4, h5, h6) { margin: 0 0 var(--ubc-space-2); font-size: 1em; font-weight: 700; line-height: inherit }
     ol { margin: 0; padding-inline-start: 1.5em }
     li + li { margin-block-start: var(--ubc-space-3) }
-    .ubc-place + .ubc-place { margin-block-start: var(--ubc-space-2) }
-    /* An accent in the title or the quotation of a source paints on nothing of ours. The room is for the focus ring. */
-    p, blockquote { margin: 0 0 var(--ubc-space-1); clip-path: inset(-0.375rem -100vmax) }
-    blockquote { padding-inline-start: 1em; border-inline-start: 0.25rem solid var(--ubc-color-line) }
-    .ubc-place:last-child > :last-child, .ubc-notes > p:last-child { margin-block-end: 0 }
-    .ubc-trust, .ubc-notes > p { font-weight: 650 }
-    a { color: var(--ubc-color-action); text-underline-offset: 0.2em }
-    small { font-size: 0.8em }
+    ${sourceStyles}
     @media print { .ubc-notes { border-color: var(--ubc-color-line) } } /* paper leaves out the background */
   `
 
@@ -70,6 +79,8 @@ export class UbcSources extends UbcElement {
   #parts: Passed[] | undefined
   /** The text that the words in `#box` are about, and its version. */
   #about: { prose: Element | undefined; version: number } | undefined
+  /** The text whose marks look in the list that is in `#box`. */
+  #told: Element | undefined
   /** A link to an id finds nothing in a shadow root. So an empty part for each source stays outside, and a slot shows it at its item.
    * There is always one while `#box` has words, so we see when the app takes them away. */
   #targets: Element[] = []
@@ -87,6 +98,7 @@ export class UbcSources extends UbcElement {
 
   disconnectedCallback(): void {
     removePlace(this)
+    if (this.#told) drawMarks(this.#told)
   }
 
   #setTargets(): void {
@@ -129,5 +141,9 @@ export class UbcSources extends UbcElement {
     }
     this.#about = this.#box.firstChild ? { prose, version: versionOf(prose) } : undefined
     this.#setTargets()
+    const before = this.#told
+    this.#told = this.#box.querySelector('ol') ? prose : undefined
+    if (before && before !== this.#told) drawMarks(before)
+    if (this.#told) drew(this, this.#told)
   }
 }

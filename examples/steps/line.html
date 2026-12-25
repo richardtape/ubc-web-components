@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Step 2 of 3: Your files, EOSC 340 field report</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <script type="module" src="/ui/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="EOSC 340 field report" person="Ada Lee" sign-out="#signed-out">
+    <div class="steps-page">
+      <nav aria-label="Steps">
+        <ol class="steps">
+          <li><a href="line.html">Your report</a> <small>Done</small></li>
+          <li aria-current="step">Your files</li>
+          <li>Check and hand in</li>
+        </ol>
+      </nav>
+      <div>
+        <h1>Step 2 of 3: Your files</h1>
+        <form method="post" action="check.html" enctype="multipart/form-data">
+          <label>Your report, as a PDF <input type="file" name="report" accept=".pdf" required></label>
+          <label>Your measurements, as a CSV file <input type="file" name="measurements" accept=".csv" required></label>
+          <button name="go" value="next">Next</button>
+          <button class="quiet" name="go" value="back" formnovalidate>Back</button>
+        </form>
+      </div>
+    </div>
+  </ubc-app>
+</body>
+</html>

@@ -19,3 +19,16 @@ export function smallStyles(source: string, path: string): string {
     })
   })
 }
+
+/**
+ * theme.css without the comments that explain a rule: they are for who changes it, and stay in src/.
+ * What an app reads stays: the list of named values at its top, and the words beside each base value. The lines stay too.
+ */
+export function smallTheme(css: string): string {
+  const list = /^\s*\/\*[\s\S]*?\*\//.exec(css)?.[0]
+  if (!list?.includes('--ubc-')) throw new Error('theme.css must begin with the comment that lists the named values.')
+  const found = new RegExp(String.raw`(${string}|url\((?:${string}|\\[\s\S]|[^)"'\\])*\)|(?<=^ *--ubc-[\w-]+: [^\n]*; )${comment})|${comment}`, 'gm')
+  // A space, and not nothing, so that words on both sides of a comment never become one word.
+  const rules = css.slice(list.length).replace(found, (_, keep: string | undefined) => keep ?? ' ')
+  return list + rules.replace(/[ \t]+$/gm, '').replace(/\n{2,}/g, '\n')
+}
