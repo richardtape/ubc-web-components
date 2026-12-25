@@ -511,6 +511,15 @@ test.describe('what the review of the night found', () => {
     // Seven letters around one atom have no room in any direction, and then the author hears it.
     expect(draw('FI(F)(F)(F)(F)(F)F').warnings.join()).toContain('on top of another part')
   })
+  test('many double bonds in a row are quick: the library ranks the atoms of a drawing once', () => {
+    draw('CC=N', { hydrogens: true })
+    // Each took 0.7 s and more when each bond asked again. It takes about 0.2 s, and the limit has room for a busy computer.
+    for (const smiles of ['C(=C=C=N)'.repeat(33), 'N(C=C=C=N)'.repeat(20)]) {
+      const times = [1, 2, 3].map(() => { const from = performance.now(); draw(smiles, { hydrogens: true }); return performance.now() - from })
+      expect(Math.min(...times), smiles.slice(0, 20)).toBeLessThan(500)
+    }
+  })
+
   test('hydrogens never draws a side that the source does not give', () => {
     const said = 'crossed lines: the sides are not known'
     for (const smiles of ['N=N', 'CC=N', 'N=Cc1ccccc1', 'CC(N)=N', 'CN(C)C(=N)NC(=N)N', 'CN(CC(=O)O)C(=N)N', 'NC=N', 'COC(C)=N', 'CC=[OH+]']) {
@@ -527,7 +536,7 @@ test.describe('what the review of the night found', () => {
     expect(draw('CC=[CH-]').words).toContain(said)
     expect(draw('CC=C=C=N', { hydrogens: true }).words).toContain('the sides of the ends of these double bonds are not known')
     // Both parts are the same, so there is no side to know. And a sulfur is not flat.
-    for (const smiles of ['CC(C)=N', 'NC(N)=N', 'C=N', 'CS(CC)(=O)=N', 'N=C=N', 'C/C=N/O', 'C=C']) expect(draw(smiles, { hydrogens: true }).words, smiles).not.toContain('not known')
+    for (const smiles of ['CC(C)=N', 'NC(N)=N', 'C=N', 'CS(CC)(=O)=N', 'N=C=N', 'C/C=N/O', 'C=C', 'N=[N+]=[N-]']) expect(draw(smiles, { hydrogens: true }).words, smiles).not.toContain('not known')
   })
   test('a sulfur with a pair of electrons and no atom before it is refused', () => {
     // A hydrogen in the bracket of a first atom is the one from which one looks. In the place of it, the pair of electrons gives (R) for

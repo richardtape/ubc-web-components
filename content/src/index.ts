@@ -108,9 +108,9 @@ export const diagram = (source: string, options: DiagramOptions): Promise<string
 
 /** The most tags that `drawIn` adds to one text. */
 const mostPartsInText = 20_000
-/** A source that is wrong gives few tags, but it can take as long as a good one. So it counts as this many. Short maths is quick. */
 /** A molecule takes up to three times as long for each tag as other drawings, so its tags count more. The slowest ones together take about 5 seconds. */
 const molecularWeight = 2.5
+/** A source that is wrong gives few tags, but it can take as long as a good one. So it counts as this many. Short maths is quick. */
 const partsOfFailure = (kind: Kind, source: string) => (kind === 'formula' ? Math.max(10, source.length / 10) : 1000)
 
 /** The attributes that `drawIn` keeps: those that any element of ours can have, and then those of its kind. Every other one goes, with a warning. */

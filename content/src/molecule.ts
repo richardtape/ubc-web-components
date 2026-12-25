@@ -225,14 +225,17 @@ function tryOut(find: FindPlaces, smiles: Smiles, withHydrogens: number[], way: 
 /** This end of a double bond has one hydrogen and nothing else, and the hydrogen is drawn. */
 const isOnlyHydrogen = ({ atoms }: Smiles, molecule: Molecule, end: number) => atoms[end]!.joins.length === 1 && atoms[end]!.hydrogens === 1 && molecule.getAllConnAtoms(end) === 2
 
-/** In `CC=N`, nobody knows on which side the hydrogen of the nitrogen is, and the library draws it on one. So that bond gets crossed lines. */
+/** In `CC=N`, nobody knows on which side the hydrogen of the nitrogen is, and the library draws it on one. So that bond gets crossed lines.
+ * An atom with two double bonds and nothing else is straight, as in `N=[N+]=[N-]`. There the sides mean nothing. */
 function crossUnknown(smiles: Smiles, molecule: Molecule, bonds: readonly number[]) {
   const { atoms } = smiles
   molecule.ensureHelperArrays(Molecule.cHelperRings)
   const doubles = bonds.filter((bond) => molecule.getBondOrder(bond) === 2 && !molecule.isAromaticBond(bond))
   const isFlat = (end: number) => /^[CNO]$/.test(atoms[end]!.symbol) && atoms[end]!.joins.length + atoms[end]!.hydrogens < 4
+  const doublesAt = (at: number) => doubles.filter((bond) => [0, 1].some((end) => molecule.getBondAtom(end as 0 | 1, bond) === at)).length
   for (const bond of doubles) {
     const [from, to] = [molecule.getBondAtom(0, bond), molecule.getBondAtom(1, bond)]
+    if ([from, to].some((end) => doublesAt(end) > 1 && atoms[end]!.joins.length === 2)) continue
     if (![from, to].some((end) => isOnlyHydrogen(smiles, molecule, end)) || ![from, to].every(isFlat)) continue
     const ranks = ranksOf(molecule)
     if ([[from, to], [to, from]].every(([end, next]) => isOnlyHydrogen(smiles, molecule, end!) || isShapedAt(smiles, ranks, end!, next!))) molecule.setBondType(bond, cross)
@@ -421,11 +424,19 @@ function checkSides(smiles: Smiles, molecule: Molecule, { from, to, order, isAro
   } else if (sides) warnings.push(`has / or \\ at only one end of ${called}, so its sides are not known.`)
 }
 
+/** The numbers of each molecule that we asked for. It takes the library long, and each double bond asks. Only the kind of a bond changes later, and it changes no number. */
+const knownRanks = new WeakMap<Molecule, number[]>()
+
 /** A number for each atom. Two atoms with the same number have the same atoms and bonds around them, all the way. */
 function ranksOf(molecule: Molecule): number[] {
-  const copy = molecule.getCompactCopy()
-  copy.ensureHelperArrays(Molecule.cHelperSymmetrySimple)
-  return Array.from({ length: molecule.getAllAtoms() }, (_, at) => copy.getSymmetryRank(at))
+  let ranks = knownRanks.get(molecule)
+  if (!ranks) {
+    const copy = molecule.getCompactCopy()
+    copy.ensureHelperArrays(Molecule.cHelperSymmetrySimple)
+    ranks = Array.from({ length: molecule.getAllAtoms() }, (_, at) => copy.getSymmetryRank(at))
+    knownRanks.set(molecule, ranks)
+  }
+  return ranks
 }
 
 /** The number of atoms in the smallest ring with this bond. 0 when there is none. */
