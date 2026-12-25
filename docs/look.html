@@ -731,6 +731,15 @@ print(round(temperature(0.30), 1), &quot;kelvin now, and&quot;, round(temperatur
 <tr><th scope="row"><code>--ubc-table-first-column-weight</code></th><td>The weight of the words in the first column.</td><td><code>650</code></td></tr>
 <tr><th scope="row"><code>--ubc-table-first-column-line-width</code></th><td>The thickness of a line beside the first column. The line has the colour of the words there.</td><td><code>0px</code></td></tr>
 <tr><th scope="row"><code>--ubc-table-scrolled-line</code></th><td>The line beside the names of the rows, while other columns of ubc-table are under them.</td><td><code>var(--ubc-color-control)</code></td></tr>
+<tr><th scope="row"><code>--ubc-answers-line</code></th><td>The line between two answers of a list with the class &quot;answers&quot;, and above and below the list.</td><td><code>var(--ubc-color-line)</code></td></tr>
+<tr><th scope="row"><code>--ubc-answers-question-width</code></th><td>The width of the questions, when the list has room for them beside the answers.</td><td><code>12rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-steps-line</code></th><td>The line of each other step.</td><td><code>var(--ubc-color-line)</code></td></tr>
+<tr><th scope="row"><code>--ubc-steps-done-line</code></th><td>The line of a step with a link, and of each step before the current one. The layouts &quot;sentence&quot; and &quot;place&quot; do not use it.</td><td><code>var(--ubc-color-text)</code></td></tr>
+<tr><th scope="row"><code>--ubc-steps-current-line</code></th><td>The line of the current step.</td><td><code>var(--ubc-color-text)</code></td></tr>
+<tr><th scope="row"><code>--ubc-steps-line-width</code></th><td>The thickness of the line of a step. The layouts &quot;sentence&quot; and &quot;place&quot; use half of it. Write the unit.</td><td><code>2px</code></td></tr>
+<tr><th scope="row"><code>--ubc-steps-current-line-width</code></th><td>The thickness of the line of the current step. Keep it thicker than the others, because colour alone is not a sign. Write the unit.</td><td><code>6px</code></td></tr>
+<tr><th scope="row"><code>--ubc-steps-side-width</code></th><td>The width of the column of steps in the layout &quot;side&quot;.</td><td><code>15rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-steps-side-gap</code></th><td>The space between that column and the page.</td><td><code>var(--ubc-space-6)</code></td></tr>
 </tbody>
 </table></ubc-table>
 
@@ -807,15 +816,6 @@ print(round(temperature(0.30), 1), &quot;kelvin now, and&quot;, round(temperatur
 <tr><th scope="row"><code>--ubc-choice-gap</code></th><td>The space between two choices. In layout=&quot;tiles&quot; the space is 0.8 of it. In layout=&quot;sheet&quot; the fallback is 0px.</td><td><code>0.625rem</code></td></tr>
 <tr><th scope="row"><code>--ubc-choice-weight</code></th><td>The weight of the words of a choice.</td><td><code>600</code></td></tr>
 <tr><th scope="row"><code>--ubc-choice-chosen-weight</code></th><td>The weight of the words of the chosen choice.</td><td><code>var(--ubc-choice-weight, 600)</code></td></tr>
-<tr><th scope="row"><code>--ubc-answers-line</code></th><td>The line between two answers of a list with the class &quot;answers&quot;, and above and below the list.</td><td><code>var(--ubc-color-line)</code></td></tr>
-<tr><th scope="row"><code>--ubc-answers-question-width</code></th><td>The width of the questions, when the list has room for them beside the answers.</td><td><code>12rem</code></td></tr>
-<tr><th scope="row"><code>--ubc-steps-line</code></th><td>The line of each other step.</td><td><code>var(--ubc-color-line)</code></td></tr>
-<tr><th scope="row"><code>--ubc-steps-done-line</code></th><td>The line of a step with a link, and of each step before the current one. The layouts &quot;sentence&quot; and &quot;place&quot; do not use it.</td><td><code>var(--ubc-color-text)</code></td></tr>
-<tr><th scope="row"><code>--ubc-steps-current-line</code></th><td>The line of the current step.</td><td><code>var(--ubc-color-text)</code></td></tr>
-<tr><th scope="row"><code>--ubc-steps-line-width</code></th><td>The thickness of the line of a step. The layouts &quot;sentence&quot; and &quot;place&quot; use half of it. Write the unit.</td><td><code>2px</code></td></tr>
-<tr><th scope="row"><code>--ubc-steps-current-line-width</code></th><td>The thickness of the line of the current step. Keep it thicker than the others, because colour alone is not a sign. Write the unit.</td><td><code>6px</code></td></tr>
-<tr><th scope="row"><code>--ubc-steps-side-width</code></th><td>The width of the column of steps in the layout &quot;side&quot;.</td><td><code>15rem</code></td></tr>
-<tr><th scope="row"><code>--ubc-steps-side-gap</code></th><td>The space between that column and the page.</td><td><code>var(--ubc-space-6)</code></td></tr>
 </tbody>
 </table></ubc-table>
 

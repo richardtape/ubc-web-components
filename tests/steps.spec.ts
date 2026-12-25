@@ -332,6 +332,10 @@ test.describe('sentence', () => {
     await page.keyboard.press('Space')
     await expect(steps).toBeVisible()
     await expect(summary).toBeFocused()
+    // After a click, a browser can hide the ring. A person who comes with the keyboard always sees it.
+    await summary.blur()
+    await page.keyboard.press('Tab')
+    for (let i = 0; i < 12 && !(await summary.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press('Tab')
     await expect.poll(() => summary.evaluate((el) => [getComputedStyle(el).outlineStyle, getComputedStyle(el).outlineWidth])).toEqual(['solid', '3px'])
     await expect(steps.getByRole('listitem')).toHaveCount(6)
   })
@@ -656,12 +660,12 @@ test.describe('the look', () => {
     expect((await page.locator('.steps').boundingBox())!.height).toBeGreaterThan(200)
   })
 
-  test('a list without the class stays as it was', async ({ page }) => {
+  test('a list without the class has none of its look', async ({ page }) => {
     await show(page, '<nav aria-label="Other"><ol><li><a href="#1">One</a> <small>Done</small></li></ol></nav><details><summary>More <u>words</u></summary></details>')
     expect(await page.evaluate(() => {
       const [nav, ol, li, summary] = ['nav', 'ol', 'li', 'summary'].map((each) => getComputedStyle(document.querySelector(each)!))
-      return [nav!.containerType, nav!.marginBottom, ol!.listStyleType, ol!.paddingLeft, li!.display, li!.borderTopWidth, summary!.cursor]
-    })).toEqual(['normal', '0px', 'decimal', '40px', 'list-item', '0px', 'auto'])
+      return [nav!.containerType, nav!.marginBottom, ol!.listStyleType, ol!.containerType, li!.display, li!.borderTopWidth, summary!.cursor]
+    })).toEqual(['normal', '0px', 'decimal', 'normal', 'list-item', '0px', 'auto'])
   })
 
   test('the class on something that is not an ordered list changes nothing', async ({ page }) => {

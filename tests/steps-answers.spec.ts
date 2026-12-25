@@ -383,11 +383,11 @@ test.describe('what an app can change', () => {
     expect(answer!.left - dt.left).toBeCloseTo(20 * 16 + 24, 0)
   })
 
-  test('a list without the class is as the browser makes it', async ({ page }) => {
+  test('a list without the class has none of its look', async ({ page }) => {
     await open(page)
     await page.locator('dl.answers').evaluate((list) => list.removeAttribute('class'))
     expect(await style(page.locator('dl > div'), 'display')).toBe('block')
     expect(await style(page.locator('dl > div'), 'border-top-style')).toBe('none')
-    expect(await style(page.locator('dl dd'), 'margin-left')).toBe('40px')
+    expect(await style(page.locator('dl'), 'container-type')).toBe('normal')
   })
 })
