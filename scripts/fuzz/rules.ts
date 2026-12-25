@@ -16,8 +16,8 @@ export const limits = {
   /** A row of any characters with no place to break. Rows of one writing only can be longer, and so can a plain formula. */
   row: 64, phrases: 200, noSpaces: 1000, formula: 1000,
   time: 1500, timeOther: 3000,
-  /** What each thing costs of the parts. A sign and a Chinese or Japanese letter cost it once in each style, and a strange accent each time. */
-  price: { mark: 8, broken: 3, sign: 0.5, quick: 0.125, strange: 8 },
+  /** What each thing costs of the parts. A sign and a Chinese or Japanese letter cost it once in each style. */
+  price: { mark: 8, broken: 3, sign: 0.5, quick: 0.125 },
   title: 300, by: 200, page: 40, quote: 500, places: 200,
 }
 class Broken extends Error {
@@ -276,15 +276,7 @@ const costOf = (lines: string[]) => lines.reduce((sum, line) => {
   const full = Math.floor(turns / 50)
   return sum + 50 * (full * (full + 1)) / 2 + (turns - full * 50) * (full + 1) + line.split(aSoft).length - 1 + limits.price.broken * brokenIn(line)
 }, 0)
-const takesAll = /^[\x00-\x7f\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}]/u
-const inNoFont = /[\u20d0-\u20ff\u302a-\u302f\ufe20-\ufe2f\u09fe\u0afa-\u0aff\u0b55\u0c04\u0c3c\u0cf3\u0d00\u0d01\u0d3b\u0d3c\u0d81]/
-function blockOf(letter: string): number {
-  const at = letter.codePointAt(0)!
-  if (at >= 0x3000 && at < 0x3040) return 1
-  if ((at >= 0x600 && at < 0x700) || (at >= 0x880 && at < 0x900)) return 0
-  return at >= 0x700 && at < 0xe00 ? -(at >> 7) : at >> 8
-}
-/** What the signs that need a font cost in these parts, from section 1 of task-2-round-6-report.md. A style is the row of tags that change the font. */
+/** What the signs that need a font cost in these parts. A letter with other accents is another sign, and a style is the row of tags that change the font. */
 function signsCost(parts: (Tree | string)[], style = '', seen = new Set<string>()): number {
   let sum = 0
   for (const part of parts) {
@@ -297,9 +289,7 @@ function signsCost(parts: (Tree | string)[], style = '', seen = new Set<string>(
       const isMark = /\p{M}/u.test(letter)
       sign = isMark ? sign + letter : letter
       if (letter <= '\x7f') continue
-      const isStrange = isMark && (inNoFont.test(letter) || (!takesAll.test(sign) && !/[\ufe00-\ufe0f]/.test(letter) && blockOf(sign) !== blockOf(letter)))
-      if (isStrange) sum += limits.price.strange
-      else if (!seen.has(style + sign)) sum += !isMark && onlyNoSpaces.test(letter) ? limits.price.quick : limits.price.sign
+      if (!seen.has(style + sign)) sum += !isMark && onlyNoSpaces.test(letter) ? limits.price.quick : limits.price.sign
       seen.add(style + sign)
     }
   }
@@ -343,7 +333,7 @@ function checkSource(text: string) {
 }
 /** Whether a text has only signs that a person sees, with no accent. A text has many lines, so the answer stays. */
 let lastPlain = { text: '', isSimple: true, isCheap: true }
-/** What this text is, once for each text. With many strange accents, a short one can be cut too. */
+/** What this text is, once for each text. With many signs in many styles, a short one can be cut too. */
 function kindOf(plain: string) {
   if (lastPlain.text !== plain) lastPlain = { text: plain, isSimple: /^[^\p{M}]*$/u.test(plain) && !hidden.test(plain), isCheap: plain.length < 5000 && signsCost([plain]) < limits.parts / 2 }
   return lastPlain
@@ -456,8 +446,8 @@ function checkTrust(words: string, id: string | undefined, place: number | undef
     : words === "From this app's own sources. There is no room for the quotation." ? known.some(({ places }) => Array.isArray(places) && places[place! - 1]?.quote)
     : words === "From this app's own sources. We have not checked that it says this." ? known.length > 0
     : false
-  // What has only dots and quotation marks is no quotation. Half of a character shows as U+FFFD, and the app said that it checked it.
-  if (words.startsWith('This quotation') && !known.some(({ places }) => /(?![.…"'“”‘’\p{M}])[\p{L}\p{N}\p{S}\p{P}]|[\p{Mc}\p{Co}\p{Cs}\p{Cn}]/u.test(String(places?.[place! - 1]?.quote)))) stop('trust', 'we speak of a quotation that has no words')
+  // What has no letter and no digit is no quotation.
+  if (words.startsWith('This quotation') && !known.some(({ places }) => /[\p{L}\p{N}]/u.test(String(places?.[place! - 1]?.quote)))) stop('trust', 'we speak of a quotation that has no words')
   if (!isTrue) stop('trust', `we say ${show(words)} for the source ${show(id)}, place ${place}, and it is not true, or not our sentence`)
   if (words.startsWith('Source not found') && found.some((source) => typeof source.title === 'string' && /[\p{L}\p{N}]/u.test(source.title) && /^[\w.-]{1,64}$/.test(source.id))) stop('ours', `we say ${show(words)}, and the app gave the source ${show(id)}`)
 }
@@ -908,7 +898,7 @@ export function checkTogether(text: (Tree | string)[], notes: (Tree | string)[],
   const sources = listOf(options.sources)
   // The first with this id counts, if it has a title. One that nobody can see has its id in its place.
   const sourceOf = (id: string) => sources.find((source) => source?.id === id && typeof source.title === 'string' && source.title.trim() !== '' && /^[\w.-]{1,64}$/.test(id))
-  // A message is small when its letters are few and cheap: 600 strange accents need all of the room.
+  // A message is small when its letters are few and cheap: many signs in many styles can need all of the room.
   const words = sources.flatMap((source) => [source?.title, source?.by, source?.href, ...listOf(source?.places).flatMap((place) => [place?.page, place?.quote])]).filter((one) => typeof one === 'string')
   const isSmall = given.length + JSON.stringify(sources).length < 1500 && !about.isCut && about.cost + signsCost(words, 'list') + costOf(words) < limits.parts - 500
   for (const [at, item] of items.entries()) {
