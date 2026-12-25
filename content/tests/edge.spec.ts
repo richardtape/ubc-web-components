@@ -1,7 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 import type * as Content from '../src/index.ts'
-import { mathStyles } from '../src/math-styles.ts'
 import { pageStyles } from '../src/page-styles.ts'
 import { equations } from './formula-list.ts'
 import { equations as good } from './good-list.ts'
@@ -72,13 +71,46 @@ j
 \ce{^{0}_{-1}e-}
 \prescript{14}{6}{C}
 \phase{45}
-\begin{CD}A@>f>>B\\@V\text{restriction}VV@VVbV\\C@>>g>D\end{CD}
-\begin{CD}A\\@V a V b V\\B\end{CD}
 \mbox{for $x$ in }X
+\underset{\mathclap{\theta\in\Theta,\,x>0}}{\operatorname{argmin}}f
+\underset{\theta\in\Theta}{\operatorname{argmin}}f
+\underset{\mathclap{\text{long words}}}{\operatorname{argmin}}f
+\overset{ab}{x}
+\overset{\mathclap{\text{long words}}}{x}
+\underbrace{ab}^{\text{long words}}
+\mathllap{\mathrlap{abc}}g
+f\mathrlap{f}
+W\mathrlap{\!\!\!\!f}
+xxxxxx\mathllap{a+b=c}
+\frac{\cancelto{12}{x}}{y}
+A+\raise0.3em{\begin{matrix}1&2&3\end{matrix}}-B
+x=\mathrlap{\begin{matrix}a\\b\end{matrix}}+c
 \ce{A <=>> B <<=> C}
 \ce{A\bond{~-}B\bond{~=}C\bond{-~-}D\bond{~}}
-x\!\!\!\!\!\!\!\!aaaa\!\!\!\!\!\!aaaa\!\!\!\!\!\!i`.split('\n')
+x\!\!\!\!\!\!\!\!aaaa\!\!\!\!\!\!aaaa\!\!\!\!\!\!i
+f=\frac{1}{2}\\j\\\sum_{i=1}^nf_j
+\dv[2]{f}{x}+\pdv{f}{x}{y}\ev{\hat A}{\psi}
+\braket{f|j}\ket{\frac12}\qty(\frac ab)^2\comm{f}{j}
+\va{F}=\vu{f}\cross\vb{j}
+\pu{1,234.5 kJ//mol}
+\ce{N2+3H2->[1. Fe]2NH3^}
+\mathrm{f j^{-2}}`.split('\n')
 const all = [...new Set([...equations.map(({ tex }) => tex), ...good, ...own])]
+/** What we refuse, each for a reason that the reader sees. Another one here is a good equation that we lost. */
+const refused = String.raw`\begin{align}a&=b\tag{2}\\c&=d\end{align}
+\qty{5}{\metre}
+\begin{array}{rl}2x+3y&=6\\\cline{1-2}x&=1\end{array}
+\def\R{\mathbb R}x\in\R
+\newcommand{\norm}[1]{\lVert#1\rVert}\norm x
+\text{a & b}
+\begin{CD}A@>f>>B\\@VgVV@VVhV\\C@>>k>D\end{CD}
+\href{https://ubc.ca}{x}
+\url{https://ubc.ca}
+\includegraphics{a.png}
+\label{eq:1}x\ref{eq:1}
+\mathstrut x\strut
+\enclose{circle}{x}
+\ce{RNO2 &<=>[+e] RNO2^{-.} \\ RNO2^{-.} &<=>[+e] RNO2^2-}`.split('\n')
 const perPage = 45
 
 test('the wall cuts nothing of any equation, in a line and alone', async ({ page, browserName }) => {
@@ -86,21 +118,19 @@ test('the wall cuts nothing of any equation, in a line and alone', async ({ page
   const font = (await readFile(new URL('../fonts/stix-two-math.woff2', import.meta.url))).toString('base64')
   await page.setViewportSize({ width: 1500, height: 900 })
   await page.setContent(`<!doctype html><meta charset="utf-8"><style>${pageStyles('none.woff2').replace('url("none.woff2")', `url(data:font/woff2;base64,${font})`)}
-    ubc-formula { ${mathStyles} }
     body { margin: 0; background: #fff; color: #000; font: 17px/1.5 Arial }
     section { display: grid; grid-template-columns: 700px max-content; padding: 45px 60px }
     /* An equation alone at the left edge, in a box that is as wide as the equation: the hardest place. */
     .alone { inline-size: fit-content }
-    /* Firefox and Safari say that maths with a stretched sign is a little narrower than they draw it: 0.13em to 0.2em for each sum with
-       limits, each long arrow and each wide accent. So the box of a line needs some room at its end. */
-    .ubc-line { display: block; inline-size: max-content; padding-inline-end: 0.75em }
     .ubc-scroll { scrollbar-width: none }</style><main></main>`)
   const rows: { source: string; html: string }[] = []
+  const skipped: string[] = []
   for (const source of all) {
     const [line, alone] = [await draw('formula', source), await draw('formula', source, { block: true })]
-    if (line.ok || alone.ok) rows.push({ source, html: `<div>${line.ok ? `ab <ubc-formula>${line.html}</ubc-formula>, cd` : ''}</div><div class="alone">${alone.ok ? `<ubc-formula block>${alone.html}</ubc-formula>` : ''}</div>` })
+    if (!line.ok && !alone.ok) skipped.push(source)
+    else rows.push({ source, html: `<div>${line.ok ? `ab <ubc-formula>${line.html}</ubc-formula>, cd` : ''}</div><div class="alone" data-formulas="${['lines', 'textbook', 'board'][rows.length % 3]}">${alone.ok ? `<ubc-formula block>${alone.html}</ubc-formula>` : ''}</div>` })
   }
-  expect(rows.length).toBeGreaterThan(330)
+  expect(skipped).toEqual(refused)
   const settle = () => page.evaluate(async () => {
     await document.fonts.load('17px "STIX Two Math"')
     await new Promise((done) => requestAnimationFrame(() => setTimeout(done, 50)))
@@ -142,7 +172,97 @@ test('the wall cuts nothing of any equation, in a line and alone', async ({ page
       }
       return [...counts]
     }, [walled, free])
-    for (const [key, count] of found) cut.push(`${part[Number.parseInt(key)]?.source} ${key.slice(key.indexOf(' ') + 1)}: ${count} pixels`)
+    // One pixel is the soft edge of a letter that stands on another one, as in f\mathrlap{f}.
+    for (const [key, count] of found) if (count > 1) cut.push(`${part[Number.parseInt(key)]?.source} ${key.slice(key.indexOf(' ') + 1)}: ${count} pixels`)
   }
   expect(cut).toEqual([])
+})
+
+// Chromium drew a long brace too short, so the brace left out the last part of a sum: a wrong equation that looks right. Its box said
+// nothing about that: it is as small for a brace that is drawn whole. So this looks at the ink. The letters are there, and nobody sees them.
+test('a brace or an arrow is drawn as long as what it covers', async ({ page }) => {
+  const forms: Record<string, (inner: string) => string> = {
+    brace: (inner) => String.raw`\underbrace{${inner}}_{n}`,
+    'brace over': (inner) => String.raw`\overbrace{${inner}}^{n}`,
+    'arrow over': (inner) => String.raw`\overrightarrow{${inner}}`,
+    'arrow back over': (inner) => String.raw`\overleftarrow{${inner}}`,
+    'arrow with words': (inner) => String.raw`A \xrightarrow{${inner}} B`,
+    'arrow of a reaction': (inner) => String.raw`\ce{A ->[$${inner}$] B}`,
+  }
+  const cells: string[] = []
+  for (const [name, form] of Object.entries(forms)) for (const count of [3, 5, 8, 12, 20, 30]) for (const inner of [Array(count).fill('m').join('+'), 'm'.repeat(count)]) {
+    const { ok, html } = await draw('formula', form(inner), { block: true })
+    expect(ok, form(inner)).toBe(true)
+    cells.push(`<div data-name="${name}, ${inner[1] === '+' ? 'sum' : 'letters'} ${count}"><ubc-formula block>${html}</ubc-formula></div>`)
+  }
+  const font = (await readFile(new URL('../fonts/stix-two-math.woff2', import.meta.url))).toString('base64')
+  await page.setViewportSize({ width: 1300, height: 900 })
+  await page.setContent(`<!doctype html><meta charset="utf-8"><style>${pageStyles('none.woff2').replace('url("none.woff2")', `url(data:font/woff2;base64,${font})`)}
+    body { margin: 20px; background: #fff } [data-name] { padding: 6px; color: #0000 } [data-sign] { color: #000 }</style>${cells.join('')}`)
+  await page.evaluate(async () => {
+    for (const each of document.querySelectorAll('mo')) if (/[⏟⏞→←⟶]/.test(each.textContent)) each.dataset.sign = ''
+    await document.fonts.load('17px "STIX Two Math"')
+    await new Promise((done) => requestAnimationFrame(() => setTimeout(done, 100)))
+  })
+  const shot = (await page.screenshot({ fullPage: true, scale: 'css' })).toString('base64')
+  const wrong = await page.evaluate(async (shot) => {
+    const image = new Image()
+    image.src = `data:image/png;base64,${shot}`
+    await image.decode()
+    const context = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }).getContext('2d')!
+    context.drawImage(image, 0, 0)
+    return [...document.querySelectorAll<HTMLElement>('[data-name]')].flatMap((cell) => {
+      const { top, height } = cell.getBoundingClientRect()
+      const { data } = context.getImageData(0, Math.round(top + scrollY), image.width, Math.round(height))
+      let [from, to] = [Infinity, -Infinity]
+      for (let i = 0; i < data.length; i += 4) if (data[i]! < 140) { const x = (i / 4) % image.width; from = Math.min(from, x); to = Math.max(to, x) }
+      const letters = [...cell.querySelectorAll('mi')].filter((each) => each.textContent === 'm').map((each) => each.getBoundingClientRect())
+      const [left, right] = [Math.min(...letters.map((each) => each.left)), Math.max(...letters.map((each) => each.right))]
+      // The end of a brace is thin, and a little inside: 5 px.
+      return from <= left + 5 && to >= right - 5 ? [] : [`${cell.dataset.name}: ink ${from} to ${to}, letters ${Math.round(left)} to ${Math.round(right)}`]
+    })
+  }, shot)
+  expect(wrong).toEqual([])
+})
+
+test.describe('on an ordinary screen', () => {
+  // WebKit loses thin lines only there, and Playwright gives it a screen with two pixels for one.
+  test.use({ deviceScaleFactor: 1 })
+  test('each line of a fraction shows, also a small one', async ({ page }) => {
+    // The letters keep their place, and nobody sees them. So all ink in a fraction is its line.
+    const letters = (tex: string) => tex.replace(/\{([a-d])\}/g, String.raw`{\phantom{xx}}`)
+    const sources = [String.raw`1\frac{a}{b}`, String.raw`1\frac{a}{\frac{b}{c}}`, String.raw`1\frac{a}{\frac{b}{\frac{c}{d}}}`, String.raw`1^{\frac{a}{b}}`, String.raw`1^{1^{\frac{a}{b}}}`, String.raw`1\tfrac{a}{b}`]
+    const all = (await Promise.all(sources.flatMap((source) => [true, false].map(async (block) => (await draw('formula', letters(source), { block })).html)))).join(' ')
+    const font = (await readFile(new URL('../fonts/stix-two-math.woff2', import.meta.url))).toString('base64')
+    await page.setViewportSize({ width: 1200, height: 1500 })
+    await page.setContent(`<!doctype html><meta charset="utf-8"><style>${pageStyles('none.woff2').replace('url("none.woff2")', `url(data:font/woff2;base64,${font})`)} body { background: #fff; color: #000 }</style>
+      ${[15, 16, 17, 18, 20, 24].map((size) => `<div style="font-size: ${size}px"><ubc-formula>${all}</ubc-formula></div>`).join('')}`)
+    /** The fractions with no line, and how many fractions there are. */
+    const look = async () => {
+      await page.evaluate(() => document.fonts.load('17px "STIX Two Math"').then(() => new Promise((done) => setTimeout(done, 100))))
+      const shot = (await page.screenshot({ fullPage: true })).toString('base64')
+      return page.evaluate(async (shot) => {
+        const image = new Image()
+        image.src = `data:image/png;base64,${shot}`
+        await image.decode()
+        const context = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }).getContext('2d')!
+        context.drawImage(image, 0, 0)
+        const { data } = context.getImageData(0, 0, image.width, image.height)
+        const fractions = [...document.querySelectorAll('mfrac')]
+        const missing = fractions.filter((each) => {
+          const { left, right } = each.getBoundingClientRect()
+          const [over, under] = [...each.children].map((part) => part.getBoundingClientRect())
+          const x = Math.round((left + right) / 2)
+          for (let y = Math.floor(over!.bottom) - 2; y <= under!.top + 2; y++) if (data[(y * image.width + x) * 4]! < 190) return false
+          return true
+        })
+        return { count: fractions.length, missing: missing.map((each) => `${getComputedStyle(each.closest('div')!).fontSize}: ${each.closest('math')!.querySelector('annotation')!.textContent}`) }
+      }, shot)
+    }
+    // Nine fractions in the six sources, alone and in a line, in six sizes.
+    expect(await look()).toEqual({ count: 108, missing: [] })
+    // The same look finds each line that is not there.
+    await page.addStyleTag({ content: 'mfrac { color: #fff !important }' })
+    expect((await look()).missing.length).toBe(108)
+  })
 })

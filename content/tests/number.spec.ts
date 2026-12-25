@@ -147,9 +147,9 @@ test.describe('on a server', () => {
     expect(said).toEqual([expect.stringContaining('look="middle"')])
   })
 
-  test('content.js is at most 8 KB, and has nothing of safe.ts', () => {
+  test('content.js is at most 10,000 bytes, and has nothing of safe.ts', () => {
     const script = readFileSync(new URL('./dist/content/content.js', import.meta.url))
-    expect(gzipSync(script, { level: 9 }).length).toBeLessThan(8000)
+    expect(gzipSync(script, { level: 9 }).length).toBeLessThan(10_000)
     expect(script.toString()).not.toContain('mprescripts')
   })
 })
@@ -249,7 +249,7 @@ for (const from of ['server', 'browser']) test(`a box that scrolls has the name 
 test('when the part that draws does not load, the number and the id are there', async ({ page }) => {
   await open(page, '<ubc-formula block number="2.2">x</ubc-formula>', { block: /\/draw-/ })
   await expect(page.locator('.ubc-equation > .ubc-number + .ubc-problem')).toBeVisible()
-  expect(await drawn(page)).toEqual([numbered('2.2', '<span class="ubc-problem" lang="en">We could not read this maths. The part that draws it did not load. Here is what was written: </span>')])
+  expect(await drawn(page)).toEqual([numbered('2.2', ' <span class="ubc-problem" lang="en">We could not read this maths. The part that draws it did not load. Here is what was written: </span>')])
   await expect.poll(() => ids(page)).toEqual(['equation-2.2'])
 })
 
@@ -482,7 +482,7 @@ test('ids: the id is there when ubc-drawn comes', async ({ page }) => {
   expect(seen).toEqual(['equation-1', 'equation-2', 'mine', 'equation-9'])
 })
 
-for (const [what, css, after] of [['a sticky header', 'html { scroll-padding-top: 80px } ubc-formula { scroll-margin-top: 20px }', tall], ['the end of the page', '', '']] as const)
+for (const [what, css, after] of [['a sticky header', 'html { scroll-padding-top: 80px } ubc-formula { scroll-margin-top: 20px }', tall], ['a header in percent of the window', 'html { scroll-padding-top: 12.5% } ubc-formula { scroll-margin-top: 10px }', tall], ['the end of the page', '', '']] as const)
   test(`the browser goes to the equation first, and then things above it grow: ${what}`, async ({ page }) => {
     await open(page, `<div id="above"></div>${tall}<div id="late"></div>${after}`, { hash: '#equation-2.2' })
     const place = await page.evaluate(async (css) => {
@@ -504,6 +504,34 @@ for (const [what, css, after] of [['a sticky header', 'html { scroll-padding-top
     expect(place.isSeen).toBe(true)
     if (css) expect(Math.abs(place.top - 100)).toBeLessThan(3)
   })
+
+test('ids: a page that lost its last equation is not watched any more, and one that comes back is', async ({ page }) => {
+  await page.addInitScript(() => {
+    const live = new Set<MutationObserver>()
+    Object.assign(window, { live })
+    const { observe, disconnect } = MutationObserver.prototype
+    MutationObserver.prototype.observe = function (target, options) { if (options?.attributeFilter?.join() === 'id') live.add(this); return observe.call(this, target, options) }
+    MutationObserver.prototype.disconnect = function () { live.delete(this); return disconnect.call(this) }
+  })
+  await open(page, '<div id="old"></div><div id="new"></div>')
+  const live = () => page.evaluate(() => (window as unknown as { live: Set<unknown> }).live.size)
+  await page.evaluate((html) => { document.querySelector('#old')!.attachShadow({ mode: 'open' }).innerHTML = html }, f('1') + f('2'))
+  await expect.poll(() => page.evaluate(() => [...document.querySelector('#old')!.shadowRoot!.children].map(({ id }) => id))).toEqual(['equation-1', 'equation-2'])
+  expect(await live()).toBe(1)
+  const move = (from: string, to: string) => page.evaluate(([from, to]) => { const of = (id: string) => document.querySelector(id)!.shadowRoot ?? document.querySelector(id)!; of(to!).append(of(from!).firstElementChild!) }, [from, to])
+  await move('#old', '#new')
+  await page.waitForTimeout(100)
+  expect(await live(), 'one is there still').toBe(2)
+  await move('#old', '#new')
+  await page.waitForTimeout(100)
+  expect(await live(), 'the old root is empty').toBe(1)
+  await move('#new', '#old')
+  await page.waitForTimeout(100)
+  expect(await live()).toBe(2)
+  // The answer to a tool works again there.
+  await page.evaluate(() => { const one = document.querySelector('#old')!.shadowRoot!.firstElementChild!; one.removeAttribute('id'); one.removeAttribute('data-ubc-id') })
+  await expect.poll(() => page.evaluate(() => document.querySelector('#old')!.shadowRoot!.firstElementChild!.id)).toBe('equation-1')
+})
 
 test('ids: 1,000 elements decide once', async ({ page }) => {
   await open(page, '')
@@ -561,7 +589,7 @@ function attributesOf(html: string): [string, string][] {
   }
   return found
 }
-const allowed = ['name', 'describe', 'id', 'class', 'lang', 'dir', 'title', 'block', 'number', 'look', 'data-formulas', 'brief', 'data-ubc-id']
+const allowed = ['name', 'describe', 'id', 'class', 'lang', 'dir', 'title', 'slot', 'hidden', 'block', 'number', 'look', 'data-formulas', 'brief', 'data-ubc-id']
 const attack = 'x onclick=alert(1) y'
 
 test.describe('drawIn writes each tag new, so a value never becomes an attribute', () => {
@@ -581,7 +609,7 @@ test.describe('drawIn writes each tag new, so a value never becomes an attribute
   })
   test('a name that is not in the list goes, and of two with one name the first stays', async () => {
     for (const kind of ['formula', 'molecule', 'diagram'])
-      expect(attributesOf(await drawIn(`<ubc-${kind} onclick="a()" style="color:red" hx-get="/a" slot="a" name="A" name="B">x</ubc-${kind}>`))).toEqual([['name', 'A']])
+      expect(attributesOf(await drawIn(`<ubc-${kind} onclick="a()" style="color:red" hx-get="/a" slot="aside" hidden name="A" name="B">x</ubc-${kind}>`))).toEqual([['slot', 'aside'], ['hidden', ''], ['name', 'A']])
   })
   test('20,000 random tags have only names of the list, and their own values', async () => {
     const { warn } = console

@@ -7,7 +7,7 @@ import { themes } from '../examples/themes/build.ts'
 import { build, order } from '../scripts/docs.ts'
 import { extras } from '../src/extras.ts'
 import { elementsOf, nameOf, namedValues, type ElementDoc, type Manifest } from '../scripts/manifest.ts'
-import { faultsOfExtras, faultsOfSkill, notNamed, notThere, sectionsOf } from './guides.ts'
+import { faultsOfExtras, faultsOfSkill, notNamed, notThere, patterns, sectionsOf } from './guides.ts'
 import { axe, listen, settle, sideways, visit } from './pages.ts'
 import { spacing } from './look.ts'
 import { extrasReady } from './open.ts'
@@ -33,6 +33,7 @@ const tidy = (text: string) => text.split('\n').map((line) => line.trim()).filte
 /** The most bytes of a script, compressed. An extra may have 8,000, with its own copy of the base, about 2 KB. One that needs more is here, with the reason. */
 const limits: Record<string, number> = {
   ubc: 50_000, // the core, which every page loads
+  prose: 17_500, // it reads Markdown that nobody trusts, and each wall takes some bytes; ubc-cite comes too
 }
 
 test.describe('the files', () => {
@@ -67,6 +68,16 @@ test.describe('the files', () => {
       // An element of anyone can tell the stage that its room changed.
       for (const { name } of events) if (name !== 'ubc-refit') expect(name.split('-')[0], `${name}: an event has the prefix of its element`).toBe(tagName.split('-')[0])
     }
+  })
+
+  test('the reference has each element in the module of the script that defines it, and spells out the types that it names', () => {
+    const { modules } = JSON.parse(read('custom-elements.json')) as Manifest
+    const tags = Object.fromEntries(modules.map(({ path, declarations }) => [path, declarations.map(({ tagName }) => tagName)]))
+    expect(tags['dist/prose.js']).toEqual(['ubc-prose', 'ubc-sources'])
+    expect(tags['dist/ubc.js']).toHaveLength(8)
+    for (const [path, all] of Object.entries(tags)) for (const tag of all) expect(read(path)).toContain(`"${tag}"`)
+    expect(elements().find(({ tagName }) => tagName === 'ubc-prose')!.members.find(({ name }) => name === 'sources')!.type!.text).toBe(
+      '{ id: string; title: string; by?: string; href?: string; known?: boolean; places?: { page?: string; quote?: string; checked?: boolean }[] }[]')
   })
 
   test('each public thing has a description, and is in the page of its element', () => {
@@ -175,32 +186,20 @@ test.describe('the files', () => {
     const font = shared.find((path) => path.endsWith('.woff2'))!
     expect(read('docs/content/content.css')).toContain(`url("${font.split('/').at(-1)}")`)
     expect(readFileSync(join(root, font)).equals(readFileSync(join(root, 'content/fonts/stix-two-math.woff2')))).toBe(true)
-    const copies = find('docs/examples/formula/*')
-    expect(copies.length).toBeGreaterThan(5)
-    for (const path of [...shared, ...copies]) expect(inside, path).toContain(path)
-    expect(copies.filter((path) => path.endsWith('.js'))).toEqual([])
-    for (const path of copies.filter((each) => each.endsWith('.html'))) expect(read(path), path).not.toMatch(/src="[^"]*content\.js"|<ubc-formula\b[^>]*>[^<]/)
+    for (const path of shared) expect(inside, path).toContain(path)
+    for (const kind of ['formula', 'diagram']) {
+      const copies = find(`docs/examples/${kind}/*`)
+      expect(copies.length, kind).toBeGreaterThan(4)
+      for (const path of copies) expect(inside, path).toContain(path)
+      expect(copies.filter((path) => path.endsWith('.js'))).toEqual([])
+      for (const path of copies.filter((each) => each.endsWith('.html'))) expect(read(path), path).not.toMatch(/src="[^"]*content\.js"|<ubc-(?:formula|molecule|diagram)\b[^>]*>[^<]/)
+    }
   })
 
   test('the start page links to every other page of docs/ in its own text, so nothing new is only in the menu', () => {
     const text = read('docs/index.html').split('<article>')[1]!
     const others = pages.map((path) => path.replace('docs/', '')).filter((path) => path !== 'index.html')
     expect(others.filter((path) => !text.includes(`href="${path}`))).toEqual([])
-  })
-
-  test('docs/ has the drawn examples of content/, with its styles and its font once, and no script of content/', () => {
-    const [{ files }] = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: root, encoding: 'utf8' })) as [{ files: { path: string }[] }]
-    const inside = files.map(({ path }) => path)
-    const shared = find('docs/content/*')
-    expect(shared.map((path) => path.replace(/-[0-9A-F]{8}(?=\.woff2)/, '')).sort()).toEqual(['docs/content/content.css', 'docs/content/stix-two-math-OFL.txt', 'docs/content/stix-two-math.woff2'])
-    const font = shared.find((path) => path.endsWith('.woff2'))!
-    expect(read('docs/content/content.css')).toContain(`url("${font.split('/').at(-1)}")`)
-    expect(readFileSync(join(root, font)).equals(readFileSync(join(root, 'content/fonts/stix-two-math.woff2')))).toBe(true)
-    const copies = find('docs/examples/diagram/*')
-    expect(copies.length).toBeGreaterThan(4)
-    for (const path of [...shared, ...copies]) expect(inside, path).toContain(path)
-    expect(copies.filter((path) => path.endsWith('.js'))).toEqual([])
-    for (const path of copies.filter((each) => each.endsWith('.html'))) expect(read(path), path).not.toMatch(/src="[^"]*content\.js"|<ubc-diagram\b[^>]*>[^<]/)
   })
 
   test('the package holds SKILL.md, GUIDE.md, EXTRAS.md and what README.md points to, and nothing that is for us', () => {
@@ -262,14 +261,15 @@ test.describe('the files', () => {
     /** What an app does not need, and why. */
     const leftOut: Record<string, string> = { 'ubc-refit': 'The elements send it to ubc-stage. An app does not listen for it.' }
     /** The data of another element, or ordinary HTML, in a section that shows it. */
-    const joinClasses = [...read('src/theme.css').matchAll(/\.(join[\w-]*)/g)].map(([, name]) => name!)
-    const ofAnother: Record<string, string[]> = { 'ubc-stage': ['rows', 'label', 'count', 'svg', 'div', 'main', 'joinCode', 'address', 'ubc-web-components', ...joinClasses], 'ubc-choice': ['details'] }
+    const ofAnother: Record<string, string[]> = { 'ubc-stage': ['EXTRAS', 'md'], 'ubc-choice': ['details'] }
+    /** Our own attributes for ordinary HTML, such as a part of the content that is a band. theme.css has them. */
+    const ourData = read('src/theme.css').match(/data-ubc-[a-z-]+/g)!
     const tags = elements().map(({ tagName }) => tagName)
     for (const element of coreElements()) {
       const { tagName } = element
       const section = sections().get(tagName)!
       expect(notNamed(section, element).filter((name) => !(name in leftOut)), `${tagName}: the section does not name these`).toEqual([])
-      expect(notThere(section, element, [...tags, ...ofAnother[tagName] ?? [], 'writing']), `${tagName}: these do not exist`).toEqual([])
+      expect(notThere(section, element, [...tags, ...ourData, ...ofAnother[tagName] ?? [], 'writing']), `${tagName}: these do not exist`).toEqual([])
     }
     const real = [...namedValues(), ...elements(), ...elements().flatMap(({ events }) => events)].map((each) => ('tagName' in each ? each.tagName : each.name))
     for (const file of forAgents)
@@ -278,7 +278,12 @@ test.describe('the files', () => {
 
   test('EXTRAS.md has one right section for each extra, and says which extras there are', () => {
     const text = read('EXTRAS.md')
-    expect(faultsOfExtras(text, elements(), extras, [...namedValues().map(({ name }) => name), 'ubc-web-components'])).toEqual([])
+    expect(faultsOfExtras(text, elements(), extras, [...namedValues().map(({ name }) => name), 'ubc-web-components'], patterns)).toEqual([])
+    // A class that a pattern names is in theme.css.
+    const theme = read('src/theme.css')
+    const classes = patterns.flatMap((name) => [...sectionsOf(text).get(name)!.matchAll(/class="([^"]+)"|`\.([\w-]+)`/g)].flatMap((match) => (match[1] ?? match[2]!).split(' ')))
+    expect(classes.length).toBeGreaterThan(3)
+    expect(classes.filter((name) => !new RegExp(`${name}(?![\\w-])`).test(theme))).toEqual([])
     const tags = Object.keys(extras).sort()
     expect(text.split(/^## /m)[0]).toContain(tags.length ? `This version has ${tags.map((tag) => `\`${tag}\``).join(', ')}.` : 'This version has no extras.')
     expect(text).toContain('customElements.whenDefined')
@@ -405,6 +410,9 @@ for (const name of ['projector', 'laptop'])
     expect(said).toEqual([])
   })
 
+/** Firefox says this of maths with a bar or another accent. Temml leaves the attribute out, because it takes away a space in other browsers. */
+const ofAccent = /Inferring the accent property from the core operator is deprecated/
+
 /** Shows every example of the page, because a browser loads one only when it is near. */
 const showAll = async (page: Page) => {
   await page.evaluate(() => { for (const frame of document.querySelectorAll('iframe')) frame.loading = 'eager' })
@@ -435,7 +443,7 @@ test.describe('each page of the docs', () => {
           expect(await sideways(page), `${colorScheme} ${width}`).toBe(0)
         }
       }
-      expect(said).toEqual([])
+      expect(said.filter((each) => !(path.endsWith('formula.html') && ofAccent.test(each)))).toEqual([])
     })
 
     test(`${path} has room for the text spacing of WCAG 1.4.12 at 320 px`, async ({ page }) => {

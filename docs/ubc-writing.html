@@ -36,6 +36,8 @@
 <li><a href="ubc-message.html">ubc-message</a></li>
 <li><a href="ubc-choice.html">ubc-choice</a></li>
 <li><a href="ubc-writing.html">ubc-writing</a></li>
+<li><a href="ubc-prose.html">ubc-prose</a></li>
+<li><a href="ubc-sources.html">ubc-sources</a></li>
 </ul>
 </div>
 <article>
@@ -81,6 +83,7 @@
 <ul>
 <li>An answer can be optional. Write <code>required</code> on the textarea only when the person must write something.</li>
 <li>Write <code>max</code>, and not <code>maxlength</code>. The person can then paste a long text and make it shorter.</li>
+<li>Check the length on the server too, and refuse a longer text. Anyone can send words without your page.</li>
 </ul>
 <h2 id="keep">Keep a draft</h2>
 <ol>
@@ -276,8 +279,8 @@ customElements.whenDefined('ubc-writing').then((writing) =&gt; writing.clearAll(
 <thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
 <tbody>
 <tr><th scope="row"><code>--ubc-heading-weight</code></th><td>The weight of h1.</td><td><code>800</code></td></tr>
-<tr><th scope="row"><code>--ubc-subheading-weight</code></th><td>The weight of h2 and h3.</td><td><code>var(--ubc-heading-weight, 800)</code></td></tr>
-<tr><th scope="row"><code>--ubc-subheading-letter-spacing</code></th><td>The letter spacing of h2 and h3.</td><td><code>-0.01em</code></td></tr>
+<tr><th scope="row"><code>--ubc-subheading-weight</code></th><td>The weight of h2 to h6.</td><td><code>var(--ubc-heading-weight, 800)</code></td></tr>
+<tr><th scope="row"><code>--ubc-subheading-letter-spacing</code></th><td>The letter spacing of h2 to h6.</td><td><code>-0.01em</code></td></tr>
 <tr><th scope="row"><code>--ubc-control-edge</code></th><td>The edge of an input and of a quiet button.</td><td><code>var(--ubc-color-control)</code></td></tr>
 <tr><th scope="row"><code>--ubc-control-edge-width</code></th><td>The thickness of that edge.</td><td><code>2px</code></td></tr>
 <tr><th scope="row"><code>--ubc-control-height</code></th><td>The least height of a button and of an input. Keep it at 44 px or more.</td><td><code>3rem</code></td></tr>
@@ -289,7 +292,7 @@ customElements.whenDefined('ubc-writing').then((writing) =&gt; writing.clearAll(
 
 <h3 id="base-values">Base values that it uses</h3>
 <p>Each one changes the whole page. <a href="look.html#base">The look</a> tells what they set.</p>
-<p><code>--ubc-color-bad</code>, <code>--ubc-text-s</code>, <code>--ubc-text-m</code>, <code>--ubc-text-l</code>, <code>--ubc-space-1</code>, <code>--ubc-space-2</code>, <code>--ubc-space-3</code>, <code>--ubc-space-4</code>, <code>--ubc-space-5</code>, <code>--ubc-radius</code>, <code>--ubc-color-text</code>, <code>--ubc-color-muted</code>, <code>--ubc-color-control</code>, <code>--ubc-color-focus</code></p>
+<p><code>--ubc-color-bad</code>, <code>--ubc-text-s</code>, <code>--ubc-text-m</code>, <code>--ubc-text-l</code>, <code>--ubc-space-1</code>, <code>--ubc-space-2</code>, <code>--ubc-space-3</code>, <code>--ubc-space-4</code>, <code>--ubc-space-5</code>, <code>--ubc-radius</code>, <code>--ubc-color-page</code>, <code>--ubc-color-text</code>, <code>--ubc-color-muted</code>, <code>--ubc-color-control</code>, <code>--ubc-color-focus</code></p>
 </article>
 </ubc-app>
 </body>

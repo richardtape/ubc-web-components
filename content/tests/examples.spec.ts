@@ -1,21 +1,22 @@
 // The example pages of examples/formula/, served as the preview server serves them, with the real build.
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { globSync, readFileSync, writeFileSync } from 'node:fs'
+import { globSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { folder, make } from '../scripts/examples.ts'
+import { folder as examples, make } from '../scripts/examples.ts'
 import { answer } from '../scripts/preview.ts'
 import type * as Content from '../src/index.ts'
 
 const dist = fileURLToPath(new URL('./real/dist', import.meta.url))
 const { drawIn }: typeof Content = await import(new URL('./real/dist/index.js', import.meta.url).href)
 
+const folder = join(examples, 'formula')
 const pages = ['arrives', 'chemistry', 'looks', 'projector', 'quiz', 'reading', 'sent', 'smallest', 'tutor', 'wrong']
 const phone = { width: 390, height: 844 }
 const laptop = { width: 1280, height: 720 }
 
-/** Firefox says this of each \bar, because the MathML of formula.ts has no `accent` on its <mover>. Take this out when it has. */
+/** Firefox says this of each \bar, because Temml writes no `accent` on its <mover>: it takes away a space in other browsers. */
 const ofAccent = /Inferring the accent property from the core operator is deprecated/
 
 /** Opens one example. It returns what the console and the policy said, what did not load, and what the page posted. */
@@ -34,7 +35,7 @@ async function open(page: Page, name: string) {
     if (status !== 200) said.push(`${status} ${pathname}`)
     return route.fulfill({ status, headers, body })
   })
-  await page.goto(`http://ubc.test/${name}.html`)
+  await page.goto(`http://ubc.test/formula/${name}.html`)
   return { said, posted }
 }
 
@@ -53,15 +54,26 @@ const settled = (page: Page) => expect.poll(() => page.locator('ubc-formula .ubc
 
 test('each made page is as scripts/examples.ts makes it now', async () => {
   const made = await make(drawIn)
-  expect([...made.keys()]).toEqual(pages.map((name) => `${name}.html`))
-  expect(globSync('*.html', { cwd: folder }).sort(), 'a page with no source').toEqual([...made.keys()])
-  for (const [file, text] of made) expect(readFileSync(join(folder, file), 'utf8'), `${file} is old. Run node content/scripts/examples.ts`).toBe(text)
+  expect([...made.keys()].filter((file) => file.startsWith('formula/'))).toEqual(pages.map((name) => `formula/${name}.html`))
+  expect(globSync('*/*.html', { cwd: examples }).sort(), 'a page with no source').toEqual([...made.keys()])
+  for (const [file, text] of made) expect(readFileSync(join(examples, file), 'utf8'), `${file} is old. Run node content/scripts/examples.ts`).toBe(text)
+})
+
+test('scripts/examples.ts takes every folder of examples/', async ({}, info) => {
+  const from = info.outputPath('examples')
+  for (const kind of ['diagram', 'formula']) {
+    mkdirSync(join(from, kind, 'source'), { recursive: true })
+    writeFileSync(join(from, kind, 'source/one.html'), `<!doctype html>\n<p><ubc-formula>x</ubc-formula> ${kind}</p>\n`)
+  }
+  const made = await make(drawIn, from)
+  expect([...made.keys()]).toEqual(['diagram/one.html', 'formula/one.html'])
+  for (const text of made.values()) expect(text).toMatch(/^<!doctype html>\n<!-- Made by scripts\/examples\.ts from source\/one\.html\. Do not edit it\. -->\n<p><ubc-formula><math/)
 })
 
 test('the preview server lists the pages under the policy, and gives no other file', async () => {
   const first = await answer('/', dist)
   expect(first.headers['content-security-policy']).toBe("default-src 'self'; style-src 'self'; script-src 'self'")
-  for (const name of pages) expect(first.body).toContain(`href="/${name}.html"`)
+  for (const name of pages) expect(first.body).toContain(`href="/formula/${name}.html"`)
   for (const path of ['/nothing.html', '/../../package.json', '/ui/content/../../package.json', '/ui//etc/hosts', '/.gitignore'])
     expect((await answer(path, dist)).status, path).toBe(404)
 })
@@ -106,6 +118,14 @@ test.describe('with no script', () => {
       await expect(page.locator('h1')).toBeVisible()
       for (const each of await page.locator('ubc-formula:not(:has(.ubc-problem))').all()) await expect(each.locator('math')).toBeVisible()
     })
+
+  // The docs show it so, at 320 px, and a box that scrolls has no stop for the keyboard there.
+  test('the projector page in a small window has no maths that scrolls', async ({ page }) => {
+    await page.setViewportSize({ width: 286, height: 700 })
+    await open(page, 'projector')
+    const [box, line] = [await page.locator('.ubc-scroll').boundingBox(), await page.locator('.ubc-line').boundingBox()]
+    expect(line!.width).toBeLessThanOrEqual(box!.width + 0.5)
+  })
 
   test('tutor shows its source', async ({ page }) => {
     await open(page, 'tutor')
@@ -286,8 +306,7 @@ test.describe('a link with no script', () => {
   })
 })
 
-// formula-pages has no styles for the looks yet.
-test.fixme('lines, textbook and board each have their own size and place', async ({ page }) => {
+test('lines, textbook and board each have their own size and place', async ({ page }) => {
   await page.setViewportSize(laptop)
   await open(page, 'looks')
   await drawn(page)
@@ -299,8 +318,7 @@ test.fixme('lines, textbook and board each have their own size and place', async
   expect(await left('[id="textbook-2.2"] .ubc-number')).toBeGreaterThan(await left('[id="textbook-2.2"] math'))
 })
 
-// formula-pages has no styles for the looks yet.
-test.fixme('the board equation stands out in the reading and on the projector, and the chemistry is in the middle', async ({ page }) => {
+test('the board equation stands out in the reading and on the projector, and the chemistry is in the middle', async ({ page }) => {
   await open(page, 'reading')
   await drawn(page)
   expect(await sizeOf(page, '[number="2.2"]')).toBeGreaterThan(await sizeOf(page, '[number="2.1"]'))

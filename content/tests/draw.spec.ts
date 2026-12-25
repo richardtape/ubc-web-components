@@ -170,7 +170,8 @@ test.describe('drawIn', () => {
   test('the server can answer others while it draws a long text', async () => {
     let turns = 0
     const other = setInterval(() => turns++, 1)
-    await drawIn('<ubc-diagram name="n">!many</ubc-diagram>'.repeat(3000))
+    // One text draws at most some hundred wrong ones, so this takes five texts.
+    for (let i = 0; i < 5; i++) await drawIn('<ubc-formula>!many</ubc-formula>'.repeat(3000))
     clearInterval(other)
     expect(turns).toBeGreaterThan(5)
   })

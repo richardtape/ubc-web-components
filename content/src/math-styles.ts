@@ -21,7 +21,7 @@ const declarations = [
   ...sides.flatMap((side) => each(`border-${side}`, '0.06em solid, 0.06em dashed, 0.15em double')),
   ...each('border', '1px solid, 0.0667em solid'),
   ...each('position', 'relative, absolute'), 'right:0', 'bottom:0', 'left:0.1em',
-  ...each('width', '100%, 90%, 50%'), 'height:1em', 'display:flex', 'justify-content:center',
+  ...each('width', '100%, 90%, 50%'), 'display:flex', 'justify-content:center',
   ...each('math-depth', '0, 2'), 'text-align:left', 'transform:scaleX(-1)',
   ...each('font-weight', 'bold, normal'), 'font-style:italic', "font-family:Cambria, 'Times New Roman', serif",
 ]
@@ -45,7 +45,7 @@ const own = [
 export const mathStyles: string = `
 math {
   font-family: var(--ubc-formula-font, "STIX Two Math", math);
-  font-style: normal; font-weight: normal; line-height: normal; font-size-adjust: none; text-indent: 0; text-transform: none;
+  color: inherit; font-size: 1.08em; font-style: normal; font-weight: normal; line-height: normal; font-size-adjust: none; text-indent: 0; text-transform: none;
   letter-spacing: normal; word-spacing: normal; overflow-wrap: normal; direction: ltr;
 ` +
 // Firefox leaves out the dot of an i with an accent.
@@ -70,7 +70,7 @@ mtable.tml-small mtd { padding-top: 0.35ex; padding-bottom: 0.35ex }
   display: inline-block; position: absolute; top: 0; left: 0; padding: 0.5ex 0; background: currentColor;
   clip-path: polygon(0 calc(100% - 0.05em), calc(100% - 0.05em) 0, 100% 0, calc(100% - 0.1em) 0.4em, calc(100% - 0.4em) 0.1em, 100% 0, 100% 0.05em, 0.05em 100%);
 }
-menclose, .tml-cancelto, .ubc-m-ink { -webkit-print-color-adjust: exact; print-color-adjust: exact }
+menclose, .tml-cancelto, .ubc-m-bar, .ubc-m-ink { -webkit-print-color-adjust: exact; print-color-adjust: exact }
 
 ` +
 // Firefox
@@ -78,7 +78,6 @@ menclose, .tml-cancelto, .ubc-m-ink { -webkit-print-color-adjust: exact; print-c
   .tml-vec { transform: scale(0.75) }
   .tml-ff-narrow { width: 0 }
   .tml-ff-nudge-left { margin-left: -0.2em }
-  munder.ubc-m-height-1em { margin-bottom: 0.6em }
   .tml-ff-squash mtd { display: block; height: 0 }
   mtd, mtable.tml-small mtd { padding-top: 0; padding-bottom: 0 }
   mtable.tml-jot > mtr > mtd { padding-top: 0.2ex; padding-bottom: 0.2ex }
@@ -88,7 +87,11 @@ menclose, .tml-cancelto, .ubc-m-ink { -webkit-print-color-adjust: exact; print-c
 `@supports (not (-moz-appearance: none)) {
   .tml-overline { padding: 0.1em 0 0; border-top: 0.065em solid }
   .tml-underline { padding: 0 0 0.1em; border-bottom: 0.065em solid }
-  .tml-overline > mo:last-child, .tml-underline > mo:last-child { display: none }
+  .tml-overline > mo:last-child, .tml-underline > mo:last-child, .ubc-m-bar > mo:last-child { display: none }
+` +
+// WebKit puts the sign of `\bar` too high, and a power beside it goes up too. So a ground is the bar. It is a little shorter than its letter:
+// the mean of x times the mean of y must not look like the mean of xy.
+`  .ubc-m-bar { padding: 0.17em 0 0; background: linear-gradient(currentColor 0 0) 50% 0 / calc(100% - 0.12em) max(0.065em, 1px) no-repeat }
 ` +
 // \phase: an angle. WebKit does not know it, and gives the empty part inside it no size. So the slope is a ground.
 `  .tml-phasor-bottom {
@@ -103,6 +106,9 @@ menclose, .tml-cancelto, .ubc-m-ink { -webkit-print-color-adjust: exact; print-c
 // WebKit puts an accent too high, and too far to the left. It begins `\mathclap` in the middle.
 `@supports (-webkit-backdrop-filter: blur(1px)) {
   .ubc-m-justify-content-center > * { transform: translateX(-50%) }
+` +
+// Its line of a small fraction is thinner than a pixel of an ordinary screen, and then it draws none: a over b, and no line.
+`  @media (resolution < 1.5dppx) { mfrac { font-size: max(1em, 15px) } }
   .tml-wbk-acc { transform: translate(0, 0.431em) }
   .tml-wbk-sml { transform: translate(0.07em, 0) }
   .tml-wbk-sml-acc { transform: translate(0.07em, 0.431em) }
@@ -117,6 +123,9 @@ menclose, .tml-cancelto, .ubc-m-ink { -webkit-print-color-adjust: exact; print-c
 ` +
 // Chromium draws no menclose, and does not stretch a wide accent.
 `@supports (not (-webkit-backdrop-filter: blur(1px))) and (not (-moz-appearance: none)) {
+` +
+// It draws a long sign, and its box stays as short as the sign. It paints a page in tiles, and leaves out each one that no box touches: a brace over ten letters lost its end.
+`  :is(munder, mover, munderover) > mo[stretchy="true"] { inline-size: 100% }
   .tml-chr-sml { transform: translate(0.07em, 0) }
   .tml-chr-med { transform: translate(0.14em, 0) }
   .tml-chr-lrg { transform: translate(0.21em, 0) }

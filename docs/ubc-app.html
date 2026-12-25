@@ -36,6 +36,8 @@
 <li><a href="ubc-message.html">ubc-message</a></li>
 <li><a href="ubc-choice.html">ubc-choice</a></li>
 <li><a href="ubc-writing.html">ubc-writing</a></li>
+<li><a href="ubc-prose.html">ubc-prose</a></li>
+<li><a href="ubc-sources.html">ubc-sources</a></li>
 </ul>
 </div>
 <article>
@@ -45,6 +47,7 @@
 <ul>
 <li>Do not use it on a projector page. Use <a href="ubc-stage.html">ubc-stage</a>, alone in the page.</li>
 <li>Do not write a <code>&lt;header&gt;</code> or a skip link of your own. The frame has them.</li>
+<li>A page can do without the frame. <a href="#without">A page without ubc-app</a> shows what it then needs.</li>
 </ul>
 <h2 id="smallest">The smallest example</h2>
 <section class="example">
@@ -215,7 +218,7 @@
 <li>Write <code>layout="side"</code> for a course site with many pages, or with links in groups. The links are in a column.</li>
 <li>For a page that asks a student one question, write no links. The question is then the only thing to do.</li>
 </ul>
-<p>On a phone, both layouts put the links in the header or behind the Menu button.</p>
+<p>On a phone, both layouts put the links behind the Menu button. <a href="#phone">On a phone</a> says more.</p>
 <p>A group is one element with a heading and its links: <code>&lt;div slot="nav"&gt;&lt;h2&gt;…&lt;/h2&gt;&lt;ul&gt;…&lt;/ul&gt;&lt;/div&gt;</code>.</p>
 <section class="example">
 <h3>A course site with links at the side and a footer</h3>
@@ -292,6 +295,489 @@
 </details>
 </section>
 
+<h2 id="bar">Something of your app in the bar</h2>
+<p>Put <code>slot="bar"</code> on one short thing of your app: words, a link or a button. A join code, a count or a state is a good one.</p>
+<ul>
+<li>Put one thing there, and keep it short.</li>
+<li>Do not put there what a person can regret pressing by accident, such as “End session”. Put that in the content.</li>
+<li>A narrow phone has little room there. Use a few characters, and say in the content what they mean.</li>
+</ul>
+<p>Write <code>bar-place</code> to choose where it is on a laptop. On a phone, it is always between the name and Menu.</p>
+<ul>
+<li><code>name</code>, the default: beside the name. Use it for words about the app or the class.</li>
+<li><code>person</code>: at the right, before the person. Use it for words about what the person does now.</li>
+<li><code>end</code>: last in the bar. Use it for what a person must find at once.</li>
+</ul>
+<p>Write <code>bar-look</code> to choose how much it stands out.</p>
+<ul>
+<li><code>plain</code>, the default: words after a thin line. Use it for quiet facts.</li>
+<li><code>filled</code>: a rounded shape. Use it for what changes while the person is on the page.</li>
+<li><code>block</code>: a solid block as high as the bar. Use it for what a whole room must read, such as a join code.</li>
+</ul>
+<p>A filled shape or a block has the two colours of the header, the other way round. To change them, set <code>--ubc-bar-background</code> and <code>--ubc-bar-text</code> together.</p>
+<section class="example">
+<h3>A count in a filled shape, before the person</h3>
+<div class="live wide"><iframe src="examples/app/bar.html" title="Example: A count in a filled shape, before the person" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/app/bar.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>bar.html</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy bar.html" hidden>Copy</button></figcaption>
+<pre><code id="code-6">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Question 2, Live poll&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Live poll&quot; person=&quot;Ada Lee&quot; sign-in=&quot;signed-out.html&quot; sign-out=&quot;signed-out.html&quot; bar-place=&quot;person&quot; bar-look=&quot;filled&quot;&gt;
+    &lt;span slot=&quot;bar&quot;&gt;2 of 5&lt;/span&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;bar.html&quot;&gt;Live now&lt;/a&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;bar.html?page=past&quot;&gt;Past sessions&lt;/a&gt;
+
+    &lt;h1&gt;What would help you most this week?&lt;/h1&gt;
+    &lt;p&gt;This is question 2 of 5. Choose one answer. You can change it until the presenter closes the question.&lt;/p&gt;
+
+    &lt;form action=&quot;bar.html&quot;&gt;
+      &lt;ubc-choice name=&quot;help&quot; required&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;Your answer&lt;/legend&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;help&quot; value=&quot;examples&quot;&gt; More worked examples&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;help&quot; value=&quot;pace&quot;&gt; A slower pace&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;help&quot; value=&quot;groups&quot;&gt; Smaller lab groups&lt;/label&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-choice&gt;
+      &lt;button&gt;Send my answer&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<h2 id="menu">The menu on a phone</h2>
+<p>Write <code>menu</code> to choose how the menu of a phone opens. All three close with Escape, and after a person follows a link.</p>
+<ul>
+<li><code>over</code>, the default: it opens over the page, with the person last. Use it for most apps.</li>
+<li><code>push</code>: it moves the page down, with the person first and the links in two columns. Use it for many links with short names.</li>
+<li><code>full</code>: it fills the screen, with the whole name, large links and “You are here”. The person stays at the bottom. Use it for apps that people use on phones.</li>
+</ul>
+<p>The button of <code>push</code> says how many links there are. A link with a long word has a line of its own.</p>
+<p><code>menu</code> changes only the menu of a phone. On a laptop, many links open a list from the Menu button.</p>
+<section class="example">
+<h3>Twelve links in a menu that moves the page down</h3>
+<div class="live phone"><iframe src="examples/app/menus.html" title="Example: Twelve links in a menu that moves the page down" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/app/menus.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>menus.html</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy menus.html" hidden>Copy</button></figcaption>
+<pre><code id="code-7">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Live now, Live poll&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Live poll&quot; person=&quot;Ada Lee&quot; sign-in=&quot;signed-out.html&quot; sign-out=&quot;signed-out.html&quot; menu=&quot;push&quot;&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;menus.html&quot;&gt;Live now&lt;/a&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;menus.html?page=sessions&quot;&gt;Sessions&lt;/a&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;menus.html?page=past&quot;&gt;Past sessions&lt;/a&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;menus.html?page=question-sets&quot;&gt;Question sets&lt;/a&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;menus.html?page=students&quot;&gt;Students&lt;/a&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;menus.html?page=groups&quot;&gt;Groups&lt;/a&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;menus.html?page=grades&quot;&gt;Grades&lt;/a&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;menus.html?page=reports&quot;&gt;Reports&lt;/a&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;menus.html?page=messages&quot;&gt;Messages&lt;/a&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;menus.html?page=files&quot;&gt;Files&lt;/a&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;menus.html?page=settings&quot;&gt;Settings&lt;/a&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;menus.html?page=help&quot;&gt;Help&lt;/a&gt;
+
+    &lt;h1&gt;Live now&lt;/h1&gt;
+    &lt;p&gt;Question 2 of 5 is open in Climate and society. 63 of 104 people have answered.&lt;/p&gt;
+    &lt;p&gt;&lt;button&gt;Show the answers&lt;/button&gt;&lt;/p&gt;
+
+    &lt;h2&gt;Later today&lt;/h2&gt;
+    &lt;ul&gt;
+      &lt;li&gt;Ocean currents at 13:00, with 4 questions&lt;/li&gt;
+      &lt;li&gt;The tutorial review at 15:30, with 6 questions&lt;/li&gt;
+    &lt;/ul&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<h2 id="phone">On a phone</h2>
+<p>The bar of a phone is one line: the name, your thing and Menu. The links, the person, and “Sign in” or “Sign out” are in the menu.</p>
+<ul>
+<li>A window under 30rem, which is 480 px at the usual text size, always has this bar.</li>
+<li>A window from 30rem to 48rem has it when the parts of the bar do not fit on one line.</li>
+<li>With <code>layout="side"</code> and links, a window under 48rem has it when there is no room for the column.</li>
+<li>Larger text counts, so a person who makes text large can get this bar in a wider window.</li>
+</ul>
+<p>A long name is cut when there is a Menu, and the open menu then starts with the full name. <code>full</code> always starts with it. A screen reader always says the full name.</p>
+<p>With no links and nobody signed in, there is no Menu, and “Sign in” is in the bar. A signed-in person with no links has a Menu, with the name and “Sign out”.</p>
+<p>When your thing is so wide that little room is left for the name, it goes to a second line. The console then warns you.</p>
+<p>The bar scrolls away with the page. Its least height is <code>--ubc-header-height</code>: 4rem, and 3.5rem for the bar of a phone.</p>
+<p>On a phone, your links in the header take its colour, whatever your stylesheet says about links. Set <code>--ubc-header-text</code> to change it. If one link has its own background, set this value on that link, and not only <code>color</code>. Else its words can be white on white on a phone. The menu <code>full</code> has the colours of the page.</p>
+<p>To change your own thing on a phone only, write <code>ubc-app:state(phone) > [slot="bar"]</code> in your stylesheet.</p>
+<h2 id="bands">Parts that run from edge to edge</h2>
+<p>A band is a part of your content whose colour reaches both edges. There are two kinds, and a page can have both.</p>
+<ul>
+<li><code>data-ubc-band</code>: the words stay in the column. Use it for a title, or to set one part of a page apart.</li>
+<li><code>data-ubc-band="wide"</code>: the content uses the full width too. Use it for a wide table, a chart or a picture.</li>
+</ul>
+<p>Without a change, a band has the quiet colour of the page. To change it, set <code>--ubc-band-background</code> and <code>--ubc-band-text</code> together, on a class of your own.</p>
+<p>Choose two colours that are easy to read together, in light and in dark. Headings, words and links in the band have the colour of the words. <code>check-theme</code> reports a value on a class as not checked, so look at those colours yourself.</p>
+<pre><code>.deep {
+--ubc-band-background: #0b4f46;
+--ubc-band-text: #ffffff;
+}</code></pre>
+<ul>
+<li><code>--ubc-band-padding</code> is the space above and below. <code>--ubc-band-inset</code> is the space at the sides of a wide band.</li>
+<li>Put a band directly in the content, or in your own <code>main</code>. In another part, such as a form or a grid, it is a plain box.</li>
+<li>Do not make your own <code>main</code> a grid or a row with bands side by side: one band covers the other. Put them in a part inside it.</li>
+<li>Your own <code>margin</code> on a band moves it only up and down. You cannot make a band narrower or centre it: put your own box inside it.</li>
+<li>With <code>layout="side"</code>, a band goes from the links to the edge of the window.</li>
+<li>With an aside, a band stays inside the content.</li>
+<li>A band that is first touches the header. A band that is last touches the footer, or the end of the content.</li>
+<li>On a phone, a band still reaches both edges.</li>
+</ul>
+<section class="example">
+<h3>A home page with two bands and no links</h3>
+<div class="live laptop"><iframe src="examples/app/bands.html" title="Example: A home page with two bands and no links" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/app/bands.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>bands.html</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy bands.html" hidden>Copy</button></figcaption>
+<pre><code id="code-8">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Join, Live poll&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;bands.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Live poll&quot; sign-in=&quot;signed-out.html&quot;&gt;
+    &lt;section data-ubc-band class=&quot;deep welcome&quot;&gt;
+      &lt;div&gt;
+        &lt;h1&gt;What does the room think?&lt;/h1&gt;
+        &lt;p&gt;Your presenter has a code on the big screen. Type it here to answer.&lt;/p&gt;
+        &lt;form action=&quot;bar.html&quot;&gt;
+          &lt;label&gt;Join code &lt;input name=&quot;code&quot; autocomplete=&quot;off&quot; required&gt;&lt;/label&gt;
+          &lt;button&gt;Join&lt;/button&gt;
+        &lt;/form&gt;
+      &lt;/div&gt;
+        &lt;svg viewBox=&quot;0 60 520 320&quot; role=&quot;img&quot; aria-label=&quot;A drawing of rows of raised hands&quot;&gt;
+          &lt;defs&gt;
+            &lt;g id=&quot;hand&quot;&gt;&lt;rect x=&quot;10&quot; y=&quot;40&quot; width=&quot;46&quot; height=&quot;400&quot; rx=&quot;20&quot;/&gt;&lt;rect x=&quot;8&quot; y=&quot;12&quot; width=&quot;11&quot; height=&quot;60&quot; rx=&quot;5.5&quot;/&gt;&lt;rect x=&quot;21&quot; y=&quot;0&quot; width=&quot;11&quot; height=&quot;60&quot; rx=&quot;5.5&quot;/&gt;&lt;rect x=&quot;34&quot; y=&quot;3&quot; width=&quot;11&quot; height=&quot;60&quot; rx=&quot;5.5&quot;/&gt;&lt;rect x=&quot;47&quot; y=&quot;14&quot; width=&quot;11&quot; height=&quot;60&quot; rx=&quot;5.5&quot;/&gt;&lt;rect x=&quot;-4&quot; y=&quot;44&quot; width=&quot;34&quot; height=&quot;13&quot; rx=&quot;6.5&quot; transform=&quot;rotate(38 10 50)&quot;/&gt;&lt;/g&gt;
+          &lt;/defs&gt;
+            &lt;g fill=&quot;#2f8f80&quot;&gt;
+              &lt;use href=&quot;#hand&quot; x=&quot;10&quot; y=&quot;70&quot;/&gt;&lt;use href=&quot;#hand&quot; x=&quot;106&quot; y=&quot;92&quot;/&gt;&lt;use href=&quot;#hand&quot; x=&quot;202&quot; y=&quot;114&quot;/&gt;&lt;use href=&quot;#hand&quot; x=&quot;298&quot; y=&quot;81&quot;/&gt;&lt;use href=&quot;#hand&quot; x=&quot;394&quot; y=&quot;103&quot;/&gt;&lt;use href=&quot;#hand&quot; x=&quot;490&quot; y=&quot;70&quot;/&gt;
+            &lt;/g&gt;
+            &lt;g fill=&quot;#7fe0cc&quot;&gt;
+              &lt;use href=&quot;#hand&quot; x=&quot;-38&quot; y=&quot;188&quot;/&gt;&lt;use href=&quot;#hand&quot; x=&quot;58&quot; y=&quot;155&quot;/&gt;&lt;use href=&quot;#hand&quot; x=&quot;154&quot; y=&quot;177&quot;/&gt;&lt;use href=&quot;#hand&quot; x=&quot;250&quot; y=&quot;199&quot;/&gt;&lt;use href=&quot;#hand&quot; x=&quot;346&quot; y=&quot;166&quot;/&gt;&lt;use href=&quot;#hand&quot; x=&quot;442&quot; y=&quot;188&quot;/&gt;
+            &lt;/g&gt;
+            &lt;g fill=&quot;#ffd24a&quot;&gt;
+              &lt;use href=&quot;#hand&quot; x=&quot;10&quot; y=&quot;251&quot;/&gt;&lt;use href=&quot;#hand&quot; x=&quot;106&quot; y=&quot;273&quot;/&gt;&lt;use href=&quot;#hand&quot; x=&quot;202&quot; y=&quot;240&quot;/&gt;&lt;use href=&quot;#hand&quot; x=&quot;298&quot; y=&quot;262&quot;/&gt;&lt;use href=&quot;#hand&quot; x=&quot;394&quot; y=&quot;284&quot;/&gt;&lt;use href=&quot;#hand&quot; x=&quot;490&quot; y=&quot;251&quot;/&gt;
+            &lt;/g&gt;
+        &lt;/svg&gt;
+    &lt;/section&gt;
+
+    &lt;h2&gt;For presenters&lt;/h2&gt;
+    &lt;p&gt;Write your questions before class. Open them one at a time, and hide an answer before the room sees it.&lt;/p&gt;
+    &lt;p&gt;&lt;a href=&quot;run.html&quot;&gt;Run a session&lt;/a&gt;&lt;/p&gt;
+
+    &lt;section data-ubc-band&gt;
+      &lt;h2&gt;What last week’s class asked for&lt;/h2&gt;
+      &lt;ubc-chart&gt;
+        &lt;table&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;More worked examples&lt;/th&gt;&lt;td&gt;29&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;A slower pace&lt;/th&gt;&lt;td&gt;18&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Smaller lab groups&lt;/th&gt;&lt;td&gt;11&lt;/td&gt;&lt;/tr&gt;
+        &lt;/table&gt;
+      &lt;/ubc-chart&gt;
+    &lt;/section&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>bands.css</span> <button type="button" class="quiet" data-copy="code-9" aria-label="Copy bands.css" hidden>Copy</button></figcaption>
+<pre><code id="code-9">/* The look of a class poll, for bands.html and run.html. Load it after theme.css. */
+:root {
+  --ubc-color-brand: #0b6b5d;
+  --ubc-color-page: light-dark(#fffaf0, #1d1a2b);
+  --ubc-color-surface: light-dark(#f6ecd8, #2b2740);
+  --ubc-color-text: light-dark(#2a1a3a, #fffbff);
+  --ubc-color-muted: light-dark(#5e4f6c, #c9bfd8);
+  --ubc-color-action: light-dark(#0b6b5d, #7fe0cc);
+  --ubc-color-on-action: light-dark(#ffffff, #12221f);
+  --ubc-radius: 0.75rem;
+  --ubc-header-background: #0b4f46;
+  --ubc-header-text: #ffffff;
+  --ubc-bar-background: #ffd24a;
+  --ubc-bar-text: #1c1c1c;
+}
+
+/* A dark band. Its background and its words are set together. */
+.deep {
+  --ubc-band-background: #0b4f46;
+  --ubc-band-text: #ffffff;
+}
+
+/* A wide band in the colour of the page: only its width is different. */
+.answers {
+  --ubc-band-background: var(--ubc-color-page);
+  --ubc-band-text: var(--ubc-color-text);
+}
+
+/* The first part of the home page: a large question, the join form and a drawing. */
+.welcome {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3rem;
+  align-items: center;
+  --ubc-text-xl: clamp(2.5rem, 1.25rem + 4vw, 4.25rem);
+  --ubc-heading-width: 12ch;
+  --ubc-control-edge: #ffffff;
+  --ubc-button-background: #ffd24a;
+  --ubc-button-text: #1c1c1c;
+}
+.welcome form { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem }
+.welcome label { max-inline-size: 100% }
+.welcome input { inline-size: 12rem; max-inline-size: 100%; margin-block-end: 0 }
+.welcome button { margin: 0 }
+.welcome svg { display: block; inline-size: 100%; block-size: auto; align-self: end; margin-block-end: calc(-1 * var(--ubc-band-padding, 2.5rem)) }
+
+/* The presenter's page: the answers and their themes side by side, then what comes next. */
+.columns { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 2.5rem }
+.columns h2 { margin-block-start: 0 }
+.next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 1.5rem }
+.next p { margin: 0 }
+.next button { margin-block-end: 0 }
+.next button:last-child { margin-inline-end: 0 }
+
+@media (width &lt; 48rem) {
+  .welcome, .columns { grid-template-columns: minmax(0, 1fr); gap: 1.75rem }
+}</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>A presenter page with a block in the bar, a wide band and a full-screen menu</h3>
+<div class="live laptop"><iframe src="examples/app/run.html" title="Example: A presenter page with a block in the bar, a wide band and a full-screen menu" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/app/run.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>run.html</span> <button type="button" class="quiet" data-copy="code-10" aria-label="Copy run.html" hidden>Copy</button></figcaption>
+<pre><code id="code-10">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Question 2, Live poll&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;bands.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Live poll&quot; person=&quot;Ada Lee&quot; sign-in=&quot;signed-out.html&quot; sign-out=&quot;signed-out.html&quot; bar-place=&quot;end&quot; bar-look=&quot;block&quot; menu=&quot;full&quot;&gt;
+    &lt;span slot=&quot;bar&quot;&gt;&lt;strong translate=&quot;no&quot;&gt;KMPT&lt;/strong&gt;&lt;/span&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;run.html&quot;&gt;Live now&lt;/a&gt;
+    &lt;a slot=&quot;nav&quot; href=&quot;run.html?page=sessions&quot;&gt;Sessions&lt;/a&gt;
+
+    &lt;section data-ubc-band class=&quot;deep&quot;&gt;
+      &lt;p&gt;Question 2 of 5. People join with the code &lt;strong translate=&quot;no&quot;&gt;KMPT&lt;/strong&gt;.&lt;/p&gt;
+      &lt;h1&gt;What would help you most this week?&lt;/h1&gt;
+      &lt;p&gt;63 of 104 people have answered.&lt;/p&gt;
+    &lt;/section&gt;
+
+    &lt;section data-ubc-band=&quot;wide&quot; class=&quot;answers&quot;&gt;
+      &lt;div class=&quot;columns&quot;&gt;
+        &lt;div&gt;
+          &lt;h2 id=&quot;answers&quot;&gt;Answers, newest first&lt;/h2&gt;
+          &lt;ubc-table&gt;
+            &lt;table aria-labelledby=&quot;answers&quot;&gt;
+              &lt;thead&gt;
+                &lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;Answer&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Theme&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Sent&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;From&lt;/th&gt;&lt;/tr&gt;
+              &lt;/thead&gt;
+              &lt;tbody&gt;
+                &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;More worked examples, step by step&lt;/th&gt;&lt;td&gt;More worked examples&lt;/td&gt;&lt;td&gt;10:42&lt;/td&gt;&lt;td&gt;Person 63&lt;/td&gt;&lt;/tr&gt;
+                &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Going slower through the proofs&lt;/th&gt;&lt;td&gt;A slower pace&lt;/td&gt;&lt;td&gt;10:42&lt;/td&gt;&lt;td&gt;Person 62&lt;/td&gt;&lt;/tr&gt;
+                &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Smaller groups in the labs&lt;/th&gt;&lt;td&gt;Smaller lab groups&lt;/td&gt;&lt;td&gt;10:41&lt;/td&gt;&lt;td&gt;Person 61&lt;/td&gt;&lt;/tr&gt;
+                &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Recordings, so I can watch it again&lt;/th&gt;&lt;td&gt;No theme&lt;/td&gt;&lt;td&gt;10:41&lt;/td&gt;&lt;td&gt;Person 59&lt;/td&gt;&lt;/tr&gt;
+                &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;A practice midterm&lt;/th&gt;&lt;td&gt;More worked examples&lt;/td&gt;&lt;td&gt;10:40&lt;/td&gt;&lt;td&gt;Person 58&lt;/td&gt;&lt;/tr&gt;
+              &lt;/tbody&gt;
+            &lt;/table&gt;
+          &lt;/ubc-table&gt;
+        &lt;/div&gt;
+        &lt;div&gt;
+          &lt;h2&gt;What the room is saying&lt;/h2&gt;
+          &lt;ubc-chart total=&quot;63&quot;&gt;
+            &lt;table&gt;
+              &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;More worked examples&lt;/th&gt;&lt;td&gt;29&lt;/td&gt;&lt;/tr&gt;
+              &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;A slower pace&lt;/th&gt;&lt;td&gt;18&lt;/td&gt;&lt;/tr&gt;
+              &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Smaller lab groups&lt;/th&gt;&lt;td&gt;11&lt;/td&gt;&lt;/tr&gt;
+              &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;No theme&lt;/th&gt;&lt;td&gt;5&lt;/td&gt;&lt;/tr&gt;
+            &lt;/table&gt;
+          &lt;/ubc-chart&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/section&gt;
+
+    &lt;section data-ubc-band class=&quot;next&quot;&gt;
+      &lt;p&gt;Next: &lt;strong&gt;Which topic needs another look?&lt;/strong&gt;&lt;/p&gt;
+      &lt;p&gt;&lt;button&gt;Next question&lt;/button&gt; &lt;button class=&quot;quiet&quot;&gt;End session&lt;/button&gt;&lt;/p&gt;
+    &lt;/section&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>bands.css</span> <button type="button" class="quiet" data-copy="code-11" aria-label="Copy bands.css" hidden>Copy</button></figcaption>
+<pre><code id="code-11">/* The look of a class poll, for bands.html and run.html. Load it after theme.css. */
+:root {
+  --ubc-color-brand: #0b6b5d;
+  --ubc-color-page: light-dark(#fffaf0, #1d1a2b);
+  --ubc-color-surface: light-dark(#f6ecd8, #2b2740);
+  --ubc-color-text: light-dark(#2a1a3a, #fffbff);
+  --ubc-color-muted: light-dark(#5e4f6c, #c9bfd8);
+  --ubc-color-action: light-dark(#0b6b5d, #7fe0cc);
+  --ubc-color-on-action: light-dark(#ffffff, #12221f);
+  --ubc-radius: 0.75rem;
+  --ubc-header-background: #0b4f46;
+  --ubc-header-text: #ffffff;
+  --ubc-bar-background: #ffd24a;
+  --ubc-bar-text: #1c1c1c;
+}
+
+/* A dark band. Its background and its words are set together. */
+.deep {
+  --ubc-band-background: #0b4f46;
+  --ubc-band-text: #ffffff;
+}
+
+/* A wide band in the colour of the page: only its width is different. */
+.answers {
+  --ubc-band-background: var(--ubc-color-page);
+  --ubc-band-text: var(--ubc-color-text);
+}
+
+/* The first part of the home page: a large question, the join form and a drawing. */
+.welcome {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3rem;
+  align-items: center;
+  --ubc-text-xl: clamp(2.5rem, 1.25rem + 4vw, 4.25rem);
+  --ubc-heading-width: 12ch;
+  --ubc-control-edge: #ffffff;
+  --ubc-button-background: #ffd24a;
+  --ubc-button-text: #1c1c1c;
+}
+.welcome form { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem }
+.welcome label { max-inline-size: 100% }
+.welcome input { inline-size: 12rem; max-inline-size: 100%; margin-block-end: 0 }
+.welcome button { margin: 0 }
+.welcome svg { display: block; inline-size: 100%; block-size: auto; align-self: end; margin-block-end: calc(-1 * var(--ubc-band-padding, 2.5rem)) }
+
+/* The presenter's page: the answers and their themes side by side, then what comes next. */
+.columns { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 2.5rem }
+.columns h2 { margin-block-start: 0 }
+.next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 1.5rem }
+.next p { margin: 0 }
+.next button { margin-block-end: 0 }
+.next button:last-child { margin-inline-end: 0 }
+
+@media (width &lt; 48rem) {
+  .welcome, .columns { grid-template-columns: minmax(0, 1fr); gap: 1.75rem }
+}</code></pre>
+</figure>
+</details>
+</section>
+
+<h2 id="without">A page without ubc-app</h2>
+<p>A page can use <code>theme.css</code> and our elements with no frame. Then the page does what the frame did:</p>
+<ol>
+<li>Write a skip link as the first thing in <code>body</code>.</li>
+<li>Put the content in <code>&lt;main id="content"&gt;</code>.</li>
+<li>Hide the skip link until it has the focus, as <code>no-frame.css</code> does.</li>
+<li>Load <code>ubc.js</code> when the page has one of our elements.</li>
+</ol>
+<section class="example">
+<h3>A page with its own header, skip link and main part</h3>
+<div class="live wide"><iframe src="examples/app/no-frame.html" title="Example: A page with its own header, skip link and main part" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/app/no-frame.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>no-frame.html</span> <button type="button" class="quiet" data-copy="code-12" aria-label="Copy no-frame.html" hidden>Copy</button></figcaption>
+<pre><code id="code-12">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Ask a question, Course notes&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;no-frame.css&quot;&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;a class=&quot;skip&quot; href=&quot;#content&quot;&gt;Skip to the content&lt;/a&gt;
+  &lt;header&gt;
+    &lt;p&gt;&lt;strong&gt;Course notes&lt;/strong&gt;&lt;/p&gt;
+    &lt;nav aria-label=&quot;Main&quot;&gt;
+      &lt;a href=&quot;no-frame.html&quot; aria-current=&quot;page&quot;&gt;Ask a question&lt;/a&gt;
+      &lt;a href=&quot;smallest.html&quot;&gt;This week&lt;/a&gt;
+    &lt;/nav&gt;
+  &lt;/header&gt;
+  &lt;main id=&quot;content&quot; tabindex=&quot;-1&quot;&gt;
+    &lt;h1&gt;Ask a question&lt;/h1&gt;
+    &lt;p&gt;Your tutor reads each question before Tuesday’s tutorial.&lt;/p&gt;
+    &lt;form action=&quot;no-frame.html&quot;&gt;
+      &lt;label for=&quot;question&quot;&gt;Your question&lt;/label&gt;
+      &lt;textarea id=&quot;question&quot; name=&quot;question&quot; required&gt;&lt;/textarea&gt;
+      &lt;button&gt;Send my question&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/main&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>no-frame.css</span> <button type="button" class="quiet" data-copy="code-13" aria-label="Copy no-frame.css" hidden>Copy</button></figcaption>
+<pre><code id="code-13">/* A page without ubc-app. Load this after theme.css. */
+
+/* The skip link shows only when it has the focus. */
+.skip { position: absolute; inset-block-start: 0.5rem; inset-inline-start: 0.5rem; display: inline-flex; align-items: center; min-block-size: 2.75rem; padding-inline: 1rem; background: var(--ubc-color-page) }
+.skip:not(:focus) { inline-size: 1px; block-size: 1px; min-block-size: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+
+header { display: flex; flex-wrap: wrap; align-items: center; column-gap: 2rem; margin-block-end: var(--ubc-space-5); border-block-end: 1px solid var(--ubc-color-line) }
+header p { margin: 0 }
+nav { display: flex; flex-wrap: wrap; column-gap: 1.5rem }
+nav a { display: inline-flex; align-items: center; min-block-size: 2.75rem }
+nav a[aria-current] { font-weight: 800; text-decoration-thickness: 3px }
+
+/* The skip link puts the focus here. It is not a control, so it has no ring. */
+main:focus { outline: none }</code></pre>
+</figure>
+</details>
+</section>
+
 <h2 id="aside">Things beside the content</h2>
 <p>Put <code>slot="aside"</code> on what helps with the page, but is not the main thing. When there is little room, it goes below the content.</p>
 <ul>
@@ -307,8 +793,8 @@
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>presenter.html</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy presenter.html" hidden>Copy</button></figcaption>
-<pre><code id="code-6">&lt;!doctype html&gt;
+<figcaption><span>presenter.html</span> <button type="button" class="quiet" data-copy="code-14" aria-label="Copy presenter.html" hidden>Copy</button></figcaption>
+<pre><code id="code-14">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -367,8 +853,8 @@
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>everything.html</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy everything.html" hidden>Copy</button></figcaption>
-<pre><code id="code-7">&lt;!doctype html&gt;
+<figcaption><span>everything.html</span> <button type="button" class="quiet" data-copy="code-15" aria-label="Copy everything.html" hidden>Copy</button></figcaption>
+<pre><code id="code-15">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -434,8 +920,8 @@
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>grades.html</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy grades.html" hidden>Copy</button></figcaption>
-<pre><code id="code-8">&lt;!doctype html&gt;
+<figcaption><span>grades.html</span> <button type="button" class="quiet" data-copy="code-16" aria-label="Copy grades.html" hidden>Copy</button></figcaption>
+<pre><code id="code-16">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -473,7 +959,7 @@
 </section>
 
 <h2 id="how">How it works</h2>
-<p>The frame of an app: a header, a link that skips it, links to the main pages, and the content of the page. When the links do not fit, they go behind a button with the word &quot;Menu&quot;.</p>
+<p>The frame of an app: a header, a link that skips it, links to the main pages, and the content of the page. When the links do not fit, they go behind a button with the word &quot;Menu&quot;. On a phone, the header is one line: the name, the app's own thing and Menu. The links and the person are in the menu.</p>
 
 <h2 id="reference">Reference</h2>
 <h3 id="attributes">Settings</h3>
@@ -486,6 +972,9 @@
 <tr><th scope="row"><code>sign-in</code>, in a script <code>signIn</code></th><td><code>string</code></td><td>The address of the page to sign in. The link shows when there is no <code>person</code>.</td></tr>
 <tr><th scope="row"><code>sign-out</code>, in a script <code>signOut</code></th><td><code>string</code></td><td>The address to sign out. The link shows when there is a <code>person</code>.</td></tr>
 <tr><th scope="row"><code>layout</code></th><td><code>&quot;top&quot; | &quot;side&quot;</code></td><td>Where the links are. &quot;side&quot; puts them in a column on the left. The default is &quot;top&quot;.</td></tr>
+<tr><th scope="row"><code>bar-place</code>, in a script <code>barPlace</code></th><td><code>&quot;name&quot; | &quot;person&quot; | &quot;end&quot;</code></td><td>Where the app's own thing is: beside the name, before the person, or last. On a phone it is always between the name and Menu. The default is &quot;name&quot;.</td></tr>
+<tr><th scope="row"><code>bar-look</code>, in a script <code>barLook</code></th><td><code>&quot;plain&quot; | &quot;filled&quot; | &quot;block&quot;</code></td><td>How the app's own thing looks: words after a thin line, a rounded shape, or a block as high as the bar. The default is &quot;plain&quot;.</td></tr>
+<tr><th scope="row"><code>menu</code></th><td><code>&quot;over&quot; | &quot;push&quot; | &quot;full&quot;</code></td><td>How the menu opens on a phone. &quot;over&quot; opens it over the page, with the person last. &quot;push&quot; moves the page down, with the person first and the links in two columns. &quot;full&quot; fills the screen. The default is &quot;over&quot;.</td></tr>
 <tr><th scope="row"><code>aside-name</code>, in a script <code>asideName</code></th><td><code>string</code></td><td>The name of the aside, for a person who uses a screen reader. The default is &quot;Details&quot;.</td></tr>
 </tbody>
 </table></ubc-table>
@@ -499,6 +988,7 @@
 <tbody>
 <tr><th scope="row">No name</th><td>The content of the page.</td></tr>
 <tr><th scope="row"><code>nav</code></th><td>Links to the main pages: <code>&lt;a slot=&quot;nav&quot; href=&quot;…&quot;&gt;</code>. A group of links is one element that holds a heading and links: <code>&lt;div slot=&quot;nav&quot;&gt;&lt;h2&gt;…&lt;/h2&gt;&lt;ul&gt;…&lt;/ul&gt;&lt;/div&gt;</code>. The link to this page gets <code>aria-current=&quot;page&quot;</code>, unless the app sets <code>aria-current</code> on a link itself. A link with a hash, such as <code>/#grades</code>, never gets it: the app sets it.</td></tr>
+<tr><th scope="row"><code>bar</code></th><td>One short thing of the app in the header: words, a link or a button, such as <code>&lt;span slot=&quot;bar&quot;&gt;87DDD381&lt;/span&gt;</code>.</td></tr>
 <tr><th scope="row"><code>aside</code></th><td>Things beside the content. They go below the content when there is little room. <code>class=&quot;join-code&quot;</code> on a paragraph or on a <code>&lt;code&gt;</code> makes a large code to join with.</td></tr>
 <tr><th scope="row"><code>footer</code></th><td>The footer. Nothing shows when the slot is empty.</td></tr>
 </tbody>
@@ -513,7 +1003,10 @@
 <thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
 <tbody>
 <tr><th scope="row"><code>--ubc-header-background</code></th><td>The header of ubc-app.</td><td><code>light-dark(var(--ubc-color-text), var(--ubc-color-surface))</code></td></tr>
-<tr><th scope="row"><code>--ubc-header-text</code></th><td>The words, links and focus ring in the header.</td><td><code>light-dark(var(--ubc-color-page), var(--ubc-color-text))</code></td></tr>
+<tr><th scope="row"><code>--ubc-header-text</code></th><td>The words, links and focus ring in the header. The links of the phone's menu have it too, but not in the menu &quot;full&quot;.</td><td><code>light-dark(var(--ubc-color-page), var(--ubc-color-text))</code></td></tr>
+<tr><th scope="row"><code>--ubc-header-height</code></th><td>The least height of the header. On a phone the default is 3.5rem. The header grows when its words need more.</td><td><code>4rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-bar-background</code></th><td>The app's own thing in the header, with bar-look=&quot;filled&quot; or &quot;block&quot;.</td><td><code>var(--ubc-header-text, light-dark(var(--ubc-color-page), var(--ubc-color-text)))</code></td></tr>
+<tr><th scope="row"><code>--ubc-bar-text</code></th><td>The words and the focus ring of that thing.</td><td><code>var(--ubc-header-background, light-dark(var(--ubc-color-text), var(--ubc-color-surface)))</code></td></tr>
 <tr><th scope="row"><code>--ubc-side-width</code></th><td>The width of the column of ubc-app layout=&quot;side&quot;.</td><td><code>16rem</code></td></tr>
 <tr><th scope="row"><code>--ubc-side-background</code></th><td>The background of the column.</td><td><code>var(--ubc-color-surface)</code></td></tr>
 <tr><th scope="row"><code>--ubc-side-text</code></th><td>The words, links and focus ring in the column.</td><td><code>var(--ubc-color-text)</code></td></tr>
@@ -525,6 +1018,10 @@
 <tr><th scope="row"><code>--ubc-footer-background</code></th><td>The footer of ubc-app.</td><td><code>var(--ubc-color-page)</code></td></tr>
 <tr><th scope="row"><code>--ubc-footer-text</code></th><td>The words, links and focus ring in the footer.</td><td><code>var(--ubc-color-muted)</code></td></tr>
 <tr><th scope="row"><code>--ubc-footer-edge</code></th><td>The thin line above the footer.</td><td><code>var(--ubc-color-line)</code></td></tr>
+<tr><th scope="row"><code>--ubc-band-background</code></th><td>The background of a band: a part of the content with data-ubc-band. Set the words with it.</td><td><code>var(--ubc-color-surface)</code></td></tr>
+<tr><th scope="row"><code>--ubc-band-text</code></th><td>The words, headings, links, quiet buttons and focus ring in a band.</td><td><code>var(--ubc-color-text)</code></td></tr>
+<tr><th scope="row"><code>--ubc-band-padding</code></th><td>The space above and below the content of a band.</td><td><code>2.5rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-band-inset</code></th><td>The space at the two sides of data-ubc-band=&quot;wide&quot;. With 0px, a picture touches both edges. Write the unit.</td><td><code>1.25rem</code></td></tr>
 </tbody>
 </table></ubc-table>
 
@@ -535,13 +1032,22 @@
 <tbody>
 <tr><th scope="row"><code>--ubc-page-width</code></th><td>The widest that the content of a plain page becomes.</td><td><code>64rem</code></td></tr>
 <tr><th scope="row"><code>--ubc-heading-weight</code></th><td>The weight of h1.</td><td><code>800</code></td></tr>
-<tr><th scope="row"><code>--ubc-subheading-letter-spacing</code></th><td>The letter spacing of h2 and h3.</td><td><code>-0.01em</code></td></tr>
+<tr><th scope="row"><code>--ubc-subheading-letter-spacing</code></th><td>The letter spacing of h2 to h6.</td><td><code>-0.01em</code></td></tr>
 </tbody>
 </table></ubc-table>
 
 <h3 id="base-values">Base values that it uses</h3>
 <p>Each one changes the whole page. <a href="look.html#base">The look</a> tells what they set.</p>
 <p><code>--ubc-text-s</code>, <code>--ubc-space-1</code>, <code>--ubc-space-2</code>, <code>--ubc-space-3</code>, <code>--ubc-space-4</code>, <code>--ubc-space-5</code>, <code>--ubc-space-6</code>, <code>--ubc-radius</code>, <code>--ubc-color-page</code>, <code>--ubc-color-surface</code>, <code>--ubc-color-text</code>, <code>--ubc-color-muted</code>, <code>--ubc-color-line</code>, <code>--ubc-color-focus</code></p>
+<h3 id="given-values">Values to read, and not to set</h3>
+<p>An element sets these for the elements inside it.</p>
+<ubc-table><table aria-labelledby="given-values">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-band-room</code></th><td>Read only. The width of the page of ubc-app, from edge to edge. A band uses it.</td><td><code>100%</code></td></tr>
+<tr><th scope="row"><code>--ubc-bar-line</code></th><td>Read only. It is 0 when the app's thing is on the second line of a phone's bar. Then it has no thin line before it.</td><td><code>1</code></td></tr>
+</tbody>
+</table></ubc-table>
 
 <h3 id="parts">Parts</h3>
 <p>Use a part only when no named value does what you need. Write <code>ubc-app::part(header)</code> in your stylesheet.</p>

@@ -2,8 +2,16 @@
 // A server and a page use this same code. Only the way to load a renderer is different.
 import { clean, cleanSource, escape, inspect, kinds, limits, longestName, longestWords, mostParts, notAllowed, numberOf, partsOf, problem, sentence, textOf, type Kind } from './safe.ts'
 import { directionOf, faultOfDiagram, isOn, writtenSwitch, type Direction } from './settings.ts'
+import { lookStyles } from './look-styles.ts'
+import { blocks, shared } from './styles.ts'
 
 export type { Kind }
+export { fitOnStage } from './fit.ts'
+
+/** The rules of what is inside a shadow root, for each kind, and those of the looks. A wrong source needs them too, when no renderer is there. */
+export const styles: Readonly<Record<Kind | 'look', string>> = {
+  formula: shared.parts, molecule: shared.parts + blocks.molecule.parts, diagram: shared.parts + blocks.diagram.parts, look: lookStyles.host + lookStyles.parts,
+}
 
 /** What a renderer makes. */
 export type Drawing = {

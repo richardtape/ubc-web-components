@@ -36,6 +36,8 @@
 <li><a href="ubc-message.html">ubc-message</a></li>
 <li><a href="ubc-choice.html">ubc-choice</a></li>
 <li><a href="ubc-writing.html">ubc-writing</a></li>
+<li><a href="ubc-prose.html">ubc-prose</a></li>
+<li><a href="ubc-sources.html">ubc-sources</a></li>
 </ul>
 </div>
 <article>
@@ -125,7 +127,7 @@ flowchart TD
 <p>Draw on the server when the server has the text. The page then shows the diagram and its words without a script.</p>
 <ul>
 <li><code>await diagram(source, options)</code> gives the HTML of one diagram.</li>
-<li><code>await drawIn(html)</code> draws each <code>ubc-diagram</code> in a text. It changes nothing else.</li>
+<li><code>await drawIn(html)</code> draws each <code>ubc-diagram</code> in a text, and leaves the rest of the text as it is. On the element, it keeps the attributes that it knows, and the console names the others.</li>
 </ul>
 <p>The options of <code>diagram</code> are <code>name</code>, <code>describe</code>, <code>brief</code>, <code>look</code>, <code>current</code>, <code>direction</code>, <code>fit</code>, <code>open</code>, <code>wordsFirst</code> and <code>caption</code>.</p>
 <p>Always write <code>await</code>. Put the HTML in the page as it is. Do not escape it.</p>
@@ -134,6 +136,8 @@ const figure = await diagram('flowchart TD\n  A([Request arrives]) --&gt; B{Toke
 // drawIn() draws each element in a text, such as the HTML that your Markdown reader makes.
 const reading = await drawIn('&lt;ubc-diagram name=&quot;The answer&quot;&gt;flowchart LR\n  C[Read the list] --&gt; D[Send the page]&lt;/ubc-diagram&gt;')</code></pre>
 <p>For <code>drawIn</code>, escape the Mermaid text inside each element, as for any HTML. Write <code>&amp;amp;</code> for <code>&amp;</code>, and <code>&amp;lt;</code> for <code>&lt;</code>. Each element must hold only text.</p>
+<p>Give <code>drawIn</code> whole HTML that starts outside a tag. It draws nothing in a comment, in a script or in the value of an attribute.</p>
+<p>A person can write a text that takes a long time to draw. So limit the length of a text before <code>drawIn</code>, and give the text of each person a call of its own.</p>
 <p>Draw in the browser only for text that arrives later, such as the answer of a tutor. The browser then loads a large script to draw it.</p>
 <p>A server and a browser make the same drawing from the same text.</p>
 
@@ -432,6 +436,7 @@ stateDiagram-v2
 <p><code>name</code> is what a person calls the diagram. <code>describe</code> says what the drawing means, in your words. Write <code>describe</code> for each diagram that matters.</p>
 <p>With no <code>name</code>, the element makes one, such as “Flowchart, 6 boxes”, and warns in the console.</p>
 <p><code>accTitle</code> and <code>accDescr</code> in the Mermaid text also give a name and a description. The attributes win.</p>
+<p>When a student or a model wrote the Mermaid text, write <code>name</code> and <code>describe</code> yourself. Without them, the words of that text show as the name and the description, and look like yours.</p>
 <h3 id="current">You are here</h3>
 <p><code>current="B"</code> marks the box where the reader is. Use the id of the box in the Mermaid text. The box is filled and says “Here”, and the list says “you are here”.</p>
 <p>In a script, write <code>element.current = 'B'</code>. An id that is not in the diagram gives a warning.</p>
@@ -578,7 +583,9 @@ P-&gt;&gt;D: Save it</code></pre>
 <li><code>style</code>, <code>classDef</code>, <code>linkStyle</code>, <code>click</code>, <code>%%{init}%%</code> and front matter do nothing. The element warns once for each.</li>
 <li>HTML in a label shows as words.</li>
 <li>Words in a flowchart box are not bold, and the hand-drawn style of Mermaid does nothing.</li>
-<li>A text has at most 10,000 characters, 200 boxes, 300 arrows and 10 levels of groups.</li>
+<li>A text has at most 10,000 characters, 200 boxes, 300 arrows and 10 levels of groups. A class diagram has at most 500 <code>{</code>.</li>
+<li>A drawing that is too large shows a sentence that says so, and the Mermaid text.</li>
+<li>A small circle, a bar and some other shapes show no words. The list has their words, and the element warns.</li>
 <li>Without <code>await</code>, the page shows <code>[object Promise]</code>.</li>
 <li>When you escape the result, the page shows HTML as text.</li>
 <li>Do not draw in the browser what the server has. It costs a large download, and the reader first sees the Mermaid text.</li>

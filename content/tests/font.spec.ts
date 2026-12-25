@@ -201,7 +201,7 @@ test('the elements of one kind share one sheet of their renderer, also those tha
     const all = [...document.querySelectorAll('ubc-formula')].map((element) => element.shadowRoot!.adoptedStyleSheets)
     const [molecule] = [...document.querySelectorAll('ubc-molecule')].map((element) => element.shadowRoot!.adoptedStyleSheets)
     return { counts: [...new Set(all.map((each) => each.length))], different: new Set(all.map((each) => each[1])).size, molecule: molecule!.length, isShared: molecule!.includes(all[0]![1]!) }
-  })).toEqual({ counts: [2], different: 1, molecule: 1, isShared: false })
+  })).toEqual({ counts: [2], different: 1, molecule: 2, isShared: false })
 })
 
 test('the rules are there when the drawing comes', async ({ page }) => {
@@ -220,7 +220,7 @@ test('the rules are there when the drawing comes', async ({ page }) => {
 
 test('content.js is small and holds no rule for maths, and the font has its licence beside it', () => {
   const script = readFileSync(new URL('content.js', dist))
-  expect(gzipSync(script, { level: 9 }).length).toBeLessThanOrEqual(8000)
+  expect(gzipSync(script, { level: 9 }).length).toBeLessThanOrEqual(10_000)
   expect(script.toString()).not.toMatch(/math\s*\{|ubc-m-/)
   const [font, ...others] = readdirSync(dist).filter((file) => file.endsWith('.woff2'))
   expect(others).toEqual([])

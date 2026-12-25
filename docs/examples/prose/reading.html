@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Why ice matters, Climate and society</title>
+  <!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <link rel="stylesheet" href="page.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Why ice matters</h1>
+    <p>Reading for week 3. It takes about ten minutes.</p>
+
+    <p>Ice is bright, and the sea is dark. That one difference is a large part of why the Arctic warms faster than the rest of the planet. This week we follow the sunlight: where it lands, how much of it goes back to space, and what happens when the ice that sent it back is gone.</p>
+    <p>You need two ideas from last week, the energy balance and the greenhouse effect. If either one feels unsure, <a href="#words">start with the words at the end</a>.</p>
+
+    <aside class="callout">
+      <p><strong>Before class</strong></p>
+      <p>Bring one question that this reading did not answer. We start with those.</p>
+    </aside>
+
+    <h2>Bright ice, dark water</h2>
+    <p>The share of sunlight that a surface reflects is its <strong>albedo</strong>. A perfect mirror has an albedo of 1. Fresh snow comes close to 0.9. The open sea is near 0.06, so it takes in almost all of the light that reaches it.</p>
+
+    <figure>
+      <img src="ice.svg" width="720" height="360" alt="Two equal beams of sunlight. One lands on snow and most of it goes back up. The other lands on open sea and only a thin line goes back.">
+      <figcaption>The same sunlight on two surfaces. Each arrow is as wide as its share of the light.</figcaption>
+    </figure>
+
+    <p>So when sea ice melts, the surface does not change a little. It changes from one of the brightest on Earth to one of the darkest.</p>
+
+    <div class="table-scroll" role="region" aria-label="How much light each surface reflects" tabindex="0">
+      <table>
+        <caption>Typical values. The height of the sun changes them too.</caption>
+        <thead>
+          <tr><th scope="col">Surface</th><th scope="col">Albedo</th><th scope="col">Light it reflects</th><th scope="col">What makes it darker</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Fresh snow</th><td>0.8 to 0.9</td><td>Most</td><td>Age, melting, dust and soot</td></tr>
+          <tr><th scope="row">Bare sea ice</th><td>0.5 to 0.7</td><td>More than half</td><td>Ponds of meltwater</td></tr>
+          <tr><th scope="row">Desert sand</th><td>0.4</td><td>Less than half</td><td>Rain</td></tr>
+          <tr><th scope="row">Conifer forest</th><td>0.1</td><td>Little</td><td>It is dark already</td></tr>
+          <tr><th scope="row">Open sea</th><td>0.06</td><td>Very little</td><td>It is dark already</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>The loop</h2>
+    <p>A <strong>feedback</strong> is a change that comes back to its own cause. Ice gives us the clearest example:</p>
+    <ol>
+      <li>The air warms, and some sea ice melts.</li>
+      <li>Dark water takes the place of bright ice.</li>
+      <li>The water takes in more sunlight, and warms.</li>
+      <li>Warm water melts more ice, so we are back at the start.</li>
+    </ol>
+    <p>We call this a positive feedback. <mark>Positive does not mean good. It means that the loop makes the first change larger.</mark> A negative feedback makes the first change smaller.</p>
+
+    <h3>Other loops to know</h3>
+    <ul>
+      <li>Loops that make warming larger
+        <ul>
+          <li>Water vapour. Warm air can hold more of it, and it is a greenhouse gas.</li>
+          <li>Frozen ground. When it thaws, microbes break down old plants, and that lets out two gases:
+            <ul>
+              <li>carbon dioxide, where the ground is dry</li>
+              <li>methane, where it is wet</li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+      <li>Loops that make warming smaller
+        <ul>
+          <li>Heat to space. A warmer planet gives off more heat. This is the loop that keeps the climate stable.</li>
+        </ul>
+      </li>
+    </ul>
+
+    <h3>An old idea, well said</h3>
+    <p>The physicist John Tyndall measured how water vapour holds heat in the 1860s. He wanted his readers to feel what it does for them every night:</p>
+    <figure>
+      <blockquote>Aqueous vapour is a blanket, more necessary to the vegetable life of England than clothing is to man. Remove for a single summer-night the aqueous vapour from the air which overspreads this country, and you would assuredly destroy every plant capable of being destroyed by a freezing temperature.</blockquote>
+      <figcaption>John Tyndall, <cite>Heat Considered as a Mode of Motion</cite></figcaption>
+    </figure>
+    <p>When he writes <q>vegetable life</q>, he means all plants, and not only the ones that we eat.</p>
+
+    <hr>
+
+    <h2>Try it yourself</h2>
+    <p>About 30% of all sunlight goes back to space, so the albedo of the whole Earth is 0.30. This short program finds the temperature that balances the rest. It leaves out the greenhouse effect.</p>
+    <pre><code>sunlight = 1361   # watts per square metre
+sigma = 5.67e-8   # the Stefan-Boltzmann constant
+
+def temperature(albedo):
+    absorbed = sunlight * (1 - albedo) / 4
+    return (absorbed / sigma) ** 0.25
+
+print(round(temperature(0.30), 1), "kelvin now, and", round(temperature(0.29), 1), "kelvin if the Earth were a little darker")</code></pre>
+    <p>Paste it into a notebook and press <kbd>Shift</kbd> + <kbd>Enter</kbd>. Then change <code>0.29</code> to a value of your own. A change of only 0.01 in <code>albedo</code> moves the answer by almost one degree.</p>
+
+    <aside class="callout warn">
+      <p><strong>Take care with this number</strong></p>
+      <p>The program says 254.6 kelvin, or about −19 °C. The real average is near 15 °C. The greenhouse effect makes the difference, so do not use this result as the temperature of the ground.</p>
+    </aside>
+
+    <h3>Questions for Thursday</h3>
+    <p>We talk about these on <del>Tuesday</del> Thursday. The room is the same.</p>
+    <h4>Question 1. Does melting sea ice raise the sea?</h4>
+    <p>Say yes or no, and give your reason in two sentences.</p>
+    <h5>A hint</h5>
+    <p>Put an ice cube in a glass and fill the glass to the top. Watch what happens as the ice melts.</p>
+    <h6>Still not sure?</h6>
+    <p>Think about where the ice is before it melts. Floating ice already pushes water aside. Ice on land does not.</p>
+    <h4>Question 2. Why is the effect small in winter?</h4>
+    <p>Look again at the first step of the loop, and at what the Arctic does not have in December.</p>
+
+    <h2 id="words">Words to know</h2>
+    <dl>
+      <dt>Albedo</dt>
+      <dd>The share of sunlight that a surface reflects, from 0 to 1.</dd>
+      <dt>Energy balance</dt>
+      <dd>The state in which a planet gives off as much energy as it takes in. Its temperature then stays the same.</dd>
+      <dt>Greenhouse effect</dt>
+      <dd>Gases in the air take in heat from the ground and send part of it back. So the ground is warmer than sunlight alone would make it.</dd>
+      <dt>Feedback</dt>
+      <dd>A change that comes back to its own cause, and makes it larger or smaller.</dd>
+    </dl>
+  </main>
+</body>
+</html>

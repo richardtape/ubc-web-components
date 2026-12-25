@@ -5,7 +5,7 @@ import { pageScroll, settle, spacing, wcag } from '../../tests/look.ts'
 import { diagramStyles } from '../src/diagram-styles.ts'
 import { pageStyles } from '../src/page-styles.ts'
 import { unescape } from '../src/safe.ts'
-import { blocks, shadowStyles } from '../src/styles.ts'
+import { blocks, firstStyles, shared } from '../src/styles.ts'
 import diagramOf from '../src/diagram.ts'
 import { makeDraw } from '../src/draw.ts'
 import { sources } from './diagram-list.ts'
@@ -19,6 +19,7 @@ type Place = (typeof places)[number]
 const looks = ['figure', 'key', 'board'] as const
 
 const inPage = pageStyles('/no-font.woff2')
+const inShadow = `*, ::before, ::after { box-sizing: border-box } ${firstStyles(blocks.diagram)} ${shared.parts} ${diagramStyles}`
 
 /** Opens a page with this body, and puts the styles where the place has them. */
 async function show(page: Page, place: Place, body: string, css = '') {
@@ -38,7 +39,7 @@ async function show(page: Page, place: Place, body: string, css = '') {
     }
     customElements.define('ubc-diagram', class extends HTMLElement {})
     dispatchEvent(new Event('resize')) // a stage fits again
-  }, [place, inPage, `*, ::before, ::after { box-sizing: border-box } ${shadowStyles(blocks.diagram)} ${diagramStyles}`, css])
+  }, [place, inPage, inShadow, css])
   await settle(page)
 }
 
@@ -271,7 +272,7 @@ for (const place of places) test.describe(place, () => {
         const sheet = new CSSStyleSheet()
         sheet.replaceSync(css)
         root.adoptedStyleSheets = [sheet]
-      }, `*, ::before, ::after { box-sizing: border-box } ${shadowStyles(blocks.diagram)} ${diagramStyles}`)
+      }, inShadow)
       await settle(page)
       await settle(page)
       const what = `${look} ${is}`

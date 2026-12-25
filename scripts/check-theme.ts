@@ -53,6 +53,7 @@ const pairs: Pair[] = [
   { what: 'a chosen radio button in its background', front: 'var(--ubc-color-action)', back: controlBackground, least: shapes },
   { what: 'the edge of an input with an error', front: 'var(--ubc-color-bad)', back: controlBackground, least: shapes },
   { what: 'words in the header', front: 'var(--ubc-header-text, light-dark(var(--ubc-color-page), var(--ubc-color-text)))', back: 'var(--ubc-header-background, light-dark(var(--ubc-color-text), var(--ubc-color-surface)))', least: words },
+  { what: 'the words of the app in the header', front: 'var(--ubc-bar-text, var(--ubc-header-background, light-dark(var(--ubc-color-text), var(--ubc-color-surface))))', back: 'var(--ubc-bar-background, var(--ubc-header-text, light-dark(var(--ubc-color-page), var(--ubc-color-text))))', least: words },
   { what: 'words in the column', front: 'var(--ubc-side-text, var(--ubc-color-text))', back: 'var(--ubc-side-background, var(--ubc-color-surface))', least: words },
   { what: 'the link to this page in the column', front: 'var(--ubc-side-current-text, var(--ubc-color-page))', back: 'var(--ubc-side-current-background, var(--ubc-color-text))', least: words },
   { what: 'the line at the start of that link', front: 'var(--ubc-side-current-edge, var(--ubc-side-current-background, var(--ubc-color-text)))', back: 'var(--ubc-side-background, var(--ubc-color-surface))', least: shapes },
@@ -84,6 +85,8 @@ const pairs: Pair[] = [
   { what: 'the words of a message', front: text, back: messageBackground, least: words },
   { what: 'a link in a message', front: 'var(--ubc-color-action)', back: messageBackground, least: words },
   { what: 'the shape of a saved message', front: 'var(--ubc-color-good)', back: messageBackground, least: shapes },
+  ...([['code', 'var(--ubc-code-background, var(--ubc-color-surface))'], ['a callout', 'var(--ubc-callout-background, var(--ubc-color-surface))']] as const).flatMap(([where, back]) =>
+    ([['words', text], ['muted words', 'var(--ubc-color-muted)'], ['a link', 'var(--ubc-color-action)'], ['bad news', 'var(--ubc-color-bad)']] as const).map(([what, front]) => ({ what: `${what} on ${where}`, front, back, least: words }))),
   { what: 'the question on a stage', front: 'var(--ubc-stage-title-text, var(--ubc-color-text))', back: 'var(--ubc-stage-title-background, transparent)', least: words },
   { what: 'the smaller line below the question', front: 'var(--ubc-stage-note-text, var(--ubc-color-muted))', back: 'var(--ubc-stage-title-background, transparent)', least: words },
   { what: 'the words of a card', front: text, back: cardsBackground, least: words },

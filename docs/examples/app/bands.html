@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Join, Live poll</title>
+  <!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <link rel="stylesheet" href="bands.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Live poll" sign-in="signed-out.html">
+    <section data-ubc-band class="deep welcome">
+      <div>
+        <h1>What does the room think?</h1>
+        <p>Your presenter has a code on the big screen. Type it here to answer.</p>
+        <form action="bar.html">
+          <label>Join code <input name="code" autocomplete="off" required></label>
+          <button>Join</button>
+        </form>
+      </div>
+        <svg viewBox="0 60 520 320" role="img" aria-label="A drawing of rows of raised hands">
+          <defs>
+            <g id="hand"><rect x="10" y="40" width="46" height="400" rx="20"/><rect x="8" y="12" width="11" height="60" rx="5.5"/><rect x="21" y="0" width="11" height="60" rx="5.5"/><rect x="34" y="3" width="11" height="60" rx="5.5"/><rect x="47" y="14" width="11" height="60" rx="5.5"/><rect x="-4" y="44" width="34" height="13" rx="6.5" transform="rotate(38 10 50)"/></g>
+          </defs>
+            <g fill="#2f8f80">
+              <use href="#hand" x="10" y="70"/><use href="#hand" x="106" y="92"/><use href="#hand" x="202" y="114"/><use href="#hand" x="298" y="81"/><use href="#hand" x="394" y="103"/><use href="#hand" x="490" y="70"/>
+            </g>
+            <g fill="#7fe0cc">
+              <use href="#hand" x="-38" y="188"/><use href="#hand" x="58" y="155"/><use href="#hand" x="154" y="177"/><use href="#hand" x="250" y="199"/><use href="#hand" x="346" y="166"/><use href="#hand" x="442" y="188"/>
+            </g>
+            <g fill="#ffd24a">
+              <use href="#hand" x="10" y="251"/><use href="#hand" x="106" y="273"/><use href="#hand" x="202" y="240"/><use href="#hand" x="298" y="262"/><use href="#hand" x="394" y="284"/><use href="#hand" x="490" y="251"/>
+            </g>
+        </svg>
+    </section>
+
+    <h2>For presenters</h2>
+    <p>Write your questions before class. Open them one at a time, and hide an answer before the room sees it.</p>
+    <p><a href="run.html">Run a session</a></p>
+
+    <section data-ubc-band>
+      <h2>What last week’s class asked for</h2>
+      <ubc-chart>
+        <table>
+          <tr><th scope="row">More worked examples</th><td>29</td></tr>
+          <tr><th scope="row">A slower pace</th><td>18</td></tr>
+          <tr><th scope="row">Smaller lab groups</th><td>11</td></tr>
+        </table>
+      </ubc-chart>
+    </section>
+  </ubc-app>
+</body>
+</html>

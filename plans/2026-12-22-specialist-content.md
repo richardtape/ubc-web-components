@@ -255,11 +255,11 @@ A formula in a line says it in the line: *We could not read this maths:* and the
 
 `plans/2026-12-22-chat-and-prose.md`, *Hook for specialist content*, is what this plan uses. **The two agree**: the names `ubc-formula`, `ubc-diagram`, `ubc-molecule` and the attribute `block` are the same; the element is made once, when its source is complete; we read one text node, once; we draw in our own shadow root; bad source is shown with a message. The chat plan owns `$`, the fence names and the live region. Neither package needs the other.
 
-**Three things we ask of it.** None of them stops this plan.
+**Three things we asked of it.** The chat plan has all three. Compared again on 2026-12-23: the two plans agree.
 
-1. **A name in the fence.** Its reader can write no `name`, so every molecule from a model has only a made name. Let the words after the fence's name be the name: ` ```smiles Aspirin ` gives `<ubc-molecule name="Aspirin">`, and the same for `mermaid`. `name` then joins its list of attributes, for these two tags. A diagram has another way: Mermaid's own `accTitle` and `accDescr`, which we read as `name` and `describe`.
-2. **A drawing changes its height after the element is made.** A test that a reader's place holds when that happens above them, as it has for older messages. We send `ubc-drawn` then.
-3. **One line in its safe-text page:** for a finished text, the server can `await drawIn(markdownToHtml(text))`.
+1. **A name in the fence.** Item 8 of the hook. ` ```smiles Aspirin ` gives `<ubc-molecule name="Aspirin">`, and the same for `mermaid`. The reader cleans the name and cuts it at 200 characters. It is not trusted, so we put it in the page as text. A diagram has another way too: Mermaid's own `accTitle` and `accDescr`, which we read as `name` and `describe`.
+2. **A drawing changes its height after the element is made.** Item 9 of the hook. We send `ubc-drawn` then, with `{ ok, message? }`. It bubbles out of the shadow root. `ubc-chat` listens and keeps the reader's place, and Task 5 of the chat plan has the test.
+3. **One line in its safe-text page:** for a finished text, the server can `await drawIn(markdownToHtml(text))`. Item 10 of the hook, and Task 7, Step 1.
 
 ---
 

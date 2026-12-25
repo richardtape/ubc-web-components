@@ -1,5 +1,4 @@
-import { formulaBlock } from '../../src/formula-styles.ts'
 import { testRenderer } from './test-renderer.ts'
 
 export default testRenderer('formula')
-export const styles = formulaBlock.host + formulaBlock.parts
+export { mathStyles as styles } from '../../src/math-styles.ts'

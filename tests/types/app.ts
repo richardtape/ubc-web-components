@@ -1,5 +1,5 @@
 // What a TypeScript app writes. A test compiles this file against the built types, by the name of the package.
-import { assetsDir, joinCode, type CardItem, type ChartRow, type TableColumn, type TableRow, type UbcChart } from 'ubc-web-components'
+import { assetsDir, joinCode, markdownToHtml, notesToHtml, type CardItem, type ChartRow, type Place, type ProseOptions, type Source, type TableColumn, type TableRow, type UbcChart } from 'ubc-web-components'
 
 const folder: string = assetsDir
 const picture: string = joinCode('https://poll.example.ca/KMPT', 'QR code for poll.example.ca, code KMPT')
@@ -19,6 +19,17 @@ document.querySelector('ubc-writing')!.max = 500
 document.querySelector('ubc-cards')!.items = items
 Object.assign(document.createElement('ubc-table'), { columns, rows: people })
 document.querySelector('ubc-writing')?.clear()
+
+const place: Place = { page: '14', quote: 'Ice reflects sunlight.', checked: true }
+const sources: Source[] = [{ id: 'week3', title: 'Week 3 notes', known: true, places: [place] }]
+const options: ProseOptions = { links: ['/notes'], heading: 4, sources, key: 'm12', from: 'model' }
+const html: string = markdownToHtml('Ice.[^week3]', options)
+document.title = html + notesToHtml('Ice.[^week3]', options)
+document.querySelector('ubc-sources')!.for = 'answer'
+const prose = document.querySelector('ubc-prose')!
+prose.sources = sources
+prose.writing = true
+prose.add('More words')
 
 // @ts-expect-error A count is not a date, so the types are not all `any`.
 chart!.rows = [{ label: 'One', count: new Date() }]
