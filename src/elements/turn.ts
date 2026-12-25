@@ -16,6 +16,10 @@ export type Look = {
   isLast: boolean
   /** The words of the server about a reply that failed. */
   say?: string | undefined
+  /** Those words are of the server, in the language of the page. */
+  isTheirs?: boolean
+  /** The person can send the message again. */
+  canTry?: boolean
   /** The message is on its way for a long time. */
   isSending?: boolean | undefined
 }
@@ -52,7 +56,7 @@ export let headingOf: (turn: UbcTurn) => HTMLElement
  * | `cut` | This reply was cut off. It is not complete. |
  * | `failed` | We could not get a reply. Your message is still here. |
  *
- * The last three also have the button “Try again”.
+ * The last three also have the button “Try again”, when the `ubc-chat` has a box and the person wrote the message before the reply.
  *
  * @element ubc-turn
  * @attr {"me" | "person" | "model"} from - Who wrote it: the person who looks at the page, another person, or an AI.
@@ -210,7 +214,7 @@ export class UbcTurn extends UbcElement {
   get prose(): UbcProse | null { return this.querySelector(':scope > ubc-prose') }
 
   protected render(): void {
-    const { layout, number, isOpen, isQuestion, isLast, say, isSending } = this.#look
+    const { layout, number, isOpen, isQuestion, isLast, say, isTheirs, canTry, isSending } = this.#look
     const from = this.getAttribute('from')
     const heading = Math.min(5, Math.max(1, Math.trunc(Number(this.getAttribute('heading'))) || 2))
     const name = this.#nameOf(from)
@@ -226,10 +230,10 @@ export class UbcTurn extends UbcElement {
     const state = this.#stateOf()
     const isPart = state === 'stopped' || state === 'cut' || state === 'failed'
     const plainName = name.slice(0, from === 'model' ? 1 : undefined)
-    const words: Words = state === 'writing' ? [...plainName, ' is writing.'] : say && isPart ? [{ theirs: say }] : isPart ? [endings[state]] : isSending ? ['Sending.'] : []
+    const words: Words = state === 'writing' ? [...plainName, ' is writing.'] : say && isPart ? [isTheirs ? { theirs: say } : say] : isPart ? [endings[state]] : isSending ? ['Sending.'] : []
     setWords(this.#state, words)
     this.#state.hidden = !words.length
-    this.#again.hidden = !isPart
+    this.#again.hidden = !isPart || !canTry
 
     const list = this.#countSources(sources)
     // A sentence that says that the text was cut is never behind a press.

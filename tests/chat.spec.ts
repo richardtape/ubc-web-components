@@ -3,7 +3,8 @@ import { expect, test, type Page } from '@playwright/test'
 import type { Turn } from '../src/turns.ts'
 import { turnsToHtml } from '../src/turns.ts'
 import { install, type Rig } from './chat/rig.ts'
-import { names, pageOf, street } from './chat/talks.ts'
+import { startExample } from './chat/server.ts'
+import { ice, names, pageOf, street } from './chat/talks.ts'
 import { adjust, axe, checkExamples, listen, pass, settle, sideways, stopClock, tooSmall, visit } from './pages.ts'
 
 const at = (name: string) => `examples/chat/${name}.html`
@@ -49,6 +50,42 @@ test.describe('what the server writes', () => {
   test('the examples are what turnsToHtml makes', () => {
     for (const name of names) expect(readFileSync(new URL(`../${at(name)}`, import.meta.url), 'utf8'), 'run node tests/chat/talks.ts').toBe(pageOf(name))
     expect(JSON.parse(readFileSync(new URL('../examples/chat/turns.json', import.meta.url), 'utf8'))).toEqual(street)
+  })
+
+  test('the example of the server keeps one question and one reply, and says how each reply ended', async () => {
+    const short = ({ turns }: { turns: Turn[] }) => turns.map(({ from, text, state }) => [from, text, state ?? 'done'])
+    // Stop, and then Try again before the first try knows that it was stopped.
+    const one = startExample()
+    let go = () => {}
+    const first = one.ask('Why?', async (_text, _notes, add) => { add('half'); await new Promise<void>((next) => { go = next }); add(' more'); return {} })
+    await new Promise((next) => setTimeout(next))
+    first.answer.leave()
+    const second = one.ask('Why?', async (_text, _notes, add) => { add('whole'); return {} }, { again: one.turns[0]!.id })
+    await second.done
+    go()
+    await first.done
+    expect(short(one)).toEqual([['me', 'Why?', 'done'], ['model', 'whole', 'done']])
+    expect(second.answer.out).toContain('{"end":"done"}')
+
+    const page = startExample()
+    const silent = page.ask('Why?', async () => ({}), { accept: 'text/html' })
+    await silent.done
+    expect(short(page)[1]).toEqual(['model', '', 'failed'])
+    expect(silent.answer.went).toEqual([303, '/chat'])
+
+    const broken = startExample(async () => { throw new Error('no database') })
+    const lost = broken.ask('Why?', async () => ({}))
+    await lost.done
+    expect(short(broken)[1]).toEqual(['model', '', 'failed'])
+    expect(lost.answer.out).toContain('"end":"failed"')
+    expect(lost.answer.out).not.toContain('database')
+
+    const cut = startExample()
+    await cut.ask('Why?', async (_text, _notes, add) => { add('Half'); return { isCut: true } }).done
+    expect(short(cut)[1]).toEqual(['model', 'Half', 'cut'])
+    const long = cut.ask('x'.repeat(4001), async () => ({}))
+    await long.done
+    expect(long.answer.went).toEqual([413])
   })
 
   test('the words of a person, a name, an id and a language cannot be HTML', () => {
@@ -438,6 +475,7 @@ test.describe('the reply', () => {
       await ask(page)
       await rig(page, 'status', code)
       await expect(turn(page, 0).locator('[part="state"]')).toContainText(words)
+      expect(await turn(page, 0).evaluate((each) => each.shadowRoot!.querySelector('[part="state"]')!.innerHTML), 'our words are English').not.toContain('<span')
       await expect(turn(page, 0)).toContainText('What is albedo?')
       await expect(page.locator('ubc-turn')).toHaveCount(1)
     })
@@ -457,6 +495,67 @@ test.describe('the reply', () => {
     await expect(page.locator('#a2')).not.toContainText('Half of it')
     await expect(page.locator('#a2')).toContainText('All of it')
     await expect(page.locator('ubc-turn')).toHaveCount(2)
+  })
+
+  test('each Try again of a question that the server has names it, also after one that failed', async ({ page }) => {
+    await start(page)
+    await ask(page)
+    await answer(page, 'Half', { end: 'cut' })
+    for (let n = 1; n <= 2; n++) {
+      await page.locator('#a1').getByRole('button', { name: 'Try again' }).press('Enter')
+      await rig(page, 'status', 429)
+      await expect(page.locator('#a1 [part="state"]')).toContainText('Many people are asking now.')
+      expect((await sent(page))[n]!.body).toBe('message=What+is+albedo%3F&again=q1')
+    }
+  })
+
+  test('Try again on an older reply leaves it in its place', async ({ page }) => {
+    await start(page)
+    await ask(page)
+    await answer(page, 'Half', { end: 'cut' })
+    await ask(page, 'Two')
+    await rig(page, 'open', { sent: 'q2', reply: 'a2' })
+    await rig(page, 'line', { add: 'Two' }, { end: 'done' })
+    await expect(page.getByRole('button', { name: 'Stop' })).toBeHidden()
+    await page.locator('#a1').getByRole('button', { name: 'Try again' }).press('Enter')
+    await rig(page, 'open', { sent: 'q1', reply: 'a3' })
+    await rig(page, 'line', { add: 'Whole' }, { end: 'done' })
+    await expect(page.locator('#a3')).toContainText('Whole')
+    expect(await page.locator('ubc-turn').evaluateAll((all) => all.map(({ id }) => id))).toEqual(['q1', 'a3', 'q2', 'a2'])
+  })
+
+  test('Try again is there only when this person asked, and only with a box', async ({ page }) => {
+    await start(page)
+    const list: Turn[] = [{ id: 'a', from: 'me', text: 'Mine' }, { id: 'b', from: 'person', by: 'Priya', text: 'Guide, why?' }, { id: 'c', from: 'model', text: 'Because', state: 'cut' }]
+    await give(page, list)
+    await expect(page.locator('#c [part="state"]')).toBeVisible()
+    await expect(page.locator('#c [part="again"]')).toBeHidden()
+    await give(page, [list[0]!, list[2]!])
+    await expect(page.locator('#c [part="again"]')).toBeVisible()
+    await page.evaluate(() => { document.querySelector('ubc-chat > [slot="box"]')!.remove() })
+    await expect(page.locator('#c [part="again"]')).toBeHidden()
+  })
+
+  test('the reply ends while the focus is on Stop: it goes to the box', async ({ page }) => {
+    await start(page)
+    await ask(page)
+    await rig(page, 'open', { sent: 'q1', reply: 'a1' })
+    await rig(page, 'line', { add: 'Words' })
+    await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible()
+    await page.keyboard.press(tab())
+    await page.keyboard.press(tab())
+    await expect(page.getByRole('button', { name: 'Stop' })).toBeFocused()
+    await rig(page, 'line', { end: 'done' })
+    await expect(box(page)).toBeFocused()
+  })
+
+  test('words that arrived are not offered again, also when the live update was faster than the answer', async ({ page }) => {
+    await start(page, 'seminar')
+    await ask(page, 'Keep me')
+    await give(page, [...street, { id: 's9', from: 'me', text: 'Keep me' }])
+    await rig(page, 'status', 204)
+    await expect(page.getByRole('button', { name: 'Send' })).not.toHaveAttribute('aria-disabled')
+    expect(await page.evaluate(() => Object.entries(sessionStorage).filter(([, value]) => value.includes('Keep me')).length)).toBe(0)
   })
 
   test('Try again on a page of the server keeps its HTML until a new word comes', async ({ page }) => {
@@ -487,15 +586,45 @@ test.describe('the reply', () => {
 test.describe('turns', () => {
   test('server-made messages keep their elements when turns has the same ids', async ({ page }) => {
     await start(page, 'tutor')
-    const kept = await page.evaluate(async () => {
+    const kept = await page.evaluate(async (markdown) => {
       const chat = document.querySelector('ubc-chat')!
       const before = [...document.querySelectorAll('ubc-turn')], words = before[1]!.querySelector('ubc-prose')!.firstChild
-      chat.turns = [{ id: 'm1', from: 'me', text: 'Why does losing sea ice make the Arctic warm faster?' }, { id: 'm2', from: 'model', by: 'Climate tutor', text: 'Other' }, { id: 'n3', from: 'me', text: 'New' }]
+      chat.turns = [{ id: 'm1', from: 'me', text: 'Why does losing sea ice make the Arctic warm faster?' }, { id: 'm2', from: 'model', by: 'Climate tutor', text: markdown }, { id: 'n3', from: 'me', text: 'New' }]
       await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
       const after = [...document.querySelectorAll('ubc-turn')]
       return [after.length, after[0] === before[0], after[1] === before[1], words === after[1]!.querySelector('ubc-prose')!.firstChild]
-    })
+    }, ice[1]!.text)
     expect(kept).toEqual([3, true, true, true])
+  })
+
+  test('a reply of the page that was half shows whole when the list has it whole, and other words show too', async ({ page }) => {
+    await start(page)
+    const page1 = turnsToHtml([{ id: 'q', from: 'me', text: 'Why?' }, { id: 'a', from: 'model', text: 'Half of', state: 'writing' }])
+    await page.evaluate((html) => {
+      const old = document.querySelector('ubc-chat')!
+      const next = document.createElement('div')
+      next.innerHTML = `<ubc-chat name="Test">${html}</ubc-chat>`
+      old.replaceWith(next.firstChild!)
+    }, page1)
+    await settle(page)
+    const list = (text: string, state?: 'writing'): Turn[] => [{ id: 'q', from: 'me', text: 'Why?' }, { id: 'a', from: 'model', text, ...(state && { state }) }]
+    await give(page, list('Half of it is **whole** now', 'writing'))
+    await give(page, list('Half of it is **whole** now'))
+    await expect(page.locator('#a ubc-prose')).toHaveText('Half of it is whole now')
+    await expect(page.locator('#a [part="state"]')).toBeHidden()
+    await give(page, list('Removed by Dr. Lee.'))
+    await expect(page.locator('#a ubc-prose')).toHaveText('Removed by Dr. Lee.')
+  })
+
+  test('a list from before the message does not take it away', async ({ page }) => {
+    await start(page, 'seminar')
+    await ask(page, 'I agree')
+    await rig(page, 'status', 204)
+    await give(page, street)
+    await expect(page.locator('ubc-turn').filter({ hasText: 'I agree' })).toHaveCount(1)
+    await give(page, [...street, { id: 's9', from: 'me', text: 'I agree!' }])
+    await expect(page.locator('ubc-turn').filter({ hasText: 'I agree' })).toHaveCount(1)
+    await expect(page.locator('#s9')).toHaveCount(1)
   })
 
   test('turns that come in the middle of a reply: the reply stays, once, and still grows', async ({ page }) => {

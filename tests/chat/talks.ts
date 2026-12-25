@@ -13,7 +13,7 @@ const week3 = (...places: number[]): Source => ({
 })
 const tutor = { from: 'model', by: 'Climate tutor' } as const
 
-const ice: Turn[] = [
+export const ice: Turn[] = [
   { id: 'm1', from: 'me', text: 'Why does losing sea ice make the Arctic warm faster?' },
   { id: 'm2', ...tutor, sources: [
     week3(1, 2),

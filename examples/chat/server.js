@@ -26,34 +26,40 @@ app.post('/chat', async (request, response) => {
   if (!text) return response.redirect(303, '/chat')
   if (text.length > 4000) return response.sendStatus(413)
 
-  // After "Try again", the server has the question already. It keeps one question, and takes the old reply away.
+  // After "Try again", the server has the question already. It keeps one question.
   let mine = turns.find(({ id, from }) => from === 'me' && id === request.body.again)
   if (!mine) turns.push(mine = { id: crypto.randomUUID(), from: 'me', text })
-  else if (turns[turns.indexOf(mine) + 1]?.from === 'model') turns.splice(turns.indexOf(mine) + 1, 1)
+  const id = crypto.randomUUID()
+  mine.answer = id // the newest try
 
   // Without the script, the answer is a whole page.
   const isPage = request.get('accept') !== 'application/x-ndjson'
-  const id = crypto.randomUUID()
   const reply = isPage ? undefined : startReply(response, { ids: { sent: mine.id, reply: id } })
-
-  // `known` is true because the app found these notes itself. Never take it from the words of the AI.
-  const notes = await findNotes(text)
-  const sources = notes.map(({ id, title, page, quote, words }) =>
-    ({ id, title, known: true, places: [{ page, quote, checked: quoteIsIn(quote, words) }] }))
-  for (const source of sources) reply?.source(source)
-
   let words = ''
   let state = 'done'
+  let sources = []
   try {
-    // reply.add throws when the person presses Stop or leaves. Then the model stops too.
-    const { isCut } = await askModel(text, notes, (piece) => { words += piece; reply?.add(piece) })
-    state = reply ? reply.end(isCut ? 'cut' : 'done') : isCut ? 'cut' : 'done'
+    // `known` is true because the app found these notes itself. Never take it from the words of the AI.
+    const notes = await findNotes(text)
+    sources = notes.map(({ id, title, page, quote, words }) =>
+      ({ id, title, known: true, places: [{ page, quote, checked: quoteIsIn(quote, words) }] }))
+    for (const source of sources) reply?.source(source)
+    // When the person presses Stop or leaves, the signal stops the model, and reply.add throws.
+    const { isCut } = await askModel(text, notes, (piece) => { reply?.add(piece); words += piece }, reply?.signal)
+    state = !words.trim() ? 'failed' : isCut ? 'cut' : 'done'
   } catch {
     state = reply?.signal.aborted ? 'stopped' : 'failed'
-    if (state === 'failed') reply?.fail()
   }
-  turns.splice(turns.indexOf(mine) + 1, 0, { id, from: 'model', by: settings.by, text: words, state, sources })
-  if (isPage) show(response)
+  if (state === 'failed') reply?.fail()
+  else if (state !== 'stopped') state = reply?.end(state) ?? state
+
+  // A newer try can be faster than this one. Only the newest reply counts, and it takes the place of the old one.
+  if (mine.answer === id) {
+    const at = turns.indexOf(mine) + 1
+    turns.splice(at, turns[at]?.from === 'model' ? 1 : 0, { id, from: 'model', by: settings.by, text: words, state, sources })
+  }
+  // The browser asks for the page again, so a person who loads it again sends nothing.
+  if (isPage) response.redirect(303, '/chat')
 })
 
 app.listen(process.env.PORT ?? 3000)

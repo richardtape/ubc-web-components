@@ -27,6 +27,12 @@ type Talk = {
   isTaken: boolean
   /** The server gave ids, so its list can have these messages. */
   hasIds: boolean
+  /** The server had the message before this try. So it must not save a second one. */
+  isKnown: boolean
+  /** Without ids: the list of the app has the message now. */
+  isListed?: boolean
+  /** What to call when the server has the words, so that the browser forgets them. */
+  forget?: (() => void) | undefined
   isOver: boolean
   /** It is on its way for more than a second. */
   isSending?: boolean
@@ -49,6 +55,8 @@ const make = <K extends keyof HTMLElementTagNameMap>(tag: K, className = '', pro
 const wordsOf = (node: Node): string =>
   node.nodeType === 3 ? node.textContent! : node.nodeName === 'UBC-CITE' ? ''
     : [...node.childNodes].map(wordsOf).join('') + (/^(P|LI|H\d|T[DHR]|PRE|BR|BLOCKQUOTE)$/.test(node.nodeName) ? ' ' : '')
+/** Only letters and digits, to compare Markdown with what it became. */
+const bare = (text: string) => text.replace(/[^\p{L}\p{N}]/gu, '')
 const inOneLine = (text: string) => text.replace(/\s+/g, ' ').trim()
 
 /** The thing that has the focus, also inside our elements. */
@@ -187,7 +195,7 @@ export class UbcChat extends UbcElement {
   /** The app knows these ids: they were in its list, or it read them from us. So when its next list has not, they go. */
   #known = new Set<string>()
   /** What each element shows. For one that the server wrote, only its state is known. */
-  #shown = new WeakMap<UbcTurn, { text?: string; state: string; sources?: string; page?: string }>()
+  #shown = new WeakMap<UbcTurn, { text?: string; state: string; sources?: string; page?: string; isPage?: boolean }>()
   #turns: UbcTurn[] = []
   #count = 0
   #hasPage = false
@@ -243,9 +251,7 @@ export class UbcChat extends UbcElement {
     for (const name of ['box', 'starters', 'note']) slot(name).addEventListener('slotchange', () => this.changed())
     this.#stop.addEventListener('click', () => {
       if (this.#now) this.#now.isStopped = true
-      const isSeen = this.#stop.matches(':focus-visible')
       this.stop()
-      if (isSeen) this.#focusBox()
     })
     this.#latest.addEventListener('click', () => this.#goToLatest())
     this.#latest.addEventListener('blur', () => this.#showLatest())
@@ -275,6 +281,8 @@ export class UbcChat extends UbcElement {
   disconnectedCallback(): void {
     this.#life?.abort()
     this.#voice.stop()
+    clearTimeout(this.#newsTimer)
+    this.#newsTimer = undefined
     // A page can move the element. Then it is in the page again before this runs.
     queueMicrotask(() => { if (!this.isConnected) this.stop() })
   }
@@ -298,9 +306,10 @@ export class UbcChat extends UbcElement {
     if (this.#hasPage) this.#findNews(list)
     this.#matchSent(list)
     const has = new Set(list.map(({ id }) => id))
-    this.#talks = this.#talks.filter(({ sent, reply, isOver, isTaken, hasIds }) => {
+    this.#talks = this.#talks.filter(({ sent, reply, isOver, isTaken, hasIds, isListed }) => {
       if (!isOver || !isTaken) return true
-      if (!hasIds || has.has(sent.id) && (!reply || has.has(reply.id))) return false
+      if (!hasIds) return !isListed // a list from before the message must not take it away
+      if (has.has(sent.id) && (!reply || has.has(reply.id))) return false
       return ![sent.id, reply?.id ?? ''].some((id) => this.#known.has(id) && !has.has(id))
     })
     for (const id of has) this.#known.add(id)
@@ -313,10 +322,14 @@ export class UbcChat extends UbcElement {
 
   /** A server that gives no ids still has the message in its list. The new message of this person with the same words is that one. */
   #matchSent(list: Turn[]): void {
-    for (const { sent, hasIds } of this.#talks) {
-      if (hasIds) continue
-      const same = list.find(({ id, from, text }) => from === 'me' && !this.#known.has(id) && inOneLine(text) === inOneLine(sent.text))
-      if (same) this.#rename(sent, same.id)
+    for (const talk of this.#talks) {
+      if (talk.hasIds || talk.isListed) continue
+      const mine = list.filter(({ id, from }) => from === 'me' && !this.#known.has(id))
+      // A server can change the words a little. So when it has the message, a new one of this person is that one too.
+      const same = mine.find(({ text }) => inOneLine(text) === inOneLine(talk.sent.text)) ?? (talk.isTaken ? mine[0] : undefined)
+      if (!same) continue
+      talk.isListed = true
+      this.#rename(talk.sent, same.id)
     }
   }
 
@@ -378,22 +391,21 @@ export class UbcChat extends UbcElement {
       const from = get('from') as Turn['from']
       const words = from === 'model' ? turn.querySelector(':scope > ubc-prose') : turn.querySelector(':scope > p')
       const text = words?.textContent ?? ''
-      this.#shown.set(turn, { state: state ?? 'done', page: text })
+      this.#shown.set(turn, { state: state ?? 'done', page: text, isPage: true })
       return { id: turn.id, from, by: get('by'), text, lang: get('lang'), state } as Turn
     })
     adopt(this, new Map(found.map((turn) => [turn.id, turn])))
     for (const { id } of list) this.#known.add(id)
     if (!this.#isGiven) this.#list = list
     // A link to a message that is folded shows it.
-    const target = location.hash && found.find(({ id }) => `#${id}` === decodeURIComponent(location.hash))
-    if (target) this.#isUnfolded = true
+    if (found.some((turn) => turn.matches(':target'))) this.#isUnfolded = true
   }
 
   #fill(turn: UbcTurn, data: Turn): void {
     const before = this.#shown.get(turn)
     const state = data.state ?? 'done'
     const sources = JSON.stringify(data.sources ?? [])
-    const isOfPage = before && before.text === undefined
+    const isOfPage = before?.isPage
     if (isOfPage && !this.#isGiven && !this.#talks.some(({ reply, sent }) => reply === data || sent === data)) return
     const set = (name: string, value: string | undefined | null) => (value == null ? turn.removeAttribute(name) : turn.getAttribute(name) !== value && turn.setAttribute(name, value))
     turn.id = data.id
@@ -410,7 +422,10 @@ export class UbcChat extends UbcElement {
       return setText(words, data.text)
     }
     // The server made this HTML from the same Markdown. To draw it again would take away a selection. After Try again, it stays until new words come.
-    if (isOfPage && (before.state === state || before.page === data.text)) return
+    if (isOfPage && (before.page === data.text || bare(data.text.replace(/\[\^[^\]]*\]|^\s*\d+[.)]/gm, '')) === bare(wordsOf(turn.prose ?? turn)))) {
+      this.#shown.set(turn, { ...before, state, sources })
+      return
+    }
     let { prose } = turn
     if (!prose) turn.prepend(prose = document.createElement('ubc-prose'))
     prose.links = this.getAttribute('links')
@@ -437,6 +452,7 @@ export class UbcChat extends UbcElement {
     arrange(this, turns, this.#afterTurns())
     const start = Math.trunc(Number(this.getAttribute('start'))) || 1
     const lastOfMe = all.findLastIndex(({ from }) => from === 'me')
+    const form = this.#boxForm
     const isFolded = isLastOnly && !this.#isUnfolded && lastOfMe > 0
     turns.forEach((turn, n) => {
       const data = all[n]!
@@ -445,7 +461,9 @@ export class UbcChat extends UbcElement {
       const look: Look = {
         layout, number: layout === 'transcript' ? n + start : 0, isOpen, isLast: n === all.length - 1,
         isQuestion: data.from === 'me' && (next ? next.from === 'model' : talk !== undefined && talk === this.#now && all.every(({ from }) => from !== 'person')),
-        say: talk && (talk.reply ?? talk.sent).id === data.id ? talk.say : undefined,
+        // The words of the server come only after it took the message. Before that, they are ours.
+        ...(talk && (talk.reply ?? talk.sent).id === data.id && { say: talk.say, isTheirs: talk.isTaken }),
+        canTry: !!form && !!this.#questionOf(all, n),
         isSending: talk === this.#now && data.id === talk?.sent.id && !talk.isTaken && talk.isSending,
       }
       placeTurn(turn, look)
@@ -493,7 +511,8 @@ export class UbcChat extends UbcElement {
 
   get #boxForm(): HTMLFormElement | null { return this.querySelector<HTMLFormElement>(':scope > form[slot="box"]') }
   get #field(): HTMLTextAreaElement | HTMLInputElement | null { return this.#boxForm?.querySelector<HTMLTextAreaElement>('textarea[name="message"], input[name="message"]') ?? null }
-  #focusBox(): void { this.#field?.focus({ preventScroll: true }) }
+  /** The bar is in view already. When it does not stay at the bottom, the page goes to the box. */
+  #focusBox(): void { this.#field?.focus({ preventScroll: this.#cover() > 0 }) }
 
   #drawBar(all: Turn[]): void {
     const form = this.#boxForm
@@ -501,6 +520,8 @@ export class UbcChat extends UbcElement {
     if (form && !field) this.warn('has a box with no field that is called "message". Write name="message" on the textarea, and on ubc-writing.')
     this.#bar.hidden = !form
     this.#starters.hidden = all.length > 0
+    // The reply can end while a person with a keyboard is on Stop.
+    if (!this.#now && !this.#stop.hidden && this.#stop.matches(':focus-visible')) this.#focusBox()
     this.#stop.hidden = !this.#now
     if (!this.#now) this.#wait.hidden = true
     for (const button of form?.querySelectorAll<HTMLButtonElement>('button:not([type="button"], [type="reset"])') ?? []) {
@@ -547,18 +568,18 @@ export class UbcChat extends UbcElement {
     if (!data.has('message')) return this.warn('sent a form with no "message", so the form posts by itself.')
     if (!text) return event.preventDefault()
     const isSeen = !!event.submitter?.matches(':focus-visible')
-    const talk: Talk = { sent: { id: this.#newId(), from: 'me', text }, stop: new AbortController(), isTaken: false, hasIds: false, isOver: false }
+    const talk: Talk = { sent: { id: this.#newId(), from: 'me', text }, stop: new AbortController(), isTaken: false, hasIds: false, isKnown: false, isOver: false }
     const how = this.#ask(talk, data, false, () => {
       if (form.slot === 'starters') {
         if (isSeen) this.#focusBox()
-        return () => {}
+        return
       }
       const writing = form.querySelector('ubc-writing')
       if (writing && 'take' in writing) return writing.take()
       const field = this.#field!
       field.value = ''
       field.dispatchEvent(new Event('input', { bubbles: true }))
-      return () => {}
+      return
     })
     if (how !== 'nobody') event.preventDefault()
   }
@@ -569,31 +590,34 @@ export class UbcChat extends UbcElement {
     const at = all.findIndex((turn) => turn.id === id)
     if (at < 0) return
     const isMine = all[at]!.from === 'me'
-    const sent = isMine ? all[at]! : all.slice(0, at).findLast(({ from }) => from === 'me')
-    if (!sent) return this.warn('has no message of this person before the reply, so there is nothing to send again.')
+    const sent = this.#questionOf(all, at)
+    if (!sent) return this.warn('has no message of this person just before the reply, so there is nothing to send again.')
     const before = this.#talks.find((talk) => talk.sent.id === sent.id)
     // A message that never reached the server has an id that the server does not know.
-    const isKnown = before ? before.isTaken && before.hasIds : true
-    const talk: Talk = { sent, stop: new AbortController(), isTaken: false, hasIds: isKnown, isOver: false, ...(!isMine && { reply: { ...all[at]! }, old: id }) }
+    const isKnown = before ? before.isKnown || (before.isTaken && before.hasIds) : true
+    const talk: Talk = { sent, stop: new AbortController(), isTaken: false, hasIds: isKnown, isKnown, isOver: false, forget: before?.forget, ...(!isMine && { reply: { ...all[at]! }, old: id }) }
     const data = new FormData(this.#boxForm ?? undefined)
     data.set('message', sent.text)
     if (isKnown) data.set('again', sent.id)
     const isSeen = !!focused()?.matches(':focus-visible')
-    const how = this.#ask(talk, data, true, () => {
-      this.#talks = this.#talks.filter((each) => each !== before)
+    const how = this.#ask(talk, data, before, () => {
       if (isMine) delete sent.state
       if (isSeen) this.#focusBox()
-      return this.#keep.get(sent.id) ?? (() => {})
+      return talk.forget
     })
     if (how === 'nobody') this.warn('sent ubc-send after "Try again", and no listener called answer.')
   }
 
-  /** What to call when the server has a message, by its id. A message that failed keeps its words in the browser. */
-  #keep = new Map<string, () => void>()
+  /** The message that a reply answers: the nearest one that no AI wrote. When another person wrote that one, there is nothing to send again. */
+  #questionOf(all: Turn[], at: number): Turn | undefined {
+    const question = all[at]!.from === 'me' ? all[at] : all.slice(0, at).findLast(({ from }) => from !== 'model')
+    return question?.from === 'me' ? question : undefined
+  }
   #newId = (): string => `message-${Date.now().toString(36)}-${++this.#count}`
 
   /** Gives the message to the app. `begin` runs when the app takes it, and returns what to do when the server has it. */
-  #ask(talk: Talk, data: FormData, again: boolean, begin: () => () => void): 'sent' | 'nobody' | 'refused' {
+  #ask(talk: Talk, data: FormData, before: Talk | undefined | false, begin: () => (() => void) | undefined): 'sent' | 'nobody' | 'refused' {
+    const again = before !== false
     const body = new URLSearchParams()
     for (const [name, value] of data) if (typeof value === 'string') body.append(name, name === 'message' ? talk.sent.text : value)
     let response: Response | Promise<Response> | undefined
@@ -614,8 +638,12 @@ export class UbcChat extends UbcElement {
     isLate = true
     if (!isAllowed && !response) return 'refused' // the app stopped it, and the words stay in the box
     if (!response) return 'nobody'
-    this.#keep.set(talk.sent.id, begin())
-    this.#talks.push(talk)
+    talk.forget = begin()
+    // A message that the server has keeps its place. One that never arrived is sent now, so it is the last one.
+    const at = before ? this.#talks.indexOf(before) : -1
+    if (at >= 0) this.#talks.splice(at, 1)
+    if (at >= 0 && talk.isKnown) this.#talks.splice(at, 0, talk)
+    else this.#talks.push(talk)
     this.#now = talk
     this.#fresh = []
     this.#isUnfolded = false
@@ -649,8 +677,8 @@ export class UbcChat extends UbcElement {
       accepted: () => {
         clearTimeout(slow)
         talk.isTaken = true
-        this.#keep.get(sent.id)?.()
-        this.#keep.delete(sent.id)
+        talk.forget?.()
+        talk.forget = undefined
         if (isForPeople) return
         talk.reply ??= { id: this.#newId(), from: 'model', by: this.getAttribute('by') ?? 'Assistant', text: '' }
         delete talk.reply.lang
@@ -691,7 +719,7 @@ export class UbcChat extends UbcElement {
     }
     this.#drop('still')
     if (state === 'done') this.#sayReply(talk.reply!)
-    else if (state !== 'none') this.#say('end', () => [talk.say ?? endings[state], ' Try again is after the message.'])
+    else if (state !== 'none') this.#say('end', () => [talk.say && talk.isTaken ? { theirs: talk.say } : talk.say ?? endings[state], ' Try again is after the message.'])
     if (state === 'stopped' && talk.isStopped) this.send<{ id: string; text: string }>('ubc-stop', { id: target.id, text })
     this.changed()
   }

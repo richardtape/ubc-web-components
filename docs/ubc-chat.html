@@ -266,9 +266,13 @@ chat.addEventListener('ubc-send', ({ detail }) =&gt; {
 <figure class="code">
 <figcaption><span>seminar.js</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy seminar.js" hidden>Copy</button></figcaption>
 <pre><code id="code-8">const chat = document.querySelector('ubc-chat')
+let latest = 0
 const load = async () =&gt; {
+  const number = ++latest
   const answer = await fetch('turns.json').catch(() =&gt; {})
-  if (answer?.ok) chat.turns = await answer.json()
+  const turns = answer?.ok &amp;&amp; await answer.json()
+  // An older answer can come after a newer one. It does not count.
+  if (turns &amp;&amp; number === latest) chat.turns = turns
 }
 // The server answers 204: it has the message, and no AI answers it.
 chat.addEventListener('ubc-send', ({ detail }) =&gt; {
@@ -452,9 +456,13 @@ chat.addEventListener('ubc-send', ({ detail }) =&gt; {
 <figure class="code">
 <figcaption><span>seminar.js</span> <button type="button" class="quiet" data-copy="code-14" aria-label="Copy seminar.js" hidden>Copy</button></figcaption>
 <pre><code id="code-14">const chat = document.querySelector('ubc-chat')
+let latest = 0
 const load = async () =&gt; {
+  const number = ++latest
   const answer = await fetch('turns.json').catch(() =&gt; {})
-  if (answer?.ok) chat.turns = await answer.json()
+  const turns = answer?.ok &amp;&amp; await answer.json()
+  // An older answer can come after a newer one. It does not count.
+  if (turns &amp;&amp; number === latest) chat.turns = turns
 }
 // The server answers 204: it has the message, and no AI answers it.
 chat.addEventListener('ubc-send', ({ detail }) =&gt; {
