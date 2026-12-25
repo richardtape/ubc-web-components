@@ -128,6 +128,31 @@ test('max-files counts all places together, and says so', async ({ page, lab }) 
   await expect(page.locator('input[name="report"]')).not.toHaveJSProperty('multiple', true) // max-files is not about one input
 })
 
+test('a <div> with neither an input nor a list is an introduction, and stays above the places', async ({ page, lab }) => {
+  await lab.open(form(`<div id="intro">Each file can have at most 9 MB.</div>${report()}${data()}`))
+  await shows(page, ['Your report', [], empty], ['Your measurements', [], empty])
+  const [intro, first] = [await page.locator('#intro').boundingBox(), await page.locator('#report').boundingBox()]
+  expect(intro!.y + intro!.height).toBeLessThanOrEqual(first!.y)
+})
+
+test('max-files that is smaller than the number of required places warns', async ({ page, lab }) => {
+  const said = listen(page)
+  await lab.open(form(report('required') + photos() + data('required'), 'layout="places" max-files="2"'))
+  expect(said).toEqual([])
+  await lab.open(form(report('required') + photos() + data('required'), 'layout="places" max-files="1"'))
+  expect(said).toEqual([expect.stringContaining('max-files="1" and 2 required places')])
+})
+
+test('an input can have its own words for its button', async ({ page, lab }) => {
+  await lab.open(form(report() + photos('multiple data-choose="Choose photos" data-more="Add a photo"')))
+  await expect(button(page, 'Choose photos Photos of your work')).toBeVisible()
+  await expect(button(page, 'Choose a file Your report')).toBeVisible()
+  await choose(page, 'photo', '1.jpg')
+  await expect(button(page, 'Add a photo Photos of your work')).toBeVisible()
+  await page.locator('input[name="photo"]').evaluate((el) => el.setAttribute('data-more', 'Ajouter une photo'))
+  await expect(button(page, 'Ajouter une photo Photos of your work')).toBeVisible()
+})
+
 test('data-max-files and multiple must agree', async ({ page, lab }) => {
   const said = listen(page)
   await lab.open(form(report('data-max-files="many"') + photos('data-max-files="3"') + data('multiple data-max-files="1"')))
@@ -156,7 +181,7 @@ test('stored files are in their places, and Remove opens the button again', asyn
   await lab.open(form(report('', line('a1', 'a.pdf')) + photos(undefined, line('b1', '1.jpg') + line('b2', '2.jpg')) + data()))
   lab.stored.push({ id: 'a1', name: 'a.pdf', bytes: Buffer.from('a'), person: 'nobody' })
   await shows(page, ['Your report', ['a.pdf: Stored'], []], ['Photos of your work', ['1.jpg: Stored', '2.jpg: Stored'], ['Choose more files']], ['Your measurements', [], empty])
-  await expect(page.getByText('a.pdf').filter({ visible: true })).toHaveCount(1) // the list of the app is out of sight
+  await expect(page.locator('#report ul')).toBeHidden()
   await button(page, 'Remove a.pdf').click()
   await shows(page, ['Your report', [], empty], ['Photos of your work', ['1.jpg: Stored', '2.jpg: Stored'], ['Choose more files']], ['Your measurements', [], empty])
   await expect(button(page, 'Choose a file Your report')).toBeFocused()
@@ -269,7 +294,8 @@ test('a place that is closed has no input, and stays beside the open ones', asyn
 
 test('one input in a wrapper: the list of the app is out of sight, and each file shows once', async ({ page, lab }) => {
   await lab.open(form(report('', line('a', 'a.pdf')), 'next="/next"'))
-  await expect(page.getByText('a.pdf').filter({ visible: true })).toHaveCount(1)
+  await expect(page.locator('ubc-upload .name')).toHaveText('a.pdf')
+  await expect(page.locator('#report ul')).toBeHidden()
   await expect(page.getByRole('button', { name: 'Remove' })).toHaveCount(1)
 })
 
@@ -292,7 +318,7 @@ test('the words of a place are beside its files on a laptop and above them on a 
   const at = async (width: number) => {
     await page.setViewportSize({ width, height: 900 })
     await settle(page)
-    const [words, name, choose] = await Promise.all([page.locator('#report label'), page.locator('.name').first(), button(page, 'Choose files Photos of your work')].map((part) => part.boundingBox()))
+    const [words, name, choose] = await Promise.all([page.locator('#report label'), page.locator('ubc-upload .name').first(), button(page, 'Choose files Photos of your work')].map((part) => part.boundingBox()))
     return { words: words!, name: name!, choose: choose! }
   }
   const wide = await at(1200)

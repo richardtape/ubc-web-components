@@ -1099,8 +1099,8 @@ An element sets these values for the elements inside it. Read them, and do not s
   ubc-upload:not(:defined, :has(li), :has(> div)) { padding-block-end: calc(0.75rem + 1.5 * var(--ubc-text-m)) }
   /* A place for each file: a <div> with a label, an input and a list. Without an input it has a heading and a list. */
   ubc-upload > div > :first-child { margin-block-start: 0 }
-  ubc-upload:not(:defined) > div { padding-block: 1.125rem; border-block-start: 2px solid var(--ubc-color-text) }
-  ubc-upload:not(:defined) > div:last-child { border-block-end: 2px solid var(--ubc-color-text) }
+  ubc-upload:not(:defined) > div:has(input, ul) { padding-block: 1.125rem; border-block-start: 2px solid var(--ubc-color-text) }
+  ubc-upload:not(:defined) > div:has(input, ul):last-child { border-block-end: 2px solid var(--ubc-color-text) }
   @container ubc-upload (width < 30rem) {
     /* The size goes below the name, so a long name has more room. */
     ubc-upload li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center }
@@ -1108,11 +1108,11 @@ An element sets these values for the elements inside it. Read them, and do not s
     ubc-upload li > button { grid-area: 1 / 2 / span 2 }
   }
   @container ubc-upload (width >= 40rem) {
-    ubc-upload:not(:defined) > div { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); column-gap: 2rem }
-    ubc-upload:not(:defined) > div > label { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; grid-template-rows: auto 1fr }
-    ubc-upload:not(:defined) > div > label > small { grid-column: 1 }
-    ubc-upload:not(:defined) > div > label > input { grid-area: 1 / 2 / span 2; margin-block-start: 0 }
-    ubc-upload:not(:defined) > div > ul { grid-column: 2 }
+    ubc-upload:not(:defined) > div:has(input, ul) { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); column-gap: 2rem }
+    ubc-upload:not(:defined) > div:has(input, ul) > label { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; grid-template-rows: auto 1fr }
+    ubc-upload:not(:defined) > div:has(input, ul) > label > small { grid-column: 1 }
+    ubc-upload:not(:defined) > div:has(input, ul) > label > input { grid-area: 1 / 2 / span 2; margin-block-start: 0 }
+    ubc-upload:not(:defined) > div:has(input, ul) > ul { grid-column: 2 }
   }
   @media (width < 30rem) { form:has(ubc-upload) > button { inline-size: 100%; min-block-size: 3.5rem } }
 
