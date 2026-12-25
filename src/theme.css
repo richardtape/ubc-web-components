@@ -1060,6 +1060,57 @@ An element sets these values for the elements inside it. Read them, and do not s
     ubc-choice[kind="rating"] label > input:checked::before { content: "" !important; background: HighlightText }
   }
 
+  /* A band: a part of the content with data-ubc-band. Its colour goes to both edges of the page, and its words stay in the
+     column. With data-ubc-band="wide", its content uses the full width too. Beside an aside it stays inside the content. */
+  :where(ubc-app, body) [data-ubc-band] { /* its values are in the reference of ubc-app */
+    max-inline-size: none;
+    margin-block: 0 var(--ubc-space-5);
+    padding: var(--ubc-band-padding, 2.5rem) 1.25rem;
+    background: var(--ubc-band-background, var(--ubc-color-surface));
+    color: var(--ubc-band-text, var(--ubc-color-text));
+  }
+  :where(ubc-app, body) [data-ubc-band="wide"] { padding-inline: var(--ubc-band-inset, 1.25rem) }
+  :where([data-ubc-band]) > :first-child { margin-block-start: 0 }
+  :where([data-ubc-band]) > :last-child { margin-block-end: 0 }
+
+  :where(ubc-app, body, ubc-app > main, body > main) > [data-ubc-band] { margin-block-end: 0 }
+  /* The first band touches the header, and the last one touches the footer. There is space between a band and any other part, but
+     not between two bands. The page can have its own main. */
+  :where(ubc-app:defined:not(:has(> [slot="aside"])), ubc-app:defined:not(:has(> [slot="aside"])) > main) > [data-ubc-band] { margin-block: calc(-1 * var(--ubc-space-5)) calc(-1 * var(--ubc-space-6)) }
+  :where(:not([slot], [hidden], script, style, link, noscript, template, dialog)) ~ [data-ubc-band], :where(:where(:not([slot], [hidden], script, style, link, noscript, template, dialog)) ~ main) > [data-ubc-band] { margin-block-start: var(--ubc-space-5) }
+  [data-ubc-band]:has(~ :where(:not([slot], [hidden], script, style, link, noscript, template, dialog))), :where(main:has(~ :where(:not([slot], [hidden], script, style, link, noscript, template, dialog)))) > [data-ubc-band] { margin-block-end: var(--ubc-space-5) }
+  /* Two bands touch, also with one or two hidden parts between them. A hidden band is nobody's neighbour. */
+  :is([data-ubc-band]:not([hidden]), [data-ubc-band]:not([hidden]) + [hidden], [data-ubc-band]:not([hidden]) + [hidden] + [hidden]) + [data-ubc-band] { margin-block-start: 0 }
+  [data-ubc-band]:has(+ [data-ubc-band]:not([hidden]), + [hidden] + [data-ubc-band]:not([hidden]), + [hidden] + [hidden] + [data-ubc-band]:not([hidden])) { margin-block-end: 0 }
+
+  @media not print {
+    /* 100% is the width of the column, in the middle of the room that ubc-app measures. The side margins make the band as wide as
+       the room, so they are important: an app that writes "margin: 2rem 0" moves the band only up and down. */
+    :is(ubc-app:defined:not(:has(> [slot="aside"])), ubc-app:defined:not(:has(> [slot="aside"])) > main) > [data-ubc-band] { margin-inline: calc((100% - var(--ubc-band-room, 100%)) / 2) !important }
+    :is(ubc-app:defined:not(:has(> [slot="aside"])), ubc-app:defined:not(:has(> [slot="aside"])) > main) > [data-ubc-band]:not([data-ubc-band="wide"]) { padding-inline: calc((var(--ubc-band-room, 100%) - 100%) / 2) }
+    /* Beside a column of links, the content starts at the start of the room. The first length is the padding there. */
+    :is(ubc-app:defined:not(:has(> [slot="aside"])):state(column), ubc-app:defined:not(:has(> [slot="aside"])):state(column) > main) > [data-ubc-band] { margin-inline: calc(-1 * clamp(1.25rem, 0.04 * var(--ubc-band-room, 100%), 3rem)) calc(100% + clamp(1.25rem, 0.04 * var(--ubc-band-room, 100%), 3rem) - var(--ubc-band-room, 100%)) !important }
+    :is(ubc-app:defined:not(:has(> [slot="aside"])):state(column), ubc-app:defined:not(:has(> [slot="aside"])):state(column) > main) > [data-ubc-band]:not([data-ubc-band="wide"]) { padding-inline: clamp(1.25rem, 0.04 * var(--ubc-band-room, 100%), 3rem) calc(var(--ubc-band-room, 100%) - 100% - clamp(1.25rem, 0.04 * var(--ubc-band-room, 100%), 3rem)) }
+    /* Nobody measures the room with no script or with no ubc-app. So the colour is painted past the box, which cannot make the page
+       scroll, and the content stays in the column. In another part, such as a form or a grid, a band is a plain box: that part can
+       be a row, and the colour would cover what is beside the band. */
+    :where(ubc-app:not(:defined), body, ubc-app:not(:defined) > main, body > main) > [data-ubc-band] {
+      padding-inline: 0;
+      border-image: conic-gradient(var(--ubc-band-background, var(--ubc-color-surface)) 0 0) fill 0 / 0 / 0 100vmax;
+    }
+  }
+  /* Paper leaves out the background, and white words would be lost. So an app cannot set these two there. */
+  @media print { [data-ubc-band] { padding-inline: 0; background: none !important; color: var(--ubc-color-text) !important } }
+  @media (forced-colors: active) { [data-ubc-band] { border-image: none } }
+
+  /* The words of a band. Our elements and a table have colours for the page, so the colour of the page is behind them. The second
+     list has the parts that keep their own links and focus ring. A new element belongs in both. */
+  [data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-writing, ubc-message, table, .table-scroll) { border-radius: var(--ubc-radius); outline-color: var(--ubc-color-focus); background: var(--ubc-color-page); box-shadow: 0 0 0 0.5rem var(--ubc-color-page); color: var(--ubc-color-text) }
+  [data-ubc-band] :not(:where([data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-writing, ubc-message, table, .table-scroll, dialog, [data-ubc-brand]) *)) {
+    outline-color: var(--ubc-band-text, var(--ubc-color-text));
+    &:is(a, .quiet) { border-color: currentColor; color: inherit }
+  }
+
   /* The week that a page shows, with a link to each side: <nav class="week-links"><a>Earlier</a> <strong>11 to 15 January</strong> <a>Later</a></nav> */
   .week-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--ubc-space-3); margin-block: 0 1.25rem; padding-block: 0.25rem; border-block: 1px solid var(--ubc-color-line) }
   .week-links > a { display: inline-flex; align-items: center; min-inline-size: 2.75rem; min-block-size: 2.75rem }
@@ -1274,56 +1325,5 @@ An element sets these values for the elements inside it. Read them, and do not s
     ubc-choice:is([layout="tiles"], [layout="days"], [layout="sheet"]):not([kind="rating"]) fieldset fieldset > label:has(> input:checked)::after { border: 4px solid Highlight }
     ubc-choice[layout="sheet"]:not([kind="rating"]) fieldset fieldset > label:has(> input:checked):not(:has(> .ubc-why))::after { border-width: 4px }
     ubc-choice:is([layout="tiles"], [layout="days"], [layout="sheet"]):not([kind="rating"]) fieldset fieldset > label:has(> input:checked):has(> .ubc-why)::after { border-style: dashed }
-  }
-
-  /* A band: a part of the content with data-ubc-band. Its colour goes to both edges of the page, and its words stay in the
-     column. With data-ubc-band="wide", its content uses the full width too. Beside an aside it stays inside the content. */
-  :where(ubc-app, body) [data-ubc-band] { /* its values are in the reference of ubc-app */
-    max-inline-size: none;
-    margin-block: 0 var(--ubc-space-5);
-    padding: var(--ubc-band-padding, 2.5rem) 1.25rem;
-    background: var(--ubc-band-background, var(--ubc-color-surface));
-    color: var(--ubc-band-text, var(--ubc-color-text));
-  }
-  :where(ubc-app, body) [data-ubc-band="wide"] { padding-inline: var(--ubc-band-inset, 1.25rem) }
-  :where([data-ubc-band]) > :first-child { margin-block-start: 0 }
-  :where([data-ubc-band]) > :last-child { margin-block-end: 0 }
-
-  :where(ubc-app, body, ubc-app > main, body > main) > [data-ubc-band] { margin-block-end: 0 }
-  /* The first band touches the header, and the last one touches the footer. There is space between a band and any other part, but
-     not between two bands. The page can have its own main. */
-  :where(ubc-app:defined:not(:has(> [slot="aside"])), ubc-app:defined:not(:has(> [slot="aside"])) > main) > [data-ubc-band] { margin-block: calc(-1 * var(--ubc-space-5)) calc(-1 * var(--ubc-space-6)) }
-  :where(:not([slot], [hidden], script, style, link, noscript, template, dialog)) ~ [data-ubc-band], :where(:where(:not([slot], [hidden], script, style, link, noscript, template, dialog)) ~ main) > [data-ubc-band] { margin-block-start: var(--ubc-space-5) }
-  [data-ubc-band]:has(~ :where(:not([slot], [hidden], script, style, link, noscript, template, dialog))), :where(main:has(~ :where(:not([slot], [hidden], script, style, link, noscript, template, dialog)))) > [data-ubc-band] { margin-block-end: var(--ubc-space-5) }
-  /* Two bands touch, also with one or two hidden parts between them. A hidden band is nobody's neighbour. */
-  :is([data-ubc-band]:not([hidden]), [data-ubc-band]:not([hidden]) + [hidden], [data-ubc-band]:not([hidden]) + [hidden] + [hidden]) + [data-ubc-band] { margin-block-start: 0 }
-  [data-ubc-band]:has(+ [data-ubc-band]:not([hidden]), + [hidden] + [data-ubc-band]:not([hidden]), + [hidden] + [hidden] + [data-ubc-band]:not([hidden])) { margin-block-end: 0 }
-
-  @media not print {
-    /* 100% is the width of the column, in the middle of the room that ubc-app measures. The side margins make the band as wide as
-       the room, so they are important: an app that writes "margin: 2rem 0" moves the band only up and down. */
-    :is(ubc-app:defined:not(:has(> [slot="aside"])), ubc-app:defined:not(:has(> [slot="aside"])) > main) > [data-ubc-band] { margin-inline: calc((100% - var(--ubc-band-room, 100%)) / 2) !important }
-    :is(ubc-app:defined:not(:has(> [slot="aside"])), ubc-app:defined:not(:has(> [slot="aside"])) > main) > [data-ubc-band]:not([data-ubc-band="wide"]) { padding-inline: calc((var(--ubc-band-room, 100%) - 100%) / 2) }
-    /* Beside a column of links, the content starts at the start of the room. The first length is the padding there. */
-    :is(ubc-app:defined:not(:has(> [slot="aside"])):state(column), ubc-app:defined:not(:has(> [slot="aside"])):state(column) > main) > [data-ubc-band] { margin-inline: calc(-1 * clamp(1.25rem, 0.04 * var(--ubc-band-room, 100%), 3rem)) calc(100% + clamp(1.25rem, 0.04 * var(--ubc-band-room, 100%), 3rem) - var(--ubc-band-room, 100%)) !important }
-    :is(ubc-app:defined:not(:has(> [slot="aside"])):state(column), ubc-app:defined:not(:has(> [slot="aside"])):state(column) > main) > [data-ubc-band]:not([data-ubc-band="wide"]) { padding-inline: clamp(1.25rem, 0.04 * var(--ubc-band-room, 100%), 3rem) calc(var(--ubc-band-room, 100%) - 100% - clamp(1.25rem, 0.04 * var(--ubc-band-room, 100%), 3rem)) }
-    /* Nobody measures the room with no script or with no ubc-app. So the colour is painted past the box, which cannot make the page
-       scroll, and the content stays in the column. In another part, such as a form or a grid, a band is a plain box: that part can
-       be a row, and the colour would cover what is beside the band. */
-    :where(ubc-app:not(:defined), body, ubc-app:not(:defined) > main, body > main) > [data-ubc-band] {
-      padding-inline: 0;
-      border-image: conic-gradient(var(--ubc-band-background, var(--ubc-color-surface)) 0 0) fill 0 / 0 / 0 100vmax;
-    }
-  }
-  /* Paper leaves out the background, and white words would be lost. So an app cannot set these two there. */
-  @media print { [data-ubc-band] { padding-inline: 0; background: none !important; color: var(--ubc-color-text) !important } }
-  @media (forced-colors: active) { [data-ubc-band] { border-image: none } }
-
-  /* The words of a band. Our elements and a table have colours for the page, so the colour of the page is behind them. The second
-     list has the parts that keep their own links and focus ring. A new element belongs in both. */
-  [data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-writing, ubc-message, table, .table-scroll) { border-radius: var(--ubc-radius); outline-color: var(--ubc-color-focus); background: var(--ubc-color-page); box-shadow: 0 0 0 0.5rem var(--ubc-color-page); color: var(--ubc-color-text) }
-  [data-ubc-band] :not(:where([data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-writing, ubc-message, table, .table-scroll, dialog, [data-ubc-brand]) *)) {
-    outline-color: var(--ubc-band-text, var(--ubc-color-text));
-    &:is(a, .quiet) { border-color: currentColor; color: inherit }
   }
 }

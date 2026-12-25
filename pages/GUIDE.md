@@ -79,7 +79,7 @@ Records that people sort, search and read on a phone. When a script has the data
 - `name` marks the column that names the row, and `number` marks numbers.
 - `sort` names another value to sort by, for "2nd" or a date in words. In HTML, write `data-sort` on the cell.
 
-When a cell needs a link or a button, the server writes the `<table>` inside, with a `<thead>`, and `<th scope="row">` for the name of each row.
+When a cell needs a link or a button, the server writes the `<table>` inside. It has a `<thead>`, and `<th scope="row">` names each row.
 
 - `sortable`: a heading sorts when its column has a clear order. `filter`: a search box.
 - `download`: the address of a file that your server makes.
@@ -111,7 +111,7 @@ Never put the right answer in a page that still asks: people can read its source
 <!-- part choice/marked-one.html | <fieldset disabled | value="carbon-dioxide" | </fieldset> | </fieldset> -->
 
 - `<fieldset disabled>` closes the question. Write `checked` on what the person chose.
-- `data-mark` is `right`, `partly` or `wrong`: on the result after the legend, and in the label of what the person chose and of each right choice. Write the words yourself. A rating has no marks.
+- `data-mark` is `right`, `partly` or `wrong`. Put it on the result, after the legend. Mark what the person chose, and each right choice, in its label too. Write the words yourself. A rating has no marks.
 
 Times to book: write one `<fieldset>` with a `<legend>` for each day, inside the fieldset of the question.
 - `layout`: `tiles` shows every day: try it first. `days` opens one day, for very many times. `sheet` has a line for each time, with its place or person.
