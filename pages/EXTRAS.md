@@ -56,8 +56,8 @@ A conversation with an AI or between people. Do not use it for one text: use `ub
 - In `<ubc-chat name="…" by="Climate tutor">`: messages, and the slots `top` (heading), `starters`, `box` (forms), `note` (who reads it), `earlier` (link).
 - `layout`: "transcript" (numbers), "study" (question as heading, long answers), "round" (group), "facing" (one exchange, large words). `sources="open"`, `history="last"`, `enter="line"`, `start`, `links`, `heading`.
 - `ubc-send`: at once, `detail.answer(fetch('/chat', detail.request))`. Else the form posts.
-- Stop and Try again are built in. Read Chat server too.
-- `turns` = `[{ id, from, by, text, lang, state, sources }]`: all, also the server's. `stop()`; `ubc-stop`.
+- Stop and Try again are there. Read Chat server.
+- `turns` = `[{ id, from, by, text, lang, state, sources }]`: all of them. `stop()`; `ubc-stop`.
 
 ## ubc-turn
 One message of `ubc-chat`. On your server, `turnsToHtml(turns, { by, links })` writes it, and makes the words safe. Do not use it alone.
