@@ -33,6 +33,7 @@ const tidy = (text: string) => text.split('\n').map((line) => line.trim()).filte
 /** The most bytes of a script, compressed. An extra may have 8,000, with its own copy of the base, about 2 KB. One that needs more is here, with the reason. */
 const limits: Record<string, number> = {
   ubc: 50_000, // the core, which every page loads
+  upload: 17_000, // four layouts that Rich chose; only a page with an upload loads it
   prose: 17_500, // it reads Markdown that nobody trusts, and each wall takes some bytes; ubc-cite comes too
 }
 
