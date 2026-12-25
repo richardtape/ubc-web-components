@@ -5,5 +5,5 @@ import { UbcSources } from './elements/sources.ts'
 
 define(UbcProse, UbcSources)
 
-// chat.js imports these from here, so do not take a name away.
-export { UbcElement, arrange, childrenFor, define, setText } from './base.ts'
+// chat.js imports these from here, so do not take a name away. What this script does not use itself, chat.js has.
+export { UbcElement, define } from './base.ts'

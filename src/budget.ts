@@ -111,8 +111,8 @@ export const ours = (words: Sentence | Label): Passed => words as Part as Passed
 
 // ---- Parts, and turns of direction
 
-/** The most parts of a text. A browser needs a time for each. It needs about as long for each turn of direction in a line and for each place
- * to break in a long word, and longer when one line has many: they count for more and more. */
+/** The most parts of a text. A browser needs a time for each. It needs about as long for each turn of direction in a line, and
+ * longer when one line has many: they count for more and more. */
 const mostParts = 5000
 /** A mark brings its source into the list, so it counts for more. */
 const markSize = 8
@@ -128,6 +128,11 @@ function count(size: Size, parts = 1): boolean {
 }
 const countTurn = (size: Size, line: Line) => count(size, 1 + Math.floor(line.turns++ / 50))
 
+/** Half a flag, or a colour of skin with no emoji before it. Chromium looks for a font for each of them again, 0.3 ms each. Whole ones are quick. */
+const broken = /\p{RI}{2}|\p{Emoji_Modifier_Base}\p{EMod}|([\p{RI}\p{EMod}])/gu
+/** So about 1,700 of them have room. */
+const brokenSize = 3
+
 /** A block with lines of its own. */
 const isBlockTag = /^(p|h\d|li|t[hd]|pre|blockquote|div)$/
 /** What is there whole or not at all. Half of an address, of maths or of a mark is wrong, and not only short. */
@@ -139,6 +144,7 @@ export const fit = (part: Part, size: Size) => fitIn(part, size, { side: '', tur
 function fitIn(part: Part, size: Size, line: Line): Part | undefined {
   if (size.isCut) return
   if (typeof part === 'string') {
+    if (/[\p{RI}\p{EMod}]/u.test(part)) for (const { 1: half, index } of part.matchAll(broken)) if (half && !count(size, brokenSize)) return part.slice(0, index) || undefined
     if (!isRtl.test(part) && line.side !== 'rtl') {
       // There is no turn here. But the next part can turn from what this one ends with.
       const end = part.lastIndexOf('\n')
@@ -155,7 +161,7 @@ function fitIn(part: Part, size: Size, line: Line): Part | undefined {
     return part
   }
   const { marks } = size
-  if (part.tag === 'wbr' ? !countTurn(size, line) : !count(size, part.tag === 'ubc-cite' ? markSize : 1)) return
+  if (!count(size, part.tag === 'ubc-cite' ? markSize : 1)) return
   if (part.tag === 'br') Object.assign(line, { side: '', turns: 0 })
   if (isBlockTag.test(part.tag)) line = { side: '', turns: 0 }
   const kids: Part[] = []
