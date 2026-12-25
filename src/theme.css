@@ -1763,12 +1763,6 @@ An element sets these values for the elements inside it. Read them, and do not s
     line-height: 1.25;
     cursor: pointer;
   }
-  /* In a table, the word is on the line of the other cells, and the row is not higher than it must be. In a small window a link and the
-     button can be on two lines. Then each needs all of its height, or one covers the other. */
-  @media (width >= 40rem) {
-    :is(td, th) ubc-menu:not(:defined) summary { margin-block: calc(-1 * min(0.625rem, var(--ubc-table-cell-padding, 0.75rem))) }
-    :is(td, th) ubc-menu:not(:defined) details[open] > summary { margin-block-end: 0 }
-  }
   ubc-menu:not(:defined) summary::-webkit-details-marker { display: none }
   ubc-menu:not(:defined) summary:empty::before { content: "Actions" }
   ubc-menu:not(:defined) summary::after { content: ""; flex: none; inline-size: 0.6em; block-size: 0.4em; background: currentColor; clip-path: polygon(0 0, 100% 0, 50% 100%); forced-color-adjust: none }
@@ -1813,6 +1807,21 @@ An element sets these values for the elements inside it. Read them, and do not s
     :where(td, th) > :where(a:has(+ form > ubc-menu)) { margin-block: calc(-1 * min(0.625rem, var(--ubc-table-cell-padding, 0.75rem))) }
     :where(:is(td, th):has(> a + form > ubc-menu)) { white-space: nowrap } /* so the two stay on one line */
     :where(:is(td, th) > form > ubc-menu) { white-space: normal }
+  }
+  /* The same, before the script. When a list opens, no button moves. So the margins stay the same, and the list takes the width of its cell and
+     never makes it wider. The cell always has room for a list. The list is not beside the link but below it, because all around it is `inline`. */
+  :is(td, th):has(> form > ubc-menu:not(:defined)) { min-inline-size: 10rem; white-space: nowrap }
+  :is(td, th) > form:has(> ubc-menu:not(:defined)), :is(td, th) > form > ubc-menu:not(:defined), :is(td, th) > form > ubc-menu:not(:defined) > details { display: inline; white-space: inherit }
+  :is(td, th) > a:has(+ form > ubc-menu:not(:defined)), :is(td, th) > form > ubc-menu:not(:defined) summary { --_menu-up: calc(-1 * min(0.625rem, var(--ubc-table-cell-padding, 0.75rem))); margin-block: var(--_menu-up); vertical-align: top }
+  :is(td, th) > form > ubc-menu:not([button="dots"], :defined) summary { display: inline-flex }
+  :is(td, th) > form > ubc-menu[button="dots"]:not(:defined) summary { display: inline-block }
+  :is(td, th) > form > ubc-menu:not(:defined) ul { inline-size: 0; min-inline-size: min(100%, 21rem); margin-block-start: 0.875rem; white-space: normal; overflow-wrap: anywhere }
+  /* In a small window the button is always below the link. Each has all of its height, so none covers the other. */
+  @media (width < 40rem) {
+    :is(td, th):has(> form > ubc-menu:not(:defined)) { min-inline-size: 7rem }
+    :is(td, th) > form > ubc-menu:not([button="dots"], :defined) summary { padding-inline-start: 0.25rem }
+    :is(td, th) > a:has(+ form > ubc-menu:not(:defined)) { display: block; inline-size: fit-content; margin-block-end: 0 }
+    :is(td, th) > a + form > ubc-menu:not(:defined) summary { margin-block-start: 0 }
   }
   /* Nobody can press paper. */
   @media print { ubc-menu { display: none !important } }

@@ -142,6 +142,39 @@ test.describe('the rules', () => {
     } finally { console.error = real; await server.close() }
   })
 
+  test('a database that fails at the sign-in, or an answer that breaks half way, does not stop the server', async () => {
+    // In a process of its own, because a fault that nobody catches ends it.
+    const code = `import { makeFiles, makeServer } from './examples/menu/server.js'
+      const files = makeFiles()
+      let faults = 0
+      const server = makeServer({
+        ...files,
+        add(file) { if (faults++) return files.add(file); throw new Error('the database is away') },
+        answer: (person, visit) => visit.path === '/half' ? { status: 200, html: 5 } : files.answer(person, visit),
+      })
+      server.listen(0, '127.0.0.1', () => console.log('http://127.0.0.1:' + server.address().port))`
+    const server = spawn(process.execPath, ['--input-type=module', '--eval', code], { stdio: ['ignore', 'pipe', 'pipe'] })
+    let log = ''
+    server.stderr.on('data', (words) => { log += words })
+    try {
+      const url = await new Promise<string>((done, fail) => {
+        server.stdout.on('data', (words) => { const found = /http:\S+/.exec(String(words)); if (found) done(found[0]) })
+        server.on('exit', (status) => fail(new Error(`It ended with ${status}`)))
+      })
+      const headers = { cookie: 'person=Ada' }
+      const broken = await fetch(`${url}/files`, { headers })
+      expect(broken.status).toBe(500)
+      expect(await broken.text()).toContain('<h1>Something went wrong</h1>')
+      expect(log).toContain('the database is away')
+      const again = await fetch(`${url}/files`, { headers })
+      expect(again.status).toBe(200)
+      expect(await again.text(), 'the person gets the files the next time').toContain('Ice core data')
+      await expect(fetch(`${url}/half`, { headers })).rejects.toThrow()
+      expect((await fetch(`${url}/files`, { headers })).status).toBe(200)
+      expect(server.exitCode).toBe(null)
+    } finally { server.kill() }
+  })
+
   test('a browser that goes away while it sends does not stop the server', async () => {
     const server = await startReal()
     try {

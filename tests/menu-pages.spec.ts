@@ -132,6 +132,61 @@ test('Open and the button do not cover each other, also when they are on two lin
       }
 })
 
+test('with no script, a list that opens moves no button, and stays in its cell', async ({ page }) => {
+  for (const name of tables)
+    for (const width of [320, 390, 640, 700, 800, 1280]) {
+      await visit(page, at(name), width, 900, false)
+      const where = `${name}, ${width}`
+      const look = () => page.locator('tbody tr').evaluateAll((rows) => rows.map((row) => {
+        const [open, button] = [row.querySelector('td a')!, row.querySelector('summary')!].map((each) => each.getBoundingClientRect())
+        const top = row.getBoundingClientRect().top
+        const range = document.createRange()
+        range.selectNodeContents(row.querySelector('th')!)
+        const first = range.getClientRects()[0]!
+        // For each row, from its own top. Rows below an open list go down, and nothing else moves.
+        return [open!.left, open!.top - top, button!.left, button!.top - top, open!.top + open!.height / 2 - first.top - first.height / 2].map((each) => Math.round(each) + 0) // Firefox can give -0
+      }))
+      const closed = await look()
+      for (const row of closed) {
+        expect(row.slice(1, 4), `${where}: all rows are the same`).toEqual(closed[0]!.slice(1, 4))
+        expect(Math.abs(row[4]!), `${where}: Open is on the first line of its row`).toBeLessThanOrEqual(1)
+      }
+      const table = page.locator('ubc-table')
+      const extra = () => table.evaluate((box) => box.scrollWidth - box.clientWidth)
+      const before = await extra()
+      const [first, last] = [page.locator('summary').first(), page.locator('summary').last()]
+      const place = (await first.boundingBox())!
+      await first.click()
+      expect(await first.boundingBox(), where).toEqual(place)
+      expect(await look(), where).toEqual(closed)
+      const out = await page.locator('ubc-menu ul').first().evaluate((list) => {
+        const cell = list.closest('td')!.getBoundingClientRect()
+        return [list, ...list.querySelectorAll('a, button, small')].filter((each) => {
+          const { left, right } = each.getBoundingClientRect()
+          return left < cell.left - 0.5 || right > cell.right + 0.5 || each.scrollWidth > each.clientWidth + 1 && each !== list && getComputedStyle(each).display !== 'inline'
+        }).map((each) => each.outerHTML)
+      })
+      expect(out, where).toEqual([])
+      const broken = await page.locator('ubc-menu ul').first().evaluate((list) => {
+        const found: string[] = []
+        const walker = document.createTreeWalker(list, NodeFilter.SHOW_TEXT)
+        while (walker.nextNode())
+          for (const { 0: word, index } of walker.currentNode.textContent!.matchAll(/\S+/g)) {
+            const range = document.createRange()
+            range.setStart(walker.currentNode, index)
+            range.setEnd(walker.currentNode, index + word.length)
+            if (new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size > 1) found.push(word)
+          }
+        return found
+      })
+      expect(broken, `${where}: no word is on two lines`).toEqual([])
+      expect(await extra(), where).toBe(before)
+      expect(before, where).toBe(0)
+      await last.click()
+      expect(await look(), `${where}, two open`).toEqual(closed)
+    }
+})
+
 test('the post shows the replies that its question names', async ({ page }) => {
   await visit(page, at('post'), 390, 844, false)
   await expect(page.locator('[data-asks]')).toHaveAttribute('data-note', 'Its 2 replies stay.')
@@ -231,6 +286,20 @@ test('after the last row, the focus goes to the one before. With no row left, th
   await expect(page.getByText('You have no files.')).toBeFocused()
   await expect(page.locator('ubc-table')).toHaveCount(0)
   await expect(page.locator('ubc-message')).toContainText('is deleted')
+})
+
+test('delete.js works in a table with no ubc-table too', async ({ page }) => {
+  await visit(page, at('table'), 1280)
+  await answers(page, (route) => route.fulfill({ status: 204 }))
+  await page.evaluate(() => {
+    const table = document.querySelector('table')!
+    table.closest('ubc-table')!.replaceWith(table)
+    for (const row of [...table.tBodies[0]!.rows].slice(1)) row.remove()
+  })
+  await page.locator('summary').focus()
+  await sayYes(page, 0)
+  await expect(page.getByText('You have no files.')).toBeFocused()
+  await expect(page.locator('table')).toHaveCount(0)
 })
 
 test('when the search hides all other rows, the table stays, and the focus goes to the heading', async ({ page }) => {

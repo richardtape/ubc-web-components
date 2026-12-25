@@ -169,33 +169,34 @@ export function makeServer(files) {
   ui.set('/delete.js', readFileSync(new URL('delete.js', import.meta.url)))
 
   return createServer(async (request, response) => {
-    // The browser loads files from this app only, runs no script that is written in the HTML, and sends to this app only.
-    // No page of another address can show this one in a frame, so nobody can lead a person to press Delete there.
-    response.setHeader('content-security-policy', "default-src 'self'; form-action 'self'; frame-ancestors 'self'; base-uri 'none'")
-    const url = URL.parse(request.url, 'http://localhost')
-    if (!url) return response.writeHead(400).end()
-    if (ui.has(url.pathname)) return response.writeHead(200, { 'content-type': `${kinds[extname(url.pathname)]}; charset=utf-8` }).end(ui.get(url.pathname))
-
-    // Put the sign-in of your app here. This stand-in believes any name, and proves nothing.
-    // Only a page makes a new person. A post with no person is refused.
-    let person = /(?:^|; )person=([\w-]+)/.exec(request.headers.cookie ?? '')?.[1]
-    if (!person && request.method === 'GET') {
-      person = randomUUID()
-      response.setHeader('set-cookie', `person=${person}; HttpOnly; SameSite=Lax; Path=/`) // add `Secure` when your app has https
-    }
-    // The files are only in memory. So after a restart, a person with an old cookie is new too.
-    if (request.method === 'GET' && !known.has(person)) {
-      known.add(person)
-      for (const [name, opened] of [['Ice core data', 21], ['Lecture 5 slides', 48], ['Map of field sites', 0]]) files.add({ id: randomUUID(), person, name, opened })
-    }
-
-    let fields = {}
+    // All of the work is in this `try`, the sign-in too. A fault outside it, as when the database is away, ends the server for everyone.
     try {
-      if (request.method === 'POST') fields = await readForm(request)
-    } catch {
-      return response.destroy() // the browser went away while it sent the form
-    }
-    try {
+      // The browser loads files from this app only, runs no script that is written in the HTML, and sends to this app only.
+      // No page of another address can show this one in a frame, so nobody can lead a person to press Delete there.
+      response.setHeader('content-security-policy', "default-src 'self'; form-action 'self'; frame-ancestors 'self'; base-uri 'none'")
+      const url = URL.parse(request.url, 'http://localhost')
+      if (!url) return response.writeHead(400).end()
+      if (ui.has(url.pathname)) return response.writeHead(200, { 'content-type': `${kinds[extname(url.pathname)]}; charset=utf-8` }).end(ui.get(url.pathname))
+
+      // Put the sign-in of your app here. This stand-in believes any name, and proves nothing.
+      // Only a page makes a new person. A post with no person is refused.
+      let person = /(?:^|; )person=([\w-]+)/.exec(request.headers.cookie ?? '')?.[1]
+      if (!person && request.method === 'GET') {
+        person = randomUUID()
+        response.setHeader('set-cookie', `person=${person}; HttpOnly; SameSite=Lax; Path=/`) // add `Secure` when your app has https
+      }
+      // The files are only in memory. So after a restart, a person with an old cookie is new too.
+      if (request.method === 'GET' && !known.has(person)) {
+        for (const [name, opened] of [['Ice core data', 21], ['Lecture 5 slides', 48], ['Map of field sites', 0]]) files.add({ id: randomUUID(), person, name, opened })
+        known.add(person)
+      }
+
+      let fields = {}
+      try {
+        if (request.method === 'POST') fields = await readForm(request)
+      } catch {
+        return response.destroy() // the browser went away while it sent the form
+      }
       const { status, html = '', location } = fields
         ? files.answer(person, { method: request.method, path: url.pathname, query: url.searchParams, headers: request.headers, fields })
         : problem(413, 'This is too long', 'Nothing has changed.')
@@ -204,6 +205,7 @@ export function makeServer(files) {
     } catch (error) {
       // A fault of our own. The log has all of it, and the person learns only that it went wrong.
       console.error(error)
+      if (response.headersSent) return response.destroy() // a part of the answer is on its way, so there can be no other
       const { status, html } = problem(500, 'Something went wrong', 'Go back, and look at your files.')
       response.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }).end(html)
     }

@@ -32,7 +32,7 @@ document.addEventListener('submit', async (event) => {
   form.ariaBusy = null
   if (answer?.status !== 204) return say('failed', `We could not delete “${name}”. Load the page again, and try once more.`)
 
-  const table = row.closest('ubc-table')
+  const table = row.closest('ubc-table') ?? row.closest('table')
   const next = besides(row)
   // A person who went to another part of the page stays there.
   const isHere = row.contains(document.activeElement) || document.activeElement === document.body
