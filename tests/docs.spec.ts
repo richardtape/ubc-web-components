@@ -36,6 +36,7 @@ const limits: Record<string, number> = {
   timer: 11_700, // three looks, each on a page and on a stage, what keeps the page still under it, and what keeps a slow page or answer from giving time back
   upload: 17_500, // four layouts that Rich chose; only a page with an upload loads it
   chat: 17_000, // four layouts, the reader of a reply that arrives, and its own copy of the base. Only pages with a conversation load it
+  question: 17_000, // four kinds of question in three looks that Rich chose. Only pages with a question load it
   prose: 19_000, // it reads Markdown that nobody trusts, and each wall takes some bytes. ubc-cite is in it. Only pages with the text of an AI load it
 }
 

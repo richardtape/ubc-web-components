@@ -1,0 +1,292 @@
+import { makeVoice } from '../announce.ts'
+import { UbcAnswer, setProblem } from '../answer.ts'
+import type { Setting } from '../base.ts'
+import { languageOf } from '../language.ts'
+import { readNumber } from '../number.ts'
+import { closedStyles } from '../question/closed.ts'
+import { look as lines, styles as linesStyles } from '../question/lines.ts'
+import { askAgain, fieldsIn, readQuestion, restore, type Field, type Kind, type Look, type Part, type Question } from '../question/model.ts'
+import { look as pieces, styles as piecesStyles } from '../question/pieces.ts'
+import { look as turns, styles as turnsStyles } from '../question/turns.ts'
+import { addSheet } from '../sheet.ts'
+
+const kinds = ['order', 'match', 'blank', 'number']
+const looks = { turns: [turns, turnsStyles], lines: [lines, linesStyles], pieces: [pieces, piecesStyles] } as const
+type Layout = keyof typeof looks
+
+/** Some pairs of a kind and a layout look the same, and we build those once. */
+const lookOf = (layout: Layout, { kind, parts }: Question): Layout =>
+  layout !== 'pieces' ? layout : kind === 'number' ? 'turns' : kind === 'blank' && parts.some(({ choices }) => !choices.length) ? 'lines' : layout
+
+/** The first part that stops the form, and what to do, in words. */
+function problemOf({ kind, parts, shared, left }: Question, isRequired: boolean): [Part, string] | undefined {
+  const empty = left()
+  // Half an order says nothing, so it stops the form always. Half of another answer can go when nothing is required.
+  const need = isRequired || (kind === 'order' && empty.length < parts.length) ? empty : empty.filter(({ field }) => field.required)
+  const more = need.length === 1 ? '1 is left.' : `${need.length} are left.`
+  if (kind === 'number') {
+    for (const part of parts) {
+      const value = part.field.value.trim(), isUnit = part !== parts[0]
+      if (need.includes(part)) return [part, !isUnit ? 'Write a number.' : part.choices.length ? 'Choose a unit.' : 'Write the unit.']
+      const problem = value && !isUnit && readNumber(value).problem
+      if (problem) return [part, problem === 'unclear' ? askAgain(value) : 'Write only the number.']
+    }
+    return
+  }
+  if (need[0]) return [need[0], kind === 'order' ? `Put all ${parts.length} lines in order. ${more}`
+    : kind === 'match' ? `Choose an answer for each line. ${more}` : parts.length > 1 ? `Fill each blank. ${more}` : 'Fill the blank.']
+  if (kind === 'blank' || (kind === 'match' && shared)) return
+  const same = (part: Part) => parts.filter(({ field }) => field.value && field.value === part.field.value)
+  const second = parts.find((part) => same(part).indexOf(part) > 0)
+  if (!second) return
+  const { value } = second.field, { length } = same(second)
+  if (kind === 'order') return [second, `${length === 2 ? 'Two' : length} lines have place ${value}.`]
+  const letters = [...second.choices.find((choice) => choice.value === value)?.name ?? value]
+  return [second, `You chose “${letters.length > 60 ? `${letters.slice(0, 57).join('')}…` : letters.join('')}” for ${length === 2 ? 'two' : length} lines. Choose another for ${length === 2 ? 'one' : length - 1} of them.`]
+}
+
+/**
+ * **The right answer must never be in a page that is still asking.** A student can read the source of a page. So shuffle
+ * the lines and the partners, and never put the right order in an `id` or a `value`. This element cannot mark an answer.
+ *
+ * A question that a person answers with more than a choice: put lines in order, match them, fill the blanks, or write a
+ * number with its unit. To choose from answers that you wrote, use `ubc-choice`. The fields inside stay ordinary fields.
+ * The form posts them, with the script and without it. So two lines can have one place there, and the server checks.
+ *
+ * Put a fieldset inside, with the question in its legend. After the legend:
+ * - `order`: an `<ol>`. Each line has a label and a `<select>` with the places 1, 2 and so on.
+ * - `match`: a `<ul>`. Each line has a label and a `<select>` with the partners.
+ * - `blank`: a `<p>`. Each blank is an `<input>`, or a `<select>` to choose.
+ * - `number`: a `<p>` with an `<input>`. Its unit is words, a `<select>` or a second `<input>`.
+ *
+ * Each `<select>` begins with `<option value="">Choose</option>`. A field with no label needs an `aria-label`.
+ *
+ * **A formula or a picture.** On a line, write its name for buttons and errors: `<li data-name="Graph A">`. For partners,
+ * give each option its name in words, and add a list with the drawings: `<ul data-partners><li data-value="2">…</li></ul>`.
+ * `data-value` is the `value` of the option.
+ *
+ * **After the answer**, the server sends the question again with `<fieldset disabled>`. With no marks, it shows only
+ * what the person sent. The marks are those of `ubc-choice`: `<p data-mark="partly">` after the legend, for the whole
+ * question, and `<small data-mark="wrong">` after a field. The right answer is `<small data-answer="4">The answer is
+ * Builds proteins.</small>`, after the mark. Its value is the right `value`.
+ * @element ubc-question
+ * @attr {"order" | "match" | "blank" | "number"} kind - What a person does. It has no default.
+ * @attr {"turns" | "lines" | "pieces"} layout - `turns` asks one small question after another, `lines` is a form with everything in sight, and `pieces` has pieces to press. The default is `turns`.
+ * @attr {boolean} required - The form needs a whole answer. Without it, only half an order stops the form.
+ * @attr {boolean} shared - In a match, two lines can have the same partner.
+ * @slot - A fieldset with a legend, and the fields.
+ */
+export class UbcQuestion extends UbcAnswer {
+  static tag = 'ubc-question'
+  static observedAttributes = ['kind', 'layout', 'required', 'shared']
+  static switches = ['required', 'shared']
+  // The settings, as properties. `define` makes them from the attributes.
+  declare kind: Kind | null | undefined
+  declare layout: Setting<Layout>
+  declare required: boolean | null | undefined
+  declare shared: boolean | null | undefined
+  static styles = ':host { display: block; position: relative }'
+
+  #voice = makeVoice('status')
+  #question: Question | undefined
+  #look: ReturnType<Look> | undefined
+  #face: HTMLElement | undefined
+  /** What the HTML of the page was after the last drawing. When it is another one, the look is made again. */
+  #seen: unknown[] | undefined
+  /** The answer that the look shows. */
+  #drawn = ''
+  #error: HTMLElement | undefined
+  /** The result that the page shows now. */
+  #result = ''
+  /** The page is open, so a new result is news. */
+  #isOpen = false
+  #hasFocus = false
+  /** The name of the field that had the focus last. */
+  #at = ''
+  /** The last key was Enter, which sends a form. */
+  #isEnter = false
+  #onKey = ({ key }: KeyboardEvent) => { this.#isEnter = key === 'Enter' }
+
+  constructor() {
+    super()
+    this.shadowRoot.append(document.createElement('slot'), this.#voice.region)
+    this.addEventListener('focusin', ({ target }) => {
+      this.#hasFocus = true
+      this.#at = (target as Field).name
+    })
+    // A field that is disabled or removed loses the focus too, but the person did not leave. Look when that is done.
+    this.addEventListener('focusout', ({ target }) => queueMicrotask(() => {
+      if ((target as Element).isConnected && (target as Element).checkVisibility() && !(target as Element).matches(':disabled')) this.#hasFocus = false
+    }))
+    // The app hears only the fields of the page. A field of a look writes to one of those.
+    for (const name of ['input', 'change']) this.addEventListener(name, (event) => { if ((event.target as Element).matches('[form=""]')) event.stopPropagation() })
+    // The browser cannot show its message on a hidden field, and it cannot move the focus there. So the look does it.
+    this.addEventListener('invalid', (event) => {
+      const field = event.target as Field
+      if (!this.controls().includes(field) || field.checkVisibility()) return
+      event.preventDefault()
+      const { focused } = this
+      // A script can check the form at each key too. Then the person is in a field, and must stay there.
+      if (this.contains(focused) || (!this.#isEnter && focused?.matches('select, textarea, input:not([type="submit"], [type="image"], [type="button"])'))) return
+      requestAnimationFrame(() => {
+        const part = this.#question?.parts.find((each) => each.field === field)
+        const all = [...field.form?.elements ?? [field]] as Field[]
+        if (!part || field !== all.find((each) => each.willValidate && !each.validity.valid && (each.checkVisibility() || each.closest(this.localName)))) return
+        this.#look?.focus(part)
+        const now = this.focused
+        if (now && this.contains(now)) this.bringIntoView(now as HTMLElement)
+      })
+    }, true)
+  }
+
+  connectedCallback(): void {
+    super.connectedCallback()
+    this.#isOpen = document.readyState === 'complete'
+    window.addEventListener('keydown', this.#onKey, true)
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback()
+    window.removeEventListener('keydown', this.#onKey, true)
+  }
+
+  protected controls(): Field[] { return this.#question ? fieldsIn(this) : [] }
+
+  protected check(): void {
+    const [part, words = ''] = this.#question && !this.#question.isClosed && problemOf(this.#question, this.isOn('required')) || []
+    for (const field of this.controls()) setProblem(field, field === part?.field ? words : '')
+  }
+
+  protected place(error: HTMLElement): void {
+    this.#error = error
+    const { fieldset } = this.#question!, legend = fieldset.querySelector(':scope > legend')
+    if (legend) legend.after(error)
+    else fieldset.prepend(error)
+  }
+
+  /** The words of the error are at the top of the question, and the part can be far below them. */
+  protected override bringIntoView(control: HTMLElement): void {
+    super.bringIntoView(control)
+    if (this.focused === control) control.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+  }
+
+  protected override wasReset(): void {
+    this.#seen = undefined // a look can be in the middle of an answer, so it starts again
+    this.refresh()
+  }
+
+  protected render(): void {
+    this.refresh()
+    this.#tell()
+  }
+
+  protected override refresh(): void {
+    this.#read()
+    super.refresh()
+    this.#draw()
+  }
+
+  #open(): Field[] { return fieldsIn(this).filter((field) => !field.matches(':disabled')) }
+
+  /** Parts that the page wrote and that a person can see. The face of a closed question has copies of them. */
+  #ofPage(selector: string): HTMLElement[] {
+    return [...this.querySelectorAll<HTMLElement>(selector)].filter((each) => !each.matches('[hidden]:not(.ubc-hid), .ubc-face *'))
+  }
+
+  /** What the page says. A look can add its own parts, so this is asked for again after each drawing. */
+  #signature(): unknown[] {
+    return [
+      ...UbcQuestion.observedAttributes.map((name) => this.getAttribute(name)), this.#question?.source.textContent, this.#open().length,
+      ...fieldsIn(this).flatMap((field) => [field, field.closest('li')?.dataset.name, ...'options' in field ? field.options : []]),
+      ...this.#ofPage('label, [data-partners], [data-mark], [data-answer]').map((each) => each.innerHTML),
+    ]
+  }
+
+  /** Reads the HTML again when it changed. */
+  #read(): void {
+    this.#keepClosed()
+    const now = this.#signature(), faces = this.querySelectorAll('.ubc-face')
+    // A copy of an element has a face that this element did not make. A morph of the page takes our face away.
+    if (faces.length === (this.#face ? 1 : 0) && faces[0] === this.#face && this.#seen?.length === now.length && now.every((each, i) => each === this.#seen![i])) return
+    const { focused } = this
+    if (this.contains(focused)) {
+      this.#hasFocus = true
+      this.#at = (focused as Field).name
+    }
+    for (const field of this.controls()) setProblem(field, '')
+    restore(this)
+    this.#look = this.#face = this.#question = undefined
+
+    const kind = this.getAttribute('kind') as Kind
+    if (kinds.includes(kind)) this.#question = readQuestion(this, kind, this.isOn('shared'), {
+      warn: (message) => this.warn(message),
+      say: (words) => this.#voice.say(words),
+      refit: () => { this.send('ubc-refit', null) },
+      error: () => this.asked ? this.#error : undefined,
+    })
+    else this.warn(`has kind="${kind ?? ''}". Write order, match, blank or number.`)
+    this.#seen = this.#signature()
+  }
+
+  /** A mark in a question that is still open closes it, and nobody sees the mark. */
+  #keepClosed(): void {
+    const open = this.#open()
+    if (!open.length || !this.#ofPage('[data-mark], [data-answer]').length) return
+    this.warn('has a mark or an answer in a question that is still open, so a student can read it. Send it later, with <fieldset disabled>.')
+    for (const each of this.#ofPage('[data-mark], [data-answer], [data-explains]')) each.hidden = true
+    for (const each of [this.querySelector('fieldset'), ...open]) if (each) each.disabled = true
+  }
+
+  /** Makes the look when there is none, and draws it when the answer or the error is new. */
+  #draw(): void {
+    const question = this.#question
+    if (!question) return
+    const isNew = !this.#look
+    if (!this.#look) {
+      let layout = (this.getAttribute('layout') ?? 'turns') as Layout
+      if (!Object.hasOwn(looks, layout)) {
+        this.warn(`has layout="${layout}". Write turns, lines or pieces.`)
+        layout = 'turns'
+      }
+      const name = lookOf(layout, question)
+      const [look, styles] = looks[name]
+      for (const css of [closedStyles, styles]) addSheet(this, css)
+      if (this.dataset.look !== name) this.dataset.look = name
+      for (const list of this.querySelectorAll<HTMLElement>('[data-partners]')) question.hide(list)
+      this.#face = document.createElement('div')
+      this.#face.className = 'ubc-face'
+      question.source.after(this.#face)
+      this.#look = look(question, this.#face)
+    }
+    const answer = JSON.stringify([question.isAsked, ...question.parts.map(({ field }) => field.value)])
+    if (!isNew && answer === this.#drawn) return
+    this.#drawn = answer
+    this.#look.draw()
+    this.#seen = this.#signature()
+    question.refit()
+    if (isNew && !question.isClosed && this.#lostFocus())
+      this.#look.focus(question.parts.find(({ field }) => field.name === this.#at) ?? question.left()[0] ?? question.parts[0]!)
+  }
+
+  /** The person was in this question, and what had the focus is gone. */
+  #lostFocus(): boolean {
+    const { focused } = this
+    return this.#hasFocus && (!focused || focused === document.body || (this.contains(focused) && (!focused.checkVisibility() || focused.matches(':disabled'))))
+  }
+
+  /** Tells a person about a result that arrives in an open page. The focus does it, or an announcement, but not both. */
+  #tell(): void {
+    const isClosed = this.#question?.isClosed
+    const whole = isClosed ? this.#ofPage('[data-mark]').find((each) => !this.#question!.source.contains(each)) : undefined
+    const result = whole?.textContent!.trim() ?? ''
+    if (!result && this.#result) this.#voice.stop()
+    const isNews = this.#isOpen && result !== '' && result !== this.#result
+    this.#result = result
+    this.#isOpen = true
+    if (isClosed && this.#lostFocus()) {
+      const part = whole ?? this.#face!
+      part.tabIndex = -1
+      part.focus()
+    } else if (isNews) this.#voice.say(() => [{ theirs: result, lang: languageOf(whole!) }])
+  }
+}
