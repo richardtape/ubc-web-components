@@ -63,6 +63,29 @@ const joined = new RegExp(`(?:[^\\s\\p{M}${joint}](?:(?![${joint}])[\\p{M}\\u{1f
 const withoutHarm = (text: string) => text.replace(/[\ud800-\udfff]/gu, '\ufffd').replace(/\r\n?/g, '\n')
   .replace(harmful, '').replace(tagLetters, '$1').replace(starts, '$1').replace(pile, lowerPile).replace(joined, '$& ')
 
+/** A character as a code, in the ways that Mermaid reads: `#8238;`, `&#8238`, `&#x202e;`. */
+const code = /(?:&#(?:[xX]([\da-fA-F]+)|(\d+));?|#(?:[xX]([\da-fA-F]+)|(\d+));)/g
+const canPile = new RegExp(`[${accent}${unseen}\\u1100-\\u115f\\ua960-\\ua97f]`, 'u')
+const mostRounds = 50
+/** A source for a library that reads codes, without the codes of harmful characters. Taking one out can make another one, or a setting, so
+ * it looks again until nothing changes, and it must run before anything reads the source. With codes in codes in codes it gives nothing. */
+export function withoutCodes(source: string): string | undefined {
+  let own = source
+  for (let round = 0; round < mostRounds; round++) {
+    const next = withoutHarm(own.replace(code, (all, ...parts: (string | undefined)[]) => {
+      const [hex, ten, hexToo, tenToo] = parts
+      const value = hex ?? hexToo ? parseInt((hex ?? hexToo)!, 16) : Number(ten ?? tenToo)
+      const letter = value > 0 && value < 0x110000 ? String.fromCodePoint(value) : ''
+      // These end a line for some readers.
+      if (/[\r\v\f\u2028\u2029]/.test(letter) || (letter && !withoutHarm(letter))) return ''
+      return canPile.test(letter) ? letter : all
+    }))
+    if (next === own) return own
+    own = next
+  }
+  return
+}
+
 const harm = 'characters that turn words round, or a pile of accents'
 
 /** Spaces, and characters that look like them. */
@@ -162,7 +185,7 @@ const functions = /^(?:(?:var|calc|rgba?|hsla?|light-dark|color-mix|translate|sc
 const deepest = 40
 const deepestFraction = 8
 /** The longest HTML of a drawing, and the longest value in it. */
-const longest = 1_000_000
+export const longest = 1_000_000
 const longestValue = 20_000
 /** The characters of all markers, times the number of places that draw one. */
 const mostMarks = 1_000_000
@@ -195,6 +218,33 @@ const dashOf = (value: string) => (value === 'none' ? 0 : value.split(/[ ,]+/).r
 /** All numbers in a shape, so a line in it is never much longer. */
 const reachOf = (values: Map<string, string>) => [...values].filter(([each]) => /^(?:d|points|c?[xy]|[xy][12]|r[xy]?|width|height)$/.test(each))
   .flatMap(([, value]) => value.match(/(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?/gi) ?? []).reduce((sum, each) => sum + Number(each), 0)
+
+/** How long a path is at most, or NaN for a form that our libraries do not write. A curve is never longer than the way over its other points,
+ * and an arc never longer than its whole ellipse. */
+function lengthOf(d: string): number {
+  if (!/^(?:[MLHVQCAZ][\d., -]*)+$/.test(d)) return NaN
+  let [sum, x, y, startX, startY] = [0, 0, 0, 0, 0]
+  const go = (toX: number, toY: number) => { sum += Math.hypot(toX - x, toY - y); x = toX; y = toY }
+  for (const [, command = '', written = ''] of d.matchAll(/([A-Z])([^A-Z]*)/g)) {
+    const all = written.match(/-?(?:\d+\.?\d*|\.\d+)/g)?.map(Number) ?? []
+    const step = { M: 2, L: 2, H: 1, V: 1, Q: 4, C: 6, A: 7 }[command] ?? 0
+    if (step ? !all.length || all.length % step : all.length) return NaN
+    if (command === 'Z') go(startX, startY)
+    for (let at = 0; at < all.length; at += step) {
+      if (command === 'H') go(all[at]!, y)
+      else if (command === 'V') go(x, all[at]!)
+      else if (command === 'A') {
+        const [toX, toY] = [all[at + 5]!, all[at + 6]!]
+        // A browser makes a radius larger when it does not reach the end.
+        sum += 7 * Math.max(Math.abs(all[at]!), Math.abs(all[at + 1]!), Math.abs(all[at]! / (all[at + 1]! || 1)) * Math.hypot(toX - x, toY - y), Math.abs(all[at + 1]! / (all[at]! || 1)) * Math.hypot(toX - x, toY - y), Math.hypot(toX - x, toY - y))
+        x = toX
+        y = toY
+      } else for (let i = 0; i < step; i += 2) go(all[at + i]!, all[at + i + 1]!)
+      if (command === 'M' && at === 0) [startX, startY] = [x, y]
+    }
+  }
+  return sum
+}
 
 /** What is wrong with the values of a shape: what is slow to draw, or makes a page very tall. */
 function faultOfShape(name: string, values: Map<string, string>, kind?: Kind): string | undefined {
@@ -295,6 +345,8 @@ export function inspect(text: string, kind?: Kind, isPiece = false): { faults: s
         : each === 'xmlns' ? isRoot && value === namespaces[name]
         : each === 'encoding' ? value === 'application/x-tex'
         : each === 'id' ? isKnown && isName(value)
+        // With a thickness, a line covers other words.
+        : each === 'text-decoration' ? isKnown && /^(?:none|underline|overline|line-through)$/.test(value)
         : isOurs || (isKnown && plainValue.test(value) && functions.test(value.replace(/url\(#ubc-[\w-]+\)/g, ''))))
       if (!isGood) faults.add(`the attribute ${each}="${value.slice(0, 40)}"`)
       if (!each.startsWith('marker-')) continue
@@ -317,7 +369,7 @@ export function inspect(text: string, kind?: Kind, isPiece = false): { faults: s
       if (own.isMarker) inMarkers += all.length
       if (values.has('stroke-dasharray')) own.dash = dashOf(values.get('stroke-dasharray')!)
       if (own.dash !== 0 && (!(own.dash >= 1) || own.isMarker || name === 'text')) faults.add('dashes that are slow to draw')
-      if (own.dash && shapes.has(name)) dashes += (7 * reachOf(values)) / own.dash
+      if (own.dash && shapes.has(name)) dashes += ((name === 'path' ? lengthOf(values.get('d') ?? '') : NaN) || 7 * reachOf(values)) / own.dash
       if (name === 'g' && values.has('opacity')) layers++
       // A class can give a shape its paint.
       own.fill = values.get('fill') ?? (values.has('class') ? '' : own.fill)

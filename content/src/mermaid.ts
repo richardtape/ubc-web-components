@@ -8,11 +8,13 @@ import { createMermaid } from '@mermaid-js/mermaid-base'
 import { preprocess } from '@mermaid-js/core/preprocess'
 import { markMonotone, tableMeasurer } from '@mermaid-js/core/text/runtime'
 import type { Mistake } from './draw.ts'
-import { clean } from './safe.ts'
+import { withoutCodes } from './safe.ts'
+import { widthOf } from './mermaid-svg.ts'
 import type { Type } from './words.ts'
 
 /** The most boxes, arrows, and groups in each other. */
 export const most = { boxes: 200, arrows: 300, levels: 10 }
+const mostBraces = 500
 
 // ---- What Mermaid must not take from a source
 
@@ -151,7 +153,7 @@ const typeOf: Record<string, Type> = { 'flowchart-v2': 'flowchart', 'flowchart-e
  * draw again then, so each box has room for it from the start. The tables of letters are Mermaid's own, and the same everywhere. */
 const roomy = markMonotone({
   id: 'ubc-roomy',
-  width: (text, font, style) => tableMeasurer.width(text, font, style) + font.size * (0.12 * [...text].length + 0.16 * (text.match(/\s/g)?.length ?? 0)),
+  width: (text, font, style) => widthOf(text, font, style) + font.size * (0.12 * [...text].length + 0.16 * (text.match(/\s/g)?.length ?? 0)),
   metrics: (font) => tableMeasurer.metrics(font),
 })
 /** The width of a line in a box. It is a quarter more than in Mermaid, because of that room. So the lines end where people expect. */
@@ -168,15 +170,16 @@ const start = () => (started ??= (async () => {
     // Its own tables of letters, not the canvas of a browser. So a server and each browser give the same drawing.
     deterministic: true,
     theme: 'neutral', layout: 'layered', securityLevel: 'strict', startOnLoad: false,
-    limits: { maxSourceLength: 20_000, maxNodes: most.boxes, maxEdges: most.arrows, maxDepth: most.levels, maxLayoutWork: 500_000 },
+    limits: { maxSourceLength: 20_000, maxNodes: most.boxes, maxEdges: most.arrows, maxDepth: most.levels, maxLayoutWork: 500_000, maxOutputLength: 1_500_000 },
     themeVariables: { classTerminalFontSize: '14px' },
     // Two of the packages read ** and * in every label. The list of words does not, and x*2*y is maths. Only "`**x**`" is markdown.
     markdownAlwaysOn: false, class: { markdownAlwaysOn: false },
     flowchart: { markdownAlwaysOn: false, wrappingWidth: line }, state: { markdownAlwaysOn: false, wrappingWidth: line }, er: { markdownAlwaysOn: false, wrappingWidth: line },
     sequence: { showSequenceNumbers: true, mirrorActors: false, messageMargin: 30, markdownAlwaysOn: false },
   } as never)
+  await mermaid.preload({ themes: ['neutral'] })
   return mermaid
-})())
+})().catch((error: unknown) => { started = undefined; throw error }))
 
 // ---- Reading a source
 
@@ -208,21 +211,20 @@ export type Read = { type: Type; own: string; model: Any; name: string; describe
 const five = 'we draw five kinds of diagram: flowchart, sequence, state, class and entity relationship'
 const first = /^(?:flowchart|graph|sequenceDiagram|stateDiagram(?:-v2)?|classDiagram|erDiagram)\b/i
 
+const late: Mistake = { mistake: '', late: true }
 /** Reads a source. It loads the file of its type. */
 export async function read(source: string): Promise<Read | Mistake> {
-  const settled = withoutSettings(source)
+  // First, because a code between %% and { hides a setting until it is gone.
+  const plain = withoutCodes(source)
+  if (plain === undefined) return { mistake: 'it has too many codes of characters' }
+  const settled = withoutSettings(plain)
   if ('mistake' in settled) return settled
-  const { found, title } = settled
-  // A code such as #8238; gives a character that turns a line round. `draw` cleans the source, but it does not know these codes.
-  const own = settled.own.replace(/[&#]#?(?:x([\da-f]{1,6})|(\d{1,7}));/gi, (all, hex?: string, ten?: string) => {
-    const code = hex ? parseInt(hex, 16) : Number(ten)
-    const letter = code > 0 && code < 0x110000 ? String.fromCodePoint(code) : ''
-    return letter && (/\s/.test(letter) || clean(letter)) ? all : ''
-  })
+  const { own, found, title } = settled
   if (/^\s*(?:```|~~~)/.test(own)) return { mistake: 'take away the marks ``` around the diagram', line: lineOf(own, own.search(/\S/)) }
   if (/^(?:\s|%%.*\n)*(?:(?:flowchart|graph)(?:[ \t]+\w\w)?|sequenceDiagram|stateDiagram(?:-v2)?|classDiagram|erDiagram)[\s;]*$/.test(own)) return { mistake: 'there is nothing to draw' }
-  const mermaid = await start()
+  let mermaid: Awaited<ReturnType<typeof start>>
   let type: Type | undefined
+  try { mermaid = await start() } catch { return late }
   try { type = typeOf[mermaid.detectType(own)] } catch { /* no type */ }
   if (!type) {
     const begin = own.replace(/^(?:\s*%%.*\n)*\s*/, '')
@@ -230,6 +232,9 @@ export async function read(source: string): Promise<Read | Mistake> {
     const right = name && ['flowchart', 'graph', 'sequenceDiagram', 'stateDiagram-v2', 'stateDiagram', 'classDiagram', 'erDiagram'].find((each) => each.toLowerCase() === name.toLowerCase())
     return { mistake: right && right !== name ? `the first word is ${right}, with exactly these letters` : five }
   }
+  // In the body of a class, Mermaid reads the rest of the source again for each {. A right source has one for each class and group.
+  if (type === 'class' && own.split('{').length > mostBraces) return { mistake: 'it has too many {' }
+  try { await load[type]() } catch { return late }
   try {
     const { parse, warnings } = await mermaid.prepare(own)
     if ((parse as Any).embeds?.length) return { mistake: 'a box holds another diagram. Write it as a diagram of its own' }
@@ -242,13 +247,16 @@ export async function read(source: string): Promise<Read | Mistake> {
   }
 }
 
-/** One drawing, as Mermaid writes it. */
-export async function draw(source: string, how: Form = {}): Promise<{ svg: string; warnings: string[] }> {
+/** One drawing, as Mermaid writes it, or nothing when it is over a limit. */
+export async function draw(source: string, how: Form = {}): Promise<{ svg: string; warnings: string[] } | undefined> {
   const mermaid = await start()
   form = how
   try {
     const { svg, warnings } = mermaid.renderSync(source, { config: { ...drawing, ...how.config }, ...(how.width && { availableWidth: how.width }) } as never) as Any
     return { svg, warnings: warningsOf(warnings) }
+  } catch (error) {
+    if ((error as Any).code === 'LIMIT') return
+    throw error
   } finally { form = {} }
 }
 

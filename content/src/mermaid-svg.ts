@@ -96,6 +96,12 @@ function pointsOf({ name, at }: Part): Point[] {
   return Array.from({ length: all.length >> 1 }, (_, i) => [all[i * 2]!, all[i * 2 + 1]!] as const)
 }
 
+/** Characters that a font draws many times wider than Mermaid's table says, in em. */
+const wide: Record<string, number> = { '\ufdfd': 10, '\ufdfa': 4, '\ufdfb': 2, '\u2e3a': 2, '\u2e3b': 3, '\ua9c5': 3, '\u0bf5': 3 }
+/** The width of words, from Mermaid's table. */
+export const widthOf: typeof tableMeasurer.width = (text, font, style) =>
+  (text.match(/[\ufdfa\ufdfb\ufdfd\u2e3a\u2e3b\ua9c5\u0bf5]/g) ?? []).reduce((sum, each) => sum + wide[each]! * font.size, tableMeasurer.width(text, font, style))
+
 /** The font that Mermaid measures with. The styles must draw with one of these, or words do not fit in their boxes. */
 const family = 'Arimo, Arial, "Liberation Sans", Helvetica, sans-serif'
 /** The lines of a `text`, and where each stands. */
@@ -111,7 +117,7 @@ function linesOf(text: Part): { words: string; rect: Rect }[] {
   walk(text, 0)
   const anchor = text.at.get('text-anchor')
   return lines.filter(({ runs }) => runs.length).map(({ x, y, runs }) => {
-    const wide = runs.reduce((sum, [words, style]) => sum + tableMeasurer.width(words, { family, size, weight: 400 }, style), 0)
+    const wide = runs.reduce((sum, [words, style]) => sum + widthOf(words, { family, size, weight: 400 }, style), 0)
     const left = anchor === 'middle' ? x - wide / 2 : anchor === 'end' ? x - wide : x
     return { words: runs.map(([words]) => words).join(''), rect: { x: left, y: y - size * 0.78, right: left + wide, bottom: y + size * 0.22 } }
   })

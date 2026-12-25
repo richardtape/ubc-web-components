@@ -4,7 +4,7 @@
 import type { Drawing, Mistake } from './draw.ts'
 import { draw, read, type Form, type Read, type Way } from './mermaid.ts'
 import { rewrite, type Marked, type Picture } from './mermaid-svg.ts'
-import { escape } from './safe.ts'
+import { escape, longest, mostParts, partsOf } from './safe.ts'
 import { boxesOf, madeNameOf, wordsOf } from './words.ts'
 
 /** The rules of the looks. The build and content.js take them from here. */
@@ -15,8 +15,10 @@ type Options = { block: boolean; brief: boolean; direction?: string; current?: s
 const ways: Record<string, Way> = { down: 'TB', up: 'BT', right: 'LR', left: 'RL' }
 /** The widths, in em, at which the styles can change to another drawing. */
 export const steps = [15, 20, 25, 30, 35, 40, 45, 50, 55, 60]
-/** `draw` allows 10,000 tags. The words need some of them too. */
-const mostParts = 9000
+/** What `draw` puts around the drawings and the words: its own tags, and the name and the description of the author. */
+const frame = { parts: 60, length: 40_000 }
+/** What `draw` allows for the drawings, when the words have this many tags and characters. */
+export const roomBeside = (words: string) => ({ parts: mostParts.diagram - frame.parts - partsOf(words), length: longest - frame.length - words.length })
 
 /** `notAllowed` refuses a drawing with a side of 1,250em. */
 const largest = 19_990
@@ -43,16 +45,18 @@ const wordsIn = (lines: string[]) => lines.flatMap((each) => each.replace(alone,
 /** All drawings of a source, the widest first. Each is at least a tenth narrower than the one before it. */
 async function drawings({ type, own, model }: Read, boxes: Marked[], way: Way | undefined): Promise<{ all: One[]; warnings: string[] }> {
   const notes: string[] = []
-  const one = async (name: One['name'], form: Form): Promise<One> => {
-    const { svg, warnings } = await draw(own, form)
-    notes.push(...warnings)
-    return { name, ...rewrite(svg, boxes) }
+  const one = async (name: One['name'], form: Form): Promise<One | undefined> => {
+    const made = await draw(own, form)
+    if (!made) return
+    notes.push(...made.warnings)
+    return { name, ...rewrite(made.svg, boxes) }
   }
   const written = await one('written', { way })
+  if (!written) return { all: [], warnings: notes }
   const all = [written]
   /** Takes a drawing when it is worth it, and when it cuts no word that the first one has as a whole. */
-  const take = (next: One) => {
-    const isGood = next.width <= all.at(-1)!.width * 0.9 && wordsIn(next.lines) === wordsIn(written.lines)
+  const take = (next: One | undefined) => {
+    const isGood = next && next.width <= all.at(-1)!.width * 0.9 && wordsIn(next.lines) === wordsIn(written.lines)
     if (isGood) all.push(next)
     return isGood
   }
@@ -72,12 +76,14 @@ const em = (units: number) => `${Math.round((units / 16) * 100) / 100}em`
 /** The first step that holds a drawing. A drawing that is wider than all of them has none. */
 const stepOf = ({ width }: Picture) => steps.find((each) => each * 16 >= width)
 
-/** The drawings as HTML, with the classes that show exactly one of them at each width. */
-export function write(given: readonly One[]): string {
+/** The drawings as HTML, with the classes that show exactly one of them at each width. When not all fit in the room, the one in the middle goes
+ * first, and never the narrowest: it is the one for a phone. When not even that one fits, it gives nothing. */
+export function write(given: readonly One[], room = roomBeside('')): string {
   let all = [...given]
   // A drawing needs a step of its own, or it never shows.
   all = all.filter((each, at) => at === 0 || at === all.length - 1 || (stepOf(each) && stepOf(each) !== stepOf(all[at - 1]!)))
-  while (all.length > 1 && all.reduce((sum, each) => sum + each.parts, 0) > mostParts) all.splice(all.length > 2 ? 1 : 0, 1)
+  const isOver = () => all.reduce((sum, each) => sum + each.parts, 0) > room.parts || all.reduce((sum, each) => sum + each.inside.length + 300, 0) > room.length
+  while (all.length && isOver()) all.splice(all.length > 2 ? 1 : 0, 1)
   const isTooWide = all.length > 1 && !stepOf(all[0]!)
   return all.map((each, at) => {
     const names = ['pic', each.name]
@@ -111,18 +117,14 @@ export default async function diagram(source: string, { direction = '', current 
   }
   for (const { id, kind } of type === 'state' ? model.states : []) if (kind === 'choice') asks.add(id)
   const marked = boxes.map(({ id, number, marks }): Marked => ({ id, name: names.get(id) ?? '', number, marks, isHere: id === here?.id, isQuestion: asks.has(id) }))
+  const told = wordsOf(type, model, { current: here?.id ?? '' })
+  if ('missing' in told) warnings.push(`has something that we cannot say in words: ${told.missing}. The reader gets the source in place of the list.`)
+  const words = 'html' in told ? told.html : `<p>${escape('We could not write this diagram as a list. Here is its source:')}</p><p><code class="ubc-dia-source">${escape(source)}</code></p>`
   const made = await drawings(found, marked, type === 'flowchart' ? way : undefined)
   const all = made.all.filter(({ width, height }) => Math.max(width, height) < largest)
-  if (!all.length) return { mistake: 'it is too large to draw' }
-  const first = all[0]!
-  if (first.silent.length) warnings.push(`has a shape that shows no words, so nobody sees "${first.silent[0]}" in the drawing. Write another shape.`)
-  const words = wordsOf(type, model, { current: here?.id ?? '' })
-  if ('missing' in words) warnings.push(`has something that we cannot say in words: ${words.missing}. The reader gets the source in place of the list.`)
-  return {
-    html: write(all),
-    words: 'html' in words ? words.html : `<p>${escape('We could not write this diagram as a list. Here is its source:')}</p><p><code class="ubc-dia-source">${escape(source)}</code></p>`,
-    madeName: madeNameOf(type, model),
-    name: found.name, describe: found.describe,
-    warnings: [...new Set([...warnings, ...made.warnings])],
-  }
+  const html = write(all, roomBeside(words))
+  if (!html) return { mistake: 'it is too large to draw' }
+  const silent = all[0]!.silent[0]
+  if (silent) warnings.push(`has a shape that shows no words, so nobody sees "${silent}" in the drawing. Write another shape.`)
+  return { html, words, madeName: madeNameOf(type, model), name: found.name, describe: found.describe, warnings: [...new Set([...warnings, ...made.warnings])] }
 }

@@ -1,8 +1,8 @@
-import { readdirSync } from 'node:fs'
+import { cpSync, readdirSync, readFileSync, renameSync, rmSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { tableMeasurer } from '@mermaid-js/core/text/runtime'
-import diagram, { steps, write } from '../src/diagram.ts'
+import diagram, { roomBeside, steps, write } from '../src/diagram.ts'
 import { placeMarks } from '../src/diagram-marks.ts'
 import type { Drawing, Mistake } from '../src/draw.ts'
 import { draw, read } from '../src/mermaid.ts'
@@ -85,7 +85,7 @@ test.describe('a drawing', () => {
     for (const { source } of Object.values(sources)) {
       const found = await read(source)
       if ('mistake' in found) throw new Error(found.mistake)
-      rewrite((await draw(found.own)).svg, [], (name) => unknown.push(name))
+      rewrite((await draw(found.own))!.svg, [], (name) => unknown.push(name))
     }
     expect(unknown).toEqual([])
     rewrite('<svg style="--_a:var(--mermaid-newColor,#fff)" viewBox="0 0 9 9"><rect fill="var(--_a)" stroke="red"/></svg>', [], (name) => unknown.push(name))
@@ -161,6 +161,24 @@ test.describe('what a source cannot change', () => {
   test('the lines in a message are those of the source', async () => {
     expect((await refuse('---\ntitle: a\n---\n%%{init: {}}%%\nflowchart TD\n  A --> B\n  C[no end')).line).toBe(7)
     expect((await refuse('%%{init: {\n"theme": "dark"\n}}%%\n%% words\nflowchart TD\n  A[(')).line).toBe(6)
+  })
+  test('settings do not come back when a code in them is taken out', async () => {
+    const wrong = '{"theme":"dark","themeVariables":{"mainBkg":"#f00"},"flowchart":{"nodeSpacing":900,"padding":900},"sequence":{"messageFontSize":3000,"showSequenceNumbers":false,"width":900},"state":{"nodeSpacing":900},"class":{"nodeSpacing":900},"er":{"diagramPadding":900}}'
+    const codes = ['#1;', '#8238;', '&#8238;', '&#8238', '&#x202e;', '#00008238;', '#82#8238;38;', '#13;', '\u202e']
+    for (const plain of ['flowchart LR\n a --> b', 'sequenceDiagram\n A->>B: hello', 'stateDiagram-v2\n a --> b', 'classDiagram\n A --> B', 'erDiagram\n A ||--|| B : has']) {
+      const { html, words } = await make(plain)
+      for (const code of codes) for (const given of [
+        `%%${code}{init: ${wrong}}%%\n${plain}`, `%${code}%{init: ${wrong}}%%\n${plain}`, `%%{${code}init: ${wrong}}%%\n${plain}`, `%%{init: ${wrong}}%${code}%\n${plain}`, `${plain}\n%%${code}{init: ${wrong}}%%`,
+        `-${code}--\nconfig: ${wrong}\n---\n${plain}`, `---\nconfig: ${wrong}\n--${code}-\n${plain}`, `${code}---\nconfig: ${wrong}\n---\n${plain}`,
+      ]) {
+        const made = await make(given)
+        expect(made.html, given).toBe(html)
+        expect(made.words, given).toBe(words)
+        expect(made.warnings!.join(), given).toMatch(/has settings/)
+        const { line } = await refuse(given.replace(plain, `${plain}\n ->>`))
+        expect(line, given).toBe(given.split('\n').indexOf(plain.split('\n')[1]!) + 2)
+      }
+    }
   })
   test('HTML in a label is words', async () => {
     const { html, words } = await make('flowchart LR\n A["<img src=x onerror=alert(1)>"] --> B["</text><script>x</script>"]')
@@ -280,6 +298,15 @@ test.describe('the drawings for each width', () => {
   test('one with too many parts leaves out some drawings', () => {
     expect(names(write([one('written', 90, 4000), one('turned', 40, 4000), one('narrow', 20, 4000)]))).toEqual(['written', 'narrow'])
     expect(names(write([one('written', 90, 7000), one('turned', 40, 7000), one('narrow', 20, 7000)]))).toEqual(['narrow'])
+    expect(write([one('written', 90, 11_000), one('narrow', 20, 11_000)])).toBe('')
+    // The words come first. The drawings have what is left.
+    const words = '<li>a</li>'.repeat(2500)
+    expect(names(write([one('written', 90, 3000), one('turned', 40, 3000), one('narrow', 20, 3000)], roomBeside(words)))).toEqual(['written', 'narrow'])
+    expect(names(write([one('written', 90, 3000), one('turned', 40, 3000), one('narrow', 20, 3000)], roomBeside(words + words)))).toEqual(['narrow'])
+    expect(write([one('narrow', 20, 3000)], roomBeside(words + words + words))).toBe('')
+    // The characters count too.
+    const long = { ...one('written', 90), inside: 'x'.repeat(500_000) }
+    expect(names(write([long, { ...long, name: 'narrow', width: 160 }]))).toEqual(['narrow'])
   })
   test('a wide flowchart gets three, and twenty boxes fit on a phone', async () => {
     const { html } = await make(sources.groups!.source)
@@ -320,6 +347,15 @@ test.describe('limits', () => {
   })
   test('a drawing that is too large says so', async () => {
     expect((await refuse(`flowchart TD\n a["${'w'.repeat(9000)}"]`)).mistake).toBe('it is too large to draw')
+  })
+  test('thousands of { in a class are refused before Mermaid reads them', async () => {
+    for (const each of ['@{', 'a{', '{', '%%{ ']) {
+      const begin = performance.now()
+      expect((await refuse(`classDiagram\nclass A{\n${each.repeat(9900 / each.length)}`)).mistake, each).toMatch(/it has too many \{|has no }%% at its end/)
+      expect(performance.now() - begin, each).toBeLessThan(100)
+    }
+    // As many as a right source can have. With arrows, because 199 classes in one row are too wide.
+    expect((await make(`classDiagram\n${count(199, (i) => `class C${i} {\n}`)}\n${count(198, (i) => `C${i >> 3} --> C${i + 1}`)}`)).words).toContain('C198')
   })
   test('no drawing takes over 250 ms', async () => {
     const random = (i: number, n: number) => (i * 7919 + ((i * i) % 104729)) % n
@@ -442,6 +478,40 @@ test('the package draws it, with a name and a list', async ({ browserName }) => 
   expect(await whole('diagram', 'gantt\n  title x')).toMatchObject({ ok: false, message: 'We draw five kinds of diagram: flowchart, sequence, state, class and entity relationship.' })
 })
 
+test('a part of Mermaid that does not load is late, and the next try works', async ({ browserName }) => {
+  test.skip(browserName !== 'chromium', 'no page')
+  const from = new URL('./real/dist/', import.meta.url)
+  // In this package, because Node reads it as a module here.
+  const to = new URL('./real/late/dist/', import.meta.url)
+  rmSync(to, { recursive: true, force: true })
+  cpSync(from, to, { recursive: true })
+  const { draw: whole } = await import(new URL('./index.js', to).href) as typeof import('../src/index.ts')
+  const main = readFileSync(new URL(`./content/${built()}`, to), 'utf8')
+  // The types and the theme. The other parts come with the first file.
+  const parts = [...new Set([...main.matchAll(/import\("\.\/(diagram-part-\w+\.js)"\)/g)].map(([, each]) => each!))]
+  expect(parts.length).toBeGreaterThan(5)
+  const move = (a: string, b: string) => { for (const each of parts) renameSync(new URL(`./content/${each}${a}`, to), new URL(`./content/${each}${b}`, to)) }
+  move('', '.gone')
+  for (const each of ['flowchart LR\n a --> b', 'sequenceDiagram\n A->>B: hi']) for (let i = 0; i < 2; i++)
+    expect(await whole('diagram', each)).toMatchObject({ ok: false, isLate: true, message: 'The part that draws it did not load.' })
+  move('.gone', '')
+  for (const each of ['flowchart LR\n a --> b', 'sequenceDiagram\n A->>B: hi']) expect(await whole('diagram', each)).toMatchObject({ ok: true })
+  rmSync(to, { recursive: true, force: true })
+})
+
+test('a source that is right and too large says that', async ({ browserName }) => {
+  test.skip(browserName !== 'chromium', 'no page')
+  const { draw: whole } = await import(new URL('./real/dist/index.js', import.meta.url).href) as typeof import('../src/index.ts')
+  const back = `flowchart TD\n${count(111, (i) => `a${i} --> a${i + 1}\na${i + 1} -.-> a0`)}`
+  const tree = `flowchart LR\n${count(135, (i) => `a${i >> 1} -.-> a${i + 1}`)}`
+  const words = `flowchart LR\n a["${'word '.repeat(600)}"]\n${count(199, (i) => `b${i}-->a`)}\n${count(91, (i) => `b${i}-->a`)}`
+  for (const [name, source] of Object.entries({ back, tree, words })) {
+    const { ok, message, warnings } = await whole('diagram', source, { name })
+    if (!ok) expect(message, `${name}: ${warnings}`).toBe('It is too large to draw.')
+  }
+  expect((await whole('diagram', tree, { name: 'n' })).ok).toBe(true)
+})
+
 // ---- Where the marks stand
 
 type Places = { words: { says: string; rect: Rect }[]; marks: { kind: string; box: number; rect: Rect }[]; view: Rect }
@@ -560,6 +630,17 @@ test.describe('in a browser', () => {
     await inPage(page, [[sources.feedback!.source, '']])
     expect(parts()).toBeGreaterThan(flowchart)
     expect(asked.filter((each) => /mermaid-js/.test(each))).toEqual([])
+  })
+  test('after a part of a type did not load, a later try works', async ({ page }) => {
+    let isBroken = true
+    const { errors } = await open(page, '<ubc-diagram name="n">flowchart LR\n a --&gt; b</ubc-diagram>', { real: true, block: { test: (each: string) => isBroken && each.includes('/diagram-part-') } as RegExp })
+    const element = page.locator('ubc-diagram')
+    await expect(page.locator('.ubc-problem')).toContainText('The part that draws it did not load.')
+    isBroken = false
+    await element.evaluate((each: HTMLElement & { source: string }) => { each.source = 'flowchart LR\n a --> c' })
+    await expect(element.locator('.ubc-dia-pic').first()).toBeAttached()
+    await expect(page.locator('.ubc-problem')).toHaveCount(0)
+    expect(errors).toEqual([])
   })
   for (const [name, css] of [['as it is', ''], ['with the text spacing of WCAG 1.4.12', spacing]] as const) test(`no words stand outside their box, ${name}`, async ({ page }) => {
     await open(page, '<div id="here"></div>', { real: true, core: false })

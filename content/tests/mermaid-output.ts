@@ -17,7 +17,7 @@ export async function outputOf(file: string): Promise<string> {
   const { source } = sources[names[file]!]!
   const found = await read(source)
   if ('mistake' in found) throw new Error(found.mistake)
-  const { svg } = await draw(found.own)
+  const { svg } = (await draw(found.own))!
   return `What Mermaid 13.0.0 gives. tests/mermaid-output.ts says why this file is here, and how to approve a change.
 
 ${source}

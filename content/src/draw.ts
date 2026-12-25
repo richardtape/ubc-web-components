@@ -25,7 +25,9 @@ export type Drawing = {
 }
 /** A source that is wrong. `mistake` is a sentence in our words, as plain text, with no full stop. An empty one says "It has a mistake."
  * `number` is the text of a \tag, so that a link to wrong maths works too. */
-export type Mistake = { mistake: string; line?: number; number?: string }
+export type Mistake = { mistake: string; line?: number; number?: string
+  /** A file of the library did not load. The source can be right, so the reader sees that, and the next try loads the file again. */
+  late?: boolean }
 /** What a renderer gets beside the source. `direction` and `current` are for diagrams, and '' when nobody wrote them. */
 export type RendererOptions = { block: boolean; brief: boolean; direction: Direction | ''; current: string }
 /** `src/<kind>.ts` has one as its default export. The source is clean, not empty, and inside the limit of its kind. It can throw: then the reader sees "It has a mistake." */
@@ -70,6 +72,8 @@ export type Draw = (kind: Kind, source: string, options?: Options) => Promise<Re
 
 const notLoaded = 'the part that draws it did not load'
 const nothing = 'there is nothing to draw'
+/** The faults of `inspect` that a right source can have. */
+const sizes = new Set(['very long HTML', 'a drawing that is slow to draw', 'a drawing that is too tall'])
 /** How long a renderer can wait for its own files, in ms. A drawing that has begun cannot be stopped. */
 const longestWait = 10_000
 
@@ -181,8 +185,8 @@ export function makeDraw(load: (kind: Kind) => Promise<Renderer>): Draw {
       let timer: unknown
       const late = new Promise<undefined>((done) => { timer = setTimeout(done, longestWait) })
       const made = await Promise.race([begun, late]).finally(() => clearTimeout(timer as number))
-      if (made === undefined) return { ...failed(notLoaded), isLate: true }
       const drawing = ownOf<Partial<Drawing & Mistake>>(made)
+      if (made === undefined || drawing.late) return { ...failed(notLoaded), isLate: true }
       take(drawing.number)
       if (drawing.mistake !== undefined) return failed(clean(drawing.mistake, longestName).replace(/\.$/, ''), drawing.line)
       if (typeof drawing.html !== 'string') return failed('')
@@ -192,7 +196,7 @@ export function makeDraw(load: (kind: Kind) => Promise<Renderer>): Draw {
       const { faults, isEmpty } = inspect(drawing.html, kind, true)
       if (kind !== 'formula') faults.push(...inspect(drawing.words ?? '', kind, true).faults)
       faults.push(...notAllowed(html, kind))
-      if (faults.length) return { ...failed(''), warnings: [...notes, clean(`has a drawing that is not safe to show: ${[...new Set(faults)].join('; ')}.`, longestWords)] }
+      if (faults.length) return { ...failed(faults.every((each) => sizes.has(each)) ? 'it is too large to draw' : ''), warnings: [...notes, clean(`has a drawing that is not safe to show: ${[...new Set(faults)].join('; ')}.`, longestWords)] }
       if (isEmpty) return failed(nothing)
       return { html, ok: true, warnings: [...notes, ...warnings].map((each) => clean(each, longestWords)), ...(number && { number }) }
     } catch {
