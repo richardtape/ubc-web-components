@@ -315,8 +315,8 @@ function checkBreaks(text: string, plain: string) {
       if (isSimple && piece.length + letter.length < most - 17) stop('word', `a place to break after only ${piece.length} letters: ${show(piece)}`)
       // A flag, an emoji of several parts and a Korean syllable are one sign for a person. Only a sign that is longer than any real one breaks.
       const sign = [...signs.segment(piece.slice(-200) + next.slice(0, 200))].find(({ index, segment }) => index < Math.min(200, piece.length) && index + segment.length > Math.min(200, piece.length))
-      // A row of one writing that is long already must end where a colour of skin with no emoji joins it.
-      if (/^\p{EMod}/u.test(next) && mostOf(piece) > most && piece.length > limits.row - 11) continue
+      // A row of one writing that is long already must end where a colour of skin with no emoji, or a hidden sign, joins it.
+      if (/^[\p{EMod}\p{Cf}\p{Default_Ignorable_Code_Point}]/u.test(next) && mostOf(piece) > most && piece.length > limits.row - 11) continue
       if (sign && (sign.segment.length <= 5 || (isSimple && piece.length < limits.row - 10))) stop('sign', `a place to break stands inside of a sign: ${show(piece.slice(-12))} and ${show(next.slice(0, 12))}`)
     }
   }
