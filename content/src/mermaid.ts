@@ -33,7 +33,7 @@ const leftOut = {
   head: 'has settings between two lines of ---. We read only a title there.',
   classDef: 'has classDef. We ignore its colours, so that people can read each box in light and dark. Write :::important, :::warning or :::quiet after a box.',
   style: 'has style. We ignore its colours, so that people can read each box in light and dark. Write :::important, :::warning or :::quiet after a box.',
-  sign: 'has words for a choice, a fork or a join. We draw it as a box with those words, and the list says what it is.',
+  sign: 'has words for a choice, a fork or a join. We draw it as a box with those words, and the list says what it is. If you wrote no words, write its line before the arrows.',
   nobody: 'has style for a name that no box has. We draw no box for it.',
   linkStyle: 'has linkStyle. We ignore the colours and curves of arrows.',
   class: 'has a class that we do not know. The marks are :::important, :::warning and :::quiet.',
@@ -210,6 +210,8 @@ function withoutSettings(source: string): { own: string; found: LeftOut[]; title
   // What stands behind a blank can be a setting too, or an empty comment. Mermaid reads a line with only %% as a box or as a mistake.
   for (let tries = 0; tries < 20; tries++) {
     own = own.replace(/^[^\S\n]*%%[^\S\n]*$/gm, (all) => ' '.repeat(all.length))
+    // Also behind a semicolon, but not in the words between two quotation marks.
+    own = own.replace(/;[^\S\n]*%%[^\S\n]*$/gm, (all, at: number) => (own.slice(own.lastIndexOf('\n', at) + 1, at).split('"').length % 2 ? ';'.padEnd(all.length) : all))
     const { frontMatter, directives, diagnostics } = preprocess(own)
     const open = diagnostics.find((each) => /^UNCLOSED_/.test(each.code))
     if (open) return { mistake: open.code === 'UNCLOSED_DIRECTIVE' ? 'a setting that starts with %%{ has no }%% at its end' : 'the lines after --- have no second ---', line: lineOf(own, open.code === 'UNCLOSED_DIRECTIVE' ? open.range.start : own.indexOf('---')) }

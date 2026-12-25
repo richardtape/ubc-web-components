@@ -552,7 +552,7 @@ export class UbcFormula extends UbcDrawing {
  * @attr {string} name - What a person calls it. Every molecule needs one.
  * @attr {string} describe - What the drawing means, in words. A screen reader always says it, also when `caption` leaves it out. So do not write the answer of a question in it.
  * @attr {boolean} brief - It has no list to open: for a label, a button or a projector.
- * @attr {string} look - Write `figure`, `board` or `beside`. With no look, it has the one of `data-molecules` around it, or `figure`. When only `data-molecules` changes, the list in words opens or closes at the next change of the molecule.
+ * @attr {string} look - Write `figure`, `board` or `beside`. With no look, it has the one of `data-molecules` around it, or `figure`. When only `data-molecules` changes, the list in words opens or closes at once.
  * @attr {string} mark - The atoms with a band around them, such as `2-4 7`. The numbers are those of the list in words.
  * @attr {boolean} hydrogens - It draws every hydrogen.
  * @attr {boolean} stereo - It writes (R), (S), (E) and (Z), on the drawing and in the words. They can be the answer to a question.

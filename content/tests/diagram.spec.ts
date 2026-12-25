@@ -196,6 +196,10 @@ test.describe('what a source cannot change', () => {
       }
     }
     expect((await refuse('%%\nflowchart TD\n%%\n A --> B\n C[no end')).line).toBe(5)
+    // Behind a semicolon it is a comment too, but not in words.
+    const [semi, same] = [await make('flowchart TD\n A --> B;%%\n B --> C; %% \n'), await make('flowchart TD\n A --> B;\n B --> C;\n')]
+    expect(semi.html).toBe(same.html)
+    expect((await make('flowchart TD\n A["one;%%\ntwo"] --> B')).words).toContain('%%')
   })
   test('the lines in a message are those of the source', async () => {
     expect((await refuse('---\ntitle: a\n---\n%%{init: {}}%%\nflowchart TD\n  A --> B\n  C[no end')).line).toBe(7)
