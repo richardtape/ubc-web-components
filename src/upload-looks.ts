@@ -50,9 +50,11 @@ const everyStyles = `
     ::-moz-progress-bar { background: var(--ubc-color-action) }
     /* A person holds files over it. */
     .over { outline: 3px dashed var(--ubc-color-action); outline-offset: 4px }
+    /* The colours of the system for words are always clear. "Highlight" on its page is not. */
     @media (forced-colors: active) {
-      ::-webkit-progress-value { background: Highlight }
-      ::-moz-progress-bar { background: Highlight }
+      progress { background: Canvas }
+      ::-webkit-progress-value { background: CanvasText }
+      ::-moz-progress-bar { background: CanvasText }
     }
 `
 
@@ -140,7 +142,8 @@ const sheetStyles = `
     /* The browser takes the backgrounds away, so the sheet has a real edge. */
     @media (forced-colors: active) {
       .sheets .paper { border: 2px solid; clip-path: none }
-      .paper i { background: Highlight }
+      .paper i { background: CanvasText }
+      .paper b { background: Canvas }
     }
 `
 
@@ -149,7 +152,7 @@ const lineStyles = `
     .line [part="drop"] { display: flex; flex-wrap: wrap; align-items: center; margin-block-start: 0.5rem; border: 2px solid var(--ubc-color-control); border-radius: var(--ubc-radius) }
     .line [part="drop"] > * { flex: 0 0 100%; min-inline-size: 0 }
     .line [part="summary"] { flex: 1 1 14rem; margin: 0; padding: 0.5rem 0.875rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere }
-    [part="summary"] span span { unicode-bidi: isolate }
+    [part="summary"] span span { unicode-bidi: plaintext }
     .done { color: var(--ubc-color-good); font-weight: 650 }
     .line [part="choose"] { flex: none; margin: 0.5rem }
     .line .error { margin: 0; padding: 0 0.875rem 0.75rem }

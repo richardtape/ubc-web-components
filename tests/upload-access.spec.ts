@@ -117,13 +117,20 @@ const space = (page: Page) => page.evaluate(() => {
   add(document)
 })
 
-/** The part with the focus: its words, and what is wrong with how it shows. No words when the page itself has it. */
-const focused = (page: Page) => page.evaluate(() => {
+const isIn = (page: Page, name: string) => page.context().browser()!.browserType().name() === name
+/** In Safari, Tab goes to buttons only with a setting of the Mac. With the Option key it always does. */
+const tab = (page: Page) => isIn(page, 'webkit') ? 'Alt+Tab' : 'Tab'
+
+/**
+ * The part with the focus: its words, and what is wrong with how it shows. No words when the page itself has it.
+ * `isWhole`: all of it is in the window. Else a part of it is enough, as in 2.4.11.
+ */
+const focused = (page: Page, isWhole: boolean) => page.evaluate((isWhole) => {
   let at = document.activeElement
   while (at?.shadowRoot?.activeElement) at = at.shadowRoot.activeElement
   if (!at || at === document.body || at === document.documentElement) return { words: '', wrong: '' }
   const { left, right, top, bottom } = at.getBoundingClientRect()
-  const [x, y] = [(left + right) / 2, (top + bottom) / 2]
+  const [x, y] = [(left + right) / 2, (Math.max(top, 0) + Math.min(bottom, innerHeight)) / 2]
   let over: Element | null = document.elementFromPoint(x, y)
   while (over?.shadowRoot) {
     const inside: Element | null = over.shadowRoot.elementFromPoint(x, y)
@@ -133,13 +140,15 @@ const focused = (page: Page) => page.evaluate(() => {
   const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(at)
   // In our element the ring is in sight too. A button of the page has the place that the browser gives it, in whole pixels.
   const ring = at.getRootNode() instanceof ShadowRoot ? parseFloat(outlineWidth) + parseFloat(outlineOffset) : -1
-  const wrong = top < ring || left < ring || bottom > innerHeight - ring || right > innerWidth - ring ? `outside the window: ${top} to ${bottom}`
+  const isOut = isWhole ? top < ring || bottom > innerHeight - ring : bottom < 12 || top > innerHeight - 12
+  const wrong = isOut || left < ring || right > innerWidth - ring ? `outside the window: ${top} to ${bottom}`
     : !at.contains(over) ? `behind ${over?.outerHTML.slice(0, 80)}` : outlineStyle === 'none' || parseFloat(outlineWidth) < 2 ? 'no ring' : ''
   return { words: at.textContent!.replace(/\s+/g, ' ').trim(), wrong }
-})
-const inSight = async (page: Page) => {
+}, isWhole)
+/** Firefox does not scroll to a part when some of it is in the window. So all of it is only asked there after the element itself moved something. */
+const inSight = async (page: Page, isWhole = !isIn(page, 'firefox')) => {
   await settle(page)
-  const { words, wrong } = await focused(page)
+  const { words, wrong } = await focused(page, isWhole)
   expect(wrong, words).toBe('')
   return words
 }
@@ -147,7 +156,7 @@ const inSight = async (page: Page) => {
 const tabTo = async (page: Page, words: string) => {
   const stops: string[] = []
   for (let at = 0; at < 40; at++) {
-    await page.keyboard.press('Tab')
+    await page.keyboard.press(tab(page))
     const now = await inSight(page)
     if (now === words) return
     stops.push(now)
@@ -246,7 +255,7 @@ for (const layout of layouts)
       await page.keyboard.press('Enter')
       await (await chooser).setFiles([file('photo.jpg'), file('second.jpg'), file('notes.txt')])
       await expect(page.locator('ubc-upload [part="file"]')).toHaveCount(4)
-      await inSight(page)
+      await inSight(page, true)
 
       if (layout === 'line') {
         await tabTo(page, '4 files')
@@ -357,8 +366,8 @@ for (const layout of layouts)
       const [fill, rest] = await fillOf(page, layout)
       expect(contrast(fill!, rest!), `${fill} on ${rest}`).toBeGreaterThanOrEqual(3)
       await page.locator('ubc-upload [part="choose"]').last().focus()
-      await page.keyboard.press('Shift+Tab')
-      await page.keyboard.press('Tab') // the ring is for a person with a keyboard
+      await page.keyboard.press(`Shift+${tab(page)}`)
+      await page.keyboard.press(tab(page)) // the ring is for a person with a keyboard
       await expect(page.locator('ubc-upload [part="choose"]').last()).toBeFocused()
       expect(await page.locator('ubc-upload [part="choose"]').last().evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid')
     })
@@ -372,6 +381,13 @@ for (const layout of layouts)
           const { transitionDuration, animationName, scrollBehavior } = getComputedStyle(part, pseudo)
           return /[1-9]/.test(transitionDuration) || !/^(none)?$/.test(animationName) || scrollBehavior === 'smooth'
         }).map((pseudo) => `${part.className}${pseudo ?? ''}`)))).toEqual([])
+      // A script cannot read the style of what fills a bar, so this reads the rules.
+      expect(await page.locator('ubc-upload').evaluate((el) => {
+        const read = (rules: CSSRuleList): string[] => [...rules].flatMap((rule) => [...'style' in rule && /(transition|animation)[\w-]*:/.test((rule as CSSStyleRule).style.cssText) ? [rule.cssText] : [], ...'cssRules' in rule ? read(rule.cssRules as CSSRuleList) : []])
+        const root = el.shadowRoot!
+        const sheets = [...root.adoptedStyleSheets, ...root.styleSheets]
+        return sheets.length ? sheets.flatMap((sheet) => read(sheet.cssRules)) : ['no sheet was read']
+      })).toEqual([])
       // A bar with no value moves for ever.
       expect(await page.locator('ubc-upload progress').evaluateAll((all) => all.filter((bar) => (bar as HTMLProgressElement).position < 0).length)).toBe(0)
       expect(await page.locator('ubc-upload').evaluate((el) => el.shadowRoot!.getAnimations().length)).toBe(0)
@@ -403,10 +419,16 @@ for (const layout of layouts)
     })
 
     test('a page in Arabic, right to left: our words are English, and the names keep their direction', async ({ page, lab }) => {
-      const names: Names = { photo: 'Ice (3)', second: 'بحر (3).jpg', wrong: 'Lab (3).txt', stored: ['ثلج 3.pdf', 'Lab [3]'] }
+      // A sign at the end goes to the wrong side when a name has the direction of the page.
+      const names: Names = { photo: 'Ice 3!', second: 'بحر 3!', wrong: 'Lab (3).txt', stored: ['ثلج 3.pdf', 'Lab 3!'] }
       const shown = [names.photo!, names.second!, names.wrong!, ...names.stored!]
-      for (const state of states) {
-        await show(page, lab, layout, state, names, 'lang="ar" dir="rtl"')
+      // At the end, a page from left to right that sends a file with an Arabic name.
+      for (const [state, isArabic] of [...states.map((state) => [state, true] as const), ['sending', false] as const]) {
+        if (isArabic) await show(page, lab, layout, state, names, 'lang="ar" dir="rtl"')
+        else {
+          await page.goto('about:blank')
+          await show(page, lab, layout, state, { ...names, photo: names.second!, second: names.photo! }, 'lang="ku"')
+        }
         for (const isOpen of layout === 'line' && state !== 'empty' ? [false, true] : [false]) {
           if (isOpen) await openList(page)
           const found = await page.locator('ubc-upload').evaluate((el, shown) => {
@@ -427,7 +449,7 @@ for (const layout of layouts)
               if (!/\p{L}/u.test(text) || parent.closest('style, .paper') || /^(, )?[\d.]+ (MB|KB)$/.test(text)) continue
               const isName = shown.includes(text)
               const isOurs = !isName && !text.startsWith('Photos of') && !text.startsWith('Your report')
-              const lang = parent.closest('[lang]')?.getAttribute('lang') ?? 'ar'
+              const lang = parent.closest('[lang]')?.getAttribute('lang') ?? 'the page'
               if (isOurs !== (lang === 'en')) wrong.push(`${text} has lang="${lang}"`)
               if (!isName || parent.closest('.voice') || !parent.checkVisibility()) continue
               count++
@@ -437,7 +459,7 @@ for (const layout of layouts)
             }
             return { wrong, count }
           }, shown)
-          expect.soft(found.wrong, `${state}, ${isOpen}`).toEqual([])
+          expect.soft(found.wrong, `${state}, ${isArabic}, ${isOpen}`).toEqual([])
           if (state !== 'empty') expect(found.count, state).toBeGreaterThan(0)
           for (const width of [1280, 320]) {
             await page.setViewportSize({ width, height: 800 })
