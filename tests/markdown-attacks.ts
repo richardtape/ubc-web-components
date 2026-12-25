@@ -1365,6 +1365,17 @@ export function attackTests(load: (page: Page) => Promise<void>) {
         expect(intake.add('', `${text}${'x'.repeat(most - text.length)} `).slice(text.length - end.length).replace(/x+$/, ''), end).toBe(left)
       }
     })
+
+    test('3: a quotation or a title that is only "…" after cleaning is none', () => {
+      const hidden = ['\u00ad', ' ', '\u200b', '\u0301']
+      for (const letter of hidden) for (const before of ['', '"', '“', '\'', '…']) {
+        const words = `${before}${letter.repeat(2100)}real words`
+        const html = notes('[^a1]', { sources: one([{ quote: words, page: words, checked: true }], { title: words, by: words }) })
+        expect(html, JSON.stringify(before + letter)).not.toMatch(/<blockquote|This quotation|>By<|>Page</)
+        expect(html, JSON.stringify(before + letter)).toMatch(/<bdi[^>]*>a1<\/bdi>/)
+      }
+      expect(notes('[^a1]', { sources: one([{ quote: '… and so on', checked: true }]) })).toContain(says)
+    })
   })
 
   test.describe('review 2', () => {
