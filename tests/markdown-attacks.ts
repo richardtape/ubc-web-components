@@ -429,8 +429,8 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       expect(breaks('\`' + 'عر'.repeat(500) + '\`')).toBeGreaterThan(3)
       expect(breaks('```\n' + 'عر'.repeat(500) + '\n```')).toBeGreaterThan(3)
       expect(breaks('a中'.repeat(500))).toBeGreaterThan(3)
-      expect(breaks('ACGT'.repeat(250))).toBe(0)
-      expect(breaks('ACGT'.repeat(500))).toBe(1)
+      expect(breaks('ACGT'.repeat(10))).toBe(0)
+      expect(breaks('ACGT'.repeat(500))).toBeGreaterThan(30)
       expect(breaks('ab\t'.repeat(500))).toBe(0)
       // Maths and drawings hold one text. With such a word in them, nothing can be drawn, so they are code.
       for (const text of [`$${'عر'.repeat(200)}$`, `$$${'عر'.repeat(200)}$$`, `\`\`\`math\n${'عر'.repeat(200)}\n\`\`\``, `\`\`\`mermaid x\n${'عر'.repeat(200)}\n\`\`\``]) {
@@ -439,11 +439,11 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       }
       expect(breaks('word '.repeat(500))).toBe(0)
       expect(breaks('ภาษาไทย'.repeat(25))).toBe(0)
-      expect(breaks('漢字'.repeat(500))).toBe(0)
+      expect(breaks('漢字'.repeat(480))).toBe(0)
       expect(read('`' + '---[^a1]'.repeat(40))).not.toMatch(/<wbr>\[?\d+\]?<\/a>/) // a mark is only its number
       expect(words(read('க்ஷ'.repeat(500)))).toBe('க்ஷ'.repeat(500))
       expect(read('க்ஷ'.repeat(500))).not.toMatch(/<wbr>\p{M}/u)
-      expect(read('\u{1f469}\u200d'.repeat(20))).not.toContain('<wbr>')
+      expect(read('\u{1f469}\u200d'.repeat(12))).not.toContain('<wbr>')
     })
 
     test('9: a row of Thai vowels is not wider than the page, and Thai words are whole', async ({ page }) => {
@@ -921,22 +921,89 @@ export function attackTests(load: (page: Page) => Promise<void>) {
     const units = ['x', '7', 's', '^', 'ACGT', '"', "'", '“', '«', '(', '[', '「', ')', '}', '!', '?', ',', ':', '/', '-', '‐', '|', '$', '+', '\\\\', '%', '°', '1.', '-1', '=', '_', '#', '&', 'é', 'ع', 'א', 'x\u00a0', '漢', 'ゃ', 'ー', 'ก', 'ម', '가', '\u1100', '👩', '🇨', '…', '—', '①', 'x\u0301', '"(', '")', '"x', '"1', '"漢', '"é', '"\u00a0', '/-', '(「', '漢「', '…"']
     const longest = (html: string) => Math.max(...html.replace(/<wbr>|<br>/g, ' ').replace(/<[^>]*>/g, '').replace(/&(?:\w+|#\d+);/g, 'x').split(/[ \n]/).map((each) => each.length))
 
-    test('no text has more than about 1,000 characters with no place to break, whatever they are', () => {
-      const size = 20_000
-      for (const unit of units) {
+    test('no row is longer than 64 characters with no place to break, whatever its signs', () => {
+      const size = 5000
+      const ofOne = /^(?:[\p{Script=Thai}\p{Script=Khmer}]+|[\p{Script_Extensions=Han}\p{Script_Extensions=Hiragana}\p{Script_Extensions=Katakana}]+)$/u
+      const more = [':ก', '(ម', 'xก', "\u0301'", '\u0301ម', 'ع🇨', '🏽', '\u0301🏽', '\u1100', '👩\u200d', 'é\u200d', 'x\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u200d\u200d\u200d', '漢'.repeat(30) + ':', 'ภาษา:', '，x', '\u2060x']
+      for (const unit of [...units, ...more]) {
+        const most = ofOne.test(unit) ? 1000 : 64
         const word = unit.repeat(size / unit.length)
-        for (const text of [word, `\`x${word}\``, `\`\`\`\nx${word}\n\`\`\``, `**${word}**`, `[x${word}](/notes)`, `| ${word} |\n|---|`, `xé${word}`, `${'x'.repeat(999)}${word}`])
-          expect(longest(read(text)), JSON.stringify(text.slice(0, 12))).toBeLessThanOrEqual(1050)
-        expect(longest(notes('[^a1]', { sources: [{ id: 'a1', title: word, places: [{ quote: word }] }] })), unit).toBeLessThanOrEqual(1050)
+        for (const text of [word, `\`x${word}\``, `\`\`\`\nx${word}\n\`\`\``, `**${word}**`, `[x${word}](/notes)`, `| ${word} |\n|---|`, `xé${word}`, `${'x'.repeat(63)}${word}`, `a **${'x'.repeat(50)}**${word}`])
+          expect(longest(read(text)), JSON.stringify(text.slice(0, 12))).toBeLessThanOrEqual(most)
+        expect(longest(notes('[^a1]', { sources: [{ id: 'a1', title: word, by: word, places: [{ quote: word }] }] }).replace(/[“”]/g, ' ')), unit).toBeLessThanOrEqual(most)
       }
-      // Marks and maths beside a word are a part of it.
-      for (const text of [`$x${'"'.repeat(890)}$`.repeat(20), `${'"'.repeat(990)}[^a1]`.repeat(20), `**${'"'.repeat(700)}**`.repeat(20)]) expect(longest(read(text)), text.slice(0, 5)).toBeLessThanOrEqual(1050)
-      expect(longest(read(`\`\`\`\nx${'\u00a0'.repeat(size)}\n\`\`\``))).toBeLessThanOrEqual(1050)
-      // A word that a person writes is whole, and so are a long address, a formula and a molecule.
-      const address = `https://ubc.ca/${'a-b/'.repeat(200)}x`
-      for (const text of [address, 'ACGT'.repeat(250), `$${'\\frac{a}{b}+'.repeat(60)}$`, `\`\`\`smiles\n${'CC(=O)O'.repeat(130)}\n\`\`\``]) expect(read(text), text.slice(0, 9)).not.toContain('<wbr>')
-      expect(read(`\`\`\`smiles\n${'CC(=O)O'.repeat(130)}\n\`\`\``)).toContain('<ubc-molecule>')
+      // Marks and maths beside a word are a part of its row. A formula has at most 1,000 plain characters, and room for a comma.
+      for (const text of [`$x${'"'.repeat(890)}$`.repeat(20), `$x${'"'.repeat(890)}$,`.repeat(20)]) expect(longest(read(text)), text.slice(-3)).toBeLessThanOrEqual(891 + 40)
+      for (const text of [`${'"'.repeat(30)}[^a1]`.repeat(90), `**${'"'.repeat(39)}**`.repeat(90)]) expect(longest(read(text)), text.slice(-6)).toBeLessThanOrEqual(64)
+      expect(longest(read(`\`\`\`\nx${'\u00a0'.repeat(size)}\n\`\`\``))).toBeLessThanOrEqual(64)
+    })
+
+    test('a break adds no character, and stands at a good place of an address, a formula stays whole', () => {
+      const text = (html: string) => html.replace(/<[^>]*>/g, '').replaceAll('&quot;', '"').replaceAll('&amp;', '&')
+      const address = `https://ubc.ca/notes/${'week-3/ice_and_light/'.repeat(12)}index.html`
+      expect(text(read(address))).toBe(address)
+      expect(read(address)).toContain(`<a href="${address}"`)
+      for (const part of read(address).split('<wbr>').slice(1)) expect(text(part)).toMatch(/^(?:week|ice|and|light|index|3)/)
+      for (const words of ['x'.repeat(3000), 'ACGT'.repeat(500), 'YWJj/+9='.repeat(200)]) for (const [before, after] of [['', ''], ['`', '`'], ['```\n', '\n```']]) expect(text(read(before + words + after))).toBe(words)
+      // Ordinary long words have none.
+      for (const words of ['Donaudampfschifffahrtsgesellschaft', 'ice_and_light_reflection_ratio', 'someVeryLongNameOfAVariable.length', 'week-3/ice-and-light.html']) expect(read(words)).toBe(`<p dir="ltr">${words}</p>`)
+      for (const whole of [`$${'\\frac{a}{b}+'.repeat(60)}$`, `\`\`\`smiles\n${'CC(=O)O'.repeat(130)}\n\`\`\``]) {
+        expect(read(whole)).toMatch(/<ubc-(formula|molecule)>/)
+        expect(read(whole)).not.toContain('<wbr>')
+      }
       expect(read(`$$x${'"'.repeat(1100)}$$`)).toContain('<pre><code>')
+    })
+
+    test('a copy of a long address, a long word and code has nothing added, and the browser finds a word with a break in it', async ({ page, browserName }) => {
+      await load(page)
+      const address = `https://ubc.ca/notes/${'week-3/ice_and_light/'.repeat(8)}index.html`
+      const all = [address, `x${'ACGTneedle'.repeat(30)}`, 'YWJj/+9='.repeat(40), 'عر'.repeat(100), '👩‍🔬🇨🇦'.repeat(30)]
+      const html = all.flatMap((words) => [read(words), read(`\`${words}\``), read(`\`\`\`\n${words}\n\`\`\``)])
+      expect(html.every((each) => each.includes('<wbr>'))).toBe(true)
+      // What the page puts on the clipboard, as plain text and as HTML, by the copy command of the browser.
+      const copied = await page.evaluate((html) => html.map((each) => {
+        const place = document.querySelector('#place')!
+        place.innerHTML = each
+        getSelection()!.selectAllChildren(place)
+        let plain = ''
+        // The event has the words of the selection, before the clipboard.
+        document.addEventListener('copy', (event) => { plain = String(getSelection()); event.preventDefault() }, { once: true })
+        document.execCommand('copy')
+        const range = getSelection()!.getRangeAt(0)
+        return [String(getSelection()).trim(), plain.trim(), range.toString()]
+      }), html)
+      copied.forEach((each, n) => expect(each, html[n]!.slice(0, 40)).toEqual([0, 1, 2].map(() => all[Math.floor(n / 3)])))
+      // Paste as a person does it, with the keys. A headless browser can refuse the clipboard, so this one is for Chromium.
+      if (browserName === 'chromium') {
+        await page.evaluate((html) => { document.querySelector('#place')!.innerHTML = `<div id="from">${html}</div><textarea id="to"></textarea>`; getSelection()!.selectAllChildren(document.querySelector('#from')!) }, read(address))
+        await page.keyboard.press('ControlOrMeta+c')
+        await page.locator('#to').focus()
+        await page.keyboard.press('ControlOrMeta+v')
+        expect((await page.locator('#to').inputValue()).trim()).toBe(address)
+      }
+      // window.find is the search of the browser. Each needle is there, also the ones with a break in them.
+      const found = await page.evaluate((html) => {
+        document.querySelector('#place')!.innerHTML = html
+        getSelection()!.removeAllRanges()
+        let count = 0
+        while (count < 40 && (window as unknown as { find(words: string): boolean }).find('needle')) count++
+        return { count, broken: [...document.querySelectorAll('#place wbr')].filter((each) => /n(?:e(?:e(?:d(?:l)?)?)?)?$/.test(each.previousSibling!.textContent!)).length }
+      }, read(all[1]!))
+      expect(found.broken).toBeGreaterThan(0)
+      expect(found.count).toBe(30)
+    })
+
+    test('a broken emoji counts for more, and whole ones are free', () => {
+      const cut = '<p>…</p>'
+      for (const whole of ['👍🏽', '🇨🇦', '👩🏿‍🎓', '🏳️‍🌈', '😀']) expect(read(whole.repeat(2000)), whole).not.toContain(cut)
+      for (const half of ['🏽', '\u0301🏽', 'ع🇨', 'x🇨', '🇨 ']) {
+        expect(read(half.repeat(1500)), half).not.toContain(cut)
+        const html = read(half.repeat(6000))
+        expect(html, half).toContain(cut)
+        expect(html.match(/[\p{RI}\p{EMod}]/gu)!.length).toBeLessThanOrEqual(1667)
+      }
+      const quotes = notes('[^a1]', { sources: [{ id: 'a1', title: 'T', known: true, places: [{ quote: '🏽'.repeat(200) }] }] })
+      expect(quotes).toContain('<blockquote')
     })
 
     test('200,000 characters with no space are quick on the page, whatever they are', async ({ page }) => {
@@ -985,7 +1052,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
           const theirs = [...html.matchAll(/<blockquote[^>]*>(.*?)<\/blockquote>|<bdi[^>]*>(.*?)<\/bdi>/g)].map((match) => plain(match[1] ?? match[2]!)).join('')
           expect(theirs.length, `${name}: characters`).toBeLessThanOrEqual(most + 200)
           expect((seen.match(/[\u0590-\u06ff]+/g) ?? []).length, `${name}: turns`).toBeLessThanOrEqual(5001)
-          expect(Math.max(...html.replace(/<wbr>/g, ' ').replace(/<[^>]*>/g, ' ').split(/\s+/).map((each) => each.length)), `${name}: a row`).toBeLessThanOrEqual(1050)
+          expect(Math.max(...html.replace(/<wbr>/g, ' ').replace(/<[^>]*>/g, ' ').split(/\s+/).map((each) => each.length)), `${name}: a row`).toBeLessThanOrEqual(1000) // of Chinese signs
         }
       }
     })
@@ -995,7 +1062,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       const sources = Array.from({ length: 20 }, (_, i) => ({ id: `a${i}`, title: `Title ${i} ${'t'.repeat(90)}`, by: `W${'w'.repeat(99)}`, known: true, places: [place] }))
       const cites = sources.map(({ id }) => `[^${id}]`).join(' ')
       const shown = (room: number) => {
-        const html = notes(`${cites}${' a'.repeat((most - cites.length - room) / 2)}`, { sources })
+        const html = notes(`${cites}${' a'.repeat((most - cites.length - room) / 2)}`, { sources }).replaceAll('<wbr>', '')
         const count = (rule: RegExp) => html.match(rule)?.length ?? 0
         return { titles: count(/Title \d+ t{90}</g), writers: count(/>Ww{99}</g), quotes: count(/<blockquote/g), checked: count(/This quotation is/g), noRoom: count(/There is no room for the quotation\./g), trust: count(/class="ubc-trust"/g), long: count(/too long/g) }
       }
@@ -1013,7 +1080,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       expect(none).not.toContain('Title')
       expect([none.match(/<li id="source-k-\d+"/g)!.length, none.match(/class="ubc-trust"/g)!.length, none.match(/>Back</g)!.length]).toEqual([20, 20, 20])
       // Between the two, one title is cut where the budget ends, and none comes after it.
-      const some = notes(`${cites}${' a'.repeat((most - cites.length - 1000) / 2)}`, { sources })
+      const some = notes(`${cites}${' a'.repeat((most - cites.length - 1000) / 2)}`, { sources }).replaceAll('<wbr>', '')
       expect(some.match(/Title \d+ t{90}</g)).toHaveLength(10)
       expect(some.match(/Title \d+[ t]*…</g) ?? []).toHaveLength(1)
       expect(some.match(/class="ubc-trust"/g)).toHaveLength(20)

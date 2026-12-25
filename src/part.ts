@@ -71,17 +71,21 @@ export function clean(text: string, most: number, end = '', joins = false): stri
 // ---- Words as they show
 
 /** What was last seen in a paragraph. `isApart` says that a space that a person sees stands after the last letter.
- * `tail` is what stands after the last place where the word could break. `row` is the length of the line until now, and `isPlain` says that it has only plain (ASCII) letters. The counts go on from one element to the next, or `~~` could start each of them again. */
-type Seen = { breaks: number; spaces: number; isApart: boolean; accents: number; letters: number; noSpaces: number; run: number; tail: string; row: number; isPlain: boolean }
+ * `run` is the length of the row since the last place where it can break, `tail` is what stands there, and `kind` is its writing. `isWhole` says
+ * that a plain row must stay in one piece, for maths. `row` is the length of the line until now, and `isPlain` says that it has only plain (ASCII) letters. The counts go on from one element to the next, or `~~` could start each of them again. */
+type Seen = { breaks: number; spaces: number; isApart: boolean; accents: number; run: number; tail: string; kind: Kind | undefined; isWhole: boolean; row: number; isPlain: boolean }
 
 /** Spaces and hidden characters, or accents, or all other characters. */
 const pieces = new RegExp(`(?:(?!\\p{M})[\\s${unseen}])+|[\\p{M}${accentLetters}]+|(?:(?!\\p{M})[^\\s${unseen}${accentLetters}])+`, 'gu')
 const isAccent = new RegExp(`^[\\p{M}${accentLetters}]`, 'u')
 const isSpace = new RegExp(`^[\\s${unseen}]`, 'u')
 /** Chinese and Japanese letters and their marks. A line can break after nearly each, so a long row of them is no work for a browser. */
-const noSpaces = /[\p{Script_Extensions=Han}\p{Script_Extensions=Hiragana}\p{Script_Extensions=Katakana}]/u
+const noSpaces = /[\p{Script_Extensions=Han}\p{Script_Extensions=Hiragana}\p{Script_Extensions=Katakana}\uff01-\uff60]/u
 /** Languages that write spaces only between phrases. A browser knows their words, so we put a break only in a very long row. */
 const phrases = /[\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u
+/** The writing of a row: only plain (ASCII) characters, only one of the two above, or anything else. */
+type Kind = 'plain' | 'phrases' | 'noSpaces' | 'mixed'
+const kindOf = (letter: string): Kind => (letter <= '\x7f' ? 'plain' : phrases.test(letter) ? 'phrases' : noSpaces.test(letter) ? 'noSpaces' : 'mixed')
 /** A letter that a line can start with. */
 const startsLine = /[\p{L}\p{N}\p{S}]/u
 /** A space that a line can break at. */
@@ -90,15 +94,17 @@ const flag = /^[\u{e0030}-\u{e0039}\u{e0061}-\u{e007a}]{3,6}\u{e007f}/u
 
 const mostSpaces = 4
 const mostAccents = 8
-/** Safari took 2 s for 200,000 Arabic letters with a break after each 100, and 0.03 s with one after each 60. */
-const mostLetters = 60
-/** How many letters more we wait for a good place to break, and then for the end of a sign. No real sign is as long as that. Without an end,
- * a hidden letter after each letter would take every break away. */
-const mostWait = 10
-const mostSign = 16
-/** The most characters with no place to break, whatever they are. A browser tries again from the start of such a row for each line: 200,000
- * quotation marks took Chromium 10 s, and 50,000 of the digit 7 took 2.7 s. Which signs are slow depends on the font, so none is left out. Longer than any formula or molecule that a person writes with no space, because those must stay whole. */
-const mostRun = 1000
+/**
+ * The most characters in a row with no place to break, whatever they are. Safari has another, much slower way for more than 64: a Thai letter with
+ * a sign before each took 6 ms with rows of 64, and 3 s with rows of 100. Chromium took 10 s for 200,000 quotation marks in one row.
+ * A row of only one of these is quick, and a break would stand inside a word. A formula or a molecule with no space must stay whole.
+ */
+const mostRun = 64
+const longRuns = { phrases: 200, noSpaces: 1000, plain: 1000 }
+/** So many characters before the end, a row breaks at a good place, and then between any two signs that a person sees. After the last letter,
+ * there is still room for its accents. */
+const good = 24
+const any = 16
 /** The longest line. Chromium took 2.5 s for one line of 200,000 Arabic letters with spaces, and 0.3 s when a new line begins after each 20,000.
  * Code in a block takes twice as long, so there it is half. */
 const mostRow = 20_000
@@ -106,8 +112,8 @@ const mostRow = 20_000
 /**
  * Words with the characters out that do harm on the screen. Characters that turn a line round could make an address look like another one.
  * A letter has at most eight accents, or a pile of them covers the lines above. A gap has at most four spaces of any kind, but in a block,
- * which has a box, it stays. A line can break in a word of more than 60 letters, because a very long word of another alphabet than ours
- * takes a browser very long. Copying the words gives them without the breaks. A line of more than 20,000 characters goes on in a new line at
+ * which has a box, it stays. A line can break in a row of more than 64 characters, because a very long one takes a browser very
+ * long. Copying the words gives them without the breaks. A line of more than 20,000 characters goes on in a new line at
  * its next space, but not in a block when all of it is plain. Only what is kept starts a count again.
  */
 function show(text: string, seen: Seen, isBlock: boolean, isBeforeAddress = false): Part[] {
@@ -121,8 +127,8 @@ function show(text: string, seen: Seen, isBlock: boolean, isBeforeAddress = fals
       piece = all.slice(0, Math.max(0, mostAccents - seen.accents)).join('')
       seen.accents += all.length
       seen.isPlain = false
+      if (piece) seen.kind = seen.kind === kindOf(piece[0]!) ? seen.kind : 'mixed'
       seen.tail += piece
-      seen.letters += piece.length
       seen.run += piece.length
       seen.row += piece.length
     } else if (isSpace.test(piece)) {
@@ -137,8 +143,15 @@ function show(text: string, seen: Seen, isBlock: boolean, isBeforeAddress = fals
       seen.isApart ||= spaces !== '' && kept !== ''
       if (spaces && kept) seen.accents = 0
       piece = country + kept
-      Object.assign(seen, breaks.test(kept) ? { letters: 0, run: 0, tail: '' }
-        : { letters: seen.letters + kept.length, run: seen.run + piece.length, tail: seen.tail + piece })
+      if (breaks.test(kept)) Object.assign(seen, { run: 0, tail: '', kind: undefined })
+      else if (piece) {
+        // Hidden signs can stand after the accents that had the last room.
+        if (seen.run + piece.length > mostRun && seen.run <= mostRun && !isBlock) {
+          push(done, [el('wbr')])
+          Object.assign(seen, { run: 0, tail: '' })
+        }
+        Object.assign(seen, { run: seen.run + piece.length, tail: seen.tail + piece, kind: 'mixed' })
+      }
       // In a block, a new line of its own starts the count again.
       const end = isBlock ? kept.lastIndexOf('\n') : -1
       if (end >= 0) Object.assign(seen, { row: kept.length - end - 1, isPlain: true })
@@ -149,10 +162,12 @@ function show(text: string, seen: Seen, isBlock: boolean, isBeforeAddress = fals
         piece = ''
       } else seen.row += piece.length
       // In a block, spaces have no limit, and not all of them can break.
-      while (piece.length > mostRun) {
-        push(done, [piece.slice(0, mostRun), el('wbr')])
-        piece = piece.slice(mostRun)
-        seen.run = piece.length
+      if (piece.length > mostRun) {
+        const parts = piece.match(/[^\S\u00a0\u2007\u202f]+|[\S\u00a0\u2007\u202f]{1,64}/gu)!
+        if (seen.run > piece.length) push(done, [el('wbr')]) // it does not join the word before it
+        for (const each of parts.slice(0, -1)) push(done, breaks.test(each) ? [each] : [each, el('wbr')])
+        piece = parts.at(-1)!
+        seen.run = breaks.test(piece) ? 0 : piece.length
       }
     } else {
       Object.assign(seen, { breaks: 0, spaces: 0, isApart: false, accents: 0 })
@@ -169,38 +184,41 @@ const signs = globalThis.Intl?.Segmenter && new Intl.Segmenter('en', { granulari
 /** Whether a new sign starts with this letter, for a person: not the second half of a flag, a colour of skin, or a part of a Korean syllable. */
 const startsSign = (before: string, letter: string) =>
   signs ? [...signs.segment(before + letter)].at(-1)!.segment === letter : !/(?:\u200d|\p{RI})$/u.test(before)
-/** The best place is not after one of these: Indian letters can be one sign there, and the browsers do not agree on which. */
-const canJoin = /[\p{Mn}\u200c\u200d]$/u
+/** The best place is not after one of these: Indian letters can be one sign there, and the browsers do not agree on which. And an opening
+ * bracket stays with its word. */
+const canJoin = /[\p{Mn}\u200c\u200d\p{Ps}\p{Pi}]$/u
 
-/** Puts places to break in a very long word. It puts all but the last piece in `done`, and gives that one back.
- * There are two counts. After 60 letters, a break comes at the next good place in the writing of a language that needs one, and Chinese and
- * Japanese letters start this count again. After 1,000 characters, one comes between any two signs, whatever they are. */
+/** Puts places to break in a very long row. It puts all but the last piece in `done`, and gives that one back. */
 function breakWord(word: string, seen: Seen, done: Part[]): string {
   const isAscii = /^[\x00-\x7f]*$/.test(word)
   seen.isPlain &&= isAscii
-  if (isAscii && seen.run + word.length <= mostRun) {
-    Object.assign(seen, { noSpaces: 0, letters: seen.letters + word.length, run: seen.run + word.length, tail: word.at(-1) })
+  // Nearly all words are short.
+  if (isAscii && seen.run + word.length <= mostRun - good) {
+    Object.assign(seen, { run: seen.run + word.length, tail: seen.tail + word, kind: (seen.kind ?? 'plain') === 'plain' ? 'plain' : 'mixed' })
     return word
   }
   let rest = ''
   for (const letter of word) {
-    seen.noSpaces = noSpaces.test(letter) ? seen.noSpaces + 1 : 0
-    if (seen.noSpaces > 20) seen.letters = 0
-    const tooMany = ++seen.letters - (phrases.test(letter) ? 200 : mostLetters)
-    const over = ++seen.run - mostRun
-    const isGood = letter > '\x7f' && tooMany > 0 && (tooMany > mostWait || startsLine.test(letter) && !canJoin.test(seen.tail))
-    if ((isGood || over > 0) && (tooMany > mostSign && letter > '\x7f' || over > mostSign || startsSign(seen.tail, letter))) {
+    const kind = kindOf(letter)
+    const now = (seen.kind ?? kind) === kind ? kind : 'mixed'
+    const most = now === 'mixed' || now === 'plain' && !seen.isWhole ? mostRun : longRuns[now]
+    /** How many characters have room after this one, without its accents. */
+    const room = most - mostAccents - seen.run - letter.length
+    // In plain words, a good place is after a sign, such as the / of an address.
+    const isGood = () => (letter > '\x7f' ? startsLine.test(letter) && !canJoin.test(seen.tail) : /[^A-Za-z0-9]$/.test(seen.tail) && /[A-Za-z0-9]/.test(letter))
+    if (seen.run && room < good - mostAccents && (room < 0 || (room < any - mostAccents || isGood()) && startsSign(seen.tail, letter))) {
       push(done, [rest, el('wbr')])
       rest = ''
-      Object.assign(seen, { letters: 1, run: 1, tail: '' })
-    }
+      Object.assign(seen, { run: 0, tail: '', kind })
+    } else seen.kind = now
     rest += letter
+    seen.run += letter.length
     seen.tail = seen.tail.length < 200 ? seen.tail + letter : letter
   }
   return rest
 }
 
-const nothingSeen = (): Seen => ({ breaks: 2, spaces: 0, isApart: false, accents: 0, letters: 0, noSpaces: 0, run: 0, tail: '', row: 0, isPlain: true })
+const nothingSeen = (): Seen => ({ breaks: 2, spaces: 0, isApart: false, accents: 0, run: 0, tail: '', kind: undefined, isWhole: false, row: 0, isPlain: true })
 
 /** Words of one line, with at most eight accents on a letter. */
 const limitAccents = (text: string) => wordsOf(show(text, nothingSeen(), true))
@@ -208,7 +226,7 @@ const limitAccents = (text: string) => wordsOf(show(text, nothingSeen(), true))
 export const showCode = (text: string) => show(text, nothingSeen(), true)
 /** The source of maths or of a drawing, or nothing. Such an element holds one text, so a source with a very long word in it is code. */
 export function sourceOf(text: string, isBlock: boolean): string | undefined {
-  const parts = show(text, nothingSeen(), isBlock)
+  const parts = show(text, { ...nothingSeen(), isWhole: true }, isBlock)
   return !parts[1] && typeof parts[0] === 'string' && !isBlank(parts[0]) ? parts[0] : undefined
 }
 
@@ -225,7 +243,7 @@ export function finish(kids: Part[], instead?: Map<Part, Part[]>, seen = nothing
     else if (kid.tag === 'br') {
       if (++seen.breaks > 2) continue
       done.push(kid)
-      Object.assign(seen, { accents: 0, letters: 0, run: 0, tail: '', row: 0, isPlain: true })
+      Object.assign(seen, { accents: 0, run: 0, tail: '', kind: undefined, row: 0, isPlain: true })
     } else if (kid.tag === 'ubc-formula' || kid.tag === 'ubc-cite') {
       const size = wordsOf(kid.kids).length
       // Nothing can break inside it, so it counts as a part of the word that it stands in.
@@ -234,8 +252,8 @@ export function finish(kids: Part[], instead?: Map<Part, Part[]>, seen = nothing
         seen.run = 0
       }
       done.push(kid)
-      // An accent after it has no letter, and could go on the last one inside it.
-      Object.assign(seen, nothingSeen(), { breaks: 0, accents: mostAccents, row: seen.row + size, run: seen.run + size, isPlain: false })
+      // An accent after it has no letter, and could go on the last one inside it. After a long formula, a comma still has room beside it.
+      Object.assign(seen, nothingSeen(), { breaks: 0, accents: mostAccents, row: seen.row + size, run: Math.min(seen.run + size, mostRun - good), kind: 'mixed', isPlain: false })
     } else {
       const inside = finish(kid.kids, instead, seen)
       if (inside[0]) done.push({ ...kid, kids: inside })

@@ -167,7 +167,7 @@ pages/                    ubc-prose, ubc-cite, ubc-turn, ubc-chat and safe-text;
 | File | From | Holds |
 |---|---|---|
 | `dist/ubc.js` | `src/index.ts` | As now. Nothing of this plan |
-| `dist/prose.js` | `src/prose.ts` | `ubc-prose`, `ubc-cite`, the reader, and its own copy of the base. It exports, by name, what `chat.js` needs from `base.ts`. `chat.js` has its own copy of `language.ts`, `announce.ts` and `quiet.ts`: `prose.js` does not need them, and it is at its limit |
+| `dist/prose.js` | `src/prose.ts` | `ubc-prose`, `ubc-cite`, the reader, and its own copy of the base. It exports `UbcElement` and `define`. `chat.js` has its own copy of `language.ts`, `announce.ts`, `quiet.ts` and of `drawEach`, `childrenFor`, `arrange` and `setText` of `base.ts`: `prose.js` does not use them, and it is at its limit |
 | `dist/chat.js` | `src/chat.ts` | `ubc-turn` and `ubc-chat`. The build turns each import of those four files, and of `prose.ts`, into `./prose.js` |
 | `dist/node.js` | `src/node.ts` | One file for the server, not minified: `platform: 'node'`, `target: 'node20.11'` |
 
@@ -285,7 +285,7 @@ export class GrowingProse { constructor(into: Element, options: ProseOptions); a
 
 `ubc-sources` belongs to the `ubc-prose` that `for` names, or to the last one before it in the same parent. The two meet in `src/notes.ts`. With the script, the words are in its shadow root, and an empty `span` with the id of each source stays outside, in a slot at its item, so a link to it works. Without the script, `theme.css` holds the colours with `!important`. What makes our words safe is the place and not the look, so a text may copy each of them.
 
-The text spends the budget first, then the titles, then writers and pages, then the quotations (at most 500 characters each, 200 places). A quotation with no room makes our sentence say so. No row of characters is longer than 1,000 with no place to break.
+The text spends the budget first, then the titles, then writers and pages, then the quotations (at most 500 characters each, 200 places). A quotation with no room makes our sentence say so. No row of characters is longer than 64 with no place to break, but for rows of only Thai, Khmer, Lao and Burmese letters (200) or of only Chinese and Japanese ones (1,000), and maths.
 
 **`<ubc-prose>`** draws in its own light DOM, so `theme.css` styles it and links inside a page work. `UbcElement` always makes a shadow root. The one of `ubc-prose` holds a slot with no name, and `:host { display: block }`. Its content stays in the page: in the three browsers, `theme.css`, `hidden`, find in page and a link to an `id` inside it all work.
 
