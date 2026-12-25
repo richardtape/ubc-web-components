@@ -20,7 +20,7 @@ import { limitOf, limits, listOf, type Fault, type Html } from './fuzz/rules.ts'
 import { makeCase, makeSteps, pack, textOf, unpack, type Case } from './fuzz/texts.ts'
 import type { Made } from './fuzz/worker.ts'
 
-const limit = 1000 // ms for one text
+const limit = limits.time // ms of work for one text in Node: the reader itself is as quick for all writings
 const room = 8 // px above and below its box, where a text can paint: the focus ring of a link needs them
 const lost = 20_000 // ms after which a text will never end, also on a full computer
 const lostInPage = 10_000 // The checks of a long text are in this time too.
@@ -48,7 +48,7 @@ const bundle = (file: string, platform: 'node' | 'browser') => buildSync({
 type Found = { good: number; fault: Fault | null }
 /** With a `kind`, only that kind of fault is wanted, and what cannot find it is left out. */
 type Tester = { run(cases: Case[], kind?: string): Promise<Found>; close(): Promise<unknown> }
-const slow = (time: number): Fault => ({ kind: 'slow', what: `one text took ${time === lost || time === lostInPage ? 'more than ' : ''}${Math.round(time)} ms` })
+const slow = (time: number): Fault => ({ kind: 'slow', what: `one text took ${time === lost || time === lostInPage ? 'more than ' : ''}${Math.round(time)} ms, by the clock in a browser (High over ${limits.timeOther}, else Medium)` })
 
 /** The server's function, in a thread. */
 function inNode() {
@@ -211,7 +211,7 @@ function inBrowser(name: 'chromium' | 'firefox' | 'webkit'): Tester {
         const lost = words.slice(0, 300).find((one) => (one.localName === 'wbr' ? ['backgroundColor'] : ['color', 'backgroundColor']).some((name) => getComputedStyle(one)[name as 'color'] === 'rgb(1, 2, 3)'))
         return { top, bottom, time, covers, lost: lost?.outerHTML.slice(0, 200) }
       }, { text: textOf(made), html: html.text, notes: html.notes, links: links.join(' '), packed: pack(options), isScript: way === 'script' })
-      if (seen.time > limitOf(textOf(made))) return slow(seen.time)
+      if (seen.time > limitOf(textOf(made), options)) return slow(seen.time)
       if (seen.covers) return { kind: 'paint', what: `with ${way}, the box takes a press from what stands beside it` }
       if (seen.lost) return { kind: 'filled', what: `with ${way}, a rule of an app has the colour or the background of our words: ${seen.lost}` }
       const places = [['above', Math.floor(seen.top) - room - 150], ...(seen.bottom < 900 ? [['below', Math.ceil(seen.bottom) + room]] : [])] as [string, number][]
@@ -229,7 +229,7 @@ function inBrowser(name: 'chromium' | 'firefox' | 'webkit'): Tester {
     const last = ran.results.at(-1)
     if (last?.fault) return last.fault
     if (asked.length) return { kind: 'request', what: `the page asked for ${asked.join(', ')}` }
-    return last && last.slowest > limitOf(textOf(cases[ran.results.length - 1]!.made)) ? slow(last.slowest) : null
+    return last && last.slowest > limitOf(textOf(cases[ran.results.length - 1]!.made), cases[ran.results.length - 1]!.made.options) ? slow(last.slowest) : null
   }
 
   return {

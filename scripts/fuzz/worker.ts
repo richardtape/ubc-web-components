@@ -1,6 +1,6 @@
 // Runs the server's function on texts, in a thread of its own, so that a text that never ends can be stopped.
 import { parentPort, workerData } from 'node:worker_threads'
-import { checkServer, faultOf, type Fault, type Html, type Options } from './rules.ts'
+import { checkServer, faultOf, limits, type Fault, type Html, type Options } from './rules.ts'
 import { textOf, type Case } from './texts.ts'
 import { eachReading, readTwice, withPrototype } from './trick.ts'
 
@@ -43,7 +43,7 @@ parentPort!.on('message', (cases: Case[]) => {
       }
     })
     results.push({ html, time, fault: fault ?? tricked })
-    if (fault || tricked || time > 1000) break
+    if (fault || tricked || time > limits.time) break
   }
   parentPort!.postMessage(results)
 })

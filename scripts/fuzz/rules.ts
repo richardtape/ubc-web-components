@@ -15,6 +15,7 @@ export const limits = {
   letters: 50_000, parts: 5000, signs: 4000,
   /** A row of any characters with no place to break. Rows of one writing only can be longer, and so can a plain formula. */
   row: 64, phrases: 200, noSpaces: 1000, formula: 1000,
+  time: 1500, timeOther: 3000,
   title: 300, by: 200, page: 40, quote: 500, places: 200,
 }
 class Broken extends Error {
@@ -282,13 +283,12 @@ const mostOf = (row: string) => (onlyPhrases.test(row) ? limits.phrases : onlyNo
 const lastAccents = new RegExp(`[${accent}]{1,8}$`, 'u')
 const rowEnd = /[^\S\u00a0\u2007\u202f]|[\u200b\ue000\ue001]/
 /** No row of characters is longer than this with no place to break, whatever they are: a browser tries again from its start for each line. */
-function checkRows(text: string, inSources = false, isBlock = false) {
+function checkRows(text: string, inSources = false) {
   // A space inside of a formula is no place to break for the reader, which counts it whole.
   const whole = text.replace(/[\ue003-\ue005\ue007]/g, '').replace(/\ue006[^\ue006]*\ue006/g, (maths) => maths.replace(/\s|\u200b/g, 'x'))
   for (const row of whole.split(rowEnd)) {
     const length = row.replaceAll(aMaths, '').length
-    // Known, Low (d724d32): in a fence, a row of hidden signs is cut after 64 signs and not after 64 units. Take this out when it is mended.
-    if (length <= limits.row || (isBlock && [...row].length <= limits.row && new RegExp(`${blank}{33}`, 'u').test(row))) continue
+    if (length <= limits.row) continue
     // The quotation marks and the brackets around the words of a source are ours. They count too, but they are not the writing of the row.
     // The last letter has room for its accents.
     const theirs = (inSources ? row.replace(/^[“(]/, '').replace(/…?[”)]?$/, '') : row).replace(lastAccents, '')
@@ -396,9 +396,12 @@ function signsIn(text: string): number {
   }
   return seen.size
 }
-/** How many ms a page can take for one text. The first time that a browser meets a sign, it looks for a font, and thousands of new ones take it
- * about a second, in a plain page too. So for those the limit is the one that was ruled for them. */
-export const limitOf = (text: string) => (signsIn(text) > 1000 ? 1500 : 1000)
+/** The most ms of work for one text (Rich, 2026-12-24): 3 s when what is slow can be characters outside of English, and 1.5 s for all others. The
+ * tool cannot see what is slow. So a text with more than 200 such characters, in its words or in its sources, has the higher limit. */
+export const limitOf = (text: string, options: Options = {}) => {
+  const words = text + listOf(options.sources).map((one) => JSON.stringify(one) ?? '').join('')
+  return (words.match(/[^\x00-\x7f]/g)?.length ?? 0) > 200 ? limits.timeOther : limits.time
+}
 
 /** Our sentences on trust, and when each is true for a source. Nothing else can look like them. */
 function checkTrust(words: string, id: string | undefined, place: number | undefined, { sources: given, from }: Options) {
@@ -591,7 +594,7 @@ export function check(parts: (Tree | string)[], { text, options, key: ours, arri
         turns += costOf(lines)
         for (const line of lines) {
           checkBreaks(line, plain)
-          checkRows(line, false, true)
+          checkRows(line)
         }
       }
       if (tag === 'ubc-formula' && attrs.block == null && longGap.test(words.replace(flags, 'x').replace(everyAccent, ''))) stop('gap', `a gap in maths: ${show(words)}`)
