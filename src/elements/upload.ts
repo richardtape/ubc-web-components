@@ -1052,6 +1052,7 @@ export class UbcUpload extends UbcElement {
     // In "places", a place for one file has no button when its file is stored, as in the drawing. A dropped file still replaces it.
     choose.hidden = !place.input.isConnected || isFull || (isPlaces && isOne && rows.some(({ state }) => state === 'stored'))
     choose.disabled = place.input.matches(':disabled')
+    box.classList.toggle('kept', isPlaces && isOne && choose.hidden && place.input.isConnected && isStored)
     const isForDrop = canDrop.matches && !choose.disabled
     setWords(words, [this.#word(rows.length ? isLine && !isOne ? 'add' : 'more' : layout === 'sheets' && isForDrop ? 'orChoose' : 'choose', {}, isOne)])
     none.hidden = rows.length > 0
