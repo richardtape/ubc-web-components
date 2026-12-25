@@ -205,10 +205,10 @@ function inBrowser(name: 'chromium' | 'firefox' | 'webkit'): Tester {
         const time = performance.now() - start
         // What stands beside the box can be pressed.
         const covers = [top - 2, bottom + 2].some((y) => y < innerHeight && box.firstElementChild!.contains(document.elementFromPoint(100, y)))
-        // No ordinary rule of an app reaches our words. With the script they are in the shadow root.
+        // No ordinary rule of an app reaches our words. A place to break has no ink, so its colour is nothing. With the script they are in the shadow root.
         const sources = ours.firstElementChild!
         const words = Array.from((sources.shadowRoot ?? sources).querySelectorAll('.ubc-notes, .ubc-notes *'))
-        const lost = words.slice(0, 300).find((one) => ['color', 'backgroundColor'].some((name) => getComputedStyle(one)[name as 'color'] === 'rgb(1, 2, 3)'))
+        const lost = words.slice(0, 300).find((one) => (one.localName === 'wbr' ? ['backgroundColor'] : ['color', 'backgroundColor']).some((name) => getComputedStyle(one)[name as 'color'] === 'rgb(1, 2, 3)'))
         return { top, bottom, time, covers, lost: lost?.outerHTML.slice(0, 200) }
       }, { text: textOf(made), html: html.text, notes: html.notes, links: links.join(' '), packed: pack(options), isScript: way === 'script' })
       if (seen.time > limitOf(textOf(made))) return slow(seen.time)
