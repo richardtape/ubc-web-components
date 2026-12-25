@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Upload design choices</title>
+<meta name="claude:search" content="Four design directions for a file upload component, side by side on a laptop and a phone. Pick a moment, such as sending or a lost connection, and every design shows it. A design review and comparison page in blue and white.">
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="theme.css">
+<style>
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{min-width:0}body{padding:0;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(4vw,16px)}.wrap{max-width:77.5rem;margin-inline:auto}
+h1{max-width:22ch}.lead{max-width:62ch;font-size:1.125rem;margin:0}
+.tools{position:sticky;top:0;z-index:2;background:var(--ubc-color-page);border-block:1px solid var(--ubc-color-line);padding:.625rem max(4vw,16px)}
+.tools fieldset{margin:0;display:flex;flex-wrap:wrap;gap:0 1.25rem;align-items:center}.tools legend{float:inline-start;margin:0}
+section{border-block-end:1px solid var(--ubc-color-line)}
+.say{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:.5rem 2.5rem;margin-block-end:1.5rem}.say h2{grid-column:1/-1;margin:0;font-size:1.75rem}.say p{margin:0}
+.two{display:grid;grid-template-columns:minmax(0,820fr) minmax(0,390fr);gap:1.25rem;align-items:start}
+figure{margin:0}figcaption{color:var(--ubc-color-muted);font-size:.875rem;margin-block-end:.375rem}
+.glass{overflow:hidden;border:1px solid var(--ubc-color-control);border-radius:4px}iframe{border:0;display:block;transform-origin:0 0}
+pre{overflow-x:auto;padding:1rem;background:var(--ubc-color-surface);font-size:.9375rem;max-inline-size:100%}
+@media(max-width:60rem){.say{grid-template-columns:minmax(0,1fr)}.two{grid-template-columns:minmax(0,1fr)}.tools fieldset{flex-wrap:nowrap;overflow-x:auto}.tools label{flex:none}.tools legend{display:none}}
+</style></head><body>
+<header class="band"><div class="wrap"><h1>Four ways to hand in files</h1>
+<p class="lead">One component, drawn four ways. Choose a moment below, and all four show it. These are drawings: nothing is sent, and the people and files are made up.</p></div></header>
+<div class="tools"><div class="wrap"><fieldset><legend>Moment</legend><span id="moments" style="display:contents"></span><label><input type="checkbox" id="dark"> Dark</label></fieldset></div></div>
+<main id="all"></main>
+<div class="band"><div class="wrap"><h2>How an app would choose</h2>
+<p>One word in the HTML changes the layout. The server and the rest of the page stay the same.</p>
+<pre><code>&lt;ubc-upload layout="list" max-files="5" max-mb="9"&gt; … &lt;/ubc-upload&gt;</code></pre>
+<p><strong>Places</strong> is the exception. The app writes one file input for each thing it asks for, so the HTML says what each place is.</p></div></div>
+<script>{
+const W=[
+['list','List','A quiet button, and one line for each file. The state is in words, with a bar in the line of the file that is being sent.','Most pages, on a phone or a laptop, and any mix of files. Long names and long reasons have the most room.','The least to build. On a page with nothing else on it, it looks plain.'],
+['sheets','Sheets','One large place to drop files. Each file becomes a sheet of paper, and the sheet fills as it is sent.','A page that does only this, above all on a laptop, where people drag files from a folder.','Takes the most height. Names and reasons are in narrow columns. It has the most drawing to build and test.'],
+['line','One line','A box as small as a text field. One line speaks for all the files. The list opens on request, and a file with a problem always shows.','A field in a larger form, or a message with an attachment.','The names are hidden until a person opens the list, so it is easier to send a wrong file.'],
+['places','Places','A place for each thing that the app asks for, so a person sees what is missing.','A hand-in with known parts: a report, photos and data. Or a request that needs two documents.','The app must know the parts. It needs more HTML, and rules for each place. It is the most work after Sheets.']]
+const M=[['empty','No file yet'],['sending','Sending, one refused'],['lost','Connection lost'],['five','Five of five'],['check','Check'],['done','Handed in'],['form','In a larger form']]
+let state=M.some(m=>m[0]==location.hash.slice(1))?location.hash.slice(1):'sending'
+const SZ={laptop:[980,900],phone:[390,780]}
+all.innerHTML=W.map(([k,t,a,b,c])=>`<section class="band"><div class="wrap"><div class="say"><h2>${t}</h2><p>${a}</p><p><strong>Use it for:</strong> ${b}</p><p><strong>The cost:</strong> ${c}</p></div><div class="two">${['laptop','phone'].map(s=>`<figure><figcaption>${s=='phone'?'Phone':'Laptop'}</figcaption><div class="glass"><iframe data-l="${k}" data-s="${s}" title="${t}, ${s}" width="${SZ[s][0]}" height="${SZ[s][1]}" src="drawing.html#layout=${k}&state=${state}&size=${s}"></iframe></div></figure>`).join('')}</div></div></section>`).join('')
+moments.innerHTML=M.map(([k,t])=>`<label><input type="radio" name="m" id="m-${k}" value="${k}" ${k==state?'checked':''}> ${t}</label>`).join('')
+const F=[...document.querySelectorAll('iframe')]
+const scheme=()=>dark.checked?'dark':'light'
+const tell=f=>f.contentWindow.postMessage({layout:f.dataset.l,state,size:f.dataset.s,scheme:scheme()},'*')
+F.forEach(f=>f.addEventListener('load',()=>tell(f)))
+document.querySelector('.tools').addEventListener('change',v=>{if(v.target.name=='m')state=v.target.value;F.forEach(tell)})
+const fit=new ResizeObserver(es=>es.forEach(({target:g})=>{const f=g.firstChild,[w,h]=SZ[f.dataset.s],z=Math.min(1,g.clientWidth/w);f.style.transform=`scale(${z})`;g.style.height=h*z+'px'}))
+document.querySelectorAll('.glass').forEach(g=>fit.observe(g));F.forEach(tell)
+}</script></body></html>

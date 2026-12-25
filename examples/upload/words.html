@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Labo 3, Rapports de labo</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <script type="module" src="/ui/ubc.js"></script>
+  <script type="module" src="words.js"></script>
+</head>
+<body>
+  <ubc-app name="Rapports de labo">
+    <h1>Labo 3 : la glace de mer</h1>
+    <form method="post" action="/files" enctype="multipart/form-data">
+      <ubc-upload max-files="5" max-mb="9" next="handed-in.html">
+        <label>Vos fichiers <small>PDF, photos ou CSV. Au plus 5 fichiers, de 9 Mo chacun.</small>
+          <input type="file" name="file" accept=".pdf,.csv,image/*" multiple></label>
+      </ubc-upload>
+      <button>Envoyer les fichiers</button>
+    </form>
+  </ubc-app>
+</body>
+</html>

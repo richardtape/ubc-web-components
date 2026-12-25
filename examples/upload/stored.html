@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your stored files, Lab reports</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <script type="module" src="/ui/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Lab reports">
+    <h1>Lab 3: sea ice</h1>
+    <form method="post" action="/files" enctype="multipart/form-data">
+      <ubc-upload max-files="5" max-mb="9" next="handed-in.html">
+        <label>Your files <small>PDF, photos or CSV. Up to 5 files, each at most 9 MB.</small>
+          <input type="file" name="file" accept=".pdf,.csv,image/*" multiple></label>
+        <ul>
+          <li data-file="a81f">Sea-ice-report.pdf <small>2.1 MB</small> <button name="remove" value="a81f" formnovalidate>Remove</button></li>
+          <li data-file="b27c">IMG_4127.jpg <small>4.3 MB</small> <button name="remove" value="b27c" formnovalidate>Remove</button></li>
+          <li data-file="c90e">measurements.csv <small>18 KB</small> <button name="remove" value="c90e" formnovalidate>Remove</button></li>
+        </ul>
+      </ubc-upload>
+      <button>Send files</button>
+    </form>
+  </ubc-app>
+</body>
+</html>

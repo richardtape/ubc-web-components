@@ -19,6 +19,22 @@ To use an extra, write its tag in the page. Write nothing more:
 - `ubc.js` does not find a tag in the shadow root of an element that you made. Then your page loads that script itself.
 - After an update of the package, a browser can still have the old `ubc.js`. Then only the words inside a new extra show, until the person loads the page again.
 
+## ubc-upload
+Takes files. Do not use it for files that stay in the browser.
+
+<!-- part upload/smallest.html | <form | </form> -->
+
+- Server: first read "What your server must do" in the docs. Person: from the sign-in. Refuse posts from other sites. Check time and number.
+- The server checks kind and size itself, and never uses the file's name as a path.
+- 201: stored. 204: removed. Else 4xx, `{ "error": "words" }`. Same upload-id from the same person: 201, no copy. Look up ids only in that person's files.
+- Give files only to their person and staff, as attachments, nosniff.
+- Stored: `<ul>` of `<li>`, data-file="upload-id", button named "remove".
+- `max-files`: stored ones count. `max-mb`: each. `next`: next page.
+- `layout`: "list", "sheets", "line", or "places" with a `<div>` per input.
+- `to`: files of a larger form. `at-once`: sends when chosen. `clean-photos`: no hidden details.
+- `files`: chosen, not stored. `words`: your own.
+- `ubc-files` `{ files }`, `ubc-uploaded` `{ stored }`.
+
 ## ubc-prose
 Shows Markdown from an AI or a person, safely. Do not use it for your own text: write HTML. Always put `ubc-sources` after it.
 
@@ -59,6 +75,37 @@ Shows the time that is left. Do not use it to close work: your server's clock de
 - Something closes? Put a button with `data-ubc-more` inside, for more time. `exception="open"`: nothing closes. `"live"` and `"essential"` are rare.
 - Inside: the end in words, and `slot="up" hidden` for words after it. Never write `slot="words"`.
 - Never show one student's extra time to others.
+
+## ubc-chat
+A conversation with an AI or between people. Do not use it for one text: use `ubc-prose`.
+
+<!-- part chat/smallest.html | <form slot="box" | </form> -->
+
+- In `<ubc-chat name="…" by="Climate tutor">`: messages, and the slots `top` (heading), `starters`, `box` (forms), `note` (who reads it), `earlier` (link).
+- `layout`: "transcript" (numbers), "study" (question as heading, long answers), "round" (group), "facing" (one exchange, large words). `sources="open"`, `history="last"`, `enter="line"`, `start`, `links`, `heading`.
+- `ubc-send`: at once, `detail.answer(fetch('/chat', detail.request))`. Else the form posts.
+- Stop and Try again are there. Read Chat server.
+- `turns` = `[{ id, from, by, text, lang, state, sources }]`: all of them. `stop()`; `ubc-stop`.
+
+## ubc-turn
+One message of `ubc-chat`. On your server, `turnsToHtml(turns, { by, links })` writes it, and makes the words safe. Do not use it alone.
+
+<!-- part chat/problems.html | <ubc-turn id="m1" | <ubc-turn id="m1" -->
+
+- `from`: "me", "person" or "model". `by`: the name. After an AI stands “AI”. `heading`: the level.
+- `state`: "done", "writing", "stopped", "cut" or "failed". `ubc-chat` listens for `ubc-again`.
+- `prose` is its `ubc-prose`, or `null`. The slot `sources` fills itself. Put your buttons in `slot="actions"`.
+
+## Chat server
+What your server does for `ubc-chat`. Import `startReply`, `turnsToHtml` and `quoteIsIn` from the package.
+
+<!-- part chat/server.js | const isPage = | const reply = -->
+
+- The body is an ordinary form: `message`, and after Try again `again`, the `id` of the question. Keep one question, and replace its reply.
+- Save the message first. With no `accept: application/x-ndjson` there is no script: save the reply, then redirect to the page (303).
+- `reply.source(source)`, then `reply.add('words')` for each piece, then `reply.end()`, or `reply.end('cut')` at a limit. `reply.fail('Words for the person')` when it goes wrong. At Stop, `reply.signal` aborts and `add` throws.
+- 401, 403, 413 and 429 have words of ours. Between people, answer 204 and set `turns` on each page.
+- Put `turnsToHtml(turns, { by, links })` in `ubc-chat`. It writes `ubc-sources` too.
 
 ## Join code
 A room joins from phones. Your server draws `joinCode(address, label)`, from `ubc-web-components`. In `<div class="join">`, put that `<svg>`, then `<div class="join-words">` with the address in `.join-address` and the code in `.join-code`.

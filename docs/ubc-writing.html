@@ -16,6 +16,8 @@
 <ul>
 <li><a href="index.html">Start</a></li>
 <li><a href="app.html">A whole app</a></li>
+<li><a href="chat.html">Conversations</a></li>
+<li><a href="safe-text.html">Safe text</a></li>
 <li><a href="join.html">Join code</a></li>
 <li><a href="steps.html">Steps</a></li>
 <li><a href="look.html">The look</a></li>
@@ -36,10 +38,13 @@
 <li><a href="ubc-message.html">ubc-message</a></li>
 <li><a href="ubc-choice.html">ubc-choice</a></li>
 <li><a href="ubc-writing.html">ubc-writing</a></li>
+<li><a href="ubc-chat.html">ubc-chat</a></li>
 <li><a href="ubc-cite.html">ubc-cite</a></li>
 <li><a href="ubc-prose.html">ubc-prose</a></li>
 <li><a href="ubc-sources.html">ubc-sources</a></li>
 <li><a href="ubc-timer.html">ubc-timer</a></li>
+<li><a href="ubc-turn.html">ubc-turn</a></li>
+<li><a href="ubc-upload.html">ubc-upload</a></li>
 </ul>
 </div>
 <article>
@@ -256,6 +261,8 @@ customElements.whenDefined('ubc-writing').then((writing) =&gt; writing.clearAll(
 <thead><tr><th scope="col">Name</th><th scope="col">What it does</th></tr></thead>
 <tbody>
 <tr><th scope="row"><code>clear()</code></th><td><p>Removes the draft and the copy of this box, for the present address and in this tab. The words stay in the box, and the next key press saves them again. It never puts words in the box. For sign-out, use <code>clearAll</code>.</p>
+</td></tr>
+<tr><th scope="row"><code>take()</code></th><td><p>Takes the words out of the box, for a script that sends them, such as <code>ubc-chat</code>. The person can write the next words at once. It returns a function. Call that when your server has the words. Until then, <code>keep</code> keeps them in this tab for one hour, so a person who loads the page again can put them back. This page does not offer them, because your script has them.</p>
 </td></tr>
 <tr><th scope="row"><code>customElements.get('ubc-writing').clearAll()</code></th><td><p>Removes every draft and every copy of this site from this browser. Call it when a person signs out, on any page. Words stay in a box that is open. An app that signs a person out without loading a page must empty its boxes too.</p>
 </td></tr>

@@ -1,0 +1,57 @@
+<h1>ubc-chat</h1>
+<p class="lead">A conversation with an AI, between people, or both. It has four layouts, and the reply shows while it arrives.</p>
+<h2 id="not">When not to use it</h2>
+<ul>
+<li>Do not use it for answers that nobody replies to. Use <a href="ubc-cards.html">ubc-cards</a>.</li>
+<li>Do not use it for one text of an AI. Use <a href="ubc-prose.html">ubc-prose</a>.</li>
+<li>Do not use it for a form with more than one question. Use <a href="ubc-writing.html">ubc-writing</a>.</li>
+</ul>
+<h2 id="smallest">The smallest example</h2>
+<p>There is no AI behind the examples on this page. Each reply is the same.</p>
+<!-- live chat/smallest.html laptop | An empty conversation, with first questions -->
+<p><a href="chat.html">Conversations</a> has the server too, step by step.</p>
+
+<h2 id="layouts">Choose a layout</h2>
+<p>Write <code>layout</code> on the element. All other HTML stays the same, so you can try each one with your own messages.</p>
+<ul>
+<li>With no <code>layout</code>, it is a transcript. Each message has a number, so a class can talk about “line 6”.</li>
+<li><code>layout="study"</code> makes each question a large heading. The sources stand beside the answer. Use it for long answers.</li>
+<li><code>layout="round"</code> gives each person a soft shape. The AI has a sheet across the page, so it does not look like one more person.</li>
+<li><code>layout="facing"</code> shows one exchange at a time, in large words. Use it for a role-play, or on a projector.</li>
+</ul>
+<!-- live chat/tutor.html laptop | Transcript: a tutor -->
+<!-- live chat/study.html laptop | Study page: the same tutor -->
+<!-- live chat/seminar.html laptop | Round table: a seminar with an AI as a guide -->
+<!-- live chat/role-play.html laptop | Face to face: an interview with a patient -->
+
+<h2 id="change">Change a part of a layout</h2>
+<ul>
+<li><code>sources="open"</code> shows the sources of each reply, and <code>sources="folded"</code> makes them one line.</li>
+<li><code>history="last"</code> shows only the last exchange, with a button for the others. <code>history="all"</code> shows all messages.</li>
+<li><code>ubc-chat { --ubc-chat-width: 48rem }</code> changes the width.</li>
+<li><code>ubc-chat { --ubc-chat-height: 0px }</code> is for a chat that is one part of a page. Then it is only as high as its messages.</li>
+<li><code>ubc-turn { --ubc-turn-me-background: … }</code> changes the background of the person's own messages. <a href="themes.html">Check your colours</a>.</li>
+<li><code>ubc-turn::part(number) { display: none }</code> takes away the numbers of a transcript.</li>
+</ul>
+
+<h2 id="read">A conversation to read</h2>
+<p>Leave out the form <code>slot="box"</code>. Then there is no box and no script of your own.</p>
+<!-- live chat/finished.html laptop | A talk that is finished -->
+
+<h2 id="wrong">When a reply goes wrong</h2>
+<p>A half answer never looks whole. A sentence below the words says what happened, and the button “Try again” sends the message again.</p>
+<!-- live chat/problems.html laptop | Stopped, cut off and failed -->
+
+<h2 id="turns">Give the messages from a script</h2>
+<p>Set <code>turns</code> to the whole list, also after each change. Messages with the same <code>id</code> keep their place. A reply that arrives stays.</p>
+<!-- code chat/seminar.js -->
+<p>Take a message out of the list to remove it from the page. Let a teacher do that in a conversation between people.</p>
+
+<h2 id="access">For your page</h2>
+<ul>
+<li>Say in the slot <code>note</code> who can read the conversation. Say too that AI can be wrong. Your words take the place of ours.</li>
+<li>The word “AI” always stands after the name of an AI. You cannot remove it, also not in a role-play.</li>
+<li>Give a message in another language its <code>lang</code>.</li>
+<li>Write <code>enter="line"</code> when people write long messages. Then only the button sends.</li>
+<li>To open a page at its newest message, make a link to its <code>id</code>, such as <code>/chat#m12</code>.</li>
+</ul>
