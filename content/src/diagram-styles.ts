@@ -108,7 +108,7 @@ export const diagramBlock: Block & { page: string } = {
     /* The drawing */
     .ubc-diagram-all > .ubc-scroll { box-sizing: border-box; position: relative; min-block-size: var(--_dia-least, 0px); padding: ${of('padding')}; background: ${v('ground')} }
     @container ubc-dia-all (width >= 44em) { .ubc-diagram-all > .ubc-scroll { font-size: ${of('size')} } }
-    .ubc-diagram-all .ubc-drawing { position: var(--_dia-position, static); inset: ${of('padding')} }
+    .ubc-diagram-all .ubc-drawing { inline-size: var(--_dia-wide, max-content); min-inline-size: var(--_dia-room, 100%); position: var(--_dia-position, static); inset: ${of('padding')} }
     .ubc-scroll .ubc-drawing .ubc-dia-pic { max-inline-size: var(--_dia-full, none); max-block-size: var(--_dia-full, none) }
     .ubc-drawing .ubc-dia-pic {
       position: var(--_dia-position, static); inset: 0; margin-inline: auto; direction: ltr; forced-color-adjust: none;
@@ -181,7 +181,7 @@ ${widths.map((n) => `    @container ubc-dia (width < ${n}em) { .ubc-drawing .ubc
         --_dia-box: Canvas; --_dia-box-text: CanvasText; --_dia-edge: CanvasText; --_dia-line: CanvasText; --_dia-text: CanvasText;
         --_dia-ground: Canvas; --_dia-group: CanvasText; --_dia-area: Canvas;
         --_dia-open-box: Canvas; --_dia-open-text: CanvasText; --_dia-inner: CanvasText; --_dia-strong: CanvasText;
-        --_dia-action: Highlight; --_dia-now: Highlight; --_dia-now-text: HighlightText;
+        --_dia-action: CanvasText; --_dia-now: Canvas; --_dia-now-text: CanvasText;
       }
     }
     /* Paper does not scroll. */
@@ -197,7 +197,7 @@ ${widths.map((n) => `    @container ubc-dia (width < ${n}em) { .ubc-drawing .ubc
     @media (width >= 48rem) and (height >= 30rem) {
       ubc-stage:defined > ubc-diagram:not([slot]) {
         ${onlyWritten};
-        --_dia-display: flex; --_dia-align: stretch; --_dia-position: absolute; --_dia-least: 6em; --_dia-full: 100%;
+        --_dia-display: flex; --_dia-align: stretch; --_dia-position: absolute; --_dia-least: 6em; --_dia-full: 100%; --_dia-wide: auto; --_dia-room: 0px;
         display: flex; flex-direction: column; flex: 1 1 0; min-block-size: 10em; margin: 0;
       }
     }

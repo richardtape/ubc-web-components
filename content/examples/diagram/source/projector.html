@@ -13,15 +13,13 @@
   <ubc-stage>
     <h1 slot="title">Why can a Blocked process not go straight to Running?</h1>
 
-    <ubc-diagram name="The states of a process" look="board" brief current="Blocked" describe="A new process is Ready. The scheduler makes it Running. A Running process goes back to Ready, becomes Blocked, or ends. A Blocked process becomes Ready.">
+    <ubc-diagram name="The states of a process" look="board" brief current="Blocked" describe="The scheduler starts a Ready process, and it is Running. A Running process goes back to Ready when its time is up, or it waits and is Blocked. A Blocked process becomes Ready when its data is here.">
 stateDiagram-v2
   direction LR
-  [*] --> Ready: admitted
-  Ready --> Running: scheduler picks it
+  Ready --> Running: start
   Running --> Ready: time is up
-  Running --> Blocked: waits for data
+  Running --> Blocked: wait
   Blocked --> Ready: data is here
-  Running --> [*]: exit
     </ubc-diagram>
 
     <p slot="aside">Join at <strong>poll.example.ca</strong></p>

@@ -101,6 +101,8 @@ const wide: Record<string, number> = { '\ufdfd': 10, '\ufdfa': 4, '\ufdfb': 2, '
 /** The width of words, from Mermaid's table. */
 export const widthOf: typeof tableMeasurer.width = (text, font, style) =>
   (text.match(/[\ufdfa\ufdfb\ufdfd\u2e3a\u2e3b\ua9c5\u0bf5]/g) ?? []).reduce((sum, each) => sum + wide[each]! * font.size, tableMeasurer.width(text, font, style))
+  // Firefox draws an emoji wider than the table says.
+  + (text.match(/\p{Extended_Pictographic}/gu)?.length ?? 0) * 0.3 * font.size
 
 /** The room for the text spacing of WCAG 1.4.12, that a person can set. mermaid.ts adds it to each line. */
 export const roomOf = (text: string, size: number) => size * (0.12 * [...text].length + 0.16 * (text.match(/\s/g)?.length ?? 0))

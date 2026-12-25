@@ -217,7 +217,7 @@ for (const place of places) test.describe(place, () => {
             // Behind words: what stands before them in their own group, or in the box.
             const own = [...text.parentElement!.children].filter((each) => each !== text && each.matches('rect, polygon, path, circle') && each.getAttribute('fill') !== 'none').at(text.parentElement!.matches('.ubc-dia-message') ? -1 : 0)
             const sits = text.matches('.ubc-dia-messageText, .ubc-dia-loopText, .ubc-dia-sectionTitle, .ubc-dia-cluster-label') ? undefined
-              : own ?? text.closest('.ubc-dia-node')?.querySelector(':is(rect, polygon, path, circle):not([fill="none"])')
+              : own ?? text.closest('.ubc-dia-node')?.querySelector(':is(rect, polygon, path, circle):not([fill="none"], .ubc-dia-number *, .ubc-dia-here *, .ubc-dia-alert *)')
             pairs.push({ what: `words "${words}"`, least: 4.5, front: of(text, 'fill'), back: sits ? [ground, of(sits, 'fill')] : under })
           }
           for (const box of pic.querySelectorAll('.ubc-dia-node > :is(rect, polygon, path, circle):not([fill="none"]), .ubc-dia-actor-top > rect, [fill="var(--_dia-area)"], rect.ubc-dia-note'))
