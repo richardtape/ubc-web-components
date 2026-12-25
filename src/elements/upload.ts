@@ -1,5 +1,5 @@
 import { UbcElement, arrange, drawEach, setText, type Setting } from '../base.ts'
-import { makeVoice } from '../announce.ts'
+import { makeVoice, type Voice } from '../announce.ts'
 import { cleanPhoto } from '../clean-photo.ts'
 import { plain, setWords, type Theirs, type Words } from '../language.ts'
 import { isOurs, makeId, removeFile, sendFile } from '../send-file.ts'
@@ -25,7 +25,7 @@ const defaults = {
   server: 'We could not store this file. You may need to sign in again, in a new tab. Then try again.',
   large: 'This file is too large.',
   notRemoved: 'Not removed. Try again.',
-  mayStay: 'We could not reach the server. It may have this file. To take it off this list, choose Remove again.',
+  mayStay: 'The server did not confirm this. It may have this file. To take it off this list, choose Remove again.',
   detailsKept: 'Hidden details were not removed.',
   keepOpen: 'Keep this page open until your files are stored.',
   none: 'No file chosen yet.',
@@ -112,8 +112,8 @@ let lines = 0
  * Put a label with its `<input type="file">` in it, and a `<ul>` of the files that the server has. Both work without the script.
  * The element shows one list, of the stored files and the new ones.
  *
- * **How it sends.** A press of the form's button sends each file in a post of its own, one after another: the other fields of
- * the form, then `upload-id`, then the file. Only status 201 means stored. When all files are stored, the page goes to `next`.
+ * **How it sends.** A press of the form's button sends the files one after another, each in a post of its own. A post has the
+ * other fields of the form, then `upload-id`, then the file. Only status 201 means stored. When all files are stored, the page goes to `next`.
  * The form itself is not posted, and a `submit` listener of the app hears nothing. A `formnovalidate` button posts the form as usual.
  *
  * **The app's list.** Each `<li>` has the id of its file in `data-file`: that is the `upload-id` it came with. The list can
@@ -260,7 +260,7 @@ export class UbcUpload extends UbcElement {
   #leave(): void {
     this.#now?.stop.abort()
     for (const row of this.#rows) {
-      row.asked = false
+      row.asked = row.retried = false
       if (row.state === 'sending') Object.assign(row, { state: 'ready', percent: 0 })
     }
     this.#pressed = this.#mayTryAlone = this.#isHeld = this.#isBack = false
@@ -419,10 +419,10 @@ export class UbcUpload extends UbcElement {
     if (!fresh.length) return
     // The person goes on with the list, so the page waits for a new press.
     if (!this.#run) this.#pressed = false
-    const say = (rows: Row[]): Words => rows.flatMap((row) => [{ theirs: row.name.slice(0, 80) }, ', ', ...this.#state(row), ' ', ...this.#why(row), ' '])
+    const say = (rows: Row[]): Words => rows.flatMap((row) => [{ theirs: row.name.slice(0, 80) }, ', ', ...[this.#state(row), this.#why(row)].flatMap((words) => words.length ? [...words, ' '] : [])])
     const [bad, good] = [fresh.filter(({ state }) => state === 'refused'), fresh.filter(({ state }) => state === 'ready')]
     if (bad.length) this.#sayWrong(say(bad))
-    if (good.length) this.#news.say(() => say(good))
+    if (good.length) this.#say(this.#news, () => say(good))
     this.#tell()
   }
 
@@ -469,6 +469,7 @@ export class UbcUpload extends UbcElement {
     if (row.leaving) return
     if (canLeave(row)) {
       this.#drop(row)
+      if (row.tried) void this.#postRemove(row) // the second Remove waits for nothing, and the server can answer again by now
       this.#refresh()
       return this.#tell()
     }
@@ -489,7 +490,7 @@ export class UbcUpload extends UbcElement {
   async #askToRemove(row: Row, sent: Promise<void> | undefined): Promise<void> {
     await sent
     const { id } = row
-    const isRemoved = await removeFile({ to: row.from ?? this.#address, fields: this.#fields(), id, signal: new AbortController().signal })
+    const isRemoved = await this.#postRemove(row)
     row.leaving = false
     if (isRemoved) {
       this.#removed.add(id)
@@ -502,10 +503,20 @@ export class UbcUpload extends UbcElement {
     if (isRemoved) this.#tell()
   }
 
+  #postRemove({ id, from }: Row): Promise<boolean> {
+    return removeFile({ to: from ?? this.#address, fields: this.#fields(), id, signal: new AbortController().signal })
+  }
+
+  /** A voice says nothing when its words are there already, as after a second failure like the first. So it is emptied before. */
+  #say(voice: Voice, words: () => Words): void {
+    voice.region.textContent = ''
+    voice.say(words)
+  }
+
   #sayWrong(words: Words): void {
     if (!this.isConnected) return
     this.#unsaid.push(...words)
-    this.#alert.say(() => this.#unsaid.splice(0))
+    this.#say(this.#alert, () => this.#unsaid.splice(0))
   }
 
   /** Tells the app that the list is another one. */
@@ -580,15 +591,16 @@ export class UbcUpload extends UbcElement {
       pause()
     }
     if (!this.isConnected) return false
+    for (const row of this.#rows) row.retried = false
     this.#refresh()
     const isDone = (this.#rows.length > 0 || this.hasAttribute('to')) && isAllStored(this.#rows) && !this.#findMissing().length
-    if (didSend && isDone) this.#news.say(() => [this.#word('allStored', { count: this.#rows.length }, this.#rows.length === 1), '.'])
+    if (didSend && isDone) this.#say(this.#news, () => [this.#word('allStored', { count: this.#rows.length }, this.#rows.length === 1), '.'])
     return isDone
   }
 
   #sayStart(): void {
     const count = this.#rows.filter((row) => row.state === 'ready' && row.asked && waits(row, this.#rows)).length
-    this.#news.say(() => [this.#word('start', { count }, count === 1)])
+    this.#say(this.#news, () => [this.#word('start', { count }, count === 1)])
     this.#progressFrom = Date.now() + 10_000
   }
 
@@ -613,7 +625,7 @@ export class UbcUpload extends UbcElement {
     if (!isStored && !row.leaving) this.#sayWrong([{ theirs: row.name.slice(0, 80) }, '. ', ...this.#state(row), ' ', ...this.#why(row), ' '])
     this.#refresh()
     if (isStored) this.#tell()
-    return goesOn
+    return goesOn || Boolean(row.leaving) // nobody hears about a file that leaves, so the next one finds out
   }
 
   async #post(row: Row, chosen: File, signal: AbortSignal): Promise<Answer> {
@@ -688,7 +700,9 @@ export class UbcUpload extends UbcElement {
     this.#missing = new Set([first, ...others])
     this.#pressed = false
     this.#draw()
-    if (movesFocus) this.#parts.get(first)!.choose.focus()
+    const { choose } = this.#parts.get(first)!
+    if (movesFocus && this.#focused !== choose) choose.focus()
+    else this.#sayWrong([this.#word('missing'), ' ']) // a button that has the focus already is not read again
     return true
   }
 
@@ -851,7 +865,7 @@ export class UbcUpload extends UbcElement {
     state.id = `state-${++lines}`
     state.append(words, ' ', why, ' ', note)
     name.append(file)
-    acts.append(again.button, ' ', remove.button)
+    acts.append(again.button, remove.button)
     line.append(paper, name, ' ', state, ' ', size, ' ', acts, bar)
     line.parts = { name: file, state: words, why, note, size, again, remove, bar }
     list.append(line) // words look at the page for their language
