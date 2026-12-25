@@ -136,7 +136,7 @@ test('changing layout while a file is sent keeps the request, the files and the 
   expect(said).toEqual([])
 })
 
-test('line: a file with a problem is in sight while the list is closed, and there is one Remove for it to a keyboard', async ({ page, lab }) => {
+test('line: a file with a problem is in sight while the list is closed, and there is one Remove for it to a keyboard', async ({ page, lab, browserName }) => {
   await lab.open(form('line', { list: line('a', 'report.pdf') }))
   await choose(page, file('photo.jpg'), file('notes.txt'))
   expect(await seen(page)).toEqual(['notes.txt'])
@@ -146,7 +146,7 @@ test('line: a file with a problem is in sight while the list is closed, and ther
     const all: string[] = []
     await button(page, 'Add').focus()
     for (;;) {
-      await page.keyboard.press('Tab')
+      await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab') // Safari goes to buttons with Alt
       const text = await page.locator('ubc-upload').evaluate((el) => el.shadowRoot!.activeElement?.textContent!.replace(/\s+/g, ' ').trim())
       if (!text) return all
       all.push(text)

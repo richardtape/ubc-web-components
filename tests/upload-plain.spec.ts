@@ -127,13 +127,13 @@ test('without the script a place has its words beside its input when there is ro
   expect((await box(words)).y + (await box(words)).height).toBeLessThanOrEqual((await box(input)).y)
 })
 
-test('in forced colours the focus is visible on Remove, and nothing is in the console', async ({ page }) => {
+test('in forced colours the focus is visible on Remove, and nothing is in the console', async ({ page, browserName }) => {
   await page.emulateMedia({ forcedColors: 'active' })
   for (const script of [false, true]) {
     const said = listen(page)
     await visit(page, example('stored'), 1440, 900, script)
     await (script ? page.getByRole('button', { name: 'Choose' }) : page.locator('ubc-upload input')).focus()
-    await page.keyboard.press('Tab')
+    await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab') // Safari goes to buttons with Alt
     const remove = page.getByRole('button', { name: 'Remove' }).first()
     await expect(remove).toBeFocused()
     expect(await remove.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid')
