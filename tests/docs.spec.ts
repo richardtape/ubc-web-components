@@ -189,13 +189,13 @@ test.describe('the files', () => {
     const font = shared.find((path) => path.endsWith('.woff2'))!
     expect(read('docs/content/content.css')).toContain(`url("${font.split('/').at(-1)}")`)
     expect(readFileSync(join(root, font)).equals(readFileSync(join(root, 'content/fonts/stix-two-math.woff2')))).toBe(true)
-    const kinds = ['formula', 'molecule']
+    const kinds = ['formula', 'molecule', 'diagram']
     // The pages of a kind are there after `node content/scripts/examples.ts` and then `npm run docs`.
-    for (const kind of kinds) expect(find(`docs/examples/${kind}/*`).length, kind).toBeGreaterThan(5)
+    for (const kind of kinds) expect(find(`docs/examples/${kind}/*`).length, kind).toBeGreaterThan(4)
     const copies = kinds.flatMap((kind) => find(`docs/examples/${kind}/*`))
     for (const path of [...shared, ...copies]) expect(inside, path).toContain(path)
     expect(copies.filter((path) => path.endsWith('.js'))).toEqual([])
-    for (const path of copies.filter((each) => each.endsWith('.html'))) expect(read(path), path).not.toMatch(/src="[^"]*content\.js"|<ubc-(?:formula|molecule)\b[^>]*>[^<]/)
+    for (const path of copies.filter((each) => each.endsWith('.html'))) expect(read(path), path).not.toMatch(/src="[^"]*content\.js"|<ubc-(?:formula|molecule|diagram)\b[^>]*>[^<]/)
   })
 
   test('the start page links to every other page of docs/ in its own text, so nothing new is only in the menu', () => {

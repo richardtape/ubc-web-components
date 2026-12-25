@@ -317,9 +317,11 @@ Known now: in Chromium the arrow under `\ce{->[\Delta]}` is short. It is correct
 
 ### Task 4: Diagrams
 
+> **Replaced on 2026-12-24** by `plans/2026-12-24-diagram.md`, after Rich chose the designs in `plans/design-diagram.md`. The forms of words in Step 2 stay.
+
 **Files:** Create `content/src/{diagram,words}.ts`, `examples/diagram/{request,sequence,states,projector}.html`; Test `content/tests/{diagram,words}.spec.ts`
 
-**Before it starts:** Mermaid 13 has had at least one release after 13.0.0, or a month has passed since 2026-12-16. If neither, do Task 5 first.
+**It starts now.** The plan was to wait until Mermaid 13 had a release after 13.0.0, or was a month old. Rich decided on 2026-12-23 to skip that wait. So keep a set of drawings that shows what an update changes, and run it on each new version before the release.
 
 - [ ] **Step 1: Failing tests:** each of the five types passes `notAllowed`; no `--_` value and no fixed colour is left; a `--mermaid-` value that our styles do not set fails; `style`, `classDef` and `linkStyle` do not change the colours, and a warning says so; `click` leaves no link; an `init` line cannot change limits or colours; `gantt` gives *We draw five kinds of diagram*, and names them; 301 arrows are refused; two diagrams on a page share no `id`; the words stay inside their boxes in three browsers and with text spacing set; on a `ubc-stage` at 1024 × 768 and 1920 × 1080 the drawing fits, and warns under 24 px.
 - [ ] **Step 2: Failing tests for the words**, one for each type, with these exact forms:

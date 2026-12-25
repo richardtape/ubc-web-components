@@ -74,7 +74,7 @@ const leadOf = (tagName: string) => /<p class="lead">(.*?\.)(?=\s|<)/.exec(read(
 
 let count = 0
 /** The kinds of the second package, content/. Each has its drawn examples in content/examples/<kind>/, and what a developer writes in source/ there. */
-const ofContent = ['formula', 'molecule']
+const ofContent = ['formula', 'molecule', 'diagram']
 /** The file that the path of an example is. For the second package, the code of a page is its source, and not the drawing. */
 function fileOf(path: string): string {
   const [kind = '', name = ''] = path.split('/')
@@ -195,6 +195,7 @@ ${link('themes.html', 'Your own colours')}
 ${link('accessibility.html', 'Accessibility')}
 ${link('formula.html', 'Maths and chemical equations')}
 ${link('molecule.html', 'Molecules')}
+${link('diagrams.html', 'Diagrams')}
 </ul>
 </div>
 <div slot="nav">
@@ -252,6 +253,8 @@ export async function build(): Promise<Map<string, string | Buffer>> {
     const note = 'These addresses are for this folder only. This folder has no content.js. In your app, write /ui/theme.css, /ui/ubc.js, /ui/content/content.css and /ui/content/content.js.'
     files.set(`docs/examples/${kind}/${name}`, text.replace(/^ *<script type="module" src="\/ui\/content\/content\.js"><\/script>\n/m, '')
       .replaceAll('="/ui/content/', '="../../content/').replaceAll('="/ui/', '="../../../dist/')
+      // content.js makes a stop for the keyboard of each wide diagram, and it is not here. Firefox and Chrome do it alone, and Safari does not.
+      .replace(/<div class="ubc-scroll">(?=<div class="ubc-drawing" role="img" aria-label="([^"<>]*)"><svg xmlns="[^"]*" class="ubc-dia-)/g, '<div class="ubc-scroll" tabindex="0" role="region" aria-label="$1">')
       .replace(/^( *)(?=<link rel="stylesheet" href="\.\.\/)/m, `$1<!-- ${note} -->\n$1`))
     for (const [, sheet] of text.matchAll(/href="([\w-]+\.css)"/g)) files.set(`docs/examples/${kind}/${sheet}`, read(`content/examples/${kind}/${sheet}`))
   }

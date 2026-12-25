@@ -155,13 +155,12 @@ test.describe('on a server', () => {
     for (const each of ['open', 'open=""', 'look="Beside"']) expect(await drawIn(`<ubc-molecule name="n" ${each}>${escape(facts(all))}</ubc-molecule>`)).toContain('<details class="ubc-words ubc-short" open="">')
   })
 
-  test('diagrams and maths have the same HTML as before', async () => {
-    const more = { look: 'beside', open: true, caption: 'none', mark: '2', hydrogens: true } as object
-    const drawing = '<div class="ubc-drawing" role="img" aria-label="Ethanol"><svg viewBox="0 0 200 40" width="200" height="40"><text x="4" y="24">C</text></svg></div>'
-    expect((await draw('diagram', 'C', { ...given, ...more })).html).toBe(`<div class="ubc-scroll">${drawing}</div>${words}${details('"')}`)
-    expect((await draw('diagram', 'C', { ...given, ...more, brief: true })).html).toBe(`${drawing}<div class="ubc-voice">In wine.</div>`)
-    expect((await draw('diagram', 'C', { ...given, ...more })).warnings).toEqual([])
-    expect(await diagram('C', { ...given, ...more })).toMatch(/^<ubc-diagram name="Ethanol" describe="In wine."><div/)
+  test('diagrams and maths do not read the settings of a molecule', async () => {
+    const more = { look: 'beside', mark: '2', hydrogens: true, stereo: true, colors: true } as object
+    for (const own of [given, { ...given, brief: true }, { ...given, open: true }]) {
+      const [plain, other] = [await draw('diagram', 'C', own), await draw('diagram', 'C', { ...own, ...more })]
+      expect(other).toEqual(plain)
+    }
     expect(await formula('x', { describe: 'd' })).toBe('<ubc-formula describe="d"><math><semantics><mrow><mtext>x</mtext></mrow></semantics></math><span class="ubc-voice">d</span></ubc-formula>')
   })
 })

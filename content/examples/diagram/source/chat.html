@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ask about this week, Web systems</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <link rel="stylesheet" href="/ui/content/content.css">
+  <script type="module" src="/ui/ubc.js"></script>
+  <script type="module" src="/ui/content/content.js"></script>
+</head>
+<body>
+  <ubc-app name="Web systems" person="Ada Lee">
+    <h1>Ask about this week</h1>
+    <h2>Your question</h2>
+    <p>How does the page know that my feedback is ready?</p>
+    <h2>Answer</h2>
+    <div id="answer" data-diagrams="figure">
+      <p>The server does not call your browser. The page asks again and again. This is called polling.</p>
+      <ubc-diagram name="How the page asks for feedback">
+sequenceDiagram
+  participant S as Your page
+  participant P as Server
+  participant D as Database
+  S->>P: Send answer
+  P->>D: Save it
+  D-->>P: Saved
+  loop Every minute
+    S->>P: Any feedback?
+    alt Feedback is ready
+      P-->>S: Here it is
+    else Not yet
+      P-->>S: Try again later
+    end
+  end
+  Note over S,P: The page stays open
+      </ubc-diagram>
+      <p>When you close the page, it stops asking. The server still has your answer.</p>
+    </div>
+  </ubc-app>
+</body>
+</html>

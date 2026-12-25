@@ -1,4 +1,4 @@
-// The settings of an equation and of a molecule. A server, draw.ts and content.js all read them here, so this file is small and imports nothing.
+// The settings of an equation, a molecule and a diagram. A server, draw.ts and content.js all read them here, so this file is small and imports nothing.
 
 /** Where an equation stands, and how large it is. */
 export type Look = 'lines' | 'textbook' | 'board'
@@ -36,6 +36,42 @@ export const faultOfLook = (value: unknown, isBlock: boolean): string =>
 
 /** Whether a setting that is only on or off is on. `block="false"` is off, as in the elements. A server can give 0 or null from a database. */
 export const isOn = (value: unknown): boolean => (typeof value === 'string' ? !/^\s*(false|0)\s*$/i.test(value) : !!value)
+
+// ---- The settings of a diagram
+
+/** How a diagram looks. */
+export type DiagramLook = 'figure' | 'key' | 'board'
+/** The way a flowchart runs. */
+export type Direction = 'down' | 'up' | 'right' | 'left'
+/** What a flowchart does that is wider than its place: it runs down the page, or it scrolls. */
+export type DiagramFit = 'turn' | 'scroll'
+type Choices = { look: DiagramLook; direction: Direction; fit: DiagramFit }
+const choices: { [Name in keyof Choices]: readonly Choices[Name][] } = { look: ['figure', 'key', 'board'], direction: ['down', 'up', 'right', 'left'], fit: ['turn', 'scroll'] }
+
+/** The exact name of a choice, or ''. The styles know only the exact name. */
+export function diagramChoiceOf<Name extends keyof Choices>(name: Name, value: unknown): Choices[Name] | '' {
+  const written = text(value).toLowerCase()
+  return choices[name].find((each) => each === written) ?? ''
+}
+export const diagramLookOf = (value: unknown): DiagramLook | '' => diagramChoiceOf('look', value)
+export const directionOf = (value: unknown): Direction | '' => diagramChoiceOf('direction', value)
+
+/** The attributes of `<ubc-diagram>`, for a server. The class has the same list. */
+export const diagramAttributes = ['name', 'describe', 'brief', 'look', 'current', 'direction', 'fit', 'open', 'words-first', 'caption'] as const
+/** Gives each choice its exact name, in the attributes that were read. A wrong one stays, so that the author finds it. */
+export function exactDiagram(attributes: Map<string, string>): void {
+  for (const name of Object.keys(choices) as (keyof Choices)[]) {
+    const exact = diagramChoiceOf(name, attributes.get(name))
+    if (exact) attributes.set(name, exact)
+  }
+}
+
+/** What the author should know about a choice, or ''. */
+export const faultOfDiagram = (name: keyof Choices, value: unknown): string =>
+  !text(value) || diagramChoiceOf(name, value) ? '' : `has ${name}="${text(value).slice(0, 40)}". Write ${choices[name].join(', ').replace(/, (\w+)$/, ' or $1')}.`
+
+/** A setting that is on, off, or not written, when "off" is not the same as "not written": `open="false"` keeps a list closed that a look opens. */
+export const writtenSwitch = (value: unknown): boolean | undefined => (value == null ? undefined : isOn(value))
 
 // ---- A molecule
 

@@ -14,6 +14,8 @@ export const kinds: readonly Kind[] = ['formula', 'molecule', 'diagram']
 export const limits: Readonly<Record<Kind, number>> = { formula: 2000, molecule: 300, diagram: 10_000 }
 /** The most tags that a drawing can have. A short source can make many, and a browser needs a time for each. */
 export const mostParts: Readonly<Record<Kind, number>> = { formula: 5000, molecule: 5000, diagram: 10_000 }
+/** The largest width and height of an `svg` in em: a drawing in em grows with the text of the page. 1250em is 20,000 px. Maths has no `svg`. */
+export const mostEm: Readonly<Record<Kind, number>> = { formula: 0, molecule: 200, diagram: 1250 }
 /** The most characters of a name, and of an author's words about a drawing. */
 export const longestName = 200
 export const longestWords = 2000
@@ -61,6 +63,29 @@ const joined = new RegExp(`(?:[^\\s\\p{M}${joint}](?:(?![${joint}])[\\p{M}\\u{1f
 const withoutHarm = (text: string) => text.replace(/[\ud800-\udfff]/gu, '\ufffd').replace(/\r\n?/g, '\n')
   .replace(harmful, '').replace(tagLetters, '$1').replace(starts, '$1').replace(pile, lowerPile).replace(joined, '$& ')
 
+/** A character as a code, in the ways that Mermaid reads: `#8238;`, `&#8238`, `&#x202e;`. */
+const code = /(?:&#(?:[xX]([\da-fA-F]+)|(\d+));?|#(?:[xX]([\da-fA-F]+)|(\d+));)/g
+const canPile = new RegExp(`[${accent}${unseen}\\u1100-\\u115f\\ua960-\\ua97f]`, 'u')
+const mostRounds = 50
+/** A source for a library that reads codes, without the codes of harmful characters. Taking one out can make another one, or a setting, so
+ * it looks again until nothing changes, and it must run before anything reads the source. With codes in codes in codes it gives nothing. */
+export function withoutCodes(source: string): string | undefined {
+  let own = source
+  for (let round = 0; round < mostRounds; round++) {
+    const next = withoutHarm(own.replace(code, (all, ...parts: (string | undefined)[]) => {
+      const [hex, ten, hexToo, tenToo] = parts
+      const value = hex ?? hexToo ? parseInt((hex ?? hexToo)!, 16) : Number(ten ?? tenToo)
+      const letter = value > 0 && value < 0x110000 ? String.fromCodePoint(value) : ''
+      // These end a line for some readers.
+      if (/[\r\v\f\u2028\u2029]/.test(letter) || (letter && !withoutHarm(letter))) return ''
+      return canPile.test(letter) ? letter : all
+    }))
+    if (next === own) return own
+    own = next
+  }
+  return
+}
+
 const harm = 'characters that turn words round, or a pile of accents'
 
 /** Spaces, and characters that look like them. */
@@ -90,7 +115,7 @@ export function cleanSource(text: unknown): string {
 
 /** The reason as a whole sentence. */
 export const sentence = (reason: string, line?: number): string =>
-  !reason ? 'It has a mistake.' : line ? `Line ${line}: ${reason}.` : `${reason[0]!.toUpperCase()}${reason.slice(1)}.`
+  !reason ? (line ? `Line ${line} has a mistake.` : 'It has a mistake.') : line ? `Line ${line}: ${reason}.` : `${reason[0]!.toUpperCase()}${reason.slice(1)}.`
 
 const verbs: Record<Kind, string> = { formula: 'read this maths', molecule: 'draw this molecule', diagram: 'draw this diagram' }
 
@@ -119,7 +144,7 @@ const blocks = `${inline} p details ol ul dl`
 /** Our own HTML: what each tag can hold. All others hold `inline`. In another place, a browser ends a tag that is still open, and what follows moves. */
 const holds: Record<string, Set<string>> = {
   __proto__: null as never,
-  '': list(`${blocks} div h3 h4 h5 h6`), div: list(`${blocks} div h3 h4 h5 h6`), details: list(`${blocks} summary`),
+  '': list(`${blocks} div h3 h4 h5 h6`), div: list(`${blocks} div h3 h4 h5 h6`), details: list(`${blocks} summary h4 h5 h6`),
   li: list(blocks), dd: list(blocks), ol: list('li'), ul: list('li'), dl: list('dt dd'),
 }
 const inLine = list(inline)
@@ -138,7 +163,7 @@ const ofMath = list(`accent accentunder columnalign depth display displaystyle e
 /** The place, the size and the paint of a shape. A name of another library, such as `hx-get`, is in none of these lists. */
 const ofSvg = list(`class cx cy d dominant-baseline dx dy fill fill-opacity fill-rule font-size font-style font-weight height id marker-end marker-mid marker-start
   markerHeight markerUnits markerWidth opacity orient paint-order points preserveAspectRatio r refX refY rx ry stroke stroke-dasharray stroke-linecap
-  stroke-linejoin stroke-miterlimit stroke-opacity stroke-width text-anchor transform vector-effect viewBox width x x1 x2 y y1 y2`)
+  stroke-linejoin stroke-miterlimit stroke-opacity stroke-width text-anchor text-decoration transform vector-effect viewBox width x x1 x2 y y1 y2`)
 /** The `svg` itself is a box of the page: a `transform` there covers the page. */
 const ofSvgRoot = list('class fill height preserveAspectRatio viewBox width')
 /** Only the renderer of its kind writes these names. So a drawing cannot take the name of a part of ours, which hides or looks like our words. */
@@ -160,7 +185,7 @@ const functions = /^(?:(?:var|calc|rgba?|hsla?|light-dark|color-mix|translate|sc
 const deepest = 40
 const deepestFraction = 8
 /** The longest HTML of a drawing, and the longest value in it. */
-const longest = 1_000_000
+export const longest = 1_000_000
 const longestValue = 20_000
 /** The characters of all markers, times the number of places that draw one. */
 const mostMarks = 1_000_000
@@ -194,6 +219,33 @@ const dashOf = (value: string) => (value === 'none' ? 0 : value.split(/[ ,]+/).r
 const reachOf = (values: Map<string, string>) => [...values].filter(([each]) => /^(?:d|points|c?[xy]|[xy][12]|r[xy]?|width|height)$/.test(each))
   .flatMap(([, value]) => value.match(/(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?/gi) ?? []).reduce((sum, each) => sum + Number(each), 0)
 
+/** How long a path is at most, or NaN for a form that our libraries do not write. A curve is never longer than the way over its other points,
+ * and an arc never longer than its whole ellipse. */
+function lengthOf(d: string): number {
+  if (!/^(?:[MLHVQCAZ][\d., -]*)+$/.test(d)) return NaN
+  let [sum, x, y, startX, startY] = [0, 0, 0, 0, 0]
+  const go = (toX: number, toY: number) => { sum += Math.hypot(toX - x, toY - y); x = toX; y = toY }
+  for (const [, command = '', written = ''] of d.matchAll(/([A-Z])([^A-Z]*)/g)) {
+    const all = written.match(/-?(?:\d+\.?\d*|\.\d+)/g)?.map(Number) ?? []
+    const step = { M: 2, L: 2, H: 1, V: 1, Q: 4, C: 6, A: 7 }[command] ?? 0
+    if (step ? !all.length || all.length % step : all.length) return NaN
+    if (command === 'Z') go(startX, startY)
+    for (let at = 0; at < all.length; at += step) {
+      if (command === 'H') go(all[at]!, y)
+      else if (command === 'V') go(x, all[at]!)
+      else if (command === 'A') {
+        const [toX, toY] = [all[at + 5]!, all[at + 6]!]
+        // A browser makes a radius larger when it does not reach the end.
+        sum += 7 * Math.max(Math.abs(all[at]!), Math.abs(all[at + 1]!), Math.abs(all[at]! / (all[at + 1]! || 1)) * Math.hypot(toX - x, toY - y), Math.abs(all[at + 1]! / (all[at]! || 1)) * Math.hypot(toX - x, toY - y), Math.hypot(toX - x, toY - y))
+        x = toX
+        y = toY
+      } else for (let i = 0; i < step; i += 2) go(all[at + i]!, all[at + i + 1]!)
+      if (command === 'M' && at === 0) [startX, startY] = [x, y]
+    }
+  }
+  return sum
+}
+
 /** What is wrong with the values of a shape: what is slow to draw, or makes a page very tall. */
 function faultOfShape(name: string, values: Map<string, string>, kind?: Kind): string | undefined {
   const of = (each: string) => values.get(each) ?? ''
@@ -205,13 +257,12 @@ function faultOfShape(name: string, values: Map<string, string>, kind?: Kind): s
   const [, , wide = 1, tall = 1] = values.has('viewBox') ? of('viewBox').trim().split(/[ ,]+/).map(Number) : []
   if (values.has('viewBox') && !(of('viewBox').trim().split(/[ ,]+/).length === 4 && wide > 0 && tall > 0)) return 'a wrong viewBox'
   if (name !== 'svg') return
-  // In a molecule, 1em is the length of a bond, so the styles decide the size. The longest that fits in 150 atoms is under 160em.
-  const isInBonds = (value: string) => kind === 'molecule' && /^\d+(?:\.\d+)?em$/.test(value) && parseFloat(value) <= 200
-  for (const each of ['width', 'height']) if (!isInBonds(of(each)) && (!/^(?:\d+(?:\.\d+)?(?:px)?|100%|)$/.test(of(each)) || parseFloat(of(each)) > 20_000)) return `the ${each} of svg`
-  // A browser takes the height from the width and the viewBox.
-  // A bond is at most about 100 px long, on a projector.
-  const across = of('width').includes('%') ? 1000 : (parseFloat(of('width')) || 1000) * (of('width').endsWith('em') ? 100 : 1)
-  if (values.has('viewBox') && (across * tall) / wide > 20_000) return 'a drawing that is too tall'
+  for (const each of ['width', 'height']) {
+    if (!/^(?:\d+(?:\.\d+)?(?:px|em)?|100%|)$/.test(of(each)) || parseFloat(of(each)) > (of(each).endsWith('em') ? (kind ? mostEm[kind] : 0) : 20_000)) return `the ${each} of svg`
+  }
+  // A browser takes the height from the width and the viewBox. In a molecule, 1em is the length of a bond: at most about 100 px, on a projector.
+  const em = kind === 'molecule' ? 100 : 16
+  if (values.has('viewBox') && ((of('width').includes('%') ? 1000 : parseFloat(of('width')) * (of('width').endsWith('em') ? em : 1) || 1000) * tall) / wide > 20_000) return 'a drawing that is too tall'
   return
 }
 
@@ -283,8 +334,10 @@ export function inspect(text: string, kind?: Kind, isPiece = false): { faults: s
       if (values.has(each)) faults.add(`the attribute ${each} twice`)
       values.set(each, value)
       const isOurs = !drawing && name !== 'br' && (each === 'lang' ? /^[\w-]*$/.test(value) : each === 'dir' ? /^(?:ltr|auto)$/.test(value)
+        // The number of a box or a message, in the list of a diagram.
+        : name === 'li' && each === 'value' ? /^\d{1,4}$/.test(value)
         // `draw` can open the list in words. A renderer cannot.
-        : each === 'open' ? !isPiece && name === 'details' && value === ''
+        : name === 'details' && each === 'open' ? !isPiece && value === ''
         // `draw` gives a drawing its name. Nothing else has a role or a name for a screen reader.
         : !isPiece && name === 'div' && values.get('class') === 'ubc-drawing' && (each === 'aria-label' || (each === 'role' && value === 'img')))
       if (each === 'aria-label') checkWords(value, true)
@@ -293,6 +346,8 @@ export function inspect(text: string, kind?: Kind, isPiece = false): { faults: s
         : each === 'xmlns' ? isRoot && value === namespaces[name]
         : each === 'encoding' ? value === 'application/x-tex'
         : each === 'id' ? isKnown && isName(value)
+        // With a thickness, a line covers other words.
+        : each === 'text-decoration' ? isKnown && /^(?:none|underline|overline|line-through)$/.test(value)
         : isOurs || (isKnown && plainValue.test(value) && functions.test(value.replace(/url\(#ubc-[\w-]+\)/g, ''))))
       if (!isGood) faults.add(`the attribute ${each}="${value.slice(0, 40)}"`)
       if (!each.startsWith('marker-')) continue
@@ -315,7 +370,7 @@ export function inspect(text: string, kind?: Kind, isPiece = false): { faults: s
       if (own.isMarker) inMarkers += all.length
       if (values.has('stroke-dasharray')) own.dash = dashOf(values.get('stroke-dasharray')!)
       if (own.dash !== 0 && (!(own.dash >= 1) || own.isMarker || name === 'text')) faults.add('dashes that are slow to draw')
-      if (own.dash && shapes.has(name)) dashes += (7 * reachOf(values)) / own.dash
+      if (own.dash && shapes.has(name)) dashes += ((name === 'path' ? lengthOf(values.get('d') ?? '') : NaN) || 7 * reachOf(values)) / own.dash
       if (name === 'g' && values.has('opacity')) layers++
       // A class can give a shape its paint.
       own.fill = values.get('fill') ?? (values.has('class') ? '' : own.fill)

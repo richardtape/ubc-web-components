@@ -1,0 +1,232 @@
+What Mermaid 13.0.0 gives. tests/mermaid-output.ts says why this file is here, and how to approve a change.
+
+flowchart TD
+  A([Request arrives]):::quiet --> B{Token valid?}
+  B -->|yes| C[Read the class list]
+  B -->|no| D[Send 401]:::warning
+  C --> E[(Database)]:::important
+  E --> F[Send the page]
+
+{
+ "direction": "TB",
+ "vertices": [
+  {
+   "id": "A",
+   "ast": "n:A",
+   "text": "Request arrives",
+   "labelType": "text",
+   "styles": [],
+   "classes": [
+    "quiet"
+   ],
+   "props": {},
+   "type": "stadium"
+  },
+  {
+   "id": "B",
+   "ast": "n:B",
+   "text": "Token valid?",
+   "labelType": "text",
+   "styles": [],
+   "classes": [],
+   "props": {},
+   "type": "diamond"
+  },
+  {
+   "id": "C",
+   "ast": "n:C",
+   "text": "Read the class list",
+   "labelType": "text",
+   "styles": [],
+   "classes": [],
+   "props": {},
+   "type": "square"
+  },
+  {
+   "id": "D",
+   "ast": "n:D",
+   "text": "Send 401",
+   "labelType": "text",
+   "styles": [],
+   "classes": [
+    "warning"
+   ],
+   "props": {},
+   "type": "square"
+  },
+  {
+   "id": "E",
+   "ast": "n:E",
+   "text": "Database",
+   "labelType": "text",
+   "styles": [],
+   "classes": [
+    "important"
+   ],
+   "props": {},
+   "type": "cylinder"
+  },
+  {
+   "id": "F",
+   "ast": "n:F",
+   "text": "Send the page",
+   "labelType": "text",
+   "styles": [],
+   "classes": [],
+   "props": {},
+   "type": "square"
+  }
+ ],
+ "edges": [
+  {
+   "id": "L_A_B_0",
+   "ast": "e:A>B",
+   "isUserDefinedId": false,
+   "start": "A",
+   "end": "B",
+   "type": "arrow_point",
+   "stroke": "normal",
+   "text": "",
+   "labelType": "text",
+   "classes": [],
+   "length": 1
+  },
+  {
+   "id": "L_B_C_0",
+   "ast": "e:B>C",
+   "isUserDefinedId": false,
+   "start": "B",
+   "end": "C",
+   "type": "arrow_point",
+   "stroke": "normal",
+   "text": "yes",
+   "labelType": "text",
+   "classes": [],
+   "length": 1
+  },
+  {
+   "id": "L_B_D_0",
+   "ast": "e:B>D",
+   "isUserDefinedId": false,
+   "start": "B",
+   "end": "D",
+   "type": "arrow_point",
+   "stroke": "normal",
+   "text": "no",
+   "labelType": "text",
+   "classes": [],
+   "length": 1
+  },
+  {
+   "id": "L_C_E_0",
+   "ast": "e:C>E",
+   "isUserDefinedId": false,
+   "start": "C",
+   "end": "E",
+   "type": "arrow_point",
+   "stroke": "normal",
+   "text": "",
+   "labelType": "text",
+   "classes": [],
+   "length": 1
+  },
+  {
+   "id": "L_E_F_0",
+   "ast": "e:E>F",
+   "isUserDefinedId": false,
+   "start": "E",
+   "end": "F",
+   "type": "arrow_point",
+   "stroke": "normal",
+   "text": "",
+   "labelType": "text",
+   "classes": [],
+   "length": 1
+  }
+ ],
+ "classes": [],
+ "subgraphs": [],
+ "tooltips": [],
+ "links": [],
+ "callbacks": [],
+ "accTitle": "",
+ "accDescr": "",
+ "warnings": []
+}
+
+<svg xmlns="http://www.w3.org/2000/svg" class="mermaid mermaid-flowchart" viewBox="0 0 444 637" width="100%" role="img" aria-roledescription="flowchart" data-mermaid-version="13.0.0" style="max-width:444px;
+--_ff:var(--mermaid-fontFamily,Arimo, Arial, &quot;Liberation Sans&quot;, Helvetica, sans-serif);
+--_fs:var(--mermaid-fontSize,16px);
+--_mb:var(--mermaid-mainBkg,#eeeeee);
+--_nb:var(--mermaid-nodeBorder,#999999);
+--_nt:var(--mermaid-nodeTextColor,color(from color(from var(--_mb) srgb-linear clamp(0,((0.2126*r + 0.7152*g + 0.0722*b) - 0.175)*1e9,1) 0 0 / 1) srgb calc(1 + -1*r) calc(1 + -1*r) calc(1 + -1*r)));
+--_sw:var(--mermaid-strokeWidth,1px);
+--_l:var(--mermaid-lineColor,#666666);
+--_ah:var(--mermaid-arrowheadColor,var(--_l));
+--_feb:var(--mermaid-flowchartEdgeLabelBackground,var(--_el));
+--_el:var(--mermaid-edgeLabelBackground,var(--_bg));
+--_bg:var(--mermaid-background,#ffffff);
+--_fel:var(--mermaid-flowchartEdgeLabelColor,color(from color(from var(--_feb) srgb-linear clamp(0,((0.2126*r + 0.7152*g + 0.0722*b) - 0.175)*1e9,1) 0 0 / 1) srgb calc(1 + -1*r) calc(1 + -1*r) calc(1 + -1*r)))" font-family="var(--_ff)" font-size="var(--_fs)">
+<g class="edgePaths" fill="none" stroke="var(--_l)" stroke-width="var(--_sw)" stroke-linecap="round">
+<g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_A_B_0" data-ast="e:A&gt;B">
+<path d="M226.37,41.4L226.37,84.4" fill="none"/>
+<path class="marker" d="M226.37,91.4L222.37,83.4L230.37,83.4Z" fill="var(--_ah)" stroke="none"/>
+</g>
+<g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_B_C_0" data-ast="e:B&gt;C">
+<path d="M215.85,249.28L215.85,272.8A5,5 0 0,1 210.85,277.8L111.91,277.8A5,5 0 0,0 106.91,282.8L106.91,343.7" fill="none"/>
+<path class="marker" d="M106.91,350.7L102.91,342.7L110.91,342.7Z" fill="var(--_ah)" stroke="none"/>
+</g>
+<g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_B_D_0" data-ast="e:B&gt;D">
+<path d="M236.89,249.28L236.89,272.8A5,5 0 0,0 241.89,277.8L340.82,277.8A5,5 0 0,1 345.82,282.8L345.82,352.9" fill="none"/>
+<path class="marker" d="M345.82,359.9L341.82,351.9L349.82,351.9Z" fill="var(--_ah)" stroke="none"/>
+</g>
+<g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_C_E_0" data-ast="e:C&gt;E">
+<path d="M106.91,417.5L106.91,460.5" fill="none"/>
+<path class="marker" d="M106.91,467.5L102.91,459.5L110.91,459.5Z" fill="var(--_ah)" stroke="none"/>
+</g>
+<g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_E_F_0" data-ast="e:E&gt;F">
+<path d="M106.91,529.83L106.91,572.83" fill="none"/>
+<path class="marker" d="M106.91,579.83L102.91,571.83L110.91,571.83Z" fill="var(--_ah)" stroke="none"/>
+</g>
+</g>
+<g class="edgeLabels">
+<g class="edgeLabel" data-id="L_B_C_0">
+<rect x="83.58" y="295.8" width="46.66" height="26.4" rx="6" fill="var(--_feb)" stroke="var(--_l)" stroke-width="1"/>
+<text fill="var(--_fel)" x="106.91" y="314.28" text-anchor="middle">yes</text>
+</g>
+<g class="edgeLabel" data-id="L_B_D_0">
+<rect x="327.01" y="295.8" width="37.63" height="26.4" rx="6" fill="var(--_feb)" stroke="var(--_l)" stroke-width="1"/>
+<text fill="var(--_fel)" x="345.82" y="314.28" text-anchor="middle">no</text>
+</g>
+</g>
+<g class="nodes" fill="var(--_nt)">
+<g class="node default quiet" data-id="A" data-ast="n:A" transform="translate(226.37,24.7)">
+<rect x="-83.37" y="-16.7" width="166.74" height="33.4" rx="16.7" fill="var(--_mb)" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<text x="0" y="5.28" text-anchor="middle">Request arrives</text>
+</g>
+<g class="node default" data-id="B" data-ast="n:B" transform="translate(226.37,175.6)">
+<polygon points="0,-84.2 84.2,0 0,84.2 -84.2,0" fill="var(--_mb)" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<text x="0" y="5.28" text-anchor="middle">Token valid?</text>
+</g>
+<g class="node default" data-id="C" data-ast="n:C" transform="translate(106.91,384.1)">
+<rect x="-98.91" y="-33.4" width="197.82" height="66.8" fill="var(--_mb)" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<text text-anchor="middle" xml:space="preserve">
+<tspan x="0" y="-3.92">Read the class</tspan>
+<tspan x="0" y="14.48">list</tspan>
+</text>
+</g>
+<g class="node default warning" data-id="D" data-ast="n:D" transform="translate(345.82,384.1)">
+<rect x="-90" y="-24.2" width="180" height="48.4" fill="var(--_mb)" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<text x="0" y="5.28" text-anchor="middle">Send 401</text>
+</g>
+<g class="node default important" data-id="E" data-ast="n:E" transform="translate(106.91,498.66)">
+<path d="M-67.5,-21.52A67.5,9.64 0 0,1 67.5,-21.52L67.5,21.52A67.5,9.64 0 0,1 -67.5,21.52Z" fill="var(--_mb)" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<path d="M-67.5,-21.52A67.5,9.64 0 0,0 67.5,-21.52" stroke="var(--_nb)" stroke-width="var(--_sw)" fill="none"/>
+<text x="0" y="10.1" text-anchor="middle">Database</text>
+</g>
+<g class="node default" data-id="F" data-ast="n:F" transform="translate(106.91,604.03)">
+<rect x="-97.08" y="-24.2" width="194.16" height="48.4" fill="var(--_mb)" stroke="var(--_nb)" stroke-width="var(--_sw)"/>
+<text x="0" y="5.28" text-anchor="middle">Send the page</text>
+</g>
+</g>
+</svg>

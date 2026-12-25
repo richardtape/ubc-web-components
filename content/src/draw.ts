@@ -1,7 +1,7 @@
 // Draws a source: it asks a renderer, puts the words beside the drawing, and looks at the result before anyone gets it.
 // A server and a page use this same code. Only the way to load a renderer is different.
-import { captionOf, faultOfCaption, faultOfMoleculeLook, isOn, moleculeLookOf, type Look, type MoleculeLook } from './settings.ts'
 import { clean, cleanSource, escape, inspect, kinds, limits, longestName, longestWords, mostParts, notAllowed, numberOf, partsOf, problem, sentence, textOf, type Kind } from './safe.ts'
+import { captionOf, directionOf, faultOfCaption, faultOfDiagram, faultOfMoleculeLook, isOn, moleculeLookOf, writtenSwitch, type Direction, type Look, type MoleculeLook } from './settings.ts'
 import { lookStyles } from './look-styles.ts'
 import { blocks, shared } from './styles.ts'
 
@@ -28,18 +28,23 @@ export type Drawing = {
   number?: string
   /** The sum formula of a molecule, as HTML: text, `<sub>` and `<sup>`. */
   formula?: string
-  /** What the reader should know about a molecule, as plain text: "Carbon 2 has 5 bonds. That is not usual." */
+  /** What the reader should know about the drawing, as plain text: "Carbon 2 has 5 bonds. That is not usual." */
   note?: string
   /** How many atoms the list of a molecule has. */
   atoms?: number
   /** What the author should know, each a sentence that starts after the tag: "has a colour that we ignore." */
   warnings?: string[]
 }
-/** A source that is wrong. `mistake` is a sentence in our words, as plain text, with no full stop. An empty one says "It has a mistake."
+/** A source that is wrong. `mistake` is a sentence in our words, as plain text, with no full stop. An empty one says "It has a mistake.", or "Line 2 has a mistake."
  * `number` is the text of a \tag, so that a link to wrong maths works too. */
-export type Mistake = { mistake: string; line?: number; number?: string }
-/** What a renderer gets. Only the one of molecules reads what comes after `brief`. */
-export type RendererOptions = { block: boolean; brief: boolean; mark: string; hydrogens: boolean; stereo: boolean; colors: boolean }
+export type Mistake = { mistake: string; line?: number; number?: string
+  /** A file of the library did not load. The source can be right, so the reader sees that, and the next try loads the file again. */
+  late?: boolean }
+/** What a renderer gets beside the source. `direction` and `current` are for diagrams, and '' when nobody wrote them. The rest after `brief` is for molecules. */
+export type RendererOptions = {
+  block: boolean; brief: boolean; direction: Direction | ''; current: string
+  mark: string; hydrogens: boolean; stereo: boolean; colors: boolean
+}
 /** `src/<kind>.ts` has one as its default export. The source is clean, not empty, and inside the limit of its kind. It can throw: then the reader sees "It has a mistake." */
 export type Renderer = (source: string, options: RendererOptions) => Drawing | Mistake | Promise<Drawing | Mistake>
 
@@ -54,7 +59,18 @@ export type Options = {
   block?: boolean
   /** The number of maths on a line of its own, such as 2.2. It wins over a \tag in the source. */
   number?: string
-} & MoleculeOptions
+  // The settings of a diagram. What only the styles read, its look and its fit, is not here.
+  /** The way a flowchart runs, in place of what the source says. */
+  direction?: Direction
+  /** The box where the reader is, by its id in the source. */
+  current?: string
+  /** What people see beside the drawing. For a diagram: whether they see its name. With `brief` they do not, unless this is on. For a molecule: see `MoleculeOptions`. */
+  caption?: boolean | string
+  /** The list in words starts open. */
+  open?: boolean
+  /** The words come before the drawing. */
+  wordsFirst?: boolean
+} & Omit<MoleculeOptions, 'caption' | 'open'>
 /** The settings that only a molecule has. */
 export type MoleculeOptions = {
   /** How it stands on the page: `figure`, `board` or `beside`. An equation has other looks. `draw` reads it only to open a short list in `beside`. */
@@ -88,6 +104,8 @@ export type Draw = (kind: Kind, source: string, options?: Options) => Promise<Re
 
 const notLoaded = 'the part that draws it did not load'
 const nothing = 'there is nothing to draw'
+/** The faults of `inspect` that a right source can have. */
+const sizes = new Set(['very long HTML', 'a drawing that is slow to draw', 'a drawing that is too tall'])
 /** How long a renderer can wait for its own files, in ms. A drawing that has begun cannot be stopped. */
 const longestWait = 10_000
 
@@ -119,7 +137,7 @@ const equation = (number: string, html: string) =>
 
 function assemble(kind: Kind, drawing: Drawing, options: Options, number: string): { html: string; warnings: string[] } {
   const warnings = [...(drawing.warnings ?? [])]
-  const describe = clean(options.describe ?? drawing.describe, longestWords)
+  const describe = clean(options.describe, longestWords) || clean(drawing.describe, longestWords)
   if (kind === 'formula') {
     // The MathML is the content, so there is no name. It has only spans, because it can stand in a paragraph.
     const html = options.block ? equation(number, span('ubc-scroll', span('ubc-line', drawing.html))) : drawing.html
@@ -138,12 +156,17 @@ function assemble(kind: Kind, drawing: Drawing, options: Options, number: string
       if (note && !warnings.some((each) => clean(each, longestWords) === note)) warnings.push(note)
       return { html: aroundMolecule(picture, drawing, options, given, escape(describe), ''), warnings }
     }
-    return { html: `${picture}<div class="ubc-voice">${describe ? escape(describe) : words}</div>`, warnings }
   }
-  const list = words && `<details ${kind === 'molecule' ? listOfMolecule(drawing, options) : 'class="ubc-words"'}><summary><span lang="en">Read as text:</span> ${name}</summary>`
+  const list = words && `<details ${kind === 'molecule' ? listOfMolecule(drawing, options) : `class="ubc-words"${options.open ? ' open=""' : ''}`}><summary><span lang="en">Read as text:</span> ${name}</summary>`
     + `${unchecked}${words}</details>`
   if (kind === 'molecule') return { html: aroundMolecule(picture, drawing, options, given, escape(describe), list), warnings }
-  return { html: `<div class="ubc-scroll">${picture}</div>${describe && `<p class="ubc-describe">${escape(describe)}</p>`}${list}`, warnings }
+  const note = escape(clean(drawing.note, longestWords))
+  const caption = given && (options.caption ?? !options.brief) ? `<p class="ubc-caption">${name}</p>` : ''
+  const inside = options.brief ? [describe ? escape(describe) : words && unchecked + words, note && `<span lang="en">${note}</span>`].filter(Boolean).join(' ')
+    : (describe && `<p class="ubc-describe">${escape(describe)}</p>`) + (note && `<p class="ubc-note" lang="en">${note}</p>`) + list
+  const side = inside && `<div class="${options.brief ? 'ubc-voice' : 'ubc-side'}">${inside}</div>`
+  const scroll = `<div class="ubc-scroll">${picture}</div>`
+  return { html: `<div class="ubc-diagram-all">${caption}${options.wordsFirst ? side + scroll : scroll + side}</div>`, warnings }
 }
 
 /** A molecule with this many atoms has a long list. A look opens only a short one. */
@@ -200,10 +223,13 @@ export function makeDraw(load: (kind: Kind) => Promise<Renderer>): Draw {
       else number ||= good
     }
     take(options.number)
+    const direction = kind === 'diagram' ? directionOf(options.direction) : ''
+    const current = kind === 'diagram' ? clean(options.current, longestName) : ''
+    if (kind === 'diagram') notes.push(...[faultOfDiagram('direction', options.direction)].filter(Boolean))
     if (kind === 'molecule') notes.push(...[faultOfMoleculeLook(options.look), faultOfCaption(options.caption)].filter(Boolean).map((each) => clean(each, longestWords)))
     const failed = (reason: string, line?: number): Result => {
       const html = problem(kind, all, reason, { line, isInLine: !block })
-      return { html: isEquation ? equation(number, html) : html, ok: false, message: sentence(reason, line), warnings: [...notes], ...(number && { number }) }
+      return { html: isEquation ? equation(number, html) : html, ok: false, message: sentence(reason, line), warnings: notes.map((each) => clean(each, longestWords)), ...(number && { number }) }
     }
     // Before anything else reads it, so a very long text costs nothing.
     if (all.length > limits[kind]) return failed(`it is longer than ${limits[kind].toLocaleString('en')} characters`)
@@ -213,25 +239,26 @@ export function makeDraw(load: (kind: Kind) => Promise<Renderer>): Draw {
     let render: Renderer
     try { render = await rendererOf(kind) } catch { return { ...failed(notLoaded), isLate: true } }
     try {
+      // before the timer, because it can throw at once
       const begun = render(own, {
-        block, brief, mark: clean(options.mark, longestWords), hydrogens: isOn(options.hydrogens), stereo: isOn(options.stereo), colors: isOn(options.colors),
-      }) // before the timer, because it can throw at once
+        block, brief, direction, current, mark: clean(options.mark, longestWords), hydrogens: isOn(options.hydrogens), stereo: isOn(options.stereo), colors: isOn(options.colors),
+      })
       let timer: unknown
       const late = new Promise<undefined>((done) => { timer = setTimeout(done, longestWait) })
       const made = await Promise.race([begun, late]).finally(() => clearTimeout(timer as number))
-      if (made === undefined) return { ...failed(notLoaded), isLate: true }
       const drawing = ownOf<Partial<Drawing & Mistake>>(made)
+      if (made === undefined || drawing.late) return { ...failed(notLoaded), isLate: true }
       take(drawing.number)
       if (drawing.mistake !== undefined) return failed(clean(drawing.mistake, longestName).replace(/\.$/, ''), drawing.line)
       if (typeof drawing.html !== 'string') return failed('')
-      const { html, warnings } = assemble(kind, drawing as Drawing, Object.assign(options, { block, brief }), number)
+      const { html, warnings } = assemble(kind, drawing as Drawing, Object.assign(options, { block, brief }, kind === 'diagram' && { open: isOn(options.open), wordsFirst: isOn(options.wordsFirst), caption: writtenSwitch(options.caption) }), number)
       if (partsOf(html) > mostParts[kind]) return failed('it makes too many parts')
       // The drawing alone, so it cannot close a tag of ours. Then all of it, with the words.
       const { faults, isEmpty } = inspect(drawing.html, kind, true)
       if (kind !== 'formula') faults.push(...inspect(drawing.words ?? '', kind, true).faults)
       if (kind === 'molecule') faults.push(...inspect(textOf(drawing.formula), kind, true).faults)
       faults.push(...notAllowed(html, kind))
-      if (faults.length) return { ...failed(''), warnings: [...notes, clean(`has a drawing that is not safe to show: ${[...new Set(faults)].join('; ')}.`, longestWords)] }
+      if (faults.length) return { ...failed(faults.every((each) => sizes.has(each)) ? 'it is too large to draw' : ''), warnings: [...notes, clean(`has a drawing that is not safe to show: ${[...new Set(faults)].join('; ')}.`, longestWords)] }
       if (isEmpty) return failed(nothing)
       return { html, ok: true, warnings: [...notes, ...warnings].map((each) => clean(each, longestWords)), ...(number && { number }) }
     } catch {

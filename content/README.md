@@ -62,16 +62,15 @@ There are two walls. The styles cut everything that a drawing paints outside its
 **Names.** Each class and each `id` that you write begins with the prefix of your kind: `ubc-m-` or `tml-` for maths, `ubc-mol-` for a molecule, `ubc-dia-` for a diagram. The other `ubc-` names are of our own parts: `ubc-voice` hides words, and `ubc-problem` looks like our message. Two drawings on a page must not share an `id`, so put something of the drawing in it: `ubc-dia-3f9a-arrow`. `url(#…)` points only to such an `id`.
 
 **HTML in the list of words, and around maths**
-- Tags: `b bdi br code dd details div dl dt em h3 h4 h5 h6 i li ol p small span strong sub summary sup ul`. Each stands only where HTML allows it: an `li` in a list, no `p` in a `p`, no `div` in an `li`. Maths has only `span` around `math`.
-- Attributes: `class`, `lang`, and `dir` with `ltr` or `auto`. Only `draw` writes `role`, `aria-label` and `ubc-drawing`.
+- Tags: `b bdi br code dd details div dl dt em h3 h4 h5 h6 i li ol p small span strong sub summary sup ul`. Each stands only where HTML allows it: an `li` in a list, no `p` in a `p`, no `div` in an `li`. A `details` can hold `h4`, `h5` and `h6`. Maths has only `span` around `math`.
+- Attributes: `class`, `lang`, and `dir` with `ltr` or `auto`. An `li` can have a `value` with one to four digits. Only `draw` writes `role`, `aria-label`, `ubc-drawing`, and `open=""` on a `details`.
 - `draw` looks at your drawing alone and at your words alone, so each closes every tag that it opens.
 
 **SVG** (molecules and diagrams)
 - Tags: `circle defs desc ellipse g line marker path polygon polyline rect svg text title tspan`.
 - The `svg` itself has only `xmlns`, `viewBox`, `width`, `height`, `preserveAspectRatio`, `fill` and `class`. Put a `<g>` inside it for everything else, such as `transform` or `stroke`.
 - Other attributes: the place, the size and the paint of a shape. The list is `ofSvg`.
-- `width` and `height` of `svg` are numbers up to 20,000, or `100%`. The drawing is at most 20,000 px tall. A molecule can also have `em`, up to `200em`: 1em is the length of one bond, and the styles set it.
-- `open=""` stands on `details` only, and only `draw` writes it.
+- `width` and `height` of `svg` are numbers up to 20,000, or `100%`, or a size in `em`: up to 200em for a molecule, and 1250em for a diagram. In a diagram, 16 units are 1em, so it grows with the text of the page. In a molecule, 1em is the length of one bond, and the styles set it. The drawing is at most 20,000 px tall.
 - A `marker` stands in a `defs` directly in the `svg`. `marker-start`, `marker-mid` and `marker-end` stand on `path`, `line` and `polyline`, not on a group, and not in a marker. The length of all markers times their uses is at most a million characters.
 - One number in `x`, `y`, `dx` and `dy`. Numbers have at most five digits before the point. `stroke-dasharray` has only plain numbers, together at least 1, and not on `text` or in a marker. Very long lines with short dashes are refused. At most 200 groups have `opacity`.
 
@@ -83,7 +82,7 @@ There are two walls. The styles cut everything that a drawing paints outside its
 | `<use>`, `<symbol>` | The shape again |
 | `<foreignObject>` | `<text>` and `<tspan>` |
 | `<clipPath>`, `<mask>`, `<pattern>`, `<filter>`, a gradient | A plain shape with one colour |
-| `12em` (not for a molecule), `1e2` as a size of `svg` | A number of pixels |
+| `1e2`, `12rem` as a size of `svg` | A plain number, or a size in `em` |
 | `oklch()` | A named value, `color-mix()` or a hex colour |
 | `<table>` in the words | A list |
 
@@ -139,6 +138,20 @@ Chrome gives maths no words there, so a choice of a quiz would have no name for 
 In `src/elements.ts`, `controls` has what a person presses or chooses: `label`, `button`, `a`, `summary`, and the roles of a control, such as `tab` and `option`. `names` has also `legend`, `th` and the roles of a head, which name another thing. In a heading the maths stays maths, because a person reads a heading as part of the page. Its name in a list of headings has no maths then, unless there is a `describe`.
 With no script, or before it, nothing does this. So a server that writes maths in a label needs `describe`.
 
+## How a diagram is made
+
+| File | What it does |
+|---|---|
+| `src/mermaid.ts` | Starts Mermaid. Takes settings, colours, links and pictures out of a source. Says a mistake in our words |
+| `src/mermaid-svg.ts` | Reads the SVG of Mermaid. Gives each colour a role, such as `var(--_dia-box)` |
+| `src/diagram-marks.ts` | Finds a free place for the number of a box, "Here" and "!" |
+| `src/diagram.ts` | Makes up to three drawings, and the classes that show one of them at each width |
+| `src/words.ts` | Writes the list |
+
+- 16 units of a drawing are 1em. The styles must draw words in Arimo, Arial, Liberation Sans or Helvetica at 16 units, because Mermaid measures those.
+- Each line has room for the text spacing of WCAG 1.4.12.
+- **After an update of Mermaid:** run `node content/tests/mermaid-output.ts`, and read what changed in `tests/mermaid-output/`. A colour with no role fails a test.
+
 ## A molecule
 
 `src/molecule.ts` draws with OpenChemLib. A wrong drawing that looks right is the worst fault, so three files watch it:
@@ -150,6 +163,10 @@ With no script, or before it, nothing does this. So a server that writes maths i
 The library gets a fixed seed, so one source gives one drawing. After a new version of the library, look at each molecule of `tests/molecule-list.ts` again. A chemist looks at `review/for-a-chemist/for-a-chemist.html` before a release. `make.ts` beside it makes that page.
 
 `src/molecule-styles.ts` has the three looks: a set of private values, `--_ubc-mol-…`, as in maths. The rules for a choice, a label and a stage are only in `content.css`. They are in a function, `moleculePage`, so the build leaves them out of the file of the molecule, which has at most 352 KiB with `gzip -9`.
+
+## Licences
+
+The build writes `THIRD_PARTY_NOTICES.txt` beside the files that an app serves. It has the licence of each library that is in them. The build stops when a library has no entry in `scripts/notices.ts`. Read the licence of a new library, then add it there.
 
 ## The maths font
 

@@ -8,6 +8,7 @@ import { parseArgs } from 'node:util'
 import { build, buildSync, type BuildOptions, type Plugin } from 'esbuild'
 import { pageStyles } from '../src/page-styles.ts'
 import { kinds } from '../src/safe.ts'
+import { notices } from './notices.ts'
 
 const root = join(import.meta.dirname, '..')
 const { values } = parseArgs({ options: { out: { type: 'string' }, renderers: { type: 'string' } } })
@@ -75,17 +76,23 @@ const withoutRefused: Plugin = {
     })
   },
 }
+/** Parts of Mermaid that our diagrams never load: swimlanes, two other layouts, and tables for other fonts. They would be 72 KB of files.
+ * `mermaid.ts` refuses a source that asks for them. The `import()` stays in the file, and nothing calls it. */
+const unused = ['layout/swimlane', 'layout/tree', 'layout/compass', 'text/font-tables'].map((each) => `@mermaid-js/core/${each}`)
 try {
   // One file for each kind. The name has a hash of what is in it, so an old copy in a browser never meets a new content.js.
   // The server loads the same files. A big renderer can load parts of itself with import(), and each part is a file too.
+  const libraries = new Set<string>()
   const hashed = async (from: string, chunkNames: string) => {
     const { metafile } = await build({
-      ...browser, entryPoints: [from], outdir: join(fresh, 'content'), entryNames: '[name]-[hash]', chunkNames, splitting: true, metafile: true, plugins: [withoutRefused],
+      ...browser, external: unused, entryPoints: [from], outdir: join(fresh, 'content'), entryNames: '[name]-[hash]', chunkNames, splitting: true, metafile: true, plugins: [withoutRefused],
     })
-    // Another version of Temml can have them in another place. Then they would come back, and nobody would know.
     const used = Object.keys(metafile.inputs).map((file) => file.replaceAll('\\', '/'))
+    for (const file of used) for (const [, library] of file.matchAll(/node_modules\/((?:@[^/]+\/)?[^/]+)/g)) libraries.add(library!)
+    // Another version of Temml can have them in another place. Then they would come back, and nobody would know.
     if (used.some((file) => file.includes('/temml/'))) for (const each of [...refused, ...Object.keys(shorter)]) if (!used.some((file) => file.endsWith(`/temml/src/${each}.js`))) throw new Error(`Temml has no src/${each}.js to change. Look for its new place.`)
-    return basename(Object.entries(metafile.outputs).find(([, output]) => output.entryPoint)![0])
+    // Each part that comes with import() has an entryPoint too.
+    return basename(Object.entries(metafile.outputs).find(([, output]) => output.entryPoint && resolve(output.entryPoint) === from)![0])
   }
   const names: Record<string, string> = {}
   for (const kind of kinds) {
@@ -102,6 +109,8 @@ try {
   mkdirSync(join(fresh, 'content'), { recursive: true })
   copyFileSync(join(fonts, 'stix-two-math.woff2'), join(fresh, 'content', font))
   copyFileSync(join(fonts, 'OFL.txt'), join(fresh, 'content/stix-two-math-OFL.txt'))
+  // The licences of the libraries say that their notices go with each copy.
+  writeFileSync(join(fresh, 'content/THIRD_PARTY_NOTICES.txt'), notices(libraries))
   const define = { DRAW: JSON.stringify(drawFile), RENDERERS: JSON.stringify(names), FONT: JSON.stringify(font) }
   buildSync({ ...browser, define, entryPoints: [join(root, 'src/elements.ts')], outfile: join(fresh, 'content/content.js') })
   buildSync({ ...browser, define, entryPoints: [join(root, 'src/index.ts')], outfile: join(fresh, 'index.js'), minify: false, platform: 'node', target: 'node20.11' })

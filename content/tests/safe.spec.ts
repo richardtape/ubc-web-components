@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { clean, cleanSource, escape, inspect, limits, notAllowed, problem } from '../src/safe.ts'
+import { clean, cleanSource, escape, inspect, limits, notAllowed, problem, withoutCodes } from '../src/safe.ts'
 
 // These need no page, so they run once.
 test.beforeEach(({ browserName }) => { test.skip(browserName !== 'chromium', 'no page') })
@@ -70,12 +70,67 @@ test.describe('notAllowed', () => {
   }
   for (const [what, html] of Object.entries(bad)) test(`finds ${what}`, () => { expect(notAllowed(html)).not.toEqual([]) })
 
-  test('a molecule, and only a molecule, has a size in em, up to 200', () => {
+  test('a drawing can have its size in em, up to the largest of its kind', () => {
+    const drawing = (width: string, height: string) => `<svg viewBox="0 0 10 10" width="${width}" height="${height}"><path d="M0 0H9"/></svg>`
+    for (const size of ['1em', '26.63em', '1250em']) expect(notAllowed(drawing(size, size), 'diagram'), size).toEqual([])
+    for (const size of ['1250.1em', '99999em', '-1em', '1e2em', '1 em', 'em', '1rem', '1EM', 'calc(1em)']) expect(notAllowed(drawing(size, '1em'), 'diagram'), size).not.toEqual([])
+    expect(notAllowed(drawing('200em', '200em'), 'molecule')).toEqual([])
+    expect(notAllowed(drawing('201em', '9em'), 'molecule')).not.toEqual([])
+    expect(notAllowed(drawing('9em', '201em'), 'molecule')).not.toEqual([])
+    expect(notAllowed(drawing('9em', '9em'), 'formula')).not.toEqual([])
+    expect(notAllowed(drawing('9em', '9em'))).not.toEqual([])
+    // A browser takes the height from the width, when there is no height.
+    expect(notAllowed('<svg viewBox="0 0 1 100" width="100em"><path d="M0 0H9"/></svg>', 'diagram')).not.toEqual([])
+  })
+  test('an item of a list can have its number, and nothing else can', () => {
+    for (const value of ['0', '2', '9999']) expect(notAllowed(`<ol><li value="${value}">a</li></ol>`), value).toEqual([])
+    for (const value of ['', '-1', '1.5', '10000', 'a', ' 1']) expect(notAllowed(`<ol><li value="${value}">a</li></ol>`), value).not.toEqual([])
+    expect(notAllowed('<p value="2">a</p>')).not.toEqual([])
+    expect(inspect('<ol class="ubc-dia-list"><li value="2">a</li></ol>', 'diagram', true).faults).toEqual([])
+  })
+  test('words of a drawing can be underlined: a static member of a class is', () => {
+    expect(notAllowed('<svg width="9" height="9"><text text-decoration="underline">a</text></svg>')).toEqual([])
+    for (const each of ['url(/x)', 'underline 99999px', 'underline red', 'blink', '', 'Underline']) expect(notAllowed(`<svg width="9" height="9"><text text-decoration="${each}">a</text></svg>`), each).not.toEqual([])
+  })
+  test('the dashes of a path are counted by its length, and never too few', () => {
+    const dashed = (d: string, more = '') => notAllowed(`<svg width="9" height="9"><path stroke="red" stroke-dasharray="1" d="${d}"${more}/></svg>`, 'diagram')
+    // Far from the start, and short.
+    expect(dashed(`M90000,90000${'L90000,90010L90000,90000'.repeat(100)}`)).toEqual([])
+    expect(dashed(`M90000,90000${'A5,5 0 0,1 90005,90005L90000,90000'.repeat(100)}Z`)).toEqual([])
+    for (const long of ['L0,0L90000,0', 'l90000,0', 'H0H90000', 'L0,0L90000,0Z', 'Q0,90000 0,0', 'C0,90000 0,90000 0,0', 'A90000,90000 0 1,1 1,1', 'A1,1 0 0,1 90000,0A1,1 0 0,1 0,0', 'M0,0L90000,0M0,0', 'T90000,0T0,0', 'L0 0 90000 0'])
+      expect(dashed(`M0,0${long.repeat(180)}${long.repeat(180)}`.slice(0, 19_000).replace(/[^\d]*$/, '')), long).not.toEqual([])
+  })
+  test('codes of harmful characters are taken out, until there are none', () => {
+    for (const each of ['#8238;', '&#8238;', '&#8238', '&#x202e;', '&#X202E', '#x202e;', '#00008238;', '#1;', '#13;', '#127;', '#82#8238;38;', '&#82&#8238;38;', '#8232;', '#82#82#8238;38;38;']) expect(withoutCodes(`a${each} b`), each).toBe('a b')
+    expect(withoutCodes('%%#1;{init: {}}%%')).toBe('%%{init: {}}%%')
+    // Codes that people use stay as they are.
+    for (const each of ['#quot;', '#35;', '#160;', '&#233;', '#9829;', '&lt;', '#1']) expect(withoutCodes(`a${each} b`), each).toBe(`a${each} b`)
+    expect([...withoutCodes(`a${'#769;'.repeat(50)}`)!.matchAll(/\p{M}/gu)].length).toBeLessThanOrEqual(8)
+    expect(withoutCodes(`a\n${'#8238;'.repeat(5)}\n\nb`)).toBe('a\n\n\nb')
+    expect(withoutCodes('#82'.repeat(200) + '#8238;' + '38;'.repeat(200))).toBeUndefined()
+    const start = performance.now()
+    withoutCodes(`${'#1'.repeat(3000)}${';'.repeat(3000)}`)
+    expect(performance.now() - start).toBeLessThan(100)
+  })
+  test('a list in groups has their headings', () => {
+    for (const each of ['h4', 'h5', 'h6']) expect(notAllowed(`<details><summary>a</summary><${each}>Server</${each}><ol><li>b</li></ol></details>`), each).toEqual([])
+    for (const each of ['h1', 'h2', 'h3']) expect(notAllowed(`<details><summary>a</summary><${each}>Server</${each}></details>`), each).not.toEqual([])
+    expect(notAllowed('<details><summary><h4>a</h4></summary></details>')).not.toEqual([])
+  })
+  test('a list can start open, but only draw can say so', () => {
+    const list = (open: string) => `<details${open}><summary>a</summary><p>b</p></details>`
+    expect(notAllowed(list(' open=""'))).toEqual([])
+    expect(notAllowed(list(' open="open"'))).not.toEqual([])
+    expect(notAllowed('<div open="">a</div>')).not.toEqual([])
+    expect(inspect(list(''), 'diagram', true).faults).toEqual([])
+    expect(inspect(list(' open=""'), 'diagram', true).faults).not.toEqual([])
+  })
+  test('a molecule has a size in em, up to 200, and maths has none', () => {
     const svg = (width: string, height: string, box = '0 0 100 100') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" width="${width}" height="${height}"><path d="M0 0L1 1"/></svg>`
     for (const [width, height] of [['8.17em', '6.2em'], ['200em', '200em'], ['0.5em', '1em'], ['40px', '40']] as const) expect(notAllowed(svg(width, height), 'molecule'), width).toEqual([])
     for (const [width, height] of [['200.1em', '1em'], ['1em', '201em'], ['9999em', '1em'], ['-1em', '1em'], ['1rem', '1em'], ['1e2em', '1em'], ['1em em', '1em'], ['.5em', '1em'], ['1ex', '1em'], ['calc(1em)', '1em']] as const)
       expect(notAllowed(svg(width, height), 'molecule'), `${width} ${height}`).not.toEqual([])
-    for (const kind of ['diagram', 'formula', undefined] as const) expect(notAllowed(svg('8.17em', '6.2em'), kind), kind).not.toEqual([])
+    for (const kind of ['formula', undefined] as const) expect(notAllowed(svg('8.17em', '6.2em'), kind), kind).not.toEqual([])
     // The browser takes the height from the width and the viewBox, so a thin box is a very tall drawing.
     expect(notAllowed(svg('200em', '1em', '0 0 1 100'), 'molecule')).toContain('a drawing that is too tall')
   })
@@ -161,6 +216,7 @@ test.describe('problem', () => {
   })
   test('with no reason, it says that there is a mistake', () => {
     expect(problem('molecule', 'C1', '')).toContain('It has a mistake.')
+    expect(problem('diagram', 'A => B', '', { line: 2 })).toContain('</strong> Line 2 has a mistake. Here')
   })
   test('HTML in the source and in the reason stays words', () => {
     for (const isInLine of [true, false]) {

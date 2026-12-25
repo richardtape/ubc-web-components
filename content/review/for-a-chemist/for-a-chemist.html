@@ -1493,6 +1493,11 @@
     ubc-molecule[look~="board" i] { --_ubc-mol-size: 2.5rem; --_ubc-mol-line: 2px; --_ubc-mol-weight: 700; --_ubc-mol-letters: 1.06; --_ubc-mol-tint: 100%; --_ubc-mol-flow: column nowrap; --_ubc-mol-align: stretch; --_ubc-mol-justify: flex-start; --_ubc-mol-gap: 0px; --_ubc-mol-picture: none; --_ubc-mol-words: none; --_ubc-mol-words-most: none; --_ubc-mol-middle: auto; --_ubc-mol-space: 1rem; --_ubc-mol-around: 1.75rem; --_ubc-mol-ground: 100%; --_ubc-mol-padding: 1.5rem; --_ubc-mol-edge: 0px; --_ubc-mol-side: contents; --_ubc-mol-side-edge: 0px; --_ubc-mol-side-space: 0px; --_ubc-mol-radius: 1; --_ubc-mol-outline: 1px; --_ubc-mol-text: center; --_ubc-mol-text-side: auto; --_ubc-mol-name-order: -1; --_ubc-mol-name-size: var(--ubc-text-l, 1.375rem); --_ubc-mol-name-weight: 800; --_ubc-mol-name-line: inherit; --_ubc-mol-sum: inline; --_ubc-mol-sum-size: 1em; --_ubc-mol-sum-space: 0px; --_ubc-mol-describe-space: 0px; --_ubc-mol-list-size: 1em; --_ubc-mol-list-line: inherit; --_ubc-mol-list-edge: 1px; --_ubc-mol-list-space: 0.75rem; --_ubc-mol-open: 0; --_ubc-mol-stage-flow: row-reverse nowrap; --_ubc-mol-stage-justify: center; --_ubc-mol-stage-edge: 0px; --_ubc-mol-stage-space: 0px; --_ubc-mol-stage-padding: 0px 3vw }
     ubc-molecule[look~="beside" i] { --_ubc-mol-size: 1.9rem; --_ubc-mol-line: 1.6px; --_ubc-mol-weight: 600; --_ubc-mol-letters: 1; --_ubc-mol-tint: 100%; --_ubc-mol-flow: row wrap; --_ubc-mol-align: flex-start; --_ubc-mol-justify: flex-start; --_ubc-mol-gap: 1.25rem 2rem; --_ubc-mol-picture: 1 1 17rem; --_ubc-mol-words: 1.15 1 17rem; --_ubc-mol-words-most: none; --_ubc-mol-middle: auto; --_ubc-mol-space: 0px; --_ubc-mol-around: 1.75rem; --_ubc-mol-ground: 0%; --_ubc-mol-padding: 1.25rem 0px; --_ubc-mol-edge: 2px; --_ubc-mol-side: block; --_ubc-mol-side-edge: 0px; --_ubc-mol-side-space: 0px; --_ubc-mol-radius: 0; --_ubc-mol-outline: 0px; --_ubc-mol-text: start; --_ubc-mol-text-side: 0px; --_ubc-mol-name-order: 0; --_ubc-mol-name-size: var(--ubc-text-l, 1.375rem); --_ubc-mol-name-weight: 700; --_ubc-mol-name-line: 1.2; --_ubc-mol-sum: block; --_ubc-mol-sum-size: var(--ubc-text-m, 1rem); --_ubc-mol-sum-space: 0.25rem; --_ubc-mol-describe-space: 0.5rem; --_ubc-mol-list-size: var(--ubc-text-s, 0.875rem); --_ubc-mol-list-line: 1.45; --_ubc-mol-list-edge: 0px; --_ubc-mol-list-space: 0px; --_ubc-mol-open: 1; --_ubc-mol-stage-flow: row nowrap; --_ubc-mol-stage-justify: center; --_ubc-mol-stage-edge: 3px; --_ubc-mol-stage-space: 3vw; --_ubc-mol-stage-padding: 0px }
     ubc-diagram { display: block }
+    ubc-diagram:not([brief]) { margin-block: 0 1.25em }
+    ubc-diagram[fit~="scroll" i] { --_dia-written: block; --_dia-other: none }
+    ubc-diagram[look~="figure" i] { --_dia-open: 0; --_dia-look-solid: 0%; --_dia-look-ink: 0%; --_dia-look-ground: 0%; --_dia-look-thick: 1.5px; --_dia-look-thicker: 4px; --_dia-look-corner: 6px; --_dia-look-arrow-weight: 400; --_dia-look-size: 1em; --_dia-look-padding: 0px; --_dia-look-columns: minmax(0, 1fr); --_dia-look-gap: 0px; --_dia-look-last: 1; --_dia-look-name-size: 1em; --_dia-look-name-weight: 700; --_dia-look-name-letters: normal; --_dia-look-name-space: 0px; --_dia-look-number: none; --_dia-look-disc: none; --_dia-look-list: decimal; --_dia-look-list-start: 1.9em; --_dia-look-list-space: 0.3em; --_dia-look-item-start: 0px; --_dia-look-item-space: 0px; --_dia-look-item-line: 0px }
+    ubc-diagram[look~="key" i] { --_dia-open: 1; --_dia-look-solid: 0%; --_dia-look-ink: 100%; --_dia-look-ground: 100%; --_dia-look-thick: 1.5px; --_dia-look-thicker: 4px; --_dia-look-corner: 0px; --_dia-look-arrow-weight: 400; --_dia-look-size: 1em; --_dia-look-padding: 1em; --_dia-look-columns: repeat(auto-fit, minmax(min(100%, max(21em, 34%)), 1fr)); --_dia-look-gap: 0.8em 2em; --_dia-look-last: 0; --_dia-look-name-size: 1.15em; --_dia-look-name-weight: 700; --_dia-look-name-letters: normal; --_dia-look-name-space: 0px; --_dia-look-number: inline; --_dia-look-disc: grid; --_dia-look-list: ""; --_dia-look-list-start: 0px; --_dia-look-list-space: 0px; --_dia-look-item-start: 2.4em; --_dia-look-item-space: 0.45em; --_dia-look-item-line: 1px }
+    ubc-diagram[look~="board" i] { --_dia-open: 0; --_dia-look-solid: 100%; --_dia-look-ink: 100%; --_dia-look-ground: 0%; --_dia-look-thick: 3px; --_dia-look-thicker: 7px; --_dia-look-corner: 3px; --_dia-look-arrow-weight: 700; --_dia-look-size: 1.12em; --_dia-look-padding: 0px; --_dia-look-columns: minmax(0, 1fr); --_dia-look-gap: 0.5em; --_dia-look-last: 0; --_dia-look-name-size: clamp(1.4em, 3.6cqi, 2.4em); --_dia-look-name-weight: 800; --_dia-look-name-letters: -0.02em; --_dia-look-name-space: 0.6em; --_dia-look-number: none; --_dia-look-disc: none; --_dia-look-list: decimal; --_dia-look-list-start: 1.9em; --_dia-look-list-space: 0.3em; --_dia-look-item-start: 0px; --_dia-look-item-space: 0px; --_dia-look-item-line: 0px }
   :where(ubc-formula, ubc-molecule, ubc-diagram) { 
     .ubc-scroll { display: block; max-inline-size: 100%; overflow: auto hidden }
     .ubc-drawing { overflow: clip }
@@ -1842,6 +1847,133 @@ math [class].ubc-m-ink { background: currentColor }
     }
    }
 :where(ubc-diagram) { 
+    span:not([hidden]):has(> .ubc-diagram-all) { display: contents }
+    .ubc-diagram-all {
+      --_dia-ink: var(--ubc-color-text, CanvasText); --_dia-paper: var(--ubc-color-page, Canvas);
+      --_dia-control: var(--ubc-color-control, CanvasText); --_dia-area: color-mix(in oklab, var(--ubc-color-surface, Canvas) var(--_dia-look-solid, 0%), transparent);
+      --_dia-soft: var(--ubc-color-muted, CanvasText); --_dia-bad: var(--ubc-color-bad, CanvasText);
+      --_dia-action: var(--ubc-color-action, CanvasText); --_dia-on-action: var(--ubc-color-on-action, Canvas);
+      --_dia-box: var(--ubc-diagram-box, color-mix(in oklab, var(--_dia-ink) var(--_dia-look-solid, 0%), var(--_dia-paper)));
+      --_dia-box-text: var(--ubc-diagram-box-text, color-mix(in oklab, var(--_dia-paper) var(--_dia-look-solid, 0%), var(--_dia-ink)));
+      --_dia-edge: var(--ubc-diagram-edge, color-mix(in oklab, var(--_dia-ink) var(--_dia-look-ink, 0%), var(--_dia-control)));
+      --_dia-line: var(--ubc-diagram-line, var(--_dia-ink));
+      --_dia-text: var(--ubc-diagram-text, var(--_dia-ink));
+      --_dia-ground: var(--ubc-diagram-background, color-mix(in oklab, var(--ubc-color-surface, Canvas) var(--_dia-look-ground, 0%), var(--_dia-paper)));
+      --_dia-group: var(--ubc-diagram-group, var(--_dia-control));
+      --_dia-note: var(--_dia-ground); --_dia-note-edge: var(--_dia-edge); --_dia-number-text: var(--_dia-paper);
+      --_dia-thick: var(--ubc-diagram-line-width, var(--_dia-look-thick, 1.5px));
+      --_dia-open-box: color-mix(in oklab, var(--_dia-paper) var(--_dia-look-solid, 0%), var(--_dia-box)); --_dia-open-text: color-mix(in oklab, var(--_dia-ink) var(--_dia-look-solid, 0%), var(--_dia-box-text));
+      --_dia-inner: color-mix(in oklab, var(--_dia-paper) var(--_dia-look-solid, 0%), var(--_dia-edge)); --_dia-strong: color-mix(in oklab, var(--_dia-control) var(--_dia-look-solid, 0%), var(--_dia-line));
+      --_dia-now: color-mix(in oklab, var(--_dia-paper) var(--_dia-look-solid, 0%), var(--_dia-action)); --_dia-now-text: color-mix(in oklab, var(--_dia-ink) var(--_dia-look-solid, 0%), var(--_dia-on-action));
+    }
+    .ubc-diagram-all, .ubc-diagram-all > .ubc-scroll { container: ubc-dia / inline-size; contain-intrinsic-inline-size: 15em; flex: 1 1 0; min-block-size: 0; min-inline-size: 0 }
+    .ubc-diagram-all {
+      container-name: ubc-dia ubc-dia-all; display: var(--_dia-display, grid); flex-direction: column;
+      grid-template-columns: minmax(0, 1fr); align-items: var(--_dia-align, start); gap: var(--_dia-look-gap, 0px); text-align: start;
+    }
+    .ubc-diagram-all:has(> .ubc-side) { grid-template-columns: var(--_dia-look-columns, minmax(0, 1fr)) }
+    .ubc-diagram-all > :is(.ubc-caption, .ubc-side) {
+      --_dia-after: var(--_dia-look-last, 1);
+      order: var(--_dia-after); box-sizing: border-box; min-inline-size: 0; margin-block: calc(var(--_dia-after) * 1em) 0;
+      padding-block-start: calc(var(--_dia-after) * 0.6em); border-block-start: calc(var(--_dia-after) * 1px) solid var(--ubc-color-line, currentColor);
+    }
+    .ubc-diagram-all:has(> .ubc-side + .ubc-scroll) > :is(.ubc-caption, .ubc-side) { --_dia-after: 0 }
+    .ubc-diagram-all > .ubc-caption {
+      grid-column: 1 / -1; margin-block-end: var(--_dia-look-name-space, 0px); font-size: var(--_dia-look-name-size, 1em); font-weight: var(--_dia-look-name-weight, 700);
+      letter-spacing: var(--_dia-look-name-letters, normal); line-height: 1.2; overflow-wrap: anywhere; max-inline-size: none;
+    }
+    .ubc-diagram-all > .ubc-caption ~ .ubc-side { margin-block-start: 0; padding-block-start: 0; border-block-start-width: 0 }
+    .ubc-side > :first-child { margin-block-start: 0 }
+    .ubc-side > .ubc-describe { padding-block-start: 0.25em }
+    .ubc-side :is(.ubc-note, .ubc-made) { margin-block: 0.25em; color: var(--ubc-color-muted, currentColor); font-size: 0.9em; overflow-wrap: anywhere }
+    .ubc-diagram-all > .ubc-scroll { box-sizing: border-box; position: relative; min-block-size: var(--_dia-least, 0px); padding: var(--_dia-look-padding, 0px); background: var(--_dia-ground) }
+    @container ubc-dia-all (width >= 44em) { .ubc-diagram-all > .ubc-scroll { font-size: var(--_dia-look-size, 1em) } }
+    .ubc-diagram-all .ubc-drawing { inline-size: var(--_dia-wide, max-content); min-inline-size: var(--_dia-room, 100%); position: var(--_dia-position, static); inset: var(--_dia-look-padding, 0px) }
+    .ubc-scroll .ubc-drawing .ubc-dia-pic { max-inline-size: var(--_dia-full, none); max-block-size: var(--_dia-full, none) }
+    .ubc-drawing .ubc-dia-pic {
+      position: var(--_dia-position, static); inset: 0; margin-inline: auto; direction: ltr; forced-color-adjust: none;
+      min-inline-size: var(--_dia-full, 0px); min-block-size: var(--_dia-full, 0px);
+      font-family: Arimo, Arial, "Liberation Sans", Helvetica, sans-serif; font-style: normal; font-weight: 400; font-variant: normal; text-transform: none; letter-spacing: normal; word-spacing: normal;
+    }
+    .ubc-dia-pic text { forced-color-adjust: none }
+    .ubc-dia-pic :is(.ubc-dia-messageText, .ubc-dia-cluster-label) { stroke: var(--_dia-ground); stroke-width: 5px; stroke-linejoin: round; paint-order: stroke }
+    .ubc-dia-pic .ubc-dia-cluster-label { stroke: color-mix(in oklab, var(--ubc-color-surface, Canvas) var(--_dia-look-solid, 0%), var(--_dia-ground)) }
+    .ubc-drawing .ubc-dia-pic { --_dia-out: none; display: var(--_dia-other, block) }
+    .ubc-drawing .ubc-dia-written { --_dia-out: var(--_dia-written, none); display: block }
+    .ubc-drawing .ubc-dia-too-wide { display: var(--_dia-out) }
+    @container ubc-dia (width < 15em) { .ubc-drawing .ubc-dia-from-15 { display: var(--_dia-out) } }
+    @container ubc-dia (width >= 15em) { .ubc-drawing .ubc-dia-below-15 { display: var(--_dia-out) } }
+    @container ubc-dia (width < 20em) { .ubc-drawing .ubc-dia-from-20 { display: var(--_dia-out) } }
+    @container ubc-dia (width >= 20em) { .ubc-drawing .ubc-dia-below-20 { display: var(--_dia-out) } }
+    @container ubc-dia (width < 25em) { .ubc-drawing .ubc-dia-from-25 { display: var(--_dia-out) } }
+    @container ubc-dia (width >= 25em) { .ubc-drawing .ubc-dia-below-25 { display: var(--_dia-out) } }
+    @container ubc-dia (width < 30em) { .ubc-drawing .ubc-dia-from-30 { display: var(--_dia-out) } }
+    @container ubc-dia (width >= 30em) { .ubc-drawing .ubc-dia-below-30 { display: var(--_dia-out) } }
+    @container ubc-dia (width < 35em) { .ubc-drawing .ubc-dia-from-35 { display: var(--_dia-out) } }
+    @container ubc-dia (width >= 35em) { .ubc-drawing .ubc-dia-below-35 { display: var(--_dia-out) } }
+    @container ubc-dia (width < 40em) { .ubc-drawing .ubc-dia-from-40 { display: var(--_dia-out) } }
+    @container ubc-dia (width >= 40em) { .ubc-drawing .ubc-dia-below-40 { display: var(--_dia-out) } }
+    @container ubc-dia (width < 45em) { .ubc-drawing .ubc-dia-from-45 { display: var(--_dia-out) } }
+    @container ubc-dia (width >= 45em) { .ubc-drawing .ubc-dia-below-45 { display: var(--_dia-out) } }
+    @container ubc-dia (width < 50em) { .ubc-drawing .ubc-dia-from-50 { display: var(--_dia-out) } }
+    @container ubc-dia (width >= 50em) { .ubc-drawing .ubc-dia-below-50 { display: var(--_dia-out) } }
+    @container ubc-dia (width < 55em) { .ubc-drawing .ubc-dia-from-55 { display: var(--_dia-out) } }
+    @container ubc-dia (width >= 55em) { .ubc-drawing .ubc-dia-below-55 { display: var(--_dia-out) } }
+    @container ubc-dia (width < 60em) { .ubc-drawing .ubc-dia-from-60 { display: var(--_dia-out) } }
+    @container ubc-dia (width >= 60em) { .ubc-drawing .ubc-dia-below-60 { display: var(--_dia-out) } }
+    .ubc-dia-node { fill: var(--_dia-box-text) }
+    .ubc-dia-node [fill="none"]:not([stroke="none"]) { stroke: var(--_dia-inner); stroke-width: var(--_dia-inner-thick, 1.5px) }
+    .ubc-dia-node > rect:not(.ubc-dia-outer-path, .ubc-dia-fork-join), rect.ubc-dia-actor { rx: var(--_dia-look-corner, 6px); ry: var(--_dia-look-corner, 6px) }
+    .ubc-dia-node > .ubc-dia-state-end { fill: var(--_dia-paper) }
+    .ubc-dia-edgeLabel text { font-weight: var(--_dia-look-arrow-weight, 400) }
+    .ubc-dia-question { --_dia-box: var(--_dia-open-box); --_dia-box-text: var(--_dia-open-text); --_dia-inner: var(--_dia-open-text) }
+    .ubc-dia-clusters > :is(.ubc-dia-important, .ubc-dia-warning, .ubc-dia-quiet) > rect { stroke: var(--_dia-edge); stroke-width: var(--_dia-thick) }
+    :is(.ubc-dia-node, .ubc-dia-clusters > g).ubc-dia-important { --_dia-edge: var(--_dia-strong); --_dia-thick: var(--_dia-look-thicker, 4px) }
+    :is(.ubc-dia-node, .ubc-dia-clusters > g).ubc-dia-warning {
+      --_dia-box: var(--_dia-open-box); --_dia-box-text: var(--_dia-open-text); --_dia-inner: var(--_dia-open-text); --_dia-edge: var(--_dia-bad); --_dia-thick: 3px; stroke-dasharray: 8 4;
+    }
+    :is(.ubc-dia-node, .ubc-dia-clusters > g).ubc-dia-quiet {
+      --_dia-box: transparent; --_dia-box-text: var(--_dia-soft); --_dia-inner: var(--_dia-soft); --_dia-edge: var(--_dia-soft); --_dia-thick: 1.5px; stroke-dasharray: 2 4;
+    }
+    .ubc-dia-node.ubc-dia-current {
+      --_dia-box: var(--_dia-now); --_dia-box-text: var(--_dia-now-text); --_dia-inner: var(--_dia-now-text); --_dia-edge: var(--_dia-action); --_dia-thick: var(--_dia-look-thicker, 4px); stroke-dasharray: none;
+    }
+    .ubc-dia-node.ubc-dia-important.ubc-dia-current { --_dia-edge: var(--_dia-strong) }
+    .ubc-dia-node.ubc-dia-node:not(:has([fill="var(--_dia-box)"])) { --_dia-inner: var(--_dia-edge); --_dia-inner-thick: var(--_dia-thick) }
+    .ubc-dia-alert circle { fill: var(--_dia-bad) }
+    .ubc-dia-here rect, .ubc-dia-number circle, .ubc-dia-sequenceNumberCircle { fill: var(--_dia-ink) }
+    .ubc-dia-pic :is(.ubc-dia-alert text, .ubc-dia-here text, .ubc-dia-number text, .ubc-dia-sequenceNumber) { fill: var(--_dia-paper); font-weight: 700 }
+    .ubc-dia-number, .ubc-dia-sequenceNumber, .ubc-dia-sequenceNumberCircle { display: var(--_dia-look-number, none) }
+    .ubc-side :is(h4, h5, h6) { margin: 1em 0 0.25em; font-size: 1em; line-height: 1.3 }
+    .ubc-side p { margin-block: 0.5em; overflow-wrap: anywhere }
+    .ubc-side :is(ol, ul) { margin-block: 0.5em; padding-inline-start: var(--_dia-look-list-start, 1.9em); list-style-type: var(--_dia-look-list, decimal) }
+    .ubc-side li :is(ol, ul) { padding-inline-start: 1.2em }
+    .ubc-side li { position: relative; margin-block: var(--_dia-look-list-space, 0.3em); break-inside: avoid }
+    .ubc-side :is(.ubc-dia-plain, li:not([value])) { list-style-type: "" }
+    .ubc-side li[value] { padding-block: var(--_dia-look-item-space, 0px); padding-inline-start: var(--_dia-look-item-start, 0px); border-block-start: var(--_dia-look-item-line, 0px) solid var(--ubc-color-line, currentColor) }
+    .ubc-side li[value]::before {
+      content: attr(value); display: var(--_dia-look-disc, none); place-items: center; position: absolute; inset-block-start: 0.6em; inset-inline-start: 0;
+      box-sizing: border-box; min-inline-size: 1.85em; block-size: 1.85em; padding-inline: 0.2em; border: 1px solid transparent; border-radius: 1em;
+      background: var(--_dia-ink); color: var(--_dia-paper); font-size: 0.85em; font-weight: 700; line-height: 1; print-color-adjust: exact;
+    }
+    .ubc-dia-ref { display: var(--_dia-look-number, none); font-weight: 700 }
+    .ubc-side .ubc-dia-source { font-family: var(--ubc-code-font, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace); overflow-wrap: anywhere; white-space: pre-wrap }
+    @media (forced-colors: active) {
+      .ubc-diagram-all {
+        --_dia-ink: CanvasText; --_dia-paper: Canvas; --_dia-control: CanvasText; --_dia-soft: CanvasText; --_dia-bad: CanvasText;
+        --_dia-box: Canvas; --_dia-box-text: CanvasText; --_dia-edge: CanvasText; --_dia-line: CanvasText; --_dia-text: CanvasText;
+        --_dia-ground: Canvas; --_dia-group: CanvasText; --_dia-area: Canvas;
+        --_dia-open-box: Canvas; --_dia-open-text: CanvasText; --_dia-inner: CanvasText; --_dia-strong: CanvasText;
+        --_dia-action: CanvasText; --_dia-now: Canvas; --_dia-now-text: CanvasText;
+      }
+    }
+    @media print {
+      .ubc-diagram-all > .ubc-scroll > .ubc-drawing { inline-size: auto }
+      .ubc-scroll .ubc-drawing .ubc-dia-pic { max-inline-size: 100%; max-block-size: min(var(--_dia-full, 100vh), 100vh - 11em) }
+      .ubc-diagram-all { display: flex; align-items: stretch }
+      .ubc-diagram-all > .ubc-scroll { flex: 1 0 auto; break-inside: avoid }
+      .ubc-diagram-all > .ubc-caption { break-after: avoid }
+    }
    }
     [data-formulas~="lines" i] { --_formula-areas: "n eq"; --_formula-columns: minmax(3.25em, max-content) minmax(4em, 1fr); --_formula-columns-small: minmax(3em, max-content) minmax(4em, 1fr); --_formula-columns-bare: minmax(3em, max-content) minmax(4em, 1fr); --_formula-columns-wrong: minmax(3.25em, max-content) minmax(4em, 1fr); --_formula-columns-paper: minmax(3.25em, max-content) minmax(4em, 1fr); --_formula-size: 1.08em; --_formula-size-small: 1.08em; --_formula-side: 0px; --_formula-room: 0; --_formula-width: none; --_formula-space: 0.85rem; --_formula-ground: 0%; --_formula-padding: 0px; --_formula-padding-small: 0px; --_formula-edge: 0px; --_formula-number-side: start; --_formula-number-width: 5em; --_formula-number-gap: 0px 0.25em; --_formula-number-gap-small: 0px 0.25em; --_formula-number-below: 0px; --_formula-open: ""; --_formula-close: ""; --_formula-word: absolute; --_formula-word-clip: inset(50%) }
     [data-formulas~="textbook" i] { --_formula-areas: ". eq n"; --_formula-columns: minmax(0px, 1fr) minmax(4em, max-content) minmax(max-content, 1fr); --_formula-columns-small: 0px minmax(4em, 1fr) minmax(2.75em, max-content); --_formula-columns-bare: 0px minmax(4em, 1fr) 0px; --_formula-columns-wrong: 0px minmax(4em, 1fr) minmax(2.75em, max-content); --_formula-columns-paper: minmax(0px, 1fr) max-content minmax(max-content, 1fr); --_formula-size: 1.2em; --_formula-size-small: 1.1em; --_formula-side: auto; --_formula-room: 0.75; --_formula-width: 42.5rem; --_formula-space: 1.75rem; --_formula-ground: 0%; --_formula-padding: 0px; --_formula-padding-small: 0px; --_formula-edge: 0px; --_formula-number-side: end; --_formula-number-width: 5em; --_formula-number-gap: 1em 0px; --_formula-number-gap-small: 0.25em 0px; --_formula-number-below: 0px; --_formula-open: "("; --_formula-close: ")"; --_formula-word: absolute; --_formula-word-clip: inset(50%) }
@@ -1919,6 +2051,16 @@ math [class].ubc-m-ink { background: currentColor }
         --_ubc-mol-in-picture: 0 1 auto; --_ubc-mol-in-words: 0 1 auto; --_ubc-mol-in-words-most: 14em; --_ubc-mol-in-side: block; --_ubc-mol-in-text: start; --_ubc-mol-in-text-side: 0px;
         --_ubc-mol-in-side-edge: var(--_ubc-mol-stage-edge, 0px); --_ubc-mol-in-side-space: var(--_ubc-mol-stage-space, 0px);
         --_ubc-mol-in-around: 0px 4vh; --_ubc-mol-in-padding: var(--_ubc-mol-stage-padding, 0px); --_ubc-mol-in-space: 3vh;
+      }
+    }
+    [data-diagrams~="figure" i] { --_dia-open: 0; --_dia-look-solid: 0%; --_dia-look-ink: 0%; --_dia-look-ground: 0%; --_dia-look-thick: 1.5px; --_dia-look-thicker: 4px; --_dia-look-corner: 6px; --_dia-look-arrow-weight: 400; --_dia-look-size: 1em; --_dia-look-padding: 0px; --_dia-look-columns: minmax(0, 1fr); --_dia-look-gap: 0px; --_dia-look-last: 1; --_dia-look-name-size: 1em; --_dia-look-name-weight: 700; --_dia-look-name-letters: normal; --_dia-look-name-space: 0px; --_dia-look-number: none; --_dia-look-disc: none; --_dia-look-list: decimal; --_dia-look-list-start: 1.9em; --_dia-look-list-space: 0.3em; --_dia-look-item-start: 0px; --_dia-look-item-space: 0px; --_dia-look-item-line: 0px }
+    [data-diagrams~="key" i] { --_dia-open: 1; --_dia-look-solid: 0%; --_dia-look-ink: 100%; --_dia-look-ground: 100%; --_dia-look-thick: 1.5px; --_dia-look-thicker: 4px; --_dia-look-corner: 0px; --_dia-look-arrow-weight: 400; --_dia-look-size: 1em; --_dia-look-padding: 1em; --_dia-look-columns: repeat(auto-fit, minmax(min(100%, max(21em, 34%)), 1fr)); --_dia-look-gap: 0.8em 2em; --_dia-look-last: 0; --_dia-look-name-size: 1.15em; --_dia-look-name-weight: 700; --_dia-look-name-letters: normal; --_dia-look-name-space: 0px; --_dia-look-number: inline; --_dia-look-disc: grid; --_dia-look-list: ""; --_dia-look-list-start: 0px; --_dia-look-list-space: 0px; --_dia-look-item-start: 2.4em; --_dia-look-item-space: 0.45em; --_dia-look-item-line: 1px }
+    [data-diagrams~="board" i] { --_dia-open: 0; --_dia-look-solid: 100%; --_dia-look-ink: 100%; --_dia-look-ground: 0%; --_dia-look-thick: 3px; --_dia-look-thicker: 7px; --_dia-look-corner: 3px; --_dia-look-arrow-weight: 700; --_dia-look-size: 1.12em; --_dia-look-padding: 0px; --_dia-look-columns: minmax(0, 1fr); --_dia-look-gap: 0.5em; --_dia-look-last: 0; --_dia-look-name-size: clamp(1.4em, 3.6cqi, 2.4em); --_dia-look-name-weight: 800; --_dia-look-name-letters: -0.02em; --_dia-look-name-space: 0.6em; --_dia-look-number: none; --_dia-look-disc: none; --_dia-look-list: decimal; --_dia-look-list-start: 1.9em; --_dia-look-list-space: 0.3em; --_dia-look-item-start: 0px; --_dia-look-item-space: 0px; --_dia-look-item-line: 0px }
+    @media (width >= 48rem) and (height >= 30rem) {
+      ubc-stage:defined > ubc-diagram:not([slot]) {
+        --_dia-written: block; --_dia-other: none;
+        --_dia-display: flex; --_dia-align: stretch; --_dia-position: absolute; --_dia-least: 6em; --_dia-full: 100%; --_dia-wide: auto; --_dia-room: 0px;
+        display: flex; flex-direction: column; flex: 1 1 0; min-block-size: 10em; margin: 0;
       }
     }
   :where(ubc-formula, ubc-molecule, ubc-diagram):not(:defined) { font-family: var(--ubc-code-font, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace); overflow-wrap: anywhere; white-space: pre-wrap }
