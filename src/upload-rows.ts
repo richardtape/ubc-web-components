@@ -3,7 +3,11 @@ import type { WordName } from './elements/upload.ts'
 import type { Sent } from './send-file.ts'
 
 /** An input of the app, with its label and the list of what the server has. On a page that only shows files, the input is one that is not in the page. */
-export type Place = { input: HTMLInputElement; label: HTMLElement; list: HTMLUListElement | null; max: number }
+export type Place = {
+  input: HTMLInputElement; label: HTMLElement; list: HTMLUListElement | null; max: number
+  /** What the app wrote for it: a child of the element, or the element itself when there are no places. */
+  holder: HTMLElement
+}
 export type Row = {
   key: string; place: Place; name: string; size: string; file?: File | undefined
   /** The server knows the file by this name: `upload-id` when it is sent, and `data-file` in the app's list. */
@@ -13,6 +17,8 @@ export type Row = {
   percent: number
   /** Why it is not stored, and what else to say about it. */
   why: WordName | ''; note: WordName | ''
+  /** The limit that it is over: that of its place, or of all places together. */
+  limit?: number
   canRemove: boolean
   /** The server's own words, in place of those of `why`. */
   said?: string | undefined
@@ -37,6 +43,16 @@ export const isReplaced = ({ replacedBy }: Row, rows: readonly Row[]): boolean =
 
 /** The person removed it, and the server did not say that it is gone. */
 export const isKept = ({ note }: Row): boolean => note === 'notRemoved' || note === 'mayStay'
+
+/** It is not stored, and does not go by itself. */
+export const isWrong = (state: Row['state']): state is 'refused' | 'failed' => state === 'refused' || state === 'failed'
+
+/** How many files the server has. */
+export const storedOf = (rows: readonly Row[]): number => rows.filter(({ state }) => state === 'stored').length
+
+/** Something is wrong, or a person tried again and waits. A closed list never hides such a file. */
+export const isInSight = ({ state, note, leaving, retried }: Row): boolean =>
+  isWrong(state) || note !== '' || Boolean(leaving) || (Boolean(retried) && state !== 'stored')
 
 /** It is chosen, and can be sent. */
 export const waits = (row: Row, rows: readonly Row[]): boolean =>
@@ -72,18 +88,23 @@ export function settle(row: Row, sent: Answer, wasTried: boolean): boolean {
   return isAnswered
 }
 
-/** The files that are too many wait as refused, and are ready when there is room. */
-export function limitRows(places: readonly Place[], rows: readonly Row[]): void {
-  for (const place of places) {
-    const own = rows.filter((row) => row.place === place && !isReplaced(row, rows))
-    let room = place.max - own.filter(({ state }) => state === 'stored').length
-    for (const row of own) {
-      if (row.state === 'stored' || (row.state === 'refused' && row.why !== 'tooMany')) continue
-      const fits = room-- > 0
-      if (row.state === 'sending') continue
-      if (!fits) Object.assign(row, { state: 'refused', why: 'tooMany', said: undefined })
-      else if (row.why === 'tooMany') Object.assign(row, { state: 'ready', why: '' })
+/** The files that are too many wait as refused, and are ready when there is room. `most` is the limit of all places together. */
+export function limitRows(places: readonly Place[], rows: readonly Row[], most = Infinity): void {
+  const own = rows.filter((row) => !isReplaced(row, rows))
+  const stored = own.filter(({ state }) => state === 'stored')
+  const room = new Map(places.map((place) => [place, place.max - stored.filter((row) => row.place === place).length]))
+  let all = most - stored.length
+  for (const row of own) {
+    if (row.state === 'stored' || (row.state === 'refused' && row.why !== 'tooMany')) continue
+    const here = room.get(row.place)!
+    const fits = here > 0 && all > 0
+    if (fits) {
+      room.set(row.place, here - 1)
+      all--
     }
+    if (row.state === 'sending') continue
+    if (!fits) Object.assign(row, { state: 'refused', why: 'tooMany', said: undefined, limit: here > 0 ? most : row.place.max })
+    else if (row.why === 'tooMany') Object.assign(row, { state: 'ready', why: '' })
   }
 }
 
@@ -92,6 +113,20 @@ export const megabyte = 1024 * 1024
 /** It rounds up, so a file that is a little too large does not show the size of the limit. */
 export const sizeOf = (bytes: number): string =>
   bytes <= 1023 * 1024 ? `${Math.ceil(bytes / 1024)} KB` : `${(Math.ceil((bytes / megabyte) * 10) / 10).toLocaleString('en')} MB`
+
+/** All sizes together. The app can write the size of a stored file in its own way, and then there is no total. */
+export function totalOf(rows: readonly Pick<Row, 'size'>[]): string {
+  let all = 0
+  for (const { size } of rows) {
+    const [, number, unit] = size.match(/^(\d+(?:\.\d+)?) ([KM])B$/) ?? []
+    if (!number) return ''
+    all += Number(number) * (unit === 'M' ? 1024 : 1)
+  }
+  return all < 1023.5 ? `${Math.round(all)} KB` : `${Math.round(all / 102.4) / 10} MB`
+}
+
+/** The end of a name, for the picture of a sheet. */
+export const endOf = (name: string): string => name.match(/\.([^.\s]{1,5})$/)?.[1]!.toUpperCase() ?? 'FILE'
 
 /**
  * Whether `accept` takes the file. A browser can leave out the type or not know it, and a phone the end of the name. Then the

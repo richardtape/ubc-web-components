@@ -1,6 +1,9 @@
 # Extras
 
-An extra is an element that few pages need. It has a script of its own, so other pages do not load it. Read this after `SKILL.md`.
+What not each page needs. Read this after `SKILL.md`. There are two kinds:
+
+- **Extras:** elements with a script of their own, so other pages do not load it.
+- **Patterns**, at the end: only HTML, and `theme.css` gives it the look.
 
 <!-- extras -->
 
@@ -31,3 +34,32 @@ Takes files. Do not use it for files that stay in the browser.
 - `to`: files of a larger form. `at-once`: sends when chosen. `clean-photos`: no hidden details.
 - `files`: chosen, not stored. `words`: your own.
 - `ubc-files` `{ files }`, `ubc-uploaded` `{ stored }`.
+
+## ubc-prose
+Shows Markdown from an AI or a person, safely. Do not use it for your own text: write HTML. Always put `ubc-sources` after it.
+
+<!-- part prose/from-markdown.html | <ubc-prose | </ubc-sources> -->
+
+- `text`: the Markdown. For a text that arrives, set `writing`, call `add` for each piece, then remove `writing`.
+- `links`: the addresses that a link can start with, with spaces between. Your own pages too. The default is none.
+- `heading`: the level of `#`. The default is 3. `from="person"`: a person wrote it.
+- At most 50,000 characters, about 8,000 words, with the sources. Put a longer reading in an ordinary page.
+- `sources`: `[{ id, title, by, href, known, places: [{ page, quote, checked }] }]`. The text names one with `[^week3]`, or `[^week3:2]` for its second place. Your app sets `known`.
+- On a server, `markdownToHtml(text, { links, heading, from, sources, key })` gives what is inside. `key` is unique on the page.
+
+## ubc-sources
+Shows what your app says about a text: its sources with what you checked, and that it was cut. Do not use it for words of the AI, and never put it in `ubc-prose`.
+
+<!-- part prose/from-markdown.html | <ubc-prose | </ubc-sources> -->
+
+- It fills itself from the `ubc-prose` before it. When it stands elsewhere, `for` is the `id` of that `ubc-prose`.
+- On a server, `notesToHtml` gives what is inside. Give it the same text and options as `markdownToHtml`.
+
+## Join code
+A room joins from phones. Your server draws `joinCode(address, label)`, from `ubc-web-components`. In `<div class="join">`, put that `<svg>`, then `<div class="join-words">` with the address in `.join-address` and the code in `.join-code`.
+- Add `join-letters` when people type, or `join-both` in a small room.
+- During a question: `<div slot="aside" class="join">`, with the picture and two paragraphs. For a column at the side: `slot="side" class="join join-side"`.
+- Phone: `<main class="join-large">`, with a form that posts `code`.
+- A code is not a secret: give nothing private for a code alone. The server checks that it is open, and limits wrong codes for each browser.
+
+<!-- part join/side.html | <div slot="side" | <div slot="side" | <p>Join at | </div> -->

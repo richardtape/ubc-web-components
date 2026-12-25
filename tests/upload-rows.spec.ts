@@ -1,6 +1,6 @@
 // The rules of src/upload-rows.ts, in Node: what is sent next, what an answer means, and what may leave the list. No browser.
 import { expect, test } from '@playwright/test'
-import { canLeave, isAllStored, isReplaced, limitRows, nextStep, settle, sizeOf, takes, waits, type Answer, type Place, type Row } from '../src/upload-rows.ts'
+import { canLeave, endOf, isAllStored, isInSight, isReplaced, limitRows, nextStep, settle, sizeOf, takes, totalOf, waits, type Answer, type Place, type Row } from '../src/upload-rows.ts'
 
 const place = (max: number) => ({ max }) as unknown as Place
 let ids = 0
@@ -140,4 +140,44 @@ test('accept: by name, by type, and what a browser does not know is left to the 
 
 test('sizes round up', () => {
   expect([1, 1024, 1025, 1023 * 1024 + 1, 1024 * 1024, 9 * 1024 * 1024, 9 * 1024 * 1024 + 1].map(sizeOf)).toEqual(['1 KB', '1 KB', '2 KB', '1 MB', '1 MB', '9 MB', '9.1 MB'])
+})
+
+test('all sizes together: as in the drawings, and nothing when one size is not ours', () => {
+  const total = (...sizes: string[]) => totalOf(sizes.map((size) => ({ size })))
+  expect(total('2.1 MB', '4.3 MB', '18 KB')).toBe('6.4 MB')
+  expect(total('2.1 MB', '4.3 MB', '4.1 MB', '3.9 MB', '18 KB')).toBe('14.4 MB')
+  expect([total('1 KB', '2 KB'), total('1023 KB', '1 KB'), total('9 MB')]).toEqual(['3 KB', '1 MB', '9 MB'])
+  for (const other of ['', '2,1 MB', '2.1 Mo', '900 bytes', '1,024 KB']) expect(total('1 MB', other), other).toBe('')
+})
+
+test('the end of a name is short, in capitals, or FILE', () => {
+  expect(['a.pdf', 'IMG.1.jpeg', 'measurements.numbers', 'README', 'Dr. Lee', 'a.', '.csv', 'قياسات.csv'].map(endOf)).toEqual(['PDF', 'JPEG', 'FILE', 'FILE', 'FILE', 'FILE', 'CSV', 'CSV'])
+})
+
+test('a closed list never hides a file with a problem, or one that a person waits for', () => {
+  expect([row('refused'), row('failed'), row('stored', { note: 'notRemoved' }), row('stored', { note: 'detailsKept' }), row('stored', { leaving: true }), row('sending', { retried: true })].map(isInSight)).toEqual(Array(6).fill(true))
+  expect([row('ready'), row('sending'), row('stored'), row('stored', { retried: true })].map(isInSight)).toEqual(Array(4).fill(false))
+})
+
+test('with places, each has its own limit, and max-files counts all of them, in the order that they came', () => {
+  const [report, photos] = [place(1), place(3)]
+  const inPlace = (each: Place, state: Row['state'] = 'ready') => row(state, { place: each })
+  const four = [inPlace(photos), inPlace(photos), inPlace(photos), inPlace(photos), inPlace(report)]
+  limitRows([report, photos], four)
+  expect(four.map(({ state }) => state)).toEqual(['ready', 'ready', 'ready', 'refused', 'ready'])
+  expect(four[3]).toMatchObject({ why: 'tooMany', limit: 3 })
+
+  // A file that its own place refuses takes no room from the others.
+  limitRows([report, photos], four, 4)
+  expect(four.map(({ state }) => state)).toEqual(['ready', 'ready', 'ready', 'refused', 'ready'])
+  limitRows([report, photos], four, 3)
+  expect(four[4]).toMatchObject({ state: 'refused', why: 'tooMany', limit: 3 }) // the report came last
+  four.shift()
+  limitRows([report, photos], four, 3)
+  expect(four.map(({ state }) => state)).toEqual(['ready', 'ready', 'ready', 'refused'])
+
+  const stored = [inPlace(photos, 'stored'), inPlace(report), inPlace(photos)]
+  limitRows([report, photos], stored, 2)
+  expect(stored.map(({ state }) => state)).toEqual(['stored', 'ready', 'refused'])
+  expect(stored[2]).toMatchObject({ limit: 2 })
 })

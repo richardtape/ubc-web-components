@@ -28,16 +28,10 @@ A page for a projector, with words as large as the window allows. Put it alone i
 
 - `scheme="dark"`: for a dark room. `slot="title"`: the question, in a heading.
 - `slot="aside"`: a line at the bottom, such as how to join.
-- `slot="side"`: beside the question, such as a join code. `slot="timer"`: a timer.
+- `slot="side"`: beside the question, such as a join code. `EXTRAS.md` has it. `slot="timer"`: a timer.
 - With no slot: one main thing, such as a chart.
 
 Do not set a height or a font size. Write the public join address, not `location`. If the data changes by itself, put a Pause button in the aside. Other controls go on another page.
-
-A join code: your server draws `joinCode(address, label)`, from `ubc-web-components`. In `<div class="join">`, put that `<svg>`, then `<div class="join-words">` with the address in `.join-address` and the code in `.join-code`.
-- Add `join-letters` when people type, or `join-both` in a small room.
-- During a question: `<div slot="aside" class="join">`, with the picture and two paragraphs. For a column at the side: `slot="side" class="join join-side"`.
-- Phone: `<main class="join-large">`, with a form that posts `code`.
-- A code is not a secret: give nothing private for a code alone. The server checks that it is open, and limits wrong codes for each browser.
 
 ## ubc-chart
 Bars that compare how many people gave each answer. The server can write a table in it:
