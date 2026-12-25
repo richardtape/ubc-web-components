@@ -5,7 +5,7 @@ document.querySelector('ubc-upload').words = {
   none: 'Aucun fichier choisi.',
   remove: 'Retirer',
   again: 'Réessayer',
-  ready: 'Prêt',
+  ready: 'Pas encore envoyé',
   sending: 'Envoi, {percent} %',
   stored: 'Enregistré',
   notStored: 'Non enregistré.',

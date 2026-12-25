@@ -93,7 +93,7 @@ for (const layout of ['sheets', 'line'])
       await send(page)
       await see(lost)
       if (isLine) await expect(summary(page)).toHaveText('1 of 3 stored. Sending has stopped.')
-      else await see('Ready')
+      else await see('Not sent yet')
       await expect(button(page, 'Try again photo.jpg')).toBeFocused()
       await fits('lost')
 

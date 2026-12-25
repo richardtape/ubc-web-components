@@ -429,6 +429,7 @@
 
 <h2 id="words">Your own words</h2>
 <p>Set <code>words</code> in a script to change what the element says, also in another language. Write only the ones that you change.</p>
+<p>For example, a chosen file says <em>Not sent yet</em>. To change that, write <code>upload.words = { ready: 'Waiting to upload' }</code>.</p>
 <section class="example">
 <h3>A page in French</h3>
 <div class="live phone"><iframe src="examples/upload/words.html" title="Example: A page in French" loading="lazy"></iframe></div>
@@ -470,7 +471,7 @@ document.querySelector('ubc-upload').words = {
   none: 'Aucun fichier choisi.',
   remove: 'Retirer',
   again: 'Réessayer',
-  ready: 'Prêt',
+  ready: 'Pas encore envoyé',
   sending: 'Envoi, {percent} %',
   stored: 'Enregistré',
   notStored: 'Non enregistré.',

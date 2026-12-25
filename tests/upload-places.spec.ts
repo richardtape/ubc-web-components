@@ -86,7 +86,7 @@ test('three places: each file has the name of its input, and each list is in its
   await choose(page, 'measurements', 'c.csv') // not in the order of the page
   await choose(page, 'photo', '1.jpg', '2.jpg')
   await choose(page, 'report', 'a.pdf')
-  await shows(page, ['Your report', ['a.pdf: Ready'], ['Choose another file']], ['Photos of your work', ['1.jpg: Ready', '2.jpg: Ready'], ['Choose more files']], ['Your measurements', ['c.csv: Ready'], ['Choose another file']])
+  await shows(page, ['Your report', ['a.pdf: Not sent yet'], ['Choose another file']], ['Photos of your work', ['1.jpg: Not sent yet', '2.jpg: Not sent yet'], ['Choose more files']], ['Your measurements', ['c.csv: Not sent yet'], ['Choose another file']])
   await send(page)
   await page.waitForURL('**/next')
   expect(lab.posts.map(({ order, files }) => [order.at(-1), ...files]).sort()).toEqual([['measurements', 'c.csv'], ['photo', '1.jpg'], ['photo', '2.jpg'], ['report', 'a.pdf']])
@@ -98,7 +98,7 @@ test('a CSV in the place for a PDF is refused there, and the others are untouche
   await choose(page, 'measurements', 'c.csv')
   await choose(page, 'report', 'c.csv')
   const refused = 'c.csv: Not stored. This place does not take this kind of file.'
-  await shows(page, ['Your report', [refused], ['Choose another file']], ['Photos of your work', [], ['Nothing yet.', 'Choose files']], ['Your measurements', ['c.csv: Ready'], ['Choose another file']])
+  await shows(page, ['Your report', [refused], ['Choose another file']], ['Photos of your work', [], ['Nothing yet.', 'Choose files']], ['Your measurements', ['c.csv: Not sent yet'], ['Choose another file']])
   await send(page)
   await shows(page, ['Your report', [refused], ['Choose another file']], ['Photos of your work', [], ['Nothing yet.', 'Choose files']], ['Your measurements', ['c.csv: Stored'], []])
   expect(lab.posts.map(({ order }) => order.at(-1))).toEqual(['measurements'])
@@ -119,7 +119,7 @@ test('data-max-files: the fourth photo of three is refused, and the button goes 
   await page.locator('ubc-upload').evaluate((el) => el.addEventListener('ubc-uploaded', (event) => event.preventDefault()))
   await choose(page, 'photo', '1.jpg', '2.jpg', '3.jpg', '4.jpg')
   const over = '4.jpg: Not stored. You can add at most 3 files. Remove one first.'
-  await shows(page, ['Your report', [], empty], ['Photos of your work', ['1.jpg: Ready', '2.jpg: Ready', '3.jpg: Ready', over], ['Choose more files']], ['Your measurements', [], empty])
+  await shows(page, ['Your report', [], empty], ['Photos of your work', ['1.jpg: Not sent yet', '2.jpg: Not sent yet', '3.jpg: Not sent yet', over], ['Choose more files']], ['Your measurements', [], empty])
   await button(page, 'Remove 4.jpg').click()
   await expect(button(page, 'Choose more files Photos of your work')).toBeFocused() // the button of its own place
   await send(page)
@@ -129,7 +129,7 @@ test('data-max-files: the fourth photo of three is refused, and the button goes 
 test('max-files counts all places together, and says so', async ({ page, lab }) => {
   await lab.open(form(report('', line('a', 'a.pdf')) + photos() + data(), 'layout="places" max-files="2" next="/next"'))
   await choose(page, 'photo', '1.jpg', '2.jpg')
-  await shows(page, ['Your report', ['a.pdf: Stored'], []], ['Photos of your work', ['1.jpg: Ready', '2.jpg: Not stored. You can add at most 2 files. Remove one first.'], ['Choose more files']], ['Your measurements', [], empty])
+  await shows(page, ['Your report', ['a.pdf: Stored'], []], ['Photos of your work', ['1.jpg: Not sent yet', '2.jpg: Not stored. You can add at most 2 files. Remove one first.'], ['Choose more files']], ['Your measurements', [], empty])
   await button(page, 'Remove 2.jpg').click()
   await page.locator('ubc-upload').evaluate((el) => el.addEventListener('ubc-uploaded', (event) => event.preventDefault()))
   await send(page)
@@ -182,7 +182,7 @@ test('two required places are empty: both say so, and the focus is on the first'
 
   await choose(page, 'report', 'a.pdf')
   await send(page)
-  await shows(page, ['Your report', ['a.pdf: Ready'], ['Choose another file']], ['Photos of your work', [], ['Nothing yet.', 'Choose files']], ['Your measurements', [], missing])
+  await shows(page, ['Your report', ['a.pdf: Not sent yet'], ['Choose another file']], ['Photos of your work', [], ['Nothing yet.', 'Choose files']], ['Your measurements', [], missing])
   await expect(button(page, 'Choose a file Your measurements')).toBeFocused()
   expect(lab.posts).toEqual([])
 })
@@ -212,7 +212,7 @@ test('a file dropped on a place goes to that place; dropped between places, noth
   expect(await drop(page, '#data label', 'c.csv')).toEqual([true, true]) // on the words of the app
   expect(await drop(page, '[part="place"]:nth-of-type(2) [part="choose"]', '1.jpg', '2.jpg')).toEqual([true, true]) // on our button
   await expect(missed).toBeHidden()
-  await shows(page, nothing[0]!, ['Photos of your work', ['1.jpg: Ready', '2.jpg: Ready'], ['Choose more files']], ['Your measurements', ['c.csv: Ready'], ['Choose another file']])
+  await shows(page, nothing[0]!, ['Photos of your work', ['1.jpg: Not sent yet', '2.jpg: Not sent yet'], ['Choose more files']], ['Your measurements', ['c.csv: Not sent yet'], ['Choose another file']])
   expect(page.url()).toContain('/lab')
 })
 
@@ -227,7 +227,7 @@ test('a file dropped on a place with one stored file replaces it, after the new 
   await lab.open(form(report('', line('a1', 'old.pdf')) + data()))
   lab.stored.push({ id: 'a1', name: 'old.pdf', bytes: Buffer.from('a'), person: 'nobody' })
   await drop(page, '#report', 'new.pdf')
-  await shows(page, ['Your report', ['old.pdf: Stored', 'new.pdf: Ready'], []], ['Your measurements', [], empty])
+  await shows(page, ['Your report', ['old.pdf: Stored', 'new.pdf: Not sent yet'], []], ['Your measurements', [], empty])
   await send(page)
   await page.waitForURL('**/next')
   expect(lab.stored.map(({ name }) => name)).toEqual(['new.pdf'])
@@ -249,23 +249,23 @@ test('an input that a script adds or takes away gets or loses its place', async 
   await choose(page, 'report', 'a.pdf')
   await choose(page, 'measurements', 'c.csv')
   await page.locator('#report').evaluate((el, html) => el.insertAdjacentHTML('afterend', html), photos())
-  await shows(page, ['Your report', ['a.pdf: Ready'], ['Choose another file']], ['Photos of your work', [], ['Nothing yet.', 'Choose files']], ['Your measurements', ['c.csv: Ready'], ['Choose another file']])
+  await shows(page, ['Your report', ['a.pdf: Not sent yet'], ['Choose another file']], ['Photos of your work', [], ['Nothing yet.', 'Choose files']], ['Your measurements', ['c.csv: Not sent yet'], ['Choose another file']])
   await page.locator('#report').evaluate((el) => el.remove())
-  await shows(page, ['Photos of your work', [], ['Nothing yet.', 'Choose files']], ['Your measurements', ['c.csv: Ready'], ['Choose another file']])
+  await shows(page, ['Photos of your work', [], ['Nothing yet.', 'Choose files']], ['Your measurements', ['c.csv: Not sent yet'], ['Choose another file']])
   // The app changes the order of its places.
   await page.locator('#photos').evaluate((el) => el.parentElement!.append(el))
-  await shows(page, ['Your measurements', ['c.csv: Ready'], ['Choose another file']], ['Photos of your work', [], ['Nothing yet.', 'Choose files']])
+  await shows(page, ['Your measurements', ['c.csv: Not sent yet'], ['Choose another file']], ['Photos of your work', [], ['Nothing yet.', 'Choose files']])
   // An app that draws again takes away what we wrote on its parts.
   await page.locator('#photos').evaluate((el) => { el.removeAttribute('slot'); el.querySelector('ul')!.hidden = false })
   await settle(page)
-  await shows(page, ['Your measurements', ['c.csv: Ready'], ['Choose another file']], ['Photos of your work', [], ['Nothing yet.', 'Choose files']])
+  await shows(page, ['Your measurements', ['c.csv: Not sent yet'], ['Choose another file']], ['Photos of your work', [], ['Nothing yet.', 'Choose files']])
   await expect(page.locator('#photos ul')).toBeHidden()
   // An app hides a place with its <div>.
   await page.locator('#photos').evaluate((el) => { (el as HTMLElement).hidden = true })
   await expect(button(page, 'Choose files Photos of your work')).toBeHidden()
   // The last place is still a place, also when its words were in another slot before.
   await page.locator('#photos').evaluate((el) => el.remove())
-  await shows(page, ['Your measurements', ['c.csv: Ready'], ['Choose another file']])
+  await shows(page, ['Your measurements', ['c.csv: Not sent yet'], ['Choose another file']])
   await expect(page.locator('#data label')).toBeVisible()
   await send(page)
   await page.waitForURL('**/next')

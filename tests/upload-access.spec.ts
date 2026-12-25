@@ -354,7 +354,7 @@ for (const layout of layouts)
         await show(page, lab, layout, state)
         await openList(page)
         const words = await page.locator('ubc-upload [part="file"]').evaluateAll((all) => all.map((each) => [(each as HTMLElement).dataset.state, (each.querySelector('.state b') as HTMLElement).innerText.replace(/\d+/, '1')]))
-        const said: Record<string, string> = { stored: 'Stored', ready: 'Ready', sending: 'Sending, 1%', refused: 'Not stored.', failed: 'Not stored.' }
+        const said: Record<string, string> = { stored: 'Stored', ready: 'Not sent yet', sending: 'Sending, 1%', refused: 'Not stored.', failed: 'Not stored.' }
         for (const [state, text] of words) expect(text).toBe(said[state!])
         const edges = await page.locator('ubc-upload').evaluate((el) => [...el.shadowRoot!.querySelectorAll('progress, .sheets .paper')].filter((part) => part.getClientRects().length).map((part) => {
           const { borderTopStyle, borderTopWidth, clipPath } = getComputedStyle(part)

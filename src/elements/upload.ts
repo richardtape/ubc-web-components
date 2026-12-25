@@ -13,7 +13,7 @@ const defaults = {
   more: ['Choose more files', 'Choose another file'],
   remove: 'Remove',
   again: 'Try again',
-  ready: 'Ready',
+  ready: 'Not sent yet',
   sending: 'Sending, {percent}%',
   stored: 'Stored',
   notStored: 'Not stored.',
