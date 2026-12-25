@@ -690,21 +690,32 @@ test.describe('with the element', () => {
         expect(counted.asked).toBeGreaterThanOrEqual(2)
       })
 
-    test('one 404 does not stop the questions, and five do', async ({ page }) => {
-      test.setTimeout(60_000)
+    test('404 answers do not stop the questions for good', async ({ page }) => {
+      test.setTimeout(90_000)
       const counted = await openCounted(page, { status: 404 })
-      await goOn(page, 8)
-      expect(counted.asked).toBe(1)
+      await goOn(page, 200) // a slow deploy
+      expect(counted.asked).toBeGreaterThanOrEqual(5)
+      expect(counted.asked).toBeLessThanOrEqual(12)
       counted.answer = undefined
-      await goOn(page, 14)
-      expect(counted.asked).toBeGreaterThanOrEqual(2)
-      counted.answer = { status: 404 }
       counted.asked = 0
+      await goOn(page, 34)
+      expect(counted.asked).toBeGreaterThanOrEqual(1)
+    })
+
+    test('a page that wakes behind a lock screen asks as soon as a person sees it', async ({ page }) => {
+      test.setTimeout(60_000)
+      const counted = await openCounted(page)
+      await background(page, true)
       for (let i = 0; i < 4; i++) {
         await page.evaluate(() => dispatchEvent(new Event('online')))
         await goOn(page, 6)
       }
-      expect(counted.asked).toBe(5)
+      await page.evaluate(() => dispatchEvent(new Event('online')))
+      await goOn(page, 1)
+      counted.asked = 0
+      await background(page, false)
+      await goOn(page, 2)
+      expect(counted.asked).toBeGreaterThanOrEqual(1)
     })
 
     test('a class does not ask in one moment at the end', async ({ page }) => {

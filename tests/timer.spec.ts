@@ -684,6 +684,21 @@ test.describe('time that has passed does not come back', () => {
     expect((await heard(page)).asked).toBe(2)
   })
 
+  test('after a jump, a server that is away for longer than the jump leaves no time missing', async ({ page }) => {
+    await put(page, runs(1800))
+    await moveOrdinaryClock(page, 5 * minute)
+    await pass(page, second + 20)
+    await pass(page, 7 * minute)
+    expect((await heard(page)).asked).toBe(1)
+    await set(page, { now: at(421), ends: at(1800) })
+    await pass(page, 100)
+    expect((await heard(page)).asked).toBe(2)
+    await set(page, { now: at(421.1), ends: at(1800) })
+    await pass(page, 100)
+    await expect(figures(page)).toHaveText(/^2(?:2:5[6-9]|3:00)$/)
+    expect((await heard(page)).asked).toBe(2)
+  })
+
   test('a slow network after a jump does not make it ask without end', async ({ page }) => {
     await put(page, runs(1800))
     await moveOrdinaryClock(page, 10 * minute)
@@ -1381,6 +1396,15 @@ test.describe('the strip', () => {
         await button.evaluate((el) => el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 })))
         expect(await sent()).toBe(1)
       })
+
+    test('a slow hand that holds a stray press asks for no time', async ({ page }) => {
+      const { to, sent } = await openPress(page, 300)
+      await page.mouse.move(to.x + 30, to.y + 4)
+      await page.mouse.down()
+      await pass(page, 700)
+      await page.mouse.up()
+      expect(await sent()).toBe(0)
+    })
 
     test('a press where the button was counts', async ({ page }) => {
       const { from, to, sent } = await openPress(page, 0)

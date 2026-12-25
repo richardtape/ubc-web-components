@@ -2,12 +2,12 @@
 // It asks every few seconds while a person sees the page. So a pause or more time reaches each open page.
 // It also asks at the end, and when the timer asks: after a sleep, or when the network is back.
 const every = 5000
-const most = 60_000 // between two questions, while your server gives no good answer
+const most = 30_000 // between two questions, while your server gives no good answer
 
-/** For each timer: the question that is open, how many failed one after the other, how many found no such address, and when the next one goes. */
+/** For each timer: the question that is open, how many failed one after the other, and when the next one goes. */
 const states = new WeakMap()
 function stateOf(timer) {
-  if (!states.has(timer)) states.set(timer, { open: undefined, failed: 0, missing: 0, next: performance.now() + every })
+  if (!states.has(timer)) states.set(timer, { open: undefined, failed: 0, next: performance.now() + every })
   return states.get(timer)
 }
 
@@ -22,12 +22,16 @@ async function ask(timer, waits) {
     if (isRight) break
     await new Promise((done) => setTimeout(done, wait))
     if (question.signal.aborted) return
+    // A page that nobody sees asks as soon as it shows again.
+    if (document.hidden) {
+      state.open = undefined
+      state.next = 0
+      return
+    }
     const from = timer.dataset.time
-    // A page that nobody sees asks when it shows again. Five times 404: your app has no such address.
-    if (!from || !timer.isConnected || document.hidden || state.missing >= 5) break
+    if (!from || !timer.isConnected) break
     try {
       const answer = await fetch(from, { cache: 'no-store', signal: AbortSignal.any([question.signal, AbortSignal.timeout(10_000)]) })
-      state.missing = answer.status === 404 ? state.missing + 1 : 0
       if (answer.ok) {
         show(timer, await answer.json())
         isRight = true

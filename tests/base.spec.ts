@@ -258,6 +258,7 @@ test.describe('a setting as a property', () => {
 
   test('with the value that it has writes nothing', async ({ page }) => {
     await load(page)
+    await frame(page) // the first drawing, or else both are one
     await tally(page).evaluate((el: TestTally) => { el.total = 5; el.wide = true })
     await frame(page)
     expect(await tally(page).evaluate(async (el: TestTally) => {

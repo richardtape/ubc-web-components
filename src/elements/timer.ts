@@ -449,6 +449,7 @@ export class UbcTimer extends UbcElement {
       const isStray = performance.now() - this.#movedAt < 500 && (y < this.#wasAt.top || y > this.#wasAt.bottom) && (target as Element).closest('[data-ubc-more]:not(:focus)')
       this.#strayAt = isStray ? performance.now() : -Infinity
     }, { signal, capture: true })
+    this.addEventListener('pointerup', () => { if (this.#strayAt > 0) this.#strayAt = performance.now() }, { signal, capture: true }) // a slow hand holds it longer
     this.addEventListener('pointercancel', () => { this.#strayAt = -Infinity }, { signal }) // it became a scroll, so no click comes
     this.addEventListener('click', (event) => {
       if (!event.detail || performance.now() - this.#strayAt > 500) return
@@ -511,7 +512,8 @@ export class UbcTimer extends UbcElement {
     const guess = Math.max(0, Math.min(server, now + wait) - least)
     const isSmaller = guess < this.#guess - 1000
     this.#start(least + guess, guess)
-    if (guess > 2000 && isSmaller) this.#ask()
+    // An answer that took long can leave as much to guess as before. A quick one to the next question does not.
+    if (guess > 2000 && (isSmaller || wait > 10_000)) this.#ask()
   }
 
   #left(): number { return this.#isRunning ? Math.max(0, this.#end - this.#server()) : this.#rest }
