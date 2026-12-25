@@ -96,6 +96,49 @@ test('a list that opens moves what is below it, and covers nothing', async ({ pa
   expect(list.y + list.height).toBeLessThanOrEqual(after)
 })
 
+test('in a table, Open is beside the button, and each has a name of its own with no script too', async ({ page }) => {
+  for (const name of tables) {
+    await visit(page, at(name), 1280, 900, false)
+    for (const row of await page.locator('tbody tr').all()) {
+      const file = await row.getByRole('rowheader').innerText()
+      const open = row.getByRole('link', { name: `Open ${file}`, exact: true })
+      const summary = row.locator('summary')
+      await expect(open).toHaveText('Open')
+      await expect(summary).toHaveAttribute('aria-label', `Actions for ${file}`)
+      const [left, right] = [(await open.boundingBox())!, (await summary.boundingBox())!]
+      expect(left.height).toBeGreaterThanOrEqual(43.9)
+      expect(left.x + left.width).toBeLessThanOrEqual(right.x + 1)
+      expect(Math.abs(left.y + left.height / 2 - right.y - right.height / 2), name).toBeLessThan(2)
+      await expect(row.locator('ubc-menu').getByText('Open', { exact: true })).toHaveCount(0)
+    }
+    // An open list does not move Open.
+    const open = page.locator('tbody a').first()
+    const before = (await open.boundingBox())!.y
+    await page.locator('summary').first().click()
+    expect((await open.boundingBox())!.y, name).toBeCloseTo(before, 0)
+  }
+})
+
+test('Open and the button do not cover each other, also when they are on two lines', async ({ page }) => {
+  for (const name of tables)
+    for (const width of [320, 390, 700, 1280])
+      for (const script of [false, true]) {
+        await visit(page, at(name), width, 900, script)
+        const covered = await page.locator('tbody tr').evaluateAll((rows) => rows.filter((row) => {
+          const [a, b] = [row.querySelector('a')!, row.querySelector('summary')!].map((each) => each.getBoundingClientRect())
+          return a!.right > b!.left + 1 && b!.right > a!.left + 1 && a!.bottom > b!.top + 1 && b!.bottom > a!.top + 1
+        }).length)
+        expect(covered, `${name}, ${width}, ${script}`).toBe(0)
+      }
+})
+
+test('the post shows the replies that its question names', async ({ page }) => {
+  await visit(page, at('post'), 390, 844, false)
+  await expect(page.locator('[data-asks]')).toHaveAttribute('data-note', 'Its 2 replies stay.')
+  await expect(page.getByRole('heading', { name: '2 replies' })).toBeVisible()
+  await expect(page.locator('li:not(ubc-menu li)')).toHaveCount(2)
+})
+
 test('in a table, the word of the button is on the line of the other words', async ({ page }) => {
   await visit(page, at('table'), 1280, 900, false)
   const middles = await page.locator('tbody tr').nth(1).evaluate((row) => [row.querySelector('a')!, row.querySelector('summary')!].map((each) => {
@@ -171,11 +214,11 @@ for (const name of tables)
     expect(sent[0]).toContain('action=delete')
     expect(sent[0]).toContain('asked=yes')
     await expect(page.locator('ubc-message')).toContainText('is deleted')
-    await expect(rows.nth(0).getByRole('link', { name: second })).toBeFocused()
+    await expect(rows.nth(0).getByRole('link', { name: `Open ${second}` })).toBeFocused()
     expect(said).toEqual([])
   })
 
-test('after the last row, the focus goes to the one before, and then to the heading', async ({ page }) => {
+test('after the last row, the focus goes to the one before. With no row left, the page says so in place of the table', async ({ page }) => {
   await visit(page, at('table'), 1280)
   await answers(page, (route) => route.fulfill({ status: 204 }))
   const rows = page.locator('tbody tr')
@@ -183,8 +226,22 @@ test('after the last row, the focus goes to the one before, and then to the head
     await rows.nth(left - 1).locator('summary').focus()
     await sayYes(page, left - 1)
     await expect(rows).toHaveCount(left - 1)
-    if (left > 1) await expect(rows.nth(left - 2).getByRole('rowheader').getByRole('link')).toBeFocused()
+    if (left > 1) await expect(rows.nth(left - 2).getByRole('link', { name: /^Open / })).toBeFocused()
   }
+  await expect(page.getByText('You have no files.')).toBeFocused()
+  await expect(page.locator('ubc-table')).toHaveCount(0)
+  await expect(page.locator('ubc-message')).toContainText('is deleted')
+})
+
+test('when the search hides all other rows, the table stays, and the focus goes to the heading', async ({ page }) => {
+  await visit(page, at('table'), 1280)
+  await answers(page, (route) => route.fulfill({ status: 204 }))
+  const rows = page.locator('tbody tr')
+  const count = await rows.count()
+  await rows.evaluateAll((all) => { for (const row of all.slice(1)) (row as HTMLElement).hidden = true })
+  await rows.nth(0).locator('summary').focus()
+  await sayYes(page, 0)
+  await expect(rows).toHaveCount(count - 1)
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
 })
 
@@ -214,8 +271,8 @@ test('a second yes while the first is on its way sends nothing, and a person who
   const count = await rows.count()
   await sayYes(page, 0)
   await sayYes(page, 0)
-  const other = rows.nth(3).getByRole('rowheader').getByRole('link')
-  const words = await other.innerText()
+  const other = rows.nth(3).getByRole('link', { name: /^Open / })
+  const words = (await other.getAttribute('aria-label'))!
   await other.focus()
   end()
   await expect(rows).toHaveCount(count - 1)
@@ -273,7 +330,7 @@ test.describe('with the element', () => {
     await expect(page.getByRole('button', { name: 'Keep it' })).toBeFocused()
     expect(sent).toEqual([])
     await page.getByRole('button', { name: 'Delete', exact: true }).click()
-    await expect(page.getByRole('link', { name: 'Ice core data' })).toBeFocused()
+    await expect(page.getByRole('link', { name: 'Open Ice core data' })).toBeFocused()
     expect(sent).toHaveLength(1)
   })
 

@@ -9,6 +9,9 @@ import { assetsDir } from 'ubc-web-components'
 // Words that a person wrote can have a tag in them. Put each word through this before it goes in HTML.
 const escape = (text) => String(text).replace(/[&<>"']/g, (mark) => `&#${mark.charCodeAt()};`)
 
+// Signs that nobody sees. A name of only these would be a link with no words.
+const unseen = /[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{C}\u2800]/gu
+
 const readers = ({ opened }) => (opened ? `${opened} ${opened === 1 ? 'student has' : 'students have'} opened it.` : 'Nobody has opened it yet.')
 const question = ({ name }) => `Delete “${name}”?`
 
@@ -39,12 +42,13 @@ const row = (file) => {
   const name = escape(file.name)
   const path = `/files/${escape(file.id)}`
   return `<tr>
-  <th scope="row"><a href="${path}">${name}</a></th>
+  <th scope="row">${name}</th>
   <td>
+    <a href="${path}" aria-label="Open ${name}">Open</a>
     <form method="post" action="${path}">
       <ubc-menu about="${name}">
         <details>
-          <summary>Actions</summary>
+          <summary aria-label="Actions for ${name}">Actions</summary>
           <ul>
             <li><a href="${path}/rename">Rename</a></li>
             <li><button name="action" value="copy">Copy the link</button></li>
@@ -71,9 +75,11 @@ const askPage = (file) => page(escape(question(file)), `<p>${readers(file)}</p>
   <button class="quiet">Keep it</button>
 </form>`)
 
-const renamePage = (file, wrong = '') => page('Change the name', `${wrong && `<ubc-message kind="failed">${wrong}</ubc-message>`}
-<form method="post" action="/files/${escape(file.id)}">
-  <label>New name <input name="name" value="${escape(file.name)}" maxlength="200" required></label>
+/** `typed` is a name that we refused. The field keeps it, so the person can mend it. */
+const renamePage = (file, typed) => page('Change the name', `<form method="post" action="/files/${escape(file.id)}">
+  <label for="name">New name</label>
+  <input id="name" name="name" value="${escape(typed ?? file.name)}" maxlength="200" required${typed === undefined ? '' : ' aria-invalid="true" aria-describedby="name-problem"'}>
+  ${typed === undefined ? '' : '<p class="ubc-error" id="name-problem">Write a name of 1 to 200 letters.</p>'}
   <button name="action" value="rename">Save the name</button>
 </form>
 ${back}`)
@@ -108,7 +114,7 @@ ${own.map(row).join('\n')}
     }
     if (action === 'rename') {
       const now = name.trim()
-      if (!now || now.length > 200) return { status: 422, html: renamePage(file, 'Write a name of 1 to 200 letters.') }
+      if (!now.replace(unseen, '') || now.length > 200) return { status: 422, html: renamePage(file, name) }
       file.name = now
       return { status: 303, location: '/files?done=rename' }
     }
@@ -133,7 +139,7 @@ ${own.map(row).join('\n')}
       const [, id, rename] = /^\/files\/([\w-]+)(\/rename)?$/.exec(path) ?? []
       const file = files.get(id)
       // The same answer for a file of another person as for no file. So nobody learns which files there are.
-      if (file?.person !== person) return problem(404, 'There is no such file', 'It can be deleted already.')
+      if (file?.person !== person) return problem(404, 'There is no such file', 'Perhaps it is already deleted.')
       if (method === 'POST' && !rename) return act(file, fields, headers.accept === 'application/json')
       if (method !== 'GET') return problem(405, 'We cannot do that here', 'Nothing has changed.')
       return { status: 200, html: rename ? renamePage(file) : page(escape(file.name), `<p>Your app shows the file here.</p>\n${back}`) }
@@ -141,22 +147,28 @@ ${own.map(row).join('\n')}
   }
 }
 
-/** Reads an ordinary form. A form of this app is short, so a long one is refused. */
+/** Reads an ordinary form. A form of this app is short, so a long one is refused: then it gives undefined.
+ * It reads a long one to its end, and keeps none of it, because a browser shows the answer only after it has sent everything. Node ends a request after 5 minutes. */
 async function readForm(request) {
   let body = ''
-  for await (const piece of request.setEncoding('utf8').iterator({ destroyOnReturn: false })) if ((body += piece).length > 10_000) return undefined
-  return Object.fromEntries(new URLSearchParams(body))
+  let isLong = false
+  for await (const piece of request.setEncoding('utf8')) {
+    if (!isLong) body += piece
+    if (body.length > 10_000) [isLong, body] = [true, '']
+  }
+  return isLong ? undefined : Object.fromEntries(new URLSearchParams(body))
 }
 
-function start() {
-  const files = makeFiles()
+/** The server, with the rules of `makeFiles`. */
+export function makeServer(files) {
+  const known = new Set() // the people who have their first files
 
   // The files of the elements, by their address. In Express, `express.static(assetsDir)` does this.
   const kinds = { '.css': 'text/css', '.js': 'text/javascript' }
   const ui = new Map(readdirSync(assetsDir).filter((name) => extname(name) in kinds).map((name) => [`/ui/${name}`, readFileSync(join(assetsDir, name))]))
   ui.set('/delete.js', readFileSync(new URL('delete.js', import.meta.url)))
 
-  const server = createServer(async (request, response) => {
+  return createServer(async (request, response) => {
     // The browser loads files from this app only, runs no script that is written in the HTML, and sends to this app only.
     // No page of another address can show this one in a frame, so nobody can lead a person to press Delete there.
     response.setHeader('content-security-policy', "default-src 'self'; form-action 'self'; frame-ancestors 'self'; base-uri 'none'")
@@ -170,20 +182,36 @@ function start() {
     if (!person && request.method === 'GET') {
       person = randomUUID()
       response.setHeader('set-cookie', `person=${person}; HttpOnly; SameSite=Lax; Path=/`) // add `Secure` when your app has https
+    }
+    // The files are only in memory. So after a restart, a person with an old cookie is new too.
+    if (request.method === 'GET' && !known.has(person)) {
+      known.add(person)
       for (const [name, opened] of [['Ice core data', 21], ['Lecture 5 slides', 48], ['Map of field sites', 0]]) files.add({ id: randomUUID(), person, name, opened })
     }
 
+    let fields = {}
     try {
-      const fields = request.method === 'POST' ? await readForm(request) : {}
+      if (request.method === 'POST') fields = await readForm(request)
+    } catch {
+      return response.destroy() // the browser went away while it sent the form
+    }
+    try {
       const { status, html = '', location } = fields
         ? files.answer(person, { method: request.method, path: url.pathname, query: url.searchParams, headers: request.headers, fields })
         : problem(413, 'This is too long', 'Nothing has changed.')
       // `no-store`: the page is for one person, and Back must not show a file that is gone.
-      response.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...(location && { location }), ...(status === 413 && { connection: 'close' }) }).end(html)
-    } catch {
-      response.destroy() // the browser went away while it sent the form
+      response.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...(location && { location }) }).end(html)
+    } catch (error) {
+      // A fault of our own. The log has all of it, and the person learns only that it went wrong.
+      console.error(error)
+      const { status, html } = problem(500, 'Something went wrong', 'Go back, and look at your files.')
+      response.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }).end(html)
     }
   })
+}
+
+function start() {
+  const server = makeServer(makeFiles())
   server.listen(process.env.PORT ?? 3000, () => console.log(`http://localhost:${server.address().port}/files`))
 }
 
