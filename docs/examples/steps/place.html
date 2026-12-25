@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Step 2 of 3: Your files, EOSC 340 field report</title>
+  <!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="EOSC 340 field report" person="Ada Lee" sign-out="#signed-out">
+    <h1>Hand in your field report</h1>
+    <ol class="steps" data-ubc-layout="place" role="list">
+      <li>
+        <h2>Your report</h2>
+        <p>How fast is the Nooksack glacier melting? With Sam Okafor.</p>
+        <a href="line.html" aria-label="Change your report">Change</a>
+      </li>
+      <li aria-current="step">
+        <h2>Step 2 of 3: Your files</h2>
+        <div>
+          <form method="post" action="check.html" enctype="multipart/form-data">
+            <label>Your report, as a PDF <input type="file" name="report" accept=".pdf" required></label>
+            <label>Your measurements, as a CSV file <input type="file" name="measurements" accept=".csv" required></label>
+            <button name="go" value="next">Next</button>
+            <button class="quiet" name="go" value="back" formnovalidate>Back</button>
+          </form>
+        </div>
+      </li>
+      <li>
+        <h2>Check and hand in</h2>
+      </li>
+    </ol>
+  </ubc-app>
+</body>
+</html>

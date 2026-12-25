@@ -771,7 +771,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
     test('2: in the text of a model there is no word of ours, and in the text of a person the notes are plain', () => {
       const sources = [{ id: 'a', title: `“Week 3” · ${says}`, by: 'Lee', known: true, places: [{ page: 'x y', quote: 'q', checked: true }] }]
       const person = read('The cell divides.[^a]', { from: 'person', sources })
-      expect(person).toContain('<h3 lang="en">Notes</h3><ol><li id="source-k-1">')
+      expect(person).toContain('<h3 lang="en">Notes</h3><ol><li id="source-k-1" data-source="a">')
       expect(person).not.toMatch(/<section|ubc-trust|aria-label="(?!Back|Table)|class="ubc-notes/)
       expect(notes('The cell divides.[^a]', { from: 'person', sources })).toBe('')
       const model = read('The cell divides.[^a]', { sources })

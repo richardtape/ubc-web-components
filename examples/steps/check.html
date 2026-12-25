@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Step 3 of 3: Check and hand in, EOSC 340 field report</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <script type="module" src="/ui/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="EOSC 340 field report" person="Ada Lee" sign-out="#signed-out">
+    <div class="steps-page">
+      <nav aria-label="Steps">
+        <ol class="steps">
+          <li><a href="line.html">Your report</a> <small>Done</small></li>
+          <li><a href="line.html">Your files</a> <small>Done</small></li>
+          <li aria-current="step">Check and hand in</li>
+        </ol>
+      </nav>
+      <div>
+        <h1>Step 3 of 3: Check and hand in</h1>
+        <h2>Your report</h2>
+        <dl class="answers">
+          <div>
+            <dt>Title</dt>
+            <dd>How fast is the Nooksack glacier melting?</dd>
+            <dd><a href="line.html" aria-label="Change title">Change</a></dd>
+          </div>
+          <div>
+            <dt>Who you worked with</dt>
+            <dd>Sam Okafor</dd>
+            <dd><a href="line.html" aria-label="Change who you worked with">Change</a></dd>
+          </div>
+        </dl>
+        <h2>Your files</h2>
+        <dl class="answers">
+          <div>
+            <dt>Report</dt>
+            <dd>report.pdf, 2.4 MB</dd>
+            <dd><a href="line.html" aria-label="Change report">Change</a></dd>
+          </div>
+          <div>
+            <dt>Measurements</dt>
+            <dd>measurements.csv, 88 KB</dd>
+            <dd><a href="line.html" aria-label="Change measurements">Change</a></dd>
+          </div>
+        </dl>
+        <form method="post" action="sent.html">
+          <p>After you hand it in, you can change it until Friday at 17:00.</p>
+          <button name="go" value="next">Hand in</button>
+          <button class="quiet" name="go" value="back" formnovalidate>Back</button>
+        </form>
+      </div>
+    </div>
+  </ubc-app>
+</body>
+</html>

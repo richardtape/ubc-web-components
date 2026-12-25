@@ -1,11 +1,11 @@
 // Builds dist/. It builds in a folder of its own, then moves each file into place, then removes the old files.
 // So dist/ holds only this build, and a test or a server that reads dist/ at the same time always finds each file.
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, globSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync } from 'node:fs'
+import { globSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { build, buildSync, type Plugin } from 'esbuild'
 import { extras } from '../src/extras.ts'
-import { smallStyles } from './styles.ts'
+import { smallStyles, smallTheme } from './styles.ts'
 
 const root = join(import.meta.dirname, '..')
 const dist = join(root, 'dist')
@@ -37,7 +37,7 @@ try {
     entryPoints: [join(root, 'src/node.ts')], outfile: join(fresh, 'node.js'), bundle: true, format: 'esm', charset: 'utf8',
     platform: 'node', target: 'node20.11', logLevel: 'error',
   })
-  copyFileSync(join(root, 'src/theme.css'), join(fresh, 'theme.css'))
+  writeFileSync(join(fresh, 'theme.css'), smallTheme(readFileSync(join(root, 'src/theme.css'), 'utf8')))
 
   const built = files(fresh)
   for (const file of built) {
