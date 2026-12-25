@@ -101,11 +101,12 @@ The page never changes what a person typed, and posts it as it is. It shows how 
 | `1.000` | 1: a point is always a decimal point |
 | `1 000`, `1,234.5`, `1.234,5`, `1,234,567` | 1000, 1234.5, 1234.5, 1234567 |
 | `3e8`, `3 x 10^8`, `3·10⁸`, `−4` | The number |
-| `1,000`, `3,142`, `12,500` | Unclear: a thousand, or one? |
+| `1,000`, `3,142`, `12,500` | Unclear: 12,500 is 12500 in English and 12.5 in French. Also with a power of ten: `1,602 × 10⁻¹⁹` |
 | `1/2`, `5 km`, `five` | Not a number |
 
 - `readNumber` gives `{ number }` or `{ problem: 'unclear' }` or `{ problem: 'not a number' }`.
-- Both problems stop the form, with words: *Write 1000 or 1.000, so that we read it right.* *Write only the number.* A person can then mend it, and no exam answer is read wrongly.
+- Rich, on `12,500`: *"I think it's okay to reject it and ask the student to write the full number they want without a comma, to ensure we know what they mean."*
+- Both problems stop the form, with words: *Do you mean 12500 or 12.5? Write it without a comma.* *Write only the number.* A person can then mend it, and no exam answer is read wrongly.
 - When the time is up, an app can still take what is there: `form.submit()` asks for no check. The docs say so.
 - A fraction or a word as the answer is a `blank`.
 

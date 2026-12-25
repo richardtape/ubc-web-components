@@ -8,3 +8,5 @@ export { turnsToHtml } from './turns.ts'
 export const assetsDir: string = import.meta.dirname
 
 export { joinCode } from './join.ts'
+
+export { readNumber, type Reading } from './number.ts'
