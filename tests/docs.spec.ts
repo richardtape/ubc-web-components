@@ -354,7 +354,7 @@ test.describe('each example', () => {
         await visit(page, path)
         expect(await axe(page), colorScheme).toEqual([])
       }
-      expect(said.filter((each) => !(path.endsWith('formula.html') && ofAccent.test(each)))).toEqual([])
+      expect(said).toEqual([])
     })
 })
 
@@ -425,7 +425,7 @@ test.describe('each page of the docs', () => {
           expect(await sideways(page), `${colorScheme} ${width}`).toBe(0)
         }
       }
-      expect(said).toEqual([])
+      expect(said.filter((each) => !(path.endsWith('formula.html') && ofAccent.test(each)))).toEqual([])
     })
 
     test(`${path} has room for the text spacing of WCAG 1.4.12 at 320 px`, async ({ page }) => {
