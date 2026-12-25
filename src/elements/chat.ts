@@ -342,7 +342,9 @@ export class UbcChat extends UbcElement {
         this.#rename(talk.sent, mine.splice(at, 1)[0]!.id) // one message of the list is one message of ours
       }
     }
-    match(({ text }, { sent }) => inOneLine(text) === inOneLine(sent.text))
+    const isSame = ({ text }: Turn, { sent }: Talk) => inOneLine(text) === inOneLine(sent.text)
+    match((turn, talk) => talk.isTaken && isSame(turn, talk)) // before one with the same words that failed
+    match(isSame)
     // A server can change the words a little. So when it has the message, a new one of this person that is no other one is that one.
     match((_, { isTaken }) => isTaken)
   }

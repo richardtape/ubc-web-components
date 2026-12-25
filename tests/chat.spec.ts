@@ -643,6 +643,20 @@ test.describe('turns', () => {
     }
   })
 
+  test('the same words two times, the first failed: the list has the second one', async ({ page }) => {
+    await start(page, 'seminar')
+    for (const code of [503, 204]) {
+      await ask(page, 'Yes, of course')
+      await rig(page, 'status', code)
+      await expect(page.getByRole('button', { name: 'Send' })).not.toHaveAttribute('aria-disabled')
+    }
+    await give(page, [...street, { id: 's1', from: 'me', text: 'Yes, of course' }])
+    const all = page.locator('ubc-turn').filter({ hasText: 'Yes, of course' })
+    await expect(all).toHaveCount(2)
+    await expect(page.locator('#s1').getByRole('button', { name: 'Try again' })).toBeHidden()
+    await expect(all.getByRole('button', { name: 'Try again' })).toHaveCount(1) // the one that failed stays, with its words
+  })
+
   test('a reply whose new try failed goes when the app takes it away', async ({ page }) => {
     await start(page)
     const list: Turn[] = [{ id: 's1', from: 'me', text: 'Why?' }, { id: 'r1', from: 'model', text: 'Half', state: 'cut' }]
