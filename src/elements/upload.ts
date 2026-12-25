@@ -135,6 +135,9 @@ const canDrop = matchMedia('(hover: hover) and (pointer: fine)')
 /** The name of a file, as it is spoken. */
 const shortName = ({ name }: Row): Theirs => ({ theirs: name.slice(0, 80) })
 
+/** Safari makes a new `File` each time that it reads an input. */
+const isSame = (a: File, b: File): boolean => a === b || (a.name === b.name && a.size === b.size && a.lastModified === b.lastModified)
+
 let lines = 0
 
 /**
@@ -208,8 +211,8 @@ export class UbcUpload extends UbcElement {
   /** The places where the person must choose a file first. */
   #missing = new Set<Place>()
 
-  /** The id that a file was sent with. An input can go and come back with its files, and a new id would make a second copy. */
-  #ids = new WeakMap<File, string>()
+  /** Files that were sent, and whose input went away. When it comes back with them, a new id would make a second copy. */
+  #away: Row[] = []
 
   /** The sending that goes on now. */
   #run: Promise<boolean> | undefined
@@ -461,6 +464,7 @@ export class UbcUpload extends UbcElement {
     // A removed file that comes back in the list later is there again.
     for (const id of this.#removed) if (this.#listed.has(id) && !seen.has(id)) this.#removed.delete(id)
     const others = this.#rows.filter((row) => !seen.has(row.id) && !this.#listed.has(row.id) && this.#places.includes(row.place))
+    this.#away.push(...this.#rows.filter((row) => row.tried && row.file && !this.#places.includes(row.place)))
     this.#rows = [...inList, ...others]
     this.#listed = seen
     if (this.#now && !this.#rows.includes(this.#now.row)) this.#now.stop.abort() // its place is gone
@@ -471,8 +475,10 @@ export class UbcUpload extends UbcElement {
       if (before.includes(place) || !files?.length) continue
       const fresh = this.#take(place, [...files].map((file) => ({ name: file.name, file })))
       for (const row of fresh) {
-        const id = this.#ids.get(row.file!)
-        if (id && !this.#rows.some((each) => each.id === id)) Object.assign(row, { id, key: id, tried: true })
+        const at = this.#away.findIndex((each) => isSame(each.file!, row.file!))
+        if (at < 0) continue
+        const [{ id }] = this.#away.splice(at, 1) as [Row]
+        Object.assign(row, { id, key: id, tried: true })
       }
       queueMicrotask(() => {
         this.#tell()
@@ -726,10 +732,7 @@ export class UbcUpload extends UbcElement {
     }
     if (file.size > this.#limit('max-mb') * megabyte) return { ok: false, why: 'tooLarge' } // a photo that is saved again can be larger
     const to = this.#address
-    if (isOurs(to)) {
-      row.tried = true
-      this.#ids.set(chosen, row.id)
-    }
+    if (isOurs(to)) row.tried = true
     return sendFile({
       to, fields: this.#fields(this.#press.button), name: row.place.input.name || 'file', file, id: row.id, signal,
       onProgress: (percent) => {
@@ -963,7 +966,7 @@ export class UbcUpload extends UbcElement {
       if (!input.isConnected) continue
       const files = this.#rows.flatMap((row) => row.place.input === input && waits(row, this.#rows) ? [row.file!] : [])
       const now = [...input.files ?? []]
-      if (files.length === now.length && files.every((file, at) => file === now[at])) continue
+      if (files.length === now.length && files.every((file, at) => isSame(file, now[at]!))) continue
       const data = new DataTransfer()
       for (const file of files) data.items.add(file)
       input.files = data.files

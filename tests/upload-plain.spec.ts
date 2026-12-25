@@ -92,6 +92,8 @@ test('a stored file has its name, its size and Remove in one line, and at 320 px
       expect(Math.max(...middles) - Math.min(...middles), `${name}: one line`).toBeLessThan(3)
       expect(parts.map(({ left }) => left), `${name}: in order`).toEqual(parts.map(({ left }) => left).sort((a, b) => a - b))
     }
+    const list = await page.locator('ubc-upload ul').first().boundingBox()
+    expect(wide[0]!.line.right, `${name}: as wide as its list`).toBeCloseTo(list!.x + list!.width, 0)
     expect(faults(wide), name).toEqual([])
     expect(await tooSmall(page), name).toEqual([])
 
@@ -127,13 +129,13 @@ test('without the script a place has its words beside its input when there is ro
   expect((await box(words)).y + (await box(words)).height).toBeLessThanOrEqual((await box(input)).y)
 })
 
-test('in forced colours the focus is visible on Remove, and nothing is in the console', async ({ page }) => {
+test('in forced colours the focus is visible on Remove, and nothing is in the console', async ({ page, browserName }) => {
   await page.emulateMedia({ forcedColors: 'active' })
   for (const script of [false, true]) {
     const said = listen(page)
     await visit(page, example('stored'), 1440, 900, script)
     await (script ? page.getByRole('button', { name: 'Choose' }) : page.locator('ubc-upload input')).focus()
-    await page.keyboard.press('Tab')
+    await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab') // Safari goes to a button only with Option
     const remove = page.getByRole('button', { name: 'Remove' }).first()
     await expect(remove).toBeFocused()
     expect(await remove.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid')

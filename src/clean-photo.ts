@@ -5,6 +5,19 @@
 const startsAsPhoto = /^(\x89PNG|II\*\0|MM\0\*|RIFF[^]{4}WEBP|[^]{4}ftyp(hei[cxms]|hev[cx]|mif1|msf1|avi[fs]))/
 const saysPhoto = /^image\/(p?jpeg|png|webp|tiff|hei[cf]|avif)|\.(jpe?g|png|webp|tiff?|hei[cf]|avif)$/i
 
+/** Safari writes a new block of details in the JPEG: only the size and the colours, but nobody can see that from outside. So no such block stays: APP1 has EXIF and XMP, and APP13 has IPTC. */
+async function withoutBlocks(saved: Blob): Promise<Blob[]> {
+  const bytes = new DataView(await saved.arrayBuffer())
+  const parts = [saved.slice(0, 2)]
+  let at = 2
+  for (let mark; (mark = bytes.getUint16(at)) >= 0xffe0 && mark <= 0xffef;) { // these blocks come first, each with its length
+    const end = at + 2 + bytes.getUint16(at + 2)
+    if (mark !== 0xffe1 && mark !== 0xffed) parts.push(saved.slice(at, end))
+    at = end
+  }
+  return [...parts, saved.slice(at)]
+}
+
 /**
  * Takes the hidden details out of a JPEG: it draws the photo the right way up, and saves it again with the same name.
  * The first bytes say that a file is a JPEG, so a wrong name does not matter.
@@ -29,7 +42,7 @@ export async function cleanPhoto(file: File): Promise<{ file: File; cleaned: boo
       if (blank([canvas.width >> 1, canvas.height >> 1]) || blank([canvas.width - 1, canvas.height - 1])) return { file, cleaned: false }
       // A browser can also give nothing when the picture is too large for it.
       const saved = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.92))
-      if (saved) return { file: new File([saved], file.name, { type: 'image/jpeg' }), cleaned: true }
+      if (saved) return { file: new File(await withoutBlocks(saved), file.name, { type: 'image/jpeg' }), cleaned: true }
     } finally {
       photo.close()
       canvas.width = canvas.height = 0 // a phone has little room for pictures

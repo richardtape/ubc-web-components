@@ -1154,6 +1154,8 @@ An element sets these values for the elements inside it. Read them, and do not s
     align-items: center;
     column-gap: var(--ubc-space-3);
     min-block-size: calc(1.25rem + 2lh + 1px); /* the script shows the state below the name */
+    max-inline-size: none; /* it is no list of long text */
+    margin: 0;
     padding-block: 0.625rem;
     border-block-end: 1px solid var(--ubc-upload-line, var(--ubc-color-line));
     font-weight: var(--ubc-upload-name-weight, 650);
