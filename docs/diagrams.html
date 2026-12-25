@@ -52,7 +52,7 @@
 <article>
 <h1>Diagrams</h1>
 <p class="lead">The element <code>ubc-diagram</code> draws a diagram that is written in Mermaid. It gives the same facts in words too.</p>
-<p>Diagrams need a second package, <code>ubc-web-components-content</code>. It is not on npm yet. <a href="#serve">Install and serve</a> says what to do.</p>
+<p>Diagrams need a second package, <code>ubc-web-components-content</code>. <a href="#serve">Install and serve</a> says what to do.</p>
 <p>It draws five kinds of diagram: flowchart, sequence, state, class and entity relationship.</p>
 
 <h2 id="not">When not to use it</h2>
@@ -64,16 +64,14 @@
 </ul>
 
 <h2 id="serve">Install and serve</h2>
-<p>The package is not on npm yet, so <code>npm</code> cannot install it by its name. Its source is in the folder <code>content/</code> of the repository.</p>
 <ol>
-<li>In a copy of the repository, run <code>npm ci</code>.</li>
-<li>Run <code>node content/scripts/build.ts</code>. It makes the folder <code>content/dist/</code>.</li>
+<li>Install both packages: <code>npm install ubc-web-components ubc-web-components-content</code>.</li>
 <li>Serve the core at <code>/ui</code>, and this package at <code>/ui/content</code>. This is for an Express server.</li>
 </ol>
 <pre><code>const app = express()
 app.use('/ui', express.static(assetsDir))
 app.use('/ui/content', express.static(contentDir))</code></pre>
-<ol start="4">
+<ol start="3">
 <li>Put these lines in the <code>head</code> of each page that has a diagram.</li>
 </ol>
 <pre><code>&lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;

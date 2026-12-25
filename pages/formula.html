@@ -1,6 +1,6 @@
 <h1>Maths and chemical equations</h1>
 <p class="lead">The element <code>ubc-formula</code> shows maths and chemical equations that are written in LaTeX. A screen reader gets the maths, and not a picture of it.</p>
-<p>Maths needs a second package, <code>ubc-web-components-content</code>. It is not on npm yet. <a href="#serve">Install and serve</a> says what to do.</p>
+<p>Maths needs a second package, <code>ubc-web-components-content</code>. <a href="#serve">Install and serve</a> says what to do.</p>
 
 <h2 id="not">When not to use it</h2>
 <ul>
@@ -10,15 +10,12 @@
 </ul>
 
 <h2 id="serve">Install and serve</h2>
-<p>The package is not on npm yet, so <code>npm</code> cannot install it by its name. Its source is in the folder <code>content/</code> of the repository.</p>
 <ol>
-<li>In a copy of the repository, run <code>npm ci</code>.</li>
-<li>Run <code>node content/scripts/build.ts</code>. It makes the folder <code>content/dist/</code>.</li>
-<li>In the folder of your app, run <code>npm install &lt;path&gt;/content</code>. For <code>&lt;path&gt;</code>, write the folder of that copy. Then <code>ubc-web-components-content</code> works in your server. Keep the copy where it is, because npm only links to it.</li>
+<li>Install both packages: <code>npm install ubc-web-components ubc-web-components-content</code>.</li>
 <li>Serve the core at <code>/ui</code>, and this package at <code>/ui/content</code>. This is for an Express server.</li>
 </ol>
 <!-- part formula/server.js | const app | '/ui/content' -->
-<ol start="5">
+<ol start="3">
 <li>Put these lines in the <code>head</code> of each page that has maths.</li>
 </ol>
 <!-- part formula/smallest.html | <link | /ui/content/content.js -->

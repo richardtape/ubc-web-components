@@ -23,7 +23,8 @@
   "files": [
     "dist",
     "fonts",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "scripts": {
     "build": "node scripts/build.ts",

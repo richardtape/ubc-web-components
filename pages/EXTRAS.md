@@ -7,6 +7,8 @@ What not each page needs. Read this after `SKILL.md`. There are two kinds:
 
 <!-- extras -->
 
+Maths (`ubc-formula`), molecules (`ubc-molecule`) and diagrams (`ubc-diagram`) are in a second package, `ubc-web-components-content`. Its `README.md` says how.
+
 When nothing here is right for your need, use ordinary HTML. `theme.css` gives it the look.
 
 To use an extra, write its tag in the page. Write nothing more:

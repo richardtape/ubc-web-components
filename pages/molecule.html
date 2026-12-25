@@ -1,6 +1,6 @@
 <h1>Molecules</h1>
 <p class="lead">The element <code>ubc-molecule</code> draws a molecule from SMILES. SMILES is a line of text that says which atoms join. The page shows the drawing, its name and formula, and a list of the same facts in words.</p>
-<p>Molecules need a second package, <code>ubc-web-components-content</code>. It is not on npm yet. <a href="#serve">Install and serve</a> says what to do.</p>
+<p>Molecules need a second package, <code>ubc-web-components-content</code>. <a href="#serve">Install and serve</a> says what to do.</p>
 <p><strong>No chemist has checked these drawings yet.</strong> <a href="#limits">What is not tested</a> has the rest.</p>
 
 <h2 id="not">When not to use it</h2>
@@ -12,14 +12,12 @@
 </ul>
 
 <h2 id="serve">Install and serve</h2>
-<p>The package is not on npm yet, so <code>npm</code> cannot install it by its name. Its source is in the folder <code>content/</code> of the repository.</p>
 <ol>
-<li>In a copy of the repository, run <code>npm ci</code>.</li>
-<li>Run <code>node content/scripts/build.ts</code>. It makes the folder <code>content/dist/</code>.</li>
+<li>Install both packages: <code>npm install ubc-web-components ubc-web-components-content</code>.</li>
 <li>Serve the core at <code>/ui</code>, and this package at <code>/ui/content</code>. This is for an Express server.</li>
 </ol>
 <!-- part molecule/server.js | const app | '/ui/content' -->
-<ol start="4">
+<ol start="3">
 <li>Put these lines in the <code>head</code> of each page that has a molecule.</li>
 </ol>
 <!-- part molecule/smallest.html | <link | /ui/content/content.js -->

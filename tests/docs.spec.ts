@@ -281,7 +281,7 @@ test.describe('the files', () => {
 
   test('EXTRAS.md has one right section for each extra, and says which extras there are', () => {
     const text = read('EXTRAS.md')
-    expect(faultsOfExtras(text, elements(), extras, [...namedValues().map(({ name }) => name), 'ubc-web-components'], patterns)).toEqual([])
+    expect(faultsOfExtras(text, elements(), extras, [...namedValues().map(({ name }) => name), 'ubc-web-components', 'ubc-web-components-content', 'ubc-formula', 'ubc-molecule', 'ubc-diagram'], patterns)).toEqual([])
     // A class that a pattern names is in theme.css.
     const theme = read('src/theme.css')
     const classes = patterns.flatMap((name) => [...sectionsOf(text).get(name)!.matchAll(/class="([^"]+)"|`\.([\w-]+)`/g)].flatMap((match) => (match[1] ?? match[2]!).split(' ')))
