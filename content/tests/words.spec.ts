@@ -6,7 +6,7 @@ import sequence from '@mermaid-js/diagram-sequence'
 import state from '@mermaid-js/diagram-state'
 import classes from '@mermaid-js/diagram-class'
 import er from '@mermaid-js/diagram-er'
-import { notAllowed, unescape } from '../src/safe.ts'
+import { notAllowed, partsOf, unescape } from '../src/safe.ts'
 import { boxesOf, madeNameOf, wordsOf, type Type } from '../src/words.ts'
 
 const mermaid = createMermaid()
@@ -28,6 +28,9 @@ const htmlOf = async (source: string, current = ''): Promise<string> => {
   expect(JSON.stringify(model), 'the model is not changed').toBe(before)
   if ('missing' in words) throw new Error(`missing: ${words.missing}`)
   expect(notAllowed(words.html, 'diagram')).toEqual([])
+  // Each word of the source is alone in a <bdi>, and nothing of ours is in one with it.
+  expect(words.html).not.toMatch(/<bdi>(?:(?!<\/bdi>).)*<(?!\/?su[bp]>|\/bdi>)/)
+  expect(words.html).not.toContain('<bdi></bdi>')
   return words.html
 }
 /** The list as lines of plain text: headings with #, and items with their number or -. */
@@ -45,10 +48,10 @@ test.describe('flowchart', () => {
       A[Request] -->|token| B{Valid?}
       B -->|yes| C[Store]:::important
       B -->|no| D[Client]:::warning`)).toBe('<ol class="ubc-dia-list">'
-      + '<li value="1"><b>Request</b>: goes to Valid? <span class="ubc-dia-ref">(2)</span> (token).</li>'
-      + '<li value="2"><b>Valid?</b>: goes to Store <span class="ubc-dia-ref">(3)</span> if yes, and to Client <span class="ubc-dia-ref">(4)</span> if no.</li>'
-      + '<li value="3"><b>Store</b> <span class="ubc-dia-mark">(important)</span>: nothing follows.</li>'
-      + '<li value="4"><b>Client</b> <span class="ubc-dia-mark">(warning)</span>: nothing follows.</li></ol>')
+      + '<li value="1"><b><bdi>Request</bdi></b>: goes to <bdi>Valid?</bdi> <span class="ubc-dia-ref">(2)</span> (<bdi>token</bdi>).</li>'
+      + '<li value="2"><b><bdi>Valid?</bdi></b>: goes to <bdi>Store</bdi> <span class="ubc-dia-ref">(3)</span> if <bdi>yes</bdi>, and to <bdi>Client</bdi> <span class="ubc-dia-ref">(4)</span> if <bdi>no</bdi>.</li>'
+      + '<li value="3"><b><bdi>Store</bdi></b> <span class="ubc-dia-mark">(important)</span>: nothing follows.</li>'
+      + '<li value="4"><b><bdi>Client</bdi></b> <span class="ubc-dia-mark">(warning)</span>: nothing follows.</li></ol>')
   })
 
   test('marks a box, and says where the reader is', async () => {
@@ -139,8 +142,8 @@ test.describe('sequence', () => {
       actor T as Tutor
       participant P as Server
       S->>P: Send answer
-      P->>P: Check`)).toBe('<p>Taking part: <b>Student</b>, <b>Tutor</b> (a person), <b>Server</b>.</p><ol class="ubc-dia-list">'
-      + '<li value="1"><b>Student</b> to <b>Server</b>: Send answer.</li><li value="2"><b>Server</b> to itself: Check.</li></ol>')
+      P->>P: Check`)).toBe('<p>Taking part: <b><bdi>Student</bdi></b>, <b><bdi>Tutor</bdi></b> (a person), <b><bdi>Server</bdi></b>.</p><ol class="ubc-dia-list">'
+      + '<li value="1"><b><bdi>Student</bdi></b> to <b><bdi>Server</bdi></b>: <bdi>Send answer</bdi>.</li><li value="2"><b><bdi>Server</bdi></b> to itself: <bdi>Check</bdi>.</li></ol>')
   })
 
   test('says each fragment, in its place', async () => {
@@ -739,6 +742,57 @@ test('every word of the drawing is in the list', async () => {
   }
 })
 
+// ---- Words from right to left
+
+/** What stands in the list outside of every <bdi>. */
+const ours = (html: string) => html.replace(/<bdi>[^]*?<\/bdi>/g, '\u2026').replace(/<[^>]*>/g, '')
+const rightToLeft: Record<Type, [source: string, sentences: string[]]> = {
+  flowchart: ['---\ntitle: כותרת\n---\nflowchart LR\n subgraph g ["קבוצה"]\n A["אבג"] --> |כן|B["דהו"]\n end\n subgraph h ["קבוצה"]\n Q{"האם"}\n end\n Q -->|כן| A\n Q --- C@{ shape: bolt, label: "מהר" }\n g --> h', [
+    '<li value="1"><b><bdi>אבג</bdi></b>: goes to <bdi>דהו</bdi> <span class="ubc-dia-ref">(2)</span> (<bdi>כן</bdi>).</li>',
+    'goes to <bdi>אבג</bdi> <span class="ubc-dia-ref">(1)</span> if <bdi>כן</bdi>', '<h4><bdi>קבוצה</bdi> (the first of 2)</h4>', 'the group <bdi>קבוצה</bdi> (the second of 2)',
+    '<b><bdi>מהר</bdi> (a lightning bolt)</b>', '<p><b><bdi>כותרת</bdi></b></p>']],
+  sequence: ['sequenceDiagram\n box red فريق\n actor A as طالب\n end\n participant B as خادم\n A->>+B: سؤال\n B-->>-A: جواب\n Note over A,B: ملاحظة\n alt نعم\n A->>()B: أ\n else لا\n A->>B: ب\n end\n loop دائما\n A->>A: ت\n end', [
+    '<b><bdi>طالب</bdi></b> to <b><bdi>خادم</bdi></b>: <bdi>سؤال</bdi>.', '<b><bdi>طالب</bdi></b> (a person)', 'If <bdi>نعم</bdi>:', 'Otherwise, <bdi>لا</bdi>:', 'Repeat, <bdi>دائما</bdi>:', 'the group <b><bdi>فريق</bdi></b>']],
+  state: ['stateDiagram-v2\n state "מצב" as a\n a: עוד\n state "גדול" as g {\n [*] --> b\n b --> [*]: סוף\n --\n c\n }\n b: בית\n c: גמל\n a --> g: לך\n note right of a: הערה', [
+    '<b><bdi>מצב</bdi></b>, with the words &quot;<bdi>עוד</bdi>&quot;: goes to the group <bdi>גדול</bdi> (<bdi>לך</bdi>).', 'the end of part 1 of <bdi>גדול</bdi> (<bdi>סוף</bdi>)', '<h5>Part 2 of <bdi>גדול</bdi></h5>', '(1)</span>: <bdi>הערה</bdi>.']],
+  class: ['classDiagram\n namespace N["מרחב"] {\n class A["חיה"]\n }\n class A {\n <<מופשט>>\n +גיל\n -רוץ(מרחק) מספר\n +"`**שם**()`"\n }\n class B["כלב"]\n A "אחד" <|-- "הרבה" B : סוג\n note for B "נובח"\n note "כללי"\n עף ()-- B', [
+    '<bdi>גיל</bdi> (public)', '<bdi>רוץ</bdi>(<bdi>מרחק</bdi>): <bdi>מספר</bdi> (private)', '(<bdi>מופשט</bdi>) has:', '<bdi>הרבה</bdi> <bdi>כלב</bdi> <span class="ubc-dia-ref">(2)</span> is a kind of <bdi>אחד</bdi> <bdi>חיה</bdi>',
+    ': <bdi>סוג</bdi>.', 'Note: <bdi>כללי</bdi>.', 'the interface <bdi>עף</bdi>']],
+  er: ['erDiagram\n subgraph s ["مجموعة"]\n "زبون"\n end\n "زبون" {\n نص اسم PK "تعليق"\n }\n "زبون" ||--o{ "طلب" : "يطلب"', [
+    '<bdi>نص</bdi> <bdi>اسم</bdi> (primary key, &quot;<bdi>تعليق</bdi>&quot;)', 'One <bdi>زبون</bdi> <span class="ubc-dia-ref">(1)</span> <bdi>يطلب</bdi> zero or more <bdi>طلب</bdi>', '<h4><bdi>مجموعة</bdi></h4>']],
+}
+for (const [type, [source, sentences]] of Object.entries(rightToLeft)) {
+  test(`words from right to left move nothing beside them in a ${type}`, async () => {
+    const html = await htmlOf(source)
+    for (const each of sentences) expect(html).toContain(each)
+    expect(ours(html)).not.toMatch(/[\u0590-\u08ff]/)
+  })
+}
+test('no word of a source stands outside a <bdi>', async () => {
+  // The source has only capital letters that our own sentences never have.
+  for (const [type, source] of Object.entries(full)) {
+    const model = await modelOf(source)
+    const change = (value: any, key = ''): any => Array.isArray(value) ? (/^(?:classes|keys|styles|nodes|members|participants)$/.test(key) && typeof value[0] === 'string' ? value : value.map((each) => change(each, key)))
+      : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([name, each]) => [name, change(each, name)]))
+      : typeof value === 'string' && (/^(?:text|title|label|comment|alias|multiplicity|parameters|returnType|annotations|descriptions)$/.test(key) || (type === 'class' && key === 'name')) ? value.replace(/[A-Za-z]+/g, 'ŽŽ') : value
+    const words = wordsOf(type as Type, change(model), { current: '' })
+    expect('html' in words && words.html).toContain('ŽŽ')
+    expect(ours('html' in words ? words.html : '')).not.toContain('Ž')
+  }
+})
+
+test('a large list leaves room for the drawings', async () => {
+  const flow = (word: string) => `flowchart TD\n${Array.from({ length: 300 }, (_, i) => `n${i % 200}[${word}${i % 200}]<-->|${word}| n${(i * 7 + 1) % 200}`).join('\n')}`
+  const small = wordsOf('flowchart', await modelOf(flow('a')), { current: '' })
+  const wide = wordsOf('flowchart', await modelOf(flow('א')), { current: '' })
+  if (!('html' in small && 'html' in wide)) throw new Error('missing')
+  // `<bdi>` changes nothing around words from left to right, so a large list has it only around the others.
+  expect(small.html).not.toContain('<bdi>')
+  expect(ours(wide.html)).not.toMatch(/א/)
+  expect(partsOf(small.html)).toBeLessThan(1100)
+  expect(partsOf(wide.html)).toBeLessThan(2400)
+})
+
 test('words that attack the page stay words', async () => {
   for (const source of [
     'flowchart TD\n a["</b><script>alert(1)</script>"] -->|"<img src=x onerror=y>"| b["#8238;abc&quot; onclick=&quot;"]',
@@ -746,5 +800,5 @@ test('words that attack the page stay words', async () => {
     'stateDiagram-v2\n state "<iframe>" as a\n a --> b: </ol><script>',
     'classDiagram\n class A["<script>"]\n A --> B : </span><a href=x>\n note "<style>"',
     'erDiagram\n "<script>" ||--|| B : "</b><img>"',
-  ]) expect(await htmlOf(source)).not.toMatch(/<(?!\/?(?:b|ol|ul|li|p|span|h[4-6]|sub|sup)[ >])/)
+  ]) expect(await htmlOf(source)).not.toMatch(/<(?!\/?(?:b|bdi|ol|ul|li|p|span|h[4-6]|sub|sup)[ >])/)
 })
