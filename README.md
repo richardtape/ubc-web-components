@@ -9,7 +9,7 @@ Web components for class apps at a university: a live poll, a weekly quiz, offic
 
 The documentation is in `docs/`. Its first page, [docs/index.html](docs/index.html), lists every element and the parts of a class app, and `docs/examples/` has the files of each example. An AI agent starts with [SKILL.md](SKILL.md), and [GUIDE.md](GUIDE.md) has a section for each element. [EXTRAS.md](EXTRAS.md) has the extras: elements that few pages need.
 
-Maths, molecules and diagrams are in a second package, [ubc-web-components-content](https://www.npmjs.com/package/ubc-web-components-content).
+Maths, molecules and diagrams are in a second package, `ubc-web-components-content`.
 
 ## Install and serve
 
