@@ -148,7 +148,7 @@ test('match: a used partner says for which line, and a press moves it', async ({
 
 test('a change of one part never loses the rest', async ({ page }) => {
   for (const [id, row, choice, after] of [
-    ['cell', /Nucleus/, 'Breaks down waste', ['4', '3', '5', '2']], ['price', 'less', 'more', ['3', '3']], ['pvalue', 'true', 'false', ['2', '1', '2']],
+    ['cell', /Nucleus/, 'Breaks down waste', ['4', '3', '5', '2']], ['price', /^less/, 'more', ['3', '3']], ['pvalue', /^true/, 'false', ['2', '1', '2']],
   ] as const) {
     await ask(page, id, all[id])
     await expect(face(page).getByRole('group')).toHaveCount(0)
@@ -162,12 +162,12 @@ test('a change of one part never loses the rest', async ({ page }) => {
     expect(await send(page)).toBe(1)
   }
   await ask(page, 'french', all.french)
-  await press(page, 'sommes allés')
+  await press(page, /^sommes allés/)
   await expect(face(page).getByRole('textbox')).toHaveValue('sommes allés')
   await face(page).getByRole('textbox').fill('avons allé')
   await press(page, 'Done')
   expect(await values(page)).toEqual(['avons allé', 'ai acheté'])
-  expect(await focused(page)).toBe('avons allé')
+  expect(await focused(page)).toMatch(/^avons allé/)
 })
 
 test('blank: the sentence stays in sight, and the open blank is marked', async ({ page }) => {
@@ -181,14 +181,14 @@ test('blank: the sentence stays in sight, and the open blank is marked', async (
     await face(page).getByRole('button', { name: choice, exact: true }).click()
     await page.waitForTimeout(320)
   }
-  await expect(face(page).locator('p').first()).toHaveText(/level we reject the null.*hypothesis is true\. It is not the probability/s)
+  await expect(face(page).locator('p').first()).toHaveText(/level we reject, Blank 1 of 3, change the null.*hypothesis is true, Blank 2 of 3, change\. It is not, Blank 3 of 3, change the probability/s)
   await expect(face(page)).toContainText('Press a word to change it.')
 
   await ask(page, 'french')
   const field = face(page).getByRole('textbox')
   await expect(field).toHaveAccessibleName('Blank 1 of 2')
   await field.pressSequentially('sommes allés')
-  await expect(face(page).locator('[aria-current]')).toHaveText('sommes allés')
+  await expect(face(page).locator('[aria-current]')).toContainText('sommes allés')
   expect(await values(page), 'each letter is in the field of the page').toEqual(['sommes allés', ''])
   await expect(field).toBeFocused()
   await expect(field).toHaveJSProperty('enterKeyHint', 'next')
@@ -303,14 +303,40 @@ test('a double tap gives one answer', async ({ page }) => {
     await page.waitForTimeout(350)
     expect(await values(page), id).toEqual(after)
   }
-  // The last answer moves the button of the form up. A second tap does not send it.
-  await ask(page, 'cell', ['4', '1', '5', ''])
-  const last = (await face(page).getByRole('button', { name: 'Breaks down waste' }).boundingBox())!
-  await page.mouse.click(last.x + 20, last.y + 20)
-  await page.getByRole('button', { name: 'Send' }).click()
-  expect(await page.evaluate(() => (window as unknown as { sent: number }).sent)).toBe(0)
-  await page.waitForTimeout(350)
-  expect(await send(page)).toBe(1)
+})
+
+test('only the second tap of a double tap is stopped, and each other press counts', async ({ page }) => {
+  const sent = () => page.evaluate(() => (window as unknown as { sent: number }).sent)
+  const last = async () => {
+    await ask(page, 'cell', ['4', '1', '5', ''])
+    const { x, y } = (await face(page).getByRole('button', { name: 'Breaks down waste' }).boundingBox())!
+    return [x + 20, y + 20] as const
+  }
+  // The button of the form is below the finger after the last answer.
+  for (const [away, count] of [[0, 0], [15, 0], [40, 1]] as const) {
+    const [x, y] = await last()
+    await page.evaluate(([x, y]) => document.addEventListener('click', () => {
+      Object.assign(document.querySelector<HTMLElement>('form > button')!.style, { position: 'fixed', left: `${x - 5}px`, top: `${y - 5}px`, width: '200px', height: '48px' })
+    }, { once: true }), [x, y] as const)
+    await page.mouse.click(x, y)
+    await page.mouse.click(x + away, y)
+    expect(await sent(), `${away} px away`).toBe(count)
+  }
+  // Send, Enter on Send and a click of the app, all at once after an answer.
+  for (const how of ['press', 'Enter', 'app']) {
+    const [x, y] = await last()
+    await page.mouse.click(x, y)
+    const button = page.getByRole('button', { name: 'Send' })
+    if (how === 'press') await button.click()
+    else if (how === 'Enter') await button.press('Enter')
+    else await button.evaluate((el: HTMLElement) => el.click())
+    expect(await sent(), how).toBe(1)
+  }
+  // A quick person answers the next line at another place.
+  await ask(page, 'cell')
+  await face(page).getByRole('button', { name: 'Builds proteins' }).click()
+  await face(page).getByRole('button', { name: 'Stores the DNA' }).click()
+  expect(await values(page)).toEqual(['4', '1', '', ''])
 })
 
 test('a click that an app or a voice makes, and Send after an error, work at once', async ({ page }) => {
@@ -423,12 +449,15 @@ const add = (page: Page, css: string) => page.evaluate((css) => {
 const half = Object.fromEntries(Object.entries(all).map(([id, list]) => [id, quiz[id]!.kind === 'order' ? list.map((value) => +value < 3 ? value : '') : list.slice(0, Math.ceil(list.length / 2))]))
 const every = Object.keys(quiz).map((id) => html(id)).join('')
 
+/** The words that are only for a screen reader. */
+const unseen = (page: Page) => page.locator('.ubc-name, .ubc-name *').evaluateAll((all) => all.flatMap((el) => [...el.childNodes].map((node) => node.textContent!.trim())))
+
 test('320 px, 200% text, wide spacing, forced colours, dark: nothing is cut, 44 px', async ({ page }) => {
   test.slow()
   const cut = async (what: string) => {
     const width = page.viewportSize()!.width
     expect(await sideways(page), what).toBe(0)
-    const hidden = await page.locator('.ubc-name').allTextContents() // only for a screen reader
+    const hidden = await unseen(page)
     expect((await words(page)).filter(({ text, left, right }) => !hidden.includes(text) && (left < 0 || right > width)).map(({ text }) => text), what).toEqual([])
     expect(await page.locator('.ubc-face :is(button, li, p, input)').evaluateAll((list) => list.filter((el) => el.scrollWidth > el.clientWidth + 3).map((el) => el.outerHTML.slice(0, 200))), what).toEqual([])
     expect(await tooSmall(page), what).toEqual([])
@@ -510,7 +539,8 @@ test('on a stage all 14 questions fit in 1280 x 720 or scroll inside', async ({ 
     const all = await words(page)
     const raised = await page.locator('math *, sub').allTextContents() // the small signs of a formula
     expect(all.filter(({ size, text }) => size < 23.9 && !raised.includes(text)).map(({ text }) => text), `${id}: under 24 px`).toEqual([])
-    expect(all.filter(({ left, right }) => left < 0 || right > 1280).map(({ text }) => text), id).toEqual([])
+    const hidden = await unseen(page)
+    expect(all.filter(({ text, left, right }) => !hidden.includes(text) && (left < 0 || right > 1280)).map(({ text }) => text), id).toEqual([])
     const last = face(page).locator('button, input').last()
     if (await last.count() && !await last.evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight)) {
       scrolling.push(id)
@@ -550,4 +580,198 @@ test('the page above does not move when the script comes', async ({ page }) => {
       const change = before.flatMap(([tag, , height], i) => tag === 'ubc-question' ? [after[i]![2] - height] : [])
       console.log(`${name} at ${width} px: each question grows by ${change.join(', ')} px, and the button moves ${after.at(-1)![1] - before.at(-1)![1]} px`)
     }
+})
+
+/** New HTML from the app, with the values that the person had. */
+const renew = async (page: Page) => {
+  await page.evaluate(() => {
+    const fieldset = document.querySelector('fieldset')!, kept = [...fieldset.querySelectorAll<HTMLInputElement>('input[name], select[name]')].map((field) => [field.name, field.value] as const)
+    const copy = fieldset.cloneNode(true) as HTMLElement
+    for (const part of copy.querySelectorAll('.ubc-face, .ubc-error')) part.remove()
+    for (const part of copy.querySelectorAll<HTMLElement>('.ubc-hid')) { part.hidden = false; part.classList.remove('ubc-hid') }
+    const html = copy.innerHTML
+    fieldset.innerHTML = html
+    for (const [name, value] of kept) fieldset.querySelector<HTMLInputElement>(`[name="${name}"]`)!.value = value
+  })
+  await settle(page)
+}
+
+test('new HTML while a person types keeps the turn, the focus and the cursor', async ({ page }) => {
+  await ask(page, 'french')
+  const field = face(page).getByRole('textbox')
+  await field.pressSequentially('smes')
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('ArrowLeft')
+  await renew(page)
+  await expect(field).toBeFocused()
+  await expect(field).toHaveAccessibleName('Blank 1 of 2')
+  await expect(field).toHaveAttribute('data-name', 'v1')
+  await page.keyboard.type('om')
+  expect(await values(page)).toEqual(['sommes', ''])
+  // A number is the field of the page.
+  await ask(page, 'photon')
+  await page.getByLabel('Your number').pressSequentially('397')
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('ArrowLeft')
+  await renew(page)
+  await page.keyboard.type('.')
+  expect(await values(page)).toEqual(['3.97', ''])
+})
+
+test('new HTML while Change is open keeps that turn open', async ({ page }) => {
+  for (const [id, row, name] of [['water', /Condensation/, 'Which comes second? 2 of 4'], ['cell', /Chloroplast/, 'Chloroplast 3 of 4'], ['price', /^less/, 'Blank 1 of 2']] as const) {
+    await ask(page, id, all[id])
+    await press(page, row)
+    await page.keyboard.press('ArrowDown')
+    const at = await focused(page)
+    await renew(page)
+    await expect(face(page).getByRole('group'), id).toHaveAccessibleName(name)
+    // The shared part loses the focus after an arrow key. When it gives the focus back, it is on the same choice.
+    if (await page.locator('ubc-question :focus').count()) expect(await focused(page)).toBe(at)
+    expect(await values(page)).toEqual(all[id])
+    await face(page).locator('.ubc-pick').first().focus()
+    await page.keyboard.press('Escape')
+    await expect(face(page).getByRole('group')).toHaveCount(0)
+  }
+  // Without an arrow key, the focus is there again.
+  await ask(page, 'cell', all.cell)
+  await press(page, /Chloroplast/)
+  await renew(page)
+  expect(await focused(page)).toBe('Captures light')
+  // Start again begins with the first line.
+  await page.getByRole('button', { name: 'Start again' }).click()
+  await settle(page)
+  await expect(face(page).getByRole('group')).toHaveAccessibleName('Ribosome 1 of 4')
+})
+
+test('an order with a gap or a double place shows what is sent, and fills the first free place', async ({ page }) => {
+  await ask(page, 'water', ['', '4', '1', ''])
+  expect(await rows(page)).toEqual(['1 Evaporation Change', '4 Runoff Change'])
+  await expect(face(page).getByRole('group')).toHaveAccessibleName('Which comes second? 2 of 4')
+  await hear(page)
+  await press(page, 'Condensation')
+  expect(await values(page), 'the last line has the one place that is left').toEqual(['2', '4', '1', '3'])
+  await expect.poll(() => said(page)).toEqual(['Condensation, now 2 of 4. Precipitation, now 3.'])
+  // Two lines have place 3. Nothing changes until a person says so.
+  await ask(page, 'water', ['2', '3', '1', '3'])
+  expect(await rows(page)).toEqual(['1 Evaporation Change', '2 Condensation Change', '3 Runoff Change', '3 Precipitation Change'])
+  await hear(page)
+  expect(await send(page)).toBe(0)
+  await expect(page.locator('.ubc-error')).toHaveText('Two lines have place 3.')
+  await expect(face(page).getByRole('group')).toHaveAccessibleName('Which comes third? 3 of 4')
+  await expect(face(page).getByRole('button', { name: 'Precipitation' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  expect(await values(page)).toEqual(['2', '4', '1', '3'])
+  await expect.poll(() => said(page)).toEqual(['Precipitation, now 3 of 4. Other lines moved.'])
+  // Two lines have the last place, and the first place is free.
+  await ask(page, 'water', ['2', '4', '3', '4'])
+  await press(page, /Precipitation/)
+  await press(page, 'Precipitation')
+  expect([...await values(page)].sort()).toEqual(['1', '2', '3', '4'])
+  // A half order with a gap: a change of one line leaves the others.
+  await ask(page, 'canada', ['1', '', '5', '', '3'])
+  await press(page, /Chinese/)
+  await press(page, /vote/)
+  expect(await values(page)).toEqual(['1', '', '5', '3', '4'])
+})
+
+test('an order of 12 lines asks in English', async ({ page }) => {
+  await put(page, `<ubc-question kind="order"><fieldset><legend><h2>Order</h2></legend>${order('z', Array.from({ length: 12 }, (_, i) => `Line ${String.fromCharCode(65 + i)}`))}</fieldset></ubc-question>`, { z: Array.from({ length: 12 }, (_, i) => `${i + 1}`) })
+  await press(page, /Line K/)
+  await expect(face(page).getByRole('group')).toHaveAccessibleName('Which comes in place 11? 11 of 12')
+})
+
+test('Escape after an edit in a blank brings the old words back', async ({ page }) => {
+  await ask(page, 'french', all.french)
+  for (const words of ['avons', '']) {
+    await press(page, /^sommes allés/)
+    await face(page).getByRole('textbox').fill(words)
+    if (words) await renew(page)
+    await face(page).getByRole('textbox').press('Escape')
+    expect(await values(page)).toEqual(all.french)
+    expect(await focused(page)).toMatch(/^sommes allés/)
+  }
+})
+
+test('an answer that is not required can go away again', async ({ page }) => {
+  const free = (id: string) => put(page, html(id).replace(' required>', '>').replace(' required shared', ' shared'), { [id]: all[id]! })
+  for (const [id, row, after] of [['cell', /Nucleus/, ['4', '', '5', '2']], ['price', /^less/, ['', '3']], ['water', /Runoff/, ['', '', '', '']]] as const) {
+    await ask(page, id, all[id])
+    await press(page, row)
+    await expect(face(page).getByRole('button', { name: 'No answer' }), 'required').toHaveCount(0)
+    await free(id)
+    await press(page, row)
+    await press(page, 'No answer')
+    expect(await values(page), id).toEqual(after)
+    await expect(face(page).locator('.ubc-pick').first()).toBeFocused()
+    await expect(face(page).getByRole('button', { name: 'No answer' })).toHaveCount(0)
+    expect(await send(page), id).toBe(1)
+  }
+  await free('map')
+  await press(page, 'No answer')
+  expect(await values(page)).toEqual(['3.2', ''])
+  await free('french')
+  await press(page, /^sommes allés/)
+  await face(page).getByRole('textbox').fill('')
+  await press(page, 'Done')
+  expect(await values(page)).toEqual(['', 'ai acheté'])
+  expect(await send(page)).toBe(1)
+})
+
+test('a filled blank says which blank it is, and what a press does', async ({ page }) => {
+  await ask(page, 'pvalue', all.pvalue)
+  await expect(face(page).getByRole('button').first()).toHaveAccessibleName(/^reject ?, Blank 1 of 3, ?change$/)
+})
+
+test('the choices read the named values of ubc-choice, and the count is as small as in the drawing', async ({ page }) => {
+  await ask(page, 'cell', all.cell)
+  await press(page, /Nucleus/)
+  expect(await face(page).locator('.ubc-ask small').evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeLessThan(16.5)
+  await add(page, 'ubc-question { --ubc-choice-padding: 40px; --ubc-choice-chosen-weight: 900; --ubc-choice-chosen-edge-width: 7px }')
+  const look = await face(page).locator('[aria-pressed="true"]').evaluate((el) => { const s = getComputedStyle(el); return [s.paddingRight, s.fontWeight, s.borderTopWidth, getComputedStyle(el, '::before').left] })
+  expect(look).toEqual(['40px', '900', '7px', '40px'])
+})
+
+test('the field and the unit with the focus are all in sight, wherever the question is', async ({ page, browserName }) => {
+  test.slow()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab', missed: string[] = []
+  for (const height of [500, 664, 844])
+    for (const above of [150, 300, 450, 600])
+      for (const keys of [['Enter', 'ArrowDown', 'ArrowDown', 'Space'], [tab, tab, tab, 'Space']]) {
+        await page.setViewportSize({ width: 390, height })
+        await ask(page, 'map')
+        await page.evaluate((above) => {
+          for (const [where, size] of [['prepend', above], ['append', 900]] as const) {
+            const space = document.createElement('div')
+            space.style.height = `${size}px`
+            document.querySelector('form')![where](space)
+          }
+        }, above)
+        await page.getByLabel('Your number').focus()
+        for (const key of ['3', 'e', '8', ...keys]) {
+          await page.keyboard.press(key)
+          await settle(page)
+          const { isIn, top, bottom } = await page.evaluate(() => { const el = document.activeElement!, { top, bottom } = el.getBoundingClientRect(); return { isIn: !!el.closest('ubc-question'), top, bottom } })
+          if (!isIn || top < -1 || bottom > height + 1) missed.push(`${height} px, ${above} px above, ${key}: ${top} to ${bottom}`)
+        }
+      }
+  expect(missed).toEqual([])
+})
+
+test('a script that changes the answer does not move the page', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 500 })
+  await ask(page, 'cell')
+  await page.evaluate(() => { document.querySelector('form')!.insertAdjacentHTML('beforeend', '<p>Words</p>'.repeat(60)) })
+  await face(page).getByRole('button', { name: 'Captures light' }).focus()
+  await page.keyboard.press('ArrowUp')
+  await page.evaluate(() => scrollTo(0, 1500))
+  const before = await page.evaluate(() => scrollY)
+  await page.locator('select').first().evaluate((field: HTMLSelectElement) => { field.value = '4'; field.dispatchEvent(new Event('change', { bubbles: true })) })
+  await settle(page)
+  await expect(face(page).getByRole('button', { name: /Used for/ })).toBeFocused()
+  // The question above got shorter or longer, and the browser keeps the words in place. So the focus must stay out of sight.
+  expect(before).toBeGreaterThan(1000)
+  await expect(face(page).getByRole('button', { name: /Used for/ })).not.toBeInViewport()
 })
