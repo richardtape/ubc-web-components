@@ -134,7 +134,7 @@ test('a half match, blank and number say what is missing')              // "Choo
 test('the focus goes to the first part with no answer')
 test('a number that is unclear or not a number stops the form')         // "Do you mean 12500 or 12.5? Write it without a comma." for `12,500` / "Write only the number."
 test('a question with no required can go with no answer')               // half an order still stops: the error is the same
-test('two lines with one partner stop the form, and with shared they do not') // "“Builds proteins” is the answer for two lines."
+test('two lines with one partner stop the form, and with shared they do not') // "You chose “Builds proteins” for two lines. Choose another for one of them."
 test('a mark or data-answer in an open question closes it and warns')   // fieldset.disabled, and nothing of the answer shows
 test('sent with no marks: the page shows the answer and no result')     // no [data-mark], and the words of no right answer
 test('marks and right answers show beside each part, in words')
