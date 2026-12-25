@@ -163,7 +163,7 @@ type Rule = Record<string, RegExp>
 const forms: Record<string, Rule[]> = {
   ...Object.fromEntries(['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].map((tag) => [tag, [none, dir, lang]])),
   p: [none, dir, lang, { class: /^ubc-trust$/, ...lang }], ul: [none, dir], blockquote: [none, dir],
-  ol: [none, dir, { start: /^(?:0|[1-9]\d{0,2})$/ }, { ...dir, start: /^(?:0|[1-9]\d{0,2})$/ }], li: [none, { value: /^(?:0|[1-9]\d{0,2})$/ }, { id: new RegExp(`^source-${key}-[1-9]\\d*$`) }, { 'data-source': /^[\w.-]{1,64}$/ }],
+  ol: [none, dir, { start: /^(?:0|[1-9]\d{0,2})$/ }, { ...dir, start: /^(?:0|[1-9]\d{0,2})$/ }], li: [none, { value: /^(?:0|[1-9]\d{0,2})$/ }, { 'data-source': /^[\w.-]{1,64}$/ }, { id: new RegExp(`^source-${key}-[1-9]\\d*$`), 'data-source': /^[\w.-]{1,64}$/ }],
   ...Object.fromEntries('br wbr hr strong em del code table thead tbody tr td'.split(' ').map((tag) => [tag, [none]])),
   th: [{ scope: /^col$/ }], pre: [none, { 'data-language': /^[\w+#.-]{1,40}$/ }], span: [lang], bdi: [dir], small: [{ dir: /^ltr$/ }],
   div: [
@@ -690,7 +690,7 @@ export function check(parts: (Tree | string)[], { text, options, key: ours, arri
       id: isItem ? cited[at] : place.id, place: attrs['data-place'] ? Number(attrs['data-place']) : place.place,
     }
     if (isItem && attrs['data-source'] != null && attrs['data-source'] !== cited[at]) stop('ours', `the item ${at + 1} is for ${show(attrs['data-source'])}, and its marks are for ${show(cited[at])}`)
-    if (isItem && !attrs.id && attrs['data-source'] == null) stop('ours', `the item ${at + 1} does not say which source it is`)
+    if (isItem && attrs['data-source'] == null) stop('ours', `the item ${at + 1} does not say which source it is`)
     if (isItem && attrs.id && !attrs.id.endsWith(`-${at + 1}`)) stop('ours', `the item ${at + 1} has the id ${attrs.id}`)
     kids.forEach((kid, at) => walk(kid, part, at, next))
   }
