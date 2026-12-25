@@ -71,12 +71,12 @@ async function expectApart(page: Page, what: string) {
   const { width } = page.viewportSize()!
   expect((await words(page)).filter(({ left, right }) => left < 0 || right > width), `${what}: cut`).toEqual([])
   const over = await timer(page).evaluate((el) => {
-    // A paragraph in a sentence has a box for each of its lines.
+    // A paragraph in a sentence has a box for each of its lines. In Firefox it is 1.2 px higher than the line, with no letter there.
     const all = [...el.shadowRoot!.querySelectorAll('.lead, .figures, .words, button'), ...el.querySelectorAll('p, button')]
       .filter((each) => each.checkVisibility({ visibilityProperty: true }) && each.textContent)
       .flatMap((each) => [...each.getClientRects()].map((box) => ({ each, box })))
     return all.flatMap(({ each: a, box: one }) => all
-      .filter(({ each: b, box: two }) => a !== b && one.left < two.right - 1 && two.left < one.right - 1 && one.top < two.bottom - 1 && two.top < one.bottom - 1)
+      .filter(({ each: b, box: two }) => a !== b && one.left < two.right - 1 && two.left < one.right - 1 && one.top < two.bottom - 2 && two.top < one.bottom - 2)
       .map(({ each: b }) => `${a.textContent} / ${b.textContent}`))
   })
   expect(over, `${what}: one part covers another`).toEqual([])

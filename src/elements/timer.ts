@@ -220,6 +220,7 @@ export class UbcTimer extends UbcElement {
     :host(:state(tall)) { display: flex; flex-direction: column }
     :host(:state(tall)) .row { display: contents }
     :host(:state(tall)) .time { display: flex; flex-direction: column; justify-content: center; flex: 0 1 calc(0.95 * min(43cqi, 90cqh - 24vh) + 1.5vh + 1.25 * var(--_ubc-word)) }
+    :host(:state(tall):not(:state(up))) .time { min-block-size: calc(1.5vh + 1.25 * var(--_ubc-word)) } /* Safari would count the figures in its least height */
     :host(:state(tall)) .figures-box { flex: 1 1 0; container-type: size; display: grid; align-content: end }
     :host(:state(tall)) .figures { font-size: min(172cqi / var(--_ubc-count), 105cqh); line-height: 0.95; letter-spacing: -0.03em }
     :host(:state(tall):state(clock)) .figures { font-weight: 500 }
@@ -548,7 +549,7 @@ export class UbcTimer extends UbcElement {
       return
     }
     if (!isOnStage && this.#whole < 20 * 60 * minute && !this.exception && !this.querySelector('form, [data-ubc-more]'))
-      this.warn('has no form for more time (WCAG 2.2.1). Add one, or exception="open" when nothing closes at the end. "live" and "essential" are the two exceptions there.')
+      this.warn('has no form for more time (WCAG 2.2.1). Add one, or exception="open" when nothing closes. See the docs for "live" and "essential".')
 
     const left = this.#left()
     const isRunning = this.#isRunning

@@ -106,7 +106,7 @@ async function expectClear(page: Page, what: string) {
   const { part, all } = inTimer
   expect(all.length, what).toBeGreaterThan(0)
   for (const each of all) {
-    expect(Math.abs(each.measured - each.size), `${what}: ${each.name}: the font of the measure`).toBeLessThan(1) // Firefox gives whole pixels
+    expect(Math.abs(each.measured / each.size - 1), `${what}: ${each.name}: the font of the measure`).toBeLessThan(0.01) // Firefox rounds a large size by a pixel or two
     expect(each.size, `${what}: ${each.name}`).toBeGreaterThanOrEqual(each.isButton ? 20 : 24)
     expect(each.x >= part.x && each.y >= part.y - 1 && each.x + each.width <= part.x + part.width && each.y + each.height <= part.y + part.height + 1, `${what}: ${each.name} is in the part of the timer`).toBe(true)
     for (const other of all) if (other !== each) expect(cover(each, other), `${what}: ${each.name} / ${other.name}`).toBe(false)
