@@ -789,6 +789,8 @@ function checkDollar(text: string, parts: (Tree | string)[]) {
   const [, inside, next] = /^\$([a-z][a-z^+=/:]*)\$([a-zA-Z0-9]?)$/.exec(text) ?? []
   if (inside == null) return
   const isMaths = !/[/:]$/.test(inside) && !/[A-Z0-9]/.test(next!)
+  // A longer row than the most is code. Near the limit it can be both, because the reader keeps room for the accents of the last letter.
+  if (inside!.length > limits.formula - 20) return
   if (has(parts[0]!, 'ubc-formula') !== isMaths) stop('signs', `${show(text)} is ${isMaths ? '' : 'no '}maths, and comes out as ${show(parts)}`)
 }
 
