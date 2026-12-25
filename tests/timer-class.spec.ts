@@ -2,6 +2,7 @@ import { expect, test, type Page, type Request } from '@playwright/test'
 // @ts-expect-error -- plain JavaScript, as an app copies it
 import { timerRoutes } from '../examples/timer/server.js'
 import { startClass, type Route, type Visit } from './class-server.ts'
+import { background, pass, stopClock } from './pages.ts'
 
 const at = (time: string) => new Date(`2027-01-14T${time}Z`)
 /** 10:35 in Vancouver, which stays at UTC-7 all year. A quiz that opens now ends at 11:05. */
@@ -38,7 +39,7 @@ const gases = [['water', 'Water vapour'], ['ozone', 'Ozone']] as const
 const views: Record<string, (data: any) => string> = {
   quiz: (quiz: Quiz) => whole('Weekly quiz', `<ubc-app name="Weekly quiz"><h1>Week 3: Climate feedbacks</h1>
     ${received(quiz)}
-    ${quiz.why ? `<p role="status">${quiz.why}</p>` : ''}
+    ${quiz.why ? `<p role="status" data-why>${quiz.why}</p>` : ''}
     <form method="post" action="/quiz/3">
       <button hidden></button>
       ${quiz.ends ? `<ubc-timer data-time="/quiz/3/time" ${settings(quiz)}>
@@ -620,11 +621,109 @@ test.describe('with the element', () => {
     await isIn(page, 'paused')
   })
 
+  test('after a press that gave no time, the page stays at its top, where the reason is', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 600 })
+    await app.endOf()
+    app.setNow(at('18:06:00'))
+    await visitAs(page, '/quiz/3')
+    await page.evaluate(() => scrollTo({ top: 150, behavior: 'instant' }))
+    await Promise.all([page.waitForEvent('load'), moreTime(page).evaluate((el: HTMLElement) => el.click())])
+    await page.waitForTimeout(500)
+    expect(await page.evaluate(() => scrollY)).toBe(0)
+    await expect(page.getByText('The time had ended')).toBeInViewport({ ratio: 1 })
+  })
+
+  test.describe('how often a page asks', () => {
+    /** The projector's page, with a stopped clock. `answer` is what the server says, and nothing is its real answer. `asked` counts. */
+    async function openCounted(page: Page, answer?: { status: number; body?: string } | 'away') {
+      await app.post('/room/clock', { do: 'start', minutes: '60' }, 'Ada Lee')
+      await stopClock(page)
+      const counted = { asked: 0, answer }
+      await page.route('**/time', (route) => {
+        counted.asked++
+        return !counted.answer ? route.continue() : counted.answer === 'away' ? route.abort() : route.fulfill(counted.answer)
+      })
+      await visitAs(page, '/room', 'Ada Lee')
+      await page.evaluate(() => customElements.whenDefined('ubc-timer').then(() => {}))
+      return counted
+    }
+    /** Seconds pass, and each question gets its answer. */
+    async function goOn(page: Page, seconds: number) {
+      for (let i = 0; i < seconds; i++) {
+        await pass(page, 1000)
+        await page.waitForTimeout(20)
+      }
+    }
+
+    test('each 5 s, not while nobody sees the page, and never for a timer that is gone', async ({ page }) => {
+      test.setTimeout(60_000)
+      const counted = await openCounted(page)
+      await goOn(page, 60)
+      expect(counted.asked).toBeGreaterThanOrEqual(8)
+      expect(counted.asked).toBeLessThanOrEqual(13)
+      await background(page, true)
+      counted.asked = 0
+      await page.evaluate(() => dispatchEvent(new Event('online')))
+      await goOn(page, 20)
+      expect(counted.asked).toBe(0)
+      await background(page, false)
+      await goOn(page, 1)
+      expect(counted.asked).toBe(1)
+      await page.locator('ubc-timer').evaluate((el) => el.remove())
+      counted.asked = 0
+      await goOn(page, 20)
+      expect(counted.asked).toBe(0)
+    })
+
+    for (const [name, answer] of [['fails', { status: 503 }], ['is away', 'away'], ['answers with a sign-in page', { status: 200, body: '<h1>Sign in</h1>' }]] as const)
+      test(`less and less often while the server ${name}, and as before when it is back`, async ({ page }) => {
+        test.setTimeout(60_000)
+        const counted = await openCounted(page, answer)
+        await goOn(page, 60)
+        expect(counted.asked).toBeGreaterThanOrEqual(2)
+        expect(counted.asked).toBeLessThanOrEqual(5)
+        counted.answer = undefined
+        await page.evaluate(() => dispatchEvent(new Event('online')))
+        await goOn(page, 1)
+        counted.asked = 0
+        await goOn(page, 20)
+        expect(counted.asked).toBeGreaterThanOrEqual(2)
+      })
+
+    test('one 404 does not stop the questions, and five do', async ({ page }) => {
+      test.setTimeout(60_000)
+      const counted = await openCounted(page, { status: 404 })
+      await goOn(page, 8)
+      expect(counted.asked).toBe(1)
+      counted.answer = undefined
+      await goOn(page, 14)
+      expect(counted.asked).toBeGreaterThanOrEqual(2)
+      counted.answer = { status: 404 }
+      counted.asked = 0
+      for (let i = 0; i < 4; i++) {
+        await page.evaluate(() => dispatchEvent(new Event('online')))
+        await goOn(page, 6)
+      }
+      expect(counted.asked).toBe(5)
+    })
+
+    test('a class does not ask in one moment at the end', async ({ page }) => {
+      await page.addInitScript(() => { Math.random = () => 0.9 })
+      const counted = await openCounted(page)
+      await page.locator('ubc-timer').evaluate((el) => el.dispatchEvent(new CustomEvent('ubc-time-up', { bubbles: true })))
+      await goOn(page, 1)
+      expect(counted.asked).toBe(0)
+      await goOn(page, 1)
+      expect(counted.asked).toBe(1)
+    })
+  })
+
   test('after more time the page comes back to where the person was, and to the button', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 600 })
     await visitAs(page, '/quiz/3')
     await page.evaluate(() => customElements.whenDefined('ubc-timer').then(() => {}))
     await page.evaluate(() => scrollTo({ top: 150, behavior: 'instant' }))
+    await page.waitForTimeout(200)
     const place = await page.evaluate(() => scrollY)
     expect(place).toBeGreaterThan(50)
     await Promise.all([page.waitForEvent('load'), moreTime(page).evaluate((el: HTMLElement) => el.click())])
