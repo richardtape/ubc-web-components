@@ -383,6 +383,12 @@ test.describe('what an app can change', () => {
     expect(answer!.left - dt.left).toBeCloseTo(20 * 16 + 24, 0)
   })
 
+  test('a question is lighter than its answer', async ({ page }) => {
+    await open(page)
+    expect(await style(page.locator('dl dt'), 'font-weight')).toBe('400')
+    expect(await style(page.locator('dl dd'), 'font-weight')).toBe('600')
+  })
+
   test('a list without the class has none of its look', async ({ page }) => {
     await open(page)
     await page.locator('dl.answers').evaluate((list) => list.removeAttribute('class'))

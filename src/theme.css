@@ -1397,7 +1397,7 @@ An element sets these values for the elements inside it. Read them, and do not s
     padding-block: 0.75rem;
     border-block-start: 1px solid var(--ubc-answers-line, var(--ubc-color-line));
   }
-  dl.answers > div > dt { grid-area: 1 / 1 / -1; color: var(--ubc-color-muted) }
+  dl.answers > div > dt { grid-area: 1 / 1 / -1; margin: 0; color: var(--ubc-color-muted); font-weight: 400 }
   dl.answers > div > dd { grid-column: 2; margin: 0 }
   dl.answers > div > dd strong { color: var(--ubc-color-bad); font-weight: 700 }
   /* Change is the last dd, after an answer. It holds only a link or a button with a label, or a form. */
