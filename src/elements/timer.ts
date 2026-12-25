@@ -108,10 +108,10 @@ export class UbcTimer extends UbcElement {
     @media print { .strip, .in { position: static; margin: 0 !important; padding: 0 !important } .below { block-size: auto !important } }
 
     /* "clock" on a page: large, with the parts of the app. When the page scrolls past it, it is the strip above, and .below keeps its room. */
-    :host(:state(clock)) .on-page { margin-block-end: 0; border-color: transparent }
+    :host(:state(clock)) .on-page { margin-block-end: 0; border-color: transparent; overflow-anchor: none } /* the browser keeps the page in its place by what is after the clock */
     :host(:is(:state(clock), :state(sentence))) .line { display: none }
     :host(:state(clock)) .on-page .in { container-type: inline-size; padding-inline: 1.5rem }
-    :host(:state(clock)) .on-page ~ .below { margin-block-end: 1.75rem; overflow: clip }
+    :host(:state(clock)) .on-page ~ .below { margin-block-end: 1.75rem; overflow: clip; overflow-anchor: none }
     /* The colours of the header, from theme.css. The words of the app in it are light in the light scheme too. */
     @media not print {
       :host(:state(clock)) .on-page { --ubc-color-page: var(--_ubc-back); --ubc-color-text: var(--_ubc-ink) }

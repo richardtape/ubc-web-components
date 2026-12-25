@@ -65,7 +65,7 @@ test.describe('the files', () => {
       expect(members.map(({ name }) => name).sort(), `${tagName}: members`).toEqual([...new Set(declared)].filter((name) => !forTheBrowser.includes(name)).sort())
       // Each attribute and its property point to each other.
       expect(members.filter((member) => member.attribute).map(({ name, attribute }) => [attribute, name]), `${tagName}: settings`).toEqual(attributes.map(({ name, fieldName }) => [name, fieldName]))
-      expect(events.map(({ name }) => name).sort(), `${tagName}: events`).toEqual([...new Set([...source.matchAll(/\.send(?:<.*?>)?\('([a-z]+-\w+)'/g)].map((match) => match[1]!))].sort())
+      expect(events.map(({ name }) => name).sort(), `${tagName}: events`).toEqual([...new Set([...source.matchAll(/\.send(?:<.*?>)?\('([a-z]+-[\w-]+)'/g)].map((match) => match[1]!))].sort())
       // An element of anyone can tell the stage that its room changed.
       for (const { name } of events) if (name !== 'ubc-refit') expect(name.split('-')[0], `${name}: an event has the prefix of its element`).toBe(tagName.split('-')[0])
     }
