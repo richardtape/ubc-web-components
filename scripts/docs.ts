@@ -188,6 +188,7 @@ ${link('app.html', 'A whole app')}
 ${link('chat.html', 'Conversations')}
 ${link('safe-text.html', 'Safe text')}
 ${link('join.html', 'Join code')}
+${link('steps.html', 'Steps')}
 ${link('look.html', 'The look')}
 ${link('times.html', 'Times to book')}
 ${link('themes.html', 'Your own colours')}
