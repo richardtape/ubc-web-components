@@ -957,7 +957,7 @@ export function attackTests(load: (page: Page) => Promise<void>) {
     test('a copy of a long address, a long word and code has nothing added, and the browser finds a word with a break in it', async ({ page, browserName }) => {
       await load(page)
       const address = `https://ubc.ca/notes/${'week-3/ice_and_light/'.repeat(8)}index.html`
-      const all = [address, `x${'ACGTneedle'.repeat(30)}`, 'YWJj/+9='.repeat(40), 'عر'.repeat(100), '👩‍🔬🇨🇦'.repeat(30)]
+      const all = [address, `x${'ACGTAneedle'.repeat(30)}`, 'YWJj/+9='.repeat(40), 'عر'.repeat(100), '👩‍🔬🇨🇦'.repeat(30)]
       const html = all.flatMap((words) => [read(words), read(`\`${words}\``), read(`\`\`\`\n${words}\n\`\`\``)])
       expect(html.every((each) => each.includes('<wbr>'))).toBe(true)
       // What the page puts on the clipboard, as plain text and as HTML, by the copy command of the browser.
