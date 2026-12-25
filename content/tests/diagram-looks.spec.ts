@@ -178,7 +178,7 @@ for (const place of places) test.describe(place, () => {
 
   test('the marks reach a shape of more than one part, and the lines inside a solid box show', async ({ page }) => {
     await show(page, place, diagram({ is: 'shapes', look: 'board' }) + diagram({ id: 's', is: 'state', look: 'board' }))
-    const papers = await page.locator('#a .ubc-dia-warning path').evaluateAll((all) => all.map((each) => getComputedStyle(each).strokeDasharray))
+    const papers = await page.locator('#a .ubc-dia-written .ubc-dia-warning path').evaluateAll((all) => all.map((each) => getComputedStyle(each).strokeDasharray))
     expect(papers.length).toBe(3)
     expect(new Set(papers)).toEqual(new Set(['8px, 4px']))
     const colors = async (id: string, part: string, ...names: string[]) => painted(page, ...await Promise.all(names.map((name) => styleOf(page, id, part, name))))
@@ -216,8 +216,8 @@ for (const place of places) test.describe(place, () => {
             const words = `${text.textContent}`
             // Behind words: what stands before them in their own group, or in the box.
             const own = [...text.parentElement!.children].filter((each) => each !== text && each.matches('rect, polygon, path, circle') && each.getAttribute('fill') !== 'none').at(text.parentElement!.matches('.ubc-dia-message') ? -1 : 0)
-            const sits = text.matches('.ubc-dia-messageText, .ubc-dia-loopText, .ubc-dia-sectionTitle, .ubc-dia-cluster text') ? undefined
-              : own ?? text.closest('.ubc-dia-node')?.querySelector('rect, polygon, path, circle')
+            const sits = text.matches('.ubc-dia-messageText, .ubc-dia-loopText, .ubc-dia-sectionTitle, .ubc-dia-cluster-label') ? undefined
+              : own ?? text.closest('.ubc-dia-node')?.querySelector(':is(rect, polygon, path, circle):not([fill="none"])')
             pairs.push({ what: `words "${words}"`, least: 4.5, front: of(text, 'fill'), back: sits ? [ground, of(sits, 'fill')] : under })
           }
           for (const box of pic.querySelectorAll('.ubc-dia-node > :is(rect, polygon, path, circle):not([fill="none"]), .ubc-dia-actor-top > rect, [fill="var(--_dia-area)"], rect.ubc-dia-note'))

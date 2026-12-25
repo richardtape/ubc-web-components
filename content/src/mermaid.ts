@@ -9,7 +9,7 @@ import { preprocess } from '@mermaid-js/core/preprocess'
 import { markMonotone, tableMeasurer } from '@mermaid-js/core/text/runtime'
 import type { Mistake } from './draw.ts'
 import { withoutCodes } from './safe.ts'
-import { widthOf } from './mermaid-svg.ts'
+import { roomOf, widthOf } from './mermaid-svg.ts'
 import type { Type } from './words.ts'
 
 /** The most boxes, arrows, and groups in each other. */
@@ -153,7 +153,7 @@ const typeOf: Record<string, Type> = { 'flowchart-v2': 'flowchart', 'flowchart-e
  * draw again then, so each box has room for it from the start. The tables of letters are Mermaid's own, and the same everywhere. */
 const roomy = markMonotone({
   id: 'ubc-roomy',
-  width: (text, font, style) => widthOf(text, font, style) + font.size * (0.12 * [...text].length + 0.16 * (text.match(/\s/g)?.length ?? 0)),
+  width: (text, font, style) => widthOf(text, font, style) + roomOf(text, font.size),
   metrics: (font) => tableMeasurer.metrics(font),
 })
 /** The width of a line in a box. It is a quarter more than in Mermaid, because of that room. So the lines end where people expect. */

@@ -325,6 +325,17 @@ test.describe('the drawings for each width', () => {
   })
 })
 
+test('the fields of a column begin at one place, and the name of a group comes after the arrows', async () => {
+  const { html } = await make('erDiagram\n A {\n int id PK\n string question_id FK\n decimal b\n }')
+  for (const each of ['type', 'name', 'keys']) {
+    const places = [...html.matchAll(new RegExp(`<text class="ubc-dia-attribute-${each}" x="([^"]*)"[^>]* text-anchor="start"`, 'g'))].map(([, x]) => Number(x))
+    expect(places.length, each).toBeGreaterThan(1)
+    expect(Math.max(...places) - Math.min(...places), each).toBeLessThan(0.1)
+  }
+  const flow = (await make('flowchart TD\n a --> b\n subgraph s [Group]\n b\n end')).html
+  expect(flow.indexOf('ubc-dia-cluster-label')).toBeGreaterThan(flow.lastIndexOf('ubc-dia-marker'))
+})
+
 test.describe('limits', () => {
   noPage()
   const many: Record<string, [boxes: (n: number) => string, arrows: (n: number) => string, levels: (n: number) => string]> = {

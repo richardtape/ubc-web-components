@@ -85,6 +85,8 @@ test('the projector page fits on one screen', async ({ page }) => {
   await settle(page)
   expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(720)
   const drawing = (await page.locator('.ubc-dia-pic:visible').boundingBox())!
+  const place = (await page.locator('ubc-diagram').boundingBox())!
+  expect(drawing.x + drawing.width).toBeLessThanOrEqual(place.x + place.width + 1)
   expect(drawing.width > 700 || drawing.height > 350, JSON.stringify(drawing)).toBe(true)
 })
 

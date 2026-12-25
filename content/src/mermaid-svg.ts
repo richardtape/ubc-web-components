@@ -102,6 +102,9 @@ const wide: Record<string, number> = { '\ufdfd': 10, '\ufdfa': 4, '\ufdfb': 2, '
 export const widthOf: typeof tableMeasurer.width = (text, font, style) =>
   (text.match(/[\ufdfa\ufdfb\ufdfd\u2e3a\u2e3b\ua9c5\u0bf5]/g) ?? []).reduce((sum, each) => sum + wide[each]! * font.size, tableMeasurer.width(text, font, style))
 
+/** The room for the text spacing of WCAG 1.4.12, that a person can set. mermaid.ts adds it to each line. */
+export const roomOf = (text: string, size: number) => size * (0.12 * [...text].length + 0.16 * (text.match(/\s/g)?.length ?? 0))
+
 /** The font that Mermaid measures with. The styles must draw with one of these, or words do not fit in their boxes. */
 const family = 'Arimo, Arial, "Liberation Sans", Helvetica, sans-serif'
 /** The lines of a `text`, and where each stands. */
@@ -159,6 +162,8 @@ export function rewrite(svg: string, boxes: readonly Marked[], unknown: (name: s
   const byId = new Map(boxes.map((each) => [each.id, each]))
   const [lines, silent, words, arrows, routes, spots]: [string[], string[], Rect[], Rect[], Point[][], Spot[]] = [[], [], [], [], [], []]
   const owners: { part: Part; place: Point }[] = []
+  /** The names of groups. They come last, because an arrow can cross one. */
+  const titles: Part[] = []
   let parts = 2
 
   const colour = (value: string, isFill: boolean) => {
@@ -202,11 +207,23 @@ export function rewrite(svg: string, boxes: readonly Marked[], unknown: (name: s
     const inside: Around = isGroup || is('participant') || is('fragment') || is('edgeTerminals') ? { place, ground: [], isBox: true } : { ...given, place }
 
     if (shapes.test(part.name)) {
-      const points = pointsOf(part)
+      let points = pointsOf(part)
+      const [first, , , fourth, last] = points
+      // The words of a flag touch its cut, when a person has more space between letters.
+      if (points.length === 5 && given.isBox && part.name === 'polygon' && first![0] === fourth![0] && last![0] > first![0]) {
+        points = [...points.slice(0, 4), [last![0] - 3, last![1]]]
+        own.set('points', points.map((each) => each.map(short).join()).join(' '))
+      }
       const rect = around(points)
       if (rect && own.get('fill') === paint('box')) given.ground.push(shift(rect, place))
       if (rect && (is('marker') || is('arrowhead'))) arrows.push(shift(rect, place))
       else if (part.name === 'path' && !given.isBox) routes.push(points.map(([x, y]) => [x + place[0], y + place[1]]))
+    }
+    // Mermaid puts the middle of a field where its column begins plus half of its room. Without that room, the fields of a column begin at different places.
+    if (/^attribute-/.test(names[0] ?? '') && at.get('text-anchor') === 'middle' && part.in.every((each) => !isPart(each))) {
+      const text = part.in.join('')
+      own.set('x', short(Number(at.get('x')) - (widthOf(text, { family, size: 16, weight: 400 }, 0) + roomOf(text, 16)) / 2))
+      own.set('text-anchor', 'start')
     }
     if (part.name === 'text') {
       const all = linesOf({ ...part, at: new Map([...at, ...own]) }).map((each) => ({ ...each, rect: shift(each.rect, place) }))
@@ -243,6 +260,10 @@ export function rewrite(svg: string, boxes: readonly Marked[], unknown: (name: s
         owners.push({ part: made, place })
       }
     }
+    if (is('cluster-label')) {
+      titles.push(made)
+      return []
+    }
     return part.name === 'a' ? made.in : [made]
   }
 
@@ -261,7 +282,7 @@ export function rewrite(svg: string, boxes: readonly Marked[], unknown: (name: s
   })
   const [left, top] = [Math.floor(all.x), Math.floor(all.y)]
   return {
-    inside: `<g font-size="16">${drawn.filter(isPart).map(write).join('')}</g>`,
+    inside: `<g font-size="16">${drawn.filter(isPart).map(write).join('')}${titles.map(write).join('')}</g>`,
     x: left, y: top, width: Math.ceil(all.right) - left, height: Math.ceil(all.bottom) - top, lines, silent, parts,
   }
 }

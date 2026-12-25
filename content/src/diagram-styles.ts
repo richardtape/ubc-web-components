@@ -98,7 +98,7 @@ export const diagramBlock: Block & { page: string } = {
     .ubc-diagram-all:has(> .ubc-side + .ubc-scroll) > :is(.ubc-caption, .ubc-side) { --_dia-after: 0 }
     .ubc-diagram-all > .ubc-caption {
       grid-column: 1 / -1; margin-block-end: ${of('name-space')}; font-size: ${of('name-size')}; font-weight: ${of('name-weight')};
-      letter-spacing: ${of('name-letters')}; line-height: 1.2; overflow-wrap: anywhere;
+      letter-spacing: ${of('name-letters')}; line-height: 1.2; overflow-wrap: anywhere; max-inline-size: none;
     }
     .ubc-diagram-all > .ubc-caption ~ .ubc-side { margin-block-start: 0; padding-block-start: 0; border-block-start-width: 0 }
     .ubc-side > :first-child { margin-block-start: 0 }
@@ -109,13 +109,17 @@ export const diagramBlock: Block & { page: string } = {
     .ubc-diagram-all > .ubc-scroll { box-sizing: border-box; position: relative; min-block-size: var(--_dia-least, 0px); padding: ${of('padding')}; background: ${v('ground')} }
     @container ubc-dia-all (width >= 44em) { .ubc-diagram-all > .ubc-scroll { font-size: ${of('size')} } }
     .ubc-diagram-all .ubc-drawing { position: var(--_dia-position, static); inset: ${of('padding')} }
+    .ubc-scroll .ubc-drawing .ubc-dia-pic { max-inline-size: var(--_dia-full, none); max-block-size: var(--_dia-full, none) }
     .ubc-drawing .ubc-dia-pic {
       position: var(--_dia-position, static); inset: 0; margin-inline: auto; direction: ltr; forced-color-adjust: none;
-      min-inline-size: var(--_dia-full, 0px); max-inline-size: var(--_dia-full, none); min-block-size: var(--_dia-full, 0px); max-block-size: var(--_dia-full, none);
+      min-inline-size: var(--_dia-full, 0px); min-block-size: var(--_dia-full, 0px);
       font-family: Arimo, Arial, "Liberation Sans", Helvetica, sans-serif; font-style: normal; font-weight: 400; font-variant: normal; text-transform: none; letter-spacing: normal; word-spacing: normal;
     }
     /* Mermaid measured the words in these fonts, at 16 units. Each box has room for more space between letters, so a person can set it. */
     .ubc-dia-pic text { forced-color-adjust: none }
+    /* A line can cross the words of a message and the name of a group. So they have their ground around them. */
+    .ubc-dia-pic :is(.ubc-dia-messageText, .ubc-dia-cluster-label) { stroke: ${v('ground')}; stroke-width: 5px; stroke-linejoin: round; paint-order: stroke }
+    .ubc-dia-pic .ubc-dia-cluster-label { stroke: ${mix('var(--ubc-color-surface, Canvas)', 'solid', v('ground'))} }
 
     /* One drawing shows at each width. */
     .ubc-drawing .ubc-dia-pic { --_dia-out: none; display: var(--_dia-other, block) }
@@ -183,7 +187,7 @@ ${widths.map((n) => `    @container ubc-dia (width < ${n}em) { .ubc-drawing .ubc
     /* Paper does not scroll. */
     @media print {
       .ubc-diagram-all > .ubc-scroll > .ubc-drawing { inline-size: auto }
-      .ubc-drawing .ubc-dia-pic { max-inline-size: 100% }
+      .ubc-scroll .ubc-drawing .ubc-dia-pic { max-inline-size: 100% }
     }
   `,
 
