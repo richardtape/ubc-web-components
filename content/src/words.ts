@@ -104,7 +104,8 @@ const allMarks: readonly Mark[] = ['important', 'warning', 'quiet']
 const marksOf = (classes: readonly string[]) => allMarks.filter((each) => classes.includes(each))
 const markWords = (classes: readonly string[]) => marksOf(classes).map(mark).join('')
 
-type Named = Box & { words: string }
+/** `means` is what the shape says beside the words: "a store". The list says it once, at the box itself. */
+type Named = Box & { words: string; means?: string | undefined }
 const ordinals = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth']
 /** "Sam (the first of 2)", when two things have the same words. The drawing tells them apart by their place.
  * An author can write such a name too, so it goes on until all are different. It ends, because each round makes the equal ones longer. */
@@ -136,11 +137,11 @@ const namesOf = (all: { id: string; words: string }[]) => {
   return new Map(all.map(({ id }, i) => [id, names[i]!]))
 }
 /** The list says `sign`, and the plain name does not. */
-const number = (all: { id: string; words: string; classes: readonly string[]; sign?: string | undefined }[]): Named[] => {
+const number = (all: { id: string; words: string; classes: readonly string[]; sign?: string | undefined; means?: string | undefined }[]): Named[] => {
   const names = namesIn(all)
-  return all.map(({ id, words, classes }, i) => ({ id, name: toPlain(words), number: i + 1, marks: marksOf(classes), words: names[i]! }))
+  return all.map(({ id, words, classes, means }, i) => ({ id, means, name: toPlain(words), number: i + 1, marks: marksOf(classes), words: names[i]! }))
 }
-const start = (box: Named, current: string) => bold(box.words) + (box.id === current ? mark('you are here') : '') + box.marks.map(mark).join('')
+const start = (box: Named, current: string) => bold(box.words) + (box.means ? ` (${box.means})` : '') + (box.id === current ? mark('you are here') : '') + box.marks.map(mark).join('')
 
 type Clause = { verb: string; rest: string }
 /** "goes to B, and to C": the same verb stands there once. */
@@ -175,9 +176,17 @@ const signs: Record<string, string> = {}
 for (const [words, names] of Object.entries({
   'A small circle': 'sm-circ start small-circle stateStart', 'A filled circle': 'f-circ junction filled-circle', 'A circle in a circle': 'fr-circ stop framed-circle stateEnd',
   'A bar': 'fork join forkJoin', 'An hourglass': 'hourglass collate', 'A lightning bolt': 'bolt com-link lightning-bolt', 'A circle with a cross': 'cross-circ summary crossed-circle',
-  'A small diamond': 'choice', 'An anchor': 'anchor',
+  'A choice': 'choice', 'An anchor': 'anchor',
 })) for (const name of names.split(' ')) signs[name] = words
 const questions = /^(?:diam|decision|diamond|question|choice)$/
+/** What a shape means, as `pages/diagrams.html` says it, or what it is a picture of. All others are only looks, and the page says so. */
+const meanings: Record<string, string> = {}
+for (const [words, names] of Object.entries({
+  'a question': 'diam decision diamond question', 'a start or an end': 'stadium terminal pill',
+  'a store': 'cyl db database cylinder h-cyl das horizontal-cylinder lin-cyl disk lined-cylinder bow-rect stored-data bow-tie-rectangle datastore data-store bucket',
+  'a document': 'doc document tag-doc tagged-document lin-doc lined-document', documents: 'docs documents st-doc stacked-document', 'a comment': 'brace comment brace-l brace-r braces',
+  'a person': 'person', 'a cloud': 'cloud', 'a browser': 'browser', 'a terminal': 'console', 'a folder': 'folder directory',
+})) for (const name of names.split(' ')) meanings[name] = words
 
 function flowBoxes(model: Flow): Named[] {
   const groups = new Set(model.subgraphs.map(({ id }) => id))
@@ -185,7 +194,7 @@ function flowBoxes(model: Flow): Named[] {
     const words = read(each.text, each.labelType === 'markdown')
     const sign = each.type && Object.hasOwn(signs, each.type) ? signs[each.type] : undefined
     if (sign && (!words || each.text === each.id)) return { id: each.id, words: sign, classes: each.classes }
-    return { id: each.id, words: words || 'A box with no words', classes: each.classes, sign }
+    return { id: each.id, words: words || 'A box with no words', classes: each.classes, sign, means: each.type && Object.hasOwn(meanings, each.type) ? meanings[each.type] : undefined }
   }))
 }
 
@@ -353,7 +362,11 @@ const stateSigns: Record<string, string> = { choice: 'Choice', fork: 'Fork', joi
 const stateLine = (each: StateNode, i: number) => inTicks(each.descriptions[i] ?? '', each.markdown?.includes(i))
 const stateName = (each: StateNode) => (each.descriptions.length ? stateLine(each, 0) : stateSigns[each.kind] ?? read(each.id)) || 'A state with no words'
 
-const stateBoxes = (model: State) => number(model.states.filter(({ kind }) => !/^(?:start|end|composite)$/.test(kind)).map((each) => ({ id: each.id, words: stateName(each), classes: each.classes })))
+/** What a state is that has words of its own, when the source says `<<choice>>`, `<<fork>>` or `<<join>>`. mermaid.ts finds it. */
+const meantOf = (each: StateNode | undefined) => (each as { meant?: 'choice' | 'fork' | 'join' } | undefined)?.meant
+
+const stateBoxes = (model: State) => number(model.states.filter(({ kind }) => !/^(?:start|end|composite)$/.test(kind)).map((each) => ({ id: each.id, words: stateName(each), classes: each.classes,
+  means: meantOf(each) && `a ${meantOf(each)}` })))
 
 function stateWords(model: State, current: string): string {
   for (const { kind } of model.states) if (!/^(?:plain|choice|fork|join|start|end|composite)$/.test(kind)) missing(kind === 'embed' ? 'a diagram in a box' : 'a kind of state')
@@ -379,7 +392,7 @@ function stateWords(model: State, current: string): string {
   }
   const clauses = new Map<string, Clause[]>()
   for (const { from, to, label } of model.transitions) {
-    const clause = { verb: 'goes', rest: `to ${from === to ? 'itself' : nameOf(to)}${answer(read(label), states.get(from)?.kind === 'choice')}` }
+    const clause = { verb: 'goes', rest: `to ${from === to ? 'itself' : nameOf(to)}${answer(read(label), [states.get(from)?.kind, meantOf(states.get(from))].includes('choice'))}` }
     clauses.get(from)?.push(clause) ?? clauses.set(from, [clause])
     nameOf(from)
   }
@@ -398,7 +411,7 @@ function stateWords(model: State, current: string): string {
     }
     const rows = each.descriptions.map((_, i) => stateLine(each, i)).slice(1).filter(Boolean).map((row) => `&quot;${toHtml(row)}&quot;`)
     const more = rows.length ? `, with the words ${listed(rows)}` : ''
-    return [item(`${start(box, current)}${more}: ${sentenceOf(own)}${each.kind === 'fork' && own.length > 1 ? ', at the same time' : ''}.`, box.number), ...notesOf(each.id)]
+    return [item(`${start(box, current)}${more}: ${sentenceOf(own)}${[each.kind, meantOf(each)].includes('fork') && own.length > 1 ? ', at the same time' : ''}.`, box.number), ...notesOf(each.id)]
   })
   const groups: Group[] = composites.map((each) => {
     const count = parts.get(each.id) ?? 0
@@ -568,9 +581,9 @@ export function wordsOf(type: Type, model: unknown, { current }: { current: stri
   }
 }
 
-/** A name for a diagram that has none: "Flowchart, 6 boxes". */
+/** A name for a diagram that has none: "Flowchart, 6 boxes". With only groups, it has no number. */
 export function madeNameOf(type: Type, model: unknown): string {
   const { name, one, many } = readers[type]
   const count = type === 'sequence' ? [...messagesIn((model as Sequence).statements)].length : boxesOf(type, model).length
-  return `${name}, ${count} ${count === 1 ? one : many}`
+  return count || type === 'sequence' ? `${name}, ${count} ${count === 1 ? one : many}` : name
 }

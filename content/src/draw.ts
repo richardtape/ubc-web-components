@@ -31,7 +31,7 @@ export type Drawing = {
   /** What the author should know, each a sentence that starts after the tag: "has a colour that we ignore." */
   warnings?: string[]
 }
-/** A source that is wrong. `mistake` is a sentence in our words, as plain text, with no full stop. An empty one says "It has a mistake."
+/** A source that is wrong. `mistake` is a sentence in our words, as plain text, with no full stop. An empty one says "It has a mistake.", or "Line 2 has a mistake."
  * `number` is the text of a \tag, so that a link to wrong maths works too. */
 export type Mistake = { mistake: string; line?: number; number?: string
   /** A file of the library did not load. The source can be right, so the reader sees that, and the next try loads the file again. */

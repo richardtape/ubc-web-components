@@ -45,6 +45,7 @@
 <p>Give <code>drawIn</code> whole HTML that starts outside a tag. It draws nothing in a comment, in a script or in the value of an attribute.</p>
 <p>A person can write a text that takes a long time to draw. So limit the length of a text before <code>drawIn</code>, and give the text of each person a call of its own.</p>
 <p>Draw in the browser only for text that arrives later, such as the answer of a tutor. The browser then loads a large script to draw it.</p>
+<p>Add the element when its text is complete. With half of a text, the reader sees a mistake that is not there.</p>
 <p>A server and a browser make the same drawing from the same text.</p>
 
 <h2 id="looks">The three looks</h2>
@@ -98,7 +99,7 @@
 <p>When a drawing there has words smaller than 24 pixels, the element warns that it has too many boxes. Use fewer boxes.</p>
 
 <h2 id="marks">The three marks</h2>
-<p>A mark makes one box stand out. Write it after the box in the Mermaid text.</p>
+<p>A mark makes one box stand out, or one group. Write it after the box in the Mermaid text. For a group, write <code>class server warning</code> on a line of its own, after the group. A group of classes cannot have a mark.</p>
 <ul>
 <li><code>:::important</code> is for the box that matters most.</li>
 <li><code>:::warning</code> is for an error or a danger.</li>
@@ -113,10 +114,13 @@
 <li>Start with <code>flowchart TD</code> for down, or <code>flowchart LR</code> for right.</li>
 <li>Write <code>A[Read the list]</code> for a step, and <code>B{Token valid?}</code> for a question.</li>
 <li>Write <code>C([Done])</code> for a start or an end, and <code>D[(Database)]</code> for a store.</li>
+<li>Write <code>E@{ shape: doc, label: "Report" }</code> for a document.</li>
 <li>Write <code>A --&gt; B</code> for an arrow, and <code>B --&gt;|yes| C</code> for an arrow with words.</li>
 <li>Write <code>-.-&gt;</code> for a dotted arrow, and <code>==&gt;</code> for a thick one.</li>
 <li>Write <code>subgraph server [Server]</code>, the boxes, and then <code>end</code> for a group.</li>
 </ul>
+<p>The list says these meanings, as in “Database (a store)”. It also says a comment, a person, a cloud, a browser, a terminal and a folder.</p>
+<p>All other shapes are only looks, such as a circle, a hexagon or a slanted box. The list does not say them. When such a shape means something, write that in the words of the box.</p>
 <h3 id="sequence">Sequence</h3>
 <ul>
 <li>Start with <code>sequenceDiagram</code>.</li>
@@ -132,6 +136,7 @@
 <li>Write <code>[*] --&gt; Ready</code> for the start, and <code>Running --&gt; [*]</code> for the end.</li>
 <li>Write <code>Ready --&gt; Running: start</code> for a change, with its cause.</li>
 <li>Write <code>state Busy {</code>, the states inside it, and then <code>}</code>.</li>
+<li>Write <code>state Check &lt;&lt;choice&gt;&gt;</code> for a choice. The list says it, and also <code>&lt;&lt;fork&gt;&gt;</code> and <code>&lt;&lt;join&gt;&gt;</code>.</li>
 </ul>
 <h3 id="class">Class</h3>
 <ul>

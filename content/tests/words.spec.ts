@@ -49,7 +49,7 @@ test.describe('flowchart', () => {
       B -->|yes| C[Store]:::important
       B -->|no| D[Client]:::warning`)).toBe('<ol class="ubc-dia-list">'
       + '<li value="1"><b><bdi>Request</bdi></b>: goes to <bdi>Valid?</bdi> <span class="ubc-dia-ref">(2)</span> (<bdi>token</bdi>).</li>'
-      + '<li value="2"><b><bdi>Valid?</bdi></b>: goes to <bdi>Store</bdi> <span class="ubc-dia-ref">(3)</span> if <bdi>yes</bdi>, and to <bdi>Client</bdi> <span class="ubc-dia-ref">(4)</span> if <bdi>no</bdi>.</li>'
+      + '<li value="2"><b><bdi>Valid?</bdi></b> (a question): goes to <bdi>Store</bdi> <span class="ubc-dia-ref">(3)</span> if <bdi>yes</bdi>, and to <bdi>Client</bdi> <span class="ubc-dia-ref">(4)</span> if <bdi>no</bdi>.</li>'
       + '<li value="3"><b><bdi>Store</bdi></b> <span class="ubc-dia-mark">(important)</span>: nothing follows.</li>'
       + '<li value="4"><b><bdi>Client</bdi></b> <span class="ubc-dia-mark">(warning)</span>: nothing follows.</li></ol>')
   })
@@ -112,7 +112,7 @@ test.describe('flowchart', () => {
 
   test('"if" stands only before a short answer to a question', async () => {
     expect((await linesOf('flowchart TD\n a{Size} -->|if large| b\n a -->|small, or none| c\n a -->|10| d'))[0])
-      .toBe('1. Size: goes to b (2) if large, to c (3) (small, or none), and to d (4) if 10.')
+      .toBe('1. Size (a question): goes to b (2) if large, to c (3) (small, or none), and to d (4) if 10.')
   })
 
   test('reads a label as the drawing does', async () => {
@@ -126,6 +126,40 @@ test.describe('flowchart', () => {
   test('names a sign that the drawing shows with no words', async () => {
     expect(await linesOf('flowchart TD\n a@{ shape: sm-circ } --> b@{ shape: fork }\n b --> c@{ shape: fr-circ, label: "The end" }')).toEqual([
       '1. A small circle: goes to A bar (2).', '2. A bar: goes to The end (a circle in a circle) (3).', '3. The end (a circle in a circle): nothing follows.'])
+  })
+
+  test('says each shape that has a meaning, once, at its own box', async () => {
+    expect(await linesOf(`flowchart TD
+      a([Begin]):::important --> b{Ok?}
+      b --> c[(Save the answer)]
+      c --> d@{ shape: doc, label: "Report" }
+      d --> e@{ shape: docs, label: "Papers" }
+      e --> f@{ shape: comment, label: "Later" }
+      f --> g@{ shape: person, label: "Kim" }`, 'a')).toEqual([
+      '1. Begin (a start or an end) (you are here) (important): goes to Ok? (2).', '2. Ok? (a question): goes to Save the answer (3).', '3. Save the answer (a store): goes to Report (4).',
+      '4. Report (a document): goes to Papers (5).', '5. Papers (documents): goes to Later (6).', '6. Later (a comment): goes to Kim (7).', '7. Kim (a person): nothing follows.'])
+    expect(boxesOf('flowchart', await modelOf('flowchart TD\n a[(Store)]'))[0]!.name).toBe('Store')
+    // The three that the page tells people to write have the same words for each way to write them.
+    for (const [shapes, words] of [['stadium terminal pill', 'a start or an end'], ['cyl db database cylinder disk datastore', 'a store'], ['diam decision diamond question', 'a question']] as const)
+      for (const shape of shapes.split(' ')) expect(await linesOf(`flowchart TD\n a@{ shape: ${shape}, label: "x" }`), shape).toEqual([`1. x (${words}): nothing follows.`])
+  })
+
+  test('we know what each shape of Mermaid is: a meaning, a sign, or only a look', async () => {
+    // A new shape of Mermaid is in none of these. Then a person decides. The page names the looks.
+    const looks = new Set(('rect rounded circle hex lean-r lean-l trap-b trap-t dbl-circ notch-rect lin-rect fr-rect delay curv-trap div-rect tri notch-pent flip-tri sl-rect st-rect tag-rect flag odd win-pane '
+      + 'bang text composite rectWithTitle labelRect block_arrow collapsedGroup iconSquare iconCircle icon iconRounded imageSquare kanbanItem mindmapCircle defaultMindmapNode classBox erBox requirementBox '
+      + 'usecaseActor usecaseActorHollow usecaseActorAwesome usecaseActorIcon usecaseBusiness usecaseEllipse usecaseJsonTable bpmn-start bpmn-intermediate bpmn-boundary bpmn-end bpmn-gateway bpmn-activity bpmn-data bpmn-data-store bpmn-annotation').split(' '))
+    const text = read('shared/dist/parser/flow-shapes.js')
+    const groups = [...text.slice(text.indexOf('SHAPE_GROUPS'), text.indexOf(']);')).matchAll(/\[('[^\]]*)\]/g)].map(([, each]) => each!.match(/[^', ]+/g)!)
+    const others = [.../UNDOCUMENTED = ([^;]*);/.exec(text)![1]!.matchAll(/[\w-]+/g)].map(([each]) => [each])
+    expect(groups.length).toBeGreaterThan(40)
+    expect(others.length).toBeGreaterThan(30)
+    const model = await modelOf('flowchart TD\n a[Kim]')
+    for (const names of [...groups, ...others]) for (const type of names) {
+      const words = wordsOf('flowchart', { ...model, vertices: [{ ...model.vertices[0], type }] }, { current: '' })
+      if (!('html' in words)) throw new Error(type)
+      expect(/ \(an? |documents\)/.test(words.html), type).toBe(!looks.has(names[0]!))
+    }
   })
 
   test('has no list for a picture, a closed group, or a diagram in a box', async () => {
@@ -401,7 +435,7 @@ test('groups with the same words are counted in the order of their headings', as
 })
 
 test('a label that is only "if", and a sign that asks', async () => {
-  expect((await linesOf('flowchart TD\n a{Q} -->|if| b'))[0]).toBe('1. Q: goes to b (2) (if).')
+  expect((await linesOf('flowchart TD\n a{Q} -->|if| b'))[0]).toBe('1. Q (a question): goes to b (2) (if).')
   expect((await linesOf('sequenceDiagram\n alt if\n A->>B: x\n end'))[1]).toBe('- In one case:')
   const sign = 'flowchart TD\n h@{ shape: bolt, label: "Go?" } -->|yes| a'
   expect((await linesOf(sign))[0]).toBe('1. Go? (a lightning bolt): goes to a (2) if yes.')
@@ -428,7 +462,7 @@ test('"you are here" takes the name that the author wrote', async () => {
 test('a case that does not follow "if" stands behind a comma or in brackets', async () => {
   expect((await linesOf('sequenceDiagram\n alt is sick\n A->>B: a\n else is well\n A->>B: b\n end\n opt When late\n A->>B: c\n end')).filter((each) => each.startsWith('- '))).toEqual([
     '- In this case, is sick:', '- Otherwise, is well:', '- Only in this case, When late:'])
-  expect((await linesOf('flowchart TD\n a{Ok} -->|otherwise| b\n a -->|elsewhere| c'))[0]).toBe('1. Ok: goes to b (2) (otherwise), and to c (3) if elsewhere.')
+  expect((await linesOf('flowchart TD\n a{Ok} -->|otherwise| b\n a -->|elsewhere| c'))[0]).toBe('1. Ok (a question): goes to b (2) (otherwise), and to c (3) if elsewhere.')
 })
 
 test('empty notes, methods in markdown, and parts deep inside', async () => {
@@ -451,6 +485,7 @@ test('counts and names the boxes', async () => {
   expect(boxesOf('state', states).map(({ id, number }) => [id, number])).toEqual([['a', 1], ['c', 2]])
   expect(madeNameOf('state', states)).toBe('State diagram, 2 states')
   expect(madeNameOf('class', await modelOf('classDiagram\n class A'))).toBe('Class diagram, 1 class')
+  expect(madeNameOf('state', await modelOf('stateDiagram-v2\n [*] --> [*]'))).toBe('State diagram')
   expect(madeNameOf('er', await modelOf('erDiagram\n A ||--|| B : x'))).toBe('Entity relationship diagram, 2 entities')
 })
 
@@ -464,7 +499,7 @@ const link = 'no: a place to go to, which we do not draw, and the renderer warns
 const fields: Record<string, Record<string, Record<string, string>>> = {
   flowchart: {
     FlowModel: { ...same, vertices: 'words', edges: 'words', subgraphs: 'words', defaultInterpolate: 'no: the form of a line', defaultStyle: 'no: a colour', tooltips: link, links: link, callbacks: link, swimlane: 'missing', classes: 'no: colours', styles: '' },
-    FlowVertex: { ...same, text: 'words', labelType: 'words: how the text is read', type: 'words: a question, a sign with no words, or a diagram', props: 'no: Mermaid does not draw it', dir: 'no: Mermaid does not draw it',
+    FlowVertex: { ...same, text: 'words', labelType: 'words: how the text is read', type: 'words: a shape with a meaning, a sign with no words, or a diagram', props: 'no: Mermaid does not draw it', dir: 'no: Mermaid does not draw it',
       link, linkTarget: link, icon: 'missing', img: 'missing', form: 'no: only with icon', pos: 'no: only with icon', constraint: 'no: only with img', pin: 'no: a place', metadata: 'no: each key that is a fact has its own field',
       assetWidth: 'no: a size', assetHeight: 'no: a size', folded: 'missing' },
     FlowModelEdge: { type: 'words', stroke: 'words', step: 'words' },

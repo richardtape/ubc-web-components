@@ -158,6 +158,45 @@ test.describe('what a source cannot change', () => {
     const { warnings } = await make(`${flow}  style A fill:red\n  style B fill:red\n  linkStyle 0 stroke:red\n  linkStyle 1 stroke:red\n  click A "https://a.example"\n  click B "https://a.example"`)
     expect(warnings).toHaveLength(3)
   })
+  test('a box that the source declares stays, wherever its style stands', async () => {
+    const hint = 'Hint[Bring your student card]'
+    for (const each of [hint, 'Hint', 'Hint@{ shape: doc }', `subgraph s\n ${hint}\n end`, 'Hint:::warning']) {
+      const [given, plain] = [await make(`flowchart TD\n style Hint fill:#ffd\n A[Start] --> B[End]\n ${each}`), await make(`flowchart TD\n A[Start] --> B[End]\n ${each}`)]
+      expect(picturesOf(given.html).map(wordsOf).join(), each).toContain(each.includes('Bring') ? 'student card' : 'Hint')
+      // `style` came first, so the box has another number and another place.
+      expect(given.madeName, each).toBe(plain.madeName)
+      expect(given.words, each).toContain(each.includes('Bring') ? 'Bring your student card' : 'Hint')
+      expect(given.warnings!.join(), each).not.toContain('no box')
+    }
+  })
+  test('a box that only a style names is left out, and a warning says so', async () => {
+    for (const each of ['', '\n class Zed warning', '\n click Zed "https://a.example"']) {
+      const { html, words, warnings } = await make(`${flow}  style Zed fill:red${each}`)
+      expect(html + words, each).not.toContain('Zed')
+      expect(warnings!.join('\n'), each).toContain('has style for a name that no box has')
+    }
+    expect((await make(`${flow}  style A fill:red`)).warnings!.join()).not.toContain('no box')
+    expect((await make('flowchart TD\n style g fill:red\n subgraph g\n a\n end')).warnings!.join()).not.toContain('no box')
+  })
+  test('a choice, a fork and a join with their own words say in the list what they are', async () => {
+    const { html, words, warnings } = await make('stateDiagram-v2\n state c <<choice>>\n c: named\n state f <<fork>>\n f: Both\n state j <<join>>\n j: Together\n c --> f: yes\n f --> j\n f --> x')
+    expect(wordsOf(html)).toMatch(/named.*Both.*Together/)
+    const list = words!.replace(/<[^>]*>/g, '')
+    for (const each of ['named (a choice): goes to Both (2) if yes.', 'Both (a fork): goes to Together (3), and to x (4), at the same time.', 'Together (a join): nothing follows.']) expect(list).toContain(each)
+    expect(warnings).toEqual([expect.stringContaining('has words for a choice')])
+    expect((await make(sources['choice and fork']!.source)).warnings!.join()).not.toContain('has words for')
+  })
+  test('an empty comment is nothing', async () => {
+    for (const plain of ['flowchart LR\n a --> b', 'sequenceDiagram\n A->>B: hello', 'stateDiagram-v2\n a --> b', 'classDiagram\n A --> B', 'erDiagram\n A ||--|| B : has']) {
+      const [first, rest] = plain.split('\n')
+      const { html, words } = await make(plain)
+      for (const given of [`%%\n${plain}`, ` %% \n${plain}`, `${first}\n%%\n${rest}`, `${first}\n  %%\t\n${rest}\n%%`, `%%%%{init: {}}%%\n${plain}`]) {
+        const made = await make(given)
+        expect([made.html, made.words], given).toEqual([html, words])
+      }
+    }
+    expect((await refuse('%%\nflowchart TD\n%%\n A --> B\n C[no end')).line).toBe(5)
+  })
   test('the lines in a message are those of the source', async () => {
     expect((await refuse('---\ntitle: a\n---\n%%{init: {}}%%\nflowchart TD\n  A --> B\n  C[no end')).line).toBe(7)
     expect((await refuse('%%{init: {\n"theme": "dark"\n}}%%\n%% words\nflowchart TD\n  A[(')).line).toBe(6)
@@ -439,6 +478,22 @@ test.describe('a mistake', () => {
   })
   test('one that we do not know has only the line', async () => {
     expect(await refuse('classDiagram\n  A --> B\n  class')).toEqual({ mistake: '', line: 3 })
+  })
+  test('there is nothing to draw only when nothing is there', async () => {
+    const some: [source: string, name: string, words: RegExp][] = [
+      ['stateDiagram-v2\n [*] --> F\n state F {\n state G {\n [*] --> [*]\n }\n }', 'State diagram', /goes to the end of.*G.*goes to the group.*F/s],
+      ['stateDiagram-v2\n [*] --> [*]', 'State diagram', /Start.*goes to the end/],
+      ['flowchart TD\n subgraph a [Lab]\n end', 'Flowchart', /Lab.*Nothing is in this group/],
+      ['classDiagram\n note "Alone"', 'Class diagram', /Note: .*Alone/],
+      ['erDiagram\n subgraph s [Lab]\n end', 'Entity relationship diagram', /Lab.*Nothing is in this group/],
+    ]
+    for (const [source, name, words] of some) {
+      const made = await make(source)
+      expect(made.madeName, source).toBe(name)
+      expect(made.words, source).toMatch(words)
+      expect(inspect(made.html, 'diagram', true), source).toEqual({ faults: [], isEmpty: false })
+    }
+    for (const source of ['flowchart TD\n style a fill:red', 'sequenceDiagram\n title: x', 'stateDiagram-v2\n direction LR', 'classDiagram\n direction LR', 'erDiagram\n direction LR']) expect((await refuse(source)).mistake, source).toBe('there is nothing to draw')
   })
   test('thousands of sources with one character changed', async () => {
     test.setTimeout(120_000)

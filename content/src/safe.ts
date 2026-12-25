@@ -115,7 +115,7 @@ export function cleanSource(text: unknown): string {
 
 /** The reason as a whole sentence. */
 export const sentence = (reason: string, line?: number): string =>
-  !reason ? 'It has a mistake.' : line ? `Line ${line}: ${reason}.` : `${reason[0]!.toUpperCase()}${reason.slice(1)}.`
+  !reason ? (line ? `Line ${line} has a mistake.` : 'It has a mistake.') : line ? `Line ${line}: ${reason}.` : `${reason[0]!.toUpperCase()}${reason.slice(1)}.`
 
 const verbs: Record<Kind, string> = { formula: 'read this maths', molecule: 'draw this molecule', diagram: 'draw this diagram' }
 

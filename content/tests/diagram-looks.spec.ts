@@ -178,6 +178,19 @@ for (const place of places) test.describe(place, () => {
     }
   })
 
+  test('a mark on a group differs from a plain group and from the other marks, without its colour', async ({ page }) => {
+    for (const forced of ['none', 'active'] as const) {
+      await page.emulateMedia({ forcedColors: forced })
+      await show(page, place, looks.flatMap((look) => (['groups', 'states', 'entities'] as const).map((is) => diagram({ id: `${look}-${is}`, look, is }))).join(''))
+      for (const look of looks) for (const is of ['groups', 'states', 'entities']) {
+        const forms = await page.locator(`#${look}-${is} .ubc-dia-written .ubc-dia-clusters > g`).evaluateAll((groups) => groups.map((group) =>
+          [...new Set([...group.querySelectorAll('rect')].map((each) => { const { strokeWidth, strokeDasharray } = getComputedStyle(each); return `${strokeWidth} ${strokeDasharray}` }))].join(' | ')))
+        expect(forms, `${look} ${is}`).toHaveLength(4)
+        expect(new Set(forms).size, `${look} ${is} ${forced}: ${forms.join(', ')}`).toBe(4)
+      }
+    }
+  })
+
   test('the marks reach a shape of more than one part, and the lines inside a solid box show', async ({ page }) => {
     await show(page, place, diagram({ is: 'shapes', look: 'board' }) + diagram({ id: 's', is: 'state', look: 'board' }))
     const papers = await page.locator('#a .ubc-dia-written .ubc-dia-warning path').evaluateAll((all) => all.map((each) => getComputedStyle(each).strokeDasharray))
@@ -345,6 +358,23 @@ for (const place of places) test.describe(place, () => {
       const [w, h] = await page.locator(`#${id} .ubc-dia-written`).evaluate((each) => each.getAttribute('viewBox')!.split(' ').slice(2).map(Number))
       expect(pic.width / pic.height, id).toBeCloseTo(w! / h!, 1)
     }
+  })
+
+  test('print puts a tall drawing on one page, with its name', async ({ page, browserName }) => {
+    await page.setViewportSize({ width: 700, height: 900 })
+    await page.emulateMedia({ media: 'print' })
+    await show(page, place, looks.map((look) => diagram({ id: look, look, is: 'tall', words: 'closed' })).join(''))
+    for (const look of looks) {
+      const pic = page.locator(`#${look} .ubc-dia-pic:visible`)
+      const box = await pic.evaluate((each) => { const { height } = each.getBoundingClientRect(); return { height, view: Number(each.getAttribute('viewBox')!.split(' ')[3]) } })
+      expect(box.view, look).toBeGreaterThan(1200)
+      const { top, bottom } = await at(page, look, '.ubc-caption')
+      expect(box.height + (bottom - top), look).toBeLessThanOrEqual(900)
+      expect(box.height, look).toBeGreaterThan(600)
+      expect(await styleOf(page, look, '.ubc-caption', 'break-after'), look).toBe('avoid')
+    }
+    // Only Chromium can make a PDF here. Each diagram has a page, and none is empty.
+    if (browserName === 'chromium') expect((await page.pdf({ format: 'A4' })).toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(looks.length)
   })
 
   test('it has a width in a button and in a flex row, and works beside a message for a wrong source', async ({ page }) => {

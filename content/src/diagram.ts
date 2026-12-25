@@ -5,7 +5,7 @@ import type { Drawing, Mistake } from './draw.ts'
 import { draw, read, type Form, type Read, type Way } from './mermaid.ts'
 import { rewrite, type Marked, type Picture } from './mermaid-svg.ts'
 import { escape, longest, mostParts, partsOf } from './safe.ts'
-import { boxesOf, madeNameOf, wordsOf } from './words.ts'
+import { boxesOf, madeNameOf, wordsOf, type Type } from './words.ts'
 
 /** The rules of the looks. The build and content.js take them from here. */
 export { diagramStyles as styles } from './diagram-styles.ts'
@@ -34,6 +34,9 @@ const phone = 340
 
 /** The shapes of a question. The words of its arrows are the answers. */
 const questions = /^(?:diam|decision|diamond|question|choice)$/
+
+/** What each type draws, and a drawing with none of it is empty. Groups, starts, ends and notes can stand alone. */
+const thingsIn: Record<Type, string[]> = { flowchart: ['vertices', 'subgraphs'], sequence: ['participants'], state: ['states'], class: ['classes', 'notes', 'namespaces'], er: ['entities', 'subgraphs'] }
 
 type One = Picture & { name: 'written' | 'turned' | 'narrow' }
 
@@ -102,7 +105,7 @@ export default async function diagram(source: string, { direction = '', current 
   const warnings = [...found.warnings]
 
   const boxes = boxesOf(type, model)
-  if (!(type === 'sequence' ? model.participants : boxes).length) return { mistake: 'there is nothing to draw' }
+  if (!thingsIn[type].some((each) => model[each].length)) return { mistake: 'there is nothing to draw' }
   const here = current ? boxes.find(({ id }) => id === current) : undefined
   if (current && !here) warnings.push(type === 'sequence' ? 'has current, and a sequence has no box where a reader can be.' : `has no box "${current}" for current. Write the id of a box, as it is in the source.`)
   const way = Object.hasOwn(ways, direction) ? ways[direction] : undefined

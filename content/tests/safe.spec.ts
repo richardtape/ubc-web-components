@@ -201,6 +201,7 @@ test.describe('problem', () => {
   })
   test('with no reason, it says that there is a mistake', () => {
     expect(problem('molecule', 'C1', '')).toContain('It has a mistake.')
+    expect(problem('diagram', 'A => B', '', { line: 2 })).toContain('</strong> Line 2 has a mistake. Here')
   })
   test('HTML in the source and in the reason stays words', () => {
     for (const isInLine of [true, false]) {

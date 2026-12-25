@@ -33,6 +33,8 @@ const leftOut = {
   head: 'has settings between two lines of ---. We read only a title there.',
   classDef: 'has classDef. We ignore its colours, so that people can read each box in light and dark. Write :::important, :::warning or :::quiet after a box.',
   style: 'has style. We ignore its colours, so that people can read each box in light and dark. Write :::important, :::warning or :::quiet after a box.',
+  sign: 'has words for a choice, a fork or a join. We draw it as a box with those words, and the list says what it is.',
+  nobody: 'has style for a name that no box has. We draw no box for it.',
   linkStyle: 'has linkStyle. We ignore the colours and curves of arrows.',
   class: 'has a class that we do not know. The marks are :::important, :::warning and :::quiet.',
   click: 'has a link or a click on a box. We leave them out. Write the link beside the diagram.',
@@ -44,11 +46,20 @@ const leftOut = {
 } as const
 type LeftOut = keyof typeof leftOut
 
+/** Each part of a source that names a box or a state itself, and not only its style. */
+function* mentions(document: Any): Generator<Any> {
+  const open = [document]
+  for (let part = open.pop(); part; part = open.pop()) {
+    if (part.type === 'Node' || part.type === 'State') yield part
+    if (part.children) for (const each of part.children) open.push(each)
+  }
+}
+
 /** What `tidy` found in a source. */
 type Found = { left: Set<LeftOut>; name: string; describe: string }
 const foundIn = new WeakMap<object, Found>()
 
-function tidy(type: Type, given: Any, problems: { code: string; message: string }[]): Any {
+function tidy(type: Type, { model: given, ast }: Any): Any {
   const left = new Set<LeftOut>()
   const known = new Set((given.classes ?? []).concat(given.styleClasses ?? []).map((each: Any) => each.id ?? each.name))
   /** Keeps only our marks. */
@@ -66,14 +77,13 @@ function tidy(type: Type, given: Any, problems: { code: string; message: string 
     see('linkStyle', given.defaultStyle, given.defaultInterpolate)
     see('click', given.links, given.callbacks, given.tooltips)
     Object.assign(model, { classes: [], links: [], callbacks: [], tooltips: [] })
-    // `style X` makes a box X when there is none.
-    const made = new Set(problems.flatMap(({ code, message }) => (code === 'STYLE_UNKNOWN_NODE' ? [/unknown node "(.*?)"\./s.exec(message)?.[1]] : [])))
-    const used = new Set(given.edges.flatMap((each: Any) => [each.start, each.end]).concat(given.subgraphs.flatMap((each: Any) => each.nodes)))
+    // `style X` makes a box X when there is none. Only such a box goes away, and never one that the source declares before or after it.
+    const real = new Set([...given.subgraphs.map((each: Any) => each.id), ...[...mentions(ast)].map((each) => each.name)])
     model.vertices = given.vertices.flatMap((each: Any) => {
       see('style', each.styles)
       see('picture', each.img, each.icon)
       see('place', each.pin, each.assetWidth, each.assetHeight)
-      if (made.has(each.id) && !used.has(each.id)) return []
+      if (!real.has(each.id)) { left.add('nobody'); return [] }
       return [{ ...without(each, 'link linkTarget img icon form pos constraint pin assetWidth assetHeight metadata'), styles: [], classes: classes(each.classes) }]
     })
     model.edges = given.edges.map((each: Any) => {
@@ -102,7 +112,16 @@ function tidy(type: Type, given: Any, problems: { code: string; message: string 
       return { ...without(each, 'link linkTarget tooltip haveCallback'), styles: [], classes: classes(each.classes) }
     }
     if (type === 'class') Object.assign(model, { classes: given.classes.map(one), styleClasses: [], callbacks: [], namespaces: given.namespaces.map((each: Any) => ({ ...each, classes: classes(each.classes) })) })
-    else if (type === 'state') Object.assign(model, { states: given.states.map(one), classes: [], links: [] })
+    else if (type === 'state') {
+      // Mermaid draws a choice, a fork or a join that has words as an ordinary box. So the list says what it is, and the author hears of it.
+      const signs = new Map([...mentions(ast)].flatMap((each) => (each.pseudo ? [[each.name, each.pseudo] as const] : [])))
+      const states = given.states.map((each: Any) => {
+        const meant = each.kind === 'plain' && signs.get(each.id)
+        if (meant) left.add('sign')
+        return { ...one(each), ...(meant && { meant }) }
+      })
+      Object.assign(model, { states, classes: [], links: [] })
+    }
     else Object.assign(model, { entities: given.entities.map(one), subgraphs: given.subgraphs.map(one), classes: [] })
   }
   foundIn.set(model, found)
@@ -133,7 +152,7 @@ const wrap = (type: Type, plugin: Any): Any => ({
   ...plugin,
   parse(text: string, context: unknown) {
     const parsed = plugin.parse(text, context)
-    return parsed.model ? { ...parsed, model: tidy(type, parsed.model, parsed.diagnostics) } : parsed
+    return parsed.model ? { ...parsed, model: tidy(type, parsed) } : parsed
   },
   layout: (model: Any, context: unknown) => plugin.layout(turned(model), context),
   render: (model: Any, ...rest: unknown[]) => plugin.render(turned(model), ...rest),
@@ -188,8 +207,9 @@ function withoutSettings(source: string): { own: string; found: LeftOut[]; title
   let own = source
   let title = ''
   const found = new Set<LeftOut>()
-  // What stands behind a blank can be a setting too.
+  // What stands behind a blank can be a setting too, or an empty comment. Mermaid reads a line with only %% as a box or as a mistake.
   for (let tries = 0; tries < 20; tries++) {
+    own = own.replace(/^[^\S\n]*%%[^\S\n]*$/gm, (all) => ' '.repeat(all.length))
     const { frontMatter, directives, diagnostics } = preprocess(own)
     const open = diagnostics.find((each) => /^UNCLOSED_/.test(each.code))
     if (open) return { mistake: open.code === 'UNCLOSED_DIRECTIVE' ? 'a setting that starts with %%{ has no }%% at its end' : 'the lines after --- have no second ---', line: lineOf(own, open.code === 'UNCLOSED_DIRECTIVE' ? open.range.start : own.indexOf('---')) }

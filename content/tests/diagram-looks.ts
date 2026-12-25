@@ -58,6 +58,19 @@ export const drawn = {
   D@{shape: docs, label: "Papers"} --> E[Both]:::important --> F@{shape: braces, label: "A comment"}
   F --> G@{shape: text, label: "Only words"}
   class D warning`,
+  tall: `flowchart TD\n${Array.from({ length: 24 }, (_, i) => `  A${i}[Step ${i}] --> A${i + 1}`).join('\n')}`,
+  groups: `flowchart TD
+  ${['Plain', 'Main:::important', 'Bad:::warning', 'Less:::quiet'].map((each) => `subgraph ${each.split(':')[0]}\n  in${each.split(':')[0]}\n  end\n  ${each}`).join('\n  ')}`,
+  states: `stateDiagram-v2
+  ${['Plain', 'Main', 'Bad', 'Less'].map((each) => `state ${each} {\n  in${each}\n  }`).join('\n  ')}
+  class Main important
+  class Bad warning
+  class Less quiet`,
+  entities: `erDiagram
+  ${['Plain', 'Main', 'Bad', 'Less'].map((each) => `subgraph ${each}\n  in${each}\n  end`).join('\n  ')}
+  class Main important
+  class Bad warning
+  class Less quiet`,
 } as const
 export type Is = keyof typeof drawn
 export const kinds = Object.keys(drawn) as Is[]

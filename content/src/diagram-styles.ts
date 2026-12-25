@@ -137,12 +137,13 @@ ${widths.map((n) => `    @container ubc-dia (width < ${n}em) { .ubc-drawing .ubc
     .ubc-dia-edgeLabel text { font-weight: ${of('arrow-weight')} }
     .ubc-dia-question { --_dia-box: ${v('open-box')}; --_dia-box-text: ${v('open-text')}; --_dia-inner: ${v('open-text')} }
 
-    /* Each mark has an edge or a sign of its own, and the list says it. */
-    .ubc-dia-node.ubc-dia-important { --_dia-edge: ${v('strong')}; --_dia-thick: ${of('thicker')} }
-    .ubc-dia-node.ubc-dia-warning {
+    /* Each mark has an edge or a sign of its own, and the list says it. A group shows it on its edge. */
+    .ubc-dia-clusters > :is(.ubc-dia-important, .ubc-dia-warning, .ubc-dia-quiet) > rect { stroke: ${v('edge')}; stroke-width: ${v('thick')} }
+    :is(.ubc-dia-node, .ubc-dia-clusters > g).ubc-dia-important { --_dia-edge: ${v('strong')}; --_dia-thick: ${of('thicker')} }
+    :is(.ubc-dia-node, .ubc-dia-clusters > g).ubc-dia-warning {
       --_dia-box: ${v('open-box')}; --_dia-box-text: ${v('open-text')}; --_dia-inner: ${v('open-text')}; --_dia-edge: ${v('bad')}; --_dia-thick: 3px; stroke-dasharray: 8 4;
     }
-    .ubc-dia-node.ubc-dia-quiet {
+    :is(.ubc-dia-node, .ubc-dia-clusters > g).ubc-dia-quiet {
       --_dia-box: transparent; --_dia-box-text: ${v('soft')}; --_dia-inner: ${v('soft')}; --_dia-edge: ${v('soft')}; --_dia-thick: 1.5px; stroke-dasharray: 2 4;
     }
     .ubc-dia-node.ubc-dia-current {
@@ -184,10 +185,14 @@ ${widths.map((n) => `    @container ubc-dia (width < ${n}em) { .ubc-drawing .ubc
         --_dia-action: CanvasText; --_dia-now: Canvas; --_dia-now-text: CanvasText;
       }
     }
-    /* Paper does not scroll. */
+    /* Paper does not scroll. A drawing is not taller than a page, or the edge of the paper cuts it. In print, 100vh is the height of a page. */
     @media print {
       .ubc-diagram-all > .ubc-scroll > .ubc-drawing { inline-size: auto }
-      .ubc-scroll .ubc-drawing .ubc-dia-pic { max-inline-size: 100% }
+      .ubc-scroll .ubc-drawing .ubc-dia-pic { max-inline-size: 100%; max-block-size: min(var(--_dia-full, 100vh), 100vh - 11em) }
+      /* In a grid, Chrome leaves the name alone on the page before the drawing. */
+      .ubc-diagram-all { display: flex; align-items: stretch }
+      .ubc-diagram-all > .ubc-scroll { flex: 1 0 auto; break-inside: avoid }
+      .ubc-diagram-all > .ubc-caption { break-after: avoid }
     }
   `,
 
