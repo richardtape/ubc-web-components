@@ -1,12 +1,12 @@
 // What a server imports from the package.
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { isOn, makeDraw, ownOf, type Draw, type Kind, type Options, type Renderer, type Result } from './draw.ts'
-import { faultOfLook, faultOfNumber, idOf, lookOf, numberOf, type Look } from './settings.ts'
+import { makeDraw, ownOf, type Draw, type Kind, type MoleculeOptions, type Options, type Renderer, type Result } from './draw.ts'
+import { faultOfLook, faultOfNumber, idOf, isOn, lookOf, moleculeLookOf, numberOf, type Look, type MoleculeLook } from './settings.ts'
 import { decode, readTags, unknownCode, wordsIn } from './read-tags.ts'
 import { clean, escape, kinds, longestName, longestWords, partsOf, textOf } from './safe.ts'
 
-export type { Draw, Kind, Look, Options, Result }
+export type { Draw, Kind, Look, MoleculeLook, Options, Result }
 
 /** The build writes the file of each renderer here. */
 declare const RENDERERS: Partial<Record<Kind, string>>
@@ -41,16 +41,18 @@ function warn(kind: Kind, warnings: string[], count = { left: mostWarnings }): v
 /** The `id` of an equation, and the mark that says that we made it. src/numbers.ts reads both. */
 const idAttributes = (number: string) => ` id="${escape(idOf(number))}" data-ubc-id="${escape(idOf(number))}"`
 
-type Settings = Options & { look?: Look }
-async function element(kind: Kind, source: string, options: Settings | undefined, names: (keyof Settings)[]): Promise<string> {
+/** The settings that are only on or off. */
+const switches: readonly string[] = ['block', 'brief', 'hydrogens', 'stereo', 'colors'] satisfies (keyof Options)[]
+async function element(kind: Kind, source: string, options: Options | undefined, names: (keyof Options)[]): Promise<string> {
   const own = ownOf(options)
   const { html, warnings, number } = await draw(kind, source, own)
   const isBlock = isOn(own.block)
   if (kind === 'formula') warnings.push(...[faultOfLook(own.look, isBlock)].filter(Boolean))
   warn(kind, warnings)
   const settings = names.map((name) => {
-    if (name === 'block' || name === 'brief') return isOn(own[name]) ? ` ${name}=""` : ''
-    const words = name === 'number' ? isBlock && numberOf(own.number) : name === 'look' ? isBlock && lookOf(own.look)
+    if (switches.includes(name)) return isOn(own[name]) ? ` ${name}=""` : ''
+    if (name === 'open') return own.open == null ? '' : ` open="${isOn(own.open) ? '' : 'false'}"`
+    const words = name === 'number' ? isBlock && numberOf(own.number) : name === 'look' ? (kind === 'molecule' ? moleculeLookOf(own.look) : isBlock && lookOf(own.look))
       : clean(own[name], name === 'name' ? longestName : longestWords)
     return words ? ` ${name}="${escape(words)}"` : ''
   })
@@ -59,23 +61,31 @@ async function element(kind: Kind, source: string, options: Settings | undefined
 
 /** Maths in LaTeX, as HTML. Put it in the page as it is. With `number: '2.2'`, a link to `#equation-2.2` finds it. Use each number once on a page. */
 export const formula = (source: string, options?: { block?: boolean; describe?: string; number?: string; look?: Look }): Promise<string> => element('formula', source, options, ['block', 'describe', 'number', 'look'])
-/** A molecule in SMILES, as HTML. Put it in the page as it is. */
-export const molecule = (source: string, options: { name: string; describe?: string; brief?: boolean }): Promise<string> => element('molecule', source, options, ['name', 'describe', 'brief'])
+/** A molecule in SMILES, as HTML. Put it in the page as it is. Each setting is the attribute of `<ubc-molecule>` with its name. A screen reader always says `describe`, so do not write the answer of a question in it. */
+export const molecule = (source: string, options: { name: string; describe?: string; brief?: boolean; look?: MoleculeLook } & Omit<MoleculeOptions, 'look'>): Promise<string> =>
+  element('molecule', source, options, ['name', 'describe', 'brief', 'look', 'mark', 'hydrogens', 'stereo', 'colors', 'caption', 'open'])
 /** A diagram in Mermaid, as HTML. Put it in the page as it is. */
 export const diagram = (source: string, options: { name: string; describe?: string; brief?: boolean }): Promise<string> => element('diagram', source, options, ['name', 'describe', 'brief'])
 
 /** The most tags that `drawIn` adds to one text. */
 const mostPartsInText = 20_000
 /** A source that is wrong gives few tags, but it can take as long as a good one. So it counts as this many. Short maths is quick. */
+/** A molecule takes up to three times as long for each tag as other drawings, so its tags count more. The slowest ones together take about 5 seconds. */
+const molecularWeight = 2.5
 const partsOfFailure = (kind: Kind, source: string) => (kind === 'formula' ? Math.max(10, source.length / 10) : 1000)
 
 /** The attributes that `drawIn` keeps: those that any element of ours can have, and then those of its kind. Every other one goes, with a warning. */
 const common = ['name', 'describe', 'id', 'class', 'lang', 'dir', 'title', 'slot', 'hidden', 'inert', 'translate', 'aria-hidden', 'aria-describedby']
 const kept: Record<Kind, readonly string[]> = {
   formula: [...common, 'block', 'number', 'look', 'data-formulas'],
-  molecule: [...common, 'brief'],
+  molecule: [...common, 'brief', 'look', 'mark', 'hydrogens', 'stereo', 'colors', 'caption', 'open', 'data-molecules'],
   diagram: [...common, 'brief'],
 }
+/** The settings that only a molecule has, from its attributes. `open` that is not there is not the same as `open="false"`. */
+const settingsOfMolecule = (settings: Map<string, string>, read: (name: string) => string, has: (name: string) => boolean): MoleculeOptions => ({
+  look: read('look') as MoleculeLook, mark: read('mark'), caption: read('caption'),
+  hydrogens: has('hydrogens'), stereo: has('stereo'), colors: has('colors'), ...(settings.has('open') && { open: has('open') }),
+})
 /** A value goes back as it was written, so a browser reads the same words. Only what could end it gets a code. */
 const quoted = (value: string) => value.replace(/["<>]/g, escape)
 
@@ -121,12 +131,15 @@ export async function drawIn(html: string): Promise<string> {
     const read = (name: string) => decode(settings.get(name) ?? '')
     const has = (name: string) => settings.has(name) && isOn(read(name))
     const isBlock = has('block')
-    const { html: drawing, ok, warnings, number } = await draw(kind, source, { name: read('name'), describe: read('describe'), brief: has('brief'), block: isBlock, number: read('number') })
+    const { html: drawing, ok, warnings, number } = await draw(kind, source, {
+      name: read('name'), describe: read('describe'), brief: has('brief'), block: isBlock, number: read('number'), ...(kind === 'molecule' && settingsOfMolecule(settings, read, has)),
+    })
     // An element that was in a page can have an id of ours from there.
     const isOurs = kind === 'formula' && !!id && id === read('data-ubc-id')
     settings.delete('data-ubc-id')
     if (isOurs) settings.delete('id')
     else if (id) ids.add(id)
+    if (kind === 'molecule' && moleculeLookOf(read('look'))) settings.set('look', moleculeLookOf(read('look')))
     if (kind === 'formula') {
       const written = settings.has('look') ? read('look') : undefined
       const look = lookOf(written)
@@ -139,7 +152,7 @@ export async function drawIn(html: string): Promise<string> {
     const gone = [...settings.keys()].filter((name) => !kept[kind].includes(name))
     if (gone.length) warnings.push(`loses ${gone.slice(0, 5).join(', ')} in drawIn, which keeps only the attributes that it knows. Put it on an element around this one.`)
     warn(kind, warnings, count)
-    parts += ok ? partsOf(drawing) : partsOfFailure(kind, source)
+    parts += ok ? partsOf(drawing) * (kind === 'molecule' ? molecularWeight : 1) : partsOfFailure(kind, source)
     const attributes = [...settings].filter(([name]) => kept[kind].includes(name)).map(([name, value]) => ` ${name}${value && `="${quoted(value)}"`}`)
     done.push(text.slice(at, tag.start), `<ubc-${kind}${attributes.join('')}`, '', '>', drawing, `</ubc-${kind}>`)
     at = close!.end

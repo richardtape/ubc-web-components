@@ -1,0 +1,60 @@
+/* shared */
+.mol { --mark: var(--ubc-color-warn); --mark-in: light-dark(#ffe9b8, #5a4310); display: block; margin: 0 }
+.mol .draw { display: block; color: inherit }
+.pic { display: block; width: min(100%, var(--w)); height: auto; font-family: Arial, Helvetica, sans-serif; stroke-linecap: round; stroke-linejoin: round }
+.pic .l, .pic .cip { fill: currentColor }
+.pic .e-O { fill: var(--ubc-color-bad) } .pic .e-N { fill: var(--ubc-color-action) }
+.m-edge { stroke: var(--mark) } .m-in { stroke: var(--mark-in) }
+.mol .f { font-weight: 400; color: var(--ubc-color-muted) } .mol sub { line-height: 0 }
+.mol p { margin: 0 }
+.mol figcaption { font-weight: 700 }
+.mol summary { min-height: 2.75rem; align-content: center; cursor: pointer }
+.mol .made { color: var(--ubc-color-muted); font-size: var(--ubc-text-s) }
+.mol ol { margin: .5rem 0; padding-left: 1.75em }
+.wrong pre { white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(--ubc-color-line); padding: .75rem }
+ubc-choice fieldset > .mol { margin-block: 0 1.25rem }
+
+/* figure: thin, at one scale, bare on the page */
+figure.figure { margin-block: 1.75rem }
+figure.figure .draw { margin-bottom: .75rem }
+.figure .m-in { stroke: var(--ubc-color-page) } .figure .m-edge { stroke: var(--ubc-color-control) }
+
+/* board: bold, centred, on a quiet ground, the name above */
+figure.board { margin-block: 1.75rem; background: var(--ubc-color-surface); padding: 1.5rem; display: grid; border-radius: var(--ubc-radius) }
+figure.board .say { display: contents }
+figure.board figcaption { order: -1; font-size: var(--ubc-text-l); font-weight: 800; text-align: center }
+figure.board .draw { padding-block: 1rem } .board .pic { margin-inline: auto }
+figure.board .say > p { text-align: center }
+figure.board details { margin-top: .75rem; border-top: 1px solid var(--ubc-color-line) }
+
+/* beside: the words stand next to the drawing */
+figure.beside { margin-block: 1.75rem; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 1.25rem 2rem; align-items: start; border-block: 2px solid var(--ubc-color-text); padding-block: 1.25rem }
+figure.beside .pic { margin-inline: auto }
+figure.beside figcaption { font-size: var(--ubc-text-l); line-height: 1.2 }
+figure.beside .f { display: block; font-size: var(--ubc-text-m); margin-top: .25rem }
+figure.beside .say > p { margin-top: .5rem }
+figure.beside ol { font-size: var(--ubc-text-s); line-height: 1.45 }
+@media (width < 40rem) { figure.beside { grid-template-columns: minmax(0, 1fr) } }
+
+/* four in a choice */
+.pics .n { font-weight: 800 }
+.pics .pic { font-size: 1rem }
+.pics.figure fieldset { display: grid; grid-template-columns: 1fr 1fr; gap: .625rem }
+.pics.figure label { margin: 0 !important; display: grid !important; align-content: center; min-height: 9rem }
+.pics.figure .n, .pics.board .n { position: absolute; top: .75rem; right: 1rem }
+.pics.board { max-inline-size: none; --ubc-choice-background: transparent; --ubc-choice-chosen-background: transparent; --ubc-choice-chosen-text: var(--ubc-color-text); --ubc-choice-chosen-edge-width: 5px }
+.pics.board fieldset { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem }
+.pics.board label { margin: 0 !important; padding: 3rem 1rem 1rem !important; display: grid !important; align-items: center; min-height: 12rem }
+.pics.board label > input { inset-block: .85rem auto !important; margin: 0 !important }
+.pics.board .pic { font-size: .85rem }
+.pics legend { grid-column: 1 / -1 }
+@media (width < 40rem) { .pics.board fieldset { grid-template-columns: 1fr 1fr } .pics.board .pic, .pics.figure .pic { font-size: .8rem } }
+.pics.beside { --ubc-choice-background: transparent; --ubc-choice-edge-width: 0 0 1px 0; --ubc-choice-chosen-edge-width: 0 0 1px 0; --ubc-choice-radius: 0; --ubc-choice-gap: 0px }
+.pics.beside label { display: grid !important; grid-template-columns: 2rem 1fr; align-items: center; min-height: 6.5rem }
+
+/* projector */
+.on-stage { height: 62vh; display: flex; align-items: center; justify-content: center; gap: 6vw }
+.on-stage .draw { height: 100%; aspect-ratio: auto; flex: none } .on-stage .pic { height: 100%; width: auto; max-width: 60vw }
+.on-stage.figure { justify-content: flex-start }
+.on-stage.board { flex-direction: row-reverse; background: var(--ubc-color-surface) } .on-stage.board .draw { padding-block: 3vh }
+.on-stage .nm { font-weight: 800; font-size: 5vh } .on-stage .say p { font-size: max(24px, 5vh) } .on-stage.beside .say { max-width: 14em; border-left: 3px solid; padding-left: 3vw }

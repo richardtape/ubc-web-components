@@ -147,6 +147,7 @@ test.describe('on a server', () => {
     expect(said).toEqual([expect.stringContaining('look="middle"')])
   })
 
+  // 10,000 and not 8,000 since 2026-12-24: the settings of maths, molecules and diagrams are all in it. Each kind keeps its share.
   test('content.js is at most 10,000 bytes, and has nothing of safe.ts', () => {
     const script = readFileSync(new URL('./dist/content/content.js', import.meta.url))
     expect(gzipSync(script, { level: 9 }).length).toBeLessThan(10_000)

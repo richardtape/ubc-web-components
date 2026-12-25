@@ -74,7 +74,7 @@ const leadOf = (tagName: string) => /<p class="lead">(.*?\.)(?=\s|<)/.exec(read(
 
 let count = 0
 /** The kinds of the second package, content/. Each has its drawn examples in content/examples/<kind>/, and what a developer writes in source/ there. */
-const ofContent = ['formula']
+const ofContent = ['formula', 'molecule']
 /** The file that the path of an example is. For the second package, the code of a page is its source, and not the drawing. */
 function fileOf(path: string): string {
   const [kind = '', name = ''] = path.split('/')
@@ -194,6 +194,7 @@ ${link('times.html', 'Times to book')}
 ${link('themes.html', 'Your own colours')}
 ${link('accessibility.html', 'Accessibility')}
 ${link('formula.html', 'Maths and chemical equations')}
+${link('molecule.html', 'Molecules')}
 </ul>
 </div>
 <div slot="nav">

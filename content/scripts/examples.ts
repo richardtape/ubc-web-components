@@ -6,7 +6,7 @@ import { basename, dirname, join } from 'node:path'
 import type { drawIn as DrawIn } from '../src/index.ts'
 
 export const folder: string = join(import.meta.dirname, '../examples')
-const inBrowser = ['formula/arrives.html', 'formula/tutor.html']
+const inBrowser = ['formula/arrives.html', 'formula/tutor.html', 'molecule/arrives.html']
 
 /** Every page that this script makes, by its kind and name: `formula/quiz.html`. A test compares them with the files on the disk, and can give another folder. */
 export async function make(drawIn: typeof DrawIn, from: string = folder): Promise<Map<string, string>> {

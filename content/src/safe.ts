@@ -195,7 +195,7 @@ const reachOf = (values: Map<string, string>) => [...values].filter(([each]) => 
   .flatMap(([, value]) => value.match(/(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?/gi) ?? []).reduce((sum, each) => sum + Number(each), 0)
 
 /** What is wrong with the values of a shape: what is slow to draw, or makes a page very tall. */
-function faultOfShape(name: string, values: Map<string, string>): string | undefined {
+function faultOfShape(name: string, values: Map<string, string>, kind?: Kind): string | undefined {
   const of = (each: string) => values.get(each) ?? ''
   for (const [each, value] of values) {
     if (/^(?:fill|stroke|id|class)$/.test(each)) continue
@@ -205,9 +205,13 @@ function faultOfShape(name: string, values: Map<string, string>): string | undef
   const [, , wide = 1, tall = 1] = values.has('viewBox') ? of('viewBox').trim().split(/[ ,]+/).map(Number) : []
   if (values.has('viewBox') && !(of('viewBox').trim().split(/[ ,]+/).length === 4 && wide > 0 && tall > 0)) return 'a wrong viewBox'
   if (name !== 'svg') return
-  for (const each of ['width', 'height']) if (!/^(?:\d+(?:\.\d+)?(?:px)?|100%|)$/.test(of(each)) || parseFloat(of(each)) > 20_000) return `the ${each} of svg`
+  // In a molecule, 1em is the length of a bond, so the styles decide the size. The longest that fits in 150 atoms is under 160em.
+  const isInBonds = (value: string) => kind === 'molecule' && /^\d+(?:\.\d+)?em$/.test(value) && parseFloat(value) <= 200
+  for (const each of ['width', 'height']) if (!isInBonds(of(each)) && (!/^(?:\d+(?:\.\d+)?(?:px)?|100%|)$/.test(of(each)) || parseFloat(of(each)) > 20_000)) return `the ${each} of svg`
   // A browser takes the height from the width and the viewBox.
-  if (values.has('viewBox') && ((of('width').includes('%') ? 1000 : parseFloat(of('width')) || 1000) * tall) / wide > 20_000) return 'a drawing that is too tall'
+  // A bond is at most about 100 px long, on a projector.
+  const across = of('width').includes('%') ? 1000 : (parseFloat(of('width')) || 1000) * (of('width').endsWith('em') ? 100 : 1)
+  if (values.has('viewBox') && (across * tall) / wide > 20_000) return 'a drawing that is too tall'
   return
 }
 
@@ -279,6 +283,8 @@ export function inspect(text: string, kind?: Kind, isPiece = false): { faults: s
       if (values.has(each)) faults.add(`the attribute ${each} twice`)
       values.set(each, value)
       const isOurs = !drawing && name !== 'br' && (each === 'lang' ? /^[\w-]*$/.test(value) : each === 'dir' ? /^(?:ltr|auto)$/.test(value)
+        // `draw` can open the list in words. A renderer cannot.
+        : each === 'open' ? !isPiece && name === 'details' && value === ''
         // `draw` gives a drawing its name. Nothing else has a role or a name for a screen reader.
         : !isPiece && name === 'div' && values.get('class') === 'ubc-drawing' && (each === 'aria-label' || (each === 'role' && value === 'img')))
       if (each === 'aria-label') checkWords(value, true)
@@ -300,7 +306,7 @@ export function inspect(text: string, kind?: Kind, isPiece = false): { faults: s
     if (/^(?:mfrac|mroot)$/.test(name)) own.fractions++
     if (/^(?:mphantom|annotation|title|desc|defs|marker)$/.test(name)) own.isHidden = true
     if (drawing?.tags === svg) {
-      const fault = faultOfShape(name, values)
+      const fault = faultOfShape(name, values, kind)
       if (fault) faults.add(fault)
       if (name === 'marker') {
         if (inside.name !== 'defs' || open.at(-2)!.name !== 'svg') faults.add('a marker in a wrong place')

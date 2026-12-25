@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { clean, cleanSource, escape, limits, notAllowed, problem } from '../src/safe.ts'
+import { clean, cleanSource, escape, inspect, limits, notAllowed, problem } from '../src/safe.ts'
 
 // These need no page, so they run once.
 test.beforeEach(({ browserName }) => { test.skip(browserName !== 'chromium', 'no page') })
@@ -69,6 +69,22 @@ test.describe('notAllowed', () => {
     'a zero byte': '<p>a\0b</p>',
   }
   for (const [what, html] of Object.entries(bad)) test(`finds ${what}`, () => { expect(notAllowed(html)).not.toEqual([]) })
+
+  test('a molecule, and only a molecule, has a size in em, up to 200', () => {
+    const svg = (width: string, height: string, box = '0 0 100 100') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" width="${width}" height="${height}"><path d="M0 0L1 1"/></svg>`
+    for (const [width, height] of [['8.17em', '6.2em'], ['200em', '200em'], ['0.5em', '1em'], ['40px', '40']] as const) expect(notAllowed(svg(width, height), 'molecule'), width).toEqual([])
+    for (const [width, height] of [['200.1em', '1em'], ['1em', '201em'], ['9999em', '1em'], ['-1em', '1em'], ['1rem', '1em'], ['1e2em', '1em'], ['1em em', '1em'], ['.5em', '1em'], ['1ex', '1em'], ['calc(1em)', '1em']] as const)
+      expect(notAllowed(svg(width, height), 'molecule'), `${width} ${height}`).not.toEqual([])
+    for (const kind of ['diagram', 'formula', undefined] as const) expect(notAllowed(svg('8.17em', '6.2em'), kind), kind).not.toEqual([])
+    // The browser takes the height from the width and the viewBox, so a thin box is a very tall drawing.
+    expect(notAllowed(svg('200em', '1em', '0 0 1 100'), 'molecule')).toContain('a drawing that is too tall')
+  })
+  test('the list in words can be open, and only with an empty value that we write', () => {
+    const list = '<summary>a</summary><p>b</p></details>'
+    expect(notAllowed(`<details class="ubc-words" open="">${list}`)).toEqual([])
+    expect(inspect(`<details open="">${list}`, 'molecule', true).faults).toEqual(['the attribute open=""'])
+    for (const bad of [`<details open="open">${list}`, `<details open>${list}`, '<p open="">a</p>', '<svg open=""><path d="M0 0"/></svg>', `<details><summary open="">a</summary></details>`]) expect(notAllowed(bad), bad).not.toEqual([])
+  })
 
   test('says what it found', () => {
     expect(notAllowed('<p style="a">a</p><script>x</script>').join(' ')).toMatch(/style.*script/s)
