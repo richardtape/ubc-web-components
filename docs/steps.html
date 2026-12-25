@@ -1,0 +1,1026 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Steps, UBC Web Components</title>
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<ubc-app layout="side" name="UBC Web Components">
+<div slot="nav">
+<h2>Guides</h2>
+<ul>
+<li><a href="index.html">Start</a></li>
+<li><a href="app.html">A whole app</a></li>
+<li><a href="join.html">Join code</a></li>
+<li><a href="steps.html">Steps</a></li>
+<li><a href="look.html">The look</a></li>
+<li><a href="times.html">Times to book</a></li>
+<li><a href="themes.html">Your own colours</a></li>
+<li><a href="accessibility.html">Accessibility</a></li>
+<li><a href="formula.html">Maths and chemical equations</a></li>
+</ul>
+</div>
+<div slot="nav">
+<h2>Elements</h2>
+<ul>
+<li><a href="ubc-app.html">ubc-app</a></li>
+<li><a href="ubc-stage.html">ubc-stage</a></li>
+<li><a href="ubc-chart.html">ubc-chart</a></li>
+<li><a href="ubc-cards.html">ubc-cards</a></li>
+<li><a href="ubc-table.html">ubc-table</a></li>
+<li><a href="ubc-message.html">ubc-message</a></li>
+<li><a href="ubc-choice.html">ubc-choice</a></li>
+<li><a href="ubc-writing.html">ubc-writing</a></li>
+</ul>
+</div>
+<article>
+<h1>Steps</h1>
+<p class="lead">Steps shows where a person is in a task of three or more pages, such as an application or a hand-in.</p>
+<p>It is not an element. Your server writes an ordinary list with the class <code>steps</code>. It needs <code>theme.css</code>, and no script.</p>
+
+<h2 id="when">When to use it</h2>
+<p>Use it for pages that a person fills in, one after another. Use it also to follow something already sent, with dates.</p>
+<p>Do not use it in these cases:</p>
+<ul>
+<li>The task is one page. Write the page, with its headings.</li>
+<li>The links are the sections of a site. Put them in <a href="ubc-app.html">ubc-app</a>.</li>
+<li>It is decoration, and no person can act on it or wait for it.</li>
+<li>The page is for a projector. No layout is made for <a href="ubc-stage.html">ubc-stage</a>.</li>
+<li>The list tells a person how to do something. Write an ordinary <code>ol</code>: the class <code>steps</code> breaks sentences apart.</li>
+</ul>
+
+<h2 id="layout">Choose a layout</h2>
+<p>Write <code>data-ubc-layout</code> on the list. Without it, the layout is <code>line</code>.</p>
+<ubc-table><table aria-labelledby="layout">
+<thead><tr><th scope="col">Layout</th><th scope="col">Best for</th><th scope="col">What it costs</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>line</code>, across the top</th><td>Three to five steps with short names. Try this one first.</td><td>With little room, four or more steps show figures only.</td></tr>
+<tr><th scope="row"><code>side</code>, a column beside the page</th><td>More steps or long names, for people who move between steps.</td><td>It takes a part of the width from the page. It needs a wrapper.</td></tr>
+<tr><th scope="row"><code>sentence</code>, one line that opens</th><td>A page where the form matters most, and people go in order.</td><td>The list is closed. Your app writes the sentence.</td></tr>
+<tr><th scope="row"><code>place</code>, the steps are the page</th><td>Three to five steps, when people want to see what they wrote.</td><td>Its own HTML, and a short line for each finished step.</td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="line">line</h3>
+<p>The steps go across the top of the page. Each has its name, and its note below.</p>
+<section class="example">
+<h3>Three steps across the top</h3>
+<div class="live laptop"><iframe src="examples/steps/line.html" title="Example: Three steps across the top" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/steps/line.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>line.html</span> <button type="button" class="quiet" data-copy="code-1" aria-label="Copy line.html" hidden>Copy</button></figcaption>
+<pre><code id="code-1">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Step 2 of 3: Your files, EOSC 340 field report&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;EOSC 340 field report&quot; person=&quot;Ada Lee&quot; sign-out=&quot;#signed-out&quot;&gt;
+    &lt;div class=&quot;steps-page&quot;&gt;
+      &lt;nav aria-label=&quot;Steps&quot;&gt;
+        &lt;ol class=&quot;steps&quot;&gt;
+          &lt;li&gt;&lt;a href=&quot;line.html&quot;&gt;Your report&lt;/a&gt; &lt;small&gt;Done&lt;/small&gt;&lt;/li&gt;
+          &lt;li aria-current=&quot;step&quot;&gt;Your files&lt;/li&gt;
+          &lt;li&gt;Check and hand in&lt;/li&gt;
+        &lt;/ol&gt;
+      &lt;/nav&gt;
+      &lt;div&gt;
+        &lt;h1&gt;Step 2 of 3: Your files&lt;/h1&gt;
+        &lt;form method=&quot;post&quot; action=&quot;check.html&quot; enctype=&quot;multipart/form-data&quot;&gt;
+          &lt;label&gt;Your report, as a PDF &lt;input type=&quot;file&quot; name=&quot;report&quot; accept=&quot;.pdf&quot; required&gt;&lt;/label&gt;
+          &lt;label&gt;Your measurements, as a CSV file &lt;input type=&quot;file&quot; name=&quot;measurements&quot; accept=&quot;.csv&quot; required&gt;&lt;/label&gt;
+          &lt;button name=&quot;go&quot; value=&quot;next&quot;&gt;Next&lt;/button&gt;
+          &lt;button class=&quot;quiet&quot; name=&quot;go&quot; value=&quot;back&quot; formnovalidate&gt;Back&lt;/button&gt;
+        &lt;/form&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>Six steps in a small space</h3>
+<div class="live phone"><iframe src="examples/steps/six.html" title="Example: Six steps in a small space" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/steps/six.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>six.html</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy six.html" hidden>Copy</button></figcaption>
+<pre><code id="code-2">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Step 4 of 6: Health and safety, Bamfield field school&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Bamfield field school&quot; person=&quot;Ada Lee&quot; sign-out=&quot;#signed-out&quot;&gt;
+    &lt;div class=&quot;steps-page&quot;&gt;
+      &lt;nav aria-label=&quot;Steps&quot;&gt;
+        &lt;ol class=&quot;steps&quot;&gt;
+          &lt;li&gt;&lt;a href=&quot;side.html&quot;&gt;About you&lt;/a&gt; &lt;small&gt;Done&lt;/small&gt;&lt;/li&gt;
+          &lt;li&gt;&lt;a href=&quot;problems.html&quot;&gt;Your courses&lt;/a&gt; &lt;strong&gt;2 problems&lt;/strong&gt;&lt;/li&gt;
+          &lt;li&gt;&lt;a href=&quot;side.html&quot;&gt;Why you want to come&lt;/a&gt; &lt;small&gt;Done&lt;/small&gt;&lt;/li&gt;
+          &lt;li aria-current=&quot;step&quot;&gt;Health and safety&lt;/li&gt;
+          &lt;li&gt;Money&lt;/li&gt;
+          &lt;li&gt;Check and send&lt;/li&gt;
+        &lt;/ol&gt;
+      &lt;/nav&gt;
+      &lt;div&gt;
+        &lt;h1&gt;Step 4 of 6: Health and safety&lt;/h1&gt;
+        &lt;form method=&quot;post&quot; action=&quot;check.html&quot;&gt;
+          &lt;label&gt;Someone to call in an emergency &lt;input name=&quot;contact&quot; value=&quot;Grace Lee&quot; required&gt;&lt;/label&gt;
+          &lt;label&gt;Their phone number &lt;input name=&quot;phone&quot; type=&quot;tel&quot; value=&quot;604 555 0142&quot; required&gt;&lt;/label&gt;
+          &lt;ubc-choice name=&quot;walk&quot; kind=&quot;one&quot; required&gt;
+            &lt;fieldset&gt;
+              &lt;legend&gt;Can you walk 5 km on rough ground?&lt;/legend&gt;
+              &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;walk&quot; value=&quot;yes&quot;&gt; Yes&lt;/label&gt;
+              &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;walk&quot; value=&quot;help&quot;&gt; Yes, with some help&lt;/label&gt;
+              &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;walk&quot; value=&quot;no&quot;&gt; No, I need another way&lt;/label&gt;
+            &lt;/fieldset&gt;
+          &lt;/ubc-choice&gt;
+          &lt;button name=&quot;go&quot; value=&quot;next&quot;&gt;Next&lt;/button&gt;
+          &lt;button class=&quot;quiet&quot; name=&quot;go&quot; value=&quot;back&quot; formnovalidate&gt;Back&lt;/button&gt;
+        &lt;/form&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h3 id="side">side</h3>
+<p>The steps make a column beside the page. All the names and notes stay in sight.</p>
+<section class="example">
+<h3>A column beside the page</h3>
+<div class="live laptop"><iframe src="examples/steps/side.html" title="Example: A column beside the page" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/steps/side.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>side.html</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy side.html" hidden>Copy</button></figcaption>
+<pre><code id="code-3">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Step 4 of 6: Health and safety, Bamfield field school&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Bamfield field school&quot; person=&quot;Ada Lee&quot; sign-out=&quot;#signed-out&quot;&gt;
+    &lt;div class=&quot;steps-page&quot;&gt;
+      &lt;nav aria-label=&quot;Steps&quot;&gt;
+        &lt;ol class=&quot;steps&quot; data-ubc-layout=&quot;side&quot;&gt;
+          &lt;li&gt;&lt;a href=&quot;side.html&quot;&gt;About you&lt;/a&gt; &lt;small&gt;Done&lt;/small&gt;&lt;/li&gt;
+          &lt;li&gt;&lt;a href=&quot;problems.html&quot;&gt;Your courses&lt;/a&gt; &lt;strong&gt;2 problems&lt;/strong&gt;&lt;/li&gt;
+          &lt;li&gt;&lt;a href=&quot;side.html&quot;&gt;Why you want to come&lt;/a&gt; &lt;small&gt;Done&lt;/small&gt;&lt;/li&gt;
+          &lt;li aria-current=&quot;step&quot;&gt;Health and safety&lt;/li&gt;
+          &lt;li&gt;Money&lt;/li&gt;
+          &lt;li&gt;Check and send&lt;/li&gt;
+        &lt;/ol&gt;
+      &lt;/nav&gt;
+      &lt;div&gt;
+        &lt;h1&gt;Step 4 of 6: Health and safety&lt;/h1&gt;
+        &lt;form method=&quot;post&quot; action=&quot;check.html&quot;&gt;
+          &lt;label&gt;Someone to call in an emergency &lt;input name=&quot;contact&quot; value=&quot;Grace Lee&quot; required&gt;&lt;/label&gt;
+          &lt;label&gt;Their phone number &lt;input name=&quot;phone&quot; type=&quot;tel&quot; value=&quot;604 555 0142&quot; required&gt;&lt;/label&gt;
+          &lt;ubc-choice name=&quot;walk&quot; kind=&quot;one&quot; required&gt;
+            &lt;fieldset&gt;
+              &lt;legend&gt;Can you walk 5 km on rough ground?&lt;/legend&gt;
+              &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;walk&quot; value=&quot;yes&quot;&gt; Yes&lt;/label&gt;
+              &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;walk&quot; value=&quot;help&quot;&gt; Yes, with some help&lt;/label&gt;
+              &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;walk&quot; value=&quot;no&quot;&gt; No, I need another way&lt;/label&gt;
+            &lt;/fieldset&gt;
+          &lt;/ubc-choice&gt;
+          &lt;button name=&quot;go&quot; value=&quot;next&quot;&gt;Next&lt;/button&gt;
+          &lt;button class=&quot;quiet&quot; name=&quot;go&quot; value=&quot;back&quot; formnovalidate&gt;Back&lt;/button&gt;
+        &lt;/form&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<p>An app with <code>layout="side"</code> on <code>ubc-app</code> can show its own links in a column. Then <code>side</code> becomes <code>line</code>. There are never two columns of links.</p>
+
+<h3 id="sentence">sentence</h3>
+<p>The page shows one line, such as “Next: Money. See all 6 steps.” A press opens the list.</p>
+<section class="example">
+<h3>One line that opens the list</h3>
+<div class="live laptop"><iframe src="examples/steps/sentence.html" title="Example: One line that opens the list" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/steps/sentence.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>sentence.html</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy sentence.html" hidden>Copy</button></figcaption>
+<pre><code id="code-4">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Step 4 of 6: Health and safety, Bamfield field school&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Bamfield field school&quot; person=&quot;Ada Lee&quot; sign-out=&quot;#signed-out&quot;&gt;
+    &lt;h1&gt;Step 4 of 6: Health and safety&lt;/h1&gt;
+    &lt;details class=&quot;steps-fold&quot;&gt;
+      &lt;summary&gt;Next: &lt;b&gt;Money&lt;/b&gt;. &lt;strong&gt;2 problems in step 2.&lt;/strong&gt; &lt;u&gt;See all 6 steps&lt;/u&gt;&lt;/summary&gt;
+      &lt;nav aria-label=&quot;Steps&quot;&gt;
+        &lt;ol class=&quot;steps&quot; data-ubc-layout=&quot;sentence&quot;&gt;
+          &lt;li&gt;&lt;a href=&quot;side.html&quot;&gt;About you&lt;/a&gt; &lt;small&gt;Done&lt;/small&gt;&lt;/li&gt;
+          &lt;li&gt;&lt;a href=&quot;problems.html&quot;&gt;Your courses&lt;/a&gt; &lt;strong&gt;2 problems&lt;/strong&gt;&lt;/li&gt;
+          &lt;li&gt;&lt;a href=&quot;side.html&quot;&gt;Why you want to come&lt;/a&gt; &lt;small&gt;Done&lt;/small&gt;&lt;/li&gt;
+          &lt;li aria-current=&quot;step&quot;&gt;Health and safety&lt;/li&gt;
+          &lt;li&gt;Money&lt;/li&gt;
+          &lt;li&gt;Check and send&lt;/li&gt;
+        &lt;/ol&gt;
+      &lt;/nav&gt;
+    &lt;/details&gt;
+    &lt;form method=&quot;post&quot; action=&quot;check.html&quot;&gt;
+      &lt;label&gt;Someone to call in an emergency &lt;input name=&quot;contact&quot; value=&quot;Grace Lee&quot; required&gt;&lt;/label&gt;
+      &lt;label&gt;Their phone number &lt;input name=&quot;phone&quot; type=&quot;tel&quot; value=&quot;604 555 0142&quot; required&gt;&lt;/label&gt;
+      &lt;ubc-choice name=&quot;walk&quot; kind=&quot;one&quot; required&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;Can you walk 5 km on rough ground?&lt;/legend&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;walk&quot; value=&quot;yes&quot;&gt; Yes&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;walk&quot; value=&quot;help&quot;&gt; Yes, with some help&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;walk&quot; value=&quot;no&quot;&gt; No, I need another way&lt;/label&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-choice&gt;
+      &lt;button name=&quot;go&quot; value=&quot;next&quot;&gt;Next&lt;/button&gt;
+      &lt;button class=&quot;quiet&quot; name=&quot;go&quot; value=&quot;back&quot; formnovalidate&gt;Back&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h3 id="place">place</h3>
+<p>The page is the list. A finished step shows what was written, and the current step opens with its form.</p>
+<section class="example">
+<h3>The form is inside the current step</h3>
+<div class="live laptop"><iframe src="examples/steps/place.html" title="Example: The form is inside the current step" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/steps/place.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>place.html</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy place.html" hidden>Copy</button></figcaption>
+<pre><code id="code-5">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Step 2 of 3: Your files, EOSC 340 field report&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;EOSC 340 field report&quot; person=&quot;Ada Lee&quot; sign-out=&quot;#signed-out&quot;&gt;
+    &lt;h1&gt;Hand in your field report&lt;/h1&gt;
+    &lt;ol class=&quot;steps&quot; data-ubc-layout=&quot;place&quot; role=&quot;list&quot;&gt;
+      &lt;li&gt;
+        &lt;h2&gt;Your report&lt;/h2&gt;
+        &lt;p&gt;How fast is the Nooksack glacier melting? With Sam Okafor.&lt;/p&gt;
+        &lt;a href=&quot;line.html&quot; aria-label=&quot;Change your report&quot;&gt;Change&lt;/a&gt;
+      &lt;/li&gt;
+      &lt;li aria-current=&quot;step&quot;&gt;
+        &lt;h2&gt;Step 2 of 3: Your files&lt;/h2&gt;
+        &lt;div&gt;
+          &lt;form method=&quot;post&quot; action=&quot;check.html&quot; enctype=&quot;multipart/form-data&quot;&gt;
+            &lt;label&gt;Your report, as a PDF &lt;input type=&quot;file&quot; name=&quot;report&quot; accept=&quot;.pdf&quot; required&gt;&lt;/label&gt;
+            &lt;label&gt;Your measurements, as a CSV file &lt;input type=&quot;file&quot; name=&quot;measurements&quot; accept=&quot;.csv&quot; required&gt;&lt;/label&gt;
+            &lt;button name=&quot;go&quot; value=&quot;next&quot;&gt;Next&lt;/button&gt;
+            &lt;button class=&quot;quiet&quot; name=&quot;go&quot; value=&quot;back&quot; formnovalidate&gt;Back&lt;/button&gt;
+          &lt;/form&gt;
+        &lt;/div&gt;
+      &lt;/li&gt;
+      &lt;li&gt;
+        &lt;h2&gt;Check and hand in&lt;/h2&gt;
+      &lt;/li&gt;
+    &lt;/ol&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2 id="small">In a small space</h2>
+<p>Small is the room that the steps have, not the window. So steps in a narrow part of a wide page change too.</p>
+<ubc-table><table aria-labelledby="small">
+<thead><tr><th scope="col">Layout</th><th scope="col">What happens</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>line</code></th><td>Three steps stay across, with names. Four or five show figures only under 30rem, six under 49rem, and seven or more under 58rem. The heading has the name.</td></tr>
+<tr><th scope="row"><code>side</code></th><td>The column needs a page of 46rem. Under that, up to four steps make a short list above the page. Five or more become <code>line</code>.</td></tr>
+<tr><th scope="row"><code>sentence</code></th><td>It stays the same.</td></tr>
+<tr><th scope="row"><code>place</code></th><td>One column under 46rem: the name, then what was written, with <em>Change</em> beside it.</td></tr>
+</tbody>
+</table></ubc-table>
+<ul>
+<li>No problem is hidden. “2 problems” stays below its figure. The page of a step with problems says them in its message.</li>
+<li>A date is never without its name. If a step without a link has a note, all the names show, as a list.</li>
+<li>When only figures show, a screen reader still hears each name and note.</li>
+<li>With <code>data-ubc-figures="none"</code>, the names show, because nothing else would.</li>
+</ul>
+<section class="example">
+<h3>Seven steps with long names</h3>
+<div class="live phone"><iframe src="examples/steps/long.html" title="Example: Seven steps with long names" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/steps/long.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>long.html</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy long.html" hidden>Copy</button></figcaption>
+<pre><code id="code-6">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Step 3 of 7: Permissions and research ethics, Community project&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Community project&quot; person=&quot;Ada Lee&quot; sign-out=&quot;#signed-out&quot;&gt;
+    &lt;div class=&quot;steps-page&quot;&gt;
+      &lt;nav aria-label=&quot;Steps&quot;&gt;
+        &lt;ol class=&quot;steps&quot;&gt;
+          &lt;li&gt;&lt;a href=&quot;long.html&quot;&gt;The people and organizations you work with&lt;/a&gt; &lt;small&gt;Done&lt;/small&gt;&lt;/li&gt;
+          &lt;li&gt;&lt;a href=&quot;long.html&quot;&gt;What the community asked for&lt;/a&gt; &lt;small&gt;Done&lt;/small&gt;&lt;/li&gt;
+          &lt;li aria-current=&quot;step&quot;&gt;Permissions and research ethics&lt;/li&gt;
+          &lt;li&gt;Equipment and transportation&lt;/li&gt;
+          &lt;li&gt;Accessibility and accommodation needs&lt;/li&gt;
+          &lt;li&gt;Budget and other sources of money&lt;/li&gt;
+          &lt;li&gt;Check your proposal and send it&lt;/li&gt;
+        &lt;/ol&gt;
+      &lt;/nav&gt;
+      &lt;div&gt;
+        &lt;h1&gt;Step 3 of 7: Permissions and research ethics&lt;/h1&gt;
+        &lt;form method=&quot;post&quot; action=&quot;check.html&quot;&gt;
+          &lt;label&gt;Your ethics application number &lt;input name=&quot;ethics&quot; required&gt;&lt;/label&gt;
+          &lt;label&gt;Who gave you permission to work there? &lt;textarea name=&quot;permission&quot; required&gt;&lt;/textarea&gt;&lt;/label&gt;
+          &lt;button name=&quot;go&quot; value=&quot;next&quot;&gt;Next&lt;/button&gt;
+          &lt;button class=&quot;quiet&quot; name=&quot;go&quot; value=&quot;back&quot; formnovalidate&gt;Back&lt;/button&gt;
+        &lt;/form&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>side, with six steps</h3>
+<div class="live phone"><iframe src="examples/steps/side.html" title="Example: side, with six steps" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/steps/side.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>side.html</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy side.html" hidden>Copy</button></figcaption>
+<pre><code id="code-7">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Step 4 of 6: Health and safety, Bamfield field school&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Bamfield field school&quot; person=&quot;Ada Lee&quot; sign-out=&quot;#signed-out&quot;&gt;
+    &lt;div class=&quot;steps-page&quot;&gt;
+      &lt;nav aria-label=&quot;Steps&quot;&gt;
+        &lt;ol class=&quot;steps&quot; data-ubc-layout=&quot;side&quot;&gt;
+          &lt;li&gt;&lt;a href=&quot;side.html&quot;&gt;About you&lt;/a&gt; &lt;small&gt;Done&lt;/small&gt;&lt;/li&gt;
+          &lt;li&gt;&lt;a href=&quot;problems.html&quot;&gt;Your courses&lt;/a&gt; &lt;strong&gt;2 problems&lt;/strong&gt;&lt;/li&gt;
+          &lt;li&gt;&lt;a href=&quot;side.html&quot;&gt;Why you want to come&lt;/a&gt; &lt;small&gt;Done&lt;/small&gt;&lt;/li&gt;
+          &lt;li aria-current=&quot;step&quot;&gt;Health and safety&lt;/li&gt;
+          &lt;li&gt;Money&lt;/li&gt;
+          &lt;li&gt;Check and send&lt;/li&gt;
+        &lt;/ol&gt;
+      &lt;/nav&gt;
+      &lt;div&gt;
+        &lt;h1&gt;Step 4 of 6: Health and safety&lt;/h1&gt;
+        &lt;form method=&quot;post&quot; action=&quot;check.html&quot;&gt;
+          &lt;label&gt;Someone to call in an emergency &lt;input name=&quot;contact&quot; value=&quot;Grace Lee&quot; required&gt;&lt;/label&gt;
+          &lt;label&gt;Their phone number &lt;input name=&quot;phone&quot; type=&quot;tel&quot; value=&quot;604 555 0142&quot; required&gt;&lt;/label&gt;
+          &lt;ubc-choice name=&quot;walk&quot; kind=&quot;one&quot; required&gt;
+            &lt;fieldset&gt;
+              &lt;legend&gt;Can you walk 5 km on rough ground?&lt;/legend&gt;
+              &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;walk&quot; value=&quot;yes&quot;&gt; Yes&lt;/label&gt;
+              &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;walk&quot; value=&quot;help&quot;&gt; Yes, with some help&lt;/label&gt;
+              &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;walk&quot; value=&quot;no&quot;&gt; No, I need another way&lt;/label&gt;
+            &lt;/fieldset&gt;
+          &lt;/ubc-choice&gt;
+          &lt;button name=&quot;go&quot; value=&quot;next&quot;&gt;Next&lt;/button&gt;
+          &lt;button class=&quot;quiet&quot; name=&quot;go&quot; value=&quot;back&quot; formnovalidate&gt;Back&lt;/button&gt;
+        &lt;/form&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>sentence, on a phone</h3>
+<div class="live phone"><iframe src="examples/steps/sentence.html" title="Example: sentence, on a phone" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/steps/sentence.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>sentence.html</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy sentence.html" hidden>Copy</button></figcaption>
+<pre><code id="code-8">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Step 4 of 6: Health and safety, Bamfield field school&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Bamfield field school&quot; person=&quot;Ada Lee&quot; sign-out=&quot;#signed-out&quot;&gt;
+    &lt;h1&gt;Step 4 of 6: Health and safety&lt;/h1&gt;
+    &lt;details class=&quot;steps-fold&quot;&gt;
+      &lt;summary&gt;Next: &lt;b&gt;Money&lt;/b&gt;. &lt;strong&gt;2 problems in step 2.&lt;/strong&gt; &lt;u&gt;See all 6 steps&lt;/u&gt;&lt;/summary&gt;
+      &lt;nav aria-label=&quot;Steps&quot;&gt;
+        &lt;ol class=&quot;steps&quot; data-ubc-layout=&quot;sentence&quot;&gt;
+          &lt;li&gt;&lt;a href=&quot;side.html&quot;&gt;About you&lt;/a&gt; &lt;small&gt;Done&lt;/small&gt;&lt;/li&gt;
+          &lt;li&gt;&lt;a href=&quot;problems.html&quot;&gt;Your courses&lt;/a&gt; &lt;strong&gt;2 problems&lt;/strong&gt;&lt;/li&gt;
+          &lt;li&gt;&lt;a href=&quot;side.html&quot;&gt;Why you want to come&lt;/a&gt; &lt;small&gt;Done&lt;/small&gt;&lt;/li&gt;
+          &lt;li aria-current=&quot;step&quot;&gt;Health and safety&lt;/li&gt;
+          &lt;li&gt;Money&lt;/li&gt;
+          &lt;li&gt;Check and send&lt;/li&gt;
+        &lt;/ol&gt;
+      &lt;/nav&gt;
+    &lt;/details&gt;
+    &lt;form method=&quot;post&quot; action=&quot;check.html&quot;&gt;
+      &lt;label&gt;Someone to call in an emergency &lt;input name=&quot;contact&quot; value=&quot;Grace Lee&quot; required&gt;&lt;/label&gt;
+      &lt;label&gt;Their phone number &lt;input name=&quot;phone&quot; type=&quot;tel&quot; value=&quot;604 555 0142&quot; required&gt;&lt;/label&gt;
+      &lt;ubc-choice name=&quot;walk&quot; kind=&quot;one&quot; required&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;Can you walk 5 km on rough ground?&lt;/legend&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;walk&quot; value=&quot;yes&quot;&gt; Yes&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;walk&quot; value=&quot;help&quot;&gt; Yes, with some help&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;walk&quot; value=&quot;no&quot;&gt; No, I need another way&lt;/label&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-choice&gt;
+      &lt;button name=&quot;go&quot; value=&quot;next&quot;&gt;Next&lt;/button&gt;
+      &lt;button class=&quot;quiet&quot; name=&quot;go&quot; value=&quot;back&quot; formnovalidate&gt;Back&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>place, in one column</h3>
+<div class="live phone"><iframe src="examples/steps/place.html" title="Example: place, in one column" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/steps/place.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>place.html</span> <button type="button" class="quiet" data-copy="code-9" aria-label="Copy place.html" hidden>Copy</button></figcaption>
+<pre><code id="code-9">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Step 2 of 3: Your files, EOSC 340 field report&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;EOSC 340 field report&quot; person=&quot;Ada Lee&quot; sign-out=&quot;#signed-out&quot;&gt;
+    &lt;h1&gt;Hand in your field report&lt;/h1&gt;
+    &lt;ol class=&quot;steps&quot; data-ubc-layout=&quot;place&quot; role=&quot;list&quot;&gt;
+      &lt;li&gt;
+        &lt;h2&gt;Your report&lt;/h2&gt;
+        &lt;p&gt;How fast is the Nooksack glacier melting? With Sam Okafor.&lt;/p&gt;
+        &lt;a href=&quot;line.html&quot; aria-label=&quot;Change your report&quot;&gt;Change&lt;/a&gt;
+      &lt;/li&gt;
+      &lt;li aria-current=&quot;step&quot;&gt;
+        &lt;h2&gt;Step 2 of 3: Your files&lt;/h2&gt;
+        &lt;div&gt;
+          &lt;form method=&quot;post&quot; action=&quot;check.html&quot; enctype=&quot;multipart/form-data&quot;&gt;
+            &lt;label&gt;Your report, as a PDF &lt;input type=&quot;file&quot; name=&quot;report&quot; accept=&quot;.pdf&quot; required&gt;&lt;/label&gt;
+            &lt;label&gt;Your measurements, as a CSV file &lt;input type=&quot;file&quot; name=&quot;measurements&quot; accept=&quot;.csv&quot; required&gt;&lt;/label&gt;
+            &lt;button name=&quot;go&quot; value=&quot;next&quot;&gt;Next&lt;/button&gt;
+            &lt;button class=&quot;quiet&quot; name=&quot;go&quot; value=&quot;back&quot; formnovalidate&gt;Back&lt;/button&gt;
+          &lt;/form&gt;
+        &lt;/div&gt;
+      &lt;/li&gt;
+      &lt;li&gt;
+        &lt;h2&gt;Check and hand in&lt;/h2&gt;
+      &lt;/li&gt;
+    &lt;/ol&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2 id="html">Write the HTML</h2>
+<p><code>line</code> and <code>side</code> use the same HTML. This is the title, the list and the heading of one page.</p>
+<pre><code>&lt;title&gt;Step 4 of 6: Health and safety, Bamfield field school&lt;/title&gt;
+
+&lt;div class=&quot;steps-page&quot;&gt;
+&lt;nav aria-label=&quot;Steps&quot;&gt;
+&lt;ol class=&quot;steps&quot; data-ubc-layout=&quot;side&quot;&gt;
+&lt;li&gt;&lt;a href=&quot;side.html&quot;&gt;About you&lt;/a&gt; &lt;small&gt;Done&lt;/small&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;problems.html&quot;&gt;Your courses&lt;/a&gt; &lt;strong&gt;2 problems&lt;/strong&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;side.html&quot;&gt;Why you want to come&lt;/a&gt; &lt;small&gt;Done&lt;/small&gt;&lt;/li&gt;
+&lt;li aria-current=&quot;step&quot;&gt;Health and safety&lt;/li&gt;
+&lt;li&gt;Money&lt;/li&gt;
+&lt;li&gt;Check and send&lt;/li&gt;
+&lt;/ol&gt;
+&lt;/nav&gt;
+&lt;div&gt;
+&lt;h1&gt;Step 4 of 6: Health and safety&lt;/h1&gt;</code></pre>
+<p>After the heading comes the form. Then close the two <code>div</code> elements.</p>
+<ul>
+<li>Write the list as <code>&lt;ol class="steps"&gt;</code>, directly in a <code>&lt;nav aria-label="Steps"&gt;</code>.</li>
+<li>Put the <code>nav</code> and then the page in <code>&lt;div class="steps-page"&gt;</code>.</li>
+<li>Write that wrapper always, also for <code>line</code>. Then <code>line</code> and <code>side</code> change with one word.</li>
+<li>A step that a person can open is a link. A step that they cannot open has no link.</li>
+<li>Write <code>aria-current="step"</code> on the step of this page, with no link.</li>
+<li>Write any note in <code>&lt;small&gt;</code>, such as “Done”, “Optional” or a date.</li>
+<li>Write “Done” on each finished step. The dark line only says that a step has a link, or is before this one.</li>
+<li>Write a note that needs care in <code>&lt;strong&gt;</code>, such as “2 problems”.</li>
+<li>Say each state in words. Colour is never the only sign.</li>
+<li>Say “Step 2 of 3” and the name of the step in the heading and in the <code>&lt;title&gt;</code>.</li>
+</ul>
+
+<h3 id="html-sentence">The HTML of sentence</h3>
+<p>Put the same <code>nav</code> in a <code>&lt;details class="steps-fold"&gt;</code>, below the heading. It needs no wrapper.</p>
+<pre><code>&lt;h1&gt;Step 4 of 6: Health and safety&lt;/h1&gt;
+&lt;details class=&quot;steps-fold&quot;&gt;
+&lt;summary&gt;Next: &lt;b&gt;Money&lt;/b&gt;. &lt;strong&gt;2 problems in step 2.&lt;/strong&gt; &lt;u&gt;See all 6 steps&lt;/u&gt;&lt;/summary&gt;
+&lt;nav aria-label=&quot;Steps&quot;&gt;
+&lt;ol class=&quot;steps&quot; data-ubc-layout=&quot;sentence&quot;&gt;
+&lt;li&gt;&lt;a href=&quot;side.html&quot;&gt;About you&lt;/a&gt; &lt;small&gt;Done&lt;/small&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;problems.html&quot;&gt;Your courses&lt;/a&gt; &lt;strong&gt;2 problems&lt;/strong&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;side.html&quot;&gt;Why you want to come&lt;/a&gt; &lt;small&gt;Done&lt;/small&gt;&lt;/li&gt;
+&lt;li aria-current=&quot;step&quot;&gt;Health and safety&lt;/li&gt;
+&lt;li&gt;Money&lt;/li&gt;
+&lt;li&gt;Check and send&lt;/li&gt;
+&lt;/ol&gt;
+&lt;/nav&gt;
+&lt;/details&gt;</code></pre>
+<p>Your app writes the <code>&lt;summary&gt;</code>: the next step, and “See all 6 steps” in <code>&lt;u&gt;</code>.</p>
+<p>When another step has a problem, name it in the summary, in <code>&lt;strong&gt;</code>. The list is closed, so nothing else shows it.</p>
+
+<h3 id="html-place">The HTML of place</h3>
+<p>There is no <code>nav</code> and no wrapper. Each <code>li</code> has an <code>h2</code>, and the form is inside the current step.</p>
+<pre><code>&lt;ol class=&quot;steps&quot; data-ubc-layout=&quot;place&quot; role=&quot;list&quot;&gt;
+&lt;li&gt;
+&lt;h2&gt;Your report&lt;/h2&gt;
+&lt;p&gt;How fast is the Nooksack glacier melting? With Sam Okafor.&lt;/p&gt;
+&lt;a href=&quot;line.html&quot; aria-label=&quot;Change your report&quot;&gt;Change&lt;/a&gt;
+&lt;/li&gt;
+&lt;li aria-current=&quot;step&quot;&gt;
+&lt;h2&gt;Step 2 of 3: Your files&lt;/h2&gt;
+&lt;div&gt;
+&lt;form method=&quot;post&quot; action=&quot;check.html&quot; enctype=&quot;multipart/form-data&quot;&gt;
+&lt;label&gt;Your report, as a PDF &lt;input type=&quot;file&quot; name=&quot;report&quot; accept=&quot;.pdf&quot; required&gt;&lt;/label&gt;
+&lt;label&gt;Your measurements, as a CSV file &lt;input type=&quot;file&quot; name=&quot;measurements&quot; accept=&quot;.csv&quot; required&gt;&lt;/label&gt;
+&lt;button name=&quot;go&quot; value=&quot;next&quot;&gt;Next&lt;/button&gt;
+&lt;button class=&quot;quiet&quot; name=&quot;go&quot; value=&quot;back&quot; formnovalidate&gt;Back&lt;/button&gt;
+&lt;/form&gt;
+&lt;/div&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;h2&gt;Check and hand in&lt;/h2&gt;
+&lt;/li&gt;
+&lt;/ol&gt;</code></pre>
+<ul>
+<li>Write <code>role="list"</code> on the list. Without it, Safari does not tell a screen reader that it is a list.</li>
+<li>The <code>h1</code> names the whole task.</li>
+<li>A finished step has its <code>h2</code>, a short line about what was written, and a link “Change”.</li>
+<li>Give each “Change” link an <code>aria-label</code> that says what it changes.</li>
+<li>Write a problem as <code>&lt;p&gt;&lt;strong&gt;2 problems&lt;/strong&gt;&lt;/p&gt;</code>, in the place of the short line.</li>
+<li>The current step has <code>aria-current="step"</code>, and an <code>h2</code> such as “Step 2 of 3: Your files”.</li>
+<li>Put the form of the current step in a <code>div</code>. A step to come has its <code>h2</code> only.</li>
+</ul>
+
+<h2 id="settings">Settings</h2>
+<p>Write these on the list. They are attributes in your HTML.</p>
+<ubc-table><table aria-labelledby="settings">
+<thead><tr><th scope="col">Write</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>data-ubc-layout="line"</code></th><td>The other values are <code>side</code>, <code>sentence</code> and <code>place</code>. Without the attribute, you get <code>line</code>.</td></tr>
+<tr><th scope="row"><code>data-ubc-names="all"</code></th><td>All the names always show, also where only figures would show.</td></tr>
+<tr><th scope="row"><code>data-ubc-figures="none"</code></th><td>No figures. In a small space, the names then show.</td></tr>
+</tbody>
+</table></ubc-table>
+
+<h2 id="problems">Problems</h2>
+<p>When an answer is wrong, send the same step again, and keep what the person wrote.</p>
+<ul>
+<li>Write the number of problems in <code>&lt;strong&gt;</code> in that step.</li>
+<li>Write it first in the <code>&lt;title&gt;</code> too, such as “2 problems, Step 2 of 6: Your courses”.</li>
+<li>Above the form, write a <a href="ubc-message.html">ubc-message</a> with <code>kind="failed"</code>, and a link to each wrong field.</li>
+<li>Mark each wrong field with <code>aria-invalid="true"</code>. Tie its words to it with <code>aria-describedby</code>.</li>
+</ul>
+<section class="example">
+<h3>A step with 2 problems</h3>
+<div class="live laptop"><iframe src="examples/steps/problems.html" title="Example: A step with 2 problems" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/steps/problems.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>problems.html</span> <button type="button" class="quiet" data-copy="code-10" aria-label="Copy problems.html" hidden>Copy</button></figcaption>
+<pre><code id="code-10">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;2 problems, Step 2 of 6: Your courses, Bamfield field school&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Bamfield field school&quot; person=&quot;Ada Lee&quot; sign-out=&quot;#signed-out&quot;&gt;
+    &lt;div class=&quot;steps-page&quot;&gt;
+      &lt;nav aria-label=&quot;Steps&quot;&gt;
+        &lt;ol class=&quot;steps&quot;&gt;
+          &lt;li&gt;&lt;a href=&quot;side.html&quot;&gt;About you&lt;/a&gt; &lt;small&gt;Done&lt;/small&gt;&lt;/li&gt;
+          &lt;li aria-current=&quot;step&quot;&gt;Your courses &lt;strong&gt;2 problems&lt;/strong&gt;&lt;/li&gt;
+          &lt;li&gt;&lt;a href=&quot;side.html&quot;&gt;Why you want to come&lt;/a&gt; &lt;small&gt;Done&lt;/small&gt;&lt;/li&gt;
+          &lt;li&gt;&lt;a href=&quot;six.html&quot;&gt;Health and safety&lt;/a&gt;&lt;/li&gt;
+          &lt;li&gt;Money&lt;/li&gt;
+          &lt;li&gt;Check and send&lt;/li&gt;
+        &lt;/ol&gt;
+      &lt;/nav&gt;
+      &lt;div&gt;
+        &lt;h1&gt;Step 2 of 6: Your courses&lt;/h1&gt;
+        &lt;ubc-message kind=&quot;failed&quot;&gt;
+          &lt;p&gt;2 answers need a change: &lt;a href=&quot;#biology&quot;&gt;your biology course&lt;/a&gt; and &lt;a href=&quot;#grade&quot;&gt;your grade in it&lt;/a&gt;.&lt;/p&gt;
+        &lt;/ubc-message&gt;
+        &lt;form method=&quot;post&quot; action=&quot;six.html&quot;&gt;
+          &lt;label for=&quot;biology&quot;&gt;Your biology course&lt;/label&gt;
+          &lt;input id=&quot;biology&quot; name=&quot;biology&quot; required aria-invalid=&quot;true&quot; aria-describedby=&quot;biology-problem&quot;&gt;
+          &lt;p id=&quot;biology-problem&quot;&gt;&lt;strong&gt;Write the number of a course, such as BIOL 230.&lt;/strong&gt;&lt;/p&gt;
+          &lt;label for=&quot;grade&quot;&gt;Your grade in it, in percent&lt;/label&gt;
+          &lt;input id=&quot;grade&quot; name=&quot;grade&quot; value=&quot;A lot&quot; required aria-invalid=&quot;true&quot; aria-describedby=&quot;grade-problem&quot;&gt;
+          &lt;p id=&quot;grade-problem&quot;&gt;&lt;strong&gt;Write a number from 0 to 100.&lt;/strong&gt;&lt;/p&gt;
+          &lt;label&gt;Other courses that help &lt;input name=&quot;others&quot; value=&quot;EOSC 210&quot;&gt;&lt;/label&gt;
+          &lt;button name=&quot;go&quot; value=&quot;next&quot;&gt;Next&lt;/button&gt;
+          &lt;button class=&quot;quiet&quot; name=&quot;go&quot; value=&quot;back&quot; formnovalidate&gt;Back&lt;/button&gt;
+        &lt;/form&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2 id="answers">The list of answers</h2>
+<p>A list with the class <code>answers</code> shows what a person wrote, with a way to change each answer. It works alone, on any page.</p>
+<pre><code>&lt;dl class=&quot;answers&quot;&gt;
+&lt;div&gt;
+&lt;dt&gt;Title&lt;/dt&gt;
+&lt;dd&gt;How fast is the Nooksack glacier melting?&lt;/dd&gt;
+&lt;dd&gt;&lt;a href=&quot;line.html&quot; aria-label=&quot;Change title&quot;&gt;Change&lt;/a&gt;&lt;/dd&gt;
+&lt;/div&gt;
+&lt;div&gt;
+&lt;dt&gt;Who you worked with&lt;/dt&gt;
+&lt;dd&gt;Sam Okafor&lt;/dd&gt;
+&lt;dd&gt;&lt;a href=&quot;line.html&quot; aria-label=&quot;Change who you worked with&quot;&gt;Change&lt;/a&gt;&lt;/dd&gt;
+&lt;/div&gt;
+&lt;/dl&gt;</code></pre>
+<ul>
+<li>Write one <code>div</code> for each answer, with a <code>dt</code>, a <code>dd</code>, and a <code>dd</code> for the link.</li>
+<li>Give each link an <code>aria-label</code> that starts with “Change”, such as “Change title”. Without it, the link looks like an answer.</li>
+<li>Change can also be a <code>button</code>, or a <code>form</code> with one button. Write it alone in the last <code>dd</code>.</li>
+<li>One question can have more than one answer. Write a <code>dd</code> for each, before the one with Change.</li>
+<li>Write a problem with an answer in <code>&lt;strong&gt;</code>.</li>
+<li>Write <code>&lt;br&gt;</code> for each line break that a person wrote. Escape their words first, and then add it.</li>
+<li>Without Change, the list is only for reading.</li>
+</ul>
+<section class="example">
+<h3>Check every answer, then hand in</h3>
+<div class="live laptop"><iframe src="examples/steps/check.html" title="Example: Check every answer, then hand in" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/steps/check.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>check.html</span> <button type="button" class="quiet" data-copy="code-11" aria-label="Copy check.html" hidden>Copy</button></figcaption>
+<pre><code id="code-11">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Step 3 of 3: Check and hand in, EOSC 340 field report&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;EOSC 340 field report&quot; person=&quot;Ada Lee&quot; sign-out=&quot;#signed-out&quot;&gt;
+    &lt;div class=&quot;steps-page&quot;&gt;
+      &lt;nav aria-label=&quot;Steps&quot;&gt;
+        &lt;ol class=&quot;steps&quot;&gt;
+          &lt;li&gt;&lt;a href=&quot;line.html&quot;&gt;Your report&lt;/a&gt; &lt;small&gt;Done&lt;/small&gt;&lt;/li&gt;
+          &lt;li&gt;&lt;a href=&quot;line.html&quot;&gt;Your files&lt;/a&gt; &lt;small&gt;Done&lt;/small&gt;&lt;/li&gt;
+          &lt;li aria-current=&quot;step&quot;&gt;Check and hand in&lt;/li&gt;
+        &lt;/ol&gt;
+      &lt;/nav&gt;
+      &lt;div&gt;
+        &lt;h1&gt;Step 3 of 3: Check and hand in&lt;/h1&gt;
+        &lt;h2&gt;Your report&lt;/h2&gt;
+        &lt;dl class=&quot;answers&quot;&gt;
+          &lt;div&gt;
+            &lt;dt&gt;Title&lt;/dt&gt;
+            &lt;dd&gt;How fast is the Nooksack glacier melting?&lt;/dd&gt;
+            &lt;dd&gt;&lt;a href=&quot;line.html&quot; aria-label=&quot;Change title&quot;&gt;Change&lt;/a&gt;&lt;/dd&gt;
+          &lt;/div&gt;
+          &lt;div&gt;
+            &lt;dt&gt;Who you worked with&lt;/dt&gt;
+            &lt;dd&gt;Sam Okafor&lt;/dd&gt;
+            &lt;dd&gt;&lt;a href=&quot;line.html&quot; aria-label=&quot;Change who you worked with&quot;&gt;Change&lt;/a&gt;&lt;/dd&gt;
+          &lt;/div&gt;
+        &lt;/dl&gt;
+        &lt;h2&gt;Your files&lt;/h2&gt;
+        &lt;dl class=&quot;answers&quot;&gt;
+          &lt;div&gt;
+            &lt;dt&gt;Report&lt;/dt&gt;
+            &lt;dd&gt;report.pdf, 2.4 MB&lt;/dd&gt;
+            &lt;dd&gt;&lt;a href=&quot;line.html&quot; aria-label=&quot;Change report&quot;&gt;Change&lt;/a&gt;&lt;/dd&gt;
+          &lt;/div&gt;
+          &lt;div&gt;
+            &lt;dt&gt;Measurements&lt;/dt&gt;
+            &lt;dd&gt;measurements.csv, 88 KB&lt;/dd&gt;
+            &lt;dd&gt;&lt;a href=&quot;line.html&quot; aria-label=&quot;Change measurements&quot;&gt;Change&lt;/a&gt;&lt;/dd&gt;
+          &lt;/div&gt;
+        &lt;/dl&gt;
+        &lt;form method=&quot;post&quot; action=&quot;sent.html&quot;&gt;
+          &lt;p&gt;After you hand it in, you can change it until Friday at 17:00.&lt;/p&gt;
+          &lt;button name=&quot;go&quot; value=&quot;next&quot;&gt;Hand in&lt;/button&gt;
+          &lt;button class=&quot;quiet&quot; name=&quot;go&quot; value=&quot;back&quot; formnovalidate&gt;Back&lt;/button&gt;
+        &lt;/form&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>One page, checked before it is sent</h3>
+<div class="live phone"><iframe src="examples/steps/booking.html" title="Example: One page, checked before it is sent" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/steps/booking.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>booking.html</span> <button type="button" class="quiet" data-copy="code-12" aria-label="Copy booking.html" hidden>Copy</button></figcaption>
+<pre><code id="code-12">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Check your booking, office hours for EOSC 340&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;EOSC 340 office hours&quot; person=&quot;Ada Lee&quot; sign-out=&quot;#signed-out&quot;&gt;
+    &lt;h1&gt;Check your booking&lt;/h1&gt;
+    &lt;p&gt;You meet with Dr. Maya Chen for 20 minutes. The time is not yours until you book it.&lt;/p&gt;
+    &lt;dl class=&quot;answers&quot;&gt;
+      &lt;div&gt;
+        &lt;dt&gt;Day and time&lt;/dt&gt;
+        &lt;dd&gt;Thursday, January 14, from 14:30 to 14:50&lt;/dd&gt;
+        &lt;dd&gt;&lt;a href=&quot;booking.html&quot; aria-label=&quot;Change day and time&quot;&gt;Change&lt;/a&gt;&lt;/dd&gt;
+      &lt;/div&gt;
+      &lt;div&gt;
+        &lt;dt&gt;Place&lt;/dt&gt;
+        &lt;dd&gt;Earth Sciences Building, room 4021&lt;/dd&gt;
+        &lt;dd&gt;&lt;a href=&quot;booking.html&quot; aria-label=&quot;Change place&quot;&gt;Change&lt;/a&gt;&lt;/dd&gt;
+      &lt;/div&gt;
+      &lt;div&gt;
+        &lt;dt&gt;What you want to talk about&lt;/dt&gt;
+        &lt;dd&gt;How to show the error in my glacier measurements.&lt;br&gt;
+          Whether EOSC 372 is a good course to take next.&lt;/dd&gt;
+        &lt;dd&gt;&lt;a href=&quot;booking.html&quot; aria-label=&quot;Change what you want to talk about&quot;&gt;Change&lt;/a&gt;&lt;/dd&gt;
+      &lt;/div&gt;
+      &lt;div&gt;
+        &lt;dt&gt;Phone number&lt;/dt&gt;
+        &lt;dd&gt;No answer&lt;/dd&gt;
+        &lt;dd&gt;&lt;a href=&quot;booking.html&quot; aria-label=&quot;Change phone number&quot;&gt;Change&lt;/a&gt;&lt;/dd&gt;
+      &lt;/div&gt;
+    &lt;/dl&gt;
+    &lt;form method=&quot;post&quot; action=&quot;sent.html&quot;&gt;
+      &lt;p&gt;You can cancel until the day before the meeting.&lt;/p&gt;
+      &lt;button&gt;Book this time&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2 id="sent">Something already sent</h2>
+<p>Steps can show how far an application or a hand-in has come. Put a date or a few words in <code>&lt;small&gt;</code>.</p>
+<p>These steps have no links, because there is nothing to open. In a small space, all the names and dates show.</p>
+<section class="example">
+<h3>Where an application is now</h3>
+<div class="live laptop"><iframe src="examples/steps/sent.html" title="Example: Where an application is now" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/steps/sent.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>sent.html</span> <button type="button" class="quiet" data-copy="code-13" aria-label="Copy sent.html" hidden>Copy</button></figcaption>
+<pre><code id="code-13">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Your application is being read, Bamfield field school&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Bamfield field school&quot; person=&quot;Ada Lee&quot; sign-out=&quot;#signed-out&quot;&gt;
+    &lt;div class=&quot;steps-page&quot;&gt;
+      &lt;nav aria-label=&quot;Steps&quot;&gt;
+        &lt;ol class=&quot;steps&quot; data-ubc-layout=&quot;side&quot;&gt;
+          &lt;li&gt;Sent &lt;small&gt;January 14&lt;/small&gt;&lt;/li&gt;
+          &lt;li aria-current=&quot;step&quot;&gt;Being read &lt;small&gt;Two people read it&lt;/small&gt;&lt;/li&gt;
+          &lt;li&gt;Interview &lt;small&gt;January 28 to 30&lt;/small&gt;&lt;/li&gt;
+          &lt;li&gt;Decision &lt;small&gt;By February 5&lt;/small&gt;&lt;/li&gt;
+        &lt;/ol&gt;
+      &lt;/nav&gt;
+      &lt;div&gt;
+        &lt;h1&gt;Your application is being read&lt;/h1&gt;
+        &lt;p&gt;We received your application on January 14 at 10:32. If we want to talk with you, we write to you by January 26.&lt;/p&gt;
+        &lt;h2&gt;What you sent&lt;/h2&gt;
+        &lt;dl class=&quot;answers&quot;&gt;
+          &lt;div&gt;
+            &lt;dt&gt;Name&lt;/dt&gt;
+            &lt;dd&gt;Ada Lee&lt;/dd&gt;
+          &lt;/div&gt;
+          &lt;div&gt;
+            &lt;dt&gt;Courses&lt;/dt&gt;
+            &lt;dd&gt;BIOL 230 and EOSC 210&lt;/dd&gt;
+          &lt;/div&gt;
+          &lt;div&gt;
+            &lt;dt&gt;Emergency contact&lt;/dt&gt;
+            &lt;dd&gt;Grace Lee, 604 555 0142&lt;/dd&gt;
+          &lt;/div&gt;
+        &lt;/dl&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>The same, in a small space</h3>
+<div class="live phone"><iframe src="examples/steps/sent.html" title="Example: The same, in a small space" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/steps/sent.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>sent.html</span> <button type="button" class="quiet" data-copy="code-14" aria-label="Copy sent.html" hidden>Copy</button></figcaption>
+<pre><code id="code-14">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Your application is being read, Bamfield field school&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Bamfield field school&quot; person=&quot;Ada Lee&quot; sign-out=&quot;#signed-out&quot;&gt;
+    &lt;div class=&quot;steps-page&quot;&gt;
+      &lt;nav aria-label=&quot;Steps&quot;&gt;
+        &lt;ol class=&quot;steps&quot; data-ubc-layout=&quot;side&quot;&gt;
+          &lt;li&gt;Sent &lt;small&gt;January 14&lt;/small&gt;&lt;/li&gt;
+          &lt;li aria-current=&quot;step&quot;&gt;Being read &lt;small&gt;Two people read it&lt;/small&gt;&lt;/li&gt;
+          &lt;li&gt;Interview &lt;small&gt;January 28 to 30&lt;/small&gt;&lt;/li&gt;
+          &lt;li&gt;Decision &lt;small&gt;By February 5&lt;/small&gt;&lt;/li&gt;
+        &lt;/ol&gt;
+      &lt;/nav&gt;
+      &lt;div&gt;
+        &lt;h1&gt;Your application is being read&lt;/h1&gt;
+        &lt;p&gt;We received your application on January 14 at 10:32. If we want to talk with you, we write to you by January 26.&lt;/p&gt;
+        &lt;h2&gt;What you sent&lt;/h2&gt;
+        &lt;dl class=&quot;answers&quot;&gt;
+          &lt;div&gt;
+            &lt;dt&gt;Name&lt;/dt&gt;
+            &lt;dd&gt;Ada Lee&lt;/dd&gt;
+          &lt;/div&gt;
+          &lt;div&gt;
+            &lt;dt&gt;Courses&lt;/dt&gt;
+            &lt;dd&gt;BIOL 230 and EOSC 210&lt;/dd&gt;
+          &lt;/div&gt;
+          &lt;div&gt;
+            &lt;dt&gt;Emergency contact&lt;/dt&gt;
+            &lt;dd&gt;Grace Lee, 604 555 0142&lt;/dd&gt;
+          &lt;/div&gt;
+        &lt;/dl&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2 id="app">What your app does</h2>
+<p>The list only shows the steps. Your app does everything else:</p>
+<ul>
+<li>It saves what a person writes, at each step.</li>
+<li>It decides the order of the steps.</li>
+<li>It decides who may open which step, and so which steps are links.</li>
+<li>It writes each date and note in words.</li>
+</ul>
+<p>Make “Back” a submit button with <code>formnovalidate</code>, after “Next”. The browser then sends the form, also when a field is empty.</p>
+<pre><code>&lt;button name=&quot;go&quot; value=&quot;next&quot;&gt;Next&lt;/button&gt;
+&lt;button class=&quot;quiet&quot; name=&quot;go&quot; value=&quot;back&quot; formnovalidate&gt;Back&lt;/button&gt;</code></pre>
+<p>Your server saves what it gets before it shows the step before. Then going back loses nothing.</p>
+<p>A browser cannot put a file back into its field. Keep the file on the server, say its name, and do not require it again.</p>
+<ul>
+<li>Show every answer at the last step, before it is sent.</li>
+<li>Check everything again on the server when it arrives. A person can change what a page sends.</li>
+<li>Use at most seven steps. When you have more, join some.</li>
+<li>For <code>place</code>, use three to five steps.</li>
+</ul>
+
+<h2 id="look">Change the look</h2>
+<p>Set a named value in your own stylesheet. <a href="look.html">The look</a> tells how.</p>
+<ubc-table><table aria-labelledby="look">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-steps-line</code></th><td>The line of each other step.</td><td><code>var(--ubc-color-line)</code></td></tr>
+<tr><th scope="row"><code>--ubc-steps-done-line</code></th><td>The line of a step with a link, and of each step before the current one. The layouts &quot;sentence&quot; and &quot;place&quot; do not use it.</td><td><code>var(--ubc-color-text)</code></td></tr>
+<tr><th scope="row"><code>--ubc-steps-current-line</code></th><td>The line of the current step.</td><td><code>var(--ubc-color-text)</code></td></tr>
+<tr><th scope="row"><code>--ubc-steps-line-width</code></th><td>The thickness of the line of a step. The layouts &quot;sentence&quot; and &quot;place&quot; use half of it. Write the unit.</td><td><code>2px</code></td></tr>
+<tr><th scope="row"><code>--ubc-steps-current-line-width</code></th><td>The thickness of the line of the current step. Keep it thicker than the others, because colour alone is not a sign. Write the unit.</td><td><code>6px</code></td></tr>
+<tr><th scope="row"><code>--ubc-steps-side-width</code></th><td>The width of the column of steps in the layout &quot;side&quot;.</td><td><code>15rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-steps-side-gap</code></th><td>The space between that column and the page.</td><td><code>var(--ubc-space-6)</code></td></tr>
+</tbody>
+</table></ubc-table>
+
+<ubc-table><table aria-labelledby="look">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-answers-line</code></th><td>The line between two answers of a list with the class &quot;answers&quot;, and above and below the list.</td><td><code>var(--ubc-color-line)</code></td></tr>
+<tr><th scope="row"><code>--ubc-answers-question-width</code></th><td>The width of the questions, when the list has room for them beside the answers.</td><td><code>12rem</code></td></tr>
+</tbody>
+</table></ubc-table>
+</article>
+</ubc-app>
+</body>
+</html>
