@@ -202,6 +202,8 @@ test.describe('layouts', () => {
       await adjust(page, ':root { font-size: 200% } * { letter-spacing: 0.12em !important; word-spacing: 0.16em !important; line-height: 1.5 !important }')
       await settle(page)
       expect(await sideways(page)).toBe(0)
+      // The bar is an ordinary part of the page then, at its end.
+      await page.getByRole('button', { name: 'Send' }).scrollIntoViewIfNeeded()
       await expect(page.getByRole('button', { name: 'Send' })).toBeInViewport()
     })
 

@@ -196,6 +196,7 @@ export class UbcTurn extends UbcElement {
     const frame = make('div', 'frame')
     frame.append(this.#words, this.#ours)
     this.#all.append(this.#number, this.#who, frame)
+    this.#ours.hidden = true // until the first drawing says what is in it, or a new message is too high for a moment
     this.shadowRoot.append(this.#all)
   }
 

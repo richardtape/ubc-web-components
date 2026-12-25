@@ -223,7 +223,7 @@ export class UbcChat extends UbcElement {
   /** This message goes to the top of the window after the next drawing. */
   #goTo: Turn | undefined
   /** A part near the top of the window, and its place in the page. */
-  #anchor: { part: Element; at: number } | undefined
+  #anchor: { part: Element; top: number; scrolled: number } | undefined
   #sizes = new ResizeObserver(() => {
     this.#fitBar()
     this.#hold()
@@ -807,20 +807,23 @@ export class UbcChat extends UbcElement {
     }
     this.#anchor = undefined
     let part: Element | undefined
-    for (const turn of turns.slice(from, from + 2)) for (const each of [turn, ...turn.prose?.children ?? []]) {
+    look: for (const turn of turns.slice(from, from + 2)) for (const each of [turn, ...turn.prose?.children ?? []]) {
       const { top } = each.getBoundingClientRect()
-      if (part && top > innerHeight) break
+      if (part && top > innerHeight) break look
       part = each
-      if (top >= 0) return void (this.#anchor = { part, at: top + scrollY })
+      if (top >= 0) break look
     }
-    if (part) this.#anchor = { part, at: part.getBoundingClientRect().top + scrollY }
+    if (part) this.#anchor = { part, top: part.getBoundingClientRect().top, scrolled: scrollY }
   }
 
   /** When something above the reader changed its height, the page scrolls by the difference. Then the words stay in their place. */
   #hold(isAlsoAtTop = false): void {
     const anchor = this.#anchor
     if (anchor?.part.isConnected && anchor.part.getClientRects().length && (scrollY > 0 || isAlsoAtTop)) {
-      const moved = anchor.part.getBoundingClientRect().top + scrollY - anchor.at
+      // The person scrolled since then, so the part may be somewhere else. But when the page got shorter, the browser itself cut the scroll
+      // position at the new end, and that is nobody's wish.
+      const isCut = scrollY < anchor.scrolled && scrollY >= document.documentElement.scrollHeight - innerHeight - 1
+      const moved = anchor.part.getBoundingClientRect().top - anchor.top + (isCut ? 0 : scrollY - anchor.scrolled)
       if (Math.abs(moved) >= 1) scrollBy({ top: moved, behavior: 'instant' })
     }
     this.#mark()
