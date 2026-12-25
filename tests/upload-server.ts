@@ -136,7 +136,7 @@ export async function startUploads({ routes = {}, now }: { routes?: Record<strin
       case 'error': return send(500, whole('The server failed'))
     }
 
-    if (files.length && !isWhole) return send(400, whole('The post has no end')) // as a real server must: the file can be damaged
+    if (!isWhole) return send(400, whole('The post has no end')) // as a real server must: the file can be damaged
     // Nothing waits between the look and the push, so two posts at one moment make one copy.
     const id = files.length === 1 ? fields.get('upload-id') : undefined // with no script, all files come in one post
     const bytes = await Promise.all(files.map(async (file) => Buffer.from(await file.arrayBuffer())))

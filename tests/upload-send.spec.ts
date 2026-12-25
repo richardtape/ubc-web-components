@@ -314,10 +314,10 @@ test('the server: 307 sends the file on, an early 413 breaks off, and no file is
 })
 
 test('the server: a file in a post without its end is 400, and is not stored', async ({ server }) => {
-  const post = (end: string) => fetch(`${server.url}/files`, { method: 'POST', headers: { 'content-type': 'multipart/form-data; boundary=here' }, body: `--here\r\nContent-Disposition: form-data; name="file"; filename="one.pdf"\r\n\r\none${end}` })
+  const post = (end: string) => fetch(`${server.url}/files`, { method: 'POST', headers: { accept: 'application/json', 'content-type': 'multipart/form-data; boundary=here' }, body: `--here\r\nContent-Disposition: form-data; name="file"; filename="one.pdf"\r\n\r\none${end}` })
   for (const end of ['', '\r\n--he', '\r\n--here']) expect((await post(end)).status).toBe(400)
   expect(server.stored).toEqual([])
-  expect((await post('\r\n--here--\r\n')).status).toBe(303)
+  expect((await post('\r\n--here--\r\n')).status).toBe(201)
   expect(server.stored.map(({ bytes }) => bytes.toString())).toEqual(['one'])
 })
 
