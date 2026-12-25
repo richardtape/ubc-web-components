@@ -1743,6 +1743,80 @@ An element sets these values for the elements inside it. Read them, and do not s
   ubc-turn:is([state="writing"], [state="stopped"], [state="cut"], [state="failed"]):not(:defined)::after { content: "This reply is not complete."; display: block; margin-block-start: var(--ubc-space-2); font-weight: 650 }
   ubc-turn[state="failed"]:not(:defined)::after { content: "We could not get a reply. Your message is still here." }
 
+  /* A menu, before its script and without it: <details> opens the list in the page, below its button. It covers nothing, so nothing can cut it.
+     The styles of the layouts are in the script. The button has the look that the script gives it, so the page does not jump. */
+  ubc-menu:not(:defined) { display: block }
+  ubc-menu:not(:defined) summary {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    box-sizing: border-box;
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    min-inline-size: max(44px, 2.75rem);
+    min-block-size: max(44px, 2.75rem);
+    padding: 0.25rem 0.75rem;
+    border: var(--ubc-control-edge-width, 2px) solid transparent;
+    border-radius: var(--ubc-control-radius, var(--ubc-radius));
+    color: var(--ubc-color-action);
+    font-weight: var(--ubc-button-weight, 700);
+    line-height: 1.25;
+    cursor: pointer;
+  }
+  /* In a table, the word is on the line of the other cells, and the row is not higher than it must be. In a small window a link and the
+     button can be on two lines. Then each needs all of its height, or one covers the other. */
+  @media (width >= 40rem) {
+    :is(td, th) ubc-menu:not(:defined) summary { margin-block: calc(-1 * min(0.625rem, var(--ubc-table-cell-padding, 0.75rem))) }
+    :is(td, th) ubc-menu:not(:defined) details[open] > summary { margin-block-end: 0 }
+  }
+  ubc-menu:not(:defined) summary::-webkit-details-marker { display: none }
+  ubc-menu:not(:defined) summary:empty::before { content: "Actions" }
+  ubc-menu:not(:defined) summary::after { content: ""; flex: none; inline-size: 0.6em; block-size: 0.4em; background: currentColor; clip-path: polygon(0 0, 100% 0, 50% 100%); forced-color-adjust: none }
+  ubc-menu:not(:defined) details[open] > summary::after { rotate: 180deg }
+  /* Three dots in place of the word. The word is below the edge of the button, and small, so it is out of sight. A screen reader still says it. */
+  ubc-menu[button="dots"]:not(:defined) summary { position: relative; display: block; inline-size: max(44px, 2.75rem); block-size: max(44px, 2.75rem); padding: 0; overflow: hidden; font-size: 0.5rem }
+  ubc-menu[button="dots"]:not(:defined) summary::before { content: ""; display: block; padding-block-start: max(44px, 2.75rem) }
+  ubc-menu[button="dots"]:not(:defined) summary:empty::before { content: "Actions" }
+  ubc-menu[button="dots"]:not(:defined) summary::after { position: absolute; inset: 0; inline-size: 1.25rem; block-size: 0.25rem; margin: auto; background: radial-gradient(circle, currentColor 0.11rem, transparent 0.13rem) 0 0 / 33.34% 100%; clip-path: none }
+  ubc-menu[button="dots"]:not(:defined) details[open] > summary::after { rotate: none }
+
+  ubc-menu:not(:defined) ul { box-sizing: border-box; max-inline-size: 21rem; margin: 0.25rem 0 0; padding: 0.375rem 0; border: 1px solid var(--ubc-color-control); background: var(--ubc-color-page); color: var(--ubc-color-text); list-style: none }
+  ubc-menu:not(:defined) li { max-inline-size: none; margin: 0 }
+  ubc-menu:not(:defined) li > :is(a, button) {
+    display: block;
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-block-size: max(44px, 2.75rem);
+    margin: 0;
+    padding: 0.625rem 1rem;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: inherit;
+    font-weight: 600;
+    line-height: 1.5;
+    text-align: start;
+    text-decoration: none;
+  }
+  ubc-menu:not(:defined) li > :is(a, button:enabled):hover { background: var(--ubc-color-surface) }
+  ubc-menu:not(:defined) li > :focus-visible { outline-offset: -3px }
+  /* Not available: the reason below it is the sign, and not the colour alone. */
+  ubc-menu:not(:defined) li > button:disabled { padding-block-end: 0; color: var(--ubc-color-muted); font-weight: 400; opacity: 1 }
+  ubc-menu:not(:defined) li > small { display: block; padding: 0 1rem 0.625rem; color: var(--ubc-color-muted); font-size: var(--ubc-text-s) }
+  /* What asks first stands apart. */
+  ubc-menu:not(:defined) li:has(> [data-asks]) { margin-block-start: 0.375rem; padding-block-start: 0.375rem; border-block-start: 1px solid var(--ubc-color-line) }
+  ubc-menu:not(:defined) li > [data-asks] { color: var(--ubc-color-bad) }
+  /* In a table, the action that people use most is a link beside the menu, on the same line. These belong to the page, so they stay as they are with the script. */
+  :where(td, th) > :where(form:has(> ubc-menu)) { display: inline-block; max-inline-size: 100%; margin: 0; vertical-align: top }
+  :where(td, th) > :where(a:has(+ form > ubc-menu)) { display: inline-block; padding-block: 0.625rem; margin-inline-end: 0.25rem; font-weight: 700; vertical-align: top }
+  @media (width >= 40rem) {
+    :where(td, th) > :where(a:has(+ form > ubc-menu)) { margin-block: calc(-1 * min(0.625rem, var(--ubc-table-cell-padding, 0.75rem))) }
+    :where(:is(td, th):has(> a + form > ubc-menu)) { white-space: nowrap } /* so the two stay on one line */
+    :where(:is(td, th) > form > ubc-menu) { white-space: normal }
+  }
+  /* Nobody can press paper. */
+  @media print { ubc-menu { display: none !important } }
+
   /* A band: a part of the content with data-ubc-band. Its colour goes to both edges of the page, and its words stay in the
      column. With data-ubc-band="wide", its content uses the full width too. Beside an aside it stays inside the content. */
   :where(ubc-app, body) [data-ubc-band] { /* its values are in the reference of ubc-app */
@@ -1790,8 +1864,8 @@ An element sets these values for the elements inside it. Read them, and do not s
      list has the parts that keep their own links and focus ring. A new element belongs in both. ubc-sources is
      only in the second: its box has a colour of its own, and when it is empty, a colour behind it would cover the next line. A mark
      stands in a line of a text, so it is only in the second too. */
-  [data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-writing, ubc-message, ubc-upload, ubc-timer, ubc-prose, ubc-chat, table, .table-scroll, :where(ol.steps:not(.steps-fold *), .steps-fold, dl.answers)) { border-radius: var(--ubc-radius); outline-color: var(--ubc-color-focus); background: var(--ubc-color-page); box-shadow: 0 0 0 0.5rem var(--ubc-color-page); color: var(--ubc-color-text) }
-  [data-ubc-band] :not(:where([data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-writing, ubc-message, ubc-upload, ubc-timer, ubc-prose, ubc-sources, ubc-cite, ubc-chat, ubc-turn, table, .table-scroll, ol.steps, .steps-fold, dl.answers, dialog, [data-ubc-brand]) *)) {
+  [data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-writing, ubc-message, ubc-upload, ubc-timer, ubc-prose, ubc-chat, ubc-menu, table, .table-scroll, :where(ol.steps:not(.steps-fold *), .steps-fold, dl.answers)) { border-radius: var(--ubc-radius); outline-color: var(--ubc-color-focus); background: var(--ubc-color-page); box-shadow: 0 0 0 0.5rem var(--ubc-color-page); color: var(--ubc-color-text) }
+  [data-ubc-band] :not(:where([data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-writing, ubc-message, ubc-upload, ubc-timer, ubc-prose, ubc-sources, ubc-cite, ubc-chat, ubc-turn, ubc-menu, table, .table-scroll, ol.steps, .steps-fold, dl.answers, dialog, [data-ubc-brand]) *)) {
     outline-color: var(--ubc-band-text, var(--ubc-color-text));
     &:is(a, .quiet) { border-color: currentColor; color: inherit }
   }
