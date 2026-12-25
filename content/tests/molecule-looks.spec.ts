@@ -336,6 +336,7 @@ for (const place of places) test.describe(`in the ${place}`, () => {
         expect(await contrastOf(page, ground, action)).toBeCloseTo(1, 1)
         expect(await styleOf(page, 'm1', '.ubc-mol-O', 'fill')).not.toBe(before)
       }
+      await page.locator('#l1 > input').focus() // Safari gives a radio button no focus when a mouse presses it, on any page
       await page.keyboard.press('ArrowDown')
       expect(await page.locator('#l2 > input').isChecked()).toBe(true)
       expect([await styleOf(page, 'l2', '', 'outline-style'), await styleOf(page, 'l2', '', 'outline-width')]).toEqual(['solid', '3px'])
