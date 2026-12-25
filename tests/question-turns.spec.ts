@@ -277,6 +277,11 @@ test('a keyboard alone answers each kind, and the focus is always in sight', asy
   await page.keyboard.press(tab)
   for (let i = 0; i < 4; i++) await page.keyboard.down('Enter')
   expect(await values(page)).toEqual(['1', '', '', ''])
+  await page.keyboard.up('Enter')
+  await ask(page, 'burn')
+  await face(page).getByRole('textbox').fill('2')
+  for (let i = 0; i < 4; i++) await page.keyboard.down('Enter')
+  await expect(face(page).getByRole('textbox')).toHaveAccessibleName('Blank 2 of 3')
 })
 
 test('a screen reader hears "Condensation, now 2 of 4", once', async ({ page }) => {
