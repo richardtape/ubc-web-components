@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Put in order, projector, Live poll</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <script type="module" src="/ui/ubc.js"></script>
+</head>
+<body>
+  <ubc-stage>
+    <h1 slot="title" id="ask">Water leaves the sea and comes back to it. Put the steps in order.</h1>
+    <p slot="title">Start at the sea.</p>
+
+    <ubc-question kind="order">
+      <fieldset aria-labelledby="ask">
+        <ol>
+          <li><label for="condensation">Condensation</label>
+            <select id="condensation" name="condensation"><option value="">Place</option><option>1</option><option>2</option><option>3</option><option>4</option></select></li>
+          <li><label for="runoff">Runoff</label>
+            <select id="runoff" name="runoff"><option value="">Place</option><option>1</option><option>2</option><option>3</option><option>4</option></select></li>
+          <li><label for="evaporation">Evaporation</label>
+            <select id="evaporation" name="evaporation"><option value="">Place</option><option>1</option><option>2</option><option>3</option><option>4</option></select></li>
+          <li><label for="precipitation">Precipitation</label>
+            <select id="precipitation" name="precipitation"><option value="">Place</option><option>1</option><option>2</option><option>3</option><option>4</option></select></li>
+        </ol>
+      </fieldset>
+    </ubc-question>
+  </ubc-stage>
+</body>
+</html>
