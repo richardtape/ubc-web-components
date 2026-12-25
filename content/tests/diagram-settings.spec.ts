@@ -53,6 +53,9 @@ function attributesOf(html: string): { names: string[]; values: Record<string, s
   return { names, values, rest: html.slice(at + 1) }
 }
 
+/** With no description, a screen reader hears the list, and first that nobody checked it. */
+const unchecked = `<p class="ubc-made" lang="en">This text was made from the drawing&#39;s source. No person has checked it.</p>`
+
 test.describe('on a server', () => {
   test.beforeEach(({ browserName }) => { test.skip(browserName !== 'chromium', 'no page') })
   let said: string[] = []
@@ -70,12 +73,12 @@ test.describe('on a server', () => {
     ['no caption, and the words first', '!fixed', { ...named, caption: false, wordsFirst: true }, all(side(words()), scroll())],
     ['a list that is closed', '!fixed', { ...named, open: false }, all(caption, scroll(), side(words()))],
     ['a list that is open', '!fixed', { ...named, open: true }, all(caption, scroll(), side(words(' open=""')))],
-    ['brief', '!fixed', { ...named, brief: true }, all(scroll(), voice(list))],
+    ['brief', '!fixed', { ...named, brief: true }, all(scroll(), voice(unchecked + list))],
     ['brief, with a description', '!fixed', { ...named, brief: true, describe: 'Why <b>.' }, all(scroll(), voice('Why &lt;b&gt;.'))],
     ['brief, with a description and a note', noted, { ...named, brief: true, describe: 'Why <b>.' }, all(scroll(), voice('Why &lt;b&gt;. ', '<span lang="en">One &lt;line&gt; is long.</span>'))],
-    ['brief, with a caption', '!fixed', { ...named, brief: true, caption: true }, all(caption, scroll(), voice(list))],
-    ['brief, with a list that is open', '!fixed', { ...named, brief: true, open: true }, all(scroll(), voice(list))],
-    ['brief, and the words first', '!fixed', { ...named, brief: true, wordsFirst: true }, all(voice(list), scroll())],
+    ['brief, with a caption', '!fixed', { ...named, brief: true, caption: true }, all(caption, scroll(), voice(unchecked + list))],
+    ['brief, with a list that is open', '!fixed', { ...named, brief: true, open: true }, all(scroll(), voice(unchecked + list))],
+    ['brief, and the words first', '!fixed', { ...named, brief: true, wordsFirst: true }, all(voice(unchecked + list), scroll())],
     ['no name', '!fixed', {}, all(scroll('Flowchart, 1 box'), side(words('', 'Flowchart, 1 box')))],
     ['no name, with a caption', '!fixed', { caption: true }, all(scroll('Flowchart, 1 box'), side(words('', 'Flowchart, 1 box')))],
   ]

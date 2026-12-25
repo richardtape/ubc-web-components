@@ -92,7 +92,7 @@ export type Settings = { id?: string; is?: Is; look?: string; fit?: string; capt
 export function insideOf({ is = 'flow', caption = true, first = false, brief = false, words = 'open', describe = '' }: Settings = {}): string {
   const scroll = `<div class="ubc-scroll"><div class="ubc-drawing" role="img" aria-label="${name}">${made[is].html}</div></div>`
   const details = words === 'none' ? '' : `<details class="ubc-words"${words === 'open' ? ' open=""' : ''}><summary><span lang="en">Read as text:</span> ${name}</summary><p class="ubc-made" lang="en">This text was made from the drawing&#39;s source. No person has checked it.</p>${made[is].words}</details>`
-  const side = brief ? `<div class="ubc-voice">${describe || made[is].words}</div>` : details || describe ? `<div class="ubc-side">${describe && `<p class="ubc-describe">${describe}</p>`}${details}</div>` : ''
+  const side = brief ? `<div class="ubc-voice">${describe || `<p class="ubc-made" lang="en">This text was made from the drawing&#39;s source. No person has checked it.</p>${made[is].words}`}</div>` : details || describe ? `<div class="ubc-side">${describe && `<p class="ubc-describe">${describe}</p>`}${details}</div>` : ''
   return `<div class="ubc-diagram-all">${caption ? `<p class="ubc-caption">${name}</p>` : ''}${first ? side + scroll : scroll + side}</div>`
 }
 /** The element, as the server writes it. */

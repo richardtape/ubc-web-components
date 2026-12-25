@@ -105,6 +105,7 @@ const turn = () => (queue = queue.then(async () => {
   lastPause = performance.now()
 }))
 
+const unchecked = `<p class="ubc-made" lang="en">${escape("This text was made from the drawing's source. No person has checked it.")}</p>`
 const span = (name: string, html: string) => `<span class="${name}">${html}</span>`
 /** Maths on a line of its own, right or wrong. The styles of each look need exactly this. */
 const equation = (number: string, html: string) =>
@@ -128,11 +129,11 @@ function assemble(kind: Kind, drawing: Drawing, options: Options, number: string
     return { html: `${picture}<div class="ubc-voice">${describe ? escape(describe) : words}</div>`, warnings }
   }
   const list = words && `<details class="ubc-words"${kind === 'diagram' && options.open ? ' open=""' : ''}><summary><span lang="en">Read as text:</span> ${name}</summary>`
-    + `<p class="ubc-made" lang="en">${escape("This text was made from the drawing's source. No person has checked it.")}</p>${words}</details>`
+    + `${unchecked}${words}</details>`
   if (kind === 'diagram') {
     const note = escape(clean(drawing.note, longestWords))
     const caption = given && (options.caption ?? !options.brief) ? `<p class="ubc-caption">${name}</p>` : ''
-    const inside = options.brief ? [describe ? escape(describe) : words, note && `<span lang="en">${note}</span>`].filter(Boolean).join(' ')
+    const inside = options.brief ? [describe ? escape(describe) : words && unchecked + words, note && `<span lang="en">${note}</span>`].filter(Boolean).join(' ')
       : (describe && `<p class="ubc-describe">${escape(describe)}</p>`) + (note && `<p class="ubc-note" lang="en">${note}</p>`) + list
     const side = inside && `<div class="${options.brief ? 'ubc-voice' : 'ubc-side'}">${inside}</div>`
     const scroll = `<div class="ubc-scroll">${picture}</div>`
