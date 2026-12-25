@@ -54,6 +54,13 @@ const test = base.extend<{ lab: Lab }>({
           await gate
           send(201, '{}')
         },
+        // A file is never read to its end, and a Remove waits.
+        'POST /never-read': async ({ request, send }) => {
+          if (Number(request.headers['content-length']) > 1_000_000) return
+          for await (const _ of request);
+          await gate
+          send(204, '')
+        },
         // The first file waits, then its line breaks. The others are stored.
         'POST /hold-cut': async ({ request, send }) => {
           const { socket } = request
@@ -1095,12 +1102,68 @@ test('a file that leaves at 100% with no answer does not stop the others', async
   await page.waitForURL('**/next')
 })
 
+// Nothing else draws while the server thinks about the last bytes of another file.
+for (const layout of ['list', 'sheets', 'line', 'places']) test(`${layout}: a press on Try again shows at once, also while the server thinks about another file`, async ({ page, lab }) => {
+  await lab.open(form({ action: '/refuse-then-hold', settings: `layout="${layout}" max-mb="9" next="/next"` }))
+  await choose(page, file('1.pdf'), file('2.pdf'))
+  await send(page)
+  await shows(page, ['1.pdf', `Not stored. ${refusal.words}`], ['2.pdf', 'Sending, 100%'])
+  const again = button(page, 'Try again 1.pdf')
+  await expect(page.locator('ubc-upload').getByRole('alert')).toContainText('Not stored') // words come a moment after the lines
+  await page.locator('ubc-upload').evaluate((el) => { // what a screen reader hears from here on
+    const heard: string[] = []
+    Object.assign(window, { heard })
+    for (const region of el.shadowRoot!.querySelectorAll('.voice[role]')) new MutationObserver(() => void (region.textContent && heard.push(region.textContent))).observe(region, { childList: true, characterData: true, subtree: true })
+  })
+  await again.focus()
+  await page.keyboard.press('Enter')
+  await shows(page, ['1.pdf', 'Ready'], ['2.pdf', 'Sending, 100%'])
+  await expect(again).toHaveAttribute('aria-disabled', 'true')
+  await expect(again).toBeFocused()
+  await expect(again).toBeInViewport()
+  await expect.poll(() => page.evaluate(() => (window as unknown as { heard: string[] }).heard)).toEqual(['Sending 1 file.'])
+  expect(lab.held).toEqual(['came', 'came']) // the first one waits for its turn
+  lab.let()
+  await page.waitForURL('**/next')
+  expect(lab.held).toEqual(['came', 'came', 'came'])
+})
+
+test('a press on Send shows at once too, while the server thinks about another file', async ({ page, lab }) => {
+  await lab.open(form({ action: '/refuse-then-hold', list: line('a1', 'a.pdf', true, '/refuse') }))
+  await button(page, 'Remove a.pdf').click()
+  await shows(page, ['a.pdf', 'Stored Not removed. Try again.'])
+  await choose(page, file('1.pdf'), file('2.pdf'))
+  await send(page)
+  await shows(page, ['a.pdf', 'Stored'], ['1.pdf', `Not stored. ${refusal.words}`], ['2.pdf', 'Sending, 100%'])
+  await button(page, 'Remove a.pdf').click()
+  await shows(page, ['a.pdf', 'Stored Not removed. Try again.'], ['1.pdf', `Not stored. ${refusal.words}`], ['2.pdf', 'Sending, 100%'])
+  await send(page)
+  await shows(page, ['a.pdf', 'Stored'], ['1.pdf', 'Ready'], ['2.pdf', 'Sending, 100%'])
+  lab.let()
+  await page.waitForURL('**/next')
+})
+
+test('the only file on its way is removed: the page does not ask to stay open, also when the server does not answer', async ({ page, lab }) => {
+  await lab.open(form({ action: '/never-read', settings: 'next="/next"' }))
+  await choose(page, file('1.pdf', 45_000_000)) // more than the computer takes at once
+  await send(page)
+  const keep = page.getByText('Keep this page open until your files are stored.')
+  await expect(keep).toBeVisible()
+  await button(page, 'Remove 1.pdf').click()
+  await expect(button(page, 'Remove 1.pdf')).toHaveAttribute('aria-disabled', 'true')
+  await expect(keep).toBeHidden()
+  await shows(page, ['1.pdf', 'Ready']) // it waits for the answer of the server
+  lab.let()
+  await shows(page)
+})
+
 test('Try again has no grey button when nothing is sent', async ({ page, lab }) => {
   await lab.open(form({ action: '/refuse-then-hold' }))
   await choose(page, file('1.pdf'), file('2.pdf'))
   await send(page)
   await shows(page, ['1.pdf', `Not stored. ${refusal.words}`], ['2.pdf', 'Sending, 100%']) // the server holds it, as long as the test wants
   await button(page, 'Try again 1.pdf').click()
+  await shows(page, ['1.pdf', 'Ready'], ['2.pdf', 'Sending, 100%'])
   await expect(button(page, 'Try again 1.pdf')).toHaveAttribute('aria-disabled', 'true')
   await page.locator('ubc-upload').evaluate((el) => { const { parentElement } = el; el.remove(); setTimeout(() => parentElement!.prepend(el), 50) })
   await shows(page, ['1.pdf', 'Ready'], ['2.pdf', 'Ready'])
