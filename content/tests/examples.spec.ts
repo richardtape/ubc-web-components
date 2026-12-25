@@ -164,6 +164,19 @@ test('the projector page fits on one screen', async ({ page }) => {
   await expect(page.locator('ubc-stage [role="region"]')).toHaveCount(0)
 })
 
+test('maths in the title of a projector page leaves the words large', async ({ page }) => {
+  await page.setViewportSize(laptop)
+  await open(page, 'projector')
+  await drawn(page)
+  const size = () => page.locator('h1').evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
+  for (const latex of ['x^2', 'x_2', '\\frac{a}{b}', '\\int_0^1 x\\,dx']) {
+    await page.locator('h1').evaluate((el, latex) => { el.innerHTML = 'What is <ubc-formula></ubc-formula>?'; el.firstElementChild!.textContent = latex }, latex)
+    await drawn(page)
+    await expect.poll(size, latex).toBeGreaterThan(40)
+    await expect(page.locator('ubc-stage [role="region"]')).toHaveCount(0)
+  }
+})
+
 test('each choice of the quiz has a name of its own for a screen reader', async ({ page, browserName }) => {
   await open(page, 'quiz')
   await drawn(page)

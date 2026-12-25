@@ -349,6 +349,24 @@ test.describe('ubc-app', () => {
 })
 
 test.describe('ubc-stage', () => {
+  test('maths in the title makes no words smaller', async ({ page }) => {
+    const maths = '<math><msub><mi>x</mi><mn>2</mn></msub></math>'
+    const sizes = () => page.locator('ubc-stage').evaluate((el) => ['[slot="title"]', 'ubc-chart'].map((part) => Math.round(parseFloat(getComputedStyle(el.querySelector(part)!).fontSize))))
+    await visit(page, light, 1280, 720)
+    const setTitle = async (html: string) => {
+      await page.locator('ubc-stage > h1').evaluate((el, html) => { el.innerHTML = html }, html)
+      await settle(page)
+      await settle(page)
+    }
+    await setTitle('What is the value of y here?')
+    const before = await sizes()
+    expect(before[0]).toBeGreaterThan(40)
+    await setTitle(`What is the value of ${maths} here?`)
+    // A line with maths can be a little higher, so the words can be a little smaller, but never the least size.
+    for (const [i, size] of (await sizes()).entries()) expect(size).toBeGreaterThan(before[i]! * 0.9)
+    await expect(page.locator('ubc-stage [role="region"]')).toHaveCount(0)
+  })
+
   for (const path of [...stages, ...charts.filter((path) => /none-yet|live|line-below/.test(path))])
     test(`${path} fits its window, at 24 px or more, and fills it`, async ({ page }) => {
       await visit(page, path)

@@ -43,7 +43,16 @@ const contentOf = (slot: HTMLSlotElement) =>
   slot.assignedNodes().filter((node) => (node instanceof HTMLElement ? !node.hidden : node.textContent!.trim() !== ''))
 
 const sizeOf = ({ area }: Part) => parseFloat(getComputedStyle(area).fontSize)
-const isTooTall = ({ scroller }: Part) => scroller.scrollHeight > scroller.clientHeight + 1
+const maths = 'math, ubc-formula'
+/**
+ * Chromium counts the signs of maths that reach a little below their line, such as the 2 of x₂. The area of the title is as high as its lines,
+ * so such a title would not fit at any size. Below it there is always room for them.
+ */
+const reach = ({ area, slot }: Part) => area.classList.contains('title') && contentOf(slot).some((node) => node instanceof Element && (node.matches(maths) || node.querySelector(maths)))
+const isTooTall = (part: Part) => {
+  const over = part.scroller.scrollHeight - part.scroller.clientHeight
+  return over > 1 && !(reach(part) && over <= 1 + sizeOf(part) / 4)
+}
 const isWhole = (part: Part) => !isTooTall(part) && part.scroller.scrollWidth <= part.scroller.clientWidth + 1
 
 const tableIn = (part: HTMLElement) => part instanceof HTMLTableElement ? part : part.localName === 'ubc-table' ? part.querySelector('table') : null
