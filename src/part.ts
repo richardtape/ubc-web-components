@@ -93,6 +93,7 @@ const breaks = /[^\S\u00a0\u2007\u202f]|\u200b/
 const flag = /^[\u{e0030}-\u{e0039}\u{e0061}-\u{e007a}]{3,6}\u{e007f}/u
 
 const mostSpaces = 4
+/** Accents on one letter, in characters. A few rare accents take two. */
 const mostAccents = 8
 /**
  * The most characters in a row with no place to break, whatever they are. Safari has another, much slower way for more than 64: a Thai letter with
@@ -123,9 +124,9 @@ function show(text: string, seen: Seen, isBlock: boolean, isBeforeAddress = fals
   for (const { 0: found, index } of text.matchAll(pieces)) {
     let piece = found
     if (isAccent.test(piece)) {
-      const all = Array.from(piece)
-      piece = all.slice(0, Math.max(0, mostAccents - seen.accents)).join('')
-      seen.accents += all.length
+      const room = Math.max(0, mostAccents - seen.accents)
+      seen.accents += piece.length
+      piece = cut(piece, room)
       seen.isPlain = false
       if (piece) seen.kind = seen.kind === kindOf(piece[0]!) ? seen.kind : 'mixed'
       seen.tail += piece
@@ -153,7 +154,7 @@ function show(text: string, seen: Seen, isBlock: boolean, isBeforeAddress = fals
         piece = ''
       } else seen.row += piece.length
       // Only a space that a line can break at ends the row. All others, such as U+00A0, are a part of it, and in a block they have no other limit.
-      for (const [part] of piece.matchAll(/[^\S\u00a0\u2007\u202f]+|\u200b+|(?:(?!\u200b)[\S\u00a0\u2007\u202f]){1,64}/gu)) {
+      for (const [part] of piece.matchAll(/[^\S\u00a0\u2007\u202f]+|\u200b+|(?:(?!\u200b)[\S\u00a0\u2007\u202f]){1,32}/gu)) { // 32 signs are at most 64 characters
         if (breaks.test(part)) Object.assign(seen, { run: 0, tail: '', kind: undefined })
         else {
           if (seen.run && seen.run + part.length > mostRun) {
