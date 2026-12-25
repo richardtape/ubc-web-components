@@ -38,6 +38,7 @@ export class UbcCite extends UbcElement {
       font-weight: 650;
       line-height: calc(max(24px, 2em) - 4px);
     }
+    [part="mark"]:focus-visible { outline-offset: -1px } /* so the ring covers no letter beside it */
     [part="mark"]:hover { background-color: var(--ubc-color-surface) }
     [aria-expanded="true"] { background-color: var(--ubc-color-action) !important; color: var(--ubc-color-on-action) }
     [part="card"] {
