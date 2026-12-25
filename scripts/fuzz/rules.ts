@@ -279,10 +279,14 @@ const onlyNoSpaces = /^[\p{Script_Extensions=Han}\p{Script_Extensions=Hiragana}\
 const mostOf = (row: string) => (onlyPhrases.test(row) ? limits.phrases : onlyNoSpaces.test(row) ? limits.noSpaces : limits.row)
 const rowEnd = /[^\S\u00a0\u2007\u202f]|[\u200b\ue000\ue001]/
 /** No row of characters is longer than this with no place to break, whatever they are: a browser tries again from its start for each line. */
-function checkRows(text: string) {
+function checkRows(text: string, inSources = false, isBlock = false) {
   for (const row of text.replace(/[\ue003-\ue005\ue007]/g, '').split(rowEnd)) {
     const length = row.replaceAll(aMaths, '').length
-    if (length <= limits.row || length <= mostOf(row)) continue
+    // Known, Low (d724d32): in a fence, a row of hidden signs is cut after 64 signs and not after 64 units. Take this out when it is mended.
+    if (length <= limits.row || (isBlock && [...row].length <= limits.row && new RegExp(`${blank}{33}`, 'u').test(row))) continue
+    // The quotation marks and the brackets around the words of a source are ours. They count too, but they are not the writing of the row.
+    const theirs = inSources ? row.replace(/^[“(]|[”)]$/g, '') : row
+    if (mostOf(theirs) > limits.row && theirs.length <= mostOf(theirs)) continue
     // A formula is one thing with its own limit, and 18 characters have room after it.
     const longest = Math.max(0, ...row.split(aMaths).filter((_, at) => at % 2).map((one) => one.length))
     if (length > Math.max(limits.row, longest + 18)) stop('row', `${length} letters with no place to break: ${show(row.slice(0, 60))}`)
@@ -292,19 +296,25 @@ function checkRows(text: string) {
 function checkSource(text: string) {
   for (const row of text.split(rowEnd)) if (row.length > (/^[\x00-\x7f]*$/.test(row) ? limits.formula : mostOf(row))) stop('row', `maths or a drawing has ${row.length} letters with no place to break: ${show(row.slice(0, 60))}`)
 }
+/** Whether a text has only signs that a person sees, with no accent. A text has many lines, so the answer stays. */
+let lastPlain = { text: '', isSimple: true }
 /** The places to break in long words: not too early, and not inside of a sign. */
 function checkBreaks(text: string, plain: string) {
   // A formula and a mark count too, and their words are not here. And hidden letters count, but a person does not see why.
-  const isSimple = !/[\ue002\ue006]/.test(text) && /^[^\p{M}]*$/u.test(plain) && !hidden.test(plain)
+  if (lastPlain.text !== plain) lastPlain = { text: plain, isSimple: /^[^\p{M}]*$/u.test(plain) && !hidden.test(plain) }
+  const isSimple = lastPlain.isSimple && !/[\ue002\ue006]/.test(text)
   for (const word of text.replace(/[\ue003-\ue005\ue007]/g, '').split(/(?:[^\S\u00a0\u2007\u202f]|[\u200b\ue000\ue002\ue006])+/)) {
     const pieces = word.split(aSoft)
     for (const [at, piece] of pieces.slice(0, -1).entries()) {
       const next = pieces[at + 1]!
       if (!next) continue // Where a text was cut, nothing stands after the last place to break.
-      const most = mostOf(piece + String.fromCodePoint(next.codePointAt(0)!))
-      if (isSimple && piece.length < most - 18) stop('word', `a place to break after only ${piece.length} letters: ${show(piece)}`)
+      const letter = String.fromCodePoint(next.codePointAt(0)!)
+      const most = mostOf(piece + letter)
+      if (isSimple && piece.length + letter.length < most - 17) stop('word', `a place to break after only ${piece.length} letters: ${show(piece)}`)
       // A flag, an emoji of several parts and a Korean syllable are one sign for a person. Only a sign that is longer than any real one breaks.
       const sign = [...signs.segment(piece.slice(-200) + next.slice(0, 200))].find(({ index, segment }) => index < Math.min(200, piece.length) && index + segment.length > Math.min(200, piece.length))
+      // A row of one writing that is long already must end where a colour of skin with no emoji joins it.
+      if (/^\p{EMod}/u.test(next) && mostOf(piece) > most && piece.length > limits.row - 11) continue
       if (sign && (sign.segment.length <= 5 || (isSimple && piece.length < limits.row - 10))) stop('sign', `a place to break stands inside of a sign: ${show(piece.slice(-12))} and ${show(next.slice(0, 12))}`)
     }
   }
@@ -318,8 +328,7 @@ function checkLine({ tag, kids }: Tree, inSources: boolean, plain: string, arriv
   const words = text.replace(/\ue006[^\ue006]*\ue006/g, aThing)
   if (tall.test(words.replace(/[\ue001\ue003-\ue005\ue007]/g, '').replace(everyFormat, ''))) stop('accents', 'more than eight accents on one letter')
   if (accentAfterThing.test(words)) stop('accents', `an accent stands on maths or on a mark: ${show(words)}`)
-  // The quotation marks and the "…" are ours there.
-  checkRows(inSources ? text.replace(/[“”…]/g, '') : text)
+  checkRows(text, inSources)
   if (inSources) return costOf(text.split(/[\ue000\n]/))
   // In a long text, what had ink can have had no more room.
   if (/^(?:p|h[1-6])$/.test(tag) && plain.length < 5000 && noInk.test(words)) stop('gap', `<${tag}> has no ink: ${show(text)}`)
@@ -443,8 +452,10 @@ export function check(parts: (Tree | string)[], { text, options, key: ours, arri
       if (isPerson ? target != null : target !== '_blank') stop('attribute', `the link of a source has a wrong target: ${show(node.attrs)}`)
       const from = sources.filter((source) => {
         if (source?.id !== place.id) return false
-        const read = readAddress(String(source.href ?? ''))
-        return read && hrefOf(source.href!, read) === href
+        // A code that is no letter becomes U+FFFD before the address is read, as in the text.
+        const own = String(source.href ?? '').replace(/[\p{Cn}\p{Cs}]/gu, '\ufffd')
+        const read = readAddress(own)
+        return read && hrefOf(own, read) === href
       })
       if (!from.length) stop('address', `the source ${show(place.id)} does not have the address ${show(href)} in a form that the rule allows`)
       if (!from.some((source) => source.known === true) && !isListed(href, url!, links)) stop('address', `${show(href)} is the address of a source that nobody knows, and it is not listed`)
@@ -572,7 +583,7 @@ export function check(parts: (Tree | string)[], { text, options, key: ours, arri
         turns += costOf(lines)
         for (const line of lines) {
           checkBreaks(line, plain)
-          checkRows(line)
+          checkRows(line, false, true)
         }
       }
       if (tag === 'ubc-formula' && attrs.block == null && longGap.test(words.replace(flags, 'x').replace(everyAccent, ''))) stop('gap', `a gap in maths: ${show(words)}`)

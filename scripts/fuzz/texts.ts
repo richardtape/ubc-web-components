@@ -216,6 +216,19 @@ export function makeCase(seed: number, index: number): Case {
     const places = Array.from({ length: 200 }, () => ({ quote, checked: true }))
     return { text: places.map((_, at) => `[^a:${at + 1}]`).join(' '), options: { key: 'm1', sources: [{ id: 'a', title: quote, by: quote, known: true, places }] }, cuts: [random.below(1000)], by: 'text' }
   }
+  if (index % 50 === 23) {
+    // Rows of signs with elements between them, which could each start the count of a row again.
+    const between = ['$x$', '$x^2$', '[^1]', '[^b]', '*a*', '**"**', '~~"~~', '`a`', '`"`', '[y](/notes)', '[y](https://ubc.test)', '\\(x\\)', '\u00a0', '\u2060', '\u200d', '👍🏽', '🏽', '🇨', '\u0301', 'https://ubc.test/a', '</b>', `$${'x'.repeat(random.one([17, 18, 19, 45, 46, 47, 63, 64, 65, 999, 1000, 1001]))}$`]
+    const row = () => random.one(['"', "'", 'x', 'ก', '日', 'é', 'א', '7', '(', '-', ...lineClasses]).repeat(random.one([0, 1, 3, 4, 5, 16, 17, 18, 19, 45, 46, 47, 63, 64, 65]))
+    const unit = Array.from({ length: 1 + random.below(4) }, () => row() + random.one(between)).join('')
+    const times = Math.ceil(random.one([200, 1000, 4000, 4000, limits.letters]) / unit.length)
+    const words = random.is(0.3) ? row() + '\u00a0' + row() + row() : 'T'
+    return {
+      text: random.one(['', '', '- ', '> ', '# ', '|a|\n|-|\n|', 'word ']), repeat: { unit, times, after: '' },
+      options: { links: ['/notes', 'https://ubc.test'], key: 'm1', sources: [{ id: 'b', title: words, by: words, known: true, places: [{ page: words, quote: words.repeat(4), checked: true }] }], ...(random.is(0.2) && { from: 'person' }) },
+      cuts: [random.below(100), 100 + random.below(1000)], by: 'add',
+    }
+  }
   if (index % 300 === 75) {
     const unit = random.one(['word ', 'word ', 'some *words* ', 'ᄀ', '日', '\\[\n', '- a\n', '"', 'نص ', 'א1 ', '`a` ', 'a\n', 'a\n\n', '|a|b|\n', 'x$y$ ', '[^1] ', '```\nx\n```\n', '> a\n', 'x', 'é', '[y](/notes) '])
     return { text: unit === '|a|b|\n' ? '|a|b|\n|-|-|\n' : '', repeat: { unit, times: Math.floor((limits.letters - 200 + random.below(300)) / unit.length), after: '' }, options: { links: ['/notes'], key: 'm1' }, cuts: [random.below(1000)], by: 'add', pieces: random.one([10, 20, 25, 50]) }
