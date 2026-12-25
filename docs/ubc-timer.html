@@ -607,6 +607,7 @@ timer.addEventListener('submit', (event) =&gt; {
 <p>Your app must bring each change to the pages that are open: the projector, and the page of each student. The timer cannot know that you paused the clock or gave more time.</p>
 <p>You can set properties and add listeners at any time. Before you call a method, write <code>await customElements.whenDefined('ubc-timer')</code>.</p>
 <p>These lines ask your server every five seconds, while a person sees the page. If you have live updates, set <code>time</code> from them, and keep the rest.</p>
+<p>With many students in a long quiz, ask less often: change <code>every</code>.</p>
 <figure class="code">
 <figcaption><span>ask.js</span> <button type="button" class="quiet" data-copy="code-13" aria-label="Copy ask.js" hidden>Copy</button></figcaption>
 <pre><code id="code-13">// Keeps each timer of the page on the time of your server. Name an address of your app on the timer, such as data-time=&quot;/time&quot;.

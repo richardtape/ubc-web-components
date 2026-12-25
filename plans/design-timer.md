@@ -93,6 +93,14 @@ Each is test first, and one commit.
 9. **The documentation**: a page, the examples, what happens when an app forgets `total`, and a section of at most 900 characters for the guide.
 10. **A fresh reviewer, the three browsers, then Rich**: the stage on a projector, a quiz on a phone, and a laptop closed for two minutes.
 
+## Changed after the review (2026-12-25)
+- **No time comes back.** A slow page, a late script or a slow answer does not move the end. `src/elements/timer.ts` has the rule in a comment.
+- **`time` can have a `round`.** Another round is a new time, such as the next question. Then the timer does not say that time was added.
+- **The app brings each change to the open pages.** `ask.js` asks every five seconds, and at the end. It also changes the words with the end.
+- **The button for more time still comes into the strip in the last minute,** as in the drawings. For half a second after that, a press on it counts only where the button was. A keyboard and a screen reader are not held back.
+- A paused time that is hidden says *Paused, time hidden*. After a pause, a screen reader hears that the time goes on.
+- `timer.js` may have 11,500 bytes. The last 500 are for these points.
+
 ## Left out
 Sound. A stopwatch. Groups with different ends on one stage. A page for extra time. Words in other languages. A way for the timer to pause itself: only the server can.
 

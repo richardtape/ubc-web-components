@@ -79,6 +79,7 @@
 <p>Your app must bring each change to the pages that are open: the projector, and the page of each student. The timer cannot know that you paused the clock or gave more time.</p>
 <p>You can set properties and add listeners at any time. Before you call a method, write <code>await customElements.whenDefined('ubc-timer')</code>.</p>
 <p>These lines ask your server every five seconds, while a person sees the page. If you have live updates, set <code>time</code> from them, and keep the rest.</p>
+<p>With many students in a long quiz, ask less often: change <code>every</code>.</p>
 <!-- code timer/ask.js -->
 <p>The timer sends <code>ubc-time-ask</code> when the page shows again, the computer wakes, the network is back, or its script came late. With no answer, it goes on alone.</p>
 <p>Write the address in <code>data-time</code> on the timer. Without it, the lines ask nothing.</p>
