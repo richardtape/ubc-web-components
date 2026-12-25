@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { contrast } from './look.ts'
 import { listen, settle } from './pages.ts'
 import { extrasReady, open } from './open.ts'
 
@@ -54,8 +55,8 @@ const isClosed = async (page: Page) => {
   await expect(page.locator('ubc-menu > button[aria-expanded="true"]')).toHaveCount(0)
   await expect(page.locator('ubc-menu ul:visible, .ubc-menu-ask:visible')).toHaveCount(0)
 }
-/** The time in which a second press is a slip. */
-const read = (page: Page) => page.waitForTimeout(550)
+/** The time in which a press on yes is a slip: 500 ms after the question is painted. */
+const read = (page: Page) => page.waitForTimeout(650)
 /** Long enough for a post that must not come. */
 const quiet = (page: Page) => page.waitForTimeout(150)
 const asked = 'action=delete&asked=yes'
@@ -221,6 +222,40 @@ test('a press outside closes it, and the focus stays on the control that was pre
   await isClosed(page)
 })
 
+/** The menu in the frame of a page. ubc-app can have the focus, so a press on a part with none can go there. */
+const inApp = (html: string) => `<ubc-app name="Files"><h2>Week 3</h2>${html}<p id="blank">Words</p></ubc-app>`
+
+for (const layout of ['sheet', 'card', 'strip'])
+  test(`a mouse on yes: the app hears submit with the focus on the button of the menu, ${layout}`, async ({ page }) => {
+    await start(page, inApp(menu('f2', { attributes: `layout="${layout}"` })))
+    await page.evaluate(() => addEventListener('submit', (event) => { event.preventDefault(); console.log(document.activeElement!.className) }))
+    await button(page).click()
+    await line(page, 'Delete').click()
+    await read(page)
+    await yes(page).click() // Safari gives a pressed button no focus, but the nearest part around it that can have it
+    await expect.poll(() => said).toEqual([expect.stringContaining('ubc-menu-button')])
+  })
+
+test('in ubc-app, a press on an empty place gives the focus back to the button', async ({ page }) => {
+  await start(page, inApp(menu('f2')))
+  await page.locator('#blank').evaluate((el) => { el.style.marginTop = '400px' })
+  await button(page).click()
+  await isOpen(page)
+  await page.locator('#blank').click()
+  await isClosed(page)
+  await expect(button(page)).toBeFocused()
+})
+
+test('a part with tabindex="-1" is no control: a press on an empty place in it gives the focus to the button', async ({ page }) => {
+  await start(page)
+  await page.locator('main').evaluate((el) => { el.tabIndex = -1 })
+  await button(page).click()
+  await isOpen(page)
+  await page.locator('#empty').click()
+  await isClosed(page)
+  await expect(button(page)).toBeFocused()
+})
+
 test('only one menu is open in a page', async ({ page }) => {
   await start(page, menu('f1', { about: 'One' }) + menu('f2', { about: 'Two' }))
   await button(page, 'Actions for One').evaluate((el) => { (el as HTMLElement).click() })
@@ -360,19 +395,170 @@ test('Delete never posts asked=yes for another action after a no', async ({ page
   await expect.poll(() => sent.at(-1)).toBe('/files/f2 action=delete')
 })
 
-test('a yes is only for the thing in the question', async ({ page }) => {
+test('when the thing changes under the question, a yes asks again about the thing of now, and waits again', async ({ page }) => {
   await start(page)
   await button(page).click()
   await line(page, 'Delete').click()
   await read(page)
-  await page.locator('ubc-menu').evaluate((el) => { // the app uses the same parts for another file
-    el.setAttribute('about', 'Map')
-    el.closest('form')!.setAttribute('action', '/files/f9')
+  await page.evaluate(() => { // the app uses the same parts for another file
+    const remove = document.querySelector<HTMLElement>('li [data-asks]')!
+    document.querySelector('ubc-menu')!.setAttribute('about', 'Map')
+    document.querySelector('form')!.setAttribute('action', '/files/f9')
+    remove.dataset.asks = 'Delete “Map”?'
+    remove.dataset.note = 'Nobody has opened it.'
   })
   await yes(page).click()
-  await isClosed(page)
+  await expect(page.locator('.ubc-menu-ask')).toHaveCount(1)
+  await expect(keep(page)).toHaveAccessibleDescription('Delete “Map”? Nobody has opened it.')
+  await expect(keep(page)).toBeFocused()
+  await yes(page).click() // too early
   await quiet(page)
   expect(sent).toEqual([])
+  await read(page)
+  await yes(page).click()
+  await expect.poll(() => sent).toEqual([`/files/f9 ${asked}`])
+  await isClosed(page)
+})
+
+// Each thing that an app can change under the question. A yes is for what the person read.
+const changes: Record<string, (line: HTMLButtonElement, form: HTMLFormElement, menu: HTMLElement) => void> = {
+  about: (_line, _form, menu) => menu.setAttribute('about', 'Map'),
+  value: (line) => { line.value = 'purge' },
+  name: (line) => { line.name = 'other' },
+  'data-asks': (line) => { line.dataset.asks = 'Delete all?' },
+  formaction: (line) => line.setAttribute('formaction', '/files/f9'),
+  formmethod: (line) => line.setAttribute('formmethod', 'get'),
+  action: (_line, form) => form.setAttribute('action', '/files/f9'),
+  method: (_line, form) => form.setAttribute('method', 'get'),
+  'a hidden field': (_line, form) => { form.querySelector<HTMLInputElement>('[name="id"]')!.value = 'f9' },
+  'the name of a hidden field': (_line, form) => { form.querySelector<HTMLInputElement>('[name="id"]')!.name = 'all' },
+  'a hidden field that is off': (_line, form) => { form.querySelector<HTMLInputElement>('[name="id"]')!.disabled = true },
+  'a new hidden field': (_line, form) => form.append(Object.assign(document.createElement('input'), { type: 'hidden', name: 'id', value: 'f9' })),
+  'the note': (line) => { line.dataset.note = '900 students have opened it.' },
+  'the words of the line': (line) => { line.textContent = 'Delete everything' },
+  'the words of yes': (line) => { line.dataset.yes = 'Delete all' },
+  'a text field': (_line, form) => { form.querySelector<HTMLInputElement>('[name="text"]')!.value = 'f9' },
+  'a choice': (_line, form) => { form.querySelector<HTMLSelectElement>('select')!.value = 'f9' },
+  'a tick': (_line, form) => { form.querySelector<HTMLInputElement>('[type="checkbox"]')!.checked = true },
+  'a file': (_line, form) => { const files = new DataTransfer(); files.items.add(new File(['x'], 'x.txt')); form.querySelector<HTMLInputElement>('[type="file"]')!.files = files.files },
+  'the address of the page': (_line, form) => { form.setAttribute('action', 'delete'); history.pushState(null, '', '/files/f9/') },
+  'the form': (line, form) => { // another form with the same fields and address
+    const other = form.cloneNode(false) as HTMLFormElement
+    other.append(...[...form.children].filter((each) => each.localName !== 'ubc-menu').map((each) => each.cloneNode(true)))
+    other.id = 'other-form'
+    form.after(other)
+    line.setAttribute('form', 'other-form')
+  },
+}
+/** After these, there is nothing to ask about. */
+const ends: typeof changes = {
+  disabled: (line) => { line.disabled = true },
+  'the attribute disabled': (line) => line.setAttribute('disabled', ''),
+  'aria-disabled': (line) => line.setAttribute('aria-disabled', 'true'),
+  'the line': (line) => line.replaceWith(line.cloneNode(true)),
+  'no form': (line) => line.setAttribute('form', 'nowhere'),
+}
+/** One of each kind of field. */
+const fields = '<input type="hidden" name="id" value="f2"><input name="text" value="f2"><select name="pick"><option>f2</option><option>f9</option></select><input type="checkbox" name="tick"><input type="file" name="up">'
+/** As text, because the policy of the page stops a function that is made there. The yes comes at once, before the element can look again. */
+const changeAndSayYes = (page: Page, change: typeof changes[string]) => page.evaluate(`{
+  const menu = document.querySelector('ubc-menu')
+  ;(${change.toString()})(menu.querySelector('li [data-asks]'), menu.closest('form'), menu)
+  menu.querySelector('.ubc-menu-ask .danger').click()
+}`)
+for (const [name, change] of Object.entries(changes))
+  test(`a yes asks again when this changed under the question: ${name}`, async ({ page }) => {
+    await start(page, menu('f2', { fields }))
+    await button(page).click()
+    await line(page, 'Delete').click()
+    await expect(page.locator('.ubc-menu-ask .danger')).not.toHaveAttribute('data-waits')
+    await changeAndSayYes(page, change)
+    await expect(page.locator('.ubc-menu-ask .danger')).toHaveAttribute('data-waits', '', { timeout: 400 })
+    await expect(keep(page)).toBeFocused()
+    await quiet(page)
+    expect(sent).toEqual([])
+  })
+for (const [name, change] of Object.entries(ends))
+  test(`a yes sends nothing and closes when the action went away: ${name}`, async ({ page }) => {
+    await start(page, menu('f2', { fields }))
+    await button(page).click()
+    await line(page, 'Delete').click()
+    await expect(keep(page)).toBeVisible()
+    await changeAndSayYes(page, change)
+    await isClosed(page)
+    await quiet(page)
+    expect(sent).toEqual([])
+    expect(said).toHaveLength(1)
+    expect(said[0]).toContain('sent nothing')
+  })
+
+for (const [name, action] of [['no action', ''], ['a relative action', 'action="./"']] as const)
+  test(`${name}: when a script changes the address of the page under the question, a yes asks again, and go() sends nothing`, async ({ page }) => {
+    await start(page, menu('f2').replace('action="/files/f2"', action))
+    await page.evaluate(() => history.replaceState(null, '', '/files/f2/'))
+    await button(page).click()
+    await line(page, 'Delete').click()
+    await read(page)
+    await page.evaluate(() => history.pushState(null, '', '/files/f9/'))
+    await yes(page).click()
+    await quiet(page)
+    expect(sent).toEqual([])
+    await expect(keep(page)).toBeFocused() // it asks again
+    await read(page)
+    await yes(page).click()
+    await expect.poll(() => sent).toEqual([`/files/f9/ ${asked}`])
+    await page.evaluate(() => addEventListener('ubc-menu-ask', (event) => {
+      event.preventDefault()
+      history.pushState(null, '', '/files/f7/')
+      ;(event as CustomEvent<{ go(): void }>).detail.go()
+    }))
+    await button(page).click()
+    await line(page, 'Delete').click()
+    await quiet(page)
+    expect(sent).toHaveLength(1)
+    expect(said).toEqual([expect.stringContaining('sent nothing')])
+  })
+
+test('a form with no change sends, also with an empty file field, and the question makes no formdata for the app', async ({ page }) => {
+  await start(page, menu('f2', { fields }))
+  // A script of the app can add the time to each form. That is no other thing.
+  await page.evaluate(() => { document.querySelector('form')!.addEventListener('formdata', ({ formData }) => { console.log('formdata'); formData.append('at', '1') }) })
+  await button(page).click()
+  await line(page, 'Delete').click()
+  await read(page)
+  expect(said).toEqual([]) // a browser can fire it twice when it sends, so only this moment says something
+  await yes(page).click()
+  await expect.poll(() => sent).toEqual(['/files/f2 id=f2&text=f2&pick=f2&up=&action=delete&at=1&asked=yes'])
+})
+
+test('no name of a field breaks Delete, or hides that the address changed', async ({ page }) => {
+  const names = ['elements', 'action', 'method', 'requestSubmit', 'addEventListener', 'removeEventListener', 'isConnected', 'getRootNode']
+  await start(page, menu('f2', { fields: names.map((name) => `<input type="hidden" name="${name}" value="1">`).join('') }))
+  await button(page).click()
+  await line(page, 'Delete').click()
+  await read(page)
+  await page.evaluate(() => { Element.prototype.setAttribute.call(document.querySelector('#f2'), 'action', '/files/f9') })
+  await yes(page).click()
+  await quiet(page)
+  expect(sent).toEqual([])
+  await expect(keep(page)).toBeVisible()
+  await read(page)
+  await yes(page).click()
+  await expect.poll(() => sent.length).toBe(1)
+  expect(sent[0]).toMatch(/^\/files\/f9 .*asked=yes/)
+})
+
+test('a listener of ubc-menu-ask can write the question', async ({ page }) => {
+  await start(page)
+  await page.evaluate(() => addEventListener('ubc-menu-ask', (event) => {
+    Object.assign((event.target as HTMLElement).querySelector<HTMLElement>('li [data-asks]')!.dataset, { asks: 'Delete it now?', note: '5 people use it.' })
+  }))
+  await button(page).click()
+  await line(page, 'Delete').click()
+  await expect(keep(page)).toHaveAccessibleDescription('Delete it now? 5 people use it.')
+  await read(page)
+  await yes(page).click()
+  await expect.poll(() => sent).toEqual([`/files/f2 ${asked}`])
 })
 
 test('a double press and a held key delete nothing', async ({ page }) => {
@@ -380,21 +566,20 @@ test('a double press and a held key delete nothing', async ({ page }) => {
   await button(page).click()
   await line(page, 'Delete').dblclick()
   await expect(keep(page)).toBeVisible()
-  // Both answers are where the second press can be.
-  for (const answer of [yes(page), keep(page)]) await answer.click({ clickCount: 2 })
-  // A computer can wait longer for the second press. The browser counts it then.
-  await read(page)
-  await yes(page).dispatchEvent('click', { detail: 2 })
-  await expect(keep(page)).toBeVisible()
+  // The second press can be on each answer, and on the page: the question can be smaller than the list.
+  for (const part of [yes(page), keep(page), page.locator('#other')]) await part.dispatchEvent('click', { detail: 2 })
+  // It takes no focus away from the question.
+  const { x, y } = (await page.locator('#field').boundingBox())!
+  await page.mouse.move(x + 20, y + 10)
+  await page.mouse.down({ clickCount: 2 })
+  await expect(keep(page)).toBeFocused()
+  await page.mouse.up({ clickCount: 2 })
+  await expect(keep(page)).toBeFocused()
   await page.keyboard.press('Escape')
   // A finger gives two single presses.
   await button(page).click()
-  await page.evaluate(() => {
-    const press = (el: Element) => el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, detail: 1 }))
-    press(document.querySelector('[data-asks]')!)
-    press(document.querySelector('.ubc-menu-ask button')!)
-    press(document.querySelector('#other')!) // the question can be smaller than the list
-  })
+  await line(page, 'Delete').click()
+  await yes(page).click()
   await expect(keep(page)).toBeVisible()
   await page.keyboard.press('Escape')
   // A key that is held down, on Delete and on the button.
@@ -411,6 +596,155 @@ test('a double press and a held key delete nothing', async ({ page }) => {
   }
   await quiet(page)
   expect(sent).toEqual([])
+})
+
+/** Presses yes at a time after the question showed. A page that was busy hears a press late, and the event has the true time. */
+const pressYes = (page: Page, after: number, detail = 1, types = ['pointerdown', 'mousedown', 'click']) => page.evaluate(([after, detail, types]) => {
+  const yes = document.querySelector('.ubc-menu-ask .danger')
+  for (const type of types) {
+    const event = new MouseEvent(type, { bubbles: true, cancelable: true, composed: true, detail: type === 'pointerdown' ? 0 : detail })
+    Object.defineProperty(event, 'timeStamp', { value: (window as unknown as { shown: number }).shown + after + (type === 'click' && types.length > 1 ? 400 : 0) }) // a slow press
+    yes?.dispatchEvent(event)
+  }
+}, [after, detail, types] as const)
+/** Asks, and remembers when the question showed. */
+const askAndShow = async (page: Page) => {
+  await button(page).click()
+  await line(page, 'Delete').click()
+  await page.evaluate(async () => {
+    for (let i = 0; i < 3; i++) await new Promise((done) => requestAnimationFrame(done))
+    Object.assign(window, { shown: performance.now() })
+  })
+}
+const waits = (page: Page) => page.locator('.ubc-menu-ask .danger[data-waits]')
+
+for (const [name, presses] of Object.entries({
+  'too early, and then too soon after that one': [300, 550, 900],
+  'a very early press does not make the 500 ms shorter': [20, 400, 900],
+  'a press that the browser counts': [300, 700],
+}))
+  test(`yes counts 500 ms after the question showed, and 300 ms after a press that did not count: ${name}`, async ({ page }) => {
+    await start(page)
+    await askAndShow(page)
+    await expect(waits(page)).toHaveCount(0)
+    for (const [i, after] of presses.entries()) {
+      expect(sent).toEqual([])
+      await pressYes(page, after, i + 1)
+      if (i === presses.length - 1) break
+      await quiet(page)
+      await expect(keep(page)).toBeVisible()
+    }
+    await expect.poll(() => sent).toEqual([`/files/f2 ${asked}`])
+  })
+
+test('when yes looks ready it counts, and after a press that did not count it looks as if it waits', async ({ page }) => {
+  await start(page)
+  await askAndShow(page)
+  await expect(waits(page)).toHaveCount(0)
+  const looks = await page.evaluate(async () => {
+    const yes = document.querySelector('.ubc-menu-ask .danger')!
+    const press = (began: number) => {
+      for (const type of ['pointerdown', 'mousedown', 'click']) {
+        const event = new MouseEvent(type, { bubbles: true, cancelable: true, composed: true, detail: type === 'pointerdown' ? 0 : 2 })
+        Object.defineProperty(event, 'timeStamp', { value: began })
+        yes.dispatchEvent(event)
+      }
+    }
+    press((window as unknown as { shown: number }).shown + 300) // it is heard late
+    const recent = yes.hasAttribute('data-waits')
+    // A press on Keep it that the browser counts as the second does not count, so yes waits after it too.
+    while (yes.hasAttribute('data-waits')) await new Promise((done) => requestAnimationFrame(done))
+    document.querySelector('.ubc-menu-ask .quiet')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, detail: 2 }))
+    const after = yes.hasAttribute('data-waits')
+    const from = performance.now()
+    while (yes.hasAttribute('data-waits')) await new Promise((done) => requestAnimationFrame(done))
+    const time = performance.now() - from
+    press(performance.now()) // it looks ready, at this moment
+    return { recent, after, time, isLeft: yes.isConnected }
+  })
+  expect(looks).toEqual({ recent: true, after: true, time: expect.any(Number), isLeft: false })
+  expect(looks.time).toBeGreaterThan(250)
+  await expect.poll(() => sent).toEqual([`/files/f2 ${asked}`])
+})
+
+test('a click with no pointer, after a press that did not count, has its own time', async ({ page }) => {
+  await start(page)
+  await askAndShow(page)
+  await pressYes(page, 100)
+  await expect(waits(page)).toHaveCount(0)
+  await pressYes(page, 900, 1, ['click']) // a tool of a person who cannot use a mouse can send only this
+  await expect.poll(() => sent).toEqual([`/files/f2 ${asked}`])
+})
+
+test('the 500 ms begin when the question is painted, and not before', async ({ page }) => {
+  await start(page)
+  await button(page).click()
+  await page.evaluate(() => { // a page that is slow to paint: each frame comes when the test says so
+    const real = requestAnimationFrame
+    let held: FrameRequestCallback[] = []
+    window.requestAnimationFrame = (act) => held.push(act)
+    Object.assign(window, { frame: () => { const now = held; held = []; for (const act of now) act(performance.now()) }, go: () => { window.requestAnimationFrame = real; for (const act of held) real(act) } })
+  })
+  await line(page, 'Delete').click()
+  for (let i = 0; i < 2; i++) {
+    await read(page)
+    await yes(page).click()
+    await quiet(page)
+    expect(sent, `after ${i} frames`).toEqual([])
+    await page.evaluate(() => (window as unknown as { frame(): void }).frame())
+  }
+  await page.evaluate(() => (window as unknown as { go(): void }).go())
+  await expect(waits(page)).toHaveCount(0)
+  await yes(page).click()
+  await expect.poll(() => sent).toEqual([`/files/f2 ${asked}`])
+})
+
+test('what is safe counts at once: Keep it, Close, a press outside, and yes with a key', async ({ page }) => {
+  await start(page)
+  const ask = async () => { await button(page).click(); await line(page, 'Delete').click() }
+  await ask()
+  await keep(page).click()
+  await isClosed(page)
+  await ask()
+  await page.locator('#field').click()
+  await isClosed(page)
+  await expect(page.locator('#field')).toBeFocused()
+  await ask()
+  await page.locator('.ubc-menu-close').dispatchEvent('click', { detail: 1 }) // the sheet shows it
+  await isClosed(page)
+  expect(sent).toEqual([])
+  await ask()
+  await yes(page).press('Enter')
+  await expect.poll(() => sent).toEqual([`/files/f2 ${asked}`])
+})
+
+for (const colorScheme of ['light', 'dark'] as const)
+  test(`while yes waits it looks so, and its words are easy to read, ${colorScheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme })
+    await start(page)
+    await button(page).click()
+    const look = await page.evaluate(() => {
+      document.querySelector<HTMLElement>('[data-asks]')!.click()
+      const yes = document.querySelector<HTMLButtonElement>('.ubc-menu-ask .danger')!
+      const { backgroundColor, color } = getComputedStyle(yes)
+      return { waits: yes.hasAttribute('data-waits'), off: yes.matches('[disabled], [aria-disabled]'), backgroundColor, color, page: getComputedStyle(document.querySelector('.ubc-menu-panel')!).backgroundColor }
+    })
+    expect(look).toMatchObject({ waits: true, off: false, backgroundColor: 'rgba(0, 0, 0, 0)' })
+    expect(contrast(look.color, look.page)).toBeGreaterThan(4.5)
+    await expect(yes(page)).not.toHaveAttribute('data-waits')
+    expect(await yes(page).evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe(look.backgroundColor)
+  })
+
+test('with forced colours, the edge of yes shows that it waits', async ({ page, browserName }) => {
+  test.skip(browserName === 'webkit', 'Safari has no forced colours')
+  await page.emulateMedia({ forcedColors: 'active' })
+  await start(page)
+  await button(page).click()
+  const edge = () => page.locator('.ubc-menu-ask .danger').evaluate((el) => getComputedStyle(el).borderTopStyle)
+  await page.locator('li [data-asks]').evaluate((el) => (el as HTMLElement).click())
+  expect(await edge()).toBe('dashed')
+  await expect(waits(page)).toHaveCount(0)
+  expect(await edge()).toBe('solid')
 })
 
 test('a double press on the button opens the menu, and a second one closes it', async ({ page }) => {
@@ -460,7 +794,39 @@ test('ubc-menu-ask: a dialog of the app keeps the focus, and gives it back to th
   await expect(button(page)).toBeFocused()
 })
 
-test('go() after the row is gone sends nothing, and gives no error', async ({ page }) => {
+test('go() sends what the form has now, also a reason that the dialog of the app wrote', async ({ page }) => {
+  await start(page, menu('f2', { fields: '<input type="hidden" name="reason">' }))
+  await page.evaluate(() => addEventListener('ubc-menu-ask', (event) => {
+    event.preventDefault()
+    document.querySelector<HTMLInputElement>('[name="reason"]')!.value = 'old'
+    document.querySelector('form')!.append(Object.assign(document.createElement('input'), { type: 'hidden', name: 'more', value: '1' }))
+    ;(event as CustomEvent<{ go(): void }>).detail.go()
+  }))
+  await button(page).click()
+  await line(page, 'Delete').click()
+  await expect.poll(() => sent).toEqual(['/files/f2 reason=old&action=delete&more=1&asked=yes'])
+  expect(said).toEqual([])
+})
+
+for (const name of ['about', 'value', 'action', 'the address of the page', 'formaction', ...Object.keys(ends)])
+  test(`go() sends nothing and warns when this changed: ${name}`, async ({ page }) => {
+    await start(page)
+    await page.evaluate(() => addEventListener('ubc-menu-ask', (event) => { event.preventDefault(); Object.assign(window, { go: (event as CustomEvent<{ go(): void }>).detail.go }) }))
+    await button(page).click()
+    await line(page, 'Delete').click()
+    await isClosed(page)
+    await page.evaluate(`{
+      const menu = document.querySelector('ubc-menu')
+      ;(${(changes[name] ?? ends[name])!.toString()})(menu.querySelector('li [data-asks]'), menu.closest('form'), menu)
+      go()
+    }`)
+    await quiet(page)
+    expect(sent).toEqual([])
+    expect(said).toHaveLength(1)
+    expect(said[0]).toContain('sent nothing')
+  })
+
+test('go() after the row is gone, or was drawn again, sends nothing and warns', async ({ page }) => {
   await start(page)
   await page.evaluate(() => addEventListener('ubc-menu-ask', (event) => {
     event.preventDefault()
@@ -472,7 +838,8 @@ test('go() after the row is gone sends nothing, and gives no error', async ({ pa
   await line(page, 'Delete').click()
   await quiet(page)
   expect(sent).toEqual([])
-  expect(said).toEqual([])
+  expect(said).toHaveLength(1)
+  expect(said[0]).toContain('sent nothing')
 })
 
 test('an action that is not available gets the focus, says why, and sends nothing', async ({ page }) => {
@@ -490,6 +857,104 @@ test('an action that is not available gets the focus, says why, and sends nothin
   // The app can change it at any time.
   await page.locator('[value="copy"]').evaluate((el) => { (el as HTMLButtonElement).disabled = true })
   await expect(page.locator('[value="copy"]')).toHaveAttribute('aria-disabled', 'true')
+  expect(await page.locator('[value="copy"]').evaluate((el) => (el as HTMLButtonElement).disabled)).toBe(true)
+  for (const value of ['copy', 'move']) await page.locator(`[value="${value}"]`).evaluate((el) => { (el as HTMLButtonElement).disabled = false })
+  await expect(page.locator('ubc-menu [aria-disabled]')).toHaveCount(0)
+  await page.locator('[value="move"]').click()
+  await expect.poll(() => sent).toEqual(['/files/f2 action=move'])
+})
+
+/** Delete, in new HTML of the app. */
+const fresh = '<ul><li><button name="action" value="delete" data-asks="Delete the new one?" data-yes="Delete">Delete</button></li><li><button name="action" value="new">New</button></li></ul>'
+for (const [name, act] of Object.entries({
+  'the list': `menu.querySelector('ul').outerHTML = html`,
+  'all in the panel': `menu.querySelector('.ubc-menu-panel').innerHTML = html`,
+  'all in the menu': `menu.innerHTML = '<details><summary>Manage</summary>' + html + '</details>'`,
+  'the button too': `menu.querySelector('ul').outerHTML = html; menu.querySelector('.ubc-menu-button').innerHTML = '<b>Man</b><i>age</i>'`,
+}))
+  for (const isOpened of [false, true])
+    test(`new HTML in ${name}, ${isOpened ? 'open' : 'closed'}: Delete asks, also at once`, async ({ page }) => {
+      await start(page)
+      if (isOpened) await button(page).click()
+      await page.evaluate(`{
+        const menu = document.querySelector('ubc-menu'), html = ${JSON.stringify(fresh)}
+        ${act}
+        menu.querySelector('[data-asks]').click()
+      }`)
+      await expect(keep(page)).toBeFocused()
+      await expect(page.locator('.ubc-menu-ask p').first()).toHaveText('Delete the new one?')
+      await expect(page.locator('ubc-menu ul:visible')).toHaveCount(0)
+      await settle(page)
+      expect(sent).toEqual([])
+      await page.keyboard.press('Escape')
+      await page.locator('ubc-menu > button').click()
+      await expect(page.locator('ubc-menu li button:visible')).toHaveText(['New', 'Delete'])
+      await line(page, 'New').click()
+      await expect.poll(() => sent).toEqual(['/files/f2 action=new'])
+      await expect(page.locator('ubc-menu > button')).toHaveAccessibleName(`${/menu|button/.test(name) ? 'Manage' : 'Actions'} for Ice core data`)
+    })
+
+test('an <input type="submit"> that asks, and Delete in a menu with no list, never send at once', async ({ page }) => {
+  await start(page, menu('f2', { lines: '<li><input type="submit" name="action" value="delete" data-asks="Sure?"></li>' }))
+  await page.locator('[data-asks]').evaluate((el) => { (el as HTMLElement).click() })
+  await expect(keep(page)).toBeFocused()
+  await expect(page.locator('.ubc-menu-ask .danger')).toHaveText('delete')
+  await page.keyboard.press('Escape')
+  await page.locator('ubc-menu').evaluate((el) => {
+    el.innerHTML = '<button name="action" value="delete" data-asks="Sure?">Delete</button>'
+    el.querySelector('button')!.click()
+  })
+  await quiet(page)
+  expect(sent).toEqual([])
+})
+
+test('the rest of <details> still posts, each list shows, and what cannot show warns', async ({ page }) => {
+  const html = (more: string) => menu('f2').replace('<ul>', `<input type="hidden" name="token" value="t1">${more}<ul><li><button name="action" value="first" data-asks="Sure?">First</button></li><li><button name="action" value="pin">Pin</button></li></ul><ul>`)
+  await start(page, html(''))
+  await button(page).click()
+  await expect(page.locator('ubc-menu li:visible :is(a, button)')).toHaveText(['Pin', 'Rename', 'Copy the link', /^Move/, 'First', 'Delete'])
+  await page.keyboard.press('End')
+  await expect(line(page, 'Delete')).toBeFocused()
+  await line(page, 'First').click()
+  await expect(page.locator('ubc-menu ul:visible')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await button(page).click()
+  await line(page, 'Pin').click()
+  await expect.poll(() => sent).toEqual(['/files/f2 token=t1&action=pin'])
+  expect(said).toEqual([])
+  // A new layout and a clone keep it too.
+  await page.locator('ubc-menu').evaluate((el) => { el.setAttribute('layout', 'card') })
+  await settle(page)
+  await page.locator('form').evaluate((el) => { el.replaceWith(el.cloneNode(true)) })
+  await settle(page)
+  await button(page).click()
+  await line(page, 'Pin').click()
+  await expect.poll(() => sent.at(-1)).toBe('/files/f2 token=t1&action=pin')
+  await expect(page.locator('ubc-menu ul')).toHaveCount(2)
+  await write(page, html('<p>Choose one.</p>'))
+  await expect.poll(() => said.length).toBe(1)
+  expect(said[0]).toContain('only lists')
+})
+
+test('an icon with a name: yes has that name', async ({ page }) => {
+  await start(page, menu('f2', { lines: '<li><button name="action" value="delete" data-asks aria-label="Delete the file"><svg width="20" height="20"></svg></button></li>' }))
+  await button(page).click()
+  await page.locator('[data-asks]').click()
+  await expect(page.locator('.ubc-menu-ask .danger')).toHaveText('Delete the file')
+  await expect(page.locator('.ubc-menu-ask p').first()).toHaveText('Delete the file?')
+})
+
+test('the focus in <details> stays when the script comes', async ({ page }) => {
+  await start(page)
+  for (const [part, expected] of [['a', 'Rename'], ['summary', 'Actions']] as const) {
+    await page.locator('ubc-menu').evaluate((el, part) => {
+      el.innerHTML = '<details open><summary>Actions</summary><ul><li><button name="action" value="copy">Copy</button></li><li><a href="/files/f2/rename">Rename</a></li></ul></details>'
+      el.querySelector<HTMLElement>(part)!.focus()
+    }, part)
+    await settle(page)
+    await expect(page.locator('ubc-menu :focus')).toContainText(expected)
+    await isOpen(page)
+  }
 })
 
 test('Delete is last, also when the app wrote it first', async ({ page }) => {
@@ -502,6 +967,18 @@ test('Enter in a field of the form asks too, when Delete is the first button', a
   await page.getByRole('textbox', { name: 'Title' }).press('Enter')
   await expect(keep(page)).toBeFocused()
   await quiet(page)
+  expect(sent).toEqual([])
+})
+
+test('Enter in a field that is far from the menu: the question opens in sight, and stays', async ({ page }) => {
+  await start(page, menu('f2', { fields: '<input name="title" aria-label="Title"><p id="far">Words</p>', lines: '<li><button name="action" value="delete" data-asks="Sure?">Delete</button></li>' }))
+  await page.locator('#far').evaluate((el) => { (el as HTMLElement).style.marginBottom = '3000px' })
+  await page.getByRole('textbox', { name: 'Title' }).press('Enter')
+  await expect(keep(page)).toBeFocused()
+  await quiet(page)
+  await expect(keep(page)).toBeFocused()
+  await expect(keep(page)).toBeInViewport({ ratio: 1 })
+  await expect(button(page)).toBeInViewport({ ratio: 1 })
   expect(sent).toEqual([])
 })
 
@@ -545,6 +1022,8 @@ test('the menu closes when its row moves, is hidden or goes', async ({ page }) =
     await isClosed(page)
     await expect.poll(() => page.evaluate(() => document.activeElement!.closest('table') !== null), act).toBe(true)
     await page.evaluate(() => { for (const row of document.querySelectorAll('tr')) row.hidden = false })
+    await page.locator('#field').focus() // the part of the table was only a place to be
+    await expect(page.locator('ubc-table [tabindex]:not(.ubc-menu-panel)'), act).toHaveCount(0)
   }
   await expect(page.locator(':popover-open')).toHaveCount(0)
 })
@@ -697,7 +1176,8 @@ test('follow: below the button, or above, or beside, inside the window, and lost
     Object.assign(button.style, { position: 'absolute', width: '100px', height: '48px' })
     const seen: Record<string, unknown> = {}
     let lost = 0
-    const look = async (name: string, left: number, top: number, height: number) => {
+    const look = async (name: string, left: number, top: number, height: number, dir = 'ltr') => {
+      document.documentElement.dir = dir
       Object.assign(button.style, { left: `${left}px`, top: `${top}px` })
       panel.innerHTML = '<div></div>'
       Object.assign((panel.firstElementChild as HTMLElement).style, { width: '200px', height: `${height}px` })
@@ -715,6 +1195,8 @@ test('follow: below the button, or above, or beside, inside the window, and lost
     await look('above', 20, 500, 200)
     await look('beside', 20, 280, 400)
     await look('too high', 20, 200, 900)
+    await look('right to left', 400, 20, 200, 'rtl')
+    document.documentElement.dir = 'ltr'
     // It follows the button, and says once that the button is gone.
     Object.assign(button.style, { left: '20px', top: '100px' })
     panel.showPopover()
@@ -736,6 +1218,7 @@ test('follow: below the button, or above, or beside, inside the window, and lost
       'at the right edge': { side: 'below', x: -100, y: 56, isIn: true },
       above: { side: 'above', x: 0, y: -208, isIn: true },
       beside: { side: 'beside', x: 108, y: expect.any(Number), isIn: true },
+      'right to left': { side: 'below', x: -100, y: 56, isIn: true },
       'too high': expect.objectContaining({ isIn: true }),
     },
     still: true, early: 0, lost: 1,
