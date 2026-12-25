@@ -256,7 +256,9 @@ const longGap = { test: (words: string) => (words.match(everyBlank) ?? []).some(
 const accentAfterThing = new RegExp(`\ue002(?:(?!\\s)${blank}|[\ue001\ue003-\ue005\ue007])*[${accent}]`, 'u')
 const manyBreaks = new RegExp(`^${blank}*${aBreak}|${aBreak}${blank}*${aBreak}${blank}*${aBreak}`, 'u')
 const tall = new RegExp(`[${accent}]{9}`, 'u')
-const noInk = new RegExp(`^(?:${blank}|[${accent}\ue000\ue001])*$`, 'u')
+const onlyBlank = new RegExp(`^(?:${blank}|[${accent}\ue000\ue001])*$`, 'u')
+/** A mark that takes a place of its own has ink, such as U+1B44. */
+const noInk = { test: (words: string) => onlyBlank.test(words) && !/\p{Mc}/u.test(words) }
 /** The flag of a country is a black flag, a few letters that nobody sees, and an end. */
 const flags = /\u{1f3f4}[\u{e0030}-\u{e0039}\u{e0061}-\u{e007a}]{3,6}\u{e007f}/gu
 

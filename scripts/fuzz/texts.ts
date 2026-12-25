@@ -241,7 +241,9 @@ export function makeCase(seed: number, index: number): Case {
     const row = () => random.one(['"', "'", 'x', 'ก', '日', 'é', 'א', '7', '(', '-', ...lineClasses]).repeat(random.one([0, 1, 3, 4, 5, 16, 17, 18, 19, 45, 46, 47, 63, 64, 65]))
     const unit = Array.from({ length: 1 + random.below(4) }, () => row() + random.one(between)).join('')
     const times = Math.ceil(random.one([200, 1000, 4000, 4000, limits.letters]) / unit.length)
-    const words = random.is(0.3) ? row() + '\u00a0' + row() + row() : 'T'
+    // With all its accents, the last letter of a row uses the last room beside our quotation marks.
+    const full = () => random.one(['"', 'é', '1', '-', 'א']).repeat(44 + random.below(14)) + random.one(['', '', '👩\u200d👩\u200d👧', '👍🏽', 'กำ']) + random.one(['\u0301', '\u0323']).repeat(random.below(10))
+    const words = random.is(0.3) ? row() + '\u00a0' + row() + row() : random.is(0.4) ? full() : 'T'
     return {
       text: random.one(['', '', '- ', '> ', '# ', '|a|\n|-|\n|', 'word ']), repeat: { unit, times, after: '' },
       options: { links: ['/notes', 'https://ubc.test'], key: 'm1', sources: [{ id: 'b', title: words, by: words, known: true, places: [{ page: words, quote: words.repeat(4), checked: true }] }], ...(random.is(0.2) && { from: 'person' }) },
