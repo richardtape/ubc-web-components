@@ -11,7 +11,7 @@ const ofHtml = `a abbr address area article aside audio b base bdi bdo blockquot
   dfn dialog div dl dt em embed fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 head header hgroup hr html i iframe img input ins kbd label legend li link
   main map mark math menu meta meter nav noscript object ol optgroup option output p picture pre progress q rp rt ruby s samp script search section select slot small
   source span strong style sub summary sup svg table tbody td template textarea tfoot th thead time title tr track u ul var video wbr
-  data-ubc-more aria-label aria-labelledby aria-describedby aria-hidden autofocus class dir hidden id inert lang role tabindex translate
+  data-ubc-more round aria-label aria-labelledby aria-describedby aria-hidden autofocus class dir hidden id inert lang role tabindex translate
   markdownToHtml notesToHtml turnsToHtml startReply res ids sent reply add end turns links message fetch detail request answer quoteIsIn quote sourceText sources checked options key
   src srcset alt href type datetime await document querySelector addEventListener`.split(/\s+/)
 
