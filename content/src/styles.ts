@@ -59,7 +59,7 @@ export const shared: Block = {
     .ubc-words ol { margin-block: var(--ubc-space-2, 0.5rem); padding-inline-start: 1.5em }
     .ubc-words, .ubc-describe, .ubc-problem { overflow-wrap: anywhere }
     /* As theme.css has code in a line. It does not reach a shadow root, and the message there must look the same. */
-    .ubc-source { font-family: var(--ubc-code-font, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace); font-size: 0.875em; direction: ltr; unicode-bidi: isolate }
+    .ubc-source { font-family: var(--ubc-code-font, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace); font-size: 0.875em }
     .ubc-source.ubc-alone {
       display: block; margin-block-start: var(--ubc-space-2, 0.5rem); padding: var(--ubc-space-3, 0.75rem);
       border: 1px solid var(--ubc-color-line, currentColor); white-space: pre-wrap;
