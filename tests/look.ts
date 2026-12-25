@@ -51,7 +51,7 @@ export const words = (page: Page): Promise<Words[]> =>
           continue
         }
         const parent = node.parentElement
-        if (!node.textContent!.trim() || !parent?.checkVisibility()) continue
+        if (!node.textContent!.trim() || !parent?.checkVisibility({ visibilityProperty: true })) continue
         const range = document.createRange()
         range.selectNodeContents(node)
         const { left, right, top, bottom } = range.getBoundingClientRect()
