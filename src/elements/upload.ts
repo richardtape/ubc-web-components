@@ -159,6 +159,7 @@ let lines = 0
  *
  * **Places.** For a report, photos and data, write one `<div>` for each, with its own label, input and list. Each file goes
  * with the name of its input. `data-max-files` on an input is its limit, and `max-files` is the limit of all together.
+ * `data-choose` and `data-more` on an input are the words of its button, before and after the first file.
  * @element ubc-upload
  * @attr {string} layout - The look: "list", "sheets", "line" or "places". The default is "list".
  * @attr {number} max-files - The most files, with the stored ones. With a limit of one, a new file replaces the old one.
@@ -280,7 +281,7 @@ export class UbcUpload extends UbcElement {
       this.changed()
     }).observe(this, {
       subtree: true, childList: true, characterData: true,
-      attributeFilter: ['data-file', 'data-max-files', 'accept', 'multiple', 'required', 'disabled', 'name', 'formaction', 'type', 'hidden', 'slot'],
+      attributeFilter: ['data-file', 'data-max-files', 'data-choose', 'data-more', 'accept', 'multiple', 'required', 'disabled', 'name', 'formaction', 'type', 'hidden', 'slot'],
     })
   }
 
@@ -394,15 +395,16 @@ export class UbcUpload extends UbcElement {
     const inputs = [...this.querySelectorAll<HTMLInputElement>(fileInput)]
     const holds = (holder: Element) => inputs.filter((input) => holder.contains(input))
     const children = [...this.children] as HTMLElement[]
-    const divs = children.filter((child) => child.matches('div') && child.querySelector(`ul, ${fileInput}`)).length
+    // A <div> with no input is a place too, when it has a list: one that is closed, or handed in. Any other <div> is an introduction.
+    const filled = children.filter((child) => child.matches('div') ? child.querySelector(`ul, ${fileInput}`) : holds(child).length)
+    const divs = filled.filter((child) => child.matches('div')).length
     const layout = this.getAttribute('layout')
     const isMany = inputs.length > 1 || divs > (layout === 'places' ? 0 : 1)
     const layouts = ['list', 'sheets', 'line', 'places']
     this.#layout = isMany ? 'places' : layouts.includes(layout ?? '') ? layout as Layout : 'list'
     if (layout && !layouts.includes(layout)) this.warn(`has no layout "${layout}". It has: ${layouts.join(', ')}.`)
     else if (isMany && layout && layout !== 'places') this.warn(`has layout="${layout}" and more than one place, so it shows places. Write layout="places".`)
-    // A <div> with no input is a place too: one that is closed, or handed in.
-    const holders = isMany ? children.filter((child) => child.matches('div') || holds(child).length) : [this]
+    const holders = isMany ? filled : [this]
     // An app that draws again can make a new input. Then the files stay in the place of the old one.
     const free = this.#places.filter(({ input }) => !inputs.includes(input))
     return holders.flatMap((holder) => {
@@ -439,6 +441,8 @@ export class UbcUpload extends UbcElement {
   #read(): void {
     const before = this.#places
     this.#places = this.#findPlaces()
+    const [most, needed] = [this.#limit('max-files'), this.#places.filter(({ input }) => required.has(input)).length]
+    if (most < needed) this.warn(`has max-files="${most}" and ${needed} required places, so nobody can fill them all. Write a larger number.`)
     const inList: Row[] = []
     const seen = new Set<string>()
     for (const place of this.#places) {
@@ -1055,7 +1059,8 @@ export class UbcUpload extends UbcElement {
     choose.hidden = !place.input.isConnected || isFull || (isPlaces && isOne && rows.some(({ state }) => state === 'stored'))
     choose.disabled = place.input.matches(':disabled')
     const isForDrop = canDrop.matches && !choose.disabled
-    setWords(words, [this.#word(rows.length ? isLine && !isOne ? 'add' : 'more' : layout === 'sheets' && isForDrop ? 'orChoose' : 'choose', {}, isOne)])
+    const theirs = place.input.getAttribute(rows.length ? 'data-more' : 'data-choose')
+    setWords(words, [theirs ? { theirs } : this.#word(rows.length ? isLine && !isOne ? 'add' : 'more' : layout === 'sheets' && isForDrop ? 'orChoose' : 'choose', {}, isOne)])
     none.hidden = rows.length > 0
     setWords(none, [this.#word(isPlaces ? 'nothing' : isForDrop ? 'drop' : takes(place.input.accept, { name: 'a.jpg', type: 'image/jpeg' }) ? 'photos' : 'none', {}, isOne)])
     box.hidden = !rows.length && !place.input.isConnected && !isPlaces

@@ -143,15 +143,18 @@ test('in forced colours the focus is visible on Remove, and nothing is in the co
   }
 })
 
-test('the room before the script is the room of the button, within 2 px', async ({ page }) => {
-  for (const name of ['smallest', 'stored'])
-    for (const width of [1440, 390]) {
-      const room = async (script: boolean) => {
-        await visit(page, example(name), width, 900, script)
-        expect(await page.locator('ubc-upload').evaluate((el) => el.matches(':defined'))).toBe(script)
-        return (await box(page.locator('ubc-upload'))).height
+test('the room before the script is the room after it, within 2 px, also with no file yet', async ({ page }) => {
+  for (const name of ['smallest', 'stored', 'sheets', 'line', 'in-a-form'])
+    for (const width of [1440, 390])
+      for (const isEmpty of [false, true]) {
+        const room = async (script: boolean) => {
+          await visit(page, example(name), width, 900, script)
+          expect(await page.locator('ubc-upload').evaluate((el) => el.matches(':defined'))).toBe(script)
+          if (isEmpty) await page.locator('ubc-upload').evaluate((el) => { for (const li of el.querySelectorAll('li')) li.remove() })
+          await settle(page)
+          return (await box(page.locator('ubc-upload'))).height
+        }
+        const before = await room(false)
+        expect.soft(Math.abs(await room(true) - before), `${name}, ${width} px, ${isEmpty ? 'no file' : 'files'}`).toBeLessThanOrEqual(2)
       }
-      const before = await room(false)
-      expect(Math.abs(await room(true) - before), `${name}, ${width} px`).toBeLessThanOrEqual(2)
-    }
 })
