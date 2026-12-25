@@ -202,7 +202,11 @@ function lineOf(kids: (Tree | string)[], line: Line = { text: '', links: [] }): 
       lineOf(kid.kids, line)
       line.text += aCode
     }
-    else if (kid.tag === 'ubc-formula') line.text += aMaths + withoutOurs(wordsIn(kid)) + aMaths
+    else if (kid.tag === 'ubc-formula') {
+      // One with a box stands on a line of its own.
+      const end = kid.attrs.block == null ? '' : '\n'
+      line.text += end + aMaths + withoutOurs(wordsIn(kid)) + aMaths + end
+    }
     else if (/^ubc-/.test(kid.tag)) line.text += aThing
     else if (kid.tag === 'small') {
       // Our own words after a link, or the address of one that is none. No run goes through them.
