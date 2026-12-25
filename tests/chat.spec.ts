@@ -150,7 +150,8 @@ test.describe('layouts', () => {
           await page.evaluate((layout) => { document.querySelector('ubc-chat')!.layout = layout }, layout)
           await settle(page)
           expect(await axe(page), `${name} ${width}`).toEqual([])
-          expect(await tooSmall(page)).toEqual([])
+          // A source mark stands in a line of text, so it is 24 px. cite.spec.ts looks at that.
+          expect((await tooSmall(page)).filter((each) => !each.includes('part="mark"'))).toEqual([])
           expect(await sideways(page)).toBe(0)
         }
       }
@@ -565,9 +566,55 @@ test.describe('the person who reads', () => {
       for (let n = 0; n < 8; n++) { await rig(page, 'line', { add: 'More words here. '.repeat(30) + '\n\n' }); await settle(page) }
       expect(Math.abs(await page.locator('#a1').evaluate((each) => each.getBoundingClientRect().top) - before), name).toBeLessThan(1)
       await rig(page, 'line', { end: 'done' })
+      await expect(page.getByRole('button', { name: 'Stop' })).toBeHidden()
       await settle(page)
       expect(Math.abs(await page.locator('#a1').evaluate((each) => each.getBoundingClientRect().top) - before), name).toBeLessThan(1)
     }
+  })
+
+  test('on a small phone too, a short reply does not move when it ends and Stop goes', async ({ page }) => {
+    for (const layout of layouts.slice(0, 3)) {
+      await start(page, 'tutor', 320, 568)
+      await page.evaluate((layout) => { document.querySelector('ubc-chat')!.layout = layout }, layout)
+      await settle(page)
+      await ask(page, 'A question')
+      await rig(page, 'open', { sent: 'q1', reply: 'a1' })
+      await rig(page, 'line', { add: 'Short.' })
+      await expect(page.locator('#a1')).toContainText('Short.')
+      const before = await top(page, 4)
+      expect(before, layout).toBeLessThan(40)
+      await rig(page, 'line', { end: 'done' })
+      await expect(page.getByRole('button', { name: 'Stop' })).toBeHidden()
+      await settle(page)
+      expect(Math.abs(await top(page, 4) - before), layout).toBeLessThan(1)
+    }
+  })
+
+  test('the empty box after a message does not look wrong, and very large text leaves room to read', async ({ page }) => {
+    await start(page)
+    const edge = () => box(page).evaluate((field) => getComputedStyle(field).borderTopColor)
+    const before = await edge()
+    await ask(page)
+    await rig(page, 'status', 204)
+    await settle(page)
+    expect(await edge()).toBe(before)
+    await start(page, 'tutor', 320, 700)
+    await adjust(page, ':root { font-size: 200% }')
+    await settle(page)
+    await settle(page)
+    expect(await page.locator('[part="bar"]').evaluate((each) => getComputedStyle(each).position)).toBe('static')
+  })
+
+  test('a long label breaks, and Send stays in line with the box', async ({ page }) => {
+    await start(page, 'tutor', 390, 800)
+    await expect(page.getByRole('button', { name: 'Go to the newest message' })).toBeVisible()
+    const box1 = await page.getByText('Your question').boundingBox()
+    expect(box1!.height).toBeLessThan(50)
+    await page.evaluate(() => { document.querySelector('label')!.textContent = 'What would you like to ask the tutor about this week?' })
+    await settle(page)
+    await settle(page)
+    const [field, send] = [await box(page).boundingBox(), await page.getByRole('button', { name: 'Send' }).boundingBox()]
+    expect(Math.abs(field!.y - send!.y)).toBeLessThanOrEqual(1)
   })
 
   test('a person who scrolled up stays there, when a reply arrives and when it ends', async ({ page }) => {

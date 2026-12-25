@@ -129,12 +129,14 @@ export class UbcChat extends UbcElement {
     .row { display: flex; flex-wrap: wrap; justify-content: end; align-items: start; gap: 0 var(--ubc-space-2) }
     .row > slot { display: contents }
     ${quietButton}
-    .stop { margin-block-start: 2.75rem }
+    .stop { margin-block-start: var(--chat-box, 2.75rem) }
     .link { min-block-size: 2.75rem; padding: 0; border: 0; color: var(--ubc-color-action); font-size: 0.9375em; text-align: start; text-decoration: underline; text-underline-offset: 0.2em }
     .history { margin-block-end: var(--ubc-space-3) }
     .latest { position: absolute; z-index: 1; inset-block-start: 0.25rem; inset-inline-end: 0 }
     @container (width < 21rem) { .latest { position: static; display: block; margin-inline-start: auto } }
-    @container (width < 12rem) { .stop { inline-size: 100%; margin-block-start: var(--ubc-space-2) } }
+    @container (width < 20rem) { .stop { margin-block-start: var(--ubc-space-2) } }
+    @container (width < 12rem) { .stop { inline-size: 100% } }
+    .chat.high .bar { position: static }
     .wait { margin: var(--ubc-space-1) 0 0; font-weight: 650 }
     .note { margin: 0.375rem 0 0; color: var(--ubc-color-muted); font-size: 0.875em; line-height: 1.35 }
     @media (pointer: coarse) { .hint { display: none } }
@@ -143,9 +145,11 @@ export class UbcChat extends UbcElement {
     .study .turns { margin-block-start: var(--ubc-space-2) }
     @container (width >= 45rem) {
       .transcript .bar { padding-block-start: 0.75rem }
-      .transcript .stop { margin-block-start: 0 }
       .transcript .note, .transcript .wait { padding-inline-start: 12.75rem }
-      .transcript .latest { position: static; display: block; margin-inline-start: 12.75rem }
+      /* The link stands beside the note, below the box. */
+      .transcript .latest { inset-block: auto 0.375rem }
+      .transcript .note { min-block-size: 2.75rem }
+      .transcript .latest:not([hidden]) ~ .note { padding-inline-end: 14rem }
       .transcript .starters { padding-inline-start: 12.75rem }
     }
     .round .turns { display: flex; flex-direction: column; align-items: start; gap: 0.625rem }
@@ -213,6 +217,7 @@ export class UbcChat extends UbcElement {
   /** A part near the top of the window, and its place in the page. */
   #anchor: { part: Element; at: number } | undefined
   #sizes = new ResizeObserver(() => {
+    this.#fitBar()
     this.#hold()
     this.#showLatest()
   })
@@ -260,7 +265,7 @@ export class UbcChat extends UbcElement {
     this.#life = new AbortController()
     const { signal } = this.#life
     addEventListener('scroll', () => { this.#hold(); this.#showLatest() }, { signal, passive: true })
-    addEventListener('resize', () => this.#showLatest(), { signal })
+    addEventListener('resize', () => { this.#fitBar(); this.#showLatest() }, { signal })
     // A move of the focus inside one of our elements sends no event to the page. So the key tells it too.
     for (const name of ['focusin', 'keydown']) this.addEventListener(name, (event) => {
       if (name === 'focusin' || (event as KeyboardEvent).key === 'Tab') requestAnimationFrame(() => this.#uncover())
@@ -454,7 +459,7 @@ export class UbcChat extends UbcElement {
     this.#history.ariaExpanded = String(!isFolded)
     setText(this.#history, isFolded ? `Show ${lastOfMe} earlier message${lastOfMe === 1 ? '' : 's'}` : 'Hide the earlier messages')
     this.#drawBar(all)
-    this.#all.className = ['chat', layout, isFolded && 'fold', this.#boxForm && 'live'].filter(Boolean).join(' ')
+    this.#all.className = ['chat', layout, isFolded && 'fold', this.#boxForm && 'live', this.#isHigh && 'high'].filter(Boolean).join(' ')
     this.#all.ariaLabel = this.getAttribute('name')
 
     if (this.#goTo) this.#scrollTo(this.#goTo, isLastOnly)
@@ -798,15 +803,27 @@ export class UbcChat extends UbcElement {
     const element = this.#turnOf(turn)
     if (!element) return
     this.#box.style.minBlockSize = ''
+    this.#latest.hidden = true // it can take a row of the bar, and it goes when the page is at the end
     const [box, list] = [element.getBoundingClientRect(), this.#box.getBoundingClientRect()]
     const top = box.height > innerHeight / 3 ? box.bottom - innerHeight / 3 : box.top - air
     if (isFoldable) {
       if (box.top < 0 || box.bottom > innerHeight - this.#cover()) scrollBy({ top, behavior: 'instant' })
       return
     }
-    this.#box.style.minBlockSize = `${Math.max(0, top - list.top + innerHeight - this.#cover())}px`
+    // One row of the bar more, because Stop goes at the end of the reply. Then the page does not get shorter below the reader.
+    this.#box.style.minBlockSize = `${Math.max(0, top - list.top + innerHeight - this.#cover() + 64)}px`
     scrollBy({ top, behavior: 'instant' })
   }
+
+  /** The buttons stand in line with the box, also below a long label. A bar that fills half of the window, as with very large text, does not
+   * stay at the bottom: nobody could read above it. */
+  #fitBar(): void {
+    const [form, field] = [this.#boxForm, this.#field]
+    if (form && field) this.style.setProperty('--chat-box', `${Math.max(0, Math.round(field.getBoundingClientRect().top - form.getBoundingClientRect().top))}px`)
+    this.#isHigh = this.#bar.offsetHeight > innerHeight / 2
+    this.#all.classList.toggle('high', this.#isHigh)
+  }
+  #isHigh = false
 
   /** The person was at the end, so the new messages come into view. The first of them never goes out at the top. */
   #showNews(): void {

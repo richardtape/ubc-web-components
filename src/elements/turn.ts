@@ -83,7 +83,7 @@ export class UbcTurn extends UbcElement {
     .model .ours { padding: var(--pad); border: 1px solid var(--edge); border-radius: var(--ubc-radius); background: var(--ubc-color-surface); font-size: 0.9375em }
     .model .words:has(+ .ours:not([hidden])) { border-end-start-radius: 0; border-end-end-radius: 0 }
     .model .words:not([hidden]) + .ours { border-block-start: 0; border-start-start-radius: 0; border-start-end-radius: 0 }
-    .ours > * + :not([hidden]) { margin-block-start: var(--ubc-space-2) }
+    .ours > :not([hidden]) ~ :not([hidden]) { margin-block-start: var(--ubc-space-2) }
     :not(.model) > .frame > .ours { margin-block-start: var(--ubc-space-2) }
     .state { margin: 0; font-weight: 650 }
     summary { min-block-size: 2.75rem; margin-block: calc(-1 * var(--ubc-space-2)); padding-block: 0.6875rem; font-weight: 650; cursor: pointer }
@@ -119,6 +119,7 @@ export class UbcTurn extends UbcElement {
     .transcript.model .words { line-height: 1.45 }
     @container (width >= 45rem) {
       .transcript { display: grid; grid-template-columns: 2.25rem 10.5rem minmax(0, 1fr); align-items: baseline; margin-inline: 0; padding-block: 0.375rem; padding-inline: 0 }
+      .transcript.me { margin-inline: 0; padding-inline: 0 }
       .transcript .number { float: none; padding: 0.5rem 0 0 0.75rem }
       .transcript .number, .transcript .who { grid-row: 1 }
       .transcript .who { grid-column: 2; padding-block-start: 0.5rem; padding-inline-end: 0.75rem; line-height: 1.5 }
