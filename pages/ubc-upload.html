@@ -37,6 +37,7 @@
 </ul>
 <p>The element sends the files itself. So a <code>submit</code> listener of your own hears nothing in this kind of form. Listen for <code>ubc-uploaded</code>, and call <code>preventDefault()</code> on it to stay on the page.</p>
 <p>The other fields of this form go with each file, and also the name and value of the button.</p>
+<p>A button with <code>formnovalidate</code> posts this form as usual, and its files have no <code>upload-id</code>. So a file whose answer was lost can come twice.</p>
 
 <h2 id="stored">The files that the server has</h2>
 <p>Write them in a <code>&lt;ul&gt;</code> after the label, each time that you make the page.</p>
@@ -46,6 +47,7 @@
 <li>The button has the name <code>remove</code>, and the same id as its value. Write <code>formnovalidate</code> on it.</li>
 <li>A file with no button cannot be removed. So the element also shows what a person handed in.</li>
 <li>A script can change this list at any time. A file in the list is stored.</li>
+<li>If a script draws the input again, it must do so in one step. When the page has no input for a moment, the chosen files are gone.</li>
 </ul>
 <!-- live upload/handed-in.html phone | After the files are handed in -->
 <p>With <code>max-files="1"</code>, a new file replaces the old one. The new file is stored first, and then the old one is removed. So a person never has nothing.</p>
@@ -64,6 +66,7 @@
 <li>A button with <code>formnovalidate</code>, such as <em>Save draft</em>, posts the form at once. The post has the ids of the stored files. The chosen files stay behind, and nothing tells the person. So say it near the button, or use <code>at-once</code>.</li>
 <li>In a dialog, write <code>formmethod="dialog"</code> or <code>formnovalidate</code> on <em>Cancel</em>. Else it sends the files.</li>
 <li>With more than one <code>ubc-upload</code> in a form, write <code>to</code> on each. The form goes once, when all of them are ready.</li>
+<li>If your script takes one of them away while files are sent, the form does not go. The person presses the button again.</li>
 <li><code>ubc-uploaded</code> comes before the form goes. <code>preventDefault()</code> holds the form.</li>
 <li>Hidden fields go with each file, so a security token arrives. The words that the person wrote do not go with the files.</li>
 <li>If a script submits the form, use <code>requestSubmit()</code>. <code>form.submit()</code> tells nobody, so the chosen files stay behind.</li>

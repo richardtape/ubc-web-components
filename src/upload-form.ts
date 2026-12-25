@@ -12,7 +12,7 @@ export type Press = {
   button?: Button | null
   /** Where the focus was at the last press. It is undefined when the element tries by itself. */
   from?: Element | null | undefined
-  /** The last step: the submit that went on, or the move to `next`. */
+  /** The last submit since the page opened or was reset, or the move to `next`. */
   last?: { defaultPrevented?: boolean }
 }
 const presses = new WeakMap<Element, Press>()
@@ -39,8 +39,8 @@ export async function runAll<T>(all: () => T[], run: (one: T) => Promise<boolean
  * it away meanwhile. Then its name and value would be lost, so a copy takes its place for this moment.
  * A person who closed the dialog of the form meanwhile changed their mind.
  */
-export function submitAgain(form: HTMLFormElement, button: Button | null = null): void {
-  if (form.closest('dialog:not([open])')) return
+export function submitAgain(form: HTMLFormElement | null, button: Button | null = null): void {
+  if (!form || form.closest('dialog:not([open])')) return
   let presser = button
   if (button && (button.form !== form || button.matches(':disabled'))) {
     presser = button.cloneNode() as Button

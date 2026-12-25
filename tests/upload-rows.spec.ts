@@ -6,7 +6,7 @@ const place = (max: number) => ({ max }) as unknown as Place
 let ids = 0
 const row = (state: Row['state'] = 'ready', more: Partial<Row> = {}): Row => {
   const id = `f${++ids}`
-  return { key: id, id, place: place(5), name: id, size: '', file: state === 'stored' ? undefined : new File(['x'], id), state, percent: 0, why: '', note: '', canRemove: true, asked: state === 'ready', tried: state === 'stored', ...more }
+  return { id, place: place(5), name: id, size: '', file: state === 'stored' ? undefined : new File(['x'], id), state, percent: 0, why: '', note: '', canRemove: true, asked: state === 'ready', tried: state === 'stored', ...more }
 }
 const ok: Answer = { ok: true }
 const lost: Answer = { ok: false, why: 'lost' }

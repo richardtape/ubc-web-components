@@ -104,7 +104,7 @@ const drop = (page: Page, ...all: { name: string; type?: string; isFolder?: bool
   Object.defineProperty(event, 'dataTransfer', { value: { types: ['Files'], items } })
   return !el.dispatchEvent(event)
 }, all)
-const connection = 'Not stored. The connection is slow or lost, or you are signed out. Your file is still here.'
+const connection = 'Not stored. The connection is slow or lost, you are signed out, or this file changed. Your file is still here.'
 const mayStay = 'The server did not confirm this. It may have this file. To take it off this list, choose Remove again.'
 const signIn = 'Not stored. We could not store this file. You may need to sign in again, in a new tab. Then try again.'
 
@@ -1092,9 +1092,10 @@ test('Try again has no grey button when nothing is sent', async ({ page, lab }) 
   lab.next('words')
   lab.slow(700_000)
   await choose(page, file('1.pdf'), file('2.pdf', 3_000_000))
+  let posts = 0
+  const second = page.waitForRequest((request) => request.url().endsWith('/files') && ++posts === 2) // "Sending" shows a moment before its post
   await send(page)
-  await expect.poll(async () => (await lines(page))[1]![1]).toMatch(/^Sending/)
-  lab.next()
+  await second
   await page.route('**/files', (route) => route.abort())
   await button(page, 'Try again 1.pdf').click()
   await expect(button(page, 'Try again 1.pdf')).toHaveAttribute('aria-disabled', 'true')

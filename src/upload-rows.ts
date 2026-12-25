@@ -9,7 +9,7 @@ export type Place = {
   holder: HTMLElement
 }
 export type Row = {
-  key: string; place: Place; name: string; size: string; file?: File | undefined
+  place: Place; name: string; size: string; file?: File | undefined
   /** The server knows the file by this name: `upload-id` when it is sent, and `data-file` in the app's list. */
   id: string
   /** `refused` is never sent. `failed` can be sent again. */
@@ -54,7 +54,7 @@ export const storedOf = (rows: readonly Row[]): number => rows.filter(({ state }
 
 /** Something is wrong, or a person tried again and waits. A closed list never hides such a file. */
 export const isInSight = ({ state, note, leaving, retried }: Row): boolean =>
-  isWrong(state) || note !== '' || Boolean(leaving) || (Boolean(retried) && state !== 'stored')
+  isWrong(state) || Boolean(note || leaving || (retried && state !== 'stored'))
 
 /** It is chosen, and can be sent. */
 export const waits = (row: Row, rows: readonly Row[]): boolean =>
