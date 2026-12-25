@@ -542,7 +542,7 @@ export class UbcTimer extends UbcElement {
       if (isOnStage && (isOther || this.#isMoved)) {
         this.#needs = look
         this.#set(looks)
-        this.#put(look, true, false, () => looks.sentence ? this.#putSentence(true) : this.#putStrip(true))
+        this.#put(look, true, false, () => looks.sentence ? this.#putSentence(true) : this.#putParts(true, false))
         if (isOther) this.send('ubc-refit', null)
       }
       return
@@ -595,8 +595,7 @@ export class UbcTimer extends UbcElement {
     const isFace = isClock && !this.#isPast
     const place = () => {
       if (isSentence) this.#putSentence(said === 'left' || isHid)
-      else if (isFace) this.#putFace()
-      else this.#putStrip(isOnStage)
+      else this.#putParts(isOnStage, isFace)
     }
     place()
 
@@ -640,27 +639,21 @@ export class UbcTimer extends UbcElement {
     }
   }
 
-  // The three places of the parts. The row always ends with "Hide the time", and it is always the first part of the strip.
+  // The places of the parts. The row always ends with "Hide the time", and it is always the first part of the strip.
 
-  /** The words of the app are below the strip. Its buttons are too, until the button for more time matters: then they are in the strip.
-   * They do not leave it under a person who is on one. On a stage they always stay below. */
-  #putStrip(isOnStage: boolean): void {
+  /** The parts of a clock and of a line. In a large clock on a page, all of them are in the row. Else the words of the app are below the strip.
+   * Its buttons are too, until the button for more time matters: then they are in the strip. They do not leave it under a person who is on
+   * one. On a stage they always stay below. */
+  #putParts(isOnStage: boolean, isFace: boolean): void {
     const isOn = (state: string) => this.#states.has(state)
-    const isInStrip = !isOnStage && !this.#isCompact && this.querySelector('[data-ubc-more]') !== null
+    const isInStrip = !isOnStage && !isFace && !this.#isCompact && this.querySelector('[data-ubc-more]') !== null
       && (isOn('last') || isOn('up') || (this.#controls.parentElement === this.#inStrip && this.querySelector(':focus') !== null))
     // In a column, the words for the end are in the box of the time, which has room. At a large end they are below it.
-    const isInTime = isOn('tall') && !isOn('large')
-    fill(this.#timeLeft, isInTime ? [this.#atEnd] : [])
-    fill(this.#row, [this.#timeLeft], this.#button)
-    fill(this.#inStrip, [...isInTime ? [] : [this.#atEnd], ...isInStrip ? [this.#controls] : []])
-    fill(this.#below, isInStrip ? [this.#texts] : [this.#texts, this.#controls])
-    this.#sentence.remove()
-  }
-
-  /** All parts are in the large clock. The words for after the end are in the room of the figures. */
-  #putFace(): void {
-    fill(this.#timeLeft, [this.#atEnd])
-    fill(this.#row, [this.#timeLeft, this.#texts, this.#controls], this.#button)
+    const isInTime = isFace || (isOn('tall') && !isOn('large'))
+    const parts = isInStrip ? [this.#texts] : [this.#texts, this.#controls]
+    fill(isInTime ? this.#timeLeft : this.#inStrip, isInStrip ? [this.#atEnd, this.#controls] : [this.#atEnd])
+    fill(this.#row, isFace ? [this.#timeLeft, ...parts] : [this.#timeLeft], this.#button)
+    if (!isFace) fill(this.#below, parts)
     this.#sentence.remove()
   }
 
