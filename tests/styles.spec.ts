@@ -2,7 +2,7 @@
 import { globSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
-import { smallStyles } from '../scripts/styles.ts'
+import { smallStyles, smallTheme } from '../scripts/styles.ts'
 import { quietButton } from '../src/quiet.ts'
 
 /** The styles that a file has in one more place: the words of a source are in the list and in the card. */
@@ -61,4 +61,29 @@ test('the build stops, with the file and the place, at styles that it could dama
   for (const css of ['a/**/.b { color: red }', 'a/* x */b { color: red }', 'a { margin: 1px/**/2px }']) expect(() => small(css), css).toThrow(/^made-up\.ts: a comment in the styles touches the words on both sides\. .*Near: a/)
   expect(() => smallStyles('static styles = `a { ${on ? `b: c` : ""} }`', 'made-up.ts')).toThrow(/^made-up\.ts: the styles have a backtick in them/)
   expect(() => smallStyles('static styles = `a::before { content: "\\`" }`', 'made-up.ts')).toThrow(/backtick/)
+})
+
+test('theme.css in dist/ gives the same rules, and keeps what an app reads', async ({ page }) => {
+  const source = readFileSync(join(root, 'src/theme.css'), 'utf8')
+  const built = smallTheme(source)
+  expect(readFileSync(join(root, 'dist/theme.css'), 'utf8')).toBe(built)
+  const found = await rules(page, source)
+  expect(found.join('').length).toBeGreaterThan(50_000)
+  expect(await rules(page, built)).toEqual(found)
+
+  const list = source.slice(0, source.indexOf('*/') + 2)
+  expect(built.startsWith(list)).toBe(true)
+  expect(built).toMatch(/--ubc-color-brand: [^;]+; \/\* the colour of a department/)
+  const base = (css: string) => css.match(/^ *--ubc-[\w-]+: [^\n]*; \/\*.*\*\/$/gm)
+  expect(base(built)).toEqual(base(source))
+  expect(built.slice(list.length).replace(/^ *--ubc-.*$/gm, ''), 'a comment that explains a rule').not.toContain('/*')
+})
+
+test('theme.css: what looks like a comment in a string or an address stays, and a comment never joins two words', () => {
+  const list = '/* --ubc-a | 1 | The first. */\n'
+  const theme = (css: string) => smallTheme(list + css).slice(list.length)
+  expect(theme('a { content: "/* no */"; background: url(x/*y*/z) }')).toBe('a { content: "/* no */"; background: url(x/*y*/z) }')
+  expect(theme('a/* one */b { color: red }')).toBe('a b { color: red }')
+  expect(theme("/* it's a quotation mark */\na { color: red } /* and \"another */\nb { color: blue }")).toBe('a { color: red }\nb { color: blue }')
+  expect(() => smallTheme('a { color: red }')).toThrow('must begin with the comment')
 })
