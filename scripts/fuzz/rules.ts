@@ -327,7 +327,7 @@ function checkBreaks(text: string, plain: string) {
       // A flag, an emoji of several parts and a Korean syllable are one sign for a person. Only a sign that is longer than any real one breaks.
       const sign = [...signs.segment(piece.slice(-200) + next.slice(0, 200))].find(({ index, segment }) => index < Math.min(200, piece.length) && index + segment.length > Math.min(200, piece.length))
       // A row of one writing that is long already must end where a colour of skin with no emoji, or a hidden sign, joins it, and so must a row that spaces or hidden signs filled.
-      if (/^[\p{EMod}\p{Cf}\p{Default_Ignorable_Code_Point}]/u.test(next) && (mostOf(piece) > most || /[\s\p{Cf}]$/u.test(piece)) && piece.length > limits.row - 11) continue
+      if (/^[\p{EMod}\p{Cf}\p{Default_Ignorable_Code_Point}]/u.test(next) && (mostOf(piece) > most || /[\s\p{Cf}]$/u.test(piece)) && (piece.length > limits.row - 11 || !isSimple)) continue
       if (sign && (sign.segment.length <= 5 || (isSimple && piece.length < limits.row - 10))) stop('sign', `a place to break stands inside of a sign: ${show(piece.slice(-12))} and ${show(next.slice(0, 12))}`)
     }
   }

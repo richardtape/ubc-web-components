@@ -96,9 +96,11 @@ export async function trySteps(live: Element, made: Case, text: string, steps: S
       else place.textContent = ''
       wrote.delete(place)
     } else if (step.do === 'empty text') {
+      // To empty an empty element changes nothing.
+      const isEmpty = !prose.firstChild
       prose.replaceChildren()
       // The words of a script are still the text of the element. An app that takes the nodes away has a text that nobody can know.
-      content.set(prose, { true: '', since: time })
+      if (!isEmpty) content.set(prose, { true: '', since: time })
     } else if (step.do === 'remove text') prose.remove()
     else if (step.do === 'put text back') hosts[step.at]!.prepend(prose)
     else if (step.do === 'move text') hosts[other]!.insertBefore(prose, step.text % 2 ? hosts[other]!.firstChild : null)
