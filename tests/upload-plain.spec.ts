@@ -127,13 +127,13 @@ test('without the script a place has its words beside its input when there is ro
   expect((await box(words)).y + (await box(words)).height).toBeLessThanOrEqual((await box(input)).y)
 })
 
-test('in forced colours the focus is visible on Remove, and nothing is in the console', async ({ page }) => {
+test('in forced colours the focus is visible on Remove, and nothing is in the console', async ({ page, browserName }) => {
   await page.emulateMedia({ forcedColors: 'active' })
   for (const script of [false, true]) {
     const said = listen(page)
     await visit(page, example('stored'), 1440, 900, script)
     await (script ? page.getByRole('button', { name: 'Choose' }) : page.locator('ubc-upload input')).focus()
-    await page.keyboard.press('Tab')
+    await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab') // Safari goes to buttons with Alt
     const remove = page.getByRole('button', { name: 'Remove' }).first()
     await expect(remove).toBeFocused()
     expect(await remove.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid')
@@ -141,15 +141,18 @@ test('in forced colours the focus is visible on Remove, and nothing is in the co
   }
 })
 
-test('the room before the script is the room of the button, within 2 px', async ({ page }) => {
-  for (const name of ['smallest', 'stored'])
-    for (const width of [1440, 390]) {
-      const room = async (script: boolean) => {
-        await visit(page, example(name), width, 900, script)
-        expect(await page.locator('ubc-upload').evaluate((el) => el.matches(':defined'))).toBe(script)
-        return (await box(page.locator('ubc-upload'))).height
+test('the room before the script is the room after it, within 2 px, also with no file yet', async ({ page }) => {
+  for (const name of ['smallest', 'stored', 'sheets', 'line', 'in-a-form'])
+    for (const width of [1440, 390])
+      for (const isEmpty of [false, true]) {
+        const room = async (script: boolean) => {
+          await visit(page, example(name), width, 900, script)
+          expect(await page.locator('ubc-upload').evaluate((el) => el.matches(':defined'))).toBe(script)
+          if (isEmpty) await page.locator('ubc-upload').evaluate((el) => { for (const li of el.querySelectorAll('li')) li.remove() })
+          await settle(page)
+          return (await box(page.locator('ubc-upload'))).height
+        }
+        const before = await room(false)
+        expect.soft(Math.abs(await room(true) - before), `${name}, ${width} px, ${isEmpty ? 'no file' : 'files'}`).toBeLessThanOrEqual(2)
       }
-      const before = await room(false)
-      expect(Math.abs(await room(true) - before), `${name}, ${width} px`).toBeLessThanOrEqual(2)
-    }
 })

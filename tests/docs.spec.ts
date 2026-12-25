@@ -345,6 +345,10 @@ test('the parts and the slots of each element are the ones in the reference', as
       const element = document.createElement(tag) as HTMLElement & { rows?: unknown }
       if (tag === 'ubc-chart') element.rows = [{ label: 'One', count: 1 }] // it makes the parts of a row only for a row
       if (tag === 'ubc-cards') Object.assign(element, { items: [{ id: '1', text: 'One' }] })
+      if (tag === 'ubc-upload') { // "line" has the most parts, and a file has its own
+        element.setAttribute('layout', 'line')
+        element.innerHTML = '<ul><li data-file="1">One.pdf</li></ul>'
+      }
       document.body.append(element)
       // The core now loads the script of an extra.
       const late = new Promise<never>((_, fail) => setTimeout(() => fail(new Error(`Nothing defines <${tag}>. The script that src/extras.ts gives for it calls define().`)), 10_000))
