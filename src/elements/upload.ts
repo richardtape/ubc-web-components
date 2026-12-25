@@ -504,7 +504,7 @@ export class UbcUpload extends UbcElement {
     this.#start(good)
   }
 
-  /** New lines can push the part with the focus out of the window. Safari takes a scroll back when it comes in the same frame as they do. */
+  /** Lines that come or change can push the part with the focus out of the window. Safari takes a scroll back when it comes in the same frame as they do. */
   #keepInSight(): void {
     const part = this.shadowRoot.activeElement
     if (part) requestAnimationFrame(() => part.scrollIntoView({ block: 'nearest' }))
@@ -884,6 +884,7 @@ export class UbcUpload extends UbcElement {
     this.#ask(row)
     this.#press.from = this.#focused
     void this.#goOn()
+    this.#keepInSight() // the line is not as high while its file is sent
   }
 
   /** Sends what is asked for, and what comes after that. After a press, it is for all uploads of the form. */
