@@ -35,6 +35,7 @@
 <li><a href="ubc-message.html">ubc-message</a></li>
 <li><a href="ubc-choice.html">ubc-choice</a></li>
 <li><a href="ubc-writing.html">ubc-writing</a></li>
+<li><a href="ubc-cite.html">ubc-cite</a></li>
 <li><a href="ubc-prose.html">ubc-prose</a></li>
 <li><a href="ubc-sources.html">ubc-sources</a></li>
 </ul>
@@ -91,10 +92,11 @@
 <tr><td>A source, and nothing more</td><td>The AI named this source. Nobody has checked it.</td></tr>
 <tr><td><code>known</code></td><td>From this app's own sources. We have not checked that it says this.</td></tr>
 <tr><td><code>known</code>, and a place with <code>quote</code> and <code>checked</code></td><td>This quotation is in the source. Check that it supports the sentence.</td></tr>
+<tr><td><code>known</code>, and a quotation with no room</td><td>From this app's own sources. There is no room for the quotation.</td></tr>
 <tr><td>No source with that id</td><td>Source not found. The AI named "week9".</td></tr>
 </tbody>
 </table>
-<p>Set <code>known</code> only for a source that your app found itself, and never from what the AI wrote. Set <code>checked</code> only when your server found the quotation in the source.</p>
+<p>Set <code>known</code> only for a source that your app found itself, and never from what the AI wrote. Set <code>checked</code> only when your server found the quotation in the source: <a href="ubc-cite.html#trust"><code>quoteIsIn</code></a> looks for it.</p>
 <p>When the address of a source is not a link, it shows only if it is a whole address, such as <code>https://ubc.ca/notes</code>. Else it is left out, and the console says so.</p>
 <h2 id="room">When there is little room</h2>
 <p>The text and its sources have one limit: 50,000 characters. The text comes first, then the titles, then writers and pages, then the quotations.</p>

@@ -20,7 +20,7 @@ app.use('/ui', express.static(assetsDir))
 | Saved, failed, empty | `ubc-message kind="saved\|failed\|empty"` around the words. `hidden = true` before each try, `false` to show |
 | Choose; book a time; marked answers | `ubc-choice kind="one\|many\|rating"`. Marks: in the guide |
 | Write an answer | `ubc-writing name="…" max="500"` around `<label>` and `<textarea>` |
-| Text of an AI | `ubc-prose`, `ubc-sources`, in `EXTRAS.md` |
+| Text of an AI | `ubc-prose`, `ubc-sources`, `ubc-cite`, in `EXTRAS.md` |
 
 `GUIDE.md` has a section on each.
 

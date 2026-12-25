@@ -127,6 +127,8 @@ Layer 3: one element
   --ubc-cards-padding | 0px | The space between the words of a card and its two sides. Write the unit.
   --ubc-cards-radius | 0px | The corners of a card.
   --ubc-cards-gap | 0px 2em | The space between two cards: first above, then beside.
+  --ubc-cite-text | var(--ubc-color-action) | The number in a source mark.
+  --ubc-cite-edge | var(--ubc-color-control) | The edge of a source mark. Keep it 3 to 1 on the page.
   --ubc-message-background | var(--ubc-color-surface) | The background of ubc-message. The kind "failed" has the page colour and an edge. The kind "empty" has no box.
   --ubc-message-padding | var(--ubc-space-3) | The space inside it.
   --ubc-choice-padding | 1rem | The space between the edge of a choice and its words, at both ends of the line. A tile is small, so layout="tiles" uses a quarter of it, and layout="sheet" three quarters. Write the unit: 0px, not 0.
@@ -1161,6 +1163,13 @@ An element sets these values for the elements inside it. Read them, and do not s
   :where(.ubc-notes) :where(blockquote) { padding-inline-start: 1em }
   :where(.ubc-notes .ubc-place:last-child > :last-child, .ubc-notes > p:last-child) { margin-block-end: 0 }
   :where(.ubc-notes .ubc-trust, .ubc-notes > p) { font-weight: 650 }
+  :where(.ubc-notes) :where(p[lang], p:has(> [lang]):not([dir])) { direction: ltr; text-align: match-parent; text-align: -webkit-match-parent }
+  :where(.ubc-notes) :where(span[lang]) { unicode-bidi: isolate; direction: ltr }
+
+  /* A source mark. With the script, a button fills this box, so nothing moves. It is 24 px or more. The margin above and below is negative, so
+     a line with a mark is not higher than another one. */
+  ubc-cite { display: inline-block; min-inline-size: max(24px, 2em); block-size: max(24px, 2em); margin-block: -1em; margin-inline: 3px -2px; font-size: 0.75em; font-style: normal; line-height: max(24px, 2em); text-align: center; vertical-align: middle; white-space: nowrap }
+  :where(ubc-cite) > a { display: block; color: var(--ubc-cite-text, var(--ubc-color-action)) }
 
   /* The address that we put after a link in a text. It is smaller than any bracket that a writer types. */
   :where(ubc-prose, .ubc-notes) small { font-size: 0.8em; font-weight: 400; font-style: normal }
@@ -1236,9 +1245,10 @@ An element sets these values for the elements inside it. Read them, and do not s
 
   /* The words of a band. Our elements and a table have colours for the page, so the colour of the page is behind them. The second
      list has the parts that keep their own links and focus ring. A new element belongs in both. ubc-sources is
-     only in the second: its box has a colour of its own, and when it is empty, a colour behind it would cover the next line. */
+     only in the second: its box has a colour of its own, and when it is empty, a colour behind it would cover the next line. A mark
+     stands in a line of ubc-prose, so it is only in the second too. */
   [data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-writing, ubc-message, ubc-prose, table, .table-scroll) { border-radius: var(--ubc-radius); outline-color: var(--ubc-color-focus); background: var(--ubc-color-page); box-shadow: 0 0 0 0.5rem var(--ubc-color-page); color: var(--ubc-color-text) }
-  [data-ubc-band] :not(:where([data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-writing, ubc-message, ubc-prose, ubc-sources, table, .table-scroll, dialog, [data-ubc-brand]) *)) {
+  [data-ubc-band] :not(:where([data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-writing, ubc-message, ubc-prose, ubc-sources, ubc-cite, table, .table-scroll, dialog, [data-ubc-brand]) *)) {
     outline-color: var(--ubc-band-text, var(--ubc-color-text));
     &:is(a, .quiet) { border-color: currentColor; color: inherit }
   }

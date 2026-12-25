@@ -151,7 +151,7 @@ export class UbcProse extends UbcElement {
     this.#prose.draw(isWriting)
     this.#first = this.firstChild
     this.#watcher.takeRecords() // those are ours
-    const hasPlace = tell(this, this.#prose.notes)
+    const hasPlace = tell(this, this.#prose.notes, this.#options, isWriting)
     if (!hasPlace && !isWriting && from === 'model' && this.#sources[0] && this.querySelector('ubc-cite'))
       this.warn('its marks lead nowhere. Write <ubc-sources> after it.')
   }
