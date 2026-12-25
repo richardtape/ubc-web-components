@@ -33,6 +33,7 @@ const tidy = (text: string) => text.split('\n').map((line) => line.trim()).filte
 /** The most bytes of a script, compressed. An extra may have 8,000, with its own copy of the base, about 2 KB. One that needs more is here, with the reason. */
 const limits: Record<string, number> = {
   ubc: 50_000, // the core, which every page loads
+  timer: 11_500, // three looks, each on a page and on a stage, what keeps the page still under it, and what keeps a slow page or answer from giving time back
   upload: 17_500, // four layouts that Rich chose; only a page with an upload loads it
   chat: 17_000, // four layouts, the reader of a reply that arrives, and its own copy of the base. Only pages with a conversation load it
   prose: 19_000, // it reads Markdown that nobody trusts, and each wall takes some bytes. ubc-cite is in it. Only pages with the text of an AI load it
@@ -66,7 +67,7 @@ test.describe('the files', () => {
       expect(members.map(({ name }) => name).sort(), `${tagName}: members`).toEqual([...new Set(declared)].filter((name) => !forTheBrowser.includes(name)).sort())
       // Each attribute and its property point to each other.
       expect(members.filter((member) => member.attribute).map(({ name, attribute }) => [attribute, name]), `${tagName}: settings`).toEqual(attributes.map(({ name, fieldName }) => [name, fieldName]))
-      expect(events.map(({ name }) => name).sort(), `${tagName}: events`).toEqual([...new Set([...source.matchAll(/\.send(?:<.*?>)?\('([a-z]+-\w+)'/g)].map((match) => match[1]!))].sort())
+      expect(events.map(({ name }) => name).sort(), `${tagName}: events`).toEqual([...new Set([...source.matchAll(/\.send(?:<.*?>)?\('([a-z]+-[\w-]+)'/g)].map((match) => match[1]!))].sort())
       // An element of anyone can tell the stage that its room changed.
       for (const { name } of events) if (name !== 'ubc-refit') expect(name.split('-')[0], `${name}: an event has the prefix of its element`).toBe(tagName.split('-')[0])
     }

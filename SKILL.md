@@ -21,7 +21,7 @@ app.use('/ui', express.static(assetsDir))
 | Choose; book a time; marked answers | `ubc-choice kind="one\|many\|rating"`. Marks: in the guide |
 | Write an answer | `ubc-writing name="…" max="500"` around `<label>` and `<textarea>` |
 
-`GUIDE.md` has a section on each. `EXTRAS.md`: chat (`ubc-chat`, `ubc-turn`), AI text (`ubc-prose`, `ubc-sources`, `ubc-cite`), a join code, steps, files (`ubc-upload`).
+`GUIDE.md` has a section on each. `EXTRAS.md`: chat (`ubc-chat`, `ubc-turn`), AI text (`ubc-prose`, `ubc-sources`, `ubc-cite`), a join code, steps, files (`ubc-upload`), a timer (`ubc-timer`).
 
 Phone:
 ```html
@@ -74,7 +74,7 @@ const rows = await fetch('results.json').then((r) => r.ok && r.json()).catch(() 
 if (rows) table.rows = rows
 else document.querySelector('ubc-message').hidden = false
 ```
-Projector, same head. Its script sets new `rows`:
+Projector, same head. Its script sets `rows`:
 ```html
 <script type="module" src="projector.js"></script>
 <ubc-stage>
@@ -83,7 +83,7 @@ Projector, same head. Its script sets new `rows`:
   <p slot="aside">Join at <strong>poll.example.ca</strong></p>
 </ubc-stage>
 ```
-To hide cards: `<ubc-cards moderate>`, for the presenter only. See the guide.
+To hide cards: `<ubc-cards moderate>`, for the presenter only.
 
 Colour: after `theme.css`, load `own.css` with `:root { --ubc-color-brand: #00703c }`. Alone, it keeps words readable.
 

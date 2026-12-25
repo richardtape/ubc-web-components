@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A clock for the class, the presenter’s page</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <script type="module" src="/ui/ubc.js"></script>
+  <script type="module" src="presenter.js"></script>
+</head>
+<body>
+  <ubc-app name="Live poll" person="Ada Lee" sign-out="presenter.html">
+    <a slot="nav" href="presenter.html" aria-current="page">This class</a>
+    <a slot="nav" href="presenter.html?page=question-sets">Question sets</a>
+
+    <h1>Why can a warmer ocean hold less carbon dioxide?</h1>
+    <p>Talk in pairs. 14 of 24 people have answered.</p>
+
+    <!-- /room/clock is the route in server.js. -->
+    <form id="start" method="post" action="/room/clock">
+      <p><label>Minutes to talk <input name="minutes" type="number" min="1" max="60" value="5" required></label></p>
+      <ubc-choice name="finish">
+        <fieldset>
+          <legend>When the time is up, the class sees</legend>
+          <label><input type="radio" name="finish" value="large" checked> Large words <small>The question gets smaller</small></label>
+          <label><input type="radio" name="finish" value="quiet"> Quiet words <small>Where the clock was</small></label>
+        </fieldset>
+      </ubc-choice>
+      <button name="do" value="start">Start the timer</button>
+    </form>
+
+    <!-- Your server writes this in place of the form, after the start, with `now`, `ends` and `total`. This page has no server,
+         so its clock waits with `left` until the script starts it. A clock for the class closes nothing. -->
+    <ubc-timer exception="open" left="300" total="300" hidden>
+      <p>The class sees this clock on the projector.</p>
+      <!-- While the clock is paused, your server writes value="go" and “Go on” on the first button. -->
+      <form method="post" action="/room/clock">
+        <button name="do" value="pause">Pause</button>
+        <button class="quiet" name="do" value="add">Add a minute</button>
+        <button class="quiet" name="do" value="end">End now</button>
+      </form>
+    </ubc-timer>
+  </ubc-app>
+</body>
+</html>

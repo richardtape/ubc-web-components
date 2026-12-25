@@ -1,0 +1,170 @@
+<h1>ubc-timer</h1>
+<p class="lead">A clock for a class activity or a quiz, with the same rules for everyone. It shows the time that the server gives it.</p>
+<h2 id="not">When not to use it</h2>
+<ul>
+<li>Do not set a limit that the activity does not need. A limit is hard for many people.</li>
+<li>Do not use it for a closing date some days away. Write the date in words.</li>
+<li>Do not use it as a stopwatch. It only counts down.</li>
+<li>Do not use it to close work. The server does that, and the timer only says that the time is up.</li>
+</ul>
+<h2 id="closes">First ask: does anything close?</h2>
+<p>A clock for the room that ends in “Time is up”, while the page still takes answers, sets no time limit. Use this first.</p>
+<p>When something does close, one of these six must be true. They come from <a href="https://www.w3.org/TR/WCAG22/#timing-adjustable">WCAG 2.2, Timing Adjustable</a>.</p>
+<ubc-table><table aria-labelledby="closes">
+<thead><tr><th scope="col">Case</th><th scope="col">When it is true</th><th scope="col">What you do</th></tr></thead>
+<tbody>
+<tr><th scope="row">Turn off</th><td>The person can turn the limit off before they meet it.</td><td>Give a form on the page before: “No time limit”.</td></tr>
+<tr><th scope="row">Adjust</th><td>Before they meet it, the person can make it ten times longer, or more.</td><td>Give the same form, with a number.</td></tr>
+<tr><th scope="row">Extend (use this one)</th><td>The page warns. The person has 20 seconds or more to get more time with one action, ten times or more.</td><td>Put a button for more time inside the timer.</td></tr>
+<tr><th scope="row">Real time</th><td>The limit is a required part of a live event, and no other way is possible.</td><td>Write <code>exception="live"</code>.</td></tr>
+<tr><th scope="row">Essential</th><td>The limit is essential, and a longer one would make the activity invalid.</td><td>Write <code>exception="essential"</code>. Give staff a page for extra time.</td></tr>
+<tr><th scope="row">20 hours</th><td>The limit is longer than 20 hours.</td><td>Nothing.</td></tr>
+</tbody>
+</table></ubc-table>
+<p>“It is simpler” and “it is fairer” are not reasons for an exception. A weekly quiz at home is not a live event.</p>
+<p>Off a stage, a timer with no form, no <code>data-ubc-more</code> button and no <code>exception</code> warns you in the console. Write <code>exception="open"</code> when nothing closes.</p>
+<h2 id="smallest">The smallest example</h2>
+<!-- live timer/smallest.html stage | Five minutes to talk -->
+<!--
+  The dates in the examples are fixed, and they still work on any day. `now` and `ends` both come from the server,
+  and only the difference between them counts.
+-->
+<p>Write <code>ends</code>, the end of the time, and <code>now</code>, the server’s time when it made the page. So a wrong clock on a laptop changes nothing.</p>
+<p>Give both times with a zone: <code>2027-01-14T18:05:00Z</code>, or the same moment on the clock of Vancouver, <code>2027-01-14T11:05:00-07:00</code>.</p>
+<p>Take <code>now</code> from one clock, at the moment when the server makes the answer. An answer that is older than the last one is ignored.</p>
+<p>A slow page, a late script or a slow answer gives no time back. The timer counts from <code>now</code>, and only a new <code>ends</code> gives more time.</p>
+<p>Write <code>total</code>, the whole time in seconds. Inside the element, write the end in words. People see those words before the script loads.</p>
+<p>Send each page that has <code>now</code> in it with <code>Cache-Control: no-store</code>. A kept copy shows an old time.</p>
+<h2 id="looks">The three looks</h2>
+<p>Choose with <code>look</code>. The HTML inside stays the same.</p>
+<ul>
+<li><code>clock</code>: large figures. It is the default on a stage, and it suits a loud room.</li>
+<li><code>line</code>: a line that gets shorter, with the figures. It is the default off a stage.</li>
+<li><code>sentence</code>: the time in a sentence, such as “4:12 left.” It is the quietest look.</li>
+</ul>
+<p>On a page, <code>clock</code> is large at first. When the person scrolls past it, a thin strip stays at the top.</p>
+<!-- live timer/line.html stage | A line across the top -->
+<!-- live timer/sentence.html stage | A sentence below the question -->
+<h2 id="page">Where it goes on a page</h2>
+<ul>
+<li>Put the timer directly in <code>body</code>, in <a href="ubc-app.html">ubc-app</a> or in a form there. Do not make it an item of a flex or grid box.</li>
+<li>Only the first timer of a page stays at the top.</li>
+<li>In a low window, no timer stays at the top. So it never covers more than a quarter of the page.</li>
+<li>The page keeps room for the strip with <code>scroll-padding</code>. If your page sets its own, add <code>var(--ubc-timer-room, 0px)</code> to it.</li>
+<li>In a page that scrolls inside a box, nothing keeps that room. What gets the focus can be under the strip.</li>
+</ul>
+<h2 id="stage">Where it goes on a stage</h2>
+<p>Write <code>slot="timer"</code> on the timer, inside <a href="ubc-stage.html">ubc-stage</a>. The look sets the place.</p>
+<ul>
+<li><code>clock</code> stands in a column at the side, above what is in <code>slot="side"</code>.</li>
+<li><code>line</code> goes across the top, over the full width.</li>
+<li><code>sentence</code> goes below the question.</li>
+</ul>
+<p>At the end, a stage shows large words. Write <code>finish="quiet"</code> to keep them small, where the clock was.</p>
+<p>With a long question and many bars, the large words leave less room, and the chart scrolls in its part. With <code>finish="quiet"</code> the bars stay.</p>
+<p>A clock closes nothing. The server decides what still counts.</p>
+<!-- live timer/projector.html stage | A question, three prompts and the way to join -->
+<!-- live timer/chart.html stage | Time to talk, beside the answers -->
+<!-- live timer/join.html stage | A clock above the join code -->
+<!-- live timer/alone.html stage | A break -->
+<h2 id="pause">Pause, and add a minute</h2>
+<p>The buttons are yours. Each one posts a form, and the server changes the time. The timer cannot pause itself.</p>
+<p>For a paused time, the server writes <code>left</code>, the seconds that are left, and no <code>ends</code>. Leave out <code>now</code>, or give a whole one.</p>
+<!-- live timer/paused.html stage | A paused time -->
+<!-- live timer/presenter.html wide | The presenter’s page -->
+<p>A script can set all of the time at once, with the property <code>time</code>. When the new end is later, the timer says so for 4 seconds.</p>
+<p>After the page is open, change the attributes or <code>time</code>, and not both. When you give more time, send the new <code>total</code> too.</p>
+<p>For a new time, such as the next question, set <code>time</code> with another <code>round</code>: <code>{ now, ends, total, round: 2 }</code>. Then the timer does not say that time was added. Send the same <code>round</code> until the next start.</p>
+<h2 id="open">Pages that are open</h2>
+<p>Your app must bring each change to the pages that are open: the projector, and the page of each student. The timer cannot know that you paused the clock or gave more time.</p>
+<p>You can set properties and add listeners at any time. Before you call a method, write <code>await customElements.whenDefined('ubc-timer')</code>.</p>
+<p>These lines ask your server every five seconds, while a person sees the page. If you have live updates, set <code>time</code> from them, and keep the rest.</p>
+<p>With many students in a long quiz, ask less often: change <code>every</code>.</p>
+<!-- code timer/ask.js -->
+<p>The timer sends <code>ubc-time-ask</code> when the page shows again, the computer wakes, the network is back, or its script came late. With no answer, it goes on alone.</p>
+<p>Write the address in <code>data-time</code> on the timer. Without it, the lines ask nothing.</p>
+<p>The words with the end must change with the end. So the answer has them in <code>words</code>, and the lines write them in the part with <code>data-words</code>.</p>
+<p>When a person has no limit now, answer <code>{ "limit": null }</code>. Then the lines take the timer away.</p>
+<p>The address must answer with the time that the timer shows. For a quiz, that is the person’s own end, such as <code>/quiz/3/time</code>.</p>
+<h2 id="more">A time limit, and more time</h2>
+<p>Put the button for more time inside the timer. Write <code>data-ubc-more</code> on it. Show it from the start, not only at a warning.</p>
+<p>The words that a person wrote must still be there after the press. So the button sends the form of the answers:</p>
+<ol>
+<li>Put the timer inside the form of the answers.</li>
+<li>Write <code>formaction</code> on the button, with the address for more time.</li>
+<li>Write <code>formnovalidate</code> on it, so a missing answer does not stop it.</li>
+<li>Make <code>&lt;button hidden&gt;&lt;/button&gt;</code> the first thing in the form. Then Enter in a field sends the answers.</li>
+<li>On the server, keep the answers from that post.</li>
+<li>Write them into the page again.</li>
+</ol>
+<p>The page loads again after the press. These lines bring the person back to where they were:</p>
+<!-- code timer/stay.js -->
+<p>Escape the words of people in the HTML that your server writes. <a href="app.html#escape">The server of the whole app</a> shows how.</p>
+<p>A paragraph in the timer shows while the time runs. After that it keeps its room, so no button moves. A part with a link, a button or a field always shows.</p>
+<p>The timer puts <code>slot="words"</code> on those paragraphs itself. Do not write it.</p>
+<p>Words with <code>slot="up"</code> and <code>hidden</code> show only after the end. At the end, the timer sends nothing and locks nothing.</p>
+<!-- live timer/quiz.html phone | A quiz with a limit of 30 minutes -->
+<!-- live timer/question.html phone | 90 seconds for one question -->
+<h2 id="server">What the server does</h2>
+<p>These Express routes follow each rule. They keep everything in memory, so use your database in their place.</p>
+<ul>
+<li>Use <code>express.urlencoded({ extended: false })</code> before them.</li>
+<li>Set <code>request.person</code> from your sign-in, with <code>id</code>, <code>name</code> and <code>isStaff</code>.</li>
+<li>Keep what you save by <code>id</code>, because two people can have one name.</li>
+<li>Give the routes <code>isStudent(id)</code>, so extra time goes to a real person. It can be async.</li>
+<li>Let staff choose the student from a list. If they type an <code>id</code>, it must match exactly.</li>
+<li>Give them <code>fields</code>. The list must hold each field of the quiz. Do not put a form token in it, because the list says what is saved.</li>
+<li>A field that is not in the list is not saved, and the console names it.</li>
+<li>Where a quiz has a fixed time, give them <code>moreTime: false</code>.</li>
+<li>Write the views <code>quiz</code>, <code>projector</code> and <code>presenter</code>.</li>
+<li>In each view, escape the words of people.</li>
+<li>Protect each post as you protect your other forms.</li>
+</ul>
+<!-- code timer/server.js -->
+<h2 id="checks">What the server checks</h2>
+<ul>
+<li>The end for this person, at each post. It never trusts a time from the page.</li>
+<li>Answers that arrive up to 15 seconds late are on time. Later ones are kept and marked late.</li>
+<li>A post with no words never replaces saved words. Each version is kept, and staff see words that were never sent.</li>
+<li>Staff also see that a blank quiz was sent.</li>
+<li>The person’s page says what arrived on time, and that a later send is marked late.</li>
+<li>Whether this app gives more time. Two presses in one second count once.</li>
+<li>A press that changes nothing says why.</li>
+<li>Extra time goes only to a student who exists. A clock for the class takes 1 to 600 minutes.</li>
+<li>Only staff pause, add, end and set extra time.</li>
+</ul>
+<h2 id="total">When total is missing</h2>
+<ul>
+<li>The <code>line</code> look shows no line. The figures and the end are still right.</li>
+<li>A limit counts as the time that was left when the page opened. So a warning can be missing.</li>
+</ul>
+<h2 id="extra">Extra time for one person</h2>
+<p>This is the work of your app. Staff set it on a page that is never on the projector.</p>
+<ul>
+<li>Work out that person’s own <code>ends</code>. Send it to that person only.</li>
+<li>Write no badge, no reason and no word about other people.</li>
+<li>The projector and the presenter’s page show the clock for the class, and nothing else.</li>
+<li>Never write how many people are still working.</li>
+<li>Show answers at one hour for all, after the last end.</li>
+</ul>
+<h2 id="hears">Who hears what</h2>
+<ul>
+<li>A screen reader hears the time at 5 minutes, at 1 minute and at the end. It does not hear each second.</li>
+<li>Only a warning that is shorter than the whole time counts.</li>
+<li>A limit of 60 seconds or less has one warning at half time, never under 20 seconds.</li>
+<li>A limit of 20 seconds or less has no warning.</li>
+<li>With a <code>data-ubc-more</code> button, a warning ends with “To get more time, press” and the words of the button.</li>
+<li>A person can hide the time. The warnings stay.</li>
+<li>After a pause, a screen reader hears that the time goes on, and how much is left.</li>
+</ul>
+<h2 id="styling">Change how it looks</h2>
+<p>Set these named values in your own stylesheet.</p>
+<ul>
+<li><code>--ubc-timer-size</code> and <code>--ubc-timer-weight</code>: the figures.</li>
+<li><code>--ubc-timer-background</code> and <code>--ubc-timer-text</code>: the ground and the words.</li>
+<li><code>--ubc-timer-line</code> and <code>--ubc-timer-line-size</code>: the line. A size of <code>0px</code> leaves only the figures.</li>
+</ul>
+<p>On a stage the sizes follow the window, so <code>--ubc-timer-size</code>, <code>--ubc-timer-weight</code> and <code>--ubc-timer-line-size</code> do nothing for a clock there. A clock takes its colours from the theme.</p>
+<p>To change its colours, set <code>--ubc-color-brand</code>. Or set <code>--ubc-color-action</code> and <code>--ubc-color-on-action</code> together. If you set <code>--ubc-color-text</code> or <code>--ubc-color-page</code>, look at the clock too.</p>
+<p>A page that opens after the end can move once, when the script arrives. The page cannot know the end before that.</p>
+<p>Nothing in the timer flashes, and there is no sound.</p>

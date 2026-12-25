@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Question 3 of 8, Class quiz</title>
+  <!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Class quiz" person="Sam Ortiz">
+    <h1>Question 3 of 8</h1>
+    <!-- `exception` is "live" only because both are true: the question is a required part of a live event, and no alternative
+         is possible. Do not stretch it. If a person could answer later or with more time, give a button for more time. -->
+    <ubc-timer now="2027-01-14T18:18:30Z" ends="2027-01-14T18:20:00Z" total="90" exception="live">
+      <p>This question closes at 11:20 am.</p>
+    </ubc-timer>
+    <form method="post" action="question.html">
+      <ubc-choice name="ice" required>
+        <fieldset>
+          <legend>What happens when sea ice melts?</legend>
+          <label><input type="radio" name="ice" value="more"> The sea takes in more sunlight</label>
+          <label><input type="radio" name="ice" value="less"> The sea takes in less sunlight</label>
+          <label><input type="radio" name="ice" value="same"> Nothing changes</label>
+        </fieldset>
+      </ubc-choice>
+      <button>Send answer</button>
+    </form>
+  </ubc-app>
+</body>
+</html>

@@ -82,7 +82,8 @@ for (const path of [...everyPage, 'examples/themes/default/projector.html', 'exa
           await settle(page)
           const all = await words(page)
           expect(all.length).toBeGreaterThan(3)
-          expect(all.filter(({ size }) => size < 24), `${name}, ${width}: under 24 px`).toEqual([])
+          // The class does not read this button of the timer. It is for the person at the computer.
+          expect(all.filter(({ text, size }) => size < 24 && text !== 'Hide the time'), `${name}, ${width}: under 24 px`).toEqual([])
           expect(await sideways(page), `${name}, ${width}`).toBe(0)
           if (path.endsWith('themes/default/projector.html')) await expectFitted(page, `${name}, ${width}`)
         }

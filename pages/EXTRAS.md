@@ -64,6 +64,18 @@ The number of a source in a text. A press opens a card with the source and what 
 - Send `sources` before the text. Until a source is there, its mark is a plain number.
 - On your server, `quoteIsIn(quote, sourceText)` says whether a quotation is in the source. Set `checked` only then.
 
+## ubc-timer
+Shows the time that is left. Do not use it to close work: your server does.
+
+<!-- part timer/smallest.html | <ubc-timer | </ubc-timer> -->
+
+- `now`: server time. `ends`: the end. `total`: all of it, in seconds. Paused: `left`, no `ends`.
+- `look`: "clock", "line" or "sentence". `finish="quiet"`: a small end.
+- Every 5 s, at `ubc-time-ask` and at `ubc-time-up`, set `time` = `{ now, ends, total, round }` from your server, and the words inside. Another `round`: a new time, not more time.
+- Something closes? Add a button with `data-ubc-more`. Nothing closes: `exception="open"`.
+- `slot="up" hidden`: words after the end. Never write `slot="words"`.
+- Show extra time to that student only.
+
 ## ubc-chat
 A conversation with an AI or between people. Do not use it for one text: use `ubc-prose`.
 

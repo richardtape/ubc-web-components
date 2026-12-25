@@ -1,6 +1,6 @@
 // The side of a stage: the slots `side` and `timer`.
 import { expect, test, type Page } from '@playwright/test'
-import { adjust, contrast, expectFitted, pageScroll, settle, visit, words } from './look.ts'
+import { adjust, contrast, expectFitted, pageScroll, settle, visit as visitPage, words } from './look.ts'
 import { axe, checkExamples, listen } from './pages.ts'
 
 const [light, dark, side] = ['light', 'dark', 'side'].map((name) => `examples/stage/${name}.html`) as [string, string, string]
@@ -8,6 +8,12 @@ const projectors = [[1024, 768], [1920, 1080]] as const
 const join = `<div slot="side" class="join"><svg viewBox="0 0 10 10" width="160" height="160"><path d="M0 0h10v10H0z"/></svg>
   <p>Join at <strong class="join-address">poll.example.ca</strong></p><p>Code <strong class="join-code">KMPT</strong></p></div>`
 const timer = (look = '') => `<ubc-timer slot="timer" ${look && `look="${look}"`}><button class="quiet">Pause</button></ubc-timer>`
+
+/** The real timer never arrives here: these tests are about the stage, with a stand-in or before any timer. */
+async function visit(page: Page, path: string, width?: number, height?: number, script?: boolean) {
+  await visitPage(page, path, width, height, script)
+  await page.route('**/ui/timer.js', () => {})
+}
 
 let said: string[]
 test.beforeEach(({ page }) => { said = listen(page) })
