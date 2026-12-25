@@ -120,7 +120,7 @@ test.describe('the files', () => {
     // The page that shows the themes has all of their pages. It and each theme have a link.
     for (const path of examples) if (!path.startsWith('examples/themes/')) expect(all).toContain(`src="${path}"`)
     for (const path of ['examples/themes/index.html', ...themes.map((name) => `examples/themes/${name}.css`)]) expect(read('docs/themes.html')).toContain(`href="${path}"`)
-    const files = find('examples/**/*.{html,js,css}').map((path) => tidy(read(path)))
+    const files = [...find('examples/**/*.{html,js,css}'), ...find('content/examples/**/*.{html,js,css}')].map((path) => tidy(read(path)))
     const code = [
       ...pages.flatMap((path) => [...read(path).matchAll(/<pre><code.*?>([\s\S]*?)<\/code><\/pre>/g)].map((match) => ({ path, text: plain(match[1]!) }))),
       ...words.flatMap((path) => [...read(path).matchAll(/```(\w+)\n([\s\S]*?)```/g)].filter((match) => match[1] !== 'sh').map((match) => ({ path, text: match[2]! }))),
@@ -165,6 +165,21 @@ test.describe('the files', () => {
       expect(loaded.length, path).toBeGreaterThan(0)
       for (const [, address] of loaded) expect(existsSync(join(root, new URL(address!, `http://x/${path}`).pathname)), `${path} → ${address}`).toBe(true)
     }
+  })
+
+  test('docs/ has the drawn examples of content/, with its styles and its font once, and no script of content/', () => {
+    const [{ files }] = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: root, encoding: 'utf8' })) as [{ files: { path: string }[] }]
+    const inside = files.map(({ path }) => path)
+    const shared = find('docs/content/*')
+    expect(shared.map((path) => path.replace(/-[0-9A-F]{8}(?=\.woff2)/, '')).sort()).toEqual(['docs/content/content.css', 'docs/content/stix-two-math-OFL.txt', 'docs/content/stix-two-math.woff2'])
+    const font = shared.find((path) => path.endsWith('.woff2'))!
+    expect(read('docs/content/content.css')).toContain(`url("${font.split('/').at(-1)}")`)
+    expect(readFileSync(join(root, font)).equals(readFileSync(join(root, 'content/fonts/stix-two-math.woff2')))).toBe(true)
+    const copies = find('docs/examples/formula/*')
+    expect(copies.length).toBeGreaterThan(5)
+    for (const path of [...shared, ...copies]) expect(inside, path).toContain(path)
+    expect(copies.filter((path) => path.endsWith('.js'))).toEqual([])
+    for (const path of copies.filter((each) => each.endsWith('.html'))) expect(read(path), path).not.toMatch(/src="[^"]*content\.js"|<ubc-formula\b[^>]*>[^<]/)
   })
 
   test('the start page links to every other page of docs/ in its own text, so nothing new is only in the menu', () => {
@@ -234,12 +249,14 @@ test.describe('the files', () => {
     /** The data of another element, or ordinary HTML, in a section that shows it. */
     const joinClasses = [...read('src/theme.css').matchAll(/\.(join[\w-]*)/g)].map(([, name]) => name!)
     const ofAnother: Record<string, string[]> = { 'ubc-stage': ['rows', 'label', 'count', 'svg', 'div', 'main', 'joinCode', 'address', 'ubc-web-components', ...joinClasses], 'ubc-choice': ['details'] }
+    /** Our own attributes for ordinary HTML, such as a part of the content that is a band. theme.css has them. */
+    const ourData = read('src/theme.css').match(/data-ubc-[a-z-]+/g)!
     const tags = elements().map(({ tagName }) => tagName)
     for (const element of coreElements()) {
       const { tagName } = element
       const section = sections().get(tagName)!
       expect(notNamed(section, element).filter((name) => !(name in leftOut)), `${tagName}: the section does not name these`).toEqual([])
-      expect(notThere(section, element, [...tags, ...ofAnother[tagName] ?? [], 'writing']), `${tagName}: these do not exist`).toEqual([])
+      expect(notThere(section, element, [...tags, ...ourData, ...ofAnother[tagName] ?? [], 'writing']), `${tagName}: these do not exist`).toEqual([])
     }
     const real = [...namedValues(), ...elements(), ...elements().flatMap(({ events }) => events)].map((each) => ('tagName' in each ? each.tagName : each.name))
     for (const file of forAgents)
@@ -375,6 +392,9 @@ for (const name of ['projector', 'laptop'])
     expect(said).toEqual([])
   })
 
+/** Firefox says this of maths with a bar or another accent. Temml leaves the attribute out, because it takes away a space in other browsers. */
+const ofAccent = /Inferring the accent property from the core operator is deprecated/
+
 /** Shows every example of the page, because a browser loads one only when it is near. */
 const showAll = async (page: Page) => {
   await page.evaluate(() => { for (const frame of document.querySelectorAll('iframe')) frame.loading = 'eager' })
@@ -405,7 +425,7 @@ test.describe('each page of the docs', () => {
           expect(await sideways(page), `${colorScheme} ${width}`).toBe(0)
         }
       }
-      expect(said).toEqual([])
+      expect(said.filter((each) => !(path.endsWith('formula.html') && ofAccent.test(each)))).toEqual([])
     })
 
     test(`${path} has room for the text spacing of WCAG 1.4.12 at 320 px`, async ({ page }) => {

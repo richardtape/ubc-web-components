@@ -21,6 +21,7 @@
 <li><a href="times.html">Times to book</a></li>
 <li><a href="themes.html">Your own colours</a></li>
 <li><a href="accessibility.html">Accessibility</a></li>
+<li><a href="formula.html">Maths and chemical equations</a></li>
 </ul>
 </div>
 <div slot="nav">
@@ -60,6 +61,15 @@
 <p>Do not copy or edit <code>theme.css</code>. Your rules always win over it, because all of its rules are in the layer <code>ubc</code>.</p>
 <p>Do not write a colour in your own rules. Write a named value, such as <code>var(--ubc-color-action)</code>. Then light and dark both work.</p>
 
+<h2 id="inside">The inside of an element</h2>
+<p><strong>Never style the inside of an element. Set its <code>--ubc-</code> values.</strong></p>
+<p>An element draws its own parts, with care for keyboards, phones and large text. A rule of yours on them can undo that.</p>
+<p>This happened: an app wrote <code>display: flex</code> on <code>fieldset label</code>. The rule reached the labels of a rating, and moved its numbers out of place.</p>
+<ul>
+<li>To change how an element looks, set a value from its page, such as <code>--ubc-choice-radius</code>.</li>
+<li>To lay out your own labels, give them a class, and style the class.</li>
+<li>When no value does what you need, use a part. The page of the element lists its parts.</li>
+</ul>
 <h2 id="dark">Light and dark</h2>
 <p>A page follows the light or dark setting of the computer. A colour can have two parts: <code>light-dark(the light colour, the dark colour)</code>.</p>
 <ul>
@@ -454,7 +464,10 @@
 <thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
 <tbody>
 <tr><th scope="row"><code>--ubc-header-background</code></th><td>The header of ubc-app.</td><td><code>light-dark(var(--ubc-color-text), var(--ubc-color-surface))</code></td></tr>
-<tr><th scope="row"><code>--ubc-header-text</code></th><td>The words, links and focus ring in the header.</td><td><code>light-dark(var(--ubc-color-page), var(--ubc-color-text))</code></td></tr>
+<tr><th scope="row"><code>--ubc-header-text</code></th><td>The words, links and focus ring in the header. The links of the phone's menu have it too, but not in the menu &quot;full&quot;.</td><td><code>light-dark(var(--ubc-color-page), var(--ubc-color-text))</code></td></tr>
+<tr><th scope="row"><code>--ubc-header-height</code></th><td>The least height of the header. On a phone the default is 3.5rem. The header grows when its words need more.</td><td><code>4rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-bar-background</code></th><td>The app's own thing in the header, with bar-look=&quot;filled&quot; or &quot;block&quot;.</td><td><code>var(--ubc-header-text, light-dark(var(--ubc-color-page), var(--ubc-color-text)))</code></td></tr>
+<tr><th scope="row"><code>--ubc-bar-text</code></th><td>The words and the focus ring of that thing.</td><td><code>var(--ubc-header-background, light-dark(var(--ubc-color-text), var(--ubc-color-surface)))</code></td></tr>
 <tr><th scope="row"><code>--ubc-side-width</code></th><td>The width of the column of ubc-app layout=&quot;side&quot;.</td><td><code>16rem</code></td></tr>
 <tr><th scope="row"><code>--ubc-side-background</code></th><td>The background of the column.</td><td><code>var(--ubc-color-surface)</code></td></tr>
 <tr><th scope="row"><code>--ubc-side-text</code></th><td>The words, links and focus ring in the column.</td><td><code>var(--ubc-color-text)</code></td></tr>
@@ -466,6 +479,10 @@
 <tr><th scope="row"><code>--ubc-footer-background</code></th><td>The footer of ubc-app.</td><td><code>var(--ubc-color-page)</code></td></tr>
 <tr><th scope="row"><code>--ubc-footer-text</code></th><td>The words, links and focus ring in the footer.</td><td><code>var(--ubc-color-muted)</code></td></tr>
 <tr><th scope="row"><code>--ubc-footer-edge</code></th><td>The thin line above the footer.</td><td><code>var(--ubc-color-line)</code></td></tr>
+<tr><th scope="row"><code>--ubc-band-background</code></th><td>The background of a band: a part of the content with data-ubc-band. Set the words with it.</td><td><code>var(--ubc-color-surface)</code></td></tr>
+<tr><th scope="row"><code>--ubc-band-text</code></th><td>The words, headings, links, quiet buttons and focus ring in a band.</td><td><code>var(--ubc-color-text)</code></td></tr>
+<tr><th scope="row"><code>--ubc-band-padding</code></th><td>The space above and below the content of a band.</td><td><code>2.5rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-band-inset</code></th><td>The space at the two sides of data-ubc-band=&quot;wide&quot;. With 0px, a picture touches both edges. Write the unit.</td><td><code>1.25rem</code></td></tr>
 <tr><th scope="row"><code>--ubc-stage-columns</code></th><td>The columns of ubc-stage. One column puts the question above its answers. Two put it beside them.</td><td><code>minmax(0, 1fr)</code></td></tr>
 <tr><th scope="row"><code>--ubc-stage-padding</code></th><td>The space around the page of ubc-stage. In a small window it is always 1.5rem 1.25rem 0.</td><td><code>4.5vh 4vw 0</code></td></tr>
 <tr><th scope="row"><code>--ubc-stage-gap</code></th><td>The space between the question and its answers: first when it is above them, then when it is beside them.</td><td><code>3.5vh 5vw</code></td></tr>
@@ -523,6 +540,8 @@
 <thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
 <tbody>
 <tr><th scope="row"><code>--ubc-stage-size</code></th><td>Read only. The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies.</td><td><code>var(--ubc-text-m)</code></td></tr>
+<tr><th scope="row"><code>--ubc-band-room</code></th><td>Read only. The width of the page of ubc-app, from edge to edge. A band uses it.</td><td><code>100%</code></td></tr>
+<tr><th scope="row"><code>--ubc-bar-line</code></th><td>Read only. It is 0 when the app's thing is on the second line of a phone's bar. Then it has no thin line before it.</td><td><code>1</code></td></tr>
 <tr><th scope="row"><code>--ubc-table-name-size</code></th><td>Read only. The greatest width of the names of the rows in ubc-table with the attribute wide.</td><td><code>none</code></td></tr>
 <tr><th scope="row"><code>--ubc-table-box-size</code></th><td>Read only. The width of the box that a table scrolls in, for its caption.</td><td><code>100%</code></td></tr>
 </tbody>
