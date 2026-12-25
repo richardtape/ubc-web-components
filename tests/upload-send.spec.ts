@@ -313,6 +313,14 @@ test('the server: 307 sends the file on, an early 413 breaks off, and no file is
   expect(server.stored).toEqual([])
 })
 
+test('the server: a file in a post without its end is 400, and is not stored', async ({ server }) => {
+  const post = (end: string) => fetch(`${server.url}/files`, { method: 'POST', headers: { 'content-type': 'multipart/form-data; boundary=here' }, body: `--here\r\nContent-Disposition: form-data; name="file"; filename="one.pdf"\r\n\r\none${end}` })
+  for (const end of ['', '\r\n--he', '\r\n--here']) expect((await post(end)).status).toBe(400)
+  expect(server.stored).toEqual([])
+  expect((await post('\r\n--here--\r\n')).status).toBe(303)
+  expect(server.stored.map(({ bytes }) => bytes.toString())).toEqual(['one'])
+})
+
 test('the server: only a post with a file takes a fault, and an ordinary form is kept', async ({ server }) => {
   server.next('error')
   const answer = await fetch(`${server.url}/answer`, { method: 'POST', body: new URLSearchParams([['words', 'Ice'], ['upload-id', 'a1'], ['upload-id', 'a2']]), redirect: 'manual' })

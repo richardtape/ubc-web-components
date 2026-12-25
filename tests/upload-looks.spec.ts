@@ -77,7 +77,7 @@ for (const layout of ['sheets', 'line'])
       await lab.open(form(layout, { list: line('a', 'report.pdf') }))
       await choose(page, file('photo.jpg', 5_000_000), file('notes.txt'))
       await send(page)
-      if (isLine) await expect(summary(page)).toHaveText(/^1 of 3 stored\. Sending photo\.jpg, [1-9]\d?%$/)
+      if (isLine) await expect(summary(page)).toHaveText(/^1 of 3 stored\. Sending photo\.jpg, \d{1,3}%$/) // any percent: the computer can take the whole file at once
       await see('Sending')
       await see('Not stored.')
       await see('This page does not take this kind of file.')

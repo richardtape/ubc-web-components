@@ -32,10 +32,14 @@ const whole = (title: string, main = '') =>
 /** The start of a part that holds a file. An empty file input also makes a part, with no name. */
 const filePart = /\r\nContent-Disposition: form-data; name="[^"]*"; filename="[^"]/i
 
-/** A form as a browser posts it, also when its end is missing. */
+const boundaryOf = (type: string) => type.match(/boundary="?([^";]+)/)?.[1]
+/** Whether a form has its end. In Firefox, a file that got longer after it was chosen pushes the end out of the post. */
+const hasEnd = (body: Buffer, type: string) => body.subarray(-(boundaryOf(type)?.length ?? 0) - 8).includes(`--${boundaryOf(type)}--`)
+
+/** A form as a browser posts it, also when its end is missing, so that a test can look at a post that was cut. */
 async function parse(body: Buffer, type: string): Promise<[string, FormDataEntryValue][]> {
-  const boundary = type.match(/boundary="?([^";]+)/)?.[1]
-  const end = boundary && !body.subarray(-boundary.length - 8).includes(`--${boundary}--`) ? `\r\n--${boundary}--\r\n` : ''
+  const boundary = boundaryOf(type)
+  const end = boundary && !hasEnd(body, type) ? `\r\n--${boundary}--\r\n` : ''
   try {
     return [...(await new Response(Buffer.concat([body, Buffer.from(end)]), { headers: { 'content-type': type } }).formData()).entries()]
   } catch {
@@ -92,17 +96,19 @@ export async function startUploads({ routes = {}, now }: { routes?: Record<strin
     } catch {
       ended = false // The browser went away.
     }
-    const entries = await parse(Buffer.concat(parts), request.headers['content-type'] ?? '')
+    const body = Buffer.concat(parts)
+    const type = request.headers['content-type'] ?? ''
+    const entries = await parse(body, type)
     // An empty file input posts a file with no name.
     const files = entries.map(([, value]) => value).filter((value): value is File => typeof value !== 'string' && value.name !== '')
     const fields = entries.filter((entry): entry is [string, string] => typeof entry[1] === 'string')
     posts.push({ path: new URL(request.url!, 'http://localhost').pathname, fields, files: files.map(({ name }) => name), accept: request.headers.accept ?? '', order: entries.map(([name]) => name) })
-    return { fields: new Map(fields), files, fault, ended }
+    return { fields: new Map(fields), files, fault, ended, isWhole: hasEnd(body, type) }
   }
 
   const takeFiles: Route = async ({ request, response, person = 'nobody', send }: Visit) => {
     const { socket } = request // a request that ended no longer has it
-    const { fields, files, fault, ended } = await read(request, true)
+    const { fields, files, fault, ended, isWhole } = await read(request, true)
     if (fault === 'large-early') {
       response.writeHead(413, { 'content-type': 'text/html', 'content-length': 10_000 }).write(whole('Too large'))
       await wait(100) // else the answer can go away with the line
@@ -130,6 +136,7 @@ export async function startUploads({ routes = {}, now }: { routes?: Record<strin
       case 'error': return send(500, whole('The server failed'))
     }
 
+    if (files.length && !isWhole) return send(400, whole('The post has no end')) // as a real server must: the file can be damaged
     // Nothing waits between the look and the push, so two posts at one moment make one copy.
     const id = files.length === 1 ? fields.get('upload-id') : undefined // with no script, all files come in one post
     const bytes = await Promise.all(files.map(async (file) => Buffer.from(await file.arrayBuffer())))
