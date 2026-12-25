@@ -1376,6 +1376,14 @@ export function attackTests(load: (page: Page) => Promise<void>) {
       }
       expect(notes('[^a1]', { sources: one([{ quote: '… and so on', checked: true }]) })).toContain(says)
     })
+
+    test('4: the 100 letters that an open run waits for are counted from its last link', () => {
+      const has = (text: string) => JSON.stringify(readBlocks(text, { links }, true)).includes('"/notes/b"')
+      const first = `[a](/notes/a)${'漢'.repeat(99)}[b](/notes/b)`
+      expect(has(`${first}漢`)).toBe(false)
+      expect(has(`${first}${'漢'.repeat(99)}`)).toBe(false)
+      expect(has(`${first}${'漢'.repeat(100)}`)).toBe(true)
+    })
   })
 
   test.describe('review 2', () => {
