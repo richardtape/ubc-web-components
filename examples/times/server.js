@@ -5,13 +5,20 @@ import { makeSheet } from './bookings.js'
 // Old time zone data gives wrong words. British Columbia stays 7 hours behind UTC all year from 2026. So this must be 11 am.
 if (new Intl.DateTimeFormat('en-US', { timeZone: 'America/Vancouver', hour: 'numeric', hourCycle: 'h23' }).format(Date.parse('2027-01-15T18:00Z')) !== '11') throw new Error('The time zone data is old. Update Node.js.')
 
-// Your app writes each word that a person reads. `starts` says when a time is over. To make `time` from `starts`:
-// new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Vancouver' }).format(Date.parse(starts))
-const slot = (id, starts, day, time, places = 1, place = 'Room 214') => ({ id, starts, day, time, place, places })
+// These times are some days from now, so the example never ends. In your app, they come from your data.
+// Your app writes each word that a person reads. `starts` says when a time is over.
+const words = (starts, locale, parts) => new Intl.DateTimeFormat(locale, { timeZone: 'America/Vancouver', ...parts }).format(Date.parse(starts))
+const slot = (id, days, clock, places = 1, place = 'Room 214') => {
+  const date = words(new Date(Date.now() + days * 86_400_000).toISOString(), 'en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' })
+  const starts = `${date}T${clock}-07:00`
+  const day = words(starts, 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')
+  const time = words(starts, 'en-US', { hour: 'numeric', minute: '2-digit' }).replace(/\s([AP])M/, (_, half) => ` ${half.toLowerCase()}m`)
+  return { id, starts, day, time, place, places }
+}
 const sheet = makeSheet([
-  slot('thu-1030', '2027-01-14T10:30-07:00', 'Thursday 14 January', '10:30 am'),
-  slot('thu-1045', '2027-01-14T10:45-07:00', 'Thursday 14 January', '10:45 am'),
-  slot('fri-1300', '2027-01-15T13:00-07:00', 'Friday 15 January', '1:00 pm', 3, 'Online'),
+  slot('first-1030', 2, '10:30'),
+  slot('first-1045', 2, '10:45'),
+  slot('second-1300', 3, '13:00', 3, 'Online'),
 ])
 
 const app = express()
