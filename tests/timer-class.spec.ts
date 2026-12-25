@@ -17,9 +17,9 @@ const people: Record<string, Person> = {
   'No Id': { name: 'No Id' },
 }
 
-type Clock = { now: string; ends?: string; left?: number; total: number }
-type Quiz = Clock & { endsAt: string; answers: Record<string, string>; onTime?: Record<string, string>; late: boolean; moreTime: boolean; why?: string }
-type Room = Clock & { endsAt?: string; finish: string }
+type Clock = { now: string; ends?: string; left?: number; total: number; words: string }
+type Quiz = Clock & { answers: Record<string, string>; onTime?: Record<string, string>; late: boolean; moreTime: boolean; why?: string }
+type Room = Clock & { round: number; finish: string }
 
 const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')
 const settings = ({ now, ends, left, total }: Clock) => `now="${now}" ${ends ? `ends="${ends}"` : `left="${left}"`} total="${total}"`
@@ -42,7 +42,7 @@ const views: Record<string, (data: any) => string> = {
     <form method="post" action="/quiz/3">
       <button hidden></button>
       ${quiz.ends ? `<ubc-timer data-time="/quiz/3/time" ${settings(quiz)}>
-        <p>Your time ends at ${quiz.endsAt}.</p>
+        <p data-words>${quiz.words}</p>
         ${quiz.moreTime ? '<button class="quiet" formaction="/quiz/3/more-time" formnovalidate data-ubc-more>Get 10 more minutes</button>' : ''}
         <p slot="up" hidden>Send your answers now. Everything you wrote is still here.</p>
       </ubc-timer>` : ''}
@@ -51,9 +51,9 @@ const views: Record<string, (data: any) => string> = {
       </fieldset>
       <label>One feedback that you can see <textarea name="example">${escape(quiz.answers.example ?? '')}</textarea></label>
       <button>Send answers</button>
-    </form></ubc-app>`, ask),
+    </form></ubc-app>`, `${ask}<script type="module" src="/examples/timer/stay.js"></script>`),
   projector: (room: Room) => whole('Projector', `<ubc-stage><h1 slot="title">Why can a warmer ocean hold less carbon dioxide?</h1>
-    <ubc-timer slot="timer" data-time="/time" finish="${room.finish}" ${settings(room)}><p>${room.endsAt ? `Talk until ${room.endsAt}.` : 'The time is paused.'}</p></ubc-timer></ubc-stage>`,
+    <ubc-timer slot="timer" data-time="/time" finish="${room.finish}" ${settings(room)}><p data-words>${room.words}</p></ubc-timer></ubc-stage>`,
   ask),
   presenter: (room: Room) => whole('Presenter', `<ubc-app name="Live poll"><h1>The class’s clock</h1>
     <ubc-timer exception="open" ${settings(room)}><p>The class sees this clock.</p>
@@ -402,6 +402,18 @@ test.describe('the server’s rules, and the page without the script', () => {
     expect(await app.endOf('Priya Raman')).toBe('11:05 am')
   })
 
+  test('the answers have the words for the end, the round, and `limit: null` for no limit', async () => {
+    const answer = async (path: string) => JSON.parse(await app.read(path))
+    expect((await answer('/quiz/3/time')).words).toBe('Your time ends at 11:05 am.')
+    await app.post('/quiz/3/extra-time', { person: '101', time: 'none' }, 'Ada Lee')
+    expect(await answer('/quiz/3/time')).toEqual({ limit: null })
+    expect(await answer('/time')).toMatchObject({ words: 'The time is paused.', round: 0 })
+    await app.post('/room/clock', { do: 'start', minutes: '5' }, 'Ada Lee')
+    expect(await answer('/time')).toMatchObject({ words: 'Talk until 10:40 am.', round: 1 })
+    await app.post('/room/clock', { do: 'add' }, 'Ada Lee')
+    expect(await answer('/time')).toMatchObject({ words: 'Talk until 10:41 am.', round: 1 })
+  })
+
   test('a person with no limit has no timer', async () => {
     await app.post('/quiz/3/extra-time', { person: '101', time: 'none' }, 'Ada Lee')
     const quiz = await fetch(`${app.url}/quiz/3`, { headers: { cookie: 'person=Sam%20Ortiz' } })
@@ -513,6 +525,10 @@ test.describe('the examples’ own scripts', () => {
     await page.getByRole('button', { name: 'Start the timer' }).click()
     await expect(page.locator('ubc-timer')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Start the timer' })).toBeHidden()
+    // Nothing was added, on any day: the page has no date in it.
+    await expect(page.locator('ubc-timer .words')).toHaveText('left')
+    await expect(page.locator('ubc-timer').getByRole('timer')).toHaveText(/^(3:00|2:5\d)$/)
+    expect(await (await page.request.get(page.url())).text()).not.toMatch(/\d{4}-\d\d-\d\d/)
     await expect(page.getByRole('button', { name: 'Pause' })).toBeFocused()
     await page.getByRole('button', { name: 'Pause' }).click()
     await page.getByRole('button', { name: 'Go on' }).click()
@@ -528,19 +544,19 @@ test.describe('with the element', () => {
     await pressTenTimes(page)
   })
 
-  test('at the end no request is made, and the form and its fields are as they were', async ({ page }) => {
+  test('at the end nothing is sent, and the form and its fields are as they were', async ({ page }) => {
     await app.endOf()
     app.setNow(at('18:04:50'))
     await visitAs(page, '/quiz/3')
     await page.getByLabel('Ozone').check()
     await words(page).fill('half a sentence')
     const requests: string[] = []
-    page.on('request', (request) => requests.push(request.url()))
+    page.on('request', (request) => requests.push(`${request.method()} ${new URL(request.url()).pathname}`))
     expect(await page.locator('ubc-timer').evaluate((timer) => timer.matches(':state(up)'))).toBe(false)
     await isIn(page, 'up')
     await expect(page.getByText('Send your answers now.')).toBeVisible()
     await page.waitForTimeout(500)
-    expect(requests).toEqual([])
+    expect([...new Set(requests)]).toEqual(['GET /quiz/3/time']) // ask.js asks once more
     await expect(words(page)).toHaveValue('half a sentence')
     await expect(words(page)).toBeEditable()
     await expect(page.getByLabel('Ozone')).toBeChecked()
@@ -550,18 +566,70 @@ test.describe('with the element', () => {
   test('pause, add and end by the presenter reach a projector page that asks /time', async ({ page }) => {
     await app.post('/room/clock', { do: 'start', minutes: '5' }, 'Ada Lee')
     await visitAs(page, '/room', 'Ada Lee')
-    const change = async (action: string) => {
-      await app.post('/room/clock', { do: action }, 'Ada Lee')
-      await page.locator('ubc-timer').evaluate((timer) => timer.dispatchEvent(new CustomEvent('ubc-time-ask', { bubbles: true, detail: {} })))
-    }
+    test.setTimeout(60_000)
+    const change = (action: string, fields = {}) => app.post('/room/clock', { do: action, ...fields }, 'Ada Lee')
+    const soon = { timeout: 8000 } // ask.js asks every 5 s
+    const words = page.locator('[data-words]')
     app.setNow(at('17:35:48.500')) // half a second from each figure, so that 4:12 is certain
     await change('pause')
     await isIn(page, 'paused')
     await expect(page.locator('ubc-timer')).toContainText('4:12')
     await change('add')
-    await expect(page.locator('ubc-timer')).toContainText('5:12')
+    await expect(page.locator('ubc-timer')).toContainText('5:12', soon)
+    await change('go')
+    await expect(words).toHaveText('Talk until 10:41 am.', soon)
+    await expect(words).toBeVisible()
     await change('end')
     await isIn(page, 'up')
+    // The next question, on the same page: the presenter chose another end, and nothing was "added".
+    await change('start', { minutes: '3', finish: 'quiet' })
+    await expect(page.locator('ubc-timer')).toContainText(/2:5\d/, soon)
+    await expect(page.locator('ubc-timer')).toHaveAttribute('finish', 'quiet')
+    await change('start', { minutes: '30' })
+    await expect(page.locator('ubc-timer')).toContainText(/29:5\d/, soon)
+    await expect(page.locator('ubc-timer .words')).toHaveText('left')
+  })
+
+  test('a minute that the presenter adds just before the end comes at the end', async ({ page }) => {
+    await app.post('/room/clock', { do: 'start', minutes: '1' }, 'Ada Lee')
+    app.setNow(new Date(at('17:36:00').getTime() - 1500))
+    await visitAs(page, '/room', 'Ada Lee')
+    await app.post('/room/clock', { do: 'add' }, 'Ada Lee')
+    await expect(page.locator('ubc-timer')).toContainText(/0:5\d/, { timeout: 4000 })
+  })
+
+  test('extra time and no limit reach the open page of a student, with the words', async ({ page }) => {
+    await visitAs(page, '/quiz/3')
+    await words(page).fill('half a sentence')
+    await app.post('/quiz/3/extra-time', { person: '101', time: '2' }, 'Ada Lee')
+    await expect(page.getByText('Your time ends at 11:35 am.')).toBeVisible({ timeout: 8000 })
+    await expect(page.locator('ubc-timer')).toContainText(/59:\d\d/)
+    await app.post('/quiz/3/extra-time', { person: '101', time: 'none' }, 'Ada Lee')
+    await expect(page.locator('ubc-timer')).toHaveCount(0, { timeout: 8000 })
+    await expect(words(page)).toHaveValue('half a sentence')
+  })
+
+  test('after a question that fails, ask.js tries again', async ({ page }) => {
+    await app.post('/room/clock', { do: 'start', minutes: '5' }, 'Ada Lee')
+    await visitAs(page, '/room', 'Ada Lee')
+    await app.post('/room/clock', { do: 'pause' }, 'Ada Lee')
+    let tries = 0
+    await page.route('**/time', (route) => ++tries < 3 ? route.abort() : route.continue())
+    await page.evaluate(() => dispatchEvent(new Event('online')))
+    await expect.poll(() => tries).toBe(3)
+    await isIn(page, 'paused')
+  })
+
+  test('after more time the page comes back to where the person was, and to the button', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 600 })
+    await visitAs(page, '/quiz/3')
+    await page.evaluate(() => customElements.whenDefined('ubc-timer').then(() => {}))
+    await page.evaluate(() => scrollTo({ top: 150, behavior: 'instant' }))
+    const place = await page.evaluate(() => scrollY)
+    expect(place).toBeGreaterThan(50)
+    await Promise.all([page.waitForEvent('load'), moreTime(page).evaluate((el: HTMLElement) => el.click())])
+    await expect.poll(async () => Math.abs(await page.evaluate(() => scrollY) - place)).toBeLessThanOrEqual(2)
+    await expect(moreTime(page)).toBeFocused()
   })
 
   test('ask.js that gets an error leaves the timer as it was', async ({ page }) => {

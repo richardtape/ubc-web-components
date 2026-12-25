@@ -7,7 +7,9 @@
   <!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->
   <link rel="stylesheet" href="../../../dist/theme.css">
   <script type="module" src="../../../dist/ubc.js"></script>
+  <script type="module" src="no-server.js"></script>
   <script type="module" src="ask.js"></script>
+  <script type="module" src="stay.js"></script>
 </head>
 <body>
   <ubc-app name="Weekly quiz" person="Sam Ortiz">
@@ -17,7 +19,7 @@
       <!-- Enter in a field presses the first button of the form. This one sends the answers, and not “more time”. -->
       <button hidden></button>
       <ubc-timer data-time="/quiz/3/time" now="2027-01-14T17:35:00Z" ends="2027-01-14T18:05:00Z" total="1800">
-        <p>Your time ends at 11:05 am.</p>
+        <p data-words>Your time ends at 11:05 am.</p>
         <!-- The button is in the form of the answers, so the words that the person wrote go with it. -->
         <button class="quiet" formaction="quiz.html" formnovalidate data-ubc-more>Get 10 more minutes</button>
         <p slot="up" hidden>Send your answers now. Everything you wrote is still here.</p>

@@ -25,7 +25,7 @@ export function timerRoutes(app, { isStudent, fields, limit = 30 * minute, moreT
   /** The extra time of each person: 1.5 or 2 times the limit, or 0 for no limit. It is never sent to another person. */
   const factors = new Map()
   /** The clock for the class. It has `end` while it runs, and `left` while it is paused. */
-  let room = { total: 5 * minute, left: 5 * minute, finish: 'large' }
+  let room = { round: 0, total: 5 * minute, left: 5 * minute, finish: 'large' }
 
   const quizOf = (person) => {
     const id = String(person.id)
@@ -54,15 +54,17 @@ export function timerRoutes(app, { isStudent, fields, limit = 30 * minute, moreT
     const answers = Object.fromEntries(fields.filter((name) => Object.hasOwn(body, name)).map((name) => [name, body[name]]))
     if (sent || hasWords({ answers })) quiz.saved.push({ answers, sent, late })
   }
-  /** A person's own time, as `ubc-timer` takes it. */
-  const ownTime = ({ end, total }) => ({ now: iso(clock()), ends: iso(end), total: total / 1000 })
-  /** What the class's clock says now, as `ubc-timer` takes it. */
+  /** A person's own time, as `ubc-timer` takes it, and the end in words. The page and `data-time` both use it, so the two always agree. */
+  const ownTime = ({ end, total }) => ({ now: iso(clock()), ends: iso(end), total: total / 1000, words: `Your time ends at ${timeInWords(end)}.` })
+  /** What the class's clock says now. `round` is another number after each start, so nobody hears that time was added. */
   const roomTime = () => ({
     now: iso(clock()),
     ...(room.left === undefined ? { ends: iso(room.end) } : { left: room.left / 1000 }),
     total: room.total / 1000,
+    round: room.round,
+    finish: room.finish,
+    words: room.left === undefined ? `Talk until ${timeInWords(room.end)}.` : 'The time is paused.',
   })
-  const roomPage = () => ({ ...roomTime(), finish: room.finish, endsAt: room.left === undefined ? timeInWords(room.end) : undefined })
 
   const signedIn = (request, response) => [undefined, null, ''].includes(request.person?.id) ? void response.sendStatus(401) : true
   const staff = (request, response) => request.person?.isStaff ? true : void response.sendStatus(403)
@@ -82,7 +84,7 @@ export function timerRoutes(app, { isStudent, fields, limit = 30 * minute, moreT
       answers: saved.findLast(hasWords)?.answers ?? {},
       onTime: (onTime.findLast(hasWords) ?? onTime.at(-1))?.answers,
       late: saved.some((version) => version.sent && version.late),
-      ...(time && { ...ownTime(time), endsAt: timeInWords(time.end) }),
+      ...(time && ownTime(time)),
     })
   }
 
@@ -94,8 +96,7 @@ export function timerRoutes(app, { isStudent, fields, limit = 30 * minute, moreT
   app.get('/quiz/3/time', (request, response) => {
     if (!signedIn(request, response)) return
     const time = timeOf(request.person)
-    if (!time) return response.sendStatus(404)
-    json(response, ownTime(time))
+    json(response, time ? ownTime(time) : { limit: null })
   })
 
   // A person who opens the address of a press again goes to the quiz.
@@ -149,11 +150,11 @@ export function timerRoutes(app, { isStudent, fields, limit = 30 * minute, moreT
   })
 
   // The projector and the presenter see the class's time only: nothing about any one person.
-  app.get('/room', (request, response) => fresh(response).render('projector', roomPage()))
+  app.get('/room', (request, response) => fresh(response).render('projector', roomTime()))
 
   app.get('/presenter', (request, response) => {
     if (!staff(request, response)) return
-    fresh(response).render('presenter', roomPage())
+    fresh(response).render('presenter', roomTime())
   })
 
   // The class's clock, for `data-time` on the projector's timer.
@@ -169,7 +170,7 @@ export function timerRoutes(app, { isStudent, fields, limit = 30 * minute, moreT
     if (action === 'start') {
       const length = Number(minutes)
       if (!(length >= 1 && length <= 600)) return response.status(400).send('Write 1 to 600 minutes. Nothing changed.')
-      room = { total: length * minute, end: now + length * minute, finish: finish === 'quiet' ? 'quiet' : 'large' }
+      room = { round: room.round + 1, total: length * minute, end: now + length * minute, finish: finish === 'quiet' ? 'quiet' : 'large' }
     } else if (action === 'pause' && !isPaused && left) {
       room = { ...room, end: undefined, left }
     } else if (action === 'go' && isPaused) {

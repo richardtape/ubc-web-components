@@ -16,6 +16,8 @@
 <ul>
 <li><a href="index.html">Start</a></li>
 <li><a href="app.html">A whole app</a></li>
+<li><a href="chat.html">Conversations</a></li>
+<li><a href="safe-text.html">Safe text</a></li>
 <li><a href="join.html">Join code</a></li>
 <li><a href="steps.html">Steps</a></li>
 <li><a href="look.html">The look</a></li>
@@ -36,10 +38,13 @@
 <li><a href="ubc-message.html">ubc-message</a></li>
 <li><a href="ubc-choice.html">ubc-choice</a></li>
 <li><a href="ubc-writing.html">ubc-writing</a></li>
+<li><a href="ubc-chat.html">ubc-chat</a></li>
 <li><a href="ubc-cite.html">ubc-cite</a></li>
 <li><a href="ubc-prose.html">ubc-prose</a></li>
 <li><a href="ubc-sources.html">ubc-sources</a></li>
 <li><a href="ubc-timer.html">ubc-timer</a></li>
+<li><a href="ubc-turn.html">ubc-turn</a></li>
+<li><a href="ubc-upload.html">ubc-upload</a></li>
 </ul>
 </div>
 <article>
@@ -101,6 +106,7 @@
 <p>Write <code>ends</code>, the end of the time, and <code>now</code>, the server’s time when it made the page. So a wrong clock on a laptop changes nothing.</p>
 <p>Give both times with a zone: <code>2027-01-14T18:05:00Z</code>, or the same moment on the clock of Vancouver, <code>2027-01-14T11:05:00-07:00</code>.</p>
 <p>Take <code>now</code> from one clock, at the moment when the server makes the answer. An answer that is older than the last one is ignored.</p>
+<p>A slow page, a late script or a slow answer gives no time back. The timer counts from <code>now</code>, and only a new <code>ends</code> gives more time.</p>
 <p>Write <code>total</code>, the whole time in seconds. Inside the element, write the end in words. People see those words before the script loads.</p>
 <p>Send each page that has <code>now</code> in it with <code>Cache-Control: no-store</code>. A kept copy shows an old time.</p>
 <h2 id="looks">The three looks</h2>
@@ -219,7 +225,7 @@
 &lt;/head&gt;
 &lt;body&gt;
   &lt;ubc-stage&gt;
-    &lt;ubc-timer slot=&quot;timer&quot; data-time=&quot;/time&quot; now=&quot;2027-01-14T18:00:00Z&quot; ends=&quot;2027-01-14T18:05:00Z&quot; total=&quot;300&quot;&gt;&lt;p&gt;Talk until 11:05 am.&lt;/p&gt;&lt;/ubc-timer&gt;
+    &lt;ubc-timer slot=&quot;timer&quot; data-time=&quot;/time&quot; now=&quot;2027-01-14T18:00:00Z&quot; ends=&quot;2027-01-14T18:05:00Z&quot; total=&quot;300&quot;&gt;&lt;p data-words&gt;Talk until 11:05 am.&lt;/p&gt;&lt;/ubc-timer&gt;
     &lt;h1 slot=&quot;title&quot;&gt;Why can a warmer ocean hold less carbon dioxide?&lt;/h1&gt;
     &lt;ol&gt;
       &lt;li&gt;What happens to the gas in a warm bottle of soda?&lt;/li&gt;
@@ -234,16 +240,49 @@
 </figure>
 <figure class="code">
 <figcaption><span>ask.js</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy ask.js" hidden>Copy</button></figcaption>
-<pre><code id="code-5">// The timer asks for the server's time when the page shows again, comes back from memory, or the computer wakes.
-// Name an address of your app on the timer, such as data-time=&quot;/time&quot;. It answers with the time that this timer shows.
-addEventListener('ubc-time-ask', async ({ target }) =&gt; {
-  const from = target.dataset.time
+<pre><code id="code-5">// Keeps each timer of the page on the time of your server. Name an address of your app on the timer, such as data-time=&quot;/time&quot;.
+// It asks every few seconds while a person sees the page. So a pause or more time reaches each open page.
+// It also asks at the end, and when the timer asks: after a sleep, or when the network is back.
+const every = 5000
+const waits = [0, 1000, 3000] // before each try, in ms
+
+/** The question of each timer that has no answer yet. */
+const open = new Map()
+
+async function ask(timer) {
+  const from = timer.dataset.time
   if (!from) return
-  try {
-    const answer = await fetch(from, { cache: 'no-store' })
-    if (answer.ok) target.time = await answer.json()
-  } catch {} // with no answer, the timer goes on alone
-})</code></pre>
+  // An answer to an older question can be from before a sleep.
+  open.get(timer)?.abort()
+  const question = new AbortController()
+  open.set(timer, question)
+  for (const wait of waits) {
+    if (wait) await new Promise((done) =&gt; setTimeout(done, wait))
+    if (question.signal.aborted) return
+    try {
+      const answer = await fetch(from, { cache: 'no-store', signal: AbortSignal.any([question.signal, AbortSignal.timeout(10_000)]) })
+      if (answer.status === 404) delete timer.dataset.time // your app has no such address, so do not ask again
+      if (answer.ok) show(timer, await answer.json())
+      if (answer.status &lt; 500) break
+    } catch {} // with no answer, the timer goes on alone
+  }
+  if (open.get(timer) === question) open.delete(timer)
+}
+
+/** `words` is the end in words. `finish` is what the presenter chose. `limit: null` says that this person has no limit now. */
+function show(timer, { words, finish, limit, ...time }) {
+  if (limit === null) return timer.remove()
+  const place = timer.querySelector('[data-words]')
+  if (place &amp;&amp; words &amp;&amp; place.textContent !== words) place.textContent = words
+  if (finish) timer.finish = finish
+  timer.time = time
+}
+
+for (const name of ['ubc-time-ask', 'ubc-time-up']) addEventListener(name, ({ target }) =&gt; ask(target))
+setInterval(() =&gt; {
+  if (document.hidden) return
+  for (const timer of document.querySelectorAll('ubc-timer[data-time]')) if (!open.has(timer)) ask(timer)
+}, every)</code></pre>
 </figure>
 </details>
 </section>
@@ -309,7 +348,7 @@ addEventListener('ubc-time-ask', async ({ target }) =&gt; {
 &lt;/head&gt;
 &lt;body&gt;
   &lt;ubc-stage&gt;
-    &lt;ubc-timer slot=&quot;timer&quot; data-time=&quot;/time&quot; now=&quot;2027-01-14T18:00:00Z&quot; ends=&quot;2027-01-14T18:02:00Z&quot; total=&quot;120&quot;&gt;&lt;p&gt;Answer until 11:02 am.&lt;/p&gt;&lt;/ubc-timer&gt;
+    &lt;ubc-timer slot=&quot;timer&quot; data-time=&quot;/time&quot; now=&quot;2027-01-14T18:00:00Z&quot; ends=&quot;2027-01-14T18:02:00Z&quot; total=&quot;120&quot;&gt;&lt;p data-words&gt;Answer until 11:02 am.&lt;/p&gt;&lt;/ubc-timer&gt;
     &lt;h1 slot=&quot;title&quot;&gt;Which gas contributes most to Earth’s natural greenhouse effect?&lt;/h1&gt;
     &lt;p slot=&quot;title&quot;&gt;43 answers so far&lt;/p&gt;
 
@@ -334,16 +373,49 @@ addEventListener('ubc-time-ask', async ({ target }) =&gt; {
 </figure>
 <figure class="code">
 <figcaption><span>ask.js</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy ask.js" hidden>Copy</button></figcaption>
-<pre><code id="code-8">// The timer asks for the server's time when the page shows again, comes back from memory, or the computer wakes.
-// Name an address of your app on the timer, such as data-time=&quot;/time&quot;. It answers with the time that this timer shows.
-addEventListener('ubc-time-ask', async ({ target }) =&gt; {
-  const from = target.dataset.time
+<pre><code id="code-8">// Keeps each timer of the page on the time of your server. Name an address of your app on the timer, such as data-time=&quot;/time&quot;.
+// It asks every few seconds while a person sees the page. So a pause or more time reaches each open page.
+// It also asks at the end, and when the timer asks: after a sleep, or when the network is back.
+const every = 5000
+const waits = [0, 1000, 3000] // before each try, in ms
+
+/** The question of each timer that has no answer yet. */
+const open = new Map()
+
+async function ask(timer) {
+  const from = timer.dataset.time
   if (!from) return
-  try {
-    const answer = await fetch(from, { cache: 'no-store' })
-    if (answer.ok) target.time = await answer.json()
-  } catch {} // with no answer, the timer goes on alone
-})</code></pre>
+  // An answer to an older question can be from before a sleep.
+  open.get(timer)?.abort()
+  const question = new AbortController()
+  open.set(timer, question)
+  for (const wait of waits) {
+    if (wait) await new Promise((done) =&gt; setTimeout(done, wait))
+    if (question.signal.aborted) return
+    try {
+      const answer = await fetch(from, { cache: 'no-store', signal: AbortSignal.any([question.signal, AbortSignal.timeout(10_000)]) })
+      if (answer.status === 404) delete timer.dataset.time // your app has no such address, so do not ask again
+      if (answer.ok) show(timer, await answer.json())
+      if (answer.status &lt; 500) break
+    } catch {} // with no answer, the timer goes on alone
+  }
+  if (open.get(timer) === question) open.delete(timer)
+}
+
+/** `words` is the end in words. `finish` is what the presenter chose. `limit: null` says that this person has no limit now. */
+function show(timer, { words, finish, limit, ...time }) {
+  if (limit === null) return timer.remove()
+  const place = timer.querySelector('[data-words]')
+  if (place &amp;&amp; words &amp;&amp; place.textContent !== words) place.textContent = words
+  if (finish) timer.finish = finish
+  timer.time = time
+}
+
+for (const name of ['ubc-time-ask', 'ubc-time-up']) addEventListener(name, ({ target }) =&gt; ask(target))
+setInterval(() =&gt; {
+  if (document.hidden) return
+  for (const timer of document.querySelectorAll('ubc-timer[data-time]')) if (!open.has(timer)) ask(timer)
+}, every)</code></pre>
 </figure>
 </details>
 </section>
@@ -453,8 +525,9 @@ addEventListener('ubc-time-ask', async ({ target }) =&gt; {
       &lt;button name=&quot;do&quot; value=&quot;start&quot;&gt;Start the timer&lt;/button&gt;
     &lt;/form&gt;
 
-    &lt;!-- Your server writes this in place of the form, after the start. A clock for the class closes nothing. --&gt;
-    &lt;ubc-timer exception=&quot;open&quot; now=&quot;2027-01-14T18:00:00Z&quot; ends=&quot;2027-01-14T18:05:00Z&quot; total=&quot;300&quot; hidden&gt;
+    &lt;!-- Your server writes this in place of the form, after the start, with `now`, `ends` and `total`. This page has no server,
+         so its clock waits with `left` until the script starts it. A clock for the class closes nothing. --&gt;
+    &lt;ubc-timer exception=&quot;open&quot; left=&quot;300&quot; total=&quot;300&quot; hidden&gt;
       &lt;p&gt;The class sees this clock on the projector.&lt;/p&gt;
       &lt;!-- While the clock is paused, your server writes value=&quot;go&quot; and “Go on” on the first button. --&gt;
       &lt;form method=&quot;post&quot; action=&quot;/room/clock&quot;&gt;
@@ -476,6 +549,8 @@ const timer = document.querySelector('ubc-timer')
 const pause = timer.querySelector('[value=&quot;pause&quot;]')
 /** In ms. `left` is set while the clock is paused, and `end` while it runs. */
 let total, end, left
+/** Another number for each start, so the timer does not say that time was added. */
+let round = 0
 
 const rest = () =&gt; left ?? Math.max(0, end - Date.now())
 
@@ -487,6 +562,7 @@ function show() {
     now: new Date().toISOString(),
     ...(left === undefined ? { ends: new Date(end).toISOString() } : { left: left / 1000 }),
     total: total / 1000,
+    round,
   }
 }
 
@@ -495,6 +571,7 @@ start.addEventListener('submit', (event) =&gt; {
   total = start.elements.minutes.value * 60_000
   end = Date.now() + total
   left = undefined
+  round++
   // Your server also gives `start.elements.finish.value` to the projector page, as the `finish` of its timer.
   start.hidden = true
   timer.hidden = false
@@ -524,24 +601,63 @@ timer.addEventListener('submit', (event) =&gt; {
 </section>
 
 <p>A script can set all of the time at once, with the property <code>time</code>. When the new end is later, the timer says so for 4 seconds.</p>
-<p>After the page is open, change the attributes or <code>time</code>, and not both. When you give more time, or use the timer for the next question, send the new <code>total</code> too.</p>
+<p>After the page is open, change the attributes or <code>time</code>, and not both. When you give more time, send the new <code>total</code> too.</p>
+<p>For a new time, such as the next question, set <code>time</code> with another <code>round</code>: <code>{ now, ends, total, round: 2 }</code>. Then the timer does not say that time was added. Send the same <code>round</code> until the next start.</p>
+<h2 id="open">Pages that are open</h2>
+<p>Your app must bring each change to the pages that are open: the projector, and the page of each student. The timer cannot know that you paused the clock or gave more time.</p>
 <p>You can set properties and add listeners at any time. Before you call a method, write <code>await customElements.whenDefined('ubc-timer')</code>.</p>
-<p>The timer sends <code>ubc-time-ask</code> when the page shows again or the computer wakes. These lines answer it. With no answer, the timer goes on alone.</p>
+<p>These lines ask your server every five seconds, while a person sees the page. If you have live updates, set <code>time</code> from them, and keep the rest.</p>
 <figure class="code">
 <figcaption><span>ask.js</span> <button type="button" class="quiet" data-copy="code-13" aria-label="Copy ask.js" hidden>Copy</button></figcaption>
-<pre><code id="code-13">// The timer asks for the server's time when the page shows again, comes back from memory, or the computer wakes.
-// Name an address of your app on the timer, such as data-time=&quot;/time&quot;. It answers with the time that this timer shows.
-addEventListener('ubc-time-ask', async ({ target }) =&gt; {
-  const from = target.dataset.time
+<pre><code id="code-13">// Keeps each timer of the page on the time of your server. Name an address of your app on the timer, such as data-time=&quot;/time&quot;.
+// It asks every few seconds while a person sees the page. So a pause or more time reaches each open page.
+// It also asks at the end, and when the timer asks: after a sleep, or when the network is back.
+const every = 5000
+const waits = [0, 1000, 3000] // before each try, in ms
+
+/** The question of each timer that has no answer yet. */
+const open = new Map()
+
+async function ask(timer) {
+  const from = timer.dataset.time
   if (!from) return
-  try {
-    const answer = await fetch(from, { cache: 'no-store' })
-    if (answer.ok) target.time = await answer.json()
-  } catch {} // with no answer, the timer goes on alone
-})</code></pre>
+  // An answer to an older question can be from before a sleep.
+  open.get(timer)?.abort()
+  const question = new AbortController()
+  open.set(timer, question)
+  for (const wait of waits) {
+    if (wait) await new Promise((done) =&gt; setTimeout(done, wait))
+    if (question.signal.aborted) return
+    try {
+      const answer = await fetch(from, { cache: 'no-store', signal: AbortSignal.any([question.signal, AbortSignal.timeout(10_000)]) })
+      if (answer.status === 404) delete timer.dataset.time // your app has no such address, so do not ask again
+      if (answer.ok) show(timer, await answer.json())
+      if (answer.status &lt; 500) break
+    } catch {} // with no answer, the timer goes on alone
+  }
+  if (open.get(timer) === question) open.delete(timer)
+}
+
+/** `words` is the end in words. `finish` is what the presenter chose. `limit: null` says that this person has no limit now. */
+function show(timer, { words, finish, limit, ...time }) {
+  if (limit === null) return timer.remove()
+  const place = timer.querySelector('[data-words]')
+  if (place &amp;&amp; words &amp;&amp; place.textContent !== words) place.textContent = words
+  if (finish) timer.finish = finish
+  timer.time = time
+}
+
+for (const name of ['ubc-time-ask', 'ubc-time-up']) addEventListener(name, ({ target }) =&gt; ask(target))
+setInterval(() =&gt; {
+  if (document.hidden) return
+  for (const timer of document.querySelectorAll('ubc-timer[data-time]')) if (!open.has(timer)) ask(timer)
+}, every)</code></pre>
 </figure>
 
+<p>The timer sends <code>ubc-time-ask</code> when the page shows again, the computer wakes, the network is back, or its script came late. With no answer, it goes on alone.</p>
 <p>Write the address in <code>data-time</code> on the timer. Without it, the lines ask nothing.</p>
+<p>The words with the end must change with the end. So the answer has them in <code>words</code>, and the lines write them in the part with <code>data-words</code>.</p>
+<p>When a person has no limit now, answer <code>{ "limit": null }</code>. Then the lines take the timer away.</p>
 <p>The address must answer with the time that the timer shows. For a quiz, that is the person’s own end, such as <code>/quiz/3/time</code>.</p>
 <h2 id="more">A time limit, and more time</h2>
 <p>Put the button for more time inside the timer. Write <code>data-ubc-more</code> on it. Show it from the start, not only at a warning.</p>
@@ -554,6 +670,22 @@ addEventListener('ubc-time-ask', async ({ target }) =&gt; {
 <li>On the server, keep the answers from that post.</li>
 <li>Write them into the page again.</li>
 </ol>
+<p>The page loads again after the press. These lines bring the person back to where they were:</p>
+<figure class="code">
+<figcaption><span>stay.js</span> <button type="button" class="quiet" data-copy="code-14" aria-label="Copy stay.js" hidden>Copy</button></figcaption>
+<pre><code id="code-14">// A press for more time loads the page again. This brings the person back to where they were, and to the button.
+const key = 'quiz-place'
+addEventListener('submit', ({ submitter }) =&gt; {
+  if (submitter?.matches('[data-ubc-more]')) sessionStorage.setItem(key, scrollY)
+})
+const place = sessionStorage.getItem(key)
+if (place !== null) {
+  sessionStorage.removeItem(key)
+  document.querySelector('[data-ubc-more]')?.focus({ preventScroll: true })
+  scrollTo({ top: Number(place), behavior: 'instant' })
+}</code></pre>
+</figure>
+
 <p>Escape the words of people in the HTML that your server writes. <a href="app.html#escape">The server of the whole app</a> shows how.</p>
 <p>A paragraph in the timer shows while the time runs. After that it keeps its room, so no button moves. A part with a link, a button or a field always shows.</p>
 <p>The timer puts <code>slot="words"</code> on those paragraphs itself. Do not write it.</p>
@@ -565,8 +697,8 @@ addEventListener('ubc-time-ask', async ({ target }) =&gt; {
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>quiz.html</span> <button type="button" class="quiet" data-copy="code-14" aria-label="Copy quiz.html" hidden>Copy</button></figcaption>
-<pre><code id="code-14">&lt;!doctype html&gt;
+<figcaption><span>quiz.html</span> <button type="button" class="quiet" data-copy="code-15" aria-label="Copy quiz.html" hidden>Copy</button></figcaption>
+<pre><code id="code-15">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -575,6 +707,7 @@ addEventListener('ubc-time-ask', async ({ target }) =&gt; {
   &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
   &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
   &lt;script type=&quot;module&quot; src=&quot;ask.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;stay.js&quot;&gt;&lt;/script&gt;
 &lt;/head&gt;
 &lt;body&gt;
   &lt;ubc-app name=&quot;Weekly quiz&quot; person=&quot;Sam Ortiz&quot;&gt;
@@ -584,7 +717,7 @@ addEventListener('ubc-time-ask', async ({ target }) =&gt; {
       &lt;!-- Enter in a field presses the first button of the form. This one sends the answers, and not “more time”. --&gt;
       &lt;button hidden&gt;&lt;/button&gt;
       &lt;ubc-timer data-time=&quot;/quiz/3/time&quot; now=&quot;2027-01-14T17:35:00Z&quot; ends=&quot;2027-01-14T18:05:00Z&quot; total=&quot;1800&quot;&gt;
-        &lt;p&gt;Your time ends at 11:05 am.&lt;/p&gt;
+        &lt;p data-words&gt;Your time ends at 11:05 am.&lt;/p&gt;
         &lt;!-- The button is in the form of the answers, so the words that the person wrote go with it. --&gt;
         &lt;button class=&quot;quiet&quot; formaction=&quot;quiz.html&quot; formnovalidate data-ubc-more&gt;Get 10 more minutes&lt;/button&gt;
         &lt;p slot=&quot;up&quot; hidden&gt;Send your answers now. Everything you wrote is still here.&lt;/p&gt;
@@ -619,17 +752,64 @@ addEventListener('ubc-time-ask', async ({ target }) =&gt; {
 &lt;/html&gt;</code></pre>
 </figure>
 <figure class="code">
-<figcaption><span>ask.js</span> <button type="button" class="quiet" data-copy="code-15" aria-label="Copy ask.js" hidden>Copy</button></figcaption>
-<pre><code id="code-15">// The timer asks for the server's time when the page shows again, comes back from memory, or the computer wakes.
-// Name an address of your app on the timer, such as data-time=&quot;/time&quot;. It answers with the time that this timer shows.
-addEventListener('ubc-time-ask', async ({ target }) =&gt; {
-  const from = target.dataset.time
+<figcaption><span>ask.js</span> <button type="button" class="quiet" data-copy="code-16" aria-label="Copy ask.js" hidden>Copy</button></figcaption>
+<pre><code id="code-16">// Keeps each timer of the page on the time of your server. Name an address of your app on the timer, such as data-time=&quot;/time&quot;.
+// It asks every few seconds while a person sees the page. So a pause or more time reaches each open page.
+// It also asks at the end, and when the timer asks: after a sleep, or when the network is back.
+const every = 5000
+const waits = [0, 1000, 3000] // before each try, in ms
+
+/** The question of each timer that has no answer yet. */
+const open = new Map()
+
+async function ask(timer) {
+  const from = timer.dataset.time
   if (!from) return
-  try {
-    const answer = await fetch(from, { cache: 'no-store' })
-    if (answer.ok) target.time = await answer.json()
-  } catch {} // with no answer, the timer goes on alone
-})</code></pre>
+  // An answer to an older question can be from before a sleep.
+  open.get(timer)?.abort()
+  const question = new AbortController()
+  open.set(timer, question)
+  for (const wait of waits) {
+    if (wait) await new Promise((done) =&gt; setTimeout(done, wait))
+    if (question.signal.aborted) return
+    try {
+      const answer = await fetch(from, { cache: 'no-store', signal: AbortSignal.any([question.signal, AbortSignal.timeout(10_000)]) })
+      if (answer.status === 404) delete timer.dataset.time // your app has no such address, so do not ask again
+      if (answer.ok) show(timer, await answer.json())
+      if (answer.status &lt; 500) break
+    } catch {} // with no answer, the timer goes on alone
+  }
+  if (open.get(timer) === question) open.delete(timer)
+}
+
+/** `words` is the end in words. `finish` is what the presenter chose. `limit: null` says that this person has no limit now. */
+function show(timer, { words, finish, limit, ...time }) {
+  if (limit === null) return timer.remove()
+  const place = timer.querySelector('[data-words]')
+  if (place &amp;&amp; words &amp;&amp; place.textContent !== words) place.textContent = words
+  if (finish) timer.finish = finish
+  timer.time = time
+}
+
+for (const name of ['ubc-time-ask', 'ubc-time-up']) addEventListener(name, ({ target }) =&gt; ask(target))
+setInterval(() =&gt; {
+  if (document.hidden) return
+  for (const timer of document.querySelectorAll('ubc-timer[data-time]')) if (!open.has(timer)) ask(timer)
+}, every)</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>stay.js</span> <button type="button" class="quiet" data-copy="code-17" aria-label="Copy stay.js" hidden>Copy</button></figcaption>
+<pre><code id="code-17">// A press for more time loads the page again. This brings the person back to where they were, and to the button.
+const key = 'quiz-place'
+addEventListener('submit', ({ submitter }) =&gt; {
+  if (submitter?.matches('[data-ubc-more]')) sessionStorage.setItem(key, scrollY)
+})
+const place = sessionStorage.getItem(key)
+if (place !== null) {
+  sessionStorage.removeItem(key)
+  document.querySelector('[data-ubc-more]')?.focus({ preventScroll: true })
+  scrollTo({ top: Number(place), behavior: 'instant' })
+}</code></pre>
 </figure>
 </details>
 </section>
@@ -641,8 +821,8 @@ addEventListener('ubc-time-ask', async ({ target }) =&gt; {
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>question.html</span> <button type="button" class="quiet" data-copy="code-16" aria-label="Copy question.html" hidden>Copy</button></figcaption>
-<pre><code id="code-16">&lt;!doctype html&gt;
+<figcaption><span>question.html</span> <button type="button" class="quiet" data-copy="code-18" aria-label="Copy question.html" hidden>Copy</button></figcaption>
+<pre><code id="code-18">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -693,8 +873,8 @@ addEventListener('ubc-time-ask', async ({ target }) =&gt; {
 <li>Protect each post as you protect your other forms.</li>
 </ul>
 <figure class="code">
-<figcaption><span>server.js</span> <button type="button" class="quiet" data-copy="code-17" aria-label="Copy server.js" hidden>Copy</button></figcaption>
-<pre><code id="code-17">// The server's part of a timed quiz and of a clock for the class, for Express. Use `express.urlencoded({ extended: false })`
+<figcaption><span>server.js</span> <button type="button" class="quiet" data-copy="code-19" aria-label="Copy server.js" hidden>Copy</button></figcaption>
+<pre><code id="code-19">// The server's part of a timed quiz and of a clock for the class, for Express. Use `express.urlencoded({ extended: false })`
 // before these routes, and set `request.person` from your sign-in: { id, name, isStaff }. All that is kept has the `id` as
 // its key, as text, because two people can have one name. `isStudent(id)` gets the id as text, and it can be async. It says
 // whether your app has a student with that id. `fields` must hold the name of each field of the quiz. Only those are saved,
@@ -721,7 +901,7 @@ export function timerRoutes(app, { isStudent, fields, limit = 30 * minute, moreT
   /** The extra time of each person: 1.5 or 2 times the limit, or 0 for no limit. It is never sent to another person. */
   const factors = new Map()
   /** The clock for the class. It has `end` while it runs, and `left` while it is paused. */
-  let room = { total: 5 * minute, left: 5 * minute, finish: 'large' }
+  let room = { round: 0, total: 5 * minute, left: 5 * minute, finish: 'large' }
 
   const quizOf = (person) =&gt; {
     const id = String(person.id)
@@ -750,15 +930,17 @@ export function timerRoutes(app, { isStudent, fields, limit = 30 * minute, moreT
     const answers = Object.fromEntries(fields.filter((name) =&gt; Object.hasOwn(body, name)).map((name) =&gt; [name, body[name]]))
     if (sent || hasWords({ answers })) quiz.saved.push({ answers, sent, late })
   }
-  /** A person's own time, as `ubc-timer` takes it. */
-  const ownTime = ({ end, total }) =&gt; ({ now: iso(clock()), ends: iso(end), total: total / 1000 })
-  /** What the class's clock says now, as `ubc-timer` takes it. */
+  /** A person's own time, as `ubc-timer` takes it, and the end in words. The page and `data-time` both use it, so the two always agree. */
+  const ownTime = ({ end, total }) =&gt; ({ now: iso(clock()), ends: iso(end), total: total / 1000, words: `Your time ends at ${timeInWords(end)}.` })
+  /** What the class's clock says now. `round` is another number after each start, so nobody hears that time was added. */
   const roomTime = () =&gt; ({
     now: iso(clock()),
     ...(room.left === undefined ? { ends: iso(room.end) } : { left: room.left / 1000 }),
     total: room.total / 1000,
+    round: room.round,
+    finish: room.finish,
+    words: room.left === undefined ? `Talk until ${timeInWords(room.end)}.` : 'The time is paused.',
   })
-  const roomPage = () =&gt; ({ ...roomTime(), finish: room.finish, endsAt: room.left === undefined ? timeInWords(room.end) : undefined })
 
   const signedIn = (request, response) =&gt; [undefined, null, ''].includes(request.person?.id) ? void response.sendStatus(401) : true
   const staff = (request, response) =&gt; request.person?.isStaff ? true : void response.sendStatus(403)
@@ -778,7 +960,7 @@ export function timerRoutes(app, { isStudent, fields, limit = 30 * minute, moreT
       answers: saved.findLast(hasWords)?.answers ?? {},
       onTime: (onTime.findLast(hasWords) ?? onTime.at(-1))?.answers,
       late: saved.some((version) =&gt; version.sent &amp;&amp; version.late),
-      ...(time &amp;&amp; { ...ownTime(time), endsAt: timeInWords(time.end) }),
+      ...(time &amp;&amp; ownTime(time)),
     })
   }
 
@@ -790,8 +972,7 @@ export function timerRoutes(app, { isStudent, fields, limit = 30 * minute, moreT
   app.get('/quiz/3/time', (request, response) =&gt; {
     if (!signedIn(request, response)) return
     const time = timeOf(request.person)
-    if (!time) return response.sendStatus(404)
-    json(response, ownTime(time))
+    json(response, time ? ownTime(time) : { limit: null })
   })
 
   // A person who opens the address of a press again goes to the quiz.
@@ -845,11 +1026,11 @@ export function timerRoutes(app, { isStudent, fields, limit = 30 * minute, moreT
   })
 
   // The projector and the presenter see the class's time only: nothing about any one person.
-  app.get('/room', (request, response) =&gt; fresh(response).render('projector', roomPage()))
+  app.get('/room', (request, response) =&gt; fresh(response).render('projector', roomTime()))
 
   app.get('/presenter', (request, response) =&gt; {
     if (!staff(request, response)) return
-    fresh(response).render('presenter', roomPage())
+    fresh(response).render('presenter', roomTime())
   })
 
   // The class's clock, for `data-time` on the projector's timer.
@@ -865,7 +1046,7 @@ export function timerRoutes(app, { isStudent, fields, limit = 30 * minute, moreT
     if (action === 'start') {
       const length = Number(minutes)
       if (!(length &gt;= 1 &amp;&amp; length &lt;= 600)) return response.status(400).send('Write 1 to 600 minutes. Nothing changed.')
-      room = { total: length * minute, end: now + length * minute, finish: finish === 'quiet' ? 'quiet' : 'large' }
+      room = { round: room.round + 1, total: length * minute, end: now + length * minute, finish: finish === 'quiet' ? 'quiet' : 'large' }
     } else if (action === 'pause' &amp;&amp; !isPaused &amp;&amp; left) {
       room = { ...room, end: undefined, left }
     } else if (action === 'go' &amp;&amp; isPaused) {
@@ -915,6 +1096,7 @@ export function timerRoutes(app, { isStudent, fields, limit = 30 * minute, moreT
 <li>A limit of 20 seconds or less has no warning.</li>
 <li>With a <code>data-ubc-more</code> button, a warning ends with “To get more time, press” and the words of the button.</li>
 <li>A person can hide the time. The warnings stay.</li>
+<li>After a pause, a screen reader hears that the time goes on, and how much is left.</li>
 </ul>
 <h2 id="styling">Change how it looks</h2>
 <p>Set these named values in your own stylesheet.</p>
@@ -953,7 +1135,7 @@ export function timerRoutes(app, { isStudent, fields, limit = 30 * minute, moreT
 <ubc-table><table aria-labelledby="properties">
 <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">What it does</th></tr></thead>
 <tbody>
-<tr><th scope="row"><code>time</code></th><td><code>TimerTime | undefined</code></td><td><p>Sets <code>now</code>, <code>ends</code> or <code>left</code>, and <code>total</code> together. An end that is later says &quot;1 minute added&quot;, when there was still time left, or in a pause.</p>
+<tr><th scope="row"><code>time</code></th><td><code>TimerTime | undefined</code></td><td><p>Sets <code>now</code>, <code>ends</code> or <code>left</code>, and <code>total</code> together. An end that is later says &quot;1 minute added&quot;, when there was still time left, or in a pause. Give a time for something else, such as the next question, another <code>round</code>. Then nothing was added. Each answer has the <code>round</code> of its time.</p>
 </td></tr>
 </tbody>
 </table></ubc-table>
@@ -964,7 +1146,7 @@ export function timerRoutes(app, { isStudent, fields, limit = 30 * minute, moreT
 <ubc-table><table aria-labelledby="events">
 <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">When it happens</th></tr></thead>
 <tbody>
-<tr><th scope="row"><code>ubc-time-ask</code></th><td><code>CustomEvent&lt;{}&gt;</code></td><td>The page shows again, or the computer slept. Get the time from your server, and set <code>time</code>.</td></tr>
+<tr><th scope="row"><code>ubc-time-ask</code></th><td><code>CustomEvent&lt;{}&gt;</code></td><td>The page shows again, the computer slept, the network is back, or the script came late. Get the time from your server, and set <code>time</code>.</td></tr>
 <tr><th scope="row"><code>ubc-time-up</code></th><td><code>CustomEvent&lt;{}&gt;</code></td><td>The time ended while the page was open.</td></tr>
 <tr><th scope="row"><code>ubc-refit</code></th><td><code>CustomEvent&lt;null&gt;</code></td><td>The timer needs more or less space than before. <code>&lt;ubc-stage&gt;</code> uses this.</td></tr>
 </tbody>

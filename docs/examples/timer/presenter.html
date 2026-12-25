@@ -30,8 +30,9 @@
       <button name="do" value="start">Start the timer</button>
     </form>
 
-    <!-- Your server writes this in place of the form, after the start. A clock for the class closes nothing. -->
-    <ubc-timer exception="open" now="2027-01-14T18:00:00Z" ends="2027-01-14T18:05:00Z" total="300" hidden>
+    <!-- Your server writes this in place of the form, after the start, with `now`, `ends` and `total`. This page has no server,
+         so its clock waits with `left` until the script starts it. A clock for the class closes nothing. -->
+    <ubc-timer exception="open" left="300" total="300" hidden>
       <p>The class sees this clock on the projector.</p>
       <!-- While the clock is paused, your server writes value="go" and “Go on” on the first button. -->
       <form method="post" action="/room/clock">

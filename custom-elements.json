@@ -3204,7 +3204,7 @@
               "type": {
                 "text": "TimerTime | undefined"
               },
-              "description": "Sets `now`, `ends` or `left`, and `total` together. An end that is later says \"1 minute added\", when there was still time left, or in a pause."
+              "description": "Sets `now`, `ends` or `left`, and `total` together. An end that is later says \"1 minute added\", when there was still time left, or in a pause.\nGive a time for something else, such as the next question, another `round`. Then nothing was added. Each answer has the `round` of its time."
             }
           ],
           "events": [
@@ -3213,7 +3213,7 @@
               "type": {
                 "text": "CustomEvent<{}>"
               },
-              "description": "The page shows again, or the computer slept. Get the time from your server, and set `time`."
+              "description": "The page shows again, the computer slept, the network is back, or the script came late. Get the time from your server, and set `time`."
             },
             {
               "name": "ubc-time-up",

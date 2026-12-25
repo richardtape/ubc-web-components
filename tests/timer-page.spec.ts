@@ -135,9 +135,9 @@ function checkLook(look: string) {
     for (const size of [phone, laptop, [320, 640]] as const) {
       await openQuiz(page, look, runs(4000, 7200), size)
       for (const [i, left] of [3849, 3600, 3599, 1458, 600, 599, 61, 60, 59, 10, 1].entries()) {
-        await set(page, runs(left, 7200, -5000 * i)) // each end is earlier, so it is not "added"
-        await expect(figures(page)).toHaveText(/:/)
+        await set(page, { ...runs(left, 7200), round: i })
         await pass(page, 100)
+        expect(await figures(page).evaluate((el) => el.textContent!.split(':').reduce((all, part) => all * 60 + Number(part), 0)), 'this time shows').toBeGreaterThan(left - 3)
         await expectApart(page, `${left} s, ${size[0]}`)
         const [part, all] = [await box(page, 'ubc-timer .figures'), await box(page, 'ubc-timer .in')]
         expect(part.left >= all.left && part.right <= all.right, `${left} s`).toBe(true)
@@ -714,7 +714,7 @@ test.describe('the sentence on a stage', () => {
   test('from 60 minutes to one second it fits', async ({ page }) => {
     await openStage(page, 'chart', runs(4000, 7200), projectors[0])
     for (const [i, left] of [3849, 3600, 3599, 600, 599, 61, 60, 59, 10, 1].entries()) {
-      await set(page, runs(left, 7200, -5000 * i))
+      await set(page, { ...runs(left, 7200), round: i })
       await pass(page, 100)
       await expectFits(page, `${left} s`)
     }
@@ -917,6 +917,64 @@ test.describe('in a small window the words stay, and the buttons only when there
     expect((await box(page, strip)).bottom).toBeLessThan(0)
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollPaddingTop)).toBe('auto')
   })
+})
+
+test.describe('while a person scrolls, with the clocks of the browser', () => {
+  /** The wheel turns by 17 px at a time, and each frame notes where the questions are in the window. */
+  async function turn(page: Page, down: boolean, steps: number, until: () => Promise<boolean> = async () => true) {
+    await page.evaluate(() => {
+      const seen: number[] = []
+      Object.assign(window, { seen, isLooking: true })
+      const part = document.querySelector('#answers')!
+      const look = () => {
+        seen.push(part.getBoundingClientRect().top)
+        if ((window as unknown as { isLooking: boolean }).isLooking) requestAnimationFrame(look)
+      }
+      look()
+    })
+    for (let i = 0; i < steps || !await until(); i++) {
+      if (i > 400) throw new Error('The moment did not come')
+      await page.mouse.wheel(0, down ? 17 : -17)
+      await page.waitForTimeout(12)
+    }
+    await page.waitForTimeout(300)
+    const seen = await page.evaluate(() => { Object.assign(window, { isLooking: false }); return (window as unknown as { seen: number[] }).seen })
+    const moves = seen.slice(1).map((top, i) => (top - seen[i]!) * (down ? -1 : 1))
+    expect(Math.min(...moves), 'no frame goes back').toBeGreaterThanOrEqual(-1)
+    expect(Math.max(...moves), 'no frame jumps').toBeLessThan(120)
+    return Math.abs(seen.at(-1)! - seen[0]!)
+  }
+
+  for (const size of [phone, laptop])
+    test(`past the large clock and back, ${size[0]}`, async ({ page }) => {
+      await visit(page, quiz, ...size)
+      await timer(page).evaluate((el) => el.setAttribute('look', 'clock'))
+      await set(page, runs(1458))
+      await settle(page)
+      await page.mouse.move(200, 500)
+      const isThin = async () => (await box(page, strip)).height < 150
+      for (let i = 0; i < 2; i++) {
+        const way = await turn(page, true, 32)
+        expect(Math.abs(way - 32 * 17)).toBeLessThanOrEqual(2)
+        expect(await isThin()).toBe(true)
+        expect(Math.abs(await turn(page, false, 32) - way)).toBeLessThanOrEqual(2)
+        expect(await isThin()).toBe(false)
+      }
+    })
+
+  for (const look of ['clock', 'line', 'sentence'])
+    test(`the last minute comes while the page scrolls: ${look}`, async ({ page }) => {
+      await visit(page, quiz, ...phone)
+      await timer(page).evaluate((el, look) => el.setAttribute('look', look), look)
+      await page.evaluate(() => scrollTo({ top: 500, behavior: 'instant' }))
+      await page.mouse.move(200, 500)
+      await set(page, runs(61.2))
+      await settle(page)
+      // Up and down in short ways, until it came.
+      const isLast = () => timer(page).evaluate((el) => el.matches(':state(last)'))
+      for (let i = 0; !await isLast(); i++) await turn(page, i % 2 === 0, 6)
+      await turn(page, true, 6)
+    })
 })
 
 const themes = globSync('examples/themes/*.css', { cwd: new URL('../', import.meta.url).pathname }).filter((path) => !path.endsWith('index.css')).sort()

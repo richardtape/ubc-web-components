@@ -1,10 +1,11 @@
 import { UbcElement, setText, type Setting } from '../base.ts'
 import { makeVoice } from '../announce.ts'
-import { figures, inWords, makeClock, readTime, warningsFor } from '../clock.ts'
+import { figures, instant, inWords, makeClock, readTime, warningsFor } from '../clock.ts'
+import { came } from '../extras.ts'
 import type { Words } from '../language.ts'
 import { quietButton } from '../quiet.ts'
 
-export type TimerTime = { now: string; ends: string; total?: number } | { now: string; left: number; total?: number }
+export type TimerTime = { now: string; ends: string; total?: number; round?: string | number } | { now: string; left: number; total?: number; round?: string | number }
 
 type FocusBelow = { part: Element; distance: number; stripBottom: number }
 /** The page before a drawing: how far it is scrolled, the focus, where the timer ends when that is above what the person reads, and whether the buttons of the app
@@ -57,7 +58,7 @@ const make = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string) 
  * @attr {"large"|"quiet"} finish - How large "Time is up" is on a stage. The default is "large".
  * @attr {"live"|"essential"|"open"} exception - Why there is no form for more time. "open": nothing closes at the end.
  *   "live" and "essential" are the exceptions of WCAG 2.2.1: a real-time event, or a limit that the activity cannot be without.
- * @fires {CustomEvent<{}>} ubc-time-ask - The page shows again, or the computer slept. Get the time from your server, and set `time`.
+ * @fires {CustomEvent<{}>} ubc-time-ask - The page shows again, the computer slept, the network is back, or the script came late. Get the time from your server, and set `time`.
  * @fires {CustomEvent<{}>} ubc-time-up - The time ended while the page was open.
  * @fires {CustomEvent<null>} ubc-refit - The timer needs more or less space than before. `<ubc-stage>` uses this.
  * @slot - The end in words, and forms.
@@ -326,8 +327,24 @@ export class UbcTimer extends UbcElement {
   #atEnd = Object.assign(document.createElement('slot'), { name: 'up' })
   #voice = makeVoice('status')
   #states = this.attachInternals().states
-  /** Counts down from `long` since the server's `now`. So a new end alone still counts from there, also after the end or a sleep. */
-  #sinceNow = makeClock(() => this.#ask())
+  // The server's clock decides, and nobody gets back time that has passed. This is the rule, in five parts:
+  // 1. A `now` was true when the server wrote it. So when it arrives, the server's clock is at least there, and nobody can say how much
+  //    farther. The timer keeps the latest that it knows, and lets it run on. An answer moves that clock forward only, and a slow one does not move it.
+  // 2. The time left is `ends` less that clock. So only a new `ends` or `left` gives time.
+  // 3. The page can be older than this script. Then the clock has run since the page came: see `came` in extras.ts.
+  // 4. The computer slept, or somebody set its clock: nobody can say which. The timer counts it as a sleep, so it shows less time, not more, and asks.
+  // 5. That part and the one of 3 are a guess. Only an answer to our question can take it back: the server wrote its `now` after we asked, so
+  //    the server's clock is at most that `now` and the time since the question.
+  /** The server's clock is here less what `#since` has, in ms. That counts down from `long`. */
+  #from = -Infinity
+  #since = makeClock((jump) => {
+    this.#guess += jump
+    this.#ask()
+  })
+  /** How much of the server's clock is only a guess, in ms. */
+  #guess = 0
+  /** When the element came into the page, until the first drawing. An element that a script makes later has none. */
+  #came = (this as { [came]?: number })[came]
 
   #time: TimerTime | undefined
   /** The time settings changed, so the next drawing reads the attributes. */
@@ -336,8 +353,9 @@ export class UbcTimer extends UbcElement {
   #hasNewTotal = false
   /** The latest `now` of the server, in ms. */
   #now = -Infinity
-  /** What was left then, in ms. */
-  #atNow = 0
+  /** When the time ends, on the server's clock. While it is paused, `#rest` is what is left. */
+  #end = 0
+  #rest = 0
   #isRunning = false
   /** The whole time in ms, as well as we know it. `#total` is the one that the app gave. */
   #whole = 0
@@ -349,7 +367,15 @@ export class UbcTimer extends UbcElement {
   #news = ''
   #newsTimer: ReturnType<typeof setTimeout> | undefined
   #tick: ReturnType<typeof setTimeout> | undefined
+  /** When it asked for the time last. */
   #asked = -Infinity
+  /** The last that a screen reader heard is that the time is paused. */
+  #saidPaused = false
+  /** The button for more time went up or down: where it was, and when it went. */
+  #wasAt!: DOMRect
+  #movedAt = -Infinity
+  /** This press was meant for what was here before the button came. */
+  #isAstray = false
   /** What decides how much room the timer needs. */
   #needs = ''
   /** The page around the timer is new, or has another size. */
@@ -412,6 +438,19 @@ export class UbcTimer extends UbcElement {
     // A sentence can stay at the top only because a person is on a button in it.
     this.addEventListener('focusout', () => { if (this.#stays && this.matches(':state(sentence)')) this.#move() }, { signal })
     addEventListener('pageshow', (event) => { if (event.persisted) wake() }, { signal })
+    addEventListener('online', wake, { signal }) // after a sleep the network can come later than the page
+    // In the last minute the button for more time can come under a finger that goes to a question. So for a moment, a press counts only where
+    // the button was. A keyboard and a screen reader have no such place: a click without a pointer, or on the button with the focus, always counts.
+    this.addEventListener('pointerdown', ({ clientY: y, target }) => {
+      this.#isAstray = performance.now() - this.#movedAt < 500 && (y < this.#wasAt.top || y > this.#wasAt.bottom) && !!(target as Element).closest('[data-ubc-more]:not(:focus)')
+    }, { signal, capture: true })
+    this.addEventListener('click', (event) => {
+      if (!this.#isAstray) return
+      this.#isAstray = false
+      if (!event.detail) return
+      event.preventDefault()
+      event.stopImmediatePropagation()
+    }, { signal, capture: true })
   }
 
   disconnectedCallback(): void {
@@ -435,7 +474,8 @@ export class UbcTimer extends UbcElement {
     super.attributeChangedCallback(name, before, after)
   }
 
-  /** Sets `now`, `ends` or `left`, and `total` together. An end that is later says "1 minute added", when there was still time left, or in a pause. */
+  /** Sets `now`, `ends` or `left`, and `total` together. An end that is later says "1 minute added", when there was still time left, or in a pause.
+   * Give a time for something else, such as the next question, another `round`. Then nothing was added. Each answer has the `round` of its time. */
   get time(): TimerTime | undefined { return this.#time }
   set time(value: TimerTime) {
     // A script can set `total` and then a time without one.
@@ -449,10 +489,25 @@ export class UbcTimer extends UbcElement {
     return [...document.querySelectorAll(UbcTimer.tag)].filter((each) => each instanceof UbcTimer) // one can come before it is ready
   }
 
-  #left(): number {
-    const passed = long - this.#sinceNow.left()
-    return this.#isRunning ? Math.max(0, this.#atNow - passed) : this.#atNow
+  /** The server's clock, as far as this page can know it. */
+  #server(): number { return this.#from - this.#since.left() }
+
+  /** The server's clock runs from here. A part of it can be a guess. */
+  #start(server: number, guess: number): void {
+    this.#from = server + long
+    this.#guess = guess
+    this.#since.set(long, true)
   }
+
+  /** The server's clock is at least at `now`, and at most this `wait` farther. See the rule above. */
+  #hear(now: number, wait: number): void {
+    const server = this.#server()
+    const least = Math.max(server - this.#guess, now)
+    const guess = Math.max(0, Math.min(server, now + wait) - least)
+    this.#start(least + guess, guess)
+  }
+
+  #left(): number { return this.#isRunning ? Math.max(0, this.#end - this.#server()) : this.#rest }
 
   /** Starts from a new time. It returns false when the time is wrong, or an answer that comes late, and then the old one goes on. */
   #take(time: TimerTime, isAnswer = false): boolean {
@@ -466,53 +521,68 @@ export class UbcTimer extends UbcElement {
     const now = Date.parse(time.now)
     // The server's later state is known already. But a script can change the time that the timer shows, whose `now` can be older.
     if (isAnswer && now < this.#now && time.now !== old?.now) return false
+    const wait = Date.now() - this.#asked // first, because the next line can find a sleep, and ask
     const before = this.#left()
     const wasRunning = this.#isRunning
-    // The server's clock never goes back. An older `now` is an attribute that did not change: its end still counts.
+    const first = instant(this.now ?? time.now)
+    if (this.#came !== undefined && first) {
+      // The first HTML came with the answer to the request of the page.
+      const waited = performance.now() - (this.#came || (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.responseStart || 0)
+      this.#start(first + waited, waited)
+      if (waited > 2000) this.#ask()
+    }
+    this.#came = undefined
+    // An older `now` is an attribute that did not change: its end still counts.
     if (now > this.#now) {
       this.#now = now
-      this.#sinceNow.set(long, true)
+      this.#hear(now, wait)
     }
+    const isNew = old !== undefined && time.round !== old.round
     this.#time = time
-    this.#atNow = read.isRunning ? end(time) - this.#now : read.left
+    if (read.isRunning) this.#end = end(time)
+    else this.#rest = read.left
     this.#isRunning = read.isRunning
-    this.#total = read.total ?? this.#total
+    this.#total = read.total ?? (isNew ? undefined : this.#total)
     const left = this.#left()
-    this.#whole = Math.max(this.#total ?? (before ? this.#whole : 0), left)
+    this.#whole = Math.max(this.#total ?? (before && !isNew ? this.#whole : 0), left)
 
     // The server gives both ends, so what is added is exact. A pause has no end, but then the time that is left is exact.
     const moved = old ? end(time) - end(old) : 0
     const added = Number.isNaN(moved) ? left - before : moved
-    const isMore = before > 0 && added >= 5000 && wasRunning === this.#isRunning
+    const isMore = !isNew && before > 0 && added >= 5000 && wasRunning === this.#isRunning
+    if (!before || isNew) this.#saidPaused = !this.#isRunning
     if (isMore) {
       this.#news = `${inWords(added)} added`
       this.#isMoved = true // these words can need another line
-      const said = [`${this.#news}.`]
-      this.#voice.say(() => said)
+      this.#voice.say(() => [`${inWords(added)} added.`])
       clearTimeout(this.#newsTimer)
       this.#newsTimer = setTimeout(() => {
         this.#news = ''
         this.changed()
       }, 4000)
-    } else if (before && left && wasRunning && !this.#isRunning) {
+    } else if (!isNew && before && left && wasRunning !== this.#isRunning) {
       this.#news = ''
-      this.#voice.say(() => this.#isRunning ? [] : ['Paused.'])
-    } else if (old && !before && left >= 5000) {
+      this.#voice.say(() => {
+        if (this.#saidPaused !== this.#isRunning) return [] // it changed back before anyone heard it
+        this.#saidPaused = !this.#isRunning
+        return [this.#isRunning ? `The time goes on. ${inWords(this.#left())} left.` : 'Paused.']
+      })
+    } else if ((isNew || (old && !before)) && Math.abs(left - before) >= 5000) {
       // After the end nobody can say how much was added: one server counts from the old end, and another from now.
+      this.#news = ''
       this.#voice.say(() => [`${inWords(this.#left())} left.`])
     }
-    // A correction does not say a warning again.
-    const from = before && !isMore ? before : left
-    this.#warnings = warningsFor(this.#whole).filter((warning) => warning < from)
+    // A correction does not say a warning again, and it does not lose one that the next drawing says.
+    const isSame = before && !isMore && !isNew
+    this.#warnings = warningsFor(this.#whole).filter((warning) => warning < (isSame ? before : left) || (isSame && this.#warnings.includes(warning)))
     if (!old) this.#isUp = !left // the page opened after the end, so that is not news
     return true
   }
 
   /** One waking can be reported in three ways, and one of them after the next look at the clock. */
   #ask(): void {
-    const now = Date.now()
-    if (Math.abs(now - this.#asked) < 2000) return
-    this.#asked = now
+    if (Math.abs(Date.now() - this.#asked) < 2000) return
+    this.#asked = Date.now()
     queueMicrotask(() => this.send('ubc-time-ask', {}))
   }
 
@@ -520,16 +590,17 @@ export class UbcTimer extends UbcElement {
     clearTimeout(this.#tick)
     if (this.#hasNewAttributes) {
       this.#hasNewAttributes = this.#hasNewTotal = false
-      this.#take({ now: this.now, ends: this.ends, left: this.left, total: this.total } as TimerTime)
+      this.#take({ now: this.now, ends: this.ends, left: this.left, total: this.total, round: this.#time?.round } as TimerTime)
     } else if (this.#hasNewTotal) {
       this.#hasNewTotal = false
       this.#take({ ...this.#time, total: this.total } as TimerTime)
     }
+    this.#came = undefined // what comes from now on is not older than this script
     const isOnStage = this.closest('ubc-stage') !== null
     const [chosenLook, finish] = Object.entries(choices).map(([name, words]) => {
       const word = this.getAttribute(name)
       if (word === null || words.includes(word)) return word
-      this.warn(`has a ${name} that it does not know: ${name} is "${words.join('", "')}".`)
+      this.warn(`has a wrong ${name}. Use "${words.join('", "')}".`)
       return null
     })
     const look = chosenLook ?? (isOnStage ? 'clock' : 'line')
@@ -549,7 +620,7 @@ export class UbcTimer extends UbcElement {
       return
     }
     if (!isOnStage && this.#whole < 20 * 60 * minute && !this.exception && !this.querySelector('form, [data-ubc-more]'))
-      this.warn('has no form for more time (WCAG 2.2.1). Add one, or exception="open" when nothing closes. See the docs for "live" and "essential".')
+      this.warn('has no form for more time (WCAG 2.2.1). Add one, or exception="open" when nothing closes. See "live" and "essential" in the docs.')
 
     const left = this.#left()
     const isRunning = this.#isRunning
@@ -574,6 +645,8 @@ export class UbcTimer extends UbcElement {
       end: isChange && !isOnStage ? this.#endAbove() : undefined,
       isInStrip: this.#strip.classList.contains('stays') && this.#strip.contains(this.#controls),
     }
+    const more = this.querySelector('[data-ubc-more]')
+    const moreFrom = isChange ? more?.getBoundingClientRect() : undefined
     this.#set(states)
 
     this.#figures.hidden = isUp || isHid
@@ -581,7 +654,7 @@ export class UbcTimer extends UbcElement {
     this.#figures.ariaLabel = `${inWords(left)} left`
     this.#line.hidden = this.#figures.hidden || !this.#total
     this.#line.style.inlineSize = `${left / this.#whole * 100}%`
-    const said = isUp ? 'Time is up' : this.#news || (isLast ? 'Last minute' : isHid ? 'Time hidden' : isRunning ? 'left' : 'Paused')
+    const said = isUp ? 'Time is up' : this.#news || (isLast ? 'Last minute' : isHid ? isRunning ? 'Time hidden' : 'Paused, time hidden' : isRunning ? 'left' : 'Paused')
     const isSentence = looks.sentence
     const hasFigures = !this.#figures.hidden
     setText(this.#lead, !isSentence || !hasFigures || said === 'left' ? '' : said === 'Paused' ? 'Paused, with' : `${said}.`)
@@ -596,7 +669,7 @@ export class UbcTimer extends UbcElement {
     if (!isClock) this.#isPast = false
     const isFace = isClock && !this.#isPast
     const place = () => {
-      if (isSentence) this.#putSentence(said === 'left' || isHid)
+      if (isSentence) this.#putSentence(said === 'left' || (isHid && isRunning))
       else this.#putParts(isOnStage, isFace)
     }
     place()
@@ -607,6 +680,10 @@ export class UbcTimer extends UbcElement {
     this.#needs = needs
     if (isOther) this.#thin = 0
     if (isOther || this.#isMoved) this.#put(look, isOnStage, isFace, place, before)
+    if (moreFrom?.height && Math.abs(more!.getBoundingClientRect().top - moreFrom.top) > 8) {
+      this.#wasAt = moreFrom
+      this.#movedAt = performance.now()
+    }
     if (isOther) this.send('ubc-refit', null)
     if (isNewlyUp) this.send('ubc-time-up', {})
   }
@@ -757,9 +834,10 @@ export class UbcTimer extends UbcElement {
     // A browser can move the page itself when something in it grows, and it does that after this frame.
     if (stays && before?.focus) requestAnimationFrame(() => this.#uncover(before.focus!))
     // The page stays in its place. Safari does nothing for this. Chrome does, but with a clock it goes wrong: the parts change places, the
-    // height stays the same, and Chrome scrolled the page to its top.
+    // height stays the same, and Chrome scrolled the page to its top. Firefox does when the timer is in sight: it follows each measure above, and
+    // did not always come back, so a button with the focus went under the strip.
     const moved = !before ? 0 : before.end === undefined ? before.y - scrollY : below.getBoundingClientRect().bottom - before.end
-    if (moved && (isClock || !CSS.supports('overflow-anchor', 'auto'))) scrollBy({ top: moved, behavior: 'instant' })
+    if (moved && (isClock || before!.end === undefined || !CSS.supports('overflow-anchor', 'auto'))) scrollBy({ top: moved, behavior: 'instant' })
     // The buttons left the strip that stays, under a person who is on one. A person who scrolls does not cause this.
     if (before?.isInStrip && !strip.contains(this.#controls)) this.querySelector(':focus')?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
   }
@@ -768,9 +846,10 @@ export class UbcTimer extends UbcElement {
    * The states `placed`, `tall`, `across` and `alone` are only for the styles above, and not for a page: they can change. */
   #place(isOnStage: boolean): void {
     const isPlaced = isOnStage && this.slot === 'timer' && !this.#states.has('sentence')
-    // A tall part fills its place, so it shows how large the place is.
-    this.#set({ placed: isPlaced, tall: isPlaced, across: false, alone: isPlaced })
-    if (!isPlaced) return
+    // A tall part fills its place, so it shows how large the place is. `alone` waits until that is known: it has a padding, and Firefox can
+    // keep the container sizes of a padding that was there for a moment.
+    this.#set({ placed: isPlaced, tall: isPlaced, across: false })
+    if (!isPlaced) return this.#set({ alone: false })
     // A clock beside a question is at most 64% of the window wide, and a line at most 50% high. With no question it is larger than both,
     // also with a line below it or a side. In a small window it is only as high as its words, and never alone.
     const isAlone = getComputedStyle(this).containerType === 'size' && this.clientWidth > 0.7 * innerWidth && this.clientHeight > 0.55 * innerHeight

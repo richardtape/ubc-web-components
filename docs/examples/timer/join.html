@@ -7,11 +7,12 @@
   <!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->
   <link rel="stylesheet" href="../../../dist/theme.css">
   <script type="module" src="../../../dist/ubc.js"></script>
+  <script type="module" src="no-server.js"></script>
   <script type="module" src="ask.js"></script>
 </head>
 <body>
   <ubc-stage>
-    <ubc-timer slot="timer" data-time="/time" now="2027-01-14T18:00:00Z" ends="2027-01-14T18:02:00Z" total="120"><p>Answer until 11:02 am.</p></ubc-timer>
+    <ubc-timer slot="timer" data-time="/time" now="2027-01-14T18:00:00Z" ends="2027-01-14T18:02:00Z" total="120"><p data-words>Answer until 11:02 am.</p></ubc-timer>
     <h1 slot="title">Which gas contributes most to Earth’s natural greenhouse effect?</h1>
     <p slot="title">43 answers so far</p>
 

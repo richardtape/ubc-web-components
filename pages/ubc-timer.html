@@ -32,6 +32,7 @@
 <p>Write <code>ends</code>, the end of the time, and <code>now</code>, the server’s time when it made the page. So a wrong clock on a laptop changes nothing.</p>
 <p>Give both times with a zone: <code>2027-01-14T18:05:00Z</code>, or the same moment on the clock of Vancouver, <code>2027-01-14T11:05:00-07:00</code>.</p>
 <p>Take <code>now</code> from one clock, at the moment when the server makes the answer. An answer that is older than the last one is ignored.</p>
+<p>A slow page, a late script or a slow answer gives no time back. The timer counts from <code>now</code>, and only a new <code>ends</code> gives more time.</p>
 <p>Write <code>total</code>, the whole time in seconds. Inside the element, write the end in words. People see those words before the script loads.</p>
 <p>Send each page that has <code>now</code> in it with <code>Cache-Control: no-store</code>. A kept copy shows an old time.</p>
 <h2 id="looks">The three looks</h2>
@@ -72,11 +73,17 @@
 <!-- live timer/paused.html stage | A paused time -->
 <!-- live timer/presenter.html wide | The presenter’s page -->
 <p>A script can set all of the time at once, with the property <code>time</code>. When the new end is later, the timer says so for 4 seconds.</p>
-<p>After the page is open, change the attributes or <code>time</code>, and not both. When you give more time, or use the timer for the next question, send the new <code>total</code> too.</p>
+<p>After the page is open, change the attributes or <code>time</code>, and not both. When you give more time, send the new <code>total</code> too.</p>
+<p>For a new time, such as the next question, set <code>time</code> with another <code>round</code>: <code>{ now, ends, total, round: 2 }</code>. Then the timer does not say that time was added. Send the same <code>round</code> until the next start.</p>
+<h2 id="open">Pages that are open</h2>
+<p>Your app must bring each change to the pages that are open: the projector, and the page of each student. The timer cannot know that you paused the clock or gave more time.</p>
 <p>You can set properties and add listeners at any time. Before you call a method, write <code>await customElements.whenDefined('ubc-timer')</code>.</p>
-<p>The timer sends <code>ubc-time-ask</code> when the page shows again or the computer wakes. These lines answer it. With no answer, the timer goes on alone.</p>
+<p>These lines ask your server every five seconds, while a person sees the page. If you have live updates, set <code>time</code> from them, and keep the rest.</p>
 <!-- code timer/ask.js -->
+<p>The timer sends <code>ubc-time-ask</code> when the page shows again, the computer wakes, the network is back, or its script came late. With no answer, it goes on alone.</p>
 <p>Write the address in <code>data-time</code> on the timer. Without it, the lines ask nothing.</p>
+<p>The words with the end must change with the end. So the answer has them in <code>words</code>, and the lines write them in the part with <code>data-words</code>.</p>
+<p>When a person has no limit now, answer <code>{ "limit": null }</code>. Then the lines take the timer away.</p>
 <p>The address must answer with the time that the timer shows. For a quiz, that is the person’s own end, such as <code>/quiz/3/time</code>.</p>
 <h2 id="more">A time limit, and more time</h2>
 <p>Put the button for more time inside the timer. Write <code>data-ubc-more</code> on it. Show it from the start, not only at a warning.</p>
@@ -89,6 +96,8 @@
 <li>On the server, keep the answers from that post.</li>
 <li>Write them into the page again.</li>
 </ol>
+<p>The page loads again after the press. These lines bring the person back to where they were:</p>
+<!-- code timer/stay.js -->
 <p>Escape the words of people in the HTML that your server writes. <a href="app.html#escape">The server of the whole app</a> shows how.</p>
 <p>A paragraph in the timer shows while the time runs. After that it keeps its room, so no button moves. A part with a link, a button or a field always shows.</p>
 <p>The timer puts <code>slot="words"</code> on those paragraphs itself. Do not write it.</p>
@@ -145,6 +154,7 @@
 <li>A limit of 20 seconds or less has no warning.</li>
 <li>With a <code>data-ubc-more</code> button, a warning ends with “To get more time, press” and the words of the button.</li>
 <li>A person can hide the time. The warnings stay.</li>
+<li>After a pause, a screen reader hears that the time goes on, and how much is left.</li>
 </ul>
 <h2 id="styling">Change how it looks</h2>
 <p>Set these named values in your own stylesheet.</p>

@@ -989,7 +989,7 @@ An element sets these values for the elements inside it. Read them, and do not s
     ubc-timer:not(:defined, [look="sentence"], :not([slot], [hidden]) ~ *) { padding-block-start: calc(4.5rem + 1px - var(--ubc-space-5)) }
   /* The timer gives slot="words" to each part of the app without a control, such as "Your time ends at 11:05 am." These show while the time runs.
      After that they keep their room, so no button moves. A large end on a stage needs the room. */
-  ubc-timer:is(:state(last), :state(paused), :state(up)):not(:state(hid)) > [slot="words"] { visibility: hidden }
+  ubc-timer:is(:state(paused), :state(up), :state(last):not(:state(hid))) > [slot="words"] { visibility: hidden }
   ubc-timer:state(large) > [slot="words"] { display: none }
   ubc-timer > * { margin-block: 0 var(--ubc-space-2) }
   @media not print {

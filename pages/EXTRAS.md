@@ -65,16 +65,16 @@ The number of a source in a text. A press opens a card with the source and what 
 - On your server, `quoteIsIn(quote, sourceText)` says whether a quotation is in the source. Set `checked` only then.
 
 ## ubc-timer
-Shows the time that is left. Do not use it to close work: your server's clock decides.
+Shows the time that is left. Do not use it to close work: your server does.
 
 <!-- part timer/smallest.html | <ubc-timer | </ubc-timer> -->
 
-- `now`: the server's time. `ends`: the end. `total`: the whole time in seconds. Paused: `left` in seconds, and no `ends`.
-- `look`: `"clock"`, `"line"` or `"sentence"`. On a stage it is in the slot `timer`. `finish="quiet"`: small words at the end.
-- A script sets `time`: `{ now, ends, total }`. On `ubc-time-ask`, get it from your server. `ubc-time-up`: the time ended.
-- Something closes? Put a button with `data-ubc-more` inside, for more time. `exception="open"`: nothing closes. `"live"` and `"essential"` are rare.
-- Inside: the end in words, and `slot="up" hidden` for words after it. Never write `slot="words"`.
-- Never show one student's extra time to others.
+- `now`: server time. `ends`: the end. `total`: all of it, in seconds. Paused: `left`, no `ends`.
+- `look`: "clock", "line" or "sentence". `finish="quiet"`: a small end.
+- Every 5 s, at `ubc-time-ask` and at `ubc-time-up`, set `time` = `{ now, ends, total, round }` from your server, and the words inside. Another `round`: a new time, not more time.
+- Something closes? Add a button with `data-ubc-more`. Nothing closes: `exception="open"`.
+- `slot="up" hidden`: words after the end. Never write `slot="words"`.
+- Show extra time to that student only.
 
 ## ubc-chat
 A conversation with an AI or between people. Do not use it for one text: use `ubc-prose`.

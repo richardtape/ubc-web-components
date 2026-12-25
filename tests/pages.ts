@@ -27,7 +27,13 @@ export async function stopClock(page: Page) {
   if (stopped.has(page)) return
   stopped.add(page)
   // On the context, because in Firefox and WebKit the clock of Playwright runs before the scripts of the page.
-  await page.context().addInitScript(() => Object.assign(window, { realFrame: requestAnimationFrame.bind(window) }))
+  await page.context().addInitScript(() => {
+    Object.assign(window, { realFrame: requestAnimationFrame.bind(window) })
+    // The answer to the request of the page came at this moment, on the clock of the test too.
+    let start = 0
+    document.addEventListener('readystatechange', () => { start ||= performance.now() })
+    Object.defineProperty(PerformanceNavigationTiming.prototype, 'responseStart', { get: () => start })
+  })
   await page.clock.install({ time: 0 })
   await page.clock.pauseAt(1000)
 }

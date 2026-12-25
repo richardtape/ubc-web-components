@@ -8,9 +8,9 @@ export type Clock = {
   readonly isRunning: boolean
 }
 
-/** `woke` runs when the ordinary clock went more than 2 s farther than the steady one since the last look.
+/** `woke` runs when the ordinary clock went more than 2 s farther than the steady one since the last look, and gets how much farther, in ms.
  * The steady clock cannot be set, but it can stop while the computer sleeps. */
-export function makeClock(woke: () => void): Clock {
+export function makeClock(woke: (jump: number) => void): Clock {
   let time = 0
   let isRunning = false
   let steady = 0
@@ -34,14 +34,14 @@ export function makeClock(woke: () => void): Clock {
       const hasSlept = wall - passed > 2000
       time = Math.max(0, time - (hasSlept ? wall : passed))
       // Last, so that woke can read the new time.
-      if (hasSlept) woke()
+      if (hasSlept) woke(wall - passed)
       return time
     },
   }
 }
 
 /** A time with no zone would be read in the zone of the browser, so it must have one. */
-const instant = (value: unknown) => /^\d{4}-\d\d-\d\dT\d\d:\d\d[\d:.]*(Z|[+-]\d\d:?\d\d)$/.test(value as string) ? Date.parse(value as string) : NaN
+export const instant = (value: unknown) => /^\d{4}-\d\d-\d\dT\d\d:\d\d[\d:.]*(Z|[+-]\d\d:?\d\d)$/.test(value as string) ? Date.parse(value as string) : NaN
 /** Seconds, as a number or as the text of an attribute, to ms. */
 const ms = (value: unknown) => {
   const seconds = typeof value === 'number' || (typeof value === 'string' && value.trim()) ? Number(value) : NaN

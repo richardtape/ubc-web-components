@@ -518,12 +518,157 @@ test.describe('it asks for the time', () => {
     expect((await heard(page)).asked).toBe(2)
   })
 
+  test('when the network is back', async ({ page }) => {
+    await put(page, runs(300))
+    await page.evaluate(() => dispatchEvent(new Event('online')))
+    await pass(page, 20)
+    expect((await heard(page)).asked).toBe(1)
+  })
+
   test('the answer can come at once, in the event', async ({ page }) => {
     await put(page, runs(1800))
     await page.evaluate((time) => document.addEventListener('ubc-time-ask', (event) => { (event.target as UbcTimer).time = time }), runs(90, undefined, 600))
     await moveOrdinaryClock(page, 10 * minute)
     await pass(page, 1100)
     await expect(figures(page)).toHaveText(/^1:(30|29)$/)
+  })
+})
+
+test.describe('time that has passed does not come back', () => {
+  /** Opens a page whose first HTML has a timer with 24:18 left, and holds back the script of the timer until `arrive`. */
+  async function openHeld(page: Page, path = quiz) {
+    await stopClock(page)
+    await visitPage(page, blank)
+    let arrive = () => {}
+    const held = new Promise<void>((done) => { arrive = done })
+    await page.route('**/ui/timer.js', async (route) => {
+      await held
+      await route.fulfill({ path: 'dist/timer.js', contentType: 'text/javascript' })
+    })
+    await page.goto(`http://ubc.test/${path}`)
+    await page.evaluate(() => {
+      const heard: Heard = { asked: 0, ended: 0, said: [] }
+      Object.assign(window, { heard })
+      document.addEventListener('ubc-time-ask', () => heard.asked++)
+    })
+    return async () => {
+      arrive()
+      await page.evaluate(() => customElements.whenDefined('ubc-timer').then(() => {}))
+      await pass(page, 20)
+    }
+  }
+
+  test('the script comes 6 s after the page: 6 s fewer, and it asks', async ({ page }) => {
+    const arrive = await openHeld(page)
+    await pass(page, 6 * second)
+    await arrive()
+    await expect(figures(page)).toHaveText('24:12')
+    expect((await heard(page)).asked).toBe(1)
+  })
+
+  test('the script comes at once: nothing less, and no question', async ({ page }) => {
+    const arrive = await openHeld(page)
+    await arrive()
+    await expect(figures(page)).toHaveText('24:18')
+    expect((await heard(page)).asked).toBe(0)
+  })
+
+  test('a script puts the timer in an old page: only the time since then counts', async ({ page }) => {
+    const arrive = await openHeld(page, blank)
+    await pass(page, 40 * minute)
+    await page.evaluate((html) => { document.querySelector('main')!.innerHTML = html }, quizBody)
+    await pass(page, 4 * second)
+    await arrive()
+    await expect(figures(page)).toHaveText('24:14')
+    // The script is there now.
+    await page.evaluate((html) => { document.querySelector('main')!.innerHTML = html }, quizBody)
+    await pass(page, 20)
+    await expect(figures(page)).toHaveText('24:18')
+  })
+
+  test('a script sets `time` before the script of the timer is there: the later clock counts', async ({ page }) => {
+    const arrive = await openHeld(page)
+    await pass(page, 2 * second)
+    await page.evaluate((time) => { document.querySelector('ubc-timer')!.time = time }, { now: at(2), ends: at(600) })
+    await pass(page, 4 * second)
+    await arrive()
+    await expect(figures(page)).toHaveText('9:54')
+  })
+
+  test('a timer with no time gets one long after the page came', async ({ page }) => {
+    await put(page, {}, '')
+    await pass(page, 40 * minute)
+    await set(page, runs(300))
+    await pass(page, 20)
+    await expect(figures(page)).toHaveText('5:00')
+  })
+
+  test('a slow answer does not move the clock, and more time in it counts in full', async ({ page }) => {
+    await put(page, runs(1800))
+    await pass(page, 20 * second)
+    await set(page, { now: at(10), ends: at(1800) })
+    await pass(page, 200)
+    await expect(figures(page)).toHaveText('29:40')
+    await set(page, { now: at(12), ends: at(2400) })
+    await pass(page, 200)
+    await expect(figures(page)).toHaveText('39:40')
+    await expect(shown(page)).toHaveText('10 minutes added')
+  })
+
+  test('a slow answer that says that a paused time goes on', async ({ page }) => {
+    await put(page, paused(100))
+    await pass(page, 20 * second)
+    await set(page, { now: at(18), ends: at(118) })
+    await pass(page, 200)
+    await expect(figures(page)).toHaveText('1:38')
+  })
+
+  test('an answer whose now is ahead takes time off', async ({ page }) => {
+    await put(page, runs(1800))
+    await set(page, { now: at(7), ends: at(1800) })
+    await pass(page, 200)
+    await expect(figures(page)).toHaveText('29:53')
+  })
+
+  test('after a sleep, a slow answer gives nothing back', async ({ page }) => {
+    await put(page, runs(1800))
+    await moveOrdinaryClock(page, 10 * minute)
+    await pass(page, 2 * second)
+    expect((await heard(page)).asked).toBe(1)
+    await pass(page, 8 * second)
+    await set(page, { now: at(603), ends: at(1800) }) // written 1 s after the question
+    await pass(page, 200)
+    await expect(figures(page)).toHaveText('19:50')
+  })
+
+  test('somebody set the clock of the computer: the answer gives the time back, less the time that it took', async ({ page }) => {
+    await put(page, runs(1800))
+    await moveOrdinaryClock(page, 10 * minute)
+    await pass(page, second + 20)
+    await expect(figures(page)).toHaveText('19:59')
+    await pass(page, 5 * second)
+    await set(page, { now: at(2), ends: at(1800) })
+    await pass(page, 200)
+    await expect(figures(page)).toHaveText(/^29:5[23]$/)
+  })
+
+  test('an answer from before a sleep, that comes as the computer wakes, gives nothing back', async ({ page }) => {
+    await put(page, runs(1800))
+    await pass(page, 2 * second)
+    await moveOrdinaryClock(page, 10 * minute)
+    await set(page, { now: at(1), ends: at(1800) })
+    await pass(page, 200)
+    await expect(figures(page)).toHaveText('19:58')
+  })
+
+  test('back from the memory of the browser, a slow answer gives nothing back', async ({ page }) => {
+    await put(page, runs(1800))
+    await pass(page, 5 * minute)
+    await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })))
+    await pass(page, 9 * second)
+    await set(page, { now: at(300), ends: at(1800) })
+    await pass(page, 200)
+    await expect(figures(page)).toHaveText('24:51')
   })
 })
 
@@ -650,7 +795,29 @@ test.describe('more time', () => {
     await set(page, runs(299, undefined, 100))
     await pass(page, 200)
     await expect(shown(page)).toHaveText('left')
-    expect((await heard(page)).said).toEqual(['Paused.'])
+    expect((await heard(page)).said).toEqual(['Paused.', 'The time goes on. 4 minutes 59 seconds left.'])
+  })
+
+  test('another round is a new time: nothing was added, and the warnings start again', async ({ page }) => {
+    await put(page, runs(300, 300))
+    await set(page, { ...runs(300, 300), round: 1 }) // the first answer of the server
+    await pass(page, 10 * second)
+    expect((await heard(page)).said).toEqual([])
+    await set(page, { ...runs(900, 900, 10), round: 2 })
+    await pass(page, 200)
+    await expect(shown(page)).toHaveText('left')
+    await expect(figures(page)).toHaveText('15:00')
+    expect((await heard(page)).said).toEqual(['15 minutes left.'])
+    await set(page, { now: at(11), ends: at(970), total: 960, round: 2 })
+    await pass(page, 200)
+    await expect(shown(page)).toHaveText('1 minute added')
+    // A shorter one, with no total: the old one does not count.
+    await set(page, { ...runs(100, undefined, 20), round: 3 })
+    await pass(page, 5 * second)
+    await expect(shown(page)).toHaveText('left')
+    await expect(timer(page).locator('.line')).toBeHidden()
+    await pass(page, 40 * second)
+    expect((await heard(page)).said.slice(2)).toEqual(['1 minute 40 seconds left.', '1 minute left. To get more time, press “Get 10 more minutes”.'])
   })
 })
 
@@ -706,14 +873,32 @@ test.describe('what a screen reader hears', () => {
   test('Paused, once, and not on a page that opens paused', async ({ page }) => {
     await put(page, paused(100))
     await pass(page, 5 * second)
-    await set(page, runs(100, undefined, 5))
-    await pass(page, 5 * second)
-    expect((await heard(page)).said).toEqual([])
+    for (let i = 0; i < 3; i++) { // an app that asks each few seconds gets the same answer again
+      await set(page, { now: at(5 + i), ends: at(105) })
+      await pass(page, second)
+    }
+    expect((await heard(page)).said).toEqual(['The time goes on. 1 minute 40 seconds left.'])
     for (let i = 0; i < 3; i++) {
       await set(page, paused(95, undefined, 10))
       await pass(page, second)
     }
-    expect((await heard(page)).said).toEqual(['Paused.'])
+    expect((await heard(page)).said.slice(1)).toEqual(['Paused.'])
+  })
+
+  test('an answer just before a warning does not lose it', async ({ page }) => {
+    await put(page, runs(61, 1800), '')
+    // The browser is busy, so the drawing comes later than the answer.
+    await page.evaluate(() => {
+      const real = requestAnimationFrame
+      const late: FrameRequestCallback[] = []
+      window.requestAnimationFrame = (draw) => late.push(draw)
+      Object.assign(window, { goOn: () => { window.requestAnimationFrame = real; for (const draw of late) real(draw) } })
+    })
+    await pass(page, 1100)
+    await set(page, { now: at(0.5), ends: at(61), total: 1800 })
+    await page.evaluate(() => (window as unknown as { goOn(): void }).goOn())
+    await pass(page, second)
+    expect((await heard(page)).said).toEqual(['1 minute left.'])
   })
 
   test('not Paused, when the time runs again before it is said', async ({ page }) => {
@@ -753,6 +938,23 @@ test.describe('Hide the time', () => {
     await page.keyboard.press('Enter')
     await pass(page, minute)
     await expect(shown(page)).toHaveText('Time is up')
+  })
+
+  test('a pause shows, and the words with the old end do not', async ({ page }) => {
+    for (const look of ['line', 'clock', 'sentence']) {
+      await put(page, { ...runs(300, 300), look }, `<p>Your time ends at 11:05 am.</p>${more}`)
+      if (await hide(page).textContent() === 'Hide the time') await hide(page).click()
+      await set(page, paused(290, 300, 10))
+      await pass(page, 200)
+      await expect(shown(page), look).toHaveText(/^Paused, time hidden\.?$/)
+      await expect(figures(page)).toBeHidden()
+      await expect(page.getByText('Your time ends at')).toBeHidden()
+      await set(page, { now: at(20), ends: at(310), total: 300 })
+      await pass(page, 200)
+      await expect(shown(page), look).toHaveText(/^Time hidden\.?$/)
+      await expect(page.getByText('Your time ends at')).toBeVisible()
+      await timer(page).evaluate((el) => el.remove())
+    }
   })
 
   test('counts for each timer of this visit', async ({ page }) => {
@@ -1081,6 +1283,57 @@ test.describe('the strip', () => {
     const now = await place()
     expect(now.bottom).toBeLessThan((await box(page, '.strip')).bottom)
     expect(now.back).toBe(await page.getByRole('button', { name: 'Send answers' }).evaluate((el) => getComputedStyle(el).backgroundColor))
+  })
+
+  test.describe('the button for more time comes under a finger', () => {
+    /** The quiz, 5 s into the last minute less this many ms, with the page at `top`. `sent` counts the presses that the app got. */
+    async function openPress(page: Page, top: number) {
+      await stopClock(page)
+      await visit(page, quiz, 390, 760)
+      await page.evaluate(() => {
+        Object.assign(window, { sent: 0 })
+        addEventListener('submit', (event) => { event.preventDefault(); (window as unknown as { sent: number }).sent++ })
+      })
+      await set(page, runs(61, 1800))
+      await pass(page, 100)
+      await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), top)
+      await pass(page, 100)
+      const button = page.getByRole('button', { name: 'Get 10' })
+      const from = (await button.boundingBox())!
+      for (let i = 0; i < 100 && !await has(page, 'last'); i++) await pass(page, 20)
+      const to = (await button.boundingBox())!
+      expect(Math.abs(to.y - from.y)).toBeGreaterThan(20)
+      return { button, from, to, sent: () => page.evaluate(() => (window as unknown as { sent: number }).sent) }
+    }
+
+    for (const top of [0, 300])
+      test(`a press counts only a moment later, ${top}`, async ({ page }) => {
+        const { to, sent } = await openPress(page, top)
+        await page.mouse.click(to.x + 30, to.y + 4)
+        expect(await sent()).toBe(0)
+        await pass(page, 500)
+        await page.mouse.click(to.x + 30, to.y + 4)
+        expect(await sent()).toBe(1)
+      })
+
+    test('a press where the button was counts', async ({ page }) => {
+      const { from, to, sent } = await openPress(page, 0)
+      expect(to.y + to.height).toBeGreaterThan(from.y + 1)
+      await page.mouse.click(to.x + 30, (from.y + to.y + to.height) / 2)
+      expect(await sent()).toBe(1)
+    })
+
+    test('no press of a keyboard or a screen reader is lost', async ({ page }) => {
+      const { button, to, sent } = await openPress(page, 300)
+      await page.mouse.click(to.x + 30, to.y + 4) // this one is
+      await button.evaluate((el: HTMLElement) => el.click())
+      expect(await sent()).toBe(1)
+      await button.focus()
+      await page.keyboard.press('Enter')
+      expect(await sent()).toBe(2)
+      await page.mouse.click(to.x + 30, to.y + 4) // a screen reader can press with a pointer, on the part with the focus
+      expect(await sent()).toBe(3)
+    })
   })
 
   test('stays at the top while the page scrolls, and the parts of the app do not', async ({ page }) => {

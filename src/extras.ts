@@ -11,6 +11,10 @@ export const extras: Record<string, string> = {
   'ubc-turn': 'chat',
 }
 
+/** An element of an extra has this property: when it came into the page, by performance.now(), in ms. It is 0 for the first HTML of the page.
+ * The script of the extra can come much later, and ubc-timer must know how much. Each script has its own copy of this file, so it is a shared symbol. */
+export const came = Symbol.for('ubc-came')
+
 /**
  * Loads the script of each tag that the page has, or gets later. A page asks only for what it uses, and once.
  * The script comes from the folder of this one, with the same query: `ubc.js?v=2` loads `timer.js?v=2`. Until then, what is inside the element shows, as without a script.
@@ -19,21 +23,27 @@ export const extras: Record<string, string> = {
 export function loadExtras(files: Record<string, string>): void {
   const waiting = new Map(Object.entries(files))
   const { search } = new URL(import.meta.url)
+  const loading = new Set<string>()
   const load = (tag: string, file: string) => {
-    waiting.delete(tag)
+    loading.add(tag)
+    customElements.whenDefined(tag).then(() => waiting.delete(tag))
     if (customElements.get(tag)) return // the app loaded it
     import(new URL(`./${file}.js${search}`, import.meta.url).href).catch((error: unknown) => {
       console.warn(`<${tag}> needs ${file}.js, and it did not load or run. Serve the whole folder that has ubc.js. See the error:`, error)
       addEventListener('online', () => load(tag, file), { once: true }) // a lost connection can be the reason
     })
   }
-  const look = (root: ParentNode & Node) => {
-    for (const [tag, file] of waiting) if ((root instanceof Element && root.localName === tag) || root.querySelector(tag)) load(tag, file)
+  const look = (root: ParentNode & Node, at: number) => {
+    for (const [tag, file] of waiting) {
+      const found = [...root.querySelectorAll(tag)]
+      if (root instanceof Element && root.localName === tag) found.push(root)
+      for (const each of found) (each as { [came]?: number })[came] ??= at
+      if (found.length && !loading.has(tag)) load(tag, file)
+    }
   }
-  look(document)
-  if (!waiting.size) return
+  look(document, 0)
   const watcher = new MutationObserver((records) => {
-    for (const { addedNodes } of records) for (const node of addedNodes) if (node instanceof Element) look(node)
+    for (const { addedNodes } of records) for (const node of addedNodes) if (node instanceof Element) look(node, document.readyState === 'loading' ? 0 : performance.now())
     if (!waiting.size) watcher.disconnect()
   })
   watcher.observe(document, { childList: true, subtree: true })
