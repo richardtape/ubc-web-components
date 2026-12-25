@@ -205,6 +205,24 @@ test('when the server does not delete, the row stays and the page says so', asyn
   }
 })
 
+test('a second yes while the first is on its way sends nothing, and a person who went away stays there', async ({ page }) => {
+  await visit(page, at('table'), 1280)
+  let end = () => {}
+  const wait = new Promise<void>((done) => { end = done })
+  const sent = await answers(page, async (route) => { await wait; await route.fulfill({ status: 204 }) })
+  const rows = page.locator('tbody tr')
+  const count = await rows.count()
+  await sayYes(page, 0)
+  await sayYes(page, 0)
+  const other = rows.nth(3).getByRole('rowheader').getByRole('link')
+  const words = await other.innerText()
+  await other.focus()
+  end()
+  await expect(rows).toHaveCount(count - 1)
+  expect(sent).toHaveLength(1)
+  await expect(page.getByRole('link', { name: words })).toBeFocused()
+})
+
 test('delete.js leaves an action that nobody said yes to, so the server asks', async ({ page }) => {
   await visit(page, at('table'), 1280)
   const sent = await answers(page, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>Ask</title><h1>It asks</h1>' }))
