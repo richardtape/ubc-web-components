@@ -989,6 +989,7 @@ An element sets these values for the elements inside it. Read them, and do not s
   ubc-choice fieldset fieldset { margin-block-start: var(--ubc-space-4) }
   ubc-choice fieldset legend + fieldset { margin-block-start: 0 }
   ubc-choice fieldset fieldset legend { margin-block-end: var(--ubc-space-2); font-weight: 700 }
+  /* An app also writes this class, below an ordinary field with a wrong answer: see pages/steps.html. So the name stays. */
   .ubc-error { margin-block: 0 0.75rem; color: var(--ubc-color-bad); font-weight: 700 }
   ubc-writing > .ubc-error { margin-block-end: var(--ubc-space-1) }
 
