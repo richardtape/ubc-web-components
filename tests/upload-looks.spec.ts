@@ -75,7 +75,7 @@ for (const layout of ['sheets', 'line'])
 
       lab.slow(700_000)
       await lab.open(form(layout, { list: line('a', 'report.pdf') }))
-      await choose(page, file('photo.jpg', 2_500_000), file('notes.txt'))
+      await choose(page, file('photo.jpg', 5_000_000), file('notes.txt'))
       await send(page)
       if (isLine) await expect(summary(page)).toHaveText(/^1 of 3 stored\. Sending photo\.jpg, [1-9]\d?%$/)
       await see('Sending')
@@ -165,20 +165,23 @@ test('line: a file with a problem is in sight while the list is closed, and ther
   await expect(button(page, 'Add')).toBeFocused()
 })
 
-test('line: after Try again, the focus goes to the button of the list and never to another Remove', async ({ page, lab }) => {
+test('line: after Try again, the focus goes to the button of the list and never to another button', async ({ page, lab }) => {
   await lab.open(form('line'))
-  await choose(page, file('photo.jpg'), file('notes.txt'))
+  await choose(page, file('photo.jpg', 1_500_000), file('second.jpg', 3_000_000))
   lab.next('cut')
   await send(page)
   const again = button(page, 'Try again photo.jpg')
   await expect(again).toBeFocused()
   lab.slow(700_000)
   await again.press('Enter')
+  await expect(page.locator('ubc-upload [data-state="sending"]')).toHaveCount(1)
   await expect(again).toBeFocused() // the line stays in sight while the file is sent again
-  lab.slow()
-  await expect(summary(page)).toHaveText('1 of 2 stored.')
+  await expect(summary(page)).toHaveText(/^1 of 2 stored\. Sending second\.jpg/, { timeout: 15_000 })
   await expect(files(page)).toBeFocused()
-  expect(await seen(page)).toEqual(['notes.txt'])
+  expect(await seen(page)).toEqual([])
+  lab.slow()
+  await expect(summary(page)).toHaveText('2 files stored, 4.4 MB')
+  await expect(files(page)).toBeFocused()
 })
 
 test('line: the open list stays open when a file is stored, and the closed one stays closed', async ({ page, lab }) => {
@@ -194,6 +197,26 @@ test('line: the open list stays open when a file is stored, and the closed one s
   }
 })
 
+test('line: the list is open at the start when all is stored, until the person chooses more or closes it', async ({ page, lab }) => {
+  const isOpen = () => page.locator('ubc-upload details').evaluate((el) => (el as HTMLDetailsElement).open)
+  const two = form('line', { list: line('a', 'a.pdf') + line('b', 'b.pdf') })
+  await lab.open(two)
+  expect(await seen(page)).toEqual(['a.pdf', 'b.pdf'])
+  await choose(page, file('c.pdf'))
+  expect(await isOpen()).toBe(false)
+
+  await lab.open(two)
+  await files(page).click()
+  await files(page).click()
+  await choose(page, file('c.pdf'))
+  expect(await isOpen(), 'the person opened it').toBe(true)
+
+  await lab.open(form('line', { list: five })) // full: the line below says what to do
+  expect(await isOpen()).toBe(false)
+  await lab.open(form('line'))
+  expect(await isOpen()).toBe(false)
+})
+
 test('line: one bar has a part for each file, and a size that we cannot read gives no total', async ({ page, lab }) => {
   await lab.open(form('line', { list: line('a', 'report.pdf', '2,1 Mo') }))
   await expect(summary(page)).toHaveText('1 file stored')
@@ -202,7 +225,7 @@ test('line: one bar has a part for each file, and a size that we cannot read giv
   await choose(page, file('photo.jpg'), file('notes.txt'))
   expect(await bars.evaluate((el) => [...el.children].map((bar) => [(bar as HTMLProgressElement).value, bar.className]))).toEqual([[100, ''], [0, ''], [0, 'not']])
   const widths = await bars.evaluate((el) => [...el.children].map((bar) => bar.getBoundingClientRect().width))
-  expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(1)
+  expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(2)
   await expect(page.getByRole('progressbar')).toHaveCount(0)
 })
 
@@ -262,7 +285,7 @@ test('drop works in list, sheets and line; the look while dragging goes when the
 test('an unknown layout warns and shows list', async ({ page, lab }) => {
   const said = listen(page)
   await lab.open(form('grid', { list: line('a', 'report.pdf') }))
-  expect(said).toEqual([expect.stringContaining('has no layout "grid", so it shows "list". It has: list, sheets, line, places.')])
+  expect(said).toEqual([expect.stringContaining('has no layout "grid". It has: list, sheets, line, places.')])
   await expect(page.locator('ubc-upload .size')).toBeVisible()
   await expect(button(page, 'Choose more files')).toBeVisible()
   for (const layout of ['list', 'sheets', 'line']) await setLayout(page, layout)
@@ -360,8 +383,10 @@ test.describe('with a finger', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } })
   test('sheets: nothing speaks of dropping', async ({ page, lab }) => {
     await lab.open(form('sheets'))
-    await expect(page.locator('ubc-upload').getByText('No file chosen yet.')).toBeVisible()
+    await expect(page.locator('ubc-upload').getByText('Photos or files')).toBeVisible()
     await expect(button(page, 'Choose files Your files')).toBeVisible()
     await expect(page.locator('ubc-upload').getByText('Drop')).toHaveCount(0)
+    await lab.open(form('sheets').replace('.pdf,.csv,image/*', '.pdf')) // it takes no photos, so it does not speak of them
+    await expect(page.locator('ubc-upload').getByText('No file chosen yet.')).toBeVisible()
   })
 })

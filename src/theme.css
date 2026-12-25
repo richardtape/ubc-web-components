@@ -1071,6 +1071,7 @@ An element sets these values for the elements inside it. Read them, and do not s
   ubc-upload label > small { display: block; color: var(--ubc-color-muted); font-size: var(--ubc-text-s); font-weight: 400 }
   ubc-upload input[type="file"] { margin-block: 0.75rem 0 }
   ubc-upload ul { margin: var(--ubc-space-3) 0 0; padding: 0; border-block-start: 1px solid var(--ubc-upload-line, var(--ubc-color-line)); list-style: none }
+  ubc-upload ul:not(:has(li)) { display: none }
   ubc-upload > ul:first-child { margin-block-start: 0 }
   ubc-upload li {
     display: flex;
@@ -1097,6 +1098,22 @@ An element sets these values for the elements inside it. Read them, and do not s
   ubc-upload li > button:hover { text-decoration-thickness: 2px }
   /* With no file yet, the script says so in a line below its button. This keeps the room of that line. */
   ubc-upload:not(:defined, :has(li), :has(> div)) { padding-block-end: calc(0.75rem + 1.5 * var(--ubc-text-m)) }
+  /* The room of the box in the other layouts, for the usual few files. With no script there is no box. */
+  @media (scripting: enabled) {
+    ubc-upload:is([layout="sheets"], [layout="line"]):not(:defined, :has(li), :has(> div)) { padding-block-end: 1rem }
+    ubc-upload[layout="line"]:not(:defined, :has(> div)):has(li) > ul { padding-block-end: 2.6875rem }
+    ubc-upload[layout="sheets"]:not(:defined, :has(li), :has(> div)) > label { padding-block-end: 18.5rem }
+    ubc-upload[layout="sheets"]:not(:defined, :has(> div)):has(li) > ul { min-block-size: 16.90625rem }
+    @container ubc-upload (width < 30rem) {
+      ubc-upload[layout="sheets"]:not(:defined, :has(li), :has(> div)) > label { padding-block-end: 11rem }
+      ubc-upload[layout="sheets"]:not(:defined, :has(> div)):has(li) > ul { min-block-size: 0; padding-block-end: 1.4375rem }
+      ubc-upload[layout="sheets"]:not(:defined, :has(> div)) li { min-block-size: 6.28125rem }
+    }
+    @container ubc-upload (width < 24.5rem) {
+      ubc-upload[layout="line"]:not(:defined, :has(li), :has(> div)) > label { padding-block-end: 2.5rem }
+    }
+    ubc-upload[layout="sheets"][to]:not(:defined, :has(li), :has(> div)) > label { padding-block-end: 8rem }
+  }
   /* A place for each file: a <div> with a label, an input and a list. Without an input it has a heading and a list. */
   ubc-upload > div > :first-child { margin-block-start: 0 }
   ubc-upload:not(:defined) > div { padding-block: 1.125rem; border-block-start: 2px solid var(--ubc-color-text) }

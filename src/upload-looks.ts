@@ -20,7 +20,7 @@ const everyStyles = `
     }
     .text[aria-disabled] { opacity: 0.55; cursor: progress }
     ul { margin: 0; padding: 0; list-style: none }
-    .paper { display: none }
+    .rows .paper { display: none }
     .name { font-weight: var(--ubc-upload-name-weight, 650); overflow-wrap: anywhere }
     .state { font-variant-numeric: tabular-nums; overflow-wrap: anywhere }
     .state b { font-weight: inherit }
@@ -29,7 +29,10 @@ const everyStyles = `
     :is([data-state="refused"], [data-state="failed"]) .state { color: var(--ubc-color-bad) }
     :is([data-state="refused"], [data-state="failed"]) .state b { font-weight: 700 }
     .size { color: var(--ubc-color-muted); font-size: var(--ubc-text-s) }
-    .acts { white-space: nowrap }
+    /* On a phone, the button is as wide as the element. */
+    @container (width < 30em) {
+      [part="choose"] { inline-size: 100% }
+    }
     .error { margin: 0.5rem 0 0; color: var(--ubc-color-bad); font-weight: 700 }
     .summary { margin: 0.75rem 0 0; color: var(--ubc-color-muted) }
     .summary.full { color: var(--ubc-color-text); font-weight: 650 }
@@ -69,7 +72,7 @@ const rowStyles = `
     .rows .name { grid-column: 1 / 3 }
     .rows .state { grid-column: 1; margin-inline-end: 0.3em }
     .rows .state:has(span:not(:empty)) { grid-column: 1 / 3; margin-inline-end: 0 }
-    .rows .acts { grid-area: 1 / 3 / span 2; align-self: center; margin-inline-start: 1rem }
+    .rows .acts { grid-area: 1 / 3 / span 2; align-self: center; margin-inline-start: 1rem; white-space: nowrap }
     .rows [part="bar"] { grid-column: 1 / -1; margin-block: 0.375rem 0.25rem }
     /* A small phone, or large words: the buttons go below the words. */
     @container (width < 18em) {
@@ -82,9 +85,6 @@ const rowStyles = `
 const listStyles = `
     .list [part="choose"] { margin-block-start: 0.75rem }
     .list [part="list"] { margin-block-start: 1rem; border-block-start: 1px solid var(--ubc-upload-line, var(--ubc-color-line)) }
-    @container (width < 30em) {
-      .list [part="choose"] { inline-size: 100% }
-    }
 `
 
 /** A large place to drop files. Each file is a sheet of paper that fills. On a phone, the words are beside a small sheet. */
@@ -99,17 +99,16 @@ const sheetStyles = `
     /* A page that only shows files. */
     .sheets .still { border: 2px solid var(--ubc-color-line) }
     .sheets .empty { display: grid; place-content: center; justify-items: center; gap: 0.75rem; min-block-size: 22.5rem }
-    :host([to]) .empty { min-block-size: 12rem }
+    :host([to]) .sheets .empty { min-block-size: 12rem }
     .none { margin: 0 0 0.5rem }
     .sheets .none { margin: 0; font-size: var(--ubc-text-l); font-weight: 700; text-align: center }
     .sheets [part="list"] { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(9.25rem, 100%), 1fr)); gap: 1.5rem 1.25rem }
     .sheets [part="list"]:not([hidden]) ~ [part="choose"] { margin-block-start: 1.25rem }
     .sheets [part="file"] { display: flex; flex-direction: column; align-items: flex-start; font-size: 0.9375rem; line-height: 1.35 }
     .sheets :is(.size, [part="bar"]) { display: none }
-    .sheets .acts { margin-inline-start: -0.5rem; white-space: normal }
+    .sheets .acts { margin-inline-start: -0.5rem }
     /* The edge is the colour of the whole sheet, and the paper lies on it. The corner is cut from both. */
-    .sheets .paper {
-      display: block;
+    .paper {
       position: relative;
       flex: none;
       inline-size: 5.5rem;
@@ -122,21 +121,20 @@ const sheetStyles = `
     .paper::before { content: ""; position: absolute; inset: 2px; background: var(--ubc-color-page); clip-path: inherit }
     .paper i { max-block-size: calc(100% - 4px); background: var(--ubc-color-action) }
     .paper b { inset: auto auto 0.5rem 0.5rem; padding: 0.0625rem 0.375rem; border-radius: 2px; background: var(--ubc-color-page); font-size: 0.875rem }
-    .sheets [data-state="stored"] .paper { background: var(--ubc-color-good) }
-    .sheets :is([data-state="refused"], [data-state="failed"]) .paper { background: var(--ubc-color-bad) }
+    [data-state="stored"] .paper { background: var(--ubc-color-good) }
+    :is([data-state="refused"], [data-state="failed"]) .paper { background: var(--ubc-color-bad) }
     /* A line across it, so the colour is not the only sign. */
     :is([data-state="refused"], [data-state="failed"]) .paper::after { content: ""; position: absolute; inset: 45% 22% auto; border-block-start: 4px solid var(--ubc-color-bad) }
     @container (width < 30em) {
       .sheets .empty { min-block-size: 15rem }
-      .sheets [part="choose"] { inline-size: 100% }
       .sheets [part="list"] { grid-template-columns: minmax(0, 1fr); gap: 1rem }
       .sheets [part="file"] { display: grid; grid-template: auto auto 1fr / 3.5rem minmax(0, 1fr); column-gap: 0.875rem }
-      .sheets .paper { grid-row: 1 / 4; inline-size: 3.5rem; block-size: 4.5rem; margin: 0 }
+      .paper { grid-row: 1 / 4; inline-size: 3.5rem; block-size: 4.5rem; margin: 0 }
       .paper b { inset: auto auto 0.375rem 0.25rem; font-size: 0.75rem }
     }
     /* The browser takes the backgrounds away, so the sheet has a real edge. */
     @media (forced-colors: active) {
-      .sheets .paper { border: 2px solid; clip-path: none }
+      .paper { border: 2px solid; clip-path: none }
       .paper i { background: Highlight }
     }
 `
@@ -145,13 +143,13 @@ const sheetStyles = `
 const lineStyles = `
     .line [part="drop"] { display: flex; flex-wrap: wrap; align-items: center; margin-block-start: 0.5rem; border: 2px solid var(--ubc-color-control); border-radius: var(--ubc-radius) }
     .line [part="drop"] > * { flex: 0 0 100%; min-inline-size: 0 }
-    .line [part="summary"] { flex: 1 1 14rem; margin: 0; padding: 0.5rem 0.875rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere }
+    .line [part="summary"] { flex: 1 1 14rem; margin: 0; padding: 0.5rem 0 0.5rem 0.875rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere }
     [part="summary"] span span { unicode-bidi: isolate }
     .done { color: var(--ubc-color-good); font-weight: 650 }
-    .line [part="choose"] { flex: none; margin: 0.5rem }
+    .line [part="choose"] { flex: none; inline-size: auto; margin: 0.5rem 0.5rem 0.5rem 0.875rem }
     .line .error { margin: 0; padding: 0 0.875rem 0.75rem }
     .bars { display: flex; gap: 3px; padding: 0 0.875rem 0.75rem; overflow: hidden }
-    .bars * { min-inline-size: 0; border-radius: 2px }
+    .bars * { flex: 1; min-inline-size: 0; border-radius: 2px }
     .bars .not { border: 2px dashed var(--ubc-color-bad) }
     .trouble, details { border-block-start: 1px solid var(--ubc-color-line) }
     .trouble { display: grid; gap: 0.625rem; padding: 0.625rem 0.5rem 0.625rem 0.875rem }
@@ -169,9 +167,6 @@ const placesStyles = `
     .places [part="file"] { min-block-size: 0; padding-block: 0 0.5rem; border: 0 }
     .places [part="file"] + [part="file"] { border-block-start: 1px solid var(--ubc-upload-line, var(--ubc-color-line)); padding-block-start: 0.5rem }
     .places .none { color: var(--ubc-color-muted) }
-    @container (width < 30em) {
-      .places [part="choose"] { inline-size: 100% }
-    }
     @container (width >= 40rem) {
       .places [part="place"] { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); column-gap: 2rem }
       .places [part="place"] > slot { margin: 0 }
