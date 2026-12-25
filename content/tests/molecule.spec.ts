@@ -449,6 +449,29 @@ test.describe('a wrong drawing is not shown', () => {
     Molecule.prototype.toSVG = function (...all) { return kept.apply(this, all).replace(/Atom:([02])"/g, (_, at: string) => `Atom:${2 - Number(at)}"`) }
     try { expect(mistakeOf('C/C(F)=C/C')).toContain('does not agree') } finally { Molecule.prototype.toSVG = kept }
   })
+  test('a source that would take the library many seconds is refused at once', () => {
+    // Each of 9 atoms joins all others. The library took more than 2 seconds for this, and 16 for one of 190 characters.
+    const net = wrong.find(([, mistake]) => String(mistake).includes('too many rings'))![0]
+    expect(timeOf(net)).toBeLessThan(20)
+    // C60, dodecahedrane and ferrocene have many rings too.
+    for (const good of ['c12c3c4c5c1c1c6c7c2c2c8c3c3c9c4c4c%10c5c5c1c1c6c6c%11c7c2c2c7c8c3c3c8c9c4c4c9c%10c5c5c1c1c6c6c%11c2c2c7c3c3c8c4c4c9c5c1c1c6c2c3c41', 'C12C3C4C5C1C6C7C2C8C3C9C4C1C5C6C2C7C8C9C12']) expect(draw(good).html).toContain('<line')
+  })
+  test('one source always gives one drawing', () => {
+    for (const { smiles } of molecules) for (const options of [{}, { hydrogens: true }]) {
+      const first = draw(smiles, options).html
+      for (let i = 0; i < 4; i++) expect(draw(smiles, options).html, smiles).toBe(first)
+    }
+    // On its own, the library gave this one another drawing each time.
+    expect(new Set(Array.from({ length: 12 }, () => draw('CC(C)(C(Cl)(SN)SC)C(=O)CCCP(C)(CCN)=PCCCCSC').html)).size).toBe(1)
+  })
+  test('each bond between two letters has a line that a person sees', () => {
+    // Two horizontal letters with their numbers left no line, or a dot, so they looked like two parts. Then the whole drawing is turned.
+    for (const smiles of ['[Hg+][Hg+]', 'C[Mg]Br', '[13CH3][13C](=O)O', '[13CH3][13CH2][13CH3]', 'Cl[Hg][Hg]Cl', '[14CH3][14CH2]O']) {
+      const lengths = [...draw(smiles).html.matchAll(/<line x1="([\d.]+)" y1="([\d.]+)" x2="([\d.]+)" y2="([\d.]+)"/g)].map(([, a, b, c, d]) => Math.hypot(Number(a) - Number(c), Number(b) - Number(d)))
+      expect(lengths.length, smiles).toBeGreaterThan(0)
+      expect(Math.min(...lengths), smiles).toBeGreaterThan(3)
+    }
+  })
   test('atoms on top of each other give a warning', () => {
     expect(draw('C1CN2CC3=CCO[C@H]4CC(=O)N5[C@H]6[C@H]4[C@H]3C[C@H]2[C@@]61C7=CC=CC=C75').warnings.join()).toContain('on top of another part')
   })

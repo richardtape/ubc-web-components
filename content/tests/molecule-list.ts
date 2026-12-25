@@ -201,6 +201,7 @@ export const wrong: [string, string | RegExp][] = [
   ['C1CC/C=C/CC1', 'the double bond of carbon 4 and carbon 5 is trans in a ring of 7 atoms, and we cannot draw that'],
   ['C1C/C=C/CC1', 'the double bond of carbon 3 and carbon 4 is trans in a ring of 6 atoms, and we cannot draw that'],
   ['F[C@@]12CC(\\CC\\C=C/SCC1)=C\\OCC[C@]2(Br)OS', 'the drawing does not agree with the source, so we do not show it'],
+  ['C1247%11%16%22C358%12%17%23C169%13%18%24C23%10%14%19%25C456%15%20%26C789%10%21%27C%11%12%13%14%15%28C%16%17%18%19%20%21C%22%23%24%25%26%27%28', 'it has too many rings that share their atoms'],
   ['O=n1ccccc1', 'nitrogen 2 has a double bond out of its ring. Write charges, as in [O-][n+]1ccccc1'],
   ['[H]/C(C)=C/C', 'a / or \\ stands beside [H]. Write it beside another atom of the double bond'],
   ['C/C(\\C)=C/C', 'the / and \\ around a double bond do not agree'],

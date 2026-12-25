@@ -27,6 +27,12 @@ test.describe('the settings as values', () => {
   test('a look has one of three names', () => {
     expect(['figure', ' Board ', 'BESIDE', 'lines', '', null, undefined, 1, {}].map(moleculeLookOf)).toEqual(['figure', 'board', 'beside', '', '', '', '', '', ''])
   })
+  test('a very long caption costs nothing', () => {
+    const start = performance.now()
+    for (let i = 0; i < 20; i++) captionOf('x '.repeat(1_000_000), false)
+    expect(performance.now() - start).toBeLessThan(400) // without a limit it took some seconds
+    expect(captionOf(`name ${'x '.repeat(1000)}`, false)).toEqual({ name: true, formula: false, describe: false })
+  })
   test('a caption says what people see', () => {
     const of = (value: unknown, brief = false) => Object.entries(captionOf(value, brief)).filter(([, isOn]) => isOn).map(([each]) => each).join(' ')
     for (const value of [undefined, null, '', ' ', 'smiles', {}, true]) expect([of(value), of(value, true)], String(value)).toEqual(['name formula describe', ''])

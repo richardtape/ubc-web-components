@@ -177,6 +177,7 @@ function read(source: string): Smiles {
   if (rings.size) wrong(`a ring is not closed: ${[...rings.keys()][0]}`)
   if (before < 0) wrong('a dot has nothing after it')
 
+  checkRings(atoms, bonds)
   checkSmallLetters(atoms, bonds)
   for (const { from, to, order } of bonds) for (const [at, other] of [[from, to], [to, from]] as const) {
     const { symbol, isAromatic, charge } = atoms[at]!
@@ -197,18 +198,41 @@ function freeOf({ symbol, isAromatic }: Atom, around: Bond[]): number {
   return most === undefined ? 0 : most - sum
 }
 
-/** A small letter outside a ring has no meaning. The library makes a double bond of `cc`. */
-function checkSmallLetters(atoms: Atom[], bonds: Bond[]) {
-  // Atoms at an end of a chain go away, again and again. What stays is a ring, or stands between rings.
+/** The library looks at each way through the rings, again and again. In a net where each atom joins many others, a source of 190 characters
+ * takes it many seconds, and nobody can stop it. So this counts the ways that are 6 bonds long. C60 has 5,160, and no other molecule that
+ * we know has 2,000. From about 12,500, a drawing takes more than a quarter of a second. */
+const mostWays = 10_000
+function checkRings(atoms: Atom[], bonds: Bond[]) {
   const around = atoms.map(() => new Set<number>())
-  for (const { from, to } of bonds) if (atoms[from]!.isAromatic && atoms[to]!.isAromatic) { around[from]!.add(to); around[to]!.add(from) }
+  for (const { from, to } of bonds) { around[from]!.add(to); around[to]!.add(from) }
+  const gone = trim(around)
+  const isOn = atoms.map(() => false)
+  let ways = 0
+  const go = (at: number, far: number) => {
+    if (far === 6) { if (++ways > mostWays) wrong('it has too many rings that share their atoms'); return }
+    isOn[at] = true
+    for (const next of around[at]!) if (!isOn[next]) go(next, far + 1)
+    isOn[at] = false
+  }
+  for (const at of atoms.keys()) if (!gone.has(at)) go(at, 0)
+}
+
+/** Atoms at an end of a chain go away, again and again. What stays is a ring, or stands between rings. It gives those that went. */
+function trim(around: Set<number>[]): Set<number> {
   const ends = around.flatMap((each, at) => (each.size < 2 ? [at] : []))
   const gone = new Set(ends)
   for (let end = ends.pop(); end !== undefined; end = ends.pop()) for (const other of around[end]!) {
     around[other]!.delete(end)
     if (around[other]!.size < 2 && !gone.has(other)) { gone.add(other); ends.push(other) }
   }
-  for (const each of gone) if (atoms[each]!.isAromatic) wrong(`a small letter is only for an atom in an aromatic ring: ${atoms[each]!.symbol.toLowerCase()}`)
+  return gone
+}
+
+/** A small letter outside a ring has no meaning. The library makes a double bond of `cc`. */
+function checkSmallLetters(atoms: Atom[], bonds: Bond[]) {
+  const around = atoms.map(() => new Set<number>())
+  for (const { from, to } of bonds) if (atoms[from]!.isAromatic && atoms[to]!.isAromatic) { around[from]!.add(to); around[to]!.add(from) }
+  for (const each of trim(around)) if (atoms[each]!.isAromatic) wrong(`a small letter is only for an atom in an aromatic ring: ${atoms[each]!.symbol.toLowerCase()}`)
 }
 
 /** Makes each plain [H] a hydrogen of the atom that it is on, so [H]O[H] is water with one atom in the list. */

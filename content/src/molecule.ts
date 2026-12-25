@@ -4,7 +4,7 @@
 // A wrong drawing that looks right is the worst fault here. So smiles.ts reads the source on its own, and `check…` below compare the
 // drawing with it: each atom, hydrogen, charge, bond, letter, wedge, and side of a double bond. When one is not the same, there is no
 // drawing. After any change here, or a new version of the library, look at each molecule of the tests.
-import { Molecule } from 'openchemlib'
+import { Molecule, SmilesParser } from 'openchemlib'
 export { styles } from './molecule-styles.ts'
 import type { Drawing, Mistake, Renderer } from './draw.ts'
 import { formulaOf, noteOf, wordsOf, type Joined, type Place, type Shown, type Sides } from './molecule-words.ts'
@@ -18,6 +18,8 @@ class Different {
   mistake: string
   constructor(mistake = 'the drawing does not agree with the source, so we do not show it') { this.mistake = mistake }
 }
+/** A letter covers a bond. Letters are wider than high, so another direction can help. */
+class Hidden extends Different {}
 const different = (mistake?: string): never => { throw new Different(mistake) }
 
 const minus = '\u2212'
@@ -27,6 +29,8 @@ const unit = 24
 const room = 20_000
 /** With its hydrogens. More are hard to read, and 300 take half of the quarter of a second that a drawing can have. */
 const mostDrawn = 150
+/** Any number. The same one gives the same drawing. */
+const seed = 1
 const { cBondTypeUp: up, cBondTypeDown: down, cBondTypeCross: cross } = Molecule
 const depiction = {
   autoCrop: true, autoCropMargin: 6, noImplicitAtomLabelColors: true, suppressChiralText: true, suppressESR: true, suppressCIPParity: true,
@@ -89,13 +93,21 @@ type Layout = {
 }
 /** `again` finds a new place for each atom. `near` puts the hydrogens where there is room around the others. */
 const ways = ['again', 'near'] as const
+/** The whole drawing, turned by so many degrees before the library draws its lines. */
+const turns = [0, 30, 60, 90]
 
 /** The drawing without all hydrogens. The library writes a carbon with a charge as C+ with no hydrogens, which is a different ion. So
  * these hydrogens are atoms of the drawing. */
 function layOut(source: string, smiles: Smiles): Layout {
   const bare = smiles.atoms.flatMap(({ symbol, mass, charge, joins, hydrogens }, at) => (symbol === 'C' && !mass && charge && joins.length && hydrogens ? [at] : []))
-  if (!bare.length) return tryOut(source, smiles, [], 'near')
-  return attempt(() => tryOut(source, smiles, bare, 'again')) ?? tryOut(source, smiles, bare, 'near')
+  let hidden: Hidden | undefined
+  for (const turned of turns) try {
+    return (bare.length ? attempt(() => tryOut(source, smiles, bare, 'again', turned)) : undefined) ?? tryOut(source, smiles, bare, 'near', turned)
+  } catch (error) {
+    if (!(error instanceof Hidden)) throw error
+    hidden ??= error
+  }
+  throw hidden
 }
 
 /** The drawing with all hydrogens, when it is as right and as clear as the one without. */
@@ -116,7 +128,7 @@ function attempt<Made>(make: () => Made): Made | undefined {
   }
 }
 
-function tryOut(source: string, smiles: Smiles, withHydrogens: number[], way: (typeof ways)[number]): Layout {
+function tryOut(source: string, smiles: Smiles, withHydrogens: number[], way: (typeof ways)[number], turned = 0): Layout {
   const { atoms } = smiles
   const warnings: string[] = []
   const molecule = parse(source)
@@ -125,7 +137,15 @@ function tryOut(source: string, smiles: Smiles, withHydrogens: number[], way: (t
   const centres = [...atoms.keys()].filter(isWedged)
   if (withHydrogens.length === atoms.length) molecule.addImplicitHydrogens()
   else for (const at of withHydrogens) molecule.addImplicitHydrogens(at)
-  if (withHydrogens.length && way === 'again') molecule.inventCoordinates({ keepHydrogens: true })
+  if (withHydrogens.length && way === 'again') molecule.inventCoordinates({ keepHydrogens: true, seed })
+  if (turned) {
+    const [cos, sin] = [Math.cos((turned * Math.PI) / 180), Math.sin((turned * Math.PI) / 180)]
+    for (let at = 0; at < molecule.getAllAtoms(); at++) {
+      const [x, y] = [molecule.getAtomX(at), molecule.getAtomY(at)]
+      molecule.setAtomX(at, x * cos - y * sin)
+      molecule.setAtomY(at, x * sin + y * cos)
+    }
+  }
   // It gives a wedge to a hydrogen of an atom that has no shape, such as the middle of propane. That says nothing, so it is a plain line.
   if (withHydrogens.length) for (const at of atoms.keys()) if (!atoms[at]!.turn) for (let bond = 0; bond < molecule.getAllBonds(); bond++) {
     if (molecule.getBondAtom(0, bond) === at && placeOf(molecule, bond)) molecule.setBondType(bond, Molecule.cBondTypeSingle)
@@ -139,6 +159,13 @@ function tryOut(source: string, smiles: Smiles, withHydrogens: number[], way: (t
   const { labels, dots } = checkLetters(smiles, molecule, raw)
   const joined = bonds.map((bond) => joinedOf(molecule, bond, raw.at))
   const every = Array.from({ length: molecule.getAllBonds() }, (_, bond) => bond)
+  for (const bond of every) {
+    const [from, to] = [molecule.getBondAtom(0, bond), molecule.getBondAtom(1, bond)]
+    // Without a line between them, two atoms look like two parts.
+    if (seenOf(raw, from, to) >= leastSeen) continue
+    if (Math.max(from, to) >= atoms.length) different()
+    throw new Hidden(`the letters of ${calledOf(atoms, from)} and ${calledOf(atoms, to)} cover the bond between them, so we cannot draw it`)
+  }
   const hydrogenOf = (at: number) => every.filter((bond) => molecule.getBondAtom(0, bond) === at && molecule.getBondAtom(1, bond) >= atoms.length)
   for (const at of atoms.keys()) checkTurn(smiles, molecule, at, raw.at, hydrogenOf(at), warnings)
   const chains = chainsOf(smiles, joined)
@@ -151,7 +178,12 @@ function tryOut(source: string, smiles: Smiles, withHydrogens: number[], way: (t
 
 function parse(source: string): Molecule {
   // Its reasons are for its developers. We found nothing wrong, so ours is short.
-  try { return Molecule.fromSmiles(source) } catch { return different('it has something that we cannot draw') }
+  try {
+    // On its own, the library begins at another place each time, and one source in six gets another drawing.
+    const parser = new SmilesParser()
+    parser.setRandomSeed(seed)
+    return parser.parseMolecule(source)
+  } catch { return different('it has something that we cannot draw') }
 }
 
 // ---- The numbers of `mark`
@@ -268,8 +300,8 @@ const isGivenAbove = (sign: Smiles['bonds'][number], end: number, atom: number) 
 /** The atoms around one, the first in the list first. */
 const besideOf = (molecule: Molecule, at: number, not = -1) => Array.from({ length: molecule.getAllConnAtoms(at) }, (_, i) => molecule.getConnAtom(at, i)).filter((each) => each !== not).sort((a, b) => a - b)
 /** How far an atom is from the line through a and b. It is under 0 on one side. */
-const sideOf = (places: readonly Point[], a: number, b: number) => (at: number) => {
-  const [[ax, ay], [bx, by], [x, y]] = [places[a]!, places[b]!, places[at]!]
+const sideOf = (places: readonly Point[], a: number, b: number) => (at: number | Point) => {
+  const [[ax, ay], [bx, by], [x, y]] = [places[a]!, places[b]!, typeof at === 'number' ? places[at]! : at]
   return ((bx - ax) * (y - ay) - (by - ay) * (x - ax)) / (Math.hypot(bx - ax, by - ay) || 1)
 }
 
@@ -405,6 +437,22 @@ function sidesOf(molecule: Molecule, places: readonly Point[], from: number, nex
   // Under a tenth of a bond, a person cannot see the side. And two parts on one side are not a drawing of a double bond.
   for (const end of ends) if (end.some((at) => Math.abs(side(at)) < unit / 10) || (end.length > 1 && side(end[0]!) > 0 === side(end[1]!) > 0)) different()
   return { atoms: [first, second], isSame: side(first) > 0 === side(second) > 0 }
+}
+
+/** The least length of a bond that a person sees between two letters. */
+const leastSeen = 3
+/** How much of the line between two atoms has ink on it. The short lines of a dashed bond stand across it, so this looks at how far they go. */
+function seenOf({ at, ink }: Raw, from: number, to: number): number {
+  const [[ax, ay], [bx, by]] = [at[from]!, at[to]!]
+  const long = Math.hypot(bx - ax, by - ay) || 1
+  const side = sideOf(at, from, to)
+  const along = ([x, y]: Point) => ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / long
+  // A line can end a little beyond the atom. One that has its middle there is of the next bond.
+  const seen = ink.filter((points) => points.every((each) => Math.abs(side(each)) < 6)).map((points) => points.map(along)).filter((all) => {
+    const middle = (Math.max(...all) + Math.min(...all)) / 2
+    return middle > 0 && middle < long
+  }).flat().map((each) => Math.min(long, Math.max(0, each)))
+  return seen.length ? Math.max(...seen) - Math.min(...seen) : 0
 }
 
 /** The number of pairs of bonds that cross. */
@@ -612,9 +660,14 @@ function svgOf(raw: Raw, labels: Label[], molecule: Molecule, shown: Shown[], jo
   /** The first place that covers nothing, or the one that covers least. */
   const best = (all: Text[], others: Box[], room?: number, isBad = (_: Box) => false) => {
     let found = all[0]!
+    // Only what is near one of the places. A large drawing has some hundred lines, and there can be some thousand places.
+    const [left, right] = [Math.min(...all.map(({ x }) => x)) - 50, Math.max(...all.map(({ x }) => x)) + 50]
+    const [top, bottom] = [Math.min(...all.map(({ y }) => y)) - 50, Math.max(...all.map(({ y }) => y)) + 50]
+    const near = ink.filter((points) => points.some(([x]) => x > left) && points.some(([x]) => x < right) && points.some(([, y]) => y > top) && points.some(([, y]) => y < bottom))
+    const letters = others.filter((each) => each.right > left && each.left < right && each.bottom > top && each.top < bottom)
     let least = Infinity
     for (const each of all) {
-      let cover = coverOf(boxOf(each), ink, others, dots, room)
+      let cover = coverOf(boxOf(each), near, letters, dots, room)
       if (cover < least && isBad(boxOf(each))) cover += 3
       if (cover < least) { found = each; least = cover }
       if (!cover) break
@@ -628,7 +681,8 @@ function svgOf(raw: Raw, labels: Label[], molecule: Molecule, shown: Shown[], jo
   for (const [i, { what, atom }] of labels.entries()) if (what === 'charge') {
     const text = texts[i]!
     const mine = boxes.filter((_, other) => labels[other]!.atom === atom && other !== i)
-    const others = [...boxes.filter((_, other) => labels[other]!.atom !== atom), ...points]
+    // A sign goes less than 60 from here, so what is farther does not count.
+    const others = [...boxes.filter((_, other) => labels[other]!.atom !== atom), ...points].filter((each) => nearest(boxes[i]!, [each]) < 60)
     const places: { text: Text; cost: number }[] = []
     for (let right = -26; right <= 26; right++) for (let lower = -20; lower <= 20; lower++) {
       const moved = { ...text, x: text.x + right - 8, y: text.y + lower }

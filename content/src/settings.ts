@@ -51,7 +51,8 @@ export function moleculeLookOf(value: unknown): MoleculeLook | '' {
 export const faultOfMoleculeLook = (value: unknown): string =>
   text(value) && !moleculeLookOf(value) ? `has look="${text(value).slice(0, 40)}". Write figure, board or beside.` : ''
 
-const wordsOf = (value: unknown) => text(value).toLowerCase().split(/[\s,]+/).filter(Boolean)
+/** The first 200 letters are more than any caption needs, so a very long one costs nothing. */
+const wordsOf = (value: unknown) => text(value).slice(0, 200).toLowerCase().split(/[\s,]+/).filter(Boolean)
 const isCaption = (word: string) => /^(name|formula|describe|none)$/.test(word)
 /** What people see beside the drawing. With no word that we know, it is all three, and nothing when the molecule is brief. */
 export function captionOf(value: unknown, brief: boolean): { name: boolean; formula: boolean; describe: boolean } {
