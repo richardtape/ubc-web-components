@@ -59,9 +59,9 @@ test('with no script each kind can be answered and posts', async ({ browser }) =
       await page.getByLabel('n log n').selectOption('4')
       await page.getByLabel('A wave').selectOption('y = sin x')
       await page.getByLabel('Blank 3 of 3').fill('2')
-      await page.getByLabel('Your number').fill('3.98e-19')
+      await page.getByLabel('Your number').fill('3.97e-19')
       await page.getByLabel('Unit').fill('J')
-    })).toMatchObject({ product: '4', 'graph-d': 'sine', water: '2', energy: '3.98e-19', 'energy-unit': 'J' })
+    })).toMatchObject({ product: '4', 'graph-d': 'sine', water: '2', energy: '3.97e-19', 'energy-unit': 'J' })
   } finally {
     await context.close()
     await server.close()
@@ -145,6 +145,11 @@ for (const name of asking)
       }
     }
   })
+
+test('a number stays with its unit, and the photon has the two constants that it needs', async () => {
+  for (const name of [...asking, 'exam', 'marked']) expect(read(name).split('<body>')[1]!.replace(/<option.*?<\/option>|<[^>]*>/g, '|'), name).not.toMatch(/\d (?:s|cm|km|nm|m\/s|J)\b|[×=] [\d]/)
+  for (const words of ['6.626\u00a0×\u00a010⁻³⁴\u00a0J\u00a0s', '2.998\u00a0×\u00a010⁸\u00a0m/s']) expect(read('formulas')).toContain(words)
+})
 
 test('sent, with no result: the page shows the answers of the person and nothing else', async ({ page }) => {
   expect(read('exam')).not.toMatch(/data-mark|data-answer|data-explains|<!--|right/i)
