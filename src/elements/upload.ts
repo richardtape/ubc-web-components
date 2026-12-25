@@ -503,6 +503,7 @@ export class UbcUpload extends UbcElement {
     const fresh = this.#take(place, chosen)
     this.#refresh()
     if (!fresh.length) return
+    this.#keepInSight()
     // The person goes on with the list, so the page waits for a new press.
     if (!this.#isSending) this.#press.isOn = false
     const say = (rows: Row[]): Words => rows.flatMap((row) => [shortName(row), ', ', ...[this.#state(row), this.#why(row)].flatMap((words) => words.length ? [...words, ' '] : [])])
@@ -511,6 +512,12 @@ export class UbcUpload extends UbcElement {
     if (good.length) this.#say(this.#news, () => say(good))
     this.#tell()
     this.#start(good)
+  }
+
+  /** Lines that come or change can push the part with the focus out of the window. Safari takes a scroll back when it comes in the same frame as they do. */
+  #keepInSight(): void {
+    const part = this.shadowRoot.activeElement
+    if (part) requestAnimationFrame(() => part.scrollIntoView({ block: 'nearest' }))
   }
 
   /** Whether files are sent, here or for a press of the form. A new file goes with them. */
@@ -884,6 +891,7 @@ export class UbcUpload extends UbcElement {
     this.#ask(row)
     this.#press.from = this.#focused
     void this.#goOn()
+    this.#keepInSight() // the line is not as high while its file is sent
   }
 
   /** Sends what is asked for, and what comes after that. After a press, it is for all uploads of the form. */
@@ -937,6 +945,7 @@ export class UbcUpload extends UbcElement {
     }
     const { again, remove } = line.parts;
     (isSeen(again.button) ? again : remove).button.focus()
+    each.#keepInSight()
   }
 
   // ---- Drawing ----
@@ -1058,6 +1067,7 @@ export class UbcUpload extends UbcElement {
     // In "places", a place for one file has no button when its file is stored, as in the drawing. A dropped file still replaces it.
     choose.hidden = !place.input.isConnected || isFull || (isPlaces && isOne && rows.some(({ state }) => state === 'stored'))
     choose.disabled = place.input.matches(':disabled')
+    box.classList.toggle('kept', isPlaces && isOne && choose.hidden && place.input.isConnected && isStored)
     const isForDrop = canDrop.matches && !choose.disabled
     const theirs = place.input.getAttribute(rows.length ? 'data-more' : 'data-choose')
     setWords(words, [theirs ? { theirs } : this.#word(rows.length ? isLine && !isOne ? 'add' : 'more' : layout === 'sheets' && isForDrop ? 'orChoose' : 'choose', {}, isOne)])

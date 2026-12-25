@@ -2723,6 +2723,11 @@
               "default": "var(--ubc-color-action)"
             },
             {
+              "name": "--ubc-control-height",
+              "description": "The least height of a button and of an input. Keep it at 44 px or more.",
+              "default": "3rem"
+            },
+            {
               "name": "--ubc-upload-width",
               "description": "The widest that ubc-upload becomes. layout=\"sheets\" takes all the width.",
               "default": "46rem"

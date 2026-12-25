@@ -9,6 +9,8 @@ const everyStyles = `
     ${quietButton}
     button:hover:enabled { border-color: var(--ubc-color-text) }
     button:disabled { opacity: 0.55; cursor: not-allowed }
+    /* The ring of the focus stays in the window too, when the page scrolls to it. */
+    button, summary, li { scroll-margin-block: 0.75rem }
     .text {
       min-block-size: 2.75rem;
       padding: 0.25rem 0.5rem;
@@ -51,9 +53,11 @@ const everyStyles = `
     ::-moz-progress-bar { background: var(--ubc-color-action) }
     /* A person holds files over it. */
     .over { outline: 3px dashed var(--ubc-color-action); outline-offset: 4px }
+    /* The colours of the system for words are always clear. "Highlight" on its page is not. */
     @media (forced-colors: active) {
-      ::-webkit-progress-value { background: Highlight }
-      ::-moz-progress-bar { background: Highlight }
+      progress { background: Canvas }
+      ::-webkit-progress-value { background: CanvasText }
+      ::-moz-progress-bar { background: CanvasText }
     }
 `
 
@@ -83,6 +87,7 @@ const rowStyles = `
 
 /** A button, and then the files. */
 const listStyles = `
+    .list .still [part="list"] { margin-block-start: 0 }
     .list [part="choose"] { margin-block-start: 0.75rem }
     .list [part="list"] { margin-block-start: 1rem; border-block-start: 1px solid var(--ubc-upload-line, var(--ubc-color-line)) }
 `
@@ -134,8 +139,9 @@ const sheetStyles = `
     }
     /* The browser takes the backgrounds away, so the sheet has a real edge. */
     @media (forced-colors: active) {
-      .paper { border: 2px solid; clip-path: none }
-      .paper i { background: Highlight }
+      .sheets .paper { border: 2px solid; clip-path: none }
+      .paper i { background: CanvasText }
+      .paper b { background: Canvas }
     }
 `
 
@@ -144,7 +150,7 @@ const lineStyles = `
     .line [part="drop"] { display: flex; flex-wrap: wrap; align-items: center; margin-block-start: 0.5rem; border: 2px solid var(--ubc-color-control); border-radius: var(--ubc-radius) }
     .line [part="drop"] > * { flex: 0 0 100%; min-inline-size: 0 }
     .line [part="summary"] { flex: 1 1 14rem; margin: 0; padding: 0.5rem 0 0.5rem 0.875rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere }
-    [part="summary"] span span { unicode-bidi: isolate }
+    [part="summary"] span span { unicode-bidi: plaintext }
     .done { color: var(--ubc-color-good); font-weight: 650 }
     .line [part="choose"] { flex: none; inline-size: auto; margin: 0.5rem 0.5rem 0.5rem 0.875rem }
     .line .error { margin: 0; padding: 0 0.875rem 0.75rem }
@@ -163,9 +169,11 @@ const lineStyles = `
 const placesStyles = `
     .places [part="place"] { padding-block: 1.125rem; border-block-start: 2px solid var(--ubc-color-text) }
     .places [part="place"]:last-child { border-block-end: 2px solid var(--ubc-color-text) }
-    .places slot { display: block; margin-block-end: 0.5rem }
+    .places [part="place"] > slot { display: block; margin-block-end: 0.5rem }
     .places [part="file"] { min-block-size: 0; padding-block: 0 0.5rem; border: 0 }
     .places [part="file"] + [part="file"] { border-block-start: 1px solid var(--ubc-upload-line, var(--ubc-color-line)); padding-block-start: 0.5rem }
+    /* One file is stored, so there is no button. Its room stays, so the page does not move when the script comes or the button goes. */
+    .places .kept { padding-block-end: var(--ubc-control-height, 3rem) }
     .places .none { color: var(--ubc-color-muted) }
     @container (width >= 40rem) {
       .places [part="place"] { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); column-gap: 2rem }

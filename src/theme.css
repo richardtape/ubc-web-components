@@ -1164,6 +1164,8 @@ An element sets these values for the elements inside it. Read them, and do not s
   ubc-upload > ul:first-child { margin-block-start: 0 }
   ubc-upload li {
     display: flex;
+    max-inline-size: none;
+    margin: 0;
     align-items: center;
     column-gap: var(--ubc-space-3);
     min-block-size: calc(1.25rem + 2lh + 1px); /* the script shows the state below the name */
@@ -1222,6 +1224,12 @@ An element sets these values for the elements inside it. Read them, and do not s
     ubc-upload:not(:defined) > div:has(input, ul) > label > input { grid-area: 1 / 2 / span 2; margin-block-start: 0 }
     ubc-upload:not(:defined) > div:has(input, ul) > ul { grid-column: 2 }
   }
+  /* The room of a place with the script: a line has less, and "Nothing yet." is above the button. */
+  ubc-upload:not(:defined) > div > ul { margin: 0; border: 0 }
+  ubc-upload:not(:defined) > div li { min-block-size: calc(2lh + 0.5rem); padding-block: 0 0.5rem; border: 0 }
+  ubc-upload:not(:defined) > div li + li { min-block-size: calc(2lh + 1rem + 1px); padding-block-start: 0.5rem; border-block-start: 1px solid var(--ubc-upload-line, var(--ubc-color-line)) }
+  ubc-upload:not(:defined) > div:has(input, ul):not(:has(li)) { padding-block-end: 3.125rem }
+  @container ubc-upload (width < 40rem) { ubc-upload:not(:defined) > div > label > input { margin-block-start: 0.5rem } }
   @media (width < 30rem) { form:has(ubc-upload) > button { inline-size: 100%; min-block-size: 3.5rem } }
 
   /* <nav aria-label="Steps"><ol class="steps"> shows where a person is in something with more than one page. data-ubc-layout
