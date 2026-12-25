@@ -2144,6 +2144,21 @@
           "cssParts": [],
           "cssProperties": [
             {
+              "name": "--ubc-radius",
+              "description": "The corners of controls and surfaces.",
+              "default": "0.25rem"
+            },
+            {
+              "name": "--ubc-color-page",
+              "description": "The background of the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#ffffff, #002145)"
+            },
+            {
+              "name": "--ubc-color-text",
+              "description": "Words, and the background of the header on a light page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#002145, #ffffff)"
+            },
+            {
               "name": "--ubc-color-focus",
               "description": "The ring around the thing that has the focus.",
               "default": "var(--ubc-color-action)"
