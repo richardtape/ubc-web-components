@@ -60,7 +60,7 @@ async function put(page: Page, questions: string, values: Record<string, Texts> 
 }
 const ask = (page: Page, id: string, values?: Texts) => put(page, html(id), values ? { [id]: values } : {})
 const face = (page: Page) => page.locator('ubc-question .ubc-face')
-/** Presses with the mouse. After it, the look takes no second press for 300 ms. */
+/** Presses with the mouse, and waits so that the next press is never the second tap of a double tap. */
 const press = async (page: Page, name: string | RegExp) => {
   await face(page).getByRole('button', { name, exact: typeof name === 'string' }).click()
   await page.waitForTimeout(320)
@@ -332,6 +332,11 @@ test('only the second tap of a double tap is stopped, and each other press count
     else await button.evaluate((el: HTMLElement) => el.click())
     expect(await sent(), how).toBe(1)
   }
+  // Enter on a button clicks in the middle of it, and that can be at the same point.
+  const [x, y] = await last()
+  await page.mouse.click(x, y)
+  await page.locator('form > button').first().evaluate((el, [clientX, clientY]) => el.dispatchEvent(new MouseEvent('click', { detail: 0, clientX, clientY, bubbles: true, cancelable: true })), [x, y] as const)
+  expect(await sent()).toBe(1)
   // A quick person answers the next line at another place.
   await ask(page, 'cell')
   await face(page).getByRole('button', { name: 'Builds proteins' }).click()
@@ -643,6 +648,11 @@ test('new HTML while Change is open keeps that turn open', async ({ page }) => {
   await page.getByRole('button', { name: 'Start again' }).click()
   await settle(page)
   await expect(face(page).getByRole('group')).toHaveAccessibleName('Ribosome 1 of 4')
+  await ask(page, 'cell', ['4', '', '', ''])
+  await press(page, /Mitochondrion/)
+  await page.getByRole('button', { name: 'Start again' }).click()
+  await settle(page)
+  await expect(face(page).getByRole('group')).toHaveAccessibleName('Ribosome 1 of 4')
 })
 
 test('an order with a gap or a double place shows what is sent, and fills the first free place', async ({ page }) => {
@@ -708,6 +718,11 @@ test('an answer that is not required can go away again', async ({ page }) => {
     await expect(face(page).getByRole('button', { name: 'No answer' })).toHaveCount(0)
     expect(await send(page), id).toBe(1)
   }
+  // The turn stays with the line, also when a later line has no answer.
+  await put(page, html('cell').replace(' required>', '>'), { cell: ['4', '1', '', ''] })
+  await press(page, /^Ribosome/)
+  await press(page, 'No answer')
+  await expect(face(page).getByRole('group')).toHaveAccessibleName('Ribosome 1 of 4')
   await free('map')
   await press(page, 'No answer')
   expect(await values(page)).toEqual(['3.2', ''])
