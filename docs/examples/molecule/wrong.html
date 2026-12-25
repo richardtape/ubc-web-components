@@ -1,0 +1,24 @@
+<!doctype html>
+<!-- Made by scripts/examples.ts from source/wrong.html. Do not edit it. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wrong SMILES, Chemistry 1</title>
+  <!-- These addresses are for this folder only. This folder has no content.js. In your app, write /ui/theme.css, /ui/ubc.js, /ui/content/content.css and /ui/content/content.js. -->
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <link rel="stylesheet" href="../../content/content.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Chemistry 1" person="Ada Lee">
+    <h1>Two mistakes, and one odd molecule</h1>
+    <h2>A name in place of SMILES</h2>
+    <ubc-molecule name="Aspirin"><span class="ubc-problem"><span lang="en"><strong>We could not draw this molecule.</strong> It has a letter that is not an element: a. Here is what was written:</span> <code class="ubc-source" dir="ltr">aspirin</code></span></ubc-molecule>
+    <h2>A ring that is not closed</h2>
+    <ubc-molecule name="Aspirin"><span class="ubc-problem"><span lang="en"><strong>We could not draw this molecule.</strong> A ring is not closed: 1. Here is what was written:</span> <code class="ubc-source" dir="ltr">CC(=O)Oc1ccccC(=O)O</code></span></ubc-molecule>
+    <h2>A carbon with five bonds</h2>
+    <ubc-molecule name="A carbon with one bond too many"><div class="ubc-molecule-all"><div class="ubc-scroll"><div class="ubc-drawing" role="img" aria-label="A carbon with one bond too many"><svg xmlns="http://www.w3.org/2000/svg" class="ubc-mol-pic" viewBox="9971 9974 58 53" width="2.42em" height="2.21em"><g class="ubc-mol-lines"><line x1="9979.22" y1="9982" x2="10000" y2="9994"/><line x1="10000" y1="9994" x2="9979.22" y2="10006"/><line x1="10000" y1="9994" x2="10000" y2="10018"/><line x1="10000" y1="9994" x2="10020.78" y2="10006"/><line x1="10000" y1="9994" x2="10020.78" y2="9982"/></g></svg></div></div><div class="ubc-side"><p class="ubc-caption"><b class="ubc-name">A carbon with one bond too many</b> <span class="ubc-sum">C<sub>6</sub>H<sub>15</sub></span></p><p class="ubc-note" lang="en">Carbon 2 has 5 bonds. That is not usual.</p><details class="ubc-words ubc-short"><summary><span lang="en">Read as text:</span> A carbon with one bond too many</summary><p class="ubc-made" lang="en">This text was made from the drawing&#39;s source. No person has checked it.</p><ol lang="en"><li>Carbon, with 3 hydrogens: single bond to carbon 2.</li><li>Carbon: single bond to carbon 1, single bond to carbon 3, single bond to carbon 4, single bond to carbon 5, single bond to carbon 6.</li><li>Carbon, with 3 hydrogens: single bond to carbon 2.</li><li>Carbon, with 3 hydrogens: single bond to carbon 2.</li><li>Carbon, with 3 hydrogens: single bond to carbon 2.</li><li>Carbon, with 3 hydrogens: single bond to carbon 2.</li></ol></details></div></div></ubc-molecule>
+  </ubc-app>
+</body>
+</html>

@@ -17,6 +17,11 @@
 
     ubc-molecule { display: block }
   
+    ubc-molecule { min-inline-size: 0; margin-block: var(--_ubc-mol-in-around, var(--_ubc-mol-around, 1.75rem)); color: color-mix(in oklab, var(--ubc-color-text, currentColor) var(--_ubc-mol-in-ground, var(--_ubc-mol-ground, 0%)), currentColor) }
+    ubc-molecule[look~="figure" i] { --_ubc-mol-size: 1.7rem; --_ubc-mol-line: 1.25px; --_ubc-mol-weight: 400; --_ubc-mol-letters: 1; --_ubc-mol-tint: 0%; --_ubc-mol-flow: column nowrap; --_ubc-mol-align: stretch; --_ubc-mol-justify: flex-start; --_ubc-mol-gap: 0.75rem; --_ubc-mol-picture: none; --_ubc-mol-words: none; --_ubc-mol-words-most: none; --_ubc-mol-middle: 0px; --_ubc-mol-space: 0px; --_ubc-mol-around: 1.75rem; --_ubc-mol-ground: 0%; --_ubc-mol-padding: 0px; --_ubc-mol-edge: 0px; --_ubc-mol-side: block; --_ubc-mol-side-edge: 0px; --_ubc-mol-side-space: 0px; --_ubc-mol-radius: 0; --_ubc-mol-outline: 0px; --_ubc-mol-text: start; --_ubc-mol-text-side: 0px; --_ubc-mol-name-order: 0; --_ubc-mol-name-size: 1em; --_ubc-mol-name-weight: 700; --_ubc-mol-name-line: inherit; --_ubc-mol-sum: inline; --_ubc-mol-sum-size: 1em; --_ubc-mol-sum-space: 0px; --_ubc-mol-describe-space: 0px; --_ubc-mol-list-size: 1em; --_ubc-mol-list-line: inherit; --_ubc-mol-list-edge: 0px; --_ubc-mol-list-space: 0px; --_ubc-mol-open: 0; --_ubc-mol-stage-flow: row nowrap; --_ubc-mol-stage-justify: flex-start; --_ubc-mol-stage-edge: 0px; --_ubc-mol-stage-space: 0px; --_ubc-mol-stage-padding: 0px }
+    ubc-molecule[look~="board" i] { --_ubc-mol-size: 2.5rem; --_ubc-mol-line: 2px; --_ubc-mol-weight: 700; --_ubc-mol-letters: 1.06; --_ubc-mol-tint: 100%; --_ubc-mol-flow: column nowrap; --_ubc-mol-align: stretch; --_ubc-mol-justify: flex-start; --_ubc-mol-gap: 0px; --_ubc-mol-picture: none; --_ubc-mol-words: none; --_ubc-mol-words-most: none; --_ubc-mol-middle: auto; --_ubc-mol-space: 1rem; --_ubc-mol-around: 1.75rem; --_ubc-mol-ground: 100%; --_ubc-mol-padding: 1.5rem; --_ubc-mol-edge: 0px; --_ubc-mol-side: contents; --_ubc-mol-side-edge: 0px; --_ubc-mol-side-space: 0px; --_ubc-mol-radius: 1; --_ubc-mol-outline: 1px; --_ubc-mol-text: center; --_ubc-mol-text-side: auto; --_ubc-mol-name-order: -1; --_ubc-mol-name-size: var(--ubc-text-l, 1.375rem); --_ubc-mol-name-weight: 800; --_ubc-mol-name-line: inherit; --_ubc-mol-sum: inline; --_ubc-mol-sum-size: 1em; --_ubc-mol-sum-space: 0px; --_ubc-mol-describe-space: 0px; --_ubc-mol-list-size: 1em; --_ubc-mol-list-line: inherit; --_ubc-mol-list-edge: 1px; --_ubc-mol-list-space: 0.75rem; --_ubc-mol-open: 0; --_ubc-mol-stage-flow: row-reverse nowrap; --_ubc-mol-stage-justify: center; --_ubc-mol-stage-edge: 0px; --_ubc-mol-stage-space: 0px; --_ubc-mol-stage-padding: 0px 3vw }
+    ubc-molecule[look~="beside" i] { --_ubc-mol-size: 1.9rem; --_ubc-mol-line: 1.6px; --_ubc-mol-weight: 600; --_ubc-mol-letters: 1; --_ubc-mol-tint: 100%; --_ubc-mol-flow: row wrap; --_ubc-mol-align: flex-start; --_ubc-mol-justify: flex-start; --_ubc-mol-gap: 1.25rem 2rem; --_ubc-mol-picture: 1 1 17rem; --_ubc-mol-words: 1.15 1 17rem; --_ubc-mol-words-most: none; --_ubc-mol-middle: auto; --_ubc-mol-space: 0px; --_ubc-mol-around: 1.75rem; --_ubc-mol-ground: 0%; --_ubc-mol-padding: 1.25rem 0px; --_ubc-mol-edge: 2px; --_ubc-mol-side: block; --_ubc-mol-side-edge: 0px; --_ubc-mol-side-space: 0px; --_ubc-mol-radius: 0; --_ubc-mol-outline: 0px; --_ubc-mol-text: start; --_ubc-mol-text-side: 0px; --_ubc-mol-name-order: 0; --_ubc-mol-name-size: var(--ubc-text-l, 1.375rem); --_ubc-mol-name-weight: 700; --_ubc-mol-name-line: 1.2; --_ubc-mol-sum: block; --_ubc-mol-sum-size: var(--ubc-text-m, 1rem); --_ubc-mol-sum-space: 0.25rem; --_ubc-mol-describe-space: 0.5rem; --_ubc-mol-list-size: var(--ubc-text-s, 0.875rem); --_ubc-mol-list-line: 1.45; --_ubc-mol-list-edge: 0px; --_ubc-mol-list-space: 0px; --_ubc-mol-open: 1; --_ubc-mol-stage-flow: row nowrap; --_ubc-mol-stage-justify: center; --_ubc-mol-stage-edge: 3px; --_ubc-mol-stage-space: 3vw; --_ubc-mol-stage-padding: 0px }
+  
 
     ubc-diagram { display: block }
   
@@ -47,7 +52,8 @@
     .ubc-words summary { min-block-size: 2.75rem; align-content: center; cursor: pointer; overflow-wrap: anywhere }
     .ubc-words ol { margin-block: var(--ubc-space-2, 0.5rem); padding-inline-start: 1.5em }
     .ubc-words, .ubc-describe, .ubc-problem { overflow-wrap: anywhere }
-    .ubc-source { font-family: var(--ubc-code-font, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace) }
+    /* As theme.css has code in a line. It does not reach a shadow root, and the message there must look the same. */
+    .ubc-source { font-family: var(--ubc-code-font, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace); font-size: 0.875em }
     .ubc-source.ubc-alone {
       display: block; margin-block-start: var(--ubc-space-2, 0.5rem); padding: var(--ubc-space-3, 0.75rem);
       border: 1px solid var(--ubc-color-line, currentColor); white-space: pre-wrap;
@@ -313,6 +319,93 @@ math [class].ubc-m-ink { background: currentColor }
     }
    }
 :where(ubc-molecule) { 
+  
+    .ubc-molecule-all {
+      box-sizing: border-box; display: flex; flex-flow: var(--_ubc-mol-in-flow, var(--_ubc-mol-flow, column nowrap)); align-items: var(--_ubc-mol-in-align, var(--_ubc-mol-align, stretch)); justify-content: var(--_ubc-mol-in-justify, var(--_ubc-mol-justify, flex-start)); gap: var(--_ubc-mol-in-gap, var(--_ubc-mol-gap, 0.75rem));
+      min-inline-size: 0; padding: var(--_ubc-mol-in-padding, var(--_ubc-mol-padding, 0px)); border-block: var(--_ubc-mol-in-edge, var(--_ubc-mol-edge, 0px)) solid; border-radius: calc(var(--_ubc-mol-in-radius, var(--_ubc-mol-radius, 0)) * var(--ubc-radius, 0.25rem));
+      background: var(--_ubc-mol-in-back, var(--ubc-molecule-ground, color-mix(in oklab, var(--ubc-color-surface, transparent) var(--_ubc-mol-in-ground, var(--_ubc-mol-ground, 0%)), transparent)));
+    }
+    .ubc-molecule-all > .ubc-scroll { flex: var(--_ubc-mol-in-picture, var(--_ubc-mol-picture, none)); box-sizing: border-box; min-inline-size: 0; padding-block: var(--_ubc-mol-in-space, var(--_ubc-mol-space, 0px)) }
+    .ubc-molecule-all > .ubc-scroll:has(.ubc-mol-wide) { flex-basis: 100% }
+    .ubc-side { display: var(--_ubc-mol-in-side, var(--_ubc-mol-side, block)); flex: var(--_ubc-mol-in-words, var(--_ubc-mol-words, none)); box-sizing: border-box; min-inline-size: 0; max-inline-size: var(--_ubc-mol-in-words-most, var(--_ubc-mol-words-most, none)); padding-inline-start: var(--_ubc-mol-in-side-space, var(--_ubc-mol-side-space, 0px)); border-inline-start: var(--_ubc-mol-in-side-edge, var(--_ubc-mol-side-edge, 0px)) solid }
+    .ubc-caption { order: var(--_ubc-mol-name-order, 0); max-inline-size: none; margin: 0; font-size: var(--_ubc-mol-in-name-size, var(--_ubc-mol-name-size, 1em)); line-height: var(--_ubc-mol-name-line, inherit); text-align: var(--_ubc-mol-in-text, var(--_ubc-mol-text, start)); overflow-wrap: break-word }
+    .ubc-name { font-weight: var(--_ubc-mol-name-weight, 700) }
+    .ubc-sum { display: var(--_ubc-mol-sum, inline); inline-size: fit-content; direction: ltr; unicode-bidi: isolate; margin-block-start: var(--_ubc-mol-sum-space, 0px); font-size: var(--_ubc-mol-in-sum-size, var(--_ubc-mol-sum-size, 1em)); font-weight: 400; color: var(--_ubc-mol-ink, var(--ubc-color-muted, currentColor)) }
+    .ubc-molecule-all :is(sub, sup) { line-height: 0 }
+    .ubc-describe { margin: var(--_ubc-mol-describe-space, 0px) var(--_ubc-mol-in-text-side, var(--_ubc-mol-text-side, 0px)) 0; text-align: var(--_ubc-mol-in-text, var(--_ubc-mol-text, start)) }
+    .ubc-note { inline-size: fit-content; max-inline-size: 68ch; margin: 0.5rem var(--_ubc-mol-in-text-side, var(--_ubc-mol-text-side, 0px)) 0; padding-inline-start: 0.75rem; border-inline-start: 3px solid var(--ubc-color-warn, currentColor); font-weight: 600; overflow-wrap: anywhere }
+    .ubc-words { margin-block-start: var(--_ubc-mol-list-space, 0px); border-block-start: var(--_ubc-mol-list-edge, 0px) solid var(--ubc-color-line, currentColor) }
+    .ubc-made { margin: 0; color: var(--ubc-color-muted, currentColor); font-size: var(--ubc-text-s, 0.875rem) }
+    .ubc-words ol { padding-inline-start: 1.75em; font-size: var(--_ubc-mol-list-size, 1em); line-height: var(--_ubc-mol-list-line, inherit) }
+
+    .ubc-mol-pic {
+      direction: ltr; /* or each letter starts at its other side, and leaves its atom */
+      margin-inline: var(--_ubc-mol-in-middle, var(--_ubc-mol-middle, 0px)); font-family: Arial, Helvetica, "Liberation Sans", sans-serif; letter-spacing: normal; word-spacing: normal;
+      font-size: max(var(--_ubc-mol-least, max(20.6px, 1.2875rem)), var(--ubc-molecule-size, var(--_ubc-mol-in-size, var(--_ubc-mol-size, 1.7rem)))); stroke-linecap: round; stroke-linejoin: round;
+    }
+    .ubc-mol-lines { stroke: var(--_ubc-mol-ink, var(--ubc-molecule-line, currentColor)); stroke-width: var(--ubc-molecule-line-width, var(--_ubc-mol-line, 1.25px)) }
+    .ubc-mol-lines :is(polygon, circle) { fill: var(--_ubc-mol-ink, var(--ubc-molecule-line, currentColor)) }
+    .ubc-mol-lines circle { stroke: none }
+    .ubc-mol-letters text { fill: var(--_ubc-mol-ink, var(--ubc-molecule-label, currentColor)); font-weight: var(--_ubc-mol-weight, 400); transform-box: fill-box; transform-origin: center; scale: var(--_ubc-mol-letters, 1) }
+    .ubc-mol-letters .ubc-mol-stereo { font-weight: 400; scale: none }
+    .ubc-mol-letters :is(.ubc-mol-O) { fill: var(--_ubc-mol-ink, var(--ubc-color-bad, currentColor)) }
+    .ubc-mol-letters :is(.ubc-mol-N) { fill: var(--_ubc-mol-ink, var(--ubc-color-action, currentColor)) }
+    .ubc-mol-letters :is(.ubc-mol-S, .ubc-mol-P) { fill: var(--_ubc-mol-ink, var(--ubc-color-warn, currentColor)) }
+    .ubc-mol-letters :is(.ubc-mol-F, .ubc-mol-Cl, .ubc-mol-Br, .ubc-mol-I) { fill: var(--_ubc-mol-ink, var(--ubc-color-good, currentColor)) }
+    /* A mark is one closed line around the band, and its ground is what is in that line. So there is no second line inside a ring of atoms,
+       where it looks like bonds. Nothing shows the two wide lines, edge and mark, so molecule.ts can leave them out. */
+    .ubc-mol-edge, .ubc-mol-mark { display: none }
+    .ubc-mol-ring {
+      fill: var(--_ubc-mol-hollow, var(--ubc-molecule-mark, color-mix(in oklab, light-dark(oklch(from var(--ubc-color-warn, currentColor) 0.94 0.07 calc(h + 28)), oklch(from var(--ubc-color-warn, currentColor) 0.4 0.075 h)) var(--_ubc-mol-tint, 0%), var(--ubc-color-page, Canvas)))); stroke-dasharray: var(--_ubc-mol-dashes, none); stroke-linecap: butt;
+      stroke: var(--_ubc-mol-ink, var(--ubc-molecule-mark-edge, color-mix(in oklab, var(--ubc-color-warn, currentColor) var(--_ubc-mol-tint, 0%), var(--ubc-color-control, currentColor))));
+    }
+
+    /* A drawing that is too wide shrinks, until its letters are 12px high. Then it scrolls. The width of the drawing in bonds is in its own
+       attribute, such as width="8.17em". Above 28 bonds it has the least size from the start. */
+    .ubc-drawing:has(.ubc-mol-stereo) { --_ubc-mol-least: max(26.2px, 1.6375rem) }
+    .ubc-scroll > .ubc-drawing { inline-size: auto; min-inline-size: var(--_ubc-mol-in-room, calc(var(--_ubc-mol-bonds, 0) * var(--_ubc-mol-least, max(20.6px, 1.2875rem)))) }
+    .ubc-drawing .ubc-mol-pic, .ubc-scroll .ubc-drawing .ubc-mol-pic { max-inline-size: var(--_ubc-mol-in-most, max(100%, var(--_ubc-mol-bonds, 0) * var(--_ubc-mol-least, max(20.6px, 1.2875rem)))) }
+    /* An answer asks for the width of letters of 12px, and takes less when there is no more. This box has no height. */
+    .ubc-drawing::before { content: ""; display: block; block-size: 0; inline-size: calc(var(--_ubc-mol-in-wish, 0) * var(--_ubc-mol-bonds, 28) * var(--_ubc-mol-least, max(20.6px, 1.2875rem))); max-inline-size: 100% }
+    .ubc-drawing:has(> [width^="0."], > [width="1em"]) { --_ubc-mol-bonds: 1 }
+    .ubc-drawing:has(> [width^="1."], > [width="2em"]) { --_ubc-mol-bonds: 2 }
+    .ubc-drawing:has(> [width^="2."], > [width="3em"]) { --_ubc-mol-bonds: 3 }
+    .ubc-drawing:has(> [width^="3."], > [width="4em"]) { --_ubc-mol-bonds: 4 }
+    .ubc-drawing:has(> [width^="4."], > [width="5em"]) { --_ubc-mol-bonds: 5 }
+    .ubc-drawing:has(> [width^="5."], > [width="6em"]) { --_ubc-mol-bonds: 6 }
+    .ubc-drawing:has(> [width^="6."], > [width="7em"]) { --_ubc-mol-bonds: 7 }
+    .ubc-drawing:has(> [width^="7."], > [width="8em"]) { --_ubc-mol-bonds: 8 }
+    .ubc-drawing:has(> [width^="8."], > [width="9em"]) { --_ubc-mol-bonds: 9 }
+    .ubc-drawing:has(> [width^="9."], > [width="10em"]) { --_ubc-mol-bonds: 10 }
+    .ubc-drawing:has(> [width^="10."], > [width="11em"]) { --_ubc-mol-bonds: 11 }
+    .ubc-drawing:has(> [width^="11."], > [width="12em"]) { --_ubc-mol-bonds: 12 }
+    .ubc-drawing:has(> [width^="12."], > [width="13em"]) { --_ubc-mol-bonds: 13 }
+    .ubc-drawing:has(> [width^="13."], > [width="14em"]) { --_ubc-mol-bonds: 14 }
+    .ubc-drawing:has(> [width^="14."], > [width="15em"]) { --_ubc-mol-bonds: 15 }
+    .ubc-drawing:has(> [width^="15."], > [width="16em"]) { --_ubc-mol-bonds: 16 }
+    .ubc-drawing:has(> [width^="16."], > [width="17em"]) { --_ubc-mol-bonds: 17 }
+    .ubc-drawing:has(> [width^="17."], > [width="18em"]) { --_ubc-mol-bonds: 18 }
+    .ubc-drawing:has(> [width^="18."], > [width="19em"]) { --_ubc-mol-bonds: 19 }
+    .ubc-drawing:has(> [width^="19."], > [width="20em"]) { --_ubc-mol-bonds: 20 }
+    .ubc-drawing:has(> [width^="20."], > [width="21em"]) { --_ubc-mol-bonds: 21 }
+    .ubc-drawing:has(> [width^="21."], > [width="22em"]) { --_ubc-mol-bonds: 22 }
+    .ubc-drawing:has(> [width^="22."], > [width="23em"]) { --_ubc-mol-bonds: 23 }
+    .ubc-drawing:has(> [width^="23."], > [width="24em"]) { --_ubc-mol-bonds: 24 }
+    .ubc-drawing:has(> [width^="24."], > [width="25em"]) { --_ubc-mol-bonds: 25 }
+    .ubc-drawing:has(> [width^="25."], > [width="26em"]) { --_ubc-mol-bonds: 26 }
+    .ubc-drawing:has(> [width^="26."], > [width="27em"]) { --_ubc-mol-bonds: 27 }
+    .ubc-drawing:has(> [width^="27."], > [width="28em"]) { --_ubc-mol-bonds: 28 }
+    .ubc-scroll > .ubc-drawing:has(> .ubc-mol-very-wide) { min-inline-size: var(--_ubc-mol-in-room, max-content) }
+    .ubc-drawing .ubc-mol-very-wide, .ubc-scroll .ubc-drawing .ubc-mol-very-wide { font-size: var(--_ubc-mol-in-wide, var(--_ubc-mol-least, max(20.6px, 1.2875rem))); max-inline-size: var(--_ubc-mol-in-most, none) }
+
+    /* Paper cannot scroll, so there a drawing always shrinks to fit. */
+    @media print { .ubc-molecule-all { --_ubc-mol-in-most: 100%; --_ubc-mol-in-room: 0px } }
+    @media (forced-colors: active) {
+      .ubc-molecule-all { outline: var(--_ubc-mol-in-outline, var(--_ubc-mol-outline, 0px)) solid CanvasText; outline-offset: -1px }
+      .ubc-mol-lines, .ubc-mol-ring { stroke: currentColor }
+      .ubc-mol-ring { fill: none; stroke-dasharray: 6 4 }
+      .ubc-mol-lines :is(polygon, circle), .ubc-mol-pic .ubc-mol-letters text { fill: currentColor }
+    }
    }
 :where(ubc-diagram) { 
   
@@ -481,6 +574,95 @@ math [class].ubc-m-ink { background: currentColor }
     @media (width >= 48rem) and (height >= 30rem) { ubc-stage { --_formula-scale: 1.75 } }
     :where(ubc-stage) > [slot="aside"] { --_formula-scale: 1; --_formula-around: 0px } /* a line at the bottom, and the stage gives it little height */
     ubc-formula[block]:not([block="false" i], [block="0"]):not(:defined):has(*) { color: color-mix(in oklab, var(--ubc-color-text, currentColor) var(--_formula-ground, 0%), currentColor) }
+  
+  
+    [data-molecules~="figure" i] { --_ubc-mol-size: 1.7rem; --_ubc-mol-line: 1.25px; --_ubc-mol-weight: 400; --_ubc-mol-letters: 1; --_ubc-mol-tint: 0%; --_ubc-mol-flow: column nowrap; --_ubc-mol-align: stretch; --_ubc-mol-justify: flex-start; --_ubc-mol-gap: 0.75rem; --_ubc-mol-picture: none; --_ubc-mol-words: none; --_ubc-mol-words-most: none; --_ubc-mol-middle: 0px; --_ubc-mol-space: 0px; --_ubc-mol-around: 1.75rem; --_ubc-mol-ground: 0%; --_ubc-mol-padding: 0px; --_ubc-mol-edge: 0px; --_ubc-mol-side: block; --_ubc-mol-side-edge: 0px; --_ubc-mol-side-space: 0px; --_ubc-mol-radius: 0; --_ubc-mol-outline: 0px; --_ubc-mol-text: start; --_ubc-mol-text-side: 0px; --_ubc-mol-name-order: 0; --_ubc-mol-name-size: 1em; --_ubc-mol-name-weight: 700; --_ubc-mol-name-line: inherit; --_ubc-mol-sum: inline; --_ubc-mol-sum-size: 1em; --_ubc-mol-sum-space: 0px; --_ubc-mol-describe-space: 0px; --_ubc-mol-list-size: 1em; --_ubc-mol-list-line: inherit; --_ubc-mol-list-edge: 0px; --_ubc-mol-list-space: 0px; --_ubc-mol-open: 0; --_ubc-mol-stage-flow: row nowrap; --_ubc-mol-stage-justify: flex-start; --_ubc-mol-stage-edge: 0px; --_ubc-mol-stage-space: 0px; --_ubc-mol-stage-padding: 0px; --_ubc-mol-answer-size: 1.7rem; --_ubc-mol-answer-size-small: 1.36rem; --_ubc-mol-answer-most: initial; --_ubc-mol-answer-column: calc((100% - 0.625rem) / 2 - 0.1px); --_ubc-mol-answer-gap: 0.625rem; --_ubc-mol-answer-least: 9rem; --_ubc-mol-answer-above: 2rem; --_ubc-mol-answer-below: 2rem; --_ubc-mol-answer-before: 2.375rem; --_ubc-mol-answer-clear: 0.75rem + 1.4em; --_ubc-mol-answer-place: block; --_ubc-mol-answer-letter: absolute; --_ubc-mol-answer-letter-side: end; --_ubc-mol-answer-picture: none; --_ubc-mol-answer-words: none; --_ubc-mol-answer-align: stretch; --_ubc-mol-answer-middle: 0px; --_ubc-mol-answer-circle: 0px; --_ubc-mol-answer-circle-end: 0px; --_ubc-mol-answer-circle-side: auto; --_ubc-mol-answer-ground: 100%; --_ubc-mol-answer-fill: 100%; --_ubc-mol-answer-ink: currentColor; --_ubc-mol-answer-hollow: none; --_ubc-mol-answer-dashes: 6 4; --_ubc-mol-answer-text: start; --_ubc-mol-answer-edge: initial; --_ubc-mol-answer-chosen-edge: initial; --_ubc-mol-answer-radius: initial }
+    ubc-molecule[look~="figure" i], ubc-choice:has(label > ubc-molecule[look~="figure" i]) { --_ubc-mol-answer-size: 1.7rem; --_ubc-mol-answer-size-small: 1.36rem; --_ubc-mol-answer-most: initial; --_ubc-mol-answer-column: calc((100% - 0.625rem) / 2 - 0.1px); --_ubc-mol-answer-gap: 0.625rem; --_ubc-mol-answer-least: 9rem; --_ubc-mol-answer-above: 2rem; --_ubc-mol-answer-below: 2rem; --_ubc-mol-answer-before: 2.375rem; --_ubc-mol-answer-clear: 0.75rem + 1.4em; --_ubc-mol-answer-place: block; --_ubc-mol-answer-letter: absolute; --_ubc-mol-answer-letter-side: end; --_ubc-mol-answer-picture: none; --_ubc-mol-answer-words: none; --_ubc-mol-answer-align: stretch; --_ubc-mol-answer-middle: 0px; --_ubc-mol-answer-circle: 0px; --_ubc-mol-answer-circle-end: 0px; --_ubc-mol-answer-circle-side: auto; --_ubc-mol-answer-ground: 100%; --_ubc-mol-answer-fill: 100%; --_ubc-mol-answer-ink: currentColor; --_ubc-mol-answer-hollow: none; --_ubc-mol-answer-dashes: 6 4; --_ubc-mol-answer-text: start; --_ubc-mol-answer-edge: initial; --_ubc-mol-answer-chosen-edge: initial; --_ubc-mol-answer-radius: initial }
+    [data-molecules~="board" i] { --_ubc-mol-size: 2.5rem; --_ubc-mol-line: 2px; --_ubc-mol-weight: 700; --_ubc-mol-letters: 1.06; --_ubc-mol-tint: 100%; --_ubc-mol-flow: column nowrap; --_ubc-mol-align: stretch; --_ubc-mol-justify: flex-start; --_ubc-mol-gap: 0px; --_ubc-mol-picture: none; --_ubc-mol-words: none; --_ubc-mol-words-most: none; --_ubc-mol-middle: auto; --_ubc-mol-space: 1rem; --_ubc-mol-around: 1.75rem; --_ubc-mol-ground: 100%; --_ubc-mol-padding: 1.5rem; --_ubc-mol-edge: 0px; --_ubc-mol-side: contents; --_ubc-mol-side-edge: 0px; --_ubc-mol-side-space: 0px; --_ubc-mol-radius: 1; --_ubc-mol-outline: 1px; --_ubc-mol-text: center; --_ubc-mol-text-side: auto; --_ubc-mol-name-order: -1; --_ubc-mol-name-size: var(--ubc-text-l, 1.375rem); --_ubc-mol-name-weight: 800; --_ubc-mol-name-line: inherit; --_ubc-mol-sum: inline; --_ubc-mol-sum-size: 1em; --_ubc-mol-sum-space: 0px; --_ubc-mol-describe-space: 0px; --_ubc-mol-list-size: 1em; --_ubc-mol-list-line: inherit; --_ubc-mol-list-edge: 1px; --_ubc-mol-list-space: 0.75rem; --_ubc-mol-open: 0; --_ubc-mol-stage-flow: row-reverse nowrap; --_ubc-mol-stage-justify: center; --_ubc-mol-stage-edge: 0px; --_ubc-mol-stage-space: 0px; --_ubc-mol-stage-padding: 0px 3vw; --_ubc-mol-answer-size: 2.125rem; --_ubc-mol-answer-size-small: 2rem; --_ubc-mol-answer-most: none; --_ubc-mol-answer-column: clamp((100% - 2.25rem) / 4 - 0.1px, (38rem - 100%) * 999, (100% - 0.75rem) / 2 - 0.1px); --_ubc-mol-answer-gap: 0.75rem; --_ubc-mol-answer-least: 12rem; --_ubc-mol-answer-above: 3rem; --_ubc-mol-answer-below: 1rem; --_ubc-mol-answer-before: 0rem; --_ubc-mol-answer-clear: 0.75rem + 1.4em; --_ubc-mol-answer-place: block; --_ubc-mol-answer-letter: absolute; --_ubc-mol-answer-letter-side: end; --_ubc-mol-answer-picture: none; --_ubc-mol-answer-words: none; --_ubc-mol-answer-align: stretch; --_ubc-mol-answer-middle: auto; --_ubc-mol-answer-circle: 0.85rem; --_ubc-mol-answer-circle-end: auto; --_ubc-mol-answer-circle-side: 0px; --_ubc-mol-answer-ground: 0%; --_ubc-mol-answer-fill: 0%; --_ubc-mol-answer-ink: initial; --_ubc-mol-answer-hollow: initial; --_ubc-mol-answer-dashes: initial; --_ubc-mol-answer-text: center; --_ubc-mol-answer-edge: initial; --_ubc-mol-answer-chosen-edge: 5px; --_ubc-mol-answer-radius: initial }
+    ubc-molecule[look~="board" i], ubc-choice:has(label > ubc-molecule[look~="board" i]) { --_ubc-mol-answer-size: 2.125rem; --_ubc-mol-answer-size-small: 2rem; --_ubc-mol-answer-most: none; --_ubc-mol-answer-column: clamp((100% - 2.25rem) / 4 - 0.1px, (38rem - 100%) * 999, (100% - 0.75rem) / 2 - 0.1px); --_ubc-mol-answer-gap: 0.75rem; --_ubc-mol-answer-least: 12rem; --_ubc-mol-answer-above: 3rem; --_ubc-mol-answer-below: 1rem; --_ubc-mol-answer-before: 0rem; --_ubc-mol-answer-clear: 0.75rem + 1.4em; --_ubc-mol-answer-place: block; --_ubc-mol-answer-letter: absolute; --_ubc-mol-answer-letter-side: end; --_ubc-mol-answer-picture: none; --_ubc-mol-answer-words: none; --_ubc-mol-answer-align: stretch; --_ubc-mol-answer-middle: auto; --_ubc-mol-answer-circle: 0.85rem; --_ubc-mol-answer-circle-end: auto; --_ubc-mol-answer-circle-side: 0px; --_ubc-mol-answer-ground: 0%; --_ubc-mol-answer-fill: 0%; --_ubc-mol-answer-ink: initial; --_ubc-mol-answer-hollow: initial; --_ubc-mol-answer-dashes: initial; --_ubc-mol-answer-text: center; --_ubc-mol-answer-edge: initial; --_ubc-mol-answer-chosen-edge: 5px; --_ubc-mol-answer-radius: initial }
+    [data-molecules~="beside" i] { --_ubc-mol-size: 1.9rem; --_ubc-mol-line: 1.6px; --_ubc-mol-weight: 600; --_ubc-mol-letters: 1; --_ubc-mol-tint: 100%; --_ubc-mol-flow: row wrap; --_ubc-mol-align: flex-start; --_ubc-mol-justify: flex-start; --_ubc-mol-gap: 1.25rem 2rem; --_ubc-mol-picture: 1 1 17rem; --_ubc-mol-words: 1.15 1 17rem; --_ubc-mol-words-most: none; --_ubc-mol-middle: auto; --_ubc-mol-space: 0px; --_ubc-mol-around: 1.75rem; --_ubc-mol-ground: 0%; --_ubc-mol-padding: 1.25rem 0px; --_ubc-mol-edge: 2px; --_ubc-mol-side: block; --_ubc-mol-side-edge: 0px; --_ubc-mol-side-space: 0px; --_ubc-mol-radius: 0; --_ubc-mol-outline: 0px; --_ubc-mol-text: start; --_ubc-mol-text-side: 0px; --_ubc-mol-name-order: 0; --_ubc-mol-name-size: var(--ubc-text-l, 1.375rem); --_ubc-mol-name-weight: 700; --_ubc-mol-name-line: 1.2; --_ubc-mol-sum: block; --_ubc-mol-sum-size: var(--ubc-text-m, 1rem); --_ubc-mol-sum-space: 0.25rem; --_ubc-mol-describe-space: 0.5rem; --_ubc-mol-list-size: var(--ubc-text-s, 0.875rem); --_ubc-mol-list-line: 1.45; --_ubc-mol-list-edge: 0px; --_ubc-mol-list-space: 0px; --_ubc-mol-open: 1; --_ubc-mol-stage-flow: row nowrap; --_ubc-mol-stage-justify: center; --_ubc-mol-stage-edge: 3px; --_ubc-mol-stage-space: 3vw; --_ubc-mol-stage-padding: 0px; --_ubc-mol-answer-size: 1.9rem; --_ubc-mol-answer-size-small: 1.9rem; --_ubc-mol-answer-most: initial; --_ubc-mol-answer-column: 100%; --_ubc-mol-answer-gap: 0px; --_ubc-mol-answer-least: 6.5rem; --_ubc-mol-answer-above: 1rem; --_ubc-mol-answer-below: 1rem; --_ubc-mol-answer-before: 2.375rem; --_ubc-mol-answer-clear: 0rem; --_ubc-mol-answer-place: grid; --_ubc-mol-answer-letter: static; --_ubc-mol-answer-letter-side: start; --_ubc-mol-answer-picture: 0 1 auto; --_ubc-mol-answer-words: 1 1 8rem; --_ubc-mol-answer-align: center; --_ubc-mol-answer-middle: 0px; --_ubc-mol-answer-circle: 0px; --_ubc-mol-answer-circle-end: 0px; --_ubc-mol-answer-circle-side: auto; --_ubc-mol-answer-ground: 0%; --_ubc-mol-answer-fill: 100%; --_ubc-mol-answer-ink: currentColor; --_ubc-mol-answer-hollow: none; --_ubc-mol-answer-dashes: 6 4; --_ubc-mol-answer-text: start; --_ubc-mol-answer-edge: 0 0 1px 0; --_ubc-mol-answer-chosen-edge: 0 0 1px 0; --_ubc-mol-answer-radius: 0px }
+    ubc-molecule[look~="beside" i], ubc-choice:has(label > ubc-molecule[look~="beside" i]) { --_ubc-mol-answer-size: 1.9rem; --_ubc-mol-answer-size-small: 1.9rem; --_ubc-mol-answer-most: initial; --_ubc-mol-answer-column: 100%; --_ubc-mol-answer-gap: 0px; --_ubc-mol-answer-least: 6.5rem; --_ubc-mol-answer-above: 1rem; --_ubc-mol-answer-below: 1rem; --_ubc-mol-answer-before: 2.375rem; --_ubc-mol-answer-clear: 0rem; --_ubc-mol-answer-place: grid; --_ubc-mol-answer-letter: static; --_ubc-mol-answer-letter-side: start; --_ubc-mol-answer-picture: 0 1 auto; --_ubc-mol-answer-words: 1 1 8rem; --_ubc-mol-answer-align: center; --_ubc-mol-answer-middle: 0px; --_ubc-mol-answer-circle: 0px; --_ubc-mol-answer-circle-end: 0px; --_ubc-mol-answer-circle-side: auto; --_ubc-mol-answer-ground: 0%; --_ubc-mol-answer-fill: 100%; --_ubc-mol-answer-ink: currentColor; --_ubc-mol-answer-hollow: none; --_ubc-mol-answer-dashes: 6 4; --_ubc-mol-answer-text: start; --_ubc-mol-answer-edge: 0 0 1px 0; --_ubc-mol-answer-chosen-edge: 0 0 1px 0; --_ubc-mol-answer-radius: 0px }
+    :where(:root) { --_ubc-mol-answer-ink: currentColor; --_ubc-mol-answer-hollow: none; --_ubc-mol-answer-dashes: 6 4 }
+
+    /* Before the script runs, a rule of content.css gives an element with a drawing the colour around it. This one is stronger. */
+    ubc-molecule:not(:defined):has(.ubc-molecule-all > .ubc-scroll) { color: color-mix(in oklab, var(--ubc-color-text, currentColor) var(--_ubc-mol-in-ground, var(--_ubc-mol-ground, 0%)), currentColor) }
+
+    /* In a label or a button the drawing is bare: the ground and the space are those of the label. It never scrolls there, because a keyboard
+       cannot reach it. So it always shrinks to fit, also when its letters become small. */
+    :is(label, button, a, summary) ubc-molecule {
+      --_ubc-mol-in-around: 0px; --_ubc-mol-in-padding: 0px; --_ubc-mol-in-space: 0px; --_ubc-mol-in-edge: 0px; --_ubc-mol-in-outline: 0px; --_ubc-mol-in-radius: 0;
+      --_ubc-mol-in-ground: 0%; --_ubc-mol-in-back: transparent; --_ubc-mol-in-most: 100%; --_ubc-mol-in-room: 0px;
+    }
+    /* A main button and a chosen answer have a ground of their own. */
+    button:not(.quiet) ubc-molecule, ubc-choice label:has(input:checked):not(:has([data-mark], .ubc-why)) ubc-molecule { --_ubc-mol-ink: currentColor; --_ubc-mol-hollow: none; --_ubc-mol-dashes: 6 4 }
+    ubc-choice fieldset > ubc-molecule { --_ubc-mol-in-around: 0px 1.25rem }
+
+    /* The answers of a ubc-choice. The letter is a <b> before the molecule. */
+    ubc-choice:not([kind="rating"], [layout]):has(label > ubc-molecule) { max-inline-size: var(--_ubc-mol-answer-most, 40rem) }
+    ubc-choice:not([kind="rating"], [layout]):has(label > ubc-molecule) fieldset:has(> label > ubc-molecule) { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--_ubc-mol-answer-column, calc((100% - 0.625rem) / 2 - 0.1px)), 1fr)); gap: var(--_ubc-mol-answer-gap, 0.625rem) }
+    ubc-choice:not([kind="rating"], [layout]):has(label > ubc-molecule) fieldset:has(> label > ubc-molecule) > :not(label) { grid-column: 1 / -1 }
+    /* With an explanation, each answer has a row of its own, or nobody knows which answer it explains. */
+    ubc-choice:not([kind="rating"], [layout]):has(label > ubc-molecule) fieldset:has(> label > ubc-molecule):has(> [data-explains="choice"]) { grid-template-columns: minmax(0px, 1fr) }
+    ubc-choice:not([kind="rating"], [layout]):has(label > ubc-molecule):has([data-explains="choice"]) { max-inline-size: 40rem }
+    /* In a small window, an answer that needs more width takes a row of its own. */
+    @media (width < 40rem) {
+      ubc-choice:not([kind="rating"], [layout]):has(label > ubc-molecule) fieldset:has(> label > ubc-molecule) { display: flex; flex-wrap: wrap }
+      ubc-choice:not([kind="rating"], [layout]):has(label > ubc-molecule) fieldset:has(> label > ubc-molecule) > * { flex: 1 1 100%; max-inline-size: 100% }
+      ubc-choice:not([kind="rating"], [layout]):has(label > ubc-molecule) fieldset:has(> label > ubc-molecule) > label { flex-basis: var(--_ubc-mol-answer-column, calc((100% - 0.625rem) / 2 - 0.1px)) }
+      ubc-choice:not([kind="rating"], [layout]):has(label > ubc-molecule) fieldset:has(> label > ubc-molecule):has(> [data-explains="choice"]) > label { flex-basis: 100% }
+    }
+    ubc-choice:not([kind="rating"], [layout]):has(label > ubc-molecule) fieldset:has(> label > ubc-molecule) > label:has(> input:is([type="radio"], [type="checkbox"])) {
+      align-content: center; align-items: center; min-block-size: var(--_ubc-mol-answer-least, 9rem); margin: 0;
+      padding-block: var(--_ubc-mol-answer-above, 2rem) var(--_ubc-mol-answer-below, 2rem); padding-inline: calc(var(--ubc-choice-padding, 1rem) + var(--_ubc-mol-answer-before, 2.375rem)) var(--ubc-choice-padding, 1rem);
+      border-radius: var(--_ubc-mol-answer-radius, var(--ubc-choice-radius, var(--ubc-control-radius, var(--ubc-radius))));
+      background: color-mix(in oklab, var(--ubc-choice-background, var(--ubc-color-surface)) var(--_ubc-mol-answer-ground, 100%), transparent);
+    }
+    ubc-choice:not([kind="rating"], [layout]):has(label > ubc-molecule) fieldset:has(> label > ubc-molecule) > label:has(> input:is([type="radio"], [type="checkbox"]))::after { border-width: var(--_ubc-mol-answer-edge, var(--ubc-choice-edge-width, var(--ubc-control-edge-width, 2px))) }
+    ubc-choice:not([kind="rating"], [layout]):has(label > ubc-molecule) fieldset:has(> label > ubc-molecule) > label:has(> input:is([type="radio"], [type="checkbox"])):has(> ubc-molecule) { display: var(--_ubc-mol-answer-place, block); grid-template-columns: auto minmax(0px, 1fr) }
+    ubc-choice:not([kind="rating"], [layout]):has(label > ubc-molecule) fieldset:has(> label > ubc-molecule) > label:has(> input:is([type="radio"], [type="checkbox"])):not(:has(> ubc-molecule)) { text-align: var(--_ubc-mol-answer-text, start) }
+    ubc-choice:not([kind="rating"], [layout]):has(label > ubc-molecule) fieldset:has(> label > ubc-molecule) > label:has(> input:is([type="radio"], [type="checkbox"])) > :not(input, b, strong) { grid-column: -2 / -1; min-inline-size: 0 }
+    ubc-choice:not([kind="rating"], [layout]):has(label > ubc-molecule) fieldset:has(> label > ubc-molecule) > label:has(> input:is([type="radio"], [type="checkbox"])) > input { inset-block: var(--_ubc-mol-answer-circle, 0px) var(--_ubc-mol-answer-circle-end, 0px); margin-block: var(--_ubc-mol-answer-circle-side, auto) }
+    ubc-choice:not([kind="rating"], [layout]):has(label > ubc-molecule) fieldset:has(> label > ubc-molecule):has(> label > :is(b, strong) + ubc-molecule) > label > input + :is(b, strong) { display: inline-block; position: var(--_ubc-mol-answer-letter, absolute); inset-block-start: 0.75rem; inset-inline-end: 1rem; min-inline-size: 2rem; font-weight: 800; text-align: var(--_ubc-mol-answer-letter-side, end) }
+    ubc-choice:not([kind="rating"], [layout]):has(label > ubc-molecule) fieldset:has(> label > ubc-molecule) > label:has(> input:is([type="radio"], [type="checkbox"])) > ubc-molecule {
+      --_ubc-mol-in-wish: 1; --_ubc-mol-in-size: var(--_ubc-mol-answer-size, 1.7rem); --_ubc-mol-in-middle: var(--_ubc-mol-answer-middle, 0px);
+      --_ubc-mol-in-picture: var(--_ubc-mol-answer-picture, none); --_ubc-mol-in-words: var(--_ubc-mol-answer-words, none); --_ubc-mol-in-align: var(--_ubc-mol-answer-align, stretch);
+    }
+    @media (width < 40rem) {
+      ubc-choice:not([kind="rating"], [layout]):has(label > ubc-molecule) fieldset:has(> label > ubc-molecule) > label:has(> input:is([type="radio"], [type="checkbox"])) > ubc-molecule { --_ubc-mol-in-size: var(--_ubc-mol-answer-size-small, 1.36rem) }
+      ubc-choice:not([kind="rating"], [layout]):has(label > ubc-molecule) fieldset:has(> label > ubc-molecule):has(> label > :is(b, strong) + ubc-molecule) > label > input + :is(b, strong) { min-inline-size: 1.25rem } /* or the letters of a drawing can be under 12px at 320px */
+    }
+    /* A chosen answer. One with a mark, or one that is gone, keeps its own colours. */
+    ubc-choice:not([kind="rating"], [layout]):has(label > ubc-molecule) fieldset:has(> label > ubc-molecule) > label:has(> input:is([type="radio"], [type="checkbox"])):has(> input:checked):not(:has(> :is([data-mark], .ubc-why))) {
+      background: color-mix(in oklab, var(--ubc-choice-chosen-background, var(--ubc-color-action, Highlight)) var(--_ubc-mol-answer-fill, 100%), transparent);
+      color: color-mix(in oklab, var(--ubc-choice-chosen-text, var(--ubc-color-on-action)) var(--_ubc-mol-answer-fill, 100%), var(--ubc-color-text));
+    }
+    ubc-choice:not([kind="rating"], [layout]):has(label > ubc-molecule) fieldset:has(> label > ubc-molecule) > label:has(> input:is([type="radio"], [type="checkbox"])):has(> input:checked):not(:has(> :is([data-mark], .ubc-why)))::after { border-width: var(--_ubc-mol-answer-chosen-edge, var(--ubc-choice-chosen-edge-width, var(--ubc-choice-edge-width, var(--ubc-control-edge-width, 2px)))) }
+    ubc-choice:not([kind="rating"], [layout]):has(label > ubc-molecule) fieldset:has(> label > ubc-molecule) > label:has(> input:is([type="radio"], [type="checkbox"])):has(> input:checked):not(:has(> :is([data-mark], .ubc-why))) > ubc-molecule { --_ubc-mol-ink: var(--_ubc-mol-answer-ink); --_ubc-mol-hollow: var(--_ubc-mol-answer-hollow); --_ubc-mol-dashes: var(--_ubc-mol-answer-dashes) }
+    /* Our widths are stronger than the edge that theme.css gives a chosen answer there. */
+    @media (forced-colors: active) { ubc-choice:not([kind="rating"], [layout]):has(label > ubc-molecule) fieldset:has(> label > ubc-molecule) > label:has(> input:is([type="radio"], [type="checkbox"])):has(> input:checked)::after, ubc-choice:not([kind="rating"], [layout]):has(label > ubc-molecule) fieldset:has(> label > ubc-molecule) > label:has(> input:is([type="radio"], [type="checkbox"])):has(> input:checked):not(:has(> :is([data-mark], .ubc-why)))::after { border-width: 4px } }
+
+    /* On a stage, the drawing takes the room that is free. The stage tries sizes for its words. For each pixel that they lose, a bond loses
+       four, so the words stay large and the drawing gives way. */
+    ubc-stage ubc-molecule:not(:is(label, button, a) *) {
+      --_ubc-mol-in-around: 0px; --_ubc-mol-in-most: 100%; --_ubc-mol-in-room: 0px;
+      --_ubc-mol-in-size: max(1.25 * var(--ubc-stage-size, var(--ubc-text-m, 1rem)), 14vmin - 4 * (var(--ubc-text-stage, 4.5rem) / 1.6 - var(--ubc-stage-size, var(--ubc-text-m, 1rem)))); --_ubc-mol-in-wide: max(1.25 * var(--ubc-stage-size, var(--ubc-text-m, 1rem)), 14vmin - 4 * (var(--ubc-text-stage, 4.5rem) / 1.6 - var(--ubc-stage-size, var(--ubc-text-m, 1rem))));
+      --_ubc-mol-in-name-size: 1em; --_ubc-mol-in-sum-size: 1em; --_ubc-mol-in-edge: 0px;
+    }
+    /* Answers on a stage. The words are 24px or more, and so are the letters of a drawing, when it fits. */
+    ubc-stage ubc-choice:not([kind="rating"], [layout]):has(label > ubc-molecule) { max-inline-size: none; margin-block-end: 0 }
+    ubc-stage ubc-choice:not([kind="rating"], [layout]):has(label > ubc-molecule) fieldset:has(> label > ubc-molecule) > label:has(> input:is([type="radio"], [type="checkbox"])) { font-size: max(24px, 0.75 * var(--ubc-stage-size, var(--ubc-text-m, 1rem))); padding-block-start: max(var(--_ubc-mol-answer-above, 2rem), var(--_ubc-mol-answer-clear, 0.75rem + 1.4em)) }
+    ubc-stage ubc-choice:not([kind="rating"], [layout]):has(label > ubc-molecule) fieldset:has(> label > ubc-molecule) > label:has(> input:is([type="radio"], [type="checkbox"])) > ubc-molecule { --_ubc-mol-in-size: max(42px, 1.75 * var(--ubc-stage-size, var(--ubc-text-m, 1rem))) }
+    ubc-stage > [slot] ubc-molecule, ubc-stage > ubc-molecule[slot] { --_ubc-mol-in-size: 1.25em }
+    ubc-stage > ubc-molecule:not([slot]) { flex: 1 0 auto; display: flex }
+    ubc-stage > ubc-molecule:not([slot]) > .ubc-molecule-all { flex: 1 1 auto }
+    @media (width >= 48rem) and (height >= 30rem) {
+      ubc-stage > ubc-molecule:not([slot]) {
+        --_ubc-mol-in-flow: var(--_ubc-mol-stage-flow, row nowrap); --_ubc-mol-in-justify: var(--_ubc-mol-stage-justify, flex-start); --_ubc-mol-in-align: center; --_ubc-mol-in-gap: 6vw;
+        --_ubc-mol-in-picture: 0 1 auto; --_ubc-mol-in-words: 0 1 auto; --_ubc-mol-in-words-most: 14em; --_ubc-mol-in-side: block; --_ubc-mol-in-text: start; --_ubc-mol-in-text-side: 0px;
+        --_ubc-mol-in-side-edge: var(--_ubc-mol-stage-edge, 0px); --_ubc-mol-in-side-space: var(--_ubc-mol-stage-space, 0px);
+        --_ubc-mol-in-around: 0px 4vh; --_ubc-mol-in-padding: var(--_ubc-mol-stage-padding, 0px); --_ubc-mol-in-space: 3vh;
+      }
+    }
   
   
     [data-diagrams~="figure" i] { --_dia-open: 0; --_dia-look-solid: 0%; --_dia-look-ink: 0%; --_dia-look-ground: 0%; --_dia-look-thick: 1.5px; --_dia-look-thicker: 4px; --_dia-look-corner: 6px; --_dia-look-arrow-weight: 400; --_dia-look-size: 1em; --_dia-look-padding: 0px; --_dia-look-columns: minmax(0, 1fr); --_dia-look-gap: 0px; --_dia-look-last: 1; --_dia-look-name-size: 1em; --_dia-look-name-weight: 700; --_dia-look-name-letters: normal; --_dia-look-name-space: 0px; --_dia-look-number: none; --_dia-look-disc: none; --_dia-look-list: decimal; --_dia-look-list-start: 1.9em; --_dia-look-list-space: 0.3em; --_dia-look-item-start: 0px; --_dia-look-item-space: 0px; --_dia-look-item-line: 0px }

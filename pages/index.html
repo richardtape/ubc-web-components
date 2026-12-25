@@ -17,6 +17,7 @@
 
 <h2 id="elements">Which element</h2>
 <!-- elements -->
+<p><a href="chat.html">Conversations</a> has every file of a chat with an AI. <a href="safe-text.html">Safe text</a> says how to show what an AI or a student wrote.</p>
 <h3 id="parts">Parts of a class app</h3>
 <p>Some jobs need a setting of an element, and some HTML around it. Each has a page of its own.</p>
 <ul>
@@ -24,12 +25,16 @@
 <li><a href="times.html">Times to book</a>: students choose a time for office hours or a presentation.</li>
 <li><a href="steps.html">Steps</a>: where a person is in a task of several pages, such as an application.</li>
 <li><a href="formula.html">Maths and chemical equations</a>: a page shows LaTeX as real maths. It needs a second package.</li>
+<li><a href="molecule.html">Molecules</a>: a page draws a molecule from SMILES, and says it in words. It needs the same second package.</li>
 <li><a href="diagrams.html">Diagrams</a>: a flowchart, a sequence, states, classes or a database, drawn from text, with the same facts in words.</li>
 </ul>
 <p>For other things, use ordinary HTML. <a href="look.html#html">Buttons, forms, tables and dialogs</a> already have the look.</p>
 
 <h2 id="extras">Elements that few pages need</h2>
 <p>An extra is an element with a script of its own. Write its tag, and <code>ubc.js</code> loads that script. The guide for AI agents, <code>EXTRAS.md</code>, lists the extras of this version.</p>
+<ul>
+<li><a href="ubc-upload.html">ubc-upload</a>: people hand in files, also over a bad connection.</li>
+</ul>
 <ul>
 <li>Serve the whole folder, because each script is in it.</li>
 <li>Set its data and add listeners at any time. The element keeps them until its script is there.</li>
@@ -49,6 +54,7 @@
 <li><code>ubc-chart</code> has <code>rows</code>: a list of <code>{ label, count }</code>.</li>
 <li><code>ubc-cards</code> has <code>items</code>: a list of <code>{ id, text, by, lang, hidden }</code>.</li>
 <li><code>ubc-table</code> has <code>columns</code> and <code>rows</code>.</li>
+<li><code>ubc-chat</code> has <code>turns</code>: a list of <code>{ id, from, by, text, lang, state, sources }</code>.</li>
 </ul>
 <!-- code cards/smallest.js -->
 <p>When the data changes, set the whole list again. The element changes only what is new, and people keep their place. Do not change the old list. The element has its own copy.</p>

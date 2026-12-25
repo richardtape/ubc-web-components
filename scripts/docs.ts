@@ -74,7 +74,7 @@ const leadOf = (tagName: string) => /<p class="lead">(.*?\.)(?=\s|<)/.exec(read(
 
 let count = 0
 /** The kinds of the second package, content/. Each has its drawn examples in content/examples/<kind>/, and what a developer writes in source/ there. */
-const ofContent = ['formula', 'diagram']
+const ofContent = ['formula', 'molecule', 'diagram']
 /** The file that the path of an example is. For the second package, the code of a page is its source, and not the drawing. */
 function fileOf(path: string): string {
   const [kind = '', name = ''] = path.split('/')
@@ -185,6 +185,8 @@ const page = (file: string, title: string, content: string, elements: ElementDoc
 <ul>
 ${link('index.html', 'Start')}
 ${link('app.html', 'A whole app')}
+${link('chat.html', 'Conversations')}
+${link('safe-text.html', 'Safe text')}
 ${link('join.html', 'Join code')}
 ${link('steps.html', 'Steps')}
 ${link('look.html', 'The look')}
@@ -192,6 +194,7 @@ ${link('times.html', 'Times to book')}
 ${link('themes.html', 'Your own colours')}
 ${link('accessibility.html', 'Accessibility')}
 ${link('formula.html', 'Maths and chemical equations')}
+${link('molecule.html', 'Molecules')}
 ${link('diagrams.html', 'Diagrams')}
 </ul>
 </div>
@@ -226,7 +229,8 @@ export async function build(): Promise<Map<string, string | Buffer>> {
   // The examples in docs/ are the same pages, but they find theme.css and ubc.js with no server of their own.
   for (const path of examples) {
     if (path.endsWith('/server.js')) continue
-    const text = read(`examples/${path}`)
+    // An example of a chat needs a server. In docs/ a script answers in its place, and nobody copies that into an app.
+    const text = read(`examples/${path}`).replace(/(?<=^ *)(?=<script type="module" src="(?:ask|seminar)\.js">)/m, '<script type="module" src="no-server.js"></script>\n  ')
     const dist = `${'../'.repeat(path.split('/').length + 1)}dist/`
     const note = text.includes('src="/ui/ubc.js"') ? 'These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js.' : 'This address is for this folder only. In your app, write /ui/theme.css.'
     files.set(`docs/examples/${path}`, text.replaceAll('="/ui/', `="${dist}`).replace(/^( *)(?=<link rel="stylesheet" href="\.\.\/)/m, `$1<!-- ${note} -->\n$1`))

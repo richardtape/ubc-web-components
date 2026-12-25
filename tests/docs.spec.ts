@@ -33,6 +33,8 @@ const tidy = (text: string) => text.split('\n').map((line) => line.trim()).filte
 /** The most bytes of a script, compressed. An extra may have 8,000, with its own copy of the base, about 2 KB. One that needs more is here, with the reason. */
 const limits: Record<string, number> = {
   ubc: 50_000, // the core, which every page loads
+  upload: 17_500, // four layouts that Rich chose; only a page with an upload loads it
+  chat: 17_000, // four layouts, the reader of a reply that arrives, and its own copy of the base. Only pages with a conversation load it
   prose: 19_000, // it reads Markdown that nobody trusts, and each wall takes some bytes. ubc-cite is in it. Only pages with the text of an AI load it
 }
 
@@ -60,7 +62,7 @@ test.describe('the files', () => {
       expect(attributes.map(({ name }) => name), `${tagName}: @attr and observedAttributes`).toEqual(observed)
       // tsc made this file, so it is a second opinion on what is public.
       const declared = [...read(`dist/${file}.d.ts`).split('export declare class')[1]!.matchAll(/^ {4}(?:static )?(?:get |set )?(\w+)(?:\(|:)/gm)].map((match) => match[1]!)
-      const forTheBrowser = ['tag', 'styles', 'observedAttributes', 'switches', 'constructor', 'connectedCallback', 'disconnectedCallback', 'attributeChangedCallback']
+      const forTheBrowser = ['tag', 'styles', 'observedAttributes', 'switches', 'constructor', 'connectedCallback', 'disconnectedCallback', 'attributeChangedCallback', 'formAssociated', 'formDisabledCallback']
       expect(members.map(({ name }) => name).sort(), `${tagName}: members`).toEqual([...new Set(declared)].filter((name) => !forTheBrowser.includes(name)).sort())
       // Each attribute and its property point to each other.
       expect(members.filter((member) => member.attribute).map(({ name, attribute }) => [attribute, name]), `${tagName}: settings`).toEqual(attributes.map(({ name, fieldName }) => [name, fieldName]))
@@ -73,6 +75,7 @@ test.describe('the files', () => {
   test('the reference has each element in the module of the script that defines it, and spells out the types that it names', () => {
     const { modules } = JSON.parse(read('custom-elements.json')) as Manifest
     const tags = Object.fromEntries(modules.map(({ path, declarations }) => [path, declarations.map(({ tagName }) => tagName)]))
+    expect(tags['dist/chat.js']).toEqual(['ubc-chat', 'ubc-turn'])
     expect(tags['dist/prose.js']).toEqual(['ubc-cite', 'ubc-prose', 'ubc-sources'])
     expect(tags['dist/ubc.js']).toHaveLength(8)
     for (const [path, all] of Object.entries(tags)) for (const tag of all) expect(read(path)).toContain(`"${tag}"`)
@@ -186,14 +189,13 @@ test.describe('the files', () => {
     const font = shared.find((path) => path.endsWith('.woff2'))!
     expect(read('docs/content/content.css')).toContain(`url("${font.split('/').at(-1)}")`)
     expect(readFileSync(join(root, font)).equals(readFileSync(join(root, 'content/fonts/stix-two-math.woff2')))).toBe(true)
-    for (const path of shared) expect(inside, path).toContain(path)
-    for (const kind of ['formula', 'diagram']) {
-      const copies = find(`docs/examples/${kind}/*`)
-      expect(copies.length, kind).toBeGreaterThan(4)
-      for (const path of copies) expect(inside, path).toContain(path)
-      expect(copies.filter((path) => path.endsWith('.js'))).toEqual([])
-      for (const path of copies.filter((each) => each.endsWith('.html'))) expect(read(path), path).not.toMatch(/src="[^"]*content\.js"|<ubc-(?:formula|molecule|diagram)\b[^>]*>[^<]/)
-    }
+    const kinds = ['formula', 'molecule', 'diagram']
+    // The pages of a kind are there after `node content/scripts/examples.ts` and then `npm run docs`.
+    for (const kind of kinds) expect(find(`docs/examples/${kind}/*`).length, kind).toBeGreaterThan(4)
+    const copies = kinds.flatMap((kind) => find(`docs/examples/${kind}/*`))
+    for (const path of [...shared, ...copies]) expect(inside, path).toContain(path)
+    expect(copies.filter((path) => path.endsWith('.js'))).toEqual([])
+    for (const path of copies.filter((each) => each.endsWith('.html'))) expect(read(path), path).not.toMatch(/src="[^"]*content\.js"|<ubc-(?:formula|molecule|diagram)\b[^>]*>[^<]/)
   })
 
   test('the start page links to every other page of docs/ in its own text, so nothing new is only in the menu', () => {
@@ -259,7 +261,7 @@ test.describe('the files', () => {
 
   test('each section of GUIDE.md names all that its element has, and nothing that does not exist', () => {
     /** What an app does not need, and why. */
-    const leftOut: Record<string, string> = { 'ubc-refit': 'The elements send it to ubc-stage. An app does not listen for it.' }
+    const leftOut: Record<string, string> = { 'ubc-refit': 'The elements send it to ubc-stage. An app does not listen for it.', take: 'ubc-chat calls it. Its page says it, for an app with a chat of its own.' }
     /** The data of another element, or ordinary HTML, in a section that shows it. */
     const ofAnother: Record<string, string[]> = { 'ubc-stage': ['EXTRAS', 'md'], 'ubc-choice': ['details'] }
     /** Our own attributes for ordinary HTML, such as a part of the content that is a band. theme.css has them. */
@@ -347,7 +349,18 @@ test('the parts and the slots of each element are the ones in the reference', as
     const found = await page.evaluate(async (tag) => {
       const element = document.createElement(tag) as HTMLElement & { rows?: unknown }
       if (tag === 'ubc-chart') element.rows = [{ label: 'One', count: 1 }] // it makes the parts of a row only for a row
+      // It makes the line of a file only for a file, and says how many are stored only in the layout "line".
+      if (tag === 'ubc-upload') {
+        Object.assign(element, { layout: 'line' })
+        element.append(document.createElement('ul'))
+        element.firstElementChild!.append(Object.assign(document.createElement('li'), { textContent: 'One.pdf' }))
+        element.querySelector('li')!.dataset.file = '1'
+      }
       if (tag === 'ubc-cards') Object.assign(element, { items: [{ id: '1', text: 'One' }] })
+      if (tag === 'ubc-upload') { // "line" has the most parts, and a file has its own
+        element.setAttribute('layout', 'line')
+        element.innerHTML = '<ul><li data-file="1">One.pdf</li></ul>'
+      }
       document.body.append(element)
       // The core now loads the script of an extra.
       const late = new Promise<never>((_, fail) => setTimeout(() => fail(new Error(`Nothing defines <${tag}>. The script that src/extras.ts gives for it calls define().`)), 10_000))

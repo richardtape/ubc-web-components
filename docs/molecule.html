@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Molecules, UBC Web Components</title>
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<ubc-app layout="side" name="UBC Web Components">
+<div slot="nav">
+<h2>Guides</h2>
+<ul>
+<li><a href="index.html">Start</a></li>
+<li><a href="app.html">A whole app</a></li>
+<li><a href="chat.html">Conversations</a></li>
+<li><a href="safe-text.html">Safe text</a></li>
+<li><a href="join.html">Join code</a></li>
+<li><a href="steps.html">Steps</a></li>
+<li><a href="look.html">The look</a></li>
+<li><a href="times.html">Times to book</a></li>
+<li><a href="themes.html">Your own colours</a></li>
+<li><a href="accessibility.html">Accessibility</a></li>
+<li><a href="formula.html">Maths and chemical equations</a></li>
+<li><a href="molecule.html">Molecules</a></li>
+<li><a href="diagrams.html">Diagrams</a></li>
+</ul>
+</div>
+<div slot="nav">
+<h2>Elements</h2>
+<ul>
+<li><a href="ubc-app.html">ubc-app</a></li>
+<li><a href="ubc-stage.html">ubc-stage</a></li>
+<li><a href="ubc-chart.html">ubc-chart</a></li>
+<li><a href="ubc-cards.html">ubc-cards</a></li>
+<li><a href="ubc-table.html">ubc-table</a></li>
+<li><a href="ubc-message.html">ubc-message</a></li>
+<li><a href="ubc-choice.html">ubc-choice</a></li>
+<li><a href="ubc-writing.html">ubc-writing</a></li>
+<li><a href="ubc-chat.html">ubc-chat</a></li>
+<li><a href="ubc-cite.html">ubc-cite</a></li>
+<li><a href="ubc-prose.html">ubc-prose</a></li>
+<li><a href="ubc-sources.html">ubc-sources</a></li>
+<li><a href="ubc-turn.html">ubc-turn</a></li>
+<li><a href="ubc-upload.html">ubc-upload</a></li>
+</ul>
+</div>
+<article>
+<h1>Molecules</h1>
+<p class="lead">The element <code>ubc-molecule</code> draws a molecule from SMILES. SMILES is a line of text that says which atoms join. The page shows the drawing, its name and formula, and a list of the same facts in words.</p>
+<p>Molecules need a second package, <code>ubc-web-components-content</code>. It is not on npm yet. <a href="#serve">Install and serve</a> says what to do.</p>
+<p><strong>No chemist has checked these drawings yet.</strong> <a href="#limits">What is not tested</a> has the rest.</p>
+
+<h2 id="not">When not to use it</h2>
+<ul>
+<li>Do not use it for a reaction. Write that with <code>\ce{…}</code> in <a href="formula.html#chemistry">ubc-formula</a>.</li>
+<li>Do not use it for a formula in a sentence, such as H<sub>2</sub>O. Write that in HTML with <code>&lt;sub&gt;</code>.</li>
+<li>Do not use it to let a student draw a molecule, or press an atom. It only shows molecules.</li>
+<li>Do not use it for a protein or a shape in three dimensions. A molecule has at most 150 atoms.</li>
+</ul>
+
+<h2 id="serve">Install and serve</h2>
+<p>The package is not on npm yet, so <code>npm</code> cannot install it by its name. Its source is in the folder <code>content/</code> of the repository.</p>
+<ol>
+<li>In a copy of the repository, run <code>npm ci</code>.</li>
+<li>Run <code>node content/scripts/build.ts</code>. It makes the folder <code>content/dist/</code>.</li>
+<li>Serve the core at <code>/ui</code>, and this package at <code>/ui/content</code>. This is for an Express server.</li>
+</ol>
+<pre><code>const app = express()
+app.use('/ui', express.static(assetsDir))
+app.use('/ui/content', express.static(contentDir))</code></pre>
+<ol start="4">
+<li>Put these lines in the <code>head</code> of each page that has a molecule.</li>
+</ol>
+<pre><code>&lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+&lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/content/content.css&quot;&gt;
+&lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;script type=&quot;module&quot; src=&quot;/ui/content/content.js&quot;&gt;&lt;/script&gt;</code></pre>
+<p>Compress the files that you serve. Express does not do it by itself. The package <code>compression</code> does it, or the server in front of your app. The file that draws molecules is 1.1 MB, and about 360 KB when it is compressed.</p>
+<p>Always load <code>content.css</code>. Without it, a drawing has no styles, and words for a screen reader show on the page.</p>
+
+<h2 id="smallest">The smallest example</h2>
+<p>Write SMILES in the element, and always write <code>name</code>. A screen reader says the name in place of the drawing.</p>
+<pre><code>&lt;ubc-molecule name=&quot;Caffeine&quot;&gt;Cn1cnc2c1c(=O)n(C)c(=O)n2C&lt;/ubc-molecule&gt;</code></pre>
+<section class="example">
+<h3>One molecule</h3>
+<div class="live wide"><iframe src="examples/molecule/smallest.html" title="Example: One molecule" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/molecule/smallest.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>smallest.html</span> <button type="button" class="quiet" data-copy="code-1" aria-label="Copy smallest.html" hidden>Copy</button></figcaption>
+<pre><code id="code-1">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;A molecule, Chemistry 1&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/content/content.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/content/content.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Chemistry 1&quot; person=&quot;Ada Lee&quot;&gt;
+    &lt;h1&gt;The molecule of this week&lt;/h1&gt;
+    &lt;ubc-molecule name=&quot;Caffeine&quot;&gt;Cn1cnc2c1c(=O)n(C)c(=O)n2C&lt;/ubc-molecule&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<p>Never put it in a <code>&lt;p&gt;</code>. The browser ends the paragraph there, and the drawing loses its styles. Use a <code>&lt;div&gt;</code>, a <code>&lt;figure&gt;</code>, an <code>&lt;li&gt;</code> or a <code>&lt;label&gt;</code>.</p>
+<p>Do not write SMILES from memory, and do not let a model write them alone. Copy them from a database, such as PubChem. A wrong SMILES can draw a real molecule that is not yours.</p>
+
+<h2 id="draw">Where the molecule is drawn</h2>
+<p>Draw on the server when the server has the text. The page then shows the molecule without a script.</p>
+<ul>
+<li><code>await molecule(smiles, options)</code> gives the HTML of one molecule. The options have the names of the <a href="#attributes">attributes</a>, and <code>name</code> is required.</li>
+<li><code>await drawIn(html)</code> draws each <code>ubc-molecule</code> and each <code>ubc-formula</code> in a text, and leaves the rest of the text as it is. On the element, it keeps the attributes that it knows, and the console names the others.</li>
+</ul>
+<p>For <code>drawIn</code>, put only the SMILES between the tags. It can stand on a line of its own. A space inside the SMILES is a mistake.</p>
+<pre><code>&lt;ubc-molecule name=&quot;Acetylcholine&quot; look=&quot;beside&quot; describe=&quot;It carries a signal from a nerve to a muscle.&quot;&gt;CC(=O)OCC[N+](C)(C)C&lt;/ubc-molecule&gt;</code></pre>
+<p>Give <code>drawIn</code> whole HTML that starts outside a tag. It draws nothing in a comment, in a script or in the value of an attribute.</p>
+<p>Always write <code>await</code>. Put the HTML in the page as it is. Do not escape it.</p>
+<pre><code>// Always write `await`. Put the HTML in the page as it is, and do not escape it.
+const aspirin = await molecule('CC(=O)Oc1ccccc1C(=O)O', { name: 'Aspirin', look: 'board', mark: '2-4' })
+// drawIn() draws each element in a text, such as the HTML that your Markdown reader makes.
+const reading = await drawIn('&lt;h2&gt;In coffee&lt;/h2&gt;&lt;ubc-molecule name=&quot;Caffeine&quot;&gt;Cn1cnc2c1c(=O)n(C)c(=O)n2C&lt;/ubc-molecule&gt;')</code></pre>
+<p>Draw in the browser only for text that arrives later, such as the answer of a tutor. The browser then loads the large file, one time. A page with only drawings of the server never loads it.</p>
+<figure class="code">
+<figcaption><span>arrives.js</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy arrives.js" hidden>Copy</button></figcaption>
+<pre><code id="code-2">// Text that arrives later, such as the answer of a tutor. The browser draws it.
+await customElements.whenDefined('ubc-molecule')
+const answer = document.querySelector('#answer')
+
+answer.addEventListener('ubc-drawn', (event) =&gt; {
+  if (!event.detail.ok) console.warn(event.detail.message)
+})
+
+const molecule = document.createElement('ubc-molecule')
+molecule.setAttribute('name', 'Acetic acid')
+molecule.source = 'CC(=O)O'
+answer.append(molecule)</code></pre>
+</figure>
+
+
+<h2 id="looks">The three looks</h2>
+<p>A look changes the lines, the size, and where the words stand. The molecule stays the same. The default is <code>figure</code>.</p>
+<ubc-table><table aria-labelledby="looks">
+<thead><tr><th scope="col">Look</th><th scope="col">What it is</th><th scope="col">In a <code>ubc-choice</code></th><th scope="col">Use it for</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>figure</code></th><td>Thin lines, with the name below. All molecules have one scale, so a large one looks larger.</td><td>Two in a row</td><td>Readings, long quizzes, pages with many molecules</td></tr>
+<tr><th scope="row"><code>board</code></th><td>Bold lines in the middle of a quiet ground, with the name above.</td><td>Four in a row, and two on a phone</td><td>A projector, one key molecule, comparing four</td></tr>
+<tr><th scope="row"><code>beside</code></th><td>The words stand beside the drawing, and below it when there is no room. The list of a molecule with fewer than 12 atoms is open.</td><td>One in a row</td><td>Teaching how to read a structure</td></tr>
+</tbody>
+</table></ubc-table>
+<p>Choose a look for one molecule with the attribute <code>look</code>. Choose a look for a page, or a part of it, with <code>data-molecules</code> on any element around the molecules. The nearest one wins.</p>
+<pre><code>&lt;section data-molecules=&quot;board&quot;&gt;</code></pre>
+<p>With <code>data-molecules="beside"</code>, only the script opens a short list, because the server does not know the look around a molecule. To have it open from the start, write <code>look="beside"</code> or <code>open</code> on the molecule itself.</p>
+<section class="example">
+<h3>One molecule in the three looks</h3>
+<div class="live wide"><iframe src="examples/molecule/looks.html" title="Example: One molecule in the three looks" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/molecule/looks.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>looks.html</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy looks.html" hidden>Copy</button></figcaption>
+<pre><code id="code-3">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Three looks of one molecule, Chemistry 1&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/content/content.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/content/content.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Chemistry 1&quot; person=&quot;Ada Lee&quot;&gt;
+    &lt;h1&gt;Three looks of one molecule&lt;/h1&gt;
+    &lt;section data-molecules=&quot;figure&quot;&gt;
+      &lt;h2&gt;Figure&lt;/h2&gt;
+      &lt;ubc-molecule name=&quot;Acetylcholine&quot; describe=&quot;It carries a signal from a nerve to a muscle.&quot;&gt;CC(=O)OCC[N+](C)(C)C&lt;/ubc-molecule&gt;
+    &lt;/section&gt;
+    &lt;section data-molecules=&quot;board&quot;&gt;
+      &lt;h2&gt;Board&lt;/h2&gt;
+      &lt;ubc-molecule name=&quot;Acetylcholine&quot; describe=&quot;It carries a signal from a nerve to a muscle.&quot;&gt;CC(=O)OCC[N+](C)(C)C&lt;/ubc-molecule&gt;
+    &lt;/section&gt;
+    &lt;section data-molecules=&quot;beside&quot;&gt;
+      &lt;h2&gt;Beside&lt;/h2&gt;
+      &lt;ubc-molecule name=&quot;Acetylcholine&quot; look=&quot;beside&quot; describe=&quot;It carries a signal from a nerve to a muscle.&quot;&gt;CC(=O)OCC[N+](C)(C)C&lt;/ubc-molecule&gt;
+    &lt;/section&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>A reading</h3>
+<div class="live wide"><iframe src="examples/molecule/reading.html" title="Example: A reading" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/molecule/reading.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>reading.html</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy reading.html" hidden>Copy</button></figcaption>
+<pre><code id="code-4">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Small molecules in the body, Chemistry 1&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/content/content.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/content/content.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Chemistry 1&quot; person=&quot;Ada Lee&quot;&gt;
+    &lt;h1&gt;Small molecules in the body&lt;/h1&gt;
+    &lt;p&gt;Adenosine is a molecule that builds up while you are awake, and it makes you sleepy. The two joined rings of caffeine look like those of adenosine. So caffeine fits the same places on a nerve cell, and adenosine cannot get in.&lt;/p&gt;
+    &lt;ubc-molecule name=&quot;Caffeine&quot; describe=&quot;It fits the receptors for adenosine, and blocks them.&quot;&gt;Cn1cnc2c1c(=O)n(C)c(=O)n2C&lt;/ubc-molecule&gt;
+    &lt;h2&gt;Shape matters&lt;/h2&gt;
+    &lt;p&gt;Ibuprofen has two forms. Each is the mirror image of the other, and they have the same formula. Mostly the (S) form eases pain.&lt;/p&gt;
+    &lt;ubc-molecule name=&quot;(S)-Ibuprofen&quot; stereo mark=&quot;11&quot; describe=&quot;The marked carbon has four different parts around it. In the mirror form, it is (R).&quot;&gt;CC(C)Cc1ccc(cc1)[C@H](C)C(=O)O&lt;/ubc-molecule&gt;
+    &lt;h2&gt;A larger molecule&lt;/h2&gt;
+    &lt;p&gt;Cholesterol has four joined rings and a tail of carbons. All of that mixes badly with water. Only its one OH group mixes well with it, so in the wall of a cell that end points to the water.&lt;/p&gt;
+    &lt;ubc-molecule name=&quot;Cholesterol&quot; mark=&quot;24 26&quot; describe=&quot;The OH group, and the carbon that it joins, are marked.&quot;&gt;C[C@H](CCCC(C)C)[C@H]1CC[C@@H]2[C@@]1(CC[C@H]3[C@H]2CC=C4[C@@]3(CC[C@@H](C4)O)C)C&lt;/ubc-molecule&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<p>On a projector, write <code>brief</code>. The drawing then takes the free room of the <a href="ubc-stage.html">stage</a>.</p>
+<section class="example">
+<h3>A projector page</h3>
+<div class="live stage"><iframe src="examples/molecule/projector.html" title="Example: A projector page" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/molecule/projector.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>projector.html</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy projector.html" hidden>Copy</button></figcaption>
+<pre><code id="code-5">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;What is the marked group called?, projector&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/content/content.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/content/content.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-stage&gt;
+    &lt;h1 slot=&quot;title&quot;&gt;What is the marked group of acetaminophen called?&lt;/h1&gt;
+
+    &lt;ubc-molecule name=&quot;Acetaminophen&quot; look=&quot;board&quot; brief caption=&quot;name&quot; mark=&quot;2-4&quot; describe=&quot;A benzene ring has an OH. On the opposite side, an NH joins the ring to a carbon. That carbon has a double bond to an oxygen, and joins a CH3. The NH, that carbon and its oxygen are marked.&quot;&gt;CC(=O)Nc1ccc(O)cc1&lt;/ubc-molecule&gt;
+    &lt;p&gt;Talk to the person next to you. Where else did you see this group?&lt;/p&gt;
+
+    &lt;p slot=&quot;aside&quot;&gt;Join at &lt;strong&gt;poll.example.ca&lt;/strong&gt;&lt;/p&gt;
+    &lt;p slot=&quot;aside&quot;&gt;Code &lt;code&gt;KMPT&lt;/code&gt;&lt;/p&gt;
+  &lt;/ubc-stage&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2 id="choices">Molecules in a question</h2>
+<p>Put a molecule in each <code>&lt;label&gt;</code> of a <a href="ubc-choice.html">ubc-choice</a>. You add no class and no styles.</p>
+<ul>
+<li>Write <code>brief</code>. Without it, the label holds a list to open, and a press on that list is not an answer.</li>
+<li>Write a letter in <code>&lt;b&gt;</code> before the molecule. Then people can talk about “B”.</li>
+<li>Write <code>data-molecules</code> on the <code>ubc-choice</code> to change the look of all choices.</li>
+</ul>
+<pre><code>&lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;ketone&quot; value=&quot;b&quot;&gt; &lt;b&gt;B&lt;/b&gt; &lt;ubc-molecule name=&quot;Molecule B&quot; brief describe=&quot;Three carbons in a chain. The middle carbon has a double bond to an oxygen.&quot;&gt;CC(C)=O&lt;/ubc-molecule&gt;&lt;/label&gt;</code></pre>
+<section class="example">
+<h3>Molecules in the choices of a quiz</h3>
+<div class="live phone"><iframe src="examples/molecule/choices.html" title="Example: Molecules in the choices of a quiz" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/molecule/choices.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>choices.html</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy choices.html" hidden>Copy</button></figcaption>
+<pre><code id="code-6">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Which molecule is it?, Weekly quiz&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/content/content.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/content/content.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Weekly quiz&quot; person=&quot;Ada Lee&quot;&gt;
+    &lt;h1&gt;Which molecule is it?&lt;/h1&gt;
+    &lt;p&gt;Answer both questions.&lt;/p&gt;
+    &lt;form method=&quot;post&quot; action=&quot;sent.html&quot;&gt;
+      &lt;!-- Each name is only a letter, and each describe says what the drawing shows. No name says what the molecule is. --&gt;
+      &lt;ubc-choice name=&quot;ketone&quot; required&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;&lt;h2&gt;Which of these is a ketone?&lt;/h2&gt;&lt;/legend&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;ketone&quot; value=&quot;a&quot;&gt; &lt;b&gt;A&lt;/b&gt; &lt;ubc-molecule name=&quot;Molecule A&quot; brief describe=&quot;Three carbons in a chain. An end carbon has a double bond to an oxygen.&quot;&gt;CCC=O&lt;/ubc-molecule&gt;&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;ketone&quot; value=&quot;b&quot;&gt; &lt;b&gt;B&lt;/b&gt; &lt;ubc-molecule name=&quot;Molecule B&quot; brief describe=&quot;Three carbons in a chain. The middle carbon has a double bond to an oxygen.&quot;&gt;CC(C)=O&lt;/ubc-molecule&gt;&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;ketone&quot; value=&quot;c&quot;&gt; &lt;b&gt;C&lt;/b&gt; &lt;ubc-molecule name=&quot;Molecule C&quot; brief describe=&quot;Three carbons in a chain. The middle carbon has a single bond to an OH.&quot;&gt;CC(C)O&lt;/ubc-molecule&gt;&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;ketone&quot; value=&quot;d&quot;&gt; &lt;b&gt;D&lt;/b&gt; &lt;ubc-molecule name=&quot;Molecule D&quot; brief describe=&quot;A carbon joins a CH3. It has a double bond to one oxygen, and a single bond to a second oxygen. The second oxygen joins another CH3.&quot;&gt;COC(C)=O&lt;/ubc-molecule&gt;&lt;/label&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-choice&gt;
+      &lt;ubc-choice name=&quot;base&quot; required data-molecules=&quot;board&quot;&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;&lt;h2&gt;Which of these is the strongest base in water?&lt;/h2&gt;&lt;/legend&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;base&quot; value=&quot;a&quot;&gt; &lt;b&gt;A&lt;/b&gt; &lt;ubc-molecule name=&quot;Molecule A&quot; brief describe=&quot;Two carbons in a chain. The second has a double bond to an oxygen, and a single bond to an OH.&quot;&gt;CC(=O)O&lt;/ubc-molecule&gt;&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;base&quot; value=&quot;b&quot;&gt; &lt;b&gt;B&lt;/b&gt; &lt;ubc-molecule name=&quot;Molecule B&quot; brief describe=&quot;Two carbons in a chain. The second has a single bond to an OH.&quot;&gt;CCO&lt;/ubc-molecule&gt;&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;base&quot; value=&quot;c&quot;&gt; &lt;b&gt;C&lt;/b&gt; &lt;ubc-molecule name=&quot;Molecule C&quot; brief describe=&quot;Two carbons in a chain. The second has a single bond to an NH2.&quot;&gt;CCN&lt;/ubc-molecule&gt;&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;base&quot; value=&quot;d&quot;&gt; &lt;b&gt;D&lt;/b&gt; &lt;ubc-molecule name=&quot;Molecule D&quot; brief describe=&quot;An oxygen with a chain of two carbons on each side.&quot;&gt;CCOCC&lt;/ubc-molecule&gt;&lt;/label&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-choice&gt;
+      &lt;button&gt;Send answers&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>After the answer is marked</h3>
+<div class="live phone"><iframe src="examples/molecule/marked.html" title="Example: After the answer is marked" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/molecule/marked.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>marked.html</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy marked.html" hidden>Copy</button></figcaption>
+<pre><code id="code-7">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Your result, Weekly quiz&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/content/content.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/content/content.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Weekly quiz&quot; person=&quot;Ada Lee&quot;&gt;
+    &lt;h1&gt;Your result&lt;/h1&gt;
+    &lt;ubc-choice name=&quot;ketone&quot;&gt;
+      &lt;fieldset disabled&gt;
+        &lt;legend&gt;&lt;h2&gt;Which of these is a ketone?&lt;/h2&gt;&lt;/legend&gt;
+        &lt;p data-mark=&quot;wrong&quot;&gt;Not right.&lt;/p&gt;
+        &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;ketone&quot; value=&quot;a&quot; checked&gt; &lt;b&gt;A&lt;/b&gt; &lt;ubc-molecule name=&quot;Molecule A&quot; brief describe=&quot;Three carbons in a chain. An end carbon has a double bond to an oxygen.&quot;&gt;CCC=O&lt;/ubc-molecule&gt; &lt;small data-mark=&quot;wrong&quot;&gt;You chose this. It is not right.&lt;/small&gt;&lt;/label&gt;
+        &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;ketone&quot; value=&quot;b&quot;&gt; &lt;b&gt;B&lt;/b&gt; &lt;ubc-molecule name=&quot;Molecule B&quot; brief describe=&quot;Three carbons in a chain. The middle carbon has a double bond to an oxygen.&quot;&gt;CC(C)=O&lt;/ubc-molecule&gt; &lt;small data-mark=&quot;right&quot;&gt;Right, and you did not choose it.&lt;/small&gt;&lt;/label&gt;
+        &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;ketone&quot; value=&quot;c&quot;&gt; &lt;b&gt;C&lt;/b&gt; &lt;ubc-molecule name=&quot;Molecule C&quot; brief describe=&quot;Three carbons in a chain. The middle carbon has a single bond to an OH.&quot;&gt;CC(C)O&lt;/ubc-molecule&gt;&lt;/label&gt;
+        &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;ketone&quot; value=&quot;d&quot;&gt; &lt;b&gt;D&lt;/b&gt; &lt;ubc-molecule name=&quot;Molecule D&quot; brief describe=&quot;A carbon joins a CH3. It has a double bond to one oxygen, and a single bond to a second oxygen. The second oxygen joins another CH3.&quot;&gt;COC(C)=O&lt;/ubc-molecule&gt;&lt;/label&gt;
+      &lt;/fieldset&gt;
+    &lt;/ubc-choice&gt;
+    &lt;h2&gt;Why it is B&lt;/h2&gt;
+    &lt;p&gt;A ketone has a carbon with a double bond to an oxygen, and that carbon joins two other carbons. That carbon and its oxygen are marked here.&lt;/p&gt;
+    &lt;ubc-molecule name=&quot;Acetone&quot; look=&quot;beside&quot; mark=&quot;2 4&quot; describe=&quot;In molecule A, that carbon joins only one other carbon, and a hydrogen. That is an aldehyde.&quot;&gt;CC(C)=O&lt;/ubc-molecule&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2 id="secret">Keep an answer secret</h2>
+<p>The element shows many facts by itself, and each one can be the answer of your question. Before you send the page, look at each of these:</p>
+<ubc-table><table aria-labelledby="secret">
+<thead><tr><th scope="col">What tells it</th><th scope="col">When it gives the answer</th><th scope="col">What to do</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>name</code></th><td>“Which of these is acetone?”</td><td>Write <code>name="Molecule B"</code>. A screen reader says the name, also when nobody sees it.</td></tr>
+<tr><th scope="row">The formula</th><td>“What is the formula?”</td><td>Write <code>caption="name"</code>, or <code>brief</code>.</td></tr>
+<tr><th scope="row">The list in words</th><td>“How many hydrogens does it have?”</td><td>Write <code>brief</code> and <code>describe</code>. Without <code>describe</code>, a screen reader still gets the list.</td></tr>
+<tr><th scope="row"><code>stereo</code></th><td>“Is this (R) or (S)?”</td><td>Leave it out. The drawing still has its wedges.</td></tr>
+<tr><th scope="row"><code>mark</code></th><td>“Which group makes it an acid?”</td><td>Leave it out, and show it after the answer.</td></tr>
+<tr><th scope="row"><code>describe</code></th><td>“What is the marked group called?”</td><td>Say what the drawing shows: “a double bond to an oxygen”, not “a ketone”.</td></tr>
+<tr><th scope="row">The SMILES</th><td>A student can search for it</td><td>In a quiz, make the drawing with <code>molecule()</code> on the server. Then no form can go wrong, and the SMILES is not in the page. Only a SMILES with a mistake shows, so look at each drawing first.</td></tr>
+</tbody>
+</table></ubc-table>
+<p>Give the same facts to each person. When <code>describe</code> takes the place of the list, it must say all that the drawing shows and the question needs.</p>
+<pre><code>&lt;ubc-molecule name=&quot;The molecule of question 2&quot; brief describe=&quot;A benzene ring. At position 1 it has a carbon with a double bond to an oxygen. At position 3 it has an oxygen, and then one more carbon. At position 4 it has an OH. No other hydrogen is drawn.&quot;&gt;COc1cc(C=O)ccc1O&lt;/ubc-molecule&gt;</code></pre>
+<section class="example">
+<h3>A marked group, and a formula that stays secret</h3>
+<div class="live phone"><iframe src="examples/molecule/question.html" title="Example: A marked group, and a formula that stays secret" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/molecule/question.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>question.html</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy question.html" hidden>Copy</button></figcaption>
+<pre><code id="code-8">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Functional groups, Weekly quiz&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/content/content.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/content/content.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Weekly quiz&quot; person=&quot;Ada Lee&quot;&gt;
+    &lt;h1&gt;Functional groups&lt;/h1&gt;
+    &lt;p&gt;Answer both questions.&lt;/p&gt;
+    &lt;form method=&quot;post&quot; action=&quot;sent.html&quot;&gt;
+      &lt;ubc-choice name=&quot;group&quot; required&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;&lt;h2&gt;Water slowly breaks aspirin apart at the marked group. What is this group called?&lt;/h2&gt;&lt;/legend&gt;
+          &lt;ubc-molecule name=&quot;Aspirin&quot; mark=&quot;2-4&quot;&gt;CC(=O)Oc1ccccc1C(=O)O&lt;/ubc-molecule&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;group&quot; value=&quot;ether&quot;&gt; Ether&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;group&quot; value=&quot;ester&quot;&gt; Ester&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;group&quot; value=&quot;ketone&quot;&gt; Ketone&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;group&quot; value=&quot;acid&quot;&gt; Carboxylic acid&lt;/label&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-choice&gt;
+      &lt;ubc-choice name=&quot;formula&quot; required&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;&lt;h2&gt;What is the molecular formula of this molecule?&lt;/h2&gt;&lt;/legend&gt;
+          &lt;!-- brief takes away the formula and the list, because both would give the answer. describe says what the drawing shows. --&gt;
+          &lt;ubc-molecule name=&quot;The molecule of question 2&quot; brief describe=&quot;A benzene ring. At position 1 it has a carbon with a double bond to an oxygen. At position 3 it has an oxygen, and then one more carbon. At position 4 it has an OH. No other hydrogen is drawn.&quot;&gt;COc1cc(C=O)ccc1O&lt;/ubc-molecule&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;formula&quot; value=&quot;a&quot;&gt; C&lt;sub&gt;8&lt;/sub&gt;H&lt;sub&gt;6&lt;/sub&gt;O&lt;sub&gt;3&lt;/sub&gt;&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;formula&quot; value=&quot;b&quot;&gt; C&lt;sub&gt;7&lt;/sub&gt;H&lt;sub&gt;8&lt;/sub&gt;O&lt;sub&gt;3&lt;/sub&gt;&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;formula&quot; value=&quot;c&quot;&gt; C&lt;sub&gt;8&lt;/sub&gt;H&lt;sub&gt;8&lt;/sub&gt;O&lt;sub&gt;3&lt;/sub&gt;&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;formula&quot; value=&quot;d&quot;&gt; C&lt;sub&gt;8&lt;/sub&gt;H&lt;sub&gt;10&lt;/sub&gt;O&lt;sub&gt;3&lt;/sub&gt;&lt;/label&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-choice&gt;
+      &lt;button&gt;Send answers&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<p>Keep the right answer itself on the server. <a href="ubc-choice.html#secret">ubc-choice</a> says why.</p>
+
+<h2 id="settings">The settings</h2>
+<section class="example">
+<h3>Each setting</h3>
+<div class="live wide"><iframe src="examples/molecule/settings.html" title="Example: Each setting" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/molecule/settings.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>settings.html</span> <button type="button" class="quiet" data-copy="code-9" aria-label="Copy settings.html" hidden>Copy</button></figcaption>
+<pre><code id="code-9">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;The settings of a molecule, Chemistry 1&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/content/content.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/content/content.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Chemistry 1&quot; person=&quot;Ada Lee&quot;&gt;
+    &lt;h1&gt;The settings of a molecule&lt;/h1&gt;
+    &lt;h2&gt;Every hydrogen&lt;/h2&gt;
+    &lt;ubc-molecule name=&quot;Ethanol&quot; hydrogens&gt;CCO&lt;/ubc-molecule&gt;
+    &lt;h2&gt;A marked part&lt;/h2&gt;
+    &lt;ubc-molecule name=&quot;Lactic acid&quot; mark=&quot;4-6&quot;&gt;CC(O)C(=O)O&lt;/ubc-molecule&gt;
+    &lt;h2&gt;The letters (R), (S), (E) and (Z)&lt;/h2&gt;
+    &lt;ubc-molecule name=&quot;(S)-Lactic acid&quot; stereo&gt;C[C@H](O)C(=O)O&lt;/ubc-molecule&gt;
+    &lt;ubc-molecule name=&quot;(E)-But-2-ene&quot; stereo&gt;C/C=C/C&lt;/ubc-molecule&gt;
+    &lt;h2&gt;Colours for elements&lt;/h2&gt;
+    &lt;ubc-molecule name=&quot;Glycine&quot; colors&gt;NCC(=O)O&lt;/ubc-molecule&gt;
+    &lt;h2&gt;Only the name beside it&lt;/h2&gt;
+    &lt;ubc-molecule name=&quot;Toluene&quot; caption=&quot;name&quot;&gt;Cc1ccccc1&lt;/ubc-molecule&gt;
+    &lt;h2&gt;The list starts open&lt;/h2&gt;
+    &lt;ubc-molecule name=&quot;Sodium acetate&quot; open&gt;CC(=O)[O-].[Na+]&lt;/ubc-molecule&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<h3 id="mark">Mark a part</h3>
+<p>Write <code>mark</code> with the numbers of the atoms. <code>mark="2-4 7"</code> puts a band around atoms 2, 3, 4 and 7. The list says “marked” beside each of them.</p>
+<ul>
+<li>The numbers are those of the list <em>Read as text</em>. Look there when you are not sure.</li>
+<li>They follow the SMILES from left to right. Hydrogens in a bracket, as in <code>[C@H]</code>, do not count. A plain <code>[H]</code> that joins one other atom does not count either.</li>
+<li>In <code>CC(=O)Oc1ccccc1C(=O)O</code>, atoms 2, 3 and 4 are <code>C(=O)O</code>, the first group with two oxygens.</li>
+<li>When you write the same molecule with another SMILES, the numbers change.</li>
+</ul>
+<pre><code>&lt;ubc-molecule name=&quot;Aspirin&quot; mark=&quot;2-4&quot;&gt;CC(=O)Oc1ccccc1C(=O)O&lt;/ubc-molecule&gt;</code></pre>
+<h3 id="stereo">(R), (S), (E) and (Z)</h3>
+<p>The drawing always has its wedges and its dashed bonds, and the list names them. Write <code>stereo</code> to add the letters too, on the drawing and in the list. They are off, because they can be the answer of a question.</p>
+<p>A SMILES can leave out the sides of a double bond, as <code>CC=CC</code> does. The drawing then shows that bond as two crossed lines, and the list says that the sides are not known.</p>
+<p>Write <code>/</code> and <code>\</code> to give the sides. <code>C/C=C/C</code> has its ends on opposite sides, and <code>C/C=C\C</code> has them on the same side.</p>
+<h3 id="colors">Colours</h3>
+<p>With <code>colors</code>, oxygen, nitrogen and other elements have a colour. The letters stay, so nobody needs the colour.</p>
+<h3 id="hydrogens">Every hydrogen</h3>
+<p>With <code>hydrogens</code>, the drawing has a letter and a line for each hydrogen, when there is room. In a crowded molecule there is none: tert-butanol, <code>CC(C)(C)O</code>, keeps its short form. So do neopentane and adamantane. The console then says that <code>hydrogens</code> does nothing.</p>
+<p>A SMILES such as <code>CC=N</code> does not say on which side the hydrogen of the nitrogen is. With <code>hydrogens</code>, that double bond has two crossed lines.</p>
+<h3 id="caption">What people see beside it</h3>
+<p>Write any of <code>name</code>, <code>formula</code> and <code>describe</code> in <code>caption</code>, with a space between them, or <code>none</code>. Without it, all three show. With <code>brief</code>, none of them shows.</p>
+<pre><code>&lt;ubc-molecule name=&quot;Acetaminophen&quot; look=&quot;board&quot; brief caption=&quot;name&quot; mark=&quot;2-4&quot; describe=&quot;A benzene ring has an OH. On the opposite side, an NH joins the ring to a carbon. That carbon has a double bond to an oxygen, and joins a CH3. The NH, that carbon and its oxygen are marked.&quot;&gt;CC(=O)Nc1ccc(O)cc1&lt;/ubc-molecule&gt;</code></pre>
+<p>A <code>caption</code> only changes what people see. A screen reader still gets the <code>name</code> and <code>describe</code>.</p>
+
+<h2 id="describe">For people who cannot see it</h2>
+<ul>
+<li>The list names each atom, its hydrogens, its charge and the atoms that it joins. A program makes it from the SMILES, and the page says so.</li>
+<li>Write <code>describe</code> to say what matters in the drawing. Everybody sees it, unless you write <code>brief</code> or <code>caption</code>.</li>
+<li>With <code>brief</code>, a screen reader gets <code>describe</code>. Without <code>describe</code>, it gets the whole list, which is long in a choice.</li>
+</ul>
+
+<h2 id="wrong">Wrong SMILES</h2>
+<p>The reader sees one sentence with a reason, and then what was written. The rest of the page stays as it is. The event <code>ubc-drawn</code> then has <code>ok: false</code>, and the reason in <code>message</code>.</p>
+<p>An atom with too many bonds is not a mistake of the form. So the drawing shows, and a sentence under it says which atom is not usual. With <code>brief</code>, only the console says it, because it could give an answer away.</p>
+<section class="example">
+<h3>Two mistakes, and a carbon with five bonds</h3>
+<div class="live wide"><iframe src="examples/molecule/wrong.html" title="Example: Two mistakes, and a carbon with five bonds" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/molecule/wrong.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>wrong.html</span> <button type="button" class="quiet" data-copy="code-10" aria-label="Copy wrong.html" hidden>Copy</button></figcaption>
+<pre><code id="code-10">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Wrong SMILES, Chemistry 1&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/content/content.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/content/content.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Chemistry 1&quot; person=&quot;Ada Lee&quot;&gt;
+    &lt;h1&gt;Two mistakes, and one odd molecule&lt;/h1&gt;
+    &lt;h2&gt;A name in place of SMILES&lt;/h2&gt;
+    &lt;ubc-molecule name=&quot;Aspirin&quot;&gt;aspirin&lt;/ubc-molecule&gt;
+    &lt;h2&gt;A ring that is not closed&lt;/h2&gt;
+    &lt;ubc-molecule name=&quot;Aspirin&quot;&gt;CC(=O)Oc1ccccC(=O)O&lt;/ubc-molecule&gt;
+    &lt;h2&gt;A carbon with five bonds&lt;/h2&gt;
+    &lt;ubc-molecule name=&quot;A carbon with one bond too many&quot;&gt;CC(C)(C)(C)C&lt;/ubc-molecule&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2 id="reference">Reference</h2>
+<h3 id="attributes">Attributes</h3>
+<p>For an attribute that is on or off, write the name alone.</p>
+<ubc-table><table aria-labelledby="attributes">
+<thead><tr><th scope="col">Name</th><th scope="col">Value</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>name</code></th><td>text</td><td>What a person calls it. Every molecule needs one.</td></tr>
+<tr><th scope="row"><code>describe</code></th><td>text</td><td>What the drawing means, in words.</td></tr>
+<tr><th scope="row"><code>brief</code></th><td>on or off</td><td>There is no list to open, and no caption. It is for a label, a button or a projector.</td></tr>
+<tr><th scope="row"><code>look</code></th><td><code>figure</code>, <code>board</code> or <code>beside</code></td><td>With no look, it has the one of <code>data-molecules</code> around it, or <code>figure</code>.</td></tr>
+<tr><th scope="row"><code>mark</code></th><td>numbers, such as <code>2-4 7</code></td><td>Puts a band around these atoms.</td></tr>
+<tr><th scope="row"><code>hydrogens</code></th><td>on or off</td><td>Draws every hydrogen, when there is room for them.</td></tr>
+<tr><th scope="row"><code>stereo</code></th><td>on or off</td><td>Writes (R), (S), (E) and (Z).</td></tr>
+<tr><th scope="row"><code>colors</code></th><td>on or off</td><td>Gives elements such as oxygen a colour.</td></tr>
+<tr><th scope="row"><code>caption</code></th><td>any of <code>name formula describe</code>, or <code>none</code></td><td>What people see beside the drawing. The default is all three, and <code>none</code> with <code>brief</code>.</td></tr>
+<tr><th scope="row"><code>open</code></th><td>on, or <code>open="false"</code></td><td>The list in words starts open. <code>open="false"</code> keeps it closed in <code>beside</code>.</td></tr>
+</tbody>
+</table></ubc-table>
+<h3 id="properties">Property</h3>
+<p><code>source</code> is the SMILES as text. Set it in a script, and the element draws again. It is empty when the server made the drawing.</p>
+<h3 id="events">Events</h3>
+<p>Each event bubbles. Its data is in <code>event.detail</code>.</p>
+<ubc-table><table aria-labelledby="events">
+<thead><tr><th scope="col">Name</th><th scope="col">Data</th><th scope="col">When it happens</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>ubc-drawn</code></th><td><code>{ ok, message }</code></td><td>The browser drew the molecule, or the message for a wrong source. A drawing of the server sends none.</td></tr>
+<tr><th scope="row"><code>ubc-refit</code></th><td><code>null</code></td><td>It needs more or less space than before. <a href="ubc-stage.html">ubc-stage</a> uses this.</td></tr>
+</tbody>
+</table></ubc-table>
+<h3 id="values">Named values</h3>
+<p>Set them in your own stylesheet, on <code>:root</code> or on any element around the molecules. Without a change, each one follows the look and the colours of the page.</p>
+<ubc-table><table aria-labelledby="values">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-molecule-size</code></th><td>The length of one bond. It is never less than 1.2875rem, and never less than 20.6px, so that people can read the letters. With <code>stereo</code>, the least is 1.6375rem and 26.2px, because its letters are smaller. A drawing that is too wide for its place shrinks. One that is wider than 28 bonds always has the least length, except on a stage.</td></tr>
+<tr><th scope="row"><code>--ubc-molecule-line</code></th><td>The colour of the bonds</td></tr>
+<tr><th scope="row"><code>--ubc-molecule-line-width</code></th><td>How wide the line of a bond is, in units of the drawing. A bond is 24 units long, so <code>2px</code> is a twelfth of its length.</td></tr>
+<tr><th scope="row"><code>--ubc-molecule-label</code></th><td>The colour of the letters</td></tr>
+<tr><th scope="row"><code>--ubc-molecule-ground</code></th><td>The colour behind the drawing and its words. It does nothing in a label, a button, a link or a <code>summary</code>.</td></tr>
+<tr><th scope="row"><code>--ubc-molecule-mark</code></th><td>The colour of the band around marked atoms</td></tr>
+<tr><th scope="row"><code>--ubc-molecule-mark-edge</code></th><td>The colour of the edge of that band</td></tr>
+</tbody>
+</table></ubc-table>
+<p>In a main button and in a filled answer, the drawing has the colour of the words there. A mark is then only an edge, in dashes.</p>
+<p>When you change a colour, keep the letters at 4.5 to 1 against what is behind them, and the lines at 3 to 1.</p>
+
+<h2 id="limits">Limits, and what is not tested</h2>
+<ul>
+<li>No chemist has looked at the drawings yet.</li>
+<li>No person has tried them with a real screen reader yet, and nobody has seen them on a real projector.</li>
+<li>A SMILES has at most 300 characters, and a molecule at most 150 atoms.</li>
+<li>In a cell of a table, a wide molecule needs a box that scrolls around the table. <a href="ubc-table.html">ubc-table</a> has one. A long molecule in a CSS grid needs columns of <code>minmax(0, 1fr)</code>, because <code>1fr</code> alone grows with it.</li>
+<li>It does not draw reactions, a circle in benzene, or groups written as CH<sub>3</sub>.</li>
+<li>It refuses what it cannot draw right, and says why. One example is a net of very many small rings, or an atom that joins more than 8 others. Another is a trans double bond in a ring of fewer than 8 atoms.</li>
+<li>It refuses a sulfur or a phosphorus that has <code>@</code> and no atom before it, as in <code>[S@](C)(=O)CC</code>. Programs do not agree on what that means. Write another atom first.</li>
+<li>In a molecule with bridges, such as camphor, bonds can cross. The console says so. Look at the drawing before you use it.</li>
+<li>It cannot show the turn of an allene, such as <code>CC=C=CC</code>. The list says that the turn is not known.</li>
+<li>When <code>hydrogens</code> would cover a part of the drawing or hide a wedge, it draws the molecule without them, and the console says so.</li>
+<li>It does not know a name. <code>aspirin</code> in place of SMILES is a mistake.</li>
+<li>Without <code>await</code>, the page shows <code>[object Promise]</code>. When you escape the result, the page shows HTML as text.</li>
+</ul>
+</article>
+</ubc-app>
+</body>
+</html>

@@ -4,6 +4,8 @@ const root = document.documentElement
 const address = new URL(location.href)
 /** The page that each frame shows now, when it is not its first one. */
 const shown = new Map()
+/** While the first pages load, another page in a frame makes the browser lay out this page too early. */
+const loaded = new Promise((done) => (document.readyState === 'complete' ? done() : addEventListener('load', done, { once: true })))
 
 /** Shows the theme and the colours that the form has now. */
 function show() {
@@ -14,8 +16,10 @@ function show() {
   const go = (frame, path) => {
     if ((shown.get(frame) ?? frame.getAttribute('src')) === path) return
     shown.set(frame, path)
-    // This does not add a step to the history, so Back leaves the page.
-    frame.contentWindow.location.replace(new URL(path, location.href))
+    loaded.then(() => {
+      // This does not add a step to the history, so Back leaves the page.
+      if (shown.get(frame) === path) frame.contentWindow.location.replace(new URL(path, location.href))
+    })
   }
   for (const link of document.querySelectorAll('[data-page]')) {
     const path = `${theme}/${link.dataset.page}.html?scheme=${scheme}${'menu' in link.dataset ? '&menu=open' : ''}`

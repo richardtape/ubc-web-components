@@ -4,7 +4,7 @@ import { UbcElement, define } from '../../src/base.ts'
 import type { Draw, Kind, Options, Renderer } from './draw.ts'
 import { fitPaper, moreOf, paperName, setMore, unfit } from './more.ts'
 import { Place } from './numbers.ts'
-import { diagramChoiceOf, faultOfDiagram, faultOfLook, lookOf, numberOf, writtenSwitch } from './settings.ts'
+import { diagramChoiceOf, faultOfDiagram, faultOfLook, faultOfMoleculeLook, isOn, lookOf, moleculeLookOf, numberOf, writtenSwitch } from './settings.ts'
 import { blocks, firstStyles, mathsFont } from './styles.ts'
 
 /** The build writes the names of the files here: draw.ts, each renderer, and the maths font. They stand beside content.js, wherever an app serves them. */
@@ -187,6 +187,8 @@ abstract class UbcDrawing extends UbcElement {
   #form = ''
   /** Whether the list is open when no person touched it. */
   protected wantsOpen(_list: Element): boolean { return false }
+  /** Whether the server left it open. It knows only the attributes of the element, and not the look around it. */
+  protected leftOpen(_list: Element): boolean { return false }
   /** The drawing is there, or has another size. */
   protected fitted(): void {}
 
@@ -214,7 +216,7 @@ abstract class UbcDrawing extends UbcElement {
     const wants = this.wantsOpen(list)
     if (this.#isTheirs === undefined) {
       this.#isOpen = list.open
-      this.#isTheirs = root === this && list.open !== wants && (list.open || this.hasAttribute('open'))
+      this.#isTheirs = root === this && list.open !== wants && list.open !== this.leftOpen(list)
     }
     if (!this.#isTheirs) this.#isOpen = wants
     list.open = this.#isOpen
@@ -262,8 +264,8 @@ abstract class UbcDrawing extends UbcElement {
     if (written) this.#place.set(written, true)
     if (key === this.#key) {
       if (!written && this.#done === this.#last) this.#place.set(this.#place.number, false)
-      this.#watch(this.#drawn) // it can be in another document now, or in a label or on a stage
-      return this.#openList(this.#drawn)
+      this.#openList(this.#drawn) // the look can be new
+      return this.#watch(this.#drawn) // it can be in another document now, or in a label or on a stage
     }
     this.#key = key
     if (!written) this.#place.isSure = false
@@ -548,8 +550,15 @@ export class UbcFormula extends UbcDrawing {
  * A molecule, written in SMILES.
  * @element ubc-molecule
  * @attr {string} name - What a person calls it. Every molecule needs one.
- * @attr {string} describe - What the drawing means, in words.
+ * @attr {string} describe - What the drawing means, in words. A screen reader always says it, also when `caption` leaves it out. So do not write the answer of a question in it.
  * @attr {boolean} brief - It has no list to open: for a label, a button or a projector.
+ * @attr {string} look - Write `figure`, `board` or `beside`. With no look, it has the one of `data-molecules` around it, or `figure`. When only `data-molecules` changes, the list in words opens or closes at the next change of the molecule.
+ * @attr {string} mark - The atoms with a band around them, such as `2-4 7`. The numbers are those of the list in words.
+ * @attr {boolean} hydrogens - It draws every hydrogen.
+ * @attr {boolean} stereo - It writes (R), (S), (E) and (Z), on the drawing and in the words. They can be the answer to a question.
+ * @attr {boolean} colors - Oxygen, nitrogen and other elements have a colour. The letters stay.
+ * @attr {string} caption - What people see beside the drawing: any of `name formula describe`, or `none`. It is all three, and `none` with `brief`.
+ * @attr {string} open - The list in words starts open. Write `open="false"` to keep it closed in `beside`.
  * @fires {CustomEvent<{ ok: boolean, message?: string }>} ubc-drawn - The drawing is there, or the message for a wrong source.
  * @fires {CustomEvent<null>} ubc-refit - It needs more or less space than before. `<ubc-stage>` uses this.
  * @slot - The SMILES as text, or what `molecule()` made on the server.
@@ -557,9 +566,48 @@ export class UbcFormula extends UbcDrawing {
 export class UbcMolecule extends UbcDrawing {
   static tag = 'ubc-molecule'
   static kind = 'molecule' as const
-  static observedAttributes = ['name', 'describe', 'brief']
-  static switches = ['brief']
+  static observedAttributes = ['name', 'describe', 'brief', 'look', 'mark', 'hydrogens', 'stereo', 'colors', 'caption', 'open']
+  static switches = ['brief', 'hydrogens', 'stereo', 'colors']
   static styles = firstStyles(blocks.molecule)
+  #look: string | undefined
+
+  /** `false` is not the same as nothing: it keeps the list closed in `beside`. So this property writes it. */
+  get open(): boolean | null {
+    const value = this.getAttribute('open')
+    return value === null ? null : isOn(value)
+  }
+  set open(value: unknown) {
+    if (value == null) this.removeAttribute('open')
+    else if (this.open !== isOn(value)) this.setAttribute('open', isOn(value) ? '' : 'false')
+  }
+
+  protected override settings(): Options {
+    return {
+      mark: this.getAttribute('mark') ?? '', caption: this.getAttribute('caption') ?? '',
+      hydrogens: this.isOn('hydrogens'), stereo: this.isOn('stereo'), colors: this.isOn('colors'),
+      ...(this.open !== null && { open: this.open }),
+    }
+  }
+
+  /** The look opens only a short list. */
+  protected override wantsOpen(list: Element): boolean {
+    return this.open ?? (list.matches('.ubc-short') && getComputedStyle(list).getPropertyValue('--_ubc-mol-open').trim() === '1')
+  }
+  protected override leftOpen(list: Element): boolean {
+    return this.open ?? (list.matches('.ubc-short') && moleculeLookOf(this.getAttribute('look')) === 'beside')
+  }
+
+  /** A look is only for the styles, so a new one draws nothing again. */
+  protected override render(): void {
+    const written = this.getAttribute('look')
+    const look = moleculeLookOf(written)
+    const fault = faultOfMoleculeLook(written)
+    if (fault) this.warn(fault)
+    if (look && look !== written) this.setAttribute('look', look)
+    super.render()
+    if (this.#look !== undefined && this.#look !== look) this.send('ubc-refit', null)
+    this.#look = look
+  }
 }
 
 /** Writes an attribute that says on, off, or nothing. The property of a switch cannot say "off": it removes the attribute. */
@@ -617,6 +665,7 @@ export class UbcDiagram extends UbcDrawing {
   protected override wantsOpen(list: Element): boolean {
     return this.open ?? getComputedStyle(list).getPropertyValue('--_dia-open').trim() === '1'
   }
+  protected override leftOpen(): boolean { return this.open ?? diagramChoiceOf('look', this.getAttribute('look')) === 'key' }
 
   /** The look and the fit are only for the styles, so a new one draws nothing again. */
   protected override render(): void {

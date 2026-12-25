@@ -39,6 +39,7 @@
     "@mermaid-js/diagram-state": "13.0.0",
     "@mermaid-js/mermaid-base": "13.0.0",
     "@mermaid-js/shared": "13.0.0",
+    "openchemlib": "9.26.0",
     "temml": "0.14.1"
   }
 }

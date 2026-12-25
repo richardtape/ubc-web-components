@@ -114,13 +114,10 @@ test.describe('on a server', () => {
     expect(said).toEqual([])
   })
 
-  test('maths and molecules have the same HTML as before', async () => {
-    const more = { describe: 'd', wordsFirst: true, caption: true, direction: 'up', current: 'A', open: true } as const
-    expect((await draw('molecule', 'C', { name: 'n', open: true })).html).toBe((await draw('molecule', 'C', { name: 'n' })).html)
-    expect((await draw('formula', 'x', { block: true, open: true })).html).toBe((await draw('formula', 'x', { block: true })).html)
-    expect((await draw('molecule', 'C', { name: 'n', ...more })).html).toMatch(/^<div class="ubc-scroll"><div class="ubc-drawing" role="img" aria-label="n"><svg .*<\/svg><\/div><\/div><p class="ubc-describe">d<\/p><details class="ubc-words"><summary>/)
-    expect((await draw('molecule', 'C', { name: 'n', brief: true, ...more })).html).toMatch(/^<div class="ubc-drawing" role="img" aria-label="n"><svg .*<\/svg><\/div><div class="ubc-voice">d<\/div>$/)
-    expect((await draw('formula', 'x', { block: true, ...more })).html).toBe('<span class="ubc-equation"><span class="ubc-scroll"><span class="ubc-line"><math display="block"><semantics><mrow><mtext>x</mtext></mrow></semantics></math></span></span></span><span class="ubc-voice">d</span>')
+  test('maths and molecules do not read the settings of a diagram', async () => {
+    const more = { wordsFirst: true, direction: 'up', current: 'A' } as const
+    for (const own of [{ name: 'n', describe: 'd' }, { name: 'n', describe: 'd', brief: true }, { name: 'n', open: true }]) expect((await draw('molecule', 'C', { ...own, ...more })).html).toBe((await draw('molecule', 'C', own)).html)
+    expect((await draw('formula', 'x', { block: true, describe: 'd', caption: true, open: true, ...more })).html).toBe('<span class="ubc-equation"><span class="ubc-scroll"><span class="ubc-line"><math display="block"><semantics><mrow><mtext>x</mtext></mrow></semantics></math></span></span></span><span class="ubc-voice">d</span>')
     expect((await draw('molecule', 'C', { name: 'n', direction: 'x' as never })).warnings).toEqual([])
   })
 

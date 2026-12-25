@@ -1,11 +1,13 @@
 // Makes content.css, for the drawings of a server. Only the build uses this file.
 import { diagramBlock } from './diagram-styles.ts'
 import { formulaBlock } from './formula-styles.ts'
+import { moleculePage, moleculeStyles } from './molecule-styles.ts'
 import type { Kind } from './safe.ts'
 import { blocks as others, mathsFont, shared, type Block } from './styles.ts'
 
 const blocks: Record<Kind, Block> = {
-  formula: formulaBlock, ...others,
+  formula: formulaBlock,
+  molecule: { host: others.molecule.host + moleculeStyles.host, parts: others.molecule.parts + moleculeStyles.parts },
   diagram: { host: others.diagram.host + diagramBlock.host, parts: others.diagram.parts + diagramBlock.parts },
 }
 
@@ -23,6 +25,7 @@ export function pageStyles(font: string): string {
   ${all} { ${shared.parts} }
   ${kinds.map((kind) => `:where(ubc-${kind}) { ${blocks[kind].parts} }`).join('\n')}
   ${formulaBlock.page}
+  ${moleculePage()}
   ${diagramBlock.page}
   /* Before the script loads, and when it never does: a source is code. A drawing of the server is not, whatever theme.css says of a source. */
   ${all}:not(:defined) { font-family: var(--ubc-code-font, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace); overflow-wrap: anywhere; white-space: pre-wrap }

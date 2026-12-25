@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Upload scene</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="theme.css"><script type="module" src="ubc.js"></script>
+<style>
+:root[data-scheme=light]{color-scheme:light}:root[data-scheme=dark]{color-scheme:dark}
+.up{margin-block:0 var(--ubc-space-4);max-inline-size:46rem}
+.ask{font-weight:650}.ask small,.hint{display:block;color:var(--ubc-color-muted);font-weight:400;font-size:var(--ubc-text-s)}
+ul{list-style:none;margin:0;padding:0}
+.name{font-weight:650;overflow-wrap:anywhere}
+.size{color:var(--ubc-color-muted);font-size:var(--ubc-text-s)}
+.state{font-variant-numeric:tabular-nums}
+.stored .state{color:var(--ubc-color-good);font-weight:650}
+.bad .state{color:var(--ubc-color-bad)}.bad .state b{font-weight:700}
+.text{min-block-size:2.75rem;padding:.25rem .5rem;border:0;background:none;color:var(--ubc-color-action);font-weight:650;text-decoration:underline;text-underline-offset:.2em;margin:0}
+.track{block-size:.5rem;background:var(--ubc-color-page);border:1px solid var(--ubc-color-control);border-radius:1rem;overflow:hidden}
+.track i{display:block;block-size:100%;background:var(--ubc-color-action)}
+.count{margin:.75rem 0 0;color:var(--ubc-color-muted)}
+.count.big{color:var(--ubc-color-text);font-weight:650}
+/* A list */
+.list .choose{margin-block:.75rem 0}
+.list ul{margin-block-start:1rem;border-block-start:1px solid var(--ubc-color-line)}
+.list li,.line li{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:1rem;align-items:center;padding-block:.625rem;border-block-end:1px solid var(--ubc-color-line);min-block-size:4rem}
+li .track{grid-column:1/-1;margin-block:.375rem .25rem}
+li .acts{white-space:nowrap}
+/* B sheets */
+.sheets{border:2px dashed var(--ubc-color-control);border-radius:calc(var(--ubc-radius)*2);background:var(--ubc-color-surface);padding:clamp(1rem,3vw,1.75rem)}
+.sheets.still{border-style:solid;border-color:var(--ubc-color-line)}
+.sheets .empty{min-block-size:19rem;display:grid;place-content:center;justify-items:center;text-align:center;gap:.75rem}
+.sheets .empty strong{font-size:var(--ubc-text-l)}
+.small .sheets .empty,.sheets.small .empty{min-block-size:9rem}
+.sheets ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.25rem,1fr));gap:1.5rem 1.25rem;margin-block-start:.25rem}
+.sheets li{display:flex;flex-direction:column;align-items:flex-start;font-size:.9375rem;line-height:1.35}
+.sheet{position:relative;inline-size:5.5rem;block-size:7rem;margin-block-end:.625rem;background:var(--ubc-color-control);clip-path:polygon(0 0,72% 0,100% 22%,100% 100%,0 100%)}
+.sheet::before{content:"";position:absolute;inset:2px;background:var(--ubc-color-page);clip-path:polygon(0 0,71.5% 0,100% 22%,100% 100%,0 100%)}
+.sheet i{position:absolute;inset:auto 2px 2px;background:var(--ubc-color-action)}
+.sheet b{position:absolute;inset:auto 0 .5rem .5rem;font-size:.875rem;inline-size:max-content;padding:.0625rem .375rem;background:var(--ubc-color-page);color:var(--ubc-color-text);border-radius:2px}
+.stored .sheet{background:var(--ubc-color-good)}.bad .sheet{background:var(--ubc-color-bad)}
+.bad .sheet::after{content:"";position:absolute;inset:45% 1.25rem auto;block-size:4px;background:var(--ubc-color-bad)}
+.sheets .acts{margin-inline-start:-.5rem}
+.sheets .more{margin-block-start:1.25rem}
+.up:has(.sheets){max-inline-size:none}
+.phone .sheets ul{grid-template-columns:minmax(0,1fr);gap:1rem}
+.phone .sheets li{display:grid;grid-template-columns:3.5rem minmax(0,1fr);column-gap:.875rem;align-content:start;grid-template-rows:auto auto 1fr}
+.phone .sheet{grid-row:1/4;inline-size:3.5rem;block-size:4.5rem;margin:0}.phone .sheet b{inset:auto 0 .375rem .25rem;font-size:.75rem}.phone .bad .sheet::after{inset-inline:.75rem}
+.phone .sheets .empty{min-block-size:13rem}
+/* C one line */
+.line .box{border:2px solid var(--ubc-color-control);border-radius:var(--ubc-radius);margin-block-start:.5rem}
+.line .row{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem 1rem;padding:.5rem .5rem .5rem .875rem}
+.line .row>.say{flex:1 1 14rem;font-variant-numeric:tabular-nums}
+.segs{display:flex;gap:3px;padding-inline:.875rem;padding-block-end:.75rem}.segs .track{flex:1;border-radius:2px}.segs .no{border:2px dashed var(--ubc-color-bad)}
+.line .trouble{margin:0;padding:.625rem .5rem .625rem .875rem;border-block-start:1px solid var(--ubc-color-line)}
+.line .trouble li{border:0;padding:0;min-block-size:0}
+.line details{border-block-start:1px solid var(--ubc-color-line)}
+.line summary{min-block-size:2.75rem;padding:.625rem .875rem;cursor:pointer;color:var(--ubc-color-action);font-weight:650}
+.line details ul{padding-inline:.875rem .5rem}.line details li:last-child{border:0}
+/* D places */
+.places>ul>li{display:grid;grid-template-columns:minmax(0,15rem) minmax(0,1fr);gap:.5rem 2rem;padding-block:1.125rem;border-block-start:2px solid var(--ubc-color-text)}
+.places>ul>li:last-child{border-block-end:2px solid var(--ubc-color-text)}
+.places .in li{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:1rem;align-items:center;padding-block-end:.5rem}
+.places .in li+li{border-block-start:1px solid var(--ubc-color-line);padding-block-start:.5rem}
+.places .none{color:var(--ubc-color-muted);margin:0 0 .5rem}
+.phone .places>ul>li{grid-template-columns:minmax(0,1fr)}
+.phone .list .choose,.phone .places .choose,.phone .sheets .choose{inline-size:100%}.phone .go button{inline-size:100%}
+.go{margin-block-start:1.5rem}
+.proof{font-size:var(--ubc-text-l);line-height:1.35}
+</style></head><body><ubc-app name="Lab reports" person="Ada Lee"><div id="root"></div></ubc-app>
+<script>{
+const L80='Group-7-sea-ice-thickness-measurements-and-calculations-week-3-final-checked.pdf'
+const F=(n,s,st,x={})=>({n,s,st,k:n.split('.').pop().toUpperCase(),...x})
+const rep=F('Sea-ice-report.pdf','2.1 MB','stored'),bad=F('measurements.numbers','310 KB','bad',{why:'This page takes PDF, photos and CSV. Save it as a CSV file, and choose it again.'})
+const lost=F('IMG_4127.jpg','4.3 MB','bad',{why:'The connection is lost. Your file is still here.',again:1})
+const img=(n,s,st,p)=>F(`IMG_${n}.jpg`,s,st,{p})
+const S={
+ empty:[],
+ sending:[rep,img(4127,'4.3 MB','sending',40),bad],
+ lost:[rep,lost,img(4128,'4.1 MB','ready')],
+ five:[F(L80,'2.1 MB','stored'),img(4127,'4.3 MB','stored'),img(4128,'4.1 MB','stored'),img(4129,'3.9 MB','stored'),F('قياسات الجليد البحري.csv','18 KB','stored')],
+ check:[rep,img(4127,'4.3 MB','stored'),F('measurements.csv','18 KB','stored')],
+ form:[img(4127,'4.3 MB','stored'),img(4128,'4.1 MB','sending',65),img(4129,'3.9 MB','ready')]}
+S.done=S.check
+const e=t=>t.replace(/[&<>"]/g,c=>`&#${c.charCodeAt()};`)
+const words=f=>f.st=='stored'?'Stored':f.st=='sending'?`Sending, ${f.p}%`:f.st=='ready'?'Ready':`<b>Not stored.</b> ${f.why}`
+const acts=(f,ro)=>ro?'':`<span class="acts">${f.again?`<button type="button" class="text">Try again</button>`:''}<button type="button" class="text" aria-label="Remove ${e(f.n)}">Remove</button></span>`
+const bar=f=>f.st=='sending'?`<div class="track"><i data-w="${f.p}"></i></div>`:''
+const row=(f,ro)=>`<li class="${f.st}"><div><div class="name"><bdi>${e(f.n)}</bdi></div><span class="state">${words(f)}</span> <span class="size">${f.st=='bad'?'':f.s}</span></div>${acts(f,ro)}${bar(f)}</li>`
+const pick=(t,main)=>`<button type="button" class="choose ${main?'':'quiet'}">${t}</button>`
+const D={
+ list(fs,o){return `<div class="up list">${o.head}${o.ro||fs.length>4?'':pick(fs.length?'Choose more files':'Choose files')}
+  ${fs.length?`<ul>${fs.map(f=>row(f,o.ro)).join('')}</ul>`:'<p class="count">No file chosen yet.</p>'}${o.count}</div>`},
+ sheets(fs,o){return `<div class="up">${o.head}<div class="sheets ${o.form?'small':''} ${o.ro?'still':''}" style="margin-block-start:.75rem">
+  ${fs.length?`<ul>${fs.map(f=>`<li class="${f.st}"><div class="sheet"><i data-h="${f.st=='stored'?0:f.p||0}"></i><b>${f.k.length>5?'FILE':f.k}</b></div><span class="name"><bdi>${e(f.n)}</bdi></span><span class="state">${words(f)}</span>${acts(f,o.ro)}</li>`).join('')}</ul>${o.ro||fs.length>4?'':`<div class="more">${pick(o.phone?'Choose more files':'Choose more files')}</div>`}`
+  :`<div class="empty"><strong>${o.phone?'Photos or files':'Drop your files here'}</strong>${pick(o.phone?'Choose files':'Or choose files')}</div>`}</div>${o.count}</div>`},
+ line(fs,o){const n=fs.length,st=fs.filter(f=>f.st=='stored').length,now=fs.find(f=>f.st=='sending'),no=fs.filter(f=>f.st=='bad')
+  const say=!n?'No file chosen yet.':st==n?`<span class="stored"><span class="state">${n} files stored</span></span>, 6.4 MB`.replace('6.4',o.mb):`<b>${st} of ${n} stored.</b> ${now?`Sending <bdi>${e(now.n)}</bdi>, ${now.p}%`:'Sending has stopped.'}`
+  return `<div class="up line">${o.head}<div class="box"><div class="row"><span class="say">${say}</span>${o.ro||n>4?'':pick(n?'Add':'Choose files')}</div>
+  ${n&&st<n?`<div class="segs">${fs.map(f=>`<div class="track ${f.st=='bad'?'no':''}"><i data-w="${f.st=='stored'?100:f.p||0}"></i></div>`).join('')}</div>`:''}
+  ${no.length?`<ul class="trouble">${no.map(f=>row(f)).join('')}</ul>`:''}
+  ${n?`<details ${o.open?'open':''}><summary>${n} files</summary><ul>${fs.map(f=>row(f,o.ro)).join('')}</ul></details>`:''}</div>${o.count}</div>`},
+ places(fs,o){fs=fs.map(f=>f.k=='NUMBERS'?{...f,why:'This place takes a CSV file. Save it as CSV, and choose it again.'}:f);const P=o.form?[['Photos of your work','Up to 5 photos.',f=>1]]:[['Your report','One PDF.',f=>f.k=='PDF'],['Photos of your calculations','Up to 3 photos.',f=>f.k=='JPG'],['Your measurements','One CSV file.',f=>/CSV|NUMB/.test(f.k)]]
+  return `<div class="up places">${o.form?'':o.head}<ul style="margin-block-start:1rem">${P.map(([t,h,is],i)=>{const g=fs.filter(is);return `<li><div class="ask">${t}<small>${h}</small></div><div class="in">${g.length?`<ul>${g.map(f=>row(f,o.ro)).join('')}</ul>`:'<p class="none">Nothing yet.</p>'}${o.ro||(g.length&&i!=1&&!o.form)||g.length>2&&!o.form?'':pick(g.length?'Add a photo':i==1?'Choose photos':'Choose a file')}</div></li>`}).join('')}</ul>${o.count}</div>`}}
+const draw=q=>{const {layout='list',state='empty',size='laptop',scheme=''}=q,fs=S[state],phone=size=='phone'
+ document.documentElement.dataset.scheme=scheme;document.body.className=size
+ const o={phone,ro:state=='done',form:state=='form',open:state=='check'||state=='done',mb:state=='five'?'14.4':'6.4',
+  head:state=='check'||state=='done'?'':`<div class="ask">${state=='form'?'Photos of your work':'Your files'}<small>${layout=='places'&&state!='form'?'Each file at most 9 MB.':state=='form'?'Up to 5, each at most 9 MB. Each photo is sent when you choose it.':'PDF, photos or CSV. Up to 5 files, each at most 9 MB.'}</small></div>`,
+  count:state=='five'?'<p class="count big">5 of 5 files stored. To add another, remove one first.</p>':state=='sending'?'<p class="count">Keep this page open until your files are stored.</p>':''}
+ const up=D[layout](fs,o),h=t=>`<h1>${t}</h1>`
+ root.innerHTML={
+  empty:h('Lab 3: sea ice')+up+'<div class="go"><button>Send files</button></div>',
+  sending:h('Lab 3: sea ice')+up,
+  lost:h('Lab 3: sea ice')+up+'<div class="go"><button>Send 2 files</button></div>',
+  five:h('Lab 3: sea ice')+up+'<div class="go"><button>Check and hand in</button></div>',
+  check:h('Check before you hand in')+'<p>Lab 3: sea ice. These files are stored. They are not handed in yet.</p>'+up+'<div class="go"><button>Hand in 3 files</button></div>',
+  done:h('Handed in')+'<p class="proof">Thursday 14 January 2027 at 4:52 pm.<br>Lab 3: sea ice, 3 files.</p>'+up+'<p>Your receipt is <strong>7F3K-22</strong>. You can come back to this page at any time.</p>',
+  form:h('Week 3: ice and heat')+`<ubc-writing name="a" max="800"><label for="a">What did your measurement show?</label><textarea id="a" name="a">The ice near the edge was about 4 cm thinner than in the middle.</textarea></ubc-writing><br>`+up+'<div class="go"><button>Send answer</button></div>'}[state]
+ root.querySelectorAll('[data-w]').forEach(x=>x.style.inlineSize=x.dataset.w+'%');root.querySelectorAll('[data-h]').forEach(x=>x.style.blockSize=`calc((100% - 4px) * ${x.dataset.h/100})`)
+}
+const root=document.getElementById('root')
+draw(Object.fromEntries(new URLSearchParams(location.hash.slice(1))))
+addEventListener('message',m=>{if(m.data&&m.data.layout)draw(m.data)})
+}</script></body></html>

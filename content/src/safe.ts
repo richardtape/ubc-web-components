@@ -260,8 +260,9 @@ function faultOfShape(name: string, values: Map<string, string>, kind?: Kind): s
   for (const each of ['width', 'height']) {
     if (!/^(?:\d+(?:\.\d+)?(?:px|em)?|100%|)$/.test(of(each)) || parseFloat(of(each)) > (of(each).endsWith('em') ? (kind ? mostEm[kind] : 0) : 20_000)) return `the ${each} of svg`
   }
-  // A browser takes the height from the width and the viewBox.
-  if (values.has('viewBox') && ((of('width').includes('%') ? 1000 : parseFloat(of('width')) * (of('width').endsWith('em') ? 16 : 1) || 1000) * tall) / wide > 20_000) return 'a drawing that is too tall'
+  // A browser takes the height from the width and the viewBox. In a molecule, 1em is the length of a bond: at most about 100 px, on a projector.
+  const em = kind === 'molecule' ? 100 : 16
+  if (values.has('viewBox') && ((of('width').includes('%') ? 1000 : parseFloat(of('width')) * (of('width').endsWith('em') ? em : 1) || 1000) * tall) / wide > 20_000) return 'a drawing that is too tall'
   return
 }
 
@@ -335,7 +336,7 @@ export function inspect(text: string, kind?: Kind, isPiece = false): { faults: s
       const isOurs = !drawing && name !== 'br' && (each === 'lang' ? /^[\w-]*$/.test(value) : each === 'dir' ? /^(?:ltr|auto)$/.test(value)
         // The number of a box or a message, in the list of a diagram.
         : name === 'li' && each === 'value' ? /^\d{1,4}$/.test(value)
-        // Only `draw` decides that a list starts open.
+        // `draw` can open the list in words. A renderer cannot.
         : name === 'details' && each === 'open' ? !isPiece && value === ''
         // `draw` gives a drawing its name. Nothing else has a role or a name for a screen reader.
         : !isPiece && name === 'div' && values.get('class') === 'ubc-drawing' && (each === 'aria-label' || (each === 'role' && value === 'img')))

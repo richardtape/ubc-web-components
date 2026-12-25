@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Three looks of one molecule, Chemistry 1</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <link rel="stylesheet" href="/ui/content/content.css">
+  <script type="module" src="/ui/ubc.js"></script>
+  <script type="module" src="/ui/content/content.js"></script>
+</head>
+<body>
+  <ubc-app name="Chemistry 1" person="Ada Lee">
+    <h1>Three looks of one molecule</h1>
+    <section data-molecules="figure">
+      <h2>Figure</h2>
+      <ubc-molecule name="Acetylcholine" describe="It carries a signal from a nerve to a muscle.">CC(=O)OCC[N+](C)(C)C</ubc-molecule>
+    </section>
+    <section data-molecules="board">
+      <h2>Board</h2>
+      <ubc-molecule name="Acetylcholine" describe="It carries a signal from a nerve to a muscle.">CC(=O)OCC[N+](C)(C)C</ubc-molecule>
+    </section>
+    <section data-molecules="beside">
+      <h2>Beside</h2>
+      <ubc-molecule name="Acetylcholine" look="beside" describe="It carries a signal from a nerve to a muscle.">CC(=O)OCC[N+](C)(C)C</ubc-molecule>
+    </section>
+  </ubc-app>
+</body>
+</html>

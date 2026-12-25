@@ -104,6 +104,8 @@ export class UbcWriting extends UbcAnswer {
   #sent: { event: SubmitEvent; key: string; text: string; token: string | null } | undefined
   /** What `#findOther` found just before the change that is on its way. After the change, the old words look like others. */
   #before: { other: string | undefined } | undefined
+  /** The words that `take` gave to a script, and that no server has yet. */
+  #taken: string | undefined
   #expires: ReturnType<typeof setTimeout> | undefined
   #offer = document.createElement('div')
   /** What the buttons say now. */
@@ -184,6 +186,32 @@ export class UbcWriting extends UbcAnswer {
     if (key !== undefined) this.#store(() => { removeDraft(key); removeCopy(key) })
     this.#token = '' // no browser has this token, so the back button does not show the words
     this.refresh()
+  }
+
+  /**
+   * Takes the words out of the box, for a script that sends them, such as `ubc-chat`. The person can write the next words at once.
+   * It returns a function. Call that when your server has the words. Until then, `keep` keeps them in this tab for one hour, so a
+   * person who loads the page again can put them back. This page does not offer them, because your script has them.
+   */
+  take(): () => void {
+    const text = this.#textarea?.value ?? ''
+    if (this.#opened) this.#open(false)
+    const key = this.#key
+    this.#sent = undefined
+    if (key !== undefined && text.trim()) {
+      this.#taken = text
+      this.#store(() => { // the copy comes first: if it fails, the draft stays
+        writeCopy(key, { kind: 'sent', text, at: Date.now() })
+        removeDraft(key)
+      })
+    }
+    if (this.#textarea) this.#fill('')
+    return () => {
+      if (key === undefined) return
+      this.#store(() => { if (readCopy(key)?.text === text) removeCopy(key) })
+      if (this.#taken === text) this.#taken = undefined
+      this.refresh()
+    }
   }
 
   /**
@@ -374,7 +402,7 @@ export class UbcWriting extends UbcAnswer {
     if (key === undefined || this.#textarea !== this.#opened || this.#opened!.matches(':disabled, :read-only')) return undefined
     const other = this.#findOther()
     const copy = this.#store(() => readCopy(key))
-    if (copy && this.#isNew(copy.text)) return copy
+    if (copy && copy.text !== this.#taken && this.#isNew(copy.text)) return copy
     return other === undefined ? undefined : { kind: 'draft', text: other }
   }
 
@@ -427,8 +455,9 @@ export class UbcWriting extends UbcAnswer {
 
   #fill(text: string): void {
     this.#before = undefined // it was for a key, and this is not one
-    this.#opened!.value = text
-    this.#opened!.dispatchEvent(new Event('input', { bubbles: true })) // as when a person writes: an app can listen
+    const textarea = this.#textarea!
+    textarea.value = text
+    textarea.dispatchEvent(new Event('input', { bubbles: true })) // as when a person writes: an app can listen
   }
 
   #save(): void {
