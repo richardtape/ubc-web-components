@@ -25,5 +25,10 @@ The four open questions got no separate answers, so they stand as they were prop
 - **`ubc-writing.take()`** is the small method. It gives the words the same protection as a form that the browser sends: they stay in this tab for an hour, until the server has them.
 - *"This reply was stopped. It is not complete."* stands in place of the older *"You stopped this reply"*: the server cannot know who stopped it.
 
+## Known limits
+- A box keeps one copy of sent words. When message A failed and B is sent after it, A stays on the page with *Try again*, but a page that is loaded again offers B only.
+- Without `ids` from the server, the chat finds its own message in a list by the words. So give the ids.
+- Nobody has tried it with a real screen reader, a real phone or the real Safari.
+
 ## Left out
 Files in a message, editing, voice, ratings, opening at the newest message (link to `#id` for that), hiding the rows of a very long conversation.
