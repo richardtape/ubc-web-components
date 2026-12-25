@@ -592,7 +592,7 @@ answer.append(molecule)</code></pre>
 <ubc-table><table aria-labelledby="values">
 <thead><tr><th scope="col">Name</th><th scope="col">What it sets</th></tr></thead>
 <tbody>
-<tr><th scope="row"><code>--ubc-molecule-size</code></th><td>The length of one bond. It is never less than 1.2875rem, and never less than 20.6px, so that people can read the letters. A drawing that is too wide for its place shrinks. One that is wider than 28 bonds always has the least length, except on a stage.</td></tr>
+<tr><th scope="row"><code>--ubc-molecule-size</code></th><td>The length of one bond. It is never less than 1.2875rem, and never less than 20.6px, so that people can read the letters. With <code>stereo</code>, the least is 1.6375rem and 26.2px, because its letters are smaller. A drawing that is too wide for its place shrinks. One that is wider than 28 bonds always has the least length, except on a stage.</td></tr>
 <tr><th scope="row"><code>--ubc-molecule-line</code></th><td>The colour of the bonds</td></tr>
 <tr><th scope="row"><code>--ubc-molecule-line-width</code></th><td>How wide the line of a bond is, in units of the drawing. A bond is 24 units long, so <code>2px</code> is a twelfth of its length.</td></tr>
 <tr><th scope="row"><code>--ubc-molecule-label</code></th><td>The colour of the letters</td></tr>
@@ -601,8 +601,7 @@ answer.append(molecule)</code></pre>
 <tr><th scope="row"><code>--ubc-molecule-mark-edge</code></th><td>The colour of the edge of that band</td></tr>
 </tbody>
 </table></ubc-table>
-<p>In a main button and in a filled answer, the drawing has the colour of the words there. A mark is then only an edge.</p>
-<p>A table makes its columns as wide as a long drawing needs. Put such a table in a box with <code>overflow-x: auto</code>, so the page itself does not scroll sideways.</p>
+<p>In a main button and in a filled answer, the drawing has the colour of the words there. A mark is then only an edge, in dashes.</p>
 <p>When you change a colour, keep the letters at 4.5 to 1 against what is behind them, and the lines at 3 to 1.</p>
 
 <h2 id="limits">Limits, and what is not tested</h2>

@@ -535,19 +535,16 @@ function coverOf(box: Box, ink: readonly Point[][], letters: readonly Box[], dot
 }
 
 /** The line around a band that is `radius` wide on each side of these parts. Each part has two sides and two round ends. What is inside another part goes.
+ * It has no contour inside a ring of atoms: that one looks like more bonds. Each contour is closed, so the styles can fill it.
  * It is more than one path when it is long, because safe.ts takes at most 20,000 characters in one. */
 function ringOf(all: readonly (readonly [Point, Point])[], radius: number): string[] {
+  const write = (point: Point) => point.map((each) => Math.round(each * 10) / 10).join(' ')
   const isDot = ([a, b]: readonly [Point, Point]) => Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.1
   const lines = all.filter((each) => !isDot(each))
   const parts = [...lines, ...all.filter((dot) => isDot(dot) && !lines.some((line) => line.some(([x, y]) => Math.hypot(x - dot[0][0], y - dot[0][1]) < 0.1)))]
-  const farFrom = ([x, y]: Point, [[ax, ay], [bx, by]]: readonly [Point, Point]) => {
-    const [dx, dy] = [bx - ax, by - ay]
-    const t = Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)))
-    return Math.hypot(x - ax - t * dx, y - ay - t * dy)
-  }
-  const ring = ['']
+  /** The pieces of the contours, all in one direction. `points` are only for the area. */
+  const pieces: { from: Point; to: Point; line: string; points: Point[] }[] = []
   for (const [i, [a, b]] of parts.entries()) {
-    if (ring.at(-1)!.length > 15_000) ring.push('')
     const near = parts.flatMap((part, at) => (at !== i && [0, 1].every((axis) => Math.min(part[0][axis]!, part[1][axis]!) - Math.max(a[axis]!, b[axis]!) < 2 * radius + 1
       && Math.min(a[axis]!, b[axis]!) - Math.max(part[0][axis]!, part[1][axis]!) < 2 * radius + 1) ? [{ part, isBefore: at < i }] : []))
     const angle = Math.atan2(b[1] - a[1], b[0] - a[0])
@@ -566,8 +563,11 @@ function ringOf(all: readonly (readonly [Point, Point])[], radius: number): stri
         return out
       }
       let run: Point[] = []
-      const write = (point: Point) => point.map((each) => Math.round(each * 10) / 10).join(' ')
-      const end = () => { if (run.length > 1) ring[ring.length - 1] += `M${write(run[0]!)}${isRound ? `A${radius} ${radius} 0 0 0 ` : 'L'}${write(run.at(-1)!)}`; run = [] }
+      const end = () => {
+        const [from, to] = [run[0], run.at(-1)]
+        if (from && to && run.length > 1) pieces.push({ from, to, line: `${isRound ? `A${radius} ${radius} 0 0 0 ` : 'L'}${write(to)}`, points: run })
+        run = []
+      }
       for (let step = 0; step <= steps; step++) {
         const [t, before] = [step / steps, (step - 1) / steps]
         if (isOut(at(t))) {
@@ -577,6 +577,26 @@ function ringOf(all: readonly (readonly [Point, Point])[], radius: number): stri
       }
       end()
     }
+  }
+  const ring = ['']
+  const far = (a: Point, b: Point) => Math.hypot(b[0] - a[0], b[1] - a[1])
+  for (let first = pieces.shift(); first; first = pieces.shift()) {
+    const contour = [first]
+    // The next piece begins where the last one ends. The contour is closed when nothing begins nearer than its own first point.
+    for (;;) {
+      const { to } = contour.at(-1)!
+      let next = -1
+      let least = far(to, first.from)
+      for (const [at, { from }] of pieces.entries()) if (far(to, from) < least) { next = at; least = far(to, from) }
+      if (next < 0) break
+      contour.push(...pieces.splice(next, 1))
+    }
+    // A contour inside the band goes the other way round, so its area has the other sign.
+    const points = contour.flatMap((each) => each.points)
+    const area = points.reduce((sum, [x, y], at) => { const [nextX, nextY] = points[(at + 1) % points.length]!; return sum + x * nextY - nextX * y }, 0)
+    if (area > 0) continue
+    if (ring.at(-1)!.length > 9000) ring.push('')
+    ring[ring.length - 1] += `M${write(first.from)}${contour.map(({ line }) => line).join('')}Z`
   }
   return ring
 }

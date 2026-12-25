@@ -132,8 +132,8 @@ for (const place of places) test.describe(`in the ${place}`, () => {
     for (const id of 'abcdefghijk') found[id] = await lookOf(page, id)
     expect(found).toEqual({ a: 'figure', b: 'board', c: 'beside', d: 'figure', e: 'figure', f: 'board', g: 'beside', h: 'board', i: 'board', j: 'figure', k: 'board' })
     // Each look sets every value, so nothing of the one around it stays.
-    for (const part of ['.ubc-molecule-all', '.ubc-mol-pic', '.ubc-mol-letters text', '.ubc-mol-lines', '.ubc-mol-mark', '.ubc-caption', '.ubc-words'])
-      for (const name of ['padding', 'background-color', 'border-block-width', 'font-size', 'font-weight', 'stroke', 'stroke-width', 'scale', 'order', 'text-align'])
+    for (const part of ['.ubc-molecule-all', '.ubc-mol-pic', '.ubc-mol-letters text', '.ubc-mol-lines', '.ubc-mol-ring', '.ubc-caption', '.ubc-words'])
+      for (const name of ['padding', 'background-color', 'border-block-width', 'font-size', 'font-weight', 'fill', 'stroke', 'stroke-dasharray', 'stroke-width', 'scale', 'order', 'text-align'])
         for (const id of ['d', 'e', 'j']) expect(await styleOf(page, id, part, name), `${id} ${part} ${name}`).toBe(await styleOf(page, 'a', part, name))
   })
 
@@ -161,9 +161,9 @@ for (const place of places) test.describe(`in the ${place}`, () => {
     await show(page, place, looks.map((look) => molecule({ id: look, look })).join('') + molecule({ id: 'mine', look: 'board' }).replace('<ubc-molecule', '<ubc-molecule class="mine"'), { css })
     for (const look of looks) {
       expect(await bondOf(page, look)).toBeCloseTo(50, 0)
-      expect([await styleOf(page, look, '.ubc-mol-lines', 'stroke'), await styleOf(page, look, '.ubc-mol-letters text', 'fill'), await styleOf(page, look, '.ubc-mol-lines', 'stroke-width'), await styleOf(page, look, '.ubc-molecule-all', 'background-color'), await styleOf(page, look, '.ubc-mol-edge', 'stroke')])
+      expect([await styleOf(page, look, '.ubc-mol-lines', 'stroke'), await styleOf(page, look, '.ubc-mol-letters text', 'fill'), await styleOf(page, look, '.ubc-mol-lines', 'stroke-width'), await styleOf(page, look, '.ubc-molecule-all', 'background-color'), await styleOf(page, look, '.ubc-mol-ring', 'stroke')])
         .toEqual(['rgb(1, 1, 1)', 'rgb(2, 2, 2)', '3px', 'rgb(3, 3, 3)', 'rgb(5, 5, 5)'])
-      expect(await contrastOf(page, await styleOf(page, look, '.ubc-mol-mark', 'stroke'), 'rgb(4, 4, 4)')).toBeCloseTo(1, 1)
+      expect(await contrastOf(page, await styleOf(page, look, '.ubc-mol-ring', 'fill'), 'rgb(4, 4, 4)')).toBeCloseTo(1, 1)
     }
     expect([Math.round(await bondOf(page, 'mine')), await styleOf(page, 'mine', '', 'margin-top')]).toEqual([60, '3px'])
   })
@@ -220,8 +220,8 @@ for (const place of places) test.describe(`in the ${place}`, () => {
       for (const id of ['a', 'm0', 'm1']) {
         const grounds = await groundsOf(page, id, '.ubc-drawing')
         const color = (part: string, name: string) => styleOf(page, id, part, name)
-        const hasBand = (await color('.ubc-mol-mark', 'display')) !== 'none'
-        const mark = hasBand ? await color('.ubc-mol-mark', 'stroke') : 'transparent'
+        const hasBand = (await color('.ubc-mol-ring', 'fill')) !== 'none'
+        const mark = hasBand ? await color('.ubc-mol-ring', 'fill') : 'transparent'
         for (const [part, name, least] of [['.ubc-mol-lines', 'stroke', 3], ['.ubc-mol-N', 'fill', 4.5], ['.ubc-mol-O', 'fill', 4.5], ['.ubc-mol-letters text:not([class])', 'fill', 4.5]] as const)
           for (const behind of [grounds, [...grounds, mark]]) expect(await contrastOf(page, await color(part, name), ...behind), `${look} ${id} ${part}`).toBeGreaterThanOrEqual(least)
         for (const behind of hasBand ? [grounds, [mark]] : [grounds]) expect(await contrastOf(page, await color('.ubc-mol-ring', 'stroke'), ...behind), `${look} ${id}: the edge of a mark`).toBeGreaterThanOrEqual(3)
@@ -237,7 +237,8 @@ for (const place of places) test.describe(`in the ${place}`, () => {
     expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true)
     for (const id of [...looks, 'm1']) {
       const color = await styleOf(page, id, '.ubc-mol-pic', 'color')
-      expect(await Promise.all([['lines', 'stroke'], ['O', 'fill'], ['ring', 'stroke'], ['ring', 'display'], ['edge', 'display'], ['mark', 'display']].map(([part, name]) => styleOf(page, id, `.ubc-mol-${part}`, name!))), id).toEqual([color, color, color, 'inline', 'none', 'none'])
+      expect(await Promise.all([['lines', 'stroke'], ['O', 'fill'], ['ring', 'stroke'], ['ring', 'fill'], ['edge', 'display'], ['mark', 'display']].map(([part, name]) => styleOf(page, id, `.ubc-mol-${part}`, name!))), id).toEqual([color, color, color, 'none', 'none', 'none'])
+      expect(await styleOf(page, id, '.ubc-mol-ring', 'stroke-dasharray'), id).toBe('6px, 4px')
       expect(await styleOf(page, id, '.ubc-molecule-all', 'outline-width'), id).toBe(id === 'board' ? '1px' : '0px')
     }
   })
@@ -394,14 +395,19 @@ for (const place of places) test.describe(`in the ${place}`, () => {
     for (const look of looks) {
       const of = (id: string) => molecule({ id, is: 'glycine', brief: true })
       const answer = (id: string, inside: string, attributes = '') => `<ubc-choice name="${id}" ${attributes}><fieldset><legend>Which?</legend><fieldset><legend>Group</legend><label id="${id}l"><input type="radio" name="${id}" checked> ${inside}</label></fieldset></fieldset></ubc-choice>`
-      await show(page, place, `<div data-molecules="${look}"><button id="f">${of('a')}</button><button class="quiet">${of('b')}</button>${answer('c', of('cm'), 'layout="tiles"')}${answer('d', `<span>${of('dm')}</span>`)}${answer('e', of('em'), 'class="mine"')}</div>`, { css })
+      await show(page, place, `<div data-molecules="${look}"><button id="f">${of('a')}</button><button class="quiet">${of('b')}</button><label><input type="checkbox" checked> ${of('g')}</label>${answer('c', of('cm'), 'layout="tiles"')}${answer('d', `<span>${of('dm')}</span>`)}${answer('e', of('em'), 'class="mine"')}</div>`, { css })
       for (const id of ['a', 'cm', 'dm', ...(look === 'board' ? [] : ['em'])]) {
         const [words, grounds] = [await styleOf(page, id, '.ubc-mol-pic', 'color'), await groundsOf(page, id, '.ubc-drawing')]
         expect([await styleOf(page, id, '.ubc-mol-O', 'fill'), await styleOf(page, id, '.ubc-mol-lines', 'stroke'), await styleOf(page, id, '.ubc-mol-ring', 'stroke')], `${look} ${id}`).toEqual([words, words, words])
         expect(await contrastOf(page, words, ...grounds), `${look} ${id}`).toBeGreaterThanOrEqual(4.5)
-        expect(await Promise.all(['ring', 'edge', 'mark'].map((part) => styleOf(page, id, `.ubc-mol-${part}`, 'display'))), `${look} ${id}`).toEqual(['inline', 'none', 'none'])
+        expect(await Promise.all(['fill', 'stroke-dasharray'].map((name) => styleOf(page, id, '.ubc-mol-ring', name))), `${look} ${id}`).toEqual(['none', '6px, 4px'])
       }
-      expect(await Promise.all(['ring', 'edge', 'mark'].map((part) => styleOf(page, 'b', `.ubc-mol-${part}`, 'display'))), `${look}: a quiet button`).toEqual(['none', 'inline', 'inline'])
+      // A quiet button, and a box to tick that is not in a ubc-choice, are on the page: the band has its ground, and elements their colours.
+      for (const id of ['b', 'g']) {
+        expect(await styleOf(page, id, '.ubc-mol-ring', 'fill'), `${look} ${id}`).not.toBe('none')
+        expect(await styleOf(page, id, '.ubc-mol-ring', 'stroke-dasharray'), `${look} ${id}`).toBe('none')
+        expect(await styleOf(page, id, '.ubc-mol-O', 'fill'), `${look} ${id}`).not.toBe(await styleOf(page, id, '.ubc-mol-pic', 'color'))
+      }
     }
   })
 
@@ -452,7 +458,7 @@ for (const place of places) test.describe(`in the ${place}`, () => {
     }
   })
 
-  test('an explanation is under the row of its answer, over the whole width, and leaves no hole', async ({ page }) => {
+  test('an explanation is right under its own answer, over the whole width, and each answer has a row', async ({ page }) => {
     const why = (i: number) => `<div data-explains="choice" id="why${i}"><p>This one has its C=O at the end.</p></div>`
     for (const width of [1040, 390]) for (const look of looks) for (const places of [[0], [1], [0, 1, 2, 3]]) {
       await page.setViewportSize({ width, height: 900 })
@@ -461,17 +467,14 @@ for (const place of places) test.describe(`in the ${place}`, () => {
       await show(page, place, `<div data-molecules="${look}">${body}</div>`)
       const say = `${look} ${width} ${places}`
       const labels = await Promise.all([0, 1, 2, 3].map((i) => at(page, `l${i}`)))
-      const rows = new Map<number, number>()
-      for (const { top } of labels) rows.set(Math.round(top), (rows.get(Math.round(top)) ?? 0) + 1)
-      expect(new Set(rows.values()).size, `${say}: each row has as many answers`).toBe(1)
-      if (width === 1040) expect([...rows.values()][0], say).toBe({ figure: 2, board: 4, beside: 1 }[look])
+      for (const [i, label] of labels.entries()) if (i) expect(label.top, say).toBeGreaterThanOrEqual(labels[i - 1]!.bottom - 0.5)
       const whole = await at(page, 'q', '> fieldset')
       for (const i of places) {
         const box = await at(page, `why${i}`)
         expect(box.width, say).toBeCloseTo(whole.width, 0)
         expect(box.top, say).toBeGreaterThanOrEqual(labels[i]!.bottom - 0.5)
         for (const label of labels) expect(label.top >= box.bottom - 0.5 || label.bottom <= box.top + 0.5, `${say}: on an answer`).toBe(true)
-        for (const label of labels) if (label.top >= labels[i]!.bottom) expect(label.top, `${say}: after the next row`).toBeGreaterThanOrEqual(box.bottom - 0.5)
+        if (labels[i + 1]) expect(labels[i + 1]!.top, `${say}: before the next answer`).toBeGreaterThanOrEqual(box.bottom - 0.5)
       }
     }
   })
@@ -485,6 +488,17 @@ for (const place of places) test.describe(`in the ${place}`, () => {
         const [box, letter, drawing] = [await at(page, `l${i}`), await at(page, `l${i}`, '> b'), await at(page, `m${i}`, '.ubc-mol-pic')]
         expect(letter.left >= drawing.right || letter.right <= drawing.left || letter.bottom <= drawing.top + 8, `${look} ${i}: the letter`).toBe(true)
         if (look !== 'beside') expect(box.bottom, look).toBeLessThanOrEqual(720) // four rows can scroll in their part
+      }
+    }
+  })
+
+  test('on a stage the letter of an answer is never on a wide drawing', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 })
+    for (const look of looks) {
+      await show(page, place, `<ubc-stage data-molecules="${look}"><h1 slot="title">Which?</h1>${question(four((i) => ({ svg: chain([6, 9, 13, 20][i]!) }))).replace(/<legend>.*?<\/legend>/, '')}</ubc-stage>`)
+      for (const i of [0, 1, 2, 3]) {
+        const [letter, drawing] = [await at(page, `l${i}`, '> b'), await at(page, `m${i}`, '.ubc-mol-pic')]
+        expect(letter.left >= drawing.right || letter.right <= drawing.left || letter.bottom <= drawing.top + 0.5, `${look} ${i}`).toBe(true)
       }
     }
   })

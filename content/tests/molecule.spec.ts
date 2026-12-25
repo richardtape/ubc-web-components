@@ -299,6 +299,17 @@ test.describe('what the drawing and the words say', () => {
     expect(count).toBeGreaterThan(500)
     expect(bad / count).toBeLessThan(0.02)
   })
+  test('the ring has one closed contour for each marked part, and none inside a ring of atoms, where it looks like bonds', () => {
+    const contoursOf = (smiles: string, mark: string) => [...draw(smiles, { mark }).html.matchAll(/ubc-mol-ring" d="([^"]+)"/g)].flatMap(([, d = '']) => d.match(/M[^M]*/g)!)
+    for (const [smiles, mark, count] of [
+      ['c1ccccc1O', '1-6', 1], ['c1ccccc1O', '1-7', 1], ['c1ccc2ccccc2c1', '1-10', 1], ['c1ccccc1O', '1 3 5', 3], ['CC(=O)Oc1ccccc1C(=O)O', '2-4 11-13', 2],
+      ['C1CCCCCCCCCCC1', '1-12', 1], ['C1CC2CCC1C2', '1-7', 1], ['CC(=O)Oc1ccccc1C(=O)O', '2-4', 1], ['c1ccccc1-c1ccccc1', '1-12', 1],
+    ] as const) {
+      const contours = contoursOf(smiles, mark)
+      expect(contours.length, `${smiles} ${mark}`).toBe(count)
+      for (const each of contours) expect(each, `${smiles} ${mark}`).toMatch(/Z$/)
+    }
+  })
   test('mark', () => {
     const none = draw('CC(=O)Oc1ccccc1C(=O)O')
     expect(none.html).not.toContain('ubc-mol-edge')
@@ -308,12 +319,19 @@ test.describe('what the drawing and the words say', () => {
     expect(marked('2 - 4, 7').at).toEqual([2, 3, 4, 7])
     expect(marked('2,3').at).toEqual([2, 3])
     expect(marked('2-4').warnings).toEqual([])
-    // The ring is only the line around the band: no point of it is nearer than the radius to a marked atom.
-    const ring = /ubc-mol-ring" d="([^"]+)" fill="none" stroke-width="1.5"/.exec(marked('2-4').html)![1]!
-    const ends = [.../ubc-mol-mark" d="([^"]+)"/.exec(marked('2-4').html)![1]!.matchAll(/([\d.]+) ([\d.]+)/g)].map(([, x, y]) => [Number(x), Number(y)] as const)
-    const far = [...ring.matchAll(/(?:M|L|0 0 0 )([\d.]+) ([\d.]+)/g)].map(([, x, y]) => Math.min(...ends.map(([a, b]) => Math.hypot(Number(x) - a, Number(y) - b))))
-    expect(far.length).toBeGreaterThan(10)
+    // The ring is only the line around the band: each point is as far from the nearest marked bond as the radius, and never nearer.
+    const { html } = marked('2-4')
+    const [ring = '', band = ''] = ['ring', 'mark'].map((name) => new RegExp(`ubc-mol-${name}" d="([^"]+)"`).exec(html)![1])
+    const bonds = [...band.matchAll(/M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)/g)].map((each) => each.slice(1).map(Number) as [number, number, number, number])
+    const fromBond = (x: number, y: number) => Math.min(...bonds.map(([ax, ay, bx, by]) => {
+      const t = Math.min(1, Math.max(0, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)))
+      return Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay))
+    }))
+    const far = [...ring.matchAll(/(?:M|L|0 0 0 )([\d.]+) ([\d.]+)/g)].map(([, x, y]) => fromBond(Number(x), Number(y)))
+    // Two bonds in an angle: a start, four sides, and three round ends.
+    expect(far.length).toBe(8)
     expect(Math.min(...far)).toBeGreaterThan(11.6)
+    expect(Math.max(...far)).toBeLessThan(11.9)
     expect(marked('2-4').html).toMatch(/<path class="ubc-mol-edge" d="[^"]+" fill="none" stroke-width="25"[^>]*\/><path class="ubc-mol-mark" d="[^"]+" fill="none" stroke-width="22"[^>]*\/><g class="ubc-mol-lines">/)
     expect(marked('99')).toMatchObject({ at: [], warnings: ['has mark="99", but its atoms have the numbers 1 to 13. Open "Read as text" to see them.'] })
     expect(marked('99').html).toBe(none.html)
