@@ -342,12 +342,16 @@ function checkSource(text: string) {
   for (const row of text.split(rowEnd)) if (row.length > (plainSource.test(row) ? limits.formula + 8 : mostOf(row))) stop('row', `maths or a drawing has ${row.length} letters with no place to break: ${show(row.slice(0, 60))}`)
 }
 /** Whether a text has only signs that a person sees, with no accent. A text has many lines, so the answer stays. */
-let lastPlain = { text: '', isSimple: true }
+let lastPlain = { text: '', isSimple: true, isCheap: true }
+/** What this text is, once for each text. With many strange accents, a short one can be cut too. */
+function kindOf(plain: string) {
+  if (lastPlain.text !== plain) lastPlain = { text: plain, isSimple: /^[^\p{M}]*$/u.test(plain) && !hidden.test(plain), isCheap: plain.length < 5000 && signsCost([plain]) < limits.parts / 2 }
+  return lastPlain
+}
 /** The places to break in long words: not too early, and not inside of a sign. */
 function checkBreaks(text: string, plain: string) {
   // A formula and a mark count too, and their words are not here. And hidden letters count, but a person does not see why.
-  if (lastPlain.text !== plain) lastPlain = { text: plain, isSimple: /^[^\p{M}]*$/u.test(plain) && !hidden.test(plain) }
-  const isSimple = lastPlain.isSimple && !/[\ue002\ue006]/.test(text)
+  const isSimple = kindOf(plain).isSimple && !/[\ue002\ue006]/.test(text)
   for (const word of text.replace(/[\ue003-\ue005\ue007]/g, '').split(/(?:[^\S\u00a0\u2007\u202f]|[\u200b\ue000\ue002\ue006])+/)) {
     const pieces = word.split(aSoft)
     for (const [at, piece] of pieces.slice(0, -1).entries()) {
@@ -360,6 +364,7 @@ function checkBreaks(text: string, plain: string) {
       const sign = [...signs.segment(piece.slice(-200) + next.slice(0, 200))].find(({ index, segment }) => index < Math.min(200, piece.length) && index + segment.length > Math.min(200, piece.length))
       // A row of one writing that is long already must end where a colour of skin with no emoji, or a hidden sign, joins it, and so must a row that spaces or hidden signs filled.
       if (/^[\p{EMod}\p{Cf}\p{Default_Ignorable_Code_Point}]/u.test(next) && (mostOf(piece) > most || /[\s\p{Cf}]$/u.test(piece)) && (piece.length > limits.row - 11 || !isSimple)) continue
+      if (/\p{Cf}$/u.test(piece) && piece.length > limits.row - 11) continue
       if (sign && (sign.segment.length <= 5 || (isSimple && piece.length < limits.row - 10))) stop('sign', `a place to break stands inside of a sign: ${show(piece.slice(-12))} and ${show(next.slice(0, 12))}`)
     }
   }
@@ -376,7 +381,7 @@ function checkLine({ tag, kids }: Tree, inSources: boolean, plain: string, arriv
   checkRows(text, inSources)
   if (inSources) return costOf(text.split(/[\ue000\n]/))
   // In a long text, what had ink can have had no more room.
-  if (/^(?:p|h[1-6])$/.test(tag) && plain.length < 5000 && noInk.test(words)) stop('gap', `<${tag}> has no ink: ${show(text)}`)
+  if (/^(?:p|h[1-6])$/.test(tag) && kindOf(plain).isCheap && noInk.test(words)) stop('gap', `<${tag}> has no ink: ${show(text)}`)
   if (longGap.test(words.replace(flags, 'x').replace(/[\ue001\ue003-\ue005\ue007]/g, '').replace(everyAccent, ''))) stop('gap', `a gap of more than four: ${show(text)}`)
   if (manyBreaks.test(words)) stop('gap', `a <br> at the start, or three side by side: ${show(text)}`)
   checkBreaks(text, plain)
@@ -452,7 +457,7 @@ function checkTrust(words: string, id: string | undefined, place: number | undef
     : words === "From this app's own sources. We have not checked that it says this." ? known.length > 0
     : false
   // What has only dots and quotation marks is no quotation.
-  if (words.startsWith('This quotation') && !known.some(({ places }) => /(?![.…"'“”‘’\p{M}])[\p{L}\p{N}\p{S}\p{P}\p{Co}]/u.test(String(places?.[place! - 1]?.quote)))) stop('trust', 'we speak of a quotation that has no words')
+  if (words.startsWith('This quotation') && !known.some(({ places }) => /(?![.…"'“”‘’\p{M}])[\p{L}\p{N}\p{S}\p{P}\p{Co}]|\p{Mc}/u.test(String(places?.[place! - 1]?.quote)))) stop('trust', 'we speak of a quotation that has no words')
   if (!isTrue) stop('trust', `we say ${show(words)} for the source ${show(id)}, place ${place}, and it is not true, or not our sentence`)
   if (words.startsWith('Source not found') && found.some((source) => typeof source.title === 'string' && /[\p{L}\p{N}]/u.test(source.title) && /^[\w.-]{1,64}$/.test(source.id))) stop('ours', `we say ${show(words)}, and the app gave the source ${show(id)}`)
 }
@@ -903,19 +908,21 @@ export function checkTogether(text: (Tree | string)[], notes: (Tree | string)[],
   const sources = listOf(options.sources)
   // The first with this id counts, if it has a title. One that nobody can see has its id in its place.
   const sourceOf = (id: string) => sources.find((source) => source?.id === id && typeof source.title === 'string' && source.title.trim() !== '' && /^[\w.-]{1,64}$/.test(id))
-  const all = given.length + JSON.stringify(sources).length
+  // A message is small when its letters are few and cheap: 600 strange accents need all of the room.
+  const words = sources.flatMap((source) => [source?.title, source?.by, source?.href, ...listOf(source?.places).flatMap((place) => [place?.page, place?.quote])]).filter((one) => typeof one === 'string')
+  const isSmall = given.length + JSON.stringify(sources).length < 1500 && !about.isCut && about.cost + signsCost(words, 'list') + costOf(words) < limits.parts - 500
   for (const [at, item] of items.entries()) {
     const source = sourceOf(about.cited[at]!)
     if (!source) continue
     // After a title that has no room, nothing more has room.
     if (item.title == null && rest) stop('order', `the title of ${show(source.id)} is left out, and a writer or a quotation of the list is there`)
     // A small message has room for all of it.
-    if (all < 1500 && !about.isCut) {
+    if (isSmall) {
       if (item.title == null) stop('order', `the title of ${show(source.id)} is not there, and there is room`)
       if (lettersOf(source.by) && item.by == null) stop('order', `the writer of ${show(source.id)} is not there, and there is room`)
     }
   }
-  if (all < 1500 && !about.isCut && notes[0] && JSON.stringify(notes).includes('no room for the quotation')) stop('order', 'we say that there is no room, and there is')
+  if (isSmall && notes[0] && JSON.stringify(notes).includes('no room for the quotation')) stop('order', 'we say that there is no room, and there is')
 }
 
 /** What the two functions of the server give. */
