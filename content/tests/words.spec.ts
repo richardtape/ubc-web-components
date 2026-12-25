@@ -781,6 +781,10 @@ test('no word of a source stands outside a <bdi>', async () => {
   }
 })
 
+test('a note keeps the words of a name that has our own words in it', async () => {
+  expect((await linesOf('sequenceDiagram\n participant A as Sam, and Lee\n participant B as Kim\n A->>B: hi\n Note over A,B: later')).join('\n')).toContain('Note on Sam, and Lee and Kim: later.')
+})
+
 test('a large list leaves room for the drawings', async () => {
   const flow = (word: string) => `flowchart TD\n${Array.from({ length: 300 }, (_, i) => `n${i % 200}[${word}${i % 200}]<-->|${word}| n${(i * 7 + 1) % 200}`).join('\n')}`
   const small = wordsOf('flowchart', await modelOf(flow('a')), { current: '' })

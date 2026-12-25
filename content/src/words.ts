@@ -38,6 +38,8 @@ const tags: Record<string, [html: string, plain: string]> = {
 }
 const [supStart, supEnd, subStart, subEnd] = Object.keys(tags) as [string, string, string, string]
 const tagMarks = /[\u{1fffe}\u{1ffff}\u{2fffe}\u{2ffff}]/gu
+/** The same, and `split` keeps each one. */
+const tagMark = new RegExp(`(${tagMarks.source})`, 'u')
 
 /** The words of a label, read by the code of Mermaid that reads them for the drawing. So `<br>`, `**` and `&lt;` mean the same in both.
  * That is true only when the renderer sets `markdownAlwaysOn: false`: the packages of states and entities turn it on by themselves. */
@@ -59,12 +61,23 @@ function read(label: string, isMarkdown = false): string {
   return clean(all)
 }
 /** Words of a person, each in its own `<bdi>`: a name in Arabic or Hebrew then moves nothing that stands beside it, such as its number. */
-const toHtml = (words: string) => words && `<bdi>${escape(words).replace(tagMarks, (each) => tags[each]![0])}</bdi>`
+function toHtml(words: string): string {
+  if (!words) return ''
+  const inside = words.split(tagMark).map((each) => tags[each]?.[0] ?? escape(each)).join('')
+  return isLarge && !isRightToLeft.test(words) ? inside : `<bdi>${inside}</bdi>`
+}
 /** `draw` allows 10,000 tags, and the drawings can have 9,000 of them. */
 const mostTags = 900
 const isRightToLeft = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff\u{10800}-\u{10fff}\u{1e800}-\u{1efff}]/u
-/** A large list has `<bdi>` only where it changes something. */
-const fitting = (list: string) => (partsOf(list) <= mostTags ? list : list.replace(/<bdi>([^]*?)<\/bdi>/g, (all, words: string) => (isRightToLeft.test(words) ? all : words)))
+/** A large list has `<bdi>` only where it changes something. It is known when the list is written, so it is written again then. */
+let isLarge = false
+function fitting(write: () => string): string {
+  isLarge = false
+  const list = write()
+  if (partsOf(list) <= mostTags) return list
+  isLarge = true
+  try { return write() } finally { isLarge = false }
+}
 const toPlain = (words: string) => words.replace(tagMarks, (each) => tags[each]![1])
 const html = (label: string, isMarkdown?: boolean) => toHtml(read(label, isMarkdown))
 /** Mermaid keeps the backticks of some labels, and says beside them that they are markdown. */
@@ -287,7 +300,7 @@ function sequenceWords(model: Sequence): string {
   let step = 1
   const say = (statements: readonly Statement[]): string => listOf(statements.flatMap((each) => {
     if (each.kind === 'message') return message(each)
-    if (each.kind === 'note') return item(`Note on ${listed(each.participants.map(name)).replace(', and ', ' and ')}${after(html(each.text))}`)
+    if (each.kind === 'note') return item(`Note on ${each.participants.map(name).join(' and ')}${after(html(each.text))}`)
     if (each.kind === 'activation') return item(`${name(each.participant)} ${each.active ? 'starts' : 'stops'} work.`)
     if (each.kind === 'rect') return item(`In a coloured area:${say(each.statements) || ' nothing.'}`)
     if (each.kind === 'fragment') return fragment(each)
@@ -395,7 +408,7 @@ function stateWords(model: State, current: string): string {
       before: (own ? `<p>The group ${bold(groupNames.get(each.id)!)}: ${sentenceOf(own)}.</p>` : '') + (count ? `<p>It has ${count} ${count > 1 ? 'parts, at the same time' : 'part'}.</p>` : ''),
     }
   })
-  for (const { id, parent } of model.regions) groups.push({ id, words: groupNames.get(id)!.replace('part', 'Part'), parent, before: '', items: itemsOf(id), isPart: true })
+  for (const { id, parent } of model.regions) groups.push({ id, words: `P${groupNames.get(id)!.slice(1)}`, parent, before: '', items: itemsOf(id), isPart: true })
   return titleOf(model) + inGroups(groups, itemsOf(undefined))
 }
 
@@ -548,7 +561,7 @@ export const boxesOf = (type: Type, model: unknown): Box[] => readers[type].boxe
 /** The list in words, or what has no form in words. Then the reader gets the source and not a list with a hole. */
 export function wordsOf(type: Type, model: unknown, { current }: { current: string }): { html: string } | { missing: string } {
   try {
-    return { html: fitting(readers[type].words(model, current)) }
+    return { html: fitting(() => readers[type].words(model, current)) }
   } catch (error) {
     if (error instanceof Missing) return { missing: error.message }
     throw error
