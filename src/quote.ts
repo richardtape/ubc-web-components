@@ -1,10 +1,10 @@
 // For the server: whether a quotation stands in a source. A source with `checked` needs this first.
-import { noSpaces } from './part.ts'
-
 /** The same words with one kind of space, one kind of each quotation mark, and small letters. An accent in one character or in two is the same. */
 const same = (text: string) =>
   text.normalize('NFC').replace(/[‘’‚‛`´′]/g, "'").replace(/[“”„‟«»″]/g, '"').replace(/\s+/g, ' ').trim().toLowerCase()
 
+/** Writings with no space between two words: nobody can see here where a word ends. */
+const noSpaces = /[\p{Script_Extensions=Han}\p{Script_Extensions=Hiragana}\p{Script_Extensions=Katakana}\p{Script_Extensions=Thai}\p{Script_Extensions=Lao}\p{Script_Extensions=Khmer}\p{Script_Extensions=Myanmar}\p{Script_Extensions=Tibetan}]/u
 const isPartOfWord = (letter: string | undefined) => !!letter && /[\p{L}\p{M}\p{N}]/u.test(letter) && !noSpaces.test(letter)
 
 /**

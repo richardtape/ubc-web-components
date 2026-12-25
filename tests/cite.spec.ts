@@ -60,8 +60,8 @@ test.describe('the files', () => {
   })
 
   test('quoteIsIn: curly quotes, a line break and two spaces are the same; one word less is not; an empty quote is not', () => {
-    const source = 'The lake’s ice  is “bright”,\r\nand the sea is dark. She cannot see it. 雪は光を反射する。 Été'
-    for (const quote of ['the lake\'s ice is "bright", and THE sea', ' ice is\n«bright»', 'dark.', '光を反射', 'e\u0301te\u0301'])
+    const source = 'The lake’s ice  is “bright”,\r\nand the sea is dark. She cannot see it. 雪は光を反射する。 หิมะสะท้อนแสงอาทิตย์ Été'
+    for (const quote of ['the lake\'s ice is "bright", and THE sea', ' ice is\n«bright»', 'dark.', '光を反射', 'สะท้อนแสง', 'e\u0301te\u0301'])
       expect(quoteIsIn(quote, source), quote).toBe(true)
     for (const quote of ['the ice is "bright"', 'lake’s ice "bright"', 'She can', 'annot see', 'ice is bright', '', '  ', '“”', '…'])
       expect(quoteIsIn(quote, source), quote).toBe(false)
