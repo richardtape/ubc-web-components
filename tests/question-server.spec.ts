@@ -295,13 +295,15 @@ test('typed words: the kind of apostrophe and more spaces do not count, and a ra
   expect(await is('leau', 'l’eau')).toBe(false)
   for (const typed of ['sommes  allés', 'sommes\u00a0allés', '\tsommes   allés ']) expect(await is('sommes allés', typed), typed).toBe(true)
   expect(await is('sommes allés', 'sommesallés')).toBe(false)
-  for (const [right, typed] of [['10²', '102'], ['H₂O', 'H2O'], ['½', '1/2']] as const) expect(await is(right, typed), `${typed} for ${right}`).toBe(false)
+  for (const [right, typed] of [['10²', '102'], ['102', '10²'], ['½', '1/2']] as const) expect(await is(right, typed), `${typed} for ${right}`).toBe(false)
   expect(await is('10²', '10²')).toBe(true)
+  expect(await is('CO₂', 'co2'), 'keyboards have no lowered digits').toBe(true)
+  expect(await is('C6H12O6', 'C₆H₁₂O₆')).toBe(true)
 })
 
 test('typed units: the ways to write one power or one dot are the same', async () => {
   const is = async (right: string, typed: string) => (await tryOne({ kind: 'number', units: 'typed', right: [[1, right]] }, ['1', typed])).marks[1] === 'right'
-  for (const [right, ...all] of [['m²', 'm2', 'm^2', 'm ^ 2'], ['m s⁻¹', 'm s-1', 'm s^-1', 'm s−1', 'm  s⁻¹'], ['N·m', 'N⋅m', 'N • m', 'N*m', 'N · m'], ['m/s²', 'm/s^2', 'm / s2'], ['Ω', '\u2126'], ['µm', 'μm']] as const)
+  for (const [right, ...all] of [['m²', 'm2', 'm^2', 'm ^ 2'], ['m s⁻¹', 'm s-1', 'm s^-1', 'm s−1', 'm  s⁻¹'], ['N·m', 'N⋅m', 'N • m', 'N*m', 'N · m'], ['m/s²', 'm/s^2', 'm / s2'], ['Ω', '\u2126'], ['°C', 'ºC', '˚C', '° C', '℃'], ['m/s', 'm∕s', 'm⁄s'], ['µm', 'μm']] as const)
     for (const typed of all) expect(await is(right, typed), `${typed} for ${right}`).toBe(true)
   for (const [right, typed] of [['mW', 'MW'], ['m²', 'm3'], ['m s⁻¹', 'm s1'], ['m s⁻¹', 'ms-1'], ['N·m', 'Nm']] as const) expect(await is(right, typed), `${typed} for ${right}`).toBe(false)
 })
@@ -311,8 +313,9 @@ test('a number at the edge of near is right, and one past it is not', async () =
   for (const [typed, isRight] of [['3.232', true], ['3.168', true], ['3.23201', false], ['3.16799', false]] as const) expect(await is({ right: 3.2, near: 0.01 }, typed), typed).toBe(isRight)
   for (const [typed, isRight] of [['-3.232', true], ['-3.23201', false], ['3.2', false]] as const) expect(await is({ right: -3.2, near: 0.01 }, typed), typed).toBe(isRight)
   for (const [typed, isRight] of [['4.0097e-19', true], ['4.0098e-19', false]] as const) expect(await is({ right: '3.97e-19', near: 0.01 }, typed), typed).toBe(isRight)
-  for (const [typed, isRight] of [['3.2', true], ['3.2000001', false]] as const) expect(await is({ right: 3.2 }, typed), typed).toBe(isRight)
-  for (const [typed, isRight] of [['0', true], ['0.0000001', false]] as const) expect(await is({ right: 0, near: 0.01 }, typed), typed).toBe(isRight)
+  for (const [typed, isRight] of [['3.2', true], ['3.2000001', false], ['3.20', true]] as const) expect(await is({ right: 3.2 }, typed), typed).toBe(isRight)
+  for (const [typed, isRight] of [['0', true], ['0.0000001', false]] as const) expect(await is({ right: 0 }, typed), typed).toBe(isRight)
+  for (const [typed, isRight] of [['1099511627776', true], ['1099511627777', false]] as const) expect(await is({ right: 2 ** 40 }, typed), typed).toBe(isRight)
 })
 
 test('each true pair of a number and its unit is right', withServer(async (server) => {
@@ -338,6 +341,13 @@ test('a right answer that nobody can give stops the server at its start, with th
     [number({ right: [] }), 'no right answer'], [number({ right: 3, near: '1%' }), '"1%"'], [number({ right: 3, near: -1 }), '-1'],
     [number({ units: ['m', 'km'], right: [[3, 'miles']] }), '"miles"'], [number({ units: ['m', 'km'], right: [['3,200', 'm']] }), '"3,200"'],
     [number({ units: ['m', 'km'], right: 3 }), '3'], [number({ units: 'typed', right: [[3, ' ']] }), '" "'], [number({ units: 'typed', right: [3, 'J'] }), '3'],
+    [number({ right: 0, near: 0.01 }), '0'], [number({ units: ['m', 'km'], right: [[0, 'm']], near: 0.01 }), '0'],
+    // A browser sends the words of a choice without these spaces, and each value as text. So nobody could send these.
+    [blank({ from: ['less ', 'more'], right: 'more' }), '"less "'], [blank({ from: ['a  lot', 'more'], right: 'more' }), '"a  lot"'], [blank({ from: ['a\nlot', 'more'], right: 'more' }), '"a\\nlot"'],
+    [blank({ from: ['', 'more'], right: 'more' }), '""'], [blank({ from: [1, 2], right: 2 }), '1'], [blank({ from: ['1', '2'], right: 2 }), '2'],
+    [number({ units: [' m', 'km'], right: [[3, 'km']] }), '" m"'], [number({ units: [], right: [[3, 'km']] }), '"km"'],
+    [{ id: 'path', kind: 'match', ask: 'Which?', lines: [['a', 'x'], ['b', 'y ']] }, '"y "'], [{ id: 'path', kind: 'match', ask: 'Which?', lines: [['a', 'x'], ['b', 'y']], others: [3] }, '3'],
+    [{ id: 'path', kind: 'match', ask: 'Which?', lines: [['a', 'x'], ['b', 'x']] }, '"x"'], // two lines with one partner, and no `shared`
     [blank({ from: ['less', 'more'], right: 'les' }), '"les"'], [blank({ right: '' }), '""'], [blank({ right: [null] }), 'null'], [blank({ right: [2, 'two'] }), '"two"'],
   ] as const) {
     let said = ''
@@ -345,6 +355,7 @@ test('a right answer that nobody can give stops the server at its start, with th
     expect(said, JSON.stringify(question)).toContain('The question "path"')
     expect(said).toContain(value)
   }
+  for (const question of [blank({ from: ['3\u00a0km', 'more'], right: '3\u00a0km' }), { id: 'path', kind: 'match', shared: true, ask: 'Which?', lines: [['a', 'x'], ['b', 'x']] }]) expect(() => makeQuiz({ questions: [question] })).not.toThrow()
   expect(() => makeQuiz()).not.toThrow()
 })
 
