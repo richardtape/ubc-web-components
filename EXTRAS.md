@@ -1,8 +1,11 @@
 # Extras
 
-An extra is an element that few pages need. It has a script of its own, so other pages do not load it. Read this after `SKILL.md`.
+What not each page needs. Read this after `SKILL.md`. There are two kinds:
 
-This version has no extras.
+- **Extras:** elements with a script of their own, so other pages do not load it.
+- **Patterns**, at the end: only HTML, and `theme.css` gives it the look.
+
+This version has `ubc-prose`, `ubc-sources`.
 
 When nothing here is right for your need, use ordinary HTML. `theme.css` gives it the look.
 
@@ -15,3 +18,64 @@ To use an extra, write its tag in the page. Write nothing more:
 - Before you call a method, write `await customElements.whenDefined(tag)`. If the script does not load, that line waits for ever. So do nothing after it that the page needs without the element.
 - `ubc.js` does not find a tag in the shadow root of an element that you made. Then your page loads that script itself.
 - After an update of the package, a browser can still have the old `ubc.js`. Then only the words inside a new extra show, until the person loads the page again.
+
+## ubc-prose
+Shows Markdown from an AI or a person, safely. Do not use it for your own text: write HTML. Always put `ubc-sources` after it.
+
+```html
+<ubc-prose links="/notes" heading="2"><p>The answer needs JavaScript.</p></ubc-prose>
+<ubc-sources></ubc-sources>
+```
+
+- `text`: the Markdown. For a text that arrives, set `writing`, call `add` for each piece, then remove `writing`.
+- `links`: the addresses that a link can start with, with spaces between. Your own pages too. The default is none.
+- `heading`: the level of `#`. The default is 3. `from="person"`: a person wrote it.
+- At most 50,000 characters, about 8,000 words, with the sources. Put a longer reading in an ordinary page.
+- `sources`: `[{ id, title, by, href, known, places: [{ page, quote, checked }] }]`. The text names one with `[^week3]`, or `[^week3:2]` for its second place. Your app sets `known`.
+- On a server, `markdownToHtml(text, { links, heading, from, sources, key })` gives what is inside. `key` is unique on the page.
+
+## ubc-sources
+Shows what your app says about a text: its sources with what you checked, and that it was cut. Do not use it for words of the AI, and never put it in `ubc-prose`.
+
+```html
+<ubc-prose links="/notes" heading="2"><p>The answer needs JavaScript.</p></ubc-prose>
+<ubc-sources></ubc-sources>
+```
+
+- It fills itself from the `ubc-prose` before it. When it stands elsewhere, `for` is the `id` of that `ubc-prose`.
+- On a server, `notesToHtml` gives what is inside. Give it the same text and options as `markdownToHtml`.
+
+## Join code
+A room joins from phones. Your server draws `joinCode(address, label)`, from `ubc-web-components`. In `<div class="join">`, put that `<svg>`, then `<div class="join-words">` with the address in `.join-address` and the code in `.join-code`.
+- Add `join-letters` when people type, or `join-both` in a small room.
+- During a question: `<div slot="aside" class="join">`, with the picture and two paragraphs. For a column at the side: `slot="side" class="join join-side"`.
+- Phone: `<main class="join-large">`, with a form that posts `code`.
+- A code is not a secret: give nothing private for a code alone. The server checks that it is open, and limits wrong codes for each browser.
+
+```html
+<div slot="side" class="join join-side">
+
+<p>Join at <strong class="join-address">poll.<wbr>example.<wbr>ca</strong></p>
+<p>Code <strong class="join-code">KMPT</strong></p>
+</div>
+```
+
+## Steps
+Where a person is in a form of 3 to 7 pages, or in something sent. HTML only. Not for one page or instructions.
+
+```html
+<div class="steps-page">
+<nav aria-label="Steps">
+<ol class="steps">
+<li><a href="line.html">Your report</a> <small>Done</small></li>
+<li aria-current="step">Your files</li>
+<li>Check and hand in</li>
+</ol>
+</nav>
+```
+
+- Next, a `<div>` with the page. Its `h1` and `<title>` say “Step 2 of 3: Your files”.
+- Link only steps that a person can open. A problem is `<strong>2 problems</strong>`.
+- `data-ubc-layout` on the `ol`: `side` is a column. `sentence` goes in `<details class="steps-fold">`, with a `<summary>`. `place` has no `nav`: each `li` has an `h2`, the current one also the form.
+- Check answers: `<dl class="answers">`, with `<div><dt>Title</dt><dd>…</dd><dd><a href="…" aria-label="Change title">Change</a></dd></div>`.
+- “Back” is a submit button with `formnovalidate`. The server saves, and checks again.

@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ubc-prose, UBC Web Components</title>
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<ubc-app layout="side" name="UBC Web Components">
+<div slot="nav">
+<h2>Guides</h2>
+<ul>
+<li><a href="index.html">Start</a></li>
+<li><a href="app.html">A whole app</a></li>
+<li><a href="join.html">Join code</a></li>
+<li><a href="steps.html">Steps</a></li>
+<li><a href="look.html">The look</a></li>
+<li><a href="times.html">Times to book</a></li>
+<li><a href="themes.html">Your own colours</a></li>
+<li><a href="accessibility.html">Accessibility</a></li>
+<li><a href="formula.html">Maths and chemical equations</a></li>
+</ul>
+</div>
+<div slot="nav">
+<h2>Elements</h2>
+<ul>
+<li><a href="ubc-app.html">ubc-app</a></li>
+<li><a href="ubc-stage.html">ubc-stage</a></li>
+<li><a href="ubc-chart.html">ubc-chart</a></li>
+<li><a href="ubc-cards.html">ubc-cards</a></li>
+<li><a href="ubc-table.html">ubc-table</a></li>
+<li><a href="ubc-message.html">ubc-message</a></li>
+<li><a href="ubc-choice.html">ubc-choice</a></li>
+<li><a href="ubc-writing.html">ubc-writing</a></li>
+<li><a href="ubc-prose.html">ubc-prose</a></li>
+<li><a href="ubc-sources.html">ubc-sources</a></li>
+</ul>
+</div>
+<article>
+<h1>ubc-prose</h1>
+<p class="lead">Long text that an AI or a person wrote in Markdown, made safe to show. HTML in the text shows as words.</p>
+<h2 id="not">When not to use it</h2>
+<ul>
+<li>Do not use it for text that you wrote yourself. Write ordinary HTML.</li>
+<li>Do not use it for short answers from many people. Use <a href="ubc-cards.html">ubc-cards</a>.</li>
+<li>Do not use another Markdown package for the words of an AI or of a person. Many of them let HTML, pictures and links through.</li>
+</ul>
+<h2 id="smallest">The server writes the text</h2>
+<p>Use this way for text that is complete. It works when the script does not load.</p>
+<ol>
+<li>On the server, write <code>import { markdownToHtml, notesToHtml } from 'ubc-web-components'</code>.</li>
+<li>Put <code>markdownToHtml(text, options)</code> inside <code>ubc-prose</code>, and nowhere else. Do not escape the HTML again.</li>
+<li>Put <code>notesToHtml(text, options)</code> inside <code>ubc-sources</code>, after <code>ubc-prose</code>. Give it the same text and the same options.</li>
+<li>Give the sites and pages that a link can go to: <code>{ links: ['/notes'] }</code>.</li>
+</ol>
+<p>Do not put <code>ubc-prose</code> inside a <code>p</code>. The browser then moves the text out of it.</p>
+<section class="example">
+<h3>The server wrote it</h3>
+<div class="live wide"><iframe src="examples/prose/smallest.html" title="Example: The server wrote it" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/prose/smallest.html">Open this example alone</a></p>
+<figure class="code">
+<figcaption><span>smallest.html</span> <button type="button" class="quiet" data-copy="code-1" aria-label="Copy smallest.html" hidden>Copy</button></figcaption>
+<pre><code id="code-1">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Feedback on your essay, Writing course&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Writing course&quot;&gt;
+    &lt;h1&gt;Feedback on your essay&lt;/h1&gt;
+    &lt;!-- The server wrote what is in ubc-prose, with markdownToHtml(feedback, { heading: 2 }). notesToHtml gave nothing to write. --&gt;
+    &lt;ubc-prose&gt;&lt;h2 dir=&quot;ltr&quot;&gt;What works&lt;/h2&gt;&lt;p dir=&quot;ltr&quot;&gt;Your first paragraph says &lt;strong&gt;what you will show&lt;/strong&gt;. Each part then keeps to it.&lt;/p&gt;&lt;h2 dir=&quot;ltr&quot;&gt;What to change&lt;/h2&gt;&lt;ol dir=&quot;ltr&quot;&gt;&lt;li&gt;Give the year of the study.&lt;/li&gt;&lt;li&gt;Say who took part in it.&lt;/li&gt;&lt;/ol&gt;&lt;/ubc-prose&gt;
+    &lt;ubc-sources&gt;&lt;/ubc-sources&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</section>
+
+<p>The options of <code>markdownToHtml</code> are <code>links</code>, <code>heading</code>, <code>from</code>, <code>sources</code> and <code>key</code>. The first four are the same as below. In the options, <code>links</code> is a list.</p>
+<p>The <code>key</code> makes the ids unique on the page, such as the id of a message. It has at most 64 letters, digits, <code>_</code> and <code>-</code>. Without it, a source mark is a number with no link.</p>
+<h2 id="text">A script gives the text</h2>
+<ol>
+<li>Set <code>text</code> to the Markdown.</li>
+<li>For a text that arrives in pieces, set <code>writing</code> first. Call <code>add(words)</code> for each piece. Remove <code>writing</code> at the end.</li>
+<li>Do not call <code>add</code> on a text that the server wrote. The first call removes that text. Set <code>text</code> to all of it first.</li>
+</ol>
+<section class="example">
+<h3>Markdown from a script</h3>
+<div class="live wide"><iframe src="examples/prose/from-markdown.html" title="Example: Markdown from a script" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/prose/from-markdown.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>from-markdown.html</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy from-markdown.html" hidden>Copy</button></figcaption>
+<pre><code id="code-2">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;An answer, Climate course&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;from-markdown.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate course&quot;&gt;
+    &lt;h1&gt;Why does ice matter?&lt;/h1&gt;
+    &lt;ubc-prose links=&quot;/notes&quot; heading=&quot;2&quot;&gt;&lt;p&gt;The answer needs JavaScript.&lt;/p&gt;&lt;/ubc-prose&gt;
+    &lt;ubc-sources&gt;&lt;/ubc-sources&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>from-markdown.js</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy from-markdown.js" hidden>Copy</button></figcaption>
+<pre><code id="code-3">const prose = document.querySelector('ubc-prose')
+
+// Set known only for a source that your app found itself. Set checked only when your server found the quotation in it.
+prose.sources = [{ id: 'week3', title: 'Week 3: Ice and light', known: true, places: [{ page: '14' }] }]
+
+// This text is in the script only for the example. In your app, it comes from your server.
+prose.text = `# Ice reflects sunlight
+
+Fresh snow sends back *most* of the light that falls on it. Open water keeps it.[^week3] The notes for [week 3](/notes/3) say more.
+
+| Surface | Light that it sends back |
+|---|---|
+| Fresh snow | 80 to 90% |
+| Open water | 6% |
+
+This address is not in \`links\`, so it is words: [a report](https://example.com/report).`</code></pre>
+</figure>
+</details>
+</section>
+
+<h2 id="length">Long texts</h2>
+<p>Both ways show at most 50,000 characters, about 8,000 words of English. The words of the sources count in it. There are also at most 4,000 different characters and 5,000 elements.</p>
+<p>Put a longer reading in an ordinary page. A longer text ends with “…”. Then <a href="ubc-sources.html">ubc-sources</a> says that the text is too long to show whole.</p>
+<h2 id="links">Links and pictures</h2>
+<p>A person can press a link only when its address starts with one that you list. This is because an AI can write a link that takes the words of a person to another site.</p>
+<ul>
+<li>List a site, such as <code>https://ubc.ca</code>, or a part of it, such as <code>https://ubc.ca/notes</code>. This allows that page and the pages below it.</li>
+<li>List the pages of your own app too, such as <code>/notes</code>. Do not list <code>/</code> when one of your pages does something when it opens, such as <code>/auth/logout</code>.</li>
+<li>Any other link shows as its words, and then its whole address.</li>
+<li>After a link to another site stands the name of that site, such as “Read the paper (ubc.ca)”. So a person sees where it goes. It is smaller than brackets in the text.</li>
+<li>A link whose words show another address, or have maths in them, is not a link either.</li>
+<li>Sometimes a link to a page of your own app and the words that touch it read as another address. Then it is not a link.</li>
+<li>A picture shows as its description. It is never loaded.</li>
+</ul>
+<h2 id="sources">Sources</h2>
+<p>The text can cite a source with a mark: <code>[^week3]</code>, or <code>[^week3:2]</code> for the second place in it. The mark becomes a number, such as [1].</p>
+<p>Tell the AI to write each id as letters and then a number, or as a number alone. Another id is a mark only when <code>sources</code> has it. So <code>[^a-z]</code> in an answer about programs stays as it is.</p>
+<p>Everything in <code>ubc-prose</code> is from the writer. The list of sources, with what your app checked, is in <a href="ubc-sources.html">ubc-sources</a>. Write both, or the marks lead nowhere.</p>
+<section class="example">
+<h3>An answer and its sources</h3>
+<div class="live wide"><iframe src="examples/prose/sources.html" title="Example: An answer and its sources" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/prose/sources.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>sources.html</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy sources.html" hidden>Copy</button></figcaption>
+<pre><code id="code-4">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;An answer with sources, Climate course&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate course&quot;&gt;
+    &lt;h1&gt;Why does ice matter?&lt;/h1&gt;
+    &lt;!-- The server wrote these two with the same text and the same options: markdownToHtml(answer, options), then notesToHtml(answer, options). --&gt;
+    &lt;ubc-prose&gt;&lt;p dir=&quot;ltr&quot;&gt;Ice reflects most of the light that falls on it.&lt;ubc-cite source=&quot;week3&quot;&gt;&lt;a id=&quot;cite-a12-1&quot; href=&quot;#source-a12-1&quot;&gt;[1]&lt;/a&gt;&lt;/ubc-cite&gt; When it melts, dark water takes its place and keeps the heat.&lt;ubc-cite source=&quot;week3&quot; place=&quot;2&quot;&gt;&lt;a id=&quot;cite-a12-2&quot; href=&quot;#source-a12-1&quot;&gt;[1]&lt;/a&gt;&lt;/ubc-cite&gt;&lt;/p&gt;&lt;p dir=&quot;ltr&quot;&gt;So a small change becomes larger. One blog says that this makes the Arctic warm four times faster.&lt;ubc-cite source=&quot;blog1&quot;&gt;&lt;a id=&quot;cite-a12-3&quot; href=&quot;#source-a12-2&quot;&gt;[2]&lt;/a&gt;&lt;/ubc-cite&gt;&lt;/p&gt;&lt;/ubc-prose&gt;
+    &lt;ubc-sources&gt;&lt;section class=&quot;ubc-notes&quot; aria-label=&quot;About this text, from this app&quot;&gt;&lt;h2 lang=&quot;en&quot;&gt;Sources&lt;/h2&gt;&lt;ol&gt;&lt;li id=&quot;source-a12-1&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;“&lt;bdi dir=&quot;ltr&quot;&gt;&lt;a href=&quot;/notes/3&quot; rel=&quot;noopener noreferrer nofollow&quot; target=&quot;_blank&quot;&gt;Week 3: Ice and light&lt;/a&gt;&lt;/bdi&gt;” &lt;span lang=&quot;en&quot;&gt;(opens in a new tab)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span lang=&quot;en&quot;&gt;By&lt;/span&gt; “&lt;bdi dir=&quot;ltr&quot;&gt;Dr. Lee&lt;/bdi&gt;”&lt;/p&gt;&lt;div class=&quot;ubc-place&quot; data-place=&quot;1&quot;&gt;&lt;p&gt;&lt;span lang=&quot;en&quot;&gt;Page&lt;/span&gt; &lt;bdi dir=&quot;ltr&quot;&gt;14&lt;/bdi&gt;&lt;/p&gt;&lt;blockquote dir=&quot;ltr&quot;&gt;Fresh snow reflects 80 to 90% of the light.&lt;/blockquote&gt;&lt;p class=&quot;ubc-trust&quot; lang=&quot;en&quot;&gt;This quotation is in the source. Check that it supports the sentence.&lt;/p&gt;&lt;p&gt;&lt;a href=&quot;#cite-a12-1&quot; aria-label=&quot;Back to mark 1, first&quot; lang=&quot;en&quot;&gt;Back&lt;/a&gt;&lt;/p&gt;&lt;/div&gt;&lt;div class=&quot;ubc-place&quot; data-place=&quot;2&quot;&gt;&lt;p&gt;&lt;span lang=&quot;en&quot;&gt;Page&lt;/span&gt; &lt;bdi dir=&quot;ltr&quot;&gt;15&lt;/bdi&gt;&lt;/p&gt;&lt;p class=&quot;ubc-trust&quot; lang=&quot;en&quot;&gt;From this app&amp;#39;s own sources. We have not checked that it says this.&lt;/p&gt;&lt;p&gt;&lt;a href=&quot;#cite-a12-2&quot; aria-label=&quot;Back to mark 1, second&quot; lang=&quot;en&quot;&gt;Back&lt;/a&gt;&lt;/p&gt;&lt;/div&gt;&lt;/li&gt;&lt;li id=&quot;source-a12-2&quot;&gt;&lt;p dir=&quot;ltr&quot;&gt;“&lt;bdi dir=&quot;ltr&quot;&gt;The fast Arctic&lt;/bdi&gt;” &lt;small dir=&quot;ltr&quot;&gt;(https://example.com/arctic)&lt;/small&gt;&lt;/p&gt;&lt;div class=&quot;ubc-place&quot; data-place=&quot;1&quot;&gt;&lt;p class=&quot;ubc-trust&quot; lang=&quot;en&quot;&gt;The AI named this source. Nobody has checked it.&lt;/p&gt;&lt;p&gt;&lt;a href=&quot;#cite-a12-3&quot; aria-label=&quot;Back to mark 2&quot; lang=&quot;en&quot;&gt;Back&lt;/a&gt;&lt;/p&gt;&lt;/div&gt;&lt;/li&gt;&lt;/ol&gt;&lt;/section&gt;&lt;/ubc-sources&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<p>For <code>from="person"</code>, the sources are the notes of that person. They stand at the end of the text, under “Notes”, and nothing says what your app checked.</p>
+<h2 id="limits">Limits</h2>
+<ul>
+<li>A person can still write a text that stops a page for many seconds: thousands of pairs of characters that no language uses. Nothing leaks, and then the page works again. If strangers can write in your app, limit the length of a text on your server, and let a presenter remove a message.</li>
+<li>A page in XHTML is not supported. The HTML from <code>markdownToHtml</code> is for an ordinary HTML page.</li>
+<li>Do not use <code>&lt;base href&gt;</code> for another site in a page with this text. It sends the links to your own pages, and the source marks, to that site.</li>
+</ul>
+
+<h2>More examples</h2>
+<section class="example">
+<h3>Comments on your first draft, Climate and society</h3>
+<div class="live wide"><iframe src="examples/prose/feedback.html" title="Example: Comments on your first draft, Climate and society" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/prose/feedback.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>feedback.html</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy feedback.html" hidden>Copy</button></figcaption>
+<pre><code id="code-5">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Comments on your first draft, Climate and society&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;page.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;main&gt;
+    &lt;h1&gt;Comments on your first draft&lt;/h1&gt;
+    &lt;p&gt;For Mei Tanaka, from Dr. Lee. Assignment 1, &lt;cite&gt;Explain one feedback to a friend&lt;/cite&gt;.&lt;/p&gt;
+
+    &lt;p&gt;Mei, this is a clear draft with a real idea in it. You chose the ice feedback, and you explain it with the frozen lake behind your grandmother’s house. I could see it. Keep that lake.&lt;/p&gt;
+    &lt;p&gt;The main thing to change is the order. Your best sentence is on the second page, and your reader needs it on the first.&lt;/p&gt;
+
+    &lt;aside class=&quot;callout&quot;&gt;
+      &lt;p&gt;&lt;strong&gt;What to do next&lt;/strong&gt;&lt;/p&gt;
+      &lt;p&gt;Change the three things below and send the second draft by Friday, January 29. You do not need to start again.&lt;/p&gt;
+    &lt;/aside&gt;
+
+    &lt;h2&gt;What works&lt;/h2&gt;
+    &lt;ul&gt;
+      &lt;li&gt;&lt;strong&gt;The example is yours.&lt;/strong&gt; A friend who has never seen the Arctic can still picture dark water beside white ice.&lt;/li&gt;
+      &lt;li&gt;&lt;strong&gt;You explain the word before you use it.&lt;/strong&gt; Albedo arrives after the lake, when I already know why I need it.&lt;/li&gt;
+      &lt;li&gt;&lt;strong&gt;You say what you left out.&lt;/strong&gt; One honest line about clouds makes me trust the rest.&lt;/li&gt;
+    &lt;/ul&gt;
+
+    &lt;h2&gt;Three things to change&lt;/h2&gt;
+
+    &lt;h3&gt;Start with the loop&lt;/h3&gt;
+    &lt;p&gt;This is from your second page:&lt;/p&gt;
+    &lt;blockquote&gt;
+      &lt;p&gt;The lake does not only melt because it is warm. It gets warm because it is melting.&lt;/p&gt;
+    &lt;/blockquote&gt;
+    &lt;p&gt;That is the whole assignment in two sentences. Move it to the top. Then use the lake to show that it is true.&lt;/p&gt;
+
+    &lt;h3&gt;Check what “positive” means&lt;/h3&gt;
+    &lt;p&gt;On page 3 you write that a positive feedback is &lt;q&gt;good news for the climate&lt;/q&gt;. In everyday words that makes sense, but here &lt;mark&gt;positive means only that the change gets larger&lt;/mark&gt;. A small edit is enough:&lt;/p&gt;
+    &lt;blockquote&gt;
+      &lt;p&gt;This is a positive feedback, &lt;del&gt;so it is good news for the climate&lt;/del&gt; which means that a little melting leads to more.&lt;/p&gt;
+    &lt;/blockquote&gt;
+
+    &lt;h3&gt;Show where the number comes from&lt;/h3&gt;
+    &lt;p&gt;You say that open water takes in &lt;q&gt;over 90%&lt;/q&gt; of the sunlight. That is right, and a reader will want to check it. Do these in order:&lt;/p&gt;
+    &lt;ol&gt;
+      &lt;li&gt;Find the number in the reading for week 3, or in a source of your own.&lt;/li&gt;
+      &lt;li&gt;Put the author and the year after the sentence, like this: &lt;code&gt;(Author, year)&lt;/code&gt;.&lt;/li&gt;
+      &lt;li&gt;Add the full source to your list at the end.&lt;/li&gt;
+    &lt;/ol&gt;
+
+    &lt;aside class=&quot;callout warn&quot;&gt;
+      &lt;p&gt;&lt;strong&gt;One source is missing&lt;/strong&gt;&lt;/p&gt;
+      &lt;p&gt;The graph on page 2 has no source. Add one, or take the graph out. I cannot give a final grade to a draft with a picture that is not credited.&lt;/p&gt;
+    &lt;/aside&gt;
+
+    &lt;h2&gt;Where the draft is now&lt;/h2&gt;
+    &lt;dl&gt;
+      &lt;dt&gt;The idea: strong&lt;/dt&gt;
+      &lt;dd&gt;The loop is correct, and it is complete.&lt;/dd&gt;
+      &lt;dt&gt;The explanation: nearly there&lt;/dt&gt;
+      &lt;dd&gt;It will be strong when the loop comes first.&lt;/dd&gt;
+      &lt;dt&gt;The sources: needs work&lt;/dt&gt;
+      &lt;dd&gt;Two numbers and one graph need a source.&lt;/dd&gt;
+    &lt;/dl&gt;
+    &lt;p&gt;If a comment here is not clear, come to my office hour on Tuesday at 14:00. Bring the draft, and we can move the paragraphs together.&lt;/p&gt;
+  &lt;/main&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>page.css</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy page.css" hidden>Copy</button></figcaption>
+<pre><code id="code-6">/* A page that is only for reading: one column in the middle, larger words, and more space between the lines.
+   A line of 32em has about 68 letters. */
+:root {
+  --ubc-text-s: 1rem;
+  --ubc-text-m: 1.125rem;
+  --ubc-text-l: 1.625rem;
+  --ubc-line-height: 1.6;
+  --ubc-prose-width: 32em;
+  --ubc-page-width: 32em;
+}</code></pre>
+</figure>
+</details>
+</section>
+<section class="example">
+<h3>Why ice matters, Climate and society</h3>
+<div class="live wide"><iframe src="examples/prose/reading.html" title="Example: Why ice matters, Climate and society" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/prose/reading.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>reading.html</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy reading.html" hidden>Copy</button></figcaption>
+<pre><code id="code-7">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Why ice matters, Climate and society&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;page.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;main&gt;
+    &lt;h1&gt;Why ice matters&lt;/h1&gt;
+    &lt;p&gt;Reading for week 3. It takes about ten minutes.&lt;/p&gt;
+
+    &lt;p&gt;Ice is bright, and the sea is dark. That one difference is a large part of why the Arctic warms faster than the rest of the planet. This week we follow the sunlight: where it lands, how much of it goes back to space, and what happens when the ice that sent it back is gone.&lt;/p&gt;
+    &lt;p&gt;You need two ideas from last week, the energy balance and the greenhouse effect. If either one feels unsure, &lt;a href=&quot;#words&quot;&gt;start with the words at the end&lt;/a&gt;.&lt;/p&gt;
+
+    &lt;aside class=&quot;callout&quot;&gt;
+      &lt;p&gt;&lt;strong&gt;Before class&lt;/strong&gt;&lt;/p&gt;
+      &lt;p&gt;Bring one question that this reading did not answer. We start with those.&lt;/p&gt;
+    &lt;/aside&gt;
+
+    &lt;h2&gt;Bright ice, dark water&lt;/h2&gt;
+    &lt;p&gt;The share of sunlight that a surface reflects is its &lt;strong&gt;albedo&lt;/strong&gt;. A perfect mirror has an albedo of 1. Fresh snow comes close to 0.9. The open sea is near 0.06, so it takes in almost all of the light that reaches it.&lt;/p&gt;
+
+    &lt;figure&gt;
+      &lt;img src=&quot;ice.svg&quot; width=&quot;720&quot; height=&quot;360&quot; alt=&quot;Two equal beams of sunlight. One lands on snow and most of it goes back up. The other lands on open sea and only a thin line goes back.&quot;&gt;
+      &lt;figcaption&gt;The same sunlight on two surfaces. Each arrow is as wide as its share of the light.&lt;/figcaption&gt;
+    &lt;/figure&gt;
+
+    &lt;p&gt;So when sea ice melts, the surface does not change a little. It changes from one of the brightest on Earth to one of the darkest.&lt;/p&gt;
+
+    &lt;div class=&quot;table-scroll&quot; role=&quot;region&quot; aria-label=&quot;How much light each surface reflects&quot; tabindex=&quot;0&quot;&gt;
+      &lt;table&gt;
+        &lt;caption&gt;Typical values. The height of the sun changes them too.&lt;/caption&gt;
+        &lt;thead&gt;
+          &lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;Surface&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Albedo&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Light it reflects&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;What makes it darker&lt;/th&gt;&lt;/tr&gt;
+        &lt;/thead&gt;
+        &lt;tbody&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Fresh snow&lt;/th&gt;&lt;td&gt;0.8 to 0.9&lt;/td&gt;&lt;td&gt;Most&lt;/td&gt;&lt;td&gt;Age, melting, dust and soot&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Bare sea ice&lt;/th&gt;&lt;td&gt;0.5 to 0.7&lt;/td&gt;&lt;td&gt;More than half&lt;/td&gt;&lt;td&gt;Ponds of meltwater&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Desert sand&lt;/th&gt;&lt;td&gt;0.4&lt;/td&gt;&lt;td&gt;Less than half&lt;/td&gt;&lt;td&gt;Rain&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Conifer forest&lt;/th&gt;&lt;td&gt;0.1&lt;/td&gt;&lt;td&gt;Little&lt;/td&gt;&lt;td&gt;It is dark already&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Open sea&lt;/th&gt;&lt;td&gt;0.06&lt;/td&gt;&lt;td&gt;Very little&lt;/td&gt;&lt;td&gt;It is dark already&lt;/td&gt;&lt;/tr&gt;
+        &lt;/tbody&gt;
+      &lt;/table&gt;
+    &lt;/div&gt;
+
+    &lt;h2&gt;The loop&lt;/h2&gt;
+    &lt;p&gt;A &lt;strong&gt;feedback&lt;/strong&gt; is a change that comes back to its own cause. Ice gives us the clearest example:&lt;/p&gt;
+    &lt;ol&gt;
+      &lt;li&gt;The air warms, and some sea ice melts.&lt;/li&gt;
+      &lt;li&gt;Dark water takes the place of bright ice.&lt;/li&gt;
+      &lt;li&gt;The water takes in more sunlight, and warms.&lt;/li&gt;
+      &lt;li&gt;Warm water melts more ice, so we are back at the start.&lt;/li&gt;
+    &lt;/ol&gt;
+    &lt;p&gt;We call this a positive feedback. &lt;mark&gt;Positive does not mean good. It means that the loop makes the first change larger.&lt;/mark&gt; A negative feedback makes the first change smaller.&lt;/p&gt;
+
+    &lt;h3&gt;Other loops to know&lt;/h3&gt;
+    &lt;ul&gt;
+      &lt;li&gt;Loops that make warming larger
+        &lt;ul&gt;
+          &lt;li&gt;Water vapour. Warm air can hold more of it, and it is a greenhouse gas.&lt;/li&gt;
+          &lt;li&gt;Frozen ground. When it thaws, microbes break down old plants, and that lets out two gases:
+            &lt;ul&gt;
+              &lt;li&gt;carbon dioxide, where the ground is dry&lt;/li&gt;
+              &lt;li&gt;methane, where it is wet&lt;/li&gt;
+            &lt;/ul&gt;
+          &lt;/li&gt;
+        &lt;/ul&gt;
+      &lt;/li&gt;
+      &lt;li&gt;Loops that make warming smaller
+        &lt;ul&gt;
+          &lt;li&gt;Heat to space. A warmer planet gives off more heat. This is the loop that keeps the climate stable.&lt;/li&gt;
+        &lt;/ul&gt;
+      &lt;/li&gt;
+    &lt;/ul&gt;
+
+    &lt;h3&gt;An old idea, well said&lt;/h3&gt;
+    &lt;p&gt;The physicist John Tyndall measured how water vapour holds heat in the 1860s. He wanted his readers to feel what it does for them every night:&lt;/p&gt;
+    &lt;figure&gt;
+      &lt;blockquote&gt;Aqueous vapour is a blanket, more necessary to the vegetable life of England than clothing is to man. Remove for a single summer-night the aqueous vapour from the air which overspreads this country, and you would assuredly destroy every plant capable of being destroyed by a freezing temperature.&lt;/blockquote&gt;
+      &lt;figcaption&gt;John Tyndall, &lt;cite&gt;Heat Considered as a Mode of Motion&lt;/cite&gt;&lt;/figcaption&gt;
+    &lt;/figure&gt;
+    &lt;p&gt;When he writes &lt;q&gt;vegetable life&lt;/q&gt;, he means all plants, and not only the ones that we eat.&lt;/p&gt;
+
+    &lt;hr&gt;
+
+    &lt;h2&gt;Try it yourself&lt;/h2&gt;
+    &lt;p&gt;About 30% of all sunlight goes back to space, so the albedo of the whole Earth is 0.30. This short program finds the temperature that balances the rest. It leaves out the greenhouse effect.&lt;/p&gt;
+    &lt;pre&gt;&lt;code&gt;sunlight = 1361   # watts per square metre
+sigma = 5.67e-8   # the Stefan-Boltzmann constant
+
+def temperature(albedo):
+    absorbed = sunlight * (1 - albedo) / 4
+    return (absorbed / sigma) ** 0.25
+
+print(round(temperature(0.30), 1), &quot;kelvin now, and&quot;, round(temperature(0.29), 1), &quot;kelvin if the Earth were a little darker&quot;)&lt;/code&gt;&lt;/pre&gt;
+    &lt;p&gt;Paste it into a notebook and press &lt;kbd&gt;Shift&lt;/kbd&gt; + &lt;kbd&gt;Enter&lt;/kbd&gt;. Then change &lt;code&gt;0.29&lt;/code&gt; to a value of your own. A change of only 0.01 in &lt;code&gt;albedo&lt;/code&gt; moves the answer by almost one degree.&lt;/p&gt;
+
+    &lt;aside class=&quot;callout warn&quot;&gt;
+      &lt;p&gt;&lt;strong&gt;Take care with this number&lt;/strong&gt;&lt;/p&gt;
+      &lt;p&gt;The program says 254.6 kelvin, or about −19 °C. The real average is near 15 °C. The greenhouse effect makes the difference, so do not use this result as the temperature of the ground.&lt;/p&gt;
+    &lt;/aside&gt;
+
+    &lt;h3&gt;Questions for Thursday&lt;/h3&gt;
+    &lt;p&gt;We talk about these on &lt;del&gt;Tuesday&lt;/del&gt; Thursday. The room is the same.&lt;/p&gt;
+    &lt;h4&gt;Question 1. Does melting sea ice raise the sea?&lt;/h4&gt;
+    &lt;p&gt;Say yes or no, and give your reason in two sentences.&lt;/p&gt;
+    &lt;h5&gt;A hint&lt;/h5&gt;
+    &lt;p&gt;Put an ice cube in a glass and fill the glass to the top. Watch what happens as the ice melts.&lt;/p&gt;
+    &lt;h6&gt;Still not sure?&lt;/h6&gt;
+    &lt;p&gt;Think about where the ice is before it melts. Floating ice already pushes water aside. Ice on land does not.&lt;/p&gt;
+    &lt;h4&gt;Question 2. Why is the effect small in winter?&lt;/h4&gt;
+    &lt;p&gt;Look again at the first step of the loop, and at what the Arctic does not have in December.&lt;/p&gt;
+
+    &lt;h2 id=&quot;words&quot;&gt;Words to know&lt;/h2&gt;
+    &lt;dl&gt;
+      &lt;dt&gt;Albedo&lt;/dt&gt;
+      &lt;dd&gt;The share of sunlight that a surface reflects, from 0 to 1.&lt;/dd&gt;
+      &lt;dt&gt;Energy balance&lt;/dt&gt;
+      &lt;dd&gt;The state in which a planet gives off as much energy as it takes in. Its temperature then stays the same.&lt;/dd&gt;
+      &lt;dt&gt;Greenhouse effect&lt;/dt&gt;
+      &lt;dd&gt;Gases in the air take in heat from the ground and send part of it back. So the ground is warmer than sunlight alone would make it.&lt;/dd&gt;
+      &lt;dt&gt;Feedback&lt;/dt&gt;
+      &lt;dd&gt;A change that comes back to its own cause, and makes it larger or smaller.&lt;/dd&gt;
+    &lt;/dl&gt;
+  &lt;/main&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>page.css</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy page.css" hidden>Copy</button></figcaption>
+<pre><code id="code-8">/* A page that is only for reading: one column in the middle, larger words, and more space between the lines.
+   A line of 32em has about 68 letters. */
+:root {
+  --ubc-text-s: 1rem;
+  --ubc-text-m: 1.125rem;
+  --ubc-text-l: 1.625rem;
+  --ubc-line-height: 1.6;
+  --ubc-prose-width: 32em;
+  --ubc-page-width: 32em;
+}</code></pre>
+</figure>
+</details>
+</section>
+
+<h2 id="how">How it works</h2>
+<p>Shows long text from an AI or from a person. The text is Markdown, and it is never read as HTML.</p>
+<p>The server can write the finished text with <code>markdownToHtml</code>. The element leaves it as it is, until a script sets <code>text</code> or calls <code>add</code>. A script can also give the Markdown to the element. Both ways make the same page from the same text.</p>
+<p>It reads paragraphs, headings with <code>#</code>, lists, quotes, code, <strong>strong</strong>, <em>emphasis</em>, deleted words, links, tables, rules, maths and source marks. HTML shows as words, and a picture shows as its description. Nothing in the text loads anything.</p>
+<p>All in it is the text of the writer. What your app says about the text is in <code>ubc-sources</code>, after it: the list of sources with what your app checked. Write both.</p>
+<p>It shows at most 50,000 characters, about 8,000 words of English, with 4,000 different ones, and 5,000 elements. The sources count in it. A longer text ends with “…”, and <code>ubc-sources</code> says so. Put a longer reading in an ordinary page.</p>
+
+<h2 id="reference">Reference</h2>
+<h3 id="attributes">Settings</h3>
+<p>Write these in the HTML, as attributes. In a script, each one is also a property: <code>element.writing = true</code>. The value <code>null</code> removes it. For a <code>boolean</code>, write the name alone in the HTML. To turn it off, remove it. The texts <code>"false"</code> and <code>"0"</code> are off too, and the console says so.</p>
+<ubc-table><table aria-labelledby="attributes">
+<thead><tr><th scope="col">Name</th><th scope="col">Value</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>links</code></th><td><code>string</code></td><td>The addresses that a link in the text can start with, with a space between two: &quot;https://ubc.ca/notes /files&quot;. The pages of your own app also need it. The default is none. Any other link shows as its words and its address. After a link to another site stands the name of that site.</td></tr>
+<tr><th scope="row"><code>heading</code></th><td><code>number</code></td><td>The level of the heading that <code>#</code> makes, from 1 to 6. The default is 3.</td></tr>
+<tr><th scope="row"><code>from</code></th><td><code>&quot;model&quot; | &quot;person&quot;</code></td><td>Who wrote the text. For &quot;person&quot;, the sources are the notes of the writer: they stand at the end of the text, and nothing says what was checked. The default is &quot;model&quot;.</td></tr>
+<tr><th scope="row"><code>writing</code></th><td><code>boolean</code></td><td>More words will come. What the element cannot judge yet, such as half of a link, waits. Turn it off at the end of the text.</td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="properties">Data</h3>
+<p>Set these in a script. They are not attributes.</p>
+<ubc-table><table aria-labelledby="properties">
+<thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>text</code></th><td><code>string</code></td><td><p>The whole text, as Markdown. When the new text starts with the old one, only the end is new, and a selection stays.</p>
+</td></tr>
+<tr><th scope="row"><code>sources</code></th><td><code>{ id: string; title: string; by?: string; href?: string; known?: boolean; places?: { page?: string; quote?: string; checked?: boolean }[] }[]</code></td><td><p>The sources that the text can cite with a mark, such as <code>[^week3]</code>. Set <code>known</code> only for a source that your app found itself.</p>
+</td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="methods">Methods</h3>
+<ubc-table><table aria-labelledby="methods">
+<thead><tr><th scope="col">Name</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>add()</code></th><td><p>Adds words at the end of the text. Call it for each piece of a reply that arrives.</p>
+</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+<h3 id="slots">Slots</h3>
+<ubc-table><table aria-labelledby="slots">
+<thead><tr><th scope="col">Slot</th><th scope="col">What goes in it</th></tr></thead>
+<tbody>
+<tr><th scope="row">No name</th><td>The text, as the HTML that <code>markdownToHtml</code> made.</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+<h2 id="look">Change its look</h2>
+<p>Set a named value in your own stylesheet. <a href="look.html">The look</a> shows how, with an example.</p>
+
+<h3 id="shared-values">Shared values that it uses</h3>
+<p>Each one also changes other parts of the page.</p>
+<ubc-table><table aria-labelledby="shared-values">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-prose-width</code></th><td>The widest that a line of text becomes: a paragraph, an item of a list, a quotation or code.</td><td><code>68ch</code></td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="base-values">Base values that it uses</h3>
+<p>Each one changes the whole page. <a href="look.html#base">The look</a> tells what they set.</p>
+<p><code>--ubc-radius</code>, <code>--ubc-color-page</code>, <code>--ubc-color-text</code>, <code>--ubc-color-focus</code></p>
+</article>
+</ubc-app>
+</body>
+</html>

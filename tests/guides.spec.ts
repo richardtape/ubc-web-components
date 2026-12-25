@@ -77,6 +77,16 @@ test('SKILL.md names each extra of ours, and says nothing of extras when there i
   expect(faultsOfSkill('`ubc-timer`, `ubc-upload`', both)).toEqual([expect.stringContaining('must name EXTRAS.md')])
 })
 
+test('a pattern is a section with no element: it is there, short, and has an example', () => {
+  const join = '\n## Join code\nA room joins.\n\n```html\n<p class="join">KMPT</p>\n```\n'
+  const faults = (text: string, names = ['Join code']) => faultsOfExtras(text, all, list, [], names)
+  expect(faults(good + join)).toEqual([])
+  expect(faults(good)).toEqual([expect.stringContaining('no section "## Join code"')])
+  expect(faults(good + join, [])).toEqual([expect.stringContaining('goes into `patterns` in tests/guides.ts')])
+  expect(faults(good + join.replaceAll('```', ''))).toEqual([expect.stringContaining('there is no example')])
+  expect(faults(`${good}${join}${'More words. '.repeat(90)}`)).toEqual([expect.stringContaining('1000 is the most')])
+})
+
 test('EXTRAS.md as a whole has a limit', () => {
   expect(faultsOfExtras(`${'Word. '.repeat(1700)}\n${good}`, all, list)).toEqual([expect.stringContaining('10000 is the most')])
 })

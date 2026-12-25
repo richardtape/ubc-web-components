@@ -1,0 +1,41 @@
+<h1>ubc-sources</h1>
+<p class="lead">What your app says about a text from an AI: its sources, what you checked, and that a long text was cut.</p>
+<h2 id="not">When not to use it</h2>
+<ul>
+<li>Do not put it inside <code>ubc-prose</code>. A text can copy each of our words. Only the place shows a reader who says them.</li>
+<li>Do not use it for a list of links of your own. Write an ordinary list.</li>
+</ul>
+<h2 id="smallest">After the text</h2>
+<p>Write it after <a href="ubc-prose.html">ubc-prose</a>, in the same parent. It finds that text by itself.</p>
+<!-- live prose/sources.html wide | An answer and its sources -->
+<ul>
+<li>When a script gives the text and its <code>sources</code> to <code>ubc-prose</code>, this element fills itself.</li>
+<li>When the server writes the text, it also writes <code>notesToHtml(text, options)</code> inside this element.</li>
+<li>When it stands in another part of the page, write <code>for</code> with the <code>id</code> of the <code>ubc-prose</code>.</li>
+<li>When there is nothing to say, it shows nothing. While a text arrives, there is no list yet.</li>
+</ul>
+<h2 id="edge">Show where the text ends</h2>
+<p>A page can have a text and nothing after it. Then a text that copies our list stands alone. In a chat, or in any page with text from an AI, draw an edge around the text. Put this element outside that edge.</p>
+<h2 id="trust">What the list says</h2>
+<table>
+<thead><tr><th scope="col">What your app gave</th><th scope="col">What the reader sees</th></tr></thead>
+<tbody>
+<tr><td>A source, and nothing more</td><td>The AI named this source. Nobody has checked it.</td></tr>
+<tr><td><code>known</code></td><td>From this app's own sources. We have not checked that it says this.</td></tr>
+<tr><td><code>known</code>, and a place with <code>quote</code> and <code>checked</code></td><td>This quotation is in the source. Check that it supports the sentence.</td></tr>
+<tr><td>No source with that id</td><td>Source not found. The AI named "week9".</td></tr>
+</tbody>
+</table>
+<p>Set <code>known</code> only for a source that your app found itself, and never from what the AI wrote. Set <code>checked</code> only when your server found the quotation in the source.</p>
+<p>When the address of a source is not a link, it shows only if it is a whole address, such as <code>https://ubc.ca/notes</code>. Else it is left out, and the console says so.</p>
+<h2 id="room">When there is little room</h2>
+<p>The text and its sources have one limit: 50,000 characters. The text comes first, then the titles, then writers and pages, then the quotations.</p>
+<ul>
+<li>A quotation shows at most 500 characters, a title 300, a writer 200 and a page 40.</li>
+<li>When a quotation has no room, the list says: “From this app's own sources. There is no room for the quotation.”</li>
+<li>With no room for a title, a source keeps its number and our sentence about it.</li>
+<li>The list has at most 200 places. After that, it says that the rest is left out.</li>
+<li>When you replace the text, replace the list too, in the same task. An old list goes away with its text.</li>
+</ul>
+<h2 id="look">Its look</h2>
+<p>With the script, the words are in a shadow root. Your stylesheet does not reach them. Without the script, your rules can change their size and their place, and not their colours.</p>
