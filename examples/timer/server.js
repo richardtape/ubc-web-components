@@ -1,7 +1,8 @@
 // The server's part of a timed quiz and of a clock for the class, for Express. Use `express.urlencoded({ extended: false })`
 // before these routes, and set `request.person` from your sign-in: { id, name, isStaff }. All that is kept has the `id` as
 // its key, as text, because two people can have one name. `isStudent(id)` gets the id as text, and it can be async. It says
-// whether your app has a student with that id. `fields` must hold the name of each field of the quiz. Only those are saved.
+// whether your app has a student with that id. `fields` must hold the name of each field of the quiz. Only those are saved,
+// so do not put a form token in it.
 // It keeps everything in memory. Keep it in your database, and make each change there one atomic update.
 
 const minute = 60_000

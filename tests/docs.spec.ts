@@ -7,9 +7,10 @@ import { themes } from '../examples/themes/build.ts'
 import { build, order } from '../scripts/docs.ts'
 import { extras } from '../src/extras.ts'
 import { elementsOf, nameOf, namedValues, type ElementDoc, type Manifest } from '../scripts/manifest.ts'
-import { faultsOfExtras, notNamed, notThere, sectionsOf } from './guides.ts'
+import { faultsOfExtras, faultsOfSkill, notNamed, notThere, patterns, sectionsOf } from './guides.ts'
 import { axe, listen, settle, sideways, visit } from './pages.ts'
 import { spacing } from './look.ts'
+import { extrasReady } from './open.ts'
 
 const root = join(import.meta.dirname, '..')
 const read = (file: string) => readFileSync(join(root, file), 'utf8')
@@ -29,12 +30,19 @@ const coreElements = () => elements().filter(({ tagName }) => !(tagName in extra
 const sections = () => sectionsOf(read('GUIDE.md'))
 const tidy = (text: string) => text.split('\n').map((line) => line.trim()).filter(Boolean).join('\n')
 
+/** The most bytes of a script, compressed. An extra may have 8,000, with its own copy of the base, about 2 KB. One that needs more is here, with the reason. */
+const limits: Record<string, number> = {
+  ubc: 50_000, // the core, which every page loads
+  timer: 11_000, // three looks, each on a page and on a stage, and what keeps the page still under it
+  prose: 17_500, // it reads Markdown that nobody trusts, and each wall takes some bytes; ubc-cite comes too
+}
+
 test.describe('the files', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'they are the same for each browser')
 
   test('custom-elements.json and docs/ are what `npm run docs` makes now', async () => {
     const built = await build()
-    const old = [...built].filter(([path, text]) => !existsSync(join(root, path)) || read(path) !== text).map(([path]) => path)
+    const old = [...built].filter(([path, text]) => !existsSync(join(root, path)) || !readFileSync(join(root, path)).equals(Buffer.from(text))).map(([path]) => path)
     expect(old, 'run `npm run docs`').toEqual([])
     const all = find('docs/**/*').filter((path) => /\.\w+$/.test(path))
     expect(all.filter((path) => !built.has(path)), 'nothing makes these').toEqual([])
@@ -58,8 +66,19 @@ test.describe('the files', () => {
       // Each attribute and its property point to each other.
       expect(members.filter((member) => member.attribute).map(({ name, attribute }) => [attribute, name]), `${tagName}: settings`).toEqual(attributes.map(({ name, fieldName }) => [name, fieldName]))
       expect(events.map(({ name }) => name).sort(), `${tagName}: events`).toEqual([...new Set([...source.matchAll(/\.send(?:<.*?>)?\('([a-z]+-\w+)'/g)].map((match) => match[1]!))].sort())
-      for (const { name } of events) expect(name.split('-')[0], `${name}: an event has the prefix of its element`).toBe(tagName.split('-')[0])
+      // An element of anyone can tell the stage that its room changed.
+      for (const { name } of events) if (name !== 'ubc-refit') expect(name.split('-')[0], `${name}: an event has the prefix of its element`).toBe(tagName.split('-')[0])
     }
+  })
+
+  test('the reference has each element in the module of the script that defines it, and spells out the types that it names', () => {
+    const { modules } = JSON.parse(read('custom-elements.json')) as Manifest
+    const tags = Object.fromEntries(modules.map(({ path, declarations }) => [path, declarations.map(({ tagName }) => tagName)]))
+    expect(tags['dist/prose.js']).toEqual(['ubc-prose', 'ubc-sources'])
+    expect(tags['dist/ubc.js']).toHaveLength(8)
+    for (const [path, all] of Object.entries(tags)) for (const tag of all) expect(read(path)).toContain(`"${tag}"`)
+    expect(elements().find(({ tagName }) => tagName === 'ubc-prose')!.members.find(({ name }) => name === 'sources')!.type!.text).toBe(
+      '{ id: string; title: string; by?: string; href?: string; known?: boolean; places?: { page?: string; quote?: string; checked?: boolean }[] }[]')
   })
 
   test('each public thing has a description, and is in the page of its element', () => {
@@ -113,7 +132,7 @@ test.describe('the files', () => {
     // The page that shows the themes has all of their pages. It and each theme have a link.
     for (const path of examples) if (!path.startsWith('examples/themes/')) expect(all).toContain(`src="${path}"`)
     for (const path of ['examples/themes/index.html', ...themes.map((name) => `examples/themes/${name}.css`)]) expect(read('docs/themes.html')).toContain(`href="${path}"`)
-    const files = find('examples/**/*.{html,js,css}').map((path) => tidy(read(path)))
+    const files = [...find('examples/**/*.{html,js,css}'), ...find('content/examples/**/*.{html,js,css}')].map((path) => tidy(read(path)))
     const code = [
       ...pages.flatMap((path) => [...read(path).matchAll(/<pre><code.*?>([\s\S]*?)<\/code><\/pre>/g)].map((match) => ({ path, text: plain(match[1]!) }))),
       ...words.flatMap((path) => [...read(path).matchAll(/```(\w+)\n([\s\S]*?)```/g)].filter((match) => match[1] !== 'sh').map((match) => ({ path, text: match[2]! }))),
@@ -154,10 +173,31 @@ test.describe('the files', () => {
     for (const path of all) {
       const html = read(path)
       expect(html, path).not.toContain('"/ui/')
-      const loaded = [...html.matchAll(/<(?:link|script|iframe)\b[^>]*?\s(?:href|src)="([^"]*)"/g), ...(path.endsWith('themes/index.html') ? html.matchAll(/<a\b[^>]*?\shref="([^"]*)"/g) : [])]
+      const loaded = [...html.matchAll(/<(?:link|script|iframe|img)\b[^>]*?\s(?:href|src)="([^"]*)"/g), ...(path.endsWith('themes/index.html') ? html.matchAll(/<a\b[^>]*?\shref="([^"]*)"/g) : [])]
       expect(loaded.length, path).toBeGreaterThan(0)
       for (const [, address] of loaded) expect(existsSync(join(root, new URL(address!, `http://x/${path}`).pathname)), `${path} → ${address}`).toBe(true)
     }
+  })
+
+  test('docs/ has the drawn examples of content/, with its styles and its font once, and no script of content/', () => {
+    const [{ files }] = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: root, encoding: 'utf8' })) as [{ files: { path: string }[] }]
+    const inside = files.map(({ path }) => path)
+    const shared = find('docs/content/*')
+    expect(shared.map((path) => path.replace(/-[0-9A-F]{8}(?=\.woff2)/, '')).sort()).toEqual(['docs/content/content.css', 'docs/content/stix-two-math-OFL.txt', 'docs/content/stix-two-math.woff2'])
+    const font = shared.find((path) => path.endsWith('.woff2'))!
+    expect(read('docs/content/content.css')).toContain(`url("${font.split('/').at(-1)}")`)
+    expect(readFileSync(join(root, font)).equals(readFileSync(join(root, 'content/fonts/stix-two-math.woff2')))).toBe(true)
+    const copies = find('docs/examples/formula/*')
+    expect(copies.length).toBeGreaterThan(5)
+    for (const path of [...shared, ...copies]) expect(inside, path).toContain(path)
+    expect(copies.filter((path) => path.endsWith('.js'))).toEqual([])
+    for (const path of copies.filter((each) => each.endsWith('.html'))) expect(read(path), path).not.toMatch(/src="[^"]*content\.js"|<ubc-formula\b[^>]*>[^<]/)
+  })
+
+  test('the start page links to every other page of docs/ in its own text, so nothing new is only in the menu', () => {
+    const text = read('docs/index.html').split('<article>')[1]!
+    const others = pages.map((path) => path.replace('docs/', '')).filter((path) => path !== 'index.html')
+    expect(others.filter((path) => !text.includes(`href="${path}`))).toEqual([])
   })
 
   test('the package holds SKILL.md, GUIDE.md, EXTRAS.md and what README.md points to, and nothing that is for us', () => {
@@ -170,7 +210,8 @@ test.describe('the files', () => {
       for (const path of paths) expect(inside.some((each) => each === path || each.startsWith(path)), `${file} → ${path}`).toBe(true)
     }
     // An agent that has only the text of SKILL.md learns the name of the other guide there, one time.
-    for (const guide of ['GUIDE.md', 'EXTRAS.md']) expect(read('SKILL.md').split(guide), guide).toHaveLength(2)
+    expect(read('SKILL.md').split('GUIDE.md')).toHaveLength(2)
+    expect(faultsOfSkill(read('SKILL.md'), extras)).toEqual([])
     for (const file of [...forAgents, 'EXTRAS.md']) expect(read('README.md')).toContain(`](${file})`)
   })
 
@@ -208,7 +249,8 @@ test.describe('the files', () => {
     expect([...sections().keys()]).toEqual(order.map((name) => `ubc-${name}`))
     expect([...sections().keys()].sort()).toEqual(coreElements().map(({ tagName }) => tagName).sort())
     for (const [name, section] of sections()) {
-      expect(section.length, name).toBeLessThanOrEqual(1650)
+      // ubc-choice also has the times to book: three layouts, a limit, and times that go.
+      expect(section.length, name).toBeLessThanOrEqual(name === 'ubc-choice' ? 2400 : 1650)
       expect(section, `${name} has an example`).toContain('```')
     }
   })
@@ -216,14 +258,16 @@ test.describe('the files', () => {
   test('each section of GUIDE.md names all that its element has, and nothing that does not exist', () => {
     /** What an app does not need, and why. */
     const leftOut: Record<string, string> = { 'ubc-refit': 'The elements send it to ubc-stage. An app does not listen for it.' }
-    /** The data of another element, in a section that shows it. */
-    const ofAnother: Record<string, string[]> = { 'ubc-stage': ['rows', 'label', 'count'] }
+    /** The data of another element, or ordinary HTML, in a section that shows it. */
+    const ofAnother: Record<string, string[]> = { 'ubc-stage': ['EXTRAS', 'md'], 'ubc-choice': ['details'] }
+    /** Our own attributes for ordinary HTML, such as a part of the content that is a band. theme.css has them. */
+    const ourData = read('src/theme.css').match(/data-ubc-[a-z-]+/g)!
     const tags = elements().map(({ tagName }) => tagName)
     for (const element of coreElements()) {
       const { tagName } = element
       const section = sections().get(tagName)!
       expect(notNamed(section, element).filter((name) => !(name in leftOut)), `${tagName}: the section does not name these`).toEqual([])
-      expect(notThere(section, element, [...tags, ...ofAnother[tagName] ?? [], 'writing']), `${tagName}: these do not exist`).toEqual([])
+      expect(notThere(section, element, [...tags, ...ourData, ...ofAnother[tagName] ?? [], 'writing']), `${tagName}: these do not exist`).toEqual([])
     }
     const real = [...namedValues(), ...elements(), ...elements().flatMap(({ events }) => events)].map((each) => ('tagName' in each ? each.tagName : each.name))
     for (const file of forAgents)
@@ -232,7 +276,12 @@ test.describe('the files', () => {
 
   test('EXTRAS.md has one right section for each extra, and says which extras there are', () => {
     const text = read('EXTRAS.md')
-    expect(faultsOfExtras(text, elements(), extras, [...namedValues().map(({ name }) => name), 'ubc-web-components'])).toEqual([])
+    expect(faultsOfExtras(text, elements(), extras, [...namedValues().map(({ name }) => name), 'ubc-web-components'], patterns)).toEqual([])
+    // A class that a pattern names is in theme.css.
+    const theme = read('src/theme.css')
+    const classes = patterns.flatMap((name) => [...sectionsOf(text).get(name)!.matchAll(/class="([^"]+)"|`\.([\w-]+)`/g)].flatMap((match) => (match[1] ?? match[2]!).split(' ')))
+    expect(classes.length).toBeGreaterThan(3)
+    expect(classes.filter((name) => !new RegExp(`${name}(?![\\w-])`).test(theme))).toEqual([])
     const tags = Object.keys(extras).sort()
     expect(text.split(/^## /m)[0]).toContain(tags.length ? `This version has ${tags.map((tag) => `\`${tag}\``).join(', ')}.` : 'This version has no extras.')
     expect(text).toContain('customElements.whenDefined')
@@ -254,10 +303,9 @@ test.describe('the files', () => {
     // The test of the build puts removed-element.js there for a moment.
     expect(files.filter((path) => !path.endsWith('.d.ts') && path !== 'dist/removed-element.js'))
       .toEqual(['dist/theme.css', ...['ubc', 'node', 'scripts/check-theme', ...others].map((name) => `dist/${name}.js`)].sort())
-    // The core is for what most class pages use. An extra has its own copy of the base, about 2 KB.
     for (const name of ['ubc', ...others]) {
       const script = read(`dist/${name}.js`)
-      expect(gzipSync(script).length, name).toBeLessThan(name === 'ubc' ? 50_000 : 8_000)
+      expect(gzipSync(script).length, name).toBeLessThan(limits[name] ?? 8_000)
       expect(script, name).not.toMatch(/\/\*\*|\bimport\b(?![(.])/) // import() loads an extra, and import.meta is its folder
       expect(script, `${name}: the styles of the elements have no line ends`).not.toMatch(/[{};] *\n +[\w:.&#*]/)
     }
@@ -360,11 +408,21 @@ for (const name of ['projector', 'laptop'])
     expect(said).toEqual([])
   })
 
+/** Firefox says this of maths with a bar or another accent. Temml leaves the attribute out, because it takes away a space in other browsers. */
+const ofAccent = /Inferring the accent property from the core operator is deprecated/
+
 /** Shows every example of the page, because a browser loads one only when it is near. */
 const showAll = async (page: Page) => {
   await page.evaluate(() => { for (const frame of document.querySelectorAll('iframe')) frame.loading = 'eager' })
   await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('iframe')].every((frame) =>
     frame.contentDocument?.readyState === 'complete' && frame.contentWindow!.location.href !== 'about:blank'))).toBe(true)
+  // WebKit gives no frame to an example that is off the screen, so an extra in it draws when a person comes there.
+  for (const frame of page.mainFrame().childFrames()) {
+    if (!(await extrasReady(frame))) continue
+    await (await frame.frameElement()).scrollIntoViewIfNeeded()
+    await settle(frame)
+  }
+  await page.evaluate(() => scrollTo(0, 0))
   await settle(page)
 }
 
@@ -383,7 +441,7 @@ test.describe('each page of the docs', () => {
           expect(await sideways(page), `${colorScheme} ${width}`).toBe(0)
         }
       }
-      expect(said).toEqual([])
+      expect(said.filter((each) => !(path.endsWith('formula.html') && ofAccent.test(each)))).toEqual([])
     })
 
     test(`${path} has room for the text spacing of WCAG 1.4.12 at 320 px`, async ({ page }) => {

@@ -491,7 +491,7 @@ test('the build removes old files, and every file stays readable while it runs',
   let running = true
   const build = new Promise<void>((done, fail) => execFile('npm', ['run', 'build'], { cwd: root }, (error) => error ? fail(error) : done())).finally(() => { running = false })
   const reads = (async () => {
-    while (running) for (const file of ['ubc.js', 'node.js', 'theme.css', 'scripts/check-theme.js']) expect((await readFile(`${root}dist/${file}`)).length, file).toBeGreaterThan(0)
+    while (running) for (const file of ['ubc.js', 'prose.js', 'node.js', 'theme.css', 'scripts/check-theme.js']) expect((await readFile(`${root}dist/${file}`)).length, file).toBeGreaterThan(0)
   })()
   await Promise.all([build, reads])
   expect(existsSync(old)).toBe(false)
@@ -501,7 +501,7 @@ test('a build with no tsc says so', async ({ browserName }, info) => {
   test.skip(browserName !== 'chromium', 'it opens no page')
   const copy = info.outputPath('repository')
   await mkdir(join(copy, 'node_modules/@esbuild'), { recursive: true })
-  await cp(join(root, 'scripts/build.ts'), join(copy, 'scripts/build.ts'))
+  for (const folder of ['scripts', 'src']) await cp(join(root, folder), join(copy, folder), { recursive: true }) // the build imports from both
   await symlink(join(root, 'node_modules/esbuild'), join(copy, 'node_modules/esbuild'))
   const { status, stderr } = spawnSync(process.execPath, ['scripts/build.ts'], { cwd: copy, encoding: 'utf8' })
   expect(status).toBe(1)
@@ -543,4 +543,19 @@ test('a server can serve the built files from assetsDir, and ubc.js loads alone'
     server.closeAllConnections()
     server.close()
   }
+})
+
+test('an element that moves to the document of a frame keeps its look', async ({ page }) => {
+  await open(page, 'examples/app/smallest.html')
+  const look = await page.evaluate(async () => {
+    const frame = document.body.appendChild(document.createElement('iframe'))
+    const message = document.createElement('ubc-message')
+    message.textContent = 'Saved'
+    document.body.append(message)
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+    frame.contentDocument!.body.append(message)
+    const voice = message.shadowRoot!.querySelector('.voice')!
+    return { sheets: message.shadowRoot!.adoptedStyleSheets.length, position: frame.contentWindow!.getComputedStyle(voice).position }
+  })
+  expect(look).toEqual({ sheets: 1, position: 'absolute' })
 })

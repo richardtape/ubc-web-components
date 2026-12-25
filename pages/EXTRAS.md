@@ -1,6 +1,9 @@
 # Extras
 
-An extra is an element that few pages need. It has a script of its own, so other pages do not load it. Read this after `SKILL.md`.
+What not each page needs. Read this after `SKILL.md`. There are two kinds:
+
+- **Extras:** elements with a script of their own, so other pages do not load it.
+- **Patterns**, at the end: only HTML, and `theme.css` gives it the look.
 
 <!-- extras -->
 
@@ -11,6 +14,48 @@ To use an extra, write its tag in the page. Write nothing more:
 - `ubc.js` finds the tag and loads the script. It also finds a tag that a script adds later.
 - Serve the whole folder that `assetsDir` gives. The script of the extra is in it.
 - Until the script is there, the page shows what is inside the element. Write words there that people can use.
-- You can set a setting or data at any time. The element keeps it until its script is there.
-- Before you call a method, wait for the element: `customElements.whenDefined(tag).then(() => element.method())`.
+- Set settings and data, and add listeners, at any time. The element keeps them until its script is there.
+- Before you call a method, write `await customElements.whenDefined(tag)`. If the script does not load, that line waits for ever. So do nothing after it that the page needs without the element.
 - `ubc.js` does not find a tag in the shadow root of an element that you made. Then your page loads that script itself.
+- After an update of the package, a browser can still have the old `ubc.js`. Then only the words inside a new extra show, until the person loads the page again.
+
+## ubc-prose
+Shows Markdown from an AI or a person, safely. Do not use it for your own text: write HTML. Always put `ubc-sources` after it.
+
+<!-- part prose/from-markdown.html | <ubc-prose | </ubc-sources> -->
+
+- `text`: the Markdown. For a text that arrives, set `writing`, call `add` for each piece, then remove `writing`.
+- `links`: the addresses that a link can start with, with spaces between. Your own pages too. The default is none.
+- `heading`: the level of `#`. The default is 3. `from="person"`: a person wrote it.
+- At most 50,000 characters, about 8,000 words, with the sources. Put a longer reading in an ordinary page.
+- `sources`: `[{ id, title, by, href, known, places: [{ page, quote, checked }] }]`. The text names one with `[^week3]`, or `[^week3:2]` for its second place. Your app sets `known`.
+- On a server, `markdownToHtml(text, { links, heading, from, sources, key })` gives what is inside. `key` is unique on the page.
+
+## ubc-sources
+Shows what your app says about a text: its sources with what you checked, and that it was cut. Do not use it for words of the AI, and never put it in `ubc-prose`.
+
+<!-- part prose/from-markdown.html | <ubc-prose | </ubc-sources> -->
+
+- It fills itself from the `ubc-prose` before it. When it stands elsewhere, `for` is the `id` of that `ubc-prose`.
+- On a server, `notesToHtml` gives what is inside. Give it the same text and options as `markdownToHtml`.
+
+## ubc-timer
+Shows the time that is left. Do not use it to close work: your server's clock decides.
+
+<!-- part timer/smallest.html | <ubc-timer | </ubc-timer> -->
+
+- `now`: the server's time. `ends`: the end. `total`: the whole time in seconds. Paused: `left` in seconds, and no `ends`.
+- `look`: `"clock"`, `"line"` or `"sentence"`. On a stage add `slot="timer"`. `finish="quiet"`: small words at the end.
+- A script sets `time`: `{ now, ends, total }`. On `ubc-time-ask`, get it from your server. `ubc-time-up`: the time ended.
+- Something closes? Put a button with `data-ubc-more` inside, for more time. `exception="open"`: nothing closes. `"live"` and `"essential"` are rare.
+- Inside: the end in words, and `slot="up" hidden` for words after it. Never write `slot="words"`.
+- Never show one student's extra time to others.
+
+## Join code
+A room joins from phones. Your server draws `joinCode(address, label)`, from `ubc-web-components`. In `<div class="join">`, put that `<svg>`, then `<div class="join-words">` with the address in `.join-address` and the code in `.join-code`.
+- Add `join-letters` when people type, or `join-both` in a small room.
+- During a question: `<div slot="aside" class="join">`, with the picture and two paragraphs. For a column at the side: `slot="side" class="join join-side"`.
+- Phone: `<main class="join-large">`, with a form that posts `code`.
+- A code is not a secret: give nothing private for a code alone. The server checks that it is open, and limits wrong codes for each browser.
+
+<!-- part join/side.html | <div slot="side" | <div slot="side" | <p>Join at | </div> -->

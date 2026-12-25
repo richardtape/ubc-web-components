@@ -16,9 +16,12 @@
 <ul>
 <li><a href="index.html">Start</a></li>
 <li><a href="app.html">A whole app</a></li>
+<li><a href="join.html">Join code</a></li>
 <li><a href="look.html">The look</a></li>
+<li><a href="times.html">Times to book</a></li>
 <li><a href="themes.html">Your own colours</a></li>
 <li><a href="accessibility.html">Accessibility</a></li>
+<li><a href="formula.html">Maths and chemical equations</a></li>
 </ul>
 </div>
 <div slot="nav">
@@ -32,6 +35,8 @@
 <li><a href="ubc-message.html">ubc-message</a></li>
 <li><a href="ubc-choice.html">ubc-choice</a></li>
 <li><a href="ubc-writing.html">ubc-writing</a></li>
+<li><a href="ubc-prose.html">ubc-prose</a></li>
+<li><a href="ubc-sources.html">ubc-sources</a></li>
 <li><a href="ubc-timer.html">ubc-timer</a></li>
 </ul>
 </div>
@@ -92,6 +97,8 @@
   and only the difference between them counts.
 -->
 <p>Write <code>ends</code>, the end of the time, and <code>now</code>, the server’s time when it made the page. So a wrong clock on a laptop changes nothing.</p>
+<p>Give both times with a zone: <code>2027-01-14T18:05:00Z</code>, or the same moment on the clock of Vancouver, <code>2027-01-14T11:05:00-07:00</code>.</p>
+<p>Take <code>now</code> from one clock, at the moment when the server makes the answer. An answer that is older than the last one is ignored.</p>
 <p>Write <code>total</code>, the whole time in seconds. Inside the element, write the end in words. People see those words before the script loads.</p>
 <p>Send each page that has <code>now</code> in it with <code>Cache-Control: no-store</code>. A kept copy shows an old time.</p>
 <h2 id="looks">The three looks</h2>
@@ -101,6 +108,7 @@
 <li><code>line</code>: a line that gets shorter, with the figures. It is the default off a stage.</li>
 <li><code>sentence</code>: the time in a sentence, such as “4:12 left.” It is the quietest look.</li>
 </ul>
+<p>On a page, <code>clock</code> is large at first. When the person scrolls past it, a thin strip stays at the top.</p>
 <section class="example">
 <h3>A line across the top</h3>
 <div class="live stage"><iframe src="examples/timer/line.html" title="Example: A line across the top" loading="lazy"></iframe></div>
@@ -171,6 +179,14 @@
 </details>
 </section>
 
+<h2 id="page">Where it goes on a page</h2>
+<ul>
+<li>Put the timer directly in <code>body</code>, in <a href="ubc-app.html">ubc-app</a> or in a form there. Do not make it an item of a flex or grid box.</li>
+<li>Only the first timer of a page stays at the top.</li>
+<li>In a low window, no timer stays at the top. So it never covers more than a quarter of the page.</li>
+<li>The page keeps room for the strip with <code>scroll-padding</code>. If your page sets its own, add <code>var(--ubc-timer-room, 0px)</code> to it.</li>
+<li>In a page that scrolls inside a box, nothing keeps that room. What gets the focus can be under the strip.</li>
+</ul>
 <h2 id="stage">Where it goes on a stage</h2>
 <p>Write <code>slot="timer"</code> on the timer, inside <a href="ubc-stage.html">ubc-stage</a>. The look sets the place.</p>
 <ul>
@@ -179,6 +195,8 @@
 <li><code>sentence</code> goes below the question.</li>
 </ul>
 <p>At the end, a stage shows large words. Write <code>finish="quiet"</code> to keep them small, where the clock was.</p>
+<p>With a long question and many bars, the large words leave less room, and the chart scrolls in its part. With <code>finish="quiet"</code> the bars stay.</p>
+<p>A clock closes nothing. The server decides what still counts.</p>
 <section class="example">
 <h3>A question, three prompts and the way to join</h3>
 <div class="live stage"><iframe src="examples/timer/projector.html" title="Example: A question, three prompts and the way to join" loading="lazy"></iframe></div>
@@ -270,14 +288,73 @@ addEventListener('ubc-time-ask', async ({ target }) =&gt; {
 </section>
 
 <section class="example">
+<h3>A clock above the join code</h3>
+<div class="live stage"><iframe src="examples/timer/join.html" title="Example: A clock above the join code" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/timer/join.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>join.html</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy join.html" hidden>Copy</button></figcaption>
+<pre><code id="code-7">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;A question with a clock above the code&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;ask.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-stage&gt;
+    &lt;ubc-timer slot=&quot;timer&quot; data-time=&quot;/time&quot; now=&quot;2027-01-14T18:00:00Z&quot; ends=&quot;2027-01-14T18:02:00Z&quot; total=&quot;120&quot;&gt;&lt;p&gt;Answer until 11:02 am.&lt;/p&gt;&lt;/ubc-timer&gt;
+    &lt;h1 slot=&quot;title&quot;&gt;Which gas contributes most to Earth’s natural greenhouse effect?&lt;/h1&gt;
+    &lt;p slot=&quot;title&quot;&gt;43 answers so far&lt;/p&gt;
+
+    &lt;ubc-chart&gt;
+      &lt;table&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Water vapour&lt;/th&gt;&lt;td&gt;22&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Carbon dioxide&lt;/th&gt;&lt;td&gt;13&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Methane&lt;/th&gt;&lt;td&gt;5&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Ozone&lt;/th&gt;&lt;td&gt;2&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Nitrogen&lt;/th&gt;&lt;td&gt;1&lt;/td&gt;&lt;/tr&gt;
+      &lt;/table&gt;
+    &lt;/ubc-chart&gt;
+
+    &lt;div slot=&quot;side&quot; class=&quot;join join-side&quot;&gt;
+      &lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 37 37&quot; role=&quot;img&quot; aria-label=&quot;QR code for poll.example.ca, code KMPT&quot; shape-rendering=&quot;crispEdges&quot;&gt;&lt;path fill=&quot;#fff&quot; d=&quot;M0 0h37v37H0z&quot;/&gt;&lt;path fill=&quot;#000&quot; d=&quot;M4 4h7v1h-7zM16 4h4v1h-4zM22 4h3v1h-3zM26 4h7v1h-7zM4 5h1v1h-1zM10 5h1v1h-1zM13 5h1v1h-1zM15 5h1v1h-1zM17 5h4v1h-4zM22 5h1v1h-1zM24 5h1v1h-1zM26 5h1v1h-1zM32 5h1v1h-1zM4 6h1v1h-1zM6 6h3v1h-3zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h2v1h-2zM17 6h1v1h-1zM19 6h1v1h-1zM23 6h1v1h-1zM26 6h1v1h-1zM28 6h3v1h-3zM32 6h1v1h-1zM4 7h1v1h-1zM6 7h3v1h-3zM10 7h1v1h-1zM12 7h1v1h-1zM14 7h1v1h-1zM18 7h2v1h-2zM21 7h2v1h-2zM26 7h1v1h-1zM28 7h3v1h-3zM32 7h1v1h-1zM4 8h1v1h-1zM6 8h3v1h-3zM10 8h1v1h-1zM12 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM19 8h6v1h-6zM26 8h1v1h-1zM28 8h3v1h-3zM32 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM12 9h2v1h-2zM16 9h1v1h-1zM21 9h1v1h-1zM26 9h1v1h-1zM32 9h1v1h-1zM4 10h7v1h-7zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h7v1h-7zM12 11h5v1h-5zM18 11h1v1h-1zM20 11h1v1h-1zM23 11h2v1h-2zM4 12h1v1h-1zM6 12h5v1h-5zM13 12h1v1h-1zM15 12h1v1h-1zM20 12h1v1h-1zM23 12h1v1h-1zM26 12h5v1h-5zM5 13h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM11 13h2v1h-2zM15 13h5v1h-5zM21 13h3v1h-3zM25 13h2v1h-2zM28 13h1v1h-1zM32 13h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM10 14h1v1h-1zM12 14h1v1h-1zM14 14h1v1h-1zM16 14h7v1h-7zM24 14h1v1h-1zM26 14h1v1h-1zM28 14h1v1h-1zM4 15h1v1h-1zM7 15h2v1h-2zM11 15h5v1h-5zM17 15h1v1h-1zM19 15h1v1h-1zM24 15h4v1h-4zM29 15h1v1h-1zM31 15h1v1h-1zM10 16h2v1h-2zM16 16h1v1h-1zM18 16h2v1h-2zM29 16h2v1h-2zM4 17h1v1h-1zM6 17h2v1h-2zM11 17h1v1h-1zM13 17h1v1h-1zM16 17h1v1h-1zM19 17h10v1h-10zM32 17h1v1h-1zM4 18h4v1h-4zM10 18h2v1h-2zM16 18h1v1h-1zM28 18h3v1h-3zM4 19h1v1h-1zM7 19h1v1h-1zM9 19h1v1h-1zM13 19h2v1h-2zM18 19h1v1h-1zM20 19h1v1h-1zM24 19h1v1h-1zM27 19h1v1h-1zM31 19h1v1h-1zM10 20h1v1h-1zM12 20h5v1h-5zM20 20h1v1h-1zM23 20h1v1h-1zM29 20h2v1h-2zM4 21h4v1h-4zM11 21h1v1h-1zM13 21h1v1h-1zM16 21h4v1h-4zM23 21h2v1h-2zM26 21h3v1h-3zM30 21h1v1h-1zM32 21h1v1h-1zM4 22h1v1h-1zM6 22h1v1h-1zM8 22h7v1h-7zM16 22h5v1h-5zM22 22h1v1h-1zM25 22h3v1h-3zM30 22h1v1h-1zM4 23h1v1h-1zM7 23h2v1h-2zM12 23h2v1h-2zM15 23h3v1h-3zM19 23h1v1h-1zM22 23h1v1h-1zM25 23h1v1h-1zM27 23h1v1h-1zM31 23h1v1h-1zM4 24h1v1h-1zM6 24h1v1h-1zM8 24h8v1h-8zM18 24h2v1h-2zM24 24h5v1h-5zM30 24h3v1h-3zM12 25h3v1h-3zM16 25h1v1h-1zM19 25h2v1h-2zM23 25h2v1h-2zM28 25h5v1h-5zM4 26h7v1h-7zM13 26h1v1h-1zM16 26h1v1h-1zM23 26h2v1h-2zM26 26h1v1h-1zM28 26h3v1h-3zM4 27h1v1h-1zM10 27h1v1h-1zM12 27h1v1h-1zM15 27h1v1h-1zM18 27h1v1h-1zM20 27h1v1h-1zM22 27h3v1h-3zM28 27h1v1h-1zM31 27h1v1h-1zM4 28h1v1h-1zM6 28h3v1h-3zM10 28h1v1h-1zM12 28h5v1h-5zM20 28h1v1h-1zM22 28h1v1h-1zM24 28h5v1h-5zM30 28h1v1h-1zM32 28h1v1h-1zM4 29h1v1h-1zM6 29h3v1h-3zM10 29h1v1h-1zM12 29h1v1h-1zM15 29h1v1h-1zM18 29h2v1h-2zM21 29h3v1h-3zM29 29h2v1h-2zM4 30h1v1h-1zM6 30h3v1h-3zM10 30h1v1h-1zM12 30h1v1h-1zM14 30h1v1h-1zM18 30h4v1h-4zM23 30h9v1h-9zM4 31h1v1h-1zM10 31h1v1h-1zM14 31h2v1h-2zM19 31h1v1h-1zM21 31h2v1h-2zM24 31h2v1h-2zM28 31h2v1h-2zM31 31h1v1h-1zM4 32h7v1h-7zM12 32h1v1h-1zM14 32h2v1h-2zM17 32h3v1h-3zM23 32h1v1h-1zM28 32h3v1h-3z&quot;/&gt;&lt;/svg&gt;
+      &lt;p&gt;Join at &lt;strong class=&quot;join-address&quot;&gt;poll.&lt;wbr&gt;example.&lt;wbr&gt;ca&lt;/strong&gt;&lt;/p&gt;
+      &lt;p&gt;Code &lt;strong class=&quot;join-code&quot;&gt;KMPT&lt;/strong&gt;&lt;/p&gt;
+    &lt;/div&gt;
+  &lt;/ubc-stage&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>ask.js</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy ask.js" hidden>Copy</button></figcaption>
+<pre><code id="code-8">// The timer asks for the server's time when the page shows again, comes back from memory, or the computer wakes.
+// Name an address of your app on the timer, such as data-time=&quot;/time&quot;. It answers with the time that this timer shows.
+addEventListener('ubc-time-ask', async ({ target }) =&gt; {
+  const from = target.dataset.time
+  if (!from) return
+  try {
+    const answer = await fetch(from, { cache: 'no-store' })
+    if (answer.ok) target.time = await answer.json()
+  } catch {} // with no answer, the timer goes on alone
+})</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
 <h3>A break</h3>
 <div class="live stage"><iframe src="examples/timer/alone.html" title="Example: A break" loading="lazy"></iframe></div>
 <p class="alone"><a href="examples/timer/alone.html">Open this example alone</a></p>
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>alone.html</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy alone.html" hidden>Copy</button></figcaption>
-<pre><code id="code-7">&lt;!doctype html&gt;
+<figcaption><span>alone.html</span> <button type="button" class="quiet" data-copy="code-9" aria-label="Copy alone.html" hidden>Copy</button></figcaption>
+<pre><code id="code-9">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -299,7 +376,7 @@ addEventListener('ubc-time-ask', async ({ target }) =&gt; {
 
 <h2 id="pause">Pause, and add a minute</h2>
 <p>The buttons are yours. Each one posts a form, and the server changes the time. The timer cannot pause itself.</p>
-<p>For a paused time, the server writes <code>left</code>, the seconds that are left, and no <code>ends</code>.</p>
+<p>For a paused time, the server writes <code>left</code>, the seconds that are left, and no <code>ends</code>. Leave out <code>now</code>, or give a whole one.</p>
 <section class="example">
 <h3>A paused time</h3>
 <div class="live stage"><iframe src="examples/timer/paused.html" title="Example: A paused time" loading="lazy"></iframe></div>
@@ -307,8 +384,8 @@ addEventListener('ubc-time-ask', async ({ target }) =&gt; {
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>paused.html</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy paused.html" hidden>Copy</button></figcaption>
-<pre><code id="code-8">&lt;!doctype html&gt;
+<figcaption><span>paused.html</span> <button type="button" class="quiet" data-copy="code-10" aria-label="Copy paused.html" hidden>Copy</button></figcaption>
+<pre><code id="code-10">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -342,8 +419,8 @@ addEventListener('ubc-time-ask', async ({ target }) =&gt; {
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>presenter.html</span> <button type="button" class="quiet" data-copy="code-9" aria-label="Copy presenter.html" hidden>Copy</button></figcaption>
-<pre><code id="code-9">&lt;!doctype html&gt;
+<figcaption><span>presenter.html</span> <button type="button" class="quiet" data-copy="code-11" aria-label="Copy presenter.html" hidden>Copy</button></figcaption>
+<pre><code id="code-11">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -389,8 +466,8 @@ addEventListener('ubc-time-ask', async ({ target }) =&gt; {
 &lt;/html&gt;</code></pre>
 </figure>
 <figure class="code">
-<figcaption><span>presenter.js</span> <button type="button" class="quiet" data-copy="code-10" aria-label="Copy presenter.js" hidden>Copy</button></figcaption>
-<pre><code id="code-10">// This page has no server, so this script does what a server does. In your app each form posts, the server changes
+<figcaption><span>presenter.js</span> <button type="button" class="quiet" data-copy="code-12" aria-label="Copy presenter.js" hidden>Copy</button></figcaption>
+<pre><code id="code-12">// This page has no server, so this script does what a server does. In your app each form posts, the server changes
 // the clock for the class, and the page comes back, or a script sets `time` to what the server answers.
 const start = document.querySelector('#start')
 const timer = document.querySelector('ubc-timer')
@@ -445,10 +522,12 @@ timer.addEventListener('submit', (event) =&gt; {
 </section>
 
 <p>A script can set all of the time at once, with the property <code>time</code>. When the new end is later, the timer says so for 4 seconds.</p>
+<p>After the page is open, change the attributes or <code>time</code>, and not both. When you give more time, or use the timer for the next question, send the new <code>total</code> too.</p>
+<p>You can set properties and add listeners at any time. Before you call a method, write <code>await customElements.whenDefined('ubc-timer')</code>.</p>
 <p>The timer sends <code>ubc-time-ask</code> when the page shows again or the computer wakes. These lines answer it. With no answer, the timer goes on alone.</p>
 <figure class="code">
-<figcaption><span>ask.js</span> <button type="button" class="quiet" data-copy="code-11" aria-label="Copy ask.js" hidden>Copy</button></figcaption>
-<pre><code id="code-11">// The timer asks for the server's time when the page shows again, comes back from memory, or the computer wakes.
+<figcaption><span>ask.js</span> <button type="button" class="quiet" data-copy="code-13" aria-label="Copy ask.js" hidden>Copy</button></figcaption>
+<pre><code id="code-13">// The timer asks for the server's time when the page shows again, comes back from memory, or the computer wakes.
 // Name an address of your app on the timer, such as data-time=&quot;/time&quot;. It answers with the time that this timer shows.
 addEventListener('ubc-time-ask', async ({ target }) =&gt; {
   const from = target.dataset.time
@@ -474,6 +553,8 @@ addEventListener('ubc-time-ask', async ({ target }) =&gt; {
 <li>Write them into the page again.</li>
 </ol>
 <p>Escape the words of people in the HTML that your server writes. <a href="app.html#escape">The server of the whole app</a> shows how.</p>
+<p>A paragraph in the timer shows while the time runs. After that it keeps its room, so no button moves. A part with a link, a button or a field always shows.</p>
+<p>The timer puts <code>slot="words"</code> on those paragraphs itself. Do not write it.</p>
 <p>Words with <code>slot="up"</code> and <code>hidden</code> show only after the end. At the end, the timer sends nothing and locks nothing.</p>
 <section class="example">
 <h3>A quiz with a limit of 30 minutes</h3>
@@ -482,8 +563,8 @@ addEventListener('ubc-time-ask', async ({ target }) =&gt; {
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>quiz.html</span> <button type="button" class="quiet" data-copy="code-12" aria-label="Copy quiz.html" hidden>Copy</button></figcaption>
-<pre><code id="code-12">&lt;!doctype html&gt;
+<figcaption><span>quiz.html</span> <button type="button" class="quiet" data-copy="code-14" aria-label="Copy quiz.html" hidden>Copy</button></figcaption>
+<pre><code id="code-14">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -536,8 +617,8 @@ addEventListener('ubc-time-ask', async ({ target }) =&gt; {
 &lt;/html&gt;</code></pre>
 </figure>
 <figure class="code">
-<figcaption><span>ask.js</span> <button type="button" class="quiet" data-copy="code-13" aria-label="Copy ask.js" hidden>Copy</button></figcaption>
-<pre><code id="code-13">// The timer asks for the server's time when the page shows again, comes back from memory, or the computer wakes.
+<figcaption><span>ask.js</span> <button type="button" class="quiet" data-copy="code-15" aria-label="Copy ask.js" hidden>Copy</button></figcaption>
+<pre><code id="code-15">// The timer asks for the server's time when the page shows again, comes back from memory, or the computer wakes.
 // Name an address of your app on the timer, such as data-time=&quot;/time&quot;. It answers with the time that this timer shows.
 addEventListener('ubc-time-ask', async ({ target }) =&gt; {
   const from = target.dataset.time
@@ -558,8 +639,8 @@ addEventListener('ubc-time-ask', async ({ target }) =&gt; {
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>question.html</span> <button type="button" class="quiet" data-copy="code-14" aria-label="Copy question.html" hidden>Copy</button></figcaption>
-<pre><code id="code-14">&lt;!doctype html&gt;
+<figcaption><span>question.html</span> <button type="button" class="quiet" data-copy="code-16" aria-label="Copy question.html" hidden>Copy</button></figcaption>
+<pre><code id="code-16">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -601,7 +682,8 @@ addEventListener('ubc-time-ask', async ({ target }) =&gt; {
 <li>Set <code>request.person</code> from your sign-in, with <code>id</code>, <code>name</code> and <code>isStaff</code>.</li>
 <li>Keep what you save by <code>id</code>, because two people can have one name.</li>
 <li>Give the routes <code>isStudent(id)</code>, so extra time goes to a real person. It can be async.</li>
-<li>Give them <code>fields</code>. The list must hold each field of the quiz.</li>
+<li>Let staff choose the student from a list. If they type an <code>id</code>, it must match exactly.</li>
+<li>Give them <code>fields</code>. The list must hold each field of the quiz. Do not put a form token in it, because the list says what is saved.</li>
 <li>A field that is not in the list is not saved, and the console names it.</li>
 <li>Where a quiz has a fixed time, give them <code>moreTime: false</code>.</li>
 <li>Write the views <code>quiz</code>, <code>projector</code> and <code>presenter</code>.</li>
@@ -609,11 +691,12 @@ addEventListener('ubc-time-ask', async ({ target }) =&gt; {
 <li>Protect each post as you protect your other forms.</li>
 </ul>
 <figure class="code">
-<figcaption><span>server.js</span> <button type="button" class="quiet" data-copy="code-15" aria-label="Copy server.js" hidden>Copy</button></figcaption>
-<pre><code id="code-15">// The server's part of a timed quiz and of a clock for the class, for Express. Use `express.urlencoded({ extended: false })`
+<figcaption><span>server.js</span> <button type="button" class="quiet" data-copy="code-17" aria-label="Copy server.js" hidden>Copy</button></figcaption>
+<pre><code id="code-17">// The server's part of a timed quiz and of a clock for the class, for Express. Use `express.urlencoded({ extended: false })`
 // before these routes, and set `request.person` from your sign-in: { id, name, isStaff }. All that is kept has the `id` as
 // its key, as text, because two people can have one name. `isStudent(id)` gets the id as text, and it can be async. It says
-// whether your app has a student with that id. `fields` must hold the name of each field of the quiz. Only those are saved.
+// whether your app has a student with that id. `fields` must hold the name of each field of the quiz. Only those are saved,
+// so do not put a form token in it.
 // It keeps everything in memory. Keep it in your database, and make each change there one atomic update.
 
 const minute = 60_000
@@ -838,6 +921,9 @@ export function timerRoutes(app, { isStudent, fields, limit = 30 * minute, moreT
 <li><code>--ubc-timer-background</code> and <code>--ubc-timer-text</code>: the ground and the words.</li>
 <li><code>--ubc-timer-line</code> and <code>--ubc-timer-line-size</code>: the line. A size of <code>0px</code> leaves only the figures.</li>
 </ul>
+<p>On a stage the sizes follow the window, so <code>--ubc-timer-size</code>, <code>--ubc-timer-weight</code> and <code>--ubc-timer-line-size</code> do nothing for a clock there. A clock takes its colours from the theme.</p>
+<p>To change its colours, set <code>--ubc-color-brand</code>. Or set <code>--ubc-color-action</code> and <code>--ubc-color-on-action</code> together. If you set <code>--ubc-color-text</code> or <code>--ubc-color-page</code>, look at the clock too.</p>
+<p>A page that opens after the end can move once, when the script arrives. The page cannot know the end before that.</p>
 <p>Nothing in the timer flashes, and there is no sound.</p>
 
 <h2 id="how">How it works</h2>
@@ -865,7 +951,7 @@ export function timerRoutes(app, { isStudent, fields, limit = 30 * minute, moreT
 <ubc-table><table aria-labelledby="properties">
 <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">What it does</th></tr></thead>
 <tbody>
-<tr><th scope="row"><code>time</code></th><td><code>TimerTime | undefined</code></td><td><p>Sets <code>now</code>, <code>ends</code> or <code>left</code>, and <code>total</code> together. An end that is later says &quot;1 minute added&quot;.</p>
+<tr><th scope="row"><code>time</code></th><td><code>TimerTime | undefined</code></td><td><p>Sets <code>now</code>, <code>ends</code> or <code>left</code>, and <code>total</code> together. An end that is later says &quot;1 minute added&quot;, when there was still time left, or in a pause.</p>
 </td></tr>
 </tbody>
 </table></ubc-table>
@@ -887,6 +973,7 @@ export function timerRoutes(app, { isStudent, fields, limit = 30 * minute, moreT
 <thead><tr><th scope="col">Slot</th><th scope="col">What goes in it</th></tr></thead>
 <tbody>
 <tr><th scope="row">No name</th><td>The end in words, and forms.</td></tr>
+<tr><th scope="row"><code>words</code></th><td>Do not use it. The timer puts your paragraphs here itself, and each other part without a link, button or field.</td></tr>
 <tr><th scope="row"><code>up</code></th><td>Words for after the end. Write them with <code>hidden</code>: the timer shows them at the end.</td></tr>
 </tbody>
 </table></ubc-table>
@@ -899,12 +986,12 @@ export function timerRoutes(app, { isStudent, fields, limit = 30 * minute, moreT
 <ubc-table><table aria-labelledby="own-values">
 <thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
 <tbody>
-<tr><th scope="row"><code>--ubc-timer-size</code></th><td>The size of the figures of ubc-timer, and of &quot;Time is up&quot;.</td><td><code>1.875rem</code></td></tr>
-<tr><th scope="row"><code>--ubc-timer-weight</code></th><td>The weight of the figures, as a number. In the last minute it is 100 more.</td><td><code>750</code></td></tr>
-<tr><th scope="row"><code>--ubc-timer-background</code></th><td>The background of the strip.</td><td><code>var(--ubc-color-page)</code></td></tr>
-<tr><th scope="row"><code>--ubc-timer-text</code></th><td>The figures, the words, the button and the focus ring in the strip.</td><td><code>var(--ubc-color-text)</code></td></tr>
+<tr><th scope="row"><code>--ubc-timer-size</code></th><td>The size of the figures of ubc-timer, and of &quot;Time is up&quot;. With the look clock, the large figures on a page are 4.8 times this. A sentence on a page is a little smaller than this. On a stage this does nothing: a clock and a line follow the window, and a sentence follows the size of the words there.</td><td><code>1.875rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-timer-weight</code></th><td>The weight of the figures, as a number. In the last minute it is 100 more. The large figures of the look clock are lighter until then. On a stage this does nothing for a clock.</td><td><code>750</code></td></tr>
+<tr><th scope="row"><code>--ubc-timer-background</code></th><td>The background of the strip. With the look clock on a page it is the colour of the header, until you set this. A clock on a stage takes its colours from the theme.</td><td><code>var(--ubc-color-page)</code></td></tr>
+<tr><th scope="row"><code>--ubc-timer-text</code></th><td>The figures, the words, the button and the focus ring in the strip. With the look clock on a page they are light, until you set this.</td><td><code>var(--ubc-color-text)</code></td></tr>
 <tr><th scope="row"><code>--ubc-timer-line</code></th><td>The line that is as long as the time that is left.</td><td><code>var(--ubc-color-action)</code></td></tr>
-<tr><th scope="row"><code>--ubc-timer-line-size</code></th><td>The thickness of that line. In the last minute it is 1.5 times this. Use 0px for no line. Write the unit.</td><td><code>0.5rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-timer-line-size</code></th><td>The thickness of that line. On a stage it follows the window. In the last minute it is 1.5 times this. Use 0px for no line. Write the unit.</td><td><code>0.5rem</code></td></tr>
 </tbody>
 </table></ubc-table>
 
@@ -926,12 +1013,13 @@ export function timerRoutes(app, { isStudent, fields, limit = 30 * minute, moreT
 
 <h3 id="base-values">Base values that it uses</h3>
 <p>Each one changes the whole page. <a href="look.html#base">The look</a> tells what they set.</p>
-<p><code>--ubc-space-2</code>, <code>--ubc-space-4</code>, <code>--ubc-space-5</code>, <code>--ubc-radius</code>, <code>--ubc-color-page</code>, <code>--ubc-color-text</code>, <code>--ubc-color-line</code>, <code>--ubc-color-control</code>, <code>--ubc-color-action</code>, <code>--ubc-color-on-action</code>, <code>--ubc-color-focus</code></p>
+<p><code>--ubc-text-m</code>, <code>--ubc-space-2</code>, <code>--ubc-space-3</code>, <code>--ubc-space-5</code>, <code>--ubc-radius</code>, <code>--ubc-color-page</code>, <code>--ubc-color-surface</code>, <code>--ubc-color-text</code>, <code>--ubc-color-line</code>, <code>--ubc-color-control</code>, <code>--ubc-color-action</code>, <code>--ubc-color-on-action</code>, <code>--ubc-color-focus</code></p>
 <h3 id="given-values">Values to read, and not to set</h3>
 <p>An element sets these for the elements inside it.</p>
 <ubc-table><table aria-labelledby="given-values">
 <thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
 <tbody>
+<tr><th scope="row"><code>--ubc-stage-size</code></th><td>Read only. The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies.</td><td><code>var(--ubc-text-m)</code></td></tr>
 <tr><th scope="row"><code>--ubc-timer-room</code></th><td>Read only. The height at the top of the page that the strip of ubc-timer covers, and a little more. The page keeps it free for what gets the focus.</td><td><code>auto</code></td></tr>
 </tbody>
 </table></ubc-table>

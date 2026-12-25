@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 360" width="720" height="360">
+  <rect width="720" height="360" fill="#d9e8f5"/>
+  <rect y="236" width="720" height="124" fill="#0b3a63"/>
+  <path d="M0 204 C70 196 120 208 190 201 S310 206 352 212 L372 236 L360 268 C300 286 250 276 180 290 S60 284 0 294 Z" fill="#a9c9e2"/>
+  <path d="M0 204 C70 196 120 208 190 201 S310 206 352 212 L366 228 C300 224 200 232 120 226 S40 232 0 228 Z" fill="#ffffff"/>
+
+  <!-- The width of each arrow is its share of the light: 24 comes in, 20.4 or 1.4 goes back. -->
+  <path d="M44.9 -25.5 L127.5 176.8 L117.4 180.9 L150 200 L159.9 163.5 L149.8 167.7 L67.1 -34.5 Z" fill="#f2b632"/>
+  <path d="M181.4 204.9 L234.1 75.6 L244.1 79.7 L236 44 L205.2 63.9 L215.2 67.9 L162.6 197.1 Z" fill="#a86a00"/>
+  <path transform="translate(-14)" d="M380.9 -25.5 L477.5 210.8 L467.4 214.9 L500 234 L509.9 197.5 L499.7 201.7 L403.1 -34.5 Z" fill="#f2b632"/>
+  <path transform="translate(-14)" d="M506.6 236.3 L577.9 60.9 L583.7 63.3 L584 44 L570.7 58 L576.6 60.4 L505.4 235.7 Z" fill="#a86a00"/>
+
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="24" font-weight="700" fill="#002145">
+    <text x="258" y="62">85%</text>
+    <text x="258" y="90">goes back</text>
+    <text x="586" y="62">6%</text>
+    <text x="586" y="90">goes back</text>
+    <text x="24" y="264">Snow on ice</text>
+    <text x="452" y="308" fill="#ffffff">Open sea</text>
+  </g>
+</svg>

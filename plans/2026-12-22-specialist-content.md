@@ -255,31 +255,48 @@ A formula in a line says it in the line: *We could not read this maths:* and the
 
 `plans/2026-12-22-chat-and-prose.md`, *Hook for specialist content*, is what this plan uses. **The two agree**: the names `ubc-formula`, `ubc-diagram`, `ubc-molecule` and the attribute `block` are the same; the element is made once, when its source is complete; we read one text node, once; we draw in our own shadow root; bad source is shown with a message. The chat plan owns `$`, the fence names and the live region. Neither package needs the other.
 
-**Three things we ask of it.** None of them stops this plan.
+**Three things we asked of it.** The chat plan has all three. Compared again on 2026-12-23: the two plans agree.
 
-1. **A name in the fence.** Its reader can write no `name`, so every molecule from a model has only a made name. Let the words after the fence's name be the name: ` ```smiles Aspirin ` gives `<ubc-molecule name="Aspirin">`, and the same for `mermaid`. `name` then joins its list of attributes, for these two tags. A diagram has another way: Mermaid's own `accTitle` and `accDescr`, which we read as `name` and `describe`.
-2. **A drawing changes its height after the element is made.** A test that a reader's place holds when that happens above them, as it has for older messages. We send `ubc-drawn` then.
-3. **One line in its safe-text page:** for a finished text, the server can `await drawIn(markdownToHtml(text))`.
+1. **A name in the fence.** Item 8 of the hook. ` ```smiles Aspirin ` gives `<ubc-molecule name="Aspirin">`, and the same for `mermaid`. The reader cleans the name and cuts it at 200 characters. It is not trusted, so we put it in the page as text. A diagram has another way too: Mermaid's own `accTitle` and `accDescr`, which we read as `name` and `describe`.
+2. **A drawing changes its height after the element is made.** Item 9 of the hook. We send `ubc-drawn` then, with `{ ok, message? }`. It bubbles out of the shadow root. `ubc-chat` listens and keeps the reader's place, and Task 5 of the chat plan has the test.
+3. **One line in its safe-text page:** for a finished text, the server can `await drawIn(markdownToHtml(text))`. Item 10 of the hook, and Task 7, Step 1.
 
 ---
 
 ### Task 0: Check this plan against `0.1.0`
 
-- [ ] **Step 1:** Compare every name here with the finished code: `UbcElement`, `define`, `ubc-refit`, `--ubc-stage-size`, `@layer ubc`, `/ui`, the colour names, how `ubc-choice` treats the content of a label. Correct this file.
-- [ ] **Step 2:** Compare *The hook in the chat plan* with the finished `src/markdown.ts`, or with the plan if it is not built. Write here what became of the three requests.
+> **Checked 2026-12-23, for the shared part and maths.** Molecules and diagrams check their own parts.
+> - **The core:** `UbcElement`, `define`, `setText`, `ubc-refit` (its detail is `null`), `--ubc-stage-size`, `@layer ubc`, `/ui` and each colour name are as written here. The base already takes early properties, tests attributes, and reads `block="false"` as off. `ubc-choice` leaves the content of a label alone. `--ubc-code-font` and `--ubc-prose-width` are not in `0.1.0`: they come with the chat plan, so we read them with a fallback.
+> - **The hook:** the reader (branch `reader`, `src/markdown.ts`) writes what this plan expects. A block of maths can stand inside a `<p>`, so our HTML for maths has only `<span>`, `<code>` and MathML. The three requests are in the chat plan, as points 8, 9 and 10 of its hook.
+> - **One thing to settle with the chat plan:** its `theme.css` gives `ubc-formula:not(:defined)` the look of code, with a box. A drawing from our server is also not defined when no script loads. `content.css` takes that look away again. A `:not(:has(*))` in the rule of the core is cleaner.
+> - **Versions, 2026-12-23:** Temml 0.14.1 (2026-12-09), STIX Two Math 5.3.1 (2026-12-06), OpenChemLib 9.26.0 (2026-11-11). Each is the newest, and more than a week old. Mermaid 13.0.0 is of 2026-12-16 and is still the newest: it is a week old that evening, and Task 4 has its own condition.
+
+- [x] **Step 1:** Compare every name here with the finished code: `UbcElement`, `define`, `ubc-refit`, `--ubc-stage-size`, `@layer ubc`, `/ui`, the colour names, how `ubc-choice` treats the content of a label. Correct this file.
+- [x] **Step 2:** Compare *The hook in the chat plan* with the finished `src/markdown.ts`, or with the plan if it is not built. Write here what became of the three requests.
 - [ ] **Step 3:** Look up the newest version of each library that is at least a week old. **Mermaid: read its list of changes since 13.0.0.** Record it here.
 - [ ] **Step 4: Commit** — `docs(plans): specialist content, checked against 0.1.0`
 
 ### Task 1: The package, its safety, and the shape of an element
 
+> **Built 2026-12-23. The security review by a fresh reader is still to do.** What is different from the text of this plan:
+> - `draw` also gives `message`, the reason as a sentence. `src/draw.ts` holds `draw` and the type `Renderer`, because a server and a page share it. `content/README.md` says how a kind adds its renderer.
+> - `problem(kind, source, reason, { line, isInLine })`.
+> - `notAllowed` is a list of what **is** allowed, and `draw` uses it on each drawing, not only a test. It refuses tables, `foreignObject`, `use`, and an unusual code in a value.
+> - Names, descriptions and sources are cleaned: no characters that turn a line round, at most eight accents on a letter, and short gaps. A drawing has at most 5,000 tags (a diagram 10,000). `drawIn` stops after about 20,000 tags, and leaves the rest as source.
+> - An element draws again when its text changes, also in place. The plan said that it reads its text once. A framework can change the text, and an old equation beside a new source is a wrong one.
+> - `drawIn` and the elements let other work run after each 12 ms. One drawing cannot be stopped.
+> - The box that scrolls (2.1.1) is here, because the three kinds share it.
+
 **Files:** Create `content/package.json`, `content/src/{safe,index,elements,styles}.ts`, the build; Test `content/tests/safe.spec.ts`
 
 **Interfaces — Consumes:** `UbcElement`, `define`, `setText`. **Produces:** `draw`, `drawIn` and the element shape above, with a renderer made for tests; `escape(text: string): string`; `notAllowed(html: string): string[]`; `problem(kind, source, reason, line?): string`.
 
-- [ ] **Step 1: Failing tests:** `notAllowed` finds a `style` attribute, a `style` tag, a script, an `on…` attribute, a link, and an address with `http` in any attribute but `xmlns`; bad source shows the source and one message, and `<img onerror>` in it stays words; text over the limit is refused before the renderer runs; an element with one text node draws in its shadow root and leaves the node alone; one that already holds a drawing loads no renderer; ten elements of one kind load it once; a renderer that fails to load leaves the source and a message; `drawIn` draws three elements in a text and leaves every other character as it was; with the script blocked, a server's drawing and its words are readable; no message under the policy in three browsers.
-- [ ] **Step 2–4: Fail, implement, pass.** `content.js` finds its renderers with `import.meta.url`, so any address works, and their file names hold a hash, so an old one is never used with a new script. It holds its own copy of `base.ts`, about 3 KB, so it does not depend on where the core is served. **Step 5: Commit** — `feat(content): a safe place to draw`
+- [x] **Step 1: Failing tests:** `notAllowed` finds a `style` attribute, a `style` tag, a script, an `on…` attribute, a link, and an address with `http` in any attribute but `xmlns`; bad source shows the source and one message, and `<img onerror>` in it stays words; text over the limit is refused before the renderer runs; an element with one text node draws in its shadow root and leaves the node alone; one that already holds a drawing loads no renderer; ten elements of one kind load it once; a renderer that fails to load leaves the source and a message; `drawIn` draws three elements in a text and leaves every other character as it was; with the script blocked, a server's drawing and its words are readable; no message under the policy in three browsers.
+- [x] **Step 2–4: Fail, implement, pass.** `content.js` finds its renderers with `import.meta.url`, so any address works, and their file names hold a hash, so an old one is never used with a new script. It holds its own copy of `base.ts`, about 3 KB, so it does not depend on where the core is served. **Step 5: Commit** — `feat(content): a safe place to draw`
 
 ### Task 2: Maths
+
+> **Replaced on 2026-12-23** by `plans/2026-12-23-formula.md`, after Rich saw the designs. The design is in `plans/design-formula.md`. The steps below stay for their facts: the new plan names the ones that it still uses.
 
 **Files:** Create `content/src/formula.ts`, `examples/formula/{reading,line,tutor,chemistry}.html`; Test `content/tests/formula.spec.ts`, and `tests/formula-list.ts`: 60 equations from first-year statistics, calculus, linear algebra, physics and chemistry
 

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A time that somebody just took</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <script type="module" src="/ui/ubc.js"></script>
+  <script type="module" src="taken.js"></script>
+</head>
+<body>
+  <ubc-app name="BIOL 112 office hours">
+    <form method="post" action="sent.html">
+      <ubc-choice name="slot" layout="tiles" required>
+        <fieldset>
+        <legend><h1>Book a time with Dr. Lee</h1> <small>Each meeting is 15 minutes. All times are Vancouver time.</small></legend>
+        <nav class="week-links" aria-label="Week"><a href="none.html">Earlier</a> <strong>11 to 15 January</strong> <a href="none.html">Later</a></nav>
+        <fieldset>
+          <legend>Monday 11 January <small>2 free, 10:15 to 11:30 am</small></legend>
+          <label><input type="radio" name="slot" autocomplete="off" value="11-1015"> 10:15 am</label>
+          <label><input type="radio" name="slot" autocomplete="off" value="11-1130"> 11:30 am</label>
+          <details><summary>6 taken</summary> <p>10:00, 10:30, 10:45, 11:00, 11:15, 11:45 am</p></details>
+        </fieldset>
+        <fieldset>
+          <legend>Tuesday 12 January <small>5 free, 2:00 to 3:45 pm</small></legend>
+          <label><input type="radio" name="slot" autocomplete="off" value="12-1400"> 2:00 pm</label>
+          <label><input type="radio" name="slot" autocomplete="off" value="12-1415"> 2:15 pm</label>
+          <label><input type="radio" name="slot" autocomplete="off" value="12-1500"> 3:00 pm</label>
+          <label><input type="radio" name="slot" autocomplete="off" value="12-1530"> 3:30 pm</label>
+          <label><input type="radio" name="slot" autocomplete="off" value="12-1545"> 3:45 pm</label>
+          <details><summary>3 taken</summary> <p>2:30, 2:45, 3:15 pm</p></details>
+        </fieldset>
+        <fieldset>
+          <legend>Thursday 14 January <small>3 free, 10:30 to 11:15 am</small></legend>
+          <label><input type="radio" name="slot" autocomplete="off" value="14-1030"> 10:30 am</label>
+          <label><input type="radio" name="slot" autocomplete="off" value="14-1045" checked> 10:45 am</label>
+          <label><input type="radio" name="slot" autocomplete="off" value="14-1115"> 11:15 am</label>
+          <details><summary>5 taken</summary> <p>10:00, 10:15, 11:00, 11:30, 11:45 am</p></details>
+        </fieldset>
+        <fieldset>
+          <legend>Friday 15 January <small>All 4 taken</small></legend>
+        </fieldset>
+        </fieldset>
+      </ubc-choice>
+      <ubc-writing name="about" max="200">
+        <label for="about">What would you like to talk about? <small>You can leave this empty.</small></label>
+        <textarea id="about" name="about" rows="2"></textarea>
+      </ubc-writing>
+      <button>Book this time</button>
+    </form>
+  </ubc-app>
+</body>
+</html>

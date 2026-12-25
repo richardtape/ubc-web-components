@@ -12,11 +12,30 @@
 <li>Put these two lines in the <code>head</code> of each page.</li>
 </ol>
 <!-- part app/smallest.html | <link | <script -->
+<p>Keep <code>type="module"</code>. Without it, the browser stops the script, and no element works.</p>
 <p>Now ordinary headings, buttons, forms and tables have the look, and the elements work. <a href="app.html">A whole app</a> has every file of a small class poll.</p>
 
 <h2 id="elements">Which element</h2>
 <!-- elements -->
+<h3 id="parts">Parts of a class app</h3>
+<p>Some jobs need a setting of an element, and some HTML around it. Each has a page of its own.</p>
+<ul>
+<li><a href="join.html">Join code</a>: a room joins from phones, with a picture to scan and a code to type.</li>
+<li><a href="times.html">Times to book</a>: students choose a time for office hours or a presentation.</li>
+<li><a href="formula.html">Maths and chemical equations</a>: a page shows LaTeX as real maths. It needs a second package.</li>
+</ul>
 <p>For other things, use ordinary HTML. <a href="look.html#html">Buttons, forms, tables and dialogs</a> already have the look.</p>
+
+<h2 id="extras">Elements that few pages need</h2>
+<p>An extra is an element with a script of its own. Write its tag, and <code>ubc.js</code> loads that script. The guide for AI agents, <code>EXTRAS.md</code>, lists the extras of this version.</p>
+<ul>
+<li>Serve the whole folder, because each script is in it.</li>
+<li>Set its data and add listeners at any time. The element keeps them until its script is there.</li>
+<li>Before you call a method, write <code>await customElements.whenDefined('…')</code>, with the tag. If the script does not load, that line waits for ever.</li>
+<li>When a tag is in the shadow root of an element of your own, load the script yourself. <code>ubc.js</code> does not look there.</li>
+<li>After an update, a browser can still have the old <code>ubc.js</code>. Then only the words inside a new extra show. Load the page again.</li>
+<li>To make an update sure, change the address: <code>ubc.js?v=2</code>. The scripts of the extras get the same ending.</li>
+</ul>
 
 <h2 id="colours">Your own colours</h2>
 <p>One value gives an app the colours of your department. <a href="themes.html">Your own colours</a> tells how, and shows four themes to copy.</p>
