@@ -132,9 +132,9 @@ export class UbcQuestion extends UbcAnswer {
       this.#hasFocus = true
       this.#at = (target as Field).name
     })
-    // A field that is disabled or removed loses the focus too, but the person did not leave. Look when that is done.
+    // A field that is disabled or removed loses the focus too, but the person did not leave. A look can move the focus to another control. Look when that is done.
     this.addEventListener('focusout', ({ target }) => queueMicrotask(() => {
-      if ((target as Element).isConnected && (target as Element).checkVisibility() && !(target as Element).matches(':disabled')) this.#hasFocus = false
+      if (!this.contains(this.focused) && (target as Element).isConnected && (target as Element).checkVisibility() && !(target as Element).matches(':disabled')) this.#hasFocus = false
     }))
     // The app hears only the fields of the page. A field of a look writes to one of those.
     for (const name of ['input', 'change']) this.addEventListener(name, (event) => { if ((event.target as Element).matches('[form=""]')) event.stopPropagation() })

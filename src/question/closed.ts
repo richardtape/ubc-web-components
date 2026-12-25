@@ -5,10 +5,12 @@ export const closedStyles = `
   ubc-question .ubc-rows { display: grid; gap: var(--ubc-space-2); margin-block: 0 var(--ubc-space-3); padding: 0; list-style: none }
   ubc-question .ubc-rows > li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--ubc-space-1) var(--ubc-space-3); margin: 0; padding: 0.75em 1em; border-radius: var(--ubc-radius); background: var(--ubc-color-surface); overflow-wrap: anywhere }
   ubc-question .ubc-rows > li > * { min-inline-size: 0 }
-  ubc-question .ubc-none { color: var(--ubc-color-muted); font-style: italic }
+  ubc-question p > [data-mark]:is(.ubc-given, .ubc-none) { margin-inline: 0.125em; padding-inline: 0.375em; border-block-end: 2px solid }
+  ubc-question .ubc-none:not([data-mark]) { color: var(--ubc-color-muted) }
+  ubc-question .ubc-none { font-style: italic }
 `
 
-const make = (tag: string, className: string, ...inside: (Node | string)[]): HTMLElement => {
+export function make<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, ...inside: (Node | string)[]): HTMLElementTagNameMap[K] {
   const part = document.createElement(tag)
   part.className = className
   part.append(...inside)
@@ -38,13 +40,18 @@ export function drawClosed(question: Question, face: HTMLElement): void {
   else {
     const sentence = copyOf(source)
     sentence.hidden = false
-    const fields = fieldsIn(source)
-    fieldsIn(sentence).forEach((field, i) => field.replaceWith(givenOf(parts.find((part) => part.field === fields[i])!)))
+    const fields = fieldsIn(source), blanks = fieldsIn(sentence)
     for (const each of sentence.querySelectorAll('[data-mark], [data-answer]')) {
       const before = each.previousSibling // the space between the field and its mark goes too, or it stands before a full stop
       if (before?.nodeType === 3 && !before.textContent!.trim()) before.remove()
       each.remove()
     }
+    blanks.forEach((field, i) => {
+      const part = parts.find((each) => each.field === fields[i])!, given = givenOf(part)
+      // The theme gives the shape and the colour. The words of the mark are only in the rows, so a person hears them once.
+      if (kind === 'blank' && part.mark) given.dataset.mark = part.mark.dataset.mark
+      field.replaceWith(given)
+    })
     inside.push(sentence)
     rows = parts.filter(({ mark, answer }) => mark || answer).map((part) => make('li', '', ...parts.length > 1 ? [make('span', '', `${part.name}:`)] : [], ...notesOf(part)))
   }
