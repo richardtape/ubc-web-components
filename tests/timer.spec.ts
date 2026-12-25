@@ -910,6 +910,18 @@ const change = async (page: Page, change: () => void) => {
   await pass(page, 100)
 }
 
+test('when its script is not there, the words and the button for more time still are', async ({ page }) => {
+  await visitPage(page, blank, 390, 844)
+  await page.route('**/ui/timer.js', (route) => route.fulfill({ status: 404 }))
+  const missing = page.waitForEvent('console', (message) => message.text().includes('needs timer.js'))
+  await page.evaluate((html) => { document.body.innerHTML = html }, quizBody)
+  await missing
+  await expect(page.getByText('Your time ends at')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Get 10 more minutes' })).toBeVisible()
+  await expect(page.getByText('Send your answers now.')).toBeHidden()
+  await expect(page.locator('ubc-timer form')).toHaveAttribute('action', '/quiz/3/more-time')
+})
+
 test.describe('the line', () => {
   test('is as long as the part of the time that is left, and moves with no transition', async ({ page }) => {
     await openQuiz(page, runs(900, 1800), 1280, 800)
