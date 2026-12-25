@@ -292,9 +292,11 @@ function checkRows(text: string, inSources = false, isBlock = false) {
     if (length > Math.max(limits.row, longest + 18)) stop('row', `${length} letters with no place to break: ${show(row.slice(0, 60))}`)
   }
 }
+/** The last letter has room for its accents. */
+const plainSource = new RegExp(`^[\\x00-\\x7f]*[${accent}]{0,8}$`, 'u')
 /** The source of maths or of a drawing is one text with no place to break in it. */
 function checkSource(text: string) {
-  for (const row of text.split(rowEnd)) if (row.length > (/^[\x00-\x7f]*$/.test(row) ? limits.formula : mostOf(row))) stop('row', `maths or a drawing has ${row.length} letters with no place to break: ${show(row.slice(0, 60))}`)
+  for (const row of text.split(rowEnd)) if (row.length > (plainSource.test(row) ? limits.formula + 8 : mostOf(row))) stop('row', `maths or a drawing has ${row.length} letters with no place to break: ${show(row.slice(0, 60))}`)
 }
 /** Whether a text has only signs that a person sees, with no accent. A text has many lines, so the answer stays. */
 let lastPlain = { text: '', isSimple: true }
