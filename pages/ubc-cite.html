@@ -20,7 +20,14 @@
 <p>Without the script, the number is a link to the list. The server must then give a <code>key</code>.</p>
 <h2 id="trust">What the card says</h2>
 <p>The card has the same words as the list. They come from your app and never from the text, so an AI cannot write them. <a href="ubc-sources.html#trust">See what each sentence means</a>.</p>
-<p>Before you set <code>checked</code>, look for the quotation in the source on your server: <code>quoteIsIn(quote, sourceText)</code>. It ignores only capitals, spaces, the ends of lines and the style of quotation marks. It does not say that the source supports the sentence.</p>
+<p>Before you set <code>checked</code>, look for the quotation in the source on your server: <code>quoteIsIn(quote, sourceText)</code>. It ignores only capitals, spaces, the ends of lines, the style of quotation marks and signs that nobody sees. When it is not sure, the answer is <code>false</code>.</p>
+<ul>
+<li>The quotation starts and ends where a word or a number does. So “The model can” is not in “The model can’t”, and “5%” is not in “0.5%”.</li>
+<li>It does not know what the words mean. A “not” can stand just before or after the quotation. Ask the AI for whole sentences.</li>
+<li>It does not see a difference between capitals and small letters, such as “MW” and “mW”.</li>
+<li>A word that the source splits with a hyphen at the end of a line is not found. This happens in the text of a PDF.</li>
+<li>A quotation of more than 2,000 characters is never found.</li>
+</ul>
 <h2 id="arrives">While a reply arrives</h2>
 <p>Send the sources first when you can. A mark whose source is not there yet is a plain number, and nothing moves when the source comes. When the reply ends without that source, the card says that it was not found.</p>
 <!-- live cite/streaming.html wide | A reply that arrives, with one source that comes late -->

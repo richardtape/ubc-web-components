@@ -69,6 +69,38 @@ test.describe('the files', () => {
     for (const wrong of [undefined, null, 7, {}]) expect(quoteIsIn(wrong as never, 'a 7')).toBe(false)
     expect(quoteIsIn('a', undefined as never)).toBe(false)
   })
+
+  test('quoteIsIn: a cut that changes the meaning is no, and the end of a sentence is no cut', () => {
+    for (const [quote, source] of [
+      ['The model can', 'The model can’t predict rain.'], ['The model can\'', 'The model can\'t predict rain.'], ['she can', 'she cannot'],
+      ['Renewable energy is cheap', 'Non-renewable energy is cheap'], ['Renewable energy', '(Non)renewable energy'], ['snow', 'snow–ice'],
+      ['5% of the light', 'It takes 0.5% of the light'], ['5% of the light', 'It takes .5% of the light'], ['5% of', '1–5% of'], ['It takes 5', 'It takes 5% of it'], ['It takes 5', 'It takes 5 % of it'],
+      ['000 students', '12,000 students'], ['000 students', '12 000 students'], ['There were 12', 'There were 12 000 students'],
+      ['It costs 3', 'It costs 3.5 million'], ['It costs 3', 'It costs 3 million'], ['It costs 3', 'It costs 3€'], ['It costs 3.', 'It costs 3.5 million'],
+      ...['-', '−', '+', '±', '<', '>', '~', '≈', '$', '€', '£', '< ', '− ', 'minus '].map((sign) => ['5 degrees', `It was ${sign}5 degrees`]),
+      ['It was 5', 'It was 5° warm'], ['It was 5', 'It was 5km away'], ['5 km', '5 km/h'], ['a user', 'a user_name'], ['write to me', 'write to me@ubc.ca'],
+      ['10', '10⁶ cells'], ['102', '10²'], ['cafe', 'cafe\u0301 x'], ['снег', 'снегопад'], ['at 10', 'at 10:30'], ['30%', '百分之30%'], ['增加了三', '增加了三十'], ['アイス', 'アイスクリーム'],
+      ['reflection of light', 'reflec-\ntion of light'],
+    ] as const) expect(quoteIsIn(quote!, source!), `${quote} in ${source}`).toBe(false)
+    for (const [quote, source] of [
+      ['Snow is white.', 'Snow is white. It'], ['Snow is white', 'Snow is white, and'], ['snow is white', '“Snow is white”, she said'], ['snow is white', "'Snow is white'"], ['snow is white', '(Snow is white)'],
+      ['The model can’t predict', 'The model can\'t predict rain'], ['non-renewable energy', 'Non-renewable energy is'], ['0.5% of the light', 'takes 0.5% of the light'], ['$5', 'It costs $5.'], ['-5 degrees', 'It was -5 degrees'],
+      ['in 2019', 'It melted in 2019. Then'], ['reflects light', 'reflects light[14].'], ['12,000 students', 'the 12,000 students came'], ['ice', 'snow - ice'],
+      ['efficient', 'The e\ufb03cient way'], ['ﬁre', 'a fire'], ['reflects light', 're\u00adflects\u2060 light'], ['re\u200bflects light', 'reflects light'], ['ΟΔΟΣ', 'η οδος'], ['冰反射', '新的冰反射阳光'],
+    ] as const) expect(quoteIsIn(quote, source), `${quote} in ${source}`).toBe(true)
+  })
+
+  test('quoteIsIn: a long quotation is no, and no text takes long', () => {
+    expect(quoteIsIn('a '.repeat(1000).trim(), 'a '.repeat(2000))).toBe(true)
+    expect(quoteIsIn('a '.repeat(1001), 'a '.repeat(2000))).toBe(false)
+    const n = 1_000_000
+    for (const [quote, source] of [['a'.repeat(1999), 'a'.repeat(n)], [`b${'a'.repeat(1999)}`, 'a'.repeat(n)], [`${'a'.repeat(1999)}b`, 'a'.repeat(n)], ['a', 'a'.repeat(n)], ['a', 'a-'.repeat(n / 2)],
+      ['the cat '.repeat(240) + 'dog', 'the cat '.repeat(n / 8)], ['zebra', ' '.repeat(n)], ['zebra', '\u200b'.repeat(n)], ['zebra', '’'.repeat(n)], ['5', '-5'.repeat(n / 2)], ['x', 'a' + '\u0301'.repeat(n)], ['x', 'a' + '\u0301\u0323'.repeat(n / 2)], ['zebra', 'Fresh snow reflects light.\n'.repeat(n / 27)]] as const) {
+      // The best of three: a busy computer is slow for a moment.
+      const times = [0, 1, 2].map(() => { const start = performance.now(); quoteIsIn(quote, source); return performance.now() - start })
+      expect(Math.min(...times), `${quote.slice(0, 12)} in ${source.slice(0, 12)}`).toBeLessThan(200)
+    }
+  })
 })
 
 test('without the script: the mark goes to its source, and Back returns to the mark', async ({ page }) => {
