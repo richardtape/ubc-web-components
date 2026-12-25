@@ -607,7 +607,7 @@ answer.append(molecule)</code></pre>
 <li>A SMILES has at most 300 characters, and a molecule at most 150 atoms.</li>
 <li>In a cell of a table, a wide molecule needs a box that scrolls around the table. <a href="ubc-table.html">ubc-table</a> has one. A long molecule in a CSS grid needs columns of <code>minmax(0, 1fr)</code>, because <code>1fr</code> alone grows with it.</li>
 <li>It does not draw reactions, a circle in benzene, or groups written as CH<sub>3</sub>.</li>
-<li>It refuses what it cannot draw right, and says why. Examples are a net of very many small rings, and a double bond with its ends on opposite sides in a ring of fewer than 8 atoms.</li>
+<li>It refuses what it cannot draw right, and says why. One example is a net of very many small rings. Another is a trans double bond in a ring of fewer than 8 atoms.</li>
 <li>It cannot show the turn of an allene, such as <code>CC=C=CC</code>. The list says that the turn is not known.</li>
 <li>When <code>hydrogens</code> would cover a part of the drawing or hide a wedge, it draws the molecule without them, and the console says so.</li>
 <li>It does not know a name. <code>aspirin</code> in place of SMILES is a mistake.</li>

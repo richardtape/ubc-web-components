@@ -1499,7 +1499,10 @@ math [class].ubc-m-ink { background: currentColor }
       --_ubc-mol-in-wish: 1; --_ubc-mol-in-size: var(--_ubc-mol-answer-size, 1.7rem); --_ubc-mol-in-middle: var(--_ubc-mol-answer-middle, 0px);
       --_ubc-mol-in-picture: var(--_ubc-mol-answer-picture, none); --_ubc-mol-in-words: var(--_ubc-mol-answer-words, none); --_ubc-mol-in-align: var(--_ubc-mol-answer-align, stretch);
     }
-    @media (width < 40rem) { ubc-choice:not([kind="rating"], [layout]):has(label > ubc-molecule) fieldset:has(> label > ubc-molecule) > label:has(> input:is([type="radio"], [type="checkbox"])) > ubc-molecule { --_ubc-mol-in-size: var(--_ubc-mol-answer-size-small, 1.36rem) } }
+    @media (width < 40rem) {
+      ubc-choice:not([kind="rating"], [layout]):has(label > ubc-molecule) fieldset:has(> label > ubc-molecule) > label:has(> input:is([type="radio"], [type="checkbox"])) > ubc-molecule { --_ubc-mol-in-size: var(--_ubc-mol-answer-size-small, 1.36rem) }
+      ubc-choice:not([kind="rating"], [layout]):has(label > ubc-molecule) fieldset:has(> label > ubc-molecule):has(> label > :is(b, strong) + ubc-molecule) > label > input + :is(b, strong) { min-inline-size: 1.25rem } 
+    }
     ubc-choice:not([kind="rating"], [layout]):has(label > ubc-molecule) fieldset:has(> label > ubc-molecule) > label:has(> input:is([type="radio"], [type="checkbox"])):has(> input:checked):not(:has(> :is([data-mark], .ubc-why))) {
       background: color-mix(in oklab, var(--ubc-choice-chosen-background, var(--ubc-color-action, Highlight)) var(--_ubc-mol-answer-fill, 100%), transparent);
       color: color-mix(in oklab, var(--ubc-choice-chosen-text, var(--ubc-color-on-action)) var(--_ubc-mol-answer-fill, 100%), var(--ubc-color-text));
