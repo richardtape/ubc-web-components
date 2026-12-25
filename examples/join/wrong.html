@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wrong code, Join the poll</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <script type="module" src="/ui/ubc.js"></script>
+  <script type="module" src="wrong.js"></script>
+</head>
+<body>
+  <main class="join-large">
+    <form method="post" action="/join">
+      <h1><label for="code">Type the code on the wall</label></h1>
+      <p id="wrong" class="join-wrong">No open poll has the code KMPF. Check the letters on the wall. If they are right, the class may have ended.</p>
+      <input id="code" name="code" value="KMPF" autocomplete="off" autocapitalize="characters" spellcheck="false" size="4" maxlength="12" required aria-invalid="true" aria-describedby="wrong">
+      <button>Join</button>
+    </form>
+  </main>
+</body>
+</html>

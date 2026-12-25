@@ -1,0 +1,825 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Times to book, UBC Web Components</title>
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<ubc-app layout="side" name="UBC Web Components">
+<div slot="nav">
+<h2>Guides</h2>
+<ul>
+<li><a href="index.html">Start</a></li>
+<li><a href="app.html">A whole app</a></li>
+<li><a href="join.html">Join code</a></li>
+<li><a href="look.html">The look</a></li>
+<li><a href="times.html">Times to book</a></li>
+<li><a href="themes.html">Your own colours</a></li>
+<li><a href="accessibility.html">Accessibility</a></li>
+<li><a href="formula.html">Maths and chemical equations</a></li>
+</ul>
+</div>
+<div slot="nav">
+<h2>Elements</h2>
+<ul>
+<li><a href="ubc-app.html">ubc-app</a></li>
+<li><a href="ubc-stage.html">ubc-stage</a></li>
+<li><a href="ubc-chart.html">ubc-chart</a></li>
+<li><a href="ubc-cards.html">ubc-cards</a></li>
+<li><a href="ubc-table.html">ubc-table</a></li>
+<li><a href="ubc-message.html">ubc-message</a></li>
+<li><a href="ubc-choice.html">ubc-choice</a></li>
+<li><a href="ubc-writing.html">ubc-writing</a></li>
+<li><a href="ubc-prose.html">ubc-prose</a></li>
+<li><a href="ubc-sources.html">ubc-sources</a></li>
+</ul>
+</div>
+<article>
+<h1>Times to book</h1>
+<p class="lead">A person books a time, such as a meeting with an instructor. Use <a href="ubc-choice.html">ubc-choice</a>, with one group for each day.</p>
+
+<h2 id="layout">Choose a layout</h2>
+<p>Write <code>layout</code> on <code>ubc-choice</code>. The HTML of the times stays the same, so you can change your mind with one word.</p>
+<ul>
+<li><code>layout="tiles"</code>: every day is open, in small tiles. Use it to compare days. Try this one first.</li>
+<li><code>layout="days"</code>: one line for each day, and a press opens its times. Use it for very many times, or when people know the day.</li>
+<li><code>layout="sheet"</code>: one line for each time, in the order of the day. Use it when each time has its own place, person or number of places.</li>
+</ul>
+<p>On a wide screen, <code>tiles</code> puts the days side by side, and <code>days</code> puts the open times beside the days.</p>
+<p>If the script loads late, <code>days</code> shows every day first. Then it closes days, and the page gets shorter. <code>tiles</code> does not do this.</p>
+<p>This <code>layout</code> is for choices in groups. It is not the <code>layout</code> of <a href="ubc-app.html">ubc-app</a>, which places the links.</p>
+<p>With no groups, or with <code>kind="rating"</code>, <code>ubc-choice</code> ignores <code>layout</code> and the console says why.</p>
+<section class="example">
+<h3>Every day open, in tiles</h3>
+<div class="live phone"><iframe src="examples/times/tiles.html" title="Example: Every day open, in tiles" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/times/tiles.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>tiles.html</span> <button type="button" class="quiet" data-copy="code-1" aria-label="Copy tiles.html" hidden>Copy</button></figcaption>
+<pre><code id="code-1">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Book a time, every day open&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;BIOL 112 office hours&quot;&gt;
+    &lt;form method=&quot;post&quot; action=&quot;sent.html&quot;&gt;
+      &lt;ubc-choice name=&quot;slot&quot; layout=&quot;tiles&quot; required&gt;
+        &lt;fieldset&gt;
+        &lt;legend&gt;&lt;h1&gt;Book a time with Dr. Lee&lt;/h1&gt; &lt;small&gt;Each meeting is 15 minutes. All times are Vancouver time.&lt;/small&gt;&lt;/legend&gt;
+        &lt;nav class=&quot;week-links&quot; aria-label=&quot;Week&quot;&gt;&lt;a href=&quot;none.html&quot;&gt;Earlier&lt;/a&gt; &lt;strong&gt;11 to 15 January&lt;/strong&gt; &lt;a href=&quot;none.html&quot;&gt;Later&lt;/a&gt;&lt;/nav&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;Monday 11 January &lt;small&gt;2 free, 10:15 to 11:30 am&lt;/small&gt;&lt;/legend&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;11-1015&quot;&gt; 10:15 am&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;11-1130&quot;&gt; 11:30 am&lt;/label&gt;
+          &lt;details&gt;&lt;summary&gt;6 taken&lt;/summary&gt; &lt;p&gt;10:00, 10:30, 10:45, 11:00, 11:15, 11:45 am&lt;/p&gt;&lt;/details&gt;
+        &lt;/fieldset&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;Tuesday 12 January &lt;small&gt;5 free, 2:00 to 3:45 pm&lt;/small&gt;&lt;/legend&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1400&quot;&gt; 2:00 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1415&quot;&gt; 2:15 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1500&quot;&gt; 3:00 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1530&quot;&gt; 3:30 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1545&quot;&gt; 3:45 pm&lt;/label&gt;
+          &lt;details&gt;&lt;summary&gt;3 taken&lt;/summary&gt; &lt;p&gt;2:30, 2:45, 3:15 pm&lt;/p&gt;&lt;/details&gt;
+        &lt;/fieldset&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;Thursday 14 January &lt;small&gt;3 free, 10:30 to 11:15 am&lt;/small&gt;&lt;/legend&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;14-1030&quot;&gt; 10:30 am&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;14-1045&quot;&gt; 10:45 am&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;14-1115&quot;&gt; 11:15 am&lt;/label&gt;
+          &lt;details&gt;&lt;summary&gt;5 taken&lt;/summary&gt; &lt;p&gt;10:00, 10:15, 11:00, 11:30, 11:45 am&lt;/p&gt;&lt;/details&gt;
+        &lt;/fieldset&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;Friday 15 January &lt;small&gt;All 4 taken&lt;/small&gt;&lt;/legend&gt;
+        &lt;/fieldset&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-choice&gt;
+      &lt;ubc-writing name=&quot;about&quot; max=&quot;200&quot;&gt;
+        &lt;label for=&quot;about&quot;&gt;What would you like to talk about? &lt;small&gt;You can leave this empty.&lt;/small&gt;&lt;/label&gt;
+        &lt;textarea id=&quot;about&quot; name=&quot;about&quot; rows=&quot;2&quot;&gt;&lt;/textarea&gt;
+      &lt;/ubc-writing&gt;
+      &lt;button&gt;Book this time&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>A day first, then a time</h3>
+<div class="live phone"><iframe src="examples/times/days.html" title="Example: A day first, then a time" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/times/days.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>days.html</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy days.html" hidden>Copy</button></figcaption>
+<pre><code id="code-2">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Book a time, a day first&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;BIOL 112 office hours&quot;&gt;
+    &lt;form method=&quot;post&quot; action=&quot;sent.html&quot;&gt;
+      &lt;ubc-choice name=&quot;slot&quot; layout=&quot;days&quot; required&gt;
+        &lt;fieldset&gt;
+        &lt;legend&gt;&lt;h1&gt;Book a time with Dr. Lee&lt;/h1&gt; &lt;small&gt;Each meeting is 15 minutes. All times are Vancouver time.&lt;/small&gt;&lt;/legend&gt;
+        &lt;nav class=&quot;week-links&quot; aria-label=&quot;Week&quot;&gt;&lt;a href=&quot;none.html&quot;&gt;Earlier&lt;/a&gt; &lt;strong&gt;11 to 15 January&lt;/strong&gt; &lt;a href=&quot;none.html&quot;&gt;Later&lt;/a&gt;&lt;/nav&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;Monday 11 January &lt;small&gt;2 free, 10:15 to 11:30 am&lt;/small&gt;&lt;/legend&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;11-1015&quot;&gt; 10:15 am&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;11-1130&quot;&gt; 11:30 am&lt;/label&gt;
+          &lt;details&gt;&lt;summary&gt;6 taken&lt;/summary&gt; &lt;p&gt;10:00, 10:30, 10:45, 11:00, 11:15, 11:45 am&lt;/p&gt;&lt;/details&gt;
+        &lt;/fieldset&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;Tuesday 12 January &lt;small&gt;5 free, 2:00 to 3:45 pm&lt;/small&gt;&lt;/legend&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1400&quot;&gt; 2:00 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1415&quot;&gt; 2:15 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1500&quot;&gt; 3:00 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1530&quot;&gt; 3:30 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1545&quot;&gt; 3:45 pm&lt;/label&gt;
+          &lt;details&gt;&lt;summary&gt;3 taken&lt;/summary&gt; &lt;p&gt;2:30, 2:45, 3:15 pm&lt;/p&gt;&lt;/details&gt;
+        &lt;/fieldset&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;Thursday 14 January &lt;small&gt;3 free, 10:30 to 11:15 am&lt;/small&gt;&lt;/legend&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;14-1030&quot;&gt; 10:30 am&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;14-1045&quot;&gt; 10:45 am&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;14-1115&quot;&gt; 11:15 am&lt;/label&gt;
+          &lt;details&gt;&lt;summary&gt;5 taken&lt;/summary&gt; &lt;p&gt;10:00, 10:15, 11:00, 11:30, 11:45 am&lt;/p&gt;&lt;/details&gt;
+        &lt;/fieldset&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;Friday 15 January &lt;small&gt;All 4 taken&lt;/small&gt;&lt;/legend&gt;
+        &lt;/fieldset&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-choice&gt;
+      &lt;ubc-writing name=&quot;about&quot; max=&quot;200&quot;&gt;
+        &lt;label for=&quot;about&quot;&gt;What would you like to talk about? &lt;small&gt;You can leave this empty.&lt;/small&gt;&lt;/label&gt;
+        &lt;textarea id=&quot;about&quot; name=&quot;about&quot; rows=&quot;2&quot;&gt;&lt;/textarea&gt;
+      &lt;/ubc-writing&gt;
+      &lt;button&gt;Book this time&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>A sign-up sheet</h3>
+<div class="live wide"><iframe src="examples/times/sheet.html" title="Example: A sign-up sheet" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/times/sheet.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>sheet.html</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy sheet.html" hidden>Copy</button></figcaption>
+<pre><code id="code-3">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Book a time, a sign-up sheet&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;BIOL 112 office hours&quot;&gt;
+    &lt;form method=&quot;post&quot; action=&quot;sent.html&quot;&gt;
+      &lt;ubc-choice name=&quot;slot&quot; layout=&quot;sheet&quot; required&gt;
+        &lt;fieldset&gt;
+        &lt;legend&gt;&lt;h1&gt;Book a time with Dr. Lee&lt;/h1&gt; &lt;small&gt;Each meeting is 15 minutes. All times are Vancouver time.&lt;/small&gt;&lt;/legend&gt;
+        &lt;nav class=&quot;week-links&quot; aria-label=&quot;Week&quot;&gt;&lt;a href=&quot;none.html&quot;&gt;Earlier&lt;/a&gt; &lt;strong&gt;11 to 15 January&lt;/strong&gt; &lt;a href=&quot;none.html&quot;&gt;Later&lt;/a&gt;&lt;/nav&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;Monday 11 January &lt;small&gt;2 free, 10:15 to 11:30 am&lt;/small&gt;&lt;/legend&gt;
+          &lt;p&gt;10:00 to 10:15 am &lt;small&gt;Taken&lt;/small&gt;&lt;/p&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;11-1015&quot;&gt; 10:15 to 10:30 am &lt;small&gt;Room 214&lt;/small&gt;&lt;/label&gt;
+          &lt;details&gt;&lt;summary&gt;10:30 to 11:30 am &lt;small&gt;4 taken&lt;/small&gt;&lt;/summary&gt; &lt;p&gt;10:30, 10:45, 11:00, 11:15 am&lt;/p&gt;&lt;/details&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;11-1130&quot;&gt; 11:30 to 11:45 am &lt;small&gt;Room 214&lt;/small&gt;&lt;/label&gt;
+          &lt;p&gt;11:45 am to 12:00 pm &lt;small&gt;Taken&lt;/small&gt;&lt;/p&gt;
+        &lt;/fieldset&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;Tuesday 12 January &lt;small&gt;5 free, 2:00 to 3:45 pm&lt;/small&gt;&lt;/legend&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1400&quot;&gt; 2:00 to 2:15 pm &lt;small&gt;2 places left&lt;/small&gt; &lt;small&gt;Online&lt;/small&gt;&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1415&quot;&gt; 2:15 to 2:30 pm &lt;small&gt;2 places left&lt;/small&gt; &lt;small&gt;Online&lt;/small&gt;&lt;/label&gt;
+          &lt;details&gt;&lt;summary&gt;2:30 to 3:00 pm &lt;small&gt;2 taken&lt;/small&gt;&lt;/summary&gt; &lt;p&gt;2:30, 2:45 pm&lt;/p&gt;&lt;/details&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1500&quot;&gt; 3:00 to 3:15 pm &lt;small&gt;Online&lt;/small&gt;&lt;/label&gt;
+          &lt;p&gt;3:15 to 3:30 pm &lt;small&gt;Taken&lt;/small&gt;&lt;/p&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1530&quot;&gt; 3:30 to 3:45 pm &lt;small&gt;Online&lt;/small&gt;&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1545&quot;&gt; 3:45 to 4:00 pm &lt;small&gt;Online&lt;/small&gt;&lt;/label&gt;
+        &lt;/fieldset&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;Thursday 14 January &lt;small&gt;3 free, 10:30 to 11:15 am&lt;/small&gt;&lt;/legend&gt;
+          &lt;details&gt;&lt;summary&gt;10:00 to 10:30 am &lt;small&gt;2 taken&lt;/small&gt;&lt;/summary&gt; &lt;p&gt;10:00, 10:15 am&lt;/p&gt;&lt;/details&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;14-1030&quot;&gt; 10:30 to 10:45 am &lt;small&gt;Room 214&lt;/small&gt;&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;14-1045&quot;&gt; 10:45 to 11:00 am &lt;small&gt;Room 214&lt;/small&gt;&lt;/label&gt;
+          &lt;p&gt;11:00 to 11:15 am &lt;small&gt;Taken&lt;/small&gt;&lt;/p&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;14-1115&quot;&gt; 11:15 to 11:30 am &lt;small&gt;Room 214&lt;/small&gt;&lt;/label&gt;
+          &lt;details&gt;&lt;summary&gt;11:30 am to 12:00 pm &lt;small&gt;2 taken&lt;/small&gt;&lt;/summary&gt; &lt;p&gt;11:30, 11:45 am&lt;/p&gt;&lt;/details&gt;
+        &lt;/fieldset&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;Friday 15 January &lt;small&gt;All 4 taken&lt;/small&gt;&lt;/legend&gt;
+          &lt;details&gt;&lt;summary&gt;1:00 to 2:00 pm &lt;small&gt;4 taken&lt;/small&gt;&lt;/summary&gt; &lt;p&gt;1:00, 1:15, 1:30, 1:45 pm&lt;/p&gt;&lt;/details&gt;
+        &lt;/fieldset&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-choice&gt;
+      &lt;ubc-writing name=&quot;about&quot; max=&quot;200&quot;&gt;
+        &lt;label for=&quot;about&quot;&gt;What would you like to talk about? &lt;small&gt;You can leave this empty.&lt;/small&gt;&lt;/label&gt;
+        &lt;textarea id=&quot;about&quot; name=&quot;about&quot; rows=&quot;2&quot;&gt;&lt;/textarea&gt;
+      &lt;/ubc-writing&gt;
+      &lt;button&gt;Book this time&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2 id="html">Write the times</h2>
+<pre><code>&lt;ubc-choice name=&quot;slot&quot; layout=&quot;tiles&quot; required&gt;
+&lt;fieldset&gt;
+&lt;legend&gt;&lt;h1&gt;Book a time with Dr. Lee&lt;/h1&gt; &lt;small&gt;Each meeting is 15 minutes. All times are Vancouver time.&lt;/small&gt;&lt;/legend&gt;
+&lt;nav class=&quot;week-links&quot; aria-label=&quot;Week&quot;&gt;&lt;a href=&quot;none.html&quot;&gt;Earlier&lt;/a&gt; &lt;strong&gt;11 to 15 January&lt;/strong&gt; &lt;a href=&quot;none.html&quot;&gt;Later&lt;/a&gt;&lt;/nav&gt;
+&lt;fieldset&gt;
+&lt;legend&gt;Monday 11 January &lt;small&gt;2 free, 10:15 to 11:30 am&lt;/small&gt;&lt;/legend&gt;
+&lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;11-1015&quot;&gt; 10:15 am&lt;/label&gt;
+&lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;11-1130&quot;&gt; 11:30 am&lt;/label&gt;
+&lt;details&gt;&lt;summary&gt;6 taken&lt;/summary&gt; &lt;p&gt;10:00, 10:30, 10:45, 11:00, 11:15, 11:45 am&lt;/p&gt;&lt;/details&gt;
+&lt;/fieldset&gt;</code></pre>
+<ul>
+<li>Write one <code>&lt;fieldset&gt;</code> for the question. Its <code>&lt;legend&gt;</code> says what a person books.</li>
+<li>Inside it, write one <code>&lt;fieldset&gt;</code> with a <code>&lt;legend&gt;</code> for each day.</li>
+<li>Give each input the same <code>name</code>. Its <code>value</code> is the name of the time in your app.</li>
+<li>Write <code>autocomplete="off"</code> on each input. Without it, a browser can choose a different time when a person goes back.</li>
+<li>Write the time zone in words, such as “All times are Vancouver time.”</li>
+<li>Write every day, time and count yourself. The element does not format a time, and it does not count.</li>
+<li>Write a place or a person in <code>&lt;small&gt;</code> in the label.</li>
+<li>Links to other weeks are yours. Write them in <code>&lt;nav class="week-links"&gt;</code>.</li>
+</ul>
+<p>With no script, the form works in every layout. Every day is then open.</p>
+
+<h2 id="taken">Taken times</h2>
+<p>Do not write a taken time as a choice. Write it as words that a person can open, at the end of its day.</p>
+<pre><code>&lt;details&gt;&lt;summary&gt;6 taken&lt;/summary&gt; &lt;p&gt;10:00, 10:30, 10:45, 11:00, 11:15, 11:45 am&lt;/p&gt;&lt;/details&gt;</code></pre>
+<p>In <code>sheet</code>, you can put a line where each taken time falls. Use <code>&lt;p&gt;</code> for one time, and <code>&lt;details&gt;</code> for more.</p>
+<pre><code>&lt;p&gt;10:00 to 10:15 am &lt;small&gt;Taken&lt;/small&gt;&lt;/p&gt;
+&lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;11-1015&quot;&gt; 10:15 to 10:30 am &lt;small&gt;Room 214&lt;/small&gt;&lt;/label&gt;
+&lt;details&gt;&lt;summary&gt;10:30 to 11:30 am &lt;small&gt;4 taken&lt;/small&gt;&lt;/summary&gt; &lt;p&gt;10:30, 10:45, 11:00, 11:15 am&lt;/p&gt;&lt;/details&gt;</code></pre>
+<p>A day with no free time keeps its <code>&lt;legend&gt;</code>, such as “Friday 15 January, All 4 taken”.</p>
+<p>A choice with <code>disabled</code> also works. Use it when a person must see the time in its place, with the reason.</p>
+
+<h2 id="own">The time that the person has</h2>
+<p>Say it in words, above the times. Do not show it with a colour or a mark only.</p>
+<p>In the list, write that time with <code>disabled</code> and <code>&lt;small&gt;Your time&lt;/small&gt;</code>. Put the button that cancels it in a form of its own.</p>
+<section class="example">
+<h3>Move to another time, or cancel</h3>
+<div class="live phone"><iframe src="examples/times/change.html" title="Example: Move to another time, or cancel" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/times/change.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>change.html</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy change.html" hidden>Copy</button></figcaption>
+<pre><code id="code-4">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Move to another time&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;BIOL 112 office hours&quot;&gt;
+    &lt;ubc-message&gt;
+      &lt;p&gt;&lt;strong&gt;You have Thursday 14 January, 10:30 am.&lt;/strong&gt; You keep this time until you move.&lt;/p&gt;
+      &lt;form method=&quot;post&quot; action=&quot;cancelled.html&quot;&gt;&lt;button class=&quot;quiet&quot; name=&quot;cancel&quot; value=&quot;14-1030&quot;&gt;Cancel this booking&lt;/button&gt;&lt;/form&gt;
+    &lt;/ubc-message&gt;
+    &lt;form method=&quot;post&quot; action=&quot;sent.html&quot;&gt;
+      &lt;ubc-choice name=&quot;slot&quot; layout=&quot;tiles&quot; required&gt;
+        &lt;fieldset&gt;
+        &lt;legend&gt;&lt;h1&gt;Move to another time&lt;/h1&gt; &lt;small&gt;Each meeting is 15 minutes. All times are Vancouver time.&lt;/small&gt;&lt;/legend&gt;
+        &lt;nav class=&quot;week-links&quot; aria-label=&quot;Week&quot;&gt;&lt;a href=&quot;none.html&quot;&gt;Earlier&lt;/a&gt; &lt;strong&gt;11 to 15 January&lt;/strong&gt; &lt;a href=&quot;none.html&quot;&gt;Later&lt;/a&gt;&lt;/nav&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;Monday 11 January &lt;small&gt;2 free, 10:15 to 11:30 am&lt;/small&gt;&lt;/legend&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;11-1015&quot;&gt; 10:15 am&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;11-1130&quot;&gt; 11:30 am&lt;/label&gt;
+          &lt;details&gt;&lt;summary&gt;6 taken&lt;/summary&gt; &lt;p&gt;10:00, 10:30, 10:45, 11:00, 11:15, 11:45 am&lt;/p&gt;&lt;/details&gt;
+        &lt;/fieldset&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;Tuesday 12 January &lt;small&gt;5 free, 2:00 to 3:45 pm&lt;/small&gt;&lt;/legend&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1400&quot;&gt; 2:00 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1415&quot;&gt; 2:15 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1500&quot;&gt; 3:00 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1530&quot;&gt; 3:30 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1545&quot;&gt; 3:45 pm&lt;/label&gt;
+          &lt;details&gt;&lt;summary&gt;3 taken&lt;/summary&gt; &lt;p&gt;2:30, 2:45, 3:15 pm&lt;/p&gt;&lt;/details&gt;
+        &lt;/fieldset&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;Thursday 14 January &lt;small&gt;2 free, 10:45 to 11:15 am&lt;/small&gt;&lt;/legend&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;14-1030&quot; disabled&gt; 10:30 am &lt;small&gt;Your time&lt;/small&gt;&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;14-1045&quot;&gt; 10:45 am&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;14-1115&quot;&gt; 11:15 am&lt;/label&gt;
+          &lt;details&gt;&lt;summary&gt;5 taken&lt;/summary&gt; &lt;p&gt;10:00, 10:15, 11:00, 11:30, 11:45 am&lt;/p&gt;&lt;/details&gt;
+        &lt;/fieldset&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;Friday 15 January &lt;small&gt;All 4 taken&lt;/small&gt;&lt;/legend&gt;
+        &lt;/fieldset&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-choice&gt;
+      &lt;ubc-writing name=&quot;about&quot; max=&quot;200&quot;&gt;
+        &lt;label for=&quot;about&quot;&gt;What would you like to talk about? &lt;small&gt;You can leave this empty.&lt;/small&gt;&lt;/label&gt;
+        &lt;textarea id=&quot;about&quot; name=&quot;about&quot; rows=&quot;2&quot;&gt;&lt;/textarea&gt;
+      &lt;/ubc-writing&gt;
+      &lt;button&gt;Move to this time&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>The page after a cancel</h3>
+<div class="live phone"><iframe src="examples/times/cancelled.html" title="Example: The page after a cancel" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/times/cancelled.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>cancelled.html</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy cancelled.html" hidden>Copy</button></figcaption>
+<pre><code id="code-5">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Cancelled&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;BIOL 112 office hours&quot;&gt;
+    &lt;h1&gt;Your booking is cancelled&lt;/h1&gt;
+    &lt;p&gt;You have no time now. You can &lt;a href=&quot;tiles.html&quot;&gt;book another time&lt;/a&gt;.&lt;/p&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>The page after a booking</h3>
+<div class="live phone"><iframe src="examples/times/sent.html" title="Example: The page after a booking" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/times/sent.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>sent.html</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy sent.html" hidden>Copy</button></figcaption>
+<pre><code id="code-6">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Booked&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;BIOL 112 office hours&quot;&gt;
+    &lt;h1&gt;Your time is booked&lt;/h1&gt;
+    &lt;p&gt;Thursday 14 January, 10:45 am, in room 214. You can &lt;a href=&quot;change.html&quot;&gt;change or cancel it&lt;/a&gt;.&lt;/p&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2 id="none">A week with no times</h2>
+<p>Do not write an empty <code>ubc-choice</code>, also when every time is taken. Write <a href="ubc-message.html">ubc-message</a> with <code>kind="empty"</code>, and say when the next free time is.</p>
+<section class="example">
+<h3>No times this week</h3>
+<div class="live phone"><iframe src="examples/times/none.html" title="Example: No times this week" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/times/none.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>none.html</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy none.html" hidden>Copy</button></figcaption>
+<pre><code id="code-7">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;No times this week&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;BIOL 112 office hours&quot;&gt;
+    &lt;h1&gt;Book a time with Dr. Lee&lt;/h1&gt;
+    &lt;nav class=&quot;week-links&quot; aria-label=&quot;Week&quot;&gt;&lt;a href=&quot;tiles.html&quot;&gt;Earlier&lt;/a&gt; &lt;strong&gt;15 to 19 February&lt;/strong&gt; &lt;a href=&quot;tiles.html&quot;&gt;Later&lt;/a&gt;&lt;/nav&gt;
+    &lt;ubc-message kind=&quot;empty&quot;&gt;
+      &lt;h2&gt;No times this week&lt;/h2&gt;
+      &lt;p&gt;The next free time is Tuesday 23 February, 2:00 pm.&lt;/p&gt;
+      &lt;p&gt;&lt;a href=&quot;tiles.html&quot;&gt;Go to that week&lt;/a&gt;&lt;/p&gt;
+    &lt;/ubc-message&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2 id="two">More than one time</h2>
+<p>Write <code>kind="many"</code>, checkboxes and <code>max</code>. Say the limit in words before the first choice. <a href="ubc-choice.html#max">ubc-choice</a> says more.</p>
+<p>Your server must count the times too. The server example below gives each person one booking only.</p>
+<section class="example">
+<h3>Two meetings</h3>
+<div class="live phone"><iframe src="examples/times/two.html" title="Example: Two meetings" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/times/two.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>two.html</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy two.html" hidden>Copy</button></figcaption>
+<pre><code id="code-8">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Book two times&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;BIOL 112 office hours&quot;&gt;
+    &lt;form method=&quot;post&quot; action=&quot;sent-two.html&quot;&gt;
+      &lt;ubc-choice name=&quot;slot&quot; layout=&quot;tiles&quot; kind=&quot;many&quot; max=&quot;2&quot; required&gt;
+        &lt;fieldset&gt;
+        &lt;legend&gt;&lt;h1&gt;Book your two meetings&lt;/h1&gt; &lt;small&gt;Choose at most 2 times. All times are Vancouver time.&lt;/small&gt;&lt;/legend&gt;
+        &lt;nav class=&quot;week-links&quot; aria-label=&quot;Week&quot;&gt;&lt;a href=&quot;none.html&quot;&gt;Earlier&lt;/a&gt; &lt;strong&gt;11 to 15 January&lt;/strong&gt; &lt;a href=&quot;none.html&quot;&gt;Later&lt;/a&gt;&lt;/nav&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;Monday 11 January &lt;small&gt;2 free, 10:15 to 11:30 am&lt;/small&gt;&lt;/legend&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;11-1015&quot;&gt; 10:15 am&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;11-1130&quot;&gt; 11:30 am&lt;/label&gt;
+          &lt;details&gt;&lt;summary&gt;6 taken&lt;/summary&gt; &lt;p&gt;10:00, 10:30, 10:45, 11:00, 11:15, 11:45 am&lt;/p&gt;&lt;/details&gt;
+        &lt;/fieldset&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;Tuesday 12 January &lt;small&gt;5 free, 2:00 to 3:45 pm&lt;/small&gt;&lt;/legend&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1400&quot;&gt; 2:00 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1415&quot;&gt; 2:15 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1500&quot;&gt; 3:00 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1530&quot;&gt; 3:30 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1545&quot;&gt; 3:45 pm&lt;/label&gt;
+          &lt;details&gt;&lt;summary&gt;3 taken&lt;/summary&gt; &lt;p&gt;2:30, 2:45, 3:15 pm&lt;/p&gt;&lt;/details&gt;
+        &lt;/fieldset&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;Thursday 14 January &lt;small&gt;3 free, 10:30 to 11:15 am&lt;/small&gt;&lt;/legend&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;14-1030&quot;&gt; 10:30 am&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;14-1045&quot;&gt; 10:45 am&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;14-1115&quot;&gt; 11:15 am&lt;/label&gt;
+          &lt;details&gt;&lt;summary&gt;5 taken&lt;/summary&gt; &lt;p&gt;10:00, 10:15, 11:00, 11:30, 11:45 am&lt;/p&gt;&lt;/details&gt;
+        &lt;/fieldset&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;Friday 15 January &lt;small&gt;All 4 taken&lt;/small&gt;&lt;/legend&gt;
+        &lt;/fieldset&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-choice&gt;
+      &lt;ubc-writing name=&quot;about&quot; max=&quot;200&quot;&gt;
+        &lt;label for=&quot;about&quot;&gt;What would you like to talk about? &lt;small&gt;You can leave this empty.&lt;/small&gt;&lt;/label&gt;
+        &lt;textarea id=&quot;about&quot; name=&quot;about&quot; rows=&quot;2&quot;&gt;&lt;/textarea&gt;
+      &lt;/ubc-writing&gt;
+      &lt;button&gt;Book these times&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>The page after two bookings</h3>
+<div class="live phone"><iframe src="examples/times/sent-two.html" title="Example: The page after two bookings" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/times/sent-two.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>sent-two.html</span> <button type="button" class="quiet" data-copy="code-9" aria-label="Copy sent-two.html" hidden>Copy</button></figcaption>
+<pre><code id="code-9">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Two times booked&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;BIOL 112 office hours&quot;&gt;
+    &lt;h1&gt;Your two times are booked&lt;/h1&gt;
+    &lt;p&gt;Tuesday 12 January, 2:15 pm, online, and Thursday 14 January, 10:45 am, in room 214.&lt;/p&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2 id="gone">A time that goes while the page is open</h2>
+<p>Set <code>unavailable</code> to the list of times that are gone, each with a <code>value</code> and a <code>why</code>.</p>
+<ul>
+<li>Each new list replaces the last one. An empty list makes all the times free again.</li>
+<li>Write <code>why</code> as a sentence that ends with a full stop, such as “Just taken.”</li>
+<li>Do not put the time that the person has in the list.</li>
+<li>A time that is gone shows <code>why</code>, and a person cannot choose it.</li>
+<li>A time that the person already chose stays chosen. It shows <code>why</code>, and a screen reader is told one time.</li>
+<li>The focus stays. A choice with a short reason, such as “Just taken.”, keeps its size. Long words make it taller.</li>
+<li>With <code>max</code>, a chosen time that is gone still counts. For <code>kind="many"</code>, write “Just taken. Clear it, then choose another.”</li>
+<li>The words of a day, such as “3 free”, do not change. Your script must keep them right.</li>
+</ul>
+<p>The element does not ask your server. Your script does that, and then sets the list. Ask now and then. Ask again when the page shows again, with the <code>visibilitychange</code> event. In this example, a timer takes the place of the server.</p>
+<section class="example">
+<h3>A time that somebody just took</h3>
+<div class="live phone"><iframe src="examples/times/taken.html" title="Example: A time that somebody just took" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/times/taken.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>taken.html</span> <button type="button" class="quiet" data-copy="code-10" aria-label="Copy taken.html" hidden>Copy</button></figcaption>
+<pre><code id="code-10">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;A time that somebody just took&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;taken.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;BIOL 112 office hours&quot;&gt;
+    &lt;form method=&quot;post&quot; action=&quot;sent.html&quot;&gt;
+      &lt;ubc-choice name=&quot;slot&quot; layout=&quot;tiles&quot; required&gt;
+        &lt;fieldset&gt;
+        &lt;legend&gt;&lt;h1&gt;Book a time with Dr. Lee&lt;/h1&gt; &lt;small&gt;Each meeting is 15 minutes. All times are Vancouver time.&lt;/small&gt;&lt;/legend&gt;
+        &lt;nav class=&quot;week-links&quot; aria-label=&quot;Week&quot;&gt;&lt;a href=&quot;none.html&quot;&gt;Earlier&lt;/a&gt; &lt;strong&gt;11 to 15 January&lt;/strong&gt; &lt;a href=&quot;none.html&quot;&gt;Later&lt;/a&gt;&lt;/nav&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;Monday 11 January &lt;small&gt;2 free, 10:15 to 11:30 am&lt;/small&gt;&lt;/legend&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;11-1015&quot;&gt; 10:15 am&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;11-1130&quot;&gt; 11:30 am&lt;/label&gt;
+          &lt;details&gt;&lt;summary&gt;6 taken&lt;/summary&gt; &lt;p&gt;10:00, 10:30, 10:45, 11:00, 11:15, 11:45 am&lt;/p&gt;&lt;/details&gt;
+        &lt;/fieldset&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;Tuesday 12 January &lt;small&gt;5 free, 2:00 to 3:45 pm&lt;/small&gt;&lt;/legend&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1400&quot;&gt; 2:00 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1415&quot;&gt; 2:15 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1500&quot;&gt; 3:00 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1530&quot;&gt; 3:30 pm&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;12-1545&quot;&gt; 3:45 pm&lt;/label&gt;
+          &lt;details&gt;&lt;summary&gt;3 taken&lt;/summary&gt; &lt;p&gt;2:30, 2:45, 3:15 pm&lt;/p&gt;&lt;/details&gt;
+        &lt;/fieldset&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;Thursday 14 January &lt;small&gt;3 free, 10:30 to 11:15 am&lt;/small&gt;&lt;/legend&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;14-1030&quot;&gt; 10:30 am&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;14-1045&quot; checked&gt; 10:45 am&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;14-1115&quot;&gt; 11:15 am&lt;/label&gt;
+          &lt;details&gt;&lt;summary&gt;5 taken&lt;/summary&gt; &lt;p&gt;10:00, 10:15, 11:00, 11:30, 11:45 am&lt;/p&gt;&lt;/details&gt;
+        &lt;/fieldset&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;Friday 15 January &lt;small&gt;All 4 taken&lt;/small&gt;&lt;/legend&gt;
+        &lt;/fieldset&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-choice&gt;
+      &lt;ubc-writing name=&quot;about&quot; max=&quot;200&quot;&gt;
+        &lt;label for=&quot;about&quot;&gt;What would you like to talk about? &lt;small&gt;You can leave this empty.&lt;/small&gt;&lt;/label&gt;
+        &lt;textarea id=&quot;about&quot; name=&quot;about&quot; rows=&quot;2&quot;&gt;&lt;/textarea&gt;
+      &lt;/ubc-writing&gt;
+      &lt;button&gt;Book this time&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>taken.js</span> <button type="button" class="quiet" data-copy="code-11" aria-label="Copy taken.js" hidden>Copy</button></figcaption>
+<pre><code id="code-11">// A real app hears this from its server, while the page is open.
+const times = document.querySelector('ubc-choice')
+setTimeout(() =&gt; {
+  times.unavailable = [{ value: '14-1045', why: 'Just taken.' }]
+}, 3000)</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2 id="app">What your app does</h2>
+<p>The element shows the times and holds the choice. Your app does everything else:</p>
+<ul>
+<li>It decides who can book.</li>
+<li>It decides how late a person can change or cancel.</li>
+<li>It gives the instructor a page to offer times.</li>
+<li>It stores the bookings, and sends any reminder or calendar file.</li>
+</ul>
+<p>The element has no calendar grid, waiting list or clock that holds a place.</p>
+
+<h2 id="server">Give the last place to one person</h2>
+<p>Two people can see the same free time. So the server must decide, when the form arrives. <code>unavailable</code> does not replace this check.</p>
+<ul>
+<li>Check the time and take the place in one step. Do not read first and write later.</li>
+<li>Refuse a time that is past, or that you do not offer.</li>
+<li>If a person changes a time, keep the old booking until the new one is taken.</li>
+<li>If a place is gone, answer with status 409. Show a <code>failed</code> message and a new list, with nothing chosen.</li>
+<li>Never put the name of another student in a page for a student.</li>
+<li>With <code>max</code>, count the times on the server too.</li>
+</ul>
+<p>In a database, make the step one write. A unique index on the place lets only one write succeed.</p>
+<p>Your server writes the words of each time. Old time zone data in Node can make each time one hour wrong. The example stops if its data is old. When you make the words of a time, give <code>timeZone: 'America/Vancouver'</code>.</p>
+<p>This example holds the times in memory. Its rules are in <code>bookings.js</code>, and you can test them without a server.</p>
+<figure class="code">
+<figcaption><span>server.js</span> <button type="button" class="quiet" data-copy="code-12" aria-label="Copy server.js" hidden>Copy</button></figcaption>
+<pre><code id="code-12">import express from 'express'
+import { assetsDir } from 'ubc-web-components'
+import { makeSheet } from './bookings.js'
+
+// Old time zone data gives wrong words. British Columbia stays 7 hours behind UTC all year from 2026. So this must be 11 am.
+if (new Intl.DateTimeFormat('en-US', { timeZone: 'America/Vancouver', hour: 'numeric', hourCycle: 'h23' }).format(Date.parse('2027-01-15T18:00Z')) !== '11') throw new Error('The time zone data is old. Update Node.js.')
+
+// Your app writes each word that a person reads. `starts` says when a time is over. To make `time` from `starts`:
+// new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Vancouver' }).format(Date.parse(starts))
+const slot = (id, starts, day, time, places = 1, place = 'Room 214') =&gt; ({ id, starts, day, time, place, places })
+const sheet = makeSheet([
+  slot('thu-1030', '2027-01-14T10:30-07:00', 'Thursday 14 January', '10:30 am'),
+  slot('thu-1045', '2027-01-14T10:45-07:00', 'Thursday 14 January', '10:45 am'),
+  slot('fri-1300', '2027-01-15T13:00-07:00', 'Friday 15 January', '1:00 pm', 3, 'Online'),
+])
+
+const app = express()
+app.use((request, response, next) =&gt; {
+  // The browser loads files from this app only, and runs no script that is written in the HTML.
+  response.set('Content-Security-Policy', &quot;default-src 'self'&quot;)
+  next()
+})
+app.use('/ui', express.static(assetsDir))
+app.use(express.urlencoded({ extended: false }))
+
+// Put the sign-in of your app here. This stand-in gives each browser a random name, and proves nothing.
+// `SameSite=Lax` stops a form on another site from posting as the person, but not one on another `ubc.ca` address.
+// So a real app also checks that each post came from its own page.
+app.use((request, response, next) =&gt; {
+  response.set('Cache-Control', 'private, no-cache') // the page is for one person, and the list must be fresh
+  request.person = request.get('cookie')?.match(/(?:^|; )person=([^;]+)/)?.[1]
+  if (!request.person) {
+    request.person = crypto.randomUUID()
+    response.cookie('person', request.person, { httpOnly: true, sameSite: 'lax' })
+  }
+  next()
+})
+
+// After a post that works, the browser opens the page again (303). So a reload sends nothing twice.
+const send = (response, { status, html }) =&gt; (status === 303 ? response.redirect(303, '/times') : response.status(status).send(html))
+
+app.get('/times', (request, response) =&gt; send(response, sheet.show(request.person, new Date())))
+app.post('/bookings', (request, response) =&gt; send(response, sheet.book(request.person, request.body ?? {}, new Date())))
+app.post('/bookings/cancel', (request, response) =&gt; send(response, sheet.cancel(request.person, request.body ?? {}, new Date())))
+
+app.listen(process.env.PORT ?? 3000)</code></pre>
+</figure>
+
+<figure class="code">
+<figcaption><span>bookings.js</span> <button type="button" class="quiet" data-copy="code-13" aria-label="Copy bookings.js" hidden>Copy</button></figcaption>
+<pre><code id="code-13">// The rules of the bookings, and the page that shows them. server.js gives these to Express.
+// Who may book, and how late a person may change or cancel, are rules of your app.
+
+// Words that a person wrote can have a tag in them. Put each word through this before it goes in HTML.
+const escape = (text) =&gt; String(text).replace(/[&amp;&lt;&gt;&quot;']/g, (mark) =&gt; `&amp;#${mark.charCodeAt()};`)
+
+/** `times` is a list of `{ id, starts, day, time, place, places }`. `starts` is an instant. The other words are shown as written. */
+export function makeSheet(times) {
+  // Person → { id, about }. One entry for each person, so one booking. It is empty again when the server starts.
+  const booked = new Map()
+
+  const left = (slot) =&gt; slot.places - [...booked.values()].filter(({ id }) =&gt; id === slot.id).length
+  const isOver = (slot, now) =&gt; Date.parse(slot.starts) &lt;= now.getTime()
+  const slotOf = (person) =&gt; times.find((slot) =&gt; slot.id === booked.get(person)?.id)
+  const words = (slot) =&gt; escape(`${slot.day}, ${slot.time}`)
+
+  /** The page of one person. It never has the name of another person, or what that person wrote. */
+  function page(person, now, { failed, about } = {}) {
+    const held = slotOf(person)
+    const mine = held &amp;&amp; !isOver(held, now) ? held : undefined // a time that has started is not one to keep or cancel
+    about ??= mine ? booked.get(person).about : '' // a new booking starts with an empty box
+    let canPick = false
+    const open = times.filter((slot) =&gt; !isOver(slot, now))
+    const days = [...new Set(open.map((slot) =&gt; slot.day))].map((day) =&gt; {
+      const slots = open.filter((slot) =&gt; slot.day === day)
+      const taken = slots.filter((slot) =&gt; slot !== mine &amp;&amp; left(slot) === 0)
+      const shown = slots.filter((slot) =&gt; !taken.includes(slot))
+      const free = shown.filter((slot) =&gt; slot !== mine).length
+      canPick ||= free &gt; 0
+      // A taken time is words, not a choice. `autocomplete=&quot;off&quot;`: the list changes, and a browser that goes back can choose by place.
+      return `&lt;fieldset&gt;
+  &lt;legend&gt;${escape(day)} &lt;small&gt;${free ? `${free} free` : taken.length === slots.length ? `All ${taken.length} taken` : 'No other time free'}&lt;/small&gt;&lt;/legend&gt;
+  ${shown.map((slot) =&gt; `&lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;slot&quot; autocomplete=&quot;off&quot; value=&quot;${escape(slot.id)}&quot;${slot === mine ? ' disabled' : ''}&gt; ${escape(slot.time)} &lt;small&gt;${slot === mine ? 'Your time' : escape(slot.place)}&lt;/small&gt;&lt;/label&gt;`).join('\n  ')}
+  ${taken.length ? `&lt;details&gt;&lt;summary&gt;${taken.length} taken&lt;/summary&gt; &lt;p&gt;${taken.map((slot) =&gt; escape(slot.time)).join(', ')}&lt;/p&gt;&lt;/details&gt;` : ''}
+&lt;/fieldset&gt;`
+    })
+
+    // Why a post was refused, and what the person can do now.
+    const next = mine ? `You still have ${words(mine)}.` : !canPick ? 'No time is free now.' : failed === 409 ? 'Choose another time.' : ''
+    const problem = failed === 409 ? 'That time is not free now.' : canPick ? 'Choose a time.' : ''
+
+    const title = mine ? 'Move to another time' : 'Book a time with Dr. Lee'
+    return `&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;${title}&lt;/title&gt;
+&lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+&lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;ubc-app name=&quot;BIOL 112 office hours&quot;&gt;
+${failed ? `&lt;ubc-message kind=&quot;failed&quot;&gt;
+  &lt;p&gt;${`${problem} ${next}`.trim()}&lt;/p&gt;${!canPick &amp;&amp; about ? `\n  &lt;p&gt;You wrote: ${escape(about)}&lt;/p&gt;` : ''}
+&lt;/ubc-message&gt;` : ''}
+${mine ? `&lt;ubc-message&gt;
+  &lt;p&gt;&lt;strong&gt;You have ${words(mine)}.&lt;/strong&gt; ${escape(mine.place)}. You keep this time until you move.&lt;/p&gt;
+  &lt;form method=&quot;post&quot; action=&quot;/bookings/cancel&quot;&gt;&lt;button class=&quot;quiet&quot; name=&quot;slot&quot; value=&quot;${escape(mine.id)}&quot;&gt;Cancel this booking&lt;/button&gt;&lt;/form&gt;
+&lt;/ubc-message&gt;` : ''}
+${held &amp;&amp; !mine ? `&lt;ubc-message&gt;
+  &lt;p&gt;&lt;strong&gt;You had ${words(held)}.&lt;/strong&gt; ${escape(held.place)}. That time has started.&lt;/p&gt;
+&lt;/ubc-message&gt;` : ''}
+${canPick ? `&lt;form method=&quot;post&quot; action=&quot;/bookings&quot;&gt;
+&lt;ubc-choice name=&quot;slot&quot; layout=&quot;tiles&quot; required&gt;
+&lt;fieldset&gt;
+&lt;legend&gt;&lt;h1&gt;${title}&lt;/h1&gt; &lt;small&gt;All times are Vancouver time.&lt;/small&gt;&lt;/legend&gt;
+${days.join('\n')}
+&lt;/fieldset&gt;
+&lt;/ubc-choice&gt;
+&lt;ubc-writing name=&quot;about&quot; max=&quot;200&quot;&gt;
+  &lt;label for=&quot;about&quot;&gt;What would you like to talk about? &lt;small&gt;You can leave this empty.&lt;/small&gt;&lt;/label&gt;
+  &lt;textarea id=&quot;about&quot; name=&quot;about&quot; rows=&quot;2&quot;&gt;${escape(about)}&lt;/textarea&gt;
+&lt;/ubc-writing&gt;
+&lt;button&gt;${mine ? 'Move to this time' : 'Book this time'}&lt;/button&gt;
+&lt;/form&gt;` : `${mine ? '' : `&lt;h1&gt;${title}&lt;/h1&gt;\n`}&lt;ubc-message kind=&quot;empty&quot;&gt;
+  &lt;h2&gt;${mine ? 'No other time is free' : 'No time is free'}&lt;/h2&gt;
+  &lt;p&gt;Ask in class for a new time.&lt;/p&gt;
+&lt;/ubc-message&gt;`}
+&lt;/ubc-app&gt;`
+  }
+
+  return {
+    held: (person) =&gt; slotOf(person),
+    show: (person, now) =&gt; ({ status: 200, html: page(person, now) }),
+
+    book(person, fields, now) {
+      const slot = times.find(({ id }) =&gt; id === fields.slot)
+      const about = String(fields.about ?? '').replace(/\r\n/g, '\n').slice(0, 200)
+      // There is no `await` from this check to the write, so no other request can come between them.
+      // In a database, the same rule is one write. Keep one document for each person and sheet:
+      //   { _id: &quot;&lt;sheet&gt;:&lt;person&gt;&quot;, slot: &quot;&lt;slot&gt;&quot;, place: &quot;&lt;sheet&gt;:&lt;slot&gt;:&lt;n&gt;&quot;, about }, with a unique index on `place`.
+      // For n = 1 to `places`, write that document: replace it, or insert it when there is none.
+      // A duplicate `place` means that the place is gone, so try the next n. A duplicate `_id` means that the
+      // person wrote at the same moment, so try the same n again. A write that fails changes nothing,
+      // so the old booking stays. After the last one, read the document: if it has this slot, the person has it.
+      const canHave = slot &amp;&amp; !isOver(slot, now) &amp;&amp; (slotOf(person) === slot || left(slot) &gt; 0)
+      // The same post twice is not an error. The person has the time, so both answers show it.
+      const status = fields.slot ? 409 : 400 // 400: the form came with no choice, as it can without the script
+      if (!canHave) return { status, html: page(person, now, { failed: status, about }) }
+      booked.set(person, { id: slot.id, about })
+      return { status: 303 }
+    },
+
+    cancel(person, fields, now) {
+      // An old tab can ask to cancel a time that the person left, or one that has started. Then nothing changes.
+      // In a database, this is one delete that matches both `_id` and `slot`. A read and then a delete can remove a new booking.
+      const held = slotOf(person)
+      if (held &amp;&amp; held.id === fields.slot &amp;&amp; !isOver(held, now)) booked.delete(person)
+      return { status: 303 }
+    },
+  }
+}</code></pre>
+</figure>
+</article>
+</ubc-app>
+</body>
+</html>
