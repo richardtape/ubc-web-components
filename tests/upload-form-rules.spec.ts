@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs'
 import { stripTypeScriptTypes } from 'node:module'
 import { expect, test } from '@playwright/test'
-import { changePost, pressOf, runAll, submitAgain } from '../src/upload-form.ts'
+import { changePost, runAll } from '../src/upload-form.ts'
 import * as formRules from '../src/upload-form.ts'
 import * as rows from '../src/upload-rows.ts'
 
@@ -391,6 +391,43 @@ test('one of two has no `to`: it says so, and the form with the written answer s
   expect([form.posts.map(({ ids, files }) => ({ ids, files })), moves]).toEqual([[{ ids: ['id1'], files: [] }], []])
 })
 
+test('two uploads: a Remove in one while the other sends is waited for, and a draft meanwhile does not name that file', async () => {
+  const { form, one, two, send, answer, removals } = open(to, to)
+  one.choose('1')
+  two.choose('2')
+  form.press(send)
+  await answer('1')
+  one.remove('1')
+  form.press(Object.assign(new Button(form), { formNoValidate: true }))
+  expect(form.posts.map(({ ids }) => ids)).toEqual([[]])
+  await answer('2')
+  expect(form.posts.length).toBe(1)
+  removals[0]!.answer(true)
+  await turns()
+  expect(form.posts.map(({ ids }) => ids)).toEqual([[], ['id2']])
+})
+
+test('two uploads that send at once, then a press: one post, and each says once that it is done', async () => {
+  const { form, one, two, send, answer, uploaded } = open({ ...to, 'at-once': '' }, { ...to, 'at-once': '' })
+  one.choose('1')
+  two.choose('2')
+  form.press(send)
+  await answer('1')
+  await answer('2')
+  expect([form.posts.length, uploaded(one), uploaded(two)]).toEqual([1, [1], [1]])
+})
+
+test('in a form of its own, an input that goes with its only file moves nothing', async () => {
+  const { form, one, send, moves } = open({ next: '/next' })
+  one.choose('1')
+  form.press(send)
+  one.input = undefined as unknown as Input
+  await turns()
+  form.press(send)
+  await turns()
+  expect([one.state(), moves]).toEqual([[], []])
+})
+
 test('one of two uploads leaves the page while it sends: the form waits for a new press', async () => {
   const { form, one, two, send, answer } = open(to, to)
   one.choose('1')
@@ -476,12 +513,4 @@ test('a run that fails ends, and does not go round for ever', async () => {
   let runs = 0
   expect(await runAll(() => [1, 2], async (one) => { runs++; return one === 1 }, () => false, () => false)).toBe(false)
   expect(runs).toBe(2)
-})
-
-test('an error in a submit does not make the next submit pass', () => {
-  const form = new Form()
-  form.requestSubmit = () => { throw new Error('no') }
-  expect(() => submitAgain(form as unknown as HTMLFormElement, null)).toThrow('no')
-  expect(formRules.passes(form as unknown as HTMLFormElement)).toBe(false)
-  expect(pressOf(form as unknown as Element).isOn).toBe(false)
 })

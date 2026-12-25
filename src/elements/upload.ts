@@ -3,7 +3,7 @@ import { makeVoice } from '../announce.ts'
 import { cleanPhoto } from '../clean-photo.ts'
 import { plain, setWords, type Theirs, type Words } from '../language.ts'
 import { isOurs, makeId, removeFile, sendFile } from '../send-file.ts'
-import { changePost, passes, pressOf, runAll, submitAgain, type Press } from '../upload-form.ts'
+import { changePost, pressOf, runAll, submitAgain, type Press } from '../upload-form.ts'
 import { everyLook, list } from '../upload-looks.ts'
 import { canLeave, isAllStored, isKept, isReplaced, limitRows, megabyte, nextStep, settle, sizeOf, takes, waits, type Answer, type Place, type Row } from '../upload-rows.ts'
 
@@ -693,13 +693,13 @@ export class UbcUpload extends UbcElement {
     const form = this.#form
     const button = event.submitter as HTMLButtonElement | null
     // A button that only closes a dialog is Cancel.
-    if (!form || event.target !== form || passes(form) || button?.formNoValidate || button?.formMethod === 'dialog') return
+    if (!form || event.target !== form || button?.formNoValidate || button?.formMethod === 'dialog') return
     const all = this.#group
     for (const each of all) each.#refresh()
     const press = this.#press
     const isPart = this.#isPart
     const mustWait = isPart ? this.#findMissing().length || !all.every((each) => isAllStored(each.#rows)) : all.some((each) => each.#open.length || each.files.length)
-    if (!mustWait) {
+    if (!mustWait) { // our own second submit comes here too
       press.isOn = false
       return
     }
@@ -799,7 +799,8 @@ export class UbcUpload extends UbcElement {
     if (!this.isConnected || isPressed !== press.isOn) return // another upload of the form did the rest
     const tell = (each: UbcUpload) => !each.#rows.length || each.send('ubc-uploaded', { stored: each.#rows.length })
     if (!isPressed) return void (went && tell(this))
-    if (!went || this.#findMissing().length) {
+    // An app can take the only input away, and then nothing is missing and nothing is stored.
+    if (!went || this.#findMissing().length || !(this.#isPart || all().some((each) => each.#rows.length))) {
       // A person who is somewhere else by now stays there, and hears what is wrong.
       const movesFocus = press.from !== undefined && [press.from, document.body, null].includes(this.#focused)
       if (!this.#showMissing(movesFocus) && movesFocus) this.#showProblem()

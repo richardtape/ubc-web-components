@@ -28,10 +28,6 @@ export async function runAll<T>(all: () => T[], run: (one: T) => Promise<boolean
   }
 }
 
-let passing: HTMLFormElement | undefined
-/** Whether this submit is ours, and goes on. */
-export const passes = (form: HTMLFormElement): boolean => form === passing
-
 /**
  * Submits the form again with the same button, so the browser checks the fields again. An app can disable the button or take
  * it away meanwhile. Then its name and value would be lost, so a copy takes its place for this moment.
@@ -47,13 +43,8 @@ export function submitAgain(form: HTMLFormElement, button: Button | null = null)
     presser.hidden = true
     form.append(presser)
   }
-  passing = form
-  try {
-    form.requestSubmit(presser)
-  } finally {
-    passing = undefined
-    if (presser !== button) presser!.remove()
-  }
+  form.requestSubmit(presser)
+  if (presser !== button) presser!.remove()
 }
 
 /** Takes the files of these inputs out of a post, and puts the ids of stored files in. Another field can have the same name, and stays. */
