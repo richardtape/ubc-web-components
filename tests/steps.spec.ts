@@ -325,6 +325,10 @@ test.describe('sentence', () => {
     const [summary, steps] = [page.locator('summary'), page.getByRole('navigation', { name: 'Steps' })]
     expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44)
     await expect(steps).toBeHidden()
+    // With the keyboard, before any click. After a click, a browser can hide the ring.
+    for (let i = 0; i < 12 && !(await summary.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press('Tab')
+    await expect(summary).toBeFocused()
+    expect(await summary.evaluate((el) => [getComputedStyle(el).outlineStyle, getComputedStyle(el).outlineWidth])).toEqual(['solid', '3px'])
     await page.locator('summary b').click()
     await expect(steps).toBeVisible()
     await page.keyboard.press('Enter')
@@ -332,11 +336,6 @@ test.describe('sentence', () => {
     await page.keyboard.press('Space')
     await expect(steps).toBeVisible()
     await expect(summary).toBeFocused()
-    // After a click, a browser can hide the ring. A person who comes with the keyboard always sees it.
-    await summary.blur()
-    await page.keyboard.press('Tab')
-    for (let i = 0; i < 12 && !(await summary.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press('Tab')
-    await expect.poll(() => summary.evaluate((el) => [getComputedStyle(el).outlineStyle, getComputedStyle(el).outlineWidth])).toEqual(['solid', '3px'])
     await expect(steps.getByRole('listitem')).toHaveCount(6)
   })
 
