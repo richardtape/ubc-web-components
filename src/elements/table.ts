@@ -636,8 +636,8 @@ export class UbcTable extends UbcElement {
       const cell = cells[at]
       if (!cell) return { words: '', order: undefined }
       const words = wordsIn(cell)
-      // The buttons of a menu are its actions. They say nothing about the row.
-      const control = [...cell.querySelectorAll(words ? controls : `${controls}, ${signs}`)].find((part) => !cell.contains(part.closest('[hidden], ubc-menu')))
+      // The buttons of a menu are its actions. They say nothing about the row, and nor does a named part around the menu.
+      const control = [...cell.querySelectorAll(words ? controls : `${controls}, ${signs}`)].find((part) => !part.querySelector('ubc-menu') && !cell.contains(part.closest('[hidden], ubc-menu')))
       return { words, order: cell.dataset.sort, control: control?.localName, isBroken: isBroken(cell) }
     })
     // A column of menus has nothing to sort by, and that is not a fault.

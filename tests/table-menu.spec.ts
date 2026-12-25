@@ -215,3 +215,75 @@ test('on a phone a column of menus says its heading, or none when the heading is
     expect(said).toEqual([])
   }
 })
+
+// A form or a group around a menu can have a name of its own. It is not a control of its cell.
+const wrappers = [
+  (about: string, more = '') => `<form aria-label="Actions for ${about}">${more}${links(about)}</form>`,
+  (about: string, more = '') => `<div role="group">${more}${links(about)}</div>`,
+]
+
+test('a named part around a menu is not a control, and a checkbox beside the menu in it is', async ({ page }) => {
+  for (const wrap of wrappers) {
+    said = []
+    await show(page, table((name) => wrap(name)))
+    await expect(manage(page)).toHaveCount(0)
+    expect(said).toEqual([])
+    await show(page, table((name) => `${name} ${wrap(name)}`))
+    await expect(manage(page)).toHaveCount(1)
+    expect(said).toEqual([])
+    await show(page, table((name) => wrap(name, '<input type="checkbox">')))
+    await expect(manage(page)).toHaveCount(0)
+    expect(said).toEqual([expect.stringContaining('“<input>”')])
+  }
+})
+
+// No space and no block here, so only the menu is between the words.
+test('the words on the two sides of a menu do not join', async ({ page }) => {
+  await show(page, table((name) => `${name}${links(name)}Late`, { grade: (words, name) => (name === 'Ada' ? `8${links(name)}500` : words) }))
+  await expect(heading(page, 'Grade').getByRole('button')).toHaveCount(0)
+  expect(said).toEqual([expect.stringContaining('“8 500”')])
+  await search(page).fill('8500')
+  await expect(rows(page)).toHaveCount(0)
+  await search(page).fill('AdaLate')
+  await expect(rows(page)).toHaveCount(0)
+  await search(page).fill('Ada Late')
+  await expect(rows(page)).toHaveCount(1)
+})
+
+test('a number with a menu right after it, or before it, is still that number', async ({ page }) => {
+  for (const grade of [(words: string, name: string) => `${words}${links(name)}`, (words: string, name: string) => `${links(name)}${words}`]) {
+    await show(page, table(menu, { grade }))
+    await heading(page, 'Grade').getByRole('button').click()
+    expect(await names(page)).toEqual(['Ada', 'Cy', 'Bo'])
+    expect(said).toEqual([])
+  }
+})
+
+test('a caption with a menu names the table by its words', async ({ page }) => {
+  const long = table(menu, { headings: ['Student', 'Grade'.repeat(12), 'Manage'] }) // too wide for the box, so the box has a name
+  await show(page, long.replace('<table>', `<table><caption>Grades${links('the table')}</caption>`), 320, ['wide'])
+  await expect(page.getByRole('region', { name: 'Grades', exact: true })).toBeVisible()
+  expect(said).toEqual([])
+})
+
+test('a first cell with only a menu leaves its row a row', async ({ page }) => {
+  await show(page, `<table><thead><tr><th scope="col">Manage</th><th scope="col">Student</th></tr></thead>
+    <tbody>${people.map(([name]) => `<tr><td>${menu(name)}</td><td>${name}</td></tr>`).join('')}</tbody></table>`)
+  await expect(manage(page)).toHaveCount(0)
+  await heading(page, 'Student').getByRole('button').click()
+  await expect(page.locator('tbody tr td:last-child')).toHaveText(['Ada', 'Bo', 'Cy'])
+  await search(page).fill('bo')
+  await expect(rows(page)).toHaveCount(1)
+  expect(said).toEqual([])
+})
+
+test('a chart reads the count beside a menu', async ({ page }) => {
+  await visit(page, 'tests/chart/index.html')
+  await page.locator('ubc-chart').evaluate((el, html) => { el.innerHTML = html }, `<table><caption>Answers${links('the question')}</caption>
+    <tr><th scope="row">Ozone</th><td>75${links('Ozone')}</td></tr>
+    <tr><th scope="row">Methane</th><td>${menu('Methane')} 25</td></tr></table>`)
+  await settle(page)
+  await expect(page.locator('ubc-chart [part="count"]')).toHaveText(['75', '25'])
+  await expect(page.getByRole('list', { name: 'Answers', exact: true })).toBeVisible()
+  expect(said).toEqual([])
+})
