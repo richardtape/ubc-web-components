@@ -126,7 +126,7 @@ test('after Delete, the row goes and no strip stays', async ({ page }) => {
   }))
   await button(page).click()
   await ask(page)
-  await page.waitForTimeout(550)
+  await page.waitForTimeout(700) // until yes counts
   await panel(page).locator('.danger').click()
   await expect(page.locator('body')).toHaveAttribute('data-asked', 'yes')
   await expect(page.locator('tbody tr')).toHaveCount(3)
@@ -234,6 +234,10 @@ test('it works in a dialog, in a box that scrolls, and in the shadow root of an 
       return { strip: strip.bottom <= box.bottom && strip.height >= 44, button: button.top >= box.top, below: strip.top >= button.bottom - 12 }
     })
     expect(seen, place).toEqual({ strip: true, button: true, below: true })
+    // An app can have no theme.css in its shadow root.
+    await ask(page, 'f3')
+    await expect(panel(page, 'f3').locator('ul, .ubc-menu-head').filter({ visible: true }), place).toHaveCount(0)
+    await page.keyboard.press('Escape')
     // One closes above the other, and the pressed one stays.
     await button(page, 'f1').click()
     await still(page)
@@ -290,29 +294,34 @@ test('the pressed button does not move, when the page can scroll', async ({ page
   }
 })
 
-test('yes is never where Delete was, on a phone and on a laptop, whatever the words are', async ({ page }) => {
-  test.slow()
-  const lines = (count: number, words: string, asks: string, note: string) => `<form method="post" action="/files/f1" id="f1"><ubc-menu about="A file" layout="strip"><details><summary>Actions</summary><ul>
-    ${'<li><a href="/files/f1/x">Rename</a></li>'.repeat(count)}<li><button name="action" value="delete" data-asks="${asks}" data-note="${note}" data-yes="${words}">${words}</button></li></ul></details></ubc-menu></form>`
+test('a double press and a quick second press on Delete delete nothing, on a phone and on a laptop', async ({ page }) => {
+  const few = (html: string) => html.replace(/<li><button name="action" value="copy"[^]*?(?=<li><button name="action" value="delete")/, '')
   for (const width of [390, 1280])
-    for (const direction of ['ltr', 'rtl'])
-      for (const place of ['row', 'post', 'wide'])
-        for (const [count, words, asks, note] of [[0, 'Delete', 'Sure?', ''], [1, 'Delete', 'Delete it?', ''], [1, 'Cancel the booking', 'Cancel?', 'Another student can take the time at once.'], [2, 'Delete', 'Delete your post?', 'Its 2 replies stay.'], [2, 'Delete', 'Sure?', ''], [4, 'Remove this file', long, long]] as const) {
-          const what = `${width} ${direction} ${place} ${count} ${words}`
-          const form = lines(count, words, asks, note)
-          await start(page, place === 'post' ? `<article>${form}</article>` : `<ubc-table ${place === 'wide' ? 'wide' : ''}><table><thead><tr><th scope="col">File</th><th scope="col">Actions</th></tr></thead><tbody><tr><th scope="row">A file</th><td>${form}</td></tr></tbody></table></ubc-table>`, { width })
-          await page.evaluate((direction) => { document.documentElement.dir = direction }, direction)
-          await settle(page)
-          await button(page).click()
+    for (const [html, id] of [[table(files), 'f1'], [post(), 'p1'], [few(post()), 'p1']] as const) {
+      await start(page, html, { width })
+      await page.evaluate(() => addEventListener('submit', (event) => { event.preventDefault(); document.body.dataset.sent = 'yes' }))
+      for (const press of ['double', 'quick'] as const) {
+        await button(page, id).click()
+        await still(page)
+        const at = (await panel(page, id).locator('[data-asks]').boundingBox())!
+        for (const part of [0.1, 0.5, 0.9]) {
+          const [x, y] = [at.x + at.width / 2, at.y + at.height * part]
+          if (press === 'double') await page.mouse.dblclick(x, y)
+          else {
+            await page.mouse.click(x, y)
+            await page.mouse.click(x, y)
+          }
           await still(page)
-          const was = (await panel(page).locator('[data-asks]').boundingBox())!
-          await ask(page)
+          await page.keyboard.press('Escape')
+          await closed(page)
+          await button(page, id).click()
           await still(page)
-          const yes = (await panel(page).locator('.danger').boundingBox())!
-          const isOver = yes.x < was.x + was.width - 0.5 && was.x < yes.x + yes.width - 0.5 && yes.y < was.y + was.height - 0.5 && was.y < yes.y + yes.height - 0.5
-          expect(isOver, what).toBe(false)
-          expect(await faults(page, 'f1'), what).toEqual([])
         }
+        await button(page, id).click()
+        await closed(page)
+      }
+      await expect(page.locator('body'), `${width} ${id}`).not.toHaveAttribute('data-sent')
+    }
 })
 
 test('no empty space stays after it closes', async ({ page }) => {
@@ -346,7 +355,7 @@ test('the row makes room, and in a wide table the strip is as wide as the part i
         const next = document.querySelector('#row3')!.getBoundingClientRect()
         // What a person would press at this place.
         const at = lines.map(({ left, top, width, height }) => Boolean(document.elementFromPoint(left + width / 2, top + height / 2)?.closest('#f2 .ubc-menu-panel')))
-        return { left: Math.abs(strip.left - box.left) < 2, right: Math.abs(strip.right - box.right) < 2, isIn: lines.length > 2 && lines.every((each) => each.left >= box.left - 1 && each.right <= box.right + 1 && each.bottom <= next.top + 1), isOver: at.every(Boolean) }
+        return { left: Math.abs(strip.left - box.left) < 2, right: Math.abs(strip.right - box.right) < 2, isIn: lines.length > 2 && lines.every((each) => each.left >= box.left - 1 && each.right <= box.right + 1 && each.bottom <= next.top + 1), isOver: at.every(Boolean) && Boolean(document.elementFromPoint(box.left + 4, strip.top + strip.height / 2)?.closest('#f2 .ubc-menu-panel')) }
       })
       const good = { left: true, right: true, isIn: true, isOver: true }
       const wide = await page.locator('table').evaluate((el) => (el as HTMLElement).offsetWidth)
@@ -385,10 +394,29 @@ test('the styles of an app for its cells do not put the strip over words', async
 test('the room follows when the strip gets higher', async ({ page }) => {
   await start(page, table(files))
   await button(page).click()
+  await still(page) // the first look of the observer is over
   await panel(page).locator('li a').first().evaluate((el) => { el.textContent = 'Rename this file and tell each person who has it '.repeat(8) })
   await settle(page)
   await settle(page)
   expect(await faults(page, 'f1')).toEqual([])
+})
+
+test('beside a heading, the strip is not as narrow as its button', async ({ page }) => {
+  await start(page, `<article id="post"><header><h2>Ada Lee</h2>${menu('p1', 'your post')}</header></article>`, { css: 'header { display: flex; justify-content: space-between }' })
+  await button(page, 'p1').click()
+  expect((await panel(page, 'p1').boundingBox())!.width).toBeGreaterThan(300)
+})
+
+test('a header of the app that stays does not cover the button or the question', async ({ page }) => {
+  await start(page, `<div id="bar">Bar</div>${space}${table(files)}${space}`, { width: 390, height: 340, css: 'html { scroll-padding-block-start: 60px } #bar { position: fixed; inset: 0 0 auto; block-size: 60px }' })
+  await button(page).evaluate((el) => { scrollBy({ top: el.getBoundingClientRect().top - 285, behavior: 'instant' }) })
+  await button(page).click()
+  await still(page)
+  expect(await top(page, '#f1 ubc-menu > button')).toBeGreaterThanOrEqual(60)
+  await page.evaluate(() => { scrollBy({ top: document.querySelector('#f1 [data-asks]')!.getBoundingClientRect().top - 100, behavior: 'instant' }) }) // the list is long, and Delete is at the top of the window
+  await ask(page)
+  await still(page)
+  expect(await top(page, '#ubc-menu-asks')).toBeGreaterThanOrEqual(60)
 })
 
 test('200 rows: opening one takes under 100 ms', async ({ page }) => {
