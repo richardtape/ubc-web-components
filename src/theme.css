@@ -1152,8 +1152,6 @@ An element sets these values for the elements inside it. Read them, and do not s
   ubc-upload > ul:first-child { margin-block-start: 0 }
   ubc-upload li {
     display: flex;
-    max-inline-size: none;
-    margin: 0;
     align-items: center;
     column-gap: var(--ubc-space-3);
     min-block-size: calc(1.25rem + 2lh + 1px); /* the script shows the state below the name */
