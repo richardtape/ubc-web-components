@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Step 4 of 6: Health and safety, Bamfield field school</title>
+  <!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Bamfield field school" person="Ada Lee" sign-out="#signed-out">
+    <div class="steps-page">
+      <nav aria-label="Steps">
+        <ol class="steps" data-ubc-layout="side">
+          <li><a href="side.html">About you</a> <small>Done</small></li>
+          <li><a href="problems.html">Your courses</a> <strong>2 problems</strong></li>
+          <li><a href="side.html">Why you want to come</a> <small>Done</small></li>
+          <li aria-current="step">Health and safety</li>
+          <li>Money</li>
+          <li>Check and send</li>
+        </ol>
+      </nav>
+      <div>
+        <h1>Step 4 of 6: Health and safety</h1>
+        <form method="post" action="check.html">
+          <label>Someone to call in an emergency <input name="contact" value="Grace Lee" required></label>
+          <label>Their phone number <input name="phone" type="tel" value="604 555 0142" required></label>
+          <ubc-choice name="walk" kind="one" required>
+            <fieldset>
+              <legend>Can you walk 5 km on rough ground?</legend>
+              <label><input type="radio" name="walk" value="yes"> Yes</label>
+              <label><input type="radio" name="walk" value="help"> Yes, with some help</label>
+              <label><input type="radio" name="walk" value="no"> No, I need another way</label>
+            </fieldset>
+          </ubc-choice>
+          <button name="go" value="next">Next</button>
+          <button class="quiet" name="go" value="back" formnovalidate>Back</button>
+        </form>
+      </div>
+    </div>
+  </ubc-app>
+</body>
+</html>

@@ -1,5 +1,5 @@
 // What a TypeScript app writes. A test compiles this file against the built types, by the name of the package.
-import { assetsDir, joinCode, markdownToHtml, notesToHtml, type CardItem, type ChartRow, type Place, type ProseOptions, type Source, type TableColumn, type TableRow, type UbcChart } from 'ubc-web-components'
+import { assetsDir, joinCode, markdownToHtml, notesToHtml, quoteIsIn, startReply, turnsToHtml, type CardItem, type ChartRow, type Place, type ProseOptions, type Source, type TableColumn, type TableRow, type Turn, type UbcChart } from 'ubc-web-components'
 
 const folder: string = assetsDir
 const picture: string = joinCode('https://poll.example.ca/KMPT', 'QR code for poll.example.ca, code KMPT')
@@ -20,7 +20,8 @@ document.querySelector('ubc-cards')!.items = items
 Object.assign(document.createElement('ubc-table'), { columns, rows: people })
 document.querySelector('ubc-writing')?.clear()
 
-const place: Place = { page: '14', quote: 'Ice reflects sunlight.', checked: true }
+const place: Place = { page: '14', quote: 'Ice reflects sunlight.', checked: quoteIsIn('Ice reflects sunlight.', 'the words of the source') }
+document.querySelector('ubc-cite')!.place = 2
 const sources: Source[] = [{ id: 'week3', title: 'Week 3 notes', known: true, places: [place] }]
 const options: ProseOptions = { links: ['/notes'], heading: 4, sources, key: 'm12', from: 'model' }
 const html: string = markdownToHtml('Ice.[^week3]', options)
@@ -30,6 +31,18 @@ const prose = document.querySelector('ubc-prose')!
 prose.sources = sources
 prose.writing = true
 prose.add('More words')
+
+const turns: Turn[] = [{ id: 'm1', from: 'me', text: 'Hello' }, { id: 'm2', from: 'model', by: 'Climate tutor', text: 'Hello.', state: 'done', sources }]
+document.body.title = turnsToHtml(turns, { by: 'Climate tutor', links: ['/notes'] })
+const chat = document.querySelector('ubc-chat')!
+chat.layout = 'study'
+chat.turns = turns
+chat.addEventListener('ubc-send', (event) => {
+  const { detail } = event as CustomEvent<import('ubc-web-components').Send>
+  void detail.answer(fetch('/chat', detail.request))
+})
+document.querySelector('ubc-turn')!.state = 'cut'
+export const answer = (response: Parameters<typeof startReply>[0]) => startReply(response, { ids: { sent: 'm1', reply: 'm2' } }).end()
 
 // @ts-expect-error A count is not a date, so the types are not all `any`.
 chart!.rows = [{ label: 'One', count: new Date() }]
