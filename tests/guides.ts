@@ -52,7 +52,7 @@ const most = 1000
 const write = 'Write it in pages/EXTRAS.md, then run `npm run docs`.'
 
 /** The sections at the end of EXTRAS.md that are no element: HTML that theme.css gives a look. Add the heading of a new one here. */
-export const patterns = ['Join code']
+export const patterns = ['Join code', 'Steps']
 
 /** The most characters of EXTRAS.md. */
 const mostInAll = 10_000

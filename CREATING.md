@@ -10,7 +10,7 @@ The example here is `arts-pick`. Its files have the name `pick`.
 Look for what is there. Stop when one of these is enough.
 
 1. Ordinary HTML. `src/theme.css` gives headings, forms, tables and dialogs their look. `docs/look.html` lists them.
-2. A few lines of CSS in the app, or a named value from `docs/look.html`. The steps of a long form need no more.
+2. A few lines of CSS in the app, or a named value from `docs/look.html`. A class of ours, such as `steps`, is enough for the steps of a long form.
 3. An element of the core, in `GUIDE.md`.
 4. An extra, in `EXTRAS.md`.
 
