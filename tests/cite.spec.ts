@@ -88,6 +88,7 @@ test.describe('the files', () => {
       // A line of a PDF can end inside a word.
       ['Renewable energy is cheap', 'Non-\nrenewable energy is cheap'], ['likely to melt', 'It is un-\nlikely to melt'], ['possible to cross', 'im-\npossible to cross'], ['The model can', 'The model can-\nnot predict'],
       ['Renewable energy is cheap', '(Non-)renewable energy is cheap'], ['safe', 'It is safe(r)'], ['The grade is A', 'The grade is A-'], ['The grade is A', 'The grade is A+'], ['The model can', "The model can 't"],
+      ['Renewable energy is cheap', 'Non\u00ad\nrenewable energy is cheap'], ['The model can', 'The model can\u00ad\nnot predict'], ['The rate is 10', 'The rate is 10 – 20'],
       // Beside a sign that it does not know, the answer is no.
       ['x is positive', '-x is positive'], ['p is true', '¬p is true'], ['It costs 5', 'It costs 5％'], ['It rose by 5', 'It rose by 5 percentage points'], ['5 degrees', 'x ≠ 5 degrees'], ['We use C', 'We use C++'], ['We use C', 'We use C#'], ['5度', '－5度'], ['It is 3', 'It is 3 1/2 m'], ['1/2 cup', '3 1/2 cup'], ['5 degrees', 'It was - 5 degrees'],
       ['可再生能源很便宜', '非可再生能源很便宜'], ['可再生能源很便宜', '非\n可再生能源很便宜'], ['冰反射', '新的冰反射阳光'],
@@ -100,7 +101,8 @@ test.describe('the files', () => {
       ['The ice is bright', 'So the ice is bright.'], ['snow is white', 'Snow is white.'], ['“The ice', 'He said “the ice is'], ['A model', 'It is a model.'], ['Élan', 'son élan'],
       ['snow - ice', 'snow – ice'], ['snow—ice', 'snow-ice'], ['non‑renewable', 'non-renewable'], ['-5 degrees', 'It was −5 degrees'], ['1990–2000', 'in 1990-2000'],
       ['Snow reflects light…', 'Snow reflects light well'], ['... reflects light ...', 'Snow reflects light well'], ['…the ice', 'on the ice'],
-      ['可再生能源很便宜', '可再生能源很便宜。风'], ['the sea', 'light - the sea - warms'], ['the sea', 'light – the sea'], ['Snow is white', '• Snow is white; ice'], ['Snow is white', 'Snow is white (see page 4)'],
+      ['可再生能源很便宜', '可再生能源很便宜。风'], ['雪反射阳光。', '天很冷。雪反射阳光。冰也是。'], ['雪は光を反射する。', '寒い。雪は光を反射する。氷も。'], ['هل الثلج أبيض', 'هل الثلج أبيض؟ نعم'],
+      ['Snow is white.', '<p>Snow is white.</p>'], ['Snow reaches it.', 'Snow reaches it.* Then'], ['Snow reaches it.', 'Snow reaches it.— Lee'], ['the sea', 'light - the sea - warms'], ['the sea', 'light – the sea'], ['Snow is white', '• Snow is white; ice'], ['Snow is white', 'Snow is white (see page 4)'],
     ] as const) expect(quoteIsIn(quote, source), `${quote} in ${source}`).toBe(true)
   })
 
