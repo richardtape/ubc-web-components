@@ -1,6 +1,9 @@
 # Extras
 
-An extra is an element that few pages need. It has a script of its own, so other pages do not load it. Read this after `SKILL.md`.
+What not each page needs. Read this after `SKILL.md`. There are two kinds:
+
+- **Extras:** elements with a script of their own, so other pages do not load it.
+- **Patterns**, at the end: only HTML, and `theme.css` gives it the look.
 
 <!-- extras -->
 
@@ -44,3 +47,12 @@ The number of a source in a text. A press opens a card with the source and what 
 - `source`: the id. `place`: which place in the source, from 1. The text sets both.
 - Send `sources` before the text. Until a source is there, its mark is a plain number.
 - On your server, `quoteIsIn(quote, sourceText)` says whether a quotation is in the source. Set `checked` only then.
+
+## Join code
+A room joins from phones. Your server draws `joinCode(address, label)`, from `ubc-web-components`. In `<div class="join">`, put that `<svg>`, then `<div class="join-words">` with the address in `.join-address` and the code in `.join-code`.
+- Add `join-letters` when people type, or `join-both` in a small room.
+- During a question: `<div slot="aside" class="join">`, with the picture and two paragraphs. For a column at the side: `slot="side" class="join join-side"`.
+- Phone: `<main class="join-large">`, with a form that posts `code`.
+- A code is not a secret: give nothing private for a code alone. The server checks that it is open, and limits wrong codes for each browser.
+
+<!-- part join/side.html | <div slot="side" | <div slot="side" | <p>Join at | </div> -->

@@ -7,7 +7,7 @@ import { themes } from '../examples/themes/build.ts'
 import { build, order } from '../scripts/docs.ts'
 import { extras } from '../src/extras.ts'
 import { elementsOf, nameOf, namedValues, type ElementDoc, type Manifest } from '../scripts/manifest.ts'
-import { faultsOfExtras, faultsOfSkill, notNamed, notThere, sectionsOf } from './guides.ts'
+import { faultsOfExtras, faultsOfSkill, notNamed, notThere, patterns, sectionsOf } from './guides.ts'
 import { axe, listen, settle, sideways, visit } from './pages.ts'
 import { spacing } from './look.ts'
 import { extrasReady } from './open.ts'
@@ -258,8 +258,7 @@ test.describe('the files', () => {
     /** What an app does not need, and why. */
     const leftOut: Record<string, string> = { 'ubc-refit': 'The elements send it to ubc-stage. An app does not listen for it.' }
     /** The data of another element, or ordinary HTML, in a section that shows it. */
-    const joinClasses = [...read('src/theme.css').matchAll(/\.(join[\w-]*)/g)].map(([, name]) => name!)
-    const ofAnother: Record<string, string[]> = { 'ubc-stage': ['rows', 'label', 'count', 'svg', 'div', 'main', 'joinCode', 'address', 'ubc-web-components', ...joinClasses], 'ubc-choice': ['details'] }
+    const ofAnother: Record<string, string[]> = { 'ubc-stage': ['EXTRAS', 'md'], 'ubc-choice': ['details'] }
     /** Our own attributes for ordinary HTML, such as a part of the content that is a band. theme.css has them. */
     const ourData = read('src/theme.css').match(/data-ubc-[a-z-]+/g)!
     const tags = elements().map(({ tagName }) => tagName)
@@ -276,7 +275,12 @@ test.describe('the files', () => {
 
   test('EXTRAS.md has one right section for each extra, and says which extras there are', () => {
     const text = read('EXTRAS.md')
-    expect(faultsOfExtras(text, elements(), extras, [...namedValues().map(({ name }) => name), 'ubc-web-components'])).toEqual([])
+    expect(faultsOfExtras(text, elements(), extras, [...namedValues().map(({ name }) => name), 'ubc-web-components'], patterns)).toEqual([])
+    // A class that a pattern names is in theme.css.
+    const theme = read('src/theme.css')
+    const classes = patterns.flatMap((name) => [...sectionsOf(text).get(name)!.matchAll(/class="([^"]+)"|`\.([\w-]+)`/g)].flatMap((match) => (match[1] ?? match[2]!).split(' ')))
+    expect(classes.length).toBeGreaterThan(3)
+    expect(classes.filter((name) => !new RegExp(`${name}(?![\\w-])`).test(theme))).toEqual([])
     const tags = Object.keys(extras).sort()
     expect(text.split(/^## /m)[0]).toContain(tags.length ? `This version has ${tags.map((tag) => `\`${tag}\``).join(', ')}.` : 'This version has no extras.')
     expect(text).toContain('customElements.whenDefined')
