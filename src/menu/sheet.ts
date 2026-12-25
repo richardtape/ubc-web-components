@@ -1,21 +1,173 @@
-// The layout "sheet" of ubc-menu. This is a stub: it shows the panel below the button.
+// The layout "sheet" of ubc-menu. On a phone it is a modal panel at the bottom edge, near the thumb, with the name of the thing on top.
+// On a laptop it is the same panel beside its button.
 import type { Layout } from '../elements/menu.ts'
 import { follow } from './place.ts'
 
-export const styles = ''
+export const styles = `
+  /* The nearest row or article is what the sheet is about. */
+  :where(tr, article):where(:has(.ubc-menu-button[aria-expanded="true"] + [data-layout="sheet"]):not(:has(:is(tr, article) .ubc-menu-button[aria-expanded="true"]))) { outline: 2px solid var(--ubc-color-action); outline-offset: -1px }
+  article:has(.ubc-menu-button[aria-expanded="true"] + [data-layout="sheet"]) { outline-offset: 1rem }
+  .ubc-menu-panel[data-layout="sheet"] { border-block-start: 4px solid var(--ubc-color-action); box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.2) }
+  .ubc-menu-panel[data-layout="sheet"][data-side="above"]:popover-open { border-block: 1px solid var(--ubc-control-edge, var(--ubc-color-control)); border-block-end: 4px solid var(--ubc-color-action) }
+  .ubc-menu-head { display: flex; flex-wrap: wrap; justify-content: space-between; padding: 0.5rem 0.75rem }
+  .ubc-menu-head h2 { flex: 1 1 min(100%, 9em); margin: 0; font-size: 1.125rem; line-height: 1.3 }
+  .ubc-menu-panel:not(:modal) .ubc-menu-close { display: none }
+  .ubc-menu-head:has([hidden]) { float: inline-end; padding: 0 }
+  [data-layout="sheet"] > .ubc-menu-ask { display: flex; flex-wrap: wrap; padding: 0.5rem 0.75rem }
+  [data-layout="sheet"] > .ubc-menu-ask > p { flex: 1 0 100% }
+  [data-layout="sheet"] > .ubc-menu-ask > p:first-child { font-size: 1.125rem; line-height: 1.3; overflow-wrap: break-word }
+  [data-layout="sheet"] > .ubc-menu-ask > button { flex: 1 0 auto }
 
-export const layout: Layout = ({ button, panel, close }) => {
+  .ubc-menu-panel:modal {
+    position: fixed;
+    inset: auto 0 0;
+    inline-size: 100%;
+    max-inline-size: none;
+    max-block-size: calc(100dvh - 44px); /* a finger can press above it */
+    margin: 0;
+    padding: 0.5rem max(0.5rem, env(safe-area-inset-right)) max(0.5rem, env(safe-area-inset-bottom)) max(0.5rem, env(safe-area-inset-left));
+    border-width: 4px 0 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .ubc-menu-panel:modal::backdrop { background: rgb(0 16 36 / 0.45) }
+  .ubc-menu-panel:modal :is(h2, .ubc-menu-ask > p:first-child) { padding-block: 0.5rem; font-size: 1.25rem }
+  .ubc-menu-panel:modal .ubc-menu-head { padding-block: 0 0.5rem; padding-inline-end: 0 }
+  .ubc-menu-panel:modal .ubc-menu-close { min-block-size: 44px; margin: 0 0 0 auto; padding: 0.25rem 0.75rem; border: 0; background: none; color: var(--ubc-color-action) }
+  .ubc-menu-panel:modal li > :is(a, button) { min-block-size: 52px; padding-block: 0.75rem; font-size: 1.0625rem }
+  .ubc-menu-panel:modal .ubc-menu-ask { display: block; padding-block-start: 0 } /* so the words go around Close */
+  .ubc-menu-panel:modal .ubc-menu-ask > button { clear: both; inline-size: 100%; min-block-size: 52px; margin-block-start: 0.75rem }
+`
+
+/** It asks each time. During `resize`, an old answer of Firefox and Safari is still the one from before. */
+const isPhone = () => matchMedia('(width < 40rem), (height < 30rem)').matches
+const calm = matchMedia('(prefers-reduced-motion: reduce)')
+/** An Enter this soon after the opening is the second one of a double press, in ms. */
+const slip = 500
+
+export const layout: Layout = ({ host, button, panel, close }) => {
+  const dialog = panel as HTMLDialogElement
+  const find = <T extends HTMLElement>(selector: string) => dialog.querySelector<T>(selector)!
   let following: ReturnType<typeof follow> | undefined
+  let listening: AbortController
+  /** Where the line was that asks. */
+  let spot: DOMRect | undefined
+  /** Puts the page back as it was before the modal sheet. */
+  let back: (() => void) | undefined
+  dialog.popover = 'manual'
+
+  /** The sheet can cover its row. So the page moves behind it until the row shows, or the button when the row is too high. */
+  const reveal = () => {
+    const room = innerHeight - dialog.offsetHeight
+    const at = [host.closest('tr, article') ?? button, button].map((part) => part.getBoundingClientRect()).find(({ height }) => height < room - 24)
+    if (!at) return
+    const by = Math.max(0, at.bottom + 12 - room) || Math.min(0, at.top)
+    const { body, documentElement } = document
+    const lack = scrollY + by + innerHeight - documentElement.scrollHeight
+    if (lack > 0) body.style.paddingBlockEnd = `${parseFloat(getComputedStyle(body).paddingBlockEnd) + lack}px`
+    scrollBy({ top: by, behavior: calm.matches ? 'instant' : 'smooth' })
+  }
+
+  const show = () => {
+    if (!isPhone()) {
+      dialog.showPopover()
+      following = follow(button, dialog, close)
+      return
+    }
+    const from = scrollY
+    const { body, documentElement: { style, clientWidth } } = document
+    const { overflow, scrollbarGutter } = style
+    const { paddingBlockEnd } = body.style
+    back = () => {
+      Object.assign(style, { overflow, scrollbarGutter })
+      Object.assign(body.style, { paddingBlockEnd })
+      scrollTo({ top: from, behavior: 'instant' })
+      button.scrollIntoView({ block: 'nearest', behavior: 'instant' }) // the window can have another size now
+    }
+    // The page keeps its width. A table that changes to blocks would close the menu.
+    if (innerWidth > clientWidth) style.scrollbarGutter = 'stable'
+    style.overflow = 'hidden'
+    dialog.showModal()
+    reveal()
+  }
+  const hide = () => {
+    following?.stop()
+    following = undefined
+    dialog.hidePopover()
+    dialog.close()
+    back?.()
+    back = undefined
+  }
+  /** A sheet on a small phone, or with very large words, scrolls. scrollIntoView() can move the page too. */
+  const look = (part: HTMLElement) => {
+    const [at, box] = [part, dialog].map((each) => each.getBoundingClientRect()) as [DOMRect, DOMRect]
+    dialog.scrollTop += Math.max(0, at.bottom + 8 - box.bottom) || Math.min(0, at.top - 8 - box.top)
+  }
+  const focus = (part: HTMLElement) => {
+    part.focus({ preventScroll: true })
+    look(part) // it can have the focus already, at another place
+  }
+
+  // Firefox leaves a line that is half in sight where it is.
+  dialog.addEventListener('focusin', ({ target }) => look(target as HTMLElement))
+  dialog.addEventListener('cancel', (event) => { // the back button of Android
+    event.preventDefault()
+    close()
+  })
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog && event.clientY < dialog.getBoundingClientRect().top) close()
+  })
+
   return {
     open() {
-      panel.popover = 'manual'
-      panel.showPopover()
-      following = follow(button, panel, close)
+      find('.ubc-menu-head').hidden = find('h2').hidden = false
+      show()
+      if (back && !calm.matches) dialog.animate([{ translate: '0 2rem', opacity: 0 }, {}], { duration: 180, easing: 'ease-out' })
+      const first = find('li > :is(a, button)')
+      if (first) focus(first)
+      const openedAt = performance.now()
+      listening = new AbortController()
+      const options = { signal: listening.signal, capture: true }
+      addEventListener('keydown', (event) => {
+        // The focus is on the first line now, and nobody chose that line yet.
+        if (/^( |Enter)$/.test(event.key) && first?.matches(':focus') && performance.now() - openedAt < slip) event.preventDefault()
+      }, options)
+      addEventListener('click', (event) => {
+        spot = event.composedPath().find((part): part is HTMLElement => part instanceof HTMLElement && part.matches('[data-asks]'))?.getBoundingClientRect()
+      }, options)
+      // The app can open its own dialog now. While this one is modal, that has no focus, or cannot give it back to the button.
+      addEventListener('ubc-menu-ask', () => { if (back) dialog.close() }, options)
+      addEventListener('resize', () => { // a phone that turns too
+        if (isPhone() === !!back) return back && reveal()
+        const had = (host.getRootNode() as Document | ShadowRoot).activeElement as HTMLElement
+        hide()
+        show()
+        focus(had)
+      }, options)
     },
-    changed: () => following?.place(),
+    changed() {
+      const [name, question, yes] = [find('h2'), find('.ubc-menu-ask > p'), find('.ubc-menu-ask > .danger')]
+      // The question takes the place of the name, when it says the name.
+      name.hidden = question.textContent.includes(name.textContent)
+      if (back) dialog.showModal()
+      const place = () => {
+        following?.place()
+        if (back) reveal()
+        focus(find('.ubc-menu-ask > .quiet'))
+      }
+      place()
+      // A second press at the place of Delete must not meet yes. So yes gets a line of its own there, or moves away.
+      const isUp = back || dialog.dataset.side === 'above' // its lower edge stays in place
+      for (const property of ['flexBasis', isUp ? 'marginBottom' : 'marginTop'] as const) {
+        const { top, bottom } = yes.getBoundingClientRect()
+        if (!spot || bottom <= spot.top || top >= spot.bottom) break
+        yes.style[property] = property === 'flexBasis' ? '100%' : `${isUp ? bottom - spot.top + 12 : spot.bottom - top + 12}px`
+        place()
+      }
+    },
     close() {
-      following?.stop()
-      panel.hidePopover()
+      listening.abort()
+      hide()
     },
   }
 }
