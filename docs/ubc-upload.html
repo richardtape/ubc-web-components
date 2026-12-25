@@ -205,7 +205,8 @@
         &lt;/div&gt;
         &lt;div&gt;
           &lt;label&gt;Photos of your calculations &lt;small&gt;Up to 3 photos.&lt;/small&gt;
-            &lt;input type=&quot;file&quot; name=&quot;photo&quot; accept=&quot;image/*&quot; multiple data-max-files=&quot;3&quot;&gt;&lt;/label&gt;
+            &lt;input type=&quot;file&quot; name=&quot;photo&quot; accept=&quot;image/*&quot; multiple data-max-files=&quot;3&quot;
+              data-choose=&quot;Choose photos&quot; data-more=&quot;Add a photo&quot;&gt;&lt;/label&gt;
           &lt;ul&gt;
             &lt;li data-file=&quot;b27c&quot;&gt;IMG_4127.jpg &lt;small&gt;4.3 MB&lt;/small&gt; &lt;button name=&quot;remove&quot; value=&quot;b27c&quot; formnovalidate&gt;Remove&lt;/button&gt;&lt;/li&gt;
           &lt;/ul&gt;
@@ -385,11 +386,13 @@
 <h2 id="place">A place for each file</h2>
 <p>Write one <code>&lt;div&gt;</code> for each place, with its own label, input and list.</p>
 <pre><code>&lt;label&gt;Photos of your calculations &lt;small&gt;Up to 3 photos.&lt;/small&gt;
-&lt;input type=&quot;file&quot; name=&quot;photo&quot; accept=&quot;image/*&quot; multiple data-max-files=&quot;3&quot;&gt;&lt;/label&gt;</code></pre>
+&lt;input type=&quot;file&quot; name=&quot;photo&quot; accept=&quot;image/*&quot; multiple data-max-files=&quot;3&quot;</code></pre>
 <ul>
 <li>Give each input its own <code>name</code>. A file goes to the server with the name of its place.</li>
 <li><code>accept</code>, <code>required</code> and <code>multiple</code> are for one place.</li>
 <li><code>data-max-files</code> is the limit of one place. <code>max-files</code> is the limit of all places together.</li>
+<li><code>data-choose</code> and <code>data-more</code> are the words of the button of one place, before and after the first file.</li>
+<li>A <code>&lt;div&gt;</code> with no input and no list is an introduction. It shows above the places.</li>
 <li>More than one input always gives the layout <code>places</code>. If you write another one, the console says so.</li>
 </ul>
 
@@ -909,7 +912,7 @@ server.listen(process.env.PORT ?? 3000, () =&gt; console.log(`http://localhost:$
 <p><strong>How it sends.</strong> A press of the form's button sends the files one after another, each in a post of its own. A post has the other fields of the form, then <code>upload-id</code>, then the file. Only status 201 means stored. When all files are stored, the page goes to <code>next</code>. The form itself is not posted, and a <code>submit</code> listener of the app hears nothing. A <code>formnovalidate</code> button posts the form as usual.</p>
 <p><strong>In a larger form</strong>, with <code>to</code>, only the hidden fields go with each file. When all files are stored, the form is submitted once, with the same button. It has no file, and an <code>upload-id</code> for each stored file. A <code>submit</code> listener of the app hears only that. If a file is not stored, the form waits for a new press. A <code>formnovalidate</code> button posts the form at once, with no new file.</p>
 <p><strong>The app's list.</strong> Each <code>&lt;li&gt;</code> has the id of its file in <code>data-file</code>: that is the <code>upload-id</code> it came with. The list can change at any time. A file in it is stored. <em>Remove</em> posts <code>remove</code> with the id, and only status 204 means removed.</p>
-<p><strong>Places.</strong> For a report, photos and data, write one <code>&lt;div&gt;</code> for each, with its own label, input and list. Each file goes with the name of its input. <code>data-max-files</code> on an input is its limit, and <code>max-files</code> is the limit of all together.</p>
+<p><strong>Places.</strong> For a report, photos and data, write one <code>&lt;div&gt;</code> for each, with its own label, input and list. Each file goes with the name of its input. <code>data-max-files</code> on an input is its limit, and <code>max-files</code> is the limit of all together. <code>data-choose</code> and <code>data-more</code> on an input are the words of its button, before and after the first file.</p>
 
 <h2 id="reference">Reference</h2>
 <h3 id="attributes">Settings</h3>
