@@ -1559,6 +1559,7 @@ textarea { box-sizing: border-box; display: block; inline-size: 100%; min-block-
   section details { grid-area: 5 / 1 / auto / -1 }
   section ol { columns: 2; column-gap: 2rem }
   section li { break-inside: avoid }
+  section.more { display: block }
 }
 @media print {
   @page { margin: 12mm }
@@ -1775,6 +1776,35 @@ textarea { box-sizing: border-box; display: block; inline-size: 100%; min-block-
         </fieldset>
         <label>What is wrong with Zidovudine? <textarea name="wrong-10"></textarea></label>
       </div>
+    </section>
+
+    <section class="more" aria-labelledby="questions">
+      <h2 id="questions">Three questions</h2>
+      <p>These are not about the ten drawings. They are about what we do with other molecules.</p>
+      <h3 id="question-1">1. The order of a formula</h3>
+      <p>We write the formula by a rule. So hydroxide is HO<sup>−</sup>, thiocyanate is CNS<sup>−</sup>, and thionyl chloride is SCl<sub>2</sub>O. Textbooks write OH<sup>−</sup>, SCN<sup>−</sup> and SOCl<sub>2</sub>. Which other ones confuse a first year student?</p>
+      <fieldset>
+        <legend>What is best?</legend>
+        <label><input type="radio" name="question-1" value="a"> Keep the rule</label>
+        <label><input type="radio" name="question-1" value="b"> Use the usual form for a short list</label>
+      </fieldset>
+      <label>Your words on question 1 <textarea name="question-words-1"></textarea></label>
+      <h3 id="question-2">2. A sulfur with @ at the start</h3>
+      <p>In <code>[S@](C)(=O)CC</code>, nothing stands before the sulfur. By the rule for a hydrogen, one looks from its pair of electrons, and the sulfur is (R). RDKit reads (S), the mirror image. We refuse this SMILES, and ask the author to write another atom first. The same is true for phosphorus.</p>
+      <fieldset>
+        <legend>What is best?</legend>
+        <label><input type="radio" name="question-2" value="a"> Refuse it</label>
+        <label><input type="radio" name="question-2" value="b"> Draw it as (R)</label>
+      </fieldset>
+      <label>Your words on question 2 <textarea name="question-words-2"></textarea></label>
+      <h3 id="question-3">3. The hydrogen of an imine</h3>
+      <p>A page can ask for every hydrogen. In <code>CC=N</code>, the SMILES does not say on which side of the double bond the hydrogen of the nitrogen is. Then we draw that double bond as two crossed lines.</p>
+      <fieldset>
+        <legend>What is best?</legend>
+        <label><input type="radio" name="question-3" value="a"> Crossed lines</label>
+        <label><input type="radio" name="question-3" value="b"> Another way</label>
+      </fieldset>
+      <label>Your words on question 3 <textarea name="question-words-3"></textarea></label>
     </section>
   </main>
 </body>

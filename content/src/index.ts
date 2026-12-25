@@ -70,6 +70,8 @@ export const diagram = (source: string, options: { name: string; describe?: stri
 /** The most tags that `drawIn` adds to one text. */
 const mostPartsInText = 20_000
 /** A source that is wrong gives few tags, but it can take as long as a good one. So it counts as this many. Short maths is quick. */
+/** A molecule takes up to three times as long for each tag as other drawings, so its tags count more. The slowest ones together take about 5 seconds. */
+const molecularWeight = 2.5
 const partsOfFailure = (kind: Kind, source: string) => (kind === 'formula' ? Math.max(10, source.length / 10) : 1000)
 
 /** The attributes that `drawIn` keeps: those that any element of ours can have, and then those of its kind. Every other one goes, with a warning. */
@@ -150,7 +152,7 @@ export async function drawIn(html: string): Promise<string> {
     const gone = [...settings.keys()].filter((name) => !kept[kind].includes(name))
     if (gone.length) warnings.push(`loses ${gone.slice(0, 5).join(', ')} in drawIn, which keeps only the attributes that it knows. Put it on an element around this one.`)
     warn(kind, warnings, count)
-    parts += ok ? partsOf(drawing) : partsOfFailure(kind, source)
+    parts += ok ? partsOf(drawing) * (kind === 'molecule' ? molecularWeight : 1) : partsOfFailure(kind, source)
     const attributes = [...settings].filter(([name]) => kept[kind].includes(name)).map(([name, value]) => ` ${name}${value && `="${quoted(value)}"`}`)
     done.push(text.slice(at, tag.start), `<ubc-${kind}${attributes.join('')}`, '', '>', drawing, `</ubc-${kind}>`)
     at = close!.end

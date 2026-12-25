@@ -39,6 +39,10 @@ const lettersOf = (words: string) => {
 }
 const symbolOf: Record<string, string> = { Hydrogen: 'H', Boron: 'B', Carbon: 'C', Nitrogen: 'N', Oxygen: 'O', Fluorine: 'F', Sodium: 'Na', Magnesium: 'Mg', Silicon: 'Si', Phosphorus: 'P', Sulfur: 'S', Chlorine: 'Cl', Calcium: 'Ca', Iron: 'Fe', Copper: 'Cu', Bromine: 'Br', Uranium: 'U' }
 
+/** In these, bonds cross, and the author gets a warning. */
+const crossed = ['morphine', 'adamantane', 'cubane']
+const crossing = 'has bonds that cross. It can be hard to read. Look at it before you use it.'
+
 test.describe('molecules that we know', () => {
   test('there are enough', () => {
     expect(molecules.length).toBeGreaterThan(100)
@@ -48,7 +52,7 @@ test.describe('molecules that we know', () => {
     const made = draw(smiles)
     expect(plain(made.formula)).toBe(formula)
     expect(made.madeName).toBe(`Molecule, ${formula}`)
-    expect(made.warnings).toEqual([])
+    expect(made.warnings).toEqual(crossed.includes(name) ? [crossing] : [])
     expect(made.note).toBeUndefined()
 
     // The list has each atom, and each bond twice: once from each end, with the same words.
@@ -114,7 +118,7 @@ test.describe('molecules that we know', () => {
 
     // With all hydrogens, the drawing has more atoms and the list has the same.
     const full = draw(smiles, { hydrogens: true, stereo: true })
-    if (!full.warnings.length) {
+    if (!full.warnings.some((each) => each !== crossing)) {
       expect(items(full.words).map((item) => item.replace(/ \((?:wedge|dashed)[^)]*\)/g, ''))).toEqual(items(known.words).map((item) => item.replace(/ \((?:wedge|dashed)[^)]*\)/g, '')))
       const all = [...full.words.matchAll(/with (\d+) hydrogen/g)].reduce((sum, [, number]) => sum + Number(number), 0)
       const written = list.filter((item) => item.startsWith('Hydrogen')).length
@@ -456,6 +460,22 @@ test.describe('a wrong drawing is not shown', () => {
     // C60, dodecahedrane and ferrocene have many rings too.
     for (const good of ['c12c3c4c5c1c1c6c7c2c2c8c3c3c9c4c4c%10c5c5c1c1c6c6c%11c7c2c2c7c8c3c3c8c9c4c4c9c%10c5c5c1c1c6c6c%11c2c2c7c3c3c8c4c4c9c5c1c1c6c2c3c41', 'C12C3C4C5C1C6C7C2C8C3C9C4C1C5C6C2C7C8C9C12']) expect(draw(good).html).toContain('<line')
   })
+  test('many bridges between two atoms, and dense cages, are refused at once or take less than a quarter of a second', () => {
+    // 38 bridges took 2 seconds, and 10 with all hydrogens. No way through them is 6 bonds long.
+    const digits = Array.from({ length: 37 }, (_, i) => (i < 9 ? `${i + 1}` : `%${i + 1}`))
+    const bridges = `C${digits.join('')}CC${digits.slice(0, -1).map((each) => `(C${each})`).join('')}C${digits.at(-1)}`
+    expect(bridges.length).toBeLessThanOrEqual(300)
+    expect(mistakeOf(bridges)).toBe('carbon 1 joins 38 other atoms, and we draw at most 8')
+    const all = { hydrogens: true, stereo: true, mark: '1-150' }
+    // Random nets that were the slowest, with at most 8 neighbours for each atom.
+    for (const smiles of [bridges, 'C12345P6[Si]78[Si]9%10%11C%12C88%13B%14[Fe]94[Fe]1[Fe]3([Fe]2P6%147)(B%13%11)C58%12%10',
+      'C123[13C]456C789%10([N+]%11[Hg]51([CH-][13C]([13C]47[Hg])[Hg]212[CH-][Hg]9[13C][N+]845[N+]2%112[Hg]7C64([N+]1([13C]5C7[13C])[Hg])([CH-]%102)([CH-]3)[Hg])[13C])[13C]',
+      '[Hg]12345[N+]67[Hg]8([N+]9[CH-]%10[Hg]99%11([N+]5%105%10([13C]([CH-]9C5([N+]%10)[CH-]7579[13C]88[Hg]3[Hg]25[CH-](C([Hg]%118([13C]9)[Hg])[CH-]7)C)C4)[CH-]16[CH-][Hg])[N+])[13C]']) {
+      for (const options of [{}, { hydrogens: true }, { stereo: true }, all]) expect(timeOf(smiles, options), smiles.slice(0, 20)).toBeLessThan(250)
+    }
+    // Real ones with many neighbours or rings.
+    for (const good of ['FS(F)(F)(F)(F)F', 'C12C3C4C1C5C2C3C45', 'C12C3C1C1C2C31', 'O=P12OP3(=O)OP(=O)(O1)OP(=O)(O2)O3']) expect(draw(good).html).toContain('<line')
+  })
   test('one source always gives one drawing', () => {
     for (const { smiles } of molecules) for (const options of [{}, { hydrogens: true }]) {
       const first = draw(smiles, options).html
@@ -474,6 +494,79 @@ test.describe('a wrong drawing is not shown', () => {
   })
   test('atoms on top of each other give a warning', () => {
     expect(draw('C1CN2CC3=CCO[C@H]4CC(=O)N5[C@H]6[C@H]4[C@H]3C[C@H]2[C@@]61C7=CC=CC=C75').warnings.join()).toContain('on top of another part')
+  })
+})
+
+test.describe('what the review of the night found', () => {
+  test('no letter stands on a letter of another atom: sucrose', () => {
+    const wide = (text: string) => [...text].reduce((sum, each) => sum + (/[CHN]/.test(each) ? 0.72 : /O/.test(each) ? 0.78 : 0.56), 0)
+    for (const smiles of ['OC[C@H]1O[C@H](O[C@]2(CO)O[C@H](CO)[C@@H](O)[C@@H]2O)[C@H](O)[C@@H](O)[C@@H]1O', 'OC(O)C(O)C(O)O', 'C([C@@H]1[C@H]([C@@H]([C@H]([C@@H](O1)O)O)O)O)O']) {
+      const { html, warnings } = draw(smiles, { stereo: true })
+      const boxes = [...html.matchAll(/<text x="([\d.]+)" y="([\d.]+)" font-size="14">([^<]+)</g)].map(([, x, y, text = '']) => ({ left: Number(x), right: Number(x) + wide(text) * 14, top: Number(y) - 10.2, bottom: Number(y) }))
+      for (const [i, a] of boxes.entries()) for (const b of boxes.slice(0, i)) {
+        expect(Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2, smiles).toBe(false)
+      }
+      expect(warnings.join(), smiles).not.toContain('on top')
+    }
+    // Seven letters around one atom have no room in any direction, and then the author hears it.
+    expect(draw('FI(F)(F)(F)(F)(F)F').warnings.join()).toContain('on top of another part')
+  })
+  test('hydrogens never draws a side that the source does not give', () => {
+    const said = 'crossed lines: the sides are not known'
+    for (const smiles of ['N=N', 'CC=N', 'N=Cc1ccccc1', 'CC(N)=N', 'CN(C)C(=N)NC(=N)N', 'CN(CC(=O)O)C(=N)N', 'NC=N', 'COC(C)=N', 'CC=[OH+]']) {
+      const { html, words, warnings } = draw(smiles, { hydrogens: true })
+      expect(words, smiles).toContain(said)
+      expect(warnings, smiles).toEqual([])
+      expect(draw(smiles).words, smiles).not.toContain(said)
+      // The two lines of that bond cross.
+      const lines = [...html.matchAll(/<line x1="([\d.]+)" y1="([\d.]+)" x2="([\d.]+)" y2="([\d.]+)"/g)].map(([, ...each]) => each.map(Number) as [number, number, number, number])
+      const turn = (a: number, b: number, c: number, d: number, e: number, f: number) => (c - a) * (f - b) - (d - b) * (e - a)
+      expect(lines.some(([a, b, c, d], i) => lines.slice(0, i).some(([e, f, g, h]) => turn(a, b, c, d, e, f) * turn(a, b, c, d, g, h) < 0 && turn(e, f, g, h, a, b) * turn(e, f, g, h, c, d) < 0)), smiles).toBe(true)
+    }
+    // A carbon with a charge has its hydrogens drawn in every drawing.
+    expect(draw('CC=[CH-]').words).toContain(said)
+    expect(draw('CC=C=C=N', { hydrogens: true }).words).toContain('the sides of the ends of these double bonds are not known')
+    // Both parts are the same, so there is no side to know. And a sulfur is not flat.
+    for (const smiles of ['CC(C)=N', 'NC(N)=N', 'C=N', 'CS(CC)(=O)=N', 'N=C=N', 'C/C=N/O', 'C=C']) expect(draw(smiles, { hydrogens: true }).words, smiles).not.toContain('not known')
+  })
+  test('a sulfur with a pair of electrons and no atom before it is refused', () => {
+    // A hydrogen in the bracket of a first atom is the one from which one looks. In the place of it, the pair of electrons gives (R) for
+    // [S@](C)(=O)CC, as C[S@@](=O)CC has. RDKit puts the pair last, and gives (S). So the source has two meanings.
+    for (const smiles of ['[S@](C)(=O)CC', '[P@@](C)(CC)CCC', '[S@]1(=O)CCCC1C', 'CC.[S@](C)(=O)CC', '[Se@](C)(=O)CC']) expect(mistakeOf(smiles), smiles).toMatch(/^\w+ \d has @ and no atom before it, and programs do not agree on what that means\. Write another atom first, as in C\[S@]\(=O\)CC$/)
+    // All programs read these in the same way.
+    for (const [smiles, letter] of [['C[S@](=O)CC', 'S'], ['O=[S@](CC)C', 'S'], ['C[S@@](=O)CC', 'R'], ['[C@H](C)(O)CC', 'R'], ['C[P@](CC)CCC', 'R']] as const) expect(lettersOf(draw(smiles, { stereo: true }).words), smiles).toBe(letter)
+  })
+  test('bonds that cross give a warning', () => {
+    expect(draw('CC1(C)[C@@H]2CC[C@@]1(C)C(=O)C2').warnings).toEqual([crossing])
+    expect(draw('C1CC2CCC1C2').warnings).toEqual([])
+  })
+  test('hydrogen gas in one bracket is two atoms', () => {
+    expect(draw('[HH]').html).toBe(draw('[H][H]').html)
+    expect(draw('[HH]').words).toBe(draw('[H][H]').words)
+    expect(plain(draw('[2HH]').formula)).toBe('1H2H')
+    expect(plain(draw('[HH].O').formula)).toBe('H2 · H2O')
+  })
+  test('small letters that the library does not know get a true reason', () => {
+    const reason = 'we cannot draw this ring with small letters. Write its double bonds, as in C1=CC=CC=C1'
+    expect(mistakeOf('c1cc2cc3ccc(cc4ccc(cc5ccc(cc1n2)[nH]5)n4)[nH]3')).toBe(reason)
+    expect(plain(draw('C1=CC2=CC3=CC=C(N3)C=C4C=CC(=N4)C=C5C=CC(=CC1=N2)N5').formula)).toBe('C20H14N4')
+    for (const smiles of ['c1cccc1', 'n1cccc1']) expect(mistakeOf(smiles)).toContain('the small letters do not make an aromatic ring')
+  })
+  test('the edge of a mark goes around the number of the hydrogens', () => {
+    for (const [smiles, mark] of [['C[C@H](N)C(=O)O', '1-3'], ['NCC(=O)O', '1'], ['CC(N)C', '3'], ['NCCN', '1 4']] as const) {
+      const { html } = draw(smiles, { mark })
+      const bonds = [.../ubc-mol-mark" d="([^"]+)"/.exec(html)![1]!.matchAll(/M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)/g)].map((each) => each.slice(1).map(Number) as [number, number, number, number])
+      const numbers = [...html.matchAll(/<text x="([\d.]+)" y="([\d.]+)" font-size="9">2</g)]
+      expect(numbers.length, smiles).toBeGreaterThan(0)
+      for (const [, x, y] of numbers) for (const right of [0, 5]) for (const up of [0, 6.5]) {
+        const [px, py] = [Number(x) + right, Number(y) - up]
+        const far = Math.min(...bonds.map(([ax, ay, bx, by]) => {
+          const t = Math.min(1, Math.max(0, ((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)))
+          return Math.hypot(px - ax - t * (bx - ax), py - ay - t * (by - ay))
+        }))
+        expect(far, smiles).toBeLessThan(11)
+      }
+    }
   })
 })
 

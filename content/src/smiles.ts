@@ -202,7 +202,13 @@ function freeOf({ symbol, isAromatic }: Atom, around: Bond[]): number {
  * takes it many seconds, and nobody can stop it. So this counts the ways that are 6 bonds long. C60 has 5,160, and no other molecule that
  * we know has 2,000. From about 12,500, a drawing takes more than a quarter of a second. */
 const mostWays = 10_000
+/** Many short bridges between two atoms make no way that is 6 bonds long, and the library needs seconds for them too. */
+const mostJoins = 8
 function checkRings(atoms: Atom[], bonds: Bond[]) {
+  for (const [at, { joins }] of atoms.entries()) {
+    const count = joins.filter((each) => each !== own).length
+    if (count > mostJoins) wrong(`${calledOf(atoms, at)} joins ${count} other atoms, and we draw at most ${mostJoins}`)
+  }
   const around = atoms.map(() => new Set<number>())
   for (const { from, to } of bonds) { around[from]!.add(to); around[to]!.add(from) }
   const gone = trim(around)
@@ -283,6 +289,8 @@ const hasPair = /^(?:N|P|S|As|Se|Sb|Te)$/
 function checkTurn(atoms: Atom[], at: number, { symbol, hydrogens, joins }: Atom) {
   const isGood = joins.length === 4 && (!joins.includes(own) || hydrogens === 1 || (hydrogens === 0 && hasPair.test(symbol)))
   if (!isGood) wrong(`${calledOf(atoms, at)} has @, but it does not have four neighbours. A hydrogen counts, as in [C@H]`)
+  // By the rule for a hydrogen, one looks from the pair of electrons here. RDKit looks from the first atom after it, and draws the mirror image.
+  if (joins[0] === own && !hydrogens) wrong(`${calledOf(atoms, at)} has @ and no atom before it, and programs do not agree on what that means. Write another atom first, as in C[S@](=O)CC`)
 }
 
 /** Whether `other` is above the atom, seen along the double bond. */

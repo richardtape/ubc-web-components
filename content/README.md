@@ -103,6 +103,7 @@ A drawing in which nobody sees anything gives "There is nothing to draw."
 - It writes the tag of an element new, with the names in `kept` of `src/index.ts`, and warns about the others. A new setting of your kind needs its name there. A value goes back with its codes as they were.
 - The source is read with each form of a code, so `f&#x27;(x)` is f′(x).
 - It draws nothing directly in an `svg`, a `math` or a `select`, because a browser shows nothing there.
+- Each tag of a molecule counts as 2.5, because the library takes longer for it.
 - A wrong source counts as 1,000 of the 20,000 tags that one call can draw, because it can take as long as a good one. Wrong maths counts by its length. Give the text of each person a call of its own.
 - The start of an `id` with `equation-` is ours. An app gives its own elements other names.
 
@@ -142,13 +143,13 @@ With no script, or before it, nothing does this. So a server that writes maths i
 
 `src/molecule.ts` draws with OpenChemLib. A wrong drawing that looks right is the worst fault, so three files watch it:
 
-- `src/smiles.ts` reads the source on its own, and refuses a wrong one in our words. The library takes some wrong ones in silence. It also refuses a dense net of rings: the library can take minutes for one, and nobody can stop it.
-- `molecule.ts` compares each atom, hydrogen, charge, bond, wedge and side of a double bond in the SVG of the library with that. When one is not the same, there is no drawing. **Never mend a line.** When letters cover a bond, it turns the places of all atoms, and the library draws again.
+- `src/smiles.ts` reads the source on its own, and refuses a wrong one in our words. The library takes some wrong ones in silence. It also refuses a dense net of rings, and an atom that joins more than 8 others: the library can take minutes for one, and nobody can stop it.
+- `molecule.ts` compares each atom, hydrogen, charge, bond, wedge and side of a double bond in the SVG of the library with that. When one is not the same, there is no drawing. **Never mend a line.** When letters cover a bond or other letters, it turns the places of all atoms, and the library draws again. It refuses a molecule with more than 40 small rings, because the time for the places grows with the square of that number. A side that only a drawn hydrogen would show, as in `CC=N`, gets crossed lines.
 - `src/molecule-words.ts` writes the list from what the drawing shows.
 
 The library gets a fixed seed, so one source gives one drawing. After a new version of the library, look at each molecule of `tests/molecule-list.ts` again. A chemist looks at `review/for-a-chemist/for-a-chemist.html` before a release. `make.ts` beside it makes that page.
 
-`src/molecule-styles.ts` has the three looks: a set of private values, `--_ubc-mol-…`, as in maths. The rules for a choice, a label and a stage are only in `content.css`. They are in a function, `moleculePage`, so the build leaves them out of the file of the molecule, which has at most 350 KiB with `gzip -9`.
+`src/molecule-styles.ts` has the three looks: a set of private values, `--_ubc-mol-…`, as in maths. The rules for a choice, a label and a stage are only in `content.css`. They are in a function, `moleculePage`, so the build leaves them out of the file of the molecule, which has at most 352 KiB with `gzip -9`.
 
 ## The maths font
 

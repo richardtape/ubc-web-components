@@ -26,6 +26,7 @@ textarea { box-sizing: border-box; display: block; inline-size: 100%; min-block-
   section details { grid-area: 5 / 1 / auto / -1 }
   section ol { columns: 2; column-gap: 2rem }
   section li { break-inside: avoid }
+  section.more { display: block }
 }
 @media print {
   @page { margin: 12mm }

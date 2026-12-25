@@ -64,8 +64,12 @@ test('each SMILES is the molecule that the page says', () => {
 })
 
 test('the page for a chemist has ten drawings, and each has its SMILES, its formula and a question', () => {
-  const sections = paper.split('<section').slice(1)
+  const [questions = '', ...others] = paper.split('<section').slice(1).reverse()
+  const sections = others.reverse()
   expect(sections).toHaveLength(10)
+  expect(questions).toContain('Three questions')
+  expect(questions.match(/type="radio"/g)).toHaveLength(6)
+  expect(questions).not.toContain('<ubc-molecule')
   for (const section of sections) {
     const smiles = /<ubc-molecule [^>]*>([^<]+)</.exec(section)![1]!
     expect(section).toContain(`<dd><code>${smiles}</code></dd>`)
@@ -86,6 +90,22 @@ test('the page for a chemist is one file, with no script and no request, and is 
   expect(text.match(/<\/style>/g)).toHaveLength(1)
   expect(text.match(/<svg /g)).toHaveLength(10)
   expect(text.match(/<details [^>]*open=""/g)).toHaveLength(10)
+})
+
+test('one text with very many molecules does not hold a server for long', async ({ browserName }) => {
+  test.skip(browserName !== 'chromium', 'no page')
+  const { drawIn }: typeof Content = await import(new URL('./real/dist/index.js', import.meta.url).href)
+  const count = (html: string) => html.split('<svg ').length - 1
+  // A long page of ordinary molecules is whole.
+  expect(count(await drawIn('<ubc-molecule name="Aspirin">CC(=O)Oc1ccccc1C(=O)O</ubc-molecule>'.repeat(50)))).toBe(50)
+  // Each of these takes about as long as a drawing can.
+  const slow = `<ubc-molecule name="a" hydrogens stereo>C${'[C@H]1CC[C@@H]1'.repeat(19)}O</ubc-molecule>`
+  const start = performance.now()
+  const html = await drawIn(slow.repeat(300))
+  expect(performance.now() - start).toBeLessThan(15_000)
+  expect(count(html)).toBeGreaterThan(5)
+  expect(count(html)).toBeLessThan(30)
+  expect(html.split('</ubc-molecule>')).toHaveLength(301)
 })
 
 test('each molecule has a name, and no page holds a style or a script in it', () => {

@@ -29,6 +29,9 @@ const unit = 24
 const room = 20_000
 /** With its hydrogens. More are hard to read, and 300 take half of the quarter of a second that a drawing can have. */
 const mostDrawn = 150
+/** The small rings that the library finds. C60 has 32, and no other molecule that we know has more than 22. The time for the places grows
+ * with the square of this: 50 take about 30 ms, and 200 take 150. */
+const mostRings = 40
 /** Any number. The same one gives the same drawing. */
 const seed = 1
 const { cBondTypeUp: up, cBondTypeDown: down, cBondTypeCross: cross } = Molecule
@@ -39,7 +42,8 @@ const depiction = {
 
 export default function render(given: string, options: Options = {}): Drawing | Mistake {
   // An indented line in the HTML. And the library loses the plain hydrogen of HD, so that one gets its mass.
-  const source = given.trim().replace(/(^|\.)\[H\](-?\[[23]H\])(?=\.|$)/g, '$1[1H]$2').replace(/(^|\.)(\[[23]H\]-?)\[H\](?=\.|$)/g, '$1$2[1H]')
+  // And [HH] is one hydrogen with another one, which the list needs as two atoms.
+  const source = given.trim().replace(/(^|\.)\[([23]?)HH\](?=\.|$)/g, '$1[$2H][H]').replace(/(^|\.)\[H\](-?\[[23]H\])(?=\.|$)/g, '$1[1H]$2').replace(/(^|\.)(\[[23]H\]-?)\[H\](?=\.|$)/g, '$1$2[1H]')
   const smiles = readSmiles(source)
   if ('mistake' in smiles) return smiles
   try { return draw(source, smiles, options) } catch (error) {
@@ -51,17 +55,20 @@ export default function render(given: string, options: Options = {}): Drawing | 
 function draw(source: string, smiles: Smiles, { mark = '', hydrogens = false, stereo = false, colors = false }: Options): Drawing {
   const { atoms } = smiles
   const all = atoms.reduce((sum, each) => sum + each.hydrogens, atoms.length)
-  let layout = layOut(source, smiles)
+  const findPlaces = makePlaces(source, smiles)
+  let layout = layOut(findPlaces, smiles)
   const warnings: string[] = []
   if (hydrogens && all > mostDrawn) warnings.push(`has ${all} atoms with its hydrogens, and we draw at most ${mostDrawn}. So hydrogens does nothing.`)
   else if (hydrogens && all > atoms.length) {
-    const full = withAll(source, smiles, layout)
+    const full = withAll(findPlaces, smiles, layout)
     if (full) layout = full
     else warnings.push('has hydrogens that we cannot all draw and keep the drawing right and clear. So hydrogens does nothing.')
   }
-  const { molecule, raw, labels, dots, joined, hydrogenOf, crowded } = layout
+  const { molecule, raw, labels, dots, joined, hydrogenOf, crowded, crossings } = layout
   warnings.push(...layout.warnings)
   if (crowded.length) warnings.push(`has ${crowded.slice(0, 5).map((at) => calledOf(atoms, at)).join(', ')} on top of another part of the drawing. Look at it before you use it.`)
+
+  if (crossings) warnings.push('has bonds that cross. It can be hard to read. Look at it before you use it.')
 
   const marked = markOf(mark, atoms.length, warnings)
   const letters = stereo ? lettersOf(source, smiles, molecule) : []
@@ -90,33 +97,42 @@ type Layout = {
   hydrogenOf: (at: number) => number[]
   /** Atoms on top of another part, and the number of pairs of bonds that cross. */
   crowded: number[]; crossings: number
+  /** Letters of two atoms stand on each other. */
+  isCovered: boolean
 }
 /** `again` finds a new place for each atom. `near` puts the hydrogens where there is room around the others. */
 const ways = ['again', 'near'] as const
 /** The whole drawing, turned by so many degrees before the library draws its lines. */
-const turns = [0, 30, 60, 90]
+const turns = [0, 30, 60, 90, 120, 150]
 
 /** The drawing without all hydrogens. The library writes a carbon with a charge as C+ with no hydrogens, which is a different ion. So
  * these hydrogens are atoms of the drawing. */
-function layOut(source: string, smiles: Smiles): Layout {
+function layOut(find: FindPlaces, smiles: Smiles): Layout {
   const bare = smiles.atoms.flatMap(({ symbol, mass, charge, joins, hydrogens }, at) => (symbol === 'C' && !mass && charge && joins.length && hydrogens ? [at] : []))
   let hidden: Hidden | undefined
+  let covered: Layout | undefined
   for (const turned of turns) try {
-    return (bare.length ? attempt(() => tryOut(source, smiles, bare, 'again', turned)) : undefined) ?? tryOut(source, smiles, bare, 'near', turned)
+    const layout = (bare.length ? attempt(() => tryOut(find, smiles, bare, 'again', turned)) : undefined) ?? tryOut(find, smiles, bare, 'near', turned)
+    if (!layout.isCovered) return layout
+    if (!covered || layout.crowded.length < covered.crowded.length) covered = layout
   } catch (error) {
     if (!(error instanceof Hidden)) throw error
     hidden ??= error
   }
+  if (covered) return covered
   throw hidden
 }
 
 /** The drawing with all hydrogens, when it is as right and as clear as the one without. */
-function withAll(source: string, smiles: Smiles, some: Layout): Layout | undefined {
-  const kindOf = ({ sides }: Joined) => (typeof sides === 'object' ? 'known' : sides)
-  for (const way of ways) {
-    const full = attempt(() => tryOut(source, smiles, [...smiles.atoms.keys()], way))
+function withAll(find: FindPlaces, smiles: Smiles, some: Layout): Layout | undefined {
+  // A drawn hydrogen can give a bond sides, and then it says that nobody knows them.
+  const isSame = (one: Joined, other: Joined) => (typeof one.sides === 'object') === (typeof other.sides === 'object') && (!other.sides || !!one.sides)
+  for (const way of ways) for (const turned of turns) {
+    const full = attempt(() => tryOut(find, smiles, [...smiles.atoms.keys()], way, turned))
     // A line to a hydrogen that crosses another bond looks like a ring.
-    if (full && full.joined.every((each, at) => kindOf(each) === kindOf(some.joined[at]!)) && full.crossings <= some.crossings && full.crowded.length <= some.crowded.length) return full
+    if (full && full.joined.every((each, at) => isSame(each, some.joined[at]!)) && full.crossings <= some.crossings && full.crowded.length <= some.crowded.length) return full
+    // Only for letters on letters can a turn help.
+    if (!full?.isCovered) break
   }
   return undefined
 }
@@ -128,16 +144,34 @@ function attempt<Made>(make: () => Made): Made | undefined {
   }
 }
 
-function tryOut(source: string, smiles: Smiles, withHydrogens: number[], way: (typeof ways)[number], turned = 0): Layout {
+type Places = { molecule: Molecule; bonds: number[]; centres: number[] }
+type FindPlaces = (withHydrogens: number[], way: (typeof ways)[number]) => Places
+/** To find the places takes the library most of its time. So it does that once for each way, and each try gets a copy. */
+function makePlaces(source: string, smiles: Smiles): FindPlaces {
+  const first = parse(source)
+  const bonds = checkAtoms(smiles, first)
+  const centres = [...smiles.atoms.keys()].filter((at) => isWedged(first, at))
+  const found = new Map<string, Molecule>()
+  return (withHydrogens, way) => {
+    const key = `${withHydrogens.length} ${way}`
+    let molecule = found.get(key)
+    if (!molecule) {
+      molecule = first.getCompactCopy()
+      if (withHydrogens.length === smiles.atoms.length) molecule.addImplicitHydrogens()
+      else for (const at of withHydrogens) molecule.addImplicitHydrogens(at)
+      if (withHydrogens.length && way === 'again') molecule.inventCoordinates({ keepHydrogens: true, seed })
+      found.set(key, molecule)
+    }
+    return { molecule: molecule.getCompactCopy(), bonds, centres }
+  }
+}
+const isWedged = (molecule: Molecule, at: number) => bondsOf(molecule, at).some((bond) => molecule.getBondAtom(0, bond) === at && placeOf(molecule, bond))
+const bondsOf = (molecule: Molecule, at: number) => Array.from({ length: molecule.getAllConnAtoms(at) }, (_, i) => molecule.getConnBond(at, i))
+
+function tryOut(find: FindPlaces, smiles: Smiles, withHydrogens: number[], way: (typeof ways)[number], turned = 0): Layout {
   const { atoms } = smiles
   const warnings: string[] = []
-  const molecule = parse(source)
-  const bonds = checkAtoms(smiles, molecule)
-  const isWedged = (at: number) => Array.from({ length: molecule.getAllConnAtoms(at) }, (_, i) => molecule.getConnBond(at, i)).some((bond) => molecule.getBondAtom(0, bond) === at && placeOf(molecule, bond))
-  const centres = [...atoms.keys()].filter(isWedged)
-  if (withHydrogens.length === atoms.length) molecule.addImplicitHydrogens()
-  else for (const at of withHydrogens) molecule.addImplicitHydrogens(at)
-  if (withHydrogens.length && way === 'again') molecule.inventCoordinates({ keepHydrogens: true, seed })
+  const { molecule, bonds, centres } = find(withHydrogens, way)
   if (turned) {
     const [cos, sin] = [Math.cos((turned * Math.PI) / 180), Math.sin((turned * Math.PI) / 180)]
     for (let at = 0; at < molecule.getAllAtoms(); at++) {
@@ -150,9 +184,10 @@ function tryOut(source: string, smiles: Smiles, withHydrogens: number[], way: (t
   if (withHydrogens.length) for (const at of atoms.keys()) if (!atoms[at]!.turn) for (let bond = 0; bond < molecule.getAllBonds(); bond++) {
     if (molecule.getBondAtom(0, bond) === at && placeOf(molecule, bond)) molecule.setBondType(bond, Molecule.cBondTypeSingle)
   }
+  if (withHydrogens.length) crossUnknown(smiles, molecule, bonds)
   molecule.ensureHelperArrays(Molecule.cHelperCIP)
   // The library can forget a shape when it finds the places again.
-  if (!centres.every(isWedged)) different()
+  if (!centres.every((at) => isWedged(molecule, at))) different()
 
   const raw = readSvg(molecule.toSVG(room, room, 'x', depiction))
   if (raw.at.length !== molecule.getAllAtoms()) different()
@@ -172,8 +207,26 @@ function tryOut(source: string, smiles: Smiles, withHydrogens: number[], way: (t
   const inChain = new Set(chains.flatMap((chain) => chain.slice(1).map((at, i) => keyOf(at, chain[i]!))))
   for (const each of joined) if (!inChain.has(keyOf(each.from, each.to))) checkSides(smiles, molecule, each, raw.at, warnings)
   for (const chain of chains) checkChain(smiles, molecule, chain, joined, raw.at, warnings)
-  const crowded = [...new Set(crowdedIn(molecule, raw.at, new Set(labels.map(({ atom }) => atom))).map((at) => (at < atoms.length ? at : molecule.getConnAtom(at, 0))))].sort((a, b) => a - b)
-  return { molecule, raw, labels, dots, joined, warnings, hydrogenOf, crowded, crossings: crossingsOf(molecule, raw.at) }
+  const covered = coveredIn(raw, labels)
+  const crowded = [...new Set([...covered, ...crowdedIn(molecule, raw.at, new Set(labels.map(({ atom }) => atom)))].map((at) => (at < atoms.length ? at : molecule.getConnAtom(at, 0))))].sort((a, b) => a - b)
+  return { molecule, raw, labels, dots, joined, warnings, hydrogenOf, crowded, crossings: crossingsOf(molecule, raw.at), isCovered: covered.length > 0 }
+}
+
+/** This end of a double bond has one hydrogen and nothing else, and the hydrogen is drawn. */
+const isOnlyHydrogen = ({ atoms }: Smiles, molecule: Molecule, end: number) => atoms[end]!.joins.length === 1 && atoms[end]!.hydrogens === 1 && molecule.getAllConnAtoms(end) === 2
+
+/** In `CC=N`, nobody knows on which side the hydrogen of the nitrogen is, and the library draws it on one. So that bond gets crossed lines. */
+function crossUnknown(smiles: Smiles, molecule: Molecule, bonds: readonly number[]) {
+  const { atoms } = smiles
+  molecule.ensureHelperArrays(Molecule.cHelperRings)
+  const doubles = bonds.filter((bond) => molecule.getBondOrder(bond) === 2 && !molecule.isAromaticBond(bond))
+  const isFlat = (end: number) => /^[CNO]$/.test(atoms[end]!.symbol) && atoms[end]!.joins.length + atoms[end]!.hydrogens < 4
+  for (const bond of doubles) {
+    const [from, to] = [molecule.getBondAtom(0, bond), molecule.getBondAtom(1, bond)]
+    if (![from, to].some((end) => isOnlyHydrogen(smiles, molecule, end)) || ![from, to].every(isFlat)) continue
+    const ranks = ranksOf(molecule)
+    if ([[from, to], [to, from]].every(([end, next]) => isOnlyHydrogen(smiles, molecule, end!) || isShapedAt(smiles, ranks, end!, next!))) molecule.setBondType(bond, cross)
+  }
 }
 
 function parse(source: string): Molecule {
@@ -182,8 +235,13 @@ function parse(source: string): Molecule {
     // On its own, the library begins at another place each time, and one source in six gets another drawing.
     const parser = new SmilesParser()
     parser.setRandomSeed(seed)
+    // Without places it takes a few milliseconds, and then the library knows its rings.
+    const fast = parser.parseMolecule(source, { noCoordinates: true })
+    fast.ensureHelperArrays(Molecule.cHelperRings)
+    if (fast.getRingSet().getSize() > mostRings) different('it has too many rings that share their atoms')
+    parser.setRandomSeed(seed)
     return parser.parseMolecule(source)
-  } catch { return different('it has something that we cannot draw') }
+  } catch (error) { return error instanceof Different ? different(error.mistake) : different('it has something that we cannot draw') }
 }
 
 // ---- The numbers of `mark`
@@ -254,12 +312,25 @@ function checkAtoms(smiles: Smiles, molecule: Molecule): number[] {
     // A ring of small letters that is not aromatic gets a radical in silence.
     const isOdd = !!molecule.getAtomRadical(at) && (!atom.isBracket || (atom.isAromatic && sums[at] !== 2))
     if (atom.isAromatic && (isOdd || found !== atom.hydrogens)) {
+      if (canAlternate(atoms, bonds, at)) different('we cannot draw this ring with small letters. Write its double bonds, as in C1=CC=CC=C1')
       const isShort = atoms.some(({ symbol, isBracket, isAromatic, joins }) => symbol === 'N' && !isBracket && isAromatic && joins.length === 2)
       different(`the small letters do not make an aromatic ring${isShort ? '. A nitrogen with a hydrogen is [nH]' : ''}`)
     }
     if (isOdd || found !== atom.hydrogens) different(`the hydrogens of ${calledOf(atoms, at)} are not clear. Write it in square brackets with its hydrogens`)
   }
   return places
+}
+/** Whether the small letters around this one could have double bonds. Each such bond needs two atoms, so an odd number has none. The
+ * library knows fewer aromatic rings than chemists do: not porphine, for example. */
+function canAlternate(atoms: Smiles['atoms'], bonds: Smiles['bonds'], at: number): boolean {
+  const ring = new Set([at])
+  for (const each of ring) for (const { from, to, order } of bonds) if (!order && (from === each || to === each)) ring.add(from).add(to)
+  const needs = [...ring].filter((each) => {
+    const { symbol, charge, hydrogens, joins } = atoms[each]!
+    if (bonds.some(({ from, to, order }) => order === 2 && (from === each || to === each))) return false
+    return symbol === 'C' ? !charge : /^(?:N|P|As)$/.test(symbol) ? joins.length + hydrogens - charge === 2 : charge === 1
+  })
+  return needs.length > 0 && needs.length % 2 === 0
 }
 const keyOf = (a: number, b: number) => (a < b ? `${a} ${b}` : `${b} ${a}`)
 
@@ -375,7 +446,9 @@ function checkChain(smiles: Smiles, molecule: Molecule, chain: number[], joined:
   const isSigned = chain.slice(1).some((at, i) => signAt(smiles, at, chain[i]!) || signAt(smiles, chain[i]!, at))
   const called = `the double bonds from ${calledOf(smiles.atoms, from)} to ${calledOf(smiles.atoms, to)}`
   const ranks = ranksOf(molecule)
-  const isShaped = smiles.atoms[from]!.symbol === 'C' && smiles.atoms[to]!.symbol === 'C' && isShapedAt(smiles, ranks, from, next) && isShapedAt(smiles, ranks, to, before)
+  // In CC=C=C=N, only a hydrogen that is drawn shows a side.
+  const isShapedEnd = (end: number, next: number) => (smiles.atoms[end]!.symbol === 'C' && isShapedAt(smiles, ranks, end, next)) || (chain.length % 2 === 0 && isOnlyHydrogen(smiles, molecule, end))
+  const isShaped = isShapedEnd(from, next) && isShapedEnd(to, before)
   const first = joined.find((each) => keyOf(each.from, each.to) === keyOf(from, next))!
   if (!isShaped || chain.length % 2) {
     if (isSigned) warnings.push(`has / or \\ at ${called}, where they change nothing.`)
@@ -482,6 +555,12 @@ function crowdedIn(molecule: Molecule, places: readonly Point[], lettered: Reado
       return farFrom([x, y], [places[a]!, places[b]!]) < (lettered.has(at) ? 6 : 3)
     }) ? [at] : []
   })
+}
+
+/** Atoms with letters that stand on the letters of another atom. The sign of a charge is not here, because it goes to a free place later. */
+function coveredIn({ texts }: Raw, labels: readonly Label[]): number[] {
+  const all = texts.flatMap((each, i) => (labels[i]!.what === 'charge' ? [] : [{ atom: labels[i]!.atom, box: boxOf(each) }]))
+  return all.flatMap(({ atom, box }) => (all.some((other) => other.atom !== atom && touches(box, other.box, -1)) ? [atom] : []))
 }
 
 /** The small rings, each as its atoms. */
@@ -713,7 +792,7 @@ function svgOf(raw: Raw, labels: Label[], molecule: Molecule, shown: Shown[], jo
       go([[x, y], [x + 0.01, y]])
       for (const other of around[each]!) if (other >= count) go([[x, y], at[other]!])
     }
-    for (const [i, { atom, what }] of labels.entries()) if (what === 'hydrogen' && marked.has(atom)) {
+    for (const [i, { atom, what }] of labels.entries()) if ((what === 'hydrogen' || what === 'count') && marked.has(atom)) {
       const { left, right, top, bottom } = boxes[i]!
       go([at[atom]!, [(left + right) / 2, (top + bottom) / 2]])
     }

@@ -111,6 +111,7 @@ const turn = () => (queue = queue.then(async () => {
   lastPause = performance.now()
 }))
 
+const unchecked = `<p class="ubc-made" lang="en">${escape("This text was made from the drawing's source. No person has checked it.")}</p>`
 const span = (name: string, html: string) => `<span class="${name}">${html}</span>`
 /** Maths on a line of its own, right or wrong. The styles of each look need exactly this. */
 const equation = (number: string, html: string) =>
@@ -140,7 +141,7 @@ function assemble(kind: Kind, drawing: Drawing, options: Options, number: string
     return { html: `${picture}<div class="ubc-voice">${describe ? escape(describe) : words}</div>`, warnings }
   }
   const list = words && `<details ${kind === 'molecule' ? listOfMolecule(drawing, options) : 'class="ubc-words"'}><summary><span lang="en">Read as text:</span> ${name}</summary>`
-    + `<p class="ubc-made" lang="en">${escape("This text was made from the drawing's source. No person has checked it.")}</p>${words}</details>`
+    + `${unchecked}${words}</details>`
   if (kind === 'molecule') return { html: aroundMolecule(picture, drawing, options, given, escape(describe), list), warnings }
   return { html: `<div class="ubc-scroll">${picture}</div>${describe && `<p class="ubc-describe">${escape(describe)}</p>`}${list}`, warnings }
 }
@@ -157,7 +158,7 @@ function aroundMolecule(picture: string, drawing: Drawing, options: Options, giv
   const side = (caption && `<p class="ubc-caption">${caption}</p>`) + (shows.describe && describe ? `<p class="ubc-describe">${describe}</p>` : '')
     + (brief ? '' : (note && `<p class="ubc-note" lang="en">${note}</p>`) + list)
   // What people do not see here, a screen reader still says. What they see, it says once.
-  const voice = [!shows.describe && describe, brief && !describe && drawing.words].filter(Boolean).join(' ')
+  const voice = [!shows.describe && describe, brief && !describe && drawing.words && unchecked + drawing.words].filter(Boolean).join(' ')
   return `<div class="ubc-molecule-all"><div class="ubc-scroll">${picture}</div>${side && `<div class="ubc-side">${side}</div>`}${voice && `<div class="ubc-voice">${voice}</div>`}</div>`
 }
 /** The attributes of its list. A page can have its look from an element around it, which nobody knows here. So a short list has a class, and the element opens it. */

@@ -16,7 +16,8 @@ const facts = (more: object) => `!facts ${JSON.stringify(more)}`
 const all = { atoms: 3, formula: 'C<sub>2</sub>H<sub>6</sub>O', note: 'Carbon 2 has 5 bonds. That is not usual.' }
 const picture = '<div class="ubc-scroll"><div class="ubc-drawing" role="img" aria-label="Ethanol"><svg viewBox="0 0 200 40" width="200" height="40"><text x="4" y="24">C</text></svg></div></div>'
 const list = '<ol><li>C</li></ol>'
-const details = (more = '') => `<details class="ubc-words${more}><summary><span lang="en">Read as text:</span> Ethanol</summary><p class="ubc-made" lang="en">This text was made from the drawing&#39;s source. No person has checked it.</p>${list}</details>`
+const made = '<p class="ubc-made" lang="en">This text was made from the drawing&#39;s source. No person has checked it.</p>'
+const details = (more = '') => `<details class="ubc-words${more}><summary><span lang="en">Read as text:</span> Ethanol</summary>${made}${list}</details>`
 const name = '<b class="ubc-name">Ethanol</b>'
 const sum = '<span class="ubc-sum">C<sub>2</sub>H<sub>6</sub>O</span>'
 const note = '<p class="ubc-note" lang="en">Carbon 2 has 5 bonds. That is not usual.</p>'
@@ -62,7 +63,7 @@ test.describe('on a server', () => {
     ['caption="none"', { name: 'Ethanol', caption: 'none' }, { ...all, note: '' }, whole(details(' ubc-short"'))],
     ['brief', { ...given, brief: true }, all, whole('', 'In wine.')],
     ['brief, no note', { ...given, brief: true }, { ...all, note: undefined }, whole('', 'In wine.')],
-    ['brief, no describe', { name: 'Ethanol', brief: true }, all, whole('', `${list}`)],
+    ['brief, no describe', { name: 'Ethanol', brief: true }, all, whole('', `${made}${list}`)],
     ['brief with a caption', { ...given, brief: true, caption: 'name formula' }, all, whole(`<p class="ubc-caption">${name} ${sum}</p>`, 'In wine.')],
     ['brief, and people see describe: nobody hears it twice', { ...given, brief: true, caption: 'describe' }, { ...all, note: '' }, whole(words)],
   ] as const) test(`the HTML is the one of the contract: ${title}`, async () => {
