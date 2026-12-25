@@ -1,6 +1,9 @@
 # Extras
 
-An extra is an element that few pages need. It has a script of its own, so other pages do not load it. Read this after `SKILL.md`.
+What not each page needs. Read this after `SKILL.md`. There are two kinds:
+
+- **Extras:** elements with a script of their own, so other pages do not load it.
+- **Patterns**, at the end: only HTML, and `theme.css` gives it the look.
 
 <!-- extras -->
 
@@ -35,3 +38,12 @@ Shows what your app says about a text: its sources with what you checked, and th
 
 - It fills itself from the `ubc-prose` before it. When it stands elsewhere, `for` is the `id` of that `ubc-prose`.
 - On a server, `notesToHtml` gives what is inside. Give it the same text and options as `markdownToHtml`.
+
+## Join code
+A room joins from phones. Your server draws `joinCode(address, label)`, from `ubc-web-components`. In `<div class="join">`, put that `<svg>`, then `<div class="join-words">` with the address in `.join-address` and the code in `.join-code`.
+- Add `join-letters` when people type, or `join-both` in a small room.
+- During a question: `<div slot="aside" class="join">`, with the picture and two paragraphs. For a column at the side: `slot="side" class="join join-side"`.
+- Phone: `<main class="join-large">`, with a form that posts `code`.
+- A code is not a secret: give nothing private for a code alone. The server checks that it is open, and limits wrong codes for each browser.
+
+<!-- part join/side.html | <div slot="side" | <div slot="side" | <p>Join at | </div> -->

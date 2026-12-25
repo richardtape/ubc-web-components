@@ -51,6 +51,9 @@ export function notThere(section: string, element: ElementDoc, others: readonly 
 const most = 1000
 const write = 'Write it in pages/EXTRAS.md, then run `npm run docs`.'
 
+/** The sections at the end of EXTRAS.md that are no element: HTML that theme.css gives a look. Add the heading of a new one here. */
+export const patterns = ['Join code']
+
 /** The most characters of EXTRAS.md. */
 const mostInAll = 10_000
 
@@ -64,8 +67,9 @@ export function faultsOfSkill(text: string, extras: Record<string, string>): str
   ]
 }
 
-/** What is wrong with EXTRAS.md. `elements` is the whole reference, and `extras` is the list of src/extras.ts. `others` are more names that exist. */
-export function faultsOfExtras(text: string, elements: readonly ElementDoc[], extras: Record<string, string>, others: readonly string[] = []): string[] {
+/** What is wrong with EXTRAS.md. `elements` is the whole reference, and `extras` is the list of src/extras.ts. `others` are more names that exist, and
+ * `ofHtmlOnly` are the headings of the patterns. */
+export function faultsOfExtras(text: string, elements: readonly ElementDoc[], extras: Record<string, string>, others: readonly string[] = [], ofHtmlOnly: readonly string[] = []): string[] {
   const faults: string[] = []
   if (text.length > mostInAll) faults.push(`EXTRAS.md has ${text.length} characters, and ${mostInAll} is the most. Make the longest sections of pages/EXTRAS.md shorter.`)
   const sections = sectionsOf(text)
@@ -90,7 +94,13 @@ export function faultsOfExtras(text: string, elements: readonly ElementDoc[], ex
     const wrong = notThere(section, element, [...tags, ...ofHtml])
     if (wrong.length) faults.push(`EXTRAS.md, ${tag}: the element does not have ${wrong.join(', ')}. Correct the name in pages/EXTRAS.md. If it is an attribute of HTML or a name of JavaScript, add it to ofHtml in tests/guides.ts.`)
   }
-  for (const name of sections.keys()) if (!(name in extras)) faults.push(`EXTRAS.md has a section "## ${name}", and src/extras.ts has no such extra. Add the line there, or remove the section from pages/EXTRAS.md.`)
+  for (const name of ofHtmlOnly) {
+    const section = sections.get(name)
+    if (!section) faults.push(`EXTRAS.md has no section "## ${name}", and \`patterns\` in tests/guides.ts has it. ${write}`)
+    else if (section.length > most) faults.push(`EXTRAS.md, ${name}: the section has ${section.length} characters, and ${most} is the most. Move words to its page in pages/.`)
+    else if (!section.includes('```')) faults.push(`EXTRAS.md, ${name}: there is no example. ${write}`)
+  }
+  for (const name of sections.keys()) if (!(name in extras) && !ofHtmlOnly.includes(name)) faults.push(`EXTRAS.md has a section "## ${name}", and src/extras.ts has no such extra. Add the line there, or remove the section from pages/EXTRAS.md. A pattern that is only HTML goes into \`patterns\` in tests/guides.ts.`)
 
   // A name with one of our prefixes, or with the prefix of an extra, is a tag, an event or a named value.
   const prefixes = new Set(['ubc', ...Object.keys(extras).map((tag) => tag.split('-')[0]!)])
