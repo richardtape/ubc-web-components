@@ -388,6 +388,7 @@ const changes: Record<string, (line: HTMLButtonElement, form: HTMLFormElement, m
   method: (_line, form) => form.setAttribute('method', 'get'),
   'a hidden field': (_line, form) => { form.querySelector<HTMLInputElement>('[name="id"]')!.value = 'f9' },
   'the name of a hidden field': (_line, form) => { form.querySelector<HTMLInputElement>('[name="id"]')!.name = 'all' },
+  'a hidden field that is off': (_line, form) => { form.querySelector<HTMLInputElement>('[name="id"]')!.disabled = true },
   'a new hidden field': (_line, form) => form.append(Object.assign(document.createElement('input'), { type: 'hidden', name: 'id', value: 'f9' })),
   'the form': (line, form) => { const other = form.cloneNode(true) as HTMLFormElement; other.id = 'other-form'; form.after(other); line.setAttribute('form', 'other-form') },
   disabled: (line) => { line.disabled = true },
@@ -610,7 +611,7 @@ for (const [name, act] of Object.entries({
   'the list': `menu.querySelector('ul').outerHTML = html`,
   'all in the panel': `menu.querySelector('.ubc-menu-panel').innerHTML = html`,
   'all in the menu': `menu.innerHTML = '<details><summary>Manage</summary>' + html + '</details>'`,
-  'the button too': `menu.querySelector('ul').outerHTML = html; menu.querySelector('.ubc-menu-button').textContent = 'Manage'`,
+  'the button too': `menu.querySelector('ul').outerHTML = html; menu.querySelector('.ubc-menu-button').innerHTML = '<b>Man</b><i>age</i>'`,
 }))
   for (const isOpened of [false, true])
     test(`new HTML in ${name}, ${isOpened ? 'open' : 'closed'}: Delete asks, also at once`, async ({ page }) => {

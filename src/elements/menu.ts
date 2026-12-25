@@ -346,7 +346,7 @@ export class UbcMenu extends UbcElement {
     // The button can be out of the page now, or hidden. The app may be about to put it back, or to move the focus itself.
     queueMicrotask(() => {
       for (const part of [this.#button!, ...this.#around]) {
-        if (this.#open || !isLost()) return // it can be open again, with the question
+        if (!isLost()) return
         if (!part.isConnected || !part.checkVisibility()) continue
         if (part !== this.#button && !part.hasAttribute('tabindex')) {
           part.tabIndex = -1
