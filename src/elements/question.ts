@@ -118,8 +118,8 @@ export class UbcQuestion extends UbcAnswer {
   /** The page is open, so a new result is news. */
   #isOpen = false
   #hasFocus = false
-  /** The name of the field that had the focus last. */
-  #at = ''
+  /** What had the focus last in this question. It knows its field and the place of its cursor, also when it is not in the page any more. */
+  #control: Element | null = null
   /** The styles of the look. */
   #styles = ''
   /** Hears what UbcAnswer does not: words that a script changes in place, these attributes, and a fieldset around the question that closes. */
@@ -130,7 +130,7 @@ export class UbcQuestion extends UbcAnswer {
     this.shadowRoot.append(document.createElement('slot'), this.#voice.region)
     this.addEventListener('focusin', ({ target }) => {
       this.#hasFocus = true
-      this.#at = (target as Field).name
+      this.#control = target as Element
     })
     // A field that is disabled or removed loses the focus too, but the person did not leave. A look can move the focus to another control. Look when that is done.
     this.addEventListener('focusout', ({ target }) => queueMicrotask(() => {
@@ -228,7 +228,7 @@ export class UbcQuestion extends UbcAnswer {
     const { focused } = this
     if (this.contains(focused)) {
       this.#hasFocus = true
-      this.#at = (focused as Field).name
+      this.#control = focused
     }
     for (const field of this.controls()) setProblem(field, '')
     restore(this)
@@ -284,8 +284,20 @@ export class UbcQuestion extends UbcAnswer {
     this.#look!.draw()
     this.#seen = this.#signature()
     question.refit()
-    if (isNew && !question.isClosed && this.#lostFocus())
-      this.#look!.focus(question.parts.find(({ field }) => field.name === this.#at) ?? question.left()[0] ?? question.parts[0]!)
+    if (isNew && !question.isClosed && this.#lostFocus()) this.#focusAgain(question)
+  }
+
+  /** The focus goes to the same field as before, also when it has an answer, and the cursor to its place. Without that field, to the first that needs an answer. */
+  #focusAgain({ parts, left }: Question): void {
+    const before = this.#control as HTMLInputElement
+    // A field of the page has its own name first, because the `data-name` of its line is words, such as "Graph A".
+    const name = before.matches(':is(input, select):not([form=""])') ? before.name : before.closest<HTMLElement>('[data-name]')?.dataset.name
+    const { selectionStart, selectionEnd } = before
+    const same = parts.find(({ field }) => field.name === name)
+    this.#look!.focus(same ?? left()[0] ?? parts[0]!)
+    const now = this.focused as HTMLInputElement | null
+    // Only a field with words has a place in them. For others it is null, or not there.
+    if (same && selectionStart != null && now?.selectionStart != null) now.setSelectionRange(selectionStart, selectionEnd)
   }
 
   /** The person was in this question, and what had the focus is gone. */

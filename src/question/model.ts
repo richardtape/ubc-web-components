@@ -48,7 +48,10 @@ export type Question = {
    * When it holds a field of the page, that field and what is around it stay. */
   own<T extends HTMLElement>(part: T): T
 }
-/** Makes the look once. `draw` brings it up to date and keeps the focus. `focus` goes to the control of a part that needs an answer. */
+/** Makes the look once. `draw` brings it up to date and keeps the focus. `focus` goes to the control of a part that needs an answer.
+ *
+ * After new HTML, `focus` also gets the part that had the focus, and that can have an answer. So a control in a face, or a part around it,
+ * has `data-name` with the name of the field for which it stands: a field to type in, a choice, and a button such as *Change*. */
 export type Look = (question: Question, face: HTMLElement) => { draw(): void; focus(part: Part): void }
 
 /** The fields of the page. A field that a look makes must have `form=""`: then no form posts it, and it is not one of these. */

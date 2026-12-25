@@ -865,3 +865,45 @@ test('a marked blank has the shape of its mark, its colour and a line in the sen
   await expect(face(page).locator('[data-mark]')).toHaveCount(0)
   expect(await face(page).locator('p > *').evaluateAll((all) => all.map((each) => getComputedStyle(each).borderBlockEndWidth))).toEqual(Array(4).fill('0px'))
 })
+
+test('new HTML brings the focus back to the same field, with the cursor at its place in the words', async ({ page }) => {
+  const body = `<p>We buy <input name="b1" aria-label="Blank 1 of 2" value="VALUE"> and <input name="b2" aria-label="Blank 2 of 2">.</p>`
+  await put(page, question('blank', body.replace('VALUE', ''), 'required layout="lines"'))
+  await page.locator('ubc-question input:visible').first().click()
+  await page.keyboard.type('some')
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('Shift+ArrowLeft')
+  await page.evaluate((html) => { document.querySelector('fieldset')!.innerHTML = html }, legend + body.replace('VALUE', 'some'))
+  await settle(page)
+  await page.keyboard.type('X') // over the letter that the person chose
+  await settle(page)
+  expect(await posts(page)).toEqual(['b1=soXe', 'b2='])
+})
+
+/** The field that has the focus, or for which a control in a face stands. */
+const nowAt = (page: Page) => page.evaluate(() => { const now = document.activeElement as HTMLInputElement; return now.closest<HTMLElement>('.ubc-face [data-name]')?.dataset.name ?? now.name })
+
+test('a control in a face says with data-name for which field it stands, and new HTML brings the focus back there', async ({ page }) => {
+  await put(page, question('match', match(), 'required layout="lines"'))
+  await answer(page, { c3: '5' })
+  await page.evaluate(() => {
+    const part = document.createElement('div')
+    part.dataset.name = 'c3'
+    part.append(Object.assign(document.createElement('button'), { type: 'button', textContent: 'Change this' }))
+    document.querySelector('.ubc-face')!.append(part)
+  })
+  await page.getByRole('button', { name: 'Change this' }).focus()
+  await page.evaluate((html) => { document.querySelector('fieldset')!.innerHTML = html }, `${legend}${match()}`.replace(/(id="c3".*?value="5")/, '$1 selected'))
+  await settle(page)
+  expect(await nowAt(page)).toBe('c3')
+  expect(await posts(page)).toContain('c3=5')
+})
+
+test('the data-name of a line is not taken for the name of its field', async ({ page }) => {
+  const html = match().replaceAll('<li>', '<li data-name="Graph A">')
+  await put(page, question('match', html, 'required layout="lines"'))
+  await page.locator('[name="c3"]').focus()
+  await page.evaluate((html) => { document.querySelector('fieldset')!.innerHTML = html }, `${legend}${html}`)
+  await settle(page)
+  expect(await nowAt(page)).toBe('c3')
+})
