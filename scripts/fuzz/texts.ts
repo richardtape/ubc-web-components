@@ -216,6 +216,25 @@ export function makeCase(seed: number, index: number): Case {
     const places = Array.from({ length: 200 }, () => ({ quote, checked: true }))
     return { text: places.map((_, at) => `[^a:${at + 1}]`).join(' '), options: { key: 'm1', sources: [{ id: 'a', title: quote, by: quote, known: true, places }] }, cuts: [random.below(1000)], by: 'text' }
   }
+  if (index % 50 === 33) {
+    // Addresses just under, at and far over the most letters, with codes that the reader takes away or changes.
+    const long = () => {
+      const code = random.one(['', '', '\0', '\ufeff', '\u{12af4}', '\ud80a', '\udef9', '\u2028', '\u200b', '\u202e', '%00', 'é'])
+      const size = random.one([1998, 1999, 2000, 2001, 2002, 2099, 2100, 2101, 2102, 2200, 4200, 6300, 20_000]) + random.one([0, 0, 0, -20, 20])
+      const codes = code.repeat(random.one([0, 1, 2, 100, 1000, 2100, 5000]))
+      const start = random.one(['https://ubc.test/', 'https://ubc.test/a/', '/notes/', 'https://evil.test/'])
+      const rest = random.one(['a', 'a/', '1']).repeat(20_000)
+      const own = rest.slice(0, Math.max(3, size - start.length - (random.is(0.5) ? codes.length : 0)))
+      const at = random.one([0, 1, own.length >> 1, own.length - 1, own.length])
+      return start + own.slice(0, at) + codes + own.slice(at) + random.one(['', 'zq'])
+    }
+    const href = long()
+    return {
+      text: random.one(['[^b]', `[^b] ${href}`, `[^b] [a](${href}) b`, `[^b] [a](${long()} "x")`, `[^b] ${href} ${long()}`, `[^b] [${href}](${href})`]),
+      options: { links: random.one([['https://ubc.test', '/notes'], ['https://ubc.test/', '/notes/'], [href, '/notes'], ['https://ubc.test/a']]), ...(random.is(0.5) && { key: 'm1' }), sources: [{ id: 'b', title: 'T', href, known: random.is(0.5) }] },
+      cuts: [random.below(1000), 1900 + random.below(400)], by: 'add',
+    }
+  }
   if (index % 50 === 23) {
     // Rows of signs with elements between them, which could each start the count of a row again.
     const between = ['$x$', '$x^2$', '[^1]', '[^b]', '*a*', '**"**', '~~"~~', '`a`', '`"`', '[y](/notes)', '[y](https://ubc.test)', '\\(x\\)', '\u00a0', '\u2060', '\u200d', '👍🏽', '🏽', '🇨', '\u0301', 'https://ubc.test/a', '</b>', `$${'x'.repeat(random.one([17, 18, 19, 45, 46, 47, 63, 64, 65, 999, 1000, 1001]))}$`]

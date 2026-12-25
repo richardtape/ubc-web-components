@@ -88,7 +88,8 @@ function isWritten(href: string, text: string) {
     const fits = (length: number) => {
       const written = run.slice(0, length)
       const url = readAddress(written)
-      return url != null && hrefOf(written, url) === href
+      // It is whole: a link to the start of an address leads to another page than the text says.
+      return url != null && hrefOf(written, url) === href && !/^[=&?#]*[a-z\d/%]/i.test(text.slice(index + written.length, index + written.length + 9))
     }
     // 2130706433 is 127.0.0.1, `:443` goes, and a `/` can come. So a long address can be a little longer or shorter than it was written.
     for (let more = 0; more <= 12; more++) if (fits(href.length + more) || fits(href.length - more)) return true
@@ -136,7 +137,8 @@ function checkWords(link: Tree, href: string) {
   }
   const clean = asSeen(words).trim()
   // A sign that takes a place of its own has ink, also when Unicode calls it a mark.
-  if (!clean && !/\p{Mc}/u.test(words)) stop('words', `nobody can see the words ${show(words)} of the link to ${show(href)}`)
+  // And ´ alone is seen, but NFKD makes it a space and an accent.
+  if (!clean && !words.replace(everyHidden, '').replace(everyAccent, '').trim() && !/\p{Mc}/u.test(words)) stop('words', `nobody can see the words ${show(words)} of the link to ${show(href)}`)
   if (has(link, 'ubc-formula')) stop('words', `there is maths in the words of the link to ${show(href)}`)
   if (showsAddress(clean))
     stop('words', `the words ${show(words)} show another address than ${show(href)}`)
@@ -277,15 +279,19 @@ const onlyPhrases = /^[\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=My
 const onlyNoSpaces = /^[\p{Script_Extensions=Han}\p{Script_Extensions=Hiragana}\p{Script_Extensions=Katakana}\uff01-\uff60]+$/u
 /** How long a row of these characters can be. */
 const mostOf = (row: string) => (onlyPhrases.test(row) ? limits.phrases : onlyNoSpaces.test(row) ? limits.noSpaces : limits.row)
+const lastAccents = new RegExp(`[${accent}]{1,8}$`, 'u')
 const rowEnd = /[^\S\u00a0\u2007\u202f]|[\u200b\ue000\ue001]/
 /** No row of characters is longer than this with no place to break, whatever they are: a browser tries again from its start for each line. */
 function checkRows(text: string, inSources = false, isBlock = false) {
-  for (const row of text.replace(/[\ue003-\ue005\ue007]/g, '').split(rowEnd)) {
+  // A space inside of a formula is no place to break for the reader, which counts it whole.
+  const whole = text.replace(/[\ue003-\ue005\ue007]/g, '').replace(/\ue006[^\ue006]*\ue006/g, (maths) => maths.replace(/\s|\u200b/g, 'x'))
+  for (const row of whole.split(rowEnd)) {
     const length = row.replaceAll(aMaths, '').length
     // Known, Low (d724d32): in a fence, a row of hidden signs is cut after 64 signs and not after 64 units. Take this out when it is mended.
     if (length <= limits.row || (isBlock && [...row].length <= limits.row && new RegExp(`${blank}{33}`, 'u').test(row))) continue
     // The quotation marks and the brackets around the words of a source are ours. They count too, but they are not the writing of the row.
-    const theirs = inSources ? row.replace(/^[“(]|[”)]$/g, '') : row
+    // The last letter has room for its accents.
+    const theirs = (inSources ? row.replace(/^[“(]/, '').replace(/…?[”)]?$/, '') : row).replace(lastAccents, '')
     if (mostOf(theirs) > limits.row && theirs.length <= mostOf(theirs)) continue
     // A formula is one thing with its own limit, and 18 characters have room after it.
     const longest = Math.max(0, ...row.split(aMaths).filter((_, at) => at % 2).map((one) => one.length))
@@ -455,7 +461,7 @@ export function check(parts: (Tree | string)[], { text, options, key: ours, arri
       const from = sources.filter((source) => {
         if (source?.id !== place.id) return false
         // A code that is no letter becomes U+FFFD before the address is read, as in the text.
-        const own = String(source.href ?? '').replace(/[\p{Cn}\p{Cs}]/gu, '\ufffd')
+        const own = String(source.href ?? '').replace(/[\0\ufeff]/g, '').replace(/[\p{Cn}\p{Cs}]/gu, '\ufffd')
         const read = readAddress(own)
         return read && hrefOf(own, read) === href
       })
