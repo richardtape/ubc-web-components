@@ -16,7 +16,10 @@
 <ul>
 <li><a href="index.html">Start</a></li>
 <li><a href="app.html">A whole app</a></li>
+<li><a href="chat.html">Conversations</a></li>
+<li><a href="safe-text.html">Safe text</a></li>
 <li><a href="join.html">Join code</a></li>
+<li><a href="steps.html">Steps</a></li>
 <li><a href="look.html">The look</a></li>
 <li><a href="times.html">Times to book</a></li>
 <li><a href="themes.html">Your own colours</a></li>
@@ -36,8 +39,12 @@
 <li><a href="ubc-message.html">ubc-message</a></li>
 <li><a href="ubc-choice.html">ubc-choice</a></li>
 <li><a href="ubc-writing.html">ubc-writing</a></li>
+<li><a href="ubc-chat.html">ubc-chat</a></li>
+<li><a href="ubc-cite.html">ubc-cite</a></li>
 <li><a href="ubc-prose.html">ubc-prose</a></li>
 <li><a href="ubc-sources.html">ubc-sources</a></li>
+<li><a href="ubc-turn.html">ubc-turn</a></li>
+<li><a href="ubc-upload.html">ubc-upload</a></li>
 </ul>
 </div>
 <article>
@@ -503,6 +510,9 @@ answer.append(molecule)</code></pre>
 <p>Write <code>/</code> and <code>\</code> to give the sides. <code>C/C=C/C</code> has its ends on opposite sides, and <code>C/C=C\C</code> has them on the same side.</p>
 <h3 id="colors">Colours</h3>
 <p>With <code>colors</code>, oxygen, nitrogen and other elements have a colour. The letters stay, so nobody needs the colour.</p>
+<h3 id="hydrogens">Every hydrogen</h3>
+<p>With <code>hydrogens</code>, the drawing has a letter and a line for each hydrogen, when there is room. In a crowded molecule there is none: tert-butanol, <code>CC(C)(C)O</code>, keeps its short form. So do neopentane and adamantane. The console then says that <code>hydrogens</code> does nothing.</p>
+<p>A SMILES such as <code>CC=N</code> does not say on which side the hydrogen of the nitrogen is. With <code>hydrogens</code>, that double bond has two crossed lines.</p>
 <h3 id="caption">What people see beside it</h3>
 <p>Write any of <code>name</code>, <code>formula</code> and <code>describe</code> in <code>caption</code>, with a space between them, or <code>none</code>. Without it, all three show. With <code>brief</code>, none of them shows.</p>
 <pre><code>&lt;ubc-molecule name=&quot;Acetaminophen&quot; look=&quot;board&quot; brief caption=&quot;name&quot; mark=&quot;2-4&quot; describe=&quot;A benzene ring has an OH. On the opposite side, an NH joins the ring to a carbon. That carbon has a double bond to an oxygen, and joins a CH3. The NH, that carbon and its oxygen are marked.&quot;&gt;CC(=O)Nc1ccc(O)cc1&lt;/ubc-molecule&gt;</code></pre>
@@ -607,7 +617,9 @@ answer.append(molecule)</code></pre>
 <li>A SMILES has at most 300 characters, and a molecule at most 150 atoms.</li>
 <li>In a cell of a table, a wide molecule needs a box that scrolls around the table. <a href="ubc-table.html">ubc-table</a> has one. A long molecule in a CSS grid needs columns of <code>minmax(0, 1fr)</code>, because <code>1fr</code> alone grows with it.</li>
 <li>It does not draw reactions, a circle in benzene, or groups written as CH<sub>3</sub>.</li>
-<li>It refuses what it cannot draw right, and says why. One example is a net of very many small rings. Another is a trans double bond in a ring of fewer than 8 atoms.</li>
+<li>It refuses what it cannot draw right, and says why. One example is a net of very many small rings, or an atom that joins more than 8 others. Another is a trans double bond in a ring of fewer than 8 atoms.</li>
+<li>It refuses a sulfur or a phosphorus that has <code>@</code> and no atom before it, as in <code>[S@](C)(=O)CC</code>. Programs do not agree on what that means. Write another atom first.</li>
+<li>In a molecule with bridges, such as camphor, bonds can cross. The console says so. Look at the drawing before you use it.</li>
 <li>It cannot show the turn of an allene, such as <code>CC=C=CC</code>. The list says that the turn is not known.</li>
 <li>When <code>hydrogens</code> would cover a part of the drawing or hide a wedge, it draws the molecule without them, and the console says so.</li>
 <li>It does not know a name. <code>aspirin</code> in place of SMILES is a mistake.</li>
