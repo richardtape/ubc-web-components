@@ -816,10 +816,10 @@ print(round(temperature(0.30), 1), &quot;kelvin now, and&quot;, round(temperatur
 <tr><th scope="row"><code>--ubc-cards-padding</code></th><td>The space between the words of a card and its two sides. Write the unit.</td><td><code>0px</code></td></tr>
 <tr><th scope="row"><code>--ubc-cards-radius</code></th><td>The corners of a card.</td><td><code>0px</code></td></tr>
 <tr><th scope="row"><code>--ubc-cards-gap</code></th><td>The space between two cards: first above, then beside.</td><td><code>0px 2em</code></td></tr>
-<tr><th scope="row"><code>--ubc-chat-width</code></th><td>The widest that ubc-chat becomes. The fallback is 46rem in layout=&quot;round&quot;, and 64rem in layout=&quot;facing&quot;.</td><td><code>60rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-chat-width</code></th><td>The widest that ubc-chat becomes. Without it, that is 60rem, 46rem for &quot;round&quot; and 64rem for &quot;facing&quot;.</td><td><code>var(--_chat-width, 60rem)</code></td></tr>
 <tr><th scope="row"><code>--ubc-chat-height</code></th><td>The least height of ubc-chat with a box, so that the box is at the bottom of the window. Use 0px when it is one part of a page. Write the unit.</td><td><code>calc(100dvh - 6.5rem)</code></td></tr>
 <tr><th scope="row"><code>--ubc-chat-bar-background</code></th><td>The background of the bar with the box. Words of the page are on it.</td><td><code>var(--ubc-color-page)</code></td></tr>
-<tr><th scope="row"><code>--ubc-turn-me-background</code></th><td>The background of the messages of the person who looks at the page. In layout=&quot;round&quot; the fallback is a light shade of --ubc-color-action.</td><td><code>var(--ubc-color-surface)</code></td></tr>
+<tr><th scope="row"><code>--ubc-turn-me-background</code></th><td>The background of the messages of the person who looks at the page. Without it, that is a shade of --ubc-color-action for &quot;round&quot;.</td><td><code>var(--_turn-me, var(--ubc-color-surface))</code></td></tr>
 <tr><th scope="row"><code>--ubc-cite-text</code></th><td>The number in a source mark.</td><td><code>var(--ubc-color-action)</code></td></tr>
 <tr><th scope="row"><code>--ubc-cite-edge</code></th><td>The edge of a source mark. Keep it 3 to 1 on the page.</td><td><code>var(--ubc-color-control)</code></td></tr>
 <tr><th scope="row"><code>--ubc-message-background</code></th><td>The background of ubc-message. The kind &quot;failed&quot; has the page colour and an edge. The kind &quot;empty&quot; has no box.</td><td><code>var(--ubc-color-surface)</code></td></tr>

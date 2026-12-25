@@ -136,10 +136,10 @@ Layer 3: one element
   --ubc-cards-padding | 0px | The space between the words of a card and its two sides. Write the unit.
   --ubc-cards-radius | 0px | The corners of a card.
   --ubc-cards-gap | 0px 2em | The space between two cards: first above, then beside.
-  --ubc-chat-width | 60rem | The widest that ubc-chat becomes. The fallback is 46rem in layout="round", and 64rem in layout="facing".
+  --ubc-chat-width | var(--_chat-width, 60rem) | The widest that ubc-chat becomes. Without it, that is 60rem, 46rem for "round" and 64rem for "facing".
   --ubc-chat-height | calc(100dvh - 6.5rem) | The least height of ubc-chat with a box, so that the box is at the bottom of the window. Use 0px when it is one part of a page. Write the unit.
   --ubc-chat-bar-background | var(--ubc-color-page) | The background of the bar with the box. Words of the page are on it.
-  --ubc-turn-me-background | var(--ubc-color-surface) | The background of the messages of the person who looks at the page. In layout="round" the fallback is a light shade of --ubc-color-action.
+  --ubc-turn-me-background | var(--_turn-me, var(--ubc-color-surface)) | The background of the messages of the person who looks at the page. Without it, that is a shade of --ubc-color-action for "round".
   --ubc-cite-text | var(--ubc-color-action) | The number in a source mark.
   --ubc-cite-edge | var(--ubc-color-control) | The edge of a source mark. Keep it 3 to 1 on the page.
   --ubc-message-background | var(--ubc-color-surface) | The background of ubc-message. The kind "failed" has the page colour and an edge. The kind "empty" has no box.
@@ -1772,10 +1772,10 @@ An element sets these values for the elements inside it. Read them, and do not s
   }
 
   /* A conversation. The messages, the heading and the forms belong to the page, so their look is here. */
-  ubc-chat { --chat-bleed: 0px }
-  :where(ubc-app, ubc-app > main, body, body > main) > ubc-chat { --chat-bleed: 100vmax }
+  ubc-chat { --_chat-bleed: 0px }
+  :where(ubc-app, ubc-app > main, body, body > main) > ubc-chat { --_chat-bleed: 100vmax }
   /* Beside a column or an aside there is no room for a line to the edge of the window. */
-  :where(ubc-app:state(column), ubc-app:state(column) > main, ubc-app:has(> [slot="aside"]), ubc-app:has(> [slot="aside"]) > main) > ubc-chat { --chat-bleed: 0px }
+  :where(ubc-app:state(column), ubc-app:state(column) > main, ubc-app:has(> [slot="aside"]), ubc-app:has(> [slot="aside"]) > main) > ubc-chat { --_chat-bleed: 0px }
   /* The bar is at the bottom of the window, so the space at the end of the page goes. */
   :where(ubc-app, ubc-app > main, body, body > main) > ubc-chat:last-child:has(> [slot="box"]) { margin-block-end: calc(-1 * var(--ubc-space-6)) }
   :where(ubc-chat) > :where([slot="top"]) { max-inline-size: none; margin: 0 0 var(--ubc-space-4) }
@@ -1792,12 +1792,12 @@ An element sets these values for the elements inside it. Read them, and do not s
   ubc-chat > form[slot="box"] > ubc-writing { flex: 1 1 auto; min-inline-size: 0; max-inline-size: none; margin: 0 }
   ubc-chat > form[slot="box"] label { display: flex; align-items: center; min-block-size: 2.75rem; margin: 0; font-size: 1rem; font-weight: 700; letter-spacing: normal; line-height: 1.25 }
   ubc-chat > form[slot="box"] textarea { min-block-size: 3rem; max-block-size: 30vh; margin: 0 }
-  ubc-chat > form[slot="box"] > button { flex: none; inline-size: auto; min-block-size: 3rem; margin: var(--chat-box, 2.75rem) 0 0 }
+  ubc-chat > form[slot="box"] > button { flex: none; inline-size: auto; min-block-size: 3rem; margin: var(--_chat-box, 2.75rem) 0 0 }
   /* The box is empty after each message. That is no mistake of the person, so its edge is red only when a message says what is wrong. */
   ubc-chat > form[slot="box"] :not(:has(> .ubc-error)) > textarea:user-invalid { border-color: var(--ubc-control-edge, var(--ubc-color-control)) }
   ubc-chat > form[slot="box"] > button[aria-disabled="true"] { border-color: var(--ubc-color-control); background: transparent; color: var(--ubc-color-muted) }
   :where(ubc-chat[layout="study"] > form[slot="box"]) textarea { font-size: 1.25rem; font-weight: 700 }
-  @container (width >= 21rem) { ubc-chat > form[slot="box"] label { inline-size: max-content; max-inline-size: calc(100cqi - var(--chat-latest, 0px)) } }
+  @container (width >= 21rem) { ubc-chat > form[slot="box"] label { inline-size: max-content; max-inline-size: calc(100cqi - var(--_chat-latest, 0px)) } }
   @container (width < 20rem) { ubc-chat > form[slot="box"] { flex-basis: 100% } }
   @container (width < 24rem) { ubc-chat > form[slot="box"] > button { padding-inline: 0.875rem } }
   @container (width < 12rem) {
@@ -1826,13 +1826,13 @@ An element sets these values for the elements inside it. Read them, and do not s
   }
 
   /* Before the script, and without it: the same words in the same order, with the names from the attributes. */
-  ubc-chat:not(:defined) { display: block; max-inline-size: var(--ubc-chat-width, 60rem); margin-inline: auto; margin-block-end: 0 !important }
-  ubc-chat[layout="round"]:not(:defined) { max-inline-size: var(--ubc-chat-width, 46rem) }
-  ubc-chat[layout="facing"]:not(:defined) { max-inline-size: var(--ubc-chat-width, 64rem) }
+  ubc-chat:not(:defined) { display: block; max-inline-size: var(--ubc-chat-width, var(--_chat-width, 60rem)); margin-inline: auto; margin-block-end: 0 !important }
+  ubc-chat[layout="round"]:not(:defined) { --_chat-width: 46rem }
+  ubc-chat[layout="facing"]:not(:defined) { --_chat-width: 64rem }
   ubc-chat:not(:defined) > form { margin-block: var(--ubc-space-4) }
   ubc-chat:not(:defined):has(> ubc-turn) > [slot="starters"] { display: none }
   ubc-turn:not(:defined) { display: block; margin-block-end: var(--ubc-space-3); padding: 0.5rem 0.875rem; overflow-wrap: anywhere }
-  ubc-turn[from="me"]:not(:defined) { border: 1px solid transparent; background: var(--ubc-turn-me-background, var(--ubc-color-surface)) }
+  ubc-turn[from="me"]:not(:defined) { border: 1px solid transparent; background: var(--ubc-turn-me-background, var(--_turn-me, var(--ubc-color-surface))) }
   ubc-turn:not(:defined)::before { content: "We do not know who wrote this"; display: block; margin-block-end: var(--ubc-space-1); font-weight: 700 }
   ubc-turn[from="me"]:not(:defined)::before { content: "You" }
   ubc-turn[from="person"][by]:not(:defined)::before { content: attr(by) }

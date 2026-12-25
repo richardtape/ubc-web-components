@@ -835,6 +835,25 @@ test.describe('the person who reads', () => {
     }
   })
 
+  test('right to left: the number has its space, and our English sentences keep their full stop at the end', async ({ page }) => {
+    await start(page, 'problems')
+    await page.evaluate(() => { document.documentElement.dir = 'rtl' })
+    await settle(page)
+    const places = await turn(page, 0).evaluate((each) => {
+      const [all, number] = ['article', '.number'].map((name) => each.shadowRoot!.querySelector(name)!)
+      const range = document.createRange()
+      range.selectNodeContents(number!)
+      return all!.getBoundingClientRect().right - range.getBoundingClientRect().right
+    })
+    expect(places).toBeGreaterThanOrEqual(11)
+    /** How far the last sign of these words is to the right of the first one. */
+    const goes = await turn(page, 1).locator('[part="state"]').evaluate((each) => {
+      const at = (n: number) => { const range = document.createRange(); const text = each.firstChild!; range.setStart(text, n); range.setEnd(text, n + 1); return range.getBoundingClientRect().left }
+      return at(each.textContent!.length - 1) - at(0)
+    })
+    expect(goes).toBeGreaterThan(100)
+  })
+
   test('at 400% zoom the bar is an ordinary part of the page', async ({ page }) => {
     await start(page, 'tutor', 320, 256)
     expect(await page.locator('[part="bar"]').evaluate((each) => getComputedStyle(each).position)).toBe('static')

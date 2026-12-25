@@ -2378,8 +2378,8 @@
             },
             {
               "name": "--ubc-chat-width",
-              "description": "The widest that ubc-chat becomes. The fallback is 46rem in layout=\"round\", and 64rem in layout=\"facing\".",
-              "default": "60rem"
+              "description": "The widest that ubc-chat becomes. Without it, that is 60rem, 46rem for \"round\" and 64rem for \"facing\".",
+              "default": "var(--_chat-width, 60rem)"
             },
             {
               "name": "--ubc-chat-height",
@@ -2622,8 +2622,8 @@
             },
             {
               "name": "--ubc-turn-me-background",
-              "description": "The background of the messages of the person who looks at the page. In layout=\"round\" the fallback is a light shade of --ubc-color-action.",
-              "default": "var(--ubc-color-surface)"
+              "description": "The background of the messages of the person who looks at the page. Without it, that is a shade of --ubc-color-action for \"round\".",
+              "default": "var(--_turn-me, var(--ubc-color-surface))"
             }
           ]
         }

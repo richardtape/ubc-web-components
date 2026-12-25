@@ -90,6 +90,8 @@ export class UbcTurn extends UbcElement {
     .ours > :not([hidden]) ~ :not([hidden]) { margin-block-start: var(--ubc-space-2) }
     :not(.model) > .frame > .ours { margin-block-start: var(--ubc-space-2) }
     .state { margin: 0; font-weight: 650 }
+    /* Our words are English, so they go from left to right in each page. */
+    .state { direction: ltr; text-align: left; &:dir(rtl) { text-align: right } }
     summary { min-block-size: 2.75rem; margin-block: calc(-1 * var(--ubc-space-2)); padding-block: 0.6875rem; font-weight: 650; cursor: pointer }
     .open summary { display: none } /* the list has its own heading */
     ::slotted(ubc-sources) { --ubc-space-4: 0.5rem; margin-inline: -1rem }
@@ -116,7 +118,7 @@ export class UbcTurn extends UbcElement {
     /* Transcript: a number, a name in the margin, the words. */
     .transcript { --pad: 0.5rem 0.875rem; position: relative; padding-block: 0.5rem }
     .transcript .number:not(:empty) { display: block; float: inline-start; min-inline-size: 1.75rem; line-height: 1.4 }
-    .transcript.me { margin-inline: -0.75rem; padding-inline: 0.75rem; background: var(--ubc-turn-me-background, var(--ubc-color-surface)) }
+    .transcript.me { margin-inline: -0.75rem; padding-inline: 0.75rem; background: var(--ubc-turn-me-background, var(--_turn-me, var(--ubc-color-surface))) }
     .transcript .who { margin: 0 }
     .transcript:not(.model) .frame { padding-inline-start: 1.75rem }
     .transcript.model .frame { margin-block-start: 0.25rem }
@@ -124,7 +126,7 @@ export class UbcTurn extends UbcElement {
     @container (width >= 45rem) {
       .transcript { display: grid; grid-template-columns: 2.25rem 10.5rem minmax(0, 1fr); align-items: baseline; margin-inline: 0; padding-block: 0.375rem; padding-inline: 0 }
       .transcript.me { margin-inline: 0; padding-inline: 0 }
-      .transcript .number { float: none; padding: 0.5rem 0 0 0.75rem }
+      .transcript .number { float: none; padding-block-start: 0.5rem; padding-inline-start: 0.75rem }
       .transcript .number, .transcript .who { grid-row: 1 }
       .transcript .who { grid-column: 2; padding-block-start: 0.5rem; padding-inline-end: 0.75rem; line-height: 1.5 }
       .transcript .frame { grid-column: 3; grid-row: 1; margin: 0 }
@@ -136,13 +138,13 @@ export class UbcTurn extends UbcElement {
     .round.model { margin-block: 0.75rem }
     .round.model .who { margin-block-end: var(--ubc-space-1); font-size: 1em }
     .round:not(.model) { padding: 0.5rem 1rem 0.625rem; border: 1px solid transparent; border-radius: 1.125rem; border-end-start-radius: 0.25rem; background: var(--ubc-color-surface); line-height: 1.4 }
-    .round.me { border-end-start-radius: 1.125rem; border-end-end-radius: 0.25rem; background: var(--ubc-turn-me-background, color-mix(in oklab, var(--ubc-color-action) 22%, var(--ubc-color-page))) }
+    .round.me { border-end-start-radius: 1.125rem; border-end-end-radius: 0.25rem; --_turn-me: color-mix(in oklab, var(--ubc-color-action) 22%, var(--ubc-color-page)); background: var(--ubc-turn-me-background, var(--_turn-me, var(--ubc-color-surface))) }
 
     /* Face to face: what the other one says is large. */
     .facing { --pad: 1rem 1.125rem; position: sticky; inset-block-start: 1rem }
     .facing.model { position: static }
     .facing .ours { padding-block: 0.75rem }
-    .facing.me .words { padding: 0.875rem 1rem; border: 1px solid transparent; border-radius: var(--ubc-radius); background: var(--ubc-turn-me-background, var(--ubc-color-surface)); font-size: 1.0625em }
+    .facing.me .words { padding: 0.875rem 1rem; border: 1px solid transparent; border-radius: var(--ubc-radius); background: var(--ubc-turn-me-background, var(--_turn-me, var(--ubc-color-surface))); font-size: 1.0625em }
     .facing.person .words { font-size: 1.125em }
     .facing.last.short:not(.me) .words { font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.25rem); font-weight: 500; line-height: 1.3; letter-spacing: -0.012em }
     @container (width >= 52rem) { .facing { --pad: 1.375rem 1.625rem } }

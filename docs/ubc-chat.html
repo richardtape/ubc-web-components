@@ -568,7 +568,7 @@ load()
 <ubc-table><table aria-labelledby="own-values">
 <thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
 <tbody>
-<tr><th scope="row"><code>--ubc-chat-width</code></th><td>The widest that ubc-chat becomes. The fallback is 46rem in layout=&quot;round&quot;, and 64rem in layout=&quot;facing&quot;.</td><td><code>60rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-chat-width</code></th><td>The widest that ubc-chat becomes. Without it, that is 60rem, 46rem for &quot;round&quot; and 64rem for &quot;facing&quot;.</td><td><code>var(--_chat-width, 60rem)</code></td></tr>
 <tr><th scope="row"><code>--ubc-chat-height</code></th><td>The least height of ubc-chat with a box, so that the box is at the bottom of the window. Use 0px when it is one part of a page. Write the unit.</td><td><code>calc(100dvh - 6.5rem)</code></td></tr>
 <tr><th scope="row"><code>--ubc-chat-bar-background</code></th><td>The background of the bar with the box. Words of the page are on it.</td><td><code>var(--ubc-color-page)</code></td></tr>
 </tbody>

@@ -117,9 +117,9 @@ export class UbcChat extends UbcElement {
   static observedAttributes = ['name', 'layout', 'by', 'links', 'heading', 'enter', 'sources', 'history', 'start']
   // The look of the forms and of the heading is in theme.css, because they belong to the page.
   static styles = `
-    :host { display: block; container-type: inline-size; max-inline-size: var(--ubc-chat-width, 60rem); margin-inline: auto; overflow-anchor: none }
-    :host([layout="round"]) { max-inline-size: var(--ubc-chat-width, 46rem) }
-    :host([layout="facing"]) { max-inline-size: var(--ubc-chat-width, 64rem) }
+    :host { display: block; container-type: inline-size; max-inline-size: var(--ubc-chat-width, var(--_chat-width, 60rem)); margin-inline: auto; overflow-anchor: none }
+    :host([layout="round"]) { --_chat-width: 46rem }
+    :host([layout="facing"]) { --_chat-width: 64rem }
     .chat { display: flex; flex-direction: column }
     .chat.live { min-block-size: var(--ubc-chat-height, calc(100dvh - 6.5rem)) }
     .turns, .starters { margin-block-end: var(--ubc-space-4) }
@@ -131,13 +131,13 @@ export class UbcChat extends UbcElement {
       padding-block: 0.25rem 0.625rem;
       background: var(--ubc-chat-bar-background, var(--ubc-color-page));
       /* The bar and its line go to both edges of the window. theme.css says when there is room for that. */
-      border-image: conic-gradient(var(--ubc-chat-bar-background, var(--ubc-color-page)) 0 0) fill 0 / 0 / 0 var(--chat-bleed, 0px) 2px;
+      border-image: conic-gradient(var(--ubc-chat-bar-background, var(--ubc-color-page)) 0 0) fill 0 / 0 / 0 var(--_chat-bleed, 0px) 2px;
     }
-    .bar::before { content: ""; position: absolute; inset: 0 0 auto; block-size: 1px; border-image: conic-gradient(var(--ubc-color-line) 0 0) fill 0 / 0 / 0 var(--chat-bleed, 0px) }
+    .bar::before { content: ""; position: absolute; inset: 0 0 auto; block-size: 1px; border-image: conic-gradient(var(--ubc-color-line) 0 0) fill 0 / 0 / 0 var(--_chat-bleed, 0px) }
     .row { display: flex; flex-wrap: wrap; justify-content: end; align-items: start; gap: 0 var(--ubc-space-2) }
     .row > slot { display: contents }
     ${quietButton}
-    .stop { margin-block-start: var(--chat-box, 2.75rem) }
+    .stop { margin-block-start: var(--_chat-box, 2.75rem) }
     .link { min-block-size: 2.75rem; padding: 0; border: 0; color: var(--ubc-color-action); font-size: 0.9375em; text-align: start; text-decoration: underline; text-underline-offset: 0.2em }
     .history { margin-block-end: var(--ubc-space-3) }
     .latest { position: absolute; z-index: 1; inset-block-start: 0.25rem; inset-inline-end: 0 }
@@ -146,6 +146,9 @@ export class UbcChat extends UbcElement {
     @container (width < 12rem) { .stop { inline-size: 100% } }
     .chat.high .bar { position: static }
     .wait { margin: var(--ubc-space-1) 0 0; font-weight: 650 }
+    /* Our words are English, so they go from left to right in each page. */
+    .note [lang] { unicode-bidi: isolate; direction: ltr }
+    .wait { direction: ltr; text-align: left; &:dir(rtl) { text-align: right } }
     .note { margin: 0.375rem 0 0; color: var(--ubc-color-muted); font-size: 0.875em; line-height: 1.35 }
     @media (pointer: coarse) { .hint { display: none } }
     @container (width < 27.5rem) { .hint { display: none } }
@@ -225,9 +228,12 @@ export class UbcChat extends UbcElement {
   /** A part near the top of the window, and its place in the page. */
   #anchor: { part: Element; top: number; scrolled: number } | undefined
   #sizes = new ResizeObserver(() => {
-    this.#fitBar()
     this.#hold()
-    this.#showLatest()
+    // The bar can change its size here, and it is measured itself. So that comes in the next frame.
+    requestAnimationFrame(() => {
+      this.#fitBar()
+      this.#showLatest()
+    })
   })
   #life: AbortController | undefined
 
@@ -488,6 +494,7 @@ export class UbcChat extends UbcElement {
     }
     this.#goTo = undefined
     this.#mark()
+    this.#fitBar()
     this.#showLatest()
   }
 
@@ -850,7 +857,7 @@ export class UbcChat extends UbcElement {
    * stay at the bottom: nobody could read above it. */
   #fitBar(): void {
     const [form, field] = [this.#boxForm, this.#field]
-    if (form && field) this.style.setProperty('--chat-box', `${Math.max(0, Math.round(field.getBoundingClientRect().top - form.getBoundingClientRect().top))}px`)
+    if (form && field) this.style.setProperty('--_chat-box', `${Math.max(0, Math.round(field.getBoundingClientRect().top - form.getBoundingClientRect().top))}px`)
     this.#isHigh = this.#bar.offsetHeight > innerHeight / 2
     this.#all.classList.toggle('high', this.#isHigh)
   }
@@ -873,7 +880,7 @@ export class UbcChat extends UbcElement {
     this.#latest.hidden = !this.#cover() || (isSeen && this.shadowRoot.activeElement !== this.#latest)
     setText(this.#latest, this.#fresh.length ? `${this.#fresh.length} new message${this.#fresh.length === 1 ? '' : 's'}` : 'Go to the newest message')
     // The label of the box stands in the same line.
-    this.style.setProperty('--chat-latest', this.#latest.hidden ? '0px' : `${this.#latest.offsetWidth + 8}px`)
+    this.style.setProperty('--_chat-latest', this.#latest.hidden ? '0px' : `${this.#latest.offsetWidth + 8}px`)
   }
 
   #goToLatest(): void {
