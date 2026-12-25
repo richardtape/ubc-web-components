@@ -24,7 +24,7 @@ const defaults = {
   folder: 'This is a folder. Choose the files in it.',
   tooMany: ['You can add at most {max} files. Remove one first.', 'You can add only one file here.'],
   lost: 'The connection is slow or lost, you are signed out, or this file changed. Your file is still here.',
-  server: 'We could not store this file. You may need to sign in again, in a new tab. Then try again.',
+  server: 'We could not store this file. You may need to sign in again, in a new tab. Then try again. If this file changed, remove it, and choose it again.',
   large: 'This file is too large.',
   notRemoved: 'Not removed. Try again.',
   mayStay: 'The server did not confirm this. It may have this file. To take it off this list, choose Remove again.',
@@ -767,8 +767,9 @@ export class UbcUpload extends UbcElement {
     let file = chosen
     const stopped = new Promise<never>((done) => signal.addEventListener('abort', done as () => void)) // `isOver` says so first
     const isOver = () => signal.aborted || row.state !== 'sending' // stopped, or in the app's list by now
-    // The browser gives no file that changed after it was chosen, and says only that the request failed. So we look first.
-    const canRead = await Promise.race([chosen.slice(0, 1).arrayBuffer().then(() => true, () => false), stopped])
+    // The browser sends no file that changed after it was chosen, and says only that the request failed. So we look first.
+    // Firefox reads it, but a shorter file has no last byte. A longer one loses the end of its post there, and gets the words of `server`.
+    const canRead = await Promise.race([chosen.slice(-1).arrayBuffer().then(({ byteLength }) => byteLength > 0, () => false), stopped])
     if (isOver()) return { ok: false, why: 'lost' }
     if (!canRead) return { ok: false, why: 'changed' }
     if (this.isOn('clean-photos')) {

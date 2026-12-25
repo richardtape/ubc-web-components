@@ -106,7 +106,7 @@ const drop = (page: Page, ...all: { name: string; type?: string; isFolder?: bool
 }, all)
 const connection = 'Not stored. The connection is slow or lost, you are signed out, or this file changed. Your file is still here.'
 const mayStay = 'The server did not confirm this. It may have this file. To take it off this list, choose Remove again.'
-const signIn = 'Not stored. We could not store this file. You may need to sign in again, in a new tab. Then try again.'
+const signIn = 'Not stored. We could not store this file. You may need to sign in again, in a new tab. Then try again. If this file changed, remove it, and choose it again.'
 
 test('one file and three files arrive whole, each in a post of its own, and the page goes to next', async ({ page, lab }) => {
   await lab.open(form({ fields: '<input type="hidden" name="token" value="t1"><input name="group" value="7">' }))

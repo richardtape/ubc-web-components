@@ -476,7 +476,7 @@ test('without at-once, a Remove sends nothing; and a reset with at-once sends no
   }
 })
 
-test('a file that changed on the disk is refused, with words that help', async ({ page, lab, browserName }, info) => {
+for (const [how, words] of [['longer', 'other words, and more of them'], ['shorter', 'oth']] as const) test(`a file that changed on the disk, and is ${how}, is not stored, and the words help`, async ({ page, lab, browserName }, info) => {
   const path = info.outputPath('report.pdf')
   await writeFile(path, 'first words')
   await lab.open()
@@ -484,21 +484,21 @@ test('a file that changed on the disk is refused, with words that help', async (
   await page.locator('ubc-upload input').setInputFiles(path)
   await shows(page, [['report.pdf', 'Ready']])
   await page.waitForTimeout(1100) // some disks keep the time in seconds
-  await writeFile(path, 'other words, and more of them')
+  await writeFile(path, words)
   await send(page)
-  const changed = 'Not stored. This file changed, or cannot be read. Remove it, and choose it again.'
-  // A browser that reads the file as it is now can also send it whole. It never blames the connection.
-  if (browserName !== 'chromium') await page.waitForURL('**/hand-in', { timeout: 2000 }).catch(() => {})
-  if (page.url().endsWith('/hand-in')) return expect(lab.stored.map(({ bytes }) => bytes.toString())).toEqual(['other words, and more of them'])
-  await shows(page, [['report.pdf', changed]])
-  await expect(button(page, 'Remove report.pdf')).toBeFocused()
-  await expect(button(page, 'Try again report.pdf')).toBeHidden()
-  expect(sent(lab)).toEqual([])
-  await page.keyboard.press('Enter')
+  // Firefox reads a longer file, and sends a post without its end. The server cannot take it.
+  const isSent = browserName === 'firefox' && how === 'longer'
+  await shows(page, [['report.pdf', isSent ? /If this file changed, remove it, and choose it again\.$/ : 'Not stored. This file changed, or cannot be read. Remove it, and choose it again.']])
+  await expect(button(page, `${isSent ? 'Try again' : 'Remove'} report.pdf`)).toBeFocused()
+  expect([sent(lab).length > 0, lab.stored]).toEqual([isSent, []])
+
+  if (!isSent) await expect(button(page, 'Try again report.pdf')).toBeHidden()
+  await button(page, 'Remove report.pdf').click()
+  await shows(page, [])
   await page.locator('ubc-upload input').setInputFiles(path)
   await send(page)
   await done(page)
-  expect(lab.stored.map(({ bytes }) => bytes.toString())).toEqual(['other words, and more of them'])
+  expect(lab.stored.map(({ bytes }) => bytes.toString())).toEqual([words])
 })
 
 test('a page that posts by script: a reset after the post takes the files that went, and only those', async ({ page, lab }) => {
