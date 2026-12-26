@@ -516,6 +516,31 @@ test('EXAM_ENDS makes it an exam, and one that is not a time stops the start', a
   const over = await run(['examples/question/server.js'], { EXAM_ENDS: new Date(Date.now() - 1000).toISOString() })
   try { expect((await over.send('ada', rightOf)).status).toBe(409) } finally { over.server.kill() }
 })
+test('a page that asks keeps its words after a reload, and a page with what a person sent is never stored', async () => {
+  let time = Date.parse('2026-10-05T10:00:00-07:00')
+  const cacheOf = async (server: Server, person: string, fields?: string[][]) => {
+    const answer = await fetch(`${server.url}/quiz`, { headers: server.headers(person), ...(fields && { method: 'POST', redirect: 'manual' as const, body: new URLSearchParams(fields) }) })
+    return `${answer.status} ${answer.headers.get('cache-control')}`
+  }
+  await withServer(async (server) => {
+    expect(await cacheOf(server, 'ada')).toBe('200 private, no-cache')
+    expect(await cacheOf(server, 'ada', await server.answers('ada', { Runoff: '' })), 'it asks again').toBe('422 private, no-cache')
+    const answers = await server.answers()
+    expect(await cacheOf(server, 'ada', answers)).toBe('303 private, no-store')
+    expect(await cacheOf(server, 'ada'), 'the results').toBe('200 private, no-store')
+    expect(await cacheOf(server, 'ada', answers), 'the results, with an error').toBe('409 private, no-store')
+    expect(await cacheOf(server, 'ben'), 'a person who did not send yet').toBe('200 private, no-cache')
+  })()
+  await withServer(async (server) => {
+    const late = await server.answers('ben')
+    await server.send(await server.answers())
+    expect(await cacheOf(server, 'ada'), 'the sent answers of an exam').toBe('200 private, no-store')
+    expect(await cacheOf(server, 'ben')).toBe('200 private, no-cache')
+    time += 3_600_000
+    expect(await cacheOf(server, 'ben', late), 'the page shows what came too late').toBe('409 private, no-store')
+    expect(await cacheOf(server, 'ada'), 'the results of an exam').toBe('200 private, no-store')
+  }, { endsAt: '2026-10-05T10:30:00-07:00', now: () => time })()
+})
 test('server.js runs with Node alone, under a strict policy', async () => {
   const server = spawn(process.execPath, ['examples/question/server.js'], { env: { ...process.env, PORT: '0' }, stdio: ['ignore', 'pipe', 'inherit'] })
   try {

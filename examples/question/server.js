@@ -254,8 +254,10 @@ ${all}
 
   /** Answers one request. `person` is who your sign-in says, and never a field of the form. It never rejects: that would stop Node, and all answers would be gone. */
   async function answer(request, response, person) {
-    // `no-cache` and not `no-store`: with that one, Firefox forgets what a person typed after a reload.
-    const send = (status, body = '', headers = {}) => response.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'private, no-cache', ...headers }).end(body)
+    // Students share computers, so a browser must not store a page with results or sent answers. A page that still asks is `no-cache`:
+    // with `no-store`, Firefox forgets what a person typed after a reload.
+    const cache = () => `private, ${sheets.get(person)?.isSent || isOver() ? 'no-store' : 'no-cache'}`
+    const send = (status, body = '', headers = {}) => response.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': cache(), ...headers }).end(body)
     try {
       if (!person) throw new Refused(401, 'You are signed out. Sign in again in a new tab. Then try again.')
       if (request.url.split('?')[0] !== '/quiz' || !['GET', 'POST'].includes(request.method)) throw new Refused(404, 'There is no such page.')
