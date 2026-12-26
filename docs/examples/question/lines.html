@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Everything in sight, Exam</title>
+  <!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Exam">
+    <h1>Midterm exam</h1>
+    <p>Answer all four questions. You can change each answer until you send them.</p>
+    <form method="post" action="exam.html">
+      <ubc-question kind="order" layout="lines" required>
+        <fieldset>
+          <legend><h2>Water leaves the sea and comes back to it. Put the steps in order.</h2> <small>Start at the sea.</small></legend>
+          <ol>
+            <li><label for="condensation">Condensation</label>
+              <select id="condensation" name="condensation"><option value="">Place</option><option>1</option><option>2</option><option>3</option><option>4</option></select></li>
+            <li><label for="runoff">Runoff</label>
+              <select id="runoff" name="runoff"><option value="">Place</option><option>1</option><option>2</option><option>3</option><option>4</option></select></li>
+            <li><label for="evaporation">Evaporation</label>
+              <select id="evaporation" name="evaporation"><option value="">Place</option><option>1</option><option>2</option><option>3</option><option>4</option></select></li>
+            <li><label for="precipitation">Precipitation</label>
+              <select id="precipitation" name="precipitation"><option value="">Place</option><option>1</option><option>2</option><option>3</option><option>4</option></select></li>
+          </ol>
+        </fieldset>
+      </ubc-question>
+      <ubc-question kind="match" layout="lines" required>
+        <fieldset>
+          <legend><h2>Match each part of a cell to its main job.</h2> <small>One job is left over.</small></legend>
+          <ul>
+            <li><label for="ribosome">Ribosome</label>
+              <select id="ribosome" name="ribosome"><option value="">Choose</option><option value="dna">Stores the DNA</option><option value="energy">Releases energy from sugar</option><option value="waste">Breaks down waste</option><option value="proteins">Builds proteins</option><option value="light">Captures light</option></select></li>
+            <li><label for="nucleus">Nucleus</label>
+              <select id="nucleus" name="nucleus"><option value="">Choose</option><option value="dna">Stores the DNA</option><option value="energy">Releases energy from sugar</option><option value="waste">Breaks down waste</option><option value="proteins">Builds proteins</option><option value="light">Captures light</option></select></li>
+            <li><label for="chloroplast">Chloroplast</label>
+              <select id="chloroplast" name="chloroplast"><option value="">Choose</option><option value="dna">Stores the DNA</option><option value="energy">Releases energy from sugar</option><option value="waste">Breaks down waste</option><option value="proteins">Builds proteins</option><option value="light">Captures light</option></select></li>
+            <li><label for="mitochondrion">Mitochondrion</label>
+              <select id="mitochondrion" name="mitochondrion"><option value="">Choose</option><option value="dna">Stores the DNA</option><option value="energy">Releases energy from sugar</option><option value="waste">Breaks down waste</option><option value="proteins">Builds proteins</option><option value="light">Captures light</option></select></li>
+          </ul>
+        </fieldset>
+      </ubc-question>
+      <ubc-question kind="blank" layout="lines" required>
+        <fieldset>
+          <legend><h2>Complete the sentence.</h2></legend>
+          <p>When the price of coffee rises and nothing else changes, people usually buy
+            <select name="coffee" aria-label="Blank 1 of 2"><option value="">Choose</option><option>the same amount of</option><option>less</option><option>more</option></select>
+            coffee, and the demand for tea, a substitute, usually
+            <select name="tea" aria-label="Blank 2 of 2"><option value="">Choose</option><option>falls</option><option>stays the same</option><option>rises</option></select>.</p>
+        </fieldset>
+      </ubc-question>
+      <ubc-question kind="number" layout="lines" required>
+        <fieldset>
+          <legend><h2>A stone falls from rest for 2.0 s. How fast does it move then?</h2> <small>Use <math><mi>g</mi><mo>=</mo><mn>9.8</mn><mspace width=".2em"/><msup><mtext>m/s</mtext><mn>2</mn></msup></math>, and ignore the air.</small></legend>
+          <p><input name="speed" aria-label="Speed, in m/s" inputmode="decimal"> m/s</p>
+        </fieldset>
+      </ubc-question>
+      <button>Send answers</button>
+    </form>
+  </ubc-app>
+</body>
+</html>

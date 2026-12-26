@@ -1,0 +1,160 @@
+<h1>ubc-question</h1>
+<p class="lead">More than a choice: put in order, match, fill the blank, or write a number with its unit. It has three looks, and your server marks the answer.</p>
+<h2 id="not">When to take it, and when not</h2>
+<ul>
+<li>Take it when a person puts lines in order, matches them, fills a blank or writes a number.</li>
+<li>When a person picks from answers that you wrote, use <a href="ubc-choice.html">ubc-choice</a>.</li>
+<li>For an answer in sentences, use <a href="ubc-writing.html">ubc-writing</a>.</li>
+<li>For a time limit, add a <a href="ubc-timer.html">ubc-timer</a>. This element has no clock.</li>
+<li>It gives no points and marks nothing. Your server does that.</li>
+</ul>
+
+<h2 id="kinds">The four kinds</h2>
+<p>Write <code>kind</code> on the element. It has no default. Inside, write a <code>&lt;fieldset&gt;</code> with the question in its <code>&lt;legend&gt;</code>, and then the fields.</p>
+<ubc-table><table aria-labelledby="kinds">
+<thead><tr><th scope="col">Kind</th><th scope="col">The HTML after the legend</th><th scope="col">What the form posts</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>order</code></th><td>An <code>&lt;ol&gt;</code>. Each line has a <code>&lt;label&gt;</code> and a <code>&lt;select&gt;</code> with the places 1, 2 and so on.</td><td>The place of each line</td></tr>
+<tr><th scope="row"><code>match</code></th><td>A <code>&lt;ul&gt;</code>. Each line has a <code>&lt;label&gt;</code> and a <code>&lt;select&gt;</code> with all the partners.</td><td>The partner of each line</td></tr>
+<tr><th scope="row"><code>blank</code></th><td>A <code>&lt;p&gt;</code>. Each blank is a <code>&lt;select&gt;</code> to choose, or an <code>&lt;input&gt;</code> to type.</td><td>Each blank</td></tr>
+<tr><th scope="row"><code>number</code></th><td>A <code>&lt;p&gt;</code> with an <code>&lt;input&gt;</code>, and its unit.</td><td>The number as the person typed it, and the unit when it has a field</td></tr>
+</tbody>
+</table></ubc-table>
+<ul>
+<li>Begin each <code>&lt;select&gt;</code> with <code>&lt;option value=""&gt;Choose&lt;/option&gt;</code>. Without it, the first answer is already chosen.</li>
+<li>Give a field with no label an <code>aria-label</code>, such as “Blank 1 of 2”.</li>
+<li>Give each field its own <code>name</code>. The form posts the fields under these names.</li>
+<li>You write the form and the button. With no script, each kind is an ordinary form and posts the same fields.</li>
+<li>A script can change the HTML inside at any time. The look then changes too, and the person keeps their place.</li>
+</ul>
+<!-- live question/order.html phone | Put in order -->
+<!-- live question/match.html phone | Match, with one partner left over -->
+<!-- live question/blank.html phone | Fill the blanks -->
+<!-- live question/number.html phone | A number, with a unit that the page gives -->
+
+<h2 id="looks">Choose a look</h2>
+<p>Write <code>layout</code> on the element. The HTML inside stays the same, so you can change your mind with one word.</p>
+<ul>
+<li><code>layout="turns"</code>: one small question after another. This is the default. Use it on phones, on a projector, and for short choices.</li>
+<li><code>layout="lines"</code>: a form with everything in sight. Use it for exams, long texts, and many questions on a page.</li>
+<li><code>layout="pieces"</code>: a person presses a piece, and it goes to the next empty place. Use it for short words, formulas and pictures.</li>
+</ul>
+<p>Each look takes all four kinds, so a quiz can have one look for all. Two pairs look the same as another one:</p>
+<h3 id="pairs">Which pairs look the same</h3>
+<ubc-table><table aria-labelledby="pairs">
+<thead><tr><th scope="col">Kind</th><th scope="col"><code>turns</code></th><th scope="col"><code>lines</code></th><th scope="col"><code>pieces</code></th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>order</code>, <code>match</code></th><td>Its own look</td><td>Its own look</td><td>Its own look</td></tr>
+<tr><th scope="row"><code>blank</code>, to choose</th><td>Choices below the sentence, one blank at a time</td><td>A list in the sentence</td><td>A row of words for each blank</td></tr>
+<tr><th scope="row"><code>blank</code>, to type</th><td>One large field below the sentence</td><td>A field in the sentence</td><td><strong>The same as <code>lines</code></strong></td></tr>
+<tr><th scope="row"><code>number</code></th><td>A large field, and the units as choices</td><td>A field with its unit beside it</td><td><strong>The same as <code>turns</code></strong></td></tr>
+</tbody>
+</table></ubc-table>
+<p>When one blank of a sentence is an <code>&lt;input&gt;</code>, <code>pieces</code> shows the whole sentence as <code>lines</code>.</p>
+<p>No look needs a drag. In <code>lines</code>, a mouse or a finger can also drag a line by its number. In <code>pieces</code>, only a mouse can drag, because a finger scrolls there.</p>
+<!-- live question/lines.html laptop | The look lines, with all four kinds -->
+<!-- live question/pieces.html laptop | The look pieces, with all four kinds -->
+<!-- live question/projector.html stage | The look turns on a projector -->
+<!-- live question/long.html laptop | Long texts, in the look turns -->
+<p>On a <a href="ubc-stage.html">ubc-stage</a>, the question stands in the title. So the fieldset has no legend, and <code>aria-labelledby</code> names the title.</p>
+
+<h2 id="settings">What is required</h2>
+<p>Write <code>required</code> on the element when the form needs a whole answer. The element does not say this to the person. So say it before the first question, such as “Answer all four questions.”</p>
+<ul>
+<li>When a part is missing, the form does not go. The page says how many parts are left, and the focus goes to the first one.</li>
+<li>Without <code>required</code>, half an answer can go. Only half an order stops the form, because it says nothing.</li>
+<li>In <code>lines</code>, the first order on the page is not an answer yet. The person moves a line, or ticks “This order is my answer”.</li>
+</ul>
+<h3 id="shared">A partner for more than one line</h3>
+<p>In a match, each partner fits one line, and partners can be left over. The same partner for two lines stops the form.</p>
+<p>Write <code>shared</code> when two lines can have the same partner. Say in the question that a partner can be used more than once. The match in “Long texts” above has it.</p>
+<h3 id="unit">The unit of a number</h3>
+<ul>
+<li><strong>Given:</strong> write it as words after the <code>&lt;input&gt;</code>. Put it in the <code>aria-label</code> too, such as “Speed, in m/s”.</li>
+<li><strong>Chosen:</strong> write a <code>&lt;select&gt;</code> with the units, after the number.</li>
+<li><strong>Typed:</strong> write a second <code>&lt;input&gt;</code>. Then your server decides which spellings are right.</li>
+</ul>
+<p>Write <code>inputmode="decimal"</code> on the number, and a phone shows its keys for numbers. These keys have no <code>e</code> and no <code>×</code>. So leave it out for very large and very small numbers.</p>
+
+<h2 id="formulas">Formulas and pictures</h2>
+<p>A button, an error and a screen reader need a name in words. So a formula or a picture gets one from you.</p>
+<ul>
+<li><strong>A line:</strong> write <code>data-name</code> on its <code>&lt;li&gt;</code>, such as <code>data-name="Graph A"</code>.</li>
+<li><strong>A partner:</strong> a list of the browser shows only words. So write the name in the <code>&lt;option&gt;</code>, and the drawing in a list with <code>data-partners</code>.</li>
+<li><code>data-value</code> on a drawing is the <code>value</code> of its option. It is not the place in the list, so you can shuffle both.</li>
+<li>No name may tell the answer. “Graph A” is good, and “The wave” beside “y = sin x” is not.</li>
+</ul>
+<p>A line, and the drawings of the partners:</p>
+<!-- part question/formulas.html | <li data-name="n squared"> | </li> | <ul data-partners> | </ul> -->
+<!-- live question/formulas.html laptop | Formulas, graphs, blanks to type and a typed unit -->
+
+<h2 id="secret">The right answer is never in a page that asks</h2>
+<p><strong>A student can read the source of a page.</strong> So the right answer stays on your server until the person can no longer answer.</p>
+<ul>
+<li>Do not write it in an <code>id</code>, a <code>name</code>, a <code>value</code>, a comment or a script. A line with the name <code>step-1</code> tells its place.</li>
+<li>Shuffle the lines and the partners on the server.</li>
+<li>Shuffle fairly. Each order must be possible, also the right one. If the page never shows the right order, it tells that the order in it is wrong.</li>
+</ul>
+<p>If a mark, an answer or an explanation comes in an open question, the element closes that question. It empties those parts, and warns in the console.</p>
+<p>That is a help for you, and no protection. Until the script runs, a student can read the answer, and it stays in the source. Only your server can prevent that.</p>
+
+<h2 id="marked">After the answer: a marked question</h2>
+<p>The server sends the question again, with <code>&lt;fieldset disabled&gt;</code>, the answer of the person, and the marks. These are the start of a marked order, and one line of it:</p>
+<!-- part question/marked.html | <fieldset disabled> | <ol> | <li><label for="runoff"> | data-answer="4" -->
+<ul>
+<li><code>data-mark</code> is <code>right</code>, <code>partly</code> or <code>wrong</code>. Write one after the legend for the whole question, and one after each field.</li>
+<li>A number with a field for its unit has two marks. So a person sees that the number is right and the unit is not.</li>
+<li><code>data-answer</code> has the right answer in words, after the mark. In an order and a match, its value is the right <code>value</code>.</li>
+<li>Without <code>data-answer</code>, the page shows only the marks.</li>
+<li><code>data-explains="question"</code> on a <code>&lt;div&gt;</code> at the end of the fieldset says why.</li>
+<li>You write all these words, so they can be in any language.</li>
+</ul>
+<!-- live question/marked.html laptop | Four marked questions -->
+<h3 id="exam">An exam: sent, with no result yet</h3>
+<p>Write <code>&lt;fieldset disabled&gt;</code> with no marks and no answers. The person sees what they sent, and nothing else. Send the marks when the exam is over for everyone.</p>
+<!-- live question/exam.html laptop | An exam after it is sent -->
+<h3 id="open-page">When an exam ends in an open page</h3>
+<p>Do these things in this order:</p>
+<ol>
+<li>Send the answers. <code>form.submit()</code> asks for no check, so it also takes half an answer.</li>
+<li>Disable the fieldset: <code>fieldset.disabled = true</code>. A form does not post a disabled field, so this comes after the sending.</li>
+<li>Write the marks, when your server gives them.</li>
+</ol>
+<p>If the marks come before <code>disabled</code>, the question is still open. Then the element empties them.</p>
+
+<h2 id="number">How a number is read</h2>
+<p>The form posts what the person typed. The page changes nothing in it. For <code>3e8</code>, the page also shows how it reads that: 3 × 10⁸.</p>
+<ubc-table><table aria-labelledby="number">
+<thead><tr><th scope="col">Typed</th><th scope="col">Read as</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>0.5</code>, <code>0,5</code>, <code>,5</code></th><td>0.5</td></tr>
+<tr><th scope="row"><code>3,14</code></th><td>3.14</td></tr>
+<tr><th scope="row"><code>0,125</code></th><td>0.125</td></tr>
+<tr><th scope="row"><code>1.000</code></th><td>1, because a point alone is always a decimal point</td></tr>
+<tr><th scope="row"><code>1 000</code>, <code>1,234.5</code>, <code>1.234,5</code></th><td>1000, 1234.5, 1234.5</td></tr>
+<tr><th scope="row"><code>3e8</code>, <code>3 x 10^8</code>, <code>3·10⁸</code></th><td>300000000</td></tr>
+<tr><th scope="row"><code>12,500</code>, <code>1,000</code>, <code>1,602 × 10⁻¹⁹</code></th><td>Unclear, so the form stops</td></tr>
+<tr><th scope="row"><code>1/2</code>, <code>5 km</code>, <code>five</code></th><td>Not a number, so the form stops</td></tr>
+</tbody>
+</table></ubc-table>
+<p><code>12,500</code> is 12500 in English and 12.5 in French. The page does not guess. It asks: “Do you mean 12500 or 12.5? Write it without a comma.”</p>
+<p>Your server uses the same function, so both always agree: <code>import { readNumber } from 'ubc-web-components'</code>.</p>
+<ul>
+<li><code>readNumber('3e8')</code> gives <code>{ number: 300000000 }</code>.</li>
+<li><code>readNumber('12,500')</code> gives <code>{ problem: 'unclear' }</code>.</li>
+<li><code>readNumber('five')</code> gives <code>{ problem: 'not a number' }</code>.</li>
+</ul>
+<p>Read the number again on the server, because a post can come without the script. Your server also decides how near is right. For a fraction or a word, use a <code>blank</code>: the page does not read it as a number.</p>
+
+<h2 id="server">What your server does</h2>
+<p>It shuffles the lines and the partners. It checks that the page offered each value. Then it marks the answer, and only then it sends the marks. <a href="question-server.html">A quiz and its server</a> has a whole one to copy.</p>
+
+<h2 id="moves">When the script comes</h2>
+<p>Before the script comes, the page shows an ordinary form. What stands above the question does not move. What is below it moves once. In most of our examples, that is less than 40 px. With long lines it goes down by up to 75 px on a phone and 155 px on a laptop. Below a question with pictures, it can go up by 250 px. On a projector, the title can move too.</p>
+
+<h2 id="keep">Answers after a reload</h2>
+<p>A browser can bring typed answers back after a reload. With <code>autocomplete="off"</code> on a field, it forgets them. So write that only where students share a computer.</p>
+
+<h2 id="tested">What we tested, and what not</h2>
+<p>A program tested the four kinds in the three looks, in Chromium, Firefox and WebKit. It used the keyboard, a mouse, and the window of a phone, a laptop and a projector. It ran the axe checker on the examples.</p>
+<p>Nobody has tried this element with a real screen reader, on a real phone or in a classroom. <a href="accessibility.html">Accessibility</a> says more. The words that the element adds are in English, and your own words can be in any language.</p>

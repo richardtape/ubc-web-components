@@ -50,6 +50,18 @@ A button with a list of actions about one thing. Do not use it for the page's me
 - Words: `close`, `again`. French: `aria-label` on `<summary>`.
 - Own dialog: `ubc-menu-ask`, preventDefault(), detail.go().
 
+## ubc-question
+Order, match, blanks, or a number with its unit. Do not use it to choose from your answers: `ubc-choice`.
+
+<!-- part question/order.html | <ubc-question | </select></li> -->
+
+- More lines, then close all, in your form. `required`: a whole answer.
+- `kind`: "order". "match": `<ul>`, each `<select>` has all partners. "blank": `<p>` with `<select>` or `<input>`, with aria-label. "number": `<p>` with `<input>`, then its unit.
+- `layout`: "turns", "lines" (exams, long texts) or "pieces" (short). `shared`: one partner twice.
+- Formulas, pictures: data-name="Graph A" on `<li>`. Partners: also `<ul>` with data-partners, `<li>` with data-value="2" (the option's).
+- Never put the right answer in the page or an id. The server shuffles, checks, marks. readNumber reads numbers.
+- Sent: `<fieldset disabled>`. Then marks: `<p data-mark="partly">` after the legend; after a field `<small data-mark="wrong">`, then `<small>` with data-answer="4".
+
 ## ubc-prose
 Shows Markdown from an AI or a person, safely. Do not use it for your own text: write HTML. Always put `ubc-sources` after it.
 

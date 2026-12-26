@@ -138,6 +138,7 @@ export function checkExamples(paths: string[], ready: (page: Page) => Promise<vo
 
       test('without the script it is readable, in light and dark, wide and at 320 px', async ({ page }) => {
         const html = readFileSync(new URL(`../${path}`, import.meta.url), 'utf8').split('<body>')[1]!.replace(/<!--[\s\S]*?-->/g, '')
+          .replace(/<option[\s\S]*?<\/option>/g, '') // a closed list shows only its choice
           .replace(/<\/summary>[\s\S]*?<\/details>/g, '</summary></details>') // closed, until a person opens it
         const all = html.match(/(?<=>)[^<>]*[^\s<>][^<>]*(?=<)/g)!.map((text) => text.trim().replaceAll('&#39;', "'").replaceAll('&quot;', '"'))
         for (const colorScheme of ['light', 'dark'] as const) {

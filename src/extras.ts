@@ -9,6 +9,7 @@ export const extras: Record<string, string> = {
   'ubc-timer': 'timer',
   'ubc-chat': 'chat',
   'ubc-turn': 'chat',
+  'ubc-question': 'question',
   'ubc-menu': 'menu',
 }
 

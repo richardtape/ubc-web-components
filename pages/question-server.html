@@ -1,0 +1,60 @@
+<h1>A quiz and its server</h1>
+<p class="lead">A whole server for a quiz or an exam with <a href="ubc-question.html">ubc-question</a>. It shuffles the lines, checks each post, marks the answers, and ends an exam on time.</p>
+<p>It needs Node and this package, and nothing more. Copy <a href="#code">both files</a> into one folder of your app, and start it with <code>node server.js</code>. It prints the address of the quiz.</p>
+<p>The right answers are only in <code>server.js</code>. A page has a mark or a right answer only after the person sent the quiz.</p>
+
+<h2 id="own">Change these before you use it</h2>
+<ul>
+<li><strong>The sign-in.</strong> The example believes any name in a cookie, and proves nothing. Put your own in place of <code>anyone</code>, and check that the person is in this class.</li>
+<li><strong>The memory.</strong> All answers are gone when the server stops. Keep the order, the answers and the time of sending in your database.</li>
+<li><strong>Two posts at once.</strong> In a database, lock the row of the person first. Else both posts can be the first one.</li>
+<li><strong>The questions.</strong> Write your own in <code>week3</code>. The comment above it says how. A question that nobody can answer stops the server at its start, with the reason.</li>
+</ul>
+
+<h2 id="shuffle">1. Shuffle</h2>
+<ul>
+<li>The server makes an order for each person, and keeps it. After a reload the order is the same.</li>
+<li>Each order is as likely as the others, also the right one. If the right one never came, the page would tell something.</li>
+<li>Each line gets a name that comes from chance. A name such as <code>line-1</code> can tell the place.</li>
+<li>The choices of a blank and the units keep the order that you wrote. So do not always write the right one first.</li>
+</ul>
+
+<h2 id="check">2. Check</h2>
+<p>Anyone can send a post without the page. So the server checks everything again:</p>
+<ul>
+<li>The person comes from the sign-in, and never from a field.</li>
+<li>The post comes from a page of this app, and it is not too long.</li>
+<li>Each field belongs to this person and comes once. Its value is one that the page offered.</li>
+<li>No part is missing, no two lines have one place, and <code>readNumber</code> can read each number.</li>
+<li>The person did not send the quiz before.</li>
+</ul>
+<p>When a part is missing, the page comes back with status 422. It has the answers of the person and says what to do. It never says that an answer is wrong, because the person can still change it.</p>
+
+<h2 id="mark">3. Mark</h2>
+<p><code>mark.js</code> compares the answers, one part at a time. Change its rules when your course has others.</p>
+<ul>
+<li><strong>Typed words:</strong> capitals and more spaces do not count, and an accent counts. Write each other right spelling in the list <code>right</code>.</li>
+<li><strong>A number:</strong> it must be equal. <code>near: 0.01</code> also takes what is up to 1% away.</li>
+<li><strong>A number with its unit:</strong> write each true pair, such as 3.2 km and 3200 m. Then a right number with a wrong unit has one right mark and one wrong mark.</li>
+<li><strong>A typed unit:</strong> <code>m2</code> and <code>m²</code> are the same, and capitals count. Write each other spelling, such as J and joules.</li>
+</ul>
+<p>After a good post, the server answers 303 and the browser opens the page again. So a reload sends nothing twice.</p>
+
+<h2 id="exam">4. An exam with an end</h2>
+<p>Start the server with the end, and with the zone of that time: <code>EXAM_ENDS=2027-04-12T15:00:00-07:00 node server.js</code>. In your app, give <code>endsAt</code> to <code>makeQuiz</code>.</p>
+<ul>
+<li>Before the end, a person who sent the exam sees their answers and no marks. Else they could tell the result to a person who still writes.</li>
+<li>After the end, nobody can send. Each person who sent the exam sees the marks.</li>
+<li>The clock of the server decides, at the moment when the whole post is there. A clock on the page only informs.</li>
+<li>Without an end, each person sees the marks at once. Use that for practice.</li>
+</ul>
+<p>Decide two more things for your exam. This server is strict in both:</p>
+<ul>
+<li><strong>A late post.</strong> The server refuses it, and shows the person what they wrote. If your page sends the answers when the time is up, that post comes after the end. Then take posts for some seconds more.</li>
+<li><strong>Half an exam.</strong> The server keeps the answers, but it does not count them as sent. If you want to mark them at the end, change <code>take</code>.</li>
+</ul>
+<p>Some students have the right to more time. This server has one end for all, so give each person their own end in your app. <a href="ubc-timer.html">ubc-timer</a> shows the time that is left.</p>
+
+<h2 id="code">The whole code</h2>
+<!-- code question/server.js -->
+<!-- code question/mark.js -->

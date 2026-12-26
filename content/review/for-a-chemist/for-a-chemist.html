@@ -1300,6 +1300,76 @@
   ubc-turn:not(:defined) > ubc-prose { padding: 0.75rem 1rem; border: 1px solid var(--ubc-color-control); border-radius: var(--ubc-radius) }
   ubc-turn:is([state="writing"], [state="stopped"], [state="cut"], [state="failed"]):not(:defined)::after { content: "This reply is not complete."; display: block; margin-block-start: var(--ubc-space-2); font-weight: 650 }
   ubc-turn[state="failed"]:not(:defined)::after { content: "We could not get a reply. Your message is still here." }
+  ubc-question { display: block; max-inline-size: 44rem; margin-block-end: var(--ubc-space-5); scroll-margin-block-start: var(--ubc-space-3); font-size: calc(var(--ubc-text-m) * 1.125); line-height: 1.4 }
+  :where(ubc-question + ubc-question) { margin-block-start: var(--ubc-space-6) }
+  :where(p + ubc-question, p + form > ubc-question:first-child) { margin-block-start: var(--ubc-space-5) }
+  :where(ubc-question) :where(fieldset) { margin: 0 }
+  :where(ubc-question) :where(legend) {
+    max-inline-size: 100%;
+    margin-block-end: var(--ubc-space-3);
+    font-size: var(--ubc-text-l);
+    font-weight: var(--ubc-subheading-weight, var(--ubc-heading-weight, 800));
+    letter-spacing: var(--ubc-subheading-letter-spacing, -0.01em);
+    line-height: 1.25;
+  }
+  :where(ubc-question legend) > :where(h1, h2, h3) { margin-block: 0 }
+  :where(ubc-question legend) > :where(small) { display: block; margin-block-start: var(--ubc-space-1); color: var(--ubc-color-muted); font-size: var(--ubc-text-m); font-weight: 400; letter-spacing: normal; line-height: 1.5 }
+  :where(ubc-question) :where(ol, ul):where(:has(> li > :is(select, input))) { margin: 0; padding: 0; border-block-start: 1px solid var(--ubc-color-line); list-style: none }
+  :where(ubc-question :is(ol, ul)) > :where(li):where(:has(> :is(select, input))) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35em 1.25em; max-inline-size: none; margin: 0; padding-block: 0.6em; border-block-end: 1px solid var(--ubc-color-line) }
+  :where(ubc-question li) > :where(label) { flex: 1 1 8em; min-inline-size: 0; font-weight: 600 }
+  :where(ubc-question li) > :where(select) { flex: 1.15 1 14em; min-inline-size: 0 }
+  :where(ubc-question ol > li) > :where(select) { flex: none; inline-size: auto; min-inline-size: 6.5em }
+  :where(ubc-question li) > :where(small) { flex: 0 0 100% }
+  :where(ubc-question li) > :where(small + small) { margin-block-start: -0.35em }
+  :where(ubc-question svg) { display: block; max-inline-size: 100% }
+  :where(ubc-question math) { font-size: 1.15em }
+  :where(ubc-question) :where([data-partners]) { display: flex; flex-wrap: wrap; gap: 0.5em; margin: var(--ubc-space-3) 0 0; padding: 0; list-style: none }
+  :where(ubc-question [data-partners]) > :where(li) { display: grid; place-items: center; max-inline-size: 100%; margin: 0; padding: 0.5em 0.9em; border-radius: var(--ubc-radius); background: var(--ubc-color-surface) }
+  :where(ubc-question) :where(select, input) { min-block-size: max(2.75rem, 2.4em); max-inline-size: 100%; margin: 0; font-size: 1em }
+  :where(ubc-question) :where(select) { padding-inline: 0.625rem 2rem } 
+  :where(ubc-question p) > :where(select, input) { display: inline-block; inline-size: auto; margin-block: 0.25em; vertical-align: middle }
+  :where(ubc-question p) > :where(input:not([size])) { inline-size: 11em }
+  :where(ubc-question p) > :where(input[size="1"], input[size="2"], input[size="3"]) { inline-size: 3.2em; padding-inline: 0.25em; text-align: center }
+  :where(ubc-question) :where(p) { max-inline-size: none }
+  :where(ubc-question[kind="blank"]) :where(fieldset > p:has(> :is(select, input))) { margin: 0; line-height: 1.8 }
+  :where(ubc-question[kind="number"]) :where(fieldset > p:has(> :is(select, input))) { margin: 0; font-size: 1.25em; font-weight: 600 }
+  :where(ubc-question) :where(select, input):where(:disabled) { border-color: var(--ubc-color-line); color: var(--ubc-color-text); font-weight: 600; opacity: 1; cursor: default }
+  :where(ubc-question) :where(select:disabled) { padding-inline-end: 0.625rem; background-image: none }
+  ubc-question { -webkit-print-color-adjust: exact; print-color-adjust: exact } 
+  :where(ubc-question) :where([data-mark]) { font-weight: 700 }
+  :where(ubc-question fieldset) > :where([data-mark]) { margin-block-end: var(--ubc-space-3) }
+  :where(ubc-question) :where(small):where([data-mark], [data-answer]) { font-size: max(0.875rem, 0.89em); line-height: 1.5 }
+  :where(ubc-question) :where([data-answer]) { font-weight: 400 }
+  :where(ubc-question) :where([data-mark="right"]) { color: var(--ubc-color-good) }
+  :where(ubc-question) :where([data-mark="partly"]) { color: var(--ubc-color-warn) }
+  :where(ubc-question) :where([data-mark="wrong"]) { color: var(--ubc-color-bad) }
+  :where(ubc-question) :where([data-mark])::before { content: ""; display: inline-block; inline-size: 1em; block-size: 1em; margin-inline-end: 0.375em; background: currentColor; vertical-align: -0.125em }
+  :where(ubc-question) :where([data-mark="right"])::before { clip-path: polygon(12% 46%, 0 60%, 38% 94%, 100% 20%, 86% 8%, 37% 68%) }
+  :where(ubc-question) :where([data-mark="partly"])::before { border: 2px solid; border-radius: 50%; background: linear-gradient(90deg, currentColor 50%, transparent 50%) }
+  :where(ubc-question) :where([data-mark="wrong"])::before { clip-path: polygon(18% 4%, 50% 36%, 82% 4%, 96% 18%, 64% 50%, 96% 82%, 82% 96%, 50% 64%, 18% 96%, 4% 82%, 36% 50%, 4% 18%) }
+  :where(ubc-question[kind="blank"] p) > :where(small) { display: inline-block; padding: 0.1em 0.5em; border-radius: var(--ubc-radius); background: var(--ubc-color-surface); vertical-align: middle }
+  :where(ubc-question[kind="number"] p) > :where(small) { display: block; font-size: 0.8em }
+  :where(ubc-question) :where([data-explains]) { margin-block-start: var(--ubc-space-3); font-size: var(--ubc-text-m); line-height: 1.5 }
+  :where(ubc-question [data-explains]) > :where(:last-child) { margin-block-end: 0 }
+  @media (scripting: enabled) {
+    ubc-question:not(:defined, ubc-stage *):has(fieldset:enabled) {
+      &[kind="blank"]:not([layout="lines"], [layout="pieces"]) { padding-block-end: 6rem }
+      &[kind="blank"]:not([layout="lines"]):has(select) { padding-block-end: 8rem }
+      &[kind="match"]:not([layout="lines"], [layout="pieces"], :has([data-partners])) { padding-block-end: 11rem }
+      &[kind="order"][layout="lines"] { padding-block-end: 2.5rem }
+      @media (width < 48rem) {
+        &[kind="blank"]:not([layout="lines"]):has(select) { padding-block-end: 16rem }
+        &[kind="match"]:not([layout="lines"], :has([data-partners])) { padding-block-end: 6rem }
+        &[kind="match"][layout="lines"]:has([data-partners]) { padding-block-end: 11rem }
+        &[kind="order"][layout="lines"] { padding-block-end: 3.75rem }
+        &[kind="order"][layout="pieces"] { padding-block-end: 8rem }
+      }
+    }
+  }
+  ubc-stage ubc-question { max-inline-size: none; margin: 0; font-size: inherit }
+  :where(ubc-stage ubc-question) :where([data-explains]) { font-size: max(24px, 0.75em) }
+  @media (width < 30rem) { form:has(ubc-question) > button { inline-size: 100%; min-block-size: 3.5rem } }
+  @media (forced-colors: active) { :where(ubc-question) :where([data-mark])::before { forced-color-adjust: none; color: CanvasText } }
   ubc-menu:not(:defined) { display: block }
   ubc-menu:not(:defined) summary {
     display: flex;
@@ -1406,9 +1476,9 @@
   }
   @media print { [data-ubc-band] { padding-inline: 0; background: none !important; color: var(--ubc-color-text) !important } }
   @media (forced-colors: active) { [data-ubc-band] { border-image: none } }
-  [data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-writing, ubc-message, ubc-upload, ubc-timer, ubc-prose, ubc-chat, ubc-menu, table, .table-scroll, :where(ol.steps:not(.steps-fold *), .steps-fold, dl.answers)) { border-radius: var(--ubc-radius); outline-color: var(--ubc-color-focus); background: var(--ubc-color-page); box-shadow: 0 0 0 0.5rem var(--ubc-color-page); color: var(--ubc-color-text) }
+  [data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-question, ubc-writing, ubc-message, ubc-upload, ubc-timer, ubc-prose, ubc-chat, ubc-menu, table, .table-scroll, :where(ol.steps:not(.steps-fold *), .steps-fold, dl.answers)) { border-radius: var(--ubc-radius); outline-color: var(--ubc-color-focus); background: var(--ubc-color-page); box-shadow: 0 0 0 0.5rem var(--ubc-color-page); color: var(--ubc-color-text) }
   [data-ubc-band] :is(table, .table-scroll) ubc-menu { background: none; box-shadow: none } 
-  [data-ubc-band] :not(:where([data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-writing, ubc-message, ubc-upload, ubc-timer, ubc-prose, ubc-sources, ubc-cite, ubc-chat, ubc-turn, ubc-menu, table, .table-scroll, ol.steps, .steps-fold, dl.answers, dialog, [data-ubc-brand]) *)) {
+  [data-ubc-band] :not(:where([data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-question, ubc-writing, ubc-message, ubc-upload, ubc-timer, ubc-prose, ubc-sources, ubc-cite, ubc-chat, ubc-turn, ubc-menu, table, .table-scroll, ol.steps, .steps-fold, dl.answers, dialog, [data-ubc-brand]) *)) {
     outline-color: var(--ubc-band-text, var(--ubc-color-text));
     &:is(a, .quiet) { border-color: currentColor; color: inherit }
   }

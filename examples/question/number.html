@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A number with its unit, Practice quiz</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <script type="module" src="/ui/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Practice quiz">
+    <form method="post" action="marked.html">
+      <ubc-question kind="number" required>
+        <fieldset>
+          <legend><h1>A stone falls from rest for 2.0 s. How fast does it move then?</h1> <small>Use <math><mi>g</mi><mo>=</mo><mn>9.8</mn><mspace width=".2em"/><msup><mtext>m/s</mtext><mn>2</mn></msup></math>, and ignore the air.</small></legend>
+          <p><input name="speed" aria-label="Speed, in m/s" inputmode="decimal"> m/s</p>
+        </fieldset>
+      </ubc-question>
+      <button>Send answer</button>
+    </form>
+  </ubc-app>
+</body>
+</html>

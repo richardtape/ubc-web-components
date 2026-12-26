@@ -2,7 +2,7 @@
 import { UbcElement, setText } from './base.ts'
 import { setLanguage } from './language.ts'
 
-export type Control = HTMLInputElement | HTMLTextAreaElement
+export type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
 
 /** The first control of the form that the browser refuses. It moves the focus to this one. It skips a control that nobody sees. */
 const firstWrong = (form: HTMLFormElement | null) =>
@@ -95,7 +95,7 @@ export abstract class UbcAnswer extends UbcElement {
       this.asked = true
       this.refresh()
       // In the next frame, because ubc-choice can open a closed day for this event.
-      if (isNews) requestAnimationFrame(() => { if (control === firstWrong(control.form)) this.#show(control) })
+      if (isNews) requestAnimationFrame(() => { if (control === firstWrong(control.form)) this.bringIntoView(control) })
     }, true)
     new MutationObserver(() => this.changed()).observe(this, {
       subtree: true, childList: true, attributeFilter: ['name', 'type', 'value', 'disabled', 'required', 'maxlength', 'data-mark', 'data-explains'],
@@ -127,7 +127,7 @@ export abstract class UbcAnswer extends UbcElement {
    * Brings the question, its error and its control into view. The browser scrolls to the control alone, and then the words
    * of the errors move the page. All the errors are in their place now.
    */
-  #show(control: Control): void {
+  protected bringIntoView(control: HTMLElement): void {
     if (this.focused !== control) return // a script checked the form, and the person is somewhere else
     this.scrollIntoView({ behavior: 'instant' })
     const cover = coverOf(this)

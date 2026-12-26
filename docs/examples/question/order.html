@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Put in order, Practice quiz</title>
+  <!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Practice quiz">
+    <form method="post" action="marked.html">
+      <ubc-question kind="order" required>
+        <fieldset>
+          <legend><h1>Water leaves the sea and comes back to it. Put the steps in order.</h1> <small>Start at the sea.</small></legend>
+          <ol>
+            <li><label for="condensation">Condensation</label>
+              <select id="condensation" name="condensation"><option value="">Place</option><option>1</option><option>2</option><option>3</option><option>4</option></select></li>
+            <li><label for="runoff">Runoff</label>
+              <select id="runoff" name="runoff"><option value="">Place</option><option>1</option><option>2</option><option>3</option><option>4</option></select></li>
+            <li><label for="evaporation">Evaporation</label>
+              <select id="evaporation" name="evaporation"><option value="">Place</option><option>1</option><option>2</option><option>3</option><option>4</option></select></li>
+            <li><label for="precipitation">Precipitation</label>
+              <select id="precipitation" name="precipitation"><option value="">Place</option><option>1</option><option>2</option><option>3</option><option>4</option></select></li>
+          </ol>
+        </fieldset>
+      </ubc-question>
+      <button>Send answer</button>
+    </form>
+  </ubc-app>
+</body>
+</html>

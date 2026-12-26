@@ -9,6 +9,7 @@ import type { UbcCite } from './elements/cite.ts'
 import type { UbcMenu } from './elements/menu.ts'
 import type { UbcMessage } from './elements/message.ts'
 import type { UbcProse } from './elements/prose.ts'
+import type { UbcQuestion } from './elements/question.ts'
 import type { UbcSources } from './elements/sources.ts'
 import type { UbcStage } from './elements/stage.ts'
 import type { UbcTable } from './elements/table.ts'
@@ -17,11 +18,12 @@ import type { UbcTurn } from './elements/turn.ts'
 import type { UbcUpload } from './elements/upload.ts'
 import type { UbcWriting } from './elements/writing.ts'
 
-export { assetsDir, joinCode, markdownToHtml, notesToHtml, quoteIsIn, startReply, turnsToHtml } from './node.ts'
+export { assetsDir, joinCode, markdownToHtml, notesToHtml, quoteIsIn, readNumber, startReply, turnsToHtml } from './node.ts'
 export type { CardItem } from './elements/cards.ts'
 export type { Send } from './elements/chat.ts'
 export type { ChartRow } from './elements/chart.ts'
 export type { UnavailableChoice } from './elements/choice.ts'
+export type { Reading } from './number.ts'
 export type { MenuAsk } from './elements/menu.ts'
 export type { ProseOptions } from './markdown.ts'
 export type { Reply, ReplyResponse } from './reply.ts'
@@ -30,7 +32,7 @@ export type { Turn } from './turns.ts'
 export type { TableColumn, TableRow } from './elements/table.ts'
 export type { TimerTime } from './elements/timer.ts'
 export type { UploadWords } from './elements/upload.ts'
-export type { UbcApp, UbcCards, UbcChart, UbcChat, UbcChoice, UbcCite, UbcMenu, UbcMessage, UbcProse, UbcSources, UbcStage, UbcTable, UbcTimer, UbcTurn, UbcUpload, UbcWriting }
+export type { UbcApp, UbcCards, UbcChart, UbcChat, UbcChoice, UbcCite, UbcMenu, UbcMessage, UbcProse, UbcQuestion, UbcSources, UbcStage, UbcTable, UbcTimer, UbcTurn, UbcUpload, UbcWriting }
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -43,6 +45,7 @@ declare global {
     'ubc-menu': UbcMenu
     'ubc-message': UbcMessage
     'ubc-prose': UbcProse
+    'ubc-question': UbcQuestion
     'ubc-sources': UbcSources
     'ubc-stage': UbcStage
     'ubc-table': UbcTable
