@@ -2,6 +2,7 @@ import { makeVoice } from '../announce.ts'
 import { UbcAnswer, setProblem } from '../answer.ts'
 import { drawEach, setText, type Setting } from '../base.ts'
 import { languageOf, setLanguage, setWords, type Words } from '../language.ts'
+import * as field from '../pick/field.ts'
 import { mark, markStyles } from '../pick/mark.ts'
 import * as plain from '../pick/plain.ts'
 import { matches } from '../pick/search.ts'
@@ -49,6 +50,8 @@ export type Parts = {
   region: HTMLElement
   /** Makes a part with the words of the limit. A layout can have more than one. */
   limit(): HTMLElement
+  /** What tells a choice from another one with the same words, for what a layout says. */
+  detail(choice: Choice): string
   /** Says our words, after what a screen reader says now. */
   say(words: () => Words): void
 }
@@ -68,7 +71,7 @@ export type Layout = (parts: Parts) => {
 const layouts: Record<string, { layout: Layout; styles: string; pageStyles?: string }> = {
   sheet,
   list: plain,
-  field: plain,
+  field,
 }
 const all = [...new Set(Object.values(layouts))]
 
@@ -681,6 +684,7 @@ export class UbcPick extends UbcAnswer {
         this.#limits.push(limit)
         return limit
       },
+      detail: (choice) => this.#detailOf(choice),
       say: this.#say,
     })
   }

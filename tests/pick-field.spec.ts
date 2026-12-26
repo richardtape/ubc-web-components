@@ -1,0 +1,334 @@
+import { expect, test, type Page } from '@playwright/test'
+import { startClass } from './class-server.ts'
+import { extrasReady } from './open.ts'
+import { axe, checkExamples, listen, settle, sideways, tooSmall, words } from './pages.ts'
+
+// The layout `field` of ubc-pick: a field, and a list below it. The keys are those of the W3C's combobox with a listbox.
+
+checkExamples(['examples/pick/field.html'])
+
+const names = ['Water', 'Ice', 'Oceans', 'Carbon', 'Cities', 'Forests', 'Clouds', 'Winds', 'Deserts', 'Rivers', 'Soils', 'Models']
+const line = (type: string, value: string, words: string, more = '') => `<label><input type="${type}" name="topic" value="${value}" ${more}> ${words}</label>`
+const wrap = (attributes: string, inside: string) => `<form method="post" action="/choose"><ubc-pick name="topic" layout="field" unit="topics" ${attributes}><fieldset><legend>Topics of this week</legend>${inside}</fieldset></ubc-pick><button>Save</button></form>`
+const pick = (attributes = '', type = 'checkbox', on: string[] = []) => wrap(attributes, [0, 6].map((at) =>
+  `<fieldset><legend>Week ${at / 6 + 1}</legend>${names.slice(at, at + 6).map((name) => line(type, name.toLowerCase(), name, on.includes(name) ? 'checked' : '')).join('')}</fieldset>`).join(''))
+
+/** A page with one form, and what the form sent. */
+async function start(page: Page, html: string, [width, height] = [1440, 900]) {
+  const sent: string[] = []
+  const server = await startClass({ routes: {
+    'GET /choose': ({ send }) => send(200, `<!doctype html><html lang="en"><meta name="viewport" content="width=device-width"><title>Choose</title><link rel="stylesheet" href="/ui/theme.css"><script type="module" src="/ui/ubc.js"></script><main><h1>Choose</h1>${html}</main>`),
+    'POST /choose': async ({ form, send }) => { sent.push(String(await form())); send(200, '<!doctype html><html lang="en"><title>Sent</title><h1>Sent</h1>') },
+  } })
+  await page.setViewportSize({ width: width!, height: height! })
+  await page.goto(`${server.url}/choose`)
+  await extrasReady(page)
+  await settle(page)
+  return { ...server, sent }
+}
+const field = (page: Page) => page.getByRole('combobox')
+const list = (page: Page) => page.getByRole('listbox')
+const option = (page: Page, name: string | RegExp) => page.getByRole('option', { name })
+const chips = (page: Page) => page.getByRole('list', { name: 'Chosen' }).getByRole('listitem')
+const status = (page: Page) => page.locator('ubc-pick').getByRole('status')
+const save = (page: Page) => page.getByRole('button', { name: 'Save' })
+const posts = (page: Page) => page.evaluate(() => new FormData(document.querySelector('form')!).getAll('topic'))
+/** What a screen reader gets from the field: whether the list is open, and the active option, with a tick when it is chosen. */
+const state = (page: Page) => field(page).evaluate((el) => {
+  const id = el.getAttribute('aria-activedescendant'), active = id ? (el.getRootNode() as ShadowRoot).getElementById(id) : null
+  const name = active?.children[1]?.textContent!.trim().replace(/\s+/g, ' ')
+  return [el.ariaExpanded, id ? `${active?.ariaSelected === 'true' ? '✓ ' : ''}${name}` : null]
+})
+/** The active option is in the part of the list that a person sees, and the list is in the window, above `bottom`. */
+const inSight = (page: Page, bottom: number) => expect.poll(() => list(page).evaluate((el, bottom) => {
+  const box = el.getBoundingClientRect(), active = el.querySelector('.at')!.getBoundingClientRect()
+  const input = (el.getRootNode() as ShadowRoot).querySelector('input')!.getBoundingClientRect()
+  return { list: box.bottom <= bottom, high: box.height >= 90, active: active.top >= box.top - 1 && active.bottom <= box.bottom + 1, field: input.top >= 0 && input.bottom <= box.top + 1 }
+}, bottom)).toEqual({ list: true, high: true, active: true, field: true })
+
+test('by keyboard: each key, and what a screen reader gets after it', async ({ page }) => {
+  const server = await start(page, pick('', 'checkbox', ['Oceans']))
+  await expect(page.getByRole('group', { name: 'Topics of this week' })).toBeVisible()
+  await expect(field(page)).toHaveAccessibleName('Search 12 topics')
+  await expect(page.getByRole('checkbox'), 'nobody meets the real boxes').toHaveCount(0)
+  await field(page).focus()
+  expect(await state(page), 'the focus alone opens nothing').toEqual(['false', null])
+  await page.keyboard.press('ArrowDown')
+  expect(await state(page)).toEqual(['true', 'Water Week 1'])
+  await expect(list(page)).toHaveAccessibleName('Topics of this week')
+  await expect(list(page)).toHaveAttribute('aria-multiselectable', 'true')
+  await page.keyboard.press('ArrowDown')
+  expect(await state(page)).toEqual(['true', 'Ice Week 1'])
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('ArrowUp')
+  expect(await state(page), 'after the first comes the last').toEqual(['true', 'Models Week 2'])
+  await inSight(page, 900)
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  expect(await state(page), 'the list stays open').toEqual(['true', '✓ Water Week 1'])
+  await expect(status(page)).toHaveText('Water, chosen. 2 chosen.')
+  await page.keyboard.press('Enter')
+  expect(await state(page)).toEqual(['true', 'Water Week 1'])
+  await expect(status(page)).toHaveText('Water, removed. 1 chosen.')
+
+  await page.keyboard.type('2 ds')
+  expect(await state(page)).toEqual(['true', 'Clouds Week 2'])
+  await expect(option(page, /./)).toHaveCount(2)
+  await expect(option(page, 'Winds Week 2').locator('b')).toHaveText('ds')
+  await page.keyboard.press('Home')
+  await page.keyboard.type('week ')
+  await page.keyboard.press('End')
+  await page.keyboard.type(' w')
+  await expect(field(page)).toHaveValue('week 2 ds w')
+  await page.keyboard.press('Escape')
+  expect(await state(page)).toEqual(['false', null])
+  await expect(list(page)).toHaveCount(0)
+  await expect(field(page)).toBeFocused()
+  await page.keyboard.press('ArrowUp')
+  expect(await state(page)).toEqual(['true', 'Winds Week 2'])
+  await page.keyboard.press('Tab')
+  expect(await state(page), 'the focus left').toEqual(['false', null])
+
+  // One held key empties the field and takes no choice. A new press takes the last one.
+  await field(page).focus()
+  await page.keyboard.press('End')
+  await page.keyboard.down('Backspace')
+  for (let i = 0; i < 14; i++) await page.keyboard.down('Backspace')
+  await page.keyboard.up('Backspace')
+  await expect(field(page)).toHaveValue('')
+  await expect(chips(page)).toHaveCount(1)
+  await page.keyboard.press('Backspace')
+  await expect(chips(page)).toHaveCount(0)
+  await expect(status(page)).toHaveText('Oceans, removed. 0 chosen.')
+  await expect(field(page)).toBeFocused()
+  expect(server.sent, 'Enter sent no form').toEqual([])
+  await server.close()
+})
+
+test('by mouse: the form posts what the chips show, and a press outside closes the list', async ({ page }) => {
+  const server = await start(page, pick('', 'checkbox', ['Ice']))
+  await field(page).click()
+  await option(page, 'Carbon').click()
+  await option(page, 'Models').click()
+  await expect(field(page), 'the focus stays').toBeFocused()
+  await expect(option(page, 'Models')).toHaveAttribute('aria-selected', 'true')
+  await expect(chips(page)).toHaveText([/Ice/, /Carbon/, /Models/])
+  await expect(page.locator('ubc-pick')).not.toContainText('No topics chosen yet.', { useInnerText: true })
+  await page.getByRole('heading', { name: 'Choose' }).click()
+  await expect(list(page)).toHaveCount(0)
+  const arrow = page.getByRole('button', { name: 'Open the list' })
+  await arrow.click()
+  await expect(list(page)).toBeVisible()
+  await expect(field(page)).toBeFocused()
+  await page.getByRole('button', { name: 'Close the list' }).click()
+  await expect(list(page)).toHaveCount(0)
+  await page.getByRole('button', { name: 'Remove Carbon', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Remove Models', exact: true })).toBeFocused()
+  await expect(list(page), 'a press on a chip opens nothing').toHaveCount(0)
+  await save(page).click()
+  await expect(page.getByRole('heading', { name: 'Sent' })).toBeVisible()
+  expect(server.sent).toEqual(['topic=ice&topic=models'])
+  await server.close()
+})
+
+test('radio buttons: a choice takes the place of the old one, empties the field and closes the list', async ({ page }) => {
+  const server = await start(page, pick('', 'radio', ['Ice']))
+  await field(page).fill('riv')
+  await page.keyboard.press('Enter')
+  expect(await state(page)).toEqual(['false', null])
+  await expect(field(page)).toHaveValue('')
+  await expect(field(page)).toBeFocused()
+  await expect(chips(page)).toHaveText([/Rivers/])
+  await expect(status(page)).toHaveText('Rivers, chosen. 1 chosen.')
+  expect(await posts(page)).toEqual(['rivers'])
+  await page.keyboard.press('ArrowDown')
+  await expect(list(page)).not.toHaveAttribute('aria-multiselectable', 'true')
+  await server.close()
+})
+
+test('Escape closes the list and not the dialog around it. The next one closes the dialog', async ({ page }) => {
+  const server = await start(page, `<dialog aria-label="Topics">${pick()}</dialog>`)
+  await page.evaluate(() => document.querySelector('dialog')!.showModal())
+  await field(page).click()
+  await expect(list(page)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(list(page)).toHaveCount(0)
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await server.close()
+})
+
+test('a key of an input method for Japanese or Chinese chooses nothing and removes nothing', async ({ page }) => {
+  const server = await start(page, pick('', 'checkbox', ['Oceans']))
+  await field(page).click()
+  // `isComposing` is from Chrome and Firefox. Safari sends the last Enter with 229 only.
+  const press = (key: string, init: object) => field(page).evaluate((el, [key, init]) => el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, composed: true, cancelable: true, ...init })), [key, init] as const)
+  for (const init of [{ isComposing: true }, { keyCode: 229 }]) for (const key of ['Enter', 'Backspace', 'ArrowDown', 'Escape']) expect(await press(key, init), 'the key stays with the input method').toBe(true)
+  expect(await state(page)).toEqual(['true', 'Water Week 1'])
+  expect(await posts(page)).toEqual(['oceans'])
+  await press('Enter', {})
+  expect(await posts(page)).toEqual(['water', 'oceans'])
+  await server.close()
+})
+
+test('at the most, an option is closed and a press says why. An error shows above the field, which gets the focus', async ({ page }) => {
+  const server = await start(page, pick('max="2" required'))
+  await save(page).click()
+  const error = page.locator('.ubc-error')
+  await expect(error).toHaveText('Choose at least one.')
+  await expect(field(page)).toBeFocused()
+  await expect(field(page)).toHaveAccessibleDescription(/^Choose at least one\./)
+  await expect(list(page), 'and the list covers nothing').toHaveCount(0)
+  const [above, below] = [(await error.boundingBox())!, (await field(page).boundingBox())!]
+  expect(above.y + above.height).toBeLessThanOrEqual(below.y)
+
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  await expect(error).toHaveCount(0)
+  await option(page, 'Ice').click()
+  await expect(status(page)).toHaveText('Ice, chosen. 2 chosen. You have 2, the most. Remove one to choose another.')
+  await expect(option(page, 'Carbon')).toHaveAttribute('aria-disabled', 'true')
+  await expect(option(page, 'Ice')).not.toHaveAttribute('aria-disabled', 'true')
+  await option(page, 'Carbon').click({ force: true })
+  await expect(status(page)).toHaveText('You have 2, the most. Remove one to choose another.')
+  expect(await posts(page)).toEqual(['water', 'ice'])
+  await option(page, 'Ice').click()
+  await option(page, 'Carbon').click()
+  await expect.poll(() => posts(page)).toEqual(['water', 'carbon'])
+  await server.close()
+})
+
+test('two people with one name, hostile words, and a choice that the app closed', async ({ page }) => {
+  const server = await start(page, wrap('', line('checkbox', 'a', 'Sam Lee <small>Physics</small>') + line('checkbox', 'b', 'Sam Lee <small>Chemistry</small>')
+    + line('checkbox', 'c', '&lt;img src=x onerror=alert(1)&gt;') + line('checkbox', 'd', 'Ada Park', 'disabled')))
+  await field(page).fill('lee')
+  await option(page, 'Sam Lee Chemistry').click()
+  await expect(status(page)).toHaveText('Sam Lee, Chemistry, chosen. 1 chosen.')
+  await expect(page.getByRole('button', { name: 'Remove Sam Lee, Chemistry' })).toBeVisible()
+  expect(await posts(page)).toEqual(['b'])
+  await field(page).fill('img')
+  await expect(option(page, '<img src=x onerror=alert(1)>')).toBeVisible()
+  await expect(page.locator('ubc-pick img')).toHaveCount(0)
+  await field(page).fill('ada')
+  await page.keyboard.press('Enter')
+  await expect(status(page)).toHaveText('You cannot change this one.')
+  expect(await posts(page)).toEqual(['b'])
+  await server.close()
+})
+
+test('300 choices: a key shows the new list with no wait that a person notices', async ({ page }) => {
+  const server = await start(page, wrap('', Array.from({ length: 300 }, (_, i) => line('checkbox', String(i), `Explain an effect of number ${i} <small>Lesson ${i % 30}</small>`)).join('')))
+  await field(page).click()
+  await expect(page.getByRole('option')).toHaveCount(300)
+  const quickest = await field(page).evaluate((el) => Math.min(...['e', 'ex', 'e', '', 'e', 'ef', 'e'].map((value) => {
+    const before = performance.now()
+    ;(el as HTMLInputElement).value = value
+    el.dispatchEvent(new Event('input'))
+    el.getBoundingClientRect()
+    return performance.now() - before
+  })))
+  expect(quickest).toBeLessThan(100)
+  await server.close()
+})
+
+test('a search on a server: words for each state, and Enter never takes a choice of the old list', async ({ page }) => {
+  const server = await start(page, wrap('', line('checkbox', 'ada', 'Ada Park', 'checked')))
+  type Give = (choices: { value: string; label: string; note?: string }[] | Error) => void
+  await page.evaluate(() => {
+    const asked: Give[] = []
+    Object.assign(window, { asked })
+    document.addEventListener('ubc-pick-find', ({ detail }: CustomEventInit) => detail.answer(new Promise((done, fail) => asked.push((what) => (what instanceof Error ? fail(what) : done(what))))))
+  })
+  const count = () => page.evaluate(() => (window as unknown as { asked: Give[] }).asked.length)
+  await field(page).focus()
+  await page.keyboard.type('sam')
+  await expect.poll(count).toBe(1)
+  await expect(page.locator('ubc-pick .nothing')).toHaveText('Searching…', { useInnerText: true })
+  await page.evaluate(() => (window as unknown as { asked: Give[] }).asked[0]!(new Error('away')))
+  const again = page.getByRole('button', { name: 'Try again' })
+  await expect(again).toBeVisible()
+  expect(await state(page)).toEqual(['false', null])
+  await again.click()
+  await expect.poll(count).toBe(2)
+  await page.evaluate(() => (window as unknown as { asked: Give[] }).asked[1]!([{ value: 's1', label: 'Sam Lee', note: 'Physics' }, { value: 's2', label: 'Sam Lee', note: 'Chemistry' }]))
+  await expect(option(page, /Sam/)).toHaveCount(2)
+  expect(await state(page)).toEqual(['true', 'Sam Lee Physics'])
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  expect(await posts(page)).toEqual(['ada', 's2'])
+  // The person types on and presses Enter, before the next answer. The list still shows the old one.
+  await field(page).fill('kim')
+  await page.keyboard.press('Enter')
+  expect(await posts(page)).toEqual(['ada', 's2'])
+  await expect.poll(count).toBe(3)
+  await page.evaluate(() => (window as unknown as { asked: Give[] }).asked[2]!([]))
+  await expect(page.locator('ubc-pick .nothing')).toContainText('Nothing here has “kim”.')
+  await page.getByRole('button', { name: 'Clear the search' }).click()
+  await expect(field(page)).toBeFocused()
+  await expect(chips(page)).toHaveText([/Ada Park/, /Sam Lee/])
+  expect(await posts(page)).toEqual(['ada', 's2'])
+  await server.close()
+})
+
+test('the list is in the window: with little room, and with the keyboard of a phone', async ({ page }) => {
+  for (const [size, bottom] of [[[1024, 600], 600], [[390, 844], 500]] as const) {
+    const server = await start(page, `<p id="before">Before</p>${pick()}<p id="after">After</p>`, [...size])
+    await page.evaluate(() => {
+      const sheet = new CSSStyleSheet()
+      sheet.replaceSync('#before { block-size: 15rem } #after { block-size: 100vh }')
+      document.adoptedStyleSheets.push(sheet)
+    })
+    await field(page).click()
+    await page.keyboard.press('ArrowUp') // the last one
+    await inSight(page, size[1])
+    // A test has no such keyboard. It makes the visual viewport lower, and the window stays as it is.
+    if (bottom < size[1]) await page.evaluate((height) => {
+      Object.defineProperty(visualViewport!, 'height', { value: height, configurable: true })
+      visualViewport!.dispatchEvent(new Event('resize'))
+    }, bottom)
+    await inSight(page, bottom)
+    await server.close()
+  }
+})
+
+test.describe('by touch', () => {
+  test.use({ hasTouch: true })
+  test('at 390 px a tap on an option keeps the focus in the field, and a tap on the page closes the list', async ({ page }) => {
+    const server = await start(page, pick('', 'checkbox', ['Ice']), [390, 844])
+    await field(page).tap()
+    await option(page, 'Water').tap()
+    await option(page, 'Oceans').tap()
+    await expect(field(page)).toBeFocused()
+    await expect(list(page)).toBeVisible()
+    expect(await posts(page)).toEqual(['water', 'ice', 'oceans'])
+    await page.getByRole('heading', { name: 'Choose' }).tap()
+    await expect(list(page)).toHaveCount(0)
+    await page.getByRole('button', { name: 'Remove Ice', exact: true }).tap()
+    await expect(chips(page)).toHaveCount(2)
+    await expect(list(page)).toHaveCount(0)
+    await server.close()
+  })
+})
+
+for (const colorScheme of ['light', 'dark'] as const)
+  test(`open, ${colorScheme}, wide and at 320 px: axe finds nothing, each control has 44 px, and nothing is cut`, async ({ page }) => {
+    const said = listen(page)
+    await page.emulateMedia({ colorScheme })
+    const long = 'Donaudampfschifffahrtsgesellschaftskapitänswitwenrente'
+    for (const width of [1440, 320]) {
+      const server = await start(page, wrap('max="2"', line('checkbox', 'long', `${long} <small>${long}</small>`, 'checked') + names.map((name) => line('checkbox', name, `${name} <small>Lesson</small>`, name === 'Ice' ? 'checked' : '')).join('')), [width, 800])
+      await field(page).click()
+      await expect(list(page)).toBeVisible()
+      expect(await axe(page)).toEqual([])
+      expect(await tooSmall(page)).toEqual([])
+      for (const part of [...await page.getByRole('option').all(), ...await page.getByRole('button', { name: /^Remove/ }).all()]) {
+        const { width: wide, height, x } = (await part.boundingBox())!
+        expect([height >= 44, wide >= 44, x >= 0, x + wide <= width]).toEqual([true, true, true, true])
+      }
+      expect(await sideways(page)).toBe(0)
+      expect((await words(page)).filter(({ left, right }) => left < 0 || right > width)).toEqual([])
+      await server.close()
+    }
+    expect(said).toEqual([])
+  })
