@@ -814,6 +814,26 @@ test('when the connection goes, the words that came stay with the sound, and Try
   await extrasReady(page)
   await expect(box(page)).toHaveValue('I read the notes. Some gases take in heat.!')
 
+  // Try again can fail too, after a part of the words. The longer words stay, also in the draft.
+  await live(page)
+  await box(page).fill('Mine.')
+  await listening(page)
+  await hear(page, 'one two three four')
+  await expect(box(page)).toHaveValue('Mine. one two three four')
+  await fail(page)
+  await page.waitForTimeout(300)
+  await stop(page).click()
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await hear(page, 'one two')
+  await expect(box(page)).toHaveValue('Mine. one two')
+  await fail(page)
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
+  await expect(box(page)).toHaveValue('Mine. one two three four')
+  expect(await page.evaluate(() => window.speaking.heard.at(-1)!.signal.aborted), 'the app can close its line').toBe(true)
+  await page.reload()
+  await extrasReady(page)
+  await expect(box(page)).toHaveValue('Mine. one two three four')
+
   // A connection can also end with no error, while the person still speaks.
   await live(page)
   await box(page).fill('Mine.')

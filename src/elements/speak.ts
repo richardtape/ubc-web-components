@@ -13,7 +13,7 @@ export type Speak = {
   recording: Promise<{ file: File; seconds: number }>
   /** The sound while the person speaks: 16-bit little endian, one channel, 24,000 samples a second, in pieces of 100 ms. Read it at once. It closes when the person stops. */
   readonly pieces: ReadableStream<ArrayBuffer>
-  /** It aborts when the person drops the sound, or leaves. */
+  /** It aborts when the person drops the sound or leaves, and when this element waits no more for the words. */
   signal: AbortSignal
   /** A promise: the words come after the person stops. A list that goes on: they come while the person speaks, and each `text` is the whole text until now. */
   answer: (words: Promise<Heard> | AsyncIterable<Heard>) => void
@@ -102,8 +102,8 @@ function makeIcon(path: string): SVGSVGElement {
 
 /** The answer of the app, or undefined when it failed. */
 type Answer = { heard: Partial<Heard> | null | undefined; isLive?: boolean } | undefined
-/** After the stop, a list can be silent for this long, in seconds. */
-const mostSilent = 15
+/** After the stop, a list can be silent for this long, in seconds. On Try again, the whole sound goes to the server first. */
+const mostSilent = 15, mostSilentAgain = 60
 
 const isList = (words: Promise<Heard> | AsyncIterable<Heard>): words is AsyncIterable<Heard> => Symbol.asyncIterator in words
 
@@ -629,7 +629,7 @@ export class UbcSpeak extends UbcElement {
     this.#hear(this.#place.words) // in "line", the box is there again
     const got = await mic.stop()
     if (signal.aborted) return
-    if (!got.file.size) return this.#leave('We heard nothing. Press Speak to try again, or type.')
+    if (!got.file.size && !this.#place.words) return this.#leave('We heard nothing. Press Speak to try again, or type.')
     give!(got)
     this.#finish(await answered, got, signal)
   }
@@ -645,7 +645,7 @@ export class UbcSpeak extends UbcElement {
     const { signal } = this.#life = new AbortController()
     this.#go('working', waits)
     const words = this.#ask(Promise.resolve(got), signal)
-    this.#finish(words && await this.#settle(words, signal), got, signal)
+    this.#finish(words && await this.#settle(words, signal, mostSilentAgain), got, signal, place.words)
   }
 
   #keep(got: Recording, words: string): void {
@@ -653,7 +653,8 @@ export class UbcSpeak extends UbcElement {
     this.#write(words, this.#tryAgain, this.#spoken === undefined ? this.#forget : this.#takeOut)
   }
 
-  #finish(answer: Answer, got: Recording, signal: AbortSignal): void {
+  /** `before` has the words that came before Try again. */
+  #finish(answer: Answer, got: Recording, signal: AbortSignal, before = ''): void {
     if (signal.aborted) return // the person dropped it or left, so these words are too late
     const box = this.#findBox()!
     if (isShut(box)) return this.#leave(`${shut}, so your words did not go in.`)
@@ -661,10 +662,15 @@ export class UbcSpeak extends UbcElement {
     if (typeof text === 'string') this.#hear(text)
     else if (answer) this.warn('got an answer that is not { text }, so its words did not go in. Give answer a promise of { text: "…" }, or a list of them.')
     this.#lift()
+    if (!answer) {
+      if (this.#place.words && before.length > this.#place.words.length) this.#place.words = before // the new ones are only a part
+      this.#life!.abort() // the app can close its line now
+    }
     this.#life = undefined
     this.#go('ready')
     const { words, told } = this.#place, { full, caret } = withWords(this.#place)
     if (told !== full) this.#change(box, full, caret)
+    else if (box.value !== full) this.#show() // the app knows these words already
     if (words) this.#spoken = full
     if (!answer) return this.#keep(got, words ? 'We could not write all of it down.' : 'We could not write it down.')
     if (!words) return answer.isLive ? this.#keep(got, 'We heard no words.') // the pieces can fail, and the sound is there
@@ -724,14 +730,14 @@ export class UbcSpeak extends UbcElement {
   }
 
   /** Waits for the last words of the app. The words of a list go in the box as they come. */
-  async #settle(words: Promise<Heard> | AsyncIterable<Heard>, signal: AbortSignal): Promise<Answer> {
+  async #settle(words: Promise<Heard> | AsyncIterable<Heard>, signal: AbortSignal, most = mostSilent): Promise<Answer> {
     let timer: ReturnType<typeof setInterval> | undefined, quiet = 0
     try {
       if (!isList(words)) return { heard: await words }
       const list = words[Symbol.asyncIterator]()
       const silent = new Promise<never>((_, fail) => {
         timer = setInterval(() => {
-          if (signal.aborted || this.#state === 'working' && ++quiet > mostSilent) fail(new Error(`The list of your app was silent for ${mostSilent} seconds after the person stopped.`))
+          if (signal.aborted || this.#state === 'working' && ++quiet > most) fail(new Error(`The list of your app was silent for ${most} seconds after the person stopped.`))
         }, 1000)
       })
       for (let heard: Heard = { text: '' };;) {

@@ -264,7 +264,7 @@ document.querySelector('ubc-speak').addEventListener('ubc-speak', ({ detail }) =
 <li>Call <code>detail.answer(…)</code> in the listener at once, before any <code>await</code>. Give it a promise of <code>{ text, unsure }</code>, or <a href="#while">a list that goes on</a>.</li>
 <li><code>unsure</code> is a list of the words that your service is not sure of. The person reads them below the box. You can leave it out.</li>
 <li>Wait for <code>detail.recording</code>. It gives <code>{ file, seconds }</code> after the person stops.</li>
-<li>Give <code>detail.signal</code> to <code>fetch</code>. It aborts when the person drops the sound, or leaves.</li>
+<li>Give <code>detail.signal</code> to <code>fetch</code>. It aborts when the person drops the sound or leaves, and when the element waits no more.</li>
 </ol>
 <p>When nobody calls <code>answer</code>, the console says so, and the microphone goes off.</p>
 <h2 id="while">Words while a person speaks</h2>
@@ -315,19 +315,19 @@ async function* listen({ pieces, signal }) {
   const socket = new WebSocket('/words')
   const answers = new ReadableStream({
     start(list) {
-      const lost = () =&gt; list.error(new Error('the connection is lost'))
+      const lost = () =&gt; {
+        list.error(new Error('the connection is lost'))
+        socket.close()
+      }
       socket.onmessage = ({ data }) =&gt; list.enqueue(JSON.parse(data))
       socket.onclose = ({ code }) =&gt; (code === 1000 ? list.close() : lost()) // your server closes with 1000 after the last words
       socket.onopen = () =&gt; pieces.pipeTo(new WritableStream({
         write: (piece) =&gt; socket.send(piece),
-        close() { // the person stopped
-          socket.send('end')
-          setTimeout(lost, 10_000) // a server that says nothing more
-        },
+        close: () =&gt; socket.send('end'), // the person stopped
       })).catch(lost)
     },
   }).getReader()
-  signal.addEventListener('abort', () =&gt; socket.close())
+  signal.addEventListener('abort', () =&gt; socket.close()) // also when the server is silent for too long
   for (;;) {
     const { done, value } = await answers.read()
     if (done) return
@@ -354,19 +354,19 @@ async function* listen({ pieces, signal }) {
   const socket = new WebSocket('/words')
   const answers = new ReadableStream({
     start(list) {
-      const lost = () =&gt; list.error(new Error('the connection is lost'))
+      const lost = () =&gt; {
+        list.error(new Error('the connection is lost'))
+        socket.close()
+      }
       socket.onmessage = ({ data }) =&gt; list.enqueue(JSON.parse(data))
       socket.onclose = ({ code }) =&gt; (code === 1000 ? list.close() : lost()) // your server closes with 1000 after the last words
       socket.onopen = () =&gt; pieces.pipeTo(new WritableStream({
         write: (piece) =&gt; socket.send(piece),
-        close() { // the person stopped
-          socket.send('end')
-          setTimeout(lost, 10_000) // a server that says nothing more
-        },
+        close: () =&gt; socket.send('end'), // the person stopped
       })).catch(lost)
     },
   }).getReader()
-  signal.addEventListener('abort', () =&gt; socket.close())
+  signal.addEventListener('abort', () =&gt; socket.close()) // also when the server is silent for too long
   for (;;) {
     const { done, value } = await answers.read()
     if (done) return
@@ -382,7 +382,9 @@ document.querySelector('ubc-speak').addEventListener('ubc-speak', ({ detail }) =
 <li>Read <code>pieces</code> in the listener at once, before any <code>await</code>. Or the first words are not in it. It waits until your socket is open.</li>
 <li>Each text in your list is the whole text until now, and not only the new words.</li>
 <li>After Stop, <code>pieces</code> closes. Send the last words, and then end the list. The box waits for the end.</li>
-<li>The person cannot type before the end of the list. So end it with an error when your server is silent, as the example does. After 15 silent seconds, the element goes on by itself. The words that came stay, with “Try again”.</li>
+<li>The person cannot type before the end of the list. After 15 silent seconds, the element waits no more, and <code>signal</code> aborts. The words that came stay, with “Try again”. Then the whole sound goes to your server first, so the element waits 60 seconds.</li>
+<li>So send the words as they come. When your service gives all of them at the end, answer with a promise: that has no limit.</li>
+<li>Read <code>pieces</code> with <code>pipeTo</code> or <code>getReader</code>. Not every Safari can read it with <code>for await</code>.</li>
 <li>The textarea sends one <code>input</code> event, at the end. So the count and the draft do not change while the words come.</li>
 <li>A screen reader says “Listening” at the start and “Check the words” at the end. It does not say the words as they come.</li>
 <li>In <code>layout="line"</code>, the newest words take the place of the box.</li>
