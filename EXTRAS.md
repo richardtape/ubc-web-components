@@ -187,8 +187,8 @@ document.querySelector('ubc-speak').addEventListener('ubc-speak', ({ detail }) =
 ```
 
 - Put `<ubc-speak slot="tools-end">` after the textarea. `look="word"` shows “Speak”.
-- `ubc-speak`: call `answer` at once, with a promise of `{ text, unsure }`. Reject it when it fails.
-- Live words: give `answer` an async list, and end it after the stop. Each `text` has all words until now. Read `pieces` before any `await`: 16-bit, 24,000 Hz.
+- `ubc-speak`: call `answer` at once, with a promise of `{ text, unsure }`. Reject it on failure.
+- Live words: give `answer` an async list. End it after Stop. `text` has all words until now. Read `pieces` before any `await`: 16-bit, 24,000 Hz.
 - Your server asks the service. Never put its key in a page. Ask which one your data level allows.
 - Serve HTTPS. Permissions-Policy must allow “microphone”.
 
