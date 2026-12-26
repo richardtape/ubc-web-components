@@ -7,7 +7,7 @@ import { back } from './back.ts'
 import { matches, parts } from './search.ts'
 
 // - What is chosen is in the field, before the words. So its list makes no box of its own.
-// - `--ubc-pick-room` is what is free between the field and the lower edge of the window, or the keyboard of a phone.
+// - `--_pick-room` is what is free between the field and the lower edge of the window, or the keyboard of a phone.
 // - `.end` makes the page longer while the list needs that. It is in no box of the app, so there is nothing to put back.
 // - The sign of Remove has no words for a screen reader. The word itself stays in the name of the button.
 export const styles = `
@@ -44,7 +44,7 @@ export const styles = `
   .field .arrow { position: absolute; inset-block-end: 0.375rem; inset-inline-end: 0.25rem; inline-size: 2.75rem; min-inline-size: 44px; min-block-size: max(44px, 2.75rem); padding: 0; border: 0; color: var(--ubc-color-text); font-size: 1.25rem }
   .field .end { position: absolute; inset-block-start: 100%; inline-size: 1px; block-size: 0; visibility: hidden; pointer-events: none }
   .field .drop { position: absolute; z-index: 4; inset-block-start: calc(100% + 0.375rem); inset-inline: 0; border: 2px solid var(--ubc-color-control); border-radius: var(--ubc-radius); background: var(--ubc-color-page); box-shadow: 0 10px 28px rgb(0 0 0 / 0.2) }
-  .field .drop > * { box-sizing: border-box; max-block-size: max(6rem, min(19rem, var(--ubc-pick-room, 19rem))); margin: 0; overflow: auto; overscroll-behavior: contain }
+  .field .drop > * { box-sizing: border-box; max-block-size: max(6rem, min(19rem, var(--_pick-room, 19rem))); margin: 0; overflow: auto; overscroll-behavior: contain }
   .field .drop .nothing { padding: 1rem }
   .field .drop ul { position: relative; padding: 0.25rem }
   .field .drop li { align-items: start; justify-content: start; gap: 0.5rem; min-block-size: max(44px, 2.75rem); padding: 0.5rem 0.625rem; border: 0; border-radius: var(--ubc-radius); line-height: 1.3; cursor: pointer }
@@ -151,7 +151,7 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
   /** Gives the list this height at most. An active option that is in sight stays so. */
   const give = (room: string) => {
     const isSeen = marked && marked.offsetTop < list.scrollTop + list.clientHeight && marked.offsetTop + marked.offsetHeight > list.scrollTop
-    drop.style.setProperty('--ubc-pick-room', room)
+    drop.style.setProperty('--_pick-room', room)
     if (isSeen) show()
   }
   /** The list ends above the lower edge of the window, and above the keyboard of a phone. */

@@ -2042,9 +2042,9 @@ An element sets these values for the elements inside it. Read them, and do not s
      list has the parts that keep their own links and focus ring. A new element belongs in both. ubc-sources is
      only in the second: its box has a colour of its own, and when it is empty, a colour behind it would cover the next line. A mark
      stands in a line of a text, so it is only in the second too. */
-  [data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-question, ubc-writing, ubc-message, ubc-upload, ubc-timer, ubc-prose, ubc-chat, ubc-menu, table, .table-scroll, :where(ol.steps:not(.steps-fold *), .steps-fold, dl.answers)) { border-radius: var(--ubc-radius); outline-color: var(--ubc-color-focus); background: var(--ubc-color-page); box-shadow: 0 0 0 0.5rem var(--ubc-color-page); color: var(--ubc-color-text) }
+  [data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-question, ubc-writing, ubc-message, ubc-upload, ubc-timer, ubc-prose, ubc-chat, ubc-menu, ubc-pick, table, .table-scroll, :where(ol.steps:not(.steps-fold *), .steps-fold, dl.answers)) { border-radius: var(--ubc-radius); outline-color: var(--ubc-color-focus); background: var(--ubc-color-page); box-shadow: 0 0 0 0.5rem var(--ubc-color-page); color: var(--ubc-color-text) }
   [data-ubc-band] :is(table, .table-scroll) ubc-menu { background: none; box-shadow: none } /* it would cover the lines of the table */
-  [data-ubc-band] :not(:where([data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-question, ubc-writing, ubc-message, ubc-upload, ubc-timer, ubc-prose, ubc-sources, ubc-cite, ubc-chat, ubc-turn, ubc-menu, table, .table-scroll, ol.steps, .steps-fold, dl.answers, dialog, [data-ubc-brand]) *)) {
+  [data-ubc-band] :not(:where([data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-question, ubc-writing, ubc-message, ubc-upload, ubc-timer, ubc-prose, ubc-sources, ubc-cite, ubc-chat, ubc-turn, ubc-menu, ubc-pick, table, .table-scroll, ol.steps, .steps-fold, dl.answers, dialog, [data-ubc-brand]) *)) {
     outline-color: var(--ubc-band-text, var(--ubc-color-text));
     &:is(a, .quiet) { border-color: currentColor; color: inherit }
   }

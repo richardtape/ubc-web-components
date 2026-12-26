@@ -4,15 +4,15 @@ import type { Layout } from '../elements/pick.ts'
 import { setWords, type Words } from '../language.ts'
 
 // - The dialog has a fixed height, so it stays in its place when a search finds less.
-// - `--ubc-pick-room` is what the keyboard of a phone leaves free.
+// - `--_pick-room` is what the keyboard of a phone leaves free.
 // - The dialog can always scroll. The list has a scroll region of its own only when enough lines fit in it.
 export const styles = `
   .sheet .open { position: relative }
   .sheet dialog {
-    inset-block-end: calc(100% - var(--ubc-pick-room, 100%));
+    inset-block-end: calc(100% - var(--_pick-room, 100%));
     inline-size: min(36rem, 100% - 2rem);
     max-inline-size: none;
-    block-size: min(44rem, var(--ubc-pick-room, 100%) - 2rem);
+    block-size: min(44rem, var(--_pick-room, 100%) - 2rem);
     max-block-size: none;
     padding: 0;
     border: var(--ubc-control-edge-width, 2px) solid var(--ubc-control-edge, var(--ubc-color-control));
@@ -42,7 +42,7 @@ export const styles = `
     .sheet .foot { position: sticky; inset-block-end: 0; border-block-start: 1px solid var(--ubc-color-line) }
   }
   @media (width < 40rem), (height < 30rem) {
-    .sheet dialog { inline-size: 100%; block-size: min(100%, var(--ubc-pick-room, 100%)); border: 0; border-radius: 0 }
+    .sheet dialog { inline-size: 100%; block-size: min(100%, var(--_pick-room, 100%)); border: 0; border-radius: 0 }
   }
 `
 
@@ -73,7 +73,7 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
 
   const fit = () => {
     const { height, scale } = visualViewport!
-    dialog.style.setProperty('--ubc-pick-room', `${Math.ceil(height * scale)}px`) // a person who makes the page larger still has all the room
+    dialog.style.setProperty('--_pick-room', `${Math.ceil(height * scale)}px`) // a person who makes the page larger still has all the room
   }
   const open = () => {
     const page = document.documentElement, { style, clientWidth } = page
