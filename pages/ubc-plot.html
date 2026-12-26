@@ -1,0 +1,196 @@
+<h1>ubc-plot</h1>
+<p class="lead">Draws numbers as a line, a scatter, a histogram or a box plot. The same numbers are below it, as a table.</p>
+<p>You write an ordinary table, and the element draws it. Without the script, the page shows the table.</p>
+<h2 id="not">When not to use it</h2>
+<ul>
+<li>To show how many people gave each answer, use <a href="ubc-chart.html">ubc-chart</a>.</li>
+<li>When people need the exact numbers, use a table, such as <a href="ubc-table.html">ubc-table</a>. A plot shows a shape, a change or a difference.</li>
+</ul>
+
+<h2 id="smallest">The smallest example</h2>
+<!-- live plot/smallest.html wide | A line for each city -->
+<ul>
+<li><strong>The heading is yours.</strong> Write what the plot shows, such as “Winnipeg has the coldest winter”. A picture with a finding is easier to read than one with only a subject.</li>
+<li><strong>The caption</strong> says what the numbers are, and where they come from. It is also the name of the picture for a screen reader.</li>
+<li><strong>The axes</strong> take their words from the headings of the table, when a heading says it. <code>x-label</code> and <code>y-label</code> give other words.</li>
+<li><strong>The unit</strong> goes in <code>unit</code>, and not in the cells. A cell with “4 °C” is not a number.</li>
+</ul>
+<p>When the script comes, the table folds under “The numbers”. So the page can become shorter at that moment.</p>
+<p>Escape the words of people in the HTML that your server writes. <a href="app.html#escape">The server of the whole app</a> shows how.</p>
+
+<h2 id="kinds">Choose a kind</h2>
+<p>Write <code>kind</code> on <code>ubc-plot</code>. Each kind reads the table in its own way.</p>
+<ul>
+<li><a href="#line"><code>line</code></a> is the default. It shows a change, such as a temperature in each month.</li>
+<li><a href="#scatter"><code>scatter</code></a> shows how two numbers go together, such as hours of study and a mark.</li>
+<li><a href="#histogram"><code>histogram</code></a> shows how many values are low, in the middle or high.</li>
+<li><a href="#box"><code>box</code></a> compares the middle and the spread of groups.</li>
+</ul>
+
+<h3 id="line">Line</h3>
+<p>The first column is the place on the x axis. Each other column is a line.</p>
+<ubc-table wide><table>
+<caption>The rows for a line</caption>
+<thead><tr><th scope="col">Month</th><th scope="col">Vancouver</th><th scope="col">Winnipeg</th></tr></thead>
+<tbody>
+<tr><th scope="row">Jan</th><td>4</td><td>-16</td></tr>
+<tr><th scope="row">Feb</th><td>5</td><td>-13</td></tr>
+</tbody>
+</table></ubc-table>
+<ul>
+<li>The first column can have words, numbers or dates. Words stay in the order of the rows.</li>
+<li>Write a date as <code>2026-03</code>, <code>2026-03-02</code> or <code>2026-03-02 18:55</code>. The plot leaves out a time zone.</li>
+<li>An empty cell is a gap in the line. It is never 0.</li>
+<li>The axis of values does not always start at 0. Write <code>min="0"</code> when it must.</li>
+</ul>
+
+<h3 id="scatter">Scatter</h3>
+<p>The columns are x, y and the name of the group. Each row is a point. Without groups, leave out the third column.</p>
+<ubc-table wide><table>
+<caption>The rows for a scatter</caption>
+<thead><tr><th scope="col">Hours</th><th scope="col">Mark</th><th scope="col">Group</th></tr></thead>
+<tbody>
+<tr><td>2.5</td><td>63</td><td>Came to the labs</td></tr>
+<tr><td>4</td><td>77</td><td>Missed some labs</td></tr>
+</tbody>
+</table></ubc-table>
+<ul>
+<li>Start each name with a letter, such as “Group 2”. With only “2”, the plot reads the column as numbers.</li>
+<li>The x is a number or a date. Words are a fault.</li>
+<li>A row with no x or no y has no point.</li>
+</ul>
+<!-- live plot/scatter.html wide | Two groups of students -->
+
+<h3 id="histogram">Histogram</h3>
+<p>A histogram puts values into bins, such as marks from 40 to 49. The height of a bar is a count. Its axis always starts at 0.</p>
+<p>Here <code>unit</code> says what you count, such as <code>unit="students"</code>. There are two ways to write the table.</p>
+<p><strong>Ready bins:</strong> each row is a range, with its counts.</p>
+<ubc-table wide><table>
+<caption>The rows for a histogram, with ready bins</caption>
+<thead><tr><th scope="col">Mark</th><th scope="col">Section 101</th><th scope="col">Section 102</th></tr></thead>
+<tbody>
+<tr><th scope="row">40 to 49</th><td>3</td><td>6</td></tr>
+<tr><th scope="row">50 to 59</th><td>7</td><td>13</td></tr>
+</tbody>
+</table></ubc-table>
+<ul>
+<li>Write two ends in each range, and go from low to high. “40-49” and “80-84 (A-)” are right too.</li>
+<li>A row such as “Under 50” is a fault, because a bar needs two ends. Write “0 to 49”.</li>
+<li>Bins of different widths show counts, not density. A wide bin then looks too important, so make all bins the same width.</li>
+</ul>
+<p><strong>Each value:</strong> each column is a group, and the element makes the bins.</p>
+<ubc-table wide><table>
+<caption>The rows for a histogram or a box, with each value</caption>
+<thead><tr><th scope="col">Clouds</th><th scope="col">Oceans</th></tr></thead>
+<tbody>
+<tr><td>52</td><td>69</td></tr>
+<tr><td>60</td><td>72</td></tr>
+</tbody>
+</table></ubc-table>
+<ul>
+<li>A value on an edge is in the bin that starts there. So 50 is in “50 to under 60”.</li>
+<li>The last bin has both of its edges.</li>
+<li><code>bins="8"</code> makes eight equal bins, from the lowest value to the highest. Without it, the edges are round numbers.</li>
+<li>A row can start with a name in <code>&lt;th scope="row"&gt;</code>. A name with a range in it, such as “Lab 2 (10-11)”, reads as a bin.</li>
+</ul>
+<p>All groups together make one set of bars. To compare the groups, use <code>layout="panels"</code>.</p>
+<!-- live plot/histogram.html wide | The marks of two sections -->
+
+<h3 id="box">Box</h3>
+<p>A box holds the middle half of a group. The thick line in it is the middle value. The thin lines on its two sides are the whiskers.</p>
+<p>The values are on the x axis. So <code>x-label</code> names the values, such as “Mark”.</p>
+<p>The table can have each value, as for a histogram. Or it has five numbers for each group:</p>
+<ubc-table wide><table>
+<caption>The rows for a box, with five numbers</caption>
+<thead><tr><th scope="col">Group</th><th scope="col">Lowest</th><th scope="col">Quarter</th><th scope="col">Middle</th><th scope="col">Three quarters</th><th scope="col">Highest</th></tr></thead>
+<tbody>
+<tr><th scope="row">Clouds</th><td>52</td><td>67</td><td>71</td><td>79</td><td>91</td></tr>
+<tr><th scope="row">Oceans</th><td>69</td><td>75.5</td><td>79</td><td>81.5</td><td>88</td></tr>
+</tbody>
+</table></ubc-table>
+<p>Write the name of the group in <code>&lt;th scope="row"&gt;</code>. The five numbers go from low to high.</p>
+<h4 id="quartiles">Quartiles</h4>
+<p>The two ends of the box are quartiles. A quarter of the values is below the first one, and a quarter is above the last one.</p>
+<p>A quartile can be between two values. For 1, 2, 3 and 4, the quartiles are 1.75 and 3.25. <code>QUARTILE.INC</code> of Excel does the same, and it is the default of R and NumPy.</p>
+<p>Some textbooks use another way, and get other numbers. If your course does so, work out the five numbers yourself and write them in the table.</p>
+<h4 id="whiskers">Whiskers</h4>
+<ul>
+<li>Without a setting, the whiskers go to the lowest and the highest value.</li>
+<li><code>whiskers="1.5"</code> is Tukey’s rule. A whisker ends at the last value within 1.5 times the length of the box. Each value beyond is a point.</li>
+<li>Tukey’s rule needs each value. With only five numbers it does nothing, and the console says so.</li>
+</ul>
+<!-- live plot/box.html wide | The marks of four groups -->
+
+<h2 id="layouts">Choose a layout</h2>
+<p>Write <code>layout</code> on <code>ubc-plot</code>. The table stays the same.</p>
+<ul>
+<li><code>layout="plain"</code> is the default: one picture. Use it on most pages.</li>
+<li><code>layout="reader"</code> adds a slider, and shows the values of one place in large type. Use it when students look up values, or when you talk about one place at a time.</li>
+<li><code>layout="panels"</code> gives each group a small plot, all on one scale. Use it when lines cross too much, or to compare groups.</li>
+</ul>
+<!-- live plot/reader.html wide | Reader: one month at a time -->
+<!-- live plot/panels.html wide | Panels: a plot for each city -->
+<p>In panels, a box plot shows each value as a circle. It does so when the table has each value, and no group has more than 40.</p>
+<h3 id="many">Many lines, many values</h3>
+<ul>
+<li>There are four looks for a line or a group of points. With more than four, the plot uses <code>panels</code> by itself, and the console says so.</li>
+<li>With more than 2,000 values, the plot can be slow, and the console says so. Give it fewer, such as the mean of each day.</li>
+</ul>
+
+<h2 id="wrong">When a number is wrong</h2>
+<ul>
+<li>A wrong table shows as a table, with no picture. The console says in which row the fault is.</li>
+<li>With wrong <code>data</code>, the last good plot stays. The console says where the first wrong value is. It says so only one time for each plot.</li>
+<li>“1,000” is a thousand. “1,5” is a fault, because it can mean two numbers. Write “1.5”.</li>
+<li>With nothing to draw, the plot says “No data yet”.</li>
+</ul>
+
+<h2 id="data">Data from a script</h2>
+<p>A script sets <code>data</code>. Then the plot does not read the rows of a table, and makes the table under “The numbers” itself.</p>
+<ul>
+<li><strong>Line and scatter:</strong> <code>{ series: [{ name: 'Air', points: [['2026-03-02', 7.1], ['2026-03-03', null]] }] }</code>. Each point is x, then y. In a line, <code>null</code> is a gap.</li>
+<li><strong>Histogram and box:</strong> <code>{ series: [{ name: 'Clouds', values: [52, 60, 63] }] }</code>. For ready bins or five numbers, write a table.</li>
+<li>A series can also have <code>lang</code>, the language of its name, such as <code>lang: 'ar'</code>. In a table, write <code>lang</code> on the heading.</li>
+<li>Keep a table with only a <code>&lt;caption&gt;</code> in the HTML. The picture takes its name from it.</li>
+<li>Write <code>x-label</code>, <code>y-label</code> and <code>unit</code> in the HTML too. Then their room is there before the data.</li>
+</ul>
+<h3 id="live">Live values</h3>
+<p>Set all of the data again each time. The marks move to their new places in a fifth of a second. For a person who asks for less motion, they are there at once.</p>
+<ul>
+<li>With more than one series, the first data can add a key above the picture. The page below then moves down by a line.</li>
+<li>In <code>reader</code>, the slider keeps its place when new data comes. If that place is gone, it goes to the nearest one.</li>
+<li>Add a Pause button when the plot changes by itself. The example has one.</li>
+<li>The plot does not announce new data to a screen reader. When a change matters, say it in words on the page.</li>
+</ul>
+<!-- live plot/live.html wide | New values arrive -->
+
+<h2 id="projector">On a projector</h2>
+<p>Put the plot in <a href="ubc-stage.html">ubc-stage</a>. It fills the space, and its words become large. The caption goes below the picture.</p>
+<p>“The numbers” do not show there. Give students the same plot on a page of their own, so that each person can read the table.</p>
+<!-- live plot/projector.html stage | The answers of a class arrive -->
+
+<h2 id="colours">Colours</h2>
+<p>Each of the four series has its own colour, its own shape and, in a line, its own dash. So nobody needs the colours to tell them apart.</p>
+<ul>
+<li><code>--ubc-plot-1</code> to <code>--ubc-plot-4</code> are the four colours. The first one follows the main colour of your page.</li>
+<li><code>--ubc-plot-bar</code> is for the bars and the boxes, and <code>--ubc-plot-grid</code> for the thin lines behind.</li>
+<li><code>--ubc-plot-line-width</code> and <code>--ubc-plot-point-size</code> make the marks thicker or larger.</li>
+</ul>
+<p>After a change, run <a href="themes.html">the check of your colours</a>. It measures each plot colour against the page. It does not compare the four colours, so look at them side by side.</p>
+
+<h2 id="access">Pointer, keyboard and screen reader</h2>
+<ul>
+<li>A pointer or a tap on the picture shows the values that are near. Escape hides them.</li>
+<li>With a keyboard, “The numbers” opens the table. In <code>reader</code>, the arrow keys move the slider from place to place.</li>
+<li>For a screen reader, the picture has a name and no values. The table has the values. For a histogram or a box, it also has the counts or the five numbers.</li>
+<li>The slider says its place in words, such as “Jul: Vancouver 18 °C, Halifax 19 °C, Winnipeg 20 °C”.</li>
+</ul>
+<h3 id="tested">What we tested, and what not</h3>
+<p>Our tests use a browser on a computer. They cover the keyboard, light and dark, forced colours and large text. They also cover the width of a phone and the size of a projector.</p>
+<p>We did not test it with a real screen reader, a real phone or a real projector. Try your page there before a class depends on it.</p>
+
+<h2 id="limits">What it does not have</h2>
+<ul>
+<li>It has no line of best fit, no logarithmic axis, no pie and no zoom.</li>
+<li>It has no second axis of values, and it will not get one. Two scales in one picture mislead: they can make any two lines look alike.</li>
+</ul>

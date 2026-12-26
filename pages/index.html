@@ -36,6 +36,7 @@
 <ul>
 <li><a href="ubc-upload.html">ubc-upload</a>: people hand in files, also over a bad connection.</li>
 <li><a href="ubc-menu.html">ubc-menu</a>: a button that opens the actions of one thing, such as a file. It asks before Delete.</li>
+<li><a href="ubc-plot.html">ubc-plot</a>: a line, scatter, histogram or box plot of your numbers, with the numbers as a table.</li>
 </ul>
 <ul>
 <li>Serve the whole folder, because each script is in it.</li>
@@ -57,6 +58,7 @@
 <li><code>ubc-cards</code> has <code>items</code>: a list of <code>{ id, text, by, lang, hidden }</code>.</li>
 <li><code>ubc-table</code> has <code>columns</code> and <code>rows</code>.</li>
 <li><code>ubc-chat</code> has <code>turns</code>: a list of <code>{ id, from, by, text, lang, state, sources }</code>.</li>
+<li><code>ubc-plot</code> has <code>data</code>: <code>{ series: [{ name, points }] }</code>, or <code>values</code> in place of <code>points</code>.</li>
 </ul>
 <!-- code cards/smallest.js -->
 <p>When the data changes, set the whole list again. The element changes only what is new, and people keep their place. Do not change the old list. The element has its own copy.</p>
