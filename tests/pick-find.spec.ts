@@ -3,6 +3,8 @@ import type { AddressInfo } from 'node:net'
 import { expect, test, type Page } from '@playwright/test'
 // @ts-ignore: the example is JavaScript with no types, as an app copies it.
 import * as example from '../examples/pick/server.js'
+// @ts-ignore: as above.
+import { people as directory } from '../examples/pick/people.js'
 import { startClass } from './class-server.ts'
 import { extrasReady } from './open.ts'
 import { axe, checkExamples, listen, settle, tooSmall, visit } from './pages.ts'
@@ -134,7 +136,7 @@ test('a slow search, a search that fails, and a search that finds nothing say so
   expect((await asked(page))[1]).toEqual(['lee', false])
   await give(page, 1, [])
   await expect(status(page)).toHaveText('Nothing found')
-  await expect(element).toContainText('Nothing here has “lee”.')
+  await expect(element).toContainText('Nothing here has “lee”. Try another word.')
   await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Clear the search' }).click()
   await expect(boxes(page)).toHaveCount(2)
@@ -306,7 +308,7 @@ for (const isLate of [false, true]) test(`Back after a save shows who is in the 
   await add('sam lee', /^Sam Lee/)
   await add('sam kim', /^Sam Kim/)
   await add('sam ito', /^Sam Ito/)
-  await save(3)
+  await save(4) // with the teaching assistant, who is in each group
   await page.getByRole('button', { name: /^Remove Sam Lee/ }).click()
   await add('sam cohen', /^Sam Cohen/)
   await page.getByRole('button', { name: 'Save the group' }).click()
@@ -314,11 +316,11 @@ for (const isLate of [false, true]) test(`Back after a save shows who is in the 
   await page.waitForLoadState()
   await page.goBack()
   await extrasReady(page)
-  await expect(chosen(page)).toHaveCount(3)
+  await expect(chosen(page)).toHaveCount(4)
   const names = async () => (await chosen(page).locator('.name').allTextContents()).sort()
-  expect(await names()).toEqual(['Sam Cohen', 'Sam Ito', 'Sam Kim'])
-  await save(3)
-  expect(await names()).toEqual(['Sam Cohen', 'Sam Ito', 'Sam Kim'])
+  expect(await names()).toEqual(['Priya Ahmed', 'Sam Cohen', 'Sam Ito', 'Sam Kim'])
+  await save(4) // with the teaching assistant, who is in each group
+  expect(await names()).toEqual(['Priya Ahmed', 'Sam Cohen', 'Sam Ito', 'Sam Kim'])
   await server.close()
 })
 
@@ -431,8 +433,8 @@ test('before the first answer, the page does not say that there is nothing', asy
 })
 
 /** The whole server of the example, on a free port. */
-async function startExample() {
-  const groups = example.makeGroups()
+async function startExample(saved: Record<string, string[]> = {}) {
+  const groups = example.makeGroups(saved)
   const server: Http = example.makeServer(groups)
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
@@ -457,10 +459,10 @@ test('the example, in a browser: sign in, find, choose, find again, and save', a
   await box(page, /^Zoë Núñez/).check()
   await search(page).fill('sam lee')
   await box(page, /^Sam Lee/).check()
-  await expect(chosen(page)).toContainText([/Zoë Núñez/, /Sam Lee/])
+  await expect(chosen(page)).toContainText([/Priya Ahmed/, /Zoë Núñez/, /Sam Lee/])
   await page.getByRole('button', { name: 'Save the group' }).click()
   await expect(page.getByText('The group is saved.')).toBeVisible()
-  await expect(chosen(page)).toHaveCount(2)
+  await expect(chosen(page)).toHaveCount(3)
   // More than 50 have an "a", and 50 come.
   await search(page).fill('a')
   await expect(status(page)).toHaveText('50 found')
@@ -480,11 +482,11 @@ test('the example with no script: the server searches, keeps what is chosen, and
   await page.getByLabel('Search people').fill('a')
   await page.getByRole('button', { name: 'Search' }).click()
   await expect(page.getByText(/Here are 50 of 1,?\d+ people\./)).toBeVisible()
-  await expect(boxes(page)).toHaveCount(51)
+  await expect(boxes(page)).toHaveCount(52)
   await expect(box(page, /^Zoë Núñez/)).toBeChecked()
   await page.getByRole('button', { name: 'Save the group' }).click()
   await expect(page.getByText('The group is saved.')).toBeVisible()
-  await expect(boxes(page)).toHaveCount(1)
+  await expect(boxes(page)).toHaveCount(2)
   await context.close()
   await server.close()
 })
@@ -517,11 +519,46 @@ test.describe('the server of the example', () => {
       expect(html).not.toContain('<img')
     }
     expect((await server.post('ada', 'person=p1037', { 'sec-fetch-site': 'cross-site' })).status).toBe(403)
-    expect(server.groups.of('ada')).toEqual([])
+    expect(server.groups.of('ada')).toEqual(['p1037'])
     expect((await server.post('ada', 'person=p1037&person=p1037&person=p1941')).status).toBe(303)
     expect(server.groups.of('ada')).toEqual(['p1037', 'p1941'])
     const html = await (await server.post('ada', 'action=find&words=%22%3E%3Cimg%3E')).text()
     expect(html).not.toContain('<img')
+    await server.close()
+  })
+})
+
+test.describe('the people of the example', () => {
+  test.skip(({ browserName }) => browserName !== 'chromium', 'it is the same for each browser')
+
+  test('whom I may not find is not in the search, and a post of their value does not give their name', async () => {
+    const server = await startExample({ ada: ['p1941', 'gone', 'p1008'] })
+    const { label } = directory.find(({ value }: { value: string }) => value === 'p1008')
+    const cookie = { headers: { cookie: 'person=ada' } }
+    expect(await (await fetch(`${server.url}/people/find?${new URLSearchParams({ words: label })}`, cookie)).text()).not.toContain('p1008')
+    for (const [fields, status] of [['person=p1941&person=p1008', 422], ['person=p1008&action=find&words=a', 200]] as const) {
+      const answer = await server.post('ada', fields)
+      expect(answer.status, fields).toBe(status)
+      expect(await answer.text(), fields).not.toMatch(new RegExp(`${label}|p1008`))
+    }
+    // A saved person who is gone, or who is private now, does not stop the page.
+    const saved = await fetch(`${server.url}/group`, cookie)
+    expect(saved.status).toBe(200)
+    expect(await saved.text()).toMatch(/^(?!.*(p1008|gone)).*Sam Lee/s)
+    await server.close()
+  })
+
+  test('a locked person shows, does not post, and stays in the group at each save', async ({ page }) => {
+    const server = await startExample({ ada: ['p1941'] })
+    await page.context().addCookies([{ name: 'person', value: 'ada', url: server.url }])
+    await page.goto(`${server.url}/group`)
+    await extrasReady(page)
+    await expect(chosen(page).filter({ hasText: 'Priya Ahmed' })).toContainText('You cannot change this one.')
+    expect(await posts(page, 'person')).toEqual(['p1941'])
+    await page.getByRole('button', { name: 'Save the group' }).click()
+    await expect(page.getByText('The group is saved.')).toBeVisible()
+    expect(server.groups.of('ada')).toEqual(['p1037', 'p1941'])
+    await expect(chosen(page).filter({ hasText: 'Priya Ahmed' })).toHaveCount(1)
     await server.close()
   })
 })

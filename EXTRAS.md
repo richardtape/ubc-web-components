@@ -111,8 +111,10 @@ Chooses one or several from a long list. Do not use it for up to 10 choices: use
 - `max`, `required`. The element writes `slot="error"`.
 - Same words: add `<small>`.
 - Script: `choices()`, `chosen()`, `set(input, true)`.
-- Over 300: on `ubc-pick-find`, give `detail.answer(…)` a promise of [{value, label, note}] for detail.words. No script: a search in a part with the slot find.
-- The server checks `max`, and who may be found.
+- `checked disabled`: locked. It does not post: the server adds it.
+- Over 300: write only the chosen. The server searches. On `ubc-pick-find`, call `detail.answer(…)` before any await, with a promise of [{value, label, note}] for detail.words. It must fail if the response is not ok. Several in a page: read target.name first.
+- No script: a search field and button in a part with the slot find.
+- Server: check the sign-in, then `max`. One rule says who may be found, for the search and each posted value.
 
 ## ubc-record
 A spoken answer. Do not use it for large files or bad networks: `ubc-upload`.

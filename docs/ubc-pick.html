@@ -303,6 +303,7 @@
 </section>
 
 <p>A sentence of your app inside the fieldset does not show in this layout, so write it beside the element.</p>
+<p>A part of your app with <code>overflow: hidden</code>, and that is no dialog, cuts off the list. Do not put the element in one.</p>
 <h2 id="search">The search</h2>
 <ul>
 <li>A person types words in any order. Each word must be in the label, in the legend of its group, or in the <code>&lt;small&gt;</code>.</li>
@@ -313,6 +314,9 @@
 <h2 id="most">At most so many</h2>
 <p>Write <code>max="3"</code> on the element. At three, a press on another box does nothing, and words say why. Remove one, and the others are open again.</p>
 <p>Your server checks the limit too, because a person can send a form without the script.</p>
+<h2 id="locked">A choice that nobody can take away</h2>
+<p>Write <code>checked disabled</code> on the box. What is chosen shows it, with no button to remove it. It does not count for <code>max</code> or <code>required</code>.</p>
+<p>A browser does not post a box with <code>disabled</code>. So your server adds this choice at each save. Without that, the save drops it.</p>
 <h2 id="server">A list that is too long for a page</h2>
 <p>Do not write 2,000 people in a page. Write only the ones that are chosen, and let your server search.</p>
 <section class="example">
@@ -346,7 +350,7 @@
         &lt;fieldset&gt;
           &lt;legend&gt;People in your group&lt;/legend&gt;
           &lt;p&gt;The search shows at most 50 people. Type more of a name to see fewer.&lt;/p&gt;
-          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;person&quot; value=&quot;p1037&quot; checked&gt; Priya Ahmed &lt;small&gt;Statistics, year 1&lt;/small&gt;&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;person&quot; value=&quot;p1037&quot; checked disabled&gt; Priya Ahmed &lt;small&gt;Your teaching assistant&lt;/small&gt;&lt;/label&gt;
           &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;person&quot; value=&quot;p1941&quot; checked&gt; Sam Lee &lt;small&gt;Chemistry, year 1&lt;/small&gt;&lt;/label&gt;
         &lt;/fieldset&gt;
       &lt;/ubc-pick&gt;
@@ -414,7 +418,9 @@ document.addEventListener('ubc-pick-find', ({ target, detail }) =&gt; {
 <li>Look first at who is signed in. Nobody else gets a name.</li>
 <li>Decide whom this person may find, such as the people of their own class.</li>
 <li>Give at most 50, and write that in the page.</li>
-<li>Check each value that the form posts, and how many there are. Anyone can send any value.</li>
+<li>Check each value that the form posts with the same rule as the search. Else anyone can post a value, and read the name in your answer.</li>
+<li>Check how many there are.</li>
+<li>Add the <a href="#locked">locked choices</a> yourself.</li>
 <li>When you refuse a form, send the page again with what was chosen.</li>
 </ol>
 <p>This server needs only Node. Its sign-in believes everyone, so put your own there:</p>
@@ -429,10 +435,23 @@ import { extname, join } from 'node:path'
 import { assetsDir } from 'ubc-web-components'
 import { people, search } from './people.js'
 
-/** The most people that one search gives, and the most in a group. */
+/** The most people that one search gives, and the most that a person can choose. */
 const mostFound = 50
 const mostChosen = 6
 const byValue = new Map(people.map((each) =&gt; [each.value, each]))
+
+/**
+ * Whether `me` may see the name of this person. The search, the page and the check of a post all ask this one function. With a rule in the
+ * search only, anyone could post a value and read the name in the answer. Your app has its own rule here, such as &quot;in the same class&quot;.
+ */
+const mayFind = (me, person) =&gt; person.value === me || !person.isPrivate
+const find = (me, words) =&gt; search(words.slice(0, 100)).filter((person) =&gt; mayFind(me, person))
+/** The people with these values. It leaves out a value that is wrong, a person who is gone, and one whom `me` may not find. */
+const peopleOf = (me, values) =&gt; values.map((value) =&gt; byValue.get(value)).filter((person) =&gt; person &amp;&amp; mayFind(me, person))
+
+/** Who is in each group, and nobody takes out: the teaching assistant. The page shows this box closed, and a browser does not post a closed box. */
+const locked = [{ ...byValue.get('p1037'), note: 'Your teaching assistant' }]
+const isLocked = (value) =&gt; locked.some((person) =&gt; person.value === value)
 
 // Words that a person wrote can have a tag in them. Put each word through this before it goes in HTML.
 const escape = (text) =&gt; String(text).replace(/[&amp;&lt;&gt;&quot;']/g, (mark) =&gt; `&amp;#${mark.charCodeAt()};`)
@@ -465,17 +484,18 @@ const problem = (status, title, words) =&gt; ({ status, html: page(title, `&lt;p
 const signInPage = page('Sign in first', `&lt;p&gt;Only people of this class can see the names.&lt;/p&gt;
 &lt;form method=&quot;post&quot; action=&quot;/sign-in&quot;&gt;&lt;button&gt;Sign in&lt;/button&gt;&lt;/form&gt;`)
 
-const box = ({ value, label, note }, isChosen) =&gt;
-  `&lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;person&quot; value=&quot;${escape(value)}&quot;${isChosen ? ' checked' : ''}&gt; ${escape(label)} &lt;small&gt;${escape(note)}&lt;/small&gt;&lt;/label&gt;`
+/** `state` is `checked`, `checked disabled` or nothing. */
+const box = ({ value, label, note }, state = '') =&gt;
+  `&lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;person&quot; value=&quot;${escape(value)}&quot;${state &amp;&amp; ` ${state}`}&gt; ${escape(label)} &lt;small&gt;${escape(note)}&lt;/small&gt;&lt;/label&gt;`
 
 /**
- * `chosen` is a list of values. `words` is what a person searched for with no script. `said` is a message of the page.
+ * `chosen` is a list of people. `words` is what a person searched for with no script. `said` is a message of the page.
  * What is chosen is in the page always, so the next post has it again.
  */
-function groupPage({ chosen, words = '', said = '' }) {
-  const found = search(words).filter(({ value }) =&gt; !chosen.includes(value))
+function groupPage(me, { chosen, words = '', said = '' }) {
+  const found = find(me, words).filter((person) =&gt; !chosen.includes(person) &amp;&amp; !isLocked(person.value))
   const shown = found.slice(0, mostFound)
-  const news = !words.trim() ? '' : !found.length ? `Nobody else has “${escape(words)}”. Try one word.`
+  const news = !words.trim() ? '' : !found.length ? `Nobody else has “${escape(words)}”. Try ${/\s/.test(words.trim()) ? 'one' : 'another'} word.`
     : found.length &gt; shown.length ? `Here are ${shown.length} of ${found.length} people. Type more of a name to see fewer.` : `${found.length} found.`
   return page('Your group', `${said}
 &lt;form method=&quot;post&quot; action=&quot;/group&quot;&gt;
@@ -489,46 +509,48 @@ function groupPage({ chosen, words = '', said = '' }) {
     &lt;fieldset&gt;
       &lt;legend&gt;People in your group&lt;/legend&gt;
       &lt;p&gt;The search shows at most ${mostFound} people. Type more of a name to see fewer.&lt;/p&gt;
-      ${[...chosen.map((value) =&gt; box(byValue.get(value), true)), ...shown.map((each) =&gt; box(each, false))].join('\n      ')}
+      ${[...locked.map((each) =&gt; box(each, 'checked disabled')), ...chosen.map((each) =&gt; box(each, 'checked')), ...shown.map((each) =&gt; box(each))].join('\n      ')}
     &lt;/fieldset&gt;
   &lt;/ubc-pick&gt;
   &lt;button&gt;Save the group&lt;/button&gt;
 &lt;/form&gt;`)
 }
 
-/** The groups, by the person who made each one. */
-export function makeGroups() {
-  const groups = new Map()
+/** The groups, by the person who made each one. `saved` has the first ones: `{ person: [value, …] }`. */
+export function makeGroups(saved = {}) {
+  const groups = new Map(Object.entries(saved))
 
   function post(person, fields) {
-    const values = [...new Set(fields.getAll('person'))]
+    // The server adds who is locked, and takes no word of the post for it.
+    const values = [...new Set(fields.getAll('person'))].filter((value) =&gt; !isLocked(value))
     // Anyone can send any value and any number of them. So the server has each rule too.
-    const chosen = values.filter((value) =&gt; byValue.has(value))
+    const chosen = peopleOf(person, values)
     // The button Search of a page with no script. Nothing is saved yet.
-    if (fields.get('action') === 'find') return { status: 200, html: groupPage({ chosen, words: (fields.get('words') ?? '').slice(0, 100) }) }
+    if (fields.get('action') === 'find') return { status: 200, html: groupPage(person, { chosen, words: fields.get('words') ?? '' }) }
+    // The same words for a person who is not there and for one who is private. So nobody learns which it is.
     const wrong = chosen.length &lt; values.length ? 'We do not know one of these people. Look at the group, and save it again.'
       : !chosen.length ? 'Choose at least one.'
       : chosen.length &gt; mostChosen ? `Choose at most ${mostChosen}. You have ${chosen.length}.` : ''
-    if (wrong) return { status: 422, html: groupPage({ chosen, said: `&lt;ubc-message kind=&quot;failed&quot;&gt;${wrong}&lt;/ubc-message&gt;` }) }
-    groups.set(person, chosen)
+    if (wrong) return { status: 422, html: groupPage(person, { chosen, said: `&lt;ubc-message kind=&quot;failed&quot;&gt;${wrong}&lt;/ubc-message&gt;` }) }
+    groups.set(person, chosen.map(({ value }) =&gt; value))
     return { status: 303, location: '/group?done=save' }
   }
 
   return {
-    of: (person) =&gt; groups.get(person) ?? [],
+    /** The values of all who are in the group. */
+    of: (person) =&gt; [...locked.map(({ value }) =&gt; value), ...groups.get(person) ?? []],
 
     /** `person` is who is signed in, and `fields` is a URLSearchParams. It gives `{ status, html, json, location }`. */
     answer(person, { method, path, query, headers, fields }) {
       // First who the person is. This comes before all else, so nobody else gets a name.
-      // Your app also decides whom this person may find: the people of their own class, for example.
       if (!person) return path === '/people/find' ? { status: 401, json: { error: 'Sign in first' } } : { status: 401, html: signInPage }
       if (method === 'POST' &amp;&amp; !isFromHere(headers)) return problem(403, 'This did not come from our page', 'Nothing has changed.')
-      if (path === '/people/find' &amp;&amp; method === 'GET') return { status: 200, json: search((query.get('words') ?? '').slice(0, 100)).slice(0, mostFound) }
+      if (path === '/people/find' &amp;&amp; method === 'GET') return { status: 200, json: find(person, query.get('words') ?? '').slice(0, mostFound).map(({ value, label, note }) =&gt; ({ value, label, note })) }
       if (path !== '/group') return problem(404, 'There is no such page', 'Perhaps the address is wrong.')
       if (method === 'POST') return post(person, fields)
       if (method !== 'GET') return problem(405, 'We cannot do that here', 'Nothing has changed.')
       const said = query.get('done') === 'save' ? '&lt;ubc-message kind=&quot;saved&quot;&gt;The group is saved.&lt;/ubc-message&gt;' : ''
-      return { status: 200, html: groupPage({ chosen: groups.get(person) ?? [], said }) }
+      return { status: 200, html: groupPage(person, { chosen: peopleOf(person, groups.get(person) ?? []), said }) }
     },
   }
 }
@@ -615,6 +637,7 @@ export const people = Array.from({ length: 2000 }, (_, i) =&gt; ({
   value: `p${1001 + i}`,
   label: `${first[i % first.length]} ${last[Math.floor(i / first.length) % last.length]}`,
   note: `${programs[(i * 7) % programs.length]}, year ${1 + (i % 4)}`,
+  isPrivate: i % 23 === 7, // this person asked that nobody finds them
 }))
 
 /** Capitals and accents do not matter, as in the search of the element. */

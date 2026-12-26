@@ -87,7 +87,7 @@ test('nothing found: words say so, and a button clears the search', async ({ pag
   await write(page)
   const bad = '<img src=x onerror=alert(1)>'
   await search(page).fill(bad)
-  await expect(page.locator('ubc-pick')).toContainText(`Nothing here has “${bad}”.`)
+  await expect(page.locator('ubc-pick')).toContainText(`Nothing here has “${bad}”. Try one word.`)
   await expect(status(page)).toHaveText('Nothing found')
   await expect(page.locator('ubc-pick img')).toHaveCount(0)
   expect(await tooSmall(page)).toEqual([])
