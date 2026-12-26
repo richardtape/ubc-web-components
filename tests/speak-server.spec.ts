@@ -116,15 +116,15 @@ for (const [path, name] of [['/after', 'after the stop'], ['/while', 'while the 
   await page.goto(url + path)
   await expect(page.getByText('The words are made up.')).toBeVisible()
   await page.locator('ubc-speak').getByRole('button', { name: 'Speak' }).click()
-  await expect(page.locator('ubc-writing > [slot="below"]')).toContainText('Listening')
+  await expect(page.locator('ubc-writing > .ubc-spoken')).toContainText('Listening')
   if (path === '/while') await expect(page.locator('textarea')).toHaveValue(/^These words/)
   await page.waitForTimeout(1200)
   await page.getByRole('button', { name: 'Stop, and use the words' }).click()
-  await expect(page.locator('ubc-writing > [slot="below"]')).toContainText('Check the words')
+  await expect(page.locator('ubc-writing > .ubc-spoken')).toContainText('Check the words')
   await expect(page.locator('textarea')).toHaveValue(path === '/while' ? /We got [1-9][\d.]* seconds of sound\.$/ : /We got [1-9]\d* KB of sound\.$/)
   if (path === '/while') { // a drop is no fault
     await page.locator('ubc-speak').getByRole('button', { name: 'Speak' }).click()
-    await expect(page.locator('ubc-writing > [slot="below"]')).toContainText('Listening')
+    await expect(page.locator('ubc-writing > .ubc-spoken')).toContainText('Listening')
     await expect(page.locator('textarea')).toHaveValue(/sound\. These words/)
     await page.getByRole('button', { name: 'Stop, and drop what I said' }).click()
   }

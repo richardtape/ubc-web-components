@@ -347,8 +347,9 @@ export class UbcSpeak extends UbcElement {
     })
     // The same for a key that a person holds.
     this.#main.addEventListener('keydown', (event) => { if (event.repeat && event.key !== 'Tab') event.preventDefault() })
-    this.#drop.addEventListener('click', () => this.#dropIt())
+    this.#drop.addEventListener('click', ({ detail }) => { if (detail < 2) this.#dropIt() }) // with slot="tools" it comes under the pointer of a slow double click
     this.addEventListener('forget', this.#onLeave) // ubc-writing sends it when the form is reset
+    this.addEventListener('sent', () => { if (!this.#life) this.#onLeave() }) // and this one when the server of the app has the words
   }
 
   connectedCallback(): void {
@@ -356,10 +357,12 @@ export class UbcSpeak extends UbcElement {
     this.#root = this.getRootNode()
     this.#root.addEventListener('submit', this.#onSubmit, true) // before the listeners of ubc-chat and of the app
     for (const name of ['pagehide', 'ubc-forget']) addEventListener(name, this.#onLeave) // ubc-writing sends the second one at sign-out
+    addEventListener('ubc-speaks', this.#onOther)
   }
 
   disconnectedCallback(): void {
     for (const name of ['pagehide', 'ubc-forget']) removeEventListener(name, this.#onLeave)
+    removeEventListener('ubc-speaks', this.#onOther)
     this.#root?.removeEventListener('submit', this.#onSubmit, true)
     // A page can move the element. Then it is in the same box again before this runs.
     queueMicrotask(() => {
@@ -470,8 +473,8 @@ export class UbcSpeak extends UbcElement {
     if (!box || event.target !== box.form) return
     if (!this.#held) {
       const { value } = box
-      // ubc-chat does not send while a reply comes, and then the words stay in the box. The sound stays too.
-      if (this.#kept || this.#spoken !== undefined) setTimeout(() => { if (box.value !== value || !box.closest('ubc-chat')) this.#onLeave() })
+      // The app can stop the form, because a check fails or its own request does. ubc-chat waits for a reply. Then the words and the sound stay.
+      if (this.#kept || this.#spoken !== undefined) setTimeout(() => { if (box.value !== value || !event.defaultPrevented) this.#onLeave() })
       return
     }
     event.preventDefault()
@@ -480,6 +483,13 @@ export class UbcSpeak extends UbcElement {
   }
 
   #onLeave = () => { if (this.#life || this.#kept || this.#spoken !== undefined) this.#leave() }
+
+  /** The person speaks in another box now. This recording ends as with Stop, or the words for that box come into this one too. */
+  #onOther = (event: Event) => {
+    if ((event as CustomEvent).detail === this) return
+    if (this.#state === 'listening') void this.#mic!.stop()
+    else if (this.#state === 'asking') this.#leave()
+  }
 
   /** What the person does in the box. */
   #onWriting = (event: Event) => {
@@ -587,6 +597,7 @@ export class UbcSpeak extends UbcElement {
   async #start(): Promise<void> {
     const kept = this.#kept, place = this.#place
     if (!this.#open()) return
+    dispatchEvent(new CustomEvent('ubc-speaks', { detail: this }))
     const { signal } = this.#life = new AbortController()
     this.#go('asking')
     // The browser asks only the first time. After that, the microphone comes at once.
@@ -658,6 +669,8 @@ export class UbcSpeak extends UbcElement {
     if (signal.aborted) return // the person dropped it or left, so these words are too late
     const box = this.#findBox()!
     if (isShut(box)) return this.#leave(`${shut}, so your words did not go in.`)
+    const isAway = !this.checkVisibility() // such as a closed dialog: nobody can check the words
+    if (isAway) answer = undefined
     const { text, unsure } = answer?.heard ?? {}
     if (typeof text === 'string') this.#hear(text)
     else if (answer) this.warn('got an answer that is not { text }, so its words did not go in. Give answer a promise of { text: "…" }, or a list of them.')
@@ -672,7 +685,7 @@ export class UbcSpeak extends UbcElement {
     if (told !== full) this.#change(box, full, caret)
     else if (box.value !== full) this.#show() // the app knows these words already
     if (words) this.#spoken = full
-    if (!answer) return this.#keep(got, words ? 'We could not write all of it down.' : 'We could not write it down.')
+    if (!answer) return this.#keep(got, isAway ? 'You left before your words came.' : words ? 'We could not write all of it down.' : 'We could not write it down.')
     if (!words) return answer.isLive ? this.#keep(got, 'We heard no words.') // the pieces can fail, and the sound is there
       : this.#write('We heard no words. Press Speak to try again, or type.')
     const says = checkWords(unsure)

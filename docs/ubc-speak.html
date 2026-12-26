@@ -87,6 +87,7 @@
         &lt;label for=&quot;explain&quot;&gt;Your answer&lt;/label&gt;
         &lt;textarea id=&quot;explain&quot; name=&quot;explain&quot; required&gt;&lt;/textarea&gt;
         &lt;ubc-speak slot=&quot;tools&quot; look=&quot;word&quot;&gt;&lt;/ubc-speak&gt;
+        &lt;p slot=&quot;below&quot;&gt;No service hears you here. The words are made up.&lt;/p&gt;
       &lt;/ubc-writing&gt;
       &lt;button&gt;Send answer&lt;/button&gt;
     &lt;/form&gt;
@@ -97,6 +98,7 @@
 <figure class="code">
 <figcaption><span>speak.js</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy speak.js" hidden>Copy</button></figcaption>
 <pre><code id="code-2">// The element gives the sound to your app. Your app sends it to your own server, which answers with { &quot;text&quot;: &quot;…&quot;, &quot;unsure&quot;: [&quot;…&quot;] }.
+// The document hears each ubc-speak of the page. With more than one box, `target` in the event says which one it is.
 const writeDown = async ({ recording, signal }) =&gt; {
   const { file } = await recording // after Stop
   const body = new FormData()
@@ -105,7 +107,7 @@ const writeDown = async ({ recording, signal }) =&gt; {
   if (!response.ok) throw new Error('no words')
   return response.json()
 }
-document.querySelector('ubc-speak').addEventListener('ubc-speak', ({ detail }) =&gt; detail.answer(writeDown(detail)))</code></pre>
+document.addEventListener('ubc-speak', ({ detail }) =&gt; detail.answer(writeDown(detail)))</code></pre>
 </figure>
 </section>
 
@@ -152,6 +154,7 @@ document.querySelector('ubc-speak').addEventListener('ubc-speak', ({ detail }) =
 &lt;/select&gt;
 &lt;ubc-speak slot=&quot;tools-end&quot;&gt;&lt;/ubc-speak&gt;
 &lt;button slot=&quot;tools-end&quot; aria-label=&quot;Send&quot; title=&quot;Send&quot;&gt;&lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M12 19V5M6 11l6-6 6 6&quot;/&gt;&lt;/svg&gt;&lt;/button&gt;
+&lt;p slot=&quot;below&quot;&gt;No service hears you here. The words are made up.&lt;/p&gt;
 &lt;/ubc-writing&gt;
 &lt;/form&gt;
 &lt;span slot=&quot;note&quot;&gt;Climate tutor is an AI, and AI can be wrong. Check what matters. Dr. Lee can read this conversation.&lt;/span&gt;
@@ -163,6 +166,7 @@ document.querySelector('ubc-speak').addEventListener('ubc-speak', ({ detail }) =
 <figure class="code">
 <figcaption><span>speak.js</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy speak.js" hidden>Copy</button></figcaption>
 <pre><code id="code-4">// The element gives the sound to your app. Your app sends it to your own server, which answers with { &quot;text&quot;: &quot;…&quot;, &quot;unsure&quot;: [&quot;…&quot;] }.
+// The document hears each ubc-speak of the page. With more than one box, `target` in the event says which one it is.
 const writeDown = async ({ recording, signal }) =&gt; {
   const { file } = await recording // after Stop
   const body = new FormData()
@@ -171,7 +175,7 @@ const writeDown = async ({ recording, signal }) =&gt; {
   if (!response.ok) throw new Error('no words')
   return response.json()
 }
-document.querySelector('ubc-speak').addEventListener('ubc-speak', ({ detail }) =&gt; detail.answer(writeDown(detail)))</code></pre>
+document.addEventListener('ubc-speak', ({ detail }) =&gt; detail.answer(writeDown(detail)))</code></pre>
 </figure>
 <figure class="code">
 <figcaption><span>ask.js</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy ask.js" hidden>Copy</button></figcaption>
@@ -215,6 +219,7 @@ chat.addEventListener('ubc-send', ({ detail }) =&gt; {
 &lt;textarea id=&quot;message&quot; name=&quot;message&quot; rows=&quot;1&quot; autocomplete=&quot;off&quot; required&gt;&lt;/textarea&gt;
 &lt;ubc-speak slot=&quot;tools-end&quot;&gt;&lt;/ubc-speak&gt;
 &lt;button slot=&quot;tools-end&quot; aria-label=&quot;Send&quot; title=&quot;Send&quot;&gt;&lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M12 19V5M6 11l6-6 6 6&quot;/&gt;&lt;/svg&gt;&lt;/button&gt;
+&lt;p slot=&quot;below&quot;&gt;No service hears you here. The words are made up.&lt;/p&gt;
 &lt;/ubc-writing&gt;
 &lt;/form&gt;
 &lt;span slot=&quot;note&quot;&gt;Climate tutor is an AI, and AI can be wrong. Check what matters. Dr. Lee can read this conversation.&lt;/span&gt;
@@ -226,6 +231,7 @@ chat.addEventListener('ubc-send', ({ detail }) =&gt; {
 <figure class="code">
 <figcaption><span>speak.js</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy speak.js" hidden>Copy</button></figcaption>
 <pre><code id="code-7">// The element gives the sound to your app. Your app sends it to your own server, which answers with { &quot;text&quot;: &quot;…&quot;, &quot;unsure&quot;: [&quot;…&quot;] }.
+// The document hears each ubc-speak of the page. With more than one box, `target` in the event says which one it is.
 const writeDown = async ({ recording, signal }) =&gt; {
   const { file } = await recording // after Stop
   const body = new FormData()
@@ -234,7 +240,7 @@ const writeDown = async ({ recording, signal }) =&gt; {
   if (!response.ok) throw new Error('no words')
   return response.json()
 }
-document.querySelector('ubc-speak').addEventListener('ubc-speak', ({ detail }) =&gt; detail.answer(writeDown(detail)))</code></pre>
+document.addEventListener('ubc-speak', ({ detail }) =&gt; detail.answer(writeDown(detail)))</code></pre>
 </figure>
 <figure class="code">
 <figcaption><span>ask.js</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy ask.js" hidden>Copy</button></figcaption>
@@ -258,7 +264,7 @@ const response = await fetch('/words', { method: 'POST', body, signal })
 if (!response.ok) throw new Error('no words')
 return response.json()
 }
-document.querySelector('ubc-speak').addEventListener('ubc-speak', ({ detail }) =&gt; detail.answer(writeDown(detail)))</code></pre>
+document.addEventListener('ubc-speak', ({ detail }) =&gt; detail.answer(writeDown(detail)))</code></pre>
 <ol>
 <li>Listen for <code>ubc-speak</code> on the element, or on the page.</li>
 <li>Call <code>detail.answer(…)</code> in the listener at once, before any <code>await</code>. Give it a promise of <code>{ text, unsure }</code>, or <a href="#while">a list that goes on</a>.</li>
@@ -266,7 +272,11 @@ document.querySelector('ubc-speak').addEventListener('ubc-speak', ({ detail }) =
 <li>Wait for <code>detail.recording</code>. It gives <code>{ file, seconds }</code> after the person stops.</li>
 <li>Give <code>detail.signal</code> to <code>fetch</code>. It aborts when the person drops the sound or leaves, and when the element waits no more.</li>
 </ol>
+<p>The form waits for the words. A <code>type="button"</code> that sends with your own script does not. So in its listener, send nothing while the textarea is <code>readOnly</code>.</p>
 <p>When nobody calls <code>answer</code>, the console says so, and the microphone goes off.</p>
+<h2 id="more">More than one box</h2>
+<p>Listen on the <code>document</code>, as the examples do. Then one listener answers each <code>ubc-speak</code> of the page. <code>event.target</code> says which one it is.</p>
+<p>A person speaks in one box at a time. When a person starts in another box, the first recording ends as with Stop, and its words come into the first box.</p>
 <h2 id="while">Words while a person speaks</h2>
 <section class="example">
 <h3>The words come while the person speaks</h3>
@@ -300,6 +310,7 @@ document.querySelector('ubc-speak').addEventListener('ubc-speak', ({ detail }) =
 &lt;textarea id=&quot;message&quot; name=&quot;message&quot; rows=&quot;1&quot; autocomplete=&quot;off&quot; required&gt;&lt;/textarea&gt;
 &lt;ubc-speak slot=&quot;tools-end&quot;&gt;&lt;/ubc-speak&gt;
 &lt;button slot=&quot;tools-end&quot; aria-label=&quot;Send&quot; title=&quot;Send&quot;&gt;&lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M12 19V5M6 11l6-6 6 6&quot;/&gt;&lt;/svg&gt;&lt;/button&gt;
+&lt;p slot=&quot;below&quot;&gt;No service hears you here. The words are made up.&lt;/p&gt;
 &lt;/ubc-writing&gt;
 &lt;/form&gt;
 &lt;span slot=&quot;note&quot;&gt;Climate tutor is an AI, and AI can be wrong. Check what matters. Dr. Lee can read this conversation.&lt;/span&gt;
@@ -311,6 +322,7 @@ document.querySelector('ubc-speak').addEventListener('ubc-speak', ({ detail }) =
 <figure class="code">
 <figcaption><span>while.js</span> <button type="button" class="quiet" data-copy="code-10" aria-label="Copy while.js" hidden>Copy</button></figcaption>
 <pre><code id="code-10">// Words while the person speaks. Your own server sends the pieces to the service. It answers with { &quot;text&quot;: &quot;…&quot;, &quot;unsure&quot;: [&quot;…&quot;] }: the whole text until now.
+// The document hears each ubc-speak of the page. With more than one box, `target` in the event says which one it is.
 async function* listen({ pieces, signal }) {
   const socket = new WebSocket('/words')
   const answers = new ReadableStream({
@@ -335,7 +347,7 @@ async function* listen({ pieces, signal }) {
     yield value
   }
 }
-document.querySelector('ubc-speak').addEventListener('ubc-speak', ({ detail }) =&gt; detail.answer(listen(detail)))</code></pre>
+document.addEventListener('ubc-speak', ({ detail }) =&gt; detail.answer(listen(detail)))</code></pre>
 </figure>
 <figure class="code">
 <figcaption><span>ask.js</span> <button type="button" class="quiet" data-copy="code-11" aria-label="Copy ask.js" hidden>Copy</button></figcaption>
@@ -351,6 +363,7 @@ chat.addEventListener('ubc-send', ({ detail }) =&gt; {
 <figure class="code">
 <figcaption><span>while.js</span> <button type="button" class="quiet" data-copy="code-12" aria-label="Copy while.js" hidden>Copy</button></figcaption>
 <pre><code id="code-12">// Words while the person speaks. Your own server sends the pieces to the service. It answers with { &quot;text&quot;: &quot;…&quot;, &quot;unsure&quot;: [&quot;…&quot;] }: the whole text until now.
+// The document hears each ubc-speak of the page. With more than one box, `target` in the event says which one it is.
 async function* listen({ pieces, signal }) {
   const socket = new WebSocket('/words')
   const answers = new ReadableStream({
@@ -375,7 +388,7 @@ async function* listen({ pieces, signal }) {
     yield value
   }
 }
-document.querySelector('ubc-speak').addEventListener('ubc-speak', ({ detail }) =&gt; detail.answer(listen(detail)))</code></pre>
+document.addEventListener('ubc-speak', ({ detail }) =&gt; detail.answer(listen(detail)))</code></pre>
 </figure>
 
 <ul>
@@ -429,6 +442,7 @@ async function writeDown(sound, signal) {
 
 /**
  * While the person speaks: this server calls `hear` with each piece, and `end` after the last one. `say` sends the whole text until now to the page.
+ * The socket closes when `end` is done. So let `end` wait for the last text of your service, or the last words of the person are lost.
  * `signal` aborts when nobody waits any more: the person dropped the sound or left, or the line is lost. Close your line to the service then.
  * It can be async, for a service that takes time to open. When something here throws or rejects, the person can try again.
  */
@@ -668,10 +682,19 @@ export function accept(request, line, { most, all, heard, gone }) {
 <ul>
 <li>“Try again” sends <code>ubc-speak</code> again. Its <code>recording</code> is there at once, and its <code>signal</code> is new. Your listener needs nothing more.</li>
 <li>The sound goes when the person sends the form, resets it, speaks again or leaves the page.</li>
+<li>When your script stops the form with <code>preventDefault</code>, the sound stays. After your server has the words, call <code>clear()</code> of <code>ubc-writing</code>, and the sound goes.</li>
+<li>When words come after a dialog closed, they do not go in. The sound stays, with “Try again”.</li>
 <li>When a person signs out and no page loads, call <code>clearAll</code> of <a href="ubc-writing.html#keep">ubc-writing</a>. Then the sound and the words on their way go too.</li>
 <li>So reject the promise when your server fails. Do not answer with a text such as “Error”: it goes into the box.</li>
 </ul>
 <h2 id="safe">The voice of a person is private</h2>
+<p>Tell the person where the voice goes, before the first press. Write one short sentence near the box, with <code>slot="below"</code>:</p>
+<ul>
+<li>Name who gets the sound, such as “UBC sends your voice to Example Speech, which writes it down.”</li>
+<li>When the words come while the person speaks, say that the sound goes out at once: “Your voice goes out while you speak.” To drop it later does not call it back.</li>
+<li>In the examples here, no service hears the person, and that is what they say.</li>
+</ul>
+<p>Also look after the sound:</p>
 <ul>
 <li>Ask which service your data level allows, before you send a voice to it.</li>
 <li>The element does not use the speech recognition of the browser. That can send the voice to a company that UBC did not choose.</li>

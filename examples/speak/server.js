@@ -18,6 +18,7 @@ async function writeDown(sound, signal) {
 
 /**
  * While the person speaks: this server calls `hear` with each piece, and `end` after the last one. `say` sends the whole text until now to the page.
+ * The socket closes when `end` is done. So let `end` wait for the last text of your service, or the last words of the person are lost.
  * `signal` aborts when nobody waits any more: the person dropped the sound or left, or the line is lost. Close your line to the service then.
  * It can be async, for a service that takes time to open. When something here throws or rejects, the person can try again.
  */

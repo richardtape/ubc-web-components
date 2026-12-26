@@ -248,6 +248,7 @@ export class UbcWriting extends UbcAnswer {
   clear(): void {
     if (this.#opened) this.#open(false)
     this.#sent = undefined // words on their way are not kept either
+    this.querySelector('ubc-speak')?.dispatchEvent(new Event('sent')) // a sound that failed goes too
     this.#clearFirst = !this.#opened && this.hasAttribute('keep')
     const key = this.#findKey()
     if (key !== undefined) this.#store(() => { removeDraft(key); removeCopy(key) })

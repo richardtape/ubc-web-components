@@ -53,6 +53,7 @@ const most = 1000
 const mostOf: Record<string, number> = {
   'ubc-upload': 1300, // its server must be safe, also when an agent reads only this
   'ubc-question': 1300, // four kinds, each with its own HTML, and a server that must keep the right answers
+  'ubc-speak': 1300, // a voice is private, and a wrong app sends it to a company or loses it
 }
 const write = 'Write it in pages/EXTRAS.md, then run `npm run docs`.'
 

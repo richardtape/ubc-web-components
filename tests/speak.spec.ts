@@ -39,6 +39,8 @@ declare global { interface Window { speaking: Rig } }
 let server: Awaited<ReturnType<typeof serveLocal>>
 test.beforeAll(async () => {
   server = await serveLocal()
+  const box = (name: string) => `<ubc-writing name="${name}"><label for="${name}">Answer ${name}</label><textarea id="${name}" name="${name}"></textarea><ubc-speak slot="tools"></ubc-speak></ubc-writing>`
+  server.pages['/two'] = `<link rel="stylesheet" href="/ui/theme.css"><script type="module" src="/ui/ubc.js"></script><main><h1>Two</h1><form>${box('a')}${box('b')}<button>Save</button></form><dialog>${box('c')}</dialog></main>`
   server.pages['/frame'] = `<iframe name="shut" title="App" width="900" height="700" src="${server.other}/${answer}"></iframe>`
 })
 test.afterAll(() => server.stop())
@@ -91,7 +93,7 @@ async function start(page: Page, path: string, width = 1280) {
 const button = (page: Page | Frame, name: string | RegExp) => page.locator('ubc-speak').getByRole('button', { name, exact: true })
 const speak = (page: Page | Frame) => button(page, 'Speak')
 const stop = (page: Page) => button(page, 'Stop, and use the words')
-const below = (page: Page | Frame) => page.locator('ubc-writing > [slot="below"]')
+const below = (page: Page | Frame) => page.locator('ubc-writing > .ubc-spoken')
 const box = (page: Page) => page.locator('ubc-writing textarea')
 const states = (page: Page) => page.evaluate(() => window.speaking.streams.flatMap((stream) => stream.getTracks()).map((track) => track.readyState))
 /** The bytes of the sound that the app got. Playwright gives no file of a post in WebKit, so the page counts them. */
@@ -586,6 +588,82 @@ test('a kept sound stays when the microphone does not come for a new one, and th
   await page.getByRole('button', { name: 'Try again' }).click()
   await give(page, { text: 'Some gases take in heat.' })
   await expect(box(page)).toHaveValue('Some gases take in heat.')
+})
+
+test.describe('more than one box', () => {
+  const at = (page: Page, name: string) => page.locator(`ubc-writing[name="${name}"]`)
+  const press = (page: Page, name: string, button: string | RegExp) => at(page, name).getByRole('button', { name: button }).click()
+  /** The test answers each recording by its number. */
+  const two = async (page: Page) => {
+    await start(page, 'two')
+    await page.evaluate(() => {
+      const all: { give: (words: unknown) => void; fail: () => void; box: string }[] = Object.assign(window, { all: [] }).all
+      addEventListener('ubc-speak', (event) => (event as CustomEvent).detail.answer(new Promise((give, stop) => {
+        all.push({ give, fail: () => stop(new Error('no words')), box: (event.target as Element).parentElement!.getAttribute('name')! })
+      })))
+    })
+  }
+  const answer = (page: Page, at: number, text?: string) => page.evaluate(([at, text]) => {
+    const one = (window as unknown as { all: { give: (words: unknown) => void; fail: () => void }[] }).all[at as number]!
+    if (text) one.give({ text })
+    else one.fail()
+  }, [at, text] as const)
+
+  test('a person speaks in the second box and forgot to stop the first: that one ends, and keeps its words', async ({ page }) => {
+    await two(page)
+    await press(page, 'a', 'Speak')
+    await expect(at(page, 'a').locator('.ubc-spoken')).toContainText('Listening')
+    await page.waitForTimeout(400)
+    await press(page, 'b', 'Speak')
+    await expect(at(page, 'b').locator('.ubc-spoken')).toContainText('Listening')
+    await expect(at(page, 'a').getByRole('button', { name: 'Writing it down' })).toBeVisible()
+    expect(await states(page)).toEqual(['ended', 'live'])
+    await answer(page, 0, 'For the first.')
+    await expect(page.locator('#a')).toHaveValue('For the first.')
+    await expect(at(page, 'b').getByRole('button', { name: 'Stop, and use the words' })).toBeFocused()
+  })
+
+  test('a kept sound stays when the app stops the form, and goes when the app clears the box after its own send', async ({ page }) => {
+    await two(page)
+    await page.evaluate(() => document.querySelector('form')!.addEventListener('submit', (event) => event.preventDefault()))
+    await press(page, 'a', 'Speak')
+    await page.waitForTimeout(400)
+    await press(page, 'a', 'Stop, and use the words')
+    await answer(page, 0)
+    const again = at(page, 'a').getByRole('button', { name: 'Try again' })
+    await expect(again).toBeVisible()
+    await page.getByRole('button', { name: 'Save' }).click()
+    await settle(page)
+    await expect(again).toBeVisible()
+    await page.evaluate(() => (document.querySelector('ubc-writing') as HTMLElement & { clear(): void }).clear())
+    await expect(again).toHaveCount(0)
+  })
+
+  test('a slow double click on Speak does not drop the recording', async ({ page }) => {
+    await two(page)
+    const { x, y, width, height } = (await at(page, 'a').getByRole('button', { name: 'Speak' }).boundingBox())!
+    await page.mouse.click(x + width / 2, y + height / 2)
+    await expect(at(page, 'a').locator('.ubc-spoken')).toContainText('Listening')
+    await page.mouse.down({ clickCount: 2 })
+    await page.mouse.up({ clickCount: 2 })
+    await page.waitForTimeout(200)
+    expect(await states(page)).toEqual(['live'])
+  })
+
+  test('words that come after the dialog closed do not go in, and the sound stays', async ({ page }) => {
+    await two(page)
+    await page.evaluate(() => document.querySelector('dialog')!.showModal())
+    await press(page, 'c', 'Speak')
+    await page.waitForTimeout(400)
+    await press(page, 'c', 'Stop, and use the words')
+    await page.keyboard.press('Escape')
+    await answer(page, 0, 'Late words.')
+    await settle(page)
+    await expect(page.locator('#c')).toHaveValue('')
+    await page.evaluate(() => document.querySelector('dialog')!.showModal())
+    await expect(at(page, 'c').getByRole('button', { name: 'Try again' })).toBeVisible()
+    await expect(page.locator('#c')).toBeEditable()
+  })
 })
 
 test('hostile words are only text, and an answer with no words says so', async ({ page }) => {

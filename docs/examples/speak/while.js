@@ -1,4 +1,5 @@
 // Words while the person speaks. Your own server sends the pieces to the service. It answers with { "text": "…", "unsure": ["…"] }: the whole text until now.
+// The document hears each ubc-speak of the page. With more than one box, `target` in the event says which one it is.
 async function* listen({ pieces, signal }) {
   const socket = new WebSocket('/words')
   const answers = new ReadableStream({
@@ -23,4 +24,4 @@ async function* listen({ pieces, signal }) {
     yield value
   }
 }
-document.querySelector('ubc-speak').addEventListener('ubc-speak', ({ detail }) => detail.answer(listen(detail)))
+document.addEventListener('ubc-speak', ({ detail }) => detail.answer(listen(detail)))
