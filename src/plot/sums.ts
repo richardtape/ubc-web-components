@@ -12,7 +12,7 @@ export function five(values: number[]): Five {
   const at = (p: number) => {
     const place = (sorted.length - 1) * p
     const below = sorted[Math.floor(place)]!
-    return below + (sorted[Math.ceil(place)]! - below) * (place % 1)
+    return tidy(below + (sorted[Math.ceil(place)]! - below) * (place % 1))
   }
   return [at(0), at(0.25), at(0.5), at(0.75), at(1)]
 }

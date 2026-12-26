@@ -112,6 +112,38 @@ test('a month with no value breaks the line, and a point alone still shows', asy
   expect((await boxes(page, '.mark')).some((mark) => Math.abs(mark.x - april!.x) < 1)).toBe(true)
 })
 
+test('the first and the last point of a line have a mark, and no two marks touch', async ({ page }) => {
+  // With 50 points, each seventh one has a mark. The last one is next to one of them.
+  await plot(page, { data: { series: [{ name: 'Air', points: Array.from({ length: 51 }, (_, i) => [i, i % 3]) }] } })
+  const [marks, [line]] = [await boxes(page, '.mark'), await boxes(page, '.line')]
+  near(marks[0]!.x, line!.left)
+  near(marks.at(-1)!.x, line!.right)
+  expect(marks.slice(1).every((mark, i) => mark.left > marks[i]!.right)).toBe(true)
+})
+
+test('points that cover each other both show, and the key has the same mark', async ({ page }) => {
+  await visit(page, scatter, 1000)
+  for (const part of ['.picture .s2 .mark', '.key .s2 .mark']) {
+    const look = await page.locator(`ubc-plot ${part}`).first().evaluate((mark) => {
+      const { fill, fillOpacity, stroke } = getComputedStyle(mark)
+      return { isSame: fill === stroke, fillOpacity }
+    })
+    expect(look).toEqual({ isSame: true, fillOpacity: '0.45' })
+  }
+})
+
+test('in a row with other parts it has a width', async ({ page }) => {
+  await plot(page, { data: { series: [{ name: 'Air', points: [[1, 2], [2, 3]] }] } })
+  await page.locator('ubc-plot').evaluate((element) => {
+    const row = document.createElement('div')
+    row.style.display = 'flex'
+    element.replaceWith(row)
+    row.append(element, 'Beside it')
+  })
+  await settle(page)
+  expect((await page.locator('ubc-plot').boundingBox())!.width).toBeGreaterThan(250)
+})
+
 test('names stand at the ends of the lines when there is room, and never cover each other', async ({ page }) => {
   await plot(page, { data: four([[[0, 1], [1, 10]], [[0, 3], [1, 10.1]], [[0, 5], [1, 9.9]], [[0, 7], [1, 0]]]) })
   const names = await boxes(page, '.name')
@@ -141,6 +173,13 @@ test.describe('the axes', () => {
     await plot(page, { data: { series: [{ name: 'Students', points: [[2022, 9000], [2024, 30000], [2026, 60000]] }] } })
     const ticks = await words(page, '.tick')
     expect(ticks).toEqual(expect.arrayContaining(['2022', '2026', '20,000', '60,000']))
+  })
+
+  test('whole numbers have whole ticks, such as years', async ({ page }) => {
+    for (const kind of ['line', 'scatter']) {
+      await plot(page, { kind, data: { series: [{ name: 'Students', points: [[2024, 100], [2025, 200], [2026, 300]] }] } })
+      expect((await words(page, '.tick')).filter((tick) => tick.startsWith('202'))).toEqual(['2024', '2025', '2026'])
+    }
   })
 
   test('min and max set the ends, and no mark leaves the picture', async ({ page }) => {
@@ -176,16 +215,72 @@ test.describe('data', () => {
     expect(said).toEqual([expect.stringContaining('row 1, "Vancouver" is "4 or 5"')])
   })
 
-  test('wrong data warns once, and the last good plot stays', async ({ page }) => {
+  test('wrong data warns once, and the last good plot stays, also when the app gives its own array again', async ({ page }) => {
     const said = listen(page)
-    const points = (y: unknown) => ({ series: [{ name: 'Air', points: [['Mon', 1], ['Tue', y]] }] })
-    await plot(page, { data: points(2) })
-    for (const y of ['n/a', 'none']) {
-      await page.locator('ubc-plot').evaluate((element, data) => { (element as unknown as { data: unknown }).data = data }, points(y))
+    await plot(page, { 'x-label': 'Day', data: { series: [{ name: 'Air', points: [['Mon', 1]] }] } })
+    const count = () => page.locator('ubc-plot .mark').count()
+    for (const [y, marks] of [[2, 2], ['n/a', 2], ['none', 2]] as const) {
+      await page.evaluate((y) => {
+        const element = document.querySelector('ubc-plot') as unknown as { data: { series: { name: string; points: unknown[] }[] } }
+        const { points } = element.data.series[0]!
+        points.push([`Day ${points.length}`, y])
+        element.data = { series: [{ name: 'Air', points }] }
+      }, y)
       await settle(page)
+      expect(await count()).toBe(marks)
     }
-    await expect(page.locator('ubc-plot .mark')).toHaveCount(2)
     expect(said).toEqual([expect.stringContaining('"n/a"')])
+    // The good data was for a line, so there is none for a box.
+    await page.locator('ubc-plot').evaluate((element) => element.setAttribute('kind', 'box'))
+    await expect(page.getByText('No data yet')).toBeVisible()
+  })
+
+  test('two values at one place are both in the table and in the tip', async ({ page }) => {
+    await plot(page, { unit: '°C', data: { series: [{ name: 'Air', points: [['2026-03-02', 7.1], ['2026-03-02', 9.4]] }] } })
+    await page.locator('ubc-plot .picture').hover()
+    await expect(page.locator('ubc-plot .tip')).toHaveText('Mar 2, 2026: 7.1 °C and 9.4 °C')
+    await page.getByText('The numbers').click()
+    await expect(page.locator('ubc-plot details tr')).toHaveText(['PlaceAir', 'Mar 2, 20267.1', 'Mar 2, 20269.4'])
+  })
+
+  test('the edges of bins are short, on the axis, in the tip and in the table', async ({ page }) => {
+    await plot(page, { kind: 'histogram', bins: '7', data: { series: [{ name: 'Mark', values: [40, 85] }] } })
+    expect(await words(page, '.tick')).toEqual(expect.arrayContaining(['40', '46.43', '85']))
+    const [bar] = await boxes(page, '.bar')
+    await page.mouse.move(bar!.x, bar!.y)
+    await expect(page.locator('ubc-plot .tip')).toHaveText('40 to under 46.43: 1')
+    await page.getByText('The numbers').click()
+    await expect(page.getByRole('row', { name: '40 to under 46.43 1 1' })).toBeVisible()
+  })
+
+  test('the values beyond the whiskers are in the table and in the tip', async ({ page }) => {
+    await plot(page, { kind: 'box', whiskers: '1.5', data: { series: [{ name: 'Clouds', values: [100, 30, 20, 40, 10, -50] }, { name: 'Ice', values: [1, 2, 3] }] } })
+    await page.getByText('The numbers').click()
+    await expect(page.getByRole('row', { name: '10 to 40 -50, 100' })).toBeVisible()
+    await expect(page.getByRole('row', { name: '1 to 3 none' })).toBeVisible()
+    const [row] = await boxes(page, '.box')
+    await page.mouse.move(row!.x, row!.y)
+    await expect(page.locator('ubc-plot .tip')).toHaveText(/beyond: -50, 100$/)
+  })
+
+  test('the first data does not move what is below the plot', async ({ page }) => {
+    await plot(page, { 'x-label': 'Time', unit: '°C' })
+    const height = async () => (await page.locator('ubc-plot').boundingBox())!.height
+    const before = await height()
+    await expect(page.locator('ubc-plot .x')).toBeVisible()
+    await expect(page.locator('ubc-plot details')).toBeHidden()
+    await page.locator('ubc-plot').evaluate((element) => Object.assign(element, { data: { series: [{ name: 'Air', points: [[1, 2], [2, 3]] }] } }))
+    await settle(page)
+    await expect(page.locator('ubc-plot details')).toBeVisible()
+    near(await height(), before)
+  })
+
+  test('a wrong table that is wide scrolls in its own box, by keyboard too', async ({ page }) => {
+    await plot(page, { html: table([['Month', long, long, 'Halifax'], ['January', '4 or 5', '1', '2']].map((row) => row.map((each) => each.replaceAll(' ', '&nbsp;')))) }, 320)
+    expect(await sideways(page)).toBe(0)
+    await page.getByRole('region', { name: 'The numbers' }).focus()
+    await page.keyboard.press('ArrowRight')
+    await expect.poll(() => page.locator('ubc-plot .numbers').evaluate((box) => box.scrollLeft)).toBeGreaterThan(0)
   })
 
   test('nothing to draw says so, for no table, an empty table and no points', async ({ page }) => {

@@ -63,18 +63,20 @@ export function sumOf(bins: Bin[][]): Bin[] {
   for (const bin of bins.flat()) sums.set(bin.from, { ...bin, count: bin.count + (sums.get(bin.from)?.count ?? 0) })
   return [...sums.values()].sort((a, b) => a.from - b.from)
 }
+/** An edge of a bin, with as many decimals as a hundredth part of the width needs. */
+const edgeWords = (edge: number, { from, to }: Bin) => numberWords(Number(edge.toFixed(Math.max(0, Math.ceil(-Math.log10((to - from) / 100))))))
 /** The words of a bin. Only the last one has its upper edge. */
-export const binWords = ({ from, to }: Bin, isLast: boolean): string => `${numberWords(from)} to ${isLast ? '' : 'under '}${numberWords(to)}`
+export const binWords = (bin: Bin, isLast: boolean): string => `${edgeWords(bin.from, bin)} to ${isLast ? '' : 'under '}${edgeWords(bin.to, bin)}`
 
 type Spread = { five: Five; low: number; high: number; beyond: number[] }
-/** The box of a series, where its whiskers end, and the values beyond them. */
-function spreadOf({ five: ready, values = [] }: Series, isTukey?: boolean): Spread | undefined {
+/** The box of a series, where its whiskers end, and the values beyond them, in order. */
+export function spreadOf({ five: ready, values = [] }: Series, isTukey?: boolean): Spread | undefined {
   if (!ready && !values.length) return undefined
   const sums = ready ?? five(values)
   const reach = isTukey ? 1.5 * (sums[3] - sums[1]) : Infinity
   const isBeyond = (value: number) => value < sums[1] - reach || value > sums[3] + reach
   const inside = ready ?? values.filter((value) => !isBeyond(value))
-  return { five: sums, low: Math.min(...inside), high: Math.max(...inside), beyond: values.filter(isBeyond) }
+  return { five: sums, low: Math.min(...inside), high: Math.max(...inside), beyond: values.filter(isBeyond).sort((a, b) => a - b) }
 }
 
 /** How many marks an axis gets: as many as fit, from 2 to `most`. */
@@ -212,7 +214,7 @@ export function drawPanel(p: Plotted, o: Options): Picture {
       add(group, 'rect', { class: 'box', x: c, y: y - size / 2, width: e - c, height: size })
       add(group, 'path', { class: 'middle', d: `M${d} ${y - size / 2}v${size}` })
       for (const value of beyond) addMark(group, 0, X(value), y, r)
-      places.push({ y: y - (isAlone ? 0 : em * 0.6), reach: step / 2, words: () => [nameOf(series), `: middle ${valueWords(median)}, half are from ${valueWords(q1)} to ${valueWords(q3)}, all from ${valueWords(lowest)} to ${valueWords(highest)}`] })
+      places.push({ y: y - (isAlone ? 0 : em * 0.6), reach: step / 2, words: () => [nameOf(series), `: middle ${valueWords(median)}, half are from ${valueWords(q1)} to ${valueWords(q3)}, all from ${valueWords(lowest)} to ${valueWords(highest)}${beyond.length ? `, beyond: ${beyond.map(valueWords).join(', ')}` : ''}`] })
     })
     return svg
   }
@@ -235,9 +237,9 @@ export function drawPanel(p: Plotted, o: Options): Picture {
   }
 
   if (kind === 'histogram') {
-    const edges = [...new Set(bins.flat().flatMap(({ from, to }) => [from, to]))].sort((a, b) => a - b)
-    const X = (value: number) => across(value, { low: edges[0]!, high: edges.at(-1)!, marks: [] })
-    addWords(edges.map((edge) => ({ x: X(edge), words: numberWords(edge) })))
+    const edges = new Map(bins.flat().flatMap((bin) => [bin.from, bin.to].map((edge) => [edge, edgeWords(edge, bin)])))
+    const X = (value: number) => across(value, { low: Math.min(...edges.keys()), high: Math.max(...edges.keys()), marks: [] })
+    addWords([...edges].sort(([a], [b]) => a - b).map(([edge, words]) => ({ x: X(edge), words })))
     const area = addArea()
     const isRoomy = bars.every(({ from, to, count }) => X(to) - X(from) > widthOf(numberWords(count), bold))
     bars.forEach((bar, i) => {
@@ -256,6 +258,8 @@ export function drawPanel(p: Plotted, o: Options): Picture {
   const level: Axis = kind === 'scatter' && p.x === 'number' ? axisOf(xs, about(5, room / 5))
     : first < last ? { low: first, high: last, marks: ticks(first, last, about(5, room / 5)) }
     : { low: first - 1, high: last + 1, marks: [first] }
+  // Between the years 2024 and 2025 there is no 2024.5.
+  if (xs.every(Number.isInteger)) level.marks = level.marks.filter(Number.isInteger)
   const X = (value: number) => across(value, level)
   addWords(p.x === 'date' ? dateMarks(first, last, about(12, room / 4.5)).map(({ value, words }) => ({ x: X(value), words }))
     : (p.x === 'word' ? xs : level.marks).map((x) => ({ x: X(x), words: cut(write(x), Math.max(em * 6, (room * em) / xs.length), font) })))
@@ -269,16 +273,18 @@ export function drawPanel(p: Plotted, o: Options): Picture {
     for (const { points, i } of some) {
       const group = add(area, 'g', { class: `s${(i % 4) + 1}` })
       const has = (j: number) => typeof points[j]?.y === 'number'
+      const ends = [points.findIndex(({ y }) => y !== null), points.findLastIndex(({ y }) => y !== null)]
+      const isFree = (x: number) => ends.every((end) => Math.abs(X(points[end]?.x ?? x) - X(x)) > r * 4)
       addLine(group, i, points.map(({ x, y }, j) => (y === null ? '' : `${has(j - 1) ? 'L' : 'M'}${short(X(x))} ${short(Y(y))}`)).join(''), em)
       points.forEach(({ x, y }, j) => {
-        const isShown = at === undefined ? j % each === 0 || !(has(j - 1) || has(j + 1)) : x === xs[at]
+        const isShown = at === undefined ? ends.includes(j) || (j % each === 0 && isFree(x)) || !(has(j - 1) || has(j + 1)) : x === xs[at]
         if (y !== null && isIn(y) && isShown) addMark(group, i, X(x), Y(y), at === undefined ? r : r * 1.7)
       })
     }
     for (const x of xs) places.push({ x: X(x), reach: Infinity, words: () => [
       { theirs: write(x) }, ': ', ...some.flatMap((series) => {
-        const point = series.points.find((each) => each.x === x)
-        return point ? [', ', ...named(series), point.y === null ? 'no value' : valueWords(point.y)] : []
+        const found = series.points.filter((each) => each.x === x).map(({ y }) => (y === null ? 'no value' : valueWords(y)))
+        return found.length ? [', ', ...named(series), found.join(' and ')] : []
       }).slice(1),
     ] })
     if (o.ends) {
@@ -297,7 +303,7 @@ export function drawPanel(p: Plotted, o: Options): Picture {
 
   const area = addArea()
   const dots = some.flatMap((series) => series.points.map(({ x, y }) => ({ series, x, y: y! }))).filter(({ y }) => isIn(y)).sort((a, b) => a.x - b.x || a.y - b.y)
-  const groups = new Map(some.map(({ i }) => [i, add(area, 'g', { class: `ring s${(i % 4) + 1}${off(-1)}` })]))
+  const groups = new Map(some.map(({ i }) => [i, add(area, 'g', { class: `clear s${(i % 4) + 1}${off(-1)}` })]))
   dots.forEach(({ series, x, y }, i) => {
     addMark(groups.get(series.i)!, series.i, X(x), Y(y), r)
     if (i === at) {

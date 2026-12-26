@@ -21,6 +21,9 @@ const makePart = (name: string, tag = 'p') => Object.assign(document.createEleme
  * Put a table in it, or give it `data`. Do not do both: the plot does not read the rows of its table after the app sets `data`.
  * The caption of the table is the name of the picture, also with `data`.
  *
+ * Before there is data, it keeps the room of the picture and of "The numbers". The first data can still add a key, the words of an axis
+ * from a heading, or room for many groups. Give `x-label`, `y-label` and `unit` to have those words from the start.
+ *
  * A quartile is between two values, by linear interpolation, as in `QUARTILE.INC` of Excel. A bin has its lower edge and not
  * its upper one, and the last bin has both.
  * @element ubc-plot
@@ -56,7 +59,8 @@ export class UbcPlot extends UbcElement {
   declare whiskers: 'all' | '1.5' | null | undefined
   static styles = `
     :host { display: block; min-inline-size: 0; margin-block-end: var(--ubc-space-4); font-size: var(--ubc-stage-size, var(--ubc-text-m)); line-height: 1.5; overflow-wrap: anywhere }
-    .all { container-type: inline-size; display: flex; flex-direction: column }
+    /* A container has no width of its own. In a row of other parts it asks for the second width. */
+    .all { container-type: inline-size; contain-intrinsic-inline-size: 30rem; display: flex; flex-direction: column }
     p, ul { margin: 0; padding: 0 }
     .caption { margin-block-end: 0.5em }
     .caption, .x, .y, .none { color: var(--ubc-color-muted) }
@@ -65,7 +69,7 @@ export class UbcPlot extends UbcElement {
     .key { display: flex; flex-wrap: wrap; gap: 0.25em 1.25em; margin-block-end: 0.5em; list-style: none; font-weight: 650 }
     .key li { display: flex; align-items: center; gap: 0.5em }
     .key svg { flex: none; inline-size: 2.125em; block-size: 1em }
-    .key .line { font-size: 14px } /* it is as large as the picture of 34 by 16 */
+    .key path { font-size: 14px } /* it is as large as the picture of 34 by 16 */
 
     /* The picture never changes the size of its box, or it would draw again and again. */
     .picture { position: relative; block-size: 21.4em; font-size: 0.875em }
@@ -75,6 +79,7 @@ export class UbcPlot extends UbcElement {
     .none { position: absolute; inset: 0; display: grid; place-content: center }
     text { fill: var(--ubc-color-muted) }
     .name, .count { fill: var(--ubc-color-text); font-weight: 700 }
+    .name { paint-order: stroke; stroke: var(--ubc-color-page); stroke-width: 0.5em; stroke-linejoin: round } /* a line stops before the letters */
     .grid { stroke: var(--ubc-plot-grid, var(--ubc-color-line)) }
     .zero { stroke: var(--ubc-color-control) }
     .rule { stroke: var(--ubc-color-text) }
@@ -87,7 +92,7 @@ export class UbcPlot extends UbcElement {
     .mark, .bar { fill: currentColor }
     .line, .whisker, .box { fill: none; stroke: currentColor; stroke-width: 0.15em }
     .line { stroke-width: var(--ubc-plot-line-width, calc(1.5px + 0.07em)); stroke-linejoin: round }
-    .ring .mark { stroke: var(--ubc-color-page); stroke-width: 0.1em }
+    .clear .mark { fill-opacity: 0.45; stroke: currentColor; stroke-width: 0.11em } /* points that cover each other both show */
     .box { fill: color-mix(in oklab, currentColor 30%, var(--ubc-color-page)) }
     .middle { stroke: var(--ubc-color-text); stroke-width: 0.3em }
 
@@ -112,13 +117,13 @@ export class UbcPlot extends UbcElement {
       .rule, .middle, .grid { stroke: CanvasText }
       .grid { stroke-dasharray: 1 3 }
       text, .name, .count { fill: CanvasText }
-      .ring .mark { stroke: Canvas }
+      .name { stroke: Canvas }
       .box { fill: Canvas }
     }
   `
   #data: PlotData | undefined
-  /** The last data that could be read. */
-  #good: PlotData | undefined
+  /** What the plot read from the last data that was right. The app can change its own object. */
+  #good: { kind: Kind; p: Plotted } | undefined
   /** The app set the data, so the rows of the table do not matter. */
   #isSet = false
   /** Live data can have another wrong value each second. */
@@ -159,12 +164,12 @@ export class UbcPlot extends UbcElement {
     this.#numbers.tabIndex = 0
     this.#numbers.role = 'region'
     this.#numbers.ariaLabel = 'The numbers'
-    this.#numbers.append(this.#made)
+    this.#numbers.append(this.#made, this.#slot)
     this.#tip.hidden = true
     this.#picture.append(this.#probe, this.#none, this.#tip)
     this.#details.append(summary, this.#numbers)
     const all = makePart('all', 'div')
-    all.append(this.#caption, this.#key, this.#y, this.#picture, this.#x, this.#details, this.#slot)
+    all.append(this.#caption, this.#key, this.#y, this.#picture, this.#x, this.#details)
     this.shadowRoot.append(all)
     for (const name of ['pointermove', 'pointerdown'] as const) this.#picture.addEventListener(name, (event) => {
       if (!event.composedPath().includes(this.#tip)) this.#point(event)
@@ -189,7 +194,7 @@ export class UbcPlot extends UbcElement {
    * The data, as `{ series: [{ name, points }] }` for a line and a scatter, and `{ series: [{ name, values }] }` for a histogram and a box. Give all of it each time.
    * A point is `[x, y]`. The x is a number, an ISO date such as "2026-03-02", or a word. A y of `null` breaks the line.
    * A series can also have `lang`, the language of its name, such as "ar".
-   * When a value is wrong, the plot does not change. The console names the first wrong value.
+   * When a value is wrong, the plot keeps the last good data of this kind. The console names the first wrong value.
    */
   get data(): PlotData | undefined { return this.#data }
   set data(value: PlotData | null | undefined) {
@@ -234,13 +239,14 @@ export class UbcPlot extends UbcElement {
     setWords(this.#y, above)
     this.#name = this.#caption.textContent || [above, below].map(plain).filter(Boolean).join(', ') || series.map(({ name }) => name).filter(Boolean).join(', ') || 'Plot'
 
-    for (const [part, isShown] of [[this.#caption, this.#caption.textContent], [this.#x, below.length && !isEmpty], [this.#y, above.length && !isEmpty], [this.#picture, true]] as const) part.hidden = !isShown || cannotRead
+    for (const [part, isShown] of [[this.#caption, this.#caption.textContent], [this.#x, below.length], [this.#y, above.length], [this.#picture, true]] as const) part.hidden = !isShown || cannotRead
     this.#picture.style.minBlockSize = across ? `${series.length * 3.4 + 3}em` : '' // each group has room for its name and its box
     this.#none.hidden = !isEmpty
-    this.#details.hidden = isEmpty || isStage
+    this.#details.hidden = isStage || cannotRead
+    this.#details.style.visibility = isEmpty ? 'hidden' : '' // its room stays, so the first data does not move the page
     this.#key.replaceChildren(...(isPlot && series.length > 1 ? series.map((each, i) => {
       const [item, name] = [document.createElement('li'), document.createElement('bdi')]
-      const svg = add(item, 'svg', { viewBox: '0 0 34 16', class: `s${(i % 4) + 1}`, 'aria-hidden': 'true' })
+      const svg = add(item, 'svg', { viewBox: '0 0 34 16', class: `${kind === 'scatter' ? 'clear ' : ''}s${(i % 4) + 1}`, 'aria-hidden': 'true' })
       if (kind === 'line') addLine(svg, i, 'M0 8H34', 14)
       addMark(svg, i, 17, 8, 5)
       name.textContent = each.name
@@ -249,13 +255,16 @@ export class UbcPlot extends UbcElement {
       return item
     }) : []))
 
+    this.#key.hidden = !this.#key.childElementCount
+
     // A screen reader does not find the sums in the picture, so raw values get a table of them too.
     const hasMade = this.#isSet || series.some(({ values }) => values)
     this.#made.hidden = !hasMade
     if (hasMade && p) fillTable(this.#made, p, this.#options)
     this.#slot.hidden = this.#isSet
-    const home = cannotRead ? this.#details.parentElement! : this.#numbers
-    if (this.#slot.parentElement !== home) home.append(this.#slot)
+    // A wrong table shows in the open, in the same box that scrolls.
+    const home = cannotRead ? this.#details.parentElement! : this.#details
+    if (this.#numbers.parentElement !== home) home.append(this.#numbers)
     this.#paint()
 
     const size = JSON.stringify([kind, cannotRead, isEmpty, this.#caption.textContent, plain(below), plain(above), series.map(({ name }) => name)])
@@ -271,14 +280,13 @@ export class UbcPlot extends UbcElement {
       this.warn(`cannot read its table: ${found}`)
       return undefined
     }
-    let found = fromData(this.#data, kind)
-    if (typeof found === 'string') {
+    const found = fromData(this.#data, kind)
+    if (typeof found !== 'string') this.#good = { kind, p: found }
+    else {
       if (!this.#hasWarned) this.warn(`cannot read its data: ${found}`)
       this.#hasWarned = true
-      this.#data = this.#good
-      found = fromData(this.#good, kind)
-    } else this.#good = this.#data
-    return typeof found === 'string' ? undefined : found
+    }
+    return this.#good?.kind === kind ? this.#good.p : undefined
   }
 
   /** A setting with a list of values. The first is the default. */

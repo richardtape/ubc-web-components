@@ -12,6 +12,7 @@ test('the five numbers, by linear interpolation at (n - 1) * p', () => {
   expect(five([9, 1, 8, 2, 7, 3, 6, 4, 5])).toEqual([1, 3, 5, 7, 9])
   // In order: -2.5, 0.5, 4, 10. Places 0.75, 1.5, 2.25. -2.5 + 0.75 × 3 = -0.25. 0.5 + 0.5 × 3.5 = 2.25. 4 + 0.25 × 6 = 5.5.
   expect(five([-2.5, 10, 0.5, 4])).toEqual([-2.5, -0.25, 2.25, 5.5, 10])
+  expect(five([0.1, 0.2])[2]).toBe(0.15) // and not 0.15000000000000002
   expect(five([-8])).toEqual([-8, -8, -8, -8, -8])
   const values = [3, 1, 2]
   five(values)
