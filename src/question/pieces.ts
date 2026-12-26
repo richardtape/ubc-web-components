@@ -33,6 +33,9 @@ export const styles = `
     .ubc-full { border-style: solid; border-color: var(--ubc-color-action); background: var(--ubc-color-surface) }
     .ubc-bad { border-style: solid; border-color: var(--ubc-color-bad); > .ubc-none { color: var(--ubc-color-bad); font-weight: 700 } }
     span:is(.ubc-piece, .ubc-place) { border-color: var(--ubc-color-line) }
+    .ubc-place:has(> [data-mark="right"]) { border-color: var(--ubc-color-good) }
+    .ubc-place:has(> [data-mark="partly"]) { border-color: var(--ubc-color-warn) }
+    .ubc-place:has(> [data-mark="wrong"]) { border-color: var(--ubc-color-bad) }
     .ubc-over { outline: 3px solid var(--ubc-color-focus); outline-offset: 2px }
     .ubc-moving { z-index: 3; pointer-events: none }
 

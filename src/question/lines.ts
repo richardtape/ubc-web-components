@@ -82,6 +82,9 @@ export const styles = `
     /* The result of a blank stands at the blank: a box with the answer and its mark, then the right answer. */
     .ubc-result { display: inline-grid; max-inline-size: 100%; margin-block: 0.2em; padding: 0.15em 0.6em; border: 2px solid; border-radius: var(--ubc-radius); line-height: 1.4; vertical-align: baseline }
     &[kind="blank"] p .ubc-result > :is(.ubc-given, .ubc-none) { padding: 0; border: 0; color: var(--ubc-color-text) }
+    .ubc-result:has([data-mark="right"]) { border-color: var(--ubc-color-good) }
+    .ubc-result:has([data-mark="partly"]) { border-color: var(--ubc-color-warn) }
+    .ubc-result:has([data-mark="wrong"]) { border-color: var(--ubc-color-bad) }
     .ubc-result:has([data-answer]) { border: 2px dashed var(--ubc-color-good) }
     &:is([kind="blank"], [kind="number"]) .ubc-rows small { flex: none; max-inline-size: 100% }
     &[kind="number"] :is(.ubc-rows, .ubc-rows > li) { padding-block: 0.15em; border: 0 }

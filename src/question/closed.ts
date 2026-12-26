@@ -10,10 +10,6 @@ export const closedStyles = `
   ubc-question .ubc-face [data-mark]:is(.ubc-given, .ubc-none) { margin-inline: 0.125em; padding-inline: 0.375em; border-block-end: 2px solid }
   ubc-question .ubc-none:not([data-mark]) { color: var(--ubc-color-muted) }
   ubc-question .ubc-none { font-style: italic }
-  /* A box with an answer has the colour of its mark. */
-  ubc-question .ubc-face :is(.ubc-result, .ubc-place):has(> [data-mark="right"]) { border-color: var(--ubc-color-good) }
-  ubc-question .ubc-face :is(.ubc-result, .ubc-place):has(> [data-mark="partly"]) { border-color: var(--ubc-color-warn) }
-  ubc-question .ubc-face :is(.ubc-result, .ubc-place):has(> [data-mark="wrong"]) { border-color: var(--ubc-color-bad) }
   /* Only for a screen reader. */
   ubc-question .ubc-hear { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%) }
 `
