@@ -13,6 +13,8 @@ export type Options = {
   only?: number | undefined
   /** Mark this one of `places`. */
   at?: number | undefined
+  /** Draw each value of a box plot as a circle. */
+  hasDots?: boolean
   /** Write the names at the ends of the lines. */
   ends: boolean
   font?: string
@@ -209,18 +211,28 @@ export function drawPanel(p: Plotted, o: Options): Picture {
     const area = addArea()
     const step = (bottom - top) / some.length
     const size = Math.min(em * 1.85, step * 0.4)
+    /** How many equal values are before this one. They stand on each other, and none leaves the panel. */
+    const under = (values: number[], i: number) => values.slice(0, i).filter((value) => value === values[i]).length
+    const most = o.hasDots ? Math.max(...all.flatMap(({ values = [] }) => values.map((_, i) => under(values, i)))) : 0
     some.forEach((series, i) => {
       const y = top + step * (i + 0.5) + (isAlone ? 0 : em * 0.6)
       if (!isAlone) add(svg, 'text', { class: 'name', x: left, y: y - size / 2 - em * 0.45 }, cut(series.name, right - left, bold))
       const spread = spreads[series.i]
       if (!spread) return
       const { five: [lowest, q1, median, q3, highest], low, high, beyond } = spread
-      const group = add(area, 'g', { class: `bars${off(i)}` })
+      const group = add(area, 'g', { class: `bars${off(i)}${o.hasDots ? ' clear' : ''}` })
       const [a, b, c, d, e] = [low, high, q1, median, q3].map((value) => short(X(value))) as [number, number, number, number, number]
-      add(group, 'path', { class: 'whisker', d: `M${a} ${y}H${b}M${a} ${y - size / 4}v${size / 2}M${b} ${y - size / 4}v${size / 2}` })
-      add(group, 'rect', { class: 'box', x: c, y: y - size / 2, width: e - c, height: size })
-      add(group, 'path', { class: 'middle', d: `M${d} ${y - size / 2}v${size}` })
-      for (const value of beyond) addMark(group, 0, X(value), y, r)
+      if (o.hasDots) {
+        const low = y + em * 0.6
+        const rise = Math.min(em * 0.86, (low - top) / most)
+        series.values!.forEach((value, i, values) => addMark(group, 0, X(value), low - under(values, i) * rise, r * 1.2))
+        add(group, 'path', { class: 'middle', d: `M${d} ${y - em * 1.7}v${em * 3.4}` })
+      } else {
+        add(group, 'path', { class: 'whisker', d: `M${a} ${y}H${b}M${a} ${y - size / 4}v${size / 2}M${b} ${y - size / 4}v${size / 2}` })
+        add(group, 'rect', { class: 'box', x: c, y: y - size / 2, width: e - c, height: size })
+        add(group, 'path', { class: 'middle', d: `M${d} ${y - size / 2}v${size}` })
+        for (const value of beyond) addMark(group, 0, X(value), y, r)
+      }
       places.push({ y: y - (isAlone ? 0 : em * 0.6), reach: step / 2, words: () => [nameOf(series), `: middle ${valueWords(median)}, half are from ${valueWords(q1)} to ${valueWords(q3)}, all from ${valueWords(lowest)} to ${valueWords(highest)}${beyond.length ? `, beyond: ${beyond.map(valueWords).join(', ')}` : ''}`] })
     })
     return svg
@@ -228,10 +240,12 @@ export function drawPanel(p: Plotted, o: Options): Picture {
 
   const bins = kind === 'histogram' ? binsOfEach(p, o.bins) : []
   const bars = isAlone ? bins[o.only!]! : sumOf(bins)
+  /** All panels have one scale, and all of them have the counts or none. */
+  const each = isAlone ? bins.flat() : bars
   const values = all.flatMap(({ points }) => points.flatMap(({ y }) => y ?? []))
   const most = about(5, (bottom - top) / em / 4)
   const upright = kind === 'histogram'
-    ? axisOf([], most, 0, o.max ?? Math.max(1, ...(isAlone ? bins.flat() : bars).map(({ count }) => count)))
+    ? axisOf([], most, 0, o.max ?? Math.max(1, ...each.map(({ count }) => count)))
     : axisOf(values, most, o.min, o.max)
   // A count is whole.
   if (kind === 'histogram') upright.marks = upright.marks.filter(Number.isInteger)
@@ -248,7 +262,7 @@ export function drawPanel(p: Plotted, o: Options): Picture {
     const X = (value: number) => across(value, { low: Math.min(...edges.keys()), high: Math.max(...edges.keys()), marks: [] })
     addWords([...edges].sort(([a], [b]) => a - b).map(([edge, words]) => ({ x: X(edge), words })))
     const area = addArea()
-    const isRoomy = bars.every(({ from, to, count }) => X(to) - X(from) > widthOf(numberWords(count), bold))
+    const isRoomy = each.every(({ from, to, count }) => X(to) - X(from) > widthOf(numberWords(count), bold))
     bars.forEach((bar, i) => {
       const [x, size, y] = [X(bar.from), X(bar.to) - X(bar.from), Y(bar.count)]
       add(add(area, 'g', { class: `bars${off(i)}` }), 'rect', { class: 'bar', x: x + 1, y, width: Math.max(1, size - 2), height: bottom - y })

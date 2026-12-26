@@ -2,7 +2,7 @@ import { UbcElement, setText, type Setting } from '../base.ts'
 import { plain, setLanguage, setWords, type Theirs } from '../language.ts'
 import { wordsIn } from '../table.ts'
 import { fromData, fromTable, headsOf, type Kind, type Plotted } from '../plot/data.ts'
-import { add, addLine, addMark, drawPanel, nameOf, widthOf, type Options, type Picture } from '../plot/draw.ts'
+import { add, addLine, addMark, drawPanel, nameOf, widthOf, type Options, type Picture, type Place } from '../plot/draw.ts'
 import { fillTable } from '../plot/numbers.ts'
 import { makePart, makeReader } from '../plot/reader.ts'
 import { quietButton } from '../quiet.ts'
@@ -74,7 +74,7 @@ export class UbcPlot extends UbcElement {
     /* The picture never changes the size of its box, or it would draw again and again. */
     .picture { position: relative; block-size: 21.4em; font-size: 0.875em }
     @container (width > 32.5em) { .picture { block-size: 28.5em } }
-    .picture > svg { position: absolute; inset: 0; max-inline-size: 100%; overflow: visible; direction: ltr }
+    .picture svg[role] { position: absolute; inset: 0; max-inline-size: 100%; overflow: visible; direction: ltr }
     .probe { position: absolute; inline-size: 1em; block-size: var(--ubc-plot-point-size, 0.6em); visibility: hidden }
     .none { position: absolute; inset: 0; display: grid; place-content: center }
     text { fill: var(--ubc-color-muted) }
@@ -99,6 +99,13 @@ export class UbcPlot extends UbcElement {
     .off .box { fill: var(--ubc-color-page) }
     .on .box { fill: currentColor }
     .on .middle { stroke: var(--ubc-color-page) }
+
+    /* A small plot for each series, all on one scale. */
+    .panels > .picture { block-size: auto }
+    .small { display: grid; gap: 1.25em 2em }
+    .panel { display: flex; flex-direction: column; min-inline-size: 0; break-inside: avoid; color: var(--ubc-color-text) }
+    .title { font-size: 1.285em; font-weight: 700 }
+    .plot { position: relative; flex: 1 0 var(--high) }
 
     ${quietButton}
     .reader > .picture { block-size: 18.6em }
@@ -135,6 +142,7 @@ export class UbcPlot extends UbcElement {
     :host(:state(stage)) { flex: 1 0 auto; display: flex; flex-direction: column; margin: 0; line-height: 1.25 }
     :host(:state(stage)) :is(.all, .picture) { flex: 1 0 auto }
     :host(:state(stage)) .picture { block-size: auto; min-block-size: 11em; font-size: 1em }
+    :host(:state(stage)) .panels > .picture { display: grid }
     :host(:state(stage)) .caption { order: 1; margin: 0.25em 0 0; font-size: max(0.8em, min(1em, 24px)) }
 
     @media (forced-colors: active) {
@@ -160,6 +168,8 @@ export class UbcPlot extends UbcElement {
   #y = makePart('y')
   #picture = makePart('picture', 'div')
   #none = makePart('none')
+  #panels = makePart('small', 'div')
+  #note = makePart('note')
   #probe = makePart('probe', 'div')
   #tip = makePart('tip', 'div')
   #x = makePart('x')
@@ -174,11 +184,12 @@ export class UbcPlot extends UbcElement {
   #states = this.attachInternals().states
   #plotted: Plotted | undefined
   #options: Omit<Options, 'width' | 'height' | 'em' | 'ends'> = { kind: 'line' }
-  #svg: Picture | undefined
+  /** One picture, or one for each panel. */
+  #svgs: Picture[] = []
   #name = ''
   /** Where the pointer was when the tip came. */
   #pointer = { clientX: 0, clientY: 0 }
-  #found = -1
+  #found: Place | undefined
   /** The words that decide how much space the plot needs. */
   #size = ''
   /** The probe is as large as one letter, because a stage changes the size of the words and not of the box. */
@@ -190,6 +201,7 @@ export class UbcPlot extends UbcElement {
     this.#details.part.add('numbers')
     this.#key.setAttribute('role', 'list') // Safari takes the role away from a list with no markers
     setWords(this.#none, ['No data yet'])
+    setWords(this.#note, ['Each circle is one value. The line is the middle.'])
     const summary = document.createElement('summary')
     setWords(summary, ['The numbers'])
     this.#numbers.tabIndex = 0
@@ -197,9 +209,9 @@ export class UbcPlot extends UbcElement {
     this.#numbers.ariaLabel = 'The numbers'
     this.#numbers.append(this.#made, this.#slot)
     this.#tip.hidden = true
-    this.#picture.append(this.#probe, this.#none, this.#tip)
+    this.#picture.append(this.#probe, this.#none, this.#panels, this.#tip)
     this.#details.append(summary, this.#numbers)
-    this.#all.append(this.#caption, this.#reader.read, this.#key, this.#y, this.#picture, this.#x, this.#reader.slide, this.#details)
+    this.#all.append(this.#caption, this.#reader.read, this.#key, this.#y, this.#picture, this.#x, this.#note, this.#reader.slide, this.#details)
     this.shadowRoot.append(this.#all)
     for (const name of ['pointermove', 'pointerdown'] as const) this.#picture.addEventListener(name, (event) => {
       if (!event.composedPath().includes(this.#tip)) this.#point(event)
@@ -235,9 +247,7 @@ export class UbcPlot extends UbcElement {
 
   protected render(): void {
     const kind = this.#oneOf('kind', kinds) as Kind
-    this.#layout = this.#oneOf('layout', layouts)
-    this.#all.className = `all ${this.#layout}`
-    const isReader = this.#layout === 'reader'
+    const layout = this.#oneOf('layout', layouts)
     const isStage = !!this.closest('ubc-stage')
     this.#states[isStage ? 'add' : 'delete']('stage')
     const table = this.querySelector('table')
@@ -249,7 +259,12 @@ export class UbcPlot extends UbcElement {
     this.#plotted = isEmpty ? undefined : p
     if (counts.reduce((sum, count) => sum + count, 0) > 2000) this.warn('has more than 2,000 values, so it can be slow. Give it fewer, such as the mean of each day.')
     const isPlot = kind === 'line' || kind === 'scatter'
-    if (isPlot && series.length > 4) this.warn(`has ${series.length} series, and only four looks. Use layout="panels".`)
+    const isMany = isPlot && series.length > 4
+    if (isMany && layout !== 'panels') this.warn(`has ${series.length} series, and only four looks. Use layout="panels".`)
+    this.#layout = isMany ? 'panels' : layout
+    this.#all.className = `all ${isEmpty ? '' : this.#layout}`
+    const isReader = this.#layout === 'reader'
+    const isPanels = this.#layout === 'panels'
     const isTukey = this.#oneOf('whiskers', ['all', '1.5']) === '1.5'
     if (isTukey && kind === 'box' && series.some(({ five }) => five)) this.warn('has five numbers for a group, so whiskers="1.5" does nothing. It needs each value.')
 
@@ -260,7 +275,9 @@ export class UbcPlot extends UbcElement {
     const unit = this.#own('unit')?.theirs ?? ''
     const heads = table && !this.#isSet ? headsOf(table) : []
     const [x, y] = this.#labels(kind, series, heads)
-    this.#options = { kind, isTukey, unit, x, y, bins, ...(!isWrong && { min, max }) }
+    const hasDots = kind === 'box' && isPanels && series.every(({ values }) => values && values.length <= 40)
+    this.#note.hidden = !hasDots || isEmpty
+    this.#options = { kind, hasDots, isTukey, unit, x, y, bins, ...(!isWrong && { min, max }) }
 
     const caption = table?.caption
     setText(this.#caption, caption ? wordsIn(caption) : '')
@@ -273,7 +290,7 @@ export class UbcPlot extends UbcElement {
     this.#name = this.#caption.textContent || [above, below].map(plain).filter(Boolean).join(', ') || series.map(({ name }) => name).filter(Boolean).join(', ') || 'Plot'
 
     for (const [part, isShown] of [[this.#caption, this.#caption.textContent], [this.#x, below.length], [this.#y, above.length], [this.#picture, true]] as const) part.hidden = !isShown || cannotRead
-    this.#picture.style.minBlockSize = across ? `${series.length * 3.4 + 3}em` : '' // each group has room for its name and its box
+    this.#picture.style.minBlockSize = across && !isPanels ? `${series.length * 3.4 + 3}em` : '' // each group has room for its name and its box
     this.#none.hidden = !isEmpty
     this.#details.hidden = isStage || cannotRead
     this.#details.style.visibility = isEmpty ? 'hidden' : '' // its room stays, so the first data does not move the page
@@ -285,7 +302,7 @@ export class UbcPlot extends UbcElement {
     const place = across ? series[0]?.five && heads[0]?.name && nameOf(heads[0]) : x
     if (isReader && !isEmpty) this.#reader.update(p!, this.#options, [place || (across ? 'Group' : 'Place')], `700 16px ${getComputedStyle(this).fontFamily}`)
     // In the reader, the names of the lines are with their values.
-    this.#key.replaceChildren(...(isPlot && series.length > 1 && !(isReader && kind === 'line') ? series.map((each, i) => {
+    this.#key.replaceChildren(...(isPlot && series.length > 1 && !isPanels && !(isReader && kind === 'line') ? series.map((each, i) => {
       const [item, name] = [document.createElement('li'), document.createElement('bdi')]
       const svg = add(item, 'svg', { viewBox: '0 0 34 16', class: `${kind === 'scatter' ? 'clear ' : ''}s${(i % 4) + 1}`, 'aria-hidden': 'true' })
       if (kind === 'line') addLine(svg, i, 'M0 8H34', 14)
@@ -364,42 +381,73 @@ export class UbcPlot extends UbcElement {
 
   /** Draws the picture for the room that it has now. */
   #paint(): void {
-    const { clientWidth: width, clientHeight: height } = this.#picture
+    const { clientWidth } = this.#picture
     const p = this.#plotted
-    this.#svg?.remove()
-    this.#svg = undefined
-    if (!p || !width || !height) return this.#hide()
+    for (const svg of this.#svgs) svg.remove()
+    this.#svgs = []
+    this.#panels.replaceChildren()
+    if (!p || !clientWidth) return this.#hide()
     const look = getComputedStyle(this.#probe)
     const em = parseFloat(look.fontSize)
     const { series } = p
     // On a stage this does not depend on the size of the words, or the key would come and go while the stage fits them.
-    const isReader = this.#layout === 'reader'
-    const ends = !isReader && this.#options.kind === 'line' && series.length > 1 && series.length < 5 && width > (this.matches(':state(stage)') ? 600 : em * 37)
+    const ends = this.#layout === 'plain' && this.#options.kind === 'line' && series.length > 1 && clientWidth > (this.matches(':state(stage)') ? 600 : em * 37)
       && series.every(({ name }) => widthOf(name, `700 ${em}px ${look.fontFamily}`) < em * 10)
     this.#key.hidden = ends || !this.#key.childElementCount
-    const svg = drawPanel(p, { ...this.#options, at: isReader ? this.#reader.at : undefined, width, height, em, ends, font: look.fontFamily, point: parseFloat(look.blockSize) })
-    svg.ariaLabel = this.#name
-    setLanguage(svg, this.#caption.lang)
-    this.#picture.prepend(svg)
-    this.#svg = svg
-    this.#found = -1
+    const isPanels = this.#layout === 'panels'
+    const rooms = isPanels ? this.#addPanels(p, clientWidth, em) : [this.#picture]
+    this.#svgs = rooms.map((room, i) => {
+      const svg = drawPanel(p, { ...this.#options, only: isPanels ? i : undefined, at: this.#layout === 'reader' ? this.#reader.at : undefined, width: room.clientWidth, height: room.clientHeight, em, ends, font: look.fontFamily, point: parseFloat(look.blockSize) })
+      const { name, lang } = (isPanels && series[i]) || { name: '', lang: this.#caption.lang }
+      svg.ariaLabel = name || this.#name
+      setLanguage(svg, lang)
+      room.prepend(svg)
+      return svg
+    })
+    this.#found = undefined
     if (!this.#tip.hidden) this.#point(this.#pointer)
+  }
+
+  /** Makes a place for the plot of each series: four stand two by two, and the others up to four in a row. */
+  #addPanels({ series }: Plotted, width: number, em: number): HTMLElement[] {
+    const { length } = series
+    const isWide = width > (this.matches(':state(stage)') ? 600 : em * 50)
+    const columns = !isWide ? 1 : length === 4 ? 2 : length % 4 ? Math.min(length, 3) : 4
+    const { style } = this.#panels
+    style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`
+    style.setProperty('--high', `${this.#options.kind === 'box' ? 7.9 : isWide ? 17.9 : 12.9}em`)
+    return series.map(({ name, lang }) => {
+      const [panel, title, room] = [makePart('panel', 'div'), makePart('title'), makePart('plot', 'div')]
+      title.textContent = name
+      setLanguage(title, lang)
+      panel.append(title, room)
+      this.#panels.append(panel)
+      return room
+    })
   }
 
   /** Shows the values that are nearest to the pointer. */
   #point({ clientX, clientY }: { clientX: number; clientY: number }): void {
-    const { left, top } = this.#picture.getBoundingClientRect()
-    let [found, nearest] = [-1, Infinity]
-    this.#svg?.places.forEach(({ x = clientX - left, y = clientY - top, reach }, i) => {
-      const far = Math.hypot(x - clientX + left, y - clientY + top)
-      if (far <= reach && far < nearest) [found, nearest] = [i, far]
+    const picture = this.#picture.getBoundingClientRect()
+    const svg = this.#svgs.find((each) => {
+      const { left, right, top, bottom } = each.getBoundingClientRect()
+      return clientX >= left && clientX <= right && clientY >= top && clientY <= bottom
     })
-    if (found < 0) return this.#hide()
+    if (!svg) return this.#hide()
+    const { left, top } = svg.getBoundingClientRect()
+    let found: Place | undefined
+    let nearest = Infinity
+    svg.places.forEach((place) => {
+      const { x = clientX - left, y = clientY - top, reach } = place
+      const far = Math.hypot(x - clientX + left, y - clientY + top)
+      if (far <= reach && far < nearest) [found, nearest] = [place, far]
+    })
+    if (!found) return this.#hide()
     this.#pointer = { clientX, clientY }
     // At the same place the tip stays where it is, so the pointer can go to it.
     if (found === this.#found) return
     this.#found = found
-    const { x, words } = this.#svg!.places[found]!
+    const { x, words } = found
     const isLine = this.#options.kind === 'line'
     setWords(this.#tip, words())
     this.#tip.hidden = false
@@ -413,9 +461,10 @@ export class UbcPlot extends UbcElement {
     const { offsetWidth, offsetHeight } = this.#tip
     const middle = isBeside ? line + (offsetWidth / 2 + 12) * (line * 2 > clientWidth ? -1 : 1) : clientX
     const above = (isLine ? top + 6 : clientY) - offsetHeight - 12
-    style.left = `${Math.max(6, Math.min(clientWidth - offsetWidth - 6, middle - offsetWidth / 2)) - left}px`
-    style.top = `${(isBeside ? Math.max(6, top) : above < 6 ? clientY + 12 : above) - top}px`
-    const rule = isLine && this.#rule()
+    style.left = `${Math.max(6, Math.min(clientWidth - offsetWidth - 6, middle - offsetWidth / 2)) - picture.left}px`
+    style.top = `${(isBeside ? Math.max(6, top) : above < 6 ? clientY + 12 : above) - picture.top}px`
+    this.#hideRules()
+    const rule = isLine && this.#layout !== 'reader' && svg.querySelector('.rule')
     if (rule) for (const [name, value] of [['x1', x], ['x2', x], ['visibility', 'visible']]) rule.setAttribute(String(name), String(value))
     document.addEventListener('keydown', this.#leave)
     document.addEventListener('pointerdown', this.#leave)
@@ -426,15 +475,15 @@ export class UbcPlot extends UbcElement {
     if (event instanceof KeyboardEvent ? event.key === 'Escape' : !event.composedPath().includes(this.#picture)) this.#hide()
   }
 
-  /** The upright line that follows the pointer. In the reader it marks the place, and stays. */
-  #rule(): Element | null | undefined {
-    return this.#layout === 'reader' ? null : this.#svg?.querySelector('.rule')
+  /** The upright lines that follow the pointer. In the reader the line marks the place, and stays. */
+  #hideRules(): void {
+    if (this.#layout !== 'reader') for (const svg of this.#svgs) svg.querySelector('.rule')?.setAttribute('visibility', 'hidden')
   }
 
   #hide(): void {
-    this.#found = -1
+    this.#found = undefined
     this.#tip.hidden = true
-    this.#rule()?.setAttribute('visibility', 'hidden')
+    this.#hideRules()
     document.removeEventListener('keydown', this.#leave)
     document.removeEventListener('pointerdown', this.#leave)
   }
