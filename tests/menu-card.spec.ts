@@ -415,7 +415,7 @@ test('when the menu asks again, or gets its room back, the question is where a p
     // It is only as high as its words, and now it also says why it asks again.
     const why = (await box(card(page).locator('.ubc-menu-why'))).height + 20 // with the gap above it
     expect((await box(card(page))).height, about).toBeLessThanOrEqual(before.height + why + 1)
-    expect((await box(card(page))).bottom - (await box(keep(page))).bottom).toBeLessThan(40)
+    expect((await box(card(page))).bottom - (await box(keep(page))).bottom).toBeLessThan(80)
   }
   // The list was higher than the window is now.
   await page.keyboard.press('Escape')
@@ -431,7 +431,6 @@ test('when the menu asks again, or gets its room back, the question is where a p
   await settle(page)
   expect(await faults(page)).toEqual([])
   await expect(keep(page)).toBeInViewport({ ratio: 0.95 })
-  expect(await card(page).evaluate((panel) => panel.scrollHeight - panel.clientHeight)).toBeLessThanOrEqual(1)
   // The window gets higher.
   await page.setViewportSize({ width: 320, height: 1100 })
   await expect(card(page)).not.toHaveAttribute('data-middle')

@@ -16,7 +16,7 @@ async function hold(page: Page, name: string, width: number, button?: 'word' | '
   let come = () => {}
   const wait = new Promise<void>((done) => { come = done })
   await page.route('**/ui/menu.js', async (route) => { await wait; await route.fallback() })
-  await page.goto(`http://ubc.test/${at(name)}`)
+  await page.goto(`http://ubc.test/${at(name)}`, { waitUntil: 'domcontentloaded' }) // in Firefox, the script that waits holds `load` back
   await page.evaluate(async (button) => {
     if (button) for (const menu of document.querySelectorAll('ubc-menu')) menu.toggleAttribute('button', button === 'dots') && menu.setAttribute('button', 'dots')
     await Promise.all(['ubc-app', 'ubc-table'].map((tag) => document.querySelector(tag) && customElements.whenDefined(tag)))
@@ -444,25 +444,29 @@ test.describe('with the element', () => {
   })
 })
 
-test('list: a menu in each item opens, asks, and sends after a yes', async ({ page }) => {
-  await visit(page, at('list'), 390, 844)
-  const sent = await answers(page, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>Gone</title><h1>Gone</h1>' }))
-  const items = page.locator('ubc-app > ul > li')
-  await expect(items).toHaveCount(3)
-  await expect(page.locator('ubc-menu > .ubc-menu-button')).toHaveCount(3)
-  const about = (await items.nth(1).locator('ubc-menu').getAttribute('about'))!
-  await page.getByRole('button', { name: `Actions for ${about}`, exact: true }).click()
-  await expect(page.getByRole('link', { name: 'Reply', exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Delete', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Keep it' })).toBeFocused()
-  await expect(page.locator('.ubc-menu-ask [data-waits]')).toHaveCount(0)
-  expect(sent).toEqual([])
-  await page.getByRole('button', { name: 'Delete', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Gone' })).toBeVisible()
-  expect(sent).toHaveLength(1)
-  expect(sent[0]).toContain('action=delete')
-  expect(sent[0]).toContain('asked=yes')
-})
+for (const layout of ['sheet', 'card', 'strip'])
+  for (const width of [390, 1280])
+    test(`list, ${layout}, ${width}: a menu in each item opens, asks, and sends after a yes`, async ({ page }) => {
+      await visit(page, at('list'), width, 844)
+      await page.locator('ubc-menu').evaluateAll((all, layout) => { for (const menu of all) menu.setAttribute('layout', layout) }, layout)
+      await settle(page)
+      const sent = await answers(page, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>Gone</title><h1>Gone</h1>' }))
+      const items = page.locator('ubc-app > ul > li')
+      await expect(items).toHaveCount(3)
+      await expect(page.locator('ubc-menu > .ubc-menu-button')).toHaveCount(3)
+      const about = (await items.nth(1).locator('ubc-menu').getAttribute('about'))!
+      await page.getByRole('button', { name: `Actions for ${about}`, exact: true }).click()
+      await expect(page.getByRole('link', { name: 'Reply', exact: true })).toBeVisible()
+      await page.getByRole('button', { name: 'Delete', exact: true }).click()
+      await expect(page.getByRole('button', { name: 'Keep it' })).toBeFocused()
+      await expect(page.locator('.ubc-menu-ask [data-waits]')).toHaveCount(0)
+      expect(sent).toEqual([])
+      await page.getByRole('button', { name: 'Delete', exact: true }).click()
+      await expect(page.getByRole('heading', { name: 'Gone' })).toBeVisible()
+      expect(sent).toHaveLength(1)
+      expect(sent[0]).toContain('action=delete')
+      expect(sent[0]).toContain('asked=yes')
+    })
 
 for (const name of names)
   test(`${name}: nothing moves when the script of the menu comes`, async ({ page }) => {

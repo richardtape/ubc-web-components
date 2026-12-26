@@ -615,7 +615,7 @@ test('go() sends too when the app wrote the same list again behind its dialog', 
 })
 
 test('when it asks again it says why, once, and an app can change these words', async ({ page }) => {
-  await start(page, `<div lang="fr">${menu('f2', { attributes: 'changed="Regardez encore."' })}</div>${menu('f3', { about: 'Map' })}`)
+  await start(page, `<div lang="fr">${menu('f2', { attributes: 'again="Regardez encore."' })}</div>${menu('f3', { about: 'Map' })}`)
   const why = page.locator('.ubc-menu-why')
   for (const [name, words] of [['Actions for Ice core data', 'Regardez encore.'], ['Actions for Map', 'Something changed. Look again before you answer.']] as const) {
     await button(page, name).click()
@@ -632,14 +632,14 @@ test('when it asks again it says why, once, and an app can change these words', 
     await page.keyboard.press('Escape')
     await page.evaluate(() => { for (const line of document.querySelectorAll<HTMLElement>('li [data-asks]')) line.dataset.note = 'Old.' })
   }
-  await expect(page.locator('ubc-menu').first()).toHaveAttribute('changed', 'Regardez encore.')
+  await expect(page.locator('ubc-menu').first()).toHaveAttribute('again', 'Regardez encore.')
   expect(said).toEqual([])
-  // A framework sets a property. The base has a method with this name, and each drawing needs it.
-  await page.locator('ubc-menu').last().evaluate((el) => { Object.assign(el, { changed: 'Mine.' }); el.setAttribute('about', 'Atlas') })
-  await expect(page.locator('ubc-menu').last()).toHaveAttribute('changed', 'Mine.')
+  // A framework sets a property.
+  await page.locator('ubc-menu').last().evaluate((el) => { Object.assign(el, { again: 'Mine.' }); el.setAttribute('about', 'Atlas') })
+  await expect(page.locator('ubc-menu').last()).toHaveAttribute('again', 'Mine.')
   await expect(button(page, 'Actions for Atlas')).toBeVisible()
-  await page.locator('ubc-menu').last().evaluate((el) => { Object.assign(el, { changed: null }) })
-  await expect(page.locator('ubc-menu').last()).not.toHaveAttribute('changed')
+  await page.locator('ubc-menu').last().evaluate((el) => { Object.assign(el, { again: null }) })
+  await expect(page.locator('ubc-menu').last()).not.toHaveAttribute('again')
 })
 
 test('a script that hears the focus and changes the form cannot change what a yes sends', async ({ page }) => {

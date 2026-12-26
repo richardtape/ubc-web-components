@@ -60,7 +60,7 @@ const still = (page: Page) => page.evaluate(async () => {
 /** What is wrong with an open strip: it covers words, is cut, or is not below its thing. */
 const faults = (page: Page, id: string) => page.locator(`#${id} .ubc-menu-panel`).evaluate((panel) => {
   const found: string[] = []
-  const thing = (panel.matches('[data-row]') && (panel as HTMLElement).offsetParent) || (panel.closest('td, article, [role="listitem"]') ?? panel.closest('form')!)
+  const thing = (panel.matches('[data-row]') && (panel as HTMLElement).offsetParent) || (panel.closest('td, article, li:not(ubc-menu li)') ?? panel.closest('form')!)
   const [strip, all] = [panel.getBoundingClientRect(), thing.getBoundingClientRect()]
   if (Math.abs(strip.bottom - all.bottom) > (panel.matches('[data-row]') ? 2 : 40)) found.push('the strip is not at the end of the thing')
   if (strip.top < panel.previousElementSibling!.getBoundingClientRect().bottom - 1) found.push('the strip covers its button')
@@ -114,7 +114,7 @@ test('every state is as in the drawing: a table, a post, dots, on a laptop and o
       expect(await faults(page, id), what).toEqual([])
       // The question has no gap in it, and none below it.
       const gaps = await panel(page, id).locator('.ubc-menu-ask').evaluate((el) => {
-        const parts = [...el.children].map((each) => each.getBoundingClientRect()).sort((a, b) => a.top - b.top)
+        const parts = [...el.children].filter((each) => each.checkVisibility()).map((each) => each.getBoundingClientRect()).sort((a, b) => a.top - b.top)
         return Math.max(...parts.slice(1).map((each, i) => each.top - parts[i]!.bottom), el.closest('.ubc-menu-panel')!.getBoundingClientRect().bottom - parts.at(-1)!.bottom)
       })
       expect(gaps, what).toBeLessThan(26)
@@ -701,7 +701,7 @@ test('a part that scrolls around the menu does not stop the page', async ({ page
 
 test('in a list, and beside a name, the strip is at the end of the item, and the name stays as it was', async ({ page }) => {
   test.slow()
-  const list = files.map((name, at) => `<div role="listitem" class="item" id="item${at}"><strong>${name}</strong> <div class="does">${menu(`f${at}`, name)}</div></div>`).join('')
+  const list = `<ul>${files.map((name, at) => `<li class="item" id="item${at}"><strong>${name}</strong> <div class="does">${menu(`f${at}`, name)}</div></li>`).join('')}</ul>`
   const words = '<p>I do not see why water vapour is a feedback and not a cause.</p>'.repeat(9)
   const head = `<article><header class="item" id="item1"><strong>Ada Lee</strong> <div class="does">${menu('f1', 'your post')}</div></header>${words}</article>`
   for (const width of [1280, 390])
@@ -741,7 +741,7 @@ test('in a list, and beside a name, the strip is at the end of the item, and the
 })
 
 test('a copy of an open item of a list has no empty room', async ({ page }) => {
-  await start(page, `<div role="list"><div role="listitem" class="item">Ice core data ${menu('f1')}</div></div>`, { css: '.item { display: flex }' })
+  await start(page, `<ul><li class="item">Ice core data ${menu('f1')}</li></ul>`, { css: '.item { display: flex }' })
   const heights = () => page.locator('.item').evaluateAll((all) => all.map((each) => Math.round(each.getBoundingClientRect().height)))
   const [before] = await heights()
   await button(page).click()

@@ -28,12 +28,12 @@ export const styles = `
     &[data-more~="down"]::after { content: "▼" / "" }
     .ubc-menu-ask { display: flex; flex-direction: column; box-sizing: border-box }
     .danger { margin-block-start: auto } /* the two buttons are at the end of the card */
-    &[data-side="above"] { --ubc-menu-from: 4px }
+    &[data-side="above"] { --_menu-from: 4px }
     /* These win over the styles that place.ts writes, which still sees when the button goes out of sight. */
-    &[data-middle] { position: fixed !important; inset: var(--ubc-menu-inset) !important; margin: auto !important; max-block-size: var(--ubc-menu-high) !important }
+    &[data-middle] { position: fixed !important; inset: var(--_menu-inset) !important; margin: auto !important; max-block-size: var(--_menu-high) !important }
     @media (prefers-reduced-motion: no-preference) { animation: ubc-menu-card 0.12s }
   }
-  @keyframes ubc-menu-card { from { opacity: 0; translate: 0 var(--ubc-menu-from, -4px) } }
+  @keyframes ubc-menu-card { from { opacity: 0; translate: 0 var(--_menu-from, -4px) } }
 `
 
 export const layout: Layout = ({ host, button, panel, close }) => {
@@ -106,8 +106,8 @@ export const layout: Layout = ({ host, button, panel, close }) => {
       addEventListener('resize', resized)
       stop = inSight(({ left, top, right, bottom }) => {
         const { clientWidth, clientHeight } = document.documentElement
-        style.setProperty('--ubc-menu-inset', `${top}px ${clientWidth - right}px ${clientHeight - bottom}px ${left}px`)
-        style.setProperty('--ubc-menu-high', `calc(${bottom - top}px - 1rem)`)
+        style.setProperty('--_menu-inset', `${top}px ${clientWidth - right}px ${clientHeight - bottom}px ${left}px`)
+        style.setProperty('--_menu-high', `calc(${bottom - top}px - 1rem)`)
         size = `${clientWidth} ${clientHeight}`
         seen = ` ${right - left} ${bottom - top}`
         // In a frame, a scroll of the outer page comes here too. It moves no list to another side.

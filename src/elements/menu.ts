@@ -68,6 +68,7 @@ const sharedStyles = `
     overscroll-behavior: contain;
   }
   .ubc-menu-panel::backdrop { background: none }
+  .ubc-menu-panel [hidden] { display: none } /* also in the shadow root of an app, with no theme.css */
   .ubc-menu-panel ul { margin: 0; padding: 0; list-style: none }
   .ubc-menu-panel li { max-inline-size: none; margin: 0 }
   .ubc-menu-panel li > :is(a, button) {
@@ -154,30 +155,19 @@ function dataOf({ form }: HTMLButtonElement): unknown[] {
  * @attr {'sheet' | 'card' | 'strip'} layout - How the actions show. The default is "sheet".
  * @attr {'dots'} button - Three dots in place of the word.
  * @attr {string} close - The word of the Close button of "sheet". The default is "Close".
- * @attr {string} changed - What it says when it asks again, because the app changed something under the question. The default is "Something changed. Look again before you answer."
+ * @attr {string} again - What it says when it asks again, because the app changed something under the question. The default is "Something changed. Look again before you answer."
  * @fires {CustomEvent<MenuAsk>} ubc-menu-ask - A person chose a dangerous action. After `preventDefault()` the element does not ask, and `event.detail.go()` sends the action.
  * @slot - A `<details>` with a `<summary>` and a list of links and buttons, in a form.
  */
 export class UbcMenu extends UbcElement {
   static tag = 'ubc-menu'
-  static observedAttributes = ['about', 'layout', 'button', 'close', 'changed']
+  static observedAttributes = ['about', 'layout', 'button', 'close', 'again']
   static styles = `:host { display: block }`
   declare about: Setting
   declare layout: Setting
   declare button: Setting
   declare close: Setting
-  static {
-    // The base has a method with the name `changed`. A framework sets a property and no attribute, and must not take that method away.
-    const draw = this.prototype.changed
-    Object.defineProperty(this.prototype, 'changed', {
-      configurable: true,
-      get: () => draw,
-      set(this: UbcMenu, words: string | null | undefined) {
-        if (words == null) this.removeAttribute('changed')
-        else this.setAttribute('changed', words)
-      },
-    })
-  }
+  declare again: Setting
 
   #button: HTMLButtonElement | undefined
   #panel!: HTMLElement
@@ -545,8 +535,8 @@ export class UbcMenu extends UbcElement {
     for (const list of this.#lists()) list.hidden = true
     this.#panel.append(this.#ask)
     setWords(keep, [no ? this.#theirs(no) : 'Keep it'])
-    const changed = this.getAttribute('changed')
-    if (again) setWords(why, [changed ? this.#theirs(changed) : 'Something changed. Look again before you answer.'])
+    const reason = this.getAttribute('again')
+    if (again) setWords(why, [reason ? this.#theirs(reason) : 'Something changed. Look again before you answer.'])
     this.#waits = Infinity
     // The second frame comes after the browser painted the first one.
     requestAnimationFrame(() => requestAnimationFrame(() => { if (this.#yes === sure) this.#waits = performance.now() + slip }))
