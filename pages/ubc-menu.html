@@ -107,7 +107,7 @@
 <ul>
 <li>Read <code>new FormData(form, event.submitter)</code> at once, before any <code>await</code>. After an <code>await</code>, <code>asked=yes</code> is gone.</li>
 <li>If <code>asked</code> is not there, do not stop the event. The form then goes to your server, and its page asks.</li>
-<li>Read the address with <code>form.getAttribute('action')</code>. In these forms, <code>form.action</code> is the button with the name <code>action</code>.</li>
+<li>Read the address with <code>form.getAttribute('action')</code>. In these forms, <code>form.action</code> gives the buttons with the name <code>action</code>, and not the address.</li>
 <li>Believe only the answer that means “deleted”, which is 204 here. A sign-in page answers 200.</li>
 <li>Say what happened with <a href="ubc-message.html">ubc-message</a>, also when it fails. The menu says nothing, because only your app knows.</li>
 <li>After a deletion, move the focus to the next row. If you do not, a person with a keyboard loses their place.</li>

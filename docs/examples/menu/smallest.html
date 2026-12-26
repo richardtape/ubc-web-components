@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>One file, Climate Science 201</title>
+  <!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Climate Science 201">
+    <h1>Ice core data</h1>
+    <p>Students see this file in week 3.</p>
+    <form method="post" action="/files/f2">
+      <ubc-menu about="Ice core data">
+        <details>
+          <summary>Actions</summary>
+          <ul>
+            <li><a href="/files/f2/rename">Rename</a></li>
+            <li><button name="action" value="copy">Copy the link</button></li>
+            <li><button name="action" value="delete" data-asks="Delete “Ice core data”?" data-note="21 students have opened it." data-yes="Delete" data-no="Keep it">Delete</button></li>
+          </ul>
+        </details>
+      </ubc-menu>
+    </form>
+  </ubc-app>
+</body>
+</html>
