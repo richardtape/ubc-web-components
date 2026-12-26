@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ubc-notes, UBC Web Components</title>
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<ubc-app layout="side" name="UBC Web Components">
+<div slot="nav">
+<h2>Guides</h2>
+<ul>
+<li><a href="index.html">Start</a></li>
+<li><a href="app.html">A whole app</a></li>
+<li><a href="chat.html">Conversations</a></li>
+<li><a href="safe-text.html">Safe text</a></li>
+<li><a href="join.html">Join code</a></li>
+<li><a href="steps.html">Steps</a></li>
+<li><a href="question-server.html">A quiz and its server</a></li>
+<li><a href="look.html">The look</a></li>
+<li><a href="times.html">Times to book</a></li>
+<li><a href="themes.html">Your own colours</a></li>
+<li><a href="accessibility.html">Accessibility</a></li>
+<li><a href="formula.html">Maths and chemical equations</a></li>
+<li><a href="molecule.html">Molecules</a></li>
+<li><a href="diagrams.html">Diagrams</a></li>
+</ul>
+</div>
+<div slot="nav">
+<h2>Elements</h2>
+<ul>
+<li><a href="ubc-app.html">ubc-app</a></li>
+<li><a href="ubc-stage.html">ubc-stage</a></li>
+<li><a href="ubc-chart.html">ubc-chart</a></li>
+<li><a href="ubc-cards.html">ubc-cards</a></li>
+<li><a href="ubc-table.html">ubc-table</a></li>
+<li><a href="ubc-message.html">ubc-message</a></li>
+<li><a href="ubc-choice.html">ubc-choice</a></li>
+<li><a href="ubc-writing.html">ubc-writing</a></li>
+<li><a href="ubc-chat.html">ubc-chat</a></li>
+<li><a href="ubc-cite.html">ubc-cite</a></li>
+<li><a href="ubc-menu.html">ubc-menu</a></li>
+<li><a href="ubc-notes.html">ubc-notes</a></li>
+<li><a href="ubc-prose.html">ubc-prose</a></li>
+<li><a href="ubc-question.html">ubc-question</a></li>
+<li><a href="ubc-sources.html">ubc-sources</a></li>
+<li><a href="ubc-timer.html">ubc-timer</a></li>
+<li><a href="ubc-turn.html">ubc-turn</a></li>
+<li><a href="ubc-upload.html">ubc-upload</a></li>
+</ul>
+</div>
+<article>
+<h1>ubc-notes</h1>
+<p class="lead">Notes that belong to exact words of a text, such as the comments of a reader on an essay.</p>
+<h2 id="not">When not to use it</h2>
+<ul>
+<li>For one comment on a whole piece of work, use ordinary paragraphs.</li>
+</ul>
+<h2 id="smallest">The smallest example</h2>
+<section class="example">
+<h3>One note</h3>
+<div class="live phone"><iframe src="examples/notes/smallest.html" title="Example: One note" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/notes/smallest.html">Open this example alone</a></p>
+<figure class="code">
+<figcaption><span>smallest.html</span> <button type="button" class="quiet" data-copy="code-1" aria-label="Copy smallest.html" hidden>Copy</button></figcaption>
+<pre><code id="code-1">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Notes on your essay, Climate Science 201&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate Science 201&quot;&gt;
+    &lt;h1&gt;Why do cities stay warm at night?&lt;/h1&gt;
+    &lt;ubc-notes&gt;
+      &lt;article&gt;
+        &lt;p&gt;Cities stay warm at night because they store heat. During the day, roads and roofs take in sunlight.&lt;/p&gt;
+      &lt;/article&gt;
+      &lt;ol&gt;
+        &lt;li data-note=&quot;n1&quot; data-at=&quot;39&quot; data-before=&quot;stay warm at night because they &quot; data-after=&quot;. During the day, roads and roof&quot;&gt;
+          &lt;blockquote&gt;store heat&lt;/blockquote&gt;
+          &lt;p&gt;&lt;b&gt;Question&lt;/b&gt; from Dr. Okafor&lt;/p&gt;
+          &lt;p&gt;Which property of the material matters here? Name it.&lt;/p&gt;
+        &lt;/li&gt;
+      &lt;/ol&gt;
+    &lt;/ubc-notes&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</section>
+
+<h2 id="layouts">Choose a layout</h2>
+<section class="example">
+<h3>Beside the words</h3>
+<div class="live wide"><iframe src="examples/notes/margin.html" title="Example: Beside the words" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/notes/margin.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>margin.html</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy margin.html" hidden>Copy</button></figcaption>
+<pre><code id="code-2">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Notes on your essay, Climate Science 201&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate Science 201&quot;&gt;
+    &lt;h1&gt;Why do cities stay warm at night?&lt;/h1&gt;
+    &lt;ubc-notes layout=&quot;margin&quot;&gt;
+      &lt;article&gt;
+        &lt;p&gt;Cities stay warm at night because they store heat. During the day, roads and roofs take in sunlight. Dark materials such as asphalt reflect only a small part of it, so they become very hot.&lt;/p&gt;
+        &lt;p&gt;After sunset this heat comes out slowly. Tall buildings make the problem worse, because they block the view of the sky. Everybody knows that trees fix this.&lt;/p&gt;
+        &lt;p&gt;In the countryside the ground cools faster. Plants also use energy to turn water into vapour, and this keeps the air cooler in the day.&lt;/p&gt;
+      &lt;/article&gt;
+      &lt;ol&gt;
+        &lt;li data-note=&quot;n1&quot; data-at=&quot;39&quot; data-before=&quot;stay warm at night because they &quot; data-after=&quot;. During the day, roads and roof&quot;&gt;
+          &lt;blockquote&gt;store heat&lt;/blockquote&gt;
+          &lt;p&gt;&lt;b&gt;Question&lt;/b&gt; from Dr. Okafor&lt;/p&gt;
+          &lt;p&gt;Which property of the material matters here? Name it.&lt;/p&gt;
+        &lt;/li&gt;
+        &lt;li data-note=&quot;n2&quot; data-at=&quot;101&quot; data-before=&quot;ads and roofs take in sunlight. &quot; data-after=&quot; After sunset this heat comes ou&quot;&gt;
+          &lt;blockquote&gt;Dark materials such as asphalt reflect only a small part of it, so they become very hot.&lt;/blockquote&gt;
+          &lt;p&gt;&lt;b&gt;Well done&lt;/b&gt; from Dr. Okafor&lt;/p&gt;
+          &lt;p&gt;A clear link from cause to effect. This is your strongest sentence.&lt;/p&gt;
+        &lt;/li&gt;
+        &lt;li data-note=&quot;n3&quot; data-at=&quot;132&quot; data-before=&quot; Dark materials such as asphalt &quot; data-after=&quot; of it, so they become very hot.&quot;&gt;
+          &lt;blockquote&gt;reflect only a small part&lt;/blockquote&gt;
+          &lt;p&gt;&lt;b&gt;Change&lt;/b&gt; from Priya&lt;/p&gt;
+          &lt;p&gt;The word for this is albedo. Look up the number for fresh asphalt.&lt;/p&gt;
+        &lt;/li&gt;
+        &lt;li data-note=&quot;n4&quot; data-at=&quot;310&quot; data-before=&quot;they block the view of the sky. &quot; data-after=&quot; In the countryside the ground c&quot;&gt;
+          &lt;blockquote&gt;Everybody knows that trees fix this.&lt;/blockquote&gt;
+          &lt;p&gt;&lt;b&gt;Change&lt;/b&gt; from Dr. Okafor&lt;/p&gt;
+          &lt;p&gt;This needs a source. How much cooler is a street with trees?&lt;/p&gt;
+        &lt;/li&gt;
+      &lt;/ol&gt;
+    &lt;/ubc-notes&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>Below the paragraph</h3>
+<div class="live wide"><iframe src="examples/notes/between.html" title="Example: Below the paragraph" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/notes/between.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>between.html</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy between.html" hidden>Copy</button></figcaption>
+<pre><code id="code-3">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Notes on your essay, Climate Science 201&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate Science 201&quot;&gt;
+    &lt;h1&gt;Why do cities stay warm at night?&lt;/h1&gt;
+    &lt;ubc-notes layout=&quot;between&quot;&gt;
+      &lt;article&gt;
+        &lt;p&gt;Cities stay warm at night because they store heat. During the day, roads and roofs take in sunlight. Dark materials such as asphalt reflect only a small part of it, so they become very hot.&lt;/p&gt;
+        &lt;p&gt;After sunset this heat comes out slowly. Tall buildings make the problem worse, because they block the view of the sky. Everybody knows that trees fix this.&lt;/p&gt;
+        &lt;p&gt;In the countryside the ground cools faster. Plants also use energy to turn water into vapour, and this keeps the air cooler in the day.&lt;/p&gt;
+      &lt;/article&gt;
+      &lt;ol&gt;
+        &lt;li data-note=&quot;n1&quot; data-at=&quot;39&quot; data-before=&quot;stay warm at night because they &quot; data-after=&quot;. During the day, roads and roof&quot;&gt;
+          &lt;blockquote&gt;store heat&lt;/blockquote&gt;
+          &lt;p&gt;&lt;b&gt;Question&lt;/b&gt; from Dr. Okafor&lt;/p&gt;
+          &lt;p&gt;Which property of the material matters here? Name it.&lt;/p&gt;
+        &lt;/li&gt;
+        &lt;li data-note=&quot;n2&quot; data-at=&quot;101&quot; data-before=&quot;ads and roofs take in sunlight. &quot; data-after=&quot; After sunset this heat comes ou&quot;&gt;
+          &lt;blockquote&gt;Dark materials such as asphalt reflect only a small part of it, so they become very hot.&lt;/blockquote&gt;
+          &lt;p&gt;&lt;b&gt;Well done&lt;/b&gt; from Dr. Okafor&lt;/p&gt;
+          &lt;p&gt;A clear link from cause to effect. This is your strongest sentence.&lt;/p&gt;
+        &lt;/li&gt;
+        &lt;li data-note=&quot;n3&quot; data-at=&quot;132&quot; data-before=&quot; Dark materials such as asphalt &quot; data-after=&quot; of it, so they become very hot.&quot;&gt;
+          &lt;blockquote&gt;reflect only a small part&lt;/blockquote&gt;
+          &lt;p&gt;&lt;b&gt;Change&lt;/b&gt; from Priya&lt;/p&gt;
+          &lt;p&gt;The word for this is albedo. Look up the number for fresh asphalt.&lt;/p&gt;
+        &lt;/li&gt;
+        &lt;li data-note=&quot;n4&quot; data-at=&quot;310&quot; data-before=&quot;they block the view of the sky. &quot; data-after=&quot; In the countryside the ground c&quot;&gt;
+          &lt;blockquote&gt;Everybody knows that trees fix this.&lt;/blockquote&gt;
+          &lt;p&gt;&lt;b&gt;Change&lt;/b&gt; from Dr. Okafor&lt;/p&gt;
+          &lt;p&gt;This needs a source. How much cooler is a street with trees?&lt;/p&gt;
+        &lt;/li&gt;
+      &lt;/ol&gt;
+    &lt;/ubc-notes&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>One at a time</h3>
+<div class="live wide"><iframe src="examples/notes/one.html" title="Example: One at a time" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/notes/one.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>one.html</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy one.html" hidden>Copy</button></figcaption>
+<pre><code id="code-4">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Notes on your essay, Climate Science 201&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate Science 201&quot;&gt;
+    &lt;h1&gt;Why do cities stay warm at night?&lt;/h1&gt;
+    &lt;ubc-notes layout=&quot;one&quot;&gt;
+      &lt;article&gt;
+        &lt;p&gt;Cities stay warm at night because they store heat. During the day, roads and roofs take in sunlight. Dark materials such as asphalt reflect only a small part of it, so they become very hot.&lt;/p&gt;
+        &lt;p&gt;After sunset this heat comes out slowly. Tall buildings make the problem worse, because they block the view of the sky. Everybody knows that trees fix this.&lt;/p&gt;
+        &lt;p&gt;In the countryside the ground cools faster. Plants also use energy to turn water into vapour, and this keeps the air cooler in the day.&lt;/p&gt;
+      &lt;/article&gt;
+      &lt;ol&gt;
+        &lt;li data-note=&quot;n1&quot; data-at=&quot;39&quot; data-before=&quot;stay warm at night because they &quot; data-after=&quot;. During the day, roads and roof&quot;&gt;
+          &lt;blockquote&gt;store heat&lt;/blockquote&gt;
+          &lt;p&gt;&lt;b&gt;Question&lt;/b&gt; from Dr. Okafor&lt;/p&gt;
+          &lt;p&gt;Which property of the material matters here? Name it.&lt;/p&gt;
+        &lt;/li&gt;
+        &lt;li data-note=&quot;n2&quot; data-at=&quot;101&quot; data-before=&quot;ads and roofs take in sunlight. &quot; data-after=&quot; After sunset this heat comes ou&quot;&gt;
+          &lt;blockquote&gt;Dark materials such as asphalt reflect only a small part of it, so they become very hot.&lt;/blockquote&gt;
+          &lt;p&gt;&lt;b&gt;Well done&lt;/b&gt; from Dr. Okafor&lt;/p&gt;
+          &lt;p&gt;A clear link from cause to effect. This is your strongest sentence.&lt;/p&gt;
+        &lt;/li&gt;
+        &lt;li data-note=&quot;n3&quot; data-at=&quot;132&quot; data-before=&quot; Dark materials such as asphalt &quot; data-after=&quot; of it, so they become very hot.&quot;&gt;
+          &lt;blockquote&gt;reflect only a small part&lt;/blockquote&gt;
+          &lt;p&gt;&lt;b&gt;Change&lt;/b&gt; from Priya&lt;/p&gt;
+          &lt;p&gt;The word for this is albedo. Look up the number for fresh asphalt.&lt;/p&gt;
+        &lt;/li&gt;
+        &lt;li data-note=&quot;n4&quot; data-at=&quot;310&quot; data-before=&quot;they block the view of the sky. &quot; data-after=&quot; In the countryside the ground c&quot;&gt;
+          &lt;blockquote&gt;Everybody knows that trees fix this.&lt;/blockquote&gt;
+          &lt;p&gt;&lt;b&gt;Change&lt;/b&gt; from Dr. Okafor&lt;/p&gt;
+          &lt;p&gt;This needs a source. How much cooler is a street with trees?&lt;/p&gt;
+        &lt;/li&gt;
+      &lt;/ol&gt;
+    &lt;/ubc-notes&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2 id="how">How it works</h2>
+<p>Notes that belong to exact words of a text, such as the comments of a reader.</p>
+
+<h2 id="reference">Reference</h2>
+<h3 id="attributes">Settings</h3>
+<p>Write these in the HTML, as attributes. In a script, each one is also a property: <code>element.layout = '…'</code>. The value <code>null</code> removes it.</p>
+<ubc-table><table aria-labelledby="attributes">
+<thead><tr><th scope="col">Name</th><th scope="col">Value</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>layout</code></th><td><code>'margin' | 'between' | 'one'</code></td><td>Where the notes show. &quot;margin&quot;: beside the words. &quot;between&quot;: below the paragraph. &quot;one&quot;: one at a time. The default is &quot;margin&quot;.</td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="properties">Data</h3>
+<p>Set these in a script. They are not attributes.</p>
+<ubc-table><table aria-labelledby="properties">
+<thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>notes</code></th><td><code>{ id: string | number; quote: string; text: string; before?: string | null; after?: string | null; at?: number | null; by?: string | null; kind?: string | null; lang?: string | null }[]</code></td><td><p>All the notes, for an app that draws with a script. They take the place of the list in the HTML. Each one is <code>{ id, quote, text }</code>. It can have <code>before</code> and <code>after</code> (the words around the quotation), <code>at</code> (its place in the text), <code>by</code>, <code>kind</code> and <code>lang</code>. When the list or a note in it is not right, it warns, and the last notes stay.</p>
+</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+<h3 id="events">Events</h3>
+<p>Each event bubbles. Its data is in <code>event.detail</code>.</p>
+<ubc-table><table aria-labelledby="events">
+<thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">When it happens</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>ubc-note-open</code></th><td><code>CustomEvent&lt;{ id: string }&gt;</code></td><td>A person opened a note.</td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="slots">Slots</h3>
+<ubc-table><table aria-labelledby="slots">
+<thead><tr><th scope="col">Slot</th><th scope="col">What goes in it</th></tr></thead>
+<tbody>
+<tr><th scope="row">No name</th><td>The text in an <code>&lt;article&gt;</code>, then an <code>&lt;ol&gt;</code> with an <code>&lt;li data-note=&quot;…&quot;&gt;</code> for each note.</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+<h2 id="look">Change its look</h2>
+<p>Set a named value in your own stylesheet. <a href="look.html">The look</a> shows how, with an example.</p>
+
+<h3 id="shared-values">Shared values that it uses</h3>
+<p>Each one also changes other parts of the page.</p>
+<ubc-table><table aria-labelledby="shared-values">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-prose-width</code></th><td>The widest that a line of text becomes: a paragraph, an item of a list, a quotation or code.</td><td><code>68ch</code></td></tr>
+<tr><th scope="row"><code>--ubc-surface-radius</code></th><td>The corners of a dialog or a surface.</td><td><code>var(--ubc-radius)</code></td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="base-values">Base values that it uses</h3>
+<p>Each one changes the whole page. <a href="look.html#base">The look</a> tells what they set.</p>
+<p><code>--ubc-text-m</code>, <code>--ubc-space-1</code>, <code>--ubc-space-2</code>, <code>--ubc-space-3</code>, <code>--ubc-space-4</code>, <code>--ubc-space-5</code>, <code>--ubc-radius</code>, <code>--ubc-color-page</code>, <code>--ubc-color-surface</code>, <code>--ubc-color-text</code>, <code>--ubc-color-muted</code>, <code>--ubc-color-line</code>, <code>--ubc-color-action</code>, <code>--ubc-color-on-action</code>, <code>--ubc-color-focus</code></p>
+</article>
+</ubc-app>
+</body>
+</html>

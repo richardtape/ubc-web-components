@@ -111,7 +111,7 @@ test('a script that a lost connection stopped loads when the connection is back,
 test('each extra has a tag with a prefix, and a file', () => {
   for (const [tag, file] of Object.entries(extras)) {
     expect(tag).toMatch(tagShape)
-    expect(file).toMatch(/^[a-z]+$/)
+    expect(file).toMatch(/^[a-z]+(-[a-z]+)?$/) // `ubc-notes`: the name `notes` is taken in src/
   }
 })
 

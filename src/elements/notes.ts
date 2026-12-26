@@ -1,0 +1,489 @@
+import { UbcElement, type Setting } from '../base.ts'
+import { makeVoice } from '../announce.ts'
+import { setLanguage, setWords, type Words } from '../language.ts'
+import { between } from '../notes/between.ts'
+import { find, ours, textOf, type Place } from '../notes/find.ts'
+import { margin } from '../notes/margin.ts'
+import { one } from '../notes/one.ts'
+import { addSheet } from '../sheet.ts'
+
+/**
+ * The contract of a layout. A layout is one file in src/notes/. It says where the notes stand, and nothing else.
+ *
+ * The element finds the words, paints them, writes the number buttons, keeps which notes are open, and moves the focus.
+ * After each change, and when its size changes, it calls `draw` with all the notes that have a place in the text.
+ *
+ * What a layout may do:
+ * - Move an item to another place inside `host.element`, hide it with `item.hidden`, and set `item.style`. The element
+ *   puts each item back and clears both, when the note loses its place and after `stop`.
+ * - Add parts of its own to `host.element`, also between the paragraphs of `host.text`. Each one has the attribute
+ *   `data-ubc-note` (`ours` in find.ts), or its words become a part of the text. `stop` takes them away. An `<li>` needs a list around it.
+ * - Listen to anything. `stop` ends that. When something other than the element changes the place of a note, call `host.changed()`.
+ *
+ * What a layout must do:
+ * - The app can write its text again at any time, and your parts in it are gone then. The items are back in `host.list` before `draw`.
+ * - `draw` gives the same page when nothing changed. It writes only what is new, and it moves an item only when it stands
+ *   in the wrong place. Else the element draws for ever, and a selection in a note is lost.
+ * - It changes the page only in `start`, `draw` and `stop`. The element takes any other change for one of the app, and draws again.
+ * - Each item stays inside `host.element`, also a hidden one: the element takes an item that is gone for a note that the app deleted.
+ *   `host.list.append(item)` puts one back.
+ * - It leaves `host.text`, `host.list` and the content of an item where they are.
+ *
+ * What a style can use. Each rule starts with `ubc-notes[data-ubc-layout="<name>"]`:
+ * - `[data-ubc-number]`: an item with a place. It shows its number in a circle, and it does not show its quotation.
+ * - `[data-ubc-open]`: an item that is open. `.ubc-notes-number`: a button in the text. `.ubc-notes-close`: the Close button in an open item.
+ */
+export type Layout = {
+  /** For the page, in the layer "ubc". The styles of all layouts are always there. */
+  styles: string
+  /** Whether several notes can be open. */
+  many: boolean
+  start(host: Host): {
+    /** The notes in the order of the text. There can be none. Lost notes are not here: the element shows them at the end. */
+    draw(shown: readonly Shown[]): void
+    stop(): void
+  }
+}
+export type Shown = {
+  id: string
+  /** Its place in the text, from 1. A note that a person writes now has none, and no button. */
+  number: number | undefined
+  /** The `<li>` of the app, or later the form. */
+  item: HTMLElement
+  /** The number in the text, after the last word. */
+  button: HTMLButtonElement | undefined
+  /** The words. It is right until the next `draw`. */
+  range: Range
+  isOpen: boolean
+}
+export type Host = {
+  element: HTMLElement
+  text: HTMLElement
+  /** Where the items stand in the HTML of the app. */
+  list: HTMLElement
+  /** A person opens this note. The focus stays where it is. Without an id, all notes open, and no event goes out. */
+  open(id?: string): void
+  /** A person closes this note, and the focus goes to its number. Without an id, all notes close, and the focus stays. */
+  close(id?: string): void
+  /** Asks for one more `draw`, in the next frame. */
+  changed(): void
+  /** Says words to a person who uses a screen reader. */
+  say(words: Words): void
+}
+
+/** One note, for the property `notes`. */
+export type NoteItem = { id: string | number; quote: string; text: string; before?: string | null; after?: string | null; at?: number | null; by?: string | null; kind?: string | null; lang?: string | null }
+
+const layouts: Record<string, Layout> = { margin, between, one }
+
+/** The text and the notes stay in the page, so these styles go there too. */
+const sharedStyles = `
+  /* In forced colours only the underline is sure, so all three have one. */
+  ::highlight(ubc-note) { background-color: color-mix(in oklab, var(--ubc-color-action) 13%, transparent); text-decoration: underline 2px var(--ubc-color-action) }
+  ::highlight(ubc-note-over) { background-color: color-mix(in oklab, var(--ubc-color-action) 28%, transparent); text-decoration: underline 2px var(--ubc-color-action) }
+  ::highlight(ubc-note-lit) { background-color: var(--ubc-color-text); color: var(--ubc-color-page); text-decoration: underline 2px }
+  .ubc-notes-number, ubc-notes [data-ubc-number]::before {
+    box-sizing: border-box;
+    min-inline-size: 1.65rem;
+    block-size: 1.65rem;
+    border: 2px solid var(--ubc-color-action);
+    border-radius: 1rem;
+    background: var(--ubc-color-action);
+    color: var(--ubc-color-on-action);
+    font-size: 0.875rem;
+    font-weight: 700;
+    line-height: calc(1.65rem - 4px);
+    text-align: center;
+    print-color-adjust: exact;
+  }
+  .ubc-notes-number { min-block-size: 0; margin: -0.25rem 0.2em; padding: 0 0.3rem; vertical-align: 0.1em; user-select: none }
+  .ubc-notes-number[aria-expanded="false"] { background: var(--ubc-color-page); color: var(--ubc-color-action) }
+  ubc-notes [data-ubc-number] { position: relative; box-sizing: border-box; max-inline-size: none; margin: 0; padding-block: 0.625rem; padding-inline: 3rem 0.75rem; border-radius: var(--ubc-radius); list-style: none }
+  ubc-notes [data-ubc-number]::before { content: attr(data-ubc-number); position: absolute; inset-inline-start: 0.75rem }
+  ubc-notes [data-ubc-number] > blockquote, ubc-notes [data-ubc-number][hidden] { display: none }
+  ubc-notes [data-ubc-open] { background: var(--ubc-color-surface) }
+  .ubc-notes-close { margin: 0.5rem 0 0 }
+  @media (forced-colors: active) { .ubc-notes-number[aria-expanded="true"] { forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText } }
+`
+const pageStyles = sharedStyles + Object.values(layouts).map(({ styles }) => styles).join('')
+
+const isNote = (note: NoteItem | null | undefined) =>
+  note != null && (typeof note.id === 'string' || Number.isFinite(note.id)) && typeof note.quote === 'string' && typeof note.text === 'string'
+
+function make<K extends keyof HTMLElementTagNameMap>(tag: K, ...inside: (Node | string)[]): HTMLElementTagNameMap[K] {
+  const part = document.createElement(tag)
+  part.append(...inside)
+  return part
+}
+const inEnglish = (part: HTMLElement, words: string) => { setWords(part, [words]); return part }
+
+/** A note of this drawing. A lost one has no `place`. */
+type Note = { id: string; item: HTMLElement; quote: string; place: Place | undefined }
+
+/**
+ * Notes that belong to exact words of a text, such as the comments of a reader.
+ * @element ubc-notes
+ * @attr {'margin' | 'between' | 'one'} layout - Where the notes show. "margin": beside the words. "between": below the paragraph. "one": one at a time. The default is "margin".
+ * @fires {CustomEvent<{ id: string }>} ubc-note-open - A person opened a note.
+ * @slot - The text in an `<article>`, then an `<ol>` with an `<li data-note="…">` for each note.
+ */
+export class UbcNotes extends UbcElement {
+  static tag = 'ubc-notes'
+  static observedAttributes = ['layout']
+  // A part with a slot name, such as the form, has no place here. So it does not show.
+  static styles = `:host { display: block; position: relative }`
+  declare layout: Setting
+
+  #notes: NoteItem[] = []
+  /** The app set `notes`, and the list does not have them yet. */
+  #isNew = false
+  #layout: { name: string; text: HTMLElement; list: HTMLElement; many: boolean; draw(shown: readonly Shown[]): void; stop(): void } | undefined
+  /** Each item, and a comment that keeps its place in the list while a layout has it. When the app writes its list again, the comment goes, and so does the item. */
+  #places = new Map<HTMLElement, Comment>()
+  #buttons = new Map<string, HTMLButtonElement>()
+  /** The notes of the last drawing. */
+  #all: Note[] = []
+  /** The ids that are open. The last one opened last. */
+  #open = new Set<string>()
+  /** The note that has the focus, or gets it at the next drawing. `part` has it now. */
+  #focus: { id: string; isItem: boolean; part?: EventTarget | null } | undefined
+  #painted: [Highlight, Range][] = []
+  #lost = make('section', inEnglish(make('h2'), 'Words that are gone'), inEnglish(make('p'), 'The text changed. These notes stay, but they have no place now.'), make('ul'))
+  #voice = makeVoice('status')
+  #changes = new MutationObserver(() => this.changed())
+  #sizes = new ResizeObserver(() => this.changed())
+
+  constructor() {
+    super()
+    this.#lost.setAttribute(ours, '')
+    this.shadowRoot.append(document.createElement('slot'), this.#voice.region)
+    this.addEventListener('keydown', (event) => this.#key(event))
+    this.addEventListener('focusin', ({ target }) => {
+      const note = this.#noteOf(target)
+      this.#focus = note && { id: note.id, isItem: this.#buttons.get(note.id) !== target, part: target }
+    })
+    this.addEventListener('click', ({ target }) => {
+      const note = (target as Element).matches('.ubc-notes-number, .ubc-notes-close') && this.#noteOf(target)
+      if (!note) return
+      if (this.#open.has(note.id)) this.#hide(note.id)
+      else this.#show(note.id, true)
+    })
+    // The app can take away the part that has the focus, to draw it again. Then the note keeps the focus. A person who goes away takes it along.
+    this.addEventListener('focusout', ({ target }) => queueMicrotask(() => {
+      if (this.#focus?.part === target && (target as Node).isConnected && this.#focused() !== target) this.#focus = undefined
+    }))
+  }
+
+  connectedCallback(): void {
+    super.connectedCallback()
+    this.#changes.observe(this, { childList: true, subtree: true, characterData: true, attributeFilter: ['data-note', 'data-at', 'data-before', 'data-after'] })
+    this.#sizes.observe(this)
+  }
+
+  disconnectedCallback(): void {
+    this.#changes.disconnect()
+    this.#sizes.disconnect()
+    this.#voice.stop()
+    this.#stop()
+    this.#paint()
+  }
+
+  /**
+   * All the notes, for an app that draws with a script. They take the place of the list in the HTML.
+   * Each one is `{ id, quote, text }`. It can have `before` and `after` (the words around the quotation), `at` (its place in the text), `by`, `kind` and `lang`.
+   * When the list or a note in it is not right, it warns, and the last notes stay.
+   */
+  get notes(): NoteItem[] { return this.#notes.map((note) => ({ ...note })) }
+  set notes(value: NoteItem[]) {
+    if (!Array.isArray(value) || !value.every(isNote)) {
+      this.warn('notes must be a list of { id, quote, text }. The last notes stay.')
+      return
+    }
+    this.#notes = value.map((note) => ({ ...note }))
+    this.#isNew = true
+    this.changed()
+  }
+
+  protected render(): void {
+    const part = <E extends HTMLElement>(selector: string) => this.querySelector<E>(`:scope > ${selector}`)
+    const text = part('article') ?? part(`:not(ol, ul, form, [slot], [${ours}])`)
+    let list = part(`:is(ol, ul):not([${ours}])`)
+    if (!text || !list) {
+      if (document.readyState === 'loading') return // the rest of the HTML comes
+      if (!text) return this.warn('needs an <article> with the text.')
+      text.after(list = make('ol'))
+    }
+    addSheet(this, pageStyles) // before the highlights, or Safari does not paint them
+    list.role = 'list' // Safari forgets it, because the list has no marks
+
+    const wanted = this.getAttribute('layout') || 'margin'
+    const name = Object.hasOwn(layouts, wanted) ? wanted : 'margin'
+    if (name !== wanted) this.warn(`has no layout "${wanted}". It has: ${Object.keys(layouts).join(', ')}.`)
+    const old = this.#layout
+    if (old?.name !== name || old.text !== text || old.list !== list) {
+      this.#stop()
+      this.dataset.ubcLayout = name
+      const { many, start } = layouts[name]!
+      this.#layout = { name, text, list, many, ...start({
+        element: this, text, list,
+        open: (id) => this.#show(id),
+        close: (id) => this.#hide(id),
+        changed: () => this.changed(),
+        say: (words) => this.#voice.say(() => words),
+      }) }
+      if (!many) this.#open = new Set([...this.#open].slice(-1))
+    }
+
+    this.#readList(list)
+    let read = textOf(text)
+    const ids = new Set<string>()
+    this.#all = [...this.#places.keys()].map((item, i) => {
+      let id = item.dataset.note
+      if (!id) this.warn('needs data-note="…" on each <li>: the id of the note.')
+      id ||= `${i + 1}`
+      while (ids.has(id)) id += '+' // two notes with one id both show
+      ids.add(id)
+      const quote = item.querySelector('blockquote')?.textContent ?? ''
+      const { before, after, at } = item.dataset
+      return { id, item, quote, place: find(read.text, { quote, before, after, at: parseInt(at!) }) }
+    })
+    const placed = this.#all.filter((note) => note.place).sort((a, b) => a.place!.start - b.place!.start || a.place!.end - b.place!.end)
+    if (this.#putButtons(text, read, placed)) read = textOf(text)
+    this.#putLost()
+
+    const shown = placed.map(({ id, item, quote, place }, i) => {
+      const [number, isOpen, button] = [i + 1, this.#open.has(id), this.#buttons.get(id)!]
+      if (button.textContent !== `${number}`) button.textContent = `${number}`
+      // No lang: most of the name is a quotation, in the language of the text.
+      button.ariaLabel = `Note ${number}, on: ${quote.trim().replace(/\s+/g, ' ')}`
+      button.ariaExpanded = `${isOpen}`
+      item.dataset.ubcNumber = `${number}`
+      item.toggleAttribute('data-ubc-open', isOpen)
+      this.#putClose(item, isOpen)
+      if (item.parentNode === this.#lost.lastChild) this.#places.get(item)!.after(item)
+      return { id, number, item, button, range: read.rangeOf(place!.start, place!.end), isOpen }
+    })
+    this.#layout!.draw(shown)
+    this.#paint(shown, overlaps(placed).map(({ start, end }) => read.rangeOf(start, end)))
+    this.#giveFocus()
+    this.#changes.takeRecords() // these changes are ours
+  }
+
+  /** Learns which items the list has now. An item can stand somewhere else, so its comment says if the app still has it. */
+  #readList(list: HTMLElement): void {
+    // An app can write one note again where a layout put it.
+    for (const item of this.querySelectorAll<HTMLElement>(`[${ours}] li[data-note]`)) if (!this.#places.has(item)) list.append(item)
+    const forget = (item: HTMLElement) => { this.#places.get(item)!.remove(); this.#places.delete(item) }
+    for (const [item, place] of this.#places) {
+      // The app took away the item itself, or its line in the list.
+      if (place.parentNode !== list || !item.parentNode) {
+        forget(item)
+        if (item.parentNode !== list) item.remove()
+      } else if (!this.contains(item)) place.after(item) // the app wrote its text again, and a layout had put the item there
+    }
+    if (this.#isNew) {
+      this.#isNew = false
+      const old = new Map([...this.#places.keys(), ...list.querySelectorAll<HTMLElement>(':scope > li')].map((item) => [item.dataset.note, item]))
+      const now = this.#notes.map((note) => {
+        const item = old.get(`${note.id}`) ?? make('li')
+        old.delete(`${note.id}`)
+        writeNote(item, note)
+        return item
+      })
+      for (const item of old.values()) {
+        if (this.#places.has(item)) forget(item)
+        item.remove()
+      }
+      list.append(...now.filter((item) => !item.isConnected))
+    }
+    for (const item of list.querySelectorAll<HTMLElement>(':scope > li')) {
+      if (this.#places.has(item)) continue
+      const place = document.createComment('')
+      item.before(place)
+      item.tabIndex = -1
+      this.#places.set(item, place)
+    }
+  }
+
+  /** Puts each button after the last word of its note. A button that is there already stays, with its focus. It says whether one moved. */
+  #putButtons(text: HTMLElement, read: ReturnType<typeof textOf>, placed: readonly Note[]): boolean {
+    for (const [id, button] of this.#buttons) if (!placed.some((note) => note.id === id)) { button.remove(); this.#buttons.delete(id) }
+
+    const groups = new Map<number | Node, { at: Node; offset: number; end: number; buttons: HTMLButtonElement[] }>()
+    for (const { id, place } of placed) {
+      const { start, end } = place!
+      let button = this.#buttons.get(id)
+      if (!button) {
+        button = Object.assign(make('button'), { type: 'button' as const, className: 'ubc-notes-number' })
+        button.setAttribute(ours, '')
+        this.#buttons.set(id, button)
+      }
+      const { endContainer, endOffset } = read.rangeOf(start, end)
+      // A button in a link would open the link.
+      const control = endContainer.parentElement!.closest('a, button, label, summary')
+      const isInside = control && text.contains(control)
+      const key = isInside ? control : end
+      const group = groups.get(key) ?? { at: isInside ? control : endContainer, offset: isInside ? 0 : endOffset, end, buttons: [] }
+      group.buttons.push(button)
+      groups.set(key, group)
+    }
+    let isMoved = false
+    // From the last to the first: a cut in a piece of text changes only what is after it.
+    for (const { at, offset, buttons } of [...groups.values()].sort((a, b) => b.end - a.end)) {
+      const isCut = at instanceof Text && offset < at.length
+      let last: Node | null = at
+      if (!isCut && buttons.every((button) => (last = last!.nextSibling) === button)) continue
+      if (isCut) at.splitText(offset);
+      (at as ChildNode).after(...buttons)
+      isMoved = true
+    }
+    return isMoved
+  }
+
+  #putClose(item: HTMLElement, isOpen: boolean): void {
+    const close = item.querySelector(':scope > .ubc-notes-close')
+    if (!isOpen) return close?.remove()
+    if (!close) item.append(inEnglish(Object.assign(make('button'), { type: 'button', className: 'quiet ubc-notes-close' }), 'Close'))
+  }
+
+  /** The notes with no place, at the end. They always show, with their words. */
+  #putLost(): void {
+    const lost = this.#all.filter((note) => !note.place)
+    if (!lost.length) return this.#lost.remove()
+    const list = this.#lost.lastChild as HTMLElement
+    for (const { item } of lost) {
+      if (item.parentNode === list) continue
+      this.#reset(item)
+      list.append(item)
+    }
+    if (this.lastElementChild !== this.#lost) this.append(this.#lost)
+  }
+
+  /** Takes away all that this element and a layout did to an item. */
+  #reset(item: HTMLElement): void {
+    item.hidden = false
+    for (const name of ['style', 'data-ubc-number', 'data-ubc-open']) item.removeAttribute(name)
+    this.#putClose(item, false)
+  }
+
+  #stop(): void {
+    this.#layout?.stop()
+    this.#layout = undefined
+    for (const [item, place] of this.#places) {
+      this.#reset(item)
+      if (place.nextSibling !== item) place.after(item)
+    }
+    this.#lost.remove()
+  }
+
+  /** Paints the words, and takes the old paint away. Other elements of the page have their words in the same three highlights. */
+  #paint(notes: Pick<Shown, 'range' | 'isOpen'>[] = [], over: Range[] = []): void {
+    for (const [highlight, range] of this.#painted) highlight.delete(range)
+    this.#painted = []
+    const paint = (name: string, priority: number, range: Range) => {
+      let highlight = CSS.highlights.get(name)
+      if (!highlight) CSS.highlights.set(name, highlight = Object.assign(new Highlight(), { priority }))
+      for (const each of pieces(range)) {
+        highlight.add(each)
+        this.#painted.push([highlight, each])
+      }
+    }
+    for (const { range, isOpen } of notes) paint(isOpen ? 'ubc-note-lit' : 'ubc-note', isOpen ? 2 : 0, range)
+    for (const range of over) paint('ubc-note-over', 1, range)
+  }
+
+  /** The note of a number, or of something in an item. */
+  #noteOf = (part: EventTarget | null) => this.#all.find(({ id, item }) => item.contains(part as Node) || this.#buttons.get(id) === part)
+
+  #focused = () => (this.getRootNode() as Document | ShadowRoot).activeElement
+
+  /** Gives the focus to the note that a person opened, or back to the one whose parts the app wrote again. */
+  #giveFocus(): void {
+    const { id, isItem, part } = this.#focus ?? {}
+    const focused = this.#focused()
+    if (!id || (part && focused && focused !== document.body)) return
+    // A part that only moved gets it back. It can be a field of the app in a note.
+    const target = this.contains(part as Node) ? part as HTMLElement : isItem ? this.#all.find((note) => note.id === id)?.item : this.#buttons.get(id)
+    // Only a person who closes a note goes back to its number. Else the page stays where it is.
+    target?.focus({ preventScroll: isItem || !!part })
+    if (!target || !this.#focus?.part) this.#focus = undefined // it took no focus, and it must not take it later
+  }
+
+  #show(id?: string, takesFocus = false): void {
+    if (id === undefined) for (const note of this.#all) this.#open.add(note.id)
+    else {
+      const isNew = !this.#open.has(id)
+      if (!this.#layout?.many) this.#open.clear()
+      this.#open.delete(id)
+      this.#open.add(id)
+      if (takesFocus) this.#focus = { id, isItem: true }
+      if (isNew) this.send('ubc-note-open', { id })
+    }
+    this.changed()
+  }
+
+  #hide(id?: string): void {
+    if (id === undefined) this.#open.clear()
+    else {
+      this.#open.delete(id)
+      this.#focus = { id, isItem: false }
+    }
+    this.changed()
+  }
+
+  #key(event: KeyboardEvent): void {
+    if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return
+    const open = this.#all.filter(({ id, place }) => place && this.#open.has(id)).map(({ id }) => id)
+    const id = open.find((id) => id === this.#focus?.id) ?? [...this.#open].findLast((id) => open.includes(id))
+    if (id === undefined) return
+    // Not for a dialog of the app around it.
+    event.preventDefault()
+    event.stopPropagation()
+    this.#hide(id)
+  }
+}
+
+/** Writes a note of the app in its item, only when it is new. So a selection in it stays. */
+const written = new WeakMap<HTMLElement, string>()
+function writeNote(item: HTMLElement, note: NoteItem): void {
+  const now = JSON.stringify(note)
+  if (written.get(item) === now) return
+  written.set(item, now)
+  const { id, quote, text, by, kind, lang } = note
+  item.dataset.note = `${id}`
+  for (const name of ['before', 'after', 'at'] as const) {
+    if (note[name] == null) delete item.dataset[name]
+    else item.dataset[name] = `${note[name]}`
+  }
+  const who = make('p', ...kind ? [make('b', kind)] : [], ...by ? [kind ? ' from ' : 'From ', by] : [])
+  const lines = text.split(/\n+/).map((line) => make('p', line))
+  for (const line of lines) setLanguage(line, lang)
+  item.replaceChildren(make('blockquote', quote), ...kind || by ? [who] : [], ...lines)
+}
+
+/** The places that two notes or more have. The notes are in the order of the text. */
+function overlaps(notes: readonly Note[]): Place[] {
+  const found: Place[] = []
+  let last = 0
+  for (const { place } of notes) {
+    const { start, end } = place!
+    if (start < last) found.push({ start, end: Math.min(end, last) })
+    last = Math.max(last, end)
+  }
+  return found
+}
+
+/** A range for each piece of text in this one, without our own parts between them. Paint on a number would hide it. */
+function pieces(range: Range): Range[] {
+  const found: Range[] = []
+  const walker = document.createTreeWalker(range.commonAncestorContainer, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
+    (node) => (node instanceof Element && node.hasAttribute(ours) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT))
+  for (let node: Node | null = walker.currentNode; node; node = walker.nextNode()) {
+    if (!(node instanceof Text) || !range.intersectsNode(node)) continue
+    const piece = document.createRange()
+    piece.setStart(node, node === range.startContainer ? range.startOffset : 0)
+    piece.setEnd(node, node === range.endContainer ? range.endOffset : node.length)
+    if (!piece.collapsed) found.push(piece)
+  }
+  return found
+}

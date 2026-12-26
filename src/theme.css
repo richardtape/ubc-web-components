@@ -2194,4 +2194,15 @@ An element sets these values for the elements inside it. Read them, and do not s
     ubc-choice[layout="sheet"]:not([kind="rating"]) fieldset fieldset > label:has(> input:checked):not(:has(> .ubc-why))::after { border-width: 4px }
     ubc-choice:is([layout="tiles"], [layout="days"], [layout="sheet"]):not([kind="rating"]) fieldset fieldset > label:has(> input:checked):has(> .ubc-why)::after { border-style: dashed }
   }
+
+  /* ubc-notes before its script and without it: the text, then a list of the notes with their quotations. The text and the words of a
+     note keep this look with the script. The lines of the text have room for the numbers. */
+  ubc-notes { display: block }
+  :where(ubc-notes) > :where(article) { font-size: calc(var(--ubc-text-m) * 1.125); line-height: 1.75 }
+  :where(ubc-notes) :where([data-note] > p) { margin-block: 0 0.25rem }
+  :where(ubc-notes) :where([data-note] > blockquote + p) { color: var(--ubc-color-muted) }
+  :where(ubc-notes) :where([data-note] > blockquote + p > b) { color: var(--ubc-color-text) }
+  :where(ubc-notes:not(:defined)) > :where(ol, ul) { margin-block-start: var(--ubc-space-5); padding-block-start: var(--ubc-space-4); border-block-start: 1px solid var(--ubc-color-line) }
+  :where(ubc-notes:not(:defined)) > :where(ol, ul) > :where(li) { margin-block-end: var(--ubc-space-4) }
+  :where(ubc-notes:not(:defined)) :where(blockquote) { margin-block: 0 0.25rem }
 }

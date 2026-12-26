@@ -1,0 +1,253 @@
+import { expect, test, type Page } from '@playwright/test'
+import { anchorFor } from '../src/notes/find.ts'
+import { extrasReady, open } from './open.ts'
+import { adjust, checkExamples, listen, settle, sideways, visit } from './pages.ts'
+
+// The shared part of ubc-notes, with any layout. The look of each layout has a file of its own.
+
+const path = 'examples/notes/between.html'
+checkExamples(['smallest', 'margin', 'between', 'one'].map((name) => `examples/notes/${name}.html`))
+
+let said: string[]
+test.beforeEach(({ page }) => { said = listen(page) })
+
+const names = ['Note 1, on: store heat', 'Note 2, on: Dark materials such as asphalt reflect only a small part of it, so they become very hot.', 'Note 3, on: reflect only a small part', 'Note 4, on: Everybody knows that trees fix this.']
+const number = (page: Page, n: number) => page.getByRole('button', { name: new RegExp(`^Note ${n}, on: `) })
+const item = (page: Page, id: string) => page.locator(`[data-note="${id}"]`)
+const numbers = (page: Page) => page.locator('.ubc-notes-number').evaluateAll((all) => all.map((each) => each.textContent))
+/** The words that a highlight paints. */
+const painted = (page: Page, name: string) => page.evaluate((name) => [...CSS.highlights.get(name) ?? []].map((range) => (range as Range).toString().trim()).filter(Boolean).join('|'), name)
+/** A page with any HTML in it, under the strict policy. */
+const write = async (page: Page, html: string) => {
+  await open(page, 'examples/app/smallest.html')
+  await page.evaluate((html) => { document.body.innerHTML = `<main><h1>Essay</h1>${html}</main>` }, html)
+  await extrasReady(page)
+  await settle(page)
+}
+
+test('the numbers follow the text, each has its name, and its words are painted', async ({ page }) => {
+  await visit(page, path)
+  // The order of the list is not the order of the text.
+  await page.evaluate(() => { const list = document.querySelector('ubc-notes > ol')!; list.prepend(document.querySelector('[data-note="n4"]')!) })
+  await settle(page)
+  expect(await page.locator('ubc-notes article button').evaluateAll((all) => all.map((each) => each.ariaLabel))).toEqual([names[0], names[2], names[1], names[3]])
+  expect(await numbers(page)).toEqual(['1', '3', '2', '4'])
+  expect(await page.locator('article p').first().textContent()).toContain('store heat1. During')
+  expect(await painted(page, 'ubc-note')).toBe('store heat|Dark materials such as asphalt reflect only a small part|of it, so they become very hot.|reflect only a small part|Everybody knows that trees fix this.')
+  expect(await painted(page, 'ubc-note-over')).toBe('reflect only a small part')
+  for (const box of await page.locator('article button').evaluateAll((all) => all.map((each) => each.getBoundingClientRect().toJSON() as DOMRect))) expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(24)
+  expect(said).toEqual([])
+})
+
+test('two notes that end at one word both have a number there, and a number is never in a link', async ({ page }) => {
+  await write(page, `<ubc-notes><article><p>Snow melts <a href="/x">because of dark dust</a> each year.</p></article><ol>
+    <li data-note="b"><blockquote>dark dust</blockquote><p>B</p></li><li data-note="a"><blockquote>because of dark dust</blockquote><p>A</p></li></ol></ubc-notes>`)
+  expect(await numbers(page)).toEqual(['1', '2'])
+  await expect(number(page, 1)).toHaveAccessibleName('Note 1, on: because of dark dust')
+  await expect(page.locator('a button')).toHaveCount(0)
+  expect(await page.locator('article').textContent()).toBe('Snow melts because of dark dust12 each year.')
+})
+
+for (const layout of ['margin', 'between', 'one'])
+  test(`${layout}: a number opens its note and the focus goes there, and Escape, Close and the number close it`, async ({ page }) => {
+    await visit(page, `examples/notes/${layout}.html`)
+    await page.evaluate(() => { addEventListener('ubc-note-open', (event) => console.log(JSON.stringify((event as CustomEvent).detail))) })
+    const close = item(page, 'n3').getByRole('button', { name: 'Close' })
+    await expect(number(page, 3)).toHaveAttribute('aria-expanded', 'false')
+    for (const way of ['Escape', 'Close', 'number']) {
+      await number(page, 3).press('Enter')
+      await expect(number(page, 3)).toHaveAttribute('aria-expanded', 'true')
+      await expect(item(page, 'n3')).toBeFocused()
+      await expect(item(page, 'n3')).toBeVisible()
+      await expect(item(page, 'n3')).toContainText('The word for this is albedo.')
+      expect(await painted(page, 'ubc-note-lit')).toBe('reflect only a small part')
+      if (way === 'Escape') await page.keyboard.press('Escape')
+      else if (way === 'Close') await close.press('Enter')
+      else await number(page, 3).click()
+      await expect(number(page, 3)).toHaveAttribute('aria-expanded', 'false')
+      await expect(number(page, 3)).toBeFocused()
+      await expect(close).toHaveCount(0)
+      expect(await painted(page, 'ubc-note-lit')).toBe('')
+    }
+    expect(said).toEqual(Array(3).fill('{"id":"n3"}'))
+  })
+
+test('several can be open in "between", and one in the others', async ({ page }) => {
+  for (const [layout, count] of [['between', 2], ['one', 1], ['margin', 1]] as const) {
+    await visit(page, `examples/notes/${layout}.html`)
+    await number(page, 1).click()
+    await number(page, 4).click()
+    await expect(page.locator('[aria-expanded="true"]')).toHaveCount(count)
+    await expect(number(page, 4)).toHaveAttribute('aria-expanded', 'true')
+  }
+})
+
+test('a note whose words are gone is at the end with its words, and comes back with them', async ({ page }) => {
+  await visit(page, path)
+  await number(page, 1).click()
+  await expect(page.locator('article').locator('[data-note="n1"]')).toBeVisible()
+  const change = (from: string, to: string) => page.evaluate(([from, to]) => {
+    const all = document.createTreeWalker(document.querySelector('article')!, NodeFilter.SHOW_TEXT)
+    while (all.nextNode()) if (!all.currentNode.parentElement!.closest('li')) all.currentNode.textContent = all.currentNode.textContent!.replace(from!, to!)
+  }, [from, to])
+  await change('store heat', 'keep it')
+  const gone = page.locator('ubc-notes > section').filter({ has: page.getByRole('heading', { name: 'Words that are gone' }) })
+  await expect(gone.getByRole('listitem')).toHaveCount(1)
+  await expect(gone.locator('blockquote')).toHaveText('store heat')
+  await expect(gone.locator('blockquote')).toBeVisible()
+  await expect(gone).toContainText('Which property of the material matters here?')
+  await expect(gone.getByRole('button')).toHaveCount(0)
+  expect(await numbers(page)).toEqual(['2', '1', '3'])
+  await change('keep it', 'store heat')
+  await expect(gone).toHaveCount(0)
+  expect(await numbers(page)).toEqual(['1', '3', '2', '4'])
+  await expect(item(page, 'n1')).toBeVisible()
+  expect(said).toEqual([])
+})
+
+test('`notes` set twice keeps the focus, the scroll and what is open. A wrong list warns, and the last one stays', async ({ page }) => {
+  await visit(page, path, 1000, 300)
+  const give = (extra: object[]) => page.evaluate((extra) => {
+    document.querySelector('ubc-notes')!.notes = [{ id: 'a', quote: 'store heat', kind: 'Question', by: 'Priya', text: 'Which one?' }, { id: 'b', quote: 'cools faster', text: 'Why?' }, ...extra] as never
+  }, extra)
+  await give([])
+  await settle(page)
+  await expect(page.locator('[data-note]')).toHaveCount(2)
+  await expect(item(page, 'a')).toContainText('Question from Priya')
+  await number(page, 2).click()
+  await expect(item(page, 'b')).toBeFocused()
+  const top = await page.evaluate(() => scrollY)
+  await give([{ id: 'c', quote: 'After sunset', text: 'New' }])
+  await settle(page)
+  await expect(number(page, 3)).toHaveAccessibleName('Note 3, on: cools faster')
+  await expect(number(page, 3)).toHaveAttribute('aria-expanded', 'true')
+  await expect(item(page, 'b')).toBeFocused()
+  // The app draws its text again, so the button with the focus is a part that it took away.
+  await number(page, 3).focus()
+  await page.evaluate(() => { const text = document.querySelector('article')!; text.replaceChildren(...[...text.querySelectorAll('p')].map((p) => { const copy = document.createElement('p'); copy.textContent = p.textContent!.replace(/\d/g, ''); return copy })) })
+  await settle(page)
+  await expect(number(page, 3)).toBeFocused()
+  await expect(item(page, 'b')).toBeVisible()
+  expect(await page.evaluate(() => scrollY)).toBe(top)
+  expect(said).toEqual([])
+  for (const wrong of ['no list', [{ id: 'a' }]]) {
+    await page.evaluate((wrong) => { document.querySelector('ubc-notes')!.notes = wrong as never }, wrong)
+    await settle(page)
+    await expect(page.locator('[data-note]')).toHaveCount(3)
+  }
+  expect(said.join()).toContain('notes must be a list')
+})
+
+test('hostile words in `notes` stay words', async ({ page }) => {
+  await visit(page, path)
+  const bad = '<img src=x onerror="document.title=1">'
+  await page.evaluate((bad) => {
+    document.querySelector('article p')!.append(` ${bad} `)
+    document.querySelector('ubc-notes')!.notes = [{ id: bad, quote: bad, kind: bad, by: bad, text: `${bad}\n${bad}` }]
+  }, bad)
+  await settle(page)
+  await expect(number(page, 1)).toHaveAccessibleName(`Note 1, on: ${bad}`)
+  await number(page, 1).click()
+  await expect(page.locator('ubc-notes li')).toContainText(`${bad} from ${bad}`)
+  await expect(page.locator('ubc-notes img')).toHaveCount(0)
+  expect(said).toEqual([])
+})
+
+test('the app can write its list again, or one note of it, and nothing of the old one stays', async ({ page }) => {
+  await visit(page, path)
+  await number(page, 1).click()
+  // One note, where it stands now.
+  await page.evaluate(() => { const old = document.querySelector('[data-note="n1"]')!; const now = old.cloneNode(true) as HTMLElement; now.querySelector('p:last-of-type')!.textContent = 'New words'; old.replaceWith(now) })
+  await settle(page)
+  await expect(item(page, 'n1')).toHaveCount(1)
+  await expect(item(page, 'n1')).toContainText('New words')
+  await expect(item(page, 'n1').getByRole('button', { name: 'Close' })).toHaveCount(1)
+  await page.evaluate(() => { document.querySelector('ubc-notes > ol')!.innerHTML = '<li data-note="n1"><blockquote>After sunset</blockquote><p>Newer</p></li>' })
+  await settle(page)
+  await expect(page.locator('[data-note]')).toHaveCount(1)
+  await expect(item(page, 'n1')).toContainText('Newer')
+  expect(await numbers(page)).toEqual(['1'])
+  await expect(number(page, 1)).toHaveAttribute('aria-expanded', 'true')
+})
+
+test('another layout gets each note, and an unknown one warns and gives margin', async ({ page }) => {
+  await visit(page, path)
+  await number(page, 1).click()
+  for (const layout of ['one', 'margin', 'nothing']) {
+    await page.locator('ubc-notes').evaluate((notes, layout) => notes.setAttribute('layout', layout), layout)
+    await settle(page)
+    await expect(page.locator('ubc-notes > ol > [data-note]')).toHaveCount(4)
+    await expect(item(page, 'n1')).toBeVisible()
+    await expect(item(page, 'n2')).toBeVisible({ visible: layout !== 'one' })
+  }
+  expect(said).toEqual([expect.stringContaining('has no layout "nothing"')])
+})
+
+test('a note with no data-note warns, and still has its place', async ({ page }) => {
+  await write(page, '<ubc-notes><article><p>Snow melts in spring.</p></article><ol><li><blockquote>in spring</blockquote><p>When?</p></li></ol></ubc-notes>')
+  await expect(number(page, 1)).toBeVisible()
+  expect(said).toEqual([expect.stringContaining('data-note')])
+})
+
+test('two elements in one page share the highlights, and one that goes takes only its own away', async ({ page }) => {
+  const notes = (words: string) => `<ubc-notes><article><p>Snow ${words} in spring.</p></article><ol><li data-note="a"><blockquote>${words}</blockquote><p>When?</p></li></ol></ubc-notes>`
+  await write(page, notes('melts') + notes('falls'))
+  expect(await painted(page, 'ubc-note')).toBe('melts|falls')
+  await page.locator('ubc-notes').first().evaluate((each) => each.remove())
+  expect(await painted(page, 'ubc-note')).toBe('falls')
+})
+
+test('at rest it draws nothing', async ({ page }) => {
+  await visit(page, path)
+  await number(page, 1).click()
+  await settle(page)
+  const changes = await page.evaluate(async () => {
+    let count = 0
+    const watcher = new MutationObserver((records) => { count += records.length })
+    watcher.observe(document.querySelector('ubc-notes')!, { subtree: true, childList: true, attributes: true, characterData: true })
+    await new Promise((done) => setTimeout(done, 300))
+    return count
+  })
+  expect(changes).toBe(0)
+})
+
+test('in forced colours the words have an underline, and the open number differs from the others', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active' })
+  await visit(page, path)
+  await number(page, 1).click()
+  await settle(page)
+  const lines = await page.locator('article p').first().evaluate((p) => ['ubc-note', 'ubc-note-over', 'ubc-note-lit'].map((name) => getComputedStyle(p, `::highlight(${name})`).textDecorationLine))
+  expect(lines).toEqual(['underline', 'underline', 'underline'])
+  const look = (n: number) => number(page, n).evaluate((each) => getComputedStyle(each).backgroundColor)
+  expect(await look(1)).not.toBe(await look(2))
+})
+
+test('at 200% text and 320 px nothing goes off the side', async ({ page }) => {
+  await visit(page, path, 320, 640)
+  await adjust(page, ':root { font-size: 200% }')
+  await number(page, 3).click()
+  await settle(page)
+  expect(await sideways(page)).toBe(0)
+})
+
+test('40 notes on 3,000 words: the page opens with no wait that a person notices', async ({ page }) => {
+  const words = Array.from({ length: 3000 }, (_, i) => `word${i}`)
+  const paragraphs = Array.from({ length: 60 }, (_, i) => words.slice(i * 50, i * 50 + 50).join(' '))
+  const text = paragraphs.join(' ')
+  const notes = Array.from({ length: 40 }, (_, i) => {
+    const quote = words.slice(i * 70 + 5, i * 70 + 13).join(' ')
+    const at = text.indexOf(quote)
+    return { id: `n${i}`, ...anchorFor(text, at, at + quote.length), text: 'A note.' }
+  })
+  await write(page, `<ubc-notes><article>${paragraphs.map((each) => `<p>${each}</p>`).join('')}</article></ubc-notes>`)
+  const time = await page.evaluate(async (notes) => {
+    const element = document.querySelector('ubc-notes')!
+    const start = performance.now()
+    element.notes = notes
+    while (element.querySelectorAll('article button').length < 40) await new Promise(requestAnimationFrame)
+    return performance.now() - start
+  }, notes)
+  console.log(`40 notes: ${Math.round(time)} ms`)
+  expect(time).toBeLessThan(500)
+  await expect(page.locator('ubc-notes > section')).toHaveCount(0)
+})

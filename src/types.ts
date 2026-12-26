@@ -8,6 +8,7 @@ import type { UbcChoice } from './elements/choice.ts'
 import type { UbcCite } from './elements/cite.ts'
 import type { UbcMenu } from './elements/menu.ts'
 import type { UbcMessage } from './elements/message.ts'
+import type { UbcNotes } from './elements/notes.ts'
 import type { UbcProse } from './elements/prose.ts'
 import type { UbcQuestion } from './elements/question.ts'
 import type { UbcSources } from './elements/sources.ts'
@@ -25,6 +26,7 @@ export type { ChartRow } from './elements/chart.ts'
 export type { UnavailableChoice } from './elements/choice.ts'
 export type { Reading } from './number.ts'
 export type { MenuAsk } from './elements/menu.ts'
+export type { NoteItem } from './elements/notes.ts'
 export type { ProseOptions } from './markdown.ts'
 export type { Reply, ReplyResponse } from './reply.ts'
 export type { Place, Source } from './source.ts'
@@ -32,7 +34,7 @@ export type { Turn } from './turns.ts'
 export type { TableColumn, TableRow } from './elements/table.ts'
 export type { TimerTime } from './elements/timer.ts'
 export type { UploadWords } from './elements/upload.ts'
-export type { UbcApp, UbcCards, UbcChart, UbcChat, UbcChoice, UbcCite, UbcMenu, UbcMessage, UbcProse, UbcQuestion, UbcSources, UbcStage, UbcTable, UbcTimer, UbcTurn, UbcUpload, UbcWriting }
+export type { UbcApp, UbcCards, UbcChart, UbcChat, UbcChoice, UbcCite, UbcMenu, UbcMessage, UbcNotes, UbcProse, UbcQuestion, UbcSources, UbcStage, UbcTable, UbcTimer, UbcTurn, UbcUpload, UbcWriting }
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -44,6 +46,7 @@ declare global {
     'ubc-cite': UbcCite
     'ubc-menu': UbcMenu
     'ubc-message': UbcMessage
+    'ubc-notes': UbcNotes
     'ubc-prose': UbcProse
     'ubc-question': UbcQuestion
     'ubc-sources': UbcSources

@@ -5,7 +5,7 @@ What not each page needs. Read this after `SKILL.md`. There are two kinds:
 - **Extras:** elements with a script of their own, so other pages do not load it.
 - **Patterns**, at the end: only HTML, and `theme.css` gives it the look.
 
-This version has `ubc-chat`, `ubc-cite`, `ubc-menu`, `ubc-prose`, `ubc-question`, `ubc-sources`, `ubc-timer`, `ubc-turn`, `ubc-upload`.
+This version has `ubc-chat`, `ubc-cite`, `ubc-menu`, `ubc-notes`, `ubc-prose`, `ubc-question`, `ubc-sources`, `ubc-timer`, `ubc-turn`, `ubc-upload`.
 
 Maths (`ubc-formula`), molecules (`ubc-molecule`) and diagrams (`ubc-diagram`) are in a second package, `ubc-web-components-content`. Its `README.md` says how.
 
@@ -170,6 +170,29 @@ One message of `ubc-chat`. On your server, `turnsToHtml(turns, { by, links })` w
 - `from`: "me", "person" or "model". `by`: the name. After an AI stands “AI”. `heading`: the level.
 - `state`: "done", "writing", "stopped", "cut" or "failed". `ubc-chat` listens for `ubc-again`.
 - `prose` is its `ubc-prose`, or `null`. The slot `sources` fills itself. Put your buttons in `slot="actions"`.
+
+## ubc-notes
+Notes on exact words of a text. Do not use it for a comment on a whole piece of work.
+
+```html
+<ubc-notes>
+<article>
+<p>Cities stay warm at night because they store heat. During the day, roads and roofs take in sunlight.</p>
+</article>
+<ol>
+<li data-note="n1" data-at="39" data-before="stay warm at night because they " data-after=". During the day, roads and roof">
+<blockquote>store heat</blockquote>
+<p><b>Question</b> from Dr. Okafor</p>
+<p>Which property of the material matters here? Name it.</p>
+</li>
+</ol>
+</ubc-notes>
+```
+
+- `layout`: "margin", "between" or "one".
+- `data-before` and `data-after` hold up to 32 characters around the words, and `data-at` their place in the text. When the words are gone, the note stands at the end.
+- `notes` = `[{ id, quote, before, after, at, by, kind, text, lang }]`: all of them, from a script.
+- `ubc-note-open`: a person opened one. Its `event.detail` is `{ id }`.
 
 ## Chat server
 What your server does for `ubc-chat`. Import `startReply`, `turnsToHtml` and `quoteIsIn` from the package.

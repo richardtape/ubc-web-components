@@ -123,6 +123,16 @@ One message of `ubc-chat`. On your server, `turnsToHtml(turns, { by, links })` w
 - `state`: "done", "writing", "stopped", "cut" or "failed". `ubc-chat` listens for `ubc-again`.
 - `prose` is its `ubc-prose`, or `null`. The slot `sources` fills itself. Put your buttons in `slot="actions"`.
 
+## ubc-notes
+Notes on exact words of a text. Do not use it for a comment on a whole piece of work.
+
+<!-- part notes/smallest.html | <ubc-notes | </ubc-notes> -->
+
+- `layout`: "margin", "between" or "one".
+- `data-before` and `data-after` hold up to 32 characters around the words, and `data-at` their place in the text. When the words are gone, the note stands at the end.
+- `notes` = `[{ id, quote, before, after, at, by, kind, text, lang }]`: all of them, from a script.
+- `ubc-note-open`: a person opened one. Its `event.detail` is `{ id }`.
+
 ## Chat server
 What your server does for `ubc-chat`. Import `startReply`, `turnsToHtml` and `quoteIsIn` from the package.
 

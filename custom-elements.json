@@ -3293,6 +3293,161 @@
     },
     {
       "kind": "javascript-module",
+      "path": "dist/ubc-notes.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "name": "UbcNotes",
+          "tagName": "ubc-notes",
+          "description": "Notes that belong to exact words of a text, such as the comments of a reader.",
+          "attributes": [
+            {
+              "name": "layout",
+              "type": {
+                "text": "'margin' | 'between' | 'one'"
+              },
+              "description": "Where the notes show. \"margin\": beside the words. \"between\": below the paragraph. \"one\": one at a time. The default is \"margin\".",
+              "fieldName": "layout"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "layout",
+              "attribute": "layout",
+              "type": {
+                "text": "'margin' | 'between' | 'one' | null"
+              },
+              "description": "Where the notes show. \"margin\": beside the words. \"between\": below the paragraph. \"one\": one at a time. The default is \"margin\"."
+            },
+            {
+              "kind": "field",
+              "name": "notes",
+              "type": {
+                "text": "{ id: string | number; quote: string; text: string; before?: string | null; after?: string | null; at?: number | null; by?: string | null; kind?: string | null; lang?: string | null }[]"
+              },
+              "description": "All the notes, for an app that draws with a script. They take the place of the list in the HTML.\nEach one is `{ id, quote, text }`. It can have `before` and `after` (the words around the quotation), `at` (its place in the text), `by`, `kind` and `lang`.\nWhen the list or a note in it is not right, it warns, and the last notes stay."
+            }
+          ],
+          "events": [
+            {
+              "name": "ubc-note-open",
+              "type": {
+                "text": "CustomEvent<{ id: string }>"
+              },
+              "description": "A person opened a note."
+            }
+          ],
+          "slots": [
+            {
+              "name": "",
+              "description": "The text in an `<article>`, then an `<ol>` with an `<li data-note=\"…\">` for each note."
+            }
+          ],
+          "cssParts": [],
+          "cssProperties": [
+            {
+              "name": "--ubc-text-m",
+              "description": "Ordinary words.",
+              "default": "1rem"
+            },
+            {
+              "name": "--ubc-space-1",
+              "description": "Between a label and its input.",
+              "default": "0.25rem"
+            },
+            {
+              "name": "--ubc-space-2",
+              "description": "Between two buttons.",
+              "default": "0.5rem"
+            },
+            {
+              "name": "--ubc-space-3",
+              "description": "Between two paragraphs.",
+              "default": "1rem"
+            },
+            {
+              "name": "--ubc-space-4",
+              "description": "Between two parts of a page.",
+              "default": "1.5rem"
+            },
+            {
+              "name": "--ubc-space-5",
+              "description": "Above h2.",
+              "default": "2.5rem"
+            },
+            {
+              "name": "--ubc-radius",
+              "description": "The corners of controls and surfaces.",
+              "default": "0.25rem"
+            },
+            {
+              "name": "--ubc-color-page",
+              "description": "The background of the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#ffffff, #002145)"
+            },
+            {
+              "name": "--ubc-color-surface",
+              "description": "A quiet area on the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#e6edf5, #0c3059)"
+            },
+            {
+              "name": "--ubc-color-text",
+              "description": "Words, and the background of the header on a light page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#002145, #ffffff)"
+            },
+            {
+              "name": "--ubc-color-muted",
+              "description": "Words that matter less. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#47586e, #b9cbe0)"
+            },
+            {
+              "name": "--ubc-color-line",
+              "description": "A line between things, never the only sign of a control. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#c5d1df, #2f5078)"
+            },
+            {
+              "name": "--ubc-color-action",
+              "description": "Things to press, and links. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#0055b7, #8cc2ff)"
+            },
+            {
+              "name": "--ubc-color-on-action",
+              "description": "Words on action, and on bad. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#ffffff, #002145)"
+            },
+            {
+              "name": "--ubc-color-focus",
+              "description": "The ring around the thing that has the focus.",
+              "default": "var(--ubc-color-action)"
+            },
+            {
+              "name": "--ubc-prose-width",
+              "description": "The widest that a line of text becomes: a paragraph, an item of a list, a quotation or code.",
+              "default": "68ch"
+            },
+            {
+              "name": "--ubc-surface-radius",
+              "description": "The corners of a dialog or a surface.",
+              "default": "var(--ubc-radius)"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "custom-element-definition",
+          "name": "ubc-notes",
+          "declaration": {
+            "name": "UbcNotes",
+            "module": "dist/ubc-notes.js"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "dist/question.js",
       "declarations": [
         {
