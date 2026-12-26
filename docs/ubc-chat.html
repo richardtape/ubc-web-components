@@ -391,6 +391,7 @@ chat.addEventListener('ubc-send', ({ detail }) =&gt; {
 &lt;ubc-writing name=&quot;message&quot; keep=&quot;chat&quot; layout=&quot;toolbar&quot;&gt;
 &lt;label for=&quot;message&quot;&gt;Your question&lt;/label&gt;
 &lt;textarea id=&quot;message&quot; name=&quot;message&quot; rows=&quot;1&quot; autocomplete=&quot;off&quot; required&gt;&lt;/textarea&gt;
+&lt;ul slot=&quot;added&quot; aria-label=&quot;Files for this message&quot;&gt;&lt;/ul&gt;
 &lt;button slot=&quot;tools&quot; type=&quot;button&quot; id=&quot;add&quot; aria-label=&quot;Add a file&quot; title=&quot;Add a file&quot;&gt;&lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M12 5v14M5 12h14&quot;/&gt;&lt;/svg&gt;&lt;/button&gt;
 &lt;select slot=&quot;tools&quot; name=&quot;notes&quot; aria-label=&quot;Which notes to use&quot;&gt;
 &lt;option value=&quot;3&quot;&gt;Week 3 notes&lt;/option&gt;
@@ -414,19 +415,37 @@ chat.addEventListener('ubc-send', ({ detail }) =&gt; {
 </figure>
 <figure class="code">
 <figcaption><span>add-file.js</span> <button type="button" class="quiet" data-copy="code-13" aria-label="Copy add-file.js" hidden>Copy</button></figcaption>
-<pre><code id="code-13">// The tool of this app: it asks for a file, and says which one the person chose. ubc-chat sends only the text and the fields of the form.
-// So your app sends the file itself. This example has no server, and it says so.
-const said = document.createElement('p')
-said.slot = 'below'
-said.role = 'status'
-document.querySelector('ubc-writing').append(said)
+<pre><code id="code-13">// The tool of this app: a person adds files to the message. Each file is a line in slot=&quot;added&quot;, with a button that removes it.
+// ubc-chat sends the fields of the form as text. So your app uploads a file when a person chooses it, and a hidden field takes its id with the message.
+const [chat, box, list] = ['ubc-chat', '#message', '[slot=&quot;added&quot;]'].map((part) =&gt; document.querySelector(part))
+let count = 0
+/** Your app gets this id from its server, after the upload. This example has no server, so it uploads nothing. */
+const idOf = (_file) =&gt; `example-${++count}`
+
 const input = document.createElement('input')
 input.type = 'file'
+input.multiple = true
+document.querySelector('#add').addEventListener('click', () =&gt; input.click())
 input.addEventListener('change', () =&gt; {
-  const [file] = input.files // none, when the person takes the choice back
-  said.textContent = file ? `You chose ${file.name}. This example does not send it.` : ''
+  for (const file of input.files) {
+    const [line, name, remove, id] = ['li', 'span', 'button', 'input'].map((tag) =&gt; document.createElement(tag))
+    name.textContent = file.name
+    remove.type = 'button'
+    remove.ariaLabel = remove.title = `Remove ${file.name}`
+    remove.addEventListener('click', () =&gt; {
+      const next = line.nextElementSibling ?? line.previousElementSibling
+      line.remove()
+      ;(next?.querySelector('button') ?? box).focus() // or the focus is nowhere
+    })
+    Object.assign(id, { type: 'hidden', name: 'file', value: idOf(file) })
+    line.append(name, remove, id)
+    list.append(line)
+  }
+  input.value = '' // so a person can choose the same file again
+  box.focus()
 })
-document.querySelector('#add').addEventListener('click', () =&gt; input.click())</code></pre>
+// The message has its files by now, so the next one starts with none.
+chat.addEventListener('ubc-send', ({ detail }) =&gt; { if (!detail.again) list.replaceChildren() })</code></pre>
 </figure>
 </details>
 </section>
@@ -461,6 +480,7 @@ document.querySelector('#add').addEventListener('click', () =&gt; input.click())
 &lt;ubc-writing name=&quot;message&quot; keep=&quot;chat&quot; layout=&quot;line&quot;&gt;
 &lt;label for=&quot;message&quot;&gt;Your question&lt;/label&gt;
 &lt;textarea id=&quot;message&quot; name=&quot;message&quot; rows=&quot;1&quot; autocomplete=&quot;off&quot; required&gt;&lt;/textarea&gt;
+&lt;ul slot=&quot;added&quot; aria-label=&quot;Files for this message&quot;&gt;&lt;/ul&gt;
 &lt;button slot=&quot;tools&quot; type=&quot;button&quot; id=&quot;add&quot; aria-label=&quot;Add a file&quot; title=&quot;Add a file&quot;&gt;&lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M12 5v14M5 12h14&quot;/&gt;&lt;/svg&gt;&lt;/button&gt;
 &lt;button slot=&quot;tools-end&quot; aria-label=&quot;Send&quot; title=&quot;Send&quot;&gt;&lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M12 19V5M6 11l6-6 6 6&quot;/&gt;&lt;/svg&gt;&lt;/button&gt;
 &lt;/ubc-writing&gt;
@@ -480,24 +500,86 @@ chat.addEventListener('ubc-send', ({ detail }) =&gt; {
 </figure>
 <figure class="code">
 <figcaption><span>add-file.js</span> <button type="button" class="quiet" data-copy="code-16" aria-label="Copy add-file.js" hidden>Copy</button></figcaption>
-<pre><code id="code-16">// The tool of this app: it asks for a file, and says which one the person chose. ubc-chat sends only the text and the fields of the form.
-// So your app sends the file itself. This example has no server, and it says so.
-const said = document.createElement('p')
-said.slot = 'below'
-said.role = 'status'
-document.querySelector('ubc-writing').append(said)
+<pre><code id="code-16">// The tool of this app: a person adds files to the message. Each file is a line in slot=&quot;added&quot;, with a button that removes it.
+// ubc-chat sends the fields of the form as text. So your app uploads a file when a person chooses it, and a hidden field takes its id with the message.
+const [chat, box, list] = ['ubc-chat', '#message', '[slot=&quot;added&quot;]'].map((part) =&gt; document.querySelector(part))
+let count = 0
+/** Your app gets this id from its server, after the upload. This example has no server, so it uploads nothing. */
+const idOf = (_file) =&gt; `example-${++count}`
+
 const input = document.createElement('input')
 input.type = 'file'
+input.multiple = true
+document.querySelector('#add').addEventListener('click', () =&gt; input.click())
 input.addEventListener('change', () =&gt; {
-  const [file] = input.files // none, when the person takes the choice back
-  said.textContent = file ? `You chose ${file.name}. This example does not send it.` : ''
+  for (const file of input.files) {
+    const [line, name, remove, id] = ['li', 'span', 'button', 'input'].map((tag) =&gt; document.createElement(tag))
+    name.textContent = file.name
+    remove.type = 'button'
+    remove.ariaLabel = remove.title = `Remove ${file.name}`
+    remove.addEventListener('click', () =&gt; {
+      const next = line.nextElementSibling ?? line.previousElementSibling
+      line.remove()
+      ;(next?.querySelector('button') ?? box).focus() // or the focus is nowhere
+    })
+    Object.assign(id, { type: 'hidden', name: 'file', value: idOf(file) })
+    line.append(name, remove, id)
+    list.append(line)
+  }
+  input.value = '' // so a person can choose the same file again
+  box.focus()
 })
-document.querySelector('#add').addEventListener('click', () =&gt; input.click())</code></pre>
+// The message has its files by now, so the next one starts with none.
+chat.addEventListener('ubc-send', ({ detail }) =&gt; { if (!detail.again) list.replaceChildren() })</code></pre>
 </figure>
 </details>
 </section>
 
-<p><code>ubc-chat</code> sends only text: the message, and the other fields of the form. It does not send a file. Your app sends the file itself.</p>
+<p><code>ubc-chat</code> sends only text: the message, and the other fields of the form. It does not send a file. So files go in two steps:</p>
+<ol>
+<li>When a person chooses a file, your app uploads it. Your server gives back an id.</li>
+<li>A hidden field in the line of the file takes the id. It goes with the message.</li>
+</ol>
+<figure class="code">
+<figcaption><span>add-file.js</span> <button type="button" class="quiet" data-copy="code-17" aria-label="Copy add-file.js" hidden>Copy</button></figcaption>
+<pre><code id="code-17">// The tool of this app: a person adds files to the message. Each file is a line in slot=&quot;added&quot;, with a button that removes it.
+// ubc-chat sends the fields of the form as text. So your app uploads a file when a person chooses it, and a hidden field takes its id with the message.
+const [chat, box, list] = ['ubc-chat', '#message', '[slot=&quot;added&quot;]'].map((part) =&gt; document.querySelector(part))
+let count = 0
+/** Your app gets this id from its server, after the upload. This example has no server, so it uploads nothing. */
+const idOf = (_file) =&gt; `example-${++count}`
+
+const input = document.createElement('input')
+input.type = 'file'
+input.multiple = true
+document.querySelector('#add').addEventListener('click', () =&gt; input.click())
+input.addEventListener('change', () =&gt; {
+  for (const file of input.files) {
+    const [line, name, remove, id] = ['li', 'span', 'button', 'input'].map((tag) =&gt; document.createElement(tag))
+    name.textContent = file.name
+    remove.type = 'button'
+    remove.ariaLabel = remove.title = `Remove ${file.name}`
+    remove.addEventListener('click', () =&gt; {
+      const next = line.nextElementSibling ?? line.previousElementSibling
+      line.remove()
+      ;(next?.querySelector('button') ?? box).focus() // or the focus is nowhere
+    })
+    Object.assign(id, { type: 'hidden', name: 'file', value: idOf(file) })
+    line.append(name, remove, id)
+    list.append(line)
+  }
+  input.value = '' // so a person can choose the same file again
+  box.focus()
+})
+// The message has its files by now, so the next one starts with none.
+chat.addEventListener('ubc-send', ({ detail }) =&gt; { if (!detail.again) list.replaceChildren() })</code></pre>
+</figure>
+
+<ul>
+<li>Your server checks that the file belongs to this person.</li>
+<li>Until each upload has its id, set <code>disabled</code> on Send.</li>
+<li>After Send, the script empties the list. “Try again” sends the message without the ids, so keep them in your script and add them to <code>detail.request.body</code>.</li>
+</ul>
 
 <h2 id="read">A conversation to read</h2>
 <p>Leave out the form <code>slot="box"</code>. Then there is no box and no script of your own.</p>
@@ -508,8 +590,8 @@ document.querySelector('#add').addEventListener('click', () =&gt; input.click())
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>finished.html</span> <button type="button" class="quiet" data-copy="code-17" aria-label="Copy finished.html" hidden>Copy</button></figcaption>
-<pre><code id="code-17">&lt;!doctype html&gt;
+<figcaption><span>finished.html</span> <button type="button" class="quiet" data-copy="code-18" aria-label="Copy finished.html" hidden>Copy</button></figcaption>
+<pre><code id="code-18">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -551,8 +633,8 @@ document.querySelector('#add').addEventListener('click', () =&gt; input.click())
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>problems.html</span> <button type="button" class="quiet" data-copy="code-18" aria-label="Copy problems.html" hidden>Copy</button></figcaption>
-<pre><code id="code-18">&lt;!doctype html&gt;
+<figcaption><span>problems.html</span> <button type="button" class="quiet" data-copy="code-19" aria-label="Copy problems.html" hidden>Copy</button></figcaption>
+<pre><code id="code-19">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -589,8 +671,8 @@ document.querySelector('#add').addEventListener('click', () =&gt; input.click())
 &lt;/html&gt;</code></pre>
 </figure>
 <figure class="code">
-<figcaption><span>ask.js</span> <button type="button" class="quiet" data-copy="code-19" aria-label="Copy ask.js" hidden>Copy</button></figcaption>
-<pre><code id="code-19">const chat = document.querySelector('ubc-chat')
+<figcaption><span>ask.js</span> <button type="button" class="quiet" data-copy="code-20" aria-label="Copy ask.js" hidden>Copy</button></figcaption>
+<pre><code id="code-20">const chat = document.querySelector('ubc-chat')
 chat.addEventListener('ubc-send', ({ detail }) =&gt; {
   detail.answer(fetch('/chat', detail.request))
 })</code></pre>
@@ -602,8 +684,8 @@ chat.addEventListener('ubc-send', ({ detail }) =&gt; {
 <h2 id="turns">Give the messages from a script</h2>
 <p>Set <code>turns</code> to the whole list, also after each change. Messages with the same <code>id</code> keep their place. A reply that arrives stays.</p>
 <figure class="code">
-<figcaption><span>seminar.js</span> <button type="button" class="quiet" data-copy="code-20" aria-label="Copy seminar.js" hidden>Copy</button></figcaption>
-<pre><code id="code-20">const chat = document.querySelector('ubc-chat')
+<figcaption><span>seminar.js</span> <button type="button" class="quiet" data-copy="code-21" aria-label="Copy seminar.js" hidden>Copy</button></figcaption>
+<pre><code id="code-21">const chat = document.querySelector('ubc-chat')
 let latest = 0
 const load = async () =&gt; {
   const number = ++latest

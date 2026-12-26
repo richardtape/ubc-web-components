@@ -238,3 +238,66 @@ test('the tool of the example keeps the words that are selected', async ({ page 
   await page.getByRole('button', { name: 'Add an outline' }).click()
   await expect(box(page)).toHaveValue(/^My first answer\.[\s\S]*Why it happens:/)
 })
+
+const choose = async (page: Page, ...names: string[]) => {
+  const chooser = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Add a file' }).click()
+  await (await chooser).setFiles(names.map((name) => ({ name, mimeType: 'text/csv', buffer: Buffer.from('a,b') })))
+  await settle(page)
+}
+const added = (page: Page) => page.locator('ubc-writing [slot="added"] li')
+const long = 'temperatures-of-the-sea-surface-in-the-north-pacific-from-1979-until-2024-corrected.csv'
+
+for (const [path, width] of [[toolbar, 1280], [toolbar, 320], [line, 1280], [line, 320]] as const) test(`added files stand in the frame above the words: ${path}, ${width} px`, async ({ page }) => {
+  await visit(page, path, width, 800)
+  const empty = await rect(page, 'ubc-writing .frame')
+  await choose(page, 'ice-core.csv')
+  await choose(page, 'notes.pdf', long)
+  await expect(added(page)).toHaveText(['ice-core.csv', 'notes.pdf', long])
+  const [all, text, add] = [await rect(page, 'ubc-writing .frame'), await rect(page, 'textarea'), await rect(page, '#add')]
+  for (const box of await added(page).evaluateAll((each) => each.map((one) => one.getBoundingClientRect().toJSON()))) {
+    expect(box.left).toBeGreaterThanOrEqual(all.left)
+    expect(box.right).toBeLessThanOrEqual(all.right)
+    expect(box.top).toBeGreaterThanOrEqual(all.top)
+    expect(box.bottom).toBeLessThanOrEqual(text.top)
+  }
+  expect(add.top, 'the tools are below the words').toBeGreaterThanOrEqual(text.bottom)
+  expect(await sideways(page)).toBe(0)
+  expect(await tooSmall(page)).toEqual([])
+  await expect(page.locator('ubc-writing > [slot="below"]')).toHaveCount(0)
+  for (const name of ['ice-core.csv', 'notes.pdf', long]) await page.getByRole('button', { name: `Remove ${name}` }).click()
+  await settle(page)
+  expect((await rect(page, 'ubc-writing .frame')).height, 'empty, it takes no room').toBe(empty.height)
+})
+
+test('a person removes files with the keyboard, and a screen reader hears each new file once', async ({ page }) => {
+  await visit(page, toolbar, 390, 844)
+  const status = page.locator('ubc-writing [role="status"]')
+  await expect(status).toHaveText('')
+  await choose(page, 'ice-core.csv')
+  await expect(status).toHaveText('ice-core.csv added')
+  await choose(page, 'notes.pdf', 'map.png')
+  await expect(status).toHaveText('notes.pdf, map.png added')
+  await page.getByRole('button', { name: 'Remove notes.pdf' }).press('Enter')
+  await expect(page.getByRole('button', { name: 'Remove map.png' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: 'Remove ice-core.csv' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(added(page)).toHaveCount(0)
+  await expect(box(page)).toBeFocused()
+  await choose(page, 'ice-core.csv') // the same file again
+  await expect(status).toHaveText('ice-core.csv added')
+})
+
+test('the message takes the ids of the files with it, and the next one starts with none', async ({ page }) => {
+  await visit(page, toolbar, 1280, 800)
+  await install(page)
+  await choose(page, 'ice-core.csv', 'notes.pdf')
+  await box(page).fill('What do these say?')
+  await box(page).press('Enter')
+  await settle(page)
+  const ids = await page.evaluate(() => window.rig.sent.map(({ body }) => new URLSearchParams(body).getAll('file')))
+  expect(ids).toEqual([[expect.stringMatching(/./), expect.stringMatching(/./)]])
+  expect(new Set(ids[0]).size).toBe(2)
+  await expect(added(page)).toHaveCount(0)
+})

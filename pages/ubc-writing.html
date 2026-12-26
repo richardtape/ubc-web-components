@@ -22,8 +22,17 @@
 <li>A tool shows words, an icon or both. When it has only an icon, write its name in <code>aria-label</code>. An icon is an <code>&lt;svg&gt;</code>.</li>
 <li>A <code>&lt;select&gt;</code> can be a tool too. Give it an <code>aria-label</code> and a <code>name</code>, and the form posts it.</li>
 <li>When a tool changes the words, send an <code>input</code> event from the textarea. The script of this example does that.</li>
-<li>Write your own words for <code>slot="below"</code>, such as the name of a file. They stand below the frame.</li>
+<li>Write your own words for <code>slot="below"</code>, such as a hint. They stand below the frame.</li>
 </ul>
+<p>A person can add things to the words, such as files. They stand in the frame, above the words:</p>
+<ul>
+<li>Write <code>&lt;ul slot="added"&gt;&lt;/ul&gt;</code>. While it is empty, it takes no room.</li>
+<li>For each file, add a <code>&lt;li&gt;</code> with the name in a <code>&lt;span&gt;</code>, and then a button. Put the name in with <code>textContent</code>.</li>
+<li>The button has <code>type="button"</code> and <code>aria-label="Remove ice-core.csv"</code>. An empty button shows a cross.</li>
+<li>A screen reader hears “ice-core.csv added”. The element says it, so your script does not.</li>
+<li>Your script removes the line. Then it moves the focus to the next file, or to the box.</li>
+</ul>
+<p><a href="ubc-chat.html#tools">Files with a chat message</a> has the whole script.</p>
 <p>Choose where the tools stand:</p>
 <ul>
 <li>With no <code>layout</code>, or with <code>layout="toolbar"</code>, the tools stand below the words.</li>

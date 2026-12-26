@@ -1,13 +1,31 @@
-// The tool of this app: it asks for a file, and says which one the person chose. ubc-chat sends only the text and the fields of the form.
-// So your app sends the file itself. This example has no server, and it says so.
-const said = document.createElement('p')
-said.slot = 'below'
-said.role = 'status'
-document.querySelector('ubc-writing').append(said)
+// The tool of this app: a person adds files to the message. Each file is a line in slot="added", with a button that removes it.
+// ubc-chat sends the fields of the form as text. So your app uploads a file when a person chooses it, and a hidden field takes its id with the message.
+const [chat, box, list] = ['ubc-chat', '#message', '[slot="added"]'].map((part) => document.querySelector(part))
+let count = 0
+/** Your app gets this id from its server, after the upload. This example has no server, so it uploads nothing. */
+const idOf = (_file) => `example-${++count}`
+
 const input = document.createElement('input')
 input.type = 'file'
-input.addEventListener('change', () => {
-  const [file] = input.files // none, when the person takes the choice back
-  said.textContent = file ? `You chose ${file.name}. This example does not send it.` : ''
-})
+input.multiple = true
 document.querySelector('#add').addEventListener('click', () => input.click())
+input.addEventListener('change', () => {
+  for (const file of input.files) {
+    const [line, name, remove, id] = ['li', 'span', 'button', 'input'].map((tag) => document.createElement(tag))
+    name.textContent = file.name
+    remove.type = 'button'
+    remove.ariaLabel = remove.title = `Remove ${file.name}`
+    remove.addEventListener('click', () => {
+      const next = line.nextElementSibling ?? line.previousElementSibling
+      line.remove()
+      ;(next?.querySelector('button') ?? box).focus() // or the focus is nowhere
+    })
+    Object.assign(id, { type: 'hidden', name: 'file', value: idOf(file) })
+    line.append(name, remove, id)
+    list.append(line)
+  }
+  input.value = '' // so a person can choose the same file again
+  box.focus()
+})
+// The message has its files by now, so the next one starts with none.
+chat.addEventListener('ubc-send', ({ detail }) => { if (!detail.again) list.replaceChildren() })

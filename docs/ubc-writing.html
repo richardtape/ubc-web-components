@@ -153,8 +153,17 @@ document.querySelector('#outline').addEventListener('click', () =&gt; {
 <li>A tool shows words, an icon or both. When it has only an icon, write its name in <code>aria-label</code>. An icon is an <code>&lt;svg&gt;</code>.</li>
 <li>A <code>&lt;select&gt;</code> can be a tool too. Give it an <code>aria-label</code> and a <code>name</code>, and the form posts it.</li>
 <li>When a tool changes the words, send an <code>input</code> event from the textarea. The script of this example does that.</li>
-<li>Write your own words for <code>slot="below"</code>, such as the name of a file. They stand below the frame.</li>
+<li>Write your own words for <code>slot="below"</code>, such as a hint. They stand below the frame.</li>
 </ul>
+<p>A person can add things to the words, such as files. They stand in the frame, above the words:</p>
+<ul>
+<li>Write <code>&lt;ul slot="added"&gt;&lt;/ul&gt;</code>. While it is empty, it takes no room.</li>
+<li>For each file, add a <code>&lt;li&gt;</code> with the name in a <code>&lt;span&gt;</code>, and then a button. Put the name in with <code>textContent</code>.</li>
+<li>The button has <code>type="button"</code> and <code>aria-label="Remove ice-core.csv"</code>. An empty button shows a cross.</li>
+<li>A screen reader hears “ice-core.csv added”. The element says it, so your script does not.</li>
+<li>Your script removes the line. Then it moves the focus to the next file, or to the box.</li>
+</ul>
+<p><a href="ubc-chat.html#tools">Files with a chat message</a> has the whole script.</p>
 <p>Choose where the tools stand:</p>
 <ul>
 <li>With no <code>layout</code>, or with <code>layout="toolbar"</code>, the tools stand below the words.</li>
@@ -311,6 +320,7 @@ customElements.whenDefined('ubc-writing').then((writing) =&gt; writing.clearAll(
 <p><code>customElements.whenDefined('ubc-writing').then((writing) =&gt; writing.clearAll())</code></p>
 <p>As a second protection, put the person in <code>keep</code>, such as <code>keep=&quot;week-3-4711&quot;</code>. Then the next person has other drafts.</p>
 <p><strong>The tools.</strong> Put a button of your app in <code>slot=&quot;tools&quot;</code> or <code>slot=&quot;tools-end&quot;</code>. Then one frame holds the words and the tools. Write <code>type=&quot;button&quot;</code> on each tool that does not send the form. A tool has words, or an icon with an <code>aria-label</code>.</p>
+<p><strong>What a person adds,</strong> such as files, stands above the words in <code>&lt;ul slot=&quot;added&quot;&gt;</code>. Each line is <code>&lt;li&gt;&lt;span&gt;ice-core.csv&lt;/span&gt;&lt;button type=&quot;button&quot; aria-label=&quot;Remove ice-core.csv&quot;&gt;&lt;/button&gt;&lt;/li&gt;</code>. An empty button shows a cross. When a line comes, a screen reader hears its first part, such as &quot;ice-core.csv added&quot;. Your script removes a line, and then puts the focus on another part.</p>
 <ubc-table><table>
 <thead><tr><th scope="col"><code>layout</code></th><th scope="col">What a person sees</th></tr></thead>
 <tbody>
@@ -355,6 +365,7 @@ customElements.whenDefined('ubc-writing').then((writing) =&gt; writing.clearAll(
 <tbody>
 <tr><th scope="row">No name</th><td>A label and its textarea. The textarea stands directly in the element when there are tools.</td></tr>
 <tr><th scope="row"><code>box</code></th><td>The element puts the textarea here when there are tools. You do not write it.</td></tr>
+<tr><th scope="row"><code>added</code></th><td>What a person added, such as files: a <code>&lt;ul&gt;</code> with a line for each. It stands in the frame, above the words.</td></tr>
 <tr><th scope="row"><code>tools</code></th><td>Tools of your app, at the start of the toolbar.</td></tr>
 <tr><th scope="row"><code>tools-end</code></th><td>Tools at the end of the toolbar, such as Send.</td></tr>
 <tr><th scope="row"><code>below</code></th><td>Words below the frame.</td></tr>
