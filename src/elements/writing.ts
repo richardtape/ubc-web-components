@@ -73,6 +73,10 @@ const growsByItself = CSS.supports('field-sizing', 'content')
  * **The tools.** Put a button of your app in `slot="tools"` or `slot="tools-end"`. Then one frame holds the words and the
  * tools. Write `type="button"` on each tool that does not send the form. A tool has words, or an icon with an `aria-label`.
  *
+ * **What a person adds,** such as files, stands above the words in `<ul slot="added">`. Each line is
+ * `<li><span>ice-core.csv</span><button type="button" aria-label="Remove ice-core.csv"></button></li>`. An empty button shows a cross. When a line comes, a
+ * screen reader hears its first part, such as "ice-core.csv added". Your script removes a line, and then puts the focus on another part.
+ *
  * | `layout` | What a person sees |
  * |---|---|
  * | `toolbar` | The words, and the tools below them |
@@ -89,6 +93,7 @@ const growsByItself = CSS.supports('field-sizing', 'content')
  * @attr {"toolbar" | "line"} layout - Where the tools stand. The default is "toolbar". With no tools, it does nothing.
  * @slot - A label and its textarea. The textarea stands directly in the element when there are tools.
  * @slot box - The element puts the textarea here when there are tools. You do not write it.
+ * @slot added - What a person added, such as files: a `<ul>` with a line for each. It stands in the frame, above the words.
  * @slot tools - Tools of your app, at the start of the toolbar.
  * @slot tools-end - Tools at the end of the toolbar, such as Send.
  * @slot below - Words below the frame.
@@ -122,8 +127,10 @@ export class UbcWriting extends UbcAnswer {
       outline-offset: 2px;
       background: var(--ubc-control-background, var(--ubc-color-page));
     }
-    .framed [name="box"] { display: block; flex: 1 0 100%; min-inline-size: 0 }
+    .framed :is([name="added"], [name="box"]) { display: block; flex: 1 0 100%; min-inline-size: 0 }
+    .frame:not(.added) [name="added"] { display: none } /* or it is an empty row */
     .words [name="box"] { flex-basis: calc(100% + 0.5rem); max-inline-size: none; margin: -0.25rem -0.25rem 0.125rem; border-block-end: 1px solid var(--ubc-color-line) }
+    .added [name="box"] { margin-block-start: 0 }
     .line { --_tool-radius: 2rem; border-radius: calc(var(--ubc-control-radius, var(--ubc-radius)) + 1.5rem) }
     .line:not(.long) { flex-wrap: nowrap }
     .line [name="box"] { display: var(--_writing-rest, block) }
@@ -140,6 +147,8 @@ export class UbcWriting extends UbcAnswer {
   #frame = document.createElement('div')
   /** The error of the base. It stands below the frame. */
   #problem: HTMLElement | undefined
+  /** The added things of the last drawing. */
+  #added: Element[] | undefined
   #said = document.createElement('p')
   #end = document.createElement('div')
   #limit = makeNote('span')
@@ -187,9 +196,9 @@ export class UbcWriting extends UbcAnswer {
     this.#offer.append(this.#why, this.#putBack, this.#remove)
     const slot = (name: string) => Object.assign(document.createElement('slot'), { name })
     this.#frame.className = 'frame'
-    this.#frame.append(slot('box'), slot('tools'), this.#count, slot('tools-end'))
+    this.#frame.append(slot('added'), slot('box'), slot('tools'), this.#count, slot('tools-end'))
     this.#frame.addEventListener('click', ({ target }) => { // the frame looks like one box, so its empty part is the box too
-      if (this.shadowRoot.contains(target as Node)) this.#textarea?.focus()
+      if (this.shadowRoot.contains(target as Node) || (target as Element).slot === 'added') this.#textarea?.focus()
     })
     this.shadowRoot.append(slot(''), this.#frame, slot('below'), this.#end, this.#offer, this.#said)
     this.addEventListener('beforeinput', () => { // the address and the draft can be new, and an app can empty the box with no event
@@ -348,6 +357,12 @@ export class UbcWriting extends UbcAnswer {
     const { classList } = this.#frame
     classList.toggle('tools', hasTools)
     classList.toggle('framed', isFramed)
+    const added = [...this.querySelectorAll(':scope > [slot="added"] > *')]
+    classList.toggle('added', added.length > 0)
+    const news = added.filter((each) => !this.#added?.includes(each)).map((each) => each.firstElementChild?.textContent)
+    // Not the ones that came with the page. After one goes, the old words go too, so the same file can come again.
+    if (this.#added && (news.length || added.length < this.#added.length)) this.#say(() => (news.length ? `${news.join(', ')} added` : ''))
+    this.#added = added
     classList.toggle('line', isFramed && layout === 'line')
     // Tools with words have a line above them. An icon does not need it.
     classList.toggle('words', isFramed && layout !== 'line' && !!this.querySelector(':scope > :is(button:not([aria-label]), ubc-speak[look="word"])[slot="tools"]'))
@@ -385,7 +400,7 @@ export class UbcWriting extends UbcAnswer {
       classList.remove('long')
       const { lineHeight, fontSize, paddingTop, paddingBottom } = getComputedStyle(textarea)
       const rows = (textarea.scrollHeight - parseFloat(paddingTop) - parseFloat(paddingBottom)) / (parseFloat(lineHeight) || 1.5 * parseFloat(fontSize)) // an app can write line-height: normal
-      classList.toggle('long', rows > 1.5 || textarea.clientWidth < 6 * parseFloat(fontSize)) // or nobody can press or read a box this narrow
+      classList.toggle('long', classList.contains('added') || rows > 1.5 || textarea.clientWidth < 6 * parseFloat(fontSize)) // or nobody can press or read a box this narrow
     }
     if (!growsByItself) textarea.style.height = `${textarea.scrollHeight + textarea.offsetHeight - textarea.clientHeight}px`
     this.style.minHeight = ''
