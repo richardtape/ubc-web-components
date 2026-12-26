@@ -69,6 +69,12 @@ export function inSight(tell: (part: Part) => void, host: Element): () => void {
   }
 }
 
+/** Scrolls the panel until this part of it is in sight, with this much space above and below. scrollIntoView could scroll the page too. */
+export function reach(panel: Element, part: Element, space: number): void {
+  const [at, box] = [part.getBoundingClientRect(), panel.getBoundingClientRect()]
+  panel.scrollTop += Math.min(0, at.top - box.top - space) || Math.max(0, at.bottom - box.bottom + space)
+}
+
 /**
  * Below the button, or above, or beside, inside the part of the window that a person sees. It follows the button each frame until `stop`. `lost` is called
  * when the button is out of sight. Show the panel first, as a popover. `place` measures it again, after its content changed:

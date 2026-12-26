@@ -1,6 +1,6 @@
 // The layout "card" of ubc-menu: a small list beside the button, over the page, on every screen.
 import type { Layout } from '../elements/menu.ts'
-import { follow, inSight } from './place.ts'
+import { follow, inSight, reach } from './place.ts'
 
 // When the card is lower than its list, it has a bar at each end. An arrow in it says that more follows, or is above: a cut line
 // alone is no sign, because it can look like the end. At its end the bar stays with no arrow. So when a person presses at one
@@ -52,11 +52,8 @@ export const layout: Layout = ({ host, button, panel, close }) => {
     if (dataset.more !== undefined) dataset.more = `${scrollTop > 1 ? 'up' : ''} ${scrollHeight - clientHeight - scrollTop > 1 ? 'down' : ''}`
   }
   const bar = () => parseFloat(getComputedStyle(panel).scrollPaddingTop)
-  /** Scrolls the list until this line is between the bars. scrollIntoView could scroll the page too. */
-  const show = (line: Element) => {
-    const [at, box] = [line.getBoundingClientRect(), panel.getBoundingClientRect()]
-    panel.scrollTop += Math.min(0, at.top - box.top - bar()) || Math.max(0, at.bottom - box.bottom + bar())
-  }
+  /** Scrolls the list until this line is between the bars. */
+  const show = (line: Element) => reach(panel, line, bar())
   const question = () => panel.querySelector<HTMLElement>('.ubc-menu-ask')
   /** Finds the place again, for new content or a new size. */
   const fit = () => {

@@ -1,7 +1,7 @@
 // The layout "sheet" of ubc-menu. On a phone it is a modal panel at the bottom edge, near the thumb, with the name of the thing on top.
 // On a laptop it is the same panel beside its button.
 import type { Layout } from '../elements/menu.ts'
-import { follow, inSight, type Part } from './place.ts'
+import { follow, inSight, reach, type Part } from './place.ts'
 
 export const styles = `
   /* The nearest row or article is what the sheet is about. */
@@ -129,11 +129,8 @@ export const layout: Layout = ({ host, button, panel, close }) => {
     back?.()
     back = undefined
   }
-  /** A sheet on a small phone, or with very large words, scrolls. scrollIntoView() can move the page too. */
-  const look = (part: HTMLElement) => {
-    const [at, box] = [part, dialog].map((each) => each.getBoundingClientRect()) as [DOMRect, DOMRect]
-    dialog.scrollTop += Math.max(0, at.bottom + 8 - box.bottom) || Math.min(0, at.top - 8 - box.top)
-  }
+  /** A sheet on a small phone, or with very large words, scrolls. */
+  const look = (part: HTMLElement) => reach(dialog, part, 8)
   const focus = (part: HTMLElement) => {
     part.focus({ preventScroll: true })
     look(part) // it can have the focus already, at another place
