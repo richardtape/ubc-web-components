@@ -21,6 +21,7 @@ import { addSheet } from '../sheet.ts'
  * - Listen to anything. `stop` ends that. When something other than the element changes the place of a note, call `host.changed()`.
  *
  * What a layout must do:
+ * - It brings a note that a person opened into sight. The focus goes there with `preventScroll`, so the page does not move by itself.
  * - The app can write its text again at any time, and your parts in it are gone then. The items are back in `host.list` before `draw`.
  * - `draw` gives the same page when nothing changed. It writes only what is new, and it moves an item only when it stands
  *   in the wrong place. Else the element draws for ever, and a selection in a note is lost.
@@ -150,7 +151,11 @@ export class UbcNotes extends UbcElement {
   #painted: [Highlight, Range][] = []
   #lost = make('section', inEnglish(make('h2'), 'Words that are gone'), inEnglish(make('p'), 'The text changed. These notes stay, but they have no place now.'), make('ul'))
   #voice = makeVoice('status')
-  #changes = new MutationObserver(() => this.changed())
+  /** Each piece of text of the app that we cut for a number: its own node first, then the tails that we made. */
+  #cuts: Text[][] = []
+  /** The text nodes that the app wrote since the last drawing. */
+  #written = new Set<Node>()
+  #changes = new MutationObserver((records) => this.#hear(records))
   #sizes = new ResizeObserver(() => this.changed())
 
   constructor() {
@@ -181,16 +186,21 @@ export class UbcNotes extends UbcElement {
   }
 
   disconnectedCallback(): void {
+    this.#hear(this.#changes.takeRecords())
     this.#changes.disconnect()
     this.#sizes.disconnect()
     this.#voice.stop()
     this.#stop()
     this.#paint()
+    this.#heal()
+    for (const button of this.#buttons.values()) button.remove()
+    this.#join()
   }
 
   /**
    * All the notes, for an app that draws with a script. They take the place of the list in the HTML.
    * Each one is `{ id, quote, text }`. It can have `before` and `after` (the words around the quotation), `at` (its place in the text), `by`, `kind` and `lang`.
+   * An item that is in the HTML too keeps its `<li>`. Only the `<blockquote>` and the `<p>` that are its children change. Its other parts, such as a form or a menu, stay.
    * When the list or a note in it is not right, it warns, and the last notes stay.
    */
   get notes(): NoteItem[] { return this.#notes.map((note) => ({ ...note })) }
@@ -234,6 +244,7 @@ export class UbcNotes extends UbcElement {
       if (!many) this.#open = new Set([...this.#open].slice(-1))
     }
 
+    this.#heal()
     this.#readList(list)
     let read = textOf(text)
     const ids = new Set<string>()
@@ -319,13 +330,12 @@ export class UbcNotes extends UbcElement {
         this.#buttons.set(id, button)
       }
       const { endContainer, endOffset } = read.rangeOf(start, end)
-      // A button in a link would open the link.
-      const control = endContainer.parentElement!.closest('a, button, label, summary')
-      const isInside = control && text.contains(control)
-      const key = isInside ? control : end
-      const group = groups.get(key) ?? { at: isInside ? control : endContainer, offset: isInside ? 0 : endOffset, end, buttons: [] }
+      // A button in a link would open the link, and one in a formula would break it. So it stands after the outermost of these.
+      let whole: Element | undefined
+      for (let part = endContainer.parentElement!; part !== text; part = part.parentElement!) if (isWhole(part)) whole = part
+      const group = groups.get(whole ?? end) ?? { at: whole ?? endContainer, offset: whole ? 0 : endOffset, end, buttons: [] }
       group.buttons.push(button)
-      groups.set(key, group)
+      groups.set(whole ?? end, group)
     }
     let isMoved = false
     // From the last to the first: a cut in a piece of text changes only what is after it.
@@ -333,11 +343,64 @@ export class UbcNotes extends UbcElement {
       const isCut = at instanceof Text && offset < at.length
       let last: Node | null = at
       if (!isCut && buttons.every((button) => (last = last!.nextSibling) === button)) continue
-      if (isCut) at.splitText(offset);
+      if (isCut) this.#cut(at, offset);
       (at as ChildNode).after(...buttons)
       isMoved = true
     }
-    return isMoved
+    return this.#join() || isMoved
+  }
+
+  #hear(records: MutationRecord[]): void {
+    for (const { type, target } of records) if (type === 'characterData') this.#written.add(target)
+    this.changed()
+  }
+
+  #cut(node: Text, offset: number): void {
+    let pieces = this.#cuts.find((each) => each.includes(node))
+    if (!pieces) this.#cuts.push(pieces = [node])
+    pieces.splice(pieces.indexOf(node) + 1, 0, node.splitText(offset))
+  }
+
+  /**
+   * Makes the text right after a change of the app. A framework keeps the node that it made, and knows nothing of our tails.
+   * When it wrote that node, all the new words are in it, and the tails are old. When it moved the node, or put something after it, the node gets its words back.
+   */
+  #heal(): void {
+    this.#cuts = this.#cuts.filter(([own, ...tails]) => {
+      // The browser writes in the pieces when a person types. All of them count then.
+      if (own!.parentElement?.isContentEditable) return true
+      const isOld = this.#written.has(own!) && !tails.some((tail) => this.#written.has(tail))
+      let last = own!
+      const isInOrder = tails.every((tail) => {
+        let before = tail.previousSibling
+        while (before instanceof Element && before.hasAttribute(ours)) before = before.previousSibling
+        const isNext = before === last
+        last = tail
+        return isNext
+      })
+      if (!isOld && isInOrder) return true
+      if (!isOld) own!.appendData(tails.map((tail) => tail.data).join(''))
+      for (const tail of tails) tail.remove()
+      return false
+    })
+    this.#written.clear()
+  }
+
+  /** Two pieces with no number between them are one again. It says whether there were any. */
+  #join(): boolean {
+    let isJoined = false
+    this.#cuts = this.#cuts.filter((pieces) => {
+      for (let i = pieces.length - 1; i > 0; i--) {
+        const [before, tail] = [pieces[i - 1]!, pieces[i]!]
+        if (tail.previousSibling !== before) continue
+        before.appendData(tail.data)
+        tail.remove()
+        pieces.splice(i, 1)
+        isJoined = true
+      }
+      return pieces.length > 1
+    })
+    return isJoined
   }
 
   #putClose(item: HTMLElement, isOpen: boolean): void {
@@ -378,6 +441,7 @@ export class UbcNotes extends UbcElement {
 
   /** Paints the words, and takes the old paint away. Other elements of the page have their words in the same three highlights. */
   #paint(notes: Pick<Shown, 'range' | 'isOpen'>[] = [], over: Range[] = []): void {
+    if (!CSS.highlights) return // the numbers still show the places
     for (const [highlight, range] of this.#painted) highlight.delete(range)
     this.#painted = []
     const paint = (name: string, priority: number, range: Range) => {
@@ -443,12 +507,15 @@ export class UbcNotes extends UbcElement {
   }
 }
 
-/** Writes a note of the app in its item, only when it is new. So a selection in it stays. */
+/** A part that a number must not stand in: a control, or something that draws its own content, such as a formula. An element around whole paragraphs is not one. */
+const isWhole = (part: Element) => part.matches('a, button, label, summary, math, svg') || (part.localName.includes('-') && !part.querySelector('p, li'))
+
+/** Writes a note of the app in its item, only when it is new. So a selection in it stays. The other parts of the item can hold words that a person types. */
 const written = new WeakMap<HTMLElement, string>()
 function writeNote(item: HTMLElement, note: NoteItem): void {
-  const now = JSON.stringify(note)
-  if (written.get(item) === now) return
-  written.set(item, now)
+  const words = JSON.stringify(note)
+  if (written.get(item) === words) return
+  written.set(item, words)
   const { id, quote, text, by, kind, lang } = note
   item.dataset.note = `${id}`
   for (const name of ['before', 'after', 'at'] as const) {
@@ -458,7 +525,11 @@ function writeNote(item: HTMLElement, note: NoteItem): void {
   const who = make('p', ...kind ? [make('b', kind)] : [], ...by ? [kind ? ' from ' : 'From ', by] : [])
   const lines = text.split(/\n+/).map((line) => make('p', line))
   for (const line of lines) setLanguage(line, lang)
-  item.replaceChildren(make('blockquote', quote), ...kind || by ? [who] : [], ...lines)
+  const old = item.querySelectorAll(':scope > :is(blockquote, p)')
+  const now = [make('blockquote', quote), ...kind || by ? [who] : [], ...lines]
+  if (old[0]) old[0].before(...now)
+  else item.prepend(...now)
+  for (const part of old) part.remove()
 }
 
 /** The places that two notes or more have. The notes are in the order of the text. */

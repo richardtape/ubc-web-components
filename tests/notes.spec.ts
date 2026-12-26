@@ -170,6 +170,62 @@ test('the app can write its list again, or one note of it, and nothing of the ol
   await expect(number(page, 1)).toHaveAttribute('aria-expanded', 'true')
 })
 
+const note = (id: string, quote: string, more = '') => `<li data-note="${id}"><blockquote>${quote}</blockquote><p>Why?</p>${more}</li>`
+
+test('a framework that writes its own piece of text again finds it whole, and the page shows the text once', async ({ page }) => {
+  const words = 'Cities store heat at night. They cool slowly.'
+  await write(page, `<ubc-notes><article><p>${words}</p></article><ol>${note('a', 'store heat')}${note('b', 'cool')}</ol></ubc-notes>`)
+  await page.evaluate(() => { Object.assign(window, { own: document.querySelector('article p')!.firstChild }) })
+  /** The framework knows only the one node that it made. */
+  const set = async (text: string) => { await page.evaluate((text) => { (window as unknown as { own: Text }).own.data = text }, text); await settle(page) }
+  const seen = () => page.locator('article p').evaluate((p) => [...p.childNodes].filter((node) => node instanceof Text).map((node) => node.textContent).join(''))
+  for (const text of [`Big ${words}`, `Big ${words}`, `Very big ${words}`]) {
+    await set(text)
+    expect(await seen()).toBe(text)
+    expect(await painted(page, 'ubc-note')).toBe('store heat|cool')
+    expect(await numbers(page)).toEqual(['1', '2'])
+  }
+  // The new text ends where the cut was.
+  await set('Very big Cities store heat')
+  expect(await seen()).toBe('Very big Cities store heat')
+  await set(words)
+  // One number goes, then all. Then the node is whole.
+  await page.evaluate(() => document.querySelector('[data-note="b"]')!.remove())
+  await settle(page)
+  expect(await page.evaluate(() => (window as unknown as { own: Text }).own.nextSibling!.nextSibling!.textContent)).toBe(' at night. They cool slowly.')
+  await page.evaluate(() => document.querySelector('ubc-notes')!.remove())
+  expect(await page.evaluate(() => (window as unknown as { own: Text }).own.data)).toBe(words)
+  expect(said).toEqual([])
+})
+
+test('a person who types in a text with notes loses no words', async ({ page }) => {
+  await write(page, `<ubc-notes><article contenteditable="true"><p>Cities store heat at night.</p></article><ol>${note('a', 'store heat')}</ol></ubc-notes>`)
+  await page.evaluate(() => { document.querySelector('article')!.focus(); getSelection()!.collapse(document.querySelector('article p')!.firstChild!, 0) })
+  await page.keyboard.type('Big ')
+  await settle(page)
+  expect((await page.locator('article').textContent())!.replace(/\s/g, ' ')).toBe('Big Cities store heat1 at night.')
+})
+
+test('`notes` writes only the quotation and the words of an item, and a reply that a person types stays', async ({ page }) => {
+  await write(page, `<ubc-notes><article><p>Cities store heat at night.</p></article><ol>${note('a', 'store heat', '<form><textarea aria-label="Reply"></textarea></form>')}</ol></ubc-notes>`)
+  const reply = page.getByRole('textbox', { name: 'Reply' })
+  await reply.fill('My long answer')
+  await page.evaluate(() => { document.querySelector('ubc-notes')!.notes = [{ id: 'a', quote: 'at night', text: 'New words' }] })
+  await settle(page)
+  await expect(reply).toHaveValue('My long answer')
+  await expect(reply).toBeFocused()
+  await expect(number(page, 1)).toHaveAccessibleName('Note 1, on: at night')
+  expect(await item(page, 'a').evaluate((each) => [...each.children].map((part) => part.localName))).toEqual(['blockquote', 'p', 'form'])
+  await expect(item(page, 'a')).toContainText('New words')
+  await expect(item(page, 'a')).not.toContainText('Why?')
+})
+
+test('a number stands after a formula, and not in it. An element around whole paragraphs is no formula', async ({ page }) => {
+  await write(page, `<ubc-notes><article><x-text><p>Energy is <x-formula><b>E = mc</b></x-formula> here, and <math><mi>x</mi><mo>=</mo><mn>2</mn></math> there.</p><p>The end.</p></x-text></article><ol>
+    ${note('a', 'Energy is E = mc')}${note('b', 'x=2')}</ol></ubc-notes>`)
+  expect(await page.locator('.ubc-notes-number').evaluateAll((all) => all.map((each) => each.previousElementSibling!.localName))).toEqual(['x-formula', 'math'])
+})
+
 test('another layout gets each note, and an unknown one warns and gives margin', async ({ page }) => {
   await visit(page, path)
   await number(page, 1).click()

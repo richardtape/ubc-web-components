@@ -3327,7 +3327,7 @@
               "type": {
                 "text": "{ id: string | number; quote: string; text: string; before?: string | null; after?: string | null; at?: number | null; by?: string | null; kind?: string | null; lang?: string | null }[]"
               },
-              "description": "All the notes, for an app that draws with a script. They take the place of the list in the HTML.\nEach one is `{ id, quote, text }`. It can have `before` and `after` (the words around the quotation), `at` (its place in the text), `by`, `kind` and `lang`.\nWhen the list or a note in it is not right, it warns, and the last notes stay."
+              "description": "All the notes, for an app that draws with a script. They take the place of the list in the HTML.\nEach one is `{ id, quote, text }`. It can have `before` and `after` (the words around the quotation), `at` (its place in the text), `by`, `kind` and `lang`.\nAn item that is in the HTML too keeps its `<li>`. Only the `<blockquote>` and the `<p>` that are its children change. Its other parts, such as a form or a menu, stay.\nWhen the list or a note in it is not right, it warns, and the last notes stay."
             }
           ],
           "events": [

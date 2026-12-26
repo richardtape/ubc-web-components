@@ -285,7 +285,7 @@
 <ubc-table><table aria-labelledby="properties">
 <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">What it does</th></tr></thead>
 <tbody>
-<tr><th scope="row"><code>notes</code></th><td><code>{ id: string | number; quote: string; text: string; before?: string | null; after?: string | null; at?: number | null; by?: string | null; kind?: string | null; lang?: string | null }[]</code></td><td><p>All the notes, for an app that draws with a script. They take the place of the list in the HTML. Each one is <code>{ id, quote, text }</code>. It can have <code>before</code> and <code>after</code> (the words around the quotation), <code>at</code> (its place in the text), <code>by</code>, <code>kind</code> and <code>lang</code>. When the list or a note in it is not right, it warns, and the last notes stay.</p>
+<tr><th scope="row"><code>notes</code></th><td><code>{ id: string | number; quote: string; text: string; before?: string | null; after?: string | null; at?: number | null; by?: string | null; kind?: string | null; lang?: string | null }[]</code></td><td><p>All the notes, for an app that draws with a script. They take the place of the list in the HTML. Each one is <code>{ id, quote, text }</code>. It can have <code>before</code> and <code>after</code> (the words around the quotation), <code>at</code> (its place in the text), <code>by</code>, <code>kind</code> and <code>lang</code>. An item that is in the HTML too keeps its <code>&lt;li&gt;</code>. Only the <code>&lt;blockquote&gt;</code> and the <code>&lt;p&gt;</code> that are its children change. Its other parts, such as a form or a menu, stay. When the list or a note in it is not right, it warns, and the last notes stay.</p>
 </td></tr>
 </tbody>
 </table></ubc-table>
