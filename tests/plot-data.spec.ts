@@ -1,5 +1,6 @@
 // What ubc-plot reads: a table that is inside it, or the data of a script.
 import { expect, test, type Page } from '@playwright/test'
+import { fromData } from '../src/plot/data.ts'
 import { open } from './open.ts'
 
 type Data = typeof import('../src/plot/data.ts')
@@ -94,6 +95,8 @@ test('a table of ranges with a heading that is not one is a fault, and not raw v
     expect(await read(page, table(['Mark', 'Class'], [['40-49', '2'], [words, '3']]), 'histogram'), words).toMatch(/^row 2 is ".+"\. Write a range with two ends, such as "0-49"\.$/)
   }
   expect(await read(page, table(['Mark', 'Class'], [['Under 50', '2']]), 'histogram')).toMatch(/^row 1 is "Under 50"/)
+  // The counts of siblings would look like values.
+  expect(await read(page, table(['Siblings', 'Students'], [['0', '12'], ['1', '30'], ['2', '9']]), 'histogram')).toBe('Write a range in each row, such as "2-2".')
 })
 
 test('raw values are in columns, without the names of people and the empty cells', async ({ page }) => {
@@ -124,6 +127,30 @@ test('a table with no rows has no points', async ({ page }) => {
     const found = await read(page, table(['X', 'Y'], []), kind) as import('../src/plot/data.ts').Plotted
     expect(found.series.flatMap((each) => [...each.points, ...each.values ?? [], ...each.bins ?? []]), kind).toEqual([])
   }
+})
+
+test('merged cells are a fault for each kind, in the head and in the body', async ({ page }) => {
+  const head = '<thead><tr><th>Week</th><th>Vancouver</th><th>Winnipeg</th></tr></thead>'
+  const row = '<tr><th scope="row">1</th><td>2</td><td>3</td></tr>'
+  for (const html of [
+    `<thead><tr><th rowspan="2">Week</th><th colspan="2">Rain</th></tr><tr><th>Vancouver</th><th>Winnipeg</th></tr></thead><tbody>${row}</tbody>`,
+    `${head}<tbody>${row}<tr><th scope="row">2</th><td colspan="2">4</td></tr></tbody>`,
+  ]) for (const kind of ['line', 'scatter', 'histogram', 'box'] as const) expect(await read(page, html, kind), kind).toBe('Write one row of headings, with no merged cells.')
+  // Some editors write these on each cell. They merge nothing.
+  expect(await read(page, `${head.replace('<th>', '<th colspan="1" rowspan="1">')}<tbody>${row}</tbody>`, 'line')).toMatchObject({ series: [{ name: 'Vancouver' }, { name: 'Winnipeg' }] })
+})
+
+test('a row with only empty cells is left out, and the others keep their numbers', async ({ page }) => {
+  expect(await read(page, table(['Year', 'Count'], [['2024', '1'], ['2025', '2'], ['', '']]), 'line')).toMatchObject({ x: 'number', series: [{ points: [{ x: 2024, y: 1 }, { x: 2025, y: 2 }] }] })
+  expect(await read(page, table(['Year', 'Count'], [['2024', '1'], ['', ''], ['2025', 'two']]), 'line')).toMatch(/^row 3, "Count" is "two"/)
+})
+
+test('one x that is not like most of the others is a fault, and does not make words of them all', async ({ page }) => {
+  const line = (xs: string[]) => fromData({ series: [{ name: 'Air', points: xs.map((x) => [x, 1]) }] }, 'line')
+  expect(line(['2026-01-05', '2026-01-12', 'Jan 19', '2026-02-02'])).toBe('series "Air", point 3 has the x "Jan 19", and most of the others are dates.')
+  expect(line(['1', '2', 'Final', 'Late', '3'])).toBe('series "Air", point 3 has the x "Final", and most of the others are numbers.')
+  expect(line(['2026-01-05', '2026-01-12', 'Jan 19', 'Jan 26'])).toMatchObject({ x: 'word' })
+  expect(await read(page, table(['Day', 'T'], [['2026-01-05', '1'], ['', ''], ['Jan 12', '1'], ['2026-01-19', '1']]), 'line')).toBe('row 3 is "Jan 12", and most of the others are dates.')
 })
 
 test('a cell that is not one number is a fault, with its row and column', async ({ page }) => {

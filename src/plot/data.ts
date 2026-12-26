@@ -33,7 +33,15 @@ function timeOf(value: unknown): number | undefined {
 
 /** Where an x is on its axis. A word has no such place. */
 const placeOf = (kind: Plotted['x'], x: unknown) => (kind === 'date' ? timeOf(x) : numberOf(x))
-const kindOf = (xs: unknown[]): Plotted['x'] => (['number', 'date'] as const).find((kind) => xs.every((x) => placeOf(kind, x) !== undefined)) ?? 'word'
+/** What the xs are. When most of them are numbers or dates, another one is a mistake. `where` names an x in a message. */
+function kindOf(xs: { x: unknown; where: () => string }[]): Plotted['x'] {
+  for (const kind of ['number', 'date'] as const) {
+    const others = xs.filter(({ x }) => placeOf(kind, x) === undefined)
+    if (!others.length) return kind
+    if (others.length < xs.length / 2) throw `${others[0]!.where()}, and most of the others are ${kind}s.`
+  }
+  return 'word'
+}
 const inOrder = (points: Point[]) => points.sort((a, b) => a.x - b.x)
 
 /** A value, as a developer writes it in a message. */
@@ -84,15 +92,15 @@ function endsOf(cell: Cell): [number, number] | undefined {
 }
 
 /** The bins of the ranges in the row headings. A bin ends where the next one can start, so a range that the table leaves out stays empty. */
-function binsIn(rows: HTMLTableCellElement[][]): { from: number; to: number }[] {
+function binsIn(rows: HTMLTableCellElement[][], rowOf: (i: number) => string): { from: number; to: number }[] {
   const ranges = rows.map(([cell], i) => {
     const ends = endsOf(cell)
-    if (!ends) throw `row ${i + 1} is ${showCell(cell)}. Write a range with two ends, such as "0-49".`
+    if (!ends) throw `${rowOf(i)} is ${showCell(cell)}. Write a range with two ends, such as "0-49".`
     return ends
   })
   const gaps = ranges.slice(1).map(([from], i) => {
     const gap = tidy(from - ranges[i]![1])
-    if (gap < 0) throw `row ${i + 2}: the ranges must go from low to high, and not cross.`
+    if (gap < 0) throw `${rowOf(i + 1)}: the ranges must go from low to high, and not cross.`
     return gap
   })
   // From "40-49" to "50-59" the gap is 1. When each row is further from the next, ranges are missing.
@@ -115,14 +123,18 @@ function headCells(table: HTMLTableElement): HTMLTableCellElement[] {
 export const headsOf = (table: HTMLTableElement): Series[] => headCells(table).map((cell) => nameIn(table, cell))
 
 function readTable(table: HTMLTableElement, kind: Kind): Plotted {
-  const rows = dataRows(table).map(shown)
+  const all = dataRows(table).map(shown)
+  if ([...table.rows].some(({ cells }) => [...cells].some(({ colSpan, rowSpan }) => colSpan > 1 || rowSpan > 1))) throw 'Write one row of headings, with no merged cells.'
+  // A row with only empty cells has nothing to say. The others keep their numbers in a message.
+  const rows = all.filter((row) => row.some((cell) => textOf(cell)))
+  const rowOf = (i: number) => `row ${all.indexOf(rows[i]!) + 1}`
   const heads = headCells(table)
   const width = rows.reduce((most, row) => Math.max(most, row.length), heads.length)
   /** A series for each column, from `first` to the last. */
   const columnsFrom = (first: number, read: (j: number) => Partial<Series>): Series[] =>
     Array.from({ length: Math.max(width - first, 0) }, (_, i) => ({ ...nameIn(table, heads[first + i]), ...read(first + i) }))
 
-  const fault = (i: number, j: number, rest: string) => `row ${i + 1}, ${showCell(heads[j])} is ${showCell(rows[i]![j])}${rest}`
+  const fault = (i: number, j: number, rest: string) => `${rowOf(i)}, ${showCell(heads[j])} is ${showCell(rows[i]![j])}${rest}`
   /** The number of a cell, or null when the cell is empty. */
   const numberAt = (i: number, j: number) => {
     if (!textOf(rows[i]![j])) return null
@@ -133,15 +145,15 @@ function readTable(table: HTMLTableElement, kind: Kind): Plotted {
 
   /** What the first cell of each row says as x. A raised mark would join a number, so it is a fault there. */
   const xsOf = () => rows.map(([cell], i) => {
-    if (cell && isBroken(cell) && /^[\d\s.,:/−-]+$/.test(textOf(cell))) throw `row ${i + 1}, ${showCell(heads[0])} has a raised mark on a number. Put the mark in another place.`
-    return valueOf(cell)
+    if (cell && isBroken(cell) && /^[\d\s.,:/−-]+$/.test(textOf(cell))) throw `${rowOf(i)}, ${showCell(heads[0])} has a raised mark on a number. Put the mark in another place.`
+    return { x: valueOf(cell), where: () => `${rowOf(i)} is ${showCell(cell)}` }
   })
 
   if (kind === 'line') {
     const words = rows.map(([cell]) => textOf(cell))
     const xs = xsOf()
     const x = kindOf(xs)
-    const at = (i: number) => (x === 'word' ? i : placeOf(x, xs[i])!)
+    const at = (i: number) => (x === 'word' ? i : placeOf(x, xs[i]!.x)!)
     const series = columnsFrom(1, (j) => {
       const points = rows.map((_, i) => ({ x: at(i), y: numberAt(i, j) }))
       return { points: x === 'word' ? points : inOrder(points) }
@@ -151,15 +163,15 @@ function readTable(table: HTMLTableElement, kind: Kind): Plotted {
 
   if (kind === 'scatter') {
     const xs = xsOf()
-    const x = kindOf(xs.filter((words) => words !== ''))
+    const x = kindOf(xs.filter(({ x }) => x !== ''))
     const at = (i: number) => {
-      const found = placeOf(x, xs[i])
+      const found = placeOf(x, xs[i]!.x)
       if (found === undefined) throw fault(i, 0, '. The first column of a scatter is x: a number or a date.')
       return found
     }
     const points = (j: number) => rows.flatMap((_, i) => {
       const y = numberAt(i, j)
-      return y === null || xs[i] === '' ? [] : [{ i, point: { x: at(i), y } }]
+      return y === null || xs[i]!.x === '' ? [] : [{ i, point: { x: at(i), y } }]
     })
     const isGrouped = width > 2 && rows.length > 0 && rows.every((row) => /^\p{L}/u.test(textOf(row[width - 1])))
     if (!isGrouped) return { x, words: [], series: columnsFrom(1, (j) => ({ points: points(j).map(({ point }) => point) })) }
@@ -176,8 +188,11 @@ function readTable(table: HTMLTableElement, kind: Kind): Plotted {
   /** Whether each row starts with a heading, such as the name of a person. */
   const isNamed = rows.length > 0 && rows.every(([cell]) => cell?.matches('th'))
 
+  // Counts beside single numbers would look like values.
+  if (kind === 'histogram' && isNamed && rows.every(([cell]) => numberOf(textOf(cell)) !== undefined)) throw 'Write a range in each row, such as "2-2".'
+
   if (kind === 'histogram' && width > 1 && rows.some(([cell]) => isRange(minus(textOf(cell))))) {
-    const ends = binsIn(rows)
+    const ends = binsIn(rows, rowOf)
     return withoutX(columnsFrom(1, (j) => ({
       bins: ends.flatMap((bin, i) => {
         const count = numberAt(i, j)
@@ -193,7 +208,7 @@ function readTable(table: HTMLTableElement, kind: Kind): Plotted {
     const wrong = fives.flatMap((values, i) => (isFive(values) ? [] : [i]))
     if (!wrong.length) return withoutX(rows.map((row, i) => ({ ...nameIn(table, row[0]), five: fives[i] as Five })))
     // Half of the rows or more are five numbers, so one that is not is a mistake. Otherwise the rows are raw values.
-    if (wrong.length <= rows.length / 2) throw `row ${wrong[0]! + 1}, ${showCell(rows[wrong[0]!]![0])}, is not five numbers from low to high.`
+    if (wrong.length <= rows.length / 2) throw `${rowOf(wrong[0]!)}, ${showCell(rows[wrong[0]!]![0])}, is not five numbers from low to high.`
   }
 
   return withoutX(columnsFrom(isNamed ? 1 : 0, (j) => ({ values: rows.flatMap((_, i) => numberAt(i, j) ?? []) })))
@@ -232,7 +247,7 @@ function readData(data: unknown, kind: Kind): Plotted {
     if (!(typeof x === 'string' && x) && !Number.isFinite(x)) throw `${where} has the x ${show(x)}.`
     return { where, x: x as string | number, y: y === null ? null : numberFor(y, where) }
   }))
-  const x = kindOf(pairs.flat().map((pair) => pair.x))
+  const x = kindOf(pairs.flat().map(({ x, where }) => ({ x, where: () => `${where} has the x ${show(x)}` })))
   const words: string[] = []
   if (x === 'word' && kind === 'line') {
     for (const list of pairs) {
