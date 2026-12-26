@@ -5,7 +5,7 @@ What not each page needs. Read this after `SKILL.md`. There are two kinds:
 - **Extras:** elements with a script of their own, so other pages do not load it.
 - **Patterns**, at the end: only HTML, and `theme.css` gives it the look.
 
-This version has `ubc-chat`, `ubc-cite`, `ubc-menu`, `ubc-prose`, `ubc-question`, `ubc-sources`, `ubc-timer`, `ubc-turn`, `ubc-upload`.
+This version has `ubc-chat`, `ubc-cite`, `ubc-menu`, `ubc-prose`, `ubc-question`, `ubc-record`, `ubc-sources`, `ubc-timer`, `ubc-turn`, `ubc-upload`.
 
 Maths (`ubc-formula`), molecules (`ubc-molecule`) and diagrams (`ubc-diagram`) are in a second package, `ubc-web-components-content`. Its `README.md` says how.
 
@@ -88,6 +88,27 @@ Order, match, blanks, or a number with its unit. Do not use it to choose from yo
 - Formulas, pictures: data-name="Graph A" on `<li>`. Partners: also `<ul>` with data-partners, `<li>` with data-value="2" (the option's).
 - Never put the right answer in the page or an id. The server shuffles, checks, marks. readNumber reads numbers.
 - Sent: `<fieldset disabled>`. Then marks: `<p data-mark="partly">` after the legend; after a field `<small data-mark="wrong">`, then `<small>` with data-answer="4".
+
+## ubc-record
+A spoken answer. Do not use it for large files or bad networks: `ubc-upload`.
+
+```html
+<form method="post" action="/answers" enctype="multipart/form-data">
+<ubc-record max-seconds="60" required>
+<label for="morning">Describe your morning in French</label>
+<input id="morning" type="file" name="morning" accept="audio/*">
+</ubc-record>
+<button>Send answer</button>
+</form>
+```
+
+- Needs HTTPS. Allow microphone in Permissions-Policy. Frame: allow="microphone".
+- `layout`: "line", "button" (one task) or "takes". `max-seconds`, `max-takes`, `required`.
+- Server: gets the file, morning-seconds. Check first bytes (mp4, webm, ogg), size. Only for person and staff. Answer Range.
+- Say how long you keep it. Ask before others get it.
+- Sent: `<audio>` with controls, no input. Words: `<div>` with data-heard, `<mark>` with data-unsure.
+- On `ubc-recorded` `{ file, seconds }`, read the file from the form. Stored: form.reset().
+- `words`: your own. Slots `heard`, `error`, `wrong`: ours.
 
 ## ubc-prose
 Shows Markdown from an AI or a person, safely. Do not use it for your own text: write HTML. Always put `ubc-sources` after it.

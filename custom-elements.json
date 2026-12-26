@@ -3553,6 +3553,253 @@
     },
     {
       "kind": "javascript-module",
+      "path": "dist/record.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "name": "UbcRecord",
+          "tagName": "ubc-record",
+          "description": "A spoken answer. A student records, listens, records again, and sends it with your form.\n\nPut a label and an `<input type=\"file\" accept=\"audio/*\">` inside. The recording goes into that input, so the form posts it\nas a chosen file. It also posts its length in seconds, in `<name>-seconds`. When the browser cannot record, a button to choose\na file shows in its place.\n\nThe page needs HTTPS, and must not refuse `microphone` in `Permissions-Policy`. A frame needs `allow=\"microphone\"`.\n\nA script that sends the form itself calls `form.reset()` when its server has the answer. Until then, the page asks before it closes.\n\n**After it is sent**, write `<audio controls>` in place of the input. For the words of the recording, add `<div data-heard lang=\"fr\">`\nas a child of the element. Put a word that the computer was not sure of in `<mark data-unsure>`.",
+          "attributes": [
+            {
+              "name": "layout",
+              "type": {
+                "text": "\"line\" | \"button\" | \"takes\""
+              },
+              "description": "`line` is one line of a form. It is the default. `button` is one large button, for a page with one task. `takes` keeps several recordings, and the student chooses which one to send.",
+              "fieldName": "layout"
+            },
+            {
+              "name": "max-seconds",
+              "type": {
+                "text": "number"
+              },
+              "description": "It stops there, and keeps what it has. The default is 300.",
+              "fieldName": "maxSeconds"
+            },
+            {
+              "name": "max-takes",
+              "type": {
+                "text": "number"
+              },
+              "description": "The most recordings that `takes` keeps at one time. The default is 5.",
+              "fieldName": "maxTakes"
+            },
+            {
+              "name": "required",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "The form needs a recording.",
+              "fieldName": "required"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "layout",
+              "attribute": "layout",
+              "type": {
+                "text": "\"line\" | \"button\" | \"takes\" | null"
+              },
+              "description": "`line` is one line of a form. It is the default. `button` is one large button, for a page with one task. `takes` keeps several recordings, and the student chooses which one to send."
+            },
+            {
+              "kind": "field",
+              "name": "maxSeconds",
+              "attribute": "max-seconds",
+              "type": {
+                "text": "number | null"
+              },
+              "description": "It stops there, and keeps what it has. The default is 300."
+            },
+            {
+              "kind": "field",
+              "name": "maxTakes",
+              "attribute": "max-takes",
+              "type": {
+                "text": "number | null"
+              },
+              "description": "The most recordings that `takes` keeps at one time. The default is 5."
+            },
+            {
+              "kind": "field",
+              "name": "required",
+              "attribute": "required",
+              "type": {
+                "text": "boolean | null"
+              },
+              "description": "The form needs a recording."
+            },
+            {
+              "kind": "field",
+              "name": "words",
+              "type": {
+                "text": "RecordWords"
+              },
+              "description": "The app's own words, by name. Without a name, the English words stay."
+            }
+          ],
+          "events": [
+            {
+              "name": "ubc-recorded",
+              "type": {
+                "text": "CustomEvent<{ file: File, seconds: number }>"
+              },
+              "description": "There is a new recording. With `takes`, the form can have another one: read the file from the form."
+            }
+          ],
+          "slots": [
+            {
+              "name": "",
+              "description": "The label and its input. After it is sent, the audio and the words."
+            },
+            {
+              "name": "error",
+              "description": "Do not use it. The element puts the error of the form here itself."
+            },
+            {
+              "name": "file",
+              "description": "Do not use it. The element puts the error of the form here itself, when a person chooses a file."
+            },
+            {
+              "name": "wrong",
+              "description": "Do not use it. The element puts the error of the form here itself, when there is a recording."
+            },
+            {
+              "name": "heard",
+              "description": "Do not use it. The element puts your `data-heard` here itself."
+            }
+          ],
+          "cssParts": [],
+          "cssProperties": [
+            {
+              "name": "--ubc-color-warn",
+              "description": "What needs care.",
+              "default": "light-dark(#8a4b00, #ffca6b)"
+            },
+            {
+              "name": "--ubc-color-bad",
+              "description": "What failed, and a danger button.",
+              "default": "light-dark(#b3261e, #ffb0a8)"
+            },
+            {
+              "name": "--ubc-text-m",
+              "description": "Ordinary words.",
+              "default": "1rem"
+            },
+            {
+              "name": "--ubc-text-l",
+              "description": "H2, and a question.",
+              "default": "1.375rem"
+            },
+            {
+              "name": "--ubc-space-2",
+              "description": "Between two buttons.",
+              "default": "0.5rem"
+            },
+            {
+              "name": "--ubc-radius",
+              "description": "The corners of controls and surfaces.",
+              "default": "0.25rem"
+            },
+            {
+              "name": "--ubc-color-surface",
+              "description": "A quiet area on the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#e6edf5, #0c3059)"
+            },
+            {
+              "name": "--ubc-color-text",
+              "description": "Words, and the background of the header on a light page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#002145, #ffffff)"
+            },
+            {
+              "name": "--ubc-color-muted",
+              "description": "Words that matter less. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#47586e, #b9cbe0)"
+            },
+            {
+              "name": "--ubc-color-line",
+              "description": "A line between things, never the only sign of a control. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#c5d1df, #2f5078)"
+            },
+            {
+              "name": "--ubc-color-control",
+              "description": "The edge of an input. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#5f7690, #8aa5c4)"
+            },
+            {
+              "name": "--ubc-color-action",
+              "description": "Things to press, and links. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#0055b7, #8cc2ff)"
+            },
+            {
+              "name": "--ubc-color-on-action",
+              "description": "Words on action, and on bad. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#ffffff, #002145)"
+            },
+            {
+              "name": "--ubc-color-focus",
+              "description": "The ring around the thing that has the focus.",
+              "default": "var(--ubc-color-action)"
+            },
+            {
+              "name": "--ubc-control-edge",
+              "description": "The edge of an input and of a quiet button.",
+              "default": "var(--ubc-color-control)"
+            },
+            {
+              "name": "--ubc-control-edge-width",
+              "description": "The thickness of that edge.",
+              "default": "2px"
+            },
+            {
+              "name": "--ubc-control-height",
+              "description": "The least height of a button and of an input. Keep it at 44 px or more.",
+              "default": "3rem"
+            },
+            {
+              "name": "--ubc-control-radius",
+              "description": "The corners of a button and of an input.",
+              "default": "var(--ubc-radius)"
+            },
+            {
+              "name": "--ubc-button-background",
+              "description": "The background of a main button.",
+              "default": "var(--ubc-color-action)"
+            },
+            {
+              "name": "--ubc-button-text",
+              "description": "The words on a main button.",
+              "default": "var(--ubc-color-on-action)"
+            },
+            {
+              "name": "--ubc-button-weight",
+              "description": "The weight of the words on a button.",
+              "default": "700"
+            },
+            {
+              "name": "--ubc-button-quiet-text",
+              "description": "The words on a quiet button.",
+              "default": "var(--ubc-color-text)"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "custom-element-definition",
+          "name": "ubc-record",
+          "declaration": {
+            "name": "UbcRecord",
+            "module": "dist/record.js"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "dist/timer.js",
       "declarations": [
         {
