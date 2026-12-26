@@ -3974,6 +3974,11 @@
               "default": "0.25rem"
             },
             {
+              "name": "--ubc-color-page",
+              "description": "The background of the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#ffffff, #002145)"
+            },
+            {
               "name": "--ubc-color-surface",
               "description": "A quiet area on the page. We make it from `--ubc-color-brand`.",
               "default": "light-dark(#e6edf5, #0c3059)"
