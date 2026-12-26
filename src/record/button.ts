@@ -6,7 +6,8 @@ export const buttonStyles = `
   .button { padding-block-end: 1rem; text-align: center; text-wrap: balance }
   .button .note { max-inline-size: 36rem; margin-inline: auto }
   .off.button .note { text-align: start }
-  .button .file { margin-inline: auto }
+  .button .file { max-inline-size: 36rem; margin-inline: auto }
+  .button :is(.fit, .row:not(.has)) { text-align: center }
   /* Only a screen reader finds these: "of 1:00" and the shape say them to the eye. */
   .button .limit, .round span { position: absolute; clip-path: inset(50%) }
   .button .face { display: flex; flex-direction: column; align-items: center; gap: 1rem; margin-block-start: 1rem }
