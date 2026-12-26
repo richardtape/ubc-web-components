@@ -50,6 +50,8 @@ const answer = async (page: Page, values: Record<string, string>) => {
   await settle(page)
 }
 const send = async (page: Page) => {
+  // Firefox shows a message of its own below a wrong field, and it takes a press that falls on it. A person who types closes it, and `answer` does not.
+  await page.evaluate(() => { (document.activeElement as HTMLElement).blur() })
   await page.getByRole('button', { name: 'Send' }).click()
   await settle(page)
   return page.evaluate(() => (window as unknown as { sent: number }).sent)
@@ -196,7 +198,10 @@ test('a number that is unclear or not a number stops the form', async ({ page })
     await expect(error(page), typed).toHaveText(words)
     expect(await posts(page)).toEqual([`m=${typed}`, 'm-unit=3'])
   }
-  await answer(page, { m: '12500' })
+  // Typed, as a person does. Firefox shows a message of its own below a wrong field, and closes it only for a real key. After a value from
+  // a script it stays, over the button that moved up, and takes the press.
+  await page.locator('[name="m"]').selectText()
+  await page.keyboard.type('12500')
   await expect(error(page)).toHaveCount(0)
   expect(await send(page)).toBe(1)
 })
@@ -276,7 +281,8 @@ test('marks and right answers show beside each part, in words', async ({ page })
   await expect(rows).toHaveCount(4)
   await expect(rows.nth(0)).toContainText(/Ribosome\s*Stores the DNA\s*Not right\.\s*The answer is Secret\./)
   await expect(rows.nth(1)).toContainText(/Nucleus\s*Stores the DNA\s*Right\./)
-  await expect(page.locator('ubc-question').getByText('Partly right. 1 of 4 lines is right.')).toBeVisible()
+  await expect(page.locator('ubc-question p[data-mark]')).toHaveText('Partly right. 1 of 4 lines is right.')
+  await expect(page.locator('ubc-question p[data-mark]')).toBeVisible()
 
   await put(page, question('order', '<p data-mark="wrong">Not right.</p>' + order(water, 'w', ['<small data-mark="wrong">Not right.</small> <small data-answer="2">Its place is 2.</small>']).replace('<option value="1">', '<option value="1" selected>'), '', 'disabled'))
   await expect(face(page).getByRole('listitem').first()).toContainText(/1\s*Condensation\s*Not right\.\s*Its place is 2\./)
