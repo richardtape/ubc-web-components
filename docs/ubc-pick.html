@@ -364,7 +364,8 @@ async function find(words, signal) {
   return response.json() // a list of { value, label, note }
 }
 
-document.addEventListener('ubc-pick-find', ({ detail }) =&gt; {
+document.addEventListener('ubc-pick-find', ({ target, detail }) =&gt; {
+  if (target.name !== 'person') return // another ubc-pick of the page, which searches its own boxes
   detail.answer(find(detail.words, detail.signal)) // at once, before any `await`
 })</code></pre>
 </figure>
@@ -381,7 +382,8 @@ async function find(words, signal) {
   return response.json() // a list of { value, label, note }
 }
 
-document.addEventListener('ubc-pick-find', ({ detail }) =&gt; {
+document.addEventListener('ubc-pick-find', ({ target, detail }) =&gt; {
+  if (target.name !== 'person') return // another ubc-pick of the page, which searches its own boxes
   detail.answer(find(detail.words, detail.signal)) // at once, before any `await`
 })</code></pre>
 </figure>
@@ -393,10 +395,10 @@ document.addEventListener('ubc-pick-find', ({ detail }) =&gt; {
 <li>Give <code>detail.signal</code> to <code>fetch</code>. It stops the request when the person types more.</li>
 <li>When the promise fails, or takes 15 seconds, the element says so, with a button to try again. So make it fail when the answer is not good.</li>
 <li>For one person from a server, write <code>max="1"</code>. What is found has checkboxes, unless the page has radio buttons already.</li>
-<li>After Back, the browser gives back what was chosen, as it does for a field.</li>
+<li>After Back, the page has again what the person added and took away. All else is as your server writes it now. With <code>cache-control: no-store</code>, Firefox forgets what was not saved.</li>
 <li>For that, your form needs an <code>id</code>. When it has none, the element gives it one.</li>
 <li>After a reload, some browsers forget each tick that is not saved. They do the same with your own boxes.</li>
-<li>With more than one <code>ubc-pick</code> in a page, <code>event.target</code> tells which one asks.</li>
+<li>Each <code>ubc-pick</code> in the page sends this event. So look at <code>target.name</code> first, or another list gets people too.</li>
 </ul>
 <h3 id="no-script">With no script</h3>
 <p>Write an ordinary search inside the element, in one part with <code>slot="find"</code>. Your server then answers with the page, and with the boxes that it found.</p>

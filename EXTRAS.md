@@ -106,13 +106,13 @@ Chooses one or several from a long list. Do not use it for up to 10 choices: use
 </ubc-pick>
 ```
 
-- Radio buttons mean one. A group is a `<fieldset>` with a `<legend>`.
-- `name`: of each input. `unit`: a plural.
-- `layout`: "sheet", "list" or "field".
-- `max`: the server checks too. `required`: at least one. The message: `slot="error"`.
-- Same words twice: add `<small>`.
+- Radio buttons mean one. `unit`: a plural. `name`: of each input.
+- `layout`: "sheet", "list", "field".
+- `max`, `required`. The element writes `slot="error"`.
+- Same words: add `<small>`.
 - Script: `choices()`, `chosen()`, `set(input, true)`.
-- Over 300: on `ubc-pick-find`, call `detail.answer(…)` with a promise of a list of {value, label, note} for detail.words.
+- Over 300: on `ubc-pick-find`, give `detail.answer(…)` a promise of [{value, label, note}] for detail.words. No script: a search in a part with the slot find.
+- The server checks `max`, and who may be found.
 
 ## ubc-prose
 Shows Markdown from an AI or a person, safely. Do not use it for your own text: write HTML. Always put `ubc-sources` after it.

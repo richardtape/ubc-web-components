@@ -5,6 +5,7 @@ async function find(words, signal) {
   return response.json() // a list of { value, label, note }
 }
 
-document.addEventListener('ubc-pick-find', ({ detail }) => {
+document.addEventListener('ubc-pick-find', ({ target, detail }) => {
+  if (target.name !== 'person') return // another ubc-pick of the page, which searches its own boxes
   detail.answer(find(detail.words, detail.signal)) // at once, before any `await`
 })
