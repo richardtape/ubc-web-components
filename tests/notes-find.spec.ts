@@ -41,7 +41,7 @@ test('the words are found when the text around them changed', () => {
   const note = noteOn(old, 'store heat')
   expect(around(`A new start. ${old}`, note)).toContain('they [store heat]. During')
   // The writer changed one side, and then nearly all of it.
-  expect(around('Towns are warm because they store heat. In the day, the walls get the sun.', note)).toContain('they [store heat]. In')
+  expect(around('Towns are warm at night because they store heat. In the day, the walls get the sun.', note)).toContain('they [store heat]. In')
   // The words stand twice now, and all that stood around them is at one place.
   expect(around(`Lakes store heat too. ${old}`, note)).toContain('they [store heat]. During')
 })
@@ -67,7 +67,7 @@ test('a note whose words are gone does not go to the same words somewhere else',
   // The first words of a text have nothing before them. That is what must agree.
   const start = 'Heat moves. A pan gives off heat slowly.'
   expect(find('A pan loses it. Heat stays.', noteOn(start, 'Heat'))).toBeUndefined()
-  expect(find('Heat moves fast. A pan loses it.', noteOn(start, 'Heat'))).toEqual({ start: 0, end: 4 })
+  expect(find('Heat moves. A pan loses it.', noteOn(start, 'Heat'))).toEqual({ start: 0, end: 4 })
   expect(find('A pan loses its heat', { quote: 'heat', before: 'gives off ', after: '' })).toBeUndefined()
   // A part of another word is not the word.
   expect(find('This is the part of it.', noteOn('This is the art of it.', 'art'))).toBeUndefined()
@@ -101,17 +101,35 @@ test('words with accents, in Arabic and in Chinese are found', () => {
   expect(find(changed, noteOn(chinese, '储存热量'))).toEqual(placeOf(changed, '储存热量'))
 })
 
-test('one word beside the quotation is no sign, and two are', () => {
-  // The writer removed the first sentence. "the" stands before the other "heat" too.
+test('three words beside the quotation must agree, on the two sides together', () => {
+  // The writer removed the first sentence. The same common words stand before the other place too.
+  const summer = 'Cities are hot in the summer. We sleep better in the summer.'
+  expect(find('We sleep better in the summer.', noteOn(summer, 'summer'))).toBeUndefined()
   const old = 'Dark roofs hold the heat all day. Later, a lake gives the heat back.'
-  expect(find('Later, a lake gives the heat back.', noteOn(old, 'heat'))).toBeUndefined()
-  // One side is new. Two words are left on the other side, or one on each side.
-  expect(around('Dark roofs hold the heat until morning.', noteOn(old, 'heat'))).toBe('Dark roofs hold the [heat] until morning.')
-  expect(around('Walls keep some heat all day.', noteOn(old, 'heat'))).toBe('Walls keep some [heat] all day.')
-  expect(around('Walls keep the heat all night.', noteOn(old, 'heat'))).toBe('Walls keep the [heat] all night.')
-  // The app gave one side with one word: all of it must agree.
+  const note = noteOn(old, 'heat')
+  expect(find('Later, a lake gives the heat back.', note)).toBeUndefined()
+  // One side is new, and three words are left on the other side.
+  expect(around('Dark roofs hold the heat until morning.', note)).toBe('Dark roofs hold the [heat] until morning.')
+  expect(around('Walls keep some heat all day. Later, it goes.', note)).toBe('Walls keep some [heat] all day. Later, it goes.')
+  // One on one side and two on the other.
+  expect(around('Walls keep the heat all day.', note)).toBe('Walls keep the [heat] all day.')
+  expect(find('Walls keep the heat all night.', note)).toBeUndefined()
+  // The note has fewer than three words beside it: all of them must agree.
   expect(around('Walls keep the heat.', { quote: 'heat', before: 'the ' })).toBe('Walls keep the [heat].')
   expect(find('Walls keep some heat.', { quote: 'heat', before: 'the ' })).toBeUndefined()
+  expect(find('Walls keep the heat now.', { quote: 'heat', before: 'the ', after: ' all' })).toBeUndefined()
+  // The start of the text counts, also when a word stands between it and the quotation.
+  expect(around('They store heat all year.', noteOn('They store heat all day.', 'heat'))).toBe('They store [heat] all year.')
+})
+
+test('a word that the 32 characters cut is no word that agrees', () => {
+  const art = noteOn('Old part characteristically pleasant music. It ended.', 'music')
+  expect(art.before).toBe('art characteristically pleasant ')
+  expect(find('New art characteristically pleasant music, we say.', art)).toBeUndefined()
+  // The words between it and the quotation still count.
+  const lake = noteOn('Big wheat fields grew beside the dry lake all day.', 'lake')
+  expect(lake.before).toBe('heat fields grew beside the dry ')
+  expect(around('Big wheat fields grew beside the dry lake until May.', lake)).toContain('dry [lake] until')
 })
 
 test('an ordinary edit in the sentence before keeps the note', () => {

@@ -116,13 +116,27 @@ const isCut = (before: string, after: string) => endsInWord.test(before) && star
 let splitter: Intl.Segmenter | undefined
 const wordsIn = (text: string) => [...(splitter ??= new Intl.Segmenter(undefined, { granularity: 'word' })).segment(text)].filter((each) => each.isWordLike).map((each) => each.segment)
 
-/** How many of the two words beside the quotation still stand there. When the note has no word there, the text must have none, and that counts as one.
- * `step`: -1 goes back from the quotation, and 1 goes on after it. */
-function wordsBeside(known: string | undefined, now: string, step: -1 | 1): number {
-  if (known === undefined) return 0
-  const [old, there] = [known, step < 0 ? now.slice(-64) : now.slice(0, 64)].map((text) => step < 0 ? wordsIn(text).reverse() : wordsIn(text)) as [string[], string[]]
-  if (!old.length) return /[\p{L}\p{N}]/u.test(now) ? 0 : 1
-  return old[0] !== there[0] ? 0 : old.length > 1 && old[1] === there[1] ? 2 : 1
+/**
+ * The words that a note has on one side of its quotation, and how many of them still stand there. It counts from the quotation outward, until
+ * the first word that differs. The start or the end of the text counts as a word when the note had it. `step`: -1 goes back, and 1 goes on.
+ */
+function countBeside(side: string | null | undefined, now: string, step: -1 | 1, isAtEdge = false): { all: number; agree: number } {
+  if (side == null) return { all: 0, agree: 0 }
+  const known = same(side).text
+  const read = (text: string) => (step < 0 ? wordsIn(text).reverse() : wordsIn(text))
+  const far = known.length + 64
+  const old = read(known)
+  const there = read(step < 0 ? now.slice(-far) : now.slice(0, far))
+  const hasEdge = isAtEdge || !old.length
+  // `anchorFor` can cut the last word, and nobody sees it. A side that is much shorter than 32 was not cut.
+  const isLastCut = !hasEdge && side.length >= 28 && (step < 0 ? /^[\p{L}\p{M}\p{N}]/u : /[\p{L}\p{M}\p{N}]$/u).test(known)
+  let agree = 0
+  while (agree < old.length && old[agree] === there[agree]) agree++
+  if (agree === old.length) {
+    if (isLastCut) agree--
+    else if (hasEdge && there.length === agree && now.length <= far) agree++
+  }
+  return { all: old.length + (hasEdge ? 1 : 0), agree }
 }
 
 /** The place of the words in this text, or nothing when they are gone or when it is not sure. White space of each kind is equal. */
@@ -163,8 +177,10 @@ export function find(text: string, anchor: Anchor): Place | undefined {
   if (whole.length === 1) return give(whole[0]!)
   const [only] = fair
   if (only === undefined || fair.length > 1 || !hasSides) return
-  // One word alone, such as "the", stands beside too many words. All of a shorter side agreed above, or it does not agree.
-  return wordsBeside(before, all.slice(0, only), -1) + wordsBeside(after, all.slice(only + quote.length), 1) > 1 ? give(only) : undefined
+  // One or two common words, such as "in the", stand beside too many words.
+  const left = countBeside(anchor.before, all.slice(0, only), -1, anchor.before?.length === anchor.at)
+  const right = countBeside(anchor.after, all.slice(only + quote.length), 1)
+  return left.agree + right.agree >= Math.min(3, left.all + right.all) ? give(only) : undefined
 }
 
 /** What a note keeps to find its words again. A space at the ends of the words is left out. */
