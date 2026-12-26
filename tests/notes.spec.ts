@@ -232,7 +232,7 @@ test('another layout gets each note, and an unknown one warns and gives margin',
   for (const layout of ['one', 'margin', 'nothing']) {
     await page.locator('ubc-notes').evaluate((notes, layout) => notes.setAttribute('layout', layout), layout)
     await settle(page)
-    await expect(page.locator('ubc-notes > ol > [data-note]')).toHaveCount(4)
+    await expect(page.locator('ubc-notes [data-note]')).toHaveCount(4) // the open one can be in the panel
     await expect(item(page, 'n1')).toBeVisible()
     await expect(item(page, 'n2')).toBeVisible({ visible: layout !== 'one' })
   }
