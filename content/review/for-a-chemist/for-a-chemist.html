@@ -134,6 +134,7 @@
     background-size: 0.375rem 0.375rem;
     text-overflow: ellipsis;
   }
+  :where(select:not([multiple], [size]):dir(rtl)) { background-position: left 0.875rem center, left 1.25rem center }
   :where(textarea) { min-block-size: 7.5rem; resize: vertical }
   :where(input[type="range"]) {
     display: block;
