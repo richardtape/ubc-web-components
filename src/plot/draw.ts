@@ -1,7 +1,7 @@
 // Draws one panel of ubc-plot as SVG, in real px for the room that it has.
 import type { Theirs, Words } from '../language.ts'
 import type { Kind, Plotted, Series } from './data.ts'
-import { countIn, edgesOf, five, multiplesAround, multiplesIn, stepOf, ticks, tidy, type Bin, type Five } from './sums.ts'
+import { countIn, edgesOf, five, isEqual, marksOf, multiplesAround, multiplesIn, stepOf, ticks, tidy, type Bin, type Five } from './sums.ts'
 
 /** What to draw, from the settings of the plot. */
 export type Settings = {
@@ -107,23 +107,19 @@ type Axis = { low: number; high: number; marks: number[] }
 function axisOf(values: number[], most: number, min?: number, max?: number): Axis {
   let low = min ?? Math.min(...values)
   let high = max ?? Math.max(...values)
-  // 0.3 and 0.1 + 0.2 are equal for a person, and there is no step between them.
-  if (high - low <= Math.abs(high) * 1e-9) {
+  if (isEqual(low, high)) {
     const middle = min ?? max ?? low
     const room = Math.abs(middle) / 2 || 1
     low = min ?? middle - room
     high = max ?? middle + room
   }
-  let step = stepOf((high - low) / most)
+  const step = stepOf((high - low) / most)
   const near = (high - low) / 3
   // With few marks a step is large, and an end at a half of it can leave much of the axis empty.
   const around = multiplesAround(low, high, step / (most < 3 ? 5 : 2))
   low = min ?? (low > 0 && low <= near ? 0 : around[0]!)
   high = max ?? (high < 0 && high >= -near ? 0 : around.at(-1)!)
-  for (;; step = stepOf(step * 0.4)) { // the next step down
-    const marks = multiplesIn(low, high, step)
-    if (marks.length > 1) return { low, high, marks }
-  }
+  return { low, high, marks: marksOf(low, high, step) }
 }
 
 /** Whole minutes, hours, days, months or years, at most about `most`, in short words. */
@@ -307,7 +303,7 @@ export function drawPanel(p: Plotted, o: Options): Picture {
   const room = (right - left) / em
   const [first, last] = [xs[0]!, xs.at(-1)!]
   const level: Axis = kind === 'scatter' && p.x === 'number' ? axisOf(xs, about(5, room / 5))
-    : first < last ? { low: first, high: last, marks: ticks(first, last, about(5, room / 5)) }
+    : first < last ? { low: first, high: last, marks: ticks(first, last, 5) }
     : { low: first - 1, high: last + 1, marks: [first] }
   // Between the years 2024 and 2025 there is no 2024.5.
   if (xs.every(Number.isInteger)) level.marks = level.marks.filter(Number.isInteger)

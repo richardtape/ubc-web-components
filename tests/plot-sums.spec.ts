@@ -65,5 +65,8 @@ test('ticks are at steps of 1, 2 or 5', () => {
   expect(ticks(0, 0.5, 6)).toEqual([0, 0.1, 0.2, 0.3, 0.4, 0.5])
   expect(ticks(0, 100, 6)).toEqual([0, 20, 40, 60, 80, 100])
   expect(ticks(-35, -5, 4)).toEqual([-30, -20, -10])
+  // A step of 50 has only 1950 here, so the step is 20.
+  expect(ticks(1901, 1990, 5)).toEqual([1920, 1940, 1960, 1980])
   expect(ticks(3, 3, 5)).toEqual([3])
+  expect(ticks(0.3, 0.1 + 0.2, 5)).toHaveLength(1)
 })

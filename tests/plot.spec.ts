@@ -236,6 +236,16 @@ test.describe('the axes', () => {
     near((await boxes(page, '.picture'))[0]!.top + cut, top - 8)
   })
 
+  test('a line on a phone has two numbers or more on its x axis', async ({ page }) => {
+    for (const [first, last] of [[2016, 2024], [1, 9]] as const) {
+      const points = Array.from({ length: last - first + 1 }, (_, i) => [first + i, i])
+      await plot(page, { data: { series: [{ name: 'Air', points }] } }, 390)
+      const ticks = await boxes(page, '.tick[text-anchor=middle]')
+      expect(ticks.length, `${first} to ${last}`).toBeGreaterThanOrEqual(2)
+      expect(covered(ticks)).toEqual([])
+    }
+  })
+
   for (const [what, from, days, expected] of [['hours', '2026-03-02 08:00', 0.4, '12:00'], ['days', '2026-03-02', 6, 'Mar 4'], ['months', '2025-10-01', 200, 'Jan 2026'], ['years', '2016-01-01', 3600, '2020']] as const)
     test(`dates have ticks at whole ${what}`, async ({ page }) => {
       const start = Date.parse(`${from.replace(' ', 'T')}${from.includes(' ') ? ':00' : 'T00:00:00'}Z`)

@@ -60,9 +60,17 @@ export function countIn(values: number[], edges: number[]): Bin[] {
   })
 }
 
-/** The values from `min` to `max` that get a mark on an axis: at most `most` of them, at steps of 1, 2 or 5 × 10ⁿ. */
+/** At least two marks from `low` to `high`, at the step or at a smaller one. The two ends must not be equal. */
+export function marksOf(low: number, high: number, step: number): number[] {
+  for (;; step = stepOf(step * 0.4)) { // the next step down
+    const marks = multiplesIn(low, high, step)
+    if (marks.length > 1) return marks
+  }
+}
+/** Whether two ends of an axis are equal for a person, as 0.3 and 0.1 + 0.2 are. There is no step between them. */
+export const isEqual = (low: number, high: number) => high - low <= Math.abs(high) * 1e-9
+
+/** The values from `min` to `max` that get a mark on an axis: about `most` of them, and two at least, at steps of 1, 2 or 5 × 10ⁿ. */
 export function ticks(min: number, max: number, most: number): number[] {
-  if (!(max > min)) return [min]
-  const step = stepOf((max - min) / Math.max(most - 1, 1))
-  return multiplesIn(min, max, step)
+  return isEqual(min, max) ? [min] : marksOf(min, max, stepOf((max - min) / Math.max(most - 1, 1)))
 }
