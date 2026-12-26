@@ -10,7 +10,7 @@ export const styles = `
   ubc-question[data-look="turns"] {
     .ubc-face { container-type: inline-size; overflow-wrap: anywhere }
     .ubc-face * { min-inline-size: 0 }
-    .ubc-name { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+    .ubc-hear { white-space: nowrap }
     .ubc-face small, .ubc-verb { font-size: max(min(24px, var(--ubc-stage-size, var(--ubc-text-m))), 0.875em) }
     .ubc-face small:not([data-mark], [data-answer]) { color: var(--ubc-color-muted); font-weight: 400 }
 
@@ -34,7 +34,7 @@ export const styles = `
     li svg { inline-size: 3.5em }
 
     /* The closed view: a mark stands below its answer, and a wide page has the answer beside its line. */
-    .ubc-rows { gap: 0; > li { display: flow-root } }
+    .ubc-rows > li { display: flow-root }
     ol.ubc-rows > li { padding-inline-start: 3.275em; .ubc-number { float: inline-start; margin-inline-start: -3.275em } }
     &:is([kind="order"], [kind="match"]) .ubc-rows > li > :is(span, .ubc-given) { display: block }
 
@@ -42,7 +42,7 @@ export const styles = `
     .ubc-turn { scroll-margin-block: 1rem }
     .ubc-turn + .ubc-list { margin-block-start: 0.6em }
     .ubc-turn:not(:first-child, li) { padding-block-start: 1.25em }
-    .ubc-ask { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 1em; max-inline-size: none; margin: 0 0 0.6em; font-weight: 700; line-height: 1.3 }
+    .ubc-ask { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 1em; margin: 0 0 0.6em; font-weight: 700; line-height: 1.3 }
     .ubc-picks { display: grid; gap: var(--ubc-choice-gap, 0.625rem) }
     .ubc-pick {
       position: relative; display: grid; align-content: center; min-block-size: max(3.5rem, 2.9em); margin: 0; padding-block: 0.75em;
@@ -52,7 +52,7 @@ export const styles = `
       background: var(--ubc-choice-background, var(--ubc-color-surface)); color: var(--ubc-color-text);
       font-weight: var(--ubc-choice-weight, 600); line-height: 1.35; text-align: start;
     }
-    .ubc-pick::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: var(--ubc-choice-padding, 1rem); box-sizing: border-box; inline-size: 1.333em; block-size: 1.333em; margin-block: auto; border: 2px solid var(--ubc-color-control); border-radius: 50%; background: var(--ubc-color-page) }
+    .ubc-pick::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: var(--ubc-choice-padding, 1rem); inline-size: 1.333em; block-size: 1.333em; margin-block: auto; border: 2px solid var(--ubc-color-control); border-radius: 50%; background: var(--ubc-color-page) }
     &:has(.ubc-error) .ubc-pick { border-color: var(--ubc-color-bad) }
     .ubc-pick:is([aria-pressed="true"], :active) {
       border-color: var(--ubc-choice-chosen-edge, var(--ubc-color-action)); background: var(--ubc-choice-chosen-background, var(--ubc-color-action)); color: var(--ubc-choice-chosen-text, var(--ubc-color-on-action));
@@ -159,7 +159,7 @@ function shown(name: string, nodes: Node[], className: string): HTMLElement {
   const drawing = make('span', '', ...nodes), isMath = drawing.querySelector('math')
   if (isMath) drawing.ariaHidden = 'true'
   else if (!drawing.querySelector('svg, img') || drawing.textContent.includes(name)) return make('span', className, drawing)
-  return make('span', className, make('span', 'ubc-name', name), ' ', drawing)
+  return make('span', className, make('span', 'ubc-hear', name), ' ', drawing)
 }
 
 /** `part` is what the button stands for. */
@@ -389,8 +389,8 @@ export const look: Look = (question, face) => {
       fieldsIn(sentence).forEach((field, i) => {
         const part = parts[i]!, value = part.field.value.trim(), choice = part.choices.find((each) => each.value === value)
         const blank = rowOf(`ubc-blank${isSmall(part)}${value ? '' : ' ubc-empty'}`, part, value ? make('span', 'ubc-given', ...choice?.words() ?? [value]) : total > 1 ? `${i + 1}` : '\u00a0')
-        if (isLocked(part)) blank.append(make('span', 'ubc-name', ', ', part.name))
-        else if (value) blank.append(make('span', 'ubc-name', ', ', part.name, ', ', say(make('span', ''), 'change')))
+        if (isLocked(part)) blank.append(make('span', 'ubc-hear', ', ', part.name))
+        else if (value) blank.append(make('span', 'ubc-hear', ', ', part.name, ', ', say(make('span', ''), 'change')))
         else blank.ariaLabel = `${part.name}, empty`
         if (i === turn) blank.setAttribute('aria-current', 'true')
         // A full stop stays with its blank.

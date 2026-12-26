@@ -25,7 +25,6 @@ export const styles = `
     .ubc-piece[aria-pressed] { border-color: var(--ubc-color-action); background: var(--ubc-color-action); color: var(--ubc-color-on-action) }
     .ubc-place { display: grid; align-content: center; border-style: dashed; background: none }
     .ubc-place > * { grid-area: 1 / 1 }
-    .ubc-hear { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%) }
     .ubc-place > small { grid-area: 2 / 1 }
     .ubc-place:has(math) > small { margin-block-start: 0.2em } /* a fraction is higher than its line */
     .ubc-place > i { visibility: hidden }
@@ -34,11 +33,12 @@ export const styles = `
     .ubc-full { border-style: solid; border-color: var(--ubc-color-action); background: var(--ubc-color-surface) }
     .ubc-bad { border-style: solid; border-color: var(--ubc-color-bad); > .ubc-none { color: var(--ubc-color-bad); font-weight: 700 } }
     span:is(.ubc-piece, .ubc-place) { border-color: var(--ubc-color-line) }
-    .ubc-place:has(> [data-mark="right"]) { border-color: var(--ubc-color-good) }
-    .ubc-place:has(> [data-mark="partly"]) { border-color: var(--ubc-color-warn) }
-    .ubc-place:has(> [data-mark="wrong"]) { border-color: var(--ubc-color-bad) }
     .ubc-over { outline: 3px solid var(--ubc-color-focus); outline-offset: 2px }
     .ubc-moving { z-index: 3; pointer-events: none }
+
+    /* An answer that places cannot show has rows. */
+    .ubc-rows { gap: var(--ubc-space-2) }
+    .ubc-rows > li { padding: 0.75em 1em; border-radius: var(--ubc-radius); background: var(--ubc-color-surface) }
 
     .ubc-work { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem }
     .ubc-places { display: grid; gap: 0.5em; margin: 0; padding: 0; list-style: none }

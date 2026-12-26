@@ -17,8 +17,8 @@ export const styles = `
     .ubc-note { margin-block: var(--ubc-space-3) 0; font-size: var(--small) }
 
     /* Order, and all that is closed: thin lines, with no box around them. */
-    .ubc-rows { gap: 0; margin: 0; border-block-start: var(--thin) }
-    .ubc-rows > li { padding: 0.6em 0; border-block-end: var(--thin); border-radius: 0; background: none }
+    .ubc-rows { margin: 0; border-block-start: var(--thin) }
+    .ubc-rows > li { padding: 0.6em 0; border-block-end: var(--thin) }
     ol.ubc-rows { overflow-anchor: none; inline-size: fit-content; min-inline-size: min(100%, 25em); max-inline-size: 100% }
     ol.ubc-rows > li { position: relative; display: grid; grid-template-columns: 1.8em auto 1fr; align-items: center; gap: 0 0.75em; padding: 0.4em 0; background: var(--ubc-color-page) }
     .ubc-rows > li > span { font-weight: 600 }
@@ -82,9 +82,6 @@ export const styles = `
     /* The result of a blank stands at the blank: a box with the answer and its mark, then the right answer. */
     .ubc-result { display: inline-grid; max-inline-size: 100%; margin-block: 0.2em; padding: 0.15em 0.6em; border: 2px solid; border-radius: var(--ubc-radius); line-height: 1.4; vertical-align: baseline }
     &[kind="blank"] p .ubc-result > :is(.ubc-given, .ubc-none) { padding: 0; border: 0; color: var(--ubc-color-text) }
-    .ubc-result:has([data-mark="right"]) { border-color: var(--ubc-color-good) }
-    .ubc-result:has([data-mark="partly"]) { border-color: var(--ubc-color-warn) }
-    .ubc-result:has([data-mark="wrong"]) { border-color: var(--ubc-color-bad) }
     .ubc-result:has([data-answer]) { border: 2px dashed var(--ubc-color-good) }
     &:is([kind="blank"], [kind="number"]) .ubc-rows small { flex: none; max-inline-size: 100% }
     &[kind="number"] :is(.ubc-rows, .ubc-rows > li) { padding-block: 0.15em; border: 0 }
@@ -98,7 +95,7 @@ export const styles = `
       p > input:first-of-type { inline-size: 10em }
       p > select { inline-size: auto; min-inline-size: 5em }
       .ubc-error ~ p:has(> :invalid) { border-color: var(--ubc-color-bad) }
-      .ubc-unit { flex: 1 1 auto; max-inline-size: 100%; box-sizing: border-box; min-block-size: 2em; display: grid; align-content: center; padding-inline: 0.75em; background: var(--ubc-color-surface) }
+      .ubc-unit { flex: 1 1 auto; max-inline-size: 100%; min-block-size: 2em; display: grid; align-content: center; padding-inline: 0.75em; background: var(--ubc-color-surface) }
       .ubc-face > p:not(.ubc-note) { font-size: 1.25em; font-weight: 600 }
       .ubc-note { color: var(--ubc-color-muted) }
     }

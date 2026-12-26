@@ -455,7 +455,7 @@ const half = Object.fromEntries(Object.entries(all).map(([id, list]) => [id, qui
 const every = Object.keys(quiz).map((id) => html(id)).join('')
 
 /** The words that are only for a screen reader. */
-const unseen = (page: Page) => page.locator('.ubc-name, .ubc-name *').evaluateAll((all) => all.flatMap((el) => [...el.childNodes].map((node) => node.textContent!.trim())))
+const unseen = (page: Page) => page.locator('.ubc-hear, .ubc-hear *').evaluateAll((all) => all.flatMap((el) => [...el.childNodes].map((node) => node.textContent!.trim())))
 
 test('320 px, 200% text, wide spacing, forced colours, dark: nothing is cut, 44 px', async ({ page }) => {
   test.slow()
