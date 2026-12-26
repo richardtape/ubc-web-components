@@ -173,6 +173,47 @@ test('Tab, arrow keys, Home and End go through the lines, and Escape goes back t
   await isClosed(page)
 })
 
+// The menu has a list inside it, and an app often has a list around it.
+for (const [name, around] of Object.entries({
+  '<ul>': '<ul><li>@</li></ul>',
+  '<ol>': '<ol><li>@</li></ol>',
+  '<menu>': '<menu><li>@</li></menu>',
+  'a list in a table': '<table><tbody><tr><td><ul><li>@</li></ul></td></tr></tbody></table>',
+}))
+  for (const layout of ['sheet', 'card', 'strip'])
+    test(`in ${name} of the app, ${layout}: it opens, the keys go through the lines, it asks, and a yes sends`, async ({ page }) => {
+      await start(page, around.replace('@', menu('f2', { attributes: `layout="${layout}"` })))
+      await expect(page.locator('details')).toHaveCount(0)
+      await button(page).click()
+      await isOpen(page)
+      await button(page).focus()
+      for (const [key, part] of [['ArrowDown', 'Rename'], ['ArrowDown', 'Copy the link'], ['End', 'Delete'], ['Home', 'Rename'], ['ArrowUp', 'Delete']] as const) {
+        await page.keyboard.press(key)
+        await expect(line(page, part)).toBeFocused()
+      }
+      // A button of the layout is in the list of the app, and it is no line of the menu.
+      await page.locator('.ubc-menu-panel').evaluate((el) => {
+        const own = el.appendChild(document.createElement('button'))
+        own.type = 'button'
+        own.disabled = true
+      })
+      await settle(page)
+      const own = page.locator('.ubc-menu-panel > button')
+      await expect(own).toBeDisabled()
+      await expect(own).not.toHaveAttribute('aria-disabled')
+      await own.evaluate((el) => { (el as HTMLButtonElement).disabled = false; (el as HTMLElement).click() })
+      await isOpen(page)
+      await line(page, 'Delete').click()
+      await expect(keep(page)).toBeFocused()
+      expect(sent).toEqual([])
+      await read(page)
+      await yes(page).click()
+      await expect.poll(() => sent).toEqual([`/files/f2 ${asked}`])
+      await isClosed(page)
+      await expect(button(page)).toBeFocused()
+      expect(said).toEqual([])
+    })
+
 test('Escape closes only the menu, and not the dialog of the app around it', async ({ page }) => {
   await start(page, `<dialog aria-label="A file">${menu('f2')}</dialog>`)
   await page.locator('main > dialog').evaluate((el) => {

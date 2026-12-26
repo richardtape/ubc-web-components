@@ -237,7 +237,7 @@ export class UbcMenu extends UbcElement {
     this.#panel.ariaLabel = this.#button.ariaLabel ?? this.#button.textContent
     if (this.#head) this.#writeHead()
 
-    for (const line of this.#panel.querySelectorAll<HTMLButtonElement>('li button:is([disabled], [aria-disabled="true"])')) {
+    for (const line of this.#panel.querySelectorAll<HTMLButtonElement>(':scope li button:is([disabled], [aria-disabled="true"])')) {
       // A disabled button takes no focus, so a person with a keyboard would never meet the reason. It becomes a part of the name.
       line.removeAttribute('disabled')
       line.ariaDisabled = 'true'
@@ -262,8 +262,14 @@ export class UbcMenu extends UbcElement {
     this.#changes.takeRecords() // these changes are ours
   }
 
+  /** As `closest`, but only inside this element. The menu can stand in a list of the app. */
+  #near = <E extends HTMLElement>(part: Element | null, selector: string): E | undefined => {
+    const found = part?.closest?.<E>(selector)
+    return found && found !== this as Element && this.contains(found) ? found : undefined
+  }
+
   /** The lists that are in the panel now. An app can write new ones at any time, so nothing remembers them. */
-  #lists = (from: Element = this.#panel) => [...from.querySelectorAll<HTMLElement>('ul, ol')].filter((list) => !list.parentElement!.closest('ul, ol'))
+  #lists = (from: Element = this.#panel) => [...from.querySelectorAll<HTMLElement>('ul, ol')].filter((list) => !this.#near(list.parentElement, 'ul, ol'))
 
   /** Makes the button and the panel from `<details>`. Without it, this element is a clone, or has a new layout: then the old parts give the words and the lists. */
   #build(details: HTMLDetailsElement | null, layout: string): void {
@@ -405,7 +411,7 @@ export class UbcMenu extends UbcElement {
     const path = event.composedPath()
     const isInside = path.includes(this)
     // Quick presses can be right on a part of a layout that only scrolls. A layout can also say that a press is its own.
-    let isSlip = event.detail > 1 && !this.#down?.defaultPrevented && (!isInside || !!(path[0] as Element).closest?.(pressable))
+    let isSlip = event.detail > 1 && !this.#down?.defaultPrevented && (!isInside || !!this.#near(path[0] as Element, pressable))
     if (event.type === 'click' && event.detail) {
       const began = (this.#down ?? event).timeStamp // a click of a tool can come with no pointer, and then its own time is right
       this.#down = undefined
@@ -428,7 +434,7 @@ export class UbcMenu extends UbcElement {
   }
 
   #press(event: MouseEvent): void {
-    const pressed = (event.target as Element).closest<HTMLButtonElement>(pressable)
+    const pressed = this.#near<HTMLButtonElement>(event.target as Element, pressable)
     if (!pressed) return
     if (pressed === this.#button) {
       if (event.detail > 1) return
@@ -440,7 +446,7 @@ export class UbcMenu extends UbcElement {
       event.preventDefault()
       event.stopPropagation()
       if (pressed.ariaDisabled !== 'true') this.#choose(pressed)
-    } else if (this.#panel?.contains(pressed) && pressed.closest('ul, ol, .ubc-menu-close')) this.#shut() // before the app hears it, so the app can move the focus
+    } else if (this.#panel?.contains(pressed) && this.#near(pressed, 'ul, ol, .ubc-menu-close')) this.#shut() // before the app hears it, so the app can move the focus
   }
 
   #key(event: KeyboardEvent): void {
