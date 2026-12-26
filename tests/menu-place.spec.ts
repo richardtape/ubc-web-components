@@ -160,6 +160,39 @@ test('it leaves nothing behind in the menu, and the part that looks is hidden fr
   expect(await inside()).toEqual([['slot', 'visible']])
 })
 
+test('it stops asking also when the menu closes because its button left the window', async ({ page }) => {
+  await page.addInitScript(() => {
+    const { observe } = IntersectionObserver.prototype
+    Object.assign(window, { asked: 0 })
+    IntersectionObserver.prototype.observe = function (part) { (window as unknown as { asked: number }).asked++; observe.call(this, part) }
+  })
+  const frame = await inFrame(page, 'course.example')
+  const count = () => frame.evaluate(() => (window as unknown as { asked: number }).asked)
+  for (const row of [12, 20, 25]) {
+    await bring(page, frame, row, 300)
+    await button(frame, row).click()
+    await expect(panel(frame)).toHaveCSS('opacity', '1')
+    await page.evaluate(() => scrollBy({ top: 400, behavior: 'instant' }))
+    await expect(panel(frame)).toHaveCount(0)
+    await page.waitForTimeout(100)
+    const before = await count()
+    await page.waitForTimeout(300)
+    expect(await count(), `row ${row}`).toBe(before)
+  }
+})
+
+test('in a tall frame, the menu is in the window again when the window gets another size', async ({ page }) => {
+  const frame = await inFrame(page, 'course.example')
+  await bring(page, frame, 12, 330)
+  await button(frame, 12).click()
+  await expect(panel(frame)).toHaveAttribute('data-side', 'below')
+  await page.setViewportSize({ width: 900, height: 480 })
+  await expect(panel(frame)).toHaveAttribute('data-side', 'above')
+  const { y, height } = (await panel(frame).boundingBox())!
+  expect(y).toBeGreaterThanOrEqual(0)
+  expect(y + height).toBeLessThanOrEqual(480)
+})
+
 test('a frame that is slow gives its answer late, and the menu does not show before it', async ({ page }) => {
   await page.addInitScript(() => { // a busy page: each drawing takes 300 ms
     const slow = () => { const from = performance.now(); while (performance.now() - from < 300); requestAnimationFrame(slow) }

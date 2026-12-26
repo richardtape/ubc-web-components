@@ -409,7 +409,7 @@ test('when the thing changes under the question, a yes asks again about the thin
   })
   await yes(page).click()
   await expect(page.locator('.ubc-menu-ask')).toHaveCount(1)
-  await expect(keep(page)).toHaveAccessibleDescription('Delete “Map”? Nobody has opened it.')
+  await expect(keep(page)).toHaveAccessibleDescription('Something changed. Look again before you answer. Delete “Map”? Nobody has opened it.')
   await expect(keep(page)).toBeFocused()
   await yes(page).click() // too early
   await quiet(page)
@@ -455,7 +455,7 @@ const ends: typeof changes = {
   disabled: (line) => { line.disabled = true },
   'the attribute disabled': (line) => line.setAttribute('disabled', ''),
   'aria-disabled': (line) => line.setAttribute('aria-disabled', 'true'),
-  'the line': (line) => line.replaceWith(line.cloneNode(true)),
+  'the line': (line) => line.remove(),
   'no form': (line) => line.setAttribute('form', 'nowhere'),
 }
 /** One of each kind of field. */
@@ -519,6 +519,101 @@ for (const [name, action] of [['no action', ''], ['a relative action', 'action="
     expect(said).toEqual([expect.stringContaining('sent nothing')])
   })
 
+/** The list as the app writes it, again and again, as with a refresh each second. */
+const list = (more = '', note = 'One.') => `<ul><li><button name="action" value="copy">Copy</button></li><li><button name="action" value="delete" data-asks="Delete it?" data-note="${note}" data-yes="Delete" ${more}>Delete</button></li></ul>`
+const askInList = async (page: Page) => {
+  await start(page, menu('f2').replace(/<ul>[\s\S]*<\/ul>/, list()))
+  await button(page).click()
+  await line(page, 'Delete').click()
+  await read(page)
+}
+const writeList = (page: Page, html: string) => page.locator('ubc-menu ul').evaluate((el, html) => { el.outerHTML = html }, html)
+
+test('the app writes the same list again under the question: yes sends, once', async ({ page }) => {
+  await askInList(page)
+  for (let i = 0; i < 3; i++) await writeList(page, list())
+  await settle(page)
+  await expect(page.locator('ubc-menu ul')).toBeHidden()
+  await yes(page).click()
+  await expect.poll(() => sent).toEqual([`/files/f2 ${asked}`])
+  await isClosed(page)
+  expect(said).toEqual([])
+})
+
+test('the app writes the list again with another note: yes asks again, and then sends', async ({ page }) => {
+  await askInList(page)
+  await writeList(page, list('', 'Two.'))
+  await page.locator('.ubc-menu-ask .danger').click()
+  await expect(keep(page)).toHaveAccessibleDescription('Something changed. Look again before you answer. Delete it? Two.')
+  await read(page)
+  expect(sent).toEqual([])
+  await yes(page).click()
+  await expect.poll(() => sent).toEqual([`/files/f2 ${asked}`])
+})
+
+for (const [name, html] of [['with no Delete', '<ul><li><button name="action" value="copy">Copy</button></li></ul>'], ['with Delete off', list('disabled')], ['with another dangerous action', list().replaceAll('value="delete"', 'value="purge"')]] as const)
+  test(`the app writes the list again ${name}: yes closes, sends nothing, and the button gets the focus`, async ({ page }) => {
+    await askInList(page)
+    await writeList(page, html)
+    await page.locator('.ubc-menu-ask .danger').click()
+    await isClosed(page)
+    await expect(button(page)).toBeFocused()
+    await quiet(page)
+    expect(sent).toEqual([])
+    expect(said).toEqual([expect.stringContaining('sent nothing')])
+  })
+
+test('go() sends too when the app wrote the same list again behind its dialog', async ({ page }) => {
+  await start(page, menu('f2').replace(/<ul>[\s\S]*<\/ul>/, list()))
+  await page.evaluate(() => addEventListener('ubc-menu-ask', (event) => { event.preventDefault(); Object.assign(window, { go: (event as CustomEvent<{ go(): void }>).detail.go }) }))
+  await button(page).click()
+  await line(page, 'Delete').click()
+  await writeList(page, list())
+  await page.evaluate(() => { (window as unknown as { go(): void }).go() })
+  await expect.poll(() => sent).toEqual([`/files/f2 ${asked}`])
+})
+
+test('when it asks again it says why, once, and an app can change these words', async ({ page }) => {
+  await start(page, `<div lang="fr">${menu('f2', { attributes: 'changed="Regardez encore."' })}</div>${menu('f3', { about: 'Map' })}`)
+  const why = page.locator('.ubc-menu-why')
+  for (const [name, words] of [['Actions for Ice core data', 'Regardez encore.'], ['Actions for Map', 'Something changed. Look again before you answer.']] as const) {
+    await button(page, name).click()
+    await page.locator('li [data-asks]:visible').click()
+    await expect(why).toHaveAttribute('hidden', '')
+    await expect(keep(page)).not.toHaveAccessibleDescription(/Regardez|Something/)
+    await page.evaluate(() => { for (const line of document.querySelectorAll<HTMLElement>('li [data-asks]')) line.dataset.note = 'New.' })
+    await page.locator('.ubc-menu-ask .danger').press('Enter')
+    await expect(why).toHaveText(words)
+    await expect(why).toBeVisible()
+    await expect(keep(page)).toBeFocused()
+    await expect(keep(page)).toHaveAccessibleDescription(new RegExp(`^${words}[^]*New\\.$`))
+    await expect(page.locator('ubc-menu [aria-live], ubc-menu [role="status"], ubc-menu [role="alert"]')).toHaveCount(0) // or it is heard twice
+    await page.keyboard.press('Escape')
+    await page.evaluate(() => { for (const line of document.querySelectorAll<HTMLElement>('li [data-asks]')) line.dataset.note = 'Old.' })
+  }
+  await expect(page.locator('ubc-menu').first()).toHaveAttribute('changed', 'Regardez encore.')
+  expect(said).toEqual([])
+  // A framework sets a property. The base has a method with this name, and each drawing needs it.
+  await page.locator('ubc-menu').last().evaluate((el) => { Object.assign(el, { changed: 'Mine.' }); el.setAttribute('about', 'Atlas') })
+  await expect(page.locator('ubc-menu').last()).toHaveAttribute('changed', 'Mine.')
+  await expect(button(page, 'Actions for Atlas')).toBeVisible()
+  await page.locator('ubc-menu').last().evaluate((el) => { Object.assign(el, { changed: null }) })
+  await expect(page.locator('ubc-menu').last()).not.toHaveAttribute('changed')
+})
+
+test('a script that hears the focus and changes the form cannot change what a yes sends', async ({ page }) => {
+  await start(page, menu('f2', { fields: '<input type="hidden" name="id" value="f2">' }))
+  await button(page).click()
+  await line(page, 'Delete').click()
+  await read(page)
+  await button(page).evaluate((el) => el.addEventListener('focus', () => { document.querySelector<HTMLInputElement>('[name="id"]')!.value = 'f9' }, { once: true }))
+  await yes(page).click()
+  await expect(page.locator('.ubc-menu-why')).toBeVisible()
+  await expect(keep(page)).toBeFocused()
+  await quiet(page)
+  expect(sent).toEqual([])
+})
+
 test('a form with no change sends, also with an empty file field, and the question makes no formdata for the app', async ({ page }) => {
   await start(page, menu('f2', { fields }))
   // A script of the app can add the time to each form. That is no other thing.
@@ -575,6 +670,11 @@ test('a double press and a held key delete nothing', async ({ page }) => {
   await expect(keep(page)).toBeFocused()
   await page.mouse.up({ clickCount: 2 })
   await expect(keep(page)).toBeFocused()
+  const words = (await page.locator('.ubc-menu-ask p').first().boundingBox())!
+  await page.mouse.move(words.x + 5, words.y + 5)
+  await page.mouse.down({ clickCount: 2 })
+  await page.mouse.up({ clickCount: 2 })
+  await expect(keep(page)).toBeFocused()
   await page.keyboard.press('Escape')
   // A finger gives two single presses.
   await button(page).click()
@@ -602,7 +702,7 @@ test('a double press and a held key delete nothing', async ({ page }) => {
 const pressYes = (page: Page, after: number, detail = 1, types = ['pointerdown', 'mousedown', 'click']) => page.evaluate(([after, detail, types]) => {
   const yes = document.querySelector('.ubc-menu-ask .danger')
   for (const type of types) {
-    const event = new MouseEvent(type, { bubbles: true, cancelable: true, composed: true, detail: type === 'pointerdown' ? 0 : detail })
+    const event = new (type === 'pointerdown' ? PointerEvent : MouseEvent)(type, { bubbles: true, cancelable: true, composed: true, isPrimary: true, detail: type === 'pointerdown' ? 0 : detail })
     Object.defineProperty(event, 'timeStamp', { value: (window as unknown as { shown: number }).shown + after + (type === 'click' && types.length > 1 ? 400 : 0) }) // a slow press
     yes?.dispatchEvent(event)
   }
@@ -637,6 +737,49 @@ for (const [name, presses] of Object.entries({
     await expect.poll(() => sent).toEqual([`/files/f2 ${asked}`])
   })
 
+test('a second finger does not make an early press late', async ({ page }) => {
+  await start(page)
+  await askAndShow(page)
+  await expect(waits(page)).toHaveCount(0)
+  await page.evaluate(() => {
+    const yes = document.querySelector('.ubc-menu-ask .danger')!
+    const { shown } = window as unknown as { shown: number }
+    for (const [type, isPrimary, at] of [['pointerdown', true, 300], ['pointerdown', false, 800], ['click', true, 820]] as const) {
+      const event = new PointerEvent(type, { bubbles: true, cancelable: true, composed: true, isPrimary, detail: type === 'click' ? 1 : 0 })
+      Object.defineProperty(event, 'timeStamp', { value: shown + at })
+      yes.dispatchEvent(event)
+    }
+  })
+  await quiet(page)
+  expect(sent).toEqual([])
+  await expect(keep(page)).toBeVisible()
+})
+
+test('quick presses go to a layout on a part that only scrolls, and on a part that is its own, and never to a line', async ({ page }) => {
+  await start(page)
+  await button(page).click()
+  const heard = await page.evaluate(() => {
+    const panel = document.querySelector('.ubc-menu-panel')!
+    const arrow = panel.appendChild(document.createElement('button'))
+    arrow.type = 'button'
+    const plain = panel.appendChild(document.createElement('button'))
+    plain.type = 'button'
+    arrow.addEventListener('pointerdown', (event) => event.preventDefault())
+    const heard: string[] = []
+    for (const [name, part] of Object.entries({ panel, arrow, plain, copy: panel.querySelector('[value="copy"]')!, outside: document.querySelector('#other')! })) {
+      const hear = (event: Event) => { heard.push(name); event.preventDefault() }
+      part.addEventListener('click', hear)
+      const set = { bubbles: true, cancelable: true, composed: true, isPrimary: true }
+      part.dispatchEvent(new PointerEvent('pointerdown', set))
+      part.dispatchEvent(new PointerEvent('click', { ...set, detail: 2 }))
+      part.removeEventListener('click', hear)
+    }
+    return heard
+  })
+  expect(heard).toEqual(['panel', 'arrow'])
+  await isOpen(page) // a button of the layout is no line, so it closes nothing
+})
+
 test('when yes looks ready it counts, and after a press that did not count it looks as if it waits', async ({ page }) => {
   await start(page)
   await askAndShow(page)
@@ -645,7 +788,7 @@ test('when yes looks ready it counts, and after a press that did not count it lo
     const yes = document.querySelector('.ubc-menu-ask .danger')!
     const press = (began: number) => {
       for (const type of ['pointerdown', 'mousedown', 'click']) {
-        const event = new MouseEvent(type, { bubbles: true, cancelable: true, composed: true, detail: type === 'pointerdown' ? 0 : 2 })
+        const event = new (type === 'pointerdown' ? PointerEvent : MouseEvent)(type, { bubbles: true, cancelable: true, composed: true, isPrimary: true, detail: type === 'pointerdown' ? 0 : 2 })
         Object.defineProperty(event, 'timeStamp', { value: began })
         yes.dispatchEvent(event)
       }

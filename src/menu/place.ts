@@ -22,6 +22,7 @@ export function inSight(tell: (part: Part) => void, host: Element): () => void {
   const root = document.documentElement
   const until = performance.now() + patience
   let drawn = 0
+  let ended = false
   let answer: Part | undefined
   let told = ''
   let frame = 0
@@ -36,6 +37,7 @@ export function inSight(tell: (part: Part) => void, host: Element): () => void {
     probe.showPopover()
     // It answers only when the part crosses a threshold, and a scroll of the outer page often crosses none. But each new question has an answer.
     seen = new IntersectionObserver((all, seen) => {
+      if (ended) return // an answer can still be in the line, and would start it again
       const { intersectionRect, isIntersecting } = all.at(-1)!
       if (isIntersecting) answer = intersectionRect
       seen.unobserve(probe)
@@ -60,6 +62,7 @@ export function inSight(tell: (part: Part) => void, host: Element): () => void {
   }
   look()
   return () => {
+    ended = true
     cancelAnimationFrame(frame)
     seen?.disconnect()
     probe.remove()
@@ -74,6 +77,8 @@ export function inSight(tell: (part: Part) => void, host: Element): () => void {
 export function follow(button: Element, panel: HTMLElement, lost: () => void): { place(): void; stop(): void } {
   let side: Side | undefined
   let size = ''
+  let outer = `${outerWidth} ${outerHeight}`
+  let again = 0
   let [x, y] = [0, 0]
   let frame = 0
   let sight: Part | undefined
@@ -116,7 +121,11 @@ export function follow(button: Element, panel: HTMLElement, lost: () => void): {
     style.top = `${scrollY + at.top + y}px`
   }
   const loop = () => {
-    place(false)
+    // A frame does not change with the window around it. The new part in sight comes some drawings later, so it measures until then.
+    const now = `${outerWidth} ${outerHeight}`
+    if (window !== window.parent && now !== outer) again = drawings
+    outer = now
+    place(again-- > 0)
     frame = requestAnimationFrame(loop)
   }
   // While the menu is open, only a new size of the window or new content chooses the side again. So a scroll does not make it jump.
