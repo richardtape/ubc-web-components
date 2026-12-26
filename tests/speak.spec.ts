@@ -304,6 +304,7 @@ test('Send waits while a person speaks and while the words are on their way', as
   await listening(page)
   await box(page).press('Enter')
   await expect(below(page)).toHaveText(/Stop first/)
+  await page.waitForTimeout(400) // or there is no sound yet
   await stop(page).click()
   await box(page).press('Enter')
   await expect(below(page)).toHaveText(/Wait for your words/)
