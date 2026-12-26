@@ -62,6 +62,19 @@ Order, match, blanks, or a number with its unit. Do not use it to choose from yo
 - Never put the right answer in the page or an id. The server shuffles, checks, marks. readNumber reads numbers.
 - Sent: `<fieldset disabled>`. Then marks: `<p data-mark="partly">` after the legend; after a field `<small data-mark="wrong">`, then `<small>` with data-answer="4".
 
+## ubc-record
+A spoken answer in a form. Do not use it for large files or bad networks: `ubc-upload`.
+
+<!-- part record/smallest.html | <form | </form> -->
+
+- Needs HTTPS. Allow microphone in Permissions-Policy. Frame: allow="microphone".
+- `layout`: "line", "button" (one task) or "takes". `max-seconds`, `max-takes`, `required`.
+- Server: gets the file, morning-seconds. Check first bytes (mp4, webm, ogg), size. Only for person and staff. Answer Range.
+- Say how long you keep it. Ask before others get it.
+- Sent: `<audio>` with controls, no input. Words: `<div>` with data-heard, `<mark>` with data-unsure.
+- On `ubc-recorded` `{ file, seconds }`, read the file from the form. Stored: form.reset().
+- `words`: your own. Slots `heard`, `error`: ours.
+
 ## ubc-prose
 Shows Markdown from an AI or a person, safely. Do not use it for your own text: write HTML. Always put `ubc-sources` after it.
 

@@ -52,8 +52,10 @@ for (const type of ['click', 'keydown', 'keypress'])
  * @attr {number} max-seconds - It stops there, and keeps what it has. The default is 300.
  * @attr {number} max-takes - The most recordings that `takes` keeps at one time. The default is 5.
  * @attr {boolean} required - The form needs a recording.
- * @fires {CustomEvent<{ file: File, seconds: number }>} ubc-recorded - A new recording is in the form.
+ * @fires {CustomEvent<{ file: File, seconds: number }>} ubc-recorded - There is a new recording. With `takes`, the form can have another one: read the file from the form.
  * @slot - The label and its input. After it is sent, the audio and the words.
+ * @slot error - Do not use it. The element puts the error of the form here itself.
+ * @slot heard - Do not use it. The element puts your `data-heard` here itself.
  */
 export class UbcRecord extends UbcAnswer {
   static tag = 'ubc-record'
