@@ -128,6 +128,7 @@ export class UbcWriting extends UbcAnswer {
     .framed :is([name="added"], [name="box"]) { display: block; flex: 1 0 100%; min-inline-size: 0 }
     .frame:not(.added) [name="added"] { display: none } /* or it is an empty row */
     .words [name="box"] { flex-basis: calc(100% + 0.5rem); max-inline-size: none; margin: -0.25rem -0.25rem 0.125rem; border-block-end: 1px solid var(--ubc-color-line) }
+    .added [name="box"] { margin-block-start: 0 }
     .line { --_tool-radius: 2rem; border-radius: calc(var(--ubc-control-radius, var(--ubc-radius)) + 1.5rem) }
     .line:not(.long) { flex-wrap: nowrap }
     .line:not(.long) [name="box"] { flex: 1 1 0 }
@@ -194,7 +195,7 @@ export class UbcWriting extends UbcAnswer {
     this.#frame.className = 'frame'
     this.#frame.append(slot('added'), slot('box'), slot('tools'), this.#count, slot('tools-end'))
     this.#frame.addEventListener('click', ({ target }) => { // the frame looks like one box, so its empty part is the box too
-      if (this.shadowRoot.contains(target as Node)) this.#textarea?.focus()
+      if (this.shadowRoot.contains(target as Node) || (target as Element).slot === 'added') this.#textarea?.focus()
     })
     this.shadowRoot.append(slot(''), this.#frame, slot('below'), this.#end, this.#offer, this.#said)
     this.addEventListener('beforeinput', () => { // the address and the draft can be new, and an app can empty the box with no event

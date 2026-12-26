@@ -27,5 +27,5 @@ input.addEventListener('change', () => {
   input.value = '' // so a person can choose the same file again
   box.focus()
 })
-// The message has its files by now, so the next one starts with none.
-chat.addEventListener('ubc-send', ({ detail }) => { if (!detail.again) list.replaceChildren() })
+// The message has its files by now, so the next one starts with none. With `again`, the server has the files of that message, and these are for the next one.
+chat.addEventListener('ubc-send', ({ detail }) => { if (!detail.request.body.has('again')) list.replaceChildren() })

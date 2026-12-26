@@ -301,3 +301,17 @@ test('the message takes the ids of the files with it, and the next one starts wi
   expect(new Set(ids[0]).size).toBe(2)
   await expect(added(page)).toHaveCount(0)
 })
+
+test('Try again of a message that never arrived takes the files that the person adds again', async ({ page }) => {
+  await visit(page, toolbar, 1280, 800)
+  await install(page)
+  await box(page).fill('What does this say?')
+  await box(page).press('Enter')
+  await page.getByRole('button', { name: 'Stop' }).click() // before the server has it
+  await choose(page, 'ice-core.csv')
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await settle(page)
+  const files = await page.evaluate(() => window.rig.sent.map(({ body }) => new URLSearchParams(body).getAll('file').length))
+  expect(files).toEqual([0, 1])
+  await expect(added(page), 'the next message does not take it too').toHaveCount(0)
+})

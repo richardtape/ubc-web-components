@@ -444,8 +444,8 @@ input.addEventListener('change', () =&gt; {
   input.value = '' // so a person can choose the same file again
   box.focus()
 })
-// The message has its files by now, so the next one starts with none.
-chat.addEventListener('ubc-send', ({ detail }) =&gt; { if (!detail.again) list.replaceChildren() })</code></pre>
+// The message has its files by now, so the next one starts with none. With `again`, the server has the files of that message, and these are for the next one.
+chat.addEventListener('ubc-send', ({ detail }) =&gt; { if (!detail.request.body.has('again')) list.replaceChildren() })</code></pre>
 </figure>
 </details>
 </section>
@@ -529,8 +529,8 @@ input.addEventListener('change', () =&gt; {
   input.value = '' // so a person can choose the same file again
   box.focus()
 })
-// The message has its files by now, so the next one starts with none.
-chat.addEventListener('ubc-send', ({ detail }) =&gt; { if (!detail.again) list.replaceChildren() })</code></pre>
+// The message has its files by now, so the next one starts with none. With `again`, the server has the files of that message, and these are for the next one.
+chat.addEventListener('ubc-send', ({ detail }) =&gt; { if (!detail.request.body.has('again')) list.replaceChildren() })</code></pre>
 </figure>
 </details>
 </section>
@@ -571,16 +571,16 @@ input.addEventListener('change', () =&gt; {
   input.value = '' // so a person can choose the same file again
   box.focus()
 })
-// The message has its files by now, so the next one starts with none.
-chat.addEventListener('ubc-send', ({ detail }) =&gt; { if (!detail.again) list.replaceChildren() })</code></pre>
+// The message has its files by now, so the next one starts with none. With `again`, the server has the files of that message, and these are for the next one.
+chat.addEventListener('ubc-send', ({ detail }) =&gt; { if (!detail.request.body.has('again')) list.replaceChildren() })</code></pre>
 </figure>
 
 <ul>
 <li>Your server checks that the file belongs to this person.</li>
-<li>Until each upload has its id, set <code>disabled</code> on Send.</li>
+<li>Until each upload has its id, set <code>disabled</code> on Send. Also call <code>preventDefault</code> in a <code>submit</code> listener of the form, because Enter sends too.</li>
 <li>After Send, the script empties the list. So your server saves the ids with the question.</li>
-<li>“Try again” sends the message without the ids. The field <code>again</code> has the <code>id</code> of the question, and your server finds the files with it.</li>
-<li>When the message never reached your server, there is no <code>again</code>. Then the person adds the files again.</li>
+<li>After “Try again”, the field <code>again</code> has the <code>id</code> of the question. Your server uses the files that it saved with that question, and not the ones in the form.</li>
+<li>When the message never reached your server, there is no <code>again</code>. Then the person adds the files again, and presses “Try again”.</li>
 </ul>
 
 <h2 id="read">A conversation to read</h2>
