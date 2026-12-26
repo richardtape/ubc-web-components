@@ -51,6 +51,7 @@ for (const type of ['click', 'keydown', 'keypress'])
  * @fires {CustomEvent<{ file: File, seconds: number }>} ubc-recorded - There is a new recording. With `takes`, the form can have another one: read the file from the form.
  * @slot - The label and its input. After it is sent, the audio and the words.
  * @slot error - Do not use it. The element puts the error of the form here itself.
+ * @slot file - Do not use it. The element puts the error of the form here itself, when a person chooses a file.
  * @slot heard - Do not use it. The element puts your `data-heard` here itself.
  */
 export class UbcRecord extends UbcAnswer {
