@@ -71,19 +71,22 @@ test('Finish closes the last note, and the focus goes to its number', async ({ p
   await expect(number(page, 4)).toBeInViewport()
 })
 
-test('"Note 2 of 4" is said once', async ({ page }) => {
+test('Next says "Note 2 of 4" and the words of the note once, in their language', async ({ page }) => {
   await visit(page, path)
+  await item(page, 2).locator('p').last().evaluate((words: HTMLElement) => { words.lang = 'fr'; words.textContent = 'Un lien clair.' })
   await page.evaluate(() => {
     const region = document.querySelector('ubc-notes')!.shadowRoot!.querySelector('[role="status"]')!
-    new MutationObserver(() => { if (region.textContent) console.log(region.textContent) }).observe(region, { childList: true, characterData: true, subtree: true })
+    new MutationObserver(() => { if (region.textContent) console.log(region.textContent.trim()) }).observe(region, { childList: true, characterData: true, subtree: true })
   })
   const said = listen(page)
   await number(page, 1).click()
   await step(page, 'Next note').click()
-  await expect.poll(() => said).toEqual(['Note 2 of 4'])
+  const all = ['Note 2 of 4. Dark materials such as asphalt reflect only a small part of it, so they become very hot. Well done from Dr. Okafor. Un lien clair.']
+  await expect.poll(() => said).toEqual(all)
+  await expect(page.locator('ubc-notes [role="status"] [lang="fr"]')).toHaveText('Un lien clair.')
   await page.setViewportSize({ width: 800, height: 700 })
   await page.waitForTimeout(300)
-  expect(said).toEqual(['Note 2 of 4'])
+  expect(said).toEqual(all)
 })
 
 test('the end of the page scrolls above the panel, and the keyboard never stops behind it', async ({ page, browserName }) => {

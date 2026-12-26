@@ -1,5 +1,6 @@
-import type { Layout } from '../elements/notes.ts'
-import { setWords } from '../language.ts'
+import type { Layout, Shown } from '../elements/notes.ts'
+import { languageOf, setWords, type Words } from '../language.ts'
+import { textOf } from './find.ts'
 import { panel, panelStyles } from './panel.ts'
 
 const words = {
@@ -8,6 +9,13 @@ const words = {
   next: 'Next note',
   finish: 'Finish',
 }
+
+/** The quotation and the text of a closed note, so without Close. Each part has its own language. */
+const wordsOf = (item: HTMLElement): Words => [...item.childNodes].flatMap((node) => {
+  const isPart = node instanceof HTMLElement
+  const theirs = isPart ? textOf(node).text : node instanceof Text ? node.data.trim() : ''
+  return theirs ? [{ theirs, lang: languageOf(isPart ? node : item) }, /[.!?…]$/.test(theirs) ? ' ' : '. '] : []
+})
 
 /** One note at a time, in a panel at the bottom of the window. Before and Next go through all of them. */
 export const one: Layout = {
@@ -39,18 +47,19 @@ export const one: Layout = {
     const { show, stop } = panel(host)
     const count = document.createElement('p')
     const steps = document.createElement('div')
-    let ids: string[] = []
+    let notes: Shown[] = []
     let at = -1
     const button = (by: number) => {
       const part = document.createElement('button')
       part.type = 'button'
       part.addEventListener('click', () => {
         part.focus() // Safari gives a button no focus when a person clicks it
-        const id = ids[at + by]
-        if (id !== undefined) {
-          host.open(id)
-          host.say([words.count(at + by + 1, ids.length)])
-        } else if (by > 0) host.close(ids[at])
+        const note = notes[at + by]
+        if (note) {
+          host.open(note.id)
+          // The focus stays here, so a screen reader does not read the note itself.
+          host.say([`${words.count(at + by + 1, notes.length)}. `, ...wordsOf(note.item)])
+        } else if (by > 0) host.close(notes[at]!.id)
       })
       steps.append(part)
       return part
@@ -63,13 +72,12 @@ export const one: Layout = {
     return {
       draw(shown) {
         const now = shown.find(({ isOpen }) => isOpen)
-        const notes = shown.filter(({ number }) => number)
-        ids = notes.map(({ id }) => id)
-        at = now ? ids.indexOf(now.id) : -1
+        notes = shown.filter(({ number }) => number)
+        at = now ? notes.indexOf(now) : -1
         if (at < 0) show(now) // none, or the form
         else {
-          setWords(count, [words.count(at + 1, ids.length)])
-          setWords(next, [ids[at + 1] === undefined ? words.finish : words.next])
+          setWords(count, [words.count(at + 1, notes.length)])
+          setWords(next, [notes[at + 1] ? words.next : words.finish])
           before.ariaDisabled = at ? null : 'true' // and not `disabled`, which loses the focus
           show(now, count, steps)
         }
