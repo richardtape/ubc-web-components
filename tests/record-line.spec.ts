@@ -75,7 +75,7 @@ const start = async (page: Page, path = '/', width = 1280) => {
   await settle(page)
 }
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
-const note = (page: Page) => page.locator('ubc-record').getByRole('status')
+const note = (page: Page) => page.locator('ubc-record .note')
 const live = (page: Page) => page.evaluate(() => window.given.map((stream) => stream.getTracks()[0]!.readyState))
 /** Records for this long. */
 const speak = async (page: Page, ms = 1300) => {
@@ -287,15 +287,17 @@ test('with the microphone off, words say why, and the file field shows. Try agai
   await expect(note(page)).toContainText('The microphone is off for this page. Allow it in the settings of your browser')
   await page.locator('input[type=file]').setInputFiles({ name: 'phone.m4a', mimeType: 'audio/mp4', buffer: Buffer.from('sound') })
   expect(await page.evaluate(() => [...new FormData(document.querySelector('form')!)].map(([name, value]) => [name, (value as File).name]))).toEqual([['morning', 'phone.m4a']])
+  await expect(page.getByText('phone.m4a')).toBeVisible()
   await page.evaluate(() => { window.gives = 'NotFoundError' })
   await button(page, 'Try again').click()
   await expect(note(page)).toContainText('We found no microphone.')
   await page.evaluate(() => { window.gives = 'sound' })
   await button(page, 'Try again').press('Enter')
   await expect(button(page, 'Stop')).toBeFocused()
+  await expect(page.getByText('phone.m4a')).toBeVisible() // the form would post it until there is a recording
   await page.waitForTimeout(1300)
   await button(page, 'Stop').click()
-  await expect(page.locator('input[type=file]')).toBeHidden() // it has the recording now, and not phone.m4a
+  await expect(page.getByText('phone.m4a')).toBeHidden()
   await page.evaluate(() => { window.gives = 'NotReadableError' })
   await button(page, 'Record again').click()
   await expect(note(page)).toHaveText('Another app uses the microphone. Close that app, then press Record again. Your last recording is still here.')
@@ -303,7 +305,7 @@ test('with the microphone off, words say why, and the file field shows. Try agai
 
   // This page is not secure, and it says so before a press.
   await visit(page, 'examples/record/smallest.html')
-  await expect(page.locator('input[type=file]')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Choose a file' })).toBeVisible()
   await expect(note(page)).toContainText('https')
   await expect(button(page, 'Try again')).toHaveCount(0)
 })

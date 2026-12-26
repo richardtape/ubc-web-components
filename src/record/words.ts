@@ -21,6 +21,12 @@ export const defaults = {
   noSound: 'This browser cannot play your recording. You can still send it.',
   missing: 'Record your answer first.',
   missingFile: 'Choose a recording first.',
+  // When a person chooses a file.
+  chooseFile: 'Choose a file',
+  anotherFile: 'Choose another file',
+  noFile: 'No file chosen yet.',
+  notSent: 'Not sent yet',
+  remove: 'Remove',
   // After it is sent.
   heardTitle: 'What we heard',
   computer: 'A computer wrote this, and it can be wrong.',
@@ -38,7 +44,7 @@ export const defaults = {
   insecureHelp: 'Tell the person who runs this page.',
   frame: 'The microphone is off for this part of the page.',
   frameHelp: 'Allow it in the settings of your browser, then press {button}. If it stays off, open this page in its own tab.',
-  file: 'Or record with another app or your phone, and choose the file above.',
+  file: 'Or record with another app or your phone, and choose the file below.',
 } as const
 export type WordName = keyof typeof defaults
 export type RecordWords = Partial<Record<WordName, string>>

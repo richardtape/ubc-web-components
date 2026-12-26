@@ -3,18 +3,13 @@ import { setText, type Setting } from '../base.ts'
 import { setWords, type Theirs } from '../language.ts'
 import { openMicrophone, type Microphone, type MicProblem, type Recording } from '../microphone.ts'
 import { quietButton } from '../quiet.ts'
+import { filePart, fileStyles, make } from '../record/file.ts'
 import { line, lineStyles } from '../record/line.ts'
 import type { Desk, Look } from '../record/look.ts'
 import { playerOf } from '../record/player.ts'
 import { clock, defaults, spoken, type RecordWords, type WordName } from '../record/words.ts'
 
 const looks: Record<string, Look> = { line }
-
-const make = <K extends keyof HTMLElementTagNameMap>(tag: K, className = '', ...parts: Node[]): HTMLElementTagNameMap[K] => {
-  const part = Object.assign(document.createElement(tag), { className })
-  part.append(...parts)
-  return part
-}
 
 /** What can be known before a person presses. */
 const early = (): MicProblem | undefined => !isSecureContext ? 'insecure' : window.MediaRecorder && navigator.mediaDevices ? undefined : 'cannot'
@@ -35,7 +30,8 @@ for (const type of ['click', 'keydown', 'keypress'])
  * A spoken answer. A student records, listens, records again, and sends it with your form.
  *
  * Put a label and an `<input type="file" accept="audio/*">` inside. The recording goes into that input, so the form posts it
- * as a chosen file. It also posts its length in seconds, in `<name>-seconds`. When the browser cannot record, the input shows.
+ * as a chosen file. It also posts its length in seconds, in `<name>-seconds`. When the browser cannot record, a button to choose
+ * a file shows in its place.
  *
  * The page needs HTTPS, and must not refuse `microphone` in `Permissions-Policy`. A frame needs `allow="microphone"`.
  *
@@ -85,7 +81,7 @@ export class UbcRecord extends UbcAnswer {
     h2 { margin: 1.5rem 0 0.75rem; font-size: var(--ubc-text-l); line-height: 1.15 }
     section p { margin: 0.75rem 0 0 }
     @media (prefers-reduced-motion: reduce) { .bars { display: none } }
-  ` + lineStyles
+  ` + fileStyles + lineStyles
 
   #words: RecordWords = {}
   #input: HTMLInputElement | null = null
@@ -128,7 +124,8 @@ export class UbcRecord extends UbcAnswer {
   #title = make('h2')
   #wrong = make('p', 'muted')
   #heard = make('section', '', this.#title, Object.assign(make('slot'), { name: 'heard' }), this.#wrong)
-  #all = make('div', '', make('slot'), this.#limit, this.#face, this.#note, this.#again, this.#heard)
+  #file = filePart((part, name) => this.#write(part, name), (stop) => this.#claim(stop))
+  #all = make('div', '', make('slot'), this.#limit, this.#face, this.#note, this.#again, this.#file.all, this.#heard)
   #desk: Desk
   #look: Look | undefined
   #draw = () => {}
@@ -146,7 +143,7 @@ export class UbcRecord extends UbcAnswer {
       meter: make('div', 'meter', this.#bars, this.#recording, this.#clock),
       player: (take) => {
         let player = this.#players.get(take)
-        if (!player) this.#players.set(take, player = playerOf(take, this.#write, (stop) => { this.#takeOver(); this.#hush = stop }, () => this.#say('noSound')))
+        if (!player) this.#players.set(take, player = playerOf(take, this.#write, (stop) => this.#claim(stop), () => this.#say('noSound')))
         queueMicrotask(player.draw) // it is in its place then, and the words can look for their language
         return player.all
       },
@@ -165,15 +162,16 @@ export class UbcRecord extends UbcAnswer {
       const input = event.target as HTMLInputElement
       if (input !== this.#input || !input.hidden) return
       event.preventDefault()
+      const button = this.#file.all.hidden ? main : this.#file.choose
       const first = ([...input.form?.elements ?? []] as HTMLInputElement[]).find((each) => each.willValidate && !each.validity.valid && (each.checkVisibility() || each.closest(this.localName)))
       if (isSending && first === input) requestAnimationFrame(() => {
-        main.focus()
+        button.focus()
         this.bringIntoView(this)
       })
     }, true)
     // The label of a hidden field would open the window to choose a file.
     this.addEventListener('click', (event) => {
-      if (!this.#input?.hidden || !(event.target as Element).closest('a, button, label')?.matches('label')) return
+      if (!this.#file.all.hidden || !(event.target as Element).closest('a, button, label')?.matches('label')) return
       event.preventDefault()
       main.focus()
     })
@@ -257,6 +255,12 @@ export class UbcRecord extends UbcAnswer {
     this.#hush?.()
   }
 
+  /** A sound begins. It gives the function that stops it. */
+  #claim(stop: () => void): void {
+    this.#takeOver()
+    this.#hush = stop
+  }
+
   async #record(): Promise<boolean> {
     this.#takeOver()
     this.#say()
@@ -323,6 +327,12 @@ export class UbcRecord extends UbcAnswer {
     return this.#input ? [this.#input] : []
   }
 
+  /** There is no microphone and no recording, so the person can only choose a file. */
+  get #isOff(): boolean { return Boolean(this.#input && this.#problem && !this.#take) }
+
+  /** The file that a person chose. The form posts it until there is a recording. */
+  get #chosen(): File | undefined { return this.#take ? undefined : this.#input?.files![0] }
+
   protected check(): void {
     const [input] = this.controls()
     if (!input) return
@@ -335,14 +345,15 @@ export class UbcRecord extends UbcAnswer {
       this.#freed = undefined
     }
     const isMissing = (this.isOn('required') || input.required) && !this.#mic && !input.files!.length
-    const word = this.#word(input.hidden ? 'missing' : 'missingFile')
+    const word = this.#word(this.#isOff ? 'missingFile' : 'missing')
     setProblem(input, !isMissing ? '' : typeof word === 'string' ? word : word.theirs)
   }
 
   protected override refresh(): void {
     super.refresh()
     // UbcAnswer takes the message for our English.
-    if (this.#words[this.#input?.hidden ? 'missing' : 'missingFile'] !== undefined) this.#error?.removeAttribute('lang')
+    if (this.#words[this.#isOff ? 'missingFile' : 'missing'] !== undefined) this.#error?.removeAttribute('lang')
+    if (this.#input && this.#chosen !== this.#file.file) this.changed() // a script can change it with no event
   }
 
   protected place(error: HTMLElement): void {
@@ -420,13 +431,13 @@ export class UbcRecord extends UbcAnswer {
     const { main } = this.#desk
     const had = this.shadowRoot.activeElement
     const problem = this.#problem
-    const isOff = Boolean(input && problem && !this.#take)
+    const isOff = this.#isOff
+    const isFile = isOff || Boolean(this.#chosen)
     const isClosed = !input || input.matches(':disabled')
     if (isClosed) this.#letGo() // nobody could stop it
     if (input) {
-      const was = input.hidden
-      input.hidden = !isOff && (Boolean(this.#take) || !input.files!.length)
-      if (input.hidden !== was) this.refresh() // the error has other words then
+      input.hidden = true
+      this.#file.draw(input, this.#chosen, isClosed)
       if (!input.name) this.warn('has an input with no name, so the form does not post it.')
       this.#face.ariaLabelledByElements = [...input.labels!]
     }
@@ -440,6 +451,7 @@ export class UbcRecord extends UbcAnswer {
     }
     this.#all.className = !input ? '' : `${look === line ? 'line' : layout}${isOff ? ' off' : ''}`
     this.#note.hidden = !input
+    this.#file.all.hidden = !isFile
     this.#face.hidden = this.#limit.hidden = !input || isOff
     main.classList.toggle('on', Boolean(this.#mic))
     this.#draw()
@@ -459,9 +471,9 @@ export class UbcRecord extends UbcAnswer {
     this.#write(this.#what, problem && input && !isAsking ? name! : '')
     setWords(this.#help, input && !isAsking ? said.flatMap((each) => [this.#word(each, this.#time), ' ']) : [])
     if (this.#error) {
-      // It is beside the button, or below the field when that shows.
-      this.#error.slot = input?.hidden ? 'error' : ''
-      main.ariaDescribedByElements = this.#error.isConnected ? [this.#error] : null
+      // It is beside the button that a person needs.
+      this.#error.slot = isFile ? 'file' : 'error'
+      for (const each of [main, this.#file.choose]) each.ariaDescribedByElements = this.#error.isConnected ? [this.#error] : null
     }
 
     const heard = this.querySelector<HTMLElement>(':scope > [data-heard]')
@@ -470,6 +482,6 @@ export class UbcRecord extends UbcAnswer {
     this.#write(this.#title, 'heardTitle')
     setWords(this.#wrong, [this.#word('computer'), ...heard?.querySelector('[data-unsure]') ? [' ', this.#word('unsure')] : []])
 
-    if (had && !had.checkVisibility()) [main, this.#again, input].find((each) => each?.checkVisibility())?.focus()
+    if (had && !had.checkVisibility()) [main, this.#again, this.#file.choose].find((each) => each.checkVisibility())?.focus()
   }
 }
