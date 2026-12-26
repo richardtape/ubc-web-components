@@ -517,7 +517,8 @@ test('the example that sends with a script takes the new note, also when a note 
   await pick(page).click()
   await box(page).fill('Mine')
   await button(page, 'Save the note').click()
-  await expect(page.getByText('From the server')).toBeVisible()
+  await expect(page.locator('#saved')).toBeVisible()
+  await expect(page.getByText('From the server')).toHaveCount(1) // closed, below its paragraph
   await expect(box(page)).toBeHidden()
   expect(page.url()).toContain('send.html')
   await server.close()
