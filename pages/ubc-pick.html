@@ -8,6 +8,13 @@
 </ul>
 <h2 id="smallest">The smallest example</h2>
 <!-- live pick/smallest.html wide | Learning objectives, in groups by week -->
+<h2 id="layouts">Which layout</h2>
+<p>Each layout uses the same HTML, so you can change it with one word: <code>layout="list"</code>.</p>
+<ul>
+<li><code>sheet</code> shows what is chosen, and a button that opens the whole list. Take it for most pages, and for phones. It is the default.</li>
+<li><code>list</code> shows the list at all times, with what is chosen. Take it when this choice is the main task of the page.</li>
+<li><code>field</code> is one field, with a list below it. Take it in a form with other fields, for people who know the name.</li>
+</ul>
 <h2 id="list">The list always in the page</h2>
 <p>Write <code>layout="list"</code>. What is chosen is beside the list. In a narrow place it is above the list.</p>
 <!-- live pick/list.html wide | Courses, with the list always in the page -->
@@ -44,6 +51,7 @@
 <li>When the promise fails, or takes 15 seconds, the element says so, with a button to try again. So make it fail when the answer is not good.</li>
 <li>For one person from a server, write <code>max="1"</code>. What is found has checkboxes, unless the page has radio buttons already.</li>
 <li>After Back, the browser gives back what was chosen, as it does for a field.</li>
+<li>For that, your form needs an <code>id</code>. When it has none, the element gives it one.</li>
 <li>After a reload, some browsers forget each tick that is not saved. They do the same with your own boxes.</li>
 <li>With more than one <code>ubc-pick</code> in a page, <code>event.target</code> tells which one asks.</li>
 </ul>
