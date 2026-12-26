@@ -98,6 +98,79 @@
 <li>Write <code>max</code>, and not <code>maxlength</code>. The person can then paste a long text and make it shorter.</li>
 <li>Check the length on the server too, and refuse a longer text. Anyone can send words without your page.</li>
 </ul>
+<h2 id="tools">Put tools in the box</h2>
+<p>An app can have tools for the words, such as “Add a file”. Write each one in the element, after the textarea. Then one frame holds the words and the tools.</p>
+<section class="example">
+<h3>A tool of the app, and the count</h3>
+<div class="live phone"><iframe src="examples/writing/toolbar.html" title="Example: A tool of the app, and the count" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/writing/toolbar.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>toolbar.html</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy toolbar.html" hidden>Copy</button></figcaption>
+<pre><code id="code-2">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Your answer, Climate course&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;toolbar.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate course&quot;&gt;
+    &lt;h1&gt;Explain the greenhouse effect in your own words&lt;/h1&gt;
+    &lt;form method=&quot;post&quot; action=&quot;sent.html&quot;&gt;
+      &lt;ubc-writing name=&quot;explain&quot; max=&quot;600&quot;&gt;
+        &lt;label for=&quot;explain&quot;&gt;Your answer&lt;/label&gt;
+        &lt;textarea id=&quot;explain&quot; name=&quot;explain&quot; required&gt;&lt;/textarea&gt;
+        &lt;button slot=&quot;tools&quot; type=&quot;button&quot; id=&quot;outline&quot;&gt;&lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01&quot;/&gt;&lt;/svg&gt; Add an outline&lt;/button&gt;
+      &lt;/ubc-writing&gt;
+      &lt;button&gt;Send answer&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>toolbar.js</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy toolbar.js" hidden>Copy</button></figcaption>
+<pre><code id="code-3">// The tool puts three short lines after the caret, or after the words that are selected. It takes no words away. The `input` event tells the element that the words are new.
+const box = document.querySelector('#explain')
+document.querySelector('#outline').addEventListener('click', () =&gt; {
+  const at = box.selectionEnd
+  const isInLine = at &gt; 0 &amp;&amp; box.value[at - 1] !== '\n'
+  box.setRangeText(`${isInLine ? '\n' : ''}What happens:\nWhy it happens:\nAn example:\n`, at, at, 'end')
+  box.dispatchEvent(new Event('input', { bubbles: true }))
+  box.focus()
+})</code></pre>
+</figure>
+</details>
+</section>
+
+<ul>
+<li><code>slot="tools"</code> puts a tool at the start. <code>slot="tools-end"</code> puts it at the end, and Send stands well there.</li>
+<li>Write <code>type="button"</code> on each tool. Without it, the button sends the form.</li>
+<li>A tool shows words, an icon or both. When it has only an icon, write its name in <code>aria-label</code>. An icon is an <code>&lt;svg&gt;</code>.</li>
+<li>A <code>&lt;select&gt;</code> can be a tool too. Give it an <code>aria-label</code> and a <code>name</code>, and the form posts it.</li>
+<li>When a tool changes the words, send an <code>input</code> event from the textarea. The script of this example does that.</li>
+<li>Write your own words for <code>slot="below"</code>, such as a hint. They stand below the frame.</li>
+</ul>
+<p>A person can add things to the words, such as files. They stand in the frame, above the words:</p>
+<ul>
+<li>Write <code>&lt;ul slot="added"&gt;&lt;/ul&gt;</code>. While it is empty, it takes no room.</li>
+<li>For each file, add a <code>&lt;li&gt;</code> with the name in a <code>&lt;span&gt;</code>, and then a button. Put the name in with <code>textContent</code>.</li>
+<li>The button has <code>type="button"</code> and <code>aria-label="Remove ice-core.csv"</code>. An empty button shows a cross.</li>
+<li>A screen reader hears “ice-core.csv added”. The element says it, so your script does not.</li>
+<li>Your script removes the line. Then it moves the focus to the next file, or to the box.</li>
+</ul>
+<p><a href="ubc-chat.html#tools">Files with a chat message</a> has the whole script.</p>
+<p>Choose where the tools stand:</p>
+<ul>
+<li>With no <code>layout</code>, or with <code>layout="toolbar"</code>, the tools stand below the words.</li>
+<li><code>layout="line"</code> is one row, for short messages. When the words are long, they take the whole row and the tools go below.</li>
+</ul>
+<p>Write the <code>&lt;textarea&gt;</code> after its <code>&lt;label&gt;</code>, not inside it. With no script, the tools are ordinary buttons below the box.</p>
 <h2 id="keep">Keep a draft</h2>
 <ol>
 <li>Write <code>keep="week-3"</code>, with another name for each question.</li>
@@ -113,8 +186,8 @@
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>reflection.html</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy reflection.html" hidden>Copy</button></figcaption>
-<pre><code id="code-2">&lt;!doctype html&gt;
+<figcaption><span>reflection.html</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy reflection.html" hidden>Copy</button></figcaption>
+<pre><code id="code-4">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -148,8 +221,8 @@
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>signed-out.html</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy signed-out.html" hidden>Copy</button></figcaption>
-<pre><code id="code-3">&lt;!doctype html&gt;
+<figcaption><span>signed-out.html</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy signed-out.html" hidden>Copy</button></figcaption>
+<pre><code id="code-5">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -168,8 +241,8 @@
 &lt;/html&gt;</code></pre>
 </figure>
 <figure class="code">
-<figcaption><span>signed-out.js</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy signed-out.js" hidden>Copy</button></figcaption>
-<pre><code id="code-4">// Removes every draft of ubc-writing from this browser, for the next person who uses it.
+<figcaption><span>signed-out.js</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy signed-out.js" hidden>Copy</button></figcaption>
+<pre><code id="code-6">// Removes every draft of ubc-writing from this browser, for the next person who uses it.
 customElements.whenDefined('ubc-writing').then((writing) =&gt; writing.clearAll())</code></pre>
 </figure>
 </details>
@@ -192,8 +265,8 @@ customElements.whenDefined('ubc-writing').then((writing) =&gt; writing.clearAll(
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>sent.html</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy sent.html" hidden>Copy</button></figcaption>
-<pre><code id="code-5">&lt;!doctype html&gt;
+<figcaption><span>sent.html</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy sent.html" hidden>Copy</button></figcaption>
+<pre><code id="code-7">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -247,6 +320,16 @@ customElements.whenDefined('ubc-writing').then((writing) =&gt; writing.clearAll(
 <p><strong>Sign-out on a computer that people share.</strong> Write <code>autocomplete=&quot;off&quot;</code> on the textarea, or the browser puts the words back by itself when a person goes back. Load ubc.js on the page that the person sees after sign-out, and add the script below. It removes every draft and copy of this site, and the page needs no box.</p>
 <p><code>customElements.whenDefined('ubc-writing').then((writing) =&gt; writing.clearAll())</code></p>
 <p>As a second protection, put the person in <code>keep</code>, such as <code>keep=&quot;week-3-4711&quot;</code>. Then the next person has other drafts.</p>
+<p><strong>The tools.</strong> Put a button of your app in <code>slot=&quot;tools&quot;</code> or <code>slot=&quot;tools-end&quot;</code>. Then one frame holds the words and the tools. Write <code>type=&quot;button&quot;</code> on each tool that does not send the form. A tool has words, or an icon with an <code>aria-label</code>.</p>
+<p><strong>What a person adds,</strong> such as files, stands above the words in <code>&lt;ul slot=&quot;added&quot;&gt;</code>. Each line is <code>&lt;li&gt;&lt;span&gt;ice-core.csv&lt;/span&gt;&lt;button type=&quot;button&quot; aria-label=&quot;Remove ice-core.csv&quot;&gt;&lt;/button&gt;&lt;/li&gt;</code>. An empty button shows a cross. When a line comes, a screen reader hears its first part, such as &quot;ice-core.csv added&quot;. Your script removes a line, and then puts the focus on another part.</p>
+<ubc-table><table>
+<thead><tr><th scope="col"><code>layout</code></th><th scope="col">What a person sees</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>toolbar</code></th><td>The words, and the tools below them</td></tr>
+<tr><th scope="row"><code>line</code></th><td>One row: tools, words, tools. Long words take the whole first row, and the tools go below</td></tr>
+</tbody>
+</table></ubc-table>
+<p>The count of <code>max</code> stands beside the tools. In <code>line</code>, it shows only near the limit, or when the words are long. An error, the offer and the slot <code>below</code> stand below the frame.</p>
 <p>A script that changes the words must send an <code>input</code> event from the textarea, or the count and the draft are old.</p>
 
 <h2 id="reference">Reference</h2>
@@ -258,6 +341,7 @@ customElements.whenDefined('ubc-writing').then((writing) =&gt; writing.clearAll(
 <tr><th scope="row"><code>name</code></th><td><code>string</code></td><td>The name that the form posts. Give the textarea the same name. If it is different, the element changes it and warns.</td></tr>
 <tr><th scope="row"><code>max</code></th><td><code>number</code></td><td>The most characters. The person sees how many are left.</td></tr>
 <tr><th scope="row"><code>keep</code></th><td><code>string</code></td><td>Keeps a draft in this browser until the form is sent. Give each question its own <code>keep</code>.</td></tr>
+<tr><th scope="row"><code>layout</code></th><td><code>&quot;toolbar&quot; | &quot;line&quot;</code></td><td>Where the tools stand. The default is &quot;toolbar&quot;. With no tools, it does nothing.</td></tr>
 </tbody>
 </table></ubc-table>
 
@@ -280,7 +364,12 @@ customElements.whenDefined('ubc-writing').then((writing) =&gt; writing.clearAll(
 <ubc-table><table aria-labelledby="slots">
 <thead><tr><th scope="col">Slot</th><th scope="col">What goes in it</th></tr></thead>
 <tbody>
-<tr><th scope="row">No name</th><td>A label and its textarea.</td></tr>
+<tr><th scope="row">No name</th><td>A label and its textarea. The textarea stands directly in the element when there are tools.</td></tr>
+<tr><th scope="row"><code>box</code></th><td>The element puts the textarea here when there are tools. You do not write it.</td></tr>
+<tr><th scope="row"><code>added</code></th><td>What a person added, such as files: a <code>&lt;ul&gt;</code> with a line for each. It stands in the frame, above the words.</td></tr>
+<tr><th scope="row"><code>tools</code></th><td>Tools of your app, at the start of the toolbar.</td></tr>
+<tr><th scope="row"><code>tools-end</code></th><td>Tools at the end of the toolbar, such as Send.</td></tr>
+<tr><th scope="row"><code>below</code></th><td>Words below the frame.</td></tr>
 </tbody>
 </table></ubc-table>
 
@@ -296,6 +385,7 @@ customElements.whenDefined('ubc-writing').then((writing) =&gt; writing.clearAll(
 <tr><th scope="row"><code>--ubc-heading-weight</code></th><td>The weight of h1.</td><td><code>800</code></td></tr>
 <tr><th scope="row"><code>--ubc-subheading-weight</code></th><td>The weight of h2 to h6.</td><td><code>var(--ubc-heading-weight, 800)</code></td></tr>
 <tr><th scope="row"><code>--ubc-subheading-letter-spacing</code></th><td>The letter spacing of h2 to h6.</td><td><code>-0.01em</code></td></tr>
+<tr><th scope="row"><code>--ubc-control-background</code></th><td>The background of an input.</td><td><code>var(--ubc-color-page)</code></td></tr>
 <tr><th scope="row"><code>--ubc-control-edge</code></th><td>The edge of an input and of a quiet button.</td><td><code>var(--ubc-color-control)</code></td></tr>
 <tr><th scope="row"><code>--ubc-control-edge-width</code></th><td>The thickness of that edge.</td><td><code>2px</code></td></tr>
 <tr><th scope="row"><code>--ubc-control-height</code></th><td>The least height of a button and of an input. Keep it at 44 px or more.</td><td><code>3rem</code></td></tr>
@@ -307,7 +397,7 @@ customElements.whenDefined('ubc-writing').then((writing) =&gt; writing.clearAll(
 
 <h3 id="base-values">Base values that it uses</h3>
 <p>Each one changes the whole page. <a href="look.html#base">The look</a> tells what they set.</p>
-<p><code>--ubc-color-bad</code>, <code>--ubc-text-s</code>, <code>--ubc-text-m</code>, <code>--ubc-text-l</code>, <code>--ubc-space-1</code>, <code>--ubc-space-2</code>, <code>--ubc-space-3</code>, <code>--ubc-space-4</code>, <code>--ubc-space-5</code>, <code>--ubc-radius</code>, <code>--ubc-color-page</code>, <code>--ubc-color-text</code>, <code>--ubc-color-muted</code>, <code>--ubc-color-control</code>, <code>--ubc-color-focus</code></p>
+<p><code>--ubc-color-bad</code>, <code>--ubc-text-s</code>, <code>--ubc-text-m</code>, <code>--ubc-text-l</code>, <code>--ubc-space-1</code>, <code>--ubc-space-2</code>, <code>--ubc-space-3</code>, <code>--ubc-space-4</code>, <code>--ubc-space-5</code>, <code>--ubc-radius</code>, <code>--ubc-color-page</code>, <code>--ubc-color-surface</code>, <code>--ubc-color-text</code>, <code>--ubc-color-muted</code>, <code>--ubc-color-line</code>, <code>--ubc-color-control</code>, <code>--ubc-color-focus</code></p>
 </article>
 </ubc-app>
 </body>
