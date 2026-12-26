@@ -1,9 +1,9 @@
 // The look "lines": a calm form with everything in sight. For match, blank and number, the fields of the page stay in sight,
 // and this look makes them better. Only an order needs its own list, because there the lines themselves move.
-import { describe } from '../answer.ts'
+import { describe, makeNote } from '../answer.ts'
 import { languageOf, plain, setWords, type Words } from '../language.ts'
 import { writeNumber } from '../number.ts'
-import { drawClosed } from './closed.ts'
+import { drawClosed, make } from './closed.ts'
 import { copyOf, type Field, type Look, type Part, type Question } from './model.ts'
 
 export const styles = `
@@ -11,6 +11,7 @@ export const styles = `
     --press: max(2.75rem, 2em);
     --thin: 1px solid var(--ubc-color-line);
     --small: var(--ubc-text-m);
+    --picture: 5em;
     .ubc-face { container-type: inline-size }
     .ubc-note { margin-block: var(--ubc-space-3) 0; font-size: var(--small) }
 
@@ -41,10 +42,11 @@ export const styles = `
     li:has(button:focus) button { background: var(--ubc-color-page) }
     .ubc-moves button[aria-disabled="true"] { background: none; color: var(--ubc-color-line); cursor: default }
     .ubc-face ol.ubc-rows > li.ubc-dragged { z-index: 1; box-shadow: 0 0.25rem 1rem color-mix(in srgb, var(--ubc-color-text) 25%, transparent) }
-    .ubc-mine { display: grid; grid-template-columns: auto 1fr; align-content: center; gap: 0 1em; min-block-size: var(--press); margin-block-start: var(--ubc-space-3) }
-    .ubc-mine input { grid-row: span 2; align-self: start; inline-size: 1.5em; block-size: 1.5em; min-block-size: 0; margin-inline: 0.25em }
+    .ubc-mine { margin-block-start: var(--ubc-space-3); padding-inline-start: 3em }
+    .ubc-mine label { gap: 1em; margin-inline-start: -3em; min-block-size: var(--press) }
+    .ubc-mine input { inline-size: 1.5em; block-size: 1.5em; min-block-size: 0; margin-inline: 0.25em }
     .ubc-mine input::before { inline-size: 1em; block-size: 1em }
-    .ubc-mine small { color: var(--ubc-color-muted); font-size: var(--small) }
+    .ubc-mine small { display: block; margin-block-start: -0.25em; color: var(--ubc-color-muted); font-size: var(--small) }
 
     /* What has an answer has a dark edge. */
     select:has(option:not([value=""]):checked):not(:user-invalid) { border-color: var(--ubc-color-text); font-weight: 600 }
@@ -55,7 +57,9 @@ export const styles = `
     /* Match */
     &[kind="match"] .ubc-rows > li { display: grid; grid-template-columns: 1fr 1.15fr; align-items: center; gap: 0 1.25em }
     &[kind="match"] .ubc-rows span:first-child { grid-row: 1 / span 3 }
-    li:has(.ubc-choices) { label { flex: none } :is(svg, img) { inline-size: 5em; block-size: auto } }
+    /* The part for the line is equally wide in each line. So the choices stand in the same columns. */
+    li:has(.ubc-choices) { > label { flex: 0 0 30% } :is(svg, img) { inline-size: var(--picture); block-size: auto } }
+    ul:has(+ .ubc-pictures) > li > label { flex-basis: var(--picture) }
     .ubc-name { display: block; font-size: var(--small); font-weight: 400; text-align: center }
     .ubc-choices { flex: 1 1 8em; min-inline-size: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.4em), 1fr)); gap: 0.4em }
     .ubc-choices label { justify-content: center; gap: 0.5em; min-block-size: calc(var(--press) * 1.15); padding-inline: 0.4em; border: 2px solid var(--ubc-color-control); border-radius: var(--ubc-radius) }
@@ -86,11 +90,14 @@ export const styles = `
 
     /* Number: the field and its unit are one control. */
     &[kind="number"] {
-      p:has(> input) { display: flex; overflow: hidden; inline-size: fit-content; max-inline-size: 100%; margin-block: 0.25em; border: 2px solid var(--ubc-color-control); border-radius: var(--ubc-radius) }
-      p > :is(select, input) { inline-size: 8em; min-inline-size: 0; min-block-size: max(2.75rem, 2.4em - 4px); margin: 0; border: 0; border-radius: 0 }
-      p > :is(select, input) ~ :is(select, input) { inline-size: 6em; border-inline-start: 2px solid var(--ubc-color-control) }
-      .ubc-error ~ p:has(:invalid) { border-color: var(--ubc-color-bad) }
-      .ubc-unit { display: grid; align-content: center; padding-inline: 0.75em; background: var(--ubc-color-surface) }
+      /* The unit goes below when there is no room for a number of 16 letters. The colour behind them is the line between them. */
+      p:has(> input) { display: flex; flex-wrap: wrap; gap: 2px; overflow: hidden; inline-size: fit-content; max-inline-size: 100%; margin-block: 0.25em; border: 2px solid var(--ubc-color-control); border-radius: var(--ubc-radius); background: var(--ubc-color-control) }
+      p:has(> .ubc-unit) { background: var(--ubc-color-surface) }
+      p > :is(select, input) { flex: 1 1 auto; inline-size: 5em; min-inline-size: 0; min-block-size: max(2.75rem, 2.4em - 4px); margin: 0; border: 0; border-radius: 0 }
+      p > input:first-of-type { inline-size: 10em }
+      p > select { inline-size: auto; min-inline-size: 5em }
+      .ubc-error ~ p:has(> :invalid) { border-color: var(--ubc-color-bad) }
+      .ubc-unit { flex: 1 1 auto; max-inline-size: 100%; box-sizing: border-box; min-block-size: 2em; display: grid; align-content: center; padding-inline: 0.75em; background: var(--ubc-color-surface) }
       .ubc-face > p:not(.ubc-note) { font-size: 1.25em; font-weight: 600 }
       .ubc-note { color: var(--ubc-color-muted) }
     }
@@ -111,9 +118,10 @@ export const styles = `
     /* A projector. A closed list hides the partners from the class, so they are in sight there. */
     ubc-stage & {
       --small: max(24px, 0.75em);
+      --picture: 3.6em;
       small, [data-explains] { font-size: var(--small) }
       .ubc-name { display: none }
-      li:has(.ubc-choices) { padding-block: 0.3em; svg { inline-size: 3.6em } }
+      li:has(.ubc-choices) { padding-block: 0.3em }
       fieldset:has(.ubc-partners) { display: grid; grid-template-columns: 1.5fr 1fr; gap: 0 2.5em; align-items: start; > :not(ul, .ubc-face) { grid-column: 1 / -1 } }
       .ubc-partners { margin: 0; padding: 0; border-block-start: var(--thin); list-style: none }
       .ubc-partners li { margin: 0; padding-block: 0.45em; border-block-end: var(--thin) }
@@ -129,21 +137,24 @@ export const styles = `
   }
 `
 
-const make = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string, ...inside: (Node | string)[]): HTMLElementTagNameMap[K] => {
-  const part = document.createElement(tag)
-  part.className = className
-  part.append(...inside)
-  return part
-}
-/** A field of ours. No form posts it. `data-name` is the field of the page that it stands for, so the focus finds it again in new HTML. */
-const makeInput = (type: string, { name }: Field) => {
+/** The name of a part, also when two fields have one name. */
+const keyOf = (part: Part): string => (part as { key?: string }).key ?? part.field.name
+/** A field of ours. No form posts it. `data-field` is the part for which it stands, so the focus finds it again in new HTML. */
+const makeInput = (type: string, part: Part) => {
   const input = make('input', '')
   input.type = type
-  input.dataset.name = name
+  input.dataset.field = keyOf(part)
   input.setAttribute('form', '')
   return input
 }
 const nameOf = ({ field, name }: Part) => ({ theirs: name, lang: languageOf(field) })
+
+/** What scrolls around a part. A stage scrolls inside its shadow root. */
+function scrollerOf(inside: Element): Element {
+  for (let part: Element | null = inside; part; part = part.assignedSlot ?? part.parentElement ?? (part.getRootNode() as Partial<ShadowRoot>).host ?? null)
+    if (/auto|scroll/.test(getComputedStyle(part).overflowY) && part.scrollHeight > part.clientHeight && part !== document.body) return part
+  return document.scrollingElement!
+}
 
 /** Ties the error to controls that stand for hidden fields. `group` is what is wrong: a radio cannot say so. */
 function makeTie(question: Question) {
@@ -163,21 +174,22 @@ const order: Look = (question, face) => {
   const { parts, source } = question, tie = makeTie(question)
   /** The lines as they are in sight. */
   let now = [...parts]
-  let drag: { id: number; row: HTMLElement; part: Part; y: number; hold: number; before: Part[]; isMoving: boolean } | undefined
+  let drag: { id: number; row: HTMLElement; part: Part; start: number; y: number; hold: number; before: Part[]; isMoving: boolean } | undefined
   const rows = new Map<Part, HTMLElement>(parts.map((part) => [part, make('li', '', make('b', 'ubc-place'), make('span', 'ubc-words', ...part.words()), make('span', 'ubc-moves', ...['up', 'down'].map((how) => {
     const words = make('span', ''), button = make('button', '', words)
     button.type = 'button'
     button.value = how
-    button.dataset.name = part.field.name
+    button.dataset.field = keyOf(part)
     setWords(words, ['Move ', nameOf(part), ` ${how}`])
     return button
   })))]))
-  const list = make('ol', 'ubc-rows', ...rows.values()), box = makeInput('checkbox', parts[0]!.field), help = make('small', '')
-  const label = make('label', 'ubc-mine', box, make('span', '', 'This order is my answer'), help)
+  const list = make('ol', 'ubc-rows', ...rows.values()), box = makeInput('checkbox', parts[0]!), help = makeNote('small')
+  const mine = make('div', 'ubc-mine', make('label', '', box, make('span', '', 'This order is my answer')), help)
   list.role = 'list' // Safari forgets a list with no bullets
-  label.lang = 'en'
+  mine.lang = 'en'
+  describe(box, help, true)
   question.hide(source)
-  face.append(list, label)
+  face.append(list, mine)
 
   /** The page follows a line that a key moved. Under a pointer it must stay. */
   let isKey = false
@@ -189,7 +201,8 @@ const order: Look = (question, face) => {
       const held = drag?.row ?? all.find((row) => row.matches(':focus-within')) ?? all[0]!, at = all.indexOf(held)
       held.before(...all.slice(0, at))
       held.after(...all.slice(at + 1))
-      if (isKey) held.scrollIntoView({ block: 'nearest' }) // before it glides, because a line that glides is at its old place
+      // Before it glides, because a line that glides is at its old place. The line can be longer than the window, so the button comes last.
+      if (isKey) for (const each of [held, held.querySelector(':focus')]) each?.scrollIntoView({ block: 'nearest' })
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) all.forEach((row, i) => {
         const by = tops[i]! - row.offsetTop
         if (by && row !== drag?.row) row.animate({ translate: [`0 ${by}px`, '0 0'] }, { duration: 160, easing: 'ease-out' })
@@ -225,12 +238,17 @@ const order: Look = (question, face) => {
 
   // The line moves away from below the pointer. A second press at the same spot would hit another line, and take the move back.
   // So quick presses at one spot all go to the line that moved.
-  let last: { button: HTMLButtonElement; x: number; y: number; at: number } | undefined
+  let last: { button: HTMLButtonElement; x: number; y: number; at: number; top: number } | undefined
+  const isNear = (x: number, y: number) => !!last && Math.hypot(x - last.x, y - last.y) < 12
+  // A pointer that goes away and comes back means what is there now. A finger leaves after each tap.
+  list.addEventListener('pointermove', ({ clientX, clientY }) => { if (!isNear(clientX, clientY)) last = undefined })
+  list.addEventListener('pointerleave', ({ pointerType }) => { if (pointerType !== 'touch') last = undefined })
   list.addEventListener('click', ({ detail, target, clientX: x, clientY: y, timeStamp: at }) => {
-    const isSame = detail && last && at - last.at < 1200 && Math.hypot(x - last.x, y - last.y) < 12
+    const { top } = list.getBoundingClientRect() // it is another one after a scroll
+    const isSame = detail && last && at - last.at < 1200 && Math.abs(top - last.top) < 1 && isNear(x, y)
     const button = isSame ? last!.button : (target as Element).closest('button')
     if (!button) return
-    last = detail ? { button, x, y, at } : undefined
+    last = detail ? { button, x, y, at, top } : undefined
     step(button.closest('li')!, button.value === 'up' ? -1 : 1, !detail)
     button.focus({ preventScroll: true })
   })
@@ -247,14 +265,12 @@ const order: Look = (question, face) => {
     if (!grip || event.button || drag) return
     event.preventDefault()
     const row = grip.closest('li')!
-    drag = { id, row, part: partOf(row), y, hold: y - row.getBoundingClientRect().top, before: now, isMoving: false }
+    drag = { id, row, part: partOf(row), start: y, y, hold: y - row.getBoundingClientRect().top, before: now, isMoving: false }
     grip.setPointerCapture(id)
   })
-  list.addEventListener('pointermove', ({ pointerId, clientY }) => {
-    if (pointerId !== drag?.id || (!drag.isMoving && Math.abs(clientY - drag.y) < 5)) return
-    const { row, part, hold } = drag, top = clientY - hold
-    drag.isMoving = true
-    row.classList.add('ubc-dragged')
+  /** Puts the line below the pointer, and the others around it. */
+  const follow = () => {
+    const { row, part, hold, y } = drag!, top = y - hold
     row.style.translate = ''
     // Without this line, the others stand one below the other. It goes after each one whose middle is above its top.
     let edge = list.getBoundingClientRect().top, to = 0
@@ -265,6 +281,29 @@ const order: Look = (question, face) => {
     move(part, to)
     show()
     row.style.translate = `0 ${top - row.getBoundingClientRect().top}px`
+  }
+  /** Near an edge of what scrolls, the page moves on, until the end of the list is in sight. Only toward the side to which the person drags. */
+  const scroller = scrollerOf(list), zone = 64
+  const roll = () => {
+    if (!drag || !list.isConnected) return
+    const isPage = scroller === document.scrollingElement, box = scroller.getBoundingClientRect()
+    const first = isPage ? 0 : box.top, end = isPage ? innerHeight : box.bottom, { top, bottom } = list.getBoundingClientRect(), { y, start } = drag
+    const by = y > start && bottom > end ? Math.max(0, y - end + zone) : y < start && top < first + zone ? Math.min(0, y - first - zone) : 0
+    if (by) {
+      scroller.scrollBy({ top: by / 4, behavior: 'instant' })
+      follow()
+    }
+    requestAnimationFrame(roll)
+  }
+  list.addEventListener('pointermove', ({ pointerId, clientY }) => {
+    if (pointerId !== drag?.id || (!drag.isMoving && Math.abs(clientY - drag.start) < 5)) return
+    drag.y = clientY
+    if (!drag.isMoving) {
+      drag.isMoving = true
+      drag.row.classList.add('ubc-dragged')
+      requestAnimationFrame(roll)
+    }
+    follow()
   })
   for (const name of ['pointerup', 'pointercancel'] as const) list.addEventListener(name, ({ pointerId }) => {
     if (pointerId !== drag?.id) return
@@ -285,22 +324,28 @@ const order: Look = (question, face) => {
       show()
     },
     // Before an answer, the tick or a move is what is missing. After it, the person is at a line.
-    focus(part) { (box.checked ? rows.get(part)!.querySelector<HTMLElement>('button[aria-disabled="false"]')! : box).focus() },
+    // A list of one line has no arrow to press.
+    focus(part) { ((box.checked && rows.get(part)!.querySelector<HTMLElement>('button[aria-disabled="false"]')) || box).focus() },
   }
 }
 
 let groups = 0
+/** What a list of the browser cannot show. A part that only gives a language is still plain words. */
+const drawn = 'math, svg, img, picture, canvas, sub, sup, ubc-formula'
+const isDrawn = (node: Node) => node instanceof Element && (node.matches(drawn) || !!node.querySelector(drawn))
+/** The words of an option, without what this look added. A copy of the page can have that already. */
+const labelOf = (option: HTMLOptionElement) => option.getAttribute('label')?.replace(/ \(now with .*\)$/s, '')
 
 /** Each line has its list. The list of a browser shows only plain words, so partners with a formula or a picture are open choices. */
 const match: Look = (question, face) => {
   const { parts, source, shared } = question, note = make('p', 'ubc-note'), tie = makeTie(question)
-  const open = new Map(parts.filter(({ choices }) => choices.some(({ words }) => words().some(({ nodeType }) => nodeType === 1))).map((part) => {
+  const open = new Map(parts.filter(({ choices }) => choices.some(({ words }) => words().some(isDrawn))).map((part) => {
     const { field, name, choices } = part, group = question.own(make('div', 'ubc-choices'))
     group.role = 'radiogroup'
     group.ariaLabel = name
     groups++
     const inputs = choices.map((choice) => {
-      const input = makeInput('radio', field)
+      const input = makeInput('radio', part)
       input.name = `ubc-choices-${groups}`
       input.value = choice.value
       input.ariaLabel = choice.name
@@ -315,6 +360,11 @@ const match: Look = (question, face) => {
     if (own) field.closest('li')!.querySelector('label')?.append(question.own(make('span', 'ubc-name', own)))
     return [part, { group, inputs }]
   }))
+  // Lines that are all pictures leave more room for the choices.
+  face.classList.toggle('ubc-pictures', parts.every(({ field }) => field.closest('li')!.querySelector('label :is(svg, img)')))
+  // A copy of this question had radio buttons with the names of the original, so the browser took away the ticks there. The fields know the answers.
+  for (const input of (question.host.getRootNode() as Document | ShadowRoot).querySelectorAll<HTMLInputElement>('.ubc-choices input'))
+    input.checked = input.value === (input.closest('.ubc-choices')!.previousElementSibling as Field | null)?.value
   if (!open.size && question.host.closest('ubc-stage')) {
     const all = make('ul', 'ubc-partners', ...parts[0]!.choices.map((choice) => make('li', '', ...choice.words())))
     all.role = 'list'
@@ -335,8 +385,10 @@ const match: Look = (question, face) => {
         const { field, choices } = part
         for (const option of (field as HTMLSelectElement).options) {
           const other = option.value && option.value !== field.value && parts.find((each) => each.field.value === option.value)
-          if (other) option.label = `${option.text} (now with ${other.name})`
-          else if (option.label.includes('(now with ')) option.removeAttribute('label')
+          const own = labelOf(option)
+          if (other) option.label = `${own ?? option.text} (now with ${other.name})`
+          else if (own === undefined || own === option.text) option.removeAttribute('label')
+          else option.label = own
         }
         const same = parts.filter((each) => field.value && each.field.value === field.value)
         if (same.length < 2 || same[0] !== part) continue
@@ -347,7 +399,9 @@ const match: Look = (question, face) => {
       }
       if (words.length) words.push('Each answer fits one line.')
       setWords(note, words)
-      note.hidden = !words.length || question.isAsked // the error says it then
+      // The error can be about an empty line. Then only the note says this.
+      const isInError = question.isAsked && parts.some(({ field }) => field.value && !field.validity.valid)
+      note.hidden = !words.length || isInError
       const now = plain(words)
       if (now && now !== said && !note.hidden) question.say(() => words)
       said = now
@@ -359,11 +413,16 @@ const match: Look = (question, face) => {
   }
 }
 
-/** Letters that touch a blank, such as j’ or a full stop, stay on its line. */
+// Chinese, Japanese, Thai and some others write no spaces between words. There only the nearest letter stays with a blank. In other
+// languages it is the word that touches it, such as j’ or a prefix, but not a very long one. With a mark of punctuation, all such marks stay.
+const word = String.raw`(?:[^\s\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Bopomofo}\p{sc=Yi}\p{sc=Thai}\p{sc=Lao}\p{sc=Khmer}\p{sc=Myanmar}\p{sc=Tibetan}]{1,12}|[^\s\p{M}]\p{M}*)`
+const [wordBefore, wordAfter] = [new RegExp(`${word}[\\u00a0\\u202f]?$`, 'u'), new RegExp(`^[\\u00a0\\u202f]?${word}`, 'u')]
+
+/** What touches a blank stays on its line. */
 function keepTogether({ parts, own }: Question): void {
   for (const { field } of parts) {
     const { previousSibling: before, nextSibling: after } = field
-    const start = before?.nodeType === 3 ? /\S*$/.exec(before.textContent!)![0] : '', end = after?.nodeType === 3 ? /^\S*/.exec(after.textContent!)![0] : ''
+    const start = before?.nodeType === 3 ? wordBefore.exec(before.textContent!)?.[0] ?? '' : '', end = after?.nodeType === 3 ? wordAfter.exec(after.textContent!)?.[0] ?? '' : ''
     // A person can type here before the script comes. A field that moves in the page loses the place in its words.
     if ((!start && !end) || field.matches(':focus')) continue
     const whole = own(make('span', ''))
@@ -386,8 +445,41 @@ function boxUnits({ parts, source }: Question): void {
       unit.append(node)
     }
   }
-  const words = [...source.querySelectorAll('.ubc-unit')].map((each) => each.textContent!.trim()).join(' '), { field, name } = parts[0]!
-  if (words && !name.includes(words)) field.setAttribute('aria-description', words)
+}
+
+/** The notes of each field: its unit, and how we read its number. A new look uses them again, so a field never keeps the id of an old one. */
+const notes = new WeakMap<Field, [unit: HTMLElement, reads: HTMLElement]>()
+
+/** The field and its unit are one control, and below it we show how we read a number with a power of ten. */
+const number: Look = (question, face) => {
+  const { field, name } = question.parts[0]!
+  boxUnits(question)
+  const [unit, reads] = notes.get(field) ?? [makeNote('span'), makeNote('p', 'ubc-note')]
+  notes.set(field, [unit, reads])
+  // A screen reader hears the unit with its field, if the label of the app does not have it.
+  unit.hidden = true
+  unit.lang = languageOf(question.source)
+  unit.textContent = [...question.source.querySelectorAll('.ubc-unit')].map((each) => each.textContent!.trim()).join(' ')
+  describe(field, unit, !!unit.textContent && !name.includes(unit.textContent))
+  reads.lang = 'en'
+  face.append(unit, reads)
+  let said: string | undefined, waiting: ReturnType<typeof setTimeout> | undefined
+  return {
+    draw() {
+      const written = writeNumber(field.value), words = written ? `We read this as ${written}.` : ''
+      reads.hidden = !words
+      reads.textContent = words
+      describe(field, reads, !!words)
+      // Not at each key: only when the person stops. An answer that was there already is no news.
+      clearTimeout(waiting)
+      if (said !== undefined && words && words !== said) waiting = setTimeout(() => {
+        said = words
+        if (reads.closest('.ubc-face') === face && face.isConnected) question.say(() => [words])
+      }, 1000)
+      said ??= words
+    },
+    focus(part) { part.field.focus() },
+  }
 }
 
 /** The closed view that all looks share. In a sentence, this look puts each mark at its blank. */
@@ -414,19 +506,7 @@ export const look: Look = (question, face) => {
   if (isClosed) return { draw() { drawResult(question, face) }, focus() {} }
   if (kind === 'order') return order(question, face)
   if (kind === 'match') return match(question, face)
-  const reads = make('p', 'ubc-note')
-  if (kind === 'blank') keepTogether(question)
-  else {
-    boxUnits(question)
-    reads.lang = 'en'
-    face.append(reads)
-  }
-  return {
-    draw() {
-      const written = kind === 'number' && writeNumber(parts[0]!.field.value)
-      reads.hidden = !written
-      reads.textContent = written ? `We read this as ${written}.` : ''
-    },
-    focus(part) { part.field.focus() },
-  }
+  if (kind === 'number') return number(question, face)
+  keepTogether(question)
+  return { draw() {}, focus(part) { part.field.focus() } }
 }
