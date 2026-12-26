@@ -48,6 +48,7 @@ export const styles = `
     .field .chosen li > span { flex-basis: 100% }
   }
   .field .arrow { position: absolute; inset-block-end: 0.375rem; inset-inline-end: 0.25rem; inline-size: 2.75rem; min-inline-size: 44px; min-block-size: max(44px, 2.75rem); padding: 0; border: 0; color: var(--ubc-color-text); font-size: 1.25rem }
+  .field .left { margin-block: -0.5rem 1rem; overflow-wrap: anywhere }
   .field .end { position: absolute; inset-block-start: 100%; inline-size: 1px; block-size: 0; visibility: hidden; pointer-events: none }
   .field .drop { position: absolute; z-index: 4; inset-block-start: calc(100% + 0.375rem); inset-inline: 0; box-sizing: border-box; border: 2px solid var(--ubc-color-control); border-radius: var(--ubc-radius); background: var(--ubc-color-page); box-shadow: 0 10px 28px rgb(0 0 0 / 0.2) }
   .field .inside .drop { position: relative; inset: auto; margin-block-start: 0.375rem }
@@ -83,7 +84,9 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
   real.hidden = true
   setWords(hint, ['Type to search.'])
   title.id = 'title'
-  search.replaceChildren(label, most, error, combo)
+  const left = make('p', 'left') // the words that a person left in the field
+  left.hidden = true
+  search.replaceChildren(label, most, error, combo, left)
   const group = make('div', 'field', title, search)
   group.role = 'group'
   group.setAttribute('aria-labelledby', 'title')
@@ -103,6 +106,8 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
   let at: HTMLInputElement | undefined
   /** The person typed, and the first option of the next answer becomes active. */
   let waits = false
+  /** The person went to the active option with Down or Up. Only then Enter takes a choice away. */
+  let isPointed = false
   let marked: HTMLElement | null = null
   /** The dialog of the app around the open list. */
   let dialog: Element | null = null
@@ -218,12 +223,28 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
     at = undefined
     if (dialog) combo.style.paddingBlockEnd = `${topOf(end) - box.getBoundingClientRect().bottom}px`
     draw()
-    // The page or the dialog moves now, so this waits until a press that closed the list is over.
-    const tidy = () => {
-      if (isDown) closing = setTimeout(tidy, 400)
-      else end.style.blockSize = combo.style.marginBlockStart = combo.style.paddingBlockEnd = ''
-    }
-    closing = setTimeout(tidy, 400)
+    tidy()
+  }
+  /** After the list closes, or the focus goes. The page moves then, so this waits until a press is over. */
+  const tidy = () => {
+    clearTimeout(closing)
+    closing = setTimeout(() => {
+      if (isDown) return tidy()
+      end.style.blockSize = combo.style.marginBlockStart = combo.style.paddingBlockEnd = ''
+      if (!root.activeElement) leave() // in another window or tab, the field is still the active element
+    }, 400)
+  }
+  /** Words that stay in the field look like an answer, and they do not post. */
+  const leave = () => {
+    const theirs = input.value.trim()
+    if (!input.value) return
+    input.value = ''
+    input.dispatchEvent(new Event('input'))
+    if (!theirs) return
+    const words = ['“', { theirs }, '” is not chosen. Choose it from the list.']
+    setWords(left, words)
+    left.hidden = false
+    say(() => words)
   }
   const cannot = () => say(() => ['You cannot change this one.'])
   /** Chooses, or takes away, and says so. At the most, the element itself says why nothing happens. */
@@ -234,6 +255,7 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
       return false
     }
     say(() => [{ theirs: more ? `${label}, ${more}` : label, lang: languageOf(input) }, `, ${on ? 'chosen' : 'removed'}. ${host.chosen().length} chosen.${on && most.dataset.state === 'full' ? ` ${most.textContent}` : ''}`])
+    left.hidden = true
     keep(top)
     return true
   }
@@ -258,7 +280,10 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
     event.stopImmediatePropagation()
   }, { signal, capture: true })
 
-  input.addEventListener('input', open, { signal })
+  input.addEventListener('input', () => {
+    left.hidden = true
+    if (input.value) open()
+  }, { signal })
   input.addEventListener('keydown', (event) => {
     // The key belongs to an input method, for example Enter at the end of a Japanese word. Safari says that only with 229.
     if (event.isComposing || event.keyCode === 229 || event.ctrlKey || event.metaKey) return
@@ -268,6 +293,7 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
       const step = key === 'ArrowDown' ? 1 : -1, last = found.length - 1
       const now = found.findIndex(({ input }) => input === at)
       waits = false
+      isPointed = true
       at = found[now < 0 || !found[now + step] ? (step > 0 ? 0 : last) : now + step]?.input
       if (!isOpen) return open()
       activate()
@@ -280,8 +306,9 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
     } else if (key === 'Enter') {
       event.preventDefault()
       const choice = found.find(({ input }) => input === at)
-      if (list.hidden || !choice || event.repeat) return
+      if (list.hidden || !choice || event.repeat || (choice.input.checked && !isPointed)) return
       press(choice)
+      isPointed = false
       input.select() // so that the next words start a new search
     } else if (key === 'Backspace' && !input.value && !event.repeat) { // a held key only empties the field
       const last = host.chosen().at(-1)
@@ -316,6 +343,7 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
     activate()
     last = { time: timeStamp, x: clientX, y: clientY, option }
   })
+  group.addEventListener('focusout', tidy)
   combo.addEventListener('focusout', ({ relatedTarget }) => {
     if (relatedTarget !== input && !drop.contains(relatedTarget as Node | null)) close()
   })
@@ -340,7 +368,7 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
       if (isOpen) draw()
     },
     searched(now, words) {
-      const isNew = words !== typed, first = now[0], top = topOf(arrow)
+      const isNew = words !== typed, first = now.find(({ input }) => !input.checked), top = topOf(arrow)
       const isSame = now.length === found.length && now.every(({ input }, i) => input === found[i]!.input)
       found = now
       typed = words
@@ -351,7 +379,7 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
       // While a server searches, the old answer still shows, also when the page draws again. Enter must not take one of that.
       if (waits && first && (matches(words, first) || !(isNew || isSame))) {
         at = first.input
-        waits = false
+        waits = isPointed = false
       }
       if (!isOpen) return
       if (isNew) list.scrollTop = 0
