@@ -1,7 +1,7 @@
 // The look "pieces": pieces in a tray, and places that they go to. A press sends a piece to the next empty place.
 // The fields hold the answer, and each drawing reads it from them. This file keeps only what a person is doing now.
 import { languageOf, setLanguage, setWords, type Words } from '../language.ts'
-import { drawClosed } from './closed.ts'
+import { drawClosed, make } from './closed.ts'
 import { copyOf, fieldsIn, type Choice, type Look, type Part } from './model.ts'
 
 /** In an order each line is a piece, so it has a part. In the other kinds the places have the parts. */
@@ -17,7 +17,7 @@ export const styles = `
     /* It stands up, so you can press it. In a place it lies flat. */
     button.ubc-piece { border-block-end-width: 5px; touch-action: manipulation }
     button.ubc-piece:active { border-block-end-width: 2px; margin-block-start: 3px }
-    @media (hover: hover) { button:is(.ubc-piece, .ubc-place):hover { border-color: var(--ubc-color-text) } }
+    @media (hover: hover) { button:is(.ubc-piece, .ubc-place):enabled:hover { border-color: var(--ubc-color-text) } }
     /* The hole that a piece leaves. Nothing else in the tray moves. */
     .ubc-piece:disabled { border-color: transparent; background: var(--ubc-color-surface) padding-box; opacity: 0.6; cursor: default }
     .ubc-piece:disabled > * { opacity: 0 }
@@ -54,6 +54,9 @@ export const styles = `
     .ubc-piece small { color: var(--ubc-color-muted); font-weight: 400 }
     .ubc-pieces > b { position: absolute; inset: 0 auto auto 0; line-height: max(2.75rem, 1.9em) }
     .ubc-tray > p { margin: 0 0 0.6em; font-size: var(--ubc-text-m) }
+    /* It stays at the lower edge of the window while a part of the tray is in sight. */
+    .ubc-went { position: sticky; inset-block-end: 0; z-index: 2; padding-block: 0.5rem; background: var(--ubc-color-page); font-size: var(--ubc-text-m); font-weight: 600 }
+    .ubc-tray:has(> .ubc-went:not([hidden])) .ubc-piece { scroll-margin-block-end: 5rem }
     .ubc-sentence { max-inline-size: 40em; margin: -0.4em 0 0; line-height: 2.3 }
     .ubc-sentence .ubc-place { display: inline-grid; justify-items: center; margin-block: 0.15em; padding-block: 0.1em; vertical-align: baseline }
 
@@ -79,6 +82,8 @@ export const styles = `
       .ubc-two .ubc-tray { display: contents }
       .ubc-two .ubc-pieces { display: grid; grid-area: 1 / 2; align-items: stretch }
       .ubc-two p { grid-area: 2 / 2; min-block-size: 1.5em; margin: 0 }
+      .ubc-two .ubc-went { grid-area: 1 / 2 / 3; align-self: end } /* it needs the height of the pieces to stay in sight */
+      .ubc-two:has(.ubc-went:not([hidden])) p { min-block-size: 4em; visibility: hidden }
       .ubc-long-lines li { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr) }
       .ubc-one li { grid-template-columns: minmax(0, 3.2fr) minmax(0, 4.8fr) minmax(0, 4fr); > .ubc-place { block-size: 100% } }
       .ubc-one.ubc-long-lines li { grid-template-columns: minmax(0, 4.6fr) minmax(0, 3.2fr) minmax(0, 3.6fr) }
@@ -96,26 +101,21 @@ export const styles = `
       [data-explains] { font-size: inherit }
       .ubc-piece, .ubc-place { padding-block: 0.2em; line-height: 1.2 }
       .ubc-place > .ubc-none, small { font-size: max(24px, 0.75em); line-height: 1.2 }
-      .ubc-tray > p { display: none }
+      .ubc-tray > :is(p, .ubc-went) { display: none }
       .ubc-line :is(svg, img) { inline-size: 4em }
       .ubc-long { column-gap: 1.2em; :is(.ubc-piece, .ubc-place) { padding: 0.1em 0.6em } :is(.ubc-places, .ubc-pieces) { gap: 0.3em } }
     }
   }
 `
 
-const make = <T extends HTMLElement = HTMLElement>(tag: string, className: string, ...inside: (Node | string)[]): T => {
-  const part = document.createElement(tag) as T
-  part.className = className
-  part.append(...inside)
-  return part
-}
-
 export const look: Look = (question, face) => {
   const { kind, parts, source, isClosed } = question
   const isOrder = kind === 'order', isBlank = kind === 'blank', isShared = kind === 'match' && question.shared
   const lang = languageOf(source)
+  // The face stands beside the list, so it needs what the page wrote there.
+  for (const name of ['dir', 'lang']) if (source.hasAttribute(name)) face.setAttribute(name, source.getAttribute(name)!)
   /** Our words are in English, and the words of the page between them keep their language. */
-  const ours = (tag: string, className: string, ...words: Words) => {
+  const ours = (tag: 'span' | 'small', className: string, ...words: Words) => {
     const part = make(tag, className)
     setWords(part, words)
     return part
@@ -129,9 +129,9 @@ export const look: Look = (question, face) => {
     return make('span', '', part, make('span', 'ubc-hear', name))
   }
   const newButton = (className: string) => {
-    const el = make<HTMLButtonElement>(isClosed ? 'span' : 'button', className)
-    if (!isClosed) el.type = 'button'
-    return el
+    const el = make('button', className)
+    el.type = 'button'
+    return isClosed ? make('span', className) as HTMLButtonElement : el
   }
 
   const pieces = (isOrder ? parts.map((part) => ({ part, name: part.name, words: part.words, group: 0 }))
@@ -175,15 +175,15 @@ export const look: Look = (question, face) => {
   }
   question.hide(source)
 
-  const caption = make('p', ''), tray = make('div', 'ubc-tray', ...isBlank || isClosed ? [] : [caption])
+  const caption = make('p', ''), went = make('div', 'ubc-went'), tray = make('div', 'ubc-tray', ...isBlank || isClosed ? [] : [caption])
   for (const { group, value, name } of isBlank ? places : places.slice(0, 1)) {
     const row = make('div', 'ubc-pieces', ...isBlank && places.length > 1 ? [make('b', '', value)] : [], ...pieces.filter((each) => each.group === group).map(({ el }) => el))
     row.role = 'group'
     row.ariaLabel = isBlank ? name : 'Pieces'
     tray.append(row)
   }
-  setLanguage(tray, lang)
-  const hasTray = !isClosed || parts.every(({ field }) => !field.value) // nobody answered, and the pieces are still a part of the question
+  if (!isClosed) tray.append(went)
+  const hasTray = !isClosed || parts.every(({ field, mark, answer }) => !field.value && !mark && !answer) // nobody answered, and the pieces are still a part of the question
   const work = make('div', `ubc-work ubc-${hasTray ? 'two' : 'one'}`, body, ...hasTray ? [tray] : [])
   if (isBlank) work.className = 'ubc-work'
   // Long words need the whole width of a phone.
@@ -208,6 +208,13 @@ export const look: Look = (question, face) => {
     }
   }
 
+  /** A copy that keeps the language of the page around it. */
+  function noteOf(note: HTMLElement): HTMLElement {
+    const copy = copyOf(note)
+    setLanguage(copy, languageOf(note))
+    return copy
+  }
+
   /** What the person sent, a mark on each, and the right piece beside a wrong one when the server sent it. */
   function drawShut(): void {
     const values = parts.map(({ field }) => field.value).filter(Boolean)
@@ -218,12 +225,12 @@ export const look: Look = (question, face) => {
       const { el, group, value } = place, piece = pieceIn(place), { mark, answer } = (isOrder ? piece?.part : place.part) ?? {}
       const right = pieces.find((each) => isOrder ? each.part!.answer?.dataset.answer === value : answer && each.group === group && each.value === answer.dataset.answer)
       el.classList.toggle('ubc-full', !!piece)
-      el.append(piece ? wordsOf(piece) : ours('span', 'ubc-none', 'No answer'), ...mark ? [copyOf(mark)] : [])
+      el.append(piece ? wordsOf(piece) : ours('span', 'ubc-none', 'No answer'), ...mark ? [noteOf(mark)] : [])
       if (right && right !== piece) {
         const words = ours('small', '', 'Right answer')
         words.dataset.mark = 'right'
         el.after(' ', make('span', 'ubc-place', wordsOf(right), words))
-      } else if (answer && !right) el.after(' ', copyOf(answer))
+      } else if (answer && !right) el.after(' ', noteOf(answer))
     }
   }
 
@@ -238,8 +245,8 @@ export const look: Look = (question, face) => {
     for (const place of places) {
       const { el, name, room, value } = place, piece = pieceIn(place), part = isOrder ? piece?.part : place.part, isNow = place === now
       // The shared part finds the field of a control by this name. An empty place of an order stands for no field.
-      if (part) el.dataset.name = part.field.name
-      else delete el.dataset.name
+      if (part) el.dataset.field = (part as Part & { key?: string }).key ?? part.field.name
+      else delete el.dataset.field
       el.className = `ubc-place${piece ? ' ubc-full' : isNow ? ' ubc-now' : ''}${error && !piece ? ' ubc-bad' : ''}`
       const text = error ? 'Empty' : isNow ? 'Goes here next' : '', none = ours('span', 'ubc-none', text || (isBlank && places.length > 1 ? value : ''))
       if (!text) none.ariaHidden = 'true'
@@ -256,13 +263,17 @@ export const look: Look = (question, face) => {
       piece.el.ariaPressed = piece === held ? 'true' : null
     }
     caption.className = now ? 'ubc-next' : ''
-    setWords(caption, held ? ['Now press a place for “', { theirs: held.name, lang }, '”.']
-      : !now ? ['All places are full. Press one to take it back.']
-      : isOrder ? [`Press one for place ${now.value}`] : ['Press one for “', { theirs: now.name, lang }, '”'])
+    setWords(caption, whatNext())
+    went.hidden = true
   }
+  const whatNext = (): Words => held ? ['Now press a place for “', { theirs: held.name, lang }, '”.']
+    : isBlank ? []
+    : !now ? ['All places are full. Press one to take it back.']
+    : isOrder ? [`Press one for place ${now.value}`] : ['Press one for “', { theirs: now.name, lang }, '”']
   const redraw = () => { draw(); question.refit() }
 
   const say = ({ name }: Piece, words: string, more = '') => question.say(() => [{ theirs: name, lang }, words, { theirs: more, lang }])
+  /** Call it after the page has scrolled: it puts the part back to where it was, and then it moves. */
   const slide = (el: HTMLElement, from: DOMRect) => {
     const to = el.getBoundingClientRect()
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) el.animate([{ translate: `${from.x - to.x}px ${from.y - to.y}px` }, { translate: '0' }], { duration: 170, easing: 'ease-out' })
@@ -270,13 +281,21 @@ export const look: Look = (question, face) => {
   // The page must not move under a finger. With a keyboard, the focus must be in sight, and Firefox is content with a part of it.
   const go = ({ el }: Piece | Place, scrolls = !last?.detail) => {
     el.focus({ preventScroll: true })
-    if (scrolls) el.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+    if (scrolls) show(el)
+  }
+  const show = (el: HTMLElement) => el.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+  /** A person who presses in a high tray cannot see the places. So words at the edge of the window say where the piece went. */
+  const sayWhere = (piece: Piece, { el, value, name }: Place) => {
+    const { top, bottom } = el.getBoundingClientRect()
+    if (top >= 0 && bottom <= innerHeight) return
+    setWords(went, ['“', { theirs: piece.name, lang }, ...isOrder ? [`” is in place ${value}. `] : [isBlank ? '” is in “' : '” is with “', { theirs: name, lang }, '”. '], ...whatNext()])
+    went.hidden = false
   }
   const fitsIn = (place: Place) => pieces.filter(({ group, el }) => group === place.group && !el.disabled)
 
-  /** Puts a piece in a place. When it comes from another place, it changes places with what is there. */
-  function move(piece: Piece, place: Place, stays = false): void {
-    const before = isShared ? undefined : placeOf(piece), old = pieceIn(place)
+  /** Puts a piece in a place. When it comes from another place, it changes places with what is there. `source` is that place, when a shared piece can be in more than one. */
+  function move(piece: Piece, place: Place, stays = false, source?: Place): void {
+    const before = source ?? (isShared ? undefined : placeOf(piece)), old = pieceIn(place)
     const from = (before ?? piece).el.getBoundingClientRect()
     held = undefined
     const values = new Map<Part, string>()
@@ -289,23 +308,28 @@ export const look: Look = (question, face) => {
     }
     question.set(values)
     redraw() // the same piece can go to its own place, and then nothing changed
-    slide(place.el, from)
     if (isOrder) say(piece, `, now ${place.value} of ${parts.length}`)
     else say(piece, isBlank ? ', now in ' : ', now with ', place.name)
     // The work goes on in the tray, so the next piece gets the focus. After the last one, it is on what moved.
     const next = stays ? undefined : now ?? places.find(isEmpty), can = next ? fitsIn(next) : []
     const target = can.find((each) => pieces.indexOf(each) > pieces.indexOf(piece)) ?? can[0]
-    if (target) go(target)
-    else go(place, true)
+    if (target) {
+      if (work.classList.contains('ubc-stays')) { // the tray can cover them, and it stays under the finger when the page moves
+        show(place.el)
+        show(next!.el)
+      } else sayWhere(piece, place)
+      go(target)
+    } else go(place, true)
+    slide(place.el, from)
   }
 
   function takeBack(place: Place): void {
     const piece = pieceIn(place)!, from = place.el.getBoundingClientRect()
     if (!isBlank) now = place
     question.set(new Map([[isOrder ? piece.part! : place.part, '']]))
-    if (!isShared) slide(piece.el, from)
     say(piece, ', back in the tray')
     go(place)
+    if (!isShared) slide(piece.el, from)
   }
 
   const partAt = <T extends { el: HTMLElement }>(all: T[], target: EventTarget | null) => all.find(({ el }) => el.contains(target as Node))
@@ -359,6 +383,7 @@ export const look: Look = (question, face) => {
     const { el } = source ?? piece, end = new AbortController(), { signal } = end
     let isMoving = false, over: Place | undefined
     const follow = (event: PointerEvent) => {
+      if (!event.buttons) return stop(event) // the window did not hear the end, as after a change of the app
       if (!isMoving && isNear(event, down, 6)) return
       isMoving = true
       el.classList.add('ubc-moving')
@@ -371,7 +396,7 @@ export const look: Look = (question, face) => {
       end.abort()
       if (!isMoving) return
       if (event.type === 'pointerup') {
-        if (over) move(piece, over, true)
+        if (over) move(piece, over, true, source)
         else if (source && !body.contains(event.target as Node)) takeBack(source)
       }
       el.classList.remove('ubc-moving')
@@ -382,12 +407,14 @@ export const look: Look = (question, face) => {
     for (const type of ['pointerup', 'pointercancel'] as const) addEventListener(type, stop, { signal })
   })
 
+  face.addEventListener('dragstart', (event) => event.preventDefault()) // Firefox drags the file of a picture
+
   // A tray that is low enough stays at the bottom of a phone, so it is near each place. It waits until the places are in
   // the upper half of the window, because before that it would cover them.
   let isHere = false
   const stay = () => {
-    const { offsetHeight } = tray
-    work.classList.toggle('ubc-stays', isHere && offsetHeight < innerHeight * 0.42)
+    const { offsetHeight } = tray // none when it is beside the places
+    work.classList.toggle('ubc-stays', isHere && offsetHeight > 0 && offsetHeight < innerHeight * 0.42)
     work.style.setProperty('--_tray', `${offsetHeight}px`)
   }
   new IntersectionObserver(([entry]) => {

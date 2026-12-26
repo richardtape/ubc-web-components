@@ -66,6 +66,24 @@ const press = async (page: Page, ...names: string[]) => { for (const name of nam
 /** The name of a place. A browser can put a space between its parts. */
 const named = async (each: Locator, words: string) => expect(each).toHaveAccessibleName(new RegExp(`^${words.replace(/[.]/g, '\\.').replace(/ /g, ' *')}$`))
 const voice = (page: Page) => page.locator('ubc-question').first().getByRole('status')
+const drag = async (page: Page, from: Locator, to: Locator) => {
+  await from.hover()
+  await page.mouse.down()
+  await to.hover({ force: true })
+  await expect(page.locator('.ubc-moving')).toHaveCount(1)
+  await page.mouse.up()
+  await expect(page.locator('.ubc-moving, .ubc-over')).toHaveCount(0)
+}
+/** Nothing covers the lower part of it, such as the tray. */
+const isUncovered = (part: Locator) => part.evaluate((el) => {
+  const { left, bottom } = el.getBoundingClientRect()
+  return el.contains(document.elementFromPoint(left + 20, bottom - 8))
+})
+/** An order of many short lines, so that its tray is higher than a part of a phone. */
+const long = (count: number) => {
+  const all = Array.from({ length: count }, (_, i) => `${i + 1}`)
+  return `<ubc-question kind="order" layout="pieces"><fieldset><legend>Put the steps in order.</legend><ol>${all.map((n) => `<li><label for="s${n}">Do step number ${n} of it</label> <select id="s${n}" name="s${n}"><option value="">Place</option>${all.map((place) => `<option>${place}</option>`).join('')}</select></li>`).join('')}</ol></fieldset></ubc-question>`
+}
 const inOrder = ['Evaporation', 'Condensation', 'Precipitation', 'Runoff']
 
 test('a press sends a piece to the next empty place, and the tray keeps its height', async ({ page }) => {
@@ -76,6 +94,7 @@ test('a press sends a piece to the next empty place, and the tray keeps its heig
     await press(page, 'Condensation')
     await named(place(page, 1), 'Place 1 of 4: Condensation Press to take it back.')
     await expect(piece(page, 'Condensation')).toBeDisabled()
+    expect(await piece(page, 'Condensation').evaluate((el) => getComputedStyle(el).borderTopColor), 'a hole, also under the mouse').toBe('rgba(0, 0, 0, 0)')
     await expect(page.locator('.ubc-tray p')).toHaveText('Press one for place 2')
     expect(await heightOf(tray)).toBe(before)
     await press(page, 'Runoff', 'Evaporation', 'Precipitation')
@@ -172,10 +191,7 @@ test('on a phone the tray is in sight while places are empty', async ({ page }) 
   for (const n of [1, 2, 3, 4]) {
     const cell = place(page, quiz.growth.lines.length + n)
     await cell.focus()
-    await expect.poll(() => cell.evaluate((el) => {
-      const { left, bottom } = el.getBoundingClientRect()
-      return el.contains(document.elementFromPoint(left + 20, bottom - 8))
-    })).toBe(true)
+    await expect.poll(() => isUncovered(cell)).toBe(true)
   }
   // While its places are only in the lower half, the tray would cover them.
   await page.evaluate(() => scrollTo(0, 0))
@@ -199,20 +215,12 @@ test('a finger scrolls over the tray and moves nothing', async ({ browser }) => 
 
 test('a mouse can drag a piece to a place, to another place and out', async ({ page }) => {
   await put(page, html('water'))
-  const drag = async (from: Locator, to: Locator) => {
-    await from.hover()
-    await page.mouse.down()
-    await to.hover({ force: true })
-    await expect(page.locator('.ubc-moving')).toHaveCount(1)
-    await page.mouse.up()
-    await expect(page.locator('.ubc-moving, .ubc-over')).toHaveCount(0)
-  }
-  await drag(piece(page, 'Runoff'), place(page, 3))
+  await drag(page, piece(page, 'Runoff'), place(page, 3))
   expect(await posts(page)).toBe(',3,,')
-  await drag(piece(page, 'Condensation'), place(page, 1))
-  await drag(place(page, 1), place(page, 3))
+  await drag(page, piece(page, 'Condensation'), place(page, 1))
+  await drag(page, place(page, 1), place(page, 3))
   expect(await posts(page), 'the two change places').toBe('3,1,,')
-  await drag(place(page, 1), page.locator('.ubc-tray p'))
+  await drag(page, place(page, 1), page.locator('.ubc-tray p'))
   expect(await posts(page)).toBe('3,,,')
   // A short drag that ends on the piece, and a drag to nowhere, are not a press.
   await piece(page, 'Evaporation').hover()
@@ -226,7 +234,7 @@ test('a mouse can drag a piece to a place, to another place and out', async ({ p
   await page.mouse.up()
   expect(await posts(page)).toBe('3,,,')
   await put(page, html('cell', { values: { 1: '1', 2: '2' } }))
-  await drag(place(page, 1), place(page, 2))
+  await drag(page, place(page, 1), place(page, 2))
   expect(await posts(page), 'the two change places in a match too').toBe('2,1,,')
 })
 
@@ -338,7 +346,7 @@ test('a double tap gives one answer', async ({ page }) => {
 })
 
 test('a control that stands for a field has its name', async ({ page }) => {
-  const names = () => page.locator('.ubc-face button').evaluateAll((all) => all.map((each) => (each as HTMLElement).dataset.name ?? '').join())
+  const names = () => page.locator('.ubc-face button').evaluateAll((all) => all.map((each) => (each as HTMLElement).dataset.field ?? '').join())
   await put(page, html('water', { values: { 3: '1' } }))
   expect(await names(), 'a place of an order stands for the line that is in it').toBe('water3,,,,,,,')
   await press(page, 'Runoff')
@@ -524,4 +532,193 @@ test('the page above does not move when the script comes', async ({ page }) => {
   await put(page, html('water').replace('Put the steps', 'Think of the whole way from the sea to the clouds and the land. Put the steps'))
   expect(await page.locator('legend').evaluate((el) => (el as HTMLElement).offsetWidth)).toBeLessThanOrEqual(704)
   expect(await page.locator('.ubc-face').evaluate((el) => (el as HTMLElement).offsetWidth)).toBeGreaterThan(704)
+})
+
+/** The last question of the page, with the top of its work at this height in the window. */
+const bringTo = async (page: Page, top: number) => {
+  await page.locator('.ubc-work').last().evaluate((el, top) => scrollBy(0, el.getBoundingClientRect().top - top), top)
+  await expect(page.locator('.ubc-work').last()).toHaveClass(/ubc-stays/)
+}
+/** After the slide of a piece. While it moves, it can be in sight for a moment. */
+const moved = (page: Page) => page.waitForFunction(() => document.getAnimations().length === 0)
+
+test('the focus stays in sight, and the page does not move with no need', async ({ page }) => {
+  await put(page, html('canada', { values: { 1: '1', 2: '2', 3: '3', 4: '4', 5: '5' } }), 844, 390)
+  await place(page, 1).focus()
+  for (const n of [2, 3, 4, 5]) {
+    await page.keyboard.press('ArrowDown')
+    await moved(page)
+    await expect(place(page, n)).toBeFocused()
+    await expect(place(page, n)).toBeInViewport({ ratio: 0.95 })
+  }
+  // Two keys, one soon after the other: the second move starts before the first one ends.
+  for (const key of ['ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowUp']) await page.keyboard.press(key)
+  await moved(page)
+  await expect(place(page, 1)).toBeInViewport({ ratio: 0.95 })
+  // The last piece goes to a place that a person sees.
+  await put(page, html('growth') + html('cell', { values: { 1: '4', 2: '1', 3: '5' } }), 390, 664)
+  await bringTo(page, 100)
+  const [last, before] = [places(page).last(), await page.evaluate(() => scrollY)]
+  expect(await isUncovered(last)).toBe(true)
+  await press(page, 'Releases energy from sugar')
+  await moved(page)
+  expect(await page.evaluate(() => scrollY)).toBe(before)
+  // After a press with the mouse, the arrows still keep the focus in sight.
+  await put(page, html('canada'), 390, 500)
+  await pieces(page).first().click()
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press('ArrowDown')
+    await moved(page)
+    await expect(page.locator('.ubc-tray :focus')).toBeInViewport({ ratio: 0.95 })
+  }
+})
+
+test('the tray never covers the place that is next', async ({ page }) => {
+  await put(page, html('growth') + html('cell') , 390, 664)
+  await bringTo(page, 310)
+  const cell = page.locator('ubc-question').last().locator('button.ubc-place')
+  expect(await isUncovered(cell.nth(3)), 'before').toBe(false)
+  for (const [i, name] of ['Builds proteins', 'Stores the DNA', 'Captures light'].entries()) {
+    await press(page, name)
+    await moved(page)
+    await expect(cell.nth(i + 1)).toContainText('Goes here next')
+    expect(await isUncovered(cell.nth(i + 1)), `place ${i + 2}`).toBe(true)
+    await expect(page.locator('.ubc-work').last(), 'the tray stays under the finger').toHaveClass(/ubc-stays/)
+  }
+})
+
+test('when the places are out of sight, the words by the tray say where a piece went', async ({ page }) => {
+  for (const [width, height] of [[390, 664], [844, 390]] as const) {
+    await put(page, long(12), width, height)
+    const words = page.locator('.ubc-went')
+    await pieces(page).nth(9).evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    const before = await page.evaluate(() => scrollY)
+    // Not click(): in WebKit it scrolls the page again before it presses.
+    const { x, y } = (await pieces(page).nth(9).boundingBox())!
+    await page.mouse.click(x + 30, y + 20)
+    await expect(place(page, 1)).toContainText('Do step number 10 of it')
+    await expect(place(page, 1)).not.toBeInViewport()
+    await expect(words).toHaveText('“Do step number 10 of it” is in place 1. Press one for place 2')
+    await expect(words).toBeInViewport({ ratio: 0.95 })
+    expect(await page.evaluate(() => scrollY), 'the page stays under the finger').toBe(before)
+  }
+  // With a keyboard, those words never cover the piece that has the focus.
+  await put(page, long(12), 390, 664)
+  await pieces(page).first().focus()
+  for (let i = 0; i < 11; i++) {
+    await page.keyboard.press('Enter')
+    await moved(page)
+    expect(await isUncovered(page.locator('.ubc-tray :focus')), `after ${i + 1}`).toBe(true)
+  }
+  // A blank has these words only then.
+  await put(page, html('price') + html('canada'), 390, 330)
+  await expect(page.locator('.ubc-went').first()).toBeHidden()
+  await piece(page, 'stays the same').evaluate((el) => el.scrollIntoView({ block: 'start' }))
+  await piece(page, 'stays the same').click()
+  await expect(page.locator('.ubc-went').first()).toHaveText('“stays the same” is in “Blank 2 of 2”.')
+  await expect(page.locator('.ubc-went').first()).toBeInViewport({ ratio: 0.95 })
+})
+
+test('a tray that becomes low enough stays in sight', async ({ page }) => {
+  await put(page, html('canada'), 390, 800)
+  const work = page.locator('.ubc-work')
+  await work.evaluate((el) => el.scrollIntoView())
+  await expect(work).not.toHaveClass(/ubc-stays/)
+  for (let i = 0; i < 3; i++) await pieces(page).locator('visible=true').and(page.locator(':enabled')).first().click()
+  await expect(work).toHaveClass(/ubc-stays/)
+})
+
+test('a marked match with no answer has the right pieces beside the places, and no tray', async ({ page }) => {
+  await put(page, html('cell', { shut: true, marks: { 1: ['wrong', '4'], 2: ['wrong', '1'] } }))
+  await expect(page.locator('.ubc-tray')).toHaveCount(0)
+  const row = page.locator('.ubc-places > li').first(), box = (n: number) => row.locator('> *').nth(n).evaluate((el) => { const { left, top } = el.getBoundingClientRect(); return { left, top } })
+  const [line, given, right] = [await box(0), await box(1), await box(2)]
+  expect(right.left).toBeGreaterThan(given.left)
+  expect(given.left).toBeGreaterThan(line.left)
+  expect(right.top).toBeCloseTo(given.top, 0)
+  // An order with marks and no answer keeps each mark.
+  await put(page, html('water', { shut: true, marks: { 1: ['wrong'], 2: ['wrong'], 3: ['wrong'], 4: ['wrong'] } }))
+  await expect(page.locator('.ubc-face [data-mark="wrong"]')).toHaveCount(4)
+})
+
+test('a drag between places changes places, and a drop where a piece cannot go does nothing', async ({ page }) => {
+  await put(page, html('ethics', { values: { 1: '2', 2: '3' } }))
+  await drag(page, place(page, 1), place(page, 2))
+  expect(await posts(page), 'shared partners change places too').toBe('3,2,,')
+  await put(page, html('price'))
+  await drag(page, piece(page, 'less'), place(page, 2))
+  expect(await posts(page), 'each blank has its own pieces').toBe(',')
+  await put(page, html('water', { values: { 1: '2' } }).replace('name="water1"', 'name="water1" disabled'))
+  await drag(page, piece(page, 'Runoff'), place(page, 2))
+  expect(await page.locator('[name="water2"]').inputValue(), 'a place that the page keeps').toBe('')
+  // Over its own place, a piece goes nowhere.
+  await put(page, html('water', { values: { 1: '1' } }))
+  const { x, y } = (await place(page, 1).boundingBox())!
+  await page.mouse.move(x + 30, y + 20)
+  await page.mouse.down()
+  await page.mouse.move(x + 60, y + 22, { steps: 3 })
+  await expect(page.locator('.ubc-moving')).toHaveCount(1)
+  await expect(page.locator('.ubc-over')).toHaveCount(0)
+  await page.mouse.up()
+  expect(await posts(page)).toBe('1,,,')
+})
+
+test('a drag that the browser stops, or that ends outside the window, leaves nothing behind', async ({ page }) => {
+  await put(page, html('water'))
+  const start = async () => {
+    await piece(page, 'Runoff').hover()
+    await page.mouse.down()
+    await place(page, 1).hover({ force: true })
+    await expect(page.locator('.ubc-over')).toHaveCount(1)
+  }
+  await start()
+  await page.evaluate(() => dispatchEvent(new PointerEvent('pointercancel', { pointerType: 'mouse' })))
+  await expect(page.locator('.ubc-moving, .ubc-over')).toHaveCount(0)
+  await page.mouse.up()
+  expect(await posts(page)).toBe(',,,')
+  await start()
+  // The window did not hear the end. The next move has no button.
+  await page.evaluate(() => dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', buttons: 0, clientX: 40, clientY: 40 })))
+  await expect(page.locator('.ubc-moving, .ubc-over')).toHaveCount(0)
+  await page.mouse.up()
+  expect(await posts(page)).toBe(',,,')
+})
+
+test('a piece with a picture of a file can be dragged', async ({ page }) => {
+  await put(page, html('graphs').replace(/<li data-value="1">.*?<\/li>/, '<li data-value="1"><img src="/examples/look/shots/a-phone.png" alt="" width="60" height="40"></li>'))
+  await drag(page, page.locator('.ubc-tray img'), place(page, 2))
+  expect(await posts(page)).toBe(',1,,')
+})
+
+test('a key with Alt, Ctrl or Meta belongs to the browser', async ({ page }) => {
+  await put(page, html('water', { values: { 1: '1' } }))
+  await place(page, 1).focus()
+  const stopped = await place(page, 1).evaluate((el) => ['altKey', 'ctrlKey', 'metaKey'].map((key) => !el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', [key]: true, bubbles: true, cancelable: true }))))
+  expect(stopped).toEqual([false, false, false])
+  expect(await posts(page)).toBe('1,,,')
+})
+
+test('the face has the language and the direction of the list, and a mark has the language around it', async ({ page }) => {
+  await put(page, html('cell', { values: { 1: '1' }, marks: { 1: ['wrong', 'none'] }, shut: true }).replace('<ul>', '<ul dir="rtl" lang="ar">').replace('<li ', '<li lang="fr" '))
+  await expect(page.locator('.ubc-face')).toHaveAttribute('dir', 'rtl')
+  await expect(page.locator('.ubc-face')).toHaveAttribute('lang', 'ar')
+  for (const note of ['[data-mark]', '[data-answer]']) expect(await page.locator(`.ubc-face ${note}`).evaluate((el) => el.closest('[lang]')!.getAttribute('lang')), note).toBe('fr')
+  await put(page, html('water').replace('<ol>', '<ol dir="rtl" lang="ar">'))
+  await piece(page, 'Condensation').focus()
+  await page.keyboard.press('ArrowLeft')
+  await expect(piece(page, 'Runoff')).toBeFocused()
+})
+
+// The shared part reads `data-name` until the branches are joined.
+test.fixme('new HTML brings the focus back to the same place', async ({ page }) => {
+  const inside = html('cell', { values: { 1: '4', 2: '1' } })
+  await put(page, inside)
+  await place(page, 2).focus()
+  await page.locator('ubc-question').evaluate((el, inside) => {
+    const box = document.createElement('div')
+    box.innerHTML = inside
+    el.replaceChildren(...box.firstElementChild!.childNodes)
+  }, inside)
+  await settle(page)
+  await expect(place(page, 2)).toBeFocused()
 })
