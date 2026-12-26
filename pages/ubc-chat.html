@@ -34,6 +34,24 @@
 <li><code>ubc-turn::part(number) { display: none }</code> takes away the numbers of a transcript.</li>
 </ul>
 
+<h2 id="tools">Tools beside the words</h2>
+<p>Send and the tools of your app can stand in one frame with the words. Put them in <code>ubc-writing</code>, with <code>slot="tools"</code> and <code>slot="tools-end"</code>. <a href="ubc-writing.html#tools">Put tools in the box</a> says how.</p>
+<!-- live chat/toolbar.html laptop | The tools stand below the words -->
+<!-- live chat/line.html laptop | One row, for short messages -->
+<p><code>ubc-chat</code> sends only text: the message, and the other fields of the form. It does not send a file. So files go in two steps:</p>
+<ol>
+<li>When a person chooses a file, your app uploads it. Your server gives back an id.</li>
+<li>A hidden field in the line of the file takes the id. It goes with the message.</li>
+</ol>
+<!-- code chat/add-file.js -->
+<ul>
+<li>Your server checks that the file belongs to this person.</li>
+<li>Until each upload has its id, set <code>disabled</code> on Send. Also call <code>preventDefault</code> in a <code>submit</code> listener of the form, because Enter sends too.</li>
+<li>After Send, the script empties the list. So your server saves the ids with the question.</li>
+<li>After “Try again”, the field <code>again</code> has the <code>id</code> of the question. Your server uses the files that it saved with that question, and not the ones in the form.</li>
+<li>When the message never reached your server, there is no <code>again</code>. Then the person adds the files again, and presses “Try again”.</li>
+</ul>
+
 <h2 id="read">A conversation to read</h2>
 <p>Leave out the form <code>slot="box"</code>. Then there is no box and no script of your own.</p>
 <!-- live chat/finished.html laptop | A talk that is finished -->

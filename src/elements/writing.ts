@@ -19,6 +19,11 @@ const inOneLine = (text: string) => text.replace(/\s+/g, ' ').trim()
 /** The server's words as `value` gives them: `defaultValue` can have `\r\n`, and `value` never has. */
 const fromServer = (textarea: HTMLTextAreaElement) => textarea.defaultValue.replace(/\r\n?/g, '\n')
 
+const layouts = ['toolbar', 'line']
+
+/** Writes a slot only when it is new. An empty name leaves no attribute behind. */
+const putIn = (part: Element, slot: string) => { if (part.slot !== slot) slot ? part.slot = slot : part.removeAttribute('slot') }
+
 const growsByItself = CSS.supports('field-sizing', 'content')
 
 /**
@@ -65,31 +70,82 @@ const growsByItself = CSS.supports('field-sizing', 'content')
  *
  * As a second protection, put the person in `keep`, such as `keep="week-3-4711"`. Then the next person has other drafts.
  *
+ * **The tools.** Put a button of your app in `slot="tools"` or `slot="tools-end"`. Then one frame holds the words and the
+ * tools. Write `type="button"` on each tool that does not send the form. A tool has words, or an icon with an `aria-label`.
+ *
+ * **What a person adds,** such as files, stands above the words in `<ul slot="added">`. Each line is
+ * `<li><span>ice-core.csv</span><button type="button" aria-label="Remove ice-core.csv"></button></li>`. An empty button shows a cross. When a line comes, a
+ * screen reader hears its first part, such as "ice-core.csv added". Your script removes a line, and then puts the focus on another part.
+ *
+ * | `layout` | What a person sees |
+ * |---|---|
+ * | `toolbar` | The words, and the tools below them |
+ * | `line` | One row: tools, words, tools. Long words take the whole first row, and the tools go below |
+ *
+ * The count of `max` stands beside the tools. In `line`, it shows only near the limit, or when the words are long.
+ * An error, the offer and the slot `below` stand below the frame.
+ *
  * A script that changes the words must send an `input` event from the textarea, or the count and the draft are old.
  * @element ubc-writing
  * @attr {string} name - The name that the form posts. Give the textarea the same name. If it is different, the element changes it and warns.
  * @attr {number} max - The most characters. The person sees how many are left.
  * @attr {string} keep - Keeps a draft in this browser until the form is sent. Give each question its own `keep`.
- * @slot - A label and its textarea.
+ * @attr {"toolbar" | "line"} layout - Where the tools stand. The default is "toolbar". With no tools, it does nothing.
+ * @slot - A label and its textarea. The textarea stands directly in the element when there are tools.
+ * @slot box - The element puts the textarea here when there are tools. You do not write it.
+ * @slot added - What a person added, such as files: a `<ul>` with a line for each. It stands in the frame, above the words.
+ * @slot tools - Tools of your app, at the start of the toolbar.
+ * @slot tools-end - Tools at the end of the toolbar, such as Send.
+ * @slot below - Words below the frame.
  */
 export class UbcWriting extends UbcAnswer {
   static tag = 'ubc-writing'
-  static observedAttributes = ['name', 'max', 'keep']
+  static observedAttributes = ['name', 'max', 'keep', 'layout']
   // The settings, as properties. `define` makes them from the attributes.
   declare name: Setting
   declare max: Setting<number>
   declare keep: Setting
+  declare layout: 'toolbar' | 'line' | null | undefined
   static styles = `
     :host { display: block; position: relative }
     .count { margin: 0; color: var(--ubc-color-muted); font-size: var(--ubc-text-s); font-variant-numeric: tabular-nums; text-align: end }
     .near { color: var(--ubc-color-text); font-weight: 700 }
     .over { color: var(--ubc-color-bad); font-weight: 700 }
+    /* With no tools, the frame is not there for the page. theme.css has the look of the tools and of the textarea in it. */
+    .frame:not(.tools) { display: contents }
+    .tools, .tools slot { display: flex; flex-wrap: wrap; align-items: center; justify-content: end; gap: 0.125rem }
+    .tools [name="tools"] { justify-content: start; margin-inline-end: auto }
+    .tools slot { min-inline-size: 0; max-inline-size: 100% }
+    .tools .count { padding-inline: 0.25rem }
+    .framed {
+      padding: 0.25rem;
+      border: var(--ubc-control-edge-width, 2px) solid var(--_writing-edge, var(--ubc-control-edge, var(--ubc-color-control)));
+      border-radius: calc(var(--ubc-control-radius, var(--ubc-radius)) + 0.5rem);
+      outline: var(--_writing-ring, none);
+      outline-offset: 2px;
+      background: var(--ubc-control-background, var(--ubc-color-page));
+    }
+    .framed :is([name="added"], [name="box"]) { display: block; flex: 1 0 100%; min-inline-size: 0 }
+    .frame:not(.added) [name="added"] { display: none } /* or it is an empty row */
+    .words [name="box"] { flex-basis: calc(100% + 0.5rem); max-inline-size: none; margin: -0.25rem -0.25rem 0.125rem; border-block-end: 1px solid var(--ubc-color-line) }
+    .added [name="box"] { margin-block-start: 0 }
+    .line { --_tool-radius: 2rem; border-radius: calc(var(--ubc-control-radius, var(--ubc-radius)) + 1.5rem) }
+    .line:not(.long) { flex-wrap: nowrap }
+    .line:not(.long) [name="box"] { flex: 1 1 0 }
+    .line:not(.long) [name="tools"] { order: -1 }
+    .line:not(.long) :is([name="tools"], [name="tools-end"]) { flex: none; flex-wrap: nowrap }
+    .line:not(.long) .count:not(.near, .over) { display: none }
     .offer { margin-block: var(--ubc-space-2) 0 }
     .offer p { margin: 0 0 var(--ubc-space-2) }
     .offer button { margin-block-end: var(--ubc-space-2); margin-inline-end: var(--ubc-space-2) }
     ${quietButton}
   `
   #count = document.createElement('p')
+  #frame = document.createElement('div')
+  /** The error of the base. It stands below the frame. */
+  #problem: HTMLElement | undefined
+  /** The added things of the last drawing. */
+  #added: Element[] | undefined
   #said = document.createElement('p')
   #end = document.createElement('div')
   #limit = makeNote('span')
@@ -135,7 +191,13 @@ export class UbcWriting extends UbcAnswer {
     this.#putBack.addEventListener('click', () => this.#takeOffer())
     this.#remove.addEventListener('click', () => this.#removeOffer())
     this.#offer.append(this.#why, this.#putBack, this.#remove)
-    this.shadowRoot.append(document.createElement('slot'), this.#count, this.#end, this.#offer, this.#said)
+    const slot = (name: string) => Object.assign(document.createElement('slot'), { name })
+    this.#frame.className = 'frame'
+    this.#frame.append(slot('added'), slot('box'), slot('tools'), this.#count, slot('tools-end'))
+    this.#frame.addEventListener('click', ({ target }) => { // the frame looks like one box, so its empty part is the box too
+      if (this.shadowRoot.contains(target as Node) || (target as Element).slot === 'added') this.#textarea?.focus()
+    })
+    this.shadowRoot.append(slot(''), this.#frame, slot('below'), this.#end, this.#offer, this.#said)
     this.addEventListener('beforeinput', () => { // the address and the draft can be new, and an app can empty the box with no event
       if (this.#opened) this.#open(false)
       this.#before = { other: this.#findOther() }
@@ -227,7 +289,11 @@ export class UbcWriting extends UbcAnswer {
 
   protected controls(): HTMLTextAreaElement[] { return this.#textarea ? [this.#textarea] : [] }
 
-  protected place(error: HTMLElement): void { this.append(error) }
+  protected place(error: HTMLElement): void {
+    this.#problem = error
+    putIn(error, this.#textarea?.slot ? 'below' : '')
+    this.append(error)
+  }
 
   protected wasReset(): void {
     this.clear()
@@ -272,9 +338,36 @@ export class UbcWriting extends UbcAnswer {
       if (!this.contains(this.#limit)) this.append(this.#limit)
     }
     describe(textarea, this.#limit, max !== undefined)
+    this.#frameTools(textarea)
     this.#open()
     this.refresh()
     this.#fit()
+  }
+
+  /** With a tool, the textarea goes into the frame. It stays the same child of the page, so the form and its label have it. */
+  #frameTools(textarea: HTMLTextAreaElement): void {
+    const layout = this.getAttribute('layout')
+    if (layout && !layouts.includes(layout)) this.warn(`has layout="${layout}". It can be "toolbar" or "line".`)
+    const hasTools = !!this.querySelector(':scope > :is([slot="tools"], [slot="tools-end"])')
+    const isFramed = hasTools && textarea.parentElement === this
+    if (hasTools && !isFramed) this.warn('has tools, and its <textarea> is inside another part. Write the <textarea> after its <label>, directly in the element. Until then, the tools have no frame.')
+    const { classList } = this.#frame
+    classList.toggle('tools', hasTools)
+    classList.toggle('framed', isFramed)
+    const added = [...this.querySelectorAll(':scope > [slot="added"] > *')]
+    classList.toggle('added', added.length > 0)
+    const news = added.filter((each) => !this.#added?.includes(each)).map((each) => each.firstElementChild?.textContent)
+    // Not the ones that came with the page. After one goes, the old words go too, so the same file can come again.
+    if (this.#added && (news.length || added.length < this.#added.length)) this.#say(() => (news.length ? `${news.join(', ')} added` : ''))
+    this.#added = added
+    classList.toggle('line', isFramed && layout === 'line')
+    // Tools with words have a line above them. An icon does not need it.
+    classList.toggle('words', isFramed && layout !== 'line' && !!this.querySelector(':scope > button[slot="tools"]:not([aria-label])'))
+    // The browser can take the focus away when a part gets another place.
+    const wasIn = this.focused === textarea
+    if (textarea.parentElement === this) putIn(textarea, isFramed ? 'box' : '')
+    if (wasIn && this.focused !== textarea) textarea.focus({ preventScroll: true })
+    if (this.#problem) putIn(this.#problem, isFramed ? 'below' : '')
   }
 
   get #max(): number | undefined {
@@ -288,14 +381,25 @@ export class UbcWriting extends UbcAnswer {
     return max !== undefined && max - (this.#textarea?.value.length ?? 0) <= Math.max(20, max / 10)
   }
 
-  /** Gives the box the height of its words, in a browser that cannot do it with `field-sizing`. */
+  /**
+   * Gives the box the height of its words, in a browser that cannot do it with `field-sizing`. In `line`, it finds if the words need
+   * the whole row. It always looks at the words in the narrow row, so the answer never changes to and fro.
+   */
   #fit(): void {
     const textarea = this.#textarea
-    if (growsByItself || !textarea) return
+    const { classList } = this.#frame
+    const isLine = classList.contains('line')
+    if (!textarea || growsByItself && !isLine) return
     // The element keeps its height while the box is measured. So the page does not get shorter, and does not jump.
     this.style.minHeight = `${this.offsetHeight}px`
-    textarea.style.height = '0'
-    textarea.style.height = `${textarea.scrollHeight + textarea.offsetHeight - textarea.clientHeight}px`
+    if (!growsByItself) textarea.style.height = '0'
+    if (isLine) {
+      classList.remove('long')
+      const { lineHeight, fontSize, paddingTop, paddingBottom } = getComputedStyle(textarea)
+      const rows = (textarea.scrollHeight - parseFloat(paddingTop) - parseFloat(paddingBottom)) / (parseFloat(lineHeight) || 1.5 * parseFloat(fontSize)) // an app can write line-height: normal
+      classList.toggle('long', classList.contains('added') || rows > 1.5 || textarea.clientWidth < 6 * parseFloat(fontSize)) // or nobody can press or read a box this narrow
+    }
+    if (!growsByItself) textarea.style.height = `${textarea.scrollHeight + textarea.offsetHeight - textarea.clientHeight}px`
     this.style.minHeight = ''
   }
 

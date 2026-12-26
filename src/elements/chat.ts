@@ -869,7 +869,8 @@ export class UbcChat extends UbcElement {
    * stay at the bottom: nobody could read above it. */
   #fitBar(): void {
     const [form, field] = [this.#boxForm, this.#field]
-    if (form && field) this.style.setProperty('--_chat-box', `${Math.max(0, Math.round(field.getBoundingClientRect().top - form.getBoundingClientRect().top))}px`)
+    const box = field?.assignedSlot?.parentElement ?? field // the frame of ubc-writing, when it has tools
+    if (form && box) this.style.setProperty('--_chat-box', `${Math.max(0, Math.round(box.getBoundingClientRect().top - form.getBoundingClientRect().top) + (box === field ? 0 : 4))}px`) // 4: Stop is less high than the first row of a frame
     // Not with the row of the link: that shows only when the bar stays at the bottom, so the two would change each other for ever.
     const row = getComputedStyle(this.#latest).position === 'static' ? this.#latest.offsetHeight : 0
     this.#isHigh = this.#bar.offsetHeight - row > innerHeight / 2
