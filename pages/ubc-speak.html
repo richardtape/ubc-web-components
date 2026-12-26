@@ -17,18 +17,34 @@
 <h2 id="chat">In a conversation</h2>
 <!-- live speak/toolbar.html wide | The microphone in the toolbar of ubc-chat -->
 <!-- live speak/line.html phone | The microphone in one line -->
-<p>In <code>layout="line"</code>, the level of the sound takes the place of the box while the person speaks.</p>
+<p>In the second one, the first answer fails, so that you see “Try again”. In <code>layout="line"</code>, the level of the sound takes the place of the box while the person speaks.</p>
 
 <h2 id="app">What your app does</h2>
 <p>The element sends the sound nowhere. When a person starts, your app gets the event <code>ubc-speak</code>. Your app sends the sound to your own server, and gives the words back:</p>
 <!-- part speak/speak.js | const writeDown | detail.answer( -->
 <ol>
 <li>Listen for <code>ubc-speak</code> on the element, or on the page.</li>
-<li>Call <code>detail.answer(…)</code> in the listener at once, before any <code>await</code>. Give it a promise of <code>{ text }</code>.</li>
+<li>Call <code>detail.answer(…)</code> in the listener at once, before any <code>await</code>. Give it a promise of <code>{ text, unsure }</code>.</li>
+<li><code>unsure</code> is a list of the words that your service is not sure of. The person reads them below the box. You can leave it out.</li>
 <li>Wait for <code>detail.recording</code>. It gives <code>{ file, seconds }</code> after the person stops.</li>
 <li>Give <code>detail.signal</code> to <code>fetch</code>. It aborts when the person drops the sound, or leaves.</li>
 </ol>
 <p>When nobody calls <code>answer</code>, the console says so, and the microphone goes off.</p>
+<h2 id="words">Where the words go</h2>
+<ul>
+<li>They go in where the caret was, with a space where it is needed. After selected words, they go behind them. Nothing that was typed goes.</li>
+<li>The textarea sends an <code>input</code> event, so the count, the draft and your app know the words.</li>
+<li>With more words than <code>max</code>, all of them stay. The count says how many characters are too many.</li>
+<li>The element changes no words. It adds no capital letters and no full stops.</li>
+<li>When your app makes the box <code>readonly</code> or <code>disabled</code> while a person speaks, it stays closed. Then no words go in, and a sentence says so.</li>
+</ul>
+<h2 id="fails">When it fails</h2>
+<p>When your promise rejects, what the person typed stays. The sound stays too, only in the memory of the page. The person can try again, drop the sound, or type.</p>
+<ul>
+<li>“Try again” sends <code>ubc-speak</code> again. Its <code>recording</code> is there at once, and its <code>signal</code> is new. Your listener needs nothing more.</li>
+<li>The sound goes when the person sends the form, speaks again or leaves the page.</li>
+<li>So reject the promise when your server fails. Do not answer with a text such as “Error”: it goes into the box.</li>
+</ul>
 <h2 id="safe">The voice of a person is private</h2>
 <ul>
 <li>Ask which service your data level allows, before you send a voice to it.</li>
@@ -41,8 +57,10 @@
 <h2 id="person">What a person sees</h2>
 <ul>
 <li>One button starts and stops. Another button drops the sound. Escape drops nothing.</li>
+<li>In a <code>&lt;dialog&gt;</code>, Escape closes the dialog. While it listens, the sound is then gone.</li>
 <li>While it listens, the person sees the time and the level of the sound. Nobody can type in the box until the words are there.</li>
-<li>Send waits for that time. Then the person reads the words, and sends them.</li>
+<li>Send waits for that time. Then the words are in the box, and the person is in it too.</li>
+<li>A line below asks the person to check the words, and names the ones that are not sure. “Take out what I said” gives back the text from before.</li>
 <li>A recording ends after 5 minutes. It also ends when the phone is locked, or when the microphone goes away. The sound is kept, and a sentence says why it ended.</li>
 <li>When there is no microphone, a sentence says why, and what to do. The person can always type.</li>
 <li>The microphone goes off when the person leaves the page, and when your app hides the box or takes it away.</li>

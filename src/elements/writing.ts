@@ -141,6 +141,7 @@ export class UbcWriting extends UbcAnswer {
     .offer { margin-block: var(--ubc-space-2) 0 }
     .offer p { margin: 0 0 var(--ubc-space-2) }
     .offer button { margin-block-end: var(--ubc-space-2); margin-inline-end: var(--ubc-space-2) }
+    .offer button:disabled { opacity: 0.55; cursor: not-allowed }
     ${quietButton}
   `
   #count = document.createElement('p')
@@ -503,12 +504,15 @@ export class UbcWriting extends UbcAnswer {
     return text !== undefined && this.#isNew(text) ? text : undefined
   }
 
+  /** ubc-speak locks the box, from the first word until the words are in it. */
+  get #isSpoken(): boolean { return !!this.querySelector('ubc-speak:state(locked)') }
+
   /** What the person can put back now. It is read from storage each time, so it is never older than storage. */
   get #offered(): Copy | (Omit<Copy, 'at'> & { at?: undefined }) | undefined {
     const key = this.#key
     if (key === undefined || this.#textarea !== this.#opened) return undefined
     // While a person speaks, ubc-speak makes the box read-only for a moment. The offer stays then.
-    if (this.#opened!.matches(':disabled, :read-only') && !this.querySelector('ubc-speak:state(locked)')) return undefined
+    if (this.#opened!.matches(':disabled, :read-only') && !this.#isSpoken) return undefined
     const other = this.#findOther()
     const copy = this.#store(() => readCopy(key))
     if (copy && copy.text !== this.#taken && this.#isNew(copy.text)) return copy
@@ -522,6 +526,7 @@ export class UbcWriting extends UbcAnswer {
     if (!copy && this.#offer.contains(this.shadowRoot.activeElement)) this.#textarea?.focus()
     this.#offer.hidden = !copy
     this.#offerShown = copy?.kind
+    this.#putBack.disabled = this.#remove.disabled = this.#isSpoken // or the spoken words come between the ones that it puts back
     clearTimeout(this.#expires)
     if (copy) {
       const [why, putBack, remove] = offers[copy.kind]

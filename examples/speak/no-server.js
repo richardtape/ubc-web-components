@@ -6,10 +6,16 @@ const wait = (ms, signal) => new Promise((go, stop) => {
   const timer = setTimeout(go, ms)
   signal?.addEventListener('abort', () => { clearTimeout(timer); stop(signal.reason) }, { once: true })
 })
+let isFirst = true
 window.fetch = async (address, options = {}) => {
   if (address === '/words') {
     await wait(1600, options.signal)
-    return Response.json({ text: 'These words are an example. No service heard you.' })
+    // In line.html the first answer fails, so that you see "Try again".
+    if (isFirst && location.pathname.endsWith('/line.html')) {
+      isFirst = false
+      return new Response('', { status: 503 })
+    }
+    return Response.json({ text: 'These words are an example. No service heard you.', unsure: ['service'] })
   }
   if (address !== '/chat') return real(address, options)
   await wait(600, options.signal)

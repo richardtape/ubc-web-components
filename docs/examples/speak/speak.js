@@ -1,4 +1,4 @@
-// The element gives the sound to your app. Your app sends it to your own server, which answers with { "text": "…" }.
+// The element gives the sound to your app. Your app sends it to your own server, which answers with { "text": "…", "unsure": ["…"] }.
 const writeDown = async ({ recording, signal }) => {
   const { file } = await recording // after Stop
   const body = new FormData()

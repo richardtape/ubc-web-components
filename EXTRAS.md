@@ -186,9 +186,10 @@ return response.json()
 document.querySelector('ubc-speak').addEventListener('ubc-speak', ({ detail }) => detail.answer(writeDown(detail)))
 ```
 
-- Write the tag after the textarea, in the slot “tools-end”. `look="word"` also shows “Speak”.
-- `ubc-speak`: call `answer` in the listener at once, with a promise of `{ text }`.
-- It sends nothing. It does not use the browser's own speech recognition: that can send the voice to a company that UBC did not choose. Ask which service your data level allows.
+- Write it after the textarea, in slot “tools-end”. `look="word"` shows “Speak”.
+- `ubc-speak`: call `answer` at once, with a promise of `{ text, unsure }`. `unsure` lists doubtful words.
+- If it rejects, the person can try again.
+- It does not use the browser's speech recognition: that can send the voice to other companies. Ask which service your data level allows.
 - Serve HTTPS. Do not refuse “microphone” in Permissions-Policy.
 
 ## Chat server

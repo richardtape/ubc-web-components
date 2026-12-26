@@ -22,7 +22,10 @@ type Rig = {
   allow: () => void
   /** The name of the error that the browser gives. */
   error?: string
-  heard: { signal: AbortSignal; recording: Promise<{ file: File; seconds: number }> }[]
+  heard: { signal: AbortSignal; recording: Promise<{ file: File; seconds: number }>; answer: (words: Promise<unknown>) => void }[]
+  /** Set after `own`: the test answers in place of the app. */
+  give?: (words: unknown) => void
+  fail?: () => void
   why?: unknown
   sent: number
 }
@@ -65,18 +68,18 @@ test.beforeEach(async ({ page, browserName }) => {
 /** Opens an example on a secure page. `/words` answers when the test calls what this returns. */
 async function start(page: Page, path: string, width = 1280) {
   await page.setViewportSize({ width, height: 800 })
-  let answerNow = () => {}
-  const isAsked = new Promise<void>((done) => { answerNow = done })
+  let go = () => {}
+  const isAsked = new Promise<void>((done) => { go = done })
   const posted: string[] = []
   await page.route('**/words', async (route) => {
     posted.push(route.request().postDataBuffer()?.toString('latin1') ?? '')
     await isAsked
-    await route.fulfill({ json: { text: 'Some gases take in heat.' } }).catch(() => {}) // the person can be gone
+    await route.fulfill({ json: { text: 'Some gases take in heat.', unsure: ['gases'] } }).catch(() => {}) // the person can be gone
   })
   await page.goto(`${server.url}/${path}`)
   await extrasReady(page)
   await settle(page)
-  return { answerNow, posted }
+  return { answerNow: () => go(), posted }
 }
 const button = (page: Page | Frame, name: string | RegExp) => page.locator('ubc-speak').getByRole('button', { name, exact: true })
 const speak = (page: Page | Frame) => button(page, 'Speak')
@@ -90,6 +93,26 @@ const listening = async (page: Page) => {
   await speak(page).click()
   await expect(below(page)).toContainText('Listening')
 }
+/** The app of the example goes, and the test answers. It ignores `signal`, as a careless app does. */
+const own = (page: Page) => page.evaluate(() => {
+  const old = document.querySelector('ubc-speak')!
+  old.replaceWith(old.cloneNode())
+  addEventListener('ubc-speak', (event) => {
+    (event as CustomEvent).detail.answer(new Promise((done, stop) => Object.assign(window.speaking, { give: done, fail: () => stop(new Error('no words')) })))
+  })
+})
+/** A person speaks and stops. The words are on their way then. */
+const say = async (page: Page) => {
+  await listening(page)
+  await page.waitForTimeout(400)
+  await page.locator('ubc-speak').getByRole('button', { name: 'Stop, and use the words' }).click()
+  await expect(button(page, 'Writing it down')).toBeVisible()
+}
+const give = (page: Page, words: unknown) => page.evaluate((words) => window.speaking.give!(words), words)
+const fail = (page: Page) => page.evaluate(() => window.speaking.fail!())
+const select = (page: Page, from: number, to = from) => box(page).evaluate((each: HTMLTextAreaElement, [from, to]) => { each.focus(); each.setSelectionRange(from!, to!) }, [from, to])
+const caret = (page: Page) => box(page).evaluate((each: HTMLTextAreaElement) => [each.selectionStart, each.selectionEnd])
+const takeOut = (page: Page) => page.getByRole('button', { name: 'Take out what I said' })
 
 test('a person speaks with the keyboard: one button starts and stops, and the app gets the sound', async ({ page }) => {
   const said = listen(page)
@@ -113,10 +136,11 @@ test('a person speaks with the keyboard: one button starts and stops, and the ap
   await page.keyboard.press('Enter') // a second press by accident drops nothing
   await expect(button(page, 'Writing it down')).toBeFocused()
   answerNow()
-  await expect(speak(page)).toBeFocused()
-  await expect(below(page)).toHaveCount(0)
+  await expect(box(page)).toBeFocused()
   await expect(box(page)).toBeEditable()
-  await expect(box(page)).toHaveValue(/^I read the notes\./)
+  await expect(box(page)).toHaveValue('I read the notes. Some gases take in heat.')
+  await expect(below(page)).toContainText('Check the words. We are not sure of “gases”.')
+  await expect(page.locator('ubc-speak').getByRole('status')).toHaveText('Check the words. We are not sure of “gases”.')
   expect(await page.evaluate(() => [window.speaking.sent, window.speaking.asked])).toEqual([0, 1])
   expect(said).toEqual([])
 })
@@ -292,6 +316,7 @@ test('nobody types while it listens, words say why, and the offer of an earlier 
   await box(page).click()
   await page.keyboard.type('x')
   await expect(box(page)).toHaveValue('')
+  await expect(offer.getByRole('button', { name: /Put back/ })).toBeDisabled() // or its words go in below the spoken ones
   await expect(box(page)).toHaveAccessibleDescription(/Listening.*to type/)
   await button(page, 'Drop it').click()
   await page.locator('h1').click()
@@ -302,8 +327,205 @@ test('nobody types while it listens, words say why, and the offer of an earlier 
   await expect(box(page)).toHaveValue('My earlier answer')
 })
 
+test('the words go in where the caret was, with one space where it is needed, and nothing that was typed goes', async ({ page }) => {
+  await start(page, toolbar)
+  await own(page)
+  const cases = [
+    ['I read the notes.', 6, 6, 'I read Some gases. the notes.', 18],
+    ['I read the notes.', 7, 10, 'I read the Some gases. notes.', 22], // selected words stay
+    ['The heat stays, I think', 14, 14, 'The heat stays Some gases., I think', 26],
+    ['One.\n\nTwo.', 5, 5, 'One.\nSome gases.\nTwo.', 16],
+    ['', 0, 0, 'Some gases.', 11],
+  ] as const
+  for (const [text, from, to, after, end] of cases) {
+    await box(page).fill(text)
+    await select(page, from, to)
+    await say(page)
+    await box(page).click() // a press on the box moves its caret, and the words do not go there
+    await give(page, { text: ' Some gases. ' })
+    await expect(box(page)).toHaveValue(after)
+    await expect(box(page)).toBeFocused()
+    expect(await caret(page), after).toEqual([end, end])
+  }
+  // Words between typed words are not an earlier draft of the person.
+  await box(page).fill('I read the notes.')
+  await select(page, 6)
+  await say(page)
+  await give(page, { text: 'and heard' })
+  await expect(box(page)).toHaveValue('I read and heard the notes.')
+  await settle(page)
+  await expect(page.locator('.offer')).toBeHidden()
+  await page.reload() // `keep` has them
+  await extrasReady(page)
+  await expect(box(page)).toHaveValue('I read and heard the notes.')
+
+  // Nobody was in this box, so its caret says nothing.
+  await page.goto(`${server.url}/${answer}`)
+  await extrasReady(page)
+  await own(page)
+  await box(page).evaluate((each: HTMLTextAreaElement) => { each.defaultValue = 'From the server.' })
+  await say(page)
+  await give(page, { text: 'And more.' })
+  await expect(box(page)).toHaveValue('From the server. And more.')
+})
+
+test('a person takes the words out again, or changes them, or speaks two times', async ({ page }) => {
+  await start(page, toolbar)
+  await own(page)
+  await box(page).fill('I read  the notes')
+  await select(page, 2, 6)
+  await say(page)
+  await give(page, { text: 'Heat rises.' })
+  await takeOut(page).click()
+  await expect(box(page)).toHaveValue('I read  the notes')
+  await expect(box(page)).toBeFocused()
+  expect(await caret(page)).toEqual([2, 6])
+  await expect(below(page)).toHaveCount(0)
+
+  await select(page, 17)
+  await say(page)
+  await give(page, { text: 'and more' })
+  await say(page)
+  await expect(takeOut(page)).toHaveCount(0)
+  await give(page, { text: 'and again' })
+  await expect(box(page)).toHaveValue('I read  the notes and more and again')
+  await page.keyboard.type('!') // the box has the focus
+  await expect(box(page)).toHaveValue('I read  the notes and more and again!')
+  await expect(below(page)).toHaveCount(0)
+})
+
+test('words over the limit all stay, and the person hears how many are too many', async ({ page }) => {
+  await start(page, answer)
+  await own(page)
+  await box(page).fill('a'.repeat(590))
+  await say(page)
+  await give(page, { text: 'Some gases take in heat.' })
+  await expect(box(page)).toHaveValue(`${'a'.repeat(590)} Some gases take in heat.`)
+  await expect(page.locator('ubc-writing .count')).toHaveText('15 characters too many')
+  await expect(page.locator('ubc-speak').getByRole('status')).toHaveText('Check the words. Characters too many: 15.')
+})
+
+test('when it fails, the typed words and the sound stay: Try again, or drop it', async ({ page }) => {
+  await start(page, toolbar)
+  await own(page)
+  await box(page).fill('I read the notes.')
+  await say(page)
+  await fail(page)
+  await expect(below(page)).toContainText('We could not write it down.')
+  await expect(page.locator('ubc-speak').getByRole('status')).toHaveText('We could not write it down.')
+  await expect(box(page)).toHaveValue('I read the notes.')
+  await box(page).fill('I read all the notes.')
+  await select(page, 6)
+  const again = page.getByRole('button', { name: 'Try again' })
+  await again.click()
+  await expect(button(page, 'Writing it down')).toBeFocused()
+  await expect(box(page)).not.toBeEditable()
+  expect(await page.evaluate(async () => {
+    const [first, second] = window.speaking.heard
+    return [window.speaking.asked, (await first!.recording).file === (await second!.recording).file, first!.signal === second!.signal, second!.signal.aborted]
+  })).toEqual([1, true, false, false])
+  await fail(page) // and once more
+  await again.click()
+  await give(page, { text: 'slowly' })
+  await expect(box(page)).toHaveValue('I read slowly all the notes.')
+  await expect(again).toHaveCount(0)
+
+  await say(page)
+  await fail(page)
+  await page.getByRole('button', { name: 'Drop it' }).click()
+  await expect(speak(page)).toBeFocused()
+  await expect(below(page)).toHaveCount(0)
+  await expect(box(page)).toHaveValue('I read slowly all the notes.')
+})
+
+test('a kept sound goes when the message is sent, and stays when ubc-chat asks to wait', async ({ page }) => {
+  await start(page, toolbar)
+  await own(page)
+  await page.route('**/chat', () => {}) // the reply never ends
+  await box(page).fill('First question')
+  await box(page).press('Enter')
+  await expect(page.locator('ubc-turn')).not.toHaveCount(0)
+  await box(page).fill('Second question')
+  await say(page)
+  await fail(page)
+  await box(page).press('Enter')
+  await settle(page)
+  await expect(box(page)).toHaveValue('Second question')
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
+  await page.getByRole('button', { name: 'Stop', exact: true }).click()
+  await box(page).press('Enter')
+  await expect(box(page)).toHaveValue('')
+  await expect(below(page)).toHaveCount(0)
+})
+
+test('words that come too late do not go in, and what the app wrote stays', async ({ page }) => {
+  await start(page, answer)
+  await own(page)
+  await box(page).fill('Mine.')
+  await say(page)
+  await button(page, 'Drop it').click()
+  await give(page, { text: 'Too late.' })
+  await settle(page)
+  await expect(box(page)).toHaveValue('Mine.')
+  await expect(below(page)).toHaveCount(0)
+
+  await say(page)
+  await box(page).evaluate((each: HTMLTextAreaElement) => { each.value = 'New'; each.dispatchEvent(new Event('input', { bubbles: true })) })
+  await give(page, { text: 'words' })
+  await expect(box(page)).toHaveValue('New words')
+
+  await say(page)
+  await page.evaluate(() => document.querySelector('ubc-speak')!.remove())
+  await give(page, { text: 'Too late.' })
+  await settle(page)
+  await expect(box(page)).toHaveValue('New words')
+  await expect(box(page)).toBeEditable()
+})
+
+test('hostile words are only text, and an answer with no words says so', async ({ page }) => {
+  const said = listen(page)
+  await start(page, answer)
+  await own(page)
+  const hostile = '<img src=x onerror=alert(1)>'
+  await say(page)
+  await give(page, { text: hostile, unsure: [hostile, 'مرحبا', 3, 'a', 'b', 'c', 'd', 'a'] })
+  await expect(box(page)).toHaveValue(hostile)
+  await expect(below(page)).toContainText(`We are not sure of “${hostile}”, “مرحبا”, “a”, “b”, “c” and 1 more.`)
+  expect(await page.locator('img').count()).toBe(0)
+  for (const words of [{ text: ' ' }, 'only text', null]) {
+    await say(page)
+    await give(page, words)
+    await expect(below(page)).toHaveText('We heard no words. Press Speak to try again, or type.')
+    await expect(box(page)).toHaveValue(hostile)
+  }
+  expect(said.filter((each) => each.includes('{ text }'))).toHaveLength(1)
+})
+
+for (const how of ['readOnly', 'disabled'] as const) test(`a box that the app closes while a person speaks stays closed: ${how}`, async ({ page }) => {
+  await start(page, answer)
+  await own(page)
+  await box(page).fill('In time.')
+  await say(page)
+  await give(page, { text: 'Also in time.' })
+  await expect(takeOut(page)).toBeVisible()
+  await box(page).evaluate((each: HTMLTextAreaElement, how) => { each[how] = true }, how)
+  await takeOut(page).click()
+  await expect(below(page)).toHaveText('Nobody can write in this box now.')
+  await box(page).evaluate((each: HTMLTextAreaElement, how) => { each[how] = false }, how)
+
+  await listening(page)
+  await page.waitForTimeout(400)
+  await box(page).evaluate((each: HTMLTextAreaElement, how) => { each[how] = true }, how)
+  await stop(page).click()
+  await give(page, { text: 'Too late.' })
+  await expect(below(page)).toHaveText('Nobody can write in this box now, so your words did not go in.')
+  await expect(box(page)).toHaveValue('In time. Also in time.')
+  expect(await box(page).evaluate((each: HTMLTextAreaElement, how) => each[how], how)).toBe(true)
+})
+
 for (const path of [answer, toolbar, line]) test(`each state fits a phone of 320 px with large text, and axe finds nothing: ${path}`, async ({ page }) => {
   await start(page, path, 320)
+  await own(page)
   const check = async (what: string) => {
     for (const size of ['100%', '200%']) {
       await adjust(page, `:root { font-size: ${size} }`)
@@ -336,4 +558,10 @@ for (const path of [answer, toolbar, line]) test(`each state fits a phone of 320
   await check('writing it down')
   await expect(box(page)).toBeVisible()
   await expect(box(page)).toHaveValue('Why?')
+  await fail(page)
+  await check('it failed')
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await give(page, { text: 'Some gases take in heat.', unsure: ['gases', 'x'.repeat(200)] })
+  await expect(takeOut(page)).toBeVisible()
+  await check('check the words')
 })
