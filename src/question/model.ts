@@ -48,7 +48,10 @@ export type Question = {
    * When it holds a field of the page, that field and what is around it stay. */
   own<T extends HTMLElement>(part: T): T
 }
-/** Makes the look once. `draw` brings it up to date and keeps the focus. `focus` goes to the control of a part that needs an answer. */
+/** Makes the look once. `draw` brings it up to date and keeps the focus. `focus` goes to the control of a part that needs an answer.
+ *
+ * After new HTML, `focus` also gets the part that had the focus, and that can have an answer. So a control in a face, or a part around it,
+ * has `data-name` with the name of the field for which it stands: a field to type in, a choice, and a button such as *Change*. */
 export type Look = (question: Question, face: HTMLElement) => { draw(): void; focus(part: Part): void }
 
 /** The fields of the page. A field that a look makes must have `form=""`: then no form posts it, and it is not one of these. */
@@ -60,8 +63,10 @@ let copies = 0
 export function copyOf<T extends Element>(part: T): T {
   const copy = part.cloneNode(true) as T, all = [copy, ...copy.querySelectorAll('*')]
   const ids = new Map(all.filter(({ id }) => id).map(({ id }) => [id, `${id}-ubc-${++copies}`]))
+  // A picture can have a style of its own, with `fill: url(#sky)` or `#sky { … }`.
+  if (ids.size) for (const each of all) if (each.localName === 'style') each.textContent = each.textContent!.replace(/#([\w-]+)/g, (all, id: string) => ids.has(id) ? `#${ids.get(id)}` : all)
   if (ids.size) for (const each of all) for (const { name, value } of [...each.attributes]) {
-    const now = /^(id|for|headers|aria-.*)$/.test(name) ? value.replace(/\S+/g, (id) => ids.get(id) ?? id)
+    const now = /^(id|for|headers|aria-(labelledby|describedby|details|controls|owns|flowto|activedescendant|errormessage))$/.test(name) ? value.replace(/\S+/g, (id) => ids.get(id) ?? id)
       : value.replace(/^#(.+)$|(url\(["']?#)([^"')]+)/g, (all, link: string, url: string, id: string) => ids.has(link ?? id) ? `${url ?? '#'}${ids.get(link ?? id)}` : all)
     if (now === value) continue
     if (name === 'style') (each as Element as HTMLElement).style.cssText = now // a strict policy stops setAttribute here
