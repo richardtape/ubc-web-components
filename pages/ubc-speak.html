@@ -50,6 +50,21 @@
 <p>When the connection goes, throw an error. The words that came stay, and the sound is kept. A list that ends before the person stops counts as an error too. “Try again” sends <code>ubc-speak</code> again. Then <code>pieces</code> has the whole kept sound at once, and the new words take the place of the old ones.</p>
 <p>The browser loads <code>speak-pieces.js</code> for this, from the folder of <code>ubc.js</code>. So serve the whole folder. An app that does not read <code>pieces</code> does not load it.</p>
 <p>The page connects to your own server, and your server connects to the service. Never put the key of the service in a page. On your server, check who opens the socket, and set a limit for its time.</p>
+<h2 id="server">The server</h2>
+<p>This server takes the sound in both ways. It needs only Node and this package. Its words are made up, so you can try your page before you have a service.</p>
+<ol>
+<li>Put <code>server.js</code> and <code>socket.js</code> in one folder, with the pages and scripts of the examples above.</li>
+<li>Start it with <code>node server.js</code>. It prints its address, and only your computer can open it.</li>
+<li>Put your service in <code>writeDown</code> or <code>writeDownLive</code>. Take away the notice that the words are made up.</li>
+<li>Put your sign-in in <code>personOf</code>. The stand-in there proves nothing.</li>
+</ol>
+<ul>
+<li>It keeps the sound only in memory, until the words are there.</li>
+<li>It refuses a person who is not signed in, a page of another site, a sound that is too large, and too many recordings.</li>
+<li>A page of any site can open a socket, and the browser sends the cookie too. So the server looks at <code>origin</code>.</li>
+</ul>
+<!-- code speak/server.js -->
+<!-- code speak/socket.js -->
 <h2 id="words">Where the words go</h2>
 <ul>
 <li>They go in where the caret was, with a space where it is needed. After selected words, they go behind them. Nothing that was typed goes.</li>
