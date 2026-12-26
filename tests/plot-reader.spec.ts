@@ -64,7 +64,7 @@ test('the page does not move from one place to the next, also with long words at
   expect(await sideways(page)).toBe(0)
 })
 
-test('new data keeps the place, the focus and the drag', async ({ page }) => {
+test('new data keeps the place, the focus and the drag', async ({ page, browserName }) => {
   await visit(page, path, 1000)
   await give(page, [1, 2, 3, 4, 5])
   const box = (await page.getByRole('slider').boundingBox())!
@@ -73,7 +73,7 @@ test('new data keeps the place, the focus and the drag', async ({ page }) => {
   await says(page, 'Mar 3, 2026: Air 3 °C')
   await give(page, [2, 3, 4, 5, 6])
   await says(page, 'Mar 3, 2026: Air 3 °C')
-  await expect(page.getByRole('slider')).toBeFocused()
+  if (browserName !== 'webkit') await expect(page.getByRole('slider')).toBeFocused() // Safari gives a slider no focus for a press
   await page.mouse.move(box.x + box.width - 2, box.y + box.height / 2, { steps: 3 })
   await says(page, 'Mar 6, 2026: Air 6 °C')
   await page.mouse.up()

@@ -28,10 +28,13 @@ const table = (rows: string[][], caption = 'Marks') =>
     rows.slice(1).map(([first, ...rest]) => `<tr><th scope="row">${first}</th>${rest.map((words) => `<td>${words}</td>`).join('')}</tr>`).join('')}</tbody></table>`
 
 type Box = { left: number; right: number; top: number; bottom: number; x: number; y: number; words: string }
-/** Where each part is: its edges, its middle and its words. */
+/** Where each part is: its edges, its middle and its words. Firefox counts the line around a shape too, so it is off while we measure. A straight line is nothing without it. */
 const boxes = (page: Page, selector: string): Promise<Box[]> =>
   page.locator(`ubc-plot ${selector}`).evaluateAll((all) => all.map((each) => {
+    const { style } = each as SVGElement
+    if (each.localName !== 'line') style.stroke = 'none'
     const { left, right, top, bottom } = each.getBoundingClientRect()
+    style.stroke = ''
     return { left, right, top, bottom, x: (left + right) / 2, y: (top + bottom) / 2, words: each.textContent ?? '' }
   }))
 const words = (page: Page, selector: string) => page.locator(`ubc-plot ${selector}`).allTextContents()
@@ -103,7 +106,9 @@ test('each shape at the ends of the axes is whole, also the large ones of the re
     const [area, mark] = await page.locator('ubc-plot').evaluate((element, i) => {
       const [svg, inner] = element.shadowRoot!.querySelectorAll('.picture svg') as unknown as [SVGSVGElement, SVGSVGElement]
       const [place, { x, y, width }] = [svg.getBoundingClientRect(), inner.viewBox.baseVal]
-      const { top, right } = [...inner.querySelectorAll(`.s${i + 1} .mark`)].at(-1)!.getBoundingClientRect()
+      const last = [...inner.querySelectorAll<SVGElement>(`.s${i + 1} .mark`)].at(-1)!
+      last.style.stroke = 'none' // Firefox counts it
+      const { top, right } = last.getBoundingClientRect()
       return [{ top: place.top + y, right: place.left + x + width }, { top, right }]
     }, i)
     expect(mark!.top, `${layout}, shape ${i + 1}`).toBeGreaterThanOrEqual(area!.top)
@@ -349,11 +354,11 @@ test.describe('data', () => {
     near(await height(), before)
   })
 
-  test('a wrong table that is wide scrolls in its own box, by keyboard too', async ({ page }) => {
+  test('a wrong table that is wide scrolls in its own box, by keyboard too', async ({ page, browserName }) => {
     await plot(page, { html: table([['Month', long, long, 'Halifax'], ['January', '4 or 5', '1', '2']].map((row) => row.map((each) => each.replaceAll(' ', '&nbsp;')))) }, 320)
     expect(await sideways(page)).toBe(0)
     await page.getByRole('region', { name: 'The numbers' }).focus()
-    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press(browserName === 'webkit' ? 'Alt+ArrowRight' : 'ArrowRight')
     await expect.poll(() => page.locator('ubc-plot .numbers').evaluate((box) => box.scrollLeft)).toBeGreaterThan(0)
   })
 
