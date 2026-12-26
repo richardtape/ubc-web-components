@@ -116,11 +116,13 @@ const isCut = (before: string, after: string) => endsInWord.test(before) && star
 let splitter: Intl.Segmenter | undefined
 const wordsIn = (text: string) => [...(splitter ??= new Intl.Segmenter(undefined, { granularity: 'word' })).segment(text)].filter((each) => each.isWordLike).map((each) => each.segment)
 
-/** Whether the word beside the quotation still stands there. When the note has no word there, the text must have none. `which`: the last word before it, or the first one after it. */
-function isBeside(known: string | undefined, now: string, which: 0 | -1): boolean {
-  if (known === undefined) return false
-  const word = wordsIn(known).at(which)
-  return word ? wordsIn(which ? now.slice(-64) : now.slice(0, 64)).at(which) === word : !/[\p{L}\p{N}]/u.test(now)
+/** How many of the two words beside the quotation still stand there. When the note has no word there, the text must have none, and that counts as one.
+ * `step`: -1 goes back from the quotation, and 1 goes on after it. */
+function wordsBeside(known: string | undefined, now: string, step: -1 | 1): number {
+  if (known === undefined) return 0
+  const [old, there] = [known, step < 0 ? now.slice(-64) : now.slice(0, 64)].map((text) => step < 0 ? wordsIn(text).reverse() : wordsIn(text)) as [string[], string[]]
+  if (!old.length) return /[\p{L}\p{N}]/u.test(now) ? 0 : 1
+  return old[0] !== there[0] ? 0 : old.length > 1 && old[1] === there[1] ? 2 : 1
 }
 
 /** The place of the words in this text, or nothing when they are gone or when it is not sure. White space of each kind is equal. */
@@ -161,7 +163,8 @@ export function find(text: string, anchor: Anchor): Place | undefined {
   if (whole.length === 1) return give(whole[0]!)
   const [only] = fair
   if (only === undefined || fair.length > 1 || !hasSides) return
-  return isBeside(before, all.slice(0, only), -1) || isBeside(after, all.slice(only + quote.length), 0) ? give(only) : undefined
+  // One word alone, such as "the", stands beside too many words. All of a shorter side agreed above, or it does not agree.
+  return wordsBeside(before, all.slice(0, only), -1) + wordsBeside(after, all.slice(only + quote.length), 1) > 1 ? give(only) : undefined
 }
 
 /** What a note keeps to find its words again. A space at the ends of the words is left out. */

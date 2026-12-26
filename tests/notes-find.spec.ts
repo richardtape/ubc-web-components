@@ -67,8 +67,8 @@ test('a note whose words are gone does not go to the same words somewhere else',
   // The first words of a text have nothing before them. That is what must agree.
   const start = 'Heat moves. A pan gives off heat slowly.'
   expect(find('A pan loses it. Heat stays.', noteOn(start, 'Heat'))).toBeUndefined()
-  expect(find('Heat stays. A pan loses it.', noteOn(start, 'Heat'))).toEqual({ start: 0, end: 4 })
-  expect(find('A pan loses its heat', { quote: 'heat', before: 'gives off ', after: '' })).toEqual({ start: 16, end: 20 })
+  expect(find('Heat moves fast. A pan loses it.', noteOn(start, 'Heat'))).toEqual({ start: 0, end: 4 })
+  expect(find('A pan loses its heat', { quote: 'heat', before: 'gives off ', after: '' })).toBeUndefined()
   // A part of another word is not the word.
   expect(find('This is the part of it.', noteOn('This is the art of it.', 'art'))).toBeUndefined()
   expect(find('We grow wheat.', { quote: 'heat' })).toBeUndefined()
@@ -99,6 +99,24 @@ test('words with accents, in Arabic and in Chinese are found', () => {
   expect(find(chinese, { quote: '储存热量' })).toEqual(placeOf(chinese, '储存热量'))
   const changed = '城市在晚上很暖，因为它们储存热量。早上，墙壁很冷。'
   expect(find(changed, noteOn(chinese, '储存热量'))).toEqual(placeOf(changed, '储存热量'))
+})
+
+test('one word beside the quotation is no sign, and two are', () => {
+  // The writer removed the first sentence. "the" stands before the other "heat" too.
+  const old = 'Dark roofs hold the heat all day. Later, a lake gives the heat back.'
+  expect(find('Later, a lake gives the heat back.', noteOn(old, 'heat'))).toBeUndefined()
+  // One side is new. Two words are left on the other side, or one on each side.
+  expect(around('Dark roofs hold the heat until morning.', noteOn(old, 'heat'))).toBe('Dark roofs hold the [heat] until morning.')
+  expect(around('Walls keep some heat all day.', noteOn(old, 'heat'))).toBe('Walls keep some [heat] all day.')
+  expect(around('Walls keep the heat all night.', noteOn(old, 'heat'))).toBe('Walls keep the [heat] all night.')
+  // The app gave one side with one word: all of it must agree.
+  expect(around('Walls keep the heat.', { quote: 'heat', before: 'the ' })).toBe('Walls keep the [heat].')
+  expect(find('Walls keep some heat.', { quote: 'heat', before: 'the ' })).toBeUndefined()
+})
+
+test('an ordinary edit in the sentence before keeps the note', () => {
+  const old = 'Cities are warm. Dark roofs hold heat all day. Later, a lake gives it back.'
+  expect(around(old.replace('are warm', 'stay very warm at night'), noteOn(old, 'hold heat'))).toBe('Cities stay very warm at night. Dark roofs [hold heat] all day. Later, a lake gives it back.')
 })
 
 /** Puts HTML of an app in a page, and runs a check with its text. */
