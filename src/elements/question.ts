@@ -121,23 +121,25 @@ export class UbcQuestion extends UbcAnswer {
   #hasFocus = false
   /** What had the focus last in this question. It knows its field and the place of its cursor, also when it is not in the page any more. */
   #control: Element | null = null
+  /** The key of its part. It is read before the old parts go. */
+  #key: string | undefined
   /** The styles of the look. */
   #styles = ''
-  /** Hears what UbcAnswer does not: words that a script changes in place, these attributes, and a fieldset around the question that closes. */
-  #watcher = new MutationObserver(() => this.changed())
+  /**
+   * Hears what UbcAnswer does not: words that a script changes in place, these attributes, and a fieldset around the question that closes.
+   * It hears new HTML too. When that took the focus from a person, the next frame is too late: each letter until then is lost.
+   */
+  #watcher = new MutationObserver(() => { if (this.#lostFocus()) this.render(); else this.changed() })
 
   /** A page can write a new list of sheets, and nobody hears it. But without its styles, the face has another size. */
-  #sizes = new ResizeObserver(() => this.changed())
+  #sizes = new ResizeObserver(() => requestAnimationFrame(() => this.#dress()))
   /** The fieldset that this element closed, because the page showed an answer in it. */
   #shut: HTMLElement | undefined
 
   constructor() {
     super()
     this.shadowRoot.append(document.createElement('slot'), this.#voice.region)
-    this.addEventListener('focusin', ({ target }) => {
-      this.#hasFocus = true
-      this.#control = target as Element
-    })
+    this.addEventListener('focusin', ({ target }) => this.#note(target as Element))
     // A field that is disabled or removed loses the focus too, but the person did not leave. A look can move the focus to another control. Look when that is done.
     this.addEventListener('focusout', ({ target }) => queueMicrotask(() => {
       if (!this.contains(this.focused) && (target as Element).isConnected && (target as Element).checkVisibility() && !(target as Element).matches(':disabled')) this.#hasFocus = false
@@ -164,7 +166,7 @@ export class UbcQuestion extends UbcAnswer {
   connectedCallback(): void {
     super.connectedCallback()
     this.#isOpen = document.readyState === 'complete'
-    this.#watcher.observe(this, { subtree: true, characterData: true, attributeFilter: ['data-answer', 'data-name', 'data-value'] })
+    this.#watcher.observe(this, { subtree: true, childList: true, characterData: true, attributeFilter: ['data-answer', 'data-name', 'data-value'] })
     for (let part = this.parentElement?.closest('fieldset'); part; part = part.parentElement?.closest('fieldset')) this.#watcher.observe(part, { attributeFilter: ['disabled'] })
   }
 
@@ -232,10 +234,8 @@ export class UbcQuestion extends UbcAnswer {
     // A copy of an element has a face that this element did not make. A morph of the page takes our face away.
     if (faces.length === (this.#face ? 1 : 0) && faces[0] === this.#face && this.#seen?.length === now.length && now.every((each, i) => each === this.#seen![i])) return
     const { focused } = this
-    if (this.contains(focused)) {
-      this.#hasFocus = true
-      this.#control = focused
-    }
+    if (this.contains(focused)) this.#note(focused!)
+    this.#key ??= this.#question?.parts.find(({ field }) => field === this.#control)?.key ?? this.#control?.closest<HTMLElement>('[data-field]')?.dataset.field
     for (const field of this.controls()) setProblem(field, '')
     restore(this)
     this.#look = this.#face = this.#question = undefined
@@ -275,6 +275,12 @@ export class UbcQuestion extends UbcAnswer {
     }
   }
 
+  /** Gives the root its styles, when it has them not. The element can be in another root, and an app can write a new list of sheets. */
+  #dress(): void {
+    addSheet(this, closedStyles)
+    addSheet(this, this.#styles)
+  }
+
   /** Makes the look when there is none, and draws it when the answer or the error is new. */
   #draw(): void {
     const question = this.#question
@@ -297,9 +303,7 @@ export class UbcQuestion extends UbcAnswer {
       this.#sizes.disconnect()
       this.#sizes.observe(this.#face)
     }
-    // Each time: the element can be in another root, and an app can write a new list of sheets.
-    addSheet(this, closedStyles)
-    addSheet(this, this.#styles)
+    this.#dress()
     if (make) this.#look = make(question, this.#face!) // after its styles, so it can measure
     const answer = JSON.stringify([question.isAsked, ...question.parts.map(({ field }) => field.value)])
     if (!isNew && answer === this.#drawn) return
@@ -310,13 +314,19 @@ export class UbcQuestion extends UbcAnswer {
     if (isNew && !question.isClosed && this.#lostFocus()) this.#focusAgain(question)
   }
 
+  /** The person is in this question, at this control. */
+  #note(control: Element): void {
+    this.#hasFocus = true
+    if (control === this.#control) return
+    this.#control = control
+    this.#key = undefined
+  }
+
   /** The focus goes to the same field as before, also when it has an answer, and the cursor to its place. Without that field, to the first that needs an answer. */
   #focusAgain({ parts, left }: Question): void {
     const before = this.#control as HTMLInputElement
-    // A field of the page has its own name first, because the `data-name` of its line is words, such as "Graph A".
-    const name = before.matches(':is(input, select):not([form=""])') ? before.name : before.closest<HTMLElement>('[data-name]')?.dataset.name
     const { selectionStart, selectionEnd } = before
-    const same = parts.find(({ field }) => field.name === name)
+    const same = parts.find(({ field, key }) => field === before || key === this.#key)
     this.#look!.focus(same ?? left()[0] ?? parts[0]!)
     const now = this.focused as HTMLInputElement | null
     // Only a field with words has a place in them. For others it is null, or not there.

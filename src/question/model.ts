@@ -8,6 +8,9 @@ export type Choice = { value: string; name: string; words(): Node[] }
 /** One field, and what the page says about it. For `order` it is one line, and its value is its place, from "1". */
 export type Part = {
   field: Field
+  /** Tells this field from the others, also when the app gives a new one in its place. It is the name of the field. For a name that
+   * comes again, as `a[]` can, it is `a[] 2`, then `a[] 3`. A control that stands for the field has it in `data-field`. */
+  key: string
   /** Words for errors, buttons and a screen reader. */
   name: string
   /** New copies of the nodes of its label. Empty for a blank and a number. */
@@ -51,7 +54,7 @@ export type Question = {
 /** Makes the look once. `draw` brings it up to date and keeps the focus. `focus` goes to the control of a part that needs an answer.
  *
  * After new HTML, `focus` also gets the part that had the focus, and that can have an answer. So a control in a face, or a part around it,
- * has `data-name` with the name of the field for which it stands: a field to type in, a choice, and a button such as *Change*. */
+ * has `data-field` with the `key` of the part for which it stands: a field to type in, a choice, and a button such as *Change*. */
 export type Look = (question: Question, face: HTMLElement) => { draw(): void; focus(part: Part): void }
 
 /** The fields of the page. A field that a look makes must have `form=""`: then no form posts it, and it is not one of these. */
@@ -140,7 +143,12 @@ export function readQuestion(host: HTMLElement, kind: Kind, shared: boolean, its
   if (number) fields.sort((a, b) => +(b === number) - +(a === number))
   const partners = kind === 'match' ? [...host.querySelectorAll<HTMLElement>('[data-partners] > [data-value]')] : []
 
+  const names = new Set(fields.map(({ name }) => name)), keys = new Set<string>()
   const parts = fields.map((field, i): Part => {
+    let key = field.name
+    // A field that has such a name itself keeps it.
+    for (let n = 2; keys.has(key) || (key !== field.name && names.has(key)); n++) key = `${field.name} ${n}`
+    keys.add(key)
     const holder = isList && field.closest('li'), label = holder ? holder.querySelector('label') ?? holder : field.labels?.[0]
     const given = holder ? holder.dataset.name : field.getAttribute('aria-label')
     // A formula alone gives no name: its text, such as "x2", says little.
@@ -152,6 +160,7 @@ export function readQuestion(host: HTMLElement, kind: Kind, shared: boolean, its
       its.warn('has a <select> with an answer already. Write <option value="">Choose</option> first.')
     return {
       field,
+      key,
       name: words || (isList ? `Line ${i + 1}` : kind === 'blank' ? `Blank ${i + 1} of ${fields.length}` : i ? 'Unit' : 'Your number'),
       words: () => holder ? wordsIn(label!) : [],
       choices: options.filter(({ value }) => value).map(({ value, text }) => {

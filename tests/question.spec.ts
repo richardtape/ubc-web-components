@@ -583,6 +583,9 @@ test('drawing does not cause drawing', async ({ page }) => {
     expect(renders, `${kind}, ${layout}`).toBeLessThanOrEqual(2)
   }
   expect(await count(() => send(page))).toBeLessThanOrEqual(2)
+  // With the focus in the question, new HTML is drawn at once, and then one time more at most.
+  await expect(page.locator('ubc-question :focus')).toHaveCount(1)
+  expect(await count(() => page.evaluate(() => { const set = document.querySelector('fieldset')!; set.querySelector('.ubc-face')!.remove(); set.innerHTML = String(set.innerHTML) }))).toBeLessThanOrEqual(2)
 })
 
 /** Counts how often a look is asked to show a part, with the fields hidden, while an app checks its form at these events. */
@@ -882,14 +885,14 @@ test('new HTML brings the focus back to the same field, with the cursor at its p
 })
 
 /** The field that has the focus, or for which a control in a face stands. */
-const nowAt = (page: Page) => page.evaluate(() => { const now = document.activeElement as HTMLInputElement; return now.closest<HTMLElement>('.ubc-face [data-name]')?.dataset.name ?? now.name })
+const nowAt = (page: Page) => page.evaluate(() => { const now = document.activeElement as HTMLInputElement; return now.closest<HTMLElement>('.ubc-face [data-field]')?.dataset.field ?? now.name })
 
-test('a control in a face says with data-name for which field it stands, and new HTML brings the focus back there', async ({ page }) => {
+test('a control in a face says with data-field for which field it stands, and new HTML brings the focus back there', async ({ page }) => {
   await put(page, question('match', match(), 'required layout="lines"'))
   await answer(page, { c3: '5' })
   await page.evaluate(() => {
     const part = document.createElement('div')
-    part.dataset.name = 'c3'
+    part.dataset.field = 'c3'
     part.append(Object.assign(document.createElement('button'), { type: 'button', textContent: 'Change this' }))
     document.querySelector('.ubc-face')!.append(part)
   })
@@ -1013,4 +1016,64 @@ test('the styles come back when the app writes a new list of sheets, with no pre
   const before = await display()
   await page.evaluate(() => { document.adoptedStyleSheets = [] })
   await expect.poll(display).toBe(before)
+})
+
+for (const layout of ['turns', 'lines'])
+  test(`no letter is lost while the app writes the HTML again and again, ${layout}`, async ({ page }) => {
+    test.slow()
+    const body = '<p>We buy <input name="b1" aria-label="Blank 1 of 2"> and <input name="b2" aria-label="Blank 2 of 2">.</p>'
+    await put(page, question('blank', body, `layout="${layout}"`))
+    await page.locator('ubc-question input:visible').first().click()
+    await page.evaluate((html) => {
+      const set = document.querySelector('fieldset')!
+      Object.assign(window, { times: 0, clock: setInterval(() => {
+        const [one, two] = ['b1', 'b2'].map((name) => set.querySelector<HTMLInputElement>(`[name="${name}"]`)!.value)
+        set.innerHTML = html
+        set.querySelector('[name="b1"]')!.setAttribute('value', one!)
+        set.querySelector('[name="b2"]')!.setAttribute('value', two!)
+        ;(window as unknown as { times: number }).times++
+      }, 50) })
+    }, legend + body)
+    const letters = Array.from({ length: 200 }, (_, i) => 'abcdefghijklmnopqrstuvwxyz'[i % 26]).join('')
+    await page.keyboard.type(letters, { delay: 10 })
+    expect(await page.evaluate(() => { const { times, clock } = window as unknown as { times: number; clock: number }; clearInterval(clock); return times })).toBeGreaterThan(20)
+    await settle(page)
+    expect(await posts(page)).toEqual([`b1=${letters}`, 'b2='])
+  })
+
+test('each part has a key, also when fields have one name', async ({ page }) => {
+  await put(page, '')
+  const keys = (names: string[]) => page.evaluate(async (names) => {
+    const { readQuestion } = await import('/src/question/model.ts' as string) as typeof import('../src/question/model.ts')
+    const host = document.createElement('div')
+    host.innerHTML = `<fieldset><p>${names.map((name) => `<input name="${name}" aria-label="Blank">`).join(' ')}</p></fieldset>`
+    return readQuestion(host, 'blank', false, { warn() {}, say() {}, refit() {}, error: () => undefined })!.parts.map(({ key }) => key)
+  }, names)
+  expect(await keys(['a', 'b'])).toEqual(['a', 'b'])
+  expect(await keys(['a[]', 'a[]', 'b', 'a[]'])).toEqual(['a[]', 'a[] 2', 'b', 'a[] 3'])
+  expect(await keys(['a[]', 'a[]', 'a[] 2', 'a[]']), 'a real name keeps its key').toEqual(['a[]', 'a[] 3', 'a[] 2', 'a[] 4'])
+})
+
+test('with fields of one name, new HTML brings the focus back to the same one', async ({ page }) => {
+  const html = match().replace(/name="c\d"/g, 'name="c[]"')
+  const now = () => page.evaluate(() => { const at = document.activeElement!; return at.closest<HTMLElement>('[data-field]')?.dataset.field ?? [...document.querySelectorAll('ubc-question ul select')].indexOf(at) })
+  const swap = async () => {
+    await page.evaluate((html) => { document.querySelector('fieldset')!.innerHTML = html }, `${legend}${html}`)
+    await settle(page)
+  }
+  await put(page, question('match', html, 'layout="lines"'))
+  await page.locator('#c3').focus()
+  await swap()
+  expect([2, 'c[] 3']).toContain(await now())
+  await swap() // the new field is known too
+  expect([2, 'c[] 3']).toContain(await now())
+  // A control of a look.
+  await page.evaluate(() => {
+    const button = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Change this' })
+    button.dataset.field = 'c[] 2'
+    document.querySelector('.ubc-face')!.append(button)
+  })
+  await page.getByRole('button', { name: 'Change this' }).focus()
+  await swap()
+  expect([1, 'c[] 2']).toContain(await now())
 })
