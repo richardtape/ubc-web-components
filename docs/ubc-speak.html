@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ubc-speak, UBC Web Components</title>
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<ubc-app layout="side" name="UBC Web Components">
+<div slot="nav">
+<h2>Guides</h2>
+<ul>
+<li><a href="index.html">Start</a></li>
+<li><a href="app.html">A whole app</a></li>
+<li><a href="chat.html">Conversations</a></li>
+<li><a href="safe-text.html">Safe text</a></li>
+<li><a href="join.html">Join code</a></li>
+<li><a href="steps.html">Steps</a></li>
+<li><a href="question-server.html">A quiz and its server</a></li>
+<li><a href="look.html">The look</a></li>
+<li><a href="times.html">Times to book</a></li>
+<li><a href="themes.html">Your own colours</a></li>
+<li><a href="accessibility.html">Accessibility</a></li>
+<li><a href="formula.html">Maths and chemical equations</a></li>
+<li><a href="molecule.html">Molecules</a></li>
+<li><a href="diagrams.html">Diagrams</a></li>
+</ul>
+</div>
+<div slot="nav">
+<h2>Elements</h2>
+<ul>
+<li><a href="ubc-app.html">ubc-app</a></li>
+<li><a href="ubc-stage.html">ubc-stage</a></li>
+<li><a href="ubc-chart.html">ubc-chart</a></li>
+<li><a href="ubc-cards.html">ubc-cards</a></li>
+<li><a href="ubc-table.html">ubc-table</a></li>
+<li><a href="ubc-message.html">ubc-message</a></li>
+<li><a href="ubc-choice.html">ubc-choice</a></li>
+<li><a href="ubc-writing.html">ubc-writing</a></li>
+<li><a href="ubc-chat.html">ubc-chat</a></li>
+<li><a href="ubc-cite.html">ubc-cite</a></li>
+<li><a href="ubc-menu.html">ubc-menu</a></li>
+<li><a href="ubc-prose.html">ubc-prose</a></li>
+<li><a href="ubc-question.html">ubc-question</a></li>
+<li><a href="ubc-sources.html">ubc-sources</a></li>
+<li><a href="ubc-speak.html">ubc-speak</a></li>
+<li><a href="ubc-timer.html">ubc-timer</a></li>
+<li><a href="ubc-turn.html">ubc-turn</a></li>
+<li><a href="ubc-upload.html">ubc-upload</a></li>
+</ul>
+</div>
+<article>
+<h1>ubc-speak</h1>
+<p class="lead">A button in the box of ubc-writing: a person speaks, and your app writes the words down. It never sends anything by itself.</p>
+<h2 id="not">When not to use it</h2>
+<ul>
+<li>For a recording that the person hands in, use something else. This sound is only for the words.</li>
+<li>For a live conversation by voice with an AI, use a tool of your own. Its button can stand in the same box.</li>
+<li>Do not use it without a service that writes the words down. The element has none.</li>
+</ul>
+<h2 id="smallest">The smallest example</h2>
+<section class="example">
+<h3>A longer answer, with the word on the button</h3>
+<div class="live phone"><iframe src="examples/speak/smallest.html" title="Example: A longer answer, with the word on the button" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/speak/smallest.html">Open this example alone</a></p>
+<figure class="code">
+<figcaption><span>smallest.html</span> <button type="button" class="quiet" data-copy="code-1" aria-label="Copy smallest.html" hidden>Copy</button></figcaption>
+<pre><code id="code-1">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Your answer, Climate course&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;speak.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate course&quot;&gt;
+    &lt;h1&gt;Explain the greenhouse effect in your own words&lt;/h1&gt;
+    &lt;form method=&quot;post&quot; action=&quot;/answers&quot;&gt;
+      &lt;ubc-writing name=&quot;explain&quot; max=&quot;600&quot;&gt;
+        &lt;label for=&quot;explain&quot;&gt;Your answer&lt;/label&gt;
+        &lt;textarea id=&quot;explain&quot; name=&quot;explain&quot; required&gt;&lt;/textarea&gt;
+        &lt;ubc-speak slot=&quot;tools&quot; look=&quot;word&quot;&gt;&lt;/ubc-speak&gt;
+      &lt;/ubc-writing&gt;
+      &lt;button&gt;Send answer&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>speak.js</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy speak.js" hidden>Copy</button></figcaption>
+<pre><code id="code-2">// The element gives the sound to your app. Your app sends it to your own server, which answers with { &quot;text&quot;: &quot;…&quot; }.
+const writeDown = async ({ recording, signal }) =&gt; {
+  const { file } = await recording // after Stop
+  const body = new FormData()
+  body.append('sound', file)
+  const response = await fetch('/words', { method: 'POST', body, signal })
+  if (!response.ok) throw new Error('no words')
+  return response.json()
+}
+document.querySelector('ubc-speak').addEventListener('ubc-speak', ({ detail }) =&gt; detail.answer(writeDown(detail)))</code></pre>
+</figure>
+</section>
+
+<p>Write it in <a href="ubc-writing.html">ubc-writing</a>, after the textarea. The examples on this page have no server. A script answers in its place, and the sound goes nowhere.</p>
+<ul>
+<li><code>slot="tools-end"</code> puts it beside Send. <code>slot="tools"</code> puts it at the start.</li>
+<li>With no <code>look</code>, the button is a microphone. <code>look="word"</code> also shows the word “Speak”. Use it where people meet the box for the first time.</li>
+<li>With no script, the element shows nothing, and the box works as before.</li>
+</ul>
+<h2 id="chat">In a conversation</h2>
+<section class="example">
+<h3>The microphone in the toolbar of ubc-chat</h3>
+<div class="live wide"><iframe src="examples/speak/toolbar.html" title="Example: The microphone in the toolbar of ubc-chat" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/speak/toolbar.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>toolbar.html</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy toolbar.html" hidden>Copy</button></figcaption>
+<pre><code id="code-3">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Questions about climate, Climate course&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;speak.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;ask.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;ubc-app name=&quot;Climate course&quot; person=&quot;Sam Rivera&quot;&gt;
+&lt;ubc-chat name=&quot;Questions about climate&quot; by=&quot;Climate tutor&quot;&gt;
+&lt;div slot=&quot;top&quot;&gt;
+&lt;h1&gt;Questions about climate&lt;/h1&gt;
+&lt;p&gt;Ask about weeks 1 to 4. The tutor answers from the course notes.&lt;/p&gt;
+&lt;/div&gt;
+&lt;form slot=&quot;box&quot; method=&quot;post&quot; action=&quot;/chat&quot;&gt;
+&lt;ubc-writing name=&quot;message&quot; keep=&quot;chat&quot; layout=&quot;toolbar&quot;&gt;
+&lt;label for=&quot;message&quot;&gt;Your question&lt;/label&gt;
+&lt;textarea id=&quot;message&quot; name=&quot;message&quot; rows=&quot;1&quot; autocomplete=&quot;off&quot; required&gt;&lt;/textarea&gt;
+&lt;select slot=&quot;tools&quot; name=&quot;notes&quot; aria-label=&quot;Which notes to use&quot;&gt;
+&lt;option value=&quot;3&quot;&gt;Week 3 notes&lt;/option&gt;
+&lt;option value=&quot;all&quot;&gt;All weeks&lt;/option&gt;
+&lt;/select&gt;
+&lt;ubc-speak slot=&quot;tools-end&quot;&gt;&lt;/ubc-speak&gt;
+&lt;button slot=&quot;tools-end&quot; aria-label=&quot;Send&quot; title=&quot;Send&quot;&gt;&lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M12 19V5M6 11l6-6 6 6&quot;/&gt;&lt;/svg&gt;&lt;/button&gt;
+&lt;/ubc-writing&gt;
+&lt;/form&gt;
+&lt;span slot=&quot;note&quot;&gt;Climate tutor is an AI, and AI can be wrong. Check what matters. Dr. Lee can read this conversation.&lt;/span&gt;
+&lt;/ubc-chat&gt;
+&lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>speak.js</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy speak.js" hidden>Copy</button></figcaption>
+<pre><code id="code-4">// The element gives the sound to your app. Your app sends it to your own server, which answers with { &quot;text&quot;: &quot;…&quot; }.
+const writeDown = async ({ recording, signal }) =&gt; {
+  const { file } = await recording // after Stop
+  const body = new FormData()
+  body.append('sound', file)
+  const response = await fetch('/words', { method: 'POST', body, signal })
+  if (!response.ok) throw new Error('no words')
+  return response.json()
+}
+document.querySelector('ubc-speak').addEventListener('ubc-speak', ({ detail }) =&gt; detail.answer(writeDown(detail)))</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>ask.js</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy ask.js" hidden>Copy</button></figcaption>
+<pre><code id="code-5">const chat = document.querySelector('ubc-chat')
+chat.addEventListener('ubc-send', ({ detail }) =&gt; {
+  detail.answer(fetch('/chat', detail.request))
+})</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>The microphone in one line</h3>
+<div class="live phone"><iframe src="examples/speak/line.html" title="Example: The microphone in one line" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/speak/line.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>line.html</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy line.html" hidden>Copy</button></figcaption>
+<pre><code id="code-6">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Questions about climate, Climate course&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;speak.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;ask.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;ubc-app name=&quot;Climate course&quot; person=&quot;Sam Rivera&quot;&gt;
+&lt;ubc-chat name=&quot;Questions about climate&quot; by=&quot;Climate tutor&quot;&gt;
+&lt;div slot=&quot;top&quot;&gt;
+&lt;h1&gt;Questions about climate&lt;/h1&gt;
+&lt;p&gt;Ask about weeks 1 to 4. The tutor answers from the course notes.&lt;/p&gt;
+&lt;/div&gt;
+&lt;form slot=&quot;box&quot; method=&quot;post&quot; action=&quot;/chat&quot;&gt;
+&lt;ubc-writing name=&quot;message&quot; keep=&quot;chat&quot; layout=&quot;line&quot;&gt;
+&lt;label for=&quot;message&quot;&gt;Your question&lt;/label&gt;
+&lt;textarea id=&quot;message&quot; name=&quot;message&quot; rows=&quot;1&quot; autocomplete=&quot;off&quot; required&gt;&lt;/textarea&gt;
+&lt;ubc-speak slot=&quot;tools-end&quot;&gt;&lt;/ubc-speak&gt;
+&lt;button slot=&quot;tools-end&quot; aria-label=&quot;Send&quot; title=&quot;Send&quot;&gt;&lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M12 19V5M6 11l6-6 6 6&quot;/&gt;&lt;/svg&gt;&lt;/button&gt;
+&lt;/ubc-writing&gt;
+&lt;/form&gt;
+&lt;span slot=&quot;note&quot;&gt;Climate tutor is an AI, and AI can be wrong. Check what matters. Dr. Lee can read this conversation.&lt;/span&gt;
+&lt;/ubc-chat&gt;
+&lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>speak.js</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy speak.js" hidden>Copy</button></figcaption>
+<pre><code id="code-7">// The element gives the sound to your app. Your app sends it to your own server, which answers with { &quot;text&quot;: &quot;…&quot; }.
+const writeDown = async ({ recording, signal }) =&gt; {
+  const { file } = await recording // after Stop
+  const body = new FormData()
+  body.append('sound', file)
+  const response = await fetch('/words', { method: 'POST', body, signal })
+  if (!response.ok) throw new Error('no words')
+  return response.json()
+}
+document.querySelector('ubc-speak').addEventListener('ubc-speak', ({ detail }) =&gt; detail.answer(writeDown(detail)))</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>ask.js</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy ask.js" hidden>Copy</button></figcaption>
+<pre><code id="code-8">const chat = document.querySelector('ubc-chat')
+chat.addEventListener('ubc-send', ({ detail }) =&gt; {
+  detail.answer(fetch('/chat', detail.request))
+})</code></pre>
+</figure>
+</details>
+</section>
+
+<p>In <code>layout="line"</code>, the level of the sound takes the place of the box while the person speaks.</p>
+
+<h2 id="app">What your app does</h2>
+<p>The element sends the sound nowhere. When a person starts, your app gets the event <code>ubc-speak</code>. Your app sends the sound to your own server, and gives the words back:</p>
+<pre><code>const writeDown = async ({ recording, signal }) =&gt; {
+const { file } = await recording // after Stop
+const body = new FormData()
+body.append('sound', file)
+const response = await fetch('/words', { method: 'POST', body, signal })
+if (!response.ok) throw new Error('no words')
+return response.json()
+}
+document.querySelector('ubc-speak').addEventListener('ubc-speak', ({ detail }) =&gt; detail.answer(writeDown(detail)))</code></pre>
+<ol>
+<li>Listen for <code>ubc-speak</code> on the element, or on the page.</li>
+<li>Call <code>detail.answer(…)</code> in the listener at once, before any <code>await</code>. Give it a promise of <code>{ text }</code>.</li>
+<li>Wait for <code>detail.recording</code>. It gives <code>{ file, seconds }</code> after the person stops.</li>
+<li>Give <code>detail.signal</code> to <code>fetch</code>. It aborts when the person drops the sound, or leaves.</li>
+</ol>
+<p>When nobody calls <code>answer</code>, the console says so, and the microphone goes off.</p>
+<h2 id="safe">The voice of a person is private</h2>
+<ul>
+<li>Ask which service your data level allows, before you send a voice to it.</li>
+<li>The element does not use the speech recognition of the browser. That can send the voice to a company that UBC did not choose.</li>
+<li>On your server, check who sends the sound, and set a limit for its size. Do not keep the sound longer than you need it.</li>
+<li>Serve the page over HTTPS. Without it, the browser gives no microphone.</li>
+<li>Do not refuse <code>microphone</code> in the header <code>Permissions-Policy</code>. Write <code>microphone=(self)</code>, or leave it out.</li>
+<li>In a frame of another site, such as a course page, the frame needs <code>allow="microphone"</code>.</li>
+</ul>
+<h2 id="person">What a person sees</h2>
+<ul>
+<li>One button starts and stops. Another button drops the sound. Escape drops nothing.</li>
+<li>While it listens, the person sees the time and the level of the sound. Nobody can type in the box until the words are there.</li>
+<li>Send waits for that time. Then the person reads the words, and sends them.</li>
+<li>A recording ends after 5 minutes. It also ends when the phone is locked, or when the microphone goes away. The sound is kept, and a sentence says why it ended.</li>
+<li>When there is no microphone, a sentence says why, and what to do. The person can always type.</li>
+<li>The microphone goes off when the person leaves the page, and when your app hides the box or takes it away.</li>
+</ul>
+
+<h2 id="how">How it works</h2>
+<p>A tool for the box of <code>ubc-writing</code>: a person speaks, and your app writes the words down. The person starts it and stops it.</p>
+<p>The element sends the sound nowhere. When a person starts, your app gets the event <code>ubc-speak</code>. Call <code>detail.answer(…)</code> in its listener at once, with a promise of <code>{ text }</code>. With no answer, the element warns, and the microphone goes off.</p>
+<ubc-table><table>
+<thead><tr><th scope="col">What the person does</th><th scope="col">The sound</th><th scope="col">The microphone</th></tr></thead>
+<tbody>
+<tr><th scope="row">presses Stop</th><td>goes to your app</td><td>goes off</td></tr>
+<tr><th scope="row">presses the button that drops it</th><td>is gone, and <code>signal</code> aborts</td><td>goes off</td></tr>
+<tr><th scope="row">speaks for 5 minutes</th><td>goes to your app</td><td>goes off, and a sentence says so</td></tr>
+<tr><th scope="row">locks the phone, or the microphone goes away</th><td>goes to your app</td><td>goes off, and a sentence says so</td></tr>
+<tr><th scope="row">leaves the page, or your app hides the box or takes it away</th><td>is gone, and <code>signal</code> aborts</td><td>goes off</td></tr>
+<tr><th scope="row">presses Escape</th><td>stays</td><td>stays on</td></tr>
+</tbody>
+</table></ubc-table>
+<p>While it listens and while the words are on their way, nobody can type in the box, and Send waits. Nothing is ever sent by itself.</p>
+<p>It does not use the speech recognition of the browser. That can send the voice to a company that UBC did not choose.</p>
+
+<h2 id="reference">Reference</h2>
+<h3 id="attributes">Settings</h3>
+<p>Write these in the HTML, as attributes. In a script, each one is also a property: <code>element.look = '…'</code>. The value <code>null</code> removes it.</p>
+<ubc-table><table aria-labelledby="attributes">
+<thead><tr><th scope="col">Name</th><th scope="col">Value</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>look</code></th><td><code>&quot;icon&quot; | &quot;word&quot;</code></td><td>What the button shows: a microphone, or a microphone and the word &quot;Speak&quot;. The default is &quot;icon&quot;.</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+
+<h3 id="events">Events</h3>
+<p>Each event bubbles. Its data is in <code>event.detail</code>.</p>
+<ubc-table><table aria-labelledby="events">
+<thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">When it happens</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>ubc-speak</code></th><td><code>CustomEvent&lt;{ recording: Promise&lt;{ file: File, seconds: number }&gt;, signal: AbortSignal, answer: (words: Promise&lt;{ text: string, unsure?: string[] }&gt;) =&gt; void }&gt;</code></td><td>A person started to speak. <code>recording</code> is a promise of the sound, <code>{ file, seconds }</code>. Give a promise of the words to <code>answer</code>. Give <code>signal</code> to <code>fetch</code>.</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+
+<h2 id="look">Change its look</h2>
+<p>Set a named value in your own stylesheet. <a href="look.html">The look</a> shows how, with an example.</p>
+
+<h3 id="shared-values">Shared values that it uses</h3>
+<p>Each one also changes other parts of the page.</p>
+<ubc-table><table aria-labelledby="shared-values">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-control-edge-width</code></th><td>The thickness of that edge.</td><td><code>2px</code></td></tr>
+<tr><th scope="row"><code>--ubc-control-radius</code></th><td>The corners of a button and of an input.</td><td><code>var(--ubc-radius)</code></td></tr>
+<tr><th scope="row"><code>--ubc-button-background</code></th><td>The background of a main button.</td><td><code>var(--ubc-color-action)</code></td></tr>
+<tr><th scope="row"><code>--ubc-button-text</code></th><td>The words on a main button.</td><td><code>var(--ubc-color-on-action)</code></td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="base-values">Base values that it uses</h3>
+<p>Each one changes the whole page. <a href="look.html#base">The look</a> tells what they set.</p>
+<p><code>--ubc-color-bad</code>, <code>--ubc-radius</code>, <code>--ubc-color-page</code>, <code>--ubc-color-surface</code>, <code>--ubc-color-text</code>, <code>--ubc-color-line</code>, <code>--ubc-color-action</code>, <code>--ubc-color-on-action</code>, <code>--ubc-color-focus</code></p>
+</article>
+</ubc-app>
+</body>
+</html>

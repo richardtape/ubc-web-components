@@ -1254,6 +1254,8 @@ An element sets these values for the elements inside it. Read them, and do not s
   }
   :where(ubc-writing > [slot^="tools"] > svg) { flex: none; inline-size: 1.5rem; block-size: 1.5rem; vertical-align: middle }
   :where(ubc-writing > [slot^="tools"] > svg:not([fill])) { fill: currentColor }
+  /* The place of ubc-speak while its script is on its way. Without ubc.js there is no place, because nobody can speak then. */
+  :where(ubc-writing:defined) > ubc-speak:not(:defined) { inline-size: 2.75rem; block-size: 2.75rem }
   /* Before the script, the box has the height that it has in the frame, so the page moves little. */
   ubc-writing:not(:defined):has(> [slot^="tools"]) > textarea { min-block-size: 3.5rem; margin-block-end: var(--ubc-space-2) }
 

@@ -21,7 +21,7 @@ app.use('/ui', express.static(assetsDir))
 | Choose; book a time; marked answers | `ubc-choice kind="one\|many\|rating"` |
 | Write an answer | `ubc-writing name="…" max="500"` around label and `<textarea>` |
 
-`GUIDE.md`: a section each. `EXTRAS.md`: chat `ubc-chat`, `ubc-turn`; AI text `ubc-prose`, `ubc-sources`, `ubc-cite`. Files `ubc-upload`; timer `ubc-timer`; order, match, blank, number `ubc-question`; actions `ubc-menu`. Join code, steps, maths, molecules, diagrams.
+`GUIDE.md`: a section each. `EXTRAS.md`: chat `ubc-chat`, `ubc-turn`; AI text `ubc-prose`, `ubc-sources`, `ubc-cite`. Files `ubc-upload`; timer `ubc-timer`; order, match, blank, number `ubc-question`; actions `ubc-menu`. Dictation `ubc-speak`. Join code, steps, maths, molecules, diagrams.
 
 Phone:
 ```html

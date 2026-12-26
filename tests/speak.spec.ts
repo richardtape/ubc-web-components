@@ -1,0 +1,339 @@
+import { expect, test, type Frame, type Page } from '@playwright/test'
+import { serveLocal } from './local.ts'
+import { extrasReady } from './open.ts'
+import { adjust, axe, checkExamples, listen, settle, sideways, tooSmall, visit } from './pages.ts'
+
+const [answer, toolbar, line] = ['examples/speak/smallest.html', 'examples/speak/toolbar.html', 'examples/speak/line.html'] as const
+checkExamples([answer, toolbar, line])
+
+// No test opens a real microphone: see tests/microphone.spec.ts.
+test.use({
+  launchOptions: ({ browserName }, use) => use(browserName === 'chromium'
+    ? { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] }
+    : browserName === 'firefox' ? { firefoxUserPrefs: { 'media.navigator.streams.fake': true, 'media.navigator.permission.disabled': true } } : {}),
+})
+
+type Rig = {
+  /** How often the page asked for the microphone, and each stream that came. */
+  asked: number
+  streams: MediaStream[]
+  /** The browser waits with its answer until `allow`. */
+  isHeld: boolean
+  allow: () => void
+  /** The name of the error that the browser gives. */
+  error?: string
+  heard: { signal: AbortSignal; recording: Promise<{ file: File; seconds: number }> }[]
+  why?: unknown
+  sent: number
+}
+declare global { interface Window { speaking: Rig } }
+
+let server: Awaited<ReturnType<typeof serveLocal>>
+test.beforeAll(async () => {
+  server = await serveLocal()
+  server.pages['/frame'] = `<iframe name="shut" title="App" width="900" height="700" src="${server.other}/${answer}"></iframe>`
+})
+test.afterAll(() => server.stop())
+
+test.beforeEach(async ({ page, browserName }) => {
+  await page.addInitScript((standIn) => {
+    const rig: Rig = window.speaking = { asked: 0, streams: [], isHeld: false, allow: () => {}, heard: [], sent: 0 }
+    addEventListener('ubc-speak', (event) => { rig.heard.push((event as CustomEvent).detail) })
+    addEventListener('ubc-send', () => { rig.sent++ }, true)
+    addEventListener('submit', (event) => { if (!event.defaultPrevented) { rig.sent++; event.preventDefault() } })
+    if (!navigator.mediaDevices) return
+    const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
+    navigator.mediaDevices.getUserMedia = async (asked) => {
+      rig.asked++
+      if (rig.isHeld) await new Promise<void>((done) => { rig.allow = done })
+      if (rig.error) throw new DOMException('', rig.error)
+      let stream: MediaStream
+      if (standIn) {
+        const context = new AudioContext()
+        const tone = context.createOscillator()
+        const end = context.createMediaStreamDestination()
+        tone.connect(end)
+        tone.start()
+        stream = end.stream
+      } else stream = await real(asked)
+      rig.streams.push(stream)
+      return stream
+    }
+  }, browserName === 'webkit')
+})
+
+/** Opens an example on a secure page. `/words` answers when the test calls what this returns. */
+async function start(page: Page, path: string, width = 1280) {
+  await page.setViewportSize({ width, height: 800 })
+  let answerNow = () => {}
+  const isAsked = new Promise<void>((done) => { answerNow = done })
+  const posted: string[] = []
+  await page.route('**/words', async (route) => {
+    posted.push(route.request().postDataBuffer()?.toString('latin1') ?? '')
+    await isAsked
+    await route.fulfill({ json: { text: 'Some gases take in heat.' } }).catch(() => {}) // the person can be gone
+  })
+  await page.goto(`${server.url}/${path}`)
+  await extrasReady(page)
+  await settle(page)
+  return { answerNow, posted }
+}
+const button = (page: Page | Frame, name: string | RegExp) => page.locator('ubc-speak').getByRole('button', { name, exact: true })
+const speak = (page: Page | Frame) => button(page, 'Speak')
+const stop = (page: Page) => button(page, 'Stop, and use the words')
+const below = (page: Page | Frame) => page.locator('ubc-writing > [slot="below"]')
+const box = (page: Page) => page.locator('ubc-writing textarea')
+const states = (page: Page) => page.evaluate(() => window.speaking.streams.flatMap((stream) => stream.getTracks()).map((track) => track.readyState))
+/** The bytes of the sound that the app got. Playwright gives no file of a post in WebKit, so the page counts them. */
+const sound = (page: Page) => page.evaluate(async () => (await window.speaking.heard.at(-1)!.recording).file.size)
+const listening = async (page: Page) => {
+  await speak(page).click()
+  await expect(below(page)).toContainText('Listening')
+}
+
+test('a person speaks with the keyboard: one button starts and stops, and the app gets the sound', async ({ page }) => {
+  const said = listen(page)
+  const { answerNow, posted } = await start(page, toolbar)
+  await box(page).fill('I read the notes.')
+  await speak(page).focus()
+  await page.keyboard.press('Enter')
+  await expect(stop(page)).toBeFocused()
+  await expect(page.locator('ubc-speak').getByRole('status')).toHaveText(/Listening/)
+  await expect(page.locator('ubc-speak .time')).toHaveText('0:01')
+  await expect(page.getByRole('button', { name: 'Send' })).toBeHidden()
+  await expect.poll(() => page.locator('ubc-speak .wave i').evaluateAll((all) => Math.max(...all.map((bar) => bar.getBoundingClientRect().height)))).toBeGreaterThan(6) // the real level
+  expect(await page.locator('ubc-speak [aria-pressed]').count()).toBe(0)
+
+  await page.keyboard.press('Enter')
+  await expect(button(page, 'Writing it down')).toBeFocused()
+  expect(await states(page)).toEqual(['ended'])
+  await expect.poll(() => posted.length).toBe(1)
+  expect(posted[0]).toMatch(/name="sound"; filename="speech\.\w+"/)
+  expect(await sound(page)).toBeGreaterThan(500)
+  await page.keyboard.press('Enter') // a second press by accident drops nothing
+  await expect(button(page, 'Writing it down')).toBeFocused()
+  answerNow()
+  await expect(speak(page)).toBeFocused()
+  await expect(below(page)).toHaveCount(0)
+  await expect(box(page)).toBeEditable()
+  await expect(box(page)).toHaveValue(/^I read the notes\./)
+  expect(await page.evaluate(() => [window.speaking.sent, window.speaking.asked])).toEqual([0, 1])
+  expect(said).toEqual([])
+})
+
+test('Escape drops nothing, and only the drop button drops', async ({ page }) => {
+  await start(page, answer)
+  await box(page).fill('Short answer.')
+  await listening(page)
+  await page.keyboard.press('Escape')
+  await box(page).press('Escape')
+  await settle(page)
+  expect(await states(page)).toEqual(['live'])
+  await button(page, 'Drop it').click()
+  await expect(speak(page)).toBeFocused()
+  expect(await states(page)).toEqual(['ended'])
+  expect(await page.evaluate(async () => [window.speaking.heard[0]!.signal.aborted, await window.speaking.heard[0]!.recording.then(() => 'sound', () => 'nothing')])).toEqual([true, 'nothing'])
+  await expect(box(page)).toHaveValue('Short answer.')
+  await expect(box(page)).toBeEditable()
+
+  // The service can be slow, and the person must not wait for ever.
+  await listening(page)
+  await button(page, 'Stop, and use the words').click()
+  await button(page, 'Drop it').click()
+  await expect(speak(page)).toBeFocused()
+  await expect(box(page)).toBeEditable()
+})
+
+test('the developer hears about a wrong place, and about an app that does not answer', async ({ page }) => {
+  const said = listen(page)
+  await start(page, answer)
+  await page.evaluate(() => {
+    document.querySelector('ubc-speak')!.addEventListener('ubc-speak', (event) => event.stopImmediatePropagation(), true)
+    document.querySelector('h1')!.after(Object.assign(document.createElement('ubc-speak'), { id: 'lost' }))
+  })
+  await expect(page.locator('#lost').getByRole('button')).toHaveCount(0)
+  await expect.poll(() => said.join()).toContain('<ubc-speak> stands outside')
+  // Our listener comes after the one of the example, so take the element without it.
+  await page.evaluate(() => { const old = document.querySelector('ubc-writing ubc-speak')!; old.replaceWith(old.cloneNode()) })
+  await speak(page).click()
+  await expect.poll(() => said.join()).toContain('answer')
+  await expect(below(page)).toContainText('You can still type.')
+  await expect(speak(page)).toBeVisible()
+  expect(await states(page)).toEqual(['ended'])
+})
+
+test('without a microphone, words say why and what to do, and the person can type and try again', async ({ page, browserName }) => {
+  await start(page, answer)
+  const words: Record<string, RegExp> = { NotAllowedError: /settings of your browser/, NotFoundError: /no microphone/, NotReadableError: /[Aa]nother app/, OtherError: /cannot record/ }
+  for (const [error, why] of Object.entries(words)) {
+    await page.evaluate((error) => { window.speaking.error = error }, error)
+    await speak(page).click()
+    await expect(below(page)).toHaveText(why)
+    await expect(below(page)).toContainText('You can still type.')
+    await expect(page.locator('ubc-speak').getByRole('status')).toHaveText(why)
+    await box(page).fill('I type.')
+  }
+  await page.evaluate(() => { delete window.speaking.error })
+  await listening(page)
+
+  await page.goto(`${server.url}/frame`)
+  const frame = page.frame('shut')!
+  await extrasReady(frame)
+  if (browserName === 'webkit') await frame.evaluate(() => { window.speaking.error = 'NotAllowedError' })
+  await speak(frame).click()
+  await expect(below(frame)).toHaveText(/settings of your browser.*own tab/)
+
+  await visit(page, answer) // this page is not secure
+  await speak(page).click()
+  await expect(below(page)).toHaveText(/https.*You can still type\./)
+})
+
+test('the microphone goes off when the box goes, is hidden or the page closes, and stays on when the box moves', async ({ page }) => {
+  await start(page, toolbar)
+  await listening(page)
+  await page.evaluate(() => {
+    const chat = document.querySelector('ubc-chat')!
+    const place = document.createElement('div')
+    chat.replaceWith(place)
+    place.append(chat)
+  })
+  await page.waitForTimeout(300)
+  expect(await states(page)).toEqual(['live'])
+  await expect(stop(page)).toBeVisible()
+
+  await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pagehide')))
+  expect(await states(page)).toEqual(['ended'])
+  await expect(box(page)).toBeEditable()
+
+  await listening(page)
+  await page.evaluate(() => { document.querySelector('ubc-chat')!.hidden = true })
+  await expect.poll(() => states(page)).toEqual(['ended', 'ended'])
+  await page.evaluate(() => { document.querySelector('ubc-chat')!.hidden = false })
+
+  await listening(page)
+  await page.evaluate(() => document.querySelector('ubc-speak')!.remove()) // the app takes the tool away, and the box is as before
+  await expect.poll(() => states(page)).toEqual(['ended', 'ended', 'ended'])
+  await expect(box(page)).toBeEditable()
+  await expect(below(page)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Send' })).not.toHaveAttribute('aria-disabled')
+})
+
+test('a second press while the browser asks does not ask twice, and a box that goes then never listens', async ({ page }) => {
+  await start(page, toolbar)
+  await page.evaluate(() => { window.speaking.isHeld = true })
+  await speak(page).click()
+  await speak(page).evaluate((each: HTMLElement) => { each.click(); each.click() })
+  await expect(below(page)).toContainText('Allow')
+  await box(page).fill('I can type.')
+  expect(await page.evaluate(() => window.speaking.asked)).toBe(1)
+  await page.evaluate(() => document.querySelector('ubc-chat')!.remove())
+  await page.evaluate(() => window.speaking.allow())
+  await expect.poll(() => states(page)).toEqual(['ended'])
+  expect(await page.evaluate(() => window.speaking.heard.length)).toBe(0)
+})
+
+for (const why of ['limit', 'lost'] as const) test(`the recording ends by itself, and the sound is kept: ${why}`, async ({ page }) => {
+  if (why === 'limit') await page.clock.install()
+  const { posted, answerNow } = await start(page, toolbar)
+  await listening(page)
+  await page.waitForTimeout(800)
+  if (why === 'limit') await page.clock.fastForward(5 * 60_000)
+  else await page.evaluate(() => { const [track] = window.speaking.streams[0]!.getTracks(); track!.stop(); track!.dispatchEvent(new Event('ended')) })
+  await expect(button(page, 'Writing it down')).toBeFocused()
+  await expect(below(page)).toHaveText(why === 'limit' ? /5 minutes.*kept/ : /microphone went off.*kept/)
+  await expect.poll(() => posted.length).toBe(1)
+  expect(await sound(page)).toBeGreaterThan(500)
+  answerNow()
+  await expect(speak(page)).toBeVisible()
+})
+
+test('Send waits while a person speaks and while the words are on their way', async ({ page }) => {
+  await start(page, toolbar)
+  await box(page).fill('I read the notes.')
+  await listening(page)
+  await box(page).press('Enter')
+  await expect(below(page)).toHaveText(/Stop first/)
+  await stop(page).click()
+  await box(page).press('Enter')
+  await expect(below(page)).toHaveText(/Wait for your words/)
+  const send = page.getByRole('button', { name: 'Send' })
+  await expect(send).toHaveAttribute('aria-disabled', 'true')
+  await send.evaluate((each: HTMLElement) => each.click())
+  await settle(page)
+  expect(await page.evaluate(() => window.speaking.sent)).toBe(0)
+  await expect(page.locator('ubc-turn')).toHaveCount(0)
+  await button(page, 'Stop, and drop what I said').click()
+  await expect(send).not.toHaveAttribute('aria-disabled')
+  await page.evaluate(() => { document.querySelector('ubc-chat')!.addEventListener('ubc-send', (event) => event.stopImmediatePropagation(), true) })
+  await send.click()
+  await expect.poll(() => page.evaluate(() => window.speaking.sent)).toBeGreaterThan(0)
+})
+
+test('nobody types while it listens, words say why, and the offer of an earlier draft stays', async ({ page }) => {
+  await start(page, answer)
+  await page.evaluate(() => {
+    const writing = document.querySelector('ubc-writing')!
+    writing.querySelector('textarea')!.autocomplete = 'off'
+    writing.setAttribute('keep', 'a')
+  })
+  await settle(page)
+  await box(page).fill('My earlier answer')
+  await page.evaluate(() => { document.querySelector('ubc-writing')!.take() })
+  await page.reload()
+  await extrasReady(page)
+  await page.evaluate(() => { document.querySelector('ubc-writing')!.setAttribute('keep', 'a') })
+  const offer = page.locator('.offer')
+  await expect(offer).toBeVisible()
+  await page.evaluate(() => {
+    const offer = document.querySelector('ubc-writing')!.shadowRoot!.querySelector<HTMLElement>('.offer')!
+    new MutationObserver(() => { offer.dataset.flashed = '' }).observe(offer, { attributeFilter: ['hidden'] })
+  })
+  await listening(page)
+  await box(page).click()
+  await page.keyboard.type('x')
+  await expect(box(page)).toHaveValue('')
+  await expect(box(page)).toHaveAccessibleDescription(/Listening.*to type/)
+  await button(page, 'Drop it').click()
+  await page.locator('h1').click()
+  await settle(page)
+  await expect(offer).toBeVisible()
+  await expect(offer).not.toHaveAttribute('data-flashed')
+  await offer.getByRole('button', { name: /Put back/ }).click()
+  await expect(box(page)).toHaveValue('My earlier answer')
+})
+
+for (const path of [answer, toolbar, line]) test(`each state fits a phone of 320 px with large text, and axe finds nothing: ${path}`, async ({ page }) => {
+  await start(page, path, 320)
+  const check = async (what: string) => {
+    for (const size of ['100%', '200%']) {
+      await adjust(page, `:root { font-size: ${size} }`)
+      await settle(page)
+      await settle(page)
+      expect(await sideways(page), `${what} ${size}`).toBe(0)
+      expect(await tooSmall(page), `${what} ${size}`).toEqual([])
+      const frame = await page.locator('ubc-writing .frame').evaluate((each) => each.getBoundingClientRect().toJSON())
+      for (const part of await page.locator('ubc-speak').locator('button:visible, .time:visible').all()) {
+        const { left, right, bottom } = await part.evaluate((each) => each.getBoundingClientRect().toJSON())
+        expect(left, `${what} ${size}`).toBeGreaterThanOrEqual(frame.left)
+        expect(right, `${what} ${size}`).toBeLessThanOrEqual(frame.right)
+        expect(bottom, `${what} ${size}`).toBeLessThanOrEqual(frame.bottom)
+      }
+    }
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme })
+      expect(await axe(page), `${what} ${colorScheme}`).toEqual([])
+    }
+  }
+  await box(page).fill('Why?')
+  await check('ready')
+  await listening(page)
+  if (path === line) {
+    await expect(box(page)).toBeHidden()
+    await expect(page.locator('ubc-speak .wave')).toBeVisible()
+  } else await expect(box(page)).toBeVisible()
+  await check('listening')
+  await page.locator('ubc-speak').getByRole('button', { name: /^Stop, and use/ }).click()
+  await check('writing it down')
+  await expect(box(page)).toBeVisible()
+  await expect(box(page)).toHaveValue('Why?')
+})

@@ -1,0 +1,49 @@
+<h1>ubc-speak</h1>
+<p class="lead">A button in the box of ubc-writing: a person speaks, and your app writes the words down. It never sends anything by itself.</p>
+<h2 id="not">When not to use it</h2>
+<ul>
+<li>For a recording that the person hands in, use something else. This sound is only for the words.</li>
+<li>For a live conversation by voice with an AI, use a tool of your own. Its button can stand in the same box.</li>
+<li>Do not use it without a service that writes the words down. The element has none.</li>
+</ul>
+<h2 id="smallest">The smallest example</h2>
+<!-- live speak/smallest.html phone | A longer answer, with the word on the button -->
+<p>Write it in <a href="ubc-writing.html">ubc-writing</a>, after the textarea. The examples on this page have no server. A script answers in its place, and the sound goes nowhere.</p>
+<ul>
+<li><code>slot="tools-end"</code> puts it beside Send. <code>slot="tools"</code> puts it at the start.</li>
+<li>With no <code>look</code>, the button is a microphone. <code>look="word"</code> also shows the word “Speak”. Use it where people meet the box for the first time.</li>
+<li>With no script, the element shows nothing, and the box works as before.</li>
+</ul>
+<h2 id="chat">In a conversation</h2>
+<!-- live speak/toolbar.html wide | The microphone in the toolbar of ubc-chat -->
+<!-- live speak/line.html phone | The microphone in one line -->
+<p>In <code>layout="line"</code>, the level of the sound takes the place of the box while the person speaks.</p>
+
+<h2 id="app">What your app does</h2>
+<p>The element sends the sound nowhere. When a person starts, your app gets the event <code>ubc-speak</code>. Your app sends the sound to your own server, and gives the words back:</p>
+<!-- part speak/speak.js | const writeDown | detail.answer( -->
+<ol>
+<li>Listen for <code>ubc-speak</code> on the element, or on the page.</li>
+<li>Call <code>detail.answer(…)</code> in the listener at once, before any <code>await</code>. Give it a promise of <code>{ text }</code>.</li>
+<li>Wait for <code>detail.recording</code>. It gives <code>{ file, seconds }</code> after the person stops.</li>
+<li>Give <code>detail.signal</code> to <code>fetch</code>. It aborts when the person drops the sound, or leaves.</li>
+</ol>
+<p>When nobody calls <code>answer</code>, the console says so, and the microphone goes off.</p>
+<h2 id="safe">The voice of a person is private</h2>
+<ul>
+<li>Ask which service your data level allows, before you send a voice to it.</li>
+<li>The element does not use the speech recognition of the browser. That can send the voice to a company that UBC did not choose.</li>
+<li>On your server, check who sends the sound, and set a limit for its size. Do not keep the sound longer than you need it.</li>
+<li>Serve the page over HTTPS. Without it, the browser gives no microphone.</li>
+<li>Do not refuse <code>microphone</code> in the header <code>Permissions-Policy</code>. Write <code>microphone=(self)</code>, or leave it out.</li>
+<li>In a frame of another site, such as a course page, the frame needs <code>allow="microphone"</code>.</li>
+</ul>
+<h2 id="person">What a person sees</h2>
+<ul>
+<li>One button starts and stops. Another button drops the sound. Escape drops nothing.</li>
+<li>While it listens, the person sees the time and the level of the sound. Nobody can type in the box until the words are there.</li>
+<li>Send waits for that time. Then the person reads the words, and sends them.</li>
+<li>A recording ends after 5 minutes. It also ends when the phone is locked, or when the microphone goes away. The sound is kept, and a sentence says why it ended.</li>
+<li>When there is no microphone, a sentence says why, and what to do. The person can always type.</li>
+<li>The microphone goes off when the person leaves the page, and when your app hides the box or takes it away.</li>
+</ul>

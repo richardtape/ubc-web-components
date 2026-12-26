@@ -5,7 +5,7 @@ What not each page needs. Read this after `SKILL.md`. There are two kinds:
 - **Extras:** elements with a script of their own, so other pages do not load it.
 - **Patterns**, at the end: only HTML, and `theme.css` gives it the look.
 
-This version has `ubc-chat`, `ubc-cite`, `ubc-menu`, `ubc-prose`, `ubc-question`, `ubc-sources`, `ubc-timer`, `ubc-turn`, `ubc-upload`.
+This version has `ubc-chat`, `ubc-cite`, `ubc-menu`, `ubc-prose`, `ubc-question`, `ubc-sources`, `ubc-speak`, `ubc-timer`, `ubc-turn`, `ubc-upload`.
 
 Maths (`ubc-formula`), molecules (`ubc-molecule`) and diagrams (`ubc-diagram`) are in a second package, `ubc-web-components-content`. Its `README.md` says how.
 
@@ -170,6 +170,26 @@ One message of `ubc-chat`. On your server, `turnsToHtml(turns, { by, links })` w
 - `from`: "me", "person" or "model". `by`: the name. After an AI stands “AI”. `heading`: the level.
 - `state`: "done", "writing", "stopped", "cut" or "failed". `ubc-chat` listens for `ubc-again`.
 - `prose` is its `ubc-prose`, or `null`. The slot `sources` fills itself. Put your buttons in `slot="actions"`.
+
+## ubc-speak
+Dictation in `ubc-writing`: a person speaks, and your app writes the words down. Do not use it for a recording to hand in.
+
+```js
+const writeDown = async ({ recording, signal }) => {
+const { file } = await recording // after Stop
+const body = new FormData()
+body.append('sound', file)
+const response = await fetch('/words', { method: 'POST', body, signal })
+if (!response.ok) throw new Error('no words')
+return response.json()
+}
+document.querySelector('ubc-speak').addEventListener('ubc-speak', ({ detail }) => detail.answer(writeDown(detail)))
+```
+
+- Write the tag after the textarea, in the slot “tools-end”. `look="word"` also shows “Speak”.
+- `ubc-speak`: call `answer` in the listener at once, with a promise of `{ text }`.
+- It sends nothing. It does not use the browser's own speech recognition: that can send the voice to a company that UBC did not choose. Ask which service your data level allows.
+- Serve HTTPS. Do not refuse “microphone” in Permissions-Policy.
 
 ## Chat server
 What your server does for `ubc-chat`. Import `startReply`, `turnsToHtml` and `quoteIsIn` from the package.

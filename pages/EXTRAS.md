@@ -123,6 +123,16 @@ One message of `ubc-chat`. On your server, `turnsToHtml(turns, { by, links })` w
 - `state`: "done", "writing", "stopped", "cut" or "failed". `ubc-chat` listens for `ubc-again`.
 - `prose` is its `ubc-prose`, or `null`. The slot `sources` fills itself. Put your buttons in `slot="actions"`.
 
+## ubc-speak
+Dictation in `ubc-writing`: a person speaks, and your app writes the words down. Do not use it for a recording to hand in.
+
+<!-- part speak/speak.js | const writeDown | detail.answer( -->
+
+- Write the tag after the textarea, in the slot “tools-end”. `look="word"` also shows “Speak”.
+- `ubc-speak`: call `answer` in the listener at once, with a promise of `{ text }`.
+- It sends nothing. It does not use the browser's own speech recognition: that can send the voice to a company that UBC did not choose. Ask which service your data level allows.
+- Serve HTTPS. Do not refuse “microphone” in Permissions-Policy.
+
 ## Chat server
 What your server does for `ubc-chat`. Import `startReply`, `turnsToHtml` and `quoteIsIn` from the package.
 
