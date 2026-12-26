@@ -10,7 +10,6 @@ export type Menu = {
   host: HTMLElement
   button: HTMLButtonElement
   panel: HTMLElement
-  about: string
   /** Closes the menu. The focus goes to the button, unless the person pressed another control. */
   close(): void
 }
@@ -92,7 +91,7 @@ const sharedStyles = `
   .ubc-menu-panel small { display: block; font-size: var(--ubc-text-s); font-weight: 400 }
   .ubc-menu-panel li > [data-asks] { color: var(--ubc-color-bad) }
   .ubc-menu-panel li:not(:has(> [data-asks])) + li:has(> [data-asks]) { margin-block-start: 0.375rem; padding-block-start: 0.375rem; border-block-start: 1px solid var(--ubc-color-line) }
-  .ubc-menu-ask { display: grid; gap: 0.625rem; padding: 0.625rem }
+  .ubc-menu-ask { display: flex; gap: 0.625rem; padding: 0.625rem }
   .ubc-menu-ask > * { margin: 0 }
   .ubc-menu-ask > :is(p:first-child, .ubc-menu-why) { font-weight: 650 }
   .ubc-menu-ask > [data-waits] { background: none; color: var(--ubc-color-bad) }
@@ -301,8 +300,7 @@ export class UbcMenu extends UbcElement {
     this.#head = undefined
     this.#button = button
     this.#panel = panel
-    const self = this
-    this.#layout = layouts[layout]!.layout({ host: this, button, panel, get about() { return self.getAttribute('about') ?? '' }, close: () => this.#shut() })
+    this.#layout = layouts[layout]!.layout({ host: this, button, panel, close: () => this.#shut() })
     if (details?.open) this.#show() // the person opened it before the script came
     if (hadFocus) (focused === summary ? button : focused)?.focus({ preventScroll: true })
   }
@@ -325,7 +323,6 @@ export class UbcMenu extends UbcElement {
     setText(name, this.getAttribute('about') ?? '')
     setWords(button, [close ? this.#theirs(close) : 'Close'])
   }
-
 
   #show(): void {
     if (this.#open || !this.#button) return

@@ -26,7 +26,7 @@ export const styles = `
     &[data-more]::after { margin-block: 0 -0.375rem }
     &[data-more~="up"]::before { content: "▲" / "" }
     &[data-more~="down"]::after { content: "▼" / "" }
-    .ubc-menu-ask { display: flex; flex-direction: column; box-sizing: border-box }
+    .ubc-menu-ask { flex-direction: column; box-sizing: border-box }
     .danger { margin-block-start: auto } /* the two buttons are at the end of the card */
     &[data-side="above"] { --_menu-from: 4px }
     /* These win over the styles that place.ts writes, which still sees when the button goes out of sight. */

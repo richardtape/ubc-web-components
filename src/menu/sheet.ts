@@ -13,7 +13,7 @@ export const styles = `
   .ubc-menu-head h2 { flex: 1 1 min(100%, 9em); margin: 0; font-size: 1.125rem; line-height: 1.3 }
   .ubc-menu-panel:not(:modal) .ubc-menu-close { display: none }
   .ubc-menu-head:has([hidden]) { float: inline-end; padding: 0 }
-  [data-layout="sheet"] > .ubc-menu-ask { display: flex; flex-wrap: wrap; padding: 0.5rem 0.75rem }
+  [data-layout="sheet"] > .ubc-menu-ask { flex-wrap: wrap; padding: 0.5rem 0.75rem }
   [data-layout="sheet"] > .ubc-menu-ask > p { flex: 1 0 100% }
   [data-layout="sheet"] > .ubc-menu-ask > p:first-child { font-size: 1.125rem; line-height: 1.3 }
   [data-layout="sheet"] > .ubc-menu-ask > button { flex: 1 0 auto }
