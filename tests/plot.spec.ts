@@ -6,7 +6,7 @@ const example = (name: string) => `examples/plot/${name}.html`
 const [line, scatter, histogram, box, live] = ['smallest', 'scatter', 'histogram', 'box', 'live'].map(example) as [string, string, string, string, string]
 const long = 'Vancouver International Airport'
 
-checkExamples([line, scatter, histogram, box])
+checkExamples([line, scatter, histogram, example('dice'), box])
 
 type Settings = { data?: unknown; html?: string; [attribute: string]: unknown }
 /** Puts one new plot in the page. `data` is the property, `html` is what is inside, and the rest are attributes. */
@@ -108,6 +108,22 @@ test('each shape at the ends of the axes is whole, also the large ones of the re
     }, i)
     expect(mark!.top, `${layout}, shape ${i + 1}`).toBeGreaterThanOrEqual(area!.top)
     expect(mark!.right, `${layout}, shape ${i + 1}`).toBeLessThanOrEqual(area!.right)
+  }
+})
+
+test('a histogram of whole numbers has each number under the middle of its bar', async ({ page }) => {
+  const siblings = [0, 0, 1, 1, 1, 3]
+  for (const settings of [{ data: { series: [{ name: 'Class', values: siblings }] } }, { html: table([['Siblings', 'Class'], ['0-0', '2'], ['1-1', '3'], ['2-2', '0'], ['3-3', '1']]) }]) {
+    await plot(page, { kind: 'histogram', layout: 'reader', unit: 'students', ...settings }, 390)
+    const [bars, ticks] = [await boxes(page, '.bar'), await boxes(page, '.tick[text-anchor=middle]')]
+    expect(bars).toHaveLength(4)
+    expect(ticks.map(({ words }) => words)).toEqual(['0', '1', '2', '3'])
+    // The bar with no height has no place in the page.
+    for (const i of [0, 1, 3]) near(bars[i]!.x, ticks[i]!.x)
+    await page.getByRole('slider').press('End')
+    await expect(page.getByRole('slider')).toHaveAttribute('aria-valuetext', '3: Students 1, Part of all 17%')
+    await page.mouse.move(bars[1]!.x, bars[1]!.y)
+    await expect(page.locator('ubc-plot .tip')).toHaveText('1: 3 students')
   }
 })
 

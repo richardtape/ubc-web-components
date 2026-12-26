@@ -92,7 +92,7 @@ function endsOf(cell: Cell): [number, number] | undefined {
 }
 
 /** The bins of the ranges in the row headings. A bin ends where the next one can start, so a range that the table leaves out stays empty. */
-function binsIn(rows: HTMLTableCellElement[][], rowOf: (i: number) => string): { from: number; to: number }[] {
+function binsIn(rows: HTMLTableCellElement[][], rowOf: (i: number) => string): Omit<Bin, 'count'>[] {
   const ranges = rows.map(([cell], i) => {
     const ends = endsOf(cell)
     if (!ends) throw `${rowOf(i)} is ${showCell(cell)}. Write a range with two ends, such as "0-49".`
@@ -103,6 +103,8 @@ function binsIn(rows: HTMLTableCellElement[][], rowOf: (i: number) => string): {
     if (gap < 0) throw `${rowOf(i + 1)}: the ranges must go from low to high, and not cross.`
     return gap
   })
+  // Rows such as "1-1" and "2-2" have a bar for each number, as whole values do.
+  if (ranges.every(([from, to]) => from === to && Number.isInteger(from))) return ranges.map(([only]) => ({ from: only - 0.5, to: only + 0.5, only }))
   // From "40-49" to "50-59" the gap is 1. When each row is further from the next, ranges are missing.
   let gap = Math.min(...gaps)
   if (gap > 1) gap = ranges.flat().every(Number.isInteger) ? 1 : 0

@@ -1,7 +1,8 @@
 // The layout reader of ubc-plot: the values of one place in large type, and a slider that goes through the places.
 import { plain, setWords, type Words } from '../language.ts'
 import type { Plotted } from './data.ts'
-import { add, addMark, binsOfEach, binWords, dotsOf, lookOf, nameOf, numberWords, spreadOf, sumOf, valueAt, valueWriter, widthOf, xsOf, xWriter, type Settings } from './draw.ts'
+import { add, addMark, dotsOf, lookOf, nameOf, spreadOf, valueAt, valueWriter, widthOf, xsOf, xWriter, type Settings } from './draw.ts'
+import { binsOfEach, binWords, numberWords, sumOf } from './sums.ts'
 
 /** `at` is where the place is, when it is a number. */
 type Reading = { id: string; at?: number; now: Words; values: [name: Words, value: Words, i?: number][] }
@@ -23,7 +24,7 @@ function readingsOf(p: Plotted, { kind, bins, isTukey, unit, x, y }: Settings): 
     values: [[[y ?? 'Value'], [write(value)]], ...(series.length > 1 ? [[['Group'], [nameOf(each)]] as [Words, Words]] : [])],
   }))
   if (kind === 'histogram') {
-    const bars = sumOf(binsOfEach(p, bins))
+    const bars = sumOf(binsOfEach(series, bins))
     const all = bars.reduce((sum, { count }) => sum + count, 0)
     return bars.map((bar, i) => ({
       id: String(bar.from),

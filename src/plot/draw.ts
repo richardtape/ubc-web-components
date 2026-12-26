@@ -1,7 +1,7 @@
 // Draws one panel of ubc-plot as SVG, in real px for the room that it has.
 import type { Theirs, Words } from '../language.ts'
 import type { Kind, Plotted, Series } from './data.ts'
-import { countIn, edgesOf, five, isEqual, marksOf, multiplesAround, multiplesIn, stepOf, ticks, tidy, type Bin, type Five } from './sums.ts'
+import { binsOfEach, binWords, edgeWords, five, isEqual, marksOf, multiplesAround, multiplesIn, numberWords, stepOf, sumOf, ticks, tidy, type Bin, type Five } from './sums.ts'
 
 /** What to draw, from the settings of the plot. */
 export type Settings = {
@@ -45,7 +45,6 @@ const day = 864e5
 const clock: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
 const dashes = [[], [7, 5], [2, 5], [10, 4, 2, 4]]
 
-export const numberWords = (value: number): string => (Math.abs(value) < 1e4 ? String(tidy(value)) : value.toLocaleString('en', { maximumFractionDigits: 9 }))
 const dateWords = (time: number, options: Intl.DateTimeFormatOptions) => new Date(time).toLocaleString('en', { timeZone: 'UTC', ...options })
 export const nameOf = ({ name, lang }: Series): Theirs => ({ theirs: name, lang })
 
@@ -70,22 +69,6 @@ export function xWriter(p: Plotted): (x: number) => string {
   if (xs.some((x) => x % day)) Object.assign(options, clock)
   return (x) => dateWords(x, options)
 }
-
-/** The bins of each series. The values of all series share one set of edges. */
-export function binsOfEach({ series }: Plotted, count?: number): Bin[][] {
-  const edges = edgesOf(series.flatMap(({ values = [] }) => values), count)
-  return series.map(({ bins, values = [] }) => bins ?? countIn(values, edges))
-}
-/** All series together, from left to right. */
-export function sumOf(bins: Bin[][]): Bin[] {
-  const sums = new Map<number, Bin>()
-  for (const bin of bins.flat()) sums.set(bin.from, { ...bin, count: bin.count + (sums.get(bin.from)?.count ?? 0) })
-  return [...sums.values()].sort((a, b) => a.from - b.from)
-}
-/** An edge of a bin, with as many decimals as a hundredth part of the width needs. */
-const edgeWords = (edge: number, { from, to }: Bin) => numberWords(Number(edge.toFixed(Math.max(0, Math.ceil(-Math.log10((to - from) / 100))))))
-/** The words of a bin. Only the last one has its upper edge. */
-export const binWords = (bin: Bin, isLast: boolean): string => `${edgeWords(bin.from, bin)} to ${isLast ? '' : 'under '}${edgeWords(bin.to, bin)}`
 
 type Spread = { five: Five; low: number; high: number; beyond: number[] }
 /** The box of a series, where its whiskers end, and the values beyond them, in order. */
@@ -264,7 +247,7 @@ export function drawPanel(p: Plotted, o: Options): Picture {
     return svg
   }
 
-  const bins = kind === 'histogram' ? binsOfEach(p, o.bins) : []
+  const bins = kind === 'histogram' ? binsOfEach(p.series, o.bins) : []
   const bars = isAlone ? bins[o.only!]! : sumOf(bins)
   /** All panels have one scale, and all of them have the counts or none. */
   const each = isAlone ? bins.flat() : bars
@@ -284,9 +267,10 @@ export function drawPanel(p: Plotted, o: Options): Picture {
   }
 
   if (kind === 'histogram') {
-    const edges = new Map(bins.flat().flatMap((bin) => [bin.from, bin.to].map((edge) => [edge, edgeWords(edge, bin)])))
-    const X = across({ low: Math.min(...edges.keys()), high: Math.max(...edges.keys()) })
-    addWords([...edges].sort(([a], [b]) => a - b).map(([value, words]) => ({ value, words })))
+    const X = across({ low: Math.min(...bins.flat().map(({ from }) => from)), high: Math.max(...bins.flat().map(({ to }) => to)) })
+    // A whole number stands under the middle of its bar, and else each edge has its number.
+    const marks = new Map(bins.flat().flatMap((bin) => (bin.only !== undefined ? [bin.only] : [bin.from, bin.to]).map((value) => [value, edgeWords(value, bin)])))
+    addWords([...marks].sort(([a], [b]) => a - b).map(([value, words]) => ({ value, words })))
     const area = addArea()
     const isRoomy = each.every(({ from, to, count }) => X(to) - X(from) > widthOf(numberWords(count), bold))
     bars.forEach((bar, i) => {

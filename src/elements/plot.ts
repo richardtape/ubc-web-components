@@ -2,10 +2,10 @@ import { UbcElement, setText, type Setting } from '../base.ts'
 import { setLanguage, setWords, type Theirs } from '../language.ts'
 import { wordsIn } from '../table.ts'
 import { fromData, fromTable, headsOf, isPlot, type Kind, type Plotted, type Series } from '../plot/data.ts'
-import { add, addLine, addMark, drawPanel, lookOf, move, nameOf, numberWords, setAll, widthOf, type Picture, type Place, type Settings } from '../plot/draw.ts'
+import { add, addLine, addMark, drawPanel, lookOf, move, nameOf, setAll, widthOf, type Picture, type Place, type Settings } from '../plot/draw.ts'
 import { fillTable } from '../plot/numbers.ts'
 import { makePart, makeReader } from '../plot/reader.ts'
-import { tidy } from '../plot/sums.ts'
+import { numberWords, tidy } from '../plot/sums.ts'
 import { quietButton } from '../quiet.ts'
 
 export type PlotX = number | string
@@ -26,7 +26,7 @@ const layouts: readonly string[] = ['plain', 'reader', 'panels']
  * from a heading, or room for many groups. Give `x-label`, `y-label` and `unit` to have those words from the start.
  *
  * A quartile is between two values, by linear interpolation, as in `QUARTILE.INC` of Excel. A bin has its lower edge and not
- * its upper one, and the last bin has both.
+ * its upper one, and the last bin has both. A bar for one whole number has that number only.
  * @element ubc-plot
  * @attr {"line"|"scatter"|"histogram"|"box"} kind - What it draws. The default is "line".
  * @attr {"plain"|"reader"|"panels"} layout - How it stands. The default is "plain".
@@ -35,7 +35,7 @@ const layouts: readonly string[] = ['plain', 'reader', 'panels']
  * @attr {string} unit - The unit of the values, such as "°C". In a histogram it is what is counted, such as "students".
  * @attr {number} min - The low end of the axis of values. The axis always holds each value, so it can start lower. On a histogram it does nothing: that always starts at 0.
  * @attr {number} max - The high end of the axis of values. The axis always holds each value, so it can end higher. On a histogram it does nothing.
- * @attr {number} bins - How many bins a histogram has, from 1 to 100. The default follows the number of values.
+ * @attr {number} bins - How many bins a histogram has, from 1 to 100. Without it, whole numbers with less than 20 from the lowest to the highest have a bar for each number. For all else, the default follows the number of values.
  * @attr {"all"|"1.5"} whiskers - Where the whiskers of a box end. "all" is the default: at the lowest and the highest value. With "1.5" they end within 1.5 times the length of the box, and each value beyond is a point.
  * @fires {CustomEvent<null>} ubc-refit - The plot needs more or less space than before. `<ubc-stage>` uses this.
  * @slot - A table with a row for each place, and a column for each series. It shows when the script does not load. The plot follows each change in it.

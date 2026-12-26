@@ -1,6 +1,6 @@
 // The sums of ubc-plot: quartiles, bins and ticks. A student compares these numbers with a textbook.
 import { expect, test } from '@playwright/test'
-import { countIn, edgesOf, five, ticks } from '../src/plot/sums.ts'
+import { binsOfEach, binWords, countIn, edgesOf, five, sumOf, ticks } from '../src/plot/sums.ts'
 
 const binsOf = (values: number[], count?: number) => countIn(values, edgesOf(values, count))
 const counts = (values: number[], count?: number) => binsOf(values, count).map((bin) => bin.count)
@@ -54,6 +54,21 @@ test('one value, equal values, only negative values and no values', () => {
   expect(edgesOf([])).toEqual([])
   expect(binsOf([], 3)).toEqual([])
   expect(edgesOf([0, 10], 0)).toEqual(edgesOf([0, 10]))
+})
+
+test('whole numbers have a bin for each number, when they are few', () => {
+  const bars = (values: number[], count?: number) => sumOf(binsOfEach([{ values }], count)).map((bin, i, { length }) => [binWords(bin, i === length - 1), bin.count])
+  // 30 rolls of a die, five of each face.
+  const die = Array.from({ length: 30 }, (_, i) => (i % 6) + 1)
+  expect(bars(die)).toEqual([['1', 5], ['2', 5], ['3', 5], ['4', 5], ['5', 5], ['6', 5]])
+  expect(bars(die, 2)).toEqual([['1 to under 3.5', 15], ['3.5 to 6', 15]])
+  expect(bars([0, 1, 1, 3])).toEqual([['0', 1], ['1', 2], ['2', 0], ['3', 1]])
+  // The groups share the bars. A number that is not whole, in one of them, brings back the rule for edges.
+  expect(binsOfEach([{ values: [1, 2] }, { values: [4] }]).map((bins) => bins.map(({ count }) => count))).toEqual([[1, 1, 0, 0], [0, 0, 0, 1]])
+  expect(bars([1, 2, 2.5])[0]![0]).toContain('under')
+  // From 0 to 19 there are 20 places, and from 0 to 20 there are 21.
+  expect(bars([0, 19])).toHaveLength(20)
+  expect(bars([0, 20])[0]![0]).toContain('under')
 })
 
 test('a count makes at most 100 bins', () => {

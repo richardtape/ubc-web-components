@@ -1,10 +1,15 @@
 // The sums of ubc-plot. A course expects these rules, so the docs of the element say them.
+import type { Series } from './data.ts'
 
-export type Bin = { from: number; to: number; count: number }
+/** `only` is the number of a bin that holds one whole number. */
+export type Bin = { from: number; to: number; count: number; only?: number }
 export type Five = [lowest: number, q1: number, median: number, q3: number, highest: number]
 
 /** The number without the error of floating point: 0.3, and not 0.30000000000000004. */
 export const tidy = (value: number): number => Number(value.toPrecision(12))
+
+/** A number in words, such as "1,234.5" for a large one. */
+export const numberWords = (value: number): string => (Math.abs(value) < 1e4 ? String(tidy(value)) : value.toLocaleString('en', { maximumFractionDigits: 9 }))
 
 /** The lowest value, the quartiles and the highest value. A quartile is at the place `(n - 1) * p`, between two values, as in `QUARTILE.INC`. It needs a value. */
 export function five(values: number[]): Five {
@@ -59,6 +64,30 @@ export function countIn(values: number[], edges: number[]): Bin[] {
     return { from, to, count: all.filter((value) => value >= from && (value < to || (isLast && value === to))).length }
   })
 }
+
+/** The edges around whole numbers from one to another, so that each number is in the middle of its own bin. */
+const edgesAround = (lowest: number, highest: number) => Array.from({ length: highest - lowest + 2 }, (_, i) => lowest + i - 0.5)
+
+/** The bins of each series. The values of all series share one set of edges. Without a count, whole numbers in at most 20 places have a bin each. */
+export function binsOfEach(series: Pick<Series, 'bins' | 'values'>[], count?: number): Bin[][] {
+  const all = series.flatMap(({ values = [] }) => values).map(tidy)
+  const lowest = all.reduce((a, b) => Math.min(a, b), Infinity)
+  const highest = all.reduce((a, b) => Math.max(a, b), -Infinity)
+  const isWhole = !count && all.length > 0 && all.every(Number.isInteger) && highest - lowest < 20
+  const edges = isWhole ? edgesAround(lowest, highest) : edgesOf(all, count)
+  return series.map(({ bins, values = [] }) => bins ?? countIn(values, edges).map((bin) => (isWhole ? { ...bin, only: bin.from + 0.5 } : bin)))
+}
+/** All series together, from left to right. */
+export function sumOf(bins: Bin[][]): Bin[] {
+  const sums = new Map<number, Bin>()
+  for (const bin of bins.flat()) sums.set(bin.from, { ...bin, count: bin.count + (sums.get(bin.from)?.count ?? 0) })
+  return [...sums.values()].sort((a, b) => a.from - b.from)
+}
+/** An edge of a bin, with as many decimals as a hundredth part of the width needs. */
+export const edgeWords = (edge: number, { from, to }: Bin) => numberWords(Number(edge.toFixed(Math.max(0, Math.ceil(-Math.log10((to - from) / 100))))))
+/** The words of a bin: its only number, or its edges. Only the last one has its upper edge. */
+export const binWords = (bin: Bin, isLast: boolean): string =>
+  bin.only !== undefined ? numberWords(bin.only) : `${edgeWords(bin.from, bin)} to ${isLast ? '' : 'under '}${edgeWords(bin.to, bin)}`
 
 /** At least two marks from `low` to `high`, at the step or at a smaller one. The two ends must not be equal. */
 export function marksOf(low: number, high: number, step: number): number[] {

@@ -1,7 +1,8 @@
 // The numbers of ubc-plot as a table, when the page has none.
 import { setWords, type Theirs } from '../language.ts'
 import type { Plotted } from './data.ts'
-import { binsOfEach, binWords, nameOf, numberWords, spreadOf, sumOf, xsOf, xWriter, type Settings } from './draw.ts'
+import { nameOf, spreadOf, xsOf, xWriter, type Settings } from './draw.ts'
+import { binsOfEach, binWords, numberWords, sumOf } from './sums.ts'
 
 type Cell = string | number | Theirs | null | undefined
 
@@ -21,8 +22,8 @@ export function fillTable(table: HTMLTableElement, p: Plotted, { kind, x, y, bin
     rows.push(['Group', x ?? 'x', y ?? 'y'])
     p.series.forEach(({ points }, i) => points.forEach((point) => rows.push([names[i], write(point.x), point.y])))
   } else if (kind === 'histogram') {
-    const each = binsOfEach(p, bins)
-    rows.push([x ?? 'From', ...names, 'All'])
+    const each = binsOfEach(p.series, bins)
+    rows.push([x ?? (each[0]?.[0]?.only !== undefined ? 'Value' : 'From'), ...names, 'All'])
     sumOf(each).forEach((sum, i, { length }) => rows.push([binWords(sum, i === length - 1), ...each.map((list) => list.find(({ from }) => from === sum.from)?.count), sum.count]))
   } else {
     rows.push(['Group', 'Lowest', 'Quarter', 'Middle', 'Three quarters', 'Highest', ...(isTukey ? ['Whiskers', 'Beyond'] : [])])
