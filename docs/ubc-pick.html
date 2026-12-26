@@ -233,6 +233,75 @@
 <li>Your app can add, remove, tick or close a box at any time. The element shows it.</li>
 <li>When two choices have the same words, write <code>&lt;small&gt;</code> in each label, such as an email address. The list of what is chosen shows it too.</li>
 </ul>
+<h2 id="field">In one field</h2>
+<p>Write <code>layout="field"</code>. A person types in a field, and chooses from a list below it. What is chosen shows in the field.</p>
+<section class="example">
+<h3>Readings for a talk, chosen in one field</h3>
+<div class="live wide"><iframe src="examples/pick/field.html" title="Example: Readings for a talk, chosen in one field" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/pick/field.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>field.html</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy field.html" hidden>Copy</button></figcaption>
+<pre><code id="code-3">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Readings for your talk, Climate Science 201&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate Science 201&quot;&gt;
+    &lt;h1&gt;Your talk in week 5&lt;/h1&gt;
+    &lt;p&gt;Choose the readings that your talk is about. Your group sees them before class.&lt;/p&gt;
+    &lt;form method=&quot;post&quot; action=&quot;/talks/5&quot;&gt;
+      &lt;ubc-pick name=&quot;reading&quot; layout=&quot;field&quot; max=&quot;4&quot; required unit=&quot;readings&quot;&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;Readings for your talk&lt;/legend&gt;
+          &lt;fieldset&gt;
+            &lt;legend&gt;Week 1. How we know&lt;/legend&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;reading&quot; value=&quot;r1-1&quot;&gt; Introduction &lt;small&gt;A Short History of Warming, 14 pages&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;reading&quot; value=&quot;r1-2&quot;&gt; The first measurements of carbon dioxide &lt;small&gt;Article, 9 pages&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;reading&quot; value=&quot;r1-3&quot;&gt; What tree rings remember &lt;small&gt;Chapter, 22 pages&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;reading&quot; value=&quot;r1-4&quot;&gt; Reading a graph with two axes &lt;small&gt;Guide, 6 pages&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;reading&quot; value=&quot;r1-5&quot;&gt; Why scientists disagree in public &lt;small&gt;Article, 11 pages&lt;/small&gt;&lt;/label&gt;
+          &lt;/fieldset&gt;
+          &lt;fieldset&gt;
+            &lt;legend&gt;Week 2. Ice&lt;/legend&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;reading&quot; value=&quot;r2-1&quot;&gt; Introduction &lt;small&gt;Ice and Time, 18 pages&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;reading&quot; value=&quot;r2-2&quot;&gt; A year at a drilling camp &lt;small&gt;Diary, 25 pages&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;reading&quot; value=&quot;r2-3&quot; checked&gt; Air bubbles as an archive &lt;small&gt;Article, 12 pages&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;reading&quot; value=&quot;r2-4&quot;&gt; How fast can an ice sheet go? &lt;small&gt;Review, 30 pages&lt;/small&gt;&lt;/label&gt;
+          &lt;/fieldset&gt;
+          &lt;fieldset&gt;
+            &lt;legend&gt;Week 3. Oceans&lt;/legend&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;reading&quot; value=&quot;r3-1&quot;&gt; The slow memory of the sea &lt;small&gt;Chapter, 19 pages&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;reading&quot; value=&quot;r3-2&quot;&gt; Shells in a more acid ocean &lt;small&gt;Article, 8 pages&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;reading&quot; value=&quot;r3-3&quot;&gt; Tides, storms and a delta &lt;small&gt;Case study, 16 pages&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;reading&quot; value=&quot;r3-4&quot;&gt; Fishing towns after the cod &lt;small&gt;Interviews, 27 pages&lt;/small&gt;&lt;/label&gt;
+          &lt;/fieldset&gt;
+          &lt;fieldset&gt;
+            &lt;legend&gt;Week 4. Living with it&lt;/legend&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;reading&quot; value=&quot;r4-1&quot;&gt; Shade as a public service &lt;small&gt;Article, 7 pages&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;reading&quot; value=&quot;r4-2&quot; checked&gt; Moving a village &lt;small&gt;Case study, 21 pages&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;reading&quot; value=&quot;r4-3&quot;&gt; Who pays for a sea wall? &lt;small&gt;Policy brief, 10 pages&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;reading&quot; value=&quot;r4-4&quot;&gt; Farming with less rain &lt;small&gt;Chapter, 24 pages&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;reading&quot; value=&quot;r4-5&quot;&gt; Résumé of the city heat plan &lt;small&gt;Report, 13 pages&lt;/small&gt;&lt;/label&gt;
+          &lt;/fieldset&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-pick&gt;
+      &lt;button&gt;Save the readings&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<p>A sentence of your app inside the fieldset does not show in this layout, so write it beside the element.</p>
 <h2 id="search">The search</h2>
 <ul>
 <li>A person types words in any order. Each word must be in the label, in the legend of its group, or in the <code>&lt;small&gt;</code>.</li>
@@ -252,8 +321,8 @@
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>people.html</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy people.html" hidden>Copy</button></figcaption>
-<pre><code id="code-3">&lt;!doctype html&gt;
+<figcaption><span>people.html</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy people.html" hidden>Copy</button></figcaption>
+<pre><code id="code-4">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -287,8 +356,8 @@
 &lt;/html&gt;</code></pre>
 </figure>
 <figure class="code">
-<figcaption><span>find.js</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy find.js" hidden>Copy</button></figcaption>
-<pre><code id="code-4">// The script of an app. ubc-pick says what a person types, and this asks the server.
+<figcaption><span>find.js</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy find.js" hidden>Copy</button></figcaption>
+<pre><code id="code-5">// The script of an app. ubc-pick says what a person types, and this asks the server.
 async function find(words, signal) {
   const response = await fetch(`/people/find?${new URLSearchParams({ words })}`, { signal })
   if (!response.ok) throw new Error(`The server answered ${response.status}`) // the element says that the search failed
@@ -304,8 +373,8 @@ document.addEventListener('ubc-pick-find', ({ detail }) =&gt; {
 
 <p>The element sends <code>ubc-pick-find</code> when a person stops typing for a quarter of a second. Your script asks the server, and gives the promise to <code>detail.answer</code>:</p>
 <figure class="code">
-<figcaption><span>find.js</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy find.js" hidden>Copy</button></figcaption>
-<pre><code id="code-5">// The script of an app. ubc-pick says what a person types, and this asks the server.
+<figcaption><span>find.js</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy find.js" hidden>Copy</button></figcaption>
+<pre><code id="code-6">// The script of an app. ubc-pick says what a person types, and this asks the server.
 async function find(words, signal) {
   const response = await fetch(`/people/find?${new URLSearchParams({ words })}`, { signal })
   if (!response.ok) throw new Error(`The server answered ${response.status}`) // the element says that the search failed
@@ -347,8 +416,8 @@ document.addEventListener('ubc-pick-find', ({ detail }) =&gt; {
 </ol>
 <p>This server needs only Node. Its sign-in believes everyone, so put your own there:</p>
 <figure class="code">
-<figcaption><span>server.js</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy server.js" hidden>Copy</button></figcaption>
-<pre><code id="code-6">// A person chooses the people of a group from 2,000. A page of this server works with no script.
+<figcaption><span>server.js</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy server.js" hidden>Copy</button></figcaption>
+<pre><code id="code-7">// A person chooses the people of a group from 2,000. A page of this server works with no script.
 // It holds the groups in memory, so they are gone when the server stops. Your app keeps them in its database.
 import { randomUUID } from 'node:crypto'
 import { readFileSync, readdirSync, realpathSync } from 'node:fs'
@@ -529,8 +598,8 @@ if (process.argv[1] &amp;&amp; realpathSync(process.argv[1]) === import.meta.fil
 
 <p>Your database takes the place of this file:</p>
 <figure class="code">
-<figcaption><span>people.js</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy people.js" hidden>Copy</button></figcaption>
-<pre><code id="code-7">// 2,000 made-up people. A rule makes them from lists of names. In your app, they are in a database, and it does the search.
+<figcaption><span>people.js</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy people.js" hidden>Copy</button></figcaption>
+<pre><code id="code-8">// 2,000 made-up people. A rule makes them from lists of names. In your app, they are in a database, and it does the search.
 const first = `Aisha Alejandro Amara Anna Arjun Beatriz Chen Chloé Daniel Diego Elif Emma Fatima Finn Grace Hana Hiro Ibrahim Ines Isaac
   Jasper Jin Kai Kateryna Kwame Lars Leila Lucas Maya Mei Mohammed Nadia Ngozi Noah Olivia Omar Priya Quinn Rosa Ruth Sam Sofía Tariq
   Thandi Uma Viktor Wei Yara Yusuf Zoë`.split(/\s+/)
