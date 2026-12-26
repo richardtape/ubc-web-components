@@ -62,6 +62,19 @@ Order, match, blanks, or a number with its unit. Do not use it to choose from yo
 - Never put the right answer in the page or an id. The server shuffles, checks, marks. readNumber reads numbers.
 - Sent: `<fieldset disabled>`. Then marks: `<p data-mark="partly">` after the legend; after a field `<small data-mark="wrong">`, then `<small>` with data-answer="4".
 
+## ubc-pick
+Chooses one or several from a long list. Do not use it for up to 10 choices: use `ubc-choice`.
+
+<!-- part pick/smallest.html | <ubc-pick | w1-1 | w6-5 | </ubc-pick> -->
+
+- Radio buttons mean one. `unit`: a plural. `name`: of each input.
+- `layout`: "sheet", "list", "field".
+- `max`, `required`. The element writes `slot="error"`.
+- Same words: add `<small>`.
+- Script: `choices()`, `chosen()`, `set(input, true)`.
+- Over 300: on `ubc-pick-find`, give `detail.answer(…)` a promise of [{value, label, note}] for detail.words. No script: a search in a part with the slot find.
+- The server checks `max`, and who may be found.
+
 ## ubc-record
 A spoken answer. Do not use it for large files or bad networks: `ubc-upload`.
 

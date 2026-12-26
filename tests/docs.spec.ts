@@ -36,6 +36,7 @@ const limits: Record<string, number> = {
   timer: 11_700, // three looks, each on a page and on a stage, what keeps the page still under it, and what keeps a slow page or answer from giving time back
   upload: 17_500, // four layouts that Rich chose; only a page with an upload loads it
   menu: 12_900, // three layouts that Rich chose, what stops a second press from deleting, and a strip that makes room in the table of an app. Only pages with a menu load it
+  pick: 16_300, // three layouts that Rich chose, one of them a combobox of its own, a search that ignores accents or asks the server of the app, and what is chosen, also after Back. Only pages with a pick load it
   chat: 17_000, // four layouts, the reader of a reply that arrives, and its own copy of the base. Only pages with a conversation load it
   question: 25_900, // four kinds of question in three looks that Rich chose, each with its own drawing for a phone, a laptop and a projector. Only pages with a question load it
   record: 13_000, // three layouts that Rich chose, the microphone, a player that needs no `blob:` in the policy, and what keeps a recording from being lost. Only pages with a spoken answer load it
@@ -66,7 +67,7 @@ test.describe('the files', () => {
       expect(attributes.map(({ name }) => name), `${tagName}: @attr and observedAttributes`).toEqual(observed)
       // tsc made this file, so it is a second opinion on what is public.
       const declared = [...read(`dist/${file}.d.ts`).split('export declare class')[1]!.matchAll(/^ {4}(?:static )?(?:get |set )?(\w+)(?:\(|:)/gm)].map((match) => match[1]!)
-      const forTheBrowser = ['tag', 'styles', 'observedAttributes', 'switches', 'constructor', 'connectedCallback', 'disconnectedCallback', 'attributeChangedCallback', 'formAssociated', 'formDisabledCallback']
+      const forTheBrowser = ['tag', 'styles', 'observedAttributes', 'switches', 'constructor', 'connectedCallback', 'disconnectedCallback', 'attributeChangedCallback', 'formAssociated', 'formDisabledCallback', 'formStateRestoreCallback']
       expect(members.map(({ name }) => name).sort(), `${tagName}: members`).toEqual([...new Set(declared)].filter((name) => !forTheBrowser.includes(name)).sort())
       // Each attribute and its property point to each other.
       expect(members.filter((member) => member.attribute).map(({ name, attribute }) => [attribute, name]), `${tagName}: settings`).toEqual(attributes.map(({ name, fieldName }) => [name, fieldName]))
