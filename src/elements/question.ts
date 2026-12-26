@@ -5,7 +5,7 @@ import { languageOf } from '../language.ts'
 import { readNumber } from '../number.ts'
 import { closedStyles } from '../question/closed.ts'
 import { look as lines, styles as linesStyles } from '../question/lines.ts'
-import { askAgain, fieldsIn, readQuestion, restore, type Field, type Kind, type Look, type Part, type Question } from '../question/model.ts'
+import { askAgain, fieldsIn, readQuestion, restore, setStyles, type Field, type Kind, type Look, type Part, type Question } from '../question/model.ts'
 import { look as pieces, styles as piecesStyles } from '../question/pieces.ts'
 import { look as turns, styles as turnsStyles } from '../question/turns.ts'
 import { addSheet } from '../sheet.ts'
@@ -86,7 +86,8 @@ for (const type of ['keydown', 'keypress', 'click', 'input']) addEventListener(t
  * **After the answer**, the server sends the question again with `<fieldset disabled>`. With no marks, it shows only
  * what the person sent. The marks are those of `ubc-choice`: `<p data-mark="partly">` after the legend, for the whole
  * question, and `<small data-mark="wrong">` after a field. The right answer is `<small data-answer="4">The answer is
- * Builds proteins.</small>`, after the mark. Its value is the right `value`.
+ * Builds proteins.</small>`, after the mark. Its value is the right `value`. A script that does this in the open page first
+ * disables the fieldset, and then writes the marks. The other way round, the marks are made empty.
  * @element ubc-question
  * @attr {"order" | "match" | "blank" | "number"} kind - What a person does. It has no default.
  * @attr {"turns" | "lines" | "pieces"} layout - `turns` asks one small question after another, `lines` is a form with everything in sight, and `pieces` has pieces to press. The default is `turns`.
@@ -135,6 +136,8 @@ export class UbcQuestion extends UbcAnswer {
   #sizes = new ResizeObserver(() => requestAnimationFrame(() => this.#dress()))
   /** The fieldset that this element closed, because the page showed an answer in it. */
   #shut: HTMLElement | undefined
+  /** The marks and answers that were in the page while the question was closed. When the app opens it again, these are old, and no mistake. */
+  #old = new WeakSet<Element>()
 
   constructor() {
     super()
@@ -166,7 +169,7 @@ export class UbcQuestion extends UbcAnswer {
   connectedCallback(): void {
     super.connectedCallback()
     this.#isOpen = document.readyState === 'complete'
-    this.#watcher.observe(this, { subtree: true, childList: true, characterData: true, attributeFilter: ['data-answer', 'data-name', 'data-value'] })
+    this.#watcher.observe(this, { subtree: true, childList: true, characterData: true, attributeFilter: ['data-answer', 'data-name', 'data-value', 'title', 'aria-label'] })
     for (let part = this.parentElement?.closest('fieldset'); part; part = part.parentElement?.closest('fieldset')) this.#watcher.observe(part, { attributeFilter: ['disabled'] })
   }
 
@@ -254,21 +257,28 @@ export class UbcQuestion extends UbcAnswer {
   /**
    * A mark, an answer or an explanation in a question that is still open closes it. Each one is made empty, because hidden
    * words can still be read by a screen reader, or show without our styles. More can come later in the same fieldset, as in
-   * a page that streams. So this goes on until the page sends another fieldset, or opens this one with nothing to hide.
+   * a page that streams. So this goes on until the page sends another fieldset, or opens this one.
+   *
+   * Each write here is only for what is not so yet. The same value again is news for the observers, and then this never ends.
    */
   #keepClosed(): void {
-    const fieldset = this.querySelector('fieldset') ?? this, open = this.#open()
+    const fieldset = this.querySelector('fieldset') ?? this
     const secrets = [...this.querySelectorAll('[data-mark], [data-answer], [data-explains]')].filter((each) => !each.closest('.ubc-face'))
-    if (open.length) this.#shut = secrets.length ? fieldset : undefined
-    if (this.#shut !== fieldset) return
-    this.warn('has a mark, an answer or an explanation in a question that is still open, so a student can read it. Send it later, with <fieldset disabled>.')
-    for (const each of [fieldset, ...open] as Field[]) if (each !== this as Element) each.disabled = true
+    const isAsking = this.#open().length > 0
+    if (isAsking) this.#shut = secrets.every((each) => this.#old.has(each)) ? undefined : fieldset
+    for (const each of secrets) this.#old.add(each)
+    if (this.#shut === fieldset) {
+      this.warn('has a mark, an answer or an explanation in a question that is still open, so a student can read it. Send it later, with <fieldset disabled>.')
+      if ('disabled' in fieldset && !fieldset.disabled) fieldset.disabled = true
+      // Those with no fieldset around them. The others open again with their fieldset.
+      for (const field of this.#open()) field.disabled = true
+    } else if (!isAsking) return
     for (const each of secrets) {
-      // A whole line can have a mark. Its words and its field are the question, so only the mark goes.
-      const isLine = fieldsIn(each).length > 0
+      // These are the question itself, so only the mark goes: a field, its label, a choice, a drawing, and a line with its field.
+      const isPart = each.matches('input, select, option, label, legend, [data-partners] > *') || fieldsIn(each).length > 0
       for (const name of each.getAttributeNames())
-        if (isLine ? /^data-(mark|answer|explains)$/.test(name) : !/^(id|class|hidden|data-(mark|answer|explains))$/.test(name)) each.removeAttribute(name)
-      if (isLine) continue
+        if (isPart ? /^data-(mark|answer|explains)$/.test(name) : !/^(id|class|hidden|data-(mark|answer|explains))$/.test(name)) each.removeAttribute(name)
+      if (isPart) continue
       if (each.getAttribute('data-answer')) each.setAttribute('data-answer', '')
       if (each.hasChildNodes()) each.replaceChildren()
       if (!each.hasAttribute('hidden')) each.setAttribute('hidden', '') // SVG and MathML have no property for it
@@ -279,6 +289,7 @@ export class UbcQuestion extends UbcAnswer {
   #dress(): void {
     addSheet(this, closedStyles)
     addSheet(this, this.#styles)
+    setStyles(this, true) // a part that moves gets new sheets
   }
 
   /** Makes the look when there is none, and draws it when the answer or the error is new. */

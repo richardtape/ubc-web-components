@@ -103,6 +103,12 @@ function textIn(part: Element, without: string): string {
   return box.textContent!.replace(/\s+/g, ' ').trim()
 }
 
+/** Turns off the styles of the drawings that are hidden, or turns them on. A `<style>` in an SVG is for the whole page. So the one of a
+ * hidden drawing can win over the one of its copy, and it points to a gradient that is hidden too. Nothing in the HTML changes. */
+export function setStyles(host: HTMLElement, isOff: boolean): void {
+  for (const { sheet } of host.querySelectorAll<HTMLStyleElement>('.ubc-hid style')) if (sheet) sheet.disabled = isOff
+}
+
 /** Takes away all that a look made in this element, or that a copy of the element has from there. */
 export function restore(host: HTMLElement): void {
   for (const each of host.querySelectorAll('.ubc-face')) each.remove()
@@ -110,6 +116,7 @@ export function restore(host: HTMLElement): void {
     if (fieldsIn(each).length) each.replaceWith(...each.childNodes)
     else each.remove()
   }
+  setStyles(host, false)
   for (const each of host.querySelectorAll<HTMLElement>('.ubc-hid')) {
     each.hidden = false
     each.classList.remove('ubc-hid')
@@ -145,9 +152,11 @@ export function readQuestion(host: HTMLElement, kind: Kind, shared: boolean, its
 
   const names = new Set(fields.map(({ name }) => name)), keys = new Set<string>()
   const parts = fields.map((field, i): Part => {
-    let key = field.name
+    // A field with no name has its place.
+    const own = field.name || `field ${i + 1}`
+    let key = own
     // A field that has such a name itself keeps it.
-    for (let n = 2; keys.has(key) || (key !== field.name && names.has(key)); n++) key = `${field.name} ${n}`
+    for (let n = 2; keys.has(key) || (key !== field.name && names.has(key)); n++) key = `${own} ${n}`
     keys.add(key)
     const holder = isList && field.closest('li'), label = holder ? holder.querySelector('label') ?? holder : field.labels?.[0]
     const given = holder ? holder.dataset.name : field.getAttribute('aria-label')
@@ -193,8 +202,10 @@ export function readQuestion(host: HTMLElement, kind: Kind, shared: boolean, its
     say: its.say,
     refit: its.refit,
     hide(part) {
+      if (part.matches('.ubc-hid[hidden]')) return // the same again is news for the observers
       part.hidden = true
       part.classList.add('ubc-hid')
+      setStyles(host, true)
     },
     own(part) {
       part.classList.add('ubc-own')

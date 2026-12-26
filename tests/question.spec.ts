@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { askAgain } from '../src/question/model.ts'
 import { extrasReady, open } from './open.ts'
-import { listen, settle, sideways } from './pages.ts'
+import { background, listen, settle, sideways } from './pages.ts'
 
 // The shared part of ubc-question. Each look has a file of tests of its own, so these tests hold for all looks.
 type Texts = readonly string[]
@@ -982,14 +982,85 @@ test('a mark on a whole line takes no words and no field of the question away', 
   await expect(page.locator('ubc-question select')).toHaveCount(4)
 })
 
-test('a question that the app opens again, with no mark, can get its result in the same fieldset', async ({ page }) => {
-  await put(page, question('match', match(cell, jobs, 'c', [secrets[1]!])))
+test('a question that the app opens again asks again, and gets its result later in the same fieldset', async ({ page }) => {
+  const small = '<small data-mark="right">Right.</small>'
+  const script = (steps: string[]) => async () => {
+    for (const step of steps) {
+      await page.evaluate(([step, small]) => {
+        const set = document.querySelector('fieldset')!
+        if (step === 'open') set.disabled = false
+        if (step === 'close') set.disabled = true
+        if (step === 'take away') document.querySelectorAll('ubc-question small:not(.ubc-face *)').forEach((each) => each.remove())
+        if (step === 'mark') document.querySelector('#c1')!.insertAdjacentHTML('afterend', small!)
+      }, [step, small] as const)
+      await settle(page)
+    }
+  }
+  for (const shut of ['', 'disabled']) // it showed a mark while it was open, or it had its result
+    for (const steps of [['take away', 'open'], ['open', 'take away']]) {
+      await put(page, question('match', match(cell, jobs, 'c', ['<small data-answer="4">Secret</small>']), 'required', shut))
+      await expect(page.locator('fieldset')).toHaveAttribute('disabled')
+      await script(steps.slice(0, 1))()
+      if (steps[0] === 'open') expect(await leaks(page), 'the old answer goes').toEqual([])
+      await script(steps.slice(1))()
+      const name = `${shut || 'open'}, ${steps}`
+      expect(await page.locator('ubc-question select:enabled').count(), name).toBe(4)
+      await answer(page, all.match)
+      expect(await posts(page), name).toHaveLength(4)
+      await script(['close', 'mark'])()
+      await expect(face(page), name).toContainText('Right.')
+    }
+  // A new mark in a question that the app opened again is a mistake as the first one was.
+  await script(['open', 'take away', 'mark'])()
   await expect(page.locator('fieldset')).toHaveAttribute('disabled')
-  await page.evaluate(() => { document.querySelector('[data-answer]')!.remove(); const set = document.querySelector('fieldset')!; set.disabled = false; for (const each of set.querySelectorAll('select')) each.disabled = false })
-  await settle(page)
-  await page.evaluate(() => { document.querySelector('fieldset')!.disabled = true; document.querySelector('#c1')!.insertAdjacentHTML('afterend', '<small data-mark="right">Right.</small>') })
-  await settle(page)
-  await expect(face(page)).toContainText('Right.')
+  await expect(face(page)).not.toContainText('Right.')
+})
+
+test('with no fieldset around them, the fields close one by one', async ({ page }) => {
+  await put(page, `<ubc-question kind="match">${match(cell, jobs, 'c', [secrets[1]!])}</ubc-question>`)
+  expect(await leaks(page)).toEqual([])
+  await expect(page.locator('ubc-question select:enabled')).toHaveCount(0)
+})
+
+test('after a leak the element is quiet, also in a page that nobody sees', async ({ page }) => {
+  await put(page, question('match', match(cell, jobs, 'c', secrets.slice(0, 3))))
+  const records = () => page.evaluate(async () => {
+    let count = 0
+    const watcher = new MutationObserver((all) => { count += all.length })
+    watcher.observe(document.querySelector('ubc-question')!, { subtree: true, childList: true, attributes: true, characterData: true })
+    await new Promise((done) => setTimeout(done, 500))
+    watcher.disconnect()
+    return count
+  })
+  expect(await records()).toBe(0)
+  await background(page, true)
+  await page.evaluate(() => { document.querySelector('#c2')!.insertAdjacentHTML('afterend', '<small data-answer="2">Secret</small>') })
+  expect(await Promise.race([page.evaluate(() => new Promise((done) => setTimeout(() => done('alive'), 100))), new Promise((done) => setTimeout(() => done('frozen'), 5000))])).toBe('alive')
+  expect(await leaks(page)).toEqual([])
+  expect(await records()).toBe(0)
+})
+
+test('a mark on a field, its label or an option takes no answer and no words away', async ({ page }) => {
+  for (const [selector, name] of [['#c1', 'data-mark'], ['label[for="c1"]', 'data-mark'], ['#c1 option[value="4"]', 'data-answer'], ['#c1 option[value="4"]', 'data-mark']] as const) {
+    await put(page, question('match', match()))
+    await answer(page, { c1: '4', c2: '1' })
+    await page.evaluate(([selector, name]) => document.querySelector(selector!)!.setAttribute(name!, 'right'), [selector, name] as const)
+    await settle(page)
+    await expect(page.locator('fieldset')).toHaveAttribute('disabled')
+    await expect(face(page), `${selector}, ${name}`).toContainText(/Ribosome\s*Builds proteins/)
+    await expect(page.locator(`ubc-question [${name}]`)).toHaveCount(0)
+  }
+  await put(page, question('blank', '<p>Tea <input name="a" aria-label="A" value="mine" data-mark="wrong">.</p>'))
+  await expect(face(page)).toContainText('Tea mine.')
+})
+
+test('a title or an aria-label that comes later on an empty mark goes too', async ({ page }) => {
+  await put(page, question('match', match(cell, jobs, 'c', [secrets[1]!])))
+  for (const name of ['title', 'aria-label']) {
+    await page.evaluate((name) => document.querySelector('ubc-question [data-answer]')!.setAttribute(name, 'Secret'), name)
+    await settle(page)
+    expect(await leaks(page), name).toEqual([])
+  }
 })
 
 test.describe('a page that lets a picture have styles of its own', () => {
@@ -1002,6 +1073,30 @@ test.describe('a page that lets a picture have styles of its own', () => {
       return { label: copy.getAttribute('aria-label'), stroke, isOwn: copy.querySelector('linearGradient')!.id === /#([^")]+)/.exec(fill)?.[1] }
     })
     expect(found).toEqual({ label: 'Path a to b', stroke: 'rgb(171, 0, 0)', isOwn: true })
+  })
+})
+
+test.describe('a page that lets a partner have styles of its own', () => {
+  test.use({ bypassCSP: true })
+  test('the hidden drawing of a partner takes no colour from its copy, and has its own again when the look goes', async ({ page }) => {
+    const svg = '<svg viewBox="0 0 9 9" width="40" height="40"><defs><linearGradient id="g"><stop stop-color="red"/></linearGradient></defs><style>.k { fill: url(#g) }</style><rect class="k" width="9" height="9"/></svg>'
+    const list = `<ul data-partners><li data-value="1">${svg}</li></ul>`
+    const lines = match(['One', 'Two'], ['Red', 'Blue']).replace('<option value="1">', '<option value="1" selected>')
+    const fill = (selector: string) => page.locator(selector).first().evaluate((rect) => {
+      const id = /#([^")]+)/.exec(getComputedStyle(rect).fill)?.[1]
+      return rect.closest('svg')!.querySelector('linearGradient')!.id === id
+    })
+    for (const body of [lines + list, list + lines]) {
+      await put(page, question('match', body, 'shared', 'disabled'))
+      expect(await fill('.ubc-face rect')).toBe(true)
+      // It moves, so the browser makes its sheets again.
+      await page.evaluate(() => document.querySelector('form')!.prepend(document.querySelector('ubc-question')!))
+      await settle(page)
+      expect(await fill('.ubc-face rect')).toBe(true)
+      await page.evaluate(() => document.querySelector('ubc-question')!.removeAttribute('kind'))
+      await settle(page)
+      expect(await fill('[data-partners] rect')).toBe(true)
+    }
   })
 })
 
@@ -1051,6 +1146,8 @@ test('each part has a key, also when fields have one name', async ({ page }) => 
   }, names)
   expect(await keys(['a', 'b'])).toEqual(['a', 'b'])
   expect(await keys(['a[]', 'a[]', 'b', 'a[]'])).toEqual(['a[]', 'a[] 2', 'b', 'a[] 3'])
+  expect(await keys(['', 'a', '']), 'with no name, the place').toEqual(['field 1', 'a', 'field 3'])
+  expect(new Set(await keys(['', 'field 1', 'field 1', ''])).size).toBe(4)
   expect(await keys(['a[]', 'a[]', 'a[] 2', 'a[]']), 'a real name keeps its key').toEqual(['a[]', 'a[] 3', 'a[] 2', 'a[] 4'])
 })
 
