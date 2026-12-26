@@ -51,6 +51,7 @@ export function notThere(section: string, element: ElementDoc, others: readonly 
 const most = 1000
 /** An extra that needs more, and why. */
 const mostOf: Record<string, number> = {
+  'ubc-plot': 1300, // four kinds that each read a table in their own way, and what a table cannot have
   'ubc-upload': 1300, // its server must be safe, also when an agent reads only this
   'ubc-record': 1300, // a voice of a person, which must not be lost, or reach another person
   'ubc-pick': 1300, // a search on a server, which must not give a name to the wrong person

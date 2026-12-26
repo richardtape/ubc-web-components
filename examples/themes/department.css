@@ -1,3 +1,7 @@
 /* The colours of a department, here green. It changes the colours alone, and the rest is our default look.
-   One value does it: we make each other colour from it, at a lightness that is easy to read. */
-:root { --ubc-color-brand: #00703c }
+   One value does most of it: we make each other colour from it, at a lightness that is easy to read.
+   The second colour of a plot is a lighter orange in light. Our orange is hard to tell from this green. */
+:root {
+  --ubc-color-brand: #00703c;
+  --ubc-plot-2: light-dark(#db6609, #e76624);
+}

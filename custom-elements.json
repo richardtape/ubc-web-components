@@ -3781,6 +3781,368 @@
     },
     {
       "kind": "javascript-module",
+      "path": "dist/plot.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "name": "UbcPlot",
+          "tagName": "ubc-plot",
+          "description": "A line, scatter, histogram or box plot. It always has its numbers as a table, under \"The numbers\".\n\nPut a table in it, or give it `data`. Do not do both: the plot does not read the rows of its table after the app sets `data`.\nThe caption of the table is the name of the picture, also with `data`.\n\nBefore there is data, it keeps the room of the picture and of \"The numbers\". The first data can still add a key, the words of an axis\nfrom a heading, or room for many groups. Give `x-label`, `y-label` and `unit` to have those words from the start.\n\nA quartile is between two values, by linear interpolation, as in `QUARTILE.INC` of Excel. A bin has its lower edge and not\nits upper one, and the last bin has both. A bar for one whole number has that number only.",
+          "attributes": [
+            {
+              "name": "kind",
+              "type": {
+                "text": "\"line\"|\"scatter\"|\"histogram\"|\"box\""
+              },
+              "description": "What it draws. The default is \"line\".",
+              "fieldName": "kind"
+            },
+            {
+              "name": "layout",
+              "type": {
+                "text": "\"plain\"|\"reader\"|\"panels\""
+              },
+              "description": "How it stands. The default is \"plain\".",
+              "fieldName": "layout"
+            },
+            {
+              "name": "x-label",
+              "type": {
+                "text": "string"
+              },
+              "description": "The words below the x axis. The default is the heading of the first column, when it says that.",
+              "fieldName": "xLabel"
+            },
+            {
+              "name": "y-label",
+              "type": {
+                "text": "string"
+              },
+              "description": "The words above the y axis. The default is the heading of the only column of values.",
+              "fieldName": "yLabel"
+            },
+            {
+              "name": "unit",
+              "type": {
+                "text": "string"
+              },
+              "description": "The unit of the values, such as \"°C\". In a histogram it is what is counted, such as \"students\".",
+              "fieldName": "unit"
+            },
+            {
+              "name": "min",
+              "type": {
+                "text": "number"
+              },
+              "description": "The low end of the axis of values. The axis always holds each value, so it can start lower. On a histogram it does nothing: that always starts at 0.",
+              "fieldName": "min"
+            },
+            {
+              "name": "max",
+              "type": {
+                "text": "number"
+              },
+              "description": "The high end of the axis of values. The axis always holds each value, so it can end higher. On a histogram it does nothing.",
+              "fieldName": "max"
+            },
+            {
+              "name": "bins",
+              "type": {
+                "text": "number"
+              },
+              "description": "How many bins a histogram has, from 1 to 100. Without it, whole numbers with less than 20 from the lowest to the highest have a bar for each number. For all else, the default follows the number of values.",
+              "fieldName": "bins"
+            },
+            {
+              "name": "whiskers",
+              "type": {
+                "text": "\"all\"|\"1.5\""
+              },
+              "description": "Where the whiskers of a box end. \"all\" is the default: at the lowest and the highest value. With \"1.5\" they end within 1.5 times the length of the box, and each value beyond is a point.",
+              "fieldName": "whiskers"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "kind",
+              "attribute": "kind",
+              "type": {
+                "text": "\"line\"|\"scatter\"|\"histogram\"|\"box\" | null"
+              },
+              "description": "What it draws. The default is \"line\"."
+            },
+            {
+              "kind": "field",
+              "name": "layout",
+              "attribute": "layout",
+              "type": {
+                "text": "\"plain\"|\"reader\"|\"panels\" | null"
+              },
+              "description": "How it stands. The default is \"plain\"."
+            },
+            {
+              "kind": "field",
+              "name": "xLabel",
+              "attribute": "x-label",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The words below the x axis. The default is the heading of the first column, when it says that."
+            },
+            {
+              "kind": "field",
+              "name": "yLabel",
+              "attribute": "y-label",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The words above the y axis. The default is the heading of the only column of values."
+            },
+            {
+              "kind": "field",
+              "name": "unit",
+              "attribute": "unit",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The unit of the values, such as \"°C\". In a histogram it is what is counted, such as \"students\"."
+            },
+            {
+              "kind": "field",
+              "name": "min",
+              "attribute": "min",
+              "type": {
+                "text": "number | null"
+              },
+              "description": "The low end of the axis of values. The axis always holds each value, so it can start lower. On a histogram it does nothing: that always starts at 0."
+            },
+            {
+              "kind": "field",
+              "name": "max",
+              "attribute": "max",
+              "type": {
+                "text": "number | null"
+              },
+              "description": "The high end of the axis of values. The axis always holds each value, so it can end higher. On a histogram it does nothing."
+            },
+            {
+              "kind": "field",
+              "name": "bins",
+              "attribute": "bins",
+              "type": {
+                "text": "number | null"
+              },
+              "description": "How many bins a histogram has, from 1 to 100. Without it, whole numbers with less than 20 from the lowest to the highest have a bar for each number. For all else, the default follows the number of values."
+            },
+            {
+              "kind": "field",
+              "name": "whiskers",
+              "attribute": "whiskers",
+              "type": {
+                "text": "\"all\"|\"1.5\" | null"
+              },
+              "description": "Where the whiskers of a box end. \"all\" is the default: at the lowest and the highest value. With \"1.5\" they end within 1.5 times the length of the box, and each value beyond is a point."
+            },
+            {
+              "kind": "field",
+              "name": "data",
+              "type": {
+                "text": "PlotData | undefined"
+              },
+              "description": "The data, as `{ series: [{ name, points }] }` for a line and a scatter, and `{ series: [{ name, values }] }` for a histogram and a box. Give all of it each time.\nA point is `[x, y]`. The x is a number, an ISO date such as \"2026-03-02\", or a word. A y of `null` breaks the line.\nA series can also have `lang`, the language of its name, such as \"ar\".\nWhen a value is wrong, the plot keeps the last good data of this kind. The console names the first wrong value."
+            }
+          ],
+          "events": [
+            {
+              "name": "ubc-refit",
+              "type": {
+                "text": "CustomEvent<null>"
+              },
+              "description": "The plot needs more or less space than before. `<ubc-stage>` uses this."
+            }
+          ],
+          "slots": [
+            {
+              "name": "",
+              "description": "A table with a row for each place, and a column for each series. It shows when the script does not load. The plot follows each change in it."
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "caption",
+              "description": "The caption of the table."
+            },
+            {
+              "name": "key",
+              "description": "The names of the series, each with its line and its shape."
+            },
+            {
+              "name": "picture",
+              "description": "The box with the picture."
+            },
+            {
+              "name": "tip",
+              "description": "The values near the pointer."
+            },
+            {
+              "name": "numbers",
+              "description": "The part that opens to show the table."
+            }
+          ],
+          "cssProperties": [
+            {
+              "name": "--ubc-text-s",
+              "description": "Small words, such as a count.",
+              "default": "0.875rem"
+            },
+            {
+              "name": "--ubc-text-m",
+              "description": "Ordinary words.",
+              "default": "1rem"
+            },
+            {
+              "name": "--ubc-space-2",
+              "description": "Between two buttons.",
+              "default": "0.5rem"
+            },
+            {
+              "name": "--ubc-space-4",
+              "description": "Between two parts of a page.",
+              "default": "1.5rem"
+            },
+            {
+              "name": "--ubc-radius",
+              "description": "The corners of controls and surfaces.",
+              "default": "0.25rem"
+            },
+            {
+              "name": "--ubc-color-page",
+              "description": "The background of the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#ffffff, #002145)"
+            },
+            {
+              "name": "--ubc-color-text",
+              "description": "Words, and the background of the header on a light page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#002145, #ffffff)"
+            },
+            {
+              "name": "--ubc-color-muted",
+              "description": "Words that matter less. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#47586e, #b9cbe0)"
+            },
+            {
+              "name": "--ubc-color-line",
+              "description": "A line between things, never the only sign of a control. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#c5d1df, #2f5078)"
+            },
+            {
+              "name": "--ubc-color-control",
+              "description": "The edge of an input. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#5f7690, #8aa5c4)"
+            },
+            {
+              "name": "--ubc-color-action",
+              "description": "Things to press, and links. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#0055b7, #8cc2ff)"
+            },
+            {
+              "name": "--ubc-color-focus",
+              "description": "The ring around the thing that has the focus.",
+              "default": "var(--ubc-color-action)"
+            },
+            {
+              "name": "--ubc-control-edge",
+              "description": "The edge of an input and of a quiet button.",
+              "default": "var(--ubc-color-control)"
+            },
+            {
+              "name": "--ubc-control-edge-width",
+              "description": "The thickness of that edge.",
+              "default": "2px"
+            },
+            {
+              "name": "--ubc-control-height",
+              "description": "The least height of a button and of an input. Keep it at 44 px or more.",
+              "default": "3rem"
+            },
+            {
+              "name": "--ubc-control-radius",
+              "description": "The corners of a button and of an input.",
+              "default": "var(--ubc-radius)"
+            },
+            {
+              "name": "--ubc-button-weight",
+              "description": "The weight of the words on a button.",
+              "default": "700"
+            },
+            {
+              "name": "--ubc-button-quiet-text",
+              "description": "The words on a quiet button.",
+              "default": "var(--ubc-color-text)"
+            },
+            {
+              "name": "--ubc-plot-1",
+              "description": "The first colour of ubc-plot. Keep each of the four 3 to 1 on the page.",
+              "default": "var(--ubc-color-action)"
+            },
+            {
+              "name": "--ubc-plot-2",
+              "description": "The second colour of ubc-plot.",
+              "default": "light-dark(#d4580a, #e76624)"
+            },
+            {
+              "name": "--ubc-plot-3",
+              "description": "The third colour of ubc-plot.",
+              "default": "light-dark(#00a088, #00a888)"
+            },
+            {
+              "name": "--ubc-plot-4",
+              "description": "The fourth colour of ubc-plot.",
+              "default": "light-dark(#8a3ffc, #c77dff)"
+            },
+            {
+              "name": "--ubc-plot-bar",
+              "description": "The bars of a histogram and the boxes of a box plot.",
+              "default": "var(--ubc-plot-1, var(--ubc-color-action))"
+            },
+            {
+              "name": "--ubc-plot-grid",
+              "description": "The thin lines behind the marks.",
+              "default": "var(--ubc-color-line)"
+            },
+            {
+              "name": "--ubc-plot-line-width",
+              "description": "The thickness of a line. It follows the size of the words.",
+              "default": "calc(1.5px + 0.07em)"
+            },
+            {
+              "name": "--ubc-plot-point-size",
+              "description": "The width of a point. It follows the size of the words.",
+              "default": "0.6em"
+            },
+            {
+              "name": "--ubc-stage-size",
+              "description": "Read only. The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies.",
+              "default": "var(--ubc-text-m)"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "custom-element-definition",
+          "name": "ubc-plot",
+          "declaration": {
+            "name": "UbcPlot",
+            "module": "dist/plot.js"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "dist/question.js",
       "declarations": [
         {

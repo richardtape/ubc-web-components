@@ -46,6 +46,7 @@
 <li><a href="ubc-menu.html">ubc-menu</a></li>
 <li><a href="ubc-notes.html">ubc-notes</a></li>
 <li><a href="ubc-pick.html">ubc-pick</a></li>
+<li><a href="ubc-plot.html">ubc-plot</a></li>
 <li><a href="ubc-prose.html">ubc-prose</a></li>
 <li><a href="ubc-question.html">ubc-question</a></li>
 <li><a href="ubc-record.html">ubc-record</a></li>
@@ -64,7 +65,7 @@
 <ol>
 <li>Write a stylesheet, such as <code>own.css</code>, with this line.</li>
 </ol>
-<pre><code>:root { --ubc-color-brand: #00703c }</code></pre>
+<pre><code>:root {</code></pre>
 <ol start="2">
 <li>Replace <code>#00703c</code> with the colour of your department.</li>
 <li>Load the stylesheet after <code>theme.css</code>, on every page.</li>
@@ -419,7 +420,8 @@
 <pre><code id="code-9">/* Lab bench. For a page that people use all through a lab, beside other windows on a laptop.
    Small letters that are easy to read, little space, and a table with rules, like a page of a lab book.
    The violet is the colour of the stain that the first lab in biology uses.
-   These values do the most: the text sizes, the spaces, and the first row of a table. */
+   These values do the most: the text sizes, the spaces, and the first row of a table.
+   The fourth colour of a plot is a stronger violet in dark. Ours is hard to tell from the links. */
 :root {
   --ubc-color-page: light-dark(#ffffff, #1b1530);
   --ubc-color-surface: light-dark(#f0edf7, #2a2247);
@@ -429,6 +431,7 @@
   --ubc-color-control: light-dark(#766c8d, #978cb5);
   --ubc-color-action: light-dark(#5b2a9d, #c7a8ff);
   --ubc-color-on-action: light-dark(#ffffff, #1b1530);
+  --ubc-plot-4: light-dark(#8a3ffc, #c95ffd);
 
   --ubc-font: Tahoma, &quot;Segoe UI&quot;, Roboto, &quot;DejaVu Sans Condensed&quot;, sans-serif;
   --ubc-text-s: 0.75rem;
@@ -504,7 +507,8 @@
    Each answer is a speech bubble on a coloured wall. The letters have serifs, because a person who learns
    a language must tell I, l and 1 apart, and must see each accent.
    These values do the most: the page colour, the corners, and the background of cards and choices.
-   One square corner makes the bubble: at the end for your own answer, and at the start for what others wrote. */
+   One square corner makes the bubble: at the end for your own answer, and at the start for what others wrote.
+   The third colour of a plot is a darker green in light, so that it shows on the coloured wall. */
 :root {
   --ubc-color-page: light-dark(#bfe6e3, #0c3f44);
   --ubc-color-surface: light-dark(#ffffff, #155258);
@@ -518,6 +522,7 @@
   --ubc-color-good: light-dark(#075c33, #8fe6b4);
   --ubc-color-warn: light-dark(#744000, #ffd27d);
   --ubc-color-bad: light-dark(#9c1812, #ffc2bb);
+  --ubc-plot-3: light-dark(#098d78, #00a888);
 
   --ubc-font: Charter, &quot;Bitstream Charter&quot;, &quot;Iowan Old Style&quot;, Cambria, Georgia, serif;
   --ubc-text-s: 1rem;

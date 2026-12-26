@@ -96,6 +96,13 @@ const pairs: Pair[] = [
   { what: 'a bar on its track', front: bar, back: track, least: shapes },
   { what: 'words on a bar', front: text, back: bar, least: words, onBar: true },
   { what: 'words on the track of a bar', front: text, back: track, least: words, onBar: true },
+  // A line or a point of a plot is a shape on the page.
+  ...([
+    ['first', 'var(--ubc-plot-1, var(--ubc-color-action))'],
+    ['second', 'var(--ubc-plot-2, light-dark(#d4580a, #e76624))'],
+    ['third', 'var(--ubc-plot-3, light-dark(#00a088, #00a888))'],
+    ['fourth', 'var(--ubc-plot-4, light-dark(#8a3ffc, #c77dff))'],
+  ] as const).map(([which, front]) => ({ what: `the ${which} colour of a plot`, front, back: page, least: shapes })),
 ]
 
 /** A value to change. `was` is what it holds now, as CSS. `start` is that colour in this scheme, and `shade` is the nearest one of the same hue that passes, when there is one. */

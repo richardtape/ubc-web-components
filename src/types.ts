@@ -10,6 +10,7 @@ import type { UbcMenu } from './elements/menu.ts'
 import type { UbcMessage } from './elements/message.ts'
 import type { UbcNotes } from './elements/notes.ts'
 import type { UbcPick } from './elements/pick.ts'
+import type { UbcPlot } from './elements/plot.ts'
 import type { UbcProse } from './elements/prose.ts'
 import type { UbcQuestion } from './elements/question.ts'
 import type { UbcRecord } from './elements/record.ts'
@@ -41,7 +42,7 @@ export type { Heard, Speak } from './elements/speak.ts'
 export type { TableColumn, TableRow } from './elements/table.ts'
 export type { TimerTime } from './elements/timer.ts'
 export type { UploadWords } from './elements/upload.ts'
-export type { UbcApp, UbcCards, UbcChart, UbcChat, UbcChoice, UbcCite, UbcMenu, UbcMessage, UbcNotes, UbcPick, UbcProse, UbcQuestion, UbcRecord, UbcSources, UbcSpeak, UbcStage, UbcTable, UbcTimer, UbcTurn, UbcUpload, UbcWriting }
+export type { UbcApp, UbcCards, UbcChart, UbcChat, UbcChoice, UbcCite, UbcMenu, UbcMessage, UbcNotes, UbcPick, UbcPlot, UbcProse, UbcQuestion, UbcRecord, UbcSources, UbcSpeak, UbcStage, UbcTable, UbcTimer, UbcTurn, UbcUpload, UbcWriting }
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -55,6 +56,7 @@ declare global {
     'ubc-message': UbcMessage
     'ubc-notes': UbcNotes
     'ubc-pick': UbcPick
+    'ubc-plot': UbcPlot
     'ubc-prose': UbcProse
     'ubc-question': UbcQuestion
     'ubc-record': UbcRecord

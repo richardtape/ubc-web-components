@@ -1,7 +1,8 @@
 /* Lab bench. For a page that people use all through a lab, beside other windows on a laptop.
    Small letters that are easy to read, little space, and a table with rules, like a page of a lab book.
    The violet is the colour of the stain that the first lab in biology uses.
-   These values do the most: the text sizes, the spaces, and the first row of a table. */
+   These values do the most: the text sizes, the spaces, and the first row of a table.
+   The fourth colour of a plot is a stronger violet in dark. Ours is hard to tell from the links. */
 :root {
   --ubc-color-page: light-dark(#ffffff, #1b1530);
   --ubc-color-surface: light-dark(#f0edf7, #2a2247);
@@ -11,6 +12,7 @@
   --ubc-color-control: light-dark(#766c8d, #978cb5);
   --ubc-color-action: light-dark(#5b2a9d, #c7a8ff);
   --ubc-color-on-action: light-dark(#ffffff, #1b1530);
+  --ubc-plot-4: light-dark(#8a3ffc, #c95ffd);
 
   --ubc-font: Tahoma, "Segoe UI", Roboto, "DejaVu Sans Condensed", sans-serif;
   --ubc-text-s: 0.75rem;

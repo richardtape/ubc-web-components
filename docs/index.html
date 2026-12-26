@@ -46,6 +46,7 @@
 <li><a href="ubc-menu.html">ubc-menu</a></li>
 <li><a href="ubc-notes.html">ubc-notes</a></li>
 <li><a href="ubc-pick.html">ubc-pick</a></li>
+<li><a href="ubc-plot.html">ubc-plot</a></li>
 <li><a href="ubc-prose.html">ubc-prose</a></li>
 <li><a href="ubc-question.html">ubc-question</a></li>
 <li><a href="ubc-record.html">ubc-record</a></li>
@@ -132,6 +133,7 @@ app.use('/ui', express.static(assetsDir))</code></pre>
 <div><dt><a href="ubc-menu.html">ubc-menu</a></dt><dd>A button that opens a short list of actions about one thing, such as a file, a post or a booking.</dd></div>
 <div><dt><a href="ubc-notes.html">ubc-notes</a></dt><dd>Notes that belong to exact words of a text, such as the comments of a reader on an essay.</dd></div>
 <div><dt><a href="ubc-pick.html">ubc-pick</a></dt><dd>A person chooses one or several from a long list, such as people, courses or learning objectives.</dd></div>
+<div><dt><a href="ubc-plot.html">ubc-plot</a></dt><dd>Draws numbers as a line, a scatter, a histogram or a box plot.</dd></div>
 <div><dt><a href="ubc-prose.html">ubc-prose</a></dt><dd>Long text that an AI or a person wrote in Markdown, made safe to show.</dd></div>
 <div><dt><a href="ubc-question.html">ubc-question</a></dt><dd>More than a choice: put in order, match, fill the blank, or write a number with its unit.</dd></div>
 <div><dt><a href="ubc-record.html">ubc-record</a></dt><dd>A spoken answer: a student records, listens, records again, and sends it with your form.</dd></div>
@@ -163,6 +165,7 @@ app.use('/ui', express.static(assetsDir))</code></pre>
 <li><a href="ubc-menu.html">ubc-menu</a>: a button that opens the actions of one thing, such as a file. It asks before Delete.</li>
 <li><a href="ubc-notes.html">ubc-notes</a>: notes on exact words of a text, such as the comments of a reader on an essay.</li>
 <li><a href="ubc-pick.html">ubc-pick</a>: people choose one or several from a long list, such as courses or people.</li>
+<li><a href="ubc-plot.html">ubc-plot</a>: a line, scatter, histogram or box plot of your numbers, with the numbers as a table.</li>
 <li><a href="ubc-speak.html">ubc-speak</a>: a person speaks, and the words come into the box of <code>ubc-writing</code>.</li>
 </ul>
 <ul>
@@ -185,6 +188,7 @@ app.use('/ui', express.static(assetsDir))</code></pre>
 <li><code>ubc-cards</code> has <code>items</code>: a list of <code>{ id, text, by, lang, hidden }</code>.</li>
 <li><code>ubc-table</code> has <code>columns</code> and <code>rows</code>.</li>
 <li><code>ubc-chat</code> has <code>turns</code>: a list of <code>{ id, from, by, text, lang, state, sources }</code>.</li>
+<li><code>ubc-plot</code> has <code>data</code>: <code>{ series: [{ name, points }] }</code>, or <code>values</code> in place of <code>points</code>.</li>
 </ul>
 <figure class="code">
 <figcaption><span>smallest.js</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy smallest.js" hidden>Copy</button></figcaption>

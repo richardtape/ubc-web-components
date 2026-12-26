@@ -13,6 +13,7 @@ export const extras: Record<string, string> = {
   'ubc-menu': 'menu',
   'ubc-notes': 'ubc-notes',
   'ubc-pick': 'pick',
+  'ubc-plot': 'plot',
   'ubc-record': 'record',
   'ubc-speak': 'speak',
 }
