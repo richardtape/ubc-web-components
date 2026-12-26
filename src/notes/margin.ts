@@ -52,26 +52,15 @@ export const margin: Layout = {
 
         // Read all places first, then write. So the browser measures the page once.
         const { top } = list.getBoundingClientRect()
-        const notes = shown.map(({ item, button, range, isOpen }) => ({ item, isOpen, y: (button ?? range).getBoundingClientRect().top - top, size: item.offsetHeight + 12 }))
-        if (open) {
-          // It stands at its words. The ones before it that have no room above it go below it.
-          const before = notes.splice(0, shown.indexOf(open))
-          let room = notes[0]!.y
-          const above = before.filter(({ size }) => (room -= size) >= 0)
-          notes.splice(1, 0, ...before.slice(above.length))
-          notes.unshift(...above)
-        }
-        // Down the page, a note stands at its number, or below the last one. Then up the page, the ones above the open note make room.
+        const notes = shown.map(({ item, button, range }) => ({ item, y: (button ?? range).getBoundingClientRect().top - top, size: item.offsetHeight + 12 }))
+        // Always in the order of the text. A note stands at its number, or below the last one.
         let end = 0
-        for (const note of notes) {
-          if (!note.isOpen) note.y = Math.max(note.y, end)
-          end = note.y + note.size
+        for (const { item, y, size } of notes) {
+          const place = Math.max(y, end)
+          item.style.top = `${place}px`
+          end = place + size
         }
         list.style.minBlockSize = `${end}px`
-        for (const note of notes.reverse()) {
-          end = Math.min(note.y, end - note.size)
-          note.item.style.top = `${end}px`
-        }
         if (isNew) open?.item.scrollIntoView({ block: 'nearest' })
       },
       stop() {

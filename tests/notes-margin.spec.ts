@@ -28,16 +28,22 @@ const away = async (page: Page, n: number) => {
   return Math.abs((await item(page, n).boundingBox())!.y + padding - (await number(page, n).boundingBox())!.y)
 }
 
-test('all notes stand beside the text, and the open one stands at its words', async ({ page }) => {
+test('all notes stand beside the text in the order of their numbers, and opening one moves none before it', async ({ page }) => {
   const said = listen(page)
   await visit(page, path, 1280, 900)
   await expectApart(page)
   expect(await away(page, 1)).toBeLessThan(2)
+  const places = () => page.locator('[data-note]').evaluateAll((all) => all.map((each) => each.getBoundingClientRect().top))
+  const before = await places()
+  expect(before).toEqual(before.toSorted((a, b) => a - b))
   for (const n of [3, 2, 4, 1]) {
     await number(page, n).click()
     await settle(page)
     await expect(item(page, n)).toBeFocused()
-    expect(await away(page, n)).toBeLessThan(2)
+    const now = await places()
+    // The Close button makes the open note higher, so only the ones after it can go down.
+    expect(now.slice(0, n)).toEqual(before.slice(0, n))
+    expect(now).toEqual(now.toSorted((a, b) => a - b))
     await expectApart(page)
   }
   await page.keyboard.press('Escape')
@@ -53,7 +59,6 @@ test('a note that is out of sight comes into sight', async ({ page }) => {
   await number(page, 4).press('Enter')
   await settle(page)
   await expect(item(page, 4)).toBeInViewport({ ratio: 0.99 })
-  await expect(number(page, 4)).toBeInViewport()
 })
 
 test('a note that grows gets its room', async ({ page }) => {
@@ -168,7 +173,6 @@ test('the width of the element decides, and the open note stays open when it cha
   await settle(page)
   await settle(page)
   await expectApart(page)
-  expect(await away(page, 4)).toBeLessThan(2)
 })
 
 test('with 200% text a note can be read and closed at 1280 and at 320 px', async ({ page, browserName }) => {
