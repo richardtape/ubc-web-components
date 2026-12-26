@@ -21,7 +21,7 @@ app.use('/ui', express.static(assetsDir))
 | Choose; book a time; marked answers | `ubc-choice kind="one\|many\|rating"`. Marks: in the guide |
 | Write an answer | `ubc-writing name="…" max="500"` around label and `<textarea>` |
 
-`GUIDE.md`: a section on each. `EXTRAS.md`: chat (`ubc-chat`, `ubc-turn`), AI text (`ubc-prose`, `ubc-sources`, `ubc-cite`), a join code, steps, files (`ubc-upload`), a timer (`ubc-timer`), maths, molecules, diagrams.
+`GUIDE.md`: a section each. `EXTRAS.md`: chat `ubc-chat`, `ubc-turn`; AI text `ubc-prose`, `ubc-sources`, `ubc-cite`; files `ubc-upload`; timer `ubc-timer`; actions `ubc-menu`; join code, steps, maths, molecules, diagrams.
 
 Phone:
 ```html
@@ -74,7 +74,7 @@ const rows = await fetch('results.json').then((r) => r.ok && r.json()).catch(() 
 if (rows) table.rows = rows
 else document.querySelector('ubc-message').hidden = false
 ```
-Projector, same head. Its script sets `rows`:
+Projector, same head. A script sets `rows`:
 ```html
 <script type="module" src="projector.js"></script>
 <ubc-stage>
@@ -85,15 +85,15 @@ Projector, same head. Its script sets `rows`:
 ```
 To hide cards: `<ubc-cards moderate>`, presenter only.
 
-Colour: after `theme.css`, load `own.css` with `:root { --ubc-color-brand: #00703c }`. Alone, it keeps words readable.
+Colour: after `theme.css`, load `own.css` with `:root { --ubc-color-brand: #00703c }`. It keeps words readable.
 
-A page that updates by itself needs a Pause button (projector: `slot="aside"`).
+A page that updates itself needs a Pause button (projector: `slot="aside"`).
 
 ## Mistakes
-1. A full bar is the sum. If each row has the same limit, set `total` to it. People choose several: the number of people.
-2. Data as an attribute. Set the property, the whole list.
+1. A full bar is the sum. One limit for each row: set `total` to it. Several choices: the number of people.
+2. Data as an attribute. Set the property: the whole list.
 3. `ubc-stage` in `ubc-app`. Write the public join address, not `location`.
 4. Never send a right answer to a page that asks, or a hidden card to the class.
-5. On the server, escape people's words in HTML. Never write data in a `<script>`.
-6. New HTML around a form while a person types.
+5. The server escapes people's words in HTML. No data in a `<script>`.
+6. New HTML around a form in use.
 7. CSS inside an element. Set its `--ubc-` values.

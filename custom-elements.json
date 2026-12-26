@@ -3068,6 +3068,231 @@
     },
     {
       "kind": "javascript-module",
+      "path": "dist/menu.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "name": "UbcMenu",
+          "tagName": "ubc-menu",
+          "description": "A button that opens a short list of actions about one thing.",
+          "attributes": [
+            {
+              "name": "about",
+              "type": {
+                "text": "string"
+              },
+              "description": "The name of the thing. The button is then \"Actions for Ice core data\" for a screen reader.",
+              "fieldName": "about"
+            },
+            {
+              "name": "layout",
+              "type": {
+                "text": "'sheet' | 'card' | 'strip'"
+              },
+              "description": "How the actions show. The default is \"sheet\".",
+              "fieldName": "layout"
+            },
+            {
+              "name": "button",
+              "type": {
+                "text": "'dots'"
+              },
+              "description": "Three dots in place of the word.",
+              "fieldName": "button"
+            },
+            {
+              "name": "close",
+              "type": {
+                "text": "string"
+              },
+              "description": "The word of the Close button of \"sheet\". The default is \"Close\".",
+              "fieldName": "close"
+            },
+            {
+              "name": "again",
+              "type": {
+                "text": "string"
+              },
+              "description": "What it says when it asks again, because the app changed something under the question. The default is \"Something changed. Look again before you answer.\"",
+              "fieldName": "again"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "about",
+              "attribute": "about",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The name of the thing. The button is then \"Actions for Ice core data\" for a screen reader."
+            },
+            {
+              "kind": "field",
+              "name": "layout",
+              "attribute": "layout",
+              "type": {
+                "text": "'sheet' | 'card' | 'strip' | null"
+              },
+              "description": "How the actions show. The default is \"sheet\"."
+            },
+            {
+              "kind": "field",
+              "name": "button",
+              "attribute": "button",
+              "type": {
+                "text": "'dots' | null"
+              },
+              "description": "Three dots in place of the word."
+            },
+            {
+              "kind": "field",
+              "name": "close",
+              "attribute": "close",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The word of the Close button of \"sheet\". The default is \"Close\"."
+            },
+            {
+              "kind": "field",
+              "name": "again",
+              "attribute": "again",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "What it says when it asks again, because the app changed something under the question. The default is \"Something changed. Look again before you answer.\""
+            }
+          ],
+          "events": [
+            {
+              "name": "ubc-menu-ask",
+              "type": {
+                "text": "CustomEvent<MenuAsk>"
+              },
+              "description": "A person chose a dangerous action. After `preventDefault()` the element does not ask, and `event.detail.go()` sends the action."
+            }
+          ],
+          "slots": [
+            {
+              "name": "",
+              "description": "A `<details>` with a `<summary>` and a list of links and buttons, in a form."
+            }
+          ],
+          "cssParts": [],
+          "cssProperties": [
+            {
+              "name": "--ubc-color-bad",
+              "description": "What failed, and a danger button.",
+              "default": "light-dark(#b3261e, #ffb0a8)"
+            },
+            {
+              "name": "--ubc-text-s",
+              "description": "Small words, such as a count.",
+              "default": "0.875rem"
+            },
+            {
+              "name": "--ubc-text-m",
+              "description": "Ordinary words.",
+              "default": "1rem"
+            },
+            {
+              "name": "--ubc-radius",
+              "description": "The corners of controls and surfaces.",
+              "default": "0.25rem"
+            },
+            {
+              "name": "--ubc-color-page",
+              "description": "The background of the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#ffffff, #002145)"
+            },
+            {
+              "name": "--ubc-color-surface",
+              "description": "A quiet area on the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#e6edf5, #0c3059)"
+            },
+            {
+              "name": "--ubc-color-text",
+              "description": "Words, and the background of the header on a light page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#002145, #ffffff)"
+            },
+            {
+              "name": "--ubc-color-muted",
+              "description": "Words that matter less. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#47586e, #b9cbe0)"
+            },
+            {
+              "name": "--ubc-color-line",
+              "description": "A line between things, never the only sign of a control. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#c5d1df, #2f5078)"
+            },
+            {
+              "name": "--ubc-color-control",
+              "description": "The edge of an input. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#5f7690, #8aa5c4)"
+            },
+            {
+              "name": "--ubc-color-action",
+              "description": "Things to press, and links. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#0055b7, #8cc2ff)"
+            },
+            {
+              "name": "--ubc-color-on-action",
+              "description": "Words on action, and on bad. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#ffffff, #002145)"
+            },
+            {
+              "name": "--ubc-color-focus",
+              "description": "The ring around the thing that has the focus.",
+              "default": "var(--ubc-color-action)"
+            },
+            {
+              "name": "--ubc-control-edge",
+              "description": "The edge of an input and of a quiet button.",
+              "default": "var(--ubc-color-control)"
+            },
+            {
+              "name": "--ubc-control-edge-width",
+              "description": "The thickness of that edge.",
+              "default": "2px"
+            },
+            {
+              "name": "--ubc-control-radius",
+              "description": "The corners of a button and of an input.",
+              "default": "var(--ubc-radius)"
+            },
+            {
+              "name": "--ubc-button-weight",
+              "description": "The weight of the words on a button.",
+              "default": "700"
+            },
+            {
+              "name": "--ubc-surface-radius",
+              "description": "The corners of a dialog or a surface.",
+              "default": "var(--ubc-radius)"
+            },
+            {
+              "name": "--ubc-table-cell-padding",
+              "description": "The space above and below the words of a cell. On a stage it follows the size of the words.",
+              "default": "0.75rem"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "custom-element-definition",
+          "name": "ubc-menu",
+          "declaration": {
+            "name": "UbcMenu",
+            "module": "dist/menu.js"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "dist/question.js",
       "declarations": [
         {
@@ -3075,7 +3300,7 @@
           "customElement": true,
           "name": "UbcQuestion",
           "tagName": "ubc-question",
-          "description": "**The right answer must never be in a page that is still asking.** A student can read the source of a page. So shuffle\nthe lines and the partners, and never put the right order in an `id` or a `value`. This element cannot mark an answer.\n\nA question that a person answers with more than a choice: put lines in order, match them, fill the blanks, or write a\nnumber with its unit. To choose from answers that you wrote, use `ubc-choice`. The fields inside stay ordinary fields.\nThe form posts them, with the script and without it. So two lines can have one place there, and the server checks.\n\nPut a fieldset inside, with the question in its legend. After the legend:\n- `order`: an `<ol>`. Each line has a label and a `<select>` with the places 1, 2 and so on.\n- `match`: a `<ul>`. Each line has a label and a `<select>` with the partners.\n- `blank`: a `<p>`. Each blank is an `<input>`, or a `<select>` to choose.\n- `number`: a `<p>` with an `<input>`. Its unit is words, a `<select>` or a second `<input>`.\n\nEach `<select>` begins with `<option value=\"\">Choose</option>`. A field with no label needs an `aria-label`.\n\n**A formula or a picture.** On a line, write its name for buttons and errors: `<li data-name=\"Graph A\">`. For partners,\ngive each option its name in words, and add a list with the drawings: `<ul data-partners><li data-value=\"2\">…</li></ul>`.\n`data-value` is the `value` of the option.\n\n**After the answer**, the server sends the question again with `<fieldset disabled>`. With no marks, it shows only\nwhat the person sent. The marks are those of `ubc-choice`: `<p data-mark=\"partly\">` after the legend, for the whole\nquestion, and `<small data-mark=\"wrong\">` after a field. The right answer is `<small data-answer=\"4\">The answer is\nBuilds proteins.</small>`, after the mark. Its value is the right `value`. A script that does this in the open page first\ndisables the fieldset, and then writes the marks. The other way round, the marks are made empty.",
+          "description": "**The right answer must never be in a page that is still asking.** A student can read the source of a page. So shuffle\nthe lines and the partners, and never put the right order in an `id` or a `value`. This element cannot mark an answer.\n\nA question that a person answers with more than a choice. They put lines in order, match them, fill the blanks, or\nwrite a number with its unit. To choose from answers that you wrote, use `ubc-choice`. The fields inside stay ordinary fields.\nThe form posts them, with the script and without it. So two lines can have one place there, and the server checks.\n\nPut a fieldset inside, with the question in its legend. After the legend:\n- `order`: an `<ol>`. Each line has a label and a `<select>` with the places 1, 2 and so on.\n- `match`: a `<ul>`. Each line has a label and a `<select>` with the partners.\n- `blank`: a `<p>`. Each blank is an `<input>`, or a `<select>` to choose.\n- `number`: a `<p>` with an `<input>`. Its unit is words, a `<select>` or a second `<input>`.\n\nEach `<select>` begins with `<option value=\"\">Choose</option>`. A field with no label needs an `aria-label`.\n\n**A formula or a picture.** On a line, write its name for buttons and errors: `<li data-name=\"Graph A\">`. For partners,\ngive each option its name in words, and add a list with the drawings: `<ul data-partners><li data-value=\"2\">…</li></ul>`.\n`data-value` is the `value` of the option.\n\n**After the answer**, the server sends the question again with `<fieldset disabled>`. With no marks, it shows only\nwhat the person sent. The marks are those of `ubc-choice`: `<p data-mark=\"partly\">` after the legend, for the whole\nquestion, and `<small data-mark=\"wrong\">` after a field. The right answer is `<small data-answer=\"4\">The answer is\nBuilds proteins.</small>`, after the mark. Its value is the right `value`. A script that does this in the open page first\ndisables the fieldset, and then writes the marks. The other way round, the marks are made empty.",
           "attributes": [
             {
               "name": "kind",
@@ -3148,7 +3373,15 @@
               "description": "In a match, two lines can have the same partner."
             }
           ],
-          "events": [],
+          "events": [
+            {
+              "name": "ubc-refit",
+              "type": {
+                "text": "CustomEvent<null>"
+              },
+              "description": "The question needs more or less space than before. `<ubc-stage>` uses this."
+            }
+          ],
           "slots": [
             {
               "name": "",

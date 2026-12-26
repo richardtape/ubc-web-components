@@ -37,6 +37,19 @@ Takes files. Do not use it for files that stay in the browser.
 - `files`: chosen, not stored. `words`: your own.
 - `ubc-files` `{ files }`, `ubc-uploaded` `{ stored }`.
 
+## ubc-menu
+A button with a list of actions about one thing. Do not use it for the page's menu, a choice or one action.
+
+<!-- part menu/smallest.html | <form | <ul> | value="delete" | </form> -->
+
+- `<li>`: link or submit button. `about`: the thing.
+- `layout`: "sheet", "card" or "strip" (in the page). `button="dots"`.
+- After a yes, the post has asked=yes. That is no proof: check the person and their rights. Without it, answer with a page that asks.
+- Script: on submit, read new FormData(form, event.submitter) before any await. Say what happened, move the focus.
+- `disabled`: say why in `<small>`.
+- Words: `close`, `again`. French: `aria-label` on `<summary>`.
+- Own dialog: `ubc-menu-ask`, preventDefault(), detail.go().
+
 ## ubc-question
 Order, match, blanks, or a number with its unit. Do not use it to choose from your answers: `ubc-choice`.
 
