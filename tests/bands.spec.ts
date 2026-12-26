@@ -375,7 +375,7 @@ test('our elements and a table have the colour of the page behind them, and each
   const css = readFileSync(new URL('../src/theme.css', import.meta.url), 'utf8').split('/* The words of a band.')[1]!
   const tags = globSync('*.ts', { cwd: new URL('../src/elements/', import.meta.url) }).map((file) => `ubc-${file.slice(0, -3)}`)
   expect(tags.length).toBeGreaterThan(5)
-  for (const tag of tags.filter((each) => !['ubc-app', 'ubc-stage'].includes(each))) expect(css.split(`${tag},`).length - 1, tag).toBe(['ubc-sources', 'ubc-cite', 'ubc-turn'].includes(tag) ? 1 : 2) // the first has its own colour, the second stands in ubc-prose, and the third in ubc-chat
+  for (const tag of tags.filter((each) => !['ubc-app', 'ubc-stage', 'ubc-speak'].includes(each))) expect(css.split(`${tag},`).length - 1, tag).toBe(['ubc-sources', 'ubc-cite', 'ubc-turn'].includes(tag) ? 1 : 2) // the first has its own colour, the second stands in ubc-prose, and the third in ubc-chat. ubc-speak stands in ubc-writing, which is in both
 })
 
 test('a page with no band pays nothing, and a page scrolled sideways keeps its place', async ({ page }) => {
