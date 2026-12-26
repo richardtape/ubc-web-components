@@ -2,9 +2,9 @@
 
 An extra is an element that few pages need. It has a script of its own, and only a page with its tag loads that. This text is for an agent or a person who makes one, in any faculty. Do the steps in order. Read the files that a step names.
 
-**The name.** Until we adopt your extra, its tag has the prefix of your faculty, such as `arts-`, and never `ubc-`. A tag must not say that it is ours when nobody here has read it. Its events and its own named values have the same prefix: `arts-picked`, `--arts-pick-size`. When we adopt it, the prefix becomes `ubc-`, and each app that uses it changes that one word. After the prefix comes one word in small letters.
+**The name.** Until we adopt your extra, its tag has the prefix of your faculty, such as `arts-`, and never `ubc-`. A tag must not say that it is ours when nobody here has read it. Its events and its own named values have the same prefix: `arts-raffled`, `--arts-raffle-size`. When we adopt it, the prefix becomes `ubc-`, and each app that uses it changes that one word. After the prefix comes one word in small letters.
 
-The example here is `arts-pick`. Its files have the name `pick`.
+The example here is `arts-raffle`. Its files have the name `raffle`.
 
 ## 1. Decide if it is an extra
 Look for what is there. Stop when one of these is enough.
@@ -22,7 +22,7 @@ You need git and Node 24. Make a fork of the repository that `package.json` name
 ```sh
 git clone <address of your fork> ubc-web-components
 cd ubc-web-components
-git switch -c pick
+git switch -c raffle
 npm ci
 npx playwright install chromium firefox webkit
 npx playwright test tests/extras.spec.ts --project=chromium
@@ -64,7 +64,7 @@ Then run `npm run docs`. It makes `dist/`, `docs/`, `EXTRAS.md` and `custom-elem
 
 A whole extra:
 
-`examples/pick/smallest.html`:
+`examples/raffle/smallest.html`:
 ```html
 <!doctype html>
 <html lang="en">
@@ -78,28 +78,28 @@ A whole extra:
 <body>
   <ubc-app name="Group work">
     <h1>Who speaks next?</h1>
-    <arts-pick unit="group">
+    <arts-raffle unit="group">
       <ul>
         <li>Clouds</li>
         <li>Oceans</li>
         <li>Forests</li>
       </ul>
-    </arts-pick>
+    </arts-raffle>
   </ubc-app>
 </body>
 </html>
 ```
 
-`tests/pick.spec.ts`:
+`tests/raffle.spec.ts`:
 ```ts
 import { expect, test } from '@playwright/test'
 import { checkExamples, settle, tooSmall, visit } from './pages.ts'
 
-const path = 'examples/pick/smallest.html'
+const path = 'examples/raffle/smallest.html'
 checkExamples([path])
 
 test('each line has one turn, and the page does not jump', async ({ page }) => {
-  const height = () => page.locator('arts-pick').evaluate((element) => element.getBoundingClientRect().height)
+  const height = () => page.locator('arts-raffle').evaluate((element) => element.getBoundingClientRect().height)
   await visit(page, path, 390, 844, false) // without the script
   const before = await height()
   await visit(page, path, 390, 844)
@@ -116,7 +116,7 @@ test('each line has one turn, and the page does not jump', async ({ page }) => {
 })
 ```
 
-`src/elements/pick.ts`:
+`src/elements/raffle.ts`:
 ```ts
 import { UbcElement, setText, type Setting } from '../base.ts'
 import { setWords } from '../language.ts'
@@ -124,13 +124,13 @@ import { quietButton } from '../quiet.ts'
 
 /**
  * Picks one line of the list inside it.
- * @element arts-pick
+ * @element arts-raffle
  * @attr {string} unit - What a line is, in the singular. The default is "name".
- * @fires {CustomEvent<{ text: string }>} arts-picked - A person pressed the button.
+ * @fires {CustomEvent<{ text: string }>} arts-raffled - A person pressed the button.
  * @slot - The list.
  */
-export class ArtsPick extends UbcElement {
-  static tag = 'arts-pick'
+export class ArtsRaffle extends UbcElement {
+  static tag = 'arts-raffle'
   static observedAttributes = ['unit']
   static styles = `
     :host { display: block }
@@ -159,7 +159,7 @@ export class ArtsPick extends UbcElement {
     this.#had.add(line)
     this.#text = line.textContent.trim()
     this.changed()
-    this.send('arts-picked', { text: this.#text })
+    this.send('arts-raffled', { text: this.#text })
   }
 
   protected render(): void {
@@ -170,47 +170,47 @@ export class ArtsPick extends UbcElement {
 }
 ```
 
-`src/pick.ts`:
+`src/raffle.ts`:
 ```ts
 import { define } from './base.ts'
-import { ArtsPick } from './elements/pick.ts'
+import { ArtsRaffle } from './elements/raffle.ts'
 
-define(ArtsPick)
+define(ArtsRaffle)
 ```
 
 `src/extras.ts`, inside the braces of `extras`:
 ```ts
-  'arts-pick': 'pick',
+  'arts-raffle': 'raffle',
 ```
 
 `src/theme.css`, so that the page does not jump:
 ```css
 @layer ubc {
-  arts-pick:not(:defined) { display: block; padding-block-start: calc(3em + var(--ubc-control-height, 3rem)) }
+  arts-raffle:not(:defined) { display: block; padding-block-start: calc(3em + var(--ubc-control-height, 3rem)) }
 }
 ```
 
-`pages/arts-pick.html`:
+`pages/arts-raffle.html`:
 ```html
-<h1>arts-pick</h1>
+<h1>arts-raffle</h1>
 <p class="lead">Picks one line of a list, such as the group that speaks next.</p>
 <h2 id="not">When not to use it</h2>
 <ul>
 <li>Do not use it when a person must choose. Use <a href="ubc-choice.html">ubc-choice</a>.</li>
 </ul>
 <h2 id="smallest">The smallest example</h2>
-<!-- live pick/smallest.html wide | The group that speaks next -->
+<!-- live raffle/smallest.html wide | The group that speaks next -->
 ```
 
 `pages/EXTRAS.md`, at the end:
 ```md
-## arts-pick
+## arts-raffle
 Picks one line of the list inside it. Each line has one turn before a line has a second one. Do not use it when a person must choose: use `ubc-choice`.
 
-<!-- part pick/smallest.html | <arts-pick | </arts-pick> -->
+<!-- part raffle/smallest.html | <arts-raffle | </arts-raffle> -->
 
 - `unit`: what a line is, in the singular. The default is "name".
-- `arts-picked`: the event after each press. Its `event.detail` is `{ text }`.
+- `arts-raffled`: the event after each press. Its `event.detail` is `{ text }`.
 ```
 
 For more than this example has:
@@ -223,7 +223,7 @@ For more than this example has:
 - To keep words in the browser, use `src/draft.ts`. Then `clearAll` of `ubc-writing` removes them too, at sign-out.
 - In `connectedCallback`, call the one of `super` first. In `disconnectedCallback`, stop your timers and observers.
 - Our words are in English. Set them with `setWords` in `src/language.ts`: it writes `lang="en"`, and the words of the page keep their language.
-- For a named value of its own, read `var(--arts-pick-size, 2em)`, and never set it. Add it to the list in the first comment of `src/theme.css`, under Layer 3, with the same fallback.
+- For a named value of its own, read `var(--arts-raffle-size, 2em)`, and never set it. Add it to the list in the first comment of `src/theme.css`, under Layer 3, with the same fallback.
 - The page must not jump when the script comes. If your element must take less room than its content, say so in its page. Do not hide the content before: when the script does not load, it is all that people have.
 - `ubc-stage` gives the size of the words and has a limited height. So write sizes in `em`, and let your element grow with its content. When it needs more or less room, call `this.send('ubc-refit', null)`. That event keeps our prefix.
 
@@ -243,7 +243,7 @@ For more than this example has:
 
 ## 6. Test it, and break it
 ```sh
-npx playwright test tests/pick.spec.ts tests/base.spec.ts tests/extras.spec.ts tests/docs.spec.ts tests/theme.spec.ts tests/themes.spec.ts
+npx playwright test tests/raffle.spec.ts tests/base.spec.ts tests/extras.spec.ts tests/docs.spec.ts tests/theme.spec.ts tests/themes.spec.ts
 ```
 
 This uses three browsers. Add `--project=chromium` for one.
@@ -253,10 +253,10 @@ This uses three browsers. Add `--project=chromium` for one.
 3. Before step 8, run `npm test` once. It runs all tests in three browsers, and takes a long time.
 
 ## 7. Use it before we adopt it
-`dist/pick.js` stands alone. So an app can use it beside our package.
+`dist/raffle.js` stands alone. So an app can use it beside our package.
 
-1. Copy `dist/pick.js` into a folder that your app serves, such as `/arts`.
-2. After `ubc.js`, add `<script type="module" src="/arts/pick.js"></script>` to each page that has the tag.
+1. Copy `dist/raffle.js` into a folder that your app serves, such as `/arts`.
+2. After `ubc.js`, add `<script type="module" src="/arts/raffle.js"></script>` to each page that has the tag.
 3. Copy your rules from `src/theme.css` into the stylesheet of the app.
 
 Or use your fork as the package: run `npm pack` in it, then `npm install <path of the .tgz file>` in the app. The tag alone is enough then.
