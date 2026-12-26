@@ -441,7 +441,7 @@ export class UbcRecord extends UbcAnswer {
     void this.#mic.stop()
     const isKept = await this.#run
     this.#isHeld = false
-    if (isKept) form.requestSubmit(submitter)
+    if (isKept || form.noValidate) form.requestSubmit(submitter) // with no checks, such as when the time is up, the other answers go too
   }
 
   /** The page opens, or comes back after its form went. "Nothing is sent yet" and "Not sent yet" can be false now. */

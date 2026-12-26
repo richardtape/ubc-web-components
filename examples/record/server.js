@@ -123,6 +123,7 @@ ${failed ? `<ubc-message kind="failed"><p>${escape(failed)}</p></ubc-message>` :
 ${main}
 </ubc-app>`
 
+// Each page that takes a voice says who can hear it, and how long you keep it. Write what is true in your app: name the staff too.
 const taskPage = (path, { layout, title, name, seconds, ask, help, hard }, failed, written = '') => whole(title, `<h1>${title}</h1>
 <p>${help}</p>
 <form method="post" action="${path}" enctype="multipart/form-data">
@@ -137,6 +138,7 @@ ${escape(written)}</textarea></p>` : ''}
 <ubc-message id="said" hidden></ubc-message>
 </form>
 <script type="module" src="/send.js"></script>
+<p>Only you can hear your recording. We keep your last ${most.count}, each for 1 hour.</p>
 <p><a href="/">All tasks</a></p>`, failed)
 
 const answerPage = ({ id, task, written, seconds, heard, isWaiting }) => whole('Sent', `<h1>Your recording is sent</h1>

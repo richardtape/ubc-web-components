@@ -154,6 +154,17 @@ test('a take that is removed can come back, and the numbers stay. A reset emptie
   expect((await inForm(page)).files).toBe(0)
 })
 
+test('a take that comes back does not take the place of one that a person chose since', async ({ page }) => {
+  await start(page)
+  for (const number of [1, 2, 3]) await record(page, number, number === 1 ? 3300 : undefined)
+  await button(page, 'Remove take 3').click()
+  await page.getByText('Take 1', { exact: true }).click()
+  await button(page, 'Put it back').click()
+  await expect(take(page, 3)).toBeFocused()
+  await expect(take(page, 1)).toBeChecked()
+  expect((await inForm(page)).seconds).toBeGreaterThan(3)
+})
+
 test('after a person chooses a take, no old words name another one', async ({ page }) => {
   await start(page)
   for (const number of [1, 2, 3]) await record(page, number)

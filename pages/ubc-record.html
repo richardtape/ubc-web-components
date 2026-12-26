@@ -73,6 +73,15 @@
 <li>When your server has the answer, call <code>form.reset()</code>. That takes the recording away. Until then, the page asks before it closes. To go to another page after it, use <code>setTimeout</code>, as the script below does.</li>
 <li>When it fails, do not reset. The recording is still there, and the person can send it again.</li>
 </ol>
+<h3 id="time">When the time is up</h3>
+<p>Your script can send the form when a quiz ends. Call <code>form.requestSubmit()</code>, and never <code>form.submit()</code>. <code>form.submit()</code> sends no <code>submit</code> event, so the element does not hear of it. A recording that goes on is then not in the form: it posts the old one, or none.</p>
+<ul>
+<li><code>requestSubmit()</code> stops the recording, puts it in the form, and then sends.</li>
+<li>When a <code>required</code> answer is missing, the browser holds the form. So first write <code>form.noValidate = true</code>. Then the form goes with what there is, and your server must take a form with no recording.</li>
+<li>Do not disable the field before you send. A disabled field is not posted.</li>
+<li>Your server closes the work itself. A page can be closed, or have no connection, at the end.</li>
+</ul>
+<h3 id="failed">When sending fails</h3>
 <p>An ordinary form can lose the recording when the connection breaks or your server fails. This script of the example prevents that. It works with the <a href="#example">server below</a>, and the form also works without it.</p>
 <!-- code record/send.js -->
 <p><code>ubc-recorded</code> says that there is a new recording, before it is sent. With <code>takes</code>, the form can have another one. So read the file from the form, and not from the event. For a file that a person chose, listen for <code>change</code> on the input.</p>

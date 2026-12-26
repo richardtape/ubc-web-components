@@ -229,6 +229,15 @@
 <li>When your server has the answer, call <code>form.reset()</code>. That takes the recording away. Until then, the page asks before it closes. To go to another page after it, use <code>setTimeout</code>, as the script below does.</li>
 <li>When it fails, do not reset. The recording is still there, and the person can send it again.</li>
 </ol>
+<h3 id="time">When the time is up</h3>
+<p>Your script can send the form when a quiz ends. Call <code>form.requestSubmit()</code>, and never <code>form.submit()</code>. <code>form.submit()</code> sends no <code>submit</code> event, so the element does not hear of it. A recording that goes on is then not in the form: it posts the old one, or none.</p>
+<ul>
+<li><code>requestSubmit()</code> stops the recording, puts it in the form, and then sends.</li>
+<li>When a <code>required</code> answer is missing, the browser holds the form. So first write <code>form.noValidate = true</code>. Then the form goes with what there is, and your server must take a form with no recording.</li>
+<li>Do not disable the field before you send. A disabled field is not posted.</li>
+<li>Your server closes the work itself. A page can be closed, or have no connection, at the end.</li>
+</ul>
+<h3 id="failed">When sending fails</h3>
 <p>An ordinary form can lose the recording when the connection breaks or your server fails. This script of the example prevents that. It works with the <a href="#example">server below</a>, and the form also works without it.</p>
 <figure class="code">
 <figcaption><span>send.js</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy send.js" hidden>Copy</button></figcaption>
@@ -426,6 +435,7 @@ ${failed ? `&lt;ubc-message kind=&quot;failed&quot;&gt;&lt;p&gt;${escape(failed)
 ${main}
 &lt;/ubc-app&gt;`
 
+// Each page that takes a voice says who can hear it, and how long you keep it. Write what is true in your app: name the staff too.
 const taskPage = (path, { layout, title, name, seconds, ask, help, hard }, failed, written = '') =&gt; whole(title, `&lt;h1&gt;${title}&lt;/h1&gt;
 &lt;p&gt;${help}&lt;/p&gt;
 &lt;form method=&quot;post&quot; action=&quot;${path}&quot; enctype=&quot;multipart/form-data&quot;&gt;
@@ -440,6 +450,7 @@ ${escape(written)}&lt;/textarea&gt;&lt;/p&gt;` : ''}
 &lt;ubc-message id=&quot;said&quot; hidden&gt;&lt;/ubc-message&gt;
 &lt;/form&gt;
 &lt;script type=&quot;module&quot; src=&quot;/send.js&quot;&gt;&lt;/script&gt;
+&lt;p&gt;Only you can hear your recording. We keep your last ${most.count}, each for 1 hour.&lt;/p&gt;
 &lt;p&gt;&lt;a href=&quot;/&quot;&gt;All tasks&lt;/a&gt;&lt;/p&gt;`, failed)
 
 const answerPage = ({ id, task, written, seconds, heard, isWaiting }) =&gt; whole('Sent', `&lt;h1&gt;Your recording is sent&lt;/h1&gt;

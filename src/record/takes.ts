@@ -53,6 +53,7 @@ export const takes: Look = (desk, face) => {
     // A click comes from the keyboard too, and also on the one that is chosen already.
     radio.onclick = () => {
       if (desk.isOn) picked = take
+      if (gone) gone.wasChosen = false // this choice is newer than the one that can come back
       desk.use(recording)
     }
     remove.type = 'button'

@@ -126,6 +126,23 @@ test('a student records, listens, records again and sends it with the form', asy
   expect(said).toEqual([])
 })
 
+for (const [what, ms] of [['while it records', 1300], ['in the first moment of a recording', 200], ['with no recording', 0]] as const)
+  test(`when the time is up, a script sends the form ${what}`, async ({ page }) => {
+    await start(page, '/required')
+    posts()
+    if (ms) await speak(page, ms)
+    await page.evaluate(() => {
+      const form = document.querySelector('form')!
+      form.noValidate = true
+      form.requestSubmit()
+    })
+    await expect.poll(() => server.posts.length).toBe(1)
+    const [post] = posts() as [string]
+    expect(post).toContain('name="how"')
+    expect(post.includes('name="morning-seconds"')).toBe(ms > 1000)
+    if (ms) expect(await live(page).catch(() => ['ended'])).not.toContain('live')
+  })
+
 test('a required answer stops an empty form in words, and the focus goes to Record', async ({ page }) => {
   await start(page, '/required')
   posts()

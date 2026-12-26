@@ -206,7 +206,7 @@ test.describe('the rules, with no page', () => {
   })
 
   test('it keeps the last 5 recordings of a person, for as long as the page says', async () => {
-    expect(await server.person('ada').page('/')).toContain('We keep your last 5, each for 1 hour.')
+    for (const path of ['/', '/line', '/button', '/takes']) expect(await server.person('ada').page(path)).toContain('We keep your last 5, each for 1 hour.')
     await server.stop()
     server = await start({ keptFor: 1500 })
     const [ada, bo] = [server.person('ada'), server.person('bo')]
