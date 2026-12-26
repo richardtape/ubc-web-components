@@ -5,5 +5,5 @@ import { search } from './people.js'
 const real = window.fetch
 window.fetch = async (address, options) => {
   const url = new URL(address, location.href)
-  return url.pathname === '/people/find' ? Response.json(search(url.searchParams.get('words')).slice(0, 50)) : real(address, options)
+  return url.pathname === '/people/find' ? Response.json(search(url.searchParams.get('words')).filter(({ isPrivate }) => !isPrivate).slice(0, 50)) : real(address, options)
 }

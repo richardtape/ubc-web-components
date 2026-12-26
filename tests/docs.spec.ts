@@ -37,7 +37,7 @@ const limits: Record<string, number> = {
   upload: 17_500, // four layouts that Rich chose; only a page with an upload loads it
   menu: 12_900, // three layouts that Rich chose, what stops a second press from deleting, and a strip that makes room in the table of an app. Only pages with a menu load it
   'ubc-notes': 16_200, // three layouts that Rich chose. A person can add a note by mouse, finger and keyboard. And what finds the words of a note again after an edit, or says that they are gone. Only pages with notes load it
-  pick: 16_300, // three layouts that Rich chose, one of them a combobox of its own, a search that ignores accents or asks the server of the app, and what is chosen, also after Back. Only pages with a pick load it
+  pick: 16_400, // three layouts that Rich chose, one of them a combobox of its own, a search that ignores accents or asks the server of the app, and what is chosen, also after Back. Only pages with a pick load it
   chat: 17_000, // four layouts, the reader of a reply that arrives, and its own copy of the base. Only pages with a conversation load it
   question: 25_900, // four kinds of question in three looks that Rich chose, each with its own drawing for a phone, a laptop and a projector. Only pages with a question load it
   prose: 19_000, // it reads Markdown that nobody trusts, and each wall takes some bytes. ubc-cite is in it. Only pages with the text of an AI load it

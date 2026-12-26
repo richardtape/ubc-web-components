@@ -11,6 +11,7 @@ export const people = Array.from({ length: 2000 }, (_, i) => ({
   value: `p${1001 + i}`,
   label: `${first[i % first.length]} ${last[Math.floor(i / first.length) % last.length]}`,
   note: `${programs[(i * 7) % programs.length]}, year ${1 + (i % 4)}`,
+  isPrivate: i % 23 === 7, // this person asked that nobody finds them
 }))
 
 /** Capitals and accents do not matter, as in the search of the element. */

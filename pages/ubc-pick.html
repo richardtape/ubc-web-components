@@ -28,6 +28,7 @@
 <p>Write <code>layout="field"</code>. A person types in a field, and chooses from a list below it. What is chosen shows in the field.</p>
 <!-- live pick/field.html wide | Readings for a talk, chosen in one field -->
 <p>A sentence of your app inside the fieldset does not show in this layout, so write it beside the element.</p>
+<p>A part of your app with <code>overflow: hidden</code>, and that is no dialog, cuts off the list. Do not put the element in one.</p>
 <h2 id="search">The search</h2>
 <ul>
 <li>A person types words in any order. Each word must be in the label, in the legend of its group, or in the <code>&lt;small&gt;</code>.</li>
@@ -38,6 +39,9 @@
 <h2 id="most">At most so many</h2>
 <p>Write <code>max="3"</code> on the element. At three, a press on another box does nothing, and words say why. Remove one, and the others are open again.</p>
 <p>Your server checks the limit too, because a person can send a form without the script.</p>
+<h2 id="locked">A choice that nobody can take away</h2>
+<p>Write <code>checked disabled</code> on the box. What is chosen shows it, with no button to remove it. It does not count for <code>max</code> or <code>required</code>.</p>
+<p>A browser does not post a box with <code>disabled</code>. So your server adds this choice at each save. Without that, the save drops it.</p>
 <h2 id="server">A list that is too long for a page</h2>
 <p>Do not write 2,000 people in a page. Write only the ones that are chosen, and let your server search.</p>
 <!-- live pick/people.html wide | A search of 2,000 made-up people -->
@@ -64,7 +68,9 @@
 <li>Look first at who is signed in. Nobody else gets a name.</li>
 <li>Decide whom this person may find, such as the people of their own class.</li>
 <li>Give at most 50, and write that in the page.</li>
-<li>Check each value that the form posts, and how many there are. Anyone can send any value.</li>
+<li>Check each value that the form posts with the same rule as the search. Else anyone can post a value, and read the name in your answer.</li>
+<li>Check how many there are.</li>
+<li>Add the <a href="#locked">locked choices</a> yourself.</li>
 <li>When you refuse a form, send the page again with what was chosen.</li>
 </ol>
 <p>This server needs only Node. Its sign-in believes everyone, so put your own there:</p>
