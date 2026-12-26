@@ -1,0 +1,78 @@
+// The rules of examples/speak/server.js, and both ways to get words, from a pretend microphone to the box.
+import { spawn, type ChildProcess } from 'node:child_process'
+import { connect } from 'node:net'
+import { expect, test } from '@playwright/test'
+import { listen } from './pages.ts'
+
+test.use({
+  launchOptions: ({ browserName }, use) => use(browserName === 'chromium'
+    ? { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] }
+    : browserName === 'firefox' ? { firefoxUserPrefs: { 'media.navigator.streams.fake': true, 'media.navigator.permission.disabled': true } } : {}),
+})
+let server: ChildProcess, url: string
+test.beforeAll(async () => {
+  server = spawn(process.execPath, ['examples/speak/server.js'], { env: { ...process.env, PORT: '0' }, stdio: ['ignore', 'pipe', 'inherit'] })
+  url = await new Promise<string>((done, fail) => {
+    server.stdout!.once('data', (line) => done(String(line).trim().replace('localhost', '127.0.0.1')))
+    server.once('exit', () => fail(new Error('the server stopped')))
+  })
+})
+test.afterAll(() => server.kill())
+
+const signIn = async () => (await fetch(url)).headers.get('set-cookie')!.split(';')[0]!
+const post = (cookie: string, size: number, headers = {}) => {
+  const body = new FormData()
+  body.append('sound', new File([new Uint8Array(size)], 'speech.webm', { type: 'audio/webm' }))
+  return fetch(`${url}/words`, { method: 'POST', body, headers: { cookie, 'sec-fetch-site': 'same-origin', ...headers } }).then(({ status }) => status, () => 0)
+}
+/** The first line of the answer to a request for a socket. */
+const knock = (headers: Record<string, string>) => new Promise<string>((done) => {
+  const { host, port } = new URL(url)
+  const socket = connect(Number(port), '127.0.0.1', () => socket.write(
+    `GET /words HTTP/1.1\r\nHost: ${host}\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n${Object.entries(headers).map(([name, value]) => `${name}: ${value}\r\n`).join('')}\r\n`))
+  socket.once('data', (data) => { done(String(data).split('\r\n')[0]!); socket.destroy() })
+  socket.once('close', () => done('closed'))
+})
+
+test.describe('the server', () => {
+  test.skip(({ browserName }) => browserName !== 'chromium', 'it is the same for each browser')
+
+  test('takes sound only from a person who is signed in, from its own pages, and not too much', async () => {
+    const cookie = await signIn()
+    expect(await post('', 100)).toBe(401)
+    expect(await post(cookie, 100, { 'sec-fetch-site': 'cross-site' })).toBe(403)
+    expect(await post(cookie, 100)).toBe(200)
+    expect([413, 0]).toContain(await post(cookie, 21_000_000)) // it closes the line, and fetch can miss the answer
+    const { origin } = new URL(url)
+    expect(await knock({ cookie, origin })).toContain('101')
+    expect(await knock({ origin })).toContain('401')
+    expect(await knock({ cookie, origin: 'https://bad.example' })).toContain('403')
+    expect(await knock({ cookie })).toContain('403')
+  })
+
+  test('gives each person a number of recordings, so nobody can spend the money of the class', async () => {
+    const cookie = await signIn()
+    const all = []
+    for (let i = 0; i < 31; i++) all.push(await post(cookie, 10))
+    expect(all.slice(0, 30)).toEqual(Array(30).fill(200))
+    expect(all[30]).toBe(429)
+    expect(await post(await signIn(), 10), 'another person').toBe(200)
+  })
+})
+
+for (const [path, name] of [['/after', 'after the stop'], ['/while', 'while the person speaks']] as const) test(`a person speaks, and the words of the server come ${name}`, async ({ page, browserName }) => {
+  test.skip(browserName === 'webkit', 'its test browser has no microphone')
+  const said = listen(page)
+  await page.goto(url + path)
+  await expect(page.getByText('The words are made up.')).toBeVisible()
+  await page.locator('ubc-speak').getByRole('button', { name: 'Speak' }).click()
+  await expect(page.locator('ubc-writing > [slot="below"]')).toContainText('Listening')
+  if (path === '/while') await expect(page.locator('textarea')).toHaveValue(/^These words/)
+  await page.waitForTimeout(1200)
+  await page.getByRole('button', { name: 'Stop, and use the words' }).click()
+  await expect(page.locator('ubc-writing > [slot="below"]')).toContainText('Check the words')
+  await expect(page.locator('textarea')).toHaveValue(path === '/while' ? /We got [1-9][\d.]* seconds of sound\.$/ : /We got [1-9]\d* KB of sound\.$/)
+  await page.getByRole('button', { name: 'Send' }).click()
+  await expect(page.getByText('There is no AI here.')).toBeVisible()
+  expect(said.filter((each) => !each.includes('execution of microtasks'))).toEqual([]) // Firefox says that about its own order
+})
