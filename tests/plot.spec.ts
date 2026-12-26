@@ -503,7 +503,7 @@ test('drawPanel draws one series on the scale of all, and marks one place', asyn
     const path = '/src/plot/draw.ts'
     const { drawPanel } = await import(path) as typeof import('../src/plot/draw.ts')
     const data = { x: 'number' as const, words: [], series: [0, 100].map((y) => ({ name: `Lab ${y}`, points: [{ x: 0, y }, { x: 1, y }, { x: 2, y }] })) }
-    const svg = drawPanel(data, { kind: 'line', width: 600, height: 300, em: 14, only: 1, at: 1, ends: false, font: 'sans-serif', point: 8.4 })
+    const svg = drawPanel(data, { kind: 'line', width: 600, height: 300, em: 14, only: 1, at: 1, ends: false, isBeside: false, font: 'sans-serif', point: 8.4 })
     return { groups: [...svg.querySelectorAll('g')].map((group) => group.getAttribute('class')), marks: svg.querySelectorAll('.mark').length, ticks: [...svg.querySelectorAll('.tick')].map((tick) => tick.textContent) }
   })
   expect(found.groups).toEqual(['s2'])

@@ -28,6 +28,8 @@ export type Options = Settings & {
   at?: number | undefined
   /** Write the names at the ends of the lines. */
   ends: boolean
+  /** Write the name of each group beside its box, and not above it. */
+  isBeside: boolean
   /** The name of the font. */
   font: string
   /** The size of a point, in px. */
@@ -226,21 +228,24 @@ export function drawPanel(p: Plotted, o: Options): Picture {
 
   if (kind === 'box') {
     const spreads = all.map((series) => spreadOf(series, o.isTukey))
+    // The names have a column of their own, at most a third of the width.
+    const names = some.map(({ name }) => cut(name, o.isBeside ? width / 3 : right - left, bold))
+    if (o.isBeside) left += Math.max(...names.map((name) => widthOf(name, bold)))
     const axis = axisOf(spreads.flatMap((spread) => spread?.five ?? []), about(5, width / em / 5), o.min, o.max)
     const X = across(axis)
     for (const mark of axis.marks) addTick('X', mark, 'line', { class: 'grid', x1: X(mark), x2: X(mark), y1: top, y2: bottom })
     addWords(axis.marks.map((value) => ({ value, words: numberWords(value) })))
     const area = addArea()
     const step = (bottom - top) / some.length
-    const size = Math.min(em * 1.85, step * 0.4)
+    const size = Math.min(em * 1.85, step * (o.isBeside ? 0.6 : 0.4))
     /** How far a box is below the middle of its row, to make room for a name above it. */
-    const down = isAlone ? 0 : em * 0.6
+    const down = isAlone || o.isBeside ? 0 : em * 0.6
     /** How many equal values are before this one. They stand on each other, and none leaves the panel. */
     const under = (values: number[], i: number) => values.slice(0, i).filter((value) => value === values[i]).length
     const most = o.hasDots ? Math.max(...all.flatMap(({ values = [] }) => values.map((_, i) => under(values, i)))) : 0
     some.forEach((series, i) => {
       const y = top + step * (i + 0.5) + down
-      if (!isAlone) add(svg, 'text', { class: 'name', x: left, y: y - size / 2 - em * 0.45 }, cut(series.name, right - left, bold))
+      if (!isAlone) add(svg, 'text', { class: 'name', x: o.isBeside ? 0 : left, y: o.isBeside ? y + em * 0.35 : y - size / 2 - em * 0.45 }, names[i])
       const spread = spreads[series.i]
       if (!spread) return
       const { five: [lowest, q1, median, q3, highest], low, high, beyond } = spread

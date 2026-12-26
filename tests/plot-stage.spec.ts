@@ -62,6 +62,26 @@ for (const [width, height] of [[1280, 720], [1920, 1080]] as const)
     })
   })
 
+test('the name of each group stands beside its own box', async ({ page }) => {
+  for (const layout of ['plain', 'reader']) for (const count of [4, 5, 6]) {
+    // A long name is in the picture only: the reader also has it in large type, which takes a line of its own.
+    const second = layout === 'plain' ? 'Vancouver International Airport weather station' : 'Oceans'
+    const names = ['Clouds', second, 'Forests', 'Ice', 'Rivers', 'Soil']
+    await stage(page, 'box', layout)
+    await give(page, names.slice(0, count).map((name, i) => ({ name, values: [40 + i, 55, 60, 70, 90] })))
+    await settle(page)
+    const [labels, rows, [picture]] = await Promise.all([boxes(page, '.name'), boxes(page, '.box'), boxes(page, '.picture')])
+    expect(labels).toHaveLength(count)
+    labels.forEach(({ y, right }, i) => {
+      expect(y, `${layout}, ${count} groups, name ${i + 1}`).toBeGreaterThan(rows[i]!.top)
+      expect(y, `${layout}, ${count} groups, name ${i + 1}`).toBeLessThan(rows[i]!.bottom)
+      expect(right - picture!.left).toBeLessThan((picture!.right - picture!.left) * 0.35)
+    })
+    expect(labels[1]!.words).toContain(layout === 'plain' ? '…' : 'Oceans')
+    await expect(page.locator('ubc-stage .more:visible')).toHaveCount(0)
+  }
+})
+
 test('the points of a scatter use the height of the picture, on a stage and on a phone', async ({ page }) => {
   const check = async () => {
     const [grid, marks] = await Promise.all([boxes(page, '.grid'), boxes(page, '.picture .clear .mark')])

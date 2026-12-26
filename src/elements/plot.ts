@@ -292,7 +292,7 @@ export class UbcPlot extends UbcElement {
 
     for (const part of [this.#caption, this.#x, this.#y]) part.hidden = !part.textContent || cannotRead
     this.#picture.hidden = cannotRead
-    this.#picture.style.minBlockSize = across && !isPanels ? `${series.length * (isStage ? 2 : 3.4) + 3}em` : '' // each group has room for its name and its box
+    this.#picture.style.minBlockSize = across && !isPanels ? `${isStage ? series.length + 7 : series.length * 3.4 + 3}em` : '' // each group has room for its name and its box
     this.#none.hidden = !isEmpty
     this.#details.hidden = isStage || cannotRead
     this.#reader.read.hidden = this.#reader.slide.hidden = !isReader || cannotRead
@@ -405,7 +405,7 @@ export class UbcPlot extends UbcElement {
     const isPanels = this.#layout === 'panels'
     const rooms = isPanels ? this.#addPanels(p, isWider(50), isStage) : [this.#picture]
     this.#svgs = rooms.map((room, i) => {
-      const svg = drawPanel(p, { ...this.#options, only: isPanels ? i : undefined, at: this.#layout === 'reader' ? this.#reader.at : undefined, width: room.clientWidth, height: room.clientHeight, em, ends, font: look.fontFamily, point: parseFloat(look.blockSize) })
+      const svg = drawPanel(p, { ...this.#options, only: isPanels ? i : undefined, at: this.#layout === 'reader' ? this.#reader.at : undefined, width: room.clientWidth, height: room.clientHeight, em, ends, isBeside: isStage && !isPanels, font: look.fontFamily, point: parseFloat(look.blockSize) })
       const { name, lang } = (isPanels && series[i]) || { name: '', lang: this.#caption.lang }
       svg.ariaLabel = name || this.#name
       setLanguage(svg, lang)
