@@ -106,7 +106,7 @@ test('what is not at the place keeps its edge, and the place has a full fill', a
     await page.locator('ubc-plot').evaluate((element) => element.setAttribute('layout', 'reader'))
     await settle(page)
     expect(await look(`.off ${part}`)).toEqual({ hasEdge: true, isFull: false, opacity: '1' })
-    expect((await look(kind === 'scatter' ? '.rule + g .mark' : `.on ${part}`)).isFull).toBe(true)
+    expect((await look(kind === 'scatter' ? '.rule + .mark' : `.on ${part}`)).isFull).toBe(true)
   }
   await expect(page.getByRole('slider', { name: 'Hours' })).toBeVisible()
   // In September two lines have the same value, so both marks show.
@@ -125,4 +125,18 @@ test('on a phone with text of 200%, the slider and its buttons fit, and its labe
     expect(right).toBeLessThanOrEqual(room!.right)
     expect(top).toBeGreaterThanOrEqual(label!.bottom)
   }
+})
+
+test('the marks at the highest value are not cut', async ({ page }) => {
+  await visit(page, path, 1000)
+  await page.getByRole('slider').focus()
+  for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowRight')
+  await says(page, 'Jul: Vancouver 18 °C, Halifax 19 °C, Winnipeg 20 °C')
+  // The inner svg cuts what is over its top, so its own place counts, and not the box of what is in it.
+  const [area, ...marks] = await page.locator('ubc-plot').evaluate((element) => {
+    const [svg, inner] = element.shadowRoot!.querySelectorAll('.picture svg') as unknown as [SVGSVGElement, SVGSVGElement]
+    return [svg.getBoundingClientRect().top + Number(inner.getAttribute('y')), ...[...inner.querySelectorAll('.mark')].map((mark) => mark.getBoundingClientRect().top)]
+  })
+  expect(marks).toHaveLength(3)
+  for (const top of marks) expect(top).toBeGreaterThanOrEqual(area!)
 })

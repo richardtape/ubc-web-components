@@ -2,7 +2,7 @@ import { UbcElement, setText, type Setting } from '../base.ts'
 import { plain, setLanguage, setWords, type Theirs } from '../language.ts'
 import { wordsIn } from '../table.ts'
 import { fromData, fromTable, headsOf, type Kind, type Plotted } from '../plot/data.ts'
-import { add, addLine, addMark, drawPanel, nameOf, widthOf, type Options, type Picture, type Place } from '../plot/draw.ts'
+import { add, addLine, addMark, drawPanel, move, nameOf, setAll, widthOf, type Options, type Picture, type Place } from '../plot/draw.ts'
 import { fillTable } from '../plot/numbers.ts'
 import { makePart, makeReader } from '../plot/reader.ts'
 import { quietButton } from '../quiet.ts'
@@ -74,7 +74,7 @@ export class UbcPlot extends UbcElement {
     /* The picture never changes the size of its box, or it would draw again and again. */
     .picture { position: relative; block-size: 21.4em; font-size: 0.875em }
     @container (width > 32.5em) { .picture { block-size: 28.5em } }
-    .picture svg[role] { position: absolute; inset: 0; max-inline-size: 100%; overflow: visible; direction: ltr }
+    .picture svg[role] { position: absolute; inset: 0; max-inline-size: 100%; direction: ltr }
     .probe { position: absolute; inline-size: 1em; block-size: var(--ubc-plot-point-size, 0.6em); visibility: hidden }
     .none { position: absolute; inset: 0; display: grid; place-content: center }
     text { fill: var(--ubc-color-muted) }
@@ -101,7 +101,7 @@ export class UbcPlot extends UbcElement {
     .on .middle { stroke: var(--ubc-color-page) }
 
     /* A small plot for each series, all on one scale. */
-    .panels > .picture { block-size: auto }
+    .panels > .picture { display: grid; block-size: auto }
     .small { display: grid; gap: 1.25em 2em }
     .panel { display: flex; flex-direction: column; min-inline-size: 0; break-inside: avoid; color: var(--ubc-color-text) }
     .title { font-size: 1.285em; font-weight: 700 }
@@ -139,11 +139,13 @@ export class UbcPlot extends UbcElement {
     th, td { padding: 0.5em 0.75em; border-block-end: 1px solid var(--ubc-color-line); text-align: end }
     :first-child:is(th, td) { padding-inline-start: 0; text-align: start }
 
-    :host(:state(stage)) { flex: 1 0 auto; display: flex; flex-direction: column; margin: 0; line-height: 1.25 }
+    /* The words stop at a size for the back row, and the picture gets the rest of the height. */
+    :host(:state(stage)) { flex: 1 0 auto; display: flex; flex-direction: column; margin: 0; font-size: min(var(--ubc-stage-size), max(24px, 3.4vh)); line-height: 1.25 }
     :host(:state(stage)) :is(.all, .picture) { flex: 1 0 auto }
-    :host(:state(stage)) .picture { block-size: auto; min-block-size: 11em; font-size: 1em }
-    :host(:state(stage)) .panels > .picture { display: grid }
-    :host(:state(stage)) .caption { order: 1; margin: 0.25em 0 0; font-size: max(0.8em, min(1em, 24px)) }
+    :host(:state(stage)) .picture { block-size: auto; min-block-size: 11em }
+    :host(:state(stage)) :is(.picture, .x, .y, .caption) { font-size: 1em }
+    :host(:state(stage)) .caption { order: 1 }
+    :host(:state(stage)) :is(.read, .slide) { min-block-size: 0; margin-block: 0.25em }
 
     @media (forced-colors: active) {
       .s1, .s2, .s3, .s4, .bars { color: CanvasText }
@@ -187,6 +189,8 @@ export class UbcPlot extends UbcElement {
   /** One picture, or one for each panel. */
   #svgs: Picture[] = []
   #name = ''
+  /** When it drew. */
+  #last = 0
   /** Where the pointer was when the tip came. */
   #pointer = { clientX: 0, clientY: 0 }
   #found: Place | undefined
@@ -268,7 +272,8 @@ export class UbcPlot extends UbcElement {
     const isTukey = this.#oneOf('whiskers', ['all', '1.5']) === '1.5'
     if (isTukey && kind === 'box' && series.some(({ five }) => five)) this.warn('has five numbers for a group, so whiskers="1.5" does nothing. It needs each value.')
 
-    const [min, max] = [this.#number('min'), this.#number('max')]
+    const min = this.#number('min')
+    const max = this.#number('max')
     const isWrong = min !== undefined && max !== undefined && min >= max
     if (isWrong) this.warn('has a min that is not less than its max. The values set the ends.')
     const bins = this.#number('bins')
@@ -284,13 +289,14 @@ export class UbcPlot extends UbcElement {
     setLanguage(this.#caption, caption?.lang)
     const across = kind === 'box' // its values are on the x axis
     const withUnit = (words: Theirs | undefined, hasUnit: boolean) => [...(words ? [words] : []), ...(hasUnit && unit ? [words ? ', ' : '', { theirs: unit }] : [])]
-    const [below, above] = [withUnit(x, across), withUnit(y, !across)]
+    const below = withUnit(x, across)
+    const above = withUnit(y, !across)
     setWords(this.#x, below)
     setWords(this.#y, above)
     this.#name = this.#caption.textContent || [above, below].map(plain).filter(Boolean).join(', ') || series.map(({ name }) => name).filter(Boolean).join(', ') || 'Plot'
 
     for (const [part, isShown] of [[this.#caption, this.#caption.textContent], [this.#x, below.length], [this.#y, above.length], [this.#picture, true]] as const) part.hidden = !isShown || cannotRead
-    this.#picture.style.minBlockSize = across && !isPanels ? `${series.length * 3.4 + 3}em` : '' // each group has room for its name and its box
+    this.#picture.style.minBlockSize = across && !isPanels ? `${series.length * (isStage ? 2 : 3.4) + 3}em` : '' // each group has room for its name and its box
     this.#none.hidden = !isEmpty
     this.#details.hidden = isStage || cannotRead
     this.#details.style.visibility = isEmpty ? 'hidden' : '' // its room stays, so the first data does not move the page
@@ -323,9 +329,9 @@ export class UbcPlot extends UbcElement {
     // A wrong table shows in the open, in the same box that scrolls.
     const home = cannotRead ? this.#details.parentElement! : this.#details
     if (this.#numbers.parentElement !== home) home.append(this.#numbers)
-    this.#paint()
+    this.#paint(true)
 
-    const size = JSON.stringify([kind, this.#layout, cannotRead, isEmpty, this.#caption.textContent, plain(below), plain(above), series.map(({ name }) => name)])
+    const size = JSON.stringify([kind, hasDots, this.#layout, cannotRead, isEmpty, this.#caption.textContent, plain(below), plain(above), series.map(({ name }) => name)])
     if (size !== this.#size) this.send('ubc-refit', null)
     this.#size = size
   }
@@ -379,24 +385,30 @@ export class UbcPlot extends UbcElement {
     return [['x-label', x], ['y-label', y]].map(([name, head]) => this.#own(name as string) ?? (head && (head as typeof only)!.name ? nameOf(head as NonNullable<typeof only>) : undefined))
   }
 
-  /** Draws the picture for the room that it has now. */
-  #paint(): void {
+  /** Draws the picture for the room that it has now. All words are the new ones at once. After new data, the marks can move for 200 ms. */
+  #paint(isNew = false): void {
     // Read first. An empty picture makes the page short, and a read then moves a person who scrolled down.
     const { clientWidth } = this.#picture
     const look = getComputedStyle(this.#probe)
     const em = parseFloat(look.fontSize)
     const p = this.#plotted
+    // A picture that is younger than a move can still be moving. Then the new one is there at once.
+    const now = Date.now()
+    const old = isNew && now > this.#last + 200 && !matchMedia('(prefers-reduced-motion)').matches ? this.#svgs : []
+    this.#last = now
     for (const svg of this.#svgs) svg.remove()
     this.#svgs = []
     this.#panels.replaceChildren()
     if (!p || !clientWidth) return this.#hide()
     const { series } = p
     // On a stage this does not depend on the size of the words, or the key would come and go while the stage fits them.
-    const ends = this.#layout === 'plain' && this.#options.kind === 'line' && series.length > 1 && clientWidth > (this.matches(':state(stage)') ? 600 : em * 37)
+    const isStage = this.matches(':state(stage)')
+    const isWider = (letters: number) => clientWidth > (isStage ? 600 : em * letters)
+    const ends = this.#layout === 'plain' && this.#options.kind === 'line' && series.length > 1 && isWider(37)
       && series.every(({ name }) => widthOf(name, `700 ${em}px ${look.fontFamily}`) < em * 10)
     this.#key.hidden = ends || !this.#key.childElementCount
     const isPanels = this.#layout === 'panels'
-    const rooms = isPanels ? this.#addPanels(p, clientWidth, em) : [this.#picture]
+    const rooms = isPanels ? this.#addPanels(p, isWider(50), isStage) : [this.#picture]
     this.#svgs = rooms.map((room, i) => {
       const svg = drawPanel(p, { ...this.#options, only: isPanels ? i : undefined, at: this.#layout === 'reader' ? this.#reader.at : undefined, width: room.clientWidth, height: room.clientHeight, em, ends, font: look.fontFamily, point: parseFloat(look.blockSize) })
       const { name, lang } = (isPanels && series[i]) || { name: '', lang: this.#caption.lang }
@@ -407,16 +419,16 @@ export class UbcPlot extends UbcElement {
     })
     this.#found = undefined
     if (!this.#tip.hidden) this.#point(this.#pointer)
+    move(old, this.#svgs)
   }
 
   /** Makes a place for the plot of each series: four stand two by two, and the others up to four in a row. */
-  #addPanels({ series }: Plotted, width: number, em: number): HTMLElement[] {
+  #addPanels({ series }: Plotted, isWide: boolean, isStage: boolean): HTMLElement[] {
     const { length } = series
-    const isWide = width > (this.matches(':state(stage)') ? 600 : em * 50)
     const columns = !isWide ? 1 : length === 4 ? 2 : length % 4 ? Math.min(length, 3) : 4
     const { style } = this.#panels
     style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`
-    style.setProperty('--high', `${this.#options.kind === 'box' ? 7.9 : isWide ? 17.9 : 12.9}em`)
+    style.setProperty('--high', `${isStage && isWide ? 5 : this.#options.kind === 'box' ? 7.9 : isWide ? 17.9 : 12.9}em`)
     return series.map(({ name, lang }) => {
       const [panel, title, room] = [makePart('panel', 'div'), makePart('title'), makePart('plot', 'div')]
       title.textContent = name
@@ -466,7 +478,7 @@ export class UbcPlot extends UbcElement {
     style.top = `${(isBeside ? Math.max(6, top) : above < 6 ? clientY + 12 : above) - picture.top}px`
     this.#hideRules()
     const rule = isLine && this.#layout !== 'reader' && svg.querySelector('.rule')
-    if (rule) for (const [name, value] of [['x1', x], ['x2', x], ['visibility', 'visible']]) rule.setAttribute(String(name), String(value))
+    if (rule) setAll(rule, { x1: x!, x2: x!, visibility: 'visible' })
     document.addEventListener('keydown', this.#leave)
     document.addEventListener('pointerdown', this.#leave)
   }
