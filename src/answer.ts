@@ -9,7 +9,7 @@ const firstWrong = (form: HTMLFormElement | null) =>
   ([...form?.elements ?? []] as HTMLInputElement[]).find((each) => each.willValidate && !each.validity.valid && each.checkVisibility())
 
 /** How far a header that stays in place covers the top of a part, in px. */
-function coverOf(part: Element): number {
+export function coverOf(part: Element): number {
   const { left, top, width } = part.getBoundingClientRect()
   const place = [left + width / 2, top + 1] as const
   let cover = document.elementFromPoint(...place)

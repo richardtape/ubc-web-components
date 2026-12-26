@@ -3345,6 +3345,275 @@
     },
     {
       "kind": "javascript-module",
+      "path": "dist/pick.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "name": "UbcPick",
+          "tagName": "ubc-pick",
+          "description": "Chooses one or several from a long list, such as people, courses or learning objectives. The choices are ordinary\ncheckboxes or radio buttons in your form, as in `ubc-choice`. Radio buttons mean one, and checkboxes mean several.\n\nPut a fieldset inside, with the name of the list in its legend. For groups, put a fieldset with its own legend around\neach group, inside the first one. When two choices have the same words, tell them apart with `<small>` in the label.\n\n**The search** finds the choices that have all the words, in any order, in the label, the group or the `<small>`.\nCapitals and accents do not matter. What is chosen stays chosen when the search does not show it.\n\n**At most so many.** At `max`, the element closes the other boxes, and words say why. This is not as in `ubc-choice`,\nwhich closes nothing. The closed boxes have `aria-disabled`, and never `disabled`, so a person can still reach them.\nWrite `disabled` yourself for a choice that nobody can take. Your server checks the limit too.\n\n**A list that is too long for a page.** Write only what is chosen in the page, and let your server search. Listen to\n`ubc-pick-find`, and call `detail.answer(…)` in the listener at once, with a promise of `{ value, label, group?, note?, lang? }[]`.\nWhat it finds becomes real boxes in your form. For a page with no script, write a search field and its button inside,\nin one part with `slot=\"find\"`. The element does not show that part, and the form does not post it.\n\nThe page can move when the script comes, because the element shows the list in another way.",
+          "attributes": [
+            {
+              "name": "name",
+              "type": {
+                "text": "string"
+              },
+              "description": "The name that the form posts. Give each input the same name. If one is different, the element changes it and warns.",
+              "fieldName": "name"
+            },
+            {
+              "name": "layout",
+              "type": {
+                "text": "\"sheet\" | \"list\" | \"field\""
+              },
+              "description": "How the list shows. The default is `sheet`.",
+              "fieldName": "layout"
+            },
+            {
+              "name": "max",
+              "type": {
+                "text": "number"
+              },
+              "description": "The most choices that a person can make, with checkboxes.",
+              "fieldName": "max"
+            },
+            {
+              "name": "required",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "The form needs at least one choice.",
+              "fieldName": "required"
+            },
+            {
+              "name": "unit",
+              "type": {
+                "text": "string"
+              },
+              "description": "What the choices are, in the plural, such as `objectives`. The default is \"choices\".",
+              "fieldName": "unit"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "name",
+              "attribute": "name",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The name that the form posts. Give each input the same name. If one is different, the element changes it and warns."
+            },
+            {
+              "kind": "field",
+              "name": "layout",
+              "attribute": "layout",
+              "type": {
+                "text": "\"sheet\" | \"list\" | \"field\" | null"
+              },
+              "description": "How the list shows. The default is `sheet`."
+            },
+            {
+              "kind": "field",
+              "name": "max",
+              "attribute": "max",
+              "type": {
+                "text": "number | null"
+              },
+              "description": "The most choices that a person can make, with checkboxes."
+            },
+            {
+              "kind": "field",
+              "name": "required",
+              "attribute": "required",
+              "type": {
+                "text": "boolean | null"
+              },
+              "description": "The form needs at least one choice."
+            },
+            {
+              "kind": "field",
+              "name": "unit",
+              "attribute": "unit",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "What the choices are, in the plural, such as `objectives`. The default is \"choices\"."
+            },
+            {
+              "kind": "method",
+              "name": "choices",
+              "description": "All the choices, as they are in the page now: `{ input, label, group, note }`."
+            },
+            {
+              "kind": "method",
+              "name": "chosen",
+              "description": "What is chosen now, in the order in which the person chose."
+            },
+            {
+              "kind": "method",
+              "name": "set",
+              "description": "Chooses this input, or takes it away, as a press does: the input sends `click`, `input` and `change`. It returns false when it is closed, or at the most."
+            }
+          ],
+          "events": [
+            {
+              "name": "ubc-pick-find",
+              "type": {
+                "text": "CustomEvent<PickFind>"
+              },
+              "description": "A person stopped typing in the search. Give `signal` to `fetch`, and give the promise of the choices to `answer`. When nobody calls `answer`, the element searches the boxes in the page."
+            }
+          ],
+          "slots": [
+            {
+              "name": "",
+              "description": "A fieldset with a legend, and one `<label><input> words</label>` for each choice."
+            },
+            {
+              "name": "error",
+              "description": "The element puts its own error here, so that it is always in sight. Your app writes nothing here."
+            }
+          ],
+          "cssParts": [],
+          "cssProperties": [
+            {
+              "name": "--ubc-color-bad",
+              "description": "What failed, and a danger button.",
+              "default": "light-dark(#b3261e, #ffb0a8)"
+            },
+            {
+              "name": "--ubc-text-s",
+              "description": "Small words, such as a count.",
+              "default": "0.875rem"
+            },
+            {
+              "name": "--ubc-text-l",
+              "description": "H2, and a question.",
+              "default": "1.375rem"
+            },
+            {
+              "name": "--ubc-space-1",
+              "description": "Between a label and its input.",
+              "default": "0.25rem"
+            },
+            {
+              "name": "--ubc-space-2",
+              "description": "Between two buttons.",
+              "default": "0.5rem"
+            },
+            {
+              "name": "--ubc-space-3",
+              "description": "Between two paragraphs.",
+              "default": "1rem"
+            },
+            {
+              "name": "--ubc-space-4",
+              "description": "Between two parts of a page.",
+              "default": "1.5rem"
+            },
+            {
+              "name": "--ubc-radius",
+              "description": "The corners of controls and surfaces.",
+              "default": "0.25rem"
+            },
+            {
+              "name": "--ubc-color-page",
+              "description": "The background of the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#ffffff, #002145)"
+            },
+            {
+              "name": "--ubc-color-text",
+              "description": "Words, and the background of the header on a light page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#002145, #ffffff)"
+            },
+            {
+              "name": "--ubc-color-muted",
+              "description": "Words that matter less. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#47586e, #b9cbe0)"
+            },
+            {
+              "name": "--ubc-color-line",
+              "description": "A line between things, never the only sign of a control. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#c5d1df, #2f5078)"
+            },
+            {
+              "name": "--ubc-color-control",
+              "description": "The edge of an input. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#5f7690, #8aa5c4)"
+            },
+            {
+              "name": "--ubc-color-focus",
+              "description": "The ring around the thing that has the focus.",
+              "default": "var(--ubc-color-action)"
+            },
+            {
+              "name": "--ubc-heading-weight",
+              "description": "The weight of h1.",
+              "default": "800"
+            },
+            {
+              "name": "--ubc-subheading-weight",
+              "description": "The weight of h2 to h6.",
+              "default": "var(--ubc-heading-weight, 800)"
+            },
+            {
+              "name": "--ubc-subheading-letter-spacing",
+              "description": "The letter spacing of h2 to h6.",
+              "default": "-0.01em"
+            },
+            {
+              "name": "--ubc-control-background",
+              "description": "The background of an input.",
+              "default": "var(--ubc-color-page)"
+            },
+            {
+              "name": "--ubc-control-edge",
+              "description": "The edge of an input and of a quiet button.",
+              "default": "var(--ubc-color-control)"
+            },
+            {
+              "name": "--ubc-control-edge-width",
+              "description": "The thickness of that edge.",
+              "default": "2px"
+            },
+            {
+              "name": "--ubc-control-height",
+              "description": "The least height of a button and of an input. Keep it at 44 px or more.",
+              "default": "3rem"
+            },
+            {
+              "name": "--ubc-control-radius",
+              "description": "The corners of a button and of an input.",
+              "default": "var(--ubc-radius)"
+            },
+            {
+              "name": "--ubc-button-weight",
+              "description": "The weight of the words on a button.",
+              "default": "700"
+            },
+            {
+              "name": "--ubc-button-quiet-text",
+              "description": "The words on a quiet button.",
+              "default": "var(--ubc-color-text)"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "custom-element-definition",
+          "name": "ubc-pick",
+          "declaration": {
+            "name": "UbcPick",
+            "module": "dist/pick.js"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "dist/question.js",
       "declarations": [
         {
