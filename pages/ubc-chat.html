@@ -47,7 +47,9 @@
 <ul>
 <li>Your server checks that the file belongs to this person.</li>
 <li>Until each upload has its id, set <code>disabled</code> on Send.</li>
-<li>After Send, the script empties the list. “Try again” sends the message without the ids, so keep them in your script and add them to <code>detail.request.body</code>.</li>
+<li>After Send, the script empties the list. So your server saves the ids with the question.</li>
+<li>“Try again” sends the message without the ids. The field <code>again</code> has the <code>id</code> of the question, and your server finds the files with it.</li>
+<li>When the message never reached your server, there is no <code>again</code>. Then the person adds the files again.</li>
 </ul>
 
 <h2 id="read">A conversation to read</h2>
