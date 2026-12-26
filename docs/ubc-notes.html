@@ -55,11 +55,16 @@
 </div>
 <article>
 <h1>ubc-notes</h1>
-<p class="lead">Notes that belong to exact words of a text, such as the comments of a reader on an essay.</p>
+<p class="lead">Notes that belong to exact words of a text, such as the comments of a reader on an essay. When the text changes, a note finds its words again, or says that they are gone.</p>
+<p>Take it for comments on an essay, for peer review, for close reading, and for notes on an interview.</p>
 <h2 id="not">When not to use it</h2>
 <ul>
 <li>For one comment on a whole piece of work, use ordinary paragraphs.</li>
+<li>For a conversation, use <a href="ubc-chat.html">ubc-chat</a>. Nobody can answer a note.</li>
+<li>For the source of a sentence, use <a href="ubc-cite.html">ubc-cite</a>.</li>
+<li>For notes on a picture, it does not work. It knows only words.</li>
 </ul>
+
 <h2 id="smallest">The smallest example</h2>
 <section class="example">
 <h3>One note</h3>
@@ -97,10 +102,27 @@
 </figure>
 </section>
 
+<ul>
+<li>Write the text in an <code>&lt;article&gt;</code>. After it, write an <code>&lt;ol&gt;</code> with one <code>&lt;li&gt;</code> for each note.</li>
+<li><code>data-note</code> is the id of the note. Each note has its own.</li>
+<li>The <code>&lt;blockquote&gt;</code> has the words that the note is about, exactly as they are in the text.</li>
+<li>After it, write who wrote the note and what it says, in paragraphs. Other HTML can stand there too, such as a <a href="ubc-menu.html">ubc-menu</a> with “Edit” and “Delete”.</li>
+<li><code>data-before</code>, <code>data-after</code> and <code>data-at</code> say which place it is. <a href="#keep">How a note keeps its words</a> tells more.</li>
+<li>Escape the words of people in the HTML that your server writes, also in <code>data-before</code> and <code>data-after</code>. <a href="app.html#escape">The server of the whole app</a> shows how.</li>
+</ul>
+<p>The element marks the words, and puts a button with a number after them. The numbers follow the text, so your list can have any order. Where a note has its place, its quotation is hidden, because the text shows the words.</p>
+
 <h2 id="layouts">Choose a layout</h2>
+<p>Write <code>layout</code> on <code>ubc-notes</code>. All other HTML stays the same, so you can change your mind with one word.</p>
+<ul>
+<li><code>layout="margin"</code> is the default. All notes stand beside the text, so a person reads both. In a narrow place, such as a phone, the open note is in a panel at the bottom. Use it for most texts, with a few notes in each paragraph.</li>
+<li><code>layout="between"</code> opens a note below its paragraph. Several can be open, and a button opens all of them. Use it for many notes, and when people compare notes.</li>
+<li><code>layout="one"</code> shows one note at a time, in a panel at the bottom, with “Before” and “Next note”. Use it when a person goes through all the notes in order.</li>
+</ul>
+<p><strong>For a text with many notes in one paragraph, use <code>between</code> or <code>one</code>.</strong> Beside the text, each note stands below the last one. So a note can stand far below its words.</p>
 <section class="example">
-<h3>Beside the words</h3>
-<div class="live wide"><iframe src="examples/notes/margin.html" title="Example: Beside the words" loading="lazy"></iframe></div>
+<h3>Margin, on a laptop</h3>
+<div class="live laptop"><iframe src="examples/notes/margin.html" title="Example: Margin, on a laptop" loading="lazy"></iframe></div>
 <p class="alone"><a href="examples/notes/margin.html">Open this example alone</a></p>
 <details>
 <summary>Show the code</summary>
@@ -155,8 +177,8 @@
 </section>
 
 <section class="example">
-<h3>Below the paragraph</h3>
-<div class="live wide"><iframe src="examples/notes/between.html" title="Example: Below the paragraph" loading="lazy"></iframe></div>
+<h3>Between</h3>
+<div class="live wide"><iframe src="examples/notes/between.html" title="Example: Between" loading="lazy"></iframe></div>
 <p class="alone"><a href="examples/notes/between.html">Open this example alone</a></p>
 <details>
 <summary>Show the code</summary>
@@ -211,8 +233,8 @@
 </section>
 
 <section class="example">
-<h3>One at a time</h3>
-<div class="live wide"><iframe src="examples/notes/one.html" title="Example: One at a time" loading="lazy"></iframe></div>
+<h3>One</h3>
+<div class="live wide"><iframe src="examples/notes/one.html" title="Example: One" loading="lazy"></iframe></div>
 <p class="alone"><a href="examples/notes/one.html">Open this example alone</a></p>
 <details>
 <summary>Show the code</summary>
@@ -266,7 +288,82 @@
 </details>
 </section>
 
+<p>The width of the element decides about <code>margin</code>, and not the width of the window. With ordinary text size, it needs about 820 px to show the notes beside the text.</p>
+
+<h2 id="keep">How a note keeps its words</h2>
+<p>A person can change the text after somebody wrote a note. So your app stores these four things with each note:</p>
+<ubc-table><table aria-labelledby="keep">
+<thead><tr><th scope="col">In the HTML</th><th scope="col">In <code>notes</code> and in the form</th><th scope="col">What it is</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>&lt;blockquote&gt;</code></th><td><code>quote</code></td><td>The words of the note</td></tr>
+<tr><th scope="row"><code>data-before</code></th><td><code>before</code></td><td>Up to 32 characters before them. An empty one says that the text starts there.</td></tr>
+<tr><th scope="row"><code>data-after</code></th><td><code>after</code></td><td>Up to 32 characters after them. An empty one says that the text ends there.</td></tr>
+<tr><th scope="row"><code>data-at</code></th><td><code>at</code></td><td>The place of the first character, from 0</td></tr>
+</tbody>
+</table></ubc-table>
+<p>When a person <a href="#add">adds a note</a>, the element fills all four. You only store them, and give them back. For a note that your own program makes, <code>quote</code> alone is enough when those words stand once in the text.</p>
+<p>In all of them, a new line or several spaces count as one space. Between two paragraphs there is one space too.</p>
+<h3 id="find">How the words are found again</h3>
+<ul>
+<li>When the quotation has the same words before and after it as in the note, it is there. If there are several such places, <code>at</code> decides.</li>
+<li>When the words beside it changed, the quotation must stand only once in the text. Also, some words beside it must still be the same. The element counts them outward from the quotation, and needs three on the two sides together.</li>
+<li>When the quotation itself changed, also by one letter, the note is lost.</li>
+</ul>
+<p><strong>When the element is not sure, the note is lost.</strong> It then stands at the end, under “Words that are gone”, with its quotation. The person can still read it. When the words come back, the note goes back to them.</p>
+<section class="example">
+<h3>The writer changed the text</h3>
+<div class="live phone"><iframe src="examples/notes/gone.html" title="Example: The writer changed the text" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/notes/gone.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>gone.html</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy gone.html" hidden>Copy</button></figcaption>
+<pre><code id="code-5">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Notes on your essay, Climate Science 201&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate Science 201&quot;&gt;
+    &lt;h1&gt;Why do cities stay warm at night?&lt;/h1&gt;
+    &lt;ubc-notes&gt;
+      &lt;article&gt;
+        &lt;p&gt;Large cities stay warm at night because they store heat in stone and concrete. During the day, roads and roofs take in sunlight.&lt;/p&gt;
+        &lt;p&gt;After sunset this heat comes out slowly. Tall buildings make the problem worse, because they block the view of the sky. A street with trees is cooler on a summer night.&lt;/p&gt;
+      &lt;/article&gt;
+      &lt;ol&gt;
+        &lt;li data-note=&quot;n1&quot; data-at=&quot;39&quot; data-before=&quot;stay warm at night because they &quot; data-after=&quot;. During the day, roads and roof&quot;&gt;
+          &lt;blockquote&gt;store heat&lt;/blockquote&gt;
+          &lt;p&gt;&lt;b&gt;Question&lt;/b&gt; from Dr. Okafor&lt;/p&gt;
+          &lt;p&gt;Which property of the material matters here? Name it.&lt;/p&gt;
+        &lt;/li&gt;
+        &lt;li data-note=&quot;n4&quot; data-at=&quot;310&quot; data-before=&quot;they block the view of the sky. &quot; data-after=&quot; In the countryside the ground c&quot;&gt;
+          &lt;blockquote&gt;Everybody knows that trees fix this.&lt;/blockquote&gt;
+          &lt;p&gt;&lt;b&gt;Change&lt;/b&gt; from Dr. Okafor&lt;/p&gt;
+          &lt;p&gt;This needs a source. How much cooler is a street with trees?&lt;/p&gt;
+        &lt;/li&gt;
+      &lt;/ol&gt;
+    &lt;/ubc-notes&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<p>In rare cases, a note stands on the same words in another place. This happens mostly when the writer removed the sentence of the note, and the same words stand somewhere else.</p>
+
 <h2 id="add">Let people add a note</h2>
+<p>Put a form with <code>slot="write"</code> in the element, after the list. Without a form, nobody can add a note.</p>
+<pre><code>&lt;form slot=&quot;write&quot; method=&quot;post&quot; action=&quot;/essays/7/notes&quot;&gt;
+&lt;label&gt;The words that your note is about &lt;input name=&quot;quote&quot; required&gt;&lt;/label&gt;
+&lt;ubc-writing name=&quot;note&quot; max=&quot;500&quot;&gt;&lt;label for=&quot;note&quot;&gt;Your note&lt;/label&gt;&lt;textarea id=&quot;note&quot; name=&quot;note&quot; required&gt;&lt;/textarea&gt;&lt;/ubc-writing&gt;
+&lt;button&gt;Save the note&lt;/button&gt;
+&lt;/form&gt;</code></pre>
 <section class="example">
 <h3>With a form</h3>
 <div class="live wide"><iframe src="examples/notes/write.html" title="Example: With a form" loading="lazy"></iframe></div>
@@ -274,8 +371,8 @@
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>write.html</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy write.html" hidden>Copy</button></figcaption>
-<pre><code id="code-5">&lt;!doctype html&gt;
+<figcaption><span>write.html</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy write.html" hidden>Copy</button></figcaption>
+<pre><code id="code-6">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -328,6 +425,510 @@
 </details>
 </section>
 
+<p>This example has no server, so <em>Save the note</em> sends nothing.</p>
+<ul>
+<li><strong><code>quote</code></strong> is the name of the field for the words. The element fills it and hides it with its label, because the words show above the form.</li>
+<li><strong><code>before</code>, <code>after</code> and <code>at</code></strong> are hidden fields that the element adds and fills. Do not use these names for other fields.</li>
+<li>All other fields are yours, such as <code>note</code> here, or a <code>&lt;select&gt;</code> for the kind of note. You choose their names.</li>
+<li>The form is hidden until a person chose words. The element also adds “Do not add it” to it.</li>
+<li>The form posts as any form. Your server stores the note, and sends the page again.</li>
+</ul>
+<h3 id="person">What a person does</h3>
+<ul>
+<li><strong>With a mouse:</strong> select words, then press “Add a note to these words”. Selecting alone opens nothing, because people also select to copy.</li>
+<li><strong>On a phone:</strong> the same, with a finger. The button stands at the bottom of the window, or at the top when the words are at the bottom.</li>
+<li><strong>With a keyboard:</strong> press “Add a note”. Go to a sentence with “Next sentence” and “Sentence before”, then press “Choose this sentence”.</li>
+</ul>
+<p>After “Add a note”, a press on a sentence takes it too. Half a word at the end of a selection becomes a whole one. In the form, “Start one word later” and “End one word earlier” make the words shorter.</p>
+<p>When a person opens another note, the form closes and keeps its words. “Go on with your note” opens it again. Escape on a button of the form does the same. When your app changes the text at that moment, the form keeps its words too.</p>
+
+<h2 id="server">What your server must do</h2>
+<p><strong>Your app decides who sees which note. The element shows every note that it gets.</strong> A note that you hide with a style or a script is still in the page. So leave it out on the server.</p>
+<p>This is the rule of the example server. Change it for your class:</p>
+<pre><code>function maySee(person, note) {
+return person === essay.writer || person === note.by || !!people.get(person)?.isInstructor || !!people.get(note.by)?.isInstructor</code></pre>
+<p>For each new note, check in this order:</p>
+<ol>
+<li>The post comes from a page of your app. Without this check, a page on another site can post as the person.</li>
+<li>The person is signed in. Take the writer of the note from your sign-in, and never from a field.</li>
+<li>The person may write notes on this text.</li>
+<li>The quotation is in the text, with each run of white space as one space.</li>
+<li>The note is not empty, and not too long.</li>
+<li><code>before</code> and <code>after</code> have at most 32 characters, and <code>at</code> is a number.</li>
+</ol>
+<p>When step 6 fails, store the note without that part. A person cannot mend a hidden field. With no script, these three fields are not there at all.</p>
+<p>Store an empty <code>before</code> or <code>after</code> as an empty text, and not as nothing. Keep the spaces at their ends if you can.</p>
+<h3 id="refused">When you refuse a note</h3>
+<p>Send the page again, with the words of the person in the fields and the reason beside each one. When <code>quote</code> has a value, the element opens the form by itself. If only the note is wrong, write <code>before</code>, <code>after</code> and <code>at</code> as hidden fields too.</p>
+<h3 id="example">A server to copy</h3>
+<p>This one needs only Node, and also deletes a note. Change two things before you use it:</p>
+<ul>
+<li><strong>The sign-in.</strong> The example believes any name in a cookie. Put your own sign-in there.</li>
+<li><strong>The memory.</strong> The notes are gone when the server stops. Use your database.</li>
+</ul>
+<figure class="code">
+<figcaption><span>server.js</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy server.js" hidden>Copy</button></figcaption>
+<pre><code id="code-7">// An essay, and the notes that people write on its words. Each page of this server works with no script.
+// It holds the notes in memory, so they are gone when the server stops. Your app keeps them in its database.
+import { randomUUID } from 'node:crypto'
+import { readFileSync, readdirSync, realpathSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { extname, join } from 'node:path'
+import { assetsDir } from 'ubc-web-components'
+
+// The people of this class. Your app has them in its database.
+const people = new Map([
+  ['sam', { name: 'Sam', isInstructor: false }],
+  ['priya', { name: 'Priya', isInstructor: false }],
+  ['leo', { name: 'Leo', isInstructor: false }],
+  ['okafor', { name: 'Dr. Okafor', isInstructor: true }],
+])
+
+const essay = {
+  path: '/essays/7',
+  writer: 'sam',
+  title: 'Why do cities stay warm at night?',
+  paragraphs: [
+    'Cities stay warm at night because they store heat. During the day, roads and roofs take in sunlight. Dark materials such as asphalt reflect only a small part of it, so they become very hot.',
+    'After sunset this heat comes out slowly. Tall buildings make the problem worse, because they block the view of the sky. Everybody knows that trees fix this.',
+    'In the countryside the ground cools faster. Plants also use energy to turn water into vapour, and this keeps the air cooler in the day.',
+  ],
+}
+
+const firstNotes = [
+  { id: 'n1', by: 'okafor', kind: 'Question', quote: 'store heat', at: 39, before: 'stay warm at night because they ', after: '. During the day, roads and roof', text: 'Which property of the material matters here? Name it.' },
+  { id: 'n2', by: 'okafor', kind: 'Well done', quote: 'Dark materials such as asphalt reflect only a small part of it, so they become very hot.', at: 101, before: 'ads and roofs take in sunlight. ', after: ' After sunset this heat comes ou', text: 'A clear link from cause to effect. This is your strongest sentence.' },
+  { id: 'n3', by: 'priya', kind: 'Change', quote: 'reflect only a small part', at: 132, before: ' Dark materials such as asphalt ', after: ' of it, so they become very hot.', text: 'The word for this is albedo. Look up the number for fresh asphalt.' },
+  { id: 'n4', by: 'okafor', kind: 'Change', quote: 'Everybody knows that trees fix this.', at: 310, before: 'they block the view of the sky. ', after: ' In the countryside the ground c', text: 'This needs a source. How much cooler is a street with trees?' },
+]
+
+/**
+ * Who sees a note. This is the rule of this class: change it here for yours.
+ * The writer of the essay and an instructor see all notes. Another student sees their own notes, and those of an instructor.
+ * Use it before a note goes in a page. A note that you hide with a style or a script is still in the page.
+ */
+function maySee(person, note) {
+  return person === essay.writer || person === note.by || !!people.get(person)?.isInstructor || !!people.get(note.by)?.isInstructor
+}
+
+/** A person deletes only their own note. */
+const mayDelete = (person, note) =&gt; person === note.by
+
+// Words that a person wrote can have a tag in them. Put each word through this before it goes in HTML.
+const escape = (text) =&gt; String(text).replace(/[&amp;&lt;&gt;&quot;']/g, (mark) =&gt; `&amp;#${mark.charCodeAt()};`)
+
+// Signs that nobody sees. A note of only these would be empty.
+const unseen = /[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{C}\u2800]/gu
+
+/** Each run of white space is one space, as the element reads the text. So a new line in a copied quotation changes nothing. */
+const inOneLine = (text) =&gt; text.replace(/\s+/g, ' ').trim()
+const essayText = inOneLine(essay.paragraphs.join(' '))
+
+const maxQuote = 1000
+const maxNote = 500 // the `max` of the box says the same
+const maxSide = 32 // the element keeps so many characters on each side of the words
+
+/** Whether the post comes from a page of this app. Without this check, a page on another site can post as the person. */
+function isFromHere({ 'sec-fetch-site': site, origin, host }) {
+  return site ? site === 'same-origin' : !!origin &amp;&amp; origin.replace(/^https?:\/\//, '') === host // behind a proxy, compare with the address of your app
+}
+
+/**
+ * The place of the words, from the three hidden fields that the element fills. With no script they are not there.
+ * It leaves out what has another form: the note is still good, and the element looks for the only place with its words.
+ * An empty side says that the text starts or ends there, so it is not the same as no side.
+ */
+function placeOf({ before, after, at }) {
+  const place = {}
+  if (/^\d{1,7}$/.test(at ?? '')) place.at = Number(at)
+  if (before !== undefined &amp;&amp; before.length &lt;= maxSide) place.before = before
+  if (after !== undefined &amp;&amp; after.length &lt;= maxSide) place.after = after
+  return place
+}
+
+/** What is wrong with a note, for each field. The words say what to do. */
+function problemsOf(quote, text) {
+  const problems = {}
+  if (!quote) problems.quote = 'Write the words that your note is about.'
+  else if (quote.length &gt; maxQuote) problems.quote = `Choose ${maxQuote.toLocaleString('en')} characters or fewer.`
+  // Two computers can write one accent in two ways. NFC makes them equal.
+  else if (!essayText.normalize('NFC').includes(quote.normalize('NFC'))) problems.quote = 'These words are not in the essay. Copy them from it, with each comma and full stop.'
+  if (!text.replace(unseen, '')) problems.note = 'Write your note.'
+  else if (text.length &gt; maxNote) problems.note = `Shorten your note to ${maxNote} characters or fewer.`
+  return problems
+}
+
+const page = (title, main) =&gt; `&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;${title}&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate Science 201&quot;&gt;
+    &lt;h1&gt;${title}&lt;/h1&gt;
+${main}
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;`
+
+const back = `&lt;p&gt;&lt;a href=&quot;${essay.path}&quot;&gt;Back to the essay&lt;/a&gt;&lt;/p&gt;`
+const problem = (status, title, words, more = back) =&gt; ({ status, html: page(title, `&lt;p&gt;${words}&lt;/p&gt;\n${more}`) })
+
+const deletePath = (note) =&gt; `${essay.path}/notes/${escape(note.id)}/delete`
+const nameOf = (id) =&gt; escape(people.get(id)?.name ?? 'a person who left')
+const linesOf = (note) =&gt; note.text.split('\n').filter((line) =&gt; line.trim()).map((line) =&gt; `&lt;p&gt;${escape(line)}&lt;/p&gt;`).join('\n')
+
+function noteItem(person, note) {
+  const place = ['at', 'before', 'after'].filter((name) =&gt; note[name] !== undefined).map((name) =&gt; ` data-${name}=&quot;${escape(note[name])}&quot;`).join('')
+  return `&lt;li data-note=&quot;${escape(note.id)}&quot;${place}&gt;
+  &lt;blockquote&gt;${escape(note.quote)}&lt;/blockquote&gt;
+  &lt;p&gt;&lt;b&gt;${escape(note.kind)}&lt;/b&gt; from ${nameOf(note.by)}&lt;/p&gt;
+  ${linesOf(note)}${mayDelete(person, note) ? `\n  &lt;p&gt;&lt;a href=&quot;${deletePath(note)}&quot; aria-label=&quot;Delete your note on: ${escape(note.quote)}&quot;&gt;Delete your note&lt;/a&gt;&lt;/p&gt;` : ''}
+&lt;/li&gt;`
+}
+
+/** The form. `typed` is a note that we refused: `{ quote, note, place, problems }`. The fields keep its words, so the person can mend them. */
+function writeForm({ quote = '', note = '', place = {}, problems = {} } = {}) {
+  const wrong = (name) =&gt; (problems[name] ? ` aria-invalid=&quot;true&quot; aria-describedby=&quot;${name}-problem&quot;` : '')
+  const words = (name) =&gt; (problems[name] ? `\n  &lt;p class=&quot;ubc-error&quot; id=&quot;${name}-problem&quot;&gt;${problems[name]}&lt;/p&gt;` : '')
+  const hidden = Object.entries(place).map(([name, value]) =&gt; `\n  &lt;input type=&quot;hidden&quot; name=&quot;${name}&quot; value=&quot;${escape(value)}&quot;&gt;`).join('')
+  // A browser drops the first new line in a textarea. So we write one, and the person keeps theirs.
+  return `&lt;form slot=&quot;write&quot; method=&quot;post&quot; action=&quot;${essay.path}/notes&quot;&gt;
+  &lt;label&gt;The words that your note is about &lt;input name=&quot;quote&quot; value=&quot;${escape(quote)}&quot; required${wrong('quote')}&gt;&lt;/label&gt;${words('quote')}
+  &lt;ubc-writing name=&quot;note&quot; max=&quot;${maxNote}&quot;&gt;&lt;label for=&quot;note&quot;&gt;Your note&lt;/label&gt;&lt;textarea id=&quot;note&quot; name=&quot;note&quot; required${wrong('note')}&gt;\n${escape(note)}&lt;/textarea&gt;&lt;/ubc-writing&gt;${words('note')}${hidden}
+  &lt;button&gt;Save the note&lt;/button&gt;
+&lt;/form&gt;`
+}
+
+/** The page of one person: the essay, the notes that this person may see, and the form. */
+function essayPage(person, notes, typed) {
+  return page(escape(essay.title), `&lt;p&gt;An essay by ${nameOf(essay.writer)}. You are ${nameOf(person)}. &lt;a href=&quot;/&quot;&gt;Be another person&lt;/a&gt;&lt;/p&gt;
+${typed ? '&lt;ubc-message kind=&quot;failed&quot;&gt;We did not save your note. Your words are still in the form.&lt;/ubc-message&gt;\n' : ''}&lt;ubc-notes layout=&quot;margin&quot;&gt;
+&lt;article&gt;
+${essay.paragraphs.map((words) =&gt; `&lt;p&gt;${escape(words)}&lt;/p&gt;`).join('\n')}
+&lt;/article&gt;
+&lt;ol&gt;
+${notes.filter((note) =&gt; maySee(person, note)).map((note) =&gt; noteItem(person, note)).join('\n')}
+&lt;/ol&gt;
+${writeForm(typed)}
+&lt;/ubc-notes&gt;`)
+}
+
+/** The page that asks before a note is gone. */
+const deletePage = (note) =&gt; page('Delete your note?', `&lt;blockquote&gt;${escape(note.quote)}&lt;/blockquote&gt;
+${linesOf(note)}
+&lt;form method=&quot;post&quot; action=&quot;${deletePath(note)}&quot;&gt;
+  &lt;button class=&quot;danger&quot;&gt;Delete&lt;/button&gt;
+&lt;/form&gt;
+&lt;form action=&quot;${essay.path}&quot;&gt;
+  &lt;button class=&quot;quiet&quot;&gt;Keep it&lt;/button&gt;
+&lt;/form&gt;`)
+
+/** The answer to a person who is not signed in. The sign-in can end while a person writes, so the page gives back the note, and the words that it is about. */
+function signInFirst({ quote, note }) {
+  const kept = (id, label, words) =&gt; (words ? `&lt;label for=&quot;${id}&quot;&gt;${label}&lt;/label&gt;\n&lt;textarea id=&quot;${id}&quot; readonly&gt;\n${escape(words)}&lt;/textarea&gt;\n` : '')
+  const typed = kept('kept-quote', 'The words that your note is about', quote) + kept('kept-note', 'Your note', note)
+  return problem(401, 'Sign in first', 'Nothing has changed.', `${typed &amp;&amp; '&lt;p&gt;Copy your words, and write the note again after you sign in.&lt;/p&gt;\n'}${typed}&lt;p&gt;&lt;a href=&quot;/&quot;&gt;Sign in&lt;/a&gt;&lt;/p&gt;`)
+}
+
+/** `list` has the first notes. The person who wrote a note is `by`: it comes from the sign-in, and never from a field of the form. */
+export function makeNotes(list = firstNotes) {
+  const notes = new Map(list.map((note) =&gt; [note.id, { ...note }]))
+
+  function add(person, fields) {
+    const quote = inOneLine(fields.quote ?? '')
+    const text = (fields.note ?? '').replace(/\r\n?/g, '\n') // a form sends each new line as two characters, and the page counts one
+    const problems = problemsOf(quote, text)
+    const place = placeOf(fields)
+    if (Object.keys(problems).length) {
+      // The place belongs to the words. When the words are wrong, the person chooses them again.
+      return { status: 422, html: essayPage(person, [...notes.values()], { quote: fields.quote, note: text, place: problems.quote ? {} : place, problems }) }
+    }
+    const id = randomUUID()
+    notes.set(id, { id, by: person, kind: 'Note', quote, text, ...place })
+    return { status: 303, location: essay.path }
+  }
+
+  return {
+    all: () =&gt; [...notes.values()],
+
+    /** `person` is who is signed in. It gives `{ status, html, location }`. */
+    answer(person, { method, path, headers, fields }) {
+      // First where a post comes from, then who the person is, then what they may do.
+      if (method === 'POST' &amp;&amp; !isFromHere(headers)) return problem(403, 'This did not come from our page', 'Nothing has changed.')
+      if (!people.has(person)) return signInFirst(fields)
+      if (method !== 'GET' &amp;&amp; method !== 'POST') return problem(405, 'We cannot do that here', 'Nothing has changed.')
+
+      if (path === essay.path &amp;&amp; method === 'GET') return { status: 200, html: essayPage(person, [...notes.values()]) }
+      // A refused note has this address. So a person can come here with no post, as from the address bar.
+      if (path === `${essay.path}/notes`) return method === 'POST' ? add(person, fields) : { status: 303, location: essay.path }
+
+      const id = path.startsWith(`${essay.path}/notes/`) &amp;&amp; /\/([\w-]+)\/delete$/.exec(path)?.[1]
+      const note = notes.get(id)
+      // The same answer for a note of another person as for no note. So nobody learns which notes there are.
+      if (!note || !mayDelete(person, note)) return problem(404, 'There is no such page', 'Perhaps the note is already deleted.')
+      if (method === 'GET') return { status: 200, html: deletePage(note) }
+      notes.delete(id)
+      return { status: 303, location: essay.path }
+    },
+  }
+}
+
+/** Reads an ordinary form. A form of this app is short, so a very long one is refused: then it gives undefined.
+ * It reads a long one to its end, and keeps none of it, because a browser shows the answer only after it has sent everything. Node ends a request after 5 minutes. */
+async function readForm(request) {
+  let body = ''
+  let isLong = false
+  for await (const piece of request.setEncoding('utf8')) {
+    if (!isLong) body += piece
+    if (body.length &gt; 100_000) [isLong, body] = [true, '']
+  }
+  return isLong ? undefined : Object.fromEntries(new URLSearchParams(body))
+}
+
+// Put the sign-in of your app in place of these two. This stand-in believes any name, and proves nothing.
+const personOf = (request) =&gt; /(?:^|; )person=([\w-]+)/.exec(request.headers.cookie ?? '')?.[1]
+const signInPage = page('Who are you?', `&lt;form method=&quot;post&quot; action=&quot;/sign-in&quot;&gt;
+${[...people].map(([id, { name }]) =&gt; `&lt;button class=&quot;quiet&quot; name=&quot;person&quot; value=&quot;${escape(id)}&quot;&gt;${escape(name)}&lt;/button&gt;`).join('\n')}
+&lt;/form&gt;`)
+
+/** The server, with the rules of `makeNotes`. */
+export function makeServer(notes) {
+  // The files of the elements, by their address. In Express, `express.static(assetsDir)` does this.
+  const kinds = { '.css': 'text/css', '.js': 'text/javascript' }
+  const ui = new Map(readdirSync(assetsDir).filter((name) =&gt; extname(name) in kinds).map((name) =&gt; [`/ui/${name}`, readFileSync(join(assetsDir, name))]))
+
+  return createServer(async (request, response) =&gt; {
+    // All of the work is in this `try`, the sign-in too. A fault outside it, as when the database is away, ends the server for everyone.
+    try {
+      // The browser loads files from this app only, runs no script that is written in the HTML, and sends to this app only.
+      // No page of another address can show this one in a frame, so nobody can lead a person to press Delete there.
+      response.setHeader('content-security-policy', &quot;default-src 'self'; form-action 'self'; frame-ancestors 'self'; base-uri 'none'&quot;)
+      const url = URL.parse(request.url, 'http://localhost')
+      if (!url) return response.writeHead(400).end()
+      const { pathname: path } = url
+      const { method, headers } = request
+      if (ui.has(path)) return response.writeHead(200, { 'content-type': `${kinds[extname(path)]}; charset=utf-8` }).end(ui.get(path))
+
+      let fields = {}
+      try {
+        if (method === 'POST') fields = await readForm(request)
+      } catch {
+        return response.destroy() // the browser went away while it sent the form
+      }
+
+      let answer
+      if (!fields) answer = problem(413, 'This is too long', 'We did not save it. Go back, and make it shorter.')
+      else if (path === '/' &amp;&amp; method === 'GET') answer = { status: 200, html: signInPage }
+      else if (path === '/sign-in' &amp;&amp; method === 'POST' &amp;&amp; isFromHere(headers)) {
+        if (people.has(fields.person)) response.setHeader('set-cookie', `person=${fields.person}; HttpOnly; SameSite=Lax; Path=/`) // add `Secure` when your app has https
+        answer = { status: 303, location: people.has(fields.person) ? essay.path : '/' }
+      } else answer = notes.answer(personOf(request), { method, path, headers, fields })
+
+      const { status, html = '', location } = answer
+      // `no-store`: the page is for one person, and Back must not show it to the next one.
+      response.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...(location &amp;&amp; { location }) }).end(html)
+    } catch (error) {
+      // A fault of our own. The log has all of it, and the person learns only that it went wrong.
+      console.error(error)
+      if (response.headersSent) return response.destroy() // a part of the answer is on its way, so there can be no other
+      const { status, html } = problem(500, 'Something went wrong', 'Go back, and look at the essay.')
+      response.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }).end(html)
+    }
+  })
+}
+
+function start() {
+  const server = makeServer(makeNotes())
+  server.listen(process.env.PORT ?? 3000, () =&gt; console.log(`http://localhost:${server.address().port}`))
+}
+
+// Only `node server.js` starts it. An import, as in a test, gets the rules alone.
+if (process.argv[1] &amp;&amp; realpathSync(process.argv[1]) === import.meta.filename) start()</code></pre>
+</figure>
+
+
+<h2 id="script">With a script</h2>
+<p>Set <code>notes</code> to show notes from a script. It is the whole list each time:</p>
+<ul>
+<li><code>id</code>, <code>quote</code> and <code>text</code> must be there. A new line in <code>text</code> starts a new paragraph.</li>
+<li><code>before</code>, <code>after</code> and <code>at</code> keep the place.</li>
+<li><code>by</code> is who wrote it, and <code>kind</code> is a word such as “Question”. <code>lang</code> is the language of <code>text</code>.</li>
+</ul>
+<p>All of these show as words, and never as HTML. A note that is not in the new list goes away. When the list is wrong, the console says so, and the last notes stay.</p>
+<p>In the <code>&lt;li&gt;</code> of a note that is there already, <code>notes</code> writes only the <code>&lt;blockquote&gt;</code> and the <code>&lt;p&gt;</code> that are its direct children. Your other parts stay, such as a form or a menu. So do not put a <code>&lt;p&gt;</code> of your own there. Put it in a <code>&lt;div&gt;</code>.</p>
+<h3 id="send">Send a new note with a script</h3>
+<p>Listen for <code>submit</code>, as for any form. After your server saved the note, set <code>notes</code> and call <code>form.reset()</code>. The form then closes and is empty. When it failed, do not call it, and the words stay.</p>
+<section class="example">
+<h3>Sent with a script</h3>
+<div class="live wide"><iframe src="examples/notes/send.html" title="Example: Sent with a script" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/notes/send.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>send.html</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy send.html" hidden>Copy</button></figcaption>
+<pre><code id="code-8">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Notes on your essay, Climate Science 201&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;send.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate Science 201&quot;&gt;
+    &lt;h1&gt;Why do cities stay warm at night?&lt;/h1&gt;
+    &lt;ubc-message id=&quot;saved&quot; kind=&quot;saved&quot; hidden&gt;Your note is saved.&lt;/ubc-message&gt;
+    &lt;ubc-notes layout=&quot;between&quot;&gt;
+      &lt;article&gt;
+        &lt;p&gt;Cities stay warm at night because they store heat. During the day, roads and roofs take in sunlight. Dark materials such as asphalt reflect only a small part of it, so they become very hot.&lt;/p&gt;
+        &lt;p&gt;After sunset this heat comes out slowly. Tall buildings make the problem worse, because they block the view of the sky. Everybody knows that trees fix this.&lt;/p&gt;
+        &lt;p&gt;In the countryside the ground cools faster. Plants also use energy to turn water into vapour, and this keeps the air cooler in the day.&lt;/p&gt;
+      &lt;/article&gt;
+      &lt;ol&gt;
+        &lt;li data-note=&quot;n1&quot; data-at=&quot;39&quot; data-before=&quot;stay warm at night because they &quot; data-after=&quot;. During the day, roads and roof&quot;&gt;
+          &lt;blockquote&gt;store heat&lt;/blockquote&gt;
+          &lt;p&gt;&lt;b&gt;Question&lt;/b&gt; from Dr. Okafor&lt;/p&gt;
+          &lt;p&gt;Which property of the material matters here? Name it.&lt;/p&gt;
+        &lt;/li&gt;
+        &lt;li data-note=&quot;n2&quot; data-at=&quot;101&quot; data-before=&quot;ads and roofs take in sunlight. &quot; data-after=&quot; After sunset this heat comes ou&quot;&gt;
+          &lt;blockquote&gt;Dark materials such as asphalt reflect only a small part of it, so they become very hot.&lt;/blockquote&gt;
+          &lt;p&gt;&lt;b&gt;Well done&lt;/b&gt; from Dr. Okafor&lt;/p&gt;
+          &lt;p&gt;A clear link from cause to effect. This is your strongest sentence.&lt;/p&gt;
+        &lt;/li&gt;
+        &lt;li data-note=&quot;n3&quot; data-at=&quot;132&quot; data-before=&quot; Dark materials such as asphalt &quot; data-after=&quot; of it, so they become very hot.&quot;&gt;
+          &lt;blockquote&gt;reflect only a small part&lt;/blockquote&gt;
+          &lt;p&gt;&lt;b&gt;Change&lt;/b&gt; from Priya&lt;/p&gt;
+          &lt;p&gt;The word for this is albedo. Look up the number for fresh asphalt.&lt;/p&gt;
+        &lt;/li&gt;
+        &lt;li data-note=&quot;n4&quot; data-at=&quot;310&quot; data-before=&quot;they block the view of the sky. &quot; data-after=&quot; In the countryside the ground c&quot;&gt;
+          &lt;blockquote&gt;Everybody knows that trees fix this.&lt;/blockquote&gt;
+          &lt;p&gt;&lt;b&gt;Change&lt;/b&gt; from Dr. Okafor&lt;/p&gt;
+          &lt;p&gt;This needs a source. How much cooler is a street with trees?&lt;/p&gt;
+        &lt;/li&gt;
+      &lt;/ol&gt;
+      &lt;form slot=&quot;write&quot; method=&quot;post&quot; action=&quot;/essays/7/notes&quot;&gt;
+        &lt;label&gt;The words that your note is about &lt;input name=&quot;quote&quot; required&gt;&lt;/label&gt;
+        &lt;ubc-writing name=&quot;note&quot; max=&quot;500&quot;&gt;&lt;label for=&quot;note&quot;&gt;Your note&lt;/label&gt;&lt;textarea id=&quot;note&quot; name=&quot;note&quot; required&gt;&lt;/textarea&gt;&lt;/ubc-writing&gt;
+        &lt;ubc-message id=&quot;failed&quot; kind=&quot;failed&quot; hidden&gt;We could not save your note. Your words are still here. Try once more.&lt;/ubc-message&gt;
+        &lt;button&gt;Save the note&lt;/button&gt;
+      &lt;/form&gt;
+    &lt;/ubc-notes&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>send.js</span> <button type="button" class="quiet" data-copy="code-9" aria-label="Copy send.js" hidden>Copy</button></figcaption>
+<pre><code id="code-9">// The script of an app. It sends a new note with no new page. Then it shows the list of notes that the server gives back.
+const notes = document.querySelector('ubc-notes')
+const form = notes.querySelector('form')
+const saved = document.getElementById('saved')
+const failed = document.getElementById('failed')
+
+form.addEventListener('submit', async (event) =&gt; {
+  event.preventDefault()
+  if (form.ariaBusy) return // it is on its way
+  form.ariaBusy = 'true'
+  failed.hidden = true
+  let list
+  try {
+    const answer = await fetch(form.getAttribute('action'), { method: 'POST', headers: { accept: 'application/json' }, body: new URLSearchParams(new FormData(form)) })
+    // Only 201 says that it is saved. A sign-in page, for example, comes with 200.
+    if (answer.status === 201) list = await answer.json()
+  } catch {
+    // The connection broke. There is no list, so the person learns that it failed.
+  }
+  form.ariaBusy = null
+  if (!list) {
+    failed.hidden = false
+    return
+  }
+  notes.notes = list // all the notes that this person may see
+  form.reset() // the form closes, and its words go
+  saved.hidden = false
+})</code></pre>
+</figure>
+</details>
+</section>
+
+<p>This example acts as if a server had saved the note. Its script needs a server that answers 201, with the list of notes as JSON. The server above answers only with pages.</p>
+<h3 id="open">Know which note a person opens</h3>
+<p>The event <code>ubc-note-open</code> says that a person opened a note, for example to mark it as read. Its <code>event.detail.id</code> is the id as text, also when you gave a number. “Open all notes” sends no event.</p>
+<h3 id="change">When your script changes the text</h3>
+<p>Change the text in the <code>&lt;article&gt;</code> at any time. The element then looks for the words again. Write whole paragraphs again, and not a part of one. <a href="#limits">Limits</a> says why.</p>
+
+<h2 id="words">Change the words</h2>
+<p>The words of the element are in English. Give your own with <code>words</code>, such as <code>element.words = { add: 'Ajouter une note' }</code>. A name that you leave out keeps its English words.</p>
+<ubc-table><table aria-labelledby="words">
+<thead><tr><th scope="col">Name</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>add</code></th><td>Add a note</td></tr>
+<tr><th scope="row"><code>goOn</code></th><td>Go on with your note</td></tr>
+<tr><th scope="row"><code>openAll</code></th><td>Open all notes</td></tr>
+<tr><th scope="row"><code>closeAll</code></th><td>Close all notes</td></tr>
+<tr><th scope="row"><code>count</code></th><td>{count} notes, or 1 note</td></tr>
+<tr><th scope="row"><code>none</code></th><td>No notes yet</td></tr>
+<tr><th scope="row"><code>number</code></th><td>Note {number}, on: {quote}</td></tr>
+<tr><th scope="row"><code>from</code></th><td>from {by}, or From {by}</td></tr>
+<tr><th scope="row"><code>close</code></th><td>Close</td></tr>
+<tr><th scope="row"><code>gone</code></th><td>Words that are gone</td></tr>
+<tr><th scope="row"><code>whyGone</code></th><td>The text changed. These notes stay, but they have no place now.</td></tr>
+<tr><th scope="row"><code>step</code></th><td>Note {number} of {count}</td></tr>
+<tr><th scope="row"><code>before</code></th><td>Before</td></tr>
+<tr><th scope="row"><code>next</code></th><td>Next note</td></tr>
+<tr><th scope="row"><code>finish</code></th><td>Finish</td></tr>
+<tr><th scope="row"><code>addHere</code></th><td>Add a note to these words</td></tr>
+<tr><th scope="row"><code>choose</code></th><td>Choose the sentence that your note is about. You can make it shorter next.</td></tr>
+<tr><th scope="row"><code>sentenceBefore</code></th><td>Sentence before</td></tr>
+<tr><th scope="row"><code>nextSentence</code></th><td>Next sentence</td></tr>
+<tr><th scope="row"><code>chooseThis</code></th><td>Choose this sentence</td></tr>
+<tr><th scope="row"><code>stop</code></th><td>Stop</td></tr>
+<tr><th scope="row"><code>about</code></th><td>Your note on</td></tr>
+<tr><th scope="row"><code>startLater</code></th><td>Start one word later</td></tr>
+<tr><th scope="row"><code>endEarlier</code></th><td>End one word earlier</td></tr>
+<tr><th scope="row"><code>cancel</code></th><td>Do not add it</td></tr>
+<tr><th scope="row"><code>notThere</code></th><td>These words are not in the text now. Choose them again.</td></tr>
+<tr><th scope="row"><code>chooseAgain</code></th><td>Choose the words again</td></tr>
+</tbody>
+</table></ubc-table>
+<p>The element fills in a name in <code>{}</code>. Your own <code>count</code> is the same for one note and for many, so write words that fit both.</p>
+
+<h2 id="no-script">With no script</h2>
+<p>A person sees the text, and then all the notes with their quotations. There are no numbers and no marks in the text. The form shows below the notes, with a field for the words. The person copies the words into it, and the form posts.</p>
+<p>Then your server gets no place. If those words stand more than once in the text, the note is later under “Words that are gone”.</p>
+<p>On paper, all notes print: below the text, or below their paragraphs with <code>between</code>.</p>
+
+<h2 id="limits">Limits</h2>
+<ul>
+<li>When a script writes a shorter text into the same text node, the old end can still show after a number. So write the whole paragraph again: <code>paragraph.replaceWith(newParagraph)</code>.</li>
+<li>The numbers are in the <code>&lt;article&gt;</code>. If your app saves the HTML of the article, it saves the numbers too. Save your own text.</li>
+<li>In the form, a person can make the words shorter and not longer. To get more words, they select again.</li>
+<li>“Add a note” takes a point for the end of a sentence, also after “Dr.”. A selection has no such limit.</li>
+<li>While a person writes, a selection in the text gives no button. So a person can copy words into their note.</li>
+<li>In <code>margin</code>, the form stands at its words, and covers the notes there until it closes.</li>
+<li>When the text is in a shadow root of your app, a selection gives no button.</li>
+<li>There are no answers to a note, and no notes on a picture.</li>
+<li>It does not show the new notes of other people by itself. Your app sets <code>notes</code> again.</li>
+</ul>
+
+<h2 id="access">Keyboard and screen reader</h2>
+<ul>
+<li>Each number is a button with a name, such as “Note 3, on: reflect only a small part”.</li>
+<li>A press on it opens the note, and the focus goes there. Escape or <em>Close</em> closes it, and the focus goes back to the number.</li>
+<li>In <code>one</code>, the focus stays on “Next note”, and a screen reader gets the words of the note.</li>
+<li>In a field with words, Escape does not close the form. So nobody loses sight of their work by habit.</li>
+<li>In a browser that cannot mark the words, the numbers alone show the places.</li>
+</ul>
+<h3 id="tested">What we tested, and what not</h3>
+<p>Our tests use Chromium, Firefox and WebKit. They cover the keyboard, the mouse, large text, light and dark, forced colours and paper. They cover the width of a phone and of a laptop, and run the axe checker. In the tests of a phone, a script selects the words, and only in Chromium and WebKit.</p>
+<p>Nobody has tried it with a real screen reader or on a real phone. We also did not test it on a projector, with React, or with a page that reads from right to left. Try your page there before a class depends on it.</p>
 
 <h2 id="how">How it works</h2>
 <p>Notes that belong to exact words of a text, such as the comments of a reader.</p>

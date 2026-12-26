@@ -14,7 +14,8 @@ export const writeStyles = `
   .ubc-notes-bar > span:first-of-type { display: contents }
   .ubc-notes-bar > p { flex: 1 0 100%; max-inline-size: none; margin: 0 }
   .ubc-notes-bar button, .ubc-notes-write button, .ubc-notes-pick { margin: 0 }
-  .ubc-notes-write button, ubc-notes[data-ubc-choosing] > .ubc-notes-bar button { padding-inline: 0.75rem }
+  ubc-notes[data-ubc-choosing] > .ubc-notes-bar button { padding-inline: 0.75rem }
+  .ubc-notes-write button { min-block-size: 2.75rem; padding-inline: 0.5rem; font-size: 0.9375rem }
   :is(.ubc-notes-bar, .ubc-notes-write) [aria-disabled="true"] { opacity: 0.55; cursor: not-allowed }
   /* The buttons stay in sight, however far down the sentence is. */
   ubc-notes[data-ubc-choosing] > .ubc-notes-bar { position: sticky; inset-block-start: 0; z-index: 4; box-sizing: border-box; max-block-size: 60dvh; overflow: auto; padding: 0.75rem 1rem; border-radius: var(--ubc-radius); background: var(--ubc-color-surface); color: var(--ubc-color-text) }
@@ -24,11 +25,15 @@ export const writeStyles = `
   ubc-notes[data-ubc-wide][data-ubc-choosing] > .ubc-notes-bar + * { grid-row: 1; margin-block-start: var(--_ubc-bar) }
   ubc-notes[data-ubc-wide][data-ubc-choosing] > section[data-ubc-note] { grid-row: 2 }
 
-  ubc-notes > button.ubc-notes-pick { position: absolute; z-index: 6; grid-column: 1 / -1; box-shadow: 0 4px 16px rgb(0 0 0 / 0.3) }
+  /* Safari knows only the name with -webkit-. */
+  ubc-notes > button.ubc-notes-pick { -webkit-user-select: none; user-select: none; position: absolute; z-index: 6; grid-column: 1 / -1; box-shadow: 0 4px 16px rgb(0 0 0 / 0.3) }
   ubc-notes > button.ubc-notes-pick[data-ubc-fixed] { position: fixed; inset-inline: 1.25rem; margin-inline: auto }
 
   ubc-notes form[data-ubc-note] { box-sizing: border-box; max-inline-size: var(--ubc-prose-width, 68ch); padding: 0.75rem; border-radius: var(--ubc-radius); background: var(--ubc-color-surface); font-size: 1rem; line-height: 1.5 }
   ubc-notes form[data-ubc-note] ubc-writing > label { font-size: inherit }
+  /* On a phone all of this has room in the panel. The field grows with its words. */
+  ubc-notes form[data-ubc-note] textarea { min-block-size: 5rem; margin-block: 0.25rem 0.5rem }
+  ubc-notes form[data-ubc-note] > button { inline-size: auto; min-block-size: var(--ubc-control-height, 3rem) }
   ubc-notes article form[data-ubc-note] { margin: 0.5rem 0 1.5rem }
   .ubc-notes-panel form[data-ubc-note] { padding: 0; background: none }
   .ubc-notes-write { margin-block-end: 1rem }
@@ -122,7 +127,7 @@ export function writer({ element, word, say, changed, begin }: Around): Writer {
   const back = button('sentenceBefore', () => go(sentence - 1))
   const on = button('nextSentence', () => go(sentence + 1))
   const take = button('chooseThis', () => { const now = sentences[sentence]; if (now) write(now, false) }, '')
-  const end = button('stop', () => stopChoosing())
+  const end = button('stop', () => rest())
   const choosing = [hint, back, on, take, end]
 
   const pick = button('addHere', () => { if (picked && pickedIn === read.text) write(picked, true) }, 'ubc-notes-pick')
@@ -219,7 +224,8 @@ export function writer({ element, word, say, changed, begin }: Around): Writer {
     if (now) sayText(quoteOf(now), ...before)
     changed()
   }
-  const stopChoosing = () => {
+  /** Choosing or writing ends for now. The words and their place stay. */
+  const rest = () => {
     mode = 'rest'
     toRow()
     changed()
@@ -315,9 +321,17 @@ export function writer({ element, word, say, changed, begin }: Around): Writer {
     const selection = getSelection()
     // While a person writes, another selection is only for copying. It must not change the words of their note.
     if (!form || (mode === 'write' && place) || !selection?.rangeCount || selection.isCollapsed) return
-    const range = selection.getRangeAt(0)
+    let range = selection.getRangeAt(0)
     // "Select all" is not about words of the text.
     if (!text.contains(range.startContainer) && !text.contains(range.endContainer)) return
+    // Chrome can end a triple click in our shadow root, after the text. A Range cannot say that: it gives the start of the element,
+    // and turns around. Then its end is where the painted words begin, and they go to the end of the text.
+    if (range.startContainer === element && !range.startOffset) {
+      const { endContainer, endOffset } = range
+      range = document.createRange()
+      range.selectNodeContents(text)
+      range.setStart(endContainer, endOffset)
+    }
     try {
       const now = read.placeOf(range)
       return now && hasWord(quoteOf(now)) ? grow(now) : undefined
@@ -479,10 +493,14 @@ export function writer({ element, word, say, changed, begin }: Around): Writer {
     isIn: (part) => !!form?.contains(part as Node),
     pause() { mode = 'rest' },
     escape(target) {
-      if (mode === 'choose') stopChoosing()
+      if (mode === 'choose') rest()
       else if (mode !== 'write' || !form!.contains(target as Node)) return false
       // A press by habit must not take work out of sight.
-      else if (!((target as Element).matches(fields) && (target as HTMLInputElement).value.trim())) close()
+      else if (!((target as Element).matches(fields) && (target as HTMLInputElement).value.trim())) {
+        const isTyped = [...form!.elements].some((part) => part.matches(fields) && !part.matches('select') && part.checkVisibility() && (part as HTMLInputElement).value.trim())
+        if (isTyped) rest()
+        else close()
+      }
       return true
     },
     putBack() {

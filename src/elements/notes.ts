@@ -110,6 +110,7 @@ const sharedStyles = `
   ubc-notes [data-ubc-number] > blockquote, ubc-notes [data-ubc-number][hidden] { display: none }
   ubc-notes [data-ubc-open] { background: var(--ubc-color-surface) }
   .ubc-notes-close { margin: 0.5rem 0 0 }
+  ubc-notes > section[data-ubc-note] > ul { padding: 0; list-style: none }
   @media (forced-colors: active) { .ubc-notes-number[aria-expanded="true"] { forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText } }
 `
 const pageStyles = sharedStyles + writeStyles + Object.values(layouts).map(({ styles }) => styles).join('')
@@ -179,6 +180,7 @@ export class UbcNotes extends UbcElement {
   constructor() {
     super()
     this.#lost.setAttribute(ours, '')
+    this.#lost.lastElementChild!.role = 'list' // Safari forgets it, because the list has no marks
     this.shadowRoot.append(make('slot'), this.#slot, this.#voice.region)
     this.addEventListener('keydown', (event) => this.#key(event))
     this.addEventListener('focusin', ({ target }) => {

@@ -10,31 +10,33 @@ const wordsOf = (item: HTMLElement): Words => [...item.childNodes].flatMap((node
   return theirs ? [{ theirs, lang: languageOf(isPart ? node : item) }, /[.!?…]$/.test(theirs) ? ' ' : '. '] : []
 })
 
-/** One note at a time, in a panel at the bottom of the window. Before and Next go through all of them. */
-export const one: Layout = {
-  // The list is not in sight, but all of it is on paper. Close is beside the count.
-  styles: `${panelStyles}
-    @media screen {
-      ubc-notes[data-ubc-layout="one"] {
-        [data-ubc-number]:not([data-ubc-open]) { display: none }
-        .ubc-notes-panel {
-          [data-ubc-number] { position: static }
-          > div > p { margin: 0; padding-block: 0.5rem 0.75rem; padding-inline-end: 5rem; font-weight: 700 }
-          .ubc-notes-close { position: absolute; inset: 0.75rem var(--_side) auto auto; margin: 0; padding-inline: 0.75rem }
-          > div { container-type: inline-size; scroll-padding-block-end: 6rem }
-          > div > div { position: sticky; inset-block-end: -1.25rem; display: flex; gap: 0.625rem; margin-block-end: -1.25rem; padding-block: 0.75rem 1.25rem; background: inherit }
-          [aria-disabled="true"] { opacity: 0.55; cursor: not-allowed }
-          /* Very large text on a phone: the note needs the room, so Close is below it. */
-          @container (width < 14rem) {
-            > div > p { padding: 0 }
-            .ubc-notes-close { position: static }
-            button { padding-inline: 0.5rem; overflow-wrap: normal }
-          }
+const oneStyles = `
+  @media screen {
+    ubc-notes[data-ubc-layout="one"] {
+      [data-ubc-number]:not([data-ubc-open]) { display: none }
+      .ubc-notes-panel {
+        [data-ubc-number] { position: static }
+        > div > p { margin: 0; padding-block: 0.5rem 0.75rem; padding-inline-end: 5rem; font-weight: 700 }
+        .ubc-notes-close { position: absolute; inset: 0.75rem var(--_side) auto auto; margin: 0; padding-inline: 0.75rem }
+        > div { container-type: inline-size; scroll-padding-block-end: 6rem }
+        > div > div { position: sticky; inset-block-end: -1.25rem; display: flex; gap: 0.625rem; margin-block-end: -1.25rem; padding-block: 0.75rem 1.25rem; background: inherit }
+        [aria-disabled="true"] { opacity: 0.55; cursor: not-allowed }
+        /* Very large text on a phone: the note needs the room, so Close is below it. */
+        @container (width < 14rem) {
+          > div > p { padding: 0 }
+          .ubc-notes-close { position: static }
+          button { padding-inline: 0.5rem; overflow-wrap: normal }
         }
       }
     }
-    @media print { ubc-notes[data-ubc-layout="one"] .ubc-notes-panel > div > :not(ul) { display: none } }
-  `,
+  }
+  @media print { ubc-notes[data-ubc-layout="one"] .ubc-notes-panel > div > :not(ul) { display: none } }
+`
+
+/** One note at a time, in a panel at the bottom of the window. Before and Next go through all of them. */
+export const one: Layout = {
+  // The list is not in sight, but all of it is on paper. Close is beside the count.
+  styles: panelStyles + oneStyles,
   many: false,
   start(host) {
     const { show, stop } = panel(host)

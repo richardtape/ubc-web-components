@@ -96,6 +96,7 @@ test('a note whose words are gone is at the end with its words, and comes back w
   await expect(gone.locator('blockquote')).toHaveText('store heat')
   await expect(gone.locator('blockquote')).toBeVisible()
   await expect(gone).toContainText('Which property of the material matters here?')
+  await expect(gone.getByRole('list')).toHaveCSS('list-style-type', 'none')
   await expect(gone.getByRole('button')).toHaveCount(0)
   expect(await numbers(page)).toEqual(['2', '1', '3'])
   await change('keep it', 'store heat')

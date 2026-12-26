@@ -23,33 +23,35 @@ function endOf(words: Node, text: HTMLElement): ChildNode {
   return at
 }
 
+const betweenStyles = `
+  ubc-notes[data-ubc-layout="between"] {
+    > ol, > ul { display: none } /* it is empty: each note is in the text */
+    /* As wide as a paragraph: a “ch” has the size of the words of the text. */
+    ul[data-ubc-note] { max-inline-size: var(--ubc-prose-width, 68ch); margin: 0.5rem 0 1.5rem; padding: 0 }
+    p + ul[data-ubc-note] { margin-block-start: -0.25rem }
+    ul > [data-ubc-number] { margin-block-end: 0.75rem; scroll-margin-block: 0.5rem; font-size: 1rem; line-height: 1.5 }
+  }
+  @media (min-width: 24rem) {
+    ubc-notes[data-ubc-layout="between"] [data-ubc-open] {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: 0.75rem;
+      &::before { inset-block-start: 0.625rem }
+      > * { grid-column: 1 }
+      > .ubc-notes-close { grid-area: 1 / 2 / span 9; align-self: start; margin: 0 }
+    }
+  }
+  @media print {
+    ubc-notes[data-ubc-layout="between"] {
+      ul[data-ubc-note], [data-ubc-number] { display: block !important; break-inside: avoid }
+      .ubc-notes-close { display: none }
+    }
+  }
+`
+
 /** An open note stands below the paragraph of its words. Several can be open. */
 export const between: Layout = {
-  styles: `
-    ubc-notes[data-ubc-layout="between"] {
-      > ol, > ul { display: none } /* it is empty: each note is in the text */
-      /* As wide as a paragraph: a “ch” has the size of the words of the text. */
-      ul[${ours}] { max-inline-size: var(--ubc-prose-width, 68ch); margin: 0.5rem 0 1.5rem; padding: 0 }
-      p + ul[${ours}] { margin-block-start: -0.25rem }
-      ul > [data-ubc-number] { margin-block-end: 0.75rem; scroll-margin-block: 0.5rem; font-size: 1rem; line-height: 1.5 }
-    }
-    @media (min-width: 24rem) {
-      ubc-notes[data-ubc-layout="between"] [data-ubc-open] {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        column-gap: 0.75rem;
-        &::before { inset-block-start: 0.625rem }
-        > * { grid-column: 1 }
-        > .ubc-notes-close { grid-area: 1 / 2 / span 9; align-self: start; margin: 0 }
-      }
-    }
-    @media print {
-      ubc-notes[data-ubc-layout="between"] {
-        ul[${ours}], [data-ubc-number] { display: block !important; break-inside: avoid }
-        .ubc-notes-close { display: none }
-      }
-    }
-  `,
+  styles: betweenStyles,
   many: true,
   start({ element, text, bar, word, open, close }) {
     const button = document.createElement('button')

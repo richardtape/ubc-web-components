@@ -76,7 +76,7 @@
 <li><strong>With a keyboard:</strong> press “Add a note”. Go to a sentence with “Next sentence” and “Sentence before”, then press “Choose this sentence”.</li>
 </ul>
 <p>After “Add a note”, a press on a sentence takes it too. Half a word at the end of a selection becomes a whole one. In the form, “Start one word later” and “End one word earlier” make the words shorter.</p>
-<p>When a person opens another note, the form closes and keeps its words. “Go on with your note” opens it again. When your app changes the text at that moment, the form keeps its words too.</p>
+<p>When a person opens another note, the form closes and keeps its words. “Go on with your note” opens it again. Escape on a button of the form does the same. When your app changes the text at that moment, the form keeps its words too.</p>
 
 <h2 id="server">What your server must do</h2>
 <p><strong>Your app decides who sees which note. The element shows every note that it gets.</strong> A note that you hide with a style or a script is still in the page. So leave it out on the server.</p>
@@ -168,6 +168,8 @@
 <li>The numbers are in the <code>&lt;article&gt;</code>. If your app saves the HTML of the article, it saves the numbers too. Save your own text.</li>
 <li>In the form, a person can make the words shorter and not longer. To get more words, they select again.</li>
 <li>“Add a note” takes a point for the end of a sentence, also after “Dr.”. A selection has no such limit.</li>
+<li>While a person writes, a selection in the text gives no button. So a person can copy words into their note.</li>
+<li>In <code>margin</code>, the form stands at its words, and covers the notes there until it closes.</li>
 <li>When the text is in a shadow root of your app, a selection gives no button.</li>
 <li>There are no answers to a note, and no notes on a picture.</li>
 <li>It does not show the new notes of other people by itself. Your app sets <code>notes</code> again.</li>

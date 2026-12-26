@@ -175,25 +175,21 @@ One message of `ubc-chat`. On your server, `turnsToHtml(turns, { by, links })` w
 Notes on exact words of a text. Do not use it for a comment on a whole piece of work.
 
 ```html
-<ubc-notes>
-<article>
-<p>Cities stay warm at night because they store heat. During the day, roads and roofs take in sunlight.</p>
-</article>
-<ol>
 <li data-note="n1" data-at="39" data-before="stay warm at night because they " data-after=". During the day, roads and roof">
 <blockquote>store heat</blockquote>
 <p><b>Question</b> from Dr. Okafor</p>
 <p>Which property of the material matters here? Name it.</p>
 </li>
-</ol>
-</ubc-notes>
 ```
 
-- `layout`: "margin", "between" or "one".
-- `data-before`, `data-after`: up to 32 characters beside the words. `data-at`: their place.
-- `notes` = `[{ id, quote, before, after, at, by, kind, text, lang }]`: all of them. `words`: yours.
-- To add a note: a `<form slot="write">` with a field `quote`. It posts `before`, `after` and `at` too. After your script sent it, reset the form.
-- `ubc-note-open`: `event.detail` is `{ id }`.
+- `<ubc-notes>` has an `<article>` with the text, then an `<ol>`.
+- `layout`: "margin", "between" (many notes) or "one".
+- `data-before`, `data-after`: 32 characters beside the words. `data-at`: their place.
+- To add: `<form slot="write">` with a field `quote`. It also posts `before`, `after`, `at`. Store all.
+- Server: send only what this person may see. `quote` must be in the text. Writer: from the sign-in.
+- Script: `notes` = `[{ id, quote, before, after, at, by, kind, text, lang }]`: all. When sent, reset the form.
+- `ubc-note-open` `{ id }`. `words`: your own.
+- Save your own text, not its HTML.
 
 ## Chat server
 What your server does for `ubc-chat`. Import `startReply`, `turnsToHtml` and `quoteIsIn` from the package.

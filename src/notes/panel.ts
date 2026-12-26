@@ -64,7 +64,16 @@ export function panel(host: Host): { show(shown: readonly Shown[], note?: Shown,
     const by = Math.min(bottom + air - innerHeight + size, top - air)
     if (bottom <= innerHeight - was && by > 0) scrollBy({ top: by, behavior: 'instant' })
   })
+  /** Firefox scrolls to nothing that is in the window, also when the panel covers it. Not for a press of the mouse, or it would miss. */
+  const uncover = (event: FocusEvent) => {
+    const target = event.composedPath()[0] as Element
+    if (box.contains(target) || !target.matches(':focus-visible')) return
+    const { top, bottom } = target.getBoundingClientRect()
+    const by = Math.min(bottom + air - innerHeight + box.offsetHeight, top - air)
+    if (by > 0) scrollBy({ top: by, behavior: 'instant' })
+  }
   const stop = () => {
+    document.removeEventListener('focusin', uncover)
     room.remove()
     boxes.delete(box)
     sizes.unobserve(box)
@@ -88,6 +97,7 @@ export function panel(host: Host): { show(shown: readonly Shown[], note?: Shown,
       if (box.childNodes.length !== parts.length || parts.some((part, i) => part !== box.childNodes[i])) box.replaceChildren(...parts)
       if (!room.isConnected) host.list.after(room)
       boxes.add(box)
+      document.addEventListener('focusin', uncover)
       sizes.observe(box)
       makeRoom()
 

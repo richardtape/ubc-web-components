@@ -219,3 +219,43 @@ test('with the script, each note that a person may see has its place in the text
     expect(await axe(page)).toEqual([])
   } finally { await server.close() }
 })
+
+test('in the browser, a note on words that stand twice stands on the right ones, and a refused form comes back open with its words', async ({ page }) => {
+  const { url, all, close } = await start()
+  await page.context().addCookies([{ name: 'person', value: 'priya', url }])
+  await page.goto(url + essay)
+  await extrasReady(page)
+  const box = page.getByRole('textbox', { name: 'Your note' })
+  /** Two presses on the second "heat" of the essay. */
+  const write = async (words: string) => {
+    const [x, y] = await page.locator('article > p').nth(1).evaluate((p) => {
+      p.scrollIntoView({ block: 'center' })
+      const node = p.firstChild as Text
+      const range = document.createRange()
+      range.setStart(node, node.data.indexOf('heat'))
+      range.setEnd(node, node.data.indexOf('heat') + 4)
+      const box = range.getBoundingClientRect()
+      return [box.left + box.width / 2, box.top + box.height / 2] as const
+    })
+    await page.mouse.dblclick(x, y)
+    await page.getByRole('button', { name: 'Add a note to these words', exact: true }).click()
+    await expect(box).toBeFocused()
+    await page.keyboard.type(words)
+  }
+  const save = async () => { await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: 'Save the note' }).click()]); await extrasReady(page) }
+
+  await write('So. '.repeat(130))
+  await page.locator('ubc-notes form').evaluate((form: HTMLFormElement) => { form.noValidate = true }) // as a browser that does not check
+  await save()
+  await expect(page.getByText('We did not save your note.')).toBeVisible()
+  await expect(box).toBeVisible()
+  await expect(box).toHaveValue('So. '.repeat(130))
+  await expect(page.locator('ubc-notes form blockquote')).toHaveText('heat')
+  await box.fill('Which heat?')
+  await save()
+  expect(all().at(-1)).toMatchObject({ by: 'priya', quote: 'heat', text: 'Which heat?', before: 'they become very hot. After sunset this '.slice(-32), after: ' comes out slowly. Tall buildings make'.slice(0, 32) })
+  const number = page.getByRole('button', { name: /^Note \d+, on: heat$/ })
+  await expect(number).toHaveCount(1)
+  expect(await number.evaluate((each) => each.previousSibling!.textContent)).toBe('After sunset this heat')
+  await close()
+})

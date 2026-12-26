@@ -15,6 +15,7 @@ const essay = [
   'After sunset this heat comes out slowly. Tall buildings make the problem worse, because they block the view of the sky. Everybody knows that trees fix this.',
   'In the countryside the ground cools faster. Plants also use energy to turn water into vapour, and this keeps the air cooler in the day.',
 ].join(' ')
+const paragraph = essay.slice(essay.indexOf('In the countryside'))
 /** What a note on these words must post. */
 const posted = (quote: string, note: string, at = essay.indexOf(quote)) =>
   ({ quote, note, before: essay.slice(Math.max(0, at - 32), at), after: essay.slice(at + quote.length, at + quote.length + 32), at: `${at}` })
@@ -278,6 +279,85 @@ test('a selection from one paragraph into the next is one note, with one space b
 })
 
 for (const layout of layouts)
+  test(`${layout}: three presses take the paragraph, and a drag that ends below the text takes the words to its end`, async ({ page }) => {
+    await visit(page, path, 1280, 720)
+    await setLayout(page, layout)
+    const [x, y] = await page.locator('article > p').last().evaluate((p) => {
+      const range = document.createRange()
+      range.setStart(p.firstChild!, 18)
+      range.setEnd(p.firstChild!, 22)
+      const box = range.getBoundingClientRect()
+      return [box.left + 2, box.top + box.height / 2] as const // on the space before "the"
+    })
+    await page.mouse.move(x, y)
+    for (const clickCount of [1, 2, 3]) {
+      await page.mouse.down({ clickCount })
+      await page.waitForTimeout(50)
+      await page.mouse.up({ clickCount })
+      await page.waitForTimeout(130)
+    }
+    await begin(page)
+    await expect(quoted(page)).toHaveText(paragraph)
+    await button(page, 'Do not add it').click()
+    await expect(form(page)).toBeHidden()
+    const last = await page.locator('article > p').last().evaluate((p) => { p.scrollIntoView({ block: 'center' }); return p.getBoundingClientRect().toJSON() as DOMRect })
+    await page.mouse.move(last.x + 1, last.y + 12)
+    await page.mouse.down()
+    await page.mouse.move(last.x + 60, last.bottom + 10, { steps: 4 })
+    await page.mouse.move(last.x + 200, last.bottom + 60, { steps: 6 })
+    await page.waitForTimeout(100)
+    await page.mouse.up()
+    await begin(page)
+    await expect(quoted(page)).toHaveText(paragraph)
+  })
+
+test('beside the text the form stands at its words, on top of the other notes, and moves none of them', async ({ page }) => {
+  await visit(page, path, 1280, 720)
+  await page.evaluate(() => {
+    const quotes = ['stay warm', 'because they', 'the day', 'roads and', 'take in', 'Dark materials', 'such as', 'small part', 'so they']
+    document.querySelector('ubc-notes')!.notes = quotes.map((quote, id) => ({ id, quote, by: 'Dr. Okafor', text: 'A remark that has some length, about two lines or more in a margin.' }))
+  })
+  await settle(page)
+  const places = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('ubc-notes > ol > li')].map((each) => each.offsetTop))
+  const before = await places()
+  await select(page, 'Tall buildings')
+  await begin(page)
+  await settle(page)
+  expect(await places()).toEqual(before)
+  const [away, wordsTop, over, room, isOnTop] = await page.evaluate(() => {
+    const form = document.querySelector('ubc-notes form')!
+    const box = form.getBoundingClientRect()
+    const words = ([...CSS.highlights.get('ubc-note-lit')!][0] as Range).getBoundingClientRect()
+    return [Math.abs(box.top - words.top), words.top, box.bottom - innerHeight, document.querySelector('ubc-notes')!.getBoundingClientRect().bottom - box.bottom, form.contains(document.elementFromPoint(box.left + 20, box.top + 20))]
+  })
+  expect(away).toBeLessThan(20)
+  expect(wordsTop).toBeGreaterThanOrEqual(0)
+  expect(over).toBeLessThanOrEqual(1)
+  expect(room).toBeGreaterThanOrEqual(-1)
+  expect(isOnTop).toBe(true)
+})
+
+for (const layout of ['margin', 'one'])
+  test(`${layout}: on a phone, Save shows with no scroll, and in a low window a person can scroll to it`, async ({ page }) => {
+    await visit(page, path, 390, 700)
+    await setLayout(page, layout)
+    await select(page, 'Tall buildings')
+    await begin(page)
+    await expect(button(page, 'Save the note')).toBeInViewport({ ratio: 1 })
+    await expect(form(page).getByText('Your note on')).toBeInViewport({ ratio: 1 })
+    const [later, earlier] = [(await button(page, 'Start one word later').boundingBox())!, (await button(page, 'End one word earlier').boundingBox())!]
+    expect(earlier.y).toBe(later.y)
+    expect(Math.min(later.height, earlier.height)).toBeGreaterThanOrEqual(44)
+    const { height } = (await box(page).boundingBox())!
+    await box(page).fill('A line of my note.\n'.repeat(6))
+    expect((await box(page).boundingBox())!.height).toBeGreaterThan(height)
+    await page.setViewportSize({ width: 390, height: 350 })
+    await settle(page)
+    await page.locator('.ubc-notes-panel > div').evaluate((panel) => { panel.scrollTop = panel.scrollHeight })
+    await expect(button(page, 'Save the note')).toBeInViewport({ ratio: 1 })
+  })
+
+for (const layout of layouts)
   test(`${layout}: the app writes its text again while a person writes, and the words, the form and the focus stay`, async ({ page }) => {
     await visit(page, path)
     await setLayout(page, layout)
@@ -345,6 +425,13 @@ test('Escape does not close a field with words. "Do not add it" closes it, and t
   await page.keyboard.type('Long work')
   await page.keyboard.press('Escape')
   await expect(box(page)).toBeFocused()
+  // On a button of the form, Escape puts the note away as another note does, with its place.
+  await button(page, 'Start one word later').press('Escape')
+  await expect(form(page)).toBeHidden()
+  await expect(button(page, 'Go on with your note')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(box(page)).toBeFocused()
+  await expect(quoted(page)).toHaveText('store heat')
   await button(page, 'Do not add it').click()
   await expect(form(page)).toBeHidden()
   await expect(button(page, 'Add a note')).toBeFocused()
