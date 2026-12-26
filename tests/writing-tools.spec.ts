@@ -223,3 +223,18 @@ test('Stop stands beside the frame in each layout of ubc-chat', async ({ page })
     expect(await sideways(page), where).toBe(0)
   }
 })
+
+test('a press on the empty part of the toolbar goes to the words', async ({ page }) => {
+  await put(page, words + tool + send)
+  const [add, go] = [await rect(page, '[slot="tools"]'), await rect(page, '[slot="tools-end"]')]
+  await page.mouse.click((add.right + go.left) / 2, (go.top + go.bottom) / 2)
+  await expect(box(page)).toBeFocused()
+})
+
+test('the tool of the example keeps the words that are selected', async ({ page }) => {
+  await visit(page, answer)
+  await box(page).fill('My first answer.')
+  await box(page).selectText()
+  await page.getByRole('button', { name: 'Add an outline' }).click()
+  await expect(box(page)).toHaveValue(/^My first answer\.[\s\S]*Why it happens:/)
+})

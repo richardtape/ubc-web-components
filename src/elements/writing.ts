@@ -185,6 +185,9 @@ export class UbcWriting extends UbcAnswer {
     const slot = (name: string) => Object.assign(document.createElement('slot'), { name })
     this.#frame.className = 'frame'
     this.#frame.append(slot('box'), slot('tools'), this.#count, slot('tools-end'))
+    this.#frame.addEventListener('click', ({ target }) => { // the frame looks like one box, so its empty part is the box too
+      if (this.shadowRoot.contains(target as Node)) this.#textarea?.focus()
+    })
     this.shadowRoot.append(slot(''), this.#frame, slot('below'), this.#end, this.#offer, this.#said)
     this.addEventListener('beforeinput', () => { // the address and the draft can be new, and an app can empty the box with no event
       if (this.#opened) this.#open(false)
@@ -378,7 +381,7 @@ export class UbcWriting extends UbcAnswer {
     if (isLine) {
       classList.remove('long')
       const { lineHeight, fontSize, paddingTop, paddingBottom } = getComputedStyle(textarea)
-      const rows = (textarea.scrollHeight - parseFloat(paddingTop) - parseFloat(paddingBottom)) / parseFloat(lineHeight)
+      const rows = (textarea.scrollHeight - parseFloat(paddingTop) - parseFloat(paddingBottom)) / (parseFloat(lineHeight) || 1.5 * parseFloat(fontSize)) // an app can write line-height: normal
       classList.toggle('long', rows > 1.5 || textarea.clientWidth < 6 * parseFloat(fontSize)) // or nobody can press or read a box this narrow
     }
     if (!growsByItself) textarea.style.height = `${textarea.scrollHeight + textarea.offsetHeight - textarea.clientHeight}px`
