@@ -37,7 +37,7 @@
 1. The quotation at `at`, when the note has no `before` and no `after`, or when the words stand only once and rule 4 holds, or when all of `before` and all of `after` agree there.
 2. Else the only place with all of `before` and all of `after` around it.
 3. Else the only place with the quotation, when rule 4 holds.
-4. When the note has `before` or `after`, the words next to the quotation must still agree: two whole words on one side, or one on each side. One word alone, such as "the", is no sign. When the app gave only one side, and it has fewer words, all of it must agree. At the start or the end of the text, "nothing" is what must agree, and it counts as one word. So a note whose words the writer removed does not go to the same words somewhere else.
+4. When the note has `before` or `after`, the words next to the quotation must still agree. Count them outward from the quotation, on each side, until the first word that differs. The two sides together must have three. So one side alone can be enough, when the other one changed. When `before` and `after` together have fewer than three words, all of them must agree. The start or the end of the text, where the note had it, counts as one word. So a note whose words the writer removed does not go to the same words somewhere else.
 
 Else the note is *lost*: it stands at the end under "Words that are gone", with its quotation. It is **never** put on other words by a guess. A lost note is the smaller harm.
 
