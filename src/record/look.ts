@@ -9,6 +9,8 @@ export type Desk = {
   readonly isOn: boolean
   /** The recording that the form posts. A new one comes here by itself, and a reset takes it away. */
   readonly take: Recording | undefined
+  /** The most seconds of a recording. */
+  readonly max: number
   /** Puts another recording in the form, or none. It draws again. */
   use(take?: Recording): void
   /** The button that starts and stops. The element hears its press. The layout writes its words, and never takes it out of the page. */

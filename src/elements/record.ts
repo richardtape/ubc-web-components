@@ -3,12 +3,16 @@ import { setText, type Setting } from '../base.ts'
 import { setWords, type Theirs } from '../language.ts'
 import { openMicrophone, type Microphone, type MicProblem, type Recording } from '../microphone.ts'
 import { quietButton } from '../quiet.ts'
+import { button, buttonStyles } from '../record/button.ts'
 import { line, lineStyles } from '../record/line.ts'
 import type { Desk, Look } from '../record/look.ts'
 import { playerOf } from '../record/player.ts'
 import { clock, defaults, spoken, type RecordWords, type WordName } from '../record/words.ts'
 
-const looks: Record<string, Look> = { line }
+const looks: Record<string, Look> = {
+  line,
+  button,
+}
 
 const make = <K extends keyof HTMLElementTagNameMap>(tag: K, className = '', ...parts: Node[]): HTMLElementTagNameMap[K] => {
   const part = Object.assign(document.createElement(tag), { className })
@@ -44,7 +48,8 @@ for (const type of ['click', 'keydown', 'keypress'])
  * **After it is sent**, write `<audio controls>` in place of the input. For the words of the recording, add `<div data-heard lang="fr">`
  * as a child of the element. Put a word that the computer was not sure of in `<mark data-unsure>`.
  * @element ubc-record
- * @attr {"line"} layout - `line` is one line of a form. It is the default.
+ * @attr {"line" | "button"} layout - `line` is one line of a form. It is the default.
+ * `button` is one large button, for a page with one task.
  * @attr {number} max-seconds - It stops there, and keeps what it has. The default is 300.
  * @attr {boolean} required - The form needs a recording.
  * @fires {CustomEvent<{ file: File, seconds: number }>} ubc-recorded - A new recording is in the form.
@@ -86,6 +91,7 @@ export class UbcRecord extends UbcAnswer {
     section p { margin: 0.75rem 0 0 }
     @media (prefers-reduced-motion: reduce) { .bars { display: none } }
   ` + lineStyles
+    + buttonStyles
 
   #words: RecordWords = {}
   #input: HTMLInputElement | null = null
@@ -141,6 +147,7 @@ export class UbcRecord extends UbcAnswer {
     this.#desk = {
       get isOn() { return Boolean(self.#mic) },
       get take() { return self.#take },
+      get max() { return self.#max },
       use: (take) => this.#use(take),
       main, hint,
       meter: make('div', 'meter', this.#bars, this.#recording, this.#clock),
@@ -216,7 +223,7 @@ export class UbcRecord extends UbcAnswer {
 
   #word(name: WordName, seconds = 0): string | Theirs {
     const own = this.#words[name]
-    const text = (own ?? defaults[name]).replace('{time}', () => own === undefined ? spoken(seconds) : clock(seconds)).replace('{button}', () => this.#press)
+    const text = (own ?? defaults[name]).replace('{time}', () => own === undefined && name !== 'of' ? spoken(seconds) : clock(seconds)).replace('{button}', () => this.#press)
     return own === undefined ? text : { theirs: text }
   }
 
@@ -436,6 +443,7 @@ export class UbcRecord extends UbcAnswer {
     if (look !== this.#look) {
       this.#look = look
       this.#face.replaceChildren()
+      this.#desk.meter.append(this.#clock) // the last layout can have it in another place
       this.#draw = look(this.#desk, this.#face)
     }
     this.#all.className = !input ? '' : `${look === line ? 'line' : layout}${isOff ? ' off' : ''}`

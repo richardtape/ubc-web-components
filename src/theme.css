@@ -2207,4 +2207,8 @@ An element sets these values for the elements inside it. Read them, and do not s
   /* The line above it, and the room of the words below its button. */
   ubc-record:not(:defined):has(input) { max-inline-size: 42rem; padding-block: 1rem; border-block-start: 1px solid var(--ubc-color-line) }
   @media (scripting: enabled) { ubc-record:not(:defined):has(input) { padding-block-end: 2rem } }
+  /* All is in the middle, with room for the time, the round button and the words. */
+  ubc-record[layout="button"] > input, ubc-record[layout="button"] ~ button { display: block; margin-inline: auto }
+  ubc-record[layout="button"]:not(:defined):has(input) { max-inline-size: none; padding-block: 0; border: 0; text-align: center }
+  @media (scripting: enabled) { ubc-record[layout="button"]:not(:defined):has(input) { padding-block-end: 18.5rem } }
 }

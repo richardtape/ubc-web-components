@@ -21,6 +21,10 @@ export const defaults = {
   noSound: 'This browser cannot play your recording. You can still send it.',
   missing: 'Record your answer first.',
   missingFile: 'Choose a recording first.',
+  // For the layout `button`. `of` is for the eye, beside the time, so its {time} is figures.
+  of: 'of {time}',
+  recordHelp: 'Press to record. Nothing is sent until you say so.',
+  stopHelp: 'Press to stop',
   // After it is sent.
   heardTitle: 'What we heard',
   computer: 'A computer wrote this, and it can be wrong.',
