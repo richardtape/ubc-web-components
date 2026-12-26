@@ -5,7 +5,7 @@ What not each page needs. Read this after `SKILL.md`. There are two kinds:
 - **Extras:** elements with a script of their own, so other pages do not load it.
 - **Patterns**, at the end: only HTML, and `theme.css` gives it the look.
 
-This version has `ubc-chat`, `ubc-cite`, `ubc-menu`, `ubc-pick`, `ubc-prose`, `ubc-question`, `ubc-record`, `ubc-sources`, `ubc-speak`, `ubc-timer`, `ubc-turn`, `ubc-upload`.
+This version has `ubc-chat`, `ubc-cite`, `ubc-menu`, `ubc-notes`, `ubc-pick`, `ubc-prose`, `ubc-question`, `ubc-record`, `ubc-sources`, `ubc-speak`, `ubc-timer`, `ubc-turn`, `ubc-upload`.
 
 Maths (`ubc-formula`), molecules (`ubc-molecule`) and diagrams (`ubc-diagram`) are in a second package, `ubc-web-components-content`. Its `README.md` says how.
 
@@ -243,6 +243,27 @@ document.addEventListener('ubc-speak', ({ detail }) => detail.answer(writeDown(d
 - A `type="button"` that sends with your script must wait: send nothing while the textarea is read-only.
 - Your server checks the sender and the size, and asks the service. Never put its key in a page.
 - Ask which service your data level allows. Serve HTTPS.
+
+## ubc-notes
+Notes on exact words of a text. Do not use it for a comment on a whole piece of work.
+
+```html
+<li data-note="n1" data-at="39" data-before="stay warm at night because they " data-after=". During the day, roads and roof">
+<blockquote>store heat</blockquote>
+<p><b>Question</b> from Dr. Okafor</p>
+<p>Which property of the material matters here? Name it.</p>
+</li>
+```
+
+- `<ubc-notes>` has an `<article>` with the text, then an `<ol>`.
+- `layout`: "margin", "between" (many notes) or "one".
+- `data-before`, `data-after`: 32 characters beside the words. `data-at`: their place.
+- To add: `<form slot="write">` with a field `quote`. It also posts `before`, `after`, `at`. Store all.
+- Server: send only what this person may see. `quote` must be in the text. Writer: from the sign-in.
+- Script: `notes` = `[{ id, quote, before, after, at, by, kind, text, lang }]`: all. Do not draw the `<li>` with a framework: a layout moves it.
+- When a script sends: say that it saves, and take no second press. On the answer, call `form.reset()` only if the form still holds what you sent. Else words that a person wrote meanwhile are gone.
+- `ubc-note-open` `{ id }`. `words`: your own.
+- Save your own text, not its HTML.
 
 ## Chat server
 What your server does for `ubc-chat`. Import `startReply`, `turnsToHtml` and `quoteIsIn` from the package.

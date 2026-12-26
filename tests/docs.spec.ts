@@ -36,6 +36,7 @@ const limits: Record<string, number> = {
   timer: 11_700, // three looks, each on a page and on a stage, what keeps the page still under it, and what keeps a slow page or answer from giving time back
   upload: 17_500, // four layouts that Rich chose; only a page with an upload loads it
   menu: 12_900, // three layouts that Rich chose, what stops a second press from deleting, and a strip that makes room in the table of an app. Only pages with a menu load it
+  'ubc-notes': 16_300, // three layouts that Rich chose. A person can add a note by mouse, finger and keyboard. And what finds the words of a note again after an edit, or says that they are gone. Only pages with notes load it
   pick: 16_400, // three layouts that Rich chose, one of them a combobox of its own, a search that ignores accents or asks the server of the app, and what is chosen, also after Back. Only pages with a pick load it
   speak: 11_050, // a recorder that lets the microphone go in each case, one row of tools for each layout of ubc-writing, words that a person can take out or try again, and words and sound that come while the person speaks. Only pages with dictation load it
   chat: 17_000, // four layouts, the reader of a reply that arrives, and its own copy of the base. Only pages with a conversation load it

@@ -11,9 +11,9 @@ const ofHtml = `a abbr address area article aside audio b base bdi bdo blockquot
   dfn dialog div dl dt em embed fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 head header hgroup hr html i iframe img input ins kbd label legend li link
   main map mark math menu meta meter nav noscript object ol optgroup option output p picture pre progress q rp rt ruby s samp script search section select slot small
   source span strong style sub summary sup svg table tbody td template textarea tfoot th thead time title tr track u ul var video wbr
-  data-ubc-more round aria-label aria-labelledby aria-describedby aria-hidden autofocus class dir hidden id inert lang role tabindex translate
+  data-note data-at data-before data-after data-ubc-more round aria-label aria-labelledby aria-describedby aria-hidden autofocus class dir hidden id inert lang role tabindex translate
   markdownToHtml notesToHtml turnsToHtml startReply res ids sent reply add end turns links message fetch detail request answer quoteIsIn quote sourceText sources checked options key
-  target src srcset alt href type datetime await document querySelector addEventListener requestSubmit submit noValidate`.split(/\s+/)
+  target src srcset alt href type datetime await document querySelector addEventListener requestSubmit submit noValidate reset`.split(/\s+/)
 
 const wordsOf = (code: string) => code.match(/(?<![\w-])[A-Za-z][\w-]*/g) ?? []
 const spansOf = (section: string) => [...section.replace(/```[\s\S]*?```/g, '').matchAll(/`([^`]+)`/g)].map((match) => match[1]!)
@@ -54,6 +54,7 @@ const mostOf: Record<string, number> = {
   'ubc-upload': 1300, // its server must be safe, also when an agent reads only this
   'ubc-record': 1300, // a voice of a person, which must not be lost, or reach another person
   'ubc-pick': 1300, // a search on a server, which must not give a name to the wrong person
+  'ubc-notes': 1300, // a script that sends a note must not take the words that a person writes meanwhile
   'ubc-question': 1300, // four kinds, each with its own HTML, and a server that must keep the right answers
   'ubc-speak': 1300, // a voice is private, and a wrong app sends it to a company or loses it
 }
