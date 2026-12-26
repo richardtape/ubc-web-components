@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Long lines and a long text, Practice quiz</title>
+  <!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Practice quiz">
+    <h1>Read with care</h1>
+    <p>Answer all three questions.</p>
+    <form method="post" action="marked.html">
+      <ubc-question kind="order" required>
+        <fieldset>
+          <legend><h2>Put these events in order.</h2> <small>Start with the earliest.</small></legend>
+          <ol>
+            <li><label for="homes">The federal government forces Japanese Canadians to leave their homes on the coast of British Columbia</label>
+              <select id="homes" name="homes"><option value="">Place</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></li>
+            <li><label for="rights">The Constitution Act recognizes and affirms existing Aboriginal and treaty rights</label>
+              <select id="rights" name="rights"><option value="">Place</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></li>
+            <li><label for="railway">British Columbia joins Confederation, with the promise of a railway to the rest of Canada</label>
+              <select id="railway" name="railway"><option value="">Place</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></li>
+            <li><label for="vote">First Nations people with status can vote in federal elections and keep that status</label>
+              <select id="vote" name="vote"><option value="">Place</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></li>
+            <li><label for="immigration">The Chinese Immigration Act stops almost all immigration from China</label>
+              <select id="immigration" name="immigration"><option value="">Place</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></li>
+          </ol>
+        </fieldset>
+      </ubc-question>
+      <ubc-question kind="match" shared required>
+        <fieldset>
+          <legend><h2>Which theory fits each statement best?</h2> <small>You can use a theory more than once.</small></legend>
+          <ul>
+            <li><label for="rule">Act only on a rule that you could want everyone to follow.</label>
+              <select id="rule" name="rule"><option value="">Choose</option><option value="virtue">Virtue ethics</option><option value="kantian">Kantian ethics</option><option value="utilitarianism">Utilitarianism</option></select></li>
+            <li><label for="happiness">The right act is the one that brings the most happiness to the most people.</label>
+              <select id="happiness" name="happiness"><option value="">Choose</option><option value="virtue">Virtue ethics</option><option value="kantian">Kantian ethics</option><option value="utilitarianism">Utilitarianism</option></select></li>
+            <li><label for="lie">It is wrong to lie, even when a lie would help more people than the truth.</label>
+              <select id="lie" name="lie"><option value="">Choose</option><option value="virtue">Virtue ethics</option><option value="kantian">Kantian ethics</option><option value="utilitarianism">Utilitarianism</option></select></li>
+            <li><label for="character">Ask what a person of good character would do here.</label>
+              <select id="character" name="character"><option value="">Choose</option><option value="virtue">Virtue ethics</option><option value="kantian">Kantian ethics</option><option value="utilitarianism">Utilitarianism</option></select></li>
+          </ul>
+        </fieldset>
+      </ubc-question>
+      <ubc-question kind="blank" required>
+        <fieldset>
+          <legend><h2>Complete the report.</h2></legend>
+          <p>We compared the sleep of 40 students before and after the exams. The test gave a p-value of 0.03, so at the 5% level we
+            <select name="decision" aria-label="Blank 1 of 3"><option value="">Choose</option><option>do not reject</option><option>accept</option><option>reject</option></select>
+            the null hypothesis. This p-value is the probability of a difference at least this large when the null hypothesis is
+            <select name="when" aria-label="Blank 2 of 3"><option value="">Choose</option><option>true</option><option>false</option></select>.
+            It <select name="meaning" aria-label="Blank 3 of 3"><option value="">Choose</option><option>is</option><option>is not</option></select>
+            the probability that the null hypothesis is true.</p>
+        </fieldset>
+      </ubc-question>
+      <button>Send answers</button>
+    </form>
+  </ubc-app>
+</body>
+</html>
