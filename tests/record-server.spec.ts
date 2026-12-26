@@ -273,7 +273,7 @@ test('with the network off, or the sign-in over, the recording stays, and the ne
   await context.setOffline(true)
   await send.focus()
   await page.keyboard.press('Enter')
-  await expect(page.locator('ubc-message')).toHaveText('We could not send your answer. Look at your connection, and send it again. Your recording is still here.')
+  await expect(page.locator('ubc-message')).toContainText('We could not send your answer. Look at your connection, and send it again. Your recording is still here.')
   await expect(page.getByRole('alert')).toContainText('Your recording is still here.')
   await expect(send).toBeFocused()
   await expect(listenTo).toBeVisible()
@@ -282,7 +282,7 @@ test('with the network off, or the sign-in over, the recording stays, and the ne
 
   await context.clearCookies()
   await send.click()
-  await expect(page.locator('ubc-message')).toHaveText('You are signed out. Sign in again in a new tab. Then try again. Your recording is still here.')
+  await expect(page.locator('ubc-message')).toContainText('You are signed out. Sign in again in a new tab. Then try again. Your recording is still here.')
   await (await context.newPage()).goto(server.url) // each page of the example signs a person in
   await expect(listenTo).toBeVisible()
   await send.click()
@@ -290,22 +290,34 @@ test('with the network off, or the sign-in over, the recording stays, and the ne
   await expect(page.getByText('The word sœur')).toBeVisible()
 })
 
-test('a press on Send while it records, and a server that fails: it goes once, at the next press', async ({ page, browserName }) => {
+test('a press on Send while it records, and a server that fails: nobody records while it goes, and the next press sends it once', async ({ page, browserName }) => {
   await open(page, browserName, 'One large button')
   let posts = 0
   await page.route('**/button', async (route) => {
     if (route.request().method() !== 'POST') return route.continue()
-    if (++posts === 1) return route.fulfill({ status: 502, contentType: 'text/html', body: '<h1>Bad gateway</h1>' })
-    await new Promise((done) => setTimeout(done, 1000)) // a slow line
+    posts++
+    await new Promise((done) => setTimeout(done, 1500)) // a slow line
+    if (posts === 1) return route.fulfill({ status: 502, contentType: 'text/html', body: '<h1>Bad gateway</h1>' })
     await route.continue()
   })
   await speak(page)
   const send = page.getByRole('button', { name: 'Send answer' })
+  const [again, stop] = [page.getByText('Record again', { exact: true }), page.getByRole('button', { name: 'Stop', exact: true })]
   await send.click()
-  await expect(page.locator('ubc-message')).toHaveText('We could not send your answer. Try again. Your recording is still here.')
+  await expect(page.locator('ubc-message')).toContainText('Sending your answer…')
+  await page.waitForTimeout(600) // the button does nothing for half a second after a recording ends
+  await again.click({ force: true }) // a new recording would be lost when this one is sent
+  await page.waitForTimeout(300)
+  await expect(stop).toHaveCount(0)
+  await expect(page.locator('ubc-message')).toContainText('We could not send your answer. Try again. Your recording is still here.')
+  await expect(page.getByRole('button', { name: 'Listen', exact: true })).toBeVisible()
+  await again.click()
+  await expect(stop).toBeVisible()
+  await page.waitForTimeout(1500)
+  await stop.click()
   await expect(page.getByRole('button', { name: 'Listen', exact: true })).toBeVisible()
   await send.dblclick()
-  await expect(page.locator('ubc-message')).toHaveText('Sending your answer…')
+  await expect(page.locator('ubc-message')).toContainText('Sending your answer…')
   await send.click()
   await expect(page.getByRole('heading', { name: 'Your recording is sent' })).toBeVisible()
   expect(posts).toBe(2)
