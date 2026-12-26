@@ -1,0 +1,293 @@
+import type { Server as Http } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { expect, test, type Page } from '@playwright/test'
+// @ts-ignore: the example is JavaScript with no types, as an app copies it.
+import * as example from '../examples/pick/server.js'
+import { startClass } from './class-server.ts'
+import { extrasReady } from './open.ts'
+import { axe, checkExamples, listen, settle, tooSmall, visit } from './pages.ts'
+
+// The search of ubc-pick on the app's server, with any layout. `list` always shows the real boxes, so a test can see them.
+
+checkExamples(['examples/pick/people.html'])
+
+const search = (page: Page) => page.getByRole('searchbox')
+const boxes = (page: Page) => page.locator('ubc-pick').getByRole('checkbox')
+const box = (page: Page, name: string | RegExp) => page.locator('ubc-pick').getByRole('checkbox', { name })
+const status = (page: Page) => page.locator('ubc-pick').getByRole('status')
+const chosen = (page: Page) => page.getByRole('list', { name: 'Chosen' }).getByRole('listitem')
+const posts = (page: Page, name = 'who') => page.evaluate((name) => new FormData(document.querySelector('form')!).getAll(name), name)
+
+type Choice = { value: string; label: string; group?: string; note?: string; lang?: string }
+type Asked = { words: string; signal: AbortSignal; give: (choices: Choice[]) => void; fail: () => void }
+const people = '<fieldset><legend>People in this group</legend><label><input type="checkbox" name="who" value="ada" checked> Ada Park</label><label><input type="checkbox" name="who" value="sam"> Sam Lee <small>Physics</small></label></fieldset>'
+const noScript = '<div slot="find"><label for="words">Search people</label> <input id="words" type="search" name="words" value="old word"> <button name="action" value="find">Search</button></div>'
+
+/** A page whose app keeps each question in `window.asked`, and the test gives the answer. */
+async function start(page: Page, attributes = '', inside = people) {
+  const server = await startClass({ routes: {
+    'GET /group': ({ send }) => send(200, `<!doctype html><html lang="en"><title>Group</title><link rel="stylesheet" href="/ui/theme.css"><script type="module" src="/ui/ubc.js"></script><main><h1>Group</h1>
+      <form method="post" action="/group"><ubc-pick name="who" layout="list" unit="people" ${attributes}>${inside}</ubc-pick><button>Save</button></form></main>`),
+  } })
+  await page.goto(`${server.url}/group`)
+  await extrasReady(page)
+  await page.evaluate(() => {
+    const asked: Asked[] = []
+    Object.assign(window, { asked })
+    document.addEventListener('ubc-pick-find', ({ detail: { words, signal, answer } }: CustomEventInit) => {
+      answer(new Promise<Choice[]>((give, fail) => { asked.push({ words, signal, give, fail: () => fail(new Error('The network is away')) }) }))
+    })
+  })
+  await settle(page)
+  return server
+}
+const asked = (page: Page) => page.evaluate(() => (window as unknown as { asked: Asked[] }).asked.map(({ words, signal }) => [words, signal.aborted]))
+const waitFor = (page: Page, count: number) => expect.poll(async () => (await asked(page)).length).toBe(count)
+/** Answers the question at this place: with choices, or with a failure. */
+const give = (page: Page, at: number, choices?: Choice[]) =>
+  page.evaluate(([at, choices]) => { const one = (window as unknown as { asked: Asked[] }).asked[at]!; if (choices) one.give(choices); else one.fail() }, [at, choices] as const)
+
+test('a person types, and the answer of the app becomes real boxes of the form, with no request of the element', async ({ page }) => {
+  const server = await start(page)
+  const requests: string[] = []
+  page.on('request', (request) => requests.push(request.url()))
+  await search(page).pressSequentially('lee', { delay: 40 })
+  await waitFor(page, 1)
+  expect(await asked(page), 'one question, after the last key').toEqual([['lee', false]])
+  await give(page, 0, [
+    { value: 'sam', label: 'Sam Lee', note: 'Physics' }, // it is in the page already
+    { value: 'ana', label: 'Ana Lee', group: 'Teachers', note: 'Geography' },
+    { value: 'li', label: '李雷', group: 'Teachers', lang: 'zh' },
+    { value: 'bad', label: '<img src=x onerror=alert(1)>', note: '<b>note</b>', group: '<i>group</i>' },
+  ])
+  await expect(boxes(page)).toHaveCount(4)
+  await expect(status(page)).toHaveText('4 found')
+  await expect(page.locator('ubc-pick').locator('img, b, i')).toHaveCount(0)
+  await expect(page.locator('ubc-pick label[lang="zh"]')).toHaveText(/李雷/)
+  await expect(page.getByRole('group', { name: 'Teachers' }).getByRole('checkbox')).toHaveCount(2)
+  await box(page, 'Ana Lee Geography').check()
+  await box(page, /img/).check()
+  expect(await posts(page)).toEqual(['ada', 'ana', 'bad'])
+  await expect(page.getByRole('button', { name: 'Remove Ana Lee, Geography' })).toBeVisible()
+
+  // A newer answer: what is chosen stays, and is there once.
+  await search(page).fill('ana')
+  await waitFor(page, 2)
+  await give(page, 1, [{ value: 'ana', label: 'Ana Lee', note: 'Geography' }, { value: 'ana2', label: 'Ana Ito' }])
+  await expect(boxes(page)).toHaveCount(2)
+  await expect(box(page, 'Ana Lee')).toBeChecked()
+  expect(await posts(page)).toEqual(['ada', 'ana', 'bad'])
+
+  // With nothing typed: what is chosen, and the boxes that the app wrote.
+  await search(page).fill('')
+  await expect(boxes(page)).toHaveCount(4)
+  await expect(box(page, 'Ana Ito')).toHaveCount(0)
+  expect(await posts(page)).toEqual(['ada', 'ana', 'bad'])
+  await page.waitForTimeout(400)
+  expect(await asked(page), 'no question about nothing').toHaveLength(2)
+  expect(requests).toEqual([])
+  await server.close()
+})
+
+test('an answer to an old search is dropped, and its signal stops it', async ({ page }) => {
+  const server = await start(page)
+  await search(page).fill('a')
+  await waitFor(page, 1)
+  await search(page).fill('an')
+  await waitFor(page, 2)
+  expect(await asked(page)).toEqual([['a', true], ['an', false]])
+  await give(page, 1, [{ value: 'new', label: 'Ana New' }])
+  await expect(box(page, 'Ana New')).toBeVisible()
+  await give(page, 0, [{ value: 'old', label: 'Ana Old' }])
+  await settle(page)
+  await expect(boxes(page)).toHaveCount(1)
+  // An empty field ends a search too.
+  await search(page).fill('ito')
+  await waitFor(page, 3)
+  await search(page).fill('')
+  await give(page, 2, [{ value: 'late', label: 'Late Ito' }])
+  await settle(page)
+  expect((await asked(page))[2]).toEqual(['ito', true])
+  await expect(boxes(page)).toHaveCount(2)
+  await expect(box(page, 'Late Ito')).toHaveCount(0)
+  await server.close()
+})
+
+test('a slow search, a search that fails, and a search that finds nothing say so, and a person tries again', async ({ page }) => {
+  const server = await start(page)
+  const element = page.locator('ubc-pick')
+  await search(page).fill('lee')
+  await waitFor(page, 1)
+  await expect(status(page)).toHaveText('Searching…')
+  await expect(element.getByText('Searching…')).toHaveCount(2) // in the page, and spoken
+  await expect(boxes(page)).toHaveCount(0)
+  await give(page, 0)
+  await expect(status(page)).toHaveText('The search did not work.')
+  await expect(element).toContainText('What you chose is still here.')
+  await expect(chosen(page)).toHaveText(/Ada Park/)
+  expect(await posts(page)).toEqual(['ada'])
+  expect(await tooSmall(page)).toEqual([])
+  expect(await axe(page)).toEqual([])
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(search(page)).toBeFocused()
+  await waitFor(page, 2)
+  expect((await asked(page))[1]).toEqual(['lee', false])
+  await give(page, 1, [])
+  await expect(status(page)).toHaveText('Nothing found')
+  await expect(element).toContainText('Nothing here has “lee”.')
+  await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Clear the search' }).click()
+  await expect(boxes(page)).toHaveCount(2)
+  await server.close()
+})
+
+test('an element with no boxes yet: `name` and checkboxes, `required` stops the form, and `max` closes what comes', async ({ page }) => {
+  const server = await start(page, 'required max="1"', '<fieldset><legend>People in this group</legend></fieldset>')
+  await expect(search(page)).toHaveAccessibleName('Search people')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.locator('.ubc-error')).toHaveText('Choose at least one.')
+  await expect(search(page)).toBeFocused()
+  expect(await posts(page)).toEqual([])
+  await search(page).fill('ana')
+  await waitFor(page, 1)
+  await give(page, 0, [{ value: 'a', label: 'Ana Lee' }, { value: 'b', label: 'Ana Ito' }])
+  await box(page, 'Ana Ito').check()
+  await expect(box(page, 'Ana Lee')).toHaveAttribute('aria-disabled', 'true')
+  await expect(page.locator('.ubc-error')).toHaveCount(0)
+  expect(await posts(page)).toEqual(['b'])
+  expect(await page.evaluate(() => document.querySelector('form')!.checkValidity())).toBe(true)
+  await server.close()
+})
+
+test('the search of a page with no script does not show, posts nothing, and Enter in another field still saves', async ({ page }) => {
+  const server = await start(page, '', noScript + people)
+  await expect(page.getByRole('searchbox')).toHaveCount(1)
+  await expect(search(page)).toHaveValue('')
+  await expect(search(page), 'the page does not know how many there are').toHaveAccessibleName('Search people')
+  await expect(page.getByRole('button', { name: 'Search' })).toHaveCount(0)
+  expect(await page.evaluate(() => [...new FormData(document.querySelector('form')!).keys()])).toEqual(['who'])
+  await page.evaluate(() => {
+    const form = document.querySelector('form')!
+    form.insertAdjacentHTML('beforeend', '<label>Name of the group <input id="other"></label>')
+    form.addEventListener('submit', (event) => { event.preventDefault(); form.dataset.sent = event.submitter!.textContent })
+  })
+  await page.getByLabel('Name of the group').press('Enter')
+  await expect(page.locator('form')).toHaveAttribute('data-sent', 'Save')
+  await server.close()
+})
+
+test('when no listener answers, the element searches the boxes of the page', async ({ page }) => {
+  const server = await start(page)
+  await page.evaluate(() => document.addEventListener('ubc-pick-find', (event) => event.stopImmediatePropagation(), true))
+  await expect(search(page)).toHaveAccessibleName('Search 2 people')
+  await search(page).fill('physics')
+  await expect(boxes(page)).toHaveCount(1)
+  await page.waitForTimeout(600)
+  await expect(boxes(page)).toHaveCount(1)
+  await expect(status(page)).toHaveText('1 found')
+  await expect(search(page)).toHaveAccessibleName('Search 2 people')
+  await server.close()
+})
+
+/** The whole server of the example, on a free port. */
+async function startExample() {
+  const groups = example.makeGroups()
+  const server: Http = example.makeServer(groups)
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
+  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+  const post = (person: string, fields: string, headers: Record<string, string> = { 'sec-fetch-site': 'same-origin' }) =>
+    fetch(`${url}/group`, { method: 'POST', redirect: 'manual', headers: { ...(person && { cookie: `person=${person}` }), ...headers }, body: new URLSearchParams(fields) })
+  return { url, groups, post, close: () => new Promise<void>((done) => { server.close(() => done()); server.closeAllConnections() }) }
+}
+/** The first names and last names that the example has. */
+const aName = /Priya|Ahmed|Sam |Lee|Núñez/
+
+test('the example, in a browser: sign in, find, choose, find again, and save', async ({ page }) => {
+  const server = await startExample()
+  const said = listen(page)
+  await page.goto(`${server.url}/group`)
+  await expect(page.locator('body')).not.toContainText(aName)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await extrasReady(page)
+  await expect(search(page)).toHaveAccessibleName('Search people')
+  await expect(page.getByText('at most 50 people')).toBeVisible()
+  await search(page).fill('nunez')
+  await expect(boxes(page).first()).toBeVisible()
+  await box(page, /^Zoë Núñez/).check()
+  await search(page).fill('sam lee')
+  await box(page, /^Sam Lee/).check()
+  await expect(chosen(page)).toContainText([/Zoë Núñez/, /Sam Lee/])
+  await page.getByRole('button', { name: 'Save the group' }).click()
+  await expect(page.getByText('The group is saved.')).toBeVisible()
+  await expect(chosen(page)).toHaveCount(2)
+  // More than 50 have an "a", and 50 come.
+  await search(page).fill('a')
+  await expect(status(page)).toHaveText('50 found')
+  expect(said.filter((each) => !each.includes('401')), 'the browser itself names the 401 of the first page').toEqual([])
+  await server.close()
+})
+
+test('the example with no script: the server searches, keeps what is chosen, and says that it shows 50', async ({ browser }) => {
+  const server = await startExample()
+  const context = await browser.newContext({ javaScriptEnabled: false })
+  const page = await context.newPage()
+  await page.goto(`${server.url}/group`)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await page.getByLabel('Search people').fill('zoe nunez')
+  await page.keyboard.press('Enter')
+  await box(page, /^Zoë Núñez/).check()
+  await page.getByLabel('Search people').fill('a')
+  await page.getByRole('button', { name: 'Search' }).click()
+  await expect(page.getByText(/Here are 50 of 1,?\d+ people\./)).toBeVisible()
+  await expect(boxes(page)).toHaveCount(51)
+  await expect(box(page, /^Zoë Núñez/)).toBeChecked()
+  await page.getByRole('button', { name: 'Save the group' }).click()
+  await expect(page.getByText('The group is saved.')).toBeVisible()
+  await expect(boxes(page)).toHaveCount(1)
+  await context.close()
+  await server.close()
+})
+
+test.describe('the server of the example', () => {
+  test.skip(({ browserName }) => browserName !== 'chromium', 'it is the same for each browser')
+
+  test('someone who is not signed in gets nobody\'s name', async () => {
+    const server = await startExample()
+    const answers = [await fetch(`${server.url}/people/find?words=sam`), await fetch(`${server.url}/group`), await server.post('', 'words=sam&action=find'), await server.post('', 'person=p1037')]
+    for (const answer of answers) {
+      expect(answer.status).toBe(401)
+      expect(await answer.text()).not.toMatch(aName)
+    }
+    // The same question of someone who is signed in has names, so the test above proves something.
+    const real = await fetch(`${server.url}/people/find?words=sam+lee`, { headers: { cookie: 'person=ada' } })
+    expect(await real.json()).toEqual([{ value: 'p1941', label: 'Sam Lee', note: 'Chemistry, year 1' }])
+    expect(real.headers.get('cache-control')).toBe('no-store')
+    await server.close()
+  })
+
+  test('it checks what the form posts, and refuses a post from another site', async () => {
+    const server = await startExample()
+    const seven = Array.from({ length: 7 }, (_, i) => `person=p${1001 + i}`).join('&')
+    for (const [fields, words] of [['', 'Choose at least one.'], [seven, 'Choose at most 6. You have 7.'], ['person=p1037&person=%3Cimg%3E', 'We do not know one of these people.']] as const) {
+      const answer = await server.post('ada', fields)
+      expect(answer.status, fields).toBe(422)
+      const html = await answer.text()
+      expect(html).toContain(words)
+      expect(html).not.toContain('<img')
+    }
+    expect((await server.post('ada', 'person=p1037', { 'sec-fetch-site': 'cross-site' })).status).toBe(403)
+    expect(server.groups.of('ada')).toEqual([])
+    expect((await server.post('ada', 'person=p1037&person=p1037&person=p1941')).status).toBe(303)
+    expect(server.groups.of('ada')).toEqual(['p1037', 'p1941'])
+    const html = await (await server.post('ada', 'action=find&words=%22%3E%3Cimg%3E')).text()
+    expect(html).not.toContain('<img')
+    await server.close()
+  })
+})
+
+test('the example in the docs finds people with no server', async ({ page }) => {
+  await visit(page, 'docs/examples/pick/people.html')
+  await search(page).fill('zoe nunez')
+  await expect(box(page, /^Zoë Núñez/)).toBeVisible()
+  await expect(chosen(page)).toHaveCount(2)
+})

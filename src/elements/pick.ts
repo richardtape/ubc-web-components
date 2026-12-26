@@ -16,6 +16,15 @@ export type Choice = {
   note: string
 }
 
+/** One choice that the app found on its server. `note` tells two choices with the same words apart. `lang` is the language of the words. */
+export type FoundChoice = { value: string; label: string; group?: string; note?: string; lang?: string }
+/** What `ubc-pick-find` gives to the app. */
+export type PickFind = {
+  words: string
+  signal: AbortSignal
+  answer: (choices: readonly FoundChoice[] | Promise<readonly FoundChoice[]>) => void
+}
+
 /** What a layout gets. The element made these parts and keeps their words right. The layout puts each one in a place, once. */
 export type Parts = {
   host: UbcPick
@@ -31,7 +40,7 @@ export type Parts = {
   search: HTMLElement
   /** The field alone. The element hears what a person types there. To clear it, a layout empties it and sends an `input` event from it. */
   input: HTMLInputElement
-  /** The words when nothing is found, with a button that clears the search. It is hidden until then. */
+  /** Why the list is empty: nothing is found, the app still searches, or its search failed. It has the button that helps. It is hidden until then. */
   nothing: HTMLElement
   /** The real boxes of the page show here. */
   slot: HTMLSlotElement
@@ -76,6 +85,8 @@ let isSending = false
 
 /** Boxes that tell their element when a script ticks them. No event says it. */
 const heard = new WeakSet<HTMLInputElement>()
+/** The groups that an element made from an answer of the app. */
+const ours = new WeakSet<Element>()
 /** A key for each box, for the list of what is chosen. */
 const keys = new WeakMap<HTMLInputElement, string>()
 let count = 0
@@ -115,6 +126,11 @@ function make<K extends keyof HTMLElementTagNameMap>(tag: K, name: string, ...in
  * which closes nothing. The closed boxes have `aria-disabled`, and never `disabled`, so a person can still reach them.
  * Write `disabled` yourself for a choice that nobody can take. Your server checks the limit too.
  *
+ * **A list that is too long for a page.** Write only what is chosen in the page, and let your server search. Listen to
+ * `ubc-pick-find`, and call `detail.answer(…)` in the listener at once, with a promise of `{ value, label, group?, note?, lang? }[]`.
+ * What it finds becomes real boxes in your form. For a page with no script, write a search field and its button inside,
+ * in one part with `slot="find"`. The element does not show that part, and the form does not post it.
+ *
  * The page can move when the script comes, because the element shows the list in another way.
  * @element ubc-pick
  * @attr {string} name - The name that the form posts. Give each input the same name. If one is different, the element changes it and warns.
@@ -122,6 +138,7 @@ function make<K extends keyof HTMLElementTagNameMap>(tag: K, name: string, ...in
  * @attr {number} max - The most choices that a person can make, with checkboxes.
  * @attr {boolean} required - The form needs at least one choice.
  * @attr {string} unit - What the choices are, in the plural, such as `objectives`. The default is "choices".
+ * @fires {CustomEvent<PickFind>} ubc-pick-find - A person stopped typing in the search. Give `signal` to `fetch`, and give the promise of the choices to `answer`. When nobody calls `answer`, the element searches the boxes in the page.
  * @slot - A fieldset with a legend, and one `<label><input> words</label>` for each choice.
  * @slot error - The element puts its own error here, so that it is always in sight. Your app writes nothing here.
  */
@@ -197,7 +214,20 @@ export class UbcPick extends UbcAnswer {
   #nothing = make('div', 'nothing', this.#nobody)
   /** The error and the limit, for a control in the shadow root. That cannot point at the error in the page. */
   #about = make('p', '')
+  /** Clears the search, or tries again. */
+  #help = make('button', '')
+  /** With no box in the page, `required` needs something that stops the form. It has no name, so it posts nothing. */
+  #blank = make('input', '')
   #marks: Range[] = []
+  /** Whether the app searches. Until the first question, only the HTML can tell. */
+  #serves: boolean | undefined
+  /** The last answer of the app: what the person typed for it, and the values. */
+  #answer: { words: string; values: Set<string> } | undefined
+  #state: '' | 'slow' | 'failed' = ''
+  #asking: AbortController | undefined
+  #waits: ReturnType<typeof setTimeout>[] = []
+  /** The boxes that the element made from an answer. */
+  #made = new Set<HTMLInputElement>()
   #soon: ReturnType<typeof setTimeout> | undefined
   #limits: HTMLElement[] = []
   #layout: ReturnType<Layout> | undefined
@@ -218,20 +248,20 @@ export class UbcPick extends UbcAnswer {
     this.#input.setAttribute('aria-describedby', 'about')
     this.#input.addEventListener('input', (event) => {
       event.stopPropagation() // a search is no answer, so the app does not hear it
-      this.#find()
+      this.#look()
       clearTimeout(this.#soon)
-      if (this.#typed) this.#soon = setTimeout(() => this.#say(() => { const { length } = this.#found(); return [length ? `${length} found` : 'Nothing found'] }), 500)
+      if (this.#typed && !this.#isLong) this.#soon = setTimeout(() => this.#say(() => { const { length } = this.#found(); return [length ? `${length} found` : 'Nothing found'] }), 500)
     })
-    const clear = make('button', '')
-    clear.type = 'button'
-    setWords(clear, ['Clear the search'])
-    clear.addEventListener('click', () => {
+    Object.assign(this.#blank, { type: 'checkbox', hidden: true })
+    this.#help.type = 'button'
+    this.#help.addEventListener('click', () => {
+      this.#input.focus() // the button goes
+      if (this.#state) return this.#ask()
       clearTimeout(this.#soon)
       this.#input.value = ''
-      this.#input.focus()
-      this.#find()
+      this.#look()
     })
-    this.#nothing.append(clear)
+    this.#nothing.append(this.#help)
     // The browser cannot move the focus to a box that nobody sees, and it says nothing then.
     this.addEventListener('invalid', (event) => {
       const input = event.target as HTMLInputElement
@@ -250,6 +280,7 @@ export class UbcPick extends UbcAnswer {
   connectedCallback(): void {
     super.connectedCallback()
     this.#ticks.observe(this, { subtree: true, attributeFilter: ['checked'] })
+    if (this.#typed) this.#look() // it moved in the page
   }
 
   override disconnectedCallback(): void {
@@ -257,6 +288,7 @@ export class UbcPick extends UbcAnswer {
     this.#ticks.disconnect()
     this.#voice.stop()
     clearTimeout(this.#soon)
+    this.#stopAsking()
     this.#marks = mark('', [], this.#marks)
     this.#layout?.stop?.()
     this.#layout = undefined
@@ -265,7 +297,7 @@ export class UbcPick extends UbcAnswer {
   /** All the choices, as they are in the page now: `{ input, label, group, note }`. */
   choices(): Choice[] {
     const groups = new Map<Element, string>()
-    return this.controls().map((input) => {
+    return this.#boxes.map((input) => {
       const [label, note] = wordsOf(input.closest('label') ?? input.labels?.[0])
       const fieldset = input.closest('fieldset')
       let group = ''
@@ -302,6 +334,8 @@ export class UbcPick extends UbcAnswer {
     return [...this.querySelectorAll<HTMLInputElement>('input:is([type="radio"], [type="checkbox"])')]
   }
 
+  get #boxes(): HTMLInputElement[] { return this.controls().filter((input) => input !== this.#blank) }
+
   /** What is chosen and will post. A box that the app closed does not. */
   #sent = () => this.chosen().filter(isOpen)
   get #isOne(): boolean { return this.controls()[0]?.type === 'radio' }
@@ -323,17 +357,137 @@ export class UbcPick extends UbcAnswer {
   }
 
   get #typed(): string { return this.#input.value.trim() }
-  #found = () => this.choices().filter((choice) => matches(this.#typed, choice))
+  get #isLong(): boolean { return this.#serves ?? !!this.querySelector('[slot="find"]') }
+
+  /** What the page shows. On a server, that is the last answer, until the next one comes or is slow. */
+  #found = () => {
+    const typed = this.#typed, all = this.choices()
+    if (!typed || !this.#isLong) return all.filter((choice) => matches(typed, choice))
+    return this.#state ? [] : all.filter(({ input }) => this.#answer?.values.has(input.value) ?? true)
+  }
+
+  /** The person typed. An older question to the app ends here. */
+  #look(): void {
+    this.#stopAsking()
+    if (this.#typed) this.#waits = [setTimeout(() => this.#ask(), 250)]
+    else {
+      this.#answer = undefined
+      this.#state = ''
+      this.#clear()
+    }
+    this.#find()
+  }
+
+  #stopAsking(): void {
+    this.#asking?.abort()
+    this.#waits.forEach(clearTimeout)
+  }
+
+  /** Asks the app. When it does not answer, the search in the page counts. */
+  #ask(): void {
+    this.#stopAsking()
+    const words = this.#typed, asking = this.#asking = new AbortController(), { signal } = asking
+    let isLate = false
+    let choices: Promise<readonly FoundChoice[]> | undefined
+    this.send<PickFind>('ubc-pick-find', { words, signal, answer: (value) => {
+      if (isLate) this.warn('answer was called too late, so the element searched the page. Call it in the listener, before any await.')
+      else choices = Promise.resolve(value)
+    } })
+    isLate = true
+    if (!choices && this.#isLong) this.warn('sent ubc-pick-find, and no listener called answer. So it searches only the boxes in the page.')
+    this.#serves = !!choices
+    if (!choices) {
+      this.#state = ''
+      return this.#find()
+    }
+    clearTimeout(this.#soon)
+    const turn = (state: '' | 'slow' | 'failed') => {
+      if (state !== 'slow') this.#waits.forEach(clearTimeout)
+      this.#state = state
+      this.#find()
+      const { length } = this.#found()
+      this.#say(() => [state === 'slow' ? 'Searching…' : state ? 'The search did not work.' : length ? `${length} found` : 'Nothing found'])
+    }
+    const fail = () => {
+      turn('failed')
+      asking.abort()
+    }
+    // A fast answer comes before the first of these, so the page does not flash.
+    this.#waits = [setTimeout(() => turn('slow'), 200), setTimeout(fail, 15_000)]
+    choices.then((list) => {
+      if (signal.aborted) return
+      this.#take(words, list)
+      turn('')
+    }).catch((error: unknown) => {
+      if (signal.aborted) return
+      this.warn(`could not search: ${error}`)
+      fail()
+    })
+  }
+
+  /** Takes away the boxes that we made, and that nobody chose. */
+  #clear(): void {
+    for (const input of this.#made) {
+      if (input.checked) continue
+      const group = input.closest('fieldset')
+      lineOf(input).remove()
+      this.#made.delete(input)
+      if (group && ours.has(group) && !group.querySelector('input')) group.remove()
+    }
+  }
+
+  /** Makes real boxes from an answer, in the form of the app. A box that is there already stays the only one with its value. */
+  #take(words: string, list: readonly FoundChoice[]): void {
+    this.#clear()
+    const name = this.getAttribute('name') || this.#boxes[0]?.name || ''
+    const type = this.#isOne ? 'radio' : 'checkbox'
+    const place = this.querySelector(':scope > fieldset') ?? this
+    const groups = new Map([...place.querySelectorAll('fieldset')].map((group) => [textOf(group.querySelector(':scope > legend')), group]))
+    const there = new Set(this.#boxes.map(({ value }) => value))
+    const values = new Set<string>()
+    for (const { value: given, label, group, note, lang } of list) {
+      const value = String(given)
+      values.add(value)
+      if (there.has(value)) continue
+      there.add(value)
+      const input = Object.assign(make('input', ''), { type, name, value })
+      const line = make('label', '', input, new Text(` ${label}`))
+      if (note) line.append(' ', Object.assign(make('small', ''), { textContent: note }))
+      if (lang) line.lang = lang
+      let home: Element = place
+      if (group) {
+        const key = group.replace(/\s+/g, ' ').trim()
+        const old = groups.get(key)
+        home = old ?? make('fieldset', '', Object.assign(make('legend', ''), { textContent: group }))
+        if (!old) {
+          ours.add(home)
+          groups.set(key, home as HTMLFieldSetElement)
+          place.append(home)
+        }
+      }
+      home.append(line)
+      this.#made.add(input)
+    }
+    this.#answer = { words, values }
+    this.#agree()
+    this.refresh()
+  }
 
   /** Hides what the search does not find. Nothing is removed or closed, so what is chosen still posts. */
   #find(): void {
     const typed = this.#typed, found = this.#found()
     const seen = new Set<Element>(found.map(({ input }) => lineOf(input)))
     for (const line of seen) for (let group: Element | null | undefined = line.closest('fieldset'); group && !seen.has(group); group = group.parentElement?.closest('fieldset')) seen.add(group)
-    for (const part of [...this.controls().map(lineOf), ...this.querySelectorAll('fieldset')]) part.classList.toggle('ubc-pick-out', !!typed && !seen.has(part))
+    for (const part of [...this.#boxes.map(lineOf), ...this.querySelectorAll('fieldset')]) part.classList.toggle('ubc-pick-out', !!typed && !seen.has(part))
     this.#marks = mark(typed, [...seen].flatMap((part) => (part.matches('fieldset') ? part.querySelector(':scope > legend') : part) ?? []), this.#marks)
-    this.#nothing.hidden = !typed || found.length > 0
-    setWords(this.#nobody, ['Nothing here has “', { theirs: typed }, '”. Try one word.'])
+    const isLong = this.#isLong, state = typed && this.#state, { length } = this.#boxes
+    setWords(this.#label, [isLong || !length ? 'Search ' : `Search ${length} `, this.#unit])
+    // On a server, only an answer can say that there is nothing.
+    this.#nothing.hidden = !state && (!typed || found.length > 0 || (isLong && !this.#answer))
+    setWords(this.#nobody, state === 'slow' ? ['Searching…'] : state ? ['The search did not work. What you chose is still here.']
+      : ['Nothing here has “', { theirs: isLong ? this.#answer?.words ?? typed : typed }, '”. Try one word.'])
+    setWords(this.#help, [state ? 'Try again' : 'Clear the search'])
+    this.#help.hidden = state === 'slow'
     this.#layout?.searched?.(found, typed)
   }
 
@@ -366,7 +520,10 @@ export class UbcPick extends UbcAnswer {
     const max = this.getAttribute('max')
     if (max !== null && !this.#isOne && this.#max === Infinity) this.warn(`has max="${max}". Write a whole number of 1 or more.`)
     this.#agree()
-    setWords(this.#label, [`Search ${this.controls().length} `, this.#unit])
+    // With no form, the search of a page with no script posts nothing, and Enter in another field does not press its button.
+    for (const part of this.querySelectorAll('[slot="find"] :is(input, button):not([form=""])')) part.setAttribute('form', '')
+    const isEmpty = this.isOn('required') && !this.#boxes.length
+    if (isEmpty !== this.#blank.isConnected) isEmpty ? this.append(this.#blank) : this.#blank.remove()
     this.refresh()
     this.#find()
   }
@@ -457,7 +614,7 @@ export class UbcPick extends UbcAnswer {
 
   /** Makes the boxes post what the element says, and hears when a script ticks one. */
   #agree(): void {
-    const name = this.getAttribute('name'), inputs = this.controls()
+    const name = this.getAttribute('name'), inputs = this.#boxes
     if (inputs.some((input) => !input.hasAttribute('value'))) this.warn('has an input with no value, so the form posts "on". Give each input a value.')
     const others = inputs.filter((input) => name ? input.name !== name : !input.name)
     if (others.length) this.warn(name ? `changed ${others.length} of its ${inputs.length} inputs to name="${name}". Write that in the HTML too: without the script, the form posts what is there.`
