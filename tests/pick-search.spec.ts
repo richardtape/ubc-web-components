@@ -17,7 +17,8 @@ test.describe('the words', () => {
 
   test('capitals, accents and the marks of a phone do not matter', () => {
     for (const [typed, label] of [['resume', 'Résumé'], ['RÉSUMÉ', 'resume'], ['resume', 'Re\u0301sume\u0301'], ['el nino', 'Compare El Niño with La Niña'], ['co2', 'CO₂ in the air'],
-      ['newton’s', "Newton's laws"], ["newton's", 'Newton’s laws'], ['istanbul', 'İstanbul']] as const) expect(matches(typed, of(label)), typed).toBe(true)
+      ['newton’s', "Newton's laws"], ["newton's", 'Newton’s laws'], ['istanbul', 'İstanbul'],
+      ['dang', 'Đặng Thu'], ['Đặng', 'Dang Thu'], ['lukasz', 'Łukasz'], ['soren', 'Søren'], ['isik', 'Işık'], ['weiss', 'Weiß'], ['aesir oeuvre', 'Æsir, œuvre']] as const) expect(matches(typed, of(label)), typed).toBe(true)
   })
 
   test('Arabic, with vowels or without, and Chinese, with no spaces', () => {
@@ -36,6 +37,7 @@ test.describe('the words', () => {
     expect(parts('', 'Sea ice')).toEqual([{ text: 'Sea ice', hit: false }])
     expect(hits('resume', 'My Re\u0301sume\u0301 now')).toEqual(['Re\u0301sume\u0301'])
     expect(hits('nino la', 'El Niño, La Niña')).toEqual(['Niño', 'La'])
+    expect(hits('weiss dang', 'Weiß Đặng')).toEqual(['Weiß', 'Đặng'])
     expect(hits('温室', '解释温室效应')).toEqual(['温室'])
     expect(hits('smile', '😀 smile')).toEqual(['smile'])
     expect(hits('img', '<img src=x onerror=alert(1)>')).toEqual(['img'])
@@ -105,11 +107,17 @@ test('two people with one name: the note tells them apart, also in what is chose
   await boxes(page).first().check()
   await expect(page.getByRole('list', { name: 'Chosen' }).getByRole('listitem')).toContainText([/Sam Lee.*Physics/, /Sam Lee.*Geography/])
   await page.getByRole('button', { name: 'Remove Sam Lee, sam.lee@example.ca, Geography' }).click()
+  await expect(status(page)).toHaveText('Sam Lee, sam.lee@example.ca, Geography, removed. 1 chosen.')
   expect(await page.evaluate(() => new FormData(document.querySelector('form')!).getAll('who'))).toEqual(['1-0'])
   // With no note, the group does it.
   await write(page, '', [['Week 1', ['Introduction']], ['Week 2', ['Introduction']]])
   await boxes(page).last().check()
   await expect(page.getByRole('button', { name: 'Remove Introduction, Week 2' })).toBeVisible()
+  // With the same note too, both do it.
+  await write(page, '', [['Week 1', ['Introduction <small>Reading</small>']], ['Week 2', ['Introduction <small>Reading</small>']]])
+  for (const each of await boxes(page).all()) await each.check()
+  await expect(page.getByRole('list', { name: 'Chosen' }).getByRole('listitem')).toContainText([/Reading, Week 1/, /Reading, Week 2/])
+  await expect(page.getByRole('button', { name: 'Remove Introduction, Reading, Week 2' })).toBeVisible()
 })
 
 test('an error on a box that a search hides shows, and the focus goes to the search', async ({ page }) => {
@@ -133,7 +141,7 @@ test('what is found is marked, and the labels of the app stay as they were', asy
   await write(page)
   const html = () => page.locator('ubc-pick fieldset fieldset').first().innerHTML()
   const before = await html()
-  const marked = () => page.evaluate(() => [...CSS.highlights.get('ubc-pick') ?? []].map((range) => String(range)))
+  const marked = () => page.evaluate(() => [...CSS.highlights.get('ubc-pick') ?? []].map(({ startContainer, startOffset, endOffset }) => startContainer.textContent!.slice(startOffset, endOffset)))
   await search(page).fill('zoe')
   expect(await marked()).toEqual(['Zoë', 'zoe'])
   await search(page).fill('teachers')
@@ -160,4 +168,27 @@ test('300 choices: a person who types waits for nothing', async ({ page }) => {
     return slowest
   })
   expect(slowest).toBeLessThan(100) // a person notices a wait from 100 ms on
+})
+
+test('300 choices: after a search, the rest of the page is as quick as before it', async ({ page }) => {
+  await write(page, 'max="200"', Array.from({ length: 10 }, (_, g) => [`Group ${g}`, Array.from({ length: 30 }, (_, i) => `Person Élise ${g * 30 + i} <small>p${i}@example.ca</small>`)]))
+  await page.evaluate(() => { document.querySelector('form')!.insertAdjacentHTML('beforeend', '<input id="other" aria-label="Other">') })
+  /** The quickest of some tries, in ms, because the computer can be busy: a key in another field, and a tick. */
+  const measure = () => page.evaluate(async () => {
+    const best = [Infinity, Infinity]
+    const other = document.querySelector('#other')!, box = document.querySelector<HTMLInputElement>('ubc-pick input')!
+    for (let i = 0; i < 8; i++)
+      for (const [at, act] of [() => other.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'a' })), () => box.click()].entries()) {
+        const start = performance.now()
+        act()
+        best[at] = Math.min(best[at]!, performance.now() - start)
+        await new Promise(requestAnimationFrame)
+      }
+    return best as [number, number]
+  })
+  const before = await measure()
+  await search(page).fill('e')
+  await settle(page)
+  const after = await measure()
+  for (const [i, what] of ['a key', 'a tick'].entries()) expect(after[i], what).toBeLessThan(before[i]! * 4 + 5)
 })

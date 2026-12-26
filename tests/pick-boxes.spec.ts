@@ -201,6 +201,24 @@ test('Remove by keyboard keeps the place: the next one, then the last, then the 
   await server.close()
 })
 
+test('Remove is a click on the box, so a framework that listens for clicks hears it', async ({ page }) => {
+  const server = await start(page, pick('max="1"'))
+  await page.evaluate(() => { document.addEventListener('click', ({ target }) => { if (target instanceof HTMLInputElement) document.title += ` ${target.value} ${target.checked}` }) })
+  await box(page, 'Ice').check()
+  await remove(page, 'Ice').click()
+  await expect(page).toHaveTitle('Choose ice true ice false')
+  await same(page, [])
+  // `set` says what happened, also before the next drawing: at the most, and right after a script made room.
+  expect(await page.evaluate(() => {
+    const element = document.querySelector('ubc-pick')!, [water, ice] = element.querySelectorAll('input')
+    const all = [element.set(water!, true), element.set(ice!, true)]
+    water!.checked = false
+    return [...all, element.set(ice!, true)]
+  })).toEqual([true, false, true])
+  await same(page, ['Ice'])
+  await server.close()
+})
+
 test('words with HTML in them are only words', async ({ page }) => {
   const said = listen(page)
   await visit(page, 'examples/pick/smallest.html')

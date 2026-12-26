@@ -3402,7 +3402,7 @@
             {
               "kind": "method",
               "name": "set",
-              "description": "Chooses this input, or takes it away. The input sends `input` and `change`. It returns false when it is closed, or at the most."
+              "description": "Chooses this input, or takes it away, as a press does: the input sends `click`, `input` and `change`. It returns false when it is closed, or at the most."
             }
           ],
           "events": [],
