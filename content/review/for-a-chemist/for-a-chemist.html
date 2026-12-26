@@ -1542,9 +1542,9 @@
   }
   @media print { [data-ubc-band] { padding-inline: 0; background: none !important; color: var(--ubc-color-text) !important } }
   @media (forced-colors: active) { [data-ubc-band] { border-image: none } }
-  [data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-question, ubc-writing, ubc-message, ubc-upload, ubc-timer, ubc-prose, ubc-chat, ubc-menu, ubc-pick, table, .table-scroll, :where(ol.steps:not(.steps-fold *), .steps-fold, dl.answers)) { border-radius: var(--ubc-radius); outline-color: var(--ubc-color-focus); background: var(--ubc-color-page); box-shadow: 0 0 0 0.5rem var(--ubc-color-page); color: var(--ubc-color-text) }
+  [data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-question, ubc-writing, ubc-message, ubc-upload, ubc-timer, ubc-prose, ubc-chat, ubc-menu, ubc-pick, ubc-record, table, .table-scroll, :where(ol.steps:not(.steps-fold *), .steps-fold, dl.answers)) { border-radius: var(--ubc-radius); outline-color: var(--ubc-color-focus); background: var(--ubc-color-page); box-shadow: 0 0 0 0.5rem var(--ubc-color-page); color: var(--ubc-color-text) }
   [data-ubc-band] :is(table, .table-scroll) ubc-menu { background: none; box-shadow: none } 
-  [data-ubc-band] :not(:where([data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-question, ubc-writing, ubc-message, ubc-upload, ubc-timer, ubc-prose, ubc-sources, ubc-cite, ubc-chat, ubc-turn, ubc-menu, ubc-pick, table, .table-scroll, ol.steps, .steps-fold, dl.answers, dialog, [data-ubc-brand]) *)) {
+  [data-ubc-band] :not(:where([data-ubc-band] :is(ubc-chart, ubc-table, ubc-cards, ubc-choice, ubc-question, ubc-writing, ubc-message, ubc-upload, ubc-timer, ubc-prose, ubc-sources, ubc-cite, ubc-chat, ubc-turn, ubc-menu, ubc-pick, ubc-record, table, .table-scroll, ol.steps, .steps-fold, dl.answers, dialog, [data-ubc-brand]) *)) {
     outline-color: var(--ubc-band-text, var(--ubc-color-text));
     &:is(a, .quiet) { border-color: currentColor; color: inherit }
   }
@@ -1737,6 +1737,24 @@
     ubc-choice[layout="sheet"]:not([kind="rating"]) fieldset fieldset > label:has(> input:checked):not(:has(> .ubc-why))::after { border-width: 4px }
     ubc-choice:is([layout="tiles"], [layout="days"], [layout="sheet"]):not([kind="rating"]) fieldset fieldset > label:has(> input:checked):has(> .ubc-why)::after { border-style: dashed }
   }
+}
+@layer ubc {
+  ubc-record { display: block }
+  ubc-record audio { max-inline-size: 100%; vertical-align: top }
+  ubc-record [data-heard] { max-inline-size: 42rem; font-size: calc(var(--ubc-text-m) * 1.125) }
+  ubc-record [data-unsure] { background: none; color: inherit; text-decoration: underline dotted 3px var(--ubc-color-warn); text-underline-offset: 4px }
+  ubc-record > .ubc-error[slot] { margin: 0 }
+  ubc-record:defined > label:has(~ input[hidden], > input[hidden]) { display: inline; margin-inline-end: 0.375rem }
+  ubc-record:not(:defined):has(input) { max-inline-size: 42rem; padding-block: 1rem; border-block-start: 1px solid var(--ubc-color-line) }
+  @media (scripting: enabled) { ubc-record:not(:defined):has(input) { padding-block-end: 2rem } }
+  ubc-record[layout="takes"]:not(:defined):has(input) { padding-block: 0; border: 0 }
+  @media (scripting: enabled) {
+    ubc-record[layout="takes"]:not(:defined):has(input) { padding-block-end: 4.5rem }
+    @media (width < 28rem) { ubc-record[layout="takes"]:not(:defined):has(input) { padding-block-end: 6rem } }
+  }
+  ubc-record[layout="button"] > input, ubc-record[layout="button"] ~ button { display: block; margin-inline: auto }
+  ubc-record[layout="button"]:not(:defined):has(input) { max-inline-size: none; padding-block: 0; border: 0; text-align: center }
+  @media (scripting: enabled) { ubc-record[layout="button"]:not(:defined):has(input) { padding-block-end: 18.5rem } }
 }
 @layer ubc {
     :where(ubc-formula, ubc-molecule, ubc-diagram) { position: relative }

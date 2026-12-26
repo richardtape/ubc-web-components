@@ -42,7 +42,8 @@ test.beforeEach(async ({ page, browserName }) => {
     window.AudioContext = class extends Real { constructor() { super(); t.contexts.push(this) } }
     if (!navigator.mediaDevices) return
     const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
-    navigator.mediaDevices.getUserMedia = async (asked) => {
+    // On the prototype: WebKit can make a new `navigator.mediaDevices`, and a stand-in on the old one is gone.
+    MediaDevices.prototype.getUserMedia = async (asked) => {
       let stream: MediaStream
       if (standIn) {
         const context = new Real()
@@ -121,7 +122,7 @@ test('it says why it cannot record', async ({ page }) => {
     const ask = () => t.openMicrophone({ maxSeconds: 60, name: 'a' })
     const found: Record<string, unknown> = {}
     for (const name of ['NotAllowedError', 'NotFoundError', 'NotReadableError']) {
-      navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('', name))
+      MediaDevices.prototype.getUserMedia = () => Promise.reject(new DOMException('', name))
       found[name] = await ask()
     }
     Reflect.deleteProperty(window, 'MediaRecorder')
@@ -141,7 +142,7 @@ test('a frame with no allow="microphone" is not the fault of the person', async 
     const frame = page.frame(name)!
     await load(frame)
     return frame.evaluate(async (refuse) => {
-      if (refuse) navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('', 'NotAllowedError'))
+      if (refuse) MediaDevices.prototype.getUserMedia = () => Promise.reject(new DOMException('', 'NotAllowedError'))
       return window.t.openMicrophone({ maxSeconds: 60, name: 'a' })
     }, refuse)
   }
@@ -165,7 +166,7 @@ test('the microphone goes off when a person drops it, or leaves', async ({ page 
     // The person leaves while the browser still asks. The stream comes later.
     const give = navigator.mediaDevices.getUserMedia
     let allow = () => {}
-    navigator.mediaDevices.getUserMedia = async (asked) => {
+    MediaDevices.prototype.getUserMedia = async (asked) => {
       await new Promise<void>((done) => { allow = done })
       return give.call(navigator.mediaDevices, asked)
     }

@@ -12,6 +12,7 @@ export const extras: Record<string, string> = {
   'ubc-question': 'question',
   'ubc-menu': 'menu',
   'ubc-pick': 'pick',
+  'ubc-record': 'record',
   'ubc-speak': 'speak',
 }
 
