@@ -1,7 +1,7 @@
 // The layout "sheet" of ubc-menu. On a phone it is a modal panel at the bottom edge, near the thumb, with the name of the thing on top.
 // On a laptop it is the same panel beside its button.
 import type { Layout } from '../elements/menu.ts'
-import { follow } from './place.ts'
+import { follow, inSight, type Part } from './place.ts'
 
 export const styles = `
   /* The nearest row or article is what the sheet is about. */
@@ -46,9 +46,6 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)')
 /** An Enter this soon after the opening is the second one of a double press, in ms. */
 const slip = 500
 
-/** The part of the window that a person sees, from its top edge. In a tall frame, as in Canvas, it is less than the window. */
-const inSight = () => ({ top: 0, bottom: innerHeight })
-
 export const layout: Layout = ({ host, button, panel, close }) => {
   const dialog = panel as HTMLDialogElement
   const find = (selector: string) => dialog.querySelector<HTMLElement>(selector)!
@@ -58,12 +55,17 @@ export const layout: Layout = ({ host, button, panel, close }) => {
   let back: (() => void) | undefined
   dialog.popover = 'manual'
 
-  /** In a frame that is higher than the part in sight, the sheet stands at the lower edge of that part. It says whether all is in sight. */
+  /** The part of a frame that a person sees. It is not there in an ordinary page, and in a frame before the browser says it. */
+  let sight: Part | undefined
+  /** In a frame that is higher than the part in sight, as in Canvas, the sheet stands at the lower edge of that part. It says whether all is in sight. */
   const stand = () => {
-    const { top, bottom } = inSight()
-    const isAll = bottom - top >= innerHeight
-    Object.assign(dialog.style, isAll ? { bottom: '', maxHeight: '' } : { bottom: `${innerHeight - bottom}px`, maxHeight: `${bottom - top - 44}px` })
-    return isAll
+    if (parent === window) return true
+    const high = document.documentElement.clientHeight
+    // Until the answer comes, nobody sees it, and it is at the button. Firefox scrolls the page around the frame to what has the focus.
+    const { top, bottom } = sight ?? { top: 0, bottom: 0 }
+    Object.assign(dialog.style, sight ? { top: '', bottom: `${high - bottom}px`, maxHeight: `${bottom - top - 44}px`, opacity: '' }
+      : { top: `${button.getBoundingClientRect().top}px`, bottom: 'auto', maxHeight: '44px', opacity: '0' })
+    return bottom - top >= high
   }
   /** The sheet can cover its row. So the page moves behind it until the row shows, or the button when the row is too high. */
   const reveal = () => {
@@ -88,9 +90,10 @@ export const layout: Layout = ({ host, button, panel, close }) => {
     const { body, documentElement: { style, clientWidth } } = document
     const { overflow, scrollbarGutter } = style
     const { paddingBlockEnd } = body.style
-    let frame = 0
+    let stop: (() => void) | undefined
     back = () => {
-      cancelAnimationFrame(frame)
+      stop?.()
+      sight = undefined
       dialog.removeAttribute('style')
       Object.assign(style, { overflow, scrollbarGutter })
       Object.assign(body.style, { paddingBlockEnd })
@@ -103,12 +106,10 @@ export const layout: Layout = ({ host, button, panel, close }) => {
     stand() // before the browser gives it the focus: Firefox scrolls the page around a frame to that
     dialog.showModal()
     reveal()
-    if (parent === window) return
-    const follows = () => { // no event says that the page around a frame scrolls
-      stand()
-      frame = requestAnimationFrame(follows)
-    }
-    follows()
+    if (parent !== window) stop = inSight((part) => {
+      sight = part
+      reveal()
+    })
   }
   const hide = () => {
     following?.stop()

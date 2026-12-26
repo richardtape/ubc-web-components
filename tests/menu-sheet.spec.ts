@@ -549,15 +549,109 @@ test('a press on a line that is half in sight counts', async ({ page }) => {
   })
   await button(page).click()
   await wait(page)
+  // The upper edge of the sheet cuts it: 20 px of it show. When the sheet scrolls to all of it, the pointer is not on it any more.
   const cut = await panel(page).evaluate((el) => {
-    const { bottom } = el.getBoundingClientRect()
-    const line = el.querySelectorAll('li > *')[3]!.getBoundingClientRect()
-    el.scrollTop += line.top + 20 - bottom // 20 px of it show
-    return { x: line.left + 60, y: bottom - 10 }
+    const { top } = el.getBoundingClientRect()
+    const line = el.querySelectorAll('li > *')[2]!.getBoundingClientRect()
+    el.scrollTop += line.bottom - 20 - top
+    return { x: line.left + 60, y: top + 7, at: el.scrollTop }
   })
+  expect(cut.at).toBeGreaterThan(50)
   await page.mouse.move(cut.x, cut.y)
   await page.mouse.down()
   await page.waitForTimeout(100)
+  expect(await panel(page).evaluate((el) => el.scrollTop)).toBe(cut.at)
   await page.mouse.up()
   await expect(page).toHaveTitle('Sent')
+})
+
+for (const [site, kind] of [['ubc.test', 'tall'], ['course.example', 'tall'], ['course.example', 'too tall']] as const)
+  test(`on a phone, in a frame of ${site} that is ${kind}${kind === 'tall' ? '' : ' for its page'}, it stands at the lower edge of the part in sight`, async ({ page }) => {
+    test.fixme(kind === 'too tall', 'inSight watches the page, and the page ends before the frame does. So it says that all of the frame is in sight.')
+    await openPage(page, 'table', phone) // the files of the app
+    await page.route(`http://${site}/outer`, (route) => route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><title>Course</title><body style="margin:0"><div style="height:300px">The course</div>
+        <iframe title="The app" src="http://ubc.test/examples/menu/table.html" style="display:block;border:0;width:390px;height:2400px"></iframe><div style="height:900px"></div>`,
+    }))
+    await page.goto(`http://${site}/outer`)
+    const frame = page.frames()[1]!
+    await extrasReady(frame)
+    // Before the core and the table have drawn, the page is as high as the frame. Its height then would say nothing.
+    await expect(frame.locator('table[data-ubc-stacked]')).toHaveCount(1)
+    await settle(page)
+    const high = await frame.evaluate(() => Math.ceil(document.documentElement.getBoundingClientRect().height))
+    expect(high).toBeLessThan(2000)
+    if (kind === 'tall') {
+      await page.locator('iframe').evaluate((el, high) => { el.style.height = `${high}px` }, high)
+      await expect.poll(() => frame.evaluate(() => innerHeight)).toBe(high)
+    }
+    const outer = () => page.evaluate(() => Math.round(scrollY))
+    const sheet = frame.locator('.ubc-menu-panel:modal')
+    const isAtEdge = async () => {
+      const [frameBox, end] = [(await page.locator('iframe').boundingBox())!, async () => { const { y, height } = (await sheet.boundingBox())!; return y + height }]
+      // The lower edge of the window, or of the frame when that is higher up.
+      const edge = Math.min(844, frameBox.y + frameBox.height)
+      await expect.poll(async () => Math.abs(await end() - edge)).toBeLessThanOrEqual(1)
+      expect((await sheet.boundingBox())!.y).toBeGreaterThanOrEqual(44)
+    }
+    for (const [name, at] of [[ice, 60], [ice, 700], [map, 400]] as const) {
+      const opener = frame.getByRole('button', { name: `Actions for ${name}`, exact: true })
+      await page.evaluate((by) => scrollBy({ top: by, behavior: 'instant' }), (await opener.boundingBox())!.y - at)
+      await settle(page)
+      const from = await outer()
+      await opener.click()
+      await expect(sheet).toHaveCSS('opacity', '1')
+      await isAtEdge()
+      expect(await outer()).toBe(from)
+      await isIn(page, sheet.getByRole('button', { name: 'Close', exact: true }))
+      await page.evaluate(() => scrollBy({ top: 120, behavior: 'instant' }))
+      await isAtEdge()
+      await page.evaluate(() => scrollBy({ top: -120, behavior: 'instant' }))
+      await isAtEdge()
+      await sheet.locator('[data-asks]').click()
+      await wait(page)
+      await isAtEdge()
+      for (const part of ['p', '.danger', '.quiet']) await isIn(page, sheet.locator(`.ubc-menu-ask ${part}`).first())
+      await sheet.locator('.quiet').click()
+      await expect(sheet).toHaveCount(0)
+      expect(await outer()).toBe(from)
+      expect(await frame.evaluate(() => [document.documentElement, document.body].map((el) => el.getAttribute('style') || ''))).toEqual(['', ''])
+    }
+  })
+
+test('a question that comes again, about another thing, keeps the sheet, the focus and the place', async ({ page }) => {
+  for (const size of [phone, laptop]) {
+    await openPage(page, 'table', size)
+    const sent: string[] = []
+    page.on('request', (request) => { if (request.method() === 'POST') sent.push(request.postData() ?? '') })
+    const from = await scrolled(page)
+    await button(page).click()
+    await wait(page)
+    await line(page, 'Delete').click()
+    for (const [name, asks] of [['Map', 'Delete “Map”?'], ['Plan', 'Delete the file?'], [long, `Delete “${long}”?`]] as const) {
+      await wait(page)
+      await page.locator('ubc-menu').nth(1).evaluate((el, [name, asks]) => {
+        el.setAttribute('about', name)
+        el.querySelector<HTMLElement>('li [data-asks]')!.dataset.asks = asks
+      }, [name, asks] as const)
+      await settle(page)
+      await yes(page).click()
+      await expect(panel(page).locator('.ubc-menu-ask p').first()).toHaveText(asks)
+      await settle(page)
+      expect(await isModal(page)).toBe(size === phone)
+      await expect(panel(page)).toHaveCount(1)
+      await expect(panel(page).getByRole('heading', { name })).toHaveCount(asks.includes(name) ? 0 : 1)
+      await isIn(page, panel(page))
+      expect(await seenFocus(page)).toBe('Keep it')
+      if (size === phone) expect((await box(panel(page))).bottom).toBe(844)
+      expect(await panel(page).evaluate((el) => el.getAnimations().length)).toBe(0)
+    }
+    expect(sent).toEqual([])
+    await keep(page).click()
+    await expect(panel(page)).toHaveCount(0)
+    expect(await scrolled(page)).toBe(from)
+    expect(await page.evaluate(() => [document.documentElement, document.body].map((el) => el.getAttribute('style') || ''))).toEqual(['', ''])
+    page.removeAllListeners('request')
+  }
 })
