@@ -43,7 +43,7 @@ export const styles = `
 /** It asks each time. During `resize`, an old answer of Firefox and Safari is still the one from before. */
 const isPhone = () => matchMedia('(width < 40rem), (height < 30rem)').matches
 const calm = matchMedia('(prefers-reduced-motion: reduce)')
-/** An Enter this soon after the opening is the second one of a double press, in ms. */
+/** A press this soon after the opening can be the second one of a double press, in ms. */
 const slip = 500
 
 export const layout: Layout = ({ host, button, panel, close }) => {
@@ -53,7 +53,10 @@ export const layout: Layout = ({ host, button, panel, close }) => {
   let listening: AbortController
   /** Puts the page back as it was before the modal sheet. */
   let back: (() => void) | undefined
+  /** Where the button was pressed. */
+  let pressed: PointerEvent | undefined
   dialog.popover = 'manual'
+  button.addEventListener('pointerdown', (event) => { pressed = event })
 
   /** The part of a frame that a person sees. It is not there in an ordinary page, and in a frame before the browser says it. */
   let sight: Part | undefined
@@ -76,7 +79,14 @@ export const layout: Layout = ({ host, button, panel, close }) => {
     const by = Math.max(0, at.bottom + 12 - room) || Math.min(0, at.top)
     const { body, documentElement } = document
     const lack = scrollY + by + innerHeight - documentElement.scrollHeight
-    if (lack > 0) body.style.paddingBlockEnd = `${parseFloat(getComputedStyle(body).paddingBlockEnd) + lack}px`
+    if (lack > 0) {
+      // The page is too short to move so far. A body can end before the window does, or have a height of its own, so both grow by
+      // the same space: then nothing in it moves. What counts is where it must end, and not how much the page lacks.
+      const { bottom, height } = body.getBoundingClientRect()
+      const more = innerHeight + by - bottom
+      body.style.paddingBlockEnd = `${parseFloat(getComputedStyle(body).paddingBlockEnd) + more}px`
+      body.style.minBlockSize = `${height + more}px`
+    }
     scrollBy({ top: by, behavior: calm.matches ? 'instant' : 'smooth' })
   }
 
@@ -89,14 +99,14 @@ export const layout: Layout = ({ host, button, panel, close }) => {
     const from = scrollY
     const { body, documentElement: { style, clientWidth } } = document
     const { overflow, scrollbarGutter } = style
-    const { paddingBlockEnd } = body.style
+    const { paddingBlockEnd, minBlockSize } = body.style
     let stop: (() => void) | undefined
     back = () => {
       stop?.()
       sight = undefined
       dialog.removeAttribute('style')
       Object.assign(style, { overflow, scrollbarGutter })
-      Object.assign(body.style, { paddingBlockEnd })
+      Object.assign(body.style, { paddingBlockEnd, minBlockSize })
       scrollTo({ top: from, behavior: 'instant' })
       button.scrollIntoView({ block: 'nearest', behavior: 'instant' }) // the window can have another size now
     }
@@ -156,6 +166,16 @@ export const layout: Layout = ({ host, button, panel, close }) => {
         // The focus is on the first line now, and nobody chose that line yet.
         if (/^( |Enter)$/.test(event.key) && first?.matches(':focus') && performance.now() - openedAt < slip) event.preventDefault()
       }, options)
+      // A sheet can come up below the finger. A second tap at the same place is for the button, and not for the line that is there now.
+      let isSecond = false
+      addEventListener('pointerdown', (event) => {
+        isSecond = !!back && !!pressed && event.timeStamp - openedAt < slip && Math.hypot(event.clientX - pressed.clientX, event.clientY - pressed.clientY) <= 25
+      }, options)
+      for (const type of ['mousedown', 'click'] as const) addEventListener(type, (event) => {
+        if (!isSecond || !event.detail) return
+        event.preventDefault()
+        event.stopImmediatePropagation()
+      }, options)
       // The app can open its own dialog now. While this one is modal, that has no focus, or cannot give it back to the button.
       addEventListener('ubc-menu-ask', () => { if (back) dialog.close() }, options)
       addEventListener('resize', () => { // a phone that turns too
@@ -179,6 +199,7 @@ export const layout: Layout = ({ host, button, panel, close }) => {
     },
     close() {
       listening.abort()
+      pressed = undefined
       hide()
     },
   }

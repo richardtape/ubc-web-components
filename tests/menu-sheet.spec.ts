@@ -655,3 +655,96 @@ test('a question that comes again, about another thing, keeps the sheet, the foc
     page.removeAllListeners('request')
   }
 })
+
+test('on a page that is shorter than the window, the sheet does not cover its button', async ({ page }) => {
+  const opener = page.locator('ubc-menu > button')
+  const styles = {
+    'as it is': '', 'a margin': 'body { margin: 30px 0 }', 'a fixed height': 'html, body { height: 100% }', 'as high as the window': 'body { min-height: 100vh }',
+    'in the middle': 'body { display: grid; align-content: center; min-height: 100vh }',
+  }
+  for (const [name, css] of Object.entries(styles)) {
+    await openPage(page, 'booking', [844, 390])
+    await addCss(page, css)
+    const [before, title] = [await box(opener), await box(page.locator('h1'))]
+    await opener.click()
+    await wait(page)
+    const [now, sheet] = [await box(opener), await box(panel(page))]
+    expect(now.bottom, name).toBeLessThanOrEqual(sheet.top)
+    expect(now.top, name).toBeGreaterThanOrEqual(0)
+    expect(Math.abs(now.top - (await box(page.locator('h1'))).top - (before.top - title.top)), `${name}: only a scroll moves the page`).toBeLessThan(1)
+    expect(await scrolled(page), name).toBeGreaterThan(0)
+    await page.keyboard.press('Escape')
+    expect((await box(opener)).top, name).toBe(before.top)
+    expect(await page.evaluate(() => document.body.getAttribute('style') || ''), name).toBe('')
+  }
+  // With room for both, the page stays as it is.
+  await openPage(page, 'booking', phone)
+  await opener.click()
+  await wait(page)
+  expect(await page.evaluate(() => document.body.getAttribute('style') || '')).toBe('')
+  // The phone turns while the question is open, and back.
+  await line(page, 'Cancel the booking').click()
+  for (const size of [[844, 390], [390, 844], [844, 390]] as const) {
+    await page.setViewportSize({ width: size[0], height: size[1] })
+    await wait(page)
+    expect((await box(opener)).bottom, String(size)).toBeLessThanOrEqual((await box(panel(page))).top)
+    expect(await seenFocus(page)).toBe('Keep it')
+  }
+  await keep(page).click()
+  await isIn(page, opener)
+  expect(await page.evaluate(() => document.body.getAttribute('style') || '')).toBe('')
+})
+
+test.describe('with a finger', () => {
+  test.use({ hasTouch: true })
+
+  /** Taps the button, and again `ms` later. It says what the second tap was on, and what ran. */
+  const twice = async (page: Page, ms: number, y: number, second?: string) => {
+    for (let turn = 0; turn < 6; turn++) {
+      await openPage(page, 'table', phone)
+      await page.evaluate(() => {
+        const seen = { taps: [] as number[], on: '', ran: [] as string[] }
+        Object.assign(window, { seen })
+        addEventListener('pointerdown', (event) => {
+          seen.taps.push(event.timeStamp)
+          seen.on = document.elementFromPoint(event.clientX, event.clientY)!.closest('li') ? 'a line' : 'no line'
+        }, true)
+        const ran = (event: Event, part: Element | null | undefined) => { if (part) { event.preventDefault(); seen.ran.push(part.textContent!.trim()) } }
+        addEventListener('submit', (event) => ran(event, (event as SubmitEvent).submitter))
+        addEventListener('click', (event) => ran(event, (event.target as Element).closest('li a')))
+      })
+      const opener = button(page)
+      await opener.evaluate((el, y) => scrollBy({ top: el.getBoundingClientRect().top - y, behavior: 'instant' }), y)
+      await settle(page)
+      const at = await box(opener)
+      const [x, middle] = [at.left + 30, at.top + at.height / 2]
+      await page.touchscreen.tap(x, middle)
+      await page.waitForTimeout(ms)
+      if (second) {
+        const other = await box(line(page, second))
+        await page.touchscreen.tap(other.left + 40, other.top + 20)
+      } else await page.touchscreen.tap(x + 6, middle - 6)
+      await page.waitForTimeout(150)
+      const { taps, on, ran } = await page.evaluate(() => (window as unknown as { seen: { taps: number[]; on: string; ran: string[] } }).seen)
+      // A busy computer can be late. Then this was not the tap that the test is about.
+      if (taps[1]! - taps[0]! < 500) return { on, ran, isOpen: await panel(page).count() === 1 }
+    }
+    throw new Error('The computer is too busy for two quick taps.')
+  }
+
+  test('a second tap on the button does not run the line that came up below the finger, and does not close the sheet', async ({ page }) => {
+    test.slow()
+    for (const ms of [60, 200, 320, 450])
+      expect(await twice(page, ms, 640), `${ms} ms`).toEqual({ on: 'a line', ran: [], isOpen: true })
+    expect(await twice(page, 200, 200), 'above the sheet').toEqual({ on: 'no line', ran: [], isOpen: true })
+  })
+
+  test('a quick tap on another line counts, and so does a later tap', async ({ page }) => {
+    expect((await twice(page, 200, 300, 'Copy the link')).ran).toEqual(['Copy the link'])
+    expect((await twice(page, 60, 640)).isOpen).toBe(true)
+    await wait(page)
+    const { left, top } = await box(line(page, 'Copy the link'))
+    await page.touchscreen.tap(left + 40, top + 20)
+    await expect.poll(() => page.evaluate(() => (window as unknown as { seen: { ran: string[] } }).seen.ran)).toEqual(['Copy the link'])
+  })
+})
