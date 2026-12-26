@@ -57,6 +57,7 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
   // The first event of a press is this one, before the element draws.
   let held: { part: Element; top: number } | undefined
   const hold = (event: Event) => {
+    if (held) return // Remove presses the box too, inside its own press
     const [target] = event.composedPath() as [Element]
     const part = target instanceof HTMLInputElement && host.contains(target) ? target : mine.contains(target) ? mine : undefined
     if (!part) return
@@ -64,6 +65,13 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
     requestAnimationFrame(() => { held = undefined }) // later, the person can scroll
   }
   addEventListener('click', hold, true)
+
+  /** Scrolls the page until the part is where it was. It returns how far it still is from there. */
+  const back = (part: Element, top: number) => {
+    const moved = () => part.getBoundingClientRect().top - top
+    for (let each: Element | null = host; each; each = each.parentElement) each.scrollBy({ top: Math.round(moved()), behavior: 'instant' }) // Safari scrolls by whole pixels
+    return moved()
+  }
 
   let last = ''
   return {
@@ -73,15 +81,22 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
       region.ariaLabel = `List of ${host.getAttribute('unit') || 'choices'}`
       if (!held) return
       const { part, top } = held
-      const moved = () => part.getBoundingClientRect().top - top
       find.style.marginBlockStart = ''
-      for (let each: Element | null = host; each; each = each.parentElement) each.scrollBy({ top: moved(), behavior: 'instant' })
-      // At the top of the page there is no room to scroll back, so the list gets the room.
-      if (part !== mine && moved() < -1) find.style.marginBlockStart = `${-moved()}px`
+      const moved = back(part, top)
+      // At the top of the page there is no room to scroll back, and at its end a shorter page has no room for what is chosen.
+      // So the list gets the room, until the next press or the next search.
+      if (part === mine ? moved <= 1 : moved >= -1) return
+      find.style.marginBlockStart = `${Math.abs(moved)}px`
+      back(part, top)
     },
     searched(_, typed) {
-      if (typed !== last) region.scrollTop = 0
+      if (typed === last) return
       last = typed
+      region.scrollTop = 0
+      if (!find.style.marginBlockStart) return
+      const { top } = input.getBoundingClientRect()
+      find.style.marginBlockStart = ''
+      back(input, top)
     },
     stop() {
       watcher.disconnect()

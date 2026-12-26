@@ -77,6 +77,30 @@ for (const [what, width, height] of [['phone', 390, 844], ['laptop', 1440, 900]]
     await expect(page.locator('.ubc-error')).toHaveCount(0)
   })
 
+test('on a phone, in the middle of the page, the next Remove comes under the finger', async ({ page }) => {
+  await visit(page, example, 390, 600)
+  for (const name of ['BIOL 112', 'BIOL 200', 'BIOL 230']) await box(page, name).click()
+  await page.evaluate(() => scrollTo({ top: 160, behavior: 'instant' })) // there is room to scroll back, more than one row
+  const before = await place(remove(page, 'MATH 100'))
+  await remove(page, 'MATH 100').click()
+  await settle(page)
+  expect(Math.abs((await place(remove(page, 'BIOL 112'))).y - before.y)).toBeLessThanOrEqual(1)
+})
+
+test('on a phone, the room that a tick leaves at the top of the page goes when the person types', async ({ page }) => {
+  await visit(page, example, 390, 844)
+  const gap = async () => {
+    const list = await place(chosen(page))
+    return (await place(search(page))).y - list.y - list.height
+  }
+  const before = await gap()
+  await box(page, 'BIOL 121').click()
+  await settle(page)
+  expect(await gap()).toBeGreaterThan(before + 40)
+  await search(page).fill('b')
+  expect(Math.abs(await gap() - before)).toBeLessThanOrEqual(1)
+})
+
 test('the list scrolls in its own place by keyboard, and a box with the focus is in sight there', async ({ page, browserName }) => {
   await visit(page, example, 390, 844)
   const scrolled = () => region(page).evaluate((each) => each.scrollTop)
