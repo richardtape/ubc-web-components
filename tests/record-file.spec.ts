@@ -4,12 +4,12 @@ import { serveLocal } from './local.ts'
 import { extrasReady } from './open.ts'
 import { adjust, axe, settle, sideways, tooSmall } from './pages.ts'
 
-const form = (settings: string) => `<link rel="stylesheet" href="/ui/theme.css"><main><form method="post" action="/refuse" enctype="multipart/form-data">
+const form = (settings: string, action = '/refuse') => `<link rel="stylesheet" href="/ui/theme.css"><main><form method="post" action="${action}" enctype="multipart/form-data">
   <ubc-record max-seconds="60" ${settings}><label for="morning">Describe your morning</label><input id="morning" type="file" name="morning" accept="audio/*"></ubc-record>
   <button>Send answer</button></form></main><script type="module" src="/ui/ubc.js"></script>`
 
 let server: Awaited<ReturnType<typeof serveLocal>>
-test.beforeAll(async () => { server = await serveLocal({ '/': form(''), '/required': form('required') }) })
+test.beforeAll(async () => { server = await serveLocal({ '/': form(''), '/required': form('required'), '/goes': form('', '/sent'), '/sent': '<h1>We have it</h1>' }) })
 test.afterAll(() => server.stop())
 
 // No test opens a real microphone. Here, each question for it is refused.
@@ -95,6 +95,23 @@ test('Listen plays the chosen file, and Remove takes it away. The look follows a
   await page.evaluate(() => document.querySelector('form')!.reset())
   await expect(chosen(page)).toHaveText('No file chosen yet.')
   expect(await size()).toBe(0)
+})
+
+test('after the back button, a file that was sent does not say "Not sent yet"', async ({ page }) => {
+  await start(page, '/goes')
+  const input = page.locator('input[type=file]')
+  await input.setInputFiles(sound)
+  await expect(page.getByText('Not sent yet')).toBeVisible()
+  await button(page, 'Send answer').click()
+  await expect(page.getByRole('heading', { name: 'We have it' })).toBeVisible()
+  await page.goBack()
+  await extrasReady(page)
+  await settle(page)
+  // One browser empties the field, and another puts the file back.
+  if (await input.evaluate((el) => (el as HTMLInputElement).files!.length)) await expect(page.getByText('phone.wav')).toBeVisible()
+  await expect(page.getByText('Not sent yet')).toHaveCount(0)
+  await input.setInputFiles({ ...sound, name: 'second.wav' })
+  await expect(chosen(page)).toHaveText('second.wav Not sent yet')
 })
 
 test('a required file that is missing holds the form in words, and the focus goes to the button', async ({ page }) => {

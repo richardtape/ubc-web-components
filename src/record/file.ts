@@ -3,7 +3,7 @@ import { playerOf } from './player.ts'
 import type { WordName } from './words.ts'
 
 export const fileStyles = `
-  .file { margin-block-start: 1rem; text-align: start }
+  .file { max-inline-size: 42rem; margin-block-start: 1rem; text-align: start }
   /* Only the button is in it. Chrome 159 crashes when the error of the page comes into a slot in a container. */
   .fit { container-type: inline-size }
   .status { flex: 1 1 14rem; min-inline-size: 0; overflow-wrap: anywhere }
@@ -36,6 +36,10 @@ export function filePart(write: (part: HTMLElement, name: WordName | '') => void
   let player: ReturnType<typeof playerOf> | undefined
   let stop: (() => void) | undefined
   let said: WordName = 'notSent'
+  /** The browser put this file back, so nobody knows if it was sent. */
+  let old: File | undefined
+  let isFirst = true
+  const all = make('div', 'file', make('div', 'fit', choose), row)
   status.role = 'status'
   choose.type = remove.type = 'button'
   choose.onclick = () => input.click()
@@ -45,8 +49,12 @@ export function filePart(write: (part: HTMLElement, name: WordName | '') => void
     input.dispatchEvent(new Event('change', { bubbles: true })) // the browser says nothing when a script does it
   }
 
+  // A key that is held down would press the next button too, because the focus moves on.
+  all.onkeydown = (event) => { if (event.repeat && /^(Enter| )$/.test(event.key)) event.preventDefault() }
+
   /** It reads nothing of the file, which can be large. The kind says if the browser can play it, and a press shows if that is true. */
   const makeListen = (file: File): void => {
+    if (file.size > 20e6) return // an hour of sound can close the page on a phone, and then the answer is lost
     if (file.type && !document.createElement('audio').canPlayType(file.type)) return
     const own = player = playerOf({ file, seconds: 0 }, write, (halt) => claim(stop = halt), () => {
       if (own !== player) return
@@ -60,11 +68,14 @@ export function filePart(write: (part: HTMLElement, name: WordName | '') => void
   }
 
   return {
-    all: make('div', 'file', make('div', 'fit', choose), row),
-    choose,
+    all, choose,
     get file() { return file },
+    /** The page opened, or came back, with this file. */
+    putBack(now: File | undefined) { old = now },
     draw(field: HTMLInputElement, now: File | undefined, isClosed: boolean) {
       input = field
+      if (isFirst) old = now
+      isFirst = false
       if (now !== file) {
         stop?.()
         player?.all.remove()
@@ -77,7 +88,7 @@ export function filePart(write: (part: HTMLElement, name: WordName | '') => void
       player?.draw()
       write(choose, now ? 'anotherFile' : 'chooseFile')
       write(none, now ? '' : 'noFile')
-      write(state, now ? said : '')
+      write(state, !now || (now === old && said === 'notSent') ? '' : said)
       write(remove, 'remove')
       choose.ariaLabelledByElements = [choose, ...field.labels!]
       remove.ariaLabelledByElements = [remove, name]

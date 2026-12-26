@@ -410,8 +410,12 @@ export class UbcRecord extends UbcAnswer {
     if (isKept) form.requestSubmit(submitter)
   }
 
-  /** The browser kept the page after its form went. "Nothing is sent yet" can be false now. */
-  #onReturn = ({ persisted }: PageTransitionEvent): void => { if (persisted) this.#say() }
+  /** The page opens, or comes back after its form went. "Nothing is sent yet" and "Not sent yet" can be false now. */
+  #onReturn = ({ persisted }: PageTransitionEvent): void => {
+    this.#file.putBack(this.#chosen)
+    if (persisted) this.#said = []
+    this.changed()
+  }
 
   /** The browser asks if the person wants to leave. */
   #onLeave = (event: BeforeUnloadEvent): void => {
