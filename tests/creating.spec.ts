@@ -44,7 +44,7 @@ test.describe('the words', () => {
     const code = globSync(['src/**/*.ts', 'tests/*.ts', 'scripts/*.ts'], { cwd: root }).filter((path) => path !== 'tests/creating.spec.ts').map(read).join('\n') + example
     const { scripts } = JSON.parse(read('package.json')) as { scripts: Record<string, string> }
     // What `npm run docs` makes for the example, and what a reader makes.
-    const later = ['docs/arts-pick.html', 'docs/examples/pick/smallest.html', 'dist/pick.js', ...made]
+    const later = ['docs/arts-raffle.html', 'docs/examples/raffle/smallest.html', 'dist/raffle.js', ...made]
     /** A path that has <name> in it is there for at least one element. */
     const isThere = (path: string) => later.includes(path) || /^(?:dist|node_modules)\b/.test(path) || existsSync(join(root, path)) || globSync(path.replace(/<[^>]+>/g, '*'), { cwd: root }).length > 0
     const faults: string[] = []
@@ -78,7 +78,7 @@ test('who writes the files of CREATING.md gets an extra that passes, stands alon
 
   const change = (path: string, edit: (text: string) => string) => writeFileSync(join(copy, path), edit(readFileSync(join(copy, path), 'utf8')))
   const all = blocks()
-  expect(all.map(({ path }) => path).sort()).toEqual(['examples/pick/smallest.html', 'pages/EXTRAS.md', 'pages/arts-pick.html', 'src/elements/pick.ts', 'src/extras.ts', 'src/pick.ts', 'src/theme.css', 'tests/pick.spec.ts'])
+  expect(all.map(({ path }) => path).sort()).toEqual(['examples/raffle/smallest.html', 'pages/EXTRAS.md', 'pages/arts-raffle.html', 'src/elements/raffle.ts', 'src/extras.ts', 'src/raffle.ts', 'src/theme.css', 'tests/raffle.spec.ts'])
   for (const { path, code } of all) {
     if (path === 'src/extras.ts') change(path, (text) => text.replace(/(export const extras: Record<string, string> = \{)([\s\S]*?\})/, (_, start: string, rest: string) => `${start}\n${code}${rest}`))
     else if (existsSync(join(copy, path))) change(path, (text) => `${text.trimEnd()}\n\n${code}`)
@@ -87,23 +87,23 @@ test('who writes the files of CREATING.md gets an extra that passes, stands alon
       writeFileSync(join(copy, path), code)
     }
   }
-  change('src/types.ts', (text) => text.replace('\nexport {', "import type { ArtsPick } from './elements/pick.ts'\n\nexport type { ArtsPick }\nexport {").replace('HTMLElementTagNameMap {\n', "HTMLElementTagNameMap {\n    'arts-pick': ArtsPick\n"))
+  change('src/types.ts', (text) => text.replace('\nexport {', "import type { ArtsRaffle } from './elements/raffle.ts'\n\nexport type { ArtsRaffle }\nexport {").replace('HTMLElementTagNameMap {\n', "HTMLElementTagNameMap {\n    'arts-raffle': ArtsRaffle\n"))
   // A named value of its own, with the same prefix.
-  change('src/elements/pick.ts', (text) => text.replace('font-size: 2em', 'font-size: var(--arts-pick-size, 2em)'))
-  change('src/theme.css', (text) => text.replace('Layer 3: one element\n', 'Layer 3: one element\n  --arts-pick-size | 2em | The size of the picked line.\n'))
+  change('src/elements/raffle.ts', (text) => text.replace('font-size: 2em', 'font-size: var(--arts-raffle-size, 2em)'))
+  change('src/theme.css', (text) => text.replace('Layer 3: one element\n', 'Layer 3: one element\n  --arts-raffle-size | 2em | The size of the picked line.\n'))
   // More pages, as step 4 says: one with pictures, and one for a projector.
-  const example = readFileSync(join(copy, 'examples/pick/smallest.html'), 'utf8')
+  const example = readFileSync(join(copy, 'examples/raffle/smallest.html'), 'utf8')
   const kinds = ['svg', 'png', 'jpg', 'webp']
-  for (const [kind, bytes] of Object.entries(pictures)) writeFileSync(join(copy, `examples/pick/dot.${kind}`), Buffer.from(bytes, 'base64'))
-  writeFileSync(join(copy, 'examples/pick/pictures.html'), example.replace('</h1>', `</h1>${kinds.map((kind) => `<img src="dot.${kind}" alt="A ${kind} dot">`).join('')}`))
-  writeFileSync(join(copy, 'examples/pick/projector.html'), example.replace('<ubc-app name="Group work">', '<ubc-stage>').replace('</ubc-app>', '</ubc-stage>').replace('<h1>', '<h1 slot="title">'))
+  for (const [kind, bytes] of Object.entries(pictures)) writeFileSync(join(copy, `examples/raffle/dot.${kind}`), Buffer.from(bytes, 'base64'))
+  writeFileSync(join(copy, 'examples/raffle/pictures.html'), example.replace('</h1>', `</h1>${kinds.map((kind) => `<img src="dot.${kind}" alt="A ${kind} dot">`).join('')}`))
+  writeFileSync(join(copy, 'examples/raffle/projector.html'), example.replace('<ubc-app name="Group work">', '<ubc-stage>').replace('</ubc-app>', '</ubc-stage>').replace('<h1>', '<h1 slot="title">'))
   // It says that its room changed. That event is the one that has our prefix in the element of another.
-  change('src/elements/pick.ts', (text) => text.replace(' * @slot', ' * @fires {CustomEvent<null>} ubc-refit - It needs more or less room. A stage uses it.\n * @slot').replace("    this.send('arts-picked'", "    this.send('ubc-refit', null)\n    this.send('arts-picked'"))
-  change('tests/pick.spec.ts', (text) => `${text}
+  change('src/elements/raffle.ts', (text) => text.replace(' * @slot', ' * @fires {CustomEvent<null>} ubc-refit - It needs more or less room. A stage uses it.\n * @slot').replace("    this.send('arts-raffled'", "    this.send('ubc-refit', null)\n    this.send('arts-raffled'"))
+  change('tests/raffle.spec.ts', (text) => `${text}
 test('the pictures of an example are there, and a projector has large words', async ({ page }) => {
-  await visit(page, 'examples/pick/pictures.html')
+  await visit(page, 'examples/raffle/pictures.html')
   expect(await page.locator('img').evaluateAll((all) => all.map((each) => (each as HTMLImageElement).naturalWidth > 0))).toEqual([true, true, true, true])
-  await visit(page, 'examples/pick/projector.html', 1280, 720)
+  await visit(page, 'examples/raffle/projector.html', 1280, 720)
   await page.getByRole('button', { name: 'Next group' }).click()
   await settle(page)
   expect(await page.getByRole('status').evaluate((element) => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThan(48)
@@ -118,20 +118,20 @@ test('the pictures of an example are there, and a projector has large words', as
     return stdout
   }
   run('npm', 'run', 'docs')
-  for (const kind of kinds) expect(readFileSync(join(copy, `docs/examples/pick/dot.${kind}`)).equals(readFileSync(join(copy, `examples/pick/dot.${kind}`))), kind).toBe(true)
+  for (const kind of kinds) expect(readFileSync(join(copy, `docs/examples/raffle/dot.${kind}`)).equals(readFileSync(join(copy, `examples/raffle/dot.${kind}`))), kind).toBe(true)
   if (browserName === 'chromium') run('npx', 'tsc')
   // The tests that a new extra changes. The other tests of these files open the pages of the other elements.
-  const only = browserName === 'chromium' ? 'pick|the files|the parts and the slots|each extra has|the named values' : 'pick'
-  const files = ['pick', 'extras', 'docs', 'theme'].map((name) => `tests/${name}.spec.ts`)
+  const only = browserName === 'chromium' ? 'raffle|the files|the parts and the slots|each extra has|the named values' : 'raffle'
+  const files = ['raffle', 'extras', 'docs', 'theme'].map((name) => `tests/${name}.spec.ts`)
   const out = run('npx', 'playwright', 'test', ...files, `--project=${browserName}`, '--workers=1', '-g', only, `--output=${info.outputPath('results')}`)
   expect(out).toMatch(/each line has one turn/)
   expect(out).not.toMatch(/\d+ failed/)
-  expect(readFileSync(join(copy, 'docs/arts-pick.html'), 'utf8')).toMatch(/--arts-pick-size[\s\S]*The size of the picked line/)
+  expect(readFileSync(join(copy, 'docs/arts-raffle.html'), 'utf8')).toMatch(/--arts-raffle-size[\s\S]*The size of the picked line/)
 
   // An app with our released core and theme, which do not know the extra. It loads the script itself.
   const said = listen(page)
   const asked: string[] = []
-  const html = all.find(({ path }) => path.endsWith('.html') && path.startsWith('examples/'))!.code.replace('</head>', '<script type="module" src="/arts/pick.js"></script></head>')
+  const html = all.find(({ path }) => path.endsWith('.html') && path.startsWith('examples/'))!.code.replace('</head>', '<script type="module" src="/arts/raffle.js"></script></head>')
   await page.route('http://ubc.test/**', (route) => {
     const { pathname } = new URL(route.request().url())
     asked.push(pathname)
@@ -140,10 +140,10 @@ test('the pictures of an example are there, and a projector has large words', as
     const file = pathname.startsWith('/arts/') ? join(copy, 'dist', pathname.slice(6)) : join(root, 'dist', pathname.slice(4))
     return route.fulfill({ body: readFileSync(file), headers: { ...headers, 'content-type': pathname.endsWith('.css') ? 'text/css' : 'text/javascript' } })
   })
-  expect('arts-pick' in extras).toBe(false)
+  expect('arts-raffle' in extras).toBe(false)
   await page.goto('http://ubc.test/')
   await page.getByRole('button', { name: 'Next group' }).click()
   await expect(page.getByRole('status')).toHaveText(/^(?:Clouds|Oceans|Forests)$/)
-  expect(asked.sort()).toEqual(['/', '/arts/pick.js', '/ui/theme.css', '/ui/ubc.js'])
+  expect(asked.sort()).toEqual(['/', '/arts/raffle.js', '/ui/theme.css', '/ui/ubc.js'])
   expect(said).toEqual([])
 })
