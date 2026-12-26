@@ -3,7 +3,7 @@ import type { Microphone, MicProblem } from '../src/microphone.ts'
 import type { Player } from '../src/play.ts'
 import { serveLocal } from './local.ts'
 import { open } from './open.ts'
-import { listen } from './pages.ts'
+import { background, listen } from './pages.ts'
 
 // No test opens a real microphone. Chromium and Firefox have a pretend one. The test browser of WebKit has none, so there
 // `getUserMedia` gives a real stream from an oscillator.
@@ -255,4 +255,49 @@ test('a person stops the sound, and goes on from there. No sound stays open', as
   expect(found.again).toBeCloseTo(0, 1)
   expect(found.from).toBeCloseTo(1, 1)
   expect(new Set(found.contexts)).toEqual(new Set(['closed']))
+})
+
+test.describe('on a phone', () => {
+  test.use({ hasTouch: true }) // the pointer is then coarse, in each browser
+
+  test('a locked phone ends the recording, and keeps it', async ({ page }) => {
+    await start(page)
+    await page.evaluate(async () => {
+      window.t.one = await window.t.mic()
+      await window.t.wait(1000)
+    })
+    await background(page, true)
+    expect(await page.evaluate(() => window.t.states())).toEqual(['ended'])
+    await background(page, false)
+    const found = await page.evaluate(async () => {
+      const { one, makePlayer } = window.t
+      const { file, seconds } = await one.stop()
+      const player = await makePlayer(file)
+      await player.play()
+      return { why: await one.ended, seconds, length: player.seconds, played: player.at() }
+    })
+    expect(found.why).toBe('lost')
+    expect(found.seconds).toBeGreaterThan(0.9)
+    expect(found.length).toBeGreaterThan(0.5)
+    expect(found.played).toBe(found.length)
+  })
+
+  test('a microphone that comes when the phone is locked goes off at once', async ({ page }) => {
+    await start(page)
+    await background(page, true)
+    expect(await page.evaluate(async () => {
+      const mic = await window.t.mic()
+      return { states: window.t.states(), why: await Promise.race([mic.ended, window.t.wait(500)]) }
+    })).toEqual({ states: ['ended'], why: 'lost' })
+  })
+})
+
+test('on a laptop, the recording goes on behind another tab', async ({ page }) => {
+  await start(page)
+  await page.evaluate(async () => { window.t.one = await window.t.mic() })
+  await background(page, true)
+  expect(await page.evaluate(async () => {
+    await window.t.wait(300)
+    return { states: window.t.states(), seconds: window.t.one.seconds() > 0.25 }
+  })).toEqual({ states: ['live'], seconds: true })
 })
