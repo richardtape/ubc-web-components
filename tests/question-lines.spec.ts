@@ -340,8 +340,7 @@ test('each control that stands for a field has its name', async ({ page }) => {
   expect(names).toEqual([...['w1', 'w2', 'w3', 'w4'].flatMap((name) => [name, name]), 'w1', ...['c1', 'c2', 'c3', 'c4'].flatMap((name) => [name, name, name, name])])
 })
 
-// The shared part looks for data-field soon. Until then it does not find the line.
-test.fixme('an answer that comes back gives the focus to the same line', async ({ page }) => {
+test('an answer that comes back gives the focus to the same line', async ({ page }) => {
   await put(page, question('order', order(water)))
   await button(page, 'Evaporation', 'down').focus()
   await page.evaluate((html) => { document.querySelector('fieldset')!.innerHTML = html }, `<legend><h2>The question</h2></legend>${order(water, { picked: ['2', '1', '3', '4'] })}`)

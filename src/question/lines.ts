@@ -119,7 +119,7 @@ export const styles = `
     ubc-stage & {
       --small: max(24px, 0.75em);
       --picture: 3.6em;
-      small, [data-explains] { font-size: var(--small) }
+      small { font-size: var(--small) }
       .ubc-name { display: none }
       li:has(.ubc-choices) { padding-block: 0.3em }
       fieldset:has(.ubc-partners) { display: grid; grid-template-columns: 1.5fr 1fr; gap: 0 2.5em; align-items: start; > :not(ul, .ubc-face) { grid-column: 1 / -1 } }
@@ -137,13 +137,11 @@ export const styles = `
   }
 `
 
-/** The name of a part, also when two fields have one name. */
-const keyOf = (part: Part): string => (part as { key?: string }).key ?? part.field.name
 /** A field of ours. No form posts it. `data-field` is the part for which it stands, so the focus finds it again in new HTML. */
 const makeInput = (type: string, part: Part) => {
   const input = make('input', '')
   input.type = type
-  input.dataset.field = keyOf(part)
+  input.dataset.field = part.key
   input.setAttribute('form', '')
   return input
 }
@@ -179,7 +177,7 @@ const order: Look = (question, face) => {
     const words = make('span', ''), button = make('button', '', words)
     button.type = 'button'
     button.value = how
-    button.dataset.field = keyOf(part)
+    button.dataset.field = part.key
     setWords(words, ['Move ', nameOf(part), ` ${how}`])
     return button
   })))]))

@@ -709,8 +709,7 @@ test('the face has the language and the direction of the list, and a mark has th
   await expect(piece(page, 'Runoff')).toBeFocused()
 })
 
-// The shared part reads `data-name` until the branches are joined.
-test.fixme('new HTML brings the focus back to the same place', async ({ page }) => {
+test('new HTML brings the focus back to the same place', async ({ page }) => {
   const inside = html('cell', { values: { 1: '4', 2: '1' } })
   await put(page, inside)
   await place(page, 2).focus()

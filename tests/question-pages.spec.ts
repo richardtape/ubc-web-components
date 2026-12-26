@@ -2,7 +2,8 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { startClass } from './class-server.ts'
-import { checkExamples, sideways, tooSmall, visit } from './pages.ts'
+import { extrasReady } from './open.ts'
+import { checkExamples, listen, settle, sideways, tooSmall, visit } from './pages.ts'
 
 const asking = ['order', 'match', 'blank', 'number', 'long', 'formulas', 'lines', 'pieces', 'projector']
 const pathOf = (name: string) => `examples/question/${name}.html`
@@ -187,3 +188,100 @@ test('one class of an app wins over the styles of a question', async ({ page }) 
   for (const part of ['ubc-question', 'ubc-question ol', 'ubc-question li', 'ubc-question select'])
     expect(await page.locator(part).first().evaluate((el) => { const s = getComputedStyle(el); return [s.backgroundColor, s.marginTop, s.paddingTop] }), part).toEqual(['rgb(1, 2, 3)', '7px', '9px'])
 })
+
+const looks = ['turns', 'lines', 'pieces']
+/** Opens a page with this look on each question. question.js waits until `come`, as on a slow connection. */
+async function slowly(page: Page, name: string, layout: string, width: number) {
+  await visit(page, 'examples/app/smallest.html', width) // it makes the routes, and those below come before them
+  let come = () => {}
+  const waits = new Promise<void>((done) => { come = done })
+  const html = read(name).replace(/ layout="\w+"/g, '').replaceAll('<ubc-question ', `<ubc-question layout="${layout}" `)
+  await page.route(`**/${pathOf(name)}`, (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body: html }))
+  await page.route('**/ui/question.js', async (route) => { await waits; await route.fallback() })
+  await page.goto(`http://ubc.test/${pathOf(name)}`, { waitUntil: 'commit' }) // in Firefox, the page is loaded only after question.js
+  await page.waitForFunction(() => customElements.get('ubc-app'))
+  await settle(page)
+  return async () => { come(); await extrasReady(page); await expect(page.locator('.ubc-face').first()).toBeAttached(); await settle(page) }
+}
+
+for (const layout of looks)
+  test(`${layout}: the script comes late on a phone, and nothing is lost of what the person did`, async ({ page }) => {
+    const said = listen(page)
+    const field = (name: string) => page.locator(`ubc-question [name="${name}"]`)
+    /** Where the person is: the field, or what stands for it. */
+    const here = () => page.evaluate(() => { const at = document.activeElement as HTMLInputElement; return [at.closest<HTMLElement>('[data-field]')?.dataset.field ?? at.name, at.selectionStart ?? undefined] })
+    for (const last of ['speed', 'runoff', 'nucleus', 'tea']) {
+      const come = await slowly(page, 'lines', layout, 390)
+      await field('evaporation').selectOption('1')
+      await field('condensation').selectOption('2')
+      await field('coffee').selectOption('less')
+      await field('speed').pressSequentially('19')
+      if (last === 'speed') await page.keyboard.press('ArrowLeft') // the cursor is in the middle
+      else await field(last).focus()
+      await come()
+      for (const [name, value] of Object.entries({ evaporation: '1', condensation: '2', runoff: '', precipitation: '', nucleus: '', coffee: 'less', tea: '', speed: '19' })) await expect(field(name), name).toHaveValue(value)
+      if (last === 'speed') {
+        expect(await here()).toEqual(['speed', 1])
+        await page.keyboard.type('.')
+        await expect(field('speed')).toHaveValue('1.9')
+      } else {
+        // In an order, the look can ask for the next place, and no line is in it. Then the person is still in this question.
+        const kind = await page.evaluate(() => document.activeElement!.closest('ubc-question')?.getAttribute('kind'))
+        expect(kind, last).toBe({ runoff: 'order', nucleus: 'match', tea: 'blank' }[last])
+        if (last !== 'runoff') expect((await here())[0]).toBe(last)
+      }
+    }
+    // A blank to type in, too.
+    const come = await slowly(page, 'formulas', layout, 390)
+    await field('hydrogen').pressSequentially('2')
+    await field('oxygen').pressSequentially('1')
+    await come()
+    await expect(field('hydrogen')).toHaveValue('2')
+    expect((await here())[0]).toBe('oxygen')
+    await page.keyboard.type('0')
+    await expect(field('oxygen')).toHaveValue('10')
+    expect(said).toEqual([])
+  })
+
+for (const layout of looks)
+  test(`${layout}: little of the page moves when the script comes`, async ({ page }) => {
+    const places = () => page.locator('ubc-question').evaluateAll((all) => all.map((each) => { const { top, height } = each.getBoundingClientRect(); return { top, height } }))
+    for (const width of [390, 1280]) for (const name of ['order', 'match', 'blank', 'number']) {
+      const come = await slowly(page, name, layout, width)
+      const [before] = await places()
+      await come()
+      const [after] = await places()
+      expect(after!.top, `${name} at ${width} px: its top`).toBe(before!.top)
+      expect(Math.abs(after!.height - before!.height), `${name} at ${width} px: what is below`).toBeLessThan(60)
+    }
+  })
+
+test('where scripts are off, a question leaves no empty room', async ({ browser }) => {
+  const server = await startClass()
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } })
+  try {
+    const page = await context.newPage()
+    for (const name of ['match', 'blank', 'pieces', 'lines']) {
+      await page.goto(`${server.url}/${pathOf(name)}`)
+      expect(new Set(await page.locator('ubc-question').evaluateAll((all) => all.map((each) => getComputedStyle(each).paddingBottom))), name).toEqual(new Set(['0px']))
+    }
+  } finally {
+    await context.close()
+    await server.close()
+  }
+})
+
+for (const layout of looks)
+  test(`${layout}: on a stage, the reason is large, and a hint adds no space`, async ({ page }) => {
+    await visit(page, pathOf('projector'), 1280, 720)
+    await page.evaluate((layout) => {
+      const question = document.querySelector('ubc-question')!
+      question.setAttribute('layout', layout)
+      question.querySelector('fieldset')!.disabled = true
+      question.querySelector('fieldset')!.insertAdjacentHTML('beforeend', '<div data-explains="question"><p>Water rises as vapour.</p></div>')
+    }, layout)
+    await settle(page)
+    const [size, margin] = await page.locator('ubc-question').evaluate((el) => [parseFloat(getComputedStyle(el.querySelector('[data-explains] p')!).fontSize), getComputedStyle(el).margin])
+    expect(size).toBeGreaterThanOrEqual(24)
+    expect(margin).toBe('0px')
+  })

@@ -1809,7 +1809,27 @@ An element sets these values for the elements inside it. Read them, and do not s
   :where(ubc-question) :where([data-explains]) { margin-block-start: var(--ubc-space-3); font-size: var(--ubc-text-m); line-height: 1.5 }
   :where(ubc-question [data-explains]) > :where(:last-child) { margin-block-end: 0 }
 
-  ubc-stage > ubc-question { max-inline-size: none; font-size: inherit }
+  /* The room that a look needs below the form, so that less of the page moves when the script comes. Where scripts are off, there is no such
+     room. It is about right for a usual question. The first rule is `turns`, the default. A blank to choose needs more than one to type in. */
+  @media (scripting: enabled) {
+    ubc-question:not(:defined, ubc-stage *):has(fieldset:enabled) {
+      &[kind="blank"]:not([layout="lines"], [layout="pieces"]) { padding-block-end: 6rem }
+      &[kind="blank"]:not([layout="lines"]):has(select) { padding-block-end: 8rem }
+      &[kind="match"]:not([layout="lines"], [layout="pieces"], :has([data-partners])) { padding-block-end: 11rem }
+      &[kind="order"][layout="lines"] { padding-block-end: 2.5rem }
+      @media (width < 48rem) {
+        &[kind="blank"]:not([layout="lines"]):has(select) { padding-block-end: 16rem }
+        &[kind="match"]:not([layout="lines"], :has([data-partners])) { padding-block-end: 6rem }
+        &[kind="match"][layout="lines"]:has([data-partners]) { padding-block-end: 11rem }
+        &[kind="order"][layout="lines"] { padding-block-end: 3.75rem }
+        &[kind="order"][layout="pieces"] { padding-block-end: 8rem }
+      }
+    }
+  }
+
+  /* A projector. The stage gives the space around a question, also after a hint. */
+  ubc-stage ubc-question { max-inline-size: none; margin: 0; font-size: inherit }
+  :where(ubc-stage ubc-question) :where([data-explains]) { font-size: max(24px, 0.75em) }
   @media (width < 30rem) { form:has(ubc-question) > button { inline-size: 100%; min-block-size: 3.5rem } }
   @media (forced-colors: active) { :where(ubc-question) :where([data-mark])::before { forced-color-adjust: none; color: CanvasText } }
 

@@ -10,7 +10,7 @@ export const styles = `
     .ubc-face { container-type: inline-size; overflow-wrap: anywhere }
     .ubc-face * { min-inline-size: 0 }
     .ubc-name { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
-    .ubc-face small, .ubc-verb { font-size: max(min(24px, var(--ubc-stage-size, 0px)), 0.875em) }
+    .ubc-face small, .ubc-verb { font-size: max(min(24px, var(--ubc-stage-size, var(--ubc-text-m))), 0.875em) }
     .ubc-face small:not([data-mark], [data-answer]) { color: var(--ubc-color-muted); font-weight: 400 }
 
     /* What is answered. No boxes: a line between two, and a word that says what a press does. */
@@ -45,13 +45,13 @@ export const styles = `
     .ubc-picks { display: grid; gap: var(--ubc-choice-gap, 0.625rem) }
     .ubc-pick {
       position: relative; display: grid; align-content: center; min-block-size: max(3.5rem, 2.9em); margin: 0; padding-block: 0.75em;
-      padding-inline: calc(var(--ubc-choice-padding, 1em) + 2.2em) var(--ubc-choice-padding, 1em);
+      padding-inline: calc(var(--ubc-choice-padding, 1rem) + 2.2em) var(--ubc-choice-padding, 1rem);
       border: var(--ubc-choice-edge-width, var(--ubc-control-edge-width, 2px)) solid var(--ubc-choice-edge, var(--ubc-control-edge, var(--ubc-color-control)));
       border-radius: var(--ubc-choice-radius, var(--ubc-control-radius, var(--ubc-radius)));
       background: var(--ubc-choice-background, var(--ubc-color-surface)); color: var(--ubc-color-text);
       font-weight: var(--ubc-choice-weight, 600); line-height: 1.35; text-align: start;
     }
-    .ubc-pick::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: var(--ubc-choice-padding, 1em); box-sizing: border-box; inline-size: 1.333em; block-size: 1.333em; margin-block: auto; border: 2px solid var(--ubc-color-control); border-radius: 50%; background: var(--ubc-color-page) }
+    .ubc-pick::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: var(--ubc-choice-padding, 1rem); box-sizing: border-box; inline-size: 1.333em; block-size: 1.333em; margin-block: auto; border: 2px solid var(--ubc-color-control); border-radius: 50%; background: var(--ubc-color-page) }
     &:has(.ubc-error) .ubc-pick { border-color: var(--ubc-color-bad) }
     .ubc-pick:is([aria-pressed="true"], :active) {
       border-color: var(--ubc-choice-chosen-edge, var(--ubc-color-action)); background: var(--ubc-choice-chosen-background, var(--ubc-color-action)); color: var(--ubc-choice-chosen-text, var(--ubc-color-on-action));
@@ -68,7 +68,7 @@ export const styles = `
       .ubc-row:has(svg, img) { flex-wrap: nowrap; align-items: center; .ubc-words { flex: none } .ubc-given { flex: 1 1 auto; order: 0 } }
       li.ubc-turn { padding-block: 1em 1.25em; border-block-end: 1px solid var(--ubc-color-line) }
       li.ubc-turn:first-child { padding-block-start: 0 }
-      .ubc-ask { flex-wrap: nowrap; font-size: 1.2em; small { flex: none; font-size: max(min(24px, var(--ubc-stage-size, 0px)), 0.73em) } svg { inline-size: 5.5em } }
+      .ubc-ask { flex-wrap: nowrap; font-size: 1.2em; small { flex: none; font-size: max(min(24px, var(--ubc-stage-size, var(--ubc-text-m))), 0.73em) } svg { inline-size: 5.5em } }
     }
 
     /* An empty blank has one width for every answer. */
@@ -118,7 +118,6 @@ export const styles = `
   }
   /* A projector is wide and low. */
   ubc-stage ubc-question[data-look="turns"] {
-    margin-block: 0;
     .ubc-row, .ubc-rows > li { min-block-size: 0; padding-block: 0.4em }
     .ubc-pick { min-block-size: 0; padding-block: 0.55em }
     .ubc-picks { gap: 0.4em }
@@ -135,9 +134,6 @@ export const styles = `
 
 const nth = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth']
 const turnControls = '.ubc-picks > :enabled, .ubc-write > input'
-
-/** What finds a part again in new HTML. Two fields can have one name, such as "a[]", so the shared part gives each its own key. */
-const keyOf = (part: Part & { key?: string }): string => part.key ?? part.field.name
 
 function make<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, ...inside: (Node | string)[]): HTMLElementTagNameMap[K] {
   const part = document.createElement(tag)
@@ -177,7 +173,7 @@ function button(className: string, key: string, stands: Part, press: () => void,
   const part = make('button', className, ...inside)
   part.type = 'button'
   part.dataset.key = key
-  part.dataset.field = keyOf(stands)
+  part.dataset.field = stands.key
   part.onclick = (event) => {
     takeOnce(event, part)
     press()
@@ -216,7 +212,7 @@ export const look: Look = (question, face) => {
   /** A person did something, so the focus goes to a place of its own. */
   let isMoving = false
   const here: Place = {
-    parts: JSON.stringify([kind, ...parts.map(keyOf).sort()]), legend: wordsOf(question.fieldset.querySelector('legend')), source: wordsOf(source),
+    parts: JSON.stringify([kind, ...parts.map(({ key }) => key).sort()]), legend: wordsOf(question.fieldset.querySelector('legend')), source: wordsOf(source),
     opened: undefined, value: '', old, isIn: false, end: new AbortController(),
   }
   /** Where the person was in the look before this one. It counts only until the element gives the focus back. */
@@ -235,7 +231,7 @@ export const look: Look = (question, face) => {
   const valueOf = (i: number) => parts[i]?.field.value.trim() ?? ''
   const now = () => at < 0 && !isOrder ? nextOpen() : at
   const isOver = () => isOrder ? !valueOf(at) && !question.left().length : now() < 0
-  const lineKey = (part: Part) => `l${keyOf(part)}`
+  const lineKey = (part: Part) => `l${part.key}`
   /** The page can disable one field. It keeps what it has. */
   const isLocked = ({ field }: Part) => field.matches(':disabled')
   const set = (values: Map<Part, string>) => question.set(new Map([...values].filter(([part]) => !isLocked(part))))
@@ -421,7 +417,7 @@ export const look: Look = (question, face) => {
         input.setAttribute('form', '') // no form posts it, and Enter sends nothing
         input.className = isSmall(part)
         input.dataset.key = 'write'
-        input.dataset.field = keyOf(part) // new HTML can come while a person types, and this finds the part again
+        input.dataset.field = part.key // new HTML can come while a person types, and this finds the part again
         input.enterKeyHint = isLast ? 'done' : 'next'
         input.oninput = () => {
           at = turn // or the first letter would open the next blank
@@ -450,7 +446,7 @@ export const look: Look = (question, face) => {
   /** Puts in only what is new, so a field that a person types in stays, and keeps the focus. */
   function draw(): void {
     if (question.isClosed) return drawClosed(question, face)
-    Object.assign(here, { opened: parts[at] && keyOf(parts[at]!), value: valueOf(at), old })
+    Object.assign(here, { opened: parts[at]?.key, value: valueOf(at), old })
     const { activeElement } = face.getRootNode() as Document, key = face.contains(activeElement) && (activeElement as HTMLElement).dataset.key
     const inside = drawings[kind]()
     inside.forEach((part, i) => {
@@ -474,7 +470,7 @@ export const look: Look = (question, face) => {
     queueMicrotask(() => { was = undefined })
     if (was) {
       // An app that saves can send a value that is a step behind. The turn of a person who is in it stays also then.
-      const i = parts.findIndex((part) => keyOf(part) === was!.opened)
+      const i = parts.findIndex((part) => part.key === was!.opened)
       if (i >= 0 && !isLocked(parts[i]!) && (was.isIn || valueOf(i) === was.value) && (!isOrder || valueOf(i))) {
         at = i
         old = was.old
@@ -535,8 +531,8 @@ export const look: Look = (question, face) => {
       else if (kind === 'number') reveal(part.choices.length ? control() : part.field)
       else {
         const { value } = part.field
-        // An answered part opens only for an error. Else the focus goes to it, and a press opens it.
-        const row = value && !question.isAsked ? byKey(lineKey(part)) : null
+        // An answered part opens only for an error, or when a person typed in it before this script came. Else the focus goes to it, and a press opens it.
+        const row = value && !question.isAsked && (was || part.choices.length) ? byKey(lineKey(part)) : null
         if (isOrder && !value ? !valueOf(at) : parts[now()] === part) reveal(control()) // its turn is open, and Escape still has the old answer
         else if (row) reveal(row)
         else go(() => isOrder && !part.field.value ? -1 : parts.indexOf(part))

@@ -97,8 +97,6 @@ export const styles = `
     }
     @media (forced-colors: active) { .ubc-now, [aria-pressed] { border-color: Highlight } }
     ubc-stage & {
-      margin: 0;
-      [data-explains] { font-size: inherit }
       .ubc-piece, .ubc-place { padding-block: 0.2em; line-height: 1.2 }
       .ubc-place > .ubc-none, small { font-size: max(24px, 0.75em); line-height: 1.2 }
       .ubc-tray > :is(p, .ubc-went) { display: none }
@@ -245,7 +243,7 @@ export const look: Look = (question, face) => {
     for (const place of places) {
       const { el, name, room, value } = place, piece = pieceIn(place), part = isOrder ? piece?.part : place.part, isNow = place === now
       // The shared part finds the field of a control by this name. An empty place of an order stands for no field.
-      if (part) el.dataset.field = (part as Part & { key?: string }).key ?? part.field.name
+      if (part) el.dataset.field = part.key
       else delete el.dataset.field
       el.className = `ubc-place${piece ? ' ubc-full' : isNow ? ' ubc-now' : ''}${error && !piece ? ' ubc-bad' : ''}`
       const text = error ? 'Empty' : isNow ? 'Goes here next' : '', none = ours('span', 'ubc-none', text || (isBlank && places.length > 1 ? value : ''))
