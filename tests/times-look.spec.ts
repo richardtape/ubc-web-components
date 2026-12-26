@@ -76,7 +76,9 @@ const day = (page: Page, n: number) => page.locator('fieldset fieldset').nth(n)
 
 test('each selector of the block starts with a layout, .ubc-why in ubc-choice, or .week-links', () => {
   const theme = read('src/theme.css')
-  const block = theme.slice(theme.indexOf('/* The week that a page shows')).replace(/\/\*[\s\S]*?\*\//g, '')
+  const [from, to] = [theme.indexOf('/* The week that a page shows'), theme.indexOf('/* ubc-notes before its script')]
+  expect(to).toBeGreaterThan(from) // the rules of newer elements stand after the block
+  const block = theme.slice(from, to).replace(/\/\*[\s\S]*?\*\//g, '')
   const preludes = [...block.matchAll(/([^{}]+)\{/g)].map((match) => match[1]!.trim()).filter((each) => !each.startsWith('@'))
   expect(preludes.length).toBeGreaterThan(40)
   const selectors = preludes.flatMap((each) => each.split(/,\n/)).map((each) => each.trim())
