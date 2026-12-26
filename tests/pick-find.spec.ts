@@ -281,6 +281,116 @@ test('after Back, a list that was empty has its choice again, and the other fiel
   await server.close()
 })
 
+/** The script of the element comes this much later. A route also turns the cache of the browser off, so Back asks the server for the page. */
+const delayScript = (page: Page, ms: number) => page.route('**/ui/pick.js', async (route) => {
+  await new Promise((done) => setTimeout(done, ms))
+  await route.continue()
+})
+
+for (const isLate of [false, true]) test(`Back after a save shows who is in the group, and the next save drops nobody${isLate ? ', with a late script' : ''}`, async ({ page }) => {
+  const server = await startExample()
+  await delayScript(page, isLate ? 500 : 0)
+  await page.goto(`${server.url}/group`)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  const add = async (words: string, name: RegExp) => {
+    await search(page).fill(words)
+    await box(page, name).first().check()
+  }
+  const save = async (count: number) => {
+    await page.getByRole('button', { name: 'Save the group' }).click()
+    await expect(page.getByText('The group is saved.')).toBeVisible()
+    await extrasReady(page)
+    await expect(chosen(page)).toHaveCount(count)
+  }
+  await extrasReady(page)
+  await add('sam lee', /^Sam Lee/)
+  await add('sam kim', /^Sam Kim/)
+  await add('sam ito', /^Sam Ito/)
+  await save(3)
+  await page.getByRole('button', { name: /^Remove Sam Lee/ }).click()
+  await add('sam cohen', /^Sam Cohen/)
+  await page.getByRole('button', { name: 'Save the group' }).click()
+  await expect(chosen(page).filter({ hasText: 'Sam Lee' })).toHaveCount(0)
+  await page.waitForLoadState()
+  await page.goBack()
+  await extrasReady(page)
+  await expect(chosen(page)).toHaveCount(3)
+  const names = async () => (await chosen(page).locator('.name').allTextContents()).sort()
+  expect(await names()).toEqual(['Sam Cohen', 'Sam Ito', 'Sam Kim'])
+  await save(3)
+  expect(await names()).toEqual(['Sam Cohen', 'Sam Ito', 'Sam Kim'])
+  await server.close()
+})
+
+for (const isLate of [false, true]) test(`Back in a plain list: each tick goes to its own box, also when the app changed the list${isLate ? ', with a late script' : ''}`, async ({ page }) => {
+  const line = (value: string, more = '') => `<label><input type="checkbox" name="who" value="${value}" ${more}> ${value}</label>`
+  let lines = [line('ada', 'checked'), line('bo'), line('cy'), line('di'), line('ed', 'checked disabled')]
+  const server = await startClass({ routes: {
+    'GET /group': ({ send }) => send(200, `<!doctype html><html lang="en"><title>Group</title><link rel="stylesheet" href="/ui/theme.css"><script type="module" src="/ui/ubc.js"></script><main><h1>Group</h1>
+      <form><ubc-pick name="who" layout="list" unit="people"><fieldset><legend>People</legend>${lines.join('')}</fieldset></ubc-pick><button type="reset">Start again</button></form><a href="/away">Away</a></main>`),
+    'GET /away': ({ send }) => send(200, '<!doctype html><html lang="en"><title>Away</title><h1>Away</h1>'),
+  } })
+  await delayScript(page, isLate ? 500 : 0)
+  await page.goto(`${server.url}/group`)
+  await extrasReady(page)
+  await box(page, 'ada').uncheck()
+  await box(page, 'bo').check()
+  await box(page, 'di').check()
+  const awayAndBack = async () => {
+    await page.getByRole('link', { name: 'Away' }).click()
+    await expect(page.getByRole('heading', { name: 'Away' })).toBeVisible()
+    await page.goBack()
+    await extrasReady(page)
+    await settle(page)
+  }
+  await awayAndBack()
+  expect(await posts(page)).toEqual(['bo', 'di'])
+  // Another order, "bo" is gone, "flo" is new, and "di" is closed now.
+  lines = [line('flo'), line('ed', 'checked disabled'), line('di', 'disabled'), line('cy'), line('ada', 'checked')]
+  await awayAndBack()
+  expect(await page.locator('ubc-pick input:checked').evaluateAll((all) => all.map((each) => (each as HTMLInputElement).value))).toEqual(['ed'])
+  await expect(boxes(page)).toHaveCount(5)
+  await page.getByRole('button', { name: 'Start again' }).click()
+  await expect(box(page, 'ada')).toBeChecked()
+  expect(await posts(page)).toEqual(['ada'])
+  await server.close()
+})
+
+test('the app writes its boxes again during a search: the element searches again, one time', async ({ page }) => {
+  const server = await start(page)
+  await search(page).fill('lee')
+  await waitFor(page, 1)
+  await give(page, 0, [{ value: 'ana', label: 'Ana Lee' }])
+  await expect(boxes(page)).toHaveCount(1)
+  const write = () => page.evaluate((html) => { document.querySelector('ubc-pick > fieldset')!.outerHTML = html }, people.replace('</fieldset>', '<label><input type="checkbox" name="who" value="kim"> Kim Lee</label></fieldset>'))
+  await write()
+  await waitFor(page, 2)
+  await give(page, 1, [{ value: 'kim', label: 'Kim Lee' }, { value: 'ana', label: 'Ana Lee' }])
+  await expect(boxes(page)).toHaveCount(2)
+  await expect(box(page, 'Kim Lee')).toBeVisible()
+  // An app that does this after each answer must not make it ask for ever. Then its boxes show.
+  await write()
+  await expect(boxes(page)).toHaveCount(3)
+  await page.waitForTimeout(400)
+  expect(await asked(page)).toHaveLength(2)
+  await server.close()
+})
+
+test('the script of the example answers only for its own list', async ({ page }) => {
+  const server = await startClass({ routes: {
+    'GET /two': ({ send }) => send(200, `<!doctype html><html lang="en"><title>Two</title><link rel="stylesheet" href="/ui/theme.css"><script type="module" src="/ui/ubc.js"></script><script type="module" src="/examples/pick/find.js"></script><main><h1>Two</h1>
+      <form>${people.replaceAll('"who"', '"topic"').replace(/^/, '<ubc-pick name="topic" layout="list">')}</ubc-pick></form></main>`),
+    'GET /people/find': ({ response }) => { response.writeHead(200, { 'content-type': 'application/json' }).end('[{"value":"p1","label":"Priya Lee"}]') },
+  } })
+  await page.goto(`${server.url}/two`)
+  await extrasReady(page)
+  await search(page).fill('lee')
+  await expect(status(page)).toHaveText('1 found')
+  await expect(box(page, 'Sam Lee')).toBeVisible()
+  await expect(box(page, 'Priya Lee')).toHaveCount(0)
+  await server.close()
+})
+
 test('a new answer takes the box with the focus away: the focus goes to the search', async ({ page }) => {
   const server = await start(page)
   await search(page).fill('sam')
