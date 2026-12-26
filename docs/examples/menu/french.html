@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Un fichier, Science du climat 201</title>
+  <!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Science du climat 201">
+    <h1>Données des carottes de glace</h1>
+    <p>Les étudiants voient ce fichier en semaine 3.</p>
+    <form method="post" action="/files/f2">
+      <ubc-menu about="Données des carottes de glace" close="Fermer">
+        <details>
+          <summary aria-label="Gérer Données des carottes de glace">Gérer</summary>
+          <ul>
+            <li><a href="/files/f2/rename">Renommer</a></li>
+            <li><button name="action" value="copy">Copier le lien</button></li>
+            <li><button name="action" value="move" disabled>Déplacer en semaine 4</button> <small>La semaine 4 est fermée.</small></li>
+            <li><button name="action" value="delete" data-asks="Supprimer « Données des carottes de glace » ?" data-note="21 étudiants l’ont ouvert." data-yes="Supprimer" data-no="Garder">Supprimer</button></li>
+          </ul>
+        </details>
+      </ubc-menu>
+    </form>
+  </ubc-app>
+</body>
+</html>

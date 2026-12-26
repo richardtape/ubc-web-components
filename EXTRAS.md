@@ -5,7 +5,7 @@ What not each page needs. Read this after `SKILL.md`. There are two kinds:
 - **Extras:** elements with a script of their own, so other pages do not load it.
 - **Patterns**, at the end: only HTML, and `theme.css` gives it the look.
 
-This version has `ubc-chat`, `ubc-cite`, `ubc-prose`, `ubc-sources`, `ubc-timer`, `ubc-turn`, `ubc-upload`.
+This version has `ubc-chat`, `ubc-cite`, `ubc-menu`, `ubc-prose`, `ubc-sources`, `ubc-timer`, `ubc-turn`, `ubc-upload`.
 
 Maths (`ubc-formula`), molecules (`ubc-molecule`) and diagrams (`ubc-diagram`) are in a second package, `ubc-web-components-content`. Its `README.md` says how.
 
@@ -44,6 +44,31 @@ Takes files. Do not use it for files that stay in the browser.
 - `to`: files of a larger form. `at-once`: sends when chosen. `clean-photos`: no hidden details.
 - `files`: chosen, not stored. `words`: your own.
 - `ubc-files` `{ files }`, `ubc-uploaded` `{ stored }`.
+
+## ubc-menu
+A button with a list of actions about one thing. Do not use it for the page's menu, a choice or one action.
+
+```html
+<form method="post" action="/files/f2">
+<ubc-menu about="Ice core data">
+<details>
+<summary>Actions</summary>
+<ul>
+
+<li><button name="action" value="delete" data-asks="Delete “Ice core data”?" data-note="21 students have opened it." data-yes="Delete" data-no="Keep it">Delete</button></li>
+</ul>
+</details>
+</ubc-menu>
+</form>
+```
+
+- `<li>`: link or submit button. `about`: the thing.
+- `layout`: "sheet", "card" or "strip" (in the page). `button="dots"`.
+- After a yes, the post has asked=yes. That is no proof: check the person and their rights. Without it, answer with a page that asks.
+- Script: on submit, read new FormData(form, event.submitter) before any await. Say what happened, move the focus.
+- `disabled`: say why in `<small>`.
+- Words: `close`, `again`. French: `aria-label` on `<summary>`.
+- Own dialog: `ubc-menu-ask`, preventDefault(), detail.go().
 
 ## ubc-prose
 Shows Markdown from an AI or a person, safely. Do not use it for your own text: write HTML. Always put `ubc-sources` after it.

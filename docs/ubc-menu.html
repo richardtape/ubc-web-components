@@ -1,0 +1,1684 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ubc-menu, UBC Web Components</title>
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<ubc-app layout="side" name="UBC Web Components">
+<div slot="nav">
+<h2>Guides</h2>
+<ul>
+<li><a href="index.html">Start</a></li>
+<li><a href="app.html">A whole app</a></li>
+<li><a href="chat.html">Conversations</a></li>
+<li><a href="safe-text.html">Safe text</a></li>
+<li><a href="join.html">Join code</a></li>
+<li><a href="steps.html">Steps</a></li>
+<li><a href="look.html">The look</a></li>
+<li><a href="times.html">Times to book</a></li>
+<li><a href="themes.html">Your own colours</a></li>
+<li><a href="accessibility.html">Accessibility</a></li>
+<li><a href="formula.html">Maths and chemical equations</a></li>
+<li><a href="molecule.html">Molecules</a></li>
+<li><a href="diagrams.html">Diagrams</a></li>
+</ul>
+</div>
+<div slot="nav">
+<h2>Elements</h2>
+<ul>
+<li><a href="ubc-app.html">ubc-app</a></li>
+<li><a href="ubc-stage.html">ubc-stage</a></li>
+<li><a href="ubc-chart.html">ubc-chart</a></li>
+<li><a href="ubc-cards.html">ubc-cards</a></li>
+<li><a href="ubc-table.html">ubc-table</a></li>
+<li><a href="ubc-message.html">ubc-message</a></li>
+<li><a href="ubc-choice.html">ubc-choice</a></li>
+<li><a href="ubc-writing.html">ubc-writing</a></li>
+<li><a href="ubc-chat.html">ubc-chat</a></li>
+<li><a href="ubc-cite.html">ubc-cite</a></li>
+<li><a href="ubc-menu.html">ubc-menu</a></li>
+<li><a href="ubc-prose.html">ubc-prose</a></li>
+<li><a href="ubc-sources.html">ubc-sources</a></li>
+<li><a href="ubc-timer.html">ubc-timer</a></li>
+<li><a href="ubc-turn.html">ubc-turn</a></li>
+<li><a href="ubc-upload.html">ubc-upload</a></li>
+</ul>
+</div>
+<article>
+<h1>ubc-menu</h1>
+<p class="lead">A button that opens a short list of actions about one thing, such as a file, a post or a booking. It asks before it deletes.</p>
+<p>Each action is an ordinary link, or an ordinary button of a form. So the list opens and each action works without the script too.</p>
+<h2 id="not">When not to use it</h2>
+<ul>
+<li>For the menu of the page, use <a href="ubc-app.html">ubc-app</a>.</li>
+<li>For a choice with a tick, such as the order of a list, use an ordinary <code>&lt;select&gt;</code>.</li>
+<li>For one or two actions that have room, show the buttons. A menu hides them, and each use needs one more press.</li>
+</ul>
+<p>It has no menu inside a menu, and no actions for several rows at once.</p>
+
+<h2 id="smallest">The smallest example</h2>
+<section class="example">
+<h3>The actions of one file</h3>
+<div class="live phone"><iframe src="examples/menu/smallest.html" title="Example: The actions of one file" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/menu/smallest.html">Open this example alone</a></p>
+<figure class="code">
+<figcaption><span>smallest.html</span> <button type="button" class="quiet" data-copy="code-1" aria-label="Copy smallest.html" hidden>Copy</button></figcaption>
+<pre><code id="code-1">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;One file, Climate Science 201&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate Science 201&quot;&gt;
+    &lt;h1&gt;Ice core data&lt;/h1&gt;
+    &lt;p&gt;Students see this file in week 3.&lt;/p&gt;
+    &lt;form method=&quot;post&quot; action=&quot;/files/f2&quot;&gt;
+      &lt;ubc-menu about=&quot;Ice core data&quot;&gt;
+        &lt;details&gt;
+          &lt;summary&gt;Actions&lt;/summary&gt;
+          &lt;ul&gt;
+            &lt;li&gt;&lt;a href=&quot;/files/f2/rename&quot;&gt;Rename&lt;/a&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;copy&quot;&gt;Copy the link&lt;/button&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;delete&quot; data-asks=&quot;Delete “Ice core data”?&quot; data-note=&quot;21 students have opened it.&quot; data-yes=&quot;Delete&quot; data-no=&quot;Keep it&quot;&gt;Delete&lt;/button&gt;&lt;/li&gt;
+          &lt;/ul&gt;
+        &lt;/details&gt;
+      &lt;/ubc-menu&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</section>
+
+<ul>
+<li>Write the form, the <code>&lt;details&gt;</code> and the list yourself.</li>
+<li><code>about</code> is the name of the thing. A screen reader then says “Actions for Ice core data”. Without a name, all menus sound the same, and the console says so.</li>
+<li>Put each link or button in its own <code>&lt;li&gt;</code>. The script hides other words and fields in <code>&lt;details&gt;</code>. A hidden field still goes with the form.</li>
+<li>Give each thing a form of its own, with its own address.</li>
+<li>Escape the words of people in the HTML that your server writes, also in <code>about</code> and <code>data-asks</code>. <a href="app.html#escape">The server of the whole app</a> shows how.</li>
+</ul>
+<p>The examples on this page have no server. In the tables, <em>Delete</em> acts as if a server had deleted the file. The other actions lead to no page.</p>
+
+<h2 id="layouts">Choose a layout</h2>
+<p>Write <code>layout</code> on <code>ubc-menu</code>. All other HTML stays the same, so you can change your mind with one word.</p>
+<ul>
+<li><code>layout="sheet"</code> is the default. On a phone, a panel comes from the bottom, with the name of the thing on top. On a laptop, the panel is beside the button. Use it for most pages, for long names, and for rows that look alike.</li>
+<li><code>layout="card"</code> is a small list beside the button, on every screen. Use it for quick, repeated work in a table on a laptop.</li>
+<li><code>layout="strip"</code> opens the actions in the page, below the row or the thing. Use it when the menu must cover nothing. The rest of the page moves down.</li>
+</ul>
+<section class="example">
+<h3>Sheet, in a table</h3>
+<div class="live wide"><iframe src="examples/menu/table.html" title="Example: Sheet, in a table" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/menu/table.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>table.html</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy table.html" hidden>Copy</button></figcaption>
+<pre><code id="code-2">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Files, Climate Science 201&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;delete.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate Science 201&quot;&gt;
+    &lt;h1&gt;Files of week 3&lt;/h1&gt;
+    &lt;p&gt;Students see these files.&lt;/p&gt;
+    &lt;ubc-message id=&quot;said&quot; hidden&gt;&lt;/ubc-message&gt;
+
+    &lt;ubc-table sortable filter&gt;
+      &lt;table&gt;
+        &lt;thead&gt;
+          &lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;File&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Added&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Actions&lt;/th&gt;&lt;/tr&gt;
+        &lt;/thead&gt;
+        &lt;tbody&gt;
+          &lt;tr&gt;
+            &lt;th scope=&quot;row&quot;&gt;Climate feedbacks, chapter 7&lt;/th&gt;
+            &lt;td data-sort=&quot;2027-01-11&quot;&gt;January 11&lt;/td&gt;
+            &lt;td&gt;
+              &lt;a href=&quot;/files/f1&quot; aria-label=&quot;Open Climate feedbacks, chapter 7&quot;&gt;Open&lt;/a&gt;
+              &lt;form method=&quot;post&quot; action=&quot;/files/f1&quot;&gt;
+                &lt;ubc-menu about=&quot;Climate feedbacks, chapter 7&quot;&gt;
+                  &lt;details&gt;
+                    &lt;summary aria-label=&quot;Actions for Climate feedbacks, chapter 7&quot;&gt;Actions&lt;/summary&gt;
+                    &lt;ul&gt;
+                      &lt;li&gt;&lt;a href=&quot;/files/f1/rename&quot;&gt;Rename&lt;/a&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;copy&quot;&gt;Copy the link&lt;/button&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;a href=&quot;/files/f1/replace&quot;&gt;Replace the file&lt;/a&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;move&quot; disabled&gt;Move to week 4&lt;/button&gt; &lt;small&gt;Week 4 is closed.&lt;/small&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;delete&quot; data-asks=&quot;Delete “Climate feedbacks, chapter 7”?&quot; data-note=&quot;34 students have opened it.&quot; data-yes=&quot;Delete&quot; data-no=&quot;Keep it&quot;&gt;Delete&lt;/button&gt;&lt;/li&gt;
+                    &lt;/ul&gt;
+                  &lt;/details&gt;
+                &lt;/ubc-menu&gt;
+              &lt;/form&gt;
+            &lt;/td&gt;
+          &lt;/tr&gt;
+          &lt;tr&gt;
+            &lt;th scope=&quot;row&quot;&gt;Ice core data&lt;/th&gt;
+            &lt;td data-sort=&quot;2027-01-12&quot;&gt;January 12&lt;/td&gt;
+            &lt;td&gt;
+              &lt;a href=&quot;/files/f2&quot; aria-label=&quot;Open Ice core data&quot;&gt;Open&lt;/a&gt;
+              &lt;form method=&quot;post&quot; action=&quot;/files/f2&quot;&gt;
+                &lt;ubc-menu about=&quot;Ice core data&quot;&gt;
+                  &lt;details&gt;
+                    &lt;summary aria-label=&quot;Actions for Ice core data&quot;&gt;Actions&lt;/summary&gt;
+                    &lt;ul&gt;
+                      &lt;li&gt;&lt;a href=&quot;/files/f2/rename&quot;&gt;Rename&lt;/a&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;copy&quot;&gt;Copy the link&lt;/button&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;a href=&quot;/files/f2/replace&quot;&gt;Replace the file&lt;/a&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;move&quot; disabled&gt;Move to week 4&lt;/button&gt; &lt;small&gt;Week 4 is closed.&lt;/small&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;delete&quot; data-asks=&quot;Delete “Ice core data”?&quot; data-note=&quot;21 students have opened it.&quot; data-yes=&quot;Delete&quot; data-no=&quot;Keep it&quot;&gt;Delete&lt;/button&gt;&lt;/li&gt;
+                    &lt;/ul&gt;
+                  &lt;/details&gt;
+                &lt;/ubc-menu&gt;
+              &lt;/form&gt;
+            &lt;/td&gt;
+          &lt;/tr&gt;
+          &lt;tr&gt;
+            &lt;th scope=&quot;row&quot;&gt;Lecture 5 slides&lt;/th&gt;
+            &lt;td data-sort=&quot;2027-01-14&quot;&gt;January 14&lt;/td&gt;
+            &lt;td&gt;
+              &lt;a href=&quot;/files/f3&quot; aria-label=&quot;Open Lecture 5 slides&quot;&gt;Open&lt;/a&gt;
+              &lt;form method=&quot;post&quot; action=&quot;/files/f3&quot;&gt;
+                &lt;ubc-menu about=&quot;Lecture 5 slides&quot;&gt;
+                  &lt;details&gt;
+                    &lt;summary aria-label=&quot;Actions for Lecture 5 slides&quot;&gt;Actions&lt;/summary&gt;
+                    &lt;ul&gt;
+                      &lt;li&gt;&lt;a href=&quot;/files/f3/rename&quot;&gt;Rename&lt;/a&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;copy&quot;&gt;Copy the link&lt;/button&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;a href=&quot;/files/f3/replace&quot;&gt;Replace the file&lt;/a&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;move&quot; disabled&gt;Move to week 4&lt;/button&gt; &lt;small&gt;Week 4 is closed.&lt;/small&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;delete&quot; data-asks=&quot;Delete “Lecture 5 slides”?&quot; data-note=&quot;48 students have opened it.&quot; data-yes=&quot;Delete&quot; data-no=&quot;Keep it&quot;&gt;Delete&lt;/button&gt;&lt;/li&gt;
+                    &lt;/ul&gt;
+                  &lt;/details&gt;
+                &lt;/ubc-menu&gt;
+              &lt;/form&gt;
+            &lt;/td&gt;
+          &lt;/tr&gt;
+          &lt;tr&gt;
+            &lt;th scope=&quot;row&quot;&gt;Questions for the seminar on water vapour, clouds and the energy balance of the Earth&lt;/th&gt;
+            &lt;td data-sort=&quot;2027-01-15&quot;&gt;January 15&lt;/td&gt;
+            &lt;td&gt;
+              &lt;a href=&quot;/files/f4&quot; aria-label=&quot;Open Questions for the seminar on water vapour, clouds and the energy balance of the Earth&quot;&gt;Open&lt;/a&gt;
+              &lt;form method=&quot;post&quot; action=&quot;/files/f4&quot;&gt;
+                &lt;ubc-menu about=&quot;Questions for the seminar on water vapour, clouds and the energy balance of the Earth&quot;&gt;
+                  &lt;details&gt;
+                    &lt;summary aria-label=&quot;Actions for Questions for the seminar on water vapour, clouds and the energy balance of the Earth&quot;&gt;Actions&lt;/summary&gt;
+                    &lt;ul&gt;
+                      &lt;li&gt;&lt;a href=&quot;/files/f4/rename&quot;&gt;Rename&lt;/a&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;copy&quot;&gt;Copy the link&lt;/button&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;a href=&quot;/files/f4/replace&quot;&gt;Replace the file&lt;/a&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;move&quot; disabled&gt;Move to week 4&lt;/button&gt; &lt;small&gt;Week 4 is closed.&lt;/small&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;delete&quot; data-asks=&quot;Delete “Questions for the seminar on water vapour, clouds and the energy balance of the Earth”?&quot; data-note=&quot;Nobody has opened it yet.&quot; data-yes=&quot;Delete&quot; data-no=&quot;Keep it&quot;&gt;Delete&lt;/button&gt;&lt;/li&gt;
+                    &lt;/ul&gt;
+                  &lt;/details&gt;
+                &lt;/ubc-menu&gt;
+              &lt;/form&gt;
+            &lt;/td&gt;
+          &lt;/tr&gt;
+          &lt;tr&gt;
+            &lt;th scope=&quot;row&quot;&gt;Map of field sites&lt;/th&gt;
+            &lt;td data-sort=&quot;2027-01-18&quot;&gt;January 18&lt;/td&gt;
+            &lt;td&gt;
+              &lt;a href=&quot;/files/f5&quot; aria-label=&quot;Open Map of field sites&quot;&gt;Open&lt;/a&gt;
+              &lt;form method=&quot;post&quot; action=&quot;/files/f5&quot;&gt;
+                &lt;ubc-menu about=&quot;Map of field sites&quot;&gt;
+                  &lt;details&gt;
+                    &lt;summary aria-label=&quot;Actions for Map of field sites&quot;&gt;Actions&lt;/summary&gt;
+                    &lt;ul&gt;
+                      &lt;li&gt;&lt;a href=&quot;/files/f5/rename&quot;&gt;Rename&lt;/a&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;copy&quot;&gt;Copy the link&lt;/button&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;a href=&quot;/files/f5/replace&quot;&gt;Replace the file&lt;/a&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;move&quot; disabled&gt;Move to week 4&lt;/button&gt; &lt;small&gt;Week 4 is closed.&lt;/small&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;delete&quot; data-asks=&quot;Delete “Map of field sites”?&quot; data-note=&quot;9 students have opened it.&quot; data-yes=&quot;Delete&quot; data-no=&quot;Keep it&quot;&gt;Delete&lt;/button&gt;&lt;/li&gt;
+                    &lt;/ul&gt;
+                  &lt;/details&gt;
+                &lt;/ubc-menu&gt;
+              &lt;/form&gt;
+            &lt;/td&gt;
+          &lt;/tr&gt;
+        &lt;/tbody&gt;
+      &lt;/table&gt;
+    &lt;/ubc-table&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>delete.js</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy delete.js" hidden>Copy</button></figcaption>
+<pre><code id="code-3">// The script of an app. After a yes, it deletes with no new page: the row goes, the page says so, and the focus goes to the next row.
+// The element does not do this, because only the app knows what happened.
+const message = document.getElementById('said')
+
+function say(kind, words) {
+  message.kind = kind
+  message.textContent = words
+  message.hidden = false
+}
+
+/** The nearest row that a person can see: the next one, or else the one before. */
+function besides(row) {
+  const rows = [...row.parentElement.children]
+  const at = rows.indexOf(row)
+  return [...rows.slice(at + 1), ...rows.slice(0, at).reverse()].find((each) =&gt; each.checkVisibility() &amp;&amp; each.querySelector('a, button'))
+}
+
+document.addEventListener('submit', async (event) =&gt; {
+  const form = event.target
+  const row = form.closest('tr')
+  const fields = new FormData(form, event.submitter)
+  // Without `asked=yes` nobody has said yes, as when the script of ubc-menu did not load. Then the form goes to the server, and its page asks.
+  if (!row || fields.get('action') !== 'delete' || fields.get('asked') !== 'yes') return
+  event.preventDefault()
+  if (form.ariaBusy) return // it is on its way
+  form.ariaBusy = 'true'
+
+  const name = row.querySelector('th').textContent.trim()
+  // `form.action` would be the button with the name &quot;action&quot;, and not the address.
+  // Only 204 says that it is deleted. A sign-in page, for example, comes with 200.
+  const answer = await fetch(form.getAttribute('action'), { method: 'POST', headers: { accept: 'application/json' }, body: new URLSearchParams(fields) }).catch(() =&gt; undefined)
+  form.ariaBusy = null
+  if (answer?.status !== 204) return say('failed', `We could not delete “${name}”. Load the page again, and try once more.`)
+
+  const table = row.closest('ubc-table') ?? row.closest('table')
+  const next = besides(row)
+  // A person who went to another part of the page stays there.
+  const isHere = row.contains(document.activeElement) || document.activeElement === document.body
+  row.remove()
+  say('saved', `“${name}” is deleted.`)
+  let place = next?.querySelector('a, button') ?? document.querySelector('h1')
+  if (!table.querySelector('tbody tr')) {
+    place = document.createElement('p')
+    place.textContent = 'You have no files.'
+    table.replaceWith(place)
+  }
+  if (!isHere) return
+  if (!place.matches('a, button')) place.tabIndex = -1 // so that a script can give it the focus
+  place.focus()
+})</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>Card, in a table</h3>
+<div class="live wide"><iframe src="examples/menu/card.html" title="Example: Card, in a table" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/menu/card.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>card.html</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy card.html" hidden>Copy</button></figcaption>
+<pre><code id="code-4">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Files, with a small list, Climate Science 201&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;delete.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate Science 201&quot;&gt;
+    &lt;h1&gt;Files of week 3&lt;/h1&gt;
+    &lt;p&gt;The actions open beside their button.&lt;/p&gt;
+    &lt;ubc-message id=&quot;said&quot; hidden&gt;&lt;/ubc-message&gt;
+
+    &lt;ubc-table sortable filter&gt;
+      &lt;table&gt;
+        &lt;thead&gt;
+          &lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;File&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Added&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Actions&lt;/th&gt;&lt;/tr&gt;
+        &lt;/thead&gt;
+        &lt;tbody&gt;
+          &lt;tr&gt;
+            &lt;th scope=&quot;row&quot;&gt;Climate feedbacks, chapter 7&lt;/th&gt;
+            &lt;td data-sort=&quot;2027-01-11&quot;&gt;January 11&lt;/td&gt;
+            &lt;td&gt;
+              &lt;a href=&quot;/files/f1&quot; aria-label=&quot;Open Climate feedbacks, chapter 7&quot;&gt;Open&lt;/a&gt;
+              &lt;form method=&quot;post&quot; action=&quot;/files/f1&quot;&gt;
+                &lt;ubc-menu about=&quot;Climate feedbacks, chapter 7&quot; layout=&quot;card&quot;&gt;
+                  &lt;details&gt;
+                    &lt;summary aria-label=&quot;Actions for Climate feedbacks, chapter 7&quot;&gt;Actions&lt;/summary&gt;
+                    &lt;ul&gt;
+                      &lt;li&gt;&lt;a href=&quot;/files/f1/rename&quot;&gt;Rename&lt;/a&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;copy&quot;&gt;Copy the link&lt;/button&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;a href=&quot;/files/f1/replace&quot;&gt;Replace the file&lt;/a&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;move&quot; disabled&gt;Move to week 4&lt;/button&gt; &lt;small&gt;Week 4 is closed.&lt;/small&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;delete&quot; data-asks=&quot;Delete “Climate feedbacks, chapter 7”?&quot; data-note=&quot;34 students have opened it.&quot; data-yes=&quot;Delete&quot; data-no=&quot;Keep it&quot;&gt;Delete&lt;/button&gt;&lt;/li&gt;
+                    &lt;/ul&gt;
+                  &lt;/details&gt;
+                &lt;/ubc-menu&gt;
+              &lt;/form&gt;
+            &lt;/td&gt;
+          &lt;/tr&gt;
+          &lt;tr&gt;
+            &lt;th scope=&quot;row&quot;&gt;Ice core data&lt;/th&gt;
+            &lt;td data-sort=&quot;2027-01-12&quot;&gt;January 12&lt;/td&gt;
+            &lt;td&gt;
+              &lt;a href=&quot;/files/f2&quot; aria-label=&quot;Open Ice core data&quot;&gt;Open&lt;/a&gt;
+              &lt;form method=&quot;post&quot; action=&quot;/files/f2&quot;&gt;
+                &lt;ubc-menu about=&quot;Ice core data&quot; layout=&quot;card&quot;&gt;
+                  &lt;details&gt;
+                    &lt;summary aria-label=&quot;Actions for Ice core data&quot;&gt;Actions&lt;/summary&gt;
+                    &lt;ul&gt;
+                      &lt;li&gt;&lt;a href=&quot;/files/f2/rename&quot;&gt;Rename&lt;/a&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;copy&quot;&gt;Copy the link&lt;/button&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;a href=&quot;/files/f2/replace&quot;&gt;Replace the file&lt;/a&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;move&quot; disabled&gt;Move to week 4&lt;/button&gt; &lt;small&gt;Week 4 is closed.&lt;/small&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;delete&quot; data-asks=&quot;Delete “Ice core data”?&quot; data-note=&quot;21 students have opened it.&quot; data-yes=&quot;Delete&quot; data-no=&quot;Keep it&quot;&gt;Delete&lt;/button&gt;&lt;/li&gt;
+                    &lt;/ul&gt;
+                  &lt;/details&gt;
+                &lt;/ubc-menu&gt;
+              &lt;/form&gt;
+            &lt;/td&gt;
+          &lt;/tr&gt;
+          &lt;tr&gt;
+            &lt;th scope=&quot;row&quot;&gt;Lecture 5 slides&lt;/th&gt;
+            &lt;td data-sort=&quot;2027-01-14&quot;&gt;January 14&lt;/td&gt;
+            &lt;td&gt;
+              &lt;a href=&quot;/files/f3&quot; aria-label=&quot;Open Lecture 5 slides&quot;&gt;Open&lt;/a&gt;
+              &lt;form method=&quot;post&quot; action=&quot;/files/f3&quot;&gt;
+                &lt;ubc-menu about=&quot;Lecture 5 slides&quot; layout=&quot;card&quot;&gt;
+                  &lt;details&gt;
+                    &lt;summary aria-label=&quot;Actions for Lecture 5 slides&quot;&gt;Actions&lt;/summary&gt;
+                    &lt;ul&gt;
+                      &lt;li&gt;&lt;a href=&quot;/files/f3/rename&quot;&gt;Rename&lt;/a&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;copy&quot;&gt;Copy the link&lt;/button&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;a href=&quot;/files/f3/replace&quot;&gt;Replace the file&lt;/a&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;move&quot; disabled&gt;Move to week 4&lt;/button&gt; &lt;small&gt;Week 4 is closed.&lt;/small&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;delete&quot; data-asks=&quot;Delete “Lecture 5 slides”?&quot; data-note=&quot;48 students have opened it.&quot; data-yes=&quot;Delete&quot; data-no=&quot;Keep it&quot;&gt;Delete&lt;/button&gt;&lt;/li&gt;
+                    &lt;/ul&gt;
+                  &lt;/details&gt;
+                &lt;/ubc-menu&gt;
+              &lt;/form&gt;
+            &lt;/td&gt;
+          &lt;/tr&gt;
+          &lt;tr&gt;
+            &lt;th scope=&quot;row&quot;&gt;Questions for the seminar on water vapour, clouds and the energy balance of the Earth&lt;/th&gt;
+            &lt;td data-sort=&quot;2027-01-15&quot;&gt;January 15&lt;/td&gt;
+            &lt;td&gt;
+              &lt;a href=&quot;/files/f4&quot; aria-label=&quot;Open Questions for the seminar on water vapour, clouds and the energy balance of the Earth&quot;&gt;Open&lt;/a&gt;
+              &lt;form method=&quot;post&quot; action=&quot;/files/f4&quot;&gt;
+                &lt;ubc-menu about=&quot;Questions for the seminar on water vapour, clouds and the energy balance of the Earth&quot; layout=&quot;card&quot;&gt;
+                  &lt;details&gt;
+                    &lt;summary aria-label=&quot;Actions for Questions for the seminar on water vapour, clouds and the energy balance of the Earth&quot;&gt;Actions&lt;/summary&gt;
+                    &lt;ul&gt;
+                      &lt;li&gt;&lt;a href=&quot;/files/f4/rename&quot;&gt;Rename&lt;/a&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;copy&quot;&gt;Copy the link&lt;/button&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;a href=&quot;/files/f4/replace&quot;&gt;Replace the file&lt;/a&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;move&quot; disabled&gt;Move to week 4&lt;/button&gt; &lt;small&gt;Week 4 is closed.&lt;/small&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;delete&quot; data-asks=&quot;Delete “Questions for the seminar on water vapour, clouds and the energy balance of the Earth”?&quot; data-note=&quot;Nobody has opened it yet.&quot; data-yes=&quot;Delete&quot; data-no=&quot;Keep it&quot;&gt;Delete&lt;/button&gt;&lt;/li&gt;
+                    &lt;/ul&gt;
+                  &lt;/details&gt;
+                &lt;/ubc-menu&gt;
+              &lt;/form&gt;
+            &lt;/td&gt;
+          &lt;/tr&gt;
+          &lt;tr&gt;
+            &lt;th scope=&quot;row&quot;&gt;Map of field sites&lt;/th&gt;
+            &lt;td data-sort=&quot;2027-01-18&quot;&gt;January 18&lt;/td&gt;
+            &lt;td&gt;
+              &lt;a href=&quot;/files/f5&quot; aria-label=&quot;Open Map of field sites&quot;&gt;Open&lt;/a&gt;
+              &lt;form method=&quot;post&quot; action=&quot;/files/f5&quot;&gt;
+                &lt;ubc-menu about=&quot;Map of field sites&quot; layout=&quot;card&quot;&gt;
+                  &lt;details&gt;
+                    &lt;summary aria-label=&quot;Actions for Map of field sites&quot;&gt;Actions&lt;/summary&gt;
+                    &lt;ul&gt;
+                      &lt;li&gt;&lt;a href=&quot;/files/f5/rename&quot;&gt;Rename&lt;/a&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;copy&quot;&gt;Copy the link&lt;/button&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;a href=&quot;/files/f5/replace&quot;&gt;Replace the file&lt;/a&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;move&quot; disabled&gt;Move to week 4&lt;/button&gt; &lt;small&gt;Week 4 is closed.&lt;/small&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;delete&quot; data-asks=&quot;Delete “Map of field sites”?&quot; data-note=&quot;9 students have opened it.&quot; data-yes=&quot;Delete&quot; data-no=&quot;Keep it&quot;&gt;Delete&lt;/button&gt;&lt;/li&gt;
+                    &lt;/ul&gt;
+                  &lt;/details&gt;
+                &lt;/ubc-menu&gt;
+              &lt;/form&gt;
+            &lt;/td&gt;
+          &lt;/tr&gt;
+        &lt;/tbody&gt;
+      &lt;/table&gt;
+    &lt;/ubc-table&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>delete.js</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy delete.js" hidden>Copy</button></figcaption>
+<pre><code id="code-5">// The script of an app. After a yes, it deletes with no new page: the row goes, the page says so, and the focus goes to the next row.
+// The element does not do this, because only the app knows what happened.
+const message = document.getElementById('said')
+
+function say(kind, words) {
+  message.kind = kind
+  message.textContent = words
+  message.hidden = false
+}
+
+/** The nearest row that a person can see: the next one, or else the one before. */
+function besides(row) {
+  const rows = [...row.parentElement.children]
+  const at = rows.indexOf(row)
+  return [...rows.slice(at + 1), ...rows.slice(0, at).reverse()].find((each) =&gt; each.checkVisibility() &amp;&amp; each.querySelector('a, button'))
+}
+
+document.addEventListener('submit', async (event) =&gt; {
+  const form = event.target
+  const row = form.closest('tr')
+  const fields = new FormData(form, event.submitter)
+  // Without `asked=yes` nobody has said yes, as when the script of ubc-menu did not load. Then the form goes to the server, and its page asks.
+  if (!row || fields.get('action') !== 'delete' || fields.get('asked') !== 'yes') return
+  event.preventDefault()
+  if (form.ariaBusy) return // it is on its way
+  form.ariaBusy = 'true'
+
+  const name = row.querySelector('th').textContent.trim()
+  // `form.action` would be the button with the name &quot;action&quot;, and not the address.
+  // Only 204 says that it is deleted. A sign-in page, for example, comes with 200.
+  const answer = await fetch(form.getAttribute('action'), { method: 'POST', headers: { accept: 'application/json' }, body: new URLSearchParams(fields) }).catch(() =&gt; undefined)
+  form.ariaBusy = null
+  if (answer?.status !== 204) return say('failed', `We could not delete “${name}”. Load the page again, and try once more.`)
+
+  const table = row.closest('ubc-table') ?? row.closest('table')
+  const next = besides(row)
+  // A person who went to another part of the page stays there.
+  const isHere = row.contains(document.activeElement) || document.activeElement === document.body
+  row.remove()
+  say('saved', `“${name}” is deleted.`)
+  let place = next?.querySelector('a, button') ?? document.querySelector('h1')
+  if (!table.querySelector('tbody tr')) {
+    place = document.createElement('p')
+    place.textContent = 'You have no files.'
+    table.replaceWith(place)
+  }
+  if (!isHere) return
+  if (!place.matches('a, button')) place.tabIndex = -1 // so that a script can give it the focus
+  place.focus()
+})</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>Strip, in a table</h3>
+<div class="live wide"><iframe src="examples/menu/strip.html" title="Example: Strip, in a table" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/menu/strip.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>strip.html</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy strip.html" hidden>Copy</button></figcaption>
+<pre><code id="code-6">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Files, with actions in the page, Climate Science 201&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;delete.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate Science 201&quot;&gt;
+    &lt;h1&gt;Files of week 3&lt;/h1&gt;
+    &lt;p&gt;The actions open below their row, and cover nothing.&lt;/p&gt;
+    &lt;ubc-message id=&quot;said&quot; hidden&gt;&lt;/ubc-message&gt;
+
+    &lt;ubc-table sortable filter&gt;
+      &lt;table&gt;
+        &lt;thead&gt;
+          &lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;File&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Added&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Actions&lt;/th&gt;&lt;/tr&gt;
+        &lt;/thead&gt;
+        &lt;tbody&gt;
+          &lt;tr&gt;
+            &lt;th scope=&quot;row&quot;&gt;Climate feedbacks, chapter 7&lt;/th&gt;
+            &lt;td data-sort=&quot;2027-01-11&quot;&gt;January 11&lt;/td&gt;
+            &lt;td&gt;
+              &lt;a href=&quot;/files/f1&quot; aria-label=&quot;Open Climate feedbacks, chapter 7&quot;&gt;Open&lt;/a&gt;
+              &lt;form method=&quot;post&quot; action=&quot;/files/f1&quot;&gt;
+                &lt;ubc-menu about=&quot;Climate feedbacks, chapter 7&quot; layout=&quot;strip&quot;&gt;
+                  &lt;details&gt;
+                    &lt;summary aria-label=&quot;Actions for Climate feedbacks, chapter 7&quot;&gt;Actions&lt;/summary&gt;
+                    &lt;ul&gt;
+                      &lt;li&gt;&lt;a href=&quot;/files/f1/rename&quot;&gt;Rename&lt;/a&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;copy&quot;&gt;Copy the link&lt;/button&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;a href=&quot;/files/f1/replace&quot;&gt;Replace the file&lt;/a&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;move&quot; disabled&gt;Move to week 4&lt;/button&gt; &lt;small&gt;Week 4 is closed.&lt;/small&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;delete&quot; data-asks=&quot;Delete “Climate feedbacks, chapter 7”?&quot; data-note=&quot;34 students have opened it.&quot; data-yes=&quot;Delete&quot; data-no=&quot;Keep it&quot;&gt;Delete&lt;/button&gt;&lt;/li&gt;
+                    &lt;/ul&gt;
+                  &lt;/details&gt;
+                &lt;/ubc-menu&gt;
+              &lt;/form&gt;
+            &lt;/td&gt;
+          &lt;/tr&gt;
+          &lt;tr&gt;
+            &lt;th scope=&quot;row&quot;&gt;Ice core data&lt;/th&gt;
+            &lt;td data-sort=&quot;2027-01-12&quot;&gt;January 12&lt;/td&gt;
+            &lt;td&gt;
+              &lt;a href=&quot;/files/f2&quot; aria-label=&quot;Open Ice core data&quot;&gt;Open&lt;/a&gt;
+              &lt;form method=&quot;post&quot; action=&quot;/files/f2&quot;&gt;
+                &lt;ubc-menu about=&quot;Ice core data&quot; layout=&quot;strip&quot;&gt;
+                  &lt;details&gt;
+                    &lt;summary aria-label=&quot;Actions for Ice core data&quot;&gt;Actions&lt;/summary&gt;
+                    &lt;ul&gt;
+                      &lt;li&gt;&lt;a href=&quot;/files/f2/rename&quot;&gt;Rename&lt;/a&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;copy&quot;&gt;Copy the link&lt;/button&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;a href=&quot;/files/f2/replace&quot;&gt;Replace the file&lt;/a&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;move&quot; disabled&gt;Move to week 4&lt;/button&gt; &lt;small&gt;Week 4 is closed.&lt;/small&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;delete&quot; data-asks=&quot;Delete “Ice core data”?&quot; data-note=&quot;21 students have opened it.&quot; data-yes=&quot;Delete&quot; data-no=&quot;Keep it&quot;&gt;Delete&lt;/button&gt;&lt;/li&gt;
+                    &lt;/ul&gt;
+                  &lt;/details&gt;
+                &lt;/ubc-menu&gt;
+              &lt;/form&gt;
+            &lt;/td&gt;
+          &lt;/tr&gt;
+          &lt;tr&gt;
+            &lt;th scope=&quot;row&quot;&gt;Lecture 5 slides&lt;/th&gt;
+            &lt;td data-sort=&quot;2027-01-14&quot;&gt;January 14&lt;/td&gt;
+            &lt;td&gt;
+              &lt;a href=&quot;/files/f3&quot; aria-label=&quot;Open Lecture 5 slides&quot;&gt;Open&lt;/a&gt;
+              &lt;form method=&quot;post&quot; action=&quot;/files/f3&quot;&gt;
+                &lt;ubc-menu about=&quot;Lecture 5 slides&quot; layout=&quot;strip&quot;&gt;
+                  &lt;details&gt;
+                    &lt;summary aria-label=&quot;Actions for Lecture 5 slides&quot;&gt;Actions&lt;/summary&gt;
+                    &lt;ul&gt;
+                      &lt;li&gt;&lt;a href=&quot;/files/f3/rename&quot;&gt;Rename&lt;/a&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;copy&quot;&gt;Copy the link&lt;/button&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;a href=&quot;/files/f3/replace&quot;&gt;Replace the file&lt;/a&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;move&quot; disabled&gt;Move to week 4&lt;/button&gt; &lt;small&gt;Week 4 is closed.&lt;/small&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;delete&quot; data-asks=&quot;Delete “Lecture 5 slides”?&quot; data-note=&quot;48 students have opened it.&quot; data-yes=&quot;Delete&quot; data-no=&quot;Keep it&quot;&gt;Delete&lt;/button&gt;&lt;/li&gt;
+                    &lt;/ul&gt;
+                  &lt;/details&gt;
+                &lt;/ubc-menu&gt;
+              &lt;/form&gt;
+            &lt;/td&gt;
+          &lt;/tr&gt;
+          &lt;tr&gt;
+            &lt;th scope=&quot;row&quot;&gt;Questions for the seminar on water vapour, clouds and the energy balance of the Earth&lt;/th&gt;
+            &lt;td data-sort=&quot;2027-01-15&quot;&gt;January 15&lt;/td&gt;
+            &lt;td&gt;
+              &lt;a href=&quot;/files/f4&quot; aria-label=&quot;Open Questions for the seminar on water vapour, clouds and the energy balance of the Earth&quot;&gt;Open&lt;/a&gt;
+              &lt;form method=&quot;post&quot; action=&quot;/files/f4&quot;&gt;
+                &lt;ubc-menu about=&quot;Questions for the seminar on water vapour, clouds and the energy balance of the Earth&quot; layout=&quot;strip&quot;&gt;
+                  &lt;details&gt;
+                    &lt;summary aria-label=&quot;Actions for Questions for the seminar on water vapour, clouds and the energy balance of the Earth&quot;&gt;Actions&lt;/summary&gt;
+                    &lt;ul&gt;
+                      &lt;li&gt;&lt;a href=&quot;/files/f4/rename&quot;&gt;Rename&lt;/a&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;copy&quot;&gt;Copy the link&lt;/button&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;a href=&quot;/files/f4/replace&quot;&gt;Replace the file&lt;/a&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;move&quot; disabled&gt;Move to week 4&lt;/button&gt; &lt;small&gt;Week 4 is closed.&lt;/small&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;delete&quot; data-asks=&quot;Delete “Questions for the seminar on water vapour, clouds and the energy balance of the Earth”?&quot; data-note=&quot;Nobody has opened it yet.&quot; data-yes=&quot;Delete&quot; data-no=&quot;Keep it&quot;&gt;Delete&lt;/button&gt;&lt;/li&gt;
+                    &lt;/ul&gt;
+                  &lt;/details&gt;
+                &lt;/ubc-menu&gt;
+              &lt;/form&gt;
+            &lt;/td&gt;
+          &lt;/tr&gt;
+          &lt;tr&gt;
+            &lt;th scope=&quot;row&quot;&gt;Map of field sites&lt;/th&gt;
+            &lt;td data-sort=&quot;2027-01-18&quot;&gt;January 18&lt;/td&gt;
+            &lt;td&gt;
+              &lt;a href=&quot;/files/f5&quot; aria-label=&quot;Open Map of field sites&quot;&gt;Open&lt;/a&gt;
+              &lt;form method=&quot;post&quot; action=&quot;/files/f5&quot;&gt;
+                &lt;ubc-menu about=&quot;Map of field sites&quot; layout=&quot;strip&quot;&gt;
+                  &lt;details&gt;
+                    &lt;summary aria-label=&quot;Actions for Map of field sites&quot;&gt;Actions&lt;/summary&gt;
+                    &lt;ul&gt;
+                      &lt;li&gt;&lt;a href=&quot;/files/f5/rename&quot;&gt;Rename&lt;/a&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;copy&quot;&gt;Copy the link&lt;/button&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;a href=&quot;/files/f5/replace&quot;&gt;Replace the file&lt;/a&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;move&quot; disabled&gt;Move to week 4&lt;/button&gt; &lt;small&gt;Week 4 is closed.&lt;/small&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;delete&quot; data-asks=&quot;Delete “Map of field sites”?&quot; data-note=&quot;9 students have opened it.&quot; data-yes=&quot;Delete&quot; data-no=&quot;Keep it&quot;&gt;Delete&lt;/button&gt;&lt;/li&gt;
+                    &lt;/ul&gt;
+                  &lt;/details&gt;
+                &lt;/ubc-menu&gt;
+              &lt;/form&gt;
+            &lt;/td&gt;
+          &lt;/tr&gt;
+        &lt;/tbody&gt;
+      &lt;/table&gt;
+    &lt;/ubc-table&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>delete.js</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy delete.js" hidden>Copy</button></figcaption>
+<pre><code id="code-7">// The script of an app. After a yes, it deletes with no new page: the row goes, the page says so, and the focus goes to the next row.
+// The element does not do this, because only the app knows what happened.
+const message = document.getElementById('said')
+
+function say(kind, words) {
+  message.kind = kind
+  message.textContent = words
+  message.hidden = false
+}
+
+/** The nearest row that a person can see: the next one, or else the one before. */
+function besides(row) {
+  const rows = [...row.parentElement.children]
+  const at = rows.indexOf(row)
+  return [...rows.slice(at + 1), ...rows.slice(0, at).reverse()].find((each) =&gt; each.checkVisibility() &amp;&amp; each.querySelector('a, button'))
+}
+
+document.addEventListener('submit', async (event) =&gt; {
+  const form = event.target
+  const row = form.closest('tr')
+  const fields = new FormData(form, event.submitter)
+  // Without `asked=yes` nobody has said yes, as when the script of ubc-menu did not load. Then the form goes to the server, and its page asks.
+  if (!row || fields.get('action') !== 'delete' || fields.get('asked') !== 'yes') return
+  event.preventDefault()
+  if (form.ariaBusy) return // it is on its way
+  form.ariaBusy = 'true'
+
+  const name = row.querySelector('th').textContent.trim()
+  // `form.action` would be the button with the name &quot;action&quot;, and not the address.
+  // Only 204 says that it is deleted. A sign-in page, for example, comes with 200.
+  const answer = await fetch(form.getAttribute('action'), { method: 'POST', headers: { accept: 'application/json' }, body: new URLSearchParams(fields) }).catch(() =&gt; undefined)
+  form.ariaBusy = null
+  if (answer?.status !== 204) return say('failed', `We could not delete “${name}”. Load the page again, and try once more.`)
+
+  const table = row.closest('ubc-table') ?? row.closest('table')
+  const next = besides(row)
+  // A person who went to another part of the page stays there.
+  const isHere = row.contains(document.activeElement) || document.activeElement === document.body
+  row.remove()
+  say('saved', `“${name}” is deleted.`)
+  let place = next?.querySelector('a, button') ?? document.querySelector('h1')
+  if (!table.querySelector('tbody tr')) {
+    place = document.createElement('p')
+    place.textContent = 'You have no files.'
+    table.replaceWith(place)
+  }
+  if (!isHere) return
+  if (!place.matches('a, button')) place.tabIndex = -1 // so that a script can give it the focus
+  place.focus()
+})</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>One post</h3>
+<div class="live phone"><iframe src="examples/menu/post.html" title="Example: One post" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/menu/post.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>post.html</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy post.html" hidden>Copy</button></figcaption>
+<pre><code id="code-8">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;A post, Climate Science 201&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate Science 201&quot;&gt;
+    &lt;h1&gt;Discussion of water vapour&lt;/h1&gt;
+    &lt;article&gt;
+      &lt;h2&gt;Ada Lee&lt;/h2&gt;
+      &lt;p&gt;Today, 10:42 am&lt;/p&gt;
+      &lt;p&gt;I do not see why water vapour is a feedback and not a cause. It is the strongest greenhouse gas. So why does carbon dioxide come first?&lt;/p&gt;
+      &lt;form method=&quot;post&quot; action=&quot;/posts/p1&quot;&gt;
+        &lt;ubc-menu about=&quot;Post by Ada Lee&quot;&gt;
+          &lt;details&gt;
+            &lt;summary&gt;Actions&lt;/summary&gt;
+            &lt;ul&gt;
+              &lt;li&gt;&lt;a href=&quot;/posts/p1/edit&quot;&gt;Edit&lt;/a&gt;&lt;/li&gt;
+              &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;copy&quot;&gt;Copy the link&lt;/button&gt;&lt;/li&gt;
+              &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;delete&quot; data-asks=&quot;Delete your post?&quot; data-note=&quot;Its 2 replies stay.&quot; data-yes=&quot;Delete&quot; data-no=&quot;Keep it&quot;&gt;Delete&lt;/button&gt;&lt;/li&gt;
+            &lt;/ul&gt;
+          &lt;/details&gt;
+        &lt;/ubc-menu&gt;
+      &lt;/form&gt;
+    &lt;/article&gt;
+    &lt;h2&gt;2 replies&lt;/h2&gt;
+    &lt;ul&gt;
+      &lt;li&gt;&lt;strong&gt;Mei Tanaka:&lt;/strong&gt; Warm air holds more water. So the water follows the warming.&lt;/li&gt;
+      &lt;li&gt;&lt;strong&gt;Sam Okafor:&lt;/strong&gt; And rain takes water out in days. Carbon dioxide stays for centuries.&lt;/li&gt;
+    &lt;/ul&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<h3 id="outside">The most used action</h3>
+<p>An action that people use all the time can stand outside, before the menu. Then it needs one press. Give it a name with the thing in it:</p>
+<pre><code>&lt;a href=&quot;/files/f1&quot; aria-label=&quot;Open Climate feedbacks, chapter 7&quot;&gt;Open&lt;/a&gt;</code></pre>
+<h3 id="dots">Three dots</h3>
+<p>With <code>button="dots"</code>, the button shows three dots in place of the word. A screen reader still says the word. People find a word faster, so use dots only when there is little room.</p>
+<section class="example">
+<h3>Three dots</h3>
+<div class="live wide"><iframe src="examples/menu/dots.html" title="Example: Three dots" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/menu/dots.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>dots.html</span> <button type="button" class="quiet" data-copy="code-9" aria-label="Copy dots.html" hidden>Copy</button></figcaption>
+<pre><code id="code-9">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Files, with three dots, Climate Science 201&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;delete.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate Science 201&quot;&gt;
+    &lt;h1&gt;Files of week 3&lt;/h1&gt;
+    &lt;p&gt;The three dots open the actions of a file.&lt;/p&gt;
+    &lt;ubc-message id=&quot;said&quot; hidden&gt;&lt;/ubc-message&gt;
+
+    &lt;ubc-table sortable filter&gt;
+      &lt;table&gt;
+        &lt;thead&gt;
+          &lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;File&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Added&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Actions&lt;/th&gt;&lt;/tr&gt;
+        &lt;/thead&gt;
+        &lt;tbody&gt;
+          &lt;tr&gt;
+            &lt;th scope=&quot;row&quot;&gt;Climate feedbacks, chapter 7&lt;/th&gt;
+            &lt;td data-sort=&quot;2027-01-11&quot;&gt;January 11&lt;/td&gt;
+            &lt;td&gt;
+              &lt;a href=&quot;/files/f1&quot; aria-label=&quot;Open Climate feedbacks, chapter 7&quot;&gt;Open&lt;/a&gt;
+              &lt;form method=&quot;post&quot; action=&quot;/files/f1&quot;&gt;
+                &lt;ubc-menu about=&quot;Climate feedbacks, chapter 7&quot; button=&quot;dots&quot;&gt;
+                  &lt;details&gt;
+                    &lt;summary aria-label=&quot;Actions for Climate feedbacks, chapter 7&quot;&gt;Actions&lt;/summary&gt;
+                    &lt;ul&gt;
+                      &lt;li&gt;&lt;a href=&quot;/files/f1/rename&quot;&gt;Rename&lt;/a&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;copy&quot;&gt;Copy the link&lt;/button&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;a href=&quot;/files/f1/replace&quot;&gt;Replace the file&lt;/a&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;move&quot; disabled&gt;Move to week 4&lt;/button&gt; &lt;small&gt;Week 4 is closed.&lt;/small&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;delete&quot; data-asks=&quot;Delete “Climate feedbacks, chapter 7”?&quot; data-note=&quot;34 students have opened it.&quot; data-yes=&quot;Delete&quot; data-no=&quot;Keep it&quot;&gt;Delete&lt;/button&gt;&lt;/li&gt;
+                    &lt;/ul&gt;
+                  &lt;/details&gt;
+                &lt;/ubc-menu&gt;
+              &lt;/form&gt;
+            &lt;/td&gt;
+          &lt;/tr&gt;
+          &lt;tr&gt;
+            &lt;th scope=&quot;row&quot;&gt;Ice core data&lt;/th&gt;
+            &lt;td data-sort=&quot;2027-01-12&quot;&gt;January 12&lt;/td&gt;
+            &lt;td&gt;
+              &lt;a href=&quot;/files/f2&quot; aria-label=&quot;Open Ice core data&quot;&gt;Open&lt;/a&gt;
+              &lt;form method=&quot;post&quot; action=&quot;/files/f2&quot;&gt;
+                &lt;ubc-menu about=&quot;Ice core data&quot; button=&quot;dots&quot;&gt;
+                  &lt;details&gt;
+                    &lt;summary aria-label=&quot;Actions for Ice core data&quot;&gt;Actions&lt;/summary&gt;
+                    &lt;ul&gt;
+                      &lt;li&gt;&lt;a href=&quot;/files/f2/rename&quot;&gt;Rename&lt;/a&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;copy&quot;&gt;Copy the link&lt;/button&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;a href=&quot;/files/f2/replace&quot;&gt;Replace the file&lt;/a&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;move&quot; disabled&gt;Move to week 4&lt;/button&gt; &lt;small&gt;Week 4 is closed.&lt;/small&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;delete&quot; data-asks=&quot;Delete “Ice core data”?&quot; data-note=&quot;21 students have opened it.&quot; data-yes=&quot;Delete&quot; data-no=&quot;Keep it&quot;&gt;Delete&lt;/button&gt;&lt;/li&gt;
+                    &lt;/ul&gt;
+                  &lt;/details&gt;
+                &lt;/ubc-menu&gt;
+              &lt;/form&gt;
+            &lt;/td&gt;
+          &lt;/tr&gt;
+          &lt;tr&gt;
+            &lt;th scope=&quot;row&quot;&gt;Lecture 5 slides&lt;/th&gt;
+            &lt;td data-sort=&quot;2027-01-14&quot;&gt;January 14&lt;/td&gt;
+            &lt;td&gt;
+              &lt;a href=&quot;/files/f3&quot; aria-label=&quot;Open Lecture 5 slides&quot;&gt;Open&lt;/a&gt;
+              &lt;form method=&quot;post&quot; action=&quot;/files/f3&quot;&gt;
+                &lt;ubc-menu about=&quot;Lecture 5 slides&quot; button=&quot;dots&quot;&gt;
+                  &lt;details&gt;
+                    &lt;summary aria-label=&quot;Actions for Lecture 5 slides&quot;&gt;Actions&lt;/summary&gt;
+                    &lt;ul&gt;
+                      &lt;li&gt;&lt;a href=&quot;/files/f3/rename&quot;&gt;Rename&lt;/a&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;copy&quot;&gt;Copy the link&lt;/button&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;a href=&quot;/files/f3/replace&quot;&gt;Replace the file&lt;/a&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;move&quot; disabled&gt;Move to week 4&lt;/button&gt; &lt;small&gt;Week 4 is closed.&lt;/small&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;delete&quot; data-asks=&quot;Delete “Lecture 5 slides”?&quot; data-note=&quot;48 students have opened it.&quot; data-yes=&quot;Delete&quot; data-no=&quot;Keep it&quot;&gt;Delete&lt;/button&gt;&lt;/li&gt;
+                    &lt;/ul&gt;
+                  &lt;/details&gt;
+                &lt;/ubc-menu&gt;
+              &lt;/form&gt;
+            &lt;/td&gt;
+          &lt;/tr&gt;
+          &lt;tr&gt;
+            &lt;th scope=&quot;row&quot;&gt;Questions for the seminar on water vapour, clouds and the energy balance of the Earth&lt;/th&gt;
+            &lt;td data-sort=&quot;2027-01-15&quot;&gt;January 15&lt;/td&gt;
+            &lt;td&gt;
+              &lt;a href=&quot;/files/f4&quot; aria-label=&quot;Open Questions for the seminar on water vapour, clouds and the energy balance of the Earth&quot;&gt;Open&lt;/a&gt;
+              &lt;form method=&quot;post&quot; action=&quot;/files/f4&quot;&gt;
+                &lt;ubc-menu about=&quot;Questions for the seminar on water vapour, clouds and the energy balance of the Earth&quot; button=&quot;dots&quot;&gt;
+                  &lt;details&gt;
+                    &lt;summary aria-label=&quot;Actions for Questions for the seminar on water vapour, clouds and the energy balance of the Earth&quot;&gt;Actions&lt;/summary&gt;
+                    &lt;ul&gt;
+                      &lt;li&gt;&lt;a href=&quot;/files/f4/rename&quot;&gt;Rename&lt;/a&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;copy&quot;&gt;Copy the link&lt;/button&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;a href=&quot;/files/f4/replace&quot;&gt;Replace the file&lt;/a&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;move&quot; disabled&gt;Move to week 4&lt;/button&gt; &lt;small&gt;Week 4 is closed.&lt;/small&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;delete&quot; data-asks=&quot;Delete “Questions for the seminar on water vapour, clouds and the energy balance of the Earth”?&quot; data-note=&quot;Nobody has opened it yet.&quot; data-yes=&quot;Delete&quot; data-no=&quot;Keep it&quot;&gt;Delete&lt;/button&gt;&lt;/li&gt;
+                    &lt;/ul&gt;
+                  &lt;/details&gt;
+                &lt;/ubc-menu&gt;
+              &lt;/form&gt;
+            &lt;/td&gt;
+          &lt;/tr&gt;
+          &lt;tr&gt;
+            &lt;th scope=&quot;row&quot;&gt;Map of field sites&lt;/th&gt;
+            &lt;td data-sort=&quot;2027-01-18&quot;&gt;January 18&lt;/td&gt;
+            &lt;td&gt;
+              &lt;a href=&quot;/files/f5&quot; aria-label=&quot;Open Map of field sites&quot;&gt;Open&lt;/a&gt;
+              &lt;form method=&quot;post&quot; action=&quot;/files/f5&quot;&gt;
+                &lt;ubc-menu about=&quot;Map of field sites&quot; button=&quot;dots&quot;&gt;
+                  &lt;details&gt;
+                    &lt;summary aria-label=&quot;Actions for Map of field sites&quot;&gt;Actions&lt;/summary&gt;
+                    &lt;ul&gt;
+                      &lt;li&gt;&lt;a href=&quot;/files/f5/rename&quot;&gt;Rename&lt;/a&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;copy&quot;&gt;Copy the link&lt;/button&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;a href=&quot;/files/f5/replace&quot;&gt;Replace the file&lt;/a&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;move&quot; disabled&gt;Move to week 4&lt;/button&gt; &lt;small&gt;Week 4 is closed.&lt;/small&gt;&lt;/li&gt;
+                      &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;delete&quot; data-asks=&quot;Delete “Map of field sites”?&quot; data-note=&quot;9 students have opened it.&quot; data-yes=&quot;Delete&quot; data-no=&quot;Keep it&quot;&gt;Delete&lt;/button&gt;&lt;/li&gt;
+                    &lt;/ul&gt;
+                  &lt;/details&gt;
+                &lt;/ubc-menu&gt;
+              &lt;/form&gt;
+            &lt;/td&gt;
+          &lt;/tr&gt;
+        &lt;/tbody&gt;
+      &lt;/table&gt;
+    &lt;/ubc-table&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>delete.js</span> <button type="button" class="quiet" data-copy="code-10" aria-label="Copy delete.js" hidden>Copy</button></figcaption>
+<pre><code id="code-10">// The script of an app. After a yes, it deletes with no new page: the row goes, the page says so, and the focus goes to the next row.
+// The element does not do this, because only the app knows what happened.
+const message = document.getElementById('said')
+
+function say(kind, words) {
+  message.kind = kind
+  message.textContent = words
+  message.hidden = false
+}
+
+/** The nearest row that a person can see: the next one, or else the one before. */
+function besides(row) {
+  const rows = [...row.parentElement.children]
+  const at = rows.indexOf(row)
+  return [...rows.slice(at + 1), ...rows.slice(0, at).reverse()].find((each) =&gt; each.checkVisibility() &amp;&amp; each.querySelector('a, button'))
+}
+
+document.addEventListener('submit', async (event) =&gt; {
+  const form = event.target
+  const row = form.closest('tr')
+  const fields = new FormData(form, event.submitter)
+  // Without `asked=yes` nobody has said yes, as when the script of ubc-menu did not load. Then the form goes to the server, and its page asks.
+  if (!row || fields.get('action') !== 'delete' || fields.get('asked') !== 'yes') return
+  event.preventDefault()
+  if (form.ariaBusy) return // it is on its way
+  form.ariaBusy = 'true'
+
+  const name = row.querySelector('th').textContent.trim()
+  // `form.action` would be the button with the name &quot;action&quot;, and not the address.
+  // Only 204 says that it is deleted. A sign-in page, for example, comes with 200.
+  const answer = await fetch(form.getAttribute('action'), { method: 'POST', headers: { accept: 'application/json' }, body: new URLSearchParams(fields) }).catch(() =&gt; undefined)
+  form.ariaBusy = null
+  if (answer?.status !== 204) return say('failed', `We could not delete “${name}”. Load the page again, and try once more.`)
+
+  const table = row.closest('ubc-table') ?? row.closest('table')
+  const next = besides(row)
+  // A person who went to another part of the page stays there.
+  const isHere = row.contains(document.activeElement) || document.activeElement === document.body
+  row.remove()
+  say('saved', `“${name}” is deleted.`)
+  let place = next?.querySelector('a, button') ?? document.querySelector('h1')
+  if (!table.querySelector('tbody tr')) {
+    place = document.createElement('p')
+    place.textContent = 'You have no files.'
+    table.replaceWith(place)
+  }
+  if (!isHere) return
+  if (!place.matches('a, button')) place.tabIndex = -1 // so that a script can give it the focus
+  place.focus()
+})</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2 id="words">Change the words</h2>
+<p>You can change every word:</p>
+<ul>
+<li><strong>The button:</strong> write the word in <code>&lt;summary&gt;</code>, such as <em>Manage</em>. An empty <code>&lt;summary&gt;</code> gives “Actions”.</li>
+<li><strong>Its name for a screen reader:</strong> the element adds “for” and <code>about</code> to the word. In another language, write the whole name in <code>aria-label</code> on <code>&lt;summary&gt;</code>. Start it with the word on the button.</li>
+<li><strong>The Close button of <code>sheet</code>:</strong> <code>close="Fermer"</code>.</li>
+<li><strong>When the menu asks again:</strong> <code>again="Quelque chose a changé. Vérifiez avant de répondre."</code>. <a href="#again">It asks again</a> when something changes under the question. Without this setting, it says “Something changed. Look again before you answer.”</li>
+<li><strong>The question:</strong> <code>data-asks</code> on the button of the action.</li>
+<li><strong>What a person must know before the answer:</strong> <code>data-note</code>, such as “21 students have opened it.”</li>
+<li><strong>The two answers:</strong> <code>data-yes</code> and <code>data-no</code>. Without them, they are the words of the action, and “Keep it”.</li>
+</ul>
+<section class="example">
+<h3>Another word on the button</h3>
+<div class="live phone"><iframe src="examples/menu/booking.html" title="Example: Another word on the button" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/menu/booking.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>booking.html</span> <button type="button" class="quiet" data-copy="code-11" aria-label="Copy booking.html" hidden>Copy</button></figcaption>
+<pre><code id="code-11">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Your office hour, Climate Science 201&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate Science 201&quot;&gt;
+    &lt;h1&gt;Your office hour&lt;/h1&gt;
+    &lt;p&gt;&lt;strong&gt;Office hour with Dr. Osei&lt;/strong&gt;&lt;/p&gt;
+    &lt;p&gt;Thursday at 2:20 pm&lt;/p&gt;
+    &lt;p&gt;Room 2.14&lt;/p&gt;
+    &lt;form method=&quot;post&quot; action=&quot;/bookings/b1&quot;&gt;
+      &lt;ubc-menu about=&quot;Office hour with Dr. Osei&quot;&gt;
+        &lt;details&gt;
+          &lt;summary&gt;Manage&lt;/summary&gt;
+          &lt;ul&gt;
+            &lt;li&gt;&lt;a href=&quot;/times&quot;&gt;Choose another time&lt;/a&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;a href=&quot;/bookings/b1/calendar&quot;&gt;Add to my calendar&lt;/a&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;cancel&quot; data-asks=&quot;Cancel your booking?&quot; data-note=&quot;Another student can take the time at once.&quot; data-yes=&quot;Cancel the booking&quot; data-no=&quot;Keep it&quot;&gt;Cancel the booking&lt;/button&gt;&lt;/li&gt;
+          &lt;/ul&gt;
+        &lt;/details&gt;
+      &lt;/ubc-menu&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>A page in French</h3>
+<div class="live phone"><iframe src="examples/menu/french.html" title="Example: A page in French" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/menu/french.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>french.html</span> <button type="button" class="quiet" data-copy="code-12" aria-label="Copy french.html" hidden>Copy</button></figcaption>
+<pre><code id="code-12">&lt;!doctype html&gt;
+&lt;html lang=&quot;fr&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Un fichier, Science du climat 201&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Science du climat 201&quot;&gt;
+    &lt;h1&gt;Données des carottes de glace&lt;/h1&gt;
+    &lt;p&gt;Les étudiants voient ce fichier en semaine 3.&lt;/p&gt;
+    &lt;form method=&quot;post&quot; action=&quot;/files/f2&quot;&gt;
+      &lt;ubc-menu about=&quot;Données des carottes de glace&quot; close=&quot;Fermer&quot;&gt;
+        &lt;details&gt;
+          &lt;summary aria-label=&quot;Gérer Données des carottes de glace&quot;&gt;Gérer&lt;/summary&gt;
+          &lt;ul&gt;
+            &lt;li&gt;&lt;a href=&quot;/files/f2/rename&quot;&gt;Renommer&lt;/a&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;copy&quot;&gt;Copier le lien&lt;/button&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;move&quot; disabled&gt;Déplacer en semaine 4&lt;/button&gt; &lt;small&gt;La semaine 4 est fermée.&lt;/small&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;delete&quot; data-asks=&quot;Supprimer « Données des carottes de glace » ?&quot; data-note=&quot;21 étudiants l’ont ouvert.&quot; data-yes=&quot;Supprimer&quot; data-no=&quot;Garder&quot;&gt;Supprimer&lt;/button&gt;&lt;/li&gt;
+          &lt;/ul&gt;
+        &lt;/details&gt;
+      &lt;/ubc-menu&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2 id="off">An action that is not available</h2>
+<p>Write <code>disabled</code> on the button, and the reason in <code>&lt;small&gt;</code> after it. A person learns why, and does not search for an action that is gone.</p>
+<pre><code>&lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;move&quot; disabled&gt;Move to week 4&lt;/button&gt; &lt;small&gt;Week 4 is closed.&lt;/small&gt;&lt;/li&gt;</code></pre>
+<p>A person with a keyboard can reach this line, and its reason is a part of its name. A press does nothing. Your server must refuse the action too, because anyone can send it.</p>
+<p>To make it available again, set the property: <code>button.disabled = false</code>. Then remove the reason: <code>button.querySelector('small')?.remove()</code>.</p>
+<p><code>button.removeAttribute('disabled')</code> is not enough, because the element took that attribute away. React does the same when <code>disabled</code> becomes false. So set the property yourself there, on the button.</p>
+
+<h2 id="delete">Ask before Delete</h2>
+<p>Write <code>data-asks</code> on each button that can do harm. Its value is the whole question:</p>
+<pre><code>&lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;delete&quot; data-asks=&quot;Delete “Ice core data”?&quot; data-note=&quot;21 students have opened it.&quot; data-yes=&quot;Delete&quot; data-no=&quot;Keep it&quot;&gt;Delete&lt;/button&gt;&lt;/li&gt;</code></pre>
+<ul>
+<li>The action stands last in the list, apart from the others.</li>
+<li>After a press, the question takes the place of the list. The focus goes to <em>Keep it</em>.</li>
+<li>For half a second, the other button looks paler, and a press on it does nothing. So a double press deletes nothing.</li>
+<li>After a yes, the form goes as usual. It has the name and the value of the button, and also <code>asked=yes</code>.</li>
+<li>It asks for a button that sends a form. It does not ask for a link, or for <code>type="button"</code>.</li>
+</ul>
+<h3 id="again">When something changes under the question</h3>
+<p>Your app can change the page while a person reads the question. Then a yes could be about another thing. So the menu compares the name, the words, the address and the fields of the form.</p>
+<ul>
+<li>When one of them changed, a yes sends nothing. The menu asks again, with the new words, and says that something changed.</li>
+<li>When the action is gone or not available, the menu closes and sends nothing.</li>
+<li>When your script writes the whole menu again, the question closes. The person starts again.</li>
+</ul>
+<p>A hidden field that changes all the time, such as a clock, makes each yes a new question. Take that field out of the form. Add its value when the form goes: <code>form.addEventListener('formdata', (event) =&gt; event.formData.set('time', Date.now()))</code>.</p>
+
+<h2 id="server">What your server must do</h2>
+<p><strong><code>asked=yes</code> is no proof: anyone can send it.</strong> It is there for a slip of the finger, and not for safety. The server checks each time who the person is, and what they may do.</p>
+<p>For each post, check in this order:</p>
+<ol>
+<li>The person is signed in. Take the person from your sign-in, and never from a field.</li>
+<li>The post comes from a page of your app. Without this check, a page on another site can post as the person.</li>
+<li>The person may do this to this thing. For the file of another person, answer 404, as for no file.</li>
+<li>The action is open now. A button with <code>disabled</code> stops nobody.</li>
+<li>For a dangerous action, <code>asked</code> is <code>yes</code>. If not, answer with a page that asks.</li>
+</ol>
+<p>This is step 5 in the example server:</p>
+<pre><code>if (action === 'delete') {
+// The element adds `asked=yes` only after a person said yes. Without it, ask. This is for a slip, and it is no proof of who asks.
+if (asked !== 'yes') return { status: 200, html: askPage(file) }
+files.delete(file.id)
+return isScript ? { status: 204 } : { status: 303, location: '/files?done=delete' }</code></pre>
+<h3 id="ask">The page that asks</h3>
+<p>The script of the element can fail to load. Then <em>Delete</em> sends the form at once, with no <code>asked</code>. So the server deletes nothing, and answers with this page:</p>
+<section class="example">
+<h3>The page that asks</h3>
+<div class="live phone"><iframe src="examples/menu/ask.html" title="Example: The page that asks" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/menu/ask.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>ask.html</span> <button type="button" class="quiet" data-copy="code-13" aria-label="Copy ask.html" hidden>Copy</button></figcaption>
+<pre><code id="code-13">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Delete a file, Climate Science 201&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate Science 201&quot;&gt;
+    &lt;!-- The server answers with this page when it gets action=delete without asked=yes. So Delete asks with no script too. --&gt;
+    &lt;h1&gt;Delete “Ice core data”?&lt;/h1&gt;
+    &lt;p&gt;21 students have opened it.&lt;/p&gt;
+    &lt;form method=&quot;post&quot; action=&quot;/files/f2&quot;&gt;
+      &lt;input type=&quot;hidden&quot; name=&quot;asked&quot; value=&quot;yes&quot;&gt;
+      &lt;button class=&quot;danger&quot; name=&quot;action&quot; value=&quot;delete&quot;&gt;Delete&lt;/button&gt;
+    &lt;/form&gt;
+    &lt;form action=&quot;/files&quot;&gt;
+      &lt;button class=&quot;quiet&quot;&gt;Keep it&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<p>Only the button of this page sends <code>asked=yes</code>, from a hidden field. Never write that field in the form of the menu.</p>
+<h3 id="example">A server to copy</h3>
+<p>This one needs only Node. Change two things before you use it:</p>
+<ul>
+<li><strong>The sign-in.</strong> The example believes any name in a cookie. Put your own sign-in there.</li>
+<li><strong>The memory.</strong> The files are gone when the server stops. Use your database.</li>
+</ul>
+<figure class="code">
+<figcaption><span>server.js</span> <button type="button" class="quiet" data-copy="code-14" aria-label="Copy server.js" hidden>Copy</button></figcaption>
+<pre><code id="code-14">// The files of a person, and what a person can do with them. A page of this server works with no script.
+// It holds the files in memory, so they are gone when the server stops. Your app keeps them in its database.
+import { randomUUID } from 'node:crypto'
+import { readFileSync, readdirSync, realpathSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { extname, join } from 'node:path'
+import { assetsDir } from 'ubc-web-components'
+
+// Words that a person wrote can have a tag in them. Put each word through this before it goes in HTML.
+const escape = (text) =&gt; String(text).replace(/[&amp;&lt;&gt;&quot;']/g, (mark) =&gt; `&amp;#${mark.charCodeAt()};`)
+
+// Signs that nobody sees. A name of only these would be a link with no words.
+const unseen = /[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{C}\u2800]/gu
+
+const readers = ({ opened }) =&gt; (opened ? `${opened} ${opened === 1 ? 'student has' : 'students have'} opened it.` : 'Nobody has opened it yet.')
+const question = ({ name }) =&gt; `Delete “${name}”?`
+
+/** Whether the post comes from a page of this app. Without this check, a page on another site can post as the person. */
+function isFromHere({ 'sec-fetch-site': site, origin, host }) {
+  return site ? site === 'same-origin' : !!origin &amp;&amp; origin.replace(/^https?:\/\//, '') === host // behind a proxy, compare with the address of your app
+}
+
+const page = (title, main) =&gt; `&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;${title}&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/delete.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate Science 201&quot;&gt;
+    &lt;h1&gt;${title}&lt;/h1&gt;
+${main}
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;`
+
+const row = (file) =&gt; {
+  const name = escape(file.name)
+  const path = `/files/${escape(file.id)}`
+  return `&lt;tr&gt;
+  &lt;th scope=&quot;row&quot;&gt;${name}&lt;/th&gt;
+  &lt;td&gt;
+    &lt;a href=&quot;${path}&quot; aria-label=&quot;Open ${name}&quot;&gt;Open&lt;/a&gt;
+    &lt;form method=&quot;post&quot; action=&quot;${path}&quot;&gt;
+      &lt;ubc-menu about=&quot;${name}&quot;&gt;
+        &lt;details&gt;
+          &lt;summary aria-label=&quot;Actions for ${name}&quot;&gt;Actions&lt;/summary&gt;
+          &lt;ul&gt;
+            &lt;li&gt;&lt;a href=&quot;${path}/rename&quot;&gt;Rename&lt;/a&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;copy&quot;&gt;Copy the link&lt;/button&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;move&quot; disabled&gt;Move to week 4&lt;/button&gt; &lt;small&gt;Week 4 is closed.&lt;/small&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;delete&quot; data-asks=&quot;${escape(question(file))}&quot; data-note=&quot;${readers(file)}&quot; data-yes=&quot;Delete&quot; data-no=&quot;Keep it&quot;&gt;Delete&lt;/button&gt;&lt;/li&gt;
+          &lt;/ul&gt;
+        &lt;/details&gt;
+      &lt;/ubc-menu&gt;
+    &lt;/form&gt;
+  &lt;/td&gt;
+&lt;/tr&gt;`
+}
+
+const back = '&lt;p&gt;&lt;a href=&quot;/files&quot;&gt;Back to your files&lt;/a&gt;&lt;/p&gt;'
+const problem = (status, title, words) =&gt; ({ status, html: page(title, `&lt;p&gt;${words}&lt;/p&gt;\n${back}`) })
+
+/** The page that asks. A person sees it when the element did not ask, as when its script does not load. Only its first button sends `asked=yes`. */
+const askPage = (file) =&gt; page(escape(question(file)), `&lt;p&gt;${readers(file)}&lt;/p&gt;
+&lt;form method=&quot;post&quot; action=&quot;/files/${escape(file.id)}&quot;&gt;
+  &lt;input type=&quot;hidden&quot; name=&quot;asked&quot; value=&quot;yes&quot;&gt;
+  &lt;button class=&quot;danger&quot; name=&quot;action&quot; value=&quot;delete&quot;&gt;Delete&lt;/button&gt;
+&lt;/form&gt;
+&lt;form action=&quot;/files&quot;&gt;
+  &lt;button class=&quot;quiet&quot;&gt;Keep it&lt;/button&gt;
+&lt;/form&gt;`)
+
+/** `typed` is a name that we refused. The field keeps it, so the person can mend it. */
+const renamePage = (file, typed) =&gt; page('Change the name', `&lt;form method=&quot;post&quot; action=&quot;/files/${escape(file.id)}&quot;&gt;
+  &lt;label for=&quot;name&quot;&gt;New name&lt;/label&gt;
+  &lt;input id=&quot;name&quot; name=&quot;name&quot; value=&quot;${escape(typed ?? file.name)}&quot; maxlength=&quot;200&quot; required${typed === undefined ? '' : ' aria-invalid=&quot;true&quot; aria-describedby=&quot;name-problem&quot;'}&gt;
+  ${typed === undefined ? '' : '&lt;p class=&quot;ubc-error&quot; id=&quot;name-problem&quot;&gt;Write a name of 1 to 200 letters.&lt;/p&gt;'}
+  &lt;button name=&quot;action&quot; value=&quot;rename&quot;&gt;Save the name&lt;/button&gt;
+&lt;/form&gt;
+${back}`)
+
+/** What the page says after an action. The address has only the name of the action, so nobody can put words of their own in the page. */
+const done = new Map([['delete', 'The file is deleted.'], ['rename', 'The new name is saved.']])
+
+/** `list` has the first files: `{ id, person, name, opened }`. */
+export function makeFiles(list = []) {
+  const files = new Map(list.map((file) =&gt; [file.id, { ...file }]))
+
+  function show(person, query) {
+    const own = [...files.values()].filter((file) =&gt; file.person === person)
+    const words = done.get(query.get('done'))
+    return { status: 200, html: page('Your files', `&lt;ubc-message id=&quot;said&quot; kind=&quot;saved&quot;${words ? '' : ' hidden'}&gt;${words ?? ''}&lt;/ubc-message&gt;
+${own.length ? `&lt;ubc-table&gt;
+&lt;table&gt;
+&lt;thead&gt;&lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;File&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Actions&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
+&lt;tbody&gt;
+${own.map(row).join('\n')}
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;/ubc-table&gt;` : '&lt;p&gt;You have no files.&lt;/p&gt;'}`) }
+  }
+
+  function act(file, { action, asked, name = '' }, isScript) {
+    if (action === 'delete') {
+      // The element adds `asked=yes` only after a person said yes. Without it, ask. This is for a slip, and it is no proof of who asks.
+      if (asked !== 'yes') return { status: 200, html: askPage(file) }
+      files.delete(file.id)
+      return isScript ? { status: 204 } : { status: 303, location: '/files?done=delete' }
+    }
+    if (action === 'rename') {
+      const now = name.trim()
+      if (!now.replace(unseen, '') || now.length &gt; 200) return { status: 422, html: renamePage(file, name) }
+      file.name = now
+      return { status: 303, location: '/files?done=rename' }
+    }
+    // A server cannot copy, so with no script it shows the link. Your app can listen to `submit`, and copy it with a script.
+    if (action === 'copy') return { status: 200, html: page('Copy the link', `&lt;p&gt;Hold this link, or press it with the right mouse button. Then choose to copy it.&lt;/p&gt;\n&lt;p&gt;&lt;a href=&quot;/files/${escape(file.id)}&quot;&gt;${escape(file.name)}&lt;/a&gt;&lt;/p&gt;\n${back}`) }
+    // The button is `disabled` in the page, but anyone can send this. So the server has the rule too.
+    if (action === 'move') return problem(409, 'We did not move the file', 'Week 4 is closed.')
+    return problem(400, 'We do not know this action', 'Nothing has changed.')
+  }
+
+  return {
+    all: () =&gt; [...files.values()],
+    add: (file) =&gt; files.set(file.id, file),
+
+    /** `person` is who is signed in. It gives `{ status, html, location }`. */
+    answer(person, { method, path, query, headers, fields }) {
+      // First who the person is, then where the post comes from, then what they may do. `asked=yes` replaces none of these.
+      if (!person) return problem(401, 'Sign in first', 'Nothing has changed.')
+      if (method === 'POST' &amp;&amp; !isFromHere(headers)) return problem(403, 'This did not come from our page', 'Nothing has changed.')
+      if (path === '/files' &amp;&amp; method === 'GET') return show(person, query)
+
+      const [, id, rename] = /^\/files\/([\w-]+)(\/rename)?$/.exec(path) ?? []
+      const file = files.get(id)
+      // The same answer for a file of another person as for no file. So nobody learns which files there are.
+      if (file?.person !== person) return problem(404, 'There is no such file', 'Perhaps it is already deleted.')
+      if (method === 'POST' &amp;&amp; !rename) return act(file, fields, headers.accept === 'application/json')
+      if (method !== 'GET') return problem(405, 'We cannot do that here', 'Nothing has changed.')
+      return { status: 200, html: rename ? renamePage(file) : page(escape(file.name), `&lt;p&gt;Your app shows the file here.&lt;/p&gt;\n${back}`) }
+    },
+  }
+}
+
+/** Reads an ordinary form. A form of this app is short, so a long one is refused: then it gives undefined.
+ * It reads a long one to its end, and keeps none of it, because a browser shows the answer only after it has sent everything. Node ends a request after 5 minutes. */
+async function readForm(request) {
+  let body = ''
+  let isLong = false
+  for await (const piece of request.setEncoding('utf8')) {
+    if (!isLong) body += piece
+    if (body.length &gt; 10_000) [isLong, body] = [true, '']
+  }
+  return isLong ? undefined : Object.fromEntries(new URLSearchParams(body))
+}
+
+/** The server, with the rules of `makeFiles`. */
+export function makeServer(files) {
+  const known = new Set() // the people who have their first files
+
+  // The files of the elements, by their address. In Express, `express.static(assetsDir)` does this.
+  const kinds = { '.css': 'text/css', '.js': 'text/javascript' }
+  const ui = new Map(readdirSync(assetsDir).filter((name) =&gt; extname(name) in kinds).map((name) =&gt; [`/ui/${name}`, readFileSync(join(assetsDir, name))]))
+  ui.set('/delete.js', readFileSync(new URL('delete.js', import.meta.url)))
+
+  return createServer(async (request, response) =&gt; {
+    // All of the work is in this `try`, the sign-in too. A fault outside it, as when the database is away, ends the server for everyone.
+    try {
+      // The browser loads files from this app only, runs no script that is written in the HTML, and sends to this app only.
+      // No page of another address can show this one in a frame, so nobody can lead a person to press Delete there.
+      response.setHeader('content-security-policy', &quot;default-src 'self'; form-action 'self'; frame-ancestors 'self'; base-uri 'none'&quot;)
+      const url = URL.parse(request.url, 'http://localhost')
+      if (!url) return response.writeHead(400).end()
+      if (ui.has(url.pathname)) return response.writeHead(200, { 'content-type': `${kinds[extname(url.pathname)]}; charset=utf-8` }).end(ui.get(url.pathname))
+
+      // Put the sign-in of your app here. This stand-in believes any name, and proves nothing.
+      // Only a page makes a new person. A post with no person is refused.
+      let person = /(?:^|; )person=([\w-]+)/.exec(request.headers.cookie ?? '')?.[1]
+      if (!person &amp;&amp; request.method === 'GET') {
+        person = randomUUID()
+        response.setHeader('set-cookie', `person=${person}; HttpOnly; SameSite=Lax; Path=/`) // add `Secure` when your app has https
+      }
+      // The files are only in memory. So after a restart, a person with an old cookie is new too.
+      if (request.method === 'GET' &amp;&amp; !known.has(person)) {
+        for (const [name, opened] of [['Ice core data', 21], ['Lecture 5 slides', 48], ['Map of field sites', 0]]) files.add({ id: randomUUID(), person, name, opened })
+        known.add(person)
+      }
+
+      let fields = {}
+      try {
+        if (request.method === 'POST') fields = await readForm(request)
+      } catch {
+        return response.destroy() // the browser went away while it sent the form
+      }
+      const { status, html = '', location } = fields
+        ? files.answer(person, { method: request.method, path: url.pathname, query: url.searchParams, headers: request.headers, fields })
+        : problem(413, 'This is too long', 'Nothing has changed.')
+      // `no-store`: the page is for one person, and Back must not show a file that is gone.
+      response.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...(location &amp;&amp; { location }) }).end(html)
+    } catch (error) {
+      // A fault of our own. The log has all of it, and the person learns only that it went wrong.
+      console.error(error)
+      if (response.headersSent) return response.destroy() // a part of the answer is on its way, so there can be no other
+      const { status, html } = problem(500, 'Something went wrong', 'Go back, and look at your files.')
+      response.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }).end(html)
+    }
+  })
+}
+
+function start() {
+  const server = makeServer(makeFiles())
+  server.listen(process.env.PORT ?? 3000, () =&gt; console.log(`http://localhost:${server.address().port}/files`))
+}
+
+// Only `node server.js` starts it. An import, as in a test, gets the rules alone.
+if (process.argv[1] &amp;&amp; realpathSync(process.argv[1]) === import.meta.filename) start()</code></pre>
+</figure>
+
+
+<h2 id="script">Send it with a script</h2>
+<p>With no script of your own, the browser opens the page that your server answers. To stay on the page, listen for <code>submit</code>, as for any form. The event comes only after a yes.</p>
+<ul>
+<li>Read <code>new FormData(form, event.submitter)</code> at once, before any <code>await</code>. After an <code>await</code>, <code>asked=yes</code> is gone.</li>
+<li>If <code>asked</code> is not there, do not stop the event. The form then goes to your server, and its page asks.</li>
+<li>Read the address with <code>form.getAttribute('action')</code>. In these forms, <code>form.action</code> gives the buttons with the name <code>action</code>, and not the address.</li>
+<li>Believe only the answer that means “deleted”, which is 204 here. A sign-in page answers 200.</li>
+<li>Say what happened with <a href="ubc-message.html">ubc-message</a>, also when it fails. The menu says nothing, because only your app knows.</li>
+<li>After a deletion, move the focus to the next row. If you do not, a person with a keyboard loses their place.</li>
+</ul>
+<p>The tables on this page use this script:</p>
+<figure class="code">
+<figcaption><span>delete.js</span> <button type="button" class="quiet" data-copy="code-15" aria-label="Copy delete.js" hidden>Copy</button></figcaption>
+<pre><code id="code-15">// The script of an app. After a yes, it deletes with no new page: the row goes, the page says so, and the focus goes to the next row.
+// The element does not do this, because only the app knows what happened.
+const message = document.getElementById('said')
+
+function say(kind, words) {
+  message.kind = kind
+  message.textContent = words
+  message.hidden = false
+}
+
+/** The nearest row that a person can see: the next one, or else the one before. */
+function besides(row) {
+  const rows = [...row.parentElement.children]
+  const at = rows.indexOf(row)
+  return [...rows.slice(at + 1), ...rows.slice(0, at).reverse()].find((each) =&gt; each.checkVisibility() &amp;&amp; each.querySelector('a, button'))
+}
+
+document.addEventListener('submit', async (event) =&gt; {
+  const form = event.target
+  const row = form.closest('tr')
+  const fields = new FormData(form, event.submitter)
+  // Without `asked=yes` nobody has said yes, as when the script of ubc-menu did not load. Then the form goes to the server, and its page asks.
+  if (!row || fields.get('action') !== 'delete' || fields.get('asked') !== 'yes') return
+  event.preventDefault()
+  if (form.ariaBusy) return // it is on its way
+  form.ariaBusy = 'true'
+
+  const name = row.querySelector('th').textContent.trim()
+  // `form.action` would be the button with the name &quot;action&quot;, and not the address.
+  // Only 204 says that it is deleted. A sign-in page, for example, comes with 200.
+  const answer = await fetch(form.getAttribute('action'), { method: 'POST', headers: { accept: 'application/json' }, body: new URLSearchParams(fields) }).catch(() =&gt; undefined)
+  form.ariaBusy = null
+  if (answer?.status !== 204) return say('failed', `We could not delete “${name}”. Load the page again, and try once more.`)
+
+  const table = row.closest('ubc-table') ?? row.closest('table')
+  const next = besides(row)
+  // A person who went to another part of the page stays there.
+  const isHere = row.contains(document.activeElement) || document.activeElement === document.body
+  row.remove()
+  say('saved', `“${name}” is deleted.`)
+  let place = next?.querySelector('a, button') ?? document.querySelector('h1')
+  if (!table.querySelector('tbody tr')) {
+    place = document.createElement('p')
+    place.textContent = 'You have no files.'
+    table.replaceWith(place)
+  }
+  if (!isHere) return
+  if (!place.matches('a, button')) place.tabIndex = -1 // so that a script can give it the focus
+  place.focus()
+})</code></pre>
+</figure>
+
+
+<h2 id="dialog">Ask in your own dialog</h2>
+<p>Before the question, the element sends <code>ubc-menu-ask</code>. Its <code>event.detail</code> has <code>action</code>, the value of the button, and <code>about</code>, the name of the thing. It also has <code>go</code>, a function.</p>
+<ol>
+<li>Call <code>event.preventDefault()</code>. The menu closes, and asks nothing.</li>
+<li>Open your dialog.</li>
+<li>After a yes, call <code>event.detail.go()</code>. The form goes with <code>asked=yes</code>, and your <code>submit</code> listener hears it.</li>
+<li>After a no, do nothing.</li>
+</ol>
+<p><code>go()</code> sends the form once. When the action changed or went away after the question, it sends nothing, and the console says so.</p>
+<section class="example">
+<h3>A dialog of the app</h3>
+<div class="live wide"><iframe src="examples/menu/dialog.html" title="Example: A dialog of the app" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/menu/dialog.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>dialog.html</span> <button type="button" class="quiet" data-copy="code-16" aria-label="Copy dialog.html" hidden>Copy</button></figcaption>
+<pre><code id="code-16">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;One file, with a dialog of the app, Climate Science 201&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;dialog.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate Science 201&quot;&gt;
+    &lt;h1&gt;Ice core data&lt;/h1&gt;
+    &lt;p&gt;Here the app asks before it deletes, in a dialog of its own.&lt;/p&gt;
+    &lt;form method=&quot;post&quot; action=&quot;/files/f2&quot;&gt;
+      &lt;ubc-menu about=&quot;Ice core data&quot;&gt;
+        &lt;details&gt;
+          &lt;summary&gt;Actions&lt;/summary&gt;
+          &lt;ul&gt;
+            &lt;li&gt;&lt;a href=&quot;/files/f2/rename&quot;&gt;Rename&lt;/a&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;copy&quot;&gt;Copy the link&lt;/button&gt;&lt;/li&gt;
+            &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;delete&quot; data-asks=&quot;Delete “Ice core data”?&quot; data-note=&quot;You cannot get it back.&quot; data-yes=&quot;Delete&quot; data-no=&quot;Keep it&quot;&gt;Delete&lt;/button&gt;&lt;/li&gt;
+          &lt;/ul&gt;
+        &lt;/details&gt;
+      &lt;/ubc-menu&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>dialog.js</span> <button type="button" class="quiet" data-copy="code-17" aria-label="Copy dialog.js" hidden>Copy</button></figcaption>
+<pre><code id="code-17">// The dialog of an app, in place of the question of ubc-menu.
+const make = (tag, words = '', set = {}) =&gt; Object.assign(document.createElement(tag), { textContent: words }, set)
+
+const title = make('h2', '', { id: 'ask' })
+const answers = make('form', '', { method: 'dialog' }) // each button closes the dialog, and its value is the answer
+answers.append(make('button', 'Keep it', { value: 'no', className: 'quiet', autofocus: true }), make('button', 'Delete', { value: 'yes', className: 'danger' }))
+const dialog = make('dialog')
+dialog.setAttribute('aria-labelledby', title.id)
+dialog.append(title, make('p', 'You cannot get it back.'), answers)
+document.body.append(dialog)
+
+let go
+document.addEventListener('ubc-menu-ask', (event) =&gt; {
+  if (event.detail.action !== 'delete') return // the menu asks about the others
+  event.preventDefault() // the menu closes, and asks nothing
+  go = event.detail.go
+  title.textContent = `Delete “${event.detail.about}”?`
+  dialog.returnValue = '' // Escape keeps the answer of the last time
+  dialog.showModal()
+})
+// go() sends the action, with `asked=yes`.
+dialog.addEventListener('close', () =&gt; { if (dialog.returnValue === 'yes') go() })</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2 id="table">In a table</h2>
+<ul>
+<li>Let your server write the HTML of the table. <code>rows</code> of <a href="ubc-table.html">ubc-table</a> takes no buttons.</li>
+<li>Give the menu a column of its own, with a heading such as “Actions”. In a table with <code>wide</code>, the column of names stays in place. A menu in that column has little room.</li>
+<li>With <code>layout="strip"</code>, do not use <code>rowspan</code> in the body of the table. If you do, the strip opens inside its cell, and has little room.</li>
+<li>With <code>layout="strip"</code>, do not place other things in that row with <code>position: absolute</code>. They can move while the menu is open.</li>
+<li>The search of <code>ubc-table</code> does not read the menus. So a search for “delete” does not find every row.</li>
+<li>When the table sorts, hides the row or changes to blocks, the menu closes.</li>
+</ul>
+
+<h2 id="list">In a list</h2>
+<p>A menu can also stand in each item of an ordinary list, such as a list of messages. Give each item its own form and its own <code>about</code>.</p>
+<section class="example">
+<h3>A menu for each message</h3>
+<div class="live phone"><iframe src="examples/menu/list.html" title="Example: A menu for each message" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/menu/list.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>list.html</span> <button type="button" class="quiet" data-copy="code-18" aria-label="Copy list.html" hidden>Copy</button></figcaption>
+<pre><code id="code-18">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Messages, Climate Science 201&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate Science 201&quot;&gt;
+    &lt;h1&gt;Your messages&lt;/h1&gt;
+    &lt;ul&gt;
+      &lt;li&gt;
+        &lt;p&gt;&lt;strong&gt;Priya Raman&lt;/strong&gt;&lt;/p&gt;
+        &lt;p&gt;Can we meet on Thursday to look at the ice core data?&lt;/p&gt;
+        &lt;form method=&quot;post&quot; action=&quot;/messages/m1&quot;&gt;
+          &lt;ubc-menu about=&quot;Message from Priya Raman&quot;&gt;
+            &lt;details&gt;
+              &lt;summary&gt;Actions&lt;/summary&gt;
+              &lt;ul&gt;
+                &lt;li&gt;&lt;a href=&quot;/messages/m1/reply&quot;&gt;Reply&lt;/a&gt;&lt;/li&gt;
+                &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;unread&quot;&gt;Mark as not read&lt;/button&gt;&lt;/li&gt;
+                &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;delete&quot; data-asks=&quot;Delete the message from Priya Raman?&quot; data-note=&quot;You cannot get it back.&quot; data-yes=&quot;Delete&quot; data-no=&quot;Keep it&quot;&gt;Delete&lt;/button&gt;&lt;/li&gt;
+              &lt;/ul&gt;
+            &lt;/details&gt;
+          &lt;/ubc-menu&gt;
+        &lt;/form&gt;
+      &lt;/li&gt;
+      &lt;li&gt;
+        &lt;p&gt;&lt;strong&gt;Mei Tanaka&lt;/strong&gt;&lt;/p&gt;
+        &lt;p&gt;I put my notes of week 3 in the shared folder.&lt;/p&gt;
+        &lt;form method=&quot;post&quot; action=&quot;/messages/m2&quot;&gt;
+          &lt;ubc-menu about=&quot;Message from Mei Tanaka&quot;&gt;
+            &lt;details&gt;
+              &lt;summary&gt;Actions&lt;/summary&gt;
+              &lt;ul&gt;
+                &lt;li&gt;&lt;a href=&quot;/messages/m2/reply&quot;&gt;Reply&lt;/a&gt;&lt;/li&gt;
+                &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;unread&quot;&gt;Mark as not read&lt;/button&gt;&lt;/li&gt;
+                &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;delete&quot; data-asks=&quot;Delete the message from Mei Tanaka?&quot; data-note=&quot;You cannot get it back.&quot; data-yes=&quot;Delete&quot; data-no=&quot;Keep it&quot;&gt;Delete&lt;/button&gt;&lt;/li&gt;
+              &lt;/ul&gt;
+            &lt;/details&gt;
+          &lt;/ubc-menu&gt;
+        &lt;/form&gt;
+      &lt;/li&gt;
+      &lt;li&gt;
+        &lt;p&gt;&lt;strong&gt;Sam Okafor&lt;/strong&gt;&lt;/p&gt;
+        &lt;p&gt;Which chapter is the seminar about?&lt;/p&gt;
+        &lt;form method=&quot;post&quot; action=&quot;/messages/m3&quot;&gt;
+          &lt;ubc-menu about=&quot;Message from Sam Okafor&quot;&gt;
+            &lt;details&gt;
+              &lt;summary&gt;Actions&lt;/summary&gt;
+              &lt;ul&gt;
+                &lt;li&gt;&lt;a href=&quot;/messages/m3/reply&quot;&gt;Reply&lt;/a&gt;&lt;/li&gt;
+                &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;unread&quot;&gt;Mark as not read&lt;/button&gt;&lt;/li&gt;
+                &lt;li&gt;&lt;button name=&quot;action&quot; value=&quot;delete&quot; data-asks=&quot;Delete the message from Sam Okafor?&quot; data-note=&quot;You cannot get it back.&quot; data-yes=&quot;Delete&quot; data-no=&quot;Keep it&quot;&gt;Delete&lt;/button&gt;&lt;/li&gt;
+              &lt;/ul&gt;
+            &lt;/details&gt;
+          &lt;/ubc-menu&gt;
+        &lt;/form&gt;
+      &lt;/li&gt;
+    &lt;/ul&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2 id="frame">In a frame, such as Canvas</h2>
+<p>Canvas can show a tool in a tall frame, and a person sees only a part of it. The menu opens in the part that the person sees. You set nothing for this.</p>
+<ul>
+<li>A menu cannot go past the edge of its frame. Near the end of the frame, it opens above its button.</li>
+<li>The example server lets no other site show its pages in a frame. For a tool in Canvas, add the address of Canvas to <code>frame-ancestors</code>, in the header <code>Content-Security-Policy</code>.</li>
+</ul>
+
+<h2 id="access">Keyboard and screen reader</h2>
+<ul>
+<li>Tab, the arrow keys, Home and End go through the actions. Escape closes the menu.</li>
+<li>After it closes, the focus goes back to the button. When a person pressed another control, the focus stays there.</li>
+<li>Only one menu is open at a time.</li>
+<li>It is a button that opens a list of links and buttons. It is not <code>role="menu"</code>, which allows no reason beside an action, and no question.</li>
+</ul>
+<h3 id="tested">What we tested, and what not</h3>
+<p>Our tests use Chromium, Firefox and WebKit. They cover the keyboard, light and dark, forced colours and large text. They also cover the width of a phone, and a tall frame from another site.</p>
+<p>We did not test it with a real screen reader, a real phone or a real Canvas page. Try your page there before a class depends on it.</p>
+
+<h2 id="how">How it works</h2>
+<p>A button that opens a short list of actions about one thing.</p>
+
+<h2 id="reference">Reference</h2>
+<h3 id="attributes">Settings</h3>
+<p>Write these in the HTML, as attributes. In a script, each one is also a property: <code>element.about = '…'</code>. The value <code>null</code> removes it.</p>
+<ubc-table><table aria-labelledby="attributes">
+<thead><tr><th scope="col">Name</th><th scope="col">Value</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>about</code></th><td><code>string</code></td><td>The name of the thing. The button is then &quot;Actions for Ice core data&quot; for a screen reader.</td></tr>
+<tr><th scope="row"><code>layout</code></th><td><code>'sheet' | 'card' | 'strip'</code></td><td>How the actions show. The default is &quot;sheet&quot;.</td></tr>
+<tr><th scope="row"><code>button</code></th><td><code>'dots'</code></td><td>Three dots in place of the word.</td></tr>
+<tr><th scope="row"><code>close</code></th><td><code>string</code></td><td>The word of the Close button of &quot;sheet&quot;. The default is &quot;Close&quot;.</td></tr>
+<tr><th scope="row"><code>again</code></th><td><code>string</code></td><td>What it says when it asks again, because the app changed something under the question. The default is &quot;Something changed. Look again before you answer.&quot;</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+
+<h3 id="events">Events</h3>
+<p>Each event bubbles. Its data is in <code>event.detail</code>.</p>
+<ubc-table><table aria-labelledby="events">
+<thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">When it happens</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>ubc-menu-ask</code></th><td><code>CustomEvent&lt;MenuAsk&gt;</code></td><td>A person chose a dangerous action. After <code>preventDefault()</code> the element does not ask, and <code>event.detail.go()</code> sends the action.</td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="slots">Slots</h3>
+<ubc-table><table aria-labelledby="slots">
+<thead><tr><th scope="col">Slot</th><th scope="col">What goes in it</th></tr></thead>
+<tbody>
+<tr><th scope="row">No name</th><td>A <code>&lt;details&gt;</code> with a <code>&lt;summary&gt;</code> and a list of links and buttons, in a form.</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+<h2 id="look">Change its look</h2>
+<p>Set a named value in your own stylesheet. <a href="look.html">The look</a> shows how, with an example.</p>
+
+<h3 id="shared-values">Shared values that it uses</h3>
+<p>Each one also changes other parts of the page.</p>
+<ubc-table><table aria-labelledby="shared-values">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-control-edge</code></th><td>The edge of an input and of a quiet button.</td><td><code>var(--ubc-color-control)</code></td></tr>
+<tr><th scope="row"><code>--ubc-control-edge-width</code></th><td>The thickness of that edge.</td><td><code>2px</code></td></tr>
+<tr><th scope="row"><code>--ubc-control-radius</code></th><td>The corners of a button and of an input.</td><td><code>var(--ubc-radius)</code></td></tr>
+<tr><th scope="row"><code>--ubc-button-weight</code></th><td>The weight of the words on a button.</td><td><code>700</code></td></tr>
+<tr><th scope="row"><code>--ubc-surface-radius</code></th><td>The corners of a dialog or a surface.</td><td><code>var(--ubc-radius)</code></td></tr>
+<tr><th scope="row"><code>--ubc-table-cell-padding</code></th><td>The space above and below the words of a cell. On a stage it follows the size of the words.</td><td><code>0.75rem</code></td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="base-values">Base values that it uses</h3>
+<p>Each one changes the whole page. <a href="look.html#base">The look</a> tells what they set.</p>
+<p><code>--ubc-color-bad</code>, <code>--ubc-text-s</code>, <code>--ubc-text-m</code>, <code>--ubc-radius</code>, <code>--ubc-color-page</code>, <code>--ubc-color-surface</code>, <code>--ubc-color-text</code>, <code>--ubc-color-muted</code>, <code>--ubc-color-line</code>, <code>--ubc-color-control</code>, <code>--ubc-color-action</code>, <code>--ubc-color-on-action</code>, <code>--ubc-color-focus</code></p>
+</article>
+</ubc-app>
+</body>
+</html>

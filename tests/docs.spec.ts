@@ -35,6 +35,7 @@ const limits: Record<string, number> = {
   ubc: 50_000, // the core, which every page loads
   timer: 11_700, // three looks, each on a page and on a stage, what keeps the page still under it, and what keeps a slow page or answer from giving time back
   upload: 17_500, // four layouts that Rich chose; only a page with an upload loads it
+  menu: 12_900, // three layouts that Rich chose, what stops a second press from deleting, and a strip that makes room in the table of an app. Only pages with a menu load it
   chat: 17_000, // four layouts, the reader of a reply that arrives, and its own copy of the base. Only pages with a conversation load it
   prose: 19_000, // it reads Markdown that nobody trusts, and each wall takes some bytes. ubc-cite is in it. Only pages with the text of an AI load it
 }
@@ -500,5 +501,15 @@ test.describe('each page of the docs', () => {
     await example.getByRole('button', { name: 'Send answer' }).click()
     await expect(example.getByRole('heading', { name: 'We have your answer' })).toBeVisible()
     expect(page.url()).toContain('/docs/ubc-choice.html')
+  })
+
+  test('Delete in a table of the page of ubc-menu takes the row away, with no server', async ({ page }) => {
+    await visit(page, 'docs/examples/menu/table.html')
+    await page.getByRole('button', { name: 'Actions for Ice core data' }).click()
+    await page.getByRole('button', { name: 'Delete', exact: true }).click()
+    await expect(page.locator('.ubc-menu-ask [data-waits]')).toHaveCount(0)
+    await page.locator('.ubc-menu-ask').getByRole('button', { name: 'Delete' }).click()
+    await expect(page.getByText('“Ice core data” is deleted.')).toBeVisible()
+    await expect(page.getByRole('row', { name: /Ice core data/ })).toHaveCount(0)
   })
 })

@@ -1,0 +1,159 @@
+<h1>ubc-menu</h1>
+<p class="lead">A button that opens a short list of actions about one thing, such as a file, a post or a booking. It asks before it deletes.</p>
+<p>Each action is an ordinary link, or an ordinary button of a form. So the list opens and each action works without the script too.</p>
+<h2 id="not">When not to use it</h2>
+<ul>
+<li>For the menu of the page, use <a href="ubc-app.html">ubc-app</a>.</li>
+<li>For a choice with a tick, such as the order of a list, use an ordinary <code>&lt;select&gt;</code>.</li>
+<li>For one or two actions that have room, show the buttons. A menu hides them, and each use needs one more press.</li>
+</ul>
+<p>It has no menu inside a menu, and no actions for several rows at once.</p>
+
+<h2 id="smallest">The smallest example</h2>
+<!-- live menu/smallest.html phone | The actions of one file -->
+<ul>
+<li>Write the form, the <code>&lt;details&gt;</code> and the list yourself.</li>
+<li><code>about</code> is the name of the thing. A screen reader then says “Actions for Ice core data”. Without a name, all menus sound the same, and the console says so.</li>
+<li>Put each link or button in its own <code>&lt;li&gt;</code>. The script hides other words and fields in <code>&lt;details&gt;</code>. A hidden field still goes with the form.</li>
+<li>Give each thing a form of its own, with its own address.</li>
+<li>Escape the words of people in the HTML that your server writes, also in <code>about</code> and <code>data-asks</code>. <a href="app.html#escape">The server of the whole app</a> shows how.</li>
+</ul>
+<p>The examples on this page have no server. In the tables, <em>Delete</em> acts as if a server had deleted the file. The other actions lead to no page.</p>
+
+<h2 id="layouts">Choose a layout</h2>
+<p>Write <code>layout</code> on <code>ubc-menu</code>. All other HTML stays the same, so you can change your mind with one word.</p>
+<ul>
+<li><code>layout="sheet"</code> is the default. On a phone, a panel comes from the bottom, with the name of the thing on top. On a laptop, the panel is beside the button. Use it for most pages, for long names, and for rows that look alike.</li>
+<li><code>layout="card"</code> is a small list beside the button, on every screen. Use it for quick, repeated work in a table on a laptop.</li>
+<li><code>layout="strip"</code> opens the actions in the page, below the row or the thing. Use it when the menu must cover nothing. The rest of the page moves down.</li>
+</ul>
+<!-- live menu/table.html wide | Sheet, in a table -->
+<!-- live menu/card.html wide | Card, in a table -->
+<!-- live menu/strip.html wide | Strip, in a table -->
+<!-- live menu/post.html phone | One post -->
+<h3 id="outside">The most used action</h3>
+<p>An action that people use all the time can stand outside, before the menu. Then it needs one press. Give it a name with the thing in it:</p>
+<!-- part menu/table.html | <a href="/files/f1" | <a href="/files/f1" -->
+<h3 id="dots">Three dots</h3>
+<p>With <code>button="dots"</code>, the button shows three dots in place of the word. A screen reader still says the word. People find a word faster, so use dots only when there is little room.</p>
+<!-- live menu/dots.html wide | Three dots -->
+
+<h2 id="words">Change the words</h2>
+<p>You can change every word:</p>
+<ul>
+<li><strong>The button:</strong> write the word in <code>&lt;summary&gt;</code>, such as <em>Manage</em>. An empty <code>&lt;summary&gt;</code> gives “Actions”.</li>
+<li><strong>Its name for a screen reader:</strong> the element adds “for” and <code>about</code> to the word. In another language, write the whole name in <code>aria-label</code> on <code>&lt;summary&gt;</code>. Start it with the word on the button.</li>
+<li><strong>The Close button of <code>sheet</code>:</strong> <code>close="Fermer"</code>.</li>
+<li><strong>When the menu asks again:</strong> <code>again="Quelque chose a changé. Vérifiez avant de répondre."</code>. <a href="#again">It asks again</a> when something changes under the question. Without this setting, it says “Something changed. Look again before you answer.”</li>
+<li><strong>The question:</strong> <code>data-asks</code> on the button of the action.</li>
+<li><strong>What a person must know before the answer:</strong> <code>data-note</code>, such as “21 students have opened it.”</li>
+<li><strong>The two answers:</strong> <code>data-yes</code> and <code>data-no</code>. Without them, they are the words of the action, and “Keep it”.</li>
+</ul>
+<!-- live menu/booking.html phone | Another word on the button -->
+<!-- live menu/french.html phone | A page in French -->
+
+<h2 id="off">An action that is not available</h2>
+<p>Write <code>disabled</code> on the button, and the reason in <code>&lt;small&gt;</code> after it. A person learns why, and does not search for an action that is gone.</p>
+<!-- part menu/table.html | value="move" disabled | </li> -->
+<p>A person with a keyboard can reach this line, and its reason is a part of its name. A press does nothing. Your server must refuse the action too, because anyone can send it.</p>
+<p>To make it available again, set the property: <code>button.disabled = false</code>. Then remove the reason: <code>button.querySelector('small')?.remove()</code>.</p>
+<p><code>button.removeAttribute('disabled')</code> is not enough, because the element took that attribute away. React does the same when <code>disabled</code> becomes false. So set the property yourself there, on the button.</p>
+
+<h2 id="delete">Ask before Delete</h2>
+<p>Write <code>data-asks</code> on each button that can do harm. Its value is the whole question:</p>
+<!-- part menu/smallest.html | value="delete" | </li> -->
+<ul>
+<li>The action stands last in the list, apart from the others.</li>
+<li>After a press, the question takes the place of the list. The focus goes to <em>Keep it</em>.</li>
+<li>For half a second, the other button looks paler, and a press on it does nothing. So a double press deletes nothing.</li>
+<li>After a yes, the form goes as usual. It has the name and the value of the button, and also <code>asked=yes</code>.</li>
+<li>It asks for a button that sends a form. It does not ask for a link, or for <code>type="button"</code>.</li>
+</ul>
+<h3 id="again">When something changes under the question</h3>
+<p>Your app can change the page while a person reads the question. Then a yes could be about another thing. So the menu compares the name, the words, the address and the fields of the form.</p>
+<ul>
+<li>When one of them changed, a yes sends nothing. The menu asks again, with the new words, and says that something changed.</li>
+<li>When the action is gone or not available, the menu closes and sends nothing.</li>
+<li>When your script writes the whole menu again, the question closes. The person starts again.</li>
+</ul>
+<p>A hidden field that changes all the time, such as a clock, makes each yes a new question. Take that field out of the form. Add its value when the form goes: <code>form.addEventListener('formdata', (event) =&gt; event.formData.set('time', Date.now()))</code>.</p>
+
+<h2 id="server">What your server must do</h2>
+<p><strong><code>asked=yes</code> is no proof: anyone can send it.</strong> It is there for a slip of the finger, and not for safety. The server checks each time who the person is, and what they may do.</p>
+<p>For each post, check in this order:</p>
+<ol>
+<li>The person is signed in. Take the person from your sign-in, and never from a field.</li>
+<li>The post comes from a page of your app. Without this check, a page on another site can post as the person.</li>
+<li>The person may do this to this thing. For the file of another person, answer 404, as for no file.</li>
+<li>The action is open now. A button with <code>disabled</code> stops nobody.</li>
+<li>For a dangerous action, <code>asked</code> is <code>yes</code>. If not, answer with a page that asks.</li>
+</ol>
+<p>This is step 5 in the example server:</p>
+<!-- part menu/server.js | if (action === 'delete') { | return isScript -->
+<h3 id="ask">The page that asks</h3>
+<p>The script of the element can fail to load. Then <em>Delete</em> sends the form at once, with no <code>asked</code>. So the server deletes nothing, and answers with this page:</p>
+<!-- live menu/ask.html phone | The page that asks -->
+<p>Only the button of this page sends <code>asked=yes</code>, from a hidden field. Never write that field in the form of the menu.</p>
+<h3 id="example">A server to copy</h3>
+<p>This one needs only Node. Change two things before you use it:</p>
+<ul>
+<li><strong>The sign-in.</strong> The example believes any name in a cookie. Put your own sign-in there.</li>
+<li><strong>The memory.</strong> The files are gone when the server stops. Use your database.</li>
+</ul>
+<!-- code menu/server.js -->
+
+<h2 id="script">Send it with a script</h2>
+<p>With no script of your own, the browser opens the page that your server answers. To stay on the page, listen for <code>submit</code>, as for any form. The event comes only after a yes.</p>
+<ul>
+<li>Read <code>new FormData(form, event.submitter)</code> at once, before any <code>await</code>. After an <code>await</code>, <code>asked=yes</code> is gone.</li>
+<li>If <code>asked</code> is not there, do not stop the event. The form then goes to your server, and its page asks.</li>
+<li>Read the address with <code>form.getAttribute('action')</code>. In these forms, <code>form.action</code> gives the buttons with the name <code>action</code>, and not the address.</li>
+<li>Believe only the answer that means “deleted”, which is 204 here. A sign-in page answers 200.</li>
+<li>Say what happened with <a href="ubc-message.html">ubc-message</a>, also when it fails. The menu says nothing, because only your app knows.</li>
+<li>After a deletion, move the focus to the next row. If you do not, a person with a keyboard loses their place.</li>
+</ul>
+<p>The tables on this page use this script:</p>
+<!-- code menu/delete.js -->
+
+<h2 id="dialog">Ask in your own dialog</h2>
+<p>Before the question, the element sends <code>ubc-menu-ask</code>. Its <code>event.detail</code> has <code>action</code>, the value of the button, and <code>about</code>, the name of the thing. It also has <code>go</code>, a function.</p>
+<ol>
+<li>Call <code>event.preventDefault()</code>. The menu closes, and asks nothing.</li>
+<li>Open your dialog.</li>
+<li>After a yes, call <code>event.detail.go()</code>. The form goes with <code>asked=yes</code>, and your <code>submit</code> listener hears it.</li>
+<li>After a no, do nothing.</li>
+</ol>
+<p><code>go()</code> sends the form once. When the action changed or went away after the question, it sends nothing, and the console says so.</p>
+<!-- live menu/dialog.html wide | A dialog of the app -->
+
+<h2 id="table">In a table</h2>
+<ul>
+<li>Let your server write the HTML of the table. <code>rows</code> of <a href="ubc-table.html">ubc-table</a> takes no buttons.</li>
+<li>Give the menu a column of its own, with a heading such as “Actions”. In a table with <code>wide</code>, the column of names stays in place. A menu in that column has little room.</li>
+<li>With <code>layout="strip"</code>, do not use <code>rowspan</code> in the body of the table. If you do, the strip opens inside its cell, and has little room.</li>
+<li>With <code>layout="strip"</code>, do not place other things in that row with <code>position: absolute</code>. They can move while the menu is open.</li>
+<li>The search of <code>ubc-table</code> does not read the menus. So a search for “delete” does not find every row.</li>
+<li>When the table sorts, hides the row or changes to blocks, the menu closes.</li>
+</ul>
+
+<h2 id="list">In a list</h2>
+<p>A menu can also stand in each item of an ordinary list, such as a list of messages. Give each item its own form and its own <code>about</code>.</p>
+<!-- live menu/list.html phone | A menu for each message -->
+
+<h2 id="frame">In a frame, such as Canvas</h2>
+<p>Canvas can show a tool in a tall frame, and a person sees only a part of it. The menu opens in the part that the person sees. You set nothing for this.</p>
+<ul>
+<li>A menu cannot go past the edge of its frame. Near the end of the frame, it opens above its button.</li>
+<li>The example server lets no other site show its pages in a frame. For a tool in Canvas, add the address of Canvas to <code>frame-ancestors</code>, in the header <code>Content-Security-Policy</code>.</li>
+</ul>
+
+<h2 id="access">Keyboard and screen reader</h2>
+<ul>
+<li>Tab, the arrow keys, Home and End go through the actions. Escape closes the menu.</li>
+<li>After it closes, the focus goes back to the button. When a person pressed another control, the focus stays there.</li>
+<li>Only one menu is open at a time.</li>
+<li>It is a button that opens a list of links and buttons. It is not <code>role="menu"</code>, which allows no reason beside an action, and no question.</li>
+</ul>
+<h3 id="tested">What we tested, and what not</h3>
+<p>Our tests use Chromium, Firefox and WebKit. They cover the keyboard, light and dark, forced colours and large text. They also cover the width of a phone, and a tall frame from another site.</p>
+<p>We did not test it with a real screen reader, a real phone or a real Canvas page. Try your page there before a class depends on it.</p>

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your office hour, Climate Science 201</title>
+  <link rel="stylesheet" href="/ui/theme.css">
+  <script type="module" src="/ui/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Climate Science 201">
+    <h1>Your office hour</h1>
+    <p><strong>Office hour with Dr. Osei</strong></p>
+    <p>Thursday at 2:20 pm</p>
+    <p>Room 2.14</p>
+    <form method="post" action="/bookings/b1">
+      <ubc-menu about="Office hour with Dr. Osei">
+        <details>
+          <summary>Manage</summary>
+          <ul>
+            <li><a href="/times">Choose another time</a></li>
+            <li><a href="/bookings/b1/calendar">Add to my calendar</a></li>
+            <li><button name="action" value="cancel" data-asks="Cancel your booking?" data-note="Another student can take the time at once." data-yes="Cancel the booking" data-no="Keep it">Cancel the booking</button></li>
+          </ul>
+        </details>
+      </ubc-menu>
+    </form>
+  </ubc-app>
+</body>
+</html>

@@ -3,7 +3,8 @@
 /** The words of a node, with a mark at each edge of a part: U+E000, or U+E001 and U+E002 around what is raised or lowered. */
 function marked(node: Node): string {
   if (node instanceof Text) return node.data
-  if (node instanceof HTMLBRElement) return ' \uE000'
+  // A menu is left out too, but the words on its two sides stay apart.
+  if (node instanceof HTMLBRElement || (node instanceof HTMLElement && node.matches('ubc-menu:not([hidden])'))) return ' \uE000'
   if (!(node instanceof Element) || node.matches('svg, canvas') || (node instanceof HTMLElement && node.hidden)) return ''
   const words = markedIn(node)
   if (node.matches('sup, sub')) return words.trim() && `\uE001${words}\uE002`
@@ -12,7 +13,7 @@ function marked(node: Node): string {
 }
 const markedIn = (part: Node) => [...part.childNodes].map(marked).join('')
 
-/** The words of a cell, on one line. A `<br>` or the edge of a block is a space, and a picture, or a part with the `hidden` attribute, is left out. */
+/** The words of a cell, on one line. A `<br>` or the edge of a block is a space. A picture, or a part with the `hidden` attribute, is left out. A `<ubc-menu>` is a space: its words are of its actions. */
 export const wordsIn = (part: Node): string => markedIn(part).replace(/[\uE000-\uE002]/g, '').replace(/\s+/g, ' ').trim()
 
 /** Whether the words join what is not one number: "70" with a raised "1", or "8" above "500". "CO" with a lowered "2" is not a number, so it is whole. */
