@@ -126,7 +126,7 @@ export const headsOf = (table: HTMLTableElement): Series[] => headCells(table).m
 
 function readTable(table: HTMLTableElement, kind: Kind): Plotted {
   const all = dataRows(table).map(shown)
-  if ([...table.rows].some(({ cells }) => [...cells].some(({ colSpan, rowSpan }) => colSpan > 1 || rowSpan > 1))) throw 'Write one row of headings, with no merged cells.'
+  if ([...table.rows].some((row) => row.parentElement !== table.tFoot && [...row.cells].some(({ colSpan, rowSpan }) => colSpan > 1 || rowSpan > 1))) throw 'Write one row of headings, with no merged cells.'
   // A row with only empty cells has nothing to say. The others keep their numbers in a message.
   const rows = all.filter((row) => row.some((cell) => textOf(cell)))
   const rowOf = (i: number) => `row ${all.indexOf(rows[i]!) + 1}`

@@ -137,6 +137,8 @@ test('merged cells are a fault for each kind, in the head and in the body', asyn
     `${head}<tbody>${row}<tr><th scope="row">2</th><td colspan="2">4</td></tr></tbody>`,
   ]) for (const kind of ['line', 'scatter', 'histogram', 'box'] as const) expect(await read(page, html, kind), kind).toBe('Write one row of headings, with no merged cells.')
   // Some editors write these on each cell. They merge nothing.
+  // A line for the source in the foot holds no data.
+  expect(await read(page, `${head}<tbody>${row}</tbody><tfoot><tr><td colspan="3">Source: the weather station</td></tr></tfoot>`, 'line')).toMatchObject({ series: [{ name: 'Vancouver' }, { name: 'Winnipeg' }] })
   expect(await read(page, `${head.replace('<th>', '<th colspan="1" rowspan="1">')}<tbody>${row}</tbody>`, 'line')).toMatchObject({ series: [{ name: 'Vancouver' }, { name: 'Winnipeg' }] })
 })
 
