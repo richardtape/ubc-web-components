@@ -357,6 +357,15 @@ test.describe('check-theme', () => {
     expect(out).not.toContain('--ubc-color-control #949494 on --ubc-color-page') // 3.03 to 1
   })
 
+  test('each of the four colours of a plot needs 3 to 1 on the page, in light and in dark', () => {
+    const { code, out } = check(sheet(`:root { ${[1, 2, 3, 4].map((n) => `--ubc-plot-${n}: light-dark(#aaaaaa, #2a4a70)`).join('; ')} }`))
+    expect(code).toBe(1)
+    for (const n of [1, 2, 3, 4]) {
+      expect(out).toMatch(new RegExp(`FAIL light: .*--ubc-plot-${n} #aaaaaa on --ubc-color-page #ffffff .*3 to 1`))
+      expect(out).toMatch(new RegExp(`FAIL dark: .*--ubc-plot-${n} #2a4a70 on --ubc-color-page .*3 to 1`))
+    }
+  })
+
   test('a part value is checked as well as a base value', () => {
     const { code, out } = check(sheet(':root { --ubc-header-background: #777777; --ubc-header-text: #888888 }'))
     expect(code).toBe(1)
