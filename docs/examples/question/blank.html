@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fill the blank, Practice quiz</title>
+  <!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Practice quiz">
+    <form method="post" action="marked.html">
+      <ubc-question kind="blank" required>
+        <fieldset>
+          <legend><h1>Complete the sentence.</h1></legend>
+          <p>When the price of coffee rises and nothing else changes, people usually buy
+            <select name="coffee" aria-label="Blank 1 of 2"><option value="">Choose</option><option>the same amount of</option><option>less</option><option>more</option></select>
+            coffee, and the demand for tea, a substitute, usually
+            <select name="tea" aria-label="Blank 2 of 2"><option value="">Choose</option><option>falls</option><option>stays the same</option><option>rises</option></select>.</p>
+        </fieldset>
+      </ubc-question>
+      <button>Send answer</button>
+    </form>
+  </ubc-app>
+</body>
+</html>

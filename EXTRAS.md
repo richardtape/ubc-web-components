@@ -5,7 +5,7 @@ What not each page needs. Read this after `SKILL.md`. There are two kinds:
 - **Extras:** elements with a script of their own, so other pages do not load it.
 - **Patterns**, at the end: only HTML, and `theme.css` gives it the look.
 
-This version has `ubc-chat`, `ubc-cite`, `ubc-prose`, `ubc-sources`, `ubc-timer`, `ubc-turn`, `ubc-upload`.
+This version has `ubc-chat`, `ubc-cite`, `ubc-prose`, `ubc-question`, `ubc-sources`, `ubc-timer`, `ubc-turn`, `ubc-upload`.
 
 Maths (`ubc-formula`), molecules (`ubc-molecule`) and diagrams (`ubc-diagram`) are in a second package, `ubc-web-components-content`. Its `README.md` says how.
 
@@ -44,6 +44,25 @@ Takes files. Do not use it for files that stay in the browser.
 - `to`: files of a larger form. `at-once`: sends when chosen. `clean-photos`: no hidden details.
 - `files`: chosen, not stored. `words`: your own.
 - `ubc-files` `{ files }`, `ubc-uploaded` `{ stored }`.
+
+## ubc-question
+Order, match, blanks, or a number with its unit. Do not use it to choose from your answers: `ubc-choice`.
+
+```html
+<ubc-question kind="order" required>
+<fieldset>
+<legend><h1>Water leaves the sea and comes back to it. Put the steps in order.</h1> <small>Start at the sea.</small></legend>
+<ol>
+<li><label for="condensation">Condensation</label>
+<select id="condensation" name="condensation"><option value="">Place</option><option>1</option><option>2</option><option>3</option><option>4</option></select></li>
+```
+
+- More lines, then close all, in your form. `required`: a whole answer.
+- `kind`: "order". "match": `<ul>`, each `<select>` has all partners. "blank": `<p>` with `<select>` or `<input>`, with aria-label. "number": `<p>` with `<input>`, then its unit.
+- `layout`: "turns", "lines" (exams, long texts) or "pieces" (short). `shared`: one partner twice.
+- Formulas, pictures: data-name="Graph A" on `<li>`. Partners: also `<ul>` with data-partners, `<li>` with data-value="2" (the option's).
+- Never put the right answer in the page or an id. The server shuffles, checks, marks. readNumber reads numbers.
+- Sent: `<fieldset disabled>`. Then marks: `<p data-mark="partly">` after the legend; after a field `<small data-mark="wrong">`, then `<small>` with data-answer="4".
 
 ## ubc-prose
 Shows Markdown from an AI or a person, safely. Do not use it for your own text: write HTML. Always put `ubc-sources` after it.
