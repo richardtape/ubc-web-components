@@ -1,4 +1,5 @@
 // The layout `list` of ubc-pick: the list is always in the page, in a box that scrolls. What is chosen is beside it, or above it in a narrow place.
+import { coverOf } from '../answer.ts'
 import type { Choice, Layout } from '../elements/pick.ts'
 import { setWords } from '../language.ts'
 
@@ -6,8 +7,11 @@ export const styles = `
   .open { container-type: inline-size; contain-intrinsic-inline-size: min(16rem, 80vw) }
   .open .halves { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem 2.5rem; align-items: start; margin-block-start: 1rem }
   .open input { max-inline-size: none; margin-block-end: 0.75rem }
+  .open .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 1rem; padding-block-end: 0.25rem } /* a margin would join the one below */
+  .open .head button { min-block-size: max(44px, 2.75rem); padding: 0.25rem 0.75rem; font-size: 0.9375rem }
+  .open .search { scroll-margin-block-start: 0.75rem }
   .open .count { font-size: 1.125rem; font-weight: 700 }
-  .open .chosen { margin-block: 0.25rem 0 }
+  .open .chosen { margin-block: 0 } /* the script writes the first one */
   .open .listbox {
     position: relative;
     max-block-size: min(20rem, 60svh); /* a finger beside it, above it or below it scrolls the page */
@@ -20,6 +24,7 @@ export const styles = `
   }
   .open .lines { display: flow-root }
   @container (width >= 40rem) {
+    .open .head button { display: none }
     .open .halves { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) }
     .open .listbox { max-block-size: min(24rem, 60svh) }
   }
@@ -39,7 +44,21 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
   const region = make('listbox', lines)
   region.role = 'region'
   region.tabIndex = 0 // Safari gives a box that scrolls no place in the order of the Tab key
-  const mine = make('mine', count, chosen)
+  // A long list of what is chosen puts the search far down, so a button above it goes there. It has the words of the label.
+  const go = document.createElement('button')
+  go.type = 'button'
+  go.addEventListener('click', () => {
+    region.scrollTop = 0
+    input.focus({ preventScroll: true })
+    search.scrollIntoView({ behavior: 'instant' })
+    const cover = coverOf(search)
+    if (cover <= 0) return
+    // At the end of the page the search can be lower than its margin, so this counts from where it is.
+    search.style.scrollMarginBlockStart = `${search.getBoundingClientRect().top + cover + 12}px`
+    search.scrollIntoView({ behavior: 'instant' })
+    search.style.scrollMarginBlockStart = ''
+  })
+  const mine = make('mine', make('head', count, go), chosen)
   const find = make('find', search, region)
   const halves = make('halves', mine, find)
   root.append(make('open', title, limit(), error, halves))
@@ -80,7 +99,7 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
   const hold = (event: Event) => {
     if (held) return // Remove presses the box too, inside its own press
     const [target] = event.composedPath() as [Element]
-    const part = target instanceof HTMLInputElement && host.contains(target) ? target : mine.contains(target) ? mine : undefined
+    const part = target instanceof HTMLInputElement && host.contains(target) ? target : chosen.contains(target) ? chosen : undefined
     if (!part) return
     held = { part, top: part.getBoundingClientRect().top }
     requestAnimationFrame(() => { held = undefined }) // later, the person can scroll
@@ -98,16 +117,20 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
   return {
     control: input,
     changed() {
-      setWords(count, [`Chosen: ${host.chosen().length}`])
+      const { length } = host.chosen(), label = input.labels![0]!
+      setWords(count, [`Chosen: ${length}`])
+      go.hidden = length < 6
+      if (go.textContent !== label.textContent) go.replaceChildren(...label.cloneNode(true).childNodes)
+      go.lang = label.lang
       region.ariaLabel = `List of ${host.getAttribute('unit') || 'choices'}`
       if (!held) return
       const { part, top } = held
-      find.style.marginBlockStart = ''
+      find.style.marginBlockStart = chosen.style.marginBlockStart = ''
       const moved = back(part, top)
       // At the top of the page there is no room to scroll back, and at its end a shorter page has no room for what is chosen.
-      // So the list gets the room, until the next press or the next search.
-      if (part === mine ? moved <= 1 : moved >= -1) return
-      find.style.marginBlockStart = `${Math.abs(moved)}px`
+      // So the list gets the room, or what is chosen, until the next press or the next search.
+      if (part === chosen ? Math.abs(moved) <= 1 : moved >= -1) return
+      ;(part === chosen && moved < 0 ? chosen : find).style.marginBlockStart = `${Math.abs(moved)}px`
       back(part, top)
     },
     searched(found, typed) {

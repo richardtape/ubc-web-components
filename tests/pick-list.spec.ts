@@ -181,6 +181,57 @@ test('Remove moves the focus to the next one, and Enter in the search does not s
   await expect(page).toHaveTitle('sent')
 })
 
+test('a button beside a long list of what is chosen goes to the search', async ({ page, browserName }) => {
+  await visit(page, example, 390, 844)
+  const go = page.getByRole('button', { name: 'Search 23 courses' })
+  for (const name of ['BIOL 112', 'BIOL 200', 'BIOL 230']) await box(page, name).click()
+  await expect(page.locator('ubc-pick')).toContainText('Chosen: 5')
+  await expect(go).toBeHidden()
+  // The sixth brings the button. The page does not jump, also where the button has a line of its own.
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 })
+    await settle(page)
+    await box(page, 'BIOL 234').scrollIntoViewIfNeeded()
+    const before = await topOf(page, 'BIOL 234')
+    await box(page, 'BIOL 234').click()
+    await settle(page)
+    expect(Math.abs(await topOf(page, 'BIOL 234') - before)).toBeLessThanOrEqual(1)
+    await expect(go).toBeVisible()
+    // Remove takes the button away again, at the top of the page. The next Remove keeps its place too.
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
+    const first = await place(remove(page, 'BIOL 121'))
+    if (width === 390) {
+      await remove(page, 'BIOL 234').click()
+      await expect(go).toBeHidden()
+      await settle(page)
+      expect(Math.abs((await place(remove(page, 'BIOL 121'))).y - first.y)).toBeLessThanOrEqual(1)
+    }
+  }
+  expect(await sideways(page)).toBe(0)
+  expect(await tooSmall(page)).toEqual([])
+
+  await page.setViewportSize({ width: 320, height: 600 })
+  await page.evaluate(() => {
+    const header = document.createElement('div')
+    header.className = 'fixed'
+    document.body.append(header)
+  })
+  await adjust(page, '.fixed { position: fixed; inset: 0 0 auto; block-size: 70px; background: navy }')
+  await region(page).evaluate((each) => each.scrollTo(0, 200))
+  await go.focus()
+  await tab(page, browserName)
+  await expect(remove(page, 'BIOL 121')).toBeFocused()
+  await go.focus()
+  await page.keyboard.press('Enter')
+  await expect(search(page)).toBeFocused()
+  expect((await place(page.locator('ubc-pick').getByText('Search 23 courses').last())).y).toBeGreaterThanOrEqual(70)
+  await expect(search(page)).toBeInViewport({ ratio: 1 })
+  await expect(box(page, 'BIOL 112')).toBeInViewport({ ratio: 1 })
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await expect(go).toBeHidden()
+})
+
 test('200% text at 320 px: the search, a box and Remove are in reach', async ({ page }) => {
   await visit(page, example, 320, 640)
   await adjust(page, ':root { font-size: 200% }')
