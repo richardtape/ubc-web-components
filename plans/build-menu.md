@@ -169,7 +169,7 @@ test('less motion: nothing moves')
 
 ### Task 8: Attack, and the whole
 
-- [ ] As Task 8 of `plans/build-questions.md`: a fresh reviewer attacks, mends, a second look, all `menu*`, `table*` and shared specs in three browsers. Rich sees the real pages. Then the handover.
+- [ ] As Task 8 of `plans/build-questions.md`: a fresh reviewer attacks, mends, a second look, all `menu*`, `table*` and shared specs in three browsers. The two steps on what we mend, and on what is there twice, hold here too: begin with `card` and `sheet`. The limit is at most 13,500. Rich sees the real pages. Then the handover.
 
 ---
 
