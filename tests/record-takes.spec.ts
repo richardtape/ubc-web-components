@@ -154,6 +154,32 @@ test('a take that is removed can come back, and the numbers stay. A reset emptie
   expect((await inForm(page)).files).toBe(0)
 })
 
+test('after a person chooses a take, no old words name another one', async ({ page }) => {
+  await start(page)
+  for (const number of [1, 2, 3]) await record(page, number)
+  await button(page, 'Remove take 3').click()
+  await expect(note(page)).toHaveText('Take 3 is removed. Take 2 is chosen now.')
+  await page.getByText('Take 1', { exact: true }).click()
+  await expect(take(page, 1)).toBeChecked()
+  await expect(note(page)).not.toContainText('chosen')
+  await speak(page)
+  await page.getByText('Take 2', { exact: true }).click()
+  await expect(take(page, 2)).toBeChecked()
+  await expect(note(page)).toHaveText('Speak now, for up to 1 minute. Nothing is sent yet.')
+})
+
+test('an error of the app shows when there are takes, and the button says it too', async ({ page }) => {
+  await start(page, '/two')
+  for (const number of [1, 2]) await record(page, number)
+  await page.locator('#morning').evaluate((input: HTMLInputElement) => input.setCustomValidity('This recording is too large.'))
+  await button(page, 'Send answer').click()
+  const main = button(page, 'Record another')
+  await expect(main).toBeFocused()
+  await settle(page)
+  await expect(page.getByText('This recording is too large.')).toBeVisible()
+  expect(await main.evaluate((el) => el.ariaDescribedByElements!.map((each) => each.textContent))).toEqual(['This recording is too large.', 'You can keep 2 at most. Remove one to record another.'])
+})
+
 test('at the most takes, words say to remove one, and a keyboard is enough', async ({ page, browserName }) => {
   const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
   await start(page, '/two')

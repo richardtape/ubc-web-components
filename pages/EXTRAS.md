@@ -63,7 +63,7 @@ Order, match, blanks, or a number with its unit. Do not use it to choose from yo
 - Sent: `<fieldset disabled>`. Then marks: `<p data-mark="partly">` after the legend; after a field `<small data-mark="wrong">`, then `<small>` with data-answer="4".
 
 ## ubc-record
-A spoken answer in a form. Do not use it for large files or bad networks: `ubc-upload`.
+A spoken answer. Do not use it for large files or bad networks: `ubc-upload`.
 
 <!-- part record/smallest.html | <form | </form> -->
 
@@ -73,7 +73,7 @@ A spoken answer in a form. Do not use it for large files or bad networks: `ubc-u
 - Say how long you keep it. Ask before others get it.
 - Sent: `<audio>` with controls, no input. Words: `<div>` with data-heard, `<mark>` with data-unsure.
 - On `ubc-recorded` `{ file, seconds }`, read the file from the form. Stored: form.reset().
-- `words`: your own. Slots `heard`, `error`: ours.
+- `words`: your own. Slots `heard`, `error`, `wrong`: ours.
 
 ## ubc-prose
 Shows Markdown from an AI or a person, safely. Do not use it for your own text: write HTML. Always put `ubc-sources` after it.

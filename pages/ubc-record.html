@@ -27,7 +27,7 @@
 </ul>
 
 <h2 id="layouts">Choose a layout</h2>
-<p>Write <code>layout</code> on <code>ubc-record</code>. The HTML inside stays the same, so you can change your mind with one word.</p>
+<p>Write <code>layout</code> on <code>ubc-record</code>. The HTML inside stays the same, so you can change your mind with one word. Do not change it after a person has recorded, because only the chosen take stays.</p>
 <ul>
 <li><code>layout="line"</code>: one line of a form. This is the default. Use it beside other questions.</li>
 <li><code>layout="button"</code>: one large button in the middle. Use it when the page has only this task.</li>
@@ -46,7 +46,7 @@
 <li><strong>Less than 1 second:</strong> the page says that it was too short, and does not keep it.</li>
 <li><strong>No microphone:</strong> the page says why, and what to do. For example, the person refused it, or another app uses it.</li>
 </ul>
-<p>With no microphone, a wide button <em>Choose a file</em> also shows. So a person can record with another app or a phone. The page then shows the name of the file, with <em>Listen</em> and <em>Remove</em>. <em>Listen</em> is not there for a file of more than 20 MB, or when the browser cannot play it.</p>
+<p>With no microphone, a wide button <em>Choose a file</em> also shows. So a person can record with another app or a phone. The page then shows the name of the file, with <em>Listen</em> and <em>Remove</em>. <em>Listen</em> is not there for a file of more than 20 MB, or when the browser cannot play it. The next good recording takes the place of the file.</p>
 <h3 id="stops">When a recording stops by itself</h3>
 <p>What is recorded is kept, in each of these cases:</p>
 <ul>
@@ -70,9 +70,11 @@
 <h3 id="script">When your script sends the form</h3>
 <ol>
 <li>Listen for <code>submit</code>, call <code>preventDefault()</code>, and send <code>new FormData(form)</code>.</li>
-<li>When your server has the answer, call <code>form.reset()</code>. That takes the recording away. Until then, the page asks before it closes.</li>
+<li>When your server has the answer, call <code>form.reset()</code>. That takes the recording away. Until then, the page asks before it closes. To go to another page after it, use <code>setTimeout</code>, as the script below does.</li>
 <li>When it fails, do not reset. The recording is still there, and the person can send it again.</li>
 </ol>
+<p>An ordinary form can lose the recording when the connection breaks or your server fails. This script of the example prevents that. It works with the <a href="#example">server below</a>, and the form also works without it.</p>
+<!-- code record/send.js -->
 <p><code>ubc-recorded</code> says that there is a new recording, before it is sent. With <code>takes</code>, the form can have another one. So read the file from the form, and not from the event. For a file that a person chose, listen for <code>change</code> on the input.</p>
 
 <h2 id="server">What your server does</h2>
@@ -86,7 +88,7 @@
 <li><strong>Range requests.</strong> Safari asks for parts of a sound, and plays nothing without them. Answer 206 with that part.</li>
 <li>Send <code>X-Content-Type-Options: nosniff</code> with the file, and the type that you found.</li>
 </ul>
-<p>If your server refuses an ordinary form, the new page has no recording, and the person must record again. So say your limits before they record. When this matters, send the form with a script.</p>
+<p>An ordinary form can lose the recording: when the connection breaks, or when your server refuses it or fails. The person must then record again. <a href="#script">The script of the example</a> keeps it. Also say your limits before they record.</p>
 <h3 id="example">A server to copy</h3>
 <p>This one needs only Node. It has a page for each layout, and gives the recording back. Change three things before you use it:</p>
 <ul>

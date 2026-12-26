@@ -357,6 +357,41 @@ test('a keyboard is enough, and the focus is never lost', async ({ page, browser
   await expect(button(page, 'Record again')).toBeFocused()
 })
 
+test('an error of the app shows when there is a recording, and holds the form', async ({ page }) => {
+  await start(page)
+  await record(page)
+  posts()
+  const say = (words: string) => page.locator('input[type=file]').evaluate((input: HTMLInputElement, words) => input.setCustomValidity(words), words)
+  await say('This recording is too large.')
+  await button(page, 'Send answer').click()
+  await expect(button(page, 'Record again')).toBeFocused()
+  await settle(page)
+  await expect(page.getByText('This recording is too large.')).toBeVisible()
+  await expect(button(page, 'Listen')).toBeVisible()
+  await say('')
+  await button(page, 'Send answer').click()
+  await expect.poll(() => server.posts.length).toBe(1)
+  await expect(page.getByText('This recording is too large.')).toHaveCount(0)
+})
+
+test('a key that is held down is one press', async ({ page }) => {
+  await start(page)
+  const hold = async (key: string) => {
+    for (let i = 0; i < 8; i++) {
+      await page.keyboard.down(key)
+      await page.waitForTimeout(100)
+    }
+    await page.keyboard.up(key)
+  }
+  await button(page, 'Record').focus()
+  await hold('Enter')
+  await expect(note(page)).toHaveText('Speak now, for up to 1 minute. Nothing is sent yet.')
+  await page.waitForTimeout(600)
+  await hold('Space')
+  await expect(button(page, 'Listen')).toBeFocused()
+  expect(await live(page)).toEqual(['ended'])
+})
+
 test('after it is sent, words of a computer have a heading and a warning', async ({ page }) => {
   await visit(page, 'examples/record/heard.html')
   await expect(page.getByRole('heading', { name: 'What we heard' })).toBeVisible()

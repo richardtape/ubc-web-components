@@ -4,7 +4,7 @@ import { setWords, type Theirs } from '../language.ts'
 import { openMicrophone, type Microphone, type MicProblem, type Recording } from '../microphone.ts'
 import { quietButton } from '../quiet.ts'
 import { button, buttonStyles } from '../record/button.ts'
-import { filePart, fileStyles, make } from '../record/file.ts'
+import { filePart, fileStyles, make, pressOnce } from '../record/file.ts'
 import { line, lineStyles } from '../record/line.ts'
 import type { Desk, Look } from '../record/look.ts'
 import { playerOf } from '../record/player.ts'
@@ -52,6 +52,7 @@ for (const type of ['click', 'keydown', 'keypress'])
  * @slot - The label and its input. After it is sent, the audio and the words.
  * @slot error - Do not use it. The element puts the error of the form here itself.
  * @slot file - Do not use it. The element puts the error of the form here itself, when a person chooses a file.
+ * @slot wrong - Do not use it. The element puts the error of the form here itself, when there is a recording.
  * @slot heard - Do not use it. The element puts your `data-heard` here itself.
  */
 export class UbcRecord extends UbcAnswer {
@@ -138,7 +139,7 @@ export class UbcRecord extends UbcAnswer {
   #wrong = make('p', 'muted')
   #heard = make('section', '', this.#title, Object.assign(make('slot'), { name: 'heard' }), this.#wrong)
   #file = filePart((part, name) => this.#write(part, name), (stop) => this.#claim(stop))
-  #all = make('div', '', make('slot'), this.#limit, this.#face, this.#note, this.#again, this.#file.all, this.#heard)
+  #all = make('div', '', make('slot'), this.#limit, this.#face, this.#note, Object.assign(make('slot'), { name: 'wrong' }), this.#again, this.#file.all, this.#heard)
   #desk: Desk
   #look: Look | undefined
   #draw = () => {}
@@ -154,7 +155,10 @@ export class UbcRecord extends UbcAnswer {
       get max() { return self.#max },
       get most() { return self.#number('max-takes', 5) },
       add: undefined,
-      use: (take) => this.#use(take),
+      use: (take) => {
+        if (this.#said.includes('chosen')) this.#said = [] // these words name another take
+        this.#use(take)
+      },
       main, hint,
       meter: make('div', 'meter', this.#bars, this.#recording, this.#clock),
       player: (take, number) => {
@@ -174,6 +178,7 @@ export class UbcRecord extends UbcAnswer {
     }
     this.#bars.ariaHidden = 'true' // the words say the same
     this.#face.role = 'group'
+    this.#face.onkeydown = pressOnce
     main.type = this.#again.type = 'button'
     main.onclick = this.#again.onclick = (event) => {
       // A second press on Stop, or one just after the limit, must not record again. `disabled` would lose the focus.
@@ -512,7 +517,7 @@ export class UbcRecord extends UbcAnswer {
     setWords(this.#help, input && !isAsking ? said.flatMap((each) => [this.#word(each, each === 'chosen' ? this.#pick : this.#time), ' ']) : [])
     if (this.#error) {
       // It is beside the button that a person needs.
-      this.#error.slot = isFile ? 'file' : 'error'
+      this.#error.slot = isFile ? 'file' : this.#take || this.#mic ? 'wrong' : 'error'
       for (const each of [main, this.#file.choose]) each.ariaDescribedByElements = this.#error.isConnected ? [this.#error] : null
     }
 

@@ -134,7 +134,9 @@ ${hard ? `<p><label for="hard">What was hard to say?</label>
 <textarea id="hard" name="hard" rows="3" maxlength="${most.words}">
 ${escape(written)}</textarea></p>` : ''}
 <button>Send answer</button>
+<ubc-message id="said" hidden></ubc-message>
 </form>
+<script type="module" src="/send.js"></script>
 <p><a href="/">All tasks</a></p>`, failed)
 
 const answerPage = ({ id, task, written, seconds, heard, isWaiting }) => whole('Sent', `<h1>Your recording is sent</h1>
@@ -179,6 +181,7 @@ export function makeServer({ makeWords = transcribe, keptFor = hour } = {}) {
   // The files of the elements, by their address. In Express, `express.static(assetsDir)` does this.
   const kinds = { '.css': 'text/css', '.js': 'text/javascript' }
   const ui = new Map(readdirSync(assetsDir).filter((name) => extname(name) in kinds).map((name) => [`/ui/${name}`, readFileSync(join(assetsDir, name))]))
+  ui.set('/send.js', readFileSync(join(import.meta.dirname, 'send.js'))) // the script of our own pages
 
   /** The recording is safe before this starts. So a service that is slow or fails loses nothing. The page has the words when they are there. */
   async function hear(answer) {
@@ -209,6 +212,9 @@ export function makeServer({ makeWords = transcribe, keptFor = hour } = {}) {
 
     // Students share computers, so a browser must not store a page with an answer.
     const send = (status, body = '', more = {}) => response.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'private, no-store', ...more }).end(body)
+    // Our script asks for JSON: `{ page }` is where to go, and `{ problem }` is why not. A form with no script gets a page.
+    const isScript = headers.accept === 'application/json'
+    const tell = (status, words) => send(status, JSON.stringify(words), { 'content-type': 'application/json' })
     const task = tasks[path]
     const person = personOf(request, response)
     try {
@@ -216,6 +222,7 @@ export function makeServer({ makeWords = transcribe, keptFor = hour } = {}) {
       if (method === 'POST' && task) {
         if (!isFromHere(headers)) throw new Refused(403, 'This did not come from our page, so we did not take it. Record your answer here.')
         const { id } = keep(person, task, await readAnswer(request, task))
+        if (isScript) return tell(201, { page: `/answers/${id}` })
         return send(303, '', { location: `/answers/${id}` }) // so a reload sends nothing twice
       }
       if (method === 'GET' && path === '/') return send(200, startPage(answersOf(person)))
@@ -232,6 +239,7 @@ export function makeServer({ makeWords = transcribe, keptFor = hour } = {}) {
       if (request.errored) return // the person closed the page, or the line broke
       if (!(error instanceof Refused)) console.error(error)
       const { status, message, written } = error instanceof Refused ? error : { status: 500, message: 'We could not do this. Try again.' }
+      if (isScript) return tell(status, { problem: message })
       send(status, task && person ? taskPage(path, task, message, written) : whole('Speaking', '<h1>Speaking</h1>\n<p><a href="/">All tasks</a></p>', message))
     }
   }

@@ -24,6 +24,9 @@ export const make = <K extends keyof HTMLElementTagNameMap>(tag: K, className = 
   return part
 }
 
+/** A key that is held down would press again, also the next button when the focus moves on. */
+export const pressOnce = (event: KeyboardEvent): void => { if (event.repeat && /^(Enter| )$/.test(event.key)) event.preventDefault() }
+
 /** The input of the page stays the truth, and this only shows it. `claim` stops all other sound, as in `playerOf`. */
 export function filePart(write: (part: HTMLElement, name: WordName | '') => void, claim: (stop: () => void) => void) {
   const [choose, remove, none, name, state] = [make('button', 'choose'), make('button'), make('div', 'muted'), make('bdi'), make('span')]
@@ -49,8 +52,7 @@ export function filePart(write: (part: HTMLElement, name: WordName | '') => void
     input.dispatchEvent(new Event('change', { bubbles: true })) // the browser says nothing when a script does it
   }
 
-  // A key that is held down would press the next button too, because the focus moves on.
-  all.onkeydown = (event) => { if (event.repeat && /^(Enter| )$/.test(event.key)) event.preventDefault() }
+  all.onkeydown = pressOnce
 
   /** It reads nothing of the file, which can be large. The kind says if the browser can play it, and a press shows if that is true. */
   const makeListen = (file: File): void => {

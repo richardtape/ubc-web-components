@@ -19,7 +19,7 @@ export type Desk = {
   use(take?: Recording): void
   /** The button that starts and stops. The element hears its press. The layout writes its words, and never takes it out of the page. */
   main: HTMLButtonElement
-  /** For when there is no recording: "Nothing recorded yet", or the error of the form. */
+  /** For when there is no recording: "Nothing recorded yet", or the error of the form. With a recording, the element shows the error below. */
   hint: HTMLElement
   /** For when it records: the word "Recording" with its sign, the bars and the time. */
   meter: HTMLElement

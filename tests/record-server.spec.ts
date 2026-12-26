@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process'
 import { request as ask } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 // @ts-ignore: the example is JavaScript with no types, as an app copies it.
 import { makeServer } from '../examples/record/server.js'
 import { extrasReady } from './open.ts'
@@ -219,7 +219,8 @@ test.describe('the rules, with no page', () => {
   })
 })
 
-test('a student records, sends it, and hears it on the next page', async ({ page, browserName }) => {
+/** Opens the page of a task. WebKit has no pretend microphone, so it gets a tone. */
+async function open(page: Page, browserName: string, link: string) {
   if (browserName === 'webkit') await page.addInitScript(() => {
     // On the prototype: WebKit can make a new `navigator.mediaDevices`, and a stand-in on the old one is gone.
     MediaDevices.prototype.getUserMedia = async () => {
@@ -231,12 +232,21 @@ test('a student records, sends it, and hears it on the next page', async ({ page
       return end.stream
     }
   })
-  const said = listen(page)
   await page.goto(server.url)
-  await page.getByRole('link', { name: 'One line of a form' }).click()
+  await page.getByRole('link', { name: link }).click()
   await extrasReady(page)
+}
+/** Starts a recording that is long enough to keep. */
+async function speak(page: Page) {
   await page.getByRole('button', { name: 'Record', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible()
   await page.waitForTimeout(1500)
+}
+
+test('a student records, sends it, and hears it on the next page', async ({ page, browserName }) => {
+  const said = listen(page)
+  await open(page, browserName, 'One line of a form')
+  await speak(page)
   await page.getByRole('button', { name: 'Stop', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Listen', exact: true })).toBeVisible()
   await page.getByLabel('What was hard to say?').fill('The word sœur')
@@ -252,6 +262,53 @@ test('a student records, sends it, and hears it on the next page', async ({ page
   expect(said).toEqual([])
   await page.getByRole('link', { name: 'All tasks' }).click()
   await expect(page.getByRole('link', { name: 'Describe your morning in French' })).toBeVisible()
+})
+
+test('with the network off, or the sign-in over, the recording stays, and the next press sends it', async ({ page, context, browserName }) => {
+  await open(page, browserName, 'One line of a form')
+  await speak(page)
+  await page.getByRole('button', { name: 'Stop', exact: true }).click()
+  await page.getByLabel('What was hard to say?').fill('The word sœur')
+  const [send, listenTo] = ['Send answer', 'Listen'].map((name) => page.getByRole('button', { name, exact: true })) as [Locator, Locator]
+  await context.setOffline(true)
+  await send.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('ubc-message')).toHaveText('We could not send your answer. Look at your connection, and send it again. Your recording is still here.')
+  await expect(page.getByRole('alert')).toContainText('Your recording is still here.')
+  await expect(send).toBeFocused()
+  await expect(listenTo).toBeVisible()
+  expect(await axe(page)).toEqual([])
+  await context.setOffline(false)
+
+  await context.clearCookies()
+  await send.click()
+  await expect(page.locator('ubc-message')).toHaveText('You are signed out. Sign in again in a new tab. Then try again. Your recording is still here.')
+  await (await context.newPage()).goto(server.url) // each page of the example signs a person in
+  await expect(listenTo).toBeVisible()
+  await send.click()
+  await expect(page.getByRole('heading', { name: 'Your recording is sent' })).toBeVisible()
+  await expect(page.getByText('The word sœur')).toBeVisible()
+})
+
+test('a press on Send while it records, and a server that fails: it goes once, at the next press', async ({ page, browserName }) => {
+  await open(page, browserName, 'One large button')
+  let posts = 0
+  await page.route('**/button', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue()
+    if (++posts === 1) return route.fulfill({ status: 502, contentType: 'text/html', body: '<h1>Bad gateway</h1>' })
+    await new Promise((done) => setTimeout(done, 1000)) // a slow line
+    await route.continue()
+  })
+  await speak(page)
+  const send = page.getByRole('button', { name: 'Send answer' })
+  await send.click()
+  await expect(page.locator('ubc-message')).toHaveText('We could not send your answer. Try again. Your recording is still here.')
+  await expect(page.getByRole('button', { name: 'Listen', exact: true })).toBeVisible()
+  await send.dblclick()
+  await expect(page.locator('ubc-message')).toHaveText('Sending your answer…')
+  await send.click()
+  await expect(page.getByRole('heading', { name: 'Your recording is sent' })).toBeVisible()
+  expect(posts).toBe(2)
 })
 
 test.describe('with no script', () => {

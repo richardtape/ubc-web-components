@@ -126,7 +126,8 @@ export const takes: Look = (desk, face) => {
     desk.write(undo, 'putBack')
     if (isFull) {
       desk.write(most, 'most', desk.most)
-      queueMicrotask(() => { main.ariaDescribedByElements = [most] }) // the element writes its own first
+      // The element writes the error of the form first. This can come twice after one drawing.
+      queueMicrotask(() => { main.ariaDescribedByElements = [...new Set([...main.ariaDescribedByElements ?? [], most])] })
     } else most.textContent = ''
     next?.focus()
     next = undefined
