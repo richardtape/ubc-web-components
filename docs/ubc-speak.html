@@ -261,12 +261,135 @@ return response.json()
 document.querySelector('ubc-speak').addEventListener('ubc-speak', ({ detail }) =&gt; detail.answer(writeDown(detail)))</code></pre>
 <ol>
 <li>Listen for <code>ubc-speak</code> on the element, or on the page.</li>
-<li>Call <code>detail.answer(…)</code> in the listener at once, before any <code>await</code>. Give it a promise of <code>{ text, unsure }</code>.</li>
+<li>Call <code>detail.answer(…)</code> in the listener at once, before any <code>await</code>. Give it a promise of <code>{ text, unsure }</code>, or <a href="#while">a list that goes on</a>.</li>
 <li><code>unsure</code> is a list of the words that your service is not sure of. The person reads them below the box. You can leave it out.</li>
 <li>Wait for <code>detail.recording</code>. It gives <code>{ file, seconds }</code> after the person stops.</li>
 <li>Give <code>detail.signal</code> to <code>fetch</code>. It aborts when the person drops the sound, or leaves.</li>
 </ol>
 <p>When nobody calls <code>answer</code>, the console says so, and the microphone goes off.</p>
+<h2 id="while">Words while a person speaks</h2>
+<section class="example">
+<h3>The words come while the person speaks</h3>
+<div class="live wide"><iframe src="examples/speak/while.html" title="Example: The words come while the person speaks" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/speak/while.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>while.html</span> <button type="button" class="quiet" data-copy="code-9" aria-label="Copy while.html" hidden>Copy</button></figcaption>
+<pre><code id="code-9">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Questions about climate, Climate course&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;while.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;ask.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;ubc-app name=&quot;Climate course&quot; person=&quot;Sam Rivera&quot;&gt;
+&lt;ubc-chat name=&quot;Questions about climate&quot; by=&quot;Climate tutor&quot;&gt;
+&lt;div slot=&quot;top&quot;&gt;
+&lt;h1&gt;Questions about climate&lt;/h1&gt;
+&lt;p&gt;Ask about weeks 1 to 4. The tutor answers from the course notes.&lt;/p&gt;
+&lt;/div&gt;
+&lt;form slot=&quot;box&quot; method=&quot;post&quot; action=&quot;/chat&quot;&gt;
+&lt;ubc-writing name=&quot;message&quot; keep=&quot;chat&quot; layout=&quot;toolbar&quot;&gt;
+&lt;label for=&quot;message&quot;&gt;Your question&lt;/label&gt;
+&lt;textarea id=&quot;message&quot; name=&quot;message&quot; rows=&quot;1&quot; autocomplete=&quot;off&quot; required&gt;&lt;/textarea&gt;
+&lt;ubc-speak slot=&quot;tools-end&quot;&gt;&lt;/ubc-speak&gt;
+&lt;button slot=&quot;tools-end&quot; aria-label=&quot;Send&quot; title=&quot;Send&quot;&gt;&lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M12 19V5M6 11l6-6 6 6&quot;/&gt;&lt;/svg&gt;&lt;/button&gt;
+&lt;/ubc-writing&gt;
+&lt;/form&gt;
+&lt;span slot=&quot;note&quot;&gt;Climate tutor is an AI, and AI can be wrong. Check what matters. Dr. Lee can read this conversation.&lt;/span&gt;
+&lt;/ubc-chat&gt;
+&lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>while.js</span> <button type="button" class="quiet" data-copy="code-10" aria-label="Copy while.js" hidden>Copy</button></figcaption>
+<pre><code id="code-10">// Words while the person speaks. Your own server sends the pieces to the service. It answers with { &quot;text&quot;: &quot;…&quot;, &quot;unsure&quot;: [&quot;…&quot;] }: the whole text until now.
+async function* listen({ pieces, signal }) {
+  const socket = new WebSocket('/words')
+  const answers = new ReadableStream({
+    start(list) {
+      const lost = () =&gt; list.error(new Error('the connection is lost'))
+      socket.onmessage = ({ data }) =&gt; list.enqueue(JSON.parse(data))
+      socket.onclose = ({ code }) =&gt; (code === 1000 ? list.close() : lost()) // your server closes with 1000 after the last words
+      socket.onopen = () =&gt; pieces.pipeTo(new WritableStream({
+        write: (piece) =&gt; socket.send(piece),
+        close() { // the person stopped
+          socket.send('end')
+          setTimeout(lost, 10_000) // a server that says nothing more
+        },
+      })).catch(lost)
+    },
+  }).getReader()
+  signal.addEventListener('abort', () =&gt; socket.close())
+  for (;;) {
+    const { done, value } = await answers.read()
+    if (done) return
+    yield value
+  }
+}
+document.querySelector('ubc-speak').addEventListener('ubc-speak', ({ detail }) =&gt; detail.answer(listen(detail)))</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>ask.js</span> <button type="button" class="quiet" data-copy="code-11" aria-label="Copy ask.js" hidden>Copy</button></figcaption>
+<pre><code id="code-11">const chat = document.querySelector('ubc-chat')
+chat.addEventListener('ubc-send', ({ detail }) =&gt; {
+  detail.answer(fetch('/chat', detail.request))
+})</code></pre>
+</figure>
+</details>
+</section>
+
+<p>Some services write the words down as they hear them. Then give <code>answer</code> a list that goes on, such as an async generator. The words show in the box as they come, and the service can still change the last ones.</p>
+<figure class="code">
+<figcaption><span>while.js</span> <button type="button" class="quiet" data-copy="code-12" aria-label="Copy while.js" hidden>Copy</button></figcaption>
+<pre><code id="code-12">// Words while the person speaks. Your own server sends the pieces to the service. It answers with { &quot;text&quot;: &quot;…&quot;, &quot;unsure&quot;: [&quot;…&quot;] }: the whole text until now.
+async function* listen({ pieces, signal }) {
+  const socket = new WebSocket('/words')
+  const answers = new ReadableStream({
+    start(list) {
+      const lost = () =&gt; list.error(new Error('the connection is lost'))
+      socket.onmessage = ({ data }) =&gt; list.enqueue(JSON.parse(data))
+      socket.onclose = ({ code }) =&gt; (code === 1000 ? list.close() : lost()) // your server closes with 1000 after the last words
+      socket.onopen = () =&gt; pieces.pipeTo(new WritableStream({
+        write: (piece) =&gt; socket.send(piece),
+        close() { // the person stopped
+          socket.send('end')
+          setTimeout(lost, 10_000) // a server that says nothing more
+        },
+      })).catch(lost)
+    },
+  }).getReader()
+  signal.addEventListener('abort', () =&gt; socket.close())
+  for (;;) {
+    const { done, value } = await answers.read()
+    if (done) return
+    yield value
+  }
+}
+document.querySelector('ubc-speak').addEventListener('ubc-speak', ({ detail }) =&gt; detail.answer(listen(detail)))</code></pre>
+</figure>
+
+<ul>
+<li><code>detail.pieces</code> is the sound while the person speaks. It is a <code>ReadableStream</code> of <code>ArrayBuffer</code>.</li>
+<li>A piece has 100 ms of sound: 16-bit little endian, one channel, 24,000 samples a second. It has no header. The last piece can be shorter.</li>
+<li>Read <code>pieces</code> in the listener at once, before any <code>await</code>. Or the first words are not in it. It waits until your socket is open.</li>
+<li>Each text in your list is the whole text until now, and not only the new words.</li>
+<li>After Stop, <code>pieces</code> closes. Send the last words, and then end the list. The box waits for the end.</li>
+<li>End the list with an error when your server is silent, as the example does after 10 seconds. The person cannot type before that.</li>
+<li>The textarea sends one <code>input</code> event, at the end. So the count and the draft do not change while the words come.</li>
+<li>A screen reader says “Listening” at the start and “Check the words” at the end. It does not say the words as they come.</li>
+<li>In <code>layout="line"</code>, the newest words take the place of the box.</li>
+</ul>
+<p>When the connection goes, throw an error. The words that came stay, and the sound is kept. A list that ends before the person stops counts as an error too. “Try again” sends <code>ubc-speak</code> again. Then <code>pieces</code> has the whole kept sound at once, and the new words take the place of the old ones.</p>
+<p>The browser loads <code>speak-pieces.js</code> for this, from the folder of <code>ubc.js</code>. So serve the whole folder. An app that does not read <code>pieces</code> does not load it.</p>
+<p>The page connects to your own server, and your server connects to the service. Never put the key of the service in a page. On your server, check who opens the socket, and set a limit for its time.</p>
 <h2 id="words">Where the words go</h2>
 <ul>
 <li>They go in where the caret was, with a space where it is needed. After selected words, they go behind them. Nothing that was typed goes.</li>
@@ -306,7 +429,7 @@ document.querySelector('ubc-speak').addEventListener('ubc-speak', ({ detail }) =
 
 <h2 id="how">How it works</h2>
 <p>A tool for the box of <code>ubc-writing</code>: a person speaks, and your app writes the words down. The person starts it and stops it.</p>
-<p>The element sends the sound nowhere. When a person starts, your app gets the event <code>ubc-speak</code>. Call <code>detail.answer(…)</code> in its listener at once, with a promise of <code>{ text }</code>. With no answer, the element warns, and the microphone goes off.</p>
+<p>The element sends the sound nowhere. When a person starts, your app gets the event <code>ubc-speak</code>. Call <code>detail.answer(…)</code> in its listener at once, with a promise of <code>{ text }</code>, or with a list that goes on. With no answer, the element warns, and the microphone goes off.</p>
 <ubc-table><table>
 <thead><tr><th scope="col">What the person does</th><th scope="col">The sound</th><th scope="col">The microphone</th></tr></thead>
 <tbody>
@@ -323,7 +446,9 @@ document.querySelector('ubc-speak').addEventListener('ubc-speak', ({ detail }) =
 </table></ubc-table>
 <p>While it listens and while the words are on their way, nobody can type in the box, and Send waits. Nothing is ever sent by itself.</p>
 <p><strong>The words</strong> go in where the caret was, after selected words, with a space where it is needed. The textarea sends <code>input</code>. More words than <code>max</code> all stay. Then the focus is in the box, and a line below asks the person to check the words. It names the ones in <code>unsure</code>. &quot;Take out what I said&quot; gives back the text from before. It goes when the person changes the text, sends the form or speaks again.</p>
-<p><strong>When it fails,</strong> because your promise rejects, the typed words stay. The sound stays too, only in the memory of the page. &quot;Try again&quot; sends <code>ubc-speak</code> again, with the same sound and a new <code>signal</code>, so your listener needs nothing more.</p>
+<p><strong>While the person speaks:</strong> give <code>answer</code> an async list, such as an async generator. Each <code>{ text }</code> has the whole text until now, and your service can change its last words. The words show at their place in the box as they come. The textarea sends one <code>input</code>, when the list ends. So end the list after the last words. After Stop, the box waits for that. A drop takes away all the words of the recording.</p>
+<p><code>detail.pieces</code> is the sound for such a service: a <code>ReadableStream</code> of <code>ArrayBuffer</code>. A piece has 100 ms: 16-bit little endian, one channel, 24,000 samples a second. Read it at once, before any <code>await</code>, or the first words are not in it. It closes at Stop, and fails at a drop.</p>
+<p><strong>When it fails,</strong> because your promise rejects or your list throws, the typed words stay, and so do the words that came. A list that ends before the person stops counts as a lost connection. The sound stays too, only in the memory of the page. &quot;Try again&quot; sends <code>ubc-speak</code> again, with the same sound and a new <code>signal</code>, so your listener needs nothing more.</p>
 <p>When your app makes the box <code>readonly</code> or <code>disabled</code> while a person speaks, the box stays closed, and no words go in.</p>
 <p>It does not use the speech recognition of the browser. That can send the voice to a company that UBC did not choose.</p>
 
@@ -344,7 +469,7 @@ document.querySelector('ubc-speak').addEventListener('ubc-speak', ({ detail }) =
 <ubc-table><table aria-labelledby="events">
 <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">When it happens</th></tr></thead>
 <tbody>
-<tr><th scope="row"><code>ubc-speak</code></th><td><code>CustomEvent&lt;{ recording: Promise&lt;{ file: File, seconds: number }&gt;, signal: AbortSignal, answer: (words: Promise&lt;{ text: string, unsure?: string[] }&gt;) =&gt; void }&gt;</code></td><td>A person started to speak. <code>recording</code> is a promise of the sound, <code>{ file, seconds }</code>. Give a promise of the words to <code>answer</code>. Give <code>signal</code> to <code>fetch</code>.</td></tr>
+<tr><th scope="row"><code>ubc-speak</code></th><td><code>CustomEvent&lt;{ recording: Promise&lt;{ file: File, seconds: number }&gt;, pieces: ReadableStream&lt;ArrayBuffer&gt;, signal: AbortSignal, answer: (words: Promise&lt;{ text: string, unsure?: string[] }&gt; | AsyncIterable&lt;{ text: string, unsure?: string[] }&gt;) =&gt; void }&gt;</code></td><td>A person started to speak. <code>recording</code> is a promise of the sound, <code>{ file, seconds }</code>. <code>pieces</code> is the sound while the person speaks. Give a promise of the words to <code>answer</code>, or a list that goes on. Give <code>signal</code> to <code>fetch</code>.</td></tr>
 </tbody>
 </table></ubc-table>
 

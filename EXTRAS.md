@@ -172,7 +172,7 @@ One message of `ubc-chat`. On your server, `turnsToHtml(turns, { by, links })` w
 - `prose` is its `ubc-prose`, or `null`. The slot `sources` fills itself. Put your buttons in `slot="actions"`.
 
 ## ubc-speak
-Dictation in `ubc-writing`: a person speaks, and your app writes the words down. Do not use it for a recording to hand in.
+Dictation in `ubc-writing`: your app writes down what a person says. Do not use it for a recording to hand in.
 
 ```js
 const writeDown = async ({ recording, signal }) => {
@@ -186,10 +186,10 @@ return response.json()
 document.querySelector('ubc-speak').addEventListener('ubc-speak', ({ detail }) => detail.answer(writeDown(detail)))
 ```
 
-- Write it after the textarea, in slot “tools-end”. `look="word"` shows “Speak”.
-- `ubc-speak`: call `answer` at once, with a promise of `{ text, unsure }`. `unsure` lists doubtful words.
-- If it rejects, the person can try again.
-- It does not use the browser's speech recognition: that can send the voice to other companies. Ask which service your data level allows.
+- Put it after the textarea. `look="word"` shows “Speak”.
+- `ubc-speak`: call `answer` at once, with a promise of `{ text, unsure }`. `unsure` lists doubtful words. If it rejects, the person can try again.
+- Live words: give `answer` an async list. Each `text` has all words until now. `pieces` streams the sound: 16-bit, mono, 24,000 Hz.
+- Ask which service your data level allows.
 - Serve HTTPS. Do not refuse “microphone” in Permissions-Policy.
 
 ## Chat server

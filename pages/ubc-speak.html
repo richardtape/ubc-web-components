@@ -24,12 +24,30 @@
 <!-- part speak/speak.js | const writeDown | detail.answer( -->
 <ol>
 <li>Listen for <code>ubc-speak</code> on the element, or on the page.</li>
-<li>Call <code>detail.answer(…)</code> in the listener at once, before any <code>await</code>. Give it a promise of <code>{ text, unsure }</code>.</li>
+<li>Call <code>detail.answer(…)</code> in the listener at once, before any <code>await</code>. Give it a promise of <code>{ text, unsure }</code>, or <a href="#while">a list that goes on</a>.</li>
 <li><code>unsure</code> is a list of the words that your service is not sure of. The person reads them below the box. You can leave it out.</li>
 <li>Wait for <code>detail.recording</code>. It gives <code>{ file, seconds }</code> after the person stops.</li>
 <li>Give <code>detail.signal</code> to <code>fetch</code>. It aborts when the person drops the sound, or leaves.</li>
 </ol>
 <p>When nobody calls <code>answer</code>, the console says so, and the microphone goes off.</p>
+<h2 id="while">Words while a person speaks</h2>
+<!-- live speak/while.html wide | The words come while the person speaks -->
+<p>Some services write the words down as they hear them. Then give <code>answer</code> a list that goes on, such as an async generator. The words show in the box as they come, and the service can still change the last ones.</p>
+<!-- code speak/while.js -->
+<ul>
+<li><code>detail.pieces</code> is the sound while the person speaks. It is a <code>ReadableStream</code> of <code>ArrayBuffer</code>.</li>
+<li>A piece has 100 ms of sound: 16-bit little endian, one channel, 24,000 samples a second. It has no header. The last piece can be shorter.</li>
+<li>Read <code>pieces</code> in the listener at once, before any <code>await</code>. Or the first words are not in it. It waits until your socket is open.</li>
+<li>Each text in your list is the whole text until now, and not only the new words.</li>
+<li>After Stop, <code>pieces</code> closes. Send the last words, and then end the list. The box waits for the end.</li>
+<li>End the list with an error when your server is silent, as the example does after 10 seconds. The person cannot type before that.</li>
+<li>The textarea sends one <code>input</code> event, at the end. So the count and the draft do not change while the words come.</li>
+<li>A screen reader says “Listening” at the start and “Check the words” at the end. It does not say the words as they come.</li>
+<li>In <code>layout="line"</code>, the newest words take the place of the box.</li>
+</ul>
+<p>When the connection goes, throw an error. The words that came stay, and the sound is kept. A list that ends before the person stops counts as an error too. “Try again” sends <code>ubc-speak</code> again. Then <code>pieces</code> has the whole kept sound at once, and the new words take the place of the old ones.</p>
+<p>The browser loads <code>speak-pieces.js</code> for this, from the folder of <code>ubc.js</code>. So serve the whole folder. An app that does not read <code>pieces</code> does not load it.</p>
+<p>The page connects to your own server, and your server connects to the service. Never put the key of the service in a page. On your server, check who opens the socket, and set a limit for its time.</p>
 <h2 id="words">Where the words go</h2>
 <ul>
 <li>They go in where the caret was, with a space where it is needed. After selected words, they go behind them. Nothing that was typed goes.</li>

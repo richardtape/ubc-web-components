@@ -205,6 +205,7 @@ export class UbcWriting extends UbcAnswer {
       if (this.shadowRoot.contains(target as Node) || (target as Element).slot === 'added') this.#textarea?.focus()
     })
     this.shadowRoot.append(slot(''), this.#frame, slot('below'), this.#end, this.#offer, this.#said)
+    this.addEventListener('fit', () => this.#fit()) // from ubc-speak: words come, and `input` comes only at their end
     this.addEventListener('beforeinput', () => { // the address and the draft can be new, and an app can empty the box with no event
       if (this.#opened) this.#open(false)
       this.#before = { other: this.#findOther() }
@@ -530,8 +531,8 @@ export class UbcWriting extends UbcAnswer {
   }
 
   #showOffer(): void {
-    const copy = this.#offered
     const wasHidden = this.#offer.hidden
+    const copy = wasHidden && this.#isSpoken ? undefined : this.#offered // beside words that come, the typed ones look like another draft
     // The focus would be nowhere, and a person with a keyboard would start again at the top of the page.
     if (!copy && this.#offer.contains(this.shadowRoot.activeElement)) this.#textarea?.focus()
     this.#offer.hidden = !copy

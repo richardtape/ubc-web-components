@@ -3,8 +3,8 @@ import { serveLocal } from './local.ts'
 import { extrasReady } from './open.ts'
 import { adjust, axe, checkExamples, listen, settle, sideways, tooSmall, visit } from './pages.ts'
 
-const [answer, toolbar, line] = ['examples/speak/smallest.html', 'examples/speak/toolbar.html', 'examples/speak/line.html'] as const
-checkExamples([answer, toolbar, line])
+const [answer, toolbar, line, during] = ['examples/speak/smallest.html', 'examples/speak/toolbar.html', 'examples/speak/line.html', 'examples/speak/while.html'] as const
+checkExamples([answer, toolbar, line, during])
 
 // No test opens a real microphone: see tests/microphone.spec.ts.
 test.use({
@@ -23,6 +23,11 @@ type Rig = {
   /** The name of the error that the browser gives. */
   error?: string
   heard: { signal: AbortSignal; recording: Promise<{ file: File; seconds: number }>; answer: (words: Promise<unknown>) => void }[]
+  /** Each AudioContext of the element. */
+  contexts: AudioContext[]
+  /** Set after `live`: the next text of the list, and its end. */
+  hear?: (words: unknown) => void
+  end?: () => void
   /** Set after `own`: the test answers in place of the app. */
   give?: (words: unknown) => void
   fail?: () => void
@@ -40,7 +45,9 @@ test.afterAll(() => server.stop())
 
 test.beforeEach(async ({ page, browserName }) => {
   await page.addInitScript((standIn) => {
-    const rig: Rig = window.speaking = { asked: 0, streams: [], isHeld: false, allow: () => {}, heard: [], sent: 0 }
+    const rig: Rig = window.speaking = { asked: 0, streams: [], isHeld: false, allow: () => {}, heard: [], sent: 0, contexts: [] }
+    const Real = AudioContext
+    window.AudioContext = class extends Real { constructor(options?: AudioContextOptions) { super(options); rig.contexts.push(this) } }
     addEventListener('ubc-speak', (event) => { rig.heard.push((event as CustomEvent).detail) })
     addEventListener('ubc-send', () => { rig.sent++ }, true)
     addEventListener('submit', (event) => { if (!event.defaultPrevented) { rig.sent++; event.preventDefault() } })
@@ -52,7 +59,7 @@ test.beforeEach(async ({ page, browserName }) => {
       if (rig.error) throw new DOMException('', rig.error)
       let stream: MediaStream
       if (standIn) {
-        const context = new AudioContext()
+        const context = new Real()
         const tone = context.createOscillator()
         const end = context.createMediaStreamDestination()
         tone.connect(end)
@@ -101,6 +108,26 @@ const own = (page: Page) => page.evaluate(() => {
     (event as CustomEvent).detail.answer(new Promise((done, stop) => Object.assign(window.speaking, { give: done, fail: () => stop(new Error('no words')) })))
   })
 })
+/** The same, and the app answers with a list that goes on. */
+const live = (page: Page) => page.evaluate(() => {
+  const old = document.querySelector('ubc-speak')!
+  old.replaceWith(old.cloneNode())
+  addEventListener('ubc-speak', (event) => {
+    const list = new ReadableStream({ start: (to) => {
+      Object.assign(window.speaking, { hear: (words: unknown) => to.enqueue(words), end: () => to.close(), fail: () => to.error(new Error('the connection is lost')) })
+    } }).getReader()
+    ;(event as CustomEvent).detail.answer((async function* () {
+      for (;;) {
+        const { done, value } = await list.read()
+        if (done) return
+        yield value
+      }
+    })())
+  })
+})
+const hear = (page: Page, text: string, unsure?: string[]) => page.evaluate((words) => window.speaking.hear!(words), { text, unsure })
+const end = (page: Page) => page.evaluate(() => window.speaking.end!())
+const contexts = (page: Page) => page.evaluate(() => window.speaking.contexts.map((each) => each.state))
 /** A person speaks and stops. The words are on their way then. */
 const say = async (page: Page) => {
   await listening(page)
@@ -625,4 +652,273 @@ for (const path of [answer, toolbar, line]) test(`each state fits a phone of 320
   await give(page, { text: 'Some gases take in heat.', unsure: ['gases', 'x'.repeat(200)] })
   await expect(takeOut(page)).toBeVisible()
   await check('check the words')
+})
+
+test('an app gets the sound in pieces while the person speaks, and the browser lets it go at the stop and at a drop', async ({ page }) => {
+  await start(page, answer)
+  await page.evaluate(() => {
+    const old = document.querySelector('ubc-speak')!
+    old.replaceWith(old.cloneNode())
+    addEventListener('ubc-speak', (event) => {
+      const { pieces, answer } = (event as CustomEvent).detail
+      const got = { samples: 0, sizes: [] as number[], loud: 0, end: '' }
+      Object.assign(window, { got })
+      const all = (pieces as ReadableStream<ArrayBuffer>).pipeTo(new WritableStream({ write(piece) {
+        const samples = new Int16Array(piece)
+        got.samples += samples.length
+        got.sizes.push(samples.length)
+        for (const each of samples) got.loud = Math.max(got.loud, Math.abs(each))
+      } }))
+      answer(all.then(() => { got.end = 'closed' }, () => { got.end = 'broken' }).then(() => Promise.reject(new Error('there is no service'))))
+    })
+  })
+  const got = () => page.evaluate(() => (window as unknown as { got: { samples: number; sizes: number[]; loud: number; end: string } }).got)
+  await listening(page)
+  await expect.poll(async () => (await got()).sizes.length).toBeGreaterThan(12)
+  expect((await got()).sizes[0]).toBe(2400) // 100 ms
+  await button(page, 'Stop, and use the words').click()
+  await expect.poll(async () => (await got()).end).toBe('closed')
+  await expect.poll(() => contexts(page)).toEqual(['closed', 'closed']) // the level, and the pieces
+  const first = await got()
+  const seconds = await page.evaluate(async () => (await window.speaking.heard[0]!.recording).seconds)
+  expect(Math.abs(first.samples / 24_000 - seconds)).toBeLessThan(0.5)
+  expect(first.loud).toBeGreaterThan(500)
+
+  await page.getByRole('button', { name: 'Try again' }).click() // the same sound, from the file
+  await expect.poll(async () => { const { end, samples } = await got(); return end && Math.abs(samples / 24_000 - seconds) }).toBeLessThan(0.5)
+  expect((await got()).loud).toBeGreaterThan(500)
+
+  await listening(page)
+  await button(page, 'Drop it').click()
+  await expect.poll(async () => (await got()).end).toBe('broken')
+  await expect.poll(async () => [...new Set([...await contexts(page), ...await states(page)])].sort()).toEqual(['closed', 'ended'])
+})
+
+test('the example sends the pieces to the server of the app, and shows its words as they come', async ({ page }) => {
+  const got: (string | number)[] = []
+  await page.routeWebSocket('**/words', (socket) => socket.onMessage((message) => {
+    got.push(typeof message === 'string' ? message : message.length)
+    if (message === 'end') {
+      socket.send(JSON.stringify({ text: 'Some gases take in heat.', unsure: ['gases'] }))
+      return void socket.close({ code: 1000 })
+    }
+    socket.send(JSON.stringify({ text: 'Some gasses' }))
+  }))
+  await start(page, during)
+  await listening(page)
+  await expect(box(page)).toHaveValue('Some gasses')
+  await stop(page).click()
+  await expect(below(page)).toContainText('Check the words. We are not sure of “gases”.')
+  await expect(box(page)).toHaveValue('Some gases take in heat.')
+  expect(got[0]).toBe(4800)
+  expect(got.at(-1)).toBe('end')
+})
+
+test('words come while the person speaks: they do not flicker, and the app and a screen reader get them once, at the end', async ({ page }) => {
+  await start(page, toolbar)
+  await live(page)
+  await box(page).fill('I read the notes.')
+  await select(page, 6)
+  await page.evaluate(() => {
+    const box = document.querySelector('textarea')!
+    const seen = { inputs: 0, frames: [] as string[], said: [] as string[] }
+    Object.assign(window, { seen })
+    box.addEventListener('input', () => { seen.inputs++ })
+    const look = () => {
+      if (seen.frames.at(-1) !== box.value) seen.frames.push(box.value)
+      requestAnimationFrame(look)
+    }
+    look()
+    const status = document.querySelector('ubc-speak')!.shadowRoot!.querySelector('[role="status"]')!
+    new MutationObserver(() => { if (status.textContent) seen.said.push(status.textContent) }).observe(status, { childList: true, characterData: true, subtree: true })
+  })
+  const seen = () => page.evaluate(() => (window as unknown as { seen: { inputs: number; frames: string[]; said: string[] } }).seen)
+  await listening(page)
+  await expect(page.locator('ubc-speak').getByRole('status')).toHaveText('Listening. Stop to type.')
+  const texts = ['Some', 'Some gasses', 'Some gases take in', 'Some gases take in heat.']
+  for (const text of texts.slice(0, 3)) {
+    await hear(page, text)
+    await expect(box(page)).toHaveValue(`I read ${text} the notes.`)
+    await settle(page)
+  }
+  await page.locator('h1').click()
+  await settle(page)
+  await expect(page.locator('.offer')).toBeHidden() // the typed words are no earlier draft
+  await expect(box(page)).not.toBeEditable()
+  expect((await seen()).inputs).toBe(0)
+  await stop(page).click()
+  await expect(button(page, 'Writing it down')).toBeVisible() // the last words are on their way
+  await hear(page, texts[3]!, ['gases'])
+  await expect(box(page)).toHaveValue('I read Some gases take in heat. the notes.')
+  await expect(box(page)).not.toBeEditable()
+  await end(page)
+  await expect(below(page)).toContainText('Check the words. We are not sure of “gases”.')
+  await expect(box(page)).toBeFocused()
+  expect(await caret(page)).toEqual([31, 31])
+  await expect(page.locator('ubc-speak').getByRole('status')).toHaveText(/Check the words/)
+  await expect(page.locator('.offer')).toBeHidden()
+  const { inputs, frames, said } = await seen()
+  expect(inputs).toBe(1)
+  expect(frames).toEqual(['I read the notes.', ...texts.map((text) => `I read ${text} the notes.`)])
+  expect(said.filter((each) => each.includes('Some'))).toEqual([])
+  expect(await page.evaluate(() => window.speaking.sent)).toBe(0)
+  await expect.poll(() => contexts(page)).toEqual(['closed']) // an app that does not take the pieces has only the level
+  await takeOut(page).click()
+  await expect(box(page)).toHaveValue('I read the notes.')
+})
+
+test('when the connection goes, the words that came stay with the sound, and Try again puts the new ones in their place', async ({ page }) => {
+  await start(page, toolbar)
+  await live(page)
+  await box(page).fill('I read the notes.')
+  await listening(page)
+  await hear(page, 'Some gases')
+  await expect(box(page)).toHaveValue('I read the notes. Some gases')
+  await fail(page)
+  await expect(below(page)).toHaveText(/Your sound is still kept/)
+  expect(await states(page)).toEqual(['live'])
+  await page.waitForTimeout(300)
+  await stop(page).click()
+  await expect(below(page)).toContainText('We could not write all of it down.')
+  await expect(box(page)).toHaveValue('I read the notes. Some gases')
+  await expect(takeOut(page)).toBeVisible()
+  await box(page).press('End')
+  await page.keyboard.type('!') // the words are the person's now, and the sound stays
+  await expect(takeOut(page)).toHaveCount(0)
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(box(page)).toHaveValue('I read the notes. Some gases!')
+  await hear(page, 'Some gases take in heat.')
+  await expect(box(page)).toHaveValue('I read the notes. Some gases take in heat.!')
+  await end(page)
+  await expect(below(page)).toContainText('Check the words.')
+  await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0)
+  await page.reload() // `keep` has them, and offers nothing else
+  await extrasReady(page)
+  await expect(box(page)).toHaveValue('I read the notes. Some gases take in heat.!')
+
+  // A connection can also end with no error, while the person still speaks.
+  await live(page)
+  await box(page).fill('Mine.')
+  await listening(page)
+  await hear(page, 'Some gases')
+  await expect(box(page)).toHaveValue('Mine. Some gases')
+  await end(page)
+  await expect(below(page)).toHaveText(/Your sound is still kept/)
+  await page.waitForTimeout(300)
+  await stop(page).click()
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
+  await takeOut(page).click()
+  await expect(box(page)).toHaveValue('Mine.')
+  await expect(below(page)).toHaveCount(0)
+})
+
+test('a drop and a reset take away the words that came, and no words come from the recording before', async ({ page }) => {
+  await start(page, answer)
+  await live(page)
+  await box(page).fill('Mine.')
+  await listening(page)
+  await hear(page, 'First words')
+  await expect(box(page)).toHaveValue('Mine. First words')
+  const old = await page.evaluateHandle(() => window.speaking.hear!)
+  await button(page, 'Drop it').click()
+  await expect(box(page)).toHaveValue('Mine.')
+  await listening(page)
+  await old.evaluate((hear) => hear({ text: 'Too late' }))
+  await hear(page, 'Second')
+  await expect(box(page)).toHaveValue('Mine. Second')
+  await settle(page)
+  await expect(box(page)).toHaveValue('Mine. Second')
+
+  // Try again, and then a drop: all of it goes.
+  await fail(page)
+  await page.waitForTimeout(300)
+  await button(page, 'Stop, and use the words').click()
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await hear(page, 'Second words')
+  await expect(box(page)).toHaveValue('Mine. Second words')
+  await button(page, 'Drop it').click()
+  await expect(box(page)).toHaveValue('Mine.')
+
+  await listening(page)
+  await hear(page, 'Third')
+  await expect(box(page)).toHaveValue('Mine. Third')
+  await page.evaluate(() => document.querySelector('form')!.reset())
+  await expect(speak(page)).toBeVisible()
+  await hear(page, 'Third words')
+  await settle(page)
+  await expect(box(page)).toHaveValue('')
+  expect(new Set(await states(page))).toEqual(new Set(['ended']))
+})
+
+test('when the pieces do not come the sound is kept, and words find a box that the app draws again', async ({ page }) => {
+  const said = listen(page)
+  await page.routeWebSocket('**/words', () => {})
+  await start(page, during)
+  server.pages['/ui/speak-pieces.js'] = 'This is no script.' // page.route does not see the request of a worklet
+  await speak(page).click()
+  await expect(below(page)).toHaveText(/Your sound is still kept/)
+  delete server.pages['/ui/speak-pieces.js']
+  expect(said.join()).toContain('speak-pieces.js')
+  await page.waitForTimeout(400)
+  await stop(page).click()
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
+  expect(await sound(page)).toBeGreaterThan(500)
+  await expect.poll(async () => [...new Set(await contexts(page))]).toEqual(['closed'])
+
+  await live(page)
+  await box(page).fill('I read.')
+  await listening(page)
+  await hear(page, 'Some')
+  await expect(box(page)).toHaveValue('I read. Some')
+  await page.evaluate(() => {
+    const old = document.querySelector('textarea')!
+    const next = old.cloneNode() as HTMLTextAreaElement
+    next.removeAttribute('readonly')
+    old.replaceWith(next)
+    next.value = 'I read.'
+  })
+  await expect(box(page)).not.toBeEditable()
+  await expect(box(page)).toHaveValue('I read. Some')
+  await hear(page, 'Some gases')
+  await expect(box(page)).toHaveValue('I read. Some gases')
+  await stop(page).click()
+  await end(page)
+  await expect(takeOut(page)).toBeVisible()
+  await expect(box(page)).toHaveValue('I read. Some gases')
+  await expect(box(page)).toBeEditable()
+})
+
+for (const path of [answer, toolbar, line]) test(`the newest words and the button to stop stay in view on a phone, with a long text: ${path}`, async ({ page }) => {
+  await start(page, path, 320)
+  await live(page)
+  await box(page).fill('Why?')
+  await listening(page)
+  const long = 'The sun warms the ground, and the ground gives off heat. '.repeat(30)
+  const main = page.locator('ubc-speak').getByRole('button', { name: /^Stop, and use/ })
+  for (const size of ['100%', '200%']) {
+    await adjust(page, `:root { font-size: ${size} }`)
+    await main.scrollIntoViewIfNeeded()
+    await hear(page, `${long} ${size}`)
+    await settle(page)
+    await settle(page)
+    await expect(main, size).toBeInViewport({ ratio: 1 })
+    expect(await sideways(page), size).toBe(0)
+    expect(await tooSmall(page), size).toEqual([])
+    if (path === line) {
+      const { left, right, ends, starts, rows } = await page.locator('ubc-speak .tail').evaluate((tail) => {
+        const range = document.createRange()
+        range.selectNodeContents(tail)
+        const words = range.getBoundingClientRect(), { left, right } = tail.getBoundingClientRect()
+        return { left, right, starts: words.left, ends: words.right, rows: words.height / parseFloat(getComputedStyle(tail).lineHeight) }
+      })
+      expect(right - left, size).toBeGreaterThan(40)
+      expect(starts, size).toBeLessThan(left)
+      expect(Math.abs(ends - right), size).toBeLessThan(20) // the space beside them
+      expect(rows, size).toBeLessThan(1.5)
+    } else expect(await box(page).evaluate((each) => each.scrollHeight - each.clientHeight - each.scrollTop), size).toBeLessThan(2)
+  }
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme })
+    expect(await axe(page), colorScheme).toEqual([])
+  }
 })
