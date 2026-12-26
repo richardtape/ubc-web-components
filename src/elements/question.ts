@@ -67,8 +67,8 @@ for (const type of ['keydown', 'keypress', 'click', 'input']) addEventListener(t
  * **The right answer must never be in a page that is still asking.** A student can read the source of a page. So shuffle
  * the lines and the partners, and never put the right order in an `id` or a `value`. This element cannot mark an answer.
  *
- * A question that a person answers with more than a choice: put lines in order, match them, fill the blanks, or write a
- * number with its unit. To choose from answers that you wrote, use `ubc-choice`. The fields inside stay ordinary fields.
+ * A question that a person answers with more than a choice. They put lines in order, match them, fill the blanks, or
+ * write a number with its unit. To choose from answers that you wrote, use `ubc-choice`. The fields inside stay ordinary fields.
  * The form posts them, with the script and without it. So two lines can have one place there, and the server checks.
  *
  * Put a fieldset inside, with the question in its legend. After the legend:
@@ -93,6 +93,7 @@ for (const type of ['keydown', 'keypress', 'click', 'input']) addEventListener(t
  * @attr {"turns" | "lines" | "pieces"} layout - `turns` asks one small question after another, `lines` is a form with everything in sight, and `pieces` has pieces to press. The default is `turns`.
  * @attr {boolean} required - The form needs a whole answer. Without it, only half an order stops the form.
  * @attr {boolean} shared - In a match, two lines can have the same partner.
+ * @fires {CustomEvent<null>} ubc-refit - The question needs more or less space than before. `<ubc-stage>` uses this.
  * @slot - A fieldset with a legend, and the fields.
  */
 export class UbcQuestion extends UbcAnswer {
