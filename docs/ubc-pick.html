@@ -142,6 +142,84 @@
 </figure>
 </section>
 
+<h2 id="list">The list always in the page</h2>
+<p>Write <code>layout="list"</code>. What is chosen is beside the list. In a narrow place it is above the list.</p>
+<section class="example">
+<h3>Courses, with the list always in the page</h3>
+<div class="live wide"><iframe src="examples/pick/list.html" title="Example: Courses, with the list always in the page" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/pick/list.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>list.html</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy list.html" hidden>Copy</button></figcaption>
+<pre><code id="code-2">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Your courses, Science advising&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Science advising&quot;&gt;
+    &lt;h1&gt;Before we meet&lt;/h1&gt;
+    &lt;form method=&quot;post&quot; action=&quot;/advising/courses&quot;&gt;
+      &lt;ubc-pick name=&quot;course&quot; layout=&quot;list&quot; max=&quot;8&quot; required unit=&quot;courses&quot;&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;Courses you have finished&lt;/legend&gt;
+          &lt;fieldset&gt;
+            &lt;legend&gt;Biology&lt;/legend&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;biol-112&quot;&gt; BIOL 112 &lt;small&gt;Biology of the cell&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;biol-121&quot; checked&gt; BIOL 121 &lt;small&gt;Genetics, evolution and ecology&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;biol-200&quot;&gt; BIOL 200 &lt;small&gt;Fundamentals of cell biology&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;biol-230&quot;&gt; BIOL 230 &lt;small&gt;Fundamentals of ecology&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;biol-234&quot;&gt; BIOL 234 &lt;small&gt;Fundamentals of genetics&lt;/small&gt;&lt;/label&gt;
+          &lt;/fieldset&gt;
+          &lt;fieldset&gt;
+            &lt;legend&gt;Chemistry&lt;/legend&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;chem-121&quot;&gt; CHEM 121 &lt;small&gt;Structure and bonding&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;chem-123&quot;&gt; CHEM 123 &lt;small&gt;Reactivity and thermodynamics&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;chem-233&quot;&gt; CHEM 233 &lt;small&gt;Organic chemistry for the life sciences&lt;/small&gt;&lt;/label&gt;
+          &lt;/fieldset&gt;
+          &lt;fieldset&gt;
+            &lt;legend&gt;Computer science&lt;/legend&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;cpsc-103&quot;&gt; CPSC 103 &lt;small&gt;Introduction to systematic program design&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;cpsc-110&quot;&gt; CPSC 110 &lt;small&gt;Computation, programs and programming&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;cpsc-121&quot;&gt; CPSC 121 &lt;small&gt;Models of computation&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;cpsc-210&quot;&gt; CPSC 210 &lt;small&gt;Software construction&lt;/small&gt;&lt;/label&gt;
+          &lt;/fieldset&gt;
+          &lt;fieldset&gt;
+            &lt;legend&gt;Earth and ocean&lt;/legend&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;eosc-112&quot;&gt; EOSC 112 &lt;small&gt;The fluid Earth: atmosphere and ocean&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;eosc-114&quot;&gt; EOSC 114 &lt;small&gt;The catastrophic Earth: natural disasters&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;eosc-270&quot;&gt; EOSC 270 &lt;small&gt;Marine ecosystems&lt;/small&gt;&lt;/label&gt;
+          &lt;/fieldset&gt;
+          &lt;fieldset&gt;
+            &lt;legend&gt;Mathematics and statistics&lt;/legend&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;math-100&quot; checked&gt; MATH 100 &lt;small&gt;Differential calculus&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;math-101&quot;&gt; MATH 101 &lt;small&gt;Integral calculus&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;math-221&quot;&gt; MATH 221 &lt;small&gt;Matrix algebra&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;stat-200&quot;&gt; STAT 200 &lt;small&gt;Elementary statistics for applications&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;stat-201&quot;&gt; STAT 201 &lt;small&gt;Statistical inference for data science&lt;/small&gt;&lt;/label&gt;
+          &lt;/fieldset&gt;
+          &lt;fieldset&gt;
+            &lt;legend&gt;Writing&lt;/legend&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;scie-113&quot;&gt; SCIE 113 &lt;small&gt;First-year seminar in science&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;scie-300&quot;&gt; SCIE 300 &lt;small&gt;Communicating science&lt;/small&gt;&lt;/label&gt;
+            &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;course&quot; value=&quot;wrds-150&quot;&gt; WRDS 150 &lt;small&gt;Writing and research in the disciplines&lt;/small&gt;&lt;/label&gt;
+          &lt;/fieldset&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-pick&gt;
+      &lt;button&gt;Save your courses&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
 <h2 id="boxes">The boxes stay yours</h2>
 <ul>
 <li>The choices are ordinary checkboxes or radio buttons in your form. The form posts them, with the script and without it.</li>
@@ -167,8 +245,8 @@
 <details>
 <summary>Show the code</summary>
 <figure class="code">
-<figcaption><span>people.html</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy people.html" hidden>Copy</button></figcaption>
-<pre><code id="code-2">&lt;!doctype html&gt;
+<figcaption><span>people.html</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy people.html" hidden>Copy</button></figcaption>
+<pre><code id="code-3">&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
   &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -202,8 +280,8 @@
 &lt;/html&gt;</code></pre>
 </figure>
 <figure class="code">
-<figcaption><span>find.js</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy find.js" hidden>Copy</button></figcaption>
-<pre><code id="code-3">// The script of an app. ubc-pick says what a person types, and this asks the server.
+<figcaption><span>find.js</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy find.js" hidden>Copy</button></figcaption>
+<pre><code id="code-4">// The script of an app. ubc-pick says what a person types, and this asks the server.
 async function find(words, signal) {
   const response = await fetch(`/people/find?${new URLSearchParams({ words })}`, { signal })
   if (!response.ok) throw new Error(`The server answered ${response.status}`) // the element says that the search failed
@@ -219,8 +297,8 @@ document.addEventListener('ubc-pick-find', ({ detail }) =&gt; {
 
 <p>The element sends <code>ubc-pick-find</code> when a person stops typing for a quarter of a second. Your script asks the server, and gives the promise to <code>detail.answer</code>:</p>
 <figure class="code">
-<figcaption><span>find.js</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy find.js" hidden>Copy</button></figcaption>
-<pre><code id="code-4">// The script of an app. ubc-pick says what a person types, and this asks the server.
+<figcaption><span>find.js</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy find.js" hidden>Copy</button></figcaption>
+<pre><code id="code-5">// The script of an app. ubc-pick says what a person types, and this asks the server.
 async function find(words, signal) {
   const response = await fetch(`/people/find?${new URLSearchParams({ words })}`, { signal })
   if (!response.ok) throw new Error(`The server answered ${response.status}`) // the element says that the search failed
@@ -261,8 +339,8 @@ document.addEventListener('ubc-pick-find', ({ detail }) =&gt; {
 </ol>
 <p>This server needs only Node. Its sign-in believes everyone, so put your own there:</p>
 <figure class="code">
-<figcaption><span>server.js</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy server.js" hidden>Copy</button></figcaption>
-<pre><code id="code-5">// A person chooses the people of a group from 2,000. A page of this server works with no script.
+<figcaption><span>server.js</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy server.js" hidden>Copy</button></figcaption>
+<pre><code id="code-6">// A person chooses the people of a group from 2,000. A page of this server works with no script.
 // It holds the groups in memory, so they are gone when the server stops. Your app keeps them in its database.
 import { randomUUID } from 'node:crypto'
 import { readFileSync, readdirSync, realpathSync } from 'node:fs'
@@ -443,8 +521,8 @@ if (process.argv[1] &amp;&amp; realpathSync(process.argv[1]) === import.meta.fil
 
 <p>Your database takes the place of this file:</p>
 <figure class="code">
-<figcaption><span>people.js</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy people.js" hidden>Copy</button></figcaption>
-<pre><code id="code-6">// 2,000 made-up people. A rule makes them from lists of names. In your app, they are in a database, and it does the search.
+<figcaption><span>people.js</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy people.js" hidden>Copy</button></figcaption>
+<pre><code id="code-7">// 2,000 made-up people. A rule makes them from lists of names. In your app, they are in a database, and it does the search.
 const first = `Aisha Alejandro Amara Anna Arjun Beatriz Chen Chloé Daniel Diego Elif Emma Fatima Finn Grace Hana Hiro Ibrahim Ines Isaac
   Jasper Jin Kai Kateryna Kwame Lars Leila Lucas Maya Mei Mohammed Nadia Ngozi Noah Olivia Omar Priya Quinn Rosa Ruth Sam Sofía Tariq
   Thandi Uma Viktor Wei Yara Yusuf Zoë`.split(/\s+/)
