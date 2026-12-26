@@ -63,7 +63,7 @@ Else the note is *lost*: it stands at the end under "Words that are gone", with 
 **Produces:**
 ```ts
 export type Anchor = { quote: string; before?: string; after?: string; at?: number }
-export function textOf(root: Element): { text: string; rangeOf(start: number, end: number): Range }  // leaves out our own buttons, joins blocks with one space
+export function textOf(root: Element): { text: string; rangeOf(start: number, end: number): Range; placeOf(range: Range): { start: number; end: number } | undefined }  // leaves out our own buttons, joins blocks with one space
 export function find(text: string, anchor: Anchor): { start: number; end: number } | undefined
 export function anchorFor(text: string, start: number, end: number): Required<Anchor>  // 32 characters before and after
 ```
@@ -71,7 +71,7 @@ export function anchorFor(text: string, start: number, end: number): Required<An
 - [ ] Run: fails. Write `find.ts`. Run: passes. Commit `feat: find the words of a note`.
 
 ### Task 2: The element, with stub layouts
-**Produces:** `export type Layout = { open(id: string): void; close(id?: string): void; draw(notes: Shown[]): void; styles: string }` and `type Shown = { id: string; number: number; item: HTMLElement; button: HTMLButtonElement; ranges: Range }`.
+**Produces:** `export type Layout = { open(id: string): void; close(id?: string): void; draw(notes: Shown[]): void; styles: string }` and `type Shown = { id: string; number: number; item: HTMLElement; button: HTMLButtonElement; range: Range }`.
 - [ ] Failing tests: the numbers follow the text; each button has its name; `aria-expanded` is right; a lost note is at the end with its words; `notes` set twice keeps the focus and what is open; a wrong list warns and keeps the last; no script shows all; Review Focus 4.
 - [ ] Prove first that `CSS.highlights` paints in the three browsers and shows in forced colours. When one cannot, tell the coordinator, and go on with the number alone as the sign there.
 - [ ] Build, run, commit `feat: ubc-notes, its marks and its list`.
