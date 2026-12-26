@@ -66,6 +66,7 @@ export class UbcRecord extends UbcAnswer {
     button:disabled { opacity: 0.55; cursor: not-allowed }
     .on { border-color: var(--ubc-button-background, var(--ubc-color-action)); background: var(--ubc-button-background, var(--ubc-color-action)); color: var(--ubc-button-text, var(--ubc-color-on-action)) }
     .muted { color: var(--ubc-color-muted) }
+    .limit { display: inline-block } /* it stays on one line */
     .face { margin-block-start: 0.25rem }
     .note { min-block-size: 1.5em; margin: 0.5rem 0 0 }
     .off .note { margin-block: 0.75rem; padding: 0.75rem 1rem; border-inline-start: 0.25rem solid var(--ubc-color-warn); background: var(--ubc-color-surface) }
@@ -114,7 +115,7 @@ export class UbcRecord extends UbcAnswer {
   #error: HTMLElement | undefined
   #root: Node | undefined
 
-  #limit = make('span', 'muted')
+  #limit = make('span', 'muted limit')
   #none = make('span', 'muted')
   #recording = make('span', 'sign')
   #clock = make('span', 'time')
@@ -264,7 +265,10 @@ export class UbcRecord extends UbcAnswer {
     // The words below are empty for a moment. So a screen reader hears the same problem again.
     if (typeof mic === 'string') await new Promise((done) => setTimeout(done, 100))
     this.#asking = undefined
-    if (!mic) return false // the person left
+    if (!mic) { // the person left, or something else let go
+      this.changed()
+      return false
+    }
     this.#problem = typeof mic === 'string' ? mic : undefined
     this.changed()
     if (typeof mic === 'string') return false
