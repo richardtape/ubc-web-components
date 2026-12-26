@@ -1,5 +1,5 @@
 // The layout `list` of ubc-pick: the list is always in the page, in a box that scrolls. What is chosen is beside it, or above it in a narrow place.
-import type { Layout } from '../elements/pick.ts'
+import type { Choice, Layout } from '../elements/pick.ts'
 import { setWords } from '../language.ts'
 
 export const styles = `
@@ -18,6 +18,7 @@ export const styles = `
     border: 2px solid var(--ubc-color-line);
     border-radius: var(--ubc-radius);
   }
+  .open .lines { display: flow-root }
   @container (width >= 40rem) {
     .open .halves { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) }
     .open .listbox { max-block-size: min(24rem, 60svh) }
@@ -34,7 +35,8 @@ const make = (name: string, ...inside: Node[]) => {
 export const layout: Layout = ({ host, root, title, error, chosen, search, input, nothing, slot, limit }) => {
   const count = document.createElement('p')
   count.className = 'count'
-  const region = make('listbox', nothing, slot)
+  const lines = make('lines', nothing, slot)
+  const region = make('listbox', lines)
   region.role = 'region'
   region.tabIndex = 0 // Safari gives a box that scrolls no place in the order of the Tab key
   const mine = make('mine', count, chosen)
@@ -43,15 +45,34 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
   root.append(make('open', title, limit(), error, halves))
 
   // The styles say whether there are two columns. The order in the page is then what a person sees, for the Tab key and a screen reader.
-  const watcher = new ResizeObserver(() => {
+  const place = () => {
     const isWide = getComputedStyle(halves).gridTemplateColumns.includes(' ')
     if ((halves.firstChild === find) === isWide) return
     find.style.marginBlockStart = ''
     // A part that moves loses the focus, so the other one moves.
     if (mine.contains(root.activeElement) === isWide) halves.prepend(isWide ? find : mine)
     else halves.append(isWide ? mine : find)
-  })
-  watcher.observe(halves)
+  }
+
+  let shown: Choice[] = []
+  /** Ends the box in the middle of a line, so a person sees that there is more. A phone shows no scroll bar. */
+  const fit = () => {
+    const most = parseFloat(getComputedStyle(region).maxBlockSize) // in px
+    const start = region.getBoundingClientRect().top - region.scrollTop
+    const { top, bottom } = lines.getBoundingClientRect()
+    let size = ''
+    if (bottom - start + top - start > most) for (const { input } of shown) { // the room above the lines is below them too
+      const box = input.getBoundingClientRect()
+      const end = (box.top + box.bottom) / 2 - start + region.clientTop
+      if (end > most) break
+      if (box.height && end > most / 2) size = `${end}px` // at the first line, large words would leave too little
+    }
+    if (region.style.blockSize !== size) region.style.blockSize = size
+  }
+  // The title has the width of the element, and no part that this changes is in the title or in the lines.
+  const watcher = new ResizeObserver(() => { place(); fit() })
+  watcher.observe(title)
+  watcher.observe(lines)
 
   // What is chosen, the limit and an error are above the list, and they grow and shrink. So what a person presses keeps its place.
   // The first event of a press is this one, before the element draws.
@@ -89,10 +110,12 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
       find.style.marginBlockStart = `${Math.abs(moved)}px`
       back(part, top)
     },
-    searched(_, typed) {
+    searched(found, typed) {
+      shown = found
       if (typed === last) return
       last = typed
       region.scrollTop = 0
+      fit()
       if (!find.style.marginBlockStart) return
       const { top } = input.getBoundingClientRect()
       find.style.marginBlockStart = ''

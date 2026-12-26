@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { adjust, checkExamples, settle, sideways, tooSmall, visit } from './pages.ts'
+import { checkExamples, settle, sideways, tooSmall, visit } from './pages.ts'
 
 // The layout `list` of ubc-pick: the list is always in the page, beside what is chosen, or below it in a narrow place.
 
@@ -7,13 +7,19 @@ const example = 'examples/pick/list.html'
 checkExamples([example])
 
 const search = (page: Page) => page.getByRole('searchbox')
-const region = (page: Page) => page.getByRole('region', { name: 'List of courses' })
+const region = (page: Page) => page.getByRole('region', { name: /^List of/ })
 const box = (page: Page, name: string) => page.locator('ubc-pick').getByRole('checkbox', { name })
 const remove = (page: Page, name: string) => page.getByRole('button', { name: `Remove ${name}` })
 const chosen = (page: Page) => page.getByRole('list', { name: 'Chosen' })
 const topOf = (page: Page, name: string) => box(page, name).evaluate((each) => each.getBoundingClientRect().top)
 /** Safari goes to a box or a button only with Option. */
 const tab = (page: Page, browserName: string) => page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
+/** Changes a sheet of the app, and keeps the sheet that the element added. */
+const adjust = (page: Page, css: string) => page.evaluate((css) => {
+  const now = window as unknown as { own?: CSSStyleSheet }
+  if (!now.own) document.adoptedStyleSheets.push(now.own = new CSSStyleSheet())
+  now.own.replaceSync(css)
+}, css)
 const place = async (part: ReturnType<typeof search>) => (await part.boundingBox())!
 
 test('beside the list when the element is wide, above it when it is narrow, and the Tab key goes the same way', async ({ page, browserName }) => {
@@ -47,9 +53,11 @@ for (const [what, width, height] of [['phone', 390, 844], ['laptop', 1440, 900]]
     await visit(page, example, width, height)
     const press = async (name: string) => {
       const before = await topOf(page, name)
+      const high = (await place(region(page))).height
       await box(page, name).click()
       await settle(page)
       expect(Math.abs(await topOf(page, name) - before), name).toBeLessThanOrEqual(1)
+      expect((await place(region(page))).height, 'a tick does not change the box').toBeCloseTo(high, 0)
     }
     // At the top of the page there is no room to scroll back.
     await search(page).fill('biol')
@@ -108,6 +116,8 @@ test('the list scrolls in its own place by keyboard, and a box with the focus is
   const before = await page.evaluate(() => scrollY)
   await page.keyboard.press('PageDown')
   await expect.poll(scrolled).toBeGreaterThan(100)
+  // The browser scrolls smoothly for a key, and the presses below are faster than a person.
+  await expect.poll(async () => { const at = await scrolled(); await page.waitForTimeout(100); return await scrolled() - at }).toBe(0)
   expect(await page.evaluate(() => scrollY)).toBe(before)
   for (let i = 0; i < 23; i++) await tab(page, browserName)
   await expect(box(page, 'WRDS 150')).toBeFocused()
@@ -118,6 +128,35 @@ test('the list scrolls in its own place by keyboard, and a box with the focus is
   // What another search finds shows from its start.
   await search(page).fill('a')
   await expect.poll(scrolled).toBe(0)
+})
+
+test('the box ends in the middle of a line, so a person sees that there is more', async ({ page }) => {
+  /** How far the lower edge is from the middle of the nearest box, or `whole` when all of the list is in sight. */
+  const edge = () => region(page).evaluate((each) => {
+    if (each.scrollHeight <= each.clientHeight) return 'whole'
+    const end = each.getBoundingClientRect().top + each.clientTop + each.clientHeight
+    const middles = [...document.querySelectorAll('ubc-pick input')].map((box) => box.getBoundingClientRect()).filter(({ height }) => height).map(({ top, height }) => top + height / 2)
+    return Math.round(Math.min(...middles.map((middle) => Math.abs(middle - end))))
+  })
+  // In smallest.html, a fixed height ended after the last line of the first week.
+  for (const path of [example, 'examples/pick/smallest.html']) {
+    await visit(page, path, 390, 844)
+    await page.evaluate(() => document.querySelector('ubc-pick')!.setAttribute('layout', 'list'))
+    await settle(page)
+    expect(await edge()).toBe(0)
+    await search(page).fill('e')
+    await settle(page)
+    expect(await edge()).toBe(0)
+    await search(page).fill('')
+    await adjust(page, ':root { font-size: 150% }')
+    await settle(page)
+    expect(await edge()).toBe(0)
+  }
+  // A list that fits is as high as its lines.
+  await search(page).fill('mauna')
+  await settle(page)
+  expect(await edge()).toBe('whole')
+  expect((await place(region(page))).height).toBeLessThan(240) // half of the most
 })
 
 test('Remove moves the focus to the next one, and Enter in the search does not send the form', async ({ page }) => {
