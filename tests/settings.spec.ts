@@ -11,7 +11,7 @@ const settings: Record<string, Record<string, unknown>> = {
   'ubc-table': { sortable: true, filter: true, download: '/all.csv', wide: true },
   'ubc-message': { kind: 'failed' },
   'ubc-choice': { name: 'gas', kind: 'many', required: true, layout: 'tiles', max: 2 },
-  'ubc-writing': { name: 'why', max: 90, keep: 'week-3' },
+  'ubc-writing': { name: 'why', max: 90, keep: 'week-3', layout: 'line' },
 }
 const camel = (name: string) => name.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase())
 
