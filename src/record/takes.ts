@@ -1,5 +1,6 @@
 // The layout `takes`: several recordings in a list. The student chooses the one that the form posts.
 import type { Recording } from '../microphone.ts'
+import { make } from './file.ts'
 import type { Look } from './look.ts'
 
 export const takesStyles = `
@@ -24,12 +25,6 @@ export const takesStyles = `
 `
 
 type Take = { number: number; recording: Recording; row: HTMLElement; radio: HTMLInputElement; draw(): void }
-
-const make = <K extends keyof HTMLElementTagNameMap>(tag: K, className = '', ...parts: Node[]): HTMLElementTagNameMap[K] => {
-  const part = Object.assign(document.createElement(tag), { className })
-  part.append(...parts)
-  return part
-}
 
 export const takes: Look = (desk, face) => {
   const { main, meter } = desk

@@ -29,7 +29,6 @@ export const defaults = {
   pauseTake: 'Pause take {number}',
   another: 'Record another',
   most: 'You can keep {number} at most. Remove one to record another.',
-  remove: 'Remove',
   removeTake: 'Remove take {number}',
   removed: 'Take {number} is removed.',
   chosen: 'Take {number} is chosen now.',
@@ -39,6 +38,12 @@ export const defaults = {
   of: 'of {time}',
   recordHelp: 'Press to record. Nothing is sent until you say so.',
   stopHelp: 'Press to stop',
+  // When a person chooses a file.
+  chooseFile: 'Choose a file',
+  anotherFile: 'Choose another file',
+  noFile: 'No file chosen yet.',
+  notSent: 'Not sent yet',
+  remove: 'Remove',
   // After it is sent.
   heardTitle: 'What we heard',
   computer: 'A computer wrote this, and it can be wrong.',
@@ -56,7 +61,7 @@ export const defaults = {
   insecureHelp: 'Tell the person who runs this page.',
   frame: 'The microphone is off for this part of the page.',
   frameHelp: 'Allow it in the settings of your browser, then press {button}. If it stays off, open this page in its own tab.',
-  file: 'Or record with another app or your phone, and choose the file above.',
+  file: 'Or record with another app or your phone, and choose the file below.',
 } as const
 export type WordName = keyof typeof defaults
 export type RecordWords = Partial<Record<WordName, string>>

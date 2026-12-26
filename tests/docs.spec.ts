@@ -267,7 +267,7 @@ test.describe('the files', () => {
     /** What an app does not need, and why. */
     const leftOut: Record<string, string> = { 'ubc-refit': 'The elements send it to ubc-stage. An app does not listen for it.', take: 'ubc-chat calls it. Its page says it, for an app with a chat of its own.' }
     /** The data of another element, or ordinary HTML, in a section that shows it. */
-    const ofAnother: Record<string, string[]> = { 'ubc-stage': ['EXTRAS', 'md'], 'ubc-choice': ['details'] }
+    const ofAnother: Record<string, string[]> = { 'ubc-stage': ['EXTRAS', 'md'], 'ubc-choice': ['details'], 'ubc-writing': ['type', 'button', 'ul', 'li', 'span', 'map', 'png', 'aria-label'] }
     /** Our own attributes for ordinary HTML, such as a part of the content that is a band. theme.css has them. */
     const ourData = read('src/theme.css').match(/data-ubc-[a-z-]+/g)!
     const tags = elements().map(({ tagName }) => tagName)
