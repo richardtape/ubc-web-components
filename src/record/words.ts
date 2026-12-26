@@ -1,4 +1,4 @@
-/** Our words. `{time}` is a length, such as "1 minute". A name with `Help` says what to do. */
+/** Our words. `{time}` is a length, such as "1 minute", and `{button}` is what the button there says. A name with `Help` says what to do. */
 export const defaults = {
   record: 'Record',
   stop: 'Stop',
@@ -27,17 +27,17 @@ export const defaults = {
   unsure: 'It is not sure of the underlined words.',
   // Why there is no microphone.
   refused: 'The microphone is off for this page.',
-  refusedHelp: 'Allow it in the settings of your browser, then press Try again.',
+  refusedHelp: 'Allow it in the settings of your browser, then press {button}.',
   noMicrophone: 'We found no microphone.',
-  noMicrophoneHelp: 'Connect one, then press Try again.',
+  noMicrophoneHelp: 'Connect one, then press {button}.',
   busy: 'Another app uses the microphone.',
-  busyHelp: 'Close that app, then press Try again.',
+  busyHelp: 'Close that app, then press {button}.',
   cannot: 'This browser cannot record.',
   cannotHelp: 'Try another browser.',
   insecure: 'This page cannot use the microphone, because its address does not begin with https.',
   insecureHelp: 'Tell the person who runs this page.',
   frame: 'The microphone is off for this part of the page.',
-  frameHelp: 'Allow it in the settings of your browser, then press Try again. If it stays off, open this page in its own tab.',
+  frameHelp: 'Allow it in the settings of your browser, then press {button}. If it stays off, open this page in its own tab.',
   file: 'Or record with another app or your phone, and choose the file above.',
 } as const
 export type WordName = keyof typeof defaults

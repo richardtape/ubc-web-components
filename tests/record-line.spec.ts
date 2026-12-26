@@ -31,7 +31,10 @@ test.beforeAll(async () => {
     '/': pageOf(form(field('morning', 'Describe your morning'))),
     '/required': pageOf(form(`${field('morning', 'Describe your morning', 'required')}<label>How did it go?<textarea name="how" required></textarea></label>`, '/sent')),
     '/two': pageOf(form(field('first', 'First answer') + field('second', 'Second answer'))),
-    '/short': pageOf(form(field('morning', 'Describe your morning', 'max-seconds="11"'))),
+    '/short': pageOf(form(field('morning', 'Describe your morning', 'max-seconds="15"'))),
+    '/quiz': pageOf(form(`<fieldset>${field('morning', 'Describe your morning')}</fieldset>`)),
+    '/plain': pageOf(form(field('morning', 'Describe your morning').replace('type="file"', 'type="file" required')
+      + '<button name="then" value="next">Send and go on</button><button name="then" value="stop">Send and stop</button>', '/sent')),
     '/sent': pageOf('<h1>We have it</h1>'),
   })
 })
@@ -148,6 +151,34 @@ test('a press on Send while it records stops it, and sends it', async ({ page })
   expect(posts()[0]).toMatch(/name="morning"; filename="morning\.\w+"/)
 })
 
+test('`required` on the input counts too, and the form goes with the button that was pressed', async ({ page }) => {
+  await start(page, '/plain')
+  posts()
+  await button(page, 'Send and stop').click()
+  await expect(page.getByText('Record your answer first.')).toBeVisible()
+  await expect(button(page, 'Record')).toBeFocused()
+  await speak(page)
+  await button(page, 'Send and stop').click()
+  await expect(page.getByRole('heading', { name: 'We have it' })).toBeVisible()
+  const [post] = posts()
+  expect(post).toMatch(/name="morning"; filename="morning\.\w+"/)
+  expect(post).toMatch(/name="then"\r\n\r\nstop\r\n/)
+})
+
+test('the microphone goes off when the time of a quiz ends, and the recording stays', async ({ page }) => {
+  await start(page, '/quiz')
+  for (const [at, part] of ['input[type=file]', 'fieldset'].entries()) { // the app closes the field, or all fields
+    await speak(page)
+    await page.locator(part).evaluate((el) => { (el as HTMLInputElement).disabled = true })
+    await expect(button(page, 'Listen')).toBeVisible()
+    await expect(button(page, 'Record again')).toBeDisabled()
+    expect(await live(page)).toEqual(Array(at + 1).fill('ended'))
+    expect(await page.evaluate(() => window.heard.length)).toBe(at + 1)
+    await page.locator(part).evaluate((el) => { (el as HTMLInputElement).disabled = false })
+    await expect(button(page, 'Record again')).toBeEnabled()
+  }
+})
+
 test('the page asks before it closes, until the recording is sent. A form that is refused loses nothing', async ({ page }) => {
   let asked = 0
   page.on('dialog', async (dialog) => {
@@ -238,12 +269,12 @@ test('a screen reader hears the time only at the start, near the end and at the 
     }).observe(status, { subtree: true, childList: true, characterData: true })
   })
   await button(page, 'Record').click()
-  await expect(button(page, 'Listen')).toBeVisible({ timeout: 20_000 })
+  await expect(button(page, 'Listen')).toBeVisible({ timeout: 25_000 })
   expect(await page.evaluate(() => window.spoken)).toEqual([
-    'Speak now, for up to 11 seconds. Nothing is sent yet.',
-    '10 seconds left.',
+    'Speak now, for up to 15 seconds. Nothing is sent yet.',
     'We hear nothing. Is the microphone on?',
-    'It stopped at 11 seconds, the longest that you can record. Nothing is sent yet.',
+    '10 seconds left.',
+    'It stopped at 15 seconds, the longest that you can record. Nothing is sent yet.',
   ])
   expect(await live(page)).toEqual(['ended'])
 })
@@ -265,6 +296,10 @@ test('with the microphone off, words say why, and the file field shows. Try agai
   await page.waitForTimeout(1300)
   await button(page, 'Stop').click()
   await expect(page.locator('input[type=file]')).toBeHidden() // it has the recording now, and not phone.m4a
+  await page.evaluate(() => { window.gives = 'NotReadableError' })
+  await button(page, 'Record again').click()
+  await expect(note(page)).toHaveText('Another app uses the microphone. Close that app, then press Record again. Your last recording is still here.')
+  await expect(button(page, 'Listen')).toBeVisible()
 
   // This page is not secure, and it says so before a press.
   await visit(page, 'examples/record/smallest.html')

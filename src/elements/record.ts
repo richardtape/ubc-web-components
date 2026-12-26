@@ -52,6 +52,7 @@ for (const type of ['click', 'keydown', 'keypress'])
  */
 export class UbcRecord extends UbcAnswer {
   static tag = 'ubc-record'
+  static formAssociated = true // only so that it hears of a fieldset around it
   static observedAttributes = ['layout', 'max-seconds', 'required']
   static switches = ['required']
   // The settings, as properties. `define` makes them from the attributes.
@@ -97,6 +98,10 @@ export class UbcRecord extends UbcAnswer {
   /** What is said below: names of words, and the time in them. */
   #said: WordName[] = []
   #time = 0
+  /** What the button says, for the words that name it. */
+  #press = ''
+  /** An input that has no `required` while it records. */
+  #freed: HTMLInputElement | undefined
   /** It waits for the browser and the person. */
   #asking: AbortController | undefined
   #mic: Microphone | undefined
@@ -179,13 +184,18 @@ export class UbcRecord extends UbcAnswer {
     this.#root = this.getRootNode()
     this.#root.addEventListener('submit', this.#onSubmit, true)
     addEventListener('beforeunload', this.#onLeave)
+    addEventListener('pageshow', this.#onReturn)
   }
+
+  /** A fieldset around it is disabled, or enabled again. */
+  formDisabledCallback(): void { this.changed() }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback()
     this.#halt()
     this.#root?.removeEventListener('submit', this.#onSubmit, true)
     removeEventListener('beforeunload', this.#onLeave)
+    removeEventListener('pageshow', this.#onReturn)
   }
 
   /** The app's own words, by name. Without a name, the English words stay. */
@@ -205,7 +215,8 @@ export class UbcRecord extends UbcAnswer {
 
   #word(name: WordName, seconds = 0): string | Theirs {
     const own = this.#words[name]
-    return own === undefined ? defaults[name].replace('{time}', () => spoken(seconds)) : { theirs: own.replace('{time}', clock(seconds)) }
+    const text = (own ?? defaults[name]).replace('{time}', () => own === undefined ? spoken(seconds) : clock(seconds)).replace('{button}', () => this.#press)
+    return own === undefined ? text : { theirs: text }
   }
 
   #write = (part: HTMLElement, name: WordName | '', seconds?: number): void => setWords(part, name ? [this.#word(name, seconds)] : [])
@@ -224,18 +235,24 @@ export class UbcRecord extends UbcAnswer {
     return 300
   }
 
-  /** Stops what goes on here, and keeps what there is. */
-  #halt(): void {
+  /** Lets the microphone go, and keeps what there is. */
+  #letGo(): void {
     this.#asking?.abort()
     void this.#mic?.stop()
+  }
+
+  /** Stops what goes on here, and keeps what there is. */
+  #halt(): void {
+    this.#letGo()
     this.#hush?.()
     for (const audio of this.querySelectorAll('audio')) audio.pause()
   }
 
-  /** Only one records or plays at a time. */
+  /** Only one records or plays at a time, on the page and in this element. */
   #takeOver(): void {
     if (active && active !== this) active.#halt()
     active = this
+    this.#letGo()
     this.#hush?.()
   }
 
@@ -244,6 +261,8 @@ export class UbcRecord extends UbcAnswer {
     this.#say()
     const asking = this.#asking = new AbortController()
     const mic = await openMicrophone({ maxSeconds: this.#max, name: this.#input?.name || 'recording', signal: asking.signal }).catch(() => undefined)
+    // The words below are empty for a moment. So a screen reader hears the same problem again.
+    if (typeof mic === 'string') await new Promise((done) => setTimeout(done, 100))
     this.#asking = undefined
     if (!mic) return false // the person left
     this.#problem = typeof mic === 'string' ? mic : undefined
@@ -275,7 +294,7 @@ export class UbcRecord extends UbcAnswer {
     let heard = 0
     let isLate = this.#max <= 10
     return () => {
-      if (!this.checkVisibility()) return void mic.stop() // a closed dialog must not go on listening
+      if (!this.checkVisibility({ visibilityProperty: true })) return void mic.stop() // a closed dialog must not go on listening
       const seconds = mic.seconds()
       const level = mic.level()
       const bar = this.#bars.firstElementChild as HTMLElement
@@ -289,7 +308,7 @@ export class UbcRecord extends UbcAnswer {
         this.#time = 10
         this.#say('left')
       } else if (isBack && this.#said[0] === 'silent') this.#say('back')
-      else if (seconds - heard >= 4 && this.#said[0] !== 'silent') this.#say('silent')
+      else if (seconds - heard >= 4 && !['silent', 'left'].includes(this.#said[0]!)) this.#say('silent') // the end is worth more
     }
   }
 
@@ -303,7 +322,15 @@ export class UbcRecord extends UbcAnswer {
   protected check(): void {
     const [input] = this.controls()
     if (!input) return
-    const isMissing = this.isOn('required') && !this.#mic && !input.files!.length
+    // The browser would hold a form that is sent while it records, because the field is empty until the end.
+    if (this.#mic && input.required) {
+      this.#freed = input
+      input.required = false
+    } else if (!this.#mic && this.#freed) {
+      this.#freed.required = true
+      this.#freed = undefined
+    }
+    const isMissing = (this.isOn('required') || input.required) && !this.#mic && !input.files!.length
     const word = this.#word(input.hidden ? 'missing' : 'missingFile')
     setProblem(input, !isMissing ? '' : typeof word === 'string' ? word : word.theirs)
   }
@@ -368,6 +395,9 @@ export class UbcRecord extends UbcAnswer {
     if (isKept) form.requestSubmit(submitter)
   }
 
+  /** The browser kept the page after its form went. "Nothing is sent yet" can be false now. */
+  #onReturn = ({ persisted }: PageTransitionEvent): void => { if (persisted) this.#say() }
+
   /** The browser asks if the person wants to leave. */
   #onLeave = (event: BeforeUnloadEvent): void => {
     const isGoing = this.#sent && !this.#sent.defaultPrevented
@@ -387,8 +417,12 @@ export class UbcRecord extends UbcAnswer {
     const had = this.shadowRoot.activeElement
     const problem = this.#problem
     const isOff = Boolean(input && problem && !this.#take)
+    const isClosed = !input || input.matches(':disabled')
+    if (isClosed) this.#letGo() // nobody could stop it
     if (input) {
+      const was = input.hidden
       input.hidden = !isOff && (Boolean(this.#take) || !input.files!.length)
+      if (input.hidden !== was) this.refresh() // the error has other words then
       if (!input.name) this.warn('has an input with no name, so the form does not post it.')
       this.#face.ariaLabelledByElements = [...input.labels!]
     }
@@ -403,19 +437,23 @@ export class UbcRecord extends UbcAnswer {
     this.#all.className = !input ? '' : `${look === line ? 'line' : layout}${isOff ? ' off' : ''}`
     this.#note.hidden = !input
     this.#face.hidden = this.#limit.hidden = !input || isOff
-    main.disabled = this.#again.disabled = Boolean(input?.matches(':disabled'))
     main.classList.toggle('on', Boolean(this.#mic))
     this.#draw()
+    main.disabled = this.#again.disabled = isClosed && !this.#mic
 
     this.#write(this.#limit, 'limit', this.#max)
     this.#write(this.#none, 'none')
     this.#write(this.#recording, 'recording')
     this.#write(this.#again, 'retry')
     this.#again.hidden = !isOff || problem === 'insecure' || problem === 'cannot'
+    this.#press = (isOff ? this.#again : main).textContent
     const name = problem === 'none' ? 'noMicrophone' : problem
-    this.#write(this.#what, problem && input ? name! : '')
-    const said = !problem ? this.#said : isOff ? [`${name!}Help` as const, 'file' as const] : ['kept' as const]
-    setWords(this.#help, input ? said.flatMap((each) => [this.#word(each, this.#time), ' ']) : [])
+    const said = !problem ? this.#said : [`${name!}Help` as const, isOff ? 'file' as const : 'kept' as const]
+    const isAsking = Boolean(this.#asking)
+    if (isAsking && isOff) this.#note.style.minBlockSize ||= `${this.#note.offsetHeight}px` // Try again stays in its place
+    else this.#note.style.minBlockSize = ''
+    this.#write(this.#what, problem && input && !isAsking ? name! : '')
+    setWords(this.#help, input && !isAsking ? said.flatMap((each) => [this.#word(each, this.#time), ' ']) : [])
     if (this.#error) {
       // It is beside the button, or below the field when that shows.
       this.#error.slot = input?.hidden ? 'error' : ''
