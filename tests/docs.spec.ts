@@ -36,7 +36,7 @@ const limits: Record<string, number> = {
   timer: 11_700, // three looks, each on a page and on a stage, what keeps the page still under it, and what keeps a slow page or answer from giving time back
   upload: 17_500, // four layouts that Rich chose; only a page with an upload loads it
   menu: 12_900, // three layouts that Rich chose, what stops a second press from deleting, and a strip that makes room in the table of an app. Only pages with a menu load it
-  pick: 10_300, // the base of an element that takes answers, a search that ignores accents, what is chosen, and a sheet over the page. Two more layouts come
+  pick: 12_800, // the base of an element that takes answers, a search that ignores accents or asks the server of the app, and what is chosen, also after Back. Two layouts that Rich chose are in it, and field comes
   chat: 17_000, // four layouts, the reader of a reply that arrives, and its own copy of the base. Only pages with a conversation load it
   question: 25_900, // four kinds of question in three looks that Rich chose, each with its own drawing for a phone, a laptop and a projector. Only pages with a question load it
   prose: 19_000, // it reads Markdown that nobody trusts, and each wall takes some bytes. ubc-cite is in it. Only pages with the text of an AI load it

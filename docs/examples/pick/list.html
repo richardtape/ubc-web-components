@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your courses, Science advising</title>
+  <!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Science advising">
+    <h1>Before we meet</h1>
+    <form method="post" action="/advising/courses">
+      <ubc-pick name="course" layout="list" max="8" required unit="courses">
+        <fieldset>
+          <legend>Courses you have finished</legend>
+          <fieldset>
+            <legend>Biology</legend>
+            <label><input type="checkbox" name="course" value="biol-112"> BIOL 112 <small>Biology of the cell</small></label>
+            <label><input type="checkbox" name="course" value="biol-121" checked> BIOL 121 <small>Genetics, evolution and ecology</small></label>
+            <label><input type="checkbox" name="course" value="biol-200"> BIOL 200 <small>Fundamentals of cell biology</small></label>
+            <label><input type="checkbox" name="course" value="biol-230"> BIOL 230 <small>Fundamentals of ecology</small></label>
+            <label><input type="checkbox" name="course" value="biol-234"> BIOL 234 <small>Fundamentals of genetics</small></label>
+          </fieldset>
+          <fieldset>
+            <legend>Chemistry</legend>
+            <label><input type="checkbox" name="course" value="chem-121"> CHEM 121 <small>Structure and bonding</small></label>
+            <label><input type="checkbox" name="course" value="chem-123"> CHEM 123 <small>Reactivity and thermodynamics</small></label>
+            <label><input type="checkbox" name="course" value="chem-233"> CHEM 233 <small>Organic chemistry for the life sciences</small></label>
+          </fieldset>
+          <fieldset>
+            <legend>Computer science</legend>
+            <label><input type="checkbox" name="course" value="cpsc-103"> CPSC 103 <small>Introduction to systematic program design</small></label>
+            <label><input type="checkbox" name="course" value="cpsc-110"> CPSC 110 <small>Computation, programs and programming</small></label>
+            <label><input type="checkbox" name="course" value="cpsc-121"> CPSC 121 <small>Models of computation</small></label>
+            <label><input type="checkbox" name="course" value="cpsc-210"> CPSC 210 <small>Software construction</small></label>
+          </fieldset>
+          <fieldset>
+            <legend>Earth and ocean</legend>
+            <label><input type="checkbox" name="course" value="eosc-112"> EOSC 112 <small>The fluid Earth: atmosphere and ocean</small></label>
+            <label><input type="checkbox" name="course" value="eosc-114"> EOSC 114 <small>The catastrophic Earth: natural disasters</small></label>
+            <label><input type="checkbox" name="course" value="eosc-270"> EOSC 270 <small>Marine ecosystems</small></label>
+          </fieldset>
+          <fieldset>
+            <legend>Mathematics and statistics</legend>
+            <label><input type="checkbox" name="course" value="math-100" checked> MATH 100 <small>Differential calculus</small></label>
+            <label><input type="checkbox" name="course" value="math-101"> MATH 101 <small>Integral calculus</small></label>
+            <label><input type="checkbox" name="course" value="math-221"> MATH 221 <small>Matrix algebra</small></label>
+            <label><input type="checkbox" name="course" value="stat-200"> STAT 200 <small>Elementary statistics for applications</small></label>
+            <label><input type="checkbox" name="course" value="stat-201"> STAT 201 <small>Statistical inference for data science</small></label>
+          </fieldset>
+          <fieldset>
+            <legend>Writing</legend>
+            <label><input type="checkbox" name="course" value="scie-113"> SCIE 113 <small>First-year seminar in science</small></label>
+            <label><input type="checkbox" name="course" value="scie-300"> SCIE 300 <small>Communicating science</small></label>
+            <label><input type="checkbox" name="course" value="wrds-150"> WRDS 150 <small>Writing and research in the disciplines</small></label>
+          </fieldset>
+        </fieldset>
+      </ubc-pick>
+      <button>Save your courses</button>
+    </form>
+  </ubc-app>
+</body>
+</html>

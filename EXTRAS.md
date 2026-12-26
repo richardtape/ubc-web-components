@@ -107,11 +107,12 @@ Chooses one or several from a long list. Do not use it for up to 10 choices: use
 ```
 
 - Radio buttons mean one. A group is a `<fieldset>` with a `<legend>`.
-- `name`: of each input. `unit`: the choices, in the plural.
+- `name`: of each input. `unit`: a plural.
 - `layout`: "sheet", "list" or "field".
-- `max`: then the other boxes close. The server checks it too. `required`: at least one. The message has `slot="error"`.
-- The same words twice: add `<small>` in the label.
-- Script: `choices()`, `chosen()`, `set(input, true)`. The input sends a change event.
+- `max`: the server checks too. `required`: at least one. The message: `slot="error"`.
+- Same words twice: add `<small>`.
+- Script: `choices()`, `chosen()`, `set(input, true)`.
+- Over 300: on `ubc-pick-find`, call `detail.answer(…)` with a promise of a list of {value, label, note} for detail.words.
 
 ## ubc-prose
 Shows Markdown from an AI or a person, safely. Do not use it for your own text: write HTML. Always put `ubc-sources` after it.
