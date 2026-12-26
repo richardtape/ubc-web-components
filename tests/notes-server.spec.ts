@@ -91,9 +91,10 @@ test.describe('the rules', () => {
     for (const person of ['', 'nobody', '__proto__']) {
       expect((await get(person)).status).toBe(401)
       expect((await get(person)).html).not.toContain('Cities')
-      const { status, html } = await post(person, { ...good, note: 'My <b>long</b> words' })
+      const { status, html } = await post(person, { ...good, quote: 'store <i>heat</i>', note: 'My <b>long</b> words' })
       expect(status).toBe(401)
       expect(html, 'the sign-in can end while a person writes').toContain('My &#60;b&#62;long&#60;/b&#62; words')
+      expect(html, 'and the words that the note is about').toContain('store &#60;i&#62;heat&#60;/i&#62;')
       expect((await post(person, {}, mine)).status).toBe(401)
     }
     expect(all()).toEqual(before)

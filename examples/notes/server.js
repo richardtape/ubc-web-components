@@ -158,8 +158,12 @@ ${linesOf(note)}
   <button class="quiet">Keep it</button>
 </form>`)
 
-/** The answer to a person who is not signed in. The sign-in can end while a person writes, so the page gives the words of the note back. */
-const signInFirst = ({ note }) => problem(401, 'Sign in first', 'Nothing has changed.', `${note ? `<label for="kept">Copy your note, and write it again after you sign in</label>\n<textarea id="kept" readonly>\n${escape(note)}</textarea>\n` : ''}<p><a href="/">Sign in</a></p>`)
+/** The answer to a person who is not signed in. The sign-in can end while a person writes, so the page gives back the note, and the words that it is about. */
+function signInFirst({ quote, note }) {
+  const kept = (id, label, words) => (words ? `<label for="${id}">${label}</label>\n<textarea id="${id}" readonly>\n${escape(words)}</textarea>\n` : '')
+  const typed = kept('kept-quote', 'The words that your note is about', quote) + kept('kept-note', 'Your note', note)
+  return problem(401, 'Sign in first', 'Nothing has changed.', `${typed && '<p>Copy your words, and write the note again after you sign in.</p>\n'}${typed}<p><a href="/">Sign in</a></p>`)
+}
 
 /** `list` has the first notes. The person who wrote a note is `by`: it comes from the sign-in, and never from a field of the form. */
 export function makeNotes(list = firstNotes) {
