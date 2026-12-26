@@ -3,13 +3,14 @@ import { setText, type Setting } from '../base.ts'
 import { setWords, type Theirs } from '../language.ts'
 import { openMicrophone, type Microphone, type MicProblem, type Recording } from '../microphone.ts'
 import { quietButton } from '../quiet.ts'
+import { button, buttonStyles } from '../record/button.ts'
 import { line, lineStyles } from '../record/line.ts'
 import type { Desk, Look } from '../record/look.ts'
 import { playerOf } from '../record/player.ts'
 import { takes, takesStyles } from '../record/takes.ts'
 import { clock, defaults, spoken, type RecordWords, type WordName } from '../record/words.ts'
 
-const looks: Record<string, Look> = { line, takes }
+const looks: Record<string, Look> = { line, button, takes }
 
 const make = <K extends keyof HTMLElementTagNameMap>(tag: K, className = '', ...parts: Node[]): HTMLElementTagNameMap[K] => {
   const part = Object.assign(document.createElement(tag), { className })
@@ -45,7 +46,9 @@ for (const type of ['click', 'keydown', 'keypress'])
  * **After it is sent**, write `<audio controls>` in place of the input. For the words of the recording, add `<div data-heard lang="fr">`
  * as a child of the element. Put a word that the computer was not sure of in `<mark data-unsure>`.
  * @element ubc-record
- * @attr {"line" | "takes"} layout - `line` is one line of a form. It is the default. `takes` keeps several recordings, and the student chooses which one to send.
+ * @attr {"line" | "button" | "takes"} layout - `line` is one line of a form. It is the default.
+ * `button` is one large button, for a page with one task.
+ * `takes` keeps several recordings, and the student chooses which one to send.
  * @attr {number} max-seconds - It stops there, and keeps what it has. The default is 300.
  * @attr {number} max-takes - The most recordings that `takes` keeps at one time. The default is 5.
  * @attr {boolean} required - The form needs a recording.
@@ -89,7 +92,7 @@ export class UbcRecord extends UbcAnswer {
     section p { margin: 0.75rem 0 0 }
     @media (prefers-reduced-motion: reduce) { .bars { display: none } }
   ` + lineStyles
-    + takesStyles
+    + buttonStyles + takesStyles
 
   #words: RecordWords = {}
   #input: HTMLInputElement | null = null
@@ -111,6 +114,8 @@ export class UbcRecord extends UbcAnswer {
   /** It waits for the browser and the person. */
   #asking: AbortController | undefined
   #mic: Microphone | undefined
+  /** When the last recording ended. */
+  #ended = -500
   /** The recording that goes on now. It is true when it is kept. */
   #run: Promise<boolean> | undefined
   /** A form waits for the end of the recording. A second press on its button must not send it twice. */
@@ -146,6 +151,7 @@ export class UbcRecord extends UbcAnswer {
     this.#desk = {
       get isOn() { return Boolean(self.#mic) },
       get take() { return self.#take },
+      get max() { return self.#max },
       get most() { return self.#number('max-takes', 5) },
       add: undefined,
       use: (take) => this.#use(take),
@@ -169,7 +175,9 @@ export class UbcRecord extends UbcAnswer {
     this.#bars.ariaHidden = 'true' // the words say the same
     this.#face.role = 'group'
     main.type = this.#again.type = 'button'
-    main.onclick = this.#again.onclick = () => {
+    main.onclick = this.#again.onclick = (event) => {
+      // A second press on Stop, or one just after the limit, must not record again. `disabled` would lose the focus.
+      if (event.currentTarget === main && performance.now() - this.#ended < 500) return
       if (this.#mic) void this.#mic.stop()
       else if (!this.#asking) this.#run = this.#record()
     }
@@ -230,7 +238,7 @@ export class UbcRecord extends UbcAnswer {
 
   #word(name: WordName, amount = 0): string | Theirs {
     const own = this.#words[name]
-    const text = (own ?? defaults[name]).replace('{time}', () => own === undefined ? spoken(amount) : clock(amount)).replace('{number}', String(amount)).replace('{button}', () => this.#press)
+    const text = (own ?? defaults[name]).replace('{time}', () => own === undefined && name !== 'of' ? spoken(amount) : clock(amount)).replace('{number}', String(amount)).replace('{button}', () => this.#press)
     return own === undefined ? text : { theirs: text }
   }
 
@@ -298,6 +306,7 @@ export class UbcRecord extends UbcAnswer {
     const take = await mic.stop()
     clearInterval(watch)
     this.#mic = undefined
+    this.#ended = performance.now()
     const isGood = take.seconds >= 1 && take.file.size > 0
     if (isGood) {
       this.#time = take.seconds
@@ -455,6 +464,10 @@ export class UbcRecord extends UbcAnswer {
       this.#desk.add = undefined
       main.ariaDisabled = null
       this.#face.replaceChildren()
+      // The last layout can have these in another place, or in another look.
+      this.#desk.meter.append(this.#clock)
+      main.className = ''
+      main.replaceChildren()
       this.#draw = look(this.#desk, this.#face)
     }
     this.#all.className = !input ? '' : `${look === line ? 'line' : layout}${isOff ? ' off' : ''}`

@@ -39,6 +39,7 @@ const button = (page: Page, name: string) => page.getByRole('button', { name, ex
 const take = (page: Page, number: number) => page.getByRole('radio', { name: `Take ${number}`, exact: true })
 const note = (page: Page) => page.locator('ubc-record').getByRole('status')
 const speak = async (page: Page, ms = 1300) => {
+  await page.waitForTimeout(600) // as a person would: the button does nothing for half a second after a recording ends
   await page.getByRole('button', { name: /^Record/ }).click()
   await expect(button(page, 'Stop')).toBeVisible()
   await page.waitForTimeout(ms)
@@ -164,6 +165,7 @@ test('at the most takes, words say to remove one, and a keyboard is enough', asy
     await page.waitForTimeout(1300)
     await page.keyboard.press('Space')
     await expect(button(page, `Listen to take ${number}`)).toBeFocused() // so a second press by accident does not record again
+    await page.waitForTimeout(600)
   }
   await page.keyboard.press(tab)
   await expect(button(page, 'Remove take 2')).toBeFocused()

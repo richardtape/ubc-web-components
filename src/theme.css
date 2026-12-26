@@ -2213,4 +2213,8 @@ An element sets these values for the elements inside it. Read them, and do not s
     ubc-record[layout="takes"]:not(:defined):has(input) { padding-block-end: 4.5rem }
     @media (width < 28rem) { ubc-record[layout="takes"]:not(:defined):has(input) { padding-block-end: 6rem } }
   }
+  /* All is in the middle, with room for the time, the round button and the words. */
+  ubc-record[layout="button"] > input, ubc-record[layout="button"] ~ button { display: block; margin-inline: auto }
+  ubc-record[layout="button"]:not(:defined):has(input) { max-inline-size: none; padding-block: 0; border: 0; text-align: center }
+  @media (scripting: enabled) { ubc-record[layout="button"]:not(:defined):has(input) { padding-block-end: 18.5rem } }
 }

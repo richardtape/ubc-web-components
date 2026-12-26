@@ -35,6 +35,10 @@ export const defaults = {
   chosen: 'Take {number} is chosen now.',
   putBack: 'Put it back',
   isBack: 'Take {number} is back.',
+  // For the layout `button`. `of` is for the eye, beside the time, so its {time} is figures.
+  of: 'of {time}',
+  recordHelp: 'Press to record. Nothing is sent until you say so.',
+  stopHelp: 'Press to stop',
   // After it is sent.
   heardTitle: 'What we heard',
   computer: 'A computer wrote this, and it can be wrong.',
