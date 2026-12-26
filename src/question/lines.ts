@@ -3,7 +3,8 @@
 import { describe, makeNote } from '../answer.ts'
 import { languageOf, plain, setWords, type Words } from '../language.ts'
 import { writeNumber } from '../number.ts'
-import { drawClosed, make } from './closed.ts'
+import { drawClosed } from './closed.ts'
+import { glide, make, makeList } from './draw.ts'
 import { copyOf, type Field, type Look, type Part, type Question } from './model.ts'
 
 export const styles = `
@@ -181,9 +182,8 @@ const order: Look = (question, face) => {
     setWords(words, ['Move ', nameOf(part), ` ${how}`])
     return button
   })))]))
-  const list = make('ol', 'ubc-rows', ...rows.values()), box = makeInput('checkbox', parts[0]!), help = makeNote('small')
+  const list = makeList('ol', 'ubc-rows', ...rows.values()), box = makeInput('checkbox', parts[0]!), help = makeNote('small')
   const mine = make('div', 'ubc-mine', make('label', '', box, make('span', '', 'This order is my answer')), help)
-  list.role = 'list' // Safari forgets a list with no bullets
   mine.lang = 'en'
   describe(box, help, true)
   question.hide(source)
@@ -201,9 +201,9 @@ const order: Look = (question, face) => {
       held.after(...all.slice(at + 1))
       // Before it glides, because a line that glides is at its old place. The line can be longer than the window, so the button comes last.
       if (isKey) for (const each of [held, held.querySelector(':focus')]) each?.scrollIntoView({ block: 'nearest' })
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) all.forEach((row, i) => {
+      all.forEach((row, i) => {
         const by = tops[i]! - row.offsetTop
-        if (by && row !== drag?.row) row.animate({ translate: [`0 ${by}px`, '0 0'] }, { duration: 160, easing: 'ease-out' })
+        if (by && row !== drag?.row) glide(row, 0, by, 160)
       })
     }
     box.checked = now.every(({ field }, i) => field.value === `${i + 1}`)
@@ -363,11 +363,8 @@ const match: Look = (question, face) => {
   // A copy of this question had radio buttons with the names of the original, so the browser took away the ticks there. The fields know the answers.
   for (const input of (question.host.getRootNode() as Document | ShadowRoot).querySelectorAll<HTMLInputElement>('.ubc-choices input'))
     input.checked = input.value === (input.closest('.ubc-choices')!.previousElementSibling as Field | null)?.value
-  if (!open.size && question.host.closest('ubc-stage')) {
-    const all = make('ul', 'ubc-partners', ...parts[0]!.choices.map((choice) => make('li', '', ...choice.words())))
-    all.role = 'list'
-    face.append(all)
-  }
+  if (!open.size && question.host.closest('ubc-stage'))
+    face.append(makeList('ul', 'ubc-partners', ...parts[0]!.choices.map((choice) => make('li', '', ...choice.words()))))
   if (!shared) face.append(note)
   let said = ''
 

@@ -1,7 +1,8 @@
 // The look "pieces": pieces in a tray, and places that they go to. A press sends a piece to the next empty place.
 // The fields hold the answer, and each drawing reads it from them. This file keeps only what a person is doing now.
 import { languageOf, setLanguage, setWords, type Words } from '../language.ts'
-import { drawClosed, make } from './closed.ts'
+import { drawClosed } from './closed.ts'
+import { glide, make, makeList, sentenceOf, show } from './draw.ts'
 import { copyOf, fieldsIn, type Choice, type Look, type Part } from './model.ts'
 
 /** In an order each line is a piece, so it has a part. In the other kinds the places have the parts. */
@@ -154,22 +155,15 @@ export const look: Look = (question, face) => {
 
   let body: HTMLElement
   if (isBlank) {
-    body = copyOf(source)
-    body.hidden = false
+    body = sentenceOf(source)
     body.classList.add('ubc-sentence')
     fieldsIn(body).forEach((field, i) => field.replaceWith(places[i]!.el))
-    for (const each of body.querySelectorAll('[data-mark], [data-answer]')) {
-      const before = each.previousSibling // the space before a mark goes too, or it stands before a full stop
-      if (before?.nodeType === 3 && !before.textContent!.trim()) before.remove()
-      each.remove()
-    }
   } else {
-    body = make(isOrder ? 'ol' : 'ul', 'ubc-places', ...places.map(({ el, part, value }) => {
+    body = makeList(isOrder ? 'ol' : 'ul', 'ubc-places', ...places.map(({ el, part, value }) => {
       const line = make(isOrder ? 'b' : 'span', 'ubc-line', ...isOrder ? [value] : part.words())
       if (!line.textContent!.trim()) line.append(part.name) // a picture
       return make('li', '', line, el)
     }))
-    body.role = 'list' // Safari forgets a list with no bullets
   }
   question.hide(source)
 
@@ -274,14 +268,13 @@ export const look: Look = (question, face) => {
   /** Call it after the page has scrolled: it puts the part back to where it was, and then it moves. */
   const slide = (el: HTMLElement, from: DOMRect) => {
     const to = el.getBoundingClientRect()
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) el.animate([{ translate: `${from.x - to.x}px ${from.y - to.y}px` }, { translate: '0' }], { duration: 170, easing: 'ease-out' })
+    glide(el, from.x - to.x, from.y - to.y, 170)
   }
   // The page must not move under a finger. With a keyboard, the focus must be in sight, and Firefox is content with a part of it.
   const go = ({ el }: Piece | Place, scrolls = !last?.detail) => {
     el.focus({ preventScroll: true })
     if (scrolls) show(el)
   }
-  const show = (el: HTMLElement) => el.scrollIntoView({ block: 'nearest', behavior: 'instant' })
   /** A person who presses in a high tray cannot see the places. So words at the edge of the window say where the piece went. */
   const sayWhere = (piece: Piece, { el, value, name }: Place) => {
     const { top, bottom } = el.getBoundingClientRect()

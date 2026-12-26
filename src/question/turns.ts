@@ -3,6 +3,7 @@ import { describe, makeNote } from '../answer.ts'
 import { languageOf, setWords, type Words } from '../language.ts'
 import { writeNumber } from '../number.ts'
 import { drawClosed } from './closed.ts'
+import { glide, make, makeList, sentenceOf, show } from './draw.ts'
 import { copyOf, fieldsIn, type Look, type Part } from './model.ts'
 
 export const styles = `
@@ -135,13 +136,6 @@ export const styles = `
 const nth = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth']
 const turnControls = '.ubc-picks > :enabled, .ubc-write > input'
 
-function make<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, ...inside: (Node | string)[]): HTMLElementTagNameMap[K] {
-  const part = document.createElement(tag)
-  part.className = className
-  part.append(...inside)
-  return part
-}
-
 /** Our own words, in English. */
 function say<T extends HTMLElement>(part: T, ...words: Words): T {
   setWords(part, words)
@@ -245,7 +239,7 @@ export const look: Look = (question, face) => {
   const canClear = (part: Part) => !isLocked(part) && !!part.field.value && !(question.host as HTMLElement & { required?: boolean }).required && !part.field.required
   const reveal = (part: HTMLElement | null | undefined) => {
     part?.focus({ preventScroll: true })
-    part?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+    show(part)
   }
 
   /** Draws the turn that is next, moves the focus, and lets each part move to its new place. `i` is the part that a person changed. */
@@ -261,13 +255,12 @@ export const look: Look = (question, face) => {
     const row = parts[i] ? byKey(lineKey(parts[i])) : null
     const to = (stays || isOver() ? row : null) ?? control() ?? row ?? find('button')
     // The last one wins, so the control is always in sight.
-    for (const each of [to?.closest('.ubc-turn'), find('[aria-current]')]) each?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+    for (const each of [to?.closest('.ubc-turn'), find('[aria-current]')]) show(each)
     reveal(to)
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const slide = (part: Element | null | undefined, from: DOMRect | undefined) => {
       if (!part || !from) return
       const to = part.getBoundingClientRect(), x = from.left - to.left, y = from.top - to.top
-      if (Math.abs(x) + Math.abs(y) > 2) part.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: 'none' }], { duration: 180, easing: 'ease-out' })
+      if (Math.abs(x) + Math.abs(y) > 2) glide(part, x, y, 180)
     }
     for (const each of face.querySelectorAll<HTMLElement>('[data-key^="l"]')) slide(each, before.get(each.dataset.key))
     const value = values.get(parts[i]!)
@@ -322,9 +315,8 @@ export const look: Look = (question, face) => {
       const place = opened ? placeOf(opened) : freeOf(list.map(placeOf))[0] ?? total
       const next = opened ? list.indexOf(opened) : list.filter((part) => placeOf(part) < place).length
       const rowsOf = (some: Part[]) => {
-        const rows = make('ol', 'ubc-list', ...some.map((part) => make('li', '', rowOf('ubc-row', part,
+        const rows = makeList('ol', 'ubc-list', ...some.map((part) => make('li', '', rowOf('ubc-row', part,
           make('b', 'ubc-number', part.field.value), ' ', shown(part.name, part.words(), 'ubc-words'), ...isLocked(part) ? [] : [' ', say(make('span', 'ubc-verb'), 'Change')]))))
-        rows.role = 'list' // Safari forgets a list with no bullets
         return some.length ? [rows] : []
       }
       if (isOver()) return rowsOf(list)
@@ -366,7 +358,7 @@ export const look: Look = (question, face) => {
     /** The lines stay in their order. The one that is open has its partners. */
     match() {
       const turn = now()
-      const list = make('ul', 'ubc-list', ...parts.map((part, i) => {
+      const list = makeList('ul', 'ubc-list', ...parts.map((part, i) => {
         const mine = part.choices.find(({ value }) => value === part.field.value), words = () => shown(part.name, part.words(), 'ubc-words')
         if (i !== turn) return make('li', '', rowOf(`ubc-row${mine ? '' : ' ubc-later'}`, part, words(), ' ',
           ...mine ? [shown(mine.name, mine.words(), 'ubc-given'), ' '] : [], ...isLocked(part) ? [] : [say(make('span', 'ubc-verb'), mine ? 'Change' : question.isAsked ? 'Not answered yet' : 'Choose')]))
@@ -386,14 +378,12 @@ export const look: Look = (question, face) => {
         line.dataset.key = lineKey(part)
         return line
       }))
-      list.role = 'list'
       return [list]
     },
 
     /** The sentence stays, and shows which blank is open. Below it are the choices, or one large field. */
     blank() {
-      const turn = now(), sentence = copyOf(source)
-      sentence.hidden = false
+      const turn = now(), sentence = sentenceOf(source)
       sentence.classList.add('ubc-sentence')
       const isSmall = ({ field, choices }: Part) => !choices.length && field.size < 4 ? ' ubc-small' : ''
       fieldsIn(sentence).forEach((field, i) => {
@@ -482,7 +472,7 @@ export const look: Look = (question, face) => {
         const target = event.target as HTMLElement
         Object.assign(here, { isIn: true, control: target.dataset.key })
         // Safari and Firefox can leave a part of it below the window, also after Tab. A press on a button never moves the page.
-        if (!isMoving && target.matches(':focus-visible')) target.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+        if (!isMoving && target.matches(':focus-visible')) show(target)
       }, { signal })
       // What the page takes away loses the focus too, but then the person did not leave.
       each.addEventListener('focusout', ({ target }) => queueMicrotask(() => {

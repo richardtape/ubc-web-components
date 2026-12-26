@@ -1,4 +1,5 @@
 // A question that is closed: sent, marked or too late. It shows what the person answered, and only what the server sent about it.
+import { make, makeList, sentenceOf } from './draw.ts'
 import { copyOf, fieldsIn, inLanguage, type Part, type Question } from './model.ts'
 
 export const closedStyles = `
@@ -9,13 +10,6 @@ export const closedStyles = `
   ubc-question .ubc-none:not([data-mark]) { color: var(--ubc-color-muted) }
   ubc-question .ubc-none { font-style: italic }
 `
-
-export function make<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, ...inside: (Node | string)[]): HTMLElementTagNameMap[K] {
-  const part = document.createElement(tag)
-  part.className = className
-  part.append(...inside)
-  return part
-}
 
 /** What the person answered, or our words when they did not. */
 function givenOf({ field, choices }: Part): HTMLElement {
@@ -38,14 +32,7 @@ export function drawClosed(question: Question, face: HTMLElement): void {
     make('li', '', part.field.value ? make('b', 'ubc-number', part.field.value) : givenOf(part), ' ', make('span', '', ...part.words()), ...notesOf(part)))
   else if (kind === 'match') rows = parts.map((part) => make('li', '', make('span', '', ...part.words()), ' ', givenOf(part), ...notesOf(part)))
   else {
-    const sentence = copyOf(source)
-    sentence.hidden = false
-    const fields = fieldsIn(source), blanks = fieldsIn(sentence)
-    for (const each of sentence.querySelectorAll('[data-mark], [data-answer]')) {
-      const before = each.previousSibling // the space between the field and its mark goes too, or it stands before a full stop
-      if (before?.nodeType === 3 && !before.textContent!.trim()) before.remove()
-      each.remove()
-    }
+    const sentence = sentenceOf(source), fields = fieldsIn(source), blanks = fieldsIn(sentence)
     blanks.forEach((field, i) => {
       const part = parts.find((each) => each.field === fields[i])!, given = givenOf(part)
       // The theme gives the shape and the colour. The words of the mark are only in the rows, so a person hears them once.
@@ -55,10 +42,6 @@ export function drawClosed(question: Question, face: HTMLElement): void {
     inside.push(sentence)
     rows = parts.filter(({ mark, answer }) => mark || answer).map((part) => make('li', '', ...parts.length > 1 ? [make('span', '', `${part.name}:`)] : [], ...notesOf(part)))
   }
-  if (rows.length) {
-    const list = make(kind === 'order' ? 'ol' : 'ul', 'ubc-rows', ...rows)
-    list.role = 'list' // Safari forgets a list with no bullets
-    inside.push(list)
-  }
+  if (rows.length) inside.push(makeList(kind === 'order' ? 'ol' : 'ul', 'ubc-rows', ...rows))
   face.replaceChildren(...inside)
 }

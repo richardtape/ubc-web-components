@@ -4,6 +4,7 @@ import type { Setting } from '../base.ts'
 import { languageOf } from '../language.ts'
 import { readNumber } from '../number.ts'
 import { closedStyles } from '../question/closed.ts'
+import { show } from '../question/draw.ts'
 import { look as lines, styles as linesStyles } from '../question/lines.ts'
 import { askAgain, fieldsIn, readQuestion, restore, setStyles, type Field, type Kind, type Look, type Part, type Question } from '../question/model.ts'
 import { look as pieces, styles as piecesStyles } from '../question/pieces.ts'
@@ -196,7 +197,7 @@ export class UbcQuestion extends UbcAnswer {
   /** The words of the error are at the top of the question, and the part can be far below them. */
   protected override bringIntoView(control: HTMLElement): void {
     super.bringIntoView(control)
-    if (this.focused === control) control.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+    if (this.focused === control) show(control)
   }
 
   protected override wasReset(): void {
