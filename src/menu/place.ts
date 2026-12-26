@@ -8,40 +8,44 @@ type Side = 'below' | 'above' | 'beside'
 /** A part of the window, with the numbers of getBoundingClientRect. */
 export type Part = { left: number; top: number; right: number; bottom: number }
 
-/** How long to wait for the answer about a frame, in ms. It comes in the next frame of the screen, or the page is very busy. */
+/** How long to wait for the answer about a frame, in ms, and in drawings of the screen. A busy page draws late, and its answer is late too. */
 const patience = 250
+const drawings = 10
 
 /**
  * Tells which part of the window a person sees, and again each time that it changes, until the function that it returns is called.
  * It is the window, or the part that shows when a person zooms with two fingers. An app can also stand in a frame that is higher
  * than the screen, in a page of another site. Then only the browser knows which part shows, and it says so a moment later.
- * In a page with no frame, the first call of `tell` comes before this function returns.
+ * In a page with no frame, the first call of `tell` comes before this function returns. `host` is the menu.
  */
-export function inSight(tell: (part: Part) => void): () => void {
+export function inSight(tell: (part: Part) => void, host: Element): () => void {
   const root = document.documentElement
   const until = performance.now() + patience
+  let drawn = 0
   let answer: Part | undefined
   let told = ''
   let frame = 0
-  // It answers only when the part crosses a threshold, and a scroll of the outer page often crosses none. But each new question has an answer.
-  const seen = window === window.parent ? undefined : new IntersectionObserver((all, seen) => {
-    const { boundingClientRect: page, intersectionRect: part, isIntersecting } = all.at(-1)!
-    if (isIntersecting) {
-      // A page can be shorter than its frame. Where only the page ends, nobody knows how much of the frame shows, so it is all.
-      answer = {
-        left: part.left > page.left ? part.left : 0,
-        top: part.top > page.top ? part.top : 0,
-        right: part.right < page.right ? part.right : Infinity,
-        bottom: part.bottom < page.bottom ? part.bottom : Infinity,
-      }
-    }
-    seen.unobserve(root)
-    seen.observe(root)
-  })
-  seen?.observe(root)
+  let seen: IntersectionObserver | undefined
+  // An invisible part, as large as the frame. The page itself can be shorter than its frame, so it cannot say what shows below it.
+  // In the top layer, no part around the menu can move it or cut it.
+  const probe = document.createElement('div')
+  if (window !== window.parent) {
+    Object.assign(probe.style, { position: 'fixed', inset: '0', width: 'auto', height: 'auto', margin: '0', border: '0', padding: '0', visibility: 'hidden' })
+    probe.popover = 'manual'
+    host.shadowRoot!.append(probe)
+    probe.showPopover()
+    // It answers only when the part crosses a threshold, and a scroll of the outer page often crosses none. But each new question has an answer.
+    seen = new IntersectionObserver((all, seen) => {
+      const { intersectionRect, isIntersecting } = all.at(-1)!
+      if (isIntersecting) answer = intersectionRect
+      seen.unobserve(probe)
+      seen.observe(probe)
+    })
+    seen.observe(probe)
+  }
   const look = () => {
     frame = requestAnimationFrame(look)
-    if (seen && !answer && performance.now() < until) return
+    if (seen && !answer && (drawn++ < drawings || performance.now() < until)) return
     const { offsetLeft = 0, offsetTop = 0, width = Infinity, height = Infinity } = window.visualViewport ?? {}
     const part = {
       left: Math.max(offsetLeft, answer?.left ?? 0),
@@ -58,6 +62,7 @@ export function inSight(tell: (part: Part) => void): () => void {
   return () => {
     cancelAnimationFrame(frame)
     seen?.disconnect()
+    probe.remove()
   }
 }
 
@@ -118,7 +123,7 @@ export function follow(button: Element, panel: HTMLElement, lost: () => void): {
   const stop = inSight((part) => {
     sight = part
     style.opacity = ''
-  })
+  }, button.parentElement!)
   // Not `visibility`: the focus can be in the panel already.
   if (!sight) style.opacity = '0'
   loop()

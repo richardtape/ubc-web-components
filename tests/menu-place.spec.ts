@@ -131,6 +131,59 @@ test('an app that is shorter than its frame uses the room below it', async ({ pa
   expect(await openAt(page, frame, 1, 100)).toBe('down')
 })
 
+for (const site of ['ubc.test', 'course.example'])
+  for (const [kind, around] of [['a short page', ''], ['a short page with a moved part around the menu', 'translate(10px, 10px)']] as const)
+    test(`${kind} in a frame of ${site} that is higher: the menu is in the window, near its lower edge too`, async ({ page }) => {
+      const frame = await inFrame(page, site, rows.split('<div class="row">').slice(0, 13).join('<div class="row">')) // 12 rows, 576 px of 2,000
+      await frame.evaluate((around) => { // `fixed` in such a part is not the window
+        document.querySelector('main')!.style.transform = around
+        document.querySelector('main')!.style.overflow = around && 'hidden'
+        Object.assign(document.documentElement.style, { minHeight: '0', height: '400px' }) // the theme makes it as high as the frame
+      }, around)
+      expect(await frame.evaluate(() => document.documentElement.getBoundingClientRect().height)).toBe(400)
+      expect(await openAt(page, frame, 11, 60)).toBe('down')
+      await page.setViewportSize({ width: 900, height: 500 }) // the end of the page is in sight, and less room than the menu needs is below it
+      expect(await openAt(page, frame, 11, 360)).toBe('up')
+      expect(await openAt(page, frame, 11, 60)).toBe('down')
+    })
+
+test('it leaves nothing behind in the menu, and the part that looks is hidden from everyone', async ({ page }) => {
+  const frame = await inFrame(page, 'course.example')
+  const inside = () => frame.locator('ubc-menu').nth(2).evaluate((el) => [...el.shadowRoot!.children].map((part) => [part.localName, getComputedStyle(part).visibility]))
+  expect(await inside()).toEqual([['slot', 'visible']])
+  await button(frame, 2).click()
+  await expect(panel(frame)).toHaveCSS('opacity', '1')
+  expect(await inside()).toEqual([['slot', 'visible'], ['div', 'hidden']])
+  await frame.getByRole('link', { name: 'Rename' }).focus()
+  await page.keyboard.press('Escape')
+  await expect(panel(frame)).toHaveCount(0)
+  expect(await inside()).toEqual([['slot', 'visible']])
+})
+
+test('a frame that is slow gives its answer late, and the menu does not show before it', async ({ page }) => {
+  await page.addInitScript(() => { // a busy page: each drawing takes 300 ms
+    const slow = () => { const from = performance.now(); while (performance.now() - from < 300); requestAnimationFrame(slow) }
+    Object.assign(window, { slow: () => requestAnimationFrame(slow) })
+  })
+  const frame = await inFrame(page, 'course.example')
+  await bring(page, frame, 12, 620)
+  await frame.evaluate(() => {
+    const seen = new Set<string>()
+    const look = () => {
+      const panel = document.querySelector<HTMLElement>('.ubc-menu-panel:popover-open')
+      if (panel && panel.style.opacity !== '0') seen.add(panel.dataset.side!)
+      requestAnimationFrame(look)
+    }
+    look()
+    Object.assign(window, { seen })
+    ;(window as unknown as { slow(): void }).slow()
+  })
+  await button(frame, 12).click()
+  await expect.poll(() => frame.evaluate(() => [...(window as unknown as { seen: Set<string> }).seen])).toEqual(['above'])
+  await page.waitForTimeout(500)
+  expect(await frame.evaluate(() => [...(window as unknown as { seen: Set<string> }).seen])).toEqual(['above'])
+})
+
 test('with no answer about the frame, the menu shows after a moment', async ({ page }) => {
   await page.addInitScript(() => { window.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof IntersectionObserver })
   const frame = await inFrame(page, 'course.example')
@@ -143,7 +196,7 @@ test('it asks about the frame only in a frame, and only while a menu is open', a
     const { observe } = IntersectionObserver.prototype
     Object.assign(window, { asked: 0 })
     IntersectionObserver.prototype.observe = function (part) {
-      if (part === document.documentElement) (window as unknown as { asked: number }).asked++
+      if (part.localName !== 'button') (window as unknown as { asked: number }).asked++
       observe.call(this, part)
     }
   })
