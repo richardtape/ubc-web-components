@@ -27,5 +27,17 @@ input.addEventListener('change', () => {
   input.value = '' // so a person can choose the same file again
   box.focus()
 })
-// The message has its files by now, so the next one starts with none. With `again`, the server has the files of that message, and these are for the next one.
-chat.addEventListener('ubc-send', ({ detail }) => { if (!detail.request.body.has('again')) list.replaceChildren() })
+/** The ids of the files of each question, by its words. When the network loses a question, your server does not have them. */
+const sent = new Map()
+// `true`: this comes before the listener that sends the request, also when that one is in an earlier script.
+chat.addEventListener('ubc-send', ({ detail }) => {
+  const { body } = detail.request
+  if (detail.again) {
+    body.delete('file') // a file in the box now is for the next question
+    if (!body.has('again')) for (const id of sent.get(detail.text) ?? []) body.append('file', id)
+    return
+  }
+  sent.set(detail.text, body.getAll('file'))
+  // The box is empty when the message is on its way. When your app refuses the message, the words and the files stay.
+  setTimeout(() => { if (!box.value) list.replaceChildren() })
+}, true)

@@ -144,8 +144,8 @@ export class UbcWriting extends UbcAnswer {
   #frame = document.createElement('div')
   /** The error of the base. It stands below the frame. */
   #problem: HTMLElement | undefined
-  /** The added things of the last drawing. */
-  #added: Element[] | undefined
+  /** The names of the added things of the last drawing. */
+  #added: string[] | undefined
   #said = document.createElement('p')
   #end = document.createElement('div')
   #limit = makeNote('span')
@@ -354,9 +354,10 @@ export class UbcWriting extends UbcAnswer {
     const { classList } = this.#frame
     classList.toggle('tools', hasTools)
     classList.toggle('framed', isFramed)
-    const added = [...this.querySelectorAll(':scope > [slot="added"] > *')]
+    const added = [...this.querySelectorAll(':scope > [slot="added"] > *')].map((each) => each.firstElementChild?.textContent ?? '')
     classList.toggle('added', added.length > 0)
-    const news = added.filter((each) => !this.#added?.includes(each)).map((each) => each.firstElementChild?.textContent)
+    const old = [...this.#added ?? []] // names and not nodes, because an app can write the whole list again
+    const news = added.filter((name) => !old.includes(name) || !old.splice(old.indexOf(name), 1))
     // Not the ones that came with the page. After one goes, the old words go too, so the same file can come again.
     if (this.#added && (news.length || added.length < this.#added.length)) this.#say(() => (news.length ? `${news.join(', ')} added` : ''))
     this.#added = added

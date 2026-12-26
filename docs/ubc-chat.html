@@ -444,8 +444,20 @@ input.addEventListener('change', () =&gt; {
   input.value = '' // so a person can choose the same file again
   box.focus()
 })
-// The message has its files by now, so the next one starts with none. With `again`, the server has the files of that message, and these are for the next one.
-chat.addEventListener('ubc-send', ({ detail }) =&gt; { if (!detail.request.body.has('again')) list.replaceChildren() })</code></pre>
+/** The ids of the files of each question, by its words. When the network loses a question, your server does not have them. */
+const sent = new Map()
+// `true`: this comes before the listener that sends the request, also when that one is in an earlier script.
+chat.addEventListener('ubc-send', ({ detail }) =&gt; {
+  const { body } = detail.request
+  if (detail.again) {
+    body.delete('file') // a file in the box now is for the next question
+    if (!body.has('again')) for (const id of sent.get(detail.text) ?? []) body.append('file', id)
+    return
+  }
+  sent.set(detail.text, body.getAll('file'))
+  // The box is empty when the message is on its way. When your app refuses the message, the words and the files stay.
+  setTimeout(() =&gt; { if (!box.value) list.replaceChildren() })
+}, true)</code></pre>
 </figure>
 </details>
 </section>
@@ -529,8 +541,20 @@ input.addEventListener('change', () =&gt; {
   input.value = '' // so a person can choose the same file again
   box.focus()
 })
-// The message has its files by now, so the next one starts with none. With `again`, the server has the files of that message, and these are for the next one.
-chat.addEventListener('ubc-send', ({ detail }) =&gt; { if (!detail.request.body.has('again')) list.replaceChildren() })</code></pre>
+/** The ids of the files of each question, by its words. When the network loses a question, your server does not have them. */
+const sent = new Map()
+// `true`: this comes before the listener that sends the request, also when that one is in an earlier script.
+chat.addEventListener('ubc-send', ({ detail }) =&gt; {
+  const { body } = detail.request
+  if (detail.again) {
+    body.delete('file') // a file in the box now is for the next question
+    if (!body.has('again')) for (const id of sent.get(detail.text) ?? []) body.append('file', id)
+    return
+  }
+  sent.set(detail.text, body.getAll('file'))
+  // The box is empty when the message is on its way. When your app refuses the message, the words and the files stay.
+  setTimeout(() =&gt; { if (!box.value) list.replaceChildren() })
+}, true)</code></pre>
 </figure>
 </details>
 </section>
@@ -571,16 +595,28 @@ input.addEventListener('change', () =&gt; {
   input.value = '' // so a person can choose the same file again
   box.focus()
 })
-// The message has its files by now, so the next one starts with none. With `again`, the server has the files of that message, and these are for the next one.
-chat.addEventListener('ubc-send', ({ detail }) =&gt; { if (!detail.request.body.has('again')) list.replaceChildren() })</code></pre>
+/** The ids of the files of each question, by its words. When the network loses a question, your server does not have them. */
+const sent = new Map()
+// `true`: this comes before the listener that sends the request, also when that one is in an earlier script.
+chat.addEventListener('ubc-send', ({ detail }) =&gt; {
+  const { body } = detail.request
+  if (detail.again) {
+    body.delete('file') // a file in the box now is for the next question
+    if (!body.has('again')) for (const id of sent.get(detail.text) ?? []) body.append('file', id)
+    return
+  }
+  sent.set(detail.text, body.getAll('file'))
+  // The box is empty when the message is on its way. When your app refuses the message, the words and the files stay.
+  setTimeout(() =&gt; { if (!box.value) list.replaceChildren() })
+}, true)</code></pre>
 </figure>
 
 <ul>
 <li>Your server checks that the file belongs to this person.</li>
 <li>Until each upload has its id, set <code>disabled</code> on Send. Also call <code>preventDefault</code> in a <code>submit</code> listener of the form, because Enter sends too.</li>
 <li>After Send, the script empties the list. So your server saves the ids with the question.</li>
-<li>After “Try again”, the field <code>again</code> has the <code>id</code> of the question. Your server uses the files that it saved with that question, and not the ones in the form.</li>
-<li>When the message never reached your server, there is no <code>again</code>. Then the person adds the files again, and presses “Try again”.</li>
+<li>After “Try again”, the field <code>again</code> has the <code>id</code> of the question. Your server finds the files with it.</li>
+<li>When the message never reached your server, there is no <code>again</code>. Then this script puts the ids into the request, so no file is lost.</li>
 </ul>
 
 <h2 id="read">A conversation to read</h2>
