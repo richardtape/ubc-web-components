@@ -2195,3 +2195,16 @@ An element sets these values for the elements inside it. Read them, and do not s
     ubc-choice:is([layout="tiles"], [layout="days"], [layout="sheet"]):not([kind="rating"]) fieldset fieldset > label:has(> input:checked):has(> .ubc-why)::after { border-style: dashed }
   }
 }
+
+/* ubc-record: the label and the field before the script comes and without it, and what the app writes after the answer is sent. */
+@layer ubc {
+  ubc-record { display: block }
+  ubc-record audio { max-inline-size: 100%; vertical-align: top }
+  ubc-record [data-heard] { max-inline-size: 42rem; font-size: calc(var(--ubc-text-m) * 1.125) }
+  ubc-record [data-unsure] { background: none; color: inherit; text-decoration: underline dotted 3px var(--ubc-color-warn); text-underline-offset: 4px }
+  ubc-record > .ubc-error[slot] { margin: 0 }
+  ubc-record:defined > label:has(~ input[hidden], > input[hidden]) { display: inline; margin-inline-end: 0.375rem }
+  /* The line above it, and the room of the words below its button. */
+  ubc-record:not(:defined):has(input) { max-inline-size: 42rem; padding-block: 1rem; border-block-start: 1px solid var(--ubc-color-line) }
+  @media (scripting: enabled) { ubc-record:not(:defined):has(input) { padding-block-end: 2rem } }
+}
