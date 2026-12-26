@@ -3,19 +3,19 @@ async function* listen({ pieces, signal }) {
   const socket = new WebSocket('/words')
   const answers = new ReadableStream({
     start(list) {
-      const lost = () => list.error(new Error('the connection is lost'))
+      const lost = () => {
+        list.error(new Error('the connection is lost'))
+        socket.close()
+      }
       socket.onmessage = ({ data }) => list.enqueue(JSON.parse(data))
       socket.onclose = ({ code }) => (code === 1000 ? list.close() : lost()) // your server closes with 1000 after the last words
       socket.onopen = () => pieces.pipeTo(new WritableStream({
         write: (piece) => socket.send(piece),
-        close() { // the person stopped
-          socket.send('end')
-          setTimeout(lost, 10_000) // a server that says nothing more
-        },
+        close: () => socket.send('end'), // the person stopped
       })).catch(lost)
     },
   }).getReader()
-  signal.addEventListener('abort', () => socket.close())
+  signal.addEventListener('abort', () => socket.close()) // also when the server is silent for too long
   for (;;) {
     const { done, value } = await answers.read()
     if (done) return
