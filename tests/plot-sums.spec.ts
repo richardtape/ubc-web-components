@@ -1,7 +1,8 @@
 // The sums of ubc-plot: quartiles, bins and ticks. A student compares these numbers with a textbook.
 import { expect, test } from '@playwright/test'
-import { binsOf, countIn, edgesOf, five, ticks } from '../src/plot/sums.ts'
+import { countIn, edgesOf, five, ticks } from '../src/plot/sums.ts'
 
+const binsOf = (values: number[], count?: number) => countIn(values, edgesOf(values, count))
 const counts = (values: number[], count?: number) => binsOf(values, count).map((bin) => bin.count)
 
 test('the five numbers, by linear interpolation at (n - 1) * p', () => {

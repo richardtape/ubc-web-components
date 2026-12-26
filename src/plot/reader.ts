@@ -1,13 +1,13 @@
 // The layout reader of ubc-plot: the values of one place in large type, and a slider that goes through the places.
 import { plain, setWords, type Words } from '../language.ts'
 import type { Plotted } from './data.ts'
-import { add, addMark, binsOfEach, binWords, dotsOf, nameOf, numberWords, spreadOf, sumOf, valueAt, valueWriter, widthOf, xsOf, xWriter, type Options } from './draw.ts'
+import { add, addMark, binsOfEach, binWords, dotsOf, lookOf, nameOf, numberWords, spreadOf, sumOf, valueAt, valueWriter, widthOf, xsOf, xWriter, type Settings } from './draw.ts'
 
 /** `at` is where the place is, when it is a number. */
 type Reading = { id: string; at?: number; now: Words; values: [name: Words, value: Words, i?: number][] }
 
 /** Each place, from left to right. The order is the one of `at` in `drawPanel`. */
-function readingsOf(p: Plotted, { kind, bins, isTukey, unit, x, y }: Omit<Options, 'width' | 'height' | 'em' | 'ends'>): Reading[] {
+function readingsOf(p: Plotted, { kind, bins, isTukey, unit, x, y }: Settings): Reading[] {
   const write = valueWriter(unit)
   const writeX = xWriter(p)
   const { series } = p
@@ -84,7 +84,7 @@ export function makeReader(onStep: () => void) {
     return [button, step] as const
   })
   const [[before], [after]] = buttons as [[HTMLButtonElement, number], [HTMLButtonElement, number]]
-  Object.assign(input, { type: 'range', min: '0', id: 'at' })
+  Object.assign(input, { type: 'range', id: 'at' })
   name.htmlFor = 'at'
   input.addEventListener('input', () => {
     status.textContent = ''
@@ -99,7 +99,7 @@ export function makeReader(onStep: () => void) {
     slide,
     get at() { return at },
     /** Takes new data, and stays at the same place or goes to the nearest one. `place` is what the places are, such as "Month". */
-    update(p: Plotted, options: Parameters<typeof readingsOf>[1], place: Words, font: string) {
+    update(p: Plotted, options: Settings, place: Words, font: string) {
       const was = readings[at]
       status.textContent = '' // the words of the last press are old
       readings = readingsOf(p, options)
@@ -113,7 +113,7 @@ export function makeReader(onStep: () => void) {
       after.ariaLabel = `${plain(place)} after`
       const rows = readings[0]!.values.map(([title, , i]) => {
         const [row, term, value, words] = [makePart('', 'div'), makePart('', 'dt'), makePart('', 'dd'), makePart('', 'span')]
-        if (i !== undefined) addMark(add(term, 'svg', { viewBox: '0 0 18 16', class: `s${(i % 4) + 1}`, 'aria-hidden': 'true' }), i, 9, 8, 5)
+        if (i !== undefined) addMark(add(term, 'svg', { viewBox: '0 0 18 16', class: lookOf(i), 'aria-hidden': 'true' }), i, 9, 8, 5)
         term.append(words)
         row.append(term, value)
         return { row, words, title, value }

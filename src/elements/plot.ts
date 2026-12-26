@@ -1,8 +1,8 @@
 import { UbcElement, setText, type Setting } from '../base.ts'
-import { plain, setLanguage, setWords, type Theirs } from '../language.ts'
+import { setLanguage, setWords, type Theirs } from '../language.ts'
 import { wordsIn } from '../table.ts'
-import { fromData, fromTable, headsOf, type Kind, type Plotted } from '../plot/data.ts'
-import { add, addLine, addMark, drawPanel, move, nameOf, setAll, widthOf, type Options, type Picture, type Place } from '../plot/draw.ts'
+import { fromData, fromTable, headsOf, isPlot, type Kind, type Plotted, type Series } from '../plot/data.ts'
+import { add, addLine, addMark, drawPanel, lookOf, move, nameOf, setAll, widthOf, type Picture, type Place, type Settings } from '../plot/draw.ts'
 import { fillTable } from '../plot/numbers.ts'
 import { makePart, makeReader } from '../plot/reader.ts'
 import { quietButton } from '../quiet.ts'
@@ -61,10 +61,10 @@ export class UbcPlot extends UbcElement {
     :host { display: block; min-inline-size: 0; margin-block-end: var(--ubc-space-4); font-size: var(--ubc-stage-size, var(--ubc-text-m)); line-height: 1.5; overflow-wrap: anywhere }
     /* A container has no width of its own. In a row of other parts it asks for the second width. */
     .all { container-type: inline-size; contain-intrinsic-inline-size: min(30rem, 80vw); display: flex; flex-direction: column }
-    p, ul { margin: 0; padding: 0 }
+    p, ul, dl, dd { margin: 0; padding: 0 }
     .caption { margin-block-end: 0.5em }
-    .caption, .x, .y, .none { color: var(--ubc-color-muted) }
-    .x, .y { font-size: 0.875em }
+    .caption, .x, .y, .none, dt, label { color: var(--ubc-color-muted) }
+    .x, .y, .picture { font-size: 0.875em }
     .x { text-align: center }
     .key { display: flex; flex-wrap: wrap; gap: 0.25em 1.25em; margin-block-end: 0.5em; list-style: none; font-weight: 650 }
     .key li { display: flex; align-items: center; gap: 0.5em }
@@ -72,7 +72,7 @@ export class UbcPlot extends UbcElement {
     .key path { font-size: 14px } /* it is as large as the picture of 34 by 16 */
 
     /* The picture never changes the size of its box, or it would draw again and again. */
-    .picture { position: relative; block-size: 21.4em; font-size: 0.875em }
+    .picture { position: relative; block-size: 21.4em }
     @container (width > 32.5em) { .picture { block-size: 28.5em } }
     .picture svg[role] { position: absolute; inset: 0; max-inline-size: 100%; direction: ltr }
     .probe { position: absolute; inline-size: 1em; block-size: var(--ubc-plot-point-size, 0.6em); visibility: hidden }
@@ -91,11 +91,11 @@ export class UbcPlot extends UbcElement {
     .mark, .bar { fill: currentColor }
     .line, .whisker, .box { fill: none; stroke: currentColor; stroke-width: 0.15em }
     .line { stroke-width: var(--ubc-plot-line-width, calc(1.5px + 0.07em)); stroke-linejoin: round }
-    .clear .mark, .reader .line ~ .mark { fill-opacity: 0.45; stroke: currentColor; stroke-width: 0.11em } /* points that cover each other both show */
+    .clear .mark, .reader .line ~ .mark, .off :is(.mark, .bar) { fill-opacity: 0.45; stroke: currentColor; stroke-width: 0.11em } /* points that cover each other both show */
     .box { fill: color-mix(in oklab, currentColor 30%, var(--ubc-color-page)) }
     .middle { stroke: var(--ubc-color-text); stroke-width: 0.3em }
     /* In the reader the place has a full fill, and all else keeps its edge. */
-    .off :is(.mark, .bar) { fill-opacity: 0.2; stroke: currentColor; stroke-width: 0.11em }
+    .off :is(.mark, .bar) { fill-opacity: 0.2 }
     .off .box { fill: var(--ubc-color-page) }
     .on .box { fill: currentColor }
     .on .middle { stroke: var(--ubc-color-page) }
@@ -110,12 +110,12 @@ export class UbcPlot extends UbcElement {
     ${quietButton}
     .reader > .picture { block-size: 18.6em }
     @container (width > 32.5em) { .reader > .picture { block-size: 24.3em } }
-    .read, dl { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5em 1.75em; margin: 0 }
+    .read, dl { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5em 1.75em }
     .read { min-block-size: 4.5em; margin-block-end: 0.75em }
     .now { min-inline-size: 4.5ch; font-size: 2.25em; font-weight: 800; line-height: 1.1 }
-    dt { display: flex; align-items: center; gap: 0.375em; color: var(--ubc-color-muted) }
+    dt { display: flex; align-items: center; gap: 0.375em }
     dt svg { flex: none; inline-size: 1.125em; block-size: 1em }
-    dd { margin: 0; font-size: 1.375em; font-weight: 700; font-variant-numeric: tabular-nums }
+    dd { font-size: 1.375em; font-weight: 700; font-variant-numeric: tabular-nums }
     /* The longest words of all places hold the room. */
     .now, dd { display: grid }
     :is(.now, dd) > span, :is(.now, dd)::after { grid-area: 1 / 1 }
@@ -123,7 +123,6 @@ export class UbcPlot extends UbcElement {
     .slide { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0.75em; margin-block: 0.75em; direction: ltr } /* as the picture */
     .slide button { flex: none; min-inline-size: clamp(44px, 16cqi, 3rem); padding: 0; font-size: 1.375em }
     [aria-disabled="true"] { opacity: 0.55; cursor: not-allowed }
-    label { color: var(--ubc-color-muted) }
     @container (width < 20em) { label { order: -1; flex: 0 0 100% } }
     input { flex: 1; min-inline-size: 4em; min-block-size: max(44px, 2.75rem); margin: 0; accent-color: var(--ubc-color-action); cursor: pointer }
 
@@ -154,7 +153,6 @@ export class UbcPlot extends UbcElement {
       text, .name, .count { fill: CanvasText }
       .name { stroke: Canvas }
       .box, .off .box { fill: Canvas }
-      .on .box { fill: CanvasText }
       .on .middle { stroke: Canvas }
     }
   `
@@ -162,7 +160,7 @@ export class UbcPlot extends UbcElement {
   /** What the plot read from the last data that was right. The app can change its own object. */
   #good: { kind: Kind; p: Plotted } | undefined
   /** The app set the data, so the rows of the table do not matter. */
-  #isSet = false
+  get #isSet() { return this.#data !== undefined }
   /** Live data can have another wrong value each second. */
   #hasWarned = false
   #caption = makePart('caption')
@@ -185,7 +183,7 @@ export class UbcPlot extends UbcElement {
   #slot = document.createElement('slot')
   #states = this.attachInternals().states
   #plotted: Plotted | undefined
-  #options: Omit<Options, 'width' | 'height' | 'em' | 'ends'> = { kind: 'line' }
+  #options: Settings = { kind: 'line' }
   /** One picture, or one for each panel. */
   #svgs: Picture[] = []
   #name = ''
@@ -245,7 +243,6 @@ export class UbcPlot extends UbcElement {
   get data(): PlotData | undefined { return this.#data }
   set data(value: PlotData | null | undefined) {
     this.#data = value ?? undefined
-    this.#isSet = value != null
     this.changed()
   }
 
@@ -258,12 +255,11 @@ export class UbcPlot extends UbcElement {
     const p = this.#read(kind, table)
     const cannotRead = !this.#isSet && !!table && !p
     const { series = [] } = p ?? {}
-    const counts = series.map(({ points, values, bins, five }) => values?.length ?? bins?.length ?? five?.length ?? points.filter(({ y }) => y !== null).length)
-    const isEmpty = !counts.some(Boolean)
+    const count = series.reduce((sum, { points, values, bins, five }) => sum + (values ?? bins ?? five ?? points.filter(({ y }) => y !== null)).length, 0)
+    const isEmpty = !count
     this.#plotted = isEmpty ? undefined : p
-    if (counts.reduce((sum, count) => sum + count, 0) > 2000) this.warn('has more than 2,000 values, so it can be slow. Give it fewer, such as the mean of each day.')
-    const isPlot = kind === 'line' || kind === 'scatter'
-    const isMany = isPlot && series.length > 4
+    if (count > 2000) this.warn('has more than 2,000 values, so it can be slow. Give it fewer, such as the mean of each day.')
+    const isMany = isPlot(kind) && series.length > 4
     if (isMany && layout !== 'panels') this.warn(`has ${series.length} series, and only four looks. Use layout="panels".`)
     this.#layout = isMany ? 'panels' : layout
     this.#all.className = `all ${isEmpty ? '' : this.#layout}`
@@ -289,28 +285,26 @@ export class UbcPlot extends UbcElement {
     setLanguage(this.#caption, caption?.lang)
     const across = kind === 'box' // its values are on the x axis
     const withUnit = (words: Theirs | undefined, hasUnit: boolean) => [...(words ? [words] : []), ...(hasUnit && unit ? [words ? ', ' : '', { theirs: unit }] : [])]
-    const below = withUnit(x, across)
-    const above = withUnit(y, !across)
-    setWords(this.#x, below)
-    setWords(this.#y, above)
-    this.#name = this.#caption.textContent || [above, below].map(plain).filter(Boolean).join(', ') || series.map(({ name }) => name).filter(Boolean).join(', ') || 'Plot'
+    setWords(this.#x, withUnit(x, across))
+    setWords(this.#y, withUnit(y, !across))
+    const list = (words: (string | null)[]) => words.filter(Boolean).join(', ')
+    this.#name = this.#caption.textContent || list([this.#y.textContent, this.#x.textContent]) || list(series.map(({ name }) => name)) || 'Plot'
 
-    for (const [part, isShown] of [[this.#caption, this.#caption.textContent], [this.#x, below.length], [this.#y, above.length], [this.#picture, true]] as const) part.hidden = !isShown || cannotRead
+    for (const part of [this.#caption, this.#x, this.#y]) part.hidden = !part.textContent || cannotRead
+    this.#picture.hidden = cannotRead
     this.#picture.style.minBlockSize = across && !isPanels ? `${series.length * (isStage ? 2 : 3.4) + 3}em` : '' // each group has room for its name and its box
     this.#none.hidden = !isEmpty
     this.#details.hidden = isStage || cannotRead
-    this.#details.style.visibility = isEmpty ? 'hidden' : '' // its room stays, so the first data does not move the page
-    for (const part of [this.#reader.read, this.#reader.slide]) {
-      part.hidden = !isReader || cannotRead
-      part.style.visibility = isEmpty ? 'hidden' : ''
-    }
+    this.#reader.read.hidden = this.#reader.slide.hidden = !isReader || cannotRead
+    // Their room stays, so the first data does not move the page.
+    for (const part of [this.#reader.read, this.#reader.slide, this.#details]) part.style.visibility = isEmpty ? 'hidden' : ''
     // The x axis of a box has its values, so the heading of its groups is another one.
     const place = across ? series[0]?.five && heads[0]?.name && nameOf(heads[0]) : x
     if (isReader && !isEmpty) this.#reader.update(p!, this.#options, [place || (across ? 'Group' : 'Place')], `700 16px ${getComputedStyle(this).fontFamily}`)
     // In the reader, the names of the lines are with their values.
-    this.#key.replaceChildren(...(isPlot && series.length > 1 && !isPanels && !(isReader && kind === 'line') ? series.map((each, i) => {
+    this.#key.replaceChildren(...(isPlot(kind) && series.length > 1 && !isPanels && !(isReader && kind === 'line') ? series.map((each, i) => {
       const [item, name] = [document.createElement('li'), document.createElement('bdi')]
-      const svg = add(item, 'svg', { viewBox: '0 0 34 16', class: `${kind === 'scatter' ? 'clear ' : ''}s${(i % 4) + 1}`, 'aria-hidden': 'true' })
+      const svg = add(item, 'svg', { viewBox: '0 0 34 16', class: `${kind === 'scatter' ? 'clear ' : ''}${lookOf(i)}`, 'aria-hidden': 'true' })
       if (kind === 'line') addLine(svg, i, 'M0 8H34', 14)
       addMark(svg, i, 17, 8, 5)
       name.textContent = each.name
@@ -331,7 +325,7 @@ export class UbcPlot extends UbcElement {
     if (this.#numbers.parentElement !== home) home.append(this.#numbers)
     this.#paint(true)
 
-    const size = JSON.stringify([kind, hasDots, this.#layout, cannotRead, isEmpty, this.#caption.textContent, plain(below), plain(above), series.map(({ name }) => name)])
+    const size = JSON.stringify([kind, hasDots, this.#layout, cannotRead, isEmpty, this.#caption.textContent, this.#x.textContent, this.#y.textContent, series.map(({ name }) => name)])
     if (size !== this.#size) this.send('ubc-refit', null)
     this.#size = size
   }
@@ -355,8 +349,8 @@ export class UbcPlot extends UbcElement {
 
   /** A setting with a list of values. The first is the default. */
   #oneOf(name: string, list: readonly string[]): string {
-    const value = this.getAttribute(name)
-    if (value === null || list.includes(value)) return value ?? list[0]!
+    const value = this.getAttribute(name) ?? list[0]!
+    if (list.includes(value)) return value
     this.warn(`does not know ${name}="${value}". It is one of: ${list.join(', ')}.`)
     return list[0]!
   }
@@ -376,13 +370,14 @@ export class UbcPlot extends UbcElement {
   }
 
   /** The words of the two axes: from the app, or from a heading that says it. */
-  #labels(kind: Kind, series: Plotted['series'], heads: Plotted['series']): (Theirs | undefined)[] {
+  #labels(kind: Kind, series: Series[], heads: Series[]): (Theirs | undefined)[] {
     const [only] = series.length === 1 ? series : []
     const isRaw = kind === 'box' || (kind === 'histogram' && !series[0]?.bins)
     const isGrouped = kind === 'scatter' && heads.length === 3 && heads[1]!.name !== series[0]?.name
-    const x = isRaw ? kind === 'histogram' && only : heads[0]
-    const y = isGrouped ? heads[1] : !isRaw && only
-    return [['x-label', x], ['y-label', y]].map(([name, head]) => this.#own(name as string) ?? (head && (head as typeof only)!.name ? nameOf(head as NonNullable<typeof only>) : undefined))
+    const x = !isRaw ? heads[0] : kind === 'histogram' ? only : undefined
+    const y = isGrouped ? heads[1] : isRaw ? undefined : only
+    const words = (name: string, head: Series | undefined) => this.#own(name) ?? (head?.name ? nameOf(head) : undefined)
+    return [words('x-label', x), words('y-label', y)]
   }
 
   /** Draws the picture for the room that it has now. All words are the new ones at once. After new data, the marks can move for 200 ms. */

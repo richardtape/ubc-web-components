@@ -1,12 +1,12 @@
 // The numbers of ubc-plot as a table, when the page has none.
 import { setWords, type Theirs } from '../language.ts'
 import type { Plotted } from './data.ts'
-import { binsOfEach, binWords, nameOf, numberWords, spreadOf, sumOf, xsOf, xWriter, type Options } from './draw.ts'
+import { binsOfEach, binWords, nameOf, numberWords, spreadOf, sumOf, xsOf, xWriter, type Settings } from './draw.ts'
 
 type Cell = string | number | Theirs | null | undefined
 
 /** Fills a table with the points, or with the sums that the picture shows: the count of each bin, or the five numbers. */
-export function fillTable(table: HTMLTableElement, p: Plotted, { kind, x, y, bins, isTukey }: Pick<Options, 'kind' | 'x' | 'y' | 'bins' | 'isTukey'>): void {
+export function fillTable(table: HTMLTableElement, p: Plotted, { kind, x, y, bins, isTukey }: Settings): void {
   const rows: Cell[][] = []
   const names = p.series.map(nameOf)
   const write = xWriter(p)

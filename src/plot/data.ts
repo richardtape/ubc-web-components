@@ -9,6 +9,10 @@ export type Series = { name: string; lang?: string; points: Point[]; values?: nu
 /** `x` says what each x is: a number, a time in ms (UTC), or the place of a word in `words`. */
 export type Plotted = { x: 'number' | 'date' | 'word'; words: string[]; series: Series[] }
 
+export const isPlot = (kind: Kind) => kind === 'line' || kind === 'scatter'
+/** Data with no x of its own: values, bins or five numbers. */
+const withoutX = (series: Series[]): Plotted => ({ x: 'number', words: [], series })
+
 const minus = (words: string) => words.replace(/−/g, '-')
 
 /** The number that a value is: a number, or text that is plainly one. A real minus sign is a minus. */
@@ -27,8 +31,9 @@ function timeOf(value: unknown): number | undefined {
   return isReal ? time : undefined
 }
 
-const kindOf = (xs: unknown[]): Plotted['x'] =>
-  xs.every((x) => numberOf(x) !== undefined) ? 'number' : xs.every((x) => timeOf(x) !== undefined) ? 'date' : 'word'
+/** Where an x is on its axis. A word has no such place. */
+const placeOf = (kind: Plotted['x'], x: unknown) => (kind === 'date' ? timeOf(x) : numberOf(x))
+const kindOf = (xs: unknown[]): Plotted['x'] => (['number', 'date'] as const).find((kind) => xs.every((x) => placeOf(kind, x) !== undefined)) ?? 'word'
 const inOrder = (points: Point[]) => points.sort((a, b) => a.x - b.x)
 
 /** A value, as a developer writes it in a message. */
@@ -48,6 +53,7 @@ type Cell = HTMLTableCellElement | undefined
 
 const shown = (row: HTMLTableRowElement) => [...row.cells].filter((cell) => !cell.hidden)
 const textOf = (cell: Cell) => (cell ? wordsIn(cell) : '')
+const showCell = (cell: Cell) => show(textOf(cell))
 /** The words of a cell that are one value. A cell with a raised mark on a number has none. */
 const valueOf = (cell: Cell) => (cell && isBroken(cell) ? undefined : textOf(cell))
 
@@ -81,7 +87,7 @@ function endsOf(cell: Cell): [number, number] | undefined {
 function binsIn(rows: HTMLTableCellElement[][]): { from: number; to: number }[] {
   const ranges = rows.map(([cell], i) => {
     const ends = endsOf(cell)
-    if (!ends) throw `row ${i + 1} is ${show(textOf(cell))}. Write a range with two ends, such as "0-49".`
+    if (!ends) throw `row ${i + 1} is ${showCell(cell)}. Write a range with two ends, such as "0-49".`
     return ends
   })
   const gaps = ranges.slice(1).map(([from], i) => {
@@ -112,10 +118,11 @@ function readTable(table: HTMLTableElement, kind: Kind): Plotted {
   const rows = dataRows(table).map(shown)
   const heads = headCells(table)
   const width = rows.reduce((most, row) => Math.max(most, row.length), heads.length)
-  /** The columns from `first` to the last. */
-  const columnsFrom = (first: number) => Array.from({ length: Math.max(width - first, 0) }, (_, i) => first + i)
+  /** A series for each column, from `first` to the last. */
+  const columnsFrom = (first: number, read: (j: number) => Partial<Series>): Series[] =>
+    Array.from({ length: Math.max(width - first, 0) }, (_, i) => ({ ...nameIn(table, heads[first + i]), ...read(first + i) }))
 
-  const fault = (i: number, j: number, rest: string) => `row ${i + 1}, ${show(textOf(heads[j]))} is ${show(textOf(rows[i]![j]))}${rest}`
+  const fault = (i: number, j: number, rest: string) => `row ${i + 1}, ${showCell(heads[j])} is ${showCell(rows[i]![j])}${rest}`
   /** The number of a cell, or null when the cell is empty. */
   const numberAt = (i: number, j: number) => {
     if (!textOf(rows[i]![j])) return null
@@ -126,7 +133,7 @@ function readTable(table: HTMLTableElement, kind: Kind): Plotted {
 
   /** What the first cell of each row says as x. A raised mark would join a number, so it is a fault there. */
   const xsOf = () => rows.map(([cell], i) => {
-    if (cell && isBroken(cell) && /^[\d\s.,:/−-]+$/.test(textOf(cell))) throw `row ${i + 1}, ${show(textOf(heads[0]))} has a raised mark on a number. Put the mark in another place.`
+    if (cell && isBroken(cell) && /^[\d\s.,:/−-]+$/.test(textOf(cell))) throw `row ${i + 1}, ${showCell(heads[0])} has a raised mark on a number. Put the mark in another place.`
     return valueOf(cell)
   })
 
@@ -134,10 +141,10 @@ function readTable(table: HTMLTableElement, kind: Kind): Plotted {
     const words = rows.map(([cell]) => textOf(cell))
     const xs = xsOf()
     const x = kindOf(xs)
-    const at = (i: number) => (x === 'number' ? numberOf(xs[i])! : x === 'date' ? timeOf(xs[i])! : i)
-    const series = columnsFrom(1).map((j) => {
+    const at = (i: number) => (x === 'word' ? i : placeOf(x, xs[i])!)
+    const series = columnsFrom(1, (j) => {
       const points = rows.map((_, i) => ({ x: at(i), y: numberAt(i, j) }))
-      return { ...nameIn(table, heads[j]), points: x === 'word' ? points : inOrder(points) }
+      return { points: x === 'word' ? points : inOrder(points) }
     })
     return { x, words: x === 'word' ? words : [], series }
   }
@@ -146,7 +153,7 @@ function readTable(table: HTMLTableElement, kind: Kind): Plotted {
     const xs = xsOf()
     const x = kindOf(xs.filter((words) => words !== ''))
     const at = (i: number) => {
-      const found = x === 'date' ? timeOf(xs[i]) : numberOf(xs[i])
+      const found = placeOf(x, xs[i])
       if (found === undefined) throw fault(i, 0, '. The first column of a scatter is x: a number or a date.')
       return found
     }
@@ -155,7 +162,7 @@ function readTable(table: HTMLTableElement, kind: Kind): Plotted {
       return y === null || xs[i] === '' ? [] : [{ i, point: { x: at(i), y } }]
     })
     const isGrouped = width > 2 && rows.length > 0 && rows.every((row) => /^\p{L}/u.test(textOf(row[width - 1])))
-    if (!isGrouped) return { x, words: [], series: columnsFrom(1).map((j) => ({ ...nameIn(table, heads[j]), points: points(j).map(({ point }) => point) })) }
+    if (!isGrouped) return { x, words: [], series: columnsFrom(1, (j) => ({ points: points(j).map(({ point }) => point) })) }
     if (width > 3) throw 'A scatter with a column of names for its series has three columns: x, y and the name.'
     const groups = new Map<string, Series>()
     for (const { i, point } of points(1)) {
@@ -171,27 +178,25 @@ function readTable(table: HTMLTableElement, kind: Kind): Plotted {
 
   if (kind === 'histogram' && width > 1 && rows.some(([cell]) => isRange(minus(textOf(cell))))) {
     const ends = binsIn(rows)
-    const series = columnsFrom(1).map((j) => ({
-      ...nameIn(table, heads[j]),
+    return withoutX(columnsFrom(1, (j) => ({
       bins: ends.flatMap((bin, i) => {
         const count = numberAt(i, j)
         if (count !== null && count < 0) throw fault(i, j, ', which is not a count.')
         return count === null ? [] : [{ ...bin, count }]
       }),
-    }))
-    return { x: 'number', words: [], series }
+    })))
   }
 
   if (kind === 'box' && isNamed && width === 6) {
     const fives = rows.map((row) => row.slice(1).map((cell) => numberOf(valueOf(cell))))
     const isFive = (values: (number | undefined)[]) => values.length === 5 && values.every((value, i) => value !== undefined && (i === 0 || value >= values[i - 1]!))
     const wrong = fives.flatMap((values, i) => (isFive(values) ? [] : [i]))
-    if (!wrong.length) return { x: 'number', words: [], series: rows.map((row, i) => ({ ...nameIn(table, row[0]), five: fives[i] as Five })) }
+    if (!wrong.length) return withoutX(rows.map((row, i) => ({ ...nameIn(table, row[0]), five: fives[i] as Five })))
     // Half of the rows or more are five numbers, so one that is not is a mistake. Otherwise the rows are raw values.
-    if (wrong.length <= rows.length / 2) throw `row ${wrong[0]! + 1}, ${show(textOf(rows[wrong[0]!]![0]))}, is not five numbers from low to high.`
+    if (wrong.length <= rows.length / 2) throw `row ${wrong[0]! + 1}, ${showCell(rows[wrong[0]!]![0])}, is not five numbers from low to high.`
   }
 
-  return { x: 'number', words: [], series: columnsFrom(isNamed ? 1 : 0).map((j) => ({ ...nameIn(table, heads[j]), values: rows.flatMap((_, i) => numberAt(i, j) ?? []) })) }
+  return withoutX(columnsFrom(isNamed ? 1 : 0, (j) => ({ values: rows.flatMap((_, i) => numberAt(i, j) ?? []) })))
 }
 
 export const fromTable = (table: HTMLTableElement, kind: Kind): Plotted | string => checked(() => readTable(table, kind))
@@ -204,9 +209,8 @@ function readData(data: unknown, kind: Kind): Plotted {
     const { name, lang, points, values } = each as Record<string, unknown>
     const made: Series = { name: typeof name === 'string' || typeof name === 'number' ? String(name) : '', ...(typeof lang === 'string' && lang && { lang }), points: [] }
     const at = made.name ? `series ${show(made.name)}` : `series ${i + 1}`
-    const isPlot = kind === 'line' || kind === 'scatter'
-    const items = isPlot ? points : values
-    if (!Array.isArray(items)) throw `${at} needs a list with the name "${isPlot ? 'points' : 'values'}".`
+    const items = isPlot(kind) ? points : values
+    if (!Array.isArray(items)) throw `${at} needs a list with the name "${isPlot(kind) ? 'points' : 'values'}".`
     return { made, at, items: items as unknown[] }
   })
   const numberFor = (value: unknown, where: string) => {
@@ -215,10 +219,10 @@ function readData(data: unknown, kind: Kind): Plotted {
     return number
   }
 
-  if (kind === 'histogram' || kind === 'box') {
-    return { x: 'number', words: [], series: series.map(({ made, at, items }) => ({
+  if (!isPlot(kind)) {
+    return withoutX(series.map(({ made, at, items }) => ({
       ...made, values: Array.from(items, (value, i) => (value === null ? [] : [numberFor(value, `${at}, value ${i + 1}`)])).flat(),
-    })) }
+    })))
   }
 
   const pairs = series.map(({ at, items }) => Array.from(items, (pair, i) => {
@@ -243,14 +247,13 @@ function readData(data: unknown, kind: Kind): Plotted {
     }
   }
   const places = new Map(words.map((word, i) => [word, i]))
-  const placeOf = (pair: { where: string; x: string | number }) => {
-    if (x === 'number') return numberOf(pair.x)!
-    if (x === 'date') return timeOf(pair.x)!
+  const at = (pair: { where: string; x: string | number }) => {
+    if (x !== 'word') return placeOf(x, pair.x)!
     if (kind === 'scatter') throw `${pair.where} has the x ${show(pair.x)}. A scatter needs a number or a date.`
     return places.get(String(pair.x))!
   }
   const placed = series.map(({ made }, i) => {
-    const all = pairs[i]!.map((pair) => ({ x: placeOf(pair), y: pair.y }))
+    const all = pairs[i]!.map((pair) => ({ x: at(pair), y: pair.y }))
     return { ...made, points: kind === 'scatter' ? all.filter((point) => point.y !== null) : x === 'word' ? all : inOrder(all) }
   })
   return { x, words, series: placed }

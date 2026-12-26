@@ -1,10 +1,23 @@
 // Draws one panel of ubc-plot as SVG, in real px for the room that it has.
 import type { Theirs, Words } from '../language.ts'
 import type { Kind, Plotted, Series } from './data.ts'
-import { countIn, edgesOf, five, multiples, stepOf, ticks, tidy, type Bin, type Five } from './sums.ts'
+import { countIn, edgesOf, five, multiplesAround, multiplesIn, stepOf, ticks, tidy, type Bin, type Five } from './sums.ts'
 
-export type Options = {
+/** What to draw, from the settings of the plot. */
+export type Settings = {
   kind: Kind
+  /** Draw each value of a box plot as a circle. */
+  hasDots?: boolean
+  /** The whiskers follow the rule of Tukey. */
+  isTukey?: boolean
+  min?: number | undefined
+  max?: number | undefined
+  bins?: number | undefined
+  unit?: string
+  x?: Theirs | undefined
+  y?: Theirs | undefined
+}
+export type Options = Settings & {
   width: number
   height: number
   /** The size of the words, in px. */
@@ -13,21 +26,12 @@ export type Options = {
   only?: number | undefined
   /** Mark this one of `places`. */
   at?: number | undefined
-  /** Draw each value of a box plot as a circle. */
-  hasDots?: boolean
   /** Write the names at the ends of the lines. */
   ends: boolean
-  font?: string
+  /** The name of the font. */
+  font: string
   /** The size of a point, in px. */
-  point?: number
-  min?: number | undefined
-  max?: number | undefined
-  bins?: number | undefined
-  /** The whiskers follow the rule of Tukey. */
-  isTukey?: boolean
-  unit?: string
-  x?: Theirs | undefined
-  y?: Theirs | undefined
+  point: number
 }
 /** What a pointer can find: a place on the x axis, a point, a bar or a row. `reach` is how far from it the pointer can be. */
 export type Place = { x?: number; y?: number; reach: number; words: () => Words }
@@ -36,6 +40,7 @@ type Side = 'X' | 'Y'
 export type Picture = SVGSVGElement & { places: Place[]; ticks: [part: SVGElement, side: Side, value: number][] } & Record<Side, (value: number) => number>
 
 const day = 864e5
+const clock: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
 const dashes = [[], [7, 5], [2, 5], [10, 4, 2, 4]]
 
 export const numberWords = (value: number): string => (Math.abs(value) < 1e4 ? String(tidy(value)) : value.toLocaleString('en', { maximumFractionDigits: 9 }))
@@ -60,7 +65,7 @@ export function xWriter(p: Plotted): (x: number) => string {
   const xs = xsOf(p)
   const options: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'short' }
   if (xs.some((x) => new Date(x).getUTCDate() > 1 || x % day)) options.day = 'numeric'
-  if (xs.some((x) => x % day)) Object.assign(options, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+  if (xs.some((x) => x % day)) Object.assign(options, clock)
   return (x) => dateWords(x, options)
 }
 
@@ -110,11 +115,11 @@ function axisOf(values: number[], most: number, min?: number, max?: number): Axi
   let step = stepOf((high - low) / most)
   const near = (high - low) / 3
   // With few marks a step is large, and an end at a half of it can leave much of the axis empty.
-  const part = step / (most < 3 ? 5 : 2)
-  low = min ?? (low > 0 && low <= near ? 0 : tidy(Math.floor(tidy(low / part)) * part))
-  high = max ?? (high < 0 && high >= -near ? 0 : tidy(Math.ceil(tidy(high / part)) * part))
+  const around = multiplesAround(low, high, step / (most < 3 ? 5 : 2))
+  low = min ?? (low > 0 && low <= near ? 0 : around[0]!)
+  high = max ?? (high < 0 && high >= -near ? 0 : around.at(-1)!)
   for (;; step = stepOf(step * 0.4)) { // the next step down
-    const marks = multiples(Math.ceil(tidy(low / step)), Math.floor(tidy(high / step)), step)
+    const marks = multiplesIn(low, high, step)
     if (marks.length > 1) return { low, high, marks }
   }
 }
@@ -123,11 +128,11 @@ function axisOf(values: number[], most: number, min?: number, max?: number): Axi
 function dateMarks(from: number, to: number, most: number): { value: number; words: string }[] {
   const span = (to - from) / most
   const step = [1, 5, 15, 30, 60, 180, 360, 720, 1440, 2880, 10080, 20160].map((minutes) => minutes * 6e4).find((each) => each >= span)
-  if (step) return multiples(Math.ceil(from / step), Math.floor(to / step), step).map((value) => (
-    { value, words: dateWords(value, value % day ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } : { month: 'short', day: 'numeric' }) }))
+  if (step) return multiplesIn(from, to, step).map((value) => (
+    { value, words: dateWords(value, value % day ? clock : { month: 'short', day: 'numeric' }) }))
   const months = [1, 3, 6, 12, 24, 60, 120, 240, 600].find((each) => each * 30.4 * day >= span) ?? 1200
   const place = (time: number) => (new Date(time).getUTCFullYear() - 1970) * 12 + new Date(time).getUTCMonth()
-  return multiples(Math.ceil(place(from) / months), Math.floor(place(to) / months), months).map((month) => Date.UTC(1970, month)).filter((time) => time >= from)
+  return multiplesIn(place(from), place(to), months).map((month) => Date.UTC(1970, month)).filter((time) => time >= from)
     .map((value, i) => ({ value, words: dateWords(value, { ...(months < 12 && { month: 'short' }), ...((months >= 12 || !i || !new Date(value).getUTCMonth()) && { year: 'numeric' }) }) }))
 }
 
@@ -158,6 +163,8 @@ export function add(parent: Element, name: string, attributes: Record<string, st
   return part
 }
 
+/** The class with the colour of a series. */
+export const lookOf = (i: number) => `s${(i % 4) + 1}`
 /** Adds a point: a circle, a square, a triangle or a diamond, by its series. */
 export function addMark(parent: Element, i: number, x: number, y: number, r: number): void {
   const [a, b] = [r * 1.2, r * 1.4].map(short) as [number, number]
@@ -179,16 +186,15 @@ export function addLine(parent: Element, i: number, d: string, em: number): void
 /** Draws a plot, or one series of it. The picture has the places that a pointer can find. */
 export function drawPanel(p: Plotted, o: Options): Picture {
   const { kind, width, height, em, at, unit } = o
-  const font = `${em}px ${o.font ?? 'sans-serif'}`
+  const font = `${em}px ${o.font}`
   const bold = `700 ${font}`
-  const r = (o.point ?? em * 0.6) / 2
+  const r = o.point / 2
   const isLine = kind === 'line'
   const isAlone = o.only !== undefined
   const all = p.series.map((series, i) => ({ ...series, i }))
   const some = all.filter(({ i }) => !isAlone || i === o.only)
   const svg = add(document.createDocumentFragment() as unknown as Element, 'svg', { viewBox: `0 0 ${width} ${height}`, width, height, role: 'img' }) as Picture
-  const places: Place[] = []
-  svg.places = places
+  const places: Place[] = svg.places = []
   svg.ticks = []
   const addTick = (side: Side, value: number, ...rest: [string, Record<string, string | number>, string?]) => svg.ticks.push([add(svg, ...rest), side, value])
 
@@ -208,10 +214,10 @@ export function drawPanel(p: Plotted, o: Options): Picture {
     return add(svg, 'svg', { x, y, width: w, height: h, viewBox: [x, y, w, h].join(' ') })
   }
   /** Writes the words below the x axis: all of them, or each second one, each third one and so on, so that no two touch. */
-  const addWords = (marks: { value: number; words: string }[], X: (value: number) => number) => {
+  const addWords = (marks: { value: number; words: string }[]) => {
     const wide = marks.map(({ value, words }) => {
       const half = widthOf(words, font) / 2
-      return { value, words, half, x: Math.max(half, Math.min(width - half, X(value))) }
+      return { value, words, half, x: Math.max(half, Math.min(width - half, svg.X(value))) }
     })
     let shown = wide
     for (let n = 2; shown.some((mark, i) => i && mark.x - mark.half - shown[i - 1]!.x - shown[i - 1]!.half < em / 2); n++) shown = wide.filter((_, i) => i % n === 0)
@@ -223,33 +229,36 @@ export function drawPanel(p: Plotted, o: Options): Picture {
     const axis = axisOf(spreads.flatMap((spread) => spread?.five ?? []), about(5, width / em / 5), o.min, o.max)
     const X = across(axis)
     for (const mark of axis.marks) addTick('X', mark, 'line', { class: 'grid', x1: X(mark), x2: X(mark), y1: top, y2: bottom })
-    addWords(axis.marks.map((value) => ({ value, words: numberWords(value) })), X)
+    addWords(axis.marks.map((value) => ({ value, words: numberWords(value) })))
     const area = addArea()
     const step = (bottom - top) / some.length
     const size = Math.min(em * 1.85, step * 0.4)
+    /** How far a box is below the middle of its row, to make room for a name above it. */
+    const down = isAlone ? 0 : em * 0.6
     /** How many equal values are before this one. They stand on each other, and none leaves the panel. */
     const under = (values: number[], i: number) => values.slice(0, i).filter((value) => value === values[i]).length
     const most = o.hasDots ? Math.max(...all.flatMap(({ values = [] }) => values.map((_, i) => under(values, i)))) : 0
     some.forEach((series, i) => {
-      const y = top + step * (i + 0.5) + (isAlone ? 0 : em * 0.6)
+      const y = top + step * (i + 0.5) + down
       if (!isAlone) add(svg, 'text', { class: 'name', x: left, y: y - size / 2 - em * 0.45 }, cut(series.name, right - left, bold))
       const spread = spreads[series.i]
       if (!spread) return
       const { five: [lowest, q1, median, q3, highest], low, high, beyond } = spread
       const group = add(area, 'g', { class: `bars${off(i)}${o.hasDots ? ' clear' : ''}` })
-      const [a, b, c, d, e] = [low, high, q1, median, q3].map((value) => short(X(value))) as [number, number, number, number, number]
+      const px = (value: number) => short(X(value))
       if (o.hasDots) {
-        const low = y + em * 0.6
-        const rise = Math.min(em * 0.86, (low - top) / most)
-        series.values!.forEach((value, i, values) => addMark(group, 0, X(value), low - under(values, i) * rise, r * 1.2))
-        add(group, 'path', { class: 'middle', d: `M${d} ${y - em * 1.7}v${em * 3.4}` })
+        const ground = y + em * 0.6
+        const rise = Math.min(em * 0.86, (ground - top) / most)
+        series.values!.forEach((value, i, values) => addMark(group, 0, X(value), ground - under(values, i) * rise, r * 1.2))
+        add(group, 'path', { class: 'middle', d: `M${px(median)} ${y - em * 1.7}v${em * 3.4}` })
       } else {
-        add(group, 'path', { class: 'whisker', d: `M${a} ${y}H${b}M${a} ${y - size / 4}v${size / 2}M${b} ${y - size / 4}v${size / 2}` })
-        add(group, 'rect', { class: 'box', x: c, y: y - size / 2, width: e - c, height: size })
-        add(group, 'path', { class: 'middle', d: `M${d} ${y - size / 2}v${size}` })
+        const end = (value: number) => `M${px(value)} ${y - size / 4}v${size / 2}`
+        add(group, 'path', { class: 'whisker', d: `M${px(low)} ${y}H${px(high)}${end(low)}${end(high)}` })
+        add(group, 'rect', { class: 'box', x: px(q1), y: y - size / 2, width: px(q3) - px(q1), height: size })
+        add(group, 'path', { class: 'middle', d: `M${px(median)} ${y - size / 2}v${size}` })
         for (const value of beyond) addMark(group, 0, X(value), y, r)
       }
-      places.push({ y: y - (isAlone ? 0 : em * 0.6), reach: step / 2, words: () => [nameOf(series), `: middle ${valueWords(median)}, half are from ${valueWords(q1)} to ${valueWords(q3)}, all from ${valueWords(lowest)} to ${valueWords(highest)}${beyond.length ? `, beyond: ${beyond.map(valueWords).join(', ')}` : ''}`] })
+      places.push({ y: y - down, reach: step / 2, words: () => [nameOf(series), `: middle ${valueWords(median)}, half are from ${valueWords(q1)} to ${valueWords(q3)}, all from ${valueWords(lowest)} to ${valueWords(highest)}${beyond.length ? `, beyond: ${beyond.map(valueWords).join(', ')}` : ''}`] })
     })
     return svg
   }
@@ -276,7 +285,7 @@ export function drawPanel(p: Plotted, o: Options): Picture {
   if (kind === 'histogram') {
     const edges = new Map(bins.flat().flatMap((bin) => [bin.from, bin.to].map((edge) => [edge, edgeWords(edge, bin)])))
     const X = across({ low: Math.min(...edges.keys()), high: Math.max(...edges.keys()) })
-    addWords([...edges].sort(([a], [b]) => a - b).map(([value, words]) => ({ value, words })), X)
+    addWords([...edges].sort(([a], [b]) => a - b).map(([value, words]) => ({ value, words })))
     const area = addArea()
     const isRoomy = each.every(({ from, to, count }) => X(to) - X(from) > widthOf(numberWords(count), bold))
     bars.forEach((bar, i) => {
@@ -299,7 +308,7 @@ export function drawPanel(p: Plotted, o: Options): Picture {
   if (xs.every(Number.isInteger)) level.marks = level.marks.filter(Number.isInteger)
   const X = across(level)
   addWords(p.x === 'date' ? dateMarks(first, last, about(12, room / 4.5))
-    : (p.x === 'word' ? xs : level.marks).map((value) => ({ value, words: cut(write(value), Math.max(em * 6, (room * em) / xs.length), font) })), X)
+    : (p.x === 'word' ? xs : level.marks).map((value) => ({ value, words: cut(write(value), Math.max(em * 6, (room * em) / xs.length), font) })))
 
   const isIn = (value: number) => tidy(value) >= upright.low && tidy(value) <= upright.high
   if (isLine) {
@@ -308,7 +317,7 @@ export function drawPanel(p: Plotted, o: Options): Picture {
     const area = addArea()
     const each = Math.ceil(xs.length / 8)
     for (const { points, i } of some) {
-      const group = add(area, 'g', { class: `s${(i % 4) + 1}` })
+      const group = add(area, 'g', { class: lookOf(i) })
       const has = (j: number) => points[j]?.y != null
       const ends = [points.findIndex(hasValue), points.findLastIndex(hasValue)]
       const isFree = (x: number) => ends.every((end) => Math.abs(X(points[end]?.x ?? x) - X(x)) > r * 4)
@@ -342,13 +351,13 @@ export function drawPanel(p: Plotted, o: Options): Picture {
   const area = addArea()
   // Each point is at its place in the data, so it goes to its own new values in a move.
   for (const { points, i } of some) {
-    const group = add(area, 'g', { class: `clear s${(i % 4) + 1}${off(-1)}` })
+    const group = add(area, 'g', { class: `clear ${lookOf(i)}${off(-1)}` })
     for (const { x, y } of points) if (isIn(y!)) addMark(group, i, X(x), Y(y!), r)
   }
   dotsOf(some).forEach(({ series, x, y }, i) => {
     if (!isIn(y)) return
     if (i === at) {
-      const group = add(svg, 'g', { class: `s${(series.i % 4) + 1}` })
+      const group = add(svg, 'g', { class: lookOf(series.i) })
       add(group, 'line', { class: 'rule', x1: X(x), x2: X(x), y1: Y(y), y2: bottom })
       addMark(group, series.i, X(x), Y(y), r * 2)
     }

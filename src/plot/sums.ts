@@ -28,7 +28,13 @@ export function stepOf(size: number, nearest = false): number {
 }
 
 /** The whole multiples of the step, from `first` to `last` steps. */
-export const multiples = (first: number, last: number, step: number) => Array.from({ length: last - first + 1 }, (_, i) => tidy((first + i) * step))
+const multiples = (first: number, last: number, step: number) => Array.from({ length: last - first + 1 }, (_, i) => tidy((first + i) * step))
+
+/** The whole multiples of the step that are not under `low` and not over `high`. */
+export const multiplesIn = (low: number, high: number, step: number) => multiples(Math.ceil(tidy(low / step)), Math.floor(tidy(high / step)), step)
+
+/** The whole multiples of the step from the last one before `low` to the first one after `high`. */
+export const multiplesAround = (low: number, high: number, step: number) => multiples(Math.floor(tidy(low / step)), Math.ceil(tidy(high / step)), step)
 
 /** The edges of the bins: `count` equal bins, at most 100, from the lowest value to the highest. Without a count, about as many as Sturges says, at round numbers. */
 export function edgesOf(values: number[], count?: number): number[] {
@@ -36,12 +42,12 @@ export function edgesOf(values: number[], count?: number): number[] {
   const lowest = tidy(values.reduce((a, b) => Math.min(a, b)))
   const highest = tidy(values.reduce((a, b) => Math.max(a, b)))
   if (lowest === highest) return [tidy(lowest - 0.5), tidy(lowest + 0.5)]
-  if (count !== undefined && count >= 1) {
+  if (count && count >= 1) {
     const bins = Math.min(Math.floor(count), 100)
-    return Array.from({ length: bins + 1 }, (_, i) => (i === 0 ? lowest : i === bins ? highest : tidy(lowest + ((highest - lowest) * i) / bins)))
+    return Array.from({ length: bins + 1 }, (_, i) => (i === bins ? highest : tidy(lowest + ((highest - lowest) * i) / bins)))
   }
   const step = stepOf((highest - lowest) / (Math.ceil(Math.log2(values.length)) + 1), true)
-  return multiples(Math.floor(tidy(lowest / step)), Math.ceil(tidy(highest / step)), step)
+  return multiplesAround(lowest, highest, step)
 }
 
 /** How many values are in each bin. A bin has its lower edge and not its upper one. The last bin has both. */
@@ -54,11 +60,9 @@ export function countIn(values: number[], edges: number[]): Bin[] {
   })
 }
 
-export const binsOf = (values: number[], count?: number): Bin[] => countIn(values, edgesOf(values, count))
-
 /** The values from `min` to `max` that get a mark on an axis: at most `most` of them, at steps of 1, 2 or 5 × 10ⁿ. */
 export function ticks(min: number, max: number, most: number): number[] {
   if (!(max > min)) return [min]
   const step = stepOf((max - min) / Math.max(most - 1, 1))
-  return multiples(Math.ceil(tidy(min / step)), Math.floor(tidy(max / step)), step)
+  return multiplesIn(min, max, step)
 }
