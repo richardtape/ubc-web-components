@@ -4,7 +4,7 @@ async function* listen({ pieces, signal }) {
   const answers = new ReadableStream({
     start(list) {
       const lost = () => {
-        socket.onclose = null // this is the end of it
+        socket.onclose = socket.onmessage = null // this is the end of it
         socket.close()
         list.error(new Error('the connection is lost'))
       }

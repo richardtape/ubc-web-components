@@ -316,7 +316,7 @@ async function* listen({ pieces, signal }) {
   const answers = new ReadableStream({
     start(list) {
       const lost = () =&gt; {
-        socket.onclose = null // this is the end of it
+        socket.onclose = socket.onmessage = null // this is the end of it
         socket.close()
         list.error(new Error('the connection is lost'))
       }
@@ -356,7 +356,7 @@ async function* listen({ pieces, signal }) {
   const answers = new ReadableStream({
     start(list) {
       const lost = () =&gt; {
-        socket.onclose = null // this is the end of it
+        socket.onclose = socket.onmessage = null // this is the end of it
         socket.close()
         list.error(new Error('the connection is lost'))
       }
@@ -430,7 +430,7 @@ async function writeDown(sound, signal) {
 /**
  * While the person speaks: this server calls `hear` with each piece, and `end` after the last one. `say` sends the whole text until now to the page.
  * `signal` aborts when nobody waits any more: the person dropped the sound or left, or the line is lost. Close your line to the service then.
- * When something here throws, the person can try again.
+ * It can be async, for a service that takes time to open. When something here throws or rejects, the person can try again.
  */
 function writeDownLive(say, signal) {
   const made = 'These words are made up. They come while you speak, and they stop before you do.'.split(' ')
@@ -452,8 +452,11 @@ function writeDownLive(say, signal) {
 
 // ---- The rules
 
-/** The most bytes of a recording. Five minutes are about 5 MB. */
-const most = 10_000_000
+/** Says that something failed, and never why: an error of a service can hold its key, the sound or the words of the person. */
+const log = (what, error) =&gt; console.error(`${what}: ${error?.name ?? 'Error'} ${error?.status ?? ''}`)
+
+/** The most bytes of a recording. Five minutes are about 5 MB. As pieces they are 14.4 MB, and Try again sends them all at once. */
+const most = 10_000_000, mostLive = 20_000_000
 /** The longest socket: the five minutes of the element, and one more. */
 const longest = 6 * 60_000
 /** The most recordings of a person in ten minutes. Each one can cost money. */
@@ -525,7 +528,7 @@ const server = createServer(async (request, response) =&gt; {
     }
     answer(404)
   } catch (error) {
-    console.error('A request failed:', error) // never write the sound or the words in a log
+    log('A request failed', error)
     if (response.headersSent) response.destroy()
     else answer(500)
   }
@@ -546,20 +549,21 @@ server.on('upgrade', (request, line) =&gt; {
   open.get(person)?.close(1008)
 
   const left = new AbortController()
-  let words
   /** One recording fails, and the others go on. Without this, an error here stops the whole server. */
   const fail = (error) =&gt; {
-    console.error('The words did not come:', error)
+    log('The words did not come', error)
     socket.close(1011)
   }
   const end = setTimeout(() =&gt; socket.close(1008), longest)
   const socket = accept(request, line, {
     most: 10_000, // a piece has 4,800 bytes
+    all: mostLive,
     async heard(message) {
       try {
-        if (typeof message !== 'string') return await words.hear(message)
+        const service = await words
+        if (typeof message !== 'string') return await service.hear(message)
         if (message !== 'end') return
-        await words.end()
+        await service.end()
         socket.close()
       } catch (error) {
         fail(error)
@@ -572,11 +576,8 @@ server.on('upgrade', (request, line) =&gt; {
     },
   })
   open.set(person, socket)
-  try {
-    words = writeDownLive(socket.send, left.signal)
-  } catch (error) {
-    fail(error)
-  }
+  const words = (async () =&gt; writeDownLive(socket.send, left.signal))()
+  words.catch(fail)
 })
 
 // Only this computer can open it. Your proxy gives the app to the others, with https: without it, a browser gives no microphone.
@@ -597,9 +598,9 @@ export function refuse(line, status, words) {
 
 /**
  * Takes the request, and calls `heard` with each message: a Buffer for sound, a string for text.
- * It gives back `send` and `close`. `heard` must not throw. A message with more than `most` bytes ends the socket. `gone` runs once, at each end.
+ * It gives back `send` and `close`. `heard` must not throw. A message with more than `most` bytes ends the socket, and so do more than `all` bytes together. `gone` runs once, at each end.
  */
-export function accept(request, line, { most, heard, gone }) {
+export function accept(request, line, { most, all, heard, gone }) {
   const key = request.headers['sec-websocket-key']
   const answer = createHash('sha1').update(`${key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`).digest('base64')
   line.write(`HTTP/1.1 101 Switching Protocols\r\nupgrade: websocket\r\nconnection: Upgrade\r\nsec-websocket-accept: ${answer}\r\n\r\n`)
@@ -622,6 +623,7 @@ export function accept(request, line, { most, heard, gone }) {
   let rest = Buffer.alloc(0)
   line.on('data', (data) =&gt; {
     if (isOver) return
+    if ((all -= data.length) &lt; 0) return close(1009)
     rest = Buffer.concat([rest, data])
     while (!isOver &amp;&amp; rest.length &gt;= 2) {
       const [first, second] = rest

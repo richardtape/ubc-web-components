@@ -65,10 +65,13 @@ test('a service that fails, and a line that is lost, stop nobody: the next recor
   test.skip(browserName !== 'chromium', 'it is the same for each browser')
   const folder = `${process.cwd()}/examples/speak`
   const code = readFileSync(`${folder}/server.js`, 'utf8').replace("'./socket.js'", `'${folder}/socket.js'`).replace('import.meta.dirname', `'${folder}'`)
+    .replace('function writeDownLive(say, signal) {', "async function writeDownLive(say, signal) {\n  if (isFirst) { isFirst = false; throw Object.assign(new Error('the words of a student'), { key: 'SECRET' }) }")
+    .replace('const open = ', 'let isFirst = true\nconst open = ')
     .replace('hear(piece) {', "hear(piece) {\n      if (piece.length === 2) throw new Error('the service is full')\n      signal.addEventListener('abort', () => console.log('let go'), { once: true })")
-  const other = spawn(process.execPath, ['--input-type=module', '-e', code], { env: { ...process.env, PORT: '0' }, stdio: ['ignore', 'pipe', 'ignore'] })
+  const other = spawn(process.execPath, ['--input-type=module', '-e', code], { env: { ...process.env, PORT: '0' }, stdio: ['ignore', 'pipe', 'pipe'] })
   try {
-    let said = ''
+    let said = '', log = ''
+    other.stderr.on('data', (line) => { log += line })
     other.stdout.on('data', (line) => { said += line })
     await expect.poll(() => said).toContain('http')
     const at = said.trim().replace('localhost', '127.0.0.1')
@@ -84,6 +87,9 @@ test('a service that fails, and a line that is lost, stop nobody: the next recor
         done({ line: String(data).split('\r\n')[0]!, socket })
       })
     })
+    const refused = await say(4) // the service says no at its start, and a line to a service is often async
+    expect(refused.line).toContain('101')
+    await new Promise((done) => { refused.socket.once('close', done) })
     const failed = await say(2)
     expect(failed.line).toContain('101')
     await new Promise((done) => { failed.socket.once('close', done) })
@@ -93,6 +99,12 @@ test('a service that fails, and a line that is lost, stop nobody: the next recor
     const next = await say(4)
     expect(next.line).toContain('101')
     await expect.poll(() => said, 'the service hears that nobody waits').toContain('let go')
+    expect(log).toContain('The words did not come')
+    expect(log, 'an error can hold a key, or the words').not.toMatch(/SECRET|student/)
+    next.socket.on('data', () => {})
+    const flood = Buffer.from([0x82, 0xfe, 0x20, 0, 0, 0, 0, 0, ...Array<number>(8192).fill(0)])
+    for (let i = 0; i < 3000; i++) next.socket.write(flood) // 24 MB, and five minutes are 14.4 MB
+    await expect.poll(() => next.socket.destroyed, 'one line has a limit').toBe(true)
     silent.socket.destroy()
     next.socket.destroy()
   } finally { other.kill() }

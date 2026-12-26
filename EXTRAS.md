@@ -186,11 +186,11 @@ return response.json()
 document.querySelector('ubc-speak').addEventListener('ubc-speak', ({ detail }) => detail.answer(writeDown(detail)))
 ```
 
-- Put `<ubc-speak slot="tools-end">` after the textarea. `look="word"` shows “Speak”.
-- `ubc-speak`: call `answer` at once, with a promise of `{ text, unsure }`. Reject it on failure.
-- Live words: give `answer` an async list. End it after Stop. `text` has all words until now. Read `pieces` before any `await`: 16-bit, 24,000 Hz.
-- Your server asks the service. Never put its key in a page. Ask which one your data level allows.
-- Serve HTTPS. Permissions-Policy must allow “microphone”.
+- Put it after the textarea, in the slot “tools-end”. `look="word"` shows “Speak”.
+- `ubc-speak`: call `answer` at once, with a promise of `{ text, unsure }`. `unsure` lists doubtful words.
+- Live: give `answer` an async list. End it after Stop. `text` has all words until now. Read `pieces` before any `await`: 16-bit, mono, 24,000 Hz.
+- Your server checks the sender and the size, and asks the service. Never put its key in a page.
+- Ask which service your data level allows. Serve HTTPS.
 
 ## Chat server
 What your server does for `ubc-chat`. Import `startReply`, `turnsToHtml` and `quoteIsIn` from the package.

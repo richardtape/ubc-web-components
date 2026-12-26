@@ -19,7 +19,7 @@ async function writeDown(sound, signal) {
 /**
  * While the person speaks: this server calls `hear` with each piece, and `end` after the last one. `say` sends the whole text until now to the page.
  * `signal` aborts when nobody waits any more: the person dropped the sound or left, or the line is lost. Close your line to the service then.
- * When something here throws, the person can try again.
+ * It can be async, for a service that takes time to open. When something here throws or rejects, the person can try again.
  */
 function writeDownLive(say, signal) {
   const made = 'These words are made up. They come while you speak, and they stop before you do.'.split(' ')
@@ -41,8 +41,11 @@ function writeDownLive(say, signal) {
 
 // ---- The rules
 
-/** The most bytes of a recording. Five minutes are about 5 MB. */
-const most = 10_000_000
+/** Says that something failed, and never why: an error of a service can hold its key, the sound or the words of the person. */
+const log = (what, error) => console.error(`${what}: ${error?.name ?? 'Error'} ${error?.status ?? ''}`)
+
+/** The most bytes of a recording. Five minutes are about 5 MB. As pieces they are 14.4 MB, and Try again sends them all at once. */
+const most = 10_000_000, mostLive = 20_000_000
 /** The longest socket: the five minutes of the element, and one more. */
 const longest = 6 * 60_000
 /** The most recordings of a person in ten minutes. Each one can cost money. */
@@ -114,7 +117,7 @@ const server = createServer(async (request, response) => {
     }
     answer(404)
   } catch (error) {
-    console.error('A request failed:', error) // never write the sound or the words in a log
+    log('A request failed', error)
     if (response.headersSent) response.destroy()
     else answer(500)
   }
@@ -135,20 +138,21 @@ server.on('upgrade', (request, line) => {
   open.get(person)?.close(1008)
 
   const left = new AbortController()
-  let words
   /** One recording fails, and the others go on. Without this, an error here stops the whole server. */
   const fail = (error) => {
-    console.error('The words did not come:', error)
+    log('The words did not come', error)
     socket.close(1011)
   }
   const end = setTimeout(() => socket.close(1008), longest)
   const socket = accept(request, line, {
     most: 10_000, // a piece has 4,800 bytes
+    all: mostLive,
     async heard(message) {
       try {
-        if (typeof message !== 'string') return await words.hear(message)
+        const service = await words
+        if (typeof message !== 'string') return await service.hear(message)
         if (message !== 'end') return
-        await words.end()
+        await service.end()
         socket.close()
       } catch (error) {
         fail(error)
@@ -161,11 +165,8 @@ server.on('upgrade', (request, line) => {
     },
   })
   open.set(person, socket)
-  try {
-    words = writeDownLive(socket.send, left.signal)
-  } catch (error) {
-    fail(error)
-  }
+  const words = (async () => writeDownLive(socket.send, left.signal))()
+  words.catch(fail)
 })
 
 // Only this computer can open it. Your proxy gives the app to the others, with https: without it, a browser gives no microphone.

@@ -10,9 +10,9 @@ export function refuse(line, status, words) {
 
 /**
  * Takes the request, and calls `heard` with each message: a Buffer for sound, a string for text.
- * It gives back `send` and `close`. `heard` must not throw. A message with more than `most` bytes ends the socket. `gone` runs once, at each end.
+ * It gives back `send` and `close`. `heard` must not throw. A message with more than `most` bytes ends the socket, and so do more than `all` bytes together. `gone` runs once, at each end.
  */
-export function accept(request, line, { most, heard, gone }) {
+export function accept(request, line, { most, all, heard, gone }) {
   const key = request.headers['sec-websocket-key']
   const answer = createHash('sha1').update(`${key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`).digest('base64')
   line.write(`HTTP/1.1 101 Switching Protocols\r\nupgrade: websocket\r\nconnection: Upgrade\r\nsec-websocket-accept: ${answer}\r\n\r\n`)
@@ -35,6 +35,7 @@ export function accept(request, line, { most, heard, gone }) {
   let rest = Buffer.alloc(0)
   line.on('data', (data) => {
     if (isOver) return
+    if ((all -= data.length) < 0) return close(1009)
     rest = Buffer.concat([rest, data])
     while (!isOver && rest.length >= 2) {
       const [first, second] = rest
