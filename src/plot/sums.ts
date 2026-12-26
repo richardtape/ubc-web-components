@@ -33,8 +33,8 @@ export const multiples = (first: number, last: number, step: number) => Array.fr
 /** The edges of the bins: `count` equal bins, at most 100, from the lowest value to the highest. Without a count, about as many as Sturges says, at round numbers. */
 export function edgesOf(values: number[], count?: number): number[] {
   if (!values.length) return []
-  const lowest = values.reduce((a, b) => Math.min(a, b))
-  const highest = values.reduce((a, b) => Math.max(a, b))
+  const lowest = tidy(values.reduce((a, b) => Math.min(a, b)))
+  const highest = tidy(values.reduce((a, b) => Math.max(a, b)))
   if (lowest === highest) return [tidy(lowest - 0.5), tidy(lowest + 0.5)]
   if (count !== undefined && count >= 1) {
     const bins = Math.min(Math.floor(count), 100)
@@ -45,12 +45,14 @@ export function edgesOf(values: number[], count?: number): number[] {
 }
 
 /** How many values are in each bin. A bin has its lower edge and not its upper one. The last bin has both. */
-export const countIn = (values: number[], edges: number[]): Bin[] =>
-  edges.slice(1).map((to, i) => {
+export function countIn(values: number[], edges: number[]): Bin[] {
+  const all = values.map(tidy)
+  return edges.slice(1).map((to, i) => {
     const from = edges[i]!
     const isLast = i === edges.length - 2
-    return { from, to, count: values.filter((value) => value >= from && (value < to || (isLast && value === to))).length }
+    return { from, to, count: all.filter((value) => value >= from && (value < to || (isLast && value === to))).length }
   })
+}
 
 export const binsOf = (values: number[], count?: number): Bin[] => countIn(values, edgesOf(values, count))
 

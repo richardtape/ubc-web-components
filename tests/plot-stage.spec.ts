@@ -1,6 +1,6 @@
 // ubc-plot on a projector page, and its short move to new data.
 import { expect, test, type Page } from '@playwright/test'
-import { checkExamples, settle, visit, words } from './pages.ts'
+import { checkExamples, listen, settle, visit, words } from './pages.ts'
 
 const path = 'examples/plot/projector.html'
 checkExamples([path])
@@ -131,8 +131,30 @@ test('other data, new data in a move, and reduced motion are there at once', asy
   await page.locator('ubc-plot').evaluate((element, series) => Object.assign(element, { data: { series } }), points([0, 5, 40, 10]))
   await settle(page)
   await still([0, 30, 40, 10])
+  // Another kind has other marks.
+  expect(await page.locator('ubc-plot').evaluate(async (element) => {
+    element.setAttribute('kind', 'scatter')
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+    return [element.shadowRoot!.querySelectorAll('.mark').length, element.shadowRoot!.querySelectorAll('.picture g > * > *, .tick > *').length]
+  })).toEqual([4, 0])
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await still([0, 10, 40, 10])
+  await still([0, 30, 40, 10])
+})
+
+test('a move with letters of another size does not change a style, which the policy of the page forbids in Firefox', async ({ page }) => {
+  const said = listen(page)
+  await stage(page, 'smallest', 'plain')
+  const two = (y: number) => ['Air', 'Sea'].map((name, i) => ({ name, points: [[0, i], [1, y]] }))
+  await give(page, two(5))
+  const names = await page.locator('ubc-plot').evaluate((element, series) => {
+    element.style.fontSize = '40px'
+    Object.assign(element, { data: { series } })
+    return new Promise<(string | null)[]>((done) => requestAnimationFrame(() => done([...element.shadowRoot!.querySelectorAll('animate')].map((each) => each.getAttribute('attributeName')))))
+  }, two(9))
+  expect(names).toContain('d')
+  expect(names).not.toContain('stroke-dasharray')
+  await settle(page)
+  expect(said).toEqual([])
 })
 
 test('the slider and the tip say the new values in a move', async ({ page }) => {

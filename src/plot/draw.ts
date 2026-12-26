@@ -38,7 +38,7 @@ export type Picture = SVGSVGElement & { places: Place[]; ticks: [part: SVGElemen
 const day = 864e5
 const dashes = [[], [7, 5], [2, 5], [10, 4, 2, 4]]
 
-export const numberWords = (value: number): string => (Math.abs(value) < 1e4 ? String(value) : value.toLocaleString('en', { maximumFractionDigits: 9 }))
+export const numberWords = (value: number): string => (Math.abs(value) < 1e4 ? String(tidy(value)) : value.toLocaleString('en', { maximumFractionDigits: 9 }))
 const dateWords = (time: number, options: Intl.DateTimeFormatOptions) => new Date(time).toLocaleString('en', { timeZone: 'UTC', ...options })
 export const nameOf = ({ name, lang }: Series): Theirs => ({ theirs: name, lang })
 
@@ -85,8 +85,9 @@ type Spread = { five: Five; low: number; high: number; beyond: number[] }
 export function spreadOf({ five: ready, values = [] }: Series, isTukey?: boolean): Spread | undefined {
   if (!ready && !values.length) return undefined
   const sums = ready ?? five(values)
-  const reach = isTukey ? 1.5 * (sums[3] - sums[1]) : Infinity
-  const isBeyond = (value: number) => value < sums[1] - reach || value > sums[3] + reach
+  // A little longer, so a value at the very end is not beyond it by an error of floating point.
+  const reach = isTukey ? 1.500000001 * (sums[3] - sums[1]) : Infinity
+  const isBeyond = (value: number) => tidy(value) < sums[1] - reach || tidy(value) > sums[3] + reach
   const inside = ready ?? values.filter((value) => !isBeyond(value))
   return { five: sums, low: Math.min(...inside), high: Math.max(...inside), beyond: values.filter(isBeyond).sort((a, b) => a - b) }
 }
@@ -99,7 +100,8 @@ type Axis = { low: number; high: number; marks: number[] }
 function axisOf(values: number[], most: number, min?: number, max?: number): Axis {
   let low = min ?? Math.min(...values)
   let high = max ?? Math.max(...values)
-  if (high <= low) {
+  // 0.3 and 0.1 + 0.2 are equal for a person, and there is no step between them.
+  if (high - low <= Math.abs(high) * 1e-9) {
     const middle = min ?? max ?? low
     const room = Math.abs(middle) / 2 || 1
     low = min ?? middle - room
@@ -109,8 +111,8 @@ function axisOf(values: number[], most: number, min?: number, max?: number): Axi
   const near = (high - low) / 3
   // With few marks a step is large, and an end at a half of it can leave much of the axis empty.
   const part = step / (most < 3 ? 5 : 2)
-  low = min ?? (low > 0 && low <= near ? 0 : Math.floor(tidy(low / part)) * part)
-  high = max ?? (high < 0 && high >= -near ? 0 : Math.ceil(tidy(high / part)) * part)
+  low = min ?? (low > 0 && low <= near ? 0 : tidy(Math.floor(tidy(low / part)) * part))
+  high = max ?? (high < 0 && high >= -near ? 0 : tidy(Math.ceil(tidy(high / part)) * part))
   for (;; step = stepOf(step * 0.4)) { // the next step down
     const marks = multiples(Math.ceil(tidy(low / step)), Math.floor(tidy(high / step)), step)
     if (marks.length > 1) return { low, high, marks }
@@ -199,9 +201,9 @@ export function drawPanel(p: Plotted, o: Options): Picture {
   let left = em * 0.9
   let right = width - em * 1.3
   const across = ({ low, high }: Omit<Axis, 'marks'>) => (svg.X = (value) => left + ((value - low) / (high - low)) * (right - left))
-  /** Room for the marks, with the large ones of the reader. What is over an end of the axis is cut. */
+  /** Room for the marks and their edges, with the large ones of the reader. What is over an end of the axis is cut. */
   const addArea = () => {
-    const edge = r * (at === undefined ? 1 : 2.5)
+    const edge = r * (at === undefined ? 1.4 : 2.4) + em * 0.15
     const [x, y, w, h] = [left - edge, top - edge, right - left + edge * 2, bottom - top + edge * 2] as const
     return add(svg, 'svg', { x, y, width: w, height: h, viewBox: [x, y, w, h].join(' ') })
   }
@@ -299,7 +301,7 @@ export function drawPanel(p: Plotted, o: Options): Picture {
   addWords(p.x === 'date' ? dateMarks(first, last, about(12, room / 4.5))
     : (p.x === 'word' ? xs : level.marks).map((value) => ({ value, words: cut(write(value), Math.max(em * 6, (room * em) / xs.length), font) })), X)
 
-  const isIn = (value: number) => value >= upright.low && value <= upright.high
+  const isIn = (value: number) => tidy(value) >= upright.low && tidy(value) <= upright.high
   if (isLine) {
     const x = X(xs[at ?? 0]!)
     add(svg, 'line', { class: 'rule', x1: x, x2: x, y1: top, y2: bottom, visibility: at === undefined ? 'hidden' : 'visible' })
@@ -368,7 +370,8 @@ export function move(old: Picture[], now: Picture[]): void {
     if (from !== to) add(part, tag, { attributeName: name, from, to, dur: '0.2s' })
   }
   after.forEach((part, i) => {
-    for (const { name, value } of part.attributes) go(part, name, before[i]!.getAttribute(name)!, value)
+    // Firefox moves a dash with an inline style, and the policy of a page can forbid that.
+    for (const { name, value } of part.attributes) if (name !== 'stroke-dasharray') go(part, name, before[i]!.getAttribute(name)!, value)
   })
   // A mark of the axis starts where its value was, so a point that keeps its value stays beside it.
   now.forEach((svg, i) => {

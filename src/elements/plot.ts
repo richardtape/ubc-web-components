@@ -140,7 +140,7 @@ export class UbcPlot extends UbcElement {
     :first-child:is(th, td) { padding-inline-start: 0; text-align: start }
 
     /* The words stop at a size for the back row, and the picture gets the rest of the height. */
-    :host(:state(stage)) { flex: 1 0 auto; display: flex; flex-direction: column; margin: 0; font-size: min(var(--ubc-stage-size), max(24px, 3.4vh)); line-height: 1.25 }
+    :host(:state(stage)) { flex: 1 0 auto; display: flex; flex-direction: column; margin: 0; font-size: min(var(--ubc-stage-size, var(--ubc-text-m)), max(24px, 3.4vh)); line-height: 1.25 }
     :host(:state(stage)) :is(.all, .picture) { flex: 1 0 auto }
     :host(:state(stage)) .picture { block-size: auto; min-block-size: 11em }
     :host(:state(stage)) :is(.picture, .x, .y, .caption) { font-size: 1em }

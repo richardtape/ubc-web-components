@@ -84,6 +84,33 @@ test.describe('each kind has its marks at the right place', () => {
   })
 })
 
+test('a value at the end of an axis has its mark, also after sums with floating point', async ({ page }) => {
+  // 68 × 0.1 is 6.800000000000001, and 0.1 + 0.2 is 0.30000000000000004.
+  for (const ys of [[6.8, 7, 7.1, 7.4], [2.4, 3, 3.2], [0.1, 0.2, 0.1 + 0.2], [0.3, 0.1 + 0.2]]) for (const kind of ['scatter', 'line']) {
+    await plot(page, { kind, data: { series: [{ name: 'Air', points: ys.map((y, x) => [x, y]) }] } })
+    await expect(page.locator('ubc-plot .picture .mark'), `${kind} ${ys}`).toHaveCount(ys.length)
+  }
+  // The box is from 0.2 to 0.3, so a whisker can go to 0.45.
+  await plot(page, { kind: 'box', whiskers: '1.5', data: { series: [{ name: 'Clouds', values: [0.1, 0.2, 0.25, 0.3, 0.45] }] } })
+  await expect(page.locator('ubc-plot .mark')).toHaveCount(0)
+})
+
+test('each shape at the ends of the axes is whole, also the large ones of the reader', async ({ page }) => {
+  for (const layout of ['plain', 'reader']) for (let i = 0; i < 4; i++) {
+    const series = four([[], [], [], []]).series.map((each, j) => ({ ...each, points: j === i ? [[0, 0], [1, 100]] : [[0, 50], [1, 50]] }))
+    await plot(page, { layout, min: 0, max: 100, data: { series } })
+    if (layout === 'reader') await page.getByRole('slider').press('End')
+    const [area, mark] = await page.locator('ubc-plot').evaluate((element, i) => {
+      const [svg, inner] = element.shadowRoot!.querySelectorAll('.picture svg') as unknown as [SVGSVGElement, SVGSVGElement]
+      const [place, { x, y, width }] = [svg.getBoundingClientRect(), inner.viewBox.baseVal]
+      const { top, right } = [...inner.querySelectorAll(`.s${i + 1} .mark`)].at(-1)!.getBoundingClientRect()
+      return [{ top: place.top + y, right: place.left + x + width }, { top, right }]
+    }, i)
+    expect(mark!.top, `${layout}, shape ${i + 1}`).toBeGreaterThanOrEqual(area!.top)
+    expect(mark!.right, `${layout}, shape ${i + 1}`).toBeLessThanOrEqual(area!.right)
+  }
+})
+
 test('twelve groups on a phone each have room for their name and their box', async ({ page }) => {
   await plot(page, { kind: 'box', data: { series: Array.from({ length: 12 }, (_, i) => ({ name: `Lab group ${i + 1}`, values: [10, 20 + i, 30 + i, 40 + i, 60] })) } }, 390)
   const [names, rows] = [await boxes(page, '.name'), await boxes(page, '.box')]
@@ -203,10 +230,10 @@ test.describe('the axes', () => {
     const top = lines.at(-1)!.y
     near(marks.at(-1)!.y, top)
     expect(marks).toHaveLength(3)
-    // What is over the end of the axis is cut there.
+    // What is over the end of the axis is cut, after the room for a mark and its edge.
     expect(await page.locator('ubc-plot svg svg').evaluate((part) => getComputedStyle(part).overflow)).toBe('hidden')
     const cut = Number(await page.locator('ubc-plot svg svg').getAttribute('y'))
-    near((await boxes(page, '.picture'))[0]!.top + cut, top - 4)
+    near((await boxes(page, '.picture'))[0]!.top + cut, top - 8)
   })
 
   for (const [what, from, days, expected] of [['hours', '2026-03-02 08:00', 0.4, '12:00'], ['days', '2026-03-02', 6, 'Mar 4'], ['months', '2025-10-01', 200, 'Jan 2026'], ['years', '2016-01-01', 3600, '2020']] as const)

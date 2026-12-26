@@ -37,6 +37,13 @@ test('an edge has no floating-point error', () => {
   expect(edgesOf([0.3, 0.4, 0.5, 0.7])).toEqual([0.3, 0.4, 0.5, 0.6, 0.7])
 })
 
+test('a value with a floating-point error is in the bin that a person expects', () => {
+  // 0.1 + 0.2 is a little over 0.3, and 0.1 + 0.7 is a little under 0.8.
+  expect(counts([0.1, 0.2, 0.1 + 0.2])).toEqual([1, 0, 1, 1])
+  for (const [lowest, highest] of [[0.1 + 0.7, 1.4], [0.2, 0.1 + 0.2]] as const) expect(counts([lowest, highest], 2)).toEqual([1, 1])
+  expect(counts([0.6, 0.1 + 0.7, 1], 2)).toEqual([1, 2])
+})
+
 test('one value, equal values, only negative values and no values', () => {
   expect(binsOf([7])).toEqual([{ from: 6.5, to: 7.5, count: 1 }])
   expect(binsOf([-3, -3, -3], 4)).toEqual([{ from: -3.5, to: -2.5, count: 3 }])
