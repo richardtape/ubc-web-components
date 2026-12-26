@@ -5,7 +5,7 @@ What not each page needs. Read this after `SKILL.md`. There are two kinds:
 - **Extras:** elements with a script of their own, so other pages do not load it.
 - **Patterns**, at the end: only HTML, and `theme.css` gives it the look.
 
-This version has `ubc-chat`, `ubc-cite`, `ubc-menu`, `ubc-prose`, `ubc-question`, `ubc-sources`, `ubc-timer`, `ubc-turn`, `ubc-upload`.
+This version has `ubc-chat`, `ubc-cite`, `ubc-menu`, `ubc-pick`, `ubc-plot`, `ubc-prose`, `ubc-question`, `ubc-sources`, `ubc-timer`, `ubc-turn`, `ubc-upload`.
 
 Maths (`ubc-formula`), molecules (`ubc-molecule`) and diagrams (`ubc-diagram`) are in a second package, `ubc-web-components-content`. Its `README.md` says how.
 
@@ -70,6 +70,32 @@ A button with a list of actions about one thing. Do not use it for the page's me
 - Words: `close`, `again`. French: `aria-label` on `<summary>`.
 - Own dialog: `ubc-menu-ask`, preventDefault(), detail.go().
 
+## ubc-plot
+Line, scatter, histogram, box plots. Do not use it for counts of answers: `ubc-chart`.
+
+```html
+<ubc-plot unit="°C">
+<table>
+<caption>Mean temperature of each month. Rounded, for this example.</caption>
+<thead><tr><th scope="col">Month</th><th scope="col">Vancouver</th><th scope="col">Halifax</th><th scope="col">Winnipeg</th></tr></thead>
+<tbody>
+<tr><th scope="row">Jan</th><td>4</td><td>-6</td><td>-16</td></tr>
+
+</tbody>
+</table>
+</ubc-plot>
+```
+
+- `kind`: "line". "scatter": x, y, group. "histogram": a column for each group, or rows "40 to 49" with counts. "box": such columns, or `<th>` and five numbers.
+- `layout`: "plain", "reader" (slider) or "panels" (one plot each).
+- `x-label`, `y-label`, `unit`. `min`, `max`: of the value axis. `bins`: how many. `whiskers="1.5"`: Tukey.
+- Script: all of `data` each time. Line, scatter: points, each [x, y].
+- Empty cell, null: a gap. Heading: the finding.
+
+```js
+plot.data = { series: [{ name: 'Hours of sleep', values }] }
+```
+
 ## ubc-question
 Order, match, blanks, or a number with its unit. Do not use it to choose from your answers: `ubc-choice`.
 
@@ -88,6 +114,31 @@ Order, match, blanks, or a number with its unit. Do not use it to choose from yo
 - Formulas, pictures: data-name="Graph A" on `<li>`. Partners: also `<ul>` with data-partners, `<li>` with data-value="2" (the option's).
 - Never put the right answer in the page or an id. The server shuffles, checks, marks. readNumber reads numbers.
 - Sent: `<fieldset disabled>`. Then marks: `<p data-mark="partly">` after the legend; after a field `<small data-mark="wrong">`, then `<small>` with data-answer="4".
+
+## ubc-pick
+Chooses one or several from a long list. Do not use it for up to 10 choices: use `ubc-choice`.
+
+```html
+<ubc-pick name="objective" max="5" required unit="objectives">
+<fieldset>
+<legend>Learning objectives of this activity</legend>
+<fieldset>
+<legend>Week 1. Energy</legend>
+<label><input type="checkbox" name="objective" value="w1-1"> Balance the energy that Earth takes in and gives out</label>
+
+<label><input type="checkbox" name="objective" value="w6-5"> Tell weather from climate</label>
+</fieldset>
+</fieldset>
+</ubc-pick>
+```
+
+- Radio buttons mean one. `unit`: a plural. `name`: of each input.
+- `layout`: "sheet", "list", "field".
+- `max`, `required`. The element writes `slot="error"`.
+- Same words: add `<small>`.
+- Script: `choices()`, `chosen()`, `set(input, true)`.
+- Over 300: on `ubc-pick-find`, give `detail.answer(…)` a promise of [{value, label, note}] for detail.words. No script: a search in a part with the slot find.
+- The server checks `max`, and who may be found.
 
 ## ubc-prose
 Shows Markdown from an AI or a person, safely. Do not use it for your own text: write HTML. Always put `ubc-sources` after it.

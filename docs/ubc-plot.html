@@ -1,0 +1,792 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ubc-plot, UBC Web Components</title>
+  <link rel="stylesheet" href="../dist/theme.css">
+  <link rel="stylesheet" href="docs.css">
+  <script type="module" src="../dist/ubc.js"></script>
+  <script type="module" src="docs.js"></script>
+</head>
+<body>
+<ubc-app layout="side" name="UBC Web Components">
+<div slot="nav">
+<h2>Guides</h2>
+<ul>
+<li><a href="index.html">Start</a></li>
+<li><a href="app.html">A whole app</a></li>
+<li><a href="chat.html">Conversations</a></li>
+<li><a href="safe-text.html">Safe text</a></li>
+<li><a href="join.html">Join code</a></li>
+<li><a href="steps.html">Steps</a></li>
+<li><a href="question-server.html">A quiz and its server</a></li>
+<li><a href="look.html">The look</a></li>
+<li><a href="times.html">Times to book</a></li>
+<li><a href="themes.html">Your own colours</a></li>
+<li><a href="accessibility.html">Accessibility</a></li>
+<li><a href="formula.html">Maths and chemical equations</a></li>
+<li><a href="molecule.html">Molecules</a></li>
+<li><a href="diagrams.html">Diagrams</a></li>
+</ul>
+</div>
+<div slot="nav">
+<h2>Elements</h2>
+<ul>
+<li><a href="ubc-app.html">ubc-app</a></li>
+<li><a href="ubc-stage.html">ubc-stage</a></li>
+<li><a href="ubc-chart.html">ubc-chart</a></li>
+<li><a href="ubc-cards.html">ubc-cards</a></li>
+<li><a href="ubc-table.html">ubc-table</a></li>
+<li><a href="ubc-message.html">ubc-message</a></li>
+<li><a href="ubc-choice.html">ubc-choice</a></li>
+<li><a href="ubc-writing.html">ubc-writing</a></li>
+<li><a href="ubc-chat.html">ubc-chat</a></li>
+<li><a href="ubc-cite.html">ubc-cite</a></li>
+<li><a href="ubc-menu.html">ubc-menu</a></li>
+<li><a href="ubc-pick.html">ubc-pick</a></li>
+<li><a href="ubc-plot.html">ubc-plot</a></li>
+<li><a href="ubc-prose.html">ubc-prose</a></li>
+<li><a href="ubc-question.html">ubc-question</a></li>
+<li><a href="ubc-sources.html">ubc-sources</a></li>
+<li><a href="ubc-timer.html">ubc-timer</a></li>
+<li><a href="ubc-turn.html">ubc-turn</a></li>
+<li><a href="ubc-upload.html">ubc-upload</a></li>
+</ul>
+</div>
+<article>
+<h1>ubc-plot</h1>
+<p class="lead">Draws numbers as a line, a scatter, a histogram or a box plot. The same numbers are below it, as a table.</p>
+<p>You write an ordinary table, and the element draws it. Without the script, the page shows the table.</p>
+<h2 id="not">When not to use it</h2>
+<ul>
+<li>To show how many people gave each answer, use <a href="ubc-chart.html">ubc-chart</a>.</li>
+<li>When people need the exact numbers, use a table, such as <a href="ubc-table.html">ubc-table</a>. A plot shows a shape, a change or a difference.</li>
+</ul>
+
+<h2 id="smallest">The smallest example</h2>
+<section class="example">
+<h3>A line for each city</h3>
+<div class="live wide"><iframe src="examples/plot/smallest.html" title="Example: A line for each city" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/plot/smallest.html">Open this example alone</a></p>
+<figure class="code">
+<figcaption><span>smallest.html</span> <button type="button" class="quiet" data-copy="code-1" aria-label="Copy smallest.html" hidden>Copy</button></figcaption>
+<pre><code id="code-1">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Winnipeg has the coldest winter and the warmest July, Climate Science 201&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate Science 201&quot;&gt;
+    &lt;h1&gt;Winnipeg has the coldest winter and the warmest July&lt;/h1&gt;
+    &lt;ubc-plot unit=&quot;°C&quot;&gt;
+      &lt;table&gt;
+        &lt;caption&gt;Mean temperature of each month. Rounded, for this example.&lt;/caption&gt;
+        &lt;thead&gt;&lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;Month&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Vancouver&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Halifax&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Winnipeg&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
+        &lt;tbody&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Jan&lt;/th&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;-6&lt;/td&gt;&lt;td&gt;-16&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Feb&lt;/th&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;-5&lt;/td&gt;&lt;td&gt;-13&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Mar&lt;/th&gt;&lt;td&gt;7&lt;/td&gt;&lt;td&gt;-1&lt;/td&gt;&lt;td&gt;-6&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Apr&lt;/th&gt;&lt;td&gt;9&lt;/td&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;4&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;May&lt;/th&gt;&lt;td&gt;13&lt;/td&gt;&lt;td&gt;10&lt;/td&gt;&lt;td&gt;12&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Jun&lt;/th&gt;&lt;td&gt;16&lt;/td&gt;&lt;td&gt;15&lt;/td&gt;&lt;td&gt;17&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Jul&lt;/th&gt;&lt;td&gt;18&lt;/td&gt;&lt;td&gt;19&lt;/td&gt;&lt;td&gt;20&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Aug&lt;/th&gt;&lt;td&gt;18&lt;/td&gt;&lt;td&gt;19&lt;/td&gt;&lt;td&gt;19&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Sep&lt;/th&gt;&lt;td&gt;15&lt;/td&gt;&lt;td&gt;15&lt;/td&gt;&lt;td&gt;13&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Oct&lt;/th&gt;&lt;td&gt;10&lt;/td&gt;&lt;td&gt;9&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Nov&lt;/th&gt;&lt;td&gt;6&lt;/td&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;-5&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Dec&lt;/th&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;-2&lt;/td&gt;&lt;td&gt;-13&lt;/td&gt;&lt;/tr&gt;
+        &lt;/tbody&gt;
+      &lt;/table&gt;
+    &lt;/ubc-plot&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</section>
+
+<ul>
+<li><strong>The heading is yours.</strong> Write what the plot shows, such as “Winnipeg has the coldest winter”. A picture with a finding is easier to read than one with only a subject.</li>
+<li><strong>The caption</strong> says what the numbers are, and where they come from. It is also the name of the picture for a screen reader.</li>
+<li><strong>The axes</strong> take their words from the headings of the table, when a heading says it. <code>x-label</code> and <code>y-label</code> give other words.</li>
+<li><strong>The unit</strong> goes in <code>unit</code>, and not in the cells. A cell with “4 °C” is not a number.</li>
+</ul>
+<p>When the script comes, the table folds under “The numbers”. So the page can become shorter at that moment.</p>
+<p>Escape the words of people in the HTML that your server writes. <a href="app.html#escape">The server of the whole app</a> shows how.</p>
+
+<h2 id="kinds">Choose a kind</h2>
+<p>Write <code>kind</code> on <code>ubc-plot</code>. Each kind reads the table in its own way.</p>
+<ul>
+<li><a href="#line"><code>line</code></a> is the default. It shows a change, such as a temperature in each month.</li>
+<li><a href="#scatter"><code>scatter</code></a> shows how two numbers go together, such as hours of study and a mark.</li>
+<li><a href="#histogram"><code>histogram</code></a> shows how many values are low, in the middle or high.</li>
+<li><a href="#box"><code>box</code></a> compares the middle and the spread of groups.</li>
+</ul>
+
+<h3 id="line">Line</h3>
+<p>The first column is the place on the x axis. Each other column is a line.</p>
+<ubc-table wide><table>
+<caption>The rows for a line</caption>
+<thead><tr><th scope="col">Month</th><th scope="col">Vancouver</th><th scope="col">Winnipeg</th></tr></thead>
+<tbody>
+<tr><th scope="row">Jan</th><td>4</td><td>-16</td></tr>
+<tr><th scope="row">Feb</th><td>5</td><td>-13</td></tr>
+</tbody>
+</table></ubc-table>
+<ul>
+<li>The first column can have words, numbers or dates. Words stay in the order of the rows.</li>
+<li>Write a date as <code>2026-03</code>, <code>2026-03-02</code> or <code>2026-03-02 18:55</code>. The plot leaves out a time zone.</li>
+<li>An empty cell is a gap in the line. It is never 0.</li>
+<li>The axis of values does not always start at 0. Write <code>min="0"</code> when it must.</li>
+</ul>
+
+<h3 id="scatter">Scatter</h3>
+<p>The columns are x, y and the name of the group. Each row is a point. Without groups, leave out the third column.</p>
+<ubc-table wide><table>
+<caption>The rows for a scatter</caption>
+<thead><tr><th scope="col">Hours</th><th scope="col">Mark</th><th scope="col">Group</th></tr></thead>
+<tbody>
+<tr><td>2.5</td><td>63</td><td>Came to the labs</td></tr>
+<tr><td>4</td><td>77</td><td>Missed some labs</td></tr>
+</tbody>
+</table></ubc-table>
+<ul>
+<li>Start each name with a letter, such as “Group 2”. With only “2”, the plot reads the column as numbers.</li>
+<li>The x is a number or a date. Words are a fault.</li>
+<li>A row with no x or no y has no point.</li>
+</ul>
+<section class="example">
+<h3>Two groups of students</h3>
+<div class="live wide"><iframe src="examples/plot/scatter.html" title="Example: Two groups of students" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/plot/scatter.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>scatter.html</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy scatter.html" hidden>Copy</button></figcaption>
+<pre><code id="code-2">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;More study goes with a higher mark, Climate Science 201&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate Science 201&quot;&gt;
+    &lt;h1&gt;More study goes with a higher mark&lt;/h1&gt;
+    &lt;ubc-plot kind=&quot;scatter&quot;&gt;
+      &lt;table&gt;
+        &lt;caption&gt;Hours of study in a week, and the mark. Made-up data.&lt;/caption&gt;
+        &lt;thead&gt;&lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;Hours&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Mark&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Group&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
+        &lt;tbody&gt;
+          &lt;tr&gt;&lt;td&gt;1&lt;/td&gt;&lt;td&gt;65&lt;/td&gt;&lt;td&gt;Came to the labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;1&lt;/td&gt;&lt;td&gt;65&lt;/td&gt;&lt;td&gt;Came to the labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;2.5&lt;/td&gt;&lt;td&gt;63&lt;/td&gt;&lt;td&gt;Came to the labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;3.5&lt;/td&gt;&lt;td&gt;73&lt;/td&gt;&lt;td&gt;Came to the labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;3.5&lt;/td&gt;&lt;td&gt;68&lt;/td&gt;&lt;td&gt;Came to the labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;76&lt;/td&gt;&lt;td&gt;Came to the labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;4.5&lt;/td&gt;&lt;td&gt;71&lt;/td&gt;&lt;td&gt;Came to the labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;4.5&lt;/td&gt;&lt;td&gt;79&lt;/td&gt;&lt;td&gt;Came to the labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;4.5&lt;/td&gt;&lt;td&gt;68&lt;/td&gt;&lt;td&gt;Came to the labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;82&lt;/td&gt;&lt;td&gt;Came to the labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;5.5&lt;/td&gt;&lt;td&gt;73&lt;/td&gt;&lt;td&gt;Came to the labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;5.5&lt;/td&gt;&lt;td&gt;84&lt;/td&gt;&lt;td&gt;Came to the labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;6&lt;/td&gt;&lt;td&gt;82&lt;/td&gt;&lt;td&gt;Came to the labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;6.5&lt;/td&gt;&lt;td&gt;73&lt;/td&gt;&lt;td&gt;Came to the labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;6.5&lt;/td&gt;&lt;td&gt;80&lt;/td&gt;&lt;td&gt;Came to the labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;7&lt;/td&gt;&lt;td&gt;82&lt;/td&gt;&lt;td&gt;Came to the labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;7&lt;/td&gt;&lt;td&gt;92&lt;/td&gt;&lt;td&gt;Came to the labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;7&lt;/td&gt;&lt;td&gt;79&lt;/td&gt;&lt;td&gt;Came to the labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;7.5&lt;/td&gt;&lt;td&gt;82&lt;/td&gt;&lt;td&gt;Came to the labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;7.5&lt;/td&gt;&lt;td&gt;80&lt;/td&gt;&lt;td&gt;Came to the labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;8&lt;/td&gt;&lt;td&gt;83&lt;/td&gt;&lt;td&gt;Came to the labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;8&lt;/td&gt;&lt;td&gt;70&lt;/td&gt;&lt;td&gt;Came to the labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;9&lt;/td&gt;&lt;td&gt;82&lt;/td&gt;&lt;td&gt;Came to the labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;9.5&lt;/td&gt;&lt;td&gt;92&lt;/td&gt;&lt;td&gt;Came to the labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;9.5&lt;/td&gt;&lt;td&gt;98&lt;/td&gt;&lt;td&gt;Came to the labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;9.5&lt;/td&gt;&lt;td&gt;86&lt;/td&gt;&lt;td&gt;Came to the labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;1&lt;/td&gt;&lt;td&gt;63&lt;/td&gt;&lt;td&gt;Missed some labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;1&lt;/td&gt;&lt;td&gt;52&lt;/td&gt;&lt;td&gt;Missed some labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;1.5&lt;/td&gt;&lt;td&gt;38&lt;/td&gt;&lt;td&gt;Missed some labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;1.5&lt;/td&gt;&lt;td&gt;56&lt;/td&gt;&lt;td&gt;Missed some labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;2&lt;/td&gt;&lt;td&gt;61&lt;/td&gt;&lt;td&gt;Missed some labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;3&lt;/td&gt;&lt;td&gt;60&lt;/td&gt;&lt;td&gt;Missed some labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;3&lt;/td&gt;&lt;td&gt;61&lt;/td&gt;&lt;td&gt;Missed some labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;3&lt;/td&gt;&lt;td&gt;58&lt;/td&gt;&lt;td&gt;Missed some labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;3&lt;/td&gt;&lt;td&gt;62&lt;/td&gt;&lt;td&gt;Missed some labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;3.5&lt;/td&gt;&lt;td&gt;58&lt;/td&gt;&lt;td&gt;Missed some labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;77&lt;/td&gt;&lt;td&gt;Missed some labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;4.5&lt;/td&gt;&lt;td&gt;67&lt;/td&gt;&lt;td&gt;Missed some labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;64&lt;/td&gt;&lt;td&gt;Missed some labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;67&lt;/td&gt;&lt;td&gt;Missed some labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;5.5&lt;/td&gt;&lt;td&gt;65&lt;/td&gt;&lt;td&gt;Missed some labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;6&lt;/td&gt;&lt;td&gt;71&lt;/td&gt;&lt;td&gt;Missed some labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;7.5&lt;/td&gt;&lt;td&gt;67&lt;/td&gt;&lt;td&gt;Missed some labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;7.5&lt;/td&gt;&lt;td&gt;69&lt;/td&gt;&lt;td&gt;Missed some labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;8.5&lt;/td&gt;&lt;td&gt;90&lt;/td&gt;&lt;td&gt;Missed some labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;9&lt;/td&gt;&lt;td&gt;88&lt;/td&gt;&lt;td&gt;Missed some labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;9.5&lt;/td&gt;&lt;td&gt;72&lt;/td&gt;&lt;td&gt;Missed some labs&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;9.5&lt;/td&gt;&lt;td&gt;72&lt;/td&gt;&lt;td&gt;Missed some labs&lt;/td&gt;&lt;/tr&gt;
+        &lt;/tbody&gt;
+      &lt;/table&gt;
+    &lt;/ubc-plot&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h3 id="histogram">Histogram</h3>
+<p>A histogram puts values into bins, such as marks from 40 to 49. The height of a bar is a count. Its axis always starts at 0.</p>
+<p>Here <code>unit</code> says what you count, such as <code>unit="students"</code>. There are two ways to write the table.</p>
+<p><strong>Ready bins:</strong> each row is a range, with its counts.</p>
+<ubc-table wide><table>
+<caption>The rows for a histogram, with ready bins</caption>
+<thead><tr><th scope="col">Mark</th><th scope="col">Section 101</th><th scope="col">Section 102</th></tr></thead>
+<tbody>
+<tr><th scope="row">40 to 49</th><td>3</td><td>6</td></tr>
+<tr><th scope="row">50 to 59</th><td>7</td><td>13</td></tr>
+</tbody>
+</table></ubc-table>
+<ul>
+<li>Write two ends in each range, and go from low to high. “40-49” and “80-84 (A-)” are right too.</li>
+<li>A row such as “Under 50” is a fault, because a bar needs two ends. Write “0 to 49”.</li>
+<li>Bins of different widths show counts, not density. A wide bin then looks too important, so make all bins the same width.</li>
+</ul>
+<p><strong>Each value:</strong> each column is a group, and the element makes the bins.</p>
+<ubc-table wide><table>
+<caption>The rows for a histogram or a box, with each value</caption>
+<thead><tr><th scope="col">Clouds</th><th scope="col">Oceans</th></tr></thead>
+<tbody>
+<tr><td>52</td><td>69</td></tr>
+<tr><td>60</td><td>72</td></tr>
+</tbody>
+</table></ubc-table>
+<ul>
+<li>A value on an edge is in the bin that starts there. So 50 is in “50 to under 60”.</li>
+<li>The last bin has both of its edges.</li>
+<li><code>bins="8"</code> makes eight equal bins, from the lowest value to the highest. Without it, the edges are round numbers.</li>
+<li>A row can start with a name in <code>&lt;th scope="row"&gt;</code>. A name with a range in it, such as “Lab 2 (10-11)”, reads as a bin.</li>
+</ul>
+<p>All groups together make one set of bars. To compare the groups, use <code>layout="panels"</code>.</p>
+<section class="example">
+<h3>The marks of two sections</h3>
+<div class="live wide"><iframe src="examples/plot/histogram.html" title="Example: The marks of two sections" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/plot/histogram.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>histogram.html</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy histogram.html" hidden>Copy</button></figcaption>
+<pre><code id="code-3">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Most marks are between 60 and 80, Climate Science 201&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate Science 201&quot;&gt;
+    &lt;h1&gt;Most marks are between 60 and 80&lt;/h1&gt;
+    &lt;ubc-plot kind=&quot;histogram&quot; unit=&quot;students&quot;&gt;
+      &lt;table&gt;
+        &lt;caption&gt;How many students had each mark. Made-up data.&lt;/caption&gt;
+        &lt;thead&gt;&lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;Mark&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Section 101&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Section 102&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
+        &lt;tbody&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;40 to 49&lt;/th&gt;&lt;td&gt;3&lt;/td&gt;&lt;td&gt;6&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;50 to 59&lt;/th&gt;&lt;td&gt;7&lt;/td&gt;&lt;td&gt;13&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;60 to 69&lt;/th&gt;&lt;td&gt;14&lt;/td&gt;&lt;td&gt;17&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;70 to 79&lt;/th&gt;&lt;td&gt;22&lt;/td&gt;&lt;td&gt;11&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;80 to 89&lt;/th&gt;&lt;td&gt;12&lt;/td&gt;&lt;td&gt;8&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;90 to 100&lt;/th&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;3&lt;/td&gt;&lt;/tr&gt;
+        &lt;/tbody&gt;
+      &lt;/table&gt;
+    &lt;/ubc-plot&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h3 id="box">Box</h3>
+<p>A box holds the middle half of a group. The thick line in it is the middle value. The thin lines on its two sides are the whiskers.</p>
+<p>The values are on the x axis. So <code>x-label</code> names the values, such as “Mark”.</p>
+<p>The table can have each value, as for a histogram. Or it has five numbers for each group:</p>
+<ubc-table wide><table>
+<caption>The rows for a box, with five numbers</caption>
+<thead><tr><th scope="col">Group</th><th scope="col">Lowest</th><th scope="col">Quarter</th><th scope="col">Middle</th><th scope="col">Three quarters</th><th scope="col">Highest</th></tr></thead>
+<tbody>
+<tr><th scope="row">Clouds</th><td>52</td><td>67</td><td>71</td><td>79</td><td>91</td></tr>
+<tr><th scope="row">Oceans</th><td>69</td><td>75.5</td><td>79</td><td>81.5</td><td>88</td></tr>
+</tbody>
+</table></ubc-table>
+<p>Write the name of the group in <code>&lt;th scope="row"&gt;</code>. The five numbers go from low to high.</p>
+<h4 id="quartiles">Quartiles</h4>
+<p>The two ends of the box are quartiles. A quarter of the values is below the first one, and a quarter is above the last one.</p>
+<p>A quartile can be between two values. For 1, 2, 3 and 4, the quartiles are 1.75 and 3.25. <code>QUARTILE.INC</code> of Excel does the same, and it is the default of R and NumPy.</p>
+<p>Some textbooks use another way, and get other numbers. If your course does so, work out the five numbers yourself and write them in the table.</p>
+<h4 id="whiskers">Whiskers</h4>
+<ul>
+<li>Without a setting, the whiskers go to the lowest and the highest value.</li>
+<li><code>whiskers="1.5"</code> is Tukey’s rule. A whisker ends at the last value within 1.5 times the length of the box. Each value beyond is a point.</li>
+<li>Tukey’s rule needs each value. With only five numbers it does nothing, and the console says so.</li>
+</ul>
+<section class="example">
+<h3>The marks of four groups</h3>
+<div class="live wide"><iframe src="examples/plot/box.html" title="Example: The marks of four groups" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/plot/box.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>box.html</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy box.html" hidden>Copy</button></figcaption>
+<pre><code id="code-4">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Oceans has the highest middle mark and the least spread, Climate Science 201&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate Science 201&quot;&gt;
+    &lt;h1&gt;Oceans has the highest middle mark and the least spread&lt;/h1&gt;
+    &lt;ubc-plot kind=&quot;box&quot; x-label=&quot;Mark&quot;&gt;
+      &lt;table&gt;
+        &lt;caption&gt;Marks of four lab groups, 15 students in each. Made-up data.&lt;/caption&gt;
+        &lt;thead&gt;&lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;Clouds&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Oceans&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Forests&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Ice&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
+        &lt;tbody&gt;
+          &lt;tr&gt;&lt;td&gt;52&lt;/td&gt;&lt;td&gt;69&lt;/td&gt;&lt;td&gt;39&lt;/td&gt;&lt;td&gt;58&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;60&lt;/td&gt;&lt;td&gt;72&lt;/td&gt;&lt;td&gt;46&lt;/td&gt;&lt;td&gt;63&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;63&lt;/td&gt;&lt;td&gt;74&lt;/td&gt;&lt;td&gt;51&lt;/td&gt;&lt;td&gt;66&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;66&lt;/td&gt;&lt;td&gt;75&lt;/td&gt;&lt;td&gt;55&lt;/td&gt;&lt;td&gt;68&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;68&lt;/td&gt;&lt;td&gt;76&lt;/td&gt;&lt;td&gt;57&lt;/td&gt;&lt;td&gt;70&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;69&lt;/td&gt;&lt;td&gt;77&lt;/td&gt;&lt;td&gt;60&lt;/td&gt;&lt;td&gt;71&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;71&lt;/td&gt;&lt;td&gt;78&lt;/td&gt;&lt;td&gt;62&lt;/td&gt;&lt;td&gt;73&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;71&lt;/td&gt;&lt;td&gt;79&lt;/td&gt;&lt;td&gt;64&lt;/td&gt;&lt;td&gt;74&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;74&lt;/td&gt;&lt;td&gt;80&lt;/td&gt;&lt;td&gt;66&lt;/td&gt;&lt;td&gt;75&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;76&lt;/td&gt;&lt;td&gt;80&lt;/td&gt;&lt;td&gt;69&lt;/td&gt;&lt;td&gt;77&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;78&lt;/td&gt;&lt;td&gt;81&lt;/td&gt;&lt;td&gt;72&lt;/td&gt;&lt;td&gt;78&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;80&lt;/td&gt;&lt;td&gt;82&lt;/td&gt;&lt;td&gt;75&lt;/td&gt;&lt;td&gt;80&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;83&lt;/td&gt;&lt;td&gt;84&lt;/td&gt;&lt;td&gt;79&lt;/td&gt;&lt;td&gt;82&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;86&lt;/td&gt;&lt;td&gt;86&lt;/td&gt;&lt;td&gt;84&lt;/td&gt;&lt;td&gt;85&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;91&lt;/td&gt;&lt;td&gt;88&lt;/td&gt;&lt;td&gt;90&lt;/td&gt;&lt;td&gt;89&lt;/td&gt;&lt;/tr&gt;
+        &lt;/tbody&gt;
+      &lt;/table&gt;
+    &lt;/ubc-plot&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2 id="layouts">Choose a layout</h2>
+<p>Write <code>layout</code> on <code>ubc-plot</code>. The table stays the same.</p>
+<ul>
+<li><code>layout="plain"</code> is the default: one picture. Use it on most pages.</li>
+<li><code>layout="reader"</code> adds a slider, and shows the values of one place in large type. Use it when students look up values, or when you talk about one place at a time.</li>
+<li><code>layout="panels"</code> gives each group a small plot, all on one scale. Use it when lines cross too much, or to compare groups.</li>
+</ul>
+<section class="example">
+<h3>Reader: one month at a time</h3>
+<div class="live wide"><iframe src="examples/plot/reader.html" title="Example: Reader: one month at a time" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/plot/reader.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>reader.html</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy reader.html" hidden>Copy</button></figcaption>
+<pre><code id="code-5">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Winnipeg has the coldest winter and the warmest July, Climate Science 201&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate Science 201&quot;&gt;
+    &lt;h1&gt;Winnipeg has the coldest winter and the warmest July&lt;/h1&gt;
+    &lt;ubc-plot layout=&quot;reader&quot; unit=&quot;°C&quot;&gt;
+      &lt;table&gt;
+        &lt;caption&gt;Mean temperature of each month. Rounded, for this example.&lt;/caption&gt;
+        &lt;thead&gt;&lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;Month&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Vancouver&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Halifax&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Winnipeg&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
+        &lt;tbody&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Jan&lt;/th&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;-6&lt;/td&gt;&lt;td&gt;-16&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Feb&lt;/th&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;-5&lt;/td&gt;&lt;td&gt;-13&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Mar&lt;/th&gt;&lt;td&gt;7&lt;/td&gt;&lt;td&gt;-1&lt;/td&gt;&lt;td&gt;-6&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Apr&lt;/th&gt;&lt;td&gt;9&lt;/td&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;4&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;May&lt;/th&gt;&lt;td&gt;13&lt;/td&gt;&lt;td&gt;10&lt;/td&gt;&lt;td&gt;12&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Jun&lt;/th&gt;&lt;td&gt;16&lt;/td&gt;&lt;td&gt;15&lt;/td&gt;&lt;td&gt;17&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Jul&lt;/th&gt;&lt;td&gt;18&lt;/td&gt;&lt;td&gt;19&lt;/td&gt;&lt;td&gt;20&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Aug&lt;/th&gt;&lt;td&gt;18&lt;/td&gt;&lt;td&gt;19&lt;/td&gt;&lt;td&gt;19&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Sep&lt;/th&gt;&lt;td&gt;15&lt;/td&gt;&lt;td&gt;15&lt;/td&gt;&lt;td&gt;13&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Oct&lt;/th&gt;&lt;td&gt;10&lt;/td&gt;&lt;td&gt;9&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Nov&lt;/th&gt;&lt;td&gt;6&lt;/td&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;-5&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Dec&lt;/th&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;-2&lt;/td&gt;&lt;td&gt;-13&lt;/td&gt;&lt;/tr&gt;
+        &lt;/tbody&gt;
+      &lt;/table&gt;
+    &lt;/ubc-plot&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<section class="example">
+<h3>Panels: a plot for each city</h3>
+<div class="live wide"><iframe src="examples/plot/panels.html" title="Example: Panels: a plot for each city" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/plot/panels.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>panels.html</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy panels.html" hidden>Copy</button></figcaption>
+<pre><code id="code-6">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Winnipeg has the coldest winter and the warmest July, Climate Science 201&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate Science 201&quot;&gt;
+    &lt;h1&gt;Winnipeg has the coldest winter and the warmest July&lt;/h1&gt;
+    &lt;ubc-plot layout=&quot;panels&quot; unit=&quot;°C&quot;&gt;
+      &lt;table&gt;
+        &lt;caption&gt;Mean temperature of each month. Rounded, for this example.&lt;/caption&gt;
+        &lt;thead&gt;&lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;Month&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Vancouver&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Halifax&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Winnipeg&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
+        &lt;tbody&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Jan&lt;/th&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;-6&lt;/td&gt;&lt;td&gt;-16&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Feb&lt;/th&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;-5&lt;/td&gt;&lt;td&gt;-13&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Mar&lt;/th&gt;&lt;td&gt;7&lt;/td&gt;&lt;td&gt;-1&lt;/td&gt;&lt;td&gt;-6&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Apr&lt;/th&gt;&lt;td&gt;9&lt;/td&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;4&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;May&lt;/th&gt;&lt;td&gt;13&lt;/td&gt;&lt;td&gt;10&lt;/td&gt;&lt;td&gt;12&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Jun&lt;/th&gt;&lt;td&gt;16&lt;/td&gt;&lt;td&gt;15&lt;/td&gt;&lt;td&gt;17&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Jul&lt;/th&gt;&lt;td&gt;18&lt;/td&gt;&lt;td&gt;19&lt;/td&gt;&lt;td&gt;20&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Aug&lt;/th&gt;&lt;td&gt;18&lt;/td&gt;&lt;td&gt;19&lt;/td&gt;&lt;td&gt;19&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Sep&lt;/th&gt;&lt;td&gt;15&lt;/td&gt;&lt;td&gt;15&lt;/td&gt;&lt;td&gt;13&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Oct&lt;/th&gt;&lt;td&gt;10&lt;/td&gt;&lt;td&gt;9&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Nov&lt;/th&gt;&lt;td&gt;6&lt;/td&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;-5&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Dec&lt;/th&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;-2&lt;/td&gt;&lt;td&gt;-13&lt;/td&gt;&lt;/tr&gt;
+        &lt;/tbody&gt;
+      &lt;/table&gt;
+    &lt;/ubc-plot&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
+<p>In panels, a box plot shows each value as a circle. It does so when the table has each value, and no group has more than 40.</p>
+<h3 id="many">Many lines, many values</h3>
+<ul>
+<li>There are four looks for a line or a group of points. With more than four, the plot uses <code>panels</code> by itself, and the console says so.</li>
+<li>With more than 2,000 values, the plot can be slow, and the console says so. Give it fewer, such as the mean of each day.</li>
+</ul>
+
+<h2 id="wrong">When a number is wrong</h2>
+<ul>
+<li>A wrong table shows as a table, with no picture. The console says in which row the fault is.</li>
+<li>With wrong <code>data</code>, the last good plot stays. The console says where the first wrong value is. It says so only one time for each plot.</li>
+<li>“1,000” is a thousand. “1,5” is a fault, because it can mean two numbers. Write “1.5”.</li>
+<li>With nothing to draw, the plot says “No data yet”.</li>
+</ul>
+
+<h2 id="data">Data from a script</h2>
+<p>A script sets <code>data</code>. Then the plot does not read the rows of a table, and makes the table under “The numbers” itself.</p>
+<ul>
+<li><strong>Line and scatter:</strong> <code>{ series: [{ name: 'Air', points: [['2026-03-02', 7.1], ['2026-03-03', null]] }] }</code>. Each point is x, then y. In a line, <code>null</code> is a gap.</li>
+<li><strong>Histogram and box:</strong> <code>{ series: [{ name: 'Clouds', values: [52, 60, 63] }] }</code>. For ready bins or five numbers, write a table.</li>
+<li>A series can also have <code>lang</code>, the language of its name, such as <code>lang: 'ar'</code>. In a table, write <code>lang</code> on the heading.</li>
+<li>Keep a table with only a <code>&lt;caption&gt;</code> in the HTML. The picture takes its name from it.</li>
+<li>Write <code>x-label</code>, <code>y-label</code> and <code>unit</code> in the HTML too. Then their room is there before the data.</li>
+</ul>
+<h3 id="live">Live values</h3>
+<p>Set all of the data again each time. The marks move to their new places in a fifth of a second. For a person who asks for less motion, they are there at once.</p>
+<ul>
+<li>With more than one series, the first data can add a key above the picture. The page below then moves down by a line.</li>
+<li>In <code>reader</code>, the slider keeps its place when new data comes. If that place is gone, it goes to the nearest one.</li>
+<li>Add a Pause button when the plot changes by itself. The example has one.</li>
+<li>The plot does not announce new data to a screen reader. When a change matters, say it in words on the page.</li>
+</ul>
+<section class="example">
+<h3>New values arrive</h3>
+<div class="live wide"><iframe src="examples/plot/live.html" title="Example: New values arrive" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/plot/live.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>live.html</span> <button type="button" class="quiet" data-copy="code-7" aria-label="Copy live.html" hidden>Copy</button></figcaption>
+<pre><code id="code-7">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;The pond warms more slowly than the air, Climate Science 201&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;live.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate Science 201&quot;&gt;
+    &lt;h1&gt;The pond warms more slowly than the air&lt;/h1&gt;
+    &lt;ubc-plot unit=&quot;°C&quot; x-label=&quot;Time&quot;&gt;
+      &lt;table&gt;
+        &lt;caption&gt;Temperature at the pond this morning. Made-up data.&lt;/caption&gt;
+      &lt;/table&gt;
+    &lt;/ubc-plot&gt;
+    &lt;p&gt;&lt;button class=&quot;quiet&quot; id=&quot;pause&quot;&gt;Pause&lt;/button&gt;&lt;/p&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>live.js</span> <button type="button" class="quiet" data-copy="code-8" aria-label="Copy live.js" hidden>Copy</button></figcaption>
+<pre><code id="code-8">// Shows new values as they arrive. Give the plot all of its data each time.
+const plot = document.querySelector('ubc-plot')
+const pause = document.querySelector('#pause')
+const air = []
+const pond = []
+
+// This example makes up its values. In your app they come from the server:
+//   new EventSource('/pond').onmessage = (event) =&gt; { plot.data = JSON.parse(event.data) }
+function measure() {
+  if (pause.textContent === 'Continue') return
+  const minutes = air.length * 10
+  const time = `2026-05-04 ${String(8 + Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
+  air.push([time, Math.round(90 + 60 * Math.sin(minutes / 150) + 6 * Math.sin(minutes)) / 10])
+  // The sensor in the pond gave no value for a moment. The line has a gap there.
+  pond.push([time, air.length === 9 ? null : Math.round(80 + 25 * Math.sin(minutes / 190)) / 10])
+  plot.data = { series: [{ name: 'Air', points: air }, { name: 'Pond', points: pond }] }
+  if (air.length === 24) clearInterval(timer)
+}
+const timer = setInterval(measure, 700)
+measure()
+
+// People can stop anything that moves by itself.
+pause.addEventListener('click', () =&gt; {
+  pause.textContent = pause.textContent === 'Pause' ? 'Continue' : 'Pause'
+})</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2 id="projector">On a projector</h2>
+<p>Put the plot in <a href="ubc-stage.html">ubc-stage</a>. It fills the space, and its words become large. The caption goes below the picture.</p>
+<p>“The numbers” do not show there. Give students the same plot on a page of their own, so that each person can read the table.</p>
+<section class="example">
+<h3>The answers of a class arrive</h3>
+<div class="live stage"><iframe src="examples/plot/projector.html" title="Example: The answers of a class arrive" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/plot/projector.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>projector.html</span> <button type="button" class="quiet" data-copy="code-9" aria-label="Copy projector.html" hidden>Copy</button></figcaption>
+<pre><code id="code-9">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;How long did you sleep last night?, projector&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;projector.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-stage&gt;
+    &lt;h1 slot=&quot;title&quot;&gt;How long did you sleep last night?&lt;/h1&gt;
+
+    &lt;ubc-plot kind=&quot;histogram&quot; unit=&quot;students&quot; x-label=&quot;Hours of sleep&quot;&gt;
+      &lt;table&gt;
+        &lt;caption&gt;The answers of this class. Made-up data.&lt;/caption&gt;
+      &lt;/table&gt;
+    &lt;/ubc-plot&gt;
+
+    &lt;p slot=&quot;aside&quot;&gt;Answer at &lt;strong&gt;poll.example.ca&lt;/strong&gt;&lt;/p&gt;
+    &lt;p slot=&quot;aside&quot;&gt;Code &lt;code&gt;KMPT&lt;/code&gt;&lt;/p&gt;
+  &lt;/ubc-stage&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>projector.js</span> <button type="button" class="quiet" data-copy="code-10" aria-label="Copy projector.js" hidden>Copy</button></figcaption>
+<pre><code id="code-10">// Shows the answers of a class as they arrive. Give the plot all of its data each time, and it moves to the new values.
+const plot = document.querySelector('ubc-plot')
+
+// This example makes up its answers. In your app they come from the server:
+//   new EventSource('/answers').onmessage = (event) =&gt; { plot.data = JSON.parse(event.data) }
+const answers = [
+  [4, 5.5, 6, 6.5, 7, 7, 7.5, 8, 8, 9.5],
+  [5, 6, 6, 6.5, 7, 7, 7, 7.5, 8, 8, 8.5, 9],
+  [4.5, 5.5, 6, 6.5, 6.5, 7, 7, 7.5, 7.5, 7.5, 8, 8, 8, 8.5, 9, 9],
+]
+const values = []
+
+function more() {
+  values.push(...answers.shift())
+  plot.data = { series: [{ name: 'Hours of sleep', values }] }
+  // It stops after a few seconds. A page that goes on needs a button that stops it.
+  if (answers.length) setTimeout(more, 1500)
+}
+more()</code></pre>
+</figure>
+</details>
+</section>
+
+
+<h2 id="colours">Colours</h2>
+<p>Each of the four series has its own colour, its own shape and, in a line, its own dash. So nobody needs the colours to tell them apart.</p>
+<ul>
+<li><code>--ubc-plot-1</code> to <code>--ubc-plot-4</code> are the four colours. The first one follows the main colour of your page.</li>
+<li><code>--ubc-plot-bar</code> is for the bars and the boxes, and <code>--ubc-plot-grid</code> for the thin lines behind.</li>
+<li><code>--ubc-plot-line-width</code> and <code>--ubc-plot-point-size</code> make the marks thicker or larger.</li>
+</ul>
+<p>After a change, run <a href="themes.html">the check of your colours</a>. It measures each plot colour against the page. It does not compare the four colours, so look at them side by side.</p>
+
+<h2 id="access">Pointer, keyboard and screen reader</h2>
+<ul>
+<li>A pointer or a tap on the picture shows the values that are near. Escape hides them.</li>
+<li>With a keyboard, “The numbers” opens the table. In <code>reader</code>, the arrow keys move the slider from place to place.</li>
+<li>For a screen reader, the picture has a name and no values. The table has the values. For a histogram or a box, it also has the counts or the five numbers.</li>
+<li>The slider says its place in words, such as “Jul: Vancouver 18 °C, Halifax 19 °C, Winnipeg 20 °C”.</li>
+</ul>
+<h3 id="tested">What we tested, and what not</h3>
+<p>Our tests use a browser on a computer. They cover the keyboard, light and dark, forced colours and large text. They also cover the width of a phone and the size of a projector.</p>
+<p>We did not test it with a real screen reader, a real phone or a real projector. Try your page there before a class depends on it.</p>
+
+<h2 id="limits">What it does not have</h2>
+<ul>
+<li>It has no line of best fit, no logarithmic axis, no pie and no zoom.</li>
+<li>It has no second axis of values, and it will not get one. Two scales in one picture mislead: they can make any two lines look alike.</li>
+</ul>
+
+<h2 id="how">How it works</h2>
+<p>A line, scatter, histogram or box plot. It always has its numbers as a table, under &quot;The numbers&quot;.</p>
+<p>Put a table in it, or give it <code>data</code>. Do not do both: the plot does not read the rows of its table after the app sets <code>data</code>. The caption of the table is the name of the picture, also with <code>data</code>.</p>
+<p>Before there is data, it keeps the room of the picture and of &quot;The numbers&quot;. The first data can still add a key, the words of an axis from a heading, or room for many groups. Give <code>x-label</code>, <code>y-label</code> and <code>unit</code> to have those words from the start.</p>
+<p>A quartile is between two values, by linear interpolation, as in <code>QUARTILE.INC</code> of Excel. A bin has its lower edge and not its upper one, and the last bin has both.</p>
+
+<h2 id="reference">Reference</h2>
+<h3 id="attributes">Settings</h3>
+<p>Write these in the HTML, as attributes. In a script, each one is also a property: <code>element.kind = '…'</code>. The value <code>null</code> removes it.</p>
+<ubc-table><table aria-labelledby="attributes">
+<thead><tr><th scope="col">Name</th><th scope="col">Value</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>kind</code></th><td><code>&quot;line&quot; | &quot;scatter&quot; | &quot;histogram&quot; | &quot;box&quot;</code></td><td>What it draws. The default is &quot;line&quot;.</td></tr>
+<tr><th scope="row"><code>layout</code></th><td><code>&quot;plain&quot; | &quot;reader&quot; | &quot;panels&quot;</code></td><td>How it stands. The default is &quot;plain&quot;.</td></tr>
+<tr><th scope="row"><code>x-label</code>, in a script <code>xLabel</code></th><td><code>string</code></td><td>The words below the x axis. The default is the heading of the first column, when it says that.</td></tr>
+<tr><th scope="row"><code>y-label</code>, in a script <code>yLabel</code></th><td><code>string</code></td><td>The words above the y axis. The default is the heading of the only column of values.</td></tr>
+<tr><th scope="row"><code>unit</code></th><td><code>string</code></td><td>The unit of the values, such as &quot;°C&quot;. In a histogram it is what is counted, such as &quot;students&quot;.</td></tr>
+<tr><th scope="row"><code>min</code></th><td><code>number</code></td><td>The low end of the axis of values. A histogram always starts at 0.</td></tr>
+<tr><th scope="row"><code>max</code></th><td><code>number</code></td><td>The high end of the axis of values.</td></tr>
+<tr><th scope="row"><code>bins</code></th><td><code>number</code></td><td>How many bins a histogram has, from 1 to 100. The default follows the number of values.</td></tr>
+<tr><th scope="row"><code>whiskers</code></th><td><code>&quot;all&quot; | &quot;1.5&quot;</code></td><td>Where the whiskers of a box end. &quot;all&quot; is the default: at the lowest and the highest value. With &quot;1.5&quot; they end within 1.5 times the length of the box, and each value beyond is a point.</td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="properties">Data</h3>
+<p>Set these in a script. They are not attributes.</p>
+<ubc-table><table aria-labelledby="properties">
+<thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>data</code></th><td><code>PlotData | undefined</code></td><td><p>The data, as <code>{ series: [{ name, points }] }</code> for a line and a scatter, and <code>{ series: [{ name, values }] }</code> for a histogram and a box. Give all of it each time. A point is <code>[x, y]</code>. The x is a number, an ISO date such as &quot;2026-03-02&quot;, or a word. A y of <code>null</code> breaks the line. A series can also have <code>lang</code>, the language of its name, such as &quot;ar&quot;. When a value is wrong, the plot keeps the last good data of this kind. The console names the first wrong value.</p>
+</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+<h3 id="events">Events</h3>
+<p>Each event bubbles. Its data is in <code>event.detail</code>.</p>
+<ubc-table><table aria-labelledby="events">
+<thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">When it happens</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>ubc-refit</code></th><td><code>CustomEvent&lt;null&gt;</code></td><td>The plot needs more or less space than before. <code>&lt;ubc-stage&gt;</code> uses this.</td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="slots">Slots</h3>
+<ubc-table><table aria-labelledby="slots">
+<thead><tr><th scope="col">Slot</th><th scope="col">What goes in it</th></tr></thead>
+<tbody>
+<tr><th scope="row">No name</th><td>A table with a row for each place, and a column for each series. It shows when the script does not load. The plot follows each change in it.</td></tr>
+</tbody>
+</table></ubc-table>
+
+
+<h2 id="look">Change its look</h2>
+<p>Set a named value in your own stylesheet. <a href="look.html">The look</a> shows how, with an example.</p>
+<h3 id="own-values">Values of ubc-plot</h3>
+<p>Each one changes only this element.</p>
+<ubc-table><table aria-labelledby="own-values">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-plot-1</code></th><td>The first colour of ubc-plot. Keep each of the four 3 to 1 on the page.</td><td><code>var(--ubc-color-action)</code></td></tr>
+<tr><th scope="row"><code>--ubc-plot-2</code></th><td>The second colour of ubc-plot.</td><td><code>light-dark(#d4580a, #e76624)</code></td></tr>
+<tr><th scope="row"><code>--ubc-plot-3</code></th><td>The third colour of ubc-plot.</td><td><code>light-dark(#00a088, #00a888)</code></td></tr>
+<tr><th scope="row"><code>--ubc-plot-4</code></th><td>The fourth colour of ubc-plot.</td><td><code>light-dark(#8a3ffc, #c77dff)</code></td></tr>
+<tr><th scope="row"><code>--ubc-plot-bar</code></th><td>The bars of a histogram and the boxes of a box plot.</td><td><code>var(--ubc-plot-1, var(--ubc-color-action))</code></td></tr>
+<tr><th scope="row"><code>--ubc-plot-grid</code></th><td>The thin lines behind the marks.</td><td><code>var(--ubc-color-line)</code></td></tr>
+<tr><th scope="row"><code>--ubc-plot-line-width</code></th><td>The thickness of a line. It follows the size of the words.</td><td><code>calc(1.5px + 0.07em)</code></td></tr>
+<tr><th scope="row"><code>--ubc-plot-point-size</code></th><td>The width of a point. It follows the size of the words.</td><td><code>0.6em</code></td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="shared-values">Shared values that it uses</h3>
+<p>Each one also changes other parts of the page.</p>
+<ubc-table><table aria-labelledby="shared-values">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-control-edge</code></th><td>The edge of an input and of a quiet button.</td><td><code>var(--ubc-color-control)</code></td></tr>
+<tr><th scope="row"><code>--ubc-control-edge-width</code></th><td>The thickness of that edge.</td><td><code>2px</code></td></tr>
+<tr><th scope="row"><code>--ubc-control-height</code></th><td>The least height of a button and of an input. Keep it at 44 px or more.</td><td><code>3rem</code></td></tr>
+<tr><th scope="row"><code>--ubc-control-radius</code></th><td>The corners of a button and of an input.</td><td><code>var(--ubc-radius)</code></td></tr>
+<tr><th scope="row"><code>--ubc-button-weight</code></th><td>The weight of the words on a button.</td><td><code>700</code></td></tr>
+<tr><th scope="row"><code>--ubc-button-quiet-text</code></th><td>The words on a quiet button.</td><td><code>var(--ubc-color-text)</code></td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="base-values">Base values that it uses</h3>
+<p>Each one changes the whole page. <a href="look.html#base">The look</a> tells what they set.</p>
+<p><code>--ubc-text-s</code>, <code>--ubc-text-m</code>, <code>--ubc-space-2</code>, <code>--ubc-space-4</code>, <code>--ubc-radius</code>, <code>--ubc-color-page</code>, <code>--ubc-color-text</code>, <code>--ubc-color-muted</code>, <code>--ubc-color-line</code>, <code>--ubc-color-control</code>, <code>--ubc-color-action</code>, <code>--ubc-color-focus</code></p>
+<h3 id="given-values">Values to read, and not to set</h3>
+<p>An element sets these for the elements inside it.</p>
+<ubc-table><table aria-labelledby="given-values">
+<thead><tr><th scope="col">Name</th><th scope="col">What it sets</th><th scope="col">Without a change</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--ubc-stage-size</code></th><td>Read only. The size of the words in the content of ubc-stage. Outside a stage it has no value, so the fallback applies.</td><td><code>var(--ubc-text-m)</code></td></tr>
+</tbody>
+</table></ubc-table>
+
+<h3 id="parts">Parts</h3>
+<p>Use a part only when no named value does what you need. Write <code>ubc-plot::part(caption)</code> in your stylesheet.</p>
+<ubc-table><table aria-labelledby="parts">
+<thead><tr><th scope="col">Part</th><th scope="col">What it is</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>caption</code></th><td>The caption of the table.</td></tr>
+<tr><th scope="row"><code>key</code></th><td>The names of the series, each with its line and its shape.</td></tr>
+<tr><th scope="row"><code>picture</code></th><td>The box with the picture.</td></tr>
+<tr><th scope="row"><code>tip</code></th><td>The values near the pointer.</td></tr>
+<tr><th scope="row"><code>numbers</code></th><td>The part that opens to show the table.</td></tr>
+</tbody>
+</table></ubc-table>
+</article>
+</ubc-app>
+</body>
+</html>

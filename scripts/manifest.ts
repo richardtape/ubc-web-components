@@ -91,7 +91,7 @@ function publicMembers(ts: any, file: any): Set<string> {
 }
 
 /** What each element has for itself, or for the browser to call. */
-const ownUse = new Set(['tag', 'styles', 'observedAttributes', 'switches', 'connectedCallback', 'disconnectedCallback', 'attributeChangedCallback', 'formAssociated', 'formDisabledCallback'])
+const ownUse = new Set(['tag', 'styles', 'observedAttributes', 'switches', 'connectedCallback', 'disconnectedCallback', 'attributeChangedCallback', 'formAssociated', 'formDisabledCallback', 'formStateRestoreCallback'])
 
 export async function makeManifest() {
   const { create } = await import(load.resolve('./src/create.js'))

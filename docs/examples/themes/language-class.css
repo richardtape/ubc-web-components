@@ -2,7 +2,8 @@
    Each answer is a speech bubble on a coloured wall. The letters have serifs, because a person who learns
    a language must tell I, l and 1 apart, and must see each accent.
    These values do the most: the page colour, the corners, and the background of cards and choices.
-   One square corner makes the bubble: at the end for your own answer, and at the start for what others wrote. */
+   One square corner makes the bubble: at the end for your own answer, and at the start for what others wrote.
+   The third colour of a plot is a darker green in light, so that it shows on the coloured wall. */
 :root {
   --ubc-color-page: light-dark(#bfe6e3, #0c3f44);
   --ubc-color-surface: light-dark(#ffffff, #155258);
@@ -16,6 +17,7 @@
   --ubc-color-good: light-dark(#075c33, #8fe6b4);
   --ubc-color-warn: light-dark(#744000, #ffd27d);
   --ubc-color-bad: light-dark(#9c1812, #ffc2bb);
+  --ubc-plot-3: light-dark(#098d78, #00a888);
 
   --ubc-font: Charter, "Bitstream Charter", "Iowan Old Style", Cambria, Georgia, serif;
   --ubc-text-s: 1rem;

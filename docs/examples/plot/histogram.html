@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Most marks are between 60 and 80, Climate Science 201</title>
+  <!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+</head>
+<body>
+  <ubc-app name="Climate Science 201">
+    <h1>Most marks are between 60 and 80</h1>
+    <ubc-plot kind="histogram" unit="students">
+      <table>
+        <caption>How many students had each mark. Made-up data.</caption>
+        <thead><tr><th scope="col">Mark</th><th scope="col">Section 101</th><th scope="col">Section 102</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">40 to 49</th><td>3</td><td>6</td></tr>
+          <tr><th scope="row">50 to 59</th><td>7</td><td>13</td></tr>
+          <tr><th scope="row">60 to 69</th><td>14</td><td>17</td></tr>
+          <tr><th scope="row">70 to 79</th><td>22</td><td>11</td></tr>
+          <tr><th scope="row">80 to 89</th><td>12</td><td>8</td></tr>
+          <tr><th scope="row">90 to 100</th><td>4</td><td>3</td></tr>
+        </tbody>
+      </table>
+    </ubc-plot>
+  </ubc-app>
+</body>
+</html>
