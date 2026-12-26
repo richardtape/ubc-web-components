@@ -534,9 +534,11 @@ export const look: Look = (question, face) => {
       if (kept) reveal(kept)
       else if (kind === 'number') reveal(part.choices.length ? control() : part.field)
       else {
+        const { value } = part.field
         // An answered part opens only for an error. Else the focus goes to it, and a press opens it.
-        const row = part.field.value && !question.isAsked && parts[now()] !== part ? byKey(lineKey(part)) : null
-        if (row) reveal(row)
+        const row = value && !question.isAsked ? byKey(lineKey(part)) : null
+        if (isOrder && !value ? !valueOf(at) : parts[now()] === part) reveal(control()) // its turn is open, and Escape still has the old answer
+        else if (row) reveal(row)
         else go(() => isOrder && !part.field.value ? -1 : parts.indexOf(part))
       }
     },
