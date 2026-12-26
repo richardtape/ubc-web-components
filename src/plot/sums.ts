@@ -1,0 +1,62 @@
+// The sums of ubc-plot. A course expects these rules, so the docs of the element say them.
+
+export type Bin = { from: number; to: number; count: number }
+export type Five = [lowest: number, q1: number, median: number, q3: number, highest: number]
+
+/** The number without the error of floating point: 0.3, and not 0.30000000000000004. */
+export const tidy = (value: number): number => Number(value.toPrecision(12))
+
+/** The lowest value, the quartiles and the highest value. A quartile is at the place `(n - 1) * p`, between two values, as in `QUARTILE.INC`. It needs a value. */
+export function five(values: number[]): Five {
+  const sorted = [...values].sort((a, b) => a - b)
+  const at = (p: number) => {
+    const place = (sorted.length - 1) * p
+    const below = sorted[Math.floor(place)]!
+    return below + (sorted[Math.ceil(place)]! - below) * (place % 1)
+  }
+  return [at(0), at(0.25), at(0.5), at(0.75), at(1)]
+}
+
+/** A step of 1, 2 or 5 × 10ⁿ: the first that is not under `size`, or the nearest one. */
+function stepOf(size: number, nearest = false): number {
+  const power = 10 ** Math.floor(Math.log10(size))
+  const part = tidy(size / power)
+  const step = nearest
+    ? part < Math.SQRT2 ? 1 : part < Math.sqrt(10) ? 2 : part < Math.sqrt(50) ? 5 : 10
+    : part <= 1 ? 1 : part <= 2 ? 2 : part <= 5 ? 5 : 10
+  return tidy(step * power)
+}
+
+/** The whole multiples of the step, from `first` to `last` steps. */
+const multiples = (first: number, last: number, step: number) => Array.from({ length: last - first + 1 }, (_, i) => tidy((first + i) * step))
+
+/** The edges of the bins: `count` equal bins from the lowest value to the highest. Without a count, about as many as Sturges says, at round numbers. */
+export function edgesOf(values: number[], count?: number): number[] {
+  if (!values.length) return []
+  const lowest = values.reduce((a, b) => Math.min(a, b))
+  const highest = values.reduce((a, b) => Math.max(a, b))
+  if (lowest === highest) return [tidy(lowest - 0.5), tidy(lowest + 0.5)]
+  if (count !== undefined && count >= 1) {
+    const bins = Math.floor(count)
+    return Array.from({ length: bins + 1 }, (_, i) => (i === 0 ? lowest : i === bins ? highest : tidy(lowest + ((highest - lowest) * i) / bins)))
+  }
+  const step = stepOf((highest - lowest) / (Math.ceil(Math.log2(values.length)) + 1), true)
+  return multiples(Math.floor(tidy(lowest / step)), Math.ceil(tidy(highest / step)), step)
+}
+
+/** How many values are in each bin. A bin has its lower edge and not its upper one. The last bin has both. */
+export const countIn = (values: number[], edges: number[]): Bin[] =>
+  edges.slice(1).map((to, i) => {
+    const from = edges[i]!
+    const isLast = i === edges.length - 2
+    return { from, to, count: values.filter((value) => value >= from && (value < to || (isLast && value === to))).length }
+  })
+
+export const binsOf = (values: number[], count?: number): Bin[] => countIn(values, edgesOf(values, count))
+
+/** The values from `min` to `max` that get a mark on an axis: at most `most` of them, at steps of 1, 2 or 5 × 10ⁿ. */
+export function ticks(min: number, max: number, most: number): number[] {
+  if (!(max > min)) return [min]
+  const step = stepOf((max - min) / Math.max(most - 1, 1))
+  return multiples(Math.ceil(tidy(min / step)), Math.floor(tidy(max / step)), step)
+}
