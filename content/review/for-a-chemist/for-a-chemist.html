@@ -853,6 +853,43 @@
     line-height: 1.5;
   }
   ubc-writing:defined textarea { resize: none } 
+  ubc-writing > textarea[slot="box"][slot] {
+    min-block-size: 3.5rem;
+    margin: 0;
+    padding: 0.5rem 0.875rem;
+    border: 0;
+    outline: 0;
+    background: none;
+  }
+  ubc-writing[layout="line"] > textarea[slot="box"][slot] { min-block-size: 2.75rem }
+  :where(ubc-writing):has(> textarea[slot="box"]:focus-visible) { --_writing-ring: 3px solid var(--ubc-color-focus) }
+  :where(ubc-writing):has(> .ubc-error) { --_writing-edge: var(--ubc-color-bad) }
+  :where(ubc-writing > [slot="below"]) { margin-block: 0.375rem 0; color: var(--ubc-color-muted); font-size: var(--ubc-text-s) }
+  :where(ubc-writing > [slot="below"]:empty) { margin: 0 }
+  ubc-writing > .ubc-error[slot="below"] { margin-block: var(--ubc-space-2) 0; color: var(--ubc-color-bad); font-size: inherit }
+  :where(ubc-writing:defined > [slot^="tools"]):where(button, select) {
+    min-inline-size: 2.75rem;
+    min-block-size: 2.75rem;
+    margin: 0;
+    border-color: transparent; 
+    border-radius: var(--_tool-radius, calc(var(--ubc-control-radius, var(--ubc-radius)) + 0.25rem));
+    outline-offset: 1px;
+    background-color: transparent;
+    color: var(--ubc-color-text);
+  }
+  :where(ubc-writing > select[slot^="tools"]) { display: inline-block; inline-size: auto; min-inline-size: 0; max-inline-size: 100%; margin: 0; padding-inline: 0.5rem 2.25rem }
+  :where(ubc-writing:defined > button[slot^="tools"]) { display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; padding: 0.25rem 0.5rem; font-weight: 650 }
+  @media (hover: hover) { :where(ubc-writing:defined > [slot^="tools"]):where(button, select):where(:hover:enabled) { background-color: var(--ubc-color-surface) } }
+  :where(ubc-writing:defined > button[slot^="tools"]:not([type="button"], [type="reset"])) {
+    background: var(--ubc-button-background, var(--ubc-color-action));
+    color: var(--ubc-button-text, var(--ubc-color-on-action));
+    &:where(:not([aria-label])) { padding-inline: 1rem }
+    &:where(:hover:enabled) { border-color: var(--ubc-color-text) }
+    &:where(:disabled, [aria-disabled="true"]) { border-color: transparent; background: var(--ubc-color-surface); color: var(--ubc-color-muted); opacity: 1 }
+  }
+  :where(ubc-writing > [slot^="tools"] > svg) { flex: none; inline-size: 1.5rem; block-size: 1.5rem; vertical-align: middle }
+  :where(ubc-writing > [slot^="tools"] > svg:not([fill])) { fill: currentColor }
+  ubc-writing:not(:defined):has(> [slot^="tools"]) > textarea { min-block-size: 3.5rem; margin-block-end: var(--ubc-space-2) }
   @media (hover: hover) { 
     ubc-choice:not([kind="rating"]) label:has(> input:enabled):hover::after, ubc-choice[kind="rating"] label:hover > input:enabled { border-color: var(--ubc-color-text) }
   }
@@ -1271,6 +1308,7 @@
   @container (width >= 45rem) {
     :is(ubc-chat:not([layout]), ubc-chat[layout="transcript"]) > form[slot="box"] > ubc-writing { display: flow-root; padding-inline-start: 12.75rem }
     :is(ubc-chat:not([layout]), ubc-chat[layout="transcript"]) > form[slot="box"] > ubc-writing > label { float: inline-start; inline-size: 10.25rem; max-inline-size: none; min-block-size: 3rem; margin-inline-start: -10.5rem }
+    :is(ubc-chat:not([layout]), ubc-chat[layout="transcript"]) > form[slot="box"] > ubc-writing:has(> textarea[slot="box"]) > label { min-block-size: 3.5rem }
   }
   :where(ubc-chat > [slot="starters"] > p) { margin-block-end: var(--ubc-space-2); color: var(--ubc-color-muted) }
   :where(ubc-chat > [slot="starters"]) > button { margin: 0; text-align: start; font-weight: 600 }
