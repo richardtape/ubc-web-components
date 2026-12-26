@@ -6,8 +6,9 @@ import { ours } from './find.ts'
  * styles of all layouts are always there. So they are in the page once. On paper the notes stand below the text.
  */
 export const panelStyles = `
-  .ubc-notes-panel ul { margin: 0; padding: 0 }
+  @media print { .ubc-notes-close { display: none } }
   @media screen {
+    .ubc-notes-panel ul { margin: 0; padding: 0 }
     .ubc-notes-panel { block-size: var(--_ubc-room) }
     .ubc-notes-panel > div {
       --_side: max(1.25rem, (100% - 42rem) / 2);
@@ -17,7 +18,6 @@ export const panelStyles = `
       box-sizing: border-box;
       max-block-size: 60dvh;
       overflow: auto;
-      overscroll-behavior: contain;
       padding: 1rem var(--_side) 1.25rem;
       border-block-start: 2px solid var(--ubc-color-text);
       background: var(--ubc-color-page);
