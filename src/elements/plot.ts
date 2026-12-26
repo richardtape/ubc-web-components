@@ -97,6 +97,7 @@ export class UbcPlot extends UbcElement {
     .middle { stroke: var(--ubc-color-text); stroke-width: 0.3em }
 
     .tip { position: absolute; z-index: 1; inline-size: max-content; max-inline-size: min(17rem, 90vw); padding: 0.5rem 0.75rem; border: 1px solid transparent; border-radius: var(--ubc-radius); background: var(--ubc-color-text); color: var(--ubc-color-page); line-height: 1.4 }
+    .tip::before { content: ""; position: absolute; z-index: -1; inset: 0 -14px } /* the pointer can cross the space to the line */
 
     summary { display: flex; align-items: center; inline-size: fit-content; min-block-size: max(44px, 2.75rem); margin-block-start: 0.5em; color: var(--ubc-color-action); font-weight: 700; cursor: pointer }
     summary::-webkit-details-marker { display: none }
@@ -358,13 +359,22 @@ export class UbcPlot extends UbcElement {
     if (found === this.#found) return
     this.#found = found
     const { x, words } = this.#svg!.places[found]!
+    const isLine = this.#options.kind === 'line'
     setWords(this.#tip, words())
     this.#tip.hidden = false
+    const { style } = this.#tip
+    const { clientWidth } = document.documentElement
+    // The tip of a line stands beside it, on the side with more room, so the values there stay in sight.
+    const line = left + (x ?? 0)
+    const room = Math.max(line, clientWidth - line) - 18
+    const isBeside = isLine && room > parseFloat(getComputedStyle(this.#tip).fontSize) * 9
+    style.maxInlineSize = isBeside ? `min(17rem, ${room}px)` : ''
     const { offsetWidth, offsetHeight } = this.#tip
-    const above = clientY - offsetHeight - 12
-    this.#tip.style.left = `${Math.max(6, Math.min(document.documentElement.clientWidth - offsetWidth - 6, clientX - offsetWidth / 2)) - left}px`
-    this.#tip.style.top = `${(above < 6 ? clientY + 12 : above) - top}px`
-    const rule = this.#options.kind === 'line' && this.#svg!.querySelector('.rule')
+    const middle = isBeside ? line + (offsetWidth / 2 + 12) * (line * 2 > clientWidth ? -1 : 1) : clientX
+    const above = (isLine ? top + 6 : clientY) - offsetHeight - 12
+    style.left = `${Math.max(6, Math.min(clientWidth - offsetWidth - 6, middle - offsetWidth / 2)) - left}px`
+    style.top = `${(isBeside ? Math.max(6, top) : above < 6 ? clientY + 12 : above) - top}px`
+    const rule = isLine && this.#svg!.querySelector('.rule')
     if (rule) for (const [name, value] of [['x1', x], ['x2', x], ['visibility', 'visible']]) rule.setAttribute(String(name), String(value))
     document.addEventListener('keydown', this.#leave)
     document.addEventListener('pointerdown', this.#leave)

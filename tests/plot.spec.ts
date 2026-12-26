@@ -389,8 +389,11 @@ test.describe('the tip', () => {
     await page.mouse.move(july!.x + 5, picture!.y)
     await expect(tip).toHaveText('Jul: Vancouver 18 °C, Halifax 19 °C, Winnipeg 20 °C')
     near((await boxes(page, '.rule'))[0]!.x, july!.x)
+    // It is at the top and beside the line. The pointer goes up, then across.
     const [at] = await boxes(page, '.tip')
-    await page.mouse.move(at!.x, at!.y, { steps: 5 })
+    expect(at!.right).toBeLessThan(july!.x) // July is right of the middle, so there is more room on the left
+    await page.mouse.move(july!.x + 5, at!.y, { steps: 5 })
+    await page.mouse.move(at!.x, at!.y, { steps: 20 })
     await expect(tip).toHaveText(/^Jul/)
     expect(await boxes(page, '.tip')).toEqual([at])
     await page.keyboard.press('Escape')
@@ -420,6 +423,25 @@ test.describe('the tip', () => {
     const row = (await boxes(page, '.box'))[0]!
     await page.mouse.move(row.x, row.y)
     await expect(tip).toHaveText('Clouds: middle 71, half are from 67 to 79, all from 52 to 91')
+  })
+
+  test('on a phone it leaves the values at the touched place in sight, and stays in the window', async ({ browser }) => {
+    const context = await browser.newContext({ hasTouch: true })
+    const page = await context.newPage()
+    await visit(page, line, 390)
+    const [picture] = await boxes(page, '.picture')
+    const lines = await page.locator('ubc-plot').evaluate((element) => [...element.shadowRoot!.querySelectorAll<SVGPathElement>('.picture .line')].map((path) => {
+      const matrix = path.getScreenCTM()!
+      return path.getAttribute('d')!.slice(1).split('L').map((point) => { const [x, y] = point.split(' ').map(Number); const at = new DOMPoint(x, y).matrixTransform(matrix); return { x: at.x, y: at.y } })
+    }))
+    for (let month = 0; month < 12; month++) {
+      await page.touchscreen.tap(lines[0]![month]!.x, picture!.y)
+      const [tip] = await boxes(page, '.tip')
+      expect(tip!.left).toBeGreaterThanOrEqual(0)
+      expect(tip!.right).toBeLessThanOrEqual(390)
+      expect(lines.map((line) => line[month]!).filter(({ x, y }) => x > tip!.left && x < tip!.right && y > tip!.top && y < tip!.bottom)).toEqual([])
+    }
+    await context.close()
   })
 
   test('on a phone, a tap shows it and a tap at another place hides it', async ({ browser }) => {
