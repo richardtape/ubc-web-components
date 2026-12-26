@@ -78,3 +78,26 @@ test('the tip is in the panel under the pointer', async ({ page }) => {
   await expect(page.locator('ubc-plot .tip')).toHaveText(/^\w+: Halifax -?\d+ °C$/)
   await expect(page.locator('ubc-plot .rule[visibility=visible]')).toHaveCount(1)
 })
+
+test('new data on a phone does not move the page', async ({ page }) => {
+  await visit(page, path, 390, 700)
+  const data = { series: ['Vancouver', 'Halifax', 'Winnipeg'].map((name, i) => ({ name, points: [[0, i], [1, i + 1], [2, i]] })) }
+  const give = async () => {
+    await page.locator('ubc-plot').evaluate((element, data) => Object.assign(element, { data }), data)
+    await settle(page)
+    await settle(page)
+  }
+  await give()
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+  const before = await page.evaluate(() => scrollY)
+  expect(before).toBeGreaterThan(300)
+  await give()
+  expect(await page.evaluate(() => scrollY)).toBe(before)
+})
+
+test('the tip of a panel offers only the places of its own line', async ({ page }) => {
+  await show(page, 'line', [{ name: 'Air', points: [[0, 1], [10, 2]] }, { name: 'Pond', points: [[0, 1], [5, 3], [10, 2]] }])
+  const [air] = await boxes(page, '.plot')
+  await page.mouse.move(air!.left + air!.width * 0.55, air!.top + 100)
+  await expect(page.locator('ubc-plot .tip')).toHaveText(/^\d+: Air \d °C$/)
+})

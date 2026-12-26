@@ -381,14 +381,15 @@ export class UbcPlot extends UbcElement {
 
   /** Draws the picture for the room that it has now. */
   #paint(): void {
+    // Read first. An empty picture makes the page short, and a read then moves a person who scrolled down.
     const { clientWidth } = this.#picture
+    const look = getComputedStyle(this.#probe)
+    const em = parseFloat(look.fontSize)
     const p = this.#plotted
     for (const svg of this.#svgs) svg.remove()
     this.#svgs = []
     this.#panels.replaceChildren()
     if (!p || !clientWidth) return this.#hide()
-    const look = getComputedStyle(this.#probe)
-    const em = parseFloat(look.fontSize)
     const { series } = p
     // On a stage this does not depend on the size of the words, or the key would come and go while the stage fits them.
     const ends = this.#layout === 'plain' && this.#options.kind === 'line' && series.length > 1 && clientWidth > (this.matches(':state(stage)') ? 600 : em * 37)

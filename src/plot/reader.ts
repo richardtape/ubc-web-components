@@ -101,6 +101,7 @@ export function makeReader(onStep: () => void) {
     /** Takes new data, and stays at the same place or goes to the nearest one. `place` is what the places are, such as "Month". */
     update(p: Plotted, options: Parameters<typeof readingsOf>[1], place: Words, font: string) {
       const was = readings[at]
+      status.textContent = '' // the words of the last press are old
       readings = readingsOf(p, options)
       if (was && readings[at]?.id !== was.id) {
         const far = ({ id, at: x }: Reading, i: number) => (id === was.id ? -1 : Math.abs((x ?? i) - (was.at ?? at)))

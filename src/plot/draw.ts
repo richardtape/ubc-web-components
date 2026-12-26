@@ -302,7 +302,7 @@ export function drawPanel(p: Plotted, o: Options): Picture {
         if (y !== null && isIn(y) && isShown) addMark(group, i, X(x), Y(y), at === undefined ? r : r * 1.7)
       })
     }
-    for (const x of xs) places.push({ x: X(x), reach: Infinity, words: () => [
+    for (const x of xsOf({ ...p, series: some })) places.push({ x: X(x), reach: Infinity, words: () => [
       { theirs: write(x) }, ': ', ...some.flatMap((series) => {
         const found = valueAt(series, x, valueWords)
         return found ? [', ', ...named(series), found] : []
