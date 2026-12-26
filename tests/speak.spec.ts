@@ -536,6 +536,21 @@ for (const how of ['the form is reset', 'the person signs out'] as const) test(`
   expect(new Set(await states(page))).toEqual(new Set(['ended']))
 })
 
+test('at sign-out the microphone goes off in a component of the app too, with no keep', async ({ page }) => {
+  await start(page, answer)
+  await page.evaluate(() => {
+    const host = document.createElement('div')
+    document.querySelector('main, ubc-app')!.append(host)
+    host.attachShadow({ mode: 'open' }).append(document.querySelector('form')!)
+  })
+  await own(page).catch(() => page.evaluate(() => addEventListener('ubc-speak', (event) => (event as CustomEvent).detail.answer(new Promise(() => {})))))
+  await listening(page)
+  await page.evaluate(() => (customElements.get('ubc-writing') as unknown as { clearAll(): void }).clearAll())
+  await expect(speak(page)).toBeVisible()
+  expect(await states(page)).toEqual(['ended'])
+  expect(await page.evaluate(() => window.speaking.heard.at(-1)!.signal.aborted)).toBe(true)
+})
+
 test('words find their place when the app draws the box again, and when a person comes to Speak with Tab', async ({ page }) => {
   await start(page, answer)
   await own(page)
@@ -548,7 +563,9 @@ test('words find their place when the app draws the box again, and when a person
   await start(page, answer)
   await own(page)
   await page.evaluate(() => { const box = document.querySelector('textarea')!; box.defaultValue = 'From the server.'; box.setSelectionRange(0, 0) })
-  await box(page).focus() // as Tab does
+  await settle(page) // the new ubc-speak listens now
+  await box(page).focus()
+  await page.keyboard.press('Shift') // as Tab, and Shift and Tab, do
   await say(page)
   await give(page, { text: 'And more.' })
   await expect(box(page)).toHaveValue('From the server. And more.')

@@ -24,9 +24,6 @@ const layouts = ['toolbar', 'line']
 /** Writes a slot only when it is new. An empty name leaves no attribute behind. */
 const putIn = (part: Element, slot: string) => { if (part.slot !== slot) slot ? part.slot = slot : part.removeAttribute('slot') }
 
-/** Each ubc-speak here lets its sound and its words go, because the person of them is finished or gone. */
-const forgetSpeech = (where: ParentNode) => { for (const speak of where.querySelectorAll('ubc-speak')) speak.dispatchEvent(new Event('forget')) }
-
 const growsByItself = CSS.supports('field-sizing', 'content')
 
 /**
@@ -290,11 +287,8 @@ export class UbcWriting extends UbcAnswer {
    * Words stay in a box that is open. An app that signs a person out without loading a page must empty its boxes too.
    */
   static clearAll(): void {
-    forgetSpeech(document)
-    for (const writing of keepers.values()) {
-      forgetSpeech(writing) // it can be in a shadow root
-      writing.clear()
-    }
+    dispatchEvent(new Event('ubc-forget')) // each ubc-speak hears it, also in a shadow root
+    for (const writing of keepers.values()) writing.clear()
     try { removeEverything() } catch { /* no storage, so no drafts */ }
   }
 
@@ -309,7 +303,7 @@ export class UbcWriting extends UbcAnswer {
   }
 
   protected wasReset(): void {
-    forgetSpeech(this)
+    this.querySelector('ubc-speak')?.dispatchEvent(new Event('forget')) // it lets its sound and its words go
     this.clear()
     this.#fit()
   }

@@ -346,18 +346,18 @@ export class UbcSpeak extends UbcElement {
     // The same for a key that a person holds.
     this.#main.addEventListener('keydown', (event) => { if (event.repeat && event.key !== 'Tab') event.preventDefault() })
     this.#drop.addEventListener('click', () => this.#dropIt())
-    this.addEventListener('forget', () => this.#onLeave()) // ubc-writing sends it when the form is reset, and at sign-out
+    this.addEventListener('forget', this.#onLeave) // ubc-writing sends it when the form is reset
   }
 
   connectedCallback(): void {
     super.connectedCallback()
     this.#root = this.getRootNode()
     this.#root.addEventListener('submit', this.#onSubmit, true) // before the listeners of ubc-chat and of the app
-    addEventListener('pagehide', this.#onLeave)
+    for (const name of ['pagehide', 'ubc-forget']) addEventListener(name, this.#onLeave) // ubc-writing sends the second one at sign-out
   }
 
   disconnectedCallback(): void {
-    removeEventListener('pagehide', this.#onLeave)
+    for (const name of ['pagehide', 'ubc-forget']) removeEventListener(name, this.#onLeave)
     this.#root?.removeEventListener('submit', this.#onSubmit, true)
     // A page can move the element. Then it is in the same box again before this runs.
     queueMicrotask(() => {
@@ -482,7 +482,7 @@ export class UbcSpeak extends UbcElement {
   /** What the person does in the box. */
   #onWriting = (event: Event) => {
     const { type, target } = event
-    if ((target as Element).localName !== 'textarea' || (event as KeyboardEvent).key === 'Tab') return // Tab only goes through the box
+    if ((target as Element).localName !== 'textarea' || ['Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes((event as KeyboardEvent).key)) return // these keys only go through the box
     this.#known = target
     if (type !== 'input' || this.#spoken === undefined) return
     if (!this.#kept) return this.#leave() // the words are the person's now
