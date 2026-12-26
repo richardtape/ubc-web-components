@@ -18,7 +18,6 @@ export const margin: Layout = {
     @media print {
       ${paper} > :is(ol, ul) { min-block-size: 0 !important; padding: 0 }
       ${paper} [data-ubc-number] { display: block !important; inset: auto !important; break-inside: avoid }
-      ${paper} .ubc-notes-close { display: none }
     }
   `,
   many: false,
