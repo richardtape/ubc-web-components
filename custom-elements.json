@@ -3352,7 +3352,7 @@
           "customElement": true,
           "name": "UbcPick",
           "tagName": "ubc-pick",
-          "description": "Chooses one or several from a long list, such as people, courses or learning objectives. The choices are ordinary\ncheckboxes or radio buttons in your form, as in `ubc-choice`. Radio buttons mean one, and checkboxes mean several.\n\nPut a fieldset inside, with the name of the list in its legend. For groups, put a fieldset with its own legend around\neach group, inside the first one. When two choices have the same words, tell them apart with `<small>` in the label.\n\n**The search** finds the choices that have all the words, in any order, in the label, the group or the `<small>`.\nCapitals and accents do not matter. What is chosen stays chosen when the search does not show it.\n\n**At most so many.** At `max`, the element closes the other boxes, and words say why. This is not as in `ubc-choice`,\nwhich closes nothing. The closed boxes have `aria-disabled`, and never `disabled`, so a person can still reach them.\nWrite `disabled` yourself for a choice that nobody can take. Your server checks the limit too.\n\nThe page can move when the script comes, because the element shows the list in another way.",
+          "description": "Chooses one or several from a long list, such as people, courses or learning objectives. The choices are ordinary\ncheckboxes or radio buttons in your form, as in `ubc-choice`. Radio buttons mean one, and checkboxes mean several.\n\nPut a fieldset inside, with the name of the list in its legend. For groups, put a fieldset with its own legend around\neach group, inside the first one. When two choices have the same words, tell them apart with `<small>` in the label.\n\n**The search** finds the choices that have all the words, in any order, in the label, the group or the `<small>`.\nCapitals and accents do not matter. What is chosen stays chosen when the search does not show it.\n\n**At most so many.** At `max`, the element closes the other boxes, and words say why. This is not as in `ubc-choice`,\nwhich closes nothing. The closed boxes have `aria-disabled`, and never `disabled`, so a person can still reach them.\nWrite `disabled` yourself for a choice that nobody can take. Your server checks the limit too.\n\n**A list that is too long for a page.** Write only what is chosen in the page, and let your server search. Listen to\n`ubc-pick-find`, and call `detail.answer(…)` in the listener at once, with a promise of `{ value, label, group?, note?, lang? }[]`.\nWhat it finds becomes real boxes in your form. For a page with no script, write a search field and its button inside,\nin one part with `slot=\"find\"`. The element does not show that part, and the form does not post it.\n\nThe page can move when the script comes, because the element shows the list in another way.",
           "attributes": [
             {
               "name": "name",
@@ -3457,7 +3457,15 @@
               "description": "Chooses this input, or takes it away, as a press does: the input sends `click`, `input` and `change`. It returns false when it is closed, or at the most."
             }
           ],
-          "events": [],
+          "events": [
+            {
+              "name": "ubc-pick-find",
+              "type": {
+                "text": "CustomEvent<PickFind>"
+              },
+              "description": "A person stopped typing in the search. Give `signal` to `fetch`, and give the promise of the choices to `answer`. When nobody calls `answer`, the element searches the boxes in the page."
+            }
+          ],
           "slots": [
             {
               "name": "",

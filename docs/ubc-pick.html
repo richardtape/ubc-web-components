@@ -59,6 +59,7 @@
 <h2 id="not">When to take it, and when not</h2>
 <ul>
 <li>Take it for a long list, up to about 300 choices.</li>
+<li>For more than about 300 choices, such as all the students of a faculty, <a href="#server">let your server search</a>.</li>
 <li>For up to about 10 choices, use <a href="ubc-choice.html">ubc-choice</a>. A person sees them all at once there.</li>
 </ul>
 <h2 id="smallest">The smallest example</h2>
@@ -157,6 +158,317 @@
 <h2 id="most">At most so many</h2>
 <p>Write <code>max="3"</code> on the element. At three, a press on another box does nothing, and words say why. Remove one, and the others are open again.</p>
 <p>Your server checks the limit too, because a person can send a form without the script.</p>
+<h2 id="server">A list that is too long for a page</h2>
+<p>Do not write 2,000 people in a page. Write only the ones that are chosen, and let your server search.</p>
+<section class="example">
+<h3>A search of 2,000 made-up people</h3>
+<div class="live wide"><iframe src="examples/pick/people.html" title="Example: A search of 2,000 made-up people" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/pick/people.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>people.html</span> <button type="button" class="quiet" data-copy="code-2" aria-label="Copy people.html" hidden>Copy</button></figcaption>
+<pre><code id="code-2">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Your group, Climate Science 201&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;find.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate Science 201&quot;&gt;
+    &lt;h1&gt;Your group&lt;/h1&gt;
+    &lt;form method=&quot;post&quot; action=&quot;/group&quot;&gt;
+      &lt;ubc-pick name=&quot;person&quot; layout=&quot;list&quot; max=&quot;6&quot; required unit=&quot;people&quot;&gt;
+        &lt;div slot=&quot;find&quot;&gt;
+          &lt;label for=&quot;words&quot;&gt;Search people&lt;/label&gt;
+          &lt;input id=&quot;words&quot; type=&quot;search&quot; name=&quot;words&quot;&gt;
+          &lt;button class=&quot;quiet&quot; name=&quot;action&quot; value=&quot;find&quot; formnovalidate&gt;Search&lt;/button&gt;
+        &lt;/div&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;People in your group&lt;/legend&gt;
+          &lt;p&gt;The search shows at most 50 people. Type more of a name to see fewer.&lt;/p&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;person&quot; value=&quot;p1037&quot; checked&gt; Priya Ahmed &lt;small&gt;Statistics, year 1&lt;/small&gt;&lt;/label&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;person&quot; value=&quot;p1941&quot; checked&gt; Sam Lee &lt;small&gt;Chemistry, year 1&lt;/small&gt;&lt;/label&gt;
+        &lt;/fieldset&gt;
+      &lt;/ubc-pick&gt;
+      &lt;button&gt;Save the group&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>find.js</span> <button type="button" class="quiet" data-copy="code-3" aria-label="Copy find.js" hidden>Copy</button></figcaption>
+<pre><code id="code-3">// The script of an app. ubc-pick says what a person types, and this asks the server.
+async function find(words, signal) {
+  const response = await fetch(`/people/find?${new URLSearchParams({ words })}`, { signal })
+  if (!response.ok) throw new Error(`The server answered ${response.status}`) // the element says that the search failed
+  return response.json() // a list of { value, label, note }
+}
+
+document.addEventListener('ubc-pick-find', ({ detail }) =&gt; {
+  detail.answer(find(detail.words, detail.signal)) // at once, before any `await`
+})</code></pre>
+</figure>
+</details>
+</section>
+
+<p>The element sends <code>ubc-pick-find</code> when a person stops typing for a quarter of a second. Your script asks the server, and gives the promise to <code>detail.answer</code>:</p>
+<figure class="code">
+<figcaption><span>find.js</span> <button type="button" class="quiet" data-copy="code-4" aria-label="Copy find.js" hidden>Copy</button></figcaption>
+<pre><code id="code-4">// The script of an app. ubc-pick says what a person types, and this asks the server.
+async function find(words, signal) {
+  const response = await fetch(`/people/find?${new URLSearchParams({ words })}`, { signal })
+  if (!response.ok) throw new Error(`The server answered ${response.status}`) // the element says that the search failed
+  return response.json() // a list of { value, label, note }
+}
+
+document.addEventListener('ubc-pick-find', ({ detail }) =&gt; {
+  detail.answer(find(detail.words, detail.signal)) // at once, before any `await`
+})</code></pre>
+</figure>
+
+<ul>
+<li>Call <code>answer</code> in the listener, before any <code>await</code>. When nobody calls it, the element searches the boxes in the page.</li>
+<li>Each choice has a <code>value</code> and a <code>label</code>. It can also have a <code>note</code>, a <code>group</code> and a <code>lang</code>.</li>
+<li>Each choice becomes a real box in your form. What is chosen stays there, and posts, also when a newer answer does not have it.</li>
+<li>Give <code>detail.signal</code> to <code>fetch</code>. It stops the request when the person types more.</li>
+<li>When the promise fails, or takes 15 seconds, the element says so, with a button to try again. So make it fail when the answer is not good.</li>
+<li>For one person from a server, write <code>max="1"</code>. What is found has checkboxes, unless the page has radio buttons already.</li>
+<li>After Back, the browser gives back what was chosen, as it does for a field.</li>
+<li>After a reload, some browsers forget each tick that is not saved. They do the same with your own boxes.</li>
+<li>With more than one <code>ubc-pick</code> in a page, <code>event.target</code> tells which one asks.</li>
+</ul>
+<h3 id="no-script">With no script</h3>
+<p>Write an ordinary search inside the element, in one part with <code>slot="find"</code>. Your server then answers with the page, and with the boxes that it found.</p>
+<pre><code>&lt;div slot=&quot;find&quot;&gt;
+&lt;label for=&quot;words&quot;&gt;Search people&lt;/label&gt;
+&lt;input id=&quot;words&quot; type=&quot;search&quot; name=&quot;words&quot;&gt;
+&lt;button class=&quot;quiet&quot; name=&quot;action&quot; value=&quot;find&quot; formnovalidate&gt;Search&lt;/button&gt;
+&lt;/div&gt;</code></pre>
+<p>When the script runs, this part does not show, and the form does not post it. It also tells the element that a server searches. Then the search says “Search people”, with no number.</p>
+<h3 id="rules">What your server must do</h3>
+<ol>
+<li>Look first at who is signed in. Nobody else gets a name.</li>
+<li>Decide whom this person may find, such as the people of their own class.</li>
+<li>Give at most 50, and write that in the page.</li>
+<li>Check each value that the form posts, and how many there are. Anyone can send any value.</li>
+<li>When you refuse a form, send the page again with what was chosen.</li>
+</ol>
+<p>This server needs only Node. Its sign-in believes everyone, so put your own there:</p>
+<figure class="code">
+<figcaption><span>server.js</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy server.js" hidden>Copy</button></figcaption>
+<pre><code id="code-5">// A person chooses the people of a group from 2,000. A page of this server works with no script.
+// It holds the groups in memory, so they are gone when the server stops. Your app keeps them in its database.
+import { randomUUID } from 'node:crypto'
+import { readFileSync, readdirSync, realpathSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { extname, join } from 'node:path'
+import { assetsDir } from 'ubc-web-components'
+import { people, search } from './people.js'
+
+/** The most people that one search gives, and the most in a group. */
+const mostFound = 50
+const mostChosen = 6
+const byValue = new Map(people.map((each) =&gt; [each.value, each]))
+
+// Words that a person wrote can have a tag in them. Put each word through this before it goes in HTML.
+const escape = (text) =&gt; String(text).replace(/[&amp;&lt;&gt;&quot;']/g, (mark) =&gt; `&amp;#${mark.charCodeAt()};`)
+
+/** Whether the post comes from a page of this app. Without this check, a page on another site can post as the person. */
+function isFromHere({ 'sec-fetch-site': site, origin, host }) {
+  return site ? site === 'same-origin' : !!origin &amp;&amp; origin.replace(/^https?:\/\//, '') === host // behind a proxy, compare with the address of your app
+}
+
+const page = (title, main) =&gt; `&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;${title}&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/find.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate Science 201&quot;&gt;
+    &lt;h1&gt;${title}&lt;/h1&gt;
+${main}
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;`
+
+const problem = (status, title, words) =&gt; ({ status, html: page(title, `&lt;p&gt;${words}&lt;/p&gt;\n&lt;p&gt;&lt;a href=&quot;/group&quot;&gt;Back to your group&lt;/a&gt;&lt;/p&gt;`) })
+
+const signInPage = page('Sign in first', `&lt;p&gt;Only people of this class can see the names.&lt;/p&gt;
+&lt;form method=&quot;post&quot; action=&quot;/sign-in&quot;&gt;&lt;button&gt;Sign in&lt;/button&gt;&lt;/form&gt;`)
+
+const box = ({ value, label, note }, isChosen) =&gt;
+  `&lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;person&quot; value=&quot;${escape(value)}&quot;${isChosen ? ' checked' : ''}&gt; ${escape(label)} &lt;small&gt;${escape(note)}&lt;/small&gt;&lt;/label&gt;`
+
+/**
+ * `chosen` is a list of values. `words` is what a person searched for with no script. `said` is a message of the page.
+ * What is chosen is in the page always, so the next post has it again.
+ */
+function groupPage({ chosen, words = '', said = '' }) {
+  const found = search(words).filter(({ value }) =&gt; !chosen.includes(value))
+  const shown = found.slice(0, mostFound)
+  const news = !words.trim() ? '' : !found.length ? `Nobody else has “${escape(words)}”. Try one word.`
+    : found.length &gt; shown.length ? `Here are ${shown.length} of ${found.length} people. Type more of a name to see fewer.` : `${found.length} found.`
+  return page('Your group', `${said}
+&lt;form method=&quot;post&quot; action=&quot;/group&quot;&gt;
+  &lt;ubc-pick name=&quot;person&quot; layout=&quot;list&quot; max=&quot;${mostChosen}&quot; required unit=&quot;people&quot;&gt;
+    &lt;div slot=&quot;find&quot;&gt;
+      &lt;label for=&quot;words&quot;&gt;Search people&lt;/label&gt;
+      &lt;input id=&quot;words&quot; type=&quot;search&quot; name=&quot;words&quot; value=&quot;${escape(words)}&quot; maxlength=&quot;100&quot;&gt;
+      &lt;button class=&quot;quiet&quot; name=&quot;action&quot; value=&quot;find&quot; formnovalidate&gt;Search&lt;/button&gt;
+      ${news &amp;&amp; `&lt;p&gt;${news}&lt;/p&gt;`}
+    &lt;/div&gt;
+    &lt;fieldset&gt;
+      &lt;legend&gt;People in your group&lt;/legend&gt;
+      &lt;p&gt;The search shows at most ${mostFound} people. Type more of a name to see fewer.&lt;/p&gt;
+      ${[...chosen.map((value) =&gt; box(byValue.get(value), true)), ...shown.map((each) =&gt; box(each, false))].join('\n      ')}
+    &lt;/fieldset&gt;
+  &lt;/ubc-pick&gt;
+  &lt;button&gt;Save the group&lt;/button&gt;
+&lt;/form&gt;`)
+}
+
+/** The groups, by the person who made each one. */
+export function makeGroups() {
+  const groups = new Map()
+
+  function post(person, fields) {
+    const values = [...new Set(fields.getAll('person'))]
+    // Anyone can send any value and any number of them. So the server has each rule too.
+    const chosen = values.filter((value) =&gt; byValue.has(value))
+    // The button Search of a page with no script. Nothing is saved yet.
+    if (fields.get('action') === 'find') return { status: 200, html: groupPage({ chosen, words: (fields.get('words') ?? '').slice(0, 100) }) }
+    const wrong = chosen.length &lt; values.length ? 'We do not know one of these people. Look at the group, and save it again.'
+      : !chosen.length ? 'Choose at least one.'
+      : chosen.length &gt; mostChosen ? `Choose at most ${mostChosen}. You have ${chosen.length}.` : ''
+    if (wrong) return { status: 422, html: groupPage({ chosen, said: `&lt;ubc-message kind=&quot;failed&quot;&gt;${wrong}&lt;/ubc-message&gt;` }) }
+    groups.set(person, chosen)
+    return { status: 303, location: '/group?done=save' }
+  }
+
+  return {
+    of: (person) =&gt; groups.get(person) ?? [],
+
+    /** `person` is who is signed in, and `fields` is a URLSearchParams. It gives `{ status, html, json, location }`. */
+    answer(person, { method, path, query, headers, fields }) {
+      // First who the person is. This comes before all else, so nobody else gets a name.
+      // Your app also decides whom this person may find: the people of their own class, for example.
+      if (!person) return path === '/people/find' ? { status: 401, json: { error: 'Sign in first' } } : { status: 401, html: signInPage }
+      if (method === 'POST' &amp;&amp; !isFromHere(headers)) return problem(403, 'This did not come from our page', 'Nothing has changed.')
+      if (path === '/people/find' &amp;&amp; method === 'GET') return { status: 200, json: search((query.get('words') ?? '').slice(0, 100)).slice(0, mostFound) }
+      if (path !== '/group') return problem(404, 'There is no such page', 'Perhaps the address is wrong.')
+      if (method === 'POST') return post(person, fields)
+      if (method !== 'GET') return problem(405, 'We cannot do that here', 'Nothing has changed.')
+      const said = query.get('done') === 'save' ? '&lt;ubc-message kind=&quot;saved&quot;&gt;The group is saved.&lt;/ubc-message&gt;' : ''
+      return { status: 200, html: groupPage({ chosen: groups.get(person) ?? [], said }) }
+    },
+  }
+}
+
+/** Reads an ordinary form. A form of this app is short, so a long one is refused: then it gives undefined.
+ * It reads a long one to its end, and keeps none of it, because a browser shows the answer only after it has sent everything. */
+async function readForm(request) {
+  let body = ''
+  let isLong = false
+  for await (const piece of request.setEncoding('utf8')) {
+    if (!isLong) body += piece
+    if (body.length &gt; 10_000) [isLong, body] = [true, '']
+  }
+  return isLong ? undefined : new URLSearchParams(body)
+}
+
+/** The server, with the rules of `makeGroups`. */
+export function makeServer(groups) {
+  // The files of the elements, by their address. In Express, `express.static(assetsDir)` does this.
+  const kinds = { '.css': 'text/css', '.js': 'text/javascript' }
+  const ui = new Map(readdirSync(assetsDir).filter((name) =&gt; extname(name) in kinds).map((name) =&gt; [`/ui/${name}`, readFileSync(join(assetsDir, name))]))
+  ui.set('/find.js', readFileSync(new URL('find.js', import.meta.url)))
+
+  return createServer(async (request, response) =&gt; {
+    // All of the work is in this `try`. A fault outside it, as when the database is away, ends the server for everyone.
+    try {
+      // The browser loads files from this app only, runs no script that is written in the HTML, and sends to this app only.
+      response.setHeader('content-security-policy', &quot;default-src 'self'; form-action 'self'; frame-ancestors 'self'; base-uri 'none'&quot;)
+      const url = URL.parse(request.url, 'http://localhost')
+      if (!url) return response.writeHead(400).end()
+      if (ui.has(url.pathname)) return response.writeHead(200, { 'content-type': `${kinds[extname(url.pathname)]}; charset=utf-8` }).end(ui.get(url.pathname))
+
+      // Put the sign-in of your app here. This stand-in believes any name, and proves nothing.
+      if (url.pathname === '/sign-in' &amp;&amp; request.method === 'POST' &amp;&amp; isFromHere(request.headers)) {
+        // Add `Secure` to the cookie when your app has https.
+        return response.writeHead(303, { location: '/group', 'set-cookie': `person=${randomUUID()}; HttpOnly; SameSite=Lax; Path=/` }).end()
+      }
+      const person = /(?:^|; )person=([\w-]+)/.exec(request.headers.cookie ?? '')?.[1]
+
+      let fields
+      try {
+        if (request.method === 'POST') fields = await readForm(request)
+      } catch {
+        return response.destroy() // the browser went away while it sent the form
+      }
+      const { status, html = '', json, location } = request.method === 'POST' &amp;&amp; !fields
+        ? problem(413, 'This is too long', 'Nothing has changed.')
+        : groups.answer(person, { method: request.method, path: url.pathname, query: url.searchParams, headers: request.headers, fields })
+      // `no-store`: the names are for this person, and nobody finds them in the cache of a shared computer.
+      response.writeHead(status, { 'content-type': json ? 'application/json' : 'text/html; charset=utf-8', 'cache-control': 'no-store', ...(location &amp;&amp; { location }) })
+        .end(json ? JSON.stringify(json) : html)
+    } catch (error) {
+      // A fault of our own. The log has all of it, and the person learns only that it went wrong.
+      console.error(error)
+      if (response.headersSent) return response.destroy() // a part of the answer is on its way, so there can be no other
+      const { status, html } = problem(500, 'Something went wrong', 'Go back, and look at your group.')
+      response.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }).end(html)
+    }
+  })
+}
+
+function start() {
+  const server = makeServer(makeGroups())
+  server.listen(process.env.PORT ?? 3000, () =&gt; console.log(`http://localhost:${server.address().port}/group`))
+}
+
+// Only `node server.js` starts it. An import, as in a test, gets the rules alone.
+if (process.argv[1] &amp;&amp; realpathSync(process.argv[1]) === import.meta.filename) start()</code></pre>
+</figure>
+
+<p>Your database takes the place of this file:</p>
+<figure class="code">
+<figcaption><span>people.js</span> <button type="button" class="quiet" data-copy="code-6" aria-label="Copy people.js" hidden>Copy</button></figcaption>
+<pre><code id="code-6">// 2,000 made-up people. A rule makes them from lists of names. In your app, they are in a database, and it does the search.
+const first = `Aisha Alejandro Amara Anna Arjun Beatriz Chen Chloé Daniel Diego Elif Emma Fatima Finn Grace Hana Hiro Ibrahim Ines Isaac
+  Jasper Jin Kai Kateryna Kwame Lars Leila Lucas Maya Mei Mohammed Nadia Ngozi Noah Olivia Omar Priya Quinn Rosa Ruth Sam Sofía Tariq
+  Thandi Uma Viktor Wei Yara Yusuf Zoë`.split(/\s+/)
+const last = `Ahmed Baker Bergström Campbell Chan Charlie Cohen Das Dubois Evans Fraser García Haddad Ito Joseph Kaur Kim Kowalski
+  Lee Li MacDonald Mensah Nguyen Núñez Okafor Park Patel Raman Rossi Sato Schmidt Singh Tanaka Tremblay Wong Yilmaz`.split(/\s+/)
+const programs = ['Anthropology', 'Biology', 'Chemistry', 'Computer science', 'Economics', 'Forestry', 'Geography', 'History', 'Mathematics', 'Physics', 'Statistics']
+
+// After 1,800 people the names come again, with another program. So `note` tells two people with one name apart.
+export const people = Array.from({ length: 2000 }, (_, i) =&gt; ({
+  value: `p${1001 + i}`,
+  label: `${first[i % first.length]} ${last[Math.floor(i / first.length) % last.length]}`,
+  note: `${programs[(i * 7) % programs.length]}, year ${1 + (i % 4)}`,
+}))
+
+/** Capitals and accents do not matter, as in the search of the element. */
+const fold = (text) =&gt; text.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+
+/** The people who have all of the words in their name or their note, in any order. With no words, nobody. */
+export function search(words) {
+  const all = fold(words).split(/\s+/).filter(Boolean)
+  return all.length ? people.filter(({ label, note }) =&gt; all.every((word) =&gt; fold(`${label} ${note}`).includes(word))) : []
+}</code></pre>
+</figure>
+
 <h2 id="moves">The page moves once</h2>
 <p>Before the script comes, the page shows the whole list. Then the element shows what is chosen first, so the page below can move.</p>
 
@@ -165,6 +477,7 @@
 <p>Put a fieldset inside, with the name of the list in its legend. For groups, put a fieldset with its own legend around each group, inside the first one. When two choices have the same words, tell them apart with <code>&lt;small&gt;</code> in the label.</p>
 <p><strong>The search</strong> finds the choices that have all the words, in any order, in the label, the group or the <code>&lt;small&gt;</code>. Capitals and accents do not matter. What is chosen stays chosen when the search does not show it.</p>
 <p><strong>At most so many.</strong> At <code>max</code>, the element closes the other boxes, and words say why. This is not as in <code>ubc-choice</code>, which closes nothing. The closed boxes have <code>aria-disabled</code>, and never <code>disabled</code>, so a person can still reach them. Write <code>disabled</code> yourself for a choice that nobody can take. Your server checks the limit too.</p>
+<p><strong>A list that is too long for a page.</strong> Write only what is chosen in the page, and let your server search. Listen to <code>ubc-pick-find</code>, and call <code>detail.answer(…)</code> in the listener at once, with a promise of <code>{ value, label, group?, note?, lang? }[]</code>. What it finds becomes real boxes in your form. For a page with no script, write a search field and its button inside, in one part with <code>slot=&quot;find&quot;</code>. The element does not show that part, and the form does not post it.</p>
 <p>The page can move when the script comes, because the element shows the list in another way.</p>
 
 <h2 id="reference">Reference</h2>
@@ -195,6 +508,14 @@
 </tbody>
 </table></ubc-table>
 
+<h3 id="events">Events</h3>
+<p>Each event bubbles. Its data is in <code>event.detail</code>.</p>
+<ubc-table><table aria-labelledby="events">
+<thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">When it happens</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>ubc-pick-find</code></th><td><code>CustomEvent&lt;PickFind&gt;</code></td><td>A person stopped typing in the search. Give <code>signal</code> to <code>fetch</code>, and give the promise of the choices to <code>answer</code>. When nobody calls <code>answer</code>, the element searches the boxes in the page.</td></tr>
+</tbody>
+</table></ubc-table>
 
 <h3 id="slots">Slots</h3>
 <ubc-table><table aria-labelledby="slots">
