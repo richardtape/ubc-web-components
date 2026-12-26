@@ -37,6 +37,7 @@ const limits: Record<string, number> = {
   upload: 17_500, // four layouts that Rich chose; only a page with an upload loads it
   menu: 12_900, // three layouts that Rich chose, what stops a second press from deleting, and a strip that makes room in the table of an app. Only pages with a menu load it
   pick: 16_400, // three layouts that Rich chose, one of them a combobox of its own, a search that ignores accents or asks the server of the app, and what is chosen, also after Back. Only pages with a pick load it
+  speak: 11_050, // a recorder that lets the microphone go in each case, one row of tools for each layout of ubc-writing, words that a person can take out or try again, and words and sound that come while the person speaks. Only pages with dictation load it
   chat: 17_000, // four layouts, the reader of a reply that arrives, and its own copy of the base. Only pages with a conversation load it
   question: 25_900, // four kinds of question in three looks that Rich chose, each with its own drawing for a phone, a laptop and a projector. Only pages with a question load it
   prose: 19_000, // it reads Markdown that nobody trusts, and each wall takes some bytes. ubc-cite is in it. Only pages with the text of an AI load it
@@ -310,8 +311,8 @@ test.describe('the files', () => {
     const others = [...new Set(Object.values(extras))]
     // The test of the build puts removed-element.js there for a moment.
     expect(files.filter((path) => !path.endsWith('.d.ts') && path !== 'dist/removed-element.js'))
-      .toEqual(['dist/theme.css', ...['ubc', 'node', 'scripts/check-theme', ...others].map((name) => `dist/${name}.js`)].sort())
-    for (const name of ['ubc', ...others]) {
+      .toEqual(['dist/theme.css', ...['ubc', 'node', 'scripts/check-theme', 'speak-pieces', ...others].map((name) => `dist/${name}.js`)].sort())
+    for (const name of ['ubc', 'speak-pieces', ...others]) { // speak-pieces is a part of ubc-speak, for the thread of the sound
       const script = read(`dist/${name}.js`)
       expect(gzipSync(script).length, name).toBeLessThan(limits[name] ?? 8_000)
       expect(script, name).not.toMatch(/\/\*\*|\bimport\b(?![(.])/) // import() loads an extra, and import.meta is its folder

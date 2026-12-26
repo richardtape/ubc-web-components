@@ -1275,6 +1275,8 @@ An element sets these values for the elements inside it. Read them, and do not s
   }
   :where(ubc-writing > [slot^="tools"] > svg) { flex: none; inline-size: 1.5rem; block-size: 1.5rem; vertical-align: middle }
   :where(ubc-writing > [slot^="tools"] > svg:not([fill])) { fill: currentColor }
+  /* The place of ubc-speak while its script is on its way. Without ubc.js there is no place, because nobody can speak then. */
+  :where(ubc-writing:defined) > ubc-speak:not(:defined) { inline-size: 2.75rem; block-size: 2.75rem }
   /* What a person added, such as files. Each line is a name and a button that removes it. */
   :where(ubc-writing > ul[slot="added"]) { display: flex; flex-wrap: wrap; gap: 0.375rem; max-inline-size: none; margin: 0; padding: 0.375rem 0.375rem 0; list-style: none }
   :where(ubc-writing > ul[slot="added"]:not(:has(> li))) { display: none }

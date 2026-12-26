@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Questions about climate, Climate course</title>
+  <!-- These two addresses are for this folder only. In your app, write /ui/theme.css and /ui/ubc.js. -->
+  <link rel="stylesheet" href="../../../dist/theme.css">
+  <script type="module" src="../../../dist/ubc.js"></script>
+  <script type="module" src="no-server.js"></script>
+  <script type="module" src="speak.js"></script>
+  <script type="module" src="ask.js"></script>
+</head>
+<body>
+<ubc-app name="Climate course" person="Sam Rivera">
+<ubc-chat name="Questions about climate" by="Climate tutor">
+<div slot="top">
+<h1>Questions about climate</h1>
+<p>Ask about weeks 1 to 4. The tutor answers from the course notes.</p>
+</div>
+<form slot="box" method="post" action="/chat">
+<ubc-writing name="message" keep="chat" layout="line">
+<label for="message">Your question</label>
+<textarea id="message" name="message" rows="1" autocomplete="off" required></textarea>
+<ubc-speak slot="tools-end"></ubc-speak>
+<button slot="tools-end" aria-label="Send" title="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+<p slot="below">No service hears you here. The words are made up.</p>
+</ubc-writing>
+</form>
+<span slot="note">Climate tutor is an AI, and AI can be wrong. Check what matters. Dr. Lee can read this conversation.</span>
+</ubc-chat>
+</ubc-app>
+</body>
+</html>

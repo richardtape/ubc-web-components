@@ -48,6 +48,7 @@
 <li><a href="ubc-prose.html">ubc-prose</a></li>
 <li><a href="ubc-question.html">ubc-question</a></li>
 <li><a href="ubc-sources.html">ubc-sources</a></li>
+<li><a href="ubc-speak.html">ubc-speak</a></li>
 <li><a href="ubc-timer.html">ubc-timer</a></li>
 <li><a href="ubc-turn.html">ubc-turn</a></li>
 <li><a href="ubc-upload.html">ubc-upload</a></li>
@@ -354,7 +355,7 @@ customElements.whenDefined('ubc-writing').then((writing) =&gt; writing.clearAll(
 </td></tr>
 <tr><th scope="row"><code>take()</code></th><td><p>Takes the words out of the box, for a script that sends them, such as <code>ubc-chat</code>. The person can write the next words at once. It returns a function. Call that when your server has the words. Until then, <code>keep</code> keeps them in this tab for one hour, so a person who loads the page again can put them back. This page does not offer them, because your script has them.</p>
 </td></tr>
-<tr><th scope="row"><code>customElements.get('ubc-writing').clearAll()</code></th><td><p>Removes every draft and every copy of this site from this browser. Call it when a person signs out, on any page. Words stay in a box that is open. An app that signs a person out without loading a page must empty its boxes too.</p>
+<tr><th scope="row"><code>customElements.get('ubc-writing').clearAll()</code></th><td><p>Removes every draft and every copy of this site from this browser. Call it when a person signs out, on any page. What a person said to a <code>ubc-speak</code> on this page goes too, and its microphone goes off. Words stay in a box that is open. An app that signs a person out without loading a page must empty its boxes too.</p>
 </td></tr>
 </tbody>
 </table></ubc-table>

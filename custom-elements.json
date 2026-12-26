@@ -1861,7 +1861,7 @@
               "kind": "method",
               "name": "clearAll",
               "static": true,
-              "description": "Removes every draft and every copy of this site from this browser. Call it when a person signs out, on any page.\nWords stay in a box that is open. An app that signs a person out without loading a page must empty its boxes too."
+              "description": "Removes every draft and every copy of this site from this browser. Call it when a person signs out, on any page.\nWhat a person said to a `ubc-speak` on this page goes too, and its microphone goes off.\nWords stay in a box that is open. An app that signs a person out without loading a page must empty its boxes too."
             }
           ],
           "events": [],
@@ -3816,6 +3816,128 @@
           "declaration": {
             "name": "UbcQuestion",
             "module": "dist/question.js"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "dist/speak.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "name": "UbcSpeak",
+          "tagName": "ubc-speak",
+          "description": "A tool for the box of `ubc-writing`: a person speaks, and your app writes the words down. The person starts it and stops it.\n\nThe element sends the sound nowhere. When a person starts, your app gets the event `ubc-speak`. Call `detail.answer(…)` in its listener at\nonce, with a promise of `{ text }`, or with a list that goes on. With no answer, the element warns, and the microphone goes off.\n\n| What the person does | The sound | The microphone |\n|---|---|---|\n| presses Stop | goes to your app | goes off |\n| presses the button that drops it | is gone, and `signal` aborts | goes off |\n| speaks for 5 minutes | goes to your app | goes off, and a sentence says so |\n| locks the phone, or the microphone goes away | goes to your app | goes off, and a sentence says so |\n| leaves the page, or your app takes the box away | is gone, and `signal` aborts | goes off |\n| speaks, and your app hides the box | is gone, and `signal` aborts | goes off |\n| resets the form, or your app calls `clearAll` of `ubc-writing` at sign-out | is gone, and `signal` aborts | goes off |\n| presses Escape | stays | stays on |\n| sends the form, speaks again or presses \"Drop it\" after a failure | is gone | is off already |\n\nWhile it listens and while the words are on their way, nobody can type in the box, and Send waits. Nothing is ever sent by itself.\n\n**The words** go in where the caret was, after selected words, with a space where it is needed. The textarea sends `input`. More words\nthan `max` all stay. Then the focus is in the box, and a line below asks the person to check the words. It names the ones in `unsure`.\n\"Take out what I said\" gives back the text from before. It goes when the person changes the text, sends the form or speaks again.\n\n**While the person speaks:** give `answer` an async list, such as an async generator. Each `{ text }` has the whole text until now, and\nyour service can change its last words. The words show at their place in the box as they come. The textarea sends one `input`, when the list ends.\nSo end the list after the last words. After Stop, the box waits for that. A drop takes away all the words of the recording.\n\n`detail.pieces` is the sound for such a service: a `ReadableStream` of `ArrayBuffer`. A piece has 100 ms: 16-bit little endian, one channel,\n24,000 samples a second. Read it at once, before any `await`, or the first words are not in it. It closes at Stop, and fails at a drop.\n\n**When it fails,** because your promise rejects or your list throws, the typed words stay, and so do the words that came. A list that\nends before the person stops counts as a lost connection. The sound stays too, only in the memory of the page. \"Try again\" sends\n`ubc-speak` again, with the same sound and a new `signal`, so your listener needs nothing more.\n\nWhen your app makes the box `readonly` or `disabled` while a person speaks, the box stays closed, and no words go in.\n\nIt does not use the speech recognition of the browser. That can send the voice to a company that UBC did not choose.",
+          "attributes": [
+            {
+              "name": "look",
+              "type": {
+                "text": "\"icon\" | \"word\""
+              },
+              "description": "What the button shows: a microphone, or a microphone and the word \"Speak\". The default is \"icon\".",
+              "fieldName": "look"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "look",
+              "attribute": "look",
+              "type": {
+                "text": "\"icon\" | \"word\" | null"
+              },
+              "description": "What the button shows: a microphone, or a microphone and the word \"Speak\". The default is \"icon\"."
+            }
+          ],
+          "events": [
+            {
+              "name": "ubc-speak",
+              "type": {
+                "text": "CustomEvent<{ recording: Promise<{ file: File, seconds: number }>, pieces: ReadableStream<ArrayBuffer>, signal: AbortSignal, answer: (words: Promise<{ text: string, unsure?: string[] }> | AsyncIterable<{ text: string, unsure?: string[] }>) => void }>"
+              },
+              "description": "A person started to speak. `recording` is a promise of the sound, `{ file, seconds }`. `pieces` is the sound while the person speaks. Give a promise of the words to `answer`, or a list that goes on. Give `signal` to `fetch`."
+            }
+          ],
+          "slots": [],
+          "cssParts": [],
+          "cssProperties": [
+            {
+              "name": "--ubc-color-bad",
+              "description": "What failed, and a danger button.",
+              "default": "light-dark(#b3261e, #ffb0a8)"
+            },
+            {
+              "name": "--ubc-radius",
+              "description": "The corners of controls and surfaces.",
+              "default": "0.25rem"
+            },
+            {
+              "name": "--ubc-color-page",
+              "description": "The background of the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#ffffff, #002145)"
+            },
+            {
+              "name": "--ubc-color-surface",
+              "description": "A quiet area on the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#e6edf5, #0c3059)"
+            },
+            {
+              "name": "--ubc-color-text",
+              "description": "Words, and the background of the header on a light page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#002145, #ffffff)"
+            },
+            {
+              "name": "--ubc-color-line",
+              "description": "A line between things, never the only sign of a control. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#c5d1df, #2f5078)"
+            },
+            {
+              "name": "--ubc-color-action",
+              "description": "Things to press, and links. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#0055b7, #8cc2ff)"
+            },
+            {
+              "name": "--ubc-color-on-action",
+              "description": "Words on action, and on bad. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#ffffff, #002145)"
+            },
+            {
+              "name": "--ubc-color-focus",
+              "description": "The ring around the thing that has the focus.",
+              "default": "var(--ubc-color-action)"
+            },
+            {
+              "name": "--ubc-control-edge-width",
+              "description": "The thickness of that edge.",
+              "default": "2px"
+            },
+            {
+              "name": "--ubc-control-radius",
+              "description": "The corners of a button and of an input.",
+              "default": "var(--ubc-radius)"
+            },
+            {
+              "name": "--ubc-button-background",
+              "description": "The background of a main button.",
+              "default": "var(--ubc-color-action)"
+            },
+            {
+              "name": "--ubc-button-text",
+              "description": "The words on a main button.",
+              "default": "var(--ubc-color-on-action)"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "custom-element-definition",
+          "name": "ubc-speak",
+          "declaration": {
+            "name": "UbcSpeak",
+            "module": "dist/speak.js"
           }
         }
       ]
