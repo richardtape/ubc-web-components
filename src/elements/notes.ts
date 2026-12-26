@@ -6,7 +6,7 @@ import { find, ours, textOf, type Place } from '../notes/find.ts'
 import { margin } from '../notes/margin.ts'
 import { one } from '../notes/one.ts'
 import { defaults, wordOf, type NoteWords, type Word, type WordName } from '../notes/words.ts'
-import { writer, writeStyles } from '../notes/write.ts'
+import { isTypedIn, writer, writeStyles } from '../notes/write.ts'
 import { addSheet } from '../sheet.ts'
 
 /**
@@ -556,6 +556,7 @@ export class UbcNotes extends UbcElement {
     // Not for a dialog of the app around it.
     const stop = () => { event.preventDefault(); event.stopPropagation() }
     if (this.#writer.escape(event.target)) return stop()
+    if (isTypedIn(event.target) && this.#noteOf(event.target)) return stop() // a reply in a field of the app
     const open = this.#all.filter(({ id, place }) => place && this.#open.has(id)).map(({ id }) => id)
     const id = open.find((id) => id === this.#focus?.id) ?? [...this.#open].findLast((id) => open.includes(id))
     if (id === undefined) return

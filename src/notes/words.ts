@@ -27,6 +27,7 @@ export const defaults = {
   chooseThis: 'Choose this sentence',
   stop: 'Stop',
   about: 'Your note on',
+  unfinished: 'This note is not finished.',
   startLater: 'Start one word later',
   endEarlier: 'End one word earlier',
   cancel: 'Do not add it',

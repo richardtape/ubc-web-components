@@ -441,7 +441,7 @@
 <li><strong>With a keyboard:</strong> press “Add a note”. Go to a sentence with “Next sentence” and “Sentence before”, then press “Choose this sentence”.</li>
 </ul>
 <p>After “Add a note”, a press on a sentence takes it too. Half a word at the end of a selection becomes a whole one. In the form, “Start one word later” and “End one word earlier” make the words shorter.</p>
-<p>When a person opens another note, the form closes and keeps its words. “Go on with your note” opens it again. Escape on a button of the form does the same. When your app changes the text at that moment, the form keeps its words too.</p>
+<p>When a person opens another note, the form closes and keeps its words. “Go on with your note” opens it again. So does a press on “Add a note to these words”: the note keeps its first words, and the form says that it is not finished. Escape on a button of the form closes it in the same way. When your app changes the text at that moment, the form keeps its words too.</p>
 
 <h2 id="server">What your server must do</h2>
 <p><strong>Your app decides who sees which note. The element shows every note that it gets.</strong> A note that you hide with a style or a script is still in the page. So leave it out on the server.</p>
@@ -588,7 +588,7 @@ function noteItem(person, note) {
   return `&lt;li data-note=&quot;${escape(note.id)}&quot;${place}&gt;
   &lt;blockquote&gt;${escape(note.quote)}&lt;/blockquote&gt;
   &lt;p&gt;&lt;b&gt;${escape(note.kind)}&lt;/b&gt; from ${nameOf(note.by)}&lt;/p&gt;
-  ${linesOf(note)}${mayDelete(person, note) ? `\n  &lt;p&gt;&lt;a href=&quot;${deletePath(note)}&quot; aria-label=&quot;Delete your note on: ${escape(note.quote)}&quot;&gt;Delete your note&lt;/a&gt;&lt;/p&gt;` : ''}
+  ${linesOf(note)}${mayDelete(person, note) ? `\n  &lt;div&gt;&lt;a href=&quot;${deletePath(note)}&quot; aria-label=&quot;Delete your note on: ${escape(note.quote)}&quot;&gt;Delete your note&lt;/a&gt;&lt;/div&gt;` : ''}
 &lt;/li&gt;`
 }
 
@@ -763,9 +763,17 @@ if (process.argv[1] &amp;&amp; realpathSync(process.argv[1]) === import.meta.fil
 <p>All of these show as words, and never as HTML. A note that is not in the new list goes away. When the list is wrong, the console says so, and the last notes stay.</p>
 <p>In the <code>&lt;li&gt;</code> of a note that is there already, <code>notes</code> writes only the <code>&lt;blockquote&gt;</code> and the <code>&lt;p&gt;</code> that are its direct children. Your other parts stay, such as a form or a menu. So do not put a <code>&lt;p&gt;</code> of your own there. Put it in a <code>&lt;div&gt;</code>.</p>
 <p>For a part of your own in a new note, such as a menu, make its <code>&lt;li&gt;</code> first. Give it <code>data-note</code> with the id, put your part in it, and append it to the <code>&lt;ol&gt;</code>. Then set <code>notes</code>.</p>
+<p><strong>Do not draw the <code>&lt;li&gt;</code> with a framework, such as React.</strong> A layout moves an <code>&lt;li&gt;</code> out of the <code>&lt;ol&gt;</code>, and then the framework cannot remove it. Set <code>notes</code>.</p>
 <p>After a script deletes a note, move the focus, for example to a message that says so. If you do not, a person with a keyboard loses their place.</p>
 <h3 id="send">Send a new note with a script</h3>
-<p>Listen for <code>submit</code>, as for any form. After your server saved the note, set <code>notes</code> and call <code>form.reset()</code>. The form then closes and is empty. When it failed, do not call it, and the words stay.</p>
+<p>Listen for <code>submit</code>, as for any form. Do these things in order:</p>
+<ol>
+<li>Keep what the form holds now. Say that you are saving, and take no second press on <em>Save</em>.</li>
+<li>When your server saved the note, compare the form with what you sent. A person can write more while they wait.</li>
+<li>Set <code>notes</code> to the new list.</li>
+<li><strong>If the form still holds what you sent, call <code>form.reset()</code>.</strong> The form then closes and is empty. If it holds something else, do not call it, or those words are gone. Say that they are not saved yet.</li>
+<li>When it failed, do not call it. Say so, and the words stay.</li>
+</ol>
 <section class="example">
 <h3>Sent with a script</h3>
 <div class="live wide"><iframe src="examples/notes/send.html" title="Example: Sent with a script" loading="lazy"></iframe></div>
@@ -820,7 +828,9 @@ if (process.argv[1] &amp;&amp; realpathSync(process.argv[1]) === import.meta.fil
         &lt;label&gt;The words that your note is about &lt;input name=&quot;quote&quot; required&gt;&lt;/label&gt;
         &lt;ubc-writing name=&quot;note&quot; max=&quot;500&quot;&gt;&lt;label for=&quot;note&quot;&gt;Your note&lt;/label&gt;&lt;textarea id=&quot;note&quot; name=&quot;note&quot; required&gt;&lt;/textarea&gt;&lt;/ubc-writing&gt;
         &lt;ubc-message id=&quot;failed&quot; kind=&quot;failed&quot; hidden&gt;We could not save your note. Your words are still here. Try once more.&lt;/ubc-message&gt;
+        &lt;ubc-message id=&quot;newer&quot; kind=&quot;info&quot; hidden&gt;Your note is saved. You wrote more after that, and it is not saved yet.&lt;/ubc-message&gt;
         &lt;button&gt;Save the note&lt;/button&gt;
+        &lt;p id=&quot;sending&quot; role=&quot;status&quot;&gt;&lt;/p&gt;
       &lt;/form&gt;
     &lt;/ubc-notes&gt;
   &lt;/ubc-app&gt;
@@ -832,30 +842,40 @@ if (process.argv[1] &amp;&amp; realpathSync(process.argv[1]) === import.meta.fil
 <pre><code id="code-9">// The script of an app. It sends a new note with no new page. Then it shows the list of notes that the server gives back.
 const notes = document.querySelector('ubc-notes')
 const form = notes.querySelector('form[slot=&quot;write&quot;]') // a menu in a note has a form too
+const save = form.querySelector('button:not([type=&quot;button&quot;])')
+const sending = document.getElementById('sending')
 const saved = document.getElementById('saved')
+const newer = document.getElementById('newer')
 const failed = document.getElementById('failed')
+const read = () =&gt; new URLSearchParams(new FormData(form)).toString()
 
 form.addEventListener('submit', async (event) =&gt; {
   event.preventDefault()
-  if (form.ariaBusy) return // it is on its way
-  form.ariaBusy = 'true'
-  failed.hidden = true
+  if (save.ariaDisabled) return // it is on its way
+  save.ariaDisabled = 'true'
+  sending.textContent = 'Saving your note…'
+  saved.hidden = newer.hidden = failed.hidden = true
+  const sent = read()
   let list
   try {
-    const answer = await fetch(form.getAttribute('action'), { method: 'POST', headers: { accept: 'application/json' }, body: new URLSearchParams(new FormData(form)) })
+    const answer = await fetch(form.getAttribute('action'), { method: 'POST', headers: { accept: 'application/json' }, body: new URLSearchParams(sent) })
     // Only 201 says that it is saved. A sign-in page, for example, comes with 200.
     if (answer.status === 201) list = await answer.json()
   } catch {
     // The connection broke. There is no list, so the person learns that it failed.
   }
-  form.ariaBusy = null
+  save.ariaDisabled = null
+  sending.textContent = ''
   if (!list) {
     failed.hidden = false
     return
   }
+  // A person can write more, or begin another note, while this one is on its way. Those words must stay.
+  const isSame = read() === sent
   notes.notes = list // all the notes that this person may see
-  form.reset() // the form closes, and its words go
-  saved.hidden = false
+  if (isSame) form.reset() // the form closes, and its words go
+  saved.hidden = !isSame
+  newer.hidden = isSame
 })</code></pre>
 </figure>
 </details>
@@ -895,6 +915,7 @@ form.addEventListener('submit', async (event) =&gt; {
 <tr><th scope="row"><code>chooseThis</code></th><td>Choose this sentence</td></tr>
 <tr><th scope="row"><code>stop</code></th><td>Stop</td></tr>
 <tr><th scope="row"><code>about</code></th><td>Your note on</td></tr>
+<tr><th scope="row"><code>unfinished</code></th><td>This note is not finished.</td></tr>
 <tr><th scope="row"><code>startLater</code></th><td>Start one word later</td></tr>
 <tr><th scope="row"><code>endEarlier</code></th><td>End one word earlier</td></tr>
 <tr><th scope="row"><code>cancel</code></th><td>Do not add it</td></tr>
@@ -927,7 +948,7 @@ form.addEventListener('submit', async (event) =&gt; {
 <li>Each number is a button with a name, such as “Note 3, on: reflect only a small part”.</li>
 <li>A press on it opens the note, and the focus goes there. Escape or <em>Close</em> closes it, and the focus goes back to the number.</li>
 <li>In <code>one</code>, the focus stays on “Next note”, and a screen reader gets the words of the note.</li>
-<li>In a field with words, Escape does not close the form. So nobody loses sight of their work by habit.</li>
+<li>In a field with words, Escape closes nothing, also in a field of your own in a note. So nobody loses sight of their work by habit.</li>
 <li>In a browser that cannot mark the words, the numbers alone show the places.</li>
 </ul>
 <h3 id="tested">What we tested, and what not</h3>

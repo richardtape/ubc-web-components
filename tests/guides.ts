@@ -53,6 +53,7 @@ const most = 1000
 const mostOf: Record<string, number> = {
   'ubc-upload': 1300, // its server must be safe, also when an agent reads only this
   'ubc-pick': 1300, // a search on a server, which must not give a name to the wrong person
+  'ubc-notes': 1300, // a script that sends a note must not take the words that a person writes meanwhile
   'ubc-question': 1300, // four kinds, each with its own HTML, and a server that must keep the right answers
 }
 const write = 'Write it in pages/EXTRAS.md, then run `npm run docs`.'

@@ -47,6 +47,9 @@ export const writeStyles = `
 const hasWord = (text: string) => /[\p{L}\p{N}]/u.test(text)
 /** Fields that a person types in, or that use Escape themselves. */
 const fields = 'textarea, select, input:not([type="checkbox"], [type="radio"], [type="submit"], [type="button"])'
+/** A person typed in this field. Escape by habit must not take that out of sight. */
+export const isTypedIn = (part: EventTarget | null): boolean =>
+  part instanceof Element && part.matches(fields) && !part.matches('select, [type="hidden"]') && !!(part as HTMLInputElement).value.trim()
 
 type Around = {
   element: HTMLElement
@@ -101,6 +104,8 @@ export function writer({ element, word, say, changed, begin }: Around): Writer {
   let next: { part(): HTMLElement | undefined; stays?: boolean } | undefined
   /** The person started from a selection, and the row can be far away. */
   let isFar = false
+  /** They wanted to write about other words, and got this note back. */
+  let isUnfinished = false
 
   // ---- Our parts ----
 
@@ -130,11 +135,21 @@ export function writer({ element, word, say, changed, begin }: Around): Writer {
   const end = button('stop', () => rest())
   const choosing = [hint, back, on, take, end]
 
-  const pick = button('addHere', () => { if (picked && pickedIn === read.text) write(picked, true) }, 'ubc-notes-pick')
+  const pick = button('addHere', () => {
+    if (!picked || pickedIn !== read.text) return
+    // A note that waits stays on its own words. An empty one can have others.
+    if (mode === 'rest' && anchor && isTyped()) {
+      getSelection()?.removeAllRanges()
+      open()
+      isUnfinished = true
+      say([word('unfinished')])
+    } else write(picked, true)
+  }, 'ubc-notes-pick')
   pick.setAttribute(ours, '')
   pick.hidden = true
 
   const head = make('div', 'ubc-notes-write')
+  const unfinished = make('p')
   const about = make('p')
   const quote = make('blockquote')
   const tools = make('div')
@@ -143,7 +158,7 @@ export function writer({ element, word, say, changed, begin }: Around): Writer {
   const earlier = button('endEarlier', () => shorten(0, 1))
   const again = button('chooseAgain', () => choose())
   tools.append(notThere, later, earlier, again)
-  head.append(about, quote, tools)
+  head.append(unfinished, about, quote, tools)
   const cancel = button('cancel', () => close())
   cancel.setAttribute(ours, '')
 
@@ -183,9 +198,11 @@ export function writer({ element, word, say, changed, begin }: Around): Writer {
 
   // ---- What a person does ----
 
+  const isTyped = () => [...form!.elements].some((part) => isTypedIn(part) && part !== field('quote'))
   const open = () => {
     begin()
     mode = 'write'
+    isUnfinished = false
     next = { part: () => {
       const all = [...form!.elements].filter((part): part is HTMLElement => part.checkVisibility() && part.matches(':enabled'))
       return all.find((part) => part.matches(fields)) ?? all[0]
@@ -430,6 +447,8 @@ export function writer({ element, word, say, changed, begin }: Around): Writer {
       for (const [part, name] of buttons) setWords(part, [word(part === add && anchor ? 'goOn' : name)])
       setWords(hint, [word('choose')])
       setWords(about, [word('about')])
+      setWords(unfinished, [word('unfinished')])
+      unfinished.hidden = !isUnfinished
       setWords(notThere, [word('notThere')])
 
       for (const part of choosing) part.hidden = mode !== 'choose'
@@ -496,11 +515,9 @@ export function writer({ element, word, say, changed, begin }: Around): Writer {
       if (mode === 'choose') rest()
       else if (mode !== 'write' || !form!.contains(target as Node)) return false
       // A press by habit must not take work out of sight.
-      else if (!((target as Element).matches(fields) && (target as HTMLInputElement).value.trim())) {
-        const isTyped = [...form!.elements].some((part) => part.matches(fields) && !part.matches('select') && part.checkVisibility() && (part as HTMLInputElement).value.trim())
-        if (isTyped) rest()
-        else close()
-      }
+      else if (isTypedIn(target) || (target as Element).matches('select')) return true
+      else if (isTyped()) rest()
+      else close()
       return true
     },
     putBack() {

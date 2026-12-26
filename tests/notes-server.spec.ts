@@ -196,7 +196,7 @@ test.describe('with no script', () => {
       await page.getByRole('button', { name: 'Save the note' }).click()
       await expect(page).toHaveURL(server.url + essay)
       const mine = page.getByRole('listitem').filter({ hasText: 'Is it the mass?' })
-      await expect(mine.locator('p')).toHaveText(['Note from Priya', 'Is it the mass?', 'Or the colour?', 'Delete your note'])
+      await expect(mine.locator('p')).toHaveText(['Note from Priya', 'Is it the mass?', 'Or the colour?'])
       await mine.getByRole('link').click()
       await page.getByRole('button', { name: 'Delete' }).click()
       await expect(page).toHaveURL(server.url + essay)

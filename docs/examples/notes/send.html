@@ -46,7 +46,9 @@
         <label>The words that your note is about <input name="quote" required></label>
         <ubc-writing name="note" max="500"><label for="note">Your note</label><textarea id="note" name="note" required></textarea></ubc-writing>
         <ubc-message id="failed" kind="failed" hidden>We could not save your note. Your words are still here. Try once more.</ubc-message>
+        <ubc-message id="newer" kind="info" hidden>Your note is saved. You wrote more after that, and it is not saved yet.</ubc-message>
         <button>Save the note</button>
+        <p id="sending" role="status"></p>
       </form>
     </ubc-notes>
   </ubc-app>

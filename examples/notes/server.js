@@ -117,7 +117,7 @@ function noteItem(person, note) {
   return `<li data-note="${escape(note.id)}"${place}>
   <blockquote>${escape(note.quote)}</blockquote>
   <p><b>${escape(note.kind)}</b> from ${nameOf(note.by)}</p>
-  ${linesOf(note)}${mayDelete(person, note) ? `\n  <p><a href="${deletePath(note)}" aria-label="Delete your note on: ${escape(note.quote)}">Delete your note</a></p>` : ''}
+  ${linesOf(note)}${mayDelete(person, note) ? `\n  <div><a href="${deletePath(note)}" aria-label="Delete your note on: ${escape(note.quote)}">Delete your note</a></div>` : ''}
 </li>`
 }
 
