@@ -9,6 +9,7 @@ import { matches, parts } from './search.ts'
 // - What is chosen is in the field, before the words. So its list makes no box of its own.
 // - `--_pick-room` is what is free between the field and the lower edge of the window, or the keyboard of a phone.
 // - `.end` makes the page longer while the list needs that. It is in no box of the app, so there is nothing to put back.
+// - A dialog of the app would cut the list off. So the list takes room there (`.inside`), and the dialog grows or scrolls.
 // - The sign of Remove has no words for a screen reader. The word itself stays in the name of the button.
 export const styles = `
   .field { max-inline-size: 40rem }
@@ -48,7 +49,8 @@ export const styles = `
   }
   .field .arrow { position: absolute; inset-block-end: 0.375rem; inset-inline-end: 0.25rem; inline-size: 2.75rem; min-inline-size: 44px; min-block-size: max(44px, 2.75rem); padding: 0; border: 0; color: var(--ubc-color-text); font-size: 1.25rem }
   .field .end { position: absolute; inset-block-start: 100%; inline-size: 1px; block-size: 0; visibility: hidden; pointer-events: none }
-  .field .drop { position: absolute; z-index: 4; inset-block-start: calc(100% + 0.375rem); inset-inline: 0; border: 2px solid var(--ubc-color-control); border-radius: var(--ubc-radius); background: var(--ubc-color-page); box-shadow: 0 10px 28px rgb(0 0 0 / 0.2) }
+  .field .drop { position: absolute; z-index: 4; inset-block-start: calc(100% + 0.375rem); inset-inline: 0; box-sizing: border-box; border: 2px solid var(--ubc-color-control); border-radius: var(--ubc-radius); background: var(--ubc-color-page); box-shadow: 0 10px 28px rgb(0 0 0 / 0.2) }
+  .field .inside .drop { position: relative; inset: auto; margin-block-start: 0.375rem }
   .field .drop > * { box-sizing: border-box; max-block-size: max(6rem, min(19rem, var(--_pick-room, 19rem))); margin: 0; overflow: auto; overscroll-behavior: contain }
   .field .drop .nothing, .field .drop .hint { padding: 1rem }
   .field .drop ul { position: relative; padding: 0.25rem }
@@ -102,6 +104,9 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
   /** The person typed, and the first option of the next answer becomes active. */
   let waits = false
   let marked: HTMLElement | null = null
+  /** The dialog of the app around the open list. */
+  let dialog: Element | null = null
+  let isDown = false
   let closing: ReturnType<typeof setTimeout> | undefined
 
   const activate = () => {
@@ -163,7 +168,9 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
   }
   /** The list ends above the lower edge of the window, and above the keyboard of a phone. */
   const fit = () => {
-    if (!drop.hidden) give(`${Math.floor(view.offsetTop + view.height - topOf(drop) - 12)}px`)
+    if (drop.hidden) return
+    give(`${Math.floor(dialog ? view.height * 0.4 : view.offsetTop + view.height - topOf(drop) - 12)}px`)
+    if (dialog) drop.style.minBlockSize = `${drop.offsetHeight}px` // else the dialog changes its height at each key
   }
   /** Puts the field at this place on the screen: the arrow is always at its lower edge. What is above it moves, and not what is under a finger. */
   const keep = (top: number) => {
@@ -174,18 +181,22 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
       end.style.blockSize = `${Math.ceil(Math.max(innerHeight, document.documentElement.clientHeight) - topOf(end) + moved)}px`
       moved = back(host, arrow, top)
     }
-    if (moved <= -1) { // the page is at its top
-      combo.style.marginBlockStart = `calc(0.5rem + ${-moved}px)`
-      back(host, arrow, top)
+    // The page is at its top. A dialog in the middle of the window grows on both sides, so there it takes more than one step.
+    for (let gap = 0, step = 0; moved <= -1 && step < 8; step++) {
+      combo.style.marginBlockStart = `calc(0.5rem + ${gap -= moved}px)`
+      moved = back(host, arrow, top)
     }
     fit()
   }
   /** With little room below the field, the page scrolls. The field itself stays in sight, also when that leaves less for the list. */
   const bring = () => {
     if (drop.hidden) return
+    drop.style.minBlockSize = ''
     give('12rem')
-    const above = topOf(input) - view.offsetTop
-    const more = Math.max(0, drop.getBoundingClientRect().bottom + 8 - view.offsetTop - view.height)
+    if (dialog) fit()
+    const around = dialog?.getBoundingClientRect()
+    const above = topOf(input) - Math.max(view.offsetTop, around?.top ?? 0)
+    const more = Math.max(0, drop.getBoundingClientRect().bottom + 8 - Math.min(view.offsetTop + view.height, around?.bottom ?? Infinity))
     const most = above - Math.min(80, view.height / 6)
     keep(topOf(arrow) - (above < 8 ? above - 8 : Math.min(more, Math.max(0, most))))
   }
@@ -193,6 +204,9 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
     if (isOpen) return
     clearTimeout(closing)
     isOpen = true
+    dialog = host.closest('dialog, [role="dialog"]')
+    combo.classList.toggle('inside', !!dialog)
+    combo.style.paddingBlockEnd = ''
     draw()
     bring()
     if (!hint.hidden) say(() => ['Type to search.'])
@@ -202,9 +216,14 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
     if (drop.contains(root.activeElement)) input.focus()
     isOpen = waits = false
     at = undefined
+    if (dialog) combo.style.paddingBlockEnd = `${topOf(end) - box.getBoundingClientRect().bottom}px`
     draw()
-    // The page moves now, so this waits until a press that closed the list is over.
-    closing = setTimeout(() => { end.style.blockSize = combo.style.marginBlockStart = '' }, 400)
+    // The page or the dialog moves now, so this waits until a press that closed the list is over.
+    const tidy = () => {
+      if (isDown) closing = setTimeout(tidy, 400)
+      else end.style.blockSize = combo.style.marginBlockStart = combo.style.paddingBlockEnd = ''
+    }
+    closing = setTimeout(tidy, 400)
   }
   const cannot = () => say(() => ['You cannot change this one.'])
   /** Chooses, or takes away, and says so. At the most, the element itself says why nothing happens. */
@@ -227,7 +246,9 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
     }
   }
 
-  /** The last press on an option. */
+  for (const name of ['pointerdown', 'pointerup', 'pointercancel']) addEventListener(name, () => { isDown = name === 'pointerdown' }, { signal, capture: true })
+
+  /** The last press on an option, or the one that opened the list. */
   let last = { time: -1000, x: 0, y: 0, option: list as Element }
   // The second press of two quick ones can meet something else at the same place: Save, when the list closed, or another option.
   // It does nothing then. A press at another place counts, and so does a key, which has no `detail`.
@@ -251,6 +272,7 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
       if (!isOpen) return open()
       activate()
       show()
+      marked?.scrollIntoView({ block: 'nearest', behavior: 'instant' }) // the person can have scrolled the dialog
     } else if ((key === 'Home' || key === 'End') && !event.shiftKey) { // on a Mac, these scroll the page
       event.preventDefault()
       const place = key === 'Home' ? 0 : input.value.length
@@ -279,8 +301,10 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
     if (event.composedPath().includes(chosen)) return // Remove took its own button away already
     input.focus()
     if (event.target === arrow && !drop.hidden) return close()
-    if (!isOpen) at = undefined
+    if (isOpen) return
+    at = undefined
     open()
+    last = { time: event.timeStamp, x: event.clientX, y: event.clientY, option: box }
   })
   list.addEventListener('click', ({ target, timeStamp, clientX, clientY }) => {
     const option = (target as Element).closest('li')

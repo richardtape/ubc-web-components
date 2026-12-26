@@ -213,6 +213,61 @@ test('Clear the search: a screen reader does not hear or find the old words', as
   await server.close()
 })
 
+/** A dialog of the app, with only the picker and Save in it. */
+const inDialog = async (page: Page, size: [number, number], type = 'checkbox') => {
+  const server = await start(page, `<dialog aria-label="Topics">${pick('', type)}</dialog><p id="after">After</p>`, size)
+  await adjust(page, '#after { block-size: 200vh }')
+  await page.evaluate(() => document.querySelector('dialog')!.showModal())
+  return server
+}
+/** The active option is in the list, in the dialog and in the window, and so is the field. */
+const inDialogSight = (page: Page) => list(page).evaluate((el) => {
+  const boxes = [el, document.querySelector('dialog')!].map((each) => each.getBoundingClientRect())
+  const active = el.querySelector('.at')!.getBoundingClientRect(), input = (el.getRootNode() as ShadowRoot).querySelector('input')!.getBoundingClientRect()
+  return [...boxes.every(({ top, bottom }) => active.top >= top - 1 && active.bottom <= bottom + 1) ? [] : ['the option is outside'], ...active.top >= 0 && active.bottom <= innerHeight ? [] : ['outside the window'], ...input.top >= boxes[1]!.top ? [] : ['the field is outside']]
+})
+
+test('in a dialog of the app, by keyboard: the active option is always in sight, and the dialog keeps its height while a person types', async ({ page }) => {
+  for (const size of [[1100, 800], [1100, 330]] as [number, number][]) {
+    const server = await inDialog(page, size)
+    await field(page).focus()
+    for (let i = 0; i < 13; i++) {
+      await page.keyboard.press('ArrowDown')
+      expect(await inDialogSight(page), `Down ${i + 1}`).toEqual([])
+    }
+    await page.evaluate(() => document.querySelector('dialog')!.scrollTo(0, 0))
+    await page.keyboard.press('ArrowUp')
+    expect(await inDialogSight(page)).toEqual([])
+    await page.keyboard.press('Enter')
+    expect(await posts(page)).toEqual(['models'])
+    expect(await inDialogSight(page)).toEqual([])
+    const { y } = (await field(page).boundingBox())!
+    await page.keyboard.type('ice')
+    expect(Math.abs((await field(page).boundingBox())!.y - y)).toBeLessThanOrEqual(1)
+    expect(await page.evaluate(() => scrollY), 'the page behind stays').toBe(0)
+    await server.close()
+  }
+})
+
+test('in a dialog: two presses on the field choose nothing, and a slow press on Save meets Save', async ({ page }) => {
+  const server = await inDialog(page, [1100, 800])
+  await field(page).dblclick()
+  await expect(list(page)).toBeVisible()
+  expect(await posts(page)).toEqual([])
+  await page.waitForTimeout(500)
+  await option(page, 'Ice').click()
+  const { x, y, width, height } = (await save(page).boundingBox())!
+  await page.mouse.move(x + width / 2, y + height / 2)
+  await page.waitForTimeout(500)
+  await page.mouse.down()
+  await expect(list(page)).toHaveCount(0)
+  await page.waitForTimeout(700)
+  await page.mouse.up()
+  await expect(page.getByRole('heading', { name: 'Sent' })).toBeVisible()
+  expect(server.sent).toEqual(['topic=ice'])
+  await server.close()
+})
+
 test('a server searches and nothing is chosen: the arrow opens a part that says what to do', async ({ page }) => {
   const server = await start(page, wrap('', '<div slot="find"><label for="q">Search</label><input id="q" name="q"></div>'))
   await page.getByRole('button', { name: 'Open the list' }).click()
@@ -441,6 +496,26 @@ test.describe('by touch', () => {
       for (const [name, top] of places) expect(Math.abs(await topOf(page, name) - top), name).toBeLessThanOrEqual(1)
       await server.close()
     }
+  })
+
+  test('in a dialog of the app, by touch: the options stay under the finger, and a tap on Save meets Save', async ({ page }) => {
+    const server = await inDialog(page, [390, 844])
+    await field(page).tap()
+    await page.waitForTimeout(450)
+    const names = ['Water', 'Ice', 'Oceans', 'Carbon']
+    const places: number[] = []
+    for (const name of names) places.push(await topOf(page, name))
+    const { x } = (await option(page, 'Water').boundingBox())!
+    for (const i of [0, 1, 2, 3, 1]) {
+      await page.touchscreen.tap(x + 40, places[i]! + 20)
+      for (const [at, name] of names.entries()) expect(Math.abs(await topOf(page, name) - places[at]!), name).toBeLessThanOrEqual(1)
+    }
+    expect(await posts(page)).toEqual(['water', 'oceans', 'carbon'])
+    await page.waitForTimeout(450)
+    await save(page).tap()
+    await expect(page.getByRole('heading', { name: 'Sent' })).toBeVisible()
+    expect(server.sent).toEqual(['topic=water&topic=oceans&topic=carbon'])
+    await server.close()
   })
 
   test('two quick taps on a radio option send no form', async ({ page }) => {
