@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { listen, settle, sideways, tooSmall, visit } from './pages.ts'
 import { spacing, wcag } from './look.ts'
+import { extrasReady, open } from './open.ts'
 
 // The layout "card" of ubc-menu: a small list beside the button, over the page. What all layouts share is in menu.spec.ts.
 
@@ -54,7 +55,7 @@ const faults = (page: Page) => page.evaluate(() => {
   const isInMiddle = panel.querySelector('.ubc-menu-ask') && panel.hasAttribute('data-middle')
   if (!isInMiddle && at.left < from.right && at.right > from.left && at.top < from.bottom && at.bottom > from.top) found.push('over its button')
   if (panel.scrollWidth > panel.clientWidth) found.push('it scrolls sideways')
-  const sign = (part: string) => getComputedStyle(panel, part).content !== 'none'
+  const sign = (part: string) => /[▲▼]/.test(getComputedStyle(panel, part).content)
   if (sign('::before') !== panel.scrollTop > 1) found.push(`the sign above is wrong at ${panel.scrollTop}`)
   if (sign('::after') !== panel.scrollHeight - panel.clientHeight - panel.scrollTop > 1) found.push(`the sign below is wrong at ${panel.scrollTop} of ${panel.scrollHeight - panel.clientHeight}`)
   const focused = root.activeElement!
@@ -218,7 +219,7 @@ test('on 320 x 568, Delete is never half hidden with no sign that more follows',
       expect(await faults(page), `${forcedColors}, ${top}`).toEqual([])
       const sign = await card(page).evaluate((panel) => {
         const { content, height, backgroundColor } = getComputedStyle(panel, '::after')
-        return { scrolls: panel.scrollHeight > panel.clientHeight + 1, shows: content !== 'none' && parseFloat(height) >= 16 && backgroundColor !== 'rgba(0, 0, 0, 0)' }
+        return { scrolls: panel.scrollHeight > panel.clientHeight + 1, shows: content.includes('▼') && parseFloat(height) >= 16 && backgroundColor !== 'rgba(0, 0, 0, 0)' }
       })
       expect(sign.shows, `${forcedColors}, ${top}`).toBe(sign.scrolls)
       if (sign.scrolls) {
@@ -243,7 +244,14 @@ test('on 320 x 568, Delete is never half hidden with no sign that more follows',
   await page.setViewportSize({ width: 320, height: 260 })
   await expect.poll(() => faults(page)).toEqual([])
   expect(await card(page).evaluate((panel) => panel.scrollHeight > panel.clientHeight + 1)).toBe(true)
+  // The line with the focus stays in sight, and so does the place in the list.
+  await page.keyboard.press('End')
+  await page.setViewportSize({ width: 320, height: 230 })
+  await settle(page)
+  expect(await faults(page)).toEqual([])
+  await expect(danger(page)).toBeInViewport({ ratio: 0.95 })
   await page.setViewportSize({ width: 320, height: 600 })
+  await settle(page)
   await danger(page).evaluate((line: HTMLElement) => line.click())
   for (const height of [420, 300, 240, 200]) {
     await page.setViewportSize({ width: 320, height })
@@ -344,7 +352,7 @@ test('a press on a bar with an arrow scrolls the list, and runs nothing', async 
   for (const [end, part] of [['bottom', '::after'], ['top', '::before']] as const) {
     const seen = new Set(await whole())
     let presses = 0
-    while (await card(page).evaluate((panel, part) => getComputedStyle(panel, part).content !== 'none', part)) {
+    while (await card(page).evaluate((panel, part) => /[▲▼]/.test(getComputedStyle(panel, part).content), part)) {
       const at = await box(card(page))
       const before = await card(page).evaluate((panel) => panel.scrollTop)
       for (const y of [3, 12, 20]) {
@@ -359,9 +367,165 @@ test('a press on a bar with an arrow scrolls the list, and runs nothing', async 
     }
     expect(seen.size, `each line was whole once, to the ${end}`).toBe(15)
   }
+  // At an end the bar has no arrow. A next press at that spot runs nothing too.
+  for (const end of ['top', 'bottom']) {
+    await card(page).evaluate((panel, end) => panel.scrollTo(0, end === 'top' ? 0 : panel.scrollHeight), end)
+    await settle(page)
+    expect(await whole()).toContain(end === 'top' ? 0 : 14)
+    const at = await box(card(page))
+    for (const y of [3, 12, 20]) await page.mouse.click(at.left + 40, end === 'bottom' ? at.bottom - y : at.top + y)
+  }
   await expect(page).not.toHaveTitle('It ran')
   await expect(card(page)).toBeVisible()
 })
+
+// The shared part stops a rising count as a double press. It gets a way for a layout to say that a press is its own.
+test.fixme('four quick presses on a bar scroll four times', async ({ page }) => {
+  await start(page, 'smallest', 390, 400)
+  await write(page, `<div id="at">${one.replace(/<ul>.*<\/ul>/s, `<ul>${Array.from({ length: 40 }, (_, i) => `<li><button name="action" value="a${i}">Action ${i}</button></li>`).join('')}</ul>`)}</div>`)
+  await button(page).click()
+  const at = await box(card(page))
+  await page.mouse.move(at.left + 40, at.bottom - 12)
+  const tops = new Set<number>()
+  for (let clickCount = 1; clickCount <= 4; clickCount++) {
+    await page.mouse.down({ clickCount })
+    await page.mouse.up({ clickCount })
+    await settle(page)
+    tops.add(await card(page).evaluate((panel) => panel.scrollTop))
+  }
+  expect(tops.size).toBe(4)
+})
+
+test('when the menu asks again, or gets its room back, the question is where a person sees all of it', async ({ page }) => {
+  await start(page, 'smallest', 320, 568)
+  await write(page, `<div id="at">${one}</div>`)
+  await adjust(page, ':root { font-size: 200% } #at { position: fixed; inset-block-start: 250px }')
+  await button(page).click()
+  await danger(page).evaluate((line: HTMLElement) => line.click())
+  await expect(card(page)).toHaveAttribute('data-middle')
+  const before = await box(card(page))
+  for (const about of ['Ice 2', 'Ice core 3']) {
+    await page.locator('li > [data-asks]').evaluate((line: HTMLElement, about) => { line.dataset.asks = `Delete “${about}”?` }, about)
+    await read(page)
+    await card(page).locator('.danger').click()
+    await expect(page.locator('.ubc-menu-ask p').first()).toHaveText(`Delete “${about}”?`)
+    await settle(page)
+    expect(await faults(page), about).toEqual([])
+    await expect(keep(page)).toBeInViewport({ ratio: 0.95 })
+    // It is only as high as its words.
+    expect((await box(card(page))).height, about).toBeLessThanOrEqual(before.height + 1)
+    expect((await box(card(page))).bottom - (await box(keep(page))).bottom).toBeLessThan(40)
+  }
+  // The list was higher than the window is now.
+  await page.keyboard.press('Escape')
+  await adjust(page, ':root { font-size: 100% } #at { inset-block-start: 60px }')
+  await button(page).click()
+  await danger(page).evaluate((line: HTMLElement) => line.click())
+  await page.setViewportSize({ width: 320, height: 240 })
+  await expect(card(page)).toHaveAttribute('data-middle')
+  await page.locator('li > [data-asks]').evaluate((line: HTMLElement) => { line.dataset.asks = 'Delete “Ice 4”?' })
+  await read(page)
+  await card(page).locator('.danger').click()
+  await expect(page.locator('.ubc-menu-ask p').first()).toHaveText('Delete “Ice 4”?')
+  await settle(page)
+  expect(await faults(page)).toEqual([])
+  await expect(keep(page)).toBeInViewport({ ratio: 0.95 })
+  expect(await card(page).evaluate((panel) => panel.scrollHeight - panel.clientHeight)).toBeLessThanOrEqual(1)
+  // The window gets higher.
+  await page.setViewportSize({ width: 320, height: 1100 })
+  await expect(card(page)).not.toHaveAttribute('data-middle')
+  expect(await faults(page)).toEqual([])
+  const [from, at] = [await box(button(page)), await box(card(page))]
+  expect(at.top - from.bottom).toBeCloseTo(8, 0)
+})
+
+test('the height of the list does not send a question away that fits beside its button', async ({ page }) => {
+  await start(page, 'smallest', 390, 600)
+  await write(page, `<p id="before"></p>${one}<p id="long"></p>`)
+  await adjust(page, '#before { block-size: 400px } #long { block-size: 3000px }')
+  // The list opens below, and then a scroll leaves less room there than the list needs, and enough for the question.
+  await page.evaluate(() => scrollTo(0, 420))
+  await button(page).click()
+  await expect(card(page)).toHaveAttribute('data-side', 'below')
+  const { height } = await box(card(page))
+  await page.evaluate((by) => scrollBy(0, by), (await box(button(page))).bottom - (600 - 16 - height + 20))
+  await settle(page)
+  await danger(page).evaluate((line: HTMLElement) => line.click())
+  await settle(page)
+  await expect(card(page)).toHaveAttribute('data-side', 'below')
+  await expect(card(page)).not.toHaveAttribute('data-middle')
+  expect(await faults(page)).toEqual([])
+  // The window gets a little lower. The height that the question has now does not count either.
+  await page.setViewportSize({ width: 390, height: 580 })
+  await settle(page)
+  await expect(card(page)).toHaveAttribute('data-side', 'below')
+  await expect(card(page)).not.toHaveAttribute('data-middle')
+  expect(await faults(page)).toEqual([])
+})
+
+for (const site of ['ubc.test', 'course.example'])
+  test(`in a tall frame of ${site}, the question is in the part of the window that a person sees`, async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 700 })
+    await open(page, 'examples/app/smallest.html')
+    await page.route(`http://${site}/outer`, (route) => route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><title>Course</title><body style="margin:0"><div style="height:200px">The course</div>
+        <iframe title="The app" src="http://ubc.test/examples/app/smallest.html" style="display:block;border:0;width:340px;height:2000px"></iframe><div style="height:900px"></div>`,
+    }))
+    await page.goto(`http://${site}/outer`)
+    const frame = page.frames()[1]!
+    await frame.waitForLoadState()
+    const [from, panel, no] = [frame.getByRole('button', { name: 'Actions for Ice core data' }), frame.locator('.ubc-menu-panel:popover-open'), frame.getByRole('button', { name: 'Keep it' })]
+    /** Asks with this note, with the button at this height of the window. */
+    const ask = async (note: string, y: number) => {
+      await frame.evaluate((html) => {
+        document.body.innerHTML = `<main>${html}</main>`
+        Object.assign(document.querySelector('form')!.style, { padding: '1000px 0 800px' }) // a real app is as high as its frame
+      }, one.replace('21 students have opened it.', note))
+      await extrasReady(frame)
+      await settle(frame)
+      const { y: now } = (await from.boundingBox())!
+      await page.evaluate((by) => scrollBy({ top: by, behavior: 'instant' }), now - y)
+      await settle(page)
+      await from.click()
+      await expect(panel).toHaveCSS('opacity', '1')
+      await frame.locator('[data-asks]:visible').evaluate((line: HTMLElement) => line.click())
+      await expect(no).toBeFocused()
+      await page.waitForTimeout(150)
+    }
+    const isInSight = async (all: boolean, high: number) => {
+      const [at, end] = [await box(panel), await box(no)]
+      expect(at.top).toBeGreaterThanOrEqual(0)
+      expect(at.bottom).toBeLessThanOrEqual(high)
+      expect(end.bottom).toBeLessThanOrEqual(at.bottom)
+      expect(await panel.evaluate((each) => [each.scrollHeight - each.clientHeight > 1, getComputedStyle(each, '::before').content.includes('▲'), getComputedStyle(each, '::after').content.includes('▼')])).toEqual([!all, !all, false])
+    }
+    const words = 'Their notes and their answers to the quiz go too. '
+    await ask(words.repeat(9), 330)
+    await expect(panel).toHaveAttribute('data-middle')
+    await isInSight(true, 700)
+    // The person scrolls the outer page a little: the question stays in the middle of what shows.
+    await page.evaluate(() => scrollBy({ top: 60, behavior: 'instant' }))
+    await page.waitForTimeout(150)
+    await isInSight(true, 700)
+    await page.keyboard.press('Escape')
+    // Higher than the window: its end shows, and the bar says that more is above.
+    await ask(words.repeat(20), 330)
+    await isInSight(false, 700)
+    await page.keyboard.press('Escape')
+    // The outer window gets lower while a short question shows beside its button.
+    await ask('21 students have opened it.', 200)
+    await expect(panel).toHaveAttribute('data-side', 'below')
+    // Here the question still fits below, and the list does not.
+    await page.setViewportSize({ width: 900, height: 490 })
+    await page.waitForTimeout(300)
+    await isInSight(true, 490)
+    await expect(panel).toHaveAttribute('data-side', 'below')
+    await expect(panel).not.toHaveAttribute('data-middle')
+    await page.setViewportSize({ width: 900, height: 330 })
+    await page.waitForTimeout(300)
+    await isInSight(true, 330)
+  })
 
 test('it stays in the window at each edge, over a header that stays, and in a wide table', async ({ page }) => {
   await start(page, 'smallest', 700, 600)
