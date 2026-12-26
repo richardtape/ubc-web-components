@@ -1775,7 +1775,7 @@
           "customElement": true,
           "name": "UbcWriting",
           "tagName": "ubc-writing",
-          "description": "An answer in a person's own words. It adds a count and a draft to the textarea inside it. That stays an ordinary\ntextarea: the form posts it, with the script and without it.\n\n**The count.** A character is what `maxlength` and `text.length` count, so an emoji is two or more. A form posts a\nnew line as two characters, so a server changes `\\r\\n` to `\\n` before it counts. The element removes `maxlength`: it\ncuts a long paste, and the person does not see that. All the words stay, and the form waits until they fit.\n\n**The draft.** `keep` keeps two things, for this address with its query, this `keep` and this `name`:\n- the *draft*, in this browser: words that were not sent;\n- one *copy*, in this tab, for one hour: the words that were sent, or an earlier draft. A newer copy replaces it.\n  While the box has other words, two buttons offer to put the copy back or to remove it. The offer does not show the words.\n\n| When | The box | The draft | The copy |\n|---|---|---|---|\n| a person writes | | is saved | stays, or is the earlier draft that was on offer |\n| a person puts words back | gets them | is these words | is the words that were in the box |\n| the form is sent, and the page closes | | is removed, if only white space changed after that | is the sent words |\n| the box was empty or not changed when the form was sent | | an earlier draft on offer is removed | stays, or is that draft |\n| a script or the browser stops the form | | stays | stays |\n| the page opens again | gets the draft | stays | is offered |\n| the server sends other words | stays | stays, and is offered | stays |\n| a person writes before the script loads | stays | is these words | is the old draft |\n| `clear()` | stays | is removed | is removed |\n| the form is reset | gets the server's words | is removed | is removed |\n| `keep`, `name` or the address changes | gets the other draft, if it is empty | stays with its own key | stays with its own key |\n| the back button shows the page after sign-out | opens again, with nothing of the first person | | |\n\n- The copy and its offer end after one hour, because other people can use the same computer. The words on offer are private.\n  When the offer ends while one of its buttons has the focus, the focus goes to the box.\n- A browser does not tell if sent words arrived. So the copy is offered after a good send too, if the box is empty.\n  Show the words that the server has, and there is no offer.\n- The sent words are worth more than an earlier draft, because the person chose to send them.\n- A script that sends the words itself calls `clear()` after its server has them. `form.submit()` sends no event, so\n  use `requestSubmit()`.\n\n**Sign-out on a computer that people share.** Write `autocomplete=\"off\"` on the textarea, or the browser puts the\nwords back by itself when a person goes back. Load ubc.js on the page that the person sees after sign-out, and add\nthe script below. It removes every draft and copy of this site, and the page needs no box.\n\n`customElements.whenDefined('ubc-writing').then((writing) => writing.clearAll())`\n\nAs a second protection, put the person in `keep`, such as `keep=\"week-3-4711\"`. Then the next person has other drafts.\n\nA script that changes the words must send an `input` event from the textarea, or the count and the draft are old.",
+          "description": "An answer in a person's own words. It adds a count and a draft to the textarea inside it. That stays an ordinary\ntextarea: the form posts it, with the script and without it.\n\n**The count.** A character is what `maxlength` and `text.length` count, so an emoji is two or more. A form posts a\nnew line as two characters, so a server changes `\\r\\n` to `\\n` before it counts. The element removes `maxlength`: it\ncuts a long paste, and the person does not see that. All the words stay, and the form waits until they fit.\n\n**The draft.** `keep` keeps two things, for this address with its query, this `keep` and this `name`:\n- the *draft*, in this browser: words that were not sent;\n- one *copy*, in this tab, for one hour: the words that were sent, or an earlier draft. A newer copy replaces it.\n  While the box has other words, two buttons offer to put the copy back or to remove it. The offer does not show the words.\n\n| When | The box | The draft | The copy |\n|---|---|---|---|\n| a person writes | | is saved | stays, or is the earlier draft that was on offer |\n| a person puts words back | gets them | is these words | is the words that were in the box |\n| the form is sent, and the page closes | | is removed, if only white space changed after that | is the sent words |\n| the box was empty or not changed when the form was sent | | an earlier draft on offer is removed | stays, or is that draft |\n| a script or the browser stops the form | | stays | stays |\n| the page opens again | gets the draft | stays | is offered |\n| the server sends other words | stays | stays, and is offered | stays |\n| a person writes before the script loads | stays | is these words | is the old draft |\n| `clear()` | stays | is removed | is removed |\n| the form is reset | gets the server's words | is removed | is removed |\n| `keep`, `name` or the address changes | gets the other draft, if it is empty | stays with its own key | stays with its own key |\n| the back button shows the page after sign-out | opens again, with nothing of the first person | | |\n\n- The copy and its offer end after one hour, because other people can use the same computer. The words on offer are private.\n  When the offer ends while one of its buttons has the focus, the focus goes to the box.\n- A browser does not tell if sent words arrived. So the copy is offered after a good send too, if the box is empty.\n  Show the words that the server has, and there is no offer.\n- The sent words are worth more than an earlier draft, because the person chose to send them.\n- A script that sends the words itself calls `clear()` after its server has them. `form.submit()` sends no event, so\n  use `requestSubmit()`.\n\n**Sign-out on a computer that people share.** Write `autocomplete=\"off\"` on the textarea, or the browser puts the\nwords back by itself when a person goes back. Load ubc.js on the page that the person sees after sign-out, and add\nthe script below. It removes every draft and copy of this site, and the page needs no box.\n\n`customElements.whenDefined('ubc-writing').then((writing) => writing.clearAll())`\n\nAs a second protection, put the person in `keep`, such as `keep=\"week-3-4711\"`. Then the next person has other drafts.\n\n**The tools.** Put a button of your app in `slot=\"tools\"` or `slot=\"tools-end\"`. Then one frame holds the words and the\ntools. Write `type=\"button\"` on each tool that does not send the form. A tool has words, or an icon with an `aria-label`.\n\n| `layout` | What a person sees |\n|---|---|\n| `toolbar` | The words, and the tools below them |\n| `line` | One row: tools, words, tools. Long words take the whole first row, and the tools go below |\n\nThe count of `max` stands beside the tools. In `line`, it shows only near the limit, or when the words are long.\nAn error, the offer and the slot `below` stand below the frame.\n\nA script that changes the words must send an `input` event from the textarea, or the count and the draft are old.",
           "attributes": [
             {
               "name": "name",
@@ -1800,6 +1800,14 @@
               },
               "description": "Keeps a draft in this browser until the form is sent. Give each question its own `keep`.",
               "fieldName": "keep"
+            },
+            {
+              "name": "layout",
+              "type": {
+                "text": "\"toolbar\" | \"line\""
+              },
+              "description": "Where the tools stand. The default is \"toolbar\". With no tools, it does nothing.",
+              "fieldName": "layout"
             }
           ],
           "members": [
@@ -1831,6 +1839,15 @@
               "description": "Keeps a draft in this browser until the form is sent. Give each question its own `keep`."
             },
             {
+              "kind": "field",
+              "name": "layout",
+              "attribute": "layout",
+              "type": {
+                "text": "\"toolbar\" | \"line\" | null"
+              },
+              "description": "Where the tools stand. The default is \"toolbar\". With no tools, it does nothing."
+            },
+            {
               "kind": "method",
               "name": "clear",
               "description": "Removes the draft and the copy of this box, for the present address and in this tab. The words stay in the box, and\nthe next key press saves them again. It never puts words in the box. For sign-out, use `clearAll`."
@@ -1851,7 +1868,23 @@
           "slots": [
             {
               "name": "",
-              "description": "A label and its textarea."
+              "description": "A label and its textarea. The textarea stands directly in the element when there are tools."
+            },
+            {
+              "name": "box",
+              "description": "The element puts the textarea here when there are tools. You do not write it."
+            },
+            {
+              "name": "tools",
+              "description": "Tools of your app, at the start of the toolbar."
+            },
+            {
+              "name": "tools-end",
+              "description": "Tools at the end of the toolbar, such as Send."
+            },
+            {
+              "name": "below",
+              "description": "Words below the frame."
             }
           ],
           "cssParts": [],
@@ -1912,6 +1945,11 @@
               "default": "light-dark(#ffffff, #002145)"
             },
             {
+              "name": "--ubc-color-surface",
+              "description": "A quiet area on the page. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#e6edf5, #0c3059)"
+            },
+            {
               "name": "--ubc-color-text",
               "description": "Words, and the background of the header on a light page. We make it from `--ubc-color-brand`.",
               "default": "light-dark(#002145, #ffffff)"
@@ -1920,6 +1958,11 @@
               "name": "--ubc-color-muted",
               "description": "Words that matter less. We make it from `--ubc-color-brand`.",
               "default": "light-dark(#47586e, #b9cbe0)"
+            },
+            {
+              "name": "--ubc-color-line",
+              "description": "A line between things, never the only sign of a control. We make it from `--ubc-color-brand`.",
+              "default": "light-dark(#c5d1df, #2f5078)"
             },
             {
               "name": "--ubc-color-control",
@@ -1945,6 +1988,11 @@
               "name": "--ubc-subheading-letter-spacing",
               "description": "The letter spacing of h2 to h6.",
               "default": "-0.01em"
+            },
+            {
+              "name": "--ubc-control-background",
+              "description": "The background of an input.",
+              "default": "var(--ubc-color-page)"
             },
             {
               "name": "--ubc-control-edge",

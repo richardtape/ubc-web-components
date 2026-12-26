@@ -13,6 +13,23 @@
 <li>Write <code>max</code>, and not <code>maxlength</code>. The person can then paste a long text and make it shorter.</li>
 <li>Check the length on the server too, and refuse a longer text. Anyone can send words without your page.</li>
 </ul>
+<h2 id="tools">Put tools in the box</h2>
+<p>An app can have tools for the words, such as “Add a file”. Write each one in the element, after the textarea. Then one frame holds the words and the tools.</p>
+<!-- live writing/toolbar.html phone | A tool of the app, and the count -->
+<ul>
+<li><code>slot="tools"</code> puts a tool at the start. <code>slot="tools-end"</code> puts it at the end, and Send stands well there.</li>
+<li>Write <code>type="button"</code> on each tool. Without it, the button sends the form.</li>
+<li>A tool shows words, an icon or both. When it has only an icon, write its name in <code>aria-label</code>. An icon is an <code>&lt;svg&gt;</code>.</li>
+<li>A <code>&lt;select&gt;</code> can be a tool too. Give it an <code>aria-label</code> and a <code>name</code>, and the form posts it.</li>
+<li>When a tool changes the words, send an <code>input</code> event from the textarea. The script of this example does that.</li>
+<li>Write your own words for <code>slot="below"</code>, such as the name of a file. They stand below the frame.</li>
+</ul>
+<p>Choose where the tools stand:</p>
+<ul>
+<li>With no <code>layout</code>, or with <code>layout="toolbar"</code>, the tools stand below the words.</li>
+<li><code>layout="line"</code> is one row, for short messages. When the words are long, they take the whole row and the tools go below.</li>
+</ul>
+<p>Write the <code>&lt;textarea&gt;</code> after its <code>&lt;label&gt;</code>, not inside it. With no script, the tools are ordinary buttons below the box.</p>
 <h2 id="keep">Keep a draft</h2>
 <ol>
 <li>Write <code>keep="week-3"</code>, with another name for each question.</li>
