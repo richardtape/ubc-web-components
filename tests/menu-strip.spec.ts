@@ -60,10 +60,16 @@ const still = (page: Page) => page.evaluate(async () => {
 /** What is wrong with an open strip: it covers words, is cut, or is not below its thing. */
 const faults = (page: Page, id: string) => page.locator(`#${id} .ubc-menu-panel`).evaluate((panel) => {
   const found: string[] = []
-  const thing = panel.closest(panel.matches('[data-row]') ? 'tr' : 'td, article') ?? panel.closest('form')!
+  const thing = (panel.matches('[data-row]') && (panel as HTMLElement).offsetParent) || (panel.closest('td, article, [role="listitem"]') ?? panel.closest('form')!)
   const [strip, all] = [panel.getBoundingClientRect(), thing.getBoundingClientRect()]
   if (Math.abs(strip.bottom - all.bottom) > (panel.matches('[data-row]') ? 2 : 40)) found.push('the strip is not at the end of the thing')
   if (strip.top < panel.previousElementSibling!.getBoundingClientRect().bottom - 1) found.push('the strip covers its button')
+  // Where the line above the thing is.
+  const menu = panel.parentElement!
+  const inset = parseFloat(getComputedStyle(menu, '::after').top)
+  let around: Element | null = menu
+  while (around && getComputedStyle(around).position === 'static') around = around.parentElement
+  const line = around!.getBoundingClientRect().top + inset
   const walker = document.createTreeWalker(document.querySelector('main')!, NodeFilter.SHOW_TEXT)
   while (walker.nextNode()) {
     const parent = walker.currentNode.parentElement!
@@ -73,6 +79,7 @@ const faults = (page: Page, id: string) => page.locator(`#${id} .ubc-menu-panel`
     range.selectNodeContents(walker.currentNode)
     for (const { top, bottom, left, right } of range.getClientRects()) {
       if (panel.contains(parent) ? top < strip.top - 1 || bottom > strip.bottom + 1 : top < strip.bottom - 1 && bottom > strip.top + 1 && left < strip.right - 1 && right > strip.left + 1) found.push(`${words}: over other words`)
+      if (top < line && bottom > line + 2 && right > all.left && left < all.right) found.push(`${words}: under the line`)
       if (panel.contains(parent) && (left < 0 || right > innerWidth)) found.push(`${words}: cut`)
     }
   }
@@ -670,4 +677,89 @@ test('a change just before it closes leaves no room, and the browser reports no 
     expect(await written(page)).toEqual([])
   }
   await expect(page.locator('body')).not.toHaveAttribute('data-error')
+})
+
+test('a part that scrolls around the menu does not stop the page', async ({ page }) => {
+  for (const [html, css, id] of [
+    [table(files), 'td { overflow: auto }', 'f1'],
+    [table(files), 'form { overflow: auto }', 'f1'],
+    [table(files), 'ubc-menu { overflow: auto }', 'f1'],
+    [post(), 'article { overflow: auto }', 'p1'],
+    [`<article><h2>Ada Lee</h2><div id="between">${menu('p1', 'your post')}</div></article>`, '#between { overflow: auto }', 'p1'],
+  ] as const) {
+    await start(page, html, { css })
+    await button(page, id).click()
+    await still(page)
+    await expect(panel(page, id), css).toBeVisible()
+    expect(await faults(page, id), css).toEqual([])
+    await ask(page, id)
+    await page.keyboard.press('Escape')
+    await closed(page)
+    expect(await page.locator('main [data-ubc-strip], main :is(tr, td, th, form, article, ubc-menu)[style]:not([style=""])').count(), css).toBe(0)
+  }
+})
+
+test('in a list, and beside a name, the strip is at the end of the item, and the name stays as it was', async ({ page }) => {
+  test.slow()
+  const list = files.map((name, at) => `<div role="listitem" class="item" id="item${at}"><strong>${name}</strong> <div class="does">${menu(`f${at}`, name)}</div></div>`).join('')
+  const words = '<p>I do not see why water vapour is a feedback and not a cause.</p>'.repeat(9)
+  const head = `<article><header class="item" id="item1"><strong>Ada Lee</strong> <div class="does">${menu('f1', 'your post')}</div></header>${words}</article>`
+  for (const width of [1280, 390])
+    for (const [html, css] of [
+      [list, ''],
+      [list, '.item { display: flex; justify-content: space-between; align-items: center }'],
+      [list, '.item { display: flex } .does { display: flex; gap: 8px }'],
+      [list, '.item { display: grid; grid-template-columns: 1fr auto }'],
+      [list, '.does { display: inline-block }'],
+      [head, '.item { display: flex; justify-content: space-between }'],
+      [head.replace('<article>', '<div>').replace('</article>', '</div>').replace(/<div class="does">([^]*?)<\/div><\/header>/, '$1</header>'), '.item { display: flex; justify-content: space-between }'],
+    ] as const) {
+      const what = `${css} ${width} ${html === list ? 'list' : 'header'}`
+      await start(page, html, { width, css })
+      const place = () => page.locator('#item1').evaluate((el) => [el, el.querySelector('strong')!, el.querySelector('ubc-menu > button')!].map((each) => { const { left, top, width } = each.getBoundingClientRect(); return [left, top, width].map(Math.round) }))
+      const before = await place()
+      await button(page).click()
+      await still(page)
+      for (const step of ['list', 'question']) {
+        if (step === 'question') await ask(page)
+        await still(page)
+        expect(await faults(page, 'f1'), `${what} ${step}`).toEqual([])
+        expect(await place(), `${what} ${step}`).toEqual(before)
+        const { strip, item, gap } = await panel(page).evaluate((el) => {
+          const [strip, item] = [el.getBoundingClientRect(), document.querySelector('#item1')!.getBoundingClientRect()]
+          return { strip: strip.width, item: item.width, gap: strip.top - el.previousElementSibling!.getBoundingClientRect().bottom }
+        })
+        expect(strip, what).toBeGreaterThan(item - 3)
+        expect(strip, what).toBeLessThan(item + 1)
+        expect(gap, `${what}: it is near its button`).toBeLessThan(100)
+      }
+      expect(await sideways(page), what).toBe(0)
+      await page.keyboard.press('Escape')
+      await closed(page)
+      expect(await page.locator('main [data-ubc-strip], main [style]').count(), what).toBe(0)
+    }
+})
+
+test('a copy of an open item of a list has no empty room', async ({ page }) => {
+  await start(page, `<div role="list"><div role="listitem" class="item">Ice core data ${menu('f1')}</div></div>`, { css: '.item { display: flex }' })
+  const heights = () => page.locator('.item').evaluateAll((all) => all.map((each) => Math.round(each.getBoundingClientRect().height)))
+  const [before] = await heights()
+  await button(page).click()
+  await still(page)
+  await page.locator('.item').evaluate((el) => { el.after(el.cloneNode(true)) })
+  await still(page)
+  expect((await heights())[1]).toBe(before)
+})
+
+test('when the styles of the app make blocks of the rows, the menu closes', async ({ page }) => {
+  await start(page, table(files, { of: '' }).replaceAll('ubc-table', 'div'), { css: '@media (width < 600px) { table, thead, tbody, tr, td, th { display: block } }' })
+  await button(page).click()
+  await still(page)
+  await page.setViewportSize({ width: 500, height: 800 })
+  await closed(page)
+  await expect(button(page)).toHaveAttribute('aria-expanded', 'false')
+  expect(await written(page)).toEqual([])
+  await button(page).click()
+  await still(page)
+  expect(await faults(page, 'f1')).toEqual([])
 })

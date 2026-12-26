@@ -33,12 +33,12 @@ export const styles = `
     /* At the end of the row, over the space that the row makes for it. It is above the names that stay in place. */
     &[data-row] {
       position: absolute;
-      inset: auto var(--right, 0) 0 var(--left, 0);
+      inset: auto 0 0;
       > * { justify-content: flex-end; padding-inline: max(6px, var(--ubc-table-inset, min(0.75em, 2vw))) }
     }
-    tr &:not([data-row]) { /* it cannot leave its cell, so it is an ordinary part of it */
+    &[data-held] { /* it cannot leave its cell, so it is an ordinary part of it */
       min-inline-size: 6rem;
-      margin-block-start: min(0.625rem, var(--ubc-table-cell-padding, 0.75rem)); /* the button comes out of its line by this much */
+      :is(td, th) & { margin-block-start: min(0.625rem, var(--ubc-table-cell-padding, 0.75rem)) } /* the button comes out of its line by this much */
       > * { inline-size: auto }
     }
     @container (inline-size < 34rem) {
@@ -52,7 +52,8 @@ export const styles = `
   ubc-menu[layout="strip"] {
     &::after { position: absolute; inset: -0.5rem 0 0; border-block: 2px solid var(--ubc-color-text); pointer-events: none }
     &:has(> [aria-expanded="true"])::after { content: "" }
-    tr &::after { inset: 0 var(--right, 0) 0 var(--left, 0) }
+    :is(tr, li, [role="listitem"]) &::after { inset-block-start: 0 }
+    &:has(> [data-held]) { position: relative } /* the lines go around the menu, and not through the words of another cell */
     [data-ubc-stays] & { &::after, > .ubc-menu-panel { z-index: 2 } }
   }
   @keyframes ubc-menu-strip { from { opacity: 0 } }
@@ -101,34 +102,28 @@ const live = new WeakSet<Element>()
 /** No empty style stays. To read it first is needed: Chrome writes it late, and then it would come back. */
 const tidy = (part: Element) => { if (part.getAttribute('style') === '') part.removeAttribute('style') }
 
-/** The cells that reach into a row from an earlier one, or go on below it. */
-const mergedAt = (row: HTMLTableRowElement) => [...row.parentElement!.querySelectorAll<HTMLTableCellElement>(':scope > tr > [rowspan]')].filter((cell) => {
-  const from = (cell.parentElement as HTMLTableRowElement).rowIndex
-  return from <= row.rowIndex && lastOf(cell) >= row.rowIndex
-})
-/** The index of the last row of a cell. 0 in `rowspan` is to the end. */
-const lastOf = (cell: HTMLTableCellElement) => {
-  const row = cell.parentElement as HTMLTableRowElement
-  const end = (row.parentElement!.lastElementChild as HTMLTableRowElement).rowIndex
-  return cell.rowSpan ? Math.min(end, row.rowIndex + cell.rowSpan - 1) : end
-}
-
-export const layout: Layout = ({ host, button, panel }) => {
-  const thingOf = () => host.closest<HTMLElement>('tr, article') ?? host
+export const layout: Layout = ({ host, button, panel, close }) => {
+  /** The row, the item of a list or the post around the menu. */
+  const near = () => host.closest<HTMLElement>('tr, li, [role="listitem"], article')
+  /** The last part in which the app can put the menu beside other things. */
+  const limit = () => near() ?? host.closest('form')?.parentElement ?? host
   // The app copied a thing while its strip was open. The copy is closed, so it gets the styles from before.
-  for (const copy of (thingOf().parentNode as ParentNode).querySelectorAll<HTMLElement>(`[${mark}]`)) {
+  for (const copy of (limit().parentNode as ParentNode).querySelectorAll<HTMLElement>(`[${mark}]`)) {
     if (live.has(copy)) continue
     copy.style.cssText = copy.getAttribute(mark)!
     tidy(copy)
     copy.removeAttribute(mark)
   }
   const forget = () => {
-    for (const name of ['--sight', '--left', '--right']) host.style.removeProperty(name)
+    host.style.removeProperty('--sight')
     tidy(host)
   }
   forget()
 
   let thing: HTMLElement
+  /** Whether the strip is at the end of `thing`, over room that it makes. If not, the strip is an ordinary part of the page. */
+  let isAtEnd = false
+  let display = ''
   let box: Element
   let kept = new Map<HTMLElement, Kept>()
   let isStatic = false
@@ -138,7 +133,7 @@ export const layout: Layout = ({ host, button, panel }) => {
   let last: EventTarget | undefined
   const hear = (event: Event) => { last = event.composedPath()[0] }
   // In the next frame, because the room changes the size of the box, and the browser then reports a loop.
-  const sizes = new ResizeObserver(() => requestAnimationFrame(fit))
+  const sizes = new ResizeObserver(() => requestAnimationFrame(() => fit()))
   // The app can write new cells, or other styles.
   const changes = new MutationObserver(() => fit())
 
@@ -155,9 +150,32 @@ export const layout: Layout = ({ host, button, panel }) => {
     return was
   }
 
-  /** Whether the strip can be as wide as the row, and at its end. If not, it is in the flow of its cell. */
+  /** The part that has the menu beside other things, such as a name on the left and the menu on the right. In the flow, the
+   * strip would push the name away. The first one that has enough room for a strip, or else the last one. */
+  function lineOf(): HTMLElement | undefined {
+    let found: HTMLElement | undefined
+    const end = limit()
+    const range = document.createRange()
+    for (let item: HTMLElement = host; item !== end; item = item.parentElement!) {
+      const parent = item.parentElement!
+      const { top, bottom } = placeOf(item)
+      const isBeside = /flex|grid/.test(getComputedStyle(parent).display)
+        ? [...parent.childNodes].some((each) => {
+          range.selectNode(each) // it can be only words
+          const at = range.getBoundingClientRect()
+          return each !== item && at.width && at.top < bottom && at.bottom > top
+        })
+        : /^inline/.test(getComputedStyle(item).display)
+      if (!isBeside) continue
+      found = parent
+      if (parent.offsetWidth >= 320) break
+    }
+    return found
+  }
+
+  /** Whether the strip can be as wide as its thing, and at its end. ubc-table has no merged cells, and here they have no room to make. */
   function isFree(): boolean {
-    if (!thing.matches('tr') || (host.closest('td, th') as HTMLTableCellElement).rowSpan !== 1) return false
+    if (thing.matches('tr') && thing.parentElement!.querySelector(':scope > tr > [rowspan]')) return false
     // The app can give a position to a part between the row and the strip.
     for (let part = panel.offsetParent; part !== thing; part = panel.offsetParent) {
       if (!(part instanceof HTMLElement) || !thing.contains(part) || part.style.position === 'static' || getComputedStyle(part).position !== 'relative') return false
@@ -168,48 +186,35 @@ export const layout: Layout = ({ host, button, panel }) => {
   }
 
   /** The strip gets the width in sight, and the row gets the height of the strip. */
-  const fit = () => change(host, () => {
+  function fit() {
     if (panel.hidden) return // it closed
-    if (isStatic) {
-      keep(thing)
-      thing.style.position = 'relative'
-    }
-    host.style.setProperty('--sight', `${box.clientWidth}px`)
-    panel.toggleAttribute('data-row', true)
-    const isRow = isFree()
-    panel.toggleAttribute('data-row', isRow)
-    if (isRow) {
-      // On a phone, ubc-table shows the row as a block. Then the row itself makes the room.
-      const row = getComputedStyle(thing).display === 'table-row' && thing as HTMLTableRowElement
-      const parts = new Set<HTMLElement>(row ? row.cells : [thing])
-      let [left, right] = [0, 0]
-      if (row) {
-        const [all, own] = [placeOf(row), placeOf(host.closest('td, th')!)]
-        for (const cell of mergedAt(row)) {
-          if (lastOf(cell) === row.rowIndex) {
-            parts.add(cell)
-            continue
-          }
-          // Its words can be anywhere in it, so the strip is beside it.
-          parts.delete(cell)
-          const at = placeOf(cell)
-          if (at.left < own.left) left = Math.max(left, at.right - all.left)
-          else right = Math.max(right, all.right - at.left)
-        }
+    if (getComputedStyle(thing).display !== display) return close() // the app made a block of the row, for a small window
+    change(host, () => {
+      if (isStatic) {
+        keep(thing)
+        thing.style.position = 'relative'
       }
-      host.style.setProperty('--left', `${left}px`)
-      host.style.setProperty('--right', `${right}px`)
+      host.style.setProperty('--sight', `${box.clientWidth}px`)
+      if (!isAtEnd) return
+      panel.toggleAttribute('data-held', false)
+      panel.toggleAttribute('data-row', true)
+      const isRow = isFree()
+      panel.toggleAttribute('data-row', isRow)
+      panel.toggleAttribute('data-held', !isRow)
+      if (!isRow) return
+      // On a phone, ubc-table shows the row as a block. Then the row itself makes the room, as an item of a list does.
+      const row = display === 'table-row' && thing as HTMLTableRowElement
       paint(row)
-      const all = row ? [thing, ...parts] : [thing]
+      const all = row ? [thing, ...row.cells] : [thing]
       const was = all.map(keep) // all are measured before the first one changes
       const room = panel.offsetHeight + out
       all.forEach((part, i) => {
-        if (row && part === row) part.style.height = `${was[i]!.height + room}px` // an app can have rows that are higher than their words
+        if (part === row) part.style.height = `${was[i]!.height + room}px` // an app can have rows that are higher than their words
         else part.style.paddingBlockEnd = `${was[i]!.padding + room}px`
       })
-    }
-    changes.takeRecords() // these changes are ours
-  })
+    })
+    changes.takeRecords() // these changes are ours, and also the last ones of change(). Without this it never ends
+  }
 
   /** A line between two cells would go through the words of the strip, and also the line beside names that stay in place.
    * Then the strip covers it, with the colour that the row shows. */
@@ -238,9 +243,14 @@ export const layout: Layout = ({ host, button, panel }) => {
 
   return {
     open() {
-      thing = thingOf()
-      panel.toggleAttribute('data-row', thing.matches('tr')) // out of the flow, before anything is measured
-      box = boxesAround(host)[0] ?? document.documentElement
+      panel.toggleAttribute('data-row', true) // out of the flow, before anything is measured
+      panel.toggleAttribute('data-held', false)
+      const line = near()?.matches('tr') ? undefined : lineOf()
+      thing = line ?? near() ?? host
+      isAtEnd = !!line || thing.matches('tr')
+      panel.toggleAttribute('data-row', isAtEnd)
+      display = getComputedStyle(thing).display
+      box = boxesAround(thing)[0] ?? document.documentElement
       isStatic = getComputedStyle(thing).position === 'static'
       out = Math.max(0, placeOf(button).bottom - placeOf(thing).bottom)
       last = undefined
