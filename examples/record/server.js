@@ -23,11 +23,13 @@ const tasks = {
 
 /**
  * Makes the words of a recording. Put your own service here. `recording` has `bytes`, `type`, and `seconds` when we know it.
- * This one listens to nothing, and always gives the same sample.
+ * It gives `{ lang, words: [{ text, isUnsure }] }`, or nothing (`undefined`) when there are no words.
+ * This one listens to nothing, and always gives the same words. `isSample` makes the page say so. Leave it out of yours.
  * A voice names a person. Before a voice goes to another service, a real app needs the agreement of that person.
  */
 async function transcribe(recording) {
   return {
+    isSample: true,
     lang: 'fr',
     words: [
       { text: 'Le matin, je me lève à sept heures. Je prends mon petit déjeuner avec ma sœur. Ensuite, je ' },
@@ -135,13 +137,14 @@ ${escape(written)}</textarea></p>` : ''}
 </form>
 <p><a href="/">All tasks</a></p>`, failed)
 
-const answerPage = ({ id, task, written, seconds, heard }) => whole('Sent', `<h1>Your recording is sent</h1>
+const answerPage = ({ id, task, written, seconds, heard, isWaiting }) => whole('Sent', `<h1>Your recording is sent</h1>
 <ubc-record>
   <p>${task.ask}</p>
   <audio controls src="/answers/${id}/audio"></audio>
   ${heard ? `<div data-heard lang="${escape(heard.lang)}">${heard.words.map(({ text, isUnsure }) => (isUnsure ? `<mark data-unsure>${escape(text)}</mark>` : escape(text))).join('')}</div>` : ''}
 </ubc-record>
-${heard ? '<p>This is a sample. Each recording gets the same words.</p>' : ''}
+${isWaiting ? '<p>The words come soon. Load the page again to see them.</p>' : ''}
+${heard?.isSample ? '<p>This is a sample. Each recording gets the same words.</p>' : ''}
 ${seconds ? `<p>Its length is ${seconds} ${seconds === 1 ? 'second' : 'seconds'}.</p>` : ''}
 ${written ? `<h2>What was hard to say?</h2>\n<p>${escape(written)}</p>` : ''}
 <p><a href="/">All tasks</a></p>`)
@@ -170,7 +173,7 @@ function personOf(request, response) {
 
 /** Makes the server. `keptFor` is in ms, and the start page says it in words. A test can give its own `makeWords`. */
 export function makeServer({ makeWords = transcribe, keptFor = hour } = {}) {
-  const answers = new Map() // id → { id, person, task, at, bytes, type, seconds, written, heard }
+  const answers = new Map() // id → { id, person, task, at, bytes, type, seconds, written, heard, isWaiting }
   const answersOf = (person) => [...answers.values()].filter((answer) => answer.person === person)
 
   // The files of the elements, by their address. In Express, `express.static(assetsDir)` does this.
@@ -180,11 +183,13 @@ export function makeServer({ makeWords = transcribe, keptFor = hour } = {}) {
   /** The recording is safe before this starts. So a service that is slow or fails loses nothing. The page has the words when they are there. */
   async function hear(answer) {
     const { bytes, type, seconds } = answer // the service does not learn whose voice it is
+    answer.isWaiting = true
     try {
       answer.heard = await makeWords({ bytes, type, seconds })
     } catch (error) {
-      console.error('There are no words for a recording.', error.message)
+      console.error('There are no words for a recording.', error) // a service can fail with no value, so read nothing of it
     }
+    answer.isWaiting = false
   }
 
   function keep(person, task, found) {
@@ -220,6 +225,7 @@ export function makeServer({ makeWords = transcribe, keptFor = hour } = {}) {
       const [, id, audio] = /^\/answers\/([\w-]+)(\/audio)?$/.exec(path) ?? []
       const answer = method === 'GET' && answers.get(id)
       // The same words for an answer that is not there and for one of another person. So a stranger learns nothing.
+      // Your app also lets in the staff of this class. That check goes here.
       if (!answer || answer.person !== person) throw new Refused(404, 'There is no such page.')
       return audio ? sendAudio(request, response, answer) : send(200, answerPage(answer))
     } catch (error) {

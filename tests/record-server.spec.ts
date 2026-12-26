@@ -179,10 +179,30 @@ test.describe('the rules, with no page', () => {
     expect(page).toContain('12 seconds')
     for (const seconds of ['<b>', '-5', '1e99', 'Infinity', '']) expect(await ada.page((await ada.send(wav(), { 'morning-seconds': seconds })).path)).not.toMatch(/ seconds?\b/)
 
+    // The words are real here, so the page does not call them a sample.
+    expect(page).not.toContain('This is a sample.')
+
+    // A service can throw, reject with no value, or find no words.
+    for (const makeWords of [() => { throw new Error('This test makes the service fail.') }, () => Promise.reject(), async () => {}]) {
+      await server.stop()
+      server = await start({ makeWords })
+      const kept = await server.person('ada').page((await server.person('ada').send(wav())).path)
+      expect(kept).toContain('<audio controls')
+      expect(kept).not.toMatch(/data-heard|The words come soon/)
+    }
+  })
+
+  test('while a slow service works, the page says that the words come soon', async () => {
     await server.stop()
-    server = await start({ makeWords: () => { throw new Error('This test makes the service fail.') } })
-    const kept = await server.person('ada').send(wav())
-    expect(await server.person('ada').page(kept.path)).toContain('<audio controls')
+    let finish = (_: object) => {}
+    server = await start({ makeWords: () => new Promise((done) => { finish = done }) })
+    const ada = server.person('ada')
+    const { path } = await ada.send(wav())
+    expect(await ada.page(path)).toContain('The words come soon. Load the page again to see them.')
+    finish({ lang: 'fr', words: [{ text: 'Bonjour' }] })
+    const page = await ada.page(path)
+    expect(page).toContain('Bonjour</div>')
+    expect(page).not.toContain('The words come soon')
   })
 
   test('it keeps the last 5 recordings of a person, for as long as the page says', async () => {
