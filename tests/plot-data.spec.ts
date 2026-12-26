@@ -49,8 +49,11 @@ test('a line with dates or numbers is in the order of x', async ({ page }) => {
   const times = await read(page, table(['Time', 'T'], [['2026-03-02T18:55-08:00', '1'], ['2026-03-02 19:00', '2']]), 'line')
   expect(pairs(times)).toEqual([[[Date.UTC(2026, 2, 2, 18, 55), 1], [Date.UTC(2026, 2, 2, 19), 2]]])
   expect(await read(page, table(['Day', 'T'], [['2026-02-31', '1']]), 'line')).toMatchObject({ x: 'word', words: ['2026-02-31'] })
-  // A raised mark of a note does not make 2024 into 20241.
-  expect(await read(page, table(['Year', 'T'], [['2024<sup>1</sup>', '1']]), 'line')).toMatchObject({ x: 'word' })
+  // A raised mark of a note does not make 2024 into 20241. A raised "st" is a word.
+  for (const kind of ['line', 'scatter'] as const) {
+    expect(await read(page, table(['Year', 'T'], [['2023', '1'], ['2024<sup>1</sup>', '1']]), kind), kind).toMatch(/^row 2, "Year" has a raised mark/)
+  }
+  expect(await read(page, table(['Day', 'T'], [['June 1<sup>st</sup>', '1']]), 'line')).toMatchObject({ words: ['June 1st'] })
 })
 
 test('a scatter: a series for each column, or a series for each word of the last one', async ({ page }) => {
@@ -69,6 +72,29 @@ test('a histogram with ranges has the counts that the table gives', async ({ pag
   ] }] })
 })
 
+test('the edges of ready bins come from the gap between the ranges', async ({ page }) => {
+  for (const [ranges, edges] of [
+    [['40-49', '50-59'], [[40, 50], [50, 60]]],
+    [['40-50', '50-60'], [[40, 50], [50, 60]]],
+    [['40-49', '70-79'], [[40, 50], [70, 80]]],
+    [['85-89', '90-100'], [[85, 90], [90, 100]]],
+    [['1,000-1,999', '2,000–2,999'], [[1000, 2000], [2000, 3000]]],
+    [['40%-49%', '50 to 59 %'], [[40, 50], [50, 60]]],
+    [['0.0-0.4', '0.5-0.9'], [[0, 0.5], [0.5, 1]]],
+  ] as const) {
+    const found = await read(page, table(['Mark', 'Class'], ranges.map((range) => [range, '1'])), 'histogram') as import('../src/plot/data.ts').Plotted
+    expect(found.series[0]!.bins!.map(({ from, to }) => [from, to]), ranges.join()).toEqual(edges)
+  }
+  expect(await read(page, table(['Mark', 'Class'], [['40-50', '1'], ['45-60', '1']]), 'histogram')).toMatch(/^row 2: the ranges/)
+})
+
+test('a table of ranges with a heading that is not one is a fault, and not raw values', async ({ page }) => {
+  for (const words of ['Under 50', 'Below 50', 'Over 90', '90+', '90 and above', '&lt;50', '> 90', '≥90', '59-50', '50-59<sup>1</sup>', 'Absent']) {
+    expect(await read(page, table(['Mark', 'Class'], [['40-49', '2'], [words, '3']]), 'histogram'), words).toMatch(/^row 2 is ".+"\. Write a range with two ends, such as "0-49"\.$/)
+  }
+  expect(await read(page, table(['Mark', 'Class'], [['Under 50', '2']]), 'histogram')).toMatch(/^row 1 is "Under 50"/)
+})
+
 test('raw values are in columns, without the names of people and the empty cells', async ({ page }) => {
   const html = table(['Student', 'Quiz', 'Exam'], [['Ada', '7', '−2'], ['Bo', '', '9']])
   for (const kind of ['histogram', 'box'] as const) {
@@ -83,6 +109,9 @@ test('a box with five columns from low to high has a series for each row', async
   expect(await read(page, table(head, [['A', '1', '2', '3', '4', '5'], ['B', '-9', '-7', '-7', '-2', '0']]), 'box')).toMatchObject({ series: [
     { name: 'A', five: [1, 2, 3, 4, 5] }, { name: 'B', five: [-9, -7, -7, -2, 0] },
   ] })
+  for (const last of [['1', '2', '5', '4', '6'], ['1', '2', '', '4', '5'], ['1', '2', '3,5', '4', '5']]) {
+    expect(await read(page, table(head, [['A', '1', '2', '3', '4', '5'], ['B', '1', '2', '3', '4', '5'], ['C', ...last]]), 'box'), last.join()).toMatch(/^row 3, "C", is not five numbers from low to high\.$/)
+  }
   expect(await read(page, table(head, [['A', '5', '2', '3', '4', '1']]), 'box')).toMatchObject({ series: [{ name: 'Lowest', values: [5] }, {}, {}, {}, {}] })
 })
 
@@ -113,6 +142,10 @@ test.describe('data', () => {
         { name: 'A', points: [{ x: 0, y: 3 }, { x: 1, y: null }] },
         { name: 'B', lang: 'fr', points: [{ x: 2, y: -2.5 }, { x: 0, y: -2.5 }] },
       ] })
+  })
+
+  test('puts a new word after the one before it in its series', async ({ page }) => {
+    expect(await give(page, `{ series: [{ name: 'A', points: [['Mon', 1], ['Wed', 3]] }, { name: 'B', points: [['Mon', 1], ['Tue', 2], ['Wed', 3]] }] }`, 'line')).toMatchObject({ words: ['Mon', 'Tue', 'Wed'] })
   })
 
   test('has dates and numbers in the order of x for a line, and leaves out a gap in a scatter', async ({ page }) => {

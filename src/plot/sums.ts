@@ -30,14 +30,14 @@ function stepOf(size: number, nearest = false): number {
 /** The whole multiples of the step, from `first` to `last` steps. */
 const multiples = (first: number, last: number, step: number) => Array.from({ length: last - first + 1 }, (_, i) => tidy((first + i) * step))
 
-/** The edges of the bins: `count` equal bins from the lowest value to the highest. Without a count, about as many as Sturges says, at round numbers. */
+/** The edges of the bins: `count` equal bins, at most 100, from the lowest value to the highest. Without a count, about as many as Sturges says, at round numbers. */
 export function edgesOf(values: number[], count?: number): number[] {
   if (!values.length) return []
   const lowest = values.reduce((a, b) => Math.min(a, b))
   const highest = values.reduce((a, b) => Math.max(a, b))
   if (lowest === highest) return [tidy(lowest - 0.5), tidy(lowest + 0.5)]
   if (count !== undefined && count >= 1) {
-    const bins = Math.floor(count)
+    const bins = Math.min(Math.floor(count), 100)
     return Array.from({ length: bins + 1 }, (_, i) => (i === 0 ? lowest : i === bins ? highest : tidy(lowest + ((highest - lowest) * i) / bins)))
   }
   const step = stepOf((highest - lowest) / (Math.ceil(Math.log2(values.length)) + 1), true)

@@ -9,9 +9,11 @@ export type Series = { name: string; lang?: string; points: Point[]; values?: nu
 /** `x` says what each x is: a number, a time in ms (UTC), or the place of a word in `words`. */
 export type Plotted = { x: 'number' | 'date' | 'word'; words: string[]; series: Series[] }
 
+const minus = (words: string) => words.replace(/−/g, '-')
+
 /** The number that a value is: a number, or text that is plainly one. A real minus sign is a minus. */
 function numberOf(value: unknown): number | undefined {
-  const number = typeof value === 'string' ? numberIn(value.replace(/−/g, '-')) : value
+  const number = typeof value === 'string' ? numberIn(minus(value)) : value
   return Number.isFinite(number) ? (number as number) : undefined
 }
 
@@ -56,11 +58,42 @@ function nameIn(table: HTMLTableElement, cell: Cell): Series {
   return { name: textOf(cell), ...(lang && { lang }), points: [] }
 }
 
-/** A range in a row heading, such as "40 to 49" or "40–49". */
-function rangeOf(cell: Cell): [number, number] | undefined {
-  const [, from, to] = /^(-?\d+(?:\.\d+)?) ?(?:-|–|to) ?(-?\d+(?:\.\d+)?)$/.exec(valueOf(cell)?.replace(/−/g, '-') ?? '') ?? []
-  // A month such as "2026-01" goes down, so it is not a range.
-  return from !== undefined && Number(to) >= Number(from) ? [Number(from), Number(to)] : undefined
+/** Two numbers, such as "40 to 49", "40%–49%" or "1,000-1,999". */
+const range = /^(-?\d[\d., ]*?) ?%? ?(?:-|–|to) ?(-?\d[\d., ]*?) ?%?$/
+/** A range with one end, such as "Under 50" or "90+". */
+const openRange = /^(?:(?:under|below|over|<|>|≥|≤) ?-?\d[\d., ]*%?|-?\d[\d., ]*%? ?(?:\+|and (?:above|over|below|under)))$/i
+/** Whether a row heading is meant as a range. A month such as "2026-01" is a date. */
+const isRange = (words: string) => timeOf(words) === undefined && (range.test(words) || openRange.test(words))
+
+/** The two ends of a range that can be read. */
+function endsOf(cell: Cell): [number, number] | undefined {
+  const [, first, second] = range.exec(minus(valueOf(cell) ?? '')) ?? []
+  const from = numberOf(first)
+  const to = numberOf(second)
+  return from !== undefined && to !== undefined && to >= from ? [from, to] : undefined
+}
+
+/** The bins of the ranges in the row headings. A bin ends where the next one can start, so a range that the table leaves out stays empty. */
+function binsIn(rows: HTMLTableCellElement[][]): { from: number; to: number }[] {
+  const ranges = rows.map(([cell], i) => {
+    const ends = endsOf(cell)
+    if (!ends) throw `row ${i + 1} is ${show(textOf(cell))}. Write a range with two ends, such as "0-49".`
+    return ends
+  })
+  const gaps = ranges.slice(1).map(([from], i) => {
+    const gap = tidy(from - ranges[i]![1])
+    if (gap < 0) throw `row ${i + 2}: the ranges must go from low to high, and not cross.`
+    return gap
+  })
+  // From "40-49" to "50-59" the gap is 1. When each row is further from the next, ranges are missing.
+  let gap = Math.min(...gaps)
+  if (gap > 1) gap = ranges.flat().every(Number.isInteger) ? 1 : 0
+  const bins = ranges.map(([from, to]) => ({ from, to: tidy(to + gap) }))
+  // The last range can hold its own upper end, as "90-100" does.
+  const before = bins.at(-2)
+  const [from, to] = ranges.at(-1)!
+  if (before && to >= tidy(from + before.to - before.from)) bins.at(-1)!.to = to
+  return bins
 }
 
 function readTable(table: HTMLTableElement, kind: Kind): Plotted {
@@ -80,9 +113,15 @@ function readTable(table: HTMLTableElement, kind: Kind): Plotted {
     return number
   }
 
+  /** What the first cell of each row says as x. A raised mark would join a number, so it is a fault there. */
+  const xsOf = () => rows.map(([cell], i) => {
+    if (cell && isBroken(cell) && /^[\d\s.,:/−-]+$/.test(textOf(cell))) throw `row ${i + 1}, ${show(textOf(heads[0]))} has a raised mark on a number. Put the mark in another place.`
+    return valueOf(cell)
+  })
+
   if (kind === 'line') {
     const words = rows.map(([cell]) => textOf(cell))
-    const xs = rows.map(([cell]) => valueOf(cell))
+    const xs = xsOf()
     const x = kindOf(xs)
     const at = (i: number) => (x === 'number' ? numberOf(xs[i])! : x === 'date' ? timeOf(xs[i])! : i)
     const series = columnsFrom(1).map((j) => {
@@ -93,7 +132,7 @@ function readTable(table: HTMLTableElement, kind: Kind): Plotted {
   }
 
   if (kind === 'scatter') {
-    const xs = rows.map(([cell]) => valueOf(cell))
+    const xs = xsOf()
     const x = kindOf(xs.filter((words) => words !== ''))
     const at = (i: number) => {
       const found = x === 'date' ? timeOf(xs[i]) : numberOf(xs[i])
@@ -119,29 +158,26 @@ function readTable(table: HTMLTableElement, kind: Kind): Plotted {
   /** Whether each row starts with a heading, such as the name of a person. */
   const isNamed = rows.length > 0 && rows.every(([cell]) => cell?.matches('th'))
 
-  if (kind === 'histogram' && width > 1 && rows.length > 0) {
-    const ranges = rows.map(([cell]) => rangeOf(cell))
-    if (ranges.every((range) => range !== undefined)) {
-      const edges = ranges.map(([from]) => from)
-      edges.forEach((from, i) => { if (i && from <= edges[i - 1]!) throw `row ${i + 1}: the ranges must go from low to high.` })
-      // The last bin is as wide as the one before it.
-      edges.push(edges.length > 1 ? tidy(2 * edges.at(-1)! - edges.at(-2)!) : ranges[0]![1])
-      const series = columnsFrom(1).map((j) => ({
-        ...nameIn(table, heads[j]),
-        bins: rows.flatMap((_, i) => {
-          const count = numberAt(i, j)
-          if (count !== null && count < 0) throw fault(i, j, ', which is not a count.')
-          return count === null ? [] : [{ from: edges[i]!, to: edges[i + 1]!, count }]
-        }),
-      }))
-      return { x: 'number', words: [], series }
-    }
+  if (kind === 'histogram' && width > 1 && rows.some(([cell]) => isRange(minus(textOf(cell))))) {
+    const ends = binsIn(rows)
+    const series = columnsFrom(1).map((j) => ({
+      ...nameIn(table, heads[j]),
+      bins: ends.flatMap((bin, i) => {
+        const count = numberAt(i, j)
+        if (count !== null && count < 0) throw fault(i, j, ', which is not a count.')
+        return count === null ? [] : [{ ...bin, count }]
+      }),
+    }))
+    return { x: 'number', words: [], series }
   }
 
   if (kind === 'box' && isNamed && width === 6) {
     const fives = rows.map((row) => row.slice(1).map((cell) => numberOf(valueOf(cell))))
     const isFive = (values: (number | undefined)[]) => values.length === 5 && values.every((value, i) => value !== undefined && (i === 0 || value >= values[i - 1]!))
-    if (fives.every(isFive)) return { x: 'number', words: [], series: rows.map((row, i) => ({ ...nameIn(table, row[0]), five: fives[i] as Five })) }
+    const wrong = fives.flatMap((values, i) => (isFive(values) ? [] : [i]))
+    if (!wrong.length) return { x: 'number', words: [], series: rows.map((row, i) => ({ ...nameIn(table, row[0]), five: fives[i] as Five })) }
+    // Most rows are five numbers, so one that is not is a mistake. Otherwise the rows are raw values.
+    if (wrong.length < rows.length / 2) throw `row ${wrong[0]! + 1}, ${show(textOf(rows[wrong[0]!]![0]))}, is not five numbers from low to high.`
   }
 
   return { x: 'number', words: [], series: columnsFrom(isNamed ? 1 : 0).map((j) => ({ ...nameIn(table, heads[j]), values: rows.flatMap((_, i) => numberAt(i, j) ?? []) })) }
@@ -182,20 +218,30 @@ function readData(data: unknown, kind: Kind): Plotted {
     return { where, x: x as string | number, y: y === null ? null : numberFor(y, where) }
   }))
   const x = kindOf(pairs.flat().map((pair) => pair.x))
-  const words = new Map<string, number>()
+  const words: string[] = []
+  if (x === 'word' && kind === 'line') {
+    for (const list of pairs) {
+      let before: string | undefined
+      for (const pair of list) {
+        const word = String(pair.x)
+        // A new word goes in after the word before it in its own series.
+        if (!words.includes(word)) words.splice(before === undefined ? words.length : words.indexOf(before) + 1, 0, word)
+        before = word
+      }
+    }
+  }
+  const places = new Map(words.map((word, i) => [word, i]))
   const placeOf = (pair: { where: string; x: string | number }) => {
     if (x === 'number') return numberOf(pair.x)!
     if (x === 'date') return timeOf(pair.x)!
     if (kind === 'scatter') throw `${pair.where} has the x ${show(pair.x)}. A scatter needs a number or a date.`
-    const word = String(pair.x)
-    if (!words.has(word)) words.set(word, words.size)
-    return words.get(word)!
+    return places.get(String(pair.x))!
   }
   const placed = series.map(({ made }, i) => {
     const all = pairs[i]!.map((pair) => ({ x: placeOf(pair), y: pair.y }))
     return { ...made, points: kind === 'scatter' ? all.filter((point) => point.y !== null) : x === 'word' ? all : inOrder(all) }
   })
-  return { x, words: [...words.keys()], series: placed }
+  return { x, words, series: placed }
 }
 
 export const fromData = (data: unknown, kind: Kind): Plotted | string => checked(() => readData(data, kind))

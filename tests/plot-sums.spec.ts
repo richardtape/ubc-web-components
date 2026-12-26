@@ -47,6 +47,10 @@ test('one value, equal values, only negative values and no values', () => {
   expect(edgesOf([0, 10], 0)).toEqual(edgesOf([0, 10]))
 })
 
+test('a count makes at most 100 bins', () => {
+  for (const count of [101, 100_000, Infinity]) expect(edgesOf([0, 1], count), String(count)).toHaveLength(101)
+})
+
 test('ticks are at steps of 1, 2 or 5', () => {
   expect(ticks(-16, 20, 5)).toEqual([-10, 0, 10, 20])
   expect(ticks(0, 0.5, 6)).toEqual([0, 0.1, 0.2, 0.3, 0.4, 0.5])
