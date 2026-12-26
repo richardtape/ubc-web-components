@@ -2,6 +2,7 @@
 import { coverOf } from '../answer.ts'
 import type { Choice, Layout } from '../elements/pick.ts'
 import { setWords } from '../language.ts'
+import { back } from './back.ts'
 
 export const styles = `
   .open { container-type: inline-size; contain-intrinsic-inline-size: min(16rem, 80vw) }
@@ -106,13 +107,6 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
   }
   addEventListener('click', hold, true)
 
-  /** Scrolls the page until the part is where it was. It returns how far it still is from there. */
-  const back = (part: Element, top: number) => {
-    const moved = () => part.getBoundingClientRect().top - top
-    for (let each: Element | null = host; each; each = each.parentElement) each.scrollBy({ top: Math.round(moved()), behavior: 'instant' }) // Safari scrolls by whole pixels
-    return moved()
-  }
-
   let last = ''
   return {
     control: input,
@@ -124,12 +118,12 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
       if (!held) return
       const { part, top } = held
       find.style.marginBlockStart = chosen.style.marginBlockStart = ''
-      const moved = back(part, top)
+      const moved = back(host, part, top)
       // At the top of the page there is no room to scroll back, and at its end a shorter page has no room for what is chosen.
       // So the list gets the room, or what is chosen, until the next press or the next search.
       if (part === chosen ? Math.abs(moved) <= 1 : moved >= -1) return
       ;(part === chosen && moved < 0 ? chosen : find).style.marginBlockStart = `${Math.abs(moved)}px`
-      back(part, top)
+      back(host, part, top)
     },
     searched(found, typed) {
       shown = found
@@ -143,7 +137,7 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
       if (!find.style.marginBlockStart) return
       const { top } = input.getBoundingClientRect()
       find.style.marginBlockStart = ''
-      back(input, top)
+      back(host, input, top)
     },
     stop() {
       watcher.disconnect()

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { startClass } from './class-server.ts'
 import { extrasReady } from './open.ts'
-import { axe, checkExamples, listen, settle, sideways, tooSmall, words } from './pages.ts'
+import { adjust, axe, checkExamples, listen, settle, sideways, tooSmall, visit, words } from './pages.ts'
 
 // The layout `field` of ubc-pick: a field, and a list below it. The keys are those of the W3C's combobox with a listbox.
 
@@ -131,6 +131,88 @@ test('by mouse: the form posts what the chips show, and a press outside closes t
   await server.close()
 })
 
+/** Tests with a phone, and with a page that ends soon after the form. */
+const lowerView = (page: Page, height: number) => page.evaluate((height) => {
+  Object.defineProperty(visualViewport!, 'height', { value: height, configurable: true })
+  visualViewport!.dispatchEvent(new Event('resize'))
+}, height)
+const topOf = async (page: Page, name: string) => (await option(page, name).boundingBox())!.y
+const scrolled = (page: Page) => list(page).evaluate((el) => el.scrollTop)
+
+test('Enter changes only what the person pointed at with words or keys', async ({ page }) => {
+  const server = await start(page, pick('', 'checkbox', ['Water']))
+  await field(page).click()
+  expect(await state(page), 'a press opened the list').toEqual(['true', null])
+  await page.keyboard.press('Enter')
+  expect(await posts(page)).toEqual(['water'])
+  await page.keyboard.type('ocea')
+  expect(await state(page)).toEqual(['true', 'Oceans Week 1'])
+  await option(page, 'Oceans').click()
+  expect(await state(page), 'after a press on an option').toEqual(['true', null])
+  await page.keyboard.press('Enter')
+  expect(await posts(page)).toEqual(['water', 'oceans'])
+  await field(page).fill('')
+  expect(await state(page), 'the field became empty').toEqual(['true', null])
+  await page.keyboard.press('Enter')
+  expect(await posts(page)).toEqual(['water', 'oceans'])
+  // After a choice with Enter the option stays active, and the next words start a new search.
+  await page.keyboard.type('ice')
+  await page.keyboard.press('Enter')
+  expect(await state(page)).toEqual(['true', '✓ Ice Week 1'])
+  await page.keyboard.type('wind')
+  await expect(field(page)).toHaveValue('wind')
+  expect(await state(page)).toEqual(['true', 'Winds Week 2'])
+  expect(await posts(page)).toEqual(['water', 'ice', 'oceans'])
+  await server.close()
+})
+
+test('two quick presses on a radio option choose it, and press nothing that was below the list', async ({ page }) => {
+  const server = await start(page, pick('', 'radio'))
+  for (const name of ['Water', 'Ice', 'Oceans']) {
+    await field(page).click()
+    const { x, y, height } = (await option(page, name).boundingBox())!
+    await page.mouse.dblclick(x + 40, y + height / 2)
+    await page.waitForTimeout(100)
+    expect(server.sent).toEqual([])
+    expect(await posts(page)).toEqual([name.toLowerCase()])
+    await expect(field(page), 'the focus stays too').toBeFocused()
+  }
+  await field(page).click()
+  await option(page, 'Water').click()
+  await save(page).press('Enter') // a key at once is honest
+  await expect(page.getByRole('heading', { name: 'Sent' })).toBeVisible()
+  expect(server.sent).toEqual(['topic=water'])
+  await server.close()
+})
+
+test('the list keeps the place to which the person scrolled it, when the page scrolls or the app changes a box', async ({ page }) => {
+  const server = await start(page, `${pick()}<p id="after">After</p>`)
+  await adjust(page, '#after { block-size: 200vh }')
+  await field(page).focus()
+  await page.keyboard.press('ArrowDown')
+  await list(page).evaluate((el) => { el.scrollTop = 200 })
+  await page.evaluate(() => scrollBy(0, 20))
+  await settle(page)
+  expect(await scrolled(page)).toBe(200)
+  await page.evaluate(() => document.querySelectorAll('ubc-pick input')[9]!.setAttribute('value', 'new'))
+  await settle(page)
+  expect(await scrolled(page)).toBe(200)
+  await page.keyboard.press('ArrowDown')
+  await inSight(page, 900)
+  await server.close()
+})
+
+test('Clear the search: a screen reader does not hear or find the old words', async ({ page }) => {
+  const server = await start(page, pick())
+  await field(page).click()
+  await page.keyboard.type('zzz')
+  await expect(status(page)).toHaveText('Nothing found')
+  await page.getByRole('button', { name: 'Clear the search' }).click()
+  await expect(option(page, /./)).toHaveCount(12)
+  await expect(status(page)).toHaveText('', { timeout: 1000 })
+  await server.close()
+})
+
 test('radio buttons: a choice takes the place of the old one, empties the field and closes the list', async ({ page }) => {
   const server = await start(page, pick('', 'radio', ['Ice']))
   await field(page).fill('riv')
@@ -161,7 +243,8 @@ test('Escape closes the list and not the dialog around it. The next one closes t
 
 test('a key of an input method for Japanese or Chinese chooses nothing and removes nothing', async ({ page }) => {
   const server = await start(page, pick('', 'checkbox', ['Oceans']))
-  await field(page).click()
+  await field(page).focus()
+  await page.keyboard.press('ArrowDown')
   // `isComposing` is from Chrome and Firefox. Safari sends the last Enter with 229 only.
   const press = (key: string, init: object) => field(page).evaluate((el, [key, init]) => el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, composed: true, cancelable: true, ...init })), [key, init] as const)
   for (const init of [{ isComposing: true }, { keyCode: 229 }]) for (const key of ['Enter', 'Backspace', 'ArrowDown', 'Escape']) expect(await press(key, init), 'the key stays with the input method').toBe(true)
@@ -259,6 +342,8 @@ test('a search on a server: words for each state, and Enter never takes a choice
   expect(await posts(page)).toEqual(['ada', 's2'])
   // The person types on and presses Enter, before the next answer. The list still shows the old one.
   await field(page).fill('kim')
+  await page.evaluate(() => document.querySelector('ubc-pick input')!.setAttribute('value', 'ada')) // the element draws again
+  await settle(page)
   await page.keyboard.press('Enter')
   expect(await posts(page)).toEqual(['ada', 's2'])
   await expect.poll(count).toBe(3)
@@ -274,19 +359,12 @@ test('a search on a server: words for each state, and Enter never takes a choice
 test('the list is in the window: with little room, and with the keyboard of a phone', async ({ page }) => {
   for (const [size, bottom] of [[[1024, 600], 600], [[390, 844], 500]] as const) {
     const server = await start(page, `<p id="before">Before</p>${pick()}<p id="after">After</p>`, [...size])
-    await page.evaluate(() => {
-      const sheet = new CSSStyleSheet()
-      sheet.replaceSync('#before { block-size: 15rem } #after { block-size: 100vh }')
-      document.adoptedStyleSheets.push(sheet)
-    })
+    await adjust(page, '#before { block-size: 15rem } #after { block-size: 100vh }')
     await field(page).click()
     await page.keyboard.press('ArrowUp') // the last one
     await inSight(page, size[1])
     // A test has no such keyboard. It makes the visual viewport lower, and the window stays as it is.
-    if (bottom < size[1]) await page.evaluate((height) => {
-      Object.defineProperty(visualViewport!, 'height', { value: height, configurable: true })
-      visualViewport!.dispatchEvent(new Event('resize'))
-    }, bottom)
+    if (bottom < size[1]) await lowerView(page, bottom)
     await inSight(page, bottom)
     await server.close()
   }
@@ -308,6 +386,59 @@ test.describe('by touch', () => {
     await expect(chips(page)).toHaveCount(2)
     await expect(list(page)).toHaveCount(0)
     await server.close()
+  })
+
+  test('each choice adds a chip, and the options stay under the finger', async ({ page }) => {
+    for (const after of ['', '<p id="after">After</p>']) { // also when the page ends below the form
+      const server = await start(page, `${pick('max="4"')}${after}`, [390, 844])
+      await adjust(page, '#after { block-size: 100vh }')
+      await field(page).tap()
+      const places = new Map<string, number>()
+      for (const name of ['Water', 'Ice', 'Oceans', 'Carbon']) places.set(name, await topOf(page, name))
+      const { x } = (await option(page, 'Water').boundingBox())!
+      // Quick honest taps, at the places where the options were before the first one.
+      for (const top of places.values()) await page.touchscreen.tap(x + 40, top + 20)
+      expect(await posts(page)).toEqual(['water', 'ice', 'oceans', 'carbon'])
+      for (const [name, top] of places) expect(Math.abs(await topOf(page, name) - top), name).toBeLessThanOrEqual(1)
+      await page.waitForTimeout(500)
+      for (const top of places.values()) await page.touchscreen.tap(x + 40, top + 20) // and they go again
+      expect(await posts(page)).toEqual([])
+      for (const [name, top] of places) expect(Math.abs(await topOf(page, name) - top), name).toBeLessThanOrEqual(1)
+      await server.close()
+    }
+  })
+
+  test('two quick taps on a radio option send no form', async ({ page }) => {
+    const server = await start(page, pick('', 'radio'), [390, 844])
+    for (const name of ['Water', 'Ice', 'Oceans']) {
+      await field(page).tap()
+      const { x, y, height } = (await option(page, name).boundingBox())!
+      for (let i = 0; i < 2; i++) await page.touchscreen.tap(x + 40, y + height / 2)
+      await page.waitForTimeout(100)
+      expect(server.sent).toEqual([])
+      expect(await posts(page)).toEqual([name.toLowerCase()])
+    }
+    await server.close()
+  })
+
+  test('on a short page the keyboard of a phone hides nothing, and the page has its own length again after it', async ({ page }) => {
+    await visit(page, 'examples/pick/field.html', 390, 844)
+    const long = () => page.evaluate(() => document.documentElement.scrollHeight)
+    await field(page).tap()
+    await lowerView(page, 480)
+    for (const name of ['Introduction Ice', 'The first measurements']) {
+      await option(page, name).tap()
+      await page.waitForTimeout(450) // the test scrolls the list to the next one, and no person is that quick
+      await expect.poll(() => list(page).evaluate((el) => {
+        const { top, bottom } = el.getBoundingClientRect(), input = (el.getRootNode() as ShadowRoot).querySelector('input')!.getBoundingClientRect()
+        return [bottom <= 480, bottom - top >= 150, input.top >= 0]
+      })).toEqual([true, true, true])
+    }
+    await expect(chips(page)).toHaveCount(4)
+    expect(await long()).toBeGreaterThan(844)
+    await page.keyboard.press('Escape')
+    await expect.poll(long).toBe(844)
+    expect(await sideways(page)).toBe(0)
   })
 })
 

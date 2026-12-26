@@ -3,10 +3,12 @@
 import type { Choice, Layout } from '../elements/pick.ts'
 import { drawEach, setText } from '../base.ts'
 import { languageOf, setLanguage } from '../language.ts'
+import { back } from './back.ts'
 import { matches, parts } from './search.ts'
 
 // - What is chosen is in the field, before the words. So its list makes no box of its own.
 // - `--ubc-pick-room` is what is free between the field and the lower edge of the window, or the keyboard of a phone.
+// - `.end` makes the page longer while the list needs that. It is in no box of the app, so there is nothing to put back.
 // - The sign of Remove has no words for a screen reader. The word itself stays in the name of the button.
 export const styles = `
   .field { max-inline-size: 40rem }
@@ -40,6 +42,7 @@ export const styles = `
   .field .chosen button { min-block-size: max(44px, 2.75rem); min-inline-size: max(44px, 2.75rem); padding: 0; border: 0; color: inherit; font-size: 0 }
   .field .chosen button::before { content: "×"; content: "×" / ""; font-size: 1.375rem; font-weight: 700 }
   .field .arrow { position: absolute; inset-block-end: 0.375rem; inset-inline-end: 0.25rem; inline-size: 2.75rem; min-inline-size: 44px; min-block-size: max(44px, 2.75rem); padding: 0; border: 0; color: var(--ubc-color-text); font-size: 1.25rem }
+  .field .end { position: absolute; inset-block-start: 100%; inline-size: 1px; block-size: 0; visibility: hidden; pointer-events: none }
   .field .drop { position: absolute; z-index: 4; inset-block-start: calc(100% + 0.375rem); inset-inline: 0; border: 2px solid var(--ubc-color-control); border-radius: var(--ubc-radius); background: var(--ubc-color-page); box-shadow: 0 10px 28px rgb(0 0 0 / 0.2) }
   .field .drop > * { box-sizing: border-box; max-block-size: max(6rem, min(19rem, var(--ubc-pick-room, 19rem))); margin: 0; overflow: auto; overscroll-behavior: contain }
   .field .drop .nothing { padding: 1rem }
@@ -68,7 +71,7 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
   const most = limit(), label = search.firstElementChild!
   const arrow = make('button', 'arrow'), list = make('ul', '')
   const box = make('div', 'box', chosen, input, arrow), drop = make('div', 'drop', list, nothing)
-  const combo = make('div', 'combo', box, drop)
+  const end = make('div', 'end'), combo = make('div', 'combo', box, drop, end)
   const real = make('div', '', slot)
   real.hidden = true
   title.id = 'title'
@@ -88,16 +91,26 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
   let isOpen = false
   let found: Choice[] = []
   let typed = ''
-  /** The box of the active option. */
+  /** The box of the active option. Only typed words and keys make one active, because Enter chooses it. */
   let at: HTMLInputElement | undefined
-  let marked: Element | null = null
+  /** The person typed, and the first option of the next answer becomes active. */
+  let waits = false
+  let marked: HTMLElement | null = null
+  let closing: ReturnType<typeof setTimeout> | undefined
 
   const activate = () => {
-    marked?.classList.remove('at')
+    const before = marked
     marked = at && !list.hidden ? root.getElementById(idOf(at)) : null
-    if (!(marked instanceof HTMLElement)) return input.removeAttribute('aria-activedescendant')
+    if (marked === before) return // the person can have scrolled the list
+    before?.classList.remove('at')
+    if (!marked) return input.removeAttribute('aria-activedescendant')
     marked.classList.add('at')
-    if (input.getAttribute('aria-activedescendant') !== marked.id) input.setAttribute('aria-activedescendant', marked.id)
+    input.setAttribute('aria-activedescendant', marked.id)
+    show()
+  }
+  /** Brings the active option in sight. */
+  const show = () => {
+    if (!marked) return
     const { offsetTop, offsetHeight } = marked
     if (offsetTop < list.scrollTop) list.scrollTop = offsetTop - 4
     else if (offsetTop + offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = offsetTop + offsetHeight - list.clientHeight + 4
@@ -134,22 +147,44 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
     activate()
   }
 
+  const topOf = (part: Element) => part.getBoundingClientRect().top
+  /** Gives the list this height at most. An active option that is in sight stays so. */
+  const give = (room: string) => {
+    const isSeen = marked && marked.offsetTop < list.scrollTop + list.clientHeight && marked.offsetTop + marked.offsetHeight > list.scrollTop
+    drop.style.setProperty('--ubc-pick-room', room)
+    if (isSeen) show()
+  }
   /** The list ends above the lower edge of the window, and above the keyboard of a phone. */
   const fit = () => {
+    if (!drop.hidden) give(`${Math.floor(view.offsetTop + view.height - topOf(drop) - 12)}px`)
+  }
+  /** Puts the lower edge of the field at this place on the screen. What is above it moves, and not what is under a finger. */
+  const keep = (top: number) => {
     if (drop.hidden) return
-    drop.style.setProperty('--ubc-pick-room', `${Math.floor(view.offsetTop + view.height - drop.getBoundingClientRect().top - 12)}px`)
-    activate()
+    combo.style.marginBlockStart = ''
+    let moved = back(host, end, top)
+    if (moved >= 1) { // the page ends too soon, so it gets longer until the list closes
+      end.style.blockSize = `${Math.ceil(Math.max(innerHeight, document.documentElement.clientHeight) - topOf(end) + moved)}px`
+      moved = back(host, end, top)
+    }
+    if (moved <= -1) { // the page is at its top
+      combo.style.marginBlockStart = `calc(0.5rem + ${-moved}px)`
+      back(host, end, top)
+    }
+    fit()
   }
   /** With little room below the field, the page scrolls. The field itself stays in sight, also when that leaves less for the list. */
   const bring = () => {
     if (drop.hidden) return
-    drop.style.setProperty('--ubc-pick-room', '12rem')
-    drop.style.scrollMarginBlockEnd = `${Math.max(0, innerHeight - view.offsetTop - view.height) + 8}px`
-    for (const part of [drop, input]) part.scrollIntoView({ block: 'nearest', behavior: 'instant' })
-    fit()
+    give('12rem')
+    const above = topOf(input) - view.offsetTop
+    const more = Math.max(0, drop.getBoundingClientRect().bottom + 8 - view.offsetTop - view.height)
+    const most = above - Math.min(80, view.height / 6)
+    keep(topOf(end) - (above < 8 ? above - 8 : Math.min(more, Math.max(0, most))))
   }
   const open = () => {
     if (isOpen) return
+    clearTimeout(closing)
     isOpen = true
     draw()
     bring()
@@ -157,33 +192,42 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
   const close = () => {
     if (!isOpen) return
     if (drop.contains(root.activeElement)) input.focus()
-    isOpen = false
-    at = found[0]?.input
+    isOpen = waits = false
+    at = undefined
     draw()
+    // The page moves now, so this waits until a press that closed the list is over.
+    closing = setTimeout(() => { end.style.blockSize = combo.style.marginBlockStart = '' }, 400)
   }
   const cannot = () => say(() => ['You cannot change this one.'])
   /** Chooses, or takes away, and says so. At the most, the element itself says why nothing happens. */
   const set = (choice: Choice, on: boolean) => {
-    const { input, label } = choice, more = detail(choice)
+    const { input, label } = choice, more = detail(choice), top = topOf(end)
     if (!host.set(input, on)) {
       if (input.matches(':disabled')) cannot()
       return false
     }
     say(() => [{ theirs: more ? `${label}, ${more}` : label, lang: languageOf(input) }, `, ${on ? 'chosen' : 'removed'}. ${host.chosen().length} chosen.${on && most.dataset.state === 'full' ? ` ${most.textContent}` : ''}`])
+    keep(top)
     return true
   }
   const press = (choice: Choice) => {
-    at = choice.input
-    const isOne = at.type === 'radio'
-    const isSet = set(choice, isOne || !at.checked)
-    if (isSet && isOne) {
+    const { type, checked } = choice.input, isOne = type === 'radio'
+    if (set(choice, isOne || !checked) && isOne) {
       input.value = ''
       input.dispatchEvent(new Event('input'))
       close()
     }
-    draw()
-    bring() // one more chip can push the list down
   }
+
+  /** The last press on an option. */
+  let last = { time: -1000, x: 0, y: 0, option: list as Element }
+  // The second press of two quick ones can meet something else at the same place: Save, when the list closed, or another option.
+  // It does nothing then. A press at another place counts, and so does a key, which has no `detail`.
+  for (const name of ['mousedown', 'click'] as const) addEventListener(name, (event) => {
+    if (!event.detail || event.timeStamp - last.time > 400 || Math.hypot(event.clientX - last.x, event.clientY - last.y) > 20 || event.composedPath().includes(last.option)) return
+    event.preventDefault()
+    event.stopImmediatePropagation()
+  }, { signal, capture: true })
 
   input.addEventListener('input', open, { signal })
   input.addEventListener('keydown', (event) => {
@@ -194,12 +238,11 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
       event.preventDefault()
       const step = key === 'ArrowDown' ? 1 : -1, last = found.length - 1
       const now = found.findIndex(({ input }) => input === at)
-      if (!isOpen) {
-        if (step < 0) at = found[last]?.input
-        return open()
-      }
+      waits = false
       at = found[now < 0 || !found[now + step] ? (step > 0 ? 0 : last) : now + step]?.input
+      if (!isOpen) return open()
       activate()
+      show()
     } else if ((key === 'Home' || key === 'End') && !event.shiftKey) { // on a Mac, these scroll the page
       event.preventDefault()
       const place = key === 'Home' ? 0 : input.value.length
@@ -207,7 +250,9 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
     } else if (key === 'Enter') {
       event.preventDefault()
       const choice = found.find(({ input }) => input === at)
-      if (!list.hidden && choice && !event.repeat) press(choice)
+      if (list.hidden || !choice || event.repeat) return
+      press(choice)
+      input.select() // so that the next words start a new search
     } else if (key === 'Backspace' && !input.value && !event.repeat) { // a held key only empties the field
       const last = host.chosen().at(-1)
       if (last) set(last, false)
@@ -225,12 +270,19 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
   box.addEventListener('click', (event) => {
     if (event.composedPath().includes(chosen)) return // Remove took its own button away already
     input.focus()
-    event.target === arrow && !drop.hidden ? close() : open()
+    if (event.target === arrow && !drop.hidden) return close()
+    if (!isOpen) at = undefined
+    open()
   })
-  list.addEventListener('click', ({ target }) => {
+  list.addEventListener('click', ({ target, timeStamp, clientX, clientY }) => {
     const option = (target as Element).closest('li')
     const choice = found.find(({ input }) => idOf(input) === option?.id)
-    if (choice) press(choice)
+    if (!option || !choice) return
+    at = undefined
+    waits = false
+    press(choice)
+    activate()
+    last = { time: timeStamp, x: clientX, y: clientY, option }
   })
   combo.addEventListener('focusout', ({ relatedTarget }) => {
     if (relatedTarget !== input && !drop.contains(relatedTarget as Node | null)) close()
@@ -256,19 +308,27 @@ export const layout: Layout = ({ host, root, title, error, chosen, search, input
       if (isOpen) draw()
     },
     searched(now, words) {
-      const isNew = words !== typed
+      const isNew = words !== typed, first = now[0], top = topOf(end)
+      const isSame = now.length === found.length && now.every(({ input }, i) => input === found[i]!.input)
       found = now
       typed = words
-      // The first one is active. While a server searches, the old answer still shows, and Enter must not take one of that.
-      if (isNew || !found.some(({ input }) => input === at)) at = found[0] && (!isNew || matches(words, found[0])) ? found[0].input : undefined
-      if (isOpen) {
-        if (isNew) list.scrollTop = 0
-        draw()
-        fit()
+      if (isNew || (at && !now.some(({ input }) => input === at))) {
+        at = undefined
+        waits = !!words
       }
+      // While a server searches, the old answer still shows, also when the page draws again. Enter must not take one of that.
+      if (waits && first && (matches(words, first) || !(isNew || isSame))) {
+        at = first.input
+        waits = false
+      }
+      if (!isOpen) return
+      if (isNew) list.scrollTop = 0
+      draw()
+      keep(top) // a shorter list can make the page shorter
     },
     stop() {
       listeners.abort()
+      clearTimeout(closing)
       isOpen = false
       search.replaceChildren(label, input)
       input.type = 'search'

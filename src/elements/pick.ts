@@ -277,6 +277,7 @@ export class UbcPick extends UbcAnswer {
       this.#input.focus() // the button goes
       if (this.#state) return this.#ask()
       clearTimeout(this.#soon)
+      this.#voice.stop() // "Nothing found" is old now
       this.#input.value = ''
       this.#look()
     })
