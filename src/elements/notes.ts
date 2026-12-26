@@ -1,10 +1,12 @@
 import { UbcElement, type Setting } from '../base.ts'
 import { makeVoice } from '../announce.ts'
-import { setLanguage, setWords, type Words } from '../language.ts'
+import { plain, setLanguage, setWords, type Words } from '../language.ts'
 import { between } from '../notes/between.ts'
 import { find, ours, textOf, type Place } from '../notes/find.ts'
 import { margin } from '../notes/margin.ts'
 import { one } from '../notes/one.ts'
+import { defaults, wordOf, type NoteWords, type Word, type WordName } from '../notes/words.ts'
+import { writer, writeStyles } from '../notes/write.ts'
 import { addSheet } from '../sheet.ts'
 
 /**
@@ -28,6 +30,7 @@ import { addSheet } from '../sheet.ts'
  * - It changes the page only in `start`, `draw` and `stop`. The element takes any other change for one of the app, and draws again.
  * - Each item stays inside `host.element`, also a hidden one: the element takes an item that is gone for a note that the app deleted.
  *   `host.list.append(item)` puts one back.
+ * - Its own buttons that belong to the whole text go in `host.bar`. All its words come from `host.word`.
  * - It leaves `host.text`, `host.list` and the content of an item where they are.
  *
  * What a style can use. Each rule starts with `ubc-notes[data-ubc-layout="<name>"]`:
@@ -49,7 +52,7 @@ export type Shown = {
   id: string
   /** Its place in the text, from 1. A note that a person writes now has none, and no button. */
   number: number | undefined
-  /** The `<li>` of the app, or later the form. */
+  /** The `<li>` of the app, or its form. The id of the form is empty. */
   item: HTMLElement
   /** The number in the text, after the last word. */
   button: HTMLButtonElement | undefined
@@ -62,6 +65,9 @@ export type Host = {
   text: HTMLElement
   /** Where the items stand in the HTML of the app. */
   list: HTMLElement
+  /** A place in the row above the text. The row has "Add a note" and the count too. */
+  bar: HTMLElement
+  word: Word
   /** A person opens this note. The focus stays where it is. Without an id, all notes open, and no event goes out. */
   open(id?: string): void
   /** A person closes this note, and the focus goes to its number. Without an id, all notes close, and the focus stays. */
@@ -106,7 +112,7 @@ const sharedStyles = `
   .ubc-notes-close { margin: 0.5rem 0 0 }
   @media (forced-colors: active) { .ubc-notes-number[aria-expanded="true"] { forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText } }
 `
-const pageStyles = sharedStyles + Object.values(layouts).map(({ styles }) => styles).join('')
+const pageStyles = sharedStyles + writeStyles + Object.values(layouts).map(({ styles }) => styles).join('')
 
 const isNote = (note: NoteItem | null | undefined) =>
   note != null && (typeof note.id === 'string' || Number.isFinite(note.id)) && typeof note.quote === 'string' && typeof note.text === 'string'
@@ -116,7 +122,6 @@ function make<K extends keyof HTMLElementTagNameMap>(tag: K, ...inside: (Node | 
   part.append(...inside)
   return part
 }
-const inEnglish = (part: HTMLElement, words: string) => { setWords(part, [words]); return part }
 
 /** A note of this drawing. A lost one has no `place`. */
 type Note = { id: string; item: HTMLElement; quote: string; place: Place | undefined }
@@ -127,6 +132,7 @@ type Note = { id: string; item: HTMLElement; quote: string; place: Place | undef
  * @attr {'margin' | 'between' | 'one'} layout - Where the notes show. "margin": beside the words. "between": below the paragraph. "one": one at a time. The default is "margin".
  * @fires {CustomEvent<{ id: string }>} ubc-note-open - A person opened a note.
  * @slot - The text in an `<article>`, then an `<ol>` with an `<li data-note="…">` for each note.
+ * @slot write - A `<form>` with a field `quote`, so people can add a note. The element fills `quote`, `before`, `after` and `at`. After a script sent the words, call `form.reset()`.
  */
 export class UbcNotes extends UbcElement {
   static tag = 'ubc-notes'
@@ -136,6 +142,8 @@ export class UbcNotes extends UbcElement {
   declare layout: Setting
 
   #notes: NoteItem[] = []
+  #words: NoteWords = {}
+  #word: Word = wordOf({})
   /** The app set `notes`, and the list does not have them yet. */
   #isNew = false
   #layout: { name: string; text: HTMLElement; list: HTMLElement; many: boolean; draw(shown: readonly Shown[]): void; stop(): void } | undefined
@@ -149,7 +157,7 @@ export class UbcNotes extends UbcElement {
   /** The note that has the focus, or gets it at the next drawing. `part` has it now. */
   #focus: { id: string; isItem: boolean; part?: EventTarget | null } | undefined
   #painted: [Highlight, Range][] = []
-  #lost = make('section', inEnglish(make('h2'), 'Words that are gone'), inEnglish(make('p'), 'The text changed. These notes stay, but they have no place now.'), make('ul'))
+  #lost = make('section', make('h2'), make('p'), make('ul'))
   #voice = makeVoice('status')
   /** Each piece of text of the app that we cut for a number: its own node first, then the tails that we made. */
   #cuts: Text[][] = []
@@ -159,14 +167,22 @@ export class UbcNotes extends UbcElement {
   #written = new Set<Node>()
   #changes = new MutationObserver((records) => this.#hear(records))
   #sizes = new ResizeObserver(() => this.changed())
+  #slot = Object.assign(make('slot'), { name: 'write' })
+  #writer = writer({
+    element: this,
+    word: (...all) => this.#word(...all),
+    say: (words) => this.#voice.say(() => words),
+    changed: () => this.changed(),
+    begin: () => { if (!this.#layout?.many) this.#open.clear() },
+  })
 
   constructor() {
     super()
     this.#lost.setAttribute(ours, '')
-    this.shadowRoot.append(document.createElement('slot'), this.#voice.region)
+    this.shadowRoot.append(make('slot'), this.#slot, this.#voice.region)
     this.addEventListener('keydown', (event) => this.#key(event))
     this.addEventListener('focusin', ({ target }) => {
-      const note = this.#noteOf(target)
+      const note = this.#writer.isIn(target) ? { id: '' } : this.#noteOf(target)
       this.#focus = note && { id: note.id, isItem: this.#buttons.get(note.id) !== target, part: target }
     })
     this.addEventListener('click', ({ target }) => {
@@ -185,6 +201,7 @@ export class UbcNotes extends UbcElement {
     super.connectedCallback()
     this.#changes.observe(this, { childList: true, subtree: true, characterData: true, attributeFilter: ['data-note', 'data-at', 'data-before', 'data-after'] })
     this.#sizes.observe(this)
+    this.#writer.listen()
   }
 
   disconnectedCallback(): void {
@@ -193,6 +210,7 @@ export class UbcNotes extends UbcElement {
     this.#sizes.disconnect()
     this.#voice.stop()
     this.#stop()
+    this.#writer.stop()
     this.#paint()
     this.#heal()
     for (const button of this.#buttons.values()) button.remove()
@@ -216,6 +234,21 @@ export class UbcNotes extends UbcElement {
     this.changed()
   }
 
+  /** The app's own words, by name. Without a name, the English words stay. A name in `{}`, such as `{count}`, is filled in. */
+  get words(): NoteWords { return this.#words }
+  set words(words: NoteWords | null | undefined) {
+    const now: NoteWords = {}
+    for (const [name, text] of Object.entries(words ?? {})) {
+      if (!Object.hasOwn(defaults, name)) this.warn(`has no words with the name "${name}". It has: ${Object.keys(defaults).join(', ')}.`)
+      else if (typeof text !== 'string') this.warn(`has words.${name}, and it is not text.`)
+      else now[name as WordName] = text
+    }
+    this.#words = now
+    this.#word = wordOf(now)
+    this.#isNew ||= this.#notes.length > 0 // "from" is in the items
+    this.changed()
+  }
+
   protected render(): void {
     const part = <E extends HTMLElement>(selector: string) => this.querySelector<E>(`:scope > ${selector}`)
     const text = part('article') ?? part(`:not(ol, ul, form, [slot], [${ours}])`)
@@ -231,13 +264,15 @@ export class UbcNotes extends UbcElement {
     const wanted = this.getAttribute('layout') || 'margin'
     const name = Object.hasOwn(layouts, wanted) ? wanted : 'margin'
     if (name !== wanted) this.warn(`has no layout "${wanted}". It has: ${Object.keys(layouts).join(', ')}.`)
+    this.#writer.prepare(text)
     const old = this.#layout
     if (old?.name !== name || old.text !== text || old.list !== list) {
       this.#stop()
       this.dataset.ubcLayout = name
       const { many, start } = layouts[name]!
       this.#layout = { name, text, list, many, ...start({
-        element: this, text, list,
+        element: this, text, list, bar: this.#writer.bar,
+        word: (...all) => this.#word(...all),
         open: (id) => this.#show(id),
         close: (id) => this.#hide(id),
         changed: () => this.changed(),
@@ -265,11 +300,11 @@ export class UbcNotes extends UbcElement {
     if (this.#putButtons(text, read, placed)) read = textOf(text)
     this.#putLost()
 
-    const shown = placed.map(({ id, item, quote, place }, i) => {
+    const shown: Shown[] = placed.map(({ id, item, quote, place }, i) => {
       const [number, isOpen, button] = [i + 1, this.#open.has(id), this.#buttons.get(id)!]
       if (button.textContent !== `${number}`) button.textContent = `${number}`
       // No lang: most of the name is a quotation, in the language of the text.
-      button.ariaLabel = `Note ${number}, on: ${quote.trim().replace(/\s+/g, ' ')}`
+      button.ariaLabel = plain([this.#word('number', { number, quote: quote.trim().replace(/\s+/g, ' ') })])
       button.ariaExpanded = `${isOpen}`
       item.dataset.ubcNumber = `${number}`
       item.toggleAttribute('data-ubc-open', isOpen)
@@ -277,9 +312,14 @@ export class UbcNotes extends UbcElement {
       if (item.parentNode === this.#lost.lastChild) this.#places.get(item)!.after(item)
       return { id, number, item, button, range: read.rangeOf(place!.start, place!.end), isOpen }
     })
+    const { form, at, lit } = this.#writer.draw(read, this.#all.length)
+    const painted = [...shown, ...lit ? [{ range: lit, isOpen: true }] : []]
+    if (form) shown.splice(placed.filter(({ place }) => place!.start < at).length, 0, form)
+    this.#slot.hidden = !form
     this.#layout!.draw(shown)
-    this.#paint(shown, overlaps(placed).map(({ start, end }) => read.rangeOf(start, end)))
+    this.#paint(painted, overlaps(placed).map(({ start, end }) => read.rangeOf(start, end)))
     this.#giveFocus()
+    this.#writer.finish()
     this.#changes.takeRecords() // these changes are ours
   }
 
@@ -301,7 +341,7 @@ export class UbcNotes extends UbcElement {
       const now = this.#notes.map((note) => {
         const item = old.get(`${note.id}`) ?? make('li')
         old.delete(`${note.id}`)
-        writeNote(item, note)
+        writeNote(item, note, this.#word)
         return item
       })
       for (const item of old.values()) {
@@ -415,18 +455,21 @@ export class UbcNotes extends UbcElement {
   #putClose(item: HTMLElement, isOpen: boolean): void {
     const close = item.querySelector(':scope > .ubc-notes-close')
     if (!isOpen) return close?.remove()
-    if (!close) item.append(inEnglish(Object.assign(make('button'), { type: 'button', className: 'quiet ubc-notes-close' }), 'Close'))
+    if (!close) item.append(Object.assign(make('button'), { type: 'button', className: 'quiet ubc-notes-close' }))
+    setWords(item.querySelector<HTMLElement>(':scope > .ubc-notes-close')!, [this.#word('close')])
   }
 
   /** The notes with no place, at the end. They always show, with their words. */
   #putLost(): void {
     const lost = this.#all.filter((note) => !note.place)
     if (!lost.length) return this.#lost.remove()
-    const list = this.#lost.lastChild as HTMLElement
+    const [title, why, list] = this.#lost.children as unknown as HTMLElement[]
+    setWords(title!, [this.#word('gone')])
+    setWords(why!, [this.#word('whyGone')])
     for (const { item } of lost) {
       if (item.parentNode === list) continue
       this.#reset(item)
-      list.append(item)
+      list!.append(item)
     }
     if (this.lastElementChild !== this.#lost) this.append(this.#lost)
   }
@@ -440,6 +483,7 @@ export class UbcNotes extends UbcElement {
 
   #stop(): void {
     this.#layout?.stop()
+    this.#writer.putBack()
     this.#layout = undefined
     for (const [item, place] of this.#places) {
       this.#reset(item)
@@ -474,7 +518,7 @@ export class UbcNotes extends UbcElement {
   #giveFocus(): void {
     const { id, isItem, part } = this.#focus ?? {}
     const focused = this.#focused()
-    if (!id || (part && focused && focused !== document.body)) return
+    if (id === undefined || (part && focused && focused !== document.body)) return
     // A part that only moved gets it back. It can be a field of the app in a note.
     const target = this.contains(part as Node) ? part as HTMLElement : isItem ? this.#all.find((note) => note.id === id)?.item : this.#buttons.get(id)
     // Only a person who closes a note goes back to its number. Else the page stays where it is.
@@ -485,6 +529,7 @@ export class UbcNotes extends UbcElement {
   #show(id?: string, takesFocus = false): void {
     if (id === undefined) for (const note of this.#all) this.#open.add(note.id)
     else {
+      this.#writer.pause()
       const isNew = !this.#open.has(id)
       if (!this.#layout?.many) this.#open.clear()
       this.#open.delete(id)
@@ -506,12 +551,13 @@ export class UbcNotes extends UbcElement {
 
   #key(event: KeyboardEvent): void {
     if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return
+    // Not for a dialog of the app around it.
+    const stop = () => { event.preventDefault(); event.stopPropagation() }
+    if (this.#writer.escape(event.target)) return stop()
     const open = this.#all.filter(({ id, place }) => place && this.#open.has(id)).map(({ id }) => id)
     const id = open.find((id) => id === this.#focus?.id) ?? [...this.#open].findLast((id) => open.includes(id))
     if (id === undefined) return
-    // Not for a dialog of the app around it.
-    event.preventDefault()
-    event.stopPropagation()
+    stop()
     this.#hide(id)
   }
 }
@@ -531,21 +577,22 @@ const isWhole = (part: Element) => part.matches('a, button, label, mark, summary
 
 /** Writes a note of the app in its item, only when it is new. So a selection in it stays. The other parts of the item can hold words that a person types. */
 const written = new WeakMap<HTMLElement, string>()
-function writeNote(item: HTMLElement, note: NoteItem): void {
-  const words = JSON.stringify(note)
+function writeNote(item: HTMLElement, note: NoteItem, word: Word): void {
+  const from = note.by ? plain([word('from', { by: note.by }, !note.kind)]) : ''
+  const words = JSON.stringify([note, from])
   if (written.get(item) === words) return
   written.set(item, words)
-  const { id, quote, text, by, kind, lang } = note
+  const { id, quote, text, kind, lang } = note
   item.dataset.note = `${id}`
   for (const name of ['before', 'after', 'at'] as const) {
     if (note[name] == null) delete item.dataset[name]
     else item.dataset[name] = `${note[name]}`
   }
-  const who = make('p', ...kind ? [make('b', kind)] : [], ...by ? [kind ? ' from ' : 'From ', by] : [])
+  const who = make('p', ...kind ? [make('b', kind), ' '] : [], from)
   const lines = text.split(/\n+/).map((line) => make('p', line))
   for (const line of lines) setLanguage(line, lang)
   const old = item.querySelectorAll(':scope > :is(blockquote, p)')
-  const now = [make('blockquote', quote), ...kind || by ? [who] : [], ...lines]
+  const now = [make('blockquote', quote), ...kind || from ? [who] : [], ...lines]
   if (old[0]) old[0].before(...now)
   else item.prepend(...now)
   for (const part of old) part.remove()

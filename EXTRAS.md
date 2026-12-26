@@ -190,9 +190,10 @@ Notes on exact words of a text. Do not use it for a comment on a whole piece of 
 ```
 
 - `layout`: "margin", "between" or "one".
-- `data-before` and `data-after` hold up to 32 characters around the words, and `data-at` their place in the text. When the words are gone, the note stands at the end.
-- `notes` = `[{ id, quote, before, after, at, by, kind, text, lang }]`: all of them, from a script.
-- `ubc-note-open`: a person opened one. Its `event.detail` is `{ id }`.
+- `data-before`, `data-after`: up to 32 characters beside the words. `data-at`: their place.
+- `notes` = `[{ id, quote, before, after, at, by, kind, text, lang }]`: all of them. `words`: yours.
+- To add a note: a `<form slot="write">` with a field `quote`. It posts `before`, `after` and `at` too. After your script sent it, reset the form.
+- `ubc-note-open`: `event.detail` is `{ id }`.
 
 ## Chat server
 What your server does for `ubc-chat`. Import `startReply`, `turnsToHtml` and `quoteIsIn` from the package.

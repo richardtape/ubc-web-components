@@ -29,6 +29,9 @@ export const panelStyles = `
   }
 `
 
+/** The room above and below the words. */
+const air = 24
+
 /** The panels that show now. Two elements in one page can each have one, and the page has room for the highest. */
 const boxes = new Set<HTMLElement>()
 const makeRoom = () => {
@@ -36,8 +39,6 @@ const makeRoom = () => {
   if (boxes.size) style.setProperty('--_ubc-notes-room', `${Math.max(...[...boxes].map((box) => box.offsetHeight))}px`)
   else style.removeProperty('--_ubc-notes-room')
 }
-/** A note can grow while a person writes in it. */
-const sizes = new ResizeObserver(makeRoom)
 
 /**
  * Makes the panel. Call `show` at each `draw`: with all notes, and the open one. Without an open one, the panel goes. The other
@@ -52,6 +53,17 @@ export function panel(host: Host): { show(shown: readonly Shown[], note?: Shown,
   room.append(box)
   list.role = 'list'
   let last: Shown | undefined
+  let size = 0
+  /** The panel grows while a person writes in it. Words that were in sight above it stay there. */
+  const sizes = new ResizeObserver(() => {
+    makeRoom()
+    const was = size
+    size = box.offsetHeight
+    if (!last || size <= was) return
+    const { top, bottom } = last.range.getBoundingClientRect()
+    const by = Math.min(bottom + air - innerHeight + size, top - air)
+    if (bottom <= innerHeight - was && by > 0) scrollBy({ top: by, behavior: 'instant' })
+  })
   const stop = () => {
     room.remove()
     boxes.delete(box)
@@ -84,7 +96,6 @@ export function panel(host: Host): { show(shown: readonly Shown[], note?: Shown,
       box.scrollTop = 0
       const { top, bottom, height } = range.getBoundingClientRect()
       const free = innerHeight - box.offsetHeight
-      const air = 24
       if (top < air || bottom > free - air) scrollBy({ top: top - Math.max(air, (free - height) / 2), behavior: 'instant' })
     },
     stop,

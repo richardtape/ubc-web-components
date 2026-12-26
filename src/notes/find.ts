@@ -14,11 +14,14 @@ const noWords = /^(script|style|noscript)$/
 
 /**
  * The text of an element, with one space for each gap and between two blocks. It is the text at this moment: read it again after a change.
+ * `starts` are the places where a block begins, such as a paragraph.
  * `rangeOf` needs a place with at least one character. `placeOf` takes the part of a Range that is in the element.
  */
-export function textOf(root: Element): { text: string; rangeOf(start: number, end: number): Range; placeOf(range: Range): Place | undefined } {
+export function textOf(root: Element): { text: string; starts: number[]; rangeOf(start: number, end: number): Range; placeOf(range: Range): Place | undefined } {
   let text = ''
   let gap = false
+  let isNew = true
+  const starts: number[] = []
   // For each character: its text node, and the place just after it. A space stands just after the word before it, and has no width.
   const nodes: Text[] = []
   const ends: number[] = []
@@ -30,14 +33,18 @@ export function textOf(root: Element): { text: string; rangeOf(start: number, en
         if (element.hasAttribute(ours) || noWords.test(element.localName)) continue
         const isBlock = block.test(element.localName)
         gap ||= isBlock
+        isNew ||= isBlock
         read(element)
         gap ||= isBlock
+        isNew ||= isBlock
       } else if (node.nodeType === 3) {
         const { data } = node as Text
         let last = 0
         for (const { 0: run, index } of data.matchAll(/\S+/g)) {
           if ((gap || index > last) && text) add(' ', nodes.at(-1)!, ends.at(-1)!)
           gap = false
+          if (isNew) starts.push(text.length)
+          isNew = false
           last = index + run.length
           for (let i = index; i < last; i++) add(data[i]!, node as Text, i + 1)
         }
@@ -50,6 +57,7 @@ export function textOf(root: Element): { text: string; rangeOf(start: number, en
 
   return {
     text,
+    starts,
     rangeOf(start, end) {
       const range = root.ownerDocument.createRange()
       range.setStart(nodes[start]!, startOf(start))
@@ -110,7 +118,7 @@ let last: Same
 const letter = String.raw`(?![\p{scx=Han}\p{scx=Hiragana}\p{scx=Katakana}\p{scx=Thai}\p{scx=Lao}\p{scx=Khmer}\p{scx=Myanmar}])[\p{L}\p{M}\p{N}]`
 const endsInWord = new RegExp(`${letter}$`, 'u')
 const startsInWord = new RegExp(`^${letter}`, 'u')
-const isCut = (before: string, after: string) => endsInWord.test(before) && startsInWord.test(after)
+export const isCut = (before: string, after: string) => endsInWord.test(before) && startsInWord.test(after)
 
 /** The whole words of a text. */
 let splitter: Intl.Segmenter | undefined

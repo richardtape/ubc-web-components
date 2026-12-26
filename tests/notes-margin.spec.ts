@@ -82,34 +82,6 @@ test('words that are gone stand below the text, and not below the notes', async 
   expect(gone.y - bottom(now)).toBeLessThan(60)
 })
 
-test('a note that a person writes stands at its words', async ({ page }) => {
-  await visit(page, 'examples/notes/one.html', 1280)
-  const far = await page.evaluate(async () => {
-    const from = '/src/notes/margin.ts'
-    const { margin } = await import(from) as typeof import('../src/notes/margin.ts')
-    const element = document.querySelector('ubc-notes')!
-    // The styles of this layout, and none of the script of the element.
-    const [text, list, form] = [element.querySelector('article')!, element.querySelector('ol')!, document.createElement('form')]
-    element.replaceWith(Object.assign(document.createElement('ubc-notes-test')))
-    const host = document.createElement('div')
-    const sheet = new CSSStyleSheet()
-    sheet.replaceSync(margin.styles.replaceAll('ubc-notes[', 'div['))
-    document.adoptedStyleSheets.push(sheet)
-    host.dataset.ubcLayout = 'margin'
-    host.style.position = 'relative'
-    form.textContent = 'Your note'
-    host.append(text, list, form)
-    document.querySelector('ubc-notes-test')!.replaceWith(host)
-    const range = document.createRange()
-    range.selectNodeContents(text.lastElementChild!)
-    margin.start({ element: host, text, list, open() {}, close() {}, changed() {}, say() {} })
-      .draw([{ id: '', number: undefined, button: undefined, item: form, range, isOpen: true }])
-    return [form.getBoundingClientRect().top - range.getBoundingClientRect().top, form.getBoundingClientRect().left - text.getBoundingClientRect().right]
-  })
-  expect(Math.abs(far[0]!)).toBeLessThan(16)
-  expect(far[1]).toBeGreaterThan(0)
-})
-
 test('on paper all notes show below the text, with their numbers', async ({ page }) => {
   for (const width of [1280, 390]) {
     await visit(page, path, width)

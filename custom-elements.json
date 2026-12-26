@@ -3328,6 +3328,14 @@
                 "text": "{ id: string | number; quote: string; text: string; before?: string | null; after?: string | null; at?: number | null; by?: string | null; kind?: string | null; lang?: string | null }[]"
               },
               "description": "All the notes, for an app that draws with a script. They take the place of the list in the HTML.\nEach one is `{ id, quote, text }`. It can have `before` and `after` (the words around the quotation), `at` (its place in the text), `by`, `kind` and `lang`.\nAn item that is in the HTML too keeps its `<li>`. Only the `<blockquote>` and the `<p>` that are its children change. Its other parts, such as a form or a menu, stay.\nWhen the list or a note in it is not right, it warns, and the last notes stay."
+            },
+            {
+              "kind": "field",
+              "name": "words",
+              "type": {
+                "text": "NoteWords"
+              },
+              "description": "The app's own words, by name. Without a name, the English words stay. A name in `{}`, such as `{count}`, is filled in."
             }
           ],
           "events": [
@@ -3343,6 +3351,10 @@
             {
               "name": "",
               "description": "The text in an `<article>`, then an `<ol>` with an `<li data-note=\"…\">` for each note."
+            },
+            {
+              "name": "write",
+              "description": "A `<form>` with a field `quote`, so people can add a note. The element fills `quote`, `before`, `after` and `at`. After a script sent the words, call `form.reset()`."
             }
           ],
           "cssParts": [],

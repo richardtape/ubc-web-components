@@ -266,6 +266,68 @@
 </details>
 </section>
 
+<h2 id="add">Let people add a note</h2>
+<section class="example">
+<h3>With a form</h3>
+<div class="live wide"><iframe src="examples/notes/write.html" title="Example: With a form" loading="lazy"></iframe></div>
+<p class="alone"><a href="examples/notes/write.html">Open this example alone</a></p>
+<details>
+<summary>Show the code</summary>
+<figure class="code">
+<figcaption><span>write.html</span> <button type="button" class="quiet" data-copy="code-5" aria-label="Copy write.html" hidden>Copy</button></figcaption>
+<pre><code id="code-5">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;Notes on your essay, Climate Science 201&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;/ui/theme.css&quot;&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/ui/ubc.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;ubc-app name=&quot;Climate Science 201&quot;&gt;
+    &lt;h1&gt;Why do cities stay warm at night?&lt;/h1&gt;
+    &lt;ubc-notes layout=&quot;margin&quot;&gt;
+      &lt;article&gt;
+        &lt;p&gt;Cities stay warm at night because they store heat. During the day, roads and roofs take in sunlight. Dark materials such as asphalt reflect only a small part of it, so they become very hot.&lt;/p&gt;
+        &lt;p&gt;After sunset this heat comes out slowly. Tall buildings make the problem worse, because they block the view of the sky. Everybody knows that trees fix this.&lt;/p&gt;
+        &lt;p&gt;In the countryside the ground cools faster. Plants also use energy to turn water into vapour, and this keeps the air cooler in the day.&lt;/p&gt;
+      &lt;/article&gt;
+      &lt;ol&gt;
+        &lt;li data-note=&quot;n1&quot; data-at=&quot;39&quot; data-before=&quot;stay warm at night because they &quot; data-after=&quot;. During the day, roads and roof&quot;&gt;
+          &lt;blockquote&gt;store heat&lt;/blockquote&gt;
+          &lt;p&gt;&lt;b&gt;Question&lt;/b&gt; from Dr. Okafor&lt;/p&gt;
+          &lt;p&gt;Which property of the material matters here? Name it.&lt;/p&gt;
+        &lt;/li&gt;
+        &lt;li data-note=&quot;n2&quot; data-at=&quot;101&quot; data-before=&quot;ads and roofs take in sunlight. &quot; data-after=&quot; After sunset this heat comes ou&quot;&gt;
+          &lt;blockquote&gt;Dark materials such as asphalt reflect only a small part of it, so they become very hot.&lt;/blockquote&gt;
+          &lt;p&gt;&lt;b&gt;Well done&lt;/b&gt; from Dr. Okafor&lt;/p&gt;
+          &lt;p&gt;A clear link from cause to effect. This is your strongest sentence.&lt;/p&gt;
+        &lt;/li&gt;
+        &lt;li data-note=&quot;n3&quot; data-at=&quot;132&quot; data-before=&quot; Dark materials such as asphalt &quot; data-after=&quot; of it, so they become very hot.&quot;&gt;
+          &lt;blockquote&gt;reflect only a small part&lt;/blockquote&gt;
+          &lt;p&gt;&lt;b&gt;Change&lt;/b&gt; from Priya&lt;/p&gt;
+          &lt;p&gt;The word for this is albedo. Look up the number for fresh asphalt.&lt;/p&gt;
+        &lt;/li&gt;
+        &lt;li data-note=&quot;n4&quot; data-at=&quot;310&quot; data-before=&quot;they block the view of the sky. &quot; data-after=&quot; In the countryside the ground c&quot;&gt;
+          &lt;blockquote&gt;Everybody knows that trees fix this.&lt;/blockquote&gt;
+          &lt;p&gt;&lt;b&gt;Change&lt;/b&gt; from Dr. Okafor&lt;/p&gt;
+          &lt;p&gt;This needs a source. How much cooler is a street with trees?&lt;/p&gt;
+        &lt;/li&gt;
+      &lt;/ol&gt;
+      &lt;form slot=&quot;write&quot; method=&quot;post&quot; action=&quot;/essays/7/notes&quot;&gt;
+        &lt;label&gt;The words that your note is about &lt;input name=&quot;quote&quot; required&gt;&lt;/label&gt;
+        &lt;ubc-writing name=&quot;note&quot; max=&quot;500&quot;&gt;&lt;label for=&quot;note&quot;&gt;Your note&lt;/label&gt;&lt;textarea id=&quot;note&quot; name=&quot;note&quot; required&gt;&lt;/textarea&gt;&lt;/ubc-writing&gt;
+        &lt;button&gt;Save the note&lt;/button&gt;
+      &lt;/form&gt;
+    &lt;/ubc-notes&gt;
+  &lt;/ubc-app&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+</figure>
+</details>
+</section>
+
 
 <h2 id="how">How it works</h2>
 <p>Notes that belong to exact words of a text, such as the comments of a reader.</p>
@@ -287,6 +349,8 @@
 <tbody>
 <tr><th scope="row"><code>notes</code></th><td><code>{ id: string | number; quote: string; text: string; before?: string | null; after?: string | null; at?: number | null; by?: string | null; kind?: string | null; lang?: string | null }[]</code></td><td><p>All the notes, for an app that draws with a script. They take the place of the list in the HTML. Each one is <code>{ id, quote, text }</code>. It can have <code>before</code> and <code>after</code> (the words around the quotation), <code>at</code> (its place in the text), <code>by</code>, <code>kind</code> and <code>lang</code>. An item that is in the HTML too keeps its <code>&lt;li&gt;</code>. Only the <code>&lt;blockquote&gt;</code> and the <code>&lt;p&gt;</code> that are its children change. Its other parts, such as a form or a menu, stay. When the list or a note in it is not right, it warns, and the last notes stay.</p>
 </td></tr>
+<tr><th scope="row"><code>words</code></th><td><code>NoteWords</code></td><td><p>The app's own words, by name. Without a name, the English words stay. A name in <code>{}</code>, such as <code>{count}</code>, is filled in.</p>
+</td></tr>
 </tbody>
 </table></ubc-table>
 
@@ -305,6 +369,7 @@
 <thead><tr><th scope="col">Slot</th><th scope="col">What goes in it</th></tr></thead>
 <tbody>
 <tr><th scope="row">No name</th><td>The text in an <code>&lt;article&gt;</code>, then an <code>&lt;ol&gt;</code> with an <code>&lt;li data-note=&quot;…&quot;&gt;</code> for each note.</td></tr>
+<tr><th scope="row"><code>write</code></th><td>A <code>&lt;form&gt;</code> with a field <code>quote</code>, so people can add a note. The element fills <code>quote</code>, <code>before</code>, <code>after</code> and <code>at</code>. After a script sent the words, call <code>form.reset()</code>.</td></tr>
 </tbody>
 </table></ubc-table>
 

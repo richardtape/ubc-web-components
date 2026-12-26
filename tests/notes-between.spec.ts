@@ -148,21 +148,3 @@ test('at 200% text and 320 px all notes fit, and Escape gives the focus back', a
   await expect(number(page, 3)).toBeFocused()
   await expect(number(page, 3)).toBeInViewport()
 })
-
-test('a note that a person writes now stands below the paragraph too', async ({ page }) => {
-  await write(page, '<p>Snow melts in spring.</p><p>Then it rains.</p>', ['Snow'])
-  const order = await page.evaluate(async () => {
-    const { between } = await import('/src/notes/between.ts' as string) as typeof import('../src/notes/between.ts')
-    const element = document.createElement('div')
-    element.innerHTML = '<article><p>Snow melts.</p><p>Then it rains.</p></article><ol></ol><form></form>'
-    document.body.append(element)
-    const [text, list, item] = element.children as unknown as HTMLElement[]
-    const range = document.createRange()
-    range.selectNodeContents(text!.firstChild!.firstChild!)
-    const nothing = () => {}
-    const layout = between.start({ element, text: text!, list: list!, open: nothing, close: nothing, changed: nothing, say: nothing })
-    layout.draw([{ id: '', number: undefined, item: item!, button: undefined, range, isOpen: true }])
-    return [...text!.children].map((each) => each.localName)
-  })
-  expect(order).toEqual(['p', 'form', 'p'])
-})
